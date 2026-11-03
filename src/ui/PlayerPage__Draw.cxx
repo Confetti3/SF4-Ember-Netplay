@@ -32,7 +32,7 @@ void DrawWall(const Shown& shown, const player_card::Subject& subject, FighterAr
     const float sideTop = side.min.y;
     const auto panel = PanelOf(subject, art);
     DrawOtherCard(d, v2::CutTop(side, OtherCardHeight(panel, side.W()), 16 * s), panel);
-    const auto focused = std::find_if(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == nav.Focus(); });
+    const auto focused = std::find_if(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == nav.Remembered(); });
     if (focused != rows.end()) {
         const v2::Box words{side.min, ImVec2(side.max.x, side.min.y + v2::WordsHeight(side.W(), focused->detail))};
         v2::Words(d, words, focused->label, focused->detail, true);
@@ -70,8 +70,8 @@ void DrawWall(const Shown& shown, const player_card::Subject& subject, FighterAr
 }
 
 void PlayerPage::Draw(const ShellView& v, const std::string& screen, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, float height) {
-    const bool changed = nav.Focus() != focus_;
-    focus_ = nav.Focus();
+    const bool changed = nav.Remembered() != focus_;
+    focus_ = nav.Remembered();
     const FighterArt art = v.preferences.roomCharacterPictures ? FighterArt::Character : FighterArt::Portrait;
     if (screen == CardScreen) {
         if (card_.built) room_ = DrawFullCard(card_.view, art, rows, nav, action, changed, height).room;

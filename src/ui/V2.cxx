@@ -504,7 +504,7 @@ bool Header(const char* title, const char* eyebrow, const std::vector<HeaderChip
     return pressed;
 }
 
-int Tabs(const std::vector<std::string>& labels, int current) {
+int Tabs(const std::vector<std::string>& labels, int current, bool focused) {
     const float s = Scale(), height = 44 * s, pad = 16 * s;
     const auto origin = ImGui::GetCursorScreenPos();
     const float full = ImGui::GetContentRegionAvail().x;
@@ -552,6 +552,7 @@ int Tabs(const std::vector<std::string>& labels, int current) {
             draw->AddRectFilled(ImVec2(x, start.y), ImVec2(x + w, start.y + height), Colors().header);
             draw->AddRectFilled(ImVec2(x, start.y + height - 3 * s), ImVec2(x + w, start.y + height), Colors().accent);
         } else if (ImGui::IsItemHovered()) draw->AddRectFilled(ImVec2(x, start.y), ImVec2(x + w, start.y + height), Colors().hover);
+        if (selected && focused) Focus(draw, ImVec2(x, start.y), ImVec2(x + w, start.y + height));
         draw->AddText(ImVec2(x + pad, start.y + (height - ImGui::GetFontSize()) * .5f), selected ? Colors().text : Colors().muted, labels[i].c_str());
         x += w;
     }

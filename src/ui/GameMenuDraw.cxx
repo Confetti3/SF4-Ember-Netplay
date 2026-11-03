@@ -352,7 +352,7 @@ void GameMenu::DrawHeader(Frame& f, v2::Box& content, bool narrow) {
         for (const auto& t : tabs) labels.push_back(t.second);
         const ImVec2 strip = ImGui::GetCursorScreenPos();
         const float stripWidth = ImGui::GetContentRegionAvail().x;
-        const int hit = v2::Tabs(labels, tab);
+        const int hit = v2::Tabs(labels, tab, navigation.TabsFocused());
         // The strip as the probes find it, its step marks at its ends.
         ReportMenuCard("tabs", strip, ImVec2(strip.x + stripWidth, ImGui::GetCursorScreenPos().y));
         if (hit >= 0 && hit != tab && !f.modalAtStart) f.action = {MenuAction::Shortcut, tabs[hit].first};
@@ -383,7 +383,7 @@ void GameMenu::DrawHeaderLinks(Frame& f, v2::Box band) {
     }
     ImGui::EndDisabled();
     // The icons have no words of their own: the one under the pointer, else the focused one, is named under the row.
-    const MenuEntry* named = hovered ? hovered : FocusedIn(f.entries, navigation.Focus());
+    const MenuEntry* named = hovered ? hovered : FocusedIn(f.entries, navigation.Remembered());
     if (named && std::any_of(shown.begin(), shown.end(), [&](const auto& link) { return link.second->id == named->id; }))
         v2::TextEnd(d, ImVec2(left, top + box + 2 * s), width, named->label, 13 * s, v2::Colors().muted);
 }
@@ -458,7 +458,7 @@ void GameMenu::DrawCards(Frame& f, v2::Box content) {
     }
     const v2::Box focusCard = DrawCardList(f, list, split);
     if (split && f.home) DrawHomePane(f, pane);
-    else if (split && FocusedIn(f.entries, navigation.Focus())) DrawDetailPane(f, pane);
+    else if (split && FocusedIn(f.entries, navigation.Remembered())) DrawDetailPane(f, pane);
     f.valuePanel = DrawValuePanel(f, focusCard, list);
     if (listCard.draw) DrawListCard(list.min, list.max, focusCard.min, focusCard.max, s);
 }
@@ -605,7 +605,7 @@ void GameMenu::DrawHomePane(Frame& f, v2::Box pane) {
 
 void GameMenu::DrawDetailPane(Frame& f, v2::Box pane) {
     const float s = Scale();
-    const MenuEntry& e = *FocusedIn(f.entries, navigation.Focus());
+    const MenuEntry& e = *FocusedIn(f.entries, navigation.Remembered());
     ImGui::SetCursorScreenPos(pane.min);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, paneLeft ? ImVec4(0, 0, 0, 0) : ImGui::ColorConvertU32ToFloat4(v2::PanelGround()));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16 * s, 16 * s));
@@ -757,7 +757,7 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
 }
 
 void GameMenu::DrawDetailLine(Frame& f, v2::Box line) {
-    const MenuEntry* focused = FocusedIn(f.entries, navigation.Focus());
+    const MenuEntry* focused = FocusedIn(f.entries, navigation.Remembered());
     if (!focused || focused->detail.empty()) return;
     NoteDetailText(focused->detail, focused->detailText);
     if (MenuProbesActive()) ReportMenuCardText("detail-line", FirstLine(focused->detail));
@@ -792,9 +792,13 @@ void GameMenu::DrawHintBar(Frame& f, v2::Box bar) {
     } else if (listEnabled) {
         MenuEntry shown;
         if (focused) { shown = *focused; shown.enabled = feedback_.Enabled(*focused); }
-        if (const char* primary = MenuPrimaryHint(focused ? &shown : nullptr)) hint(MenuSelectGlyph(), primary, MenuInput::Select);
+        // The bar names what Select and Left/Right do now: on the tab strip, nothing of a row's (Focus).
+        const char* primary = MenuPrimaryHint(focused ? &shown : nullptr);
+        const std::string adjust = MenuAdjustHint(shown);
+        if (MenuProbesActive()) { ReportMenuCardText("hint-select", primary ? primary : ""); ReportMenuCardText("hint-adjust", adjust); }
+        if (primary) hint(MenuSelectGlyph(), primary, MenuInput::Select);
         if (!backInert) hint(MenuBackGlyph(), backHint.empty() ? loc::T("common.back") : backHint, MenuInput::Back);
-        if (const std::string adjust = MenuAdjustHint(shown); !adjust.empty()) hint(KeyboardPrompts() ? "keys-horizontal" : "horizontal", adjust, MenuInput::Right);
+        if (!adjust.empty()) hint(KeyboardPrompts() ? "keys-horizontal" : "horizontal", adjust, MenuInput::Right);
     }
     if (!dialog) {
         for (const auto& h : shortcutHints) hint(h.glyph, h.label, h.press);

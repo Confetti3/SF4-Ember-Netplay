@@ -55,6 +55,7 @@ struct Harness {
  void Wait(float seconds){Frame(0,1,seconds);}
  void Press(unsigned b){Frame();Frame(b);Frame();}
  void FocusOn(const char* id){
+  // The row with the focus frame: none on the tab strip, a stop above the rows.
   const auto at=[&]{return shell.Navigation().Focus()==id;};
   // Up to the top, then down; each stops where focus stops moving.
   const auto walk=[&](unsigned direction){

@@ -276,7 +276,7 @@ bool FighterSelector::Draw(selection::Pick& pick,bool editionSelect,SelectionArt
   }
   columns=BoardColumns;
   // A focus from no row of the board (a first visit) starts on the saved card.
-  if(std::none_of(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==nav.Focus();}))nav.Prefer(savedCard);
+  if(std::none_of(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==nav.Remembered();}))nav.Prefer(savedCard);
  }else if(look){
   title=randomSaved?loc::Tf("selection.random_fighter",FindFighter(pick.fighter)->name):std::string(FindFighter(pick.fighter)->name);
   // Words open every choice in a panel, a number keeps its arrows (OfferSteps).

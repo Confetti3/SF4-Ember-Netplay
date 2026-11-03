@@ -672,7 +672,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  if(!v.discordPending&&nav.Screen()=="discord-invitation")nav.Return();
  // A replay link takes the menu to its question only with no room: in a room the menu is the room's, and the link waits until it is left.
  replays_.Update(v,preferences_,nav,submit);
- archive_.Update(v,nav.Screen(),identity_.UsableBridge(v),nav.Focus(),submit);
+ archive_.Update(v,nav.Screen(),identity_.UsableBridge(v),nav.Remembered(),submit);
  if(v.inputCapture!=input::Capture::Idle&&nav.Screen()!="assignment")nav.Push("assignment");
  if(v.inputCapture==input::Capture::Idle&&nav.Screen()=="assignment")nav.Return();
  identity_.Update(v,nav.Screen(),submit,now);
@@ -923,7 +923,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
   // is open on it (a reader, a choice); a Settings panel's head on the rail
   // names the panel (ShowTab).
   else if(!a.id.empty()){
-   if(a.id=="replay-export")replays_.ExportFrom(v,preferences_,nav.Focus());
+   if(a.id=="replay-export")replays_.ExportFrom(v,preferences_,nav.Remembered());
    ShowTab(a.id);
   }
   // A panel that takes a shortcut before the room's own (the Friends tab's More is reachable on a pad in a room).
