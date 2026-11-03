@@ -659,10 +659,10 @@ std::vector<MenuEntry> ApplicationShell::SettingsScreens::CountryRows(Shell& s, 
             picker.Rows(s.preferences_.country, v.automaticCountry, v.canEditPreferences);
     };
     title = loc::T("settings.country");
-    auto rows = build(nav.Focus());
+    auto rows = build(nav.Remembered());
     if (!nav.Editing())
         for (const ImWchar typed : ImGui::GetIO().InputQueueCharacters) {
-            const auto row = picker.Jump(typed, nav.Focus());
+            const auto row = picker.Jump(typed, nav.Remembered());
             if (row.empty()) continue;
             if (picker.Lettered()) rows = build(row);
             nav.Focus(row, rows);
@@ -746,7 +746,7 @@ void ApplicationShell::SettingsScreens::DrawBoard(Shell& shell, const ShellView&
     const auto& c = v2::Colors();
     auto* d = ImGui::GetWindowDrawList();
     const auto& panels = shell.settingsPanels_;
-    const std::string& screen = nav.Screen(), tab = SettingsTabOf(screen), focus = nav.Focus();
+    const std::string& screen = nav.Screen(), tab = SettingsTabOf(screen), focus = nav.Remembered();
     const bool open = tab != screen, narrow = v2::Narrow(ImGui::GetWindowWidth(), s), changed = focus != shell.settingsFocus_;
     shell.settingsFocus_ = focus;
     // The panel shown is the open one, else the focused head's; none while
@@ -772,7 +772,7 @@ void ApplicationShell::SettingsScreens::DrawBoard(Shell& shell, const ShellView&
             MenuEntry head;
             head.id = tab + "/" + panel.panel->id;
             const std::string& id = head.id;
-            const bool isOpen = open && &panel == shown, focused = !open && id == focus;
+            const bool isOpen = open && &panel == shown, focused = !open && id == nav.Focus();
             const float grows = v2::HeadingHeight(heading, room, size) - size;
             const v2::Box h{ImVec2(rail.min.x, y), ImVec2(rail.max.x, y + (open ? 52 : 64) * s + grows)};
             y = h.max.y + 8 * s;

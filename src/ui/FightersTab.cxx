@@ -154,7 +154,7 @@ float Draw(const Shown& shown, const std::vector<MenuEntry>& rows, MenuNavigatio
     v2::Box list{origin, ImVec2(origin.x + width, FLT_MAX)};
     const v2::Box side = narrow ? v2::Box{} : v2::CutRight(list, 400 * s, 24 * s);
     // The panel follows the focus (the main with the focus on something else) and holds nothing focusable.
-    const auto focusedRow = RowKey<int>(nav.Focus(), RowPrefix);
+    const auto focusedRow = RowKey<int>(nav.Remembered(), RowPrefix);
     const int focus = focusedRow && *focusedRow < count ? *focusedRow : shown.main;
     const auto row = std::find_if(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == RowPrefix + std::to_string(focus); });
     const bool editable = !shown.others && row != rows.end() && row->enabled;

@@ -170,8 +170,8 @@ bool ProfilePanel::Activate(const ShellView& v, const MenuAction& a, MenuNavigat
 
 void ProfilePanel::Draw(const ShellView& v, const netplay::PlayerPreferences& prefs, const std::string& screen, const std::vector<MenuEntry>& rows, MenuNavigation& nav,
     MenuAction& action, float height) {
-    const bool changed = nav.Focus() != focus_;
-    focus_ = nav.Focus();
+    const bool changed = nav.Remembered() != focus_;
+    focus_ = nav.Remembered();
     const auto& card = MenuPlayerCard();
     if (screen == FightersScreen) {
         fighters_tab::Shown shown;

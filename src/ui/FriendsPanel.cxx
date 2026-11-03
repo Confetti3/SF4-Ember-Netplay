@@ -588,7 +588,7 @@ void FriendsPanel::Update(const ShellView& v, MenuNavigation& nav, const std::st
     }
     // The friend the tab has focused has their card looked up (batched with the room's, FriendCardWanted), as the focus lands.
     if (nav.Screen() == Screen) {
-        const std::string& focus = nav.Focus();
+        const std::string& focus = nav.Remembered();
         const std::string id = HasPrefix(focus, FriendPrefix) ? IdOf(focus, FriendPrefix) : std::string();
         if (!id.empty() && id != wantedCard_ && !Bridge(v).empty() && submit(commands::FriendCardWanted{id})) wantedCard_ = id;
     }

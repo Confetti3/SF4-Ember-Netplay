@@ -65,7 +65,7 @@ public:
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
         f.shell.NewsTabs(f.view, f.screen);
         menu.statusLeads.clear();
-        const std::string& focus = menu.navigation.Focus();
+        const std::string& focus = menu.navigation.Remembered();
         menu.customDetail = focus.compare(0, 5, "news-") == 0 && focus != "news-update-now" && focus != "news-none";
         menu.listWidth = 420;
     }

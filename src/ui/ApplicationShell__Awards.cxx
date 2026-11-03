@@ -175,7 +175,7 @@ void ApplicationShell::DrawAwardsBoard(const ShellView& v, const std::vector<Men
     const float s = Scale(), width = ImGui::GetContentRegionAvail().x;
     const auto& c = v2::Colors();
     auto* d = ImGui::GetWindowDrawList();
-    const auto& focus = nav.Focus();
+    const auto& focus = nav.Remembered();
     const bool changed = focus != awardsFocus_;
     const bool narrow = v2::Narrow(ImGui::GetIO().DisplaySize.x, s);
     awardsFocus_ = focus;
@@ -243,7 +243,7 @@ void ApplicationShell::DrawAwardsBoard(const ShellView& v, const std::vector<Men
         shown.counted = counted;
         shown.worn = e.valueHighlighted;
         shown.live = feedback.Enabled(e);
-        awards_wall::DrawTile(d, tile, shown, e.id == focus, hovered);
+        awards_wall::DrawTile(d, tile, shown, e.id == nav.Focus(), hovered);
     }
     ImGui::SetCursorScreenPos(origin);
     ImGui::Dummy(ImVec2(width, (std::max)(bottom - origin.y, sideHeight) + gap));

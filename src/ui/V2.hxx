@@ -213,8 +213,10 @@ inline float HintBarHeight(bool compact, float scale) { return (compact ? 48 : 5
 inline float HintBarGap(bool flyout, float scale) { return (flyout ? 8 : 16) * scale; }
 // Horizontal tabs under the header; the current one is filled and underlined,
 // the device's tab buttons at the ends step them, wrapping (StepTab).
-// Returns the tab the pointer pressed, or -1. Moving between tabs is the screen's.
-int Tabs(const std::vector<std::string>& labels, int current);
+// `focused`: the directions are on the strip (MenuNavigation::TabsFocused),
+// so the current tab carries the focus frame. Returns the tab the pointer
+// pressed, or -1. Moving between tabs is the screen's.
+int Tabs(const std::vector<std::string>& labels, int current, bool focused = false);
 
 // A small 16:9 screen with the spots something can sit in (centres, 0 to 1 of
 // the screen), the thing drawn as an Ember block of `block` (also 0 to 1) at

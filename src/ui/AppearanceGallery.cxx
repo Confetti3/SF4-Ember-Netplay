@@ -227,8 +227,8 @@ void AppearanceGallery::DrawBody(const std::vector<MenuEntry>& rows, MenuNavigat
         for (const auto& e : rows) { ImGui::TextWrapped("%s", e.label.c_str()); ImGui::TextWrapped("%s", e.detail.c_str()); }
         return;
     }
-    const bool changed = nav.Focus() != focus_;
-    focus_ = nav.Focus();
+    const bool changed = nav.Remembered() != focus_;
+    focus_ = nav.Remembered();
     if (page_ == Page::Ultras) { DrawUltras(rows, nav, action, height, changed); return; }
     const float s = Scale(), width = ImGui::GetContentRegionAvail().x, gap = 8 * s;
     const float font = (std::min)(ImGui::GetFontSize(), 15 * s);

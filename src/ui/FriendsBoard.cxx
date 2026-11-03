@@ -318,8 +318,8 @@ void FriendsPanel::Draw(const ShellView& v, GameMenu& menu, const std::vector<Me
     const bool narrow = v2::Narrow(ImGui::GetIO().DisplaySize.x, s), compact = !narrow && height < 620 * s;
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     auto& nav = menu.navigation;
-    const bool changed = nav.Focus() != focus_;
-    focus_ = nav.Focus();
+    const bool changed = nav.Remembered() != focus_;
+    focus_ = nav.Remembered();
     const Mode mode = ModeOf(v.friends, service_);
     v2::Box list{origin, ImVec2(origin.x + width, FLT_MAX)};
     const v2::Box side = narrow || mode != Mode::Listed ? v2::Box{} : v2::CutRight(list, (compact ? 400 : 520) * s, 24 * s);
@@ -349,7 +349,7 @@ void FriendsPanel::Draw(const ShellView& v, GameMenu& menu, const std::vector<Me
         y += 6 * s;
     }
     // The focused row's panel beside the list stays where the list's scroll has left the top of the body.
-    const auto focused = std::find_if(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == nav.Focus(); });
+    const auto focused = std::find_if(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == nav.Remembered(); });
     if (focused != rows.end() && mode == Mode::Listed) {
         const float pinned = (std::max)(origin.y, ImGui::GetWindowPos().y);
         if (narrow) y = DrawNarrowWords(f, ImVec2(list.min.x, y + gap), width, *focused);
