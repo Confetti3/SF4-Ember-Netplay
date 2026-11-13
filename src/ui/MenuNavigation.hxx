@@ -47,6 +47,7 @@ enum class MenuSwitch { None, Off, On };
 // light and, past either end, go on by placement as from any row; Select
 // takes the lit one as Chosen with its id (MenuNavigation::Lit).
 enum class SegmentKind { Value, Places };
+enum class MenuSide { None, RightSelects, LeftBacks };
 struct MenuEntry {
     std::string id, label, detail, value;
     bool enabled = true, adjustable = false, text = false, confirm = false;
@@ -71,6 +72,10 @@ struct MenuEntry {
     // A value row whose Select still opens its page: Left/Right change the
     // value in place, Select shows the choices in full.
     bool opens = false;
+    // What a fresh Right or Left does besides moving: Select (a Settings rail
+    // head steps into its panel) or Back (out of that panel, on a row Left does
+    // not change). A held direction never repeats into either.
+    MenuSide side = MenuSide::None;
     // Its choices are actions, opened as a small menu at the row itself
     // (where it was clicked) rather than as a value panel or a page.
     bool popout = false;
@@ -524,10 +529,12 @@ public:
         if(!Read(in.held,held,pressed)) return {};
         // Renderers finish the current screen before committing a return, so
         // the outgoing frame still has its body, focus and scroll state.
-        if(pressed&MenuInput::Back) {
+        // Back, from the Back button or a row's Left (MenuSide::LeftBacks).
+        const auto back=[&](unsigned key) {
             if(!deferBack||mode_!=Modal::None) return Return();
-            MenuAction back{MenuAction::Back}; back.keyboard=(in.keyboard&MenuInput::Back)!=0; return back;
-        }
+            MenuAction action{MenuAction::Back}; action.keyboard=(in.keyboard&key)!=0; return action;
+        };
+        if(pressed&MenuInput::Back) return back(MenuInput::Back);
         // The reader scrolls with held directions, which its renderer reads. LB and RB
         // still step the screen's tabs, as the reader holds the list, not the strip above it.
         if(Reading()) {
@@ -572,6 +579,10 @@ public:
         // A row of places takes Select for the place it lights (TakeLit).
         if(pressed&MenuInput::Select) return entries.empty()?MenuAction{}:IsPlaces(entries[states_[Screen()].index])?TakeLit(entries[states_[Screen()].index]):Choose(entries);
         if(!stepped||entries.empty()) return {};
+        // A fresh Right on a rail's head selects it; a fresh Left on a panel's row goes back (MenuSide).
+        const auto& focused=entries[states_[Screen()].index];
+        if((pressed&MenuInput::Right)&&focused.side==MenuSide::RightSelects) return Choose(entries);
+        if((pressed&MenuInput::Left)&&focused.side==MenuSide::LeftBacks) return back(MenuInput::Left);
         // A direction that lands on a row of places lights the place nearest the
         // side it came from: the last coming leftwards, else the first.
         const std::string from=states_[Screen()].id;

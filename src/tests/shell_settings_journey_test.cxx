@@ -285,6 +285,21 @@ void SwitchesAreDeclared() {
  Check(remind && remind->value == loc::T("common.on") && !MenuValueIsToggle(*remind), "The reminder reading On was drawn as a switch");
  Check(remind && remind->choices.size() == 3, "The reminder's Select does not list Auto, On and Off");
 }
+// No Open step: Right on a rail head steps into the rows shown beside it,
+// Left on a row it does not change steps back out to that head, and Left on
+// a value still changes it.
+void RightEntersLeftLeaves() {
+ using namespace sf4e;
+ Harness h; h.Frame();
+ const auto& nav = h.shell.Navigation();
+ h.Screen("tab-system"); h.FocusOn("tab-system/support"); h.Press(MenuInput::Right); h.Frame();
+ Check(nav.Screen() == "tab-system/support", "Right on a rail head did not step into its rows");
+ h.Press(MenuInput::Left); h.Frame();
+ Check(nav.Screen() == "tab-system" && nav.Focus() == "tab-system/support", "Left on a row it does not change did not go back to its head");
+ h.Screen("tab-interface/screen"); h.FocusOn("scale"); const auto saves = h.actions.size();
+ h.Press(MenuInput::Right); h.Frame(0, 45); h.Press(MenuInput::Left); h.Frame(0, 45);
+ Check(nav.Screen() == "tab-interface/screen" && h.actions.size() > saves, "Left on a value left the panel instead of changing it");
+}
 // Each setting has one home: no row id shows on two Settings panels. A link
 // row names its setting and goes to it.
 void OneHomePerSetting() {
@@ -531,4 +546,5 @@ void SettingsJourneys() {
  EmberLinks();
  SwitchesAreDeclared();
  OneHomePerSetting();
+ RightEntersLeftLeaves();
 }

@@ -565,7 +565,11 @@ public:
         }
         if (screen != tab.screen) {
             const BuiltPanel* open = Built(s, screen);
-            return open ? open->rows : Entries{};
+            if (!open) return {};
+            // Left on a row it does not change goes back to the rail.
+            Entries rows = open->rows;
+            for (auto& row : rows) if (!row.adjustable || !row.enabled) row.side = MenuSide::LeftBacks;
+            return rows;
         }
         Entries heads;
         for (const auto& b : built) {
@@ -582,6 +586,8 @@ public:
             heads.push_back(Row(screen + "/" + b.panel->id, loc::T(b.panel->heading), names));
             heads.back().value = summary;
             heads.back().hint = loc::T("settings.panel.open_action");
+            // Its rows show beside the rail already; Right steps into them, as Select does.
+            heads.back().side = MenuSide::RightSelects;
         }
         return heads;
     }
