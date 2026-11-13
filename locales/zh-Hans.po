@@ -522,9 +522,6 @@ msgstr "选择主角"
 msgid "screen.about"
 msgstr "帮助与关于"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "房间邀请"
 
@@ -877,7 +874,7 @@ msgid "replays.share"
 msgstr "分享我的回放"
 
 msgid "replays.share_detail"
-msgstr "将你从现在起进行的对局连同你的名字和国家，发送到你的 bridge 的公开回放存档；对手的名字仅在对方也分享时才会显示。赛事对局始终会被分享，并显示双方玩家的名字。双方玩家都有署名的存档对局也可能在 Ember 的 YouTube 频道上展示。仅在你已登录 Discord 时分享（设置 > 在线 > Discord）。"
+msgstr "将你从现在起进行的对局连同你的名字和国家，发送到你的 bridge 的公开回放存档；对手的名字仅在对方也分享时才会显示。赛事对局始终会被分享，并显示双方玩家的名字。双方玩家都有署名的存档对局也可能在 Ember 的 YouTube 频道上展示。仅在你已登录 Discord 时分享（设置 > 账号 > 关联）。"
 
 msgid "replays.link"
 msgstr "播放链接中的录像"
@@ -2533,7 +2530,7 @@ msgid "room.table_closed"
 msgstr "对战席已关闭"
 
 msgid "controller.disconnected"
-msgstr "控制器已断开。重新连接，或在设置 > 玩家与控制器中选择另一个。"
+msgstr "控制器已断开。重新连接，或在设置 > 操作中选择另一个。"
 
 msgid "controller.none"
 msgstr "请选择对战设备"
@@ -4048,7 +4045,7 @@ msgid "room.waiting_other_seat"
 msgstr "等待对手入座。等待期间可以更换角色。"
 
 msgid "room.controller_required"
-msgstr "请在设置 > 玩家与控制器中分配或重新连接控制器。"
+msgstr "请在设置 > 操作中分配或重新连接控制器。"
 
 msgid "room.ready.cancel_detail"
 msgstr "您已准备。选择可取消准备，然后更换角色。"
@@ -6516,9 +6513,6 @@ msgstr "起手 {0} 帧"
 msgid "training.start_unknown"
 msgstr "起手 --"
 
-msgid "settings.training_replays"
-msgstr "训练和录像"
-
 msgid "speech.setting"
 msgstr "语音"
 
@@ -7137,9 +7131,6 @@ msgstr "游戏崩溃了。“发送问题报告”已打开，因此正在发送
 msgid "launcher.start_failed_sending"
 msgstr "游戏启动或注入失败。“发送问题报告”已打开，因此正在发送报告。启动器日志位于 %APPDATA%\\sf4e\\logs。"
 
-msgid "reports.settings_title"
-msgstr "问题报告"
-
 msgid "reports.sent_list"
 msgstr "已发送的报告"
 
@@ -7159,7 +7150,7 @@ msgid "reports.send_always"
 msgstr "始终发送"
 
 msgid "reports.send_always_detail"
-msgstr "发送此报告，并且以后每次崩溃的报告都不经询问直接发送，有小型转储时一并发送。转储含有游戏线程的原始内存，可能包含个人信息，且不会像日志那样去除。24 小时内未经询问最多发送 {0} 份，每份已发送的报告都计入其中。可在“设置”的“问题报告”中关闭。"
+msgstr "发送此报告，并且以后每次崩溃的报告都不经询问直接发送，有小型转储时一并发送。转储含有游戏线程的原始内存，可能包含个人信息，且不会像日志那样去除。24 小时内未经询问最多发送 {0} 份，每份已发送的报告都计入其中。可在“设置”的“账号 > 隐私”中关闭。"
 
 msgid "reports.dump_included"
 msgstr "崩溃转储：已包含。"
@@ -7255,7 +7246,7 @@ msgid "controller.connected"
 msgstr "{0} 已连接。"
 
 msgid "controller.connected_keyboard"
-msgstr "{0} 已连接。你正在使用键盘；要切换，请在设置 > 玩家与控制器中使用更换控制器。"
+msgstr "{0} 已连接。你正在使用键盘；要切换，请在设置 > 操作中使用更换控制器。"
 
 msgid "controller.connected_unmapped"
 msgstr "{0} 已连接。打开 Ember 来设置它的按钮。"
@@ -7306,7 +7297,7 @@ msgid "controllers.game_reads"
 msgstr "游戏正在读取控制器"
 
 msgid "controllers.game_reads_detail"
-msgstr "让游戏读取控制器已开启，因此 Ember 不会设置或测试控制器。在玩家与控制器中将其关闭，然后重启游戏。"
+msgstr "让游戏读取控制器已开启，因此 Ember 不会设置或测试控制器。在操作中将其关闭，然后重启游戏。"
 
 msgid "controllers.none"
 msgstr "未连接控制器"
@@ -9127,32 +9118,17 @@ msgstr "画面大小"
 msgid "settings.picture_size_detail"
 msgstr "观战画面的大小。用鼠标也可以拖动它的把手。"
 
-msgid "settings.tab.player"
-msgstr "玩家"
-
-msgid "settings.tab.matches"
-msgstr "对战"
-
 msgid "settings.tab.interface"
 msgstr "界面"
+
+msgid "settings.tab.audio"
+msgstr "音频"
 
 msgid "settings.tab.accessibility"
 msgstr "无障碍"
 
-msgid "settings.tab.online"
-msgstr "在线"
-
-msgid "settings.tab.about"
-msgstr "关于"
-
-msgid "settings.group.look"
-msgstr "外观"
-
 msgid "settings.group.sounds"
 msgstr "声音"
-
-msgid "settings.group.text"
-msgstr "文字与语言"
 
 msgid "settings.group.help"
 msgstr "屏幕帮助"
@@ -9168,6 +9144,45 @@ msgstr "展开面板"
 
 msgid "settings.panel.close_action"
 msgstr "收起面板"
+
+msgid "settings.tab.controls"
+msgstr "操作"
+
+msgid "settings.tab.gameplay"
+msgstr "游戏"
+
+msgid "settings.tab.system"
+msgstr "系统"
+
+msgid "settings.tab.account"
+msgstr "账号"
+
+msgid "settings.group.controller"
+msgstr "控制器"
+
+msgid "settings.group.buttons"
+msgstr "按键"
+
+msgid "settings.group.advanced"
+msgstr "高级"
+
+msgid "settings.group.screen"
+msgstr "屏幕与文字"
+
+msgid "settings.group.watched"
+msgstr "观战的对局"
+
+msgid "settings.group.privacy"
+msgstr "隐私"
+
+msgid "settings.group.connections"
+msgstr "关联"
+
+msgid "settings.group.support"
+msgstr "支持"
+
+msgid "settings.link_detail"
+msgstr "此设置位于 {0} · {1}。选择即可前往。"
 
 msgid "class.developer"
 msgstr "开发"
@@ -10574,7 +10589,7 @@ msgid "public.failure.sanctioned"
 msgstr "管理员的案件使您无法进入公开房间。打开公开房间查看原因。"
 
 msgid "public.failure.discord_required"
-msgstr "公开房间需要关联 Discord 账号。首先在“设置 > 在线 > Discord”中关联 Discord。"
+msgstr "公开房间需要关联 Discord 账号。首先在“设置 > 账号 > 关联”中关联 Discord。"
 
 msgid "public.failure.discord_too_new"
 msgstr "您的 Discord 账号对公开房间来说太新了。请几天后再试。"
@@ -10583,7 +10598,7 @@ msgid "public.failure.steam_required"
 msgstr "公开房间需要您的 Steam 账号。请通过 Steam 启动游戏。"
 
 msgid "public.failure.account_required"
-msgstr "公开房间需要您的 Steam 账号或已关联的 Discord 账号。请通过 Steam 启动游戏，或在“设置 > 在线 > Discord”中关联 Discord。"
+msgstr "公开房间需要您的 Steam 账号或已关联的 Discord 账号。请通过 Steam 启动游戏，或在“设置 > 账号 > 关联”中关联 Discord。"
 
 msgid "public.failure.name_refused"
 msgstr "该房间名称不允许。请选择另一个。"

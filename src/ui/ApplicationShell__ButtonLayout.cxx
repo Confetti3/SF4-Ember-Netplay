@@ -59,7 +59,7 @@ void ApplicationShell::OpenButtonLayout(const PadView& pad) {
 }
 bool ApplicationShell::ControllerActivate(const MenuAction& action, const ShellView& view, const Submit& submit) {
     const auto& screen = menu_.navigation.Screen();
-    // Button layout opens the gameplay pad's layout from wherever its row is (Settings, Player).
+    // Button layout opens the gameplay pad's layout from wherever its row is (Settings, Controls, Buttons).
     if (action.id == "controls") {
         const auto pad = std::find_if(view.pads.begin(), view.pads.end(), [](const PadView& pad) { return pad.gameplay; });
         if (pad != view.pads.end() && view.atMainMenu && !netplay::Fighting(view.session.match) && view.padLayer == Layer::Active && view.inputDevice.type != input::PadKeyboard) OpenButtonLayout(*pad);

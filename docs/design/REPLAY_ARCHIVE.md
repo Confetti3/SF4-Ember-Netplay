@@ -22,11 +22,11 @@ round.
   16 of them the archive has not taken in (`match_replays.archived` is 0),
   oldest first. A pass stops where the archive has no room (see Limits) and
   the next one goes on from there.
-- **Other games.** When a player has Settings › Training and replays › **Share my replays**
+- **Other games.** When a player has Settings › Account › Privacy › **Share my replays**
   on (it is on by default), the game sends each game it played and did not
   just watch through `replay_archive`, which is `PUT /v1/replays/{crc}`. Only a
-  player whose Ember ID has a Discord account connected (Settings › Online ›
-  Discord) is shared: the bridge refuses the others with `forbidden`, reason
+  player whose Ember ID has a Discord account connected (Settings › Account ›
+  Connections) is shared: the bridge refuses the others with `forbidden`, reason
   `discord_required`. The helper tries each of the player's bridges and stops
   at the first one that keeps the game. Only `.emberreplay` files are sent,
   and only games saved since sharing came on, so the replays already on the PC

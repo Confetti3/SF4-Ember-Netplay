@@ -143,16 +143,18 @@ void ShootProblemReports(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& 
     using namespace sf4e;using namespace ui;
     std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& entries){rows=entries;});
     view.preferences.sendProblemReports=false;
-    page("tab-about/reports");
-    Require(rows.size()==2&&rows[0].id=="send-reports"&&rows[1].id=="sent-reports","Problem reports rows changed");
-    Require(rows[0].value==loc::T("common.off"),"Problem reports are not off by default");
-    Require(rows[0].detail.find(loc::T("reports.what_is_sent"))!=std::string::npos,"The setting no longer says what a report holds");
-    Require(rows[0].reading&&rows[0].adjustable,"The setting cannot be both read in full and changed");
+    page("tab-account/privacy");
+    Require(rows.back().id=="send-reports","Problem reports left the Privacy panel");
+    const MenuEntry send=rows.back();
+    Require(send.value==loc::T("common.off"),"Problem reports are not off by default");
+    Require(send.detail.find(loc::T("reports.what_is_sent"))!=std::string::npos,"The setting no longer says what a report holds");
+    Require(send.reading&&send.adjustable,"The setting cannot be both read in full and changed");
+    for(int i=0;i<20&&shell.Navigation().Focus()!="send-reports";++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
     // Select reads the whole text; Back returns to the row.
     draw(nullptr,MenuInput::Select,1);draw("problem-reports-reader");
     Require(shell.Navigation().Reading(),"Select did not open what a report holds");
     draw(nullptr,MenuInput::Back,1);draw();
-    Require(!shell.Navigation().Reading()&&shell.Navigation().Screen()=="tab-about/reports","Back did not close the reader");
+    Require(!shell.Navigation().Reading()&&shell.Navigation().Screen()=="tab-account/privacy","Back did not close the reader");
     view.services.sentReports=SampleSentReports();
     page("sent-reports");
     Require(rows.size()==4&&rows[0].id=="sent-3"&&rows[3].id=="sent-0","Sent reports are not newest first");

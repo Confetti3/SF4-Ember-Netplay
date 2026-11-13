@@ -5,7 +5,7 @@ offline), join or watch them, and invite them into their own room. Friends
 belong to the Discord account connected to the Ember ID, like the rating
 (`SKILL_BADGE.md`): a new Ember ID keeps its friends, and a throwaway one has
 none. A player without a Discord account has no friends list; the tab says
-how to connect one (Settings, Online, Discord). This is the base the owner
+how to connect one (Settings, Account, Connections). This is the base the owner
 wants more social features on.
 
 ## The list lives on the bridge
@@ -582,7 +582,7 @@ the tab; `v2::Tabs` draws labels only, so the label reads "Friends · 2"
 until the kit's tabs take a count.
 
 Without a Discord account the tab is one card, "Friends need a Discord
-account", and a row opening Settings, Online, Discord.
+account", and a row opening Settings, Account, Connections.
 
 **Where the tab opens from.** Each of these opens the Profile strip on its
 Friends tab (screen `friends`), so Back returns to where it was opened:
@@ -638,10 +638,10 @@ accepts the request and Back is Later, which only puts the toast away. View
 opens the Friends tab with that request focused. No toast when a friend comes
 online.
 
-### Settings, Online
+### Settings, Account
 
-A Friends panel beside Discord and Rankings (`ApplicationShell__Settings.cxx`,
-`tab-online`): Appear offline, Friend code (Select: New code, after asking),
+A Friends panel beside Profile, Privacy and Connections (`ApplicationShell__Settings.cxx`,
+`tab-account`): Appear offline, Friend code (Select: New code, after asking),
 Turn off friends (after asking: says what is deleted; blocks are kept). While they are off the panel says so and offers Turn on.
 
 ## Strings

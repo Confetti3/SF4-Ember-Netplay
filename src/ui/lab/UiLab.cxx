@@ -20,7 +20,7 @@
 //   card-edit, card-looking, card-pins, awards or home; awards without it reads played)
 // --friends full|requests|notifications|privateoffer|othergame|empty|noaccount|unavailable|loading|unreachable|offline: the player's friends in
 //   that state (--screen friends, friends-add, friends-sent or friends-blocked; UiLabSocial.hxx); with --toasts the
-//   requests and an invite arrive as toasts (--friends full --toasts); --screen tab-online/friends is the Settings panel;
+//   requests and an invite arrive as toasts (--friends full --toasts); --screen tab-account/friends is the Settings panel;
 //   --friends notifications --screen notifications lists Player 2's request and an invite waiting
 // --player friend|room|stranger|asked|sent|blocked|nocard|nobody|several|reading|unreachable|unsupported: another player's
 //   profile page in that state (--screen player-card, player-fighters, player-sets, player-awards or player-pick;

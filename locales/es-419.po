@@ -522,9 +522,6 @@ msgstr "Elegir personaje principal"
 msgid "screen.about"
 msgstr "Ayuda e información"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Invitación a la sala"
 
@@ -877,7 +874,7 @@ msgid "replays.share"
 msgstr "Compartir mis repeticiones"
 
 msgid "replays.share_detail"
-msgstr "Envía las partidas que juegues desde ahora al archivo público de repeticiones de tu bridge, con tu nombre y tu país; tu oponente solo aparece con su nombre si también comparte. Las partidas de torneos organizados se comparten siempre, con los nombres de ambos jugadores. Las partidas archivadas con los nombres de ambos jugadores también pueden mostrarse en el canal de YouTube de Ember. Solo se comparten mientras hayas iniciado sesión con Discord (Ajustes > En línea > Discord)."
+msgstr "Envía las partidas que juegues desde ahora al archivo público de repeticiones de tu bridge, con tu nombre y tu país; tu oponente solo aparece con su nombre si también comparte. Las partidas de torneos organizados se comparten siempre, con los nombres de ambos jugadores. Las partidas archivadas con los nombres de ambos jugadores también pueden mostrarse en el canal de YouTube de Ember. Solo se comparten mientras hayas iniciado sesión con Discord (Ajustes > Cuenta > Conexiones)."
 
 msgid "replays.link"
 msgstr "Reproducir la repetición del enlace"
@@ -2533,7 +2530,7 @@ msgid "room.table_closed"
 msgstr "Mesa cerrada"
 
 msgid "controller.disconnected"
-msgstr "Control desconectado. Vuelve a conectarlo o elige otro en Configuración > Jugador y control."
+msgstr "Control desconectado. Vuelve a conectarlo o elige otro en Configuración > Controles."
 
 msgid "controller.none"
 msgstr "Elige un dispositivo de juego"
@@ -4048,7 +4045,7 @@ msgid "room.waiting_other_seat"
 msgstr "Esperando que un oponente ocupe el otro asiento. Puedes cambiar de luchador mientras esperas."
 
 msgid "room.controller_required"
-msgstr "Asigna o reconecta tu control en Ajustes > Jugador y control."
+msgstr "Asigna o reconecta tu control en Ajustes > Controles."
 
 msgid "room.ready.cancel_detail"
 msgstr "Estás LISTO. Selecciona para cancelar y luego elige Cambiar luchador."
@@ -6516,9 +6513,6 @@ msgstr "Inicio {0} f"
 msgid "training.start_unknown"
 msgstr "Inicio --"
 
-msgid "settings.training_replays"
-msgstr "Entrenamiento y repeticiones"
-
 msgid "speech.setting"
 msgstr "Voz"
 
@@ -7137,9 +7131,6 @@ msgstr "El juego falló. Enviar reportes de problemas está activado, así que s
 msgid "launcher.start_failed_sending"
 msgstr "No se pudo iniciar o inyectar el juego. Enviar reportes de problemas está activado, así que se está enviando su reporte. El registro del iniciador está en %APPDATA%\\sf4e\\logs."
 
-msgid "reports.settings_title"
-msgstr "Reportes de problemas"
-
 msgid "reports.sent_list"
 msgstr "Reportes enviados"
 
@@ -7159,7 +7150,7 @@ msgid "reports.send_always"
 msgstr "Enviar siempre"
 
 msgid "reports.send_always_detail"
-msgstr "Envía este reporte y, desde ahora, el de cada fallo siguiente sin preguntar, con el volcado pequeño si el fallo lo generó. El volcado contiene memoria sin procesar de los hilos del juego y puede incluir datos privados que, a diferencia de los registros, no se quitan. Como máximo {0} salen sin preguntar en 24 horas, y cada reporte enviado cuenta. Desactívalo en Ajustes, Reportes de problemas."
+msgstr "Envía este reporte y, desde ahora, el de cada fallo siguiente sin preguntar, con el volcado pequeño si el fallo lo generó. El volcado contiene memoria sin procesar de los hilos del juego y puede incluir datos privados que, a diferencia de los registros, no se quitan. Como máximo {0} salen sin preguntar en 24 horas, y cada reporte enviado cuenta. Desactívalo en Ajustes, Cuenta > Privacidad."
 
 msgid "reports.dump_included"
 msgstr "Volcado del fallo: incluido."
@@ -7255,7 +7246,7 @@ msgid "controller.connected"
 msgstr "{0} conectado."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} conectado. Juegas con el teclado; para cambiar, usa Cambiar control en Configuración > Jugador y control."
+msgstr "{0} conectado. Juegas con el teclado; para cambiar, usa Cambiar control en Configuración > Controles."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} conectado. Abre Ember para configurar sus botones."
@@ -7306,7 +7297,7 @@ msgid "controllers.game_reads"
 msgstr "El juego lee los controles"
 
 msgid "controllers.game_reads_detail"
-msgstr "Dejar que el juego lea los controles está activado, así que Ember no los configura ni los prueba. Desactívalo en Jugador y control y reinicia el juego."
+msgstr "Dejar que el juego lea los controles está activado, así que Ember no los configura ni los prueba. Desactívalo en Controles y reinicia el juego."
 
 msgid "controllers.none"
 msgstr "No hay controles conectados"
@@ -9127,32 +9118,17 @@ msgstr "Tamaño de la imagen"
 msgid "settings.picture_size_detail"
 msgstr "Qué tan grande es la imagen del juego que miras. Con un mouse también puedes arrastrar su agarre."
 
-msgid "settings.tab.player"
-msgstr "Jugador"
-
-msgid "settings.tab.matches"
-msgstr "Partidas"
-
 msgid "settings.tab.interface"
 msgstr "Interfaz"
+
+msgid "settings.tab.audio"
+msgstr "Audio"
 
 msgid "settings.tab.accessibility"
 msgstr "Accesibilidad"
 
-msgid "settings.tab.online"
-msgstr "En línea"
-
-msgid "settings.tab.about"
-msgstr "Acerca de"
-
-msgid "settings.group.look"
-msgstr "Aspecto"
-
 msgid "settings.group.sounds"
 msgstr "Sonidos"
-
-msgid "settings.group.text"
-msgstr "Texto e idioma"
 
 msgid "settings.group.help"
 msgstr "Ayuda en pantalla"
@@ -9168,6 +9144,45 @@ msgstr "Abrir panel"
 
 msgid "settings.panel.close_action"
 msgstr "Cerrar panel"
+
+msgid "settings.tab.controls"
+msgstr "Controles"
+
+msgid "settings.tab.gameplay"
+msgstr "Juego"
+
+msgid "settings.tab.system"
+msgstr "Sistema"
+
+msgid "settings.tab.account"
+msgstr "Cuenta"
+
+msgid "settings.group.controller"
+msgstr "Control"
+
+msgid "settings.group.buttons"
+msgstr "Botones"
+
+msgid "settings.group.advanced"
+msgstr "Avanzado"
+
+msgid "settings.group.screen"
+msgstr "Pantalla y texto"
+
+msgid "settings.group.watched"
+msgstr "Partida que ves"
+
+msgid "settings.group.privacy"
+msgstr "Privacidad"
+
+msgid "settings.group.connections"
+msgstr "Conexiones"
+
+msgid "settings.group.support"
+msgstr "Soporte"
+
+msgid "settings.link_detail"
+msgstr "Este ajuste está en {0} · {1}. Seleccionar te lleva allí."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -10574,7 +10589,7 @@ msgid "public.failure.sanctioned"
 msgstr "Un caso de un moderador te mantiene fuera de las salas públicas. Abre Salas públicas para ver por qué."
 
 msgid "public.failure.discord_required"
-msgstr "Salas públicas necesitan una cuenta de Discord conectada. Conectar Discord en Ajustes > En línea > Discord primero."
+msgstr "Salas públicas necesitan una cuenta de Discord conectada. Conectar Discord en Ajustes > Cuenta > Conexiones primero."
 
 msgid "public.failure.discord_too_new"
 msgstr "Tu cuenta de Discord es demasiado nueva para salas públicas. Inténtalo de nuevo en unos días."
@@ -10583,7 +10598,7 @@ msgid "public.failure.steam_required"
 msgstr "Las salas públicas necesitan tu cuenta de Steam. Inicia el juego desde Steam."
 
 msgid "public.failure.account_required"
-msgstr "Las salas públicas necesitan tu cuenta de Steam o una cuenta de Discord conectada. Inicia el juego desde Steam o conecta Discord en Ajustes > En línea > Discord."
+msgstr "Las salas públicas necesitan tu cuenta de Steam o una cuenta de Discord conectada. Inicia el juego desde Steam o conecta Discord en Ajustes > Cuenta > Conexiones."
 
 msgid "public.failure.name_refused"
 msgstr "Ese nombre de sala no está permitido. Elige otro."

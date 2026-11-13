@@ -52,7 +52,7 @@ static void ButtonPromptsRow() {
   Check(found!=rows.end(),"Button prompts row missing"); return *found;
  };
  const auto prompts=std::find_if(rows.begin(),rows.end(),[](const MenuEntry& e){return e.id=="button-prompts";});
- Check(prompts!=rows.begin()&&(prompts-1)->id=="keyboard"&&(prompts+1)->id=="controls","Button prompts row is not between Keyboard and Fighting buttons");
+ Check(prompts!=rows.begin()&&(prompts-1)->id=="game-buttons"&&(prompts+1)->id=="lower-input-lag","Button prompts row does not close the Buttons rows");
  Check(row().adjustable&&row().enabled&&!row().choices.empty()&&row().label=="Button prompts","Button prompts is not a standard enabled Value with its values offered");
  Check(row().value=="Automatic"&&row().detail.find("Showing PlayStation buttons.")!=std::string::npos&&MenuPromptBrand()==h.view.gameplayBrand,"Automatic did not detect the gameplay pad");
  // Select opens the values in a panel and changes nothing; Back closes it.

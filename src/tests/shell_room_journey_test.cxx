@@ -338,16 +338,16 @@ void RoomLayoutSavesInRoom() {
   const auto e=std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& r){return r.id==id;});
   return e!=rows.end()&&e->enabled;
  };
- for(const char* id:{"arrange-column","arrange-split","arrange-preset","arrange-members","arrange-chat","arrange-tables","arrange-pictures","chat-filter","arrange-picture","arrange-reset"})
+ for(const char* id:{"arrange-column","arrange-split","arrange-preset","arrange-members","arrange-chat","arrange-tables","arrange-pictures","chat-filter","arrange-reset"})
   Check(open(id),"A Room layout row was locked in a room");
- h.FocusOn("arrange-picture");
+ h.Screen("tab-interface/watched");h.FocusOn("watched-picture");
  const auto third=h.actions.size();
  h.Press(MenuInput::Right);h.Wait(1);h.Frame();
  sent=roomSaves(third);
  Check(!lockedSave(third)&&sent.size()==1&&sent[0].preferences.pictureMode==netplay::PictureBig&&
   sent[0].preferences.roomColumn==netplay::DefaultRoomColumn+2*netplay::RoomColumnStep,"Picture changed in a room was not saved by the room's own request");
  // Pictures: Characters by default; Left turns it to Portraits, saved the same way.
- h.view.preferences=sent[0].preferences;h.Frame();
+ h.view.preferences=sent[0].preferences;h.Screen("tab-interface/room-layout");h.Frame();
  Check(sent[0].preferences.roomCharacterPictures,"Pictures did not default to Characters");
  h.FocusOn("arrange-pictures");
  const auto fourth=h.actions.size();
@@ -355,10 +355,9 @@ void RoomLayoutSavesInRoom() {
  sent=roomSaves(fourth);
  Check(!lockedSave(fourth)&&sent.size()==1&&!sent[0].preferences.roomCharacterPictures&&sent[0].preferences.pictureMode==netplay::PictureBig,
   "Pictures changed in a room was not saved by the room's own request");
- // Matches names the same picture: its rows are open there, the rest of the panel is not.
- h.view.preferences=sent[0].preferences;h.Screen("tab-matches/training-replays");h.Frame();
- Check(open("watched-picture")&&open("picture-corner")&&open("picture-size")&&!open("replay-share"),
-  "The watched picture's rows on Matches did not follow the room's open settings");
+ // Where the picture sits is open in the room too.
+ h.view.preferences=sent[0].preferences;h.Screen("tab-interface/watched");h.Frame();
+ Check(open("watched-picture")&&open("picture-corner")&&open("picture-size"),"The watched picture's rows did not follow the room's open settings");
  SetMenuEntriesProbe({});
 }
 static void RoomBoardJourneys() {
@@ -918,12 +917,12 @@ static void RoomBoardJourneys() {
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.fasterDisplay&&s.preferences.backgroundPlay;}),"Faster display did not save off");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("player");h.FocusOn("borderless");h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.borderless&&!s.preferences.fasterDisplay;}),"Borderless did not save on");
- h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("tab-matches/training-replays");h.FocusOn("replay-save-watched");h.Press(MenuInput::Left);h.Frame(0,45);
+ h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("tab-account/privacy");h.FocusOn("replay-save-watched");h.Press(MenuInput::Left);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.recordWatched;}),"Save matches you watch did not save");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
  // Show my Steam profile to room members: on until the player turns it off, saved with the other preferences.
  Check(h.view.preferences.shareSteamProfile,"Steam profile sharing was not on by default");
- h.Screen("profile");h.FocusOn("share-steam");
+ h.Screen("tab-account/privacy");h.FocusOn("share-steam");
  h.Press(MenuInput::Left);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.shareSteamProfile;}),"Hiding the Steam profile did not save");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Press(MenuInput::Right);h.Frame(0,45);
@@ -959,13 +958,13 @@ static void RoomBoardJourneys() {
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.FocusOn("hud-spacing");h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.matchHudRaised;}),"HUD spacing did not save");
  // A new profile is on Auto. Right from Auto starts at 0 frames, and Left from 0 returns to Auto, keeping the number.
- h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("tab-matches/defaults");h.FocusOn("delay");
+ h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("tab-gameplay/defaults");h.FocusOn("delay");
  Check(h.view.preferences.autoInputDelay,"A new profile did not start on Auto");
  h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.autoInputDelay&&s.preferences.inputDelay==0;}),"Leaving Auto did not start at 0 frames");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Press(MenuInput::Left);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.autoInputDelay&&s.preferences.inputDelay==0;}),"Auto delay did not save");
- h.Screen("tab-access/text");
+ h.Screen("tab-interface/screen");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.FocusOn("scale");h.Press(MenuInput::Right);
  h.view.settingsError="Disk unavailable";h.Frame(0,45);
  {std::vector<MenuEntry> saveRows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& rows){saveRows=rows;});h.Frame();SetMenuEntriesProbe({});
