@@ -56,17 +56,21 @@ static void Rows() {
     CHECK(off.size() == 2 && off[0].id == "pads-game" && off[1].id == "pads-none");
     CHECK(ControllerRows(Layer::Failed, {pad}, true, true)[0].id == "pads-unavailable");
     CHECK(LayerPending(false, true) && LayerPending(true, false) && !LayerPending(true, true) && !LayerPending(false, false));
-    auto player = PlayerControllerRows({}, "DualSense", input::PadXInput, {Brand::PlayStation}, pads, true, true, true, true);
-    const char* ids[] = {"name", "controllers", "capture", "keyboard", "button-prompts", "controls", "game-buttons", "background-play", "lower-input-lag", "lower-keyboard-lag", "faster-display", "borderless", "actual-size", "game-reads-pads"};
-    CHECK(player.size() == std::size(ids));
-    for (unsigned i = 0; i < player.size(); ++i) CHECK(player[i].id == ids[i]);
-    CHECK(player[1].value == "7 connected" && !player[1].adjustable && player[1].detailText == DetailText::Name && player[2].detailText == DetailText::Name);
-    CHECK(player[4].value == "Automatic" && player[4].detail.find("\nShowing PlayStation buttons.") != std::string::npos);
-    CHECK(player.back().value == "Off" && player.back().detail.find("\n\nRestart the game to apply this.") != std::string::npos);
-    const auto locked = PlayerControllerRows({}, "Pad", input::PadKeyboard, {}, {}, true, false, false, false);
-    CHECK(locked[1].enabled && !locked[2].enabled && !locked[4].enabled && !locked[5].enabled);
-    CHECK(!locked.back().enabled && locked.back().detail == loc::T("settings.leave_room_to_edit"));
-    CHECK(locked[4].detail == loc::T("settings.leave_room_to_edit"));
+    const auto controller = ControllerSettingRows({}, "DualSense", pads, true, true, true);
+    const auto buttons = ButtonSettingRows({}, "DualSense", input::PadXInput, {Brand::PlayStation}, pads, true, true);
+    const char* controllerIds[] = {"controllers", "capture", "keyboard", "game-reads-pads"};
+    const char* buttonIds[] = {"controls", "game-buttons", "button-prompts"};
+    CHECK(controller.size() == std::size(controllerIds) && buttons.size() == std::size(buttonIds));
+    for (unsigned i = 0; i < controller.size(); ++i) CHECK(controller[i].id == controllerIds[i]);
+    for (unsigned i = 0; i < buttons.size(); ++i) CHECK(buttons[i].id == buttonIds[i]);
+    CHECK(controller[0].value == "7 connected" && !controller[0].adjustable && controller[0].detailText == DetailText::Name && controller[1].detailText == DetailText::Name);
+    CHECK(buttons[2].value == "Automatic" && buttons[2].detail.find("\nShowing PlayStation buttons.") != std::string::npos);
+    CHECK(controller[3].value == "Off" && controller[3].detail.find("\n\nRestart the game to apply this.") != std::string::npos);
+    const auto locked = ControllerSettingRows({}, "Pad", {}, true, false, false);
+    const auto lockedButtons = ButtonSettingRows({}, "Pad", input::PadKeyboard, {}, {}, false, false);
+    CHECK(locked[0].enabled && !locked[1].enabled && !lockedButtons[2].enabled && !lockedButtons[0].enabled);
+    CHECK(!locked[3].enabled && locked[3].detail == loc::T("settings.leave_room_to_edit"));
+    CHECK(lockedButtons[2].detail == loc::T("settings.leave_room_to_edit"));
     MenuAction action; action.id = "pad-1"; action.kind = MenuAction::Chosen; action.text = "unknown";
     CHECK(!ControllerAction(action, pads));
     action.text = "play"; CHECK(ControllerAction(action, pads)->kind == ControllerRequest::Kind::Play);
@@ -78,7 +82,7 @@ static void Rows() {
 static void LayoutEntryStates() {
     auto pad = View(1, RowState::Recognised, 0); pad.gameplay = true; pad.brand = {Brand::PlayStation, PlayStationArt::PS5};
     const auto player = [&](int device, Layer layer) {
-        return PlayerControllerRows({}, pad.name, device, pad.brand, {pad}, false, false, false, false, layer)[5];
+        return ButtonSettingRows({}, pad.name, device, pad.brand, {pad}, false, false, layer)[0];
     };
     auto row = player(input::PadXInput, Layer::Active);
     CHECK(row.enabled && row.value == loc::T("button_layout.game_layout") && row.detail == loc::Tf("player.button_layout_detail", pad.name));

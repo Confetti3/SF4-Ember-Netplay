@@ -76,7 +76,7 @@ once, and **Sent reports** shows that no dump went. If the server answered that
 it took the report but the receipt broke off, nothing is sent again: the server
 already holds that report, and **Sent reports** lists it as received without an ID.
 
-Sending crash reports without asking is opt-in. **Settings > About > Problem reports >
+Sending crash reports without asking is opt-in. **Settings > Account > Privacy >
 Send problem reports** defaults to off. Choosing **Always send** in the
 launcher's crash message, after its confirmation, turns it on and sends that
 crash's report. With it on, the launcher sends each crash's report without
@@ -84,10 +84,10 @@ asking, with the small dump when the crash wrote one, and at most 3 reports in
 24 hours. A report whose dump is missing still goes, without it. Every
 report sent counts toward that limit, including ones sent from a preview, and
 while the record of sent reports cannot be read nothing is sent without
-asking. Turn it off on the same screen. The setting was saved under a new name
+asking. Turn it off on the same panel. The setting was saved under a new name
 when reports began to carry the small dump, so a **Send problem reports**
 turned on before that reads as off and the launcher asks again at the next
-crash. **Settings > About > Problem reports > Sent reports** lists each
+crash. **Settings > System > Support > Sent reports** lists each
 report this PC sent, how it went, its report ID, and whether a dump went with
 it.
 

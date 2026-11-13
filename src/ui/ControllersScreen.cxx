@@ -93,8 +93,8 @@ std::optional<ControllerRequest> ControllerAction(const MenuAction& action, cons
     if (action.text == "forget") return ControllerRequest{Kind::Forget, pad->id};
     return {};
 }
-std::vector<MenuEntry> PlayerControllerRows(const netplay::PlayerPreferences& p, const std::string& controller,
-    int deviceType, PromptBrand brand, const std::vector<PadView>& pads, bool pending, bool canChange, bool canEdit, bool idle, Layer layer) {
+std::vector<MenuEntry> ControllerSettingRows(const netplay::PlayerPreferences& p, const std::string& controller,
+    const std::vector<PadView>& pads, bool pending, bool canChange, bool canEdit) {
     NoteUserText(controller.c_str());
     const auto count = std::count_if(pads.begin(), pads.end(), [](const PadView& pad) { return pad.state != RowState::Absent; });
     auto controllers = Row("controllers", loc::T("player.controllers"), loc::Tf("player.controllers_detail", controller));
@@ -102,11 +102,17 @@ std::vector<MenuEntry> PlayerControllerRows(const netplay::PlayerPreferences& p,
     controllers.detailText = DetailText::Name;
     auto capture = Row("capture", loc::T("player.change_controller"), loc::Tf("player.change_controller_detail", controller), canChange);
     capture.detailText = DetailText::Name;
+    auto gameDetail = std::string(loc::T(canEdit ? "player.game_reads_detail" : "settings.leave_room_to_edit"));
+    if (canEdit && pending) gameDetail += "\n\n" + std::string(loc::T("player.game_reads_pending"));
+    return {std::move(controllers), std::move(capture), ConfirmRow("keyboard", loc::T("player.use_keyboard"), loc::T("player.use_keyboard_detail"), canChange),
+        OnOffValue(p, "game-reads-pads", loc::T("player.game_reads"), gameDetail, canEdit)};
+}
+std::vector<MenuEntry> ButtonSettingRows(const netplay::PlayerPreferences& p, const std::string& controller, int deviceType,
+    PromptBrand brand, const std::vector<PadView>& pads, bool canEdit, bool idle, Layer layer) {
+    NoteUserText(controller.c_str());
     auto promptDetail = std::string(loc::T(canEdit ? "player.button_prompts_detail" : "settings.leave_room_to_edit"));
     if (canEdit && p.buttonPrompts == ButtonPrompts::Automatic && deviceType == input::PadXInput)
         promptDetail += "\n" + loc::Tf("player.prompts_showing", PromptBrandWord(brand.brand));
-    auto gameDetail = std::string(loc::T(canEdit ? "player.game_reads_detail" : "settings.leave_room_to_edit"));
-    if (canEdit && pending) gameDetail += "\n\n" + std::string(loc::T("player.game_reads_pending"));
     const auto pad = std::find_if(pads.begin(), pads.end(), [](const PadView& pad) { return pad.gameplay; });
     const bool keyboard = deviceType == input::PadKeyboard;
     const bool covered = pad != pads.end() && (pad->state == RowState::Recognised || pad->state == RowState::Steam || pad->state == RowState::Absent);
@@ -115,17 +121,8 @@ std::vector<MenuEntry> PlayerControllerRows(const netplay::PlayerPreferences& p,
     auto layout = Row("controls", loc::T("player.button_layout"), loc::Tf(detail, controller), layer == Layer::Active && !keyboard);
     layout.quiet = !layout.enabled; layout.detailText = DetailText::Name;
     if (covered && layer == Layer::Active) layout.value = LayoutName(pad->layout);
-    return {TextRow("name", loc::T("profile.player_name"), p.displayName, 31, canEdit), std::move(controllers), std::move(capture),
-        ConfirmRow("keyboard", loc::T("player.use_keyboard"), loc::T("player.use_keyboard_detail"), canChange),
-        Value("button-prompts", loc::T("player.button_prompts"), ButtonPromptValue(p.buttonPrompts), promptDetail, canEdit),
-        std::move(layout), Row("game-buttons", loc::T("player.game_buttons"), loc::T("player.game_buttons_detail"), idle),
-        OnOffValue(p, "background-play", loc::T("player.background_play"), loc::T("player.background_play_detail"), canEdit),
-        OnOffValue(p, "lower-input-lag", loc::T("player.lower_input_lag"), loc::T("player.lower_input_lag_detail"), canEdit),
-        OnOffValue(p, "lower-keyboard-lag", loc::T("player.lower_keyboard_lag"), loc::T("player.lower_keyboard_lag_detail"), canEdit),
-        OnOffValue(p, "faster-display", loc::T("player.faster_display"), loc::T("player.faster_display_detail"), canEdit),
-        OnOffValue(p, "borderless", loc::T("player.borderless"), loc::T("player.borderless_detail"), canEdit),
-        OnOffValue(p, "actual-size", loc::T("player.actual_size"), loc::T("player.actual_size_detail"), canEdit),
-        OnOffValue(p, "game-reads-pads", loc::T("player.game_reads"), gameDetail, canEdit)};
+    return {std::move(layout), Row("game-buttons", loc::T("player.game_buttons"), loc::T("player.game_buttons_detail"), idle),
+        Value("button-prompts", loc::T("player.button_prompts"), ButtonPromptValue(p.buttonPrompts), promptDetail, canEdit)};
 }
 namespace {
 void Picture(const PadView& pad, float pixels, float alpha = 1) {

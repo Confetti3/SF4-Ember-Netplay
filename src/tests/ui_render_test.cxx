@@ -603,7 +603,7 @@ void CheckAboutReader(sf4e::ui::ApplicationShell& shell,const Draw& draw,const P
 template<class Draw,class Page>
 void CheckLanguageChoice(sf4e::ui::ApplicationShell& shell,const Draw& draw,const Page& page) {
     using namespace sf4e;using namespace ui;
-    page("tab-access/text");
+    page("tab-interface/screen");
     for(int i=0;i<20&&shell.Navigation().Focus()!="language";++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
     draw(nullptr,MenuInput::Select,1);draw("language-choice");
     Require(shell.Navigation().Choosing(),"Select on Language did not open the list");
@@ -626,7 +626,7 @@ void CheckControllerStatusHint(sf4e::ui::ApplicationShell& shell,sf4e::ui::Shell
 template<class Draw,class Page>
 void CheckSettingsSaveErrorAndPortraitRetry(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,const Draw& draw,const Page& page) {
     using namespace sf4e;using namespace ui;
-    view.settingsError="The settings directory is temporarily unavailable.";page("tab-player");draw("save-error");
+    view.settingsError="The settings directory is temporarily unavailable.";page("tab-controls");draw("save-error");
     page("main-character");
     for(int i=0;i<50&&shell.Navigation().Focus()!="retry-save";++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
     // Down preserves the grid column; the short final row may require
@@ -856,14 +856,14 @@ int main(int argc, char** argv) {
                         renderer.Capture(output+shot+"-"+localePass.name+"-"+std::to_string(size.w)+"-"+std::to_string(static_cast<int>(size.dpi*100))+".bmp",size.w,size.h,mode==1||mode==2,mode==1&&TrainingNavigation().Confirming()?Background::ModalDim:Background::Plain);
                 }
             };
-            // A Settings panel's screen ("tab-matches/training-replays") is shot without its slash.
+            // A Settings panel's screen ("tab-gameplay/defaults") is shot without its slash.
             const auto page=[&](const char* screen){shell.Navigation().Home();if(std::string(screen)!="home")shell.Navigation().Push(screen);
                 std::string shot=screen;std::replace(shot.begin(),shot.end(),'/','-');draw(shot.c_str());};
             SetMenuGlyphs(3,0x40000,0x20000);
             ShootGameSettingsCard(view,draw);
-            for(const char* screen:{"home","profile","main-character","online","create","join","tab-player","player","tab-matches/defaults","tab-matches/training-replays","tab-interface/match-hud","tab-interface/room-layout","tab-access/speech","tab-access/text","tab-online/discord","tab-online/friends","about"})page(screen);
+            for(const char* screen:{"home","profile","main-character","online","create","join","tab-controls","player","tab-gameplay/defaults","tab-interface/watched","tab-interface/match-hud","tab-interface/room-layout","tab-access/speech","tab-access/help","tab-audio/music","tab-interface/screen","tab-account/privacy","tab-account/connections","tab-account/friends","tab-system/updates","about"})page(screen);
             // A Settings panel reaches the right end of the tabs over it wherever it shows beside its rail (a narrow window shows the rail alone).
-            {float tabsEnd=0;SetMenuCardProbe([&](const char* id,ImVec2,ImVec2 max){if(std::string(id)=="tabs")tabsEnd=max.x;});page("tab-access/text");SetMenuCardProbe({});
+            {float tabsEnd=0;SetMenuCardProbe([&](const char* id,ImVec2,ImVec2 max){if(std::string(id)=="tabs")tabsEnd=max.x;});page("tab-interface/screen");SetMenuCardProbe({});
              if(!ui::v2::Narrow(FindWindow("EmberShell")->Size.x,ui::Scale())){const auto* rows=FindWindow("settings rows");
               Require(std::abs(rows->Pos.x+rows->Size.x-tabsEnd)<=1,"A Settings panel stops short of the tabs' right end");}}
             ShootButtonPrompts(shell,view,mode,draw,page);
@@ -875,7 +875,7 @@ int main(int argc, char** argv) {
             // The two 0.70 sizes are swept there already (Interface size .7 at 1280x720 and 1920x1080), so they are not drawn again here.
             if(size.dpi>=1.f)ShootNews(shell,view,draw,page,[&](float interfaceSize){if(ApplyTheme(size.dpi,interfaceSize))renderer.Invalidate();},size.dpi==1.f&&(size.w==1280||size.w==1920),size.w,size.h,size.dpi);
             ShootReportScreens(shell,view,draw,page,reportPanel,reportState,mode);
-            view.preferences.autoInputDelay=true;page("tab-matches/defaults");view.preferences.autoInputDelay=false;
+            view.preferences.autoInputDelay=true;page("tab-gameplay/defaults");view.preferences.autoInputDelay=false;
             page("home");
             for(int i=0;i<8;++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
             draw("home-last-row");

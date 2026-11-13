@@ -614,11 +614,11 @@ void VisitQuestionJourney() {
  Check(j.sent<commands::FriendAnswerVisit>().size() == 2 && j.sent<commands::FriendAnswerVisit>()[1]->switchRoom && j.sent<commands::FriendAnswerVisit>()[1]->revision == 8, "Leave and go did not answer yes for the revision shown");
 }
 
-// Settings, Online, Friends: Appear offline flips, the friend code asks before a new one and Turn off friends asks before it
+// Settings, Account, Friends: Appear offline flips, the friend code asks before a new one and Turn off friends asks before it
 // deletes; the tab's cadence runs while the panel shows, and without an account or a service the rows say why they are off.
 void SettingsJourney() {
  Social j;
- j.open("tab-online/friends");
+ j.open("tab-account/friends");
  Check(Ids(j) == std::vector<std::string>({"friends-appear-offline", "friends-new-code", "friends-turn-off"}), "The Friends panel is not Appear offline, the friend code and Turn off friends");
  Check(j.sent<commands::FriendsVisit>().size() == 1, "The Friends panel did not keep the friends fresh");
  Check(j.row("friends-new-code")->value == "4F2A-91CX" && j.row("friends-appear-offline")->value == loc::T("common.off") &&

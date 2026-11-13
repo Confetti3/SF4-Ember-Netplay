@@ -525,9 +525,6 @@ msgstr "Vybrat hlavní postavu"
 msgid "screen.about"
 msgstr "Nápověda"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Pozvánka do místnosti"
 
@@ -880,7 +877,7 @@ msgid "replays.share"
 msgstr "Sdílet mé záznamy"
 
 msgid "replays.share_detail"
-msgstr "Odesílá zápasy, které odehrajete od teď, do veřejného archivu záznamů vašeho bridge, s vaším jménem a zemí; soupeř je uveden jen tehdy, když také sdílí. Organizované turnajové zápasy se sdílejí vždy, se jmény obou hráčů. Archivované zápasy, ve kterých jsou uvedeni oba hráči, se mohou objevit i na YouTube kanálu Emberu. Sdílí se jen tehdy, když jste přihlášeni přes Discord (Nastavení > Online > Discord)."
+msgstr "Odesílá zápasy, které odehrajete od teď, do veřejného archivu záznamů vašeho bridge, s vaším jménem a zemí; soupeř je uveden jen tehdy, když také sdílí. Organizované turnajové zápasy se sdílejí vždy, se jmény obou hráčů. Archivované zápasy, ve kterých jsou uvedeni oba hráči, se mohou objevit i na YouTube kanálu Emberu. Sdílí se jen tehdy, když jste přihlášeni přes Discord (Nastavení > Účet > Propojení)."
 
 msgid "replays.link"
 msgstr "Přehrát záznam z odkazu"
@@ -2536,7 +2533,7 @@ msgid "room.table_closed"
 msgstr "Stůl zavřen"
 
 msgid "controller.disconnected"
-msgstr "Ovladač odpojen. Připojte jej znovu nebo vyberte jiný v Nastavení > Hráč a ovladač."
+msgstr "Ovladač odpojen. Připojte jej znovu nebo vyberte jiný v Nastavení > Ovládání."
 
 msgid "controller.none"
 msgstr "Vyberte herní zařízení"
@@ -4051,7 +4048,7 @@ msgid "room.waiting_other_seat"
 msgstr "Čeká se, až si soupeř sedne na druhé místo. Mezitím můžete změnit postavu."
 
 msgid "room.controller_required"
-msgstr "Přiřaďte nebo znovu připojte ovladač v Nastavení > Hráč a ovladač."
+msgstr "Přiřaďte nebo znovu připojte ovladač v Nastavení > Ovládání."
 
 msgid "room.ready.cancel_detail"
 msgstr "Jste PŘIPRAVENI. Výběrem zrušíte připravenost a pak můžete změnit postavu."
@@ -6519,9 +6516,6 @@ msgstr "Náběh {0} sn."
 msgid "training.start_unknown"
 msgstr "Náběh --"
 
-msgid "settings.training_replays"
-msgstr "Trénink a záznamy"
-
 msgid "speech.setting"
 msgstr "Hlas"
 
@@ -7143,9 +7137,6 @@ msgstr "Hra spadla při načítání fyziky vlasů a oblečení bojovníka. Soub
 msgid "launcher.start_failed_sending"
 msgstr "Spuštění hry nebo injekce selhala. Odesílání hlášení problémů je zapnuté, proto se odesílá hlášení. Protokol spouštěče je v %APPDATA%\\sf4e\\logs."
 
-msgid "reports.settings_title"
-msgstr "Hlášení problémů"
-
 msgid "reports.sent_list"
 msgstr "Odeslaná hlášení"
 
@@ -7165,7 +7156,7 @@ msgid "reports.send_always"
 msgstr "Odesílat vždy"
 
 msgid "reports.send_always_detail"
-msgstr "Odešle toto hlášení a od teď i hlášení každého dalšího pádu bez ptaní, s malým výpisem, pokud ho pád zapsal. Výpis obsahuje surovou paměť vláken hry a může obsahovat soukromé údaje, které se z něj na rozdíl od logů neodstraňují. Bez ptaní jich za 24 hodin odejde nejvýše {0} a počítá se každé odeslané hlášení. Vypnete to v: Nastavení, Hlášení problémů."
+msgstr "Odešle toto hlášení a od teď i hlášení každého dalšího pádu bez ptaní, s malým výpisem, pokud ho pád zapsal. Výpis obsahuje surovou paměť vláken hry a může obsahovat soukromé údaje, které se z něj na rozdíl od logů neodstraňují. Bez ptaní jich za 24 hodin odejde nejvýše {0} a počítá se každé odeslané hlášení. Vypnete to v: Nastavení, Účet > Soukromí."
 
 msgid "reports.dump_included"
 msgstr "Výpis pádu: přiložen."
@@ -7261,7 +7252,7 @@ msgid "controller.connected"
 msgstr "{0} je připojen."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} je připojen. Hrajete s klávesnicí; pro změnu použijte Změnit ovladač v Nastavení > Hráč a ovladač."
+msgstr "{0} je připojen. Hrajete s klávesnicí; pro změnu použijte Změnit ovladač v Nastavení > Ovládání."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} je připojen. Otevřete Ember a nastavte jeho tlačítka."
@@ -7312,7 +7303,7 @@ msgid "controllers.game_reads"
 msgstr "Hra čte ovladače"
 
 msgid "controllers.game_reads_detail"
-msgstr "Nechat hru číst ovladače je zapnuto, takže Ember ovladače nenastavuje ani netestuje. Vypněte tuto volbu v Hráč a ovladač a restartujte hru."
+msgstr "Nechat hru číst ovladače je zapnuto, takže Ember ovladače nenastavuje ani netestuje. Vypněte tuto volbu v Ovládání a restartujte hru."
 
 msgid "controllers.none"
 msgstr "Žádné připojené ovladače"
@@ -9133,32 +9124,17 @@ msgstr "Velikost obrazu"
 msgid "settings.picture_size_detail"
 msgstr "Jak velký je obraz sledované hry. Myší můžete táhnout i za jeho úchyt."
 
-msgid "settings.tab.player"
-msgstr "Hráč"
-
-msgid "settings.tab.matches"
-msgstr "Zápasy"
-
 msgid "settings.tab.interface"
 msgstr "Rozhraní"
+
+msgid "settings.tab.audio"
+msgstr "Zvuk"
 
 msgid "settings.tab.accessibility"
 msgstr "Přístupnost"
 
-msgid "settings.tab.online"
-msgstr "Online"
-
-msgid "settings.tab.about"
-msgstr "O aplikaci"
-
-msgid "settings.group.look"
-msgstr "Vzhled"
-
 msgid "settings.group.sounds"
 msgstr "Zvuky"
-
-msgid "settings.group.text"
-msgstr "Text a jazyk"
 
 msgid "settings.group.help"
 msgstr "Nápověda na obrazovce"
@@ -9174,6 +9150,45 @@ msgstr "Otevřít panel"
 
 msgid "settings.panel.close_action"
 msgstr "Zavřít panel"
+
+msgid "settings.tab.controls"
+msgstr "Ovládání"
+
+msgid "settings.tab.gameplay"
+msgstr "Hra"
+
+msgid "settings.tab.system"
+msgstr "Systém"
+
+msgid "settings.tab.account"
+msgstr "Účet"
+
+msgid "settings.group.controller"
+msgstr "Ovladač"
+
+msgid "settings.group.buttons"
+msgstr "Tlačítka"
+
+msgid "settings.group.advanced"
+msgstr "Pokročilé"
+
+msgid "settings.group.screen"
+msgstr "Obrazovka a text"
+
+msgid "settings.group.watched"
+msgstr "Sledovaná hra"
+
+msgid "settings.group.privacy"
+msgstr "Soukromí"
+
+msgid "settings.group.connections"
+msgstr "Propojení"
+
+msgid "settings.group.support"
+msgstr "Podpora"
+
+msgid "settings.link_detail"
+msgstr "Toto nastavení je v {0} · {1}. Výběr tam přejde."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -10580,7 +10595,7 @@ msgid "public.failure.sanctioned"
 msgstr "Případ od moderátora vás drží mimo veřejné místnosti. Otevřete Veřejné místnosti a zjistěte proč."
 
 msgid "public.failure.discord_required"
-msgstr "Veřejné místnosti vyžadují připojený účet Discord. Nejprve Připojit Discord v Nastavení > Online > Discord."
+msgstr "Veřejné místnosti vyžadují připojený účet Discord. Nejprve Připojit Discord v Nastavení > Účet > Propojení."
 
 msgid "public.failure.discord_too_new"
 msgstr "Váš účet Discord je pro veřejné místnosti příliš nový. Zkuste to za pár dní znovu."
@@ -10589,7 +10604,7 @@ msgid "public.failure.steam_required"
 msgstr "Veřejné místnosti vyžadují váš účet Steam. Spusťte hru přes Steam."
 
 msgid "public.failure.account_required"
-msgstr "Veřejné místnosti vyžadují váš účet Steam nebo připojený účet Discord. Spusťte hru přes Steam, nebo připojte Discord v Nastavení > Online > Discord."
+msgstr "Veřejné místnosti vyžadují váš účet Steam nebo připojený účet Discord. Spusťte hru přes Steam, nebo připojte Discord v Nastavení > Účet > Propojení."
 
 msgid "public.failure.name_refused"
 msgstr "Ten název místnosti není povolen. Zvolte jiný."

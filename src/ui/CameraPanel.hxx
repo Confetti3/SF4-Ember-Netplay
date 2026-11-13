@@ -37,8 +37,7 @@ PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focus
 // Ember's menu (`shellVisible`) or Music settings' own window is shown: either one holds the pads and the keys
 // (the overlay's capture and MenuPads), and the Training controls and the replay keys stay off.
 inline bool MenuShown(bool shellVisible, const PanelFrame& panel) { return shellVisible || panel.MusicSettings(); }
-// Music settings, from the panel's button or the Settings row (ShellAction
-// OpenMusicSettings): the F6 panel's Music tab in Training
+// Music settings, from the panel's button: the F6 panel's Music tab in Training
 // (AskTrainingMusic), else its own window. Ember's menu hides for it, and
 // comes back as that own window closes.
 void ShowMusicSettings(const char* why);

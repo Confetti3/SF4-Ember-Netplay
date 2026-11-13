@@ -525,9 +525,6 @@ msgstr "メインキャラを選択"
 msgid "screen.about"
 msgstr "ヘルプ・情報"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "ルームの招待"
 
@@ -880,7 +877,7 @@ msgid "replays.share"
 msgstr "リプレイを共有"
 
 msgid "replays.share_detail"
-msgstr "今後プレイする対戦を、あなたの名前と国とともに、bridgeの公開リプレイアーカイブへ送信します。相手の名前は、相手も共有している場合のみ表示されます。公式大会の試合は常に共有され、両プレイヤーの名前が表示されます。両プレイヤーの名前が表示されたアーカイブの対戦は、EmberのYouTubeチャンネルでも公開されることがあります。Discordにサインインしている間だけ共有されます（設定 > オンライン > Discord）。"
+msgstr "今後プレイする対戦を、あなたの名前と国とともに、bridgeの公開リプレイアーカイブへ送信します。相手の名前は、相手も共有している場合のみ表示されます。公式大会の試合は常に共有され、両プレイヤーの名前が表示されます。両プレイヤーの名前が表示されたアーカイブの対戦は、EmberのYouTubeチャンネルでも公開されることがあります。Discordにサインインしている間だけ共有されます（設定 > アカウント > 連携）。"
 
 msgid "replays.link"
 msgstr "リンクのリプレイを再生"
@@ -2536,7 +2533,7 @@ msgid "room.table_closed"
 msgstr "対戦席は閉鎖されました"
 
 msgid "controller.disconnected"
-msgstr "コントローラーが切断されました。再接続するか、設定 > プレイヤーと操作で別のものを選んでください。"
+msgstr "コントローラーが切断されました。再接続するか、設定 > 操作で別のものを選んでください。"
 
 msgid "controller.none"
 msgstr "対戦用デバイスを選んでください"
@@ -4051,7 +4048,7 @@ msgid "room.waiting_other_seat"
 msgstr "相手がもう一方の席に着くのを待っています。待機中はキャラを変更できます。"
 
 msgid "room.controller_required"
-msgstr "設定 > プレイヤーと操作で割り当てるか、再接続してください。"
+msgstr "設定 > 操作で割り当てるか、再接続してください。"
 
 msgid "room.ready.cancel_detail"
 msgstr "準備完了中です。選択して解除してから、キャラを変更してください。"
@@ -6519,9 +6516,6 @@ msgstr "発生{0}F"
 msgid "training.start_unknown"
 msgstr "発生--"
 
-msgid "settings.training_replays"
-msgstr "練習とリプレイ"
-
 msgid "speech.setting"
 msgstr "音声読み上げ"
 
@@ -7143,9 +7137,6 @@ msgstr "ファイターの髪と服の物理を読み込む途中でゲームが
 msgid "launcher.start_failed_sending"
 msgstr "ゲームの起動または組み込みに失敗しました。「問題レポートを送信」がオンなので、レポートを送信しています。ランチャーのログは %APPDATA%\\sf4e\\logs にあります。"
 
-msgid "reports.settings_title"
-msgstr "問題レポート"
-
 msgid "reports.sent_list"
 msgstr "送信済みレポート"
 
@@ -7165,7 +7156,7 @@ msgid "reports.send_always"
 msgstr "常に送信"
 
 msgid "reports.send_always_detail"
-msgstr "このレポートを送信し、今後のクラッシュごとのレポートも確認なしで送信します。小さなダンプがある場合は含めます。ダンプにはゲームのスレッドのメモリがそのまま入っており、ログと違って個人の情報も除かれません。確認なしで送信されるのは24時間に最大{0}件で、送信したレポートはすべて数に入ります。設定の「問題レポート」でオフにできます。"
+msgstr "このレポートを送信し、今後のクラッシュごとのレポートも確認なしで送信します。小さなダンプがある場合は含めます。ダンプにはゲームのスレッドのメモリがそのまま入っており、ログと違って個人の情報も除かれません。確認なしで送信されるのは24時間に最大{0}件で、送信したレポートはすべて数に入ります。設定の「アカウント > プライバシー」でオフにできます。"
 
 msgid "reports.dump_included"
 msgstr "クラッシュダンプ：含む"
@@ -7261,7 +7252,7 @@ msgid "controller.connected"
 msgstr "{0} が接続されました。"
 
 msgid "controller.connected_keyboard"
-msgstr "{0} が接続されました。キーボードでプレイしています。変更するには、設定 > プレイヤーと操作の「コントローラーを変更」を使ってください。"
+msgstr "{0} が接続されました。キーボードでプレイしています。変更するには、設定 > 操作の「コントローラーを変更」を使ってください。"
 
 msgid "controller.connected_unmapped"
 msgstr "{0} が接続されました。Emberを開いてボタンを設定してください。"
@@ -7312,7 +7303,7 @@ msgid "controllers.game_reads"
 msgstr "ゲームがコントローラーを読みます"
 
 msgid "controllers.game_reads_detail"
-msgstr "「ゲームにコントローラーを読ませる」がオンのため、Emberではコントローラーの設定やテストができません。プレイヤーと操作でオフにして、ゲームを再起動してください。"
+msgstr "「ゲームにコントローラーを読ませる」がオンのため、Emberではコントローラーの設定やテストができません。操作でオフにして、ゲームを再起動してください。"
 
 msgid "controllers.none"
 msgstr "コントローラー未接続"
@@ -9133,32 +9124,17 @@ msgstr "画面の大きさ"
 msgid "settings.picture_size_detail"
 msgstr "観戦中の試合の画面の大きさです。マウスでつまみをドラッグして変えることもできます。"
 
-msgid "settings.tab.player"
-msgstr "プレイヤー"
-
-msgid "settings.tab.matches"
-msgstr "対戦"
-
 msgid "settings.tab.interface"
 msgstr "インターフェース"
+
+msgid "settings.tab.audio"
+msgstr "オーディオ"
 
 msgid "settings.tab.accessibility"
 msgstr "アクセシビリティ"
 
-msgid "settings.tab.online"
-msgstr "オンライン"
-
-msgid "settings.tab.about"
-msgstr "情報"
-
-msgid "settings.group.look"
-msgstr "外観"
-
 msgid "settings.group.sounds"
 msgstr "サウンド"
-
-msgid "settings.group.text"
-msgstr "文字と言語"
 
 msgid "settings.group.help"
 msgstr "画面のヘルプ"
@@ -9174,6 +9150,45 @@ msgstr "パネルを開く"
 
 msgid "settings.panel.close_action"
 msgstr "パネルを閉じる"
+
+msgid "settings.tab.controls"
+msgstr "操作"
+
+msgid "settings.tab.gameplay"
+msgstr "ゲームプレイ"
+
+msgid "settings.tab.system"
+msgstr "システム"
+
+msgid "settings.tab.account"
+msgstr "アカウント"
+
+msgid "settings.group.controller"
+msgstr "コントローラー"
+
+msgid "settings.group.buttons"
+msgstr "ボタン"
+
+msgid "settings.group.advanced"
+msgstr "詳細"
+
+msgid "settings.group.screen"
+msgstr "画面と文字"
+
+msgid "settings.group.watched"
+msgstr "観戦中の試合"
+
+msgid "settings.group.privacy"
+msgstr "プライバシー"
+
+msgid "settings.group.connections"
+msgstr "連携"
+
+msgid "settings.group.support"
+msgstr "サポート"
+
+msgid "settings.link_detail"
+msgstr "この設定は {0} · {1} にあります。選択するとそこへ移動します。"
 
 msgid "class.developer"
 msgstr "開発"
@@ -10580,7 +10595,7 @@ msgid "public.failure.sanctioned"
 msgstr "モデレーターの措置により公開ルームに入れません。理由は公開ルームで確認できます。"
 
 msgid "public.failure.discord_required"
-msgstr "公開ルームにはDiscordアカウントの連携が必要です。先に「設定 > オンライン > Discord」でDiscordを連携してください。"
+msgstr "公開ルームにはDiscordアカウントの連携が必要です。先に「設定 > アカウント > 連携」でDiscordを連携してください。"
 
 msgid "public.failure.discord_too_new"
 msgstr "あなたのDiscordアカウントは公開ルームには新しいすぎます。数日後に再試行してください。"
@@ -10589,7 +10604,7 @@ msgid "public.failure.steam_required"
 msgstr "公開ルームにはSteamアカウントが必要です。Steamからゲームを起動してください。"
 
 msgid "public.failure.account_required"
-msgstr "公開ルームにはSteamアカウントか、連携済みのDiscordアカウントが必要です。Steamからゲームを起動するか、「設定 > オンライン > Discord」でDiscordを連携してください。"
+msgstr "公開ルームにはSteamアカウントか、連携済みのDiscordアカウントが必要です。Steamからゲームを起動するか、「設定 > アカウント > 連携」でDiscordを連携してください。"
 
 msgid "public.failure.name_refused"
 msgstr "そのルーム名は使用できません。別の名前を選んでください。"

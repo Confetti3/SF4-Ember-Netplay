@@ -938,7 +938,7 @@ void TabStepping(){
  Check(StepTab(5,1,6)==0&&StepTab(0,-1,6)==5&&StepTab(2,1,6)==3&&StepTab(2,-1,6)==1,"Tabs do not wrap");
  Check(StepTab(-1,1,3)==0&&StepTab(-1,-1,3)==2&&StepTab(0,1,0)==-1&&StepTab(0,1,1)==0,"A missing or single tab steps wrongly");
  Check(TabDelta({MenuAction::Shortcut,{},{},MenuInput::PrevTab})==-1&&TabDelta({MenuAction::Shortcut,{},{},MenuInput::NextTab})==1,"LB and RB are not tab steps");
- Check(TabDelta({MenuAction::Shortcut,"tab-about"})==0&&TabDelta({MenuAction::Shortcut,{},{},MenuInput::Fighter})==0&&TabDelta({MenuAction::Adjust,{},{},MenuInput::NextTab})==0,"Another action read as a tab step");
+ Check(TabDelta({MenuAction::Shortcut,"tab-system"})==0&&TabDelta({MenuAction::Shortcut,{},{},MenuInput::Fighter})==0&&TabDelta({MenuAction::Adjust,{},{},MenuInput::NextTab})==0,"Another action read as a tab step");
 }
 // A press that a toast answers is spent there: held on, it does not act on
 // the screen once the toast lets go (MenuNavigation::Take).
