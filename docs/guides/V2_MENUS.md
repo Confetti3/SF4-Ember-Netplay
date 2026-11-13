@@ -96,15 +96,15 @@ Settings opens on Account.
 | Accessibility | Speech, On-screen help |
 | System | Updates, Support, Help & about |
 
-- Move to a panel and press A (Enter, or click) to open it. Its rows take
-  the focus.
-- B, Escape or a right click closes the panel. The hint bar calls this
-  Close panel.
+- Move along the panels: the one you are on shows its rows beside it. Press
+  Right or A (Enter, or click) to step into them.
+- Left on a row that Left does not change, B, Escape or a right click steps
+  back to the panels. The hint bar calls this Close panel.
 - Unlike a list, the column of panels and an open panel's rows do not go
   round: Down on the last stays there, and Up on the first moves onto the
   tab strip.
-- On a narrow screen, the panels and an open panel each take the whole
-  width in turn.
+- On a narrow screen, the panels and the one you stepped into each take the
+  whole width in turn.
 
 Changes save by themselves. The hint bar shows Saved on the right.
 

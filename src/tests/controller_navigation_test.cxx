@@ -118,6 +118,27 @@ void NativeReader() {
 }
 
 
+// MenuSide: a fresh Right on a RightSelects row is Select, a fresh Left on a
+// LeftBacks row is Back; a held direction's repeats do neither, and the other
+// direction stays an ordinary move.
+void SideSteps() {
+ MenuNavigation nav;double time=0;
+ MenuEntry head=Row("head","Head","");head.side=MenuSide::RightSelects;
+ MenuEntry row=Row("row","Row","");row.side=MenuSide::LeftBacks;
+ const std::vector<MenuEntry> rows={head,row};
+ const auto update=[&](unsigned held,double later){time+=later;return nav.Update({held,time},rows,1,true);};
+ update(0,.016);
+ Check(update(MenuInput::Left,.016).kind==MenuAction::None,"Left on a head did something");
+ update(0,.016);
+ Check(update(MenuInput::Right,.016).kind==MenuAction::Activate,"A fresh Right on a head was not Select");
+ Check(update(MenuInput::Right,.6).kind==MenuAction::None,"A held Right repeated into Select");
+ update(0,.016);nav.Focus("row",rows);
+ Check(update(MenuInput::Right,.016).kind==MenuAction::None,"Right on a row that backs did something");
+ update(0,.016);
+ const auto back=update(MenuInput::Left,.016);
+ Check(back.kind==MenuAction::Back&&!back.keyboard,"A fresh Left on a row that backs was not Back");
+ Check(update(MenuInput::Left,.6).kind==MenuAction::None,"A held Left repeated into Back");
+}
 void NavigationModel() {
  MenuNavigation nav;double time=0;std::vector<MenuEntry> rows={Row("a","A","first"),Value("b","B","1","value"),Row("disabled","Unavailable","Reason",false),ConfirmRow("delete","Delete","destructive"),TextRow("text","Name","Saved",12)};
  auto frame=[&](unsigned held){time+=.016;return nav.Update({held,time},rows);};
@@ -965,5 +986,5 @@ void ProfileRecords();
 // A game's own backdrop (menu_dialog_test.cxx).
 void BackdropDrawer();
 void TabStripFocus();
-int main(){try{NativeReader();NavigationModel();TabStripFocus();NativeCapture();PracticeFightPresses();PreferencesRevisionCounts();MenuSummonsOncePerEvent();TrainingPadChord();TrainingPadQuick();TrainingPadBoundControls();TrainingPadEventOrder();TrainingPadOwnership();TrainingFlyoutOwner();GoNowRequests();CallLifecycleOrder();GoNowFocus();GoNowBehind();DialogContract();HintPresses();DialogRepeat();BackdropDrawer();SelectPrecedence();BoardGeometry();BoardTiesAndScrolls();ListWrap();AsideEntry();TabStepping();TakenPress();ScreenNames();ProfileRecords();std::cout<<"Controller menu model, native reader/capture, and profile record journeys passed.\n";return 0;}
+int main(){try{NativeReader();NavigationModel();SideSteps();TabStripFocus();NativeCapture();PracticeFightPresses();PreferencesRevisionCounts();MenuSummonsOncePerEvent();TrainingPadChord();TrainingPadQuick();TrainingPadBoundControls();TrainingPadEventOrder();TrainingPadOwnership();TrainingFlyoutOwner();GoNowRequests();CallLifecycleOrder();GoNowFocus();GoNowBehind();DialogContract();HintPresses();DialogRepeat();BackdropDrawer();SelectPrecedence();BoardGeometry();BoardTiesAndScrolls();ListWrap();AsideEntry();TabStepping();TakenPress();ScreenNames();ProfileRecords();std::cout<<"Controller menu model, native reader/capture, and profile record journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
