@@ -15,9 +15,9 @@ std::vector<std::string> Words(std::initializer_list<const char*> keys) {
     for (const char* key : keys) words.push_back(loc::T(key));
     return words;
 }
-std::vector<std::string> ValueLabels(const std::string& id, const std::string& value) {
+std::vector<std::string> ValueLabels(const std::string& id) {
     std::vector<std::string> labels;
-    if (value == loc::T("common.on") || value == loc::T("common.off")) return Words({"common.off", "common.on"});
+    if (id == "speech-remind") { for (const char* key : RemindWords) labels.push_back(loc::T(key)); return labels; }
     if (id == "hud-spacing") return Words({"spacing.normal", "spacing.raised"});
     if (id == "delay-policy") return Words({"room.delay_policy.shared", "room.delay_policy.own"});
     if (id == "room-type") for (const auto type : {room::RoomType::Classic, room::RoomType::Arcade, room::RoomType::King}) labels.push_back(RoomTypeName(type));
@@ -47,6 +47,6 @@ std::vector<std::string> ValueLabels(const std::string& id, const std::string& v
 }
 
 void ApplicationShell::OfferValues(std::vector<MenuEntry>& rows) {
-    for (auto& e : rows) OfferSteps(e, ValueLabels(e.id, e.value));
+    for (auto& e : rows) OfferSteps(e, e.toggle != MenuSwitch::None ? Words({"common.off", "common.on"}) : ValueLabels(e.id));
 }
 } }

@@ -586,7 +586,7 @@ std::vector<MenuEntry> PublicRoomsPanel::FilterRows(const RoomFilter& filter, bo
         loc::T(nearUnknown ? "public.filter_near_unset" : nearUnlisted ? "public.filter_near_unlisted" : "public.filter_area_detail"), enabled));
     rows.back().opens = true; rows.back().hint = loc::T("public.filter_areas_pick"); rows.back().adjustHint = loc::T("public.filter_areas_quick");
     rows.push_back(Value(FilterTypeRow, loc::T("public.filter_type"), RoomTypeValue(filter), loc::T("public.filter_type_detail"), enabled));
-    rows.push_back(Value(FilterSeatsRow, loc::T("public.filter_seats"), loc::T(filter.openSeats ? "common.on" : "common.off"),
+    rows.push_back(Toggle(FilterSeatsRow, loc::T("public.filter_seats"), filter.openSeats,
         loc::T("public.filter_seats_detail"), enabled));
     rows.push_back(Value(FilterWiredRow, loc::T("public.filter_wired"), loc::T(filter.wiredOnly ? "public.filter_wired_only" : "public.filter_wired_all"),
         loc::T("public.filter_wired_detail"), enabled));

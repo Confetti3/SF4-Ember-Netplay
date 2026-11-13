@@ -39,6 +39,8 @@ struct MenuChoice { std::string id, label, detail; bool enabled = true; };
 // Whose words an entry's detail carries. The renderer asks the atlas for the
 // glyphs of player-written detail when it draws it, and only then.
 enum class DetailText { Interface, Name, Chat };
+// Whether a row is a switch, and its state: None for any other row.
+enum class MenuSwitch { None, Off, On };
 // What a row's segments are. Value: the words of its value, which the screen
 // steps on Adjust (Training's chips). Places: places on the row that the
 // navigation lights in turn (a table card's offers): Left and Right move the
@@ -48,6 +50,10 @@ enum class SegmentKind { Value, Places };
 struct MenuEntry {
     std::string id, label, detail, value;
     bool enabled = true, adjustable = false, text = false, confirm = false;
+    // A switch's state, set by Toggle (MenuRows.hxx) alone: an adjustable switch
+    // is drawn as one that Select or Left/Right flips. A value that reads On or
+    // Off among other values (Auto, a key) is no switch and stays None.
+    MenuSwitch toggle = MenuSwitch::None;
     // Options make Select open a choice: Left/Right (or Up/Down) move along
     // them, Select returns Chosen with that option's id in text, Back cancels.
     // It opens on the option whose id is `chosen`, else the first. A value row

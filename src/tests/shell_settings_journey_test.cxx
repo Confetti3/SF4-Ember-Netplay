@@ -270,6 +270,20 @@ void MenuArtworkRow() {
  Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return s.preferences.menuArtwork; }),
   "Right on Background artwork did not save it on");
 }
+// A row is a switch because its builder says so, not because its value reads
+// On: the describe-button reminder (Auto, On or Off) reading On is no switch,
+// and its Select lists all three.
+void SwitchesAreDeclared() {
+ using namespace sf4e;
+ Harness h; h.view.preferences.speech.enabled = true; h.view.preferences.speech.remind = netplay::SpeechPreferences::Always; h.Frame();
+ Drawn drawn;
+ h.Screen("tab-access/speech");
+ const auto* speech = drawn.Row("speech");
+ const auto* remind = drawn.Row("speech-remind");
+ Check(speech && MenuValueIsToggle(*speech), "Speech is not drawn as a switch");
+ Check(remind && remind->value == loc::T("common.on") && !MenuValueIsToggle(*remind), "The reminder reading On was drawn as a switch");
+ Check(remind && remind->choices.size() == 3, "The reminder's Select does not list Auto, On and Off");
+}
 }
 // Each journey owns a Harness and with it the ImGui context, so they run one after another.
 // Ember's links (platform::Links): Help & About lists them in the table's order after the problem report, and
@@ -487,4 +501,5 @@ void SettingsJourneys() {
  InterfaceSizeBelowOne();
  MenuArtworkRow();
  EmberLinks();
+ SwitchesAreDeclared();
 }

@@ -34,7 +34,7 @@ std::string LookingName(std::size_t kind) {
 
 // A switch: On or Off, which Select flips (the row's hint says so) and Left and Right set.
 MenuEntry Switch(std::string id, std::string label, bool on, std::string detail, bool enabled) {
-    auto row = Value(std::move(id), std::move(label), loc::T(on ? "common.on" : "common.off"), std::move(detail), enabled);
+    auto row = Toggle(std::move(id), std::move(label), on, std::move(detail), enabled);
     row.opens = true;
     row.hint = loc::T("menu.change");
     return row;
@@ -272,7 +272,7 @@ bool DrawPinRow(const MenuEntry& row, const aw::Counters& counters, ImVec2 min, 
     const ImVec2 at(min.x + 12 * s, min.y + (height - plate) * .5f);
     card_parts::DrawIconPlate(d, at, plate, plate * .6f, family->icon, v2::FrameTier(aw::LevelAt(*family, level)->tier));
     // The check at the right end: a box, filled with the accent and a tick when the family is chosen.
-    const bool on = row.value == loc::T("common.on");
+    const bool on = row.toggle == MenuSwitch::On;
     const float box = 22 * s, right = max.x - 16 * s;
     const ImVec2 b0(right - box, min.y + (height - box) * .5f), b1(right, b0.y + box);
     if (on) {

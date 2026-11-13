@@ -306,6 +306,8 @@ private:
     void Accept(const ShellView& view, const std::string& request, const std::string& row, const Submit& submit);
     void TakeInvite(const ShellView& view, const std::string& invite, const Submit& submit);
     void Dismiss(const ShellView& view, const std::string& invite, const Submit& submit);
+    // A row whose change is in flight reads "..." and is no switch while it waits (a switch would show the old state).
+    void MarkIfPending(MenuEntry& row) const;
 
     // The text typed on Find a player: a name, or a friend code.
     std::string bridge_, typed_, said_, focus_;
