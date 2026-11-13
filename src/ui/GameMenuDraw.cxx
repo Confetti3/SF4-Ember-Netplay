@@ -130,7 +130,7 @@ void DrawCardContent(ImDrawList* d, const MenuEntry& e, v2::Box c, const MenuRow
 }
 }
 
-bool MenuValueIsToggle(const MenuEntry& e) { return e.adjustable && (e.value == loc::T("common.on") || e.value == loc::T("common.off")); }
+bool MenuValueIsToggle(const MenuEntry& e) { return e.adjustable && e.toggle != MenuSwitch::None; }
 std::string MenuAdjustHint(const MenuEntry& e) {
     if (!MenuSteps(e) || !e.enabled || MenuValueIsToggle(e)) return {};
     return e.adjustHint.empty() ? std::string(loc::T("menu.adjust")) : e.adjustHint;
@@ -150,7 +150,7 @@ void DrawMenuValue(ImDrawList* d, const MenuEntry& e, v2::Box box, bool enabled,
         return;
     }
     if (MenuValueIsToggle(e)) {
-        const bool on = e.value == loc::T("common.on");
+        const bool on = e.toggle == MenuSwitch::On;
         const float tw = 36 * s, th = 20 * s, ty = box.min.y + (h - th) * .5f, tx = box.max.x - tw;
         d->AddRectFilled(ImVec2(tx, ty), ImVec2(tx + tw, ty + th), on ? col.accent : col.button, th * .5f);
         // An off track needs an outline that reads against any row: muted, 2 px.
@@ -190,7 +190,7 @@ int StepAtPointer(const MenuEntry& e, const MenuRowLayout& at) {
         }
         return under < 0 ? 0 : under - lit;
     }
-    const int toggle = MenuValueIsToggle(e) ? (e.value == loc::T("common.on") ? -1 : 1) : 0;
+    const int toggle = MenuValueIsToggle(e) ? (e.toggle == MenuSwitch::On ? -1 : 1) : 0;
     return MenuValueStep(e, at, mouse.x, mouse.y, toggle, 36 * Scale(), 24 * Scale());
 }
 }
@@ -662,7 +662,7 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
     if (!choices.open || !focused || focusCard.W() <= 0) { valuesOpen_ = false; return false; }
     const auto& e = *focused;
     // Select on a switch flips it: no popup for two words.
-    if (MenuValueIsToggle(e)) { navigation.Cancel(); valuesOpen_ = false; f.action = {MenuAction::Adjust, e.id, {}, e.value == loc::T("common.on") ? -1 : 1}; return false; }
+    if (MenuValueIsToggle(e)) { navigation.Cancel(); valuesOpen_ = false; f.action = {MenuAction::Adjust, e.id, {}, e.toggle == MenuSwitch::On ? -1 : 1}; return false; }
     // As many across as fit inside the column, less the panel's padding and its edge's.
     const auto grid = MenuChoiceLayout(e.choices, list.W() - 24 * s);
     // The click that opened it is not a click outside it.

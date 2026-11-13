@@ -484,12 +484,32 @@ void FindJourney() {
  Check(searches.size() == 3 && searches[2]->code && searches[2]->text == "4f2a-91cx", "Search did not send a whole code as a code");
 }
 
+// Whether the last frame drew a "." in the last 80 px of row `id` as placed: a vertex
+// on that glyph of any font in the atlas (a chevron's or a switch's lines are not).
+bool DrewDotAtEnd(Harness& h, const char* id) {
+    const auto* box = h.shell.Navigation().PlacedNow(id);
+    const auto* data = ImGui::GetDrawData();
+    if (!box || !data) return false;
+    std::vector<const ImFontGlyph*> dots;
+    for (auto* font : ImGui::GetIO().Fonts->Fonts) if (const auto* g = font->FindGlyphNoFallback('.')) dots.push_back(g);
+    for (int l = 0; l < data->CmdListsCount; ++l)
+        for (const auto& v : data->CmdLists[l]->VtxBuffer) {
+            if (v.pos.x <= box->x1 - 80 || v.pos.x > box->x1 || v.pos.y < box->y0 || v.pos.y > box->y1) continue;
+            for (const auto* g : dots) if (v.uv.x >= g->U0 && v.uv.x <= g->U1 && v.uv.y >= g->V0 && v.uv.y <= g->V1) return true;
+        }
+    return false;
+}
+
 // Appear offline is a switch Select flips; it sends the opposite of what the state says.
 void AppearJourney() {
  Social j;
  j.open();
  j.select("friends-appear-offline");
  Check(j.sent<commands::FriendAppearOffline>().size() == 1 && j.sent<commands::FriendAppearOffline>()[0]->on, "Appear offline did not send On from Off");
+ // While the change is in flight the board's row reads "..." and is no switch, which would show the old state.
+ j.h.Frame(0, 2);
+ Check(j.row("friends-appear-offline")->value == "..." && j.row("friends-appear-offline")->toggle == MenuSwitch::None, "A pending Appear offline still drew as a switch");
+ Check(DrewDotAtEnd(j.h, "friends-appear-offline"), "The board drew a pending Appear offline without its \"...\"");
  auto state = FullState();
  state->appearOffline = true;
  j.view().busy = false;

@@ -448,15 +448,15 @@ std::vector<MenuEntry> FriendsPanel::SettingsRows(const ShellView& v) {
     const Gate gate = GateOf(f, service_, pending_.active);
     const char* why = UnusableWords(ModeOf(f, service_), gate);
     const auto detail = [&](const char* words) { return why ? std::string(loc::T(why)) : std::string(loc::T(words)); };
-    auto appear = Row(AppearRow, loc::T("friends.appear_offline"), detail("friends.appear_offline_detail"), !why);
-    appear.value = loc::T(state.appearOffline ? "common.on" : "common.off");
+    auto appear = Toggle(AppearRow, loc::T("friends.appear_offline"), state.appearOffline, detail("friends.appear_offline_detail"), !why);
+    appear.adjustable = false;
     auto code = ConfirmRow(NewCodeRow, loc::T("friends.code"), detail("friends.new_code_detail"), !why);
     code.value = state.code.empty() ? std::string("-") : state.code;
     code.wholeValue = true;
     // Turned off, the one way on is Turn on: the other rows say why they wait.
     auto off = ModeOf(f, service_) == Mode::Off ? TurnOnRowOf(f, pending_.active) :
         ConfirmRow(ForgetRow, loc::T("friends.turn_off"), detail("friends.turn_off_detail"), !why);
-    for (auto* row : {&appear, &code, &off}) if (pending_.active && pending_.row == row->id) row->value = "...";
+    for (auto* row : {&appear, &code, &off}) MarkIfPending(*row);
     return {appear, code, off};
 }
 
@@ -605,13 +605,19 @@ void FriendsPanel::Publish(const ShellView& v, const std::string& screen, Notifi
     read_ = listed;
 }
 
+void FriendsPanel::MarkIfPending(MenuEntry& row) const {
+    if (!pending_.active || pending_.row != row.id) return;
+    row.value = "...";
+    row.toggle = MenuSwitch::None;
+}
+
 std::optional<MenuEntry> FriendsPanel::RowOf(const ShellView& v, const std::string& key) const {
     const auto& state = StateOf(v.friends);
     const auto waiting = WaitingOf(v.friends, v.unixNow);
     std::optional<MenuEntry> row;
     for (const auto* request : waiting.requests) if (RequestPrefix + request->id == key) row = RequestRowOf(*request, v.unixNow, true);
     for (const auto* invite : waiting.invites) if (InvitePrefix + invite->id == key) row = InviteRowOf(*invite, *state.FindFriend(invite->friendId));
-    if (row && pending_.active && pending_.row == row->id) row->value = "...";
+    if (row) MarkIfPending(*row);
     return row;
 }
 
@@ -659,7 +665,6 @@ std::vector<MenuEntry> FriendsPanel::Rows(const ShellView& v, const std::string&
     const Mode mode = ModeOf(f, service_);
     const Gate gate = GateOf(f, service_, pending_.active);
     const std::uint64_t now = v.unixNow;
-    const auto pendingOn = [&](MenuEntry& row) { if (pending_.active && pending_.row == row.id) row.value = "..."; };
     std::vector<MenuEntry> rows;
     // The question a Join asks before it leaves a room or a game.
     if (screen == VisitScreen) {
@@ -682,14 +687,14 @@ std::vector<MenuEntry> FriendsPanel::Rows(const ShellView& v, const std::string&
         if (find_player::WholeCode(find_player::Trimmed(typed_))) {
             auto send = Row(SendRow, loc::T("friends.send"), loc::T("friends.send_detail"), gate.act);
             send.hint = loc::T("friends.send");
-            pendingOn(send);
+            MarkIfPending(send);
             rows.push_back(std::move(send));
         }
         for (auto& row : find_player::ResultRows(page)) rows.push_back(std::move(row));
         auto code = InfoRow("friends-code", loc::T("friends.code"), state.code, loc::T("friends.code_detail"));
         auto fresh = ConfirmRow(NewCodeRow, loc::T("friends.new_code"), loc::T("friends.new_code_detail"), gate.act);
         if (!gate.act) fresh.detail = loc::T(gate.actWhy);
-        pendingOn(fresh);
+        MarkIfPending(fresh);
         rows.push_back(std::move(code));
         rows.push_back(std::move(fresh));
         return rows;
@@ -703,7 +708,7 @@ std::vector<MenuEntry> FriendsPanel::Rows(const ShellView& v, const std::string&
             row.value = std::move(value);
             row.choices = {{choice, loc::T(word), name, gate.act}};
             if (!gate.act) row.choices[0].detail = loc::T(gate.actWhy);
-            pendingOn(row);
+            MarkIfPending(row);
             rows.push_back(std::move(row));
         };
         if (sent) for (const auto& o : state.outgoing) add(SentPrefix + o.id, o.label, loc::Tf("friends.sent_ago", Ago(now, o.sentAt).empty() ? DateOf(o.sentAt) : Ago(now, o.sentAt)), "cancel", "friends.cancel_request");
@@ -740,14 +745,14 @@ std::vector<MenuEntry> FriendsPanel::Rows(const ShellView& v, const std::string&
     for (const auto* request : groups.requests) {
         auto row = RequestRowOf(*request, now);
         group("friends.requests_heading", groups.requests.size(), row);
-        pendingOn(row);
+        MarkIfPending(row);
         rows.push_back(std::move(row));
     }
     const auto friendsIn = [&](const std::vector<const nf::Friend*>& list, const char* key) {
         for (const auto* entry : list) {
             auto row = FriendRowOf(*entry, f.offer, now);
             group(key, list.size(), row);
-            pendingOn(row);
+            MarkIfPending(row);
             rows.push_back(std::move(row));
         }
     };
@@ -766,10 +771,10 @@ std::vector<MenuEntry> FriendsPanel::Rows(const ShellView& v, const std::string&
         rows.push_back(std::move(blocked));
     }
     // A switch Select flips, which is an action here (not an adjustable value, which the shell's panels cannot send).
-    auto appear = Row(AppearRow, loc::T("friends.appear_offline"), gate.act ? loc::T("friends.appear_offline_detail") : loc::T(gate.actWhy), gate.act);
-    appear.value = loc::T(state.appearOffline ? "common.on" : "common.off");
+    auto appear = Toggle(AppearRow, loc::T("friends.appear_offline"), state.appearOffline, gate.act ? loc::T("friends.appear_offline_detail") : loc::T(gate.actWhy), gate.act);
+    appear.adjustable = false;
     appear.hint = loc::T("friends.change");
-    pendingOn(appear);
+    MarkIfPending(appear);
     rows.push_back(std::move(appear));
     Attach(rows, v);
     return rows;
