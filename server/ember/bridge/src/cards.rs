@@ -29,6 +29,7 @@ use crate::{
     friends::{Classes, store},
     secrets::Keys,
     skill::{self, levels},
+    supporters::Marked,
 };
 
 /// Marks the sealed bytes as a card, so nothing else sealed under the same
@@ -196,14 +197,16 @@ fn describe(card: PlayerCard, stored: &Stored) -> PlayerCard {
 }
 
 /// Who reads cards, and how the bridge shows them: the caller's Discord
-/// account, whether friends are offered, the classes, and the time. A block
-/// is between Discord accounts, so only a caller with one reads another
-/// player's card (`routes::levels::lookup`, docs/design/PROFILE.md,
+/// account, whether friends are offered, the classes, the supporters and the
+/// time. A block is between Discord accounts, so only a caller with one reads
+/// another player's card (`routes::levels::lookup`, docs/design/PROFILE.md,
 /// "Privacy").
 pub struct Viewer<'a> {
     pub caller: &'a str,
     pub friends_offered: bool,
     pub classes: &'a Classes,
+    /// Whom a card marks as an Ember supporter (`supporters::marked`).
+    pub supporters: &'a Marked,
     pub now: u64,
 }
 
@@ -261,6 +264,7 @@ pub struct Reader {
     listings: HashMap<String, Stored>,
     relations: store::Relations,
     records: HashMap<String, PairRecord>,
+    supporters: Marked,
 }
 
 impl Reader {
@@ -315,16 +319,17 @@ impl Reader {
             listings,
             relations: store::relations(tx, viewer.caller, &accounts)?,
             records,
+            supporters: viewer.supporters.clone(),
         })
     }
 
     /// `target`'s card as the caller sees it: none when `target` blocked the
     /// caller or has no Discord account connected; otherwise their points,
     /// the counters behind their awards, what they chose to show, their class
-    /// while classes are shown and, for a caller who is not themselves, their
-    /// record against the caller. Their relation, and the id of the
-    /// friendship when it is one, come once friends are offered. Read for
-    /// `Purpose::Card`.
+    /// while classes are shown, whether they are an Ember supporter and, for a
+    /// caller who is not themselves, their record against the caller. Their
+    /// relation, and the id of the friendship when it is one, come once
+    /// friends are offered. Read for `Purpose::Card`.
     pub fn card(&self, target: &str) -> Option<PlayerCard> {
         let relation = self.relation(target)?;
         let card = self.cards.get(target)?.clone();
@@ -336,6 +341,7 @@ impl Reader {
         let mut card = PlayerCard {
             relation,
             badge: self.badge(target),
+            supporter: self.supporters.holds(target),
             ..card
         };
         if let Some(stored) = self.listings.get(target) {

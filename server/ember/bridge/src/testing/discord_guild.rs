@@ -1,0 +1,147 @@
+//! A stand-in for Discord's guild member list, for the tests of the
+//! supporter mark: it pages its members by ascending user ID as Discord does,
+//! keeps every request, and can answer 429, refuse or fail first. And the
+//! bridge's own sync, run when a test asks and counted, so a test can wait
+//! for the one the bridge runs as it starts.
+use std::{
+    collections::{BTreeMap, VecDeque},
+    sync::{Arc, Mutex},
+};
+
+use axum::{
+    Router,
+    extract::{Path, Query, State},
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
+    routing::get,
+};
+use serde::Deserialize;
+use serde_json::json;
+
+use crate::{AppState, config::SupporterRole};
+
+pub const GUILD: &str = "1552161433435897877";
+pub const ROLE: &str = "1553295869262958653";
+pub const TOKEN: &str = "test-bot-token";
+
+/// The role the tests sync, every 15 minutes.
+pub fn role() -> SupporterRole {
+    SupporterRole {
+        guild_id: GUILD.into(),
+        role_id: ROLE.into(),
+        enabled: true,
+        refresh_minutes: 15,
+    }
+}
+
+/// One request the stand-in received.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Seen {
+    pub guild: String,
+    pub after: u64,
+    pub limit: usize,
+    pub authorization: String,
+}
+
+/// What the stand-in holds and how it answers.
+#[derive(Default)]
+pub struct Fake {
+    /// Each member's user ID and roles.
+    pub members: BTreeMap<u64, Vec<String>>,
+    /// Statuses answered, one per request, before the list is: a 429 says
+    /// `retry_after` seconds.
+    pub first: VecDeque<u16>,
+    pub retry_after: f64,
+    /// Each page says its bucket is spent and refills after this many
+    /// seconds.
+    pub reset_after: Option<f64>,
+    pub seen: Vec<Seen>,
+}
+
+impl Fake {
+    /// Members `ids`, the first `holders` of them holding the role, each also
+    /// holding another.
+    pub fn with(&mut self, ids: impl IntoIterator<Item = u64>, holders: usize) {
+        for (at, id) in ids.into_iter().enumerate() {
+            let mut roles = vec!["1000000000000000001".to_owned()];
+            if at < holders {
+                roles.push(ROLE.to_owned());
+            }
+            self.members.insert(id, roles);
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct Page {
+    limit: usize,
+    #[serde(default)]
+    after: u64,
+}
+
+/// Serves a stand-in on loopback: it and the `api_base` to configure.
+pub async fn serve() -> (Arc<Mutex<Fake>>, String) {
+    let fake = Arc::new(Mutex::new(Fake::default()));
+    let app = Router::new()
+        .route("/api/v10/guilds/{guild}/members", get(members))
+        .with_state(fake.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (fake, format!("http://{address}/api"))
+}
+
+async fn members(
+    State(fake): State<Arc<Mutex<Fake>>>,
+    Path(guild): Path<String>,
+    Query(page): Query<Page>,
+    headers: HeaderMap,
+) -> Response {
+    let mut fake = fake.lock().unwrap();
+    fake.seen.push(Seen {
+        guild,
+        after: page.after,
+        limit: page.limit,
+        authorization: headers["authorization"].to_str().unwrap().to_owned(),
+    });
+    if let Some(status) = fake.first.pop_front() {
+        let status = StatusCode::from_u16(status).unwrap();
+        let body = json!({ "message": "stand-in", "retry_after": fake.retry_after,
+                           "global": false });
+        return (status, [("retry-after", "1")], body.to_string()).into_response();
+    }
+    let listed: Vec<_> = fake
+        .members
+        .range(page.after + 1..)
+        .take(page.limit.min(1000))
+        .map(|(id, roles)| {
+            json!({ "user": { "id": id.to_string(), "username": format!("member{id}") },
+                    "roles": roles, "joined_at": "2026-01-01T00:00:00+00:00" })
+        })
+        .collect();
+    let mut response = (
+        [("content-type", "application/json")],
+        serde_json::to_string(&listed).unwrap(),
+    )
+        .into_response();
+    if let Some(reset_after) = fake.reset_after {
+        let headers = response.headers_mut();
+        headers.insert("x-ratelimit-remaining", "0".parse().unwrap());
+        headers.insert(
+            "x-ratelimit-reset-after",
+            reset_after.to_string().parse().unwrap(),
+        );
+    }
+    response
+}
+
+/// One sync of the supporter role, as the bridge runs every
+/// `refresh_minutes`.
+pub async fn sync(state: &AppState) {
+    crate::supporters::sync(state).await;
+}
+
+/// Syncs finished so far, good or not.
+pub fn syncs(state: &AppState) -> u64 {
+    state.supporters.passes()
+}

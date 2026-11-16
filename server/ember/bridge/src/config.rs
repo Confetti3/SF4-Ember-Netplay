@@ -7,10 +7,12 @@ use ember_protocol::encoding::{OriginPolicy, check_origin, is_prefixed_id};
 use serde::{Deserialize, Serialize};
 
 pub use self::sites::SignInSite;
+pub use self::supporters::SupporterRole;
 use crate::linking::Site;
 
 mod deployed;
 pub mod sites;
+pub mod supporters;
 
 /// Provider kinds this build can serve. `direct` is a platform that calls
 /// the generic API itself with its provider credential; `mock` also gets the
@@ -174,6 +176,10 @@ pub struct Discord {
     /// Discord's API, replaced only by tests.
     #[serde(default = "discord_api")]
     pub api_base: String,
+    /// The role whose holders get the Ember Supporter mark, read with the
+    /// app's bot (`discord_bot_token`). Off when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supporters: Option<SupporterRole>,
 }
 
 fn friends_on() -> bool {
@@ -523,6 +529,9 @@ impl Config {
             }
             if self.integration_secrets.is_none() {
                 return Err("discord needs integration_secrets for its client secret".into());
+            }
+            if let Some(role) = &discord.supporters {
+                role.validate()?;
             }
         }
         for (index, site) in self.sign_in_sites.iter().enumerate() {

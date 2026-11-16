@@ -26,6 +26,7 @@ use crate::{
     http::{Body, GENERAL_BODY, ok},
     routes::account::{Bucket, Gate, Linked},
     secrets::Keys,
+    supporters,
 };
 
 const SAVES: Bucket = Bucket {
@@ -73,6 +74,7 @@ pub async fn search(
     let keys = state.keys.clone();
     let friends_offered = friends::offered(&state);
     let classes = Classes::of(&state);
+    let marked = supporters::marked(&state);
     let answer = state
         .db
         .read(move |tx| {
@@ -80,6 +82,7 @@ pub async fn search(
                 caller: caller.account.as_str(),
                 friends_offered,
                 classes: &classes,
+                supporters: &marked,
                 now: caller.now,
             };
             find(tx, &keys, &viewer, &search)

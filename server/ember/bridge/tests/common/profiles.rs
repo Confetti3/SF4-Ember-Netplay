@@ -11,7 +11,7 @@ use super::{
     seed,
     supervisor::{self, BUILD, Supervisor},
 };
-use ember_bridge::{config, integrations::Secrets};
+use ember_bridge::{config, integrations::Secrets, testing::discord_guild};
 use ember_protocol::{
     encoding::b64u,
     friends::{ACTIONS_PATH, SYNC_PATH},
@@ -82,20 +82,43 @@ impl World {
     /// A bridge whose `rooms.friends` switch is `friends` and whose
     /// `rooms.skill_badges` is `classes`.
     pub async fn start_with(friends: bool, classes: bool) -> Self {
+        Self::launch(friends, classes, None).await
+    }
+
+    /// A bridge that syncs `role` from the Discord API at `api_base` with the
+    /// stand-in's bot token (`discord_guild`).
+    pub async fn with_supporters(api_base: String, role: config::SupporterRole) -> Self {
+        Self::launch(true, false, Some((api_base, role))).await
+    }
+
+    async fn launch(
+        friends: bool,
+        classes: bool,
+        supporters: Option<(String, config::SupporterRole)>,
+    ) -> Self {
         let (fake, url) = supervisor::fake_supervisor().await;
+        let bot_token = supporters
+            .is_some()
+            .then(|| Zeroizing::new(discord_guild::TOKEN.into()));
         let bridge = Bridge::start_with(
             |config| {
                 supervisor::enable(config, url);
                 let rooms = config.rooms.as_mut().unwrap();
                 rooms.friends = friends;
                 rooms.skill_badges = classes;
+                let (api_base, supporters) = match supporters {
+                    Some((api_base, role)) => (api_base, Some(role)),
+                    None => ("http://127.0.0.1:9/api".into(), None),
+                };
                 config.discord = Some(config::Discord {
                     client_id: "1546980049692135514".into(),
-                    api_base: "http://127.0.0.1:9/api".into(),
+                    api_base,
+                    supporters,
                 });
             },
             Secrets {
                 discord_client_secret: Some(Zeroizing::new("test-secret".into())),
+                discord_bot_token: bot_token,
                 ..supervisor::secrets()
             },
         )

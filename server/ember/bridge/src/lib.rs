@@ -25,6 +25,7 @@ mod routes;
 mod s3;
 mod secrets;
 mod skill;
+mod supporters;
 #[cfg(feature = "test-support")]
 pub mod testing;
 mod tournament;
@@ -59,6 +60,8 @@ pub struct AppState {
     friends: Arc<friends::presence::Live>,
     /// When maintenance last refreshed the archive's classes.
     archive_classes: Arc<archive::classes::Refreshed>,
+    /// The supporter role's holders, kept in memory only (`supporters`).
+    supporters: Arc<supporters::Supporters>,
     /// The client shared by the calls to the bridge's configured services.
     http: util::Outbound,
 }
@@ -82,6 +85,7 @@ impl AppState {
             ranking_board: Arc::new(routes::ranking::PublicCache::default()),
             friends: Arc::new(friends::presence::Live::default()),
             archive_classes: Arc::new(archive::classes::Refreshed::default()),
+            supporters: Arc::new(supporters::Supporters::default()),
             http: util::Outbound::default(),
         }
     }
@@ -160,6 +164,9 @@ pub fn start(state: AppState, listener: TcpListener) -> std::io::Result<Running>
     }
     if routes::rooms::enabled(&state) {
         workers.push(tokio::spawn(routes::rooms::poll_forever(state.clone())));
+    }
+    if supporters::on(&state) {
+        workers.push(tokio::spawn(supporters::sync_forever(state.clone())));
     }
     Ok(Running {
         address,

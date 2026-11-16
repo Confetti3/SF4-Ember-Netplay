@@ -233,6 +233,7 @@ async fn moving_discord_mid_set_restarts_the_set_from_the_games_won() {
         config.discord = Some(config::Discord {
             client_id: "1546980049692135514".into(),
             api_base: discord,
+            supporters: None,
         });
         config.integration_secrets = Some("unused-in-tests.json".into());
     })
