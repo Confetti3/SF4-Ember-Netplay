@@ -190,6 +190,8 @@ async fn discords_rate_limits_are_waited_out() {
         .unwrap()
         .push(ROLE.into());
 
+    assert_eq!(take(&fake).len(), 3);
+
     // A 429 is asked again after its retry_after, twice; a third ends the sync.
     fake.lock().unwrap().first.extend([429, 429]);
     discord_guild::sync(world.bridge.state()).await;
