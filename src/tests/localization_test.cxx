@@ -190,7 +190,7 @@ int main(int argc, char** argv) {
         }
     }
     // The supporter's heart: its words are in every catalog (the same two keys, the about line keeping its {0} and ending on the heart's words).
-    CHECK(catalogs[0].at("card.supporter") == "Ember supporter" && catalogs[0].at("card.about_supporter") == "{0} Â· Ember supporter");
+    CHECK(catalogs[0].at("card.supporter") == "Ember supporter" && catalogs[0].at("card.about_supporter") == "{0} \xC2\xB7 Ember supporter");
     for (std::size_t i = 0; i < count; ++i) {
         const auto& words = catalogs[i].at("card.supporter");
         const auto& about = catalogs[i].at("card.about_supporter");

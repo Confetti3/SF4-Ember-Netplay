@@ -2,6 +2,7 @@
 // when there is none, never over anything, never shortening the name, and the first part to give way on a tag.
 #include "../ui/NameLine.hxx"
 #include <cstdio>
+#include <initializer_list>
 
 int main() {
     using namespace sf4e::ui::name_line;
