@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Error, Result,
+    encoding::is_false,
     rooms::{is_country, is_player_name},
     skill::SkillBadge,
 };
@@ -69,6 +70,10 @@ pub enum OwnLevels {
         /// no opponent can be shown, and from a bridge that does not send it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         rival: Option<RivalCard>,
+        /// The caller holds the Ember Supporter role, as `PlayerCard::supporter`
+        /// says of a card: written only when true.
+        #[serde(default, skip_serializing_if = "is_false")]
+        supporter: bool,
     },
 }
 
@@ -230,6 +235,7 @@ impl OwnLevels {
             account,
             fighters,
             rival,
+            ..
         } = self
         else {
             return Ok(());

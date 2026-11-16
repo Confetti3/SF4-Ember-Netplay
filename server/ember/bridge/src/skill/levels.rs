@@ -316,8 +316,10 @@ pub fn own(tx: &Transaction<'_>, ember_id: &EmberId) -> Result<OwnLevels> {
             .into_iter()
             .map(|(fighter, count)| count.own_fighter(fighter))
             .collect(),
-        // The route that knows the keys and the classes fills it in.
+        // The route that knows the keys, the classes and the supporters fills
+        // these in.
         rival: None,
+        supporter: false,
     })
 }
 

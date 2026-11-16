@@ -679,4 +679,33 @@ mod tests {
             assert!(value["cards"][0].get(absent).is_none(), "{absent}");
         }
     }
+
+    // The supporter mark reaches the game on a card and beside the own
+    // points as the bridge sent it, and only when true: the game reads an
+    // absent one as false (`LevelsAnswers.cxx`, `ReadFlag`).
+    #[test]
+    fn the_supporter_mark_passes_through_and_is_optional() {
+        let card = br#"{"cards":[{"account":{"points":2,"tier":0},"fighters":[],"relation":"none","supporter":true},
+            {"account":{"points":2,"tier":0},"fighters":[],"relation":"none","supporter":false},
+            {"account":{"points":2,"tier":0},"fighters":[],"relation":"none"}]}"#;
+        let answers = read::<CardAnswers>(card).unwrap();
+        assert!(answers.check().is_ok());
+        let value = to_json(&answers).unwrap().unwrap();
+        assert_eq!(value["cards"][0]["supporter"], true);
+        assert!(value["cards"][1].get("supporter").is_none());
+        assert!(value["cards"][2].get("supporter").is_none());
+
+        let own = |supporter: &str| {
+            format!(
+                r#"{{"points":"counted","account":{{"points":13,"games":9,"wins":4,"tier":0,"floor":0,"next":500,"since":1}},"fighters":[]{supporter}}}"#
+            )
+        };
+        let marked = read::<OwnLevels>(own(r#","supporter":true"#).as_bytes()).unwrap();
+        assert!(marked.check().is_ok());
+        assert_eq!(to_json(&marked).unwrap().unwrap()["supporter"], true);
+        for plain in ["", r#","supporter":false"#] {
+            let value = to_json(&read::<OwnLevels>(own(plain).as_bytes()).unwrap()).unwrap().unwrap();
+            assert!(value.get("supporter").is_none(), "{plain:?}");
+        }
+    }
 }
