@@ -9897,3 +9897,9 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Sostenitore di Ember"
+
+msgid "card.about_supporter"
+msgstr "{0} · Sostenitore di Ember"

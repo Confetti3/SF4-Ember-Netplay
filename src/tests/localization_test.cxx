@@ -189,6 +189,13 @@ int main(int argc, char** argv) {
             CHECK(Placeholders(entry.second) == Placeholders(catalogs[i][entry.first]));
         }
     }
+    // The supporter's heart: its words are in every catalog (the same two keys, the about line keeping its {0} and ending on the heart's words).
+    CHECK(catalogs[0].at("card.supporter") == "Ember supporter" && catalogs[0].at("card.about_supporter") == "{0} Â· Ember supporter");
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& words = catalogs[i].at("card.supporter");
+        const auto& about = catalogs[i].at("card.about_supporter");
+        CHECK(!words.empty() && about.compare(0, 3, "{0}") == 0 && about.size() > words.size() && about.compare(about.size() - words.size(), words.size(), words) == 0);
+    }
     // Channel warnings and go-back offers have localized prose in every
     // non-English catalog. Product channel names may be shared across locales.
     for (std::size_t i = 1; i < count; ++i) {

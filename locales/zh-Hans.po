@@ -9897,3 +9897,9 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "签到"
+
+msgid "card.supporter"
+msgstr "Ember 支持者"
+
+msgid "card.about_supporter"
+msgstr "{0} · Ember 支持者"
