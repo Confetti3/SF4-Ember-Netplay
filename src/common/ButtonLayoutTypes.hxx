@@ -111,12 +111,13 @@ inline ButtonLayout TrainingTable(ButtonLayout table, const BoundButtons& stored
     return table;
 }
 // The pad's own system buttons that can carry a fight function, as the game's
-// button screen lets them: each with its key in a saved layout and its bit in
+// button screen lets them: each with its key in a saved layout, its bit in
 // the game's fight table, where the game keeps its own function for it
-// (0x2000 for View). The game's menus read the menu table, so they keep it.
-enum SystemButton : unsigned { ViewButton, SystemButtonCount };
-struct SystemButtonInfo { const char* json; unsigned bit; };
-constexpr std::array<SystemButtonInfo, SystemButtonCount> SystemButtons = {{{"viewFight", 8}}};
+// (0x2000 for View, 0x1000 for Start), and the copy target that names it. The
+// game's menus read the menu table, so they keep it.
+enum SystemButton : unsigned { ViewButton, StartButton, SystemButtonCount };
+struct SystemButtonInfo { const char* json; unsigned bit; int target; };
+constexpr std::array<SystemButtonInfo, SystemButtonCount> SystemButtons = {{{"viewFight", 8, CopiesView}, {"startFight", 9, CopiesStart}}};
 // Each system button's fight function; none keeps the game's own in fights.
 using SystemFights = std::array<std::optional<std::uint32_t>, SystemButtonCount>;
 inline bool ValidSystemFights(const SystemFights& system) {
