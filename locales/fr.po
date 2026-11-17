@@ -7665,6 +7665,30 @@ msgstr "Modifier un bouton"
 msgid "button_layout.edit_button_detail"
 msgstr "Sélectionnez, puis appuyez sur un bouton pour choisir précisément ses attaques. Vous pouvez combiner toutes les attaques ou désactiver le bouton."
 
+msgid "button_layout.view_fight"
+msgstr "{0} en combat"
+
+msgid "button_layout.view_fight_detail"
+msgstr "Choisissez une attaque ci-dessus, puis appuyez sur {0} pour la mettre sur {0} en combat, comme 3P pour les trois poings. Les menus du jeu et Ember gardent {0}, et maintenir {0} puis appuyer sur Start ouvre toujours les commandes d'entraînement."
+
+msgid "button_layout.view_game"
+msgstr "Celui du jeu"
+
+msgid "button_layout.view_give_back"
+msgstr "Rendre {0} au jeu"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} refait ce que lui donne l'écran des boutons du jeu, en combat aussi."
+
+msgid "button_layout.view_given_back"
+msgstr "{0} est de nouveau au jeu."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select et Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "Le jeu lit cette manette lui-même, donc Select et Start font ce que leur donne l'écran des boutons du jeu."
+
 msgid "button_layout.layout"
 msgstr "Disposition"
 
@@ -7831,7 +7855,7 @@ msgid "button_layout.waiting"
 msgstr "Appuyez sur un bouton..."
 
 msgid "button_layout.press_cancel"
-msgstr "Bougez le stick ou appuyez sur Start pour annuler."
+msgstr "Bougez le stick ou appuyez sur Esc pour annuler."
 
 msgid "button_layout.assigned"
 msgstr "{0} est maintenant sur {1}."
