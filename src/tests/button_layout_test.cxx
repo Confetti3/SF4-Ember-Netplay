@@ -46,7 +46,7 @@ static void Model() {
     SetMask(layout, 0, 0); CHECK(NamesOf(layout)[0].empty());
 }
 static void Persistence() {
-    const std::vector<StoredLayout> original = {{Pad(1), LayoutPresets[1].buttons, 123}, {Pad(2), LayoutPresets[2].buttons, 456}};
+    const std::vector<StoredLayout> original = {{{LayoutPresets[1].buttons}, Pad(1), 123}, {{LayoutPresets[2].buttons}, Pad(2), 456}};
     unsigned rejected = 0;
     const auto read = [&](const nlohmann::json& json) { return ReadLayouts(json, [&](unsigned, sf4e::gamepads::LayoutLoadError) { ++rejected; }); };
     CHECK(read({}).empty());
@@ -56,8 +56,8 @@ static void Persistence() {
     wrong = json["buttonLayouts"][0]; wrong["buttons"][0] = 0x1000; json["buttonLayouts"].push_back(wrong);
     CHECK(read(json) == original && rejected == 2);
     auto layouts = original;
-    for (unsigned n = 3; n <= 32; ++n) UpsertLayout(layouts, {Pad(n), DefaultLayout, static_cast<std::int64_t>(n + 1000)});
-    CHECK(UpsertLayout(layouts, {Pad(33), DefaultLayout, 9999}) == original[0].identity && layouts.size() == 32);
+    for (unsigned n = 3; n <= 32; ++n) UpsertLayout(layouts, {{DefaultLayout}, Pad(n), static_cast<std::int64_t>(n + 1000)});
+    CHECK(UpsertLayout(layouts, {{DefaultLayout}, Pad(33), 9999}) == original[0].identity && layouts.size() == 32);
     sf4e::netplay::PlayerPreferences prefs; prefs.buttonLayouts = original; CHECK(prefs.Valid());
     prefs.buttonLayouts[0].buttons[0] = 0x1000; CHECK(!prefs.Valid());
     prefs.buttonLayouts.assign(33, original[0]); CHECK(!prefs.Valid());
@@ -72,7 +72,7 @@ static void PositionButtons() {
     // Reset and Save round-trip by name; a layout saved before they existed loads with both off.
     unsigned rejected = 0;
     const auto read = [&](const nlohmann::json& json) { return ReadLayouts(json, [&](unsigned, LayoutLoadError) { ++rejected; }); };
-    StoredLayout layout{Pad(1), DefaultLayout, 5};
+    StoredLayout layout{{DefaultLayout}, Pad(1), 5};
     layout.bound[TrainingResetButton] = 8; layout.bound[TrainingSaveButton] = 9;
     auto json = nlohmann::json{{"buttonLayouts", LayoutsToJson({layout})}};
     CHECK(json["buttonLayouts"][0]["trainingReset"] == 8 && json["buttonLayouts"][0]["trainingSave"] == 9);
@@ -85,7 +85,9 @@ static void ExtraButtons() {
     // A layout saved before extra buttons existed loads with every extra button off.
     unsigned rejected = 0;
     const auto read = [&](const nlohmann::json& json) { return ReadLayouts(json, [&](unsigned, LayoutLoadError) { ++rejected; }); };
-    StoredLayout layout{Pad(1), DefaultLayout, 5};
+    StoredLayout layout{{DefaultLayout}, Pad(1), 5};
+    const StoredLayout one{{}, Pad(1), 5}, other{{}, Pad(2), 5}, later{{}, Pad(1), 6};
+    CHECK(one != other && one != later && one == StoredLayout(one));
     auto json = nlohmann::json{{"buttonLayouts", LayoutsToJson({layout})}};
     json["buttonLayouts"][0].erase("extraButtons");
     CHECK(read(json).at(0).extras == NoExtraCopies && rejected == 0);
@@ -143,12 +145,12 @@ static void TrainingButtons() {
     const auto read = [&](const nlohmann::json& json) { return ReadLayouts(json, [&](unsigned, LayoutLoadError) { ++rejected; }); };
     const auto training = [](const StoredLayout& layout) { return std::make_pair(layout.bound[TrainingRecordButton], layout.bound[TrainingPlayButton]); };
     const auto off = std::make_pair(-1, -1);
-    StoredLayout layout{Pad(1), DefaultLayout, 5};
+    StoredLayout layout{{DefaultLayout}, Pad(1), 5};
     auto json = nlohmann::json{{"buttonLayouts", LayoutsToJson({layout})}};
     json["buttonLayouts"][0].erase("trainingRecord"); json["buttonLayouts"][0].erase("trainingPlay"); json["buttonLayouts"][0].erase("trainingControls");
     CHECK(training(read(json).at(0)) == off && read(json).at(0).bound[TrainingControlsButton] == BoundAuto && rejected == 0);
     // Automatic is saved and read back as itself, distinct from off.
-    StoredLayout automatic{Pad(1), DefaultLayout, 5};
+    StoredLayout automatic{{DefaultLayout}, Pad(1), 5};
     CHECK(automatic.bound[TrainingControlsButton] == BoundAuto && read(nlohmann::json{{"buttonLayouts", LayoutsToJson({automatic})}}) == std::vector<StoredLayout>{automatic});
     CHECK(LayoutsToJson({automatic})[0]["trainingControls"] == BoundAuto);
     layout.bound[TrainingControlsButton] = -1;

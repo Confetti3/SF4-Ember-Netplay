@@ -133,7 +133,7 @@ void GuidFallbackEdit() {
     Harness h; auto pad = LayoutPad(); pad.identity.serial.clear(); pad.identity.path = "new-port";
     auto saved = pad.identity; saved.path = "old-port";
     h.view.padLayer = Layer::Active; h.view.inputDevice.type = input::PadXInput; h.view.pads = {pad};
-    h.view.preferences.buttonLayouts = {{saved, DefaultLayout, 1}};
+    h.view.preferences.buttonLayouts = {{{DefaultLayout}, saved, 1}};
     h.Screen("player"); h.Choose("controls"); h.Choose("fn-lp");
     h.view.pads[0].held = {"Y"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame(); h.Wait(.5f);
     Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) {

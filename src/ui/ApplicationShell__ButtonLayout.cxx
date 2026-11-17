@@ -86,18 +86,16 @@ void ApplicationShell::LayoutLog(const ShellView& view, const Submit& submit, st
     action.padAction.kind = ControllerRequest::Kind::LayoutLog; action.padAction.log = std::move(text);
     submit(std::move(action));
 }
-bool ApplicationShell::ChangeLayout(const PadView& pad, const std::optional<ButtonLayout>& layout,
-    const ShellView& view, const Submit& submit, const std::string& log, const std::optional<BoundButtons>& bound,
-    const std::optional<ExtraCopies>& extras) {
+bool ApplicationShell::ChangeLayout(const PadView& pad, const std::optional<LayoutProfile>& layout,
+    const ShellView& view, const Submit& submit, const std::string& log) {
     if (!CanEditLayout(view) || !Served(pad)) return false;
-    const auto binding = bound.value_or(pad.bound);
-    const auto copies = extras.value_or(pad.extras);
+    const auto sent = layout.value_or(LayoutProfile{});
     commands::Pad action; action.generation = view.session.generation;
     action.padAction.kind = layout ? ControllerRequest::Kind::Layout : ControllerRequest::Kind::RemoveLayout;
-    action.padAction.id = pad.id; action.padAction.buttons = layout.value_or(DefaultLayout); action.padAction.bound = binding;
-    action.padAction.extras = copies; action.padAction.log = log;
+    action.padAction.id = pad.id; action.padAction.buttons = sent.buttons; action.padAction.bound = sent.bound;
+    action.padAction.extras = sent.extras; action.padAction.log = log;
     if (!submit(std::move(action))) { error_ = loc::T("error.queue_failed"); return false; }
-    if (layout) UpsertLayout(preferences_.buttonLayouts, {pad.identity, *layout, static_cast<std::int64_t>(std::time(nullptr)), binding, copies});
+    if (layout) UpsertLayout(preferences_.buttonLayouts, {*layout, pad.identity, static_cast<std::int64_t>(std::time(nullptr))});
     else RemoveLayout(preferences_.buttonLayouts, pad.identity);
     preferencesDirty_ = true; saveAt_ = clock_.Now() + .45; error_.clear();
     layoutChanged_ = layout.has_value();
@@ -113,19 +111,19 @@ void ApplicationShell::ChangeBoundButton(const PadView& pad, BoundAction action,
         noticeTone_ = Tone::Error; noticeUntil_ = clock_.Now() + 4; layoutFlash_.clear();
         return;
     }
-    auto bound = pad.bound;
-    bound[action] = static_cast<int>(button);
-    if (bound != pad.bound && ChangeLayout(pad, pad.table, view, submit,
-        fmt::format("layout for id {}: {} = {}", pad.id, row.id, LayoutGlyphs[button]), bound)) {
+    auto layout = CurrentLayout(pad);
+    layout.bound[action] = static_cast<int>(button);
+    if (layout.bound != pad.bound && ChangeLayout(pad, layout, view, submit,
+        fmt::format("layout for id {}: {} = {}", pad.id, row.id, LayoutGlyphs[button]))) {
         notice_ = loc::Tf("button_layout.assigned", loc::T(row.label), pad.buttonNames[button]); noticeTone_ = Tone::Success; noticeUntil_ = clock_.Now() + 4;
     }
 }
 void ApplicationShell::ChangeExtraCopy(const PadView& pad, unsigned extra, const std::string& choice, const ShellView& view, const Submit& submit) {
-    auto copies = pad.extras; copies[extra] = -1;
-    for (int target = 0; target < CopyTargetCount; ++target) if (choice == CopyTargetGlyph(target)) copies[extra] = target;
-    if (copies == pad.extras) return;
-    const auto copy = CopiedButton(copies, extra, pad.has);
-    if (!ChangeLayout(pad, pad.table, view, submit, fmt::format("layout for id {}: {} copies {}", pad.id, ExtraIds[extra], copy ? CopyTargetGlyph(static_cast<int>(*copy)) : "nothing"), {}, copies)) return;
+    auto layout = CurrentLayout(pad); layout.extras[extra] = -1;
+    for (int target = 0; target < CopyTargetCount; ++target) if (choice == CopyTargetGlyph(target)) layout.extras[extra] = target;
+    if (layout.extras == pad.extras) return;
+    const auto copy = CopiedButton(layout.extras, extra, pad.has);
+    if (!ChangeLayout(pad, layout, view, submit, fmt::format("layout for id {}: {} copies {}", pad.id, ExtraIds[extra], copy ? CopyTargetGlyph(static_cast<int>(*copy)) : "nothing"))) return;
     const auto name = ExtraButtonName(pad, extra);
     notice_ = copy ? loc::Tf("button_layout.extra_set", name, CopyTargetName(pad, static_cast<int>(*copy))) : loc::Tf("button_layout.extra_off", name);
     noticeTone_ = Tone::Success; noticeUntil_ = clock_.Now() + 4;
@@ -212,7 +210,7 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
             else if (!captureMask) { layoutButton_ = button; nav.Push("button-layout-button"); nav.Focus("bit-lp", ButtonEditorRows(pad, button, true)); }
             else {
                 layoutFlash_ = captureRow; layoutFlashUntil_ = clock_.Now() + .6;
-                auto layout = pad.table; const auto assigned = Assign(layout, button, *captureMask, pad.has);
+                auto layout = CurrentLayout(pad); const auto assigned = Assign(layout.buttons, button, *captureMask, pad.has);
                 if (assigned.changed && ChangeLayout(pad, layout, view, submit,
                     fmt::format("layout for id {}: {} = {} ({})", pad.id, LayoutGlyphs[button], FightName(*captureMask), nav.Focus()))) {
                     const auto name = AttackLongName(*captureMask);
@@ -251,25 +249,25 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
         if (const auto bound = BoundActionOfRow(action.id)) layoutCaptureFunction_ = BoundActionCapture(*bound);
         layoutCapture_.Begin(clock_.Now(), pad.held);
     } else if (editable && action.kind == MenuAction::Chosen && action.id == "preset") {
-        for (const auto& preset : LayoutPresets) if (action.text == preset.id && ChangeLayout(pad, preset.buttons, view, submit,
+        for (const auto& preset : LayoutPresets) if (action.text == preset.id && ChangeLayout(pad, LayoutProfile{preset.buttons, pad.bound, pad.extras}, view, submit,
             fmt::format("layout for id {} set to preset {}", pad.id, preset.id))) {
             notice_ = loc::Tf("button_layout.preset_applied", loc::T(preset.key)); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
         }
     } else if (editable && action.kind == MenuAction::Chosen && ExtraOfRow(action.id)) {
         ChangeExtraCopy(pad, *ExtraOfRow(action.id), action.text, view, submit);
     } else if (editable && action.kind == MenuAction::Activate && action.id == "training-clear") {
-        auto bound = pad.bound; for (unsigned action = 0; action < BoundActionCount; ++action) if (TrainingClears(action)) bound[action] = -1;
-        if (ChangeLayout(pad, pad.table, view, submit, fmt::format("layout for id {}: Training buttons cleared", pad.id), bound)) {
+        auto layout = CurrentLayout(pad); for (unsigned action = 0; action < BoundActionCount; ++action) if (TrainingClears(action)) layout.bound[action] = -1;
+        if (ChangeLayout(pad, layout, view, submit, fmt::format("layout for id {}: Training buttons cleared", pad.id))) {
             nav.Focus("training-record", rows); notice_ = loc::T("button_layout.training_cleared"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
         }
     } else if (editable && action.kind == MenuAction::Activate && action.id == "training-controls-off") {
-        auto bound = pad.bound; bound[TrainingControlsButton] = -1;
-        if (ChangeLayout(pad, pad.table, view, submit, fmt::format("layout for id {}: Training controls button off", pad.id), bound)) {
+        auto layout = CurrentLayout(pad); layout.bound[TrainingControlsButton] = -1;
+        if (ChangeLayout(pad, layout, view, submit, fmt::format("layout for id {}: Training controls button off", pad.id))) {
             nav.Focus("training-controls", rows); notice_ = loc::T("button_layout.training_controls_is_off"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
         }
     } else if (editable && action.kind == MenuAction::Activate && action.id == "training-controls-auto") {
-        auto bound = pad.bound; bound[TrainingControlsButton] = BoundAuto;
-        if (ChangeLayout(pad, pad.table, view, submit, fmt::format("layout for id {}: Training controls button automatic", pad.id), bound)) {
+        auto layout = CurrentLayout(pad); layout.bound[TrainingControlsButton] = BoundAuto;
+        if (ChangeLayout(pad, layout, view, submit, fmt::format("layout for id {}: Training controls button automatic", pad.id))) {
             nav.Focus("training-controls", rows); notice_ = loc::T("button_layout.training_controls_is_auto"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
         }
     } else if (editable && action.kind == MenuAction::Activate && action.id == "remove") {
@@ -277,12 +275,12 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
             nav.Focus("preset", rows); notice_ = loc::T("button_layout.removed"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
         }
     } else if (editable && editor) {
-        auto layout = pad.table;
+        auto layout = CurrentLayout(pad); auto& buttons = layout.buttons;
         if (action.kind == MenuAction::Adjust) for (unsigned i = 0; i < 6; ++i) if (action.id == std::string("bit-") + LayoutFunctions[i].id)
-            SetMask(layout, layoutButton_, layout[layoutButton_] ^ AttackMasks[i]);
-        if (action.kind == MenuAction::Activate && action.id == "clear") { SetMask(layout, layoutButton_, 0); nav.Focus("bit-lp", rows); }
-        if (layout != pad.table) ChangeLayout(pad, layout, view, submit,
-            fmt::format("layout for id {}: {} = {} (by hand)", pad.id, LayoutGlyphs[layoutButton_], FightName(layout[layoutButton_])));
+            SetMask(buttons, layoutButton_, buttons[layoutButton_] ^ AttackMasks[i]);
+        if (action.kind == MenuAction::Activate && action.id == "clear") { SetMask(buttons, layoutButton_, 0); nav.Focus("bit-lp", rows); }
+        if (buttons != pad.table) ChangeLayout(pad, layout, view, submit,
+            fmt::format("layout for id {}: {} = {} (by hand)", pad.id, LayoutGlyphs[layoutButton_], FightName(buttons[layoutButton_])));
     }
     return true;
 }

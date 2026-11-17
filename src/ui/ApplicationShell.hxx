@@ -812,10 +812,9 @@ std::string memberAsk_;
     bool DrawButtonLayout(const ShellView& view, const Submit& submit);
     bool ControllerActivate(const MenuAction& action, const ShellView& view, const Submit& submit);
     bool SavePreferences(const ShellView& view, const Submit& submit);
-    // bound and extras replace the pad's bound buttons and extra button copies; none keeps them.
-    bool ChangeLayout(const gamepads::PadView& pad, const std::optional<gamepads::ButtonLayout>& layout,
-        const ShellView& view, const Submit& submit, const std::string& log, const std::optional<gamepads::BoundButtons>& bound = {},
-        const std::optional<gamepads::ExtraCopies>& extras = {});
+    // Gives the pad this layout, or none to play the game's layout again.
+    bool ChangeLayout(const gamepads::PadView& pad, const std::optional<gamepads::LayoutProfile>& layout,
+        const ShellView& view, const Submit& submit, const std::string& log);
     // Binds an action to a layout button, refusing one another action of its group has and, for one
     // that needs a free button, one the layout gives an attack.
     void ChangeBoundButton(const gamepads::PadView& pad, gamepads::BoundAction action, unsigned button, const ShellView& view, const Submit& submit);
