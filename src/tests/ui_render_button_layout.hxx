@@ -47,7 +47,7 @@ void ShootButtonLayout(sf4e::ui::ApplicationShell& shell, sf4e::ui::ShellView& v
     draw(nullptr, MenuInput::Right, 1); draw(); draw(nullptr, MenuInput::Back, 1); draw(); draw(nullptr, MenuInput::Back, 1); draw("button-layout-warning");
     draw(nullptr, MenuInput::Back, 1); draw();
     auto custom = DefaultLayout; custom[4] = 0x50; view.pads[0].layout = custom;
-    page("controllers"); shell.Navigation().Focus("pad-81", ControllerRows(view.padLayer, view.pads, true, true));
+    page("controllers"); shell.Navigation().Focus("pad-81", ControllerRows(view.padLayer, view.pads, view.preferences.layoutProfiles, true, true));
     draw("button-layout-controllers-custom"); view.pads[0].layout.reset(); page("button-layout"); draw();
     view.canEditPreferences = false; view.atMainMenu = false; draw("button-layout-read-only");
     view.atMainMenu = true; view.session.room = netplay::RoomState::Joined; draw(); open();

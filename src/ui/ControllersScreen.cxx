@@ -1,6 +1,6 @@
 #include "ControllersScreen.hxx"
 #include "ButtonPromptSetting.hxx"
-#include "ButtonLayoutScreen.hxx"
+#include "ButtonLayoutProfiles.hxx"
 #include "GameMenu.hxx"
 #include "../netplay/InputAssignment.hxx"
 
@@ -30,7 +30,7 @@ std::string RawInputList(const std::vector<RawInput>& inputs) {
     }
     return text;
 }
-MenuEntry ControllerRow(const PadView& pad, bool canChange, bool canEdit, Layer layer) {
+MenuEntry ControllerRow(const PadView& pad, const LayoutProfiles& profiles, bool canChange, bool canEdit, Layer layer) {
     auto row = Row("pad-" + std::to_string(pad.id), pad.name, "");
     row.userText = true;
     row.detailText = DetailText::Name;
@@ -58,7 +58,7 @@ MenuEntry ControllerRow(const PadView& pad, bool canChange, bool canEdit, Layer 
         else row.info = true;
         return row;
     }
-    if (pad.layout) row.detail += "\n" + loc::Tf("controllers.detail_layout", LayoutName(pad.layout));
+    if (pad.layout) row.detail += "\n" + loc::Tf("controllers.detail_layout", LayoutInUseName(pad, profiles));
     row.choices = {
         {"play", loc::T("controllers.choice_play"), loc::T(pad.gameplay ? "controllers.choice_play_current" :
             canChange ? "controllers.choice_play_detail" : "settings.leave_room_to_edit"), !pad.gameplay && canChange},
@@ -70,13 +70,13 @@ MenuEntry ControllerRow(const PadView& pad, bool canChange, bool canEdit, Layer 
         loc::T(canEdit ? "controllers.choice_forget_detail" : "settings.leave_room_to_edit"), canEdit});
     return row;
 }
-std::vector<MenuEntry> ControllerRows(Layer layer, const std::vector<PadView>& pads, bool canChange, bool canEdit) {
+std::vector<MenuEntry> ControllerRows(Layer layer, const std::vector<PadView>& pads, const LayoutProfiles& profiles, bool canChange, bool canEdit) {
     std::vector<MenuEntry> rows;
     if (layer == Layer::Failed) rows.push_back(InfoRow("pads-unavailable", loc::T("controllers.unavailable"), "", loc::T("controllers.unavailable_detail")));
     if (layer == Layer::GameReads) rows.push_back(InfoRow("pads-game", loc::T("controllers.game_reads"), "", loc::T("controllers.game_reads_detail")));
     for (const auto& pad : pads) {
         NoteUserText(pad.name.c_str());
-        rows.push_back(ControllerRow(pad, canChange, canEdit, layer));
+        rows.push_back(ControllerRow(pad, profiles, canChange, canEdit, layer));
     }
     if (pads.empty()) rows.push_back(InfoRow("pads-none", loc::T("controllers.none"), "", loc::T("controllers.none_detail")));
     return rows;
@@ -120,7 +120,7 @@ std::vector<MenuEntry> ButtonSettingRows(const netplay::PlayerPreferences& p, co
         keyboard ? "player.button_layout_keyboard" : covered ? "player.button_layout_detail" : "player.button_layout_setup";
     auto layout = Row("controls", loc::T("player.button_layout"), loc::Tf(detail, controller), layer == Layer::Active && !keyboard);
     layout.quiet = !layout.enabled; layout.detailText = DetailText::Name;
-    if (covered && layer == Layer::Active) layout.value = LayoutName(pad->layout);
+    if (covered && layer == Layer::Active) layout.value = LayoutInUseName(*pad, p.layoutProfiles);
     return {std::move(layout), Row("game-buttons", loc::T("player.game_buttons"), loc::T("player.game_buttons_detail"), idle),
         Value("button-prompts", loc::T("player.button_prompts"), ButtonPromptValue(p.buttonPrompts), promptDetail, canEdit)};
 }
