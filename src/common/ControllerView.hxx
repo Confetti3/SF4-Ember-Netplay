@@ -81,6 +81,12 @@ struct PadView {
 };
 // The layout a pad plays with now.
 inline LayoutProfile CurrentLayout(const PadView& pad) { return {pad.table, pad.bound, pad.extras}; }
+// The buttons that confirm and go back for a pad the layer serves with these
+// bindings: it reads no game tables, so A and B unless bound (input::ResolveMenuButtons).
+inline input::MenuButtons LayerMenuButtons(const BoundButtons& bound, const ListedButtons& has) {
+    return input::ResolveMenuButtons(input::PadXInput, nullptr, nullptr, input::MenuConfirmFunction, input::MenuBackFunction,
+        LayoutButtonMask(bound[MenuConfirmButton], has), LayoutButtonMask(bound[MenuBackButton], has));
+}
 // The pad's bound buttons, automatic resolved against what its slot holds (ResolveBound).
 inline BoundButtons ResolvedBound(const PadView& pad) { return ResolveBound(pad.bound, WithGameFunctions(pad.table, pad.game)); }
 struct PadFrame {

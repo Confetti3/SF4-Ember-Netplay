@@ -1,5 +1,5 @@
 #include "shell_journey_support.hxx"
-#include "../ui/ButtonLayoutScreen.hxx"
+#include "../ui/ButtonLayoutProfiles.hxx"
 
 namespace {
 using namespace sf4e;
@@ -435,6 +435,18 @@ void LayoutProfileJourney() {
     Check(row("layout").detail == loc::T("player.button_layout_game_reads"), "With the game reading controllers the rows did not say so");
     h.view.padLayer = Layer::Active; h.Frame();
     SetMenuEntriesProbe({});
+    // The pane names the layout's menu buttons: its choice, else the bottom and right face buttons.
+    auto pad = h.view.pads[0]; pad.buttonNames = LayoutButtonNames(pad, ButtonPrompts::Automatic); pad.bound[MenuConfirmButton] = 4;
+    const auto line = [&](const LayoutProfile& layout, const char* key) {
+        const auto lines = LayoutActionLines(pad, layout);
+        const auto at = std::find_if(lines.begin(), lines.end(), [&](const auto& l) { return l.first == loc::T(key); });
+        return at == lines.end() ? std::string("none") : at->second;
+    };
+    Check(line({DefaultLayout, {3, -1, -1, -1, -1, -1, BoundAuto}}, "button_layout.menu_confirm") == pad.buttonNames[3], "The pane does not name the layout's Menu confirm");
+    Check(line({}, "button_layout.menu_confirm") == pad.buttonNames[0] && line({}, "button_layout.menu_back") != "none",
+        "An unset Menu confirm is not the bottom face button, or Menu back is missing");
+    // Back bound to the bottom button moves confirm to the right one, as the runtime resolves them.
+    Check(line({DefaultLayout, {-1, 0, -1, -1, -1, -1, BoundAuto}}, "button_layout.menu_confirm") == pad.buttonNames[1], "The pane resolves the menu buttons its own way");
 }
 }
 // Preferences that cannot be sent end in Save failed, never in Saving... for good.

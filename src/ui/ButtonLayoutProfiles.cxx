@@ -121,9 +121,11 @@ std::vector<std::pair<std::string, std::string>> LayoutActionLines(const PadView
             buttons.push_back(pad.has[i] ? pad.buttonNames[i] : loc::Tf("button_layout.not_on_pad_short", pad.buttonNames[i]));
         lines.push_back({loc::T(function.key), buttons.empty() ? std::string(loc::T("button_layout.no_button")) : JoinedParts(buttons)});
     }
+    // The bound actions read as the Button layout rows read them, with the layout's bindings.
     auto shown = pad; shown.table = layout.buttons; shown.bound = layout.bound; shown.extras = layout.extras;
-    for (const auto action : {TrainingRecordButton, TrainingPlayButton, TrainingControlsButton})
-        lines.push_back({loc::T(BoundActionRows[action].label), BoundButtonValue(shown, action)});
+    shown.menuButtons = LayerMenuButtons(layout.bound, pad.has);
+    for (unsigned action = 0; action < BoundActionCount; ++action)
+        lines.push_back({loc::T(BoundActionRows[action].label), BoundButtonValue(shown, static_cast<BoundAction>(action))});
     for (unsigned extra = 0; extra < ExtraCount; ++extra) if (pad.hasExtras[extra] || layout.extras[extra] >= 0) {
         const auto copy = layout.extras[extra];
         auto value = copy >= 0 ? loc::Tf("button_layout.extra_copy", CopyTargetName(pad, copy)) : std::string(loc::T("common.off"));
