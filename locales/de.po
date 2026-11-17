@@ -2827,7 +2827,10 @@ msgid "training.key.pad_back"
 msgstr "View am Pad"
 
 msgid "training.key.pad_back.detail"
-msgstr "Kurz View (Share, Create, Minus, Select) setzt die Position zurück, Halten speichert sie. Aus lässt View dem Kampf, für einen Plink auf einer Taste, die auch View sendet; die Tasten oben funktionieren weiter."
+msgstr "Kurz View (Share, Create, Minus, Select) setzt die Position zurück, Halten speichert sie. Aus lässt View dem Kampf, für einen Plink auf einer Taste, die auch View sendet; die Tasten oben funktionieren weiter. Aus überlässt auch Jetzt los, wenn ein Raum dich ruft, der Enter-Taste."
+
+msgid "training.key.pad_back.layout"
+msgstr "Deine Tastenbelegung gibt View einen Angriff, darum setzt View hier nichts zurück und speichert nichts. Ändern kannst du das in der Tastenbelegung, Zeile {0}."
 
 msgid "training.dummy.action"
 msgstr "Dummy"

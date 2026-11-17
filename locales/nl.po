@@ -2827,7 +2827,10 @@ msgid "training.key.pad_back"
 msgstr "View op de controller"
 
 msgid "training.key.pad_back.detail"
-msgstr "View (Share, Create, Minus, Select) kort indrukken herstelt de positie, ingedrukt houden slaat haar op. Uit laat View aan het gevecht, voor een plink op een knop die ook View stuurt; de toetsen hierboven werken nog."
+msgstr "View (Share, Create, Minus, Select) kort indrukken herstelt de positie, ingedrukt houden slaat haar op. Uit laat View aan het gevecht, voor een plink op een knop die ook View stuurt; de toetsen hierboven werken nog. Uit laat ook Nu gaan, als een kamer je terugroept, aan Enter."
+
+msgid "training.key.pad_back.layout"
+msgstr "Je knopindeling geeft View een aanval, dus View herstelt en bewaart hier niets. Wijzig dat in Knopindeling, met {0}."
 
 msgid "training.dummy.action"
 msgstr "Dummy"
