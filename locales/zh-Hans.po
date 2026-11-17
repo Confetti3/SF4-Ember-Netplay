@@ -7709,11 +7709,14 @@ msgstr "对战中的 {0}"
 msgid "button_layout.view_fight_detail"
 msgstr "在上方选择一个攻击，然后按 {0}，对战中 {0} 就会使出该攻击，例如 3P 即三个拳同时按。游戏菜单和 Ember 中 {0} 保持不变，按住 {0} 再按 Start 仍会打开训练控制。"
 
+msgid "button_layout.start_fight_detail"
+msgstr "在上方选择一个攻击，然后按 {0}，对战中 {0} 就会使出该攻击。游戏菜单中 {0} 保持不变。离线对战中按住 {1} 再按 {0} 可暂停；房间的比赛中 {0} 不再打开 Ember，请用 F10。"
+
 msgid "button_layout.view_game"
 msgstr "游戏自带"
 
 msgid "button_layout.view_give_back"
-msgstr "将 {0} 交还给游戏"
+msgstr "交还 {0}"
 
 msgid "button_layout.view_give_back_detail"
 msgstr "{0} 恢复为游戏自带按键设置中的功能，对战中也一样。"

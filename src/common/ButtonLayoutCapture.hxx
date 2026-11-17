@@ -15,15 +15,15 @@ inline const char* CancelName(LayoutCancel reason) {
     default: return "";
     }
 }
-// button: a layout button (an index into LayoutGlyphs), or CopiesView for View.
+// button: a layout button (an index into LayoutGlyphs), or CopiesView or CopiesStart for View or Start.
 struct LayoutPress { std::optional<unsigned> button; LayoutCancel cancelled = LayoutCancel::None; };
 // The presses a capture takes, by copy target (ExtraCopies): the layout
-// buttons the pad has, and View for an attack's capture.
+// buttons the pad has, and View and Start (the system buttons) for an attack's capture.
 using CaptureTargetList = std::array<bool, CopyTargetCount>;
-inline CaptureTargetList CaptureTargets(const ListedButtons& has, bool view) {
+inline CaptureTargetList CaptureTargets(const ListedButtons& has, bool system) {
     CaptureTargetList targets{};
     std::copy(has.begin(), has.end(), targets.begin());
-    targets[CopiesView] = view;
+    for (const auto& button : SystemButtons) targets[button.target] = system;
     return targets;
 }
 class LayoutCapture {

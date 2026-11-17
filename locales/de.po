@@ -7709,11 +7709,14 @@ msgstr "{0} im Kampf"
 msgid "button_layout.view_fight_detail"
 msgstr "Wähle oben einen Angriff und drücke dann {0}, damit {0} ihn im Kampf ausführt, etwa 3P für alle drei Schläge. Die Menüs des Spiels und Ember behalten {0}, und {0} halten und dann Start drücken öffnet weiter die Training-Steuerung."
 
+msgid "button_layout.start_fight_detail"
+msgstr "Wähle oben einen Angriff und drücke dann {0}, damit {0} ihn im Kampf ausführt. Die Menüs des Spiels behalten {0}. Im Offline-Kampf hältst du {1} und drückst {0}, um zu pausieren; im Match eines Raums öffnet {0} Ember nicht mehr, F10 schon."
+
 msgid "button_layout.view_game"
 msgstr "Wie im Spiel"
 
 msgid "button_layout.view_give_back"
-msgstr "{0} dem Spiel zurückgeben"
+msgstr "{0} zurückgeben"
 
 msgid "button_layout.view_give_back_detail"
 msgstr "{0} macht wieder, was ihm der Tastenbildschirm des Spiels gibt, auch im Kampf."

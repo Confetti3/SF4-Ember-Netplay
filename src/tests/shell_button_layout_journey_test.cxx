@@ -77,9 +77,10 @@ void LayoutCancelsAndEdges() {
         Check(std::none_of(h.actions.begin(), h.actions.end(), [](const ShellAction& a) { return PadIs(a, ControllerRequest::Kind::Layout); }), "Cancel changed layout");
     }
     {
-        // Start is no cancel: the capture still waits, and takes nothing from it.
-        Harness h; Prepare(h); h.Choose("fn-lp"); h.view.pads[0].held = {"Start"}; h.Frame(0, 2);
-        Check(h.shell.Navigation().Focus() == "fn-lp" && std::none_of(h.actions.begin(), h.actions.end(), [](const ShellAction& a) {
+        // Start is no cancel: a capture that does not take it (here the one
+        // that picks a button to edit) still waits, and takes nothing from it.
+        Harness h; Prepare(h); h.Choose("edit-button"); h.view.pads[0].held = {"Start"}; h.Frame(0, 2);
+        Check(h.shell.Navigation().Focus() == "edit-button" && std::none_of(h.actions.begin(), h.actions.end(), [](const ShellAction& a) {
             return PadIs(a, ControllerRequest::Kind::Layout) || PadLogHas(a, "cancelled"); }), "Start cancelled or bound a capture");
         h.view.pads[0].held = {"up"}; h.Frame(); Check(PadLogHas(h.actions.back(), "cancelled (direction)"), "A direction did not cancel after Start");
     }
@@ -498,6 +499,17 @@ void SelectRows() {
         [](const ShellAction& a) { return PadIs(a, ControllerRequest::Kind::Layout); }), "A capture other than an attack's took Select");
     h.Choose("view-game"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
     Check(!LastLayout(h).layout.system[ViewButton] && row("view-fight").value == loc::T("button_layout.view_game") && !has("view-game"), "Select was not given back");
+    // Start the same way, on its own row, beside Select and apart from it.
+    Check(row("start-fight").value == loc::T("button_layout.view_game") && !has("start-game"), "Start does not start as the game's");
+    press("fn-hk", "Start");
+    Check(LastLayout(h).layout.system[StartButton] == 0x800u && !LastLayout(h).layout.system[ViewButton] && LastLayout(h).layout.buttons == DefaultLayout,
+        "HK did not go on Start alone");
+    Check(row("start-fight").value == loc::T("pad_setup.step.hk") && has("start-game") && !has("view-game"), "Start's attack is not shown on its row");
+    press("training-record", "Start");
+    Check(row("training-record").value == loc::T("button_layout.waiting"), "A Training capture took Start");
+    h.view.pads[0].held = {"up"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
+    h.Choose("start-game"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
+    Check(!LastLayout(h).layout.system[StartButton] && !has("start-game"), "Start was not given back");
     SetMenuEntriesProbe({});
 }
 void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); AutomaticControlsAndGameFunction(); SelectRows(); LayoutProfileJourney(); InvalidPreferencesSaveFailed(); }

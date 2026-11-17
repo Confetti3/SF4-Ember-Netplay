@@ -7709,11 +7709,14 @@ msgstr "{0} w walkach"
 msgid "button_layout.view_fight_detail"
 msgstr "Wybierz atak powyżej, a potem naciśnij {0}, aby {0} wykonywał go w walkach, na przykład 3P dla wszystkich trzech ciosów. Menu gry i Ember zachowują {0}, a przytrzymanie {0} i naciśnięcie Start nadal otwiera sterowanie treningiem."
 
+msgid "button_layout.start_fight_detail"
+msgstr "Wybierz atak powyżej, a potem naciśnij {0}, aby {0} wykonywał go w walkach. Menu gry zachowują {0}. W walce offline przytrzymaj {1} i naciśnij {0}, aby wstrzymać grę; w meczu pokoju {0} nie otwiera już Embera, robi to F10."
+
 msgid "button_layout.view_game"
 msgstr "Jak w grze"
 
 msgid "button_layout.view_give_back"
-msgstr "Oddaj {0} grze"
+msgstr "Oddaj {0}"
 
 msgid "button_layout.view_give_back_detail"
 msgstr "{0} znów robi to, co przypisuje mu ekran przycisków gry, także w walkach."
