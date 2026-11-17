@@ -7814,6 +7814,12 @@ msgstr "{0} zawiera teraz obecny układ."
 msgid "button_layout.deleted"
 msgstr "Usunięto: {0}. Miejsce jest puste. Układ zostaje bez zmian."
 
+msgid "button_layout.refused_game"
+msgstr "Trwa gra. Dokończ ją lub wyjdź, aby zmienić układ."
+
+msgid "button_layout.refused_menu"
+msgstr "Otwórz to z menu głównego, aby zmienić układ."
+
 msgid "button_layout.custom"
 msgstr "Własny"
 

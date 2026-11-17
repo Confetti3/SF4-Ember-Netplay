@@ -7814,6 +7814,12 @@ msgstr "{0} 现在保存着你当前的布局。"
 msgid "button_layout.deleted"
 msgstr "已删除 {0}。栏位已清空。你的布局保持不变。"
 
+msgid "button_layout.refused_game"
+msgstr "游戏正在进行。结束或退出游戏后才能更改按键布局。"
+
+msgid "button_layout.refused_menu"
+msgstr "请从主菜单打开此页面以更改按键布局。"
+
 msgid "button_layout.custom"
 msgstr "自定义"
 

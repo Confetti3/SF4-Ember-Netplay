@@ -7814,6 +7814,12 @@ msgstr "{0} に今の配置が入りました。"
 msgid "button_layout.deleted"
 msgstr "{0} を削除しました。スロットは空です。配置はそのままです。"
 
+msgid "button_layout.refused_game"
+msgstr "ゲーム中です。配置を変えるには、ゲームを終えるか抜けてください。"
+
+msgid "button_layout.refused_menu"
+msgstr "配置を変えるには、メインメニューから開いてください。"
+
 msgid "button_layout.custom"
 msgstr "カスタム"
 

@@ -7421,6 +7421,12 @@ msgstr "{0} now holds your current layout."
 msgid "button_layout.deleted"
 msgstr "Deleted {0}. The slot is empty. Your layout stays as it is."
 
+msgid "button_layout.refused_game"
+msgstr "A game is running. Finish or leave it to change your layout."
+
+msgid "button_layout.refused_menu"
+msgstr "Open this from the main menu to change your layout."
+
 msgid "button_layout.custom"
 msgstr "Custom"
 

@@ -7814,6 +7814,12 @@ msgstr "{0} teď obsahuje vaše současné rozložení."
 msgid "button_layout.deleted"
 msgstr "{0} smazán. Slot je prázdný. Vaše rozložení zůstane, jak je."
 
+msgid "button_layout.refused_game"
+msgstr "Probíhá hra. Dohraj ji nebo ji opusť, pak můžeš změnit rozložení."
+
+msgid "button_layout.refused_menu"
+msgstr "Rozložení změníš, když toto otevřeš z hlavní nabídky."
+
 msgid "button_layout.custom"
 msgstr "Vlastní"
 

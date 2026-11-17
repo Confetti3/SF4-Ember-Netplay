@@ -89,7 +89,7 @@ void LayoutCancelsAndEdges() {
     Check(PadLogHas(h.actions.back(), "assign fn-lp cancelled (state)"), "Disconnect capture lost the original function row");
     h.view.pads = {LayoutPad()}; h.Frame(); Check(h.shell.Navigation().Focus() == "test", "Reconnect did not focus test");
     h.view.canEditPreferences = false; h.Frame();
-    const auto readonly = ButtonLayoutRows(h.view.pads[0], h.view.preferences.layoutProfiles, false);
+    const auto readonly = ButtonLayoutRows(h.view.pads[0], h.view.preferences.layoutProfiles, false, "");
     Check(readonly[0].id == "test" && std::all_of(readonly.begin() + 1, readonly.end(), [](const MenuEntry& row) { return !row.enabled; }), "Read-only rows were editable");
     const auto before = h.actions.size(); h.Choose("fn-lp"); h.view.pads[0].held = {"Y"}; h.Frame();
     Check(h.actions.size() == before, "Read-only screen opened capture");
@@ -427,7 +427,13 @@ void LayoutProfileJourney() {
     // The edit gate closes the list and every profile row says why.
     h.view.atMainMenu = false; h.Frame(); h.Frame();
     Check(h.shell.Navigation().Screen() == "button-layout" && !row("layout").enabled && !row("save-profile").enabled &&
-        row("layout").detail == loc::T("settings.leave_room_to_edit"), "The list stayed open or the profile rows stayed editable outside the main menu");
+        row("layout").detail == loc::T("button_layout.refused_menu"), "The list stayed open or the profile rows stayed editable outside the main menu");
+    // A running game locks the rows with its own reason; a room that keeps the settings, with the room's.
+    h.view.atMainMenu = true; h.view.session.match = netplay::MatchState::Playing; h.Frame();
+    Check(row("layout").detail == loc::T("button_layout.refused_game") && row("fn-lp").detail == loc::T("button_layout.refused_game"), "A running game did not say why the layout is locked");
+    h.view.session.match = netplay::MatchState::None; h.view.padLayer = Layer::GameReads; h.Frame();
+    Check(row("layout").detail == loc::T("player.button_layout_game_reads"), "With the game reading controllers the rows did not say so");
+    h.view.padLayer = Layer::Active; h.Frame();
     SetMenuEntriesProbe({});
 }
 }

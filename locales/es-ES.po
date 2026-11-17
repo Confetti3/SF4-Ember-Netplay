@@ -7814,6 +7814,12 @@ msgstr "{0} ahora tiene tu distribución actual."
 msgid "button_layout.deleted"
 msgstr "{0} borrado. El espacio está vacío. Tu distribución se queda como está."
 
+msgid "button_layout.refused_game"
+msgstr "Hay una partida en curso. Termínala o sal de ella para cambiar tu distribución."
+
+msgid "button_layout.refused_menu"
+msgstr "Abre esto desde el menú principal para cambiar tu distribución."
+
 msgid "button_layout.custom"
 msgstr "Personalizada"
 

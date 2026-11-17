@@ -8,8 +8,21 @@ namespace {
 bool Served(const PadView& pad) { return pad.state == RowState::Recognised || pad.state == RowState::Steam; }
 // A layout is a setting a room leaves open (ShellView::CanEditRoomSettings), edited at the
 // main menu only, with the controller layer serving the pad. The runtime takes
-// a room's layouts on the same rule (CanEditButtonLayoutNow).
-bool CanEditLayout(const ShellView& view) { return view.atMainMenu && !netplay::Fighting(view.session.match) && view.padLayer == Layer::Active && view.CanEditRoomSettings(); }
+// a room's layouts on the same rule (CanEditButtonLayoutNow). The lock is why
+// it cannot be edited now, as the rows say it; none while it can.
+std::optional<const char*> LayoutLock(const ShellView& view) {
+    if (netplay::Fighting(view.session.match)) return "button_layout.refused_game";
+    if (!view.atMainMenu) return "button_layout.refused_menu";
+    if (view.padLayer == Layer::GameReads) return "player.button_layout_game_reads";
+    if (view.padLayer == Layer::Failed) return "player.button_layout_failed";
+    if (!view.CanEditRoomSettings()) return "settings.leave_room_to_edit";
+    return {};
+}
+bool CanEditLayout(const ShellView& view) { return !LayoutLock(view); }
+std::string LayoutRefused(const ShellView& view) {
+    const auto lock = LayoutLock(view);
+    return lock ? std::string(loc::T(*lock)) : std::string();
+}
 std::vector<Identity> ConnectedLayoutPads(const ShellView& view) {
     std::vector<Identity> connected;
     for (const auto& pad : view.pads) if (pad.state != RowState::Absent) connected.push_back(pad.identity);
@@ -55,7 +68,7 @@ void ApplicationShell::OpenButtonLayout(const PadView& pad) {
     layoutPad_ = pad; layoutChanged_ = false; layoutAbsent_ = pad.state == RowState::Absent;
     layoutCapture_ = {}; layoutCaptureFunction_.reset(); layoutNeutral_ = true;
     menu_.navigation.Push("button-layout");
-    menu_.navigation.Focus("test", ButtonLayoutRows(pad, preferences_.layoutProfiles, true));
+    menu_.navigation.Focus("test", ButtonLayoutRows(pad, preferences_.layoutProfiles, true, {}));
 }
 bool ApplicationShell::ControllerActivate(const MenuAction& action, const ShellView& view, const Submit& submit) {
     const auto& screen = menu_.navigation.Screen();
@@ -156,7 +169,7 @@ void ApplicationShell::LayoutListAction(const MenuAction& action, const PadView&
     const auto item = LayoutListItemOf(action.kind == MenuAction::Shortcut ? nav.Focus() : action.id);
     const auto& profiles = preferences_.layoutProfiles;
     const auto inUse = LayoutInUse(pad, profiles);
-    const auto back = [&] { nav.Return(); nav.Focus("layout", ButtonLayoutRows(pad, profiles, true)); };
+    const auto back = [&] { nav.Return(); nav.Focus("layout", ButtonLayoutRows(pad, profiles, true, {})); };
     if (action.kind == MenuAction::Activate && item.slot && !profiles[*item.slot]) {
         if (SaveProfile(*item.slot, pad)) back();
     } else if (action.kind == MenuAction::Activate && (item.preset || item.slot)) {
@@ -207,7 +220,7 @@ bool ApplicationShell::DrawLayoutList(const PadView& pad, const ShellView& view,
         menu_.shortcutHints = ShortcutHints(keys);
     }
     const auto action = DrawLayoutMenu(loc::T("button_layout.list_title"), rows, [&](const std::string& id) { DrawLayoutListDetail(pad, profiles, id); }, view, submit);
-    if (action.kind == MenuAction::Back) { nav.Return(); nav.Focus("layout", ButtonLayoutRows(pad, profiles, true)); }
+    if (action.kind == MenuAction::Back) { nav.Return(); nav.Focus("layout", ButtonLayoutRows(pad, profiles, true, {})); }
     else LayoutListAction(action, pad, view, submit);
     return true;
 }
@@ -243,9 +256,9 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
     if (absent && !wasAbsent) LayoutLog(view, submit, fmt::format("layout editor: '{}' id {} disconnected; editing paused", pad.name, pad.id));
     *layoutPad_ = pad;
     const auto& profiles = preferences_.layoutProfiles;
-    if (nav.Screen() == "button-layout-button" && !editable) { nav.Return(); nav.Focus("edit-button", ButtonLayoutRows(pad, profiles, false)); }
+    if (nav.Screen() == "button-layout-button" && !editable) { nav.Return(); nav.Focus("edit-button", ButtonLayoutRows(pad, profiles, false, LayoutRefused(view))); }
     // The list only edits: when the gate shuts it closes, with any question it asked.
-    if (nav.Screen() == "button-layout-list" && !editable) { menu_.CloseNotice(); nav.Return(); nav.Focus("layout", ButtonLayoutRows(pad, profiles, false)); }
+    if (nav.Screen() == "button-layout-list" && !editable) { menu_.CloseNotice(); nav.Return(); nav.Focus("layout", ButtonLayoutRows(pad, profiles, false, LayoutRefused(view))); }
     // Capture waits for every button up, unlike the menu's gate: a held one would be bound.
     if (layoutNeutral_ && pad.held.empty()) layoutNeutral_ = false;
     SetGameplayLayoutPrompts(view);
@@ -257,7 +270,7 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
     const auto captureRow = LayoutCaptureRow(layoutCaptureFunction_);
     const LayoutRowMarks marks{capturing ? captureRow : std::string(), clock_.Now() < layoutFlashUntil_ ? layoutFlash_ : std::string()};
     auto rows = editor ? ButtonEditorRows(pad, layoutButton_, editable) : ButtonLayoutRows(pad, profiles,
-        editable || ((pad.state == RowState::GameRead || pad.state == RowState::Unmapped) && view.canEditPreferences), marks);
+        editable || ((pad.state == RowState::GameRead || pad.state == RowState::Unmapped) && view.canEditPreferences), LayoutRefused(view), marks);
     if (wasAbsent != absent) nav.Focus(absent ? "layout-absent" : "test", rows);
     menu_.listCard = {};
     if (capturing) {
@@ -312,7 +325,7 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
         return true;
     }
     if (action.kind == MenuAction::Back) {
-        if (editor) { nav.Return(); nav.Focus("edit-button", ButtonLayoutRows(pad, profiles, editable)); }
+        if (editor) { nav.Return(); nav.Focus("edit-button", ButtonLayoutRows(pad, profiles, editable, LayoutRefused(view))); }
         else {
             const auto missing = MissingAttacks(pad.table, pad.has);
             if (layoutChanged_ && !missing.empty()) {

@@ -7814,6 +7814,12 @@ msgstr "{0} enthält jetzt deine aktuelle Belegung."
 msgid "button_layout.deleted"
 msgstr "{0} gelöscht. Der Platz ist leer. Deine Belegung bleibt, wie sie ist."
 
+msgid "button_layout.refused_game"
+msgstr "Ein Spiel läuft. Beende oder verlasse es, um dein Layout zu ändern."
+
+msgid "button_layout.refused_menu"
+msgstr "Öffne dies im Hauptmenü, um dein Layout zu ändern."
+
 msgid "button_layout.custom"
 msgstr "Eigene"
 

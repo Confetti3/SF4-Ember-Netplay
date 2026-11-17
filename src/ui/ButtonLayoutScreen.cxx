@@ -93,16 +93,16 @@ MenuEntry ExtraButtonRow(const PadView& pad, unsigned extra, bool enabled, const
     return row;
 }
 }
-std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, const LayoutProfiles& profiles, bool editable, const LayoutRowMarks& marks) {
+std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, const LayoutProfiles& profiles, bool editable, const std::string& refused, const LayoutRowMarks& marks) {
     std::vector<MenuEntry> rows;
     const bool absent = pad.state == RowState::Absent;
     const bool setup = pad.state == RowState::GameRead || pad.state == RowState::Unmapped;
     if (setup) {
         auto first = InfoRow("layout-setup-first", loc::T("button_layout.setup_first"), "", loc::Tf("button_layout.setup_first_detail", pad.name));
         first.detailText = DetailText::Name;
-        return {std::move(first), Row("setup", loc::T("controllers.choice_setup"), loc::T(editable ? "controllers.choice_setup_detail" : "settings.leave_room_to_edit"), editable)};
+        return {std::move(first), Row("setup", loc::T("controllers.choice_setup"), (editable ? std::string(loc::T("controllers.choice_setup_detail")) : refused), editable)};
     }
-    const auto unavailable = absent ? loc::Tf("button_layout.absent_detail", pad.name) : std::string(loc::T("settings.leave_room_to_edit"));
+    const auto unavailable = absent ? loc::Tf("button_layout.absent_detail", pad.name) : refused;
     auto first = InfoRow(absent ? "layout-absent" : "test", loc::T(absent ? "button_layout.absent" : "button_layout.test"), "",
         absent ? unavailable : loc::Tf("button_layout.test_detail", pad.name));
     first.detailText = DetailText::Name; rows.push_back(std::move(first));
