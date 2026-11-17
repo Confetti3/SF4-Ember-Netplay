@@ -5,8 +5,8 @@
 
 namespace sf4e { namespace ui {
 using namespace gamepads;
-std::string LayoutName(const std::optional<ButtonLayout>& layout) {
-    const auto* preset = layout ? PresetOf(*layout) : nullptr;
+std::string LayoutName(const std::optional<LayoutProfile>& layout) {
+    const auto* preset = layout ? PresetOf(layout->buttons) : nullptr;
     return loc::T(!layout ? "button_layout.game_layout" : preset ? preset->key : "button_layout.custom");
 }
 std::string AttackLongName(std::uint32_t mask) {
@@ -77,7 +77,7 @@ void Mark(std::vector<MenuEntry>& rows, const LayoutRowMarks& marks) {
 MenuEntry ExtraButtonRow(const PadView& pad, unsigned extra, bool enabled, const std::string& unavailable) {
     const auto name = ExtraButtonName(pad, extra);
     auto row = Row(ExtraRowId(extra), name, enabled ? loc::Tf("button_layout.extra_detail", name) : unavailable, enabled);
-    const auto copy = CopiedButton(pad.extras, extra, pad.has);
+    const auto copy = CopiedButton(CurrentLayout(pad).extras, extra, pad.has);
     row.value = copy ? loc::Tf("button_layout.extra_copy", CopyTargetName(pad, static_cast<int>(*copy))) : std::string(loc::T("common.off"));
     row.chosen = copy ? CopyTargetGlyph(static_cast<int>(*copy)) : "off";
     row.choices.push_back({"off", loc::T("common.off"), ""});
@@ -107,6 +107,7 @@ std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, const LayoutProfiles
     auto first = InfoRow(absent ? "layout-absent" : "test", loc::T(absent ? "button_layout.absent" : "button_layout.test"), "",
         absent ? unavailable : loc::Tf("button_layout.test_detail", pad.name));
     first.detailText = DetailText::Name; rows.push_back(std::move(first));
+    const auto layout = CurrentLayout(pad);
     const auto missing = MissingAttacks(pad.table, pad.has);
     const auto viewName = CopyTargetName(pad, CopiesView);
     for (const auto& function : LayoutFunctions) {
@@ -117,12 +118,12 @@ std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, const LayoutProfiles
             if (!row.value.empty()) row.value += ", ";
             row.value += pad.buttonNames[i];
         }
-        if (pad.system[ViewButton] == function.mask) row.value += (row.value.empty() ? "" : ", ") + viewName;
+        if (layout.system[ViewButton] == function.mask) row.value += (row.value.empty() ? "" : ", ") + viewName;
         if (row.value.empty()) row.value = loc::T("button_layout.no_button");
         row.detailText = DetailText::Name; row.quiet = !row.enabled; rows.push_back(std::move(row));
     }
     // View takes an attack from an attack row's capture; until then it is the game's, in fights too.
-    const auto& view = pad.system[ViewButton];
+    const auto& view = layout.system[ViewButton];
     auto viewRow = InfoRow("view-fight", loc::Tf("button_layout.view_fight", viewName),
         !view ? std::string(loc::T("button_layout.view_game")) : *view ? AttackLongName(*view) : std::string(loc::T("button_layout.nothing")),
         editable && !absent ? loc::Tf("button_layout.view_fight_detail", viewName) : unavailable);
@@ -137,20 +138,20 @@ std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, const LayoutProfiles
         row.detailText = DetailText::Name; row.quiet = !row.enabled; rows.push_back(std::move(row));
     }
     bool trainingBound = false;
-    for (unsigned action = 0; action < BoundActionCount; ++action) trainingBound |= TrainingClears(action) && pad.bound[action] >= 0;
+    for (unsigned action = 0; action < BoundActionCount; ++action) trainingBound |= TrainingClears(action) && layout.bound[action] >= 0;
     if (editable && !absent && trainingBound)
         rows.push_back(ConfirmRow("training-clear", loc::T("button_layout.training_clear"), loc::T("button_layout.training_clear_detail")));
     // One way each direction: off from automatic or a chosen button, automatic from off.
-    if (editable && !absent && pad.bound[TrainingControlsButton] != -1)
+    if (editable && !absent && layout.bound[TrainingControlsButton] != -1)
         rows.push_back(ConfirmRow("training-controls-off", loc::T("button_layout.training_controls_off"), loc::T("button_layout.training_controls_off_detail")));
-    if (editable && !absent && pad.bound[TrainingControlsButton] == -1)
+    if (editable && !absent && layout.bound[TrainingControlsButton] == -1)
         rows.push_back(ConfirmRow("training-controls-auto", loc::T("button_layout.training_controls_auto"), loc::T("button_layout.training_controls_auto_detail")));
     for (unsigned extra = 0; extra < ExtraCount; ++extra)
         if (pad.hasExtras[extra]) rows.push_back(ExtraButtonRow(pad, extra, editable && !absent, unavailable));
     rows.push_back(Row("edit-button", loc::T("button_layout.edit_button"), editable && !absent ? loc::T("button_layout.edit_button_detail") : unavailable, editable && !absent));
     rows.push_back(LayoutRow(pad, profiles, editable && !absent, unavailable));
     rows.push_back(SaveProfileRow(pad, profiles, editable && !absent, unavailable));
-    if (editable && !absent && pad.layout) rows.push_back(ConfirmRow("remove", loc::T("button_layout.remove"), loc::T("button_layout.remove_detail")));
+    if (editable && !absent && pad.stored) rows.push_back(ConfirmRow("remove", loc::T("button_layout.remove"), loc::T("button_layout.remove_detail")));
     Mark(rows, marks);
     return rows;
 }
@@ -229,7 +230,7 @@ std::uint32_t BoundButtonNow(const PadView& pad, BoundAction action) {
     switch (action) {
     case MenuConfirmButton: return pad.menuButtons.confirm;
     case MenuBackButton: return pad.menuButtons.back;
-    default: return LayoutButtonMask(ResolveBound(pad.bound, pad.table)[action], pad.has);
+    default: return LayoutButtonMask(ResolveBound(CurrentLayout(pad).bound, pad.table)[action], pad.has);
     }
 }
 std::string BoundButtonValue(const PadView& pad, BoundAction action) {
@@ -237,8 +238,9 @@ std::string BoundButtonValue(const PadView& pad, BoundAction action) {
     case MenuConfirmButton: return MenuButtonName(pad, pad.menuButtons.confirm, pad.menuButtons.confirmGlyph);
     case MenuBackButton: return MenuButtonName(pad, pad.menuButtons.back, pad.menuButtons.backGlyph);
     default: {
-        const auto resolved = ResolveBound(pad.bound, pad.table)[action];
-        if (pad.bound[action] == BoundAuto)
+        const auto bound = CurrentLayout(pad).bound;
+        const auto resolved = ResolveBound(bound, pad.table)[action];
+        if (bound[action] == BoundAuto)
             return resolved < 0 ? loc::Tf("button_layout.auto_off", pad.buttonNames[AutoControlsButton]) : loc::Tf("button_layout.auto_on", pad.buttonNames[resolved]);
         return resolved < 0 ? std::string(loc::T("common.off")) : pad.buttonNames[resolved];
     }
@@ -246,8 +248,9 @@ std::string BoundButtonValue(const PadView& pad, BoundAction action) {
 }
 std::optional<BoundAction> BoundActionTaking(const PadView& pad, BoundAction action, std::uint32_t mask) {
     // Automatic gives way to a button chosen: it is never the one that refuses.
+    const auto bound = CurrentLayout(pad).bound;
     for (unsigned other = 0; other < BoundActionCount; ++other)
-        if (other != action && BoundActions[other].group == BoundActions[action].group && pad.bound[other] != BoundAuto &&
+        if (other != action && BoundActions[other].group == BoundActions[action].group && bound[other] != BoundAuto &&
             BoundButtonNow(pad, static_cast<BoundAction>(other)) == mask)
             return static_cast<BoundAction>(other);
     return {};

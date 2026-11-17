@@ -24,11 +24,11 @@ LayoutListItem LayoutListItemOf(const std::string& id) {
 }
 LayoutListItem LayoutInUse(const PadView& pad, const LayoutProfiles& profiles) {
     if (const auto slot = ProfileHolding(profiles, CurrentLayout(pad))) return {nullptr, slot};
-    return {pad.layout ? PresetOf(*pad.layout) : nullptr, {}};
+    return {pad.stored ? PresetOf(pad.stored->buttons) : nullptr, {}};
 }
 std::string LayoutInUseName(const PadView& pad, const LayoutProfiles& profiles) {
     const auto inUse = LayoutInUse(pad, profiles);
-    return inUse.slot ? ProfileName(*inUse.slot) : LayoutName(pad.layout);
+    return inUse.slot ? ProfileName(*inUse.slot) : LayoutName(pad.stored);
 }
 std::string LayoutInUseRowId(const PadView& pad, const LayoutProfiles& profiles) {
     const auto inUse = LayoutInUse(pad, profiles);
@@ -74,7 +74,7 @@ MenuEntry SaveProfileRow(const PadView& pad, const LayoutProfiles& profiles, boo
     return row;
 }
 LayoutProfile LayoutShown(const PadView& pad, const LayoutProfiles& profiles, const LayoutListItem& item) {
-    if (item.preset) return {item.preset->buttons, pad.bound, pad.extras, pad.system};
+    if (item.preset) { auto shown = CurrentLayout(pad); shown.buttons = item.preset->buttons; return shown; }
     if (item.slot && profiles[*item.slot]) return *profiles[*item.slot];
     return CurrentLayout(pad);
 }
@@ -123,7 +123,7 @@ std::vector<std::pair<std::string, std::string>> LayoutActionLines(const PadView
         lines.push_back({loc::T(function.key), buttons.empty() ? std::string(loc::T("button_layout.no_button")) : JoinedParts(buttons)});
     }
     // The bound actions read as the Button layout rows read them, with the layout's bindings.
-    auto shown = pad; shown.table = layout.buttons; shown.bound = layout.bound; shown.extras = layout.extras; shown.system = layout.system;
+    auto shown = pad; shown.table = layout.buttons; shown.stored = layout;
     shown.menuButtons = LayerMenuButtons(layout.bound, pad.has);
     for (unsigned action = 0; action < BoundActionCount; ++action)
         lines.push_back({loc::T(BoundActionRows[action].label), BoundButtonValue(shown, static_cast<BoundAction>(action))});

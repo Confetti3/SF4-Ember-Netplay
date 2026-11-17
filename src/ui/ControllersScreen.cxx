@@ -58,7 +58,7 @@ MenuEntry ControllerRow(const PadView& pad, const LayoutProfiles& profiles, bool
         else row.info = true;
         return row;
     }
-    if (pad.layout) row.detail += "\n" + loc::Tf("controllers.detail_layout", LayoutInUseName(pad, profiles));
+    if (pad.stored) row.detail += "\n" + loc::Tf("controllers.detail_layout", LayoutInUseName(pad, profiles));
     row.choices = {
         {"play", loc::T("controllers.choice_play"), loc::T(pad.gameplay ? "controllers.choice_play_current" :
             canChange ? "controllers.choice_play_detail" : "settings.leave_room_to_edit"), !pad.gameplay && canChange},

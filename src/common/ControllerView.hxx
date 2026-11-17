@@ -68,19 +68,14 @@ struct PadView {
     bool numberedHats = false;
     ListedButtons has = AllLayoutButtons;
     ButtonLayout table = DefaultLayout;
-    std::optional<ButtonLayout> layout;
-    // The stored bound buttons (BoundAction), and the buttons that confirm and go back
-    // for this pad with them (MenuButtonsFor; A and B while it has no game slot).
-    BoundButtons bound = DefaultBoundButtons;
+    // The pad's stored layout, none while it plays the game's own.
+    std::optional<LayoutProfile> stored;
+    // The buttons that confirm and go back for this pad with its bound buttons
+    // (MenuButtonsFor; A and B while it has no game slot).
     input::MenuButtons menuButtons;
-    // The extra buttons the pad reports and what each copies.
+    // The extra buttons the pad reports.
     ListedExtras hasExtras{};
-    ExtraCopies extras = NoExtraCopies;
-    // The system buttons' fight functions in the stored layout (LayoutProfile::system).
-    SystemFights system{};
 };
-// The layout a pad plays with now.
-inline LayoutProfile CurrentLayout(const PadView& pad) { return {pad.table, pad.bound, pad.extras, pad.system}; }
 // The buttons that confirm and go back for a pad the layer serves with these
 // bindings: it reads no game tables, so A and B unless bound (input::ResolveMenuButtons).
 inline input::MenuButtons LayerMenuButtons(const BoundButtons& bound, const ListedButtons& has) {
@@ -97,12 +92,15 @@ struct PadFrame {
     bool numberedHats = false;
     ListedButtons has = AllLayoutButtons;
     ButtonLayout table = DefaultLayout;
-    std::optional<ButtonLayout> layout;
-    BoundButtons bound = DefaultBoundButtons;
+    std::optional<LayoutProfile> stored;
     ListedExtras hasExtras{};
-    ExtraCopies extras = NoExtraCopies;
-    SystemFights system{};
 };
+// The layout a pad plays with now: its stored one, or the defaults, on the table the game reads.
+template <class PadOrFrame> LayoutProfile CurrentLayout(const PadOrFrame& pad) {
+    auto layout = pad.stored.value_or(LayoutProfile{});
+    layout.buttons = pad.table;
+    return layout;
+}
 struct NativeController {
     int index;
     std::string instanceName, productName, path;

@@ -95,11 +95,8 @@ void Update(const Inventory& inventory) {
 }
 void Read(PadFrame& frame, const Inventory& inventory) {
     const auto match = FindLayout(layouts, frame.pad.identity, Connected(inventory));
-    if (match.index) {
-        const auto& layout = layouts[*match.index];
-        frame.layout = layout.buttons; frame.bound = layout.bound; frame.extras = layout.extras; frame.system = layout.system;
-    }
-    frame.table = frame.layout.value_or(DefaultLayout);
+    if (match.index) frame.stored = layouts[*match.index];
+    frame.table = frame.stored ? frame.stored->buttons : DefaultLayout;
     if (frame.pad.slot >= 0) ReadFightSlot(Dimps::Pad::BindingRecords(), frame.pad.slot, frame.table);
 }
 void LendGameTables(GameTableUse use) {
