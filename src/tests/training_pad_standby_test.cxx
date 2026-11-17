@@ -36,6 +36,21 @@ struct Chord {
 
 int main() {
     using training::Mode;
+    // Back carrying an attack in the layout: its tap and hold neither reset
+    // nor save, and holding it then pressing Start is still the chord, whose
+    // Start the game never takes.
+    {
+        input::TrainingPadGesture pad; double now = 0;
+        const auto step = [&](std::uint32_t physical, bool open = false, double seconds = 1.0 / 60) {
+            now += seconds; return pad.Update(physical, open, now, input::TrainingCall::None, false, 0, true);
+        };
+        const auto back = input::PhysicalBack, both = input::PhysicalBack | input::PhysicalStart;
+        CHECK(!step(back).Any() && !step(0).Any());
+        step(back); CHECK(!step(back, false, .6).Any() && !step(0).Any());
+        step(back); auto e = step(both);
+        CHECK(e.open && !e.reset && !e.save && (e.owned & input::PhysicalStart));
+        step(0); step(back, true); e = step(both, true); CHECK(e.close);
+    }
     // Standby: the recording starts; the controls stay shut, the Start is
     // still the chord's so the game never pauses on it, and Back neither
     // resets nor saves.

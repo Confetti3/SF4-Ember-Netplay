@@ -53,14 +53,26 @@
 // A Start that goes down while the gesture's Back is held is the gesture's
 // whether or not it opens anything (TrainingPadEvents::owned), so the game
 // never takes it for its pause, under the call too.
+//
+// With an attack on Back in the player's layout (TrainingButtons::viewFights)
+// its tap and hold neither reset nor save: the attack reaches the fight as
+// Back goes down, and the player's own reset and save buttons do those. Back
+// held, then Start, is still the chord: Back's attack has gone out by then,
+// and the Start is the gesture's, as ever.
 namespace sf4e { namespace input {
 // One bound action's physical button for one device, 0 for none, and the name
 // the pad gives it, empty for none.
 struct BoundPadButton { std::uint32_t mask = 0; std::string name; };
 // The buttons of the Training actions (gamepads::BoundGroup::Training) for one
 // device, by gamepads::BoundAction: record, play, reset, save and the
-// controls' own button. The menu actions' entries stay empty.
-using TrainingButtons = std::array<BoundPadButton, gamepads::BoundActionCount>;
+// controls' own button. The menu actions' entries stay empty. viewFights:
+// the player's layout gives Back an attack.
+struct TrainingButtons {
+    std::array<BoundPadButton, gamepads::BoundActionCount> bound;
+    bool viewFights = false;
+    BoundPadButton& operator[](std::size_t action) { return bound[action]; }
+    const BoundPadButton& operator[](std::size_t action) const { return bound[action]; }
+};
 // Called: the room calls the player back and the controls stay shut. GoNow:
 // also, the banner offers go now on this pad.
 enum class TrainingCall { None, Called, GoNow };
@@ -85,15 +97,15 @@ public:
     // physical: the pad's physical buttons now; open: the controls are open;
     // call: whether a room is calling the player back; paused: the game's
     // pause menu is up; controls: the physical button that opens and closes
-    // the controls on its own, 0 for none.
+    // the controls on its own, 0 for none; viewFights: Back carries an attack.
     TrainingPadEvents Update(std::uint32_t physical, bool open, double now, TrainingCall call = TrainingCall::None, bool paused = false,
-        std::uint32_t controls = 0) {
+        std::uint32_t controls = 0, bool viewFights = false) {
         TrainingPadEvents events;
         const bool back = (physical & PhysicalBack) != 0, start = (physical & PhysicalStart) != 0;
         if (back && !back_) {
             downAt_ = now; openAtPress_ = open; mine_ = !start; events.pressed = true;
             if (call == TrainingCall::GoNow && !open && !start) { events.goNow = true; used_ = true; armed_ = false; }
-            else { used_ = open || start || paused; armed_ = !start; events.down = !used_; }
+            else { used_ = open || start || paused || viewFights; armed_ = !start; events.down = !used_; }
         }
         if (!back) mine_ = false;
         // Start going down under the gesture's own Back is the gesture's,
@@ -266,12 +278,13 @@ public:
     // standby: the dummy is on standby for a recording, as the game thread
     // last published it (training::ChordStartsRecording); paused: the game's
     // pause menu is up (TrainingPadGesture); controlsButton: the physical
-    // button that opens the controls on its own (TrainingPadGesture::Update).
+    // button that opens the controls on its own, viewFights: Back carries an
+    // attack (TrainingPadGesture::Update).
     Result Update(std::uint32_t physical, TrainingControls& controls, double now, TrainingCall call, const PadOwner& current, const float (&place)[2],
-        bool standby = false, bool paused = false, std::uint32_t controlsButton = 0) {
+        bool standby = false, bool paused = false, std::uint32_t controlsButton = 0, bool viewFights = false) {
         if (held_ && current != owner_) gesture_.Reset();
         Result result;
-        result.events = gesture_.Update(physical, controls.Open(), now, call, paused, controlsButton);
+        result.events = gesture_.Update(physical, controls.Open(), now, call, paused, controlsButton, viewFights);
         if (result.events.pressed) { owner_ = current; place_[0] = place[0]; place_[1] = place[1]; }
         held_ = (physical & PhysicalBack) != 0;
         if (result.events.open && standby) { result.events.open = false; result.events.record = true; }
