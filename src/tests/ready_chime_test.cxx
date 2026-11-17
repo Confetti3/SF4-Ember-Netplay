@@ -31,53 +31,83 @@ int main() {
 		// The opponent readies first: one call-out, not one per tick.
 		ReadyChime chime;
 		auto room = Seated(2, 1, 2);
-		EXPECT(!chime.Update(room, 1000));
+		EXPECT(!chime.Update(room, 1000, false));
 		room.tables[1].ready[0] = true;
-		EXPECT(chime.Update(room, 1100));
-		EXPECT(!chime.Update(room, 1200));
-		EXPECT(!chime.Update(room, 9000));
+		EXPECT(chime.Update(room, 1100, false));
+		EXPECT(!chime.Update(room, 1200, false));
+		EXPECT(!chime.Update(room, 9000, false));
 		// Taken back and given again: again, but only after the quiet time.
 		room.tables[1].ready[0] = false;
-		EXPECT(!chime.Update(room, 1300));
+		EXPECT(!chime.Update(room, 1300, false));
 		room.tables[1].ready[0] = true;
-		EXPECT(!chime.Update(room, 1400));
+		EXPECT(!chime.Update(room, 1400, false));
 		room.tables[1].ready[0] = false;
-		EXPECT(!chime.Update(room, 6000));
+		EXPECT(!chime.Update(room, 6000, false));
 		room.tables[1].ready[0] = true;
-		EXPECT(chime.Update(room, 6100));
+		EXPECT(chime.Update(room, 6100, false));
 	}
 	{
 		// The local player readied first, or is the one readying: nothing to say.
 		ReadyChime chime;
 		auto room = Seated(1, 1, 2);
 		room.tables[1].ready[0] = true;
-		EXPECT(!chime.Update(room, 1000));
+		EXPECT(!chime.Update(room, 1000, false));
 		room.tables[1].ready[1] = true;
-		EXPECT(!chime.Update(room, 1100));
+		EXPECT(!chime.Update(room, 1100, false));
+	}
+	{
+		// The pair's Rematch after a set: the local player's own Ready is on
+		// its way when the opponent's shows, so nobody is waited on (B141).
+		ReadyChime chime;
+		auto room = Seated(2, 1, 2);
+		EXPECT(!chime.Update(room, 1000, true));
+		room.tables[1].ready[0] = true;
+		EXPECT(!chime.Update(room, 1100, true));
+		// That Ready failed (taken back, timed out): the opponent still waits, so the call comes.
+		EXPECT(chime.Update(room, 1200, false));
+	}
+	{
+		// The Ready committed by the match starting (the table moved on before
+		// the seat flag showed): no call at the match's start.
+		ReadyChime chime;
+		auto room = Seated(2, 1, 2);
+		room.tables[1].ready[0] = true;
+		EXPECT(!chime.Update(room, 1000, true));
+		room.tables[1].phase = TablePhase::Playing;
+		EXPECT(!chime.Update(room, 1100, false));
+	}
+	{
+		// The Ready committed as the seat flag: nothing to say.
+		ReadyChime chime;
+		auto room = Seated(2, 1, 2);
+		room.tables[1].ready[0] = true;
+		EXPECT(!chime.Update(room, 1000, true));
+		room.tables[1].ready[1] = true;
+		EXPECT(!chime.Update(room, 1100, false));
 	}
 	{
 		// Not seated (queued, watching, or between tables) and empty seats stay quiet.
 		ReadyChime chime;
 		auto room = Seated(3, 1, 2);
 		room.tables[1].ready[0] = room.tables[1].ready[1] = true;
-		EXPECT(!chime.Update(room, 1000));
+		EXPECT(!chime.Update(room, 1000, false));
 		auto alone = Seated(1, 1, 0);
-		EXPECT(!chime.Update(alone, 1100));
+		EXPECT(!chime.Update(alone, 1100, false));
 		Snapshot none;
-		EXPECT(!chime.Update(none, 1200));
+		EXPECT(!chime.Update(none, 1200, false));
 	}
 	{
 		// Sitting down across from someone already waiting rings once.
 		ReadyChime chime;
 		auto room = Seated(2, 1, 0);
-		EXPECT(!chime.Update(room, 1000));
+		EXPECT(!chime.Update(room, 1000, false));
 		room.tables[1].p2 = 2;
 		room.tables[1].ready[0] = true;
-		EXPECT(chime.Update(room, 1100));
+		EXPECT(chime.Update(room, 1100, false));
 		// A different opponent who is already ready (a rotation) rings again
 		// once the quiet time has passed.
 		room.tables[1].p1 = 5;
-		EXPECT(chime.Update(room, 5200));
+		EXPECT(chime.Update(room, 5200, false));
 	}
 	{
 		// The opponent shows a new fighter between games: said once, held
