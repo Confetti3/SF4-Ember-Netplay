@@ -10,6 +10,7 @@
 #include "sf4e.hxx"
 #include "sf4e__BackgroundPlay.hxx"
 #include "sf4e__ExportSound.hxx"
+#include "sf4e__UltraMusic.hxx"
 #include "sf4e__ReplayCapture.hxx"
 #include "sf4e__CrashDiagnostics.hxx"
 #include "sf4e__Event.hxx"
@@ -249,6 +250,7 @@ void sf4e::Install(HINSTANCE hinstDll, const sf4e::Payload* const payload) {
 	BackgroundPlay::Install();
 	exportsound::Install();
 	replaycapture::SetSoundSource({&exportsound::Hold, &exportsound::Render, &exportsound::Release});
+	ultra_music::Install();
 	InputLag::Install();
 	Platform::Install();
 	UserApp::Install();
