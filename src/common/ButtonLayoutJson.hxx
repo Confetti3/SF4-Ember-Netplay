@@ -80,4 +80,30 @@ template<class Rejected> std::vector<StoredLayout> ReadLayouts(const nlohmann::j
     }
     return layouts;
 }
+inline nlohmann::json ProfilesToJson(const LayoutProfiles& profiles) {
+    auto result = nlohmann::json::array();
+    for (unsigned slot = 0; slot < ProfileSlots; ++slot) if (profiles[slot]) {
+        auto entry = LayoutEntryToJson(*profiles[slot]);
+        entry["slot"] = slot;
+        result.push_back(std::move(entry));
+    }
+    return result;
+}
+// An entry with no slot in range, a slot an earlier entry took, or no usable
+// fight table is skipped; the rest load.
+inline LayoutProfiles ReadProfiles(const nlohmann::json& values) {
+    LayoutProfiles profiles;
+    const auto entries = values.find("layoutProfiles");
+    if (entries == values.end() || !entries->is_array()) return profiles;
+    unsigned index = 0;
+    for (const auto& entry : *entries) {
+        LayoutProfile profile;
+        if (!ReadLayoutEntry(entry, profile, index++, [](unsigned, LayoutLoadError) {})) continue;
+        const auto slot = entry.find("slot");
+        if (slot == entry.end() || !slot->is_number_integer() || slot->get<std::int64_t>() < 0 || slot->get<std::int64_t>() >= static_cast<std::int64_t>(ProfileSlots)) continue;
+        auto& place = profiles[slot->get<std::size_t>()];
+        if (!place) place = profile;
+    }
+    return profiles;
+}
 } }

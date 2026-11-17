@@ -398,6 +398,27 @@ static void ReloadEqual() {
     placements[0].reset(); apply();
     CHECK(!owners[0] && ReadSlot(records, 0, read) && read == layout);
 }
+static void Profiles() {
+    LayoutProfiles profiles;
+    CHECK(FirstFreeProfile(profiles) == 0u && !ProfileHolding(profiles, {}) && ValidProfiles(profiles));
+    LayoutProfile focus{LayoutPresets[2].buttons, {-1, -1, 8, 9, -1, -1, -1}, {CopiesView, -1, -1, -1, -1, -1, -1}};
+    profiles[0] = LayoutProfile{}; profiles[3] = focus;
+    CHECK(FirstFreeProfile(profiles) == 1u && ProfileHolding(profiles, focus) == 3u && ProfileHolding(profiles, {}) == 0u);
+    // Slots, tables, bindings and copies come back as saved; empty slots stay empty.
+    auto json = nlohmann::json{{"layoutProfiles", ProfilesToJson(profiles)}};
+    CHECK(json["layoutProfiles"].size() == 2 && ReadProfiles(json) == profiles && ReadProfiles({}) == LayoutProfiles{});
+    // A slot out of range, a slot taken twice or an unusable table loads nothing for that entry.
+    auto entries = json["layoutProfiles"];
+    auto entry = entries[1]; entry["slot"] = 8; entries.push_back(entry);
+    entry["slot"] = -1; entries.push_back(entry);
+    entry.erase("slot"); entries.push_back(entry);
+    entry = entries[1]; entry["slot"] = 0; entries.push_back(entry);
+    entry["slot"] = 5; entry["buttons"][0] = 0x1000; entries.push_back(entry);
+    CHECK(ReadProfiles({{"layoutProfiles", entries}}) == profiles);
+    for (unsigned slot = 0; slot < ProfileSlots; ++slot) profiles[slot] = LayoutProfile{};
+    CHECK(!FirstFreeProfile(profiles));
+    profiles[7]->buttons[0] = 0x1000; CHECK(!ValidProfiles(profiles));
+}
 static void Capture() {
     LayoutCapture capture; capture.Begin(0, {"A"});
     CHECK(!capture.Read(1, {"A"}, AllLayoutButtons).button); capture.Read(2, {}, AllLayoutButtons);
@@ -426,4 +447,4 @@ static void MappingLoan() {
     mapping = FightMapping;
     loan.Hold(mapping); loan.Return(mapping); CHECK(mapping == FightMapping && !loan.Held());
 }
-int main() { Model(); Persistence(); PositionButtons(); ExtraButtons(); TrainingButtons(); Writer(); FightTableRead(); GameFunctionsKept(); Reload(); ReloadEqual(); Capture(); MappingLoan(); }
+int main() { Model(); Persistence(); PositionButtons(); ExtraButtons(); TrainingButtons(); Writer(); FightTableRead(); GameFunctionsKept(); Reload(); ReloadEqual(); Capture(); MappingLoan(); Profiles(); }
