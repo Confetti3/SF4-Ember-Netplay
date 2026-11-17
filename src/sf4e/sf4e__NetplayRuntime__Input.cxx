@@ -209,6 +209,7 @@ input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
         button.mask = LayoutButtonMask(bound[action], pad->has);
         if (button.mask) button.name = pad->buttonNames[bound[action]];
     }
+    buttons.viewFights = pad->system[ViewButton].value_or(0) != 0;
     return buttons;
 }
 

@@ -189,7 +189,8 @@ void fSystem::UpdateInputs() {
         sf4e::input::PadOwner owner;owner.generation=place.generation;owner.epoch=focus.epoch;
         // The player's controls button (R3 unless bound) is the quick way to the
         // controls on an Xbox pad only: other pads have none (TrainingButtonsFor, TrainingPad.hxx).
-        const auto result=trainingPad.Update(physical,sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask);
+        const auto result=trainingPad.Update(physical,sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask,
+            snapshot.trainingButtons.viewFights);
         const auto& events=result.events;
         ownedByGesture=events.owned;
         // View's go now is accepted, as the chord is, only under the focus
