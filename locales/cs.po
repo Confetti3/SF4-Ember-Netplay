@@ -6280,6 +6280,12 @@ msgstr "Olej vždy plný"
 msgid "training.data.oil_full.detail"
 msgstr "Hakan má stále nejvíc oleje, jako by právě použil Oil Shower. Jen v Tréninku."
 
+msgid "training.data.ultra_music"
+msgstr "Hudba Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "Hudba se přepne na skladbu Ultra, když jsou obě Ultra připravená. Vypnuto ponechá hudbu stage. Trénink a zápasy v tréninkových místnostech."
+
 msgid "training.color_key"
 msgstr "Význam barev"
 

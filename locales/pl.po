@@ -6280,6 +6280,12 @@ msgstr "Olej zawsze pełny"
 msgid "training.data.oil_full.detail"
 msgstr "Hakan ma zawsze najwięcej oleju, jakby właśnie użył Oil Shower. Tylko w Treningu."
 
+msgid "training.data.ultra_music"
+msgstr "Muzyka Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "Muzyka zmienia się na utwór Ultra, gdy oba Ultra są gotowe. Wyłączone zostawia muzykę etapu. Trening i mecze w pokojach treningowych."
+
 msgid "training.color_key"
 msgstr "Legenda kolorów"
 

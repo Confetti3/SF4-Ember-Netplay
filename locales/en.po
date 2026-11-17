@@ -5889,6 +5889,12 @@ msgstr "Oil always full"
 msgid "training.data.oil_full.detail"
 msgstr "Hakan keeps the most oil he can carry, as if he had just used Oil Shower. Training only."
 
+msgid "training.data.ultra_music"
+msgstr "Ultra music"
+
+msgid "training.data.ultra_music.detail"
+msgstr "The music changes to its Ultra track while both Ultras are ready. Off keeps the stage's own music. Training and Practice room matches."
+
 msgid "training.color_key"
 msgstr "Color key"
 

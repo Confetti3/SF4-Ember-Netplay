@@ -6280,6 +6280,12 @@ msgstr "Масло всегда полное"
 msgid "training.data.oil_full.detail"
 msgstr "У Хакана всегда максимум масла, как будто он только что сделал Oil Shower. Только в тренировке."
 
+msgid "training.data.ultra_music"
+msgstr "Музыка Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "Музыка переключается на трек Ultra, пока оба Ultra готовы. Выкл. оставляет музыку арены. Тренировка и матчи в тренировочных лобби."
+
 msgid "training.color_key"
 msgstr "Обозначения цветов"
 

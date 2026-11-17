@@ -6280,6 +6280,12 @@ msgstr "오일 항상 가득"
 msgid "training.data.oil_full.detail"
 msgstr "하칸의 오일이 항상 최대로 유지됩니다. 오일 샤워를 막 쓴 것처럼. 트레이닝 전용."
 
+msgid "training.data.ultra_music"
+msgstr "울트라 음악"
+
+msgid "training.data.ultra_music.detail"
+msgstr "양쪽 울트라가 준비되면 음악이 울트라 곡으로 바뀝니다. 끄면 스테이지 음악이 유지됩니다. 트레이닝과 연습 방 대전."
+
 msgid "training.color_key"
 msgstr "색상 설명"
 

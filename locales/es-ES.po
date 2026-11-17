@@ -6280,6 +6280,12 @@ msgstr "Aceite siempre lleno"
 msgid "training.data.oil_full.detail"
 msgstr "Hakan mantiene el máximo de aceite, como si acabara de usar Oil Shower. Solo en Entrenamiento."
 
+msgid "training.data.ultra_music"
+msgstr "Música Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "La música cambia a su pista Ultra mientras ambos Ultras están listos. Desactivado mantiene la música del escenario. Entrenamiento y partidas en salas de práctica."
+
 msgid "training.color_key"
 msgstr "Clave de colores"
 

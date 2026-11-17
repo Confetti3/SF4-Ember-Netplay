@@ -6280,6 +6280,12 @@ msgstr "Olie altijd vol"
 msgid "training.data.oil_full.detail"
 msgstr "Hakan houdt de meeste olie die hij kan dragen, alsof hij net Oil Shower deed. Alleen in Training."
 
+msgid "training.data.ultra_music"
+msgstr "Ultra-muziek"
+
+msgid "training.data.ultra_music.detail"
+msgstr "De muziek wisselt naar het Ultra-nummer zolang beide Ultra's klaar zijn. Uit houdt de muziek van de stage. Training en wedstrijden in oefenkamers."
+
 msgid "training.color_key"
 msgstr "Kleurenlegenda"
 

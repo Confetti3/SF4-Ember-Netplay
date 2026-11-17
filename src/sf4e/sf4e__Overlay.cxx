@@ -12,6 +12,7 @@
 #include "sf4e__Pad.hxx"
 #include "sf4e__MenuBackdrop.hxx"
 #include "../common/MenuBackdropRules.hxx"
+#include "sf4e__UltraMusic.hxx"
 #include "sf4e.hxx"
 #include "../Dimps/Dimps__Selection.hxx"
 #include "../ui/ApplicationShell.hxx"
@@ -710,6 +711,8 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // And the Data panel's readings while it shows.
     sf4e::training::ShowData(meterOptions.data && trainingHud);
     sf4e::training::KeepOilFull(meterOptions.oilFull);
+    sf4e::ui::SetUltraMusicAvailable(sf4e::ultra_music::Available());
+    sf4e::ultra_music::Use(meterOptions.ultraMusic);
     const auto training = sf4e::training::ReadView();
     trainingAvailable = training.available;
     // Every Training command goes through here. The player's own return to the

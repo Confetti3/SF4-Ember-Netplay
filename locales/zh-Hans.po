@@ -6280,6 +6280,12 @@ msgstr "油始终满"
 msgid "training.data.oil_full.detail"
 msgstr "哈坎的油始终保持最多，如同刚用过 Oil Shower。仅限训练模式。"
 
+msgid "training.data.ultra_music"
+msgstr "Ultra 音乐"
+
+msgid "training.data.ultra_music.detail"
+msgstr "双方 Ultra 都就绪时，音乐切换为 Ultra 曲目。关闭则保持场景音乐。训练模式和练习房间对战。"
+
 msgid "training.color_key"
 msgstr "颜色图例"
 

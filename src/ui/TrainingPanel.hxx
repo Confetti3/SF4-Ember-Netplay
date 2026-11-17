@@ -42,6 +42,8 @@ void TrainingBackToRoomPress(const training::View& view,const TrainingSubmit& su
 // the saved recordings. Until this is set they live in memory only, which is
 // what the render tests want.
 void SetTrainingDirectory(std::wstring directory);
+// Whether the game's music hook is on; off greys the Data page's Ultra music row.
+void SetUltraMusicAvailable(bool available);
 // Reset position and save position on keys the player picks (F2 and F11 at
 // first), over the fight or the controls. Also sends the dummy's plan each battle.
 // backToRoom: F10 goes back to the room now (a room's Training, not under the call).
