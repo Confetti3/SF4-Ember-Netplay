@@ -59,7 +59,7 @@ void ApplicationShell::SetGameplayLayoutPrompts(const ShellView& view) {
 }
 void ApplicationShell::CancelLayoutCapture(const ShellView& view, const Submit& submit) {
     if (!layoutCapture_.Active() || !layoutPad_) return;
-    layoutCapture_.Read(clock_.Now(), {}, layoutPad_->has, LayoutCancel::State);
+    layoutCapture_.Read(clock_.Now(), {}, {}, LayoutCancel::State);
     LayoutLog(view, submit, fmt::format("layout capture for id {} {} cancelled (state)", layoutPad_->id,
         layoutCaptureFunction_ ? "assign " + LayoutCaptureRow(layoutCaptureFunction_) : std::string("pick")));
     layoutNeutral_ = true; menu_.navigation.Rearm();
@@ -299,7 +299,7 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
     if (capturing) {
         const auto cancel = !editable ? LayoutCancel::State : ImGui::IsKeyPressed(ImGuiKey_Escape, false) ? LayoutCancel::Escape : action.kind == MenuAction::Back ? LayoutCancel::Back : LayoutCancel::None;
         // An attack's capture also takes View (LayoutPress), which no other capture binds.
-        const auto press = layoutCapture_.Read(clock_.Now(), pad.held, pad.has, cancel, captureMask.has_value());
+        const auto press = layoutCapture_.Read(clock_.Now(), pad.held, CaptureTargets(pad.has, captureMask.has_value()), cancel);
         const auto captureName = layoutCaptureFunction_ ? "assign " + captureRow : std::string("pick");
         if (press.cancelled != LayoutCancel::None) {
             LayoutLog(view, submit, fmt::format("layout capture for id {} {} cancelled ({})", pad.id, captureName, CancelName(press.cancelled)));

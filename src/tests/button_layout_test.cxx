@@ -414,20 +414,24 @@ static void Profiles() {
     profiles[7]->buttons[0] = 0x1000; CHECK(!ValidProfiles(profiles));
 }
 static void Capture() {
+    const auto all = CaptureTargets(AllLayoutButtons, false);
     LayoutCapture capture; capture.Begin(0, {"A"});
-    CHECK(!capture.Read(1, {"A"}, AllLayoutButtons).button); capture.Read(2, {}, AllLayoutButtons);
-    CHECK(capture.Read(3, {"Y"}, AllLayoutButtons).button == 3);
-    capture.Begin(0, {}); CHECK(capture.Read(1, {"left"}, AllLayoutButtons).cancelled == LayoutCancel::Direction);
+    CHECK(!capture.Read(1, {"A"}, all).button); capture.Read(2, {}, all);
+    CHECK(capture.Read(3, {"Y"}, all).button == 3);
+    capture.Begin(0, {}); CHECK(capture.Read(1, {"left"}, all).cancelled == LayoutCancel::Direction);
     // Start neither cancels nor binds; View binds only where it is taken.
-    capture.Begin(0, {}); const auto start = capture.Read(1, {"Start"}, AllLayoutButtons);
+    capture.Begin(0, {}); const auto start = capture.Read(1, {"Start"}, all);
     CHECK(!start.button && start.cancelled == LayoutCancel::None && capture.Active());
-    CHECK(!capture.Read(2, {"View"}, AllLayoutButtons).button && capture.Active());
-    CHECK(capture.Read(3, {"View"}, AllLayoutButtons, LayoutCancel::None, true).button == static_cast<unsigned>(CopiesView) && !capture.Active());
+    CHECK(!capture.Read(2, {"View"}, all).button && capture.Active());
+    CHECK(capture.Read(3, {"View"}, CaptureTargets(AllLayoutButtons, true)).button == static_cast<unsigned>(CopiesView) && !capture.Active());
+    // A button the pad lacks is not taken.
+    auto noY = AllLayoutButtons; noY[3] = false;
+    capture.Begin(0, {}); CHECK(!capture.Read(1, {"Y"}, CaptureTargets(noY, false)).button && capture.Active());
     for (auto reason : {LayoutCancel::Escape, LayoutCancel::Back, LayoutCancel::State}) {
-        capture.Begin(0, {}); CHECK(capture.Read(1, {}, AllLayoutButtons, reason).cancelled == reason);
+        capture.Begin(0, {}); CHECK(capture.Read(1, {}, all, reason).cancelled == reason);
     }
     capture.Begin(0, {}); CHECK(capture.Left(0) == 1 && capture.Left(2.5) == .75 && capture.Left(12) == 0);
-    CHECK(capture.Read(10, {}, AllLayoutButtons).cancelled == LayoutCancel::Timeout && capture.Left(10) == 0);
+    CHECK(capture.Read(10, {}, all).cancelled == LayoutCancel::Timeout && capture.Left(10) == 0);
 }
 // A fight Ember runs under the game's menu mapping borrows the fight tables
 // and gives back what it found, whatever changed the mapping meanwhile.
