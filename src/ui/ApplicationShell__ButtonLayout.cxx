@@ -131,6 +131,16 @@ void ApplicationShell::ChangeBoundButton(const PadView& pad, BoundAction action,
         notice_ = loc::Tf("button_layout.assigned", loc::T(row.label), pad.buttonNames[button]); noticeTone_ = Tone::Success; noticeUntil_ = clock_.Now() + 4;
     }
 }
+bool ApplicationShell::ChangeViewFight(const PadView& pad, const std::optional<std::uint32_t>& mask, const std::string& row, const ShellView& view, const Submit& submit) {
+    layoutFlash_ = row; layoutFlashUntil_ = clock_.Now() + .6;
+    auto layout = CurrentLayout(pad); layout.system[ViewButton] = mask;
+    if (layout.system == pad.system || !ChangeLayout(pad, layout, view, submit,
+        fmt::format("layout for id {}: View = {}", pad.id, mask ? FightName(*mask) : std::string("game")))) return false;
+    const auto name = CopyTargetName(pad, CopiesView);
+    notice_ = mask ? loc::Tf("button_layout.assigned", AttackLongName(*mask), name) : loc::Tf("button_layout.view_given_back", name);
+    noticeTone_ = mask ? Tone::Success : Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
+    return true;
+}
 void ApplicationShell::ChangeExtraCopy(const PadView& pad, unsigned extra, const std::string& choice, const ShellView& view, const Submit& submit) {
     auto layout = CurrentLayout(pad); layout.extras[extra] = -1;
     for (int target = 0; target < CopyTargetCount; ++target) if (choice == CopyTargetGlyph(target)) layout.extras[extra] = target;
@@ -281,9 +291,9 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
     }
     menu_.listEnabled = !capturing; menu_.ownsBack = true; menu_.customDetail = capturing;
     menu_.additionalInput = !capturing && !layoutNeutral_ && !pad.gameplay ? TargetInput(pad) : 0;
-    // While a press is captured every pad button but Start binds, so the bar
-    // offers only Start and Escape; each hint is Back (cancel) when clicked.
-    menu_.shortcutHints = capturing ? std::vector<LegendHint>{{"Start", loc::T("common.cancel"), MenuInput::Back}, {"Esc", loc::T("common.cancel"), MenuInput::Back}} : std::vector<LegendHint>{};
+    // While a press is captured every pad button binds, so the bar offers
+    // only a direction and Escape; each hint is Back (cancel) when clicked.
+    menu_.shortcutHints = capturing ? std::vector<LegendHint>{{"dpad", loc::T("common.cancel"), MenuInput::Back}, {"Esc", loc::T("common.cancel"), MenuInput::Back}} : std::vector<LegendHint>{};
     if (capturing) SetMenuPromptBrand(ResolvePrompts(preferences_.buttonPrompts, input::PadXInput, pad.brand), NamesOf(pad.table));
     menu_.backHint = capturing ? loc::T("common.cancel") : "";
     menu_.footerNote.clear(); menu_.typesText = false;
@@ -293,16 +303,18 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
     }, view, submit);
     if (capturing) {
         const auto cancel = !editable ? LayoutCancel::State : ImGui::IsKeyPressed(ImGuiKey_Escape, false) ? LayoutCancel::Escape : action.kind == MenuAction::Back ? LayoutCancel::Back : LayoutCancel::None;
-        const auto press = layoutCapture_.Read(clock_.Now(), pad.held, pad.has, cancel);
+        // An attack's capture also takes View (LayoutPress), which no other capture binds.
+        const auto press = layoutCapture_.Read(clock_.Now(), pad.held, pad.has, cancel, captureMask.has_value());
         const auto captureName = layoutCaptureFunction_ ? "assign " + captureRow : std::string("pick");
         if (press.cancelled != LayoutCancel::None) {
             LayoutLog(view, submit, fmt::format("layout capture for id {} {} cancelled ({})", pad.id, captureName, CancelName(press.cancelled)));
             nav.Rearm(); layoutNeutral_ = true;
         } else if (press.button) {
             const auto button = *press.button;
-            LayoutLog(view, submit, fmt::format("layout capture for id {} {} took {}", pad.id, captureName, LayoutGlyphs[button]));
+            LayoutLog(view, submit, fmt::format("layout capture for id {} {} took {}", pad.id, captureName, CopyTargetGlyph(static_cast<int>(button))));
             layoutNeutral_ = true; nav.Rearm();
-            if (boundCapture) ChangeBoundButton(pad, *boundCapture, button, view, submit);
+            if (button == static_cast<unsigned>(CopiesView)) ChangeViewFight(pad, *captureMask, captureRow, view, submit);
+            else if (boundCapture) ChangeBoundButton(pad, *boundCapture, button, view, submit);
             else if (!captureMask) { layoutButton_ = button; nav.Push("button-layout-button"); nav.Focus("bit-lp", ButtonEditorRows(pad, button, true)); }
             else {
                 layoutFlash_ = captureRow; layoutFlashUntil_ = clock_.Now() + .6;
@@ -367,6 +379,8 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
         if (ChangeLayout(pad, layout, view, submit, fmt::format("layout for id {}: Training controls button automatic", pad.id))) {
             nav.Focus("training-controls", rows); notice_ = loc::T("button_layout.training_controls_is_auto"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
         }
+    } else if (editable && action.kind == MenuAction::Activate && action.id == "view-game") {
+        if (ChangeViewFight(pad, {}, "view-fight", view, submit)) nav.Focus("view-fight", rows);
     } else if (editable && action.kind == MenuAction::Activate && action.id == "remove") {
         if (ChangeLayout(pad, {}, view, submit, fmt::format("layout for id {} removed", pad.id))) {
             nav.Focus("layout", rows); notice_ = loc::T("button_layout.removed"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;

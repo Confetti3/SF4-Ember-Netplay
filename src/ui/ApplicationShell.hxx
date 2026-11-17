@@ -848,6 +848,8 @@ std::string memberAsk_;
     // Binds an action to a layout button, refusing one another action of its group has and, for one
     // that needs a free button, one the layout gives an attack.
     void ChangeBoundButton(const gamepads::PadView& pad, gamepads::BoundAction action, unsigned button, const ShellView& view, const Submit& submit);
+    // Puts an attack on View in fights, or with none gives View back to the game; row flashes.
+    bool ChangeViewFight(const gamepads::PadView& pad, const std::optional<std::uint32_t>& mask, const std::string& row, const ShellView& view, const Submit& submit);
     // Sets an extra button to copy the layout button a choice names, or nothing for "off".
     void ChangeExtraCopy(const gamepads::PadView& pad, unsigned extra, const std::string& choice, const ShellView& view, const Submit& submit);
     void LayoutLog(const ShellView& view, const Submit& submit, std::string text);

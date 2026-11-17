@@ -7700,6 +7700,30 @@ msgstr "更改单个按钮"
 msgid "button_layout.edit_button_detail"
 msgstr "选择后按下一个按钮，以准确指定它使用的攻击。可使用任意攻击组合，也可停用按钮。"
 
+msgid "button_layout.view_fight"
+msgstr "对战中的 {0}"
+
+msgid "button_layout.view_fight_detail"
+msgstr "在上方选择一个攻击，然后按 {0}，对战中 {0} 就会使出该攻击，例如 3P 即三个拳同时按。游戏菜单和 Ember 中 {0} 保持不变，按住 {0} 再按 Start 仍会打开训练控制。"
+
+msgid "button_layout.view_game"
+msgstr "游戏自带"
+
+msgid "button_layout.view_give_back"
+msgstr "将 {0} 交还给游戏"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} 恢复为游戏自带按键设置中的功能，对战中也一样。"
+
+msgid "button_layout.view_given_back"
+msgstr "{0} 已交还给游戏。"
+
+msgid "button_layout.system_game_screen"
+msgstr "Select 与 Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "此控制器由游戏直接读取，因此 Select 与 Start 按游戏自带按键设置中的功能动作。"
+
 msgid "button_layout.layout"
 msgstr "布局"
 
@@ -7866,7 +7890,7 @@ msgid "button_layout.waiting"
 msgstr "请按下按钮..."
 
 msgid "button_layout.press_cancel"
-msgstr "移动摇杆或按 Start 取消。"
+msgstr "移动摇杆或按 Esc 取消。"
 
 msgid "button_layout.assigned"
 msgstr "{0} 现已分配到 {1}。"

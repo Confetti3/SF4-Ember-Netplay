@@ -7700,6 +7700,30 @@ msgstr "Einzelne Taste ändern"
 msgid "button_layout.edit_button_detail"
 msgstr "Wähle diese Zeile und drücke eine Taste, um ihre Angriffe genau festzulegen. Jede Kombination ist möglich; du kannst die Taste auch ausschalten."
 
+msgid "button_layout.view_fight"
+msgstr "{0} im Kampf"
+
+msgid "button_layout.view_fight_detail"
+msgstr "Wähle oben einen Angriff und drücke dann {0}, damit {0} ihn im Kampf ausführt, etwa 3P für alle drei Schläge. Die Menüs des Spiels und Ember behalten {0}, und {0} halten und dann Start drücken öffnet weiter die Training-Steuerung."
+
+msgid "button_layout.view_game"
+msgstr "Wie im Spiel"
+
+msgid "button_layout.view_give_back"
+msgstr "{0} dem Spiel zurückgeben"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} macht wieder, was ihm der Tastenbildschirm des Spiels gibt, auch im Kampf."
+
+msgid "button_layout.view_given_back"
+msgstr "{0} gehört wieder dem Spiel."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select und Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "Das Spiel liest diesen Controller selbst, also machen Select und Start, was ihnen der Tastenbildschirm des Spiels gibt."
+
 msgid "button_layout.layout"
 msgstr "Belegung"
 
@@ -7866,7 +7890,7 @@ msgid "button_layout.waiting"
 msgstr "Drücke eine Taste..."
 
 msgid "button_layout.press_cancel"
-msgstr "Bewege den Stick oder drücke Start zum Abbrechen."
+msgstr "Bewege den Stick oder drücke Esc zum Abbrechen."
 
 msgid "button_layout.assigned"
 msgstr "{0} liegt jetzt auf {1}."

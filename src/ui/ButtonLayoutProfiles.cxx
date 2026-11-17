@@ -119,6 +119,7 @@ std::vector<std::pair<std::string, std::string>> LayoutActionLines(const PadView
         std::vector<std::string> buttons;
         for (unsigned i = 0; i < layout.buttons.size(); ++i) if (layout.buttons[i] == function.mask)
             buttons.push_back(pad.has[i] ? pad.buttonNames[i] : loc::Tf("button_layout.not_on_pad_short", pad.buttonNames[i]));
+        if (layout.system[ViewButton] == function.mask) buttons.push_back(CopyTargetName(pad, CopiesView));
         lines.push_back({loc::T(function.key), buttons.empty() ? std::string(loc::T("button_layout.no_button")) : JoinedParts(buttons)});
     }
     // The bound actions read as the Button layout rows read them, with the layout's bindings.

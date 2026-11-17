@@ -7700,6 +7700,30 @@ msgstr "Cambiar un botón"
 msgid "button_layout.edit_button_detail"
 msgstr "Selecciona y pulsa un botón para elegir exactamente sus ataques. Puedes usar cualquier combinación o desactivar el botón."
 
+msgid "button_layout.view_fight"
+msgstr "{0} en combates"
+
+msgid "button_layout.view_fight_detail"
+msgstr "Elige un ataque arriba y luego pulsa {0} para ponerlo en {0} durante los combates, como 3P para los tres puñetazos. Los menús del juego y Ember conservan {0}, y mantener {0} y luego pulsar Start sigue abriendo los controles de Entrenamiento."
+
+msgid "button_layout.view_game"
+msgstr "El del juego"
+
+msgid "button_layout.view_give_back"
+msgstr "Devolver {0} al juego"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} vuelve a hacer lo que le asigna la pantalla de botones del juego, también en los combates."
+
+msgid "button_layout.view_given_back"
+msgstr "{0} vuelve a ser del juego."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select y Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "El juego lee este mando por sí mismo, así que Select y Start hacen lo que les asigna la pantalla de botones del juego."
+
 msgid "button_layout.layout"
 msgstr "Distribución"
 
@@ -7866,7 +7890,7 @@ msgid "button_layout.waiting"
 msgstr "Pulsa un botón..."
 
 msgid "button_layout.press_cancel"
-msgstr "Mueve la palanca o pulsa Start para cancelar."
+msgstr "Mueve la palanca o pulsa Esc para cancelar."
 
 msgid "button_layout.assigned"
 msgstr "{0} está ahora en {1}."

@@ -71,10 +71,17 @@ void LayoutRoom() {
     Check(Is<commands::RoomSettings>(room.actions.back()), "Room edit did not autosave through the room settings request");
 }
 void LayoutCancelsAndEdges() {
-    for (const auto* cancel : {"Start", "up"}) {
-        Harness h; Prepare(h); h.Choose("fn-lp"); h.view.pads[0].held = {cancel}; h.Frame();
+    {
+        Harness h; Prepare(h); h.Choose("fn-lp"); h.view.pads[0].held = {"up"}; h.Frame();
         Check(PadLogHas(h.actions.back(), "cancelled"), "Target cancel did not stop capture");
         Check(std::none_of(h.actions.begin(), h.actions.end(), [](const ShellAction& a) { return PadIs(a, ControllerRequest::Kind::Layout); }), "Cancel changed layout");
+    }
+    {
+        // Start is no cancel: the capture still waits, and takes nothing from it.
+        Harness h; Prepare(h); h.Choose("fn-lp"); h.view.pads[0].held = {"Start"}; h.Frame(0, 2);
+        Check(h.shell.Navigation().Focus() == "fn-lp" && std::none_of(h.actions.begin(), h.actions.end(), [](const ShellAction& a) {
+            return PadIs(a, ControllerRequest::Kind::Layout) || PadLogHas(a, "cancelled"); }), "Start cancelled or bound a capture");
+        h.view.pads[0].held = {"up"}; h.Frame(); Check(PadLogHas(h.actions.back(), "cancelled (direction)"), "A direction did not cancel after Start");
     }
     {
         Harness escape; Prepare(escape); escape.Choose("fn-lp");
@@ -169,7 +176,7 @@ void RedFocusAndCaptureRows() {
     h.Wait(.7f); Check(!row("fn-red-focus").valueHighlighted, "Flash did not end");
     h.Choose("edit-button");
     Check(row("edit-button").value == loc::T("button_layout.waiting") && !row("fn-red-focus").enabled, "Pick capture did not wait on Change one button");
-    h.view.pads[0].held = {"Start"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
+    h.view.pads[0].held = {"up"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
     Check(row("edit-button").value.empty() && row("fn-lp").enabled, "Cancelled capture left the waiting value");
     SetMenuEntriesProbe({}); SetMenuStatusProbe({});
 }
@@ -216,7 +223,7 @@ void MenuButtonRows() {
     Check(!row("fn-lp").value.empty() && row("fn-lp").value != loc::T("button_layout.waiting"), "A still selected after Menu confirm moved");
     h.view.pads[0].held = {"X"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
     Check(row("fn-lp").value == loc::T("button_layout.waiting") && h.actions.size() >= before, "The bound button did not select");
-    h.view.pads[0].held = {"Start"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
+    h.view.pads[0].held = {"up"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
     SetMenuEntriesProbe({}); SetMenuStatusProbe({});
     SetMenuGlyphs(input::PadXInput, input::xinput::A, input::xinput::B);
 }
@@ -266,7 +273,7 @@ void ExtraButtonRows() {
     h.Choose("fn-lp"); h.view.pads[0].held = {"touchpad"}; h.Frame(); h.Frame();
     Check(tone == Tone::Error && status.find(loc::Tf("button_layout.extra_uncopied", loc::T("button_layout.extra.touchpad"))) != std::string::npos &&
         row("fn-lp").value == loc::T("button_layout.waiting"), "An uncopied touchpad press did not explain itself while the capture waited");
-    h.view.pads[0].held = {"Start"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
+    h.view.pads[0].held = {"up"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
     Check(std::none_of(h.actions.begin() + static_cast<std::ptrdiff_t>(before), h.actions.end(), [](const ShellAction& a) { return PadIs(a, ControllerRequest::Kind::Layout); }),
         "An uncopied touchpad press changed the layout");
     SetMenuEntriesProbe({}); SetMenuStatusProbe({});
@@ -461,4 +468,35 @@ void InvalidPreferencesSaveFailed() {
     Check(PadLogHas(h.actions.back(), "settings not saved: invalid display name length"), "The invalid check was not logged");
     SetMenuStatusProbe({});
 }
-void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); AutomaticControlsAndGameFunction(); LayoutProfileJourney(); InvalidPreferencesSaveFailed(); }
+// Select (View) takes an attack from an attack row's capture, shows it on its
+// row and the attack's, gives it back to the game, and no other capture takes it.
+void SelectRows() {
+    Harness h; std::vector<MenuEntry> rows;
+    SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r) { rows = r; });
+    const auto has = [&](const char* id) { return std::any_of(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == id; }); };
+    const auto row = [&](const char* id) {
+        const auto at = std::find_if(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == id; });
+        Check(at != rows.end(), "Select row missing"); return *at;
+    };
+    const auto press = [&](const char* id, const char* glyph) { h.Choose(id); h.view.pads[0].held = {glyph}; h.Frame(); h.view.pads[0].held.clear(); h.Frame(); };
+    Prepare(h);
+    // A DualSense names View Create.
+    Check(row("view-fight").value == loc::T("button_layout.view_game") && !has("view-game"), "Select does not start as the game's");
+    press("fn-3p", "View");
+    Check(LastLayout(h).system[ViewButton] == 0x430u && LastLayout(h).buttons == DefaultLayout, "3P did not go on Select alone");
+    Check(row("view-fight").value == loc::T("pad_setup.step.3p") && row("fn-3p").value.find("Create") != std::string::npos && has("view-game"),
+        "Select's attack is not shown on its row and the 3P row");
+    // Change one button and the Training captures do not take Select.
+    const auto before = h.actions.size();
+    for (const auto* id : {"edit-button", "training-record"}) {
+        press(id, "View");
+        Check(row(id).value == loc::T("button_layout.waiting"), "A capture other than an attack's did not keep waiting past Select");
+        h.view.pads[0].held = {"up"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
+    }
+    Check(h.shell.Navigation().Screen() == "button-layout" && std::none_of(h.actions.begin() + static_cast<std::ptrdiff_t>(before), h.actions.end(),
+        [](const ShellAction& a) { return PadIs(a, ControllerRequest::Kind::Layout); }), "A capture other than an attack's took Select");
+    h.Choose("view-game"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
+    Check(!LastLayout(h).system[ViewButton] && row("view-fight").value == loc::T("button_layout.view_game") && !has("view-game"), "Select was not given back");
+    SetMenuEntriesProbe({});
+}
+void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); AutomaticControlsAndGameFunction(); SelectRows(); LayoutProfileJourney(); InvalidPreferencesSaveFailed(); }

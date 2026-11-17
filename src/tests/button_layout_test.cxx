@@ -456,9 +456,12 @@ static void Capture() {
     LayoutCapture capture; capture.Begin(0, {"A"});
     CHECK(!capture.Read(1, {"A"}, AllLayoutButtons).button); capture.Read(2, {}, AllLayoutButtons);
     CHECK(capture.Read(3, {"Y"}, AllLayoutButtons).button == 3);
-    for (const auto& held : {std::vector<std::string>{"Start"}, std::vector<std::string>{"left"}}) {
-        capture.Begin(0, {}); CHECK(capture.Read(1, held, AllLayoutButtons).cancelled != LayoutCancel::None);
-    }
+    capture.Begin(0, {}); CHECK(capture.Read(1, {"left"}, AllLayoutButtons).cancelled == LayoutCancel::Direction);
+    // Start neither cancels nor binds; View binds only where it is taken.
+    capture.Begin(0, {}); const auto start = capture.Read(1, {"Start"}, AllLayoutButtons);
+    CHECK(!start.button && start.cancelled == LayoutCancel::None && capture.Active());
+    CHECK(!capture.Read(2, {"View"}, AllLayoutButtons).button && capture.Active());
+    CHECK(capture.Read(3, {"View"}, AllLayoutButtons, LayoutCancel::None, true).button == static_cast<unsigned>(CopiesView) && !capture.Active());
     for (auto reason : {LayoutCancel::Escape, LayoutCancel::Back, LayoutCancel::State}) {
         capture.Begin(0, {}); CHECK(capture.Read(1, {}, AllLayoutButtons, reason).cancelled == reason);
     }

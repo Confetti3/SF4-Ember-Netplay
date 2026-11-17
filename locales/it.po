@@ -7700,6 +7700,30 @@ msgstr "Cambia un pulsante"
 msgid "button_layout.edit_button_detail"
 msgstr "Seleziona, poi premi un pulsante per scegliere esattamente i suoi attacchi. Puoi usare qualsiasi combinazione o disattivare il pulsante."
 
+msgid "button_layout.view_fight"
+msgstr "{0} negli incontri"
+
+msgid "button_layout.view_fight_detail"
+msgstr "Scegli un attacco qui sopra, poi premi {0} per assegnarlo a {0} negli incontri, come 3P per tutti e tre i pugni. I menu del gioco ed Ember mantengono {0}, e tenere {0} e poi premere Start apre ancora i controlli dell'allenamento."
+
+msgid "button_layout.view_game"
+msgstr "Quello del gioco"
+
+msgid "button_layout.view_give_back"
+msgstr "Restituisci {0} al gioco"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} torna a fare ciò che gli assegna la schermata dei tasti del gioco, anche negli incontri."
+
+msgid "button_layout.view_given_back"
+msgstr "{0} è di nuovo del gioco."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select e Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "Il gioco legge questo controller da solo, quindi Select e Start fanno ciò che assegna loro la schermata dei tasti del gioco."
+
 msgid "button_layout.layout"
 msgstr "Disposizione"
 
@@ -7866,7 +7890,7 @@ msgid "button_layout.waiting"
 msgstr "Premi un pulsante..."
 
 msgid "button_layout.press_cancel"
-msgstr "Muovi lo stick o premi Start per annullare."
+msgstr "Muovi lo stick o premi Esc per annullare."
 
 msgid "button_layout.assigned"
 msgstr "{0} è ora su {1}."

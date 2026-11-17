@@ -100,13 +100,15 @@ std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, const LayoutProfiles
     if (setup) {
         auto first = InfoRow("layout-setup-first", loc::T("button_layout.setup_first"), "", loc::Tf("button_layout.setup_first_detail", pad.name));
         first.detailText = DetailText::Name;
-        return {std::move(first), Row("setup", loc::T("controllers.choice_setup"), (editable ? std::string(loc::T("controllers.choice_setup_detail")) : refused), editable)};
+        return {std::move(first), Row("setup", loc::T("controllers.choice_setup"), (editable ? std::string(loc::T("controllers.choice_setup_detail")) : refused), editable),
+            InfoRow("layout-game-buttons", loc::T("button_layout.system_game_screen"), "", loc::T("button_layout.system_game_screen_detail"))};
     }
     const auto unavailable = absent ? loc::Tf("button_layout.absent_detail", pad.name) : refused;
     auto first = InfoRow(absent ? "layout-absent" : "test", loc::T(absent ? "button_layout.absent" : "button_layout.test"), "",
         absent ? unavailable : loc::Tf("button_layout.test_detail", pad.name));
     first.detailText = DetailText::Name; rows.push_back(std::move(first));
     const auto missing = MissingAttacks(pad.table, pad.has);
+    const auto viewName = CopyTargetName(pad, CopiesView);
     for (const auto& function : LayoutFunctions) {
         auto detail = editable && !absent ? loc::Tf("button_layout.row_detail", loc::T(function.key)) : unavailable;
         if (editable && std::find(missing.begin(), missing.end(), function.mask) != missing.end()) detail += "\n\n" + std::string(loc::T("button_layout.row_missing"));
@@ -115,9 +117,18 @@ std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, const LayoutProfiles
             if (!row.value.empty()) row.value += ", ";
             row.value += pad.buttonNames[i];
         }
+        if (pad.system[ViewButton] == function.mask) row.value += (row.value.empty() ? "" : ", ") + viewName;
         if (row.value.empty()) row.value = loc::T("button_layout.no_button");
         row.detailText = DetailText::Name; row.quiet = !row.enabled; rows.push_back(std::move(row));
     }
+    // View takes an attack from an attack row's capture; until then it is the game's, in fights too.
+    const auto& view = pad.system[ViewButton];
+    auto viewRow = InfoRow("view-fight", loc::Tf("button_layout.view_fight", viewName),
+        !view ? std::string(loc::T("button_layout.view_game")) : *view ? AttackLongName(*view) : std::string(loc::T("button_layout.nothing")),
+        editable && !absent ? loc::Tf("button_layout.view_fight_detail", viewName) : unavailable);
+    viewRow.enabled = editable && !absent; viewRow.detailText = DetailText::Name; viewRow.quiet = !viewRow.enabled; rows.push_back(std::move(viewRow));
+    if (editable && !absent && view)
+        rows.push_back(ConfirmRow("view-game", loc::Tf("button_layout.view_give_back", viewName), loc::Tf("button_layout.view_give_back_detail", viewName)));
     // Ember's menu buttons and Training's record, play, reset, save and controls, each set by a press.
     for (unsigned action = 0; action < BoundActionCount; ++action) {
         const auto& bound = BoundActionRows[action];
