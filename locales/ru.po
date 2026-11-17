@@ -7779,6 +7779,12 @@ msgstr "Теперь в {0} ваша текущая раскладка."
 msgid "button_layout.deleted"
 msgstr "{0} удалён. Ячейка пуста. Раскладка осталась как есть."
 
+msgid "button_layout.refused_game"
+msgstr "Идёт игра. Завершите её или выйдите, чтобы изменить раскладку."
+
+msgid "button_layout.refused_menu"
+msgstr "Откройте это из главного меню, чтобы изменить раскладку."
+
 msgid "button_layout.custom"
 msgstr "Своя"
 

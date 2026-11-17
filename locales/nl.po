@@ -7779,6 +7779,12 @@ msgstr "{0} bevat nu je huidige indeling."
 msgid "button_layout.deleted"
 msgstr "{0} verwijderd. De plek is leeg. Je indeling blijft zoals ze is."
 
+msgid "button_layout.refused_game"
+msgstr "Er loopt een potje. Maak het af of verlaat het om je indeling te wijzigen."
+
+msgid "button_layout.refused_menu"
+msgstr "Open dit vanuit het hoofdmenu om je indeling te wijzigen."
+
 msgid "button_layout.custom"
 msgstr "Aangepast"
 

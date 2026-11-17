@@ -7779,6 +7779,12 @@ msgstr "{0}에 현재 배치가 들어갔습니다."
 msgid "button_layout.deleted"
 msgstr "{0}을(를) 삭제했습니다. 슬롯이 비었습니다. 배치는 그대로입니다."
 
+msgid "button_layout.refused_game"
+msgstr "게임이 진행 중입니다. 배치를 바꾸려면 게임을 끝내거나 나가세요."
+
+msgid "button_layout.refused_menu"
+msgstr "배치를 바꾸려면 메인 메뉴에서 여세요."
+
 msgid "button_layout.custom"
 msgstr "사용자 지정"
 

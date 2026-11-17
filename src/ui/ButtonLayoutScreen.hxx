@@ -79,7 +79,9 @@ inline std::optional<unsigned> ExtraOfRow(const std::string& id) {
 // button_layout.waiting in Ember and every other row dims; the row that just
 // took a press shows its value in Ember for a moment. Empty ids mark nothing.
 struct LayoutRowMarks { std::string waiting, flash; };
-std::vector<MenuEntry> ButtonLayoutRows(const gamepads::PadView& pad, const gamepads::LayoutProfiles& profiles, bool editable, const LayoutRowMarks& marks = {});
+// refused says why a row the player cannot edit is locked (a game is running, away from the main menu, in a room).
+std::vector<MenuEntry> ButtonLayoutRows(const gamepads::PadView& pad, const gamepads::LayoutProfiles& profiles, bool editable,
+    const std::string& refused, const LayoutRowMarks& marks = {});
 std::vector<MenuEntry> ButtonEditorRows(const gamepads::PadView& pad, unsigned button, bool editable);
 void DrawButtonLayoutDetail(const gamepads::PadView& pad, gamepads::ButtonPrompts prompts, bool capture);
 // The card over the list while a capture waits: what to press (press_for, or

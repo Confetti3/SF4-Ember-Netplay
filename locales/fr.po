@@ -7779,6 +7779,12 @@ msgstr "{0} contient maintenant votre disposition actuelle."
 msgid "button_layout.deleted"
 msgstr "{0} supprimé. L'emplacement est vide. Votre disposition reste telle quelle."
 
+msgid "button_layout.refused_game"
+msgstr "Une partie est en cours. Terminez-la ou quittez-la pour changer votre disposition."
+
+msgid "button_layout.refused_menu"
+msgstr "Ouvrez ceci depuis le menu principal pour changer votre disposition."
+
 msgid "button_layout.custom"
 msgstr "Personnalisée"
 

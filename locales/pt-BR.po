@@ -7779,6 +7779,12 @@ msgstr "{0} agora tem o seu layout atual."
 msgid "button_layout.deleted"
 msgstr "{0} excluído. O espaço está vazio. Seu layout fica como está."
 
+msgid "button_layout.refused_game"
+msgstr "Uma partida está em andamento. Termine ou saia dela para mudar seu layout."
+
+msgid "button_layout.refused_menu"
+msgstr "Abra isto pelo menu principal para mudar seu layout."
+
 msgid "button_layout.custom"
 msgstr "Personalizado"
 

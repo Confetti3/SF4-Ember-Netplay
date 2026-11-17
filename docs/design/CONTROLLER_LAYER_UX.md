@@ -682,6 +682,8 @@ New keys for button layouts (see 11). Short fight names (LP, 3P, LP+LK) and prin
 | `button_layout.in_use` | In use |
 | `button_layout.saved_as` | Saved as {0}. |
 | `button_layout.save_profile_saved` | Already saved as {0}. Change a button to save a different layout. |
+| `button_layout.refused_game` | A game is running. Finish or leave it to change your layout. |
+| `button_layout.refused_menu` | Open this from the main menu to change your layout. |
 | `button_layout.remove` | Use the game's layout |
 | `button_layout.remove_detail` | Ember stops changing this controller's buttons, and the layout from Game's button settings applies again. |
 | `button_layout.removed` | The game's layout applies to this controller again. |
@@ -876,6 +878,8 @@ Bits 0 to 7 (directions), 8 (View, 0x2000) and 9 (Start, 0x1000) are fixed and n
 `PresetOf(layout)` returns the preset whose ten masks all equal the layout's, else Custom (`button_layout.custom`).
 
 **Layout in use** (`LayoutInUse`, `src/ui/ButtonLayoutProfiles.hxx`) is the one answer wherever a layout is called in use: the profile slot that holds exactly what the pad plays (its fight table, bound buttons and extra copies; its stored layout or the game's), else the preset of its stored layout, else none. The **layout name** shown in values (Button layout's `layout` row, the Controllers row's detail, Player's Button layout value) is that profile's or preset's name, else Custom, or `button_layout.game_layout` when the pad has no Ember layout. Every catalog key of the list is in `locales/*.po` under `button_layout.`.
+
+**Why a row is locked.** While the layout cannot be edited, each Button layout row's detail says why, the first that holds (`LayoutLock`): `button_layout.refused_game` while a game is running, `button_layout.refused_menu` away from the main menu, `player.button_layout_game_reads` while the game reads the controllers, `player.button_layout_failed` when Ember's controller support did not start, and `settings.leave_room_to_edit` while a room keeps the settings.
 
 **Profiles.** `PlayerPreferences::layoutProfiles` holds eight slots, Profile 1 to Profile 8, each empty or a `LayoutProfile` (the value a pad's `StoredLayout` holds without its identity). JSON key `layoutProfiles`, an array of `{"slot":0-7,"buttons":[10],"extraButtons":[...]}` plus the bound button keys; an entry with no slot in range, a slot taken already, or no usable table is skipped. A layout is in one slot at most: saving refuses the layout in use while a slot holds it (`button_layout.save_profile_saved`).
 

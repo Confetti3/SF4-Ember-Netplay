@@ -7779,6 +7779,12 @@ msgstr "{0} ora contiene la tua disposizione attuale."
 msgid "button_layout.deleted"
 msgstr "{0} eliminato. Lo slot è vuoto. La tua disposizione resta com'è."
 
+msgid "button_layout.refused_game"
+msgstr "È in corso una partita. Finiscila o esci per cambiare la disposizione."
+
+msgid "button_layout.refused_menu"
+msgstr "Apri questa schermata dal menu principale per cambiare la disposizione."
+
 msgid "button_layout.custom"
 msgstr "Personalizzata"
 
