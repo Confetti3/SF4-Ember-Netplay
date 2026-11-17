@@ -1,4 +1,5 @@
 #pragma once
+#include "PadKind.hxx"
 #include "StallPresses.hxx"
 #include <cstdint>
 #include <cstdio>

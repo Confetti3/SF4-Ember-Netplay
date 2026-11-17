@@ -7,6 +7,7 @@
 #include <vector>
 #include "ButtonLayoutTypes.hxx"
 #include "MenuButtons.hxx"
+#include "SystemChord.hxx"
 #include "PadKind.hxx"
 #include "TrainingCallInput.hxx"
 
@@ -104,14 +105,13 @@ public:
         TrainingPadEvents events;
         const bool back = (physical & PhysicalBack) != 0, start = (physical & PhysicalStart) != 0;
         if (back && !back_) {
-            downAt_ = now; openAtPress_ = open; mine_ = !start; events.pressed = true;
+            downAt_ = now; openAtPress_ = open; events.pressed = true;
             if (call == TrainingCall::GoNow && !open && !start && !backFights) { events.goNow = true; used_ = true; armed_ = false; }
             else { used_ = open || start || paused || backFights; armed_ = !start; events.down = !used_; }
         }
-        if (!back) mine_ = false;
-        // Start going down under the gesture's own Back is the gesture's,
-        // until it is let go, whatever the chord does.
-        if (start && !start_ && back && mine_) startOwned_ = true;
+        // Start going down under the gesture's own Back, held first, is the
+        // gesture's until it is let go, whatever the chord does (SystemChord).
+        if (chord_.Update(physical)) startOwned_ = true;
         if (back && start && !start_ && armed_) {
             // Under the call the chord opens nothing, and its Back still
             // neither resets nor saves.
@@ -133,12 +133,12 @@ public:
     }
     // The pad changed, lost focus or left Training: a press under way is
     // dropped, and a button still held counts only once it is pressed again.
-    void Reset() { *this = TrainingPadGesture{}; back_ = start_ = used_ = quick_ = true; }
+    void Reset() { *this = TrainingPadGesture{}; back_ = start_ = used_ = quick_ = true; chord_.Reset(); }
 private:
     bool back_ = false, start_ = false, armed_ = false, used_ = false, openAtPress_ = false, quick_ = false;
-    // mine_: the Back held now went down before Start, so it is the
-    // gesture's; startOwned_: the Start held now went down under it.
-    bool mine_ = false, startOwned_ = false;
+    // startOwned_: the Start held now went down under the gesture's Back.
+    SystemChord chord_;
+    bool startOwned_ = false;
     double downAt_ = 0;
 };
 

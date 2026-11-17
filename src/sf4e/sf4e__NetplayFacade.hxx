@@ -111,6 +111,8 @@ namespace sf4e {
             bool padHeld = false;
             // The gameplay pad's Training actions' buttons (sf4e__Pad.cxx).
             input::TrainingButtons trainingButtons;
+            // Each XInput slot whose Start carries an attack in Ember's layout (gamepads::StartFights).
+            std::array<bool, 4> startFights{};
             // Retain the detected brand to preview Automatic before autosave.
             gamepads::PromptBrand gameplayBrand, promptBrand;
             gamepads::SetupSnapshot padSetup;

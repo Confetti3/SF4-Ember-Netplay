@@ -7710,7 +7710,7 @@ msgid "button_layout.view_fight_detail"
 msgstr "Vyberte útok výše a stiskněte {0}, aby ho {0} v zápasech dělal, například 3P pro všechny tři údery. Menu hry i Ember si {0} ponechají a podržení {0} se stiskem Start dál otevírá ovládání tréninku."
 
 msgid "button_layout.start_fight_detail"
-msgstr "Vyberte útok výše a stiskněte {0}, aby ho {0} v zápasech dělal. Menu hry si {0} ponechají. V zápase offline podržte {1} a stiskněte {0}, hra se pozastaví; v zápase místnosti {0} Ember neotevře, otevře ho F10."
+msgstr "Vyberte útok výše a stiskněte {0}, aby ho {0} v zápasech dělal. Menu hry si {0} ponechají. V zápase offline podržte {1} a stiskněte {0}, hra se pozastaví; v zápase místnosti {0} Ember neotevře, otevře ho F10. V tréninku neotevře ani pauzu hry: k tomu {0} hře vraťte."
 
 msgid "button_layout.view_game"
 msgstr "Podle hry"

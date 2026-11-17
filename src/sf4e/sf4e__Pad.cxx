@@ -11,6 +11,7 @@
 #include "sf4e__ReplayStore.hxx"
 #include "sf4e__ReplayTakeover.hxx"
 #include "sf4e__SelfTest.hxx"
+#include "sf4e__StartFight.hxx"
 #include "sf4e__UserApp.hxx"
 #include "../training/TrainingRuntime.hxx"
 #include "sf4e__NetplayFacade.hxx"
@@ -148,10 +149,11 @@ void fSystem::UpdateInputs() {
     // behind: the pads are polled there for it. The request holds the pads at
     // once, so the press is cleared below before the game or the fight reads it.
     // Over a fight the same request closes the menu when it is shown
-    // (input::StartPress, input::AnswerStart).
+    // (input::StartPress, input::AnswerStart). A Start that is the fight's over
+    // a match asks for none (StartFight::HoldsStart).
     static sf4e::input::StartPress startPress;
     static int ownerType=-1,ownerIndex=-1;
-    const bool startAllowed=connected&&sf4e::input::ControllerOpensMenu(snapshot.menuContext)&&
+    const bool startAllowed=connected&&sf4e::input::ControllerOpensMenu(snapshot.menuContext)&&!sf4e::StartFight::HoldsStart(snapshot,device.type,device.index)&&
         snapshot.inputCapture==sf4e::input::Capture::Idle&&ownerType==device.type&&ownerIndex==device.index;
     if(startPress.Update(startAllowed,physical))sf4e::Overlay::RequestMainControls();
     // Offline Training: the pad's Back and Start (TrainingPad.hxx). Each press
@@ -229,6 +231,7 @@ void fSystem::UpdateInputs() {
         (ownedByGesture&sf4e::input::PhysicalStart)?sf4e::input::NativeStart:0u,clearedBehind,fighting);
     inputBlocked=gate.blocked;
     sf4e::input::WithholdNativeInputs(this,gate.withheld);
+    sf4e::StartFight::AfterGate(*this,gate,snapshot);
     // Counted for the netplay log window (Netplay [...] withheld=): these
     // updates give GGPO's local input less than the pad held, with no other trace.
     using Reason=sf4e::input::WithheldReason;

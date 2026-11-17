@@ -7710,7 +7710,7 @@ msgid "button_layout.view_fight_detail"
 msgstr "Kies hierboven een aanval en druk dan op {0} om die aanval in gevechten op {0} te zetten, zoals 3P voor alle drie de stoten. De menu's van het spel en Ember houden {0}, en {0} vasthouden en dan Start indrukken opent nog steeds de trainingsbediening."
 
 msgid "button_layout.start_fight_detail"
-msgstr "Kies hierboven een aanval en druk dan op {0} om die aanval in gevechten op {0} te zetten. De menu's van het spel houden {0}. Houd in een offline gevecht {1} vast en druk op {0} om te pauzeren; in de wedstrijd van een kamer opent {0} Ember niet meer, F10 wel."
+msgstr "Kies hierboven een aanval en druk dan op {0} om die aanval in gevechten op {0} te zetten. De menu's van het spel houden {0}. Houd in een offline gevecht {1} vast en druk op {0} om te pauzeren; in de wedstrijd van een kamer opent {0} Ember niet meer, F10 wel. In Training opent {0} ook de pauze van het spel niet: geef {0} daarvoor terug."
 
 msgid "button_layout.view_game"
 msgstr "Van het spel"
