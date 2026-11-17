@@ -312,9 +312,9 @@ void HandleControllerRequest(const gamepads::ControllerRequest& request) {
         if (!CanEditButtonLayoutNow() || runtime->padLayer != gamepads::Layer::Active ||
             (pad.state != gamepads::RowState::Recognised && pad.state != gamepads::RowState::Steam)) return;
         if (request.kind == Kind::Layout) {
-            if (!gamepads::ValidLayout(request.buttons) || !gamepads::ValidBoundButtons(request.bound) || !gamepads::ValidExtraCopies(request.extras)) return;
-            const auto dropped = gamepads::UpsertLayout(runtime->EditPreferences().buttonLayouts,
-                {pad.identity, request.buttons, static_cast<std::int64_t>(std::time(nullptr)), request.bound, request.extras});
+            const gamepads::LayoutProfile layout{request.buttons, request.bound, request.extras};
+            if (!gamepads::ValidProfile(layout)) return;
+            const auto dropped = gamepads::UpsertLayout(runtime->EditPreferences().buttonLayouts, {layout, pad.identity, static_cast<std::int64_t>(std::time(nullptr))});
             if (dropped) spdlog::info("Input: layout for id {} dropped, oldest of 33", gamepads::IdentityHash(*dropped));
         } else gamepads::RemoveLayout(runtime->EditPreferences().buttonLayouts, pad.identity);
         Gamepads::SetLayouts(runtime->preferences.buttonLayouts);

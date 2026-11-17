@@ -18,7 +18,7 @@ void ShootButtonLayout(sf4e::ui::ApplicationShell& shell, sf4e::ui::ShellView& v
     open();
     view.pads[0].brand = view.gameplayBrand = {Brand::Xbox}; view.pads[0].picture = "controller_xboxseries"; view.pads[0].name = "Xbox Series controller";
     draw("button-layout-xbox"); view.pads[0] = pad; view.gameplayBrand = pad.brand; draw("button-layout-ps5");
-    view.preferences.buttonLayouts = {{pad.identity, LayoutPresets[2].buttons, 1}};
+    view.preferences.buttonLayouts = {{{LayoutPresets[2].buttons}, pad.identity, 1}};
     draw("button-layout-ps5-stick-clicks"); view.preferences.buttonLayouts.clear(); draw();
     view.pads[0].brand = view.gameplayBrand = {Brand::Nintendo}; view.pads[0].name = "Nintendo Switch Pro Controller"; view.pads[0].picture = "controller_switch_pro";
     draw("button-layout-switch");

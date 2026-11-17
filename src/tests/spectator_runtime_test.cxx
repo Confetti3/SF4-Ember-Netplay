@@ -951,7 +951,7 @@ void TestWatcherSavesRoomSettings() {
 		sent.roomColumn = sent.roomColumn == netplay::MaxRoomColumn ? netplay::MinRoomColumn : netplay::MaxRoomColumn;
 		sent.roomShowChat = !sent.roomShowChat;
 		const gamepads::Identity pad{"guid", "serial", "path", "Pad"};
-		sent.buttonLayouts.push_back({pad, gamepads::DefaultLayout});
+		sent.buttonLayouts.push_back({{gamepads::DefaultLayout}, pad});
 		runtime.error.clear();
 		CHECK(facade::SubmitRuntimeCommand(sf4e::commands::RoomSettings{session.generation, sent}));
 		internal::DrainCommands(true);

@@ -166,7 +166,7 @@ void Storage() {
     CHECK(!ValidBoundButtons(menu(2, 2)) && !ValidBoundButtons(menu(10, -1)) && !ValidBoundButtons(menu(-2, 0)));
     CHECK(LayoutButtonMask(2) == xinput::X && LayoutButtonMask(-1) == 0 && LayoutButtonMask(10) == 0);
     auto has = AllLayoutButtons; has[8] = false; CHECK(LayoutButtonMask(8, has) == 0);
-    StoredLayout layout{{"guid", "serial", "path", "Pad"}, DefaultLayout, 5, menu(2, 3)};
+    StoredLayout layout{{DefaultLayout, menu(2, 3)}, {"guid", "serial", "path", "Pad"}, 5};
     const auto json = nlohmann::json{{"buttonLayouts", LayoutsToJson({layout})}};
     const auto read = ReadLayouts(json, [](unsigned, LayoutLoadError) {});
     CHECK(read.size() == 1 && read[0] == layout);

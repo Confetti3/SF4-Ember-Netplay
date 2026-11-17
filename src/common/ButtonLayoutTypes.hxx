@@ -119,14 +119,25 @@ inline ButtonLayout TrainingTable(ButtonLayout table, const BoundButtons& stored
             table[bound[action]] = 0;
     return table;
 }
-struct StoredLayout {
-    Identity identity;
+// A layout as the player saved it, apart from the pad it is for: the fight
+// table, the bound buttons and the extra button copies.
+struct LayoutProfile {
     ButtonLayout buttons = DefaultLayout;
-    std::int64_t edited = 0;
     BoundButtons bound = DefaultBoundButtons;
     ExtraCopies extras = NoExtraCopies;
+    bool operator==(const LayoutProfile& other) const { return buttons == other.buttons && bound == other.bound && extras == other.extras; }
+    bool operator!=(const LayoutProfile& other) const { return !(*this == other); }
+};
+inline bool ValidProfile(const LayoutProfile& profile) {
+    return ValidLayout(profile.buttons) && ValidBoundButtons(profile.bound) && ValidExtraCopies(profile.extras);
+}
+// The layout of one pad, and when it was last edited.
+struct StoredLayout : LayoutProfile {
+    Identity identity;
+    std::int64_t edited = 0;
     bool operator==(const StoredLayout& other) const {
-        return identity == other.identity && buttons == other.buttons && edited == other.edited && bound == other.bound && extras == other.extras;
+        return LayoutProfile::operator==(other) && identity == other.identity && edited == other.edited;
     }
+    bool operator!=(const StoredLayout& other) const { return !(*this == other); }
 };
 } }

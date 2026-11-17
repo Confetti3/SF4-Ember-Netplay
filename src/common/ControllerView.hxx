@@ -79,6 +79,8 @@ struct PadView {
     ListedExtras hasExtras{};
     ExtraCopies extras = NoExtraCopies;
 };
+// The layout a pad plays with now.
+inline LayoutProfile CurrentLayout(const PadView& pad) { return {pad.table, pad.bound, pad.extras}; }
 // The pad's bound buttons, automatic resolved against what its slot holds (ResolveBound).
 inline BoundButtons ResolvedBound(const PadView& pad) { return ResolveBound(pad.bound, WithGameFunctions(pad.table, pad.game)); }
 struct PadFrame {
