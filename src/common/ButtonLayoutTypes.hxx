@@ -131,6 +131,10 @@ using SystemFights = std::array<std::optional<std::uint32_t>, SystemButtonCount>
 inline bool ValidSystemFights(const SystemFights& system) {
     return std::all_of(system.begin(), system.end(), [](const std::optional<std::uint32_t>& mask) { return !mask || !(*mask & ~FightMask); });
 }
+// input::TrainingButtons::backFights: Training's "View on the pad" (padBack)
+// is off, or the layout gives View an attack. View set to do nothing in
+// fights is no attack, so it still resets and saves.
+inline bool BackFights(bool padBack, const SystemFights& system) { return !padBack || system[ViewButton].value_or(0) != 0; }
 // A layout as the player saved it: the fight table, the bound buttons, the
 // extra button copies and the system buttons' fight functions. A pad's layout
 // (StoredLayout) and a profile slot of Button layout's Layout list each hold one.
