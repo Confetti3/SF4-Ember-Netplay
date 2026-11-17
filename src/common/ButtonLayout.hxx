@@ -105,4 +105,13 @@ inline std::string LayoutDescription(const ButtonLayout& layout) {
     const auto* preset = PresetOf(layout);
     return text + " " + (preset ? preset->id : "custom");
 }
+inline std::optional<unsigned> FirstFreeProfile(const LayoutProfiles& profiles) {
+    for (unsigned slot = 0; slot < ProfileSlots; ++slot) if (!profiles[slot]) return slot;
+    return {};
+}
+// The first slot that holds this very layout, if one does.
+inline std::optional<unsigned> ProfileHolding(const LayoutProfiles& profiles, const LayoutProfile& layout) {
+    for (unsigned slot = 0; slot < ProfileSlots; ++slot) if (profiles[slot] == layout) return slot;
+    return {};
+}
 } }

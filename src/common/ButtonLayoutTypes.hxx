@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace sf4e { namespace gamepads {
@@ -22,8 +23,7 @@ inline bool ValidExtraCopies(const ExtraCopies& copies) {
 }
 // The glyph id of what an extra button copies (ExtraCopies), as held glyphs name it.
 inline const char* CopyTargetGlyph(int copy) { return copy == CopiesView ? "View" : copy == CopiesStart ? "Start" : LayoutGlyphs[copy]; }
-// The first button holding a bit outside the fight functions, which no stored layout may have; layout.size() when none does
-// (built as C++14 by some tests, so no std::optional).
+// The first button holding a bit outside the fight functions, which no stored layout may have; layout.size() when none does.
 inline std::size_t ForeignButton(const ButtonLayout& layout) {
     for (std::size_t i = 0; i < layout.size(); ++i) if (layout[i] & ~FightMask) return i;
     return layout.size();
@@ -110,8 +110,9 @@ inline ButtonLayout TrainingTable(ButtonLayout table, const BoundButtons& stored
             table[bound[action]] = 0;
     return table;
 }
-// A layout as the player saved it, apart from the pad it is for: the fight
-// table, the bound buttons and the extra button copies.
+// A layout as the player saved it: the fight table, the bound buttons and the
+// extra button copies. A pad's layout (StoredLayout) and a profile slot of
+// Button layout's Layout list each hold one.
 struct LayoutProfile {
     ButtonLayout buttons = DefaultLayout;
     BoundButtons bound = DefaultBoundButtons;
@@ -131,4 +132,10 @@ struct StoredLayout : LayoutProfile {
     }
     bool operator!=(const StoredLayout& other) const { return !(*this == other); }
 };
+// Eight fixed slots, Profile 1 to Profile 8; an empty one holds nothing.
+constexpr unsigned ProfileSlots = 8;
+using LayoutProfiles = std::array<std::optional<LayoutProfile>, ProfileSlots>;
+inline bool ValidProfiles(const LayoutProfiles& profiles) {
+    return std::all_of(profiles.begin(), profiles.end(), [](const std::optional<LayoutProfile>& profile) { return !profile || ValidProfile(*profile); });
+}
 } }
