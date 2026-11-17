@@ -376,9 +376,9 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
         if (ChangeLayout(pad, layout, view, submit, fmt::format("layout for id {}: Training controls button automatic", pad.id))) {
             nav.Focus("training-controls", rows); notice_ = loc::T("button_layout.training_controls_is_auto"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
         }
-    } else if (editable && action.kind == MenuAction::Activate && (action.id == "view-game" || action.id == "start-game")) {
-        const bool start = action.id == "start-game"; const std::string row = start ? "start-fight" : "view-fight";
-        if (ChangeSystemFight(pad, start ? StartButton : ViewButton, {}, row, view, submit)) nav.Focus(row, rows);
+    } else if (const auto system = editable && action.kind == MenuAction::Activate ? SystemButtonOfGameRow(action.id) : std::nullopt) {
+        const std::string row = SystemButtonRows[*system].fightRow;
+        if (ChangeSystemFight(pad, *system, {}, row, view, submit)) nav.Focus(row, rows);
     } else if (editable && action.kind == MenuAction::Activate && action.id == "remove") {
         if (ChangeLayout(pad, {}, view, submit, fmt::format("layout for id {} removed", pad.id))) {
             nav.Focus("layout", rows); notice_ = loc::T("button_layout.removed"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
