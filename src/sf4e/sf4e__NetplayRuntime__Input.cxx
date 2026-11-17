@@ -190,9 +190,7 @@ input::MenuButtons MenuButtonsFor(int deviceType, int deviceIndex) {
     // screen moves LK and MK in its menu table along with the fight layout.
     const auto* pad = LayerPad(deviceType, deviceIndex);
     if (!pad) return input::ResolveMenuButtons(input::PadXInput, nullptr, nullptr);
-    using namespace gamepads;
-    return input::ResolveMenuButtons(input::PadXInput, nullptr, nullptr, input::MenuConfirmFunction, input::MenuBackFunction,
-        LayoutButtonMask(pad->bound[MenuConfirmButton], pad->has), LayoutButtonMask(pad->bound[MenuBackButton], pad->has));
+    return gamepads::LayerMenuButtons(pad->bound, pad->has);
 }
 
 input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
