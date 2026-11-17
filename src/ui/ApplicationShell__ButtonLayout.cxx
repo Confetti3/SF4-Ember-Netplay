@@ -335,7 +335,7 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
     if (action.kind == MenuAction::Back) {
         if (editor) { nav.Return(); nav.Focus("edit-button", ButtonLayoutRows(pad, profiles, editable, LayoutRefused(view))); }
         else {
-            const auto missing = MissingAttacks(pad.table, pad.has);
+            const auto missing = MissingAttacks(pad.table, pad.has, CurrentLayout(pad).system);
             if (layoutChanged_ && !missing.empty()) {
                 std::string names, shortNames;
                 for (auto mask : missing) { if (!names.empty()) { names += ", "; shortNames += ", "; } names += AttackLongName(mask); shortNames += FightName(mask); }
