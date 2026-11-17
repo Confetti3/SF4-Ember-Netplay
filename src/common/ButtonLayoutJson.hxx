@@ -7,6 +7,8 @@ namespace sf4e { namespace gamepads {
 inline nlohmann::json LayoutEntryToJson(const LayoutProfile& layout) {
     nlohmann::json entry{{"buttons", layout.buttons}, {"extraButtons", layout.extras}};
     for (unsigned action = 0; action < BoundActionCount; ++action) entry[BoundActions[action].json] = layout.bound[action];
+    for (unsigned button = 0; button < SystemButtonCount; ++button)
+        if (layout.system[button]) entry[SystemButtons[button].json] = *layout.system[button];
     return entry;
 }
 inline nlohmann::json LayoutsToJson(const std::vector<StoredLayout>& layouts) {
@@ -63,6 +65,12 @@ template<class Rejected> bool ReadLayoutEntry(const nlohmann::json& entry, Layou
         std::all_of(extras->begin(), extras->end(), [](const nlohmann::json& copy) {
             return copy.is_number_integer() && copy.get<std::int64_t>() >= -1 && copy.get<std::int64_t>() < CopyTargetCount;
         })) layout.extras = extras->get<ExtraCopies>();
+    // A system button's function that is not a fight mask is dropped: the game keeps its own.
+    for (unsigned button = 0; button < SystemButtonCount; ++button) {
+        const auto field = entry.find(SystemButtons[button].json);
+        if (field != entry.end() && field->is_number_unsigned() && !(field->get<std::uint64_t>() & ~std::uint64_t(FightMask)))
+            layout.system[button] = static_cast<std::uint32_t>(field->get<std::uint64_t>());
+    }
     return true;
 }
 template<class Rejected> std::vector<StoredLayout> ReadLayouts(const nlohmann::json& values, const Rejected& rejected) {
