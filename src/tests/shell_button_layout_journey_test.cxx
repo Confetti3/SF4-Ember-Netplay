@@ -510,6 +510,10 @@ void SelectRows() {
     h.view.pads[0].held = {"up"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
     h.Choose("start-game"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
     Check(!LastLayout(h).layout.system[StartButton] && !has("start-game"), "Start was not given back");
+    // Each system button's give-back row finds that button, and no other row does.
+    for (unsigned button = 0; button < SystemButtonCount; ++button)
+        Check(SystemButtonOfGameRow(SystemButtonRows[button].gameRow) == static_cast<SystemButton>(button), "A give-back row finds another button");
+    Check(!SystemButtonOfGameRow("view-fight") && !SystemButtonOfGameRow("remove"), "A row that gives nothing back finds a button");
     SetMenuEntriesProbe({});
 }
 void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); AutomaticControlsAndGameFunction(); SelectRows(); LayoutProfileJourney(); InvalidPreferencesSaveFailed(); }

@@ -32,6 +32,17 @@ inline std::optional<gamepads::BoundAction> BoundActionOfRow(const std::string& 
     for (unsigned action = 0; action < gamepads::BoundActionCount; ++action) if (id == BoundActionRows[action].id) return static_cast<gamepads::BoundAction>(action);
     return {};
 }
+// Each system button's rows, in gamepads::SystemButton order: its fight row,
+// the row that gives it back to the game, and the locale key of the fight
+// row's detail ({0} the button, {1} View's name).
+struct SystemButtonRow { const char* fightRow; const char* gameRow; const char* detailKey; };
+constexpr std::array<SystemButtonRow, gamepads::SystemButtonCount> SystemButtonRows = {{
+    {"view-fight", "view-game", "button_layout.view_fight_detail"},
+    {"start-fight", "start-game", "button_layout.start_fight_detail"}}};
+inline std::optional<gamepads::SystemButton> SystemButtonOfGameRow(const std::string& id) {
+    for (unsigned button = 0; button < gamepads::SystemButtonCount; ++button) if (id == SystemButtonRows[button].gameRow) return static_cast<gamepads::SystemButton>(button);
+    return {};
+}
 // A capture is an index into LayoutFunctions, or a bound action numbered after them.
 constexpr unsigned BoundActionCapture(gamepads::BoundAction action) { return static_cast<unsigned>(LayoutFunctions.size()) + action; }
 inline std::optional<gamepads::BoundAction> BoundActionOfCapture(const std::optional<unsigned>& function) {
