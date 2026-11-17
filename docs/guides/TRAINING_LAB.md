@@ -19,7 +19,7 @@ Use the game's main menu to enter **Training** and select both fighters and a st
 | F5 | Show/hide the passive meter |
 | F6 | Open/close training controls |
 | Back held, then Start (pad) | Open/close training controls |
-| Start | SF4's native pause, unless Back is already held |
+| Start | SF4's native pause, unless Back is already held. A Start your button layout gives an attack attacks and never pauses, and Back then Start is the controls chord, so that pad has no way into SF4's Training pause (dummy settings, character select): give Start back on the Button layout page for it |
 | Arrow keys / Enter | Navigate / select within training controls |
 | D-pad / A (pad) | The same on an Xbox pad; LP selects on a DirectInput pad |
 | Escape / B (pad) | Cancel confirmation, return one menu level, or close at the root; LK on a DirectInput pad |

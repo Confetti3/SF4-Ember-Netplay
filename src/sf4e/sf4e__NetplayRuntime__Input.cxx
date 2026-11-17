@@ -194,6 +194,13 @@ input::MenuButtons MenuButtonsFor(int deviceType, int deviceIndex) {
     return gamepads::LayerMenuButtons(gamepads::CurrentLayout(*pad).bound, pad->has);
 }
 
+std::array<bool, 4> StartFightSlots() {
+    std::array<bool, 4> slots{};
+    for (int slot = 0; slot < 4; ++slot)
+        if (const auto* pad = LayerPad(input::PadXInput, slot)) slots[slot] = gamepads::StartFights(gamepads::CurrentLayout(*pad).system);
+    return slots;
+}
+
 input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
     const auto* pad = LayerPad(deviceType, deviceIndex);
     input::TrainingButtons buttons;

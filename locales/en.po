@@ -7287,7 +7287,7 @@ msgid "button_layout.view_fight_detail"
 msgstr "Choose an attack above, then press {0} to put that attack on it in fights, such as 3P for all three punches. The game's menus and Ember keep {0}, and holding {0} then pressing Start still opens the Training controls."
 
 msgid "button_layout.start_fight_detail"
-msgstr "Choose an attack above, then press {0} to put that attack on it in fights. The game's menus keep {0}. In an offline fight, hold {1} then press {0} to pause the game; in a room's match {0} no longer opens Ember, F10 does."
+msgstr "Choose an attack above, then press {0} to put that attack on it in fights. The game's menus keep {0}. In an offline fight, hold {1} then press {0} to pause the game; in a room's match {0} no longer opens Ember, F10 does. In Training it does not open the game's pause either: give {0} back for that."
 
 msgid "button_layout.view_game"
 msgstr "Game's own"

@@ -132,6 +132,10 @@ inline bool ValidSystemFights(const SystemFights& system) {
 // is off, or the layout gives View an attack. View set to do nothing in
 // fights is no attack, so it still resets and saves.
 inline bool BackFights(bool padBack, const SystemFights& system) { return !padBack || system[ViewButton].value_or(0) != 0; }
+// Whether Start carries an attack in fights, as Ember's layout sets it. A
+// Start the game's own button screen gave an attack keeps the game's ways:
+// it pauses, and opens Ember over a match, as before.
+inline bool StartFights(const SystemFights& system) { return (system[StartButton].value_or(0) & FightMask) != 0; }
 // A layout as the player saved it: the fight table, the bound buttons, the
 // extra button copies and the system buttons' fight functions. A pad's layout
 // (StoredLayout) and a profile slot of Button layout's Layout list each hold one.

@@ -7675,7 +7675,7 @@ msgid "button_layout.view_fight_detail"
 msgstr "Elige un ataque arriba y luego pulsa {0} para ponerlo en {0} durante los combates, como 3P para los tres puñetazos. Los menús del juego y Ember conservan {0}, y mantener {0} y luego pulsar Start sigue abriendo los controles de Entrenamiento."
 
 msgid "button_layout.start_fight_detail"
-msgstr "Elige un ataque arriba y luego pulsa {0} para ponerlo en {0} durante los combates. Los menús del juego conservan {0}. En un combate sin conexión, mantén {1} y pulsa {0} para pausar; en la partida de una sala {0} ya no abre Ember, F10 sí."
+msgstr "Elige un ataque arriba y luego pulsa {0} para ponerlo en {0} durante los combates. Los menús del juego conservan {0}. En un combate sin conexión, mantén {1} y pulsa {0} para pausar; en la partida de una sala {0} ya no abre Ember, F10 sí. En Entrenamiento tampoco abre la pausa del juego: para eso devuelve {0} al juego."
 
 msgid "button_layout.view_game"
 msgstr "El del juego"

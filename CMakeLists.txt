@@ -264,6 +264,8 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__WatchedPicture.cxx"
     "src/sf4e/sf4e__Pad.hxx"
     "src/sf4e/sf4e__Pad.cxx"
+    "src/sf4e/sf4e__StartFight.hxx"
+    "src/sf4e/sf4e__StartFight.cxx"
     "src/sf4e/sf4e__BackgroundPlay.hxx"
     "src/sf4e/sf4e__BackgroundPlay.cxx"
     "src/sf4e/sf4e__ExportSound.hxx"

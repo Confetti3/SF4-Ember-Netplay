@@ -7675,7 +7675,7 @@ msgid "button_layout.view_fight_detail"
 msgstr "Scegli un attacco qui sopra, poi premi {0} per assegnarlo a {0} negli incontri, come 3P per tutti e tre i pugni. I menu del gioco ed Ember mantengono {0}, e tenere {0} e poi premere Start apre ancora i controlli dell'allenamento."
 
 msgid "button_layout.start_fight_detail"
-msgstr "Scegli un attacco qui sopra, poi premi {0} per assegnarlo a {0} negli incontri. I menu del gioco mantengono {0}. In un incontro offline, tieni {1} e premi {0} per mettere in pausa; nella partita di una stanza {0} non apre più Ember, F10 sì."
+msgstr "Scegli un attacco qui sopra, poi premi {0} per assegnarlo a {0} negli incontri. I menu del gioco mantengono {0}. In un incontro offline, tieni {1} e premi {0} per mettere in pausa; nella partita di una stanza {0} non apre più Ember, F10 sì. In Allenamento non apre nemmeno la pausa del gioco: per questo restituisci {0} al gioco."
 
 msgid "button_layout.view_game"
 msgstr "Quello del gioco"

@@ -720,6 +720,8 @@ input::MenuButtons MenuButtonsFor(int deviceType, int deviceIndex);
 // save and the controls'): those its pad's Ember layout names, none for a pad
 // without one, and R3 for the controls on an Xbox pad the layer does not serve.
 input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex);
+// Each XInput slot whose pad's Ember layout gives Start an attack.
+std::array<bool, 4> StartFightSlots();
 
 // The published snapshot, errors and Discord (sf4e__NetplayRuntime__Status.cxx).
 void FillNetworkDiagnostics(platform::DiagnosticsView& view);
