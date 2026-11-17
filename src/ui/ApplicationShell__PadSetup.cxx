@@ -23,7 +23,7 @@ void ApplicationShell::ClosePadSetup(const ShellView& view, bool controllers) {
     if (nav.Screen() == "pad-setup") { nav.Cancel(); nav.Return(); }
     if (setupFromLayout_ && view.padSetup.outcome == SetupEnd::Saved) nav.Prefer("test");
     if (controllers && nav.Screen() != "controllers") nav.Push("controllers");
-    if (controllers && setupPad_) nav.Focus("pad-" + std::to_string(setupPad_->id), ControllerRows(view.padLayer, view.pads, view.canChangeController, view.canEditPreferences));
+    if (controllers && setupPad_) nav.Focus("pad-" + std::to_string(setupPad_->id), ControllerRows(view.padLayer, view.pads, preferences_.layoutProfiles, view.canChangeController, view.canEditPreferences));
     if (reopenScreen_ && *reopenScreen_ == "pad-setup") reopenScreen_.reset();
     setupPad_.reset(); setupStarting_ = false;
     menu_.listEnabled = true; menu_.ownsBack = false; menu_.customDetail = false; menu_.additionalInput = 0; menu_.shortcutHints.clear();

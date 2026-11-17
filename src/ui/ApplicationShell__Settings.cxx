@@ -165,7 +165,7 @@ public:
             gamepads::LayerPending(s.preferences_.controllerLayer, v.runningControllerLayer), v.canChangeController, v.canEditPreferences,
             v.session.room == netplay::RoomState::Idle, v.padLayer);
     }
-    static Entries ControllerList(Shell&, const ShellView& v) { return ControllerRows(v.padLayer, v.pads, v.canChangeController, v.canEditPreferences); }
+    static Entries ControllerList(Shell& s, const ShellView& v) { return ControllerRows(v.padLayer, v.pads, s.preferences_.layoutProfiles, v.canChangeController, v.canEditPreferences); }
     // The flag beside the player's name, where Select opens the country picker, and the
     // area they play from, which Left and Right step and Select lists (AreaChoiceTexts).
     static Entries Country(Shell& s, const ShellView& v) {
