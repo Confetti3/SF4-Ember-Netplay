@@ -31,16 +31,16 @@ void LayoutAssignPresetReset() {
     h.Frame(0, 3); Check(std::none_of(h.actions.begin(), h.actions.end(), [](const ShellAction& a) { return PadIs(a, ControllerRequest::Kind::Layout); }), "Opening A assigned itself");
     h.view.pads[0].held.clear(); h.Frame(); h.view.pads[0].held = {"Y"}; h.Frame();
     const auto assigned = LastLayout(h);
-    Check(assigned.id == 27 && assigned.buttons[2] == 0x20 && assigned.buttons[3] == 0x10, "Capture did not swap LP onto Triangle");
+    Check(assigned.id == 27 && assigned.layout.buttons[2] == 0x20 && assigned.layout.buttons[3] == 0x10, "Capture did not swap LP onto Triangle");
     Check(assigned.log.find("fn-lp") != std::string::npos, "Assign log omitted its row");
     h.view.pads[0].held.clear(); h.Frame(); h.Wait(.5f);
-    Check(Is<commands::SavePreferences>(h.actions.back(), [&](const commands::SavePreferences& s) { return s.preferences.buttonLayouts[0].buttons == assigned.buttons; }),
+    Check(Is<commands::SavePreferences>(h.actions.back(), [&](const commands::SavePreferences& s) { return s.preferences.buttonLayouts[0].buttons == assigned.layout.buttons; }),
         "Layout did not reach autosave after applying");
     h.view.preferences = std::get<commands::SavePreferences>(h.actions.back()).preferences; h.view.settingsPending = true; h.Frame(); h.view.settingsPending = false; h.Frame();
     h.Choose("layout"); h.Choose("layout-triggers");
-    Check(LastLayout(h).buttons == LayoutPresets[1].buttons, "Triggers preset did not apply");
+    Check(LastLayout(h).layout.buttons == LayoutPresets[1].buttons, "Triggers preset did not apply");
     h.Choose("layout"); h.Choose("layout-default");
-    Check(LastLayout(h).buttons == DefaultLayout, "Default preset did not reset");
+    Check(LastLayout(h).layout.buttons == DefaultLayout, "Default preset did not reset");
     h.Choose("remove"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
     Check(PadIs(h.actions.back(), ControllerRequest::Kind::RemoveLayout) && h.shell.Navigation().Focus() == "layout", "Use game's layout did not remove and focus Layout");
     h.Press(MenuInput::Back); Check(h.shell.Navigation().Screen() == "player", "Remove left an unwanted missing-attack warning");
@@ -51,7 +51,7 @@ void LayoutEditorWarningRoom() {
     h.Choose("edit-button"); h.view.pads[0].held = {"X"}; h.Frame();
     Check(h.shell.Navigation().Screen() == "button-layout-button" && h.shell.Navigation().Focus() == "bit-lp", "Pick capture did not open the button editor");
     h.view.pads[0].held.clear(); h.Frame(); h.Choose("clear");
-    Check(LastLayout(h).buttons[2] == 0, "Clear did not empty X");
+    Check(LastLayout(h).layout.buttons[2] == 0, "Clear did not empty X");
     h.Press(MenuInput::Back); Check(h.shell.Navigation().Screen() == "button-layout" && !ImGui::GetTopMostPopupModal(), "Returning from editor opened the warning");
     h.Press(MenuInput::Back); Check(ImGui::GetTopMostPopupModal(), "Missing LP did not open leaving warning");
     h.Press(MenuInput::Select); Check(h.shell.Navigation().Screen() == "button-layout", "Keep editing was not the default");
@@ -66,7 +66,7 @@ void LayoutRoom() {
     Prepare(room); room.Press(MenuInput::Back);
     room.view.canEditPreferences = false; JoinedRoom(room, 42); room.Frame(); room.Screen("player"); room.Choose("controls");
     room.Choose("fn-lp"); room.view.pads[0].held = {"RB"}; room.Frame(); room.view.pads[0].held.clear(); room.Frame();
-    Check(LastLayout(room).buttons[5] == 0x10, "Room layout edit was locked");
+    Check(LastLayout(room).layout.buttons[5] == 0x10, "Room layout edit was locked");
     room.Wait(.5f);
     Check(Is<commands::RoomSettings>(room.actions.back()), "Room edit did not autosave through the room settings request");
 }
@@ -132,7 +132,7 @@ void TargetNavigation() {
     Check(h.shell.Navigation().Focus() == "fn-lp", "Target pad did not navigate its own layout");
     h.view.pads[0].held = {"A"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
     h.view.pads[0].held = {"B"}; h.Frame();
-    Check(LastLayout(h).buttons[1] == 0x10 && h.shell.Navigation().Screen() == "button-layout", "Target B was not bindable or also went back");
+    Check(LastLayout(h).layout.buttons[1] == 0x10 && h.shell.Navigation().Screen() == "button-layout", "Target B was not bindable or also went back");
     h.view.pads[0].held.clear(); h.Frame();
 }
 
@@ -170,7 +170,7 @@ void RedFocusAndCaptureRows() {
         "Capture did not show the waiting value on its row");
     Check(!row("fn-lp").enabled && !row("layout").enabled && !row("test").enabled, "Capture did not dim the other rows");
     h.view.pads[0].held = {"RB"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
-    Check(LastLayout(h).buttons[5] == 0xB0 && LastLayout(h).buttons[2] == 0x400, "Red Focus did not swap onto R1");
+    Check(LastLayout(h).layout.buttons[5] == 0xB0 && LastLayout(h).layout.buttons[2] == 0x400, "Red Focus did not swap onto R1");
     Check(row("fn-red-focus").value == "R1" && row("fn-red-focus").valueHighlighted && row("fn-lp").enabled, "Assigned row did not flash with its new button");
     Check(status.find(loc::T("button_layout.red_focus")) != std::string::npos && tone == Tone::Success, "Assignment status is not a success naming Red Focus");
     h.Wait(.7f); Check(!row("fn-red-focus").valueHighlighted, "Flash did not end");
@@ -198,7 +198,7 @@ void MenuButtonRows() {
     Check(layouts() == 0 && tone == Tone::Error && status.find(loc::T("button_layout.menu_back")) != std::string::npos,
         "Menu confirm took the Menu back button");
     h.Choose("menu-confirm"); h.view.pads[0].held = {"X"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
-    Check(LastLayout(h).bound[MenuConfirmButton] == 2 && LastLayout(h).bound[MenuBackButton] == -1 && LastLayout(h).buttons == DefaultLayout,
+    Check(LastLayout(h).layout.bound[MenuConfirmButton] == 2 && LastLayout(h).layout.bound[MenuBackButton] == -1 && LastLayout(h).layout.buttons == DefaultLayout,
         "Menu confirm did not bind Square alone");
     Check(tone == Tone::Success && status.find(loc::T("button_layout.menu_confirm")) != std::string::npos, "Binding did not say so");
     h.Wait(.5f);
@@ -206,14 +206,14 @@ void MenuButtonRows() {
         return s.preferences.buttonLayouts.size() == 1 && s.preferences.buttonLayouts[0].bound[MenuConfirmButton] == 2; }), "Binding did not autosave");
     h.view.preferences = std::get<commands::SavePreferences>(h.actions.back()).preferences;
     // The runtime resolves the binding on its next frame.
-    h.view.pads[0].bound[MenuConfirmButton] = 2; h.view.pads[0].menuButtons = input::ResolveMenuButtons(input::PadXInput, nullptr, nullptr,
+    h.view.pads[0].stored = h.view.preferences.buttonLayouts[0]; h.view.pads[0].menuButtons = input::ResolveMenuButtons(input::PadXInput, nullptr, nullptr,
         input::MenuConfirmFunction, input::MenuBackFunction, LayoutButtonMask(2), 0);
     h.view.menuButtons = h.view.pads[0].menuButtons; SetMenuGlyphs(input::PadXInput, h.view.menuButtons, h.view.promptBrand); h.Frame();
     Check(row("menu-confirm").value == "Square", "Menu confirm row does not show its binding");
     h.Choose("menu-back"); h.view.pads[0].held = {"X"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
-    Check(LastLayout(h).bound[MenuBackButton] == -1 && tone == Tone::Error, "Menu back took the bound Menu confirm button");
+    Check(LastLayout(h).layout.bound[MenuBackButton] == -1 && tone == Tone::Error, "Menu back took the bound Menu confirm button");
     h.Choose("layout"); h.Choose("layout-triggers");
-    Check(LastLayout(h).buttons == LayoutPresets[1].buttons && LastLayout(h).bound[MenuConfirmButton] == 2, "A preset dropped the menu binding");
+    Check(LastLayout(h).layout.buttons == LayoutPresets[1].buttons && LastLayout(h).layout.bound[MenuConfirmButton] == 2, "A preset dropped the menu binding");
     // A target pad that is not the gameplay controller selects with its bound button.
     h.view.pads[0].gameplay = false; h.Frame(); h.FocusOn("test");
     h.view.pads[0].held = {"down"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
@@ -247,7 +247,7 @@ void ExtraButtonRows() {
         row("extra-touchpad").choices[11].id == "View" && row("extra-touchpad").choices[12].id == "Start",
         "Touchpad choices are not Off, the ten buttons by name, View and Start");
     h.Choose("extra-touchpad"); for (int i = 0; i < 3; ++i) h.Press(MenuInput::Right); h.Press(MenuInput::Select);
-    Check(LastLayout(h).extras[static_cast<unsigned>(Extra::Touchpad)] == 2 && LastLayout(h).buttons == DefaultLayout,
+    Check(LastLayout(h).layout.extras[static_cast<unsigned>(Extra::Touchpad)] == 2 && LastLayout(h).layout.buttons == DefaultLayout,
         "Touchpad did not copy Square on the game's buttons");
     Check(LastLayout(h).log.find("touchpad copies X") != std::string::npos, "Copy log missing");
     Check(tone == Tone::Success && row("extra-touchpad").value == loc::Tf("button_layout.extra_copy", "Square"), "Touchpad row does not show its copy");
@@ -259,15 +259,15 @@ void ExtraButtonRows() {
     Check(row("extra-touchpad").valueHighlighted, "Holding the touchpad did not light its row");
     h.view.pads[0].held.clear(); h.Frame();
     h.Choose("layout"); h.Choose("layout-triggers");
-    Check(LastLayout(h).buttons == LayoutPresets[1].buttons && LastLayout(h).extras[0] == 2, "A preset dropped the touchpad copy");
+    Check(LastLayout(h).layout.buttons == LayoutPresets[1].buttons && LastLayout(h).layout.extras[0] == 2, "A preset dropped the touchpad copy");
     h.Choose("extra-touchpad"); for (int i = 0; i < 3; ++i) h.Press(MenuInput::Left); h.Press(MenuInput::Select);
-    Check(LastLayout(h).extras == NoExtraCopies && row("extra-touchpad").value == loc::T("common.off"), "Off did not clear the touchpad copy");
+    Check(LastLayout(h).layout.extras == NoExtraCopies && row("extra-touchpad").value == loc::T("common.off"), "Off did not clear the touchpad copy");
     // View is a copy too: the touchpad can be the pad's Back.
     h.Choose("extra-touchpad"); for (int i = 0; i < 11; ++i) h.Press(MenuInput::Right); h.Press(MenuInput::Select);
-    Check(LastLayout(h).extras[static_cast<unsigned>(Extra::Touchpad)] == CopiesView && LastLayout(h).log.find("touchpad copies View") != std::string::npos,
+    Check(LastLayout(h).layout.extras[static_cast<unsigned>(Extra::Touchpad)] == CopiesView && LastLayout(h).log.find("touchpad copies View") != std::string::npos,
         "Touchpad did not copy View");
     h.Choose("extra-touchpad"); for (int i = 0; i < 11; ++i) h.Press(MenuInput::Left); h.Press(MenuInput::Select);
-    Check(LastLayout(h).extras == NoExtraCopies, "Off did not clear the View copy");
+    Check(LastLayout(h).layout.extras == NoExtraCopies, "Off did not clear the View copy");
     // A capture told the touchpad while it copies nothing says how to give it a press, and takes nothing.
     const auto before = h.actions.size();
     h.Choose("fn-lp"); h.view.pads[0].held = {"touchpad"}; h.Frame(); h.Frame();
@@ -300,12 +300,12 @@ void TrainingButtonRows() {
     Check(row("training-controls").value != loc::T("common.off") && has("training-controls-off") && !has("training-controls-auto"), "The Training controls button does not start automatic on R3");
     press("training-record", "X");
     // A button the layout gives an attack binds too: in Training it records instead (TrainingTable).
-    Check(LastLayout(h).bound[TrainingRecordButton] == 2 && tone == Tone::Success && row("training-record").value == "Square", "Record did not take a button that attacks");
+    Check(LastLayout(h).layout.bound[TrainingRecordButton] == 2 && tone == Tone::Success && row("training-record").value == "Square", "Record did not take a button that attacks");
     // Automatic gives way to a chosen button: Record takes R3 and the controls button reads Off, still automatic.
     press("training-record", "RS");
-    Check(LastLayout(h).bound[TrainingRecordButton] == 9 && LastLayout(h).bound[TrainingPlayButton] == -1 && LastLayout(h).buttons == DefaultLayout,
+    Check(LastLayout(h).layout.bound[TrainingRecordButton] == 9 && LastLayout(h).layout.bound[TrainingPlayButton] == -1 && LastLayout(h).layout.buttons == DefaultLayout,
         "Record did not bind the right stick click alone");
-    Check(LastLayout(h).bound[TrainingControlsButton] == BoundAuto && row("training-controls").value.rfind("Off", 0) == 0, "Automatic did not give way to Record");
+    Check(LastLayout(h).layout.bound[TrainingControlsButton] == BoundAuto && row("training-controls").value.rfind("Off", 0) == 0, "Automatic did not give way to Record");
     Check(tone == Tone::Success && status.find(loc::T("button_layout.training_record")) != std::string::npos, "Binding did not say so");
     Check(row("training-record").value != loc::T("common.off") && has("training-clear"), "Record row does not show its button");
     h.Wait(.5f);
@@ -313,31 +313,31 @@ void TrainingButtonRows() {
         return s.preferences.buttonLayouts.size() == 1 && s.preferences.buttonLayouts[0].bound[TrainingRecordButton] == 9; }), "Binding did not autosave");
     h.view.preferences = std::get<commands::SavePreferences>(h.actions.back()).preferences;
     press("training-play", "RS");
-    Check(LastLayout(h).bound[TrainingPlayButton] == -1 && tone == Tone::Error, "Play took the Record button");
+    Check(LastLayout(h).layout.bound[TrainingPlayButton] == -1 && tone == Tone::Error, "Play took the Record button");
     press("training-play", "LS");
-    Check(training(LastLayout(h).bound) == std::make_pair(9, 8), "Play did not bind the left stick click");
+    Check(training(LastLayout(h).layout.bound) == std::make_pair(9, 8), "Play did not bind the left stick click");
     h.Choose("layout"); h.Choose("layout-triggers");
-    Check(LastLayout(h).buttons == LayoutPresets[1].buttons && training(LastLayout(h).bound) == std::make_pair(9, 8), "A preset dropped the Training buttons");
+    Check(LastLayout(h).layout.buttons == LayoutPresets[1].buttons && training(LastLayout(h).layout.bound) == std::make_pair(9, 8), "A preset dropped the Training buttons");
     // With Record on R3 and Play on LS the controls button takes any other button, never theirs.
     press("training-controls", "RS");
-    Check(LastLayout(h).bound[TrainingControlsButton] == BoundAuto && tone == Tone::Error, "The Training controls button took the Record button");
+    Check(LastLayout(h).layout.bound[TrainingControlsButton] == BoundAuto && tone == Tone::Error, "The Training controls button took the Record button");
     press("training-controls", "RB");
-    Check(LastLayout(h).bound[TrainingControlsButton] == 5 && tone == Tone::Success && has("training-controls-off"), "The Training controls button did not bind another button");
+    Check(LastLayout(h).layout.bound[TrainingControlsButton] == 5 && tone == Tone::Success && has("training-controls-off"), "The Training controls button did not bind another button");
     h.Choose("training-controls-off"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
-    Check(LastLayout(h).bound[TrainingControlsButton] == -1 && row("training-controls").value == loc::T("common.off") && !has("training-controls-off") && has("training-controls-auto"),
+    Check(LastLayout(h).layout.bound[TrainingControlsButton] == -1 && row("training-controls").value == loc::T("common.off") && !has("training-controls-off") && has("training-controls-auto"),
         "The Training controls button did not turn Off");
     h.Choose("training-controls-auto"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
-    Check(LastLayout(h).bound[TrainingControlsButton] == BoundAuto && has("training-controls-off") && !has("training-controls-auto"), "The Training controls button did not return to automatic");
+    Check(LastLayout(h).layout.bound[TrainingControlsButton] == BoundAuto && has("training-controls-off") && !has("training-controls-auto"), "The Training controls button did not return to automatic");
     // Reset and Save join the Training group: Play's LS is refused, free buttons bind.
     press("training-reset", "LS");
-    Check(LastLayout(h).bound[TrainingResetButton] == -1 && tone == Tone::Error, "Reset took the Play button");
+    Check(LastLayout(h).layout.bound[TrainingResetButton] == -1 && tone == Tone::Error, "Reset took the Play button");
     press("training-reset", "LB"); press("training-save", "Y");
-    Check(LastLayout(h).bound[TrainingResetButton] == 4 && LastLayout(h).bound[TrainingSaveButton] == 3 && row("training-reset").value != loc::T("common.off"),
+    Check(LastLayout(h).layout.bound[TrainingResetButton] == 4 && LastLayout(h).layout.bound[TrainingSaveButton] == 3 && row("training-reset").value != loc::T("common.off"),
         "Reset and Save did not bind their buttons");
     h.Choose("training-clear"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
-    Check(training(LastLayout(h).bound) == std::make_pair(-1, -1) && row("training-record").value == loc::T("common.off") && !has("training-clear"), "Clear did not turn both Off");
-    Check(LastLayout(h).bound[TrainingResetButton] == -1 && LastLayout(h).bound[TrainingSaveButton] == -1, "Clear left Reset or Save on");
-    Check(LastLayout(h).bound[TrainingControlsButton] == BoundAuto, "Clear changed the Training controls button");
+    Check(training(LastLayout(h).layout.bound) == std::make_pair(-1, -1) && row("training-record").value == loc::T("common.off") && !has("training-clear"), "Clear did not turn both Off");
+    Check(LastLayout(h).layout.bound[TrainingResetButton] == -1 && LastLayout(h).layout.bound[TrainingSaveButton] == -1, "Clear left Reset or Save on");
+    Check(LastLayout(h).layout.bound[TrainingControlsButton] == BoundAuto, "Clear changed the Training controls button");
     SetMenuEntriesProbe({}); SetMenuStatusProbe({});
 }
 // A function of the game's own on R3, set on its button screen: the automatic Training controls button reads Off, R3 in
@@ -383,7 +383,7 @@ void LayoutProfileJourney() {
     Check(!row("save-profile").enabled && row("save-profile").detail.find(loc::Tf("button_layout.profile", "1")) != std::string::npos,
         "Save as profile did not say the layout is saved already");
     h.Choose("layout"); h.Choose("layout-triggers");
-    Check(LastLayout(h).buttons == LayoutPresets[1].buttons && h.shell.Navigation().Screen() == "button-layout" && h.shell.Navigation().Focus() == "layout",
+    Check(LastLayout(h).layout.buttons == LayoutPresets[1].buttons && h.shell.Navigation().Screen() == "button-layout" && h.shell.Navigation().Focus() == "layout",
         "A ready-made layout from the list did not apply and return to Layout");
     saved(); h.Choose("layout"); h.Choose("profile-3");
     Check(saved()[2] == LayoutProfile{LayoutPresets[1].buttons}, "Save here did not store the layout in use in Profile 3");
@@ -391,7 +391,7 @@ void LayoutProfileJourney() {
     h.Choose("layout"); Check(h.shell.Navigation().Focus() == "profile-3", "The list did not open on the profile in use");
     Check(row("profile-3").value.find(loc::T("button_layout.in_use")) == 0 && row("profile-2").value == loc::T("button_layout.empty"), "List rows do not say In use and Empty");
     h.Choose("profile-1");
-    Check(LastLayout(h).buttons == DefaultLayout && LastLayout(h).bound == DefaultBoundButtons, "Profile 1 did not apply");
+    Check(LastLayout(h).layout.buttons == DefaultLayout && LastLayout(h).layout.bound == DefaultBoundButtons, "Profile 1 did not apply");
     // Default and Profile 1 hold this layout: only the profile is in use.
     const auto inUse = [&](const std::string& id) { return row(id).value.find(loc::T("button_layout.in_use")) == 0; };
     saved(); h.Choose("layout");
@@ -424,7 +424,7 @@ void LayoutProfileJourney() {
     h.view.pads[0].has[8] = h.view.pads[0].has[9] = false; h.Frame();
     Check(row("layout-focus-throw").value.find(loc::Tf("button_layout.missing_count", "2")) == 0, "The list does not count the missing buttons");
     h.Choose("layout-focus-throw");
-    Check(LastLayout(h).buttons == LayoutPresets[2].buttons, "A layout needing missing buttons was refused");
+    Check(LastLayout(h).layout.buttons == LayoutPresets[2].buttons, "A layout needing missing buttons was refused");
     Check(row("layout").detail.find(loc::Tf("button_layout.not_on_pad", "L3 (" + std::string(loc::T("pad_setup.step.3p")) + "), R3 (" + loc::T("pad_setup.step.3k") + ")")) == 0,
         "The Layout row does not name the buttons the pad lacks");
     // With every slot used, Save as profile opens the list on Profile 1.
@@ -443,7 +443,8 @@ void LayoutProfileJourney() {
     h.view.padLayer = Layer::Active; h.Frame();
     SetMenuEntriesProbe({});
     // The pane names the layout's menu buttons: its choice, else the bottom and right face buttons.
-    auto pad = h.view.pads[0]; pad.buttonNames = LayoutButtonNames(pad, ButtonPrompts::Automatic); pad.bound[MenuConfirmButton] = 4;
+    auto pad = h.view.pads[0]; pad.buttonNames = LayoutButtonNames(pad, ButtonPrompts::Automatic);
+    pad.stored = LayoutProfile{}; pad.stored->bound[MenuConfirmButton] = 4;
     const auto line = [&](const LayoutProfile& layout, const char* key) {
         const auto lines = LayoutActionLines(pad, layout);
         const auto at = std::find_if(lines.begin(), lines.end(), [&](const auto& l) { return l.first == loc::T(key); });
@@ -483,7 +484,7 @@ void SelectRows() {
     // A DualSense names View Create.
     Check(row("view-fight").value == loc::T("button_layout.view_game") && !has("view-game"), "Select does not start as the game's");
     press("fn-3p", "View");
-    Check(LastLayout(h).system[ViewButton] == 0x430u && LastLayout(h).buttons == DefaultLayout, "3P did not go on Select alone");
+    Check(LastLayout(h).layout.system[ViewButton] == 0x430u && LastLayout(h).layout.buttons == DefaultLayout, "3P did not go on Select alone");
     Check(row("view-fight").value == loc::T("pad_setup.step.3p") && row("fn-3p").value.find("Create") != std::string::npos && has("view-game"),
         "Select's attack is not shown on its row and the 3P row");
     // Change one button and the Training captures do not take Select.
@@ -496,7 +497,7 @@ void SelectRows() {
     Check(h.shell.Navigation().Screen() == "button-layout" && std::none_of(h.actions.begin() + static_cast<std::ptrdiff_t>(before), h.actions.end(),
         [](const ShellAction& a) { return PadIs(a, ControllerRequest::Kind::Layout); }), "A capture other than an attack's took Select");
     h.Choose("view-game"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
-    Check(!LastLayout(h).system[ViewButton] && row("view-fight").value == loc::T("button_layout.view_game") && !has("view-game"), "Select was not given back");
+    Check(!LastLayout(h).layout.system[ViewButton] && row("view-fight").value == loc::T("button_layout.view_game") && !has("view-game"), "Select was not given back");
     SetMenuEntriesProbe({});
 }
 void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); AutomaticControlsAndGameFunction(); SelectRows(); LayoutProfileJourney(); InvalidPreferencesSaveFailed(); }

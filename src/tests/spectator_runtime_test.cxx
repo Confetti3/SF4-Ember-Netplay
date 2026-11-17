@@ -970,7 +970,7 @@ void TestWatcherSavesRoomSettings() {
 		auto edited = gamepads::DefaultLayout; std::swap(edited[0], edited[1]);
 		const auto edit = [&] {
 			sf4e::commands::Pad layout{session.generation};
-			layout.padAction.kind = gamepads::ControllerRequest::Kind::Layout; layout.padAction.id = served.id; layout.padAction.buttons = edited;
+			layout.padAction.kind = gamepads::ControllerRequest::Kind::Layout; layout.padAction.id = served.id; layout.padAction.layout.buttons = edited;
 			CHECK(facade::SubmitRuntimeCommand(std::move(layout)));
 			internal::DrainCommands(true);
 		};

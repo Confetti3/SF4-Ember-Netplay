@@ -7,10 +7,7 @@ struct ControllerRequest {
     unsigned id = 0;
     SetupCommand command = SetupCommand::None;
     int step = 0;
-    ButtonLayout buttons = DefaultLayout;
-    BoundButtons bound = DefaultBoundButtons;
-    ExtraCopies extras = NoExtraCopies;
-    SystemFights system{};
+    LayoutProfile layout{};
     std::string log;
 };
 } }

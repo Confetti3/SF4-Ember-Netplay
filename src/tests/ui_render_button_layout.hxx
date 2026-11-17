@@ -61,9 +61,9 @@ void ShootButtonLayout(sf4e::ui::ApplicationShell& shell, sf4e::ui::ShellView& v
     focus("edit-button"); draw(nullptr, MenuInput::Select, 1); draw(); view.pads[0].held = {"X"}; draw(); view.pads[0].held.clear(); draw();
     draw(nullptr, MenuInput::Right, 1); draw(); draw(nullptr, MenuInput::Back, 1); draw(); draw(nullptr, MenuInput::Back, 1); draw("button-layout-warning");
     draw(nullptr, MenuInput::Back, 1); draw();
-    auto custom = DefaultLayout; custom[4] = 0x50; view.pads[0].layout = custom;
+    LayoutProfile custom; custom.buttons[4] = 0x50; view.pads[0].stored = custom;
     page("controllers"); shell.Navigation().Focus("pad-81", ControllerRows(view.padLayer, view.pads, view.preferences.layoutProfiles, true, true));
-    draw("button-layout-controllers-custom"); view.pads[0].layout.reset(); page("button-layout"); draw();
+    draw("button-layout-controllers-custom"); view.pads[0].stored.reset(); page("button-layout"); draw();
     view.canEditPreferences = false; view.atMainMenu = false; draw("button-layout-read-only");
     view.atMainMenu = true; view.session.room = netplay::RoomState::Joined; draw(); open();
     Require(shell.Navigation().Screen() == "button-layout", "Room render did not open Button layout"); draw("button-layout-room");

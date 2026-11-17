@@ -70,27 +70,20 @@ struct PadView {
     ButtonLayout table = DefaultLayout;
     // The game's own table for the pad's slot, empty without one: what it gives a button outside the fight functions.
     ButtonLayout game{};
-    std::optional<ButtonLayout> layout;
-    // The stored bound buttons (BoundAction), and the buttons that confirm and go back
-    // for this pad with them (MenuButtonsFor; A and B while it has no game slot).
-    BoundButtons bound = DefaultBoundButtons;
+    // The pad's stored layout, none while it plays the game's own.
+    std::optional<LayoutProfile> stored;
+    // The buttons that confirm and go back for this pad with its bound buttons
+    // (MenuButtonsFor; A and B while it has no game slot).
     input::MenuButtons menuButtons;
-    // The extra buttons the pad reports and what each copies.
+    // The extra buttons the pad reports.
     ListedExtras hasExtras{};
-    ExtraCopies extras = NoExtraCopies;
-    // The system buttons' fight functions in the stored layout (LayoutProfile::system).
-    SystemFights system{};
 };
-// The layout a pad plays with now.
-inline LayoutProfile CurrentLayout(const PadView& pad) { return {pad.table, pad.bound, pad.extras, pad.system}; }
 // The buttons that confirm and go back for a pad the layer serves with these
 // bindings: it reads no game tables, so A and B unless bound (input::ResolveMenuButtons).
 inline input::MenuButtons LayerMenuButtons(const BoundButtons& bound, const ListedButtons& has) {
     return input::ResolveMenuButtons(input::PadXInput, nullptr, nullptr, input::MenuConfirmFunction, input::MenuBackFunction,
         LayoutButtonMask(bound[MenuConfirmButton], has), LayoutButtonMask(bound[MenuBackButton], has));
 }
-// The pad's bound buttons, automatic resolved against what its slot holds (ResolveBound).
-inline BoundButtons ResolvedBound(const PadView& pad) { return ResolveBound(pad.bound, WithGameFunctions(pad.table, pad.game)); }
 struct PadFrame {
     Pad pad;
     State state;
@@ -102,12 +95,17 @@ struct PadFrame {
     ListedButtons has = AllLayoutButtons;
     ButtonLayout table = DefaultLayout;
     ButtonLayout game{};
-    std::optional<ButtonLayout> layout;
-    BoundButtons bound = DefaultBoundButtons;
+    std::optional<LayoutProfile> stored;
     ListedExtras hasExtras{};
-    ExtraCopies extras = NoExtraCopies;
-    SystemFights system{};
 };
+// The layout a pad plays with now: its stored one, or the defaults, on the table the game reads.
+template <class PadOrFrame> LayoutProfile CurrentLayout(const PadOrFrame& pad) {
+    auto layout = pad.stored.value_or(LayoutProfile{});
+    layout.buttons = pad.table;
+    return layout;
+}
+// The pad's bound buttons, automatic resolved against what its slot holds (ResolveBound).
+template <class PadOrFrame> BoundButtons ResolvedBound(const PadOrFrame& pad) { return ResolveBound(CurrentLayout(pad).bound, WithGameFunctions(pad.table, pad.game)); }
 struct NativeController {
     int index;
     std::string instanceName, productName, path;

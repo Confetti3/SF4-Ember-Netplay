@@ -11,7 +11,7 @@ constexpr std::array<LayoutFunction, 11> LayoutFunctions = {{
     {"throw", "button_layout.throw", 0x50}, {"focus", "button_layout.focus", 0xA0},
     {"red-focus", "button_layout.red_focus", 0xB0}
 }};
-std::string LayoutName(const std::optional<gamepads::ButtonLayout>& layout);
+std::string LayoutName(const std::optional<gamepads::LayoutProfile>& layout);
 // Each bound action's row on the page, in gamepads::BoundAction order: its id
 // and the locale keys of its label and detail.
 struct BoundActionRow { const char* id; const char* label; const char* detail; };
@@ -66,7 +66,7 @@ std::string CopyTargetName(const gamepads::PadView& pad, int copy);
 // An extra button held now that copies nothing, so a capture cannot take it.
 inline std::optional<unsigned> UncopiedExtraHeld(const gamepads::PadView& pad) {
     for (unsigned extra = 0; extra < gamepads::ExtraCount; ++extra)
-        if (!gamepads::CopiedButton(pad.extras, extra, pad.has) && std::find(pad.held.begin(), pad.held.end(), gamepads::ExtraIds[extra]) != pad.held.end()) return extra;
+        if (!gamepads::CopiedButton(gamepads::CurrentLayout(pad).extras, extra, pad.has) && std::find(pad.held.begin(), pad.held.end(), gamepads::ExtraIds[extra]) != pad.held.end()) return extra;
     return {};
 }
 // The row id of an extra button's copy choice, and the extra button a row id names.

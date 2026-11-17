@@ -86,7 +86,7 @@ static void LayoutEntryStates() {
     };
     auto row = player(input::PadXInput, Layer::Active);
     CHECK(row.enabled && row.value == loc::T("button_layout.game_layout") && row.detail == loc::Tf("player.button_layout_detail", pad.name));
-    pad.layout = DefaultLayout; row = player(input::PadXInput, Layer::Active); CHECK(row.value == loc::T("button_layout.preset.default"));
+    pad.stored = LayoutProfile{}; row = player(input::PadXInput, Layer::Active); CHECK(row.value == loc::T("button_layout.preset.default"));
     // A profile holding the pad's layout names it, on the Player row and the Controllers row alike.
     netplay::PlayerPreferences saved; saved.layoutProfiles[2] = CurrentLayout(pad);
     const auto profile = loc::Tf("button_layout.profile", "3");
@@ -194,7 +194,7 @@ static void InventoryProjection() {
     CHECK(pads[0].brand == PromptBrand(Brand::PlayStation, PlayStationArt::PS5) && pads[0].held == std::vector<std::string>({"A"}));
     // Held as the game reads it: the touchpad also holds the button it copies.
     PadFrame touch = ps; touch.state = {}; touch.state.extras[static_cast<unsigned>(Extra::Touchpad)] = true;
-    touch.extras[static_cast<unsigned>(Extra::Touchpad)] = 2;
+    touch.stored = LayoutProfile{}; touch.stored->extras[static_cast<unsigned>(Extra::Touchpad)] = 2;
     pads = inventory.Build(Layer::Active, {touch}, {}, {}, gameplay, ps.pad.identity, true);
     CHECK(pads.size() == 1 && pads[0].held == std::vector<std::string>({"X", "touchpad"}));
     pads = inventory.Build(Layer::Active, {}, {}, {}, gameplay, ps.pad.identity, true);

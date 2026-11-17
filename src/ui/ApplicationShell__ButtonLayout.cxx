@@ -102,11 +102,9 @@ void ApplicationShell::LayoutLog(const ShellView& view, const Submit& submit, st
 bool ApplicationShell::ChangeLayout(const PadView& pad, const std::optional<LayoutProfile>& layout,
     const ShellView& view, const Submit& submit, const std::string& log) {
     if (!CanEditLayout(view) || !Served(pad)) return false;
-    const auto sent = layout.value_or(LayoutProfile{});
     commands::Pad action; action.generation = view.session.generation;
     action.padAction.kind = layout ? ControllerRequest::Kind::Layout : ControllerRequest::Kind::RemoveLayout;
-    action.padAction.id = pad.id; action.padAction.buttons = sent.buttons; action.padAction.bound = sent.bound;
-    action.padAction.extras = sent.extras; action.padAction.system = sent.system; action.padAction.log = log;
+    action.padAction.id = pad.id; action.padAction.layout = layout.value_or(LayoutProfile{}); action.padAction.log = log;
     if (!submit(std::move(action))) { error_ = loc::T("error.queue_failed"); return false; }
     if (layout) UpsertLayout(preferences_.buttonLayouts, {*layout, pad.identity, static_cast<std::int64_t>(std::time(nullptr))});
     else RemoveLayout(preferences_.buttonLayouts, pad.identity);
@@ -126,7 +124,7 @@ void ApplicationShell::ChangeBoundButton(const PadView& pad, BoundAction action,
     }
     auto layout = CurrentLayout(pad);
     layout.bound[action] = static_cast<int>(button);
-    if (layout.bound != pad.bound && ChangeLayout(pad, layout, view, submit,
+    if (layout.bound != CurrentLayout(pad).bound && ChangeLayout(pad, layout, view, submit,
         fmt::format("layout for id {}: {} = {}", pad.id, row.id, LayoutGlyphs[button]))) {
         notice_ = loc::Tf("button_layout.assigned", loc::T(row.label), pad.buttonNames[button]); noticeTone_ = Tone::Success; noticeUntil_ = clock_.Now() + 4;
     }
@@ -134,7 +132,7 @@ void ApplicationShell::ChangeBoundButton(const PadView& pad, BoundAction action,
 bool ApplicationShell::ChangeViewFight(const PadView& pad, const std::optional<std::uint32_t>& mask, const std::string& row, const ShellView& view, const Submit& submit) {
     layoutFlash_ = row; layoutFlashUntil_ = clock_.Now() + .6;
     auto layout = CurrentLayout(pad); layout.system[ViewButton] = mask;
-    if (layout.system == pad.system || !ChangeLayout(pad, layout, view, submit,
+    if (layout.system == CurrentLayout(pad).system || !ChangeLayout(pad, layout, view, submit,
         fmt::format("layout for id {}: View = {}", pad.id, mask ? FightName(*mask) : std::string("game")))) return false;
     const auto name = CopyTargetName(pad, CopiesView);
     notice_ = mask ? loc::Tf("button_layout.assigned", AttackLongName(*mask), name) : loc::Tf("button_layout.view_given_back", name);
@@ -144,7 +142,7 @@ bool ApplicationShell::ChangeViewFight(const PadView& pad, const std::optional<s
 void ApplicationShell::ChangeExtraCopy(const PadView& pad, unsigned extra, const std::string& choice, const ShellView& view, const Submit& submit) {
     auto layout = CurrentLayout(pad); layout.extras[extra] = -1;
     for (int target = 0; target < CopyTargetCount; ++target) if (choice == CopyTargetGlyph(target)) layout.extras[extra] = target;
-    if (layout.extras == pad.extras) return;
+    if (layout.extras == CurrentLayout(pad).extras) return;
     const auto copy = CopiedButton(layout.extras, extra, pad.has);
     if (!ChangeLayout(pad, layout, view, submit, fmt::format("layout for id {}: {} copies {}", pad.id, ExtraIds[extra], copy ? CopyTargetGlyph(static_cast<int>(*copy)) : "nothing"))) return;
     const auto name = ExtraButtonName(pad, extra);
@@ -256,11 +254,8 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
     const bool absent = pad.state == RowState::Absent;
     const bool editable = CanEditLayout(view) && Served(pad);
     const auto stored = FindLayout(preferences_.buttonLayouts, pad.identity, ConnectedLayoutPads(view));
-    pad.layout = stored.index ? std::make_optional(preferences_.buttonLayouts[*stored.index].buttons) : std::nullopt;
-    pad.bound = stored.index ? preferences_.buttonLayouts[*stored.index].bound : DefaultBoundButtons;
-    pad.extras = stored.index ? preferences_.buttonLayouts[*stored.index].extras : NoExtraCopies;
-    pad.system = stored.index ? preferences_.buttonLayouts[*stored.index].system : SystemFights{};
-    if (pad.layout) pad.table = *pad.layout;
+    pad.stored = stored.index ? std::make_optional<LayoutProfile>(preferences_.buttonLayouts[*stored.index]) : std::nullopt;
+    if (pad.stored) pad.table = pad.stored->buttons;
     pad.buttonNames = LayoutButtonNames(pad, preferences_.buttonPrompts);
     if (absent) pad.held.clear();
     const bool wasAbsent = layoutAbsent_; layoutAbsent_ = absent;
