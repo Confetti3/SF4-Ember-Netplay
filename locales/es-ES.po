@@ -2824,7 +2824,10 @@ msgid "training.key.pad_back"
 msgstr "View en el mando"
 
 msgid "training.key.pad_back.detail"
-msgstr "Pulsar View (Share, Create, Minus, Select) restablece la posición y mantenerlo la guarda. Desactivado deja View al combate, para un plink con un botón que también envía View; las teclas de arriba siguen funcionando."
+msgstr "Pulsar View (Share, Create, Minus, Select) restablece la posición y mantenerlo la guarda. Desactivado deja View al combate, para un plink con un botón que también envía View; las teclas de arriba siguen funcionando. Desactivado también deja Ir ya, cuando una sala te llama, a Enter."
+
+msgid "training.key.pad_back.layout"
+msgstr "Tu distribución de botones le da un ataque a View, así que aquí View no restablece ni guarda. Para cambiarlo, abre Distribución de botones y usa {0}."
 
 msgid "training.dummy.action"
 msgstr "Muñeco"

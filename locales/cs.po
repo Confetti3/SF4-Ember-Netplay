@@ -2824,7 +2824,10 @@ msgid "training.key.pad_back"
 msgstr "View na ovladači"
 
 msgid "training.key.pad_back.detail"
-msgstr "Klepnutí na View (Share, Create, Minus, Select) obnoví pozici, podržení ji uloží. Vypnuto nechá View zápasu, pro plink na tlačítku, které posílá i View; klávesy výše fungují dál."
+msgstr "Klepnutí na View (Share, Create, Minus, Select) obnoví pozici, podržení ji uloží. Vypnuto nechá View zápasu, pro plink na tlačítku, které posílá i View; klávesy výše fungují dál. Vypnuto nechá i Jít hned, když tě místnost volá, jen na Enteru."
+
+msgid "training.key.pad_back.layout"
+msgstr "Tvoje rozložení tlačítek dává View útok, takže tady View pozici neobnoví ani neuloží. Změníš to v Rozložení tlačítek, řádek {0}."
 
 msgid "training.dummy.action"
 msgstr "Figurína"

@@ -2824,7 +2824,10 @@ msgid "training.key.pad_back"
 msgstr "View sul controller"
 
 msgid "training.key.pad_back.detail"
-msgstr "Premere View (Share, Create, Minus, Select) ripristina la posizione, tenerlo premuto la salva. Disattivato lascia View al combattimento, per un plink su un tasto che invia anche View; i tasti sopra funzionano ancora."
+msgstr "Premere View (Share, Create, Minus, Select) ripristina la posizione, tenerlo premuto la salva. Disattivato lascia View al combattimento, per un plink su un tasto che invia anche View; i tasti sopra funzionano ancora. Disattivato lascia anche Vai ora, quando una stanza ti richiama, a Invio."
+
+msgid "training.key.pad_back.layout"
+msgstr "La tua disposizione pulsanti dà un attacco a View, quindi qui View non ripristina né salva. Per cambiarlo, apri Disposizione pulsanti e usa {0}."
 
 msgid "training.dummy.action"
 msgstr "Manichino"

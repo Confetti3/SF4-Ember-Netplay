@@ -2824,7 +2824,10 @@ msgid "training.key.pad_back"
 msgstr "パッドのView"
 
 msgid "training.key.pad_back.detail"
-msgstr "View (Share, Create, Minus, Select)を短く押すと位置をリセット、長押しで保存します。オフにするとViewは対戦に渡り、Viewも送るボタンでのプリンクに使えます。上のキーはそのまま使えます。"
+msgstr "View (Share, Create, Minus, Select)を短く押すと位置をリセット、長押しで保存します。オフにするとViewは対戦に渡り、Viewも送るボタンでのプリンクに使えます。上のキーはそのまま使えます。 オフにすると、ルームから呼ばれたときの今すぐ戻るもEnterだけになります。"
+
+msgid "training.key.pad_back.layout"
+msgstr "ボタン配置でViewに攻撃が割り当てられているため、ここではViewでリセットも保存もしません。変更するには、ボタン配置の{0}を使います。"
 
 msgid "training.dummy.action"
 msgstr "ダミー"

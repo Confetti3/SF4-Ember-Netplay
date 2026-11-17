@@ -344,12 +344,15 @@ std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& sc
         }
         return rows;
     }
+    // With an attack on View in the layout the setting changes nothing: the layout's row decides.
+    const bool layoutView=lab.padBack&&TrainingPadButtons().backFights;
     return {
         Row("save-pos",loc::T("training.position.save"),loc::T("training.position.save.detail"),view.ready),
         Row("reset-pos",loc::T("training.position.reset"),loc::T("training.position.reset.detail"),view.ready&&view.checkpoint),
         Value("key-0",loc::T("training.key.reset"),KeyName(ResetKey),loc::T("training.key.detail")),
         Value("key-1",loc::T("training.key.save"),KeyName(SaveKey),loc::T("training.key.detail")),
-        Value("pad-back",loc::T("training.key.pad_back"),loc::T(lab.padBack?"common.on":"common.off"),loc::T("training.key.pad_back.detail"))};
+        Value("pad-back",loc::T("training.key.pad_back"),loc::T(lab.padBack?"common.on":"common.off"),
+            layoutView?loc::Tf("training.key.pad_back.layout",loc::Tf("button_layout.view_fight",TrainingPadNames().view)):std::string(loc::T("training.key.pad_back.detail")),!layoutView)};
 }
 void HandleTools(const MenuAction& a,const training::View& view,const TrainingSubmit& submit) {
     if(a.kind==MenuAction::Adjust) {

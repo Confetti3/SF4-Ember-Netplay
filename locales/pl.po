@@ -2824,7 +2824,10 @@ msgid "training.key.pad_back"
 msgstr "View na padzie"
 
 msgid "training.key.pad_back.detail"
-msgstr "Krótkie View (Share, Create, Minus, Select) resetuje pozycję, przytrzymanie ją zapisuje. Wyłączone zostawia View walce, do plinku na przycisku, który też wysyła View; klawisze powyżej nadal działają."
+msgstr "Krótkie View (Share, Create, Minus, Select) resetuje pozycję, przytrzymanie ją zapisuje. Wyłączone zostawia View walce, do plinku na przycisku, który też wysyła View; klawisze powyżej nadal działają. Wyłączone zostawia też Idź teraz, gdy pokój cię wzywa, klawiszowi Enter."
+
+msgid "training.key.pad_back.layout"
+msgstr "Twój układ przycisków daje View atak, więc tutaj View nie resetuje ani nie zapisuje. Aby to zmienić, otwórz Układ przycisków i użyj {0}."
 
 msgid "training.dummy.action"
 msgstr "Manekin"

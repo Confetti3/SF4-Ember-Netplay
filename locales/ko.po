@@ -2824,7 +2824,10 @@ msgid "training.key.pad_back"
 msgstr "패드의 View"
 
 msgid "training.key.pad_back.detail"
-msgstr "View (Share, Create, Minus, Select)을 짧게 누르면 위치를 초기화하고, 길게 누르면 저장합니다. 끄면 View은 대전으로 넘어가 View도 보내는 버튼으로 플링크할 수 있습니다. 위의 키는 그대로 작동합니다."
+msgstr "View (Share, Create, Minus, Select)을 짧게 누르면 위치를 초기화하고, 길게 누르면 저장합니다. 끄면 View은 대전으로 넘어가 View도 보내는 버튼으로 플링크할 수 있습니다. 위의 키는 그대로 작동합니다. 끄면 방에서 부를 때의 지금 가기도 Enter로만 할 수 있습니다."
+
+msgid "training.key.pad_back.layout"
+msgstr "버튼 배치에서 View에 공격이 지정되어 있어 여기서는 View로 초기화도 저장도 하지 않습니다. 바꾸려면 버튼 배치의 {0}을 사용하세요."
 
 msgid "training.dummy.action"
 msgstr "더미"

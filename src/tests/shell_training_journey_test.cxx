@@ -688,6 +688,16 @@ void TrainingJourneys() {
  // A position is told saved or reset only once the game has done it: a
  // refusal or a failed save after the queue took it never reads as success.
  press(MenuInput::Back);choose("tools");
+ // View on the pad turns nothing while the layout gives View an attack, and says where that is set.
+ {
+  std::vector<MenuEntry> toolRows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){toolRows=shown;});
+  const auto padBack=[&]{for(const auto& row:toolRows)if(row.id=="pad-back")return row;return MenuEntry{};};
+  frame();Check(padBack().enabled&&padBack().detail==loc::T("training.key.pad_back.detail"),"View on the pad was not offered");
+  input::TrainingButtons attacked;attacked.backFights=true;SetTrainingPadButtons(attacked);frame();
+  Check(!padBack().enabled&&padBack().detail.find(loc::Tf("button_layout.view_fight",TrainingPadNames().view))!=std::string::npos,
+   "View on the pad stayed on while the layout gives View an attack");
+  SetTrainingPadButtons({});SetMenuEntriesProbe({});
+ }
  const auto told=[&](const char* key,bool wantFailed){bool f=false;const auto text=TrainingNotice(f);return text==loc::T(key)&&f==wantFailed;};
  commands.clear();choose("save-pos");
  Check(commands.size()==1&&commands.back().action==training::Action::Save&&commands.back().requestId!=0,"Save position was not sent as a tracked command");
