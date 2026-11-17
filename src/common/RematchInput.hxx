@@ -49,6 +49,16 @@ inline bool GoesOnInPlace(const selection::Pick& played, const selection::Pick& 
         played.winQuote == next.winQuote && played.handicap == next.handicap;
 }
 
+// Whether this fighter's prompt rides in its inputs this frame (LocalBits):
+// over the WIN of a result held for a rematch in place, its prompt due, with a
+// pick the battle can go on with (no Random roll, no other pick parked), and
+// while Rematch still keeps the battle going (room::RematchGoesOnInPlace). The
+// runtime asks every frame, so a member who queues over a set's last WIN takes
+// the offer back before both bits end it.
+inline bool Due(bool held, bool promptDue, bool randomFighter, bool pickChanged, bool goesOn) {
+    return held && promptDue && !randomFighter && !pickChanged && goesOn;
+}
+
 // What the WIN does this frame with both fighters' raw inputs. End: both chose
 // Rematch, so its last wait ends now. Hold: one is still being asked, so its
 // last wait does not run out and no press cuts it short. Run: as the game has it.

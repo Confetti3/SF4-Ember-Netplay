@@ -5831,6 +5831,9 @@ msgstr "다음 게임"
 msgid "postmatch.again.detail"
 msgstr "같은 캐릭터와 규칙. 두 사람 모두 고르면 방으로 돌아가지 않고 바로 다음 게임이 시작됩니다."
 
+msgid "postmatch.again.in_place"
+msgstr "같은 캐릭터, 규칙, 사이드 그대로. 둘 다 선택하면 바로 다음 세트가 0-0으로 시작되며, 방으로 돌아가지 않습니다."
+
 msgid "postmatch.queue_waiting"
 msgstr "대기열에 누군가 있으면 재대전할 수 없습니다."
 

@@ -81,6 +81,9 @@ void TranscriptLogic(){
  s.tables[0].lastSet.generation=8;s.tables[0].lastSet.winnerSeat=1;s.tables[0].lastSet.score[0]=1;s.tables[0].lastSet.score[1]=3;t.Update(s,n);t.Update(s,n);
  Check(t.Lines().size()==count+3&&t.Lines().back().kind==ChatLine::Kind::SetWon&&t.Lines().back().name=="Peer"&&t.Lines().back().opponent=="Local"&&
   t.Lines().back().score[0]==3&&t.Lines().back().score[1]==1,"An Arcade set was not announced once, against its loser");
+ // The next set went on in place, in the same battle: its end is announced too.
+ s.tables[0].lastSet.game=1;t.Update(s,n);t.Update(s,n);
+ Check(t.Lines().size()==count+4&&t.Lines().back().kind==ChatLine::Kind::SetWon,"A set ended in the same battle as the last one was not announced");
  const std::string against=ui::ChatEventText(t.Lines().back());
  Check(against==loc::Tf("chat.event.set_won_against","Peer","Local",SetScoreText(t.Lines().back().score))&&against.find("Local")!=std::string::npos,
   "An Arcade set's line did not name the opponent");

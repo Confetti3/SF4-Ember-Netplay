@@ -85,7 +85,7 @@ private:
     // The snapshot's member ids, sorted and without repeats, into `ids`.
     static void MemberIds(const room::Snapshot& snapshot, std::vector<room::MemberId>& ids);
     void Diff(const room::Snapshot& snapshot);
-    struct SeenTable { room::MemberId p1 = 0, p2 = 0; std::uint32_t score[2] = {0, 0}; std::uint64_t setGeneration = 0; };
+    struct SeenTable { room::MemberId p1 = 0, p2 = 0; std::uint32_t score[2] = {0, 0}; room::GameRef set; };
     std::deque<ChatLine> lines_;
     std::uint64_t epoch_ = 0, lastSequence_ = 0, readThrough_ = 0, lastNotice_ = 0;
     room::MemberId host_ = 0;

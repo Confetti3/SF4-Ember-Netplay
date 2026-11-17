@@ -131,7 +131,7 @@ void from_json(const nlohmann::json& json, TournamentBinding& value) {
 }
 
 bool RoomAuthority::BoundTable(const Table& table) const {
-	return snapshot_.tournament.Active() && table.id == TournamentTable;
+	return IsBoundTable(snapshot_, table);
 }
 
 void RoomAuthority::SeatBoundFighters() {

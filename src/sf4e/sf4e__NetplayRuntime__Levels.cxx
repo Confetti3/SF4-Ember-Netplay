@@ -17,12 +17,12 @@ using nlohmann::json;
 
 std::string CurrentId() { return runtime->room ? runtime->room->Identity().emberId : std::string(); }
 
-// The generation of each table's last set when this player sat in it.
-std::vector<std::uint64_t> SetsFought(const room::Snapshot& snapshot) {
-	std::vector<std::uint64_t> fought;
+// Each table's last set (the game that ended it) when this player sat in it.
+std::vector<room::GameRef> SetsFought(const room::Snapshot& snapshot) {
+	std::vector<room::GameRef> fought;
 	for (const auto& table : snapshot.tables) {
 		const auto& set = table.lastSet;
-		fought.push_back(snapshot.localMember && (set.p1 == snapshot.localMember || set.p2 == snapshot.localMember) ? set.generation : 0);
+		fought.push_back(snapshot.localMember && (set.p1 == snapshot.localMember || set.p2 == snapshot.localMember) ? set.Ended() : room::GameRef{});
 	}
 	return fought;
 }
@@ -119,7 +119,7 @@ void TickCards(bool helperReady, std::uint64_t nowMs) {
 			};
 			for (const auto& member : snapshot.members)
 				if (member.card.Present()) tokens.push_back(member.card.ToString());
-			for (const auto& table : snapshot.tables) sets.push_back({table.lastSet.generation, cardOf(table.lastSet.p1), cardOf(table.lastSet.p2)});
+			for (const auto& table : snapshot.tables) sets.push_back({table.lastSet.Ended(), cardOf(table.lastSet.p1), cardOf(table.lastSet.p2)});
 		}
 	}
 	cards.Observe(epoch, tokens, sets, nowMs);

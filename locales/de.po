@@ -5831,6 +5831,9 @@ msgstr "Nächstes Spiel"
 msgid "postmatch.again.detail"
 msgstr "Gleiche Kämpfer und Regeln. Das nächste Spiel startet, sobald ihr beide es wählt, ohne Umweg über den Raum."
 
+msgid "postmatch.again.in_place"
+msgstr "Gleiche Kämpfer, Regeln und Seiten. Der nächste Satz beginnt bei 0-0, sobald ihr beide ihn wählt, ohne zurück in den Raum."
+
 msgid "postmatch.queue_waiting"
 msgstr "Keine Revanche, solange jemand in der Warteschlange wartet."
 

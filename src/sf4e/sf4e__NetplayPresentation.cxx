@@ -66,10 +66,13 @@ namespace sf4e {
 				if (m.id == room.localMember && m.table >= 0 && m.table < static_cast<int>(room.tables.size())) {
 					liveScoreKnown = true;
 					// The game that ended a set leaves the table at 0-0 for the next
-					// one; its final score stays on screen until the next game begins.
+					// one; its final score stays on screen until the next battle
+					// begins. Keyed by the table's generation, not CurrentGame(): the
+					// entry resets once the battle closes. A set ended in place is
+					// recorded only once the next game runs, so it shows no final count.
 					const auto& table = room.tables[m.table];
 					st.spectators = static_cast<int>(table.spectators.size());
-					const bool decided = table.lastSet.generation != 0 && table.lastSet.generation == table.matchGeneration;
+					const bool decided = table.lastSet.EndedBy({table.matchGeneration, Game::Battle::System::GamesPlayedInPlace()});
 					for (int side = 0; side < 2; ++side) liveScore[side] = decided ? table.lastSet.score[side] : table.score[side];
 				}
 			const auto place = room::PlaceOf(room, room.localMember);

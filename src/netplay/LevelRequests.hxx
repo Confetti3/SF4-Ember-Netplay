@@ -89,10 +89,10 @@ public:
 	// `fought[table]` is the generation of the table's last set when this
 	// player played in it, else 0. The first look at a room (a new `epoch`)
 	// only notes what already ended.
-	void NoteSets(std::uint64_t epoch, const std::vector<std::uint64_t>& fought, std::uint64_t nowMs) {
+	void NoteSets(std::uint64_t epoch, const std::vector<room::GameRef>& fought, std::uint64_t nowMs) {
 		bool ended = false;
 		if (epoch == epoch_ && fought.size() == seen_.size())
-			for (std::size_t table = 0; table < fought.size(); ++table) ended = ended || (fought[table] && fought[table] != seen_[table]);
+			for (std::size_t table = 0; table < fought.size(); ++table) ended = ended || (fought[table].generation && fought[table] != seen_[table]);
 		epoch_ = epoch;
 		seen_ = fought;
 		if (ended) SetEnded(nowMs);
@@ -114,7 +114,7 @@ private:
 	std::uint64_t flight_ = 0, flights_ = 0;
 	std::vector<std::uint64_t> due_;
 	std::uint64_t epoch_ = 0;
-	std::vector<std::uint64_t> seen_;
+	std::vector<room::GameRef> seen_;
 };
 
 } } }

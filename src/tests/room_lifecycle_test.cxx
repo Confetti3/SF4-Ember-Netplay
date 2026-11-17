@@ -360,16 +360,21 @@ static void TestMatchSidesCarryBothClasses() {
 // draw or an unknown winner counts nothing.
 static void TestHudScoreCountsInPlaceGames() {
 	std::uint32_t watched[2] = { 1, 1 };
-	sf4e::CountWatchedGame(0, watched);
+	sf4e::CountWatchedGame(0, 0, watched);
 	EXPECT(watched[0] == 2 && watched[1] == 1);
-	sf4e::CountWatchedGame(1, watched);
+	sf4e::CountWatchedGame(1, 0, watched);
 	EXPECT(watched[0] == 2 && watched[1] == 2);
-	sf4e::CountWatchedGame(-1, watched);
-	sf4e::CountWatchedGame(2, watched);
+	sf4e::CountWatchedGame(-1, 0, watched);
+	sf4e::CountWatchedGame(2, 0, watched);
 	EXPECT(watched[0] == 2 && watched[1] == 2);
 	const std::uint32_t live[2] = { 0, 0 };
 	std::uint32_t shown[2] = { 9, 9 };
 	EXPECT(sf4e::HudScore(true, true, watched, true, live, shown) && shown[0] == 2 && shown[1] == 2);
+	// A first-to-3 set's last game went on in place to the next set: 0-0.
+	sf4e::CountWatchedGame(1, 3, watched);
+	EXPECT(watched[0] == 0 && watched[1] == 0);
+	sf4e::CountWatchedGame(0, 3, watched);
+	EXPECT(watched[0] == 1 && watched[1] == 0);
 }
 
 // A spectator's HUD keeps the delay its game was granted with, taken as the

@@ -65,8 +65,11 @@ inline bool HudScore(bool spectating, bool watchedKnown, const std::uint32_t (&w
 // the room counts the game, but the match and a spectator's stream go on. One
 // stream can then show a whole set, so a spectator's score starts at the
 // table's score and counts each game the stream shows ending, for the side that
-// won it (0 or 1; anything else, such as a draw, counts nothing).
-inline void CountWatchedGame(int winnerSide, std::uint32_t (&score)[2]) {
-    if (winnerSide == 0 || winnerSide == 1) ++score[winnerSide];
+// won it (0 or 1; anything else, such as a draw, counts nothing). A game that
+// wins the set (`goal` games, 0 for none) goes on to the next set at 0-0.
+inline void CountWatchedGame(int winnerSide, std::uint32_t goal, std::uint32_t (&score)[2]) {
+    if (winnerSide != 0 && winnerSide != 1) return;
+    ++score[winnerSide];
+    if (goal && score[winnerSide] >= goal) score[0] = score[1] = 0;
 }
 }

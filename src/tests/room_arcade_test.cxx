@@ -363,33 +363,60 @@ static void TestWinnerKeepsFighterAndRecords() {
 	CHECK(!KeepsFighter(classic, 1));
 }
 
-// The client offers a rematch in place only where the authority leaves the set
-// open: an Arcade room with no set length plays sets of one game, so its pair
-// must rotate rather than restart (a third player would never get a turn).
-static void TestRematchInPlaceFollowsSetGoal() {
+// The client offers a rematch in place only where the authority leaves the
+// battle going: an Arcade room with no set length plays sets of one game, so
+// its pair must rotate rather than restart (a third player would never get a
+// turn); a Classic set's last game goes on to the next set only when that set
+// seats the pair as they sat.
+static void TestRematchLeadsFollowsTheSet() {
 	Snapshot snapshot;
 	auto& table = snapshot.tables[0];
+	table.p1 = 1; table.p2 = 2; table.matchGeneration = 7; table.phase = TablePhase::Playing;
+	const GameRef game{7, 0};
+	const auto leads = [&](MatchResult result) { return RematchLeads(snapshot, table, game, result); };
 	for (const auto type : {RoomType::Arcade, RoomType::King}) {
 		snapshot.type = type;
 		table.rules.format = SetFormat::Unlimited;
 		table.score[0] = table.score[1] = 0;
 		CHECK(SetGoal(snapshot, table) == 1);
-		CHECK(!RematchInPlaceOffered(snapshot, table, MatchResult::P1Win));
-		CHECK(!RematchInPlaceOffered(snapshot, table, MatchResult::P2Win));
-		CHECK(RematchInPlaceOffered(snapshot, table, MatchResult::Draw));
+		CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::BackToRoom && leads(MatchResult::P2Win) == RematchLeadsTo::BackToRoom);
+		CHECK(leads(MatchResult::Draw) == RematchLeadsTo::NextGame);
 	}
 	snapshot.type = RoomType::Arcade;
 	table.rules.format = SetFormat::Ft2;
 	CHECK(SetGoal(snapshot, table) == 2);
-	CHECK(RematchInPlaceOffered(snapshot, table, MatchResult::P1Win));   // 1-0 mid-set
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::NextGame);   // 1-0 mid-set
 	table.score[0] = 1;
-	CHECK(!RematchInPlaceOffered(snapshot, table, MatchResult::P1Win));  // wins the set
-	CHECK(RematchInPlaceOffered(snapshot, table, MatchResult::P2Win));
-	// Classic rooms keep an unlimited set open.
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::BackToRoom);  // wins the set
+	CHECK(leads(MatchResult::P2Win) == RematchLeadsTo::NextGame);
+	// Classic rooms keep an unlimited set open while nobody waits.
 	snapshot.type = RoomType::Classic;
 	table.rules.format = SetFormat::Unlimited;
 	CHECK(SetGoal(snapshot, table) == 0);
-	CHECK(RematchInPlaceOffered(snapshot, table, MatchResult::P1Win));
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::NextGame);
+	// A Classic set's last game goes on in place to the next set while nobody
+	// waits and the next set seats the pair as they sat.
+	table.rules.format = SetFormat::Ft2;
+	table.score[0] = table.score[1] = 1;
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::NextSetInPlace && leads(MatchResult::P2Win) == RematchLeadsTo::NextSetInPlace);
+	table.rules.rotation = RotationMode::LoserStays;
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::NextSetInPlace && leads(MatchResult::P2Win) == RematchLeadsTo::NextSetInPlace);
+	table.rules.rotation = RotationMode::BothRotate;  // the winner sits first: P2's win swaps the sides
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::NextSetInPlace && leads(MatchResult::P2Win) == RematchLeadsTo::BackToRoom);
+	table.rules.rotation = RotationMode::WinnerStays;
+	table.queue.push_back(9);
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::QueueWaits && leads(MatchResult::Draw) == RematchLeadsTo::NextGame);
+	table.queue.clear();
+	// Once the room has taken the set, the battle no longer goes on into the next one.
+	table.lastSet.generation = 7; table.lastSet.p1 = 1; table.lastSet.p2 = 2;
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::BackToRoom);
+	table.lastSet = SetRecord();
+	snapshot.tournament.matchId = "m1";
+	CHECK(snapshot.tournament.Active() && leads(MatchResult::P1Win) == RematchLeadsTo::BackToRoom);
+	snapshot.tournament = TournamentBinding();
+	// No set length with someone queued: they wait, as after a set.
+	table.rules.format = SetFormat::Unlimited; table.queue.push_back(9);
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::QueueWaits);
 }
 
 // The post-match prompt's set score counts the game just played before the
@@ -403,23 +430,23 @@ static void TestStandingCountsTheGameJustPlayed() {
 	table.matchGeneration = 7; table.phase = TablePhase::Playing;
 	table.score[0] = 1; table.score[1] = 0;
 	// 2-0 in a first to 3, the room still at 1-0: the set goes on.
-	auto standing = StandingAfter(snapshot, table, 7, MatchResult::P1Win);
+	auto standing = StandingAfter(snapshot, table, GameRef{7, 0}, MatchResult::P1Win);
 	CHECK(standing.score[0] == 2 && standing.score[1] == 0 && !standing.over);
 	// The game that wins the set, before the room ends it.
 	table.score[0] = 2;
-	standing = StandingAfter(snapshot, table, 7, MatchResult::P1Win);
+	standing = StandingAfter(snapshot, table, GameRef{7, 0}, MatchResult::P1Win);
 	CHECK(standing.score[0] == 3 && standing.over);
 	// A result not known yet, and a draw, count for nothing.
-	CHECK(StandingAfter(snapshot, table, 7, MatchResult::Abort).score[0] == 2 && !StandingAfter(snapshot, table, 7, MatchResult::Abort).over);
-	CHECK(StandingAfter(snapshot, table, 7, MatchResult::Draw).score[0] == 2);
+	CHECK(StandingAfter(snapshot, table, GameRef{7, 0}, MatchResult::Abort).score[0] == 2 && !StandingAfter(snapshot, table, GameRef{7, 0}, MatchResult::Abort).over);
+	CHECK(StandingAfter(snapshot, table, GameRef{7, 0}, MatchResult::Draw).score[0] == 2);
 	// The room has it: the set it ended, whose score starts again at 0-0.
 	table.score[0] = 0; table.phase = TablePhase::Waiting;
 	table.lastSet.generation = 7; table.lastSet.score[0] = 3; table.lastSet.score[1] = 0;
-	standing = StandingAfter(snapshot, table, 7, MatchResult::P1Win);
+	standing = StandingAfter(snapshot, table, GameRef{7, 0}, MatchResult::P1Win);
 	CHECK(standing.score[0] == 3 && standing.score[1] == 0 && standing.over);
 	// A game inside the set the room has counted is not counted twice.
 	table.lastSet.generation = 6; table.score[0] = 1;
-	standing = StandingAfter(snapshot, table, 7, MatchResult::P1Win);
+	standing = StandingAfter(snapshot, table, GameRef{7, 0}, MatchResult::P1Win);
 	CHECK(standing.score[0] == 1 && !standing.over);
 }
 
@@ -894,18 +921,18 @@ static void TestKeepsSeatAfterGame() {
 	auto& table = room.tables[0];
 	table.p1 = 1; table.p2 = 2; table.phase = TablePhase::Playing; table.matchGeneration = 5;
 	table.rules.format = SetFormat::Unlimited;
-	CHECK(!KeepsSeatAfterGame(room, table, 5, MatchResult::P1Win, 1));
+	CHECK(!KeepsSeatAfterGame(room, table, GameRef{5, 0}, MatchResult::P1Win, 1));
 	table.rules.format = SetFormat::Ft2;
-	CHECK(KeepsSeatAfterGame(room, table, 5, MatchResult::P1Win, 1) && KeepsSeatAfterGame(room, table, 5, MatchResult::P1Win, 2));
+	CHECK(KeepsSeatAfterGame(room, table, GameRef{5, 0}, MatchResult::P1Win, 1) && KeepsSeatAfterGame(room, table, GameRef{5, 0}, MatchResult::P1Win, 2));
 	table.score[0] = 1;
 	table.rules.rotation = RotationMode::WinnerStays;
-	CHECK(KeepsSeatAfterGame(room, table, 5, MatchResult::P1Win, 1) && !KeepsSeatAfterGame(room, table, 5, MatchResult::P1Win, 2));
+	CHECK(KeepsSeatAfterGame(room, table, GameRef{5, 0}, MatchResult::P1Win, 1) && !KeepsSeatAfterGame(room, table, GameRef{5, 0}, MatchResult::P1Win, 2));
 	table.rules.rotation = RotationMode::LoserStays;
-	CHECK(!KeepsSeatAfterGame(room, table, 5, MatchResult::P1Win, 1) && KeepsSeatAfterGame(room, table, 5, MatchResult::P1Win, 2));
-	CHECK(GameSeats(table, 5) == std::make_pair(MemberId(1), MemberId(2)));
+	CHECK(!KeepsSeatAfterGame(room, table, GameRef{5, 0}, MatchResult::P1Win, 1) && KeepsSeatAfterGame(room, table, GameRef{5, 0}, MatchResult::P1Win, 2));
+	CHECK(GameSeats(table, GameRef{5, 0}) == std::make_pair(MemberId(1), MemberId(2)));
 	room.type = RoomType::Arcade;
 	table.rules.format = SetFormat::Unlimited;
-	CHECK(KeepsSeatAfterGame(room, table, 5, MatchResult::P1Win, 2));
+	CHECK(KeepsSeatAfterGame(room, table, GameRef{5, 0}, MatchResult::P1Win, 2));
 }
 
 int main() {
@@ -940,7 +967,7 @@ int main() {
 		TestWinnerKeepsFighterAndRecords();
 		TestPublicArcade();
 		TestArcadePracticeRoom();
-		TestRematchInPlaceFollowsSetGoal();
+		TestRematchLeadsFollowsTheSet();
 		TestStandingCountsTheGameJustPlayed();
 		TestWinWaitsForTheRematchAnswers();
 		TestChangedPickLeavesTheBattle();

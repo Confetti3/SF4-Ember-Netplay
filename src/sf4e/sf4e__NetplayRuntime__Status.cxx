@@ -425,12 +425,16 @@ bool PostMatchPromptDue() {
 }
 }
 
-// A game that ends a first-to-N set ends the match: the table rotates. An
-// Arcade or King room with no set length plays sets of one game, as the room does.
+room::GameRef CurrentGame() {
+    return {runtime->entry.enteredGeneration, Game::Battle::System::GamesPlayedInPlace()};
+}
+
+// Whether Rematch over this game's WIN keeps the battle going (room::RematchLeads):
+// inside a set, or at its end into the next set when that seats the pair as they sat.
 bool RematchInPlaceOffered(room::MatchResult result) {
     const auto* table = internal::RematchTable();
     if (!table) return false;
-    return room::RematchInPlaceOffered(UserApp::netplay->client.GetRoomSnapshot(), *table, result);
+    return room::RematchGoesOnInPlace(room::RematchLeads(UserApp::netplay->client.GetRoomSnapshot(), *table, CurrentGame(), result));
 }
 
 namespace internal {
@@ -684,9 +688,10 @@ PostPublishState Publish() {
 		runtime->match->GetPhase() == session::IrohMatchSession::Phase::Started;
     snapshot.menuContext = MenuContextNow(snapshot.atMainMenu);
     snapshot.rematchChoices = Game::Battle::System::rematchChoices;
-    snapshot.gamesInPlace = Game::Battle::System::GamesPlayedInPlace();
+    // Spectators fight no game, so the count goes out on its own as well.
+    snapshot.gamesInPlace = CurrentGame().game;
     if (runtime->entry.matchEntered && !LocalIsSpectator())
-        snapshot.foughtGame = {runtime->entry.enteredTable, runtime->entry.enteredGeneration, Game::Battle::System::GameResult()};
+        snapshot.foughtGame = {runtime->entry.enteredTable, CurrentGame(), Game::Battle::System::GameResult()};
     snapshot.watchedGame = WatchedGameNow();
     snapshot.lockInDrops = runtime->lockInDrops;
     if(snapshot.atMainMenu) for(int fighter=0;fighter<selection::FighterCount;++fighter)

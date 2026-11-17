@@ -217,6 +217,7 @@ private:
 	Result ApplyPermitReady(MemberId member, const Action& action, Table* table);
 	// Table 0 of a room bound to a tournament match.
 	bool BoundTable(const Table& table) const;
+	bool SetGoesOnInPlace(const Table& table, MatchResult result, std::uint32_t game) const;
 	// What a bound room makes of a join (RoomModelTournament.cxx): Unbound is an
 	// ordinary room, Named a fighter or watcher the binding names, Stranger
 	// anyone else in a bound room, and Refuse an observer the room does not name.
@@ -314,9 +315,11 @@ private:
 	// cabinet `action` asks for: Wired players only (MaySit), then Max ping
 	// (PingOverLimit) over the figures it carries; None when they do not.
 	RejectReason SeatRefusal(MemberId member, const Action& action) const;
-	// A first-to-N table whose score just reached N: records the set, moves the
-	// streak, and sends the rotated fighters to the back of the queue.
-	void CompleteSet(Table& table, int winnerSeat);
+	// A game's result counted: its win, the score, and the set it ends
+	// (RecordSet). True when it ended the set; EndMatch then rotates the seats.
+	bool CountGame(std::uint8_t tableId, Table& table, MatchResult result, std::uint32_t game);
+	void RecordSet(Table& table, int winnerSeat, std::uint32_t game);
+	void RotateAfterSet(Table& table);
 	// Ends a streak whose holder no longer fights at the table.
 	void KeepStreak(Table& table);
 	void RemoveFromTable(MemberId member, bool preserveSpectator = false);
