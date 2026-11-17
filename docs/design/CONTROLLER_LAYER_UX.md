@@ -665,8 +665,10 @@ New keys for button layouts (see 11). Short fight names (LP, 3P, LP+LK) and prin
 | `button_layout.no_button` | No button |
 | `button_layout.edit_button` | Change one button |
 | `button_layout.edit_button_detail` | Select, then press a button to choose exactly which attacks it does. Use it for any mix of attacks, or to turn a button off. |
-| `button_layout.preset` | Preset |
-| `button_layout.preset_detail` | Select to use a ready-made layout. Default is the game's own layout. |
+| `button_layout.layout` | Layout |
+| `button_layout.layout_detail` | Select to pick a ready-made layout or one of your profiles, or to save this layout in a profile slot. |
+| `button_layout.save_profile` | Save as profile |
+| `button_layout.list_title` | LAYOUT |
 | `button_layout.custom` | Custom |
 | `button_layout.game_layout` | Game's layout |
 | `button_layout.preset.default` | Default |
@@ -676,6 +678,10 @@ New keys for button layouts (see 11). Short fight names (LP, 3P, LP+LK) and prin
 | `button_layout.preset.focus_throw` | Focus and throw |
 | `button_layout.preset.focus_throw_detail` | Like Default, but the left shoulder button does Focus attack and the left trigger throws. On an 8-button stick, that is the fourth column. All three punches and all three kicks move to the stick clicks. |
 | `button_layout.preset_applied` | Layout set to {0}. |
+| `button_layout.profile` | Profile {0} |
+| `button_layout.in_use` | In use |
+| `button_layout.saved_as` | Saved as {0}. |
+| `button_layout.save_profile_saved` | Already saved as {0}. Change a button to save a different layout. |
 | `button_layout.remove` | Use the game's layout |
 | `button_layout.remove_detail` | Ember stops changing this controller's buttons, and the layout from Game's button settings applies again. |
 | `button_layout.removed` | The game's layout applies to this controller again. |
@@ -867,7 +873,11 @@ Bits 0 to 7 (directions), 8 (View, 0x2000) and 9 (Start, 0x1000) are fixed and n
 
 `default` is the game's table exactly; it suits Xbox-style pads and 8-button sticks (top row X, Y, RB, LB; bottom row A, B, RT, LT). `triggers` is for six-button pads that want 3P and 3K on the triggers. `focus-throw` puts Focus and throw on the fourth column of an 8-button stick and keeps 3P and 3K on the stick clicks. Reset to default is picking `default` (11.6.2); there is no separate reset row.
 
-`PresetOf(layout)` returns the preset whose ten masks all equal the layout's, else Custom (`button_layout.custom`). The **layout name** shown in values is that, or `button_layout.game_layout` when the pad has no Ember layout.
+`PresetOf(layout)` returns the preset whose ten masks all equal the layout's, else Custom (`button_layout.custom`).
+
+**Layout in use** (`LayoutInUse`, `src/ui/ButtonLayoutProfiles.hxx`) is the one answer wherever a layout is called in use: the profile slot that holds exactly what the pad plays (its fight table, bound buttons and extra copies; its stored layout or the game's), else the preset of its stored layout, else none. The **layout name** on Button layout's `layout` row is that profile's or preset's name, else Custom, or `button_layout.game_layout` when the pad has no Ember layout. Every catalog key of the list is in `locales/*.po` under `button_layout.`.
+
+**Profiles.** `PlayerPreferences::layoutProfiles` holds eight slots, Profile 1 to Profile 8, each empty or a `LayoutProfile` (the value a pad's `StoredLayout` holds without its identity). JSON key `layoutProfiles`, an array of `{"slot":0-7,"buttons":[10],"extraButtons":[...]}` plus the bound button keys; an entry with no slot in range, a slot taken already, or no usable table is skipped. A layout is in one slot at most: saving refuses the layout in use while a slot holds it (`button_layout.save_profile_saved`).
 
 **Storage.** `netplay::PlayerPreferences` gains `buttonLayouts`: a list of `{identity, buttons[10], edited}`. `identity` uses the same fields as the saved gameplay controller (3.2); `buttons` are the ten masks in table order; `edited` is the Unix time of the last change. JSON key `buttonLayouts`, an array of objects `{"guid","serial","path","name","buttons":[10 integers],"edited"}`. Add it to `SamePreferences` and to `PlayerPreferences::Valid` (at most 32 entries; every mask a subset of 0xCF0). On load an entry with a wrong length or a mask outside 0xCF0 is dropped and logged; the rest load. Saving a 33rd identity drops the entry with the oldest `edited` (logged). Pure logic lives in a new `src/common/ButtonLayout.hxx`: the table above, presets, `FightName`, `PresetOf`, `Assign` (11.7), `SetMask`, `MissingAttacks` (11.9), `FindLayout`, `UpsertLayout` and `SlotWritePlan` (11.4).
 
@@ -947,8 +957,11 @@ A pure button list would force a stick player to find "the circle named HP" in a
 | 11 | `fn-focus` | as above | `button_layout.focus` | as above | as above | capture, mask 0xA0 |
 | 12 | `fn-red-focus` | as above | `button_layout.red_focus` | as above | as above | capture, mask 0xB0 (LP+MP+MK) |
 | 13 | `edit-button` | `Row` | `button_layout.edit_button` | none | `button_layout.edit_button_detail` | opens capture for a button to edit (11.7), then `button-layout-button` |
-| 14 | `preset` | `Row` with `value` and `choices`, `chosen` = current preset id (none when Custom or no layout) | `button_layout.preset` | layout name (11.3) | `button_layout.preset_detail` | opens the choices modal: `default`, `triggers`, `focus-throw`, each with its label and `_detail` key; picking one applies it at once (choices beat confirmation, as everywhere in the shell) and shows status `button_layout.preset_applied` ({0} = label) |
-| 15 | `remove` | `ConfirmRow`, shown only when the pad has an Ember layout | `button_layout.remove` | none | `button_layout.remove_detail` | confirmation; yes removes the layout (11.4), focus moves to `preset`, status `button_layout.removed` |
+| 14 | `layout` | `Row` with `value` | `button_layout.layout` | layout name (above) | the combined presses of the layout, or what it puts on buttons the pad lacks; then `button_layout.layout_detail` | pushes `button-layout-list` focused on the layout in use |
+| 14b | `save-profile` | `Row` with `value`, disabled while a slot holds the layout in use | `button_layout.save_profile` | the first free slot, the slot holding it, or `button_layout.choose_slot` | `button_layout.save_profile_detail` / `_saved` / `_full` | saves in the first free slot (`button_layout.saved_as`); with every slot used, opens the list on Profile 1 |
+| 15 | `remove` | `ConfirmRow`, shown only when the pad has an Ember layout | `button_layout.remove` | none | `button_layout.remove_detail` | confirmation; yes removes the layout (11.4), focus moves to `layout`, status `button_layout.removed` |
+
+**`button-layout-list`** (its own screen, open only while the layout can be edited; when the gate shuts it returns to Button layout and closes any question it asked). Rows `layout-<preset id>` under `button_layout.ready_made`, then `profile-1` to `profile-8` under `button_layout.profiles` ({0} used of {1}). Each value starts with its state, `button_layout.in_use` or `button_layout.missing_count`, then the combined presses. A on a preset or a saved slot uses it (`button_layout.preset_applied`, or `button_layout.applied_missing` naming the buttons the pad lacks) and returns; A on an empty slot saves the layout in use there. On a saved slot X asks to overwrite it with the layout in use (offered only while no slot holds that) and Y asks to delete it; Keep it is the first button. An answer given after the gate shut changes nothing. The pane lists each action and its button under the row's layout.
 
 **Value of the `fn-` rows:** the names of the listed buttons whose mask equals the row's mask exactly, joined with ", ", in table order; `button_layout.no_button` when none. A button carrying a different mix (LP+MP) appears in no row; the detail pane shows it. Button names by the target pad's resolved prompt brand (`ResolvePrompts(setting, PadXInput, pad.brand)`, 2.4); printed names, not localised:
 
@@ -973,7 +986,8 @@ Stick names come from the bindings SDL makes for a pad with an Ember setup (`Pad
 |---|---|---|---|
 | `test` | nothing | back (11.9) | nothing |
 | `fn-*`, `edit-button` | capture | back | nothing |
-| `preset` | choices modal | back | nothing |
+| `layout` | Layout list | back | nothing |
+| `save-profile` | save, or the list when full | back | nothing |
 | `remove` | confirmation | back | nothing |
 
 When the target is not the gameplay controller, the target pad also drives this screen and `button-layout-button`: the shell passes its d-pad (or left stick past 50%) as Up/Down/Left/Right and its A and B as Select and Back through `menu_.additionalInput`, as wizard summary mode does. The gameplay controller and the keyboard navigate as on any screen. The mouse clicks rows as usual.
@@ -1089,7 +1103,7 @@ At `spdlog::info` unless marked, prefix `Input:`, conventions of section 7. `{la
 | Pad moved slot | `Input: '{name}' id {id} moved from slot {old} to slot {new}; layout written to slot {new}{, during a match}` |
 | Assign | `Input: layout for id {id}: {button} = {short} ({row id})` and, on a swap, `Input: layout for id {id}: {button} = {short} (swap)` |
 | Editor change | `Input: layout for id {id}: {button} = {short} (by hand)` |
-| Preset | `Input: layout for id {id} set to preset {preset id}` |
+| Preset or profile | `Input: layout for id {id} set to preset {preset id}` / `set to profile {1-8}` |
 | Removed | `Input: layout for id {id} removed` |
 | Capture | `Input: layout capture for id {id} {assign {row id} / pick} {took {button} / cancelled ({start/direction/escape/back/timeout/state})}` |
 | Target lost mid-edit | `Input: layout editor: '{name}' id {id} disconnected; editing paused` |

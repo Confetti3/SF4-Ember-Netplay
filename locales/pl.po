@@ -7665,11 +7665,119 @@ msgstr "Zmień jeden przycisk"
 msgid "button_layout.edit_button_detail"
 msgstr "Wybierz i naciśnij przycisk, aby dokładnie wybrać jego ataki. Możesz użyć dowolnej kombinacji lub wyłączyć przycisk."
 
-msgid "button_layout.preset"
-msgstr "Preset"
+msgid "button_layout.layout"
+msgstr "Układ"
 
-msgid "button_layout.preset_detail"
-msgstr "Wybierz gotowy układ. Domyślny to układ samej gry."
+msgid "button_layout.layout_detail"
+msgstr "Wybierz, aby użyć gotowego układu lub jednego z profili albo zapisać ten układ w miejscu na profil."
+
+msgid "button_layout.list_title"
+msgstr "UKŁAD"
+
+msgid "button_layout.save_profile"
+msgstr "Zapisz jako profil"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Zapisuje ten układ w pierwszym wolnym miejscu, {0} ({1}). Inne miejsce wybierz na liście Układ."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Już zapisano jako {0}. Zmień przycisk, aby zapisać inny układ."
+
+msgid "button_layout.save_profile_full"
+msgstr "Wszystkie 8 miejsc jest zajętych. Wybór otwiera listę Układ: wskaż miejsce i wybierz Nadpisz."
+
+msgid "button_layout.choose_slot"
+msgstr "Wybierz miejsce"
+
+msgid "button_layout.ready_made"
+msgstr "Gotowe"
+
+msgid "button_layout.profiles"
+msgstr "Profile: zajęte {0} z {1}"
+
+msgid "button_layout.profile"
+msgstr "Profil {0}"
+
+msgid "button_layout.empty"
+msgstr "Puste"
+
+msgid "button_layout.in_use"
+msgstr "W użyciu"
+
+msgid "button_layout.missing_count"
+msgstr "Brakuje: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "Brak na tym kontrolerze: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, brak na tym kontrolerze"
+
+msgid "button_layout.applied_missing"
+msgstr "Zastosowano. Brak na tym kontrolerze: {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} na {1}"
+
+msgid "button_layout.no_combined"
+msgstr "Brak przycisków łączonych"
+
+msgid "button_layout.each_button"
+msgstr "Co robi każdy przycisk"
+
+msgid "button_layout.saving_stores"
+msgstr "Co zostanie tu zapisane"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Wybór go używa. Gotowych układów nie można zmienić ani usunąć."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Wybór używa: {0}. Nadpisz zastępuje go obecnym układem. Usuń opróżnia miejsce."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} zawiera obecny układ. Usuń opróżnia miejsce."
+
+msgid "button_layout.empty_detail"
+msgstr "Wybór zapisuje tu obecny układ ({0}) wraz z przyciskami Treningu i kopiami dodatkowych przycisków."
+
+msgid "button_layout.use"
+msgstr "Użyj"
+
+msgid "button_layout.save_here"
+msgstr "Zapisz tutaj"
+
+msgid "button_layout.saved_as"
+msgstr "Zapisano jako {0}."
+
+msgid "button_layout.overwrite"
+msgstr "Nadpisz"
+
+msgid "button_layout.delete"
+msgstr "Usuń"
+
+msgid "button_layout.keep_it"
+msgstr "Zostaw"
+
+msgid "button_layout.overwrite_heading"
+msgstr "Nadpisać: {0}?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} będzie zawierać obecny układ ({1}). Dawny układ ({2}) przepadnie. Obecny układ zostaje bez zmian."
+
+msgid "button_layout.delete_heading"
+msgstr "Usunąć: {0}?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) zostanie opróżniony i nie da się go przywrócić. Obecny układ zostaje bez zmian."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) zostanie opróżniony i nie da się go przywrócić. Obecny układ zostaje bez zmian, ale nie jest już zapisany."
+
+msgid "button_layout.overwritten"
+msgstr "{0} zawiera teraz obecny układ."
+
+msgid "button_layout.deleted"
+msgstr "Usunięto: {0}. Miejsce jest puste. Układ zostaje bez zmian."
 
 msgid "button_layout.custom"
 msgstr "Własny"

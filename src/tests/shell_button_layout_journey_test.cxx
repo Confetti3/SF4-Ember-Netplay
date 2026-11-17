@@ -37,12 +37,12 @@ void LayoutAssignPresetReset() {
     Check(Is<commands::SavePreferences>(h.actions.back(), [&](const commands::SavePreferences& s) { return s.preferences.buttonLayouts[0].buttons == assigned.buttons; }),
         "Layout did not reach autosave after applying");
     h.view.preferences = std::get<commands::SavePreferences>(h.actions.back()).preferences; h.view.settingsPending = true; h.Frame(); h.view.settingsPending = false; h.Frame();
-    h.Choose("preset"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
+    h.Choose("layout"); h.Choose("layout-triggers");
     Check(LastLayout(h).buttons == LayoutPresets[1].buttons, "Triggers preset did not apply");
-    h.Choose("preset"); h.Press(MenuInput::Left); h.Press(MenuInput::Select);
+    h.Choose("layout"); h.Choose("layout-default");
     Check(LastLayout(h).buttons == DefaultLayout, "Default preset did not reset");
     h.Choose("remove"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
-    Check(PadIs(h.actions.back(), ControllerRequest::Kind::RemoveLayout) && h.shell.Navigation().Focus() == "preset", "Use game's layout did not remove and focus preset");
+    Check(PadIs(h.actions.back(), ControllerRequest::Kind::RemoveLayout) && h.shell.Navigation().Focus() == "layout", "Use game's layout did not remove and focus Layout");
     h.Press(MenuInput::Back); Check(h.shell.Navigation().Screen() == "player", "Remove left an unwanted missing-attack warning");
     h.Choose("game-buttons"); Check(Is<commands::StartOffline>(h.actions.back()), "Game's button settings did not send StartOffline");
 }
@@ -89,7 +89,7 @@ void LayoutCancelsAndEdges() {
     Check(PadLogHas(h.actions.back(), "assign fn-lp cancelled (state)"), "Disconnect capture lost the original function row");
     h.view.pads = {LayoutPad()}; h.Frame(); Check(h.shell.Navigation().Focus() == "test", "Reconnect did not focus test");
     h.view.canEditPreferences = false; h.Frame();
-    const auto readonly = ButtonLayoutRows(h.view.pads[0], false);
+    const auto readonly = ButtonLayoutRows(h.view.pads[0], h.view.preferences.layoutProfiles, false);
     Check(readonly[0].id == "test" && std::all_of(readonly.begin() + 1, readonly.end(), [](const MenuEntry& row) { return !row.enabled; }), "Read-only rows were editable");
     const auto before = h.actions.size(); h.Choose("fn-lp"); h.view.pads[0].held = {"Y"}; h.Frame();
     Check(h.actions.size() == before, "Read-only screen opened capture");
@@ -161,7 +161,7 @@ void RedFocusAndCaptureRows() {
     h.Choose("fn-red-focus");
     Check(row("fn-red-focus").value == loc::T("button_layout.waiting") && row("fn-red-focus").valueHighlighted && row("fn-red-focus").enabled,
         "Capture did not show the waiting value on its row");
-    Check(!row("fn-lp").enabled && !row("preset").enabled && !row("test").enabled, "Capture did not dim the other rows");
+    Check(!row("fn-lp").enabled && !row("layout").enabled && !row("test").enabled, "Capture did not dim the other rows");
     h.view.pads[0].held = {"RB"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
     Check(LastLayout(h).buttons[5] == 0xB0 && LastLayout(h).buttons[2] == 0x400, "Red Focus did not swap onto R1");
     Check(row("fn-red-focus").value == "R1" && row("fn-red-focus").valueHighlighted && row("fn-lp").enabled, "Assigned row did not flash with its new button");
@@ -205,7 +205,7 @@ void MenuButtonRows() {
     Check(row("menu-confirm").value == "Square", "Menu confirm row does not show its binding");
     h.Choose("menu-back"); h.view.pads[0].held = {"X"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
     Check(LastLayout(h).bound[MenuBackButton] == -1 && tone == Tone::Error, "Menu back took the bound Menu confirm button");
-    h.Choose("preset"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
+    h.Choose("layout"); h.Choose("layout-triggers");
     Check(LastLayout(h).buttons == LayoutPresets[1].buttons && LastLayout(h).bound[MenuConfirmButton] == 2, "A preset dropped the menu binding");
     // A target pad that is not the gameplay controller selects with its bound button.
     h.view.pads[0].gameplay = false; h.Frame(); h.FocusOn("test");
@@ -251,7 +251,7 @@ void ExtraButtonRows() {
     h.view.pads[0].held = {"touchpad"}; h.Frame();
     Check(row("extra-touchpad").valueHighlighted, "Holding the touchpad did not light its row");
     h.view.pads[0].held.clear(); h.Frame();
-    h.Choose("preset"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
+    h.Choose("layout"); h.Choose("layout-triggers");
     Check(LastLayout(h).buttons == LayoutPresets[1].buttons && LastLayout(h).extras[0] == 2, "A preset dropped the touchpad copy");
     h.Choose("extra-touchpad"); for (int i = 0; i < 3; ++i) h.Press(MenuInput::Left); h.Press(MenuInput::Select);
     Check(LastLayout(h).extras == NoExtraCopies && row("extra-touchpad").value == loc::T("common.off"), "Off did not clear the touchpad copy");
@@ -309,7 +309,7 @@ void TrainingButtonRows() {
     Check(LastLayout(h).bound[TrainingPlayButton] == -1 && tone == Tone::Error, "Play took the Record button");
     press("training-play", "LS");
     Check(training(LastLayout(h).bound) == std::make_pair(9, 8), "Play did not bind the left stick click");
-    h.Choose("preset"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
+    h.Choose("layout"); h.Choose("layout-triggers");
     Check(LastLayout(h).buttons == LayoutPresets[1].buttons && training(LastLayout(h).bound) == std::make_pair(9, 8), "A preset dropped the Training buttons");
     // With Record on R3 and Play on LS the controls button takes any other button, never theirs.
     press("training-controls", "RS");
@@ -333,6 +333,86 @@ void TrainingButtonRows() {
     Check(LastLayout(h).bound[TrainingControlsButton] == BoundAuto, "Clear changed the Training controls button");
     SetMenuEntriesProbe({}); SetMenuStatusProbe({});
 }
+// Layout profiles: Save as profile fills the first free slot, the Layout list
+// uses a preset or a profile and saves into an empty slot, one row at most is
+// in use and a layout is in one slot at most, X overwrites and Y deletes after
+// a question that starts on Keep it and is void once editing stops, a layout
+// the pad lacks buttons for applies and says which, and the list closes when
+// editing does.
+void LayoutProfileJourney() {
+    Harness h; Prepare(h); std::vector<MenuEntry> rows;
+    SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r) { rows = r; });
+    const auto row = [&](const std::string& id) {
+        const auto at = std::find_if(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == id; });
+        Check(at != rows.end(), "Layout profile row missing"); return *at;
+    };
+    // The autosave the shell sends, taken back as the runtime would.
+    const auto saved = [&] {
+        h.Wait(.5f);
+        Check(Is<commands::SavePreferences>(h.actions.back()), "Profile change did not autosave");
+        h.view.preferences = std::get<commands::SavePreferences>(h.actions.back()).preferences; h.Frame();
+        return h.view.preferences.layoutProfiles;
+    };
+    const LayoutProfile game{DefaultLayout, DefaultBoundButtons, NoExtraCopies};
+    h.Choose("save-profile");
+    Check(saved()[0] == game, "Save as profile did not fill Profile 1 with the layout in use");
+    Check(!row("save-profile").enabled && row("save-profile").detail.find(loc::Tf("button_layout.profile", "1")) != std::string::npos,
+        "Save as profile did not say the layout is saved already");
+    h.Choose("layout"); h.Choose("layout-triggers");
+    Check(LastLayout(h).buttons == LayoutPresets[1].buttons && h.shell.Navigation().Screen() == "button-layout" && h.shell.Navigation().Focus() == "layout",
+        "A ready-made layout from the list did not apply and return to Layout");
+    saved(); h.Choose("layout"); h.Choose("profile-3");
+    Check(saved()[2] == LayoutProfile{LayoutPresets[1].buttons}, "Save here did not store the layout in use in Profile 3");
+    Check(row("layout").value == loc::Tf("button_layout.profile", "3"), "The Layout row does not name the profile in use");
+    h.Choose("layout"); Check(h.shell.Navigation().Focus() == "profile-3", "The list did not open on the profile in use");
+    Check(row("profile-3").value.find(loc::T("button_layout.in_use")) == 0 && row("profile-2").value == loc::T("button_layout.empty"), "List rows do not say In use and Empty");
+    h.Choose("profile-1");
+    Check(LastLayout(h).buttons == DefaultLayout && LastLayout(h).bound == DefaultBoundButtons, "Profile 1 did not apply");
+    // Default and Profile 1 hold this layout: only the profile is in use.
+    const auto inUse = [&](const std::string& id) { return row(id).value.find(loc::T("button_layout.in_use")) == 0; };
+    saved(); h.Choose("layout");
+    Check(h.shell.Navigation().Focus() == "profile-1" && inUse("profile-1") && !inUse("layout-default"), "Two rows say In use");
+    // While a slot holds the layout in use no other slot takes it: X is off and Save here refuses.
+    h.FocusOn("profile-3"); h.Press(MenuInput::Fighter); Check(!ImGui::GetTopMostPopupModal(), "X saved the layout in use in a second slot");
+    h.Choose("profile-2");
+    Check(h.shell.Navigation().Screen() == "button-layout-list" && row("profile-2").value == loc::T("button_layout.empty"), "Save here saved the layout in use in a second slot");
+    // Y asks first, then empties the slot; Default is then the layout in use.
+    h.FocusOn("profile-1"); h.Press(MenuInput::Options); Check(ImGui::GetTopMostPopupModal(), "Y did not ask before deleting");
+    h.Press(MenuInput::Right); h.Press(MenuInput::Select);
+    Check(!saved()[0] && h.shell.Navigation().Focus() == "profile-1" && row("profile-1").value == loc::T("button_layout.empty") && inUse("layout-default"),
+        "Delete did not empty Profile 1");
+    // X: the question starts on Keep it, which writes nothing; Right then Select overwrites.
+    h.FocusOn("profile-3");
+    h.Press(MenuInput::Fighter); Check(ImGui::GetTopMostPopupModal(), "X did not ask before overwriting");
+    const auto before = h.actions.size(); h.Press(MenuInput::Select); h.Wait(.5f);
+    Check(h.actions.size() == before && !ImGui::GetTopMostPopupModal(), "Keep it changed the profile");
+    h.Press(MenuInput::Fighter); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
+    Check(saved()[2] == game && inUse("profile-3"), "Overwrite did not store the layout in use");
+    // A Delete answered once the main menu is left writes nothing: the question closes with the list.
+    h.Press(MenuInput::Options); Check(ImGui::GetTopMostPopupModal(), "Y did not ask before deleting");
+    const auto asked = h.actions.size();
+    h.view.atMainMenu = false; h.Press(MenuInput::Right); h.Press(MenuInput::Select); h.Wait(.5f);
+    Check(std::none_of(h.actions.begin() + asked, h.actions.end(), [](const auto& a) { return Is<commands::SavePreferences>(a) || Is<commands::RoomSettings>(a); }),
+        "A Delete answered outside the main menu saved");
+    h.view.atMainMenu = true; h.Frame(); h.Choose("layout");
+    Check(inUse("profile-3"), "A Delete answered outside the main menu emptied the slot");
+    // A layout needing buttons the pad lacks applies anyway and names them.
+    h.view.pads[0].has[8] = h.view.pads[0].has[9] = false; h.Frame();
+    Check(row("layout-focus-throw").value.find(loc::Tf("button_layout.missing_count", "2")) == 0, "The list does not count the missing buttons");
+    h.Choose("layout-focus-throw");
+    Check(LastLayout(h).buttons == LayoutPresets[2].buttons, "A layout needing missing buttons was refused");
+    Check(row("layout").detail.find(loc::Tf("button_layout.not_on_pad", "L3 (" + std::string(loc::T("pad_setup.step.3p")) + "), R3 (" + loc::T("pad_setup.step.3k") + ")")) == 0,
+        "The Layout row does not name the buttons the pad lacks");
+    // With every slot used, Save as profile opens the list on Profile 1.
+    saved(); h.view.preferences.layoutProfiles.fill(game); h.Frame();
+    h.Choose("save-profile");
+    Check(h.shell.Navigation().Screen() == "button-layout-list" && h.shell.Navigation().Focus() == "profile-1", "A full Save as profile did not open the list to overwrite");
+    // The edit gate closes the list and every profile row says why.
+    h.view.atMainMenu = false; h.Frame(); h.Frame();
+    Check(h.shell.Navigation().Screen() == "button-layout" && !row("layout").enabled && !row("save-profile").enabled &&
+        row("layout").detail == loc::T("settings.leave_room_to_edit"), "The list stayed open or the profile rows stayed editable outside the main menu");
+    SetMenuEntriesProbe({});
+}
 }
 // Preferences that cannot be sent end in Save failed, never in Saving... for good.
 void InvalidPreferencesSaveFailed() {
@@ -346,4 +426,4 @@ void InvalidPreferencesSaveFailed() {
     Check(PadLogHas(h.actions.back(), "settings not saved: invalid display name length"), "The invalid check was not logged");
     SetMenuStatusProbe({});
 }
-void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); InvalidPreferencesSaveFailed(); }
+void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); LayoutProfileJourney(); InvalidPreferencesSaveFailed(); }

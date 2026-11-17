@@ -1,5 +1,5 @@
 #pragma once
-#include "../ui/ButtonLayoutScreen.hxx"
+#include "../ui/ButtonLayoutProfiles.hxx"
 #include "../ui/ControllersScreen.hxx"
 namespace {
 template<class Draw, class Page>
@@ -14,7 +14,7 @@ void ShootButtonLayout(sf4e::ui::ApplicationShell& shell, sf4e::ui::ShellView& v
     view.inputDevice.type = input::PadXInput; view.gameplayBrand = view.promptBrand = pad.brand;
     view.preferences.buttonLayouts.clear();
     const auto open = [&] { page("player"); draw(); shell.Navigation().Focus("controls", PlayerControllerRows(view.preferences, pad.name, input::PadXInput, pad.brand, view.pads, false, true, true, true)); draw(nullptr, MenuInput::Select, 1); draw(); };
-    const auto focus = [&](const char* id) { draw(); const auto& target = view.pads[0]; shell.Navigation().Focus(id, ButtonLayoutRows(target, true)); draw(); };
+    const auto focus = [&](const char* id) { draw(); const auto& target = view.pads[0]; shell.Navigation().Focus(id, ButtonLayoutRows(target, view.preferences.layoutProfiles, true)); draw(); };
     open();
     view.pads[0].brand = view.gameplayBrand = {Brand::Xbox}; view.pads[0].picture = "controller_xboxseries"; view.pads[0].name = "Xbox Series controller";
     draw("button-layout-xbox"); view.pads[0] = pad; view.gameplayBrand = pad.brand; draw("button-layout-ps5");

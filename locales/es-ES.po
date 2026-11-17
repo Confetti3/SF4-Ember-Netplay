@@ -7665,11 +7665,119 @@ msgstr "Cambiar un botón"
 msgid "button_layout.edit_button_detail"
 msgstr "Selecciona y pulsa un botón para elegir exactamente sus ataques. Puedes usar cualquier combinación o desactivar el botón."
 
-msgid "button_layout.preset"
-msgstr "Preajuste"
+msgid "button_layout.layout"
+msgstr "Distribución"
 
-msgid "button_layout.preset_detail"
-msgstr "Selecciona una distribución preparada. Predeterminada es la distribución del juego."
+msgid "button_layout.layout_detail"
+msgstr "Selecciona para elegir una distribución preparada o uno de tus perfiles, o para guardar esta distribución en un espacio de perfil."
+
+msgid "button_layout.list_title"
+msgstr "DISTRIBUCIÓN"
+
+msgid "button_layout.save_profile"
+msgstr "Guardar como perfil"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Guarda esta distribución en el primer espacio libre, {0} ({1}). Para otro espacio, elígelo en la lista Distribución."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Ya está guardada como {0}. Cambia un botón para guardar otra distribución."
+
+msgid "button_layout.save_profile_full"
+msgstr "Los 8 espacios están ocupados. Seleccionar abre la lista Distribución: elige un espacio y luego Sobrescribir."
+
+msgid "button_layout.choose_slot"
+msgstr "Elegir un espacio"
+
+msgid "button_layout.ready_made"
+msgstr "Preparadas"
+
+msgid "button_layout.profiles"
+msgstr "Perfiles: {0} de {1} ocupados"
+
+msgid "button_layout.profile"
+msgstr "Perfil {0}"
+
+msgid "button_layout.empty"
+msgstr "Vacío"
+
+msgid "button_layout.in_use"
+msgstr "En uso"
+
+msgid "button_layout.missing_count"
+msgstr "Faltan: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "No está en este mando: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, no está en este mando"
+
+msgid "button_layout.applied_missing"
+msgstr "Aplicada. No está en este mando: {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} en {1}"
+
+msgid "button_layout.no_combined"
+msgstr "Sin botones combinados"
+
+msgid "button_layout.each_button"
+msgstr "Qué hace cada botón"
+
+msgid "button_layout.saving_stores"
+msgstr "Qué se guarda aquí"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Seleccionar la usa. Las distribuciones preparadas no se pueden cambiar ni borrar."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Seleccionar usa {0}. Sobrescribir lo reemplaza con tu distribución actual. Borrar vacía el espacio."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} tiene tu distribución actual. Borrar vacía el espacio."
+
+msgid "button_layout.empty_detail"
+msgstr "Seleccionar guarda aquí tu distribución actual ({0}), con sus botones de Entrenamiento y las copias de botones extra."
+
+msgid "button_layout.use"
+msgstr "Usar"
+
+msgid "button_layout.save_here"
+msgstr "Guardar aquí"
+
+msgid "button_layout.saved_as"
+msgstr "Guardada como {0}."
+
+msgid "button_layout.overwrite"
+msgstr "Sobrescribir"
+
+msgid "button_layout.delete"
+msgstr "Borrar"
+
+msgid "button_layout.keep_it"
+msgstr "Conservarlo"
+
+msgid "button_layout.overwrite_heading"
+msgstr "¿Sobrescribir {0}?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} tendrá tu distribución actual ({1}). Su distribución anterior ({2}) se pierde. Tu distribución actual se queda como está."
+
+msgid "button_layout.delete_heading"
+msgstr "¿Borrar {0}?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) se vacía y no se puede recuperar. Tu distribución actual se queda como está."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) se vacía y no se puede recuperar. Tu distribución actual se queda como está, pero ya no está guardada."
+
+msgid "button_layout.overwritten"
+msgstr "{0} ahora tiene tu distribución actual."
+
+msgid "button_layout.deleted"
+msgstr "{0} borrado. El espacio está vacío. Tu distribución se queda como está."
 
 msgid "button_layout.custom"
 msgstr "Personalizada"

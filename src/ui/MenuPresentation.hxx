@@ -12,7 +12,7 @@ inline const char* MenuScreenName(const std::string& screen) {
     // lists, so add a new screen there too.
     const std::pair<const char*,const char*> names[]={
         {"home",loc::T("screen.home")},{"welcome",loc::T("welcome.title")},{"online",loc::T("screen.online")},{"selection",loc::T("screen.selection")},
-        {"button-layout",loc::T("player.button_layout")},{"button-layout-button",loc::T("button_layout.edit_button")},
+        {"button-layout",loc::T("player.button_layout")},{"button-layout-button",loc::T("button_layout.edit_button")},{"button-layout-list",loc::T("button_layout.layout")},
         {"player",loc::T("screen.player")},{"controllers",loc::T("player.controllers")},
         {"main-character",loc::T("screen.main_character")},{"about",loc::T("screen.about")},
         {"profile",loc::T("home.profile")},{"card",loc::T("profile.tab.card")},{"card-edit",loc::T("card.edit")},{"fighters",loc::T("profile.tab.fighters")},{"friends",loc::T("profile.tab.friends")},{"awards",loc::T("screen.awards")},

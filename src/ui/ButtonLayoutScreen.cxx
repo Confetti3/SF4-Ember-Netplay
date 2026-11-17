@@ -1,4 +1,5 @@
 #include "ButtonLayoutScreen.hxx"
+#include "ButtonLayoutProfiles.hxx"
 #include "GameMenu.hxx"
 #include "TextPill.hxx"
 
@@ -92,7 +93,7 @@ MenuEntry ExtraButtonRow(const PadView& pad, unsigned extra, bool enabled, const
     return row;
 }
 }
-std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, bool editable, const LayoutRowMarks& marks) {
+std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, const LayoutProfiles& profiles, bool editable, const LayoutRowMarks& marks) {
     std::vector<MenuEntry> rows;
     const bool absent = pad.state == RowState::Absent;
     const bool setup = pad.state == RowState::GameRead || pad.state == RowState::Unmapped;
@@ -136,11 +137,8 @@ std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, bool editable, const
     for (unsigned extra = 0; extra < ExtraCount; ++extra)
         if (pad.hasExtras[extra]) rows.push_back(ExtraButtonRow(pad, extra, editable && !absent, unavailable));
     rows.push_back(Row("edit-button", loc::T("button_layout.edit_button"), editable && !absent ? loc::T("button_layout.edit_button_detail") : unavailable, editable && !absent));
-    auto preset = Row("preset", loc::T("button_layout.preset"), editable && !absent ? loc::T("button_layout.preset_detail") : unavailable, editable && !absent);
-    preset.value = LayoutName(pad.layout);
-    if (pad.layout) if (const auto* current = PresetOf(*pad.layout)) preset.chosen = current->id;
-    for (const auto& choice : LayoutPresets) preset.choices.push_back({choice.id, loc::T(choice.key), loc::T(choice.detailKey)});
-    rows.push_back(std::move(preset));
+    rows.push_back(LayoutRow(pad, profiles, editable && !absent, unavailable));
+    rows.push_back(SaveProfileRow(pad, profiles, editable && !absent, unavailable));
     if (editable && !absent && pad.layout) rows.push_back(ConfirmRow("remove", loc::T("button_layout.remove"), loc::T("button_layout.remove_detail")));
     Mark(rows, marks);
     return rows;

@@ -7277,11 +7277,119 @@ msgstr "Change one button"
 msgid "button_layout.edit_button_detail"
 msgstr "Select, then press a button to choose exactly which attacks it does. Use it for any mix of attacks, or to turn a button off."
 
-msgid "button_layout.preset"
-msgstr "Preset"
+msgid "button_layout.layout"
+msgstr "Layout"
 
-msgid "button_layout.preset_detail"
-msgstr "Select to use a ready-made layout. Default is the game's own layout."
+msgid "button_layout.layout_detail"
+msgstr "Select to pick a ready-made layout or one of your profiles, or to save this layout in a profile slot."
+
+msgid "button_layout.list_title"
+msgstr "LAYOUT"
+
+msgid "button_layout.save_profile"
+msgstr "Save as profile"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Saves this layout in the first free slot, {0} ({1}). For another slot, pick it in the Layout list."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Already saved as {0}. Change a button to save a different layout."
+
+msgid "button_layout.save_profile_full"
+msgstr "All 8 slots are used. Select opens the Layout list: pick a slot and choose Overwrite."
+
+msgid "button_layout.choose_slot"
+msgstr "Choose a slot"
+
+msgid "button_layout.ready_made"
+msgstr "Ready-made"
+
+msgid "button_layout.profiles"
+msgstr "Profiles: {0} of {1} used"
+
+msgid "button_layout.profile"
+msgstr "Profile {0}"
+
+msgid "button_layout.empty"
+msgstr "Empty"
+
+msgid "button_layout.in_use"
+msgstr "In use"
+
+msgid "button_layout.missing_count"
+msgstr "Missing: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "Not on this pad: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, not on this pad"
+
+msgid "button_layout.applied_missing"
+msgstr "Applied. Not on this pad: {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} on {1}"
+
+msgid "button_layout.no_combined"
+msgstr "No combined buttons"
+
+msgid "button_layout.each_button"
+msgstr "What each button does"
+
+msgid "button_layout.saving_stores"
+msgstr "What saving here stores"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Select uses it. Ready-made layouts cannot be changed or deleted."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Select uses {0}. Overwrite replaces it with your current layout. Delete empties the slot."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} holds your current layout. Delete empties the slot."
+
+msgid "button_layout.empty_detail"
+msgstr "Select saves your current layout here ({0}), with its Training buttons and extra button copies."
+
+msgid "button_layout.use"
+msgstr "Use"
+
+msgid "button_layout.save_here"
+msgstr "Save here"
+
+msgid "button_layout.saved_as"
+msgstr "Saved as {0}."
+
+msgid "button_layout.overwrite"
+msgstr "Overwrite"
+
+msgid "button_layout.delete"
+msgstr "Delete"
+
+msgid "button_layout.keep_it"
+msgstr "Keep it"
+
+msgid "button_layout.overwrite_heading"
+msgstr "Overwrite {0}?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} will hold your current layout ({1}). Its old layout ({2}) is lost. Your current layout stays as it is."
+
+msgid "button_layout.delete_heading"
+msgstr "Delete {0}?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) is emptied and cannot be brought back. Your current layout stays as it is."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) is emptied and cannot be brought back. Your current layout stays as it is, but it is no longer saved."
+
+msgid "button_layout.overwritten"
+msgstr "{0} now holds your current layout."
+
+msgid "button_layout.deleted"
+msgstr "Deleted {0}. The slot is empty. Your layout stays as it is."
 
 msgid "button_layout.custom"
 msgstr "Custom"
