@@ -308,6 +308,8 @@ struct PlayerPreferences {
     bool controllerLayer = true;
     std::map<std::string, std::string> controllerMappings;
     std::vector<gamepads::StoredLayout> buttonLayouts;
+    // Layouts saved to use again on any controller (Button layout's Layout list).
+    gamepads::LayoutProfiles layoutProfiles;
     // A match this PC only watches is recorded too, like one it plays
     // (sf4e__UserApp.cxx: StartMatchFromLobby).
     bool recordWatched = true;
@@ -344,14 +346,14 @@ struct PlayerPreferences {
     bool sendProblemReports = false;
     float interfaceScale = 1.f;
     // Takes `from`'s settings a room leaves open, as they change nothing about
-    // play: the button layouts, the room board's layout, the chat filter, fight
+    // play: the button layouts and layout profiles, the room board's layout, the chat filter, fight
     // chat, the watched game's picture and a stream PC's locked table, which the board's grips,
     // Hide and Show, More…, Lock the stream and Settings › Interface › Room layout change in a room
     // (commands::RoomSettings). The shell sends these alone while a room
     // locks the rest (OnlyRoomSettingsChanged), and the runtime saves these
     // alone then (SaveRoomSettings), both while netplay::RoomSettingsOpen holds.
     void CopyRoomSettings(const PlayerPreferences& from) {
-        buttonLayouts = from.buttonLayouts;
+        buttonLayouts = from.buttonLayouts; layoutProfiles = from.layoutProfiles;
         roomColumn = from.roomColumn; roomSplit = from.roomSplit;
         roomShowMembers = from.roomShowMembers; roomShowChat = from.roomShowChat; roomTableGrid = from.roomTableGrid;
         roomCharacterPictures = from.roomCharacterPictures; chatFilter = from.chatFilter; chatResults = from.chatResults; fightChat = from.fightChat;
@@ -407,6 +409,7 @@ struct PlayerPreferences {
             if (!gamepads::ValidBoundButtons(layout.bound)) return "button layout " + std::to_string(i) + ": bound buttons";
             if (!gamepads::ValidExtraCopies(layout.extras)) return "button layout " + std::to_string(i) + ": extra copies";
         }
+        if (!gamepads::ValidProfiles(layoutProfiles)) return "layout profiles";
         if (!gamepads::Valid(buttonPrompts)) return "button prompts";
         if (displayName.empty() || displayName.size() >= 32) return "display name length";
         if (mainFighter<0 || mainFighter>=selection::FighterCount || inputDelay < MinimumInputDelay || inputDelay > MaximumInputDelay || autoDelayStyle < 0 || autoDelayStyle >= AutoDelayStyles) return "main fighter or delay";

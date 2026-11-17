@@ -103,6 +103,9 @@ static void LayoutEntryStates() {
     CHECK(LayoutButtonNames(pad, ButtonPrompts::Nintendo)[0] == "B");
     netplay::PlayerPreferences a, b; a.buttonLayouts = b.buttonLayouts = {{{DefaultLayout}, pad.identity, 1}};
     CHECK(SamePreferences(a, b)); b.buttonLayouts[0].buttons[0] = 0; CHECK(!SamePreferences(a, b) && OnlyRoomSettingsChanged(a, b));
+    // A saved profile is a room setting too: a room sends it and keeps it.
+    a = b; b.layoutProfiles[2] = LayoutProfile{}; CHECK(!SamePreferences(a, b) && OnlyRoomSettingsChanged(a, b));
+    a.CopyRoomSettings(b); CHECK(a.layoutProfiles == b.layoutProfiles);
 }
 static void Held() {
     State state;

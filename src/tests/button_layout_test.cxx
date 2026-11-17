@@ -62,6 +62,8 @@ static void Persistence() {
     sf4e::netplay::PlayerPreferences prefs; prefs.buttonLayouts = original; CHECK(prefs.Valid());
     prefs.buttonLayouts[0].buttons[0] = 0x1000; CHECK(!prefs.Valid());
     prefs.buttonLayouts.assign(33, original[0]); CHECK(!prefs.Valid());
+    prefs.buttonLayouts = original; prefs.layoutProfiles[1] = LayoutProfile{}; CHECK(prefs.Valid());
+    prefs.layoutProfiles[1]->bound[TrainingPlayButton] = 12; CHECK(!prefs.Valid());
     auto pad = PadOf(1); pad.guid = "bluetooth"; CHECK(FindLayout(original, pad, {pad}).index == 0);
     auto port = original; port[0].identity.serial.clear(); pad = port[0].identity; CHECK(FindLayout(port, pad, {pad}).index == 0);
     pad.path = "new-port"; CHECK(FindLayout(port, pad, {pad}).byGuid);

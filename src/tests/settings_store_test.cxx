@@ -469,6 +469,11 @@ static void ControllerLayerRoundTrip(const Path& root) {
     CHECK(store.LoadLauncher(saved, error));
     CHECK(sf4e::gamepads::ReadLayouts(saved, [](unsigned, sf4e::gamepads::LayoutLoadError) {}) == layouts);
     CHECK(store.LoadOverlay(saved, error) && !saved.contains("buttonLayouts"));
+    sf4e::gamepads::LayoutProfiles profiles; profiles[4] = sf4e::gamepads::LayoutProfile{sf4e::gamepads::LayoutPresets[1].buttons};
+    CHECK(store.SaveLauncher({{"layoutProfiles", sf4e::gamepads::ProfilesToJson(profiles)}}, error));
+    CHECK(store.LoadLauncher(saved, error) && sf4e::gamepads::ReadProfiles(saved) == profiles);
+    CHECK(Json::parse(Read(root / L"controller-layer" / L"settings.json"))["netplay"].contains("layoutProfiles"));
+    CHECK(store.LoadOverlay(saved, error) && !saved.contains("layoutProfiles"));
     CHECK(store.SaveLauncher({{"controllerLayer", false}, {"controllerMappings", Json::object()}}, error));
     CHECK(store.LoadOverlay(saved, error) && saved["controllerLayer"] == false);
     CHECK(store.LoadLauncher(saved, error) && saved["controllerMappings"].empty());
