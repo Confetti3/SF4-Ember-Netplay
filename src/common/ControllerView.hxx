@@ -78,9 +78,11 @@ struct PadView {
     // The extra buttons the pad reports and what each copies.
     ListedExtras hasExtras{};
     ExtraCopies extras = NoExtraCopies;
+    // The system buttons' fight functions in the stored layout (LayoutProfile::system).
+    SystemFights system{};
 };
 // The layout a pad plays with now.
-inline LayoutProfile CurrentLayout(const PadView& pad) { return {pad.table, pad.bound, pad.extras}; }
+inline LayoutProfile CurrentLayout(const PadView& pad) { return {pad.table, pad.bound, pad.extras, pad.system}; }
 // The buttons that confirm and go back for a pad the layer serves with these
 // bindings: it reads no game tables, so A and B unless bound (input::ResolveMenuButtons).
 inline input::MenuButtons LayerMenuButtons(const BoundButtons& bound, const ListedButtons& has) {
@@ -104,6 +106,7 @@ struct PadFrame {
     BoundButtons bound = DefaultBoundButtons;
     ListedExtras hasExtras{};
     ExtraCopies extras = NoExtraCopies;
+    SystemFights system{};
 };
 struct NativeController {
     int index;

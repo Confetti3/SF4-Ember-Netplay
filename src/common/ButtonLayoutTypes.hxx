@@ -119,18 +119,33 @@ inline ButtonLayout TrainingTable(ButtonLayout table, const BoundButtons& stored
             table[bound[action]] = 0;
     return table;
 }
-// A layout as the player saved it: the fight table, the bound buttons and the
-// extra button copies. A pad's layout (StoredLayout) and a profile slot of
-// Button layout's Layout list each hold one.
+// The pad's own system buttons that can carry a fight function, as the game's
+// button screen lets them: each with its key in a saved layout and its bit in
+// the game's fight table, where the game keeps its own function for it
+// (0x2000 for View). The game's menus read the menu table, so they keep it.
+enum SystemButton : unsigned { ViewButton, SystemButtonCount };
+struct SystemButtonInfo { const char* json; unsigned bit; };
+constexpr std::array<SystemButtonInfo, SystemButtonCount> SystemButtons = {{{"viewFight", 8}}};
+// Each system button's fight function; none keeps the game's own in fights.
+using SystemFights = std::array<std::optional<std::uint32_t>, SystemButtonCount>;
+inline bool ValidSystemFights(const SystemFights& system) {
+    return std::all_of(system.begin(), system.end(), [](const std::optional<std::uint32_t>& mask) { return !mask || !(*mask & ~FightMask); });
+}
+// A layout as the player saved it: the fight table, the bound buttons, the
+// extra button copies and the system buttons' fight functions. A pad's layout
+// (StoredLayout) and a profile slot of Button layout's Layout list each hold one.
 struct LayoutProfile {
     ButtonLayout buttons = DefaultLayout;
     BoundButtons bound = DefaultBoundButtons;
     ExtraCopies extras = NoExtraCopies;
-    bool operator==(const LayoutProfile& other) const { return buttons == other.buttons && bound == other.bound && extras == other.extras; }
+    SystemFights system{};
+    bool operator==(const LayoutProfile& other) const {
+        return buttons == other.buttons && bound == other.bound && extras == other.extras && system == other.system;
+    }
     bool operator!=(const LayoutProfile& other) const { return !(*this == other); }
 };
 inline bool ValidProfile(const LayoutProfile& profile) {
-    return ValidLayout(profile.buttons) && ValidBoundButtons(profile.bound) && ValidExtraCopies(profile.extras);
+    return ValidLayout(profile.buttons) && ValidBoundButtons(profile.bound) && ValidExtraCopies(profile.extras) && ValidSystemFights(profile.system);
 }
 // The layout of one pad, and when it was last edited.
 struct StoredLayout : LayoutProfile {

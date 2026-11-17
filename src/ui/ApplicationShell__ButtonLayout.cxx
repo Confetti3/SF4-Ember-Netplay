@@ -106,7 +106,7 @@ bool ApplicationShell::ChangeLayout(const PadView& pad, const std::optional<Layo
     commands::Pad action; action.generation = view.session.generation;
     action.padAction.kind = layout ? ControllerRequest::Kind::Layout : ControllerRequest::Kind::RemoveLayout;
     action.padAction.id = pad.id; action.padAction.buttons = sent.buttons; action.padAction.bound = sent.bound;
-    action.padAction.extras = sent.extras; action.padAction.log = log;
+    action.padAction.extras = sent.extras; action.padAction.system = sent.system; action.padAction.log = log;
     if (!submit(std::move(action))) { error_ = loc::T("error.queue_failed"); return false; }
     if (layout) UpsertLayout(preferences_.buttonLayouts, {*layout, pad.identity, static_cast<std::int64_t>(std::time(nullptr))});
     else RemoveLayout(preferences_.buttonLayouts, pad.identity);
@@ -249,6 +249,7 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
     pad.layout = stored.index ? std::make_optional(preferences_.buttonLayouts[*stored.index].buttons) : std::nullopt;
     pad.bound = stored.index ? preferences_.buttonLayouts[*stored.index].bound : DefaultBoundButtons;
     pad.extras = stored.index ? preferences_.buttonLayouts[*stored.index].extras : NoExtraCopies;
+    pad.system = stored.index ? preferences_.buttonLayouts[*stored.index].system : SystemFights{};
     if (pad.layout) pad.table = *pad.layout;
     pad.buttonNames = LayoutButtonNames(pad, preferences_.buttonPrompts);
     if (absent) pad.held.clear();

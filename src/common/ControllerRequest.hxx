@@ -10,6 +10,7 @@ struct ControllerRequest {
     ButtonLayout buttons = DefaultLayout;
     BoundButtons bound = DefaultBoundButtons;
     ExtraCopies extras = NoExtraCopies;
+    SystemFights system{};
     std::string log;
 };
 } }
