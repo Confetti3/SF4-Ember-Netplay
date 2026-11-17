@@ -419,6 +419,9 @@ namespace sf4e {
 		// The WIN this result brings up may restart the battle in place: the
 		// table offers instant rematches and the result leaves its set open.
 		bool RematchInPlaceOffered(room::MatchResult result);
+		// The game this PC plays or watches now: the entered battle and the
+		// games played in place before it.
+		room::GameRef CurrentGame();
 		// The room has committed the end of the current match (any result).
 		// Notices about losing that match's stream or peer are moot then.
 		bool IsRuntimeMatchEndCommitted();

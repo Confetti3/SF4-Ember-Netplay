@@ -34,6 +34,8 @@ namespace sf4e {
             // started, plus each game the stream has shown ending in place
             // (see HudScore and CountWatchedGame).
             std::uint32_t watchedScore[2] = { 0, 0 };
+            // The games that win a set at the watched table (room::SetGoal), 0 for none.
+            std::uint32_t watchedGoal = 0;
             bool watchedScoreKnown = false;
             bool spectating = false;
         };

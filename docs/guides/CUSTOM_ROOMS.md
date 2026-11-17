@@ -146,7 +146,14 @@ After a game you fought, Ember asks over the WIN screen for ten seconds:
 **Back to room** (B). Rematch is your Ready, so when both of you choose it the
 next game starts without a stop on the board; the WIN screen waits while
 either of you is still being asked, so an answer in the last second counts; while someone waits in the queue
-after a set there is no Rematch. **Back to room** keeps your seat, not ready,
+after a set there is no Rematch. When a set ends with nobody waiting and the
+next set would seat you both as you sat, Rematch starts that set at 0 - 0 in the
+same battle, as a game inside a set does, with no trip to the room and no VS
+load. A member who queues over that WIN takes it back (the set ends as usual);
+one who queues once the next set has started sits at that set's end. A
+tournament table, an Arcade or King room, **Both rotate** after the right-side
+player wins (the sides would swap), or a changed fighter or Ultra goes back to
+the room as before. **Back to room** keeps your seat, not ready,
 so a B pressed through the WIN costs nothing; you leave a seat only with Leave
 seat. No answer keeps the seat inside a set; after a set it gives the seat up,
 so whoever waits gets it, unless the table's rotation keeps you there (the

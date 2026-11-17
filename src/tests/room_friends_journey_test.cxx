@@ -262,7 +262,7 @@ struct Rematches {
   }
  }
  void Plays() { j.h.view.session.match = netplay::MatchState::Playing; j.h.view.atMainMenu = false; t.phase = room::TablePhase::Playing; j.h.view.matchResult = false; }
- void Win() { j.h.view.foughtGame = {0, t.matchGeneration, room::MatchResult::P1Win}; j.h.view.matchResult = true; j.h.open = true; j.h.Frame(); }
+ void Win() { j.h.view.foughtGame = {0,{t.matchGeneration,j.h.view.gamesInPlace}, room::MatchResult::P1Win}; j.h.view.matchResult = true; j.h.open = true; j.h.Frame(); }
  void OnInPlace() { j.h.view.matchResult = false; ++j.h.view.gamesInPlace; }
  void Over() { j.h.view.matchResult = false; j.h.view.session.match = netplay::MatchState::PostMatch; j.h.view.atMainMenu = true; t.phase = room::TablePhase::Waiting; j.h.open = true; }
 };

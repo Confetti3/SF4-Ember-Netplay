@@ -91,15 +91,16 @@ static void LostReads() {
 // One read is due at once, for the start; a set this PC fought ended adds two,
 // 8 s and 20 s after; none while a read is in flight, and a due read waits for it.
 static void Schedule() {
+	using G = sf4e::room::GameRef;
 	Requests requests;
 	EXPECT(requests.TakeDue(0) && !requests.TakeDue(1000000));
-	requests.NoteSets(1, {0, 0}, 100);
+	requests.NoteSets(1, {G{}, G{}}, 100);
 	// A set already ended when the room was first seen is not new.
-	requests.NoteSets(2, {7, 0}, 200);
+	requests.NoteSets(2, {G{7}, G{}}, 200);
 	EXPECT(!requests.TakeDue(1000000));
 	// A table whose set this player did not fight reads as 0 and schedules nothing.
-	requests.NoteSets(2, {7, 0}, 300);
-	requests.NoteSets(2, {7, 8}, 10000);
+	requests.NoteSets(2, {G{7}, G{}}, 300);
+	requests.NoteSets(2, {G{7}, G{8}}, 10000);
 	EXPECT(!requests.TakeDue(10000 + Requests::FirstReadMs - 1));
 	const auto flight = requests.Begin();
 	EXPECT(!requests.TakeDue(10000 + Requests::FirstReadMs));
@@ -107,10 +108,13 @@ static void Schedule() {
 	EXPECT(requests.TakeDue(10000 + Requests::FirstReadMs) && !requests.TakeDue(10000 + Requests::FirstReadMs));
 	EXPECT(!requests.TakeDue(10000 + Requests::SecondReadMs - 1) && requests.TakeDue(10000 + Requests::SecondReadMs));
 	// A new set in the same room schedules afresh, and a table's changed count is only noted.
-	requests.NoteSets(2, {9, 8}, 50000);
+	requests.NoteSets(2, {G{9}, G{8}}, 50000);
 	EXPECT(requests.TakeDue(50000 + Requests::FirstReadMs));
-	requests.NoteSets(2, {9, 8, 0}, 60000);
+	requests.NoteSets(2, {G{9}, G{8}, G{}}, 60000);
 	EXPECT(!requests.TakeDue(50000 + Requests::SecondReadMs - 1) && requests.TakeDue(50000 + Requests::SecondReadMs));
+	// The next set played on in place ends in the same battle: a later game of the same generation.
+	requests.NoteSets(2, {G{9, 3}, G{8}, G{}}, 100000);
+	EXPECT(requests.TakeDue(100000 + Requests::FirstReadMs));
 }
 
 int main() {

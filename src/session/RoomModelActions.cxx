@@ -429,6 +429,19 @@ Result RoomAuthority::ApplyLockSpectating(MemberId member, const Action& action,
 	return Accept();
 }
 
+// Whether game `game`, which both fighters went on from in the same battle,
+// leaves the match running: one inside a set; one that ends it only where the
+// next set seats the same two as they sat with nobody queued (NextSetSeatsThePair).
+// Both chose the rematch over a WIN that saw nobody queued
+// (RematchLeadsTo::NextSetInPlace), so a member who queued since waits for
+// the end of the set already under way.
+bool RoomAuthority::SetGoesOnInPlace(const Table& table, MatchResult result, std::uint32_t game) const {
+	if (!EndsSet(snapshot_, table, result)) return true;
+	Table unqueued = table;
+	unqueued.queue.clear();
+	return NextSetSeatsThePair(snapshot_, unqueued, {table.matchGeneration, game}, result);
+}
+
 Result RoomAuthority::ApplyRecordResult(MemberId member, const Action& action, Table* table) {
 	if (table->phase != TablePhase::Playing || !IsParticipant(*table, member)) return Reject(RejectReason::WrongPhase);
 	if (action.matchGeneration != table->matchGeneration) return Reject(RejectReason::WrongGeneration);
@@ -457,12 +470,12 @@ Result RoomAuthority::ApplyRecordResult(MemberId member, const Action& action, T
 		table->phase = TablePhase::Paused; Touch(*table);
 		return Accept({Event{Event::Kind::ResultDisputed, id, table->matchGeneration, member, action.result}});
 	}
-	if (!action.continued || !pendingContinued_[id]) return EndMatch(id, table->matchGeneration, action.result, action.game);
+	if (!action.continued || !pendingContinued_[id] || !SetGoesOnInPlace(*table, action.result, action.game))
+		return EndMatch(id, table->matchGeneration, action.result, action.game);
 	// Both fighters went on to a rematch in the same battle: the game counts,
-	// and the match, its spectators and its stream go on.
-	RecordWonGame(id, *table, action.result, action.game);
-	if (action.result == MatchResult::P1Win) ++table->score[0];
-	else if (action.result == MatchResult::P2Win) ++table->score[1];
+	// and the match, its spectators and its stream go on, into the next set when
+	// it ended one.
+	CountGame(id, *table, action.result, action.game);
 	gamesScored_[id] = action.game + 1;
 	table->resultPending = false;
 	resultReporter_[id] = 0;

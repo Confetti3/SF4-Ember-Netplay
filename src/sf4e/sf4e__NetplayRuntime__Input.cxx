@@ -396,9 +396,9 @@ bool ReadRuntimeMatchInput(int side,unsigned& mapped,unsigned& raw) {
     // the parked Ready, or the fighter still being asked, which holds the WIN
     // for them. A Random pick's rematch leaves the battle, so the next game
     // plays a new roll, and nothing is held for it; so does a Rematch with a
-    // changed pick, once pressed, so the next game loads it.
-    const bool due=Game::Battle::System::ResultHeld()&&internal::PostMatchPromptDue()&&!internal::RandomFighterChosen()&&
-        !ParkedRematchChangesPick();
+    // changed pick, once pressed, so the next game loads it (rematch::Due).
+    const bool due=rematch::Due(Game::Battle::System::ResultHeld(),internal::PostMatchPromptDue(),internal::RandomFighterChosen(),
+        ParkedRematchChangesPick(),RematchInPlaceOffered(Game::Battle::System::GameResult()));
     const ULONGLONG now=GetTickCount64();
     if(!due)runtime->promptDueSinceMs=0;
     else if(!runtime->promptDueSinceMs)runtime->promptDueSinceMs=now;

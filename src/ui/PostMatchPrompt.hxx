@@ -25,10 +25,9 @@ enum class AfterPostMatch { None, LeaveSeat, FighterSelect };
 struct PostMatchPrompt {
     int table = -1;
     room::MemberId opponent = 0;
-    std::uint64_t generation = 0;
-    // Its place in the battle (ShellView::gamesInPlace when it opened), which a
+    // Its generation, and its place in the battle (FoughtGame::game), which a
     // rematch in place leaves on the same generation.
-    std::uint32_t game = 0;
+    room::GameRef game;
     // The game's result, once the runtime has it (FoughtGame::result).
     room::MatchResult result = room::MatchResult::Abort;
     double until = 0;
