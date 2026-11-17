@@ -108,7 +108,7 @@ std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, const LayoutProfiles
         absent ? unavailable : loc::Tf("button_layout.test_detail", pad.name));
     first.detailText = DetailText::Name; rows.push_back(std::move(first));
     const auto layout = CurrentLayout(pad);
-    const auto missing = MissingAttacks(pad.table, pad.has);
+    const auto missing = MissingAttacks(pad.table, pad.has, layout.system);
     const auto viewName = CopyTargetName(pad, CopiesView);
     for (const auto& function : LayoutFunctions) {
         auto detail = editable && !absent ? loc::Tf("button_layout.row_detail", loc::T(function.key)) : unavailable;

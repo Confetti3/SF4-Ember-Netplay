@@ -32,13 +32,15 @@ static void Model() {
     CHECK(!SetMask(layout, 0, 0x1000));
     SetMask(layout, 0, 0xA0); SetMask(layout, 1, 0xA0); CHECK(layout[0] == layout[1]);
     SetMask(layout, 0, 0); CHECK(layout[0] == 0);
-    layout = DefaultLayout; CHECK(MissingAttacks(layout, AllLayoutButtons).empty());
-    layout[2] = 0; CHECK(MissingAttacks(layout, AllLayoutButtons) == std::vector<std::uint32_t>{0x10});
-    layout[2] = 0x50; CHECK(MissingAttacks(layout, AllLayoutButtons) == std::vector<std::uint32_t>{0x10});
+    layout = DefaultLayout; CHECK(MissingAttacks(layout, AllLayoutButtons, {}).empty());
+    layout[2] = 0; CHECK(MissingAttacks(layout, AllLayoutButtons, {}) == std::vector<std::uint32_t>{0x10});
+    layout[2] = 0x50; CHECK(MissingAttacks(layout, AllLayoutButtons, {}) == std::vector<std::uint32_t>{0x10});
     auto listed = AllLayoutButtons; listed[2] = false; layout = DefaultLayout;
-    CHECK(MissingAttacks(layout, listed) == std::vector<std::uint32_t>{0x10});
+    CHECK(MissingAttacks(layout, listed, {}) == std::vector<std::uint32_t>{0x10});
     layout[2] = 0; layout[6] = 0x10; listed = AllLayoutButtons; listed[6] = false;
-    CHECK(MissingAttacks(layout, listed) == std::vector<std::uint32_t>{0x10});
+    CHECK(MissingAttacks(layout, listed, {}) == std::vector<std::uint32_t>{0x10});
+    // An attack on View alone is not missing.
+    SystemFights onView{}; onView[ViewButton] = 0x10; CHECK(MissingAttacks(layout, listed, onView).empty());
     Assign(layout, 3, 0x10, listed); CHECK(layout[6] == 0x10);
     layout = DefaultLayout;
     Assign(layout, 5, 0x10); const auto relayout = NamesOf(layout);

@@ -56,10 +56,11 @@ inline std::optional<unsigned> CopiedButton(const ExtraCopies& copies, unsigned 
     if (copy < 0 || copy >= CopyTargetCount || (copy < static_cast<int>(has.size()) && !has[copy])) return {};
     return static_cast<unsigned>(copy);
 }
-inline std::vector<std::uint32_t> MissingAttacks(const ButtonLayout& layout, const ListedButtons& listed) {
+// The attacks no button gives: neither a layout button the pad has nor View (system).
+inline std::vector<std::uint32_t> MissingAttacks(const ButtonLayout& layout, const ListedButtons& listed, const SystemFights& system) {
     std::vector<std::uint32_t> missing;
     for (auto attack : AttackMasks) {
-        bool found = false;
+        bool found = system[ViewButton] == attack;
         for (unsigned i = 0; i < layout.size(); ++i) if (listed[i] && layout[i] == attack) found = true;
         if (!found) missing.push_back(attack);
     }
