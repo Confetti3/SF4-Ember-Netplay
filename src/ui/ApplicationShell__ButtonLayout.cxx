@@ -129,12 +129,14 @@ void ApplicationShell::ChangeBoundButton(const PadView& pad, BoundAction action,
         notice_ = loc::Tf("button_layout.assigned", loc::T(row.label), pad.buttonNames[button]); noticeTone_ = Tone::Success; noticeUntil_ = clock_.Now() + 4;
     }
 }
-bool ApplicationShell::ChangeViewFight(const PadView& pad, const std::optional<std::uint32_t>& mask, const std::string& row, const ShellView& view, const Submit& submit) {
+bool ApplicationShell::ChangeSystemFight(const PadView& pad, SystemButton button, const std::optional<std::uint32_t>& mask, const std::string& row,
+    const ShellView& view, const Submit& submit) {
     layoutFlash_ = row; layoutFlashUntil_ = clock_.Now() + .6;
-    auto layout = CurrentLayout(pad); layout.system[ViewButton] = mask;
+    const int target = SystemButtons[button].target;
+    auto layout = CurrentLayout(pad); layout.system[button] = mask;
     if (layout.system == CurrentLayout(pad).system || !ChangeLayout(pad, layout, view, submit,
-        fmt::format("layout for id {}: View = {}", pad.id, mask ? FightName(*mask) : std::string("game")))) return false;
-    const auto name = CopyTargetName(pad, CopiesView);
+        fmt::format("layout for id {}: {} = {}", pad.id, CopyTargetGlyph(target), mask ? FightName(*mask) : std::string("game")))) return false;
+    const auto name = CopyTargetName(pad, target);
     notice_ = mask ? loc::Tf("button_layout.assigned", AttackLongName(*mask), name) : loc::Tf("button_layout.view_given_back", name);
     noticeTone_ = mask ? Tone::Success : Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
     return true;
@@ -298,7 +300,7 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
     }, view, submit);
     if (capturing) {
         const auto cancel = !editable ? LayoutCancel::State : ImGui::IsKeyPressed(ImGuiKey_Escape, false) ? LayoutCancel::Escape : action.kind == MenuAction::Back ? LayoutCancel::Back : LayoutCancel::None;
-        // An attack's capture also takes View (LayoutPress), which no other capture binds.
+        // An attack's capture also takes View and Start (LayoutPress), which no other capture binds.
         const auto press = layoutCapture_.Read(clock_.Now(), pad.held, CaptureTargets(pad.has, captureMask.has_value()), cancel);
         const auto captureName = layoutCaptureFunction_ ? "assign " + captureRow : std::string("pick");
         if (press.cancelled != LayoutCancel::None) {
@@ -308,7 +310,7 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
             const auto button = *press.button;
             LayoutLog(view, submit, fmt::format("layout capture for id {} {} took {}", pad.id, captureName, CopyTargetGlyph(static_cast<int>(button))));
             layoutNeutral_ = true; nav.Rearm();
-            if (button == static_cast<unsigned>(CopiesView)) ChangeViewFight(pad, *captureMask, captureRow, view, submit);
+            if (const auto system = SystemButtonOf(static_cast<int>(button))) ChangeSystemFight(pad, *system, *captureMask, captureRow, view, submit);
             else if (boundCapture) ChangeBoundButton(pad, *boundCapture, button, view, submit);
             else if (!captureMask) { layoutButton_ = button; nav.Push("button-layout-button"); nav.Focus("bit-lp", ButtonEditorRows(pad, button, true)); }
             else {
@@ -374,8 +376,9 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
         if (ChangeLayout(pad, layout, view, submit, fmt::format("layout for id {}: Training controls button automatic", pad.id))) {
             nav.Focus("training-controls", rows); notice_ = loc::T("button_layout.training_controls_is_auto"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
         }
-    } else if (editable && action.kind == MenuAction::Activate && action.id == "view-game") {
-        if (ChangeViewFight(pad, {}, "view-fight", view, submit)) nav.Focus("view-fight", rows);
+    } else if (editable && action.kind == MenuAction::Activate && (action.id == "view-game" || action.id == "start-game")) {
+        const bool start = action.id == "start-game"; const std::string row = start ? "start-fight" : "view-fight";
+        if (ChangeSystemFight(pad, start ? StartButton : ViewButton, {}, row, view, submit)) nav.Focus(row, rows);
     } else if (editable && action.kind == MenuAction::Activate && action.id == "remove") {
         if (ChangeLayout(pad, {}, view, submit, fmt::format("layout for id {} removed", pad.id))) {
             nav.Focus("layout", rows); notice_ = loc::T("button_layout.removed"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;

@@ -7674,11 +7674,14 @@ msgstr "{0} nas lutas"
 msgid "button_layout.view_fight_detail"
 msgstr "Escolha um ataque acima e pressione {0} para colocá-lo em {0} nas lutas, como 3P para os três socos. Os menus do jogo e o Ember mantêm {0}, e segurar {0} e então pressionar Start ainda abre os controles do Treino."
 
+msgid "button_layout.start_fight_detail"
+msgstr "Escolha um ataque acima e pressione {0} para colocá-lo em {0} nas lutas. Os menus do jogo mantêm {0}. Numa luta offline, segure {1} e pressione {0} para pausar; na partida de uma sala, {0} não abre mais o Ember, o F10 abre."
+
 msgid "button_layout.view_game"
 msgstr "O do jogo"
 
 msgid "button_layout.view_give_back"
-msgstr "Devolver {0} ao jogo"
+msgstr "Devolver {0}"
 
 msgid "button_layout.view_give_back_detail"
 msgstr "{0} volta a fazer o que a tela de botões do jogo atribui a ele, também nas lutas."

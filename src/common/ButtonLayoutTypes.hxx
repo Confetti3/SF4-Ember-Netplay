@@ -118,6 +118,11 @@ inline ButtonLayout TrainingTable(ButtonLayout table, const BoundButtons& stored
 enum SystemButton : unsigned { ViewButton, StartButton, SystemButtonCount };
 struct SystemButtonInfo { const char* json; unsigned bit; int target; };
 constexpr std::array<SystemButtonInfo, SystemButtonCount> SystemButtons = {{{"viewFight", 8, CopiesView}, {"startFight", 9, CopiesStart}}};
+// The system button a copy target (CopiesView, CopiesStart) names, if any.
+inline std::optional<SystemButton> SystemButtonOf(int target) {
+    for (unsigned button = 0; button < SystemButtonCount; ++button) if (SystemButtons[button].target == target) return static_cast<SystemButton>(button);
+    return {};
+}
 // Each system button's fight function; none keeps the game's own in fights.
 using SystemFights = std::array<std::optional<std::uint32_t>, SystemButtonCount>;
 inline bool ValidSystemFights(const SystemFights& system) {

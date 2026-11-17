@@ -7674,11 +7674,14 @@ msgstr "{0} en peleas"
 msgid "button_layout.view_fight_detail"
 msgstr "Elige un ataque arriba y luego presiona {0} para ponerlo en {0} durante las peleas, como 3P para los tres golpes. Los menús del juego y Ember conservan {0}, y mantener {0} y luego presionar Start sigue abriendo los controles de Entrenamiento."
 
+msgid "button_layout.start_fight_detail"
+msgstr "Elige un ataque arriba y luego presiona {0} para ponerlo en {0} durante las peleas. Los menús del juego conservan {0}. En una pelea sin conexión, mantén {1} y presiona {0} para pausar; en la partida de una sala {0} ya no abre Ember, F10 sí."
+
 msgid "button_layout.view_game"
 msgstr "El del juego"
 
 msgid "button_layout.view_give_back"
-msgstr "Devolver {0} al juego"
+msgstr "Devolver {0}"
 
 msgid "button_layout.view_give_back_detail"
 msgstr "{0} vuelve a hacer lo que le asigna la pantalla de botones del juego, también en las peleas."

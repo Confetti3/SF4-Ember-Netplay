@@ -49,6 +49,7 @@ static void Model() {
     }
     // An attack on View alone is not missing.
     SystemFights onView{}; onView[ViewButton] = 0x10; CHECK(MissingAttacks(layout, listed, onView).empty());
+    SystemFights onStart{}; onStart[StartButton] = 0x10; CHECK(MissingAttacks(layout, listed, onStart).empty());
     Assign(layout, 3, 0x10, listed); CHECK(layout[6] == 0x10);
     layout = DefaultLayout;
     Assign(layout, 5, 0x10); const auto relayout = NamesOf(layout);
@@ -441,11 +442,13 @@ static void Capture() {
     CHECK(!capture.Read(1, {"A"}, all).button); capture.Read(2, {}, all);
     CHECK(capture.Read(3, {"Y"}, all).button == 3);
     capture.Begin(0, {}); CHECK(capture.Read(1, {"left"}, all).cancelled == LayoutCancel::Direction);
-    // Start neither cancels nor binds; View binds only where it is taken.
+    // Start neither cancels nor binds where it is not taken; View and Start bind only where they are.
     capture.Begin(0, {}); const auto start = capture.Read(1, {"Start"}, all);
     CHECK(!start.button && start.cancelled == LayoutCancel::None && capture.Active());
     CHECK(!capture.Read(2, {"View"}, all).button && capture.Active());
     CHECK(capture.Read(3, {"View"}, CaptureTargets(AllLayoutButtons, true)).button == static_cast<unsigned>(CopiesView) && !capture.Active());
+    capture.Begin(0, {}); CHECK(capture.Read(1, {"Start"}, CaptureTargets(AllLayoutButtons, true)).button == static_cast<unsigned>(CopiesStart));
+    CHECK(SystemButtonOf(CopiesStart) == StartButton && SystemButtonOf(CopiesView) == ViewButton && !SystemButtonOf(3));
     // A button the pad lacks is not taken.
     auto noY = AllLayoutButtons; noY[3] = false;
     capture.Begin(0, {}); CHECK(!capture.Read(1, {"Y"}, CaptureTargets(noY, false)).button && capture.Active());

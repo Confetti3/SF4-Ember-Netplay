@@ -7674,11 +7674,14 @@ msgstr "{0} en combat"
 msgid "button_layout.view_fight_detail"
 msgstr "Choisissez une attaque ci-dessus, puis appuyez sur {0} pour la mettre sur {0} en combat, comme 3P pour les trois poings. Les menus du jeu et Ember gardent {0}, et maintenir {0} puis appuyer sur Start ouvre toujours les commandes d'entraînement."
 
+msgid "button_layout.start_fight_detail"
+msgstr "Choisissez une attaque ci-dessus, puis appuyez sur {0} pour la mettre sur {0} en combat. Les menus du jeu gardent {0}. En combat hors ligne, maintenez {1} puis appuyez sur {0} pour mettre en pause ; dans le match d'un salon, {0} n'ouvre plus Ember, F10 le fait."
+
 msgid "button_layout.view_game"
 msgstr "Celui du jeu"
 
 msgid "button_layout.view_give_back"
-msgstr "Rendre {0} au jeu"
+msgstr "Rendre {0}"
 
 msgid "button_layout.view_give_back_detail"
 msgstr "{0} refait ce que lui donne l'écran des boutons du jeu, en combat aussi."

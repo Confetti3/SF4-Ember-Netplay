@@ -7674,11 +7674,14 @@ msgstr "대전 중 {0}"
 msgid "button_layout.view_fight_detail"
 msgstr "위에서 공격을 고른 뒤 {0}을(를) 누르면 대전 중 {0}에 그 공격이 들어갑니다. 예를 들어 3P는 펀치 세 개 동시입니다. 게임 메뉴와 Ember에서는 {0}이(가) 그대로이고, {0}을(를) 누른 채 Start를 누르면 계속 트레이닝 조작이 열립니다."
 
+msgid "button_layout.start_fight_detail"
+msgstr "위에서 공격을 고른 뒤 {0}을(를) 누르면 대전 중 {0}에 그 공격이 들어갑니다. 게임 메뉴에서는 {0}이(가) 그대로입니다. 오프라인 대전에서는 {1}을(를) 누른 채 {0}을(를) 누르면 일시 정지합니다. 방의 경기에서는 {0}(으)로 Ember가 열리지 않고 F10으로 열립니다."
+
 msgid "button_layout.view_game"
 msgstr "게임 설정"
 
 msgid "button_layout.view_give_back"
-msgstr "{0}을(를) 게임에 돌려주기"
+msgstr "{0} 돌려주기"
 
 msgid "button_layout.view_give_back_detail"
 msgstr "{0}은(는) 대전 중에도 게임 자체 버튼 설정대로 다시 동작합니다."
