@@ -62,6 +62,9 @@ struct MenuEntry {
     std::string chosen;
     // Focusable information with nothing to do: no Select in the legend.
     bool info = false;
+    // Speech reads the value although Select neither steps nor lists it: the
+    // value is the row's state (the welcome's answer marked Chosen).
+    bool readValue = false;
     // The detail's first line is drawn under the label on a card wherever the row stands, for a state the page must explain
     // without the focus being on it (the archive could not be reached, a list with nothing in it).
     bool showDetail = false;

@@ -48,6 +48,22 @@ int main() {
     CHECK(narrator.Update(frame, 7, speech).Text() == "Match HUD, On");
     frame.focus = &rows[2]; frame.index = 2;
     CHECK(narrator.Update(frame, 8, speech).Text() == "Installed version");
+    // A row whose value is its state says it though Select does not step it: a fact,
+    // a switch that is an action, a typed name, an answer marked Chosen.
+    {
+        MenuNarrator states;
+        std::vector<MenuEntry> shown{{"record", "Record", "", "12 W / 3 L"}, {"appear", "Appear offline", "", "Off"},
+            {"name", "Player name", "", "Player 1"}, {"no", "No", "", "Chosen"}, {"plain", "Plain", "", "3"}};
+        shown[0].info = true; shown[1].toggle = MenuSwitch::Off; shown[2].text = true; shown[3].readValue = true;
+        SpokenFrame at{"Profile", &shown[0], 0, 5};
+        at.entries = &shown;
+        CHECK(states.Update(at, 0, speech).Text() == "Profile, Record, 12 W / 3 L");
+        const char* const expected[] = {"Appear offline, Off", "Player name, Player 1", "No, Chosen", "Plain"};
+        for (std::size_t i = 1; i < shown.size(); ++i) {
+            at.focus = &shown[i]; at.index = i;
+            CHECK(states.Update(at, static_cast<double>(i), speech).Text() == expected[i - 1]);
+        }
+    }
 
     // Descriptions by themselves, once, after the stop; hints with them when wanted.
     speech.details = speech.hints = true;
