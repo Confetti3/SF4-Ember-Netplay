@@ -22,6 +22,21 @@ void ShootButtonLayout(sf4e::ui::ApplicationShell& shell, sf4e::ui::ShellView& v
     draw("button-layout-ps5-stick-clicks"); view.preferences.buttonLayouts.clear(); draw();
     view.pads[0].brand = view.gameplayBrand = {Brand::Nintendo}; view.pads[0].name = "Nintendo Switch Pro Controller"; view.pads[0].picture = "controller_switch_pro";
     draw("button-layout-switch");
+    view.pads[0].brand = view.gameplayBrand = pad.brand; view.pads[0].name = pad.name; view.pads[0].picture = pad.picture;
+    // The Layout list with Profiles 1, 2 and 4 saved: on the profile in use, an empty slot, a delete question,
+    // and on a pad without stick clicks, Focus and throw's missing buttons.
+    auto mixed = LayoutPresets[1].buttons; mixed[8] = 0x50;
+    view.preferences.layoutProfiles = {};
+    view.preferences.layoutProfiles[0] = LayoutProfile{}; view.preferences.layoutProfiles[1] = LayoutProfile{mixed, {-1, -1, 8, -1, -1, -1, -1}};
+    view.preferences.layoutProfiles[3] = LayoutProfile{LayoutPresets[2].buttons};
+    view.preferences.buttonLayouts = {{{DefaultLayout}, pad.identity, 1}};
+    const auto list = [&](const char* id) { draw(); shell.Navigation().Focus(id, LayoutListRows(view.pads[0], view.preferences.layoutProfiles)); draw(); };
+    focus("layout"); draw("button-layout-profiles-rows"); draw(nullptr, MenuInput::Select, 1); draw("button-layout-profiles-list");
+    list("profile-3"); draw("button-layout-profiles-empty-slot");
+    list("profile-2"); draw(nullptr, MenuInput::Options, 1); draw(); draw("button-layout-profiles-delete"); draw(nullptr, MenuInput::Back, 1); draw();
+    view.pads[0].has[8] = view.pads[0].has[9] = false; list("layout-focus-throw"); draw("button-layout-profiles-missing");
+    view.pads[0].has = AllLayoutButtons; draw(nullptr, MenuInput::Back, 1); draw();
+    view.preferences.layoutProfiles = {}; view.preferences.buttonLayouts.clear(); draw();
     view.pads[0].brand = view.gameplayBrand = {Brand::Stick}; view.pads[0].name = "Eight button arcade stick"; view.pads[0].picture = "generic_joystick_red";
     view.pads[0].has[8] = view.pads[0].has[9] = false;
     // What SDL binds for the stick's Ember setup: faces and shoulders on buttons, LT on a whole axis.
