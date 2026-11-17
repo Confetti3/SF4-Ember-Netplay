@@ -199,7 +199,7 @@ input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
     input::TrainingButtons buttons;
     using namespace gamepads;
     const auto layout = pad ? CurrentLayout(*pad) : LayoutProfile{};
-    buttons.backFights = !ui::TrainingPadBackOn() || layout.system[ViewButton].value_or(0) != 0;
+    buttons.backFights = BackFights(ui::TrainingPadBackOn(), layout.system);
     // An Xbox pad the layer does not serve keeps the controls on R3, as before the button could be bound.
     if (!pad) {
         if (deviceType == input::PadXInput) buttons[TrainingControlsButton] = {input::xinput::RS, "R3"};

@@ -39,6 +39,14 @@ static void Model() {
     CHECK(MissingAttacks(layout, listed, {}) == std::vector<std::uint32_t>{0x10});
     layout[2] = 0; layout[6] = 0x10; listed = AllLayoutButtons; listed[6] = false;
     CHECK(MissingAttacks(layout, listed, {}) == std::vector<std::uint32_t>{0x10});
+    // Back is the fight's with View off in Training, or with an attack on View
+    // in the layout; unset, or set to nothing, it is Training's.
+    {
+        SystemFights system{};
+        CHECK(!BackFights(true, system) && BackFights(false, system));
+        system[ViewButton] = 0x430u; CHECK(BackFights(true, system));
+        system[ViewButton] = 0u; CHECK(!BackFights(true, system) && BackFights(false, system));
+    }
     // An attack on View alone is not missing.
     SystemFights onView{}; onView[ViewButton] = 0x10; CHECK(MissingAttacks(layout, listed, onView).empty());
     Assign(layout, 3, 0x10, listed); CHECK(layout[6] == 0x10);
