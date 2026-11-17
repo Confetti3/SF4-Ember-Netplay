@@ -64,9 +64,10 @@ void Update(const Inventory& inventory) {
             else Log(spdlog::level::info, fmt::format("Input: slot {} back to the game's table ('{}' id {} has no layout)", write.slot + 1, pad.identity.name, pad.id));
         }
         else {
-            const auto& view = placements[write.slot]->table.system[ViewButton];
-            Log(spdlog::level::info, fmt::format("Input: layout for '{}' id {} applied to slot {}: {} View={}", pad.identity.name, pad.id,
-                write.slot + 1, LayoutDescription(FightFunctions(placements[write.slot]->table.buttons)), view ? FightName(*view) : "game"));
+            const auto& system = placements[write.slot]->table.system;
+            const auto name = [&](SystemButton button) { return system[button] ? FightName(*system[button]) : std::string("game"); };
+            Log(spdlog::level::info, fmt::format("Input: layout for '{}' id {} applied to slot {}: {} View={} Start={}", pad.identity.name, pad.id,
+                write.slot + 1, LayoutDescription(FightFunctions(placements[write.slot]->table.buttons)), name(ViewButton), name(StartButton)));
             const auto old = std::find_if(lastSlots.begin(), lastSlots.end(), [&](const LastSlot& placed) { return Same(placed.identity, pad.identity); });
             if (old != lastSlots.end() && old->slot != static_cast<int>(write.slot))
                 Log(spdlog::level::info, fmt::format("Input: '{}' id {} moved from slot {} to slot {}; layout written to slot {}{}",

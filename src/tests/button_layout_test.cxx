@@ -440,6 +440,20 @@ static void SystemSlots() {
         CHECK(ReadLayoutEntry(entry, read, 0, [](unsigned, LayoutLoadError) {}) && !read.system[ViewButton]);
     }
     ppp.system[ViewButton] = 0x1000; CHECK(!ValidProfile(ppp));
+    // Start: entry 9, the same way, beside View and apart from it.
+    const auto start = [&] { return records.FightTable(0)[SystemButtons[StartButton].bit]; };
+    records.FightTable(0)[9] = 0x1000; owners = {}; placements = {};
+    placements[0] = LayoutPlacement{Pad(1), {DefaultLayout}}; apply();
+    CHECK(start() == 0x1000 && owners[0]->gameCopy.system[StartButton] == 0x1000u);
+    placements[0]->table.system[StartButton] = 0x800; CHECK(apply().size() == 1 && start() == 0x800 && view() == 0x1000);
+    GameTableSwap swap; CHECK(swap.Open(GameTableUse::ButtonScreen, owners, records) && start() == 0x1000);
+    CHECK(swap.Close(owners, records) && start() == 0x800);
+    CHECK(RestoreGameLayouts(owners, records) && start() == 0x1000);
+    LayoutProfile hk; hk.system[StartButton] = 0x800;
+    entry = LayoutEntryToJson(hk); CHECK(entry["startFight"] == 0x800 && !entry.contains("viewFight") && !LayoutEntryToJson(LayoutProfile{}).contains("startFight"));
+    read = {}; CHECK(ReadLayoutEntry(entry, read, 0, [](unsigned, LayoutLoadError) {}) && read == hk && !read.system[ViewButton]);
+    entry["startFight"] = 0x1000; read = {}; CHECK(ReadLayoutEntry(entry, read, 0, [](unsigned, LayoutLoadError) {}) && !read.system[StartButton]);
+    hk.system[StartButton] = 0x1000; CHECK(!ValidProfile(hk));
 }
 static void Profiles() {
     LayoutProfiles profiles;
