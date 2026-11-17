@@ -533,7 +533,7 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
     };
     const auto a = menu_.Draw(model.title.c_str(), model.rows, "", {}, static_cast<int>(model.buttons), {}, board, false, 70, Tone::Pending);
     menu_.ownsBack = false; menu_.eyebrow.clear(); menu_.bodyContent = 0;
-    AnswerDialog(submit);
+    AnswerDialog(v, submit);
     // Over the WIN the choice stays shown until the game is over (UpdatePostMatch).
     const auto leave = [&](AfterPostMatch after) {
         if (p.left || model.committed || !asks) return;

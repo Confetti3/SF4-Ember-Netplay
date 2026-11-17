@@ -7700,11 +7700,119 @@ msgstr "Cambia un pulsante"
 msgid "button_layout.edit_button_detail"
 msgstr "Seleziona, poi premi un pulsante per scegliere esattamente i suoi attacchi. Puoi usare qualsiasi combinazione o disattivare il pulsante."
 
-msgid "button_layout.preset"
-msgstr "Preimpostazione"
+msgid "button_layout.layout"
+msgstr "Disposizione"
 
-msgid "button_layout.preset_detail"
-msgstr "Seleziona una disposizione pronta. Predefinita è la disposizione del gioco."
+msgid "button_layout.layout_detail"
+msgstr "Seleziona per scegliere una disposizione pronta o uno dei tuoi profili, o per salvare questa disposizione in uno slot profilo."
+
+msgid "button_layout.list_title"
+msgstr "DISPOSIZIONE"
+
+msgid "button_layout.save_profile"
+msgstr "Salva come profilo"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Salva questa disposizione nel primo slot libero, {0} ({1}). Per un altro slot, sceglilo nell'elenco Disposizione."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Già salvata come {0}. Cambia un pulsante per salvare un'altra disposizione."
+
+msgid "button_layout.save_profile_full"
+msgstr "Tutti gli 8 slot sono occupati. Seleziona apre l'elenco Disposizione: scegli uno slot e poi Sovrascrivi."
+
+msgid "button_layout.choose_slot"
+msgstr "Scegli uno slot"
+
+msgid "button_layout.ready_made"
+msgstr "Pronte"
+
+msgid "button_layout.profiles"
+msgstr "Profili: {0} di {1} usati"
+
+msgid "button_layout.profile"
+msgstr "Profilo {0}"
+
+msgid "button_layout.empty"
+msgstr "Vuoto"
+
+msgid "button_layout.in_use"
+msgstr "In uso"
+
+msgid "button_layout.missing_count"
+msgstr "Mancanti: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "Non presente su questo controller: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, non presente su questo controller"
+
+msgid "button_layout.applied_missing"
+msgstr "Applicata. Non presente su questo controller: {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} su {1}"
+
+msgid "button_layout.no_combined"
+msgstr "Nessun pulsante combinato"
+
+msgid "button_layout.each_button"
+msgstr "Cosa fa ogni pulsante"
+
+msgid "button_layout.saving_stores"
+msgstr "Cosa viene salvato qui"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Seleziona la usa. Le disposizioni pronte non si possono cambiare né eliminare."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Seleziona usa {0}. Sovrascrivi lo sostituisce con la tua disposizione attuale. Elimina svuota lo slot."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} contiene la tua disposizione attuale. Elimina svuota lo slot."
+
+msgid "button_layout.empty_detail"
+msgstr "Seleziona salva qui la tua disposizione attuale ({0}), con i pulsanti di Allenamento e le copie dei pulsanti extra."
+
+msgid "button_layout.use"
+msgstr "Usa"
+
+msgid "button_layout.save_here"
+msgstr "Salva qui"
+
+msgid "button_layout.saved_as"
+msgstr "Salvata come {0}."
+
+msgid "button_layout.overwrite"
+msgstr "Sovrascrivi"
+
+msgid "button_layout.delete"
+msgstr "Elimina"
+
+msgid "button_layout.keep_it"
+msgstr "Tienilo"
+
+msgid "button_layout.overwrite_heading"
+msgstr "Sovrascrivere {0}?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} conterrà la tua disposizione attuale ({1}). La sua vecchia disposizione ({2}) andrà persa. La tua disposizione attuale resta com'è."
+
+msgid "button_layout.delete_heading"
+msgstr "Eliminare {0}?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) viene svuotato e non si può recuperare. La tua disposizione attuale resta com'è."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) viene svuotato e non si può recuperare. La tua disposizione attuale resta com'è, ma non è più salvata."
+
+msgid "button_layout.overwritten"
+msgstr "{0} ora contiene la tua disposizione attuale."
+
+msgid "button_layout.deleted"
+msgstr "{0} eliminato. Lo slot è vuoto. La tua disposizione resta com'è."
 
 msgid "button_layout.custom"
 msgstr "Personalizzata"

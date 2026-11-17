@@ -143,7 +143,7 @@ bool ApplicationShell::DrawPadSetup(const ShellView& view, const Submit& submit)
             if (row != rows.end()) ImGui::TextWrapped("%s", row->detail.c_str());
         }
     });
-    AnswerDialog(submit);
+    AnswerDialog(view, submit);
     if (action.kind == MenuAction::Back) {
         if (capture) command = SetupCommand::Cancel;
         else { nav.Focus("cancel", rows); nav.Choose(rows); }

@@ -7700,11 +7700,119 @@ msgstr "Změnit jedno tlačítko"
 msgid "button_layout.edit_button_detail"
 msgstr "Vyberte a stiskněte tlačítko pro přesnou volbu jeho útoků. Lze kombinovat libovolné útoky nebo tlačítko vypnout."
 
-msgid "button_layout.preset"
-msgstr "Předvolba"
+msgid "button_layout.layout"
+msgstr "Rozložení"
 
-msgid "button_layout.preset_detail"
-msgstr "Vyberte připravené rozložení. Výchozí je rozložení samotné hry."
+msgid "button_layout.layout_detail"
+msgstr "Vyberte připravené rozložení nebo jeden ze svých profilů, nebo toto rozložení uložte do slotu profilu."
+
+msgid "button_layout.list_title"
+msgstr "ROZLOŽENÍ"
+
+msgid "button_layout.save_profile"
+msgstr "Uložit jako profil"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Uloží toto rozložení do prvního volného slotu, {0} ({1}). Jiný slot vyberte v seznamu Rozložení."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Už je uloženo jako {0}. Změňte tlačítko, chcete-li uložit jiné rozložení."
+
+msgid "button_layout.save_profile_full"
+msgstr "Všech 8 slotů je obsazeno. Výběr otevře seznam Rozložení: vyberte slot a zvolte Přepsat."
+
+msgid "button_layout.choose_slot"
+msgstr "Vyberte slot"
+
+msgid "button_layout.ready_made"
+msgstr "Připravená"
+
+msgid "button_layout.profiles"
+msgstr "Profily: {0} z {1} obsazeno"
+
+msgid "button_layout.profile"
+msgstr "Profil {0}"
+
+msgid "button_layout.empty"
+msgstr "Prázdný"
+
+msgid "button_layout.in_use"
+msgstr "Používá se"
+
+msgid "button_layout.missing_count"
+msgstr "Chybí: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "Tento ovladač nemá: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, tento ovladač nemá"
+
+msgid "button_layout.applied_missing"
+msgstr "Použito. Tento ovladač nemá: {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} na {1}"
+
+msgid "button_layout.no_combined"
+msgstr "Žádná kombinovaná tlačítka"
+
+msgid "button_layout.each_button"
+msgstr "Co dělá které tlačítko"
+
+msgid "button_layout.saving_stores"
+msgstr "Co se sem uloží"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Výběr ho použije. Připravená rozložení nelze změnit ani smazat."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Výběr použije {0}. Přepsat ho nahradí vaším současným rozložením. Smazat slot vyprázdní."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} obsahuje vaše současné rozložení. Smazat slot vyprázdní."
+
+msgid "button_layout.empty_detail"
+msgstr "Výběr sem uloží vaše současné rozložení ({0}) i s tlačítky Tréninku a kopiemi dalších tlačítek."
+
+msgid "button_layout.use"
+msgstr "Použít"
+
+msgid "button_layout.save_here"
+msgstr "Uložit sem"
+
+msgid "button_layout.saved_as"
+msgstr "Uloženo jako {0}."
+
+msgid "button_layout.overwrite"
+msgstr "Přepsat"
+
+msgid "button_layout.delete"
+msgstr "Smazat"
+
+msgid "button_layout.keep_it"
+msgstr "Ponechat"
+
+msgid "button_layout.overwrite_heading"
+msgstr "Přepsat {0}?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} bude obsahovat vaše současné rozložení ({1}). Jeho staré rozložení ({2}) se ztratí. Vaše současné rozložení zůstane, jak je."
+
+msgid "button_layout.delete_heading"
+msgstr "Smazat {0}?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) se vyprázdní a nepůjde vrátit. Vaše současné rozložení zůstane, jak je."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) se vyprázdní a nepůjde vrátit. Vaše současné rozložení zůstane, jak je, ale už nebude uložené."
+
+msgid "button_layout.overwritten"
+msgstr "{0} teď obsahuje vaše současné rozložení."
+
+msgid "button_layout.deleted"
+msgstr "{0} smazán. Slot je prázdný. Vaše rozložení zůstane, jak je."
 
 msgid "button_layout.custom"
 msgstr "Vlastní"
