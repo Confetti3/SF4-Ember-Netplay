@@ -42,7 +42,7 @@ inline std::vector<std::string> InterfaceSizeTexts() {
     return texts;
 }
 // Only what a room leaves open changed (PlayerPreferences::CopyRoomSettings):
-// the button layouts, the room board's layout, the chat filter, fight chat and
+// the button layouts, the room board's layout, the chat filter, the chat's result lines, fight chat and
 // the watched game's picture.
 inline bool OnlyRoomSettingsChanged(const netplay::PlayerPreferences& a, const netplay::PlayerPreferences& b) {
     auto compared = a;
@@ -87,7 +87,7 @@ inline constexpr OnOffRow OnOffRows[] = {
     {"share-steam",&netplay::PlayerPreferences::shareSteamProfile,false},{"send-reports",&netplay::PlayerPreferences::sendProblemReports,false},
     {"background-play",&netplay::PlayerPreferences::backgroundPlay,false},{"lower-input-lag",&netplay::PlayerPreferences::lowerInputLag,false},
     {"lower-keyboard-lag",&netplay::PlayerPreferences::lowerKeyboardLag,false},{"faster-display",&netplay::PlayerPreferences::fasterDisplay,false},
-    {"borderless",&netplay::PlayerPreferences::borderless,false},{"actual-size",&netplay::PlayerPreferences::fullscreenActualSize,false},{"chat-filter",&netplay::PlayerPreferences::chatFilter,false},{"game-reads-pads",&netplay::PlayerPreferences::controllerLayer,true},
+    {"borderless",&netplay::PlayerPreferences::borderless,false},{"actual-size",&netplay::PlayerPreferences::fullscreenActualSize,false},{"chat-filter",&netplay::PlayerPreferences::chatFilter,false},{"chat-results",&netplay::PlayerPreferences::chatResults,false},{"game-reads-pads",&netplay::PlayerPreferences::controllerLayer,true},
 };
 constexpr bool SavedOnOff(bool netplay::PlayerPreferences::* member) {
     for(const auto& p:netplay::BoolPreferences) if(p.member==member) return true;
