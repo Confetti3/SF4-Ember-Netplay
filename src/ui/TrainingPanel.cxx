@@ -1,5 +1,6 @@
 #include <optional>
 #include "TrainingPanel.hxx"
+#include "SystemMediaRows.hxx"
 #include "TrainingRemote.hxx"
 #include "MusicPanel.hxx"
 #include "../training/RemoteOptions.hxx"
@@ -775,6 +776,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   // The reply slots after the first two rows are laid out as the recording slots are.
   if(screen=="reply")for(std::size_t i=0;i<rows.size();++i){rows[i].wide=i<2||i>=2+SlotCount;rows[i].height=compactSlots?30:0;}
  }else if(IsMusicScreen(screen)){
+  NoteMusicShown();
   rows=MusicRowsOf(music.view,screen);
  }else if(screen=="combo-check"||screen=="check-fighters"){
   rows=ComboCheckRows(v,screen,ready);
@@ -863,7 +865,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
    for(const auto& run:v.history[id=="p1"?0:1])ImGui::TextWrapped("%u f  %s",run.frames,Buttons(run.buttons).c_str());
   }
   if(screen=="frame-data"&&id=="color-key")DrawTrainingColorKey(lab.meter.style!=MeterStyle::Flat);
- },1,{},GameMenu::Body{},true,compactSlots?30:100,statusTone);
+ },1,[&](const MenuEntry& row,ImVec2 min,ImVec2 max){return IsMusicScreen(screen)&&DrawSystemMediaCard(music.view,row,min,max);},GameMenu::Body{},true,compactSlots?30:100,statusTone);
  if(a.kind==MenuAction::Close||a.id=="return"){ForwardMenuAction({MenuAction::Close});return;}
  if(a.kind==MenuAction::Activate&&screen=="home"&&a.id=="back-to-room"){TrainingBackToRoomPress(v,submit);ForwardMenuAction({MenuAction::Close});return;}
  // A tab names its page; the pages are the lab's, one level under it, so

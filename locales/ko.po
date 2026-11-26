@@ -2136,6 +2136,69 @@ msgstr "알림 테스트"
 msgid "settings.ready_sound_test_detail"
 msgstr "이 음량으로 한 번 재생합니다."
 
+msgid "music.source"
+msgstr "음악 출처"
+
+msgid "music.source.game"
+msgstr "게임과 내 트랙"
+
+msgid "music.source.system"
+msgstr "다른 앱(시스템 미디어)"
+
+msgid "music.source.detail"
+msgstr "시스템 미디어는 이 PC에서 다른 앱(음악 앱이나 브라우저 등)이 재생하는 것을 보여 주고, 이 버튼들로 그 앱을 조작합니다. 그동안 게임 음악은 일시 정지됩니다. Ember는 그 앱의 소리를 재생하거나 녹음하지 않으며, 다른 플레이어에게 보내지도 않습니다."
+
+msgid "music.play"
+msgstr "재생"
+
+msgid "music.system.starting"
+msgstr "다른 앱의 음악을 찾는 중"
+
+msgid "music.system.nothing"
+msgstr "다른 앱에서 재생 중인 것이 없습니다"
+
+msgid "music.system.nothing.detail"
+msgstr "이 PC의 다른 앱(음악 앱이나 브라우저 등)에서 음악을 틀면 여기에 표시됩니다."
+
+msgid "music.system.unavailable"
+msgstr "시스템 미디어를 사용할 수 없습니다"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine과 Proton(Steam Deck)에는 Windows 미디어 컨트롤이 없어 여기서는 시스템 미디어를 사용할 수 없습니다."
+
+msgid "music.system.unavailable.windows"
+msgstr "이 Windows에는 다른 앱용 미디어 컨트롤이 없어(Windows 10 1809부터 제공) 여기서는 시스템 미디어를 사용할 수 없습니다."
+
+msgid "music.system.untitled"
+msgstr "제목 없음"
+
+msgid "music.system.now.detail"
+msgstr "다른 앱에서 재생되며, 이 버튼들로 그 앱을 조작합니다. 이 PC에서만."
+
+msgid "music.system.from"
+msgstr "{0}에서"
+
+msgid "music.system.another_app"
+msgstr "다른 앱에서"
+
+msgid "music.system.playing"
+msgstr "재생 중"
+
+msgid "music.system.paused"
+msgstr "일시 정지됨"
+
+msgid "music.system.changing"
+msgstr "트랙 바꾸는 중"
+
+msgid "music.system.stopped"
+msgstr "정지됨"
+
+msgid "music.system.button.detail"
+msgstr "다른 앱의 음악을 조작합니다."
+
+msgid "music.system.button.off"
+msgstr "다른 앱이 지금은 이 버튼을 받지 않습니다."
+
 msgid "music.title"
 msgstr "음악"
 

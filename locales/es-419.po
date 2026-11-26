@@ -2136,6 +2136,69 @@ msgstr "Probar aviso"
 msgid "settings.ready_sound_test_detail"
 msgstr "Reproduce el aviso una vez con este volumen."
 
+msgid "music.source"
+msgstr "Música de"
+
+msgid "music.source.game"
+msgstr "El juego y tus pistas"
+
+msgid "music.source.system"
+msgstr "Otra app (medios del sistema)"
+
+msgid "music.source.detail"
+msgstr "Medios del sistema muestra lo que reproduce otra app en esta PC, como una app de música o un navegador, y estos botones la controlan. Mientras tanto, la música del juego se pausa. Ember nunca reproduce ni graba el sonido de esa app, y nada de eso llega a otros jugadores."
+
+msgid "music.play"
+msgstr "Reproducir"
+
+msgid "music.system.starting"
+msgstr "Buscando música en otras apps"
+
+msgid "music.system.nothing"
+msgstr "No se reproduce nada en otra app"
+
+msgid "music.system.nothing.detail"
+msgstr "Pon música en otra app de esta PC, como una app de música o un navegador, y aparecerá aquí."
+
+msgid "music.system.unavailable"
+msgstr "Medios del sistema no está disponible"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine y Proton (Steam Deck) no tienen los controles multimedia de Windows, así que Medios del sistema no está disponible aquí."
+
+msgid "music.system.unavailable.windows"
+msgstr "Este Windows no tiene controles multimedia para otras apps (llegaron con Windows 10 1809), así que Medios del sistema no está disponible aquí."
+
+msgid "music.system.untitled"
+msgstr "Sin título"
+
+msgid "music.system.now.detail"
+msgstr "Se reproduce en la otra app, y estos botones controlan esa app. Solo en esta PC."
+
+msgid "music.system.from"
+msgstr "De {0}"
+
+msgid "music.system.another_app"
+msgstr "De otra app"
+
+msgid "music.system.playing"
+msgstr "Reproduciendo"
+
+msgid "music.system.paused"
+msgstr "En pausa"
+
+msgid "music.system.changing"
+msgstr "Cambiando de pista"
+
+msgid "music.system.stopped"
+msgstr "Detenido"
+
+msgid "music.system.button.detail"
+msgstr "Controla la música de la otra app."
+
+msgid "music.system.button.off"
+msgstr "La otra app no acepta este botón ahora."
+
 msgid "music.title"
 msgstr "Música"
 

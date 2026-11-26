@@ -89,4 +89,9 @@ struct Choices {
     bool operator!=(const Choices& other) const { return !(*this == other); }
 };
 
+// Where the music comes from, until the game closes: the game's own, or
+// another app's (System media, platform/SystemMedia.hxx), whose session the
+// buttons then work while the game's music holds paused. Not saved.
+enum class Source : unsigned char { Game, System };
+
 } }

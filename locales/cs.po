@@ -2136,6 +2136,69 @@ msgstr "Vyzkoušet ohlášení"
 msgid "settings.ready_sound_test_detail"
 msgstr "Jednou přehraje ohlášení v této hlasitosti."
 
+msgid "music.source"
+msgstr "Hudba z"
+
+msgid "music.source.game"
+msgstr "Hra a vaše skladby"
+
+msgid "music.source.system"
+msgstr "Jiná aplikace (systémová média)"
+
+msgid "music.source.detail"
+msgstr "Systémová média ukazují, co hraje jiná aplikace v tomto PC, třeba hudební aplikace nebo prohlížeč, a tato tlačítka ji ovládají. Hudba hry se mezitím pozastaví. Ember zvuk té aplikace nikdy nepřehrává ani nenahrává a nic z něj nejde ostatním hráčům."
+
+msgid "music.play"
+msgstr "Přehrát"
+
+msgid "music.system.starting"
+msgstr "Hledá se hudba v jiných aplikacích"
+
+msgid "music.system.nothing"
+msgstr "V jiné aplikaci nic nehraje"
+
+msgid "music.system.nothing.detail"
+msgstr "Pusťte hudbu v jiné aplikaci v tomto PC, třeba v hudební aplikaci nebo prohlížeči, a objeví se tady."
+
+msgid "music.system.unavailable"
+msgstr "Systémová média nejsou k dispozici"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine a Proton (Steam Deck) nemají ovládání médií Windows, takže systémová média tu nejsou k dispozici."
+
+msgid "music.system.unavailable.windows"
+msgstr "Tento Windows nemá ovládání médií pro jiné aplikace (přišlo s Windows 10 1809), takže systémová média tu nejsou k dispozici."
+
+msgid "music.system.untitled"
+msgstr "Bez názvu"
+
+msgid "music.system.now.detail"
+msgstr "Hraje v jiné aplikaci a tato tlačítka ovládají tu aplikaci. Jen v tomto PC."
+
+msgid "music.system.from"
+msgstr "Z {0}"
+
+msgid "music.system.another_app"
+msgstr "Z jiné aplikace"
+
+msgid "music.system.playing"
+msgstr "Hraje"
+
+msgid "music.system.paused"
+msgstr "Pozastaveno"
+
+msgid "music.system.changing"
+msgstr "Mění se skladba"
+
+msgid "music.system.stopped"
+msgstr "Zastaveno"
+
+msgid "music.system.button.detail"
+msgstr "Ovládá hudbu jiné aplikace."
+
+msgid "music.system.button.off"
+msgstr "Jiná aplikace teď toto tlačítko nepřijímá."
+
 msgid "music.title"
 msgstr "Hudba"
 

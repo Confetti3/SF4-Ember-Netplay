@@ -269,6 +269,7 @@ struct MusicHandler {
     void operator()(music::Button button) const { Music::Press(button); }
     void operator()(const music::PlayNext& next) const { Music::PlayNext(next); }
     void operator()(const music::Volume& volume) const { Music::SetVolume(volume); }
+    void operator()(const music::ChooseSource& choice) const { Music::ChooseSource(choice); }
 };
 }
 

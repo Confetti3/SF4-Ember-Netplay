@@ -2136,6 +2136,69 @@ msgstr "试听播报"
 msgid "settings.ready_sound_test_detail"
 msgstr "以此音量播放一次。"
 
+msgid "music.source"
+msgstr "音乐来源"
+
+msgid "music.source.game"
+msgstr "游戏和你的曲目"
+
+msgid "music.source.system"
+msgstr "其他应用（系统媒体）"
+
+msgid "music.source.detail"
+msgstr "系统媒体会显示这台电脑上其他应用（如音乐应用或浏览器）正在播放的内容，这些按钮可控制它。在此期间游戏音乐会暂停。Ember 从不播放或录制该应用的声音，也不会把任何内容发给其他玩家。"
+
+msgid "music.play"
+msgstr "播放"
+
+msgid "music.system.starting"
+msgstr "正在查找其他应用中的音乐"
+
+msgid "music.system.nothing"
+msgstr "其他应用中没有在播放的内容"
+
+msgid "music.system.nothing.detail"
+msgstr "在这台电脑上的其他应用（如音乐应用或浏览器）中播放音乐，它就会显示在这里。"
+
+msgid "music.system.unavailable"
+msgstr "系统媒体不可用"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine 和 Proton（Steam Deck）没有 Windows 媒体控件，因此这里无法使用系统媒体。"
+
+msgid "music.system.unavailable.windows"
+msgstr "此 Windows 没有供其他应用使用的媒体控件（Windows 10 1809 起提供），因此这里无法使用系统媒体。"
+
+msgid "music.system.untitled"
+msgstr "无标题"
+
+msgid "music.system.now.detail"
+msgstr "它在其他应用中播放，这些按钮控制该应用。仅限这台电脑。"
+
+msgid "music.system.from"
+msgstr "来自 {0}"
+
+msgid "music.system.another_app"
+msgstr "来自其他应用"
+
+msgid "music.system.playing"
+msgstr "正在播放"
+
+msgid "music.system.paused"
+msgstr "已暂停"
+
+msgid "music.system.changing"
+msgstr "正在切换曲目"
+
+msgid "music.system.stopped"
+msgstr "已停止"
+
+msgid "music.system.button.detail"
+msgstr "控制其他应用的音乐。"
+
+msgid "music.system.button.off"
+msgstr "其他应用现在不接受此按钮。"
+
 msgid "music.title"
 msgstr "音乐"
 

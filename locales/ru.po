@@ -2136,6 +2136,69 @@ msgstr "Проверить объявление"
 msgid "settings.ready_sound_test_detail"
 msgstr "Один раз воспроизводит объявление с этой громкостью."
 
+msgid "music.source"
+msgstr "Музыка из"
+
+msgid "music.source.game"
+msgstr "Игра и ваши треки"
+
+msgid "music.source.system"
+msgstr "Другое приложение (системные медиа)"
+
+msgid "music.source.detail"
+msgstr "Системные медиа показывают, что играет другое приложение на этом ПК, например музыкальное приложение или браузер, а эти кнопки управляют им. Музыка игры в это время на паузе. Ember никогда не воспроизводит и не записывает звук этого приложения, и ничего из него не уходит другим игрокам."
+
+msgid "music.play"
+msgstr "Играть"
+
+msgid "music.system.starting"
+msgstr "Поиск музыки в других приложениях"
+
+msgid "music.system.nothing"
+msgstr "В других приложениях ничего не играет"
+
+msgid "music.system.nothing.detail"
+msgstr "Включите музыку в другом приложении на этом ПК, например в музыкальном приложении или браузере, и она появится здесь."
+
+msgid "music.system.unavailable"
+msgstr "Системные медиа недоступны"
+
+msgid "music.system.unavailable.wine"
+msgstr "В Wine и Proton (Steam Deck) нет медиаэлементов управления Windows, поэтому системные медиа здесь недоступны."
+
+msgid "music.system.unavailable.windows"
+msgstr "В этой Windows нет медиаэлементов управления для других приложений (они появились в Windows 10 1809), поэтому системные медиа здесь недоступны."
+
+msgid "music.system.untitled"
+msgstr "Без названия"
+
+msgid "music.system.now.detail"
+msgstr "Играет в другом приложении, а эти кнопки управляют им. Только на этом ПК."
+
+msgid "music.system.from"
+msgstr "Из {0}"
+
+msgid "music.system.another_app"
+msgstr "Из другого приложения"
+
+msgid "music.system.playing"
+msgstr "Играет"
+
+msgid "music.system.paused"
+msgstr "На паузе"
+
+msgid "music.system.changing"
+msgstr "Смена трека"
+
+msgid "music.system.stopped"
+msgstr "Остановлено"
+
+msgid "music.system.button.detail"
+msgstr "Управляет музыкой другого приложения."
+
+msgid "music.system.button.off"
+msgstr "Другое приложение сейчас не принимает эту кнопку."
+
 msgid "music.title"
 msgstr "Музыка"
 

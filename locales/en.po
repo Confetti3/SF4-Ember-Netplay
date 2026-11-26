@@ -2142,6 +2142,69 @@ msgstr "Test challenger call"
 msgid "settings.ready_sound_test_detail"
 msgstr "Plays the call once at this volume."
 
+msgid "music.source"
+msgstr "Music from"
+
+msgid "music.source.game"
+msgstr "The game and your tracks"
+
+msgid "music.source.system"
+msgstr "Another app (System media)"
+
+msgid "music.source.detail"
+msgstr "System media shows what another app on this PC plays, such as a music app or a browser, and these buttons work it. The game's music pauses meanwhile. Ember never plays or records that app's sound, and none of it goes to other players."
+
+msgid "music.play"
+msgstr "Play"
+
+msgid "music.system.starting"
+msgstr "Looking for music in other apps"
+
+msgid "music.system.nothing"
+msgstr "Nothing is playing in another app"
+
+msgid "music.system.nothing.detail"
+msgstr "Start music in another app on this PC, such as a music app or a browser, and it shows here."
+
+msgid "music.system.unavailable"
+msgstr "System media is not available"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine and Proton (the Steam Deck) have no Windows media controls, so System media is not available here."
+
+msgid "music.system.unavailable.windows"
+msgstr "This Windows has no media controls for other apps (they came with Windows 10 1809), so System media is not available here."
+
+msgid "music.system.untitled"
+msgstr "Untitled"
+
+msgid "music.system.now.detail"
+msgstr "It plays in the other app, and these buttons work that app. On this PC only."
+
+msgid "music.system.from"
+msgstr "From {0}"
+
+msgid "music.system.another_app"
+msgstr "From another app"
+
+msgid "music.system.playing"
+msgstr "Playing"
+
+msgid "music.system.paused"
+msgstr "Paused"
+
+msgid "music.system.changing"
+msgstr "Changing track"
+
+msgid "music.system.stopped"
+msgstr "Stopped"
+
+msgid "music.system.button.detail"
+msgstr "Works the other app's music."
+
+msgid "music.system.button.off"
+msgstr "The other app does not take this button now."
+
 msgid "music.title"
 msgstr "Music"
 

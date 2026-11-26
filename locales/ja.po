@@ -2136,6 +2136,69 @@ msgstr "アナウンスをテスト"
 msgid "settings.ready_sound_test_detail"
 msgstr "この音量で一度再生します。"
 
+msgid "music.source"
+msgstr "音楽の再生元"
+
+msgid "music.source.game"
+msgstr "ゲームとあなたの曲"
+
+msgid "music.source.system"
+msgstr "ほかのアプリ（システムメディア）"
+
+msgid "music.source.detail"
+msgstr "システムメディアは、このPCでほかのアプリ（音楽アプリやブラウザーなど）が再生しているものを表示し、これらのボタンで操作します。その間ゲームの音楽は一時停止します。Emberがそのアプリの音を再生や録音することはなく、ほかのプレイヤーに送られることもありません。"
+
+msgid "music.play"
+msgstr "再生"
+
+msgid "music.system.starting"
+msgstr "ほかのアプリの音楽を探しています"
+
+msgid "music.system.nothing"
+msgstr "ほかのアプリで再生中のものはありません"
+
+msgid "music.system.nothing.detail"
+msgstr "このPCのほかのアプリ（音楽アプリやブラウザーなど）で音楽を再生すると、ここに表示されます。"
+
+msgid "music.system.unavailable"
+msgstr "システムメディアは使えません"
+
+msgid "music.system.unavailable.wine"
+msgstr "WineとProton（Steam Deck）にはWindowsのメディアコントロールがないため、ここではシステムメディアは使えません。"
+
+msgid "music.system.unavailable.windows"
+msgstr "このWindowsにはほかのアプリ向けのメディアコントロールがありません（Windows 10 1809で追加）。ここではシステムメディアは使えません。"
+
+msgid "music.system.untitled"
+msgstr "タイトルなし"
+
+msgid "music.system.now.detail"
+msgstr "ほかのアプリで再生され、これらのボタンでそのアプリを操作します。このPCだけです。"
+
+msgid "music.system.from"
+msgstr "{0}から"
+
+msgid "music.system.another_app"
+msgstr "ほかのアプリから"
+
+msgid "music.system.playing"
+msgstr "再生中"
+
+msgid "music.system.paused"
+msgstr "一時停止中"
+
+msgid "music.system.changing"
+msgstr "曲を切り替え中"
+
+msgid "music.system.stopped"
+msgstr "停止"
+
+msgid "music.system.button.detail"
+msgstr "ほかのアプリの音楽を操作します。"
+
+msgid "music.system.button.off"
+msgstr "ほかのアプリは今このボタンを受け付けていません。"
+
 msgid "music.title"
 msgstr "ミュージック"
 

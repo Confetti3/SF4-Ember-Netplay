@@ -4,6 +4,8 @@
 #include <optional>
 #include <vector>
 
+#include "SystemMediaModel.hxx"
+
 // The game's music players a pause is told to, by where they are: the main
 // menu's two, a battle's cue players, the player of a fighter's theme
 // (MoveTheme.hxx) and the player a battle's track changes on (LiveTrack.hxx). Plain code: the game side (sf4e__Music.cxx) tells it what
@@ -50,13 +52,24 @@ public:
     struct Calls { std::vector<std::uint32_t> pause, resume; };
     void Pause(bool paused) { paused_ = paused; }
     bool Paused() const { return paused_; }
+    // Another app's music plays instead (System media, the source): every
+    // player is paused as for Pause until it ends, whatever Pause, Resume and a
+    // battle's end say. Taken only while that app's music is shown (Ready,
+    // which is final); false when refused.
+    bool Hold(bool held, media::Service service) {
+        if (held && service != media::Service::Ready) return false;
+        held_ = held;
+        return true;
+    }
+    bool Held() const { return held_; }
+    bool Holding() const { return paused_ || held_; }
     // What to tell the players here this tick; nullopt where none are known.
-    // `held`: Ember's voice holds them, or the menus load their music again,
-    // so they are not told now and what is owed waits.
-    Calls Tick(const std::optional<Players>& here, bool held) {
+    // `deferred`: Ember's voice holds them, or the menus load their music
+    // again, so they are not told now and what is owed waits.
+    Calls Tick(const std::optional<Players>& here, bool deferred) {
         Calls calls;
-        if (!here || held) return calls;
-        if (paused_) {
+        if (!here || deferred) return calls;
+        if (Holding()) {
             calls.pause = here->handles;
             told_.Add(here->where, here->handles);
         } else {
@@ -67,7 +80,7 @@ public:
     // A place's players are gone for good (a battle ended): nothing is owed there.
     void Forget(Where where) { told_.Forget(where); }
 private:
-    bool paused_ = false;
+    bool paused_ = false, held_ = false;
     Owed told_;
 };
 } }
