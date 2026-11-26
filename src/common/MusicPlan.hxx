@@ -100,6 +100,8 @@ struct Status {
     // The game's Options music volume level (MusicVolume.hxx), -1 while it
     // cannot be read or set.
     int volume = -1;
+    // With System, the buttons work another app's music and the game's holds paused.
+    Source source = Source::Game;
 };
 
 // A battle as the game loads its music.
