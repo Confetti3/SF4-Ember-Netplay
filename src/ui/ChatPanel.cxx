@@ -127,9 +127,8 @@ void ApplicationShell::DrawChatLog(const ShellView&, bool compact) {
     // The sender of the message just above with nothing between, whose name is not repeated.
     room::MemberId above = 0;
     for (const auto& line : transcript_.Lines()) {
+        if (!line.Drawn(preferences_.chatResults, muted_)) continue;
         if (line.kind != ChatLine::Kind::Message) {
-            // A hidden result is kept, so turning Results in chat back on shows it again.
-            if (line.Result() && !preferences_.chatResults) continue;
             any = true; above = 0;
             const std::string text = ChatEventText(line);
             const float room = (std::max)(1.f, ImGui::GetContentRegionAvail().x - 8 * s);
@@ -143,8 +142,6 @@ void ApplicationShell::DrawChatLog(const ShellView&, bool compact) {
             ImGui::Dummy(ImVec2(0, 3 * s));
             continue;
         }
-        // A muted member's words are kept, so unmuting brings them back, but never drawn.
-        if (muted_.count(line.sender)) continue;
         any = true;
         if (above && above != line.sender) ImGui::Dummy(ImVec2(0, 6 * s));
         auto* draw = ImGui::GetWindowDrawList();

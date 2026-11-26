@@ -257,12 +257,13 @@ void ResultLines(){
   h.Screen("room");h.Frame(0,2);
   const auto more=std::find_if(rows.begin(),rows.end(),[](const MenuEntry& r){return r.id=="room-more";});
   Check(more!=rows.end(),"The room has no More");
-  const auto choice=std::find_if(more->choices.begin(),more->choices.end(),[](const MenuChoice& c){return c.id=="room-show-results";});
+  const auto choice=std::find_if(more->choices.begin(),more->choices.end(),[](const MenuChoice& c){return c.id=="chat-results";});
   Check(choice!=more->choices.end()&&choice->enabled,"More does not offer Results in chat");
   const auto place=choice-more->choices.begin();
   h.Choose("room-more");
   for(auto i=place;i>0;--i)h.Press(MenuInput::Down);
   h.Press(MenuInput::Select);h.Wait(1);h.Frame();
+  Check(h.shell.Navigation().Choosing(),"More closed on its Results in chat switch");
   const auto* saved=Last<commands::RoomSettings>(h.actions);
   Check(saved,"More's Results in chat saved nothing");
   h.view.preferences=saved->preferences;h.Frame();

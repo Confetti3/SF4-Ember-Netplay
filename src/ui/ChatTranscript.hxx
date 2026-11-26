@@ -39,6 +39,12 @@ struct ChatLine {
     std::string opponent;
     // A game or a set won: the lines Results in chat, off, hides.
     bool Result() const { return kind == Kind::GameWon || kind == Kind::SetWon; }
+    // Whether the chat draws this line. A result with Results in chat off
+    // (`results`) and a muted member's message are kept, so the switch or
+    // unmuting shows them again, but never drawn.
+    bool Drawn(bool results, const std::set<room::MemberId>& muted) const {
+        return kind == Kind::Message ? !muted.count(sender) : results || !Result();
+    }
 };
 // The line of a room event (any kind but Message), in the player's language now.
 std::string ChatEventText(const ChatLine& line);
