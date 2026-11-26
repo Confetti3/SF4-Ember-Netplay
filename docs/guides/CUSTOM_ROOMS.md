@@ -324,8 +324,7 @@ Watching and In the room, each with a ping such as Direct 46 ms or Relay
   to share the column. With a pad or the keyboard, use Settings > Interface >
   Room layout: Column width, Members and chat, Ready-made layout, Tables,
   Pictures (each player's fighter in their costume, or the game's
-  portraits), Results in chat, Picture and Restore defaults.
-  These, each panel's Hide and
+  portraits), Results in chat, Picture and Restore defaults. These, each panel's Hide and
   Show, and the watched game's picture (Picture here or in More…, and its
   corner and size under Settings > Interface > Watched game) are saved while you are in the
   room and not fighting, watching a game included; the rest of Settings is
