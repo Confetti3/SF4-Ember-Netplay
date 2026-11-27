@@ -150,10 +150,10 @@ void Own() {
     CHECK(!calls.start && !calls.stop && calls.pause.empty());
 }
 // The voice's failure ends only what plays on the voice: one it still reports from a file that
-// would not play ends no theme played since.
+// would not play ends no live track or theme played since.
 void StaleFailure() {
     const std::optional<Players> battle = Players{Where::Battle, {21}};
-    const TrackId bad = TrackId::Own("bad.mp3");
+    const TrackId bad = TrackId::Own("bad.mp3"), changed = Tracks()[0].id;
     OwnPlay own;
     own.Start(bad);
     auto calls = own.Tick(battle);
@@ -161,9 +161,13 @@ void StaleFailure() {
     CHECK(own.VoiceFailed() == bad);
     calls = own.Tick(battle);
     CHECK(calls.stop && calls.stopped == Output::Voice);
+    own.Start(changed);
+    calls = own.Tick(battle);
+    CHECK(calls.start && calls.started == Output::Live);
+    CHECK(own.VoiceFailed() == TrackId() && own.Track() == changed && !own.Tick(battle).stop);
     own.Start(MoveTrack);
     calls = own.Tick(battle);
-    CHECK(calls.start && calls.started == Output::Theme);
+    CHECK(calls.stop && calls.stopped == Output::Live && calls.start && calls.started == Output::Theme);
     CHECK(own.VoiceFailed() == TrackId() && own.Track() == MoveTrack);
 }
 void Pauses() {

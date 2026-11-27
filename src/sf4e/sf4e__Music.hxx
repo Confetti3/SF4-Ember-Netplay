@@ -21,12 +21,14 @@ void Start(const music::Choices& choices);
 void Use(const music::Choices& choices);
 // One of the music player's buttons, or a track to play next. Game thread.
 // Away from a battle Next, Previous and a track change the menus' music at
-// once (at the main menu, or as the menus load it again). In a battle they
-// choose the next battle's track.
+// once (at the main menu, or as the menus load it again). In a battle no
+// rollback peer shares (Training, offline, a replay) they change its track
+// at once; in any other they choose the next battle's track.
 void Press(const music::Request& button);
 // Once per runtime tick, on the game thread: a menu change starts at the
-// main menu, a loaded bank plays, and a pause holds.
-void Tick(bool atMainMenu);
+// main menu, a loaded bank plays, and a pause holds. `noPeer`: no rollback
+// peer and no watched match share the battle, so its track can change.
+void Tick(bool atMainMenu, bool noPeer);
 // As a battle closes, from the battle system's CloseBattle on the game thread:
 // Ember's players stopped and freed, its sheets handed on for release,
 // and the menus' next track, when they change after every match.

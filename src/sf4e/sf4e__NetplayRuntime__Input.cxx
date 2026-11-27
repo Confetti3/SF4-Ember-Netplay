@@ -275,7 +275,8 @@ void TickMusic() {
         choices.folder = picked.front();
         SaveMusicChoices(choices);
     }
-    Music::Tick(AtMainMenu());
+    // Online and watched battles keep their track: a change is the next battle's.
+    Music::Tick(AtMainMenu(), !Game::Battle::System::ggpo && !IsRuntimeMatchLive() && !IsRuntimeSpectator());
 }
 
 void HandleControllerRequest(const gamepads::ControllerRequest& request) {

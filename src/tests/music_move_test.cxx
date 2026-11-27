@@ -1,4 +1,6 @@
+#include "../common/LiveTrack.hxx"
 #include "../common/MoveTheme.hxx"
+#include "../common/MusicTickPlan.hxx"
 #include "../common/OwnPlay.hxx"
 #include "../training/ConfirmedSamples.hxx"
 #include <array>
@@ -161,10 +163,89 @@ void Retire() {
     // Done on the next poll: nothing waits any more.
     CHECK(retired.Empty() && retired.Take().empty());
 }
+// A battle's track changed while it runs: the newest sheet asked for loads, the
+// ready one plays over the battle's paused players, and every sheet given up
+// is handed back to retire.
+void LiveChange() {
+    int a = 0, b = 0, c = 0;
+    const TrackId one = StageTrack(9), two = FighterTrack(1), three = StageTrack(3);
+    LiveTrack<int> live;
+    CHECK(!live.Works());
+    live.Reserved(40);
+    CHECK(live.Works() && live.Player() == 40);
+    live.Ask(one);
+    CHECK(live.TakeAsk() == one && live.TakeAsk() == TrackId());
+    CHECK(live.Load(one, &a) == nullptr && live.Loading() == &a);
+    // Asked again before it is ready: the first load is given up.
+    CHECK(live.Load(two, &b) == &a && live.Loading() == &b);
+    CHECK(live.Loaded(&a, 7) == nullptr && live.Track() == TrackId());
+    CHECK(live.Loaded(&b, 7) == nullptr && live.Track() == two && live.Handle() == 7 && live.Loading() == nullptr);
+    // It plays through OwnPlay, which holds the battle's players.
+    OwnPlay own;
+    const std::optional<Players> battle = Players{Where::Battle, {21, 22}};
+    own.Start(live.Track());
+    auto calls = own.Tick(battle);
+    CHECK(calls.start && calls.track == two && calls.pause == Handles({21, 22}) && own.Now() == two);
+    // The next ready sheet takes over; the one before is handed back once the track changes.
+    live.Load(three, &c);
+    CHECK(live.Loaded(&c, 8) == &b && live.Track() == three);
+    own.Start(live.Track());
+    calls = own.Tick(battle);
+    CHECK(calls.stop && calls.start && calls.track == three && calls.pause == Handles({21, 22}) && own.Now() == three);
+    // A load that fails, or is ready without a handle, is handed back; what plays stays.
+    live.Load(one, &a);
+    CHECK(live.Failed(&b) == nullptr && live.Failed(&a) == &a && live.Loading() == nullptr && live.Track() == three);
+    live.Load(one, &a);
+    CHECK(live.Loaded(&a, LiveTrack<int>::NoHandle) == &a && live.Track() == three && live.Handle() == 8);
+    // Another choice: nothing asked or loading is wanted.
+    live.Ask(two);
+    live.Load(one, &a);
+    CHECK(live.Cancel() == &a && live.TakeAsk() == TrackId() && live.Loading() == nullptr);
+    // The battle ends: its player and every sheet go.
+    live.Load(one, &a);
+    const auto release = live.End();
+    CHECK(release.player == 40 && release.loading == &a && release.current == &c);
+    CHECK(!live.Works() && live.Track() == TrackId() && live.Loading() == nullptr);
+}
+// The plan of a tick: a sheet given up as a changed track's next one is ready is released only on a
+// tick after the one that stops its player, and every output that stops is stopped.
+void Plan() {
+    int b = 0, c = 0;
+    const TrackId two = FighterTrack(1), three = StageTrack(3);
+    const std::optional<Players> battle = Players{Where::Battle, {21}};
+    OwnPlay own;
+    MoveTheme move;
+    LiveTrack<int> live;
+    Retired<int> retired;
+    PauseTell pauses;
+    live.Reserved(40);
+    live.Load(two, &b);
+    CHECK(live.Loaded(&b, 7) == nullptr);
+    own.Start(live.Track());
+    auto plan = PlanTick(own, battle, false, move, live, retired, pauses);
+    CHECK(plan.start && plan.output == Output::Live && plan.sheet == 7 && plan.player == 40 && plan.hold == Handles({21}));
+    // The next sheet is ready (the executor's poll): the one before is given up, and the track changes.
+    live.Load(three, &c);
+    retired.Add(live.Loaded(&c, 8));
+    own.Start(live.Track());
+    plan = PlanTick(own, battle, false, move, live, retired, pauses);
+    CHECK(plan.liveStop == 40 && plan.start && plan.sheet == 8 && plan.release.empty());
+    plan = PlanTick(own, battle, false, move, live, retired, pauses);
+    CHECK(plan.liveStop == TickPlan<int>::NoHandle && !plan.start && plan.release == std::vector<int*>({&b}));
+    // The theme's player and the live one both play: a stop stops both, and not the voice.
+    move.Reserved(50);
+    move.Playing();
+    own.End();
+    plan = PlanTick(own, battle, false, move, live, retired, pauses);
+    CHECK(plan.themeStop == 50 && plan.liveStop == 40 && !plan.voiceStop && plan.resume == Handles({21}));
+    CHECK(!move.HasPlayer() && plan.release.empty());
+}
 }
 
 int main() {
+    LiveChange();
     Retire();
+    Plan();
     Trigger();
     ConfirmedOnly();
     Release();

@@ -8,19 +8,20 @@
 #include "MoveTheme.hxx"
 #include "PauseTell.hxx"
 
-// What Ember plays in place of the game's music, on one of two outputs: a
-// file of the own music folder (MusicFolder.hxx) on its own voice
-// (sf4e__MusicVoice), or a fighter's theme on the player taken for it
-// (MoveTheme.hxx). While one plays, the game's music players are paused
-// where they are, and when it stops they go on. At the menus the menus'
-// next track takes an own file's place, and a battle's track lasts the
-// battle. Plain code: what the game side tells the outputs and the game's
-// players each tick, on the game thread.
+// What Ember plays in place of the game's music, on one of three outputs:
+// a file of the own music folder (MusicFolder.hxx) on its own voice
+// (sf4e__MusicVoice), a fighter's theme on the player taken for it
+// (MoveTheme.hxx), or a track of the game's catalog on a player of Ember's
+// own, changed in a battle no peer shares (LiveTrack.hxx). While one plays,
+// the game's music players are paused where they are, and when it stops
+// they go on. At the menus the menus' next track takes an own file's place,
+// and a battle's track lasts the battle. Plain code: what the game side
+// tells the outputs and the game's players each tick, on the game thread.
 namespace sf4e { namespace music {
-enum class Output : unsigned char { Voice, Theme };
+enum class Output : unsigned char { Voice, Theme, Live };
 // The output a track plays on.
 inline Output OutputOf(const TrackId& track) {
-    return track == MoveTrack ? Output::Theme : Output::Voice;
+    return track == MoveTrack ? Output::Theme : Find(track) ? Output::Live : Output::Voice;
 }
 class OwnPlay {
 public:
@@ -43,7 +44,7 @@ public:
     void End() { wanted_ = TrackId(); }
     // The voice could not play: what plays ends where it plays on the voice
     // and is still the one asked for, and is returned (none otherwise). The
-    // voice's failure says nothing of a theme.
+    // voice's failure says nothing of a theme or a live track.
     TrackId VoiceFailed() {
         if (!Playing() || OutputOf(playing_) != Output::Voice || wanted_ != playing_) return TrackId();
         End();

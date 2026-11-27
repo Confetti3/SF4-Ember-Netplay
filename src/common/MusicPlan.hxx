@@ -94,6 +94,9 @@ struct Status {
     bool paused = false;
     // In a battle, the next battle's track that Next or Previous asked for.
     TrackId queued;
+    // In a battle no rollback peer shares: Next, Previous and Play next
+    // change its track at once, and nothing is queued.
+    bool live = false;
 };
 
 // A battle as the game loads its music.
