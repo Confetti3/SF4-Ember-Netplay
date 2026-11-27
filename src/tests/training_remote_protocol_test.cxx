@@ -133,7 +133,7 @@ int main() {
         {
             const struct { Method method; const char* path; } asked[] = {{Method::Get, "/"}, {Method::Get, "/api/options"}, {Method::Get, "/api/state"}, {Method::Get, "/api/stream"},
                 {Method::Post, "/api/cmd"}, {Method::Get, "/api/camera"}, {Method::Post, "/api/camera"}, {Method::Get, "/api/combos"}, {Method::Post, "/api/combos"},
-                {Method::Get, "/api/combos/1-1"}, {Method::Get, "/api/frames"}, {Method::Get, "/api/hud/themes"}, {Method::Get, "/api/hud/theme"}, {Method::Get, "/api/hud/scene"},
+                {Method::Get, "/api/combos/1-1"}, {Method::Get, "/api/frames"}, {Method::Get, "/api/music"}, {Method::Post, "/api/music"}, {Method::Get, "/api/hud/themes"}, {Method::Get, "/api/hud/theme"}, {Method::Get, "/api/hud/scene"},
                 {Method::Get, "/api/hud/sheet"}, {Method::Post, "/api/hud/image"}, {Method::Post, "/api/hud/image-remove"}, {Method::Post, "/api/hud/restart"},
                 {Method::Post, "/api/hud/save-as"}, {Method::Post, "/api/hud/layout"}, {Method::Post, "/api/hud/apply"}};
             for (const auto& a : asked) Require(ResourceAt(a.method, a.path) != nullptr, "A request the page makes has no route");
