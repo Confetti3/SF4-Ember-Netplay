@@ -165,6 +165,7 @@ sf4e_add_unit_test(NAME MenuMusic SOURCES "src/tests/menu_music_test.cxx" LIBS s
 # The music player's one list of the game's tracks.
 sf4e_add_unit_test(NAME MusicCatalog SOURCES "src/tests/music_catalog_test.cxx" LIBS sf4e_selection TIMEOUT 15)
 sf4e_add_unit_test(NAME MusicPlan SOURCES "src/tests/music_plan_test.cxx" LIBS sf4e_selection TIMEOUT 15)
+sf4e_add_unit_test(NAME PanelViews SOURCES "src/tests/panel_views_test.cxx" LABELS ui TIMEOUT 15)
 # Ember's own voice: the MP3 reader and what pauses the game's music meanwhile.
 sf4e_add_unit_test(NAME MusicOwnPlay SOURCES "src/tests/music_own_play_test.cxx" "src/common/Mp3.cxx" LIBS sf4e_selection STD 17 TIMEOUT 60)
 target_compile_definitions(MusicOwnPlayTest PRIVATE "SF4E_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")

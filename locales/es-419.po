@@ -2133,8 +2133,197 @@ msgstr "Probar aviso"
 msgid "settings.ready_sound_test_detail"
 msgstr "Reproduce el aviso una vez con este volumen."
 
+msgid "music.title"
+msgstr "Música"
+
+msgid "music.close"
+msgstr "Cerrar el reproductor de música"
+
+msgid "music.settings"
+msgstr "Ajustes de música"
+
+msgid "music.settings.detail"
+msgstr "Música del menú y de la partida, la Biblioteca, Mi mezcla y la carpeta de música."
+
+msgid "music.now_playing"
+msgstr "Sonando ahora"
+
+msgid "music.game_track"
+msgstr "La música del propio juego"
+
+msgid "music.fighter_theme"
+msgstr "Tema de {0}"
+
+msgid "music.now_playing.menu"
+msgstr "En los menús y en las salas, solo en esta PC."
+
+msgid "music.now_playing.battle"
+msgstr "En esta pelea, solo en esta PC."
+
+msgid "music.now_playing.elsewhere"
+msgstr "La pista de los menús: suena cuando el menú principal vuelve a empezar su música."
+
+msgid "music.previous"
+msgstr "Pista anterior"
+
+msgid "music.next"
+msgstr "Pista siguiente"
+
+msgid "music.previous_short"
+msgstr "Anterior"
+
+msgid "music.next_short"
+msgstr "Siguiente"
+
+msgid "music.step.menu"
+msgstr "Cambia la música del menú ahora. Tras la próxima partida, la opción Música del menú vuelve a elegir."
+
+msgid "music.step.battle"
+msgstr "Elige la pista de la próxima pelea. La música de esta pelea sigue."
+
+msgid "music.step.live"
+msgstr "Cambia la música de esta pelea ahora."
+
+msgid "music.pause"
+msgstr "Pausar"
+
+msgid "music.resume"
+msgstr "Reanudar"
+
+msgid "music.pause.detail"
+msgstr "Pausa la música donde está. Un nuevo round o una nueva pantalla puede volver a empezarla."
+
+msgid "music.up_next"
+msgstr "A continuación"
+
+msgid "music.up_next.detail"
+msgstr "La próxima pelea toca primero esta pista."
+
+msgid "music.volume"
+msgstr "Volumen de la música"
+
+msgid "music.volume.detail"
+msgstr "El volumen de música del propio juego, el mismo ajuste que en sus Opciones > Sonido. Izquierda y Derecha lo cambian."
+
+msgid "music.match"
+msgstr "Música de la partida"
+
+msgid "music.match.detail"
+msgstr "Suena en cada pelea en esta PC: sin conexión, en línea y cuando miras. El otro jugador oye su propia elección, y la partida en sí nunca cambia."
+
+msgid "music.match.stage"
+msgstr "Tema del escenario"
+
+msgid "music.match.yours"
+msgstr "Tema de tu luchador"
+
+msgid "music.match.opponents"
+msgstr "Tema del rival"
+
+msgid "music.match.random"
+msgstr "Aleatoria"
+
+msgid "music.mix"
+msgstr "Mi mezcla"
+
+msgid "music.rematch"
+msgstr "Revancha"
+
+msgid "music.rematch.detail"
+msgstr "La próxima pelea con los mismos luchadores en el mismo escenario, en esta PC."
+
+msgid "music.rematch.new"
+msgstr "Pista nueva"
+
+msgid "music.rematch.same"
+msgstr "Misma pista"
+
+msgid "music.mods"
+msgstr "Música de mods de escenario"
+
+msgid "music.mods.detail"
+msgstr "Un mod de escenario que trae su propia música, en esta PC."
+
+msgid "music.mods.mod"
+msgstr "La música del mod"
+
+msgid "music.mods.game"
+msgstr "La pista del juego"
+
+msgid "music.menu"
+msgstr "Música del menú"
+
+msgid "music.menu.detail"
+msgstr "En el menú principal y en las salas, en esta PC. El cambio empieza en el menú principal."
+
+msgid "music.menu.game"
+msgstr "Pista del menú del juego"
+
+msgid "music.menu.endless"
+msgstr "Música de lobby sin fin"
+
+msgid "music.mix.count"
+msgstr "Pistas: {0}"
+
+msgid "music.mix.detail"
+msgstr "Tu propia lista de pistas, del juego y de tu carpeta, para la música de partida y la del menú. Ábrela para poner una pista a continuación o quitarla; la Biblioteca agrega pistas."
+
+msgid "music.library"
+msgstr "Biblioteca"
+
+msgid "music.library.open"
+msgstr "Todas las pistas de esta PC, del juego y de tu carpeta. Elige una para que suene a continuación o para agregarla a Mi mezcla."
+
+msgid "music.from_folder"
+msgstr "De tu carpeta de música. Ember la reproduce por su cuenta, así que la música de Ultra del juego no la reemplaza."
+
+msgid "music.missing"
+msgstr "Falta"
+
+msgid "music.missing.detail"
+msgstr "Este archivo de Mi mezcla ya no está en tu carpeta de música, así que se omite. Selecciónalo para quitarlo."
+
+msgid "music.folder"
+msgstr "Carpeta de música"
+
+msgid "music.folder.detail"
+msgstr "MP3 encontrados: {0}. Selecciónala para elegir la carpeta desde la que Ember reproduce tus propios MP3, con sus subcarpetas."
+
+msgid "music.folder.open"
+msgstr "Abrir carpeta"
+
+msgid "music.folder.open.detail"
+msgstr "Abre tu carpeta de música en el Explorador, para agregar o quitar MP3."
+
+msgid "music.folder.rescan"
+msgstr "Buscar de nuevo"
+
+msgid "music.folder.rescan.detail"
+msgstr "Vuelve a leer tu carpeta de música, por los archivos agregados o quitados desde entonces."
+
 msgid "music.folder_title"
 msgstr "Tu carpeta de música"
+
+msgid "music.library.detail"
+msgstr "Selecciona para agregar esta pista a Mi mezcla o quitarla, o para tocarla a continuación."
+
+msgid "music.in_mix"
+msgstr "En Mi mezcla"
+
+msgid "music.not_in_mix"
+msgstr "Fuera de Mi mezcla"
+
+msgid "music.add"
+msgstr "Agregar a Mi mezcla"
+
+msgid "music.remove"
+msgstr "Quitar de Mi mezcla"
+
+msgid "music.play_next"
+msgstr "Tocar a continuación"
+
+msgid "music.unavailable"
+msgstr "Esta versión del juego no permite cambiarlo."
 
 msgid "settings.shortcut_hint"
 msgstr "Aviso del atajo del menú"

@@ -329,9 +329,12 @@ public:
     }
     static Entries Sounds(Shell& s, const ShellView& v) {
         const auto& p = s.preferences_;
-        return {OnOffValue(p, "ready-sound", loc::T("settings.ready_sound"), loc::T("settings.ready_sound_detail"), v.canEditPreferences),
+        Entries rows = {OnOffValue(p, "ready-sound", loc::T("settings.ready_sound"), loc::T("settings.ready_sound_detail"), v.canEditPreferences),
             Value("ready-volume", loc::T("settings.ready_sound_volume"), std::to_string(p.readySoundVolume) + "%", loc::T("settings.ready_sound_volume_detail"), v.canEditPreferences && p.readySound),
             Row("ready-test", loc::T("settings.ready_sound_test"), loc::T("settings.ready_sound_test_detail"), v.canEditPreferences && p.readySound)};
+        // Where Endless lobby music was: the music player's settings (MusicPanel.hxx), which the F12 panel opens too.
+        rows.push_back(Row("music-settings", loc::T("music.settings"), loc::T("music.settings.detail")));
+        return rows;
     }
     static Entries Help(Shell& s, const ShellView& v) {
         return {OnOffValue(s.preferences_, "shortcut-hint", loc::T("settings.shortcut_hint"), loc::T("settings.shortcut_hint_detail"), v.canEditPreferences)};
@@ -531,6 +534,7 @@ public:
         if (!error.empty() && SettingsTabOf(f.screen) == "tab-access") { status = error; tone = Tone::Error; }
     }
     bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
+        if (a.id == "music-settings") return submit(ShellAction{OpenMusicSettings{}});
         if (FriendsPanel::SettingsRow(a.id) && f.shell.friends_.Activate(f.view, a, f.shell.menu_.navigation, submit)) return true;
         return CardActivate(f, a);
     }

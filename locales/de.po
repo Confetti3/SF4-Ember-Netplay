@@ -2133,8 +2133,197 @@ msgstr "Ansage testen"
 msgid "settings.ready_sound_test_detail"
 msgstr "Spielt die Ansage einmal in dieser Lautstärke ab."
 
+msgid "music.title"
+msgstr "Musik"
+
+msgid "music.close"
+msgstr "Musikplayer schließen"
+
+msgid "music.settings"
+msgstr "Musikeinstellungen"
+
+msgid "music.settings.detail"
+msgstr "Menü- und Matchmusik, die Bibliothek, Mein Mix und der Musikordner."
+
+msgid "music.now_playing"
+msgstr "Läuft gerade"
+
+msgid "music.game_track"
+msgstr "Die Musik des Spiels"
+
+msgid "music.fighter_theme"
+msgstr "Thema von {0}"
+
+msgid "music.now_playing.menu"
+msgstr "In den Menüs und in Räumen, nur auf diesem PC."
+
+msgid "music.now_playing.battle"
+msgstr "In diesem Kampf, nur auf diesem PC."
+
+msgid "music.now_playing.elsewhere"
+msgstr "Der Titel der Menüs: Er läuft, wenn das Hauptmenü seine Musik neu startet."
+
+msgid "music.previous"
+msgstr "Vorheriger Titel"
+
+msgid "music.next"
+msgstr "Nächster Titel"
+
+msgid "music.previous_short"
+msgstr "Zurück"
+
+msgid "music.next_short"
+msgstr "Weiter"
+
+msgid "music.step.menu"
+msgstr "Wechselt die Menümusik sofort. Nach dem nächsten Match wählt die Option Menümusik neu."
+
+msgid "music.step.battle"
+msgstr "Wählt den Titel des nächsten Kampfs. Die Musik dieses Kampfs bleibt."
+
+msgid "music.step.live"
+msgstr "Wechselt die Musik dieses Kampfs sofort."
+
+msgid "music.pause"
+msgstr "Pause"
+
+msgid "music.resume"
+msgstr "Fortsetzen"
+
+msgid "music.pause.detail"
+msgstr "Hält die Musik an, wo sie ist. Eine neue Runde oder ein neuer Bildschirm kann sie wieder starten."
+
+msgid "music.up_next"
+msgstr "Als Nächstes"
+
+msgid "music.up_next.detail"
+msgstr "Der nächste Kampf spielt zuerst diesen Titel."
+
+msgid "music.volume"
+msgstr "Musiklautstärke"
+
+msgid "music.volume.detail"
+msgstr "Die Musiklautstärke des Spiels selbst, dieselbe Einstellung wie in seinen Optionen > Sound. Links und Rechts ändern sie."
+
+msgid "music.match"
+msgstr "Matchmusik"
+
+msgid "music.match.detail"
+msgstr "Läuft in jedem Kampf auf diesem PC: offline, online und beim Zuschauen. Der andere Spieler hört seine eigene Wahl, und das Match selbst ändert sich nie."
+
+msgid "music.match.stage"
+msgstr "Thema der Stage"
+
+msgid "music.match.yours"
+msgstr "Thema deines Kämpfers"
+
+msgid "music.match.opponents"
+msgstr "Thema des Gegners"
+
+msgid "music.match.random"
+msgstr "Zufällig"
+
+msgid "music.mix"
+msgstr "Mein Mix"
+
+msgid "music.rematch"
+msgstr "Revanche"
+
+msgid "music.rematch.detail"
+msgstr "Der nächste Kampf mit denselben Kämpfern auf derselben Stage, auf diesem PC."
+
+msgid "music.rematch.new"
+msgstr "Neuer Titel"
+
+msgid "music.rematch.same"
+msgstr "Gleicher Titel"
+
+msgid "music.mods"
+msgstr "Musik von Stage-Mods"
+
+msgid "music.mods.detail"
+msgstr "Ein Stage-Mod mit eigener Musik, auf diesem PC."
+
+msgid "music.mods.mod"
+msgstr "Die Musik des Mods"
+
+msgid "music.mods.game"
+msgstr "Der Titel des Spiels"
+
+msgid "music.menu"
+msgstr "Menümusik"
+
+msgid "music.menu.detail"
+msgstr "Im Hauptmenü und in Räumen, auf diesem PC. Eine Änderung beginnt im Hauptmenü."
+
+msgid "music.menu.game"
+msgstr "Menütitel des Spiels"
+
+msgid "music.menu.endless"
+msgstr "Endlose Lobbymusik"
+
+msgid "music.mix.count"
+msgstr "Titel: {0}"
+
+msgid "music.mix.detail"
+msgstr "Deine eigene Liste von Titeln, aus dem Spiel und aus deinem Ordner, für Matchmusik und Menümusik. Öffne sie, um einen Titel als Nächstes zu spielen oder zu entfernen; die Bibliothek fügt Titel hinzu."
+
+msgid "music.library"
+msgstr "Bibliothek"
+
+msgid "music.library.open"
+msgstr "Alle Titel auf diesem PC, aus dem Spiel und aus deinem Ordner. Wähle einen, um ihn als Nächstes zu spielen oder zu Mein Mix hinzuzufügen."
+
+msgid "music.from_folder"
+msgstr "Aus deinem Musikordner. Ember spielt ihn selbst ab, daher ersetzt die Ultra-Musik des Spiels ihn nicht."
+
+msgid "music.missing"
+msgstr "Fehlt"
+
+msgid "music.missing.detail"
+msgstr "Diese Datei aus Mein Mix ist nicht mehr in deinem Musikordner und wird übersprungen. Wähle sie, um sie zu entfernen."
+
+msgid "music.folder"
+msgstr "Musikordner"
+
+msgid "music.folder.detail"
+msgstr "Gefundene MP3s: {0}. Wähle ihn, um den Ordner zu wählen, aus dem Ember deine eigenen MP3s abspielt, Unterordner eingeschlossen."
+
+msgid "music.folder.open"
+msgstr "Ordner öffnen"
+
+msgid "music.folder.open.detail"
+msgstr "Öffnet deinen Musikordner im Explorer, um MP3s hinzuzufügen oder zu entfernen."
+
+msgid "music.folder.rescan"
+msgstr "Erneut suchen"
+
+msgid "music.folder.rescan.detail"
+msgstr "Liest deinen Musikordner neu ein, für seitdem hinzugefügte oder entfernte Dateien."
+
 msgid "music.folder_title"
 msgstr "Dein Musikordner"
+
+msgid "music.library.detail"
+msgstr "Wählen, um diesen Titel zu Mein Mix hinzuzufügen oder zu entfernen oder ihn als Nächstes zu spielen."
+
+msgid "music.in_mix"
+msgstr "In Mein Mix"
+
+msgid "music.not_in_mix"
+msgstr "Nicht in Mein Mix"
+
+msgid "music.add"
+msgstr "Zu Mein Mix hinzufügen"
+
+msgid "music.remove"
+msgstr "Aus Mein Mix entfernen"
+
+msgid "music.play_next"
+msgstr "Als Nächstes spielen"
+
+msgid "music.unavailable"
+msgstr "Diese Spielversion kann das nicht ändern."
 
 msgid "settings.shortcut_hint"
 msgstr "Hinweis zum Menükürzel"

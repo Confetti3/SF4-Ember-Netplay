@@ -2133,8 +2133,197 @@ msgstr "Prova annuncio"
 msgid "settings.ready_sound_test_detail"
 msgstr "Riproduce l'annuncio una volta a questo volume."
 
+msgid "music.title"
+msgstr "Musica"
+
+msgid "music.close"
+msgstr "Chiudi il lettore musicale"
+
+msgid "music.settings"
+msgstr "Impostazioni musica"
+
+msgid "music.settings.detail"
+msgstr "Musica del menu e degli incontri, la Libreria, Il mio mix e la cartella musica."
+
+msgid "music.now_playing"
+msgstr "In riproduzione"
+
+msgid "music.game_track"
+msgstr "La musica del gioco"
+
+msgid "music.fighter_theme"
+msgstr "Tema di {0}"
+
+msgid "music.now_playing.menu"
+msgstr "Nei menu e nelle stanze, solo su questo PC."
+
+msgid "music.now_playing.battle"
+msgstr "In questo incontro, solo su questo PC."
+
+msgid "music.now_playing.elsewhere"
+msgstr "La traccia dei menu: suona quando il menu principale riavvia la sua musica."
+
+msgid "music.previous"
+msgstr "Traccia precedente"
+
+msgid "music.next"
+msgstr "Traccia successiva"
+
+msgid "music.previous_short"
+msgstr "Precedente"
+
+msgid "music.next_short"
+msgstr "Successiva"
+
+msgid "music.step.menu"
+msgstr "Cambia subito la musica del menu. Dopo il prossimo incontro la scelta Musica del menu sceglie di nuovo."
+
+msgid "music.step.battle"
+msgstr "Sceglie la traccia del prossimo incontro. La musica di questo incontro resta."
+
+msgid "music.step.live"
+msgstr "Cambia subito la musica di questo incontro."
+
+msgid "music.pause"
+msgstr "Pausa"
+
+msgid "music.resume"
+msgstr "Riprendi"
+
+msgid "music.pause.detail"
+msgstr "Mette in pausa la musica dov'è. Un nuovo round o una nuova schermata può riavviarla."
+
+msgid "music.up_next"
+msgstr "Prossima"
+
+msgid "music.up_next.detail"
+msgstr "Il prossimo incontro suona prima questa traccia."
+
+msgid "music.volume"
+msgstr "Volume della musica"
+
+msgid "music.volume.detail"
+msgstr "Il volume della musica del gioco, la stessa impostazione delle sue Opzioni > Audio. Sinistra e Destra lo cambiano."
+
+msgid "music.match"
+msgstr "Musica degli incontri"
+
+msgid "music.match.detail"
+msgstr "Suona in ogni incontro su questo PC: offline, online e quando guardi. L'altro giocatore sente la propria scelta, e l'incontro stesso non cambia mai."
+
+msgid "music.match.stage"
+msgstr "Tema dello scenario"
+
+msgid "music.match.yours"
+msgstr "Tema del tuo lottatore"
+
+msgid "music.match.opponents"
+msgstr "Tema dell'avversario"
+
+msgid "music.match.random"
+msgstr "Casuale"
+
+msgid "music.mix"
+msgstr "Il mio mix"
+
+msgid "music.rematch"
+msgstr "Rivincita"
+
+msgid "music.rematch.detail"
+msgstr "Il prossimo incontro con gli stessi lottatori nello stesso scenario, su questo PC."
+
+msgid "music.rematch.new"
+msgstr "Nuova traccia"
+
+msgid "music.rematch.same"
+msgstr "Stessa traccia"
+
+msgid "music.mods"
+msgstr "Musica delle mod degli scenari"
+
+msgid "music.mods.detail"
+msgstr "Una mod di scenario con una musica propria, su questo PC."
+
+msgid "music.mods.mod"
+msgstr "La musica della mod"
+
+msgid "music.mods.game"
+msgstr "La traccia del gioco"
+
+msgid "music.menu"
+msgstr "Musica del menu"
+
+msgid "music.menu.detail"
+msgstr "Nel menu principale e nelle stanze, su questo PC. Un cambio parte dal menu principale."
+
+msgid "music.menu.game"
+msgstr "Traccia del menu del gioco"
+
+msgid "music.menu.endless"
+msgstr "Musica della lobby senza fine"
+
+msgid "music.mix.count"
+msgstr "Tracce: {0}"
+
+msgid "music.mix.detail"
+msgstr "La tua lista di brani, del gioco e della tua cartella, per la musica degli incontri e del menu. Aprila per riprodurre un brano subito dopo o toglierlo; la Libreria aggiunge brani."
+
+msgid "music.library"
+msgstr "Libreria"
+
+msgid "music.library.open"
+msgstr "Tutti i brani di questo PC, del gioco e della tua cartella. Scegline uno per riprodurlo subito dopo o aggiungerlo a «Il mio mix»."
+
+msgid "music.from_folder"
+msgstr "Dalla tua cartella musica. Ember lo riproduce da sé, quindi la musica Ultra del gioco non lo sostituisce."
+
+msgid "music.missing"
+msgstr "Mancante"
+
+msgid "music.missing.detail"
+msgstr "Questo file di Il mio mix non è più nella tua cartella musica, quindi viene saltato. Selezionalo per toglierlo."
+
+msgid "music.folder"
+msgstr "Cartella musica"
+
+msgid "music.folder.detail"
+msgstr "MP3 trovati: {0}. Selezionala per scegliere la cartella da cui Ember riproduce i tuoi MP3, sottocartelle incluse."
+
+msgid "music.folder.open"
+msgstr "Apri cartella"
+
+msgid "music.folder.open.detail"
+msgstr "Apre la tua cartella musica in Esplora file, per aggiungere o togliere MP3."
+
+msgid "music.folder.rescan"
+msgstr "Cerca di nuovo"
+
+msgid "music.folder.rescan.detail"
+msgstr "Rilegge la tua cartella musica, per i file aggiunti o tolti da allora."
+
 msgid "music.folder_title"
 msgstr "La tua cartella musica"
+
+msgid "music.library.detail"
+msgstr "Seleziona per aggiungere questa traccia a Il mio mix o toglierla, o per suonarla dopo."
+
+msgid "music.in_mix"
+msgstr "Nel mio mix"
+
+msgid "music.not_in_mix"
+msgstr "Fuori dal mio mix"
+
+msgid "music.add"
+msgstr "Aggiungi a Il mio mix"
+
+msgid "music.remove"
+msgstr "Togli da Il mio mix"
+
+msgid "music.play_next"
+msgstr "Suona dopo"
+
+msgid "music.unavailable"
+msgstr "Questa versione del gioco non permette di cambiarlo."
 
 msgid "settings.shortcut_hint"
 msgstr "Suggerimento scorciatoia menu"

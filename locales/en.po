@@ -2139,8 +2139,197 @@ msgstr "Test challenger call"
 msgid "settings.ready_sound_test_detail"
 msgstr "Plays the call once at this volume."
 
+msgid "music.title"
+msgstr "Music"
+
+msgid "music.close"
+msgstr "Close the music player"
+
+msgid "music.settings"
+msgstr "Music settings"
+
+msgid "music.settings.detail"
+msgstr "Menu and match music, the Library, My mix and the music folder."
+
+msgid "music.now_playing"
+msgstr "Now playing"
+
+msgid "music.game_track"
+msgstr "The game's own music"
+
+msgid "music.fighter_theme"
+msgstr "{0} theme"
+
+msgid "music.now_playing.menu"
+msgstr "At the menus and in rooms, on this PC only."
+
+msgid "music.now_playing.battle"
+msgstr "In this battle, on this PC only."
+
+msgid "music.now_playing.elsewhere"
+msgstr "The menus' track: it plays when the main menu starts its music again."
+
+msgid "music.previous"
+msgstr "Previous track"
+
+msgid "music.next"
+msgstr "Next track"
+
+msgid "music.previous_short"
+msgstr "Previous"
+
+msgid "music.next_short"
+msgstr "Next"
+
+msgid "music.step.menu"
+msgstr "Changes the menu music now. After the next match the Menu music choice picks again."
+
+msgid "music.step.battle"
+msgstr "Chooses the next battle's track. This battle's music stays."
+
+msgid "music.step.live"
+msgstr "Changes this battle's music now."
+
+msgid "music.pause"
+msgstr "Pause"
+
+msgid "music.resume"
+msgstr "Resume"
+
+msgid "music.pause.detail"
+msgstr "Pauses the music where it is. A new round or a new screen can start it again."
+
+msgid "music.up_next"
+msgstr "Up next"
+
+msgid "music.up_next.detail"
+msgstr "The next battle plays this track first."
+
+msgid "music.volume"
+msgstr "Music volume"
+
+msgid "music.volume.detail"
+msgstr "The game's own music volume, the same setting as its Options > Sound. Left and Right change it."
+
+msgid "music.match"
+msgstr "Match music"
+
+msgid "music.match.detail"
+msgstr "Plays in every battle on this PC: offline, online and when you watch. The other player hears their own choice, and the match itself never changes."
+
+msgid "music.match.stage"
+msgstr "Stage theme"
+
+msgid "music.match.yours"
+msgstr "Your fighter's theme"
+
+msgid "music.match.opponents"
+msgstr "Opponent's theme"
+
+msgid "music.match.random"
+msgstr "Random"
+
+msgid "music.mix"
+msgstr "My mix"
+
+msgid "music.rematch"
+msgstr "Rematch"
+
+msgid "music.rematch.detail"
+msgstr "The next battle with the same fighters on the same stage, on this PC."
+
+msgid "music.rematch.new"
+msgstr "New track"
+
+msgid "music.rematch.same"
+msgstr "Same track"
+
+msgid "music.mods"
+msgstr "Stage mods' music"
+
+msgid "music.mods.detail"
+msgstr "A stage mod that brings its own music, on this PC."
+
+msgid "music.mods.mod"
+msgstr "The mod's music"
+
+msgid "music.mods.game"
+msgstr "The game's track"
+
+msgid "music.menu"
+msgstr "Menu music"
+
+msgid "music.menu.detail"
+msgstr "At the main menu and in rooms, on this PC. A change starts at the main menu."
+
+msgid "music.menu.game"
+msgstr "Game's menu track"
+
+msgid "music.menu.endless"
+msgstr "Endless lobby music"
+
+msgid "music.mix.count"
+msgstr "Tracks: {0}"
+
+msgid "music.mix.detail"
+msgstr "Your own list of tracks, the game's and your folder's, for Match music and Menu music. Open it to play a track next or take one out; the Library adds tracks."
+
+msgid "music.library"
+msgstr "Library"
+
+msgid "music.library.open"
+msgstr "Every track this PC has, the game's and your folder's. Pick one to play it next or to add it to My mix."
+
+msgid "music.from_folder"
+msgstr "From your music folder. Ember plays it itself, so the game's Ultra music does not swap in for it."
+
+msgid "music.missing"
+msgstr "Missing"
+
+msgid "music.missing.detail"
+msgstr "This file of My mix is no longer in your music folder, so it is skipped. Select it to take it out."
+
+msgid "music.folder"
+msgstr "Music folder"
+
+msgid "music.folder.detail"
+msgstr "MP3s found: {0}. Select it to pick the folder Ember plays your own MP3s from, subfolders included."
+
+msgid "music.folder.open"
+msgstr "Open folder"
+
+msgid "music.folder.open.detail"
+msgstr "Opens your music folder in Explorer, to add or remove MP3s."
+
+msgid "music.folder.rescan"
+msgstr "Look again"
+
+msgid "music.folder.rescan.detail"
+msgstr "Reads your music folder again, for files added or removed since."
+
 msgid "music.folder_title"
 msgstr "Your music folder"
+
+msgid "music.library.detail"
+msgstr "Select to add this track to My mix or take it out, or to play it next."
+
+msgid "music.in_mix"
+msgstr "In My mix"
+
+msgid "music.not_in_mix"
+msgstr "Not in My mix"
+
+msgid "music.add"
+msgstr "Add to My mix"
+
+msgid "music.remove"
+msgstr "Remove from My mix"
+
+msgid "music.play_next"
+msgstr "Play next"
+
+msgid "music.unavailable"
+msgstr "This game version cannot change it."
 
 msgid "settings.shortcut_hint"
 msgstr "Menu shortcut hint"

@@ -25,6 +25,7 @@
 #include "sf4e__Platform.hxx"
 #include "sf4e__UserApp.hxx"
 #include "sf4e__CustomContent.hxx"
+#include "../ui/TrainingPanel.hxx"
 #include "sf4e__NetplayFacade.hxx"
 #include "../common/MementoGuards.hxx"
 
@@ -263,6 +264,8 @@ void sf4e::Install(HINSTANCE hinstDll, const sf4e::Payload* const payload) {
 void sf4e::HooksCommitted() {
 	BackgroundPlay::Activate();
 	InputLag::Activate();
+	// The Training Data page greys Ultra music without its hook.
+	ui::SetUltraMusicAvailable(ultra_music::Available());
 	Game::Battle::Hud::HooksCommitted();
 }
 

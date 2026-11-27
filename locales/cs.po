@@ -2133,8 +2133,197 @@ msgstr "Vyzkoušet ohlášení"
 msgid "settings.ready_sound_test_detail"
 msgstr "Jednou přehraje ohlášení v této hlasitosti."
 
+msgid "music.title"
+msgstr "Hudba"
+
+msgid "music.close"
+msgstr "Zavřít hudební přehrávač"
+
+msgid "music.settings"
+msgstr "Nastavení hudby"
+
+msgid "music.settings.detail"
+msgstr "Hudba nabídky a zápasu, Knihovna, Můj mix a hudební složka."
+
+msgid "music.now_playing"
+msgstr "Právě hraje"
+
+msgid "music.game_track"
+msgstr "Vlastní hudba hry"
+
+msgid "music.fighter_theme"
+msgstr "Motiv: {0}"
+
+msgid "music.now_playing.menu"
+msgstr "V nabídkách a v místnostech, jen na tomto PC."
+
+msgid "music.now_playing.battle"
+msgstr "V tomto souboji, jen na tomto PC."
+
+msgid "music.now_playing.elsewhere"
+msgstr "Skladba nabídek: hraje, když hlavní nabídka znovu spustí svou hudbu."
+
+msgid "music.previous"
+msgstr "Předchozí skladba"
+
+msgid "music.next"
+msgstr "Další skladba"
+
+msgid "music.previous_short"
+msgstr "Předchozí"
+
+msgid "music.next_short"
+msgstr "Další"
+
+msgid "music.step.menu"
+msgstr "Změní hudbu nabídky hned. Po dalším zápase volba Hudba nabídky vybere znovu."
+
+msgid "music.step.battle"
+msgstr "Vybere skladbu dalšího souboje. Hudba tohoto souboje zůstane."
+
+msgid "music.step.live"
+msgstr "Změní hudbu tohoto souboje hned."
+
+msgid "music.pause"
+msgstr "Pozastavit"
+
+msgid "music.resume"
+msgstr "Pokračovat"
+
+msgid "music.pause.detail"
+msgstr "Pozastaví hudbu tam, kde je. Nové kolo nebo nová obrazovka ji může znovu spustit."
+
+msgid "music.up_next"
+msgstr "Další na řadě"
+
+msgid "music.up_next.detail"
+msgstr "Další souboj nejprve zahraje tuto skladbu."
+
+msgid "music.volume"
+msgstr "Hlasitost hudby"
+
+msgid "music.volume.detail"
+msgstr "Vlastní hlasitost hudby ve hře, totéž nastavení jako v jejích Možnostech > Zvuk. Mění se šipkami vlevo a vpravo."
+
+msgid "music.match"
+msgstr "Hudba zápasu"
+
+msgid "music.match.detail"
+msgstr "Hraje v každém souboji na tomto PC: offline, online i při sledování. Druhý hráč slyší svou vlastní volbu a samotný zápas se nikdy nemění."
+
+msgid "music.match.stage"
+msgstr "Motiv arény"
+
+msgid "music.match.yours"
+msgstr "Motiv tvého bojovníka"
+
+msgid "music.match.opponents"
+msgstr "Motiv soupeře"
+
+msgid "music.match.random"
+msgstr "Náhodně"
+
+msgid "music.mix"
+msgstr "Můj mix"
+
+msgid "music.rematch"
+msgstr "Odveta"
+
+msgid "music.rematch.detail"
+msgstr "Další souboj stejných bojovníků ve stejné aréně, na tomto PC."
+
+msgid "music.rematch.new"
+msgstr "Nová skladba"
+
+msgid "music.rematch.same"
+msgstr "Stejná skladba"
+
+msgid "music.mods"
+msgstr "Hudba modů arén"
+
+msgid "music.mods.detail"
+msgstr "Mod arény s vlastní hudbou, na tomto PC."
+
+msgid "music.mods.mod"
+msgstr "Hudba modu"
+
+msgid "music.mods.game"
+msgstr "Skladba hry"
+
+msgid "music.menu"
+msgstr "Hudba nabídky"
+
+msgid "music.menu.detail"
+msgstr "V hlavní nabídce a v místnostech, na tomto PC. Změna začne v hlavní nabídce."
+
+msgid "music.menu.game"
+msgstr "Skladba nabídky hry"
+
+msgid "music.menu.endless"
+msgstr "Nekonečná hudba lobby"
+
+msgid "music.mix.count"
+msgstr "Skladby: {0}"
+
+msgid "music.mix.detail"
+msgstr "Tvůj vlastní seznam skladeb, ze hry i z tvé složky, pro hudbu zápasu a hudbu menu. Otevři ho a pusť skladbu jako další nebo ji odeber; skladby přidáš z Knihovny."
+
+msgid "music.library"
+msgstr "Knihovna"
+
+msgid "music.library.open"
+msgstr "Všechny skladby v tomto PC, ze hry i z tvé složky. Vyber jednu, aby hrála jako další, nebo ji přidej do Mého mixu."
+
+msgid "music.from_folder"
+msgstr "Z tvé hudební složky. Ember ji přehrává sám, takže ji hudba Ultra ze hry nenahradí."
+
+msgid "music.missing"
+msgstr "Chybí"
+
+msgid "music.missing.detail"
+msgstr "Tento soubor z Můj mix už v tvé hudební složce není, a proto se přeskakuje. Vyber ho a odeber ho."
+
+msgid "music.folder"
+msgstr "Hudební složka"
+
+msgid "music.folder.detail"
+msgstr "Nalezené MP3: {0}. Vyber ji a zvol složku, ze které Ember přehrává tvé vlastní MP3, včetně podsložek."
+
+msgid "music.folder.open"
+msgstr "Otevřít složku"
+
+msgid "music.folder.open.detail"
+msgstr "Otevře tvou hudební složku v Průzkumníku, abys mohl přidat nebo odebrat MP3."
+
+msgid "music.folder.rescan"
+msgstr "Hledat znovu"
+
+msgid "music.folder.rescan.detail"
+msgstr "Znovu načte tvou hudební složku kvůli souborům přidaným nebo odebraným od posledního čtení."
+
 msgid "music.folder_title"
 msgstr "Tvoje hudební složka"
+
+msgid "music.library.detail"
+msgstr "Vyber pro přidání této skladby do Mého mixu nebo její odebrání, nebo pro zahrání jako další."
+
+msgid "music.in_mix"
+msgstr "V Mém mixu"
+
+msgid "music.not_in_mix"
+msgstr "Mimo Můj mix"
+
+msgid "music.add"
+msgstr "Přidat do Mého mixu"
+
+msgid "music.remove"
+msgstr "Odebrat z Mého mixu"
+
+msgid "music.play_next"
+msgstr "Zahrát jako další"
+
+msgid "music.unavailable"
+msgstr "Tato verze hry to neumí změnit."
 
 msgid "settings.shortcut_hint"
 msgstr "Nápověda zkratky menu"

@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include "MenuNavigation.hxx"
+#include "MusicPanel.hxx"
 #include "TrainingInRoom.hxx"
 
 namespace sf4e { namespace ui {
@@ -16,9 +17,16 @@ struct TrainingRemote { std::function<bool()> start; std::function<void()> stop;
 void SetTrainingRemote(TrainingRemote remote);
 // room: where the member waits in their room's Training; the panel then has a
 // row that goes back to it (TrainingBackToRoomPress).
-void DrawTrainingPanel(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {});
+// music: the music player this frame, for the Music tab.
+void DrawTrainingPanel(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {}, const PanelMusic& music = {});
+// The lab's window, F6's and Music settings': centred, 820 by 600 at most and
+// never over 80% of the screen, the theme's panel with its accent as the
+// border, its type shrunk to fit; it holds the keyboard and the mouse. Draw
+// in it while BeginLabWindow returns true; EndLabWindow always follows.
+bool BeginLabWindow(const std::string& title);
+void EndLabWindow();
 // Shared by the live overlay and render tests; owns fixed geometry and input focus.
-void DrawTrainingFlyout(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {});
+void DrawTrainingFlyout(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {}, const PanelMusic& music = {});
 // F7 on a recorded slot: opens the controls under token on their recordings,
 // asking before the slot is overwritten. Refused (the focus period ended),
 // it changes nothing and leaves no request for a later opening.
@@ -44,6 +52,11 @@ void TrainingBackToRoomPress(const training::View& view,const TrainingSubmit& su
 void SetTrainingDirectory(std::wstring directory);
 // Whether the game's music hook is on; off greys the Data page's Ultra music row.
 void SetUltraMusicAvailable(bool available);
+// Music settings asked for in Training (CameraPanel.hxx: ShowMusicSettings):
+// the controls open on the Music tab (MusicPanel.hxx's pages). The overlay
+// opens them when TakeTrainingMusicOpen says so, under its focus period.
+void AskTrainingMusic();
+bool TakeTrainingMusicOpen();
 // Reset position and save position on keys the player picks (F2 and F11 at
 // first), over the fight or the controls. Also sends the dummy's plan each battle.
 // backToRoom: F10 goes back to the room now (a room's Training, not under the call).

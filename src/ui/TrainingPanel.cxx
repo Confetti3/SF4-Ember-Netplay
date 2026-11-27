@@ -1,6 +1,7 @@
 #include <optional>
 #include "TrainingPanel.hxx"
 #include "TrainingRemote.hxx"
+#include "MusicPanel.hxx"
 #include "../training/RemoteOptions.hxx"
 #include "../training/ComboStore.hxx"
 #include "V2.hxx"
@@ -632,8 +633,11 @@ bool HandleComboCheck(const MenuAction& a){
 }
 }
 // offerOverwrite: F7 on a recorded slot opened the recordings to ask about overwriting.
-namespace { GameMenu trainingMenu; bool showRecordings=false, offerOverwrite=false; }
+// showMusic: Music settings asked for the Music tab; openMusic: the overlay is still to open the controls for it.
+namespace { GameMenu trainingMenu; bool showRecordings=false, offerOverwrite=false, showMusic=false, openMusic=false; }
 MenuNavigation& TrainingNavigation() { return trainingMenu.navigation; }
+void AskTrainingMusic() { showMusic=openMusic=true; }
+bool TakeTrainingMusicOpen() { return std::exchange(openMusic,false); }
 bool OpenTrainingRecordings(input::TrainingControls& controls, const input::TrainingControls::Token& token) {
  if(!controls.Open(token)) return false;
  showRecordings=true;
@@ -662,8 +666,7 @@ void TrainingBackToRoomPress(const training::View& view,const TrainingSubmit& su
  Command command; command.action=Action::LeaveToRoom; command.generation=view.generation;
  if(!submit||!submit(command)) Notice(loc::T("training.command_rejected"),true);
 }
-void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,const TrainingRoomStatus& room) {
-    if(!view.available)return;
+bool BeginLabWindow(const std::string& title) {
     const auto* vp=ImGui::GetMainViewport();
     const ImVec2 size((std::min)(820*Scale(),vp->Size.x*.8f),(std::min)(600*Scale(),vp->Size.y*.8f));
     // Compact typography independently of global DPI when the viewport cannot
@@ -672,25 +675,30 @@ void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x+vp->Size.x*.5f,vp->Pos.y+vp->Size.y*.5f),ImGuiCond_Always,ImVec2(.5f,.5f));
     ImGui::SetNextWindowSize(size,ImGuiCond_Always);
     ImGui::PushStyleColor(ImGuiCol_WindowBg,ImGui::ColorConvertU32ToFloat4(v2::color::Alpha(v2::Colors().panel,.97f)));
-    ImGui::PushStyleColor(ImGuiCol_Border,ImVec4(1,.53f,.22f,.8f));
+    ImGui::PushStyleColor(ImGuiCol_Border,ImGui::ColorConvertU32ToFloat4(v2::color::Alpha(v2::Colors().accent,.8f)));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,4*unit);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(16*unit,12*unit));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,ImVec2(10*unit,6*unit));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(8*unit,6*unit));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,unit);
-    const auto trainingWindow=std::string(loc::T("training.controls"))+"###TrainingControls";
-    if(ImGui::Begin(trainingWindow.c_str(),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
-        ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoNavInputs)) {
-        ImGui::SetWindowFontScale(unit/Scale());
-        // Capture remains global even though presentation is only a flyout.
-        ImGui::SetNextFrameWantCaptureKeyboard(true);
-        ImGui::SetNextFrameWantCaptureMouse(true);
-        DrawTrainingPanel(view,submit,room);
-        ImGui::SetWindowFontScale(1);
-    }
+    if(!ImGui::Begin(title.c_str(),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
+        ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoNavInputs)) return false;
+    ImGui::SetWindowFontScale(unit/Scale());
+    // Capture remains global even though presentation is only a flyout.
+    ImGui::SetNextFrameWantCaptureKeyboard(true);
+    ImGui::SetNextFrameWantCaptureMouse(true);
+    return true;
+}
+void EndLabWindow() {
+    ImGui::SetWindowFontScale(1);
     ImGui::End();ImGui::PopStyleVar(5);ImGui::PopStyleColor(2);
 }
-void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,const TrainingRoomStatus& room) {
+void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
+    if(!view.available)return;
+    if(BeginLabWindow(std::string(loc::T("training.controls"))+"###TrainingControls")) DrawTrainingPanel(view,submit,room,music);
+    EndLabWindow();
+}
+void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
  using namespace training;if(!v.available)return;
  auto& nav=trainingMenu.navigation;
  static std::uint64_t generation=0,pending=0;
@@ -701,6 +709,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  lastFrame=ImGui::GetFrameCount();
  if(generation!=v.generation){generation=v.generation;nav.Home();nav.Cancel();pending=0;error.clear();}
  if(showRecordings){showRecordings=false;nav.Home();nav.Push("recording");offerOverwrite=true;ListRecordings();}
+ if(showMusic){showMusic=false;nav.Home();nav.Push(MusicScreen);}
  TakePositionResult(v);
  bool accepted=false;
  if(pending&&v.acks.Find(pending,accepted)){
@@ -725,6 +734,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
    Row("reply",loc::T("training.reply"),loc::T("training.reply.detail")),
    Row("tools",loc::T("training.position"),std::string(loc::T("training.position.save.detail"))+"\n"+loc::T("training.position.reset.detail")),
    Row("combo-check",loc::T("training.combo_check"),loc::T("training.combo_check.detail")),
+   Row(MusicScreen,loc::T("music.title"),loc::T("music.settings.detail")),
    Row("return",loc::T("training.close_controls"),loc::T("training.close_controls.detail"))};
   if(TrainingRemoteOffered())rows.insert(rows.end()-1,Row("remote",loc::T("training.remote"),loc::T("training.remote.detail")));
   if(room.InRoom())rows.insert(rows.end()-1,Row("back-to-room",loc::T("training.back_to_room"),loc::Tf("training.back_to_room.detail",room.room)));
@@ -764,6 +774,8 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   rows=ToolRows(v,screen);
   // The reply slots after the first two rows are laid out as the recording slots are.
   if(screen=="reply")for(std::size_t i=0;i<rows.size();++i){rows[i].wide=i<2||i>=2+SlotCount;rows[i].height=compactSlots?30:0;}
+ }else if(IsMusicScreen(screen)){
+  rows=MusicRowsOf(music.view,screen);
  }else if(screen=="combo-check"||screen=="check-fighters"){
   rows=ComboCheckRows(v,screen,ready);
  }else if(screen=="frame-data"){
@@ -842,7 +854,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  // In the home list's order, so the tabs and the list agree.
  trainingMenu.tabs={{"recording",loc::T("training.dummy_recording")},{"history",loc::T("training.input_history")},{"frame-data",loc::T("training.frame_data")},
   {"hud",loc::T("training.hud")},{"dummy",loc::T("training.dummy")},{"reply",loc::T("training.reply")},{"tools",loc::T("training.position")},
-  {"combo-check",loc::T("training.combo_check")}};
+  {"combo-check",loc::T("training.combo_check")},{MusicScreen,loc::T("music.title")}};
  for(int i=0;i<static_cast<int>(trainingMenu.tabs.size());++i)if(trainingMenu.tabs[i].first==screen)trainingMenu.tab=i;
  if(trainingMenu.tab<0&&screen!="home")trainingMenu.tabs.clear();
  trainingMenu.listCard=TrainingRemoteCard(screen=="remote");
@@ -859,6 +871,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  if(a.kind==MenuAction::Shortcut&&!a.id.empty()){if(a.id=="recording")ListRecordings();nav.Replace(a.id);return;}
  if(a.kind==MenuAction::Activate&&screen=="home"){if(a.id=="recording")ListRecordings();nav.Push(a.id);return;}
  if(screen=="remote"&&TrainingRemoteOffered()){HandleTrainingRemote(a,error);return;}
+ if(IsMusicScreen(screen)){MusicAct(music.view,music.send,a,nav);return;}
  if(screen=="recording"&&HandleRecordingLibrary(a,v,submit))return;
  if(screen=="tools"||screen=="dummy"||screen=="reply"||screen=="reply-slot"){HandleTools(a,v,submit);return;}
  if(a.kind==MenuAction::Activate&&a.id=="check-fighters"){nav.Push(a.id);return;}
