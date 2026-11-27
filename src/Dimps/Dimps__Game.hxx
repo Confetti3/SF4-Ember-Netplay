@@ -183,6 +183,8 @@ namespace Dimps {
 				void (SaveDataController::* Start)(int);
 				int (SaveDataController::* State)();
 				BOOL (SaveDataController::* Busy)();
+				// Asks for the options to be saved (0x67C530), as the Options screen does on leaving; written later.
+				void (SaveDataController::* RequestSave)();
 			} __publicMethods;
 			typedef struct __staticMethods {
 				SaveDataController* (*GetSingleton)();

@@ -66,6 +66,7 @@ void SaveDataController::Locate(HMODULE peRoot) {
 	*(PVOID*)&publicMethods.Start = (PVOID)(peRootOffset + 0x27c3f0);
 	*(PVOID*)&publicMethods.State = (PVOID)(peRootOffset + 0x27c410);
 	*(PVOID*)&publicMethods.Busy = (PVOID)(peRootOffset + 0x27c430);
+	*(PVOID*)&publicMethods.RequestSave = (PVOID)(peRootOffset + 0x27c530);
 	staticMethods.GetSingleton = (SaveDataController* (*)())(peRootOffset + 0x27c880);
 	*(PVOID*)&staticMethods.UnlockIdle = (PVOID)(peRootOffset + 0x27df70);
 }

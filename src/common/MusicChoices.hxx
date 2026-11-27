@@ -56,10 +56,11 @@ struct Choices {
 
 // What the music player (Settings, the F12 panel, the phone) asks of the
 // game (commands::Music): one change of the choices, one of its buttons, a
-// track of the library to play next, or for the own music folder: pick it,
-// open it in Explorer, read it again.
+// track of the library to play next, for the own music folder: pick it,
+// open it in Explorer, read it again; or a level of the game's music volume
+// (MusicVolume.hxx).
 // The folder itself is set only by the folder picker's answer.
-enum class Ask : unsigned char { Change, Pause, Play, Next, Previous, PlayNext, PickFolder, OpenFolder, Rescan };
+enum class Ask : unsigned char { Change, Pause, Play, Next, Previous, PlayNext, PickFolder, OpenFolder, Rescan, Volume };
 // Which choice a Change sets: one of the four to `value`, or `track` added to
 // My mix or taken out.
 enum class Setting : unsigned char { Menu, Match, Rematch, Mods, Mix };
@@ -70,6 +71,8 @@ struct Request {
     int value = 0;
     // With Change of My mix, and with PlayNext.
     TrackId track;
+    // With Volume: 0..9.
+    int level = 0;
 };
 // A Change applied to the choices as they are now, so two senders never
 // write over each other's. False for anything out of range.

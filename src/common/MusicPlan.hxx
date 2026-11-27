@@ -97,6 +97,9 @@ struct Status {
     // In a battle no rollback peer shares: Next, Previous and Play next
     // change its track at once, and nothing is queued.
     bool live = false;
+    // The game's Options music volume level (MusicVolume.hxx), -1 while it
+    // cannot be read or set.
+    int volume = -1;
 };
 
 // A battle as the game loads its music.

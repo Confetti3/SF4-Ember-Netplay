@@ -1,4 +1,5 @@
 #include "../common/MusicCatalog.hxx"
+#include "../common/MusicVolume.hxx"
 #include <set>
 #include <string>
 
@@ -36,5 +37,12 @@ int main() {
     CHECK(!music::Find(music::TrackId()) && !music::Find(music::TrackId(22)) && !music::Find(music::TrackId(music::FighterBase + selection::FighterCount)));
     CHECK(music::StageTrack(22) == music::TrackId() && music::StageTrack(selection::CustomStageId("C12")) == music::TrackId());
     CHECK(music::FighterTrack(-1) == music::TrackId() && music::FighterTrack(selection::FighterCount) == music::TrackId());
+    // The game's Options music level as the game applies it (0x68ff60): 0 silent, else (level + 1) tenths.
+    CHECK(music::LevelVolume(0) == 0.f && music::LevelPercent(0) == 0);
+    CHECK(music::LevelPercent(1) == 20 && music::LevelPercent(4) == 50 && music::LevelPercent(9) == 100);
+    CHECK(music::LevelVolume(9) > .99f && music::LevelVolume(9) < 1.01f && music::LevelVolume(12) == music::LevelVolume(9) && music::LevelVolume(-3) == 0.f);
+    // Left and Right a level, held at 0 and 9, the most the game takes.
+    CHECK(music::SteppedLevel(4, 1) == 5 && music::SteppedLevel(4, -1) == 3 && music::SteppedLevel(9, 1) == 9 && music::SteppedLevel(0, -1) == 0);
+    CHECK(music::SteppedLevel(2, 20) == music::TopVolumeLevel && music::TopVolumeLevel == 9);
     return 0;
 }

@@ -2,6 +2,9 @@
 #include <cstring>
 #include <vector>
 
+#include "Dimps.hxx"
+#include "../common/MusicVolume.hxx"
+
 namespace Dimps { namespace Sound {
 namespace {
 void** soundSystem = nullptr;
@@ -18,6 +21,16 @@ void (__thiscall* loadMenu)(MenuBgm*) = nullptr;
 int (__thiscall* menuReady)(MenuBgm*) = nullptr;
 void (__thiscall* playMenu)(MenuBgm*, int) = nullptr;
 void (__cdecl* pausePlayer)(std::uint32_t, int) = nullptr;
+// The options (Steam 1.05, static reading): the root "Game" event
+// (App::GetRootEvent) holds its OptionData at +0x64, with the sound settings at +0x2c, a 12-byte object whose music level is the byte at +4.
+// The Options screen copies them, sets the byte, commits the copy through
+// OptionData::setSoundSetting 0x28f200 (thiscall; it checks every byte and
+// puts the defaults back on a bad one), applies with 0x28ff60 (thiscall on
+// the settings), and on leaving asks SaveDataController for a save
+// (Dimps::Game::SaveDataController::RequestSave).
+int (__thiscall* setSoundSetting)(void*, const void*) = nullptr;
+void (__thiscall* applySound)(void*) = nullptr;
+constexpr std::size_t SoundSettingsSize = 12, MusicLevelAt = 4;
 // A sheet of Ember's own (Steam 1.05, static reading): SoundResource::Create
 // 0x275e40 (cdecl: path, 0x4001, 0 for the battle music's back end, 0, 0),
 // RequestSetup 0x275d60 and Update 0x275c10 (thiscall; Update returns 1 once
@@ -60,6 +73,12 @@ void Locate(HMODULE executable) {
         loadMenu = reinterpret_cast<void (__thiscall*)(MenuBgm*)>(base + 0x2865b0);
         menuReady = reinterpret_cast<int (__thiscall*)(MenuBgm*)>(base + 0x286460);
         playMenu = reinterpret_cast<void (__thiscall*)(MenuBgm*, int)>(base + 0x286680);
+    }
+    const unsigned char setSound[] = {0x55, 0x8b, 0xec, 0x56, 0x8b, 0xf1, 0x8b, 0x4e, 0x2c, 0x85},
+        apply[] = {0x55, 0x8b, 0xec, 0x8a, 0x41, 0x04, 0x83, 0xec, 0x08, 0x84};
+    if (Holds(base + 0x28f200, setSound) && Holds(base + 0x28ff60, apply)) {
+        setSoundSetting = reinterpret_cast<int (__thiscall*)(void*, const void*)>(base + 0x28f200);
+        applySound = reinterpret_cast<void (__thiscall*)(void*)>(base + 0x28ff60);
     }
     const unsigned char create[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68}, setup[] = {0xc7, 0x41, 0x0c, 0x01, 0x00, 0x00, 0x00, 0xe9},
         update[] = {0x55, 0x8b, 0xec, 0x51, 0x53, 0x56, 0x8b, 0xf1, 0x8b, 0x46}, loader[] = {0xb8, 0x01, 0x00, 0x00, 0x00, 0x84, 0x05},
@@ -114,6 +133,40 @@ std::vector<std::uint32_t> BattleBgmPlayers(void* soundUnit) {
 void PausePlayers(const std::vector<std::uint32_t>& players, bool pause) {
     if (!pausePlayer) return;
     for (const auto player : players) pausePlayer(player, pause ? 1 : 0);
+}
+namespace {
+// The options and their sound settings, each checked: none at boot or between events.
+unsigned char* SoundSettings(void*& options) {
+    options = nullptr;
+    if (!setSoundSetting || !Dimps::App::GetRootEvent || !Dimps::App::RootEventReady()) return nullptr;
+    auto* root = reinterpret_cast<unsigned char*>(Dimps::App::GetRootEvent());
+    if (!root) return nullptr;
+    options = *reinterpret_cast<void**>(root + 0x64);
+    return options ? *reinterpret_cast<unsigned char**>(static_cast<unsigned char*>(options) + 0x2c) : nullptr;
+}
+}
+int MusicLevel() {
+    void* options = nullptr;
+    const unsigned char* settings = SoundSettings(options);
+    if (!settings) return -1;
+    const int level = static_cast<signed char>(settings[MusicLevelAt]);
+    return level >= 0 && level <= sf4e::music::TopVolumeLevel ? level : -1;
+}
+bool SetMusicLevel(int level) {
+    if (level < 0 || level > sf4e::music::TopVolumeLevel) return false;
+    void* options = nullptr;
+    const unsigned char* settings = SoundSettings(options);
+    if (!settings) return false;
+    // A copy of the whole object, its table pointer too, as the Options screen makes one.
+    alignas(4) unsigned char copy[SoundSettingsSize];
+    std::memcpy(copy, settings, sizeof copy);
+    copy[MusicLevelAt] = static_cast<unsigned char>(level);
+    setSoundSetting(options, copy);
+    // The live settings, read again, are what the game now holds and hears.
+    unsigned char* live = *reinterpret_cast<unsigned char**>(static_cast<unsigned char*>(options) + 0x2c);
+    if (!live) return false;
+    applySound(live);
+    return live[MusicLevelAt] == level;
 }
 bool SheetsKnown() { return createSheet != nullptr; }
 SheetResource* LoadSheet(const char* path) {

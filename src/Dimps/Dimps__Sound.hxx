@@ -67,4 +67,13 @@ void StopAndFree(std::uint32_t player);
 void PausePlayers(const std::vector<std::uint32_t>& players, bool pause);
 // The game's music volume (Options), 0..1; 1 before the sound system is up.
 float MusicVolume();
+// The Options music level itself (music::TopVolumeLevel at most), -1 while
+// the game's options are not there or this build's functions are not
+// these. Game thread only.
+int MusicLevel();
+// Sets it as the Options screen does: the sound settings through the
+// options' own setter, and applied. The caller asks for the save
+// (SaveDataController::RequestSave) once the level settles. False when it cannot.
+// Game thread only.
+bool SetMusicLevel(int level);
 } }

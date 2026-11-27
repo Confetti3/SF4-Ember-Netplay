@@ -118,6 +118,11 @@ bool inBattle = false, atMenu = false;
 // A battle frame ran since the last battle closed: its players are read even
 // where its music did not load through BattleBankCode. Set without the lock.
 std::atomic<bool> battleOpen{false};
+// The game's Options music level, read each tick (Dimps::Sound::MusicLevel).
+int volumeLevel = -1;
+// A level set from the music controls, saved once it has settled for a
+// second, as the Options screen saves once on leaving; 0 for none to save.
+ULONGLONG volumeSetAt = 0;
 music::TrackId battleTrack;
 music::Before before;
 // A fighter's theme from a move (MoveTheme.hxx): the battle's fighters by
@@ -267,6 +272,13 @@ void Use(const music::Choices& saved) {
 }
 
 void Press(const music::Request& button) {
+    // The game's own setting, set as its Options screen does, outside the lock.
+    if (button.ask == music::Ask::Volume) {
+        const bool set = Dimps::Sound::SetMusicLevel(button.level);
+        std::lock_guard<std::mutex> hold(lock);
+        if (set) { volumeLevel = button.level; volumeSetAt = GetTickCount64(); }
+        return;
+    }
     std::lock_guard<std::mutex> hold(lock);
     if (!started) return;
     if (button.ask == music::Ask::Pause || button.ask == music::Ask::Play) {
@@ -428,15 +440,28 @@ void Run(GameTick& tick) {
 }
 
 void Tick(bool atMainMenu, bool noPeer) {
+    const int level = Dimps::Sound::MusicLevel();
     NetplayFacade::RuntimeMatchEndpoints seats;
     localSide = NetplayFacade::GetRuntimeMatchEndpoints(seats) && seats.localSlot == 1 ? 1 : 0;
-    bool battle;
+    bool battle, saveVolume;
     {
         std::lock_guard<std::mutex> hold(lock);
         atMenu = atMainMenu;
         offline = noPeer;
+        volumeLevel = level;
+        saveVolume = volumeSetAt && GetTickCount64() - volumeSetAt >= 1000;
         if (!started) return;
         battle = inBattle;
+    }
+    // Not while the save data controller is busy with another request (a replay's read).
+    using SaveData = Dimps::Game::SaveDataController;
+    if (saveVolume && SaveData::staticMethods.GetSingleton) {
+        SaveData* saves = SaveData::staticMethods.GetSingleton();
+        if (saves && !(saves->*SaveData::publicMethods.Busy)()) {
+            (saves->*SaveData::publicMethods.RequestSave)();
+            std::lock_guard<std::mutex> hold(lock);
+            volumeSetAt = 0;
+        }
     }
     // The game's music players here: a battle's, or the main menu's.
     auto* bgm = atMainMenu ? MenuBgm() : nullptr;
@@ -630,6 +655,7 @@ music::Status Read() {
     status.paused = pauses.Paused();
     status.queued = inBattle ? before.queued : music::TrackId();
     status.live = inBattle && offline && live.Works();
+    status.volume = volumeLevel;
     return status;
 }
 
