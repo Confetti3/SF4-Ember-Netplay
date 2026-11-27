@@ -271,6 +271,8 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__UltraMusic.hxx"
     "src/sf4e/sf4e__UltraMusic.cxx"
     "src/sf4e/sf4e__MenuMusic.hxx"
+    "src/sf4e/sf4e__Music.hxx"
+    "src/sf4e/sf4e__Music.cxx"
     "src/sf4e/sf4e__GameThemes.hxx"
     "src/sf4e/sf4e__GameThemes.cxx"
     "src/sf4e/sf4e__MenuMusic.cxx"

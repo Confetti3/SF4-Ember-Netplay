@@ -189,6 +189,9 @@ static DispatchOutcome Handle(commands::RoomSettings& command, bool, Attempt) {
 	if (!Current(command.generation)) return DispatchOutcome::Dropped;
     SaveRoomSettings(command.preferences); return DispatchOutcome::Dropped;
 }
+static DispatchOutcome Handle(commands::Music& command, bool, Attempt) {
+	HandleMusicRequest(command.music); return DispatchOutcome::Dropped;
+}
 static DispatchOutcome Handle(commands::Input& command, bool, Attempt) {
 	if (!Current(command.generation)) return DispatchOutcome::Dropped;
     if (command.inputAction == input::Action::BeginCapture || command.inputAction == input::Action::UseKeyboard) runtime->setupAdoption.reset();

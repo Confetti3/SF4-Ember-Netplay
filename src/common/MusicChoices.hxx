@@ -51,4 +51,34 @@ struct Choices {
     bool operator!=(const Choices& other) const { return !(*this == other); }
 };
 
+// What the music player (Settings, the F12 panel, the phone) asks of the
+// game (commands::Music): one change of the choices, one of its buttons, or
+// a track of the library to play next.
+enum class Ask : unsigned char { Change, Pause, Play, Next, Previous, PlayNext };
+// Which choice a Change sets: one of the four to `value`, or `track` added to
+// My mix or taken out.
+enum class Setting : unsigned char { Menu, Match, Rematch, Mods, Mix };
+struct Request {
+    Ask ask = Ask::Change;
+    // With Change.
+    Setting setting = Setting::Menu;
+    int value = 0;
+    // With Change of My mix, and with PlayNext.
+    TrackId track;
+};
+// A Change applied to the choices as they are now, so two senders never
+// write over each other's. False for anything out of range.
+inline bool Apply(const Request& request, Choices& choices) {
+    if (request.ask != Ask::Change) return false;
+    const int v = request.value;
+    switch (request.setting) {
+    case Setting::Menu: if (v < 0 || v > static_cast<int>(MenuMusic::Mix)) return false; choices.menu = static_cast<MenuMusic>(v); return true;
+    case Setting::Match: if (v < 0 || v > static_cast<int>(MatchMusic::Random)) return false; choices.match = static_cast<MatchMusic>(v); return true;
+    case Setting::Rematch: if (v < 0 || v > static_cast<int>(Rematch::SameTrack)) return false; choices.rematch = static_cast<Rematch>(v); return true;
+    case Setting::Mods: if (v < 0 || v > static_cast<int>(ModMusic::Game)) return false; choices.mods = static_cast<ModMusic>(v); return true;
+    case Setting::Mix: if (!Find(request.track)) return false; choices.ToggleMix(request.track); return true;
+    }
+    return false;
+}
+
 } }

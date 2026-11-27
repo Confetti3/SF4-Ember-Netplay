@@ -161,10 +161,12 @@ add_test(NAME Countries COMMAND CountriesTest "${CMAKE_SOURCE_DIR}" "$<TARGET_FI
 # The areas: their table, neighbours and the saved choice.
 sf4e_add_unit_test(NAME Area SOURCES "src/tests/area_test.cxx" TIMEOUT 15)
 
-sf4e_add_unit_test(NAME LobbyMusic SOURCES "src/tests/lobby_music_test.cxx" LIBS sf4e_selection STD 17 TIMEOUT 15)
+sf4e_add_unit_test(NAME MenuMusic SOURCES "src/tests/menu_music_test.cxx" LIBS sf4e_selection STD 17 TIMEOUT 15)
 # The music player's one list of the game's tracks.
 sf4e_add_unit_test(NAME MusicCatalog SOURCES "src/tests/music_catalog_test.cxx" LIBS sf4e_selection TIMEOUT 15)
 sf4e_add_unit_test(NAME MusicPlan SOURCES "src/tests/music_plan_test.cxx" LIBS sf4e_selection TIMEOUT 15)
+# The player's own Pause: what the game's music players are told, and when.
+sf4e_add_unit_test(NAME MusicOwnPlay SOURCES "src/tests/music_own_play_test.cxx" STD 17 TIMEOUT 15)
 
 # It takes 2 s alone. Its saves are flushed writes, which take up to ten
 # times as long while other tests and builds use the disk.

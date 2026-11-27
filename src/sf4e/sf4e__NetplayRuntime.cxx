@@ -6,7 +6,7 @@
 #include "../netplay/PlayerPreferencesLoad.hxx"
 #include "sf4e__GameEvents.hxx"
 #include "sf4e__GameThemes.hxx"
-#include "sf4e__MenuMusic.hxx"
+#include "sf4e__Music.hxx"
 #include "sf4e__OverlayPrefs.hxx"
 #include "../platform/Utf8.hxx"
 #include "../platform/ReplayFiles.hxx"
@@ -305,7 +305,7 @@ void StartHelper() {
     }
     // ponytail: no input delay saved means Ember never saved here, a fresh install: welcome the player once.
     if (!saved.contains("inputDelay")) preferences.welcomed = false;
-    MenuMusic::Use(preferences.music.menu == music::MenuMusic::Endless);
+    Music::Start(preferences.music);
     GameThemes::TurnOff(preferences.gameThemes);
     GameThemes::Use(preferences.gameThemes);
     runtime->offlineRequested = EnvFlag("SF4E_START_OFFLINE");
@@ -950,6 +950,7 @@ void TickRuntime() {
 	CallOutOpponentReady();
 	TickRandomFighter();
 	NoteNativeScreen();
+	TickMusic();
 	SayTraining();
 	SayTyping();
 	SayPostMatch();

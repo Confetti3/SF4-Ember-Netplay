@@ -2,7 +2,6 @@
 
 #include "spdlog/spdlog.h"
 
-#include "sf4e.hxx"
 #include "sf4e__MenuMusic.hxx"
 
 namespace {
@@ -29,16 +28,12 @@ sf4e::MenuMusic::Target GameTarget() {
 // Made, and so checked, the first time it is used.
 struct GameEntry : sf4e::MenuMusic::Entry {
     GameEntry() : Entry(GameTarget()) {
-        if (const char* why = Unavailable()) spdlog::info("Menu music: endless lobby music is unavailable, {}", why);
+        if (const char* why = Unavailable()) spdlog::info("Menu music: the menu's music cannot be changed, {}", why);
     }
 };
-GameEntry& Game() {
+}
+
+sf4e::MenuMusic::Entry& sf4e::MenuMusic::Game() {
     static GameEntry entry;
     return entry;
 }
-}
-
-// The rolls are the game's local random numbers, which nothing else has to agree with.
-void sf4e::MenuMusic::Use(bool endless) { Game().Use(endless, static_cast<unsigned>(sf4e::localRand())); }
-void sf4e::MenuMusic::Pick() { Game().Pick(static_cast<unsigned>(sf4e::localRand())); }
-bool sf4e::MenuMusic::Available() { return !Game().Unavailable(); }

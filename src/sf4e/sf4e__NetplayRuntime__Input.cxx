@@ -1,4 +1,5 @@
 #include "sf4e__NetplayRuntime.hxx"
+#include "sf4e__Music.hxx"
 #include "../netplay/ControllerRestore.hxx"
 #include "../common/RematchInput.hxx"
 #include "sf4e__Gamepads.hxx"
@@ -243,6 +244,28 @@ void SaveRoomSettings(const netplay::PlayerPreferences& from) {
     runtime->EditPreferences() = std::move(preferences);
     Gamepads::SetLayouts(runtime->preferences.buttonLayouts);
 }
+
+namespace {
+// The music choices saved, and the game side told. Only this file writes them.
+void SaveMusicChoices(const music::Choices& choices) {
+    if (!choices.Valid() || choices == runtime->preferences.music) return;
+    auto preferences = runtime->preferences;
+    preferences.music = choices;
+    if (!OverlayPrefs::SavePlayerPreferences(preferences)) { runtime->error = loc::T("runtime.preferences_queue_failed"); return; }
+    runtime->EditPreferences() = std::move(preferences);
+    Music::Use(runtime->preferences.music);
+}
+}
+
+// A change is applied to the choices this PC holds now, so a stale sender
+// changes only what it asked for.
+void HandleMusicRequest(const music::Request& request) {
+    if (request.ask != music::Ask::Change) { Music::Press(request); return; }
+    auto choices = runtime->preferences.music;
+    if (music::Apply(request, choices)) SaveMusicChoices(choices);
+}
+
+void TickMusic() { Music::Tick(AtMainMenu()); }
 
 void HandleControllerRequest(const gamepads::ControllerRequest& request) {
     using Kind = gamepads::ControllerRequest::Kind;

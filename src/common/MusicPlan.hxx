@@ -55,6 +55,24 @@ inline TrackId MenuTrack(const Choices& choices, const Installed& installed, std
     return Roll(MenuList(choices, installed), roll, last);
 }
 
+// What the game side reports to the screens (sf4e__Music.cxx: Read).
+enum class Place : unsigned char { Menu, Battle, Elsewhere };
+struct Status {
+    // The menus' music can be changed and paused: the game's table entry and
+    // functions are this build's. The battle's can be changed: its player's
+    // constructor is hooked. Pause and Resume: the sound player's pause is
+    // this build's.
+    bool menuWorks = false, battleWorks = false, pauseWorks = false;
+    Installed installed;
+    Place place = Place::Elsewhere;
+    // What the music player had the game play; none for the game's own (or a
+    // stage mod's).
+    TrackId playing;
+    bool paused = false;
+    // In a battle, the next battle's track that Next or Previous asked for.
+    TrackId queued;
+};
+
 // A battle as the game loads its music.
 struct Battle {
     // The stage whose music the game loads: a stock stage, or the one a stage mod stands in for.

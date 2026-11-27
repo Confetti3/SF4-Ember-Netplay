@@ -1,0 +1,338 @@
+#include "sf4e__Music.hxx"
+
+#include <windows.h>
+#include <intrin.h>
+#include <detours/detours.h>
+#include <algorithm>
+#include <atomic>
+#include <cstring>
+#include <filesystem>
+#include <mutex>
+#include <optional>
+#include <random>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "spdlog/spdlog.h"
+
+#include "sf4e__MenuMusic.hxx"
+#include "../common/MusicTickPlan.hxx"
+#include "../common/PauseTell.hxx"
+#include "sf4e__NetplayFacade.hxx"
+#include "../Dimps/Dimps__Game.hxx"
+#include "../Dimps/Dimps__Game__Battle__System.hxx"
+#include "../Dimps/Dimps__GameEvents.hxx"
+#include "../Dimps/Dimps__Sound.hxx"
+#include "../training/GameFiles.hxx"
+
+namespace sf4e { namespace Music {
+namespace {
+using rSystem = Dimps::Game::Battle::System;
+
+// The battle music player's constructor (Steam 1.05, RVA 0x192630, thiscall),
+// from Flavio's #113: it copies {sheet, mode} and makes three cue players for
+// mode 1, the stage banks' three tracks, or one for mode 0. A fighter's bank
+// has one cue, so it needs mode 0, or a change of track (the Ultra or the
+// low-time music) plays a cue the bank lacks and the music stops. Its one
+// caller that builds the battle's player returns to RVA 0x1928e8.
+struct BgmInit { std::uint32_t sheet; int mode; };
+static_assert(sizeof(BgmInit) == 8, "The player's init is two 32-bit fields");
+using BgmConstructor = void* (__thiscall*)(void*, const BgmInit*);
+BgmConstructor construct = nullptr;
+std::uintptr_t constructCaller = 0;
+bool attached = false;
+// A fighter's bank is the battle's: the next player made gets one cue.
+std::atomic<bool> fighterBank{false};
+// This PC's seat in a room match, Player 2's or else Player 1's (offline, watching), read on the game thread
+// (the match's endpoints are the runtime's) for the battle's music, which may load on another.
+std::atomic<int> localSide{0};
+
+void* __fastcall ConstructBgm(void* self, void*, const BgmInit* init) {
+    if (init && fighterBank && reinterpret_cast<std::uintptr_t>(_ReturnAddress()) == constructCaller) {
+        BgmInit oneCue = *init;
+        oneCue.mode = 0;
+        return construct(self, &oneCue);
+    }
+    return construct(self, init);
+}
+
+// The code a track's bank is loaded by: its path between "BGM_" and ".csb".
+const std::string& CodeOf(const music::Track& track) {
+    static const std::vector<std::string> codes = [] {
+        std::vector<std::string> list;
+        const std::size_t head = std::strlen("battle/sound/bgm/BGM_"), tail = std::strlen(".csb");
+        for (const auto& one : music::Tracks()) list.push_back(one.path.substr(head, one.path.size() - head - tail));
+        return list;
+    }();
+    return codes[static_cast<std::size_t>(&track - music::Tracks().data())];
+}
+
+// What the game is told and what it plays. The runtime's tick, the battle
+// loader (BattleBankCode), CloseBattle and the GGPO callbacks (ObserveFrame)
+// each reach it, so everything is behind the lock, and no call into the game
+// is made while it is held.
+std::mutex lock;
+music::Choices choices;
+// The game's tracks found as the game started.
+music::Installed installed;
+std::mt19937 rolls;
+bool started = false;
+// The menus: the track the entry points at (none: the game's own), a load
+// to start at the main menu, one under way and since when, and whether that
+// load is already the game's own after a bank that did not load.
+music::TrackId menuTrack;
+bool reload = false, loading = false, fellBack = false;
+ULONGLONG loadSince = 0;
+// The player's own Pause, and the players it was told to; a press to write
+// in the log with what the next tick tells.
+music::PauseTell pauses;
+bool notePause = false;
+// The battle: its music decided while loading, the battle before, and the
+// next battle's track asked for.
+bool inBattle = false, atMenu = false;
+// A battle frame ran since the last battle closed: its players are read even
+// where its music did not load through BattleBankCode. Set without the lock.
+std::atomic<bool> battleOpen{false};
+music::TrackId battleTrack;
+music::Before before;
+
+// Lock held. The entry follows menuTrack.
+void PointMenu() {
+    const auto* track = music::Find(menuTrack);
+    MenuMusic::Game().Point(track ? track->path.c_str() : nullptr);
+}
+// Lock held. The menus' track is `track` from now on: the entry points at it
+// and, at the main menu, it loads at once.
+void ChangeMenu(music::TrackId track) {
+    menuTrack = track;
+    PointMenu();
+    reload = true;
+}
+Dimps::Sound::MenuBgm* MenuBgm() {
+    void* app = Dimps::GameEvents::MainMenu::exitMethods.GetApp ? Dimps::GameEvents::MainMenu::exitMethods.GetApp() : nullptr;
+    return app ? reinterpret_cast<Dimps::Sound::MenuBgm*>(Dimps::GameEvents::MainMenu::GetAppSoundManager(app)) : nullptr;
+}
+void* BattleSoundUnit() {
+    rSystem* system = rSystem::staticMethods.GetSingleton ? rSystem::staticMethods.GetSingleton() : nullptr;
+    return system ? (system->*rSystem::publicMethods.GetUnitByIndex)(rSystem::U_SOUND) : nullptr;
+}
+// The battle's fighters by side from its request, -1 for none the catalog knows.
+void Fighters(music::Battle& battle) {
+    rSystem* system = rSystem::staticMethods.GetSingleton ? rSystem::staticMethods.GetSingleton() : nullptr;
+    auto** request = system ? rSystem::GetRequest(system) : nullptr;
+    for (int side = 0; side < 2; ++side) {
+        const int id = request && *request ? Dimps::Game::Request::GetFighterId(*request, side) : -1;
+        battle.fighters[side] = selection::FindFighter(id) ? id : -1;
+    }
+    battle.localSide = localSide;
+}
+}
+
+void Install() {
+    const auto base = reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
+    // push ebp; mov ebp, esp; push -1; push 0x902938 (its unwind table).
+    const unsigned char native[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68, 0x38, 0x29, 0x90, 0x00};
+    if (std::memcmp(reinterpret_cast<const void*>(base + 0x192630), native, sizeof native) != 0) {
+        spdlog::warn("Music: the battle music player's constructor holds other bytes than this game build's; battle music stays the game's");
+        return;
+    }
+    construct = reinterpret_cast<BgmConstructor>(base + 0x192630);
+    constructCaller = base + 0x1928e8;
+    attached = DetourAttach(reinterpret_cast<PVOID*>(&construct), reinterpret_cast<PVOID>(ConstructBgm)) == NO_ERROR;
+    if (!attached) spdlog::warn("Music: the hook on the battle music player's constructor could not be attached; battle music stays the game's");
+}
+
+void Start(const music::Choices& saved) {
+    wchar_t exe[MAX_PATH] = {};
+    const std::filesystem::path game = GetModuleFileNameW(nullptr, exe, MAX_PATH) ? std::filesystem::path(exe).parent_path() : std::filesystem::path();
+    music::Installed found;
+    std::error_code ignored;
+    for (const auto& track : music::Tracks())
+        for (const char* layer : training::GameLayers)
+            if (!game.empty() && std::filesystem::is_regular_file(game / layer / track.path, ignored)) { found.push_back(track.id); break; }
+    spdlog::info("Music: {} of the game's {} music banks found", found.size(), music::Tracks().size());
+    std::lock_guard<std::mutex> hold(lock);
+    installed = std::move(found);
+    rolls.seed(static_cast<unsigned>(GetTickCount64() ^ GetCurrentProcessId()));
+    choices = saved;
+    started = true;
+    // The menu has not loaded its music yet: the entry is enough.
+    menuTrack = music::MenuTrack(choices, installed, rolls(), music::TrackId());
+    PointMenu();
+}
+
+void Use(const music::Choices& saved) {
+    std::lock_guard<std::mutex> hold(lock);
+    const bool menuChanged = saved.menu != choices.menu || music::MenuList(saved, installed) != music::MenuList(choices, installed);
+    choices = saved;
+    // A menu track still in the new list keeps playing.
+    if (started && menuChanged && !music::Has(music::MenuList(choices, installed), menuTrack))
+        ChangeMenu(music::MenuTrack(choices, installed, rolls(), menuTrack));
+}
+
+void Press(const music::Request& button) {
+    std::lock_guard<std::mutex> hold(lock);
+    if (!started) return;
+    if (button.ask == music::Ask::Pause || button.ask == music::Ask::Play) {
+        // The players are told in the next tick.
+        const bool pauseKnown = Dimps::Sound::PauseKnown();
+        if (!pauseKnown) spdlog::info("Music: a request was refused because the game's music pause is not bound");
+        if (pauseKnown) pauses.Pause(button.ask == music::Ask::Pause);
+        notePause = true;
+        return;
+    }
+    music::TrackId track = button.track;
+    if (button.ask != music::Ask::PlayNext) {
+        const int step = button.ask == music::Ask::Next ? 1 : -1;
+        if (inBattle) track = music::Step(music::MatchList(choices, installed), before.queued != music::TrackId() ? before.queued : battleTrack, step);
+        else {
+            // With the game's own menu track chosen, Next and Previous step through every track
+            // until the next match ends, when the game's own plays again.
+            const auto list = music::MenuList(choices, installed);
+            track = music::Step(list.empty() ? installed : list, menuTrack, step);
+        }
+    }
+    if (!music::Has(installed, track)) return;
+    if (inBattle) before.queued = track;
+    else ChangeMenu(track);
+}
+
+namespace {
+enum class Call { None, Reload, Play, FallBack };
+// One tick: the plan from the models, and what the executor needs beside it from the game side.
+struct GameTick {
+    music::TickPlan plan;
+    Call call = Call::None;
+    Dimps::Sound::MenuBgm* bgm = nullptr;
+    std::optional<music::Players> players;
+    bool paused = false, held = false, note = false;
+};
+
+// The tick's native calls, outside the lock, in the plan's order (MusicTickPlan.hxx).
+void Run(GameTick& tick) {
+    auto& plan = tick.plan;
+    if (tick.call == Call::Reload || tick.call == Call::FallBack) { Dimps::Sound::ReleaseMenuBgm(tick.bgm); Dimps::Sound::LoadMenuBgm(tick.bgm); }
+    else if (tick.call == Call::Play && Dimps::Sound::MenuBgmReady(tick.bgm)) {
+        Dimps::Sound::PlayMenuBgm(tick.bgm);
+        std::lock_guard<std::mutex> hold(lock);
+        loading = false;
+    }
+    Dimps::Sound::PausePlayers(plan.told.resume, false);
+    Dimps::Sound::PausePlayers(plan.told.pause, true);
+    if (tick.note) {
+        const bool pause = tick.paused;
+        const auto& handles = pause ? plan.told.pause : plan.told.resume;
+        const auto valid = std::count_if(handles.begin(), handles.end(), [](std::uint32_t handle) { return handle != ~0u; });
+        const char* place = !tick.players ? "no" : tick.players->where == music::Where::Battle ? "the battle's" : "the main menu's";
+        spdlog::info("Music: {} told to {} of {} music players ({} with a handle){}{}", pause ? "pause" : "resume", handles.size(), place, valid,
+            Dimps::Sound::PauseKnown() ? "" : "; the game's pause is not this build's", tick.held ? "; they stay held under a menu load" : "");
+    }
+}
+}
+
+void Tick(bool atMainMenu) {
+    NetplayFacade::RuntimeMatchEndpoints seats;
+    localSide = NetplayFacade::GetRuntimeMatchEndpoints(seats) && seats.localSlot == 1 ? 1 : 0;
+    bool battle;
+    {
+        std::lock_guard<std::mutex> hold(lock);
+        atMenu = atMainMenu;
+        if (!started) return;
+        battle = inBattle;
+    }
+    // The game's music players here: a battle's, or the main menu's.
+    auto* bgm = atMainMenu ? MenuBgm() : nullptr;
+    std::optional<music::Players> players;
+    if (battle || battleOpen) players = music::Players{music::Where::Battle, Dimps::Sound::BattleBgmPlayers(BattleSoundUnit())};
+    else if (atMainMenu) players = music::Players{music::Where::Menu, Dimps::Sound::MenuBgmPlayers(bgm)};
+    GameTick tick;
+    tick.bgm = bgm;
+    {
+        std::lock_guard<std::mutex> hold(lock);
+        const ULONGLONG now = GetTickCount64();
+        if (!Dimps::Sound::MenuBgmKnown()) reload = loading = false;
+        else if (atMainMenu && reload && !loading) { tick.call = Call::Reload; reload = false; loading = true; fellBack = false; loadSince = now; pauses.Pause(false); }
+        else if (loading && !atMainMenu) loading = false;
+        else if (loading && now - loadSince >= 10000) {
+            // A bank that does not load in ten seconds: the game's own once, then nothing more.
+            spdlog::warn("Music: the menu's bank did not load in 10 s{}", fellBack ? "" : "; the game's own music plays instead");
+            if (fellBack) loading = false;
+            else { tick.call = Call::FallBack; fellBack = true; loadSince = now; menuTrack = music::TrackId(); PointMenu(); }
+        } else if (loading) tick.call = Call::Play;
+        // The player's own Pause: the game's players, unless the menus load their music again.
+        tick.plan = music::PlanTick(players, loading, pauses);
+        tick.players = players;
+        tick.paused = pauses.Paused();
+        tick.held = loading;
+        tick.note = std::exchange(notePause, false);
+    }
+    Run(tick);
+}
+
+void BattleClosed() {
+    std::lock_guard<std::mutex> hold(lock);
+    inBattle = false;
+    battleOpen = false;
+    fighterBank = false;
+    // The battle's players go with it; a pause the menu's players were told
+    // is resumed when the menu is back.
+    pauses.Pause(false);
+    pauses.Forget(music::Where::Battle);
+    // Endless lobby music and My mix play another track after every match; the
+    // menu loads it as it starts its music again.
+    if (started) {
+        // With the game's own track chosen, a track Next or Previous stepped to
+        // ends with the match.
+        menuTrack = choices.menu == music::MenuMusic::Game ? music::TrackId() : music::MenuTrack(choices, installed, rolls(), menuTrack);
+        PointMenu();
+    }
+}
+
+namespace {
+const char* ChooseBank(int stage, bool modBank, const char* gameCode) {
+    music::Battle battle;
+    battle.stage = music::StageTrack(stage);
+    battle.modBank = modBank;
+    Fighters(battle);
+    std::lock_guard<std::mutex> hold(lock);
+    if (!started || !attached) return gameCode;
+    // Once a battle: a second load of its music plays what the first chose.
+    if (!inBattle) {
+        battleTrack = music::MatchTrack(choices, battle, installed, rolls(), before);
+        before.battle = battle;
+        before.played = battleTrack;
+        before.queued = music::TrackId();
+        inBattle = true;
+        pauses.Pause(false);
+        spdlog::info("Music: battle on stage {} plays {}", stage, music::Find(battleTrack) ? music::Find(battleTrack)->path : std::string("its own bank"));
+    }
+    const auto* track = music::Find(battleTrack);
+    fighterBank = track && track->kind == music::TrackKind::Fighter;
+    return track ? CodeOf(*track).c_str() : gameCode;
+}
+}
+
+const char* BattleBankCode(int stage, bool modBank, const char* gameCode) {
+    return ChooseBank(stage, modBank, gameCode);
+}
+
+void ObserveFrame(void* battle) {
+    if (battle) battleOpen = true;
+}
+
+music::Status Read() {
+    music::Status status;
+    status.battleWorks = attached;
+    status.menuWorks = Dimps::Sound::MenuBgmKnown() && !MenuMusic::Game().Unavailable();
+    status.pauseWorks = Dimps::Sound::PauseKnown();
+    std::lock_guard<std::mutex> hold(lock);
+    status.installed = installed;
+    status.place = inBattle ? music::Place::Battle : atMenu ? music::Place::Menu : music::Place::Elsewhere;
+    status.playing = inBattle ? battleTrack : menuTrack;
+    status.paused = pauses.Paused();
+    status.queued = inBattle ? before.queued : music::TrackId();
+    return status;
+}
+
+} }

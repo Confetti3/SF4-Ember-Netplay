@@ -685,6 +685,12 @@ std::string ControllerLabel(const input::Device& device);
 void CaptureMenuInput();
 void HandleControllerRequest(const gamepads::ControllerRequest& request);
 void SaveRoomSettings(const netplay::PlayerPreferences& from);
+// The music player's ask (commands::Music): its choices saved with the rest
+// of the preferences whatever a room holds, as they change only this PC's
+// sound, or a button for the game's music (sf4e__Music.cxx).
+void HandleMusicRequest(const music::Request& request);
+// The music player's tick.
+void TickMusic();
 bool CanChooseControllerNow();
 // The buttons that confirm and go back in Ember's menus for a device: the
 // binding of its pad's Ember layout (runtime->pads), else the game's own.

@@ -3,7 +3,7 @@
 #include "sf4e__ReplayPlayback.hxx"
 #include "sf4e__Gamepads.hxx"
 #include "sf4e__GameThemes.hxx"
-#include "sf4e__MenuMusic.hxx"
+#include "sf4e__Music.hxx"
 #include "../netplay/PublishCadence.hxx"
 #include "../netplay/LatencyBoard.hxx"
 #include "../common/HelperFailure.hxx"
@@ -629,6 +629,7 @@ PostPublishState Publish() {
     snapshot.promptBrand = gamepads::ResolvePrompts(runtime->preferences.buttonPrompts, snapshot.inputDevice.type, snapshot.gameplayBrand);
     snapshot.pads = runtime->pads; snapshot.padLayer = runtime->padLayer;
     snapshot.runningControllerLayer = runtime->runningControllerLayer;
+    snapshot.music = Music::Read();
     for (int part = 0; part < netplay::GameThemePartCount; ++part) {
         const auto themePart = static_cast<netplay::GameThemePart>(part);
         snapshot.gameThemes[part] = GameThemes::Names(themePart);
