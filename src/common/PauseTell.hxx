@@ -5,12 +5,12 @@
 #include <vector>
 
 // The game's music players a pause is told to, by where they are: the main
-// menu's two and a battle's cue players. Plain code: the game side
-// (sf4e__Music.cxx) tells it what it sees each tick and makes the calls it
-// answers, on the game thread.
+// menu's two, a battle's cue players and the player of a fighter's theme
+// (MoveTheme.hxx). Plain code: the game side (sf4e__Music.cxx) tells it what
+// it sees each tick and makes the calls it answers, on the game thread.
 namespace sf4e { namespace music {
-enum class Where : unsigned char { Menu, Battle };
-constexpr int Places = 2;
+enum class Where : unsigned char { Menu, Battle, Theme };
+constexpr int Places = 3;
 // The players of one place, as the game holds them now.
 struct Players {
     Where where = Where::Menu;
@@ -51,8 +51,8 @@ public:
     void Pause(bool paused) { paused_ = paused; }
     bool Paused() const { return paused_; }
     // What to tell the players here this tick; nullopt where none are known.
-    // `held`: the menus load their music again, so they are not told now and
-    // what is owed waits.
+    // `held`: Ember's voice holds them, or the menus load their music again,
+    // so they are not told now and what is owed waits.
     Calls Tick(const std::optional<Players>& here, bool held) {
         Calls calls;
         if (!here || held) return calls;

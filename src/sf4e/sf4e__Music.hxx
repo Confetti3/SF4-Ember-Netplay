@@ -28,20 +28,26 @@ void Press(const music::Request& button);
 // main menu, a loaded bank plays, and a pause holds.
 void Tick(bool atMainMenu);
 // As a battle closes, from the battle system's CloseBattle on the game thread:
-// what Ember played in it ends, and the menus get their next track, when
-// they change after every match.
+// Ember's players stopped and freed, its sheets handed on for release,
+// and the menus' next track, when they change after every match.
 void BattleClosed();
 // The code the battle's music bank is loaded by (battle/sound/bgm/BGM_<code>.csb),
 // for the stage code lookup at the music's caller: `gameCode` is what the game
 // would load, `modBank` when that is a stage mod's own bank. Decided once a battle.
-// Runs on the battle loader's thread, which may not be the game thread.
+// Runs on the battle loader's thread, which may not be the game thread, and
+// makes the theme's sheet there (Dimps::Sound::LoadSheet), as the loader makes its own.
 const char* BattleBankCode(int stage, bool modBank, const char* gameCode);
-// A battle frame just simulated (`battle` the battle system). Runs inside
-// the GGPO advance and re-simulation callbacks (CaptureMeterSample) and the
-// offline battle update: it marks the battle open, so the tick reads its
-// players even where its music did not load through BattleBankCode. It
-// makes no native sound call; the next tick does.
-void ObserveFrame(void* battle);
+// A battle frame just simulated (`battle` the battle system), read for the
+// music once every input in it is confirmed: a frame at or before
+// `lastConfirmedInput`, or any with `stateFrame` 0 (an offline battle, a
+// replay, a watched match). Runs inside the GGPO advance and re-simulation
+// callbacks (CaptureMeterSample) and the offline battle update: it reads the
+// fighters, keeps the frame, and on a confirmed frame only decides that the
+// theme plays (MoveTheme::Confirmed, OwnPlay::Start). Any frame also marks
+// the battle open, so the tick reads its players even where its music did
+// not load through BattleBankCode. It makes no native sound call; the next
+// tick does.
+void ObserveFrame(void* battle, int stateFrame, int lastConfirmedInput);
 // For the screens; any thread.
 music::Status Read();
 } }

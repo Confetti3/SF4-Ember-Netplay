@@ -449,7 +449,8 @@ void fSystem::BattleUpdate() {
                 (_this->*rSystem::publicMethods.BattleUpdate)();
             }
             sf4e::training::AfterUpdate(_this);
-            if (!ggpo) sf4e::Music::ObserveFrame(_this);
+            // Without GGPO every frame is final.
+            if (!ggpo) sf4e::Music::ObserveFrame(_this, 0, -1);
         } while ((++updates < sf4e::training::FastUpdates && sf4e::training::Fast()) || sf4e::replayplayback::SeekMore(_this, updates));
         // A replay's playback observes the recorder as this update left it
         // (the strip, the lanes and an export's progress read it). Shown with

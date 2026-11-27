@@ -5,21 +5,31 @@
 #include <vector>
 
 #include "MusicChoices.hxx"
+#include "MoveTheme.hxx"
 #include "PauseTell.hxx"
 
-// What Ember plays in place of the game's music: a file of the own music
-// folder (MusicFolder.hxx) on its own voice (sf4e__MusicVoice). While it
-// plays, the game's music players are paused where they are, and when it
-// stops they go on. At the menus the menus' next track takes an own file's
-// place, and a battle's track lasts the battle. Plain code: what the game
-// side tells the voice and the game's players each tick, on the game thread.
+// What Ember plays in place of the game's music, on one of two outputs: a
+// file of the own music folder (MusicFolder.hxx) on its own voice
+// (sf4e__MusicVoice), or a fighter's theme on the player taken for it
+// (MoveTheme.hxx). While one plays, the game's music players are paused
+// where they are, and when it stops they go on. At the menus the menus'
+// next track takes an own file's place, and a battle's track lasts the
+// battle. Plain code: what the game side tells the outputs and the game's
+// players each tick, on the game thread.
 namespace sf4e { namespace music {
+enum class Output : unsigned char { Voice, Theme };
+// The output a track plays on.
+inline Output OutputOf(const TrackId& track) {
+    return track == MoveTrack ? Output::Theme : Output::Voice;
+}
 class OwnPlay {
 public:
-    // What one tick does: stop what played, start `track`, and the game's
-    // players (their handles) to resume and to pause, in that order.
+    // What one tick does: stop what played on `stopped`, start `track` on
+    // `started`, and the game's players (their handles) to resume and to
+    // pause, in that order.
     struct Calls {
         bool stop = false, start = false;
+        Output stopped = Output::Voice, started = Output::Voice;
         TrackId track;
         std::vector<std::uint32_t> resume, pause;
     };
@@ -31,10 +41,11 @@ public:
     // A battle starts or ends, the menus load their music again, or the
     // voice could not play the file: it stops at the next tick.
     void End() { wanted_ = TrackId(); }
-    // The voice could not play: what plays ends while it is still the one
-    // asked for, and is returned (none otherwise).
+    // The voice could not play: what plays ends where it plays on the voice
+    // and is still the one asked for, and is returned (none otherwise). The
+    // voice's failure says nothing of a theme.
     TrackId VoiceFailed() {
-        if (!Playing() || wanted_ != playing_) return TrackId();
+        if (!Playing() || OutputOf(playing_) != Output::Voice || wanted_ != playing_) return TrackId();
         End();
         return playing_;
     }
@@ -67,6 +78,7 @@ public:
         }
         if (!Playing() && wanted_ != TrackId() && !players.empty()) {
             playing_ = calls.track = wanted_;
+            calls.started = OutputOf(playing_);
             calls.start = true;
         }
         // Players of this place held before another place's file stopped go on now, or stay held.
@@ -90,6 +102,7 @@ private:
     // the next time that place's players are seen.
     void Finish(const std::optional<Players>& here, Calls& calls) {
         calls.stop = true;
+        calls.stopped = OutputOf(playing_);
         if (here && here->where == where_) {
             for (const auto handle : held_)
                 if (std::find(here->handles.begin(), here->handles.end(), handle) != here->handles.end()) calls.resume.push_back(handle);

@@ -149,6 +149,23 @@ void Own() {
     calls = early.Tick(menu);
     CHECK(!calls.start && !calls.stop && calls.pause.empty());
 }
+// The voice's failure ends only what plays on the voice: one it still reports from a file that
+// would not play ends no theme played since.
+void StaleFailure() {
+    const std::optional<Players> battle = Players{Where::Battle, {21}};
+    const TrackId bad = TrackId::Own("bad.mp3");
+    OwnPlay own;
+    own.Start(bad);
+    auto calls = own.Tick(battle);
+    CHECK(calls.start && calls.started == Output::Voice);
+    CHECK(own.VoiceFailed() == bad);
+    calls = own.Tick(battle);
+    CHECK(calls.stop && calls.stopped == Output::Voice);
+    own.Start(MoveTrack);
+    calls = own.Tick(battle);
+    CHECK(calls.start && calls.started == Output::Theme);
+    CHECK(own.VoiceFailed() == TrackId() && own.Track() == MoveTrack);
+}
 void Pauses() {
     const std::optional<Players> menu = Players{Where::Menu, {11, 12}}, battle = Players{Where::Battle, {21}}, elsewhere;
     PauseTell tell;
@@ -187,6 +204,7 @@ void Pauses() {
 int main() {
     Mp3();
     Pauses();
+    StaleFailure();
     Own();
     return TEST_EXIT_CODE();
 }

@@ -150,10 +150,11 @@ fSystem::SemanticHashes fSystem::ComputeSemanticHashes(rSystem* src, const Chara
 
 void fSystem::CaptureMeterSample(rSystem* src, bool show) {
     int confirmed = -1;
-    if (!LocalFighter()) { sf4e::training::ObserveMatch(src, 0, -1); sf4e::Music::ObserveFrame(src); return; }
+    if (!LocalFighter()) { sf4e::training::ObserveMatch(src, 0, -1); sf4e::Music::ObserveFrame(src, 0, -1); return; }
     if (show && !(ggpo && GGPO_SUCCEEDED(ggpo_get_last_confirmed_frame(ggpo, &confirmed)))) confirmed = -1;
     sf4e::training::ObserveMatch(src, ggpoTimeline.Held(), confirmed);
-    sf4e::Music::ObserveFrame(src);
+    // A re-simulated frame (show false) is only kept, over its earlier read; nothing is decided from it.
+    sf4e::Music::ObserveFrame(src, ggpoTimeline.Held(), confirmed);
 }
 
 // The GGPO state frame the frame just simulated reaches. The engine counter is
