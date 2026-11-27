@@ -6,6 +6,7 @@
 #include "ControllerMappings.hxx"
 #include "CountryPreferenceJson.hxx"
 #include "MatchHudPreference.hxx"
+#include "MusicChoicesJson.hxx"
 #include "PublicRoomFilterJson.hxx"
 #include "SpeechPreferenceJson.hxx"
 #include "FightChatPreferenceJson.hxx"
@@ -65,6 +66,7 @@ inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences
     setting([&] { preferences.fightChat = ReadFightChatPreferences(saved); });
     setting([&] { ReadCardPreferences(saved, preferences); });
     setting([&] { preferences.roomFilter = ReadRoomFilter(saved); });
+    setting([&] { preferences.music = ReadMusicChoices(saved); });
     setting([&] {
         const int volume = saved.value("readySoundVolume", 100);
         preferences.readySoundVolume = volume >= 10 && volume <= 100 ? volume / 10 * 10 : 100;

@@ -305,7 +305,7 @@ void StartHelper() {
     }
     // ponytail: no input delay saved means Ember never saved here, a fresh install: welcome the player once.
     if (!saved.contains("inputDelay")) preferences.welcomed = false;
-    MenuMusic::Use(preferences.endlessLobbyMusic);
+    MenuMusic::Use(preferences.music.menu == music::MenuMusic::Endless);
     GameThemes::TurnOff(preferences.gameThemes);
     GameThemes::Use(preferences.gameThemes);
     runtime->offlineRequested = EnvFlag("SF4E_START_OFFLINE");

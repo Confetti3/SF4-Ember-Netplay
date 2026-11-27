@@ -168,6 +168,7 @@ sf4e_add_unit_test(NAME MusicCatalog SOURCES "src/tests/music_catalog_test.cxx" 
 # It takes 2 s alone. Its saves are flushed writes, which take up to ten
 # times as long while other tests and builds use the disk.
 sf4e_add_unit_test(NAME SettingsStore SOURCES "src/tests/settings_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
+sf4e_add_unit_test(NAME MusicChoicesStore SOURCES "src/tests/music_choices_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 # Each interface preference loads on its own: a wrong-typed value costs only its own setting.
 sf4e_add_unit_test(NAME PlayerPreferencesLoad SOURCES "src/tests/player_preferences_load_test.cxx" LIBS sf4e_settings TIMEOUT 15)
 sf4e_add_unit_test(NAME RoomDefaultsPing SOURCES "src/tests/room_defaults_ping_test.cxx" LIBS sf4e_settings STD 17 TIMEOUT 30)

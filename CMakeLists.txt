@@ -19,6 +19,8 @@ add_library(sf4e_netplay_core STATIC "src/netplay/SessionController.cxx" "src/ne
 add_library(sf4e_selection STATIC ${SF4E_ROOMHOST_selection} "src/common/InstalledContent.cxx")
 target_compile_features(sf4e_selection PUBLIC cxx_std_11)
 target_compile_features(sf4e_netplay_core PUBLIC cxx_std_11)
+# PlayerPreferences checks its music choices against the music catalog, which reads the stage and fighter lists.
+target_link_libraries(sf4e_netplay_core PUBLIC sf4e_selection)
 # Durable create-only and replacing file writes (platform/DurableFile.hxx), for
 # replays, settings and the updater's journal. Its bounded reader is header only.
 if(WIN32)
@@ -75,7 +77,7 @@ find_package(SDL3 CONFIG REQUIRED)
 
 add_library(sf4e_room_model STATIC ${SF4E_ROOMHOST_room_model})
 target_compile_features(sf4e_room_model PUBLIC cxx_std_14)
-target_link_libraries(sf4e_room_model PUBLIC nlohmann_json::nlohmann_json "bcrypt")
+target_link_libraries(sf4e_room_model PUBLIC nlohmann_json::nlohmann_json sf4e_selection "bcrypt")
 # The game's Steam client through steam_api.dll (profile overlay, remote storage).
 add_library(sf4e_steam STATIC "src/sf4e/sf4e__Steam.cxx")
 target_compile_features(sf4e_steam PUBLIC cxx_std_11)
@@ -109,7 +111,7 @@ add_library(sf4e_settings STATIC "src/netplay/JsonFileStore.cxx" "src/netplay/Se
     "src/netplay/SettingsWriter.cxx" "src/platform/UiPreferencesStore.cxx"
     "src/platform/GameDisplaySettings.cxx")
 target_compile_features(sf4e_settings PUBLIC cxx_std_17)
-target_link_libraries(sf4e_settings PUBLIC nlohmann_json::nlohmann_json sf4e_localization PRIVATE sf4e_durable_file "shell32" "ole32")
+target_link_libraries(sf4e_settings PUBLIC nlohmann_json::nlohmann_json sf4e_localization sf4e_selection PRIVATE sf4e_durable_file "shell32" "ole32")
 
 add_library(sf4e_game_lettering STATIC src/common/GameLettering.cxx)
 target_compile_features(sf4e_game_lettering PUBLIC cxx_std_17)

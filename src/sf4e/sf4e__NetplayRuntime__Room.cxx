@@ -4,7 +4,6 @@
 #include "../platform/ReplayPath.hxx"
 #include "../platform/Utf8.hxx"
 #include "sf4e__GameEvents.hxx"
-#include "sf4e__MenuMusic.hxx"
 #include "sf4e__GameThemes.hxx"
 #include "sf4e__ReplayStore.hxx"
 #include "sf4e__Steam.hxx"
@@ -424,7 +423,6 @@ static DispatchOutcome Handle(commands::SavePreferences& command, bool, Attempt)
 	if (OverlayPrefs::SavePlayerPreferences(command.preferences)) {
 		runtime->EditPreferences() = command.preferences;
 		Gamepads::SetLayouts(runtime->preferences.buttonLayouts);
-		MenuMusic::Use(runtime->preferences.endlessLobbyMusic);
 		GameThemes::Use(runtime->preferences.gameThemes);
 		runtime->displayName = command.preferences.displayName;
 		runtime->error.clear();

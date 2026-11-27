@@ -629,7 +629,6 @@ PostPublishState Publish() {
     snapshot.promptBrand = gamepads::ResolvePrompts(runtime->preferences.buttonPrompts, snapshot.inputDevice.type, snapshot.gameplayBrand);
     snapshot.pads = runtime->pads; snapshot.padLayer = runtime->padLayer;
     snapshot.runningControllerLayer = runtime->runningControllerLayer;
-    snapshot.lobbyMusicAvailable = MenuMusic::Available();
     for (int part = 0; part < netplay::GameThemePartCount; ++part) {
         const auto themePart = static_cast<netplay::GameThemePart>(part);
         snapshot.gameThemes[part] = GameThemes::Names(themePart);

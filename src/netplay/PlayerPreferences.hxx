@@ -10,6 +10,7 @@
 #include "../common/FighterCatalog.hxx"
 #include "../common/InputDelay.hxx"
 #include "../common/QuickChat.hxx"
+#include "../common/MusicChoices.hxx"
 #include "../common/RoomRules.hxx"
 #include "ProfileRecord.hxx"
 #include "Profiles.hxx"
@@ -258,9 +259,10 @@ struct PlayerPreferences {
     // The game's sound and the pads keep working while another window, such
     // as OBS, is in front (sf4e__BackgroundPlay.cxx).
     bool backgroundPlay = false;
-    // The main menu plays a stage or character theme, another one after every
-    // match, instead of its own track (sf4e__MenuMusic.cxx).
-    bool endlessLobbyMusic = true;
+    // The music player's choices (docs/design/MUSIC_PLAYER.md). Only the
+    // music player changes them (commands::Music), so a save of the other
+    // settings keeps them (AcceptedPreferences).
+    music::Choices music;
     // The theme each part loads its files from (sf4e__GameThemes.cxx), by
     // GameThemePart: a folder in <game>\ember\themes, or empty for the game's own.
     std::array<std::string, GameThemePartCount> gameThemes;
@@ -384,7 +386,7 @@ struct PlayerPreferences {
             cardPins.size() > profiles::MaxPins) return false;
         for (std::size_t i = 0; i < cardPins.size(); ++i)
             if (!profiles::FamilyIdShaped(cardPins[i]) || std::find(cardPins.begin(), cardPins.begin() + i, cardPins[i]) != cardPins.begin() + i) return false;
-        return country.Valid() && area.Valid() && speech.Valid() && fightChat.Valid() && roomFilter.Valid() && tableRules.Valid() && publicTableRules.Valid();
+        return country.Valid() && area.Valid() && speech.Valid() && fightChat.Valid() && music.Valid() && roomFilter.Valid() && tableRules.Valid() && publicTableRules.Valid();
     }
 };
 
@@ -397,10 +399,12 @@ inline std::uint64_t ShareReplaysSince(bool sharing, std::uint64_t since, std::u
 }
 
 // The player's edited preferences as the game thread takes them over
-// `current`, in one step: the match record stays the game thread's, and the
-// sharing cutoff follows Share my replays, never the edited copy's.
+// `current`, in one step: the match record and the music choices stay the
+// game thread's, and the sharing cutoff follows Share my replays, never the
+// edited copy's.
 inline PlayerPreferences AcceptedPreferences(const PlayerPreferences& current, PlayerPreferences wanted, std::uint64_t now) {
     wanted.record = current.record;
+    wanted.music = current.music;
     wanted.shareReplaysSince = ShareReplaysSince(wanted.shareReplays, current.shareReplays ? current.shareReplaysSince : 0, now);
     return wanted;
 }

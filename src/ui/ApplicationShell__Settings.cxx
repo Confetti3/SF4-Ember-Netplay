@@ -331,8 +331,7 @@ public:
         const auto& p = s.preferences_;
         return {OnOffValue(p, "ready-sound", loc::T("settings.ready_sound"), loc::T("settings.ready_sound_detail"), v.canEditPreferences),
             Value("ready-volume", loc::T("settings.ready_sound_volume"), std::to_string(p.readySoundVolume) + "%", loc::T("settings.ready_sound_volume_detail"), v.canEditPreferences && p.readySound),
-            Row("ready-test", loc::T("settings.ready_sound_test"), loc::T("settings.ready_sound_test_detail"), v.canEditPreferences && p.readySound),
-            OnOffValue(p, "lobby-music", loc::T("settings.lobby_music"), loc::T("settings.lobby_music_detail"), v.canEditPreferences && v.lobbyMusicAvailable)};
+            Row("ready-test", loc::T("settings.ready_sound_test"), loc::T("settings.ready_sound_test_detail"), v.canEditPreferences && p.readySound)};
     }
     static Entries Help(Shell& s, const ShellView& v) {
         return {OnOffValue(s.preferences_, "shortcut-hint", loc::T("settings.shortcut_hint"), loc::T("settings.shortcut_hint_detail"), v.canEditPreferences)};

@@ -19,18 +19,17 @@ void TrainingSettingsAndHome() {
  std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
  h.Choose("settings");
  Check(h.shell.Navigation().Screen()=="tab-player","Settings did not open on its Player tab");
- // The Interface tab's panels, each with its rows in order; endless lobby music is a sound.
+ // The Interface tab's panels, each with its rows in order.
  const std::pair<const char*,std::vector<std::string>> interfacePanels[]={{"tab-interface/look",{"tv","menu-artwork"}},{"tab-interface/game-themes",{"game-theme-main-menu","game-theme-title","game-theme-chara-select","game-theme-stage-select","game-theme-versus","game-theme-pause-menu","game-theme-network","game-theme-edition-marks","game-theme-buttons","game-theme-menu-sounds","game-theme-battle-hud"}},
   {"tab-interface/match-hud",{"hud","hud-layout","hud-name-offset","hud-size","hud-position","hud-spacing"}},
   {"tab-interface/room-layout",{"arrange-column","arrange-split","arrange-preset","arrange-members","arrange-chat","arrange-tables","arrange-pictures","chat-filter","fight-chat","quick-lines",
    "quick-slot-0","quick-slot-1","quick-slot-2","quick-slot-3","arrange-picture","arrange-reset"}},
-  {"tab-interface/sounds",{"ready-sound","ready-volume","ready-test","lobby-music"}}};
+  {"tab-interface/sounds",{"ready-sound","ready-volume","ready-test"}}};
  for(const auto& [screen,ids]:interfacePanels){
   h.Screen(screen);
   Check(rows.size()==ids.size()&&std::equal(ids.begin(),ids.end(),rows.begin(),[](const std::string& id,const MenuEntry& row){return row.id==id;}),
    "An Interface panel's rows changed");
  }
- Check(!rows.back().enabled,"Endless lobby music was offered without the game's menu entry");
  // The menus theme is off without themes. Right picks the first and saves it,
  // and its panel lists the game's own and the themes side by side.
  h.Screen("tab-interface/game-themes");

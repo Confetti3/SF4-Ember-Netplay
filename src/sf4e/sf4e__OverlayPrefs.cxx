@@ -13,6 +13,7 @@
 #include "../netplay/FightChatPreferenceJson.hxx"
 #include "../netplay/CardPreferenceJson.hxx"
 #include "../netplay/PublicRoomFilterJson.hxx"
+#include "../netplay/MusicChoicesJson.hxx"
 
 #include <algorithm>
 #include <fstream>
@@ -383,6 +384,7 @@ namespace OverlayPrefs {
         netplay::WriteFightChatPreferences(preferences, values);
         netplay::WriteCardPreferences(preferences, values);
         netplay::WriteRoomFilter(preferences, values);
+        netplay::WriteMusicChoices(preferences.music, values);
         for (int part = 0; part < netplay::GameThemePartCount; ++part) values[netplay::GameThemeKeys[part]] = preferences.gameThemes[part];
         values["controllerMappings"] = preferences.controllerMappings;
         values["buttonLayouts"] = gamepads::LayoutsToJson(preferences.buttonLayouts);
