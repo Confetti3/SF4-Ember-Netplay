@@ -45,9 +45,10 @@ public:
     // (GameMenu::ownsBack). False: the row is not the panel's, and the shell's
     // own rows are tried next.
     virtual bool Activate(const ScreenFrame&, const MenuAction&, const Submit&) const { return false; }
-    // Left or Right on a value row, or accepted text. False: the shell's own
+    // Left or Right on a value row, or accepted text; Submit for values the
+    // runtime changes (the music player's choices). False: the shell's own
     // rows are tried next.
-    virtual bool Adjust(const ScreenFrame&, const MenuAction&) const { return false; }
+    virtual bool Adjust(const ScreenFrame&, const MenuAction&, const Submit&) const { return false; }
     // An option chosen from a row's list. False: the shell's own rows are tried next.
     virtual bool Choose(const ScreenFrame&, const MenuAction&, const Submit&) const { return false; }
     // The Options button or key.

@@ -534,8 +534,9 @@ public:
         if (FriendsPanel::SettingsRow(a.id) && f.shell.friends_.Activate(f.view, a, f.shell.menu_.navigation, submit)) return true;
         return CardActivate(f, a);
     }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return CardAdjust(f, a); }
     // Left or Right on the card's rows (CardEditRows), while the preferences can change.
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override {
+    bool CardAdjust(const ScreenFrame& f, const MenuAction& a) const {
         if (!card_edit::OnCardScreen(f.screen) || !card_edit::Owns(a.id)) return false;
         if (!f.view.canEditPreferences) return true;
         auto& s = f.shell;

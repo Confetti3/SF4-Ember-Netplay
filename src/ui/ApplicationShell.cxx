@@ -501,7 +501,7 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
  const ScreenPanel* owner=ScreenOf(screen);
  // The room's screens first, then the panel that owns the screen; what neither takes is the shell's.
  if(screen.compare(0,4,"room")==0)RoomAction(a,v,submit);
- else if(owner&&owner->Adjust(ScreenFrame{*this,v,screen},a)){}
+ else if(owner&&owner->Adjust(ScreenFrame{*this,v,screen},a,submit)){}
  else if(a.id=="invite-text")std::snprintf(invitation_,sizeof(invitation_),"%s",a.text.c_str());
  else if(a.id=="language")SetLanguage(std::string(loc::NextPreference(languagePreference_,a.delta)));
  else if(a.id=="launch-update-check")SetLaunchCheck(a.delta>0);
