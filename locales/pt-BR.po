@@ -2133,6 +2133,9 @@ msgstr "Testar aviso"
 msgid "settings.ready_sound_test_detail"
 msgstr "Toca o aviso uma vez neste volume."
 
+msgid "music.folder_title"
+msgstr "Sua pasta de música"
+
 msgid "settings.shortcut_hint"
 msgstr "Dica do atalho do menu"
 

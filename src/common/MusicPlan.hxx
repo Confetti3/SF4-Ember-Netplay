@@ -9,11 +9,31 @@
 // (sf4e__Music.cxx) and the screens only read its answers.
 namespace sf4e { namespace music {
 
-// The tracks whose banks this PC has, in catalog order.
+// The tracks whose banks this PC has, in catalog order, then the own files
+// found in the music folder, in their ids' order.
 typedef std::vector<TrackId> Installed;
 inline bool Has(const std::vector<TrackId>& tracks, const TrackId& track) {
     for (const auto& one : tracks) if (one == track) return true;
     return false;
+}
+// A file of the own music folder as it was found (MusicFolder.hxx: ScanFolder).
+struct OwnFile {
+    TrackId id;
+    // From its tags (title and artist), else the file's name.
+    std::string title;
+    // Where it is, as UTF-8.
+    std::string path;
+};
+inline const OwnFile* FindOwn(const std::vector<OwnFile>& files, const TrackId& id) {
+    for (const auto& file : files) if (file.id == id) return &file;
+    return nullptr;
+}
+// My mix's own files the folder does not hold (any more): they stay in the
+// mix, are skipped, and are shown as missing.
+inline std::vector<TrackId> MissingFiles(const std::vector<TrackId>& mix, const std::vector<OwnFile>& found) {
+    std::vector<TrackId> missing;
+    for (const auto& track : mix) if (track.IsOwn() && !FindOwn(found, track)) missing.push_back(track);
+    return missing;
 }
 
 // What a choice plays from, in order. At the menus: Endless lobby music's
@@ -64,6 +84,9 @@ struct Status {
     // this build's.
     bool menuWorks = false, battleWorks = false, pauseWorks = false;
     Installed installed;
+    // The own music folder in use, and the files found in it.
+    std::string folder;
+    std::vector<OwnFile> own;
     Place place = Place::Elsewhere;
     // What the music player had the game play; none for the game's own (or a
     // stage mod's).

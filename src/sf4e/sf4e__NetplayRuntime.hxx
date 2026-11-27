@@ -689,7 +689,7 @@ void SaveRoomSettings(const netplay::PlayerPreferences& from);
 // of the preferences whatever a room holds, as they change only this PC's
 // sound, or a button for the game's music (sf4e__Music.cxx).
 void HandleMusicRequest(const music::Request& request);
-// The music player's tick.
+// The music player's tick, with the folder the folder picker returned saved as the own music folder.
 void TickMusic();
 bool CanChooseControllerNow();
 // The buttons that confirm and go back in Ember's menus for a device: the

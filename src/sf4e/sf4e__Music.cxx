@@ -1,29 +1,39 @@
 #include "sf4e__Music.hxx"
 
 #include <windows.h>
+#include <objbase.h>
+#include <shellapi.h>
 #include <intrin.h>
 #include <detours/detours.h>
 #include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <mutex>
 #include <optional>
 #include <random>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
 #include "spdlog/spdlog.h"
 
 #include "sf4e__MenuMusic.hxx"
+#include "../common/MusicFolder.hxx"
+#include "../common/OwnPlay.hxx"
 #include "../common/MusicTickPlan.hxx"
 #include "../common/PauseTell.hxx"
+#include "sf4e__MusicVoice.hxx"
 #include "sf4e__NetplayFacade.hxx"
 #include "../Dimps/Dimps__Game.hxx"
 #include "../Dimps/Dimps__Game__Battle__System.hxx"
 #include "../Dimps/Dimps__GameEvents.hxx"
 #include "../Dimps/Dimps__Sound.hxx"
+#include "../netplay/SettingsStore.hxx"
+#include "../platform/Utf8.hxx"
 #include "../training/GameFiles.hxx"
 
 namespace sf4e { namespace Music {
@@ -74,10 +84,19 @@ const std::string& CodeOf(const music::Track& track) {
 // is made while it is held.
 std::mutex lock;
 music::Choices choices;
-// The game's tracks found as the game started.
-music::Installed installed;
+// The game's tracks found as the game started, and with them the own files
+// found in the music folder (installed); which folder that was; each scan of
+// it counted, so only the last one's files are kept.
+music::Installed installed, gameTracks;
+std::vector<music::OwnFile> ownFiles;
+std::string folderInUse;
+unsigned scans = 0;
 std::mt19937 rolls;
 bool started = false;
+// An own file on Ember's voice, over the game's paused music, and a file
+// that would not play, not tried again until the folder is read again.
+music::OwnPlay own;
+music::TrackId failedTrack;
 // The menus: the track the entry points at (none: the game's own), a load
 // to start at the main menu, one under way and since when, and whether that
 // load is already the game's own after a bank that did not load.
@@ -117,6 +136,44 @@ void* BattleSoundUnit() {
     rSystem* system = rSystem::staticMethods.GetSingleton ? rSystem::staticMethods.GetSingleton() : nullptr;
     return system ? (system->*rSystem::publicMethods.GetUnitByIndex)(rSystem::U_SOUND) : nullptr;
 }
+namespace fs = std::filesystem;
+// The folder the player chose, or Ember's Music folder, made the first time it is used.
+fs::path FolderOf(const std::string& chosen) {
+    if (!chosen.empty()) return fs::u8path(chosen);
+    const fs::path folder = fs::path(netplay::SettingsStore::DefaultDirectory()) / L"Music";
+    std::error_code ignored;
+    fs::create_directories(folder, ignored);
+    return folder;
+}
+// Lock held. The folder is read on a thread of its own; its files join the
+// tracks when it is done. Without the game's pause no own file plays, as
+// the game's music would go on under it.
+void ReadFolder() {
+    const unsigned scan = ++scans;
+    const std::string chosen = choices.folder;
+    std::thread([scan, chosen] {
+        const fs::path folder = FolderOf(chosen);
+        auto files = music::ScanFolder(folder);
+        std::lock_guard<std::mutex> hold(lock);
+        if (scan != scans) return;
+        folderInUse = platform::WideToUtf8(folder.wstring());
+        ownFiles = Dimps::Sound::PauseKnown() ? std::move(files) : std::vector<music::OwnFile>();
+        installed = gameTracks;
+        for (const auto& file : ownFiles) installed.push_back(file.id);
+        failedTrack = music::TrackId();
+    }).detach();
+}
+// Lock held. What the voice reads for `track`, on its own thread: an own file.
+std::function<std::vector<std::uint8_t>()> LoaderOf(const music::TrackId& track) {
+    const auto* file = music::FindOwn(ownFiles, track);
+    const std::string path = file ? file->path : std::string();
+    return [path] {
+        std::vector<std::uint8_t> bytes;
+        std::ifstream in(fs::u8path(path), std::ios::binary);
+        if (in) bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+        return bytes;
+    };
+}
 // The battle's fighters by side from its request, -1 for none the catalog knows.
 void Fighters(music::Battle& battle) {
     rSystem* system = rSystem::staticMethods.GetSingleton ? rSystem::staticMethods.GetSingleton() : nullptr;
@@ -153,19 +210,22 @@ void Start(const music::Choices& saved) {
             if (!game.empty() && std::filesystem::is_regular_file(game / layer / track.path, ignored)) { found.push_back(track.id); break; }
     spdlog::info("Music: {} of the game's {} music banks found", found.size(), music::Tracks().size());
     std::lock_guard<std::mutex> hold(lock);
-    installed = std::move(found);
+    gameTracks = installed = std::move(found);
     rolls.seed(static_cast<unsigned>(GetTickCount64() ^ GetCurrentProcessId()));
     choices = saved;
     started = true;
     // The menu has not loaded its music yet: the entry is enough.
     menuTrack = music::MenuTrack(choices, installed, rolls(), music::TrackId());
     PointMenu();
+    ReadFolder();
 }
 
 void Use(const music::Choices& saved) {
     std::lock_guard<std::mutex> hold(lock);
     const bool menuChanged = saved.menu != choices.menu || music::MenuList(saved, installed) != music::MenuList(choices, installed);
+    const bool folderChanged = saved.folder != choices.folder;
     choices = saved;
+    if (started && folderChanged) ReadFolder();
     // A menu track still in the new list keeps playing.
     if (started && menuChanged && !music::Has(music::MenuList(choices, installed), menuTrack))
         ChangeMenu(music::MenuTrack(choices, installed, rolls(), menuTrack));
@@ -175,13 +235,31 @@ void Press(const music::Request& button) {
     std::lock_guard<std::mutex> hold(lock);
     if (!started) return;
     if (button.ask == music::Ask::Pause || button.ask == music::Ask::Play) {
-        // The players are told in the next tick.
+        // The players are told in the next tick; Ember's voice now.
         const bool pauseKnown = Dimps::Sound::PauseKnown();
         if (!pauseKnown) spdlog::info("Music: a request was refused because the game's music pause is not bound");
         if (pauseKnown) pauses.Pause(button.ask == music::Ask::Pause);
         notePause = true;
+        if (own.Asked()) MusicVoice::Pause(pauses.Paused());
         return;
     }
+    if (button.ask == music::Ask::Rescan) { ReadFolder(); return; }
+    if (button.ask == music::Ask::OpenFolder) {
+        const std::string chosen = choices.folder;
+        // Explorer opens away from the game thread, with COM as the shell asks,
+        // and only on a folder: the folder is its argument, never run itself.
+        std::thread([chosen] {
+            const fs::path folder = FolderOf(chosen);
+            std::error_code ignored;
+            if (!fs::is_directory(folder, ignored)) return;
+            const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE));
+            const std::wstring argument = L"\"" + folder.wstring() + L"\"";
+            ShellExecuteW(nullptr, L"open", L"explorer.exe", argument.c_str(), nullptr, SW_SHOWNORMAL);
+            if (com) CoUninitialize();
+        }).detach();
+        return;
+    }
+    if (button.ask == music::Ask::PickFolder) return;
     music::TrackId track = button.track;
     if (button.ask != music::Ask::PlayNext) {
         const int step = button.ask == music::Ask::Next ? 1 : -1;
@@ -206,12 +284,22 @@ struct GameTick {
     Call call = Call::None;
     Dimps::Sound::MenuBgm* bgm = nullptr;
     std::optional<music::Players> players;
+    std::function<std::vector<std::uint8_t>()> loader;
     bool paused = false, held = false, note = false;
 };
 
 // The tick's native calls, outside the lock, in the plan's order (MusicTickPlan.hxx).
 void Run(GameTick& tick) {
     auto& plan = tick.plan;
+    // If a player turns out not to hold a pause while it streams, the fallback is to
+    // stop the game's music and load it again (Release, Load, Play) when the voice stops.
+    if (plan.voiceStop) MusicVoice::Stop();
+    Dimps::Sound::PausePlayers(plan.resume, false);
+    if (plan.start) {
+        MusicVoice::Play(std::move(tick.loader));
+        MusicVoice::Pause(tick.paused);
+    }
+    Dimps::Sound::PausePlayers(plan.hold, true);
     if (tick.call == Call::Reload || tick.call == Call::FallBack) { Dimps::Sound::ReleaseMenuBgm(tick.bgm); Dimps::Sound::LoadMenuBgm(tick.bgm); }
     else if (tick.call == Call::Play && Dimps::Sound::MenuBgmReady(tick.bgm)) {
         Dimps::Sound::PlayMenuBgm(tick.bgm);
@@ -226,7 +314,7 @@ void Run(GameTick& tick) {
         const auto valid = std::count_if(handles.begin(), handles.end(), [](std::uint32_t handle) { return handle != ~0u; });
         const char* place = !tick.players ? "no" : tick.players->where == music::Where::Battle ? "the battle's" : "the main menu's";
         spdlog::info("Music: {} told to {} of {} music players ({} with a handle){}{}", pause ? "pause" : "resume", handles.size(), place, valid,
-            Dimps::Sound::PauseKnown() ? "" : "; the game's pause is not this build's", tick.held ? "; they stay held under a menu load" : "");
+            Dimps::Sound::PauseKnown() ? "" : "; the game's pause is not this build's", tick.held ? "; they stay held under Ember's own music or a menu load" : "");
     }
 }
 }
@@ -260,11 +348,18 @@ void Tick(bool atMainMenu) {
             if (fellBack) loading = false;
             else { tick.call = Call::FallBack; fellBack = true; loadSince = now; menuTrack = music::TrackId(); PointMenu(); }
         } else if (loading) tick.call = Call::Play;
-        // The player's own Pause: the game's players, unless the menus load their music again.
-        tick.plan = music::PlanTick(players, loading, pauses);
+        // The menus load their music again, or the voice could not play: the game's music goes on.
+        if (tick.call == Call::Reload || tick.call == Call::FallBack) own.End();
+        if (MusicVoice::Failed()) { const auto failed = own.VoiceFailed(); if (failed != music::TrackId()) failedTrack = failed; }
+        // An own file chosen for the menus plays once their music is loaded.
+        if (atMainMenu && !inBattle && menuTrack.IsOwn() && !reload && !loading && !own.Asked() && menuTrack != failedTrack) own.Start(menuTrack);
+        // The player's own Pause: the game's players, unless Ember's own music holds them or the
+        // menus load their music again.
+        tick.plan = music::PlanTick(own, players, loading, pauses);
+        if (tick.plan.start) tick.loader = LoaderOf(tick.plan.track);
         tick.players = players;
         tick.paused = pauses.Paused();
-        tick.held = loading;
+        tick.held = loading || own.Playing();
         tick.note = std::exchange(notePause, false);
     }
     Run(tick);
@@ -279,6 +374,8 @@ void BattleClosed() {
     // is resumed when the menu is back.
     pauses.Pause(false);
     pauses.Forget(music::Where::Battle);
+    own.End();
+    own.Gone(music::Where::Battle);
     // Endless lobby music and My mix play another track after every match; the
     // menu loads it as it starts its music again.
     if (started) {
@@ -305,7 +402,11 @@ const char* ChooseBank(int stage, bool modBank, const char* gameCode) {
         before.queued = music::TrackId();
         inBattle = true;
         pauses.Pause(false);
-        spdlog::info("Music: battle on stage {} plays {}", stage, music::Find(battleTrack) ? music::Find(battleTrack)->path : std::string("its own bank"));
+        // An own file plays over the stage's music, held paused.
+        own.End();
+        if (battleTrack.IsOwn()) own.Start(battleTrack);
+        spdlog::info("Music: battle on stage {} plays {}", stage, music::Find(battleTrack) ? music::Find(battleTrack)->path
+            : battleTrack.IsOwn() ? std::string("a file of the music folder") : std::string("its own bank"));
     }
     const auto* track = music::Find(battleTrack);
     fighterBank = track && track->kind == music::TrackKind::Fighter;
@@ -328,8 +429,10 @@ music::Status Read() {
     status.pauseWorks = Dimps::Sound::PauseKnown();
     std::lock_guard<std::mutex> hold(lock);
     status.installed = installed;
+    status.folder = folderInUse;
+    status.own = ownFiles;
     status.place = inBattle ? music::Place::Battle : atMenu ? music::Place::Menu : music::Place::Elsewhere;
-    status.playing = inBattle ? battleTrack : menuTrack;
+    status.playing = own.Asked() ? own.Track() : inBattle ? battleTrack : menuTrack;
     status.paused = pauses.Paused();
     status.queued = inBattle ? before.queued : music::TrackId();
     return status;

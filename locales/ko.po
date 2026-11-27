@@ -2133,6 +2133,9 @@ msgstr "알림 테스트"
 msgid "settings.ready_sound_test_detail"
 msgstr "이 음량으로 한 번 재생합니다."
 
+msgid "music.folder_title"
+msgstr "내 음악 폴더"
+
 msgid "settings.shortcut_hint"
 msgstr "메뉴 단축키 안내"
 

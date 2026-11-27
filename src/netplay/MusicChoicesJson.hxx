@@ -6,10 +6,10 @@
 namespace sf4e { namespace netplay {
 
 // Saved in the netplay section as menuMusic, matchMusic, rematchMusic,
-// stageModMusic and musicMix (a catalog track by its number). Before the
-// choices there was the on/off endlessLobbyMusic, on by default: a profile
-// that has it and no menuMusic loads it as Endless lobby music (true) or the
-// game's (false).
+// stageModMusic, musicMix (a catalog track by its number, an own file by its
+// path in the folder) and musicFolder. Before the choices there was the on/off
+// endlessLobbyMusic, on by default: a profile that has it and no menuMusic
+// loads it as Endless lobby music (true) or the game's (false).
 const char* const OldLobbyMusicKey = "endlessLobbyMusic";
 
 namespace music_json {
@@ -37,9 +37,11 @@ inline music::Choices ReadMusicChoices(const nlohmann::json& saved) {
             // An element, not a member: read through a one-member object, as JsonField reads.
             const nlohmann::json one{{"id", id}};
             const auto value = JsonField<int>(one, "id");
-            const TrackId track = value ? TrackFrom(*value) : TrackId();
-            if (Find(track) && !choices.InMix(track)) choices.mix.push_back(track);
+            const auto own = JsonField<std::string>(one, "id");
+            const TrackId track = value ? TrackFrom(*value) : own ? OwnTrack(*own) : TrackId();
+            if ((Find(track) || track.IsOwn()) && !choices.InMix(track)) choices.mix.push_back(track);
         }
+    choices.folder = JsonField<std::string>(saved, "musicFolder").value_or(std::string());
     return choices;
 }
 
@@ -49,7 +51,11 @@ inline void WriteMusicChoices(const music::Choices& choices, nlohmann::json& sav
     saved["rematchMusic"] = static_cast<int>(choices.rematch);
     saved["stageModMusic"] = static_cast<int>(choices.mods);
     auto& mix = saved["musicMix"] = nlohmann::json::array();
-    for (const auto& track : choices.mix) mix.push_back(track.value);
+    for (const auto& track : choices.mix) {
+        if (track.IsOwn()) mix.push_back(track.own);
+        else mix.push_back(track.value);
+    }
+    saved["musicFolder"] = choices.folder;
 }
 
 } }

@@ -86,7 +86,7 @@ bool StartLauncherAfterExit(const std::wstring& arguments) {
     return true;
 }
 ApplicationServices::ApplicationServices(std::wstring diagnosticsDirectory, ServiceHooks hooks) :
-    picker_(hooks.pickReplays), policy_(hooks.policyStore ? UpdatePolicy(*hooks.policyStore) : UpdatePolicy()), diagnosticsDirectory_(std::move(diagnosticsDirectory)) {
+    picker_(PickKind::Replays, hooks.pickReplays), policy_(hooks.policyStore ? UpdatePolicy(*hooks.policyStore) : UpdatePolicy()), diagnosticsDirectory_(std::move(diagnosticsDirectory)) {
     hooks_ = std::move(hooks);
     if (!hooks_.checkForUpdate) hooks_.checkForUpdate = [this](launcher::UpdateChannel channel) { return launcher::CheckForUpdate(channel, cancelled_); };
     if (!hooks_.clock) hooks_.clock = [] { return static_cast<std::uint64_t>(std::time(nullptr)); };
@@ -104,8 +104,9 @@ ApplicationServices::~ApplicationServices() {
     Cancel();
     { std::lock_guard<std::mutex> lock(mutex_); stop_ = true; }
     wake_.notify_one(); worker_.join();
-    // An open picker is closed, not waited for without end (ReplayPicker::Close).
+    // An open picker is closed, not waited for without end (FilePicker::Close).
     picker_.Close();
+    folderPicker_.Close();
 }
 ServiceSnapshot ApplicationServices::Snapshot() const {
     ServiceSnapshot snapshot;

@@ -8,16 +8,19 @@
 #include <vector>
 
 namespace sf4e { namespace platform {
-// The Windows file picker for replay and set pack files (ApplicationServices'
-// PickReplays), over the game's window, in the Downloads folder. It runs on a
-// thread of its own, so nothing else waits while it is open; what was picked is
-// taken with Take, by the game thread, so a pick never lands anywhere else.
-class ReplayPicker {
+// What the picker picks: replay and set pack files, any number of them, in
+// the Downloads folder (ApplicationServices' PickReplays), or one folder (the
+// music player's own music folder).
+enum class PickKind { Replays, Folder };
+// The Windows file picker, over the game's window. It runs on a thread of its
+// own, so nothing else waits while it is open; what was picked is taken with
+// Take, by the game thread, so a pick never lands anywhere else.
+class FilePicker {
 public:
     // choose: the files the player picks, or none, in place of the dialog (a
     // test has no dialog to open). It runs on the picker's own thread.
-    explicit ReplayPicker(std::function<std::vector<std::wstring>()> choose = {});
-    ~ReplayPicker();
+    explicit FilePicker(PickKind kind = PickKind::Replays, std::function<std::vector<std::wstring>()> choose = {});
+    ~FilePicker();
     // The game's display as the game knows it: its window (which the picker
     // is shown over; null for none) and whether it owns the whole screen
     // (exclusive full screen), where Open is refused.
@@ -27,9 +30,10 @@ public:
     bool CanOpen() const { return !exclusiveFullScreen_.load(); }
     // The picker is open now.
     bool IsOpen() const;
-    // Opens the dialog; false when it cannot be now or one is already open.
-    bool Open();
-    // The files picked since the last call, as UTF-8 paths.
+    // Opens the dialog, in `start` (UTF-8) when it is given; false when it
+    // cannot be now or one is already open.
+    bool Open(const std::string& start = {});
+    // The files (or the folder) picked since the last call, as UTF-8 paths.
     std::vector<std::string> Take();
     // An open dialog is closed, not waited for without end: its window is asked
     // to close for a moment, and a thread that still has not ended is let go (it
@@ -41,6 +45,7 @@ private:
     // thread holds it and never this object.
     struct Thread;
     std::shared_ptr<Thread> Current() const;
+    PickKind kind_;
     std::function<std::vector<std::wstring>()> choose_;
     mutable std::mutex mutex_;
     std::shared_ptr<Thread> thread_;

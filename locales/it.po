@@ -2133,6 +2133,9 @@ msgstr "Prova annuncio"
 msgid "settings.ready_sound_test_detail"
 msgstr "Riproduce l'annuncio una volta a questo volume."
 
+msgid "music.folder_title"
+msgstr "La tua cartella musica"
+
 msgid "settings.shortcut_hint"
 msgstr "Suggerimento scorciatoia menu"
 

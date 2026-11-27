@@ -2133,6 +2133,9 @@ msgstr "Melding testen"
 msgid "settings.ready_sound_test_detail"
 msgstr "Speelt de melding één keer af op dit volume."
 
+msgid "music.folder_title"
+msgstr "Je muziekmap"
+
 msgid "settings.shortcut_hint"
 msgstr "Hint voor menusnelkoppeling"
 

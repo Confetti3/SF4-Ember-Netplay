@@ -2133,6 +2133,9 @@ msgstr "Tester l'annonce"
 msgid "settings.ready_sound_test_detail"
 msgstr "Joue l'annonce une fois à ce volume."
 
+msgid "music.folder_title"
+msgstr "Ton dossier de musique"
+
 msgid "settings.shortcut_hint"
 msgstr "Rappel du raccourci du menu"
 

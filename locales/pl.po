@@ -2133,6 +2133,9 @@ msgstr "Testuj zapowiedź"
 msgid "settings.ready_sound_test_detail"
 msgstr "Odtwarza zapowiedź raz z tą głośnością."
 
+msgid "music.folder_title"
+msgstr "Twój folder z muzyką"
+
 msgid "settings.shortcut_hint"
 msgstr "Podpowiedź skrótu menu"
 

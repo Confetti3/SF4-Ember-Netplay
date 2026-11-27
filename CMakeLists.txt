@@ -273,6 +273,12 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__MenuMusic.hxx"
     "src/sf4e/sf4e__Music.hxx"
     "src/sf4e/sf4e__Music.cxx"
+    "src/sf4e/sf4e__MusicVoice.hxx"
+    "src/sf4e/sf4e__MusicVoice.cxx"
+    "src/common/Mp3.hxx"
+    "src/common/Mp3.cxx"
+    "src/common/MusicFolder.hxx"
+    "src/common/MusicFolder.cxx"
     "src/sf4e/sf4e__GameThemes.hxx"
     "src/sf4e/sf4e__GameThemes.cxx"
     "src/sf4e/sf4e__MenuMusic.cxx"
@@ -385,7 +391,7 @@ target_compile_features(sf4e-room-host PRIVATE cxx_std_17)
 target_link_libraries(sf4e-room-host PRIVATE sf4e_iroh_room)
 
 
-add_library(sf4e_app_services STATIC src/platform/ApplicationServices.cxx src/platform/ReplayPicker.cxx src/platform/UpdatePolicy.cxx src/platform/ReportWorkflow.cxx src/platform/ReportHistory.cxx src/launcher/update/github_release_client.cxx src/launcher/update/github_release_validation.cxx src/launcher/update/github_release_download.cxx)
+add_library(sf4e_app_services STATIC src/platform/ApplicationServices.cxx src/platform/FilePicker.cxx src/platform/UpdatePolicy.cxx src/platform/ReportWorkflow.cxx src/platform/ReportHistory.cxx src/launcher/update/github_release_client.cxx src/launcher/update/github_release_validation.cxx src/launcher/update/github_release_download.cxx)
 target_compile_features(sf4e_app_services PUBLIC cxx_std_17)
 # The version is a define on the four files that read it, never on a whole
 # target: a version bump then recompiles those files, not every file of the

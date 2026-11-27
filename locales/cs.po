@@ -2133,6 +2133,9 @@ msgstr "Vyzkoušet ohlášení"
 msgid "settings.ready_sound_test_detail"
 msgstr "Jednou přehraje ohlášení v této hlasitosti."
 
+msgid "music.folder_title"
+msgstr "Tvoje hudební složka"
+
 msgid "settings.shortcut_hint"
 msgstr "Nápověda zkratky menu"
 

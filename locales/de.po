@@ -2133,6 +2133,9 @@ msgstr "Ansage testen"
 msgid "settings.ready_sound_test_detail"
 msgstr "Spielt die Ansage einmal in dieser Lautstärke ab."
 
+msgid "music.folder_title"
+msgstr "Dein Musikordner"
+
 msgid "settings.shortcut_hint"
 msgstr "Hinweis zum Menükürzel"
 

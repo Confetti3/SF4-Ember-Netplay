@@ -2133,6 +2133,9 @@ msgstr "Проверить объявление"
 msgid "settings.ready_sound_test_detail"
 msgstr "Один раз воспроизводит объявление с этой громкостью."
 
+msgid "music.folder_title"
+msgstr "Ваша папка с музыкой"
+
 msgid "settings.shortcut_hint"
 msgstr "Подсказка клавиши меню"
 

@@ -2133,6 +2133,9 @@ msgstr "试听播报"
 msgid "settings.ready_sound_test_detail"
 msgstr "以此音量播放一次。"
 
+msgid "music.folder_title"
+msgstr "你的音乐文件夹"
+
 msgid "settings.shortcut_hint"
 msgstr "菜单快捷键提示"
 

@@ -258,14 +258,25 @@ void SaveMusicChoices(const music::Choices& choices) {
 }
 
 // A change is applied to the choices this PC holds now, so a stale sender
-// changes only what it asked for.
+// changes only what it asked for. The folder is not one of them: only the
+// folder picker's answer sets it (TickMusic).
 void HandleMusicRequest(const music::Request& request) {
+    // Refused in exclusive full screen or with a picker open: said as a refused replay picker is.
+    if (request.ask == music::Ask::PickFolder) { if (!runtime->services.FolderPicker().Open(Music::Read().folder)) runtime->error = loc::T("runtime.operation_busy"); return; }
     if (request.ask != music::Ask::Change) { Music::Press(request); return; }
     auto choices = runtime->preferences.music;
     if (music::Apply(request, choices)) SaveMusicChoices(choices);
 }
 
-void TickMusic() { Music::Tick(AtMainMenu()); }
+void TickMusic() {
+    const auto picked = runtime->services.FolderPicker().Take();
+    if (!picked.empty()) {
+        auto choices = runtime->preferences.music;
+        choices.folder = picked.front();
+        SaveMusicChoices(choices);
+    }
+    Music::Tick(AtMainMenu());
+}
 
 void HandleControllerRequest(const gamepads::ControllerRequest& request) {
     using Kind = gamepads::ControllerRequest::Kind;

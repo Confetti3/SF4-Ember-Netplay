@@ -2133,6 +2133,9 @@ msgstr "アナウンスをテスト"
 msgid "settings.ready_sound_test_detail"
 msgstr "この音量で一度再生します。"
 
+msgid "music.folder_title"
+msgstr "あなたの音楽フォルダ"
+
 msgid "settings.shortcut_hint"
 msgstr "メニューのショートカット表示"
 

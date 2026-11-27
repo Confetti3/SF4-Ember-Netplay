@@ -2139,6 +2139,9 @@ msgstr "Test challenger call"
 msgid "settings.ready_sound_test_detail"
 msgstr "Plays the call once at this volume."
 
+msgid "music.folder_title"
+msgstr "Your music folder"
+
 msgid "settings.shortcut_hint"
 msgstr "Menu shortcut hint"
 

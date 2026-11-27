@@ -28,7 +28,7 @@ void Press(const music::Request& button);
 // main menu, a loaded bank plays, and a pause holds.
 void Tick(bool atMainMenu);
 // As a battle closes, from the battle system's CloseBattle on the game thread:
-// a pause ends with the battle, and the menus get their next track, when
+// what Ember played in it ends, and the menus get their next track, when
 // they change after every match.
 void BattleClosed();
 // The code the battle's music bank is loaded by (battle/sound/bgm/BGM_<code>.csb),
