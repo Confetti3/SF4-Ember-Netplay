@@ -5708,7 +5708,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Koppel Discord voor potjes met ranglijst"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Potjes tellen alleen mee voor je klasse en punten met een gekoppeld Discord-account. Je kunt ook zonder account spelen."
+msgstr "Openbare kamers vereisen een gekoppeld Discord-account, en potjes tellen alleen mee voor je klasse en punten met zo'n account."
 
 msgid "public.loading"
 msgstr "Kamers laden..."
@@ -10219,3 +10219,138 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Ember-supporter"
+
+msgid "card.about_supporter"
+msgstr "{0} · Ember-supporter"
+
+msgid "conduct.title"
+msgstr "Gedragscode"
+
+msgid "conduct.intro"
+msgstr "Voordat je in openbare kamers speelt"
+
+msgid "conduct.intro_detail"
+msgstr "Openbare kamers zijn voor iedereen open. Om erin te spelen, accepteer de gedragscode van Ember. Het dekt alles wat je schrijft en laat zien: chat, je naam en kamernamen."
+
+msgid "conduct.respect"
+msgstr "Respecteer andere spelers"
+
+msgid "conduct.respect_detail"
+msgstr "Geen haatspraak, slurs, pesten, bedreigingen of seksueel materiaal. Richt je niet op iemand vanwege wie die is."
+
+msgid "conduct.fair"
+msgstr "Speel eerlijk"
+
+msgid "conduct.fair_detail"
+msgstr "Geen valsspelen, geen manipulatie van Ember of het spel, en geen misbruik van bugs om het spel van andere spelers te verpesten."
+
+msgid "conduct.spam"
+msgstr "Houd het schoon"
+
+msgid "conduct.spam_detail"
+msgstr "Geen spam of reclame, en doe niet alsof je een andere speler of een moderator bent."
+
+msgid "conduct.consequences"
+msgstr "Als je het breekt"
+
+msgid "conduct.consequences_detail"
+msgstr "De moderatoren van Ember handelen op basis van wat ze zien en wat spelers melden. Afhankelijk van wat er is gebeurd:\n\nWaarschuwing: je leest het en erken het vóór je volgende openbare kamer.\nGemuteerd: je kunt nog steeds spelen, maar je kunt niet chatten of kamers aanmaken, en anderen zien je Steam-naam.\nTime-out: geen openbare kamers voor een tijdje.\nVerbod: geen openbare kamers.\n\nZaken gelden voor de accounts die je hebt gekoppeld, niet alleen voor je Ember ID."
+
+msgid "conduct.accept"
+msgstr "Accepteren"
+
+msgid "conduct.accept_detail"
+msgstr "Accepteer de gedragscode en ga verder. Je wordt alleen opnieuw gevraagd als deze verandert."
+
+msgid "conduct.later"
+msgstr "Niet nu"
+
+msgid "conduct.later_detail"
+msgstr "Openbare kamers blijven gesloten tot je accepteert. Privékamers zijn niet betroffen."
+
+msgid "moderation.title"
+msgstr "Moderatie"
+
+msgid "moderation.warning_title"
+msgstr "Waarschuwing van een moderator"
+
+msgid "moderation.mute_title"
+msgstr "Je bent gedempt"
+
+msgid "moderation.timeout_title"
+msgstr "Je bent op time-out"
+
+msgid "moderation.ban_title"
+msgstr "Je bent verboden van openbare kamers"
+
+msgid "moderation.reason"
+msgstr "Reden van de moderator"
+
+msgid "moderation.warning_detail"
+msgstr "Lees de reden en erken het om weer in openbare kamers te spelen. Opnieuw de gedragscode breken kan leiden tot dempen, time-out of verbod."
+
+msgid "moderation.mute_detail"
+msgstr "Je kunt openbare kamers betreden en spelen, maar je kunt niet chatten of kamers aanmaken, en anderen zien je Steam-naam."
+
+msgid "moderation.timeout_detail"
+msgstr "Je kunt geen openbare kamers betreden of aanmaken tot de time-out voorbij is. Privékamers zijn niet betroffen."
+
+msgid "moderation.ban_detail"
+msgstr "Je kunt geen openbare kamers betreden of aanmaken. Privékamers zijn niet betroffen."
+
+msgid "moderation.ends"
+msgstr "Eindigt"
+
+msgid "moderation.ends_detail"
+msgstr "In de tijd van je PC."
+
+msgid "moderation.never_ends"
+msgstr "Niet ingesteld om te eindigen"
+
+msgid "moderation.appeal"
+msgstr "Denk je dat dit fout is?"
+
+msgid "moderation.appeal_detail"
+msgstr "Vraag een moderator op de Discord-server van Ember de zaak te beoordelen."
+
+msgid "moderation.acknowledge"
+msgstr "Ik begrijp het"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Erken de waarschuwing en ga verder naar de kamer."
+
+msgid "moderation.later_detail"
+msgstr "Ga weg zonder te erkennen. Openbare kamers blijven gesloten tot je het doet."
+
+msgid "moderation.back_detail"
+msgstr "Terug naar openbare kamers."
+
+msgid "moderation.reading"
+msgstr "Je status wordt gecontroleerd..."
+
+msgid "moderation.saving"
+msgstr "Opslaan..."
+
+msgid "public.failure.conduct_required"
+msgstr "Accepteer eerst de gedragscode in Openbare kamers."
+
+msgid "public.failure.warning_pending"
+msgstr "Een waarschuwing van een moderator wacht op je. Open Openbare kamers om het te lezen."
+
+msgid "public.failure.sanctioned"
+msgstr "Een zaak van een moderator houdt je buiten openbare kamers. Open Openbare kamers om te zien waarom."
+
+msgid "public.failure.discord_required"
+msgstr "Openbare kamers vereisen een gekoppeld Discord-account. Discord koppelen in Instellingen eerst."
+
+msgid "public.failure.discord_too_new"
+msgstr "Je Discord-account is te nieuw voor openbare kamers. Probeer het over een paar dagen opnieuw."
+
+msgid "public.failure.name_refused"
+msgstr "Die kamernaam is niet toegestaan. Kies een andere."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Deze kamerdienst ondersteunt nog geen moderatie."

@@ -5708,7 +5708,7 @@ msgid "public.ranked_needs_discord"
 msgstr "关联 Discord 才能进行排位"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "只有关联了 Discord 账号，对战才会计入你的等级和积分。不关联也可以正常游玩。"
+msgstr "公开房间需要关联 Discord 账号，对战仅在关联时才会计入您的等级和积分。"
 
 msgid "public.loading"
 msgstr "正在加载房间..."
@@ -10219,3 +10219,138 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "签到"
+
+msgid "card.supporter"
+msgstr "Ember 支持者"
+
+msgid "card.about_supporter"
+msgstr "{0} · Ember 支持者"
+
+msgid "conduct.title"
+msgstr "行为准则"
+
+msgid "conduct.intro"
+msgstr "在公开房间中游玩之前"
+
+msgid "conduct.intro_detail"
+msgstr "公开房间对所有人开放。要在其中游玩，请接受 Ember 的行为准则。它涵盖您写下和展示的一切：聊天、您的名称和房间名称。"
+
+msgid "conduct.respect"
+msgstr "尊重其他玩家"
+
+msgid "conduct.respect_detail"
+msgstr "禁止仇恨言论、侮辱性词语、骚扰、威胁或性内容。不要因他人的身份攻击他们。"
+
+msgid "conduct.fair"
+msgstr "公正游玩"
+
+msgid "conduct.fair_detail"
+msgstr "禁止作弊，禁止篡改 Ember 或游戏，禁止滥用漏洞来毁坏其他玩家的游戏。"
+
+msgid "conduct.spam"
+msgstr "保持清爽"
+
+msgid "conduct.spam_detail"
+msgstr "禁止垃圾信息和广告，不要冒充其他玩家或管理员。"
+
+msgid "conduct.consequences"
+msgstr "如果违反"
+
+msgid "conduct.consequences_detail"
+msgstr "Ember 的管理员根据他们看到的和玩家报告的内容采取行动。视具体情况而定:\n\n警告: 在下一次公开房间之前阅读并确认它。\n禁言: 您仍可游玩，但无法聊天或创建房间，其他人会看到您的 Steam 名称。\n禁用: 一段时间内无公开房间。\n封禁: 无公开房间。\n\n案件适用于您关联的账号，而不仅仅是您的 Ember ID。"
+
+msgid "conduct.accept"
+msgstr "接受"
+
+msgid "conduct.accept_detail"
+msgstr "接受行为准则并继续。仅当其发生变化时才会再次要求您。"
+
+msgid "conduct.later"
+msgstr "现在不"
+
+msgid "conduct.later_detail"
+msgstr "接受之前公开房间保持关闭。私人房间不受影响。"
+
+msgid "moderation.title"
+msgstr "审核"
+
+msgid "moderation.warning_title"
+msgstr "管理员发出的警告"
+
+msgid "moderation.mute_title"
+msgstr "您已被禁言"
+
+msgid "moderation.timeout_title"
+msgstr "您已被临时禁用"
+
+msgid "moderation.ban_title"
+msgstr "您已被封禁公开房间"
+
+msgid "moderation.reason"
+msgstr "管理员的原因"
+
+msgid "moderation.warning_detail"
+msgstr "阅读原因，然后确认它，才能再次在公开房间中游玩。再次违反行为准则可能导致禁言、临时禁用或封禁。"
+
+msgid "moderation.mute_detail"
+msgstr "您可以加入并游玩公开房间，但无法聊天或创建房间，其他人会看到您的 Steam 名称。"
+
+msgid "moderation.timeout_detail"
+msgstr "在临时禁用结束前，您无法加入或创建公开房间。私人房间不受影响。"
+
+msgid "moderation.ban_detail"
+msgstr "您无法加入或创建公开房间。私人房间不受影响。"
+
+msgid "moderation.ends"
+msgstr "结束"
+
+msgid "moderation.ends_detail"
+msgstr "以您 PC 的时间为准。"
+
+msgid "moderation.never_ends"
+msgstr "未设置结束时间"
+
+msgid "moderation.appeal"
+msgstr "您是否认为这不对?"
+
+msgid "moderation.appeal_detail"
+msgstr "向 Ember 的 Discord 服务器上的管理员请求重新审查该案件。"
+
+msgid "moderation.acknowledge"
+msgstr "我理解"
+
+msgid "moderation.acknowledge_detail"
+msgstr "确认警告并继续进入房间。"
+
+msgid "moderation.later_detail"
+msgstr "未确认就离开。在您确认之前，公开房间保持关闭。"
+
+msgid "moderation.back_detail"
+msgstr "返回公开房间。"
+
+msgid "moderation.reading"
+msgstr "正在检查您的状态..."
+
+msgid "moderation.saving"
+msgstr "正在保存..."
+
+msgid "public.failure.conduct_required"
+msgstr "首先在公开房间中接受行为准则。"
+
+msgid "public.failure.warning_pending"
+msgstr "管理员的警告正在等待您。打开公开房间阅读它。"
+
+msgid "public.failure.sanctioned"
+msgstr "管理员的案件使您无法进入公开房间。打开公开房间查看原因。"
+
+msgid "public.failure.discord_required"
+msgstr "公开房间需要关联 Discord 账号。首先在设置中关联 Discord。"
+
+msgid "public.failure.discord_too_new"
+msgstr "您的 Discord 账号对公开房间来说太新了。请几天后再试。"
+
+msgid "public.failure.name_refused"
+msgstr "该房间名称不允许。请选择另一个。"
+
+msgid "public.failure.moderation_unavailable"
+msgstr "此房间服务尚不支持审核。"

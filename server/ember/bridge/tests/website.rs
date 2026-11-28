@@ -66,6 +66,9 @@ async fn start_with(classes: bool, more: impl FnOnce(&mut config::Config)) -> Wo
             config.discord = Some(config::Discord {
                 client_id: "1546980049692135514".into(),
                 api_base,
+                guild_id: None,
+                supporters: None,
+                moderation: None,
             });
             config.website = Some(config::Website {
                 origin: SITE.into(),

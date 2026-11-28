@@ -1,0 +1,77 @@
+# The chat filter's cases, shared by its two readers: FilterChat in C++
+# (src/tests/shell_chat_journey_test.cxx) and the bridge's room-name check
+# (server/ember/bridge/src/moderation/words.rs). One case a line: the text,
+# a tab, and the text as the filter shows it. Lines starting with # are notes.
+
+what the fuck	what the ****
+FuCkInG lag	******* lag
+5h1t	****
+fuuuuck	*******
+fuckface, bullshitter	********, ***********
+blow job	**** ***
+ass asses	*** *****
+class pass assess Scunthorpe cocky spices	class pass assess Scunthorpe cocky spices
+that sucks, hardcore domination	that sucks, hardcore domination
+as	as
+ping 455	ping 455
+voy con mi amigo	voy con mi amigo
+hijo de puta	**** ** ****
+comer cerveja	comer cerveja
+блядь!	*****!
+какая разница	какая разница
+你他妈的	你***
+性能很好	性能很好
+女の子	女の子
+씨발	**
+미친 콤보	미친 콤보
+fuck buttons	**** *******
+nsfw images	**** ******
+2 girls 1 cup	* ***** * ***
+g スポット	* ****
+ping ４５５	ping ４５５
+＠ss	***
+gg wp, rematch?	gg wp, rematch?
+my ping is bad today	my ping is bad today
+nice combo, take a bite of that	nice combo, take a bite of that
+cu later	cu later
+bitte warten	bitte warten
+Danke, gute Spiele!	Danke, gute Spiele!
+Merci, bien joué	Merci, bien joué
+Grazie, bella partita	Grazie, bella partita
+Gracias por la partida, otra?	Gracias por la partida, otra?
+Obrigado pela partida	Obrigado pela partida
+Bedankt, goed gespeeld	Bedankt, goed gespeeld
+Dzięki za grę	Dzięki za grę
+Díky za hru	Díky za hru
+Спасибо за игру	Спасибо за игру
+13点见	13点见
+女の子のキャラが好き	女の子のキャラが好き
+좋은 게임이었어요	좋은 게임이었어요
+你好，再来一局	你好，再来一局
+@$$	***
+@55	***
+fica na sala	fica na sala
+今日你有空吗	今日你有空吗
+这是我妈妈的手机	这是我妈妈的手机
+靠背椅	靠背椅
+姑娘的手机	姑娘的手机
+他奶奶来了	他奶奶来了
+お尻が痛い	お尻が痛い
+カードを挿入する	カードを挿入する
+il mio bimbo dorme	il mio bimbo dorme
+topa jogar mais uma?	topa jogar mais uma?
+你全家都来吗	你全家都来吗
+scheiße	*******
+Scheiße	*******
+SCHEIẞE	*******
+shithead, shitting, fuuuucks	********, ********, ********
+arigatou gozaimashita	arigatou gozaimashita
+otsukaresama deshita	otsukaresama deshita
+doushite?	doushite?
+shitteru? shitte shitto	shitteru? shitte shitto
+spojení mi padlo	spojení mi padlo
+xxx xxxxx	*** *****
+fuuuucked shiiiithead	********* ***********
+gg Shota	gg Shota
+sniggering LUL	sniggering LUL
+connnn Bobbb	connnn Bobbb

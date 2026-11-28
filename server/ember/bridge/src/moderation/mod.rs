@@ -1,0 +1,365 @@
+//! Moderation of public rooms (docs/design/MODERATION.md): the cases
+//! moderators open, read by the doors of public rooms (`routes::rooms`) and
+//! by the player's own standing (`routes::moderation`).
+//!
+//! A case lands on every identifier its player had when it was opened: the
+//! Ember ID and the Discord account connected to it. A player's standing is
+//! every case in force on any identifier they have now, so a new Ember ID
+//! with a sanctioned Discord account carries the case on.
+use ember_protocol::{
+    api::ErrorCode,
+    discord,
+    moderation::{
+        CONDUCT_VERSION, Case, CaseRecord, Kind, Lifted, MAX_DURATION_SECS, MIN_DURATION_SECS,
+        OpenCase, PlayerFile, ReasonCode, Standing,
+    },
+    rooms::{CONDUCT_REQUIRED, DISCORD_REQUIRED, DISCORD_TOO_NEW, SANCTIONED, WARNING_PENDING},
+};
+use rusqlite::{OptionalExtension, Transaction, params};
+
+use crate::{
+    audit::audit,
+    db,
+    error::{ApiFailure, Result},
+    routes::reason,
+};
+
+pub mod roles;
+pub mod words;
+
+/// The Discord account connected to `ember_id`, if any.
+pub fn discord_of(tx: &Transaction<'_>, ember_id: &str) -> Result<Option<String>> {
+    Ok(tx
+        .query_row(
+            "SELECT user_id FROM discord_accounts WHERE ember_id = ?1",
+            [ember_id],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+/// `mine`: the identifiers that are player `?1`'s, as `sanction_subjects`
+/// rows: its Ember ID and the Discord account connected to it. A case lands
+/// on all of them (`open`) and every look-up of a player's cases joins
+/// through them, so a new kind of identifier is one more line here.
+const MINE: &str = "WITH mine (kind, value) AS (
+    SELECT 'ember', ?1
+    UNION ALL SELECT 'discord', user_id FROM discord_accounts WHERE ember_id = ?1)";
+
+/// The sanctions held by `mine`, for a query that starts with `MINE`.
+const HELD: &str = "SELECT j.sanction_id FROM sanction_subjects j
+    JOIN mine m ON m.kind = j.kind AND m.value = j.value";
+
+/// Whether a sanction holds at `?2`, as a condition on `sanctions`.
+const IN_FORCE: &str = "lifted_at IS NULL
+    AND (expires_at IS NULL OR expires_at > ?2)
+    AND (kind <> 'warning' OR acknowledged_at IS NULL)";
+
+/// The cases in force on `ember_id` and its Discord account at `now`.
+pub fn standing(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<Standing> {
+    let mut statement = tx.prepare_cached(&format!(
+        "{MINE} SELECT id, kind, reason, expires_at FROM sanctions
+         WHERE id IN ({HELD}) AND {IN_FORCE}
+         ORDER BY id"
+    ))?;
+    let cases = statement.query_map(params![ember_id, now], |row| {
+        Ok(Case {
+            case: row.get(0)?,
+            kind: db::known(row, 1, Kind::parse)?,
+            reason: row.get(2)?,
+            until: row.get(3)?,
+        })
+    })?;
+    let mut standing = Standing {
+        conduct: tx
+            .query_row(
+                "SELECT version FROM conduct_acceptances WHERE ember_id = ?1",
+                [ember_id],
+                |row| row.get(0),
+            )
+            .optional()?,
+        ..Standing::default()
+    };
+    for case in cases {
+        let case = case?;
+        match case.kind {
+            Kind::Warning => {
+                standing.warning.get_or_insert(case);
+            }
+            Kind::Mute => keep_longer(&mut standing.muted, case),
+            Kind::Timeout | Kind::Ban => keep_barring(&mut standing.barred, case),
+        }
+    }
+    Ok(standing)
+}
+
+/// The player `ember_id` accepted code of conduct `version`, which must be
+/// the current one.
+pub fn accept_conduct(tx: &Transaction<'_>, ember_id: &str, version: u32, now: u64) -> Result<()> {
+    if version != CONDUCT_VERSION {
+        return Err(
+            ApiFailure::invalid("That is not the current code of conduct.")
+                .detail("version", CONDUCT_VERSION),
+        );
+    }
+    tx.execute(
+        "INSERT INTO conduct_acceptances (ember_id, version, accepted_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT (ember_id) DO UPDATE SET version = excluded.version,
+             accepted_at = excluded.accepted_at",
+        params![ember_id, version, now],
+    )?;
+    Ok(())
+}
+
+/// Which door of public rooms a player is at.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Door {
+    Join,
+    /// Naming a room: a muted player may join one, not name one.
+    Create,
+}
+
+/// Lets `ember_id` through `door` of public rooms, or refuses them with the
+/// reason their client explains: the code of conduct first, then, where the
+/// bridge connects Discord (`discord_days` given), a Discord account at
+/// least that many days old, then their cases.
+pub fn admit(
+    tx: &Transaction<'_>,
+    ember_id: &str,
+    door: Door,
+    discord_days: Option<u64>,
+    now: u64,
+) -> Result<()> {
+    let standing = standing(tx, ember_id, now)?;
+    if !standing.conduct_accepted() {
+        return Err(refusal(CONDUCT_REQUIRED, "Accept the code of conduct to play in public rooms.")
+            .detail("version", CONDUCT_VERSION));
+    }
+    if let Some(days) = discord_days {
+        let Some(discord) = discord_of(tx, ember_id)? else {
+            return Err(refusal(
+                DISCORD_REQUIRED,
+                "Public rooms need a connected Discord account.",
+            ));
+        };
+        let allowed_at = discord::created_at(&discord)
+            .unwrap_or(u64::MAX)
+            .saturating_add(days * 24 * 3600);
+        if now < allowed_at {
+            return Err(refusal(
+                DISCORD_TOO_NEW,
+                "Your Discord account is too new for public rooms.",
+            )
+            .detail("allowed_at", allowed_at));
+        }
+    }
+    let held = standing
+        .barred
+        .or(standing.warning)
+        .or(standing.muted.filter(|_| door == Door::Create));
+    match held {
+        None => Ok(()),
+        Some(case) => {
+            let reason = if case.kind == Kind::Warning { WARNING_PENDING } else { SANCTIONED };
+            let mut failure = refusal(reason, "A moderator's case keeps you out of public rooms.")
+                .detail("case", case.case)
+                .detail("kind", case.kind.as_str())
+                .detail("message", case.reason);
+            if let Some(until) = case.until {
+                failure = failure.detail("until", until);
+            }
+            Err(failure)
+        }
+    }
+}
+
+fn refusal(reason: &'static str, message: &'static str) -> ApiFailure {
+    ApiFailure::new(ErrorCode::Forbidden, message).detail("reason", reason)
+}
+
+/// Keeps whichever of `kept` and `case` ends last; a permanent one never ends.
+fn keep_longer(kept: &mut Option<Case>, case: Case) {
+    let ends = |case: &Case| case.until.unwrap_or(u64::MAX);
+    if kept.as_ref().is_none_or(|kept| ends(&case) > ends(kept)) {
+        *kept = Some(case);
+    }
+}
+
+/// A ban outranks a timeout; between equals, the one that ends last.
+fn keep_barring(kept: &mut Option<Case>, case: Case) {
+    match kept {
+        Some(held) if held.kind == Kind::Ban && case.kind == Kind::Timeout => {}
+        Some(held) if held.kind == Kind::Timeout && case.kind == Kind::Ban => *kept = Some(case),
+        _ => keep_longer(kept, case),
+    }
+}
+
+/// A case's own rules, before anything is read.
+fn check(case: &OpenCase) -> Result<()> {
+    reason::check(&case.reason)?;
+    if let Some(note) = &case.note {
+        reason::check(note)?;
+    }
+    // A mute and a timeout end on their own, a warning when it is read, and
+    // a ban either way.
+    match (case.kind, case.duration_secs) {
+        (Kind::Mute | Kind::Timeout, None) => {
+            return Err(ApiFailure::invalid("This kind of case needs a duration."));
+        }
+        (Kind::Warning, Some(_)) => {
+            return Err(ApiFailure::invalid("A warning has no duration."));
+        }
+        _ => {}
+    }
+    if case
+        .duration_secs
+        .is_some_and(|secs| !(MIN_DURATION_SECS..=MAX_DURATION_SECS).contains(&secs))
+    {
+        return Err(ApiFailure::invalid(
+            "A duration is one minute to one year; leave it out for a permanent ban.",
+        ));
+    }
+    Ok(())
+}
+
+/// Opens `case` on its player's Ember ID and Discord account for moderator
+/// `by` (their Discord user ID) and answers its number. The Ember ID must be
+/// one the bridge knows.
+pub fn open(tx: &Transaction<'_>, case: &OpenCase, by: &str, now: u64) -> Result<u64> {
+    check(case)?;
+    known(tx, &case.ember_id)?;
+    tx.execute(
+        "INSERT INTO sanctions (kind, ember_id, reason_code, reason, note, room_id, issued_by, issued_at,
+             expires_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        params![
+            case.kind.as_str(),
+            case.ember_id,
+            case.reason_code.as_str(),
+            case.reason,
+            case.note,
+            case.room_id,
+            by,
+            now,
+            case.duration_secs.map(|secs| now + secs),
+        ],
+    )?;
+    let number = tx.last_insert_rowid();
+    tx.execute(
+        &format!(
+            "{MINE} INSERT INTO sanction_subjects (sanction_id, kind, value)
+             SELECT ?2, kind, value FROM mine"
+        ),
+        params![case.ember_id, number],
+    )?;
+    audit(
+        tx,
+        now,
+        ("moderator", by.to_owned()),
+        &format!("moderation.{}", case.kind.as_str()),
+        &case.ember_id,
+        "ok",
+        Some(&case.reason),
+    )?;
+    Ok(number as u64)
+}
+
+/// Not found for an Ember ID the bridge does not know.
+fn known(tx: &Transaction<'_>, ember_id: &str) -> Result<()> {
+    let known: bool = tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM identities WHERE ember_id = ?1)",
+        [ember_id],
+        |row| row.get(0),
+    )?;
+    if known { Ok(()) } else { Err(ApiFailure::not_found()) }
+}
+
+/// What moderators know of `ember_id`.
+pub fn file(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<PlayerFile> {
+    known(tx, ember_id)?;
+    let mut statement = tx.prepare_cached(&format!(
+        "{MINE} SELECT id, kind, reason_code, reason, note, room_id, issued_by, issued_at,
+             expires_at, acknowledged_at, lifted_by, lifted_at, lift_reason, {IN_FORCE}
+         FROM sanctions WHERE id IN ({HELD})
+         ORDER BY id DESC"
+    ))?;
+    let cases = statement
+        .query_map(params![ember_id, now], |row| {
+            let lifted = match (row.get(10)?, row.get(11)?, row.get(12)?) {
+                (Some(by), Some(at), Some(reason)) => Some(Lifted { by, at, reason }),
+                _ => None,
+            };
+            Ok(CaseRecord {
+                case: row.get(0)?,
+                kind: db::known(row, 1, Kind::parse)?,
+                reason_code: db::known(row, 2, ReasonCode::parse)?,
+                reason: row.get(3)?,
+                note: row.get(4)?,
+                room_id: row.get(5)?,
+                issued_by: row.get(6)?,
+                issued_at: row.get(7)?,
+                until: row.get(8)?,
+                acknowledged_at: row.get(9)?,
+                lifted,
+                in_force: row.get(13)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(PlayerFile {
+        ember_id: ember_id.to_owned(),
+        discord: discord_of(tx, ember_id)?,
+        standing: standing(tx, ember_id, now)?,
+        cases,
+    })
+}
+
+/// Ends case `case` early. Lifting a lifted case answers it again.
+pub fn lift(tx: &Transaction<'_>, case: u64, by: &str, why: &str, now: u64) -> Result<()> {
+    reason::check(why)?;
+    let lifted: Option<Option<u64>> = tx
+        .query_row(
+            "SELECT lifted_at FROM sanctions WHERE id = ?1",
+            [case],
+            |row| row.get(0),
+        )
+        .optional()?;
+    match lifted {
+        None => Err(ApiFailure::not_found()),
+        Some(Some(_)) => Ok(()),
+        Some(None) => {
+            tx.execute(
+                "UPDATE sanctions SET lifted_by = ?2, lifted_at = ?3, lift_reason = ?4 WHERE id = ?1",
+                params![case, by, now, why],
+            )?;
+            audit(
+                tx,
+                now,
+                ("moderator", by.to_owned()),
+                "moderation.lift",
+                &case.to_string(),
+                "ok",
+                Some(why),
+            )
+        }
+    }
+}
+
+/// The player `ember_id` read warning `case`, one of theirs not lifted.
+/// Acknowledging it again answers again; any other case is not found.
+pub fn acknowledge(tx: &Transaction<'_>, ember_id: &str, case: u64, now: u64) -> Result<()> {
+    let changed = tx.execute(
+        &format!(
+            "{MINE} UPDATE sanctions SET acknowledged_at = COALESCE(acknowledged_at, ?3)
+             WHERE id = ?2 AND kind = 'warning' AND lifted_at IS NULL AND id IN ({HELD})"
+        ),
+        params![ember_id, case, now],
+    )?;
+    if changed == 0 {
+        Err(ApiFailure::not_found())
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;

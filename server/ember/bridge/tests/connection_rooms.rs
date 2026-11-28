@@ -7,7 +7,7 @@ mod common;
 use std::sync::Arc;
 
 use common::{
-    Bridge, Player, code,
+    Bridge, Player, code, public_rooms,
     supervisor::{
         BUILD, ENDPOINT, Gate, Supervisor, enable, fake_supervisor, report, report_details,
         secrets, touch,
@@ -121,6 +121,7 @@ impl Fixture {
 
     /// A room `player` opens from Ember, with their own session.
     async fn ember_room(&self, player: &Player) -> RoomSummary {
+        public_rooms::accept_conduct(&self.bridge, player).await;
         let (status, body) = self
             .bridge
             .post(
@@ -394,6 +395,7 @@ async fn max_open_limits_the_connection_and_the_address_limit_does_not_apply() {
     f.ember_room(&second).await;
     let mut third = f.bridge.player(9);
     f.bridge.open_session(&mut third).await;
+    public_rooms::accept_conduct(&f.bridge, &third).await;
     let (status, body) = f
         .bridge
         .post(

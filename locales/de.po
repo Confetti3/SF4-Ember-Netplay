@@ -5708,7 +5708,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Discord verbinden für gewertete Spiele"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Spiele zählen für Ihre Klasse und Ihre Punkte nur mit verbundenem Discord-Konto. Ohne Konto können Sie trotzdem spielen."
+msgstr "Öffentliche Räume benötigen ein verbundenes Discord-Konto, und Spiele zählen für Ihre Klasse und Ihre Punkte nur mit einem solchen."
 
 msgid "public.loading"
 msgstr "Räume werden geladen..."
@@ -10219,3 +10219,138 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Ember-Unterstützer"
+
+msgid "card.about_supporter"
+msgstr "{0} · Ember-Unterstützer"
+
+msgid "conduct.title"
+msgstr "Verhaltenskodex"
+
+msgid "conduct.intro"
+msgstr "Bevor Sie in öffentlichen Räumen spielen"
+
+msgid "conduct.intro_detail"
+msgstr "Öffentliche Räume sind für alle offen. Um darin zu spielen, akzeptieren Sie den Verhaltenskodex von Ember. Er gilt für alles, was Sie schreiben und zeigen: Chat, Ihren Namen und Raumnamen."
+
+msgid "conduct.respect"
+msgstr "Respektieren Sie andere Spieler"
+
+msgid "conduct.respect_detail"
+msgstr "Keine Hassrede, Schimpfwörter, Belästigung, Drohungen oder sexuelle Inhalte. Zielen Sie niemanden wegen dessen, wer er ist, an."
+
+msgid "conduct.fair"
+msgstr "Fair spielen"
+
+msgid "conduct.fair_detail"
+msgstr "Kein Betrug, keine Manipulation von Ember oder dem Spiel und keine Ausnutzung von Bugs, um anderen Spielern das Spiel zu ruinieren."
+
+msgid "conduct.spam"
+msgstr "Halten Sie es sauber"
+
+msgid "conduct.spam_detail"
+msgstr "Kein Spam oder Werbung, und stellen Sie sich nicht als einen anderen Spieler oder Moderator dar."
+
+msgid "conduct.consequences"
+msgstr "Wenn Sie ihn brechen"
+
+msgid "conduct.consequences_detail"
+msgstr "Die Moderatoren von Ember greifen auf Basis dessen ein, was sie sehen, und dessen, was Spieler melden. Je nach Vorfall:\n\nVerwarnung: Sie lesen sie und bestätigen sie vor Ihrem nächsten öffentlichen Raum.\nStummschaltung: Sie können noch spielen, aber Sie können weder chatten noch Räume erstellen, und andere sehen Ihren Steam-Namen.\nTimeout: keine öffentlichen Räume für eine Weile.\nSperre: keine öffentlichen Räume.\n\nFälle gelten für die Konten, die Sie verbunden haben, nicht nur für Ihre Ember ID."
+
+msgid "conduct.accept"
+msgstr "Akzeptieren"
+
+msgid "conduct.accept_detail"
+msgstr "Akzeptieren Sie den Verhaltenskodex und fahren Sie fort. Sie werden nur dann erneut gefragt, wenn er sich ändert."
+
+msgid "conduct.later"
+msgstr "Nicht jetzt"
+
+msgid "conduct.later_detail"
+msgstr "Öffentliche Räume bleiben geschlossen, bis Sie akzeptieren. Private Räume sind nicht betroffen."
+
+msgid "moderation.title"
+msgstr "Moderation"
+
+msgid "moderation.warning_title"
+msgstr "Verwarnung eines Moderators"
+
+msgid "moderation.mute_title"
+msgstr "Sie sind stummgeschaltet"
+
+msgid "moderation.timeout_title"
+msgstr "Sie sind in einem Timeout"
+
+msgid "moderation.ban_title"
+msgstr "Sie sind von öffentlichen Räumen gesperrt"
+
+msgid "moderation.reason"
+msgstr "Grund des Moderators"
+
+msgid "moderation.warning_detail"
+msgstr "Lesen Sie den Grund und bestätigen Sie ihn, um wieder in öffentlichen Räumen zu spielen. Ein erneuter Verstoß gegen den Verhaltenskodex kann zu einer Stummschaltung, einem Timeout oder einer Sperre führen."
+
+msgid "moderation.mute_detail"
+msgstr "Sie können öffentliche Räume betreten und spielen, aber Sie können weder chatten noch Räume erstellen, und andere sehen Ihren Steam-Namen."
+
+msgid "moderation.timeout_detail"
+msgstr "Sie können öffentliche Räume nicht betreten oder erstellen, bis der Timeout endet. Private Räume sind nicht betroffen."
+
+msgid "moderation.ban_detail"
+msgstr "Sie können öffentliche Räume nicht betreten oder erstellen. Private Räume sind nicht betroffen."
+
+msgid "moderation.ends"
+msgstr "Endet"
+
+msgid "moderation.ends_detail"
+msgstr "In der Zeit Ihres PCs."
+
+msgid "moderation.never_ends"
+msgstr "Kein Endezeitpunkt gesetzt"
+
+msgid "moderation.appeal"
+msgstr "Denken Sie, dass dies falsch ist?"
+
+msgid "moderation.appeal_detail"
+msgstr "Fragen Sie einen Moderator auf dem Discord-Server von Ember, den Fall zu prüfen."
+
+msgid "moderation.acknowledge"
+msgstr "Ich verstehe"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Bestätigen Sie die Verwarnung und fahren Sie zum Raum fort."
+
+msgid "moderation.later_detail"
+msgstr "Verlassen Sie ohne Bestätigung. Öffentliche Räume bleiben geschlossen, bis Sie es tun."
+
+msgid "moderation.back_detail"
+msgstr "Zurück zu öffentlichen Räumen."
+
+msgid "moderation.reading"
+msgstr "Ihren Status wird geprüft..."
+
+msgid "moderation.saving"
+msgstr "Speichern..."
+
+msgid "public.failure.conduct_required"
+msgstr "Akzeptieren Sie zuerst den Verhaltenskodex in Öffentlichen Räumen."
+
+msgid "public.failure.warning_pending"
+msgstr "Eine Verwarnung eines Moderators wartet auf Sie. Öffnen Sie Öffentliche Räume, um sie zu lesen."
+
+msgid "public.failure.sanctioned"
+msgstr "Ein Fall eines Moderators hält Sie von öffentlichen Räumen fern. Öffnen Sie Öffentliche Räume, um zu sehen, warum."
+
+msgid "public.failure.discord_required"
+msgstr "Öffentliche Räume benötigen ein verbundenes Discord-Konto. Discord verbinden in Einstellungen zuerst."
+
+msgid "public.failure.discord_too_new"
+msgstr "Ihr Discord-Konto ist für öffentliche Räume noch zu neu. Versuchen Sie es in einigen Tagen erneut."
+
+msgid "public.failure.name_refused"
+msgstr "Dieser Raumname ist nicht erlaubt. Wählen Sie einen anderen."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Dieser Raumdienst unterstützt noch keine Moderation."

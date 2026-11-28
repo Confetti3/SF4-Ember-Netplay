@@ -14,6 +14,7 @@ async fn the_desk_page_and_its_files_are_served_with_a_strict_policy() {
         ("/desk/desk.css", "text/css; charset=utf-8"),
         ("/desk/desk.js", "text/javascript; charset=utf-8"),
         ("/desk/sets.js", "text/javascript; charset=utf-8"),
+        ("/desk/moderation.js", "text/javascript; charset=utf-8"),
         ("/desk/public.js", "text/javascript; charset=utf-8"),
         ("/desk/ember-emblem.png", "image/png"),
         ("/desk/inter-latin-400.woff2", "font/woff2"),

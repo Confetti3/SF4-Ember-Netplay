@@ -61,6 +61,7 @@ public:
     bool Owns(const std::string& screen) const override { return PublicRoomsPanel::Owns(screen); }
     std::vector<MenuEntry> Rows(const ScreenFrame& f, bool, std::string& title) const override {
         auto& shell = f.shell;
+        if (ModerationGate::Owns(f.screen)) return shell.publicRooms_.Gate().Rows(f.screen, title);
         if (f.screen == PublicRoomsPanel::FiltersScreen) {
             title = loc::T("public.filters");
             return PublicRoomsPanel::FilterRows(shell.preferences_.roomFilter, shell.preferences_.quickJoinAnyClass, PublicRoomsPanel::FilterContextOf(f.view));
@@ -136,6 +137,8 @@ public:
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
         const ShellView& v = f.view;
         menu.eyebrow = loc::T("online.eyebrow_browse");
+        // The gate's screens are the moderation's words alone.
+        if (ModerationGate::Owns(f.screen)) return;
         const Area home = PublicRoomsPanel::HomeArea(v);
         if (home != Area::None) menu.headerChips.push_back({loc::Tf("public.your_area", AreaName(home)), palette::Ready});
         else menu.headerChips.push_back({loc::T("public.area_unset"), v2::Colors().muted});

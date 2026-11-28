@@ -3,7 +3,10 @@
 use reqwest::StatusCode;
 use serde_json::{Value as Json_, json};
 
-use ember_protocol::rooms::{RoomList, RoomSummary};
+use ember_protocol::{
+    moderation::{CONDUCT_PATH, CONDUCT_VERSION},
+    rooms::{RoomList, RoomSummary},
+};
 
 use super::{
     Bridge, Player,
@@ -30,10 +33,24 @@ pub async fn start_showing_classes() -> (Bridge, Supervisor) {
     (bridge, fake)
 }
 
+/// A player who may use public rooms: signed in, with the code of conduct
+/// accepted. The test bridge connects no Discord account, so asks for none.
 pub async fn player(bridge: &Bridge, byte: u8) -> Player {
     let mut player = bridge.player(byte);
     bridge.open_session(&mut player).await;
+    accept_conduct(bridge, &player).await;
     player
+}
+
+pub async fn accept_conduct(bridge: &Bridge, player: &Player) {
+    let (status, body) = bridge
+        .post(
+            player.token(),
+            CONDUCT_PATH,
+            json!({ "version": CONDUCT_VERSION }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
 }
 
 /// A request as nginx would pass it on: with the client's address.

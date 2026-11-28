@@ -1,0 +1,104 @@
+// The moderation journeys at the door of public rooms (docs/design/MODERATION.md,
+// "Client"): a ticket refused for the code of conduct opens it, and accepting
+// asks for the ticket again; a warning is read from the standing, shown, and
+// acknowledged before the ticket goes again; a timeout is shown with its end and
+// asks for nothing more; and leaving the gate drops the refused request.
+#include "public_rooms_journey_support.hxx"
+namespace {
+using ui::ModerationGate;
+using netplay::moderation::Case;
+using netplay::moderation::Kind;
+
+// The moderation requests sent so far, of `op`.
+std::vector<const Command*> Sent(const Journey& j, Op op) {
+ std::vector<const Command*> out;
+ for(const auto& a:j.h.actions)if(const auto* t=As<commands::Tournament>(a))if(t->tournament.op==op)out.push_back(&t->tournament);
+ return out;
+}
+// The runtime has answered the newest request of `op`.
+void Answer(Journey& j, Op op, netplay::moderation::Standing standing={}, const char* failure="") {
+ const auto sent=Sent(j,op);Check(!sent.empty(),"No moderation request to answer");
+ j.h.view.publicRooms.moderation={sent.back()->request,failure,std::move(standing)};j.h.Frame(0,2);
+}
+// Selects a confirming row and confirms it.
+void Confirm(Journey& j, const char* id) {j.h.Choose(id);j.h.Press(MenuInput::Right);j.h.Press(MenuInput::Select);}
+const std::string& Screen(Journey& j) {return j.h.shell.Navigation().Screen();}
+
+Journey& Listed(Journey& j) {
+ j.OpenList();j.List({MakeRoom("a","Friday Night",3,8),MakeRoom("b","Open Mic",2,4)});
+ return j;
+}
+
+void ConductAndWarningJourney() {
+ Journey j;Listed(j);auto& h=j.h;
+ h.Choose("pr-room:b");const auto first=j.lastAdmission();j.Admit("conduct_required");
+ Check(Screen(j)==ModerationGate::ConductScreen,"A conduct refusal did not open the code of conduct");
+ Check(j.row("conduct-conduct.consequences")&&j.row("conduct-conduct.consequences")->detail==loc::T("conduct.consequences_detail"),"The code of conduct does not say what breaking it leads to");
+ Check(j.row("conduct-accept")&&j.row("conduct-accept")->enabled&&j.joins()==0,"The code of conduct cannot be accepted, or a room was joined");
+ Confirm(j,"conduct-accept");
+ const auto accepted=Sent(j,Op::ConductAccept);
+ Check(accepted.size()==1&&accepted.back()->bridgeId=="brg_1"&&Screen(j)=="public-rooms","Accepting did not return to the list and send the acceptance");
+ Check(j.status==loc::T("moderation.saving")&&j.lastAdmission()==first,"The acceptance in flight is not shown, or the ticket went before it was saved");
+ Answer(j,Op::ConductAccept);
+ Check(j.lastAdmission()>first&&lastTicketIs(j,"brg_1","b"),"The ticket was not asked for again once the code was accepted");
+ // A warning is read from the standing and shown before anything else.
+ j.Admit("warning_pending");
+ Check(Sent(j,Op::ModerationStanding).size()==1&&j.status==loc::T("moderation.reading"),"A warning refusal did not read the standing");
+ netplay::moderation::Standing standing;
+ standing.warning=Case{7,Kind::Warning,"Slurs in chat",0};
+ standing.muted=Case{8,Kind::Mute,"Spam",4102444800};
+ const auto retried=j.lastAdmission();
+ Answer(j,Op::ModerationStanding,standing);
+ Check(Screen(j)==ModerationGate::CaseScreen,"The warning was not shown");
+ Check(j.row("case-reason")&&j.row("case-reason")->detail=="Slurs in chat"&&j.row("case-reason")->detailText==DetailText::Chat,"The warning does not show the moderator's reason as player text");
+ Check(j.row("case-acknowledge")&&!j.row("case-ends"),"A warning cannot be acknowledged, or shows an end");
+ Confirm(j,"case-acknowledge");
+ const auto acknowledged=Sent(j,Op::WarningAcknowledge);
+ Check(acknowledged.size()==1&&acknowledged.back()->caseId==7&&Screen(j)=="public-rooms","Acknowledging did not send the warning's case");
+ Answer(j,Op::WarningAcknowledge);
+ Check(j.lastAdmission()>retried,"The ticket was not asked for again once the warning was acknowledged");
+ j.Admit();
+ Check(j.joins()==1,"The room was not joined once the door let the player through");
+}
+
+void SanctionJourney() {
+ Journey j;Listed(j);auto& h=j.h;
+ h.Choose("pr-room:b");j.Admit("sanctioned");
+ netplay::moderation::Standing standing;
+ standing.barred=Case{9,Kind::Timeout,"Harassment",4102444800};
+ const auto refused=j.lastAdmission();
+ Answer(j,Op::ModerationStanding,standing);
+ Check(Screen(j)==ModerationGate::CaseScreen&&j.row("case-ends")&&!j.row("case-acknowledge"),"A timeout is not shown with its end, or offers an acknowledgement");
+ h.Choose("case-back");
+ Check(Screen(j)=="public-rooms"&&j.lastAdmission()==refused,"Back from a timeout asked for the room again");
+ Check(j.row("pr-room:b")&&j.row("pr-room:b")->enabled,"The list stayed blocked after the timeout was read");
+ // A case lifted between the refusal and the read lets the ticket go again.
+ h.Choose("pr-room:b");j.Admit("sanctioned");
+ const auto lifted=j.lastAdmission();
+ Answer(j,Op::ModerationStanding);
+ Check(j.lastAdmission()>lifted,"A refusal whose case had ended did not ask for the room again");
+ // A standing the bridge cannot give is said, and the list is free again.
+ j.Admit("sanctioned");Answer(j,Op::ModerationStanding,{},"moderation_unavailable");
+ Check(j.status==loc::T("public.failure.moderation_unavailable")&&j.row("pr-room:b")->enabled,"A failed read was not said, or left the list blocked");
+}
+
+void LeaveGateJourney() {
+ Journey j;Listed(j);auto& h=j.h;
+ h.Choose("pr-room:b");const auto refused=j.lastAdmission();j.Admit("conduct_required");
+ h.Press(MenuInput::Back);
+ Check(Screen(j)=="public-rooms"&&Sent(j,Op::ConductAccept).empty(),"Back from the code of conduct accepted it");
+ h.Frame(0,2);
+ Check(j.lastAdmission()==refused&&j.row("pr-room:b")->enabled,"Leaving the code of conduct kept the refused request");
+ // Hidden on the code of conduct: shown again, the dropped gate's screen is not left behind.
+ h.Choose("pr-room:b");j.Admit("conduct_required");
+ Check(Screen(j)==ModerationGate::ConductScreen,"The second conduct refusal did not open the code of conduct");
+ h.shell.Conceal();h.Frame(0,2);
+ Check(Screen(j)=="public-rooms","A dropped gate left its screen open");
+}
+}
+
+void RunPublicRoomsModerationJourneys() {
+ ConductAndWarningJourney();
+ SanctionJourney();
+ LeaveGateJourney();
+}

@@ -39,6 +39,12 @@ const netplay::levels::Card* LookedUp(const ShellView& view, const room::Member&
 // As PointsOf: a private room has no cards, whatever was looked up.
 const netplay::levels::Card* CardOf(const ShellView& view, const room::Member& member) { return view.room.serverOwned ? LookedUp(view, member) : nullptr; }
 
+bool SupporterOf(const ShellView& view, const room::Member& member) {
+    if (!view.room.serverOwned) return false;
+    if (const auto* card = LookedUp(view, member)) return card->supporter;
+    return OwnPoints(view, member) && view.levels.value.supporter;
+}
+
 MemberPoints PointsOf(const ShellView& view, const room::Member& member) {
     MemberPoints out;
     if (!view.room.serverOwned) return out;

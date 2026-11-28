@@ -14,10 +14,11 @@ use ember_protocol::{
 };
 use rusqlite::params;
 
-use super::{Address, classes_shown, developers, load, refuse, supervisor};
+use super::{Address, classes_shown, developers, discord_age_days, load, refuse, supervisor};
 use crate::{
     AppState, cards,
     error::{ApiFailure, Result},
+    moderation::{self, Door},
     http::{Body, GENERAL_BODY, json},
     routes::play::playing,
     skill,
@@ -60,6 +61,7 @@ pub async fn ticket(
     } = request;
     let show_badge = skill_badge && classes_shown(&state);
     let developers = developers(&state);
+    let discord_days = discord_age_days(&state)?;
     // A write: showing a class remembers it (`skill::show`).
     let (room, sealed, badge, card_account) = state
         .db
@@ -75,6 +77,10 @@ pub async fn ticket(
             }
             if room.build_id != build_id {
                 return Err(refuse(UNSUPPORTED_BUILD));
+            }
+            // A public room's door; a connection's rooms are its own.
+            if room.public() {
+                moderation::admit(tx, ember_id.as_str(), Door::Join, discord_days, now)?;
             }
             let banned: bool = tx.query_row(
                 "SELECT EXISTS (SELECT 1 FROM room_bans WHERE room_id = ?1 AND ember_id = ?2)",

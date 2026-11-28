@@ -1,7 +1,8 @@
 //! What the tests of this workspace share to run a real bridge on loopback:
 //! the configuration they agree on, a started bridge that cleans up after
 //! itself, a bridge rebuilt over the same database, a stand-in room
-//! supervisor and a wait that fails with a message.
+//! supervisor, a stand-in Discord member list and a wait that fails with a
+//! message.
 //!
 //! Compiled only with the `test-support` feature. The tests of this crate
 //! enable it through a dev-dependency on the crate itself, and the other
@@ -18,6 +19,7 @@ use tokio::net::TcpListener;
 
 use crate::{AppState, Clock, Config, Db, Keys, Running, config, integrations::Secrets};
 
+pub mod discord_guild;
 pub mod supervisor;
 
 /// OS randomness for a test's names and IDs.

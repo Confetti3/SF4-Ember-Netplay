@@ -24,6 +24,7 @@ use crate::{
     routes::account::{Bucket, Gate, PlayerAccount},
     secrets::Keys,
     skill::levels,
+    supporters,
 };
 
 /// A player's own points. The game reads them at start, when the Profile
@@ -50,25 +51,31 @@ const LOOKUPS: Bucket = Bucket {
 };
 
 /// `GET /v1/points/me`: the points as they are earned, however the build
-/// asks (with the class bonus query or without). Read only: nothing is
-/// remembered as shown.
+/// asks (with the class bonus query or without), the most played opponent and
+/// whether the caller is an Ember supporter. Read only: nothing is remembered
+/// as shown.
 pub async fn own(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
     let caller = PlayerAccount::admit(&state, &headers, Gate::Points, &OWN).await?;
     let now = caller.now;
     let keys = state.keys.clone();
     let friends_offered = friends::offered(&state);
     let classes = Classes::of(&state);
+    let marked = supporters::marked(&state);
     let levels = state
         .db
         .read(move |tx| {
             let mut own = levels::own(tx, &caller.ember_id)?;
-            if let OwnLevels::Counted { rival, .. } = &mut own
+            if let OwnLevels::Counted {
+                rival, supporter, ..
+            } = &mut own
                 && let Some(caller) = &caller.account
             {
+                *supporter = marked.holds(caller);
                 let viewer = Viewer {
                     caller: caller.as_str(),
                     friends_offered,
                     classes: &classes,
+                    supporters: &marked,
                     now,
                 };
                 *rival = most_played(tx, &keys, &viewer, caller)?;
@@ -146,6 +153,7 @@ pub async fn lookup(
     let keys = state.keys.clone();
     let friends_offered = friends::offered(&state);
     let classes = Classes::of(&state);
+    let marked = supporters::marked(&state);
     let answers = state
         .db
         .read(move |tx| {
@@ -153,6 +161,7 @@ pub async fn lookup(
                 caller: &account,
                 friends_offered,
                 classes: &classes,
+                supporters: &marked,
                 now,
             };
             answer(tx, &keys, &viewer, &lookup.cards)

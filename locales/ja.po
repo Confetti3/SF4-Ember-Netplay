@@ -5708,7 +5708,7 @@ msgid "public.ranked_needs_discord"
 msgstr "ランク試合にはDiscordの連携が必要です"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Discordアカウントを連携している場合のみ、試合がクラスとポイントに反映されます。連携しなくても遊べます。"
+msgstr "公開ルームにはDiscordアカウントの連携が必要で、試合はその連携があって初めてクラスとポイントに反映されます。"
 
 msgid "public.loading"
 msgstr "ルームを読み込み中..."
@@ -10219,3 +10219,138 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "チェックイン"
+
+msgid "card.supporter"
+msgstr "Emberサポーター"
+
+msgid "card.about_supporter"
+msgstr "{0} · Emberサポーター"
+
+msgid "conduct.title"
+msgstr "行動規範"
+
+msgid "conduct.intro"
+msgstr "公開ルームで遊ぶ前に"
+
+msgid "conduct.intro_detail"
+msgstr "公開ルームは誰でも利用できます。そこで遊ぶにはEmberの行動規範を受け入れてください。チャット、あなたの名前、ルーム名など、あなたが書き、見せるすべてに適用されます。"
+
+msgid "conduct.respect"
+msgstr "他のプレイヤーを尊重する"
+
+msgid "conduct.respect_detail"
+msgstr "ヘイトスピーチ、差別的な言葉、嫌がらせ、脅迫、性的なコンテンツは禁止です。属性を理由に誰かを攻撃しないでください。"
+
+msgid "conduct.fair"
+msgstr "公正にプレイする"
+
+msgid "conduct.fair_detail"
+msgstr "不正行為は禁止で、Emberやゲームの改ざんも禁止です。他のプレイヤーのゲームを台無しにするためにバグを悪用しないでください。"
+
+msgid "conduct.spam"
+msgstr "清潔に保つ"
+
+msgid "conduct.spam_detail"
+msgstr "スパムや広告は禁止で、他のプレイヤーやモデレーターを装ってはいけません。"
+
+msgid "conduct.consequences"
+msgstr "違反した場合"
+
+msgid "conduct.consequences_detail"
+msgstr "Emberのモデレーターは、見たものとプレイヤーが報告したものに基づいて対応します。状況により次のようになります:\n\n警告: 次回の公開ルーム前に読み、確認してください。\nミュート: プレイはできますが、チャットもルーム作成もできず、他のプレイヤーはあなたのSteam名を見ることができます。\nタイムアウト: しばらく公開ルームは利用できません。\nBAN: 公開ルームは利用できません。\n\nこれらの措置は、あなたが連携したアカウントに適用されるもので、Ember IDだけではありません。"
+
+msgid "conduct.accept"
+msgstr "受け入れる"
+
+msgid "conduct.accept_detail"
+msgstr "行動規範を受け入れて続行してください。変更があった場合のみ、再度求められます。"
+
+msgid "conduct.later"
+msgstr "今はしない"
+
+msgid "conduct.later_detail"
+msgstr "受け入れるまで公開ルームは閉じたままです。プライベートルームは影響を受けません。"
+
+msgid "moderation.title"
+msgstr "モデレーション"
+
+msgid "moderation.warning_title"
+msgstr "モデレーターからの警告"
+
+msgid "moderation.mute_title"
+msgstr "ミュートされています"
+
+msgid "moderation.timeout_title"
+msgstr "タイムアウトされています"
+
+msgid "moderation.ban_title"
+msgstr "公開ルームからBANされています"
+
+msgid "moderation.reason"
+msgstr "モデレーターの理由"
+
+msgid "moderation.warning_detail"
+msgstr "理由を読み、確認してから公開ルームで再びプレイしてください。行動規範を再び違反するとミュート、タイムアウト、またはBANにつながる可能性があります。"
+
+msgid "moderation.mute_detail"
+msgstr "公開ルームに参加してプレイできますが、チャットもルーム作成もできず、他のプレイヤーはあなたのSteam名を見ることができます。"
+
+msgid "moderation.timeout_detail"
+msgstr "タイムアウトが終了するまで公開ルームに参加または作成することはできません。プライベートルームは影響を受けません。"
+
+msgid "moderation.ban_detail"
+msgstr "公開ルームに参加または作成することはできません。プライベートルームは影響を受けません。"
+
+msgid "moderation.ends"
+msgstr "終了"
+
+msgid "moderation.ends_detail"
+msgstr "あなたのPCの時間で。"
+
+msgid "moderation.never_ends"
+msgstr "終了が設定されていません"
+
+msgid "moderation.appeal"
+msgstr "これは間違っていると思いますか?"
+
+msgid "moderation.appeal_detail"
+msgstr "EmberのDiscordサーバーのモデレーターにケースの再検討を依頼してください。"
+
+msgid "moderation.acknowledge"
+msgstr "理解しました"
+
+msgid "moderation.acknowledge_detail"
+msgstr "警告を確認し、ルームに続行してください。"
+
+msgid "moderation.later_detail"
+msgstr "確認せずに離れます。確認するまで公開ルームは閉じたままです。"
+
+msgid "moderation.back_detail"
+msgstr "公開ルームに戻る。"
+
+msgid "moderation.reading"
+msgstr "状況を確認しています..."
+
+msgid "moderation.saving"
+msgstr "保存しています..."
+
+msgid "public.failure.conduct_required"
+msgstr "先に公開ルームで行動規範を受け入れてください。"
+
+msgid "public.failure.warning_pending"
+msgstr "モデレーターからの警告が待っています。読むには公開ルームを開いてください。"
+
+msgid "public.failure.sanctioned"
+msgstr "モデレーターの措置により公開ルームに入れません。理由は公開ルームで確認できます。"
+
+msgid "public.failure.discord_required"
+msgstr "公開ルームにはDiscordアカウントの連携が必要です。先に設定でDiscordを連携してください。"
+
+msgid "public.failure.discord_too_new"
+msgstr "あなたのDiscordアカウントは公開ルームには新しいすぎます。数日後に再試行してください。"
+
+msgid "public.failure.name_refused"
+msgstr "そのルーム名は使用できません。別の名前を選んでください。"
+
+msgid "public.failure.moderation_unavailable"
+msgstr "このルームサービスはまだモデレーションに対応していません。"

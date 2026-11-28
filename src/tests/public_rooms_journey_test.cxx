@@ -697,5 +697,5 @@ void RankedNoticeJourney(){
  h.Choose("pr-create");
  Check(!j.row("ranked-note"),"Create kept the line once a Discord account was linked");
 }
-int main(){try{ListJourney();RankedNoticeJourney();JoinJourney();CreateJourney();TemplateJourney();OwnDelayJourney();CreateWithRulesJourney();RestoredCreateJourney();AbandonedRequestJourney();AbandonedCreateJourney();RoomJourney();RoomLostJourney();RunPublicRoomsFilterJourneys();AutoRefreshJourney();CreateOpeningJourney();CurrentRoomJourney();QuickPickJourney();HostedRoomJourney();HostedLastRoomJourney();RunPublicRoomsSetupJourneys();std::cout<<"Public rooms journeys passed.\n";return 0;}
+int main(){try{ListJourney();RankedNoticeJourney();JoinJourney();CreateJourney();TemplateJourney();OwnDelayJourney();CreateWithRulesJourney();RestoredCreateJourney();AbandonedRequestJourney();AbandonedCreateJourney();RoomJourney();RoomLostJourney();RunPublicRoomsFilterJourneys();AutoRefreshJourney();CreateOpeningJourney();CurrentRoomJourney();QuickPickJourney();HostedRoomJourney();HostedLastRoomJourney();RunPublicRoomsSetupJourneys();RunPublicRoomsModerationJourneys();std::cout<<"Public rooms journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

@@ -519,6 +519,20 @@ pub(super) async fn request_as<T: DeserializeOwned>(
     .await
 }
 
+/// `call` under a session on `bridge_id`, which the bridge answers with no
+/// body.
+pub(super) async fn request_empty(
+    shared: &Arc<Shared>,
+    bridge_id: &str,
+    call: &BridgeCall<'_>,
+) -> Result<(), Failure> {
+    with_session(shared, bridge_id, |bridge, token| async move {
+        let (status, body) = send(shared, &bridge, Some(&token), call).await?;
+        empty(status, &body, call.success, &call.refusals)
+    })
+    .await
+}
+
 /// The bridge's answer, as a failure code when it is not a success.
 pub(super) fn answer(
     status: u16,
@@ -547,6 +561,21 @@ pub(super) fn read<T: DeserializeOwned>(
             .map_err(|_| Failure::new(Code::BridgeInvalidResponse));
     }
     Err(refused(status, body, refusals))
+}
+
+/// Whether the bridge's answer is a success of a route answered with no
+/// body, else why not.
+pub(super) fn empty(
+    status: u16,
+    body: &[u8],
+    success: &[u16],
+    refusals: &Refusals<'_>,
+) -> Result<(), Failure> {
+    if success.contains(&status) {
+        Ok(())
+    } else {
+        Err(refused(status, body, refusals))
+    }
 }
 
 /// The failure for an answer that is not a success of its route.

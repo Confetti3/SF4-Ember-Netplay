@@ -16,16 +16,19 @@ mod delivery;
 mod error;
 mod events;
 mod friends;
+mod guild;
 mod http;
 pub mod integrations;
 mod linking;
 mod mock;
+mod moderation;
 mod rate;
 mod routes;
 mod s3;
 mod sealed;
 mod secrets;
 mod skill;
+mod supporters;
 #[cfg(feature = "test-support")]
 pub mod testing;
 mod tournament;
@@ -62,6 +65,10 @@ pub struct AppState {
     friends: Arc<friends::presence::Live>,
     /// When maintenance last refreshed the archive's classes.
     archive_classes: Arc<archive::classes::Refreshed>,
+    /// The supporter role's holders, kept in memory only (`supporters`).
+    supporters: Arc<supporters::Supporters>,
+    /// Discord's recent answers on who moderates (`moderation::roles`).
+    moderators: Arc<moderation::roles::Recent>,
     /// The client shared by the calls to the bridge's configured services.
     http: util::Outbound,
 }
@@ -86,6 +93,8 @@ impl AppState {
             points_boards: Arc::new(routes::boards::Cache::default()),
             friends: Arc::new(friends::presence::Live::default()),
             archive_classes: Arc::new(archive::classes::Refreshed::default()),
+            supporters: Arc::new(supporters::Supporters::default()),
+            moderators: Arc::new(moderation::roles::Recent::default()),
             http: util::Outbound::default(),
         }
     }
@@ -168,6 +177,9 @@ pub fn start(state: AppState, listener: TcpListener) -> std::io::Result<Running>
     }
     if routes::rooms::enabled(&state) {
         workers.push(tokio::spawn(routes::rooms::poll_forever(state.clone())));
+    }
+    if supporters::on(&state) {
+        workers.push(tokio::spawn(supporters::sync_forever(state.clone())));
     }
     Ok(Running {
         address,

@@ -37,8 +37,10 @@
 // --walk walk.txt: plays the in-game menu self-test's walk (MenuWalk), a created room joined at once,
 //   and writes each step there; exits when it is done, 3 when a step failed
 // --walk-from step: starts the walk at that step (a name its lines print), as a rerun of a failed one
+// --supporter: Ember's supporter heart on the player's own card (--profile played, --screen card; needs an account's
+//   points) and on member 4's (--points public with --room: the member list, the member's Panel and their page)
 // --seats watch|none with --room: FRaccie watches table 2's game, or has no place in the Classic room
-// UiLab.exe [--size WxH] [--scale 1.25] [--levels] [--room] [--arcade classic|arcade|king] [--seats empty|alone|duo|apart|rematch|full] [--postmatch choose|you|they|left] [--public] [--points public|private] [--rankings] [--profile state] [--friends state] [--find state] [--relation word] [--playback] [--caption] [--pip] [--picture 0|1|2] [--hide members|chat|both] [--hud 0|1] [--training] [--update] [--screen id] [--keys down,down,enter,click:x:y] [--shot file.bmp]
+// UiLab.exe [--size WxH] [--scale 1.25] [--levels] [--room] [--arcade classic|arcade|king] [--seats empty|alone|duo|apart|rematch|full] [--postmatch choose|you|they|left] [--public] [--points public|private] [--supporter] [--rankings] [--profile state] [--friends state] [--find state] [--relation word] [--playback] [--caption] [--pip] [--picture 0|1|2] [--hide members|chat|both] [--hud 0|1] [--training] [--update] [--screen id] [--keys down,down,enter,click:x:y] [--shot file.bmp]
 //   With --shot it plays --keys (one per 6 frames), saves the picture and exits.
 // --trace trace.txt (with --shot): writes the screen and the focused row before the first key and after each one,
 //   so a walk's presses can be counted without reading the pictures
@@ -274,7 +276,7 @@ void ArcadeRoom(ui::ShellView& view, room::RoomType type, const std::string& sea
 }
 // --points: the cards of the room's members, by token (Member::card). The others' points are made up from their
 // fighter and main; the local member has no token, so the board reads their own points (--profile) as it would.
-void RoomPoints(ui::ShellView& view, bool listed, const std::string& relationState) {
+void RoomPoints(ui::ShellView& view, bool listed, const std::string& relationState, bool supporter) {
     view.room.serverOwned = listed;
     constexpr std::uint64_t starts[netplay::levels::TierCount] = {0, 200, 700, 1500, 2500};
     const std::uint64_t spread[] = {3480, 1986, 860, 412, 230, 86, 19};
@@ -315,6 +317,8 @@ void RoomPoints(ui::ShellView& view, bool listed, const std::string& relationSta
         card.worn.title = "wins"; card.worn.icon = m.id % 3 ? "streak" : "friends";
         card.awards.rival = 12; card.awards.opponents = 30;
         card.hasSince = true; card.since = 1740787200;
+        // --supporter: member 4's card carries the role, as the bridge sends it.
+        card.supporter = supporter && m.id == 4;
         card.hasVersus = m.id % 2 == 0; card.versus.won = 3; card.versus.lost = 5; card.versus.lastAt = 1700000000 - 7200;
         (*cards)[m.card.ToString()] = card;
     }
@@ -605,6 +609,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     bool newsStress = false;  // --news stress: News also lists a release with a very long title, tag and notes
     bool welcome = false, pad = false;  // --welcome: a fresh install's first run; --pad: the pad was used last (the on-screen keyboard)
     std::string points;  // --points public|private
+    bool supporter = false;  // --supporter: Ember's supporter heart on the player's card and on member 4's
     std::string shot, keys, screen, recovery, check, walkFile, walkFrom, traceFile, profile, friendsState, archiveState, setsState, playerState, findState, relationState;
     bool inRoom = false, pip = false;
     std::string postMatch;  // --postmatch choose|you|they|left: the post-match prompt over the art, inside a first to 2
@@ -645,6 +650,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         else if (args[i] == "--archive" && more) archiveState = args[++i];
         else if (args[i] == "--sets" && more) setsState = args[++i];
         else if (args[i] == "--points" && more) points = args[++i];
+        else if (args[i] == "--supporter") supporter = true;
         else if (args[i] == "--playback") playback = true;
         else if (args[i] == "--caption") caption = true;
         else if (args[i] == "--watching") watching = true;
@@ -736,8 +742,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     }
     if (!points.empty()) {
         if (profile.empty()) Profile(view, "played");
-        RoomPoints(view, points != "private", relationState);
+        RoomPoints(view, points != "private", relationState, supporter);
     }
+    // --supporter: the player's own answer carries the role too, which their card and their own member read.
+    if (supporter && view.levels.loaded && view.levels.value.kind == netplay::levels::Own::Kind::Counted) view.levels.value.supporter = true;
     // Fighter select (--screen selection) with every fighter, costume and colour there.
     ui::FighterSelector selector;
     selection::Pick pick;

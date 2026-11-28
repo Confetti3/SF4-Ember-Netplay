@@ -1,7 +1,9 @@
 //! The web desk's page (docs/design/TOURNAMENT_DESK.md, 4a), built into the
 //! bridge: one HTML page, its style and script, the emblem and the Inter
 //! fonts (`desk/`, OFL in `desk/OFL.txt`). The script talks only to this
-//! bridge's `/web` and organizer routes, so the policy allows nothing else.
+//! bridge's `/web`, organizer and moderation routes, so the policy allows
+//! nothing else; the moderator panel (`desk/moderation.js`) shows only to
+//! someone the moderation routes answer.
 //! `/t/{id}` is an event's public page, the phone viewer players open from
 //! the Discord post: the same files, with its title and start in the page
 //! itself for Discord's link preview.
@@ -15,7 +17,7 @@ use rusqlite::OptionalExtension;
 use crate::{AppState, error::Result, util::html};
 
 /// Each file the desk serves: its name under `/desk/`, type and bytes.
-const FILES: [(&str, &str, &[u8]); 7] = [
+const FILES: [(&str, &str, &[u8]); 8] = [
     (
         "desk.css",
         "text/css; charset=utf-8",
@@ -30,6 +32,11 @@ const FILES: [(&str, &str, &[u8]); 7] = [
         "sets.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../../desk/sets.js"),
+    ),
+    (
+        "moderation.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../../desk/moderation.js"),
     ),
     (
         "public.js",

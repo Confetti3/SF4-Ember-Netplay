@@ -54,6 +54,24 @@ pub const ROOM_FULL: &str = "room_full";
 pub const BANNED: &str = "banned";
 /// A ticket asked for while the room's moderator has the room locked.
 pub const ROOM_LOCKED: &str = "room_locked";
+/// Moderation (`crate::moderation`): a ban or timeout keeps the player out of
+/// public rooms, a mute keeps them from creating one, and an unread warning
+/// holds them until they acknowledge it. The player's standing names the case.
+pub const SANCTIONED: &str = "sanctioned";
+pub const WARNING_PENDING: &str = "warning_pending";
+/// A public room needs a connected Discord account at least
+/// `Rooms::discord_min_age_days` old; `details.allowed_at` says when a newer
+/// one may join.
+pub const DISCORD_REQUIRED: &str = "discord_required";
+pub const DISCORD_TOO_NEW: &str = "discord_too_new";
+/// A room name the word check refused (`moderation::words` on the bridge).
+pub const NAME_REFUSED: &str = "name_refused";
+/// The player has not accepted the code of conduct as it is now
+/// (`moderation::CONDUCT_VERSION`, in `details.version`).
+pub const CONDUCT_REQUIRED: &str = "conduct_required";
+/// Why a public room closed: a moderator closed it, with a note for
+/// moderators (`moderation::close_path`).
+pub const CLOSED_BY_MODERATOR: &str = "closed_by_moderator";
 
 /// How long a ticket is good for.
 pub const TICKET_SECS: u64 = 60;

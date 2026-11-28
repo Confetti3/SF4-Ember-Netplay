@@ -7,6 +7,7 @@
 <title>Ember tournament desk</title>
 <link rel="stylesheet" href="/desk/desk.css">
 <script src="/desk/sets.js" defer></script>
+<script src="/desk/moderation.js" defer></script>
 <script src="/desk/desk.js" defer></script>
 </head>
 <body>
@@ -17,6 +18,7 @@
       <span class="brand-name">EMBER</span>
       <span class="brand-sub" id="brand-sub">Tournament desk</span>
     </div>
+    <button type="button" class="wd-btn quiet" id="moderation-open" hidden>Moderation</button>
     <button type="button" class="wd-btn quiet" id="sign-out" hidden>Sign out</button>
   </header>
 
@@ -66,6 +68,29 @@
         <p class="note" id="no-events" hidden>No tournaments yet. Start one with New tournament.</p>
         <div class="wd-grid" id="events"></div>
       </div>
+    </div>
+  </section>
+
+  <section class="page" id="moderation" hidden>
+    <div class="head-row">
+      <h1 class="wd-h">Moderation</h1>
+      <button type="button" class="wd-btn" id="moderation-back">Your tournaments</button>
+    </div>
+    <p class="note" id="moderation-site-only" hidden>You can look, but changes need the desk opened from Ember.</p>
+    <div class="wd-card">
+      <div class="head-row">
+        <h2 class="wd-h">Public rooms</h2>
+        <button type="button" class="wd-btn" id="mod-refresh">Refresh</button>
+      </div>
+      <div id="mod-rooms"></div>
+    </div>
+    <div class="wd-card">
+      <h2 class="wd-h">Player</h2>
+      <form class="wd-row" id="mod-player-form">
+        <label class="wd-field">Ember ID<input class="wd-input" id="mod-player-id" autocomplete="off" spellcheck="false"></label>
+        <button type="submit" class="wd-btn primary">Look up</button>
+      </form>
+      <div id="mod-player"></div>
     </div>
   </section>
 
@@ -155,5 +180,6 @@
   </div>
 </div>
 <dialog class="decide" id="decide" aria-label="Games of the set"></dialog>
+<dialog class="decide" id="mod-dialog" aria-label="Moderation"></dialog>
 </body>
 </html>

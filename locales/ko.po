@@ -5708,7 +5708,7 @@ msgid "public.ranked_needs_discord"
 msgstr "랭크 경기를 하려면 Discord 연결"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Discord 계정을 연결해야 경기가 클래스와 포인트에 반영됩니다. 연결하지 않아도 플레이할 수 있습니다."
+msgstr "공개 방은 Discord 계정 연결이 필요하며, 경기는 연결된 상태에서만 클래스와 포인트에 반영됩니다."
 
 msgid "public.loading"
 msgstr "방 목록을 불러오는 중..."
@@ -10219,3 +10219,138 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "체크인"
+
+msgid "card.supporter"
+msgstr "Ember 후원자"
+
+msgid "card.about_supporter"
+msgstr "{0} · Ember 후원자"
+
+msgid "conduct.title"
+msgstr "행동 규범"
+
+msgid "conduct.intro"
+msgstr "공개 방에서 플레이하기 전에"
+
+msgid "conduct.intro_detail"
+msgstr "공개 방은 모두에게 열려 있습니다. 공개 방에서 플레이하려면 Ember의 행동 규범을 수락해야 합니다. 이는 채팅, 귀하의 이름, 방 이름 등 귀하가 쓰고 보여주는 모든 것에 적용됩니다."
+
+msgid "conduct.respect"
+msgstr "다른 플레이어를 존중하세요"
+
+msgid "conduct.respect_detail"
+msgstr "혐오 표현, 슬러, 괴롭힘, 위협, 성적 콘텐츠를 금지합니다. 누구든 그들이 누구인지 이유로 공격하지 마세요."
+
+msgid "conduct.fair"
+msgstr "공정하게 플레이하세요"
+
+msgid "conduct.fair_detail"
+msgstr "부정행위를 금지하며 Ember나 게임을 조작하거나, 다른 플레이어의 게임을 망치기 위해 버그를 악용하지 마세요."
+
+msgid "conduct.spam"
+msgstr "깔끔하게 유지하세요"
+
+msgid "conduct.spam_detail"
+msgstr "스팸이나 광고를 금지하며 다른 플레이어나 관리자를 사칭하지 마세요."
+
+msgid "conduct.consequences"
+msgstr "위반할 경우"
+
+msgid "conduct.consequences_detail"
+msgstr "Ember의 관리자들은 보고 받은 내용과 플레이어가 신고한 내용에 따라 조치합니다. 상황에 따라 다음과 같습니다:\n\n경고: 다음 공개 방 전에 읽고 확인해야 합니다.\n뮤트: 플레이는 할 수 있지만, 채팅과 방 생성은 할 수 없으며 다른 플레이어는 귀하의 Steam 이름을 볼 수 있습니다.\n타임아웃: 일정 기간 공개 방이 불가능합니다.\n밴: 공개 방이 불가능합니다.\n\n사례는 귀하가 연결한 계정에 적용되며, Ember ID만이 아닙니다."
+
+msgid "conduct.accept"
+msgstr "수락"
+
+msgid "conduct.accept_detail"
+msgstr "행동 규범을 수락하고 계속하세요. 규범이 변경된 경우에만 다시 요청받습니다."
+
+msgid "conduct.later"
+msgstr "나중에"
+
+msgid "conduct.later_detail"
+msgstr "수락하기 전까지 공개 방은 닫힌 상태입니다. 비공개 방에는 영향이 없습니다."
+
+msgid "moderation.title"
+msgstr "모더레이션"
+
+msgid "moderation.warning_title"
+msgstr "관리자의 경고"
+
+msgid "moderation.mute_title"
+msgstr "뮤트되었습니다"
+
+msgid "moderation.timeout_title"
+msgstr "타임아웃되었습니다"
+
+msgid "moderation.ban_title"
+msgstr "공개 방에서 밴되었습니다"
+
+msgid "moderation.reason"
+msgstr "관리자의 사유"
+
+msgid "moderation.warning_detail"
+msgstr "사유를 읽고 확인한 다음 공개 방에서 다시 플레이하세요. 행동 규범을 다시 위반하면 뮤트, 타임아웃 또는 밴으로 이어질 수 있습니다."
+
+msgid "moderation.mute_detail"
+msgstr "공개 방에 참여하고 플레이할 수 있지만, 채팅과 방 생성은 할 수 없으며 다른 플레이어는 귀하의 Steam 이름을 볼 수 있습니다."
+
+msgid "moderation.timeout_detail"
+msgstr "타임아웃이 끝날 때까지 공개 방에 참여하거나 생성할 수 없습니다. 비공개 방에는 영향이 없습니다."
+
+msgid "moderation.ban_detail"
+msgstr "공개 방에 참여하거나 생성할 수 없습니다. 비공개 방에는 영향이 없습니다."
+
+msgid "moderation.ends"
+msgstr "종료"
+
+msgid "moderation.ends_detail"
+msgstr "귀하의 PC 시간으로."
+
+msgid "moderation.never_ends"
+msgstr "종료가 설정되지 않음"
+
+msgid "moderation.appeal"
+msgstr "이것이 잘못되었다고 생각하나요?"
+
+msgid "moderation.appeal_detail"
+msgstr "Ember의 Discord 서버에서 관리자에게 사례를 검토해 달라고 요청하세요."
+
+msgid "moderation.acknowledge"
+msgstr "이해했습니다"
+
+msgid "moderation.acknowledge_detail"
+msgstr "경고를 확인하고 방으로 계속하세요."
+
+msgid "moderation.later_detail"
+msgstr "확인하지 않고 떠나세요. 공개 방은 확인할 때까지 닫힌 상태입니다."
+
+msgid "moderation.back_detail"
+msgstr "공개 방으로 돌아가세요."
+
+msgid "moderation.reading"
+msgstr "상태를 확인하는 중..."
+
+msgid "moderation.saving"
+msgstr "저장하는 중..."
+
+msgid "public.failure.conduct_required"
+msgstr "먼저 공개 방에서 행동 규범을 수락하세요."
+
+msgid "public.failure.warning_pending"
+msgstr "관리자의 경고가 기다려집니다. 읽으려면 공개 방을 여세요."
+
+msgid "public.failure.sanctioned"
+msgstr "관리자의 조치로 공개 방에 참여할 수 없습니다. 이유를 보려면 공개 방을 여세요."
+
+msgid "public.failure.discord_required"
+msgstr "공개 방은 Discord 계정 연결이 필요합니다. 먼저 설정에서 Discord 연결을 완료하세요."
+
+msgid "public.failure.discord_too_new"
+msgstr "귀하의 Discord 계정이 공개 방에 너무 새롭습니다. 며칠 후에 다시 시도하세요."
+
+msgid "public.failure.name_refused"
+msgstr "그 방 이름은 허용되지 않습니다. 다른 이름을 선택하세요."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "이 방 서비스는 아직 모더레이션을 지원하지 않습니다."

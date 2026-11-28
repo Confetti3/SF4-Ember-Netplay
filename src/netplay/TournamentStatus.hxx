@@ -58,6 +58,8 @@ struct Command {
 	enum class Op : std::uint8_t {
 		None, Refresh, Play, Stop, RoomList, RoomCreate, RoomTicket, Watch,
 		RankingStanding, RankingChoose, RankingBoard, PointsBoard, RankingRating, SavePack, LevelsMe,
+		// The public rooms panel's moderation requests (netplay/Moderation.hxx).
+		ModerationStanding, ConductAccept, WarningAcknowledge,
 	} op = Op::None;
 	std::string bridgeId, matchId;
 	// RoomCreate names and sizes the new room; RoomTicket names the room to join.
@@ -72,6 +74,8 @@ struct Command {
 	std::string listingName, listingCountry;
 	// PointsBoard: whose points board to read; -1 for the account board.
 	int fighter = -1;
+	// WarningAcknowledge: the case the player read.
+	std::uint64_t caseId = 0;
 	// The interface's identity for a public room or ranking choice request,
 	// increasing, chosen by its panel. The runtime carries it to the request's
 	// answer, and a newer one supersedes a create, ticket or choice in flight.

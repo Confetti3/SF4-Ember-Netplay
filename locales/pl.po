@@ -5708,7 +5708,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Połącz Discord, aby grać w gry rankingowe"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Gry liczą się do Twojej klasy i punktów tylko po połączeniu konta Discord. Nadal możesz grać bez niego."
+msgstr "Pokoje publiczne wymagają połączonego konta Discord, a gry liczą się do Twojej klasy i punktów tylko po połączeniu."
 
 msgid "public.loading"
 msgstr "Wczytywanie pokojów..."
@@ -10219,3 +10219,138 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Wspierający Ember"
+
+msgid "card.about_supporter"
+msgstr "{0} · Wspierający Ember"
+
+msgid "conduct.title"
+msgstr "Kodeks postępowania"
+
+msgid "conduct.intro"
+msgstr "Przed grą w pokojach publicznych"
+
+msgid "conduct.intro_detail"
+msgstr "Pokoje publiczne są otwarte dla wszystkich. Aby w nich grać, zaakceptuj kodeks postępowania Ember. Dotyczy wszystkiego, co piszesz i pokazujesz: czat, twoja nazwa i nazwy pokoi."
+
+msgid "conduct.respect"
+msgstr "Szanuj innych graczy"
+
+msgid "conduct.respect_detail"
+msgstr "Brak mowy nienawiści, obelg, nękania, gróźb ani treści seksualnej. Nie atakuj nikogo z powodu tego, kim jest."
+
+msgid "conduct.fair"
+msgstr "Graj uczciwie"
+
+msgid "conduct.fair_detail"
+msgstr "Brak oszustw, ingerencji w Ember lub grę oraz wykorzystywania błędów, by zniszczyć gry innych graczy."
+
+msgid "conduct.spam"
+msgstr "Utrzymaj porządek"
+
+msgid "conduct.spam_detail"
+msgstr "Brak spamu lub reklam oraz nie udzieczaj się osoby innego gracza lub moderatora."
+
+msgid "conduct.consequences"
+msgstr "Jeśli go złamiesz"
+
+msgid "conduct.consequences_detail"
+msgstr "Moderatorzy Ember działają w oparciu o to, co widzą, i to, co gracze zgłaszają. W zależności od tego, co się stało:\n\nOstrzeżenie: musisz je przeczytać i potwierdzić przed następnym pokojem publicznym.\nWyciszenie: możesz nadal grać, ale nie możesz czatować ani tworzyć pokoi, a inni widzą twoją nazwę Steam.\nOkres ciszy: bez pokoi publicznych przez jakiś czas.\nZablokowanie: brak pokoi publicznych.\n\nSprawy dotyczą kont, które połączyłeś, a nie tylko Twojego Ember ID."
+
+msgid "conduct.accept"
+msgstr "Akceptuj"
+
+msgid "conduct.accept_detail"
+msgstr "Zaakceptuj kodeks postępowania i kontynuuj. Pytają Cię ponownie tylko, gdy się on zmieni."
+
+msgid "conduct.later"
+msgstr "Nie teraz"
+
+msgid "conduct.later_detail"
+msgstr "Pokoje publiczne pozostają zamknięte, dopóki nie zaakceptujesz. Pokoje prywatne nie są dotknięte."
+
+msgid "moderation.title"
+msgstr "Moderacja"
+
+msgid "moderation.warning_title"
+msgstr "Ostrzeżenie od moderatora"
+
+msgid "moderation.mute_title"
+msgstr "Jesteś wyciszony"
+
+msgid "moderation.timeout_title"
+msgstr "Jesteś w okresie ciszy"
+
+msgid "moderation.ban_title"
+msgstr "Jesteś zablokowany w pokojach publicznych"
+
+msgid "moderation.reason"
+msgstr "Powód moderatora"
+
+msgid "moderation.warning_detail"
+msgstr "Przeczytaj powód, a następnie potwierdź go, aby znów grać w pokojach publicznych. Ponowne złamanie kodeksu postępowania może prowadzić do wyciszenia, okresu ciszy lub zablokowania."
+
+msgid "moderation.mute_detail"
+msgstr "Możesz dołączyć do pokoi publicznych i grać, ale nie możesz czatować ani tworzyć pokoi, a inni widzą twoją nazwę Steam."
+
+msgid "moderation.timeout_detail"
+msgstr "Nie możesz dołączyć ani utworzyć pokoi publicznych, dopóki okres ciszy się nie zakończy. Pokoje prywatne nie są dotknięte."
+
+msgid "moderation.ban_detail"
+msgstr "Nie możesz dołączyć ani utworzyć pokoi publicznych. Pokoje prywatne nie są dotknięte."
+
+msgid "moderation.ends"
+msgstr "Kończy się"
+
+msgid "moderation.ends_detail"
+msgstr "W czasie Twojego PC."
+
+msgid "moderation.never_ends"
+msgstr "Bez ustalonego końca"
+
+msgid "moderation.appeal"
+msgstr "Myślisz, że to nie jest w porządku?"
+
+msgid "moderation.appeal_detail"
+msgstr "Poproś moderatora na serwerze Discord Ember o ponowne rozpatrzenie sprawy."
+
+msgid "moderation.acknowledge"
+msgstr "Rozumiem"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Potwierdź ostrzeżenie i kontynuuj do pokoju."
+
+msgid "moderation.later_detail"
+msgstr "Odejdź bez potwierdzenia. Pokoje publiczne pozostają zamknięte, dopóki tego nie zrobisz."
+
+msgid "moderation.back_detail"
+msgstr "Wróć do pokoi publicznych."
+
+msgid "moderation.reading"
+msgstr "Sprawdzanie Twojego statusu..."
+
+msgid "moderation.saving"
+msgstr "Zapisywanie..."
+
+msgid "public.failure.conduct_required"
+msgstr "Najpierw zaakceptuj kodeks postępowania w pokojach publicznych."
+
+msgid "public.failure.warning_pending"
+msgstr "Ostrzeżenie od moderatora czeka na Ciebie. Otwórz Pokoje publiczne, aby je przeczytać."
+
+msgid "public.failure.sanctioned"
+msgstr "Sprawa od moderatora trzyma Cię poza pokojami publicznymi. Otwórz Pokoje publiczne, aby dowiedzieć się dlaczego."
+
+msgid "public.failure.discord_required"
+msgstr "Pokoje publiczne wymagają połączonego konta Discord. Najpierw Połącz Discord w Ustawieniach."
+
+msgid "public.failure.discord_too_new"
+msgstr "Twoje konto Discord jest zbyt młode dla pokoi publicznych. Spróbuj ponownie za kilka dni."
+
+msgid "public.failure.name_refused"
+msgstr "Ta nazwa pokoju nie jest dozwolona. Wybierz inną."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Ta usługa pokoi nie obsługuje jeszcze moderacji."

@@ -85,6 +85,7 @@ fn the_own_points_in_the_design_round_trip() {
             account: account(9, 4, 0, 0, Some(500)),
             fighters: vec![own(3, 1284, 702, 3, 1500, Some(2500))],
             rival: None,
+            supporter: false,
         }
     );
     assert!(levels.check().is_ok());
@@ -96,6 +97,7 @@ fn the_own_points_in_the_design_round_trip() {
         account: account(9000, 2000, 4, 10_000, None),
         fighters: vec![own(43, 2480, 1237, 4, 2500, None)],
         rival: None,
+        supporter: false,
     };
     assert!(top.check().is_ok());
     assert_eq!(
@@ -106,6 +108,7 @@ fn the_own_points_in_the_design_round_trip() {
         account: account(0, 0, 0, 0, Some(500)),
         fighters: vec![],
         rival: None,
+        supporter: false,
     };
     assert!(nobody.check().is_ok());
     assert_eq!(
@@ -233,6 +236,7 @@ fn an_account_is_checked_against_its_own_counts_and_frame() {
         account: account(4, 5, 0, 0, Some(500)),
         fighters: vec![],
         rival: None,
+        supporter: false,
     };
     assert_eq!(bad.check(), Err(Error::InvalidField("wins")));
 }
@@ -244,6 +248,7 @@ fn own_fighters_are_ascending_unique_and_at_most_44() {
         account: account(1, 0, 0, 0, Some(500)),
         fighters: ids.iter().copied().map(at).collect(),
         rival: None,
+        supporter: false,
     };
     assert!(counted(&[0, 1, 43]).check().is_ok());
     let all: Vec<u8> = (0..FIGHTERS).collect();
@@ -279,6 +284,7 @@ fn the_most_played_opponent_rides_beside_the_account_and_is_optional() {
         account: account(9, 4, 0, 0, Some(500)),
         fighters: vec![],
         rival,
+        supporter: false,
     };
     let with = counted(Some(rival.clone()));
     assert!(with.check().is_ok());
@@ -337,6 +343,7 @@ fn a_most_played_opponent_is_checked() {
         account: account(9, 4, 0, 0, Some(500)),
         fighters: vec![],
         rival: Some(rival),
+        supporter: false,
     };
     assert!(counted(good.clone()).check().is_ok());
     let refused = [
@@ -417,6 +424,29 @@ fn a_most_played_opponent_is_checked() {
         .check()
         .is_ok()
     );
+}
+
+#[test]
+fn the_supporter_mark_rides_beside_the_account_only_when_true() {
+    let counted = |supporter| OwnLevels::Counted {
+        account: account(1, 0, 0, 0, Some(500)),
+        fighters: vec![],
+        rival: None,
+        supporter,
+    };
+    let marked = counted(true);
+    assert!(marked.check().is_ok());
+    let wire = serde_json::to_value(&marked).unwrap();
+    assert_eq!(wire["supporter"], json!(true));
+    assert_eq!(read::<OwnLevels>(&wire), marked);
+    // Not a supporter writes nothing; an answer without it, as an older
+    // bridge sends, or saying false, reads as not a supporter.
+    let plain = serde_json::to_value(counted(false)).unwrap();
+    assert!(plain.get("supporter").is_none());
+    assert_eq!(read::<OwnLevels>(&plain), counted(false));
+    let mut said = wire;
+    said["supporter"] = json!(false);
+    assert_eq!(read::<OwnLevels>(&said), counted(false));
 }
 
 #[test]

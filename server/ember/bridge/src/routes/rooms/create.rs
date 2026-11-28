@@ -6,7 +6,10 @@ use ember_protocol::{
     EmberId, Error as ProtocolError,
     event::Kind,
     play::MAX_INVITATION,
-    rooms::{CreateRoom, INVALID_NAME, LIMIT_NETWORK, LIMIT_OWN_ROOM, NOT_LINKED, ROOM_LIMIT},
+    rooms::{
+        CreateRoom, INVALID_NAME, LIMIT_NETWORK, LIMIT_OWN_ROOM, NAME_REFUSED, NOT_LINKED,
+        ROOM_LIMIT,
+    },
 };
 use std::time::Duration;
 
@@ -19,6 +22,7 @@ use super::{
 use crate::{
     AppState,
     error::{ApiFailure, Result},
+    moderation::words,
     routes::ledger,
     util::random,
 };
@@ -61,6 +65,9 @@ pub async fn open(
     owner: Owner,
 ) -> Result<Room> {
     command.check().map_err(refusal)?;
+    if words::refused(&command.name) {
+        return Err(refuse(NAME_REFUSED));
+    }
     let room_id = hex(&random::<16>());
     let now = state.now();
     // The one reading of the requested policy: it is what the room row records

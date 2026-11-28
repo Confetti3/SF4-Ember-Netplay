@@ -5317,7 +5317,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Connect Discord for rated games"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Games count for your class and points only with a Discord account connected. You can still play without one."
+msgstr "Public rooms need a Discord account connected, and games count for your class and points only with one."
 
 msgid "public.loading"
 msgstr "Loading rooms..."
@@ -9833,3 +9833,138 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Ember supporter"
+
+msgid "card.about_supporter"
+msgstr "{0} · Ember supporter"
+
+msgid "conduct.title"
+msgstr "Code of conduct"
+
+msgid "conduct.intro"
+msgstr "Before you play in public rooms"
+
+msgid "conduct.intro_detail"
+msgstr "Public rooms are open to everyone. To play in them, accept Ember's code of conduct. It covers everything you write and show: chat, your name and room names."
+
+msgid "conduct.respect"
+msgstr "Respect other players"
+
+msgid "conduct.respect_detail"
+msgstr "No hate speech, slurs, harassment, threats or sexual content. Do not target anyone for who they are."
+
+msgid "conduct.fair"
+msgstr "Play fair"
+
+msgid "conduct.fair_detail"
+msgstr "No cheating, no tampering with Ember or the game, and no abusing bugs to ruin other players' games."
+
+msgid "conduct.spam"
+msgstr "Keep it clean"
+
+msgid "conduct.spam_detail"
+msgstr "No spam or advertising, and do not pretend to be another player or a moderator."
+
+msgid "conduct.consequences"
+msgstr "If you break it"
+
+msgid "conduct.consequences_detail"
+msgstr "Ember's moderators act on what they see and what players report. Depending on what happened:\n\nWarning: you read it and acknowledge it before your next public room.\nMute: you can still play, but you cannot chat or create rooms, and others see your Steam name.\nTimeout: no public rooms for a while.\nBan: no public rooms.\n\nCases apply to the accounts you connected, not just your Ember ID."
+
+msgid "conduct.accept"
+msgstr "Accept"
+
+msgid "conduct.accept_detail"
+msgstr "Accept the code of conduct and continue. You are asked again only when it changes."
+
+msgid "conduct.later"
+msgstr "Not now"
+
+msgid "conduct.later_detail"
+msgstr "Public rooms stay closed until you accept. Private rooms are not affected."
+
+msgid "moderation.title"
+msgstr "Moderation"
+
+msgid "moderation.warning_title"
+msgstr "Warning from a moderator"
+
+msgid "moderation.mute_title"
+msgstr "You are muted"
+
+msgid "moderation.timeout_title"
+msgstr "You are timed out"
+
+msgid "moderation.ban_title"
+msgstr "You are banned from public rooms"
+
+msgid "moderation.reason"
+msgstr "Moderator's reason"
+
+msgid "moderation.warning_detail"
+msgstr "Read the reason, then acknowledge it to play in public rooms again. Breaking the code of conduct again can lead to a mute, a timeout or a ban."
+
+msgid "moderation.mute_detail"
+msgstr "You can join public rooms and play, but you cannot chat or create rooms, and others see your Steam name."
+
+msgid "moderation.timeout_detail"
+msgstr "You cannot join or create public rooms until the timeout ends. Private rooms are not affected."
+
+msgid "moderation.ban_detail"
+msgstr "You cannot join or create public rooms. Private rooms are not affected."
+
+msgid "moderation.ends"
+msgstr "Ends"
+
+msgid "moderation.ends_detail"
+msgstr "In your PC's time."
+
+msgid "moderation.never_ends"
+msgstr "Not set to end"
+
+msgid "moderation.appeal"
+msgstr "Think this is wrong?"
+
+msgid "moderation.appeal_detail"
+msgstr "Ask a moderator on Ember's Discord server to review the case."
+
+msgid "moderation.acknowledge"
+msgstr "I understand"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Acknowledge the warning and continue to the room."
+
+msgid "moderation.later_detail"
+msgstr "Leave without acknowledging. Public rooms stay closed until you do."
+
+msgid "moderation.back_detail"
+msgstr "Return to public rooms."
+
+msgid "moderation.reading"
+msgstr "Checking your standing..."
+
+msgid "moderation.saving"
+msgstr "Saving..."
+
+msgid "public.failure.conduct_required"
+msgstr "Accept the code of conduct in Public rooms first."
+
+msgid "public.failure.warning_pending"
+msgstr "A moderator's warning is waiting for you. Open Public rooms to read it."
+
+msgid "public.failure.sanctioned"
+msgstr "A moderator's case keeps you out of public rooms. Open Public rooms to see why."
+
+msgid "public.failure.discord_required"
+msgstr "Public rooms need a Discord account connected. Connect Discord in Settings first."
+
+msgid "public.failure.discord_too_new"
+msgstr "Your Discord account is too new for public rooms. Try again in a few days."
+
+msgid "public.failure.name_refused"
+msgstr "That room name is not allowed. Choose another one."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "This room service does not support moderation yet."

@@ -53,7 +53,7 @@ function stepError(text) {
 }
 
 function show(page) {
-  for (const id of ["signed-out", "home", "wizard"]) $(id).hidden = id !== page;
+  for (const id of ["signed-out", "home", "wizard", "moderation"]) $(id).hidden = id !== page;
   $("sign-out").hidden = page === "signed-out";
 }
 
@@ -716,8 +716,10 @@ $("new-tournament").addEventListener("click", () => open(null));
 $("sign-out").addEventListener("click", async () => {
   await api("POST", "/web/sign-out").catch(() => {});
   desk.session = null;
+  $("moderation-open").hidden = true;
   signedOut();
 });
+wireModeration();
 
 async function start() {
   clearInterval(device.timer);
@@ -734,6 +736,7 @@ async function start() {
     return location.replace(back);
   }
   desk.accounts = (await api("GET", "/web/accounts").catch(() => ({ sites: [] }))).sites;
+  offerModeration();
   home().catch((error) => toast(error.message));
 }
 

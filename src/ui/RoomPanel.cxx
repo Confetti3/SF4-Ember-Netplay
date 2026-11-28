@@ -767,6 +767,8 @@ MemberCardView ApplicationShell::RoomMemberCard(const ShellView& v,const MenuEnt
  const auto* m=id?Member(v.room,*id):nullptr;if(!m)return card;
  const auto tag=MemberTag(v,*m);
  card.id=e.id;card.name=m->name;card.label=e.label;card.link=*tag.link;card.marks=tag.marks;card.latency=tag.ping;
+ // The member list is the one tag that shows a supporter's heart, when it fits (the table cards and cabinets do not).
+ card.marks.supporter=SupporterOf(v,*m);
  card.mainFighter=m->id==v.room.localMember?v.preferences.mainFighter:m->mainFighter;
  card.points=PointsOf(v,*m,card.mainFighter);
  const auto status=MemberStatusText(v.room,*m,false,true);

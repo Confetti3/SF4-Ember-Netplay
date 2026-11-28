@@ -49,6 +49,9 @@ std::optional<std::vector<Assignment>> DecodeAssignments(const nlohmann::json& d
 // A room_list answer's rooms, and a room_create or room_ticket answer's admission.
 std::optional<netplay::publicrooms::RoomList> DecodeRoomList(const nlohmann::json& data);
 std::optional<netplay::publicrooms::Admission> DecodeAdmission(const nlohmann::json& data);
+// A moderation_standing answer: the player's cases in force. A field a newer
+// bridge adds is ignored, as ember_protocol::moderation::Standing says.
+std::optional<netplay::moderation::Standing> DecodeModerationStanding(const nlohmann::json& data);
 
 // A ranking_standing or ranking_choose answer's standing, and a ranking_board answer's board.
 std::optional<netplay::rankings::Standing> DecodeStanding(const nlohmann::json& data);
