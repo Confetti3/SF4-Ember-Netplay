@@ -93,6 +93,10 @@ button.wd-card:hover { border-color: var(--ember); }
 .card-row { display: flex; align-items: center; gap: 12px; }
 .card-row > :first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .name { font-weight: 600; overflow-wrap: anywhere; }
+.mod-room { padding: 12px 0; border-top: 1px solid var(--line); }
+.mod-room:first-child { border-top: 0; }
+.mod-id { overflow-wrap: anywhere; }
+.mod-room-actions { display: flex; gap: 12px; flex: none; }
 .small { font-size: 14px; color: var(--muted); }
 .ok { color: var(--success); }
 .wait { color: var(--pending); }

@@ -120,14 +120,17 @@ async function loadRooms() {
   const now = Math.floor(Date.now() / 1000);
   const box = $("mod-rooms");
   fill(box, rooms.length ? rooms.map((room) => {
-    return el("div", { class: "card-row" },
-      el("div", {}, el("b", {}, room.name), room.host_name ? " · " + room.host_name : ""),
-      el("div", { class: "small" }, room.members + " in room · opened " + ago(room.created_at, now)),
-      el("div", { class: "small" }, room.creator),
-      el("div", { class: "wd-row" },
+    const owner = room.host_name ? room.host_name + " (" + room.creator + ")" : room.creator;
+    return el("div", { class: "card-row mod-room" },
+      el("div", {},
+        el("div", { class: "name" }, room.name),
+        el("div", {}, "Owner: ", el("b", {}, room.host_name || room.creator)),
+        room.host_name ? el("div", { class: "small mod-id" }, room.creator) : null,
+        el("div", { class: "small" }, room.members + " in room · opened " + ago(room.created_at, now))),
+      el("div", { class: "mod-room-actions" },
+        el("button", { type: "button", class: "wd-btn", onclick: () => lookUp(room.creator, room.room_id) }, "Look up owner"),
         el("button", { type: "button", class: "wd-btn danger", disabled: !canChange(),
-          onclick: () => askReason("Close " + room.name, "Why it is closed (moderators only)", (reason) => api("POST", "/v1/moderation/rooms/" + encodeURIComponent(room.room_id) + "/close", { reason }).then(() => { toast("Room closed.", true); loadRooms(); lookUp(room.creator, room.room_id); })) }, "Close room"),
-        el("button", { type: "button", class: "wd-btn", onclick: () => lookUp(room.creator, room.room_id) }, "Player")));
+          onclick: () => askReason("Close room " + room.name + " (owner " + owner + ")", "Why it is closed (moderators only)", (reason) => api("POST", "/v1/moderation/rooms/" + encodeURIComponent(room.room_id) + "/close", { reason }).then(() => { toast("Room closed.", true); loadRooms(); lookUp(room.creator, room.room_id); })) }, "Close room")));
   }) : [el("p", { class: "note" }, "No public rooms are open.")]);
 }
 
