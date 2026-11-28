@@ -171,7 +171,7 @@ void SetViewJourney() {
  Journey j;OpenArchive(j);
  const auto game2=InSet(1800000500,"emt_a"),game1=InSet(1800000300,"emt_a"),game0=InSet(1800000100,"emt_a");
  Hear(j,{},ListedGames({game2,game1,game0}));
- j.h.Pick("archive:emt_a","archive-games");j.h.Frame(0,2);
+ PickChoice(j,"archive:emt_a",0);j.h.Frame(0,2);
  Check(j.h.shell.Navigation().Screen()=="replay-archive-set","Pick a game did not open the set's games");
  std::string ids;for(const auto& row:j.rows)ids+=" "+row.id;
  Check(ids==" archive-set-watch archive-game:0 archive-game:1 archive-game:2",("The set's games are not Watch set and each game in the order played:"+ids).c_str());
