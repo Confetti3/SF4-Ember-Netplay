@@ -165,7 +165,8 @@ void SetWatchJourney() {
  auto first=last;first.path=std::filesystem::u8path("C:\\r\\s1.emberreplay");first.time=5800;
  List(h,{last,first});h.view.replays.ready=true;
  h.Screen("replay-sets");
- auto sent=h.actions.size();h.Pick("set:C:\\r\\s2.emberreplay","set-watch");
+ // A set's card lays its choices out in a row: Watch set is the one after Pick a game.
+ auto sent=h.actions.size();h.Choose("set:C:\\r\\s2.emberreplay");h.Press(MenuInput::Right);h.Press(MenuInput::Select);
  Check(h.actions.size()==sent+1&&Is<commands::Replay>(h.actions.back(),[](const commands::Replay& r){return r.replay.mode==replay::Mode::Watch&&r.replay.path=="C:\\r\\s1.emberreplay";}),"Watch set did not play the set's first game");
  h.Screen("replays");sent=h.actions.size();h.Choose("set-next");
  Check(h.actions.size()==sent+1&&Is<commands::Replay>(h.actions.back(),[](const commands::Replay& r){return r.replay.mode==replay::Mode::Watch&&r.replay.path=="C:\\r\\s2.emberreplay";}),"Next game did not play the set's second game");
