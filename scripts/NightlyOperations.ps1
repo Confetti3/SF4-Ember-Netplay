@@ -173,6 +173,24 @@ function Invoke-NightlyLinuxBuild([string]$ScriptPath, [string]$Revision, [strin
         (ConvertTo-NightlyWslPath $ArchivePath), (ConvertTo-NightlyWslPath $ArtifactsPath)) 'Nightly Linux build or libc dependency check failed.'
 }
 
+# Builds $Revision on the Linux build PC (docs/release/LAPTOP_BUILD.md) with its compiler cache, in its publish
+# checkout $RemoteSource. The revision must be pushed: the checkout fetches through the build PC's clone of GitHub.
+# The workspace's build-target.json goes beside the checkout first, because the import compares fingerprints that
+# include it. ram-lock frees the build PC's local model for the build's length.
+function Invoke-NightlyBuildPcBuild([string]$WorkspaceRoot, [string]$BuildHost, [string]$RemoteSource, [string]$Revision, [string]$EmberService) {
+    $remoteRoot = $RemoteSource.Substring(0, $RemoteSource.LastIndexOf('/'))
+    $log = "$remoteRoot/logs/nightly-$Revision.log"
+    Invoke-NightlyCommand scp @('-q', '-o', 'BatchMode=yes', (Join-Path $WorkspaceRoot 'build-target.json'), "${BuildHost}:$remoteRoot/build-target.json") `
+        'Could not copy build-target.json to the build PC.' | Out-Null
+    $sync = "git -C ~/sf4/sf4-current fetch -q origin && git -C '$RemoteSource' fetch -q origin refs/remotes/origin/nightly && " +
+        "git -C '$RemoteSource' checkout -q nightly && git -C '$RemoteSource' merge -q --ff-only $Revision"
+    Invoke-NightlyCommand ssh @('-o', 'BatchMode=yes', $BuildHost, $sync) "The build PC's checkout cannot fast-forward to $Revision; push nightly first." | Out-Host
+    Write-Host "Building $Revision on $BuildHost; log ${BuildHost}:$log"
+    $build = "SF4_PUBLISH_CHECKOUT='$(Split-Path $RemoteSource -Leaf)' ~/ai/ram-lock run 'Nightly publish build' -- " +
+        "'$remoteRoot/build.sh' '$log' -CompilerCache -Symbols -EmberService '$EmberService' && grep -q '^BUILD-CURRENT EXIT 0 ' '$log'"
+    Invoke-NightlyCommand ssh @('-o', 'BatchMode=yes', $BuildHost, $build) "The build PC's build or tests failed; see ${BuildHost}:$log." | Out-Host
+}
+
 function Assert-NightlyCleanHead([string]$SourceRoot, [string]$Revision = '', [string]$Subject = 'Nightly') {
     $dirty = @(Invoke-NightlyCommand git @('-C', $SourceRoot, 'status', '--porcelain', '--untracked-files=all') 'Could not check worktree cleanliness.')
     if ($dirty.Count) { throw "$Subject requires committed source and no untracked non-ignored files:`n$($dirty -join "`n")" }

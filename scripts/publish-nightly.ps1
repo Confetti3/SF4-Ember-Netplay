@@ -1,8 +1,10 @@
 #Requires -Version 7
-# Build and publish the designated Nightly checkout on the Windows build PC.
+# Build and publish the designated Nightly checkout. The build runs here, or with -BuildHost on the Linux build PC
+# with its compiler cache (docs/release/LAPTOP_BUILD.md) and is then imported; packaging and upload run here.
 param([switch]$WhatIf, [switch]$Local, [switch]$Force, [switch]$SkipRoomHosts,
       [string]$VisualStudioPath = $env:SF4E_VISUAL_STUDIO_PATH,
-      [string]$DiscordSdkArchive = $env:SF4E_DISCORD_SDK_ARCHIVE)
+      [string]$DiscordSdkArchive = $env:SF4E_DISCORD_SDK_ARCHIVE,
+      [string]$BuildHost = '', [string]$RemoteSource = '/mnt/games/sf4-publish/sf4-nightly')
 $ErrorActionPreference = 'Stop'
 # Check native exits explicitly, including the optional server1 SSH probe.
 $PSNativeCommandUseErrorActionPreference = $false
@@ -21,9 +23,16 @@ $operations = @{
     Now = { [DateTime]::UtcNow }
     ToolPaths = { param($SourceRoot, $VisualStudio) Get-EmberToolPaths $SourceRoot $VisualStudio '' }
     # $EmberService is build-target.json's channels.nightly.emberService (Invoke-NightlyPublish refuses a run without it).
+    # -BuildHost builds on the Linux build PC and imports the result; packaging and upload stay here either way.
     Build = {
         param($VisualStudio, $DiscordSdk, $EmberService)
-        & (Join-Path $PSScriptRoot 'build-current.ps1') -Symbols -VisualStudioPath $VisualStudio -DiscordSdkArchive $DiscordSdk -EmberService $EmberService
+        if ($BuildHost) {
+            $revision = Assert-NightlyCleanHead $checkoutRoot
+            Invoke-NightlyBuildPcBuild (Split-Path $checkoutRoot -Parent) $BuildHost $RemoteSource $revision $EmberService
+            & (Join-Path $PSScriptRoot 'import-build.ps1') -BuildHost $BuildHost -RemoteSource $RemoteSource -ReplaceBuildTree
+        } else {
+            & (Join-Path $PSScriptRoot 'build-current.ps1') -Symbols -VisualStudioPath $VisualStudio -DiscordSdkArchive $DiscordSdk -EmberService $EmberService
+        }
     }
     Package = { param($OutDir, $Label) New-EmberPackage -OutDir $OutDir -VersionLabel $Label }
     Installer = {

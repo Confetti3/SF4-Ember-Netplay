@@ -12,6 +12,12 @@ have been built this way since 0.1.2 (its `docs/release/PUBLISHING.md`, "The bui
 | Import, Windows-only tests | Windows PC | `scripts/import-build.ps1 -BuildHost <host> -RemoteSource <checkout>` (a few minutes, no compile) |
 | Package, installer, upload | Windows PC | `scripts/github-release.ps1` (Stable) or `publish-nightly.ps1` (Nightly), unchanged |
 
+`publish-nightly.ps1 -BuildHost laptop` does all three in one run. It moves the build PC's Nightly publish checkout
+(`/mnt/games/sf4-publish/sf4-nightly`, `-RemoteSource`) to the commit being published, which must be pushed. It
+copies the workspace's `build-target.json` beside that checkout and builds there with `-CompilerCache -Symbols`
+under `ram-lock`. It then imports the build and packages it here. The build log is
+`/mnt/games/sf4-publish/logs/nightly-<commit>.log`.
+
 ## The build PC
 
 `build-current.ps1` on Linux is the cross build. clang-cl, lld-link, llvm-lib, llvm-rc and llvm-mt compile against
