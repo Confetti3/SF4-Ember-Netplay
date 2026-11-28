@@ -2,7 +2,9 @@
 
 #include <imgui.h>
 #include <algorithm>
+#include <iterator>
 #include <string>
+#include <utility>
 
 #include "GameMenu.hxx"
 #include "MenuDialogs.hxx"
@@ -37,11 +39,10 @@ MenuEntry Choice(const char* id, const char* label, const char* detail, const ch
     return row;
 }
 // Left and Right through a choice's values, held at either end.
-template <class Choice>
-Choice Stepped(Choice now, int delta, Choice last) {
-    const int to = (std::max)(0, (std::min)(static_cast<int>(last), static_cast<int>(now) + delta));
-    return static_cast<Choice>(to);
-}
+int Stepped(int now, int delta, int last) { return (std::max)(0, (std::min)(last, now + delta)); }
+// The rows of the four choices, by the choice they set.
+const std::pair<const char*, music::Setting> SettingRows[] = {{"music-menu", music::Setting::Menu}, {"music-match", music::Setting::Match},
+    {"music-rematch", music::Setting::Rematch}, {"music-mods", music::Setting::Mods}};
 }
 
 MenuNavigation& MusicNavigation() { return musicMenu.navigation; }
@@ -148,46 +149,32 @@ std::vector<MenuEntry> MusicSettingRows(const MusicView& v) {
 }
 
 bool MusicAct(const MusicView& v, const MusicSend& send, const MenuAction& a, MenuNavigation& nav) {
-    auto sent = [&](music::Request request) { if (send) send(request); };
-    // One change of the choices, applied by the game side to the choices it holds.
-    auto change = [&](music::Setting setting, int value, music::TrackId track) {
-        music::Request request;
-        request.setting = setting; request.value = value; request.track = track;
-        sent(request);
-    };
+    auto sent = [&](const music::Request& request) { if (send) send(request); };
     if (a.kind == MenuAction::Activate && (a.id == "music-library" || a.id == "music-mix")) { nav.Push(a.id == "music-mix" ? MusicMixScreen : MusicLibraryScreen); return true; }
-    if (a.kind == MenuAction::Activate && (a.id == "music-folder" || a.id == "music-open-folder" || a.id == "music-rescan")) {
-        music::Request folder;
-        folder.ask = a.id == "music-folder" ? music::Ask::PickFolder : a.id == "music-open-folder" ? music::Ask::OpenFolder : music::Ask::Rescan;
-        sent(folder);
+    if (a.kind == MenuAction::Activate && a.id == "music-folder") { sent(music::PickFolder{}); return true; }
+    if (a.kind == MenuAction::Activate && (a.id == "music-open-folder" || a.id == "music-rescan")) {
+        sent(a.id == "music-open-folder" ? music::Button::OpenFolder : music::Button::Rescan);
         return true;
     }
     if (a.kind == MenuAction::Activate && (a.id == "previous" || a.id == "next" || a.id == "pause")) {
-        music::Request button;
-        button.ask = a.id == "previous" ? music::Ask::Previous : a.id == "next" ? music::Ask::Next : v.status.paused ? music::Ask::Play : music::Ask::Pause;
-        sent(button);
+        sent(a.id == "previous" ? music::Button::Previous : a.id == "next" ? music::Button::Next : v.status.paused ? music::Button::Play : music::Button::Pause);
         return true;
     }
     if (a.kind == MenuAction::Adjust && a.id == "volume") {
         if (v.status.volume < 0) return true;
-        music::Request volume;
-        volume.ask = music::Ask::Volume;
-        volume.level = music::SteppedLevel(v.status.volume, a.delta);
-        if (volume.level != v.status.volume) sent(volume);
+        const int level = music::SteppedLevel(v.status.volume, a.delta);
+        if (level != v.status.volume) sent(music::Volume{level});
         return true;
     }
     if (a.kind == MenuAction::Adjust) {
-        const auto& c = v.choices;
-        const auto step = [&](music::Setting setting, auto now, auto last) {
-            const auto to = Stepped(now, a.delta, last);
-            if (to != now) change(setting, static_cast<int>(to), music::TrackId());
-            return true;
-        };
-        if (a.id == "music-match") return step(music::Setting::Match, c.match, music::MatchMusic::Random);
-        if (a.id == "music-rematch") return step(music::Setting::Rematch, c.rematch, music::Rematch::SameTrack);
-        if (a.id == "music-mods") return step(music::Setting::Mods, c.mods, music::ModMusic::Game);
-        if (a.id == "music-menu") return step(music::Setting::Menu, c.menu, music::MenuMusic::Mix);
-        return false;
+        // One change of the choices, applied by the game side to the choices it holds.
+        const auto* row = std::find_if(std::begin(SettingRows), std::end(SettingRows), [&](const auto& one) { return a.id == one.first; });
+        if (row == std::end(SettingRows)) return false;
+        const music::Setting setting = row->second;
+        const int now = v.choices.Get(setting);
+        const int to = Stepped(now, a.delta, music::Settings[static_cast<int>(setting)].last);
+        if (to != now) sent(music::Change{setting, to});
+        return true;
     }
     if (a.kind == MenuAction::Chosen) {
         const auto at = RowKey<int>(a.id, "music-track-");
@@ -197,8 +184,8 @@ bool MusicAct(const MusicView& v, const MusicSend& send, const MenuAction& a, Me
         if (at && *at >= 0 && static_cast<std::size_t>(*at) < v.status.installed.size()) track = v.status.installed[static_cast<std::size_t>(*at)];
         else if (gone && *gone >= 0 && static_cast<std::size_t>(*gone) < missing.size()) track = missing[static_cast<std::size_t>(*gone)];
         else return false;
-        if (a.text == "mix") change(music::Setting::Mix, 0, track);
-        else if (a.text == "next") { music::Request next; next.ask = music::Ask::PlayNext; next.track = track; sent(next); }
+        if (a.text == "mix") sent(music::ToggleMix{track});
+        else if (a.text == "next") sent(music::PlayNext{track});
         return true;
     }
     return false;

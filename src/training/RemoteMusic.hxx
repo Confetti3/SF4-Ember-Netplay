@@ -8,6 +8,7 @@
 
 #include "../common/JsonField.hxx"
 #include "../common/MusicPlan.hxx"
+#include "../common/MusicRequest.hxx"
 #include "../common/MusicVolume.hxx"
 #include "../netplay/MusicChoicesJson.hxx"
 
@@ -47,31 +48,33 @@ inline bool ReadMusicOrder(const nlohmann::json& body, music::Request& request, 
         return number ? music::TrackFrom(*number) : own ? music::OwnTrack(*own) : music::TrackId();
     };
     if (const auto change = JsonField<std::string>(body, "change")) {
-        const std::pair<const char*, music::Setting> settings[] = {{"menuMusic", music::Setting::Menu}, {"matchMusic", music::Setting::Match},
-            {"rematchMusic", music::Setting::Rematch}, {"stageModMusic", music::Setting::Mods}, {"musicMix", music::Setting::Mix}};
-        const auto* found = std::find_if(std::begin(settings), std::end(settings), [&](const auto& one) { return *change == one.first; });
-        if (found == std::end(settings)) { error = "no such choice"; return false; }
-        request.setting = found->second;
-        if (request.setting == music::Setting::Mix) request.track = track();
-        else request.value = JsonField<int>(body, "value").value_or(-1);
         music::Choices check;
-        if (!music::Apply(request, check)) { error = "no such value"; return false; }
+        if (*change == music::MixKey) {
+            const music::ToggleMix mix{track()};
+            if (!music::Apply(mix, check)) { error = "no such value"; return false; }
+            request = mix;
+            return true;
+        }
+        const auto* found = std::find_if(std::begin(music::Settings), std::end(music::Settings), [&](const music::SettingInfo& one) { return *change == one.key; });
+        if (found == std::end(music::Settings)) { error = "no such choice"; return false; }
+        const music::Change set{found->setting, JsonField<int>(body, "value").value_or(-1)};
+        if (!music::Apply(set, check)) { error = "no such value"; return false; }
+        request = set;
         return true;
     }
     const std::string what = JsonField<std::string>(body, "ask").value_or(std::string());
-    if (what == "pause") request.ask = music::Ask::Pause;
-    else if (what == "play") request.ask = music::Ask::Play;
-    else if (what == "next") request.ask = music::Ask::Next;
-    else if (what == "previous") request.ask = music::Ask::Previous;
+    const std::pair<const char*, music::Button> buttons[] = {{"pause", music::Button::Pause}, {"play", music::Button::Play},
+        {"next", music::Button::Next}, {"previous", music::Button::Previous}};
+    const auto* button = std::find_if(std::begin(buttons), std::end(buttons), [&](const auto& one) { return what == one.first; });
+    if (button != std::end(buttons)) request = button->second;
     else if (what == "playNext") {
-        request.ask = music::Ask::PlayNext;
-        request.track = track();
-        if (request.track == music::TrackId()) { error = "no such track"; return false; }
+        const music::PlayNext next{track()};
+        if (next.track == music::TrackId()) { error = "no such track"; return false; }
+        request = next;
     } else if (what == "volume") {
         const auto level = JsonField<int>(body, "level");
         if (!level || *level < 0 || *level > music::TopVolumeLevel) { error = "no such level"; return false; }
-        request.ask = music::Ask::Volume;
-        request.level = *level;
+        request = music::Volume{*level};
     } else { error = "unknown ask"; return false; }
     return true;
 }

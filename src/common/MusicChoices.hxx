@@ -22,6 +22,20 @@ enum class Rematch : unsigned char { NewTrack, SameTrack };
 // A stage mod that brings its own music: play it, or the game's track of the
 // stage it stands in for.
 enum class ModMusic : unsigned char { Mod, Game };
+// Which of the four choices a change sets.
+enum class Setting : unsigned char { Menu, Match, Rematch, Mods };
+// Each choice, in Setting's order: where it is saved (the netplay section) and
+// how the phone names it, and its last value.
+struct SettingInfo { Setting setting; const char* key; int last; };
+constexpr SettingInfo Settings[] = {
+    {Setting::Menu, "menuMusic", static_cast<int>(MenuMusic::Mix)},
+    {Setting::Match, "matchMusic", static_cast<int>(MatchMusic::Random)},
+    {Setting::Rematch, "rematchMusic", static_cast<int>(Rematch::SameTrack)},
+    {Setting::Mods, "stageModMusic", static_cast<int>(ModMusic::Game)},
+};
+static_assert(Settings[1].setting == Setting::Match && Settings[3].setting == Setting::Mods, "Settings follows Setting's order");
+// My mix, saved and named by the phone as one more choice.
+constexpr const char* MixKey = "musicMix";
 
 struct Choices {
     // Endless lobby music was on by default before there was a choice.
@@ -36,9 +50,29 @@ struct Choices {
     std::string folder;
 
     bool Valid() const {
-        if (menu > MenuMusic::Mix || match > MatchMusic::Random || rematch > Rematch::SameTrack || mods > ModMusic::Game) return false;
+        for (const auto& s : Settings) if (Get(s.setting) > s.last) return false;
         for (std::size_t i = 0; i < mix.size(); ++i)
             if ((!Find(mix[i]) && !mix[i].IsOwn()) || std::find(mix.begin(), mix.begin() + i, mix[i]) != mix.begin() + i) return false;
+        return true;
+    }
+    int Get(Setting setting) const {
+        switch (setting) {
+        case Setting::Menu: return static_cast<int>(menu);
+        case Setting::Match: return static_cast<int>(match);
+        case Setting::Rematch: return static_cast<int>(rematch);
+        case Setting::Mods: return static_cast<int>(mods);
+        }
+        return -1;
+    }
+    // One choice set; false, and nothing changed, for a value not among its choices.
+    bool Set(Setting setting, int value) {
+        if (value < 0 || value > Settings[static_cast<int>(setting)].last) return false;
+        switch (setting) {
+        case Setting::Menu: menu = static_cast<MenuMusic>(value); break;
+        case Setting::Match: match = static_cast<MatchMusic>(value); break;
+        case Setting::Rematch: rematch = static_cast<Rematch>(value); break;
+        case Setting::Mods: mods = static_cast<ModMusic>(value); break;
+        }
         return true;
     }
     bool InMix(const TrackId& track) const { return std::find(mix.begin(), mix.end(), track) != mix.end(); }
@@ -53,40 +87,5 @@ struct Choices {
     }
     bool operator!=(const Choices& other) const { return !(*this == other); }
 };
-
-// What the music player (Settings, the F12 panel, the phone) asks of the
-// game (commands::Music): one change of the choices, one of its buttons, a
-// track of the library to play next, for the own music folder: pick it,
-// open it in Explorer, read it again; or a level of the game's music volume
-// (MusicVolume.hxx).
-// The folder itself is set only by the folder picker's answer.
-enum class Ask : unsigned char { Change, Pause, Play, Next, Previous, PlayNext, PickFolder, OpenFolder, Rescan, Volume };
-// Which choice a Change sets: one of the four to `value`, or `track` added to
-// My mix or taken out.
-enum class Setting : unsigned char { Menu, Match, Rematch, Mods, Mix };
-struct Request {
-    Ask ask = Ask::Change;
-    // With Change.
-    Setting setting = Setting::Menu;
-    int value = 0;
-    // With Change of My mix, and with PlayNext.
-    TrackId track;
-    // With Volume: 0..9.
-    int level = 0;
-};
-// A Change applied to the choices as they are now, so two senders never
-// write over each other's. False for anything out of range.
-inline bool Apply(const Request& request, Choices& choices) {
-    if (request.ask != Ask::Change) return false;
-    const int v = request.value;
-    switch (request.setting) {
-    case Setting::Menu: if (v < 0 || v > static_cast<int>(MenuMusic::Mix)) return false; choices.menu = static_cast<MenuMusic>(v); return true;
-    case Setting::Match: if (v < 0 || v > static_cast<int>(MatchMusic::Random)) return false; choices.match = static_cast<MatchMusic>(v); return true;
-    case Setting::Rematch: if (v < 0 || v > static_cast<int>(Rematch::SameTrack)) return false; choices.rematch = static_cast<Rematch>(v); return true;
-    case Setting::Mods: if (v < 0 || v > static_cast<int>(ModMusic::Game)) return false; choices.mods = static_cast<ModMusic>(v); return true;
-    case Setting::Mix: if (!Find(request.track) && !request.track.IsOwn()) return false; choices.ToggleMix(request.track); return true;
-    }
-    return false;
-}
 
 } }

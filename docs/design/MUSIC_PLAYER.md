@@ -84,8 +84,8 @@ read their answers.
   request queue, handled on the game thread's tick, never from a GGPO callback
   or a re-simulated frame. Only that handler writes the music choices; a save
   of the other settings keeps the game thread's. A sender asks for one change
-  (`music::Setting`: Menu music, Match music, Rematch, Stage mods' music to a
-  value, or a track into or out of My mix), applied to the choices the PC
+  (`music::Change`: Menu music, Match music, Rematch, Stage mods' music to a
+  value; or `music::ToggleMix`: a track into or out of My mix), applied to the choices the PC
   holds then, so a phone page loaded earlier never writes over them. The
   music folder is set only by the folder picker's answer, and Open folder
   opens Explorer on it only when it is a folder.

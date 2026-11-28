@@ -9,6 +9,7 @@
 #include "../common/ControllerRequest.hxx"
 #include "ArchiveCommands.hxx"
 #include "../common/FighterCatalog.hxx"
+#include "../common/MusicRequest.hxx"
 #include "../common/ReplayRequest.hxx"
 #include "../common/StageCatalog.hxx"
 #include "../common/SteamId.hxx"
@@ -157,8 +158,8 @@ struct Pad { netplay::Generation generation; gamepads::ControllerRequest padActi
 // (netplay::RoomSettingsOpen), watching a game included.
 struct RoomSettings { netplay::Generation generation; netplay::PlayerPreferences preferences; };
 struct Input { netplay::Generation generation; input::Action inputAction = input::Action::Cancel; };
-// What the music player asks (music::Request): its choices to save, or one of
-// its buttons. Local only and never sent; no room generation applies, and a
+// What the music player asks (music::Request): a change of its choices, or one
+// of its buttons. Local only and never sent; no room generation applies, and a
 // room locks none of it.
 struct Music { music::Request music; };
 struct Service {

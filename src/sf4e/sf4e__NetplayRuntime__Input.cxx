@@ -255,18 +255,24 @@ void SaveMusicChoices(const music::Choices& choices) {
     runtime->EditPreferences() = std::move(preferences);
     Music::Use(runtime->preferences.music);
 }
-}
-
 // A change is applied to the choices this PC holds now, so a stale sender
 // changes only what it asked for. The folder is not one of them: only the
 // folder picker's answer sets it (TickMusic).
-void HandleMusicRequest(const music::Request& request) {
+struct MusicHandler {
+    template <class Edit>
+    void operator()(const Edit& edit) const {
+        auto choices = runtime->preferences.music;
+        if (music::Apply(edit, choices)) SaveMusicChoices(choices);
+    }
     // Refused in exclusive full screen or with a picker open: said as a refused replay picker is.
-    if (request.ask == music::Ask::PickFolder) { if (!runtime->services.FolderPicker().Open(Music::Read().folder)) runtime->error = loc::T("runtime.operation_busy"); return; }
-    if (request.ask != music::Ask::Change) { Music::Press(request); return; }
-    auto choices = runtime->preferences.music;
-    if (music::Apply(request, choices)) SaveMusicChoices(choices);
+    void operator()(music::PickFolder) const { if (!runtime->services.FolderPicker().Open(Music::Read().folder)) runtime->error = loc::T("runtime.operation_busy"); }
+    void operator()(music::Button button) const { Music::Press(button); }
+    void operator()(const music::PlayNext& next) const { Music::PlayNext(next); }
+    void operator()(const music::Volume& volume) const { Music::SetVolume(volume); }
+};
 }
+
+void HandleMusicRequest(const music::Request& request) { std::visit(MusicHandler{}, request); }
 
 void TickMusic() {
     const auto picked = runtime->services.FolderPicker().Take();

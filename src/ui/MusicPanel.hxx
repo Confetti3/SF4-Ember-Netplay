@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../common/MusicPlan.hxx"
+#include "../common/MusicRequest.hxx"
 #include "../common/MusicVolume.hxx"
 #include "MenuNavigation.hxx"
 

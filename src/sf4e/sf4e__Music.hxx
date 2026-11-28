@@ -1,5 +1,6 @@
 #pragma once
 #include "../common/MusicPlan.hxx"
+#include "../common/MusicRequest.hxx"
 
 // The music player on the game's side (docs/design/MUSIC_PLAYER.md): it has
 // the game play what music::Plan answers. The menus' music through the
@@ -24,7 +25,10 @@ void Use(const music::Choices& choices);
 // once (at the main menu, or as the menus load it again). In a battle no
 // rollback peer shares (Training, offline, a replay) they change its track
 // at once; in any other they choose the next battle's track.
-void Press(const music::Request& button);
+void Press(music::Button button);
+void PlayNext(const music::PlayNext& next);
+// The game's Options music level, set from the music controls. Game thread.
+void SetVolume(const music::Volume& volume);
 // Once per runtime tick, on the game thread: a menu change starts at the
 // main menu, a loaded bank plays, and a pause holds. `noPeer`: no rollback
 // peer and no watched match share the battle, so its track can change.

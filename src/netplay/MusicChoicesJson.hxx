@@ -12,26 +12,17 @@ namespace sf4e { namespace netplay {
 // loads it as Endless lobby music (true) or the game's (false).
 const char* const OldLobbyMusicKey = "endlessLobbyMusic";
 
-namespace music_json {
-template <class Choice>
-Choice Read(const nlohmann::json& saved, const char* key, Choice fallback, Choice last) {
-    const auto value = JsonField<int>(saved, key);
-    return value && *value >= 0 && *value <= static_cast<int>(last) ? static_cast<Choice>(*value) : fallback;
-}
-}
-
 // Each choice loads on its own: a value that is not one of its choices keeps
 // the default, and a My mix track the catalog does not hold, or a repeat, is
 // left out.
 inline music::Choices ReadMusicChoices(const nlohmann::json& saved) {
     using namespace music;
     Choices choices;
-    const MenuMusic menu = JsonField<bool>(saved, OldLobbyMusicKey) == false ? MenuMusic::Game : MenuMusic::Endless;
-    choices.menu = music_json::Read(saved, "menuMusic", menu, MenuMusic::Mix);
-    choices.match = music_json::Read(saved, "matchMusic", MatchMusic::Stage, MatchMusic::Random);
-    choices.rematch = music_json::Read(saved, "rematchMusic", Rematch::NewTrack, Rematch::SameTrack);
-    choices.mods = music_json::Read(saved, "stageModMusic", ModMusic::Mod, ModMusic::Game);
-    const auto* mix = JsonMember(saved, "musicMix");
+    // The old key gives Menu music's default.
+    choices.menu = JsonField<bool>(saved, OldLobbyMusicKey) == false ? MenuMusic::Game : MenuMusic::Endless;
+    for (const auto& s : Settings)
+        if (const auto value = JsonField<int>(saved, s.key)) choices.Set(s.setting, *value);
+    const auto* mix = JsonMember(saved, MixKey);
     if (mix && mix->is_array())
         for (const auto& id : *mix) {
             // An element, not a member: read through a one-member object, as JsonField reads.
@@ -46,11 +37,8 @@ inline music::Choices ReadMusicChoices(const nlohmann::json& saved) {
 }
 
 inline void WriteMusicChoices(const music::Choices& choices, nlohmann::json& saved) {
-    saved["menuMusic"] = static_cast<int>(choices.menu);
-    saved["matchMusic"] = static_cast<int>(choices.match);
-    saved["rematchMusic"] = static_cast<int>(choices.rematch);
-    saved["stageModMusic"] = static_cast<int>(choices.mods);
-    auto& mix = saved["musicMix"] = nlohmann::json::array();
+    for (const auto& s : music::Settings) saved[s.key] = choices.Get(s.setting);
+    auto& mix = saved[music::MixKey] = nlohmann::json::array();
     for (const auto& track : choices.mix) {
         if (track.IsOwn()) mix.push_back(track.own);
         else mix.push_back(track.value);

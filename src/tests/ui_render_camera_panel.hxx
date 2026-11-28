@@ -97,7 +97,7 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     Require(player->Pos.x>=vp->Pos.x&&player->Pos.y>=vp->Pos.y&&player->Pos.x+player->Size.x<=vp->Pos.x+vp->Size.x+1&&
             player->Pos.y+player->Size.y<=vp->Pos.y+vp->Size.y+1,"The music section left the screen");
     // Its Pause button pauses, the pad is left alone, and Music settings opens their window.
-    Require(click("##musicpanel",std::string(loc::T("music.pause"))+"##pause")&&asked.size()==1&&asked[0].ask==sf4e::music::Ask::Pause,"The section's Pause did not pause the music");
+    Require(click("##musicpanel",std::string(loc::T("music.pause"))+"##pause")&&asked.size()==1&&std::get_if<sf4e::music::Button>(&asked[0])&&*std::get_if<sf4e::music::Button>(&asked[0])==sf4e::music::Button::Pause,"The section's Pause did not pause the music");
     Require(click("##musicpanel",loc::T("music.settings"))&&WindowDrawn("MusicSettings")&&!WindowDrawn("##musicpanel"),"Music settings did not open their window");
     // Music settings: the controls, the Library and My mix, then the choices, one line each with the description at the bottom.
     std::map<std::string,float> heights;std::string bottom;
@@ -129,7 +129,7 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
             "The Library or My mix listed the wrong tracks");
     draw("music-library",0,2);
     MenuAction next;next.kind=MenuAction::Chosen;next.id="music-track-2";next.text="next";
-    Require(MusicAct(music.view,music.send,next,MusicNavigation())&&asked.back().ask==sf4e::music::Ask::PlayNext&&asked.back().track==status.installed[2],
+    Require(MusicAct(music.view,music.send,next,MusicNavigation())&&std::get_if<sf4e::music::PlayNext>(&asked.back())&&std::get_if<sf4e::music::PlayNext>(&asked.back())->track==status.installed[2],
             "Play next in the Library did not ask for the track");
     // Back goes to the first page, then closes, and the panel shows again.
     pad(sf4e::ui::MenuInput::Back);
@@ -165,7 +165,7 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     mode=1;draw("training-music",0,2);
     Require(TrainingNavigation().Screen()==MusicScreen,"The F6 panel did not open on its Music tab");
     MenuAction rescan;rescan.kind=MenuAction::Activate;rescan.id="music-rescan";
-    Require(MusicAct(music.view,music.send,rescan,TrainingNavigation())&&asked.back().ask==sf4e::music::Ask::Rescan,"The F6 Music tab's rows did not reach the game side");
+    Require(MusicAct(music.view,music.send,rescan,TrainingNavigation())&&std::get_if<sf4e::music::Button>(&asked.back())&&*std::get_if<sf4e::music::Button>(&asked.back())==sf4e::music::Button::Rescan,"The F6 Music tab's rows did not reach the game side");
     TrainingNavigation().Home();mode=2;
     press();available=false;music={};draw(nullptr,0,1);
 }

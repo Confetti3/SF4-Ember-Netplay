@@ -37,35 +37,36 @@ void Reads() {
 void Orders() {
     music::Request request;
     std::string error;
-    CHECK(ReadMusicOrder({{"ask", "next"}}, request, error) && request.ask == music::Ask::Next);
-    CHECK(ReadMusicOrder({{"ask", "previous"}}, request, error) && request.ask == music::Ask::Previous);
-    CHECK(ReadMusicOrder({{"ask", "pause"}}, request, error) && request.ask == music::Ask::Pause);
-    CHECK(ReadMusicOrder({{"ask", "play"}}, request, error) && request.ask == music::Ask::Play);
-    CHECK(ReadMusicOrder({{"ask", "playNext"}, {"track", 101}}, request, error) && request.ask == music::Ask::PlayNext && request.track == music::FighterTrack(1));
+    const auto button = [&request] { const auto* b = std::get_if<music::Button>(&request); return b ? *b : static_cast<music::Button>(255); };
+    CHECK(ReadMusicOrder({{"ask", "next"}}, request, error) && button() == music::Button::Next);
+    CHECK(ReadMusicOrder({{"ask", "previous"}}, request, error) && button() == music::Button::Previous);
+    CHECK(ReadMusicOrder({{"ask", "pause"}}, request, error) && button() == music::Button::Pause);
+    CHECK(ReadMusicOrder({{"ask", "play"}}, request, error) && button() == music::Button::Play);
+    CHECK(ReadMusicOrder({{"ask", "playNext"}, {"track", 101}}, request, error) && std::get<music::PlayNext>(request).track == music::FighterTrack(1));
     CHECK(!ReadMusicOrder({{"ask", "playNext"}, {"track", 999}}, request, error) && !ReadMusicOrder({{"ask", "playNext"}}, request, error));
     // An own file by its path; one that could leave the folder is no track.
-    CHECK(ReadMusicOrder({{"ask", "playNext"}, {"track", "Band/Song.mp3"}}, request, error) && request.track == music::TrackId::Own("Band/Song.mp3"));
+    CHECK(ReadMusicOrder({{"ask", "playNext"}, {"track", "Band/Song.mp3"}}, request, error) && std::get<music::PlayNext>(request).track == music::TrackId::Own("Band/Song.mp3"));
     CHECK(!ReadMusicOrder({{"ask", "playNext"}, {"track", "../Song.mp3"}}, request, error) && !ReadMusicOrder({{"ask", "playNext"}, {"track", "C:/a.mp3"}}, request, error));
     // A number too big for an int is no track, not one it wraps to.
     CHECK(!ReadMusicOrder({{"ask", "playNext"}, {"track", 4294967397LL}}, request, error) && !ReadMusicOrder({{"ask", "playNext"}, {"track", 101.0}}, request, error));
     // The game's music level, 0..9 and nothing else.
-    CHECK(ReadMusicOrder({{"ask", "volume"}, {"level", 9}}, request, error) && request.ask == music::Ask::Volume && request.level == 9);
-    CHECK(ReadMusicOrder({{"ask", "volume"}, {"level", 0}}, request, error) && request.level == 0);
+    CHECK(ReadMusicOrder({{"ask", "volume"}, {"level", 9}}, request, error) && std::get<music::Volume>(request).level == 9);
+    CHECK(ReadMusicOrder({{"ask", "volume"}, {"level", 0}}, request, error) && std::get<music::Volume>(request).level == 0);
     CHECK(!ReadMusicOrder({{"ask", "volume"}, {"level", 10}}, request, error) && !ReadMusicOrder({{"ask", "volume"}, {"level", -1}}, request, error) &&
         !ReadMusicOrder({{"ask", "volume"}}, request, error) && !ReadMusicOrder({{"ask", "volume"}, {"level", "5"}}, request, error));
     CHECK(!ReadMusicOrder({{"ask", 3}}, request, error));
     CHECK(!ReadMusicOrder({{"ask", "louder"}}, request, error) && !ReadMusicOrder(json::array(), request, error));
     // One change of the choices, never the whole of them: a page loaded earlier cannot write over the PC's.
-    CHECK(ReadMusicOrder({{"change", "menuMusic"}, {"value", 2}}, request, error) && request.ask == music::Ask::Change &&
-        request.setting == music::Setting::Menu && request.value == 2);
+    CHECK(ReadMusicOrder({{"change", "menuMusic"}, {"value", 2}}, request, error) && std::get<music::Change>(request).setting == music::Setting::Menu &&
+        std::get<music::Change>(request).value == 2);
     music::Choices choices;
     choices.mix = {music::StageTrack(9)};
     choices.folder = "D:/Music";
-    CHECK(music::Apply(request, choices) && choices.menu == music::MenuMusic::Mix && choices.mix == std::vector<music::TrackId>({music::StageTrack(9)}));
-    CHECK(ReadMusicOrder({{"change", "musicMix"}, {"track", 101}}, request, error) && request.setting == music::Setting::Mix && music::Apply(request, choices));
+    CHECK(music::Apply(std::get<music::Change>(request), choices) && choices.menu == music::MenuMusic::Mix && choices.mix == std::vector<music::TrackId>({music::StageTrack(9)}));
+    CHECK(ReadMusicOrder({{"change", "musicMix"}, {"track", 101}}, request, error) && music::Apply(std::get<music::ToggleMix>(request), choices));
     CHECK(choices.mix == std::vector<music::TrackId>({music::StageTrack(9), music::FighterTrack(1)}) && choices.folder == "D:/Music");
-    CHECK(music::Apply(request, choices) && choices.mix == std::vector<music::TrackId>({music::StageTrack(9)}));
-    CHECK(ReadMusicOrder({{"change", "musicMix"}, {"track", "Songs/a.mp3"}}, request, error) && request.track == music::TrackId::Own("Songs/a.mp3"));
+    CHECK(music::Apply(std::get<music::ToggleMix>(request), choices) && choices.mix == std::vector<music::TrackId>({music::StageTrack(9)}));
+    CHECK(ReadMusicOrder({{"change", "musicMix"}, {"track", "Songs/a.mp3"}}, request, error) && std::get<music::ToggleMix>(request).track == music::TrackId::Own("Songs/a.mp3"));
     // Out of range, of another type, an unknown choice, a path that leaves the folder: refused.
     CHECK(!ReadMusicOrder({{"change", "matchMusic"}, {"value", 9}}, request, error) && !ReadMusicOrder({{"change", "matchMusic"}, {"value", "2"}}, request, error) &&
         !ReadMusicOrder({{"change", "matchMusic"}}, request, error) && !ReadMusicOrder({{"change", "rematchMusic"}, {"value", -1}}, request, error));
