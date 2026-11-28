@@ -2340,6 +2340,15 @@ msgstr "界面大小"
 msgid "settings.interface_size_detail"
 msgstr "高于 1.00x 时，在电视上更易阅读。低于 1.00x 时，显示器上能容纳更多内容，但文字更小。"
 
+msgid "settings.training_width"
+msgstr "训练控制宽度"
+
+msgid "settings.training_width_detail"
+msgstr "F6 训练控制打开时的宽度。自动会在大屏幕上显示所有标签页，小屏幕保持原样。"
+
+msgid "settings.training_width.auto"
+msgstr "自动"
+
 msgid "discord.show_activity"
 msgstr "显示动态"
 

@@ -2,6 +2,8 @@
 #include "../training/TrainingSession.hxx"
 #include "../common/TrainingPad.hxx"
 #include "../common/ButtonPrompts.hxx"
+#include "../netplay/PlayerPreferences.hxx"
+#include <algorithm>
 #include <functional>
 #include <initializer_list>
 #include <string>
@@ -19,14 +21,28 @@ void SetTrainingRemote(TrainingRemote remote);
 // row that goes back to it (TrainingBackToRoomPress).
 // music: the music player this frame, for the Music tab.
 void DrawTrainingPanel(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {}, const PanelMusic& music = {});
-// The lab's window, F6's and Music settings': centred, 820 by 600 at most and
-// never over 80% of the screen, the theme's panel with its accent as the
-// border, its type shrunk to fit; it holds the keyboard and the mouse. Draw
-// in it while BeginLabWindow returns true; EndLabWindow always follows.
-bool BeginLabWindow(const std::string& title);
+// The lab's window, F6's and Music settings': centred, as wide as the
+// player's Training controls width `width` makes it for a tab strip `tabs`
+// wide (TrainingFlyoutWidth; Auto with no strip is the usual 820) and 600
+// high at most, never over 80% of the screen, the theme's panel with its
+// accent as the border, its type shrunk to fit; it holds the keyboard and the
+// mouse. Draw in it while BeginLabWindow returns true; EndLabWindow always follows.
+bool BeginLabWindow(const std::string& title, int width = netplay::TrainingWidthAuto, float tabs = 0);
 void EndLabWindow();
-// Shared by the live overlay and render tests; owns fixed geometry and input focus.
-void DrawTrainingFlyout(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {}, const PanelMusic& music = {});
+// Shared by the live overlay and render tests; owns its geometry and input
+// focus. `width` is the player's Training controls width (PlayerPreferences).
+void DrawTrainingFlyout(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {}, int width = netplay::TrainingWidthAuto, const PanelMusic& music = {});
+// The Training controls' width on a screen `screen` wide at interface scale
+// `scale`, for `width` (PlayerPreferences::trainingWidth). Auto keeps the 820
+// they always had on a screen under 1600 units wide (a Steam Deck's is 1280),
+// and on a wider one opens as wide as `tabs`, the width their tab strip and
+// its margins need, never below 820. A share is of the screen, at least the
+// 500 their text is laid out for. Either way 80% of the screen is the most.
+inline float TrainingFlyoutWidth(int width, float screen, float scale, float tabs) {
+    const float most = screen * .8f, usual = 820 * scale;
+    if (width == netplay::TrainingWidthAuto) return (std::min)(most, screen >= 1600 * scale ? (std::max)(usual, tabs) : usual);
+    return (std::min)(most, (std::max)(500 * scale, screen * width / 100.f));
+}
 // F7 on a recorded slot: opens the controls under token on their recordings,
 // asking before the slot is overwritten. Refused (the focus period ended),
 // it changes nothing and leaves no request for a later opening.

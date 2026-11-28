@@ -2340,6 +2340,15 @@ msgstr "Rozmiar interfejsu"
 msgid "settings.interface_size_detail"
 msgstr "Powyżej 1.00x łatwiej czytać na telewizorze. Poniżej 1.00x więcej mieści się na monitorze, ale tekst jest mniejszy."
 
+msgid "settings.training_width"
+msgstr "Szerokość sterowania treningiem"
+
+msgid "settings.training_width_detail"
+msgstr "Jak szeroko otwiera się sterowanie treningiem (F6). Auto pokazuje wszystkie karty na dużym ekranie, a mały ekran zostawia bez zmian."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "discord.show_activity"
 msgstr "Pokaż aktywność"
 

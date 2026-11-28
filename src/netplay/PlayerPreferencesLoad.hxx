@@ -73,6 +73,7 @@ inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences
     });
     setting([&] { preferences.mainFighter = ClampedInt(saved, "mainFighter", 0, 0, selection::FighterCount - 1); });
     setting([&] { preferences.interfaceScale = InterfaceScaleOrDefault(saved.value("interfaceScale", 1.f)); });
+    setting([&] { preferences.trainingWidth = TrainingWidthOrAuto(ClampedInt(saved, "trainingWidth", TrainingWidthAuto, TrainingWidthAuto, MaxTrainingWidth)); });
     return allRead;
 }
 

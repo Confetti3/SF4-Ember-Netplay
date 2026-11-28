@@ -2340,6 +2340,15 @@ msgstr "Tamanho da interface"
 msgid "settings.interface_size_detail"
 msgstr "Acima de 1.00x fica mais fácil de ler em uma TV. Abaixo de 1.00x cabe mais coisa em um monitor, com texto menor."
 
+msgid "settings.training_width"
+msgstr "Largura dos controles de treino"
+
+msgid "settings.training_width_detail"
+msgstr "Largura com que os controles de treino (F6) abrem. Auto mostra todas as abas em uma tela grande e deixa uma tela pequena como estava."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "discord.show_activity"
 msgstr "Mostrar atividade"
 

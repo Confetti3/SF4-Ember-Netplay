@@ -195,7 +195,7 @@ public:
         menu.tabs.clear();
         for (const auto& page : RankingsPanel::Pages) menu.tabs.emplace_back(page.screen, MenuScreenName(page.screen));
         menu.tab = RankingsPanel::PageOf(f.screen);
-        menu.customDetail = f.screen == RankingsPanel::Screen && RankingsDrawsDetail(f.view, menu.navigation.Focus());
+        menu.customDetail = f.screen == RankingsPanel::Screen && RankingsDrawsDetail(f.view, menu.navigation.Remembered());
         if (f.shell.rankings_.Refreshable()) menu.shortcutHints = ShortcutHints({{MenuInput::Options, loc::T("legend.refresh")}});
         if (RankingsPanel::ListFocused(f.screen, menu.navigation.Focus())) {
             menu.ownsBack = true;
@@ -442,7 +442,7 @@ public:
     // export), and whether matches watched are saved too.
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
         if (!Tabbed(f.screen)) return;
-        const std::string& focus = menu.navigation.Focus();
+        const std::string& focus = menu.navigation.Remembered();
         menu.customDetail = f.screen == "replay-export" || focus.compare(0, 7, "replay:") == 0 || focus.compare(0, 4, "set:") == 0;
         if (f.screen != "replay-export") menu.paneWidth = 380;
         DressReplayTabs(f, menu);
@@ -487,7 +487,7 @@ public:
     // On the list: the tabs, the pane, the filter as header chips, and the hint bar's shortcuts.
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
         if (f.screen != ArchiveTab::Screen) return;
-        menu.customDetail = ArchiveTab::IsRow(menu.navigation.Focus());
+        menu.customDetail = ArchiveTab::IsRow(menu.navigation.Remembered());
         menu.paneWidth = 380;
         DressReplayTabs(f, menu);
         for (const auto& chip : f.shell.archive_.Chips()) menu.headerChips.push_back({chip, v2::Colors().muted});

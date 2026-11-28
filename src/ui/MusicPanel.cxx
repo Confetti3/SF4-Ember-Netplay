@@ -251,11 +251,11 @@ bool DrawMusicSection(const PanelMusic& m) {
     return settings;
 }
 
-bool DrawMusicSettings(const PanelMusic& m) {
+bool DrawMusicSettings(const PanelMusic& m, int width) {
     auto& nav = musicMenu.navigation;
     MenuAction a;
-    // The F6 panel's window, so Music settings is the same window everywhere.
-    if (BeginLabWindow(std::string(loc::T("music.settings")) + "###MusicSettings")) {
+    // The F6 panel's window, so Music settings is the same window everywhere, at the player's width.
+    if (BeginLabWindow(std::string(loc::T("music.settings")) + "###MusicSettings", width)) {
         // Its root is the Music tab's page (MusicScreen); the Library and My mix open over it.
         const std::string screen = nav.Screen() == nav.Root() ? std::string(MusicScreen) : nav.Screen();
         // One line per row, the focused row's description at the bottom; speech and the value panel give it whole.

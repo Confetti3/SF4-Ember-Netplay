@@ -400,13 +400,14 @@ void RankingsPanel::DrawBoard(const ShellView& v, const std::string& screen, Gam
     const auto* board = screen == BoardScreen ? ShownBoard(v) : nullptr;
     const std::uint8_t shown = board && !board->empty() ? ShownClass(*board) : 0;
     // A board just arrived or opened puts the pad on the class it shows,
-    // unless the pad already stands on a class or a player.
-    if (shown && landOnClass_) {
+    // unless the pad already stands on a class or a player. On the tab strip it
+    // waits: the pad stays there, and lands when it comes back to the rows.
+    if (shown && landOnClass_ && !nav.TabsFocused()) {
         landOnClass_ = false;
         if (!ClassOfRow(nav.Focus()) && !ListFocused(screen, nav.Focus())) nav.Focus(ClassRow(shown), rows);
     }
-    const bool changed = nav.Focus() != focus_;
-    focus_ = nav.Focus();
+    const bool changed = nav.Remembered() != focus_;
+    focus_ = nav.Remembered();
     const RankingsBoardFrame f{rows, menu, action, changed};
     const auto* standing = Current(v);
     if (screen == PointsScreen) {
@@ -419,7 +420,7 @@ void RankingsPanel::DrawBoard(const ShellView& v, const std::string& screen, Gam
     DrawClassBoard(f, board, classes ? standing->badge.ClassBand() : 0, shown);
     // Moving the focus is no action, so the class the side list stands on is
     // taken from it here; its players are next frame's rows.
-    if (const auto rung = ClassOfRow(nav.Focus())) class_ = *rung;
+    if (const auto rung = ClassOfRow(nav.Remembered())) class_ = *rung;
 }
 
 bool RankingsPanel::ListFocused(const std::string& screen, const std::string& focus) {

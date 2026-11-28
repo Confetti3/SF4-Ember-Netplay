@@ -5,6 +5,7 @@
 #include "../netplay/RoomPreferences.hxx"
 #include "../netplay/InputDelayPreference.hxx"
 #include "../netplay/MatchHudPreference.hxx"
+#include "../netplay/PlayerPreferencesLoad.hxx"
 #include "../netplay/JsonFileStore.hxx"
 #include "../platform/DurableFile.hxx"
 #include "../netplay/BoolPreferenceJson.hxx"
@@ -572,6 +573,16 @@ int main() {
     CHECK(ReadMatchHudNameOffset({{"matchHudNameOffset",60}})==60&&ReadMatchHudNameOffset({{"matchHudNameOffset",-60}})==-60);
     CHECK(ReadMatchHudNameOffset({{"matchHudNameOffset",4294967298ull}})==0&&ReadMatchHudNameOffset({{"matchHudNameOffset",-4294967294ll}})==0);
     CHECK(ReadMatchHudNameOffset({{"matchHudNameOffset",18446744073709551615ull}})==0&&ReadMatchHudNameOffset({{"matchHudNameOffset",2.0}})==0);
+    // Training controls width: Auto by default; a saved share loads as saved, anything else as Auto.
+    CHECK(discordDefaults.trainingWidth==sf4e::netplay::TrainingWidthAuto);
+    discordDefaults.trainingWidth=42;CHECK(!discordDefaults.Valid());
+    discordDefaults.trainingWidth=85;CHECK(!discordDefaults.Valid());
+    discordDefaults.trainingWidth=60;CHECK(discordDefaults.Valid());
+    discordDefaults.trainingWidth=sf4e::netplay::TrainingWidthAuto;
+    for(const auto& [saved,loaded]:std::vector<std::pair<Json,int>>{{60,60},{80,80},{0,0},{42,0},{35,0},{90,0},{"60",0}}){
+        sf4e::netplay::PlayerPreferences read;
+        CHECK(sf4e::netplay::LoadPlayerPreferences(Json{{"trainingWidth",saved}},read)&&read.trainingWidth==loaded);
+    }
     discordDefaults.matchHudAnchor=-1;CHECK(!discordDefaults.Valid());
     discordDefaults.matchHudAnchor=sf4e::netplay::MaxMatchHudAnchor+1;CHECK(!discordDefaults.Valid());
     discordDefaults.matchHudAnchor=4;CHECK(discordDefaults.Valid());

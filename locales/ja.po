@@ -2340,6 +2340,15 @@ msgstr "画面サイズ"
 msgid "settings.interface_size_detail"
 msgstr "1.00x超にするとテレビで読みやすくなります。1.00x未満にするとモニターでより多くを表示できますが、文字は小さくなります。"
 
+msgid "settings.training_width"
+msgstr "トレーニング操作の幅"
+
+msgid "settings.training_width_detail"
+msgstr "F6 のトレーニング操作を開いたときの幅です。自動では大きな画面ですべてのタブが表示され、小さな画面は今までどおりです。"
+
+msgid "settings.training_width.auto"
+msgstr "自動"
+
 msgid "discord.show_activity"
 msgstr "アクティビティを表示"
 

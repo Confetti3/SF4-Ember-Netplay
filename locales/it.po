@@ -2340,6 +2340,15 @@ msgstr "Dim. interfaccia"
 msgid "settings.interface_size_detail"
 msgstr "Sopra 1.00x si legge meglio su una TV. Sotto 1.00x su un monitor ci sta di più, con testo più piccolo."
 
+msgid "settings.training_width"
+msgstr "Larghezza dei controlli di allenamento"
+
+msgid "settings.training_width_detail"
+msgstr "Quanto si aprono larghi i controlli di allenamento (F6). Auto mostra tutte le schede su uno schermo grande e lascia uno schermo piccolo com'era."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "discord.show_activity"
 msgstr "Mostra attività"
 

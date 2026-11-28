@@ -342,8 +342,12 @@ public:
     static Entries Rankings(Shell& s, const ShellView& v) {
         return {OnOffValue(s.preferences_, "class-emblems", loc::T("settings.class_emblems"), loc::T("settings.class_emblems_detail"), v.canEditPreferences)};
     }
+    // How wide the F6 Training controls open (DrawTrainingFlyout).
+    static MenuEntry TrainingWidthRow(Shell& s, const ShellView& v) {
+        return Value("training-width", loc::T("settings.training_width"), TrainingWidthText(s.preferences_.trainingWidth), std::string(loc::T("settings.training_width_detail")) + "\n" + Reason(v), v.canEditPreferences);
+    }
     static Entries Text(Shell& s, const ShellView& v) {
-        return {Value("scale", loc::T("settings.interface_size"), InterfaceSizeText(s.preferences_.interfaceScale), std::string(loc::T("settings.interface_size_detail")) + "\n" + Reason(v), v.canEditPreferences), Tv(s, v), s.LanguageRow()};
+        return {Value("scale", loc::T("settings.interface_size"), InterfaceSizeText(s.preferences_.interfaceScale), std::string(loc::T("settings.interface_size_detail")) + "\n" + Reason(v), v.canEditPreferences), TrainingWidthRow(s, v), Tv(s, v), s.LanguageRow()};
     }
     // The room board's layout, which its grips also drag (RoomGrips). Its parts:
     // hiding one gives its place to the other, or both to the tables. With the
@@ -659,10 +663,10 @@ std::vector<MenuEntry> ApplicationShell::SettingsScreens::CountryRows(Shell& s, 
             picker.Rows(s.preferences_.country, v.automaticCountry, v.canEditPreferences);
     };
     title = loc::T("settings.country");
-    auto rows = build(nav.Focus());
+    auto rows = build(nav.Remembered());
     if (!nav.Editing())
         for (const ImWchar typed : ImGui::GetIO().InputQueueCharacters) {
-            const auto row = picker.Jump(typed, nav.Focus());
+            const auto row = picker.Jump(typed, nav.Remembered());
             if (row.empty()) continue;
             if (picker.Lettered()) rows = build(row);
             nav.Focus(row, rows);
@@ -719,6 +723,7 @@ bool ApplicationShell::AdjustSetting(netplay::PlayerPreferences& p, const MenuAc
     else if (id == "picture-size") p.pictureSpot = p.pictureSpot % 4 + 4 * clamp(p.pictureSpot / 4 + a.delta, 0, 2);
     else if (id == "watched-picture" || id == "arrange-picture") p.pictureMode = clamp(p.pictureMode + a.delta, PictureSmall, PictureOff);
     else if (id == "ready-volume") p.readySoundVolume = clamp(p.readySoundVolume + 10 * a.delta, 10, 100);
+    else if (id == "training-width") p.trainingWidth = TrainingWidthStepped(p.trainingWidth, a.delta);
     // Stepped on the 0.05 grid, so a value reached by stepping down is exactly the one the range and the save check.
     else if (id == "scale") p.interfaceScale = (std::max)(MinInterfaceScale, (std::min)(MaxInterfaceScale, std::round((p.interfaceScale + InterfaceScaleStep * a.delta) / InterfaceScaleStep) * InterfaceScaleStep));
     else return false;
@@ -746,7 +751,7 @@ void ApplicationShell::SettingsScreens::DrawBoard(Shell& shell, const ShellView&
     const auto& c = v2::Colors();
     auto* d = ImGui::GetWindowDrawList();
     const auto& panels = shell.settingsPanels_;
-    const std::string& screen = nav.Screen(), tab = SettingsTabOf(screen), focus = nav.Focus();
+    const std::string& screen = nav.Screen(), tab = SettingsTabOf(screen), focus = nav.Remembered();
     const bool open = tab != screen, narrow = v2::Narrow(ImGui::GetWindowWidth(), s), changed = focus != shell.settingsFocus_;
     shell.settingsFocus_ = focus;
     // The panel shown is the open one, else the focused head's; none while
@@ -772,7 +777,7 @@ void ApplicationShell::SettingsScreens::DrawBoard(Shell& shell, const ShellView&
             MenuEntry head;
             head.id = tab + "/" + panel.panel->id;
             const std::string& id = head.id;
-            const bool isOpen = open && &panel == shown, focused = !open && id == focus;
+            const bool isOpen = open && &panel == shown, focused = !open && id == nav.Focus();
             const float grows = v2::HeadingHeight(heading, room, size) - size;
             const v2::Box h{ImVec2(rail.min.x, y), ImVec2(rail.max.x, y + (open ? 52 : 64) * s + grows)};
             y = h.max.y + 8 * s;

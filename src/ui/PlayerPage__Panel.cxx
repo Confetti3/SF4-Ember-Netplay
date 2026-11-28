@@ -144,7 +144,7 @@ void PlayerPage::Update(const ShellView& v, const std::string& screen, MenuNavig
     cardSets_.Update(v, bridge, shown.name, screen == CardScreen && shown.page != Page::Blocked, submit);
     if (screen == ProfilePanel::SetsScreen) sets_.BrowseName(ownName);
     else if (on && OnSets(screen)) sets_.BrowseName(shown.name);
-    sets_.Update(v, screen, bridge, nav.Focus(), submit);
+    sets_.Update(v, screen, bridge, nav.Remembered(), submit);
     if (!on) return;
     // A question More asked reopens More with its one choice, until it is answered or the popout is closed. Counted once a
     // frame, here, not by the queries that read it.
@@ -310,7 +310,7 @@ void PlayerPage::Dress(const ShellView& v, const std::string& screen, const std:
         if (screen == CardScreen && OffersMore(shown)) menu.shortcutHints = ShortcutHints({{MenuInput::Options, loc::T("friends.more")}});
     }
     if (sets) {
-        menu.customDetail = ArchiveTab::IsRow(menu.navigation.Focus());
+        menu.customDetail = ArchiveTab::IsRow(menu.navigation.Remembered());
         menu.paneWidth = 380;
         for (const auto& chip : sets_.Chips()) menu.headerChips.push_back({chip, v2::Colors().muted});
         menu.shortcutHints = sets_.Hints(v, screen);

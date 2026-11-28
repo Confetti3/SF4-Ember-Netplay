@@ -535,6 +535,24 @@ void TrainingJourneys() {
  press(MenuInput::Back);Check(TrainingNavigation().Screen()=="home"&&(TakeForwardedMenuAction().kind!=MenuAction::Close),"Back skipped the training root");
  // Both sides of the recording grid breakpoint retain list adjustment in
  // the full-width footer. Load must select the file before submitting it.
+ // Training controls width: Auto opens wide enough for every tab on a 1080p
+ // screen and as before (820) on a Steam Deck's; a share is of the screen.
+ {
+  const auto opened=[&](ImVec2 screen,int width){io.DisplaySize=screen;io.DeltaTime=1.f/60;ImGui::NewFrame();DrawTrainingFlyout(v,submit,here,width);ImGui::Render();
+   const auto* w=ImGui::FindWindowByName("###TrainingControls");return w?w->Size.x:0.f;};
+  const float s=Scale(),wide=opened(ImVec2(1920,1080),netplay::TrainingWidthAuto);
+  Check(wide>820*s&&wide<=1920*.8f,"Auto did not widen the Training controls on a 1080p screen");
+  Check(opened(ImVec2(1280,800),netplay::TrainingWidthAuto)==820*s,"Auto changed the Training controls on a Steam Deck's screen");
+  Check(opened(ImVec2(1920,1080),50)==960&&opened(ImVec2(1920,1080),80)==1536,"A share did not set the Training controls' width");
+  Check(TrainingFlyoutWidth(netplay::TrainingWidthAuto,1920,1,2000)==1536&&TrainingFlyoutWidth(netplay::TrainingWidthAuto,1920,1,700)==820,"Auto went past 80% or below 820");
+  Check(TrainingFlyoutWidth(netplay::TrainingWidthAuto,1280,1,2000)==820&&TrainingFlyoutWidth(netplay::TrainingWidthAuto,1599,1,2000)==820&&TrainingFlyoutWidth(netplay::TrainingWidthAuto,2560,1.5f,1500)==1500,
+   "Auto widened under 1600 units, or did not follow the tabs above");
+  Check(TrainingFlyoutWidth(40,1000,1,0)==500&&TrainingFlyoutWidth(80,1280,2,0)==1024,"A share went below the text's 500 or past 80%");
+  // Music settings, the same window, takes the same width: Auto, with no tabs, is its usual 820.
+  const auto music=[&](ImVec2 screen,int width){io.DisplaySize=screen;io.DeltaTime=1.f/60;ImGui::NewFrame();DrawMusicSettings({},width);ImGui::Render();
+   const auto* w=ImGui::FindWindowByName("###MusicSettings");return w?w->Size.x:0.f;};
+  Check(music(ImVec2(1920,1080),netplay::TrainingWidthAuto)==820*s&&music(ImVec2(1920,1080),50)==960,"Music settings did not take the Training controls width");
+ }
  for(float width:{800.f,1920.f}){
   io.DisplaySize=ImVec2(width,1080);frame();choose("recording");
   std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});frame();

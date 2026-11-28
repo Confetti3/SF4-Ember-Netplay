@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <string>
 #include <map>
+#include <algorithm>
 #include <vector>
 #include "../common/ButtonPrompts.hxx"
 #include "../common/Area.hxx"
@@ -69,6 +70,23 @@ struct SpeechPreferences {
 constexpr int MaxMatchHudNameOffset = 60;
 // The Interface size, in steps of 0.05: below 1.00x fits more on a large monitor.
 constexpr float MinInterfaceScale = .7f, MaxInterfaceScale = 1.5f, InterfaceScaleStep = .05f;
+// The Training controls' width (F6): Auto (0) fits their tabs, or a share of
+// the screen from 40% to 80% in steps of 5.
+// TrainingWidths lists them in the order Left and Right step through.
+constexpr int TrainingWidthAuto = 0, MinTrainingWidth = 40, MaxTrainingWidth = 80, TrainingWidthStep = 5;
+inline const std::vector<int>& TrainingWidths() {
+    static const std::vector<int> widths = [] {
+        std::vector<int> list{TrainingWidthAuto};
+        for (int width = MinTrainingWidth; width <= MaxTrainingWidth; width += TrainingWidthStep) list.push_back(width);
+        return list;
+    }();
+    return widths;
+}
+inline bool TrainingWidthValid(int width) {
+    const auto& widths = TrainingWidths();
+    return std::find(widths.begin(), widths.end(), width) != widths.end();
+}
+inline int TrainingWidthOrAuto(int width) { return TrainingWidthValid(width) ? width : TrainingWidthAuto; }
 // `scale` as saved, or 1.00x when it is outside the range (an older or hand-edited file).
 inline float InterfaceScaleOrDefault(float scale) { return scale >= MinInterfaceScale && scale <= MaxInterfaceScale ? scale : 1.f; }
 // The match HUD positions run from 0 (bottom center) to this one (top center).
@@ -324,6 +342,7 @@ struct PlayerPreferences {
     // so every player is asked again.
     bool sendProblemReports = false;
     float interfaceScale = 1.f;
+    int trainingWidth = TrainingWidthAuto;
     // Takes `from`'s settings a room leaves open, as they change nothing about
     // play: the button layouts, the room board's layout, the chat filter, fight
     // chat and the watched game's picture, which the board's grips, Hide and Show, More… and
@@ -398,6 +417,7 @@ struct PlayerPreferences {
             cardPins.size() > profiles::MaxPins) return "player card";
         for (std::size_t i = 0; i < cardPins.size(); ++i)
             if (!profiles::FamilyIdShaped(cardPins[i]) || std::find(cardPins.begin(), cardPins.begin() + i, cardPins[i]) != cardPins.begin() + i) return "player card pins";
+        if (!TrainingWidthValid(trainingWidth)) return "training controls width";
         if (!country.Valid()) return "country";
         if (!area.Valid()) return "area";
         if (!speech.Valid()) return "speech";

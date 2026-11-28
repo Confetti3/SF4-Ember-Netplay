@@ -463,7 +463,7 @@ void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views
     if (!s_fileSet) { camera::Phone().SetFile(views); s_fileSet = true; }
     s_reserve = 0;
     if (s_focused && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F12, false) && !frame.offered.empty()) s_open = !s_open;
-    if (frame.settings) { if (DrawMusicSettings(music)) ShutSettings(); return; }
+    if (frame.settings) { if (DrawMusicSettings(music, frame.labWidth)) ShutSettings(); return; }
     if (!frame.shown) return;
     const float scale = (std::max)(1.f, (std::min)(1.5f, ImGui::GetMainViewport()->Size.y / 900.f));
     if (*frame.shown == PanelView::Music) { DrawMusicWindow(music, scale); return; }
