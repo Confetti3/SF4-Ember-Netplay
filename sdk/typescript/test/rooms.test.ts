@@ -40,7 +40,7 @@ function envelope(name: Parameters<typeof eventType>[0], data: Record<string, un
 
 /** The test bridge connects no Discord account, so its public rooms ask for none. */
 function rooms(supervisorUrl: string) {
-  return { supervisor_url: supervisorUrl, discord_min_age_days: null };
+  return { supervisor_url: supervisorUrl, door: { discord_min_age_days: null } };
 }
 
 test("isRoomEvent narrows room events and refuses others", () => {

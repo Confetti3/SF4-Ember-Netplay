@@ -58,7 +58,9 @@ async fn start() -> (Bridge, Supervisor, impl Sized) {
                     role_ids: vec![ROLE.into()],
                 }),
             });
-            config.rooms.as_mut().unwrap().discord_min_age_days = Some(7);
+            config.rooms.as_mut().unwrap().door = Some(config::PublicDoor {
+                discord_min_age_days: Some(7),
+            });
         },
         Secrets {
             discord_client_secret: Some(Zeroizing::new("test-secret".into())),

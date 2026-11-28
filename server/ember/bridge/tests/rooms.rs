@@ -69,7 +69,7 @@ async fn the_supervisor_must_be_a_loopback_address() {
             skill_badges: false,
             friends: false,
             developers: Vec::new(),
-            discord_min_age_days: None,
+            door: None,
         });
         assert!(config.validate().is_err(), "{refused}");
     }
@@ -83,7 +83,7 @@ async fn the_supervisor_must_be_a_loopback_address() {
             skill_badges: false,
             friends: false,
             developers: Vec::new(),
-            discord_min_age_days: None,
+            door: None,
         });
         assert!(config.validate().is_ok(), "{accepted}");
     }

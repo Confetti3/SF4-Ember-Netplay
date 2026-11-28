@@ -5,7 +5,7 @@ use ember_protocol::{
 use rusqlite::{Transaction, params};
 
 use super::{Door, accept_conduct, acknowledge, admit, lift, open, standing};
-use crate::{Db, error::ApiFailure};
+use crate::{Db, config::PublicDoor, error::ApiFailure};
 
 /// 2033, well after every Discord account below was made.
 const NOW: u64 = 2_000_000_000;
@@ -163,18 +163,25 @@ async fn only_the_current_code_of_conduct_is_accepted() {
 
 /// The door asks for the code of conduct, then a Discord account old
 /// enough where the bridge connects Discord, then reads the cases: a mute
-/// keeps a player from opening a room but not from joining one.
+/// keeps a player from opening a room but not from joining one. A door that
+/// checks nothing lets everyone in.
 #[tokio::test]
 async fn the_door_asks_in_order() {
     with_db(|tx| {
         player(tx, "first", None);
-        let week = Some(7);
+        admit(tx, "first", Door::Create, None, NOW)?;
+        let week = Some(PublicDoor {
+            discord_min_age_days: Some(7),
+        });
         let refused = |door| reason(admit(tx, "first", door, week, NOW).unwrap_err());
         assert_eq!(refused(Door::Join), "conduct_required");
         accept_conduct(tx, "first", CONDUCT_VERSION, NOW)?;
         assert_eq!(refused(Door::Join), "discord_required");
         // A bridge that connects no Discord account asks for none.
-        admit(tx, "first", Door::Create, None, NOW)?;
+        let no_discord = Some(PublicDoor {
+            discord_min_age_days: None,
+        });
+        admit(tx, "first", Door::Create, no_discord, NOW)?;
         // Made a day ago: a snowflake's time is its top bits, in ms since 2015.
         let new_discord = (((NOW - DAY) * 1000 - 1_420_070_400_000) << 22).to_string();
         link(tx, "first", &new_discord);

@@ -77,6 +77,11 @@ function canChange() {
   return !!(desk.session && desk.session.from_game);
 }
 
+/** Whether a case would take effect: the bridge's public rooms check players. */
+function casesTakeEffect() {
+  return !!(desk.session && desk.session.cases);
+}
+
 async function openModeration() {
   show("moderation");
   $("moderation-site-only").hidden = canChange();
@@ -141,9 +146,11 @@ function renderFile(file, roomId) {
       el("h2", { class: "wd-h" }, file.ember_id),
       el("div", { class: "small" }, "Discord " + (file.discord || "No Discord account connected")),
       ...standingLines(file.standing || {}).map((line) => el("p", {}, line)),
-      el("div", { class: "wd-row" }, KINDS.map(([kind, label]) =>
-        el("button", { type: "button", class: "wd-btn" + (kind === "ban" ? " danger" : ""), disabled: !canChange(),
-          onclick: () => openCase(file.ember_id, kind, roomId) }, label)))),
+      casesTakeEffect()
+        ? el("div", { class: "wd-row" }, KINDS.map(([kind, label]) =>
+          el("button", { type: "button", class: "wd-btn" + (kind === "ban" ? " danger" : ""), disabled: !canChange(),
+            onclick: () => openCase(file.ember_id, kind, roomId) }, label)))
+        : el("p", { class: "note" }, "Cases are off on this bridge: its public rooms let every player in. You can still close rooms.")),
     el("h3", { class: "wd-h" }, "Cases"),
     (file.cases && file.cases.length)
       ? file.cases.map(caseRow)

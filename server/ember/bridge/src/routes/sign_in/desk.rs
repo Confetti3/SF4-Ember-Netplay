@@ -226,6 +226,7 @@ pub async fn session(State(state): State<AppState>, headers: HeaderMap) -> Resul
         "csrf": desk.csrf,
         "from_game": desk.from_game,
         "moderator": moderator,
+        "cases": crate::moderation::cases_take_effect(&state.config),
     })))
 }
 

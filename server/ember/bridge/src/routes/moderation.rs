@@ -80,6 +80,11 @@ pub async fn open_case(
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
     let by = changer(&state, &headers).await?;
+    if !moderation::cases_take_effect(&state.config) {
+        return Err(ApiFailure::invalid(
+            "This bridge's public rooms let every player in, so a case would not take effect.",
+        ));
+    }
     let case: OpenCase = body.parse()?;
     if moderating(&state, case.ember_id.clone()).await?.is_some() {
         return Err(ApiFailure::new(

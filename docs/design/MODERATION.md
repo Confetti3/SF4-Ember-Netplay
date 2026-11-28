@@ -23,7 +23,9 @@ Moderators can lift a case; the bridge reports whether each case is in force.
 
 ## The door
 
-Public room join and create pass one check in the bridge, in this order: (1) code of conduct accepted at the current version, else refusal `conduct_required`; (2) a Discord account is connected, else `discord_required`, and it is at least `rooms.discord_min_age_days` days old (default 7; null turns the age rule off), else `discord_too_new`; (3) cases: a ban or timeout gives `sanctioned`, an unacknowledged warning gives `warning_pending`, and on create a mute also gives `sanctioned`. Room names are checked against the shared word lists (assets/chat-filter, the same lists and test cases the game's chat filter uses) and refused with `name_refused`. A room closed by a moderator ends with `closed_by_moderator`.
+Public room join and create pass one check in the bridge, in this order: (1) code of conduct accepted at the current version, else refusal `conduct_required`; (2) a Discord account is connected, else `discord_required`, and it is at least `rooms.door.discord_min_age_days` days old (default 7; null turns the Discord rule off), else `discord_too_new`; (3) cases: a ban or timeout gives `sanctioned`, an unacknowledged warning gives `warning_pending`, and on create a mute also gives `sanctioned`. Room names are checked against the shared word lists (assets/chat-filter, the same lists and test cases the game's chat filter uses) and refused with `name_refused`. A room closed by a moderator ends with `closed_by_moderator`.
+
+`rooms.door: null` turns the whole door off, for a bridge whose players' builds cannot show the code of conduct or a case yet (production while Stable lacks the screens). Everyone goes in; the room-name check still runs; moderators still list and close rooms, but the bridge opens no case (`/web/session` reports `cases: false` and the desk hides Warn, Mute, Timeout and Ban), since a case would be recorded and do nothing.
 
 ## Code of conduct
 

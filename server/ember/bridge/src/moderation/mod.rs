@@ -19,6 +19,7 @@ use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::{
     audit::audit,
+    config::{Config, PublicDoor},
     db,
     error::{ApiFailure, Result},
     routes::reason,
@@ -119,23 +120,33 @@ pub enum Door {
     Create,
 }
 
+/// Whether a moderator's case takes effect: the door of public rooms checks
+/// players (`rooms.door`). Without that a case would be recorded and do
+/// nothing, so none is opened.
+pub fn cases_take_effect(config: &Config) -> bool {
+    config.rooms.as_ref().is_some_and(|rooms| rooms.door.is_some())
+}
+
 /// Lets `ember_id` through `door` of public rooms, or refuses them with the
-/// reason their client explains: the code of conduct first, then, where the
-/// bridge connects Discord (`discord_days` given), a Discord account at
-/// least that many days old, then their cases.
+/// reason their client explains: the code of conduct first, then, where
+/// `checks` asks for one, a Discord account at least that many days old,
+/// then their cases. Without `checks` everyone goes in.
 pub fn admit(
     tx: &Transaction<'_>,
     ember_id: &str,
     door: Door,
-    discord_days: Option<u64>,
+    checks: Option<PublicDoor>,
     now: u64,
 ) -> Result<()> {
+    let Some(checks) = checks else {
+        return Ok(());
+    };
     let standing = standing(tx, ember_id, now)?;
     if !standing.conduct_accepted() {
         return Err(refusal(CONDUCT_REQUIRED, "Accept the code of conduct to play in public rooms.")
             .detail("version", CONDUCT_VERSION));
     }
-    if let Some(days) = discord_days {
+    if let Some(days) = checks.discord_min_age_days {
         let Some(discord) = discord_of(tx, ember_id)? else {
             return Err(refusal(
                 DISCORD_REQUIRED,

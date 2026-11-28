@@ -60,8 +60,8 @@ pub const ROOM_LOCKED: &str = "room_locked";
 pub const SANCTIONED: &str = "sanctioned";
 pub const WARNING_PENDING: &str = "warning_pending";
 /// A public room needs a connected Discord account at least
-/// `Rooms::discord_min_age_days` old; `details.allowed_at` says when a newer
-/// one may join.
+/// `rooms.door.discord_min_age_days` old; `details.allowed_at` says when a
+/// newer one may join.
 pub const DISCORD_REQUIRED: &str = "discord_required";
 pub const DISCORD_TOO_NEW: &str = "discord_too_new";
 /// A room name the word check refused (`moderation::words` on the bridge).
