@@ -39,6 +39,7 @@ PAGES = [
     ("docs/guides/CUSTOM_ROOMS.md", "Custom Rooms", "Playing online"),
     ("docs/guides/CONTROLLER_MENUS.md", "Controllers and Menus", "Playing online"),
     ("docs/guides/DISCORD.md", "Discord", "Playing online"),
+    ("docs/guides/CODE_OF_CONDUCT.md", "Code of Conduct", "Playing online"),
     ("docs/guides/TRAINING_LAB.md", "Training Lab", "Training"),
     ("docs/guides/INTEGRATIONS.md", "Integrations", "Integrations"),
     ("docs/guides/BLUMINT_QUICKSTART.md", "BluMint Quickstart", "Integrations"),
