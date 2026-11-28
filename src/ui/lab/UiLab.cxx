@@ -461,7 +461,8 @@ void ProfileSets(ui::ShellView& view, const std::string& state, const std::strin
     status.listing = listing;
 }
 // An Ember ID on a trusted service (lab --rankings), and Rankings' answers from
-// it: FRaccie at B+ and listed, and a board of sixteen by class, as the design board.
+// it: FRaccie at B+ and listed, a board of sixteen by class as the design board,
+// the account points board with FRaccie in it, and FRaccie's settled rating.
 void Rankings(ui::ShellView& view) {
     auto& id = view.identity;
     id.known = true; id.state = "ready"; id.emberId = "emb1_lab"; id.fingerprint = "lab";
@@ -479,6 +480,27 @@ void Rankings(ui::ShellView& view) {
     for (const auto& p : players)
         board->push_back({{std::get<0>(p), CountryCode::Parsed(std::get<1>(p))}, static_cast<std::uint8_t>(std::get<2>(p)), std::string(std::get<0>(p)) == "FRaccie"});
     r.board.value = board; r.board.loaded = true; r.board.revision = r.board.finished = 1;
+    auto points = std::make_shared<netplay::rankings::PointsBoard>();
+    std::uint64_t value = 48210;
+    for (std::size_t i = 0; i < std::size(players); ++i, value = value * 83 / 100) {
+        const auto& p = players[i];
+        const std::uint8_t tier = value >= 10000 ? 4 : value >= 5000 ? 3 : value >= 2000 ? 2 : value >= 500 ? 1 : 0;
+        points->lines.push_back({static_cast<std::uint32_t>(i + 1), {std::get<0>(p), CountryCode::Parsed(std::get<1>(p))},
+            static_cast<std::uint8_t>(std::get<2>(p)), value, tier, i % 3 ? std::string("card_") + std::get<0>(p) : std::string()});
+    }
+    points->total = 1342;
+    r.points.value = points; r.points.loaded = true; r.points.revision = r.points.finished = 1;
+    netplay::rankings::OwnRating own;
+    own.takesPart = own.settled = true;
+    own.rating = 1712.4; own.deviation = 58.3; own.volatility = 0.061; own.band = 6;
+    own.upAt = 1750.0; own.downBelow = 1650.0; own.faintInDays = 23;
+    own.playedAt = static_cast<std::uint64_t>(std::time(nullptr)) - 3 * 3600;
+    const std::tuple<double, int> opponents[] = {{1450,3},{1580,5},{1700,6},{1790,7},{1920,8},{2080,10}};
+    for (const auto& [opponent, band] : opponents) {
+        const double expected = 1 / (1 + std::pow(10.0, (opponent - own.rating) / 400));
+        own.examples.push_back({opponent, static_cast<std::uint8_t>(band), {1.0, 32 * (1 - expected)}, {1.0, -32 * expected}});
+    }
+    r.rating.value.rating = own; r.rating.loaded = true; r.rating.revision = r.rating.finished = 1;
 }
 // --profile played|fresh|sixty|noaccount|unavailable|loading|unreachable: the player's
 // points as the card and the Fighters tab show them (--screen card or fighters).
