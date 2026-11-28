@@ -61,9 +61,11 @@ $windowsTests = @(($testsText | ConvertFrom-Json).tests)
 if (!$windowsTests.Count) { throw 'The windows_host test list is empty.' }
 $missingRequired = @($EmberWindowsHostRequiredTests | Where-Object { $_ -notin $windowsTests.name })
 if ($missingRequired) { throw "The windows_host tests do not include $($missingRequired -join ', ')." }
-# The programs those tests run or hand to a script: files of the build PC's build folder.
+# The programs those tests run or hand to a script: files of the build PC's build folder, with the DLLs built beside
+# them (ModulePin loads ComProbeServer.dll from its own folder).
 $testPrograms = @($windowsTests | ForEach-Object { $_.command } | Where-Object { $_ -like "$remoteBuild/*.exe" } |
     ForEach-Object { $_.Substring($remoteBuild.Length + 1) } | Sort-Object -Unique)
+$testPrograms += @(Invoke-Remote "cd '$remoteBuild' && ls -1 -- *.dll" 'Could not list the build PC''s DLLs.')
 $branch = "$(& git -C $repo branch --show-current)".Trim()
 $revision = "$(& git -C $repo rev-parse HEAD)".Trim()
 if ($receipt.branch -cne $branch -or $receipt.baseRevision -cne $revision) {
