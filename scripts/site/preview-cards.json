@@ -1,7 +1,7 @@
 {
   "about": "Made-up answers for the points boards and the signed-in pages (preview_accounts.py): the named players, then invented handles whose points go down from top by step. Every name is invented.",
   "listed_at": 1795000000,
-  "thresholds": {"account": [0, 500, 2000, 5000, 10000], "fighter": [0, 200, 700, 1500, 2500]},
+  "thresholds": {"account": [0, 100, 400, 1200, 3000], "fighter": [0, 50, 200, 500, 1000]},
   "top": 9600,
   "step": 160,
   "countries": ["US", "JP", "GB", "FR", "BR", "DE", "CA", "MX", "KR", "AU", "SE", "IT", "ES", "PL", "CL", "NL", "AE", "ZA"],

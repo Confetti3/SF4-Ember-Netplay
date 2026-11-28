@@ -40,10 +40,10 @@ use crate::{db::select_in, error::Result};
 
 /// The points where each fighter tier begins, Ash to Ember: the frame colours
 /// of `v2::TierColor`.
-const TIER_STARTS: [u64; MAX_TIER as usize + 1] = [0, 200, 700, 1500, 2500];
+const TIER_STARTS: [u64; MAX_TIER as usize + 1] = [0, 50, 200, 500, 1000];
 
 /// The account's own thresholds, for the points of every counted game.
-const ACCOUNT_TIER_STARTS: [u64; MAX_TIER as usize + 1] = [0, 500, 2000, 5000, 10000];
+const ACCOUNT_TIER_STARTS: [u64; MAX_TIER as usize + 1] = [0, 100, 400, 1200, 3000];
 
 /// Where the tiers of one kind of points begin.
 struct Tiers([u64; MAX_TIER as usize + 1]);
@@ -640,14 +640,14 @@ mod tests {
     fn a_tier_starts_at_its_threshold_and_ends_one_point_before_the_next() {
         for (points, want) in [
             (0, 0),
-            (199, 0),
-            (200, 1),
-            (699, 1),
-            (700, 2),
-            (1499, 2),
-            (1500, 3),
-            (2499, 3),
-            (2500, 4),
+            (49, 0),
+            (50, 1),
+            (199, 1),
+            (200, 2),
+            (499, 2),
+            (500, 3),
+            (999, 3),
+            (1000, 4),
             (1_000_000, 4),
             (u64::MAX, 4),
         ] {
@@ -659,14 +659,14 @@ mod tests {
     fn an_account_tier_starts_at_its_own_threshold() {
         for (points, want) in [
             (0, 0),
-            (499, 0),
-            (500, 1),
-            (1999, 1),
-            (2000, 2),
-            (4999, 2),
-            (5000, 3),
-            (9999, 3),
-            (10_000, 4),
+            (99, 0),
+            (100, 1),
+            (399, 1),
+            (400, 2),
+            (1199, 2),
+            (1200, 3),
+            (2999, 3),
+            (3000, 4),
             (u64::MAX, 4),
         ] {
             assert_eq!(ACCOUNT_TIERS.tier(points), want, "{points} points");
@@ -698,8 +698,8 @@ mod tests {
     #[test]
     fn the_next_tier_is_the_next_threshold_and_the_top_has_none() {
         for (tiers, thresholds) in [
-            (&FIGHTER_TIERS, [200, 700, 1500, 2500]),
-            (&ACCOUNT_TIERS, [500, 2000, 5000, 10_000]),
+            (&FIGHTER_TIERS, [50, 200, 500, 1000]),
+            (&ACCOUNT_TIERS, [100, 400, 1200, 3000]),
         ] {
             for (tier, start) in thresholds.into_iter().enumerate() {
                 assert_eq!(tiers.next(tier as u8), Some(start));
@@ -763,23 +763,23 @@ mod tests {
         let top = row(2_500, 1_300, 0).own_fighter(7);
         assert_eq!(
             (top.points, top.tier, top.floor, top.next),
-            (3_800, 4, 2_500, None)
+            (3_800, 4, 1_000, None)
         );
         let first = row(1, 0, 0).own_fighter(7);
         assert_eq!(
             (first.points, first.tier, first.floor, first.next),
-            (1, 0, 0, Some(200))
+            (1, 0, 0, Some(50))
         );
-        let edge = row(100, 100, 0).own_fighter(7);
+        let edge = row(25, 25, 0).own_fighter(7);
         assert_eq!(
             (edge.points, edge.tier, edge.floor, edge.next),
-            (200, 1, 200, Some(700))
+            (50, 1, 50, Some(200))
         );
         // A win without the bonus is a point short of the tier.
-        let short = row(100, 100, 1).own_fighter(7);
+        let short = row(25, 25, 1).own_fighter(7);
         assert_eq!(
             (short.points, short.tier, short.floor, short.next),
-            (199, 0, 0, Some(200))
+            (49, 0, 0, Some(50))
         );
         // An account with no game has no `since`, and passes the checks.
         let none = Counted::none();
@@ -793,14 +793,14 @@ mod tests {
                 account.next,
                 account.since
             ),
-            (0, 0, 0, Some(500), None)
+            (0, 0, 0, Some(100), None)
         );
         let top_row = row(8_000, 3_000, 500);
         let account_top = top_row.own_account(awards_of(&top_row));
         assert!(account_top.check().is_ok());
         assert_eq!(
             (account_top.tier, account_top.floor, account_top.next),
-            (4, 10_000, None)
+            (4, 3_000, None)
         );
     }
 }

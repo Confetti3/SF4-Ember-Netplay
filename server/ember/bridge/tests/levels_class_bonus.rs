@@ -335,9 +335,9 @@ async fn every_build_is_answered_the_points_as_earned() {
     assert_eq!(
         own(&bridge, &first).await,
         json!({ "points": "counted",
-            "account": { "points": 3, "games": 3, "wins": 2, "tier": 0, "floor": 0, "next": 500 },
+            "account": { "points": 3, "games": 3, "wins": 2, "tier": 0, "floor": 0, "next": 100 },
             "fighters": [
-            { "fighter": 3, "points": 3, "games": 3, "wins": 2, "tier": 0, "floor": 0, "next": 200 }] })
+            { "fighter": 3, "points": 3, "games": 3, "wins": 2, "tier": 0, "floor": 0, "next": 50 }] })
     );
     // Asked with no query, as a build from before the bonus asks: the same
     // points as earned. Only Nightlies from before the bonus asked so, and
@@ -353,7 +353,7 @@ async fn every_build_is_answered_the_points_as_earned() {
     assert_eq!(counts(&bridge, &second, 7).await, [(4, 3, 1); 2]);
 
     // The tier is that of the points as earned: 150 games with 100 wins, 60
-    // of them without a bonus, are 190 points (Ash), however it is asked.
+    // of them without a bonus, are 190 points (tier 1), however it is asked.
     sql(
         &bridge,
         "UPDATE fighter_levels SET games = 150, wins = 100, lower_wins = 60
@@ -363,10 +363,10 @@ async fn every_build_is_answered_the_points_as_earned() {
     let fighter = |levels: Json_| levels["fighters"][0].clone();
     assert_eq!(
         fighter(own(&bridge, &first).await),
-        json!({ "fighter": 3, "points": 190, "games": 150, "wins": 100, "tier": 0, "floor": 0, "next": 200 })
+        json!({ "fighter": 3, "points": 190, "games": 150, "wins": 100, "tier": 1, "floor": 50, "next": 200 })
     );
     assert_eq!(
         fighter(own_plainly(&bridge, &first).await),
-        json!({ "fighter": 3, "points": 190, "games": 150, "wins": 100, "tier": 0, "floor": 0, "next": 200 })
+        json!({ "fighter": 3, "points": 190, "games": 150, "wins": 100, "tier": 1, "floor": 50, "next": 200 })
     );
 }
