@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "../common/ReplayTransport.hxx"
+#include "../netplay/PlayerPreferences.hxx"
 #include "MusicPanel.hxx"
 #include "PanelViews.hxx"
 #include "ReplaysView.hxx"
@@ -31,9 +32,11 @@ struct PanelFrame {
     // Music settings shows in its own window (away from Training): it holds
     // the pad, so the Training controls and the replay keys stay off.
     bool settings = false;
+    // Its window's width: the player's Training controls width (PlayerPreferences).
+    int labWidth = netplay::TrainingWidthAuto;
     bool MusicSettings() const { return settings; }
 };
-PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell);
+PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell, int labWidth);
 // Ember's menu (`shellVisible`) or Music settings' own window is shown: either one holds the pads and the keys
 // (the overlay's capture and MenuPads), and the Training controls and the replay keys stay off.
 inline bool MenuShown(bool shellVisible, const PanelFrame& panel) { return shellVisible || panel.MusicSettings(); }

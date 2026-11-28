@@ -34,6 +34,7 @@ static void EveryPreferenceCompared() {
         {"matchHudNameOffset", [](PlayerPreferences& p) { p.matchHudNameOffset = 10; }},
         {"readySoundVolume", [](PlayerPreferences& p) { p.readySoundVolume = 50; }},
         {"interfaceScale", [](PlayerPreferences& p) { p.interfaceScale = MaxInterfaceScale; }},
+        {"trainingWidth", [](PlayerPreferences& p) { p.trainingWidth = 60; }},
         {"speech", [](PlayerPreferences& p) { p.speech.enabled = !p.speech.enabled; }},
         {"country", [](PlayerPreferences& p) { p.country = decltype(p.country)::Hidden(); }},
         {"area", [](PlayerPreferences& p) { p.area = decltype(p.area)::Hidden(); }},

@@ -29,6 +29,8 @@ Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [
 ### Training and display
 
 - **Training reset** and **Training save** can each have their own button in Button layout. The buttons keep their usual attacks outside Training. Existing layouts are unchanged.
+- **Training controls width** (Settings > Matches > Training and replays) sets how wide the F6 controls open, Auto or 40% to 80%. Auto now opens them wide enough to show every tab on a screen 1600 units wide or more, which is most 1080p displays; below that they stay as they were. Music settings opened with F12 follows the same width. A small dot at a strip's end marks tabs out of sight.
+- **Tab strip on the pad and keyboard.** On a screen with tabs, Up from the top row now goes to the tab strip instead of round to the last row. Left and Right step the tabs there, and Down or Select go back to the rows.
 - **Fullscreen on ultrawide displays** keeps the picture in proportion, centred with black bars on the sides instead of stretching it.
 - **Player > Actual size** centres the picture at the resolution you choose in the game instead of scaling it up. It takes effect on the next launch and doesn't affect Borderless or windowed play.
 

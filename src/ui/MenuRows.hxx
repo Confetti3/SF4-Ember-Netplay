@@ -41,6 +41,23 @@ inline std::vector<std::string> InterfaceSizeTexts() {
     for (long i = 0; i <= steps; ++i) texts.push_back(InterfaceSizeText(MinInterfaceScale + i * InterfaceScaleStep));
     return texts;
 }
+// The Training controls' width as its row shows it ("Auto", "60%"), and every
+// width Left and Right step through, Auto first (TrainingWidthStepped).
+inline std::string TrainingWidthText(int width) {
+    return width == netplay::TrainingWidthAuto ? std::string(loc::T("settings.training_width.auto")) : std::to_string(width) + "%";
+}
+inline std::vector<std::string> TrainingWidthTexts() {
+    std::vector<std::string> texts;
+    for (const int width : netplay::TrainingWidths()) texts.push_back(TrainingWidthText(width));
+    return texts;
+}
+// `width` stepped `delta` places along TrainingWidths, stopping at the ends.
+inline int TrainingWidthStepped(int width, int delta) {
+    const auto& widths = netplay::TrainingWidths();
+    const auto it = std::find(widths.begin(), widths.end(), width);
+    const int at = it == widths.end() ? 0 : static_cast<int>(it - widths.begin());
+    return widths[static_cast<std::size_t>((std::max)(0, (std::min)(static_cast<int>(widths.size()) - 1, at + delta)))];
+}
 // Only what a room leaves open changed (PlayerPreferences::CopyRoomSettings):
 // the button layouts, the room board's layout, the chat filter, fight chat and
 // the watched game's picture.

@@ -531,7 +531,7 @@ void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float unit, flo
 bool CameraPanelOpen() { return s_open; }
 bool CameraEditorShown() { return s_reserve > 0; }
 
-PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell) {
+PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell, int labWidth) {
     s_offered = offered;
     s_shell = &shell;
     s_focused = focused;
@@ -545,6 +545,7 @@ PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focus
     camera::Phone().SetOffered(Offers(offered, PanelView::Camera));
     PanelFrame frame;
     frame.offered = offered;
+    frame.labWidth = labWidth;
     frame.settings = s_settings && focused;
     if (s_open && focused && !offered.empty()) frame.shown = s_view;
     return frame;
@@ -562,7 +563,7 @@ void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views
     if (!s_fileSet) { camera::Phone().SetFile(views); s_fileSet = true; }
     s_reserve = 0;
     if (s_focused && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F12, false) && !frame.offered.empty()) s_open = !s_open;
-    if (frame.settings) { if (DrawMusicSettings(music)) ShutSettings(); return; }
+    if (frame.settings) { if (DrawMusicSettings(music, frame.labWidth)) ShutSettings(); return; }
     if (!frame.shown) return;
     // What the panel's window takes of the screen's width, at the menu's unit as FitUnit asks.
     const float side = (PanelWidth + 2 * PanelMargin) * Scale();

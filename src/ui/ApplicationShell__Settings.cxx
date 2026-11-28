@@ -255,6 +255,10 @@ public:
         std::string title;
         return s.RoomSetupRows(v, "defaults", v.session.room == netplay::RoomState::Opening, Reason(v), title);
     }
+    // How wide the F6 Training controls open (DrawTrainingFlyout).
+    static MenuEntry TrainingWidthRow(Shell& s, const ShellView& v) {
+        return Value("training-width", loc::T("settings.training_width"), TrainingWidthText(s.preferences_.trainingWidth), std::string(loc::T("settings.training_width_detail")) + "\n" + Reason(v), v.canEditPreferences);
+    }
     static Entries TrainingReplays(Shell& s, const ShellView& v) {
         const auto& p = s.preferences_;
         Entries rows = {OnOffValue(p, "match-frame-meter", loc::T("settings.match_frame_meter"),
@@ -269,6 +273,7 @@ public:
         const bool shown = v.CanEditRoomSettings() && p.pictureMode != netplay::PictureOff;
         rows.push_back(Value("picture-corner", loc::T("settings.picture_corner"), MatchStripAnchorName(corners[p.pictureSpot % 4]), loc::T("settings.picture_corner_detail"), shown));
         rows.push_back(Value("picture-size", loc::T("settings.picture_size"), sizes[p.pictureSpot / 4], loc::T("settings.picture_size_detail"), shown));
+        rows.push_back(TrainingWidthRow(s, v));
         return rows;
     }
     // The watched game's picture: Small, Big or Off (PlayerPreferences::pictureMode),
@@ -719,6 +724,7 @@ bool ApplicationShell::AdjustSetting(netplay::PlayerPreferences& p, const MenuAc
     else if (id == "picture-size") p.pictureSpot = p.pictureSpot % 4 + 4 * clamp(p.pictureSpot / 4 + a.delta, 0, 2);
     else if (id == "watched-picture" || id == "arrange-picture") p.pictureMode = clamp(p.pictureMode + a.delta, PictureSmall, PictureOff);
     else if (id == "ready-volume") p.readySoundVolume = clamp(p.readySoundVolume + 10 * a.delta, 10, 100);
+    else if (id == "training-width") p.trainingWidth = TrainingWidthStepped(p.trainingWidth, a.delta);
     // Stepped on the 0.05 grid, so a value reached by stepping down is exactly the one the range and the save check.
     else if (id == "scale") p.interfaceScale = (std::max)(MinInterfaceScale, (std::min)(MaxInterfaceScale, std::round((p.interfaceScale + InterfaceScaleStep * a.delta) / InterfaceScaleStep) * InterfaceScaleStep));
     else return false;
