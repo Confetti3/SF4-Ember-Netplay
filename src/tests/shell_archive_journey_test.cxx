@@ -173,9 +173,12 @@ void SetViewJourney() {
  Hear(j,{},ListedGames({game2,game1,game0}));
  j.h.Pick("archive:emt_a","archive-games");j.h.Frame(0,2);
  Check(j.h.shell.Navigation().Screen()=="replay-archive-set","Pick a game did not open the set's games");
- Check(j.rows.size()==4&&j.rows[0].id=="archive-set-watch"&&j.rows[1].id=="archive-game:0"&&j.rows[3].id=="archive-game:2"&&j.rows[1].label==loc::Tf("archive.game_n",1)&&
-  j.rows[1].value==loc::Tf("replays.fighters",std::string("Player 1"),std::string("Player 2"))&&j.rows[1].fighter1==0&&j.rows[1].fighter2==1&&j.rows[1].enabled,
-  "The set's games are not Watch set and each game in the order played, with its players and fighters");
+ std::string ids;for(const auto& row:j.rows)ids+=" "+row.id;
+ Check(ids==" archive-set-watch archive-game:0 archive-game:1 archive-game:2",("The set's games are not Watch set and each game in the order played:"+ids).c_str());
+ const auto& opening=*j.row("archive-game:0");
+ Check(opening.label==loc::Tf("archive.game_n",1)&&opening.value==loc::Tf("replays.fighters",std::string("Player 1"),std::string("Player 2")),
+  ("A set's game does not say its number and players: "+opening.label+" / "+opening.value).c_str());
+ Check(opening.fighter1==0&&opening.fighter2==1&&opening.enabled,"A set's game does not show its fighters, or cannot be watched");
  j.h.Choose("archive-game:1");
  auto watches=Watches(j);
  Check(watches.size()==1&&watches[0]->digest==game1.digest,"The set's second game was not asked for");
