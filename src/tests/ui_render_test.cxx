@@ -806,14 +806,14 @@ int main(int argc, char** argv) {
                             view.publicRooms.admission.room.id=ticket.roomId;
                         }
                         return true;},[&]{selector.Draw(pick,true,art.get(),availability,&stage,view.canEditSelection,{},&stagePool,selectorContent,false,&randomPick);});
-                    else if(mode==1)DrawTrainingFlyout(training,[&](training::Command c){trainingCommand=c;return acceptTraining;},{},cameraMusic);
+                    else if(mode==1)DrawTrainingFlyout(training,[&](training::Command c){trainingCommand=c;return acceptTraining;},{},netplay::TrainingWidthAuto,cameraMusic);
                     else if(mode==4)DrawRecoveryMenu(recoveryMenu,recoveryState,recoveryMessage,recoveryUpdates,Tone::Error,false,true,&recoveryPick,recoveryReport);
                     if(mode==8)DrawReportPreviewMode(reportPanel,reportState);
                     else if(mode!=0&&mode!=4) {
                         if(mode!=7)overlayLayers=OverlayRenderLayers(mode,matchStrip);
                         (void)DrawOverlayLayers(overlayLayers,training);
                         // As the overlay: the views the panel offers here and the shell it lends the screen from; its key is the panel's.
-                        if(cameraCover)DrawShellCover();DrawCameraPanel(CameraPanelFrame(OfferedViews(cameraAvailable,cameraBar.on,false),cameraAvailable,true,cameraShell),{},cameraBar,cameraMusic);
+                        if(cameraCover)DrawShellCover();DrawCameraPanel(CameraPanelFrame(OfferedViews(cameraAvailable,cameraBar.on,false),cameraAvailable,true,cameraShell,netplay::TrainingWidthAuto),{},cameraBar,cameraMusic);
                         if(mode==9)DrawMatchKeysNotice({"training.match.checkpoint_disabled","training.match.end_hint"});
                         if(mode==10)DrawMatchKeysNotice({"runtime.watching_hint"});
                     }
