@@ -58,7 +58,7 @@ pub use self::{
 use crate::{
     AppState,
     auth::{self, Actor, Player},
-    config::Config,
+    config::{Config, PublicDoor},
     error::{ApiFailure, Result},
     events::{NewEvent, emit},
     moderation::{self, Door},
@@ -129,11 +129,11 @@ pub fn developers(state: &AppState) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// How old a Discord account must be for public rooms, when they need one
-/// (`rooms.discord_min_age_days`); not found when rooms are not configured.
-fn discord_age_days(state: &AppState) -> Result<Option<u64>> {
+/// What the door of public rooms checks (`rooms.door`, `None` for nothing);
+/// not found when rooms are not configured.
+pub(crate) fn public_door(state: &AppState) -> Result<Option<PublicDoor>> {
     let rooms = state.config.rooms.as_ref().ok_or_else(ApiFailure::not_found)?;
-    Ok(rooms.discord_min_age_days)
+    Ok(rooms.door)
 }
 
 /// The room supervisor; not found on a bridge without rooms, before anything
@@ -643,14 +643,14 @@ pub async fn create(
     match Caller::of(&state, &headers).await? {
         Caller::Player(player) => {
             let command: CreateRoom = body.parse()?;
-            let (ember_id, discord_days, now) = (
+            let (ember_id, checks, now) = (
                 player.ember_id.as_str().to_owned(),
-                discord_age_days(&state)?,
+                public_door(&state)?,
                 state.now(),
             );
             state
                 .db
-                .read(move |tx| moderation::admit(tx, &ember_id, Door::Create, discord_days, now))
+                .read(move |tx| moderation::admit(tx, &ember_id, Door::Create, checks, now))
                 .await?;
             let room = open(
                 &state,

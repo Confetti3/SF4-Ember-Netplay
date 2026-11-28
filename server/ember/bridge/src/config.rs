@@ -242,10 +242,29 @@ pub struct Rooms {
     /// games are rated as anyone's, so their opponents' ratings stay fair.
     #[serde(default)]
     pub developers: Vec<String>,
+    /// What the door of a public room nobody's connection opened checks
+    /// (`moderation::admit`). `null` lets every player in, for a bridge whose
+    /// players' Ember builds cannot yet show the code of conduct or a
+    /// moderator's case; moderators can then close rooms but open no cases.
+    #[serde(default = "checked_door")]
+    pub door: Option<PublicDoor>,
+}
+
+fn checked_door() -> Option<PublicDoor> {
+    Some(PublicDoor {
+        discord_min_age_days: discord_min_age_days(),
+    })
+}
+
+/// The checks at the door of public rooms: the code of conduct, the Discord
+/// account, then the player's cases.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublicDoor {
     /// How old, in days, the Discord account a player connected must be to
-    /// create or join a public room nobody's connection opened; such a room
-    /// then always needs a connected Discord account. `null` opens public
-    /// rooms without one, for a bridge that does not connect Discord.
+    /// create or join a public room; such a room then always needs a
+    /// connected Discord account. `null` opens public rooms without one, for
+    /// a bridge that does not connect Discord.
     #[serde(default = "discord_min_age_days")]
     pub discord_min_age_days: Option<u64>,
 }
@@ -609,9 +628,10 @@ impl Config {
             if self.integration_secrets.is_none() {
                 return Err("rooms needs integration_secrets for the supervisor secret".into());
             }
-            if rooms.discord_min_age_days.is_some() && self.discord.is_none() {
-                return Err("rooms.discord_min_age_days needs discord; set it to null to open \
-                            public rooms without a Discord account"
+            let discord_age = rooms.door.and_then(|door| door.discord_min_age_days);
+            if discord_age.is_some() && self.discord.is_none() {
+                return Err("rooms.door.discord_min_age_days needs discord; set it to null to \
+                            open public rooms without a Discord account"
                     .into());
             }
         }

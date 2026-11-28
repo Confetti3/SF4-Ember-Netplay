@@ -125,7 +125,7 @@ if not config.get("integration_secrets"):
 config["rooms"] = {"supervisor_url": url}
 # Public rooms need a Discord account where the bridge connects Discord.
 if not config.get("discord"):
-    config["rooms"]["discord_min_age_days"] = None
+    config["rooms"]["door"] = {"discord_min_age_days": None}
 handle, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".bridge.json.")
 with os.fdopen(handle, "w") as file:
     json.dump(config, file, indent=2)
