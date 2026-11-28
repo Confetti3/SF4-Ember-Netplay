@@ -1014,6 +1014,12 @@ msgstr "立即播放第一局。结束后，回放顶部的“对局下一局”
 msgid "replays.pick_game"
 msgstr "选择一局"
 
+msgid "replays.watch_from"
+msgstr "从这局开始看"
+
+msgid "replays.watch_from_detail"
+msgstr "立即播放这一局。结束后，回放顶部的“对局下一局”会播放下一局。"
+
 msgid "replays.pick_game_detail"
 msgstr "按比赛顺序列出对局的各局。"
 
@@ -9553,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "第 {0} 局"
+
+msgid "archive.set_gone"
+msgstr "该对局已不在列表中。"
 
 msgid "keyboard.recent"
 msgstr "最近："

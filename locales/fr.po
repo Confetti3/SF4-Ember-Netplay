@@ -1014,6 +1014,12 @@ msgstr "Lance la première manche maintenant. À la fin, Manche suivante du set,
 msgid "replays.pick_game"
 msgstr "Choisir une manche"
 
+msgid "replays.watch_from"
+msgstr "Regarder à partir d'ici"
+
+msgid "replays.watch_from_detail"
+msgstr "Lance cette manche maintenant. À la fin, Manche suivante du set, en haut de Replays, lance la suivante."
+
 msgid "replays.pick_game_detail"
 msgstr "Liste les manches du set dans l'ordre où elles ont été jouées."
 
@@ -9553,6 +9559,9 @@ msgstr "{0} Ko"
 
 msgid "archive.game_n"
 msgstr "Manche {0}"
+
+msgid "archive.set_gone"
+msgstr "Ce set n'est plus dans la liste."
 
 msgid "keyboard.recent"
 msgstr "Récents :"

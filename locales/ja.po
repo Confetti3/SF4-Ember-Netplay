@@ -1014,6 +1014,12 @@ msgstr "最初の試合を今すぐ再生します。終わったら、リプレ
 msgid "replays.pick_game"
 msgstr "試合を選ぶ"
 
+msgid "replays.watch_from"
+msgstr "ここから見る"
+
+msgid "replays.watch_from_detail"
+msgstr "この試合を今すぐ再生します。終わったら、リプレイ上部の「セットの次の試合」で次を再生します。"
+
 msgid "replays.pick_game_detail"
 msgstr "セットの試合をプレイ順に一覧表示します。"
 
@@ -9553,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "第{0}試合"
+
+msgid "archive.set_gone"
+msgstr "このセットはもう一覧にありません。"
 
 msgid "keyboard.recent"
 msgstr "最近:"

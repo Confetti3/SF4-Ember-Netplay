@@ -165,10 +165,37 @@ void SetWatchJourney() {
  auto first=last;first.path=std::filesystem::u8path("C:\\r\\s1.emberreplay");first.time=5800;
  List(h,{last,first});h.view.replays.ready=true;
  h.Screen("replay-sets");
- auto sent=h.actions.size();h.Choose("set:C:\\r\\s2.emberreplay");h.Press(MenuInput::Select);
+ auto sent=h.actions.size();h.Pick("set:C:\\r\\s2.emberreplay","set-watch");
  Check(h.actions.size()==sent+1&&Is<commands::Replay>(h.actions.back(),[](const commands::Replay& r){return r.replay.mode==replay::Mode::Watch&&r.replay.path=="C:\\r\\s1.emberreplay";}),"Watch set did not play the set's first game");
  h.Screen("replays");sent=h.actions.size();h.Choose("set-next");
  Check(h.actions.size()==sent+1&&Is<commands::Replay>(h.actions.back(),[](const commands::Replay& r){return r.replay.mode==replay::Mode::Watch&&r.replay.path=="C:\\r\\s2.emberreplay";}),"Next game did not play the set's second game");
+}
+// A set's Select opens its own screen: Watch set over every game, and a game watches the set from there on, Next game
+// going on to the set's later games by their place in the set.
+void SetViewJourney() {
+ using namespace sf4e;Harness h;h.Frame();
+ auto last=Listed("C:\\r\\s3.emberreplay","2026-11-03 20:10");last.names[0]="A";last.names[1]="B";last.time=6000;
+ auto middle=last;middle.path=std::filesystem::u8path("C:\\r\\s2.emberreplay");middle.time=5900;
+ auto first=last;first.path=std::filesystem::u8path("C:\\r\\s1.emberreplay");first.time=5800;
+ List(h,{last,middle,first});h.view.replays.ready=true;
+ h.Screen("replay-sets");
+ h.Choose("set:C:\\r\\s3.emberreplay");h.Press(MenuInput::Select);
+ std::vector<MenuEntry> shown;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r){shown=r;});h.Frame();SetMenuEntriesProbe({});
+ std::vector<std::string> ids;for(const auto& e:shown)ids.push_back(e.id);
+ Check(h.shell.Navigation().Screen()=="replay-set"&&ids==std::vector<std::string>({"set-watch-all","replay:C:\\r\\s1.emberreplay","replay:C:\\r\\s2.emberreplay","replay:C:\\r\\s3.emberreplay"}),
+  "A set's Select did not open its screen of Watch set and every game in order");
+ Check(shown[1].choices.front().id=="set-from"&&shown[1].chosen=="set-from","A set's game does not offer to watch the set from it first");
+ auto sent=h.actions.size();h.Pick("replay:C:\\r\\s2.emberreplay","set-from");
+ Check(h.actions.size()==sent+1&&Is<commands::Replay>(h.actions.back(),[](const commands::Replay& r){return r.replay.mode==replay::Mode::Watch&&r.replay.path=="C:\\r\\s2.emberreplay";}),"The set's second game did not play");
+ h.Screen("replays");
+ std::vector<MenuEntry> replays;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r){replays=r;});h.Frame();SetMenuEntriesProbe({});
+ const auto next=std::find_if(replays.begin(),replays.end(),[](const MenuEntry& e){return e.id=="set-next";});
+ Check(next!=replays.end()&&next->label==loc::Tf("replays.next_game",3,3),"Next game did not name the set's third game by its place in the set");
+ sent=h.actions.size();h.Choose("set-next");
+ Check(h.actions.size()==sent+1&&Is<commands::Replay>(h.actions.back(),[](const commands::Replay& r){return r.replay.path=="C:\\r\\s3.emberreplay";}),"Next game did not play the set's third game");
+ // Watch set at the top plays the set from its first game.
+ h.Screen("replay-set");sent=h.actions.size();h.Choose("set-watch-all");
+ Check(h.actions.size()==sent+1&&Is<commands::Replay>(h.actions.back(),[](const commands::Replay& r){return r.replay.path=="C:\\r\\s1.emberreplay";}),"Watch set on the set's screen did not play its first game");
 }
 // The pane's Watch now button watches now: one click sends the replay's watch with no chooser opened. Where the
 // choice is not available the button is disabled and says why, and a click sends nothing.
@@ -191,6 +218,7 @@ void ReplayJourneys() {
  using namespace sf4e;
  ExportChoicesJourney();
  SetWatchJourney();
+ SetViewJourney();
  PaneWatchJourney();
  Harness h;h.Frame();
  // A replay's row is its file: Watch now asks for that path. A link's question opens the screen and is answered with Watch or a dismissal.

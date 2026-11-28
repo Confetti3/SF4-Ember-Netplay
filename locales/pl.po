@@ -1014,6 +1014,12 @@ msgstr "Odtwarza teraz pierwszą grę. Gdy się skończy, Następna gra setu na 
 msgid "replays.pick_game"
 msgstr "Wybierz grę"
 
+msgid "replays.watch_from"
+msgstr "Oglądaj od tej gry"
+
+msgid "replays.watch_from_detail"
+msgstr "Odtwarza teraz tę grę. Gdy się skończy, Następna gra setu na górze Powtórek odtworzy kolejną."
+
 msgid "replays.pick_game_detail"
 msgstr "Pokazuje gry setu w kolejności, w jakiej zostały rozegrane."
 
@@ -9553,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Gra {0}"
+
+msgid "archive.set_gone"
+msgstr "Tego setu nie ma już na liście."
 
 msgid "keyboard.recent"
 msgstr "Ostatnie:"

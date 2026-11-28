@@ -1018,6 +1018,12 @@ msgstr "Plays the first game now. When it ends, Next game at the top of Replays 
 msgid "replays.pick_game"
 msgstr "Pick a game"
 
+msgid "replays.watch_from"
+msgstr "Watch from here"
+
+msgid "replays.watch_from_detail"
+msgstr "Plays this game now. When it ends, Next game at the top of Replays plays the set's next one."
+
 msgid "replays.pick_game_detail"
 msgstr "Lists the set's games in the order they were played."
 
@@ -9167,6 +9173,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Game {0}"
+
+msgid "archive.set_gone"
+msgstr "This set is no longer in the list."
 
 msgid "keyboard.recent"
 msgstr "Recent:"

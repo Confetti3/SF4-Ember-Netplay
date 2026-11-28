@@ -1014,6 +1014,12 @@ msgstr "Speelt nu de eerste game. Als die klaar is, speelt Volgende game van de 
 msgid "replays.pick_game"
 msgstr "Kies een game"
 
+msgid "replays.watch_from"
+msgstr "Vanaf hier kijken"
+
+msgid "replays.watch_from_detail"
+msgstr "Speelt nu deze game. Als die klaar is, speelt Volgende game van de set bovenaan Replays de volgende."
+
 msgid "replays.pick_game_detail"
 msgstr "Toont de games van de set in de volgorde waarin ze gespeeld zijn."
 
@@ -9553,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Game {0}"
+
+msgid "archive.set_gone"
+msgstr "Deze set staat niet meer in de lijst."
 
 msgid "keyboard.recent"
 msgstr "Recent:"

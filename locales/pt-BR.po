@@ -1014,6 +1014,12 @@ msgstr "Reproduz a primeira partida agora. Quando ela acabar, Próxima partida d
 msgid "replays.pick_game"
 msgstr "Escolher uma partida"
 
+msgid "replays.watch_from"
+msgstr "Assistir a partir daqui"
+
+msgid "replays.watch_from_detail"
+msgstr "Reproduz esta partida agora. Quando ela acabar, Próxima partida do set, no topo de Replays, reproduz a seguinte."
+
 msgid "replays.pick_game_detail"
 msgstr "Lista as partidas do set na ordem em que foram jogadas."
 
@@ -9553,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Partida {0}"
+
+msgid "archive.set_gone"
+msgstr "Este set não está mais na lista."
 
 msgid "keyboard.recent"
 msgstr "Recentes:"

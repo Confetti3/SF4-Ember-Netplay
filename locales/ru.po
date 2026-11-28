@@ -1014,6 +1014,12 @@ msgstr "Сейчас воспроизводится первая игра. Ко�
 msgid "replays.pick_game"
 msgstr "Выбрать игру"
 
+msgid "replays.watch_from"
+msgstr "Смотреть отсюда"
+
+msgid "replays.watch_from_detail"
+msgstr "Сейчас воспроизводится эта игра. Когда она закончится, Следующая игра сета вверху Записей запустит следующую."
+
 msgid "replays.pick_game_detail"
 msgstr "Показывает игры сета в том порядке, в котором они были сыграны."
 
@@ -9553,6 +9559,9 @@ msgstr "{0} КБ"
 
 msgid "archive.game_n"
 msgstr "Игра {0}"
+
+msgid "archive.set_gone"
+msgstr "Этого сета больше нет в списке."
 
 msgid "keyboard.recent"
 msgstr "Недавние:"

@@ -1014,6 +1014,12 @@ msgstr "첫 경기를 지금 재생합니다. 끝나면 리플레이 상단의 �
 msgid "replays.pick_game"
 msgstr "경기 선택"
 
+msgid "replays.watch_from"
+msgstr "여기서부터 보기"
+
+msgid "replays.watch_from_detail"
+msgstr "이 경기를 지금 재생합니다. 끝나면 리플레이 상단의 세트 다음 경기로 다음 경기를 재생합니다."
+
 msgid "replays.pick_game_detail"
 msgstr "세트의 경기를 플레이한 순서대로 보여 줍니다."
 
@@ -9553,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "{0}경기"
+
+msgid "archive.set_gone"
+msgstr "이 세트는 더 이상 목록에 없습니다."
 
 msgid "keyboard.recent"
 msgstr "최근:"

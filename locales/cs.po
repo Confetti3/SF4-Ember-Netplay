@@ -1014,6 +1014,12 @@ msgstr "Teď přehraje první hru. Až skončí, další přehraje Další hra s
 msgid "replays.pick_game"
 msgstr "Vybrat hru"
 
+msgid "replays.watch_from"
+msgstr "Přehrát odsud"
+
+msgid "replays.watch_from_detail"
+msgstr "Teď přehraje tuto hru. Až skončí, další přehraje Další hra setu nahoře v Záznamech."
+
 msgid "replays.pick_game_detail"
 msgstr "Vypíše hry setu v pořadí, v jakém se hrály."
 
@@ -9553,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Hra {0}"
+
+msgid "archive.set_gone"
+msgstr "Tento set už v seznamu není."
 
 msgid "keyboard.recent"
 msgstr "Nedávné:"

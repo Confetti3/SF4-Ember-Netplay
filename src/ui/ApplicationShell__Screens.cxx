@@ -457,7 +457,7 @@ public:
         return f.shell.archive_.Rows(f.view, f.screen, idle, title);
     }
     void Status(const ScreenFrame& f, std::string& status, Tone& tone) const override { f.shell.archive_.Status(f.view, f.screen, status, tone); }
-    bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return f.shell.archive_.Activate(a, f.shell.menu_.navigation); }
+    bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override { return f.shell.archive_.Activate(a, f.view, submit, f.shell.menu_.navigation, f.shell.replays_.Queue(), f.shell.error_); }
     bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { return f.shell.archive_.Adjust(a); }
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         // Player card on a set opens that player's profile.
