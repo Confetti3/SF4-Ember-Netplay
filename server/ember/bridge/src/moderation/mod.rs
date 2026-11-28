@@ -124,7 +124,10 @@ pub enum Door {
 /// players (`rooms.door`). Without that a case would be recorded and do
 /// nothing, so none is opened.
 pub fn cases_take_effect(config: &Config) -> bool {
-    config.rooms.as_ref().is_some_and(|rooms| rooms.door.is_some())
+    config
+        .rooms
+        .as_ref()
+        .is_some_and(|rooms| rooms.door.is_some())
 }
 
 /// Lets `ember_id` through `door` of public rooms, or refuses them with the
@@ -143,8 +146,11 @@ pub fn admit(
     };
     let standing = standing(tx, ember_id, now)?;
     if !standing.conduct_accepted() {
-        return Err(refusal(CONDUCT_REQUIRED, "Accept the code of conduct to play in public rooms.")
-            .detail("version", CONDUCT_VERSION));
+        return Err(refusal(
+            CONDUCT_REQUIRED,
+            "Accept the code of conduct to play in public rooms.",
+        )
+        .detail("version", CONDUCT_VERSION));
     }
     if let Some(days) = checks.discord_min_age_days {
         let Some(discord) = discord_of(tx, ember_id)? else {
@@ -171,7 +177,11 @@ pub fn admit(
     match held {
         None => Ok(()),
         Some(case) => {
-            let reason = if case.kind == Kind::Warning { WARNING_PENDING } else { SANCTIONED };
+            let reason = if case.kind == Kind::Warning {
+                WARNING_PENDING
+            } else {
+                SANCTIONED
+            };
             let mut failure = refusal(reason, "A moderator's case keeps you out of public rooms.")
                 .detail("case", case.case)
                 .detail("kind", case.kind.as_str())
@@ -282,7 +292,11 @@ fn known(tx: &Transaction<'_>, ember_id: &str) -> Result<()> {
         [ember_id],
         |row| row.get(0),
     )?;
-    if known { Ok(()) } else { Err(ApiFailure::not_found()) }
+    if known {
+        Ok(())
+    } else {
+        Err(ApiFailure::not_found())
+    }
 }
 
 /// What moderators know of `ember_id`.

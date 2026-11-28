@@ -113,7 +113,11 @@ impl Standing {
     /// `MAX_REASON_BYTES`.
     pub fn check(&self) -> crate::Result<()> {
         let cases = [&self.barred, &self.warning, &self.muted];
-        if cases.into_iter().flatten().all(|case| case.reason.len() <= MAX_REASON_BYTES) {
+        if cases
+            .into_iter()
+            .flatten()
+            .all(|case| case.reason.len() <= MAX_REASON_BYTES)
+        {
             Ok(())
         } else {
             Err(crate::Error::InvalidField("reason"))

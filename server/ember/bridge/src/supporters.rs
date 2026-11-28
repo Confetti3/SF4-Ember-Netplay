@@ -163,8 +163,14 @@ pub async fn sync(state: &AppState) {
     let started = Instant::now();
     let scanned = match state.http.client() {
         Ok(client) => {
-            members::holders(client, reading.api_base, reading.token, reading.guild_id, reading.role)
-                .await
+            members::holders(
+                client,
+                reading.api_base,
+                reading.token,
+                reading.guild_id,
+                reading.role,
+            )
+            .await
         }
         Err(_) => Err(crate::guild::Failure::Unreachable),
     };

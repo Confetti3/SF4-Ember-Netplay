@@ -61,8 +61,8 @@ use crate::{
     config::{Config, PublicDoor},
     error::{ApiFailure, Result},
     events::{NewEvent, emit},
-    moderation::{self, Door},
     http::{Body, GENERAL_BODY, json, ok},
+    moderation::{self, Door},
     routes::play::require_play,
     util::hex,
 };
@@ -132,7 +132,11 @@ pub fn developers(state: &AppState) -> Vec<String> {
 /// What the door of public rooms checks (`rooms.door`, `None` for nothing);
 /// not found when rooms are not configured.
 pub(crate) fn public_door(state: &AppState) -> Result<Option<PublicDoor>> {
-    let rooms = state.config.rooms.as_ref().ok_or_else(ApiFailure::not_found)?;
+    let rooms = state
+        .config
+        .rooms
+        .as_ref()
+        .ok_or_else(ApiFailure::not_found)?;
     Ok(rooms.door)
 }
 

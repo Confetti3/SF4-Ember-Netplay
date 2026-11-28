@@ -69,7 +69,10 @@ async fn a_case_follows_the_discord_account_to_a_new_ember_id() {
         tx.execute("DELETE FROM discord_accounts", [])?;
         player(tx, "second", Some(OLD_DISCORD));
         let barred = standing(tx, "second", NOW)?.barred.unwrap();
-        assert_eq!((barred.case, barred.kind, barred.until), (number, Kind::Ban, None));
+        assert_eq!(
+            (barred.case, barred.kind, barred.until),
+            (number, Kind::Ban, None)
+        );
         // The first Ember ID keeps it too, without the Discord account.
         assert_eq!(standing(tx, "first", NOW)?.barred.unwrap().case, number);
         acknowledge(tx, "second", warning, NOW)?;
@@ -108,12 +111,26 @@ async fn expired_and_lifted_cases_are_out_of_force() {
         let mute = opened(tx, Kind::Mute, "first", Some(DAY));
         assert!(standing(tx, "first", NOW + 59)?.barred.is_some());
         assert!(standing(tx, "first", NOW + 60)?.barred.is_none());
-        lift(tx, mute, "moderator2", "Opened on the wrong player.", NOW + 1)?;
-        lift(tx, mute, "moderator2", "Opened on the wrong player.", NOW + 2)?;
+        lift(
+            tx,
+            mute,
+            "moderator2",
+            "Opened on the wrong player.",
+            NOW + 1,
+        )?;
+        lift(
+            tx,
+            mute,
+            "moderator2",
+            "Opened on the wrong player.",
+            NOW + 2,
+        )?;
         // The lifted mute is gone, and the timeout ran out at NOW + 60.
         assert_eq!(standing(tx, "first", NOW + 60)?, Default::default());
         assert_eq!(
-            lift(tx, mute + 1, "moderator2", "No such case.", NOW).unwrap_err().code,
+            lift(tx, mute + 1, "moderator2", "No such case.", NOW)
+                .unwrap_err()
+                .code,
             ErrorCode::NotFound
         );
         Ok(())
@@ -132,7 +149,9 @@ async fn a_warning_holds_until_acknowledged() {
         let mute = opened(tx, Kind::Mute, "first", Some(DAY));
         assert_eq!(standing(tx, "first", NOW)?.warning.unwrap().case, warning);
         let not_found = |failure: ApiFailure| failure.code == ErrorCode::NotFound;
-        assert!(not_found(acknowledge(tx, "second", warning, NOW).unwrap_err()));
+        assert!(not_found(
+            acknowledge(tx, "second", warning, NOW).unwrap_err()
+        ));
         assert!(not_found(acknowledge(tx, "first", mute, NOW).unwrap_err()));
         acknowledge(tx, "first", warning, NOW)?;
         acknowledge(tx, "first", warning, NOW + 1)?;
@@ -210,10 +229,22 @@ async fn a_case_keeps_to_its_kind() {
     with_db(|tx| {
         player(tx, "first", None);
         let refused = |case: OpenCase| open(tx, &case, "moderator1", NOW).unwrap_err().code;
-        assert_eq!(refused(case(Kind::Warning, "first", Some(DAY))), ErrorCode::InvalidRequest);
-        assert_eq!(refused(case(Kind::Mute, "first", None)), ErrorCode::InvalidRequest);
-        assert_eq!(refused(case(Kind::Timeout, "first", Some(59))), ErrorCode::InvalidRequest);
-        assert_eq!(refused(case(Kind::Ban, "nobody", None)), ErrorCode::NotFound);
+        assert_eq!(
+            refused(case(Kind::Warning, "first", Some(DAY))),
+            ErrorCode::InvalidRequest
+        );
+        assert_eq!(
+            refused(case(Kind::Mute, "first", None)),
+            ErrorCode::InvalidRequest
+        );
+        assert_eq!(
+            refused(case(Kind::Timeout, "first", Some(59))),
+            ErrorCode::InvalidRequest
+        );
+        assert_eq!(
+            refused(case(Kind::Ban, "nobody", None)),
+            ErrorCode::NotFound
+        );
         Ok(())
     })
     .await;

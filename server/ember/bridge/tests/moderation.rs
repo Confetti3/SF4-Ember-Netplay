@@ -103,11 +103,16 @@ async fn sign_in_on_mod(bridge: &Bridge, discord: &str) -> Option<String> {
         .unwrap();
     assert_eq!(started.status(), StatusCode::SEE_OTHER);
     let location = url::Url::parse(started.headers()["location"].to_str().unwrap()).unwrap();
-    let (_, state) = location.query_pairs().find(|(key, _)| key == "state").unwrap();
+    let (_, state) = location
+        .query_pairs()
+        .find(|(key, _)| key == "state")
+        .unwrap();
     let kept = set_cookie(&started, "ember_desk_state").unwrap();
     let back = bridge
         .client
-        .get(bridge.url(&format!("/v1/discord/callback?code={discord}&state={state}")))
+        .get(bridge.url(&format!(
+            "/v1/discord/callback?code={discord}&state={state}"
+        )))
         .header("cookie", format!("ember_desk_state={kept}"))
         .send()
         .await
@@ -190,7 +195,9 @@ async fn a_moderator_signs_in_with_discord_on_the_moderators_page() {
         cookie: desk.cookie.clone(),
         csrf: "forged".into(),
     };
-    let (status, _) = forged.post(&bridge, &close_path(&room_id), closing.clone()).await;
+    let (status, _) = forged
+        .post(&bridge, &close_path(&room_id), closing.clone())
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     let (status, closed) = desk.post(&bridge, &close_path(&room_id), closing).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "{closed}");
@@ -208,7 +215,10 @@ async fn a_moderator_closes_a_room_and_keeps_its_host_out_until_the_case_is_lift
     // Someone without the role sees nothing, with the game or the desk.
     let (status, _) = bridge.get(host.token(), ROOMS_PATH).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
-    let (status, _) = Desk::open(&bridge, &host).await.get(&bridge, ROOMS_PATH).await;
+    let (status, _) = Desk::open(&bridge, &host)
+        .await
+        .get(&bridge, ROOMS_PATH)
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
     // A moderator reads with the game, and changes only from the desk.

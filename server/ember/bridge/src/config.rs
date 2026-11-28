@@ -600,7 +600,9 @@ impl Config {
             if (discord.supporters.is_some() || discord.moderation.is_some())
                 && discord.guild_id.is_none()
             {
-                return Err("discord.supporters and discord.moderation need discord.guild_id".into());
+                return Err(
+                    "discord.supporters and discord.moderation need discord.guild_id".into(),
+                );
             }
             if let Some(role) = &discord.supporters {
                 role.validate()?;
@@ -630,9 +632,11 @@ impl Config {
             }
             let discord_age = rooms.door.and_then(|door| door.discord_min_age_days);
             if discord_age.is_some() && self.discord.is_none() {
-                return Err("rooms.door.discord_min_age_days needs discord; set it to null to \
+                return Err(
+                    "rooms.door.discord_min_age_days needs discord; set it to null to \
                             open public rooms without a Discord account"
-                    .into());
+                        .into(),
+                );
             }
         }
         if !(MIN_MATCH_EXPIRY_HOURS..=MAX_MATCH_EXPIRY_HOURS).contains(&self.match_expiry_hours) {

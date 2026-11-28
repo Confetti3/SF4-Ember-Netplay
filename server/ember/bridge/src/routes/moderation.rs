@@ -33,7 +33,11 @@ const CHANGE_WINDOW_SECS: u64 = 10 * 60;
 /// `GET STANDING_PATH`: the session player's cases in force and the code of
 /// conduct they accepted.
 pub async fn standing(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
-    let ember_id = playing(&state, &headers).await?.ember_id.as_str().to_owned();
+    let ember_id = playing(&state, &headers)
+        .await?
+        .ember_id
+        .as_str()
+        .to_owned();
     let now = state.now();
     let standing = state
         .db
@@ -48,7 +52,11 @@ pub async fn accept_conduct(
     headers: HeaderMap,
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
-    let ember_id = playing(&state, &headers).await?.ember_id.as_str().to_owned();
+    let ember_id = playing(&state, &headers)
+        .await?
+        .ember_id
+        .as_str()
+        .to_owned();
     let accepted: ConductAccepted = body.parse()?;
     let now = state.now();
     state
@@ -64,7 +72,11 @@ pub async fn acknowledge(
     headers: HeaderMap,
     Path(case): Path<u64>,
 ) -> Result<Response> {
-    let ember_id = playing(&state, &headers).await?.ember_id.as_str().to_owned();
+    let ember_id = playing(&state, &headers)
+        .await?
+        .ember_id
+        .as_str()
+        .to_owned();
     let now = state.now();
     state
         .db
