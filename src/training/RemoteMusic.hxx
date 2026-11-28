@@ -10,17 +10,46 @@
 #include "../common/MusicPlan.hxx"
 #include "../common/MusicRequest.hxx"
 #include "../common/MusicVolume.hxx"
+#include "../common/SystemMediaModel.hxx"
 #include "../netplay/MusicChoicesJson.hxx"
+#include "../platform/HudTextures.hxx"
 
 // The phone's Music tab (docs/design/MUSIC_PLAYER.md): GET /api/music reads
 // what plays, the choices and the tracks this PC has; POST /api/music sends
-// one of the music player's requests, as the F12 panel does. Pure: the server
-// (RemoteServer.cxx) hands the request to the runtime.
+// one of the music player's requests, as the F12 panel does. With System
+// media, "media" is what the other app plays, and GET /api/music/art its
+// cover. "pauseAsks" is what the Pause button sends, from either source. Pure: the server (RemoteServer.cxx) hands the request to the runtime.
 namespace sf4e { namespace training { namespace remote {
-inline nlohmann::json MusicJson(const music::Status& status, const music::Choices& choices) {
+// Another app's music (SystemMediaModel.hxx): the service, why it is not
+// there, whether it can be chosen, and the session's track, state, buttons and its cover's serial.
+inline nlohmann::json MediaJson(const media::Snapshot& m) {
+    using media::Order;
+    nlohmann::json out = {{"service", m.service == media::Service::Ready ? "ready" : m.service == media::Service::Unavailable ? "unavailable" : "starting"},
+        {"why", m.why == media::Why::Wine ? "wine" : m.why == media::Why::NoMediaControls ? "windows" : ""}, {"session", m.service == media::Service::Ready && m.now.session},
+        {"choosable", media::SystemChoosable(m)}};
+    if (!out["session"].get<bool>()) return out;
+    const auto& t = m.now.track;
+    out.update({{"app", t.app}, {"title", t.title}, {"artist", t.artist}, {"album", t.album}, {"playing", media::Playing(m)},
+        {"buttons", {{"play", media::Allowed(m, Order::Play)}, {"pause", media::Allowed(m, Order::Pause)}, {"next", media::Allowed(m, Order::Next)},
+            {"previous", media::Allowed(m, Order::Previous)}}},
+        {"art", m.art ? nlohmann::json(m.artSerial) : nlohmann::json()}});
+    return out;
+}
+// The cover as the PNG writer takes it: RGBA rows.
+inline platform::hud_textures::Image MediaArtImage(const media::Art& art) {
+    platform::hud_textures::Image image;
+    image.width = art.width;
+    image.height = art.height;
+    image.rgba = art.bgra;
+    for (std::size_t i = 0; i + 3 < image.rgba.size(); i += 4) std::swap(image.rgba[i], image.rgba[i + 2]);
+    return image;
+}
+inline nlohmann::json MusicJson(const music::Status& status, const music::Choices& choices, const media::Snapshot& other = media::Snapshot()) {
     nlohmann::json out = {{"menuWorks", status.menuWorks}, {"battleWorks", status.battleWorks}, {"pauseWorks", status.pauseWorks}, {"paused", status.paused},
         {"place", status.place == music::Place::Battle ? "battle" : status.place == music::Place::Menu ? "menu" : "elsewhere"},
-        {"playing", status.playing.value}, {"volume", status.volume}, {"live", status.live}, {"queued", status.queued.IsOwn() ? nlohmann::json(status.queued.own) : nlohmann::json(status.queued.value)}};
+        {"playing", status.playing.value}, {"volume", status.volume}, {"live", status.live}, {"queued", status.queued.IsOwn() ? nlohmann::json(status.queued.own) : nlohmann::json(status.queued.value)},
+        {"source", status.source == music::Source::System ? "system" : "game"}, {"media", MediaJson(other)},
+        {"pauseAsks", music::PauseAsk(status, other) == music::Button::Play ? "play" : "pause"}};
     // An own file of the music folder by its title.
     if (const auto* file = music::FindOwn(status.own, status.playing)) out["title"] = file->title;
     netplay::WriteMusicChoices(choices, out["choices"]);
@@ -34,7 +63,8 @@ inline nlohmann::json MusicJson(const music::Status& status, const music::Choice
     return out;
 }
 // {"ask": "pause" | "play" | "next" | "previous"}, {"ask": "playNext", "track": id or an own file's path},
-// {"ask": "volume", "level": 0..9} (the game's Options music level), or one
+// {"ask": "volume", "level": 0..9} (the game's Options music level),
+// {"source": "game" | "system"} (System media), or one
 // change of the choices: {"change": "menuMusic" | "matchMusic" | "rematchMusic"
 // | "stageModMusic", "value": n} or {"change": "musicMix", "track": id or path},
 // which adds the track to My mix or takes it out. The music folder is not
@@ -47,6 +77,12 @@ inline bool ReadMusicOrder(const nlohmann::json& body, music::Request& request, 
         const auto own = JsonField<std::string>(body, "track");
         return number ? music::TrackFrom(*number) : own ? music::OwnTrack(*own) : music::TrackId();
     };
+    if (JsonMember(body, "source")) {
+        const auto source = JsonField<std::string>(body, "source");
+        if (!source || (*source != "game" && *source != "system")) { error = "unknown source"; return false; }
+        request = music::ChooseSource{*source == "system" ? music::Source::System : music::Source::Game};
+        return true;
+    }
     if (const auto change = JsonField<std::string>(body, "change")) {
         music::Choices check;
         if (*change == music::MixKey) {
