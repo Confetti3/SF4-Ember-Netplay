@@ -169,6 +169,8 @@ std::array<FighterSample, 2> playbackSeen;
 TrainingCapture* capture = nullptr;
 std::mutex mutex;
 View published;
+// The boxes each picture gets (View::boxes), under the mutex.
+PictureBoxes pictureBoxes;
 // Combo check's last recorded combo, apart from the view so it is not copied each frame.
 combo_check::Combo lastCombo;
 CommandQueue commands;
@@ -322,7 +324,7 @@ DummyState ReadDummyState(const DummyState& fallback) {
     state.super = options[Manager::OPT_SC_GAUGE]; state.revenge = options[Manager::OPT_REVENGE_GAUGE];
     return state;
 }
-View ReadView() { std::lock_guard<std::mutex> lock(mutex); return published; }
+View ReadView() { std::lock_guard<std::mutex> lock(mutex); View view = published; view.boxes = pictureBoxes.Shown(); return view; }
 combo_check::Combo LastCombo() { std::lock_guard<std::mutex> lock(mutex); return lastCombo; }
 void SetCall(const CallControl& call) { std::lock_guard<std::mutex> lock(mutex); callControl = call; }
 Place ReadPlace() {
@@ -913,7 +915,7 @@ void AfterUpdate(Native* system) {
     // Whether the match meter shows is ObserveMatch's: a replay's held frame (a slower speed, a pause) runs only
     // this, and must not hide the meter until the next played frame.
     const bool watching = published.watching, replayInputs = published.replayInputs;
-    published = view; published.meter = meter.View(); published.boxes = std::move(boxes); published.data = std::move(data);
+    published = view; published.meter = meter.View(); pictureBoxes.Read(std::move(boxes)); published.data = std::move(data);
     published.watching = watching; published.replayInputs = replayInputs;
     if (published.available) published.dummy = ReadDummyState(published.dummy);
     published.exportId = exportId; published.exportedSlot = exportedSlot; published.exported = exported;
@@ -937,6 +939,8 @@ void ReadDataForTest() { dataForTest = true; }
 void WatchMatches(bool enabled) { watching = enabled; }
 void SetMeterHistory(int frames, bool continuous) { meterHistory = frames; meterContinuous = continuous; }
 void ShowHitBoxes(bool shown) { hitBoxesShown = shown; }
+void ReplayPicturesLate(bool late) { std::lock_guard<std::mutex> lock(mutex); pictureBoxes.ReplayLate(late); }
+void PicturePresented() { std::lock_guard<std::mutex> lock(mutex); pictureBoxes.Presented(); }
 void ShowData(bool shown) { dataShown = shown; }
 void KeepOilFull(bool on) { oilFull = on; }
 bool Fast() { return comboRunner.Fast() && session.GetView().available && session.GetView().ready; }
@@ -984,6 +988,6 @@ void CloseBattle() {
     matchPractice = false; dummyWatch.Reset(); replies.Reset(); replyTrace.Reset(); playbackSeen = {};
     // The recording made stays for the next battle, where the check plays it.
     comboTally.Reset(); comboRecorder = {}; comboView.dummy = -1; comboView.p1 = -1; comboView.free = comboView.recording = false;
-    std::lock_guard<std::mutex> lock(mutex); commands.Clear(); published = session.GetView();
+    std::lock_guard<std::mutex> lock(mutex); commands.Clear(); published = session.GetView(); pictureBoxes.Read({});
 }
 } }

@@ -66,6 +66,11 @@ void SetMeterHistory(int frames, bool continuous);
 // Whether Hitboxes is on (MeterOptions::hitboxes); the fighters' boxes are
 // read only while it is. Any thread.
 void ShowHitBoxes(bool shown);
+// The view's boxes are the ones the next picture is drawn with (PictureBoxes).
+// late: the game's rendering thread is on; set once at startup.
+void ReplayPicturesLate(bool late);
+// Game thread, once a pass after its picture is presented.
+void PicturePresented();
 // Whether the Training Data panel is shown: its readings are taken only then.
 void ShowData(bool shown);
 // Keeps Hakan's oil at its most in Training while on.
