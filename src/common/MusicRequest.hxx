@@ -20,6 +20,13 @@ struct Volume { int level = 0; };
 struct PickFolder {};
 using Request = std::variant<Change, ToggleMix, Button, PlayNext, Volume, PickFolder>;
 
+// The track a request names, if it names one.
+inline const TrackId* TrackOf(const Request& request) {
+    if (const auto* mix = std::get_if<ToggleMix>(&request)) return &mix->track;
+    if (const auto* next = std::get_if<PlayNext>(&request)) return &next->track;
+    return nullptr;
+}
+
 // A change applied to the choices as they are now, so two senders never write
 // over each other's. False for anything out of range.
 inline bool Apply(const Change& change, Choices& choices) { return choices.Set(change.setting, change.value); }

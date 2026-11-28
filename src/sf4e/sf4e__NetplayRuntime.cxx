@@ -511,7 +511,9 @@ Footprint FootprintOf(const commands::Pad& command) {
 Footprint FootprintOf(const commands::RoomSettings& command) { return PreferencesFootprint(command.preferences); }
 Footprint FootprintOf(const commands::SavePreferences& command) { return PreferencesFootprint(command.preferences); }
 Footprint FootprintOf(const commands::Music& command) {
-	return command.music.track.own.size() > 4096 ? std::nullopt : Footprint(command.music.track.own.size());
+	const music::TrackId* track = music::TrackOf(command.music);
+	const std::size_t own = track ? track->own.size() : 0;
+	return own > 4096 ? std::nullopt : Footprint(own);
 }
 Footprint FootprintOf(const commands::Service& command) {
 	if (command.servicePath.size() > 4096 || (command.service == platform::ServiceAction::OpenSteamProfile && !command.steamProfile.Present()) ||
