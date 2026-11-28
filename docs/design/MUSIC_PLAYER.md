@@ -214,6 +214,72 @@ None of the native part has run in the game yet; it needs a real game run,
 and a two-PC match with different choices on each side with the desync check
 on.
 
+## System media
+
+The first row of Music settings ("Music from", in their own window and the
+F6 panel's Music tab) and the phone's Music tab choose between the game and
+your tracks, and another app's music (System media), sent as
+`music::ChooseSource`, one of `music::Request`'s alternatives. It is not
+saved, so it is not a row of the Settings table: the game starts with its
+own music.
+
+- What it is: the Windows media controls (SMTC,
+  `GlobalSystemMediaTransportControlsSessionManager`), the same session
+  Windows shows for any app that plays (a music app, a browser). No account,
+  no login.
+- What shows: the F12 section's line is the session's title, with the
+  artist, album, the app's name as plain text and whether it plays on its
+  last line under the pointer; its Previous, Play or Pause and Next work that
+  session, each only while the session enables it, and the volume row goes.
+  Music settings show the same as a card with the cover, then the same
+  buttons; the game's own rows (the Library, My mix, the choices) are hidden
+  meanwhile (`AddSystemMediaControls`, src/ui/SystemMediaRows.cxx). Every
+  screen reads the same `MusicControls` (src/ui/MusicPanel.hxx), whatever
+  the source: the rows, the section's line and what each button sends, so
+  the F12 section, Music settings and the phone send what the game says the
+  button is (`music::PauseAsk`).
+- Who does what: `platform::system_media` (src/platform/SystemMedia.cxx) reads
+  and presses the session on a thread of its own, started at the first read,
+  which only the music player's screens (while one was shown the frame
+  before, `ui::MusicShownLately`) and the phone's Music tab make. It reads
+  every half second while one of them reads, and otherwise waits, with no
+  time limit, for the next read or button. A screen gets what it read last
+  (`Peek`) from its first frame, before it reads. It
+  publishes an immutable `media::Snapshot` and takes the buttons through a
+  short queue (src/common/SystemMediaModel.hxx, plain code with a fake
+  session in its tests); the lock is never held across a system call. The
+  cover is decoded with WIC on that thread to at most 256 pixels, and made a
+  texture on the drawing thread (sf4e__MusicPanelView.cxx).
+- Loading: every Windows Runtime call (combase, shcore) is looked up at run
+  time, so the sidecar gains no import. On Wine and Proton (the Steam Deck)
+  and on a Windows without the media controls (before Windows 10 1809) the
+  source reads as unavailable with the reason. The game side takes System
+  media only once the service shows it (Ready), which is final: a service
+  that started stays Ready, and one that cannot start reads unavailable
+  before it ever is.
+- The game's music: with System media chosen, the game side holds the
+  game's players, the theme's and the live player and Ember's own voice
+  paused through the same pause the Pause button uses (`PauseTell::Hold`,
+  which is also where the source is kept),
+  which a Resume or the end of a battle does not lift; its Pause, Play, Next
+  and Previous go to the other app. Choosing the game again resumes the
+  game's music, unless the player's own Pause holds, and leaves the other
+  app as it is.
+- What it never does: play, mix, capture or loop back the other app's sound
+  (so a replay's video export never holds it), or send any of it to room
+  members, spectators or over the wire. It touches no save state, desync hash
+  or GGPO. No other app's name or logo is shown other than the session's own
+  app name as text.
+- The phone: GET `/api/music` carries `source`, `media` (with `choosable`,
+  as `media::SystemChoosable` decides for every screen) and `pauseAsks`
+  (what the Pause button sends, which also names it), POST takes
+  `{"source": "game" | "system"}`, and GET `/api/music/art` is the cover as a
+  PNG (the PIN may be in the address, for an image).
+
+Not checked in the game in this form yet: a real session (a music app on this
+PC) with the F12 section, Music settings, the F6 Music tab and the phone, and
+the game's music held paused at the menu and in a battle.
+
 ## Release notes
 
 - Music controls in the F12 panel: what plays, Previous, Pause, Next and
@@ -230,6 +296,11 @@ on.
 - In Training, offline battles and replays, Next, Previous and Play next
   change the battle's music at once. Online and watched matches keep the
   battle's track and play your choice in the next battle.
+- System media: choose "Another app" under Music from in Music settings
+  (or on the phone) and the F12 section and Music settings show what a
+  music app or browser on this PC plays, with its Previous, Play or Pause
+  and Next. The game's music pauses meanwhile. Not on Wine or Proton (the
+  Steam Deck).
 - Settings > Interface > Sounds > Endless lobby music is now the Menu music
   choice "Endless lobby music" in Music settings, and the old on or off setting carries over (on
   is Endless lobby music, off the game's menu track).
