@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <utility>
 #include <vector>
 
 // The fighters' collision boxes as the game holds them during a fight, and the
@@ -22,6 +23,21 @@ struct Bone { float x[2], y[2]; std::uint8_t side; };
 // view, projection: the game's camera matrices, 16 floats each, rows first.
 // valid: both were read this frame.
 struct BoxView { bool valid = false; float view[16] = {}, projection[16] = {}; std::vector<Box> boxes; std::vector<Bone> bones; };
+
+// The set the next picture is drawn with. Read: a step's set was read.
+// Presented: the pass's picture is out. Shown is the newest set, or, when the
+// game replays each scene a pass late (ReplayLate), the one read before the
+// last Presented. Its caller's lock guards it.
+class PictureBoxes {
+public:
+    void ReplayLate(bool late) { late_ = late; }
+    void Read(BoxView boxes) { newest_ = std::move(boxes); }
+    void Presented() { if (late_) replayed_ = newest_; }
+    const BoxView& Shown() const { return late_ ? replayed_ : newest_; }
+private:
+    bool late_ = false;
+    BoxView newest_, replayed_;
+};
 
 // One box of the game: its four corners, 16 bytes each (x, y, z and one more
 // float). Reads the 0x40 bytes at record. False for a box without area or
