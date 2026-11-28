@@ -505,7 +505,7 @@ bool Header(const char* title, const char* eyebrow, const std::vector<HeaderChip
 }
 
 int Tabs(const std::vector<std::string>& labels, int current, bool focused) {
-    const float s = Scale(), height = 44 * s, pad = 16 * s;
+    const float s = Scale();
     const auto origin = ImGui::GetCursorScreenPos();
     const float full = ImGui::GetContentRegionAvail().x;
     auto* draw = ImGui::GetWindowDrawList();
@@ -518,7 +518,8 @@ int Tabs(const std::vector<std::string>& labels, int current, bool focused) {
     const char* glyphs[] = {MenuShortcutGlyph(MenuInput::PrevTab), MenuShortcutGlyph(MenuInput::NextTab)};
     if (!glyphs[0]) glyphs[0] = "PgUp";
     if (!glyphs[1]) glyphs[1] = "PgDn";
-    const float cap = (KeyCapGlyph(glyphs[0]) ? 40 : 30) * s, capRoom = labels.size() > 1 ? cap + 12 * s : 0;
+    const auto m = MeasureTabStrip(labels.size(), KeyCapGlyph(glyphs[0]));
+    const float height = m.height, pad = m.pad, cap = m.cap, capRoom = m.capRoom;
     if (capRoom > 0) {
         for (int side = 0; side < 2; ++side) {
             const ImVec2 at(side ? origin.x + full - cap : origin.x, origin.y + (height - cap) * .5f);
@@ -531,18 +532,15 @@ int Tabs(const std::vector<std::string>& labels, int current, bool focused) {
     }
     const ImVec2 start(origin.x + capRoom, origin.y);
     const float width = full - 2 * capRoom;
-    // A strip wider than the screen slides so the current tab stays in view.
-    float end = 0, total = 0;
-    for (int i = 0; i < static_cast<int>(labels.size()); ++i) {
-        total += ImGui::CalcTextSize(labels[i].c_str()).x + 2 * pad;
-        if (i == current) end = total;
-    }
-    float x = start.x - (std::max)(0.f, (std::min)(end - width + pad, total - width));
+    // A strip wider than the screen slides so the current tab stays in view (RunOfTabs).
+    const std::vector<float> widths = TabWidths(labels);
+    const TabRun run = RunOfTabs(widths, current, width, pad, s);
+    float x = start.x + run.x;
     draw->PushClipRect(start, ImVec2(start.x + width, start.y + height + s), true);
     for (int i = 0; i < static_cast<int>(labels.size()); ++i) {
-        const float w = ImGui::CalcTextSize(labels[i].c_str()).x + 2 * pad;
+        const float w = widths[i];
         // A tab that does not fit whole stays out instead of showing a cut word; the cap steps to it.
-        if (x < start.x - s || x + w > start.x + width + s) { x += w; continue; }
+        if (i < run.first || i >= run.end) { x += w; continue; }
         ImGui::SetCursorScreenPos(ImVec2(x, start.y));
         ImGui::PushID(i);
         if (ImGui::InvisibleButton("##tab", ImVec2(w, height))) pressed = i;
@@ -558,9 +556,35 @@ int Tabs(const std::vector<std::string>& labels, int current, bool focused) {
     }
     draw->PopClipRect();
     draw->AddLine(ImVec2(origin.x, start.y + height), ImVec2(origin.x + full, start.y + height), Colors().border, Hairline());
+    // The dots say tabs are out of sight and on which side.
+    float under = 8 * s;
+    if (run.overflows) {
+        const float gap = 14 * s, y = start.y + height + 10 * s, left = origin.x + full * .5f - gap * (labels.size() - 1) * .5f;
+        for (int i = 0; i < static_cast<int>(labels.size()); ++i) {
+            const ImU32 dot = i == current ? Colors().accent : i >= run.first && i < run.end ? Colors().muted : Colors().border;
+            draw->AddCircleFilled(ImVec2(left + gap * i, y), (i == current ? 4.5f : 3.5f) * s, dot);
+        }
+        under = 22 * s;
+    }
     ImGui::SetCursorScreenPos(origin);
-    ImGui::Dummy(ImVec2(full, height + 8 * s));
+    ImGui::Dummy(ImVec2(full, height + under));
     return pressed;
+}
+
+TabStripMeasures MeasureTabStrip(std::size_t tabs, bool keyCaps) {
+    const float s = Scale(), cap = (keyCaps ? 40 : 30) * s;
+    return {44 * s, 16 * s, cap, tabs > 1 ? cap + 12 * s : 0};
+}
+std::vector<float> TabWidths(const std::vector<std::string>& labels) {
+    const float pad = MeasureTabStrip(labels.size(), true).pad;
+    std::vector<float> widths;
+    for (const auto& label : labels) widths.push_back(ImGui::CalcTextSize(label.c_str()).x + 2 * pad);
+    return widths;
+}
+float TabsWidth(const std::vector<std::string>& labels) {
+    float width = 2 * MeasureTabStrip(labels.size(), true).capRoom;
+    for (const float tab : TabWidths(labels)) width += tab;
+    return width;
 }
 
 TierColors TierColor(Tier tier) {

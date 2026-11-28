@@ -40,12 +40,29 @@ inline std::vector<std::string> InterfaceSizeTexts() {
     for (long i = 0; i <= steps; ++i) texts.push_back(InterfaceSizeText(MinInterfaceScale + i * InterfaceScaleStep));
     return texts;
 }
+// The Training controls' width as its row shows it ("Auto", "60%"), and every
+// width Left and Right step through, Auto first (TrainingWidthStepped).
+inline std::string TrainingWidthText(int width) {
+    return width == netplay::TrainingWidthAuto ? std::string(loc::T("settings.training_width.auto")) : std::to_string(width) + "%";
+}
+inline std::vector<std::string> TrainingWidthTexts() {
+    std::vector<std::string> texts;
+    for (const int width : netplay::TrainingWidths()) texts.push_back(TrainingWidthText(width));
+    return texts;
+}
+// `width` stepped `delta` places along TrainingWidths, stopping at the ends.
+inline int TrainingWidthStepped(int width, int delta) {
+    const auto& widths = netplay::TrainingWidths();
+    const auto it = std::find(widths.begin(), widths.end(), width);
+    const int at = it == widths.end() ? 0 : static_cast<int>(it - widths.begin());
+    return widths[static_cast<std::size_t>((std::max)(0, (std::min)(static_cast<int>(widths.size()) - 1, at + delta)))];
+}
 inline bool SamePreferences(const netplay::PlayerPreferences& a,const netplay::PlayerPreferences& b) {
     for(const auto& p:netplay::BoolPreferences) if(a.*p.member!=b.*p.member) return false;
     return a.displayName==b.displayName&&a.mainFighter==b.mainFighter&&a.inputDelay==b.inputDelay&&a.autoInputDelay==b.autoInputDelay&&a.autoDelayStyle==b.autoDelayStyle&&
         a.buttonPrompts==b.buttonPrompts&&a.controllerMappings==b.controllerMappings&&a.buttonLayouts==b.buttonLayouts&&a.matchHudSize==b.matchHudSize&&a.matchHudAnchor==b.matchHudAnchor&&a.pictureSpot==b.pictureSpot&&a.pictureMode==b.pictureMode&&a.wornTitle==b.wornTitle&&a.wornIcon==b.wornIcon&&a.gameThemes==b.gameThemes&&a.roomColumn==b.roomColumn&&a.roomSplit==b.roomSplit&&a.speech==b.speech&&a.matchHudLayout==b.matchHudLayout&&a.matchHudNameOffset==b.matchHudNameOffset&&a.readySoundVolume==b.readySoundVolume&&a.interfaceScale==b.interfaceScale&&
         a.roomName==b.roomName&&a.roomCapacity==b.roomCapacity&&a.roomTableCount==b.roomTableCount&&a.roomPublic==b.roomPublic&&a.roomDelayPolicy==b.roomDelayPolicy&&a.tableRules==b.tableRules&&a.publicTableRules==b.publicTableRules&&a.roomTemplates==b.roomTemplates&&a.country==b.country&&a.roomFilter==b.roomFilter&&a.roomWiredOnly==b.roomWiredOnly&&a.roomMaxPingMs==b.roomMaxPingMs&&a.roomFriendsHidden==b.roomFriendsHidden&&a.publicRoomType==b.publicRoomType&&a.publicArcadeTables==b.publicArcadeTables&&a.publicRoomTemplate==b.publicRoomTemplate&&
-        a.cardDevice==b.cardDevice&&a.cardShowLink==b.cardShowLink&&a.cardLooking==b.cardLooking&&a.cardPins==b.cardPins;
+        a.trainingWidth==b.trainingWidth&&a.cardDevice==b.cardDevice&&a.cardShowLink==b.cardShowLink&&a.cardLooking==b.cardLooking&&a.cardPins==b.cardPins;
 }
 // Only what a room leaves open changed (PlayerPreferences::CopyRoomSettings):
 // the button layouts, the room board's layout, the chat filter and the watched

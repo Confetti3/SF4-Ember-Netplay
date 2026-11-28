@@ -2340,6 +2340,15 @@ msgstr "Oberflächengröße"
 msgid "settings.interface_size_detail"
 msgstr "Über 1.00x lässt es sich auf einem Fernseher leichter lesen. Unter 1.00x passt mehr auf einen Monitor, mit kleinerem Text."
 
+msgid "settings.training_width"
+msgstr "Breite der Trainingssteuerung"
+
+msgid "settings.training_width_detail"
+msgstr "Wie breit sich die Trainingssteuerung (F6) öffnet. Auto zeigt auf großen Bildschirmen alle Tabs und lässt kleine Bildschirme wie bisher."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "discord.show_activity"
 msgstr "Aktivität zeigen"
 

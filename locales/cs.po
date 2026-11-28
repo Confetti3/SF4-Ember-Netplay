@@ -2340,6 +2340,15 @@ msgstr "Velikost rozhraní"
 msgid "settings.interface_size_detail"
 msgstr "Nad 1.00x se text lépe čte na televizi. Pod 1.00x se na monitor vejde víc, ale s menším textem."
 
+msgid "settings.training_width"
+msgstr "Šířka ovládání tréninku"
+
+msgid "settings.training_width_detail"
+msgstr "Jak široké se otevře ovládání tréninku (F6). Auto na velké obrazovce ukáže všechny karty a malou obrazovku nechá jako dřív."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "discord.show_activity"
 msgstr "Zobrazit aktivitu"
 

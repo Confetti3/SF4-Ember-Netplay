@@ -634,7 +634,17 @@ bool HandleComboCheck(const MenuAction& a){
 }
 // offerOverwrite: F7 on a recorded slot opened the recordings to ask about overwriting.
 // showMusic: Music settings asked for the Music tab; openMusic: the overlay is still to open the controls for it.
-namespace { GameMenu trainingMenu; bool showRecordings=false, offerOverwrite=false, showMusic=false, openMusic=false; }
+namespace {
+GameMenu trainingMenu; bool showRecordings=false, offerOverwrite=false, showMusic=false, openMusic=false;
+// The lab window's padding at its sides, in interface units.
+constexpr float FlyoutPadding=16;
+// The lab's pages as tabs, in the home list's order so the tabs and the list agree.
+std::vector<std::pair<std::string,std::string>> TrainingTabs() {
+ return {{"recording",loc::T("training.dummy_recording")},{"history",loc::T("training.input_history")},{"frame-data",loc::T("training.frame_data")},
+  {"hud",loc::T("training.hud")},{"dummy",loc::T("training.dummy")},{"reply",loc::T("training.reply")},{"tools",loc::T("training.position")},
+  {"combo-check",loc::T("training.combo_check")},{MusicScreen,loc::T("music.title")}};
+}
+}
 MenuNavigation& TrainingNavigation() { return trainingMenu.navigation; }
 void AskTrainingMusic() { showMusic=openMusic=true; }
 bool TakeTrainingMusicOpen() { return std::exchange(openMusic,false); }
@@ -666,9 +676,9 @@ void TrainingBackToRoomPress(const training::View& view,const TrainingSubmit& su
  Command command; command.action=Action::LeaveToRoom; command.generation=view.generation;
  if(!submit||!submit(command)) Notice(loc::T("training.command_rejected"),true);
 }
-bool BeginLabWindow(const std::string& title) {
+bool BeginLabWindow(const std::string& title,int width,float tabs) {
     const auto* vp=ImGui::GetMainViewport();
-    const ImVec2 size((std::min)(820*Scale(),vp->Size.x*.8f),(std::min)(600*Scale(),vp->Size.y*.8f));
+    const ImVec2 size(TrainingFlyoutWidth(width,vp->Size.x,Scale(),tabs),(std::min)(600*Scale(),vp->Size.y*.8f));
     // Compact typography independently of global DPI when the viewport cannot
     // accommodate the preferred panel. Other Ember windows keep their scale.
     const float unit=(std::min)(Scale(),(std::min)(size.x/500.f,size.y/500.f));
@@ -677,7 +687,7 @@ bool BeginLabWindow(const std::string& title) {
     ImGui::PushStyleColor(ImGuiCol_WindowBg,ImGui::ColorConvertU32ToFloat4(v2::color::Alpha(v2::Colors().panel,.97f)));
     ImGui::PushStyleColor(ImGuiCol_Border,ImGui::ColorConvertU32ToFloat4(v2::color::Alpha(v2::Colors().accent,.8f)));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,4*unit);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(16*unit,12*unit));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(FlyoutPadding*unit,12*unit));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,ImVec2(10*unit,6*unit));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(8*unit,6*unit));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,unit);
@@ -693,9 +703,13 @@ void EndLabWindow() {
     ImGui::SetWindowFontScale(1);
     ImGui::End();ImGui::PopStyleVar(5);ImGui::PopStyleColor(2);
 }
-void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
+void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,const TrainingRoomStatus& room,int width,const PanelMusic& music) {
     if(!view.available)return;
-    if(BeginLabWindow(std::string(loc::T("training.controls"))+"###TrainingControls")) DrawTrainingPanel(view,submit,room,music);
+    // The strip, and each side the window's padding, the menu's flyout margin and the border.
+    std::vector<std::string> labels;
+    for(const auto& tab:TrainingTabs())labels.push_back(tab.second);
+    const float tabs=v2::TabsWidth(labels)+2*(FlyoutPadding+v2::FlyoutSide+1)*Scale();
+    if(BeginLabWindow(std::string(loc::T("training.controls"))+"###TrainingControls",width,tabs)) DrawTrainingPanel(view,submit,room,music);
     EndLabWindow();
 }
 void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
@@ -851,10 +865,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  // Every value in a panel, and the lab's pages as tabs that LB and RB step through.
  trainingMenu.tab=-1;
  OfferTrainingValues(rows);
- // In the home list's order, so the tabs and the list agree.
- trainingMenu.tabs={{"recording",loc::T("training.dummy_recording")},{"history",loc::T("training.input_history")},{"frame-data",loc::T("training.frame_data")},
-  {"hud",loc::T("training.hud")},{"dummy",loc::T("training.dummy")},{"reply",loc::T("training.reply")},{"tools",loc::T("training.position")},
-  {"combo-check",loc::T("training.combo_check")},{MusicScreen,loc::T("music.title")}};
+ trainingMenu.tabs=TrainingTabs();
  for(int i=0;i<static_cast<int>(trainingMenu.tabs.size());++i)if(trainingMenu.tabs[i].first==screen)trainingMenu.tab=i;
  if(trainingMenu.tab<0&&screen!="home")trainingMenu.tabs.clear();
  trainingMenu.listCard=TrainingRemoteCard(screen=="remote");

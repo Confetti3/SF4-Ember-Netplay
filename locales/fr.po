@@ -2340,6 +2340,15 @@ msgstr "Taille interface"
 msgid "settings.interface_size_detail"
 msgstr "Au-dessus de 1.00x, c'est plus lisible sur une télé. En dessous de 1.00x, il tient plus de choses sur un écran, avec un texte plus petit."
 
+msgid "settings.training_width"
+msgstr "Largeur des commandes d'entraînement"
+
+msgid "settings.training_width_detail"
+msgstr "Largeur des commandes d'entraînement (F6) à l'ouverture. Auto affiche tous les onglets sur un grand écran et laisse un petit écran comme avant."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "discord.show_activity"
 msgstr "Afficher l'activité"
 

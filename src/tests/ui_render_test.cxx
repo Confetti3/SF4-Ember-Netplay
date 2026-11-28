@@ -804,7 +804,7 @@ int main(int argc, char** argv) {
                             view.publicRooms.admission.room.id=ticket.roomId;
                         }
                         return true;},[&]{selector.Draw(pick,true,art.get(),availability,&stage,view.canEditSelection,{},&stagePool,selectorContent,false,&randomPick);});
-                    else if(mode==1)DrawTrainingFlyout(training,[&](training::Command c){trainingCommand=c;return acceptTraining;},{},cameraMusic);
+                    else if(mode==1)DrawTrainingFlyout(training,[&](training::Command c){trainingCommand=c;return acceptTraining;},{},netplay::TrainingWidthAuto,cameraMusic);
                     else if(mode==4)DrawRecoveryMenu(recoveryMenu,recoveryState,recoveryMessage,recoveryUpdates,Tone::Error,false,true,&recoveryPick,recoveryReport);
                     if(mode==8)DrawReportPreviewMode(reportPanel,reportState);
                     else if(mode!=0&&mode!=4) {

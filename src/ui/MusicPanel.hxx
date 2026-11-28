@@ -8,6 +8,7 @@
 #include "../common/MusicRequest.hxx"
 #include "../common/MusicVolume.hxx"
 #include "MenuNavigation.hxx"
+#include "../netplay/PlayerPreferences.hxx"
 
 // The music player (docs/design/MUSIC_PLAYER.md). Its controls are a
 // section of the F12 panel everywhere (CameraPanel.hxx): what plays, the
@@ -58,7 +59,7 @@ bool DrawMusicSection(const PanelMusic& music);
 // The music settings in a window of their own, away from Training, which
 // the pad drives (the F6 panel's look). True when Back on its first page
 // closes it.
-bool DrawMusicSettings(const PanelMusic& music);
+bool DrawMusicSettings(const PanelMusic& music, int width = netplay::TrainingWidthAuto);
 MenuNavigation& MusicNavigation();
 // A track's name as the panel and the phone show it.
 std::string MusicTrackName(const music::Status& status, const music::TrackId& track);

@@ -2340,6 +2340,15 @@ msgstr "Размер интерфейса"
 msgid "settings.interface_size_detail"
 msgstr "При значении выше 1.00x на телевизоре легче читать. При значении ниже 1.00x на мониторе помещается больше, но текст мельче."
 
+msgid "settings.training_width"
+msgstr "Ширина управления тренировкой"
+
+msgid "settings.training_width_detail"
+msgstr "Насколько широко открывается управление тренировкой (F6). «Авто» показывает все вкладки на большом экране и оставляет маленький экран как был."
+
+msgid "settings.training_width.auto"
+msgstr "Авто"
+
 msgid "discord.show_activity"
 msgstr "Показывать статус"
 

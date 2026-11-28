@@ -230,6 +230,40 @@ void InterfaceSizeBelowOne() {
  h.Press(MenuInput::Select); h.Frame();
  Check(!h.shell.Navigation().Choosing() && drawn.Value("scale") == "1.00x", "1.00x picked from the value panel at 0.75x is not the size shown");
 }
+// Training controls width sits under Interface size, starts at Auto, steps
+// 40% to 80% by 5 and stops at both ends; each step saves a valid preference,
+// and its value panel lists Auto then every share.
+void TrainingWidthRow() {
+ using namespace sf4e;
+ Harness h; h.Frame();
+ Drawn drawn;
+ h.Screen("tab-access/text"); h.FocusOn("training-width");
+ Check(drawn.Value("training-width") == loc::T("settings.training_width.auto"), "Training controls width does not start at Auto");
+ h.Press(MenuInput::Left);
+ Check(drawn.Value("training-width") == loc::T("settings.training_width.auto"), "Left from Auto went past it");
+ h.Press(MenuInput::Right);
+ Check(drawn.Value("training-width") == "40%", "Right from Auto did not step to 40%");
+ for (int i = 0; i < 12; ++i) h.Press(MenuInput::Right);
+ Check(drawn.Value("training-width") == "80%", "Training controls width did not stop at 80%");
+ h.Frame(0, 45);
+ Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return s.preferences.trainingWidth == netplay::MaxTrainingWidth && s.preferences.Valid(); }),
+  "The widest Training controls width was not saved as a valid preference");
+ const auto* row = drawn.Row("training-width");
+ Check(row && row->choices.size() == 10 && row->choices.front().label == loc::T("settings.training_width.auto") && row->choices[1].label == "40%" && row->choices.back().label == "80%",
+  "Training controls width's value panel does not list Auto, then 40% to 80%");
+ Check(row && row->detail.find(loc::T("settings.training_width_detail")) != std::string::npos, "Training controls width does not say what it does");
+ // The hint bar names the row's Left/Right; on the tab strip it names none of the row's.
+ std::map<std::string, std::string> bar;
+ SetMenuCardTextProbe([&](const std::string& id, const std::string& text) { bar[id] = text; });
+ h.Frame();
+ Check(!bar["hint-adjust"].empty(), "The hint bar does not name Left/Right on Training controls width");
+ auto& nav = h.shell.Navigation();
+ for (int i = 0; i < 30 && !nav.TabsFocused(); ++i) h.Press(MenuInput::Up);
+ bar.clear(); h.Frame();
+ Check(nav.TabsFocused() && nav.Remembered() != "" && bar.count("hint-select") && bar["hint-select"].empty() && bar["hint-adjust"].empty(),
+  "On the tab strip the hint bar still names a row's Select or Left/Right");
+ SetMenuCardTextProbe({});
+}
 // Look's Background artwork row is a saved on/off preference after TV mode,
 // on by default: Left saves it off, Right on again, and the row shows the
 // saved choice.
@@ -465,6 +499,7 @@ void SettingsJourneys() {
  PanelFromRailFocusesHead();
  SaveWhileHidden();
  InterfaceSizeBelowOne();
+ TrainingWidthRow();
  MenuArtworkRow();
  EmberLinks();
 }

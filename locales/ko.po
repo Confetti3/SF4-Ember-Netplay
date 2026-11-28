@@ -2340,6 +2340,15 @@ msgstr "화면 크기"
 msgid "settings.interface_size_detail"
 msgstr "1.00x보다 크면 TV에서 읽기 쉽습니다. 1.00x 미만이면 모니터에 더 많이 표시되지만 글자가 작아집니다."
 
+msgid "settings.training_width"
+msgstr "트레이닝 컨트롤 너비"
+
+msgid "settings.training_width_detail"
+msgstr "F6 트레이닝 컨트롤이 열리는 너비입니다. 자동은 큰 화면에서 모든 탭을 보여 주고 작은 화면은 그대로 둡니다."
+
+msgid "settings.training_width.auto"
+msgstr "자동"
+
 msgid "discord.show_activity"
 msgstr "활동 표시"
 

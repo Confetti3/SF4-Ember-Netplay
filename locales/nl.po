@@ -2340,6 +2340,15 @@ msgstr "Interfacegrootte"
 msgid "settings.interface_size_detail"
 msgstr "Boven 1.00x leest het makkelijker op een tv. Onder 1.00x past er meer op een scherm, met kleinere tekst."
 
+msgid "settings.training_width"
+msgstr "Breedte trainingsbediening"
+
+msgid "settings.training_width_detail"
+msgstr "Hoe breed de trainingsbediening (F6) opent. Auto toont op een groot scherm alle tabbladen en laat een klein scherm zoals het was."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "discord.show_activity"
 msgstr "Activiteit tonen"
 

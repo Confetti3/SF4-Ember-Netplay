@@ -216,7 +216,40 @@ inline float HintBarGap(bool flyout, float scale) { return (flyout ? 8 : 16) * s
 // `focused`: the directions are on the strip (MenuNavigation::TabsFocused),
 // so the current tab carries the focus frame. Returns the tab the pointer
 // pressed, or -1. Moving between tabs is the screen's.
+// A strip too narrow for every tab shows a dot per tab under it: the current
+// one in the accent, the others shown muted, the hidden ones dim.
 int Tabs(const std::vector<std::string>& labels, int current, bool focused = false);
+// The tabs a strip `width` wide shows, tabs `widths` wide each, with `current`
+// in view: it slides so the current tab ends `pad` short of the far edge, and
+// a tab that does not fit whole stays out. `first` and `end` bound the shown
+// run; `x` is where tab 0 starts, from the strip's left; `overflows` when the
+// tabs are wider than the strip, the same for every current tab.
+struct TabRun { int first = 0, end = 0; float x = 0; bool overflows = false; };
+inline TabRun RunOfTabs(const std::vector<float>& widths, int current, float width, float pad, float slack) {
+    float total = 0, end = 0;
+    for (int i = 0; i < static_cast<int>(widths.size()); ++i) { total += widths[i]; if (i == current) end = total; }
+    TabRun run;
+    run.overflows = total > width + slack;
+    run.x = -(std::max)(0.f, (std::min)(end - width + pad, total - width));
+    float x = run.x;
+    run.first = static_cast<int>(widths.size());
+    for (int i = 0; i < static_cast<int>(widths.size()); ++i) {
+        if (x >= -slack && x + widths[i] <= width + slack) { run.first = (std::min)(run.first, i); run.end = i + 1; }
+        x += widths[i];
+    }
+    if (run.first > run.end) run.first = run.end;
+    return run;
+}
+// Tabs' measures at the current scale: the strip's height, a tab's pad each
+// side of its label, and the room a cap takes at either end (the cap and its
+// gap), keyboard caps (`keyCaps`) being the widest. TabWidths is each tab's
+// width; TabsWidth what a strip needs to show them all, with keyboard caps.
+struct TabStripMeasures { float height = 0, pad = 0, cap = 0, capRoom = 0; };
+TabStripMeasures MeasureTabStrip(std::size_t tabs, bool keyCaps);
+std::vector<float> TabWidths(const std::vector<std::string>& labels);
+float TabsWidth(const std::vector<std::string>& labels);
+// A flyout's side margin inside its window (GameMenu::Draw with `flyout`).
+constexpr float FlyoutSide = 16;
 
 // A small 16:9 screen with the spots something can sit in (centres, 0 to 1 of
 // the screen), the thing drawn as an Ember block of `block` (also 0 to 1) at

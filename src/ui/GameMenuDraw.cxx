@@ -292,7 +292,7 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
     ImGui::PushStyleColor(ImGuiCol_Border, col(c.border));
     struct PopColors { ~PopColors() { ImGui::PopStyleColor(6); } } popColors;
     const bool narrow = v2::Narrow(size.x, s);
-    const float side = flyout ? 16 * s : v2::SideMargin(size.x, s), pad = flyout ? 12 * s : v2::Pad(size.x, s);
+    const float side = flyout ? v2::FlyoutSide * s : v2::SideMargin(size.x, s), pad = flyout ? 12 * s : v2::Pad(size.x, s);
     // A flyout (the training controls) sits over the fight: no art behind it.
     if (backdrop && !flyout) DrawMenuBackdrop();
     v2::Box screen{win, ImVec2(win.x + size.x, win.y + size.y)};
@@ -300,7 +300,8 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
     v2::Box content{ImVec2(screen.min.x + side, screen.min.y + pad), ImVec2(screen.max.x - side, screen.max.y)};
     const v2::Box detailLine = oneLine ? v2::CutBottom(content, 22 * s, 4 * s) : v2::Box{};
     // The list and its pane stand side by side (Home's card, a screen's detail): worked out once, here.
-    f.split = v2::SideBySide(size.x, side, s);
+    // A flyout (the training controls) keeps one column at any width, so a wider one widens its rows.
+    f.split = !flyout && v2::SideBySide(size.x, side, s);
     DrawHeader(f, content, narrow);
     if (body && !navigation.Reading()) DrawBody(f, content);
     else if (navigation.Reading()) {
