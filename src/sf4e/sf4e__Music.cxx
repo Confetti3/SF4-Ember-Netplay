@@ -26,6 +26,7 @@
 #include "../common/LiveTrack.hxx"
 #include "../common/MoveTheme.hxx"
 #include "../common/MusicFolder.hxx"
+#include "../common/MusicVolume.hxx"
 #include "../common/OwnPlay.hxx"
 #include "../common/MusicTickPlan.hxx"
 #include "../common/PauseTell.hxx"
@@ -449,16 +450,19 @@ void Tick(bool atMainMenu, bool noPeer) {
         atMenu = atMainMenu;
         offline = noPeer;
         volumeLevel = level;
-        saveVolume = volumeSetAt && GetTickCount64() - volumeSetAt >= 1000;
+        saveVolume = music::VolumeSaveDue(volumeSetAt, GetTickCount64(), atMainMenu, noPeer);
         if (!started) return;
         battle = inBattle;
     }
-    // Not while the save data controller is busy with another request (a replay's read).
+    // Not while the save data controller is busy with another request (a replay's read), and not in an online
+    // match: the save shows the game's saving note. Marking the data changed writes nothing, so the save is
+    // started too, as a battle's replay save starts it (6: no unlock messages first).
     using SaveData = Dimps::Game::SaveDataController;
     if (saveVolume && SaveData::staticMethods.GetSingleton) {
         SaveData* saves = SaveData::staticMethods.GetSingleton();
         if (saves && !(saves->*SaveData::publicMethods.Busy)()) {
             (saves->*SaveData::publicMethods.RequestSave)();
+            (saves->*SaveData::publicMethods.StartOperation)(6);
             std::lock_guard<std::mutex> hold(lock);
             volumeSetAt = 0;
         }

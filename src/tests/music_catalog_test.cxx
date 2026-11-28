@@ -44,5 +44,8 @@ int main() {
     // Left and Right a level, held at 0 and 9, the most the game takes.
     CHECK(music::SteppedLevel(4, 1) == 5 && music::SteppedLevel(4, -1) == 3 && music::SteppedLevel(9, 1) == 9 && music::SteppedLevel(0, -1) == 0);
     CHECK(music::SteppedLevel(2, 20) == music::TopVolumeLevel && music::TopVolumeLevel == 9);
+    // A set level is saved once it has settled a second, at the menus or offline; in an online match it waits.
+    CHECK(!music::VolumeSaveDue(0, 5000, true, true) && !music::VolumeSaveDue(4500, 5000, true, true) && music::VolumeSaveDue(4000, 5000, true, false));
+    CHECK(music::VolumeSaveDue(4000, 5000, false, true) && !music::VolumeSaveDue(4000, 5000, false, false) && music::VolumeSaveDue(4000, 90000, false, true));
     return 0;
 }

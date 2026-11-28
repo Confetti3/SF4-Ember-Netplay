@@ -13,4 +13,9 @@ inline float LevelVolume(int level) { return level <= 0 ? 0.f : static_cast<floa
 inline int LevelPercent(int level) { return static_cast<int>(LevelVolume(level) * 100.f + .5f); }
 // Left or Right from `level`, held at either end.
 inline int SteppedLevel(int level, int delta) { return (std::max)(0, (std::min)(TopVolumeLevel, level + delta)); }
+// Whether a level set at `setAt` (ms, 0 when none waits) is saved at `now`: once it has settled a second, and
+// only at the menus or offline, since the save shows the game's saving note; in an online match it waits.
+inline bool VolumeSaveDue(unsigned long long setAt, unsigned long long now, bool atMenu, bool offline) {
+    return setAt != 0 && now - setAt >= 1000 && (atMenu || offline);
+}
 } }
