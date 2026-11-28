@@ -499,7 +499,8 @@ struct View {
     // The dummy's current settings, read from the game every frame; all -1
     // until the adapter has read them.
     DummyState dummy;
-    // The fighters' boxes after the last simulated frame; offline Training only.
+    // The fighters' boxes the next picture is drawn with (PictureBoxes,
+    // filled in by ReadView); offline Training only.
     BoxView boxes;
     // The Data panel's readings, while it is shown (ShowData).
     DataView data;
