@@ -70,7 +70,9 @@ Public rooms stay closed until you accept. Private rooms are not affected.
 
 ## Moderator desk
 
-The bridge web desk (/desk) shows moderators the open public rooms and player files and lets them open cases, lift them and close rooms. Reading works with the game's sign-in or a desk session; changes only from a desk session opened from the game, with the CSRF header. Non-moderators never see the moderation pages.
+The bridge web desk (/desk) shows moderators the open public rooms and player files and lets them open cases, lift them and close rooms. Reading works with the game's sign-in or a desk session. Changes need the CSRF header and a desk session that proved the moderator: opened from the game, or signed in with Discord on /mod. Non-moderators never see the moderation pages.
+
+/mod is the moderators' own page, linked from nowhere and sent with `X-Robots-Tag: noindex`. It signs in with Discord through the bridge's existing Discord app and callback (`/v1/discord/callback`, state marked `web.`, single use, tied to the browser by a cookie, ten minutes). The sign-in finishes only for a Discord account linked to an Ember ID that holds a moderator role at that moment, and the role is read again on every action. The session is the desk's usual one: an HttpOnly, SameSite=Lax, Secure cookie, at most 12 hours and 2 hours idle, listed in the game's web sessions where the player can end it. A site sign-in alone still makes no moderator change.
 
 ## Client
 

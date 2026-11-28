@@ -164,8 +164,9 @@ async fn looker(state: &AppState, headers: &HeaderMap) -> Result<String> {
     moderator(state, ember_id).await
 }
 
-/// The Discord account of a moderator changing something, from the web desk
-/// opened from the game, within their changes for the window.
+/// The Discord account of a moderator changing something, from a web desk
+/// session that proved them (`Desk::may_moderate`), within their changes
+/// for the window.
 async fn changer(state: &AppState, headers: &HeaderMap) -> Result<String> {
     if bearer(headers).is_some() {
         return Err(ApiFailure::forbidden());
@@ -173,7 +174,7 @@ async fn changer(state: &AppState, headers: &HeaderMap) -> Result<String> {
     let desk = auth::desk(state, headers)
         .await?
         .ok_or_else(ApiFailure::unauthenticated)?;
-    if !desk.csrf_ok(headers) || !desk.from_game {
+    if !desk.csrf_ok(headers) || !desk.may_moderate() {
         return Err(ApiFailure::forbidden());
     }
     let discord = moderator(state, desk.ember_id).await?;

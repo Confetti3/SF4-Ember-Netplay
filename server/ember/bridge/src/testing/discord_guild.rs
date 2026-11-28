@@ -1,9 +1,10 @@
 //! A stand-in for Discord's guild members, for the tests of the supporter
 //! mark and of moderators: it pages its members by ascending user ID as
 //! Discord does, answers one member's roles, keeps every page request, and
-//! can answer 429, refuse or fail first. And the bridge's own sync, run when
-//! a test asks and counted, so a test can wait for the one the bridge runs
-//! as it starts.
+//! can answer 429, refuse or fail first; and Discord's sign-in, which signs
+//! in the user ID a code names. And the bridge's own sync, run when a test
+//! asks and counted, so a test can wait for the one the bridge runs as it
+//! starts.
 use std::{
     collections::{BTreeMap, VecDeque},
     sync::{Arc, Mutex},
@@ -11,10 +12,10 @@ use std::{
 
 use axum::{
     Router,
-    extract::{Path, Query, State},
+    extract::{Form, Path, Query, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
 };
 use serde::Deserialize;
 use serde_json::json;
@@ -85,11 +86,37 @@ pub async fn serve() -> (Arc<Mutex<Fake>>, String) {
     let app = Router::new()
         .route("/api/v10/guilds/{guild}/members", get(members))
         .route("/api/v10/guilds/{guild}/members/{user}", get(member))
+        .route("/api/oauth2/token", post(token))
+        .route("/api/users/@me", get(me))
         .with_state(fake.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     (fake, format!("http://{address}/api"))
+}
+
+/// Discord's token exchange, for a web sign-in: the code is the user ID
+/// signing in, and so is the access token it gives.
+async fn token(Form(form): Form<BTreeMap<String, String>>) -> Response {
+    let code = form.get("code").cloned().unwrap_or_default();
+    (
+        [("content-type", "application/json")],
+        json!({ "access_token": code, "token_type": "Bearer", "expires_in": 604_800,
+                "scope": "identify" })
+        .to_string(),
+    )
+        .into_response()
+}
+
+/// The user an access token belongs to.
+async fn me(headers: HeaderMap) -> Response {
+    let token = headers["authorization"].to_str().unwrap();
+    let id = token.strip_prefix("Bearer ").unwrap_or_default();
+    (
+        [("content-type", "application/json")],
+        json!({ "id": id, "username": format!("member{id}") }).to_string(),
+    )
+        .into_response()
 }
 
 async fn members(

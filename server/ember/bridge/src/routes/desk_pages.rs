@@ -4,6 +4,8 @@
 //! bridge's `/web`, organizer and moderation routes, so the policy allows
 //! nothing else; the moderator panel (`desk/moderation.js`) shows only to
 //! someone the moderation routes answer.
+//! `/mod` is the moderators' own door to that panel, linked from nowhere and
+//! kept out of search engines: the same page, signed in with Discord.
 //! `/t/{id}` is an event's public page, the phone viewer players open from
 //! the Discord post: the same files, with its title and start in the page
 //! itself for Discord's link preview.
@@ -70,6 +72,16 @@ pub async fn page() -> Response {
         "text/html; charset=utf-8",
         include_bytes!("../../desk/index.html"),
     )
+}
+
+/// `GET /mod`: the page, which opens on the moderator panel; never indexed.
+pub async fn moderation() -> Response {
+    let mut response = page().await;
+    response.headers_mut().insert(
+        header::HeaderName::from_static("x-robots-tag"),
+        HeaderValue::from_static("noindex, nofollow"),
+    );
+    response
 }
 
 /// `GET /t/{id}`: the public page of an event its organizer made public,

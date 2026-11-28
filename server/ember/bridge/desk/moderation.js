@@ -64,7 +64,7 @@ function standingLines(standing) {
 
 function errorText(error) {
   if (error && error.status === 429) return "Too many changes; wait a few minutes.";
-  if (error && error.status === 403) return "Only a moderator on a desk opened from Ember can do that.";
+  if (error && error.status === 403) return "Only a moderator signed in with Discord on /mod, or on a desk opened from Ember, can do that.";
   return error && error.message ? error.message : String(error);
 }
 
@@ -73,8 +73,30 @@ function offerModeration() {
   $("moderation-open").hidden = !(desk.session && desk.session.moderator);
 }
 
+/** Whether the bridge takes a moderator's changes from this session. */
 function canChange() {
-  return !!(desk.session && desk.session.from_game);
+  return !!(desk.session && desk.session.moderation_changes);
+}
+
+/** The moderators' own page (/mod), signed in with Discord. */
+const onModerationPage = typeof location !== "undefined" && location.pathname === "/mod";
+
+/** The moderators' page: their Discord sign-in, then straight to the panel. */
+async function startModeration() {
+  $("moderation-back").hidden = true;
+  $("brand-sub").textContent = "Moderation";
+  try {
+    desk.session = await api("GET", "/web/session");
+  } catch (error) {
+    desk.session = null;
+    if (error.status !== 401) toast(error.message);
+  }
+  if (!(desk.session && desk.session.moderator)) {
+    show("mod-signed-out");
+    $("mod-not-moderator").hidden = !desk.session;
+    return;
+  }
+  await openModeration();
 }
 
 /** Whether a case would take effect: the bridge's public rooms check players. */

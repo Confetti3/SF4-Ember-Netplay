@@ -53,6 +53,6 @@ test("standingLines", () => {
 
 test("errorText", () => {
   assert.equal(mod.errorText({ status: 429, message: "x" }), "Too many changes; wait a few minutes.");
-  assert.equal(mod.errorText({ status: 403, message: "x" }), "Only a moderator on a desk opened from Ember can do that.");
+  assert.equal(mod.errorText({ status: 403, message: "x" }), "Only a moderator signed in with Discord on /mod, or on a desk opened from Ember, can do that.");
   assert.equal(mod.errorText({ status: 500, message: "boom" }), "boom");
 });

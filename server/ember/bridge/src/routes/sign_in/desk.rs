@@ -33,6 +33,7 @@ use crate::{
     error::{ApiFailure, Result},
     http::{Body, Cookies, PROOF_BODY, cookie, cookie_is, json as answer, ok, page},
     linking::Site,
+    moderation::roles,
     routes::{
         organizer::Caller,
         rooms::Address,
@@ -52,8 +53,10 @@ const STATE_COOKIE: &str = "ember_desk_state";
 const STARTS_PER_HOUR: usize = 60;
 const STARTS_PER_ADDRESS: usize = 10;
 
-/// Where a signed-in browser goes.
+/// Where a signed-in browser goes: the desk, or the moderators' page for a
+/// Discord sign-in.
 const DESK: &str = "/desk";
+const MODERATION: &str = "/mod";
 
 fn state_hash(state: &AppState, site: &Site, secret: &str) -> [u8; 32] {
     state
@@ -62,12 +65,18 @@ fn state_hash(state: &AppState, site: &Site, secret: &str) -> [u8; 32] {
 }
 
 /// `GET /web/sign-in/{site}`: sends the browser to the site to sign in.
+/// `discord` is the moderators' sign-in (`/mod`), which only a moderator
+/// finishes.
 pub async fn start(
     State(state): State<AppState>,
     Path(id): Path<String>,
     Address(address): Address,
 ) -> Result<Response> {
-    let site = configured(&state, &id)?;
+    let site = if id == Site::Discord.id() {
+        Site::Discord
+    } else {
+        configured(&state, &id)?
+    };
     let oauth = OAuth::of(&state, &site)
         .filter(|_| offered(&state, &site))
         .ok_or_else(ApiFailure::not_found)?;
@@ -114,11 +123,7 @@ pub(super) async fn callback(
     site: Site,
     secret: &str,
 ) -> Response {
-    let name = state
-        .config
-        .sign_in_site(site.id())
-        .map(|site| site.display_name.clone())
-        .unwrap_or_default();
+    let name = site.label(&state.config);
     let same_browser = cookie_is(headers, STATE_COOKIE, secret);
     let hash = state_hash(&state, &site, secret);
     let now = state.now();
@@ -174,6 +179,15 @@ pub(super) async fn callback(
             &format!("{} did not confirm your account. Try again.", html(&name)),
         );
     };
+    // Discord signs in only Ember's moderators, to their page: anyone else
+    // has the game's handoff and their own sites.
+    let moderating = matches!(site, Site::Discord);
+    if moderating && !matches!(roles::moderates(&state, &user.id).await, Ok(true)) {
+        return finished(
+            "Moderators only",
+            "This sign-in is for Ember's moderators. Discord did not say this account is one.",
+        );
+    }
     let keys = state.keys.clone();
     let agent = agent(headers);
     let session = state
@@ -188,7 +202,8 @@ pub(super) async fn callback(
         .await;
     match session {
         Ok(Some(token)) => {
-            let mut response = Redirect::to(DESK).into_response();
+            let home = if moderating { MODERATION } else { DESK };
+            let mut response = Redirect::to(home).into_response();
             set_cookie(&state, &mut response, DESK_COOKIE, &token, DESK_SECS);
             set_cookie(&state, &mut response, STATE_COOKIE, "", 0);
             response
@@ -225,6 +240,7 @@ pub async fn session(State(state): State<AppState>, headers: HeaderMap) -> Resul
         "ember_id": desk.ember_id,
         "csrf": desk.csrf,
         "from_game": desk.from_game,
+        "moderation_changes": desk.may_moderate(),
         "moderator": moderator,
         "cases": crate::moderation::cases_take_effect(&state.config),
     })))

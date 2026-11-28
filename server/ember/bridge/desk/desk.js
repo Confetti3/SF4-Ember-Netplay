@@ -53,8 +53,8 @@ function stepError(text) {
 }
 
 function show(page) {
-  for (const id of ["signed-out", "home", "wizard", "moderation"]) $(id).hidden = id !== page;
-  $("sign-out").hidden = page === "signed-out";
+  for (const id of ["signed-out", "mod-signed-out", "home", "wizard", "moderation"]) $(id).hidden = id !== page;
+  $("sign-out").hidden = page === "signed-out" || (page === "mod-signed-out" && !desk.session);
 }
 
 function siteName(id) {
@@ -717,12 +717,14 @@ $("sign-out").addEventListener("click", async () => {
   await api("POST", "/web/sign-out").catch(() => {});
   desk.session = null;
   $("moderation-open").hidden = true;
+  if (onModerationPage) return startModeration();
   signedOut();
 });
 wireModeration();
 
 async function start() {
   clearInterval(device.timer);
+  if (onModerationPage) return startModeration();
   try {
     desk.session = await api("GET", "/web/session");
   } catch (error) {

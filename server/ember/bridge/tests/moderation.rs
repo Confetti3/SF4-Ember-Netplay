@@ -79,13 +79,52 @@ async fn member(bridge: &Bridge, byte: u8, discord: &str) -> Player {
     player
 }
 
-/// A browser on the web desk, opened from Ember.
+/// The value of cookie `name` a response sets.
+fn set_cookie(response: &reqwest::Response, name: &str) -> Option<String> {
+    let prefix = format!("{name}=");
+    response
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .find_map(|value| value.strip_prefix(prefix.as_str()))
+        .map(|rest| rest.split(';').next().unwrap_or_default().to_owned())
+}
+
+/// Signs in on the moderators' page with Discord account `discord` (the
+/// stand-in signs in the user ID the code names): the desk session, or
+/// `None` when the bridge turned the account away.
+async fn sign_in_on_mod(bridge: &Bridge, discord: &str) -> Option<String> {
+    let started = bridge
+        .client
+        .get(bridge.url("/web/sign-in/discord"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(started.status(), StatusCode::SEE_OTHER);
+    let location = url::Url::parse(started.headers()["location"].to_str().unwrap()).unwrap();
+    let (_, state) = location.query_pairs().find(|(key, _)| key == "state").unwrap();
+    let kept = set_cookie(&started, "ember_desk_state").unwrap();
+    let back = bridge
+        .client
+        .get(bridge.url(&format!("/v1/discord/callback?code={discord}&state={state}")))
+        .header("cookie", format!("ember_desk_state={kept}"))
+        .send()
+        .await
+        .unwrap();
+    let session = set_cookie(&back, "ember_desk")?;
+    assert_eq!(back.headers()["location"], "/mod");
+    Some(session)
+}
+
+/// A browser on the web desk.
 struct Desk {
     cookie: String,
     csrf: String,
 }
 
 impl Desk {
+    /// Opened from Ember.
     async fn open(bridge: &Bridge, player: &Player) -> Self {
         let (status, made) = sign_in::send(
             bridge,
@@ -99,22 +138,18 @@ impl Desk {
         assert_eq!(status, StatusCode::CREATED, "{made}");
         let link = format!("/desk/h/{}", made["token"].as_str().unwrap());
         let opened = bridge.client.get(bridge.url(&link)).send().await.unwrap();
-        let session = opened
-            .headers()
-            .get_all("set-cookie")
-            .iter()
-            .filter_map(|value| value.to_str().ok())
-            .find_map(|value| value.strip_prefix("ember_desk="))
-            .map(|rest| rest.split(';').next().unwrap_or_default().to_owned())
-            .unwrap();
+        let (desk, me) = Self::of(bridge, set_cookie(&opened, "ember_desk").unwrap()).await;
+        assert_eq!(me["from_game"], true);
+        desk
+    }
+
+    /// Session `session`, and what `/web/session` says of it.
+    async fn of(bridge: &Bridge, session: String) -> (Self, Json) {
         let cookie = format!("ember_desk={session}");
         let request = bridge.client.get(bridge.url("/web/session"));
         let (_, me) = read(request.header("cookie", &cookie).send().await.unwrap()).await;
-        assert_eq!(me["from_game"], true);
-        Self {
-            cookie,
-            csrf: me["csrf"].as_str().unwrap().to_owned(),
-        }
+        let csrf = me["csrf"].as_str().unwrap().to_owned();
+        (Self { cookie, csrf }, me)
     }
 
     async fn get(&self, bridge: &Bridge, path: &str) -> (StatusCode, Json) {
@@ -132,6 +167,33 @@ impl Desk {
             .body(body.to_string());
         read(request.send().await.unwrap()).await
     }
+}
+
+// A moderator signs in with Discord on the moderators' page and closes a
+// room from there; anyone else's Discord sign-in is turned away, and a
+// change without the session's CSRF token is refused.
+#[tokio::test]
+async fn a_moderator_signs_in_with_discord_on_the_moderators_page() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let room_id = open_room(&bridge, &host, "198.51.100.3", 4).await;
+    assert_eq!(sign_in_on_mod(&bridge, PLAYER).await, None);
+
+    let session = sign_in_on_mod(&bridge, MODERATOR).await.unwrap();
+    let (desk, me) = Desk::of(&bridge, session).await;
+    assert_eq!(me["moderator"], true);
+    assert_eq!(me["moderation_changes"], true);
+    assert_eq!(me["from_game"], false);
+    let closing = json!({ "reason": "Hateful room name" });
+    let forged = Desk {
+        cookie: desk.cookie.clone(),
+        csrf: "forged".into(),
+    };
+    let (status, _) = forged.post(&bridge, &close_path(&room_id), closing.clone()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, closed) = desk.post(&bridge, &close_path(&room_id), closing).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{closed}");
 }
 
 #[tokio::test]

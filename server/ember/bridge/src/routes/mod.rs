@@ -217,6 +217,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/v1/desk/brackets", get(organizer::brackets))
         .route("/desk", get(desk_pages::page))
+        .route("/mod", get(desk_pages::moderation))
         .route("/desk/{file}", get(desk_pages::file))
         .route("/t/{id}", get(desk_pages::public))
         .route("/v1/events", get(events::list))

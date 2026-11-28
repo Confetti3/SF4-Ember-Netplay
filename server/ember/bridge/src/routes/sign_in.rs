@@ -98,8 +98,12 @@ pub fn routes(app: Router<AppState>) -> Router<AppState> {
     )
     .route(
         discord::CALLBACK_PATH,
-        get(|state, answer| callback(state, answer, Site::Discord))
-            .post(|state, answer| decide(state, answer, Site::Discord)),
+        get(
+            |state, headers: HeaderMap, Query(answer): Query<Answer>| async move {
+                answered(state, headers, answer, Site::Discord).await
+            },
+        )
+        .post(|state, answer| decide(state, answer, Site::Discord)),
     )
     .route(
         discord::ACCOUNT_PATH,
@@ -133,19 +137,9 @@ pub fn routes(app: Router<AppState>) -> Router<AppState> {
              Path(id): Path<String>,
              headers: HeaderMap,
              Query(answer): Query<Answer>| async move {
-                let site = match configured(&state, &id) {
-                    Ok(site) => site,
-                    Err(_) => return pages::unknown(),
-                };
-                // The web desk's sign-ins come back here too, marked.
-                match answer
-                    .state
-                    .clone()
-                    .as_deref()
-                    .and_then(|s| s.strip_prefix(desk::WEB))
-                {
-                    Some(secret) => desk::callback(state.0, &headers, answer, site, secret).await,
-                    None => callback(state, Query(answer), site).await,
+                match configured(&state, &id) {
+                    Ok(site) => answered(state, headers, answer, site).await,
+                    Err(_) => pages::unknown(),
                 }
             },
         )
@@ -200,6 +194,25 @@ pub fn routes(app: Router<AppState>) -> Router<AppState> {
         "/web/device",
         post(desk::device).get(desk::device_signed_in),
     )
+}
+
+/// A site's answer at its callback: to the web desk's sign-in when the state
+/// marks it so, otherwise to the game's.
+async fn answered(
+    state: State<AppState>,
+    headers: HeaderMap,
+    answer: Answer,
+    site: Site,
+) -> Response {
+    match answer
+        .state
+        .clone()
+        .as_deref()
+        .and_then(|s| s.strip_prefix(desk::WEB))
+    {
+        Some(secret) => desk::callback(state.0, &headers, answer, site, secret).await,
+        None => callback(state, Query(answer), site).await,
+    }
 }
 
 /// The configured site `id` names, or `not_found`.
