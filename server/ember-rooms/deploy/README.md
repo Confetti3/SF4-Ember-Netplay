@@ -91,12 +91,15 @@ installed:
 ssh -t vps "sudo bash ~/ember-rooms/connect-bridge.sh"
 ```
 
-That runs the bridge's backup, adds `"rooms": { "supervisor_url":
-"http://127.0.0.1:47830" }` to `bridge.json`, stores the supervisor secret
-through `set-integration-secret.sh rooms` (read from the secret file, so you
-never copy it) and restarts the bridge. It undoes the config change if the
-bridge does not come back. Running it again when everything is in place does
-nothing.
+That runs the bridge's backup, sets `rooms.supervisor_url` to
+`http://127.0.0.1:47830` in `bridge.json` (every other key of the `rooms`
+block is kept, a new block states its `door`, and a block without one is
+refused), stores the supervisor
+secret through `set-integration-secret.sh rooms` (read from the secret file,
+so you never copy it) and restarts the bridge. It undoes the config change if
+the bridge does not come back. Running it again when everything is in place
+does nothing. A bridge that already uses another supervisor, such as the room
+pool on `:47840`, is left alone unless you add `--replace-supervisor`.
 
 Example `builds` entry, which setup.sh writes for you:
 

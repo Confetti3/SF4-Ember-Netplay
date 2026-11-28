@@ -248,7 +248,8 @@ pub struct Rooms {
     /// (`moderation::admit`). `null` lets every player in, for a bridge whose
     /// players' Ember builds cannot yet show the code of conduct or a
     /// moderator's case; moderators can then close rooms but open no cases.
-    #[serde(default = "door::checked")]
+    /// Required either way (`door::stated`).
+    #[serde(deserialize_with = "door::stated")]
     pub door: Option<PublicDoor>,
 }
 

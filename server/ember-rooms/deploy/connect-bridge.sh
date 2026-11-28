@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Connects the Ember bridge to the room supervisor on this machine.
-# Run as: sudo bash ~/ember-rooms/connect-bridge.sh [--skip-bridge-check]
+# Run as: sudo bash ~/ember-rooms/connect-bridge.sh [--skip-bridge-check] [--replace-supervisor]
 #
 # Needs the supervisor running (setup.sh) and a bridge build that supports
 # public rooms already installed (~/ember-bridge/setup.sh). It does two things
 # and restarts the bridge once:
-#   1. adds "rooms": { "supervisor_url": ... } to /var/lib/ember-bridge/bridge.json
+#   1. sets rooms.supervisor_url in /var/lib/ember-bridge/bridge.json, keeping
+#      every other key of the "rooms" block (door, skill_badges, developers,
+#      friends). A new block states its door: the code of conduct and case
+#      checks, plus the Discord-age check where the bridge connects Discord.
+#      A block without rooms.door is refused: set it first.
 #   2. stores the supervisor's secret as rooms_supervisor_secret in the bridge's
 #      integrations.json, through ~/ember-bridge/set-integration-secret.sh rooms
 #      (the secret is piped in from the secret file, never typed or printed)
@@ -14,6 +18,10 @@
 # place changes nothing and does not restart the bridge. A later
 # ~/ember-bridge/setup.sh keeps the "rooms" key: it only overwrites the keys
 # that tenants.json names.
+#
+# A bridge that already uses another supervisor, such as the room pool that
+# merges this machine's supervisor with a room box's, is left alone: pointing
+# it here would drop the other rooms. --replace-supervisor points it here.
 #
 # If the bridge does not come back, bridge.json is put back as it was and the
 # bridge is restarted. The stored secret is left: without the config key it is
@@ -30,11 +38,14 @@ ROOMS_CONFIG=/etc/ember-rooms/config.json
 BRIDGE_DEPLOY="$(dirname "$SRC")/ember-bridge"
 
 CHECK_BRIDGE=1
-case "${1:-}" in
-    "") ;;
-    --skip-bridge-check) CHECK_BRIDGE=0 ;;
-    *) echo "usage: sudo bash connect-bridge.sh [--skip-bridge-check]" >&2; exit 2 ;;
-esac
+REPLACE_SUPERVISOR=0
+for arg in "$@"; do
+    case "$arg" in
+        --skip-bridge-check) CHECK_BRIDGE=0 ;;
+        --replace-supervisor) REPLACE_SUPERVISOR=1 ;;
+        *) echo "usage: sudo bash connect-bridge.sh [--skip-bridge-check] [--replace-supervisor]" >&2; exit 2 ;;
+    esac
+done
 
 if [ "$(id -u)" -ne 0 ]; then
     echo "Run with sudo." >&2
@@ -80,26 +91,52 @@ if ! auth_curl "$URL/rooms" >/dev/null 2>&1; then
     exit 1
 fi
 
-# Already connected? Compare as the service account, which owns both files.
-CHECK=$(cat <<'PY'
+# Where the bridge stands, read once as the service account, which owns both
+# files: "connected" (this supervisor and its secret), "elsewhere <url>"
+# (another supervisor), "no-door" (a rooms block that does not say what its
+# door checks, which the bridge will not load) or "connect".
+STATE_OF=$(cat <<'PY'
 import json, sys
 secret = sys.stdin.read().strip()
 url = sys.argv[3]
 with open(sys.argv[1]) as file:
-    config = json.load(file)
+    rooms = json.load(file).get("rooms")
 try:
     with open(sys.argv[2]) as file:
         stored = json.load(file).get("rooms_supervisor_secret")
 except FileNotFoundError:
     stored = None
-sys.exit(0 if config.get("rooms", {}).get("supervisor_url") == url and stored == secret else 1)
+if rooms is None:
+    print("connect")
+elif "door" not in rooms:
+    print("no-door")
+elif rooms.get("supervisor_url") != url:
+    print("elsewhere", rooms.get("supervisor_url"))
+else:
+    print("connected" if stored == secret else "connect")
 PY
 )
-if secret_value | sudo -u ember-bridge python3 -c "$CHECK" "$BRIDGE_CONFIG" "$INTEGRATIONS" "$URL"; then
-    echo "bridge: already connected to $URL"
-    systemctl is-active ember-bridge
-    exit 0
-fi
+read -r STANDING CURRENT < <(secret_value | sudo -u ember-bridge python3 -c "$STATE_OF" "$BRIDGE_CONFIG" "$INTEGRATIONS" "$URL")
+case "$STANDING" in
+    connect) ;;
+    connected)
+        echo "bridge: already connected to $URL"
+        systemctl is-active ember-bridge
+        exit 0 ;;
+    no-door)
+        echo "bridge.json has a rooms block without rooms.door. Nothing changed." >&2
+        echo "Set it first: null lets every player into public rooms, {} turns on the code of conduct, Discord-age and case checks." >&2
+        exit 1 ;;
+    elsewhere)
+        if [ "$REPLACE_SUPERVISOR" -ne 1 ]; then
+            echo "The bridge already uses the supervisor at $CURRENT, not $URL. Nothing changed." >&2
+            echo "To point it at $URL instead (its other rooms would no longer be listed), add --replace-supervisor." >&2
+            exit 1
+        fi ;;
+    *)
+        echo "Could not read $BRIDGE_CONFIG or $INTEGRATIONS as the bridge's account. Nothing changed." >&2
+        exit 1 ;;
+esac
 
 # Copy the database, secrets and bridge.json first; the backup service is a
 # oneshot, so this returns when the copy is done.
@@ -122,10 +159,14 @@ with open(path) as file:
     config = json.load(file)
 if not config.get("integration_secrets"):
     sys.exit("bridge.json has no integration_secrets; the bridge needs it for the supervisor secret")
-config["rooms"] = {"supervisor_url": url}
-# Public rooms need a Discord account where the bridge connects Discord.
-if not config.get("discord"):
-    config["rooms"]["door"] = {"discord_min_age_days": None}
+rooms = config.get("rooms")
+if rooms is None:
+    # The bridge reads no default door, so a new block states one: all the
+    # checks, with the Discord-age check only where the bridge connects Discord.
+    rooms = {"door": {} if config.get("discord") else {"discord_min_age_days": None}}
+rooms["supervisor_url"] = url
+config["rooms"] = rooms
+print("config: rooms.door =", json.dumps(rooms.get("door")))
 handle, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".bridge.json.")
 with os.fdopen(handle, "w") as file:
     json.dump(config, file, indent=2)
