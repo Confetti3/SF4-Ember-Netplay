@@ -345,8 +345,8 @@ public:
     }
     // The room board's layout, which its grips also drag (RoomGrips). Its parts:
     // hiding one gives its place to the other, or both to the tables. With the
-    // chat panel, its filter and its fight chat (FightChatRows). A room leaves
-    // all of it open (ShellView::CanEditRoomSettings).
+    // chat panel, its filter, its result lines and its fight chat
+    // (FightChatRows). A room leaves all of it open (ShellView::CanEditRoomSettings).
     static Entries RoomLayout(Shell& s, const ShellView& v) {
         const auto& p = s.preferences_;
         const int column = p.roomColumn, split = p.roomSplit;
@@ -358,7 +358,8 @@ public:
             Value("arrange-chat", loc::T("room.chat"), loc::T(p.roomShowChat ? "common.on" : "common.off"), loc::T("settings.room_show_chat_detail"), open),
             Value("arrange-tables", loc::T("settings.room_tables"), loc::T(p.roomTableGrid ? "settings.room_tables_grid" : "settings.room_tables_list"), loc::T("settings.room_tables_detail"), open),
             Value("arrange-pictures", loc::T("settings.room_pictures"), loc::T(p.roomCharacterPictures ? "settings.room_pictures_characters" : "settings.room_pictures_portraits"), loc::T("settings.room_pictures_detail"), open),
-            OnOffValue(p, "chat-filter", loc::T("settings.chat_filter"), loc::T("settings.chat_filter_detail"), open)};
+            OnOffValue(p, "chat-filter", loc::T("settings.chat_filter"), loc::T("settings.chat_filter_detail"), open),
+            OnOffValue(p, "chat-results", loc::T("settings.chat_results"), loc::T("settings.chat_results_detail"), open)};
         const auto fight = FightChatRows(p.fightChat, open);
         rows.insert(rows.end(), fight.begin(), fight.end());
         rows.push_back(PictureMode(s, v, "arrange-picture"));

@@ -177,6 +177,8 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
   const std::string& id=a.kind==MenuAction::Chosen?a.text:a.id;auto p=preferences_;bool changed=true;
   if(id=="room-show-members"||id=="room-hide-members")p.roomShowMembers=id=="room-show-members"&&!p.roomShowMembers;
   else if(id=="room-show-chat"||id=="room-hide-chat")p.roomShowChat=id=="room-show-chat"&&!p.roomShowChat;
+  // Results in chat is the Settings row of the same id, not a panel.
+  else if(id=="chat-results")p.chatResults=!p.chatResults;
   else if(id=="room-hide-picture")p.pictureMode=netplay::PictureOff;
   else if(const auto mode=RowKey<int>(id,"picture-");mode&&*mode<=netplay::PictureOff)p.pictureMode=*mode;
   else if(id=="room-picture"){morePicture_=moreAsk_=true;return;}
@@ -184,7 +186,7 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
   if(changed){
    if(!v.CanEditRoomSettings())return;
    preferences_=p;
-   if(a.kind==MenuAction::Chosen&&id.compare(0,10,"room-show-")==0){moreAsk_=true;moreChosen_=id;}
+   if(a.kind==MenuAction::Chosen&&(id.compare(0,10,"room-show-")==0||id=="chat-results")){moreAsk_=true;moreChosen_=id;}
    // A panel's Hide or Show gives the focus to the button that takes its place.
    else if(a.kind==MenuAction::Activate&&id.compare(0,5,"room-")==0&&id!="room-hide-picture")
     menu_.navigation.Prefer(id.compare(0,10,"room-show-")==0?"room-hide-"+id.substr(10):"room-show-"+id.substr(10));
