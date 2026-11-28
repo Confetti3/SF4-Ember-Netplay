@@ -30,11 +30,13 @@ struct AccountSaves {
 	std::filesystem::path active;
 };
 
-// The saves under the first of clients whose userdata holds any. active is
-// the registry's ActiveUser when it has saves there. When the registry has no
-// ActiveUser (0) or that account has none, and a Steam client is known to be
-// running (launched is set: Proton's client is running, since it started the
-// game), the client's loginusers.vdf names the account instead.
-AccountSaves SaveFolders(const std::vector<std::filesystem::path>& clients, std::uint32_t registryActive, bool launched);
+// The saves under the first of clients whose userdata holds any. When the
+// game has said which account it runs as (gameAccount, from its own Steam),
+// active is that account's saves, or none: nothing is guessed. Otherwise
+// active is the registry's ActiveUser when it has saves there, and when the
+// registry has no ActiveUser (0) or that account has none, and a Steam client
+// is known to be running (launched is set: Proton's client is running, since
+// it started the game), the client's loginusers.vdf names the account instead.
+AccountSaves SaveFolders(const std::vector<std::filesystem::path>& clients, std::uint32_t gameAccount, std::uint32_t registryActive, bool launched);
 
 } } // namespace sf4e::steam

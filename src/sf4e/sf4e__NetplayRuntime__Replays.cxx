@@ -5,6 +5,7 @@
 #include "../platform/ReplayPath.hxx"
 #include "../platform/Utf8.hxx"
 #include "sf4e__ReplayStore.hxx"
+#include "sf4e__Steam.hxx"
 
 namespace sf4e { namespace NetplayFacade {
 namespace internal {
@@ -39,7 +40,17 @@ static void SayImportBatch(const replay_import::Batch& batch) {
     if (batch.skipped) notice.text += (notice.text.empty() ? "" : " ") + loc::Tf("replays.import_skipped", batch.skipped);
 }
 
+// The game's saves are those of the account its own Steam runs as. Until
+// Steam answers, the replay files fall back to the registry and Steam's
+// login file. Told before this tick's imports, so they use it.
+static void TellGameAccount() {
+    if (platform::replays::GameAccountKnown()) return;
+    const SteamId account = steam::LocalSteamId();
+    if (account.Present()) platform::replays::SetGameAccount(account);
+}
+
 void TickReplays() {
+    TellGameAccount();
     ApplyGameDisplay();
     // What the picker returned joins what drops and links handed over.
     ReplayImports().Add(runtime->services.Picker().Take());
