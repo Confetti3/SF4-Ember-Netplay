@@ -24,7 +24,7 @@ namespace sf4e { namespace training { namespace remote {
 using Clock = std::chrono::steady_clock;
 enum class Method { Get, Post };
 // What answers a route: the server's own (RemoteServer.cxx), or one of the HUD editor's orders (RemoteHud.cxx).
-enum class Endpoint { Page, Options, State, Stream, Command, Camera, CameraOrder, Combos, ComboImport, ComboFile, Frames, Music, MusicOrder };
+enum class Endpoint { Page, Options, State, Stream, Command, Camera, CameraOrder, Combos, ComboImport, ComboFile, Frames, Music, MusicOrder, MusicArt };
 using Handler = std::variant<Endpoint, hud::Order>;
 // Where a request's PIN is: none asked (the page itself), the X-Pin header, or also the address (?pin=), since
 // an EventSource and a download link cannot set a header.
@@ -57,6 +57,7 @@ inline const Resource* ResourceAt(Method method, const std::string& path) {
         {Method::Get, "/api/frames", false, 0, PinFrom::Header, Needs::Nothing, Endpoint::Frames},
         {Method::Get, "/api/music", false, 0, PinFrom::Header, Needs::Nothing, Endpoint::Music},
         {Method::Post, "/api/music", false, MusicBytes, PinFrom::Header, Needs::Nothing, Endpoint::MusicOrder},
+        {Method::Get, "/api/music/art", false, 0, PinFrom::HeaderOrAddress, Needs::Nothing, Endpoint::MusicArt},
         {Method::Get, "/api/hud/themes", false, 0, PinFrom::Header, Needs::Nothing, hud::Order::Themes},
         {Method::Get, "/api/hud/theme", false, 0, PinFrom::Header, Needs::Nothing, hud::Order::Theme},
         {Method::Get, "/api/hud/scene", false, 0, PinFrom::Header, Needs::Nothing, hud::Order::Scene},
