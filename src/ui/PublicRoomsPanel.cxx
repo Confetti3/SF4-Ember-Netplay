@@ -599,12 +599,11 @@ std::vector<MenuEntry> PublicRoomsPanel::FilterRows(const RoomFilter& filter, bo
 std::vector<MenuEntry> PublicRoomsPanel::AreaRows(const RoomFilter& filter, const FilterContext& context) {
     const Area home = context.home;
     const bool areasListed = context.areasListed, enabled = context.enabled;
-    const auto onOff = [](bool on) { return loc::T(on ? "common.on" : "common.off"); };
     std::vector<MenuEntry> rows;
-    rows.push_back(Value(AreaNearRow, loc::T("public.filter_region_near"), onOff(filter.scope == RoomFilter::Place::Near),
+    rows.push_back(Toggle(AreaNearRow, loc::T("public.filter_region_near"), filter.scope == RoomFilter::Place::Near,
         loc::T(home == Area::None ? "public.filter_near_unset" : !areasListed ? "public.filter_near_unlisted" : "public.filter_near_detail"), enabled));
     for (const auto& row : areas::Table)
-        rows.push_back(Value(AreaRowPrefix + row.code, AreaName(row.area), onOff(filter.areas.Has(row.area)),
+        rows.push_back(Toggle(AreaRowPrefix + row.code, AreaName(row.area), filter.areas.Has(row.area),
             loc::Tf("public.filter_area_one_detail", AreaName(row.area)), enabled));
     rows.push_back(Row(AreaAllRow, loc::T("public.filter_areas_all"), loc::T("public.filter_areas_all_detail"), enabled && filter.scope != RoomFilter::Place::All));
     return rows;
