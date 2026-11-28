@@ -26,6 +26,25 @@ static const std::string kUsers = R"vdf("users"
 }
 )vdf";
 
+// The same accounts as a newer client writes the file: no MostRecent, a
+// login timestamp each; 1000 logged in last.
+static const std::string kUnmarkedUsers = R"vdf("users"
+{
+	"76561197960266728"
+	{
+		"AccountName"		"second"
+		"RememberPassword"		"1"
+		"AutoLogin"		"1"
+		"timestamp"		"1795437165"
+	}
+	"76561197960265735"
+	{
+		"AccountName"		"first"
+		"timestamp"		"1700000000"
+	}
+}
+)vdf";
+
 static fs::path Fresh() {
 	const fs::path root = fs::temp_directory_path() / ("sf4e-steam-accounts-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
 	fs::remove_all(root);
@@ -61,19 +80,38 @@ static void TestClientFolders() {
 	EXPECT(ClientFolders(L"", L"").empty());
 }
 
-static void TestMostRecentAccount() {
-	EXPECT(MostRecentAccount(kUsers) == 1000);
-	EXPECT(MostRecentAccount("") == 0);
-	EXPECT(MostRecentAccount("\"users\"\n{\n}\n") == 0);
-	EXPECT(MostRecentAccount("\"other\" { \"76561197960266728\" { \"MostRecent\" \"1\" } }") == 0);
+static void TestSignedInAccount() {
+	EXPECT(SignedInAccount(kUsers) == 1000);
+	EXPECT(SignedInAccount("") == 0);
+	EXPECT(SignedInAccount("\"users\"\n{\n}\n") == 0);
+	EXPECT(SignedInAccount("\"other\" { \"76561197960266728\" { \"MostRecent\" \"1\" } }") == 0);
 	// None marked, a name that is not a SteamID64, and one outside the
 	// 32-bit account range are not accounts.
-	EXPECT(MostRecentAccount("\"users\" { \"76561197960266728\" { \"MostRecent\" \"0\" } }") == 0);
-	EXPECT(MostRecentAccount("\"users\" { \"alice\" { \"MostRecent\" \"1\" } }") == 0);
-	EXPECT(MostRecentAccount("\"users\" { \"76561197960265728\" { \"MostRecent\" \"1\" } }") == 0);
-	EXPECT(MostRecentAccount("\"users\" { \"9999999999999999999\" { \"MostRecent\" \"1\" } }") == 0);
+	EXPECT(SignedInAccount("\"users\" { \"76561197960266728\" { \"MostRecent\" \"0\" } }") == 0);
+	EXPECT(SignedInAccount("\"users\" { \"alice\" { \"MostRecent\" \"1\" } }") == 0);
+	EXPECT(SignedInAccount("\"users\" { \"76561197960265728\" { \"MostRecent\" \"1\" } }") == 0);
+	EXPECT(SignedInAccount("\"users\" { \"9999999999999999999\" { \"MostRecent\" \"1\" } }") == 0);
 	// Cut off text is not read.
-	EXPECT(MostRecentAccount("\"users\" { \"76561197960266728\" { \"MostRecent\" ") == 0);
+	EXPECT(SignedInAccount("\"users\" { \"76561197960266728\" { \"MostRecent\" ") == 0);
+	// Newer clients mark no one MostRecent: the latest login is signed in.
+	EXPECT(SignedInAccount(kUnmarkedUsers) == 1000);
+	EXPECT(SignedInAccount("\"users\" { \"76561197960266728\" { \"timestamp\" \"1795437165\" } }") == 1000);
+	// MostRecent still wins over a later login.
+	EXPECT(SignedInAccount("\"users\" { \"76561197960265735\" { \"MostRecent\" \"1\" \"timestamp\" \"5\" } \"76561197960266728\" { \"timestamp\" \"9\" } }") == 7);
+	// Two logins stamped alike, or none stamped, name no one.
+	EXPECT(SignedInAccount("\"users\" { \"76561197960265735\" { \"timestamp\" \"9\" } \"76561197960266728\" { \"timestamp\" \"9\" } }") == 0);
+	// A later login clears an earlier tie; a tie below the latest does not count.
+	EXPECT(SignedInAccount("\"users\" { \"76561197960265735\" { \"timestamp\" \"9\" } \"76561197960265736\" { \"timestamp\" \"9\" } \"76561197960266728\" { \"timestamp\" \"10\" } }") == 1000);
+	EXPECT(SignedInAccount("\"users\" { \"76561197960266728\" { \"timestamp\" \"10\" } \"76561197960265735\" { \"timestamp\" \"9\" } \"76561197960265736\" { \"timestamp\" \"9\" } }") == 1000);
+	EXPECT(SignedInAccount("\"users\" { \"76561197960266728\" { \"AccountName\" \"x\" } }") == 0);
+	// A timestamp that is not a number is no login time.
+	EXPECT(SignedInAccount("\"users\" { \"76561197960266728\" { \"timestamp\" \"soon\" } }") == 0);
+	// A cut off file names no one, even after a stamped login.
+	EXPECT(SignedInAccount("\"users\" { \"76561197960266728\" { \"timestamp\" \"9\" } \"76561197960265735\" { ") == 0);
+	// Text after the users block is not the file's format.
+	EXPECT(SignedInAccount("\"users\" { \"76561197960266728\" { \"MostRecent\" \"1\" } } \"junk\" {") == 0);
+	// And after a block marked MostRecent.
+	EXPECT(SignedInAccount("\"users\" { \"76561197960266728\" { \"MostRecent\" \"1\" } \"76561197960265735\" { ") == 0);
 }
 
 static void TestWindowsLookup() {
@@ -112,6 +150,10 @@ static void TestProtonLookup() {
 	// An ActiveUser without saves falls back to the login file.
 	found = SaveFolders({stub, real}, 55, true);
 	EXPECT(found.active == second);
+	// A newer client's login file, with no MostRecent: its latest login.
+	WriteLoginUsers(real, kUnmarkedUsers);
+	found = SaveFolders({stub, real}, 0, true);
+	EXPECT(found.active == second);
 	// A MostRecent account without saves leaves none active.
 	WriteLoginUsers(real, "\"users\" { \"76561197960265736\" { \"MostRecent\" \"1\" } }");
 	found = SaveFolders({stub, real}, 0, true);
@@ -130,7 +172,7 @@ static void TestProtonLookup() {
 
 int main() {
 	TestClientFolders();
-	TestMostRecentAccount();
+	TestSignedInAccount();
 	TestWindowsLookup();
 	TestProtonLookup();
 	return TEST_EXIT_CODE();

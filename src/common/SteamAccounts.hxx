@@ -15,11 +15,13 @@ namespace sf4e { namespace steam {
 // a folder named twice is listed once.
 std::vector<std::filesystem::path> ClientFolders(const std::wstring& registryPath, const std::wstring& launchingClientPath);
 
-// The account id (the 32-bit one in userdata folder names) that Steam's
-// loginusers.vdf marks MostRecent, 0 when none does or the text is not one
-// the file's format allows. Steam keeps one account signed in, so this is the
-// one a client running now has.
-std::uint32_t MostRecentAccount(const std::string& loginUsersVdf);
+// The account id (the 32-bit one in userdata folder names) signed in to the
+// Steam client whose loginusers.vdf this is: the one marked MostRecent, or,
+// since newer clients mark none, the one whose timestamp (the last sign-in
+// Steam recorded on this client) is latest, taken as the one signed in now.
+// SaveFolders uses it only when that account already has saves. 0 when none
+// can be told apart or the text is not one the file's format allows.
+std::uint32_t SignedInAccount(const std::string& loginUsersVdf);
 
 // userdata account folders found by SaveFolders: every one holding the game's
 // replay index, and the signed-in account's of them.
