@@ -31,11 +31,14 @@ positions and no numbers (Rankings). The research behind it is
   year the class shows faint until a few games settle it again; it never
   drops on its own.
 - Classes are fixed rating ranges, not percentiles, so a class cannot change
-  because other people played. The 1500 every player starts at is the floor
-  of B; the ranges are calibrated against real ratings during a trial with
-  classes hidden (`rooms.skill_badges` off) before anyone sees one. Games
-  only move ratings; a class is worked out when a ticket first shows it, so
-  ranges changed during the trial apply to everyone's first class.
+  because other people played. They are 125 points apart, from D+ at 1025 to
+  Grand Master at 2025, and the 1500 every player starts at is in B (1400 to
+  1524). They were calibrated on 2026-11-28 against the 1,312 settled
+  ratings (median 1433, spread 254) for about 5% D, 9% D+, 14% C, 17% C+, 18%
+  B, 18% B+, 10% A, 5% A+, 3% Master and 1% Grand Master; the first ranges,
+  100 points apart from D+ at 1200, left a fifth of players in D. A class is
+  worked out when a ticket or the board shows it, so changed ranges reach
+  everyone the next time their class is shown, by the same margin.
 
 ## Playing for fun
 
@@ -43,8 +46,8 @@ The rules are meant to make every game safe to play: nobody should avoid a
 stronger opponent, a weaker friend, a long set or a break.
 
 - A lopsided game hardly counts. Between two settled players a game counts in
-  full within 150 rating points (about a class and a half) and less beyond,
-  down to a tenth at 450 points (about four and a half classes). A Grand Master
+  full within 150 rating points (about a class) and less beyond, down to a
+  tenth at 450 points (about three and a half classes). A Grand Master
   who loses to a D player gives up a few points, not a class.
 - An upset still counts. When the lower-rated player wins, their game counts at
   least half, whatever the gap, so beating a much stronger player is worth

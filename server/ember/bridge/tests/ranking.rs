@@ -71,7 +71,7 @@ fn listed(name: &str, country: &str) -> Json_ {
 /// last, settled (or not) and last played `days_ago`.
 async fn rate(bridge: &Bridge, account: &str, deviation: f64, band: u8, days_ago: i64) {
     let played_at = bridge.state().now() as i64 - days_ago * DAY;
-    let rating = 1050.0 + 100.0 * f64::from(band);
+    let rating = 837.5 + 125.0 * f64::from(band);
     let account = account.to_owned();
     bridge
         .state()

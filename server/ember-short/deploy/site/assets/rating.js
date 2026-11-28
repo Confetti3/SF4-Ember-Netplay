@@ -63,7 +63,7 @@
     };
   }
 
-  // Where a class runs: "from 1700 to 1799", "below 1200", "from 2050 up".
+  // Where a class runs: "from 1650 to 1774", "below 1025", "from 2025 up".
   function runs(ladder, band) {
     var from = ladder.from(band), to = ladder.to(band);
     if (from === null) return 'below ' + whole(to);

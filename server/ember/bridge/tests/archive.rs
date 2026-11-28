@@ -1596,7 +1596,7 @@ async fn disconnect(f: &Fixture, player: &Player) {
 /// played an hour ago.
 async fn ranked(f: &Fixture, account: &str, listed: bool, band: u8, settled: bool) {
     let played_at = f.bridge.state().now() as i64 - 3600;
-    let rating = 1050.0 + 100.0 * f64::from(band);
+    let rating = 837.5 + 125.0 * f64::from(band);
     let deviation = if settled { 60.0 } else { 300.0 };
     let account = account.to_owned();
     f.bridge
