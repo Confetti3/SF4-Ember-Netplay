@@ -26,14 +26,20 @@ pub struct Recent(Mutex<HashMap<String, (bool, u64)>>);
 
 impl Recent {
     fn get(&self, user: &str, now: u64) -> Option<bool> {
-        let kept = self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let kept = self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         kept.get(user)
             .filter(|(_, at)| now.saturating_sub(*at) < KEPT_SECS && *at <= now)
             .map(|(moderates, _)| *moderates)
     }
 
     fn keep(&self, user: &str, moderates: bool, now: u64) {
-        let mut kept = self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut kept = self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if kept.len() >= MAX_KEPT {
             kept.clear();
         }
@@ -51,7 +57,11 @@ struct Member {
 /// moderation is not configured. Unavailable when Discord cannot say.
 pub async fn moderates(state: &AppState, user: &str) -> Result<bool> {
     let Some((discord, guild_id, roles)) = state.config.discord.as_ref().and_then(|discord| {
-        Some((discord, discord.guild_id.as_deref()?, discord.moderation.as_ref()?))
+        Some((
+            discord,
+            discord.guild_id.as_deref()?,
+            discord.moderation.as_ref()?,
+        ))
     }) else {
         return Ok(false);
     };
