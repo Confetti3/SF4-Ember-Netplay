@@ -153,8 +153,6 @@ struct ShellView {
     std::uint64_t padHintUntil = 0;
     gamepads::Layer padLayer = gamepads::Layer::Active;
     bool padLayerPending = false, runningControllerLayer = true;
-    // The game's menu music entry is the supported one, so Endless lobby music can be turned on.
-    bool lobbyMusicAvailable = false;
     // The themes in <game>\ember\themes with each part (netplay::GameThemePart), by name.
     std::array<std::vector<std::string>, netplay::GameThemePartCount> gameThemes;
     // What Ember knows about some of those themes (netplay::GameThemeNote), by name.

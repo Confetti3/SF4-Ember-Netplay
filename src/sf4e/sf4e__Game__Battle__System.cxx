@@ -12,7 +12,7 @@
 #include "sf4e__MementoGuards.hxx"
 #include "../common/MementoGuards.hxx"
 #include "sf4e__CustomContent.hxx"
-#include "sf4e__MenuMusic.hxx"
+#include "sf4e__Music.hxx"
 #include "sf4e__GameThemes.hxx"
 #include "../training/CameraHook.hxx"
 
@@ -450,6 +450,8 @@ void fSystem::BattleUpdate() {
                 (_this->*rSystem::publicMethods.BattleUpdate)();
             }
             sf4e::training::AfterUpdate(_this);
+            // Without GGPO every frame is final.
+            if (!ggpo) sf4e::Music::ObserveFrame(_this, 0, -1);
         } while ((++updates < sf4e::training::FastUpdates && sf4e::training::Fast()) || sf4e::replayplayback::SeekMore(_this, updates));
         // A replay's playback observes the recorder as this update left it
         // (the strip, the lanes and an export's progress read it). Shown with
@@ -541,7 +543,7 @@ void fSystem::CloseBattle() {
     sf4e::InputLag::CloseBattle();
     sf4e::GameThemes::BattleClosed();
     sf4e::custom::EndBattle();
-    sf4e::MenuMusic::Pick();
+    sf4e::Music::BattleClosed();
     bool summaryEmitted = false;
     LogSaveSlotOccupancy("battle_close_entry");
     sf4e::battleload::Closed();

@@ -837,6 +837,9 @@ msgstr "Replays"
 msgid "home.replays_detail"
 msgstr "Je opgeslagen wedstrijden. Bekijk ze, voeg ze toe aan het spel of lees hun invoer."
 
+msgid "home.music"
+msgstr "Muziek"
+
 msgid "replays.title"
 msgstr "Replays"
 
@@ -2133,11 +2136,197 @@ msgstr "Melding testen"
 msgid "settings.ready_sound_test_detail"
 msgstr "Speelt de melding één keer af op dit volume."
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "Muziek"
+
+msgid "music.close"
+msgstr "Muziekspeler sluiten"
+
+msgid "music.settings"
+msgstr "Muziekinstellingen"
+
+msgid "music.settings.detail"
+msgstr "Menu- en matchmuziek, de Bibliotheek, Mijn mix en de muziekmap."
+
+msgid "music.now_playing"
+msgstr "Nu te horen"
+
+msgid "music.game_track"
+msgstr "De muziek van het spel zelf"
+
+msgid "music.fighter_theme"
+msgstr "Thema van {0}"
+
+msgid "music.now_playing.menu"
+msgstr "In de menu's en in rooms, alleen op deze pc."
+
+msgid "music.now_playing.battle"
+msgstr "In dit gevecht, alleen op deze pc."
+
+msgid "music.now_playing.elsewhere"
+msgstr "Het nummer van de menu's: het speelt als het hoofdmenu zijn muziek opnieuw start."
+
+msgid "music.previous"
+msgstr "Vorig nummer"
+
+msgid "music.next"
+msgstr "Volgend nummer"
+
+msgid "music.previous_short"
+msgstr "Vorige"
+
+msgid "music.next_short"
+msgstr "Volgende"
+
+msgid "music.step.menu"
+msgstr "Verandert de menumuziek nu. Na de volgende match kiest de keuze Menumuziek opnieuw."
+
+msgid "music.step.battle"
+msgstr "Kiest het nummer van het volgende gevecht. De muziek van dit gevecht blijft."
+
+msgid "music.step.live"
+msgstr "Verandert de muziek van dit gevecht nu."
+
+msgid "music.pause"
+msgstr "Pauzeren"
+
+msgid "music.resume"
+msgstr "Hervatten"
+
+msgid "music.pause.detail"
+msgstr "Pauzeert de muziek waar ze is. Een nieuwe ronde of een nieuw scherm kan ze opnieuw starten."
+
+msgid "music.up_next"
+msgstr "Hierna"
+
+msgid "music.up_next.detail"
+msgstr "Het volgende gevecht speelt eerst dit nummer."
+
+msgid "music.volume"
+msgstr "Muziekvolume"
+
+msgid "music.volume.detail"
+msgstr "Het muziekvolume van het spel zelf, dezelfde instelling als in zijn Opties > Geluid. Links en Rechts veranderen het."
+
+msgid "music.match"
+msgstr "Matchmuziek"
+
+msgid "music.match.detail"
+msgstr "Speelt in elk gevecht op deze pc: offline, online en als je kijkt. De andere speler hoort zijn eigen keuze, en de match zelf verandert nooit."
+
+msgid "music.match.stage"
+msgstr "Thema van de stage"
+
+msgid "music.match.yours"
+msgstr "Thema van je vechter"
+
+msgid "music.match.opponents"
+msgstr "Thema van de tegenstander"
+
+msgid "music.match.random"
+msgstr "Willekeurig"
+
+msgid "music.mix"
+msgstr "Mijn mix"
+
+msgid "music.rematch"
+msgstr "Rematch"
+
+msgid "music.rematch.detail"
+msgstr "Het volgende gevecht met dezelfde vechters op dezelfde stage, op deze pc."
+
+msgid "music.rematch.new"
+msgstr "Nieuw nummer"
+
+msgid "music.rematch.same"
+msgstr "Zelfde nummer"
+
+msgid "music.mods"
+msgstr "Muziek van stagemods"
+
+msgid "music.mods.detail"
+msgstr "Een stagemod met eigen muziek, op deze pc."
+
+msgid "music.mods.mod"
+msgstr "De muziek van de mod"
+
+msgid "music.mods.game"
+msgstr "Het nummer van het spel"
+
+msgid "music.menu"
+msgstr "Menumuziek"
+
+msgid "music.menu.detail"
+msgstr "In het hoofdmenu en in rooms, op deze pc. Een wijziging begint in het hoofdmenu."
+
+msgid "music.menu.game"
+msgstr "Menunummer van het spel"
+
+msgid "music.menu.endless"
 msgstr "Eindeloze lobbymuziek"
 
-msgid "settings.lobby_music_detail"
-msgstr "Het hoofdmenu speelt het thema van een willekeurig level of personage in plaats van zijn eigen muziek, na elke match een nieuw. Een wijziging geldt na de volgende match."
+msgid "music.mix.count"
+msgstr "Nummers: {0}"
+
+msgid "music.mix.detail"
+msgstr "Je eigen lijst met nummers, uit het spel en uit je map, voor wedstrijdmuziek en menumuziek. Open hem om een nummer hierna te spelen of weg te halen; de Bibliotheek voegt nummers toe."
+
+msgid "music.library"
+msgstr "Bibliotheek"
+
+msgid "music.library.open"
+msgstr "Alle nummers op deze pc, van het spel en uit je map. Kies er een om hem hierna te spelen of aan Mijn mix toe te voegen."
+
+msgid "music.from_folder"
+msgstr "Uit je muziekmap. Ember speelt het zelf af, dus de Ultra-muziek van het spel neemt het niet over."
+
+msgid "music.missing"
+msgstr "Ontbreekt"
+
+msgid "music.missing.detail"
+msgstr "Dit bestand uit Mijn mix staat niet meer in je muziekmap en wordt overgeslagen. Kies het om het weg te halen."
+
+msgid "music.folder"
+msgstr "Muziekmap"
+
+msgid "music.folder.detail"
+msgstr "Gevonden MP3's: {0}. Kies hem om de map te kiezen waaruit Ember je eigen MP3's afspeelt, submappen inbegrepen."
+
+msgid "music.folder.open"
+msgstr "Map openen"
+
+msgid "music.folder.open.detail"
+msgstr "Opent je muziekmap in Verkenner, om MP3's toe te voegen of weg te halen."
+
+msgid "music.folder.rescan"
+msgstr "Opnieuw zoeken"
+
+msgid "music.folder.rescan.detail"
+msgstr "Leest je muziekmap opnieuw, voor bestanden die sindsdien zijn toegevoegd of weggehaald."
+
+msgid "music.folder_title"
+msgstr "Je muziekmap"
+
+msgid "music.library.detail"
+msgstr "Kies om dit nummer aan Mijn mix toe te voegen of eruit te halen, of om het hierna te spelen."
+
+msgid "music.in_mix"
+msgstr "In Mijn mix"
+
+msgid "music.not_in_mix"
+msgstr "Niet in Mijn mix"
+
+msgid "music.add"
+msgstr "Aan Mijn mix toevoegen"
+
+msgid "music.remove"
+msgstr "Uit Mijn mix halen"
+
+msgid "music.play_next"
+msgstr "Hierna spelen"
+
+msgid "music.unavailable"
+msgstr "Deze versie van het spel kan dit niet veranderen."
 
 msgid "settings.shortcut_hint"
 msgstr "Hint voor menusnelkoppeling"
@@ -6279,6 +6468,12 @@ msgstr "Olie altijd vol"
 
 msgid "training.data.oil_full.detail"
 msgstr "Hakan houdt de meeste olie die hij kan dragen, alsof hij net Oil Shower deed. Alleen in Training."
+
+msgid "training.data.ultra_music"
+msgstr "Ultra-muziek"
+
+msgid "training.data.ultra_music.detail"
+msgstr "De muziek wisselt naar het Ultra-nummer zolang beide Ultra's klaar zijn. Uit houdt de muziek van de stage. Training en wedstrijden in oefenkamers."
 
 msgid "training.color_key"
 msgstr "Kleurenlegenda"

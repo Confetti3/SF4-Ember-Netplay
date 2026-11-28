@@ -19,6 +19,8 @@ add_library(sf4e_netplay_core STATIC "src/netplay/SessionController.cxx" "src/ne
 add_library(sf4e_selection STATIC ${SF4E_ROOMHOST_selection} "src/common/InstalledContent.cxx")
 target_compile_features(sf4e_selection PUBLIC cxx_std_11)
 target_compile_features(sf4e_netplay_core PUBLIC cxx_std_11)
+# PlayerPreferences checks its music choices against the music catalog, which reads the stage and fighter lists.
+target_link_libraries(sf4e_netplay_core PUBLIC sf4e_selection)
 # Durable create-only and replacing file writes (platform/DurableFile.hxx), for
 # replays, settings and the updater's journal. Its bounded reader is header only.
 if(WIN32)
@@ -75,7 +77,7 @@ find_package(SDL3 CONFIG REQUIRED)
 
 add_library(sf4e_room_model STATIC ${SF4E_ROOMHOST_room_model})
 target_compile_features(sf4e_room_model PUBLIC cxx_std_14)
-target_link_libraries(sf4e_room_model PUBLIC nlohmann_json::nlohmann_json "bcrypt")
+target_link_libraries(sf4e_room_model PUBLIC nlohmann_json::nlohmann_json sf4e_selection "bcrypt")
 # The game's Steam client through steam_api.dll (profile overlay, remote storage).
 add_library(sf4e_steam STATIC "src/sf4e/sf4e__Steam.cxx")
 target_compile_features(sf4e_steam PUBLIC cxx_std_11)
@@ -109,7 +111,7 @@ add_library(sf4e_settings STATIC "src/netplay/JsonFileStore.cxx" "src/netplay/Se
     "src/netplay/SettingsWriter.cxx" "src/platform/UiPreferencesStore.cxx"
     "src/platform/GameDisplaySettings.cxx")
 target_compile_features(sf4e_settings PUBLIC cxx_std_17)
-target_link_libraries(sf4e_settings PUBLIC nlohmann_json::nlohmann_json sf4e_localization PRIVATE sf4e_durable_file "shell32" "ole32")
+target_link_libraries(sf4e_settings PUBLIC nlohmann_json::nlohmann_json sf4e_localization sf4e_selection PRIVATE sf4e_durable_file "shell32" "ole32")
 
 add_library(sf4e_game_lettering STATIC src/common/GameLettering.cxx)
 target_compile_features(sf4e_game_lettering PUBLIC cxx_std_17)
@@ -120,7 +122,7 @@ add_library(sf4e_ui STATIC
     src/ui/GameMenu.cxx src/ui/MenuDialogs.cxx src/ui/ChatTranscript.cxx src/ui/ChatFilter.cxx src/ui/ChatPanel.cxx src/ui/FightChatFeed.cxx src/ui/ApplicationShell__FightChat.cxx
     src/ui/ControllerNavigation.cxx src/ui/backends/imgui_impl_win32.cpp
     src/ui/TrainingPanel.cxx src/ui/TrainingRemote.cxx src/third_party/qrcodegen/qrcodegen.cpp src/ui/TrainingMeter.cxx src/ui/TrainingData.cxx src/ui/TrainingShortcuts.cxx src/ui/IdentityPanel.cxx src/ui/IdentityPanel__Watch.cxx src/ui/IdentityConnect.cxx src/ui/IdentitySignIn.cxx src/ui/IdentityMatches.cxx src/ui/IdentityDesk.cxx src/ui/PublicRoomsPanel.cxx src/ui/PublicRoomsCards.cxx src/ui/PublicRoomsSetup.cxx src/ui/RankingsPanel.cxx src/ui/RankingsCards.cxx src/ui/MatchAnnouncements.cxx
-    src/ui/OverlayLayers.cxx src/ui/CameraPanel.cxx src/ui/ReplayPlaybackHud.cxx src/ui/TrainingInRoom.cxx src/ui/ApplicationShell__Screens.cxx
+    src/ui/OverlayLayers.cxx src/ui/CameraPanel.cxx src/ui/MusicPanel.cxx src/ui/ReplayPlaybackHud.cxx src/ui/TrainingInRoom.cxx src/ui/ApplicationShell__Screens.cxx
     src/ui/ProblemReportPanel.cxx src/ui/PadSetupScreen.cxx src/ui/ApplicationShell__PadSetup.cxx src/ui/ButtonLayoutScreen.cxx src/ui/ApplicationShell__ButtonLayout.cxx src/ui/ApplicationShell__Create.cxx src/ui/ApplicationShell__PostMatch.cxx src/ui/ApplicationShell__Training.cxx src/ui/ApplicationShell__Links.cxx src/ui/ApplicationShell__StreamHost.cxx src/ui/RoomCards.cxx src/ui/ApplicationShell__Updates.cxx src/ui/UpdatePrompt.cxx src/ui/CountryFlag.cxx src/ui/CountryPicker.cxx src/ui/NameMarks.cxx
     src/ui/LevelMark.cxx src/ui/RoomPoints.cxx src/ui/FriendsPanel.cxx src/ui/FriendsBoard.cxx src/ui/RankingsDetail.cxx src/ui/RankingsBoard.cxx src/ui/ModerationGate.cxx
     src/ui/V2.cxx src/ui/LineIcons.cxx src/ui/GameMenuDraw.cxx src/ui/MenuWalk.cxx src/ui/WatchedPicture.cxx src/ui/ApplicationShell__Settings.cxx src/ui/ApplicationShell__ShellScreens.cxx src/ui/ApplicationShell__Values.cxx src/ui/ApplicationShell__Accessibility.cxx src/ui/ApplicationShell__Toasts.cxx src/ui/ApplicationShell__FirstRun.cxx src/ui/ApplicationShell__Awards.cxx src/ui/CardEditRows.cxx src/platform/Speech.cxx)
@@ -266,7 +268,17 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__BackgroundPlay.cxx"
     "src/sf4e/sf4e__ExportSound.hxx"
     "src/sf4e/sf4e__ExportSound.cxx"
+    "src/sf4e/sf4e__UltraMusic.hxx"
+    "src/sf4e/sf4e__UltraMusic.cxx"
     "src/sf4e/sf4e__MenuMusic.hxx"
+    "src/sf4e/sf4e__Music.hxx"
+    "src/sf4e/sf4e__Music.cxx"
+    "src/sf4e/sf4e__MusicVoice.hxx"
+    "src/sf4e/sf4e__MusicVoice.cxx"
+    "src/common/Mp3.hxx"
+    "src/common/Mp3.cxx"
+    "src/common/MusicFolder.hxx"
+    "src/common/MusicFolder.cxx"
     "src/sf4e/sf4e__GameThemes.hxx"
     "src/sf4e/sf4e__GameThemes.cxx"
     "src/sf4e/sf4e__MenuMusic.cxx"
@@ -381,7 +393,7 @@ target_compile_features(sf4e-room-host PRIVATE cxx_std_17)
 target_link_libraries(sf4e-room-host PRIVATE sf4e_iroh_room)
 
 
-add_library(sf4e_app_services STATIC src/platform/ApplicationServices.cxx src/platform/ReplayPicker.cxx src/platform/UpdatePolicy.cxx src/platform/ReportWorkflow.cxx src/platform/ReportHistory.cxx src/launcher/update/github_release_client.cxx src/launcher/update/github_release_validation.cxx src/launcher/update/github_release_download.cxx)
+add_library(sf4e_app_services STATIC src/platform/ApplicationServices.cxx src/platform/FilePicker.cxx src/platform/UpdatePolicy.cxx src/platform/ReportWorkflow.cxx src/platform/ReportHistory.cxx src/launcher/update/github_release_client.cxx src/launcher/update/github_release_validation.cxx src/launcher/update/github_release_download.cxx)
 target_compile_features(sf4e_app_services PUBLIC cxx_std_17)
 # The version is a define on the four files that read it, never on a whole
 # target: a version bump then recompiles those files, not every file of the

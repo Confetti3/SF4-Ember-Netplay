@@ -157,6 +157,10 @@ struct Pad { netplay::Generation generation; gamepads::ControllerRequest padActi
 // (netplay::RoomSettingsOpen), watching a game included.
 struct RoomSettings { netplay::Generation generation; netplay::PlayerPreferences preferences; };
 struct Input { netplay::Generation generation; input::Action inputAction = input::Action::Cancel; };
+// What the music player asks (music::Request): its choices to save, or one of
+// its buttons. Local only and never sent; no room generation applies, and a
+// room locks none of it.
+struct Music { music::Request music; };
 struct Service {
     netplay::Generation generation;
     platform::ServiceAction service = platform::ServiceAction::None;
@@ -249,7 +253,7 @@ using RuntimeRequestWith = std::variant<commands::Identity, commands::Tournament
     commands::ProfileOpen, commands::ProfileClose, commands::PlayerSearch, commands::FriendCardWanted,
     commands::Training, commands::LeaveWatchedGame,
     commands::DiscordInvite, commands::PreviewSound, commands::Replay, commands::ShortInvitation, commands::Pad,
-    commands::RoomSettings, commands::Input, commands::Service,
+    commands::RoomSettings, commands::Input, commands::Music, commands::Service,
     commands::HostRoom, commands::JoinRoom, commands::LeaveRoom, commands::ReplaceRoom, commands::StartOffline,
     commands::SavePreferences, commands::LobbySettings, commands::Ready, commands::RoomAction,
     commands::CheckConnection, commands::ApplyDelay, Extra...>;

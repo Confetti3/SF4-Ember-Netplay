@@ -1,4 +1,5 @@
 #include "sf4e__NetplayRuntime.hxx"
+#include "sf4e__Music.hxx"
 #include "../netplay/ControllerRestore.hxx"
 #include "../common/RematchInput.hxx"
 #include "sf4e__Gamepads.hxx"
@@ -242,6 +243,40 @@ void SaveRoomSettings(const netplay::PlayerPreferences& from) {
     if (!OverlayPrefs::SavePlayerPreferences(preferences)) { runtime->error = loc::T("runtime.preferences_queue_failed"); return; }
     runtime->EditPreferences() = std::move(preferences);
     Gamepads::SetLayouts(runtime->preferences.buttonLayouts);
+}
+
+namespace {
+// The music choices saved, and the game side told. Only this file writes them.
+void SaveMusicChoices(const music::Choices& choices) {
+    if (!choices.Valid() || choices == runtime->preferences.music) return;
+    auto preferences = runtime->preferences;
+    preferences.music = choices;
+    if (!OverlayPrefs::SavePlayerPreferences(preferences)) { runtime->error = loc::T("runtime.preferences_queue_failed"); return; }
+    runtime->EditPreferences() = std::move(preferences);
+    Music::Use(runtime->preferences.music);
+}
+}
+
+// A change is applied to the choices this PC holds now, so a stale sender
+// changes only what it asked for. The folder is not one of them: only the
+// folder picker's answer sets it (TickMusic).
+void HandleMusicRequest(const music::Request& request) {
+    // Refused in exclusive full screen or with a picker open: said as a refused replay picker is.
+    if (request.ask == music::Ask::PickFolder) { if (!runtime->services.FolderPicker().Open(Music::Read().folder)) runtime->error = loc::T("runtime.operation_busy"); return; }
+    if (request.ask != music::Ask::Change) { Music::Press(request); return; }
+    auto choices = runtime->preferences.music;
+    if (music::Apply(request, choices)) SaveMusicChoices(choices);
+}
+
+void TickMusic() {
+    const auto picked = runtime->services.FolderPicker().Take();
+    if (!picked.empty()) {
+        auto choices = runtime->preferences.music;
+        choices.folder = picked.front();
+        SaveMusicChoices(choices);
+    }
+    // Online and watched battles keep their track: a change is the next battle's.
+    Music::Tick(AtMainMenu(), !Game::Battle::System::ggpo && !IsRuntimeMatchLive() && !IsRuntimeSpectator());
 }
 
 void HandleControllerRequest(const gamepads::ControllerRequest& request) {

@@ -6,7 +6,7 @@
 #include "../netplay/PlayerPreferencesLoad.hxx"
 #include "sf4e__GameEvents.hxx"
 #include "sf4e__GameThemes.hxx"
-#include "sf4e__MenuMusic.hxx"
+#include "sf4e__Music.hxx"
 #include "sf4e__OverlayPrefs.hxx"
 #include "../platform/Utf8.hxx"
 #include "../platform/ReplayFiles.hxx"
@@ -309,7 +309,7 @@ void StartHelper() {
     }
     // ponytail: no input delay saved means Ember never saved here, a fresh install: welcome the player once.
     if (!saved.contains("inputDelay")) preferences.welcomed = false;
-    MenuMusic::Use(preferences.endlessLobbyMusic);
+    Music::Start(preferences.music);
     GameThemes::TurnOff(preferences.gameThemes);
     GameThemes::Use(preferences.gameThemes);
     runtime->offlineRequested = EnvFlag("SF4E_START_OFFLINE");
@@ -426,7 +426,10 @@ void RestorePendingImports() {
 	if (file.empty()) return;
 	if (const auto taken = replay_import::Restore(file, ReplayImports())) spdlog::info("Replays: {} files kept from the last run wait to import", taken);
 }
-void ApplyGameDisplay() { runtime->services.Picker().SetDisplay(gameWindow, gameExclusiveFullScreen); } }
+void ApplyGameDisplay() {
+    runtime->services.Picker().SetDisplay(gameWindow, gameExclusiveFullScreen);
+    runtime->services.FolderPicker().SetDisplay(gameWindow, gameExclusiveFullScreen);
+} }
 void NotifyRuntimeEventSystemReady() { if (runtime) runtime->eventSystemReady = true; }
 
 void StopHelper() {
@@ -507,6 +510,9 @@ Footprint FootprintOf(const commands::Pad& command) {
 }
 Footprint FootprintOf(const commands::RoomSettings& command) { return PreferencesFootprint(command.preferences); }
 Footprint FootprintOf(const commands::SavePreferences& command) { return PreferencesFootprint(command.preferences); }
+Footprint FootprintOf(const commands::Music& command) {
+	return command.music.track.own.size() > 4096 ? std::nullopt : Footprint(command.music.track.own.size());
+}
 Footprint FootprintOf(const commands::Service& command) {
 	if (command.servicePath.size() > 4096 || (command.service == platform::ServiceAction::OpenSteamProfile && !command.steamProfile.Present()) ||
 		(command.service == platform::ServiceAction::OpenLink && !command.link) ||
@@ -948,6 +954,7 @@ void TickRuntime() {
 	CallOutOpponentReady();
 	TickRandomFighter();
 	NoteNativeScreen();
+	TickMusic();
 	SayTraining();
 	SayTyping();
 	SayPostMatch();

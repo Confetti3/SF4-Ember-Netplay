@@ -837,6 +837,9 @@ msgstr "リプレイ"
 msgid "home.replays_detail"
 msgstr "保存した対戦です。再生、ゲームへの追加、入力の確認ができます。"
 
+msgid "home.music"
+msgstr "音楽"
+
 msgid "replays.title"
 msgstr "リプレイ"
 
@@ -2133,11 +2136,197 @@ msgstr "アナウンスをテスト"
 msgid "settings.ready_sound_test_detail"
 msgstr "この音量で一度再生します。"
 
-msgid "settings.lobby_music"
-msgstr "エンドレスロビーBGM"
+msgid "music.title"
+msgstr "ミュージック"
 
-msgid "settings.lobby_music_detail"
-msgstr "メインメニューで専用BGMの代わりにランダムなステージBGMかキャラBGMを流し、対戦ごとに曲が変わります。変更は次の対戦後に反映されます。"
+msgid "music.close"
+msgstr "ミュージックプレイヤーを閉じる"
+
+msgid "music.settings"
+msgstr "音楽の設定"
+
+msgid "music.settings.detail"
+msgstr "メニュー曲とバトル曲、ライブラリ、マイミックス、音楽フォルダ。"
+
+msgid "music.now_playing"
+msgstr "再生中"
+
+msgid "music.game_track"
+msgstr "ゲーム本来の曲"
+
+msgid "music.fighter_theme"
+msgstr "{0}のテーマ"
+
+msgid "music.now_playing.menu"
+msgstr "メニューとルームで、このPCのみ。"
+
+msgid "music.now_playing.battle"
+msgstr "このバトルで、このPCのみ。"
+
+msgid "music.now_playing.elsewhere"
+msgstr "メニューの曲：メインメニューが曲を再開すると流れます。"
+
+msgid "music.previous"
+msgstr "前の曲"
+
+msgid "music.next"
+msgstr "次の曲"
+
+msgid "music.previous_short"
+msgstr "前へ"
+
+msgid "music.next_short"
+msgstr "次へ"
+
+msgid "music.step.menu"
+msgstr "メニューの曲をすぐに変えます。次の試合の後、メニュー曲の設定で再び選ばれます。"
+
+msgid "music.step.battle"
+msgstr "次のバトルの曲を選びます。このバトルの曲はそのままです。"
+
+msgid "music.step.live"
+msgstr "このバトルの曲をすぐに変えます。"
+
+msgid "music.pause"
+msgstr "一時停止"
+
+msgid "music.resume"
+msgstr "再開"
+
+msgid "music.pause.detail"
+msgstr "曲をその場で止めます。新しいラウンドや画面で再び流れることがあります。"
+
+msgid "music.up_next"
+msgstr "次に流れる曲"
+
+msgid "music.up_next.detail"
+msgstr "次のバトルで最初にこの曲が流れます。"
+
+msgid "music.volume"
+msgstr "音楽の音量"
+
+msgid "music.volume.detail"
+msgstr "ゲーム自体の音楽の音量で、ゲームのオプション > サウンドと同じ設定です。左右で変えられます。"
+
+msgid "music.match"
+msgstr "バトル曲"
+
+msgid "music.match.detail"
+msgstr "このPCのすべてのバトルで流れます：オフライン、オンライン、観戦中。相手は自分の選択を聞き、試合そのものは変わりません。"
+
+msgid "music.match.stage"
+msgstr "ステージのテーマ"
+
+msgid "music.match.yours"
+msgstr "自分のキャラのテーマ"
+
+msgid "music.match.opponents"
+msgstr "相手のキャラのテーマ"
+
+msgid "music.match.random"
+msgstr "ランダム"
+
+msgid "music.mix"
+msgstr "マイミックス"
+
+msgid "music.rematch"
+msgstr "再戦"
+
+msgid "music.rematch.detail"
+msgstr "同じキャラ、同じステージでの次のバトル（このPC）。"
+
+msgid "music.rematch.new"
+msgstr "新しい曲"
+
+msgid "music.rematch.same"
+msgstr "同じ曲"
+
+msgid "music.mods"
+msgstr "ステージMODの曲"
+
+msgid "music.mods.detail"
+msgstr "独自の曲を持つステージMOD（このPC）。"
+
+msgid "music.mods.mod"
+msgstr "MODの曲"
+
+msgid "music.mods.game"
+msgstr "ゲームの曲"
+
+msgid "music.menu"
+msgstr "メニュー曲"
+
+msgid "music.menu.detail"
+msgstr "メインメニューとルームで（このPC）。変更はメインメニューで始まります。"
+
+msgid "music.menu.game"
+msgstr "ゲームのメニュー曲"
+
+msgid "music.menu.endless"
+msgstr "エンドレスロビー曲"
+
+msgid "music.mix.count"
+msgstr "曲数：{0}"
+
+msgid "music.mix.detail"
+msgstr "ゲームの曲とフォルダの曲から作る自分のリスト。バトル曲とメニュー曲に使います。開くと曲を次に再生したり外したりできます。曲の追加はライブラリから。"
+
+msgid "music.library"
+msgstr "ライブラリ"
+
+msgid "music.library.open"
+msgstr "このPCにある全曲(ゲームの曲とフォルダの曲)。選ぶと次に再生するか、マイミックスに追加できます。"
+
+msgid "music.from_folder"
+msgstr "あなたの音楽フォルダの曲です。Ember が自分で再生するため、ゲームのウルトラ曲には切り替わりません。"
+
+msgid "music.missing"
+msgstr "見つかりません"
+
+msgid "music.missing.detail"
+msgstr "マイミックスのこのファイルは音楽フォルダにもうないため、飛ばされます。選ぶとリストから外せます。"
+
+msgid "music.folder"
+msgstr "音楽フォルダ"
+
+msgid "music.folder.detail"
+msgstr "見つかった MP3：{0}。選ぶと、Ember が自分の MP3 を再生するフォルダ（サブフォルダを含む）を選べます。"
+
+msgid "music.folder.open"
+msgstr "フォルダを開く"
+
+msgid "music.folder.open.detail"
+msgstr "音楽フォルダをエクスプローラーで開き、MP3 を追加・削除できます。"
+
+msgid "music.folder.rescan"
+msgstr "もう一度探す"
+
+msgid "music.folder.rescan.detail"
+msgstr "音楽フォルダを読み直し、その後に追加・削除されたファイルを反映します。"
+
+msgid "music.folder_title"
+msgstr "あなたの音楽フォルダ"
+
+msgid "music.library.detail"
+msgstr "選ぶとこの曲をマイミックスに追加・削除するか、次に流せます。"
+
+msgid "music.in_mix"
+msgstr "マイミックスにあり"
+
+msgid "music.not_in_mix"
+msgstr "マイミックスになし"
+
+msgid "music.add"
+msgstr "マイミックスに追加"
+
+msgid "music.remove"
+msgstr "マイミックスから削除"
+
+msgid "music.play_next"
+msgstr "次に流す"
+
+msgid "music.unavailable"
+msgstr "このゲームのバージョンでは変更できません。"
 
 msgid "settings.shortcut_hint"
 msgstr "メニューのショートカット表示"
@@ -6279,6 +6468,12 @@ msgstr "オイル常に満タン"
 
 msgid "training.data.oil_full.detail"
 msgstr "ハカンのオイルを常に最大に保ちます（オイルシャワー直後と同じ）。トレーニングのみ。"
+
+msgid "training.data.ultra_music"
+msgstr "ウルトラ時の曲"
+
+msgid "training.data.ultra_music.detail"
+msgstr "両者のウルトラコンボが使えるとき、曲がウルトラ用に変わります。オフにするとステージの曲のままです。トレーニングと練習ルームの対戦。"
 
 msgid "training.color_key"
 msgstr "色の凡例"

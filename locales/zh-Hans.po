@@ -837,6 +837,9 @@ msgstr "回放"
 msgid "home.replays_detail"
 msgstr "你保存的对战。可以观看、添加到游戏或查看输入。"
 
+msgid "home.music"
+msgstr "音乐"
+
 msgid "replays.title"
 msgstr "回放"
 
@@ -2133,11 +2136,197 @@ msgstr "试听播报"
 msgid "settings.ready_sound_test_detail"
 msgstr "以此音量播放一次。"
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "音乐"
+
+msgid "music.close"
+msgstr "关闭音乐播放器"
+
+msgid "music.settings"
+msgstr "音乐设置"
+
+msgid "music.settings.detail"
+msgstr "菜单和对战音乐、曲库、我的歌单和音乐文件夹。"
+
+msgid "music.now_playing"
+msgstr "正在播放"
+
+msgid "music.game_track"
+msgstr "游戏本身的音乐"
+
+msgid "music.fighter_theme"
+msgstr "{0}的主题曲"
+
+msgid "music.now_playing.menu"
+msgstr "在菜单和房间中，仅限本电脑。"
+
+msgid "music.now_playing.battle"
+msgstr "在本场对战中，仅限本电脑。"
+
+msgid "music.now_playing.elsewhere"
+msgstr "菜单的曲目：主菜单重新开始播放音乐时播放。"
+
+msgid "music.previous"
+msgstr "上一首"
+
+msgid "music.next"
+msgstr "下一首"
+
+msgid "music.previous_short"
+msgstr "上一首"
+
+msgid "music.next_short"
+msgstr "下一首"
+
+msgid "music.step.menu"
+msgstr "立即更换菜单音乐。下一场比赛后，菜单音乐选项会重新选择。"
+
+msgid "music.step.battle"
+msgstr "选择下一场对战的曲目。本场对战的音乐不变。"
+
+msgid "music.step.live"
+msgstr "立即更换本场对战的音乐。"
+
+msgid "music.pause"
+msgstr "暂停"
+
+msgid "music.resume"
+msgstr "继续"
+
+msgid "music.pause.detail"
+msgstr "在当前位置暂停音乐。新回合或新画面可能会重新开始播放。"
+
+msgid "music.up_next"
+msgstr "接下来"
+
+msgid "music.up_next.detail"
+msgstr "下一场对战先播放这首曲目。"
+
+msgid "music.volume"
+msgstr "音乐音量"
+
+msgid "music.volume.detail"
+msgstr "游戏自己的音乐音量，与游戏的选项 > 声音中的设置相同。左右键可调整。"
+
+msgid "music.match"
+msgstr "对战音乐"
+
+msgid "music.match.detail"
+msgstr "在本电脑的每场对战中播放：离线、在线和观战时。对方听到的是自己的选择，比赛本身永远不变。"
+
+msgid "music.match.stage"
+msgstr "场景主题曲"
+
+msgid "music.match.yours"
+msgstr "你的角色主题曲"
+
+msgid "music.match.opponents"
+msgstr "对手主题曲"
+
+msgid "music.match.random"
+msgstr "随机"
+
+msgid "music.mix"
+msgstr "我的歌单"
+
+msgid "music.rematch"
+msgstr "再战"
+
+msgid "music.rematch.detail"
+msgstr "本电脑上相同角色在相同场景的下一场对战。"
+
+msgid "music.rematch.new"
+msgstr "新曲目"
+
+msgid "music.rematch.same"
+msgstr "同一曲目"
+
+msgid "music.mods"
+msgstr "场景模组的音乐"
+
+msgid "music.mods.detail"
+msgstr "自带音乐的场景模组（本电脑）。"
+
+msgid "music.mods.mod"
+msgstr "模组的音乐"
+
+msgid "music.mods.game"
+msgstr "游戏的曲目"
+
+msgid "music.menu"
+msgstr "菜单音乐"
+
+msgid "music.menu.detail"
+msgstr "在主菜单和房间中（本电脑）。更改从主菜单开始生效。"
+
+msgid "music.menu.game"
+msgstr "游戏的菜单曲目"
+
+msgid "music.menu.endless"
 msgstr "无尽大厅音乐"
 
-msgid "settings.lobby_music_detail"
-msgstr "主菜单播放随机场地或角色的主题曲而非自身音乐，每场对战后更换。更改在下一场对战后生效。"
+msgid "music.mix.count"
+msgstr "曲目：{0}"
+
+msgid "music.mix.detail"
+msgstr "由游戏曲目和你文件夹中的曲目组成的个人列表，用于对战音乐和菜单音乐。打开后可让曲目下一首播放或将其移除；曲目从曲库添加。"
+
+msgid "music.library"
+msgstr "曲库"
+
+msgid "music.library.open"
+msgstr "本机的所有曲目，包括游戏的和你文件夹里的。选一首在下一首播放，或加入我的歌单。"
+
+msgid "music.from_folder"
+msgstr "来自你的音乐文件夹。由 Ember 自己播放，因此游戏的 Ultra 音乐不会替换它。"
+
+msgid "music.missing"
+msgstr "缺失"
+
+msgid "music.missing.detail"
+msgstr "我的歌单中的这个文件已不在你的音乐文件夹中，因此会被跳过。选择它可将其移除。"
+
+msgid "music.folder"
+msgstr "音乐文件夹"
+
+msgid "music.folder.detail"
+msgstr "找到的 MP3：{0}。选择它可指定 Ember 播放你自己的 MP3 的文件夹，包括子文件夹。"
+
+msgid "music.folder.open"
+msgstr "打开文件夹"
+
+msgid "music.folder.open.detail"
+msgstr "在资源管理器中打开你的音乐文件夹，以添加或移除 MP3。"
+
+msgid "music.folder.rescan"
+msgstr "重新查找"
+
+msgid "music.folder.rescan.detail"
+msgstr "重新读取你的音乐文件夹，以反映此后添加或移除的文件。"
+
+msgid "music.folder_title"
+msgstr "你的音乐文件夹"
+
+msgid "music.library.detail"
+msgstr "选择后可将此曲目加入或移出我的歌单，或下一首播放。"
+
+msgid "music.in_mix"
+msgstr "在我的歌单中"
+
+msgid "music.not_in_mix"
+msgstr "不在我的歌单中"
+
+msgid "music.add"
+msgstr "加入我的歌单"
+
+msgid "music.remove"
+msgstr "移出我的歌单"
+
+msgid "music.play_next"
+msgstr "下一首播放"
+
+msgid "music.unavailable"
+msgstr "此游戏版本无法更改。"
 
 msgid "settings.shortcut_hint"
 msgstr "菜单快捷键提示"
@@ -6279,6 +6468,12 @@ msgstr "油始终满"
 
 msgid "training.data.oil_full.detail"
 msgstr "哈坎的油始终保持最多，如同刚用过 Oil Shower。仅限训练模式。"
+
+msgid "training.data.ultra_music"
+msgstr "Ultra 音乐"
+
+msgid "training.data.ultra_music.detail"
+msgstr "双方 Ultra 都就绪时，音乐切换为 Ultra 曲目。关闭则保持场景音乐。训练模式和练习房间对战。"
 
 msgid "training.color_key"
 msgstr "颜色图例"

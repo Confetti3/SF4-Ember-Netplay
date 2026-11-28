@@ -837,6 +837,9 @@ msgstr "Replays"
 msgid "home.replays_detail"
 msgstr "Vos matchs enregistrés. Regardez-les, ajoutez-les au jeu ou consultez leurs commandes."
 
+msgid "home.music"
+msgstr "Musique"
+
 msgid "replays.title"
 msgstr "Replays"
 
@@ -2133,11 +2136,197 @@ msgstr "Tester l'annonce"
 msgid "settings.ready_sound_test_detail"
 msgstr "Joue l'annonce une fois à ce volume."
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "Musique"
+
+msgid "music.close"
+msgstr "Fermer le lecteur de musique"
+
+msgid "music.settings"
+msgstr "Réglages de la musique"
+
+msgid "music.settings.detail"
+msgstr "Musique du menu et des matchs, la Bibliothèque, Mon mix et le dossier de musique."
+
+msgid "music.now_playing"
+msgstr "En cours"
+
+msgid "music.game_track"
+msgstr "La musique du jeu"
+
+msgid "music.fighter_theme"
+msgstr "Thème de {0}"
+
+msgid "music.now_playing.menu"
+msgstr "Dans les menus et les salons, sur ce PC uniquement."
+
+msgid "music.now_playing.battle"
+msgstr "Dans ce combat, sur ce PC uniquement."
+
+msgid "music.now_playing.elsewhere"
+msgstr "La piste des menus : elle joue quand le menu principal relance sa musique."
+
+msgid "music.previous"
+msgstr "Piste précédente"
+
+msgid "music.next"
+msgstr "Piste suivante"
+
+msgid "music.previous_short"
+msgstr "Précédente"
+
+msgid "music.next_short"
+msgstr "Suivante"
+
+msgid "music.step.menu"
+msgstr "Change la musique du menu maintenant. Après le prochain match, le choix Musique du menu choisit à nouveau."
+
+msgid "music.step.battle"
+msgstr "Choisit la piste du prochain combat. La musique de ce combat reste."
+
+msgid "music.step.live"
+msgstr "Change la musique de ce combat maintenant."
+
+msgid "music.pause"
+msgstr "Pause"
+
+msgid "music.resume"
+msgstr "Reprendre"
+
+msgid "music.pause.detail"
+msgstr "Met la musique en pause là où elle est. Un nouveau round ou un nouvel écran peut la relancer."
+
+msgid "music.up_next"
+msgstr "À suivre"
+
+msgid "music.up_next.detail"
+msgstr "Le prochain combat joue d'abord cette piste."
+
+msgid "music.volume"
+msgstr "Volume de la musique"
+
+msgid "music.volume.detail"
+msgstr "Le volume de la musique du jeu lui-même, le même réglage que dans ses Options > Son. Gauche et Droite le changent."
+
+msgid "music.match"
+msgstr "Musique des matchs"
+
+msgid "music.match.detail"
+msgstr "Joue dans chaque combat sur ce PC : hors ligne, en ligne et quand vous regardez. L'autre joueur entend son propre choix, et le match lui-même ne change jamais."
+
+msgid "music.match.stage"
+msgstr "Thème du décor"
+
+msgid "music.match.yours"
+msgstr "Thème de votre combattant"
+
+msgid "music.match.opponents"
+msgstr "Thème de l'adversaire"
+
+msgid "music.match.random"
+msgstr "Aléatoire"
+
+msgid "music.mix"
+msgstr "Mon mix"
+
+msgid "music.rematch"
+msgstr "Revanche"
+
+msgid "music.rematch.detail"
+msgstr "Le prochain combat avec les mêmes combattants dans le même décor, sur ce PC."
+
+msgid "music.rematch.new"
+msgstr "Nouvelle piste"
+
+msgid "music.rematch.same"
+msgstr "Même piste"
+
+msgid "music.mods"
+msgstr "Musique des mods de décor"
+
+msgid "music.mods.detail"
+msgstr "Un mod de décor qui apporte sa propre musique, sur ce PC."
+
+msgid "music.mods.mod"
+msgstr "La musique du mod"
+
+msgid "music.mods.game"
+msgstr "La piste du jeu"
+
+msgid "music.menu"
+msgstr "Musique du menu"
+
+msgid "music.menu.detail"
+msgstr "Au menu principal et dans les salons, sur ce PC. Un changement commence au menu principal."
+
+msgid "music.menu.game"
+msgstr "Piste du menu du jeu"
+
+msgid "music.menu.endless"
 msgstr "Musique de salon sans fin"
 
-msgid "settings.lobby_music_detail"
-msgstr "Le menu principal joue le thème d'un niveau ou d'un personnage au hasard au lieu de sa propre musique, un nouveau après chaque combat. Un changement s'applique après le prochain combat."
+msgid "music.mix.count"
+msgstr "Pistes : {0}"
+
+msgid "music.mix.detail"
+msgstr "Ta propre liste de pistes, celles du jeu et celles de ton dossier, pour la musique des matchs et celle du menu. Ouvre-la pour jouer une piste ensuite ou la retirer ; la Bibliothèque ajoute des pistes."
+
+msgid "music.library"
+msgstr "Bibliothèque"
+
+msgid "music.library.open"
+msgstr "Toutes les pistes de ce PC, celles du jeu et de ton dossier. Choisis-en une pour la jouer ensuite ou l'ajouter à Mon mix."
+
+msgid "music.from_folder"
+msgstr "De ton dossier de musique. Ember la joue lui-même, donc la musique d'Ultra du jeu ne la remplace pas."
+
+msgid "music.missing"
+msgstr "Manquant"
+
+msgid "music.missing.detail"
+msgstr "Ce fichier de Mon mix n'est plus dans ton dossier de musique, il est donc sauté. Sélectionne-le pour le retirer."
+
+msgid "music.folder"
+msgstr "Dossier de musique"
+
+msgid "music.folder.detail"
+msgstr "MP3 trouvés : {0}. Sélectionne-le pour choisir le dossier d'où Ember joue tes propres MP3, sous-dossiers compris."
+
+msgid "music.folder.open"
+msgstr "Ouvrir le dossier"
+
+msgid "music.folder.open.detail"
+msgstr "Ouvre ton dossier de musique dans l'Explorateur, pour ajouter ou retirer des MP3."
+
+msgid "music.folder.rescan"
+msgstr "Chercher à nouveau"
+
+msgid "music.folder.rescan.detail"
+msgstr "Relit ton dossier de musique, pour les fichiers ajoutés ou retirés depuis."
+
+msgid "music.folder_title"
+msgstr "Ton dossier de musique"
+
+msgid "music.library.detail"
+msgstr "Sélectionnez pour ajouter cette piste à Mon mix ou la retirer, ou pour la jouer ensuite."
+
+msgid "music.in_mix"
+msgstr "Dans Mon mix"
+
+msgid "music.not_in_mix"
+msgstr "Hors de Mon mix"
+
+msgid "music.add"
+msgstr "Ajouter à Mon mix"
+
+msgid "music.remove"
+msgstr "Retirer de Mon mix"
+
+msgid "music.play_next"
+msgstr "Jouer ensuite"
+
+msgid "music.unavailable"
+msgstr "Cette version du jeu ne permet pas de le changer."
 
 msgid "settings.shortcut_hint"
 msgstr "Rappel du raccourci du menu"
@@ -6279,6 +6468,12 @@ msgstr "Huile toujours pleine"
 
 msgid "training.data.oil_full.detail"
 msgstr "Hakan garde le maximum d'huile, comme s'il venait d'utiliser Oil Shower. Entraînement uniquement."
+
+msgid "training.data.ultra_music"
+msgstr "Musique Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "La musique passe à sa piste Ultra tant que les deux Ultras sont prêts. Désactivé garde la musique du stage. Entraînement et matchs des salons d'entraînement."
 
 msgid "training.color_key"
 msgstr "Légende des couleurs"

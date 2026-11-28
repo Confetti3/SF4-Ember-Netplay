@@ -298,6 +298,7 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
     v2::Box screen{win, ImVec2(win.x + size.x, win.y + size.y)};
     const v2::Box hintBar = v2::CutBottom(screen, v2::HintBarHeight(narrow || flyout, s), v2::HintBarGap(flyout, s));
     v2::Box content{ImVec2(screen.min.x + side, screen.min.y + pad), ImVec2(screen.max.x - side, screen.max.y)};
+    const v2::Box detailLine = oneLine ? v2::CutBottom(content, 22 * s, 4 * s) : v2::Box{};
     // The list and its pane stand side by side (Home's card, a screen's detail): worked out once, here.
     f.split = v2::SideBySide(size.x, side, s);
     DrawHeader(f, content, narrow);
@@ -314,6 +315,7 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
         else if (navigation.Asking()) navigation.Cancel();
         else if (!backInert) f.backRequested = true;
     }
+    if (oneLine) DrawDetailLine(f, detailLine);
     DrawHintBar(f, hintBar);
     return Finish(f);
 }
@@ -473,7 +475,7 @@ v2::Box GameMenu::DrawCardList(Frame& f, v2::Box list, bool split) {
         if (rows > 0) homeRow = (std::max)(52 * s, (std::min)(64 * s, (list.H() - 8 * s * (rows - 1)) / rows));
     }
     // A flyout keeps to one line a card past its first page, so more of its settings show at once.
-    const bool twoLines = home ? homeRow >= 60 * s : listWidth > 0 || (!split && (!f.flyout || navigation.Screen() == navigation.Root()));
+    const bool twoLines = !oneLine && (home ? homeRow >= 60 * s : listWidth > 0 || (!split && (!f.flyout || navigation.Screen() == navigation.Root())));
     const bool grid = f.columns > 1 && f.card;
     const std::size_t cells = grid ? MenuGridCells(entries) : 0;
     const float gap = 8 * s;
@@ -752,6 +754,17 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
     ImGui::PopStyleColor(2);
     ImGui::PopStyleVar(2);
     return true;
+}
+
+void GameMenu::DrawDetailLine(Frame& f, v2::Box line) {
+    const MenuEntry* focused = FocusedIn(f.entries, navigation.Focus());
+    if (!focused || focused->detail.empty()) return;
+    NoteDetailText(focused->detail, focused->detailText);
+    if (MenuProbesActive()) ReportMenuCardText("detail-line", FirstLine(focused->detail));
+    const float size = 15 * Scale();
+    // Cut to the line: speech and the value panel give it whole.
+    v2::Text(ImGui::GetWindowDrawList(), ImVec2(line.min.x, line.min.y + (line.H() - size) * .5f), line.W(), FirstLine(focused->detail), size, v2::Colors().muted,
+        ImGui::GetFont(), false, false);
 }
 
 void GameMenu::DrawHintBar(Frame& f, v2::Box bar) {

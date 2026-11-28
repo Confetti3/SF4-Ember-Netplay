@@ -121,4 +121,5 @@ void SoundPlayerManager::CriPlayerAdapter::Locate(HMODULE peRoot) {
 void SoundUnit::Locate(HMODULE peRoot) {
 	unsigned int peRootOffset = (unsigned int)peRoot;
 	*(PVOID*)&publicMethods.IsStillPlaying = (PVOID)(peRootOffset + 0x191dd0);
+	*(PVOID*)&publicMethods.SetTrack = (PVOID)(peRootOffset + 0x191670);
 }

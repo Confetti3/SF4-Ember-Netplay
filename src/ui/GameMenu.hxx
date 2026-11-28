@@ -291,6 +291,10 @@ public:
     float paneWidth=0;
     // The detail pane on the cards' left, on the screen's own ground (launch recovery).
     bool paneLeft=false;
+    // Cards show their label and value only, and the focused row's detail
+    // stands on one line over the hint bar (the music player). Speech and the
+    // value panel still have the whole detail.
+    bool oneLine=false;
     // Where a body shows the focused row's open choices. The body sets it each frame.
     // card, column: a value panel on `card` inside `column`, as on the cards; with no card
     // named the panel opens at the focused row's own box. inPlace: the body draws the
@@ -413,6 +417,8 @@ private:
     v2::Box DrawCardList(Frame& f, v2::Box list, bool split);
     void DrawHomePane(Frame& f, v2::Box pane);
     void DrawDetailPane(Frame& f, v2::Box pane);
+    // With oneLine: the focused row's detail, on one line in `line`.
+    void DrawDetailLine(Frame& f, v2::Box line);
     // The focused row's choices, while they are open: a panel on its card
     // inside `column`, or a popout. False while none is open.
     bool DrawValuePanel(Frame& f, v2::Box card, v2::Box column);

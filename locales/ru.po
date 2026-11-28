@@ -837,6 +837,9 @@ msgstr "Записи"
 msgid "home.replays_detail"
 msgstr "Ваши сохранённые матчи. Смотрите их, добавляйте в игру или изучайте ввод."
 
+msgid "home.music"
+msgstr "Музыка"
+
 msgid "replays.title"
 msgstr "Записи"
 
@@ -2133,11 +2136,197 @@ msgstr "Проверить объявление"
 msgid "settings.ready_sound_test_detail"
 msgstr "Один раз воспроизводит объявление с этой громкостью."
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "Музыка"
+
+msgid "music.close"
+msgstr "Закрыть музыкальный плеер"
+
+msgid "music.settings"
+msgstr "Настройки музыки"
+
+msgid "music.settings.detail"
+msgstr "Музыка меню и матча, Библиотека, Мой микс и папка с музыкой."
+
+msgid "music.now_playing"
+msgstr "Сейчас играет"
+
+msgid "music.game_track"
+msgstr "Собственная музыка игры"
+
+msgid "music.fighter_theme"
+msgstr "Тема: {0}"
+
+msgid "music.now_playing.menu"
+msgstr "В меню и в комнатах, только на этом ПК."
+
+msgid "music.now_playing.battle"
+msgstr "В этом бою, только на этом ПК."
+
+msgid "music.now_playing.elsewhere"
+msgstr "Трек меню: играет, когда главное меню снова запускает свою музыку."
+
+msgid "music.previous"
+msgstr "Предыдущий трек"
+
+msgid "music.next"
+msgstr "Следующий трек"
+
+msgid "music.previous_short"
+msgstr "Назад"
+
+msgid "music.next_short"
+msgstr "Далее"
+
+msgid "music.step.menu"
+msgstr "Меняет музыку меню сразу. После следующего матча выбор «Музыка меню» выбирает снова."
+
+msgid "music.step.battle"
+msgstr "Выбирает трек следующего боя. Музыка этого боя остаётся."
+
+msgid "music.step.live"
+msgstr "Меняет музыку этого боя сразу."
+
+msgid "music.pause"
+msgstr "Пауза"
+
+msgid "music.resume"
+msgstr "Продолжить"
+
+msgid "music.pause.detail"
+msgstr "Ставит музыку на паузу там, где она есть. Новый раунд или новый экран может запустить её снова."
+
+msgid "music.up_next"
+msgstr "Далее"
+
+msgid "music.up_next.detail"
+msgstr "Следующий бой сначала сыграет этот трек."
+
+msgid "music.volume"
+msgstr "Громкость музыки"
+
+msgid "music.volume.detail"
+msgstr "Громкость музыки самой игры, та же настройка, что в её Настройках > Звук. Меняется влево и вправо."
+
+msgid "music.match"
+msgstr "Музыка матча"
+
+msgid "music.match.detail"
+msgstr "Играет в каждом бою на этом ПК: офлайн, онлайн и при просмотре. Другой игрок слышит свой выбор, а сам матч никогда не меняется."
+
+msgid "music.match.stage"
+msgstr "Тема арены"
+
+msgid "music.match.yours"
+msgstr "Тема вашего бойца"
+
+msgid "music.match.opponents"
+msgstr "Тема соперника"
+
+msgid "music.match.random"
+msgstr "Случайно"
+
+msgid "music.mix"
+msgstr "Мой микс"
+
+msgid "music.rematch"
+msgstr "Реванш"
+
+msgid "music.rematch.detail"
+msgstr "Следующий бой тех же бойцов на той же арене, на этом ПК."
+
+msgid "music.rematch.new"
+msgstr "Новый трек"
+
+msgid "music.rematch.same"
+msgstr "Тот же трек"
+
+msgid "music.mods"
+msgstr "Музыка модов арен"
+
+msgid "music.mods.detail"
+msgstr "Мод арены со своей музыкой, на этом ПК."
+
+msgid "music.mods.mod"
+msgstr "Музыка мода"
+
+msgid "music.mods.game"
+msgstr "Трек игры"
+
+msgid "music.menu"
+msgstr "Музыка меню"
+
+msgid "music.menu.detail"
+msgstr "В главном меню и в комнатах, на этом ПК. Изменение начинается в главном меню."
+
+msgid "music.menu.game"
+msgstr "Трек меню игры"
+
+msgid "music.menu.endless"
 msgstr "Бесконечная музыка лобби"
 
-msgid "settings.lobby_music_detail"
-msgstr "В главном меню вместо его музыки играет случайная тема арены или бойца, после каждого матча новая. Изменение вступает в силу после следующего матча."
+msgid "music.mix.count"
+msgstr "Треков: {0}"
+
+msgid "music.mix.detail"
+msgstr "Ваш собственный список треков, из игры и из вашей папки, для музыки матча и музыки меню. Откройте его, чтобы трек играл следующим или чтобы убрать трек; добавляет треки Библиотека."
+
+msgid "music.library"
+msgstr "Библиотека"
+
+msgid "music.library.open"
+msgstr "Все треки на этом ПК, из игры и из вашей папки. Выберите трек, чтобы он играл следующим, или добавьте его в «Мой микс»."
+
+msgid "music.from_folder"
+msgstr "Из вашей папки с музыкой. Ember воспроизводит его сам, поэтому музыка Ultra из игры его не заменяет."
+
+msgid "music.missing"
+msgstr "Нет файла"
+
+msgid "music.missing.detail"
+msgstr "Этого файла из «Мой микс» больше нет в вашей папке с музыкой, поэтому он пропускается. Выберите его, чтобы убрать."
+
+msgid "music.folder"
+msgstr "Папка с музыкой"
+
+msgid "music.folder.detail"
+msgstr "Найдено MP3: {0}. Выберите, чтобы указать папку, из которой Ember воспроизводит ваши MP3, вместе с подпапками."
+
+msgid "music.folder.open"
+msgstr "Открыть папку"
+
+msgid "music.folder.open.detail"
+msgstr "Открывает вашу папку с музыкой в Проводнике, чтобы добавить или убрать MP3."
+
+msgid "music.folder.rescan"
+msgstr "Искать снова"
+
+msgid "music.folder.rescan.detail"
+msgstr "Заново читает вашу папку с музыкой, чтобы учесть файлы, добавленные или удалённые с тех пор."
+
+msgid "music.folder_title"
+msgstr "Ваша папка с музыкой"
+
+msgid "music.library.detail"
+msgstr "Выберите, чтобы добавить этот трек в «Мой микс» или убрать его, или сыграть его следующим."
+
+msgid "music.in_mix"
+msgstr "В «Моём миксе»"
+
+msgid "music.not_in_mix"
+msgstr "Не в «Моём миксе»"
+
+msgid "music.add"
+msgstr "Добавить в «Мой микс»"
+
+msgid "music.remove"
+msgstr "Убрать из «Моего микса»"
+
+msgid "music.play_next"
+msgstr "Сыграть следующим"
+
+msgid "music.unavailable"
+msgstr "Эта версия игры не позволяет это изменить."
 
 msgid "settings.shortcut_hint"
 msgstr "Подсказка клавиши меню"
@@ -6279,6 +6468,12 @@ msgstr "Масло всегда полное"
 
 msgid "training.data.oil_full.detail"
 msgstr "У Хакана всегда максимум масла, как будто он только что сделал Oil Shower. Только в тренировке."
+
+msgid "training.data.ultra_music"
+msgstr "Музыка Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "Музыка переключается на трек Ultra, пока оба Ultra готовы. Выкл. оставляет музыку арены. Тренировка и матчи в тренировочных лобби."
 
 msgid "training.color_key"
 msgstr "Обозначения цветов"

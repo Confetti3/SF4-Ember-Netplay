@@ -99,7 +99,13 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
         if(std::string(screen)=="tools")Require(trainingRows.size()==5,"Position page lost one of its own rows");
         if(std::string(screen)=="frame-data")Require(trainingRows.size()==7&&trainingRows[6].id=="meter-settings","Frame data page lost one of its own rows or the Meter settings link");
         if(std::string(screen)=="hud")Require(trainingRows.size()==9&&trainingRows[0].id=="hud-size"&&trainingRows[7].id=="hitboxes"&&trainingRows[8].id=="data","HUD page lost its size, one of its parts, Hitboxes or the Data panel");
-        if(std::string(screen)=="data")Require(trainingRows.size()==10&&trainingRows[0].id=="data-shown"&&trainingRows[1].id=="data-fighters"&&trainingRows[2].id=="data-opacity"&&trainingRows[9].id=="oil-full","Data panel page lost its switch, fighters, background, one of its parts or the oil switch");
+        if(std::string(screen)=="data")Require(trainingRows.size()==11&&trainingRows[0].id=="data-shown"&&trainingRows[1].id=="data-fighters"&&trainingRows[2].id=="data-opacity"&&trainingRows[9].id=="oil-full"&&trainingRows[10].id=="ultra-music","Data panel page lost its switch, fighters, background, one of its parts, the oil switch or the Ultra music switch");
+        // Without the game's music hook, Ultra music is greyed and does nothing.
+        if(std::string(screen)=="data"){
+            SetUltraMusicAvailable(false);draw("training-data-no-ultra-music");
+            Require(trainingRows.size()==11&&!trainingRows[10].enabled&&trainingRows[9].enabled,"Ultra music stayed live without the game's music hook");
+            SetUltraMusicAvailable(true);draw("training-data");
+        }
         // The reply plays the slots that are on, so its page has no slot of its own.
         if(std::string(screen)=="reply")for(const auto& row:trainingRows)Require(row.id!="reply-slot","The reply page kept a slot of its own");
         // Each slot says whether it is on, or that it is empty, with its frames in the detail.
@@ -111,8 +117,8 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
             Require(order!=trainingRows.end()&&order->value==loc::T("training.order.random"),"The recording page lost its order row");
         }
         if(std::string(screen)=="home") {
-            const char* ids[]={"recording","history","frame-data","hud","dummy","reply","tools","combo-check","return"};
-            Require(trainingRows.size()==9,"Training home lost a tool page");
+            const char* ids[]={"recording","history","frame-data","hud","dummy","reply","tools","combo-check","music","return"};
+            Require(trainingRows.size()==10,"Training home lost a tool page");
             for(std::size_t i=0;i<trainingRows.size();++i)Require(trainingRows[i].id==ids[i],"Training home page order wrong");
             // In two columns where one is too short for them, as in one: every card in a place of its own.
             std::map<std::string,std::pair<ImVec2,ImVec2>> cards;

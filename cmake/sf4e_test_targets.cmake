@@ -137,6 +137,7 @@ sf4e_add_unit_test(NAME GameDisplayConfig SOURCES "src/tests/game_display_config
 sf4e_add_unit_test(NAME FrameRateWindow SOURCES "src/tests/frame_rate_window_test.cxx" STD 17)
 sf4e_add_unit_test(NAME RenderStreamCheck SOURCES "src/tests/render_stream_check_test.cxx" STD 17)
 sf4e_add_unit_test(NAME ExportSoundClock SOURCES "src/tests/export_sound_clock_test.cxx" STD 17)
+sf4e_add_unit_test(NAME UltraMusic SOURCES "src/tests/ultra_music_test.cxx" STD 17 LABELS training)
 
 sf4e_add_unit_test(NAME SelectionValue SOURCES "src/tests/selection_value_test.cxx" LIBS nlohmann_json::nlohmann_json TIMEOUT 15)
 sf4e_add_unit_test(NAME NativeLoadFacts SOURCES "src/tests/native_load_facts_test.cxx" LIBS nlohmann_json::nlohmann_json STD 17 TIMEOUT 15)
@@ -162,11 +163,24 @@ add_test(NAME Countries COMMAND CountriesTest "${CMAKE_SOURCE_DIR}" "$<TARGET_FI
 # The areas: their table, neighbours and the saved choice.
 sf4e_add_unit_test(NAME Area SOURCES "src/tests/area_test.cxx" TIMEOUT 15)
 
-sf4e_add_unit_test(NAME LobbyMusic SOURCES "src/tests/lobby_music_test.cxx" LIBS sf4e_selection STD 17 TIMEOUT 15)
+sf4e_add_unit_test(NAME MenuMusic SOURCES "src/tests/menu_music_test.cxx" LIBS sf4e_selection STD 17 TIMEOUT 15)
+# The music player's one list of the game's tracks.
+sf4e_add_unit_test(NAME MusicCatalog SOURCES "src/tests/music_catalog_test.cxx" LIBS sf4e_selection TIMEOUT 15)
+sf4e_add_unit_test(NAME MusicPlan SOURCES "src/tests/music_plan_test.cxx" LIBS sf4e_selection TIMEOUT 15)
+sf4e_add_unit_test(NAME PanelViews SOURCES "src/tests/panel_views_test.cxx" LABELS ui TIMEOUT 15)
+# Ember's own voice: the MP3 reader and what pauses the game's music meanwhile.
+sf4e_add_unit_test(NAME MusicOwnPlay SOURCES "src/tests/music_own_play_test.cxx" "src/common/Mp3.cxx" LIBS sf4e_selection STD 17 TIMEOUT 60)
+target_compile_definitions(MusicOwnPlayTest PRIVATE "SF4E_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
+sf4e_add_unit_test(NAME MusicMove SOURCES "src/tests/music_move_test.cxx" LIBS sf4e_selection STD 17 TIMEOUT 15)
+# The own music folder: what is found in it, own ids, My mix with them, and the plan picking them.
+sf4e_add_unit_test(NAME MusicFolder SOURCES "src/tests/music_folder_test.cxx" "src/common/MusicFolder.cxx" LIBS sf4e_selection nlohmann_json::nlohmann_json STD 17 TIMEOUT 15)
+# The phone remote's Music tab: what it reads and the orders it takes.
+sf4e_add_unit_test(NAME RemoteMusic SOURCES "src/tests/remote_music_test.cxx" STD 17 LIBS sf4e_selection nlohmann_json::nlohmann_json LABELS training TIMEOUT 15)
 
 # It takes 2 s alone. Its saves are flushed writes, which take up to ten
 # times as long while other tests and builds use the disk.
 sf4e_add_unit_test(NAME SettingsStore SOURCES "src/tests/settings_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
+sf4e_add_unit_test(NAME MusicChoicesStore SOURCES "src/tests/music_choices_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 # Each interface preference loads on its own: a wrong-typed value costs only its own setting.
 sf4e_add_unit_test(NAME PlayerPreferencesLoad SOURCES "src/tests/player_preferences_load_test.cxx" LIBS sf4e_settings TIMEOUT 15)
 sf4e_add_unit_test(NAME RoomDefaultsPing SOURCES "src/tests/room_defaults_ping_test.cxx" LIBS sf4e_settings STD 17 TIMEOUT 30)

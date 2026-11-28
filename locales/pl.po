@@ -837,6 +837,9 @@ msgstr "Powtórki"
 msgid "home.replays_detail"
 msgstr "Twoje zapisane mecze. Oglądaj je, dodawaj do gry lub czytaj ich wejścia."
 
+msgid "home.music"
+msgstr "Muzyka"
+
 msgid "replays.title"
 msgstr "Powtórki"
 
@@ -2133,11 +2136,197 @@ msgstr "Testuj zapowiedź"
 msgid "settings.ready_sound_test_detail"
 msgstr "Odtwarza zapowiedź raz z tą głośnością."
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "Muzyka"
+
+msgid "music.close"
+msgstr "Zamknij odtwarzacz muzyki"
+
+msgid "music.settings"
+msgstr "Ustawienia muzyki"
+
+msgid "music.settings.detail"
+msgstr "Muzyka menu i meczu, Biblioteka, Mój miks i folder z muzyką."
+
+msgid "music.now_playing"
+msgstr "Teraz gra"
+
+msgid "music.game_track"
+msgstr "Własna muzyka gry"
+
+msgid "music.fighter_theme"
+msgstr "Motyw: {0}"
+
+msgid "music.now_playing.menu"
+msgstr "W menu i w pokojach, tylko na tym PC."
+
+msgid "music.now_playing.battle"
+msgstr "W tej walce, tylko na tym PC."
+
+msgid "music.now_playing.elsewhere"
+msgstr "Utwór menu: gra, gdy menu główne znów uruchomi swoją muzykę."
+
+msgid "music.previous"
+msgstr "Poprzedni utwór"
+
+msgid "music.next"
+msgstr "Następny utwór"
+
+msgid "music.previous_short"
+msgstr "Poprzedni"
+
+msgid "music.next_short"
+msgstr "Następny"
+
+msgid "music.step.menu"
+msgstr "Zmienia muzykę menu od razu. Po następnym meczu opcja Muzyka menu wybiera ponownie."
+
+msgid "music.step.battle"
+msgstr "Wybiera utwór następnej walki. Muzyka tej walki zostaje."
+
+msgid "music.step.live"
+msgstr "Zmienia muzykę tej walki od razu."
+
+msgid "music.pause"
+msgstr "Pauza"
+
+msgid "music.resume"
+msgstr "Wznów"
+
+msgid "music.pause.detail"
+msgstr "Zatrzymuje muzykę w miejscu. Nowa runda lub nowy ekran może ją znów uruchomić."
+
+msgid "music.up_next"
+msgstr "Następny"
+
+msgid "music.up_next.detail"
+msgstr "Następna walka najpierw zagra ten utwór."
+
+msgid "music.volume"
+msgstr "Głośność muzyki"
+
+msgid "music.volume.detail"
+msgstr "Głośność muzyki samej gry, to samo ustawienie co w jej Opcjach > Dźwięk. Zmieniasz ją w lewo i w prawo."
+
+msgid "music.match"
+msgstr "Muzyka meczu"
+
+msgid "music.match.detail"
+msgstr "Gra w każdej walce na tym PC: offline, online i gdy oglądasz. Drugi gracz słyszy własny wybór, a sam mecz nigdy się nie zmienia."
+
+msgid "music.match.stage"
+msgstr "Motyw areny"
+
+msgid "music.match.yours"
+msgstr "Motyw twojego wojownika"
+
+msgid "music.match.opponents"
+msgstr "Motyw przeciwnika"
+
+msgid "music.match.random"
+msgstr "Losowo"
+
+msgid "music.mix"
+msgstr "Mój miks"
+
+msgid "music.rematch"
+msgstr "Rewanż"
+
+msgid "music.rematch.detail"
+msgstr "Następna walka tych samych wojowników na tej samej arenie, na tym PC."
+
+msgid "music.rematch.new"
+msgstr "Nowy utwór"
+
+msgid "music.rematch.same"
+msgstr "Ten sam utwór"
+
+msgid "music.mods"
+msgstr "Muzyka modów aren"
+
+msgid "music.mods.detail"
+msgstr "Mod areny z własną muzyką, na tym PC."
+
+msgid "music.mods.mod"
+msgstr "Muzyka moda"
+
+msgid "music.mods.game"
+msgstr "Utwór gry"
+
+msgid "music.menu"
+msgstr "Muzyka menu"
+
+msgid "music.menu.detail"
+msgstr "W menu głównym i w pokojach, na tym PC. Zmiana zaczyna się w menu głównym."
+
+msgid "music.menu.game"
+msgstr "Utwór menu gry"
+
+msgid "music.menu.endless"
 msgstr "Niekończąca się muzyka lobby"
 
-msgid "settings.lobby_music_detail"
-msgstr "Menu główne odtwarza losowy motyw areny lub postaci zamiast własnej muzyki, po każdej walce nowy. Zmiana obowiązuje po następnej walce."
+msgid "music.mix.count"
+msgstr "Utwory: {0}"
+
+msgid "music.mix.detail"
+msgstr "Twoja własna lista utworów, z gry i z twojego folderu, do muzyki meczu i muzyki menu. Otwórz ją, aby zagrać utwór jako następny lub go usunąć; utwory dodaje Biblioteka."
+
+msgid "music.library"
+msgstr "Biblioteka"
+
+msgid "music.library.open"
+msgstr "Wszystkie utwory na tym PC, z gry i z twojego folderu. Wybierz jeden, by zagrać go jako następny lub dodać do Mojego miksu."
+
+msgid "music.from_folder"
+msgstr "Z twojego folderu z muzyką. Ember odtwarza go sam, więc muzyka Ultra z gry go nie zastępuje."
+
+msgid "music.missing"
+msgstr "Brak"
+
+msgid "music.missing.detail"
+msgstr "Tego pliku z Mój miks nie ma już w twoim folderze z muzyką, więc jest pomijany. Wybierz go, aby go usunąć."
+
+msgid "music.folder"
+msgstr "Folder z muzyką"
+
+msgid "music.folder.detail"
+msgstr "Znalezione MP3: {0}. Wybierz go, aby wskazać folder, z którego Ember odtwarza twoje własne MP3, razem z podfolderami."
+
+msgid "music.folder.open"
+msgstr "Otwórz folder"
+
+msgid "music.folder.open.detail"
+msgstr "Otwiera twój folder z muzyką w Eksploratorze, aby dodać lub usunąć MP3."
+
+msgid "music.folder.rescan"
+msgstr "Szukaj ponownie"
+
+msgid "music.folder.rescan.detail"
+msgstr "Ponownie odczytuje twój folder z muzyką, by uwzględnić pliki dodane lub usunięte od tego czasu."
+
+msgid "music.folder_title"
+msgstr "Twój folder z muzyką"
+
+msgid "music.library.detail"
+msgstr "Wybierz, aby dodać ten utwór do Mojego miksu lub go usunąć albo zagrać go jako następny."
+
+msgid "music.in_mix"
+msgstr "W Moim miksie"
+
+msgid "music.not_in_mix"
+msgstr "Poza Moim miksem"
+
+msgid "music.add"
+msgstr "Dodaj do Mojego miksu"
+
+msgid "music.remove"
+msgstr "Usuń z Mojego miksu"
+
+msgid "music.play_next"
+msgstr "Zagraj jako następny"
+
+msgid "music.unavailable"
+msgstr "Ta wersja gry nie pozwala tego zmienić."
 
 msgid "settings.shortcut_hint"
 msgstr "Podpowiedź skrótu menu"
@@ -6279,6 +6468,12 @@ msgstr "Olej zawsze pełny"
 
 msgid "training.data.oil_full.detail"
 msgstr "Hakan ma zawsze najwięcej oleju, jakby właśnie użył Oil Shower. Tylko w Treningu."
+
+msgid "training.data.ultra_music"
+msgstr "Muzyka Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "Muzyka zmienia się na utwór Ultra, gdy oba Ultra są gotowe. Wyłączone zostawia muzykę etapu. Trening i mecze w pokojach treningowych."
 
 msgid "training.color_key"
 msgstr "Legenda kolorów"

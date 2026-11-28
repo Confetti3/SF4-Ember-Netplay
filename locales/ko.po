@@ -837,6 +837,9 @@ msgstr "리플레이"
 msgid "home.replays_detail"
 msgstr "저장한 대전입니다. 시청하거나 게임에 추가하거나 입력을 확인하세요."
 
+msgid "home.music"
+msgstr "음악"
+
 msgid "replays.title"
 msgstr "리플레이"
 
@@ -2133,11 +2136,197 @@ msgstr "알림 테스트"
 msgid "settings.ready_sound_test_detail"
 msgstr "이 음량으로 한 번 재생합니다."
 
-msgid "settings.lobby_music"
-msgstr "엔드리스 로비 음악"
+msgid "music.title"
+msgstr "음악"
 
-msgid "settings.lobby_music_detail"
-msgstr "메인 메뉴에서 기본 음악 대신 무작위 스테이지 테마나 캐릭터 테마를 재생하며, 대전이 끝날 때마다 바뀝니다. 변경은 다음 대전 후에 적용됩니다."
+msgid "music.close"
+msgstr "음악 플레이어 닫기"
+
+msgid "music.settings"
+msgstr "음악 설정"
+
+msgid "music.settings.detail"
+msgstr "메뉴 음악과 대전 음악, 라이브러리, 내 믹스, 음악 폴더."
+
+msgid "music.now_playing"
+msgstr "재생 중"
+
+msgid "music.game_track"
+msgstr "게임 자체 음악"
+
+msgid "music.fighter_theme"
+msgstr "{0} 테마"
+
+msgid "music.now_playing.menu"
+msgstr "메뉴와 방에서, 이 PC에서만."
+
+msgid "music.now_playing.battle"
+msgstr "이 대전에서, 이 PC에서만."
+
+msgid "music.now_playing.elsewhere"
+msgstr "메뉴의 곡: 메인 메뉴가 음악을 다시 시작하면 재생됩니다."
+
+msgid "music.previous"
+msgstr "이전 곡"
+
+msgid "music.next"
+msgstr "다음 곡"
+
+msgid "music.previous_short"
+msgstr "이전"
+
+msgid "music.next_short"
+msgstr "다음"
+
+msgid "music.step.menu"
+msgstr "메뉴 음악을 바로 바꿉니다. 다음 경기 후에는 메뉴 음악 설정이 다시 고릅니다."
+
+msgid "music.step.battle"
+msgstr "다음 대전의 곡을 고릅니다. 이 대전의 음악은 그대로입니다."
+
+msgid "music.step.live"
+msgstr "이 대전의 음악을 바로 바꿉니다."
+
+msgid "music.pause"
+msgstr "일시 정지"
+
+msgid "music.resume"
+msgstr "재개"
+
+msgid "music.pause.detail"
+msgstr "음악을 그 자리에서 멈춥니다. 새 라운드나 새 화면에서 다시 시작될 수 있습니다."
+
+msgid "music.up_next"
+msgstr "다음 곡 예약"
+
+msgid "music.up_next.detail"
+msgstr "다음 대전에서 이 곡이 먼저 재생됩니다."
+
+msgid "music.volume"
+msgstr "음악 음량"
+
+msgid "music.volume.detail"
+msgstr "게임 자체의 음악 음량으로, 게임의 옵션 > 사운드와 같은 설정입니다. 왼쪽과 오른쪽으로 바꿉니다."
+
+msgid "music.match"
+msgstr "대전 음악"
+
+msgid "music.match.detail"
+msgstr "이 PC의 모든 대전에서 재생됩니다: 오프라인, 온라인, 관전 중. 상대는 자신의 선택을 듣고, 경기 자체는 바뀌지 않습니다."
+
+msgid "music.match.stage"
+msgstr "스테이지 테마"
+
+msgid "music.match.yours"
+msgstr "내 캐릭터 테마"
+
+msgid "music.match.opponents"
+msgstr "상대 캐릭터 테마"
+
+msgid "music.match.random"
+msgstr "무작위"
+
+msgid "music.mix"
+msgstr "내 믹스"
+
+msgid "music.rematch"
+msgstr "재대전"
+
+msgid "music.rematch.detail"
+msgstr "같은 캐릭터, 같은 스테이지의 다음 대전(이 PC)."
+
+msgid "music.rematch.new"
+msgstr "새 곡"
+
+msgid "music.rematch.same"
+msgstr "같은 곡"
+
+msgid "music.mods"
+msgstr "스테이지 모드 음악"
+
+msgid "music.mods.detail"
+msgstr "자체 음악이 있는 스테이지 모드(이 PC)."
+
+msgid "music.mods.mod"
+msgstr "모드 음악"
+
+msgid "music.mods.game"
+msgstr "게임 곡"
+
+msgid "music.menu"
+msgstr "메뉴 음악"
+
+msgid "music.menu.detail"
+msgstr "메인 메뉴와 방에서(이 PC). 변경은 메인 메뉴에서 시작됩니다."
+
+msgid "music.menu.game"
+msgstr "게임 메뉴 곡"
+
+msgid "music.menu.endless"
+msgstr "끝없는 로비 음악"
+
+msgid "music.mix.count"
+msgstr "곡 수: {0}"
+
+msgid "music.mix.detail"
+msgstr "게임 곡과 폴더 곡으로 만드는 나만의 목록으로, 대전 음악과 메뉴 음악에 쓰입니다. 열면 곡을 다음에 재생하거나 뺄 수 있고, 곡 추가는 라이브러리에서 합니다."
+
+msgid "music.library"
+msgstr "라이브러리"
+
+msgid "music.library.open"
+msgstr "이 PC에 있는 모든 곡(게임 곡과 폴더 곡). 하나를 골라 다음에 재생하거나 내 믹스에 추가하세요."
+
+msgid "music.from_folder"
+msgstr "내 음악 폴더의 곡입니다. Ember가 직접 재생하므로 게임의 울트라 음악으로 바뀌지 않습니다."
+
+msgid "music.missing"
+msgstr "없음"
+
+msgid "music.missing.detail"
+msgstr "내 믹스의 이 파일이 더 이상 음악 폴더에 없어 건너뜁니다. 선택하면 목록에서 뺄 수 있습니다."
+
+msgid "music.folder"
+msgstr "음악 폴더"
+
+msgid "music.folder.detail"
+msgstr "찾은 MP3: {0}. 선택하면 Ember가 내 MP3를 재생할 폴더를 고를 수 있습니다. 하위 폴더도 포함됩니다."
+
+msgid "music.folder.open"
+msgstr "폴더 열기"
+
+msgid "music.folder.open.detail"
+msgstr "음악 폴더를 탐색기에서 열어 MP3를 추가하거나 뺄 수 있습니다."
+
+msgid "music.folder.rescan"
+msgstr "다시 찾기"
+
+msgid "music.folder.rescan.detail"
+msgstr "음악 폴더를 다시 읽어 그 뒤에 추가되거나 빠진 파일을 반영합니다."
+
+msgid "music.folder_title"
+msgstr "내 음악 폴더"
+
+msgid "music.library.detail"
+msgstr "선택하면 이 곡을 내 믹스에 추가하거나 빼거나, 다음에 재생합니다."
+
+msgid "music.in_mix"
+msgstr "내 믹스에 있음"
+
+msgid "music.not_in_mix"
+msgstr "내 믹스에 없음"
+
+msgid "music.add"
+msgstr "내 믹스에 추가"
+
+msgid "music.remove"
+msgstr "내 믹스에서 빼기"
+
+msgid "music.play_next"
+msgstr "다음에 재생"
+
+msgid "music.unavailable"
+msgstr "이 게임 버전에서는 바꿀 수 없습니다."
 
 msgid "settings.shortcut_hint"
 msgstr "메뉴 단축키 안내"
@@ -6279,6 +6468,12 @@ msgstr "오일 항상 가득"
 
 msgid "training.data.oil_full.detail"
 msgstr "하칸의 오일이 항상 최대로 유지됩니다. 오일 샤워를 막 쓴 것처럼. 트레이닝 전용."
+
+msgid "training.data.ultra_music"
+msgstr "울트라 음악"
+
+msgid "training.data.ultra_music.detail"
+msgstr "양쪽 울트라가 준비되면 음악이 울트라 곡으로 바뀝니다. 끄면 스테이지 음악이 유지됩니다. 트레이닝과 연습 방 대전."
 
 msgid "training.color_key"
 msgstr "색상 설명"

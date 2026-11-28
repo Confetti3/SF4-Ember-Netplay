@@ -1,4 +1,5 @@
 #pragma once
+#include "../common/MusicPlan.hxx"
 #include "../ui/ControllerNavigation.hxx"
 #include "../ui/ReplaysView.hxx"
 #include "../ui/ChatTranscript.hxx"
@@ -114,8 +115,8 @@ namespace sf4e {
             gamepads::SetupSnapshot padSetup;
             gamepads::Layer padLayer = gamepads::Layer::Failed;
             bool padLayerPending = false, runningControllerLayer = true;
-            // The menu music entry is the supported one (MenuMusic::Available).
-            bool lobbyMusicAvailable = false;
+            // What the music player plays and can do (Music::Read).
+            music::Status music;
             // The themes with each part found as the game started (GameThemes::Names).
             std::array<std::vector<std::string>, netplay::GameThemePartCount> gameThemes;
             // What is known about some of them (GameThemes::Note), by name.

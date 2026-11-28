@@ -1,4 +1,4 @@
-#include "ReplayPicker.hxx"
+#include "FilePicker.hxx"
 #include "Utf8.hxx"
 #include "../common/Localization.hxx"
 #include "../common/ReplayImportQueue.hxx"
@@ -13,9 +13,11 @@
 #include <utility>
 
 namespace {
-// The Windows file picker: in Downloads, for replay and set pack files, any
-// number of them. It blocks until the player closes it, so it only ever runs
-// on the picker's own thread (ReplayPicker::Open).
+using sf4e::platform::PickKind;
+// The Windows file picker: for replay and set pack files, any number of them,
+// in Downloads unless told where, or for one folder. It blocks until the
+// player closes it, so it only ever runs on the picker's own thread
+// (FilePicker::Open).
 //
 // Its owner is a window made on this thread, an invisible one laid over the
 // game's window. An owner that belongs to the game's thread would join the two
@@ -31,22 +33,25 @@ namespace {
 // owner and brings the dialog forward. It is also an app window (no tool
 // window, no no-activate), named like the dialog, so the taskbar and Alt+Tab
 // have a way back to a dialog that has fallen behind.
-std::vector<std::wstring> ChooseReplayFiles(const std::wstring& title, const std::wstring& kind, void* gameWindow) {
+std::vector<std::wstring> Choose(PickKind pick, const std::wstring& title, const std::wstring& kind, const std::wstring& start, void* gameWindow) {
     std::vector<std::wstring> files;
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     {
         Microsoft::WRL::ComPtr<IFileOpenDialog> dialog;
         if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) {
-            dialog->SetOptions(FOS_ALLOWMULTISELECT | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST);
+            const bool folders = pick == PickKind::Folder;
+            dialog->SetOptions(folders ? FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST
+                                       : FOS_ALLOWMULTISELECT | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST);
             dialog->SetTitle(title.c_str());
             const COMDLG_FILTERSPEC filter[] = {{kind.c_str(), L"*.emberreplay;*.usf4replay;*.emberpack"}};
-            dialog->SetFileTypes(1, filter);
+            if (!folders) dialog->SetFileTypes(1, filter);
             PWSTR downloads = nullptr;
-            if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Downloads, KF_FLAG_DEFAULT, nullptr, &downloads))) {
+            if (start.empty() && !folders && FAILED(SHGetKnownFolderPath(FOLDERID_Downloads, KF_FLAG_DEFAULT, nullptr, &downloads))) downloads = nullptr;
+            if (const wchar_t* in = !start.empty() ? start.c_str() : downloads) {
                 Microsoft::WRL::ComPtr<IShellItem> folder;
-                if (SUCCEEDED(SHCreateItemFromParsingName(downloads, nullptr, IID_PPV_ARGS(&folder)))) dialog->SetFolder(folder.Get());
-                CoTaskMemFree(downloads);
+                if (SUCCEEDED(SHCreateItemFromParsingName(in, nullptr, IID_PPV_ARGS(&folder)))) dialog->SetFolder(folder.Get());
             }
+            if (downloads) CoTaskMemFree(downloads);
             HWND owner = nullptr;
             RECT place{};
             if (gameWindow && IsWindow(static_cast<HWND>(gameWindow)) && GetWindowRect(static_cast<HWND>(gameWindow), &place)) {
@@ -54,7 +59,12 @@ std::vector<std::wstring> ChooseReplayFiles(const std::wstring& title, const std
                     place.left, place.top, place.right - place.left, place.bottom - place.top, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
                 if (owner) { SetLayeredWindowAttributes(owner, 0, 1, LWA_ALPHA); ShowWindow(owner, SW_SHOWNA); }
             }
-            if (SUCCEEDED(dialog->Show(owner))) {
+            Microsoft::WRL::ComPtr<IShellItem> one;
+            PWSTR picked = nullptr;
+            if (folders && SUCCEEDED(dialog->Show(owner)) && SUCCEEDED(dialog->GetResult(&one)) && SUCCEEDED(one->GetDisplayName(SIGDN_FILESYSPATH, &picked))) {
+                files.push_back(picked);
+                CoTaskMemFree(picked);
+            } else if (!folders && SUCCEEDED(dialog->Show(owner))) {
                 Microsoft::WRL::ComPtr<IShellItemArray> results;
                 if (SUCCEEDED(dialog->GetResults(&results))) {
                     DWORD count = 0;
@@ -78,7 +88,7 @@ std::vector<std::wstring> ChooseReplayFiles(const std::wstring& title, const std
 }
 
 namespace sf4e { namespace platform {
-struct ReplayPicker::Thread {
+struct FilePicker::Thread {
     std::mutex mutex;
     std::condition_variable ended;
     bool open = true;
@@ -87,12 +97,12 @@ struct ReplayPicker::Thread {
     std::vector<std::string> taken;
     std::thread thread;
 };
-ReplayPicker::ReplayPicker(std::function<std::vector<std::wstring>()> choose) : choose_(std::move(choose)) {}
-ReplayPicker::~ReplayPicker() { Close(); }
-void ReplayPicker::SetDisplay(void* window, bool exclusiveFullScreen) {
+FilePicker::FilePicker(PickKind kind, std::function<std::vector<std::wstring>()> choose) : kind_(kind), choose_(std::move(choose)) {}
+FilePicker::~FilePicker() { Close(); }
+void FilePicker::SetDisplay(void* window, bool exclusiveFullScreen) {
     window_ = window; exclusiveFullScreen_ = exclusiveFullScreen;
 }
-bool ReplayPicker::Open() {
+bool FilePicker::Open(const std::string& start) {
     if (exclusiveFullScreen_.load()) return false;
     std::lock_guard<std::mutex> lock(mutex_);
     if (closed_) return false;
@@ -102,14 +112,16 @@ bool ReplayPicker::Open() {
     }
     auto state = std::make_shared<Thread>();
     auto choose = choose_;
-    const std::wstring title = Utf8ToWide(loc::T("replays.import_title"));
+    const PickKind pick = kind_;
+    const std::wstring title = Utf8ToWide(pick == PickKind::Folder ? loc::T("music.folder_title") : loc::T("replays.import_title"));
     const std::wstring kind = Utf8ToWide(loc::T("replays.import_filter"));
+    const std::wstring in = Utf8ToWide(start.c_str());
     void* const window = window_.load();
     try {
-        state->thread = std::thread([state, choose, title, kind, window] {
+        state->thread = std::thread([state, choose, pick, title, kind, in, window] {
             state->threadId = GetCurrentThreadId();
             std::vector<std::wstring> files;
-            if (!state->cancelled) files = choose ? choose() : ChooseReplayFiles(title, kind, window);
+            if (!state->cancelled) files = choose ? choose() : Choose(pick, title, kind, in, window);
             std::lock_guard<std::mutex> guard(state->mutex);
             if (!state->cancelled) for (const auto& file : files) state->taken.push_back(WideToUtf8(file));
             state->open = false;
@@ -119,23 +131,23 @@ bool ReplayPicker::Open() {
     thread_ = std::move(state);
     return true;
 }
-std::shared_ptr<ReplayPicker::Thread> ReplayPicker::Current() const {
+std::shared_ptr<FilePicker::Thread> FilePicker::Current() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return thread_;
 }
-bool ReplayPicker::IsOpen() const {
+bool FilePicker::IsOpen() const {
     const auto state = Current();
     if (!state) return false;
     std::lock_guard<std::mutex> lock(state->mutex);
     return state->open;
 }
-std::vector<std::string> ReplayPicker::Take() {
+std::vector<std::string> FilePicker::Take() {
     const auto state = Current();
     if (!state) return {};
     std::lock_guard<std::mutex> lock(state->mutex);
     return std::exchange(state->taken, {});
 }
-void ReplayPicker::Close() {
+void FilePicker::Close() {
     std::shared_ptr<Thread> state;
     { std::lock_guard<std::mutex> lock(mutex_); closed_ = true; state = std::move(thread_); }
     if (!state) return;

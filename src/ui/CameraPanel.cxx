@@ -1,5 +1,8 @@
 #include "CameraPanel.hxx"
 #include "V2.hxx"
+#include "../common/Localization.hxx"
+#include "OverlayPresentation.hxx"
+#include "TrainingPanel.hxx"
 #include "../training/CameraControl.hxx"
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -7,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <utility>
 
 namespace sf4e { namespace ui {
 namespace camera = sf4e::training::camera;
@@ -19,9 +23,25 @@ bool s_panelMin = false, s_barMin = false;
 // How solid the panel and the timeline are; low, the picture shows through them.
 float s_opacity = 0.9f;
 float s_reserve = 0;
-// Over a replay the panel is either the video editor (timeline, shot keys, the replay controls inside) or just the camera
-// beside the plain replay controls' strip.
-bool s_editor = false;
+// The views this frame offers and the one the player is on (PanelViews.hxx). Over a replay the camera is either the
+// video editor (timeline, shot keys, the replay controls inside) or just the camera beside the plain replay controls'
+// strip.
+PanelViews s_offered;
+// The view last chosen is kept apart from the one shown, so a place that
+// offers only the music section (the menus) leaves Training's camera chosen.
+PanelView s_view = PanelView::Camera, s_chosen = PanelView::Camera;
+// Ember's menu, and whether Music settings' own window was opened from it,
+// which gives it back as it closes. The keyboard is the game window's this
+// frame; the Training lab runs.
+OverlayPresentation* s_shell = nullptr;
+bool s_settings = false, s_backToShell = false, s_focused = false, s_training = false;
+void ShutSettings() {
+    s_settings = false;
+    if (std::exchange(s_backToShell, false) && s_shell) s_shell->Open("the music settings closed");
+}
+bool Editing() { return s_view == PanelView::Editor; }
+// The one way the view changes: the camera's Video editor and Replay controls buttons.
+void Show(PanelView view) { if (Offers(s_offered, view)) s_view = s_chosen = view; }
 constexpr float PanelWidth = 312;
 // Numpad and number-row keys: the arrows and letters are what keyboard players fight with.
 const ImGuiKey ViewKeys[camera::ViewSlots] = {ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4};
@@ -95,7 +115,7 @@ void Keys(const camera::Settings& now, const ReplayBar& bar) {
     if (ImGui::IsKeyPressed(ImGuiKey_Home, false)) Order({{"reset", true}});
     if (ImGui::IsKeyPressed(ImGuiKey_Insert, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadR3, false)) Order({{"free", !now.free}});
     if (ImGui::IsKeyPressed(ImGuiKey_M, false)) s_mouse = !s_mouse;
-    if (bar.on && s_editor) {
+    if (bar.on && Editing()) {
         // Held, the comma steps back again after 300 ms, ten times a second; the wheel over the timeline scrubs too.
         for (int steps = ImGui::GetKeyPressedAmount(ImGuiKey_Comma, .3f, .1f); steps > 0; --steps) StepBack(bar, 1);
         if (ImGui::IsKeyPressed(ImGuiKey_K, false)) Order({{"addKey", {{"at", camera::OffsetsJson(now.live)}, {"ease", 1}}}});
@@ -253,13 +273,14 @@ void DrawTimeline(const camera::Settings& s, const ReplayBar& bar, float scale) 
     ImGui::End();
     ImGui::PopStyleVar(5); ImGui::PopStyleColor(5);
 }
-void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float scale) {
+// The panel's window at the top right, under the timeline when it shows; its colours and spacing.
+void BeginStyle(float scale, float bottom) {
     const auto* vp = ImGui::GetMainViewport();
     const auto& c = v2::Colors();
     const float width = PanelWidth * scale;
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x - width - 24 * scale, vp->Pos.y + 80 * scale));
     // Under the timeline, never over it: a taller panel scrolls.
-    const float room = vp->Size.y - 80 * scale - (bar.on && s_editor ? (s_barMin ? 52 : 116) * scale : 16 * scale) - 8 * scale;
+    const float room = vp->Size.y - 80 * scale - bottom - 8 * scale;
     ImGui::SetNextWindowSizeConstraints(ImVec2(width, 0), ImVec2(width, (std::max)(room, 120.f * scale)));
     ImGui::SetNextWindowSize(ImVec2(width, 0));
     ImGui::PushStyleColor(ImGuiCol_WindowBg, v2::color::Alpha(c.panel, 0.94f));
@@ -272,12 +293,33 @@ void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float scale) {
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, s_opacity);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 4 * scale); ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 3 * scale);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14 * scale, 12 * scale)); ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8 * scale, 6 * scale));
-    constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
-        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_AlwaysAutoResize;
-    if (ImGui::Begin("##camerapanel", nullptr, flags)) {
-        auto* draw = ImGui::GetWindowDrawList();
-        const ImVec2 at = ImGui::GetWindowPos();
-        draw->AddRectFilled(at, ImVec2(at.x + ImGui::GetWindowWidth(), at.y + 3 * scale), c.accent);
+}
+void EndStyle() { ImGui::PopStyleVar(5); ImGui::PopStyleColor(12); }
+constexpr ImGuiWindowFlags PanelFlags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+    ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_AlwaysAutoResize;
+// The panel's window in front of Ember's menu, which a click brings to the front (else F12 opens it out of sight
+// after the first time), with the accent line along its top.
+void PanelTop(float scale) {
+    ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+    const ImVec2 at = ImGui::GetWindowPos();
+    ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + ImGui::GetWindowWidth(), at.y + 3 * scale), v2::Colors().accent);
+}
+// The music section, and Music settings when its button is pressed.
+void MusicSection(const PanelMusic& music) {
+    if (Offers(s_offered, PanelView::Music) && DrawMusicSection(music)) ShowMusicSettings("Music settings");
+}
+// Where the camera is not offered (the menus, rooms): the music section alone.
+void DrawMusicWindow(const PanelMusic& music, float scale) {
+    BeginStyle(scale, 16 * scale);
+    if (ImGui::Begin("##musicpanel", nullptr, PanelFlags)) { PanelTop(scale); MusicSection(music); }
+    ImGui::End();
+    EndStyle();
+}
+void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float scale, const PanelMusic& music) {
+    const auto& c = v2::Colors();
+    BeginStyle(scale, bar.on && Editing() ? (s_barMin ? 52 : 116) * scale : 16 * scale);
+    if (ImGui::Begin("##camerapanel", nullptr, PanelFlags)) {
+        PanelTop(scale);
         ImGui::PushStyleColor(ImGuiCol_Text, c.accent); ImGui::TextUnformatted("CAMERA"); ImGui::PopStyleColor();
         ImGui::SameLine();
         ImGui::PushStyleColor(ImGuiCol_Text, c.muted);
@@ -292,19 +334,21 @@ void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float scale) {
         if (ImGui::SmallButton(s_panelMin ? "+##pmin" : "-##pmin")) s_panelMin = !s_panelMin;
         if (!s_panelMin) {
         ImGui::Spacing();
+        MusicSection(music);
+        ImGui::Separator();
         if (bar.on) {
             // Over a replay: the video editor (timeline, keys, the replay controls inside) or the plain replay controls.
             const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
-            // The accent marks the view this frame began on: a click changes s_editor between a push and its pop.
-            const bool editor = s_editor;
+            // The accent marks the view this frame began on: a click changes the view between a push and its pop.
+            const bool editor = Editing();
             ImGui::PushStyleColor(ImGuiCol_Button, editor ? c.accent : c.button);
-            if (ImGui::Button("Video editor", ImVec2(half, 0))) s_editor = true;
+            if (ImGui::Button("Video editor", ImVec2(half, 0))) Show(PanelView::Editor);
             ImGui::PopStyleColor();
             ImGui::SameLine();
             ImGui::PushStyleColor(ImGuiCol_Button, editor ? c.button : c.accent);
-            if (ImGui::Button("Replay controls", ImVec2(-1, 0))) s_editor = false;
+            if (ImGui::Button("Replay controls", ImVec2(-1, 0))) Show(PanelView::Camera);
             ImGui::PopStyleColor();
-            if (s_editor && ImGui::CollapsingHeader("Playback", ImGuiTreeNodeFlags_DefaultOpen)) {
+            if (Editing() && ImGui::CollapsingHeader("Playback", ImGuiTreeNodeFlags_DefaultOpen)) {
                 // The replay controls, inside the editor: what the strip has, with the same keys.
                 const float third = (ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x) / 3;
                 const char* speed = bar.divisor == 4 ? "Speed 1/4  F3 F4" : bar.divisor == 2 ? "Speed 1/2  F3 F4" : "Speed 1x  F3 F4";
@@ -336,7 +380,7 @@ void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float scale) {
         if (ImGui::Button(s.free ? "Free camera: on  (Ins)" : "Free camera: off  (Ins)", ImVec2(-1, 0))) Order({{"free", !s.free}});
         if (ImGui::Button(s_mouse ? "Mouse jog: on  (M)" : "Mouse jog: off  (M)", ImVec2(-1, 0))) s_mouse = !s_mouse;
         }
-        if (bar.on && s_editor && ImGui::CollapsingHeader("Shot keys", ImGuiTreeNodeFlags_DefaultOpen)) KeyRows(s, bar, scale);
+        if (bar.on && Editing() && ImGui::CollapsingHeader("Shot keys", ImGuiTreeNodeFlags_DefaultOpen)) KeyRows(s, bar, scale);
         if (ImGui::CollapsingHeader("Saved views  (1-4 go, Ctrl+1-4 save)")) {
         const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
         for (int i = 0; i < camera::ViewSlots; ++i) {
@@ -381,31 +425,60 @@ void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float scale) {
         }
     }
     ImGui::End();
-    ImGui::PopStyleVar(5); ImGui::PopStyleColor(12);
+    EndStyle();
 }
 }  // namespace
 
 bool CameraPanelOpen() { return s_open; }
 bool CameraEditorShown() { return s_reserve > 0; }
 
-void DrawCameraPanel(bool available, bool focused, const std::filesystem::path& views, const ReplayBar& replay) {
+PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell) {
+    s_offered = offered;
+    s_shell = &shell;
+    s_focused = focused;
+    s_training = training;
+    // The view shown going (Training or the replay ends) shuts the panel; the editor gives way to the camera.
+    if (s_open && !Offers(offered, s_view) && !(s_view == PanelView::Editor && Offers(offered, PanelView::Camera))) s_open = false;
+    s_view = Settled(s_chosen, offered);
+    // Music settings' own window goes where the music player is not offered, or where F6 has it.
+    if (s_settings && (training || !Offers(offered, PanelView::Music))) ShutSettings();
+    // The camera is offered over Training and a replay Ember plays to watch; the phone's Camera tab follows (CameraControl.hxx: UseOf).
+    camera::Phone().SetOffered(Offers(offered, PanelView::Camera));
+    PanelFrame frame;
+    frame.offered = offered;
+    frame.settings = s_settings && focused;
+    if (s_open && focused && !offered.empty()) frame.shown = s_view;
+    return frame;
+}
+void ShowMusicSettings(const char* why) {
+    const bool fromShell = s_shell && s_shell->Visible();
+    if (fromShell) s_shell->Close(why);
+    // In Training it is the F6 panel's Music tab; the shell stays hidden as the lab's controls open.
+    if (s_training) { AskTrainingMusic(); return; }
+    s_settings = true;
+    s_backToShell = s_backToShell || fromShell;
+}
+
+void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views, const ReplayBar& replay, const PanelMusic& music) {
     if (!s_fileSet) { camera::Phone().SetFile(views); s_fileSet = true; }
-    if (!available || !focused) { if (!available) s_open = false; s_reserve = 0; return; }
-    if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F12, false)) s_open = !s_open;
-    if (!s_open) { s_reserve = 0; return; }
+    s_reserve = 0;
+    if (s_focused && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F12, false) && !frame.offered.empty()) s_open = !s_open;
+    if (frame.settings) { if (DrawMusicSettings(music)) ShutSettings(); return; }
+    if (!frame.shown) return;
+    const float scale = (std::max)(1.f, (std::min)(1.5f, ImGui::GetMainViewport()->Size.y / 900.f));
+    if (*frame.shown == PanelView::Music) { DrawMusicWindow(music, scale); return; }
     const auto settings = camera::Phone().Get();
     Keys(settings, replay);
-    const float scale = (std::max)(1.f, (std::min)(1.5f, ImGui::GetMainViewport()->Size.y / 900.f));
-    DrawWindow(settings, replay, scale);
-    s_reserve = replay.on && s_editor ? (s_barMin ? 52 : 108) * scale : 0;
-    if (replay.on && s_editor) DrawTimeline(settings, replay, scale);
+    DrawWindow(settings, replay, scale, music);
+    s_reserve = replay.on && Editing() ? (s_barMin ? 52 : 108) * scale : 0;
+    if (replay.on && Editing()) DrawTimeline(settings, replay, scale);
 }
-void DrawCameraPanel(bool available, bool focused, const std::filesystem::path& directory, bool replayOn, const ReplaysView& replays,
-                     std::function<void(replaytransport::Command)> send) {
+void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& directory, bool replayOn, const ReplaysView& replays,
+                     std::function<void(replaytransport::Command)> send, const PanelMusic& music) {
     ReplayBar bar;
     bar.on = replayOn && replays.playback.armed;
     bar.paused = replays.playback.paused; bar.divisor = replays.playback.divisor; bar.lanes = replays.playback.lanes;
     bar.meter = replays.meterShown; bar.lanesKnown = replays.lanes != nullptr; bar.send = std::move(send);
-    DrawCameraPanel(available, focused, directory / "camera-views.json", bar);
+    DrawCameraPanel(frame, directory / "camera-views.json", bar, music);
 }
 } }

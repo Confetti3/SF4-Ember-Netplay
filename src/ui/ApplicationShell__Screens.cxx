@@ -44,7 +44,7 @@ public:
         f.shell.identity_.Activate(a, f.view, f.shell.menu_.navigation);
         return true;
     }
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override {
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override {
         f.shell.identity_.Accept(a, f.view);
         return true;
     }
@@ -92,7 +92,7 @@ public:
         return ChangeFilter(f, a) || shell.publicRooms_.Activate(a, nav);
     }
     // Left and Right on a filter row, as the preferences' own rows save.
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { return ChangeFilter(f, a); }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return ChangeFilter(f, a); }
     void Shortcut(const ScreenFrame& f, const MenuAction& a) const override { f.shell.publicRooms_.Shortcut(a, f.view); }
     // The toolbar, room cards and state cards are drawn by PublicRoomsCards. The
     // cards get the setup and each card's phase from the panels, not from the rows.
@@ -269,7 +269,7 @@ public:
         f.shell.OpenFriendsPlayer();
         return taken;
     }
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { return f.shell.friends_.Adjust(a); }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return f.shell.friends_.Adjust(a); }
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         const bool taken = f.shell.friends_.Choose(f.view, a, submit);
         f.shell.OpenFriendsPlayer();
@@ -312,7 +312,7 @@ public:
         auto& shell = f.shell;
         return shell.player_.Activate(f.view, a, HandsOf(f, submit));
     }
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { return f.shell.player_.Adjust(a); }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return f.shell.player_.Adjust(a); }
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         return f.shell.player_.Choose(f.view, a, HandsOf(f, submit));
     }
@@ -400,7 +400,7 @@ public:
     }
     // An export's on/off row is also kept as the player's choice for the next
     // export, when preferences can be saved here; otherwise it is this export's only.
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override {
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override {
         const auto saved = f.shell.replays_.Accept(a);
         if (saved && f.view.canEditPreferences && f.shell.preferences_.*saved != (a.delta > 0)) {
             f.shell.preferences_.*saved = a.delta > 0;
@@ -461,7 +461,7 @@ public:
     }
     void Status(const ScreenFrame& f, std::string& status, Tone& tone) const override { f.shell.archive_.Status(f.view, f.screen, status, tone); }
     bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override { return f.shell.archive_.Activate(a, f.view, submit, f.shell.menu_.navigation, f.shell.replays_.Queue(), f.shell.error_); }
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { return f.shell.archive_.Adjust(a); }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return f.shell.archive_.Adjust(a); }
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         // Player card on a set opens that player's profile.
         if (const auto opening = f.shell.archive_.PlayerOf(a)) { f.shell.OpenPlayer(opening->key, opening->known); return true; }

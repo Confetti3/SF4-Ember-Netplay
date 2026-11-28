@@ -10,6 +10,8 @@
 #include "sf4e.hxx"
 #include "sf4e__BackgroundPlay.hxx"
 #include "sf4e__ExportSound.hxx"
+#include "sf4e__UltraMusic.hxx"
+#include "sf4e__Music.hxx"
 #include "sf4e__ReplayCapture.hxx"
 #include "sf4e__CrashDiagnostics.hxx"
 #include "sf4e__Event.hxx"
@@ -24,6 +26,7 @@
 #include "sf4e__Platform.hxx"
 #include "sf4e__UserApp.hxx"
 #include "sf4e__CustomContent.hxx"
+#include "../ui/TrainingPanel.hxx"
 #include "sf4e__NetplayFacade.hxx"
 #include "../common/MementoGuards.hxx"
 
@@ -250,6 +253,8 @@ void sf4e::Install(HINSTANCE hinstDll, const sf4e::Payload* const payload) {
 	BackgroundPlay::Install();
 	exportsound::Install();
 	replaycapture::SetSoundSource({&exportsound::Hold, &exportsound::Render, &exportsound::Release});
+	ultra_music::Install();
+	Music::Install();
 	InputLag::Install();
 	Platform::Install();
 	RenderStream::Install();
@@ -261,6 +266,8 @@ void sf4e::Install(HINSTANCE hinstDll, const sf4e::Payload* const payload) {
 void sf4e::HooksCommitted() {
 	BackgroundPlay::Activate();
 	InputLag::Activate();
+	// The Training Data page greys Ultra music without its hook.
+	ui::SetUltraMusicAvailable(ultra_music::Available());
 	Game::Battle::Hud::HooksCommitted();
 }
 
