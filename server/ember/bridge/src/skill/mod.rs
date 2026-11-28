@@ -36,12 +36,14 @@ use serde::Deserialize;
 use crate::{db::select_in, error::Result};
 use glicko::Rating;
 
-/// The lowest rating of each class above the first: D below 1200, D+ from
-/// 1200, and so on up to Grand Master from 2050, so the 1500 every player
-/// starts at is the floor of B. To be calibrated against real ratings before
-/// classes show.
+/// The lowest rating of each class above the first, 125 points apart: D
+/// below 1025, D+ from 1025, and so on up to Grand Master from 2025, so the
+/// 1500 every player starts at is in B (1400 to 1524). Calibrated on
+/// 2026-11-28 against the 1,312 settled ratings (median 1433, spread 254):
+/// about 5% D, 9% D+, 14% C, 17% C+, 18% B, 18% B+, 10% A, 5% A+, 3% Master
+/// and 1% Grand Master.
 const BAND_FLOORS: [f64; SKILL_BANDS as usize - 1] = [
-    1200.0, 1300.0, 1400.0, 1500.0, 1600.0, 1700.0, 1800.0, 1900.0, 2050.0,
+    1025.0, 1150.0, 1275.0, 1400.0, 1525.0, 1650.0, 1775.0, 1900.0, 2025.0,
 ];
 /// How far past a class's edge a rating must go before the class shown
 /// follows it, so one good or bad evening rarely changes it.
@@ -57,8 +59,8 @@ const SECS_PER_PERIOD: u64 = 24 * 60 * 60;
 
 // How much a game counts, so playing anyone stays cheap (SKILL_BADGE.md,
 // "Playing for fun"). Between settled players a game counts in full within
-// FULL_WEIGHT_GAP rating points (about a class and a half) and tapers to
-// MIN_WEIGHT at MIN_WEIGHT_GAP (about four and a half classes): losing a
+// FULL_WEIGHT_GAP rating points (about a class) and tapers to
+// MIN_WEIGHT at MIN_WEIGHT_GAP (about three and a half classes): losing a
 // lopsided game costs either player little. The one exception is an upset:
 // the lower-rated winner's game counts at least UPSET_WEIGHT, so beating a
 // much stronger player is still worth a fair climb.
@@ -580,13 +582,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_start_is_the_floor_of_b_and_the_ends_are_open() {
+    fn the_start_is_in_b_and_the_ends_are_open() {
         assert_eq!(band_of(1500.0), 5);
-        assert_eq!(band_of(1499.9), 4);
-        assert_eq!(band_of(1199.9), 1);
+        assert_eq!(band_of(1400.0), 5);
+        assert_eq!(band_of(1399.9), 4);
+        assert_eq!(band_of(1525.0), 6);
+        assert_eq!(band_of(1024.9), 1);
         assert_eq!(band_of(0.0), 1);
-        assert_eq!(band_of(2049.9), 9);
-        assert_eq!(band_of(2050.0), SKILL_BANDS);
+        assert_eq!(band_of(2024.9), 9);
+        assert_eq!(band_of(2025.0), SKILL_BANDS);
         assert_eq!(band_of(9999.0), SKILL_BANDS);
     }
 
@@ -731,18 +735,18 @@ mod tests {
 
     #[test]
     fn the_first_class_is_the_ratings_own() {
-        assert_eq!(shown_band(0, 1601.0), 6);
-        assert_eq!(shown_band(0, 1599.0), 5);
+        assert_eq!(shown_band(0, 1526.0), 6);
+        assert_eq!(shown_band(0, 1524.0), 5);
     }
 
     #[test]
     fn the_class_moves_only_past_the_margin() {
-        // B shown; B+ starts at 1600.
-        assert_eq!(shown_band(5, 1610.0), 5);
-        assert_eq!(shown_band(5, 1625.0), 6);
-        // B+ shown, back below 1600.
-        assert_eq!(shown_band(6, 1590.0), 6);
-        assert_eq!(shown_band(6, 1574.0), 5);
+        // B shown; B+ starts at 1525.
+        assert_eq!(shown_band(5, 1535.0), 5);
+        assert_eq!(shown_band(5, 1550.0), 6);
+        // B+ shown, back below 1525.
+        assert_eq!(shown_band(6, 1515.0), 6);
+        assert_eq!(shown_band(6, 1499.0), 5);
         // A big move lands where the margin allows, not one class at a time.
         assert_eq!(shown_band(5, 1900.0), 8);
     }

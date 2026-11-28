@@ -239,18 +239,18 @@ mod tests {
 
     #[test]
     fn a_class_moves_a_margin_past_its_edges() {
-        // Class A is band 7, from 1700 to 1799.
+        // Class A is band 7, from 1650 to 1774.
         let own = explain(rating(1742.0, 68.0), 7, 0, true);
         assert_eq!((own.band, own.settled), (7, true));
-        assert_eq!((own.up_at, own.down_below), (Some(1825.0), Some(1675.0)));
+        assert_eq!((own.up_at, own.down_below), (Some(1800.0), Some(1625.0)));
         // The edges are where `shown_band` itself moves the class.
-        assert_eq!(shown_band(7, 1824.9), 7);
-        assert_eq!(shown_band(7, 1825.0), 8);
-        assert_eq!(shown_band(7, 1675.0), 7);
-        assert_eq!(shown_band(7, 1674.9), 6);
+        assert_eq!(shown_band(7, 1799.9), 7);
+        assert_eq!(shown_band(7, 1800.0), 8);
+        assert_eq!(shown_band(7, 1625.0), 7);
+        assert_eq!(shown_band(7, 1624.9), 6);
         // The lowest class has nowhere to drop to, the highest nowhere to rise.
-        assert_eq!(class_edges(1), (Some(1225.0), None));
-        assert_eq!(class_edges(SKILL_BANDS), (None, Some(2025.0)));
+        assert_eq!(class_edges(1), (Some(1050.0), None));
+        assert_eq!(class_edges(SKILL_BANDS), (None, Some(2000.0)));
         assert_eq!(class_edges(0), (None, None));
         assert_eq!(class_edges(u8::MAX), (None, None));
     }
@@ -315,7 +315,7 @@ mod tests {
 
     #[test]
     fn the_rules_told_are_the_rules_applied() {
-        assert_eq!(RULES.floors[3], Rating::NEW.rating);
+        assert!((RULES.floors[3]..RULES.floors[4]).contains(&Rating::NEW.rating));
         assert_eq!(band_of(RULES.floors[8]), SKILL_BANDS);
         assert_eq!(RULES.full_repeats, FULL_REPEATS);
     }

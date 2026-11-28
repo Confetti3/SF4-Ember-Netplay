@@ -535,7 +535,7 @@ async fn a_signed_in_player_reads_their_own_page() {
     );
     assert_eq!(
         (&rating["up_at"], &rating["down_below"]),
-        (&json!(1825.0), &json!(1675.0))
+        (&json!(1800.0), &json!(1625.0))
     );
     assert_eq!(rating["played_at"], world.now());
     let examples = rating["examples"].as_array().unwrap();
@@ -556,7 +556,7 @@ async fn a_signed_in_player_reads_their_own_page() {
             &rules["margin"],
             &rules["full_repeats"]
         ),
-        (&json!(1500.0), &json!(25.0), &json!(8))
+        (&json!(1400.0), &json!(25.0), &json!(8))
     );
 
     // The link is the player's own card, as another signed-in player opens it.
