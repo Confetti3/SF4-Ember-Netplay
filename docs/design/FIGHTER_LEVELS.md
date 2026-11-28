@@ -76,20 +76,20 @@ frame's colour; the number is never coloured by it:
 | Tier | Frame | From points | Games at 1.5 points a game |
 |---|---|---|---|
 | 0 | Ash | 0 | the first |
-| 1 | Copper | 200 | about 133 |
-| 2 | Silver | 700 | about 467 |
-| 3 | Gold | 1,500 | about 1,000 |
-| 4 | Ember | 2,500 | about 1,667 |
+| 1 | Copper | 50 | about 33 |
+| 2 | Silver | 200 | about 133 |
+| 3 | Gold | 500 | about 333 |
+| 4 | Ember | 1,000 | about 667 |
 
 The account's points have their own thresholds, on the same five tiers:
 
 | Tier | From account points |
 |---|---|
 | 0 | 0 |
-| 1 | 500 |
-| 2 | 2,000 |
-| 3 | 5,000 |
-| 4 | 10,000 |
+| 1 | 100 |
+| 2 | 400 |
+| 3 | 1,200 |
+| 4 | 3,000 |
 
 The thresholds are unchanged by the class bonus: an even record against one's
 own class still averages 1.5 points a game, which is what the table's last
@@ -601,7 +601,7 @@ without changing anything that slice stored.
 |---|---|---|
 | Do a player's games count while they do not take part in ranking? Do others see their points? | Count always, and show always: a card is how players find each other to add friends, so it is public (decided for 1.6.0, replacing the earlier "only while they take part"). | Hiding again is a read filter: one line. Not counting could never be undone, which is why counting is the default. |
 | Rate rematch-in-place games too (the `game` key)? | Yes: today games 2 and 3 of a set played in place are silently not rated. | Ignoring `game` again is one line; ratings moved meanwhile stay moved. |
-| Are the tier thresholds right? | Ship 0, 200, 700, 1,500 and 2,500 points; read real `games` and `wins` after four weeks and retune. The class bonus (2026-11-13) left them as they were: an even match against the same class still averages 1.5 points. | None: only the bridge knows them, stored data is games, wins and the wins without a bonus. |
+| Are the tier thresholds right? | Shipped 0, 200, 700, 1,500 and 2,500; lowered on 2026-11-28 to 0, 50, 200, 500 and 1,000 (account 0, 100, 400, 1,200, 3,000) because nearly every player was still Ash. Read real `games` and `wins` again and retune. | None: only the bridge knows them, stored data is games, wins and the wins without a bonus. |
 | Should a player who does not take part in ranking count as without a class for the bonus? | No: the stored class is read as it is. Counting them as without a class would give a strong player the bonus on every win just for stepping out of ranking. A new account has no class for its first games either way. | One condition in `levels::class_bonus`; points already counted stay. |
 | Points in the match HUD? | No for 1.6.0: the HUD has no room, and the class is the skill mark there. | A HUD layout change and a settings row. |
 | Points in private rooms? | No: no authority vouches for anything there. | Would need a private host attestation, a new trust path. |

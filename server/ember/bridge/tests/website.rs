@@ -291,8 +291,8 @@ async fn a_points_board_lists_the_listed_players_in_order() {
     assert_eq!(
         shown,
         [
-            (&json!(1), &json!("Player 1"), &json!(600), &json!(1)),
-            (&json!(1), &json!("Player 2"), &json!(600), &json!(1)),
+            (&json!(1), &json!("Player 1"), &json!(600), &json!(2)),
+            (&json!(1), &json!("Player 2"), &json!(600), &json!(2)),
             (&json!(3), &json!("Player 3"), &json!(12), &json!(0)),
         ]
     );
@@ -315,7 +315,7 @@ async fn a_points_board_lists_the_listed_players_in_order() {
     let lines = cammy["players"].as_array().unwrap();
     assert_eq!(
         (&lines[0]["name"], &lines[0]["points"], &lines[0]["tier"]),
-        (&json!("Player 1"), &json!(210), &json!(1))
+        (&json!("Player 1"), &json!(210), &json!(2))
     );
     assert_eq!(
         (&lines[1]["place"], &lines[1]["points"]),
@@ -493,7 +493,7 @@ async fn a_signed_in_player_reads_their_own_page() {
         (&card["name"], &card["country"], &card["main"]),
         (&json!("Player 1"), &json!("US"), &json!(20))
     );
-    assert_eq!(card["account"], json!({ "points": 400, "tier": 0 }));
+    assert_eq!(card["account"], json!({ "points": 400, "tier": 2 }));
     assert_eq!(card["badge"], json!({ "band": 7, "settled": true }));
     assert!(card.get("versus").is_none(), "{card}");
     let points = &own_page["points"];
@@ -507,12 +507,12 @@ async fn a_signed_in_player_reads_their_own_page() {
     );
     assert_eq!(
         (&points["account"]["floor"], &points["account"]["next"]),
-        (&json!(0), &json!(500))
+        (&json!(400), &json!(1200))
     );
     assert_eq!(
         points["fighters"],
-        json!([{ "fighter": 20, "points": 210, "games": 150, "wins": 60, "tier": 1,
-                 "floor": 200, "next": 700, "since": 1 }])
+        json!([{ "fighter": 20, "points": 210, "games": 150, "wins": 60, "tier": 2,
+                 "floor": 200, "next": 500, "since": 1 }])
     );
     assert_eq!(
         own_page["places"],
@@ -629,7 +629,7 @@ async fn a_signed_in_player_opens_other_players_cards() {
     );
     assert_eq!(
         found["card"]["fighters"],
-        json!([{ "fighter": 20, "points": 210, "tier": 1 }])
+        json!([{ "fighter": 20, "points": 210, "tier": 2 }])
     );
     assert_eq!(
         found["card"]["versus"],
