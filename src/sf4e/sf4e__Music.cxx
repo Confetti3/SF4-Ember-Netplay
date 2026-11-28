@@ -40,6 +40,7 @@
 #include "../Dimps/Dimps__GameEvents.hxx"
 #include "../Dimps/Dimps__Sound.hxx"
 #include "../netplay/SettingsStore.hxx"
+#include "../platform/SystemMedia.hxx"
 #include "../platform/Utf8.hxx"
 #include "../training/GameFiles.hxx"
 
@@ -109,7 +110,8 @@ music::TrackId failedTrack;
 music::TrackId menuTrack;
 music::MenuReload menuReload;
 // The player's own Pause, and the players it was told to; a press to write
-// in the log with what the next tick tells.
+// in the log with what the next tick tells. It also holds the source: held,
+// another app's music (System media) plays and the buttons go to it.
 music::PauseTell pauses;
 bool notePause = false;
 // Where the runtime's tick found the game: at the main menu, and in a battle
@@ -308,9 +310,35 @@ void OpenFolder(const std::string& chosen) {
         if (com) CoUninitialize();
     }).detach();
 }
+// A pause, a resume or a change of source: the next tick logs it, and Ember's
+// voice holds or goes on with it. Lock held.
+void PauseChanged() {
+    notePause = true;
+    if (own.Asked()) MusicVoice::Pause(pauses.Holding());
+}
+// The other app's button for one of the player's, with System media as the source.
+std::optional<media::Order> SessionOrder(music::Button button) {
+    switch (button) {
+    case music::Button::Pause: return media::Order::Pause;
+    case music::Button::Play: return media::Order::Play;
+    case music::Button::Next: return media::Order::Next;
+    case music::Button::Previous: return media::Order::Previous;
+    case music::Button::OpenFolder:
+    case music::Button::Rescan: break;
+    }
+    return std::nullopt;
+}
 }
 
 void Press(music::Button button) {
+    const auto order = SessionOrder(button);
+    bool toSession = false;
+    {
+        std::lock_guard<std::mutex> hold(lock);
+        toSession = order && pauses.Held();
+    }
+    // Outside the lock: the service takes it on its own thread.
+    if (toSession) { platform::system_media::Ask(*order); return; }
     std::lock_guard<std::mutex> hold(lock);
     if (!started) return;
     switch (button) {
@@ -319,8 +347,7 @@ void Press(music::Button button) {
         // The players are told in the next tick; Ember's voice now.
         if (!Dimps::Sound::PauseKnown()) spdlog::info("Music: a request was refused because the game's music pause is not bound");
         else pauses.Pause(button == music::Button::Pause);
-        notePause = true;
-        if (own.Asked()) MusicVoice::Pause(pauses.Paused());
+        PauseChanged();
         return;
     case music::Button::Next: PlayTrack(Stepped(1)); return;
     case music::Button::Previous: PlayTrack(Stepped(-1)); return;
@@ -332,6 +359,19 @@ void Press(music::Button button) {
 void PlayNext(const music::PlayNext& next) {
     std::lock_guard<std::mutex> hold(lock);
     if (started) PlayTrack(next.track);
+}
+
+void ChooseSource(const music::ChooseSource& choice) {
+    // System media only once this PC shows it; the screens show why not.
+    const auto service = platform::system_media::Read()->service;
+    std::lock_guard<std::mutex> hold(lock);
+    // Another app's music is the source while the game's music and Ember's voice hold paused
+    // through the same pause as Pause; they go on as the game is the source again, unless the
+    // player's own Pause holds.
+    const bool system = choice.source == music::Source::System;
+    if (system == pauses.Held() || !pauses.Hold(system, service)) return;
+    spdlog::info("Music: the music comes from {}", system ? "another app" : "the game");
+    PauseChanged();
 }
 
 void SetVolume(const music::Volume& volume) {
@@ -525,7 +565,7 @@ void Tick(bool atMainMenu, bool noPeer) {
         if (const auto* track = music::Find(tick.plan.liveLoad)) tick.livePath = track->path;
         if (move.IsLoading()) tick.themePolled = thisBattle.themeSheet;
         tick.players = players;
-        tick.paused = pauses.Paused();
+        tick.paused = pauses.Holding();
         tick.held = menuReload.Loading() || own.Playing();
         tick.note = std::exchange(notePause, false);
     }
@@ -686,6 +726,7 @@ music::Status Read() {
     status.queued = thisBattle.chosen ? before.queued : music::TrackId();
     status.live = thisBattle.chosen && offline && live.Works();
     status.volume = volumeLevel;
+    status.source = pauses.Held() ? music::Source::System : music::Source::Game;
     return status;
 }
 

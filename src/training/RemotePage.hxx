@@ -105,9 +105,10 @@ canvas{display:block;width:100%;background:#0e0e10;border-radius:5px}
 <div class="grid g3"><button class="act" id="kAdd">Add key</button><button class="act primary" id="kPlay"></button><button class="act" id="kClear">Clear keys</button></div>
 <button class="act primary" id="kRender"></button>
 <p class="note" id="kNote"></p><div class="keys" id="kList"></div></section>
-<section id="t-music" hidden><div class="card data" id="muNow"></div><div class="grid g3"><button class="act" id="muPrev">Previous</button><button class="act primary" id="muPause"></button><button class="act" id="muNext">Next</button></div>
-<label class="row2" style="align-items:center;gap:10px"><span style="flex:none">Music volume</span><input type="range" id="muVolume" min="0" max="9" step="1" style="flex:1" aria-describedby="muVolumeText"><span id="muVolumeText" style="flex:none;width:44px;text-align:right"></span></label>
-<p class="note" id="muHelp" hidden></p><p class="note" id="muNote"></p><h2 style="font-size:15px;margin:14px 0 6px">Music settings</h2><div class="grid" id="muChoices"></div><h3 style="font-size:14px;margin:12px 0 6px">My mix</h3><div id="muMix" style="display:flex;flex-direction:column;gap:6px"></div><h3 style="font-size:14px;margin:12px 0 6px">Library</h3><div id="muList" style="display:flex;flex-direction:column;gap:6px"></div></section>
+<section id="t-music" hidden><select id="muSource" aria-label="Music from"><option value="game">Music from: The game and your tracks</option><option value="system">Music from: Another app (System media)</option></select>
+<div class="card data" id="muMedia" hidden><img id="muArt" alt="Cover" hidden style="width:72px;height:72px;object-fit:contain;float:left;margin-right:10px"><b id="muTitle"></b><div id="muSub"></div></div><div class="card data" id="muNow"></div><div class="grid g3"><button class="act" id="muPrev">Previous</button><button class="act primary" id="muPause"></button><button class="act" id="muNext">Next</button></div>
+<label class="row2" id="muVolumeRow" style="align-items:center;gap:10px"><span style="flex:none">Music volume</span><input type="range" id="muVolume" min="0" max="9" step="1" style="flex:1" aria-describedby="muVolumeText"><span id="muVolumeText" style="flex:none;width:44px;text-align:right"></span></label>
+<p class="note" id="muHelp" hidden></p><p class="note" id="muNote"></p><div id="muSettings"><h2 style="font-size:15px;margin:14px 0 6px">Music settings</h2><div class="grid" id="muChoices"></div><h3 style="font-size:14px;margin:12px 0 6px">My mix</h3><div id="muMix" style="display:flex;flex-direction:column;gap:6px"></div><h3 style="font-size:14px;margin:12px 0 6px">Library</h3><div id="muList" style="display:flex;flex-direction:column;gap:6px"></div></div></section>
 <section id="t-combos" hidden>
 <div class="row2"><button class="act rec" id="cRec" style="flex:none;width:96px"></button><input id="cName" maxlength="60" aria-label="Combo name"><button class="act primary" id="cSave" style="flex:none;width:84px"></button></div>
 <p class="note" id="cNote"></p><div id="cList" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -227,15 +228,29 @@ const MU=[["menuMusic","Menu music",["Game's menu track","Endless lobby music","
 let muHelpAt=null;
 function muHelpShow(el){if(el)muHelpAt=el.closest("[data-help]");const h=$("muHelp");
  if(muHelpAt&&!muHelpAt.isConnected)muHelpAt=$("t-music").querySelector('[data-key="'+CSS.escape(muHelpAt.dataset.key||"")+'"]');
- if(!muHelpAt||!muHelpAt.dataset.help){h.hidden=true;return}
+ if(!muHelpAt||muHelpAt.closest("[hidden]")||!muHelpAt.dataset.help){h.hidden=true;return}
  h.textContent=muHelpAt.dataset.help;(muHelpAt.closest(".grid,.row2")||muHelpAt).after(h);h.hidden=false}
 function muName(id){const t=mu&&mu.tracks.find(t=>t.id==id);return t?t.name+(t.fighter?" theme":""):"The game's own music"}
 async function muLoad(){const r=await api("/api/music");if(r){mu=r;muPaint()}}
 async function muSend(body){const r=await api("/api/music",body);if(r&&!r.ok)$("muNote").textContent="The game did not take that.";muLoad()}
-function muPaint(){$("muNote").before($("muHelp"));const w=mu.place=="battle"?mu.battleWorks:mu.menuWorks,mix=mu.choices.musicMix;
+// System media: another app's music, which the buttons work; the game's own rows are hidden meanwhile.
+function muMedia(){const m=mu.media,b=m.buttons||{},src=$("muSource");src.value=mu.source;src.options[1].disabled=!m.choosable&&mu.source!="system";
+ const sys=mu.source=="system";$("muMedia").hidden=!sys;for(const id of ["muNow","muVolumeRow","muSettings"])$(id).hidden=sys;
+ const why=m.why=="wine"?"Wine and Proton (the Steam Deck) have no Windows media controls, so System media is not available here.":"This Windows has no media controls for other apps (they came with Windows 10 1809), so System media is not available here.";
+ src.dataset.key="source";src.dataset.help=m.service=="unavailable"?why:"System media shows what another app on this PC plays, such as a music app or a browser, and these buttons work it. The game's music pauses meanwhile. Ember never plays or records that app's sound, and none of it goes to other players.";
+ if(!sys)return false;
+ $("muTitle").textContent=m.service=="unavailable"?"System media is not available":!m.session?(m.service=="starting"?"Looking for music in other apps":"Nothing is playing in another app"):(m.title||"Untitled");
+ $("muSub").textContent=m.session?[[m.artist,m.album].filter(x=>x).join(" · "),(m.app?"From "+m.app:"From another app")+" · "+(m.playing?"Playing":"Paused")].filter(x=>x).join("\n"):"";$("muSub").style.whiteSpace="pre-line";
+ const art=$("muArt");art.hidden=m.art==null;if(m.art!=null&&art.dataset.n!=m.art){art.dataset.n=m.art;art.src="/api/music/art?pin="+encodeURIComponent(pin)+"&n="+m.art}
+ $("muPause").textContent=mu.pauseAsks=="pause"?"Pause":"Play";$("muPrev").disabled=!b.previous;$("muNext").disabled=!b.next;$("muPause").disabled=!b[mu.pauseAsks];
+ $("muNote").textContent="";$("muMedia").dataset.key="media";
+ $("muMedia").dataset.help=m.service=="unavailable"?why:m.session?"It plays in the other app, and these buttons work that app. On this PC only.":"Start music in another app on this PC, such as a music app or a browser, and it shows here.";
+ for(const id of ["muPrev","muPause","muNext"]){$(id).dataset.key=id;$(id).dataset.help=$(id).disabled?"The other app does not take this button now.":"Works the other app's music."}
+ muHelpShow();return true}
+function muPaint(){$("muNote").before($("muHelp"));if(muMedia())return;const w=mu.place=="battle"?mu.battleWorks:mu.menuWorks,mix=mu.choices.musicMix;
  $("muNow").textContent="Now playing: "+(mu.title||muName(mu.playing))+(mu.queued!==-1?" · Up next: "+muName(mu.queued):"");
  {const v=$("muVolume");v.disabled=mu.volume<0;if(document.activeElement!==v&&mu.volume>=0)v.value=mu.volume;$("muVolumeText").textContent=mu.volume<0?"":muPercent(+v.value)}
- $("muPause").textContent=mu.paused?"Resume":"Pause";for(const id of ["muPrev","muNext"])$(id).disabled=!w;$("muPause").disabled=!(w&&mu.pauseWorks);
+ $("muPause").textContent=mu.pauseAsks=="play"?"Resume":"Pause";for(const id of ["muPrev","muNext"])$(id).disabled=!w;$("muPause").disabled=!(w&&mu.pauseWorks);
  $("muNote").textContent=!w?"This game version cannot change it.":"";
  const step=mu.place=="battle"?(mu.live?"Changes this battle's music now.":"Chooses the next battle's track. This battle's music stays."):"Changes the menu music now. After the next match the Menu music choice picks again.";
  for(const id of ["muPrev","muPause","muNext"])$(id).dataset.key=id;$("muVolume").closest("label").dataset.key="volume";
@@ -259,7 +274,7 @@ for(const ev of ["focusin","pointerdown"])$("t-music").addEventListener(ev,e=>mu
 // The game's own Options music volume: level 0 is silent, each level above it a tenth more.
 function muPercent(l){return (l<=0?0:(l+1)*10)+"%"}
 $("muVolume").oninput=()=>{$("muVolumeText").textContent=muPercent(+$("muVolume").value)};$("muVolume").onchange=()=>muSend({ask:"volume",level:+$("muVolume").value});
-$("muPrev").onclick=()=>muSend({ask:"previous"});$("muNext").onclick=()=>muSend({ask:"next"});$("muPause").onclick=()=>muSend({ask:mu&&mu.paused?"play":"pause"});
+$("muPrev").onclick=()=>muSend({ask:"previous"});$("muNext").onclick=()=>muSend({ask:"next"});$("muPause").onclick=()=>muSend({ask:mu?mu.pauseAsks:"pause"});$("muSource").onchange=()=>muSend({source:$("muSource").value});
 const section={};
 function show(id){$("t-combos").hidden=$("t-text").hidden=true;for(const [t] of tabs)$("t-"+t).hidden=t!=id;
  for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.id==id);if(id=="frames")loadFrames();clearInterval(camPoll);clearInterval(muPoll);if(id=="camera"){camLoad();camPoll=setInterval(camLoad,300)}if(id=="music"){muLoad();muPoll=setInterval(muLoad,1000)}draw()}

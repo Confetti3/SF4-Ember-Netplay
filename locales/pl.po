@@ -2136,6 +2136,69 @@ msgstr "Testuj zapowiedź"
 msgid "settings.ready_sound_test_detail"
 msgstr "Odtwarza zapowiedź raz z tą głośnością."
 
+msgid "music.source"
+msgstr "Muzyka z"
+
+msgid "music.source.game"
+msgstr "Gra i twoje utwory"
+
+msgid "music.source.system"
+msgstr "Inna aplikacja (multimedia systemu)"
+
+msgid "music.source.detail"
+msgstr "Multimedia systemu pokazują, co gra inna aplikacja na tym PC, na przykład aplikacja muzyczna lub przeglądarka, a te przyciski nią sterują. Muzyka gry jest w tym czasie wstrzymana. Ember nigdy nie odtwarza ani nie nagrywa dźwięku tej aplikacji i nic z niego nie trafia do innych graczy."
+
+msgid "music.play"
+msgstr "Odtwórz"
+
+msgid "music.system.starting"
+msgstr "Szukanie muzyki w innych aplikacjach"
+
+msgid "music.system.nothing"
+msgstr "W innej aplikacji nic nie gra"
+
+msgid "music.system.nothing.detail"
+msgstr "Włącz muzykę w innej aplikacji na tym PC, na przykład w aplikacji muzycznej lub przeglądarce, a pojawi się tutaj."
+
+msgid "music.system.unavailable"
+msgstr "Multimedia systemu są niedostępne"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine i Proton (Steam Deck) nie mają sterowania multimediami Windows, więc multimedia systemu są tu niedostępne."
+
+msgid "music.system.unavailable.windows"
+msgstr "Ten Windows nie ma sterowania multimediami dla innych aplikacji (pojawiło się w Windows 10 1809), więc multimedia systemu są tu niedostępne."
+
+msgid "music.system.untitled"
+msgstr "Bez tytułu"
+
+msgid "music.system.now.detail"
+msgstr "Gra w innej aplikacji, a te przyciski sterują tą aplikacją. Tylko na tym PC."
+
+msgid "music.system.from"
+msgstr "Z: {0}"
+
+msgid "music.system.another_app"
+msgstr "Z innej aplikacji"
+
+msgid "music.system.playing"
+msgstr "Gra"
+
+msgid "music.system.paused"
+msgstr "Wstrzymano"
+
+msgid "music.system.changing"
+msgstr "Zmiana utworu"
+
+msgid "music.system.stopped"
+msgstr "Zatrzymano"
+
+msgid "music.system.button.detail"
+msgstr "Steruje muzyką innej aplikacji."
+
+msgid "music.system.button.off"
+msgstr "Inna aplikacja nie przyjmuje teraz tego przycisku."
+
 msgid "music.title"
 msgstr "Muzyka"
 

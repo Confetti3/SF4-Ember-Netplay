@@ -2136,6 +2136,69 @@ msgstr "Ansage testen"
 msgid "settings.ready_sound_test_detail"
 msgstr "Spielt die Ansage einmal in dieser Lautstärke ab."
 
+msgid "music.source"
+msgstr "Musik von"
+
+msgid "music.source.game"
+msgstr "Das Spiel und deine Titel"
+
+msgid "music.source.system"
+msgstr "Andere App (Systemmedien)"
+
+msgid "music.source.detail"
+msgstr "Systemmedien zeigen, was eine andere App auf diesem PC spielt, etwa eine Musik-App oder ein Browser, und diese Tasten steuern sie. Die Musik des Spiels pausiert so lange. Ember spielt oder nimmt den Ton dieser App nie auf, und nichts davon geht an andere Spieler."
+
+msgid "music.play"
+msgstr "Abspielen"
+
+msgid "music.system.starting"
+msgstr "Suche nach Musik in anderen Apps"
+
+msgid "music.system.nothing"
+msgstr "In keiner anderen App läuft etwas"
+
+msgid "music.system.nothing.detail"
+msgstr "Starte Musik in einer anderen App auf diesem PC, etwa einer Musik-App oder einem Browser, dann erscheint sie hier."
+
+msgid "music.system.unavailable"
+msgstr "Systemmedien sind nicht verfügbar"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine und Proton (das Steam Deck) haben keine Windows-Mediensteuerung, daher sind Systemmedien hier nicht verfügbar."
+
+msgid "music.system.unavailable.windows"
+msgstr "Dieses Windows hat keine Mediensteuerung für andere Apps (sie kam mit Windows 10 1809), daher sind Systemmedien hier nicht verfügbar."
+
+msgid "music.system.untitled"
+msgstr "Ohne Titel"
+
+msgid "music.system.now.detail"
+msgstr "Es läuft in der anderen App, und diese Tasten steuern diese App. Nur auf diesem PC."
+
+msgid "music.system.from"
+msgstr "Von {0}"
+
+msgid "music.system.another_app"
+msgstr "Von einer anderen App"
+
+msgid "music.system.playing"
+msgstr "Läuft"
+
+msgid "music.system.paused"
+msgstr "Pausiert"
+
+msgid "music.system.changing"
+msgstr "Titel wechselt"
+
+msgid "music.system.stopped"
+msgstr "Gestoppt"
+
+msgid "music.system.button.detail"
+msgstr "Steuert die Musik der anderen App."
+
+msgid "music.system.button.off"
+msgstr "Die andere App nimmt diese Taste gerade nicht an."
+
 msgid "music.title"
 msgstr "Musik"
 

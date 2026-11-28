@@ -24,11 +24,15 @@ void Use(const music::Choices& choices);
 // Away from a battle Next, Previous and a track change the menus' music at
 // once (at the main menu, or as the menus load it again). In a battle no
 // rollback peer shares (Training, offline, a replay) they change its track
-// at once; in any other they choose the next battle's track.
+// at once; in any other they choose the next battle's track. With System
+// media as the source, Pause, Play, Next and Previous go to the other app's
+// session instead.
 void Press(music::Button button);
 void PlayNext(const music::PlayNext& next);
 // The game's Options music level, set from the music controls. Game thread.
 void SetVolume(const music::Volume& volume);
+// Where the music comes from: System media only once its service shows it. Game thread.
+void ChooseSource(const music::ChooseSource& choice);
 // Once per runtime tick, on the game thread: a menu change starts at the
 // main menu, a loaded bank plays, and a pause holds. `noPeer`: no rollback
 // peer and no watched match share the battle, so its track can change.

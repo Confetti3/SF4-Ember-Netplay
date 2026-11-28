@@ -75,10 +75,50 @@ void Orders() {
     CHECK(!ReadMusicOrder({{"change", "musicFolder"}, {"value", 0}}, request, error) && !ReadMusicOrder({{"change", 3}}, request, error));
     CHECK(!ReadMusicOrder({{"save", {{"menuMusic", 2}, {"musicFolder", "\\\\host\\share"}}}}, request, error));
 }
+// System media: the source, what the other app plays with the buttons it takes, and why it is not there.
+void SystemMedia() {
+    music::Status status;
+    status.source = music::Source::System;
+    media::Snapshot m;
+    CHECK(MusicJson(status, {}, m)["source"] == "system" && MusicJson(status, {}, m)["media"] == json({{"service", "starting"}, {"why", ""}, {"session", false}, {"choosable", false}}));
+    m.service = media::Service::Unavailable;
+    m.why = media::Why::Wine;
+    CHECK(MusicJson(status, {}, m)["media"] == json({{"service", "unavailable"}, {"why", "wine"}, {"session", false}, {"choosable", false}}));
+    m.service = media::Service::Ready;
+    m.why = media::Why::None;
+    m.now.session = true;
+    m.now.track = {"Player", "A title", "An artist", "An album"};
+    m.now.playback = media::Playback::Playing;
+    m.now.controls.pause = m.now.controls.next = true;
+    const auto read = MusicJson(status, {}, m)["media"];
+    CHECK(read["choosable"] == true && read["session"] == true && read["title"] == "A title" && read["app"] == "Player" && read["playing"] == true && read["art"].is_null());
+    CHECK(read["buttons"] == json({{"play", false}, {"pause", true}, {"next", true}, {"previous", false}}));
+    // The Pause button sends what the game says it is: the other app's state, or the game's own Pause.
+    CHECK(MusicJson(status, {}, m)["pauseAsks"] == "pause");
+    m.now.playback = media::Playback::Paused;
+    CHECK(MusicJson(status, {}, m)["pauseAsks"] == "play");
+    m.now.playback = media::Playback::Playing;
+    music::Status paused;
+    paused.paused = true;
+    CHECK(MusicJson(paused, {}, m)["pauseAsks"] == "play" && MusicJson(music::Status{}, {}, m)["pauseAsks"] == "pause");
+    auto art = std::make_shared<media::Art>();
+    art->width = 1; art->height = 1; art->bgra = {10, 20, 30, 255};
+    m.art = art;
+    m.artSerial = 7;
+    CHECK(MusicJson(status, {}, m)["media"]["art"] == 7);
+    CHECK(MediaArtImage(*art).rgba == std::vector<std::uint8_t>({30, 20, 10, 255}) && MediaArtImage(*art).width == 1);
+    CHECK(MusicJson(music::Status{}, {})["source"] == "game");
+    music::Request request;
+    std::string error;
+    CHECK(ReadMusicOrder({{"source", "system"}}, request, error) && std::get_if<music::ChooseSource>(&request) && std::get_if<music::ChooseSource>(&request)->source == music::Source::System);
+    CHECK(ReadMusicOrder({{"source", "game"}}, request, error) && std::get_if<music::ChooseSource>(&request) && std::get_if<music::ChooseSource>(&request)->source == music::Source::Game);
+    CHECK(!ReadMusicOrder({{"source", "radio"}}, request, error) && !ReadMusicOrder({{"source", 1}}, request, error));
+}
 }
 
 int main() {
     Reads();
     Orders();
+    SystemMedia();
     return 0;
 }

@@ -2136,6 +2136,69 @@ msgstr "Melding testen"
 msgid "settings.ready_sound_test_detail"
 msgstr "Speelt de melding één keer af op dit volume."
 
+msgid "music.source"
+msgstr "Muziek van"
+
+msgid "music.source.game"
+msgstr "De game en je eigen nummers"
+
+msgid "music.source.system"
+msgstr "Een andere app (systeemmedia)"
+
+msgid "music.source.detail"
+msgstr "Systeemmedia toont wat een andere app op deze pc afspeelt, zoals een muziekapp of een browser, en deze knoppen bedienen die. De muziek van de game pauzeert zolang. Ember speelt of neemt het geluid van die app nooit op, en niets ervan gaat naar andere spelers."
+
+msgid "music.play"
+msgstr "Afspelen"
+
+msgid "music.system.starting"
+msgstr "Zoeken naar muziek in andere apps"
+
+msgid "music.system.nothing"
+msgstr "Er speelt niets in een andere app"
+
+msgid "music.system.nothing.detail"
+msgstr "Start muziek in een andere app op deze pc, zoals een muziekapp of een browser, en die verschijnt hier."
+
+msgid "music.system.unavailable"
+msgstr "Systeemmedia is niet beschikbaar"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine en Proton (de Steam Deck) hebben geen mediabediening van Windows, dus systeemmedia is hier niet beschikbaar."
+
+msgid "music.system.unavailable.windows"
+msgstr "Deze Windows heeft geen mediabediening voor andere apps (die kwam met Windows 10 1809), dus systeemmedia is hier niet beschikbaar."
+
+msgid "music.system.untitled"
+msgstr "Zonder titel"
+
+msgid "music.system.now.detail"
+msgstr "Het speelt in de andere app, en deze knoppen bedienen die app. Alleen op deze pc."
+
+msgid "music.system.from"
+msgstr "Van {0}"
+
+msgid "music.system.another_app"
+msgstr "Van een andere app"
+
+msgid "music.system.playing"
+msgstr "Speelt"
+
+msgid "music.system.paused"
+msgstr "Gepauzeerd"
+
+msgid "music.system.changing"
+msgstr "Wisselt van nummer"
+
+msgid "music.system.stopped"
+msgstr "Gestopt"
+
+msgid "music.system.button.detail"
+msgstr "Bedient de muziek van de andere app."
+
+msgid "music.system.button.off"
+msgstr "De andere app neemt deze knop nu niet aan."
+
 msgid "music.title"
 msgstr "Muziek"
 

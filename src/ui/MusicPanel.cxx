@@ -10,6 +10,7 @@
 #include "MenuDialogs.hxx"
 #include "MenuRows.hxx"
 #include "RowId.hxx"
+#include "SystemMediaRows.hxx"
 #include "Theme.hxx"
 #include "TrainingPanel.hxx"
 #include "V2.hxx"
@@ -18,6 +19,8 @@
 namespace sf4e { namespace ui {
 namespace {
 GameMenu musicMenu;
+// The frame a music screen was last drawn.
+int shownFrame = -10;
 
 const char* const MatchLabels[] = {"music.match.stage", "music.match.yours", "music.match.opponents", "music.mix", "music.match.random"};
 const char* const RematchLabels[] = {"music.rematch.new", "music.rematch.same"};
@@ -46,6 +49,8 @@ const std::pair<const char*, music::Setting> SettingRows[] = {{"music-menu", mus
 }
 
 MenuNavigation& MusicNavigation() { return musicMenu.navigation; }
+void NoteMusicShown() { shownFrame = ImGui::GetFrameCount(); }
+bool MusicShownLately() { return ImGui::GetFrameCount() - shownFrame <= 1; }
 
 std::string MusicTrackName(const music::Status& s, const music::TrackId& id) {
     if (id.IsOwn()) {
@@ -57,19 +62,30 @@ std::string MusicTrackName(const music::Status& s, const music::TrackId& id) {
     return track->kind == music::TrackKind::Fighter ? loc::Tf("music.fighter_theme", track->name) : std::string(track->name);
 }
 
-std::vector<MenuEntry> MusicControlRows(const MusicView& v) {
+const MenuEntry* MusicControls::Row(const std::string& id) const {
+    for (const auto& row : rows) if (row.id == id) return &row;
+    return nullptr;
+}
+
+MusicControls MusicControlsOf(const MusicView& v) {
     const auto& s = v.status;
-    std::vector<MenuEntry> rows;
+    MusicControls controls;
+    controls.pause = music::PauseAsk(s, v.media ? *v.media : media::Snapshot());
+    if (s.source == music::Source::System) { AddSystemMediaControls(v, controls); return controls; }
+    auto& rows = controls.rows;
     const bool battle = s.place == music::Place::Battle;
     const bool works = battle ? s.battleWorks : s.menuWorks;
     rows.push_back(InfoRow("now", loc::T("music.now_playing"), MusicTrackName(s, s.playing),
         s.playing.IsOwn() ? loc::T("music.from_folder")
             : loc::T(battle ? "music.now_playing.battle" : s.place == music::Place::Menu ? "music.now_playing.menu" : "music.now_playing.elsewhere")));
+    controls.playing = MusicTrackName(s, s.playing);
+    controls.pointed = rows.back().detail.substr(0, rows.back().detail.find('\n'));
+    controls.line = s.queued != music::TrackId() ? std::string(loc::T("music.up_next")) + "  " + MusicTrackName(s, s.queued) : controls.pointed;
     const char* step = !works ? loc::T("music.unavailable") : !battle ? loc::T("music.step.menu")
         : s.live ? loc::T("music.step.live") : loc::T("music.step.battle");
     rows.push_back(Row("previous", loc::T("music.previous"), step, works));
     const bool pauses = works && s.pauseWorks;
-    rows.push_back(Row("pause", loc::T(s.paused ? "music.resume" : "music.pause"), loc::T(pauses ? "music.pause.detail" : "music.unavailable"), pauses));
+    rows.push_back(Row("pause", loc::T(controls.pause == music::Button::Play ? "music.resume" : "music.pause"), loc::T(pauses ? "music.pause.detail" : "music.unavailable"), pauses));
     rows.push_back(Row("next", loc::T("music.next"), step, works));
     if (s.queued != music::TrackId()) rows.push_back(InfoRow("queued", loc::T("music.up_next"), MusicTrackName(s, s.queued), loc::T("music.up_next.detail")));
     // The game's own Options music volume, Left and Right a level, Select every level.
@@ -79,11 +95,14 @@ std::vector<MenuEntry> MusicControlRows(const MusicView& v) {
     rows.push_back(Value("volume", loc::T("music.volume"), volume ? levels[static_cast<std::size_t>(s.volume)] : std::string(),
         loc::T(volume ? "music.volume.detail" : "music.unavailable"), volume));
     OfferSteps(rows.back(), levels);
-    return rows;
+    return controls;
 }
+std::vector<MenuEntry> MusicControlRows(const MusicView& v) { return MusicControlsOf(v).rows; }
 
 std::vector<MenuEntry> MusicPageRows(const MusicView& v) {
-    auto rows = MusicControlRows(v);
+    std::vector<MenuEntry> rows{MusicSourceRow(v)};
+    for (auto& row : MusicControlRows(v)) rows.push_back(std::move(row));
+    if (v.status.source == music::Source::System) return rows;
     // The pages of tracks, to play one next or change My mix.
     rows.push_back(Row("music-library", loc::T("music.library"), loc::T("music.library.open"), !v.status.installed.empty()));
     rows.back().opens = true;
@@ -157,7 +176,13 @@ bool MusicAct(const MusicView& v, const MusicSend& send, const MenuAction& a, Me
         return true;
     }
     if (a.kind == MenuAction::Activate && (a.id == "previous" || a.id == "next" || a.id == "pause")) {
-        sent(a.id == "previous" ? music::Button::Previous : a.id == "next" ? music::Button::Next : v.status.paused ? music::Button::Play : music::Button::Pause);
+        sent(a.id == "previous" ? music::Button::Previous : a.id == "next" ? music::Button::Next : MusicControlsOf(v).pause);
+        return true;
+    }
+    if (a.kind == MenuAction::Adjust && a.id == "source") {
+        if (!MusicSourceRow(v).adjustable) return true;
+        const auto source = static_cast<music::Source>(Stepped(static_cast<int>(v.status.source), a.delta, static_cast<int>(music::Source::System)));
+        if (source != v.status.source) sent(music::ChooseSource{source});
         return true;
     }
     if (a.kind == MenuAction::Adjust && a.id == "volume") {
@@ -192,55 +217,61 @@ bool MusicAct(const MusicView& v, const MusicSend& send, const MenuAction& a, Me
 }
 
 bool DrawMusicSection(const PanelMusic& m) {
+    NoteMusicShown();
     const auto& s = m.view.status;
     const auto& c = v2::Colors();
-    const bool battle = s.place == music::Place::Battle;
-    const bool works = battle ? s.battleWorks : s.menuWorks, pauses = works && s.pauseWorks;
     const auto act = [&](MenuAction::Kind kind, const char* id, int delta) {
         MenuAction a;
         a.kind = kind; a.id = id; a.delta = delta;
         MusicAct(m.view, m.send, a, musicMenu.navigation);
     };
-    const auto rows = MusicControlRows(m.view);
+    const auto controls = MusicControlsOf(m.view);
     const auto detailOf = [&](const char* id) {
-        for (const auto& row : rows) if (row.id == id) return row.detail.substr(0, row.detail.find('\n'));
-        return std::string();
+        const auto* row = controls.Row(id);
+        return row ? row->detail.substr(0, row->detail.find('\n')) : std::string();
     };
-    std::string detail = s.queued != music::TrackId() ? std::string(loc::T("music.up_next")) + "  " + MusicTrackName(s, s.queued) : detailOf("now");
+    std::string detail = controls.line;
     const auto hovered = [&](const char* id) { if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) detail = detailOf(id); };
     ImGui::PushID("music");
     ImGui::PushStyleColor(ImGuiCol_Text, c.accent);
     ImGui::TextUnformatted(loc::T("music.title"));
     ImGui::PopStyleColor();
     ImGui::SameLine();
-    ImGui::TextUnformatted(MusicTrackName(s, s.playing).c_str());
-    hovered("now");
+    if (controls.playingUserText) NoteUserText(controls.playing);
+    ImGui::TextUnformatted(FitLabel(controls.playing, ImGui::GetContentRegionAvail().x).c_str());
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) detail = controls.pointed;
     // Previous, Pause or Resume, Next on one line: each as wide as its label, the room left shared out,
     // or all narrower alike where the line is too short for them.
-    const struct { const char* id; const char* label; bool on; } buttons[] = {
-        {"previous", loc::T("music.previous_short"), works}, {"pause", loc::T(s.paused ? "music.resume" : "music.pause"), pauses}, {"next", loc::T("music.next_short"), works}};
+    const auto* pause = controls.Row("pause");
+    const auto on = [&](const char* id) { const auto* row = controls.Row(id); return row && row->enabled; };
+    const struct { const char* id; std::string label; bool on; } buttons[] = {
+        {"previous", loc::T("music.previous_short"), on("previous")},
+        {"pause", pause ? pause->label : std::string(), on("pause")},
+        {"next", loc::T("music.next_short"), on("next")}};
     const float gaps = 2 * ImGui::GetStyle().ItemSpacing.x, room = ImGui::GetContentRegionAvail().x - gaps;
     float widths[3], used = 0;
-    for (int i = 0; i < 3; ++i) used += widths[i] = ImGui::CalcTextSize(buttons[i].label).x + 2 * ImGui::GetStyle().FramePadding.x;
+    for (int i = 0; i < 3; ++i) used += widths[i] = ImGui::CalcTextSize(buttons[i].label.c_str()).x + 2 * ImGui::GetStyle().FramePadding.x;
     const float spare = (std::max)(0.f, room - used) / 3, fit = used > room ? room / used : 1;
     for (int i = 0; i < 3; ++i) {
         if (i) ImGui::SameLine();
         ImGui::BeginDisabled(!buttons[i].on);
-        if (ImGui::Button((std::string(buttons[i].label) + "##" + buttons[i].id).c_str(), ImVec2(widths[i] * fit + spare, 0))) act(MenuAction::Activate, buttons[i].id, 0);
+        if (ImGui::Button((buttons[i].label + "##" + buttons[i].id).c_str(), ImVec2(widths[i] * fit + spare, 0))) act(MenuAction::Activate, buttons[i].id, 0);
         ImGui::EndDisabled();
         hovered(buttons[i].id);
     }
-    // The game's own Options music volume, as a share of full volume.
-    ImGui::TextUnformatted(loc::T("music.volume"));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(-1);
-    ImGui::BeginDisabled(s.volume < 0);
-    int level = (std::max)(0, s.volume);
-    const std::string percent = s.volume < 0 ? std::string() : std::to_string(music::LevelPercent(level)) + "%%";
-    if (ImGui::SliderInt("##volume", &level, 0, music::TopVolumeLevel, percent.c_str(), ImGuiSliderFlags_AlwaysClamp) && s.volume >= 0 && level != s.volume)
-        act(MenuAction::Adjust, "volume", level - s.volume);
-    ImGui::EndDisabled();
-    hovered("volume");
+    // The game's own Options music volume, as a share of full volume, where the controls have it.
+    if (controls.Row("volume")) {
+        ImGui::TextUnformatted(loc::T("music.volume"));
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(-1);
+        ImGui::BeginDisabled(s.volume < 0);
+        int level = (std::max)(0, s.volume);
+        const std::string percent = s.volume < 0 ? std::string() : std::to_string(music::LevelPercent(level)) + "%%";
+        if (ImGui::SliderInt("##volume", &level, 0, music::TopVolumeLevel, percent.c_str(), ImGuiSliderFlags_AlwaysClamp) && s.volume >= 0 && level != s.volume)
+            act(MenuAction::Adjust, "volume", level - s.volume);
+        ImGui::EndDisabled();
+        hovered("volume");
+    }
     const bool settings = ImGui::Button(loc::T("music.settings"), ImVec2(-1, 0));
     if (ImGui::IsItemHovered()) detail = loc::T("music.settings.detail");
     // The description of what the pointer is on, on one line.
@@ -252,6 +283,7 @@ bool DrawMusicSection(const PanelMusic& m) {
 }
 
 bool DrawMusicSettings(const PanelMusic& m) {
+    NoteMusicShown();
     auto& nav = musicMenu.navigation;
     MenuAction a;
     // The F6 panel's window, so Music settings is the same window everywhere.
@@ -265,7 +297,8 @@ bool DrawMusicSettings(const PanelMusic& m) {
         musicMenu.tabs.clear();
         musicMenu.tab = -1;
         a = musicMenu.Draw(loc::T(screen == MusicMixScreen ? "music.mix" : screen == MusicLibraryScreen ? "music.library" : "music.settings"),
-            MusicRowsOf(m.view, screen), "", {}, 1, {}, GameMenu::Body{}, true);
+            MusicRowsOf(m.view, screen), "", {}, 1, [&m](const MenuEntry& row, ImVec2 min, ImVec2 max) { return DrawSystemMediaCard(m.view, row, min, max); },
+            GameMenu::Body{}, true);
     }
     EndLabWindow();
     if (a.kind == MenuAction::Close) { nav.Home(); return true; }

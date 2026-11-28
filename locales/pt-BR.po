@@ -2136,6 +2136,69 @@ msgstr "Testar aviso"
 msgid "settings.ready_sound_test_detail"
 msgstr "Toca o aviso uma vez neste volume."
 
+msgid "music.source"
+msgstr "Música de"
+
+msgid "music.source.game"
+msgstr "O jogo e suas faixas"
+
+msgid "music.source.system"
+msgstr "Outro app (mídia do sistema)"
+
+msgid "music.source.detail"
+msgstr "Mídia do sistema mostra o que outro app neste PC está tocando, como um app de música ou um navegador, e estes botões o controlam. Enquanto isso, a música do jogo fica pausada. O Ember nunca toca nem grava o som desse app, e nada dele vai para outros jogadores."
+
+msgid "music.play"
+msgstr "Tocar"
+
+msgid "music.system.starting"
+msgstr "Procurando música em outros apps"
+
+msgid "music.system.nothing"
+msgstr "Nada está tocando em outro app"
+
+msgid "music.system.nothing.detail"
+msgstr "Toque música em outro app deste PC, como um app de música ou um navegador, e ela aparece aqui."
+
+msgid "music.system.unavailable"
+msgstr "Mídia do sistema não está disponível"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine e Proton (o Steam Deck) não têm os controles de mídia do Windows, então Mídia do sistema não está disponível aqui."
+
+msgid "music.system.unavailable.windows"
+msgstr "Este Windows não tem controles de mídia para outros apps (eles vieram com o Windows 10 1809), então Mídia do sistema não está disponível aqui."
+
+msgid "music.system.untitled"
+msgstr "Sem título"
+
+msgid "music.system.now.detail"
+msgstr "Toca no outro app, e estes botões controlam esse app. Só neste PC."
+
+msgid "music.system.from"
+msgstr "De {0}"
+
+msgid "music.system.another_app"
+msgstr "De outro app"
+
+msgid "music.system.playing"
+msgstr "Tocando"
+
+msgid "music.system.paused"
+msgstr "Pausado"
+
+msgid "music.system.changing"
+msgstr "Trocando de faixa"
+
+msgid "music.system.stopped"
+msgstr "Parado"
+
+msgid "music.system.button.detail"
+msgstr "Controla a música do outro app."
+
+msgid "music.system.button.off"
+msgstr "O outro app não aceita este botão agora."
+
 msgid "music.title"
 msgstr "Música"
 

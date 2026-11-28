@@ -3,14 +3,17 @@
 // Over a replay its Video editor button brings the timeline, under the panel. All of it stays on screen, at both sizes.
 // The music section: inside the camera's panel over Training, alone at the menus, driven by the pointer. Its Music
 // settings opens their own window at the menus (the pad drives it, Back closes it, the shell comes back when they
-// were opened from it) and the F6 panel's Music tab over Training.
+// were opened from it) and the F6 panel's Music tab over Training. With System media the section and the settings
+// work the other app.
 #include "ui_render_support.hxx"
 #include "../ui/CameraPanel.hxx"
+#include "../ui/SystemMediaRows.hxx"
 #include "../ui/TrainingPanel.hxx"
 #include "../common/TrainingPad.hxx"
 #include "../ui/OverlayPresentation.hxx"
 #include <imgui.h>
 #include <map>
+#include <memory>
 namespace {
 // Stands for Ember's menu: a window over the whole screen that takes the front each frame, as a click on it does.
 void DrawShellCover() {
@@ -82,6 +85,9 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     status.pauseWorks=false;
     Require(!controls("pause").enabled&&controls("next").enabled,"Pause was offered without the game's pause");
     status.pauseWorks=true;
+    status.paused=true;
+    Require(MusicControlsOf(music.view).pause==sf4e::music::Button::Play&&controls("pause").label==loc::T("music.resume"),"Pause while paused did not ask to resume");
+    status.paused=false;
     Require(controls("volume").enabled&&controls("volume").value=="50%"&&controls("volume").choices.size()==10,"The music volume row does not show the game's level");
     // In a battle Next and Previous say whether they change its track now or the next battle's.
     status.place=sf4e::music::Place::Battle;
@@ -136,6 +142,57 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     Require(WindowDrawn("MusicSettings")&&MusicNavigation().Screen()!=MusicLibraryScreen,"Back in the Library did not go back to Music settings");
     pad(sf4e::ui::MenuInput::Back);
     Require(!WindowDrawn("MusicSettings")&&WindowDrawn("##musicpanel"),"Back did not close Music settings");
+    // System media: the section's line is the other app's track and its buttons work that app, each only while
+    // that app takes it; Music settings starts with where the music comes from and shows only that app's rows.
+    {
+        // Before the service shows System media it is not offered; the game's music stays the source.
+        Require(!row(MusicPageRows(music.view),"source").adjustable&&row(MusicPageRows(music.view),"source").choices.empty(),
+                "System media was offered before its service was ready");
+        auto media=std::make_shared<sf4e::media::Snapshot>();
+        media->service=sf4e::media::Service::Ready;
+        media->now.session=true;media->now.track={"Player","A title","An artist","An album"};
+        media->now.playback=sf4e::media::Playback::Playing;media->now.controls.pause=media->now.controls.next=true;
+        music.view.media=media;status.source=sf4e::music::Source::System;
+        const auto rows=MusicControlRows(music.view);
+        Require(rows.size()==4&&row(rows,"now").label=="A title"&&!row(rows,"previous").enabled&&row(rows,"pause").enabled&&
+                row(rows,"pause").label==loc::T("music.pause")&&row(rows,"next").enabled&&row(rows,"volume").id.empty(),
+                "The System media controls did not follow what the other app takes");
+        const auto line=MusicControlsOf(music.view).line;
+        Require(line.find("An artist")==0&&line.find("Player")!=std::string::npos&&MusicControlsOf(music.view).playing=="A title",
+                "The section's line did not name the artist and the app");
+        Require(MusicControlsOf(music.view).pause==sf4e::music::Button::Pause,"The other app's Pause did not send Pause");
+        const auto page=MusicPageRows(music.view);
+        Require(page.size()==5&&page[0].id=="source"&&page[0].value==loc::T("music.source.system")&&row(page,"music-library").id.empty()&&
+                row(page,"music-match").id.empty(),"Music settings with System media showed the game's rows");
+        draw("music-panel-system",0,2);
+        Require(MusicShownLately(),"The music section did not count as shown");
+        Require(click("##musicpanel",std::string(loc::T("music.next_short"))+"##next")&&std::get_if<sf4e::music::Button>(&asked.back())&&*std::get_if<sf4e::music::Button>(&asked.back())==sf4e::music::Button::Next,
+                "The section's Next did not go to the other app");
+        Require(click("##musicpanel",std::string(loc::T("music.pause"))+"##pause")&&std::get_if<sf4e::music::Button>(&asked.back())&&*std::get_if<sf4e::music::Button>(&asked.back())==sf4e::music::Button::Pause,
+                "The section's Pause did not pause the other app");
+        // Music settings: the card with the cover's room, and Left on the source goes back to the game's music.
+        ShowMusicSettings("test");
+        heights.clear();
+        SetMenuCardProbe([&](const char* id,ImVec2 min,ImVec2 max){heights[id]=max.y-min.y;});
+        draw("music-settings-system",0,2);
+        SetMenuCardProbe({});
+        Require(heights.count("now")&&heights["now"]>heights["source"],"The System media card had no room for its cover");
+        MusicNavigation().Focus("source",page);
+        pad(sf4e::ui::MenuInput::Left);
+        Require(std::get_if<sf4e::music::ChooseSource>(&asked.back())&&std::get_if<sf4e::music::ChooseSource>(&asked.back())->source==sf4e::music::Source::Game,"Left on the source did not go back to the game's music");
+        pad(sf4e::ui::MenuInput::Back);
+        Require(!WindowDrawn("MusicSettings"),"Back did not close Music settings over System media");
+        // Nothing playing reads so with every button off, and unavailable says why.
+        media->now=sf4e::media::Reading{};
+        const auto idle=MusicControlRows(music.view);
+        Require(idle.size()==4&&idle[0].label==loc::T("music.system.nothing")&&!idle[1].enabled&&!idle[2].enabled&&!idle[3].enabled,
+                "Nothing playing in another app did not read so");
+        media->service=sf4e::media::Service::Unavailable;media->why=sf4e::media::Why::Wine;
+        Require(MusicControlRows(music.view)[0].label==loc::T("music.system.unavailable")&&
+                MusicPageRows(music.view)[0].detail==loc::T("music.system.unavailable.wine"),"Unavailable System media did not say why");
+        status.source=sf4e::music::Source::Game;music.view.media={};
+        draw(nullptr,0,1);
+    }
     press();draw(nullptr,0,1);
     // With Ember's menu shown, which takes the front: F12 opens the section over it every time, not only the first.
     shell.Update(sf4e::input::MenuContext::MainMenu,sf4e::netplay::MatchState::None,false,true);shell.Open("test");cover=true;
