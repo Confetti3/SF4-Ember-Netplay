@@ -837,6 +837,9 @@ msgstr "리플레이"
 msgid "home.replays_detail"
 msgstr "저장한 대전입니다. 시청하거나 게임에 추가하거나 입력을 확인하세요."
 
+msgid "home.music"
+msgstr "음악"
+
 msgid "replays.title"
 msgstr "리플레이"
 

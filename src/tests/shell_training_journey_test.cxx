@@ -34,6 +34,10 @@ void TrainingSettingsAndHome() {
  h.Screen("tab-interface/sounds");
  h.actions.clear();h.Choose("music-settings");
  Check(!h.actions.empty()&&std::holds_alternative<ui::OpenMusicSettings>(h.actions.back()),"Music settings did not ask the overlay to open them");
+ // Y on Home opens them too, for the pad (F12 is a key a Steam Deck has not got).
+ h.shell.Navigation().Home();h.Frame();
+ h.actions.clear();h.Press(MenuInput::Options);
+ Check(!h.actions.empty()&&std::holds_alternative<ui::OpenMusicSettings>(h.actions.back()),"Y on Home did not ask the overlay to open the music settings");
  // The menus theme is off without themes. Right picks the first and saves it,
  // and its panel lists the game's own and the themes side by side.
  h.Screen("tab-interface/game-themes");

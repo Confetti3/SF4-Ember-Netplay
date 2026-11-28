@@ -837,6 +837,9 @@ msgstr "リプレイ"
 msgid "home.replays_detail"
 msgstr "保存した対戦です。再生、ゲームへの追加、入力の確認ができます。"
 
+msgid "home.music"
+msgstr "音楽"
+
 msgid "replays.title"
 msgstr "リプレイ"
 

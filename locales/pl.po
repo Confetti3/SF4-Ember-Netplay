@@ -837,6 +837,9 @@ msgstr "Powtórki"
 msgid "home.replays_detail"
 msgstr "Twoje zapisane mecze. Oglądaj je, dodawaj do gry lub czytaj ich wejścia."
 
+msgid "home.music"
+msgstr "Muzyka"
+
 msgid "replays.title"
 msgstr "Powtórki"
 

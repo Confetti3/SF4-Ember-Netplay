@@ -838,6 +838,9 @@ msgstr "Replays"
 msgid "home.replays_detail"
 msgstr "Your saved matches. Watch them, add them to the game or read their inputs."
 
+msgid "home.music"
+msgstr "Music"
+
 msgid "replays.title"
 msgstr "Replays"
 

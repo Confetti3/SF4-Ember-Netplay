@@ -837,6 +837,9 @@ msgstr "Записи"
 msgid "home.replays_detail"
 msgstr "Ваши сохранённые матчи. Смотрите их, добавляйте в игру или изучайте ввод."
 
+msgid "home.music"
+msgstr "Музыка"
+
 msgid "replays.title"
 msgstr "Записи"
 

@@ -837,6 +837,9 @@ msgstr "回放"
 msgid "home.replays_detail"
 msgstr "你保存的对战。可以观看、添加到游戏或查看输入。"
 
+msgid "home.music"
+msgstr "音乐"
+
 msgid "replays.title"
 msgstr "回放"
 

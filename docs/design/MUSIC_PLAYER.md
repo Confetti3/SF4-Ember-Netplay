@@ -107,8 +107,9 @@ read their answers.
   because the F6 panel is the lab's and runs only in Training. While that
   window shows, the pad drives it alone, the Training controls stay shut and
   the replay keys stay off (`PanelFrame::MusicSettings`). Settings >
-  Interface > Sounds has one row, Music settings, which opens them the same
-  way (`ui::ShowMusicSettings`): Ember's menu hides, and comes back when that
+  Interface > Sounds has one row, Music settings, and Y on Home (outside a
+  room, for the pad: a Steam Deck has no F12). Both open them the same way
+  (`ui::ShowMusicSettings`): Ember's menu hides, and comes back when that
   window closes. The two pages of tracks (`MusicTrackRows`) are the Library,
   every track this PC has, and My mix, its tracks in order with its files
   the folder lost; Select on a track plays it next (at once away from a
@@ -221,8 +222,8 @@ on.
   but an online match you play. Their Music settings button opens the
   Training lab's Music tab (F6) in Training, or the same pages elsewhere:
   Menu music, Match music, Rematch, Stage mods' music, the Music folder, the
-  Library and My mix. Settings > Interface > Sounds > Music settings opens
-  them too.
+  Library and My mix. Y on Home (outside a room) and Settings > Interface >
+  Sounds > Music settings open them too, with the controller.
 - Your own MP3s: put them in Ember's Music folder (or pick another folder in
   Music settings) and they play at the menus and in battles
   from My mix, Menu music and Match music, on this PC only.

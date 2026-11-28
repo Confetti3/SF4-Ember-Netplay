@@ -837,6 +837,9 @@ msgstr "Záznamy"
 msgid "home.replays_detail"
 msgstr "Tvé uložené zápasy. Přehraj je, přidej do hry nebo si přečti jejich vstupy."
 
+msgid "home.music"
+msgstr "Hudba"
+
 msgid "replays.title"
 msgstr "Záznamy"
 

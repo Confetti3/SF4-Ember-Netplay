@@ -837,6 +837,9 @@ msgstr "Replays"
 msgid "home.replays_detail"
 msgstr "Je opgeslagen wedstrijden. Bekijk ze, voeg ze toe aan het spel of lees hun invoer."
 
+msgid "home.music"
+msgstr "Muziek"
+
 msgid "replays.title"
 msgstr "Replays"
 
