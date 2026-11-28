@@ -134,8 +134,10 @@ async fn reported_games_count_once_and_settle_into_a_badge() {
     }
     let settled = badge(&bridge, &first, &room_id, true).await;
     assert_eq!(settled["settled"], true, "{settled}");
+    // The start is inside B (band 5), and the first game above was a win,
+    // so an even record since settles in B or just past its top edge.
     assert!(
-        (4..=5).contains(&settled["band"].as_u64().unwrap()),
+        (5..=6).contains(&settled["band"].as_u64().unwrap()),
         "{settled}"
     );
     // A build that does not ask gets the ticket it always got.
