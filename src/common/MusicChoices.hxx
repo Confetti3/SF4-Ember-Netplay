@@ -33,7 +33,8 @@ constexpr SettingInfo Settings[] = {
     {Setting::Rematch, "rematchMusic", static_cast<int>(Rematch::SameTrack)},
     {Setting::Mods, "stageModMusic", static_cast<int>(ModMusic::Game)},
 };
-static_assert(Settings[1].setting == Setting::Match && Settings[3].setting == Setting::Mods, "Settings follows Setting's order");
+static_assert(sizeof(Settings) / sizeof(Settings[0]) == 4 && Settings[0].setting == Setting::Menu && Settings[1].setting == Setting::Match &&
+    Settings[2].setting == Setting::Rematch && Settings[3].setting == Setting::Mods, "Settings follows Setting's order");
 // My mix, saved and named by the phone as one more choice.
 constexpr const char* MixKey = "musicMix";
 
