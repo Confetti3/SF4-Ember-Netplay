@@ -230,9 +230,14 @@ std::vector<MenuEntry> ReplaysPanel::Rows(const ShellView& v,const std::string& 
   title=loc::T("replays.title");
   if(const Set* set=FindSet(sets_,setShown_)){
    title=SetLabel(*set);
-   const MenuChoice all=NeedsMenu("set-watch-all",loc::T("replays.watch_set"),loc::T("replays.watch_set_detail"),idle,r.ready);
-   rows.push_back(Row(all.id,all.label,all.detail,all.enabled));
-   for(const auto* game:set->games)rows.push_back(ReplayRow(v,*game,idle,true));
+   rows.push_back(ChoiceRow(NeedsMenu("set-watch-all",loc::T("replays.watch_set"),loc::T("replays.watch_set_detail"),idle,r.ready)));
+   for(const auto* game:set->games){
+    // A game here watches the set from it on, ahead of watching it alone.
+    MenuEntry row=ReplayRow(v,*game,idle);
+    row.choices.insert(row.choices.begin(),NeedsMenu("set-from",loc::T("replays.watch_from"),loc::T("replays.watch_from_detail"),idle,r.ready));
+    if(row.chosen=="watch")row.chosen="set-from";
+    rows.push_back(std::move(row));
+   }
   }
  }else{
   title=loc::T("replays.title");
@@ -276,7 +281,7 @@ std::vector<MenuEntry> ReplaysPanel::Rows(const ShellView& v,const std::string& 
  return rows;
 }
 // A replay's row, on Replays and on its set's own screen.
-MenuEntry ReplaysPanel::ReplayRow(const ShellView& v,const platform::replays::ArchivedReplay& replay,bool idle,bool inSet) const {
+MenuEntry ReplaysPanel::ReplayRow(const ShellView& v,const platform::replays::ArchivedReplay& replay,bool idle) const {
  const auto& r=v.replays;
  MenuEntry row=Row("replay:"+PathOf(replay),ReplayRowLabel(replay.label,replay.names,replay.fighters),loc::T(r.ready?"replays.row_detail":"replays.not_ready"));
  // The label carries the players' own names, the portraits their fighters. The value says what Ember knows about it.
@@ -298,8 +303,7 @@ MenuEntry ReplaysPanel::ReplayRow(const ShellView& v,const platform::replays::Ar
   {"show-folder",loc::T("replays.show_folder"),loc::T("replays.show_folder_detail"),!v.services.pending}};
  for(auto& find:FindChoices(replay.names))row.choices.push_back(std::move(find));
  for(auto& card:CardChoices(replay.names))row.choices.push_back(std::move(card));
- if(inSet)row.choices.insert(row.choices.begin(),NeedsMenu("set-from",loc::T("replays.watch_from"),loc::T("replays.watch_from_detail"),idle,r.ready));
- row.chosen=!r.ready?"inputs":!idle?"add":inSet?"set-from":"watch";
+ row.chosen=!r.ready?"inputs":idle?"watch":"add";
  return row;
 }
 // The Inputs and stats screen: the replay's own label and length, for each
@@ -373,6 +377,11 @@ void ReplaysPanel::QueueSet(const ShellView& v,const Set& set,bool exporting,std
 void ReplaysPanel::StartNext(const ShellView& v,const Submit& submit,std::string& error) {
  if(queue_.Ready(v)&&!submit(queue_.Start(v)))error=loc::T("error.queue_failed");
 }
+void ReplaysPanel::WatchSet(const ShellView& v,const Set& set,std::size_t from,const Submit& submit,std::string& error) {
+ if(!v.replays.ready)return;
+ QueueSet(v,set,false,from);
+ StartNext(v,submit,error);
+}
 void ReplaysPanel::Watch(const ShellView& v,const std::string& path,bool meter,const Submit& submit,std::string& error) {
  commands::Replay r;r.generation=v.session.generation;r.replay={replay::Mode::Watch,path,WatchCaptionOf(v,path)};r.replay.meter=meter;
  if(!submit(std::move(r)))error=loc::T("error.queue_failed");
@@ -390,7 +399,7 @@ bool ReplaysPanel::Activate(const MenuAction& a,const ShellView& v,const netplay
  // Any other request from these screens takes the status line back from Show in folder.
  if(a.id=="cap-generate"||a.id=="export-cancel"||a.id=="replay-log")folderAsked_=setAsked_=importAsked_=false;
  if(a.id=="set-watch-all"){
-  if(const Set* set=FindSet(sets_,setShown_);set&&v.replays.ready){QueueSet(v,*set,false);StartNext(v,submit,error);}
+  if(const Set* set=FindSet(sets_,setShown_))WatchSet(v,*set,0,submit,error);
   return true;
  }
  if(a.id=="set-next"){
@@ -467,10 +476,9 @@ void ReplaysPanel::Choose(const MenuAction& a,const ShellView& v,const netplay::
     // The first game's caption now; each next one from the Next video row on Replays.
     QueueSet(v,set,true);
     NextVideo(v,saved,nav);
-   }else if(a.text=="set-watch"&&v.replays.ready){
+   }else if(a.text=="set-watch"){
     // The first game now; each next one from the Next game row on Replays, where the log comes back to.
-    QueueSet(v,set,false);
-    StartNext(v,submit,error);
+    WatchSet(v,set,0,submit,error);
    }
   }
   return;
@@ -493,11 +501,11 @@ void ReplaysPanel::Choose(const MenuAction& a,const ShellView& v,const netplay::
  }else if(a.text=="export"){
   // The caption is set up first; Generate on that screen sends the export.
   if(const auto* shown=Find(v,path)){OpenExport(v,saved,*shown);nav.Push("replay-export");}
- }else if(v.replays.ready&&a.text=="set-from"){
+ }else if(a.text=="set-from"){
   // The set screen's game: it now, then the set's later games from the Next game row.
   if(const Set* set=FindSet(sets_,setShown_)){
    const auto at=std::find_if(set->games.begin(),set->games.end(),[&](const Replay* game){return PathOf(*game)==path;});
-   if(at!=set->games.end()){QueueSet(v,*set,false,static_cast<std::size_t>(at-set->games.begin()));StartNext(v,submit,error);}
+   if(at!=set->games.end())WatchSet(v,*set,static_cast<std::size_t>(at-set->games.begin()),submit,error);
   }
  }else if(v.replays.ready&&(a.text=="watch"||a.text=="watch-meter")){Watch(v,path,a.text=="watch-meter",submit,error);
  }else if(v.replays.ready){

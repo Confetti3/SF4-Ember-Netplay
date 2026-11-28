@@ -92,8 +92,6 @@ std::string EntryLabel(const Entry& entry, int lead) {
     if (score) return SideName(first, lead) + " " + std::to_string((*score)[lead]) + "-" + std::to_string((*score)[1 - lead]) + " " + SideName(first, 1 - lead);
     return loc::Tf("replays.fighters", SideName(first, lead), SideName(first, 1 - lead));
 }
-// A plain row that does what a NeedsMenu choice does: its id, words, and whether it can be done now.
-MenuEntry ChoiceRow(MenuChoice choice) { return Row(std::move(choice.id), std::move(choice.label), std::move(choice.detail), choice.enabled); }
 // A game's fighter, or -1 for one this build has no card of.
 int KnownFighter(int fighter) { return selection::FindFighter(fighter) ? fighter : -1; }
 constexpr const char* kGamePrefix = "archive-game:";

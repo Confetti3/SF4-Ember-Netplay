@@ -65,6 +65,10 @@ inline MenuChoice NeedsMenu(std::string id,std::string label,std::string detail,
     const bool open=idle&&menu;
     return {std::move(id),std::move(label),open?std::move(detail):std::string(loc::T(idle?"replays.not_ready":"replays.open_log_room")),open};
 }
+// A plain row that does what a choice does: its id, words, and whether it can be done now.
+inline MenuEntry ChoiceRow(MenuChoice choice) {
+    return Row(std::move(choice.id),std::move(choice.label),std::move(choice.detail),choice.enabled);
+}
 // A row's primary action is the first choice it lists: Watch on a replay or a set.
 // Its detail pane's big button takes it (DrawPrimaryChoice), so a row must list it first.
 inline const MenuChoice* PrimaryChoice(const MenuEntry& row) {
