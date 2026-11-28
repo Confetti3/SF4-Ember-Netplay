@@ -113,7 +113,9 @@ impl World {
                 config.discord = Some(config::Discord {
                     client_id: "1546980049692135514".into(),
                     api_base,
+                    guild_id: supporters.is_some().then(|| discord_guild::GUILD.into()),
                     supporters,
+                    moderation: None,
                 });
             },
             Secrets {

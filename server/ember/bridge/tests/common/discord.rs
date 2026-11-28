@@ -93,7 +93,9 @@ pub async fn bridge_with_discord_sites(secrets: Secrets, others: Vec<config::Ten
             config.discord = Some(config::Discord {
                 client_id: "1546980049692135514".into(),
                 api_base,
+                guild_id: None,
                 supporters: None,
+                moderation: None,
             });
             config.integration_secrets = Some("unused-in-tests.json".into());
             config.tenants.push(config::Tenant {

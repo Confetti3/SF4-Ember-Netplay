@@ -2,6 +2,7 @@
 #include "ShellAction.hxx"
 #include "IdentityPanel.hxx"
 #include "MenuNavigation.hxx"
+#include "ModerationGate.hxx"
 #include "../netplay/PublicRoomFilterMatch.hxx"
 #include "../netplay/PublicRooms.hxx"
 #include "../netplay/QuickJoinFit.hxx"
@@ -49,7 +50,10 @@ public:
     static constexpr const char* RankedNoticeRow = "pr-ranked";
     // The areas page, which Select on the filters page's Area row opens: each area a switch, and Near me.
     static constexpr const char* AreasScreen = "public-filter-areas";
-    static bool Owns(const std::string& screen) { return screen == "public-rooms" || screen == FiltersScreen || screen == AreasScreen; }
+    // The list, its filters pages, and the moderation gate's screens in front of its door.
+    static bool Owns(const std::string& screen) {
+        return screen == "public-rooms" || screen == FiltersScreen || screen == AreasScreen || ModerationGate::Owns(screen);
+    }
     // What the filters pages say beside the filter: the player's own area (HomeArea), whether any listed room
     // names one (AreasListed), whether the player has a class for Quick join to look near, and whether the
     // filter can be changed.
@@ -133,8 +137,9 @@ public:
     // rest of `charter`: its type, its seat rules and how many tables it plays
     // at (netplay::CreatedRules).
     void Create(const std::string& name, int capacity, const netplay::TableSetup& tables, const room::Charter& charter);
-    // A create or ticket request is waiting to be sent or answered.
-    bool Busy() const { return pending_.has_value(); }
+    // A create or ticket request is waiting to be sent or answered, or for the
+    // moderation gate to let it go again.
+    bool Busy() const { return pending_.has_value() || gate_.Active(); }
     // What a pending request or refresh says on `screen`, and the list's own
     // state once nothing else has anything to say: `status` is what other
     // reports left, and only an empty one takes the list's text.
@@ -142,6 +147,9 @@ public:
                 const netplay::publicrooms::RoomFilter& filter) const;
     // What the panel has to say, once, wherever the player is.
     bool TakeSaid(std::string& text);
+    // The screen the moderation gate opens, once.
+    bool TakeScreen(std::string& screen) { return gate_.TakeScreen(screen); }
+    const ModerationGate& Gate() const { return gate_; }
     // The shell is hidden: an admission that arrives meanwhile must not join
     // later, so the request in flight is abandoned. A room link nobody has
     // followed yet is kept: it is the player's, until followed or replaced.
@@ -212,6 +220,10 @@ private:
     std::optional<Link> link_;
     bool wantList_ = false;
     std::optional<Pending> pending_;
+    // A create or ticket refused at moderation's door, held while the gate takes
+    // the player through it, and asked for again once it lets them.
+    std::optional<Pending> held_;
+    ModerationGate gate_;
     // The newest identity given to a request; it only grows.
     std::uint64_t lastRequest_ = 0;
     // Rooms that refused this PC while it was on the screen (full, locked, banned):

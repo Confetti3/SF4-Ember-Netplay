@@ -5708,7 +5708,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Pro hodnocené zápasy připojte Discord"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Zápasy se počítají do vaší třídy a bodů jen s připojeným účtem Discord. Hrát můžete i bez něj."
+msgstr "Veřejné místnosti vyžadují připojený účet Discord a zápasy se počítají do vaší třídy a bodů jen s ním."
 
 msgid "public.loading"
 msgstr "Načítání místností..."
@@ -10225,3 +10225,132 @@ msgstr "Podporovatel Emberu"
 
 msgid "card.about_supporter"
 msgstr "{0} · Podporovatel Emberu"
+
+msgid "conduct.title"
+msgstr "Kodex chování"
+
+msgid "conduct.intro"
+msgstr "Před hraním ve veřejných místnostech"
+
+msgid "conduct.intro_detail"
+msgstr "Veřejné místnosti jsou otevřené všem. Abyste v nich mohli hrát, přijměte kodex chování Ember. Vztahuje se na všechno, co píšete a zobrazujete: chat, váš jméno a názvy místností."
+
+msgid "conduct.respect"
+msgstr "Respektujte ostatní hráče"
+
+msgid "conduct.respect_detail"
+msgstr "Žádná nenávistná řeč, urážky, obtěžování, hrozby ani sexuální obsah. Nenapadajte nikoho pro to, kým je."
+
+msgid "conduct.fair"
+msgstr "Hrajte fér"
+
+msgid "conduct.fair_detail"
+msgstr "Žádné podvádění, žádné porušování Ember nebo hry a žádné zneužívání chyb k zničení her ostatních hráčů."
+
+msgid "conduct.spam"
+msgstr "Držte to čisté"
+
+msgid "conduct.spam_detail"
+msgstr "Žádný spam ani reklamy a nenapodobujte jiného hráče ani moderátora."
+
+msgid "conduct.consequences"
+msgstr "Pokud ho porušíte"
+
+msgid "conduct.consequences_detail"
+msgstr "Moderátoři Ember jednají podle toho, co vidí a co hráči nahlásí. Podle toho, co se stalo:\n\nVarování: přečtete ho a potvrdíte před další veřejnou místností.\nZtlumení: můžete stále hrát, ale nemůžete chatovat ani vytvářet místnosti a ostatní vidí vaše Steam jméno.\nTimeout: po určitou dobu nejsou veřejné místnosti k dispozici.\nZákaz: žádné veřejné místnosti.\n\nPřípady se týkají účtů, které jste připojili, nejen vašeho Ember ID."
+
+msgid "conduct.accept"
+msgstr "Přijmout"
+
+msgid "conduct.accept_detail"
+msgstr "Přijměte kodex chování a pokračujte. Znovu vás o to požádají jen tehdy, když se změní."
+
+msgid "conduct.later"
+msgstr "Ne teď"
+
+msgid "conduct.later_detail"
+msgstr "Veřejné místnosti zůstanou uzavřené, dokud je nepřijmete. Soukromé místnosti nejsou dotčeny."
+
+msgid "moderation.title"
+msgstr "Moderace"
+
+msgid "moderation.warning_title"
+msgstr "Varování od moderátora"
+
+msgid "moderation.mute_title"
+msgstr "Byli jste ztlumeni"
+
+msgid "moderation.timeout_title"
+msgstr "Byli jste v timeoutu"
+
+msgid "moderation.ban_title"
+msgstr "Byli jste vyloučeni z veřejných místností"
+
+msgid "moderation.reason"
+msgstr "Důvod moderátora"
+
+msgid "moderation.warning_detail"
+msgstr "Přečtěte důvod a potvrďte ho, abyste mohli znovu hrát ve veřejných místnostech. Opětovné porušení kodexu chování může vést k ztlumení, timeoutu nebo zákazu."
+
+msgid "moderation.mute_detail"
+msgstr "Můžete se připojit a hrát ve veřejných místnostech, ale nemůžete chatovat ani vytvářet místnosti a ostatní vidí vaše Steam jméno."
+
+msgid "moderation.timeout_detail"
+msgstr "Nemůžete se připojit ani vytvářet veřejné místnosti, dokud timeout neskončí. Soukromé místnosti nejsou dotčeny."
+
+msgid "moderation.ban_detail"
+msgstr "Nemůžete se připojit ani vytvářet veřejné místnosti. Soukromé místnosti nejsou dotčeny."
+
+msgid "moderation.ends"
+msgstr "Končí"
+
+msgid "moderation.ends_detail"
+msgstr "V čase vašeho PC."
+
+msgid "moderation.never_ends"
+msgstr "Nenastaveno na konec"
+
+msgid "moderation.appeal"
+msgstr "Myslíte, že je to špatně?"
+
+msgid "moderation.appeal_detail"
+msgstr "Požádejte moderátora na serveru Ember na Discord o přezkoumání případu."
+
+msgid "moderation.acknowledge"
+msgstr "Rozumím"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Potvrďte varování a pokračujte do místnosti."
+
+msgid "moderation.later_detail"
+msgstr "Odejděte bez potvrzení. Veřejné místnosti zůstanou uzavřené, dokud to neuděláte."
+
+msgid "moderation.back_detail"
+msgstr "Vrátit se do veřejných místností."
+
+msgid "moderation.reading"
+msgstr "Kontroluji váš stav..."
+
+msgid "moderation.saving"
+msgstr "Ukládám..."
+
+msgid "public.failure.conduct_required"
+msgstr "Nejprve přijměte kodex chování ve veřejných místnostech."
+
+msgid "public.failure.warning_pending"
+msgstr "Čeká na vás varování od moderátora. Otevřete Veřejné místnosti a přečtěte ho."
+
+msgid "public.failure.sanctioned"
+msgstr "Případ od moderátora vás drží mimo veřejné místnosti. Otevřete Veřejné místnosti a zjistěte proč."
+
+msgid "public.failure.discord_required"
+msgstr "Veřejné místnosti vyžadují připojený účet Discord. Nejprve Připojit Discord v Nastavení."
+
+msgid "public.failure.discord_too_new"
+msgstr "Váš účet Discord je pro veřejné místnosti příliš nový. Zkuste to za pár dní znovu."
+
+msgid "public.failure.name_refused"
+msgstr "Ten název místnosti není povolen. Zvolte jiný."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Tato služba místností zatím nepodporuje moderaci."

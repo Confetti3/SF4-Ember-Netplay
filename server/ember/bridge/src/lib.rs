@@ -16,10 +16,12 @@ mod delivery;
 mod error;
 mod events;
 mod friends;
+mod guild;
 mod http;
 pub mod integrations;
 mod linking;
 mod mock;
+mod moderation;
 mod rate;
 mod routes;
 mod s3;
@@ -65,6 +67,8 @@ pub struct AppState {
     archive_classes: Arc<archive::classes::Refreshed>,
     /// The supporter role's holders, kept in memory only (`supporters`).
     supporters: Arc<supporters::Supporters>,
+    /// Discord's recent answers on who moderates (`moderation::roles`).
+    moderators: Arc<moderation::roles::Recent>,
     /// The client shared by the calls to the bridge's configured services.
     http: util::Outbound,
 }
@@ -90,6 +94,7 @@ impl AppState {
             friends: Arc::new(friends::presence::Live::default()),
             archive_classes: Arc::new(archive::classes::Refreshed::default()),
             supporters: Arc::new(supporters::Supporters::default()),
+            moderators: Arc::new(moderation::roles::Recent::default()),
             http: util::Outbound::default(),
         }
     }

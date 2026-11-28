@@ -71,7 +71,9 @@ pub async fn start_bridge(
     config.discord = discord.then(|| config::Discord {
         client_id: "1546980049692135514".into(),
         api_base: "http://127.0.0.1:9/api".into(),
+        guild_id: None,
         supporters: None,
+        moderation: None,
     });
     config.sign_in_sites = sites;
     serve(config, secrets, Clock::default(), listener).await

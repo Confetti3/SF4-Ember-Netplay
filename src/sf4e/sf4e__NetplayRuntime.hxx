@@ -617,6 +617,8 @@ std::uint64_t SendBridgeRequest(const nlohmann::json& request);
 // runtime->flights, which also ends it when the helper cannot take it or never
 // answers (netplay/BridgeFlights.hxx). `helperReady` false is "cannot take it".
 std::uint64_t SendFlight(const nlohmann::json& request, bool helperReady, netplay::BridgeFlights::Handler handler);
+// The public room ops, and the moderation ops that keep their door (the code of
+// conduct, a warning to acknowledge, the standing behind a refusal).
 void DispatchPublicRooms(const netplay::tournament::Command& command, bool helperReady);
 // Asks for a public room's ticket exactly as its Join does. `done` is told how
 // it ended: the failure (the bridge's code, empty when none) and the admission.

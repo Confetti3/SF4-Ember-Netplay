@@ -243,13 +243,19 @@ impl Worker {
         }
     }
 
-    /// Enables an identity, approves the bridge at `origin` and returns the
-    /// Ember ID and the bridge's ID.
+    /// Enables an identity, approves the bridge at `origin`, accepts its code
+    /// of conduct and returns the Ember ID and the bridge's ID.
     pub async fn join(&mut self, origin: &str) -> (String, String) {
         let (ok, reason, identity, _) = self.ask(json!({ "op": "identity_enable" })).await;
         assert!(ok, "{reason:?}");
         let ember_id = identity["ember_id"].as_str().unwrap().to_owned();
-        (ember_id, self.approve(origin).await)
+        let bridge_id = self.approve(origin).await;
+        let version = ember_protocol::moderation::CONDUCT_VERSION;
+        let (ok, reason, _, _) = self
+            .ask(json!({ "op": "conduct_accept", "bridge_id": bridge_id, "version": version }))
+            .await;
+        assert!(ok, "{reason:?}");
+        (ember_id, bridge_id)
     }
 
     pub async fn approve(&mut self, origin: &str) -> String {

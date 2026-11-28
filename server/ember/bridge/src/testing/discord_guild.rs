@@ -1,8 +1,9 @@
-//! A stand-in for Discord's guild member list, for the tests of the
-//! supporter mark: it pages its members by ascending user ID as Discord does,
-//! keeps every request, and can answer 429, refuse or fail first. And the
-//! bridge's own sync, run when a test asks and counted, so a test can wait
-//! for the one the bridge runs as it starts.
+//! A stand-in for Discord's guild members, for the tests of the supporter
+//! mark and of moderators: it pages its members by ascending user ID as
+//! Discord does, answers one member's roles, keeps every page request, and
+//! can answer 429, refuse or fail first. And the bridge's own sync, run when
+//! a test asks and counted, so a test can wait for the one the bridge runs
+//! as it starts.
 use std::{
     collections::{BTreeMap, VecDeque},
     sync::{Arc, Mutex},
@@ -27,7 +28,6 @@ pub const TOKEN: &str = "test-bot-token";
 /// The role the tests sync, every 15 minutes.
 pub fn role() -> SupporterRole {
     SupporterRole {
-        guild_id: GUILD.into(),
         role_id: ROLE.into(),
         enabled: true,
         refresh_minutes: 15,
@@ -84,6 +84,7 @@ pub async fn serve() -> (Arc<Mutex<Fake>>, String) {
     let fake = Arc::new(Mutex::new(Fake::default()));
     let app = Router::new()
         .route("/api/v10/guilds/{guild}/members", get(members))
+        .route("/api/v10/guilds/{guild}/members/{user}", get(member))
         .with_state(fake.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
@@ -133,6 +134,21 @@ async fn members(
         );
     }
     response
+}
+
+/// One member and their roles, or 404 for someone not in the server.
+async fn member(
+    State(fake): State<Arc<Mutex<Fake>>>,
+    Path((_guild, user)): Path<(String, u64)>,
+) -> Response {
+    match fake.lock().unwrap().members.get(&user) {
+        Some(roles) => (
+            [("content-type", "application/json")],
+            json!({ "user": { "id": user.to_string() }, "roles": roles }).to_string(),
+        )
+            .into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 /// One sync of the supporter role, as the bridge runs every

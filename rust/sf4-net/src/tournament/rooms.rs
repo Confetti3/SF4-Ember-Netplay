@@ -14,8 +14,10 @@ use ember_protocol::{
     api::ErrorCode,
     area::Area,
     rooms::{
-        BANNED, CreateRoom, INVALID_NAME, ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, ROOM_NOT_FOUND,
-        ROOM_NOT_OPEN, RoomAdmission, RoomList, RoomSummary, TicketRequest, UNSUPPORTED_BUILD,
+        BANNED, CONDUCT_REQUIRED, CreateRoom, DISCORD_REQUIRED, DISCORD_TOO_NEW, INVALID_NAME,
+        NAME_REFUSED, ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, ROOM_NOT_FOUND, ROOM_NOT_OPEN,
+        RoomAdmission, RoomList, RoomSummary, SANCTIONED, TicketRequest, UNSUPPORTED_BUILD,
+        WARNING_PENDING,
     },
 };
 use serde_json::Value;
@@ -35,8 +37,9 @@ const MAX_BUILD: usize = 128;
 /// server's: an open room of their own, or their network's rooms.
 const ROOM_LIMIT_OWN_ROOM: &str = "room_limit_own_room";
 const ROOM_LIMIT_NETWORK: &str = "room_limit_network";
-/// Refusals of the room routes that the game acts on.
-const REASONS: [&str; 10] = [
+/// Refusals of the room routes that the game acts on: the room's own, then
+/// the public rooms' door (docs/design/MODERATION.md).
+const REASONS: [&str; 16] = [
     ROOM_LIMIT,
     ROOM_LIMIT_OWN_ROOM,
     ROOM_LIMIT_NETWORK,
@@ -47,6 +50,12 @@ const REASONS: [&str; 10] = [
     ROOM_FULL,
     BANNED,
     ROOM_LOCKED,
+    CONDUCT_REQUIRED,
+    DISCORD_REQUIRED,
+    DISCORD_TOO_NEW,
+    WARNING_PENDING,
+    SANCTIONED,
+    NAME_REFUSED,
 ];
 
 /// A 404 naming none of the room reasons is a bridge that does not offer
@@ -398,7 +407,7 @@ mod tests {
             }}))
             .unwrap()
         };
-        assert_eq!(REASONS.len(), 10);
+        assert_eq!(REASONS.len(), 16);
         assert!(REASONS.contains(&"room_locked"));
         for reason in REASONS {
             let body = refusal("stale_revision", Some(reason));

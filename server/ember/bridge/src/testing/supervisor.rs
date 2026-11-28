@@ -225,6 +225,7 @@ pub fn enable(config: &mut Config, url: String) {
         skill_badges: false,
         friends: false,
         developers: Vec::new(),
+        discord_min_age_days: None,
     });
     config.integration_secrets = Some("unused-in-tests.json".into());
 }

@@ -423,7 +423,9 @@ async fn a_called_set_messages_each_player_privately() {
             config.discord = Some(ember_bridge::config::Discord {
                 client_id: "123456789012345678".into(),
                 api_base: api,
+                guild_id: None,
                 supporters: None,
+                moderation: None,
             });
             config.sign_in_sites = vec![site];
             config.integration_secrets = Some("unused-in-tests.json".into());

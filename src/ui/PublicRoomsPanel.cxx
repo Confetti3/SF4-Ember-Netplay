@@ -200,6 +200,12 @@ std::string PublicRoomsPanel::FailureText(const std::string& code) {
         {"bridge_unreachable", "public.failure.unavailable"}, {"service_unavailable", "public.failure.unavailable"},
         {"untrusted_signature", "public.failure.untrusted"}, {"binding_mismatch", "public.failure.untrusted"},
         {"internal", "public.failure.internal"}, {"helper_unavailable", "public.failure.helper"},
+        // Moderation's door (docs/design/MODERATION.md). The gate answers the first three on these
+        // screens; a friend's visit or a link elsewhere says them.
+        {"conduct_required", "public.failure.conduct_required"}, {"warning_pending", "public.failure.warning_pending"},
+        {"sanctioned", "public.failure.sanctioned"}, {"discord_required", "public.failure.discord_required"},
+        {"discord_too_new", "public.failure.discord_too_new"}, {"name_refused", "public.failure.name_refused"},
+        {"moderation_unavailable", "public.failure.moderation_unavailable"},
     };
     for (const auto& entry : table) if (code == entry.first) return loc::T(entry.second);
     // Everything else is the helper's or the service's own: the same sentences the Ember ID screens use.
@@ -316,12 +322,17 @@ void PublicRoomsPanel::Update(const ShellView& v, const std::string& screen, con
         if (v.session.room != netplay::RoomState::Idle) current_->seen = true;
         else if (current_->seen || now - current_->at > JoinGraceSeconds) current_.reset();
     }
-    // Only these screens show the wait and can act on its answer.
-    if (pending_ && !Owns(screen) && screen != "create") pending_.reset();
+    // Only these screens show the wait and can act on its answer, and only they hold a refusal the gate answers.
+    if (!Owns(screen) && screen != "create") { pending_.reset(); gate_.Reset(); }
     if (pending_ && pending_->sent) {
         if (list.answered == pending_->command.request) { const Pending done = *pending_; pending_.reset(); Joined(v, submit, done, now); }
         else if (now - pending_->sentAt > AnswerSeconds) { pending_.reset(); Say(FailureText("unavailable")); }
     }
+    if (gate_.Update(v, screen, submit, now, lastRequest_) && held_) {
+        pending_ = std::move(held_);
+        pending_->sent = false;
+    }
+    if (!gate_.Active()) held_.reset();
     // The list is kept fresh while the player is looking at it and free: not while
     // a request is waiting, a room is being opened or entered, a link waits, or
     // a refresh is already on its way.
@@ -349,6 +360,11 @@ void PublicRoomsPanel::Update(const ShellView& v, const std::string& screen, con
 void PublicRoomsPanel::Joined(const ShellView& v, const Submit& submit, const Pending& answered, double now) {
     const Command& done = answered.command;
     const auto& answer = v.publicRooms;
+    if (ModerationGate::Handles(answer.failure)) {
+        held_ = answered;
+        gate_.Refused(answer.failure, done.bridgeId);
+        return;
+    }
     if (!answer.failure.empty()) {
         // Full, locked and banned stay true for a while: Quick join does not offer that room again.
         if (done.op == Command::Op::RoomTicket && (answer.failure == "room_full" || answer.failure == "room_locked" || answer.failure == "banned"))
@@ -378,6 +394,7 @@ void PublicRoomsPanel::Joined(const ShellView& v, const Submit& submit, const Pe
 }
 
 bool PublicRoomsPanel::TakeSaid(std::string& text) {
+    if (gate_.TakeSaid(text)) return true;
     if (said_.empty()) return false;
     text = std::move(said_); said_.clear();
     return true;
@@ -387,7 +404,7 @@ bool PublicRoomsPanel::TakeSaid(std::string& text) {
 // to a request the panel no longer holds. The runtime lets the next one replace it.
 // A room already joined is not the panel's to drop: it is in it.
 void PublicRoomsPanel::Conceal() {
-    pending_.reset(); service_.clear(); wantList_ = false; lastScreen_.clear(); said_.clear();
+    pending_.reset(); held_.reset(); gate_.Reset(); service_.clear(); wantList_ = false; lastScreen_.clear(); said_.clear();
     refused_.clear(); manualRefresh_ = false;
 }
 
@@ -412,11 +429,12 @@ bool PublicRoomsPanel::Shortcut(const MenuAction& a, const ShellView& v) {
 }
 
 bool PublicRoomsPanel::Status(const ShellView& v, const std::string& screen, std::string& status, Tone& tone, double now, const RoomFilter& filter) const {
+    if (gate_.Status(status)) { tone = Tone::Pending; return true; }
     if (pending_) {
         status = loc::T(pending_->widened ? "public.quick_wider" : pending_->command.op == Command::Op::RoomTicket ? "room.joining_status" : "room.creating_status");
         tone = Tone::Pending; return true;
     }
-    if (!Owns(screen)) return false;
+    if (!Owns(screen) || ModerationGate::Owns(screen)) return false;
     const auto& list = v.publicRooms;
     const bool listed = !bridge_.empty() && list.bridge == bridge_ && loadedFor_ == bridge_;
     // The first look at a service says it is loading; a refresh of a list already
@@ -593,6 +611,7 @@ bool PublicRoomsPanel::ChangeFilter(const MenuAction& a, Area home, RoomFilter& 
 }
 
 bool PublicRoomsPanel::Activate(const MenuAction& a, MenuNavigation& nav) {
+    if (gate_.Activate(a, nav)) return true;
     if (a.id == "identity") { nav.Push("identity"); return true; }
     if (a.id == FiltersRow) { nav.Push(FiltersScreen); return true; }
     if (a.id == FilterAreaRow) { nav.Push(AreasScreen); return true; }

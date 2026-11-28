@@ -5708,7 +5708,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Conecta Discord para partidas con ranking"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Las partidas cuentan para tu clase y tus puntos solo con una cuenta de Discord conectada. Aun así, puedes jugar sin ella."
+msgstr "Las salas públicas necesitan una cuenta de Discord conectada, y las partidas cuentan para tu clase y tus puntos solo con una."
 
 msgid "public.loading"
 msgstr "Cargando salas..."
@@ -10225,3 +10225,132 @@ msgstr "Colaborador de Ember"
 
 msgid "card.about_supporter"
 msgstr "{0} · Colaborador de Ember"
+
+msgid "conduct.title"
+msgstr "Código de conducta"
+
+msgid "conduct.intro"
+msgstr "Antes de jugar en las salas públicas"
+
+msgid "conduct.intro_detail"
+msgstr "Las salas públicas son abiertas para todo el mundo. Para jugar en ellas, acepta el código de conducta de Ember. Cubre todo lo que escribes y muestras: chat, tu nombre y los nombres de las salas."
+
+msgid "conduct.respect"
+msgstr "Respeta a los demás jugadores"
+
+msgid "conduct.respect_detail"
+msgstr "Sin discurso de odio, insultos, acoso, amenazas ni contenido sexual. No elijas a nadie como objetivo por quién es."
+
+msgid "conduct.fair"
+msgstr "Juega con justicia"
+
+msgid "conduct.fair_detail"
+msgstr "Sin trampas, sin alterar Ember ni el juego, y sin abusar de los fallos para arruinar las partidas de otros jugadores."
+
+msgid "conduct.spam"
+msgstr "Mantenlo limpio"
+
+msgid "conduct.spam_detail"
+msgstr "Sin spam ni publicidad, y no finjas ser otro jugador ni un moderador."
+
+msgid "conduct.consequences"
+msgstr "Si lo incumples"
+
+msgid "conduct.consequences_detail"
+msgstr "Los moderadores de Ember actúan según lo que ven y lo que los jugadores reportan. Según lo que ocurra:\n\nAdvertencia: lo lees y lo aceptas antes de tu próxima sala pública.\nSilencio: puedes seguir jugando, pero no puedes chatear ni crear salas, y los demás ven tu nombre de Steam.\nTiempo de espera: sin salas públicas por un tiempo.\nProhibición: sin salas públicas.\n\nLos casos se aplican a las cuentas que conectaste, no solo a tu Ember ID."
+
+msgid "conduct.accept"
+msgstr "Aceptar"
+
+msgid "conduct.accept_detail"
+msgstr "Acepta el código de conducta y continúa. Solo te lo vuelven a pedir cuando cambie."
+
+msgid "conduct.later"
+msgstr "Ahora no"
+
+msgid "conduct.later_detail"
+msgstr "Las salas públicas permanecen cerradas hasta que lo aceptes. Las salas privadas no se ven afectadas."
+
+msgid "moderation.title"
+msgstr "Moderación"
+
+msgid "moderation.warning_title"
+msgstr "Advertencia de un moderador"
+
+msgid "moderation.mute_title"
+msgstr "Estás en silencio"
+
+msgid "moderation.timeout_title"
+msgstr "Tienes tiempo de espera"
+
+msgid "moderation.ban_title"
+msgstr "Estás prohibido de las salas públicas"
+
+msgid "moderation.reason"
+msgstr "Motivo del moderador"
+
+msgid "moderation.warning_detail"
+msgstr "Lee el motivo, luego acéptalo para jugar de nuevo en salas públicas. Volver a incumplir el código de conducta puede derivar en silencio, tiempo de espera o prohibición."
+
+msgid "moderation.mute_detail"
+msgstr "Puedes entrar en salas públicas y jugar, pero no puedes chatear ni crear salas, y los demás ven tu nombre de Steam."
+
+msgid "moderation.timeout_detail"
+msgstr "No puedes entrar ni crear salas públicas hasta que termine el tiempo de espera. Las salas privadas no se ven afectadas."
+
+msgid "moderation.ban_detail"
+msgstr "No puedes entrar ni crear salas públicas. Las salas privadas no se ven afectadas."
+
+msgid "moderation.ends"
+msgstr "Termina"
+
+msgid "moderation.ends_detail"
+msgstr "En la hora de tu PC."
+
+msgid "moderation.never_ends"
+msgstr "Sin final programado"
+
+msgid "moderation.appeal"
+msgstr "¿Crees que es incorrecto?"
+
+msgid "moderation.appeal_detail"
+msgstr "Pide a un moderador en el servidor de Discord de Ember que revise el caso."
+
+msgid "moderation.acknowledge"
+msgstr "Entiendo"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Acepta la advertencia y continúa hacia la sala."
+
+msgid "moderation.later_detail"
+msgstr "Sal sin aceptarla. Las salas públicas permanecen cerradas hasta que lo hagas."
+
+msgid "moderation.back_detail"
+msgstr "Volver a las salas públicas."
+
+msgid "moderation.reading"
+msgstr "Comprobando tu situación..."
+
+msgid "moderation.saving"
+msgstr "Guardando..."
+
+msgid "public.failure.conduct_required"
+msgstr "Acepta el código de conducta en Salas públicas primero."
+
+msgid "public.failure.warning_pending"
+msgstr "Una advertencia de un moderador te espera. Abre Salas públicas para leerla."
+
+msgid "public.failure.sanctioned"
+msgstr "Un caso de un moderador te mantiene fuera de las salas públicas. Abre Salas públicas para ver por qué."
+
+msgid "public.failure.discord_required"
+msgstr "Salas públicas necesitan una cuenta de Discord conectada. Conectar Discord en Ajustes primero."
+
+msgid "public.failure.discord_too_new"
+msgstr "Tu cuenta de Discord es demasiado nueva para salas públicas. Inténtalo de nuevo en unos días."
+
+msgid "public.failure.name_refused"
+msgstr "Ese nombre de sala no está permitido. Elige otro."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Este servicio de salas aún no admite moderación."

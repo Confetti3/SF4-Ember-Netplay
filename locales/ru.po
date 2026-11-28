@@ -5708,7 +5708,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Подключите Discord для рейтинговых игр"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Игры идут в зачёт вашего класса и очков, только если подключён аккаунт Discord. Играть без него всё равно можно."
+msgstr "Открытые лобби требуют подключённого аккаунта Discord, и игры идут в зачёт вашего класса и очков только с ним."
 
 msgid "public.loading"
 msgstr "Загрузка лобби..."
@@ -10225,3 +10225,132 @@ msgstr "Сторонник Ember"
 
 msgid "card.about_supporter"
 msgstr "{0} · Сторонник Ember"
+
+msgid "conduct.title"
+msgstr "Код поведения"
+
+msgid "conduct.intro"
+msgstr "Перед игрой в открытых лобби"
+
+msgid "conduct.intro_detail"
+msgstr "Открытые лобби открыты для всех. Чтобы в них играть, примите код поведения Ember. Он охватывает всё, что вы пишете и показываете: чат, ваше имя и названия лобби."
+
+msgid "conduct.respect"
+msgstr "Уважайте других игроков"
+
+msgid "conduct.respect_detail"
+msgstr "Никакой ненавистской речи, оскорблений, преследований, угроз или сексуального контента. Не подвергайте нападкам никого за то, кем он является."
+
+msgid "conduct.fair"
+msgstr "Играйте честно"
+
+msgid "conduct.fair_detail"
+msgstr "Никакого жульничества, никакого вмешательства в Ember или игру и никакого злоупотребления ошибками, чтобы испортить игры других игроков."
+
+msgid "conduct.spam"
+msgstr "Держите всё чистым"
+
+msgid "conduct.spam_detail"
+msgstr "Никакого спама или рекламы и не притворяйтесь другим игроком или модератором."
+
+msgid "conduct.consequences"
+msgstr "Если нарушите"
+
+msgid "conduct.consequences_detail"
+msgstr "Модераторы Ember действуют в соответствии с тем, что они видят, и с тем, что игроки сообщают. В зависимости от того, что произошло:\n\nПредупреждение: вы читаете его и подтверждаете перед следующим открытым лобби.\nМьют: играть можно, но нельзя чатать и создавать лобби, а другие видят ваше имя Steam.\nТаймаут: открытых лобби нет какое-то время.\nБан: никаких открытых лобби.\n\nДела касаются подключённых вами аккаунтов, а не только вашего Ember ID."
+
+msgid "conduct.accept"
+msgstr "Принять"
+
+msgid "conduct.accept_detail"
+msgstr "Примите код поведения и продолжайте. Вам снова задают вопрос только при его изменении."
+
+msgid "conduct.later"
+msgstr "Не сейчас"
+
+msgid "conduct.later_detail"
+msgstr "Открытые лобби остаются закрытыми, пока вы их не примете. Закрытые лобби не затронуты."
+
+msgid "moderation.title"
+msgstr "Модерация"
+
+msgid "moderation.warning_title"
+msgstr "Предупреждение от модератора"
+
+msgid "moderation.mute_title"
+msgstr "Вас мутнули"
+
+msgid "moderation.timeout_title"
+msgstr "Вы в таймауте"
+
+msgid "moderation.ban_title"
+msgstr "Вы забанены из открытых лобби"
+
+msgid "moderation.reason"
+msgstr "Причина модератора"
+
+msgid "moderation.warning_detail"
+msgstr "Прочитайте причину и подтвердите её, чтобы снова играть в открытых лобби. Повторное нарушение кода поведения может привести к мьюту, таймауту или бану."
+
+msgid "moderation.mute_detail"
+msgstr "Вы можете присоединиться к открытым лобби и играть, но не можете чатать или создавать лобби, а другие видят ваше имя Steam."
+
+msgid "moderation.timeout_detail"
+msgstr "Вы не можете присоединяться к открытым лобби или создавать их до окончания таймаута. Закрытые лобби не затронуты."
+
+msgid "moderation.ban_detail"
+msgstr "Вы не можете присоединяться к открытым лобби или создавать их. Закрытые лобби не затронуты."
+
+msgid "moderation.ends"
+msgstr "Заканчивается"
+
+msgid "moderation.ends_detail"
+msgstr "Время вашего ПК."
+
+msgid "moderation.never_ends"
+msgstr "Не задано окончание"
+
+msgid "moderation.appeal"
+msgstr "Думаете, это неправильно?"
+
+msgid "moderation.appeal_detail"
+msgstr "Попросите модератора на сервере Ember в Discord пересмотреть дело."
+
+msgid "moderation.acknowledge"
+msgstr "Я понимаю"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Подтвердите предупреждение и продолжите в лобби."
+
+msgid "moderation.later_detail"
+msgstr "Уход без подтверждения. Открытые лобби остаются закрытыми, пока вы этого не сделаете."
+
+msgid "moderation.back_detail"
+msgstr "Вернуться в открытые лобби."
+
+msgid "moderation.reading"
+msgstr "Проверяем ваш статус..."
+
+msgid "moderation.saving"
+msgstr "Сохранение..."
+
+msgid "public.failure.conduct_required"
+msgstr "Сначала примите код поведения в открытых лобби."
+
+msgid "public.failure.warning_pending"
+msgstr "Ждёт вас предупреждение от модератора. Откройте Открытые лобби, чтобы его прочитать."
+
+msgid "public.failure.sanctioned"
+msgstr "Дело от модератора держит вас вне открытых лобби. Откройте Открытые лобби, чтобы узнать почему."
+
+msgid "public.failure.discord_required"
+msgstr "Открытые лобби требуют подключённого аккаунта Discord. Сначала Подключить Discord в Настройках."
+
+msgid "public.failure.discord_too_new"
+msgstr "Ваш аккаунт Discord слишком новый для открытых лобби. Попробуйте через несколько дней."
+
+msgid "public.failure.name_refused"
+msgstr "Это название лобби не разрешено. Выберите другое."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Этот сервис лобби пока не поддерживает модерацию."

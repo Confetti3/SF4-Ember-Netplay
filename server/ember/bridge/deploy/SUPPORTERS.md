@@ -29,13 +29,13 @@ until configured.
    private match messages (`delivery::dms`), but only on a bridge with a
    `desk`, which neither tenants file configures.
 4. In the instance's tenants file (`tenants.staging.json`, `tenants.json`),
-   the role under `discord`:
+   the server and the role under `discord`:
 
    ```json
    "discord": {
      "client_id": "1546980049692135514",
+     "guild_id": "<Ember's server ID>",
      "supporters": {
-       "guild_id": "<Ember's server ID>",
        "role_id": "1553295869262958653"
      }
    }

@@ -2,7 +2,9 @@
 // ticket) that creating or joining one returns. Requests go to the helper on
 // the tournament channel and are answered by request id; the interface asks
 // through DispatchPublicRooms, reads the result from the published status, and
-// joins with the admission itself (a JoinInvite carrying the ticket).
+// joins with the admission itself (a JoinInvite carrying the ticket). The
+// moderation requests that keep their door (docs/design/MODERATION.md) answer
+// into the same status.
 #include "sf4e__NetplayRuntime.hxx"
 #include "../session/TournamentAnswers.hxx"
 
@@ -93,6 +95,35 @@ void DispatchAdmission(const Command& command, bool helperReady) {
 	});
 	if (runtime->admissionRequest) spdlog::info("Public rooms: {} requested", create ? "create" : "ticket");
 }
+
+void FinishModeration(std::uint64_t request, std::string failure, netplay::moderation::Standing standing = {}) {
+	runtime->publicRooms.moderation = {request, std::move(failure), std::move(standing)};
+}
+
+// The code of conduct, a warning's acknowledgement or the standing read, each
+// answered under the identity the interface gave it, if only with a refusal.
+void DispatchModeration(const Command& command, bool helperReady) {
+	const auto request = command.request;
+	if (!request) return;
+	if (command.bridgeId.empty()) { FinishModeration(request, "rooms_unavailable"); return; }
+	json body = {{"bridge_id", command.bridgeId}};
+	const bool reading = command.op == Command::Op::ModerationStanding;
+	if (reading) body["op"] = "moderation_standing";
+	else if (command.op == Command::Op::ConductAccept) {
+		body["op"] = "conduct_accept";
+		body["version"] = netplay::moderation::ConductVersion;
+	} else {
+		body["op"] = "warning_acknowledge";
+		body["case"] = command.caseId;
+	}
+	internal::SendFlight(body, helperReady, [request, reading](const session::TournamentAnswer& answer) {
+		if (!answer.ok) { FinishModeration(request, BridgeFlights::Reason(answer)); return; }
+		if (!reading) { FinishModeration(request, {}); return; }
+		auto standing = session::DecodeModerationStanding(answer.data);
+		if (standing) FinishModeration(request, {}, std::move(*standing));
+		else FinishModeration(request, "bridge_invalid_response");
+	});
+}
 }
 
 namespace internal {
@@ -108,8 +139,16 @@ std::uint64_t SendFlight(const json& request, bool helperReady, netplay::BridgeF
 }
 
 void DispatchPublicRooms(const Command& command, bool helperReady) {
-	if (command.op == Command::Op::RoomList) DispatchList(command, helperReady);
-	else DispatchAdmission(command, helperReady);
+	switch (command.op) {
+	case Command::Op::RoomList: DispatchList(command, helperReady); return;
+	case Command::Op::RoomCreate:
+	case Command::Op::RoomTicket: DispatchAdmission(command, helperReady); return;
+	case Command::Op::ModerationStanding:
+	case Command::Op::ConductAccept:
+	case Command::Op::WarningAcknowledge: DispatchModeration(command, helperReady); return;
+	// The tournament dispatch sends no other op here.
+	default: return;
+	}
 }
 
 void RequestTicket(const std::string& bridgeId, const std::string& roomId, bool helperReady, AdmissionDone done) {

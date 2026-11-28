@@ -216,10 +216,16 @@ pub async fn session(State(state): State<AppState>, headers: HeaderMap) -> Resul
     let desk = auth::desk(&state, &headers)
         .await?
         .ok_or_else(ApiFailure::unauthenticated)?;
+    // What the desk offers. Each moderator action asks Discord again, so
+    // Discord not answering here only leaves the moderation tools hidden.
+    let moderator = crate::routes::moderation::moderating(&state, desk.ember_id.clone())
+        .await
+        .is_ok_and(|discord| discord.is_some());
     Ok(ok(&json!({
         "ember_id": desk.ember_id,
         "csrf": desk.csrf,
         "from_game": desk.from_game,
+        "moderator": moderator,
     })))
 }
 
@@ -489,7 +495,15 @@ pub async fn handoff(
     body: Body<PROOF_BODY>,
 ) -> Result<Response> {
     let player = auth::player(&state, &headers).await?;
-    crate::routes::organizer::invites::require(&state, player.ember_id.as_str()).await?;
+    // The desk is for organizers and moderators alike.
+    let ember_id = player.ember_id.as_str().to_owned();
+    if let Err(refused) = crate::routes::organizer::invites::require(&state, &ember_id).await
+        && crate::routes::moderation::moderating(&state, ember_id)
+            .await?
+            .is_none()
+    {
+        return Err(refused);
+    }
     let now = state.now();
     per_player(&state, &player)?;
     let token = b64u(&random::<32>());

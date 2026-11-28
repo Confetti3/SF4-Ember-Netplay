@@ -30,7 +30,7 @@ use rusqlite::Transaction;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AppState, cards,
+    AppState, cards, supporters,
     cards::{Purpose, Reader, Viewer},
     config::Website,
     error::{ApiFailure, Result},
@@ -283,6 +283,7 @@ struct Reading {
     friends_offered: bool,
     boards: Arc<Boards>,
     now: u64,
+    supporters: supporters::Marked,
 }
 
 impl Reading {
@@ -291,6 +292,7 @@ impl Reading {
             keys: state.keys.clone(),
             classes: Classes::of(state),
             friends_offered: friends::offered(state),
+            supporters: supporters::marked(state),
             boards: boards::boards(state).await?,
             now,
         })
@@ -301,6 +303,7 @@ impl Reading {
             caller,
             friends_offered: self.friends_offered,
             classes: &self.classes,
+            supporters: &self.supporters,
             now: self.now,
         }
     }

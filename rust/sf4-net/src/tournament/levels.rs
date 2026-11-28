@@ -118,26 +118,8 @@ pub async fn save(shared: &Arc<Shared>, bridge_id: &str, card: CardSave) -> Outc
     let call = BridgeCall::new(Verb::Put, CARDS_ME_PATH, SAVED)
         .body(Body::Json(&body))
         .refusals(PROFILE_REFUSALS);
-    put(shared, bridge_id, &call).await?;
+    client::request_empty(shared, bridge_id, &call).await?;
     Ok(Some(serde_json::json!({})))
-}
-
-/// Puts `call` to the bridge `bridge_id`, which answers no body.
-async fn put(shared: &Arc<Shared>, bridge_id: &str, call: &BridgeCall<'_>) -> Result<(), Failure> {
-    client::with_session(shared, bridge_id, |bridge, token| async move {
-        let (status, body) = client::send(shared, &bridge, Some(&token), call).await?;
-        saved(status, &body)
-    })
-    .await
-}
-
-/// Whether the bridge's answer to a save is one that saved it, else why not.
-fn saved(status: u16, body: &[u8]) -> Result<(), Failure> {
-    if SAVED.contains(&status) {
-        Ok(())
-    } else {
-        Err(client::refused(status, body, &PROFILE_REFUSALS))
-    }
 }
 
 /// The players whose name is, or begins with, `name`, or whose friend code is
@@ -595,6 +577,11 @@ mod tests {
             "invalid_request"
         );
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Whether the bridge's answer to a save is one that saved it, else why not.
+    fn saved(status: u16, body: &[u8]) -> Result<(), Failure> {
+        client::empty(status, body, SAVED, &PROFILE_REFUSALS)
     }
 
     #[test]

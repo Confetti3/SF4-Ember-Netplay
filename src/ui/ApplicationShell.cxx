@@ -670,6 +670,10 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  publicRooms_.Update(v,nav.Screen(),identity_.UsableBridge(v),identity_.Waiting(),submit,now);
  UpdatePublicBridge(v,nav.Screen());
  {std::string said;if(publicRooms_.TakeSaid(said)){ShowNotice(said,Tone::Error,now+6);}}
+ // A refusal at moderation's door opens the code of conduct or the case behind it.
+ {std::string screen;if(publicRooms_.TakeScreen(screen))nav.Push(screen);}
+ // A gate screen still open after the gate was dropped (the shell hidden) has nothing left to show.
+ if(ModerationGate::Owns(nav.Screen())&&!publicRooms_.Gate().Showing())nav.Return();
  rankings_.Update(v,nav.Screen(),identity_.UsableBridge(v),RankingsPanel::OwnListing(preferences_,v.automaticCountry),submit);
  // Friends first: a Join or Watch question that ends over a card returns to it here, so the card panels build for the screen this frame shows.
  friends_.Update(v,nav,identity_.UsableBridge(v),submit);

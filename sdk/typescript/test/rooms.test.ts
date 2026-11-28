@@ -38,6 +38,11 @@ function envelope(name: Parameters<typeof eventType>[0], data: Record<string, un
   });
 }
 
+/** The test bridge connects no Discord account, so its public rooms ask for none. */
+function rooms(supervisorUrl: string) {
+  return { supervisor_url: supervisorUrl, discord_min_age_days: null };
+}
+
 test("isRoomEvent narrows room events and refuses others", () => {
   for (const name of ["room.created", "room.opened", "room.changed"] as const) {
     const event = envelope(name, roomData());
@@ -106,7 +111,7 @@ function refusal(reason: string, status: number) {
 test("a connection opens, lists and closes rooms for linked players", { timeout: 90_000 }, async () => {
   const supervisor = await startSupervisor();
   const bridge = await startBridge({
-    config: { rooms: { supervisor_url: supervisor.url } },
+    config: { rooms: rooms(supervisor.url) },
     connection: { rooms: { max_open: 2 } },
     secrets: { rooms_supervisor_secret: SECRET },
   });
@@ -210,7 +215,7 @@ test("rooms are off for a connection without them, and for a bridge without a su
 
   // A supervisor without `rooms` on the connection: the routes exist, the connection may not use them.
   const supervisor = await startSupervisor();
-  const withSupervisor = await startBridge({ config: { rooms: { supervisor_url: supervisor.url } }, secrets: { rooms_supervisor_secret: SECRET } });
+  const withSupervisor = await startBridge({ config: { rooms: rooms(supervisor.url) }, secrets: { rooms_supervisor_secret: SECRET } });
   try {
     const provider = new BridgeClient({ origin: withSupervisor.origin, credential: withSupervisor.providerToken });
     await assert.rejects(provider.listRooms(), (error: BridgeError) => error.status === 403 && error.code === "forbidden");

@@ -5708,7 +5708,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Connectez Discord pour les parties classées"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Les parties ne comptent pour votre classe et vos points qu'avec un compte Discord connecté. Vous pouvez quand même jouer sans."
+msgstr "Les salons publics exigent un compte Discord connecté, et les parties ne comptent pour votre classe et vos points qu'avec un tel compte."
 
 msgid "public.loading"
 msgstr "Chargement des salons..."
@@ -10225,3 +10225,132 @@ msgstr "Soutien d'Ember"
 
 msgid "card.about_supporter"
 msgstr "{0} · Soutien d'Ember"
+
+msgid "conduct.title"
+msgstr "Code de conduite"
+
+msgid "conduct.intro"
+msgstr "Avant de jouer dans les salons publics"
+
+msgid "conduct.intro_detail"
+msgstr "Les salons publics sont ouverts à tous. Pour y jouer, acceptez le code de conduite d'Ember. Il couvre tout ce que vous écrivez et montrez : le chat, votre nom et les noms des salons."
+
+msgid "conduct.respect"
+msgstr "Respectez les autres joueurs"
+
+msgid "conduct.respect_detail"
+msgstr "Pas de discours de haine, de propos offensants, de harcèlement, de menaces ou de contenu sexuel. Ne ciblez personne pour ce qu'il est."
+
+msgid "conduct.fair"
+msgstr "Jouez honnêtement"
+
+msgid "conduct.fair_detail"
+msgstr "Pas de triche, pas de manipulation d'Ember ou du jeu, et pas d'exploitation des bugs pour ruiner les jeux des autres joueurs."
+
+msgid "conduct.spam"
+msgstr "Gardez-le propre"
+
+msgid "conduct.spam_detail"
+msgstr "Pas de spam ni de publicité, et ne prétendez pas être un autre joueur ou un modérateur."
+
+msgid "conduct.consequences"
+msgstr "Si vous le brisez"
+
+msgid "conduct.consequences_detail"
+msgstr "Les modérateurs d'Ember interviennent en fonction de ce qu'ils voient et de ce que les joueurs signalent. Selon ce qui s'est passé :\n\nAvertissement : vous le lisez et l'acquittez avant votre prochain salon public.\nMute : vous pouvez toujours jouer, mais vous ne pouvez pas discuter ni créer de salons, et les autres voient votre nom Steam.\nTimeout : pas de salons publics pendant un moment.\nBan : pas de salons publics.\n\nLes cas s'appliquent aux comptes que vous avez connectés, et pas seulement à votre Ember ID."
+
+msgid "conduct.accept"
+msgstr "Accepter"
+
+msgid "conduct.accept_detail"
+msgstr "Acceptez le code de conduite et continuez. On vous le demande à nouveau uniquement lorsqu'il change."
+
+msgid "conduct.later"
+msgstr "Pas maintenant"
+
+msgid "conduct.later_detail"
+msgstr "Les salons publics restent fermés jusqu'à ce que vous acceptiez. Les salons privés ne sont pas affectés."
+
+msgid "moderation.title"
+msgstr "Modération"
+
+msgid "moderation.warning_title"
+msgstr "Avertissement d'un modérateur"
+
+msgid "moderation.mute_title"
+msgstr "Vous êtes en mute"
+
+msgid "moderation.timeout_title"
+msgstr "Vous êtes en timeout"
+
+msgid "moderation.ban_title"
+msgstr "Vous êtes banni des salons publics"
+
+msgid "moderation.reason"
+msgstr "Raison du modérateur"
+
+msgid "moderation.warning_detail"
+msgstr "Lisez la raison, puis acquittez-la pour jouer à nouveau dans les salons publics. Enfreindre à nouveau le code de conduite peut entraîner un mute, un timeout ou un bannissement."
+
+msgid "moderation.mute_detail"
+msgstr "Vous pouvez rejoindre les salons publics et jouer, mais vous ne pouvez pas discuter ni créer de salons, et les autres voient votre nom Steam."
+
+msgid "moderation.timeout_detail"
+msgstr "Vous ne pouvez ni rejoindre ni créer de salons publics tant que la temporisation n'est pas terminée. Les salons privés ne sont pas affectés."
+
+msgid "moderation.ban_detail"
+msgstr "Vous ne pouvez ni rejoindre ni créer de salons publics. Les salons privés ne sont pas affectés."
+
+msgid "moderation.ends"
+msgstr "Se termine"
+
+msgid "moderation.ends_detail"
+msgstr "Dans la durée de votre PC."
+
+msgid "moderation.never_ends"
+msgstr "Pas de date de fin définie"
+
+msgid "moderation.appeal"
+msgstr "Pensez-vous que c'est faux ?"
+
+msgid "moderation.appeal_detail"
+msgstr "Demandez à un modérateur sur le serveur Discord d'Ember de revoir le cas."
+
+msgid "moderation.acknowledge"
+msgstr "Je comprends"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Acquittez l'avertissement et continuez vers le salon."
+
+msgid "moderation.later_detail"
+msgstr "Partez sans acquitter. Les salons publics restent fermés jusqu'à ce que vous le fassiez."
+
+msgid "moderation.back_detail"
+msgstr "Retourner aux salons publics."
+
+msgid "moderation.reading"
+msgstr "Vérification de votre statut..."
+
+msgid "moderation.saving"
+msgstr "Enregistrement..."
+
+msgid "public.failure.conduct_required"
+msgstr "Acceptez d'abord le code de conduite dans Salons publics."
+
+msgid "public.failure.warning_pending"
+msgstr "Un avertissement d'un modérateur vous attend. Ouvrez Salons publics pour le lire."
+
+msgid "public.failure.sanctioned"
+msgstr "Un cas d'un modérateur vous maintient hors des salons publics. Ouvrez Salons publics pour voir pourquoi."
+
+msgid "public.failure.discord_required"
+msgstr "Salons publics exigent un compte Discord connecté. Connecter Discord dans Paramètres d'abord."
+
+msgid "public.failure.discord_too_new"
+msgstr "Votre compte Discord est trop récent pour les salons publics. Réessayez dans quelques jours."
+
+msgid "public.failure.name_refused"
+msgstr "Ce nom de salon n'est pas autorisé. Choisissez-en un autre."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Ce service de salons ne prend pas encore en charge la modération."

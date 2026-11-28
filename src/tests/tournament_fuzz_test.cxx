@@ -310,6 +310,23 @@ static void TestRankings() {
 		CHECK(session::ReadTournamentAnswer({{"op", op}, {"request_id", 7u}, {"ok", true}, {"data", json::object()}}).has_value());
 }
 
+// The moderation answers reach the runtime. A standing reads its cases and
+// ignores what a newer bridge adds; a case of a kind this client does not know,
+// or a reason past the bound, reads as nothing.
+static void TestModeration() {
+	for (const char* op : {"moderation_standing", "conduct_accept", "warning_acknowledge"})
+		CHECK(session::ReadTournamentAnswer({{"op", op}, {"request_id", 7u}, {"ok", true}, {"data", json::object()}}).has_value());
+	const auto none = session::DecodeModerationStanding({{"conduct", 1u}, {"appeal_url", "https://example.org"}});
+	CHECK(none && !none->barred && !none->warning && !none->muted);
+	const auto held = session::DecodeModerationStanding({
+		{"barred", {{"case", 4u}, {"kind", "timeout"}, {"reason", "Harassment"}, {"until", 1700000000u}, {"by", "mod"}}},
+		{"warning", {{"case", 5u}, {"kind", "warning"}, {"reason", "Spam"}}}});
+	CHECK(held && held->barred && held->barred->id == 4 && held->barred->kind == netplay::moderation::Kind::Timeout &&
+		held->barred->until == 1700000000u && held->warning && held->warning->until == 0 && !held->muted);
+	CHECK(!session::DecodeModerationStanding({{"muted", {{"case", 6u}, {"kind", "shadow"}, {"reason", "x"}}}}));
+	CHECK(!session::DecodeModerationStanding({{"muted", {{"case", 6u}, {"kind", "mute"}, {"reason", std::string(513, 'x')}}}}));
+}
+
 static void TestPrepareWindow() {
 	const auto decode = [](const json& extra) {
 		json reply = {{"state", "permitted"}, {"permit_id", "per_x"}, {"match_generation", "7"},
@@ -918,6 +935,7 @@ int main() {
 	Random random(Seed());
 	TestRoomListDetails();
 	TestRankings();
+	TestModeration();
 	TestAssignmentTimes();
 	TestPrepareWindow();
 	TestStartingWins();

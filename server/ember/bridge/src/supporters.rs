@@ -102,9 +102,10 @@ pub fn marked(state: &AppState) -> Marked {
     state.supporters.marked(state.now())
 }
 
-/// What a sync needs, when the sync is on: the role, Discord's API and the
-/// app's bot token.
+/// What a sync needs, when the sync is on: the server and its role,
+/// Discord's API and the app's bot token.
 struct Reading<'a> {
+    guild_id: &'a str,
     role: &'a SupporterRole,
     api_base: &'a str,
     token: &'a str,
@@ -116,6 +117,7 @@ impl<'a> Reading<'a> {
         let role = discord.supporters.as_ref().filter(|role| role.enabled)?;
         let token = state.integrations.discord_bot_token.as_deref()?;
         Some(Self {
+            guild_id: discord.guild_id.as_deref()?,
             role,
             api_base: &discord.api_base,
             token,
@@ -160,8 +162,11 @@ pub async fn sync(state: &AppState) {
     let one_at_a_time = state.supporters.running.lock().await;
     let started = Instant::now();
     let scanned = match state.http.client() {
-        Ok(client) => members::holders(client, reading.api_base, reading.token, reading.role).await,
-        Err(_) => Err(members::Failure::Unreachable),
+        Ok(client) => {
+            members::holders(client, reading.api_base, reading.token, reading.guild_id, reading.role)
+                .await
+        }
+        Err(_) => Err(crate::guild::Failure::Unreachable),
     };
     let took = started.elapsed().as_millis();
     match scanned {
