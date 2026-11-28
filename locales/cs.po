@@ -654,6 +654,12 @@ msgstr "Ember Evropa"
 msgid "network.relay_aps1"
 msgstr "n0 Asie"
 
+msgid "network.relay_n0use1"
+msgstr "n0 USA východ"
+
+msgid "network.relay_n0euc1"
+msgstr "n0 Evropa"
+
 msgid "network.relay_other"
 msgstr "Jiný server"
 
@@ -1007,6 +1013,12 @@ msgstr "Teď přehraje první hru. Až skončí, další přehraje Další hra s
 
 msgid "replays.pick_game"
 msgstr "Vybrat hru"
+
+msgid "replays.watch_from"
+msgstr "Přehrát odsud"
+
+msgid "replays.watch_from_detail"
+msgstr "Teď přehraje tuto hru. Až skončí, další přehraje Další hra setu nahoře v Záznamech."
 
 msgid "replays.pick_game_detail"
 msgstr "Vypíše hry setu v pořadí, v jakém se hrály."
@@ -2247,6 +2259,12 @@ msgstr "Web Ember"
 msgid "about.website_detail"
 msgstr "Místnosti, žebříčky a záznamy na {0}. Otevře se v prohlížeči za hrou."
 
+msgid "about.guides"
+msgstr "Návody"
+
+msgid "about.guides_detail"
+msgstr "Jak nainstalovat, hrát online, nahrávat a více, na {0}. Otevře se ve vaší prohlížeči za hrou."
+
 msgid "about.twitter"
 msgstr "Twitter vývojáře"
 
@@ -3252,12 +3270,6 @@ msgstr "Výběr uzamčen: stav najdete u svého stolu."
 msgid "runtime.room_recovering"
 msgstr "Správa místnosti se obnovuje. Spojení pro zápas zůstává zachováno."
 
-msgid "runtime.room_lost_fight_continues"
-msgstr "Spojení s místností se ztratilo. Souboj pokračuje, ale odveta a výsledky nejsou dostupné."
-
-msgid "runtime.returned_room_lost"
-msgstr "Návrat do nabídky: spojení s místností se během zápasu ztratilo."
-
 msgid "runtime.room_request_failed"
 msgstr "Požadavek místnosti selhal. Opusťte místnost a zkuste to znovu."
 
@@ -3544,7 +3556,7 @@ msgid "room.phase.open"
 msgstr "Otevřeno"
 
 msgid "room.terminal_pending"
-msgstr "Čeká se na návrat všech hráčů a diváků z předchozího zápasu."
+msgstr "Čeká se na ukončení předchozího zápasu."
 
 msgid "room.leave.detail"
 msgstr "Odpojit se od této místnosti a vrátit se Domů. Skrytím Ember v místnosti zůstanete."
@@ -3826,7 +3838,7 @@ msgid "room.choose_action"
 msgstr "Vyberte akci pro tento stůl."
 
 msgid "room.result_unresolved.detail"
-msgstr "Předchozí výsledek není vyřešen. Zvolte Vzdát nevyřešený zápas, nebo požádejte hostitele o zrušení; výhra se nikomu nepřipíše."
+msgstr "Předchozí výsledek není vyřešen. Zvolte Vzdát nevyřešený zápas v Možnostech stolu, nebo požádejte hostitele o zrušení; výhra se nikomu nepřipíše."
 
 msgid "room.awaiting_result"
 msgstr "Čeká se, až oba hráči nahlásí výsledek. Po potvrzení výsledku se stav Připraven vynuluje; na další zápas ještě připraveni nejste."
@@ -3887,6 +3899,22 @@ msgstr "{1} má ještě {0} s na přípravu"
 
 msgid "chat.event.ready_timeout"
 msgstr "{0} opustil(a) stůl {1}: nepřipravil(a) se včas"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "Ještě jednou?"
+msgid "chat.quick.lag"
+msgstr "Lag?"
+msgid "chat.quick.sorry"
+msgstr "Sorry!"
+msgid "chat.quick.nice"
+msgstr "Pěkné!"
+msgid "chat.quick.thanks"
+msgstr "Díky!"
+msgid "chat.quick.good_luck"
+msgstr "Hodně štěstí!"
+msgid "chat.quick.close_one"
+msgstr "Těsný zápas!"
 
 msgid "room.hold.status"
 msgstr "Čeká se na diváky: {0} s"
@@ -3976,7 +4004,7 @@ msgid "room.leave_seat"
 msgstr "Uvolnit místo"
 
 msgid "room.leave_seat.abandon_first"
-msgstr "Nejprve vzdejte nevyřešený zápas."
+msgstr "Nejprve vzdejte nevyřešený zápas v Možnostech stolu."
 
 msgid "room.leave_seat.finish_first"
 msgstr "Nejprve dokončete nebo vyřešte aktuální zápas."
@@ -4211,6 +4239,27 @@ msgstr "Hráči na Wi-Fi se mohou připojit, dívat se a chatovat, ale nemohou o
 
 msgid "room.wired_only.settings_detail"
 msgstr "Platí od dalšího obsazeného místa. Nikdo, kdo teď sedí, o místo nepřijde."
+
+msgid "room.max_ping"
+msgstr "Maximální ping"
+
+msgid "room.max_ping.detail"
+msgstr "Hráči, jejichž ping k hráčům, se kterými by mohli být spárováni, je vyšší než tato hodnota, nemohou obsadit místo. Stále se mohou připojit, dívat se a chatovat. Ping, který nelze změřit, například k hráči ve hře, se nepočítá."
+
+msgid "room.max_ping.settings_detail"
+msgstr "Platí od dalšího obsazeného místa. Nikdo, kdo teď sedí nebo čeká ve frontě, o své místo nepřijde."
+
+msgid "room.max_ping.rule"
+msgstr "Maximální ping {0} ms"
+
+msgid "room.max_ping.over"
+msgstr "Váš ping k hráči {0} je {1} ms. V této místnosti mohou sedět hráči s pingem do {2} ms."
+
+msgid "room.max_ping.measuring"
+msgstr "Měří se váš ping k hráčům zde. Místo bude k dispozici, jakmile se ping změří."
+
+msgid "room.max_ping.after_watching"
+msgstr "Během sledování se váš ping k hráčům zde neměří. Zvolte Přestat sledovat a místo bude k dispozici, jakmile se ping změří."
 
 msgid "room.privacy"
 msgstr "Soukromí"
@@ -4508,6 +4557,9 @@ msgstr "Čeká se, až se všichni vrátí z předchozího zápasu."
 
 msgid "room.reject.wired_only"
 msgstr "Tato místnost je pro hráče na kabelu. Vaše PC je na Wi-Fi."
+
+msgid "room.reject.ping_over"
+msgstr "Váš ping k hráči na tomto místě je vyšší než maximální ping této místnosti."
 
 msgid "room.reject.other"
 msgstr "Místnost tuto akci odmítla."
@@ -5746,7 +5798,10 @@ msgid "public.quick"
 msgstr "Rychlé připojení"
 
 msgid "public.quick_detail"
-msgstr "Připojí vás do otevřené místnosti ve vašem okolí s nejvíce volnými místy."
+msgstr "Připojí vás do otevřené místnosti ve vašem okolí, nejdřív s hráči podobné třídy."
+
+msgid "public.quick_wider"
+msgstr "Nikdo poblíž vaší třídy teď nemá volné místo, proto Rychlé připojení vybralo nejlepší místnost pro vaši oblast."
 
 msgid "public.quick_none"
 msgstr "V okolí teď nemá žádná otevřená místnost volné místo. Vytvořte si vlastní a hráči poblíž ji najdou."
@@ -5773,13 +5828,37 @@ msgid "public.filter_area"
 msgstr "Oblast"
 
 msgid "public.filter_area_detail"
-msgstr "Zobrazit místnosti ze všech oblastí, jen místnosti ve vaší oblasti nebo vedle ní, nebo z jedné oblasti. Vlevo a Vpravo ji mění."
+msgstr "Zobrazit místnosti ze všech oblastí, jen místnosti ve vaší oblasti nebo vedle ní, nebo z oblastí, které zaškrtnete. Tlačítkem Vybrat vyberete oblasti; Vlevo a Vpravo přepínají mezi všemi oblastmi a Poblíž. Místnost bez uvedené oblasti se zobrazí jen v možnosti Všechny oblasti."
 
 msgid "public.filter_area_all"
 msgstr "Všechny oblasti"
 
 msgid "public.filter_region_near"
 msgstr "Poblíž"
+
+msgid "public.filter_areas_title"
+msgstr "Zobrazit místnosti z"
+
+msgid "public.filter_areas_count"
+msgstr "Oblastí: {0}"
+
+msgid "public.filter_areas_pick"
+msgstr "Vybrat oblasti"
+
+msgid "public.filter_areas_quick"
+msgstr "Vše / Poblíž"
+
+msgid "public.filter_near_detail"
+msgstr "Zobrazit jen místnosti ve vaší oblasti nebo vedle ní. Zapnutím se zruší vybrané oblasti."
+
+msgid "public.filter_area_one_detail"
+msgstr "Zobrazit místnosti z oblasti {0}. Zaškrtnout můžete libovolný počet oblastí; místnost bez uvedené oblasti se nezobrazí."
+
+msgid "public.filter_areas_all"
+msgstr "Zobrazit všechny oblasti"
+
+msgid "public.filter_areas_all_detail"
+msgstr "Zruší výběr všech oblastí i Poblíž, takže se zobrazí místnosti odkudkoli."
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5807,6 +5886,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "Rychlé připojení"
+
+msgid "public.filter_quick_similar"
+msgstr "Nejdřív podobná třída"
+
+msgid "public.filter_quick_any"
+msgstr "Jakákoli třída"
+
+msgid "public.filter_quick_detail"
+msgstr "Rychlé připojení hledá nejdřív hráče podobné vaší třídy, pak vezme jakoukoli otevřenou místnost. Samotný seznam se nefiltruje."
+
+msgid "public.filter_quick_no_class"
+msgstr "Zatím nemáte třídu, proto Rychlé připojení vybírá podle oblasti a volných míst."
 
 msgid "public.filter_near_unset"
 msgstr "Vaše oblast není nastavena, takže Ember nepozná, které místnosti jsou poblíž. Nastavte ji v Nastavení, Země a oblast."
@@ -5846,6 +5940,12 @@ msgstr "Hostitel {0}. Obsazená místa: {1} z {2}."
 
 msgid "public.room_detail_area"
 msgstr "Oblast: {0}."
+
+msgid "public.room_detail_classes"
+msgstr "Třídy: {0} až {1}."
+
+msgid "public.room_detail_class"
+msgstr "Třída: {0}."
 
 msgid "public.room_detail_match"
 msgstr " Probíhá zápas."
@@ -6336,6 +6436,9 @@ msgstr "Hlas je zapnutý, ale Windows nemají žádný hlas, kterým by mluvily.
 msgid "speech.no_speech_dispatcher"
 msgstr "Hlas je zapnutý, ale speech-dispatcher není dostupný. V Linuxu a na Steam Decku mluví Ember přes speech-dispatcher, který potřebuje také python3."
 
+msgid "speech.crashed_off"
+msgstr "Hlas byl vypnut, protože hlas systému Windows způsobil pád hry. Chcete-li jej znovu zapnout, otevřete Nastavení, Přístupnost a zapněte Hlas."
+
 msgid "room.table_footer_practice"
 msgstr "Cvičný zápas"
 
@@ -6470,6 +6573,36 @@ msgstr "Kolo {0}"
 
 msgid "replays.controls.frame"
 msgstr "Snímek {0}"
+
+msgid "replays.takeover.take"
+msgstr "Převzít"
+
+msgid "replays.takeover.retry"
+msgstr "Znovu"
+
+msgid "replays.takeover.back"
+msgstr "Zpět na záznam"
+
+msgid "replays.takeover.hold"
+msgstr "Držet {0}"
+
+msgid "replays.takeover.other_follow"
+msgstr "Druhý: záznam"
+
+msgid "replays.takeover.other_stand"
+msgstr "Druhý: stojí"
+
+msgid "replays.takeover.other_block"
+msgstr "Druhý: blokuje"
+
+msgid "replays.takeover.other_low"
+msgstr "Druhý: blokuje dole"
+
+msgid "replays.takeover.yours"
+msgstr "Ovládáte hráče {0}"
+
+msgid "replays.takeover.round_over"
+msgstr "Konec kola"
 
 msgid "replays.controls.unavailable"
 msgstr "Ovládání funguje během boje"
@@ -7214,6 +7347,9 @@ msgstr "Zrušit nastavení"
 
 msgid "pad_setup.cancel_detail"
 msgstr "Odejít bez uložení."
+
+msgid "pad_setup.keep_setup"
+msgstr "Pokračovat v nastavení"
 
 msgid "pad_setup.cancelled"
 msgstr "Nastavení zrušeno. Nic nebylo uloženo."
@@ -8482,9 +8618,6 @@ msgstr "Vy"
 msgid "rankings.you_beyond_cap"
 msgstr "Žebříček uvádí nejvýše {0} hráčů a vy teď mezi nimi nejste."
 
-msgid "rankings.jump"
-msgstr "Vlevo a vpravo přepínají mezi třídami."
-
 msgid "rankings.loading_board"
 msgstr "Načítání hráčů..."
 
@@ -8494,11 +8627,158 @@ msgstr "V žebříčku zatím nikdo není."
 msgid "rankings.status_board"
 msgstr "Hráčů v seznamu: {0}. Aktualizováno {1}."
 
+msgid "rankings.points_title"
+msgstr "Žebříček bodů"
+
+msgid "rankings.points"
+msgstr "Žebříček bodů"
+
+msgid "rankings.points_detail"
+msgstr "Kdo hrával nejvíce, celkem nebo s jedním bojovníkem."
+
+msgid "rankings.points_all"
+msgstr "Všichni bojovníci"
+
+msgid "rankings.points_value"
+msgstr "{0} bodů"
+
+msgid "rankings.loading_points"
+msgstr "Načítání žebříčku bodů…"
+
+msgid "rankings.points_empty"
+msgstr "Zatím nikdo nemá tady body."
+
+msgid "rankings.rating"
+msgstr "Hodnocení"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "Vaše třída roste při {0} a klesá pod {1}."
+
+msgid "rankings.rating_up"
+msgstr "Vaše třída roste při {0}."
+
+msgid "rankings.rating_down"
+msgstr "Vaše třída klesá pod {0}."
+
+msgid "rankings.rating_faint"
+msgstr "Zesvětlená se zobrazuje po {0} dnech bez hodnocené hry."
+
 msgid "rankings.failure.unavailable"
 msgstr "Tato služba žebříčky nenabízí."
 
 msgid "rankings.failure.too_soon"
 msgstr "Změnit to lze jednou denně."
+
+msgid "rankings.rating_title"
+msgstr "Detaily hodnocení"
+
+msgid "rankings.rating_private"
+msgstr "Jen vy vidíte tato čísla. Ostatní hráči vidí vaši třídu, nikdy vaše hodnocení."
+
+msgid "rankings.deviation"
+msgstr "Odchylka"
+
+msgid "rankings.volatility"
+msgstr "Volatilita"
+
+msgid "rankings.rating_about"
+msgstr "Emberův odhad, jak silný jste. Vítězství ho zvyšuje, porážka snižuje, více když byl výsledek překvapení. Z něj se čte vaše třída."
+
+msgid "rankings.deviation_about"
+msgstr "Jak nejisté hodnocení je. Zmenšuje se s hraním a roste trochu každý den bez hry. Vaše třída se zobrazí, jakmile je dostatečně nízké."
+
+msgid "rankings.volatility_about"
+msgstr "Jak stabilní jsou vaše výsledky. Roste, když se pohybujete mezi překvapivými vítězstvími a špatnými porážkami, a umožňuje hodnocení jít rychleji."
+
+msgid "rankings.up_to"
+msgstr "{0} při {1}"
+
+msgid "rankings.down_to"
+msgstr "{0} pod {1}"
+
+msgid "rankings.next_game"
+msgstr "Co by vaše další hra pozměnila"
+
+msgid "rankings.opponent"
+msgstr "Oponent"
+
+msgid "rankings.win"
+msgstr "Vítězství"
+
+msgid "rankings.loss"
+msgstr "Porážka"
+
+msgid "rankings.rated"
+msgstr "Hodnocené {0}"
+
+msgid "rankings.example_new"
+msgstr "Nový hráč"
+
+msgid "rankings.points_bp_total"
+msgstr "{0} hráčů, každý bojovník dohromady."
+
+msgid "rankings.points_fp_total"
+msgstr "{0} hráčů má body s {1}."
+
+msgid "rankings.frames"
+msgstr "Frames"
+
+msgid "rankings.frames_about"
+msgstr "Frame hráče ukazuje, jak daleko se jeho body dostaly. Nikdy se nevrátí zpět."
+
+msgid "rankings.place"
+msgstr "Místo"
+
+msgid "rankings.place_of"
+msgstr "{0} z {1}"
+
+msgid "rankings.class"
+msgstr "Třída"
+
+msgid "rankings.your_place"
+msgstr "Vaše místo"
+
+msgid "rankings.frame"
+msgstr "Frame"
+
+msgid "rankings.player"
+msgstr "Hráč"
+
+msgid "rankings.points_column"
+msgstr "Body"
+
+msgid "rankings.players_count"
+msgstr "{0} hráčů"
+
+msgid "rankings.players_one"
+msgstr "{0} hráč"
+
+msgid "rankings.classes"
+msgstr "Třídy"
+
+msgid "rankings.fighters"
+msgstr "Bojovníci"
+
+msgid "rankings.see_players"
+msgstr "Zobrazit hráče"
+
+msgid "rankings.show_board"
+msgstr "Zobrazit žebříček"
+
+msgid "rankings.your_class"
+msgstr "Vaše třída"
+
+msgid "rankings.where_title"
+msgstr "Kde stojíte"
+
+msgid "rankings.your_rating"
+msgstr "Vy, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "Co znamenají čísla"
 
 msgid "settings.class_emblems"
 msgstr "Emblémy tříd"
@@ -8511,6 +8791,12 @@ msgstr "Režim TV"
 
 msgid "settings.tv_mode_detail"
 msgstr "Pro televizi na druhé straně místnosti: vše o čtvrtinu větší, uvnitř bezpečného okraje 5 %."
+
+msgid "settings.menu_artwork"
+msgstr "Obrázky na pozadí"
+
+msgid "settings.menu_artwork_detail"
+msgstr "Zobrazuje za menu Emberu vlastní obrázky ze hry, přibližně každou půlminutu nový. Vypnutí ponechá vlastní pozadí Emberu."
 
 msgid "settings.group.game_themes"
 msgstr "Herní motivy"
@@ -8796,6 +9082,39 @@ msgstr "Filtr chatu"
 
 msgid "settings.chat_filter_detail"
 msgstr "Skryje v chatu místnosti nadávky a urážky za hvězdičky, jen na vaší obrazovce. Zprávy se dál odesílají tak, jak byly napsány."
+
+msgid "settings.fight_chat"
+msgstr "Chat v zápasech"
+
+msgid "settings.fight_chat_table"
+msgstr "Můj stůl"
+
+msgid "settings.fight_chat_everyone"
+msgstr "Všichni"
+
+msgid "settings.fight_chat_detail"
+msgstr "Chat místnosti se na pár sekund zobrazí přes zápas, který hrajete nebo sledujete: od hráčů u vašeho stolu, od celé místnosti, nebo vůbec."
+
+msgid "settings.quick_lines"
+msgstr "Rychlé hlášky"
+
+msgid "settings.quick_lines_detail"
+msgstr "V zápase podržte Zpět a stiskněte směr, nebo stiskněte F1 až F4, a pošlete místnosti rychlou hlášku. Dokud držíte Zpět, vaše postava stojí na místě."
+
+msgid "settings.quick_slot_up"
+msgstr "Zpět + Nahoru (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "Zpět + Doprava (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "Zpět + Dolů (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "Zpět + Doleva (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "Hláška, kterou toto odešle. Vlevo a Vpravo vyberou jinou."
 
 msgid "room.v2.unread"
 msgstr "Nepřečtené: {0}"
@@ -9240,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Hra {0}"
+
+msgid "archive.set_gone"
+msgstr "Tento set už v seznamu není."
 
 msgid "keyboard.recent"
 msgstr "Nedávné:"

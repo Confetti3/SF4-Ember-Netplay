@@ -654,6 +654,12 @@ msgstr "Ember 欧州"
 msgid "network.relay_aps1"
 msgstr "n0 アジア"
 
+msgid "network.relay_n0use1"
+msgstr "n0 米国東部"
+
+msgid "network.relay_n0euc1"
+msgstr "n0 欧州"
+
 msgid "network.relay_other"
 msgstr "別の中継サーバー"
 
@@ -1007,6 +1013,12 @@ msgstr "最初の試合を今すぐ再生します。終わったら、リプレ
 
 msgid "replays.pick_game"
 msgstr "試合を選ぶ"
+
+msgid "replays.watch_from"
+msgstr "ここから見る"
+
+msgid "replays.watch_from_detail"
+msgstr "この試合を今すぐ再生します。終わったら、リプレイ上部の「セットの次の試合」で次を再生します。"
 
 msgid "replays.pick_game_detail"
 msgstr "セットの試合をプレイ順に一覧表示します。"
@@ -2247,6 +2259,12 @@ msgstr "Emberのウェブサイト"
 msgid "about.website_detail"
 msgstr "ルーム、ランキング、リプレイ：{0}。ゲームの背後でブラウザーを開きます。"
 
+msgid "about.guides"
+msgstr "ガイド"
+
+msgid "about.guides_detail"
+msgstr "{0}でのインストール、オンラインプレイ、録画などの方法です。ゲームの裏でブラウザで開きます。"
+
 msgid "about.twitter"
 msgstr "開発者のTwitter"
 
@@ -3252,12 +3270,6 @@ msgstr "選択はロック中。状態を確認するには対戦席へ戻って
 msgid "runtime.room_recovering"
 msgstr "ルーム操作を復旧中です。対戦の接続は維持されます。"
 
-msgid "runtime.room_lost_fight_continues"
-msgstr "ルームとの接続が切れました。対戦は続きますが、再戦と結果の記録はできません。"
-
-msgid "runtime.returned_room_lost"
-msgstr "メニューに戻りました。対戦中にルーム接続が切れました。"
-
 msgid "runtime.room_request_failed"
 msgstr "ルームへの要求に失敗しました。退出して再試行してください。"
 
@@ -3544,7 +3556,7 @@ msgid "room.phase.open"
 msgstr "公開中"
 
 msgid "room.terminal_pending"
-msgstr "全プレイヤーと観戦者が前の対戦から戻るのを待っています。"
+msgstr "前の対戦の終了を待っています。"
 
 msgid "room.leave.detail"
 msgstr "このルームから切断してホームに戻ります。Emberを隠すだけでは退出しません。"
@@ -3826,7 +3838,7 @@ msgid "room.choose_action"
 msgstr "この対戦席での操作を選んでください。"
 
 msgid "room.result_unresolved.detail"
-msgstr "前の結果が未確定です。「未確定の対戦を破棄」を選ぶか、ホストにキャンセルを依頼してください。勝利は記録されません。"
+msgstr "前の結果が未確定です。「対戦席の設定」の「未確定の対戦を破棄」を選ぶか、ホストにキャンセルを依頼してください。勝利は記録されません。"
 
 msgid "room.awaiting_result"
 msgstr "両対戦者からの結果報告を待っています。結果確定後に準備状態は解除されます。次の対戦の準備完了にはなっていません。"
@@ -3887,6 +3899,22 @@ msgstr "{1}の準備完了まで残り{0}秒"
 
 msgid "chat.event.ready_timeout"
 msgstr "{0}が対戦席{1}を離れました：時間内に準備完了しませんでした"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "もう一戦？"
+msgid "chat.quick.lag"
+msgstr "ラグい？"
+msgid "chat.quick.sorry"
+msgstr "ごめん！"
+msgid "chat.quick.nice"
+msgstr "ナイス！"
+msgid "chat.quick.thanks"
+msgstr "ありがとう！"
+msgid "chat.quick.good_luck"
+msgstr "がんばって！"
+msgid "chat.quick.close_one"
+msgstr "惜しい！"
 
 msgid "room.hold.status"
 msgstr "観戦者を待機中：{0}秒"
@@ -3976,7 +4004,7 @@ msgid "room.leave_seat"
 msgstr "席を離れる"
 
 msgid "room.leave_seat.abandon_first"
-msgstr "先に未確定の対戦を破棄してください。"
+msgstr "先に「対戦席の設定」で未確定の対戦を破棄してください。"
 
 msgid "room.leave_seat.finish_first"
 msgstr "先に現在の対戦を終了または解決してください。"
@@ -4211,6 +4239,27 @@ msgstr "Wi-Fiのプレイヤーも参加、観戦、チャットはできます�
 
 msgid "room.wired_only.settings_detail"
 msgstr "次に席に着くときから適用されます。今座っている人は席を失いません。"
+
+msgid "room.max_ping"
+msgstr "最大Ping"
+
+msgid "room.max_ping.detail"
+msgstr "対戦相手になりうるプレイヤーとのPingがこの値を超えるプレイヤーは、席に着けません。参加、観戦、チャットはできます。対戦中のプレイヤーとのPingなど、測定できないPingは対象外です。"
+
+msgid "room.max_ping.settings_detail"
+msgstr "次に席に着くときから適用されます。今座っている人や順番待ちの人は、その場所を失いません。"
+
+msgid "room.max_ping.rule"
+msgstr "最大Ping {0} ms"
+
+msgid "room.max_ping.over"
+msgstr "{0}とのPingは{1} msです。このルームでは{2} msまでのプレイヤーが席に着けます。"
+
+msgid "room.max_ping.measuring"
+msgstr "ここにいるプレイヤーとのPingを測定しています。測定が終わると席に着けます。"
+
+msgid "room.max_ping.after_watching"
+msgstr "観戦中は、ここにいるプレイヤーとのPingを測定しません。「観戦をやめる」を選ぶと測定が始まり、測定が終わると席に着けます。"
 
 msgid "room.privacy"
 msgstr "プライバシー"
@@ -4508,6 +4557,9 @@ msgstr "全員が前の対戦から戻るのを待っています。"
 
 msgid "room.reject.wired_only"
 msgstr "このルームは有線プレイヤー専用です。お使いのPCはWi-Fi接続です。"
+
+msgid "room.reject.ping_over"
+msgstr "その席のプレイヤーとのPingが、このルームの最大Pingを超えています。"
 
 msgid "room.reject.other"
 msgstr "ルームが操作を拒否しました。"
@@ -5746,7 +5798,10 @@ msgid "public.quick"
 msgstr "クイック参加"
 
 msgid "public.quick_detail"
-msgstr "近くの公開ルームのうち、空席が最も多いルームに参加します。"
+msgstr "近くの公開ルームに参加します。クラスの近いプレイヤーを優先します。"
+
+msgid "public.quick_wider"
+msgstr "クラスの近いプレイヤーのルームに今は空席がないため、クイック参加はお住まいのエリアで最適なルームを選びました。"
 
 msgid "public.quick_none"
 msgstr "近くの公開ルームに空席はありません。ルームを作成すれば、近くのプレイヤーが見つけてくれます。"
@@ -5773,13 +5828,37 @@ msgid "public.filter_area"
 msgstr "エリア"
 
 msgid "public.filter_area_detail"
-msgstr "すべてのエリアのルーム、自分のエリアとその隣のルームだけ、または1つのエリアのルームを表示します。左右で切り替えられます。"
+msgstr "すべてのエリアのルーム、自分のエリアとその隣のルームだけ、または選んだエリアのルームを表示します。「選択」でエリアを選び、左右ですべてのエリアと近くを切り替えます。エリアが未設定のルームは「すべてのエリア」でのみ表示されます。"
 
 msgid "public.filter_area_all"
 msgstr "すべてのエリア"
 
 msgid "public.filter_region_near"
 msgstr "近く"
+
+msgid "public.filter_areas_title"
+msgstr "表示するルーム"
+
+msgid "public.filter_areas_count"
+msgstr "{0}エリア"
+
+msgid "public.filter_areas_pick"
+msgstr "エリアを選ぶ"
+
+msgid "public.filter_areas_quick"
+msgstr "すべて / 近く"
+
+msgid "public.filter_near_detail"
+msgstr "自分のエリアとその隣のルームだけを表示します。オンにすると、選んだエリアはすべて解除されます。"
+
+msgid "public.filter_area_one_detail"
+msgstr "{0}のルームを表示します。エリアはいくつでも選べます。エリアが未設定のルームは表示されません。"
+
+msgid "public.filter_areas_all"
+msgstr "すべてのエリアを表示"
+
+msgid "public.filter_areas_all_detail"
+msgstr "すべてのエリアと「近く」を解除して、どこのルームも表示します。"
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5807,6 +5886,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "クイック参加"
+
+msgid "public.filter_quick_similar"
+msgstr "近いクラスを優先"
+
+msgid "public.filter_quick_any"
+msgstr "すべてのクラス"
+
+msgid "public.filter_quick_detail"
+msgstr "クイック参加は、まずクラスの近いプレイヤーを探し、次に公開中のルームから選びます。一覧自体は絞り込まれません。"
+
+msgid "public.filter_quick_no_class"
+msgstr "まだクラスがないため、クイック参加はエリアと空席で選びます。"
 
 msgid "public.filter_near_unset"
 msgstr "エリアが未設定のため、Emberは近くのルームを判別できません。設定の「国・地域とエリア」で設定してください。"
@@ -5846,6 +5940,12 @@ msgstr "ホスト{0}。{2}席中{1}席が使用中です。"
 
 msgid "public.room_detail_area"
 msgstr "エリア: {0}。"
+
+msgid "public.room_detail_classes"
+msgstr "クラス: {0}〜{1}。"
+
+msgid "public.room_detail_class"
+msgstr "クラス: {0}。"
 
 msgid "public.room_detail_match"
 msgstr "試合が進行中です。"
@@ -6336,6 +6436,9 @@ msgstr "音声読み上げはオンですが、Windowsに読み上げ用の音�
 msgid "speech.no_speech_dispatcher"
 msgstr "音声読み上げはオンですが、speech-dispatcherに接続できませんでした。LinuxとSteam Deckでは、Emberはspeech-dispatcherで読み上げます。python3も必要です。"
 
+msgid "speech.crashed_off"
+msgstr "Windowsの音声がゲームをクラッシュさせたため、音声読み上げをオフにしました。再びオンにするには、設定のアクセシビリティを開き、音声読み上げをオンにしてください。"
+
 msgid "room.table_footer_practice"
 msgstr "練習対戦"
 
@@ -6470,6 +6573,36 @@ msgstr "ラウンド{0}"
 
 msgid "replays.controls.frame"
 msgstr "{0}フレーム"
+
+msgid "replays.takeover.take"
+msgstr "操作を引き継ぐ"
+
+msgid "replays.takeover.retry"
+msgstr "リトライ"
+
+msgid "replays.takeover.back"
+msgstr "リプレイに戻る"
+
+msgid "replays.takeover.hold"
+msgstr "{0}長押し"
+
+msgid "replays.takeover.other_follow"
+msgstr "相手: リプレイ"
+
+msgid "replays.takeover.other_stand"
+msgstr "相手: 立ち"
+
+msgid "replays.takeover.other_block"
+msgstr "相手: ガード"
+
+msgid "replays.takeover.other_low"
+msgstr "相手: しゃがみガード"
+
+msgid "replays.takeover.yours"
+msgstr "プレイヤー{0}を操作中"
+
+msgid "replays.takeover.round_over"
+msgstr "ラウンド終了"
 
 msgid "replays.controls.unavailable"
 msgstr "操作はファイト中のみ有効"
@@ -7214,6 +7347,9 @@ msgstr "設定をキャンセル"
 
 msgid "pad_setup.cancel_detail"
 msgstr "保存せずに終了します。"
+
+msgid "pad_setup.keep_setup"
+msgstr "設定を続ける"
 
 msgid "pad_setup.cancelled"
 msgstr "設定をキャンセルしました。何も保存していません。"
@@ -8482,9 +8618,6 @@ msgstr "あなた"
 msgid "rankings.you_beyond_cap"
 msgstr "ランキングには最大{0}人が載りますが、現在あなたは含まれていません。"
 
-msgid "rankings.jump"
-msgstr "左右でクラスを切り替えます。"
-
 msgid "rankings.loading_board"
 msgstr "プレイヤーを読み込み中..."
 
@@ -8494,11 +8627,158 @@ msgstr "まだ誰もランキングにいません。"
 msgid "rankings.status_board"
 msgstr "掲載プレイヤー：{0}人。更新：{1}。"
 
+msgid "rankings.points_title"
+msgstr "ポイントランキング"
+
+msgid "rankings.points"
+msgstr "ポイントランキング"
+
+msgid "rankings.points_detail"
+msgstr "誰が最もプレイしたか、全体でか、特定のファイターだけか。"
+
+msgid "rankings.points_all"
+msgstr "すべてのファイター"
+
+msgid "rankings.points_value"
+msgstr "{0} pt"
+
+msgid "rankings.loading_points"
+msgstr "ポイントランキングを読み込み中…"
+
+msgid "rankings.points_empty"
+msgstr "まだ誰もポイントを持っていません。"
+
+msgid "rankings.rating"
+msgstr "レーティング"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "あなたのクラスは{0}で上がり、{1}を下回ると下がります。"
+
+msgid "rankings.rating_up"
+msgstr "あなたのクラスは{0}で上がります。"
+
+msgid "rankings.rating_down"
+msgstr "あなたのクラスは{0}を下回ると下がります。"
+
+msgid "rankings.rating_faint"
+msgstr "{0}日間レートのない対戦が続くと薄く表示されます。"
+
 msgid "rankings.failure.unavailable"
 msgstr "このサービスにはランキングがありません。"
 
 msgid "rankings.failure.too_soon"
 msgstr "変更は1日1回までです。"
+
+msgid "rankings.rating_title"
+msgstr "レーティングの詳細"
+
+msgid "rankings.rating_private"
+msgstr "これらの数字はあなただけが見えます。他のプレイヤーはあなたのクラスは見えますが、レーティングは見えません。"
+
+msgid "rankings.deviation"
+msgstr "偏差"
+
+msgid "rankings.volatility"
+msgstr "ボラティリティ"
+
+msgid "rankings.rating_about"
+msgstr "Emberのあなたの強さの見積もりです。勝ちはそれを上げ、負けは下げる。結果が意外だったほど大きく動きます。クラスはこれから読み取られます。"
+
+msgid "rankings.deviation_about"
+msgstr "レーティングの不確かさの度合いです。遊び続けると下がり、プレイしない日がたつと少し増えます。十分に低くなるとクラスが表示されます。"
+
+msgid "rankings.volatility_about"
+msgstr "結果の安定度です。意外な勝ちと不調な負けの間で振り切ると上がり、レーティングが速く動くことを許します。"
+
+msgid "rankings.up_to"
+msgstr "{0} は {1} のとき"
+
+msgid "rankings.down_to"
+msgstr "{0} は {1} を下回る"
+
+msgid "rankings.next_game"
+msgstr "次の対戦が動かすもの"
+
+msgid "rankings.opponent"
+msgstr "対戦相手"
+
+msgid "rankings.win"
+msgstr "勝ち"
+
+msgid "rankings.loss"
+msgstr "負け"
+
+msgid "rankings.rated"
+msgstr "レート {0}"
+
+msgid "rankings.example_new"
+msgstr "新しいプレイヤー"
+
+msgid "rankings.points_bp_total"
+msgstr "{0} プレイヤー、すべてのファイターを合算。"
+
+msgid "rankings.points_fp_total"
+msgstr "{0} プレイヤーが {1} でポイントを持っています。"
+
+msgid "rankings.frames"
+msgstr "フレーム"
+
+msgid "rankings.frames_about"
+msgstr "プレイヤーのフレームはポイントがどこまで来たかを示します。決して戻りません。"
+
+msgid "rankings.place"
+msgstr "順位"
+
+msgid "rankings.place_of"
+msgstr "{0} / {1}"
+
+msgid "rankings.class"
+msgstr "クラス"
+
+msgid "rankings.your_place"
+msgstr "あなたの順位"
+
+msgid "rankings.frame"
+msgstr "フレーム"
+
+msgid "rankings.player"
+msgstr "プレイヤー"
+
+msgid "rankings.points_column"
+msgstr "ポイント"
+
+msgid "rankings.players_count"
+msgstr "{0} プレイヤー"
+
+msgid "rankings.players_one"
+msgstr "{0} プレイヤー"
+
+msgid "rankings.classes"
+msgstr "クラス"
+
+msgid "rankings.fighters"
+msgstr "ファイター"
+
+msgid "rankings.see_players"
+msgstr "プレイヤーを見る"
+
+msgid "rankings.show_board"
+msgstr "ランキングを表示"
+
+msgid "rankings.your_class"
+msgstr "あなたのクラス"
+
+msgid "rankings.where_title"
+msgstr "あなたの位置"
+
+msgid "rankings.your_rating"
+msgstr "あなた, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "数字が意味すること"
 
 msgid "settings.class_emblems"
 msgstr "クラスエンブレム"
@@ -8511,6 +8791,12 @@ msgstr "テレビモード"
 
 msgid "settings.tv_mode_detail"
 msgstr "離れた場所のテレビ向け：すべてを4分の1大きくし、画面端から5%のセーフエリア内に収めます。"
+
+msgid "settings.menu_artwork"
+msgstr "背景イラスト"
+
+msgid "settings.menu_artwork_detail"
+msgstr "Emberのメニューの背景にゲーム本編のイラストを表示し、約30秒ごとに切り替えます。オフにするとEmber独自の背景のままになります。"
 
 msgid "settings.group.game_themes"
 msgstr "ゲーム内テーマ"
@@ -8796,6 +9082,39 @@ msgstr "チャットフィルター"
 
 msgid "settings.chat_filter_detail"
 msgstr "ルームチャットの暴言や差別的な言葉を、自分の画面でだけ * で隠します。メッセージは書かれたとおりに送信されます。"
+
+msgid "settings.fight_chat"
+msgstr "対戦中のチャット"
+
+msgid "settings.fight_chat_table"
+msgstr "自分の対戦席"
+
+msgid "settings.fight_chat_everyone"
+msgstr "全員"
+
+msgid "settings.fight_chat_detail"
+msgstr "ルームチャットを、自分が対戦中または観戦中の試合の上に数秒間表示します。自分の対戦席のプレイヤーのみ、ルーム全体、または表示なしから選べます。"
+
+msgid "settings.quick_lines"
+msgstr "クイックチャット"
+
+msgid "settings.quick_lines_detail"
+msgstr "対戦中に戻るを押しながら方向キーを押すか、F1〜F4を押すと、ルームにクイックチャットを送信します。戻るを押している間、キャラクターは動きません。"
+
+msgid "settings.quick_slot_up"
+msgstr "戻る + 上 (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "戻る + 右 (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "戻る + 下 (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "戻る + 左 (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "送信される内容です。左右で別のものを選べます。"
 
 msgid "room.v2.unread"
 msgstr "未読 {0} 件"
@@ -9240,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "第{0}試合"
+
+msgid "archive.set_gone"
+msgstr "このセットはもう一覧にありません。"
 
 msgid "keyboard.recent"
 msgstr "最近:"

@@ -9,6 +9,7 @@
 #include "../common/Country.hxx"
 #include "../common/FighterCatalog.hxx"
 #include "../common/InputDelay.hxx"
+#include "../common/QuickChat.hxx"
 #include "../common/RoomRules.hxx"
 #include "ProfileRecord.hxx"
 #include "Profiles.hxx"
@@ -89,19 +90,21 @@ struct RoomTemplate {
     int tableCount = static_cast<int>(room::ClassicTableCount);
     // The room's Wired players only rule (room::Snapshot::wiredOnly).
     bool wiredOnly = false;
+    // The room's Max ping, 0 for off (room::Snapshot::maxPingMs).
+    int maxPingMs = 0;
     // Whether the room, a private one, is hidden from its members' friends (room::Snapshot::friendsHidden).
     bool friendsHidden = false;
     TableSetup tables;
     bool Valid() const {
         if (name.empty() || name.size() > 32 || roomName.empty() || roomName.size() > 64 || capacity < 2 || capacity > static_cast<int>(room::MaxMembers) ||
-            (isPublic && practice) || tableCount < 1 || tableCount > static_cast<int>(room::TableCount) || !tables.Valid()) return false;
+            (isPublic && practice) || tableCount < 1 || tableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(maxPingMs) || !tables.Valid()) return false;
         for (unsigned char c : name + roomName) if (c < 32 || c == 127) return false;
         return true;
     }
     bool operator==(const RoomTemplate& rhs) const {
         return name == rhs.name && roomName == rhs.roomName && capacity == rhs.capacity && isPublic == rhs.isPublic &&
             practice == rhs.practice && delayPolicy == rhs.delayPolicy && tableCount == rhs.tableCount && wiredOnly == rhs.wiredOnly &&
-            friendsHidden == rhs.friendsHidden && tables == rhs.tables;
+            maxPingMs == rhs.maxPingMs && friendsHidden == rhs.friendsHidden && tables == rhs.tables;
     }
 };
 constexpr std::size_t MaxRoomTemplates = 12;
@@ -127,6 +130,48 @@ constexpr const char* GameThemeLabels[GameThemePartCount] = {
     "settings.game_theme_main_menu", "settings.game_theme_title", "settings.game_theme_chara_select", "settings.game_theme_stage_select",
     "settings.game_theme_versus", "settings.game_theme_pause_menu", "settings.game_theme_network", "settings.game_theme_edition_marks",
     "settings.game_theme_buttons", "settings.game_theme_menu_sounds", "settings.game_theme_battle_hud" };
+
+// Fight chat (docs/design/FIGHT_CHAT.md): which room chat shows over a fight this
+// PC plays or watches, and the quick lines a fighter sends from it.
+struct FightChatPreferences {
+    // MyTable: what the members at this player's own table say (its fighters,
+    // queue and watchers); Everyone: the whole room; Off: nothing over a fight.
+    enum class Scope { MyTable, Everyone, Off };
+    Scope scope = Scope::MyTable;
+    // Back and a direction on the pad, or F1 to F4, send a quick line in a fight.
+    bool quickLines = true;
+    // The line each slot sends: Up, Right, Down and Left with Back held (F1 to F4).
+    QuickLine slots[quickchat::Slots] = {QuickLine::GoodGame, QuickLine::OneMore, QuickLine::Sorry, QuickLine::Lag};
+    bool operator==(const FightChatPreferences& other) const {
+        for (int slot = 0; slot < quickchat::Slots; ++slot) if (slots[slot] != other.slots[slot]) return false;
+        return scope == other.scope && quickLines == other.quickLines;
+    }
+    bool operator!=(const FightChatPreferences& other) const { return !(*this == other); }
+    bool Valid() const;
+};
+// Each scope with the word it is saved as and its catalog key, in the enum's
+// order, which is the order Right steps through them: a scope is its own index.
+struct FightChatScopeRow { FightChatPreferences::Scope scope; const char* word; const char* key; };
+constexpr int FightChatScopeCount = 3;
+constexpr FightChatScopeRow FightChatScopes[FightChatScopeCount] = {
+    {FightChatPreferences::Scope::MyTable, "table", "settings.fight_chat_table"},
+    {FightChatPreferences::Scope::Everyone, "everyone", "settings.fight_chat_everyone"},
+    {FightChatPreferences::Scope::Off, "off", "common.off"},
+};
+static_assert(static_cast<int>(FightChatScopes[0].scope) == 0 && static_cast<int>(FightChatScopes[1].scope) == 1 &&
+    static_cast<int>(FightChatScopes[2].scope) == 2, "the scope table is in Scope's order");
+// The row of a scope: preferences only ever hold one of the table's (Valid, and
+// the saved file is read by word).
+inline const FightChatScopeRow& ScopeRowOf(FightChatPreferences::Scope scope) { return FightChatScopes[static_cast<int>(scope)]; }
+// The scope Right (delta above 0) or Left moves to from `scope`, round the table.
+inline FightChatPreferences::Scope SteppedScope(FightChatPreferences::Scope scope, int delta) {
+    const int step = delta > 0 ? 1 : FightChatScopeCount - 1;
+    return FightChatScopes[(static_cast<int>(scope) + step) % FightChatScopeCount].scope;
+}
+inline bool FightChatPreferences::Valid() const {
+    for (const QuickLine line : slots) if (!quickchat::FindRow(line)) return false;
+    return static_cast<int>(scope) >= 0 && static_cast<int>(scope) < FightChatScopeCount;
+}
 
 struct PlayerPreferences {
     std::string displayName = "Player";
@@ -178,6 +223,10 @@ struct PlayerPreferences {
     bool classEmblems = true;
     // TV mode (Settings > Interface): a quarter larger, inside a 5% safe area.
     bool tvMode = false;
+    // Background artwork (Settings > Interface > Look): the game's own
+    // pictures behind Ember's full-window menus (sf4e__MenuBackdrop.hxx).
+    // Off keeps Ember's own background.
+    bool menuArtwork = true;
     // The first-run welcome (speech, language, controller) was shown or
     // skipped. A profile saved before it existed counts as welcomed; a fresh
     // install is set false when the runtime loads it (StartHelper).
@@ -273,8 +322,8 @@ struct PlayerPreferences {
     bool sendProblemReports = false;
     float interfaceScale = 1.f;
     // Takes `from`'s settings a room leaves open, as they change nothing about
-    // play: the button layouts, the room board's layout, the chat filter and
-    // the watched game's picture, which the board's grips, Hide and Show, More… and
+    // play: the button layouts, the room board's layout, the chat filter, fight
+    // chat and the watched game's picture, which the board's grips, Hide and Show, More… and
     // Settings › Interface › Room layout change in a room
     // (commands::RoomSettings). The shell sends these alone while a room
     // locks the rest (OnlyRoomSettingsChanged), and the runtime saves these
@@ -283,13 +332,17 @@ struct PlayerPreferences {
         buttonLayouts = from.buttonLayouts;
         roomColumn = from.roomColumn; roomSplit = from.roomSplit;
         roomShowMembers = from.roomShowMembers; roomShowChat = from.roomShowChat; roomTableGrid = from.roomTableGrid;
-        roomCharacterPictures = from.roomCharacterPictures; chatFilter = from.chatFilter;
+        roomCharacterPictures = from.roomCharacterPictures; chatFilter = from.chatFilter; fightChat = from.fightChat;
         pictureMode = from.pictureMode; pictureSpot = from.pictureSpot;
     }
     SpeechPreferences speech;
+    FightChatPreferences fightChat;
     // Which rooms the Public rooms list shows (Region, Type, Open seats,
     // Connection); the default shows every room.
     publicrooms::RoomFilter roomFilter;
+    // Whether Quick join takes any class instead of players near the player's own
+    // (netplay/QuickJoinFit.hxx). It hides no room, so it is not part of the filter.
+    bool quickJoinAnyClass = false;
     LobbySettings lobby;
     std::string roomName = "Private room";
     int roomCapacity = 16;
@@ -302,6 +355,8 @@ struct PlayerPreferences {
     int roomTableCount = static_cast<int>(room::ClassicTableCount);
     // Whether a room created here, public or private, is for wired players only (room::Snapshot::wiredOnly).
     bool roomWiredOnly = false;
+    // The Max ping of a room created here, public or private, 0 for off (room::Snapshot::maxPingMs).
+    int roomMaxPingMs = 0;
     // Whether a private room created here is hidden from its members' friends instead of joinable by them (room::Snapshot::friendsHidden).
     bool roomFriendsHidden = false;
     room::Rules tableRules;
@@ -322,14 +377,14 @@ struct PlayerPreferences {
             matchHudSize < 0 || matchHudSize > 2 || matchHudAnchor < 0 || matchHudAnchor > MaxMatchHudAnchor || matchHudLayout < 0 || matchHudLayout > 1 || pictureSpot < 0 || pictureSpot > 11 || pictureMode < PictureSmall || pictureMode > PictureOff || roomColumn < MinRoomColumn || roomColumn > MaxRoomColumn || roomSplit < MinRoomSplit || roomSplit > MaxRoomSplit || matchHudNameOffset < -MaxMatchHudNameOffset || matchHudNameOffset > MaxMatchHudNameOffset || readySoundVolume < 10 || readySoundVolume > 100 || !(interfaceScale >= MinInterfaceScale && interfaceScale <= MaxInterfaceScale) ||
             !lobby.Valid() ||
             roomName.empty() || roomName.size() > 64 || roomCapacity < 2 || roomCapacity > static_cast<int>(room::MaxMembers) ||
-            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32) return false;
+            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32) return false;
         for (unsigned char c : displayName) if (c < 32 || c == 127) return false;
         for (unsigned char c : roomName) if (c < 32 || c == 127) return false;
         if (cardDevice < 0 || cardDevice > 5 || (cardLooking & ~profiles::LookingBitsAll) != 0 || profiles::LookingCount(cardLooking) > profiles::MaxLooking ||
             cardPins.size() > profiles::MaxPins) return false;
         for (std::size_t i = 0; i < cardPins.size(); ++i)
             if (!profiles::FamilyIdShaped(cardPins[i]) || std::find(cardPins.begin(), cardPins.begin() + i, cardPins[i]) != cardPins.begin() + i) return false;
-        return country.Valid() && area.Valid() && speech.Valid() && roomFilter.Valid() && tableRules.Valid() && publicTableRules.Valid();
+        return country.Valid() && area.Valid() && speech.Valid() && fightChat.Valid() && roomFilter.Valid() && tableRules.Valid() && publicTableRules.Valid();
     }
 };
 

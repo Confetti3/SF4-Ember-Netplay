@@ -139,7 +139,7 @@ void CabinetRows(std::vector<MenuEntry>& rows,const ShellView& v,bool mutableRoo
   if(!m){
    const bool between=ownCabinet>=0?mine.table<0||!room::GameUnderWay(s.tables[mine.table]):mine.kind==Place::Kind::None;
    row.hint=loc::T("room.arcade_sit");row.enabled=between&&mutableRoom;
-   if(WiredFenced(v,room::ActionKind::Queue)){row.enabled=false;row.detail=WiredOnlyReason();}
+   if(auto fence=SeatFence(v,room::ActionKind::Queue,c%room::TableCount);!fence.empty()){row.enabled=false;row.detail=std::move(fence);}
    continue;
   }
   // What a table card's banner says about this seat leads, as on the cabinet's screen.
@@ -274,8 +274,8 @@ bool ApplicationShell::SendRoom(room::Action action, const ShellView& view, cons
         });
         return false;
     }
-    if (WiredFenced(view, action.kind)) {
-        Refuse(WiredOnlyReason(), [kind = action.kind](const ShellView& now) { return WiredFenced(now, kind); });
+    if (auto fence = SeatFence(view, action.kind, action.table); !fence.empty()) {
+        Refuse(std::move(fence), [kind = action.kind, index = action.table](const ShellView& now) { return !SeatFence(now, kind, index).empty(); });
         return false;
     }
     const bool localSeated = mine.kind == room::Place::Kind::Seat && mine.table == static_cast<int>(action.table);
@@ -301,6 +301,10 @@ bool ApplicationShell::SendRoom(room::Action action, const ShellView& view, cons
 		if (!action.matchGeneration && generationScoped)
 			action.matchGeneration = table.matchGeneration;
     }
+    // A seat carries this PC's measured ping to the room's members, the last
+    // one measured while it measures nothing; the room weighs the ones it
+    // could pair them with against its Max ping.
+    if (action.kind == room::ActionKind::Queue) action.pings = session::MeasuredPings(view.memberLatency, view.knownPings, view.room);
     action.actionId = nextActionId_++;
     // Sent, it is the member's watching intent, before the room answers.
     const auto sent = action;
@@ -329,7 +333,7 @@ struct ApplicationShell::RoomScreenRows {
 std::vector<MenuEntry> ApplicationShell::RoomEntries(const ShellView& v) {
  using namespace room;
  auto& nav=menu_.navigation; const auto& s=v.room;
- if(roomEpoch_!=s.roomEpoch){roomEpoch_=s.roomEpoch;chat_[0]=0;selectedTable_=0;rulesDirty_=false;tableAsk_={};
+ if(roomEpoch_!=s.roomEpoch){roomEpoch_=s.roomEpoch;chat_[0]=0;selectedTable_=0;rulesDirty_=false;tableAsk_={};offerSent_={};
   std::snprintf(roomName_,sizeof(roomName_),"%s",s.name.c_str());roomCapacity_=s.capacity;roomTableCount_=static_cast<int>(TablesInPlay(s));
   if(const auto* local=Member(s,s.localMember))if(local->table>=0&&local->table<static_cast<int>(s.tables.size()))selectedTable_=local->table;
  }
@@ -453,16 +457,18 @@ void ApplicationShell::RoomBoardRows(std::vector<MenuEntry>& rows,const RoomScre
  }
  // A tournament room admits only its two fighters, who reach it through the
  // tournament service, so there is no invitation to hand out. A public room
- // admits by the service's ticket, so its invitation would admit nobody.
- // The tournament's own room is never shared, from its first claim: the window
- // before its binding lands has no tournament snapshot yet.
- if(room_invite::Invitable(v)){
-  // One button: the friends to invite now, and the two ways to hand a link out (room_invite::ChoicesOf).
+ // admits by the service's ticket, so its invitation would admit nobody: its
+ // Invite holds its friends, who are invited by the room's id, and its page
+ // link. The tournament's own room is never shared, from its first claim: the
+ // window before its binding lands has no tournament snapshot yet.
+ if(room_invite::OnBar(v)){
+  // One button: the friends to invite now, and the ways to hand a link out (room_invite::ChoicesOf).
   MenuEntry invite=Row("invite",loc::T("friends.invite"),loc::T("room.invite.detail"));invite.popout=true;
-  invite.choices=room_invite::ChoicesOf(v,friends_.Gates(v));
+  invite.choices=room_invite::ChoicesOf(v,friends_.Gates(v),s.serverOwned?publicRooms_.RoomLink():std::string());
   invite.chosen=room_invite::FirstEnabled(invite.choices);
   invite.enabled=std::any_of(invite.choices.begin(),invite.choices.end(),[](const MenuChoice& choice){return choice.enabled;});
-  rows.push_back(std::move(invite));
+  // A public room with no friends list and no link yet has nothing to hand out.
+  if(!invite.choices.empty())rows.push_back(std::move(invite));
  }
  // More… (a popout): a public room's link, the controllers and the room's
  // settings, then the board's parts as switches, which Select flips and More…
@@ -645,9 +651,10 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     // Enablement asks the same fence SendRoom dispatches through, so the row
     // and the dispatch guard cannot drift apart.
     const auto tableRow=[&](room::ActionKind kind,const char* id,const char* label){
-     const bool fenced=TerminalFenced(v,kind,selectedTable_),wired=WiredFenced(v,kind);
-     rows.push_back(Row(id,loc::T(label),(fenced?TerminalPendingReason():wired?WiredOnlyReason():reason)+WatchingNote(v,kind),
-      mutableRoom&&!elsewhere&&!fenced&&!wired));
+     const bool fenced=TerminalFenced(v,kind,selectedTable_);
+     const auto seatFence=SeatFence(v,kind,static_cast<std::size_t>(selectedTable_));
+     rows.push_back(Row(id,loc::T(label),(fenced?std::string(TerminalPendingReason()):!seatFence.empty()?seatFence:reason)+WatchingNote(v,kind),
+      mutableRoom&&!elsewhere&&!fenced&&seatFence.empty()));
     };
     if(!boundTable)tableRow(queued?room::ActionKind::Unqueue:room::ActionKind::Queue,queued?"unqueue":"queue",
      queued?"room.leave_queue":room::RulesOf(s).cabinets?"room.arcade_sit":"room.join_queue");
@@ -726,7 +733,7 @@ void ApplicationShell::RoomChatRows(std::vector<MenuEntry>& rows,const RoomScree
   // Done sends (RoomAction).
   const bool draft=HasChatText(chat_);
   rows.push_back(Row("compose",loc::T("room.compose_message"),loc::T("chat.detail"),
-   ChatTypable(v)&&(!draft||(!queuedChat_&&!(ChatInFlight(ImGui::GetTime())&&pendingChat_->text==chat_)))));
+   ChatTypable(v)&&(!draft||(!queuedChat_&&!(ChatInFlight(clock_.Now())&&pendingChat_->text==chat_)))));
   rows.back().value=chat_;
   if(draft)rows.back().hint=loc::T("chat.send");else{rows.back().text=true;rows.back().textLimit=room::MaximumChatBytes;}
 }
@@ -736,14 +743,14 @@ void ApplicationShell::RoomAdminRows(std::vector<MenuEntry>& rows,const RoomScre
  const bool host=c.host;
   rows.push_back(TextRow("rename",loc::T("room.name"),roomName_,64,host));
   rows.push_back(Value("room-capacity",loc::T("room.capacity"),std::to_string(roomCapacity_),loc::T("room.capacity.detail"),host));
-  // A private room's host adds tables, or takes away empty ones
-  // (room::TableCountAllowed); a public or tournament room keeps the tables
-  // it opened with.
+  // The host adds tables, or takes away empty ones (room::TableCountAllowed);
+  // a tournament room keeps the tables it opened with.
   const bool tables=TableCountChangeable(s);
   if(tables)rows.push_back(Value("room-tables",loc::T("room.tables"),std::to_string(roomTableCount_),
    loc::Tf("room.tables.detail",static_cast<int>(TableCount)),host));
   rows.push_back(Value("lock",loc::T("room.admission"),loc::T(s.locked?"room.locked":"room.open"),loc::T("room.admission.detail"),host));
   rows.push_back(WiredOnlyRow("room-wired-only",s.wiredOnly,std::string(loc::T("room.wired_only.detail"))+"\n"+loc::T("room.wired_only.settings_detail"),host));
+  rows.push_back(MaxPingRow("room-max-ping",s.maxPingMs,std::string(loc::T("room.max_ping.detail"))+"\n"+loc::T("room.max_ping.settings_detail"),host));
   // Only a private room the host opened itself can be hidden: a public room is listed by its service and a tournament's is bound to its match.
   if(!s.serverOwned&&!s.tournament.Active())rows.push_back(PrivacyRow("room-privacy",s.friendsHidden,loc::T("room.privacy.settings_detail"),host));
   rows.push_back(Row("apply-name",loc::T("room.apply_name"),loc::T("room.apply_name.detail"),host&&roomName_[0]));
@@ -827,7 +834,7 @@ bool ApplicationShell::LeaveWatchedGame(const ShellView& v,const Submit& submit)
  if(!submit(commands::LeaveWatchedGame{v.session.generation,v.watchedGame})){error_=loc::T("error.queue_failed");return false;}
  // Stop watching of the table, not only the rest of a finished stream or a
  // queued member's game, is the member's watching intent.
- if(leave==netplay::WatchedLeave::Unwatch)follow_.StoppedWatching(v.room,v.watchedGame.table,static_cast<std::uint64_t>(ImGui::GetTime()*1000));
+ if(leave==netplay::WatchedLeave::Unwatch)follow_.StoppedWatching(v.room,v.watchedGame.table,static_cast<std::uint64_t>(clock_.Now()*1000));
  error_.clear();
  return true;
 }
@@ -858,6 +865,6 @@ void ApplicationShell::TrackLockIn(const ShellView& v,double now) {
  lockedInTable_=lockedAt;lockInEpoch_=v.room.roomEpoch;lockInDropsSeen_=v.lockInDrops;
 }
 bool ApplicationShell::GameIsStale(std::size_t table) const {
- return table<liveGames_.size()&&liveGames_[table].since>=0&&ImGui::GetTime()-liveGames_[table].since>=room::StaleGameSeconds;
+ return table<liveGames_.size()&&liveGames_[table].since>=0&&clock_.Now()-liveGames_[table].since>=room::StaleGameSeconds;
 }
 } }

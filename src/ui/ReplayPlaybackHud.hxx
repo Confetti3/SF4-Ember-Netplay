@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include "../common/ReplayInputLane.hxx"
+#include "../common/ReplayTakeover.hxx"
 
 namespace sf4e { namespace ui {
 // The passive HUD over a replay the game plays: the control strip at the
@@ -31,6 +32,22 @@ struct ReplayHudView {
     int rowCount[2] = {0, 0};
     // The frame meter over the replay; drawn during an export as well.
     bool meter = false;
+    // Replay takeover (ReplayTakeover.hxx): the strip offers it while the
+    // replay plays, and shows its own controls while the player has a fighter.
+    takeover::Phase takeover = takeover::Phase::Off;
+    takeover::Plan plan;
+};
+struct ReplaysView;
+// Fills the view from the published controls each frame, timing the strip
+// (shown for a while after each control) and the "unavailable" chip (after
+// one pressed outside the fight) from the counts' changes. `now` is seconds
+// on a clock that outlives ImGui's, which restarts with a device reset.
+class ReplayHudFeed {
+public:
+    void Fill(ReplayHudView& view, const ReplaysView& replays, bool keys, double now);
+private:
+    std::uint32_t takenSeen_ = 0, refusedSeen_ = 0;
+    double takenAt_ = -1, refusedAt_ = -1;
 };
 // The strip: a button per control, its keys over what it does, then the
 // place in the round, at the bottom centre.

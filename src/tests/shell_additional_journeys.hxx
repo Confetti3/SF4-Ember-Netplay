@@ -1,5 +1,6 @@
 #pragma once
 void RoomJourneys();
+void TimingJourneys();
 void FollowJourneys();
 void PostMatchJourneys();
 void PostMatchLiveAnswerJourney();
@@ -23,6 +24,8 @@ void DelayPolicyCreate();
 void DelayPolicyInRoom();
 void TableCountCreate();
 void WiredOnlyJourney();
+void MaxPingJourney();
+void MaxPingWatchingJourney();
 void PrivacyJourney();
 void TrainingInRoom();
 void TrainingJourneys();

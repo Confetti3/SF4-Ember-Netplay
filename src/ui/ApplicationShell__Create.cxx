@@ -51,13 +51,13 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
  const room::TypeRules& typeRules=room::RulesOf(screen=="create"?createType_:room::RoomType::Classic);
  if(screen=="create")rows.push_back(RoomTypeRow(createType_,can));
  if(privateCreate)rows.push_back(PracticeRoomRow(practice,can));
- // A private Classic room's tables, kept with the room defaults; an Arcade
- // or King of the hill room's, private or public, chosen here each time. A
- // public Classic room opens at the default.
- if(screen=="create"&&room::TableCountChosen(createType_,publicRoom))rows.push_back(Value("tables",loc::T("room.tables"),
-  std::to_string(CreateTableCount()),
+ // A Classic room's tables, kept with the room defaults; an Arcade or King
+ // of the hill room's chosen here each time. Private or public alike.
+ if(screen=="create")rows.push_back(Value("tables",loc::T("room.tables"),
+  std::to_string(CreateTableCount(createType_)),
   loc::Tf(createType_!=room::RoomType::Classic?"room.tables_arcade_detail":"room.tables_detail",static_cast<int>(room::TableCount)),can));
  rows.push_back(WiredOnlyRow("wired-only",preferences_.roomWiredOnly,loc::T("room.wired_only.detail"),can));
+ rows.push_back(MaxPingRow("max-ping",preferences_.roomMaxPingMs,loc::T("room.max_ping.detail"),can));
  // The defaults keep the choice for the private rooms created later, beside Wired players only.
  if(screen=="defaults")rows.push_back(PrivacyRow("privacy",preferences_.roomFriendsHidden,loc::T("room.privacy.detail"),can));
  rows.push_back(DelayPolicyRow(preferences_.roomDelayPolicy,can));
@@ -84,12 +84,13 @@ void ApplicationShell::CreateActivate(const MenuAction& a,const ShellView& v,con
  else if(a.id=="delete-template"&&createTemplate_>=0&&createTemplate_<static_cast<int>(preferences_.roomTemplates.size())){
   if(preferences_.publicRoomTemplate==preferences_.roomTemplates[createTemplate_].name)preferences_.publicRoomTemplate.clear();
   preferences_.roomTemplates.erase(preferences_.roomTemplates.begin()+createTemplate_);
-  createTemplate_=-1;createTables_.reset();preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;
+  createTemplate_=-1;createTables_.reset();preferencesDirty_=true;saveAt_=clock_.Now()+.45;
  }
  else if(a.id=="host"){
   commands::HostRoom host;host.generation=v.session.generation;host.preferences=PreferencesToSend();
   host.charter.type=createType_;host.charter.practice=createPractice_;host.charter.delayPolicy=preferences_.roomDelayPolicy;
-  host.charter.tableCount=static_cast<std::uint8_t>(CreateTableCount());host.charter.wiredOnly=preferences_.roomWiredOnly;host.charter.friendsHidden=preferences_.roomFriendsHidden;
+  host.charter.tableCount=static_cast<std::uint8_t>(CreateTableCount(createType_));host.charter.wiredOnly=preferences_.roomWiredOnly;host.charter.friendsHidden=preferences_.roomFriendsHidden;
+  host.charter.maxPingMs=static_cast<std::uint16_t>(preferences_.roomMaxPingMs);
   // Opened from a template: the runtime sets its tables once the room is up.
   if(createTables_)host.createdRules=CreateTables(preferences_.tableRules);
   // A room opened here is not the public one the panel joined.
@@ -117,10 +118,10 @@ void ApplicationShell::ApplyRoomTemplate(int index) {
  // A copy: preferences_ is replaced below.
  const auto saved=preferences_.roomTemplates[index];
  auto next=preferences_;
- next.roomName=saved.roomName;next.roomCapacity=saved.capacity;next.roomPublic=saved.isPublic;next.roomDelayPolicy=saved.delayPolicy;next.roomTableCount=saved.tableCount;next.roomWiredOnly=saved.wiredOnly;next.roomFriendsHidden=saved.friendsHidden;
+ next.roomName=saved.roomName;next.roomCapacity=saved.capacity;next.roomPublic=saved.isPublic;next.roomDelayPolicy=saved.delayPolicy;next.roomTableCount=saved.tableCount;next.roomWiredOnly=saved.wiredOnly;next.roomMaxPingMs=saved.maxPingMs;next.roomFriendsHidden=saved.friendsHidden;
  (saved.isPublic?next.publicTableRules:next.tableRules)=saved.tables.rules[0];
  if(!next.Valid()){error_=loc::T("error.invalid_value");return;}
- preferences_=std::move(next);preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;error_.clear();
+ preferences_=std::move(next);preferencesDirty_=true;saveAt_=clock_.Now()+.45;error_.clear();
  createTemplate_=index;createTables_=saved.tables;createPractice_=saved.practice;
 }
 // The template's tables while the rows still show its rules; rules changed
@@ -136,14 +137,16 @@ void ApplicationShell::CreatePublicRoom(room::RoomType type) {
  const auto& templates=preferences_.roomTemplates;
  const std::string made=createTemplate_>=0&&createTemplate_<static_cast<int>(templates.size())?templates[createTemplate_].name:std::string();
  if(preferences_.publicRoomType!=type||preferences_.publicRoomTemplate!=made||preferences_.publicArcadeTables!=createArcadeTables_){
-  preferences_.publicRoomType=type;preferences_.publicRoomTemplate=made;preferences_.publicArcadeTables=createArcadeTables_;preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;
+  preferences_.publicRoomType=type;preferences_.publicRoomTemplate=made;preferences_.publicArcadeTables=createArcadeTables_;preferencesDirty_=true;saveAt_=clock_.Now()+.45;
  }
- publicRooms_.Create(preferences_.roomName,preferences_.roomCapacity,CreateTables(preferences_.publicTableRules),preferences_.roomDelayPolicy,type,preferences_.roomWiredOnly,
-  static_cast<std::uint8_t>(createArcadeTables_));
+ room::Charter charter;
+ charter.type=type;charter.delayPolicy=preferences_.roomDelayPolicy;charter.tableCount=static_cast<std::uint8_t>(CreateTableCount(type));
+ charter.wiredOnly=preferences_.roomWiredOnly;charter.maxPingMs=static_cast<std::uint16_t>(preferences_.roomMaxPingMs);
+ publicRooms_.Create(preferences_.roomName,preferences_.roomCapacity,CreateTables(preferences_.publicTableRules),charter);
 }
 void ApplicationShell::SaveRoomTemplate(const room::Snapshot& room,const std::string& name) {
  netplay::RoomTemplate saved;
- saved.name=CutUtf8(name,32);saved.roomName=room.name;saved.capacity=room.capacity;saved.isPublic=room.serverOwned;saved.practice=room.practice;saved.delayPolicy=room.delayPolicy;saved.wiredOnly=room.wiredOnly;saved.friendsHidden=room.friendsHidden;
+ saved.name=CutUtf8(name,32);saved.roomName=room.name;saved.capacity=room.capacity;saved.isPublic=room.serverOwned;saved.practice=room.practice;saved.delayPolicy=room.delayPolicy;saved.wiredOnly=room.wiredOnly;saved.maxPingMs=room.maxPingMs;saved.friendsHidden=room.friendsHidden;
  saved.tableCount=room.type!=room::RoomType::Classic?static_cast<int>(room::ClassicTableCount):static_cast<int>(room::TablesInPlay(room));
  for(const auto& table:room.tables)if(table.id<room::TableCount){saved.tables.rules[table.id]=table.rules;saved.tables.names[table.id]=table.name;}
  if(!saved.Valid()){error_=loc::T("error.invalid_value");return;}
@@ -153,8 +156,8 @@ void ApplicationShell::SaveRoomTemplate(const room::Snapshot& room,const std::st
  if(same!=templates.end())*same=saved;
  else if(templates.size()>=netplay::MaxRoomTemplates){error_=loc::Tf("room.template.full",static_cast<int>(netplay::MaxRoomTemplates));return;}
  else templates.push_back(saved);
- preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;error_.clear();
- notice_=loc::Tf("room.template.saved",saved.name);noticeTone_=Tone::Success;noticeUntil_=ImGui::GetTime()+4;
+ preferencesDirty_=true;saveAt_=clock_.Now()+.45;error_.clear();
+ notice_=loc::Tf("room.template.saved",saved.name);noticeTone_=Tone::Success;noticeUntil_=clock_.Now()+4;
 }
 
 // The public-room service is the one the Ember ID panel selects when its
@@ -178,7 +181,7 @@ void ApplicationShell::OpenCreate() {
  createPractice_=false;createType_=room::RoomType::Classic;createArcadeTables_=static_cast<int>(room::TableCount);createTemplate_=-1;createTables_.reset();menu_.navigation.Push("create");
 }
 void ApplicationShell::OpenPublicCreate() {
- if(!preferences_.roomPublic){preferences_.roomPublic=true;preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;}
+ if(!preferences_.roomPublic){preferences_.roomPublic=true;preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
  ApplyPublicDefaultName();
  error_.clear();OpenCreate();
 }
@@ -190,7 +193,7 @@ void ApplicationShell::ApplyPublicDefaultName() {
  const std::string name=CutUtf8(preferences_.displayName,overhead<64?64-overhead:0);
  if(name.empty())return;
  preferences_.roomName=loc::Tf("public.default_name",name);
- preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;
+ preferencesDirty_=true;saveAt_=clock_.Now()+.45;
 }
 
 // Create, as the design's board: the room's settings and the table's rules

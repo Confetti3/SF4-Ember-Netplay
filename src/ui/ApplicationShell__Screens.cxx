@@ -8,6 +8,7 @@
 #include "PublicRoomsCards.hxx"
 #include "RowId.hxx"
 #include "RankingsCards.hxx"
+#include "RankingsDetail.hxx"
 #include "ScreenPanel.hxx"
 #include "SignInSites.hxx"
 #include "Theme.hxx"
@@ -37,7 +38,7 @@ public:
     // The panel's own line, when it has one, replaces the shell's.
     void Status(const ScreenFrame& f, std::string& status, Tone& tone) const override {
         std::string own; Tone ownTone = Tone::Neutral;
-        if (f.shell.identity_.Status(own, ownTone, ImGui::GetTime())) { status = own; tone = ownTone; }
+        if (f.shell.identity_.Status(own, ownTone, f.shell.clock_.Now())) { status = own; tone = ownTone; }
     }
     bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit&) const override {
         f.shell.identity_.Activate(a, f.view, f.shell.menu_.navigation);
@@ -62,7 +63,11 @@ public:
         auto& shell = f.shell;
         if (f.screen == PublicRoomsPanel::FiltersScreen) {
             title = loc::T("public.filters");
-            return PublicRoomsPanel::FilterRows(shell.preferences_.roomFilter, PublicRoomsPanel::HomeArea(f.view), PublicRoomsPanel::AreasListed(f.view), f.view.canEditPreferences);
+            return PublicRoomsPanel::FilterRows(shell.preferences_.roomFilter, shell.preferences_.quickJoinAnyClass, PublicRoomsPanel::FilterContextOf(f.view));
+        }
+        if (f.screen == PublicRoomsPanel::AreasScreen) {
+            title = loc::T("public.filter_areas_title");
+            return PublicRoomsPanel::AreaRows(shell.preferences_.roomFilter, PublicRoomsPanel::FilterContextOf(f.view));
         }
         title = loc::T("screen.public_rooms");
         const std::string bridge = shell.identity_.UsableBridge(f.view);
@@ -72,10 +77,11 @@ public:
     // Also asked on Create (UpdateStatus), with that screen.
     void Status(const ScreenFrame& f, std::string& status, Tone& tone) const override {
         std::string own = status; Tone ownTone = tone;
-        if (f.shell.publicRooms_.Status(f.view, f.screen, own, ownTone, ImGui::GetTime(), f.shell.preferences_.roomFilter)) { status = own; tone = ownTone; }
+        if (f.shell.publicRooms_.Status(f.view, f.screen, own, ownTone, f.shell.clock_.Now(), f.shell.preferences_.roomFilter)) { status = own; tone = ownTone; }
     }
-    bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit&) const override {
+    bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         auto& shell = f.shell; auto& nav = shell.menu_.navigation;
+        if (a.id == "pr-paste") { shell.PasteRoomLink(f.view, submit); return true; }
         if (a.id == "pr-quick") { shell.QuickJoin(f.view); return true; }
         // The confirmed setup runs in the Ember ID panel; a locked ID is unlocked on its own screen first.
         if (a.id == "pr-setup") { shell.identity_.SetUpPublicRooms(f.view); shell.error_.clear(); return true; }
@@ -99,10 +105,10 @@ public:
     }
     GameMenu::Detail Detail(const ScreenFrame& f) const override {
         ApplicationShell* shell = &f.shell; const ShellView* view = &f.view;
-        return [shell, view](const std::string& id) { DrawPublicPreview(*view, shell->publicRooms_, id); };
+        return [shell, view](const std::string& id) { DrawPublicPreview(*view, shell->publicRooms_, id, shell->clock_.Now()); };
     }
     // The filter is a saved preference, so the filters page says how its save stands.
-    bool ReportsSave(const std::string& screen) const override { return screen == PublicRoomsPanel::FiltersScreen; }
+    bool ReportsSave(const std::string& screen) const override { return screen == PublicRoomsPanel::FiltersScreen || screen == PublicRoomsPanel::AreasScreen; }
     // The list leads with a toolbar of three cells, in one row on a wide list and two on a narrow one.
     ScreenGrid Grid(const ScreenFrame& f) const override {
         if (!f.rows || f.rows->empty() || f.rows->front().id != "pr-quick") return {};
@@ -114,10 +120,12 @@ private:
     static bool ChangeFilter(const ScreenFrame& f, const MenuAction& a) {
         auto& shell = f.shell;
         auto filter = shell.preferences_.roomFilter;
-        if (!PublicRoomsPanel::ChangeFilter(a, PublicRoomsPanel::FilterHome(f.view), filter)) return false;
-        if (f.view.canEditPreferences && filter != shell.preferences_.roomFilter) {
+        bool anyClass = shell.preferences_.quickJoinAnyClass;
+        if (!PublicRoomsPanel::ChangeFilter(a, PublicRoomsPanel::FilterHome(f.view), filter, anyClass)) return false;
+        if (f.view.canEditPreferences && (filter != shell.preferences_.roomFilter || anyClass != shell.preferences_.quickJoinAnyClass)) {
             shell.preferences_.roomFilter = filter;
-            shell.preferencesDirty_ = true; shell.saveAt_ = ImGui::GetTime() + .45; shell.error_.clear();
+            shell.preferences_.quickJoinAnyClass = anyClass;
+            shell.preferencesDirty_ = true; shell.saveAt_ = shell.clock_.Now() + .45; shell.error_.clear();
         }
         return true;
     }
@@ -157,15 +165,39 @@ public:
         return shell.rankings_.Activate(a, f.view, nav);
     }
     void Shortcut(const ScreenFrame& f, const MenuAction& a) const override { f.shell.rankings_.Shortcut(a); }
+    // Your standing is a list of cards beside the detail pane; the two boards draw themselves as the site's.
     GameMenu::Card Card(const ScreenFrame& f, double) const override {
+        if (f.screen != RankingsPanel::Screen) return {};
         const ShellView* view = &f.view;
         return [view](const MenuEntry& e, ImVec2 min, ImVec2 max) { return DrawRankingsRow(*view, e, min, max); };
     }
-    // The two pages, your own and the board, are tabs; Options refreshes them while it can.
+    GameMenu::Detail Detail(const ScreenFrame& f) const override {
+        if (!f.rows || f.screen != RankingsPanel::Screen) return {};
+        const ShellView* view = &f.view; const std::vector<MenuEntry>* rows = f.rows;
+        return [view, rows](const std::string& id) {
+            for (const auto& e : *rows) if (e.id == id) { DrawRankingsDetail(*view, e); return; }
+        };
+    }
+    GameMenu::Body Body(const ScreenFrame& f) const override {
+        if (f.screen == RankingsPanel::Screen) return {};
+        ApplicationShell* shell = &f.shell; const ShellView* view = &f.view; const std::string* screen = &f.screen;
+        return [shell, view, screen](const std::vector<MenuEntry>& rows, MenuNavigation&, MenuAction& action, float, const MenuVisualFeedback&) {
+            shell->rankings_.DrawBoard(*view, *screen, shell->menu_, rows, action);
+        };
+    }
+    // The three pages, your own, the board and the points board, are tabs; Options refreshes them while it can.
+    // Your class and your rating take the pane as the site's Rating details page. In a board's page, Back
+    // returns to its side list, and says so.
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
-        menu.tabs = {{RankingsPanel::Screen, MenuScreenName(RankingsPanel::Screen)}, {RankingsPanel::BoardScreen, MenuScreenName(RankingsPanel::BoardScreen)}};
-        menu.tab = f.screen == RankingsPanel::Screen ? 0 : 1;
+        menu.tabs.clear();
+        for (const auto& page : RankingsPanel::Pages) menu.tabs.emplace_back(page.screen, MenuScreenName(page.screen));
+        menu.tab = RankingsPanel::PageOf(f.screen);
+        menu.customDetail = f.screen == RankingsPanel::Screen && RankingsDrawsDetail(f.view, menu.navigation.Focus());
         if (f.shell.rankings_.Refreshable()) menu.shortcutHints = ShortcutHints({{MenuInput::Options, loc::T("legend.refresh")}});
+        if (RankingsPanel::ListFocused(f.screen, menu.navigation.Focus())) {
+            menu.ownsBack = true;
+            menu.backHint = loc::T(f.screen == RankingsPanel::BoardScreen ? "rankings.classes" : "rankings.fighters");
+        }
     }
 };
 
@@ -369,7 +401,7 @@ public:
         const auto saved = f.shell.replays_.Accept(a);
         if (saved && f.view.canEditPreferences && f.shell.preferences_.*saved != (a.delta > 0)) {
             f.shell.preferences_.*saved = a.delta > 0;
-            f.shell.preferencesDirty_ = true; f.shell.saveAt_ = ImGui::GetTime() + .45; f.shell.error_.clear();
+            f.shell.preferencesDirty_ = true; f.shell.saveAt_ = f.shell.clock_.Now() + .45; f.shell.error_.clear();
         }
         return true;
     }
@@ -425,7 +457,7 @@ public:
         return f.shell.archive_.Rows(f.view, f.screen, idle, title);
     }
     void Status(const ScreenFrame& f, std::string& status, Tone& tone) const override { f.shell.archive_.Status(f.view, f.screen, status, tone); }
-    bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return f.shell.archive_.Activate(a, f.shell.menu_.navigation); }
+    bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override { return f.shell.archive_.Activate(a, f.view, submit, f.shell.menu_.navigation, f.shell.replays_.Queue(), f.shell.error_); }
     bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { return f.shell.archive_.Adjust(a); }
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         // Player card on a set opens that player's profile.

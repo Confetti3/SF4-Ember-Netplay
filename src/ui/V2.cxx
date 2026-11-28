@@ -295,11 +295,13 @@ void Chevron(ImDrawList* draw, ImVec2 at, float size, ImU32 color) {
     const ImVec2 points[] = {{at.x, at.y - size}, {at.x + size * .6f, at.y}, {at.x, at.y + size}};
     draw->AddPolyline(points, 3, color, 0, 2 * Scale());
 }
-void CardButton(ImDrawList* draw, Box b, const std::string& label, float size, bool lit, bool over, bool enabled, bool plus, bool* cut) {
+void CardButton(ImDrawList* draw, Box b, const std::string& label, float size, bool lit, bool over, bool enabled, bool plus, bool* cut, bool primary) {
     const float s = Scale();
     const auto& c = Colors();
-    const ImU32 fill = !enabled ? c.frame : lit ? c.hover : c.button, edge = !enabled ? c.border : color::Alpha(c.accent, over && !lit ? .8f : .35f);
-    const ImU32 ink = enabled && (lit || over) ? c.text : c.muted;
+    ImU32 fill = !enabled ? c.frame : lit ? c.hover : c.button, edge = !enabled ? c.border : color::Alpha(c.accent, lit ? 1.f : over ? .8f : .35f);
+    ImU32 ink = enabled ? c.text : c.muted;
+    // The board's one filled button (v2::Button's Primary), lighter while lit or under the pointer.
+    if (primary && enabled) { fill = lit || over ? c.accentLight : c.accent; edge = c.accent; ink = c.ink; }
     draw->AddRectFilled(b.min, b.max, fill, 4 * s);
     draw->AddRect(b.min, b.max, edge, 4 * s, 0, Hairline());
     const float mark = plus ? 18 * s : 0;
@@ -575,6 +577,19 @@ TierColors TierColor(Tier tier) {
 const char* TierName(Tier tier) {
     const char* keys[] = {"", "tier.ash", "tier.copper", "tier.silver", "tier.gold", "tier.ember"};
     return tier == Tier::None ? "" : loc::T(keys[static_cast<int>(tier)]);
+}
+
+ImU32 ClassTone(std::uint8_t band) {
+    // The site's class colours (site.css .tier-*): a letter and its plus share one.
+    switch (band) {
+    case 1: case 2: return IM_COL32(181, 169, 155, 255);
+    case 3: case 4: return IM_COL32(164, 206, 160, 255);
+    case 5: case 6: return IM_COL32(142, 193, 230, 255);
+    case 7: case 8: return IM_COL32(208, 168, 238, 255);
+    case 9: return IM_COL32(255, 177, 111, 255);
+    case 10: return Colors().accent;
+    default: return Colors().muted;
+    }
 }
 
 void Icon(ImDrawList* d, int icon, ImVec2 at, float size, ImU32 ink) {

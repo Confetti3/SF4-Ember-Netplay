@@ -105,6 +105,9 @@ pub struct RoomSummary {
     pub area: Option<String>,   // where the creator plays from ("naw" ...), when they said; written only then
     pub created_at: u64,
     pub own_delay: bool,        // each fighter plays at their own input delay; written only when true
+    // detail=1 by a player only, each written only when said (QUICK_JOIN.md):
+    pub classes: Option<Vec<u8>>,              // one class band per member, ascending; left out while classes are hidden
+    pub waiting: Option<Vec<WaitingPlayer>>,   // { class, area? }: who a newcomer meets at once (one at the cabinets)
 }
 ```
 
@@ -147,18 +150,20 @@ details: a value that is not a boolean is ignored.
 
 The Public rooms list is filtered on the client, from the rooms the listing
 returns: by area (every area, Near me: the player's own area and the ones next
-to it, or one area; a room without an area shows only under every area), by
+to it, or any set of areas the player ticks; a room without an area shows only when no area is ticked), by
 room type (Classic, Arcade or King of the hill; a room that sent no
 type shows only when every type is allowed), by open seats, and by wired-only
 rooms. The list shows one Filters row that summarises what is on; Select opens a page
-(`public-filters`) with the four values and Clear filters. The filter is saved with the player's preferences (`roomFilter` in the
-netplay section); a saved place that is not an area (a relay code saved
-before areas, or the US West no build could report) loads as every area.
-Quick join takes the first room the filter lists, a room near the player's area
-first unless the filter names one, then any room the filter lists (a room with no
-area is near no one: the bridge may not list areas, or its creator hid it). Near me is
-not offered while no listed room names an area, and then lists every room. Nothing is
-sent to the bridge.
+(`public-filters`) with the four values and Clear filters; the Area row opens a second page (`public-filter-areas`) with Near me and a switch per area. The filter is saved with the player's preferences (`roomFilter` in the
+netplay section) as `region` (`all`, `near` or `areas`) and `areas` (the ticked codes); a build from
+before several areas saved one area's code as the region, and that loads as the one area. A saved place that
+is not an area (a relay code saved before areas, or the US West no build could report) loads as every area.
+A build from before several areas reads `areas` as an unknown region and lists every room, keeping the other fields.
+Quick join takes the room the filter lists that fits the player best: near the
+player's area, then near their class, then one where a player waits alone to play,
+then the list's own order (QUICK_JOIN.md). A room with no area is near no one: the
+bridge may not list areas, or its creator hid it. Near me is not offered while no
+listed room names an area, and then lists every room. Nothing is sent to the bridge.
 
 `POST /v1/rooms/{room_id}/tickets` with `TicketRequest { endpoint_id, build_id }`
 returns `RoomAdmission`. Refusals: `room_not_found`, `room_not_open`,
@@ -195,9 +200,9 @@ a server-wide room cap from supervisor configuration. Bans are rows
 ### Where a room is
 
 A relay code is how a PC connects, not where its player is: relays are chosen
-for reachability and are sticky, and Ember's only relay in the Americas is in
-Kansas, so a player in Seattle and one in Montevideo both connect through
-`use1`. A room's place is its creator's area instead (`ember_protocol::area`,
+for reachability and are sticky, and the Americas have only three relays
+(Ember's in Kansas and n0's US East, both coded `use1`, and n0's US West,
+`usw1`), so a player in Montevideo connects through a US relay. A room's place is its creator's area instead (`ember_protocol::area`,
 `src/common/Area.hxx`): one of twelve coarse areas (NA West, NA Central, NA
 East, Central America & Caribbean, South America, Europe West, Europe East,
 Middle East & Africa, South Asia, East Asia, South-East Asia, Oceania), the

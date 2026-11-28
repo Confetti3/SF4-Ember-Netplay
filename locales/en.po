@@ -655,6 +655,12 @@ msgstr "Ember Europe"
 msgid "network.relay_aps1"
 msgstr "n0 Asia"
 
+msgid "network.relay_n0use1"
+msgstr "n0 US East"
+
+msgid "network.relay_n0euc1"
+msgstr "n0 Europe"
+
 msgid "network.relay_other"
 msgstr "Another relay"
 
@@ -1011,6 +1017,12 @@ msgstr "Plays the first game now. When it ends, Next game at the top of Replays 
 
 msgid "replays.pick_game"
 msgstr "Pick a game"
+
+msgid "replays.watch_from"
+msgstr "Watch from here"
+
+msgid "replays.watch_from_detail"
+msgstr "Plays this game now. When it ends, Next game at the top of Replays plays the set's next one."
 
 msgid "replays.pick_game_detail"
 msgstr "Lists the set's games in the order they were played."
@@ -2253,6 +2265,12 @@ msgstr "Ember website"
 msgid "about.website_detail"
 msgstr "Rooms, rankings and replays at {0}. Opens in your browser behind the game."
 
+msgid "about.guides"
+msgstr "Guides"
+
+msgid "about.guides_detail"
+msgstr "How to install, play online, record and more, at {0}. Opens in your browser behind the game."
+
 msgid "about.twitter"
 msgstr "Developer on Twitter"
 
@@ -3257,10 +3275,6 @@ msgstr "Selection locked - return to your table for status."
 
 msgid "runtime.room_recovering"
 msgstr "Room control is recovering. Your match connection is retained."
-msgid "runtime.room_lost_fight_continues"
-msgstr "Room connection lost. The fight continues, but rematch and results are disabled."
-msgid "runtime.returned_room_lost"
-msgstr "Returned to the menu: the room connection was lost during the match."
 msgid "runtime.room_request_failed"
 msgstr "The room request failed. Leave the room and try again."
 msgid "runtime.build_mismatch"
@@ -3469,7 +3483,7 @@ msgstr "Closed"
 msgid "room.phase.open"
 msgstr "Open"
 msgid "room.terminal_pending"
-msgstr "Waiting for all players and spectators to finish returning from the previous match."
+msgstr "Waiting for the previous game to finish closing."
 msgid "room.leave.detail"
 msgstr "Disconnect from this room and return to Home. Hiding Ember keeps you in the room."
 msgid "room.leave.unresolved"
@@ -3670,7 +3684,7 @@ msgstr "Leave your current table first."
 msgid "room.choose_action"
 msgstr "Choose an action for this table."
 msgid "room.result_unresolved.detail"
-msgstr "The previous result is unresolved. Choose Abandon unresolved game, or ask the host to cancel it; no win will be awarded."
+msgstr "The previous result is unresolved. Choose Abandon unresolved game in Table options, or ask the host to cancel it; no win will be awarded."
 msgid "room.awaiting_result"
 msgstr "Waiting for both fighters to report the result. Ready resets when the result is confirmed; you have not readied for another match."
 msgid "room.match_active"
@@ -3716,6 +3730,22 @@ msgid "room.ready_timeout.other"
 msgstr "{0} s left for {1} to ready"
 msgid "chat.event.ready_timeout"
 msgstr "{0} left table {1}: not ready in time"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "One more?"
+msgid "chat.quick.lag"
+msgstr "Lag?"
+msgid "chat.quick.sorry"
+msgstr "Sorry!"
+msgid "chat.quick.nice"
+msgstr "Nice!"
+msgid "chat.quick.thanks"
+msgstr "Thanks!"
+msgid "chat.quick.good_luck"
+msgstr "Good luck!"
+msgid "chat.quick.close_one"
+msgstr "Close one!"
 msgid "room.hold.status"
 msgstr "Waiting for spectators: {0} s"
 msgid "room.hold.cancel_detail"
@@ -3780,7 +3810,7 @@ msgstr "Left and Right change the color here. Select picks a costume, then its c
 msgid "room.leave_seat"
 msgstr "Leave seat"
 msgid "room.leave_seat.abandon_first"
-msgstr "Abandon the unresolved game first."
+msgstr "Abandon the unresolved game first, in Table options."
 msgid "room.leave_seat.finish_first"
 msgstr "Finish or resolve the current game first."
 msgid "room.leave_seat.release"
@@ -3938,6 +3968,20 @@ msgid "room.wired_only.detail"
 msgstr "Players on Wi-Fi can still join, watch and chat, but cannot take a seat. Players whose connection is unknown can play."
 msgid "room.wired_only.settings_detail"
 msgstr "Applies to the next seat taken. Nobody seated now loses their seat."
+msgid "room.max_ping"
+msgstr "Max ping"
+msgid "room.max_ping.detail"
+msgstr "Players whose ping to the players they could be paired with is above this cannot take a seat. They can still join, watch and chat. A ping that cannot be measured, such as to a player in a game, does not count."
+msgid "room.max_ping.settings_detail"
+msgstr "Applies to the next seat taken. Nobody seated or queued now loses their place."
+msgid "room.max_ping.rule"
+msgstr "Max ping {0} ms"
+msgid "room.max_ping.over"
+msgstr "Your ping to {0} is {1} ms. This room seats players up to {2} ms."
+msgid "room.max_ping.measuring"
+msgstr "Measuring your ping to the players here. The seat opens once it is measured."
+msgid "room.max_ping.after_watching"
+msgstr "Your ping to the players here is not measured while you watch. Choose Stop watching, and the seat opens once it is measured."
 msgid "room.privacy"
 msgstr "Privacy"
 msgid "room.privacy.friends"
@@ -4137,6 +4181,8 @@ msgid "room.reject.ledger_full"
 msgstr "Waiting for everyone to finish returning from the previous match."
 msgid "room.reject.wired_only"
 msgstr "This room is for wired players. Your PC is on Wi-Fi."
+msgid "room.reject.ping_over"
+msgstr "Your ping to a player at that seat is over this room's Max ping."
 msgid "room.reject.other"
 msgstr "The room refused that action."
 msgid "runtime.lock.return_to_menu_fighter"
@@ -5361,7 +5407,10 @@ msgid "public.quick"
 msgstr "Quick join"
 
 msgid "public.quick_detail"
-msgstr "Joins the open room near you with the most free seats."
+msgstr "Joins an open room near you, with players near your class first."
+
+msgid "public.quick_wider"
+msgstr "Nobody near your class has a free seat right now, so Quick join picked the best room for your area."
 
 msgid "public.quick_none"
 msgstr "No open room near you has a free seat right now. Create one and players nearby will find it."
@@ -5388,13 +5437,37 @@ msgid "public.filter_area"
 msgstr "Area"
 
 msgid "public.filter_area_detail"
-msgstr "Show rooms from every area, only rooms in or next to your area, or one area. Left and Right change it."
+msgstr "Show rooms from every area, only rooms in or next to your area, or the areas you tick. Select picks areas; Left and Right switch between all areas and near me. A room that names no area shows only under All areas."
 
 msgid "public.filter_area_all"
 msgstr "All areas"
 
 msgid "public.filter_region_near"
 msgstr "Near me"
+
+msgid "public.filter_areas_title"
+msgstr "Show rooms from"
+
+msgid "public.filter_areas_count"
+msgstr "{0} areas"
+
+msgid "public.filter_areas_pick"
+msgstr "Pick areas"
+
+msgid "public.filter_areas_quick"
+msgstr "All / Near me"
+
+msgid "public.filter_near_detail"
+msgstr "Show only rooms in or next to your area. Switching it on clears the areas you ticked."
+
+msgid "public.filter_area_one_detail"
+msgstr "Show rooms from {0}. Tick as many areas as you like; a room that names no area is not shown."
+
+msgid "public.filter_areas_all"
+msgstr "Show every area"
+
+msgid "public.filter_areas_all_detail"
+msgstr "Untick every area and Near me, so rooms from everywhere are listed."
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5422,6 +5495,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "Quick join"
+
+msgid "public.filter_quick_similar"
+msgstr "Near my class first"
+
+msgid "public.filter_quick_any"
+msgstr "Any class"
+
+msgid "public.filter_quick_detail"
+msgstr "Quick join looks for players near your class first, then takes any open room. The list itself is not filtered."
+
+msgid "public.filter_quick_no_class"
+msgstr "You have no class yet, so Quick join goes by area and free seats."
 
 msgid "public.filter_near_unset"
 msgstr "Your area is not set, so Ember can't tell which rooms are near you. Set it in Settings, Country and area."
@@ -5461,6 +5549,12 @@ msgstr "Host {0}. {1} of {2} seats taken."
 
 msgid "public.room_detail_area"
 msgstr "Area: {0}."
+
+msgid "public.room_detail_classes"
+msgstr "Classes: {0} to {1}."
+
+msgid "public.room_detail_class"
+msgstr "Class: {0}."
 
 msgid "public.room_detail_match"
 msgstr " A match is on."
@@ -5951,6 +6045,9 @@ msgstr "Speech is on, but Windows has no voice to speak with. Add one in Windows
 msgid "speech.no_speech_dispatcher"
 msgstr "Speech is on, but speech-dispatcher could not be reached. On Linux and the Steam Deck, Ember speaks through speech-dispatcher, which needs python3 too."
 
+msgid "speech.crashed_off"
+msgstr "Speech was turned off because the Windows voice crashed the game. To turn it back on, open Settings, Accessibility and set Speech to On."
+
 msgid "room.table_footer_practice"
 msgstr "Practice match"
 
@@ -6085,6 +6182,36 @@ msgstr "Round {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.takeover.take"
+msgstr "Take over"
+
+msgid "replays.takeover.retry"
+msgstr "Retry"
+
+msgid "replays.takeover.back"
+msgstr "Back to the replay"
+
+msgid "replays.takeover.hold"
+msgstr "Hold {0}"
+
+msgid "replays.takeover.other_follow"
+msgstr "Other: replay"
+
+msgid "replays.takeover.other_stand"
+msgstr "Other: stands"
+
+msgid "replays.takeover.other_block"
+msgstr "Other: blocks"
+
+msgid "replays.takeover.other_low"
+msgstr "Other: blocks low"
+
+msgid "replays.takeover.yours"
+msgstr "Player {0} is yours"
+
+msgid "replays.takeover.round_over"
+msgstr "Round over"
 
 msgid "replays.controls.unavailable"
 msgstr "Controls work during the fight"
@@ -6833,6 +6960,9 @@ msgstr "Cancel setup"
 
 msgid "pad_setup.cancel_detail"
 msgstr "Leave without saving."
+
+msgid "pad_setup.keep_setup"
+msgstr "Keep setting up"
 
 msgid "pad_setup.cancelled"
 msgstr "Setup cancelled. Nothing was saved."
@@ -8101,9 +8231,6 @@ msgstr "You"
 msgid "rankings.you_beyond_cap"
 msgstr "The board lists up to {0} players, and you are not among them right now."
 
-msgid "rankings.jump"
-msgstr "Left and Right move between classes."
-
 msgid "rankings.loading_board"
 msgstr "Loading players..."
 
@@ -8113,11 +8240,158 @@ msgstr "Nobody is on the board yet."
 msgid "rankings.status_board"
 msgstr "Players listed: {0}. Updated {1}."
 
+msgid "rankings.points_title"
+msgstr "Points board"
+
+msgid "rankings.points"
+msgstr "Points board"
+
+msgid "rankings.points_detail"
+msgstr "Who has played the most, overall or with one fighter."
+
+msgid "rankings.points_all"
+msgstr "All fighters"
+
+msgid "rankings.points_value"
+msgstr "{0} pts"
+
+msgid "rankings.loading_points"
+msgstr "Loading the points board…"
+
+msgid "rankings.points_empty"
+msgstr "Nobody has points here yet."
+
+msgid "rankings.rating"
+msgstr "Rating"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "Your class moves up at {0} and down below {1}."
+
+msgid "rankings.rating_up"
+msgstr "Your class moves up at {0}."
+
+msgid "rankings.rating_down"
+msgstr "Your class moves down below {0}."
+
+msgid "rankings.rating_faint"
+msgstr "It shows faint after {0} days without a rated game."
+
 msgid "rankings.failure.unavailable"
 msgstr "This service does not offer rankings."
 
 msgid "rankings.failure.too_soon"
 msgstr "You can change this once a day."
+
+msgid "rankings.rating_title"
+msgstr "Rating details"
+
+msgid "rankings.rating_private"
+msgstr "Only you can see these numbers. Other players see your class, never your rating."
+
+msgid "rankings.deviation"
+msgstr "Deviation"
+
+msgid "rankings.volatility"
+msgstr "Volatility"
+
+msgid "rankings.rating_about"
+msgstr "Ember's estimate of how strong you are. A win raises it and a loss lowers it, by more when the result was a surprise. Your class is read from it."
+
+msgid "rankings.deviation_about"
+msgstr "How unsure the rating is. It falls as you play and grows a little each day you do not. Your class shows once it is low enough."
+
+msgid "rankings.volatility_about"
+msgstr "How steady your results are. It rises when you swing between upset wins and bad losses, and lets the rating move faster."
+
+msgid "rankings.up_to"
+msgstr "{0} at {1}"
+
+msgid "rankings.down_to"
+msgstr "{0} below {1}"
+
+msgid "rankings.next_game"
+msgstr "What your next game would move"
+
+msgid "rankings.opponent"
+msgstr "Opponent"
+
+msgid "rankings.win"
+msgstr "Win"
+
+msgid "rankings.loss"
+msgstr "Loss"
+
+msgid "rankings.rated"
+msgstr "Rated {0}"
+
+msgid "rankings.example_new"
+msgstr "A new player"
+
+msgid "rankings.points_bp_total"
+msgstr "{0} players, every fighter counted together."
+
+msgid "rankings.points_fp_total"
+msgstr "{0} players have points with {1}."
+
+msgid "rankings.frames"
+msgstr "Frames"
+
+msgid "rankings.frames_about"
+msgstr "A player's frame shows how far their points have come. It never goes back."
+
+msgid "rankings.place"
+msgstr "Place"
+
+msgid "rankings.place_of"
+msgstr "{0} of {1}"
+
+msgid "rankings.class"
+msgstr "Class"
+
+msgid "rankings.your_place"
+msgstr "Your place"
+
+msgid "rankings.frame"
+msgstr "Frame"
+
+msgid "rankings.player"
+msgstr "Player"
+
+msgid "rankings.points_column"
+msgstr "Points"
+
+msgid "rankings.players_count"
+msgstr "{0} players"
+
+msgid "rankings.players_one"
+msgstr "{0} player"
+
+msgid "rankings.classes"
+msgstr "Classes"
+
+msgid "rankings.fighters"
+msgstr "Fighters"
+
+msgid "rankings.see_players"
+msgstr "See players"
+
+msgid "rankings.show_board"
+msgstr "Show board"
+
+msgid "rankings.your_class"
+msgstr "Your class"
+
+msgid "rankings.where_title"
+msgstr "Where you stand"
+
+msgid "rankings.your_rating"
+msgstr "You, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "What the numbers mean"
 
 msgid "settings.class_emblems"
 msgstr "Class emblems"
@@ -8130,6 +8404,12 @@ msgstr "TV mode"
 
 msgid "settings.tv_mode_detail"
 msgstr "For a TV across the room: everything a quarter larger, kept inside a 5% safe area at the edges."
+
+msgid "settings.menu_artwork"
+msgstr "Background artwork"
+
+msgid "settings.menu_artwork_detail"
+msgstr "Shows the game's own artwork behind Ember's menu, a new picture about every half minute. Off keeps Ember's own background."
 
 msgid "settings.group.game_themes"
 msgstr "In-game themes"
@@ -8415,6 +8695,39 @@ msgstr "Chat filter"
 
 msgid "settings.chat_filter_detail"
 msgstr "Hides swearing and slurs in room chat behind stars, on your screen only. Messages are still sent as written."
+
+msgid "settings.fight_chat"
+msgstr "Chat in matches"
+
+msgid "settings.fight_chat_table"
+msgstr "My table"
+
+msgid "settings.fight_chat_everyone"
+msgstr "Everyone"
+
+msgid "settings.fight_chat_detail"
+msgstr "Room chat shows for a few seconds over a match you play or watch: from the players at your table, from the whole room, or not at all."
+
+msgid "settings.quick_lines"
+msgstr "Quick lines"
+
+msgid "settings.quick_lines_detail"
+msgstr "In a match, hold Back and press a direction, or press F1 to F4, to send a quick line to the room. Your fighter stands still while Back is held."
+
+msgid "settings.quick_slot_up"
+msgstr "Back + Up (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "Back + Right (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "Back + Down (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "Back + Left (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "The line this sends. Left and Right choose another."
 
 msgid "room.v2.unread"
 msgstr "{0} unread"
@@ -8860,6 +9173,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Game {0}"
+
+msgid "archive.set_gone"
+msgstr "This set is no longer in the list."
 
 msgid "keyboard.recent"
 msgstr "Recent:"

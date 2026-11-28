@@ -654,6 +654,12 @@ msgstr "Ember Europa"
 msgid "network.relay_aps1"
 msgstr "n0 Ásia"
 
+msgid "network.relay_n0use1"
+msgstr "n0 EUA Leste"
+
+msgid "network.relay_n0euc1"
+msgstr "n0 Europa"
+
 msgid "network.relay_other"
 msgstr "Outro servidor"
 
@@ -1007,6 +1013,12 @@ msgstr "Reproduz a primeira partida agora. Quando ela acabar, Próxima partida d
 
 msgid "replays.pick_game"
 msgstr "Escolher uma partida"
+
+msgid "replays.watch_from"
+msgstr "Assistir a partir daqui"
+
+msgid "replays.watch_from_detail"
+msgstr "Reproduz esta partida agora. Quando ela acabar, Próxima partida do set, no topo de Replays, reproduz a seguinte."
 
 msgid "replays.pick_game_detail"
 msgstr "Lista as partidas do set na ordem em que foram jogadas."
@@ -2247,6 +2259,12 @@ msgstr "Site do Ember"
 msgid "about.website_detail"
 msgstr "Salas, rankings e replays em {0}. Abre no navegador por trás do jogo."
 
+msgid "about.guides"
+msgstr "Guias"
+
+msgid "about.guides_detail"
+msgstr "Como instalar, jogar online, gravar e mais, em {0}. Abre no seu navegador atrás do jogo."
+
 msgid "about.twitter"
 msgstr "Desenvolvedor no Twitter"
 
@@ -3252,12 +3270,6 @@ msgstr "Seleção bloqueada: volte à mesa para ver o estado."
 msgid "runtime.room_recovering"
 msgstr "O controle da sala está se recuperando. A conexão da partida foi mantida."
 
-msgid "runtime.room_lost_fight_continues"
-msgstr "Conexão da sala perdida. A luta continua, mas revanche e resultados estão desativados."
-
-msgid "runtime.returned_room_lost"
-msgstr "Retorno ao menu: a conexão da sala foi perdida durante a partida."
-
 msgid "runtime.room_request_failed"
 msgstr "A solicitação da sala falhou. Saia da sala e tente novamente."
 
@@ -3544,7 +3556,7 @@ msgid "room.phase.open"
 msgstr "Aberta"
 
 msgid "room.terminal_pending"
-msgstr "Aguardando todos os jogadores e espectadores voltarem da partida anterior."
+msgstr "Aguardando a partida anterior terminar de fechar."
 
 msgid "room.leave.detail"
 msgstr "Desconecte desta sala e volte ao Início. Ocultar o Ember mantém você na sala."
@@ -3826,7 +3838,7 @@ msgid "room.choose_action"
 msgstr "Escolha uma ação para esta mesa."
 
 msgid "room.result_unresolved.detail"
-msgstr "O resultado anterior não foi resolvido. Escolha Abandonar jogo não resolvido ou peça ao anfitrião para cancelá-lo; nenhuma vitória será concedida."
+msgstr "O resultado anterior não foi resolvido. Escolha Abandonar jogo não resolvido em Opções da mesa ou peça ao anfitrião para cancelá-lo; nenhuma vitória será concedida."
 
 msgid "room.awaiting_result"
 msgstr "Aguardando os dois lutadores informarem o resultado. Pronto será redefinido após a confirmação."
@@ -3887,6 +3899,22 @@ msgstr "{1} tem mais {0} s para ficar pronto"
 
 msgid "chat.event.ready_timeout"
 msgstr "{0} saiu da mesa {1}: não ficou pronto a tempo"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "Mais uma?"
+msgid "chat.quick.lag"
+msgstr "Lag?"
+msgid "chat.quick.sorry"
+msgstr "Foi mal!"
+msgid "chat.quick.nice"
+msgstr "Boa!"
+msgid "chat.quick.thanks"
+msgstr "Valeu!"
+msgid "chat.quick.good_luck"
+msgstr "Boa sorte!"
+msgid "chat.quick.close_one"
+msgstr "Foi por pouco!"
 
 msgid "room.hold.status"
 msgstr "Aguardando espectadores: {0} s"
@@ -3976,7 +4004,7 @@ msgid "room.leave_seat"
 msgstr "Sair do lugar"
 
 msgid "room.leave_seat.abandon_first"
-msgstr "Abandone primeiro o jogo não resolvido."
+msgstr "Abandone primeiro o jogo não resolvido em Opções da mesa."
 
 msgid "room.leave_seat.finish_first"
 msgstr "Termine ou resolva o jogo atual primeiro."
@@ -4211,6 +4239,27 @@ msgstr "Jogadores no Wi-Fi podem entrar, assistir e conversar, mas não podem oc
 
 msgid "room.wired_only.settings_detail"
 msgstr "Vale a partir do próximo lugar ocupado. Quem já está sentado mantém o lugar."
+
+msgid "room.max_ping"
+msgstr "Ping máximo"
+
+msgid "room.max_ping.detail"
+msgstr "Jogadores cujo ping com os jogadores com quem poderiam ser pareados esteja acima desse valor não podem ocupar um lugar. Eles ainda podem entrar, assistir e conversar. Um ping que não pode ser medido, como o de um jogador em partida, não conta."
+
+msgid "room.max_ping.settings_detail"
+msgstr "Vale a partir do próximo lugar ocupado. Quem já está sentado ou na fila mantém o lugar."
+
+msgid "room.max_ping.rule"
+msgstr "Ping máximo {0} ms"
+
+msgid "room.max_ping.over"
+msgstr "Seu ping com {0} é de {1} ms. Esta sala aceita jogadores até {2} ms."
+
+msgid "room.max_ping.measuring"
+msgstr "Medindo seu ping com os jogadores daqui. O lugar abre assim que o ping for medido."
+
+msgid "room.max_ping.after_watching"
+msgstr "Seu ping com os jogadores daqui não é medido enquanto você assiste. Escolha Parar de assistir e o lugar abre assim que o ping for medido."
 
 msgid "room.privacy"
 msgstr "Privacidade"
@@ -4508,6 +4557,9 @@ msgstr "Aguardando todos terminarem de voltar da partida anterior."
 
 msgid "room.reject.wired_only"
 msgstr "Esta sala é para jogadores com cabo. Seu PC está no Wi-Fi."
+
+msgid "room.reject.ping_over"
+msgstr "Seu ping com um jogador nesse lugar está acima do ping máximo desta sala."
 
 msgid "room.reject.other"
 msgstr "A sala recusou essa ação."
@@ -5746,7 +5798,10 @@ msgid "public.quick"
 msgstr "Entrada rápida"
 
 msgid "public.quick_detail"
-msgstr "Entra na sala aberta perto de você com mais lugares livres."
+msgstr "Entra em uma sala aberta perto de você, primeiro com jogadores da sua classe."
+
+msgid "public.quick_wider"
+msgstr "Ninguém perto da sua classe tem lugar livre agora, então a Entrada rápida escolheu a melhor sala para a sua área."
 
 msgid "public.quick_none"
 msgstr "Nenhuma sala aberta perto de você tem lugar livre agora. Crie uma e os jogadores próximos vão encontrá-la."
@@ -5773,13 +5828,37 @@ msgid "public.filter_area"
 msgstr "Área"
 
 msgid "public.filter_area_detail"
-msgstr "Mostrar salas de todas as áreas, só as da sua área ou vizinhas, ou de uma única área. Esquerda e Direita a alteram."
+msgstr "Mostrar salas de todas as áreas, só as da sua área ou vizinhas, ou das áreas que você marcar. Com Selecionar você escolhe as áreas; Esquerda e Direita alternam entre todas as áreas e perto de mim. Uma sala sem área informada só aparece em Todas as áreas."
 
 msgid "public.filter_area_all"
 msgstr "Todas as áreas"
 
 msgid "public.filter_region_near"
 msgstr "Perto de mim"
+
+msgid "public.filter_areas_title"
+msgstr "Mostrar salas de"
+
+msgid "public.filter_areas_count"
+msgstr "{0} áreas"
+
+msgid "public.filter_areas_pick"
+msgstr "Escolher áreas"
+
+msgid "public.filter_areas_quick"
+msgstr "Todas / Perto de mim"
+
+msgid "public.filter_near_detail"
+msgstr "Mostra só as salas da sua área ou vizinhas. Ao ativar, as áreas marcadas são desmarcadas."
+
+msgid "public.filter_area_one_detail"
+msgstr "Mostra as salas de {0}. Marque quantas áreas quiser; uma sala sem área informada não aparece."
+
+msgid "public.filter_areas_all"
+msgstr "Mostrar todas as áreas"
+
+msgid "public.filter_areas_all_detail"
+msgstr "Desmarque todas as áreas e Perto de mim para listar salas de qualquer lugar."
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5807,6 +5886,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "Entrada rápida"
+
+msgid "public.filter_quick_similar"
+msgstr "Minha classe primeiro"
+
+msgid "public.filter_quick_any"
+msgstr "Qualquer classe"
+
+msgid "public.filter_quick_detail"
+msgstr "A Entrada rápida procura primeiro jogadores perto da sua classe e depois pega qualquer sala aberta. A lista em si não é filtrada."
+
+msgid "public.filter_quick_no_class"
+msgstr "Você ainda não tem classe, então a Entrada rápida usa a área e os lugares livres."
 
 msgid "public.filter_near_unset"
 msgstr "Sua área não está definida, então o Ember não consegue dizer quais salas estão perto de você. Defina em Configurações, País e área."
@@ -5846,6 +5940,12 @@ msgstr "Anfitrião {0}. {1} de {2} lugares ocupados."
 
 msgid "public.room_detail_area"
 msgstr "Área: {0}."
+
+msgid "public.room_detail_classes"
+msgstr "Classes: {0} a {1}."
+
+msgid "public.room_detail_class"
+msgstr "Classe: {0}."
 
 msgid "public.room_detail_match"
 msgstr " Há uma partida em andamento."
@@ -6336,6 +6436,9 @@ msgstr "A voz está ativada, mas o Windows não tem nenhuma voz para falar. Adic
 msgid "speech.no_speech_dispatcher"
 msgstr "A voz está ativada, mas não foi possível acessar o speech-dispatcher. No Linux e no Steam Deck, o Ember fala pelo speech-dispatcher, que também precisa do python3."
 
+msgid "speech.crashed_off"
+msgstr "A voz foi desativada porque a voz do Windows fez o jogo travar. Para ativá-la de novo, abra Configurações, Acessibilidade e ative Voz."
+
 msgid "room.table_footer_practice"
 msgstr "Partida de prática"
 
@@ -6470,6 +6573,36 @@ msgstr "Round {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.takeover.take"
+msgstr "Assumir"
+
+msgid "replays.takeover.retry"
+msgstr "Tentar de novo"
+
+msgid "replays.takeover.back"
+msgstr "Voltar ao replay"
+
+msgid "replays.takeover.hold"
+msgstr "Segure {0}"
+
+msgid "replays.takeover.other_follow"
+msgstr "Outro: replay"
+
+msgid "replays.takeover.other_stand"
+msgstr "Outro: parado"
+
+msgid "replays.takeover.other_block"
+msgstr "Outro: defende"
+
+msgid "replays.takeover.other_low"
+msgstr "Outro: defende baixo"
+
+msgid "replays.takeover.yours"
+msgstr "Você controla o jogador {0}"
+
+msgid "replays.takeover.round_over"
+msgstr "Fim do round"
 
 msgid "replays.controls.unavailable"
 msgstr "Os controles funcionam durante a luta"
@@ -7214,6 +7347,9 @@ msgstr "Cancelar configuração"
 
 msgid "pad_setup.cancel_detail"
 msgstr "Sair sem salvar."
+
+msgid "pad_setup.keep_setup"
+msgstr "Continuar configurando"
 
 msgid "pad_setup.cancelled"
 msgstr "Configuração cancelada. Nada foi salvo."
@@ -8482,9 +8618,6 @@ msgstr "Você"
 msgid "rankings.you_beyond_cap"
 msgstr "O ranking lista até {0} jogadores, e você não está entre eles agora."
 
-msgid "rankings.jump"
-msgstr "Esquerda e Direita alternam entre as classes."
-
 msgid "rankings.loading_board"
 msgstr "Carregando jogadores..."
 
@@ -8494,11 +8627,158 @@ msgstr "Ninguém está no ranking ainda."
 msgid "rankings.status_board"
 msgstr "Jogadores listados: {0}. Atualizado {1}."
 
+msgid "rankings.points_title"
+msgstr "Quadro de pontos"
+
+msgid "rankings.points"
+msgstr "Quadro de pontos"
+
+msgid "rankings.points_detail"
+msgstr "Quem jogou mais, no total ou com um personagem."
+
+msgid "rankings.points_all"
+msgstr "Todos os personagens"
+
+msgid "rankings.points_value"
+msgstr "{0} pts"
+
+msgid "rankings.loading_points"
+msgstr "Carregando o quadro de pontos…"
+
+msgid "rankings.points_empty"
+msgstr "Ninguém tem pontos ainda aqui."
+
+msgid "rankings.rating"
+msgstr "Pontuação"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "Sua classe sobe em {0} e desce abaixo de {1}."
+
+msgid "rankings.rating_up"
+msgstr "Sua classe sobe em {0}."
+
+msgid "rankings.rating_down"
+msgstr "Sua classe desce abaixo de {0}."
+
+msgid "rankings.rating_faint"
+msgstr "Aparece esmaecida após {0} dias sem partida classificada."
+
 msgid "rankings.failure.unavailable"
 msgstr "Este serviço não oferece rankings."
 
 msgid "rankings.failure.too_soon"
 msgstr "Dá para mudar isso uma vez por dia."
+
+msgid "rankings.rating_title"
+msgstr "Detalhes da pontuação"
+
+msgid "rankings.rating_private"
+msgstr "Só você vê esses números. Outros jogadores veem sua classe, nunca sua pontuação."
+
+msgid "rankings.deviation"
+msgstr "Desvio"
+
+msgid "rankings.volatility"
+msgstr "Volatilidade"
+
+msgid "rankings.rating_about"
+msgstr "A estimativa do Ember sobre o quanto você é forte. Uma vitória a aumenta e uma derrota a diminui, mais quando o resultado foi uma surpresa. Sua classe é lida a partir dela."
+
+msgid "rankings.deviation_about"
+msgstr "O quão incerta é a pontuação. Cai enquanto você joga e cresce um pouco cada dia sem jogar. Sua classe aparece quando ela está baixa o suficiente."
+
+msgid "rankings.volatility_about"
+msgstr "O quão estáveis são seus resultados. Sobe quando você oscila entre vitórias inesperadas e derrotas ruins, e deixa a pontuação mover-se mais rápido."
+
+msgid "rankings.up_to"
+msgstr "{0} em {1}"
+
+msgid "rankings.down_to"
+msgstr "{0} abaixo de {1}"
+
+msgid "rankings.next_game"
+msgstr "O que sua próxima partida moveria"
+
+msgid "rankings.opponent"
+msgstr "Oponente"
+
+msgid "rankings.win"
+msgstr "Vitória"
+
+msgid "rankings.loss"
+msgstr "Derrota"
+
+msgid "rankings.rated"
+msgstr "Classificado {0}"
+
+msgid "rankings.example_new"
+msgstr "Um novo jogador"
+
+msgid "rankings.points_bp_total"
+msgstr "{0} jogadores, todos os personagens contados juntos."
+
+msgid "rankings.points_fp_total"
+msgstr "{0} jogadores têm pontos com {1}."
+
+msgid "rankings.frames"
+msgstr "Frames"
+
+msgid "rankings.frames_about"
+msgstr "O frame de um jogador mostra o quanto suas pontuações avançaram. Nunca volta atrás."
+
+msgid "rankings.place"
+msgstr "Posição"
+
+msgid "rankings.place_of"
+msgstr "{0} de {1}"
+
+msgid "rankings.class"
+msgstr "Classe"
+
+msgid "rankings.your_place"
+msgstr "Sua posição"
+
+msgid "rankings.frame"
+msgstr "Frame"
+
+msgid "rankings.player"
+msgstr "Jogador"
+
+msgid "rankings.points_column"
+msgstr "Pontos"
+
+msgid "rankings.players_count"
+msgstr "{0} jogadores"
+
+msgid "rankings.players_one"
+msgstr "{0} jogador"
+
+msgid "rankings.classes"
+msgstr "Classes"
+
+msgid "rankings.fighters"
+msgstr "Personagens"
+
+msgid "rankings.see_players"
+msgstr "Ver jogadores"
+
+msgid "rankings.show_board"
+msgstr "Mostrar quadro"
+
+msgid "rankings.your_class"
+msgstr "Sua classe"
+
+msgid "rankings.where_title"
+msgstr "Onde você está"
+
+msgid "rankings.your_rating"
+msgstr "Você, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "O que os números significam"
 
 msgid "settings.class_emblems"
 msgstr "Emblemas de classe"
@@ -8511,6 +8791,12 @@ msgstr "Modo TV"
 
 msgid "settings.tv_mode_detail"
 msgstr "Para uma TV do outro lado da sala: tudo um quarto maior, dentro de uma margem segura de 5%."
+
+msgid "settings.menu_artwork"
+msgstr "Ilustrações de fundo"
+
+msgid "settings.menu_artwork_detail"
+msgstr "Mostra as ilustrações do próprio jogo atrás do menu do Ember, uma nova a cada meio minuto, mais ou menos. Desligado mantém o fundo próprio do Ember."
 
 msgid "settings.group.game_themes"
 msgstr "Temas do jogo"
@@ -8796,6 +9082,39 @@ msgstr "Filtro do bate-papo"
 
 msgid "settings.chat_filter_detail"
 msgstr "Esconde palavrões e ofensas no bate-papo da sala com asteriscos, só na sua tela. As mensagens continuam sendo enviadas como foram escritas."
+
+msgid "settings.fight_chat"
+msgstr "Bate-papo nas partidas"
+
+msgid "settings.fight_chat_table"
+msgstr "Minha mesa"
+
+msgid "settings.fight_chat_everyone"
+msgstr "Todos"
+
+msgid "settings.fight_chat_detail"
+msgstr "O bate-papo da sala aparece por alguns segundos sobre uma partida que você joga ou assiste: dos jogadores da sua mesa, da sala toda ou de ninguém."
+
+msgid "settings.quick_lines"
+msgstr "Frases rápidas"
+
+msgid "settings.quick_lines_detail"
+msgstr "Em uma partida, segure Voltar e aperte uma direção, ou aperte F1 a F4, para enviar uma frase rápida à sala. Seu lutador fica parado enquanto Voltar estiver pressionado."
+
+msgid "settings.quick_slot_up"
+msgstr "Voltar + Cima (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "Voltar + Direita (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "Voltar + Baixo (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "Voltar + Esquerda (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "A frase que este atalho envia. Esquerda e Direita escolhem outra."
 
 msgid "room.v2.unread"
 msgstr "{0} não lidas"
@@ -9240,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Partida {0}"
+
+msgid "archive.set_gone"
+msgstr "Este set não está mais na lista."
 
 msgid "keyboard.recent"
 msgstr "Recentes:"

@@ -28,6 +28,7 @@
 #include "../session/MemberLatency.hxx"
 #include "UpdateChannelPick.hxx"
 #include "RoomBoardArea.hxx"
+#include "FightChatFeed.hxx"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -206,6 +207,11 @@ public:
     bool NoticeError() const { return menu_.NoticeError(); }
     // What this client keeps of the room chat (for tests).
     const ChatTranscript& Transcript() const { return transcript_; }
+    // Fight chat (ApplicationShell__FightChat.cxx): the overlay's frame sends the quick lines the pad or the
+    // keys asked for since the last frame (bit n: slot n), and draws what room chat shows over a fight.
+    // `fighting`: a fight this PC plays or watches is on.
+    void SendQuickLines(unsigned slots, const ShellView& view, const Submit& submit);
+    FightChatFeedView FightFeed(const room::Snapshot& room, bool fighting);
     // The room chat's unread count, as the room screen's Chat row shows it.
     // Kept while the shell is hidden (Background), so the training HUD can say it.
     unsigned UnreadChat() const { return transcript_.Unread(muted_); }
@@ -372,6 +378,7 @@ private:
     bool AdjustSpeech(const MenuAction& action);
     bool ActivateSpeech(const MenuAction& action);
     void UpdateSpeech();
+    void TellSpeechCrash(const ShellView& v);
     UpdatePrompt updatePrompt_;
     netplay::Generation updateGeneration_;
     // The failed skips the service had counted when the view was last drawn.
@@ -385,6 +392,8 @@ private:
     // just turned on, to be told how it works; and the natural voice's
     // download state last told.
     bool speechNoticeShown_=false,speechIntro_=false;
+    // The speech-crash notice (ShellView::speechCrashedOff) is said once.
+    bool speechCrashTold_=false;
     speech::Voice voiceTold_=speech::Voice::System;
     // The update offer last raised as a toast.
     std::string updateToastTag_;
@@ -623,13 +632,15 @@ private:
     // The room left in the message, in bytes, which the counter says.
     int ChatBytesLeft() const;
     ChatTranscript transcript_;
+    FightChatFeed fightFeed_;
+    double lastQuickLineAt_ = -1e9;
     // A message sent and not yet seen in the room's chat. The draft stays in the box until it is, however
     // late, or until the room changes; `after` is the newest message already looked at. For 8 seconds
     // from `since` the same text is not sent again (ChatInFlight); after that it may be, and is still
     // looked for.
     struct PendingChat { std::string text; std::uint64_t after = 0; double since = 0; };
     std::optional<PendingChat> pendingChat_;
-    bool ChatInFlight(double now) const { return pendingChat_ && now >= pendingChat_->since && now - pendingChat_->since <= 8; }
+    bool ChatInFlight(double now) const { return pendingChat_ && now - pendingChat_->since <= 8; }
     // A message entered while the room could not take it, apart from the draft the player keeps editing and
     // from pendingChat_, whose receipt is still looked for. It goes out once, when the room can (FlushChat),
     // and no other is accepted until then. A retry of text that arrives first is not sent. It stays held
@@ -654,7 +665,10 @@ private:
     std::string chatBoxText_;
     std::size_t chatShown_=0;
     double saveAt_ = 0;
-    double lastUiTime_ = -1;
+    // The shell's one clock, fed ImGui's time at the start of each Draw and
+    // Background. Every deadline and timestamp here and in the panels is in
+    // its time, so a device reset that restarts ImGui's clock moves none.
+    UiClock clock_;
     bool saveFailed_ = false;
     bool saveQueued_ = false, retrySave_ = false;
     bool profileSavePending_ = false;
@@ -693,8 +707,8 @@ std::string memberAsk_;
     // An Arcade or King of the hill room's tables on Create, all of them until
     // changed; at one the winner stays. Not kept, like the type.
     int createArcadeTables_ = static_cast<int>(room::TableCount);
-    // The table count Create opens its room with, of the type chosen.
-    int CreateTableCount() const { return createType_ != room::RoomType::Classic ? createArcadeTables_ : preferences_.roomTableCount; }
+    // The table count Create opens a room of `type` with.
+    int CreateTableCount(room::RoomType type) const { return type != room::RoomType::Classic ? createArcadeTables_ : preferences_.roomTableCount; }
     bool preferencesDirty_ = false;
     bool publicBridgeAsked_ = false; // the public-room service was asked for in this stay on a screen that needs it
     // Quick join's notice chose Create room: Draw opens it on the next frame, outside the menu's own draw.
@@ -736,7 +750,8 @@ std::string memberAsk_;
     // The last offer a table card sent: the table, the offer, that table's
     // revision then and when. Another press of it, or an A on that table's
     // card, before the table changes and for a moment after (a mashed A, a
-    // double click) is the same press, never a second request.
+    // double click) is the same press, never a second request. A new room
+    // starts without one (RoomEntries), as it starts without a question.
     struct OfferSent { int table=-1; std::string offer; std::uint64_t revision=0; double at=0; } offerSent_;
     // More… asked again by the room's rows: after a switch it holds (moreChosen_
     // is the option it opens on), or as the picture's Small, Big and Off (morePicture_).
@@ -860,6 +875,10 @@ std::string memberAsk_;
     // The room commands sent from more than one place.
     bool SendReady(const ShellView& view, bool rematch, const Submit& submit);
     bool SendJoin(const ShellView& view, const Submit& submit);
+    bool SendJoin(const ShellView& view, const std::string& text, const Submit& submit);
+    // Paste room link on Public rooms: a public room link opens that room, an
+    // invitation link joins as Join Room does, anything else is said not to be a link.
+    void PasteRoomLink(const ShellView& view, const Submit& submit);
     bool SendLeave(const ShellView& view, const Submit& submit);
     // The preferences being edited, as a save or a new room sends them.
     netplay::PlayerPreferences PreferencesToSend() const;

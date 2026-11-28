@@ -654,6 +654,12 @@ msgstr "Ember Europa"
 msgid "network.relay_aps1"
 msgstr "n0 Azië"
 
+msgid "network.relay_n0use1"
+msgstr "n0 VS-oost"
+
+msgid "network.relay_n0euc1"
+msgstr "n0 Europa"
+
 msgid "network.relay_other"
 msgstr "Ander relais"
 
@@ -1007,6 +1013,12 @@ msgstr "Speelt nu de eerste game. Als die klaar is, speelt Volgende game van de 
 
 msgid "replays.pick_game"
 msgstr "Kies een game"
+
+msgid "replays.watch_from"
+msgstr "Vanaf hier kijken"
+
+msgid "replays.watch_from_detail"
+msgstr "Speelt nu deze game. Als die klaar is, speelt Volgende game van de set bovenaan Replays de volgende."
 
 msgid "replays.pick_game_detail"
 msgstr "Toont de games van de set in de volgorde waarin ze gespeeld zijn."
@@ -2247,6 +2259,12 @@ msgstr "Ember-website"
 msgid "about.website_detail"
 msgstr "Kamers, ranglijsten en replays op {0}. Opent in je browser achter het spel."
 
+msgid "about.guides"
+msgstr "Gidsen"
+
+msgid "about.guides_detail"
+msgstr "Hoe te installeren, online spelen, opnemen en meer, op {0}. Opent in je browser achter het spel."
+
 msgid "about.twitter"
 msgstr "Ontwikkelaar op Twitter"
 
@@ -3252,12 +3270,6 @@ msgstr "Keuze vergrendeld - ga terug naar je tafel."
 msgid "runtime.room_recovering"
 msgstr "Kamerbeheer wordt hersteld. Je matchverbinding blijft bestaan."
 
-msgid "runtime.room_lost_fight_continues"
-msgstr "Kamerverbinding verbroken. Het gevecht gaat door, maar rematches en uitslagen zijn uitgeschakeld."
-
-msgid "runtime.returned_room_lost"
-msgstr "Terug in het menu: de kamerverbinding viel weg tijdens de match."
-
 msgid "runtime.room_request_failed"
 msgstr "Het kamerverzoek is mislukt. Verlaat de kamer en probeer opnieuw."
 
@@ -3544,7 +3556,7 @@ msgid "room.phase.open"
 msgstr "Open"
 
 msgid "room.terminal_pending"
-msgstr "Wachten tot alle spelers en toeschouwers terug zijn van de vorige match."
+msgstr "Wachten tot de vorige match helemaal is afgesloten."
 
 msgid "room.leave.detail"
 msgstr "Verlaat deze kamer en ga naar Start. Als je Ember verbergt, blijf je hier."
@@ -3826,7 +3838,7 @@ msgid "room.choose_action"
 msgstr "Kies een actie voor deze tafel."
 
 msgid "room.result_unresolved.detail"
-msgstr "De vorige uitslag is onbeslist. Kies Onbesliste partij opgeven of vraag de host om annulering; niemand krijgt een overwinning."
+msgstr "De vorige uitslag is onbeslist. Kies Onbesliste partij opgeven via Tafelopties of vraag de host om annulering; niemand krijgt een overwinning."
 
 msgid "room.awaiting_result"
 msgstr "Wachten tot beide spelers de uitslag melden. Klaar wordt gewist na bevestiging; je bent nog niet klaar voor een nieuwe match."
@@ -3887,6 +3899,22 @@ msgstr "{1} heeft nog {0} s om klaar te zijn"
 
 msgid "chat.event.ready_timeout"
 msgstr "{0} heeft tafel {1} verlaten: niet op tijd klaar"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "Nog een?"
+msgid "chat.quick.lag"
+msgstr "Lag?"
+msgid "chat.quick.sorry"
+msgstr "Sorry!"
+msgid "chat.quick.nice"
+msgstr "Mooi!"
+msgid "chat.quick.thanks"
+msgstr "Bedankt!"
+msgid "chat.quick.good_luck"
+msgstr "Succes!"
+msgid "chat.quick.close_one"
+msgstr "Op het randje!"
 
 msgid "room.hold.status"
 msgstr "Wachten op kijkers: {0} s"
@@ -3976,7 +4004,7 @@ msgid "room.leave_seat"
 msgstr "Plek verlaten"
 
 msgid "room.leave_seat.abandon_first"
-msgstr "Geef eerst de onbesliste partij op."
+msgstr "Geef eerst de onbesliste partij op via Tafelopties."
 
 msgid "room.leave_seat.finish_first"
 msgstr "Rond de huidige partij eerst af of los de uitslag op."
@@ -4211,6 +4239,27 @@ msgstr "Spelers op wifi kunnen meedoen, kijken en chatten, maar geen plek inneme
 
 msgid "room.wired_only.settings_detail"
 msgstr "Geldt vanaf de volgende plek die wordt ingenomen. Wie nu zit, houdt zijn plek."
+
+msgid "room.max_ping"
+msgstr "Max. ping"
+
+msgid "room.max_ping.detail"
+msgstr "Spelers van wie de ping naar de spelers met wie ze gekoppeld kunnen worden hoger is dan dit, kunnen geen plek innemen. Ze kunnen nog wel meedoen, kijken en chatten. Een ping die niet te meten is, zoals naar een speler in een potje, telt niet mee."
+
+msgid "room.max_ping.settings_detail"
+msgstr "Geldt vanaf de volgende plek die wordt ingenomen. Wie nu zit of in de wachtrij staat, houdt zijn plek."
+
+msgid "room.max_ping.rule"
+msgstr "Max. ping {0} ms"
+
+msgid "room.max_ping.over"
+msgstr "Je ping naar {0} is {1} ms. In deze kamer kunnen spelers tot {2} ms zitten."
+
+msgid "room.max_ping.measuring"
+msgstr "Je ping naar de spelers hier wordt gemeten. De plek komt vrij zodra die is gemeten."
+
+msgid "room.max_ping.after_watching"
+msgstr "Je ping naar de spelers hier wordt niet gemeten terwijl je kijkt. Kies Stoppen met kijken; de plek komt vrij zodra die is gemeten."
 
 msgid "room.privacy"
 msgstr "Privacy"
@@ -4508,6 +4557,9 @@ msgstr "Wachten tot iedereen terug is van de vorige match."
 
 msgid "room.reject.wired_only"
 msgstr "Deze kamer is voor spelers met kabel. Je pc zit op wifi."
+
+msgid "room.reject.ping_over"
+msgstr "Je ping naar een speler op die plek is hoger dan de max. ping van deze kamer."
 
 msgid "room.reject.other"
 msgstr "De kamer heeft die actie geweigerd."
@@ -5746,7 +5798,10 @@ msgid "public.quick"
 msgstr "Snel meedoen"
 
 msgid "public.quick_detail"
-msgstr "Neemt je mee naar de open kamer bij jou in de buurt met de meeste vrije plekken."
+msgstr "Neemt je mee naar een open kamer bij jou in de buurt, eerst met spelers van jouw klasse."
+
+msgid "public.quick_wider"
+msgstr "Niemand in de buurt van jouw klasse heeft nu een vrije plek, dus Snel meedoen koos de beste kamer voor jouw gebied."
 
 msgid "public.quick_none"
 msgstr "Er is nu geen open kamer bij jou in de buurt met een vrije plek. Maak er een en spelers in de buurt vinden hem."
@@ -5773,13 +5828,37 @@ msgid "public.filter_area"
 msgstr "Gebied"
 
 msgid "public.filter_area_detail"
-msgstr "Toon kamers uit alle gebieden, alleen kamers in of naast je gebied, of uit één gebied. Links en Rechts wijzigen het."
+msgstr "Toon kamers uit alle gebieden, alleen kamers in of naast je gebied, of uit de gebieden die je aanvinkt. Met Kiezen kies je gebieden; Links en Rechts schakelen tussen alle gebieden en in de buurt. Een kamer zonder gebied staat alleen onder Alle gebieden."
 
 msgid "public.filter_area_all"
 msgstr "Alle gebieden"
 
 msgid "public.filter_region_near"
 msgstr "In de buurt"
+
+msgid "public.filter_areas_title"
+msgstr "Toon kamers uit"
+
+msgid "public.filter_areas_count"
+msgstr "{0} gebieden"
+
+msgid "public.filter_areas_pick"
+msgstr "Kies gebieden"
+
+msgid "public.filter_areas_quick"
+msgstr "Alle / In de buurt"
+
+msgid "public.filter_near_detail"
+msgstr "Toon alleen kamers in of naast je gebied. Als je dit aanzet, worden de aangevinkte gebieden gewist."
+
+msgid "public.filter_area_one_detail"
+msgstr "Toon kamers uit {0}. Vink zoveel gebieden aan als je wilt; een kamer zonder gebied wordt niet getoond."
+
+msgid "public.filter_areas_all"
+msgstr "Toon alle gebieden"
+
+msgid "public.filter_areas_all_detail"
+msgstr "Vink alle gebieden en In de buurt uit, zodat kamers van overal worden getoond."
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5807,6 +5886,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "Snel meedoen"
+
+msgid "public.filter_quick_similar"
+msgstr "Mijn klasse eerst"
+
+msgid "public.filter_quick_any"
+msgstr "Elke klasse"
+
+msgid "public.filter_quick_detail"
+msgstr "Snel meedoen zoekt eerst spelers in de buurt van jouw klasse en pakt dan elke open kamer. De lijst zelf wordt niet gefilterd."
+
+msgid "public.filter_quick_no_class"
+msgstr "Je hebt nog geen klasse, dus Snel meedoen kijkt naar gebied en vrije plekken."
 
 msgid "public.filter_near_unset"
 msgstr "Je gebied is niet ingesteld, dus Ember kan niet zeggen welke kamers bij jou in de buurt zijn. Stel het in bij Instellingen, Land en gebied."
@@ -5846,6 +5940,12 @@ msgstr "Host {0}. {1} van {2} plekken bezet."
 
 msgid "public.room_detail_area"
 msgstr "Gebied: {0}."
+
+msgid "public.room_detail_classes"
+msgstr "Klassen: {0} tot {1}."
+
+msgid "public.room_detail_class"
+msgstr "Klasse: {0}."
 
 msgid "public.room_detail_match"
 msgstr " Er is een wedstrijd bezig."
@@ -6336,6 +6436,9 @@ msgstr "Spraak staat aan, maar Windows heeft geen stem om mee te spreken. Voeg e
 msgid "speech.no_speech_dispatcher"
 msgstr "Spraak staat aan, maar speech-dispatcher was niet bereikbaar. Op Linux en de Steam Deck spreekt Ember via speech-dispatcher, dat ook python3 nodig heeft."
 
+msgid "speech.crashed_off"
+msgstr "Spraak is uitgezet omdat de Windows-stem het spel liet crashen. Zet het weer aan via Instellingen, Toegankelijkheid, en zet Spraak aan."
+
 msgid "room.table_footer_practice"
 msgstr "Oefenwedstrijd"
 
@@ -6470,6 +6573,36 @@ msgstr "Ronde {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.takeover.take"
+msgstr "Overnemen"
+
+msgid "replays.takeover.retry"
+msgstr "Opnieuw"
+
+msgid "replays.takeover.back"
+msgstr "Terug naar de replay"
+
+msgid "replays.takeover.hold"
+msgstr "{0} ingedrukt houden"
+
+msgid "replays.takeover.other_follow"
+msgstr "Ander: replay"
+
+msgid "replays.takeover.other_stand"
+msgstr "Ander: staat stil"
+
+msgid "replays.takeover.other_block"
+msgstr "Ander: blokt"
+
+msgid "replays.takeover.other_low"
+msgstr "Ander: blokt laag"
+
+msgid "replays.takeover.yours"
+msgstr "Speler {0} is van jou"
+
+msgid "replays.takeover.round_over"
+msgstr "Ronde voorbij"
 
 msgid "replays.controls.unavailable"
 msgstr "Bediening werkt tijdens het gevecht"
@@ -7214,6 +7347,9 @@ msgstr "Instelling annuleren"
 
 msgid "pad_setup.cancel_detail"
 msgstr "Verlaten zonder op te slaan."
+
+msgid "pad_setup.keep_setup"
+msgstr "Verder instellen"
 
 msgid "pad_setup.cancelled"
 msgstr "Instelling geannuleerd. Er is niets opgeslagen."
@@ -8482,9 +8618,6 @@ msgstr "Jij"
 msgid "rankings.you_beyond_cap"
 msgstr "De ranglijst toont maximaal {0} spelers en jij staat er nu niet bij."
 
-msgid "rankings.jump"
-msgstr "Links en Rechts wisselen tussen klassen."
-
 msgid "rankings.loading_board"
 msgstr "Spelers laden..."
 
@@ -8494,11 +8627,158 @@ msgstr "Er staat nog niemand op de ranglijst."
 msgid "rankings.status_board"
 msgstr "Spelers in de lijst: {0}. Bijgewerkt {1}."
 
+msgid "rankings.points_title"
+msgstr "Puntenbord"
+
+msgid "rankings.points"
+msgstr "Puntenbord"
+
+msgid "rankings.points_detail"
+msgstr "Wie het meest gespeeld heeft, in totaal of met één karakter."
+
+msgid "rankings.points_all"
+msgstr "Alle karakters"
+
+msgid "rankings.points_value"
+msgstr "{0} pt"
+
+msgid "rankings.loading_points"
+msgstr "Puntenbord laden…"
+
+msgid "rankings.points_empty"
+msgstr "Nog niemand heeft hier punten."
+
+msgid "rankings.rating"
+msgstr "Rating"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "Je klasse stijgt bij {0} en daalt onder {1}."
+
+msgid "rankings.rating_up"
+msgstr "Je klasse stijgt bij {0}."
+
+msgid "rankings.rating_down"
+msgstr "Je klasse daalt onder {0}."
+
+msgid "rankings.rating_faint"
+msgstr "Hij is vaal na {0} dagen zonder gerateerd potje."
+
 msgid "rankings.failure.unavailable"
 msgstr "Deze dienst biedt geen ranglijsten."
 
 msgid "rankings.failure.too_soon"
 msgstr "Je kunt dit één keer per dag wijzigen."
+
+msgid "rankings.rating_title"
+msgstr "Ratingdetails"
+
+msgid "rankings.rating_private"
+msgstr "Alleen jij ziet deze cijfers. Andere spelers zien je klasse, nooit je rating."
+
+msgid "rankings.deviation"
+msgstr "Afwijking"
+
+msgid "rankings.volatility"
+msgstr "Volatiliteit"
+
+msgid "rankings.rating_about"
+msgstr "Embers schatting van hoe sterk je bent. Een win verhoogt het en een verlies verlaagt het, meer als het resultaat een verrassing was. Je klasse wordt eruit gelezen."
+
+msgid "rankings.deviation_about"
+msgstr "Ho onzeker de rating is. Hij daalt als je speelt en groeit een beetje elke dag zonder spelen. Je klasse verschijnt als hij laag genoeg is."
+
+msgid "rankings.volatility_about"
+msgstr "Hoe stabiel je resultaten zijn. Hij stijgt als je tussen verrassende wins en slechte verliezen schakelt, en laat de rating sneller bewegen."
+
+msgid "rankings.up_to"
+msgstr "{0} bij {1}"
+
+msgid "rankings.down_to"
+msgstr "{0} onder {1}"
+
+msgid "rankings.next_game"
+msgstr "Wat je volgende potje zou bewegen"
+
+msgid "rankings.opponent"
+msgstr "Tegenstander"
+
+msgid "rankings.win"
+msgstr "Win"
+
+msgid "rankings.loss"
+msgstr "Verlies"
+
+msgid "rankings.rated"
+msgstr "Gerateerd {0}"
+
+msgid "rankings.example_new"
+msgstr "Een nieuwe speler"
+
+msgid "rankings.points_bp_total"
+msgstr "{0} spelers, elk karakter samen meegeteld."
+
+msgid "rankings.points_fp_total"
+msgstr "{0} spelers hebben punten met {1}."
+
+msgid "rankings.frames"
+msgstr "Frames"
+
+msgid "rankings.frames_about"
+msgstr "De frame van een speler toont hoe ver zijn punten gevorderd zijn. Hij gaat nooit terug."
+
+msgid "rankings.place"
+msgstr "Plaats"
+
+msgid "rankings.place_of"
+msgstr "{0} van {1}"
+
+msgid "rankings.class"
+msgstr "Klasse"
+
+msgid "rankings.your_place"
+msgstr "Je plaats"
+
+msgid "rankings.frame"
+msgstr "Frame"
+
+msgid "rankings.player"
+msgstr "Speler"
+
+msgid "rankings.points_column"
+msgstr "Punten"
+
+msgid "rankings.players_count"
+msgstr "{0} spelers"
+
+msgid "rankings.players_one"
+msgstr "{0} speler"
+
+msgid "rankings.classes"
+msgstr "Klassen"
+
+msgid "rankings.fighters"
+msgstr "Karakters"
+
+msgid "rankings.see_players"
+msgstr "Spelers zien"
+
+msgid "rankings.show_board"
+msgstr "Bord tonen"
+
+msgid "rankings.your_class"
+msgstr "Je klasse"
+
+msgid "rankings.where_title"
+msgstr "Waar je staat"
+
+msgid "rankings.your_rating"
+msgstr "Jij, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "Wat de cijfers betekenen"
 
 msgid "settings.class_emblems"
 msgstr "Klasse-emblemen"
@@ -8511,6 +8791,12 @@ msgstr "Tv-modus"
 
 msgid "settings.tv_mode_detail"
 msgstr "Voor een tv aan de andere kant van de kamer: alles een kwart groter, binnen een veilige rand van 5%."
+
+msgid "settings.menu_artwork"
+msgstr "Achtergrondafbeeldingen"
+
+msgid "settings.menu_artwork_detail"
+msgstr "Toont de eigen illustraties van de game achter het menu van Ember, ongeveer elke halve minuut een nieuwe. Uit houdt de eigen achtergrond van Ember."
 
 msgid "settings.group.game_themes"
 msgstr "Thema's in de game"
@@ -8796,6 +9082,39 @@ msgstr "Chatfilter"
 
 msgid "settings.chat_filter_detail"
 msgstr "Verbergt scheldwoorden en beledigingen in de kamerchat achter sterretjes, alleen op je eigen scherm. Berichten worden nog steeds verstuurd zoals ze zijn geschreven."
+
+msgid "settings.fight_chat"
+msgstr "Chat in potjes"
+
+msgid "settings.fight_chat_table"
+msgstr "Mijn tafel"
+
+msgid "settings.fight_chat_everyone"
+msgstr "Iedereen"
+
+msgid "settings.fight_chat_detail"
+msgstr "De kamerchat verschijnt een paar seconden over een potje dat je speelt of bekijkt: van de spelers aan jouw tafel, van de hele kamer, of helemaal niet."
+
+msgid "settings.quick_lines"
+msgstr "Snelle berichten"
+
+msgid "settings.quick_lines_detail"
+msgstr "Houd in een potje Terug ingedrukt en druk op een richting, of druk op F1 tot F4, om een snel bericht naar de kamer te sturen. Je vechter blijft stilstaan zolang Terug ingedrukt is."
+
+msgid "settings.quick_slot_up"
+msgstr "Terug + Omhoog (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "Terug + Rechts (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "Terug + Omlaag (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "Terug + Links (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "Het bericht dat dit verstuurt. Links en Rechts kiezen een ander."
 
 msgid "room.v2.unread"
 msgstr "{0} ongelezen"
@@ -9240,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Game {0}"
+
+msgid "archive.set_gone"
+msgstr "Deze set staat niet meer in de lijst."
 
 msgid "keyboard.recent"
 msgstr "Recent:"

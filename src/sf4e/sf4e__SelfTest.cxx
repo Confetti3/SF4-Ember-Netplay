@@ -51,30 +51,41 @@ void Begin() {
 bool StartTest() {
 	switch (Requested()) {
 	case Test::Training: return StartTraining();
-	case Test::RoomHost: case Test::RoomGuest: return StartRoom();
+	case Test::RoomHost: case Test::RoomGuest: case Test::RoomGameHost: case Test::RoomGameGuest: return StartRoom();
 	case Test::RoomLayout: return StartRoomLayout();
 	case Test::Replay: return StartReplay();
 	case Test::TournamentHost: case Test::TournamentGuest: return StartTournament();
 	case Test::Menu: return StartMenu();
 	case Test::ComboCheck: return StartComboCheck();
 	case Test::Export: return StartExport();
+	case Test::Takeover: return StartTakeover();
 	default: return false;
 	}
 }
 void TickTest(bool atMainMenu) {
 	switch (Requested()) {
 	case Test::Training: TickTraining(); break;
-	case Test::RoomHost: case Test::RoomGuest: TickRoom(); break;
+	case Test::RoomHost: case Test::RoomGuest: case Test::RoomGameHost: case Test::RoomGameGuest: TickRoom(); break;
 	case Test::RoomLayout: TickRoomLayout(); break;
 	case Test::Replay: TickReplay(atMainMenu); break;
 	case Test::TournamentHost: case Test::TournamentGuest: TickTournament(); break;
 	case Test::Menu: TickMenu(atMainMenu); break;
 	case Test::ComboCheck: TickComboCheck(); break;
 	case Test::Export: TickExport(atMainMenu); break;
+	case Test::Takeover: TickTakeover(atMainMenu); break;
 	default: break;
 	}
 }
 
+}
+
+void MatchInput(int side, unsigned& mapped, unsigned& raw) {
+	switch (Requested()) {
+	case Test::RoomGameHost: case Test::RoomGameGuest: RoomMatchInput(side, mapped, raw); break;
+	case Test::TournamentHost: case Test::TournamentGuest: TournamentMatchInput(side, mapped, raw); break;
+	case Test::Takeover: TakeoverMatchInput(side, mapped, raw); break;
+	default: break;
+	}
 }
 
 std::wstring Environment(const wchar_t* name) {

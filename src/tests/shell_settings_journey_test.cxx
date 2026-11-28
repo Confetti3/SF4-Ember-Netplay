@@ -199,7 +199,7 @@ void SaveWhileHidden() {
 }
 
 // Interface size steps below 1.00x with Left (pad or keys) down to 0.70x, where it stops; every step shows as
-// its value, and the size saved is the one the preferences accept.
+// its value, the size saved is the one the preferences accept, and its value panel offers every size.
 void InterfaceSizeBelowOne() {
  using namespace sf4e;
  Harness h; h.Frame();
@@ -218,6 +218,36 @@ void InterfaceSizeBelowOne() {
  h.Press(MenuInput::Right);
  Check(drawn.Value("scale") == "0.75x", "Right from 0.70x did not step to 0.75x");
  Check(drawn.Row("scale") && drawn.Row("scale")->detail.find(loc::T("settings.interface_size_detail")) != std::string::npos, "Interface size does not say that below 1.00x fits more");
+ // Its value panel lists every size, 0.70x to 1.50x, and opens on the one shown, below 1.00x too; a pick is that size.
+ const auto* scale = drawn.Row("scale");
+ Check(scale && scale->choices.size() == 17 && scale->choices.front().label == "0.70x" && scale->choices.back().label == "1.50x" && scale->chosen == "#1",
+  "Interface size's value panel does not list 0.70x to 1.50x from the size shown");
+ h.Press(MenuInput::Select);
+ Check(h.shell.Navigation().Choosing() && h.shell.Navigation().ChoiceIndex() == 1, "Select on Interface size below 1.00x did not open its value panel on 0.75x");
+ for (int i = 0; i < 5; ++i) h.Press(MenuInput::Right);
+ h.Press(MenuInput::Select); h.Frame();
+ Check(!h.shell.Navigation().Choosing() && drawn.Value("scale") == "1.00x", "1.00x picked from the value panel at 0.75x is not the size shown");
+}
+// Look's Background artwork row is a saved on/off preference after TV mode,
+// on by default: Left saves it off, Right on again, and the row shows the
+// saved choice.
+void MenuArtworkRow() {
+ using namespace sf4e;
+ Harness h; h.Frame();
+ Drawn drawn;
+ Check(netplay::PlayerPreferences().menuArtwork, "Background artwork is not on by default");
+ h.Screen("tab-interface/look");
+ const auto* row = drawn.Row("menu-artwork");
+ Check(drawn.rows.size() == 2 && drawn.rows[0].id == "tv" && drawn.rows[1].id == "menu-artwork" && row && row->label == loc::T("settings.menu_artwork") &&
+  row->value == loc::T("common.on") && row->detail == loc::T("settings.menu_artwork_detail"), "Look's Background artwork row is missing or out of place");
+ h.FocusOn("menu-artwork"); h.Press(MenuInput::Left); h.Frame(0, 45);
+ Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return !s.preferences.menuArtwork; }),
+  "Left on Background artwork did not save it off");
+ h.view.preferences = std::get<commands::SavePreferences>(h.actions.back()).preferences; h.Frame();
+ Check(drawn.Value("menu-artwork") == loc::T("common.off"), "The Background artwork row did not show the saved choice");
+ h.Press(MenuInput::Right); h.Frame(0, 45);
+ Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return s.preferences.menuArtwork; }),
+  "Right on Background artwork did not save it on");
 }
 }
 // Each journey owns a Harness and with it the ImGui context, so they run one after another.
@@ -258,14 +288,19 @@ void EmberLinks() {
  }
  {
   Harness h; Drawn drawn; h.Screen("home"); h.Frame(0, 3);
+  // Home's corner draws only the links placed there; the rest stay in Help & About.
+  std::vector<sf4e::platform::Link> home;
+  for (const auto& link : Links)
+   if (link.places == sf4e::platform::LinkPlaces::HomeAndAbout) home.push_back(link);
+   else Check(!drawn.Row(row(link).c_str()) && !drawn.boxes.count(row(link)), "Home drew a link placed only in Help & About");
   bool placed = true;
-  for (std::size_t i = 0; i < Links.size(); ++i) {
-   const auto id = row(Links[i]);
+  for (std::size_t i = 0; i < home.size(); ++i) {
+   const auto id = row(home[i]);
    placed = placed && drawn.Shown(id.c_str()) && drawn.Row(id.c_str());
-   if (i) placed = placed && drawn.boxes[id].first.x > drawn.boxes[row(Links[i - 1])].second.x && drawn.Centre(id.c_str()).y == drawn.Centre(row(Links[0]).c_str()).y;
+   if (i) placed = placed && drawn.boxes[id].first.x > drawn.boxes[row(home[i - 1])].second.x && drawn.Centre(id.c_str()).y == drawn.Centre(row(home[0]).c_str()).y;
   }
-  Check(placed && drawn.Row("online") && drawn.boxes[row(Links.back())].second.y <= drawn.boxes["online"].first.y, "Home does not draw the links as a row of icons over the list");
-  Check(drawn.boxes[row(Links.back())].second.x > ImGui::GetIO().DisplaySize.x * .6f, "Home's links are not at the right of the band");
+  Check(placed && drawn.Row("online") && drawn.boxes[row(home.back())].second.y <= drawn.boxes["online"].first.y, "Home does not draw the links as a row of icons over the list");
+  Check(drawn.boxes[row(home.back())].second.x > ImGui::GetIO().DisplaySize.x * .6f, "Home's links are not at the right of the band");
   // The list wraps as it always did: Up from the top to the last row, Down from it to the top.
   h.shell.Navigation().Prefer("online"); h.Frame(0, 2);
   h.Press(MenuInput::Up);
@@ -277,15 +312,15 @@ void EmberLinks() {
   h.Press(MenuInput::Down);
   Check(h.shell.Navigation().Focus() == "card", "Down from the card left it");
   h.Press(MenuInput::Up);
-  Check(h.shell.Navigation().Focus() == row(Links[0]), "Up from the card did not reach the first link");
+  Check(h.shell.Navigation().Focus() == row(home[0]), "Up from the card did not reach the first link");
   h.Press(MenuInput::Up);
-  Check(h.shell.Navigation().Focus() == row(Links[0]), "Up from a link left the links");
+  Check(h.shell.Navigation().Focus() == row(home[0]), "Up from a link left the links");
   h.Press(MenuInput::Left);
-  Check(h.shell.Navigation().Focus() == row(Links[0]), "Left from the first link left the links");
+  Check(h.shell.Navigation().Focus() == row(home[0]), "Left from the first link left the links");
   h.Press(MenuInput::Right); h.Press(MenuInput::Right);
-  Check(h.shell.Navigation().Focus() == row(Links[2]), "Right did not walk along the links");
+  Check(h.shell.Navigation().Focus() == row(home[2]), "Right did not walk along the links");
   for (int i = 0; i < 5; ++i) h.Press(MenuInput::Right);
-  Check(h.shell.Navigation().Focus() == row(Links.back()), "Right left the links at their end");
+  Check(h.shell.Navigation().Focus() == row(home.back()), "Right left the links at their end");
   h.Press(MenuInput::Down);
   Check(h.shell.Navigation().Focus() == "card", "Down from a link did not return to the card");
   const auto before = h.actions.size();
@@ -308,5 +343,6 @@ void SettingsJourneys() {
  PanelFromRailFocusesHead();
  SaveWhileHidden();
  InterfaceSizeBelowOne();
+ MenuArtworkRow();
  EmberLinks();
 }

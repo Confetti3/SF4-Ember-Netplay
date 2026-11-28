@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <nlohmann/json_fwd.hpp>
+#include "../common/QuickChat.hxx"
 
 #include "../common/InputDelay.hxx"
 #include "../common/NetworkLink.hxx"
@@ -22,6 +23,7 @@
 #include "../common/RoomRules.hxx"
 #include "../common/SteamId.hxx"
 #include "../common/Country.hxx"
+#include "../common/Area.hxx"
 #include "Admission.hxx"
 #include "TournamentBinding.hxx"
 
@@ -47,6 +49,16 @@ constexpr std::size_t MaximumChatBytes = 256;
 // never evicted: the kick that would exceed the cap closes the room. The helper,
 // the supervisor and the bridge use the same number.
 constexpr std::size_t MaximumKickedAccounts = 512;
+// A member who waits alone to play, as a public room's listing names them for Quick join
+// (docs/design/QUICK_JOIN.md): their class band (0 for none) and the area they showed when
+// they joined (None when they hid it). The room host writes it and the client reads it.
+struct WaitingPlayer {
+	std::uint8_t band = 0;
+	Area area = Area::None;
+	bool operator==(const WaitingPlayer& other) const { return band == other.band && area == other.area; }
+};
+// The most waiting players a listing names (MAX_WAITING in server/ember/protocol/src/rooms/mod.rs).
+constexpr std::size_t MaximumWaiting = 8;
 // How long two ready fighters wait for a locked-in spectator who is still
 // leaving the previous game. The catalogs quote it as {0} seconds in
 // room.waiting_spectators, room.lock_spectating.detail and
@@ -56,6 +68,11 @@ constexpr std::uint64_t SpectatorStartHoldMs = 10000;
 // A waiting fighter's inactivity limit. room.ready_timeout.you and
 // room.ready_timeout.other quote its remaining seconds; the last 30 s are shown.
 constexpr std::uint64_t ReadyTimeoutMs = 90000;
+// How long a finished game's receipt waits for its members to acknowledge it
+// (Snapshot::terminalPending, Snapshot::localTerminalPending). One whose
+// teardown stalls, or whose helper restarted under a new incarnation, would
+// otherwise hold the table and its own place in the room until it left.
+constexpr std::uint64_t TerminalReceiptTimeoutMs = 15000;
 // How long "is typing" stands after a member last said so.
 constexpr std::uint64_t TypingMs = 5000;
 
@@ -143,9 +160,12 @@ enum class ActionKind : std::uint8_t {
 	// (Action::friendsHidden) or shows it to them again. Appended so older
 	// authorities reject it as an unknown kind.
 	SetFriendsHidden,
+	// The host sets the room's Max ping (Action::maxPingMs, 0 for off).
+	// Appended so older authorities reject it as an unknown kind.
+	SetMaxPing,
 };
 // The last kind, the wire's upper bound: a kind appended after it moves this too.
-constexpr ActionKind LastActionKind = ActionKind::SetFriendsHidden;
+constexpr ActionKind LastActionKind = ActionKind::SetMaxPing;
 
 // A presence word: a member's own state, said by the runtime and compared with
 // what the room's snapshot shows of the member, so a word that was lost or
@@ -203,9 +223,12 @@ enum class RejectReason : std::uint8_t {
 	// A member on Wi-Fi asked for a seat in a room for wired players
 	// (Snapshot::wiredOnly).
 	WiredOnly,
+	// A member's measured ping to someone the seat could pair them with is
+	// over the room's Max ping (Snapshot::maxPingMs, PingOverLimit).
+	PingOverLimit,
 };
 // The last reason, the wire's upper bound: a reason appended after it moves this too.
-constexpr RejectReason LastRejectReason = RejectReason::WiredOnly;
+constexpr RejectReason LastRejectReason = RejectReason::PingOverLimit;
 
 // What a member brings to the room when it joins.
 struct MemberProfile {
@@ -221,6 +244,8 @@ struct MemberProfile {
 	SteamId steamId;
 	// The country the player shows, or none when it is Hidden or unknown.
 	CountryCode country;
+	// The area the player shows (ShownArea), or None when it is Hidden or unknown.
+	Area area = Area::None;
 	// The joiner asks to watch a bound tournament match: a room that does not
 	// name its endpoint as a watcher refuses it. A courtesy of a cooperating
 	// game, never part of a snapshot.
@@ -275,6 +300,9 @@ struct Member {
     SteamId steamId;
     // The country this member showed when it joined, or none.
     CountryCode country;
+    // The area this member showed when it joined, or None. A public room lists it
+    // for a member who waits alone to play (roomhost::DetailsOf).
+    Area area = Area::None;
     // The class a public room's ticket vouched for (MemberProfile::admission), or none.
     SkillBadge badge;
     // The card token in that ticket (FIGHTER_LEVELS.md), which members ask the
@@ -455,6 +483,9 @@ struct ChatMessage {
 	std::uint64_t sequence = 0;
 	MemberId sender = 0;
 	std::string text;
+	// The quick line this message is (its text is the line's English words), or
+	// None for typed text. Written only when set.
+	QuickLine quick = QuickLine::None;
 };
 
 // What a room is created as: the choices made on Create, or the closed room's
@@ -462,7 +493,8 @@ struct ChatMessage {
 // with them. type, practice and delayPolicy are the room's for its life;
 // tableCount (out of range: the type's DefaultTableCount) and wiredOnly are
 // where it starts, which its host can change (SetTableCount, SetWiredOnly);
-// friendsHidden is where a private room starts (SetFriendsHidden).
+// friendsHidden is where a private room starts (SetFriendsHidden), and
+// maxPingMs where any room's does (SetMaxPing).
 struct Charter {
 	RoomType type = RoomType::Classic;
 	bool practice = false;
@@ -470,6 +502,7 @@ struct Charter {
 	std::uint8_t tableCount = static_cast<std::uint8_t>(ClassicTableCount);
 	bool wiredOnly = false;
 	bool friendsHidden = false;
+	std::uint16_t maxPingMs = 0;
 };
 
 struct Snapshot {
@@ -498,6 +531,13 @@ struct Snapshot {
 	// by its host (SetWiredOnly); a fighter seated before it came on keeps the
 	// seat. Serialized only when true.
 	bool wiredOnly = false;
+	// Max ping, in milliseconds (MaxPingChoices), 0 for off: a member whose
+	// measured ping to someone a seat could pair them with is over it does not
+	// take that seat, a queue place or a cabinet (PingOverLimit); a ping that
+	// was not measured never counts. They still join, watch and chat. Chosen
+	// when the room is created and changed by its host (SetMaxPing); nobody
+	// seated or queued before it came on loses their place. Serialized only when on.
+	std::uint16_t maxPingMs = 0;
 	// A private room its members' friends are not shown: they see "In a private
 	// room" and are handed no invitation. Chosen when the room is created and
 	// changed by its host (SetFriendsHidden), never in a room its server owns or
@@ -513,7 +553,7 @@ struct Snapshot {
 	// not Classic, with the cabinet fields below.
 	RoomType type = RoomType::Classic;
 	// How many tables a room plays at, the first ones (TablesInPlay): chosen
-	// when it is created and changed by a private room's host (SetTableCount).
+	// when it is created and changed by the room's host (SetTableCount).
 	// An Arcade or King of the hill room's pairs play there, and whoever finds
 	// no seat at them waits in line.
 	// Serialized only when not its type's DefaultTableCount, so a room at the
@@ -555,6 +595,15 @@ struct Snapshot {
 	TournamentBinding tournament;
 };
 
+// A member's round trip as the sender's helper measured it (MEMBER_LATENCY.md),
+// in whole milliseconds, 1 to MaximumPingFigureMs.
+struct PingFigure {
+	MemberId member = 0;
+	std::uint16_t ms = 0;
+	bool operator==(const PingFigure& o) const { return member == o.member && ms == o.ms; }
+};
+constexpr std::uint16_t MaximumPingFigureMs = 999;
+
 struct Action {
 	ActionKind kind = ActionKind::Queue;
 	std::uint32_t protocolVersion = ProtocolVersion;
@@ -581,6 +630,8 @@ struct Action {
 	// Ready: the fighter has Lower input lag on. Written only when set.
 	bool lowerLag = false;
 	std::string text;
+	// Chat: the quick line sent, whose English words must be the text. Written only when set.
+	QuickLine quick = QuickLine::None;
 	// PermitReady: the permit's start window in milliseconds (its start_by
 	// less its issued_at, both on the bridge's clock).
 	std::uint64_t startWindowMs = 0;
@@ -601,6 +652,12 @@ struct Action {
 	bool wiredOnly = false;
 	// SetFriendsHidden: the setting on. Written only when set.
 	bool friendsHidden = false;
+	// SetMaxPing: the limit, 0 for off. Written only when set.
+	std::uint16_t maxPingMs = 0;
+	// Queue: the sender's measured ping to the room's members, measured ones
+	// only, at most one per member; the room weighs those the seat could pair
+	// them with (PingOpponents). Written only when there is one.
+	std::vector<PingFigure> pings;
 };
 
 struct Event {

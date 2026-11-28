@@ -113,6 +113,9 @@ struct ShellView {
     bool ConnectionMeasured() const { return probeStatus != "checking" && recommendedDelay >= 0 && recommendedDelay <= MaximumInputDelay; }
     // The ping to each other member while the room board is open, by member.
     session::MemberLatencyTable memberLatency;
+    // The last ping measured to each member, kept while nothing is measured
+    // (this PC in a game, or the board closed): what a seat carries then.
+    session::KnownPings knownPings;
     int localSlot = -1;
     std::string invitation, error, settingsError, build;
     // The room's short link, empty until the helper has one. A failure bumps
@@ -139,6 +142,9 @@ struct ShellView {
     // already dismissed the card for good.
     gameconfig::DisplaySettings gameSettings;
     bool showGameSettingsCard = false;
+    // Menu speech was turned off at this start after a crash in a Windows speech
+    // engine (the runtime did it); the menu says so once.
+    bool speechCrashedOff = false;
     std::vector<netplay::MemberView> members;
     netplay::NetworkAvailability network = netplay::NetworkAvailability::Starting;
     platform::ServiceSnapshot services;

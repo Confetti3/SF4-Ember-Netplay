@@ -114,6 +114,7 @@ namespace sf4e {
 		void SetProfileSteam(const SteamId& id) { _profile.steamId = id; }
 		// None sends no country.
 		void SetProfileCountry(const CountryCode& country) { _profile.country = country; }
+		void SetProfileArea(Area area) { _profile.area = area; }
 		// The join watches a tournament match, which admits only its named watchers.
 		void SetProfileObserver(bool observer) { _profile.observer = observer; }
 		bool IsCustomRoom() const { return _customRoomsSeen; }
@@ -141,7 +142,7 @@ namespace sf4e {
 
 		session::SendResult Lobby_Ready();
 		session::SendResult Lobby_ReportResults(int loserSide);
-		session::SendResult Lobby_ResetRematch();
+
 		session::SendResult Lobby_SetSettings(
 			bool editionSelect,
 			int roundCount,
@@ -240,6 +241,9 @@ namespace sf4e {
 			// matchup.
 			room::MemberId opponent = 0;
 			int opponentFighter = -1;
+			// A Queue's measured figures (room::Action::pings): a resend
+			// carries them again for the room's Max ping.
+			std::vector<room::PingFigure> pings;
 		};
 		std::deque<SentRoomAction> _sentRoomActions;
 		// Retried actions keep their id; log each id/reason pair once.

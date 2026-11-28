@@ -654,6 +654,12 @@ msgstr "Ember 欧洲"
 msgid "network.relay_aps1"
 msgstr "n0 亚洲"
 
+msgid "network.relay_n0use1"
+msgstr "n0 美国东部"
+
+msgid "network.relay_n0euc1"
+msgstr "n0 欧洲"
+
 msgid "network.relay_other"
 msgstr "其他中继服务器"
 
@@ -1007,6 +1013,12 @@ msgstr "立即播放第一局。结束后，回放顶部的“对局下一局”
 
 msgid "replays.pick_game"
 msgstr "选择一局"
+
+msgid "replays.watch_from"
+msgstr "从这局开始看"
+
+msgid "replays.watch_from_detail"
+msgstr "立即播放这一局。结束后，回放顶部的“对局下一局”会播放下一局。"
 
 msgid "replays.pick_game_detail"
 msgstr "按比赛顺序列出对局的各局。"
@@ -2247,6 +2259,12 @@ msgstr "Ember 网站"
 msgid "about.website_detail"
 msgstr "在 {0} 查看房间、排行榜和回放。浏览器将在游戏后方打开。"
 
+msgid "about.guides"
+msgstr "指南"
+
+msgid "about.guides_detail"
+msgstr "在 {0} 查看安装、联机游玩、录制等方法。在游戏背后的浏览器中打开。"
+
 msgid "about.twitter"
 msgstr "开发者的 Twitter"
 
@@ -3252,12 +3270,6 @@ msgstr "选择已锁定－返回对战席查看状态。"
 msgid "runtime.room_recovering"
 msgstr "正在恢复房间控制，对战连接仍保持。"
 
-msgid "runtime.room_lost_fight_continues"
-msgstr "房间连接已断开。对战继续，但无法再战或记录结果。"
-
-msgid "runtime.returned_room_lost"
-msgstr "已返回菜单：对战期间房间连接断开。"
-
 msgid "runtime.room_request_failed"
 msgstr "房间请求失败。请离开房间后重试。"
 
@@ -3544,7 +3556,7 @@ msgid "room.phase.open"
 msgstr "开放"
 
 msgid "room.terminal_pending"
-msgstr "等待所有玩家和观战者从上一场对战返回。"
+msgstr "等待上一场对战结束。"
 
 msgid "room.leave.detail"
 msgstr "断开此房间连接并返回主页。隐藏 Ember 不会离开房间。"
@@ -3826,7 +3838,7 @@ msgid "room.choose_action"
 msgstr "请选择此对战席的操作。"
 
 msgid "room.result_unresolved.detail"
-msgstr "上一场结果未定。请选择放弃结果未定的对战，或请房主取消；不会计入胜场。"
+msgstr "上一场结果未定。请在对战席选项中选择放弃结果未定的对战，或请房主取消；不会计入胜场。"
 
 msgid "room.awaiting_result"
 msgstr "等待双方报告结果。确认结果后准备状态会重置；您尚未准备下一场对战。"
@@ -3887,6 +3899,22 @@ msgstr "{1}还有{0}秒准备"
 
 msgid "chat.event.ready_timeout"
 msgstr "{0}离开了对战位{1}：未及时准备"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "再来一局？"
+msgid "chat.quick.lag"
+msgstr "卡吗？"
+msgid "chat.quick.sorry"
+msgstr "抱歉！"
+msgid "chat.quick.nice"
+msgstr "漂亮！"
+msgid "chat.quick.thanks"
+msgstr "谢谢！"
+msgid "chat.quick.good_luck"
+msgstr "祝你好运！"
+msgid "chat.quick.close_one"
+msgstr "好险！"
 
 msgid "room.hold.status"
 msgstr "正在等待观众：{0}秒"
@@ -3976,7 +4004,7 @@ msgid "room.leave_seat"
 msgstr "离开席位"
 
 msgid "room.leave_seat.abandon_first"
-msgstr "请先放弃结果未定的对战。"
+msgstr "请先在对战席选项中放弃结果未定的对战。"
 
 msgid "room.leave_seat.finish_first"
 msgstr "请先结束或解决当前对战。"
@@ -4211,6 +4239,27 @@ msgstr "使用 Wi-Fi 的玩家仍可加入、观战和聊天，但不能入座�
 
 msgid "room.wired_only.settings_detail"
 msgstr "从下一次入座开始生效。已入座的人不会失去席位。"
+
+msgid "room.max_ping"
+msgstr "最大网络延迟"
+
+msgid "room.max_ping.detail"
+msgstr "与可能匹配的玩家之间的网络延迟高于此值的玩家不能入座，但仍可加入、观战和聊天。无法测量的网络延迟（例如与对局中的玩家之间的延迟）不计入。"
+
+msgid "room.max_ping.settings_detail"
+msgstr "从下一次入座开始生效。已入座或在排队的人不会失去席位。"
+
+msgid "room.max_ping.rule"
+msgstr "最大网络延迟 {0} ms"
+
+msgid "room.max_ping.over"
+msgstr "你与 {0} 之间的网络延迟为 {1} ms。此房间只允许网络延迟不超过 {2} ms 的玩家入座。"
+
+msgid "room.max_ping.measuring"
+msgstr "正在测量你与这里玩家之间的网络延迟。测量完成后即可入座。"
+
+msgid "room.max_ping.after_watching"
+msgstr "观战时不会测量你与这里玩家之间的网络延迟。选择“停止观战”后，测量完成即可入座。"
 
 msgid "room.privacy"
 msgstr "隐私"
@@ -4508,6 +4557,9 @@ msgstr "等待所有人从上一场对战返回。"
 
 msgid "room.reject.wired_only"
 msgstr "此房间仅限有线玩家。你的电脑正在使用 Wi-Fi。"
+
+msgid "room.reject.ping_over"
+msgstr "你与该席位玩家之间的网络延迟超过了此房间的最大网络延迟。"
 
 msgid "room.reject.other"
 msgstr "房间拒绝了此操作。"
@@ -5746,7 +5798,10 @@ msgid "public.quick"
 msgstr "快速加入"
 
 msgid "public.quick_detail"
-msgstr "加入附近空位最多的公开房间。"
+msgstr "加入附近的公开房间，优先选择等级相近的玩家。"
+
+msgid "public.quick_wider"
+msgstr "你的等级附近目前没有空位，所以快速加入为你所在的大区选了最合适的房间。"
 
 msgid "public.quick_none"
 msgstr "附近的公开房间目前都没有空位。创建一个，附近的玩家就能找到。"
@@ -5773,13 +5828,37 @@ msgid "public.filter_area"
 msgstr "大区"
 
 msgid "public.filter_area_detail"
-msgstr "显示所有大区的房间、仅显示你所在大区及相邻大区的房间，或仅显示某一个大区的房间。可用左右切换。"
+msgstr "显示所有大区的房间、仅显示你所在大区及相邻大区的房间，或仅显示你勾选的大区的房间。按选择键可挑选大区；左右键可在所有大区和附近之间切换。未标明大区的房间只会在“所有大区”中显示。"
 
 msgid "public.filter_area_all"
 msgstr "所有大区"
 
 msgid "public.filter_region_near"
 msgstr "附近"
+
+msgid "public.filter_areas_title"
+msgstr "显示以下大区的房间"
+
+msgid "public.filter_areas_count"
+msgstr "{0} 个大区"
+
+msgid "public.filter_areas_pick"
+msgstr "选择大区"
+
+msgid "public.filter_areas_quick"
+msgstr "全部 / 附近"
+
+msgid "public.filter_near_detail"
+msgstr "仅显示你所在大区及相邻大区的房间。开启后会清除已勾选的大区。"
+
+msgid "public.filter_area_one_detail"
+msgstr "显示 {0} 的房间。可勾选任意多个大区；未标明大区的房间不会显示。"
+
+msgid "public.filter_areas_all"
+msgstr "显示所有大区"
+
+msgid "public.filter_areas_all_detail"
+msgstr "取消勾选所有大区和“附近”，即可列出各地的房间。"
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5807,6 +5886,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "快速加入"
+
+msgid "public.filter_quick_similar"
+msgstr "优先等级相近"
+
+msgid "public.filter_quick_any"
+msgstr "任意等级"
+
+msgid "public.filter_quick_detail"
+msgstr "快速加入会先找等级与你相近的玩家，再加入任意公开房间。列表本身不会被筛选。"
+
+msgid "public.filter_quick_no_class"
+msgstr "你还没有等级，所以快速加入按大区和空位来选。"
 
 msgid "public.filter_near_unset"
 msgstr "你的大区尚未设置，因此 Ember 无法判断哪些房间在附近。请在设置的“国家/地区和大区”中设置。"
@@ -5846,6 +5940,12 @@ msgstr "房主 {0}。{2} 个位置中已占 {1} 个。"
 
 msgid "public.room_detail_area"
 msgstr "大区：{0}。"
+
+msgid "public.room_detail_classes"
+msgstr "等级：{0}至{1}。"
+
+msgid "public.room_detail_class"
+msgstr "等级：{0}。"
 
 msgid "public.room_detail_match"
 msgstr "对战正在进行。"
@@ -6336,6 +6436,9 @@ msgstr "语音已开启，但Windows没有可用于朗读的语音。请在Windo
 msgid "speech.no_speech_dispatcher"
 msgstr "语音已开启，但无法连接speech-dispatcher。在Linux和Steam Deck上，Ember通过speech-dispatcher朗读，还需要python3。"
 
+msgid "speech.crashed_off"
+msgstr "语音已关闭，因为Windows语音导致游戏崩溃。要重新开启，请在“设置”>“无障碍”中打开“语音”。"
+
 msgid "room.table_footer_practice"
 msgstr "练习对战"
 
@@ -6470,6 +6573,36 @@ msgstr "第 {0} 回合"
 
 msgid "replays.controls.frame"
 msgstr "第 {0} 帧"
+
+msgid "replays.takeover.take"
+msgstr "接管"
+
+msgid "replays.takeover.retry"
+msgstr "重试"
+
+msgid "replays.takeover.back"
+msgstr "返回回放"
+
+msgid "replays.takeover.hold"
+msgstr "长按{0}"
+
+msgid "replays.takeover.other_follow"
+msgstr "对手：回放"
+
+msgid "replays.takeover.other_stand"
+msgstr "对手：站立"
+
+msgid "replays.takeover.other_block"
+msgstr "对手：防御"
+
+msgid "replays.takeover.other_low"
+msgstr "对手：下蹲防御"
+
+msgid "replays.takeover.yours"
+msgstr "正在操作玩家 {0}"
+
+msgid "replays.takeover.round_over"
+msgstr "回合结束"
 
 msgid "replays.controls.unavailable"
 msgstr "仅在对战中可用"
@@ -7214,6 +7347,9 @@ msgstr "取消设置"
 
 msgid "pad_setup.cancel_detail"
 msgstr "不保存并退出。"
+
+msgid "pad_setup.keep_setup"
+msgstr "继续设置"
 
 msgid "pad_setup.cancelled"
 msgstr "设置已取消，未保存任何内容。"
@@ -8482,9 +8618,6 @@ msgstr "你"
 msgid "rankings.you_beyond_cap"
 msgstr "榜单最多列出 {0} 名玩家，你目前不在其中。"
 
-msgid "rankings.jump"
-msgstr "左右切换等级。"
-
 msgid "rankings.loading_board"
 msgstr "正在加载玩家..."
 
@@ -8494,11 +8627,158 @@ msgstr "榜上暂时没有人。"
 msgid "rankings.status_board"
 msgstr "已列出玩家：{0} 名。更新：{1}。"
 
+msgid "rankings.points_title"
+msgstr "积分榜"
+
+msgid "rankings.points"
+msgstr "积分榜"
+
+msgid "rankings.points_detail"
+msgstr "谁打得最多，总体上还是用某个角色。"
+
+msgid "rankings.points_all"
+msgstr "所有角色"
+
+msgid "rankings.points_value"
+msgstr "{0} 分"
+
+msgid "rankings.loading_points"
+msgstr "正在加载积分榜…"
+
+msgid "rankings.points_empty"
+msgstr "目前还没有人在这里得分。"
+
+msgid "rankings.rating"
+msgstr "评分"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "你的等级在 {0} 时上升，低于 {1} 时下降。"
+
+msgid "rankings.rating_up"
+msgstr "你的等级在 {0} 时上升。"
+
+msgid "rankings.rating_down"
+msgstr "你的等级低于 {0} 时下降。"
+
+msgid "rankings.rating_faint"
+msgstr "没有评级对战后 {0} 天，显示为淡色。"
+
 msgid "rankings.failure.unavailable"
 msgstr "此服务不提供排行榜。"
 
 msgid "rankings.failure.too_soon"
 msgstr "每天只能更改一次。"
+
+msgid "rankings.rating_title"
+msgstr "评分详情"
+
+msgid "rankings.rating_private"
+msgstr "只有你能看到这些数字。其他玩家只看到你的等级，从不看到你的评分。"
+
+msgid "rankings.deviation"
+msgstr "偏差"
+
+msgid "rankings.volatility"
+msgstr "波动性"
+
+msgid "rankings.rating_about"
+msgstr "Ember 对你强度的估计。胜利会提高它，失败会降低它，结果越出乎意料，变化越大。你的等级从它读取。"
+
+msgid "rankings.deviation_about"
+msgstr "评分有多不确定。随着你玩，它会下降，每天不玩它会略微上升。它足够低时，你的等级才会显示。"
+
+msgid "rankings.volatility_about"
+msgstr "你的结果有多稳定。当你在出乎意料的胜利和糟糕的失败之间摇摆时它会上升，并让评分移动得更快。"
+
+msgid "rankings.up_to"
+msgstr "{0} 在 {1} 时"
+
+msgid "rankings.down_to"
+msgstr "{0} 在 {1} 下"
+
+msgid "rankings.next_game"
+msgstr "你的下一场对战会移动"
+
+msgid "rankings.opponent"
+msgstr "对手"
+
+msgid "rankings.win"
+msgstr "胜"
+
+msgid "rankings.loss"
+msgstr "负"
+
+msgid "rankings.rated"
+msgstr "评级 {0}"
+
+msgid "rankings.example_new"
+msgstr "新玩家"
+
+msgid "rankings.points_bp_total"
+msgstr "{0} 名玩家，所有角色合计。"
+
+msgid "rankings.points_fp_total"
+msgstr "{0} 名玩家用 {1} 积分。"
+
+msgid "rankings.frames"
+msgstr "帧"
+
+msgid "rankings.frames_about"
+msgstr "玩家的帧显示其积分走了多远。它从不后退。"
+
+msgid "rankings.place"
+msgstr "名次"
+
+msgid "rankings.place_of"
+msgstr "{0} / {1}"
+
+msgid "rankings.class"
+msgstr "等级"
+
+msgid "rankings.your_place"
+msgstr "你的名次"
+
+msgid "rankings.frame"
+msgstr "帧"
+
+msgid "rankings.player"
+msgstr "玩家"
+
+msgid "rankings.points_column"
+msgstr "积分"
+
+msgid "rankings.players_count"
+msgstr "{0} 名玩家"
+
+msgid "rankings.players_one"
+msgstr "{0} 名玩家"
+
+msgid "rankings.classes"
+msgstr "等级"
+
+msgid "rankings.fighters"
+msgstr "角色"
+
+msgid "rankings.see_players"
+msgstr "查看玩家"
+
+msgid "rankings.show_board"
+msgstr "显示榜"
+
+msgid "rankings.your_class"
+msgstr "你的等级"
+
+msgid "rankings.where_title"
+msgstr "你的位置"
+
+msgid "rankings.your_rating"
+msgstr "你, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "数字的含义"
 
 msgid "settings.class_emblems"
 msgstr "等级徽章"
@@ -8511,6 +8791,12 @@ msgstr "电视模式"
 
 msgid "settings.tv_mode_detail"
 msgstr "适合房间另一头的电视：所有内容放大四分之一，并保持在边缘 5% 的安全区域内。"
+
+msgid "settings.menu_artwork"
+msgstr "背景插画"
+
+msgid "settings.menu_artwork_detail"
+msgstr "在 Ember 菜单后方显示游戏自带的插画，约每半分钟更换一张。关闭后保持 Ember 自带的背景。"
 
 msgid "settings.group.game_themes"
 msgstr "游戏内主题"
@@ -8796,6 +9082,39 @@ msgstr "聊天过滤"
 
 msgid "settings.chat_filter_detail"
 msgstr "在房间聊天中用星号遮住脏话和侮辱性词语，只在你的屏幕上生效。消息仍按原样发送。"
+
+msgid "settings.fight_chat"
+msgstr "对战中的聊天"
+
+msgid "settings.fight_chat_table"
+msgstr "我的对战席"
+
+msgid "settings.fight_chat_everyone"
+msgstr "所有人"
+
+msgid "settings.fight_chat_detail"
+msgstr "房间聊天会在你参与或观看的对战画面上显示几秒：来自你对战席上的玩家、整个房间，或不显示。"
+
+msgid "settings.quick_lines"
+msgstr "快捷语"
+
+msgid "settings.quick_lines_detail"
+msgstr "对战中按住返回并按一个方向，或按 F1 到 F4，即可向房间发送快捷语。按住返回时你的角色会站着不动。"
+
+msgid "settings.quick_slot_up"
+msgstr "返回 + 上 (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "返回 + 右 (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "返回 + 下 (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "返回 + 左 (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "此按键发送的内容。按左或右可更换。"
 
 msgid "room.v2.unread"
 msgstr "{0} 条未读"
@@ -9240,6 +9559,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "第 {0} 局"
+
+msgid "archive.set_gone"
+msgstr "该对局已不在列表中。"
 
 msgid "keyboard.recent"
 msgstr "最近："

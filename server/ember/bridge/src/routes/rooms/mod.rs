@@ -21,6 +21,7 @@ mod supervisor;
 mod ticket;
 
 use std::{
+    collections::HashMap,
     convert::Infallible,
     net::{IpAddr, SocketAddr},
     sync::atomic::{AtomicBool, AtomicU64},
@@ -45,6 +46,7 @@ use rusqlite::{OptionalExtension, Row, Transaction, params};
 
 use self::{
     create::{Owner, open},
+    details::QuickJoin,
     supervisor::Supervisor,
 };
 pub use self::{
@@ -85,7 +87,7 @@ pub struct Shared {
     /// The supervisor's `rev` of each room as the last committed poll applied
     /// it, by room id. Only the poll reads or writes it, while it holds
     /// `poll`.
-    applied: std::sync::Mutex<std::collections::HashMap<String, u64>>,
+    applied: std::sync::Mutex<HashMap<String, u64>>,
 }
 
 impl Default for Shared {
@@ -282,11 +284,15 @@ struct Room {
     /// Only players not on Wi-Fi take a seat, as the room host last reported
     /// (`details`); false until it has said.
     wired_only: bool,
+    /// Who is in the room as the room host last reported (`details`); each
+    /// list NULL until it has said, and for one the bridge found invalid.
+    quick_join: QuickJoin,
 }
 
 const COLUMNS: &str = "room_id, name, build_id, capacity, members, tables_playing, created_at, region, invitation_sealed,
     creator_ember_id, opened_at, closed_at, connection_id, host_name, fighters, locked, set_format, rotation,
-    creator_region, own_delay, room_type, creator_in, wired_only, creator_area";
+    creator_region, own_delay, room_type, creator_in, wired_only, creator_area,
+    classes, waiting";
 
 fn room_of(row: &Row<'_>) -> rusqlite::Result<Room> {
     Ok(Room {
@@ -314,6 +320,7 @@ fn room_of(row: &Row<'_>) -> rusqlite::Result<Room> {
         creator_in: row.get(21)?,
         wired_only: row.get(22)?,
         creator_area: row.get(23)?,
+        quick_join: QuickJoin::from_columns(row.get(24)?, row.get(25)?),
     })
 }
 
@@ -359,6 +366,8 @@ impl Room {
             rotation: None,
             room_type: None,
             wired_only: false,
+            classes: None,
+            waiting: None,
         };
         summary.check().map_err(|_| ApiFailure::unavailable())?;
         Ok(summary)
@@ -367,7 +376,9 @@ impl Room {
     /// The listing form a player asks for with `detail=1`: the summary and
     /// whatever the room host reported. A report that does not hold together
     /// is left out whole, and the room is listed as it would be without one.
-    fn listing(&self) -> Result<RoomSummary> {
+    /// `quick_join` is the part of who is in the room that this listing shows;
+    /// the poll held both lists to the members it stored.
+    fn listing(&self, quick_join: QuickJoin) -> Result<RoomSummary> {
         let mut summary = self.summary()?;
         let detailed = RoomSummary {
             host_name: self.host_name.clone(),
@@ -377,6 +388,8 @@ impl Room {
             rotation: self.rotation,
             room_type: self.room_type,
             wired_only: self.wired_only,
+            classes: quick_join.classes,
+            waiting: quick_join.waiting,
             ..summary.clone()
         };
         if detailed.details_valid() {
@@ -478,12 +491,19 @@ pub async fn list(
     }
     let config = state.config.clone();
     let detailed = query.detail == Some(1);
+    let listing = if detailed {
+        Listing::Players {
+            classes_shown: classes_shown(&state),
+        }
+    } else {
+        Listing::Plain
+    };
     let now = state.now();
     let body = state
         .db
         .read(move |tx| match caller {
             Caller::Player(_) => Ok(serde_json::to_value(RoomList {
-                rooms: player_rooms(tx, query.build_id.as_deref(), detailed)?,
+                rooms: player_rooms(tx, query.build_id.as_deref(), &listing)?,
                 listed_at: detailed.then_some(now),
             })),
             Caller::Connection { connection_id, .. } => {
@@ -507,12 +527,37 @@ pub async fn list(
     Ok(ok(&body))
 }
 
+/// How much of each room a listing shows.
+enum Listing {
+    /// The counts.
+    Plain,
+    /// Also what the room host reported, but not who is in the room: the web
+    /// page's listing, which needs no account.
+    Reported,
+    /// Also who is in the room, as the room's row holds it, for a player's
+    /// detailed listing.
+    Players {
+        /// Whether classes are shown (`classes_shown`).
+        classes_shown: bool,
+    },
+}
+
+impl Listing {
+    fn room(&self, room: &Room) -> Result<RoomSummary> {
+        match self {
+            Self::Plain => room.summary(),
+            Self::Reported => room.listing(QuickJoin::default()),
+            Self::Players { classes_shown } => room.listing(room.quick_join.shown(*classes_shown)),
+        }
+    }
+}
+
 /// The rooms a player's listing shows: open, with at least one member,
 /// unlocked ones first and those with the most free seats first.
 fn player_rooms(
     tx: &Transaction<'_>,
     build_id: Option<&str>,
-    detailed: bool,
+    listing: &Listing,
 ) -> Result<Vec<RoomSummary>> {
     let mut statement = tx.prepare(&format!(
         "SELECT {COLUMNS} FROM rooms
@@ -523,12 +568,7 @@ fn player_rooms(
     let rows = statement.query_map(params![build_id, LIST_LIMIT], room_of)?;
     let mut rooms = Vec::new();
     for room in rows {
-        let room = room?;
-        rooms.push(if detailed {
-            room.listing()?
-        } else {
-            room.summary()?
-        });
+        rooms.push(listing.room(&room?)?);
     }
     Ok(rooms)
 }
@@ -551,7 +591,7 @@ pub async fn public_list(State(state): State<AppState>) -> Result<Response> {
     let listed_at = state.now();
     let rooms = state
         .db
-        .read(move |tx| player_rooms(tx, None, true))
+        .read(move |tx| player_rooms(tx, None, &Listing::Reported))
         .await?;
     Ok(ok(&PublicRoomList {
         bridge_id,

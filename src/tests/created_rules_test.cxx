@@ -19,10 +19,10 @@ room::Rules Chosen() {
 	return rules;
 }
 
-// A room created as `type`, at every table, with or without its Wired players only rule.
-room::Charter Created(room::RoomType type, bool wiredOnly = false) {
+// A room created as `type`, at every table, with or without its seat rules.
+room::Charter Created(room::RoomType type, bool wiredOnly = false, std::uint16_t maxPingMs = 0) {
 	room::Charter charter;
-	charter.type = type; charter.wiredOnly = wiredOnly; charter.tableCount = static_cast<std::uint8_t>(room::TableCount);
+	charter.type = type; charter.wiredOnly = wiredOnly; charter.maxPingMs = maxPingMs; charter.tableCount = static_cast<std::uint8_t>(room::TableCount);
 	return charter;
 }
 
@@ -290,9 +290,128 @@ static void TestWiredOnly() {
 	}
 }
 
+// A Max ping chosen on Create: one SetMaxPing, after Wired players only when
+// both were chosen and without waiting out that one's retry, sent again until
+// the room shows it.
+static void TestMaxPing() {
+	{
+		Room room;
+		room.rules.Start(netplay::TableSetup::Same(Chosen()), room.now, Created(room::RoomType::Arcade, true, 120));
+		room::Action sent;
+		CHECK(room.Tick(sent) && sent.kind == room::ActionKind::SetRoomType && room.Apply(sent));
+		CHECK(room.Tick(sent) && sent.kind == room::ActionKind::SetWiredOnly && room.Apply(sent));
+		CHECK(room.Tick(sent) && sent.kind == room::ActionKind::SetMaxPing && sent.maxPingMs == 120 && !sent.wiredOnly);
+		CHECK(room.Run(CreatedRules::RetryMs - 16).empty());
+		const auto again = room.Run(32);
+		CHECK(again.size() == 1 && again[0].kind == room::ActionKind::SetMaxPing);
+		CHECK(!again.empty() && room.Apply(again[0]) && room.authority.SnapshotView().maxPingMs == 120 && room.authority.SnapshotView().wiredOnly);
+		CHECK(room.Run(32).empty() && !room.rules.Active() && std::string(room.rules.Ended()) == "done");
+	}
+	{
+		// A Classic room's tables follow it.
+		Room room;
+		room.rules.Start(netplay::TableSetup::Same(Chosen()), room.now, Created(room::RoomType::Classic, false, 80));
+		room::Action sent;
+		CHECK(room.Tick(sent) && sent.kind == room::ActionKind::SetMaxPing && room.Apply(sent));
+		CHECK(room.Tick(sent) && sent.kind == room::ActionKind::SetRules && sent.table == 0);
+	}
+	{
+		// The host's own SetMaxPing makes the rule theirs.
+		Room room;
+		room.rules.Start(netplay::TableSetup::Same(Chosen()), room.now, Created(room::RoomType::Classic, false, 80));
+		room.rules.ObservePlayer(room.Made(room.creator, 0, room::ActionKind::SetMaxPing));
+		room::Action sent;
+		CHECK(room.Tick(sent) && sent.kind == room::ActionKind::SetRules && room.rules.Active());
+	}
+}
+
+// A public Classic room chosen at eight tables: the four it opened with get
+// their rules, then one SetTableCount, then the four it added. A room host
+// that refuses the count (one that predates it) still has the first four set.
+static void TestPublicTableCount() {
+	room::Charter eight; eight.tableCount = static_cast<std::uint8_t>(room::TableCount);
+	const auto setTables = [](Room& room, int from, int to) {
+		for (int table = from; table < to; ++table) {
+			const auto sent = room.Run(100);
+			CHECK(sent.size() == 1 && sent.front().kind == room::ActionKind::SetRules && sent.front().table == table);
+			if (sent.size() == 1) CHECK(room.Apply(sent.front()));
+		}
+	};
+	{
+		Room room;
+		room.rules.Start(netplay::TableSetup::Same(Chosen()), room.now, eight);
+		setTables(room, 0, static_cast<int>(room::ClassicTableCount));
+		auto sent = room.Run(100);
+		CHECK(sent.size() == 1 && sent.front().kind == room::ActionKind::SetTableCount && sent.front().tableCount == room::TableCount);
+		CHECK(!sent.empty() && room.Apply(sent.front()) && room::TablesInPlay(room.authority.SnapshotView()) == room::TableCount);
+		setTables(room, static_cast<int>(room::ClassicTableCount), static_cast<int>(room::TableCount));
+		CHECK(room.Run(100).empty() && std::string(room.rules.Ended()) == "done");
+	}
+	{
+		Room room;
+		room.rules.Start(netplay::TableSetup::Same(Chosen()), room.now, eight);
+		setTables(room, 0, static_cast<int>(room::ClassicTableCount));
+		// Refused each time: sent again after RetryMs, until the deadline.
+		const auto sent = room.Run(CreatedRules::RetryMs + 100);
+		CHECK(sent.size() == 2 && sent[0].kind == room::ActionKind::SetTableCount && sent[1].kind == room::ActionKind::SetTableCount);
+		room.Run(CreatedRules::DeadlineMs);
+		CHECK(room.AllChosen() && std::string(room.rules.Ended()) == "deadline");
+	}
+	{
+		// The host's own SetTableCount makes the count theirs.
+		Room room;
+		room.rules.Start(netplay::TableSetup::Same(Chosen()), room.now, eight);
+		room.rules.ObservePlayer(room.Made(room.creator, 0, room::ActionKind::SetTableCount));
+		setTables(room, 0, static_cast<int>(room::ClassicTableCount));
+		CHECK(room.Run(100).empty() && std::string(room.rules.Ended()) == "done");
+	}
+	{
+		// With Wired players only chosen too: that rule, the tables, then the
+		// count, each sent at once after the one before it.
+		Room room;
+		auto wired = eight; wired.wiredOnly = true;
+		room.rules.Start(netplay::TableSetup::Same(Chosen()), room.now, wired);
+		room::Action sent;
+		CHECK(room.Tick(sent) && sent.kind == room::ActionKind::SetWiredOnly && room.Apply(sent));
+		setTables(room, 0, static_cast<int>(room::ClassicTableCount));
+		CHECK(room.Tick(sent) && sent.kind == room::ActionKind::SetTableCount && room.Apply(sent));
+		setTables(room, static_cast<int>(room::ClassicTableCount), static_cast<int>(room::TableCount));
+		CHECK(room.Run(100).empty() && std::string(room.rules.Ended()) == "done" && room.authority.SnapshotView().wiredOnly);
+	}
+	{
+		// An Arcade room whose host set the count themselves before the type
+		// was the room's: the type goes with the count the host sent.
+		Room room;
+		room.rules.Start(netplay::TableSetup::Same(Chosen()), room.now, Created(room::RoomType::Arcade));
+		auto own = room.Made(room.creator, 0, room::ActionKind::SetTableCount);
+		own.tableCount = 2;
+		own.actionId = room.nextActionId++; // the creator's own, in order with what the operation sends next
+		CHECK(room.Apply(own));
+		room.rules.ObservePlayer(own);
+		room::Action sent;
+		CHECK(room.Tick(sent) && sent.kind == room::ActionKind::SetRoomType && sent.tableCount == 2 && room.Apply(sent));
+		CHECK(room.Run(32).empty() && std::string(room.rules.Ended()) == "done");
+		CHECK(room.authority.SnapshotView().type == room::RoomType::Arcade && room::TablesInPlay(room.authority.SnapshotView()) == 2);
+	}
+	{
+		// Fewer tables than it opened with, and someone already at one of
+		// those it would take away: the room refuses that for now, so the
+		// count is left to the host.
+		Room room;
+		room::Charter two; two.tableCount = 2;
+		room.rules.Start(netplay::TableSetup::Same(Chosen()), room.now, two);
+		setTables(room, 0, static_cast<int>(room::ClassicTableCount));
+		const auto guest = room.Join("emb1-guest", 2);
+		CHECK(room.authority.Apply(guest, room.Made(guest, 3, room::ActionKind::Queue)).accepted);
+		CHECK(room.Run(100).empty() && std::string(room.rules.Ended()) == "count_not_allowed");
+	}
+}
+
 int main() {
+	TestPublicTableCount();
 	TestRoomType();
 	TestWiredOnly();
+	TestMaxPing();
 	TestOneTableAtATime();
 	TestEachTableAndItsName();
 	TestStaleAndFenced();

@@ -1,20 +1,26 @@
-// What the rooms, rankings and open pages share: the release data that is
-// edited at each release, and the two small helpers they used to carry each.
-// A page loads this before its own script (both deferred, so in order) and
-// reads window.EmberSite.
+// needs: nothing
+// What every page with scripts shares: the release data that is edited at
+// each release, and the small helpers the pages would otherwise each carry.
+// Every such page loads this first (scripts/site/shell.py; all deferred, so in
+// order) and reads window.EmberSite.
 (function () {
   'use strict';
 
   // The Stable release a tournament match asks for. Both fighters need the
   // same build, so a match page names this one; bump it with each release,
   // as VERSIONS below names each room build.
-  var STABLE_VERSION = '1.6.0';
+  var STABLE_VERSION = '1.6.5';
 
   // Sidecar build IDs of the releases public rooms run, newest first. Add the
   // new one at the top at each release: the rooms page lists the first one's
   // rooms first and without a version chip. A room on a build not listed here
   // says "Other version".
   var VERSIONS = [
+    ['c6ca5be0fe6dd798b981899711b505b88f8f453cdab7863ce89665243e851e5c', '1.6.5'],
+    ['300e48bfd75cff8df58e6d28e5696091bb825f692f3e257539a02b478fc296a2', '1.6.4'],
+    ['a0fa48fc5383259e64a551c010ac18e8df29e46b0d26f7d14a71e0cf90bbfdd4', '1.6.3'],
+    ['aa96bd368d3a5f337f0eb586654fedae45f6c81f4f5e38e1ca47c2249e7826d0', '1.6.2'],
+    ['0a171224a4e8901053806b5a7b3c7b84ca77d84b2a1180701bc45788d2ec8a27', '1.6.1'],
     ['eb71574f17a77a3dda6b2843c55c5a900fff0bf62ba56bfa0bfbb2f6c9563882', '1.6.0'],
     ['169d1b773063972130a56eb53813dbdd1541defddd3e2ea09363582e92f6bfc8', '1.5.7'],
     ['3b60e19175b5973b43bad2e947b9ecb274ac56e8dd85398e106cc880a5e4fe0e', '1.5.6'],
@@ -46,6 +52,22 @@
     return node;
   }
 
+  // An SVG element with its attributes, appended to parent when one is given.
+  function svg(tag, attributes, parent) {
+    var node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.keys(attributes).forEach(function (name) { node.setAttribute(name, attributes[name]); });
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function plural(count, one, many) { return count + ' ' + (count === 1 ? one : many); }
+  // A place as words say it: 1st, 2nd, 3rd, 11th, 212th.
+  function ordinal(place) {
+    var tens = place % 100;
+    if (tens >= 11 && tens <= 13) return place + 'th';
+    return place + (['th', 'st', 'nd', 'rd'][place % 10] || 'th');
+  }
+
   // Copies text and says so in the status element: done on success, failed
   // when neither the clipboard nor the old copy command works. The fallback
   // textarea is hidden by the offscreen class, or by inline style when the
@@ -75,5 +97,8 @@
     }
   }
 
-  window.EmberSite = { STABLE_VERSION: STABLE_VERSION, VERSIONS: VERSIONS, el: el, copy: copy };
+  window.EmberSite = {
+    STABLE_VERSION: STABLE_VERSION, VERSIONS: VERSIONS,
+    el: el, svg: svg, plural: plural, ordinal: ordinal, copy: copy
+  };
 }());

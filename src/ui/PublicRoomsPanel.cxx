@@ -3,6 +3,7 @@
 #include "AreaNames.hxx"
 #include "IdentityRows.hxx"
 #include "MenuRows.hxx"
+#include "NameMarks.hxx"
 #include "PublicRoomsCards.hxx"
 #include "Theme.hxx"
 #include "../common/Localization.hxx"
@@ -19,6 +20,8 @@ namespace sf4e { namespace ui {
 namespace {
 using netplay::publicrooms::Room;
 using netplay::publicrooms::RoomFilter;
+using netplay::publicrooms::QuickJoinPick;
+using netplay::publicrooms::Seeker;
 using PublicList = netplay::publicrooms::Status;
 using netplay::tournament::Command;
 // The runtime answers every request, if only with a refusal after its own
@@ -93,13 +96,19 @@ std::vector<const Room*> Listing(const void* owner, const PublicList& list, Area
 
 // The filters page's value rows, which Left and Right step; the list's Filters row opens the page,
 // and Clear filters is a row on the page and a card on a list the filter has emptied.
-constexpr const char *FilterAreaRow = "pr-filter-area", *FilterTypeRow = "pr-filter-type", *FilterSeatsRow = "pr-filter-seats",
-    *FilterWiredRow = "pr-filter-wired", *ClearFiltersCard = "pr-clear-filters", *ClearFiltersRow = "pr-filters-clear", *FiltersRow = "pr-filters";
+constexpr const char *FilterAreaRow = "pr-filter-area", *AreaNearRow = "pr-area-near", *AreaAllRow = "pr-area-all",  *FilterTypeRow = "pr-filter-type", *FilterSeatsRow = "pr-filter-seats",
+    *FilterWiredRow = "pr-filter-wired", *FilterQuickRow = "pr-filter-quick", *ClearFiltersCard = "pr-clear-filters", *ClearFiltersRow = "pr-filters-clear", *FiltersRow = "pr-filters";
+const std::string AreaRowPrefix = "pr-area:";
 constexpr float FiltersRowHeight = 40;
 
+// The area filter in a few words: "All areas", "Near me", the one area's name or "3 areas".
 std::string PlaceValue(const RoomFilter& filter) {
-    return filter.scope == RoomFilter::Place::All ? std::string(loc::T("public.filter_area_all")) :
-        filter.scope == RoomFilter::Place::Near ? std::string(loc::T("public.filter_region_near")) : AreaName(filter.area);
+    if (filter.scope == RoomFilter::Place::All) return loc::T("public.filter_area_all");
+    if (filter.scope == RoomFilter::Place::Near) return loc::T("public.filter_region_near");
+    if (filter.areas.Count() > 1) return loc::Tf("public.filter_areas_count", filter.areas.Count());
+    for (const auto& row : areas::Table)
+        if (filter.areas.Has(row.area)) return AreaName(row.area);
+    return {};
 }
 
 std::string RoomTypeValue(const RoomFilter& filter) {
@@ -132,8 +141,17 @@ namespace {
 
 // What a room's row says: who hosts it and how full it is, where its creator
 // plays from when they said, and whether a match is on.
-std::string RoomDetail(const Room& room) {
-    const std::string area = room.area == Area::None ? std::string() : " " + loc::Tf("public.room_detail_area", AreaName(room.area));
+// Where the room's creator plays from and its members' classes, each when known, as sentences after the seats.
+std::string PlaceAndClasses(const Room& room, const std::optional<netplay::publicrooms::ClassSpan>& span) {
+    std::string text = room.area == Area::None ? std::string() : " " + loc::Tf("public.room_detail_area", AreaName(room.area));
+    if (span)
+        text += " " + (span->low == span->high ? loc::Tf("public.room_detail_class", ClassName(span->low)) :
+            loc::Tf("public.room_detail_classes", ClassName(span->low), ClassName(span->high)));
+    return text;
+}
+
+std::string RoomDetail(const Room& room, const std::optional<netplay::publicrooms::ClassSpan>& classes) {
+    const std::string area = PlaceAndClasses(room, classes);
     if (room.hostName.empty()) {
         std::string text = loc::Tf("public.room_detail_seats", room.name, room.members, room.capacity) + area;
         if (room.playing > 0) text += "\n" + loc::Tf("public.room_detail_matches", room.playing);
@@ -197,21 +215,23 @@ bool PublicRoomsPanel::AreasListed(const ShellView& v) {
     return std::any_of(rooms.begin(), rooms.end(), [](const Room& room) { return room.area != Area::None; });
 }
 
+std::optional<netplay::publicrooms::ClassSpan> PublicRoomsPanel::ShownClasses(const ShellView& v, const Room& room) {
+    return v.preferences.classEmblems ? netplay::publicrooms::ClassesOf(room) : std::nullopt;
+}
+
 Area PublicRoomsPanel::FilterHome(const ShellView& v) {
     return AreasListed(v) ? HomeArea(v) : Area::None;
 }
 
-void PublicRoomsPanel::Create(const std::string& name, int capacity, const netplay::TableSetup& tables, room::DelayPolicy delayPolicy, room::RoomType type, bool wiredOnly, std::uint8_t tableCount) {
+void PublicRoomsPanel::Create(const std::string& name, int capacity, const netplay::TableSetup& tables, const room::Charter& charter) {
     if (pending_) return;
     Command command;
     command.op = Command::Op::RoomCreate;
     command.bridgeId = bridge_; command.roomName = name; command.capacity = capacity;
-    command.ownDelay = delayPolicy == room::DelayPolicy::Own;
+    command.ownDelay = charter.delayPolicy == room::DelayPolicy::Own;
     Begin(std::move(command));
     pending_->createdRules = tables;
-    pending_->createdType = type;
-    pending_->createdWiredOnly = wiredOnly;
-    pending_->createdTableCount = tableCount;
+    pending_->createdCharter = charter;
 }
 
 void PublicRoomsPanel::Begin(netplay::tournament::Command command) {
@@ -221,12 +241,13 @@ void PublicRoomsPanel::Begin(netplay::tournament::Command command) {
     pending_ = std::move(pending);
 }
 
-bool PublicRoomsPanel::Join(const std::string& roomId) {
+bool PublicRoomsPanel::Join(const QuickJoinPick& pick) {
     if (Busy()) return false;
     Command command;
     command.op = Command::Op::RoomTicket;
-    command.bridgeId = bridge_; command.roomId = roomId;
+    command.bridgeId = bridge_; command.roomId = pick.room;
     Begin(std::move(command));
+    pending_->widened = pick.widened;
     said_.clear();
     return true;
 }
@@ -341,8 +362,7 @@ void PublicRoomsPanel::Joined(const ShellView& v, const Submit& submit, const Pe
     join.publicTicket = answer.admission.ticket;
     if (done.op == Command::Op::RoomCreate) {
         join.createdRules = answered.createdRules;
-        join.charter.type = answered.createdType; join.charter.wiredOnly = answered.createdWiredOnly;
-        join.charter.tableCount = answered.createdTableCount;
+        join.charter = answered.createdCharter;
     }
     if (!submit(std::move(join))) { Say(loc::T("error.queue_failed")); return; }
     Current joined;
@@ -393,7 +413,7 @@ bool PublicRoomsPanel::Shortcut(const MenuAction& a, const ShellView& v) {
 
 bool PublicRoomsPanel::Status(const ShellView& v, const std::string& screen, std::string& status, Tone& tone, double now, const RoomFilter& filter) const {
     if (pending_) {
-        status = loc::T(pending_->command.op == Command::Op::RoomTicket ? "room.joining_status" : "room.creating_status");
+        status = loc::T(pending_->widened ? "public.quick_wider" : pending_->command.op == Command::Op::RoomTicket ? "room.joining_status" : "room.creating_status");
         tone = Tone::Pending; return true;
     }
     if (!Owns(screen)) return false;
@@ -413,17 +433,12 @@ bool PublicRoomsPanel::Status(const ShellView& v, const std::string& screen, std
     return true;
 }
 
-std::optional<std::string> PublicRoomsPanel::QuickPick(const ShellView& v, Area home, const RoomFilter& filter) const {
+std::optional<QuickJoinPick> PublicRoomsPanel::QuickPick(const ShellView& v, const Seeker& seeker, const RoomFilter& filter) const {
     if (v.publicRooms.bridge != bridge_) return std::nullopt;
-    // A room near the player first; a room that names no area is near no one, so the filter's own rooms follow.
-    const RoomFilter nearFirst = filter.ForQuickJoin();
-    const auto sorted = Sorted(this, v.publicRooms, home);
-    for (const RoomFilter& wanted : {nearFirst, filter}) {
-        for (const Room* room : sorted)
-            if (room->Joinable() && !refused_.count(room->id) && Matches(wanted, *room, home)) return room->id;
-        if (nearFirst == filter) break;
-    }
-    return std::nullopt;
+    std::vector<const Room*> candidates;
+    for (const Room* room : Sorted(this, v.publicRooms, seeker.home))
+        if (room->Joinable() && !refused_.count(room->id) && Matches(filter, *room, seeker.home)) candidates.push_back(room);
+    return netplay::publicrooms::PickQuickJoin(candidates, seeker);
 }
 
 std::vector<MenuEntry> PublicRoomsPanel::Rows(const ShellView& v, const std::string& bridge, bool identityPending, const PublicSetupView& setup,
@@ -498,7 +513,7 @@ std::vector<MenuEntry> PublicRoomsPanel::Rows(const ShellView& v, const std::str
     }
     const auto shown = Listing(this, list, home, filter);
     for (const Room* room : shown) {
-        auto row = Row("pr-room:" + room->id, room->name, RoomDetail(*room), free && room->Joinable());
+        auto row = Row("pr-room:" + room->id, room->name, RoomDetail(*room, ShownClasses(v, *room)), free && room->Joinable());
         row.userText = true; row.detailText = DetailText::Name; row.hint = loc::T("online.join"); row.quiet = true;
         if (PhaseOf(row.id) == CardPhase::Joining) row.value = loc::T("public.joining_value");
         rows.push_back(Wide(std::move(row), PublicRoomBare(*room) ? NarrowCardHeight : cardHeight));
@@ -520,28 +535,59 @@ std::vector<MenuEntry> PublicRoomsPanel::Rows(const ShellView& v, const std::str
     return rows;
 }
 
-std::vector<MenuEntry> PublicRoomsPanel::FilterRows(const RoomFilter& filter, Area home, bool areasListed, bool enabled) {
+PublicRoomsPanel::FilterContext PublicRoomsPanel::FilterContextOf(const ShellView& v) {
+    return {HomeArea(v), AreasListed(v), netplay::publicrooms::SeekerBand(v.rankings.standing.value) != 0, v.canEditPreferences};
+}
+
+Seeker PublicRoomsPanel::SeekerOf(const ShellView& v, bool anyClass) {
+    return {FilterHome(v), anyClass ? std::uint8_t(0) : netplay::publicrooms::SeekerBand(v.rankings.standing.value)};
+}
+
+std::vector<MenuEntry> PublicRoomsPanel::FilterRows(const RoomFilter& filter, bool anyClass, const FilterContext& context) {
+    const Area home = context.home;
+    const bool enabled = context.enabled;
     const bool nearUnknown = filter.scope == RoomFilter::Place::Near && home == Area::None;
-    const bool nearUnlisted = filter.scope == RoomFilter::Place::Near && home != Area::None && !areasListed;
+    const bool nearUnlisted = filter.scope == RoomFilter::Place::Near && home != Area::None && !context.areasListed;
     std::vector<MenuEntry> rows;
     rows.push_back(Value(FilterAreaRow, loc::T("public.filter_area"), PlaceValue(filter),
         loc::T(nearUnknown ? "public.filter_near_unset" : nearUnlisted ? "public.filter_near_unlisted" : "public.filter_area_detail"), enabled));
+    rows.back().opens = true; rows.back().hint = loc::T("public.filter_areas_pick"); rows.back().adjustHint = loc::T("public.filter_areas_quick");
     rows.push_back(Value(FilterTypeRow, loc::T("public.filter_type"), RoomTypeValue(filter), loc::T("public.filter_type_detail"), enabled));
     rows.push_back(Value(FilterSeatsRow, loc::T("public.filter_seats"), loc::T(filter.openSeats ? "common.on" : "common.off"),
         loc::T("public.filter_seats_detail"), enabled));
     rows.push_back(Value(FilterWiredRow, loc::T("public.filter_wired"), loc::T(filter.wiredOnly ? "public.filter_wired_only" : "public.filter_wired_all"),
         loc::T("public.filter_wired_detail"), enabled));
+    rows.push_back(Value(FilterQuickRow, loc::T("public.filter_quick"), loc::T(anyClass ? "public.filter_quick_any" : "public.filter_quick_similar"),
+        loc::T(context.ownClass ? "public.filter_quick_detail" : "public.filter_quick_no_class"), enabled));
     rows.push_back(Row(ClearFiltersRow, loc::T("public.clear_filters"), loc::T("public.clear_filters_detail"), enabled && filter.Active()));
     return rows;
 }
 
-bool PublicRoomsPanel::ChangeFilter(const MenuAction& a, Area home, RoomFilter& filter) {
+std::vector<MenuEntry> PublicRoomsPanel::AreaRows(const RoomFilter& filter, const FilterContext& context) {
+    const Area home = context.home;
+    const bool areasListed = context.areasListed, enabled = context.enabled;
+    const auto onOff = [](bool on) { return loc::T(on ? "common.on" : "common.off"); };
+    std::vector<MenuEntry> rows;
+    rows.push_back(Value(AreaNearRow, loc::T("public.filter_region_near"), onOff(filter.scope == RoomFilter::Place::Near),
+        loc::T(home == Area::None ? "public.filter_near_unset" : !areasListed ? "public.filter_near_unlisted" : "public.filter_near_detail"), enabled));
+    for (const auto& row : areas::Table)
+        rows.push_back(Value(AreaRowPrefix + row.code, AreaName(row.area), onOff(filter.areas.Has(row.area)),
+            loc::Tf("public.filter_area_one_detail", AreaName(row.area)), enabled));
+    rows.push_back(Row(AreaAllRow, loc::T("public.filter_areas_all"), loc::T("public.filter_areas_all_detail"), enabled && filter.scope != RoomFilter::Place::All));
+    return rows;
+}
+
+bool PublicRoomsPanel::ChangeFilter(const MenuAction& a, Area home, RoomFilter& filter, bool& anyClass) {
     if (a.kind == MenuAction::Activate && (a.id == ClearFiltersCard || a.id == ClearFiltersRow)) { filter = RoomFilter(); return true; }
+    if (a.kind == MenuAction::Activate && a.id == AreaAllRow) { filter.SetNear(false); return true; }
     if (a.kind != MenuAction::Adjust) return false;
-    if (a.id == FilterAreaRow) filter.StepPlace(a.delta, home);
+    if (a.id == FilterAreaRow) filter.StepNear(home);
+    else if (a.id == AreaNearRow) filter.SetNear(a.delta > 0);
+    else if (a.id.compare(0, AreaRowPrefix.size(), AreaRowPrefix) == 0) filter.SetArea(AreaFromCode(a.id.substr(AreaRowPrefix.size())), a.delta > 0);
     else if (a.id == FilterTypeRow) filter.StepType(a.delta);
     else if (a.id == FilterSeatsRow) filter.openSeats = a.delta > 0;
     else if (a.id == FilterWiredRow) filter.wiredOnly = a.delta > 0;
+    else if (a.id == FilterQuickRow) anyClass = a.delta > 0;
     else return false;
     return true;
 }
@@ -549,19 +595,12 @@ bool PublicRoomsPanel::ChangeFilter(const MenuAction& a, Area home, RoomFilter& 
 bool PublicRoomsPanel::Activate(const MenuAction& a, MenuNavigation& nav) {
     if (a.id == "identity") { nav.Push("identity"); return true; }
     if (a.id == FiltersRow) { nav.Push(FiltersScreen); return true; }
+    if (a.id == FilterAreaRow) { nav.Push(AreasScreen); return true; }
     if (a.id == "pr-error") { Refresh(); return true; }
     if (a.id == "pr-stop") { Abandon(); return true; }
     if (a.id == "pr-link") { if (link_ && !Busy()) link_->direct = true; return true; }
-    if (a.id == "pr-paste") {
-        // The room link a bot or site gave: its page or the ember: link.
-        const char* text = ImGui::GetClipboardText();
-        const auto link = tournament_link::ParseRoomPasted(text ? text : "");
-        if (!link.Valid()) Say(loc::T("public.failure.link"));
-        else if (!Busy()) OpenLink(link.bridgeId, link.roomId, true);
-        return true;
-    }
     if (a.id.compare(0, 8, "pr-room:") != 0) return false;
-    Join(a.id.substr(8));
+    Join({a.id.substr(8)});
     return true;
 }
 } }

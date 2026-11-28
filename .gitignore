@@ -12,6 +12,7 @@
 /CMakeSettings.json
 /CMakeUserPresets.json
 /rust/sf4-net/target/
+/rust/vendor/*/target/
 /server/ember/target/
 /server/ember-rooms/target/
 /server/ember-short/target/
@@ -55,5 +56,6 @@ scripts/vps-ggpo-health-test.py
 scripts/vps-ggpo-start-test.py
 scripts/vps-relay-health-all.py
 scripts/__pycache__/
+scripts/*/__pycache__/
 
 # Pinned third-party runtime binaries are fetched and hash-verified locally.

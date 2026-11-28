@@ -612,7 +612,7 @@ int main() try {
     view.room.tables[0].p1 = 2; view.room.tables[0].p2 = 0; view.room.tables[0].phase = room::TablePhase::Waiting;
     shell.Navigation().Home(); shell.Navigation().Push("room-table"); frame();
     Check(!row("queue").enabled && !row("watch").enabled &&
-        row("queue").detail.find("finish returning") != std::string::npos,
+        row("queue").detail.find("finish closing") != std::string::npos,
         "Terminal receipt did not disable Queue/Watch with the committed teardown reason");
 
     // The fence gates admission to a table, never departure from it. A
@@ -620,7 +620,7 @@ int main() try {
     // be able to leave, or it waits on itself.
     view.room.members[0].table = 0; view.room.tables[0].spectators = {1};
     frame();
-    Check(row("unwatch").enabled && row("unwatch").detail.find("finish returning") == std::string::npos,
+    Check(row("unwatch").enabled && row("unwatch").detail.find("finish closing") == std::string::npos,
         "Terminal receipt disabled Stop watching, stranding the spectator in the finished match");
     const auto beforeUnwatch = actions.size();
     focus("unwatch"); press(MenuInput::Select);
@@ -646,7 +646,7 @@ int main() try {
     view.room.tables[0].queue.clear();
     view.room.tables[0].spectators.clear(); view.room.tables[0].queue = {1};
     frame();
-    Check(row("unqueue").enabled && row("unqueue").detail.find("finish returning") == std::string::npos,
+    Check(row("unqueue").enabled && row("unqueue").detail.find("finish closing") == std::string::npos,
         "Terminal receipt disabled Leave queue");
     // A queued member is offered no watch choice at all: the authority refuses
     // it, and the game it waits out is not its choice.
@@ -714,8 +714,8 @@ int main() try {
     // The receipt fence is invisible to Ready (the runtime parks the press);
     // fighter changes still wait, with the committed reason.
     Check(row("ready").enabled && !row("selection").enabled &&
-        row("ready").detail.find("finish returning") == std::string::npos &&
-        row("selection").detail.find("finish returning") != std::string::npos,
+        row("ready").detail.find("finish closing") == std::string::npos &&
+        row("selection").detail.find("finish closing") != std::string::npos,
         "Seated terminal receipt blocked Ready or hid the selection fence");
     press(MenuInput::Select);
     Check(actions.size() == beforeBlockedReady + 1 && test::ReadyIs(actions.back()) &&
@@ -975,7 +975,7 @@ int main() try {
     {
         const auto offers = room_controls::SeatChoices(view, view.room.tables[0]);
         Check(offers.size() == 2 && offers[0].id == "queue" && !offers[0].enabled && !offers[1].enabled &&
-            offers[0].detail.find("finish returning") != std::string::npos,
+            offers[0].detail.find("finish closing") != std::string::npos,
             "A full table offered what the terminal fence refuses");
     }
     focus("table-0"); frame();
@@ -989,9 +989,10 @@ int main() try {
         io.AddMouseButtonEvent(0, true); frame();
         io.AddMouseButtonEvent(0, false); frame();
     };
-    // FullTableOffersAtItsHead: a full table's Join queue and Watch stand
-    // inside its head, side by side, focused or not, and the mouse presses
-    // each, at a game's screen sizes and interface scales.
+    // FullTableOffersAtItsFoot: a full table's Join queue and Watch stand in
+    // the strip at its foot, under its seats, as 1.6.0's did, side by side,
+    // focused or not, and the mouse presses each, at a game's screen sizes and
+    // interface scales.
     const std::pair<float, ImVec2> screens[] = {{1.f, {1280, 800}}, {1.f, {1920, 1080}}, {1.5f, {1920, 1080}},
         {1.34f, {2560, 1440}}, {2.f, {3840, 2160}}};
     for (const auto& [scale, size] : screens) {
@@ -1003,11 +1004,13 @@ int main() try {
             const auto& card = boxes["table-0"];
             const auto& queue = boxes["table-0/queue"];
             const auto& watch = boxes["table-0/watch"];
-            const float head = table_card::Head * scale;
-            if (!shown || !(queue.second.x <= watch.first.x && watch.second.x <= card.second.x && queue.first.y >= card.first.y &&
-                    queue.second.y <= card.first.y + head && watch.second.y <= card.first.y + head)) {
+            const float head = table_card::Head * scale, stripTop = card.second.y - (table_card::Foot + table_card::Strip) * scale - .5f,
+                stripEnd = card.second.y - table_card::Foot * scale + .5f;
+            if (!shown || !(queue.second.x <= watch.first.x && watch.second.x <= card.second.x && queue.first.x >= card.first.x &&
+                    queue.first.y >= card.first.y + head && queue.first.y >= stripTop && watch.first.y >= stripTop &&
+                    queue.second.y <= stripEnd && watch.second.y <= stripEnd)) {
                 std::fprintf(stderr, "scale %.2f size %.0fx%.0f offer %s\n", scale, size.x, size.y, offer);
-                Check(false, "A full table's offers did not stand side by side in its head");
+                Check(false, "A full table's offers did not stand side by side in the strip at its foot");
             }
             const auto before = actions.size();
             click(targets.at(id));
@@ -1111,12 +1114,12 @@ int main() try {
         view.room.terminalPending[0] = true; ++view.room.revision;
         shell.Navigation().Home(); shell.Navigation().Push("room"); frame();
         focus("table-0"); press(MenuInput::Options);
-        Check(shell.Navigation().Screen() == "room-table" && row("queue").detail.find("finish returning") != std::string::npos,
+        Check(shell.Navigation().Screen() == "room-table" && row("queue").detail.find("finish closing") != std::string::npos,
             "Table 0's fenced queue row lost its reason");
         shell.Navigation().Home(); shell.Navigation().Push("room"); frame();
         view.session.coordinated = true; view.session.authorityWritable = false; frame();
         focus("table-1"); press(MenuInput::Options);
-        Check(shell.Navigation().Screen() == "room-table" && row("queue").detail.find("finish returning") == std::string::npos,
+        Check(shell.Navigation().Screen() == "room-table" && row("queue").detail.find("finish closing") == std::string::npos,
             "Table 0's queue explanation showed on table 1 during a checkpoint");
         view.room.terminalPending[0] = false; view.session.coordinated = false; view.session.authorityWritable = true;
         ++view.room.revision; frame();
@@ -1696,10 +1699,9 @@ int main() try {
         }
         // TablesFitTheColumn: at 1280x720 and at 2438x1330 (scale 1.218) four
         // tables in their common states fit the column with no scroll bar,
-        // every card whole inside it, and all four cards are one height,
-        // whatever each holds (`even`: a banner's card may keep its 18 px more, and
-        // your own card with its strip its 38 px more, where four at its height do
-        // not fit, at 1280x720; at 2438x1330 they are always one height).
+        // every card whole inside it; the quiet tables are one height and none
+        // is taller than a table in play (the fill rule gives the tables in
+        // play the room: TableCardShape.hxx).
         // TablesFillTheColumn: at 2438x1330 the four fill the column: the last
         // card ends within one gap of the column's foot.
         const auto tablesWindow = [&]() -> ImGuiWindow* {
@@ -1707,7 +1709,7 @@ int main() try {
             return nullptr;
         };
         const auto height = [&](const std::string& id) { return boxes.at(id).second.y - boxes.at(id).first.y; };
-        const auto fits = [&](const char* state, bool even = true) {
+        const auto fits = [&](const char* state) {
             for (const auto& [scale, size] : {std::pair<float, ImVec2>{1.f, {1280, 720}}, std::pair<float, ImVec2>{1.218f, {2438, 1330}}}) {
                 ApplyTheme(scale); io.DisplaySize = size; ++view.room.revision;
                 shell.Navigation().Home(); shell.Navigation().Push("room"); boxes.clear(); frame(); frame(); frame();
@@ -1723,12 +1725,19 @@ int main() try {
                     continue;
                 }
                 const bool wide = scale > 1;
-                bool same = true;
-                for (int i = 1; i < 4; ++i) same = same && std::fabs(height("table-" + std::to_string(i)) - height("table-0")) < .5f;
-                if ((even || wide) && !same) {
+                // Quiet tables are one height, and none is taller than a table in play.
+                float quietHeight = 0, busyLeast = FLT_MAX; bool same = true;
+                for (int i = 0; i < 4; ++i) {
+                    const auto& t = view.room.tables[static_cast<std::size_t>(i)];
+                    const float h = height("table-" + std::to_string(i));
+                    if (t.p1 || t.p2 || !t.queue.empty() || !t.spectators.empty()) { busyLeast = (std::min)(busyLeast, h); continue; }
+                    if (quietHeight > 0 && std::fabs(h - quietHeight) >= .5f) same = false;
+                    quietHeight = h;
+                }
+                if (!same || quietHeight > busyLeast + .5f) {
                     std::cerr << state << " at scale " << scale << " size " << size.x << "x" << size.y << " heights " << height("table-0") << ' ' << height("table-1")
                               << ' ' << height("table-2") << ' ' << height("table-3") << '\n';
-                    Check(false, "Four tables' cards were not one height");
+                    Check(false, "Quiet tables were not one height, or one was taller than a table in play");
                 }
                 const float gap = table_card::Between * scale, foot = w->Pos.y + w->Size.y, last = boxes.at("table-3").second.y;
                 if (wide && (last > foot + .5f || last < foot - gap - .5f)) {
@@ -1753,6 +1762,7 @@ int main() try {
         quiet();
         fits("a quiet room");
         seat(0, 2, 3, room::TablePhase::Playing); seat(1, 4, 0, room::TablePhase::Waiting);
+        // A busy table's strip (Join queue, Watch) keeps its 38 px at 1280x720, as your own card's does.
         fits("a game, a pair waiting and two quiet tables");
         // ZeroCountsSayNothing: a table's queue and watchers show only when there are any.
         {
@@ -1773,7 +1783,8 @@ int main() try {
         focus("room-more"); targets.clear(); frame(); frame();
         Check(targets.count("room-line") == 1, "The line under the list did not explain a row away from the cards");
         // Four games, as a watcher of one of them: each card offers the queue
-        // and watching at its head.
+        // and watching, in its strip where the column has the room and on its
+        // line where it has not (1280x720).
         seat(0, 2, 3, room::TablePhase::Playing); seat(1, 4, 5, room::TablePhase::Playing);
         seat(2, 6, 7, room::TablePhase::Playing); seat(3, 8, 9, room::TablePhase::Playing);
         view.room.tables[0].spectators = {1};
@@ -1786,13 +1797,13 @@ int main() try {
         // Your own seat, two games and a quiet table; your own seat, a game and
         // two quiet tables.
         seat(0, 1, 2, room::TablePhase::Waiting); seat(3, 0, 0, room::TablePhase::Idle);
-        fits("your own seat, two games and a quiet table", false);
+        fits("your own seat, two games and a quiet table");
         seat(2, 0, 0, room::TablePhase::Idle);
-        fits("your own seat, a game and two quiet tables", false);
+        fits("your own seat, a game and two quiet tables");
         // Your own seat with a banner (the opponent's new fighter) and three busy tables.
         seat(2, 6, 7, room::TablePhase::Playing); seat(3, 8, 9, room::TablePhase::Playing);
         view.opponentChangedFighter = 5; ++view.opponentChangeSequence;
-        fits("your own seat with a banner and three busy tables", false);
+        fits("your own seat with a banner and three busy tables");
         view.opponentChangedFighter = -1;
         // Four games, the rules too long for the heading's line (every room rule,
         // a set, a long language): they take a paragraph under it, and the four
@@ -1896,6 +1907,18 @@ int main() try {
         // the action bar under it and Right goes on to Leave room; Left from a
         // member reaches a cabinet; the board's edges are its only dead ends.
         board(room::RoomType::Arcade, 1.f, ImVec2(1920, 1080));
+        // The pair's line leaves a top-row cabinet at its body's bottom edge, not
+        // under the gap the cabinet's reach (1.1 of its height) leaves below it.
+        {
+            const auto& spot = boxes.at("cabinet-0");
+            const float centre = (spot.first.x + spot.second.x) * .5f, bodyBottom = spot.first.y + (spot.second.y - spot.first.y) / 1.1f;
+            float stubTop = 1e9f;
+            for (const ImDrawList* list : std::vector<ImDrawList*>(ImGui::GetDrawData()->CmdLists.begin(), ImGui::GetDrawData()->CmdLists.end()))
+                for (const ImDrawVert& v : list->VtxBuffer)
+                    if (v.col == IM_COL32(127, 176, 224, 255) && std::fabs(v.pos.x - centre) < 2.5f && v.pos.y > (spot.first.y + bodyBottom) * .5f)
+                        stubTop = (std::min)(stubTop, v.pos.y);
+            Check(stubTop < 1e9f && stubTop <= bodyBottom + .5f, "A pair's line started below its top-row cabinet, not at its bottom edge");
+        }
         focus("cabinet-6"); frame();
         for (int i = 0; i < 3; ++i) press(MenuInput::Down);
         Check(onBar(), "Down, Down, Down from cabinet 7 did not reach the action bar");

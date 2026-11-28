@@ -96,8 +96,11 @@ private:
     void Watch(const ShellView& view, const std::string& path, bool meter, const Submit& submit, std::string& error);
     void OpenExport(const ShellView& view, const netplay::PlayerPreferences& saved, const platform::replays::ArchivedReplay& replay);
     void NextVideo(const ShellView& view, const netplay::PlayerPreferences& saved, MenuNavigation& nav);
-    void QueueSet(const ShellView& view, const platform::replays::ArchivedSet& set, bool exporting);
+    // The set's games from index `from` on.
+    void QueueSet(const ShellView& view, const platform::replays::ArchivedSet& set, bool exporting, std::size_t from = 0);
     void StartNext(const ShellView& view, const Submit& submit, std::string& error);
+    // The set's game at `from` now, once the game takes a replay; its later games from the Next game row on Replays.
+    void WatchSet(const ShellView& view, const platform::replays::ArchivedSet& set, std::size_t from, const Submit& submit, std::string& error);
     bool Generate(const ShellView& view, const Submit& submit);
     // The replay the Inputs and stats screen is of, as its row was when it
     // was chosen. The lister hands over its match, summary and round logs;

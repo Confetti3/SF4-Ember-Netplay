@@ -4,9 +4,12 @@
 #include "../netplay/BoolPreferences.hxx"
 #include "../common/InputDelay.hxx"
 #include "../common/Localization.hxx"
+#include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <algorithm>
 #include <string>
+#include <vector>
 namespace sf4e { namespace ui {
 // Auto's style by name, and the delay row's line for Auto in that style.
 inline const char* AutoDelayStyleName(int style) {
@@ -25,11 +28,23 @@ inline std::string RecordValue(const netplay::ProfileRecord& r) {
     if (games) value += " \xC2\xB7 " + loc::Tf("profile.win_rate", (r.wins * 200 + games) / (2 * games));
     return value;
 }
+// The Interface size as its row shows it ("0.95x"), and every size Left and
+// Right step through, least first: the value panel matches one to the other.
+inline std::string InterfaceSizeText(float scale) {
+    char text[16]; std::snprintf(text, sizeof(text), "%.2fx", scale); return text;
+}
+inline std::vector<std::string> InterfaceSizeTexts() {
+    using namespace netplay;
+    const long steps = std::lround((MaxInterfaceScale - MinInterfaceScale) / InterfaceScaleStep);
+    std::vector<std::string> texts;
+    for (long i = 0; i <= steps; ++i) texts.push_back(InterfaceSizeText(MinInterfaceScale + i * InterfaceScaleStep));
+    return texts;
+}
 inline bool SamePreferences(const netplay::PlayerPreferences& a,const netplay::PlayerPreferences& b) {
     for(const auto& p:netplay::BoolPreferences) if(a.*p.member!=b.*p.member) return false;
     return a.displayName==b.displayName&&a.mainFighter==b.mainFighter&&a.inputDelay==b.inputDelay&&a.autoInputDelay==b.autoInputDelay&&a.autoDelayStyle==b.autoDelayStyle&&
         a.buttonPrompts==b.buttonPrompts&&a.controllerMappings==b.controllerMappings&&a.buttonLayouts==b.buttonLayouts&&a.matchHudSize==b.matchHudSize&&a.matchHudAnchor==b.matchHudAnchor&&a.pictureSpot==b.pictureSpot&&a.pictureMode==b.pictureMode&&a.wornTitle==b.wornTitle&&a.wornIcon==b.wornIcon&&a.gameThemes==b.gameThemes&&a.roomColumn==b.roomColumn&&a.roomSplit==b.roomSplit&&a.speech==b.speech&&a.matchHudLayout==b.matchHudLayout&&a.matchHudNameOffset==b.matchHudNameOffset&&a.readySoundVolume==b.readySoundVolume&&a.interfaceScale==b.interfaceScale&&
-        a.roomName==b.roomName&&a.roomCapacity==b.roomCapacity&&a.roomTableCount==b.roomTableCount&&a.roomPublic==b.roomPublic&&a.roomDelayPolicy==b.roomDelayPolicy&&a.tableRules==b.tableRules&&a.publicTableRules==b.publicTableRules&&a.roomTemplates==b.roomTemplates&&a.country==b.country&&a.roomFilter==b.roomFilter&&a.roomWiredOnly==b.roomWiredOnly&&a.roomFriendsHidden==b.roomFriendsHidden&&a.publicRoomType==b.publicRoomType&&a.publicArcadeTables==b.publicArcadeTables&&a.publicRoomTemplate==b.publicRoomTemplate&&
+        a.roomName==b.roomName&&a.roomCapacity==b.roomCapacity&&a.roomTableCount==b.roomTableCount&&a.roomPublic==b.roomPublic&&a.roomDelayPolicy==b.roomDelayPolicy&&a.tableRules==b.tableRules&&a.publicTableRules==b.publicTableRules&&a.roomTemplates==b.roomTemplates&&a.country==b.country&&a.roomFilter==b.roomFilter&&a.roomWiredOnly==b.roomWiredOnly&&a.roomMaxPingMs==b.roomMaxPingMs&&a.roomFriendsHidden==b.roomFriendsHidden&&a.publicRoomType==b.publicRoomType&&a.publicArcadeTables==b.publicArcadeTables&&a.publicRoomTemplate==b.publicRoomTemplate&&
         a.cardDevice==b.cardDevice&&a.cardShowLink==b.cardShowLink&&a.cardLooking==b.cardLooking&&a.cardPins==b.cardPins;
 }
 // Only what a room leaves open changed (PlayerPreferences::CopyRoomSettings):
@@ -50,6 +65,10 @@ inline MenuChoice NeedsMenu(std::string id,std::string label,std::string detail,
     const bool open=idle&&menu;
     return {std::move(id),std::move(label),open?std::move(detail):std::string(loc::T(idle?"replays.not_ready":"replays.open_log_room")),open};
 }
+// A plain row that does what a choice does: its id, words, and whether it can be done now.
+inline MenuEntry ChoiceRow(MenuChoice choice) {
+    return Row(std::move(choice.id),std::move(choice.label),std::move(choice.detail),choice.enabled);
+}
 // A row's primary action is the first choice it lists: Watch on a replay or a set.
 // Its detail pane's big button takes it (DrawPrimaryChoice), so a row must list it first.
 inline const MenuChoice* PrimaryChoice(const MenuEntry& row) {
@@ -67,6 +86,7 @@ struct OnOffRow { const char* id; bool netplay::PlayerPreferences::* member; boo
 inline constexpr OnOffRow OnOffRows[] = {
     {"hud",&netplay::PlayerPreferences::showMatchHud,false},{"ready-sound",&netplay::PlayerPreferences::readySound,false},
     {"shortcut-hint",&netplay::PlayerPreferences::showShortcutHint,false},{"class-emblems",&netplay::PlayerPreferences::classEmblems,false},
+    {"menu-artwork",&netplay::PlayerPreferences::menuArtwork,false},
     {"match-frame-meter",&netplay::PlayerPreferences::matchFrameMeter,false},{"training-auto-ready",&netplay::PlayerPreferences::trainingAutoReady,false},
     {"replay-save-watched",&netplay::PlayerPreferences::recordWatched,false},{"replay-share",&netplay::PlayerPreferences::shareReplays,false},
     {"presence",&netplay::PlayerPreferences::discordPresence,false},{"invites",&netplay::PlayerPreferences::discordInvites,false},
@@ -208,6 +228,12 @@ inline MenuEntry DelayPolicyRow(room::DelayPolicy policy,bool enabled) {
 // Room settings (id "room-wired-only").
 inline MenuEntry WiredOnlyRow(const char* id,bool on,const std::string& detail,bool enabled) {
     return Value(id,loc::T("room.wired_only"),loc::T(on?"common.on":"common.off"),detail,enabled);
+}
+// The room's Max ping (room::Snapshot::maxPingMs), Off or one of
+// room::MaxPingChoices, beside Wired players only: Create's choice, kept with
+// the room defaults (id "max-ping"), and the host's in Room settings (id "room-max-ping").
+inline MenuEntry MaxPingRow(const char* id,int ms,const std::string& detail,bool enabled) {
+    return Value(id,loc::T("room.max_ping"),ms?loc::Tf("room.latency.value",ms):std::string(loc::T("common.off")),detail,enabled);
 }
 // A private room's Privacy (room::Snapshot::friendsHidden): Friends lets the
 // friends of anyone in the room join it, Hidden shows them only that it is

@@ -1,0 +1,76 @@
+<!--
+file: rankings.html
+path: /rankings
+title: Rankings
+description: SF4 Ember Netplay players by class in public rooms, from D to Grand Master. Search by name, country and class.
+nav: rankings
+styles: rooms rankings
+scripts: site filters rankings
+head-scripts: game
+body: rankings-page
+index: no
+-->
+<div class="page-head">
+<div>
+<h1>Rankings</h1>
+<p class="lead" data-game-text="usf4">Players by their class in public rooms, from D to Grand Master. This board has no points or positions, only the class. Within a class, whoever played most recently comes first.</p>
+<p class="lead" data-game-text="sfv">Players by their league in SFV Ember's public rooms, from Rookie to Warlord. There are no points or positions, only the league. Within a league, whoever played most recently comes first.</p>
+<nav class="board-views" aria-label="Boards" data-game-text="usf4"><a href="{{site}}/rankings" aria-current="page">Class</a><a href="{{site}}/points#bp">Battle points</a><a href="{{site}}/points#fp">Fighter points</a></nav>
+</div>
+<div class="game-switch" id="games" role="group" aria-label="Game" data-game-switch>
+<button type="button" data-game="usf4" aria-pressed="true" title="Ultra Street Fighter IV">SF4</button>
+<button type="button" data-game="sfv" aria-pressed="false" title="Street Fighter V">SFV</button>
+</div>
+</div>
+
+<div class="rank-classes" id="classes" role="group" aria-label="Show classes" hidden></div>
+
+<div class="rank-toolbar" id="toolbar" hidden>
+<label class="rank-search"><span class="offscreen">Find a player</span><input type="search" id="search" placeholder="Find a player" autocomplete="off" spellcheck="false" maxlength="64" aria-keyshortcuts="/"></label>
+<label class="rank-field"><span>Country</span><select id="country"><option value="">All countries</option></select></label>
+<label class="rank-field"><span>Region</span><select id="region"><option value="">All regions</option></select></label>
+<label class="rank-field"><span>Group</span><select id="group"><option value="class">By class</option><option value="country">By country</option><option value="none">No groups</option></select></label>
+<label class="rank-field"><span>Order</span><select id="order"><option value="recent">Recent first</option><option value="name">Name A to Z</option></select></label>
+</div>
+<div class="rank-bar" id="bar" hidden>
+<p class="room-summary rank-summary" id="summary" role="status" aria-live="polite"></p>
+<div class="rank-actions">
+<button type="button" class="room-refresh" id="clear" hidden>Clear filters</button>
+<button type="button" class="room-refresh" id="share">Copy link</button>
+<button type="button" class="room-refresh" id="copy-list">Copy list</button>
+<button type="button" class="room-refresh" id="refresh">Refresh</button>
+</div>
+</div>
+<figure class="rank-chart" id="chart" hidden>
+<figcaption><span class="rank-chart-title">Players by <span data-game-text="usf4">class</span><span data-game-text="sfv">league</span></span><span class="rank-chart-note">The line is a smoothed outline of the columns. Choose a column to show that <span data-game-text="usf4">class</span><span data-game-text="sfv">league</span>.</span></figcaption>
+<div class="rank-chart-plot" id="chart-plot" role="img" aria-label="Players by class"></div>
+<div class="rank-chart-tip" id="chart-tip" role="presentation" hidden></div>
+</figure>
+<nav class="rank-jump" id="jump" aria-label="Jump to a class" hidden></nav>
+
+<div class="rank-board" id="board" aria-busy="true">
+<p class="room-summary" id="loading">Loading players...</p>
+<div class="rank-skeleton" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+</div>
+<p class="status room-status" id="status" role="status" aria-live="polite"></p>
+
+<div class="panel-grid">
+<section class="panel" id="join">
+<h2>Getting on the board</h2>
+<ol>
+<li data-game-text="usf4">In <a href="https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest" rel="noopener">Ember</a> 1.4.0 or newer, open <strong>Online play</strong>, <strong>Rankings</strong> and connect Discord if it asks. Your class belongs to your Discord account, so a new Ember ID keeps it.</li>
+<li data-game-text="sfv">In SFV Ember, open <strong>Online play</strong>, <strong>Rankings</strong> and connect Discord if it asks. Your league belongs to your Discord account and is kept apart from your class in Ultra Street Fighter IV.</li>
+<li>Play public room games that end with a winner. Your <span data-game-text="usf4">class</span><span data-game-text="sfv">league</span> appears after a few games against players who have one.</li>
+<li>Open <strong>Rankings</strong> again. That sends the name and flag the board shows for you, the ones rooms show. Open it again after you change them.</li>
+</ol>
+<p class="note">To leave the board, choose <strong>Stop taking part</strong> on the same page. You can change it once a day.</p>
+</section>
+<section class="panel" id="how">
+<h2><span data-game-text="usf4">How classes work</span><span data-game-text="sfv">How leagues work</span></h2>
+<p data-game-text="usf4">Only public room games with a winner count. A class moves only after a clear run of results, and a game against a much stronger or weaker player barely counts. It never drops on its own.</p>
+<p data-game-text="sfv">Only SFV Ember's public room games with a winner count, rated apart from Ultra Street Fighter IV. A league moves only after a clear run of results, and a game against a much stronger or weaker player barely counts. It never drops on its own.</p>
+<p class="note" data-game-text="usf4">Players who have not played for most of a year leave the board until a few games settle their class again. The board here lists up to 5,000 players; when it is full, whoever played longest ago is left off. Ember developers show a Dev mark instead of a class and are not listed.</p>
+<p class="note" data-game-text="sfv">Players who have not played for most of a year leave the board until a few games settle their league again. When the board is full, whoever played longest ago is left off. Ember developers show a Dev mark instead of a league and are not listed.</p>
+</section>
+</div>
+<noscript><div class="panel"><p>This page needs JavaScript to list the players. In Ember, choose <strong>Online play</strong>, then <strong>Rankings</strong>, to see them there.</p></div></noscript>
