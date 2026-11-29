@@ -168,6 +168,13 @@ MenuEntry Wide(MenuEntry entry, float height = 0) {
     entry.wide = true; entry.height = height;
     return entry;
 }
+
+// The class Quick join goes by (netplay::publicrooms::SeekerBand): the player's own standing on the
+// service whose rooms are listed, none before it has loaded there.
+std::uint8_t OwnBand(const ShellView& v) {
+    const auto* own = v.rankings.OwnStanding(v.publicRooms.bridge);
+    return own ? netplay::publicrooms::SeekerBand(*own) : std::uint8_t(0);
+}
 }
 
 std::string PublicRoomsPanel::SetupLine(const PublicSetupView& setup) {
@@ -554,11 +561,11 @@ std::vector<MenuEntry> PublicRoomsPanel::Rows(const ShellView& v, const std::str
 }
 
 PublicRoomsPanel::FilterContext PublicRoomsPanel::FilterContextOf(const ShellView& v) {
-    return {HomeArea(v), AreasListed(v), netplay::publicrooms::SeekerBand(v.rankings.standing.value) != 0, v.canEditPreferences};
+    return {HomeArea(v), AreasListed(v), OwnBand(v) != 0, v.canEditPreferences};
 }
 
 Seeker PublicRoomsPanel::SeekerOf(const ShellView& v, bool anyClass) {
-    return {FilterHome(v), anyClass ? std::uint8_t(0) : netplay::publicrooms::SeekerBand(v.rankings.standing.value)};
+    return {FilterHome(v), anyClass ? std::uint8_t(0) : OwnBand(v)};
 }
 
 std::vector<MenuEntry> PublicRoomsPanel::FilterRows(const RoomFilter& filter, bool anyClass, const FilterContext& context) {

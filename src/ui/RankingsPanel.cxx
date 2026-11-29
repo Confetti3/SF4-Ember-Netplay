@@ -87,10 +87,7 @@ std::string RankingsPanel::EntryValue(const ShellView& v, const std::string& bri
     }
 }
 
-const Standing* RankingsPanel::Current(const ShellView& v) const {
-    const auto& status = v.rankings;
-    return !bridge_.empty() && status.bridge == bridge_ && status.standing.loaded ? &status.standing.value : nullptr;
-}
+const Standing* RankingsPanel::Current(const ShellView& v) const { return v.rankings.OwnStanding(bridge_); }
 
 // Seconds until taking part or not may change again, counted from when the standing arrived.
 static std::uint64_t ChangeWait(const netplay::rankings::Status& status) {

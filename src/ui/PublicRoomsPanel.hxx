@@ -64,8 +64,9 @@ public:
         bool enabled = false;
     };
     static FilterContext FilterContextOf(const ShellView& view);
-    // The player Quick join looks for: FilterHome and their class (netplay::publicrooms::SeekerBand),
-    // none when the player asked for any class (PlayerPreferences::quickJoinAnyClass, `anyClass`).
+    // The player Quick join looks for: FilterHome and their class (netplay::publicrooms::SeekerBand) by
+    // their own standing on the listed service once it has loaded (rankings::Status::OwnStanding), none
+    // before then or when the player asked for any class (PlayerPreferences::quickJoinAnyClass, `anyClass`).
     static netplay::publicrooms::Seeker SeekerOf(const ShellView& view, bool anyClass);
     // The filters page's rows: the four values that Left and Right step, Quick join's choice of
     // class (`anyClass`, which is no part of the filter), then Clear filters.
