@@ -446,7 +446,8 @@ bool TitleRow(const camera::Settings& s, float unit) {
     // See-through: the whole panel and the timeline fade, so the picture shows behind them.
     ImGui::SameLine(shrinkAt - gap - opacity);
     ImGui::SetNextItemWidth(opacity);
-    ImGui::SliderFloat("##opacity", &s_opacity, 0.25f, 1.f, "%.0f%%", ImGuiSliderFlags_NoRoundToFormat);
+    int solid = static_cast<int>(std::lround(s_opacity * 100));
+    if (ImGui::SliderInt("##opacity", &solid, 25, 100, "%d%%")) s_opacity = solid / 100.f;
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("See-through: how solid the panel and the timeline are");
     ImGui::SameLine(shrinkAt);
     if (ImGui::SmallButton(shrink)) s_panelMin = !s_panelMin;
