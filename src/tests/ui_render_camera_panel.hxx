@@ -157,6 +157,19 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
         pad(sf4e::ui::MenuInput::Back);
         Require(shell.Visible()&&!WindowDrawn("MusicSettings"),"Closing Music settings did not give the shell back");
     }
+    // Shut by the frame on the Library (Training starts), they open again on their first page.
+    ShowMusicSettings("test");draw(nullptr,0,1);
+    MusicNavigation().Focus("previous",page);
+    for(int i=0;i<12&&MusicNavigation().Focus()!="music-library";++i)pad(sf4e::ui::MenuInput::Down);
+    pad(sf4e::ui::MenuInput::Select);
+    Require(MusicNavigation().Screen()==MusicLibraryScreen,"Select on the Library did not open it");
+    available=true;draw(nullptr,0,1);
+    Require(!WindowDrawn("MusicSettings"),"Training starting left Music settings open");
+    available=false;draw(nullptr,0,1);
+    ShowMusicSettings("test");draw(nullptr,0,1);
+    Require(WindowDrawn("MusicSettings")&&MusicNavigation().Screen()==MusicNavigation().Root(),"Music settings shut by Training opened again on the Library");
+    pad(sf4e::ui::MenuInput::Back);
+    Require(!WindowDrawn("MusicSettings"),"Back did not close Music settings opened again");
     shell.Close("test");draw(nullptr,0,1);
     // Over Training the section is in the camera's window, and Music settings is the F6 panel's Music tab.
     available=true;press();draw("camera-panel-music",0,2);

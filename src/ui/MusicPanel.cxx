@@ -268,7 +268,7 @@ bool DrawMusicSettings(const PanelMusic& m) {
             MusicRowsOf(m.view, screen), "", {}, 1, {}, GameMenu::Body{}, true);
     }
     EndLabWindow();
-    if (a.kind == MenuAction::Close) { nav.Home(); return true; }
+    if (a.kind == MenuAction::Close) return true;
     MusicAct(m.view, m.send, a, nav);
     return false;
 }

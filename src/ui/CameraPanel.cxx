@@ -35,8 +35,11 @@ PanelView s_view = PanelView::Camera, s_chosen = PanelView::Camera;
 // frame; the Training lab runs.
 OverlayPresentation* s_shell = nullptr;
 bool s_settings = false, s_backToShell = false, s_focused = false, s_training = false;
+// However Music settings' window shuts (its Back, Training starting, the music
+// player no longer offered), it opens again on its first page.
 void ShutSettings() {
     s_settings = false;
+    MusicNavigation().Home();
     if (std::exchange(s_backToShell, false) && s_shell) s_shell->Open("the music settings closed");
 }
 bool Editing() { return s_view == PanelView::Editor; }
