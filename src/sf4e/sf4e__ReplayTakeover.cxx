@@ -13,6 +13,7 @@
 #include "sf4e__BattleFighters.hxx"
 #include "sf4e__Game__Battle__System.hxx"
 #include "sf4e__ReplayPlayback.hxx"
+#include "sf4e__SelfTest.hxx"
 
 namespace {
 using rSystem = Dimps::Game::Battle::System;
@@ -168,11 +169,13 @@ std::uint32_t sf4e::replaytakeover::BeforeUpdate(rSystem* system) {
 	return refused;
 }
 
-sf4e::replaytakeover::Source sf4e::replaytakeover::SourceOf(int side, unsigned& word) {
-	if (s_takeover.phase == Phase::Off || side < 0 || side > 1) return Source::Native;
-	if (side == s_takeover.plan.side) return Source::Player;
-	word = s_takeover.otherWord;
-	return Source::Other;
+std::optional<sf4e::Pad::SideRead> sf4e::replaytakeover::ReadFor(int side, sf4e::Pad::System& pad) {
+	if (s_takeover.phase == Phase::Off || side < 0 || side > 1) return std::nullopt;
+	if (side != s_takeover.plan.side) return sf4e::Pad::SideRead{s_takeover.otherWord, s_takeover.otherWord};
+	// Both words on every read, mapped first: NativeButtons keeps a menu capture for each.
+	sf4e::Pad::SideRead player{pad.NativeButtons(0, false), pad.NativeButtons(0, true)};
+	sf4e::selftest::MatchInput(side, player.mapped, player.raw);
+	return player;
 }
 
 sf4e::takeover::Phase sf4e::replaytakeover::GetPhase() { return s_takeover.phase; }

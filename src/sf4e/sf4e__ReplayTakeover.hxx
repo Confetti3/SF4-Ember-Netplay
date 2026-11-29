@@ -8,8 +8,10 @@
 // the recorder again; Back to the replay loads it and leaves the recorder
 // playing. Everything here is the game thread's.
 #include <cstdint>
+#include <optional>
 
 #include "../common/ReplayTransport.hxx"
+#include "sf4e__Pad.hxx"
 
 namespace Dimps { namespace Game { namespace Battle { struct System; } } }
 namespace sf4e { namespace replay { struct Recorder; } }
@@ -24,11 +26,15 @@ void Ask(takeover::Step step);
 // that would not save), which the strip answers as refused.
 std::uint32_t BeforeUpdate(Dimps::Game::Battle::System* system);
 
-// What the battle reads for a side (0 or 1): its native pad outside a
-// takeover; during one, the player's own controller for the fighter taken,
-// and `word` for the other.
-enum class Source { Native, Player, Other };
-Source SourceOf(int side, unsigned& word);
+// What the battle reads for a side (0 or 1) during a takeover; none outside
+// one, when the side reads its native pad. The fighter taken reads the
+// player's own controller: the game's Player 1 words on `pad`, where Ember
+// keeps the selected device outside a match (input::AssignToSide), mapped
+// through the fight tables while the takeover plays (PadBindingRecords.hxx:
+// FightMappingLoan), and read as a match reads it, so the self-test may play
+// it (selftest::MatchInput). The other fighter reads the recording's word or
+// the dummy's, the same in both.
+std::optional<Pad::SideRead> ReadFor(int side, Pad::System& pad);
 
 takeover::Phase GetPhase();
 takeover::Plan GetPlan();
