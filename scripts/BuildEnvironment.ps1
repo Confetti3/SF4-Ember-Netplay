@@ -62,6 +62,19 @@ function Assert-EmberStableBranch([string]$Branch, [string]$Purpose) {
     }
 }
 
+# The Linux build PC's publish checkout as -RemoteSource names it (docs/release/LAPTOP_BUILD.md), checked with
+# -BuildHost: the one rule for import-build.ps1 and the Nightly -BuildHost build. The host is an ssh name; the path
+# is absolute, of plain names (none starts with a dot), inside a folder, since the build PC's build.sh, logs and
+# build-target.json sit beside the checkout. Returns the path without a trailing /.
+function Resolve-EmberBuildPcSource([string]$BuildHost, [string]$RemoteSource) {
+    if ($BuildHost -cnotmatch '^[A-Za-z0-9._-]+$') { throw "Invalid -BuildHost: $BuildHost" }
+    $path = $RemoteSource.TrimEnd('/')
+    if ($path -cnotmatch '^(/[A-Za-z0-9_-][A-Za-z0-9._-]*){2,}$') {
+        throw "-RemoteSource must be an absolute Linux path inside a folder: $RemoteSource"
+    }
+    return $path
+}
+
 function Get-EmberToolPaths([string]$SourceRoot, [string]$VisualStudioPath, [string]$VcpkgRoot) {
     if (!$VisualStudioPath) { $VisualStudioPath = $env:SF4E_VISUAL_STUDIO_PATH }
     if (!$VisualStudioPath) {

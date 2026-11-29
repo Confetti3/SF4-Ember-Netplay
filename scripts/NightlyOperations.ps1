@@ -173,21 +173,31 @@ function Invoke-NightlyLinuxBuild([string]$ScriptPath, [string]$Revision, [strin
         (ConvertTo-NightlyWslPath $ArchivePath), (ConvertTo-NightlyWslPath $ArtifactsPath)) 'Nightly Linux build or libc dependency check failed.'
 }
 
+# A word the build PC's shell reads back as exactly $Value, whatever it holds.
+function ConvertTo-NightlyShellWord([string]$Value) { "'" + $Value.Replace("'", "'\''") + "'" }
+
 # Builds $Revision on the Linux build PC (docs/release/LAPTOP_BUILD.md) with its compiler cache, in its publish
 # checkout $RemoteSource. The revision must be pushed: the checkout fetches through the build PC's clone of GitHub.
-# The workspace's build-target.json goes beside the checkout first, because the import compares fingerprints that
-# include it. ram-lock frees the build PC's local model for the build's length.
+# The host, the path and the revision are checked before any remote call. The workspace's build-target.json goes
+# beside the checkout first, because the import compares fingerprints that include it. The checkout must have no
+# changes, and its nightly branch is then set to exactly $Revision, behind or ahead of it as it was. ram-lock frees
+# the build PC's local model for the build's length.
 function Invoke-NightlyBuildPcBuild([string]$WorkspaceRoot, [string]$BuildHost, [string]$RemoteSource, [string]$Revision, [string]$EmberService) {
+    $RemoteSource = Resolve-EmberBuildPcSource $BuildHost $RemoteSource
+    if ($Revision -cnotmatch '^[0-9a-f]{40}$') { throw "The build PC builds a full commit hash, not '$Revision'." }
     $remoteRoot = $RemoteSource.Substring(0, $RemoteSource.LastIndexOf('/'))
     $log = "$remoteRoot/logs/nightly-$Revision.log"
+    $source, $logWord = (ConvertTo-NightlyShellWord $RemoteSource), (ConvertTo-NightlyShellWord $log)
     Invoke-NightlyCommand scp @('-q', '-o', 'BatchMode=yes', (Join-Path $WorkspaceRoot 'build-target.json'), "${BuildHost}:$remoteRoot/build-target.json") `
         'Could not copy build-target.json to the build PC.' | Out-Null
-    $sync = "git -C ~/sf4/sf4-current fetch -q origin && git -C '$RemoteSource' fetch -q origin refs/remotes/origin/nightly && " +
-        "git -C '$RemoteSource' checkout -q nightly && git -C '$RemoteSource' merge -q --ff-only $Revision"
-    Invoke-NightlyCommand ssh @('-o', 'BatchMode=yes', $BuildHost, $sync) "The build PC's checkout cannot fast-forward to $Revision; push nightly first." | Out-Host
+    $sync = "git -C ~/sf4/sf4-current fetch -q origin && git -C $source fetch -q origin refs/remotes/origin/nightly && " +
+        "test -z `"`$(git -C $source status --porcelain --untracked-files=all)`" && git -C $source checkout -q -B nightly $Revision"
+    Invoke-NightlyCommand ssh @('-o', 'BatchMode=yes', $BuildHost, $sync) "The build PC's checkout $RemoteSource has changes, or cannot check out $Revision; push nightly first." | Out-Host
     Write-Host "Building $Revision on $BuildHost; log ${BuildHost}:$log"
-    $build = "SF4_PUBLISH_CHECKOUT='$(Split-Path $RemoteSource -Leaf)' ~/ai/ram-lock run 'Nightly publish build' -- " +
-        "'$remoteRoot/build.sh' '$log' -CompilerCache -Symbols -EmberService '$EmberService' && grep -q '^BUILD-CURRENT EXIT 0 ' '$log'"
+    $checkout = ConvertTo-NightlyShellWord $RemoteSource.Substring($RemoteSource.LastIndexOf('/') + 1)
+    $build = "SF4_PUBLISH_CHECKOUT=$checkout ~/ai/ram-lock run 'Nightly publish build' -- " +
+        "$(ConvertTo-NightlyShellWord "$remoteRoot/build.sh") $logWord -CompilerCache -Symbols -EmberService $(ConvertTo-NightlyShellWord $EmberService) && " +
+        "grep -q '^BUILD-CURRENT EXIT 0 ' $logWord"
     Invoke-NightlyCommand ssh @('-o', 'BatchMode=yes', $BuildHost, $build) "The build PC's build or tests failed; see ${BuildHost}:$log." | Out-Host
 }
 
