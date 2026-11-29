@@ -41,7 +41,7 @@ mod pages;
 mod provider;
 
 pub use self::{
-    budget::spend,
+    budget::{exchange, spend},
     provider::{OAuth, SignedIn, Tournament},
 };
 

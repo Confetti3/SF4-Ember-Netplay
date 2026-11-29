@@ -57,12 +57,12 @@ const ACCOUNT_PATH: &str = "/account";
 const SESSION_COOKIE: &str = "ember_site";
 /// The cookie that ties a sign-in to the browser that started it.
 const STATE_COOKIE: &str = "ember_site_state";
-/// Sign-ins started in an hour from one network address, and across the
-/// bridge. Each started sign-in is good for one question to Discord
-/// (`signed_in`), so these bound what the website asks Discord, whose answers
-/// the game's own sign-in needs too.
+/// Sign-ins started in an hour from one network address, and finished in a
+/// minute across the bridge (`sign_in::exchange`). Each started sign-in is
+/// good for one question to Discord (`signed_in`), so these bound what the
+/// website asks Discord, whose answers the game's own sign-in needs too.
 const STARTS_PER_ADDRESS: usize = 10;
-const STARTS_PER_HOUR: usize = 240;
+const EXCHANGES_PER_MINUTE: usize = 20;
 /// The longest code Discord's answer may carry.
 const MAX_CODE: usize = 256;
 /// The reason a signed-in browser is refused a card: its Discord account is
@@ -91,15 +91,68 @@ pub fn routes(app: Router<AppState>) -> Router<AppState> {
 }
 
 /// The website, where this bridge serves its signed-in pages: it is
-/// configured, public rooms are on (only their games earn anything to show)
-/// and Discord sign-in is offered. Elsewhere every route here is 404.
+/// configured and the bridge lacks nothing it needs (`Missing`). Elsewhere
+/// every route here is 404.
 fn website(state: &AppState) -> Result<&Website> {
     state
         .config
         .website
         .as_ref()
-        .filter(|_| rooms::enabled(state) && sign_in::offered(state, &Site::Discord))
+        .filter(|_| Missing::on(state).is_none())
         .ok_or_else(ApiFailure::not_found)
+}
+
+/// Says once, at start, that a configured website is off and why: its routes
+/// answer 404 and nothing else would show it. The bridge starts either way.
+pub fn report(state: &AppState) {
+    if state.config.website.is_some()
+        && let Some(missing) = Missing::on(state)
+    {
+        eprintln!(
+            "ember-bridge: website: off, the bridge has no {}; its routes answer 404",
+            missing.what()
+        );
+    }
+}
+
+/// What the website needs of the bridge beyond its own settings: public
+/// rooms, since only their games earn anything to show, and Discord sign-in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Missing {
+    PublicRooms,
+    DiscordSignIn,
+}
+
+impl Missing {
+    fn on(state: &AppState) -> Option<Self> {
+        Self::of(
+            rooms::enabled(state),
+            sign_in::offered(state, &Site::Discord),
+        )
+    }
+
+    /// The first need unmet, for a bridge whose public rooms are on or not
+    /// and whose Discord sign-in is offered or not.
+    fn of(rooms: bool, discord: bool) -> Option<Self> {
+        if !rooms {
+            Some(Self::PublicRooms)
+        } else if !discord {
+            Some(Self::DiscordSignIn)
+        } else {
+            None
+        }
+    }
+
+    fn what(self) -> &'static str {
+        match self {
+            Self::PublicRooms => {
+                "public rooms (a rooms block and rooms_supervisor_secret in the integration secrets)"
+            }
+            Self::DiscordSignIn => {
+                "Discord sign-in (discord_client_secret in the integration secrets)"
+            }
+        }
+    }
 }
 
 impl Website {
@@ -137,15 +190,15 @@ async fn start(State(state): State<AppState>, Address(address): Address) -> Resu
     let site = website(&state)?;
     let oauth = OAuth::of(&state, &Site::Discord).ok_or_else(ApiFailure::not_found)?;
     let now = state.now();
-    for (key, limit) in [
-        (format!("website-start:{address}"), STARTS_PER_ADDRESS),
-        ("website-starts".to_owned(), STARTS_PER_HOUR),
-    ] {
-        state
-            .rate
-            .check(&key, limit, 3600, now)
-            .map_err(ApiFailure::rate_limited)?;
-    }
+    state
+        .rate
+        .check(
+            &format!("website-start:{address}"),
+            STARTS_PER_ADDRESS,
+            3600,
+            now,
+        )
+        .map_err(ApiFailure::rate_limited)?;
     let sign_in = Sealed::SignIn.seal(&state.keys, u64::from_le_bytes(random()), now);
     let authorize = oauth
         .authorize_url(&site.redirect_uri(), &sign_in)
@@ -216,6 +269,9 @@ async fn signed_in(
     }
     let once = format!("website-finish:{}", started.subject);
     state.rate.check(&once, 1, SIGN_IN_SECS, now).ok()?;
+    if !sign_in::exchange(state, "website", Site::Discord.id(), EXCHANGES_PER_MINUTE) {
+        return None;
+    }
     let oauth = OAuth::of(state, &Site::Discord)?;
     match oauth.user(&state.http, &site.redirect_uri(), code).await? {
         (SignedIn::User(user), _) => Some(user.id),
@@ -376,7 +432,7 @@ async fn own(State(state): State<AppState>, headers: HeaderMap) -> Result<Respon
             Ok(Own {
                 card,
                 places,
-                points: levels::own_of(tx, &account)?,
+                points: levels::own_of(tx, &account, &reading.supporters, None)?,
                 link,
                 rating,
                 rules: &explain::RULES,
@@ -491,4 +547,17 @@ fn find(tx: &Transaction<'_>, reading: &Reading, caller: &str, asked: Asked) -> 
         None => None,
     };
     Ok(shown.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Missing;
+
+    #[test]
+    fn the_website_needs_public_rooms_then_discord_sign_in() {
+        assert_eq!(Missing::of(false, true), Some(Missing::PublicRooms));
+        assert_eq!(Missing::of(false, false), Some(Missing::PublicRooms));
+        assert_eq!(Missing::of(true, false), Some(Missing::DiscordSignIn));
+        assert_eq!(Missing::of(true, true), None);
+    }
 }

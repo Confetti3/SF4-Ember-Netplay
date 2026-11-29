@@ -24,9 +24,7 @@ $repo = Split-Path $PSScriptRoot -Parent
 $target = Get-EmberBuildTarget $repo
 $build = Join-Path $repo $target.buildDirectory
 $stage = Join-Path $repo $target.installDirectory
-if ($RemoteSource -cnotmatch '^/[A-Za-z0-9._/-]+$') { throw "-RemoteSource must be an absolute Linux path: $RemoteSource" }
-if ($BuildHost -cnotmatch '^[A-Za-z0-9._-]+$') { throw "Invalid -BuildHost: $BuildHost" }
-$RemoteSource = $RemoteSource.TrimEnd('/')
+$RemoteSource = Resolve-EmberBuildPcSource $BuildHost $RemoteSource
 $buildRelative = ([string]$target.buildDirectory).Replace('\', '/').Trim('/')
 $stageRelative = ([string]$target.installDirectory).Replace('\', '/').Trim('/')
 if (!$stageRelative.StartsWith("$buildRelative/", [StringComparison]::Ordinal)) { throw 'The import expects the stage inside the build directory (build-target.json).' }

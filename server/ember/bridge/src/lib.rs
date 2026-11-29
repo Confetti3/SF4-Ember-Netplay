@@ -181,6 +181,7 @@ pub fn start(state: AppState, listener: TcpListener) -> std::io::Result<Running>
     if supporters::on(&state) {
         workers.push(tokio::spawn(supporters::sync_forever(state.clone())));
     }
+    routes::website::report(&state);
     Ok(Running {
         address,
         state,

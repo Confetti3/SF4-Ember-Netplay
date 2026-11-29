@@ -4,7 +4,7 @@
 //! cards. No answer names a Discord account or an Ember ID (`World`).
 mod common;
 
-use std::sync::Mutex;
+use std::{sync::Mutex, time::Duration};
 
 use common::{
     Bridge,
@@ -12,7 +12,11 @@ use common::{
     sign_in::{self, Code, FakeSite},
     supervisor,
 };
-use ember_bridge::{config, integrations::Secrets};
+use ember_bridge::{
+    config,
+    integrations::Secrets,
+    testing::{self, discord_guild},
+};
 use ember_protocol::levels::is_card_token;
 use reqwest::{Method, StatusCode};
 use serde_json::{Value as Json_, json};
@@ -32,6 +36,9 @@ const ACCOUNTS: [&str; 3] = [
     "381906487192731651",
 ];
 const DAY: u64 = 24 * 60 * 60;
+/// The address the test's browser is known by, through the loopback
+/// proxy's `X-Real-IP`.
+const BROWSER: &str = "203.0.113.9";
 
 /// A bridge with public rooms, friends, Discord sign-in and the website's
 /// routes, whose clock moves only when a test moves it. Codes `good-1` to
@@ -78,6 +85,8 @@ async fn start_with(classes: bool, more: impl FnOnce(&mut config::Config)) -> Wo
         },
         Secrets {
             discord_client_secret: Some(Zeroizing::new("test-secret".into())),
+            // Read only where a test configures `discord.supporters`.
+            discord_bot_token: Some(Zeroizing::new(discord_guild::TOKEN.into())),
             ..supervisor::secrets()
         },
     )
@@ -156,15 +165,22 @@ fn value_of(cookie: &str) -> &str {
     cookie.split(';').next().unwrap_or_default()
 }
 
-/// Starts a sign-in: the state Discord would hand back and the state cookie.
-async fn start_sign_in(world: &World) -> (String, String) {
+/// A sign-in start from address `from`.
+async fn start_request(world: &World, from: &str) -> reqwest::Response {
     let bridge = &world.bridge;
-    let started = bridge
+    bridge
         .client
         .get(bridge.url("/v1/website/sign-in"))
+        .header("x-real-ip", from)
         .send()
         .await
-        .unwrap();
+        .unwrap()
+}
+
+/// Starts a sign-in from address `from`: the state Discord would hand back
+/// and the state cookie.
+async fn start_sign_in(world: &World, from: &str) -> (String, String) {
+    let started = start_request(world, from).await;
     assert_eq!(started.status(), StatusCode::SEE_OTHER);
     let location = url::Url::parse(started.headers()["location"].to_str().unwrap()).unwrap();
     assert_eq!(location.path(), "/oauth2/authorize");
@@ -202,7 +218,7 @@ async fn back(world: &World, query: &str, kept: Option<&str>) -> reqwest::Respon
 
 /// Signs a browser in with `code`: its session cookie's value.
 async fn signed_in(world: &World, code: &str) -> String {
-    let (state, kept) = start_sign_in(world).await;
+    let (state, kept) = start_sign_in(world, BROWSER).await;
     let back = back(world, &format!("code={code}&state={state}"), Some(&kept)).await;
     assert_eq!(back.headers()["location"], format!("{SITE}/me"));
     let session = cookie_set(&back, SESSION).unwrap();
@@ -371,7 +387,7 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
     let world = start(true).await;
     // Another browser, a wrong state, a state this bridge never sealed (in
     // the cookie too), a refused code and no code at all.
-    let (state, kept) = start_sign_in(&world).await;
+    let (state, kept) = start_sign_in(&world, BROWSER).await;
     let good = format!("code=good-1&state={state}");
     for (query, kept) in [
         (good.as_str(), None),
@@ -397,7 +413,7 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
     // and a state is good for ten minutes.
     let spent = back(&world, &good, Some(&kept)).await;
     assert!(cookie_set(&spent, SESSION).is_none());
-    let (late, kept) = start_sign_in(&world).await;
+    let (late, kept) = start_sign_in(&world, BROWSER).await;
     world.bridge.clock.advance(601);
     let expired = back(&world, &format!("code=good-1&state={late}"), Some(&kept)).await;
     assert!(cookie_set(&expired, SESSION).is_none());
@@ -756,6 +772,40 @@ async fn a_bridge_without_the_website_has_no_signed_in_routes() {
     assert_eq!(plain.status(), StatusCode::NOT_FOUND);
 }
 
+// The website needs Discord to sign in with and the site's bare https
+// origin. A bridge without public rooms still loads it, and says at start
+// that it is off (`routes::website::report`).
+#[test]
+fn a_website_needs_discord_and_a_bare_https_origin() {
+    let checked = |origin: &str, discord: bool| {
+        let mut config = config::Config::initial("brg_0dbc0598-2312-4ce3-9df8-e160330565e6".into());
+        config.integration_secrets = Some("integrations.json".into());
+        config.discord =
+            discord.then(|| serde_json::from_value(json!({ "client_id": "1" })).unwrap());
+        config.website = Some(config::Website {
+            origin: origin.into(),
+            sessions_from: 0,
+        });
+        config.validate()
+    };
+    assert_eq!(checked(SITE, true), Ok(()));
+    for origin in [
+        "http://site.example",
+        "https://site.example/account",
+        "https://site.example/",
+    ] {
+        assert_eq!(
+            checked(origin, true),
+            Err("website.origin must be a bare https origin".into()),
+            "{origin}"
+        );
+    }
+    assert_eq!(
+        checked(SITE, false),
+        Err("website needs discord, to sign in with".into())
+    );
+}
+
 // A player's own page is read 30 times in ten minutes, cards are opened 120
 // times, and sign-ins start 10 times an hour from one address.
 #[tokio::test]
@@ -778,10 +828,82 @@ async fn the_website_routes_are_limited() {
     let (status, _) = browse(&world, Method::GET, ME, None, None).await;
     assert_eq!(status, StatusCode::OK);
     for _ in 1..10 {
-        start_sign_in(&world).await;
+        start_sign_in(&world, BROWSER).await;
     }
-    let (status, _) = browse(&world, Method::GET, "/v1/website/sign-in", None, None).await;
-    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        start_request(&world, BROWSER).await.status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
+}
+
+// Sign-ins started from many addresses, none finished, hold back no one: a
+// start asks Discord nothing, so only the address that made them is limited.
+#[tokio::test]
+async fn sign_ins_started_from_many_addresses_hold_back_no_one() {
+    let world = start(true).await;
+    for host in 1..=30 {
+        let from = format!("198.51.100.{host}");
+        for _ in 0..10 {
+            start_sign_in(&world, &from).await;
+        }
+    }
+    assert_eq!(
+        start_request(&world, "198.51.100.1").await.status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    signed_in(&world, "good-1").await;
+}
+
+// The bridge asks Discord for at most 20 sign-ins a minute from the website,
+// whoever started them; one held back fails like any other, and the next
+// minute has room again.
+#[tokio::test]
+async fn the_website_asks_discord_for_20_sign_ins_a_minute() {
+    let world = start(true).await;
+    let finish = |code: &'static str, from: String| {
+        let world = &world;
+        async move {
+            let (state, kept) = start_sign_in(world, &from).await;
+            let back = back(world, &format!("code={code}&state={state}"), Some(&kept)).await;
+            back.headers()["location"].to_str().unwrap().to_owned()
+        }
+    };
+    for host in 1..=20 {
+        let failed = finish("refused", format!("198.51.100.{host}")).await;
+        assert_eq!(failed, format!("{SITE}/me#sign-in-failed"));
+    }
+    let held = finish("good-1", "198.51.100.21".into()).await;
+    assert_eq!(held, format!("{SITE}/me#sign-in-failed"));
+    world.bridge.clock.advance(60);
+    let signed = finish("good-1", "198.51.100.22".into()).await;
+    assert_eq!(signed, format!("{SITE}/me"));
+}
+
+// A supporter's own page marks them on their card and beside their points
+// alike.
+#[tokio::test]
+async fn a_supporter_sees_the_mark_on_their_own_website_page() {
+    // The guild stand-in also signs in the user ID a code names.
+    let (guild, api_base) = discord_guild::serve().await;
+    guild
+        .lock()
+        .unwrap()
+        .with([ACCOUNTS[0].parse().unwrap()], 1);
+    let world = start_with(true, |config| {
+        let discord = config.discord.as_mut().unwrap();
+        discord.api_base = api_base;
+        discord.guild_id = Some(discord_guild::GUILD.into());
+        discord.supporters = Some(discord_guild::role());
+    })
+    .await;
+    testing::until("the first sync", Duration::from_secs(10), || {
+        discord_guild::syncs(world.bridge.state()) >= 1
+    })
+    .await;
+    world.member(1, 1, "Player 1").await;
+    let page = own(&world, &signed_in(&world, ACCOUNTS[0]).await).await;
+    assert_eq!(page["card"]["supporter"], true, "{page}");
+    assert_eq!(page["points"]["supporter"], true, "{page}");
 }
 
 // What only its own player is told never rides on another player's card, and

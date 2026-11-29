@@ -48,10 +48,10 @@ pub(super) const WEB: &str = "web.";
 /// The cookie that ties a sign-in to the browser that started it.
 const STATE_COOKIE: &str = "ember_desk_state";
 
-/// Web sign-ins started on one site per hour, across the bridge, and from
-/// one network address.
-const STARTS_PER_HOUR: usize = 60;
+/// Web sign-ins started in an hour from one network address, and finished
+/// on one site in a minute across the bridge (`budget::exchange`).
 const STARTS_PER_ADDRESS: usize = 10;
+const EXCHANGES_PER_MINUTE: usize = 5;
 
 /// Where a signed-in browser goes: the desk, or the moderators' page for a
 /// Discord sign-in.
@@ -89,10 +89,6 @@ pub async fn start(
             3600,
             now,
         )
-        .map_err(ApiFailure::rate_limited)?;
-    state
-        .rate
-        .check(&site.domain("desk-start"), STARTS_PER_HOUR, 3600, now)
         .map_err(ApiFailure::rate_limited)?;
     let secret = b64u(&random::<32>());
     let hash = state_hash(&state, &site, &secret);
@@ -159,12 +155,15 @@ pub(super) async fn callback(
             );
         }
     };
-    if let Some(limits) = oauth.limits
-        && !matches!(
-            budget::spend(&state, site.id(), "web-desk", budget::PER_SIGN_IN, limits).await,
-            Ok(true)
-        )
-    {
+    let within = budget::exchange(&state, "web-desk", site.id(), EXCHANGES_PER_MINUTE)
+        && match oauth.limits {
+            Some(limits) => matches!(
+                budget::spend(&state, site.id(), "web-desk", budget::PER_SIGN_IN, limits).await,
+                Ok(true)
+            ),
+            None => true,
+        };
+    if !within {
         return finished(
             "Try again later",
             "Ember is asking this site too often right now. Try again in a while.",
