@@ -779,6 +779,7 @@ int main(int argc, char** argv) {
             bool cameraAvailable=false,cameraCover=false;ui::ReplayBar cameraBar;ui::PanelMusic cameraMusic;ui::OverlayPresentation cameraShell;
             bool acceptTraining=false,answerTickets=false,holdIdentity=false,overlayTooltip=false;
             std::uint64_t heldTicket=0;
+            std::optional<uilab::ModerationLab> moderationDoor;
             GameMenu recoveryMenu;recoveryMenu.navigation=RecoveryNavigation(false);ProblemReportPanel reportPanel;platform::ServiceSnapshot reportState;
             platform::ServiceSnapshot recoveryState;bool recoveryUpdates=false;ChannelPick recoveryPick;RecoveryReport recoveryReport;std::string recoveryMessage=RecoveryFolderMessage;
             const auto draw=[&](const char* shot=nullptr,unsigned buttons=0,int settle=3){
@@ -797,6 +798,7 @@ int main(int argc, char** argv) {
                         }
                         if(const auto* save=test::As<commands::SavePreferences>(a))if(view.settingsError.empty())view.preferences=save->preferences;
                         if(const auto* r=test::As<commands::Replay>(a))if(r->replay.mode==replay::Mode::Export){if(refuseExports)return false;const auto& c=r->replay.caption;exportsStarted.push_back(r->replay.path+(c.set?" set "+std::to_string(c.wins[0])+"-"+std::to_string(c.wins[1]):""));}
+                        if(moderationDoor)if(const auto* asked=test::As<commands::Tournament>(a))moderationDoor->Asked(asked->tournament);
                         // A public room's ticket is answered with an admission to the room it asked for.
                         if(answerTickets&&test::TournamentIs(a,netplay::tournament::Command::Op::RoomTicket)){
                             const auto& ticket=test::As<commands::Tournament>(a)->tournament;
@@ -1274,7 +1276,7 @@ int main(int argc, char** argv) {
                 id.deskEvents.clear();id.deskSets.clear();id.deskEvent.clear();
                 id.state="disabled";page("linked-accounts");draw("linked-accounts-no-id");
                 // Public rooms: the list, the card states, the setup cards and the room link (ui_render_public_rooms.hxx).
-                ShootPublicRooms(shell,view,draw,page,[&]{if(ApplyTheme(size.dpi))renderer.Invalidate();},answerTickets,holdIdentity,heldTicket);
+                ShootPublicRooms(shell,view,draw,page,[&]{if(ApplyTheme(size.dpi))renderer.Invalidate();},answerTickets,holdIdentity,heldTicket,moderationDoor);
                 // Rankings: your class in each state and the board by class (ui_render_rankings.hxx).
                 ShootRankings(shell,view,draw,page);
                 // Profile: the Card and Fighters tabs in each state of the levels (ui_render_profile.hxx).

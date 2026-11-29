@@ -106,6 +106,10 @@ v2::Share FitMenuRow(const MenuEntry& e, float room, float gap, bool grows = tru
 // unless the pointer focused it (MenuNavigation::Pointed): the list would
 // slide under a still pointer and hand the focus to the next row.
 void ScrollToFocus(const MenuNavigation& nav);
+// Scrolls the current window as a page being read: Up and Down held (`held`,
+// the menu's held buttons) move it smoothly. The wheel and the scroll bar are
+// the window's own.
+void ScrollHeld(unsigned held);
 // A row's box on a board as a button: the moving pointer focuses the row,
 // and a press focuses it and is Select on it, or steps its value when it lands
 // on the value where `layout` put it (MenuValueStep; a row with no value
@@ -275,6 +279,10 @@ public:
     // chips at the header's right end. Empty for none.
     std::string eyebrow;
     std::vector<v2::HeaderChip> headerChips;
+    // What a body's page says beside its rows (a notice's text), in reading
+    // order: the accessibility button reads it before the focused row's
+    // description. Empty for a screen whose rows say all of it.
+    std::vector<std::string> pageWords;
     // Home's links: an icon each for the row of the entries with this id,
     // drawn at the right end of the brand's band (DrawHeaderLinks), over the
     // player's card, and placed there. They are part of Home's aside

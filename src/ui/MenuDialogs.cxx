@@ -225,10 +225,7 @@ void GameMenu::DrawReader(const std::vector<MenuEntry>& entries,const Detail& de
     if(!entry->detail.empty()){NoteDetailText(entry->detail,entry->detailText);v2::Wrapped(entry->detail);}
     if(!entry->value.empty()){if(entry->userText||entry->text)NoteUserText(entry->value);v2::Wrapped(entry->value);}
     if(detail)detail(entry->id);
-    // Held Up/Down scroll smoothly; the mouse wheel and scrollbar still work.
-    const float step=ImGui::GetTextLineHeightWithSpacing()*14*ImGui::GetIO().DeltaTime;
-    if(held&MenuInput::Up)ImGui::SetScrollY(ImGui::GetScrollY()-step);
-    if(held&MenuInput::Down)ImGui::SetScrollY(ImGui::GetScrollY()+step);
+    ScrollHeld(held);
     ImGui::EndChild();ImGui::PopStyleColor();
 }
 void GameMenu::DrawChoiceModal(const std::vector<MenuEntry>& entries,MenuAction& action) {

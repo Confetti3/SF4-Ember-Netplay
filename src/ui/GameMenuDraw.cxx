@@ -236,6 +236,11 @@ void DrawMenuRow(ImDrawList* d, const MenuEntry& e, const MenuRowLayout& at, boo
     if (!e.info) Chevron(d, ImVec2(right - 6 * s, box.min.y + box.H() * .5f), 6 * s, enabled ? c.muted : v2::color::Alpha(c.muted, .5f));
 }
 void ScrollToFocus(const MenuNavigation& nav) { if (!nav.Pointed()) ImGui::SetScrollHereY(.5f); }
+void ScrollHeld(unsigned held) {
+    const float step = ImGui::GetTextLineHeightWithSpacing() * 14 * ImGui::GetIO().DeltaTime;
+    if (held & MenuInput::Up) ImGui::SetScrollY(ImGui::GetScrollY() - step);
+    if (held & MenuInput::Down) ImGui::SetScrollY(ImGui::GetScrollY() + step);
+}
 EntryHit PressEntry(MenuNavigation& nav, const std::vector<MenuEntry>& rows, const MenuEntry& e, v2::Box b, MenuAction& action,
     bool scroll, const MenuRowLayout& layout, bool choose) {
     // Directions move between a board's rows by where they are drawn, and

@@ -5,8 +5,11 @@
 // asks for nothing more; and leaving the gate drops the refused request, by Back
 // or by Later. An acceptance left unanswered for 65 s or refused is said and frees
 // the list; a refused create keeps its tables and charter through the gate. The
-// doors that take a Steam account are said in their own words.
+// doors that take a Steam account are said in their own words. Each of the gate's
+// screens is a page over its actions: what a page says of the code and of each
+// kind of case is checked on its own.
 #include "public_rooms_journey_support.hxx"
+#include "../common/LocalTime.hxx"
 namespace {
 using ui::ModerationGate;
 using netplay::moderation::Case;
@@ -26,6 +29,8 @@ void Answer(Journey& j, Op op, netplay::moderation::Standing standing={}, const 
 // Selects a confirming row and confirms it.
 void Confirm(Journey& j, const char* id) {j.h.Choose(id);j.h.Press(MenuInput::Right);j.h.Press(MenuInput::Select);}
 const std::string& Screen(Journey& j) {return j.h.shell.Navigation().Screen();}
+// Whether the frame just drawn shows the gate's page.
+bool PageDrawn(Journey& j) {j.cards.clear();j.h.Frame();return j.cards.count("moderation-notice")>0;}
 
 Journey& Listed(Journey& j) {
  j.OpenList();j.List({MakeRoom("a","Friday Night",3,8),MakeRoom("b","Open Mic",2,4)});
@@ -36,7 +41,7 @@ void ConductAndWarningJourney() {
  Journey j;Listed(j);auto& h=j.h;
  h.Choose("pr-room:b");const auto first=j.lastAdmission();j.Admit("conduct_required");
  Check(Screen(j)==ModerationGate::ConductScreen,"A conduct refusal did not open the code of conduct");
- Check(j.row("conduct-conduct.consequences")&&j.row("conduct-conduct.consequences")->detail==loc::T("conduct.consequences_detail"),"The code of conduct does not say what breaking it leads to");
+ Check(PageDrawn(j)&&!j.rows.empty()&&j.rows.front().id=="conduct-accept"&&j.row("conduct-later")&&!j.row("conduct-intro"),"The code of conduct is not a page over Accept and Not now, Accept first");
  Check(j.row("conduct-accept")&&j.row("conduct-accept")->enabled&&j.joins()==0,"The code of conduct cannot be accepted, or a room was joined");
  Confirm(j,"conduct-accept");
  const auto accepted=Sent(j,Op::ConductAccept);
@@ -53,8 +58,7 @@ void ConductAndWarningJourney() {
  const auto retried=j.lastAdmission();
  Answer(j,Op::ModerationStanding,standing);
  Check(Screen(j)==ModerationGate::CaseScreen,"The warning was not shown");
- Check(j.row("case-reason")&&j.row("case-reason")->detail=="Slurs in chat"&&j.row("case-reason")->detailText==DetailText::Chat,"The warning does not show the moderator's reason as player text");
- Check(j.row("case-acknowledge")&&!j.row("case-ends"),"A warning cannot be acknowledged, or shows an end");
+ Check(PageDrawn(j)&&!j.rows.empty()&&j.rows.front().id=="case-acknowledge"&&j.row("case-back")&&!j.row("case-reason"),"The warning is not a page over I understand and Back, I understand first");
  Confirm(j,"case-acknowledge");
  const auto acknowledged=Sent(j,Op::WarningAcknowledge);
  Check(acknowledged.size()==1&&acknowledged.back()->caseId==7&&Screen(j)=="public-rooms","Acknowledging did not send the warning's case");
@@ -71,7 +75,7 @@ void SanctionJourney() {
  standing.barred=Case{9,Kind::Timeout,"Harassment",4102444800};
  const auto refused=j.lastAdmission();
  Answer(j,Op::ModerationStanding,standing);
- Check(Screen(j)==ModerationGate::CaseScreen&&j.row("case-ends")&&!j.row("case-acknowledge"),"A timeout is not shown with its end, or offers an acknowledgement");
+ Check(Screen(j)==ModerationGate::CaseScreen&&PageDrawn(j)&&j.row("case-back")&&!j.row("case-acknowledge")&&!j.row("case-ends"),"A timeout is not a page over Back, or offers an acknowledgement");
  h.Choose("case-back");
  Check(Screen(j)=="public-rooms"&&j.lastAdmission()==refused,"Back from a timeout asked for the room again");
  Check(j.row("pr-room:b")&&j.row("pr-room:b")->enabled,"The list stayed blocked after the timeout was read");
@@ -182,9 +186,44 @@ void RefusedCreateJourney() {
  Check(join&&join->charter.type==room::RoomType::Arcade&&join->charter.wiredOnly&&join->charter.maxPingMs==120,
   "The room the held create made was not joined as the room chosen");
 }
+
+// What each page says (ModerationGate::ConductNotice, CaseNotice): the code's four parts under Accept; a case's
+// heading and effect by its kind, the moderator's reason in their words, when it ends, and the acknowledgement
+// only a warning asks for.
+void NoticePages() {
+ using Severity=ui::ModerationNotice::Severity;
+ const std::uint64_t until=4102444800;
+ const auto conduct=ModerationGate::ConductNotice();
+ Check(conduct.severity==Severity::Notice&&conduct.heading==loc::T("conduct.intro")&&conduct.lead==loc::T("conduct.intro_detail")&&conduct.primary=="conduct-accept",
+  "The code of conduct's page does not open on its introduction, or Accept is not its button");
+ Check(conduct.parts.size()==4&&conduct.parts.front().heading==loc::T("conduct.respect")&&conduct.parts.back().text==loc::T("conduct.consequences_detail")&&
+  !conduct.reason&&!conduct.ends&&!conduct.appeal,"The code of conduct's page does not say its four parts, or says a case's");
+ const auto warning=ModerationGate::CaseNotice(Case{7,Kind::Warning,"Slurs in chat",0});
+ Check(warning.severity==Severity::Warning&&warning.heading==loc::T("moderation.warning_title")&&warning.lead==loc::T("moderation.warning_detail"),
+  "A warning's page does not say it is a warning and what it asks");
+ Check(warning.reason&&warning.reason->heading==loc::T("moderation.reason")&&warning.reason->text=="Slurs in chat","A warning's page does not show the moderator's reason in their words");
+ Check(!warning.ends&&warning.appeal&&warning.primary=="case-acknowledge","A warning's page shows an end, no way to appeal, or cannot be acknowledged");
+ const auto mute=ModerationGate::CaseNotice(Case{8,Kind::Mute,"Spam",until});
+ Check(mute.severity==Severity::Notice&&mute.heading==loc::T("moderation.mute_title")&&mute.lead==loc::T("moderation.mute_detail")&&mute.primary.empty(),
+  "A mute's page does not say what a mute does, or asks for an acknowledgement");
+ Check(mute.ends&&mute.ends->label==loc::T("moderation.ends")&&mute.ends->value==LocalTime(until)&&mute.ends->note==loc::T("moderation.ends_detail"),
+  "A mute's page does not say when it ends, in this PC's time");
+ const auto timeout=ModerationGate::CaseNotice(Case{9,Kind::Timeout,"Harassment",until});
+ Check(timeout.severity==Severity::Barred&&timeout.heading==loc::T("moderation.timeout_title")&&timeout.lead==loc::T("moderation.timeout_detail")&&timeout.ends&&timeout.primary.empty(),
+  "A timeout's page does not say what keeps the player out and until when");
+ const auto ban=ModerationGate::CaseNotice(Case{10,Kind::Ban,"",0});
+ Check(ban.severity==Severity::Barred&&ban.heading==loc::T("moderation.ban_title")&&ban.ends&&ban.ends->value==loc::T("moderation.never_ends")&&ban.ends->note.empty(),
+  "A ban with no end does not say so, or names a time zone for no time");
+ Check(!ban.reason,"A case with no reason shows an empty one");
+ // Speech reads a page from its heading on, the reason among it, and nothing empty.
+ const auto words=warning.Words();
+ Check(!words.empty()&&words.front()==warning.heading&&std::find(words.begin(),words.end(),"Slurs in chat")!=words.end()&&
+  std::find(words.begin(),words.end(),std::string())==words.end()&&ban.Words().size()==6,"A page's words for speech are out of order, lack the reason, or hold an empty part");
+}
 }
 
 void RunPublicRoomsModerationJourneys() {
+ NoticePages();
  ConductAndWarningJourney();
  SanctionJourney();
  LeaveGateJourney();

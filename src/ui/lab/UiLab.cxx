@@ -9,6 +9,10 @@
 // --playback: a replay's strip and input lanes over the art, paused at half speed
 // --caption: an export's caption (plates with classes, the line and Ember's mark) over the art
 // --news stress: News (--screen news) also lists a release with a very long title and tag and a notes line that is one long word
+// --moderation conduct|warning|mute|timeout|ban|long: the page at moderation's door (ui/ModerationNotice.hxx). The
+//   lab opens Public rooms as --public does and asks for the first room; its bridge refuses for the code of conduct
+//   or for a case of that kind (long: a ban whose reason is as long as one gets, so the page scrolls), and --keys
+//   go on from the page (enter on a warning asks to acknowledge it)
 // --rankings: an Ember ID with Rankings' answers (--screen rankings or rankings-board)
 // --archive full|more|loading|failed|unsupported|empty|nobridge: Replays' Archive tab with the public archive's listing in
 //   that state (--screen replay-archive, replay-archive-filter or replay-archive-fighter)
@@ -45,6 +49,7 @@
 // --trace trace.txt (with --shot): writes the screen and the focused row before the first key and after each one,
 //   so a walk's presses can be counted without reading the pictures
 #include "UiLabFixtures.hxx"
+#include "UiLabModeration.hxx"
 #include "UiLabNews.hxx"
 #include "UiLabSocial.hxx"
 #include "../ApplicationShell.hxx"
@@ -236,6 +241,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     std::string points;  // --points public|private
     bool supporter = false;  // --supporter: Ember's supporter heart on the player's card and on member 4's
     std::string shot, keys, screen, recovery, check, walkFile, walkFrom, traceFile, profile, friendsState, archiveState, setsState, playerState, findState, relationState;
+    std::string moderationState;  // --moderation conduct|warning|mute|timeout|ban|long
     bool inRoom = false, pip = false;
     std::string postMatch;  // --postmatch choose|you|they|left: the post-match prompt over the art, inside a first to 2
     int arcade = -1;  // --arcade classic|arcade|king: a room of that type
@@ -265,6 +271,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         else if (args[i] == "--hud" && more) hud = std::atoi(args[++i].c_str());
         else if (args[i] == "--training") trainingPanel = true;
         else if (args[i] == "--public") publicLab = true;
+        else if (args[i] == "--moderation" && more) moderationState = args[++i];
         else if (args[i] == "--rankings") rankings = true;
         else if (args[i] == "--levels") levels = true;
         else if (args[i] == "--profile" && more) profile = args[++i];
@@ -344,6 +351,14 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     }
     if (update) { view.services.launchOffer = launcher::InstallOffer{updates::UpdateChannel::Nightly, "v1.6.0-nightly.3", "lab"}; view.services.installedVersion = "v1.5.0"; }
     if (newsStress) uilab::AddNewsStress(view.services.update.news);
+    // --moderation: Public rooms, where the first press asks for the first room listed, which the door refuses.
+    std::optional<uilab::ModerationLab> moderationDoor;
+    if (!moderationState.empty()) {
+        const auto door = uilab::Moderation(moderationState);
+        if (!door) return 4;
+        moderationDoor.emplace(*door);
+        publicLab = true; screen = "public-rooms"; keys = keys.empty() ? "enter" : "enter," + keys;
+    }
     if (publicLab) uilab::PublicLab(view);
     // The helper's side for --public: each Ember ID request answered, the room list on asking.
     std::uint64_t identityAsked = 0;
@@ -398,6 +413,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         const auto* tournament = std::get_if<commands::Tournament>(&action);
         if (publicLab && identity) identityAsked = identity->identity.ticket;
         if (publicLab && tournament && tournament->tournament.op == netplay::tournament::Command::Op::RoomList) listAsked = true;
+        if (moderationDoor && tournament) moderationDoor->Asked(tournament->tournament);
         // The walk's room opens at once, and leaving it closes it.
         hostAsked |= std::holds_alternative<commands::HostRoom>(action);
         leaveAsked |= std::holds_alternative<commands::LeaveRoom>(action);
@@ -481,6 +497,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             view.identityTicket = identityAsked; view.identityRequest = view.identity.requestId = identityAsked + 100; view.identity.ok = true;
         }
         if (listAsked) { listAsked = false; uilab::PublicRooms(view); }
+        if (moderationDoor) {
+            moderationDoor->Answer(view.publicRooms);
+            // The scripted keys start on the next frame: the first is pressed on the first room.
+            if (frame == 29) shell.Navigation().Prefer("pr-room:a");
+        }
         if (hostAsked) { hostAsked = false; uilab::JoinRoom(view); }
         if (leaveAsked) { leaveAsked = false; view = uilab::FakeView(); }
         const bool snap = ImGui::IsKeyPressed(ImGuiKey_F12);

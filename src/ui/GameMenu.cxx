@@ -375,6 +375,7 @@ void GameMenu::DrawListCard(ImVec2 listMin,ImVec2 listMax,ImVec2 rowMin,ImVec2 r
 void GameMenu::Narrate(const char* title,const std::vector<MenuEntry>& entries,const MenuEntry* focus,const std::string& button,const char* primary,bool adjustable,double now,bool describe) {
     SpokenFrame frame{title,focus};
     frame.entries=&entries;
+    frame.page=&pageWords;
     frame.notice=!notice_.empty()&&!noticeAsked_;
     for(const auto& noticeButton:noticeButtons_)frame.buttons.push_back(noticeButton.label);
     frame.accessKey=AccessibilityKeyName();

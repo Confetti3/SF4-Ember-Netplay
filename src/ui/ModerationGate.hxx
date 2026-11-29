@@ -1,5 +1,6 @@
 #pragma once
 #include "MenuNavigation.hxx"
+#include "ModerationNotice.hxx"
 #include "ShellAction.hxx"
 #include "../netplay/Moderation.hxx"
 #include <cstdint>
@@ -17,8 +18,10 @@ struct ShellView;
 // the player through the refusal: the conduct screen asks them to accept the
 // code, and the case screen shows the case behind the refusal, read from their
 // standing: a warning to acknowledge, or the ban, timeout or mute that keeps
-// them out until it ends. Once they accepted or acknowledged, Update says the
-// held request goes again; a second refusal (another warning) starts over.
+// them out until it ends. Each screen is a page to read (Notice,
+// ModerationNotice.hxx) over its actions (Rows). Once they accepted or
+// acknowledged, Update says the held request goes again; a second refusal
+// (another warning) starts over.
 class ModerationGate {
 public:
     using Submit = std::function<bool(ShellAction)>;
@@ -42,7 +45,13 @@ public:
     bool TakeScreen(std::string& screen);
     // What went wrong, once.
     bool TakeSaid(std::string& text);
+    // The screen's actions, the one its page asks for first: Accept and Not
+    // now under the code of conduct, I understand under a warning, and Back.
     std::vector<MenuEntry> Rows(const std::string& screen, std::string& title) const;
+    // What the screen's page says: the code of conduct, or the case shown.
+    ModerationNotice Notice(const std::string& screen) const;
+    static ModerationNotice ConductNotice();
+    static ModerationNotice CaseNotice(const netplay::moderation::Case& shown);
     // True when the row was the gate's own. Accepting, acknowledging and
     // leaving each return from the gate's screen.
     bool Activate(const MenuAction& action, MenuNavigation& navigation);

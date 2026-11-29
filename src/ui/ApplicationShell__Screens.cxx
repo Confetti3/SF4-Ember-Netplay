@@ -108,6 +108,14 @@ public:
         ApplicationShell* shell = &f.shell; const ShellView* view = &f.view;
         return [shell, view](const std::string& id) { DrawPublicPreview(*view, shell->publicRooms_, id, shell->clock_.Now()); };
     }
+    // The gate's screens are each a page to read over its actions (ModerationNotice.hxx).
+    GameMenu::Body Body(const ScreenFrame& f) const override {
+        if (!ModerationGate::Owns(f.screen)) return {};
+        ApplicationShell* shell = &f.shell; const std::string* screen = &f.screen;
+        return [shell, screen](const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, float height, const MenuVisualFeedback& feedback) {
+            DrawModerationNotice(shell->publicRooms_.Gate().Notice(*screen), rows, nav, action, height, feedback, shell->menu_.Held());
+        };
+    }
     // The filter is a saved preference, so the filters page says how its save stands.
     bool ReportsSave(const std::string& screen) const override { return screen == PublicRoomsPanel::FiltersScreen || screen == PublicRoomsPanel::AreasScreen; }
     // The list leads with a toolbar of three cells, in one row on a wide list and two on a narrow one.
@@ -137,8 +145,8 @@ public:
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
         const ShellView& v = f.view;
         menu.eyebrow = loc::T("online.eyebrow_browse");
-        // The gate's screens are the moderation's words alone.
-        if (ModerationGate::Owns(f.screen)) return;
+        // The gate's screens are the moderation's words alone, which speech reads from the page.
+        if (ModerationGate::Owns(f.screen)) { menu.pageWords = f.shell.publicRooms_.Gate().Notice(f.screen).Words(); return; }
         const Area home = PublicRoomsPanel::HomeArea(v);
         if (home != Area::None) menu.headerChips.push_back({loc::Tf("public.your_area", AreaName(home)), palette::Ready});
         else menu.headerChips.push_back({loc::T("public.area_unset"), v2::Colors().muted});

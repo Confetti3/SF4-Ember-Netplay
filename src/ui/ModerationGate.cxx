@@ -5,6 +5,8 @@
 #include "../common/LocalTime.hxx"
 #include "../common/Localization.hxx"
 #include <algorithm>
+#include <cstddef>
+#include <iterator>
 #include <utility>
 
 namespace sf4e { namespace ui {
@@ -15,6 +17,9 @@ using netplay::tournament::Command;
 constexpr const char* ConductRefusal = "conduct_required";
 constexpr const char* WarningRefusal = "warning_pending";
 constexpr const char* CaseRefusal = "sanctioned";
+// The rows that answer a page: each is its page's one Ember button.
+constexpr const char* AcceptRow = "conduct-accept";
+constexpr const char* AcknowledgeRow = "case-acknowledge";
 // As long as a create or ticket is waited for.
 constexpr double AnswerSeconds = 65;
 
@@ -26,26 +31,21 @@ constexpr std::pair<const char*, const char*> ConductParts[] = {
     {"conduct.consequences", "conduct.consequences_detail"},
 };
 
-const char* TitleOf(Kind kind) {
-    switch (kind) {
-    case Kind::Warning: return "moderation.warning_title";
-    case Kind::Mute: return "moderation.mute_title";
-    case Kind::Timeout: return "moderation.timeout_title";
-    case Kind::Ban: return "moderation.ban_title";
-    }
-    return "moderation.title";
+// What a case's page says of its kind, in the enum's order: its heading, what
+// the case does to the player, and how heavily the page marks it.
+struct KindPage { Kind kind; const char* heading; const char* effect; ModerationNotice::Severity severity; };
+constexpr KindPage KindPages[] = {
+    {Kind::Warning, "moderation.warning_title", "moderation.warning_detail", ModerationNotice::Severity::Warning},
+    {Kind::Mute, "moderation.mute_title", "moderation.mute_detail", ModerationNotice::Severity::Notice},
+    {Kind::Timeout, "moderation.timeout_title", "moderation.timeout_detail", ModerationNotice::Severity::Barred},
+    {Kind::Ban, "moderation.ban_title", "moderation.ban_detail", ModerationNotice::Severity::Barred},
+};
+constexpr bool KindPagesInOrder() {
+    for (std::size_t i = 0; i < std::size(KindPages); ++i) if (static_cast<std::size_t>(KindPages[i].kind) != i) return false;
+    return true;
 }
-
-// What the case does to the player, beside its reason.
-const char* EffectOf(Kind kind) {
-    switch (kind) {
-    case Kind::Warning: return "moderation.warning_detail";
-    case Kind::Mute: return "moderation.mute_detail";
-    case Kind::Timeout: return "moderation.timeout_detail";
-    case Kind::Ban: return "moderation.ban_detail";
-    }
-    return "moderation.title";
-}
+static_assert(KindPagesInOrder(), "A case kind's page is not at its place in the table");
+const KindPage& PageOf(Kind kind) { return KindPages[static_cast<std::size_t>(kind)]; }
 
 // The case a refusal stands for: the warning it waits on, else what keeps the
 // player out, else the mute that keeps them from creating.
@@ -122,39 +122,58 @@ bool ModerationGate::TakeSaid(std::string& text) {
 }
 
 std::vector<MenuEntry> ModerationGate::Rows(const std::string& screen, std::string& title) const {
-    std::vector<MenuEntry> rows;
     if (screen == ConductScreen) {
         title = loc::T("conduct.title");
-        rows.push_back(InfoRow("conduct-intro", loc::T("conduct.intro"), {}, loc::T("conduct.intro_detail")));
-        for (const auto& part : ConductParts) rows.push_back(InfoRow(std::string("conduct-") + part.first, loc::T(part.first), {}, loc::T(part.second)));
-        rows.push_back(ConfirmRow("conduct-accept", loc::T("conduct.accept"), loc::T("conduct.accept_detail"), step_ == Step::Conduct));
-        rows.push_back(Row("conduct-later", loc::T("conduct.later"), loc::T("conduct.later_detail")));
-        return rows;
+        return {ConfirmRow(AcceptRow, loc::T("conduct.accept"), loc::T("conduct.accept_detail"), step_ == Step::Conduct),
+            Row("conduct-later", loc::T("conduct.later"), loc::T("conduct.later_detail"))};
     }
-    title = loc::T(TitleOf(case_.kind));
-    auto reason = InfoRow("case-reason", loc::T("moderation.reason"), {}, case_.reason);
-    reason.detailText = DetailText::Chat;
-    rows.push_back(std::move(reason));
-    rows.push_back(InfoRow("case-effect", loc::T(TitleOf(case_.kind)), {}, loc::T(EffectOf(case_.kind))));
-    if (case_.kind != Kind::Warning) {
-        const std::string ends = case_.until ? LocalTime(case_.until) : std::string(loc::T("moderation.never_ends"));
-        rows.push_back(InfoRow("case-ends", loc::T("moderation.ends"), ends, loc::T("moderation.ends_detail")));
-    }
-    rows.push_back(InfoRow("case-appeal", loc::T("moderation.appeal"), {}, loc::T("moderation.appeal_detail")));
-    if (case_.kind == Kind::Warning)
-        rows.push_back(ConfirmRow("case-acknowledge", loc::T("moderation.acknowledge"), loc::T("moderation.acknowledge_detail"), step_ == Step::Case));
-    rows.push_back(Row("case-back", loc::T("common.back"), loc::T(case_.kind == Kind::Warning ? "moderation.later_detail" : "moderation.back_detail")));
+    title = loc::T("moderation.title");
+    std::vector<MenuEntry> rows;
+    const bool warning = case_.kind == Kind::Warning;
+    if (warning) rows.push_back(ConfirmRow(AcknowledgeRow, loc::T("moderation.acknowledge"), loc::T("moderation.acknowledge_detail"), step_ == Step::Case));
+    rows.push_back(Row("case-back", loc::T("common.back"), loc::T(warning ? "moderation.later_detail" : "moderation.back_detail")));
     return rows;
 }
 
+ModerationNotice ModerationGate::Notice(const std::string& screen) const {
+    return screen == ConductScreen ? ConductNotice() : CaseNotice(case_);
+}
+
+ModerationNotice ModerationGate::ConductNotice() {
+    ModerationNotice notice;
+    notice.heading = loc::T("conduct.intro");
+    notice.lead = loc::T("conduct.intro_detail");
+    for (const auto& part : ConductParts) notice.parts.push_back({loc::T(part.first), loc::T(part.second)});
+    notice.primary = AcceptRow;
+    return notice;
+}
+
+ModerationNotice ModerationGate::CaseNotice(const netplay::moderation::Case& shown) {
+    const KindPage& page = PageOf(shown.kind);
+    const bool warning = shown.kind == Kind::Warning;
+    ModerationNotice notice;
+    notice.severity = page.severity;
+    notice.heading = loc::T(page.heading);
+    notice.lead = loc::T(page.effect);
+    if (!shown.reason.empty()) notice.reason = ModerationNotice::Part{loc::T("moderation.reason"), shown.reason};
+    // A warning stands until it is acknowledged; any other case ends at a time, told in this PC's, or at none.
+    if (!warning) {
+        notice.ends = shown.until ? ModerationNotice::Fact{loc::T("moderation.ends"), LocalTime(shown.until), loc::T("moderation.ends_detail")} :
+            ModerationNotice::Fact{loc::T("moderation.ends"), loc::T("moderation.never_ends"), {}};
+    }
+    notice.appeal = ModerationNotice::Part{loc::T("moderation.appeal"), loc::T("moderation.appeal_detail")};
+    if (warning) notice.primary = AcknowledgeRow;
+    return notice;
+}
+
 bool ModerationGate::Activate(const MenuAction& a, MenuNavigation& nav) {
-    if (a.id == "conduct-accept" || a.id == "case-acknowledge") {
-        if (step_ == Step::Conduct || step_ == Step::Case) step_ = a.id == "conduct-accept" ? Step::Accepting : Step::Acknowledging;
+    if (a.id == AcceptRow || a.id == AcknowledgeRow) {
+        if (step_ == Step::Conduct || step_ == Step::Case) step_ = a.id == AcceptRow ? Step::Accepting : Step::Acknowledging;
         nav.Return();
         return true;
     }
     if (a.id == "conduct-later" || a.id == "case-back") { Reset(); nav.Return(); return true; }
-    return a.id.compare(0, 8, "conduct-") == 0 || a.id.compare(0, 5, "case-") == 0;
+    return false;
 }
 
 bool ModerationGate::Status(std::string& status) const {
