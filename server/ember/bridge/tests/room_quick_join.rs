@@ -254,3 +254,27 @@ async fn more_classes_than_members_leave_the_room_listed_as_it_would_be_without_
     assert!(room.get("classes").is_none(), "{room}");
     assert_eq!(room["host_name"], "Kate");
 }
+
+#[tokio::test]
+async fn a_report_without_details_after_members_leave_keeps_the_room_listed() {
+    let (bridge, fake) = start_showing_classes().await;
+    let room_id = room_saying(
+        &bridge,
+        &fake,
+        json!({ "classes": [1, 2, 3], "fighters": [4, 5, 6], "host_name": "Player 1",
+            "waiting": [{ "class": 2 }, { "class": 3 }] }),
+    )
+    .await;
+    // Two members leave, and the next report carries no details at all.
+    report(&fake, &room_id, 1, 0, &[]);
+    report_details(&fake, &room_id, Json_::Null);
+    ember_bridge::poll_rooms(bridge.state()).await;
+    let sam = player(&bridge, 2).await;
+    let room = &raw_listing(&bridge, &sam, "?detail=1").await["rooms"][0];
+    assert_eq!(room["members"], 1, "{room}");
+    assert_eq!(room["host_name"], "Player 1", "{room}");
+    for list in ["classes", "fighters", "waiting"] {
+        let kept = room.get(list).and_then(Json_::as_array).map_or(0, Vec::len);
+        assert!(kept <= 1, "{list} outlived the members: {room}");
+    }
+}

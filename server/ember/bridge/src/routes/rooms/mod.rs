@@ -401,11 +401,39 @@ impl Room {
         Ok(summary)
     }
 
+    /// Drops each list that is longer than the members stored: the fighters,
+    /// the classes and the waiting players are judged against the count of the
+    /// report that said them, and a later report that says fewer members
+    /// without saying them again must not leave them standing, or the
+    /// listing's details would no longer hold together (`listing`).
+    fn fit_to_members(&mut self) {
+        let members = usize::from(self.members);
+        if self.fighters.as_ref().is_some_and(|list| list.len() > members) {
+            self.fighters = None;
+        }
+        if self
+            .quick_join
+            .classes
+            .as_ref()
+            .is_some_and(|list| list.len() > members)
+        {
+            self.quick_join.classes = None;
+        }
+        if self
+            .quick_join
+            .waiting
+            .as_ref()
+            .is_some_and(|list| list.len() > members)
+        {
+            self.quick_join.waiting = None;
+        }
+    }
+
     /// The listing form a player asks for with `detail=1`: the summary and
     /// whatever the room host reported. A report that does not hold together
     /// is left out whole, and the room is listed as it would be without one.
     /// `quick_join` is the part of who is in the room that this listing shows;
-    /// the poll held both lists to the members it stored.
+    /// `fit_to_members` held it, and the fighters, to the members stored.
     fn listing(&self, quick_join: QuickJoin) -> Result<RoomSummary> {
         let mut summary = self.summary()?;
         let detailed = RoomSummary {
