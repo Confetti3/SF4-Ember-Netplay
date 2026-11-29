@@ -150,6 +150,7 @@ pub fn router(state: AppState) -> Router {
             post(moderation::close_room),
         )
         .route("/v1/moderation/players/{ember_id}", get(moderation::player))
+        .route(ember_protocol::moderation::LOG_PATH, get(moderation::log))
         .route(
             ember_protocol::skill::STANDING_PATH,
             get(ranking::standing).put(ranking::choose),

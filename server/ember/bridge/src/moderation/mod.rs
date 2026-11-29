@@ -11,8 +11,8 @@ use ember_protocol::{
     api::ErrorCode,
     discord,
     moderation::{
-        CONDUCT_VERSION, Case, CaseRecord, Kind, Lifted, MAX_DURATION_SECS, MIN_DURATION_SECS,
-        OpenCase, PlayerFile, ReasonCode, Standing,
+        ALREADY_LIFTED, CONDUCT_VERSION, Case, CaseRecord, Kind, Lifted, MAX_DURATION_SECS,
+        MIN_DURATION_SECS, OpenCase, PlayerFile, ReasonCode, Standing,
     },
     play::is_hex,
     rooms::{CONDUCT_REQUIRED, DISCORD_REQUIRED, DISCORD_TOO_NEW, SANCTIONED, WARNING_PENDING},
@@ -27,6 +27,7 @@ use crate::{
     routes::reason,
 };
 
+pub mod log;
 pub mod roles;
 pub mod words;
 
@@ -302,16 +303,17 @@ pub fn open(tx: &Transaction<'_>, case: &OpenCase, by: &str, now: u64) -> Result
         ),
         params![case.ember_id, number],
     )?;
+    let number = number as u64;
     audit(
         tx,
         now,
         ("moderator", by.to_owned()),
-        &format!("moderation.{}", case.kind.as_str()),
-        &case.ember_id,
+        &log::opened(case.kind),
+        &log::target(number),
         "ok",
         Some(&case.reason),
     )?;
-    Ok(number as u64)
+    Ok(number)
 }
 
 /// `ember_id` connected a Discord account: every case in force on either now
@@ -399,43 +401,54 @@ fn holds(tx: &Transaction<'_>, ember_id: &str, case: u64) -> Result<bool> {
     )?)
 }
 
-/// Ends case `case` early. Lifting a lifted case answers it again. No
-/// moderator lifts a case held by their own identifiers.
+/// Ends case `case` early. No moderator lifts a case held by their own
+/// identifiers, and a case lifted already says who lifted it and when
+/// (`ALREADY_LIFTED`): the first lift and its reason stand.
 pub fn lift(tx: &Transaction<'_>, case: u64, by: &Moderator, why: &str, now: u64) -> Result<()> {
     reason::check(why)?;
-    let lifted: Option<Option<u64>> = tx
+    let Some((lifted_by, lifted_at)) = tx
         .query_row(
-            "SELECT lifted_at FROM sanctions WHERE id = ?1",
+            "SELECT lifted_by, lifted_at FROM sanctions WHERE id = ?1",
             [case],
-            |row| row.get(0),
+            |row| {
+                Ok((
+                    row.get::<_, Option<String>>(0)?,
+                    row.get::<_, Option<u64>>(1)?,
+                ))
+            },
         )
-        .optional()?;
-    if lifted.is_some() && holds(tx, &by.ember_id, case)? {
+        .optional()?
+    else {
+        return Err(ApiFailure::not_found());
+    };
+    if holds(tx, &by.ember_id, case)? {
         return Err(ApiFailure::new(
             ErrorCode::Forbidden,
             "Moderators do not lift their own cases.",
         ));
     }
-    let by = &by.discord;
-    match lifted {
-        None => Err(ApiFailure::not_found()),
-        Some(Some(_)) => Ok(()),
-        Some(None) => {
-            tx.execute(
-                "UPDATE sanctions SET lifted_by = ?2, lifted_at = ?3, lift_reason = ?4 WHERE id = ?1",
-                params![case, by, now, why],
-            )?;
-            audit(
-                tx,
-                now,
-                ("moderator", by.to_owned()),
-                "moderation.lift",
-                &case.to_string(),
-                "ok",
-                Some(why),
-            )
-        }
+    if let Some(at) = lifted_at {
+        let lifted_by = lifted_by.ok_or_else(ApiFailure::unavailable)?;
+        return Err(
+            ApiFailure::new(ErrorCode::StaleRevision, "This case was lifted already.")
+                .detail("reason", ALREADY_LIFTED)
+                .detail("by", lifted_by)
+                .detail("at", at),
+        );
     }
+    tx.execute(
+        "UPDATE sanctions SET lifted_by = ?2, lifted_at = ?3, lift_reason = ?4 WHERE id = ?1",
+        params![case, by.discord, now, why],
+    )?;
+    audit(
+        tx,
+        now,
+        ("moderator", by.discord.clone()),
+        log::LIFT,
+        &log::target(case),
+        "ok",
+        Some(why),
+    )
 }
 
 /// The player `ember_id` read warning `case`, one of theirs not lifted.

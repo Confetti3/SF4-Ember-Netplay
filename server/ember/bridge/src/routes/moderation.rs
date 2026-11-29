@@ -9,7 +9,7 @@
 //! another moderator, and each makes at most `CHANGES_PER_WINDOW` changes a
 //! window; every change is audited with its reason.
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State, rejection::QueryRejection},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
@@ -17,6 +17,7 @@ use ember_protocol::{
     api::ErrorCode,
     moderation::{Because, CASES_PATH, ConductAccepted, ModeratedRooms, OpenCase, Opened},
 };
+use serde::Deserialize;
 
 use crate::{
     AppState, auth,
@@ -160,6 +161,31 @@ pub async fn close_room(
     };
     rooms::shut(&state, &supervisor, room_id, closer).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// `?before=` of `GET LOG_PATH`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LogQuery {
+    before: Option<u64>,
+}
+
+/// `GET LOG_PATH`: what moderators did, newest first (`moderation::log`).
+pub async fn log(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    query: std::result::Result<Query<LogQuery>, QueryRejection>,
+) -> Result<Response> {
+    looker(&state, &headers).await?;
+    let before = query
+        .ok()
+        .and_then(|Query(query)| query.before.map(i64::try_from).transpose().ok())
+        .ok_or_else(|| ApiFailure::invalid("before is an entry of the log."))?;
+    let page = state
+        .db
+        .read(move |tx| moderation::log::page(tx, before))
+        .await?;
+    Ok(ok(&page))
 }
 
 /// `GET player_path`: a player's file.

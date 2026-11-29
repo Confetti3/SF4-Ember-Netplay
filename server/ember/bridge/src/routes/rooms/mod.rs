@@ -763,7 +763,7 @@ impl Closer {
                 tx,
                 now,
                 ("moderator", by.clone()),
-                "moderation.close_room",
+                crate::moderation::log::CLOSE_ROOM,
                 room_id,
                 "ok",
                 Some(reason),

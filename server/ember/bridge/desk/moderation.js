@@ -62,6 +62,32 @@ function standingLines(standing) {
   return lines;
 }
 
+/** A length of time as moderators pick them: "1 hour", "3 days". */
+function span(seconds) {
+  const units = [[86400, "day"], [3600, "hour"], [60, "minute"]];
+  const [size, unit] = units.find(([size]) => seconds >= size && seconds % size === 0) || [1, "second"];
+  const count = seconds / size;
+  return count + " " + unit + (count === 1 ? "" : "s");
+}
+
+/** What one log entry did, and to whom, in a line: who did it is shown beside it. */
+function logLine(entry) {
+  const what = entry.what;
+  if (what.act === "closed_room") {
+    if (!what.name) return "closed room " + what.room_id;
+    return "closed room " + what.name + (what.creator ? " (owner " + what.creator + ")" : "");
+  }
+  const target = what.kind + " #" + what.case + " on " + what.ember_id;
+  if (what.act === "lifted") return "lifted " + target;
+  if (what.duration_secs) return "opened " + target + " for " + span(what.duration_secs);
+  return "opened " + target + (what.kind === "ban" ? ", permanent" : "");
+}
+
+/** The toast for a case another moderator lifted first. */
+function alreadyLifted(number, details) {
+  return "Case #" + number + " was lifted already, by " + details.by + " on " + when(details.at) + ".";
+}
+
 function errorText(error) {
   if (error && error.status === 429) return "Too many changes; wait a few minutes.";
   if (error && error.status === 403) return "Only a moderator signed in with Discord on /mod, or on a desk opened from Ember, can do that.";
@@ -107,7 +133,32 @@ function casesTakeEffect() {
 async function openModeration() {
   show("moderation");
   $("moderation-site-only").hidden = canChange();
-  await loadRooms();
+  await Promise.all([loadRooms(), loadLog()]);
+}
+
+/** The log's rows shown, newest first. */
+let logRows = [];
+
+/** The moderation log, newest first: a fresh first page, or the page
+ * before entry `before` added below the entries shown. */
+async function loadLog(before) {
+  let page = { entries: [] };
+  try {
+    page = await api("GET", "/v1/moderation/log" + (before ? "?before=" + before : ""));
+  } catch (error) {
+    toast(errorText(error));
+    return;
+  }
+  const rows = page.entries.map((entry) =>
+    el("div", { class: "card-row" },
+      el("div", {}, el("b", {}, entry.by), " " + logLine(entry)),
+      el("div", {}, entry.reason),
+      el("div", { class: "small" }, when(entry.at))));
+  logRows = (before ? logRows : []).concat(rows);
+  const more = page.next
+    ? el("button", { type: "button", class: "wd-btn", onclick: () => loadLog(page.next) }, "Older")
+    : null;
+  fill($("mod-log"), logRows.length ? logRows : el("p", { class: "note" }, "Moderators have done nothing yet."), more);
 }
 
 async function loadRooms() {
@@ -162,9 +213,9 @@ function renderFile(file, roomId) {
       record.until ? el("div", { class: "small" }, "until " + when(record.until))
         : record.kind === "ban" ? el("div", { class: "small" }, "permanent") : null,
       record.acknowledged_at ? el("div", { class: "small" }, "read " + when(record.acknowledged_at)) : null,
-      record.lifted ? el("div", { class: "small" }, "lifted by " + record.lifted.by + ": " + record.lifted.reason) : null,
+      record.lifted ? el("div", { class: "small" }, "lifted by " + record.lifted.by + " · " + when(record.lifted.at) + ": " + record.lifted.reason) : null,
       force ? el("div", { class: "wd-row" }, el("button", { type: "button", class: "wd-btn", disabled: !canChange(),
-        onclick: () => askReason("Lift case #" + record.case, "Why it is lifted", (reason) => api("POST", "/v1/moderation/cases/" + record.case + "/lift", { reason }).then(() => { toast("Case lifted.", true); lookUp(file.ember_id, roomId); })) }, "Lift")) : null);
+        onclick: () => askReason("Lift case #" + record.case, "Why it is lifted", (reason) => liftCase(record.case, reason).then(() => lookUp(file.ember_id, roomId))) }, "Lift")) : null);
   };
   fill($("mod-player"), [
     el("div", { class: "wd-card" },
@@ -192,6 +243,18 @@ async function sending(button, work) {
     await work();
   } finally {
     button.disabled = false;
+  }
+}
+
+/** Lifts case `number`. One another moderator lifted first is not an error
+ * to fix in the dialog: the toast says who lifted it and when. */
+async function liftCase(number, reason) {
+  try {
+    await api("POST", "/v1/moderation/cases/" + number + "/lift", { reason });
+    toast("Case lifted.", true);
+  } catch (error) {
+    if (error.reason !== "already_lifted") throw error;
+    toast(alreadyLifted(number, error.details));
   }
 }
 
@@ -281,11 +344,11 @@ async function askReason(title, label, act) {
 function wireModeration() {
   $("moderation-open").addEventListener("click", openModeration);
   $("moderation-back").addEventListener("click", () => home());
-  $("mod-refresh").addEventListener("click", loadRooms);
+  $("mod-refresh").addEventListener("click", () => Promise.all([loadRooms(), loadLog()]));
   $("mod-player-form").addEventListener("submit", (e) => { e.preventDefault(); lookUp($("mod-player-id").value); });
 }
 
 // Node's test runner loads this file too (desk/test); a browser has no module.
 if (typeof module !== "undefined") {
-  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile };
+  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile, span, logLine, alreadyLifted, liftCase, loadLog };
 }

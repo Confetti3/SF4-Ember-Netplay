@@ -264,3 +264,49 @@ impl Desk {
         read(request.send().await.unwrap()).await
     }
 }
+
+/// A case of `kind` on `ember_id` as a desk dialog sends it, lasting
+/// `duration_secs` when given.
+pub fn case(kind: &str, ember_id: &str, duration_secs: Option<u64>) -> Json {
+    let mut case = json!({ "kind": kind, "ember_id": ember_id, "reason_code": "hate",
+                           "reason": format!("{kind} for a hateful room name") });
+    if let Some(secs) = duration_secs {
+        case["duration_secs"] = json!(secs);
+    }
+    case
+}
+
+/// One row of the bridge's audit log.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Audited {
+    pub actor_class: String,
+    pub actor_id: String,
+    pub action: String,
+    pub target: String,
+    pub reason: Option<String>,
+}
+
+/// The audit rows of moderation's actions, oldest first.
+pub async fn audited(bridge: &Bridge) -> Vec<Audited> {
+    bridge
+        .state()
+        .db
+        .read(|tx| {
+            let mut statement = tx.prepare(
+                "SELECT actor_class, actor_id, action, target, reason FROM audit_entries
+                 WHERE action LIKE 'moderation.%' ORDER BY id",
+            )?;
+            let rows = statement.query_map([], |row| {
+                Ok(Audited {
+                    actor_class: row.get(0)?,
+                    actor_id: row.get(1)?,
+                    action: row.get(2)?,
+                    target: row.get(3)?,
+                    reason: row.get(4)?,
+                })
+            })?;
+            Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        })
+        .await
+        .unwrap()
+}

@@ -1,6 +1,6 @@
 use ember_protocol::{
     api::ErrorCode,
-    moderation::{CONDUCT_VERSION, Kind, OpenCase, ReasonCode},
+    moderation::{ALREADY_LIFTED, CONDUCT_VERSION, Kind, OpenCase, ReasonCode},
 };
 use rusqlite::{Transaction, params};
 
@@ -149,7 +149,7 @@ async fn a_ban_outranks_a_longer_timeout() {
 }
 
 /// A case that ran out or was lifted is no longer in force; lifting it
-/// again answers the same.
+/// again says who lifted it first, and when.
 #[tokio::test]
 async fn expired_and_lifted_cases_are_out_of_force() {
     with_db(|tx| {
@@ -165,13 +165,11 @@ async fn expired_and_lifted_cases_are_out_of_force() {
             "Opened on the wrong player.",
             NOW + 1,
         )?;
-        lift(
-            tx,
-            mute,
-            &moderator(),
-            "Opened on the wrong player.",
-            NOW + 2,
-        )?;
+        let again = lift(tx, mute, &moderator(), "Again.", NOW + 2).unwrap_err();
+        assert_eq!(again.code, ErrorCode::StaleRevision);
+        assert_eq!(again.details["reason"], ALREADY_LIFTED);
+        assert_eq!(again.details["by"], moderator().discord);
+        assert_eq!(again.details["at"], NOW + 1);
         // The lifted mute is gone, and the timeout ran out at NOW + 60.
         assert_eq!(standing(tx, "first", NOW + 60)?, Default::default());
         assert_eq!(
