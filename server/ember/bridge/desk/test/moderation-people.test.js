@@ -3,6 +3,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const people = require("../moderation-people.js");
+const mod = require("../moderation.js");
+const sets = require("../sets.js");
 
 test("a player is called by their card name, then their Discord name, then their Ember ID", () => {
   assert.equal(people.personName({ ember_id: "emb1q", name: "Player 1", discord_name: "player1" }), "Player 1");
@@ -14,6 +16,27 @@ test("the lines under a name say the Ember ID once and the Discord account", () 
   assert.deepEqual(people.personLines({ ember_id: "emb1q", name: "Player 1", discord: "17", discord_name: "player1" }),
     ["emb1q", "Discord player1 (17)"]);
   assert.deepEqual(people.personLines({ ember_id: "emb1q" }), ["No Discord account connected"]);
+});
+
+/** Enough of a browser element for the desk's `el`. */
+class FakeNode {
+  constructor(tag) { Object.assign(this, { tag, attributes: {}, children: [] }); }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  addEventListener() {}
+  append(...nodes) { this.children.push(...nodes); }
+}
+const text = (node) => (node.children || []).map((child) => (typeof child === "string" ? child : text(child))).join("");
+const links = (node) => (node.tag === "a" ? [node] : (node.children || []).flatMap((child) => (typeof child === "string" ? [] : links(child))));
+
+test("a player in a list shows the Steam account they proved, linked to its profile in a new tab", () => {
+  Object.assign(globalThis, { document: { createElement: (tag) => new FakeNode(tag) }, el: sets.el, steamLine: mod.steamLine });
+  const row = people.personRow({ ember_id: "emb1q", name: "Player 1", steam: "76561197960265730", in_force: false });
+  const [link] = links(row);
+  assert.equal(text(link), "Steam 76561197960265730");
+  assert.equal(link.attributes.href, "https://steamcommunity.com/profiles/76561197960265730");
+  assert.equal(link.attributes.target, "_blank");
+  assert.equal(link.attributes.rel, "noopener noreferrer");
+  assert.equal(links(people.personRow({ ember_id: "emb1q", in_force: false })).length, 0);
 });
 
 test("reasons are listed with how often each was given", () => {
