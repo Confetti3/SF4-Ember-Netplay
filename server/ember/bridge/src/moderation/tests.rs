@@ -4,7 +4,9 @@ use ember_protocol::{
 };
 use rusqlite::{Transaction, params};
 
-use super::{Door, accept_conduct, acknowledge, admit, carry, file, lift, open, standing};
+use super::{
+    Door, Moderator, accept_conduct, acknowledge, admit, carry, file, lift, open, standing,
+};
 use crate::{Db, config::PublicDoor, error::ApiFailure};
 
 /// 2033, well after every Discord account below was made.
@@ -54,6 +56,14 @@ fn opened(tx: &Transaction<'_>, kind: Kind, ember_id: &str, duration_secs: Optio
     open(tx, &case(kind, ember_id, duration_secs), "moderator1", NOW).unwrap()
 }
 
+/// A moderator with no case of their own.
+fn moderator() -> Moderator {
+    Moderator {
+        ember_id: "moderator2".into(),
+        discord: "175928847299117002".into(),
+    }
+}
+
 fn reason(failure: ApiFailure) -> String {
     failure.details["reason"].as_str().unwrap().to_owned()
 }
@@ -69,7 +79,10 @@ async fn a_case_follows_the_discord_account_to_a_new_ember_id() {
         tx.execute("DELETE FROM discord_accounts", [])?;
         player(tx, "second", Some(OLD_DISCORD));
         let barred = standing(tx, "second", NOW)?.barred.unwrap();
-        assert_eq!((barred.case, barred.kind, barred.until), (number, Kind::Ban, None));
+        assert_eq!(
+            (barred.case, barred.kind, barred.until),
+            (number, Kind::Ban, None)
+        );
         // The first Ember ID keeps it too, without the Discord account.
         assert_eq!(standing(tx, "first", NOW)?.barred.unwrap().case, number);
         acknowledge(tx, "second", warning, NOW)?;
@@ -97,7 +110,11 @@ async fn a_case_in_force_lands_on_a_discord_account_connected_later() {
         tx.execute("DELETE FROM discord_accounts", [])?;
         player(tx, "second", Some(OLD_DISCORD));
         assert_eq!(standing(tx, "second", later)?.barred.unwrap().case, ban);
-        let cases: Vec<u64> = file(tx, "second", later)?.cases.iter().map(|case| case.case).collect();
+        let cases: Vec<u64> = file(tx, "second", later)?
+            .cases
+            .iter()
+            .map(|case| case.case)
+            .collect();
         assert_eq!(cases, [ban]);
         assert!(!cases.contains(&ended));
 
@@ -141,12 +158,26 @@ async fn expired_and_lifted_cases_are_out_of_force() {
         let mute = opened(tx, Kind::Mute, "first", Some(DAY));
         assert!(standing(tx, "first", NOW + 59)?.barred.is_some());
         assert!(standing(tx, "first", NOW + 60)?.barred.is_none());
-        lift(tx, mute, "moderator2", "Opened on the wrong player.", NOW + 1)?;
-        lift(tx, mute, "moderator2", "Opened on the wrong player.", NOW + 2)?;
+        lift(
+            tx,
+            mute,
+            &moderator(),
+            "Opened on the wrong player.",
+            NOW + 1,
+        )?;
+        lift(
+            tx,
+            mute,
+            &moderator(),
+            "Opened on the wrong player.",
+            NOW + 2,
+        )?;
         // The lifted mute is gone, and the timeout ran out at NOW + 60.
         assert_eq!(standing(tx, "first", NOW + 60)?, Default::default());
         assert_eq!(
-            lift(tx, mute + 1, "moderator2", "No such case.", NOW).unwrap_err().code,
+            lift(tx, mute + 1, &moderator(), "No such case.", NOW)
+                .unwrap_err()
+                .code,
             ErrorCode::NotFound
         );
         Ok(())
@@ -165,7 +196,9 @@ async fn a_warning_holds_until_acknowledged() {
         let mute = opened(tx, Kind::Mute, "first", Some(DAY));
         assert_eq!(standing(tx, "first", NOW)?.warning.unwrap().case, warning);
         let not_found = |failure: ApiFailure| failure.code == ErrorCode::NotFound;
-        assert!(not_found(acknowledge(tx, "second", warning, NOW).unwrap_err()));
+        assert!(not_found(
+            acknowledge(tx, "second", warning, NOW).unwrap_err()
+        ));
         assert!(not_found(acknowledge(tx, "first", mute, NOW).unwrap_err()));
         acknowledge(tx, "first", warning, NOW)?;
         acknowledge(tx, "first", warning, NOW + 1)?;
@@ -243,10 +276,47 @@ async fn a_case_keeps_to_its_kind() {
     with_db(|tx| {
         player(tx, "first", None);
         let refused = |case: OpenCase| open(tx, &case, "moderator1", NOW).unwrap_err().code;
-        assert_eq!(refused(case(Kind::Warning, "first", Some(DAY))), ErrorCode::InvalidRequest);
-        assert_eq!(refused(case(Kind::Mute, "first", None)), ErrorCode::InvalidRequest);
-        assert_eq!(refused(case(Kind::Timeout, "first", Some(59))), ErrorCode::InvalidRequest);
-        assert_eq!(refused(case(Kind::Ban, "nobody", None)), ErrorCode::NotFound);
+        assert_eq!(
+            refused(case(Kind::Warning, "first", Some(DAY))),
+            ErrorCode::InvalidRequest
+        );
+        assert_eq!(
+            refused(case(Kind::Mute, "first", None)),
+            ErrorCode::InvalidRequest
+        );
+        assert_eq!(
+            refused(case(Kind::Timeout, "first", Some(59))),
+            ErrorCode::InvalidRequest
+        );
+        assert_eq!(
+            refused(case(Kind::Ban, "nobody", None)),
+            ErrorCode::NotFound
+        );
+        Ok(())
+    })
+    .await;
+}
+
+/// A moderator lifts no case held by their Ember ID or by the Discord
+/// account connected to it, whichever Ember ID the case was opened on.
+#[tokio::test]
+async fn a_moderator_lifts_no_case_of_their_own() {
+    with_db(|tx| {
+        player(tx, "first", Some(OLD_DISCORD));
+        let ban = opened(tx, Kind::Ban, "first", None);
+        tx.execute("DELETE FROM discord_accounts", [])?;
+        player(tx, "second", Some(OLD_DISCORD));
+        for ember_id in ["first", "second"] {
+            let own = Moderator {
+                ember_id: ember_id.into(),
+                discord: OLD_DISCORD.into(),
+            };
+            let refused = lift(tx, ban, &own, "My own ban.", NOW).unwrap_err();
+            assert_eq!(refused.code, ErrorCode::Forbidden, "{ember_id}");
+        }
+        assert_eq!(standing(tx, "first", NOW)?.barred.unwrap().case, ban);
+        lift(tx, ban, &moderator(), "Opened on the wrong player.", NOW)?;
+        assert!(standing(tx, "first", NOW)?.barred.is_none());
         Ok(())
     })
     .await;

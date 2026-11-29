@@ -183,3 +183,28 @@ async fn a_room_renamed_to_a_refused_word_keeps_its_name() {
         (json!("Late casuals"), json!("Late casuals"))
     );
 }
+
+// A player banned before they held the role keeps the ban when they sign in
+// as a moderator: only another moderator lifts it.
+#[tokio::test]
+async fn a_moderator_cannot_lift_their_own_case() {
+    let (bridge, _supervisor, _guild) = start().await;
+    let moderator = member(&bridge, 1, MODERATOR).await;
+    member(&bridge, 2, OTHER_MODERATOR).await;
+    let own_id = moderator.id().as_str().to_owned();
+    seed::ban(bridge.state(), &own_id).await;
+    let lifting = json!({ "reason": "Not me" });
+
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let (_, file) = desk.get(&bridge, &player_path(&own_id)).await;
+    let case = file["cases"][0]["case"].as_u64().unwrap();
+    let (status, refused) = desk.post(&bridge, &lift_path(case), lifting.clone()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    let (_, file) = desk.get(&bridge, &player_path(&own_id)).await;
+    assert_eq!(file["cases"][0]["in_force"], true);
+    assert_eq!(file["standing"]["barred"]["case"], case);
+
+    let other = Desk::on_mod(&bridge, OTHER_MODERATOR).await;
+    let (status, lifted) = other.post(&bridge, &lift_path(case), lifting).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{lifted}");
+}

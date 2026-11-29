@@ -125,7 +125,10 @@ pub enum Door {
 /// players (`rooms.door`). Without that a case would be recorded and do
 /// nothing, so none is opened.
 pub fn cases_take_effect(config: &Config) -> bool {
-    config.rooms.as_ref().is_some_and(|rooms| rooms.door.is_some())
+    config
+        .rooms
+        .as_ref()
+        .is_some_and(|rooms| rooms.door.is_some())
 }
 
 /// Lets `ember_id` through `door` of public rooms, or refuses them with the
@@ -144,8 +147,11 @@ pub fn admit(
     };
     let standing = standing(tx, ember_id, now)?;
     if !standing.conduct_accepted() {
-        return Err(refusal(CONDUCT_REQUIRED, "Accept the code of conduct to play in public rooms.")
-            .detail("version", CONDUCT_VERSION));
+        return Err(refusal(
+            CONDUCT_REQUIRED,
+            "Accept the code of conduct to play in public rooms.",
+        )
+        .detail("version", CONDUCT_VERSION));
     }
     if let Some(days) = checks.discord_min_age_days {
         let Some(discord) = discord_of(tx, ember_id)? else {
@@ -172,7 +178,11 @@ pub fn admit(
     match held {
         None => Ok(()),
         Some(case) => {
-            let reason = if case.kind == Kind::Warning { WARNING_PENDING } else { SANCTIONED };
+            let reason = if case.kind == Kind::Warning {
+                WARNING_PENDING
+            } else {
+                SANCTIONED
+            };
             let mut failure = refusal(reason, "A moderator's case keeps you out of public rooms.")
                 .detail("case", case.case)
                 .detail("kind", case.kind.as_str())
@@ -299,7 +309,11 @@ fn known(tx: &Transaction<'_>, ember_id: &str) -> Result<()> {
         [ember_id],
         |row| row.get(0),
     )?;
-    if known { Ok(()) } else { Err(ApiFailure::not_found()) }
+    if known {
+        Ok(())
+    } else {
+        Err(ApiFailure::not_found())
+    }
 }
 
 /// What moderators know of `ember_id`.
@@ -341,8 +355,25 @@ pub fn file(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<PlayerFile
     })
 }
 
-/// Ends case `case` early. Lifting a lifted case answers it again.
-pub fn lift(tx: &Transaction<'_>, case: u64, by: &str, why: &str, now: u64) -> Result<()> {
+/// A moderator acting now: their Ember ID, and the Discord account whose
+/// role makes them one, which every case and audit row names.
+pub struct Moderator {
+    pub ember_id: String,
+    pub discord: String,
+}
+
+/// Whether case `case` is held by any identifier of `ember_id`.
+fn holds(tx: &Transaction<'_>, ember_id: &str, case: u64) -> Result<bool> {
+    Ok(tx.query_row(
+        &format!("{MINE} SELECT ?2 IN ({HELD})"),
+        params![ember_id, case],
+        |row| row.get(0),
+    )?)
+}
+
+/// Ends case `case` early. Lifting a lifted case answers it again. No
+/// moderator lifts a case held by their own identifiers.
+pub fn lift(tx: &Transaction<'_>, case: u64, by: &Moderator, why: &str, now: u64) -> Result<()> {
     reason::check(why)?;
     let lifted: Option<Option<u64>> = tx
         .query_row(
@@ -351,6 +382,13 @@ pub fn lift(tx: &Transaction<'_>, case: u64, by: &str, why: &str, now: u64) -> R
             |row| row.get(0),
         )
         .optional()?;
+    if lifted.is_some() && holds(tx, &by.ember_id, case)? {
+        return Err(ApiFailure::new(
+            ErrorCode::Forbidden,
+            "Moderators do not lift their own cases.",
+        ));
+    }
+    let by = &by.discord;
     match lifted {
         None => Err(ApiFailure::not_found()),
         Some(Some(_)) => Ok(()),

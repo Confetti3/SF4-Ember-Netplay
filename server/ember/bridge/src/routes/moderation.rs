@@ -22,7 +22,7 @@ use crate::{
     AppState, auth,
     error::{ApiFailure, Result},
     http::{Body, GENERAL_BODY, bearer, json, ok},
-    moderation::{self, roles},
+    moderation::{self, Moderator, roles},
     routes::{organizer::reader, play::playing, reason, rooms},
 };
 
@@ -33,7 +33,11 @@ const CHANGE_WINDOW_SECS: u64 = 10 * 60;
 /// `GET STANDING_PATH`: the session player's cases in force and the code of
 /// conduct they accepted.
 pub async fn standing(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
-    let ember_id = playing(&state, &headers).await?.ember_id.as_str().to_owned();
+    let ember_id = playing(&state, &headers)
+        .await?
+        .ember_id
+        .as_str()
+        .to_owned();
     let now = state.now();
     let standing = state
         .db
@@ -48,7 +52,11 @@ pub async fn accept_conduct(
     headers: HeaderMap,
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
-    let ember_id = playing(&state, &headers).await?.ember_id.as_str().to_owned();
+    let ember_id = playing(&state, &headers)
+        .await?
+        .ember_id
+        .as_str()
+        .to_owned();
     let accepted: ConductAccepted = body.parse()?;
     let now = state.now();
     state
@@ -64,7 +72,11 @@ pub async fn acknowledge(
     headers: HeaderMap,
     Path(case): Path<u64>,
 ) -> Result<Response> {
-    let ember_id = playing(&state, &headers).await?.ember_id.as_str().to_owned();
+    let ember_id = playing(&state, &headers)
+        .await?
+        .ember_id
+        .as_str()
+        .to_owned();
     let now = state.now();
     state
         .db
@@ -79,7 +91,7 @@ pub async fn open_case(
     headers: HeaderMap,
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
-    let by = changer(&state, &headers).await?;
+    let by = changer(&state, &headers).await?.discord;
     if !moderation::cases_take_effect(&state.config) {
         return Err(ApiFailure::invalid(
             "This bridge's public rooms let every player in, so a case would not take effect.",
@@ -132,7 +144,7 @@ pub async fn close_room(
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
     let supervisor = rooms::supervisor(&state)?;
-    let by = changer(&state, &headers).await?;
+    let by = changer(&state, &headers).await?.discord;
     let because: Because = body.parse()?;
     reason::check(&because.reason)?;
     let closer = rooms::Closer::Moderator {
@@ -164,10 +176,9 @@ async fn looker(state: &AppState, headers: &HeaderMap) -> Result<String> {
     moderator(state, ember_id).await
 }
 
-/// The Discord account of a moderator changing something, from a web desk
-/// session that proved them (`Desk::may_moderate`), within their changes
-/// for the window.
-async fn changer(state: &AppState, headers: &HeaderMap) -> Result<String> {
+/// A moderator changing something, from a web desk session that proved them
+/// (`Desk::may_moderate`), within their changes for the window.
+async fn changer(state: &AppState, headers: &HeaderMap) -> Result<Moderator> {
     if bearer(headers).is_some() {
         return Err(ApiFailure::forbidden());
     }
@@ -177,7 +188,7 @@ async fn changer(state: &AppState, headers: &HeaderMap) -> Result<String> {
     if !desk.csrf_ok(headers) || !desk.may_moderate() {
         return Err(ApiFailure::forbidden());
     }
-    let discord = moderator(state, desk.ember_id).await?;
+    let discord = moderator(state, desk.ember_id.clone()).await?;
     state
         .rate
         .check(
@@ -187,7 +198,10 @@ async fn changer(state: &AppState, headers: &HeaderMap) -> Result<String> {
             state.now(),
         )
         .map_err(ApiFailure::rate_limited)?;
-    Ok(discord)
+    Ok(Moderator {
+        ember_id: desk.ember_id,
+        discord,
+    })
 }
 
 /// The Discord account of `ember_id` when it moderates now.
