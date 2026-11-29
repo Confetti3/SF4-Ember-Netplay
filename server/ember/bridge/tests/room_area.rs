@@ -29,12 +29,12 @@ async fn a_room_is_listed_with_its_creators_area_beside_its_relay() {
         "{capabilities}"
     );
     let body = json!({ "name": "Montevideo nights", "capacity": 4, "build_id": BUILD,
-        "region": "use1", "area": "player2" });
+        "region": "use1", "area": "sam" });
     let (status, room) = create_room_with(&bridge, &player1, "198.51.100.1", body).await;
     assert_eq!(status, StatusCode::CREATED, "{room}");
     assert_eq!(
         (&room["area"], &room["region"]),
-        (&json!("player2"), &json!("use1"))
+        (&json!("sam"), &json!("use1"))
     );
     let placed = room["room_id"].as_str().unwrap().to_owned();
     // A creator who hid their area, or a build from before areas, gives none.
@@ -51,7 +51,7 @@ async fn a_room_is_listed_with_its_creators_area_beside_its_relay() {
         let rooms = listing(&bridge, &lee, query).await;
         assert_eq!(
             area_of(&rooms, &placed),
-            (Some("player2".into()), "use1".into()),
+            (Some("sam".into()), "use1".into()),
             "{query}"
         );
         assert_eq!(area_of(&rooms, &hidden), (None, "use1".into()), "{query}");
@@ -67,12 +67,12 @@ async fn a_room_is_listed_with_its_creators_area_beside_its_relay() {
             .unwrap()
             .clone()
     };
-    assert_eq!(raw(&placed)["area"], "player2");
+    assert_eq!(raw(&placed)["area"], "sam");
     assert!(raw(&hidden).get("area").is_none(), "{}", raw(&hidden));
     // A ticket's room says it too.
     let (status, admission) = ticket(&bridge, &lee, "198.51.100.3", &placed, BUILD).await;
     assert_eq!(status, StatusCode::CREATED, "{admission}");
-    assert_eq!(admission["room"]["area"], "player2");
+    assert_eq!(admission["room"]["area"], "sam");
 }
 
 #[tokio::test]
@@ -82,7 +82,7 @@ async fn an_area_that_is_not_one_of_the_areas_is_refused() {
     for area in [
         json!(""),
         json!("use1"),
-        json!("PLAYER2"),
+        json!("SAM"),
         json!("na-w"),
         json!(3),
     ] {
