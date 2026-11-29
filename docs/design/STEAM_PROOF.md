@@ -49,14 +49,21 @@ The ownership ticket's version and its time made are not checked either; the sig
 - That the sender is the account's owner. The ownership ticket is the same bytes for its 21 days and is not
   bound to an Ember ID, so whoever holds a copy can present it. It only travels from the game to its helper on
   the same PC and from there to the bridge over TLS, and the bridge does not keep it. A copied ticket gets
-  someone through a door their own ticket would also open; the harm is that a case opened on them lands on
-  the account they borrowed.
+  someone through a door their own ticket would also open. The harm is in what a proof does to cases, at
+  once: every case in force on the sender's identifiers lands on the account, and every case in force on
+  the account lands on the sender's Ember ID. So someone presenting a copied ticket puts their existing
+  cases on the account's owner, and through the account on the owner's other Ember IDs; while such a case
+  holds, a moderator who owns that account cannot lift it themselves. Both directions are kept on purpose:
+  a player banned before they ever proved an account must not shed the ban by proving it under a new
+  Ember ID.
+- Open: whether the game's own online play hands session tickets to other players has not been checked.
+  If it does, copies are easy to come by.
 - The account's age. A ban costs a new account that owns the game, not a wait.
 - Whether the game is borrowed through Steam Families: the ticket names the borrower's account.
 
 ## The bridge
 
-- `POST /v1/steam/proof` (`steam::Proof`, the ticket in base64), from the session player. Answered with
+- `POST /v1/steam/proof` (`steam::Proof`, the ticket in unpadded base64url), from the session player. Answered with
   `steam::SteamAccount`. The bridge keeps the account's ID, the app, when it was proved and when the ticket
   lapses (`steam_accounts`), never the ticket, and logs nothing of it. One Steam account for each Ember ID,
   the latest proof; one Steam account may be several Ember IDs' (a reinstall makes a new Ember ID). A

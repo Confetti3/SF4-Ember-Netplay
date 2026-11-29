@@ -126,6 +126,15 @@ null}`; for the code of conduct alone, both. A bridge whose door takes a Steam
 account lists `steam.proof`, and a game that knows Steam proof sends its
 ticket there by itself.
 
+Two things to weigh when moving to it:
+
+- A game build from before Steam proof does not know `account_required`. With
+  the default door, a player of such a build who has no Discord account sees
+  the game's general "not allowed" text instead of being told to connect one.
+  Keep `"steam": false` while such builds are served, or accept that.
+- A bridge binary from before Steam proof does not start on a `bridge.json`
+  whose door has a `steam` key. Take the key out before going back to one.
+
 Example `builds` entry, which setup.sh writes for you:
 
 ```json
