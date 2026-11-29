@@ -6,168 +6,16 @@
 mod common;
 
 use common::{
-    Bridge, Player,
+    moderation::{Desk, MODERATOR, OTHER_MODERATOR, PLAYER, member, sign_in_on_mod, start},
     public_rooms::{self, create_room, open_room, reason},
-    read, seed, sign_in,
-    supervisor::{self, Supervisor},
+    seed,
 };
-use ember_bridge::{
-    config::{self, ModeratorRoles},
-    integrations::Secrets,
-    testing::discord_guild::{self, GUILD, ROLE, TOKEN},
-};
-use ember_protocol::{
-    challenge::{Action, Method},
-    moderation::{
-        CASES_PATH, CONDUCT_PATH, CONDUCT_VERSION, ROOMS_PATH, STANDING_PATH, close_path,
-        lift_path, player_path,
-    },
+use ember_protocol::moderation::{
+    CASES_PATH, CONDUCT_PATH, CONDUCT_VERSION, ROOMS_PATH, STANDING_PATH, close_path, lift_path,
+    player_path,
 };
 use reqwest::StatusCode;
-use serde_json::{Value as Json, json};
-use zeroize::Zeroizing;
-
-/// Discord accounts from 2016: two moderators and a player in Ember's server.
-const MODERATOR: &str = "175928847299117001";
-const OTHER_MODERATOR: &str = "175928847299117002";
-const PLAYER: &str = "175928847299117003";
-
-/// A bridge that connects Discord, whose moderators hold `ROLE` in the
-/// stand-in's server, and the stand-ins it talks to.
-async fn start() -> (Bridge, Supervisor, impl Sized) {
-    let (fake, url) = supervisor::fake_supervisor().await;
-    let (guild, api_base) = discord_guild::serve().await;
-    {
-        let mut guild = guild.lock().unwrap();
-        for moderator in [MODERATOR, OTHER_MODERATOR] {
-            guild
-                .members
-                .insert(moderator.parse().unwrap(), vec![ROLE.to_owned()]);
-        }
-        guild.members.insert(PLAYER.parse().unwrap(), Vec::new());
-    }
-    let bridge = Bridge::start_with(
-        |config| {
-            supervisor::enable(config, url);
-            config.discord = Some(config::Discord {
-                client_id: "1546980049692135514".into(),
-                api_base,
-                guild_id: Some(GUILD.into()),
-                supporters: None,
-                moderation: Some(ModeratorRoles {
-                    role_ids: vec![ROLE.into()],
-                }),
-            });
-            config.rooms.as_mut().unwrap().door = Some(config::PublicDoor {
-                discord_min_age_days: Some(7),
-            });
-        },
-        Secrets {
-            discord_client_secret: Some(Zeroizing::new("test-secret".into())),
-            discord_bot_token: Some(Zeroizing::new(TOKEN.into())),
-            ..supervisor::secrets()
-        },
-    )
-    .await;
-    (bridge, fake, guild)
-}
-
-/// A player who accepted the code of conduct, with Discord account `discord`.
-async fn member(bridge: &Bridge, byte: u8, discord: &str) -> Player {
-    let player = public_rooms::player(bridge, byte).await;
-    seed::link_discord(bridge.state(), discord, player.id().as_str(), "player").await;
-    player
-}
-
-/// The value of cookie `name` a response sets.
-fn set_cookie(response: &reqwest::Response, name: &str) -> Option<String> {
-    let prefix = format!("{name}=");
-    response
-        .headers()
-        .get_all("set-cookie")
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .find_map(|value| value.strip_prefix(prefix.as_str()))
-        .map(|rest| rest.split(';').next().unwrap_or_default().to_owned())
-}
-
-/// Signs in on the moderators' page with Discord account `discord` (the
-/// stand-in signs in the user ID the code names): the desk session, or
-/// `None` when the bridge turned the account away.
-async fn sign_in_on_mod(bridge: &Bridge, discord: &str) -> Option<String> {
-    let started = bridge
-        .client
-        .get(bridge.url("/web/sign-in/discord"))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(started.status(), StatusCode::SEE_OTHER);
-    let location = url::Url::parse(started.headers()["location"].to_str().unwrap()).unwrap();
-    let (_, state) = location.query_pairs().find(|(key, _)| key == "state").unwrap();
-    let kept = set_cookie(&started, "ember_desk_state").unwrap();
-    let back = bridge
-        .client
-        .get(bridge.url(&format!("/v1/discord/callback?code={discord}&state={state}")))
-        .header("cookie", format!("ember_desk_state={kept}"))
-        .send()
-        .await
-        .unwrap();
-    let session = set_cookie(&back, "ember_desk")?;
-    assert_eq!(back.headers()["location"], "/mod");
-    Some(session)
-}
-
-/// A browser on the web desk.
-struct Desk {
-    cookie: String,
-    csrf: String,
-}
-
-impl Desk {
-    /// Opened from Ember.
-    async fn open(bridge: &Bridge, player: &Player) -> Self {
-        let (status, made) = sign_in::send(
-            bridge,
-            player,
-            Action::SiteConnect,
-            Method::Post,
-            "/v1/web-sessions/handoff",
-            json!({}),
-        )
-        .await;
-        assert_eq!(status, StatusCode::CREATED, "{made}");
-        let link = format!("/desk/h/{}", made["token"].as_str().unwrap());
-        let opened = bridge.client.get(bridge.url(&link)).send().await.unwrap();
-        let (desk, me) = Self::of(bridge, set_cookie(&opened, "ember_desk").unwrap()).await;
-        assert_eq!(me["from_game"], true);
-        desk
-    }
-
-    /// Session `session`, and what `/web/session` says of it.
-    async fn of(bridge: &Bridge, session: String) -> (Self, Json) {
-        let cookie = format!("ember_desk={session}");
-        let request = bridge.client.get(bridge.url("/web/session"));
-        let (_, me) = read(request.header("cookie", &cookie).send().await.unwrap()).await;
-        let csrf = me["csrf"].as_str().unwrap().to_owned();
-        (Self { cookie, csrf }, me)
-    }
-
-    async fn get(&self, bridge: &Bridge, path: &str) -> (StatusCode, Json) {
-        let request = bridge.client.get(bridge.url(path));
-        read(request.header("cookie", &self.cookie).send().await.unwrap()).await
-    }
-
-    async fn post(&self, bridge: &Bridge, path: &str, body: Json) -> (StatusCode, Json) {
-        let request = bridge
-            .client
-            .post(bridge.url(path))
-            .header("cookie", &self.cookie)
-            .header("x-ember-csrf", &self.csrf)
-            .header("content-type", "application/json")
-            .body(body.to_string());
-        read(request.send().await.unwrap()).await
-    }
-}
+use serde_json::json;
 
 // A moderator signs in with Discord on the moderators' page and closes a
 // room from there; anyone else's Discord sign-in is turned away, and a
@@ -190,7 +38,9 @@ async fn a_moderator_signs_in_with_discord_on_the_moderators_page() {
         cookie: desk.cookie.clone(),
         csrf: "forged".into(),
     };
-    let (status, _) = forged.post(&bridge, &close_path(&room_id), closing.clone()).await;
+    let (status, _) = forged
+        .post(&bridge, &close_path(&room_id), closing.clone())
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     let (status, closed) = desk.post(&bridge, &close_path(&room_id), closing).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "{closed}");
@@ -208,7 +58,10 @@ async fn a_moderator_closes_a_room_and_keeps_its_host_out_until_the_case_is_lift
     // Someone without the role sees nothing, with the game or the desk.
     let (status, _) = bridge.get(host.token(), ROOMS_PATH).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
-    let (status, _) = Desk::open(&bridge, &host).await.get(&bridge, ROOMS_PATH).await;
+    let (status, _) = Desk::open(&bridge, &host)
+        .await
+        .get(&bridge, ROOMS_PATH)
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
     // A moderator reads with the game, and changes only from the desk.
