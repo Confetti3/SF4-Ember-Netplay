@@ -78,6 +78,16 @@ The bridge web desk (/desk) shows moderators the open public rooms and player fi
 
 The public rooms panel owns the moderation flow (src/ui/ModerationGate.cxx). When a join or create is refused with `conduct_required`, the game shows the code of conduct; accepting sends `conduct_accept` with the game's conduct version and then asks for the room again. On `warning_pending` or `sanctioned` the helper passes only the reason, so the game reads the player's standing (`moderation_standing`) and shows the case behind the refusal: its reason, what it does, when it ends (local time, or never) and how to appeal. A warning is acknowledged with `warning_acknowledge` and the room is asked for again; a timeout or ban only explains. If the case ended between the refusal and the read, the room is asked for again at once. Leaving either screen drops the refused request.
 
+## Who was in a room, finding a player, reports
+
+The bridge records each ticket it issues for a public room (`room_admissions`: room, Ember ID, when last), and keeps it seven days. Being admitted is not being there still: the bridge is not told who left.
+
+- **A room's players.** The desk lists everyone a room admitted, latest first, with their card name, Discord account and whether a case is in force (`GET /v1/moderation/rooms/{room_id}/players`).
+- **Finding a player.** A moderator searches by Ember ID, Discord user ID, or the first letters of a card name or Discord username (`GET /v1/moderation/players?q=`, two to 64 bytes, at most 20 players).
+- **Reports.** A player reports another from the game (`POST /v1/moderation/reports`: the room, the reported player's card token as the room shows it, and a reason code; no text). The bridge takes it when the room admitted both in the last two hours, once per reporter, reported player and room, at most ten reports a day per reporter; it never tells the reported player. The desk's queue lists each reported player with how many players reported them and the reasons, never who reported. A report stays open for two weeks, until a moderator sets the player's reports aside with a reason (audited as `moderation.dismiss_reports`) or opens a case on them. The bridge lists the `reports` feature. The game does not send reports yet.
+
+Reading these needs a moderator, as every other moderation read; setting reports aside is a change like any other.
+
 ## Phases
 
 1. Door, cases, desk, conduct (this change)

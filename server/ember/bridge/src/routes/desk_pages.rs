@@ -19,7 +19,7 @@ use rusqlite::OptionalExtension;
 use crate::{AppState, error::Result, util::html};
 
 /// Each file the desk serves: its name under `/desk/`, type and bytes.
-const FILES: [(&str, &str, &[u8]); 8] = [
+const FILES: [(&str, &str, &[u8]); 9] = [
     (
         "desk.css",
         "text/css; charset=utf-8",
@@ -39,6 +39,11 @@ const FILES: [(&str, &str, &[u8]); 8] = [
         "moderation.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../../desk/moderation.js"),
+    ),
+    (
+        "moderation-people.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../../desk/moderation-people.js"),
     ),
     (
         "public.js",

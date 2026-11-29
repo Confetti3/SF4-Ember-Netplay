@@ -107,7 +107,7 @@ function casesTakeEffect() {
 async function openModeration() {
   show("moderation");
   $("moderation-site-only").hidden = canChange();
-  await loadRooms();
+  await Promise.all([loadRooms(), loadReports()]);
 }
 
 async function loadRooms() {
@@ -129,6 +129,7 @@ async function loadRooms() {
         el("div", { class: "small" }, room.members + " in room · opened " + ago(room.created_at, now))),
       el("div", { class: "mod-room-actions" },
         el("button", { type: "button", class: "wd-btn", onclick: () => lookUp(room.creator, room.room_id) }, "Look up owner"),
+        el("button", { type: "button", class: "wd-btn", onclick: () => showRoomPlayers(room.room_id, room.name) }, "Players"),
         el("button", { type: "button", class: "wd-btn danger", disabled: !canChange(),
           onclick: () => askReason("Close room " + room.name + " (owner " + owner + ")", "Why it is closed (moderators only)", (reason) => api("POST", "/v1/moderation/rooms/" + encodeURIComponent(room.room_id) + "/close", { reason }).then(() => { toast("Room closed.", true); loadRooms(); lookUp(room.creator, room.room_id); })) }, "Close room")));
   }) : [el("p", { class: "note" }, "No public rooms are open.")]);

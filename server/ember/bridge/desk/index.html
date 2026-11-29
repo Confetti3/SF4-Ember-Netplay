@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/desk/desk.css">
 <script src="/desk/sets.js" defer></script>
 <script src="/desk/moderation.js" defer></script>
+<script src="/desk/moderation-people.js" defer></script>
 <script src="/desk/desk.js" defer></script>
 </head>
 <body>
@@ -92,9 +93,20 @@
         <button type="button" class="wd-btn" id="mod-refresh">Refresh</button>
       </div>
       <div id="mod-rooms"></div>
+      <div id="mod-room-players"></div>
+    </div>
+    <div class="wd-card">
+      <h2 class="wd-h">Reports</h2>
+      <p class="note">Players reported by others in a public room they shared. A report is a pointer, not proof: look into it before opening a case.</p>
+      <div id="mod-reports"></div>
     </div>
     <div class="wd-card">
       <h2 class="wd-h">Player</h2>
+      <form class="wd-row" id="mod-find-form">
+        <label class="wd-field">Name, Discord ID or Ember ID<input class="wd-input" id="mod-find" autocomplete="off" spellcheck="false" maxlength="64"></label>
+        <button type="submit" class="wd-btn">Find</button>
+      </form>
+      <div id="mod-found"></div>
       <form class="wd-row" id="mod-player-form">
         <label class="wd-field">Ember ID<input class="wd-input" id="mod-player-id" autocomplete="off" spellcheck="false"></label>
         <button type="submit" class="wd-btn primary">Look up</button>
