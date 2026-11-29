@@ -232,7 +232,7 @@ static RuntimeGgpoStart StartRuntimeGgpo(const char*& failure) {
             }
         }
         sf4e::NetplayFacade::ReleaseRuntimePortToGgpo();
-        if (netplay->client.IsCustomRoom()) {
+        if (room.roomEpoch) {
             const auto committedDelay=netplay->client._matchData.inputDelay[endpoints.localSlot];
             if (committedDelay>sf4e::InputDelayWireCeiling) return RuntimeGgpoStart::Failed;
             netplay->delay=committedDelay;
