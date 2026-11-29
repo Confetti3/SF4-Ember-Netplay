@@ -3,9 +3,10 @@
 // the tournament channel and are answered by request id; the interface asks
 // through DispatchPublicRooms, reads the result from the published status, and
 // joins with the admission itself (a JoinInvite carrying the ticket). The
-// moderation requests that keep their door (docs/design/MODERATION.md) answer
-// into the same status.
+// moderation requests that keep their door (docs/design/MODERATION.md) and a
+// player's report of another member answer into the same status.
 #include "sf4e__NetplayRuntime.hxx"
+#include "../netplay/PlayerReports.hxx"
 #include "../session/TournamentAnswers.hxx"
 
 namespace sf4e { namespace NetplayFacade {
@@ -124,6 +125,24 @@ void DispatchModeration(const Command& command, bool helperReady) {
 		else FinishModeration(request, "bridge_invalid_response");
 	});
 }
+
+void FinishReport(std::uint64_t request, std::string failure) {
+	runtime->publicRooms.report = {request, std::move(failure)};
+}
+
+// A report of another member of the public room this PC is in, answered under
+// the identity the interface gave it, if only with a refusal.
+void DispatchReport(const Command& command, bool helperReady) {
+	const auto request = command.request;
+	if (!request) return;
+	if (command.bridgeId.empty()) { FinishReport(request, "rooms_unavailable"); return; }
+	const json report = {{"room_id", command.roomId}, {"card", command.card},
+		{"reason_code", netplay::reports::WordsOf(command.reason).wire}};
+	internal::SendFlight({{"op", "player_report"}, {"bridge_id", command.bridgeId}, {"report", report}}, helperReady,
+		[request](const session::TournamentAnswer& answer) {
+			FinishReport(request, answer.ok ? std::string() : BridgeFlights::Reason(answer));
+		});
+}
 }
 
 namespace internal {
@@ -146,6 +165,7 @@ void DispatchPublicRooms(const Command& command, bool helperReady) {
 	case Command::Op::ModerationStanding:
 	case Command::Op::ConductAccept:
 	case Command::Op::WarningAcknowledge: DispatchModeration(command, helperReady); return;
+	case Command::Op::PlayerReport: DispatchReport(command, helperReady); return;
 	// The tournament dispatch sends no other op here.
 	default: return;
 	}

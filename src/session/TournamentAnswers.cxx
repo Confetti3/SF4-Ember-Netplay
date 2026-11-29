@@ -193,7 +193,7 @@ bool IsTournamentPlayOp(const std::string& op) {
 	return op == "match_claim" || op == "room_publish" || op == "game_prepare" || op == "game_report" ||
 		op == "match_leave" || op == "assignment_list" || op == "match_watch" || op == "match_unwatch" ||
 		op == "room_list" || op == "room_create" || op == "room_ticket" ||
-		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" ||
+		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" || op == "player_report" ||
 		op == "ranking_standing" || op == "ranking_choose" || op == "ranking_board" || op == "points_board" || op == "ranking_rating" ||
 		op == "points_me" || op == "cards_lookup" || op == "cards_search" || op == "card_save" || op == "friends_sync" || op == "friends_act" ||
 		op == "replay_send" || op == "replay_archive" || op == "replay_pack" || op == "archive_list" || op == "archive_fetch";
@@ -534,6 +534,8 @@ std::optional<netplay::publicrooms::Admission> DecodeAdmission(const nlohmann::j
 		const auto& ticket = data.at("ticket");
 		if (!ticket.is_object()) return std::nullopt;
 		admission.ticket = ticket.dump();
+		// The helper's own member, only when the room's bridge takes reports; anything but true or false fails the answer.
+		if (const auto reports = data.find("reports"); reports != data.end()) admission.reports = reports->get<bool>();
 		if (admission.invitation.empty() || admission.ticket.size() > netplay::publicrooms::MaxTicketBytes) return std::nullopt;
 		return admission;
 	} catch (const std::exception&) {

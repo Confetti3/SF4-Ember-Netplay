@@ -7,8 +7,10 @@
 
 // What the interface sees of moderation (docs/design/MODERATION.md, "Client"):
 // the player's standing on public rooms, read when a room refuses them for a
-// moderator's case, and the answer to the last moderation request the public
-// rooms panel sent. The bridge's types are ember_protocol::moderation.
+// moderator's case, the answer to the last moderation request the public
+// rooms panel sent, and the answer to the last report of another player
+// (PlayerReports.hxx). The bridge's types are ember_protocol::moderation and
+// ember_protocol::moderation_people.
 namespace sf4e { namespace netplay { namespace moderation {
 
 // The code of conduct the conduct.* strings say: ember_protocol::moderation::CONDUCT_VERSION
@@ -44,6 +46,18 @@ struct Answer {
 	std::uint64_t request = 0;
 	std::string failure;
 	Standing standing;
+};
+
+// Why a player reports another, as ember_protocol::moderation::ReasonCode
+// lists it; reports::Reasons gives each its words.
+enum class ReportReason : std::uint8_t { Hate, Harassment, Name, Spam, Cheating, Other };
+
+// The answer to a report (Command::Op::PlayerReport): `request` is its
+// identity, `failure` the helper's code when it was refused, empty when the
+// bridge took it.
+struct ReportAnswer {
+	std::uint64_t request = 0;
+	std::string failure;
 };
 
 } } }

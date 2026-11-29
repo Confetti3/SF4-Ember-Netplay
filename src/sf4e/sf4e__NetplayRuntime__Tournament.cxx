@@ -488,6 +488,7 @@ void DispatchTournament(const netplay::tournament::Command& command, bool helper
 	case Op::ModerationStanding:
 	case Op::ConductAccept:
 	case Op::WarningAcknowledge:
+	case Op::PlayerReport:
 		DispatchPublicRooms(command, helperReady);
 		return;
 	case Op::SavePack: {
