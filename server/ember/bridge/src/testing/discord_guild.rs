@@ -1,7 +1,8 @@
 //! A stand-in for Discord's guild members, for the tests of the supporter
 //! mark and of moderators: it pages its members by ascending user ID as
-//! Discord does, answers one member's roles, keeps every page request, and
-//! can answer 429, refuse or fail first; and Discord's sign-in, which signs
+//! Discord does, keeps every page request, and can answer 429, refuse or
+//! fail first; answers one member's roles, counting the lookups, and can fail
+//! them or say its bucket is spent; and Discord's sign-in, which signs
 //! in the user ID a code names. And the bridge's own sync, run when a test
 //! asks and counted, so a test can wait for the one the bridge runs as it
 //! starts.
@@ -57,6 +58,13 @@ pub struct Fake {
     /// seconds.
     pub reset_after: Option<f64>,
     pub seen: Vec<Seen>,
+    /// One member's lookups received.
+    pub member_reads: usize,
+    /// Answers every member lookup with this status instead of the member.
+    pub member_status: Option<u16>,
+    /// Each member answer says its bucket is spent and refills after this
+    /// many seconds.
+    pub member_reset_after: Option<f64>,
 }
 
 impl Fake {
@@ -168,14 +176,28 @@ async fn member(
     State(fake): State<Arc<Mutex<Fake>>>,
     Path((_guild, user)): Path<(String, u64)>,
 ) -> Response {
-    match fake.lock().unwrap().members.get(&user) {
-        Some(roles) => (
-            [("content-type", "application/json")],
-            json!({ "user": { "id": user.to_string() }, "roles": roles }).to_string(),
-        )
-            .into_response(),
-        None => StatusCode::NOT_FOUND.into_response(),
+    let mut fake = fake.lock().unwrap();
+    fake.member_reads += 1;
+    if let Some(status) = fake.member_status {
+        return StatusCode::from_u16(status).unwrap().into_response();
     }
+    let Some(roles) = fake.members.get(&user) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let mut response = (
+        [("content-type", "application/json")],
+        json!({ "user": { "id": user.to_string() }, "roles": roles }).to_string(),
+    )
+        .into_response();
+    if let Some(reset_after) = fake.member_reset_after {
+        let headers = response.headers_mut();
+        headers.insert("x-ratelimit-remaining", "0".parse().unwrap());
+        headers.insert(
+            "x-ratelimit-reset-after",
+            reset_after.to_string().parse().unwrap(),
+        );
+    }
+    response
 }
 
 /// One sync of the supporter role, as the bridge runs every

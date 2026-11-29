@@ -226,6 +226,24 @@ impl Loopback {
     }
 }
 
+/// Starts a web desk session for `ember_id` as a sign-in with site `site`
+/// starts one, not opened from the game: the session cookie's value.
+pub async fn desk_session(state: &AppState, ember_id: &str, site: &str) -> String {
+    let (keys, ember_id, site, now) = (
+        state.keys.clone(),
+        ember_id.to_owned(),
+        site.to_owned(),
+        state.now(),
+    );
+    state
+        .db
+        .write(move |tx| {
+            crate::auth::start_desk_session(tx, &keys, &ember_id, &site, "test browser", false, now)
+        })
+        .await
+        .unwrap()
+}
+
 /// How often a wait looks again.
 const POLL: Duration = Duration::from_millis(20);
 

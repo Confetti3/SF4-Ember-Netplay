@@ -202,6 +202,12 @@ impl Desk {
         Self::of(bridge, session).await.0
     }
 
+    /// Signed in with sign-in site `site` alone, as `ember_id`.
+    pub async fn with_site(bridge: &Bridge, ember_id: &str, site: &str) -> (Self, Json) {
+        let session = ember_bridge::testing::desk_session(bridge.state(), ember_id, site).await;
+        Self::of(bridge, session).await
+    }
+
     /// Session `session`, and what `/web/session` says of it.
     pub async fn of(bridge: &Bridge, session: String) -> (Self, Json) {
         let cookie = format!("ember_desk={session}");
@@ -241,6 +247,22 @@ impl Desk {
     ) -> (StatusCode, Json) {
         self.post_with(bridge, CASES_PATH, case, &[("idempotency-key", key)])
             .await
+    }
+
+    /// `post` without the session's CSRF header.
+    pub async fn post_without_csrf(
+        &self,
+        bridge: &Bridge,
+        path: &str,
+        body: Json,
+    ) -> (StatusCode, Json) {
+        let request = bridge
+            .client
+            .post(bridge.url(path))
+            .header("cookie", &self.cookie)
+            .header("content-type", "application/json")
+            .body(body.to_string());
+        read(request.send().await.unwrap()).await
     }
 
     /// `post`, with more headers.
