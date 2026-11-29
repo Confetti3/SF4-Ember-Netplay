@@ -14,10 +14,10 @@ use ember_protocol::{
     api::ErrorCode,
     area::Area,
     rooms::{
-        BANNED, CONDUCT_REQUIRED, CreateRoom, DISCORD_REQUIRED, DISCORD_TOO_NEW, INVALID_NAME,
-        NAME_REFUSED, ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, ROOM_NOT_FOUND, ROOM_NOT_OPEN,
-        RoomAdmission, RoomList, RoomSummary, SANCTIONED, TicketRequest, UNSUPPORTED_BUILD,
-        WARNING_PENDING,
+        ACCOUNT_REQUIRED, BANNED, CONDUCT_REQUIRED, CreateRoom, DISCORD_REQUIRED, DISCORD_TOO_NEW,
+        INVALID_NAME, NAME_REFUSED, ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, ROOM_NOT_FOUND,
+        ROOM_NOT_OPEN, RoomAdmission, RoomList, RoomSummary, SANCTIONED, STEAM_REQUIRED,
+        TicketRequest, UNSUPPORTED_BUILD, WARNING_PENDING,
     },
 };
 use serde::Serialize;
@@ -40,7 +40,7 @@ const ROOM_LIMIT_OWN_ROOM: &str = "room_limit_own_room";
 const ROOM_LIMIT_NETWORK: &str = "room_limit_network";
 /// Refusals of the room routes that the game acts on: the room's own, then
 /// the public rooms' door (docs/design/MODERATION.md).
-const REASONS: [&str; 16] = [
+const REASONS: [&str; 18] = [
     ROOM_LIMIT,
     ROOM_LIMIT_OWN_ROOM,
     ROOM_LIMIT_NETWORK,
@@ -54,6 +54,8 @@ const REASONS: [&str; 16] = [
     CONDUCT_REQUIRED,
     DISCORD_REQUIRED,
     DISCORD_TOO_NEW,
+    STEAM_REQUIRED,
+    ACCOUNT_REQUIRED,
     WARNING_PENDING,
     SANCTIONED,
     NAME_REFUSED,
@@ -424,8 +426,9 @@ mod tests {
             }}))
             .unwrap()
         };
-        assert_eq!(REASONS.len(), 16);
+        assert_eq!(REASONS.len(), 18);
         assert!(REASONS.contains(&"room_locked"));
+        assert!(REASONS.contains(&"steam_required") && REASONS.contains(&"account_required"));
         for reason in REASONS {
             let body = refusal("stale_revision", Some(reason));
             assert_eq!(reply(409, &body, 201).unwrap_err().as_str(), reason);

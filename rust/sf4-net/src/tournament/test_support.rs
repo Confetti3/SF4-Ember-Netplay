@@ -25,8 +25,8 @@ pub(super) fn capabilities_json(features: &[&str]) -> Value {
 
 /// A bridge origin on loopback whose `/v1/capabilities` answers as `mode`
 /// says: 0 fails, 1 lists neither `ready` nor watching, 2 lists both, 3
-/// lists both and answering a claim's held binding. It
-/// answers every path so, and counts each request.
+/// lists both and answering a claim's held binding, 4 lists the Steam proof.
+/// It answers every path so, and counts each request.
 pub(super) async fn capabilities_server(mode: Arc<AtomicU8>) -> (String, Arc<AtomicUsize>) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -56,6 +56,7 @@ pub(super) async fn capabilities_server(mode: Arc<AtomicU8>) -> (String, Arc<Ato
                     WATCH_FEATURE,
                     CLAIM_UNCHANGED_FEATURE,
                 ],
+                4 => &["matches.play", ember_protocol::steam::FEATURE],
                 _ => {
                     let _ = socket
                         .write_all(b"HTTP/1.1 503 Service Unavailable\r\ncontent-length: 0\r\nconnection: close\r\n\r\n")
