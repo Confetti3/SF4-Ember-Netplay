@@ -193,7 +193,7 @@ bool IsTournamentPlayOp(const std::string& op) {
 	return op == "match_claim" || op == "room_publish" || op == "game_prepare" || op == "game_report" ||
 		op == "match_leave" || op == "assignment_list" || op == "match_watch" || op == "match_unwatch" ||
 		op == "room_list" || op == "room_create" || op == "room_ticket" ||
-		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" || op == "player_report" ||
+		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" || op == "player_report" || op == "steam_proof" ||
 		op == "ranking_standing" || op == "ranking_choose" || op == "ranking_board" || op == "points_board" || op == "ranking_rating" ||
 		op == "points_me" || op == "cards_lookup" || op == "cards_search" || op == "card_save" || op == "friends_sync" || op == "friends_act" ||
 		op == "replay_send" || op == "replay_archive" || op == "replay_pack" || op == "archive_list" || op == "archive_fetch";
@@ -572,6 +572,24 @@ std::optional<netplay::moderation::Standing> DecodeModerationStanding(const nloh
 		standing.warning = field(object, "warning");
 		standing.muted = field(object, "muted");
 		return standing;
+	} catch (const std::exception&) {
+		return std::nullopt;
+	}
+}
+
+std::optional<netplay::steamproof::Answer> DecodeSteamProof(const nlohmann::json& data) {
+	using netplay::steamproof::Answer;
+	try {
+		const auto& object = Object(data);
+		const auto proof = Text(object, "proof", 16);
+		Answer answer;
+		if (proof == "not_taken") return answer;
+		if (proof != "held") return std::nullopt;
+		const auto& account = Object(object.at("account"));
+		answer.kind = Answer::Kind::Held;
+		if (!SteamId::Parse(Text(account, "steam_id", 20), answer.account)) return std::nullopt;
+		answer.expiresAt = Count(account, "expires_at");
+		return answer;
 	} catch (const std::exception&) {
 		return std::nullopt;
 	}

@@ -11,6 +11,7 @@
 #include "../netplay/PublicRooms.hxx"
 #include "../netplay/Levels.hxx"
 #include "../netplay/Rankings.hxx"
+#include "../netplay/SteamProofs.hxx"
 #include "../netplay/TournamentStatus.hxx"
 
 // The helper's answers to tournament play requests (match_claim,
@@ -54,6 +55,9 @@ std::optional<netplay::publicrooms::Admission> DecodeAdmission(const nlohmann::j
 // A moderation_standing answer: the player's cases in force. A field a newer
 // bridge adds is ignored, as ember_protocol::moderation::Standing says.
 std::optional<netplay::moderation::Standing> DecodeModerationStanding(const nlohmann::json& data);
+// A steam_proof answer: the account the bridge holds now, or that it takes none
+// (a refused ticket is the answer's reason, steamproof::TicketRefused).
+std::optional<netplay::steamproof::Answer> DecodeSteamProof(const nlohmann::json& data);
 
 // A ranking_standing or ranking_choose answer's standing, and a ranking_board answer's board.
 std::optional<netplay::rankings::Standing> DecodeStanding(const nlohmann::json& data);

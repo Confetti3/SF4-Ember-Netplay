@@ -79,8 +79,32 @@ A ticket is taken only when every length adds up exactly, the signature verifies
 ## The game
 
 The game sends its ticket once each run to a bridge that lists `steam.proof`, before the player reaches a
-public room, with no screen and no prompt. Without Steam (a ticket of no bytes) it sends nothing and the
-door answers as the table says. The refusals `steam_required` and `account_required` have their own text.
+public room, with no screen and no prompt. `netplay::steamproof::Proofs` decides when
+(`src/netplay/SteamProofs.hxx`); the runtime asks Steam and the helper
+(`sf4e__NetplayRuntime__SteamProof.cxx`).
+
+- **When.** With the first public room request the runtime sends to a bridge in a run (the list when
+  Public rooms opens, a create, a join, Quick join, a room link or a visit to a friend's room), and for the
+  Ember ID that is the session player then. The game asks its Steam client for the ticket at that moment, on
+  the game thread, and hands it to the helper as `steam_proof` (the bytes as unpadded base64url) ahead of
+  the room request. A list goes beside it, since the door does not guard the list; a create or a ticket
+  (join, Quick join, a link, a visit) waits until the proof's answer is in, so the door never refuses one
+  for a proof still on its way. A newer create or ticket replaces one that waits.
+- **The helper** reads the bridge's capabilities (once a run, as for its other features) and posts
+  `steam::Proof` to `PROOF_PATH` only when they list `steam.proof`. It answers the game
+  `{"proof": "held", "account": SteamAccount}`, `{"proof": "not_taken"}` for a bridge that does not list
+  the feature, or a refusal: `steam_ticket_refused`, or any other code. The ticket is wiped with the request
+  and appears in no log, no `Debug` output and no answer.
+- **Each answer.** `held` and `not_taken` settle the bridge for the run. A refused ticket is not sent
+  again that run. Any other end (the bridge or the helper unreachable, no answer in 60 s, the Ember ID
+  locked) holds the bridge for a minute; the next public room request after that sends the ticket again.
+  The game shows none of these; the log names the bridge and the outcome, never the ticket or the account.
+- **Without Steam** (a ticket of no bytes) nothing is sent to any bridge that run, and the door answers as
+  the table says.
+- **Refusals.** `steam_required` and `account_required` have their own text wherever the door's refusals
+  are said (the Public rooms screens, a friend's visit): "Public rooms need your Steam account. Start the
+  game through Steam." and "Public rooms need your Steam account or a connected Discord account. Start the
+  game through Steam, or connect Discord under Online play." They open no gate, unlike the code of conduct.
 
 ## Not in this step
 
