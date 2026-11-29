@@ -60,6 +60,14 @@ std::pair<std::string, std::string> StandingWords(const Standing& standing) {
 bool Boardable(const Standing& standing) {
     return standing.BadgeShown() && standing.badge.kind != SkillBadge::Kind::Developer;
 }
+
+// Rankings opens on your standing: its first tab, and the page of any screen
+// that is none of Rankings' (the shell hands the panel only its own).
+static_assert(RankingsPanel::Pages[0].page == RankingsPanel::Page::Standing, "Your standing must be Rankings' first page");
+const RankingsPanel::PageRow& PageIn(const std::string& screen) {
+    const auto* page = RankingsPanel::PageOf(screen);
+    return page ? *page : RankingsPanel::Pages[0];
+}
 }
 
 std::string RankingsPanel::FailureText(const std::string& code) {
@@ -95,25 +103,19 @@ static std::uint64_t ChangeWait(const netplay::rankings::Status& status) {
     return left > 0 ? static_cast<std::uint64_t>(std::ceil(left)) : 0;
 }
 
-int RankingsPanel::PageOf(const std::string& screen) {
-    for (std::size_t i = 0; i < sizeof(Pages) / sizeof(Pages[0]); ++i)
-        if (screen == Pages[i].screen) return static_cast<int>(i);
-    return -1;
-}
-
-RankingsPanel::Read RankingsPanel::ReadOf(int page) {
-    switch (page) {
-    case 1: return Read::Board;
-    case 2: return Read::Points;
-    default: return Read::Standing;
-    }
+const RankingsPanel::PageRow* RankingsPanel::PageOf(const std::string& screen) {
+    for (const auto& page : Pages)
+        if (screen == page.screen) return &page;
+    return nullptr;
 }
 
 std::optional<RankingsPanel::Read> RankingsPanel::NextRead(const ShellView& v, const std::string& screen) const {
     const auto& status = v.rankings;
+    // A board is read only while its page is on show.
+    const Read shows = PageIn(screen).read;
     if (wanted_[static_cast<std::size_t>(Read::Standing)] && !status.standing.loading && !status.choosing) return Read::Standing;
-    if (wanted_[static_cast<std::size_t>(Read::Board)] && screen == BoardScreen && !status.board.loading) return Read::Board;
-    if (wanted_[static_cast<std::size_t>(Read::Points)] && screen == PointsScreen && !status.points.loading) return Read::Points;
+    if (wanted_[static_cast<std::size_t>(Read::Board)] && shows == Read::Board && !status.board.loading) return Read::Board;
+    if (wanted_[static_cast<std::size_t>(Read::Points)] && shows == Read::Points && !status.points.loading) return Read::Points;
     if (wanted_[static_cast<std::size_t>(Read::Rating)] && !status.standing.loading && !status.rating.loading) return Read::Rating;
     return std::nullopt;
 }
@@ -124,7 +126,8 @@ void RankingsPanel::Update(const ShellView& v, const std::string& screen, const 
     const bool owned = Owns(screen);
     // Rankings and its board are one visit: coming back from the board reads nothing again.
     if (owned && !Owns(lastScreen_)) { Want(Read::Standing); listingSent_ = false; }
-    if (const int page = PageOf(screen); page > 0 && screen != lastScreen_) Want(ReadOf(page));
+    // Each time a board's page opens, it reads its board.
+    if (const auto* page = PageOf(screen); page && page->read != Read::Standing && screen != lastScreen_) Want(page->read);
     // A profile opened from a row is a step aside, not leaving: Back is the visit again, which reads nothing.
     const bool aside = Owns(lastScreen_) && PlayerPage::Owns(screen);
     if (!aside) lastScreen_ = screen;
@@ -234,7 +237,8 @@ void RankingsPanel::Choose(bool ranked) {
 }
 
 std::vector<MenuEntry> RankingsPanel::Rows(const ShellView& v, const std::string& screen, bool identityPending, std::string& title) const {
-    title = loc::T(Pages[std::max(PageOf(screen), 0)].title);
+    const auto& page = PageIn(screen);
+    title = loc::T(page.title);
     if (bridge_.empty()) {
         // Rankings come from public room games: their setup makes the service usable.
         if (!v.identity.known || identityPending)
@@ -242,11 +246,12 @@ std::vector<MenuEntry> RankingsPanel::Rows(const ShellView& v, const std::string
         return {Card("rk-needs-setup", loc::T("rankings.needs_setup"), {}, StateCardHeight),
             Row("rk-setup", loc::T("screen.public_rooms"), loc::T("online.public_detail"))};
     }
-    switch (PageOf(screen)) {
-    case 1: return BoardRows(v);
-    case 2: return PointsRows(v);
-    default: return StandingRows(v, identityPending);
+    switch (page.page) {
+    case Page::Board: return BoardRows(v);
+    case Page::Points: return PointsRows(v);
+    case Page::Standing: break;
     }
+    return StandingRows(v, identityPending);
 }
 
 std::vector<MenuEntry> RankingsPanel::StandingRows(const ShellView& v, bool identityPending) const {
@@ -394,7 +399,8 @@ const netplay::rankings::PointsBoard* RankingsPanel::ShownPoints(const ShellView
 
 void RankingsPanel::DrawBoard(const ShellView& v, const std::string& screen, GameMenu& menu, const std::vector<MenuEntry>& rows, MenuAction& action) {
     auto& nav = menu.navigation;
-    const auto* board = screen == BoardScreen ? ShownBoard(v) : nullptr;
+    const Page page = PageIn(screen).page;
+    const auto* board = page == Page::Board ? ShownBoard(v) : nullptr;
     const std::uint8_t shown = board && !board->empty() ? ShownClass(*board) : 0;
     // A board just arrived or opened puts the pad on the class it shows,
     // unless the pad already stands on a class or a player.
@@ -406,7 +412,7 @@ void RankingsPanel::DrawBoard(const ShellView& v, const std::string& screen, Gam
     focus_ = nav.Focus();
     const RankingsBoardFrame f{rows, menu, action, changed};
     const auto* standing = Current(v);
-    if (screen == PointsScreen) {
+    if (page == Page::Points) {
         // The board names you as the bridge lists you, which may lag a name just changed here.
         const bool listed = standing && standing->kind == Kind::Ranked && standing->listed;
         DrawPointsBoard(f, ShownPoints(v), pointsFighter_, listed ? &standing->listing : nullptr);
@@ -419,7 +425,12 @@ void RankingsPanel::DrawBoard(const ShellView& v, const std::string& screen, Gam
 }
 
 bool RankingsPanel::ListFocused(const std::string& screen, const std::string& focus) {
-    return (screen == BoardScreen && BoardPlayerOfRow(focus)) || (screen == PointsScreen && PointsPlayerOfRow(focus));
+    switch (PageIn(screen).page) {
+    case Page::Board: return BoardPlayerOfRow(focus).has_value();
+    case Page::Points: return PointsPlayerOfRow(focus).has_value();
+    case Page::Standing: break;
+    }
+    return false;
 }
 
 std::vector<MenuEntry> RankingsPanel::PointsRows(const ShellView& v) const {
@@ -464,7 +475,7 @@ std::vector<MenuEntry> RankingsPanel::PointsRows(const ShellView& v) const {
 
 bool RankingsPanel::Activate(const MenuAction& a, const ShellView& v, MenuNavigation& nav) {
     // Back from a board's page returns to the side list's entry it shows.
-    if (a.kind == MenuAction::Back) { nav.Prefer(nav.Screen() == PointsScreen ? FighterRow(pointsFighter_) : ClassRow(class_)); return true; }
+    if (a.kind == MenuAction::Back) { nav.Prefer(PageIn(nav.Screen()).page == Page::Points ? FighterRow(pointsFighter_) : ClassRow(class_)); return true; }
     if (a.id == "rk-setup") { nav.Push("public-rooms"); return true; }
     if (a.id == "rk-error") { Want(Read::Standing); return true; }
     if (a.id == "rkb-error") { Want(Read::Board); return true; }
@@ -505,7 +516,7 @@ std::optional<player_opening::Opening> RankingsPanel::PlayerOf(const ShellView& 
 
 bool RankingsPanel::Shortcut(const MenuAction& a) {
     if (a.delta != MenuInput::Options || !Refreshable()) return false;
-    Want(ReadOf(PageOf(lastScreen_)));
+    Want(PageIn(lastScreen_).read);
     return true;
 }
 
@@ -514,13 +525,14 @@ bool RankingsPanel::Status(const ShellView& v, const std::string& screen, std::s
     const auto& rankings = v.rankings;
     const bool ours = rankings.bridge == bridge_;
     if (pending_) { status = loc::T("public.updating"); tone = Tone::Pending; return true; }
-    if (screen == Screen) {
+    const Page page = PageIn(screen).page;
+    if (page == Page::Standing) {
         if (!rankings.standing.loading) return false;
         status = loc::T(Current(v) ? "public.updating" : "rankings.loading");
         tone = Tone::Pending;
         return true;
     }
-    if (screen == PointsScreen) {
+    if (page == Page::Points) {
         if (!rankings.points.loading) return false;
         status = loc::T("rankings.loading_points");
         tone = Tone::Pending;
