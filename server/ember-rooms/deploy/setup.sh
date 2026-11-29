@@ -630,5 +630,5 @@ done
 
 echo
 echo "Next, to connect the bridge (needs the bridge build that supports public rooms):"
-echo "  ssh -t vps \"sudo bash ~/ember-rooms/connect-bridge.sh\""
+echo "  ssh -t vps \"sudo bash ~/ember-rooms/connect-bridge.sh\"   (add --door open|checked if bridge.json has no rooms block)"
 echo "=== done ==="

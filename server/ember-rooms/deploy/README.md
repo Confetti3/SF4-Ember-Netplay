@@ -93,13 +93,26 @@ ssh -t vps "sudo bash ~/ember-rooms/connect-bridge.sh"
 
 That runs the bridge's backup, sets `rooms.supervisor_url` to
 `http://127.0.0.1:47830` in `bridge.json` (every other key of the `rooms`
-block is kept, a new block states its `door`, and a block without one is
-refused), stores the supervisor
+block is kept, and a block without `door` is refused), stores the supervisor
 secret through `set-integration-secret.sh rooms` (read from the secret file,
 so you never copy it) and restarts the bridge. It undoes the config change if
 the bridge does not come back. Running it again when everything is in place
 does nothing. A bridge that already uses another supervisor, such as the room
 pool on `:47840`, is left alone unless you add `--replace-supervisor`.
+
+A `bridge.json` with no `rooms` block yet needs your choice of door, and the
+script stops before changing anything without one:
+
+```
+ssh -t vps "sudo bash ~/ember-rooms/connect-bridge.sh --door open"
+```
+
+`--door open` writes `rooms.door: null`, which lets every player in (for
+players whose builds cannot show the code of conduct or a case);
+`--door checked` writes `rooms.door: {}`, the code of conduct, Discord-age and
+case checks. An existing block keeps its door, and a `--door` that says
+otherwise is refused. `test-connect-bridge.sh` in this folder runs these paths
+against a mocked server: `bash test-connect-bridge.sh`.
 
 Example `builds` entry, which setup.sh writes for you:
 
