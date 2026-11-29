@@ -26,6 +26,7 @@ pub mod levels;
 pub mod lobby;
 pub mod matches;
 pub mod moderation;
+pub mod moderation_people;
 pub mod partner;
 pub mod play;
 pub mod relay;

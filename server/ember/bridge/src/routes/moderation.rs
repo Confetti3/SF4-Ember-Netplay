@@ -159,7 +159,7 @@ pub async fn player(
 }
 
 /// The Discord account of a moderator reading, with the game or the desk.
-async fn looker(state: &AppState, headers: &HeaderMap) -> Result<String> {
+pub(super) async fn looker(state: &AppState, headers: &HeaderMap) -> Result<String> {
     let ember_id = reader(state, headers).await?;
     moderator(state, ember_id).await
 }
@@ -167,7 +167,7 @@ async fn looker(state: &AppState, headers: &HeaderMap) -> Result<String> {
 /// The Discord account of a moderator changing something, from a web desk
 /// session that proved them (`Desk::may_moderate`), within their changes
 /// for the window.
-async fn changer(state: &AppState, headers: &HeaderMap) -> Result<String> {
+pub(super) async fn changer(state: &AppState, headers: &HeaderMap) -> Result<String> {
     if bearer(headers).is_some() {
         return Err(ApiFailure::forbidden());
     }
