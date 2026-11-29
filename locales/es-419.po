@@ -10544,6 +10544,12 @@ msgstr "Salas públicas necesitan una cuenta de Discord conectada. Conectar Disc
 msgid "public.failure.discord_too_new"
 msgstr "Tu cuenta de Discord es demasiado nueva para salas públicas. Inténtalo de nuevo en unos días."
 
+msgid "public.failure.steam_required"
+msgstr "Las salas públicas necesitan tu cuenta de Steam. Inicia el juego desde Steam."
+
+msgid "public.failure.account_required"
+msgstr "Las salas públicas necesitan tu cuenta de Steam o una cuenta de Discord conectada. Inicia el juego desde Steam o conecta Discord en Juego en línea."
+
 msgid "public.failure.name_refused"
 msgstr "Ese nombre de sala no está permitido. Elige otro."
 

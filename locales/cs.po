@@ -10544,6 +10544,12 @@ msgstr "Veřejné místnosti vyžadují připojený účet Discord. Nejprve Při
 msgid "public.failure.discord_too_new"
 msgstr "Váš účet Discord je pro veřejné místnosti příliš nový. Zkuste to za pár dní znovu."
 
+msgid "public.failure.steam_required"
+msgstr "Veřejné místnosti vyžadují váš účet Steam. Spusťte hru přes Steam."
+
+msgid "public.failure.account_required"
+msgstr "Veřejné místnosti vyžadují váš účet Steam nebo připojený účet Discord. Spusťte hru přes Steam, nebo připojte Discord v části Hra online."
+
 msgid "public.failure.name_refused"
 msgstr "Ten název místnosti není povolen. Zvolte jiný."
 

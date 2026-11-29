@@ -10544,6 +10544,12 @@ msgstr "Pokoje publiczne wymagają połączonego konta Discord. Najpierw Połąc
 msgid "public.failure.discord_too_new"
 msgstr "Twoje konto Discord jest zbyt młode dla pokoi publicznych. Spróbuj ponownie za kilka dni."
 
+msgid "public.failure.steam_required"
+msgstr "Pokoje publiczne wymagają Twojego konta Steam. Uruchom grę przez Steam."
+
+msgid "public.failure.account_required"
+msgstr "Pokoje publiczne wymagają Twojego konta Steam lub połączonego konta Discord. Uruchom grę przez Steam albo połącz Discord w sekcji Gra online."
+
 msgid "public.failure.name_refused"
 msgstr "Ta nazwa pokoju nie jest dozwolona. Wybierz inną."
 
