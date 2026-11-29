@@ -87,9 +87,9 @@ async function showRoomPlayers(roomId, roomName) {
   fill(box, [
     el("h3", { class: "wd-h" }, "Players admitted to " + roomName),
     el("p", { class: "note" }, "Everyone the bridge let into this room in the last seven days, latest first. Some may have left."),
-    players.length
+    ...(players.length
       ? players.map((admitted) => personRow(admitted.player, "admitted " + ago(admitted.admitted_at, now), roomId))
-      : el("p", { class: "note" }, "Nobody was admitted to it in the last seven days."),
+      : [el("p", { class: "note" }, "Nobody was admitted to it in the last seven days.")]),
   ]);
   box.scrollIntoView({ block: "nearest" });
 }
