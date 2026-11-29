@@ -36,12 +36,23 @@ public:
     static constexpr const char* Screen = "rankings";
     static constexpr const char* BoardScreen = "rankings-board";
     static constexpr const char* PointsScreen = "rankings-points";
-    // Rankings' pages in tab order: your standing, the class board and the points board.
-    struct Page { const char* screen; const char* title; };
-    static constexpr Page Pages[] = {{Screen, "rankings.title"}, {BoardScreen, "rankings.board_title"}, {PointsScreen, "rankings.points_title"}};
-    // The page `screen` is, or -1 when it is none of Rankings'.
-    static int PageOf(const std::string& screen);
-    static bool Owns(const std::string& screen) { return PageOf(screen) >= 0; }
+    // The reads, in priority order: a standing read goes first, and the rating details
+    // follow every standing read so they never describe an older standing.
+    enum class Read : std::uint8_t { Standing, Board, Points, Rating };
+    // Rankings' pages: your standing, the class board and the points board.
+    enum class Page : std::uint8_t { Standing, Board, Points };
+    // A page, in tab order: its screen and title, what it reads (on Options, and a
+    // board's each time its page opens), whether it draws itself as a board
+    // (DrawBoard) in place of cards beside the detail pane, and what Back says in
+    // a board's page, where it returns to the side list (ListFocused).
+    struct PageRow { Page page; const char* screen; const char* title; Read read; bool drawsBoard; const char* backHint; };
+    static constexpr PageRow Pages[] = {
+        {Page::Standing, Screen, "rankings.title", Read::Standing, false, nullptr},
+        {Page::Board, BoardScreen, "rankings.board_title", Read::Board, true, "rankings.classes"},
+        {Page::Points, PointsScreen, "rankings.points_title", Read::Points, true, "rankings.fighters"}};
+    // The page `screen` is, or none when it is none of Rankings'.
+    static const PageRow* PageOf(const std::string& screen);
+    static bool Owns(const std::string& screen) { return PageOf(screen) != nullptr; }
     // A refused request or a failed read, by its stable code, in words.
     static std::string FailureText(const std::string& code);
     // How this player is listed: the name and flag rooms show for them.
@@ -95,10 +106,6 @@ private:
     // your own, else the highest with players.
     std::uint8_t ShownClass(const std::vector<netplay::rankings::BoardEntry>& board) const;
     std::optional<MenuEntry> RatingRow(const ShellView& view) const;
-    // The reads, in priority order: a standing read goes first, and the rating details
-    // follow every standing read so they never describe an older standing.
-    enum class Read : std::uint8_t { Standing, Board, Points, Rating };
-    static Read ReadOf(int page);
     std::optional<Read> NextRead(const ShellView& view, const std::string& screen) const;
     void Want(Read read) { wanted_[static_cast<std::size_t>(read)] = true; }
     void Choose(bool ranked);

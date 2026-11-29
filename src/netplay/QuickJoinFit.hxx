@@ -26,7 +26,7 @@ struct Seeker {
 // The band the player's own standing gives Quick join: their class while they
 // take part and the service shows classes, else none.
 inline std::uint8_t SeekerBand(const rankings::Standing& standing) {
-	return standing.kind == rankings::Standing::Kind::Ranked && standing.classesShown ? standing.badge.ClassBand() : 0;
+	return standing.ShownBand();
 }
 
 struct QuickJoinFit {

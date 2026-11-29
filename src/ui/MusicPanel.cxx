@@ -194,17 +194,16 @@ bool MusicAct(const MusicView& v, const MusicSend& send, const MenuAction& a, Me
 bool DrawMusicSection(const PanelMusic& m) {
     const auto& s = m.view.status;
     const auto& c = v2::Colors();
-    const bool battle = s.place == music::Place::Battle;
-    const bool works = battle ? s.battleWorks : s.menuWorks, pauses = works && s.pauseWorks;
     const auto act = [&](MenuAction::Kind kind, const char* id, int delta) {
         MenuAction a;
         a.kind = kind; a.id = id; a.delta = delta;
         MusicAct(m.view, m.send, a, musicMenu.navigation);
     };
     const auto rows = MusicControlRows(m.view);
+    const auto rowOf = [&](const char* id) { return std::find_if(rows.begin(), rows.end(), [&](const MenuEntry& row) { return row.id == id; }); };
     const auto detailOf = [&](const char* id) {
-        for (const auto& row : rows) if (row.id == id) return row.detail.substr(0, row.detail.find('\n'));
-        return std::string();
+        const auto row = rowOf(id);
+        return row == rows.end() ? std::string() : row->detail.substr(0, row->detail.find('\n'));
     };
     std::string detail = s.queued != music::TrackId() ? std::string(loc::T("music.up_next")) + "  " + MusicTrackName(s, s.queued) : detailOf("now");
     const auto hovered = [&](const char* id) { if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) detail = detailOf(id); };
@@ -215,18 +214,23 @@ bool DrawMusicSection(const PanelMusic& m) {
     ImGui::SameLine();
     ImGui::TextUnformatted(MusicTrackName(s, s.playing).c_str());
     hovered("now");
-    // Previous, Pause or Resume, Next on one line: each as wide as its label, the room left shared out,
-    // or all narrower alike where the line is too short for them.
-    const struct { const char* id; const char* label; bool on; } buttons[] = {
-        {"previous", loc::T("music.previous_short"), works}, {"pause", loc::T(s.paused ? "music.resume" : "music.pause"), pauses}, {"next", loc::T("music.next_short"), works}};
+    // Previous, Pause or Resume, Next on one line, as their rows are, Previous and Next by their short labels:
+    // each as wide as its label, the room left shared out, or all narrower alike where the line is too short for them.
+    struct Button { const char* id; std::string label; bool on; };
+    const auto button = [&](const char* id, const char* shortLabel) {
+        const auto row = rowOf(id);
+        if (row == rows.end()) return Button{id, std::string(), false};
+        return Button{id, shortLabel ? std::string(loc::T(shortLabel)) : row->label, row->enabled};
+    };
+    const Button buttons[] = {button("previous", "music.previous_short"), button("pause", nullptr), button("next", "music.next_short")};
     const float gaps = 2 * ImGui::GetStyle().ItemSpacing.x, room = ImGui::GetContentRegionAvail().x - gaps;
     float widths[3], used = 0;
-    for (int i = 0; i < 3; ++i) used += widths[i] = ImGui::CalcTextSize(buttons[i].label).x + 2 * ImGui::GetStyle().FramePadding.x;
+    for (int i = 0; i < 3; ++i) used += widths[i] = ImGui::CalcTextSize(buttons[i].label.c_str()).x + 2 * ImGui::GetStyle().FramePadding.x;
     const float spare = (std::max)(0.f, room - used) / 3, fit = used > room ? room / used : 1;
     for (int i = 0; i < 3; ++i) {
         if (i) ImGui::SameLine();
         ImGui::BeginDisabled(!buttons[i].on);
-        if (ImGui::Button((std::string(buttons[i].label) + "##" + buttons[i].id).c_str(), ImVec2(widths[i] * fit + spare, 0))) act(MenuAction::Activate, buttons[i].id, 0);
+        if (ImGui::Button((buttons[i].label + "##" + buttons[i].id).c_str(), ImVec2(widths[i] * fit + spare, 0))) act(MenuAction::Activate, buttons[i].id, 0);
         ImGui::EndDisabled();
         hovered(buttons[i].id);
     }
