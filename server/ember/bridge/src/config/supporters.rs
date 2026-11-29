@@ -66,8 +66,7 @@ mod tests {
 
     #[test]
     fn a_role_is_on_every_fifteen_minutes_unless_it_says_otherwise() {
-        let role = parse(json!({ "role_id": "1553295869262958653" }))
-        .unwrap();
+        let role = parse(json!({ "role_id": "1553295869262958653" })).unwrap();
         assert!(role.enabled);
         assert_eq!(role.refresh(), Duration::from_secs(15 * 60));
         let role = parse(json!({ "role_id": "2", "enabled": false,

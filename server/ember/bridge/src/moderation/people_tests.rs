@@ -55,7 +55,10 @@ async fn a_player_is_found_by_id_or_the_start_of_a_name() {
         // Every test account's Discord username is `player`.
         assert_eq!(found(tx, "pl"), ["first", "second"]);
         for refused in ["", " p ", &"p".repeat(65)] {
-            assert_eq!(search(tx, refused, NOW).unwrap_err().code, ErrorCode::InvalidRequest);
+            assert_eq!(
+                search(tx, refused, NOW).unwrap_err().code,
+                ErrorCode::InvalidRequest
+            );
         }
 
         let first = person(tx, "first", NOW)?;
@@ -67,7 +70,10 @@ async fn a_player_is_found_by_id_or_the_start_of_a_name() {
         assert!(person(tx, "first", NOW)?.in_force);
         assert!(!person(tx, "first", NOW + 60)?.in_force);
         let third = person(tx, "third", NOW)?;
-        assert_eq!((third.name, third.discord, third.discord_name), (None, None, None));
+        assert_eq!(
+            (third.name, third.discord, third.discord_name),
+            (None, None, None)
+        );
         assert_eq!(ember_of(tx, SECOND_DISCORD)?.as_deref(), Some("second"));
         assert_eq!(ember_of(tx, "1")?, None);
         Ok(())
@@ -91,18 +97,38 @@ async fn a_room_lists_who_it_admitted_for_a_week() {
             .into_iter()
             .map(|admitted| (admitted.player.ember_id, admitted.admitted_at))
             .collect();
-        assert_eq!(listed, [("first".to_owned(), NOW + 30), ("second".to_owned(), NOW + 10)]);
+        assert_eq!(
+            listed,
+            [
+                ("first".to_owned(), NOW + 30),
+                ("second".to_owned(), NOW + 10)
+            ]
+        );
 
         assert!(admissions::together(tx, ROOM, ("first", "second"), NOW)?);
-        assert!(!admissions::together(tx, ROOM, ("first", "second"), NOW + 10)?);
+        assert!(!admissions::together(
+            tx,
+            ROOM,
+            ("first", "second"),
+            NOW + 10
+        )?);
         assert!(!admissions::together(tx, ROOM, ("first", "third"), 0)?);
-        assert!(!admissions::together(tx, OTHER_ROOM, ("first", "second"), 0)?);
+        assert!(!admissions::together(
+            tx,
+            OTHER_ROOM,
+            ("first", "second"),
+            0
+        )?);
         assert!(!admissions::together(tx, ROOM, ("first", "first"), 0)?);
 
         // The next admission after a week takes the old ones away.
-        assert_eq!(admissions::admitted(tx, ROOM, NOW + 10 + KEPT_SECS)?.len(), 1);
+        assert_eq!(
+            admissions::admitted(tx, ROOM, NOW + 10 + KEPT_SECS)?.len(),
+            1
+        );
         admissions::record(tx, OTHER_ROOM, "third", NOW + 30 + KEPT_SECS)?;
-        let kept: u32 = tx.query_row("SELECT COUNT(*) FROM room_admissions", [], |row| row.get(0))?;
+        let kept: u32 =
+            tx.query_row("SELECT COUNT(*) FROM room_admissions", [], |row| row.get(0))?;
         assert_eq!(kept, 1);
         Ok(())
     })
@@ -125,7 +151,8 @@ async fn a_report_names_a_player_the_room_admitted_with_the_reporter() {
         assert_eq!(refused.code, ErrorCode::InvalidRequest);
         // The fourth player was never in the other room, and the room's last admissions lapse.
         for (room, when) in [(OTHER_ROOM, at), (ROOM, NOW + TOGETHER_SECS)] {
-            let refused = reports::file(tx, "first", "fourth", room, ReasonCode::Spam, when).unwrap_err();
+            let refused =
+                reports::file(tx, "first", "fourth", room, ReasonCode::Spam, when).unwrap_err();
             assert_eq!(refused.code, ErrorCode::Forbidden);
             assert_eq!(refused.details["reason"], NOT_TOGETHER);
         }
@@ -140,11 +167,20 @@ async fn a_report_names_a_player_the_room_admitted_with_the_reporter() {
         assert_eq!(queue.len(), 2);
         let most = &queue[0];
         assert_eq!(most.player.ember_id, "second");
-        assert_eq!((most.reporters, most.reports, most.latest_at), (2, 3, at + 3));
+        assert_eq!(
+            (most.reporters, most.reports, most.latest_at),
+            (2, 3, at + 3)
+        );
         assert_eq!(most.room_id, ROOM);
-        let reasons: Vec<(ReasonCode, u32)> =
-            most.reasons.iter().map(|reason| (reason.reason_code, reason.count)).collect();
-        assert_eq!(reasons, [(ReasonCode::Hate, 2), (ReasonCode::Harassment, 1)]);
+        let reasons: Vec<(ReasonCode, u32)> = most
+            .reasons
+            .iter()
+            .map(|reason| (reason.reason_code, reason.count))
+            .collect();
+        assert_eq!(
+            reasons,
+            [(ReasonCode::Hate, 2), (ReasonCode::Harassment, 1)]
+        );
         assert_eq!(queue[1].player.ember_id, "fourth");
         Ok(())
     })

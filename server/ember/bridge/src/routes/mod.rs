@@ -137,15 +137,30 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/rooms/{room_id}", get(rooms::get))
         .route("/v1/rooms/{room_id}/close", post(rooms::close))
         .route("/v1/rooms/{room_id}/tickets", post(rooms::ticket))
-        .route(ember_protocol::moderation::STANDING_PATH, get(moderation::standing))
-        .route(ember_protocol::moderation::CONDUCT_PATH, post(moderation::accept_conduct))
+        .route(
+            ember_protocol::moderation::STANDING_PATH,
+            get(moderation::standing),
+        )
+        .route(
+            ember_protocol::moderation::CONDUCT_PATH,
+            post(moderation::accept_conduct),
+        )
         .route(
             "/v1/moderation/cases/{case}/acknowledge",
             post(moderation::acknowledge),
         )
-        .route(ember_protocol::moderation::CASES_PATH, post(moderation::open_case))
-        .route("/v1/moderation/cases/{case}/lift", post(moderation::lift_case))
-        .route(ember_protocol::moderation::ROOMS_PATH, get(moderation::list_rooms))
+        .route(
+            ember_protocol::moderation::CASES_PATH,
+            post(moderation::open_case),
+        )
+        .route(
+            "/v1/moderation/cases/{case}/lift",
+            post(moderation::lift_case),
+        )
+        .route(
+            ember_protocol::moderation::ROOMS_PATH,
+            get(moderation::list_rooms),
+        )
         .route(
             "/v1/moderation/rooms/{room_id}/close",
             post(moderation::close_room),

@@ -201,7 +201,14 @@ async fn invalid_details_are_stored_as_nothing_and_the_list_stays_valid() {
     assert_eq!(room["locked"], true);
     assert_eq!(room["set_format"], 2);
     // The last object left the moderator out, which clears the name.
-    for key in ["host_name", "fighters", "rotation", "room_type", "classes", "waiting"] {
+    for key in [
+        "host_name",
+        "fighters",
+        "rotation",
+        "room_type",
+        "classes",
+        "waiting",
+    ] {
         assert!(room.get(key).is_none(), "{key}");
     }
 }

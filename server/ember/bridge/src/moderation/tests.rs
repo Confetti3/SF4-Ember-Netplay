@@ -15,7 +15,9 @@ const DAY: u64 = 24 * 3600;
 /// A Discord account made in 2016.
 pub(super) const OLD_DISCORD: &str = "175928847299117063";
 
-pub(super) async fn with_db(work: impl FnOnce(&Transaction<'_>) -> crate::error::Result<()> + Send + 'static) {
+pub(super) async fn with_db(
+    work: impl FnOnce(&Transaction<'_>) -> crate::error::Result<()> + Send + 'static,
+) {
     let db = Db::open(std::path::Path::new(":memory:")).unwrap();
     db.write(work).await.unwrap();
 }
@@ -52,7 +54,12 @@ pub(super) fn case(kind: Kind, ember_id: &str, duration_secs: Option<u64>) -> Op
     }
 }
 
-pub(super) fn opened(tx: &Transaction<'_>, kind: Kind, ember_id: &str, duration_secs: Option<u64>) -> u64 {
+pub(super) fn opened(
+    tx: &Transaction<'_>,
+    kind: Kind,
+    ember_id: &str,
+    duration_secs: Option<u64>,
+) -> u64 {
     open(tx, &case(kind, ember_id, duration_secs), "moderator1", NOW).unwrap()
 }
 

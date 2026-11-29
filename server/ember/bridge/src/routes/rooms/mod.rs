@@ -61,8 +61,8 @@ use crate::{
     config::{Config, PublicDoor},
     error::{ApiFailure, Result},
     events::{NewEvent, emit},
-    moderation::{self, Door},
     http::{Body, GENERAL_BODY, json, ok},
+    moderation::{self, Door},
     routes::play::require_play,
     util::hex,
 };
@@ -132,7 +132,11 @@ pub fn developers(state: &AppState) -> Vec<String> {
 /// What the door of public rooms checks (`rooms.door`, `None` for nothing);
 /// not found when rooms are not configured.
 pub(crate) fn public_door(state: &AppState) -> Result<Option<PublicDoor>> {
-    let rooms = state.config.rooms.as_ref().ok_or_else(ApiFailure::not_found)?;
+    let rooms = state
+        .config
+        .rooms
+        .as_ref()
+        .ok_or_else(ApiFailure::not_found)?;
     Ok(rooms.door)
 }
 
@@ -408,7 +412,11 @@ impl Room {
     /// listing's details would no longer hold together (`listing`).
     fn fit_to_members(&mut self) {
         let members = usize::from(self.members);
-        if self.fighters.as_ref().is_some_and(|list| list.len() > members) {
+        if self
+            .fighters
+            .as_ref()
+            .is_some_and(|list| list.len() > members)
+        {
             self.fighters = None;
         }
         if self

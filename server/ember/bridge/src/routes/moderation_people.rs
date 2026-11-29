@@ -34,14 +34,18 @@ pub async fn report(
     headers: HeaderMap,
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
-    let reporter = playing(&state, &headers).await?.ember_id.as_str().to_owned();
+    let reporter = playing(&state, &headers)
+        .await?
+        .ember_id
+        .as_str()
+        .to_owned();
     if !super::rooms::enabled(&state) {
         return Err(ApiFailure::not_found());
     }
     let report: Report = body.parse()?;
-    report
-        .check()
-        .map_err(|_| ApiFailure::invalid("A report names a room and the card of a player in it."))?;
+    report.check().map_err(|_| {
+        ApiFailure::invalid("A report names a room and the card of a player in it.")
+    })?;
     let now = state.now();
     state
         .rate
@@ -58,7 +62,14 @@ pub async fn report(
         .db
         .write(move |tx| {
             let reported = people::ember_of(tx, &account)?.ok_or_else(ApiFailure::not_found)?;
-            reports::file(tx, &reporter, &reported, &report.room_id, report.reason_code, now)
+            reports::file(
+                tx,
+                &reporter,
+                &reported,
+                &report.room_id,
+                report.reason_code,
+                now,
+            )
         })
         .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
@@ -83,7 +94,9 @@ pub async fn dismiss(
     let now = state.now();
     state
         .db
-        .write(move |tx| reports::dismiss(tx, &dismissal.ember_id, &by.discord, &dismissal.reason, now))
+        .write(move |tx| {
+            reports::dismiss(tx, &dismissal.ember_id, &by.discord, &dismissal.reason, now)
+        })
         .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
