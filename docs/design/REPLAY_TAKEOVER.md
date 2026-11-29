@@ -24,6 +24,7 @@ The spike (branch `spike/replay-takeover`, never merged) found:
 So (`sf4e__ReplayTakeover.cxx`):
 
 - **Take over:** before a battle update, read the round's recording from the recorder's own stream (`ReplayInputs::ReadStream`, the file's record format), refusing a round with nothing to follow, then save the battle and stop the recorder. From the next update, `ReadButtons` asks the takeover what each side reads (`replaytakeover::SourceOf`). The side taken reads the player's own controller. The other side reads the word worked out once before each update (`takeover::OtherWord`): the recorded word for its frame, or the dummy's, which holds away from the player's fighter by their positions (`battle::ReadRoots`).
+- **The player's buttons:** the game maps a side's buttons once per pad update (`0x512180`), through each device's fight table in a match and its menu table otherwise (`Pad::System+0x08`, `PadBindingRecords.hxx`). It maps a replay for its menus, and a menu table holds one function per button, so a button set to Focus attack, Red Focus, 3P or 3K pressed nothing for the fighter taken, on either side. While a takeover plays, the pad system is put on its fight tables (`FightMappingLoan`, held on every update), which covers pads, sticks and keyboards and any Ember layout written into them. At the round's end and when the takeover is over, the mapping found is put back, so the replay's own controls work as before. The pad update runs before the battle update, so the frame a takeover begins on still reads the menu table.
 - **The frame:** the record an update plays is the cursor at the save plus the battle's frames simulated since. A frame the game holds (its pause menu) does not count, and a load puts the count back with the battle.
 - **Retry:** load the save and stop the recorder again.
 - **Back to the replay:** load the save and leave the recorder playing. The save is then freed.
@@ -48,6 +49,7 @@ Tests: `ReplayTakeoverTest`, `ReplayTransportTest`, and the in-game `-Test takeo
 - the player's input reaches the fighter
 - Retry is exact
 - the dummy blocks away and its low block is another stance
+- while a fighter is taken the game maps through its fight tables, and afterwards and at the round's end the pad system is as the replay had it (the test reads the mapping; it cannot press a button the player set, so a Focus attack button itself is checked by hand)
 - the battle holds at the round's end, and Retry and Back work from there
 
 ## Open points

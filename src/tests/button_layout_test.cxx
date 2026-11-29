@@ -347,4 +347,19 @@ static void Capture() {
     capture.Begin(0, {}); CHECK(capture.Left(0) == 1 && capture.Left(2.5) == .75 && capture.Left(12) == 0);
     CHECK(capture.Read(10, {}, AllLayoutButtons).cancelled == LayoutCancel::Timeout && capture.Left(10) == 0);
 }
-int main() { Model(); Persistence(); ExtraButtons(); TrainingButtons(); Writer(); FightTableRead(); Reload(); ReloadEqual(); Capture(); }
+// A fight Ember runs under the game's menu mapping borrows the fight tables
+// and gives back what it found, whatever changed the mapping meanwhile.
+static void MappingLoan() {
+    FightMappingLoan loan;
+    int mapping = MenuMapping;
+    loan.Return(mapping); CHECK(mapping == MenuMapping && !loan.Held());
+    loan.Hold(mapping); CHECK(mapping == FightMapping && loan.Held());
+    mapping = MenuMapping;  // the game put its menus' table back
+    loan.Hold(mapping); CHECK(mapping == FightMapping);
+    loan.Return(mapping); CHECK(mapping == MenuMapping && !loan.Held());
+    loan.Return(mapping); CHECK(mapping == MenuMapping);
+    // Found in a fight already: nothing changes either way.
+    mapping = FightMapping;
+    loan.Hold(mapping); loan.Return(mapping); CHECK(mapping == FightMapping && !loan.Held());
+}
+int main() { Model(); Persistence(); ExtraButtons(); TrainingButtons(); Writer(); FightTableRead(); Reload(); ReloadEqual(); Capture(); MappingLoan(); }
