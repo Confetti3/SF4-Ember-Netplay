@@ -2,14 +2,20 @@
 //! lifting, closing and the moderation log moderators read back.
 mod common;
 
+use std::sync::Arc;
+
 use common::{
     Bridge,
-    moderation::{Audited, Desk, MODERATOR, OTHER_MODERATOR, PLAYER, audited, case, member, start},
-    public_rooms::open_room,
+    moderation::{
+        Audited, Desk, MODERATOR, OTHER_MODERATOR, OTHER_PLAYER, PLAYER, audited, case, member,
+        start, start_with,
+    },
+    public_rooms::{create_room, open_room, ticket},
+    supervisor::{BUILD, ENDPOINT, Gate, report},
 };
 use ember_protocol::moderation::{
-    ALREADY_LIFTED, Kind, LOG_PAGE, LOG_PATH, Logged, ModerationLog, PlayerFile, close_path,
-    lift_path, player_path,
+    ALREADY_LIFTED, Kind, LOG_PAGE, LOG_PATH, Logged, MAX_DURATION_SECS, MIN_DURATION_SECS,
+    ModerationLog, PlayerFile, ROOMS_PATH, STANDING_PATH, close_path, lift_path, player_path,
 };
 use reqwest::StatusCode;
 use serde_json::json;
@@ -379,4 +385,297 @@ async fn a_players_file_shows_the_public_room_they_have_open() {
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (_, file) = desk.get(&bridge, &player_path(&host_id)).await;
     assert_eq!(file.get("room"), None, "{file}");
+}
+
+#[tokio::test]
+async fn lifting_an_unknown_case_is_not_found() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let (status, _) = desk
+        .post(&bridge, &lift_path(999), json!({ "reason": "x" }))
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+// Moderators close public rooms once hosted: neither a connection's room nor
+// a public one the supervisor has not answered for yet.
+#[tokio::test]
+async fn moderators_close_only_hosted_public_rooms() {
+    let (bridge, supervisor, _guild) = start_with(|config| {
+        for tenant in &mut config.tenants {
+            for connection in &mut tenant.connections {
+                if connection.id == "mock-a" {
+                    connection.rooms = Some(ember_bridge::config::ConnectionRooms { max_open: 3 });
+                }
+            }
+        }
+    })
+    .await;
+    member(&bridge, 1, MODERATOR).await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let closing = json!({ "reason": "Hateful room name" });
+
+    let provider = bridge.provider("mock-a").await;
+    let mut linked = bridge.player(4);
+    bridge.open_session(&mut linked).await;
+    let link = bridge.link(&provider, &linked, "mock-a", "subject-4").await;
+    let creator = json!({ "participant_id": link["participant_id"], "ember_id": linked.id() });
+    let (status, room) = bridge
+        .post(
+            &provider,
+            "/v1/rooms",
+            json!({ "name": "Fight Night", "capacity": 4, "build_id": BUILD, "creator": creator }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{room}");
+    let theirs = room["room"]["room_id"].as_str().unwrap();
+    let (status, refused) = desk
+        .post(&bridge, &close_path(theirs), closing.clone())
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
+    assert_eq!(refused["error"]["details"]["reason"], "room_not_found");
+
+    let gate = Arc::new(Gate::default());
+    supervisor.lock().unwrap().hold = Some(gate.clone());
+    let creating = create_room(&bridge, &host, "198.51.100.3", "Casuals", 4);
+    let closing_early = async {
+        gate.arrived.notified().await;
+        let pending = bridge
+            .state()
+            .db
+            .read(|tx| {
+                Ok(tx.query_row(
+                    "SELECT room_id FROM rooms WHERE region IS NULL AND connection_id IS NULL",
+                    [],
+                    |row| row.get::<_, String>(0),
+                )?)
+            })
+            .await
+            .unwrap();
+        let answer = desk
+            .post(&bridge, &close_path(&pending), closing.clone())
+            .await;
+        gate.release.notify_one();
+        answer
+    };
+    let ((created, _), (status, refused)) = tokio::join!(creating, closing_early);
+    assert_eq!(created, StatusCode::CREATED);
+    assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
+    assert_eq!(refused["error"]["details"]["reason"], "room_not_found");
+    assert!(supervisor.lock().unwrap().deleted.is_empty());
+}
+
+/// The identifiers case `case` holds, as (kind, value), in order.
+async fn subjects(bridge: &Bridge, case: u64) -> Vec<(String, String)> {
+    bridge
+        .state()
+        .db
+        .read(move |tx| {
+            let mut statement = tx.prepare(
+                "SELECT kind, value FROM sanction_subjects WHERE sanction_id = ?1 ORDER BY kind",
+            )?;
+            let rows = statement.query_map([case], |row| Ok((row.get(0)?, row.get(1)?)))?;
+            Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        })
+        .await
+        .unwrap()
+}
+
+// A case opens on a player the bridge knows, and holds every identifier they
+// have: the Ember ID alone for a player without Discord.
+#[tokio::test]
+async fn a_case_lands_on_the_identifiers_its_player_has() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let linked = member(&bridge, 3, PLAYER).await;
+    let alone = common::public_rooms::player(&bridge, 4).await;
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let (status, _) = desk
+        .open_case(&bridge, case("ban", "emb1qnobody", None))
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (_, opened) = desk
+        .open_case(&bridge, case("ban", alone.id().as_str(), None))
+        .await;
+    let ember = |player: &common::Player| ("ember".to_owned(), player.id().as_str().to_owned());
+    assert_eq!(
+        subjects(&bridge, opened["case"].as_u64().unwrap()).await,
+        [ember(&alone)]
+    );
+    let (_, opened) = desk
+        .open_case(&bridge, case("ban", linked.id().as_str(), None))
+        .await;
+    assert_eq!(
+        subjects(&bridge, opened["case"].as_u64().unwrap()).await,
+        [("discord".to_owned(), PLAYER.to_owned()), ember(&linked)]
+    );
+}
+
+// A length is one minute to a year; a ban with one ends, one without does not.
+#[tokio::test]
+async fn durations_at_their_bounds() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let player = member(&bridge, 3, PLAYER).await;
+    let id = player.id().as_str();
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    for (secs, expected) in [
+        (MIN_DURATION_SECS, StatusCode::CREATED),
+        (MAX_DURATION_SECS, StatusCode::CREATED),
+        (MIN_DURATION_SECS - 1, StatusCode::BAD_REQUEST),
+        (MAX_DURATION_SECS + 1, StatusCode::BAD_REQUEST),
+    ] {
+        let (status, body) = desk
+            .open_case(&bridge, case("timeout", id, Some(secs)))
+            .await;
+        assert_eq!(status, expected, "{secs}: {body}");
+    }
+    let (_, ending) = desk.open_case(&bridge, case("ban", id, Some(86_400))).await;
+    let (_, permanent) = desk.open_case(&bridge, case("ban", id, None)).await;
+    let (_, file) = desk.get(&bridge, &player_path(id)).await;
+    let file: PlayerFile = serde_json::from_value(file).unwrap();
+    let of = |number: &serde_json::Value| {
+        file.cases
+            .iter()
+            .find(|record| record.case == number["case"].as_u64().unwrap())
+            .unwrap()
+    };
+    let ending = of(&ending);
+    assert_eq!(ending.until, Some(ending.issued_at + 86_400));
+    assert_eq!(of(&permanent).until, None);
+}
+
+// A reason and a note are each 1 to 512 bytes of text, line breaks allowed.
+#[tokio::test]
+async fn reasons_and_notes_are_held_to_the_reason_rule() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let player = member(&bridge, 3, PLAYER).await;
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let warning = case("warning", player.id().as_str(), None);
+    let too_long = "\u{3042}".repeat(171);
+    let long = "a".repeat(513);
+    for field in ["reason", "note"] {
+        for bad in [
+            "",
+            "   ",
+            long.as_str(),
+            too_long.as_str(),
+            "Spam\u{7}",
+            "Spam\tthere",
+        ] {
+            let mut refused = warning.clone();
+            refused[field] = json!(bad);
+            let (status, body) = desk.open_case(&bridge, refused).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{field} {bad:?}: {body}");
+        }
+        let mut kept = warning.clone();
+        kept[field] = json!(format!("{}\n{}", "a".repeat(255), "b".repeat(256)));
+        let (status, body) = desk.open_case(&bridge, kept).await;
+        assert_eq!(status, StatusCode::CREATED, "{field}: {body}");
+    }
+}
+
+#[tokio::test]
+async fn an_open_case_refuses_unknown_fields() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let player = member(&bridge, 3, PLAYER).await;
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let mut extra = case("warning", player.id().as_str(), None);
+    extra["by"] = json!("x");
+    let (status, _) = desk.open_case(&bridge, extra).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (_, file) = desk.get(&bridge, &player_path(player.id().as_str())).await;
+    assert_eq!(file["cases"], json!([]));
+}
+
+// The player is told their case, what it does and when it ends: never who
+// opened it, the moderators' note, the room or an account.
+#[tokio::test]
+async fn a_sanctioned_player_sees_only_their_case() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let player = member(&bridge, 3, PLAYER).await;
+    let room_id = open_room(&bridge, &player, "198.51.100.3", 4).await;
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let mut timeout = case("timeout", player.id().as_str(), Some(3600));
+    timeout["note"] = json!("Moderators only: second time this week");
+    timeout["room_id"] = json!(room_id);
+    let (status, _) = desk.open_case(&bridge, timeout).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (_, refused) = create_room(&bridge, &player, "198.51.100.3", "Again", 4).await;
+    let keys = |value: &serde_json::Value| -> Vec<String> {
+        let mut keys: Vec<_> = value.as_object().unwrap().keys().cloned().collect();
+        keys.sort();
+        keys
+    };
+    assert_eq!(
+        keys(&refused["error"]["details"]),
+        ["case", "kind", "message", "reason", "until"]
+    );
+
+    let (_, standing) = bridge.get(player.token(), STANDING_PATH).await;
+    assert_eq!(
+        keys(&standing["barred"]),
+        ["case", "kind", "reason", "until"]
+    );
+    let said = format!("{refused}{standing}");
+    for hidden in [
+        MODERATOR,
+        PLAYER,
+        "issued_by",
+        "note",
+        "second time",
+        room_id.as_str(),
+    ] {
+        assert!(!said.contains(hidden), "{hidden} in {said}");
+    }
+    let (_, opened) = desk
+        .open_case(&bridge, case("ban", player.id().as_str(), None))
+        .await;
+    let (_, refused) = create_room(&bridge, &player, "198.51.100.3", "Again", 4).await;
+    assert_eq!(refused["error"]["details"]["case"], opened["case"]);
+    assert_eq!(
+        keys(&refused["error"]["details"]),
+        ["case", "kind", "message", "reason"]
+    );
+}
+
+// What moderators read of players and rooms carries no network address or
+// endpoint the bridge saw.
+#[tokio::test]
+async fn a_moderators_file_carries_no_address() {
+    let (bridge, supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let player = member(&bridge, 4, OTHER_PLAYER).await;
+    let room_id = open_room(&bridge, &host, "198.51.100.3", 4).await;
+    report(&supervisor, &room_id, 1, 0, &[]);
+    ember_bridge::poll_rooms(bridge.state()).await;
+    let (status, _) = ticket(&bridge, &player, "198.51.100.4", &room_id, BUILD).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let mut ban = case("ban", host.id().as_str(), None);
+    ban["room_id"] = json!(room_id);
+    let (status, _) = desk.open_case(&bridge, ban).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let mut read = String::new();
+    for path in [
+        ROOMS_PATH.to_owned(),
+        player_path(host.id().as_str()),
+        player_path(player.id().as_str()),
+        LOG_PATH.to_owned(),
+    ] {
+        let (status, body) = desk.get(&bridge, &path).await;
+        assert_eq!(status, StatusCode::OK, "{path}");
+        read.push_str(&body.to_string());
+    }
+    assert!(read.contains(&room_id), "{read}");
+    for seen in ["198.51.100.", ENDPOINT] {
+        assert!(!read.contains(seen), "{seen} in {read}");
+    }
 }
