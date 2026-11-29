@@ -29,6 +29,7 @@ pub mod rooms;
 pub mod sessions;
 pub mod sign_in;
 pub mod sign_ups;
+pub mod steam;
 pub mod tournaments;
 pub mod webhooks;
 pub mod website;
@@ -183,6 +184,7 @@ pub fn router(state: AppState) -> Router {
             ember_protocol::moderation_people::DISMISS_PATH,
             post(moderation_people::dismiss),
         )
+        .route(ember_protocol::steam::PROOF_PATH, post(steam::prove))
         .route(
             ember_protocol::skill::STANDING_PATH,
             get(ranking::standing).put(ranking::choose),

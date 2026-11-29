@@ -11,9 +11,11 @@
 #      friends). A bridge.json without a "rooms" block needs --door, the
 #      operator's choice of what the public door checks: "open" (rooms.door
 #      null) lets every player in, for players whose builds cannot show the
-#      code of conduct or a case; "checked" (rooms.door {}) turns on the code
-#      of conduct and case checks, plus the Discord-age check where the bridge
-#      connects Discord. Without it nothing changes. An existing block keeps
+#      code of conduct or a case; "checked" turns on the code of conduct and
+#      case checks and asks for an account: rooms.door {} (a proved Steam
+#      account or a Discord account 7 days old) where the bridge connects
+#      Discord, else {"discord_min_age_days": null} (a Steam account alone).
+#      Without it nothing changes. An existing block keeps
 #      its door; a --door that says otherwise is refused, as is a block
 #      without rooms.door: set it in bridge.json first.
 #   2. stores the supervisor's secret as rooms_supervisor_secret in the bridge's
@@ -156,8 +158,8 @@ case "$STANDING" in
     no-choice)
         echo "bridge.json has no rooms block, so this script would create one. Nothing changed." >&2
         echo "Say what the public door checks: --door open lets every player into public rooms (for builds" >&2
-        echo "that cannot show the code of conduct); --door checked turns on the code of conduct, Discord-age" >&2
-        echo "and case checks." >&2
+        echo "that cannot show the code of conduct); --door checked turns on the code of conduct and case checks" >&2
+        echo "and asks for a Steam account or, where the bridge connects Discord, a Discord account 7 days old." >&2
         exit 1 ;;
     door-differs)
         echo "bridge.json's rooms.door is $CURRENT, which is not --door $DOOR. Nothing changed." >&2
@@ -169,7 +171,8 @@ case "$STANDING" in
         exit 0 ;;
     no-door)
         echo "bridge.json has a rooms block without rooms.door. Nothing changed." >&2
-        echo "Set it first: null lets every player into public rooms, {} turns on the code of conduct, Discord-age and case checks." >&2
+        echo "Set it first: null lets every player into public rooms, {} turns on the code of conduct and case checks" >&2
+        echo "and asks for a Steam account or a Discord account 7 days old." >&2
         exit 1 ;;
     elsewhere)
         if [ "$REPLACE_SUPERVISOR" -ne 1 ]; then

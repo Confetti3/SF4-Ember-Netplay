@@ -276,14 +276,20 @@ async fn a_case_names_only_a_real_room() {
     assert_eq!(file["cases"][0]["room_id"], room_id.as_str());
 }
 
-// Where public rooms ask for no Discord account, a case holds the Ember ID
-// alone, and the desk is told so; where they ask for one, every account.
+// Where public rooms ask for no account, a case holds the Ember ID alone,
+// and the desk is told so; where they ask for a Discord or a Steam account,
+// every account.
 #[tokio::test]
 async fn the_desk_is_told_when_cases_follow_only_the_ember_id() {
-    for (discord_min_age_days, follows) in [(Some(7), "accounts"), (None, "ember_id")] {
+    for (discord_min_age_days, steam, follows) in [
+        (Some(7), false, "accounts"),
+        (None, true, "accounts"),
+        (None, false, "ember_id"),
+    ] {
         let (bridge, _supervisor, _guild) = start_with(|config| {
             config.rooms.as_mut().unwrap().door = Some(ember_bridge::config::PublicDoor {
                 discord_min_age_days,
+                steam,
             });
         })
         .await;

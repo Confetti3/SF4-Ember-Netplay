@@ -40,6 +40,9 @@ Layout, little-endian, after SteamKit's `steam3_appticket.hsl`:
 
 A ticket is taken only when every length adds up exactly, the signature verifies, the app is the game's
 (`steam::USF4_APP`), the account is a player's own (`steam::is_player_account`), and it has not expired.
+The session part is read past: its two lengths must be 20 and 24 and its last length must count exactly
+what follows, but nothing else in it is checked, the Steam ID in it included, since Steam did not sign it.
+The ownership ticket's version and its time made are not checked either; the signature covers both.
 
 ## What a proof does not show
 
@@ -54,9 +57,15 @@ A ticket is taken only when every length adds up exactly, the signature verifies
 ## The bridge
 
 - `POST /v1/steam/proof` (`steam::Proof`, the ticket in base64), from the session player. Answered with
-  `steam::SteamAccount`. The bridge keeps the account's ID, the app and the two times, never the ticket.
-  One Steam account for each Ember ID, the latest proof; one Steam account may be several Ember IDs' (a
-  reinstall makes a new Ember ID).
+  `steam::SteamAccount`. The bridge keeps the account's ID, the app, when it was proved and when the ticket
+  lapses (`steam_accounts`), never the ticket, and logs nothing of it. One Steam account for each Ember ID,
+  the latest proof; one Steam account may be several Ember IDs' (a reinstall makes a new Ember ID). A
+  ticket not taken, for whatever reason, lapsed ones included, is `invalid_request` with `details.reason`
+  `steam_ticket_refused` and nothing else. A player sends at most ten proofs an hour, refused ones
+  counted. Where capabilities do not list `steam.proof` the route is not found.
+- The bridge checks against Steam's key alone; nothing in `bridge.json` or the tenants file names a key.
+  Only the test harness (`ember_bridge::testing`, built for tests) makes a bridge that checks against the
+  key of the tests' made-up tickets (`bridge/tests/fixtures/steam`, from `make-steam-tickets.py`).
 - Capabilities list `steam.proof` only where a Steam account opens the door (below), so a game sends its
   ticket to no bridge that has no use for it.
 - **The door** (`rooms.door`): `steam` (default `true`) beside `discord_min_age_days` (default 7). The door
@@ -74,7 +83,14 @@ A ticket is taken only when every length adds up exactly, the signature verifies
 - **Cases** follow the Steam account as they follow Discord: a case lands on every identifier the player has
   (`sanction_subjects` kind `steam`), a standing reads through all of them, and an account proved while a
   case is in force takes the case on. A lapsed proof still names the player's account for cases.
-- **Moderators** see the Steam account on a player's file and in the lists, and find a player by Steam ID.
+- **Moderators** see the Steam account on a player's file and in the lists, linked to its Steam profile,
+  and find every Ember ID that proved an account by its whole Steam ID.
+- **Operators**: `rooms.door: {}` takes a Steam account or a Discord account 7 days old. Steam alone is
+  `{"discord_min_age_days": null}`, Discord alone `{"steam": false}`, and the code of conduct alone
+  `{"discord_min_age_days": null, "steam": false}`. A bridge that connects no Discord must say
+  `"discord_min_age_days": null`; `connect-bridge.sh --door checked` writes that there. A bridge already
+  deployed with `{"discord_min_age_days": null}` asked for no account before and asks for Steam now
+  (server/ember-rooms/deploy/README.md).
 
 ## The game
 
