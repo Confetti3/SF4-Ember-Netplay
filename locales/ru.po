@@ -2407,7 +2407,7 @@ msgid "about.ember"
 msgstr "Об Ember"
 
 msgid "about.ember_detail"
-msgstr "Неофициальный мод для Ultra Street Fighter IV на основе sf4e Энтони Дандуччи. Iroh / QUIC, GGPO, Dear ImGui и шрифт Inter. Сборка: {0}"
+msgstr "Неофициальный мод для Ultra Street Fighter IV на основе sf4e Энтони Дандуччи.\nIroh / QUIC, GGPO, Dear ImGui и шрифт Inter.\nСборка: {0}"
 
 msgid "about.font_license"
 msgstr "Лицензия шрифта"

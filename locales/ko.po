@@ -2407,7 +2407,7 @@ msgid "about.ember"
 msgstr "Ember 정보"
 
 msgid "about.ember_detail"
-msgstr "Anthony Danducci의 sf4e를 바탕으로 만든 비공식 Ultra Street Fighter IV 모드입니다. Iroh / QUIC, GGPO, Dear ImGui 및 Inter 서체를 사용합니다. 빌드: {0}"
+msgstr "Anthony Danducci의 sf4e를 바탕으로 만든 비공식 Ultra Street Fighter IV 모드입니다.\nIroh / QUIC, GGPO, Dear ImGui 및 Inter 서체를 사용합니다.\n빌드: {0}"
 
 msgid "about.font_license"
 msgstr "글꼴 라이선스"

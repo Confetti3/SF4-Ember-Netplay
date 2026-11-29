@@ -2407,7 +2407,7 @@ msgid "about.ember"
 msgstr "Emberについて"
 
 msgid "about.ember_detail"
-msgstr "Anthony Danducciのsf4eを基にした非公式のUltra Street Fighter IV用MOD。Iroh / QUIC、GGPO、Dear ImGui、Interフォントを使用。ビルド：{0}"
+msgstr "Anthony Danducciのsf4eを基にした非公式のUltra Street Fighter IV用MOD。\nIroh / QUIC、GGPO、Dear ImGui、Interフォントを使用。\nビルド：{0}"
 
 msgid "about.font_license"
 msgstr "フォントのライセンス"
