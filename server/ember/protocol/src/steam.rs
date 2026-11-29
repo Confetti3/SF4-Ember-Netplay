@@ -4,8 +4,9 @@
 //! carries Steam's signed statement that the account owns the app, so the
 //! bridge checks it without asking Steam, and the player types, opens and
 //! approves nothing.
-use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
+
+use crate::encoding::{b64u, decode_b64u_vec};
 
 /// The `steam.proof` capabilities feature: the bridge takes `PROOF_PATH`,
 /// and a proved Steam account opens the door of its public rooms
@@ -52,27 +53,25 @@ pub fn is_steam_id(text: &str) -> bool {
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Proof {
-    /// The ticket's bytes in standard base64, with padding.
+    /// The ticket's bytes in unpadded base64url, as every byte string on
+    /// this wire (`encoding::b64u`).
     pub ticket: String,
 }
 
 impl Proof {
     pub fn of(ticket: &[u8]) -> Self {
         Self {
-            ticket: STANDARD.encode(ticket),
+            ticket: b64u(ticket),
         }
     }
 
     /// The ticket's bytes: 1 to `MAX_TICKET_BYTES` of them.
     pub fn bytes(&self) -> crate::Result<Vec<u8>> {
-        // Four characters carry three bytes, so a longer text cannot be a ticket.
-        if self.ticket.len() > MAX_TICKET_BYTES.div_ceil(3) * 4 {
-            return Err(crate::Error::InvalidField("ticket"));
+        let bytes = decode_b64u_vec(&self.ticket, MAX_TICKET_BYTES, "ticket")?;
+        if bytes.is_empty() {
+            return Err(crate::Error::InvalidEncoding("ticket"));
         }
-        match STANDARD.decode(&self.ticket) {
-            Ok(bytes) if !bytes.is_empty() && bytes.len() <= MAX_TICKET_BYTES => Ok(bytes),
-            _ => Err(crate::Error::InvalidField("ticket")),
-        }
+        Ok(bytes)
     }
 }
 
@@ -139,7 +138,7 @@ mod tests {
         assert_eq!(proof.bytes().unwrap(), ticket);
         assert_eq!(
             serde_json::to_value(&proof).unwrap(),
-            serde_json::json!({ "ticket": "FAAAAKvN7w==" })
+            serde_json::json!({ "ticket": "FAAAAKvN7w" })
         );
         assert_eq!(
             Proof::of(&[7; MAX_TICKET_BYTES]).bytes().unwrap().len(),
@@ -151,15 +150,22 @@ mod tests {
             Proof {
                 ticket: "not base64!".into(),
             },
+            // Padding, the other alphabet, and bits past the last byte.
             Proof {
-                ticket: "FAAAAKvN7w".into(),
+                ticket: "FAAAAKvN7w==".into(),
+            },
+            Proof {
+                ticket: "+/8".into(),
+            },
+            Proof {
+                ticket: "FAAAAKvN7x".into(),
             },
         ] {
             assert!(bad.bytes().is_err(), "{bad:?}");
         }
         assert!(
             serde_json::from_value::<Proof>(
-                serde_json::json!({ "ticket": "AA==", "game": "usf4" })
+                serde_json::json!({ "ticket": "AA", "game": "usf4" })
             )
             .is_err()
         );
@@ -168,6 +174,6 @@ mod tests {
     #[test]
     fn a_proof_is_not_printed() {
         let shown = format!("{:?}", Proof::of(b"the account and its addresses"));
-        assert_eq!(shown, "Proof(40 characters)");
+        assert_eq!(shown, "Proof(39 characters)");
     }
 }
