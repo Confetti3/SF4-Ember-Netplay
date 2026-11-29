@@ -63,6 +63,19 @@ void TheSeekersClass() {
 	auto out = standing; out.kind = netplay::rankings::Standing::Kind::OptedOut; EXPECT(SeekerBand(out) == 0);
 }
 
+// The standing Quick join reads is the player's own on the service asked about, once it has loaded there.
+void TheOwnStanding() {
+	netplay::rankings::Status status;
+	status.bridge = "brg_1";
+	status.standing.value.kind = netplay::rankings::Standing::Kind::Ranked;
+	EXPECT(status.OwnStanding("brg_1") == nullptr);
+	status.standing.loaded = true;
+	EXPECT(status.OwnStanding("brg_1") == &status.standing.value);
+	EXPECT(status.OwnStanding("brg_2") == nullptr && status.OwnStanding("") == nullptr);
+	status.bridge.clear();
+	EXPECT(status.OwnStanding("") == nullptr);
+}
+
 void DesignCases() {
 	// 1. Nothing new listed: today's pick, the near room with the most free seats.
 	EXPECT(Picked({Make("n", Area::NaEast, 2, 8), Make("m", Area::NaEast, 5, 8), Make("x", Area::EuropeWest, 1, 8)}) == "n");
@@ -126,6 +139,7 @@ void WidenedOnlyWhenClassesWereThere() {
 int main() {
 	ClassesApart();
 	TheSeekersClass();
+	TheOwnStanding();
 	DesignCases();
 	WidenedOnlyWhenClassesWereThere();
 	if (!TEST_FAILURES()) std::printf("Quick join fit tests passed\n");

@@ -2,7 +2,9 @@
 // "Client"): a ticket refused for the code of conduct opens it, and accepting
 // asks for the ticket again; a warning is read from the standing, shown, and
 // acknowledged before the ticket goes again; a timeout is shown with its end and
-// asks for nothing more; and leaving the gate drops the refused request.
+// asks for nothing more; and leaving the gate drops the refused request, by Back
+// or by Later. An acceptance left unanswered for 65 s or refused is said and frees
+// the list; a refused create keeps its tables and charter through the gate.
 #include "public_rooms_journey_support.hxx"
 namespace {
 using ui::ModerationGate;
@@ -95,10 +97,83 @@ void LeaveGateJourney() {
  h.shell.Conceal();h.Frame(0,2);
  Check(Screen(j)=="public-rooms","A dropped gate left its screen open");
 }
+
+// Later on the code of conduct leaves it unaccepted and drops the refused ticket.
+void ConductLaterJourney() {
+ Journey j;Listed(j);auto& h=j.h;
+ h.Choose("pr-room:b");const auto refused=j.lastAdmission();j.Admit("conduct_required");
+ Check(Screen(j)==ModerationGate::ConductScreen,"A conduct refusal did not open the code of conduct");
+ h.Choose("conduct-later");
+ Check(Screen(j)=="public-rooms"&&Sent(j,Op::ConductAccept).empty(),"Later on the code of conduct accepted it, or stayed on it");
+ h.Frame(0,2);
+ Check(j.lastAdmission()==refused&&j.row("pr-room:b")&&j.row("pr-room:b")->enabled,"Later on the code of conduct kept the refused request");
+}
+
+// An acceptance the runtime never answers is given up after 65 s and said; the
+// list is free again, and the answer that comes late asks for nothing.
+void UnansweredAcceptJourney() {
+ Journey j;Listed(j);auto& h=j.h;
+ h.Choose("pr-room:b");const auto refused=j.lastAdmission();j.Admit("conduct_required");
+ Confirm(j,"conduct-accept");
+ Check(Sent(j,Op::ConductAccept).size()==1&&Screen(j)=="public-rooms","Accepting did not send the acceptance");
+ h.Wait(60);h.Frame(0,2);
+ Check(j.row("pr-room:b")&&!j.row("pr-room:b")->enabled,"The acceptance was given up before 65 s");
+ h.Wait(6);h.Frame(0,2);
+ Check(j.status==ui::PublicRoomsPanel::FailureText("unavailable")&&j.row("pr-room:b")->enabled,
+  "An unanswered acceptance was not given up after 65 s and said, or left the list blocked");
+ Answer(j,Op::ConductAccept);
+ Check(j.lastAdmission()==refused,"An acceptance answered after it was given up asked for the room again");
+}
+
+// An acceptance the service could not save is said, and the list is free again with nothing asked for.
+void FailedAcceptJourney() {
+ Journey j;Listed(j);auto& h=j.h;
+ h.Choose("pr-room:b");const auto refused=j.lastAdmission();j.Admit("conduct_required");
+ Confirm(j,"conduct-accept");
+ Answer(j,Op::ConductAccept,{},"moderation_unavailable");
+ Check(j.status==loc::T("public.failure.moderation_unavailable")&&j.row("pr-room:b")&&j.row("pr-room:b")->enabled,
+  "A failed acceptance was not said, or left the list blocked");
+ Check(j.lastAdmission()==refused,"A failed acceptance asked for the room again");
+}
+
+// A create refused for the code of conduct is held with its tables and the room
+// it is created as (its type, Wired players only and Max ping): accepting on
+// Create asks for it again, and the room it makes is joined with them.
+void RefusedCreateJourney() {
+ Journey j;Listed(j);auto& h=j.h;
+ auto& wanted=h.view.preferences;wanted.roomName="Open Mic";wanted.roomCapacity=6;wanted.roomWiredOnly=true;wanted.roomMaxPingMs=120;h.Frame(0,2);
+ h.Choose("pr-create");h.Frame(0,40);
+ const auto* saved=Last<commands::SavePreferences>(h.actions);
+ Check(saved&&saved->preferences.roomPublic,"Create on Public did not save its visibility");
+ h.view.preferences=saved->preferences;h.Frame(0,2);
+ h.FocusOn("room-type");h.Press(MenuInput::Right);
+ const auto creates=[&]{std::vector<const Command*> out;for(const auto* c:j.requests())if(c->op==Op::RoomCreate)out.push_back(c);return out;};
+ h.Choose("host");
+ const auto first=j.lastAdmission();
+ Check(creates().size()==1&&creates().back()->request==first,"Create did not send a request");
+ j.Admit("conduct_required");
+ Check(Screen(j)==ModerationGate::ConductScreen,"A create refused for the code of conduct did not open it");
+ Confirm(j,"conduct-accept");
+ Check(Screen(j)=="create"&&Sent(j,Op::ConductAccept).size()==1&&j.lastAdmission()==first,
+  "Accepting did not return to Create and send the acceptance, or the create went before it was saved");
+ Answer(j,Op::ConductAccept);
+ Check(creates().size()==2&&creates().back()->request==j.lastAdmission()&&j.lastAdmission()>first&&
+  creates().back()->roomName=="Open Mic"&&creates().back()->capacity==6,"The held create was not asked for again once the code was accepted");
+ j.Admit("","b");
+ const auto* join=Last<commands::JoinRoom>(h.actions);
+ Check(j.joins()==1&&join&&join->createdRules&&*join->createdRules==netplay::TableSetup::Same(h.view.preferences.publicTableRules),
+  "The room the held create made was not joined with its tables");
+ Check(join&&join->charter.type==room::RoomType::Arcade&&join->charter.wiredOnly&&join->charter.maxPingMs==120,
+  "The room the held create made was not joined as the room chosen");
+}
 }
 
 void RunPublicRoomsModerationJourneys() {
  ConductAndWarningJourney();
  SanctionJourney();
  LeaveGateJourney();
+ ConductLaterJourney();
+ UnansweredAcceptJourney();
+ FailedAcceptJourney();
+ RefusedCreateJourney();
 }

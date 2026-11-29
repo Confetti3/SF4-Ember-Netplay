@@ -186,6 +186,8 @@ void QuickJoinJourney(){
 // class once the Filters page says so. Without a class of the player's own the Filters row says what it goes by.
 void QuickJoinClassJourney(){
  Journey j;auto& h=j.h;j.OpenList();h.view.automaticArea=OwnArea;
+ // The player's standing, loaded on the service whose rooms are listed (rankings::Status::OwnStanding).
+ h.view.rankings.bridge="brg_1";h.view.rankings.standing.loaded=true;
  auto& standing=h.view.rankings.standing.value;
  standing.kind=netplay::rankings::Standing::Kind::Ranked;standing.classesShown=true;standing.badge=SkillBadge::OfClass(5,true);
  const auto waiting=[](const char* id,unsigned members,std::uint8_t band,Area area=OwnArea){
@@ -223,6 +225,7 @@ void QuickJoinClassJourney(){
  // Ping comes before class: the near room with a far class is taken over a far-away room with a close one, and since a
  // room near the player's class was listed, Quick join does not say it looked wider.
  Journey k;k.OpenList();k.h.view.automaticArea=OwnArea;
+ k.h.view.rankings.bridge="brg_1";k.h.view.rankings.standing.loaded=true;
  k.h.view.rankings.standing.value=standing;k.h.view.rankings.standing.value.badge=SkillBadge::OfClass(5,true);
  k.List({waiting("n",1,9),waiting("f",1,6,FarArea)});
  k.h.Choose("pr-quick");k.h.Frame(0,2);

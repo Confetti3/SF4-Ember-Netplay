@@ -186,6 +186,11 @@ struct Status {
 	// The runtime's clock when this status was published, so a value's age
 	// counts from its arrival however late the interface shows it.
 	std::uint64_t nowMs = 0;
+	// The player's own standing on `service`, once it has loaded; none for
+	// another service, for no service, or before its first answer.
+	const Standing* OwnStanding(const std::string& service) const {
+		return !service.empty() && bridge == service && standing.loaded ? &standing.value : nullptr;
+	}
 	template <class Value>
 	double AgeSeconds(const Answered<Value>& answered) const {
 		return nowMs > answered.installedMs ? static_cast<double>(nowMs - answered.installedMs) / 1000 : 0;

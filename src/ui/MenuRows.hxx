@@ -2,6 +2,7 @@
 #include "MenuNavigation.hxx"
 #include "../common/RoomRules.hxx"
 #include "../netplay/BoolPreferences.hxx"
+#include "../netplay/PlayerPreferencesLoad.hxx"
 #include "../common/InputDelay.hxx"
 #include "../common/Localization.hxx"
 #include <cmath>
@@ -40,20 +41,13 @@ inline std::vector<std::string> InterfaceSizeTexts() {
     for (long i = 0; i <= steps; ++i) texts.push_back(InterfaceSizeText(MinInterfaceScale + i * InterfaceScaleStep));
     return texts;
 }
-inline bool SamePreferences(const netplay::PlayerPreferences& a,const netplay::PlayerPreferences& b) {
-    for(const auto& p:netplay::BoolPreferences) if(a.*p.member!=b.*p.member) return false;
-    return a.displayName==b.displayName&&a.mainFighter==b.mainFighter&&a.inputDelay==b.inputDelay&&a.autoInputDelay==b.autoInputDelay&&a.autoDelayStyle==b.autoDelayStyle&&
-        a.buttonPrompts==b.buttonPrompts&&a.controllerMappings==b.controllerMappings&&a.buttonLayouts==b.buttonLayouts&&a.matchHudSize==b.matchHudSize&&a.matchHudAnchor==b.matchHudAnchor&&a.pictureSpot==b.pictureSpot&&a.pictureMode==b.pictureMode&&a.wornTitle==b.wornTitle&&a.wornIcon==b.wornIcon&&a.gameThemes==b.gameThemes&&a.roomColumn==b.roomColumn&&a.roomSplit==b.roomSplit&&a.speech==b.speech&&a.matchHudLayout==b.matchHudLayout&&a.matchHudNameOffset==b.matchHudNameOffset&&a.readySoundVolume==b.readySoundVolume&&a.interfaceScale==b.interfaceScale&&
-        a.roomName==b.roomName&&a.roomCapacity==b.roomCapacity&&a.roomTableCount==b.roomTableCount&&a.roomPublic==b.roomPublic&&a.roomDelayPolicy==b.roomDelayPolicy&&a.tableRules==b.tableRules&&a.publicTableRules==b.publicTableRules&&a.roomTemplates==b.roomTemplates&&a.country==b.country&&a.roomFilter==b.roomFilter&&a.roomWiredOnly==b.roomWiredOnly&&a.roomMaxPingMs==b.roomMaxPingMs&&a.roomFriendsHidden==b.roomFriendsHidden&&a.publicRoomType==b.publicRoomType&&a.publicArcadeTables==b.publicArcadeTables&&a.publicRoomTemplate==b.publicRoomTemplate&&
-        a.cardDevice==b.cardDevice&&a.cardShowLink==b.cardShowLink&&a.cardLooking==b.cardLooking&&a.cardPins==b.cardPins;
-}
 // Only what a room leaves open changed (PlayerPreferences::CopyRoomSettings):
-// the button layouts, the room board's layout, the chat filter and the watched
-// game's picture.
+// the button layouts, the room board's layout, the chat filter, fight chat and
+// the watched game's picture.
 inline bool OnlyRoomSettingsChanged(const netplay::PlayerPreferences& a, const netplay::PlayerPreferences& b) {
     auto compared = a;
     compared.CopyRoomSettings(b);
-    return SamePreferences(compared, b);
+    return netplay::SamePreferences(compared, b);
 }
 inline MenuEntry Row(std::string id,std::string label,std::string detail,bool enabled=true) {
     return {std::move(id),std::move(label),std::move(detail),{},enabled};

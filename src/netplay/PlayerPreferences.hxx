@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <string>
 #include <map>
+#include <utility>
 #include <vector>
 #include "../common/ButtonPrompts.hxx"
 #include "../common/Area.hxx"
@@ -418,15 +419,23 @@ inline std::uint64_t ShareReplaysSince(bool sharing, std::uint64_t since, std::u
     return !sharing ? 0 : since ? since : now;
 }
 
+// `edited` with `current`'s parts that only the game thread changes: the match
+// record, the music choices and the sharing cutoff.
+inline PlayerPreferences WithGameThreadParts(PlayerPreferences edited, const PlayerPreferences& current) {
+    edited.record = current.record;
+    edited.music = current.music;
+    edited.shareReplaysSince = current.shareReplaysSince;
+    return edited;
+}
+
 // The player's edited preferences as the game thread takes them over
 // `current`, in one step: the match record and the music choices stay the
 // game thread's, and the sharing cutoff follows Share my replays, never the
 // edited copy's.
 inline PlayerPreferences AcceptedPreferences(const PlayerPreferences& current, PlayerPreferences wanted, std::uint64_t now) {
-    wanted.record = current.record;
-    wanted.music = current.music;
-    wanted.shareReplaysSince = ShareReplaysSince(wanted.shareReplays, current.shareReplays ? current.shareReplaysSince : 0, now);
-    return wanted;
+    PlayerPreferences accepted = WithGameThreadParts(std::move(wanted), current);
+    accepted.shareReplaysSince = ShareReplaysSince(accepted.shareReplays, current.shareReplays ? current.shareReplaysSince : 0, now);
+    return accepted;
 }
 
 } }

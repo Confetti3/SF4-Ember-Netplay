@@ -7,7 +7,9 @@
 #include "CountryPreferenceJson.hxx"
 #include "MatchHudPreference.hxx"
 #include "MusicChoicesJson.hxx"
+#include "ProfileRecordJson.hxx"
 #include "PublicRoomFilterJson.hxx"
+#include "RoomPreferences.hxx"
 #include "SpeechPreferenceJson.hxx"
 #include "FightChatPreferenceJson.hxx"
 #include "../common/ButtonLayoutJson.hxx"
@@ -74,6 +76,42 @@ inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences
     setting([&] { preferences.mainFighter = ClampedInt(saved, "mainFighter", 0, 0, selection::FighterCount - 1); });
     setting([&] { preferences.interfaceScale = InterfaceScaleOrDefault(saved.value("interfaceScale", 1.f)); });
     return allRead;
+}
+
+// The preferences as a save writes them to the launcher's settings
+// (OverlayPrefs::QueuePlayerPreferences): LoadPlayerPreferences reads them
+// back, and the room defaults with ReadRoomPreferences.
+inline nlohmann::json PlayerPreferencesJson(const PlayerPreferences& preferences) {
+    nlohmann::json values={{"displayName", preferences.displayName}, {"mainFighter",preferences.mainFighter}, {"inputDelay", preferences.inputDelay}, {"autoInputDelay", preferences.autoInputDelay}, {"autoDelayStyle", preferences.autoDelayStyle},
+        {"editionSelect", preferences.lobby.editionSelect ? 1 : 0}, {"roundCount", preferences.lobby.roundCount},
+        {"roundTimeIntegral", preferences.lobby.roundTime},
+        {"matchHudSize",preferences.matchHudSize},{"matchHudAnchor",preferences.matchHudAnchor},{"pictureSpot",preferences.pictureSpot},{"pictureMode",preferences.pictureMode},{"wornTitle",preferences.wornTitle},{"wornIcon",preferences.wornIcon},{"roomColumn",preferences.roomColumn},{"roomSplit",preferences.roomSplit},{"matchHudLayout",preferences.matchHudLayout},{"matchHudNameOffset",preferences.matchHudNameOffset},{"readySoundVolume",preferences.readySoundVolume},{"shareReplaysSince",preferences.shareReplaysSince},
+        {"interfaceScale", preferences.interfaceScale}, {"roomDefaults", RoomPreferences(preferences)}};
+    WriteBoolPreferences(preferences, values);
+    WriteButtonPrompts(preferences, values);
+    WriteCountryPreference(preferences, values);
+    WriteAreaPreference(preferences, values);
+    WriteSpeechPreferences(preferences, values);
+    WriteFightChatPreferences(preferences, values);
+    WriteCardPreferences(preferences, values);
+    WriteRoomFilter(preferences, values);
+    WriteMusicChoices(preferences.music, values);
+    for (int part = 0; part < GameThemePartCount; ++part) values[GameThemeKeys[part]] = preferences.gameThemes[part];
+    values["controllerMappings"] = preferences.controllerMappings;
+    values["buttonLayouts"] = gamepads::LayoutsToJson(preferences.buttonLayouts);
+    if (preferences.record.available) values["onlineRecord"] = ProfileRecordJson(preferences.record);
+    return values;
+}
+
+// The same preferences for the player to save: a save of each would write
+// the same (PlayerPreferencesJson), so every saved preference is compared,
+// one added later too. Left out is what the player does not edit: the game
+// thread's own parts (WithGameThreadParts) and the lobby's old copy of the
+// table rules, which the shell fills in as it sends (ApplicationShell::PreferencesToSend).
+inline bool SamePreferences(const PlayerPreferences& a, const PlayerPreferences& b) {
+    PlayerPreferences compared = WithGameThreadParts(a, b);
+    compared.lobby = b.lobby;
+    return PlayerPreferencesJson(compared) == PlayerPreferencesJson(b);
 }
 
 } }
