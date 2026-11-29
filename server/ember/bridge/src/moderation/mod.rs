@@ -11,8 +11,8 @@ use ember_protocol::{
     api::ErrorCode,
     discord,
     moderation::{
-        ALREADY_LIFTED, CONDUCT_VERSION, Case, CaseRecord, Kind, Lifted, MAX_DURATION_SECS,
-        MIN_DURATION_SECS, OpenCase, PlayerFile, ReasonCode, Standing,
+        ALREADY_LIFTED, CONDUCT_VERSION, Case, CaseRecord, CasesFollow, Kind, Lifted,
+        MAX_DURATION_SECS, MIN_DURATION_SECS, OpenCase, PlayerFile, ReasonCode, Standing,
     },
     play::is_hex,
     rooms::{CONDUCT_REQUIRED, DISCORD_REQUIRED, DISCORD_TOO_NEW, SANCTIONED, WARNING_PENDING},
@@ -131,6 +131,17 @@ pub fn cases_take_effect(config: &Config) -> bool {
         .rooms
         .as_ref()
         .is_some_and(|rooms| rooms.door.is_some())
+}
+
+/// What a case holds its player by on this bridge, where cases take effect:
+/// every account where the door asks for a Discord account, else the Ember
+/// ID and whatever the player chose to connect.
+pub fn cases_follow(config: &Config) -> Option<CasesFollow> {
+    let door = config.rooms.as_ref()?.door?;
+    Some(match door.discord_min_age_days {
+        Some(_) => CasesFollow::Accounts,
+        None => CasesFollow::EmberId,
+    })
 }
 
 /// Lets `ember_id` through `door` of public rooms, or refuses them with the

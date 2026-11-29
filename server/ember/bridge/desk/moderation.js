@@ -133,6 +133,7 @@ function casesTakeEffect() {
 async function openModeration() {
   show("moderation");
   $("moderation-site-only").hidden = canChange();
+  $("moderation-ember-only").hidden = !(casesTakeEffect() && desk.session.cases_follow === "ember_id");
   await Promise.all([loadRooms(), loadLog()]);
 }
 

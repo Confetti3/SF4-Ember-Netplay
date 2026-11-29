@@ -6,7 +6,9 @@
 mod common;
 
 use common::{
-    moderation::{Desk, MODERATOR, OTHER_MODERATOR, PLAYER, member, sign_in_on_mod, start},
+    moderation::{
+        Desk, MODERATOR, OTHER_MODERATOR, PLAYER, member, sign_in_on_mod, start, start_with,
+    },
     public_rooms::{self, create_room, open_room, reason},
     read, seed,
     supervisor::{report, report_details},
@@ -272,4 +274,32 @@ async fn a_case_names_only_a_real_room() {
     assert_eq!(status, StatusCode::CREATED, "{opened}");
     let (_, file) = desk.get(&bridge, &player_path(host.id().as_str())).await;
     assert_eq!(file["cases"][0]["room_id"], room_id.as_str());
+}
+
+// Where public rooms ask for no Discord account, a case holds the Ember ID
+// alone, and the desk is told so; where they ask for one, every account.
+#[tokio::test]
+async fn the_desk_is_told_when_cases_follow_only_the_ember_id() {
+    for (discord_min_age_days, follows) in [(Some(7), "accounts"), (None, "ember_id")] {
+        let (bridge, _supervisor, _guild) = start_with(|config| {
+            config.rooms.as_mut().unwrap().door = Some(ember_bridge::config::PublicDoor {
+                discord_min_age_days,
+            });
+        })
+        .await;
+        member(&bridge, 1, MODERATOR).await;
+        let (_, me) = Desk::on_mod(&bridge, MODERATOR).await.me(&bridge).await;
+        assert_eq!(me["cases"], true);
+        assert_eq!(me["cases_follow"], follows, "{me}");
+    }
+    let (bridge, _supervisor, _guild) = start_with(|config| {
+        config.rooms.as_mut().unwrap().door = None;
+    })
+    .await;
+    member(&bridge, 1, MODERATOR).await;
+    let (_, me) = Desk::on_mod(&bridge, MODERATOR).await.me(&bridge).await;
+    assert_eq!(
+        (&me["cases"], &me["cases_follow"]),
+        (&json!(false), &json!(null))
+    );
 }

@@ -68,6 +68,22 @@ wire_enum! {
     }
 }
 
+wire_enum! {
+    serde
+    /// What a case holds its player by on a bridge, which the desk's
+    /// `/web/session` says as `cases_follow` (absent where cases are off).
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum CasesFollow {
+        /// The Ember ID and the Discord account, which public rooms ask
+        /// every player for.
+        Accounts = "accounts",
+        /// The Ember ID, and a Discord account only where the player
+        /// connected one: public rooms ask for none, so a new Ember ID steps
+        /// around a ban.
+        EmberId = "ember_id",
+    }
+}
+
 /// One case as the player it is about sees it. Read by released games, so
 /// it refuses no field a newer bridge adds.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
