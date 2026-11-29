@@ -46,7 +46,9 @@ std::optional<netplay::tournament::WatchReply> DecodeWatchReply(const nlohmann::
 using Assignment = netplay::tournament::Assignment;
 std::optional<std::vector<Assignment>> DecodeAssignments(const nlohmann::json& data);
 
-// A room_list answer's rooms, and a room_create or room_ticket answer's admission.
+// A room_list answer's rooms, and a room_create or room_ticket answer's admission
+// (with whether the room's bridge takes reports). A player_report answer carries
+// nothing to decode: its ok is the whole answer.
 std::optional<netplay::publicrooms::RoomList> DecodeRoomList(const nlohmann::json& data);
 std::optional<netplay::publicrooms::Admission> DecodeAdmission(const nlohmann::json& data);
 // A moderation_standing answer: the player's cases in force. A field a newer

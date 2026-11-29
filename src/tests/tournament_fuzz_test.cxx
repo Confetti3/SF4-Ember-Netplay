@@ -181,6 +181,12 @@ static void TestRoomListDetails() {
 	// An admission carries the same row.
 	const auto admission = session::DecodeAdmission({{"room", Row()}, {"invitation", "sf4e3:x"}, {"ticket", {{"k", 1}}}});
 	CHECK(admission && admission->room.createdAt == 900 && !admission->room.ownDelay);
+	// Whether the room's bridge takes reports is the helper's member beside the admission: absent is no,
+	// and anything but a boolean fails the answer.
+	CHECK(!admission->reports);
+	const auto reported = session::DecodeAdmission({{"room", Row()}, {"invitation", "sf4e3:x"}, {"ticket", {{"k", 1}}}, {"reports", true}});
+	CHECK(reported && reported->reports);
+	CHECK(!session::DecodeAdmission({{"room", Row()}, {"invitation", "sf4e3:x"}, {"ticket", {{"k", 1}}}, {"reports", "yes"}}));
 	// A room's own delay is part of the room, not a detail: absent is the shared
 	// delay (an old bridge, or any room that does not have it), true is read
 	// without detail=1 and says nothing of details, and a key that is not a boolean is ignored.
@@ -310,11 +316,11 @@ static void TestRankings() {
 		CHECK(session::ReadTournamentAnswer({{"op", op}, {"request_id", 7u}, {"ok", true}, {"data", json::object()}}).has_value());
 }
 
-// The moderation answers reach the runtime. A standing reads its cases and
+// The moderation answers, a report's among them, reach the runtime. A standing reads its cases and
 // ignores what a newer bridge adds; a case of a kind this client does not know,
 // or a reason past the bound, reads as nothing.
 static void TestModeration() {
-	for (const char* op : {"moderation_standing", "conduct_accept", "warning_acknowledge"})
+	for (const char* op : {"moderation_standing", "conduct_accept", "warning_acknowledge", "player_report"})
 		CHECK(session::ReadTournamentAnswer({{"op", op}, {"request_id", 7u}, {"ok", true}, {"data", json::object()}}).has_value());
 	const auto none = session::DecodeModerationStanding({{"conduct", 1u}, {"appeal_url", "https://example.org"}});
 	CHECK(none && !none->barred && !none->warning && !none->muted);

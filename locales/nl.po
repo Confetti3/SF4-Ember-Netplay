@@ -10549,3 +10549,72 @@ msgstr "Die kamernaam is niet toegestaan. Kies een andere."
 
 msgid "public.failure.moderation_unavailable"
 msgstr "Deze kamerdienst ondersteunt nog geen moderatie."
+
+msgid "report.action"
+msgstr "Melden"
+
+msgid "report.action_detail"
+msgstr "Laat de moderatoren van Ember weten wat deze speler deed. De melding toont je naam niet."
+
+msgid "report.title"
+msgstr "{0} melden"
+
+msgid "report.reason.hate"
+msgstr "Haatspraak"
+
+msgid "report.reason.harassment"
+msgstr "Pesten"
+
+msgid "report.reason.name"
+msgstr "Aanstootgevende naam"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Valsspelen"
+
+msgid "report.reason.other"
+msgstr "Iets anders"
+
+msgid "report.reason_detail"
+msgstr "Je wordt nog een keer gevraagd voordat de melding wordt verstuurd."
+
+msgid "report.confirm.hate"
+msgstr "{0} melden voor haatspraak?"
+
+msgid "report.confirm.harassment"
+msgstr "{0} melden voor pesten?"
+
+msgid "report.confirm.name"
+msgstr "{0} melden voor een aanstootgevende naam?"
+
+msgid "report.confirm.spam"
+msgstr "{0} melden voor spam?"
+
+msgid "report.confirm.cheating"
+msgstr "{0} melden voor valsspelen?"
+
+msgid "report.confirm.other"
+msgstr "{0} melden om een andere reden?"
+
+msgid "report.back_detail"
+msgstr "Terug naar de pagina van de speler zonder te melden."
+
+msgid "report.sending"
+msgstr "Melding wordt verstuurd..."
+
+msgid "report.sent"
+msgstr "Gemeld. De moderatoren van Ember kijken ernaar."
+
+msgid "report.already"
+msgstr "Al gemeld."
+
+msgid "report.not_together"
+msgstr "Je kunt een speler melden met wie je in de afgelopen twee uur in een openbare kamer zat."
+
+msgid "report.limited"
+msgstr "Je hebt vandaag het maximale aantal meldingen verstuurd."
+
+msgid "report.failed"
+msgstr "De melding kon niet worden verstuurd. Probeer het later opnieuw."

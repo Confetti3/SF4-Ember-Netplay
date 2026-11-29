@@ -10549,3 +10549,72 @@ msgstr "Dieser Raumname ist nicht erlaubt. Wählen Sie einen anderen."
 
 msgid "public.failure.moderation_unavailable"
 msgstr "Dieser Raumdienst unterstützt noch keine Moderation."
+
+msgid "report.action"
+msgstr "Melden"
+
+msgid "report.action_detail"
+msgstr "Die Moderatoren von Ember auf diesen Spieler hinweisen. Die Meldung zeigt Ihren Namen nicht."
+
+msgid "report.title"
+msgstr "{0} melden"
+
+msgid "report.reason.hate"
+msgstr "Hassrede"
+
+msgid "report.reason.harassment"
+msgstr "Belästigung"
+
+msgid "report.reason.name"
+msgstr "Anstößiger Name"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Betrug"
+
+msgid "report.reason.other"
+msgstr "Etwas anderes"
+
+msgid "report.reason_detail"
+msgstr "Vor dem Senden werden Sie noch einmal gefragt."
+
+msgid "report.confirm.hate"
+msgstr "{0} wegen Hassrede melden?"
+
+msgid "report.confirm.harassment"
+msgstr "{0} wegen Belästigung melden?"
+
+msgid "report.confirm.name"
+msgstr "{0} wegen eines anstößigen Namens melden?"
+
+msgid "report.confirm.spam"
+msgstr "{0} wegen Spam melden?"
+
+msgid "report.confirm.cheating"
+msgstr "{0} wegen Betrugs melden?"
+
+msgid "report.confirm.other"
+msgstr "{0} aus einem anderen Grund melden?"
+
+msgid "report.back_detail"
+msgstr "Ohne Meldung zur Seite des Spielers zurückkehren."
+
+msgid "report.sending"
+msgstr "Meldung wird gesendet..."
+
+msgid "report.sent"
+msgstr "Gemeldet. Die Moderatoren von Ember sehen sich das an."
+
+msgid "report.already"
+msgstr "Bereits gemeldet."
+
+msgid "report.not_together"
+msgstr "Sie können Spieler melden, mit denen Sie in den letzten zwei Stunden in einem öffentlichen Raum waren."
+
+msgid "report.limited"
+msgstr "Sie haben heute die höchste erlaubte Zahl an Meldungen gesendet."
+
+msgid "report.failed"
+msgstr "Die Meldung konnte nicht gesendet werden. Versuchen Sie es später erneut."

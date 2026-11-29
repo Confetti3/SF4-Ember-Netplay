@@ -398,6 +398,8 @@ std::vector<MenuEntry> ApplicationShell::RoomEntries(const ShellView& v) {
   row.choices.push_back({"steam-profile",loc::T("room.steam_profile"),loc::T(m->steamId.Present()?"room.steam_profile.detail":"room.steam_profile.none"),m->steamId.Present()});
   if(!tournamentRoom)row.choices.push_back({"kick",loc::T("room.kick_member"),loc::Tf("room.kick_member.detail",m->name),host});
   row.choices.push_back({"transfer-host",loc::T("room.transfer_host"),loc::Tf("room.transfer_host.detail",m->name),host&&!room::IsWatcher(s,*id)});
+  // Report last, where a report can name the member (netplay::reports::TargetOf).
+  if(ReportTarget(v,*id))row.choices.push_back({"report-player",loc::T("report.action"),loc::T("report.action_detail")});
   row.popout=true;
  }
  if(!active) {
@@ -723,6 +725,7 @@ void ApplicationShell::RoomMemberRows(std::vector<MenuEntry>& rows,const RoomScr
    // Block is on this page only, for a member whose card the bridge returned.
    if(relate&&points.relation!=netplay::levels::Relation::Blocked)
     rows.push_back(ConfirmRow("friend-block",loc::T("friends.block"),loc::T("friends.block_detail")));
+   if(m&&ReportTarget(c.v,m->id))rows.push_back(Row("report-player",loc::T("report.action"),loc::T("report.action_detail")));
 }
 void ApplicationShell::RoomChatRows(std::vector<MenuEntry>& rows,const RoomScreenRows& c) {
  using namespace room;

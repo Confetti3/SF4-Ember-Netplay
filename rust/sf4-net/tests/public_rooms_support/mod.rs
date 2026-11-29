@@ -324,6 +324,8 @@ pub fn now() -> u64 {
 
 /// Checks `data` as the game receives it: the admission's ticket verifies
 /// under the key the bridge publishes, and it admits `endpoint` as `ember_id`.
+/// The bridge on loopback takes reports, which the helper says beside the
+/// admission.
 pub async fn assert_admits(
     origin: &str,
     bridge_id: &str,
@@ -331,7 +333,10 @@ pub async fn assert_admits(
     endpoint: &str,
     ember_id: &str,
 ) {
-    let admission: RoomAdmission = serde_json::from_value(data.clone()).unwrap();
+    let mut admitted = data.clone();
+    let reports = admitted.as_object_mut().unwrap().remove("reports");
+    assert_eq!(reports, Some(Value::Bool(true)), "{data}");
+    let admission: RoomAdmission = serde_json::from_value(admitted).unwrap();
     admission.check().unwrap();
     let body = reqwest::get(format!("{origin}/v1/signing-keys"))
         .await

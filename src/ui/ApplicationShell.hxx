@@ -17,6 +17,7 @@
 #include "../netplay/IdentityView.hxx"
 #include "../netplay/IdentityRequest.hxx"
 #include "../netplay/PublicRooms.hxx"
+#include "../netplay/PlayerReports.hxx"
 #include "../netplay/Answered.hxx"
 #include "../netplay/Levels.hxx"
 #include "../netplay/Awards.hxx"
@@ -280,6 +281,18 @@ private:
     class OnlineScreens; class WelcomeScreens; class RoomScreens; class NewsScreens; class AwardsScreens; class NotificationScreens;
     static const ScreenPanel& RoomOwner();
     static const ScreenPanel& RoomMemberOwner();
+    // A room member's Report page (ApplicationShell__Report.cxx), and the report it sends (netplay/PlayerReports.hxx).
+    class RoomReportScreens;
+    static const ScreenPanel& RoomReportOwner();
+    netplay::reports::Reporter reports_;
+    // Member `member` of the room this PC is in, as a report names them; none where Report is not offered.
+    std::optional<netplay::reports::Target> ReportTarget(const ShellView& view, room::MemberId member) const;
+    // Report on a member's popout or page: the Report page, on the member selected.
+    void OpenReport(const ShellView& view);
+    // The question before a report goes, over the Report page.
+    void AskReport();
+    // Every frame: sends the report confirmed, takes its answer and says how it ended.
+    void UpdateReport(const ShellView& view, const Submit& submit);
     static const ScreenPanel& OnlineOwner();
     static const ScreenPanel& WelcomeOwner();
     static const ScreenPanel& NewsOwner();

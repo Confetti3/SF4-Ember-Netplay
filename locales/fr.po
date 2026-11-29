@@ -10549,3 +10549,72 @@ msgstr "Ce nom de salon n'est pas autorisé. Choisissez-en un autre."
 
 msgid "public.failure.moderation_unavailable"
 msgstr "Ce service de salons ne prend pas encore en charge la modération."
+
+msgid "report.action"
+msgstr "Signaler"
+
+msgid "report.action_detail"
+msgstr "Prévenez les modérateurs d'Ember au sujet de ce joueur. Le signalement n'indique pas votre nom."
+
+msgid "report.title"
+msgstr "Signaler {0}"
+
+msgid "report.reason.hate"
+msgstr "Discours de haine"
+
+msgid "report.reason.harassment"
+msgstr "Harcèlement"
+
+msgid "report.reason.name"
+msgstr "Nom offensant"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Triche"
+
+msgid "report.reason.other"
+msgstr "Autre chose"
+
+msgid "report.reason_detail"
+msgstr "Une confirmation vous sera demandée avant l'envoi."
+
+msgid "report.confirm.hate"
+msgstr "Signaler {0} pour discours de haine ?"
+
+msgid "report.confirm.harassment"
+msgstr "Signaler {0} pour harcèlement ?"
+
+msgid "report.confirm.name"
+msgstr "Signaler {0} pour un nom offensant ?"
+
+msgid "report.confirm.spam"
+msgstr "Signaler {0} pour spam ?"
+
+msgid "report.confirm.cheating"
+msgstr "Signaler {0} pour triche ?"
+
+msgid "report.confirm.other"
+msgstr "Signaler {0} pour une autre raison ?"
+
+msgid "report.back_detail"
+msgstr "Revenir à la page du joueur sans signaler."
+
+msgid "report.sending"
+msgstr "Envoi du signalement..."
+
+msgid "report.sent"
+msgstr "Signalé. Les modérateurs d'Ember vont examiner la situation."
+
+msgid "report.already"
+msgstr "Déjà signalé."
+
+msgid "report.not_together"
+msgstr "Vous pouvez signaler un joueur avec qui vous avez partagé un salon public au cours des deux dernières heures."
+
+msgid "report.limited"
+msgstr "Vous avez envoyé le nombre maximal de signalements autorisés aujourd'hui."
+
+msgid "report.failed"
+msgstr "Le signalement n'a pas pu être envoyé. Réessayez plus tard."

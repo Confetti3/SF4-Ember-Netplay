@@ -393,6 +393,7 @@ void PublicRoomsPanel::Joined(const ShellView& v, const Submit& submit, const Pe
     joined.kind = done.op == Command::Op::RoomCreate ? OpenKind::Create : OpenKind::Join;
     joined.room = answer.admission.room;
     joined.roomId = joined.kind == OpenKind::Create ? joined.room.id : done.roomId;
+    joined.reports = answer.admission.reports;
     // The list knows more of a room than its admission does.
     const auto listed = std::find_if(answer.rooms.begin(), answer.rooms.end(), [&](const Room& room) { return room.id == joined.roomId; });
     if (listed != answer.rooms.end() && answer.bridge == done.bridgeId) joined.room = *listed;
@@ -417,6 +418,11 @@ void PublicRoomsPanel::Conceal() {
 
 std::string PublicRoomsPanel::RoomLink() const {
     return current_ ? tournament_link::RoomPageUrl(current_->bridge, current_->roomId) : std::string();
+}
+
+std::optional<netplay::reports::Room> PublicRoomsPanel::ReportRoom() const {
+    if (!current_ || !current_->reports) return std::nullopt;
+    return netplay::reports::Room{current_->bridge, current_->roomId};
 }
 
 double PublicRoomsPanel::OpenSeconds(const ShellView& v, const Room& room, double now) const {

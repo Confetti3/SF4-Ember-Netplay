@@ -10549,3 +10549,72 @@ msgstr "Ta nazwa pokoju nie jest dozwolona. Wybierz inną."
 
 msgid "public.failure.moderation_unavailable"
 msgstr "Ta usługa pokoi nie obsługuje jeszcze moderacji."
+
+msgid "report.action"
+msgstr "Zgłoś"
+
+msgid "report.action_detail"
+msgstr "Powiadom moderatorów Ember o tym graczu. Zgłoszenie nie pokazuje Twojej nazwy."
+
+msgid "report.title"
+msgstr "Zgłoś gracza {0}"
+
+msgid "report.reason.hate"
+msgstr "Mowa nienawiści"
+
+msgid "report.reason.harassment"
+msgstr "Nękanie"
+
+msgid "report.reason.name"
+msgstr "Obraźliwa nazwa"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Oszukiwanie"
+
+msgid "report.reason.other"
+msgstr "Coś innego"
+
+msgid "report.reason_detail"
+msgstr "Przed wysłaniem zapytamy jeszcze raz."
+
+msgid "report.confirm.hate"
+msgstr "Zgłosić gracza {0} za mowę nienawiści?"
+
+msgid "report.confirm.harassment"
+msgstr "Zgłosić gracza {0} za nękanie?"
+
+msgid "report.confirm.name"
+msgstr "Zgłosić gracza {0} za obraźliwą nazwę?"
+
+msgid "report.confirm.spam"
+msgstr "Zgłosić gracza {0} za spam?"
+
+msgid "report.confirm.cheating"
+msgstr "Zgłosić gracza {0} za oszukiwanie?"
+
+msgid "report.confirm.other"
+msgstr "Zgłosić gracza {0} z innego powodu?"
+
+msgid "report.back_detail"
+msgstr "Wróć na stronę gracza bez zgłaszania."
+
+msgid "report.sending"
+msgstr "Wysyłanie zgłoszenia..."
+
+msgid "report.sent"
+msgstr "Zgłoszono. Moderatorzy Ember się tym zajmą."
+
+msgid "report.already"
+msgstr "Już zgłoszono."
+
+msgid "report.not_together"
+msgstr "Możesz zgłosić gracza, który w ciągu ostatnich dwóch godzin był z Tobą w pokoju publicznym."
+
+msgid "report.limited"
+msgstr "Dziś wysłano już maksymalną dozwoloną liczbę zgłoszeń."
+
+msgid "report.failed"
+msgstr "Nie udało się wysłać zgłoszenia. Spróbuj ponownie później."

@@ -43,6 +43,7 @@ use ember_protocol::{
     encoding::Counter,
     friends::{FriendAction, FriendsSync as FriendsSyncBody},
     levels::{CardSave, CardSelector},
+    moderation_people::Report,
     play::PublishRoom,
     report::Outcome as GameOutcome,
     skill::RankingChoice,
@@ -228,6 +229,12 @@ pub enum Request {
     WarningAcknowledge {
         bridge_id: String,
         case: u64,
+    },
+    /// Reports another player of a public room the player is in, named by
+    /// the card token the room shows of them.
+    PlayerReport {
+        bridge_id: String,
+        report: Report,
     },
     /// The player's own class and choice to take part in ranking.
     RankingStanding {
@@ -431,6 +438,7 @@ requests! {
     ModerationStanding => "moderation_standing", Bridge;
     ConductAccept => "conduct_accept", Bridge;
     WarningAcknowledge => "warning_acknowledge", Bridge;
+    PlayerReport => "player_report", Bridge;
     RankingStanding => "ranking_standing", Bridge;
     RankingChoose => "ranking_choose", Bridge;
     RankingBoard => "ranking_board", Bridge;
@@ -1237,6 +1245,9 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
         Request::WarningAcknowledge { bridge_id, case } => {
             moderation::acknowledge(shared, &bridge_id, case).await
         }
+        Request::PlayerReport { bridge_id, report } => {
+            moderation::report(shared, &bridge_id, report).await
+        }
         Request::RankingStanding { bridge_id } => ranking::standing(shared, &bridge_id).await,
         Request::RankingChoose { bridge_id, choice } => {
             ranking::choose(shared, &bridge_id, choice).await
@@ -1342,7 +1353,7 @@ mod tests {
                 ),
             }
         }
-        assert_eq!(seen.len(), 54);
+        assert_eq!(seen.len(), 55);
         let local: Vec<_> = REQUESTS
             .iter()
             .filter(|(_, lane)| *lane == Lane::Local)

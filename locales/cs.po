@@ -10549,3 +10549,72 @@ msgstr "Ten název místnosti není povolen. Zvolte jiný."
 
 msgid "public.failure.moderation_unavailable"
 msgstr "Tato služba místností zatím nepodporuje moderaci."
+
+msgid "report.action"
+msgstr "Nahlásit"
+
+msgid "report.action_detail"
+msgstr "Upozorněte moderátory Ember na tohoto hráče. Hlášení neukazuje vaše jméno."
+
+msgid "report.title"
+msgstr "Nahlásit hráče {0}"
+
+msgid "report.reason.hate"
+msgstr "Nenávistná řeč"
+
+msgid "report.reason.harassment"
+msgstr "Obtěžování"
+
+msgid "report.reason.name"
+msgstr "Urážlivé jméno"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Podvádění"
+
+msgid "report.reason.other"
+msgstr "Něco jiného"
+
+msgid "report.reason_detail"
+msgstr "Před odesláním se vás ještě jednou zeptáme."
+
+msgid "report.confirm.hate"
+msgstr "Nahlásit hráče {0} za nenávistnou řeč?"
+
+msgid "report.confirm.harassment"
+msgstr "Nahlásit hráče {0} za obtěžování?"
+
+msgid "report.confirm.name"
+msgstr "Nahlásit hráče {0} za urážlivé jméno?"
+
+msgid "report.confirm.spam"
+msgstr "Nahlásit hráče {0} za spam?"
+
+msgid "report.confirm.cheating"
+msgstr "Nahlásit hráče {0} za podvádění?"
+
+msgid "report.confirm.other"
+msgstr "Nahlásit hráče {0} z jiného důvodu?"
+
+msgid "report.back_detail"
+msgstr "Vrátit se na stránku hráče bez nahlášení."
+
+msgid "report.sending"
+msgstr "Odesílám hlášení..."
+
+msgid "report.sent"
+msgstr "Nahlášeno. Moderátoři Ember se na to podívají."
+
+msgid "report.already"
+msgstr "Už nahlášeno."
+
+msgid "report.not_together"
+msgstr "Nahlásit můžete hráče, se kterým jste byli ve veřejné místnosti v posledních dvou hodinách."
+
+msgid "report.limited"
+msgstr "Dnes jste už odeslali nejvíc povolených hlášení."
+
+msgid "report.failed"
+msgstr "Hlášení se nepodařilo odeslat. Zkuste to později znovu."

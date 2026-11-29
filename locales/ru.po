@@ -10549,3 +10549,72 @@ msgstr "Это название лобби не разрешено. Выбери
 
 msgid "public.failure.moderation_unavailable"
 msgstr "Этот сервис лобби пока не поддерживает модерацию."
+
+msgid "report.action"
+msgstr "Пожаловаться"
+
+msgid "report.action_detail"
+msgstr "Сообщите модераторам Ember об этом игроке. Ваше имя в жалобе не показывается."
+
+msgid "report.title"
+msgstr "Жалоба на игрока {0}"
+
+msgid "report.reason.hate"
+msgstr "Разжигание ненависти"
+
+msgid "report.reason.harassment"
+msgstr "Преследование"
+
+msgid "report.reason.name"
+msgstr "Оскорбительное имя"
+
+msgid "report.reason.spam"
+msgstr "Спам"
+
+msgid "report.reason.cheating"
+msgstr "Жульничество"
+
+msgid "report.reason.other"
+msgstr "Другое"
+
+msgid "report.reason_detail"
+msgstr "Перед отправкой мы спросим ещё раз."
+
+msgid "report.confirm.hate"
+msgstr "Пожаловаться на игрока {0}? Причина: разжигание ненависти."
+
+msgid "report.confirm.harassment"
+msgstr "Пожаловаться на игрока {0}? Причина: преследование."
+
+msgid "report.confirm.name"
+msgstr "Пожаловаться на игрока {0}? Причина: оскорбительное имя."
+
+msgid "report.confirm.spam"
+msgstr "Пожаловаться на игрока {0}? Причина: спам."
+
+msgid "report.confirm.cheating"
+msgstr "Пожаловаться на игрока {0}? Причина: жульничество."
+
+msgid "report.confirm.other"
+msgstr "Пожаловаться на игрока {0}? Причина: другое."
+
+msgid "report.back_detail"
+msgstr "Вернуться на страницу игрока без жалобы."
+
+msgid "report.sending"
+msgstr "Отправка жалобы..."
+
+msgid "report.sent"
+msgstr "Жалоба отправлена. Модераторы Ember её рассмотрят."
+
+msgid "report.already"
+msgstr "Жалоба уже отправлена."
+
+msgid "report.not_together"
+msgstr "Пожаловаться можно на игрока, с которым вы были в открытом лобби в последние два часа."
+
+msgid "report.limited"
+msgstr "Сегодня вы отправили максимальное число жалоб."
+
+msgid "report.failed"
+msgstr "Не удалось отправить жалобу. Попробуйте позже."
