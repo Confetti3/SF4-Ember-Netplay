@@ -32,12 +32,12 @@ So (`sf4e__ReplayTakeover.cxx`):
 - **Speed:** `replaytransport::Decide` gives a takeover its own route, `Takeover`. It always runs at 1x and ignores the game's Select half speed. The transport resets each time the takeover's phase changes, as it does at a round's start, so the replay plays on at 1x afterwards. A camera jump asked for during a takeover is dropped, and one under way ends.
 - **One save:** the takeover's save sits beside the snapshot ring, about 90 memento claims next to the ring's budget, so Retry is always exact. The battle's close frees it, and "Play again" reclaims it.
 
-The commands are the replay controls' own (`replaytransport::Command`). The keys send them (`overlay::SendReplayKeys`), and so does the pad: `PadControls` while the replay plays, and `TakeoverPad` while the player has a fighter, which times Back with Training's own gesture (`TrainingPadGesture`: a tap resets, half a second held saves). `replaytransport::FateOf` decides each command at the cadence call, and `replaytransport::StepOf` turns a takeover's into its step there, in the phase it was taken in. The steps act before the next battle update, from `replayplayback::BeforeUpdate`, each only if it still applies (`takeover::Applies`): two takes in one batch take one fighter.
+The commands are the replay controls' own (`replaytransport::Command`). The keys send them (`overlay::SendReplayKeys`), and so does the pad (`ReplayPad`): its `Transport` mode while the replay plays, and its `Takeover` mode while the player has a fighter, which times Back with Training's own gesture (`TrainingPadGesture`: a tap resets, half a second held saves). `replaytransport::FateOf` decides each command at the cadence call, and `replaytransport::StepOf` turns a takeover's into its step there, in the phase it was taken in. The steps act before the next battle update, from `replayplayback::BeforeUpdate`, each only if it still applies (`takeover::Applies`): two takes in one batch take one fighter.
 
 ## Files
 
 - `common/ReplayTakeover.hxx`: the model. It covers phases, plans, steps, `Recording` and `OtherWord`.
-- `common/ReplayTransport.hxx`: the commands and their kinds, `StepOf`, the `Takeover` route, `FateOf`, `PadControls`, `TakeoverPad` and the F6 to F8 keys.
+- `common/ReplayTransport.hxx`: the commands and their kinds, `StepOf`, the `Takeover` route, `FateOf`, `ReplayPad` and its `PadMode`, and the F6 to F8 keys.
 - `common/ReplayInputs.hxx`: `ReadStream` and `PadWord`, the record format both ways.
 - `sf4e/sf4e__ReplayTakeover.cxx`: the save, the recorder, the round's end and the words the battle reads.
 - `sf4e/sf4e__Pad.cxx`: `ReadButtons` reads each side from where the takeover says.

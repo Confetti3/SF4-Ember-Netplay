@@ -256,26 +256,52 @@ inline Observation ObserveUpdate(AdvanceGate& gate, int round, std::uint32_t cur
 	return seen;
 }
 
-// The pad's controls while a replay plays, from its physical XInput buttons
-// sampled once a game tick: RB pause or play, RT step (held, again after
-// kRepeatDelay ticks and every kRepeatEvery after), LB the next speed, LT the
-// input lanes; L3 takes Player 1 over, R3 Player 2, and Up changes what the
-// other fighter would do (directions do nothing in a replay). Start and Back
-// stay the game's.
+// The pad while a replay plays, from its physical XInput buttons sampled once
+// a game tick, in one mode at a time:
+//   Transport: the controls. RB pause or play, RT step (held, again after
+//     kRepeatDelay ticks and every kRepeatEvery after), LB the next speed, LT
+//     the input lanes; L3 takes Player 1 over, R3 Player 2, and Up changes what
+//     the other fighter would do (directions do nothing in a replay). Start and
+//     Back stay the game's.
+//   Takeover: the player has a fighter, whose buttons they all are but Back:
+//     a tap retries and a hold goes back to the replay, timed as Training's
+//     Back resets and saves (TrainingPadGesture).
+//   Blocked: the game's pause menu is open, whose input the buttons are; the
+//     pad asks for nothing.
+// A change of mode starts the pad over: what is held then counts as already
+// pressed, so neither a press made in one mode nor a held RT or Back acts in
+// the next; each needs a fresh press.
 constexpr unsigned kRepeatDelay = 18, kRepeatEvery = 6; // 300 ms, then 10 a second
+// The most commands one sample asks for: every Transport control at once.
+// Takeover asks for one at most.
 constexpr int kMostPadCommands = 7;
-class PadControls {
+enum class PadMode : std::uint8_t { Blocked, Transport, Takeover };
+// The mode the pad is in: the pause menu blocks it, then a takeover owns it.
+inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase) {
+	if (pauseMenu) return PadMode::Blocked;
+	return phase != takeover::Phase::Off ? PadMode::Takeover : PadMode::Transport;
+}
+class ReplayPad {
 public:
-	// Writes what this sample asks for to `out` (room for kMostPadCommands); the count.
-	// blocked: the game's pause menu is open, whose input the buttons are, or
-	// the player has a fighter (TakeoverPad). They ask for nothing then, and
-	// what is held when that ends counts as already pressed, so neither a
-	// press made meanwhile nor a held RT acts once it is gone: each needs a fresh press.
-	int Sample(std::uint32_t physical, Command* out, bool blocked = false) {
-		if (blocked) { Reset(physical); return 0; }
-		namespace xinput = input::xinput;
+	// Writes what this sample asks for to `out` (room for kMostPadCommands); the
+	// count. `now` is seconds.
+	int Sample(std::uint32_t physical, double now, PadMode mode, Command* out) {
+		if (mode != mode_) { mode_ = mode; held_ = 0; repeating_ = false; gesture_.Reset(); }
 		const std::uint32_t down = physical & ~previous_;
 		previous_ = physical;
+		switch (mode) {
+		case PadMode::Transport: return Controls(physical, down, out);
+		case PadMode::Takeover: return Gesture(physical, now, out);
+		case PadMode::Blocked: break;
+		}
+		return 0;
+	}
+	// The pad starts over: the buttons held now count as already pressed, and
+	// neither a held RT nor a held Back acts until it is pressed again.
+	void Reset(std::uint32_t held = 0) { previous_ = held; held_ = 0; repeating_ = false; gesture_.Reset(); }
+private:
+	int Controls(std::uint32_t physical, std::uint32_t down, Command* out) {
+		namespace xinput = input::xinput;
 		int count = 0;
 		if (down & xinput::RB) out[count++] = Command::TogglePause;
 		if (physical & xinput::RT) {
@@ -289,32 +315,18 @@ public:
 		if (down & input::PhysicalUp) out[count++] = Command::TakeoverOther;
 		return count;
 	}
-	// The buttons held now count as already pressed, and a held RT does not
-	// repeat until it is pressed again.
-	void Reset(std::uint32_t held = 0) { previous_ = held; held_ = 0; repeating_ = false; }
-private:
-	std::uint32_t previous_ = 0;
-	unsigned held_ = 0;
-	// RT went down since the last Reset, so holding it steps again.
-	bool repeating_ = false;
-};
-
-// The pad while the player has a fighter, whose buttons they all are but
-// Back: a tap retries and a hold goes back to the replay, timed as Training's
-// Back resets and saves (TrainingPadGesture). `now` is seconds.
-class TakeoverPad {
-public:
-	// Writes what this sample asks for to `out` (room for 1); the count.
-	// blocked: not taking over, or under the game's pause menu; a Back held
-	// then counts only once it is pressed again.
-	int Sample(std::uint32_t physical, double now, bool blocked, Command* out) {
-		if (blocked) { gesture_.Reset(); return 0; }
+	int Gesture(std::uint32_t physical, double now, Command* out) {
 		const input::TrainingPadEvents events = gesture_.Update(physical, false, now);
 		if (events.reset) { out[0] = Command::TakeoverPrimary; return 1; }
 		if (events.save) { out[0] = Command::TakeoverSecondary; return 1; }
 		return 0;
 	}
-private:
+	PadMode mode_ = PadMode::Blocked;
+	// The buttons the last sample saw, in any mode.
+	std::uint32_t previous_ = 0;
+	unsigned held_ = 0;
+	// RT went down in Transport since the pad last started over, so holding it steps again.
+	bool repeating_ = false;
 	input::TrainingPadGesture gesture_;
 };
 
