@@ -267,7 +267,7 @@ if(Python3_Interpreter_FOUND)
 endif()
 target_link_libraries(UiRenderTest PRIVATE sf4e_ui "d3d9" "dbghelp" "psapi")
 # The UI lab (src/ui/lab/UiLab.cxx): the shell in a window of its own, for working on layouts.
-add_executable(UiLab WIN32 "src/ui/lab/UiLab.cxx" "src/ui/lab/UiLabSocial.cxx")
+add_executable(UiLab WIN32 "src/ui/lab/UiLab.cxx" "src/ui/lab/UiLabFixtures.cxx" "src/ui/lab/UiLabSocial.cxx")
 target_compile_definitions(UiLab PRIVATE SF4E_LAB_ASSET_ROOT="${CMAKE_SOURCE_DIR}/assets/selection")
 target_link_libraries(UiLab PRIVATE sf4e_ui "d3d9" "xinput" "shell32")
 add_test(NAME UiRender COMMAND UiRenderTest)
