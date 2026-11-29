@@ -15,6 +15,8 @@ mod db;
 mod delivery;
 mod error;
 mod events;
+#[cfg(test)]
+mod fixtures;
 mod friends;
 mod guild;
 mod http;

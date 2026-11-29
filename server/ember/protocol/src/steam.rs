@@ -164,10 +164,8 @@ mod tests {
             assert!(bad.bytes().is_err(), "{bad:?}");
         }
         assert!(
-            serde_json::from_value::<Proof>(
-                serde_json::json!({ "ticket": "AA", "game": "usf4" })
-            )
-            .is_err()
+            serde_json::from_value::<Proof>(serde_json::json!({ "ticket": "AA", "game": "usf4" }))
+                .is_err()
         );
     }
 

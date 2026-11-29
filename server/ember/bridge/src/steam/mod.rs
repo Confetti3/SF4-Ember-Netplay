@@ -12,6 +12,7 @@ use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::{
     AppState,
+    config::Accounts,
     error::{ApiFailure, Result},
     moderation,
 };
@@ -32,14 +33,18 @@ pub fn offered(state: &AppState) -> bool {
             .as_ref()
             .and_then(|rooms| rooms.door)
             .and_then(|door| door.accounts())
-            .is_some_and(|accounts| accounts.steam())
+            .is_some_and(|accounts| {
+                matches!(accounts, Accounts::Steam | Accounts::SteamOrDiscord { .. })
+            })
 }
 
 /// Checks `proof` against `key` at `now` and keeps the account it proves as
-/// `ember_id`'s, in place of any earlier one. A case in force on the Ember ID
-/// or on the account then holds both (`moderation::carry`). A ticket that is
-/// not taken is refused with `TICKET_REFUSED` alone: the caller is not told
-/// which check it failed.
+/// `ember_id`'s, in place of any earlier one. Every case in force on the
+/// player's identifiers is carried onto them before the earlier account goes
+/// (a case that held the Ember ID only through it stays on the Ember ID) and
+/// again once the new one is kept (a case on either then holds both:
+/// `moderation::carry`). A ticket that is not taken is refused with
+/// `TICKET_REFUSED` alone: the caller is not told which check it failed.
 pub fn prove(
     tx: &Transaction<'_>,
     key: SteamKey,
@@ -54,6 +59,7 @@ pub fn prove(
     let ticket = proof.bytes().map_err(|_| refused())?;
     let ownership = ticket::accept(&ticket, key, now).map_err(|_| refused())?;
     let steam_id = ownership.steam_id.to_string();
+    moderation::carry(tx, ember_id, now)?;
     tx.execute(
         "INSERT INTO steam_accounts (ember_id, steam_id, app, proven_at, expires_at)
          VALUES (?1, ?2, ?3, ?4, ?5)

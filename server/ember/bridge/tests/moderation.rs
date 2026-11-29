@@ -281,16 +281,14 @@ async fn a_case_names_only_a_real_room() {
 // every account.
 #[tokio::test]
 async fn the_desk_is_told_when_cases_follow_only_the_ember_id() {
-    for (discord_min_age_days, steam, follows) in [
-        (Some(7), false, "accounts"),
-        (None, true, "accounts"),
-        (None, false, "ember_id"),
+    use ember_bridge::config::{Accounts, PublicDoor};
+    for (accounts, follows) in [
+        (Some(Accounts::Discord { min_age_days: 7 }), "accounts"),
+        (Some(Accounts::Steam), "accounts"),
+        (None, "ember_id"),
     ] {
         let (bridge, _supervisor, _guild) = start_with(|config| {
-            config.rooms.as_mut().unwrap().door = Some(ember_bridge::config::PublicDoor {
-                discord_min_age_days,
-                steam,
-            });
+            config.rooms.as_mut().unwrap().door = Some(PublicDoor::taking(accounts));
         })
         .await;
         member(&bridge, 1, MODERATOR).await;

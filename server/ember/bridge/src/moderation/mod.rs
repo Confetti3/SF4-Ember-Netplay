@@ -17,10 +17,7 @@ use ember_protocol::{
         Standing,
     },
     play::is_hex,
-    rooms::{
-        ACCOUNT_REQUIRED, CONDUCT_REQUIRED, DISCORD_REQUIRED, DISCORD_TOO_NEW, SANCTIONED,
-        STEAM_REQUIRED, WARNING_PENDING,
-    },
+    rooms::{CONDUCT_REQUIRED, DISCORD_TOO_NEW, SANCTIONED, WARNING_PENDING},
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 
@@ -204,23 +201,34 @@ pub fn admit(
     }
 }
 
-/// Lets in `ember_id` when they hold an account `accounts` takes: a Steam
-/// proof that has not lapsed, or a Discord account at least the door's age.
-/// A Discord account too new is `DISCORD_TOO_NEW` with the time it turns old
-/// enough; no account the door takes is the refusal `accounts` names.
+/// Lets in `ember_id` when they hold an account `accounts` takes, else
+/// refuses them as `accounts` says (`Accounts::none_held`).
 fn account(tx: &Transaction<'_>, ember_id: &str, accounts: Accounts, now: u64) -> Result<()> {
-    if accounts.steam() && steam::proved(tx, ember_id, now)? {
-        return Ok(());
-    }
-    let Some(days) = accounts.discord_min_age_days() else {
-        return Err(no_account(accounts));
+    let held = match accounts {
+        Accounts::Steam => steam::proved(tx, ember_id, now)?,
+        Accounts::Discord { min_age_days } => discord_aged(tx, ember_id, min_age_days, now)?,
+        Accounts::SteamOrDiscord { min_age_days } => {
+            steam::proved(tx, ember_id, now)? || discord_aged(tx, ember_id, min_age_days, now)?
+        }
     };
+    if held {
+        Ok(())
+    } else {
+        let refused = accounts.none_held();
+        Err(refusal(refused.reason, refused.message))
+    }
+}
+
+/// Whether `ember_id` has a Discord account connected. One younger than
+/// `min_age_days` is refused here with `DISCORD_TOO_NEW` and the time it
+/// turns old enough.
+fn discord_aged(tx: &Transaction<'_>, ember_id: &str, min_age_days: u64, now: u64) -> Result<bool> {
     let Some(discord) = discord_of(tx, ember_id)? else {
-        return Err(no_account(accounts));
+        return Ok(false);
     };
     let allowed_at = discord::created_at(&discord)
         .unwrap_or(u64::MAX)
-        .saturating_add(days * 24 * 3600);
+        .saturating_add(min_age_days * 24 * 3600);
     if now < allowed_at {
         return Err(refusal(
             DISCORD_TOO_NEW,
@@ -228,25 +236,7 @@ fn account(tx: &Transaction<'_>, ember_id: &str, accounts: Accounts, now: u64) -
         )
         .detail("allowed_at", allowed_at));
     }
-    Ok(())
-}
-
-/// The refusal of a player holding no account `accounts` takes.
-fn no_account(accounts: Accounts) -> ApiFailure {
-    match accounts {
-        Accounts::SteamOrDiscord { .. } => refusal(
-            ACCOUNT_REQUIRED,
-            "Public rooms need your Steam account or a connected Discord account.",
-        ),
-        Accounts::Discord { .. } => refusal(
-            DISCORD_REQUIRED,
-            "Public rooms need a connected Discord account.",
-        ),
-        Accounts::Steam => refusal(
-            STEAM_REQUIRED,
-            "Public rooms need your Steam account: start the game through Steam.",
-        ),
-    }
+    Ok(true)
 }
 
 fn refusal(reason: &'static str, message: &'static str) -> ApiFailure {
@@ -539,4 +529,4 @@ pub fn acknowledge(tx: &Transaction<'_>, ember_id: &str, case: u64, now: u64) ->
 #[cfg(test)]
 mod people_tests;
 #[cfg(test)]
-pub(crate) mod tests;
+mod tests;

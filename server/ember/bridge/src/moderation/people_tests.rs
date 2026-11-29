@@ -10,8 +10,9 @@ use super::{
     lift, open,
     people::{ember_of, person, search},
     reports::{self, OPEN_SECS, OWN_REPORTS, TOGETHER_SECS},
-    tests::{NOW, OLD_DISCORD, case, moderator, opened, player, with_db},
+    tests::{moderator, opened},
 };
+use crate::fixtures::{NOW, OLD_DISCORD, case, player, with_db};
 
 const ROOM: &str = "0123456789abcdef0123456789abcdef";
 const OTHER_ROOM: &str = "fedcba9876543210fedcba9876543210";
