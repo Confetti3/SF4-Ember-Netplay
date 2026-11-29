@@ -21,8 +21,8 @@ fn quick_details() -> Json_ {
 
 /// A room of three members whose host said `details`, polled once.
 async fn room_saying(bridge: &Bridge, fake: &Supervisor, details: Json_) -> String {
-    let kate = player(bridge, 1).await;
-    let room_id = open_room(bridge, &kate, "198.51.100.1", 8).await;
+    let host = player(bridge, 1).await;
+    let room_id = open_room(bridge, &host, "198.51.100.1", 8).await;
     report(fake, &room_id, 3, 0, &[]);
     report_details(fake, &room_id, details);
     ember_bridge::poll_rooms(bridge.state()).await;
@@ -149,14 +149,14 @@ async fn a_room_whose_report_did_not_change_keeps_what_it_said() {
     let room = &raw_listing(&bridge, &sam, "?detail=1").await["rooms"][0];
     assert_eq!(room["classes"], json!([1, 1, 1]));
     assert!(room.get("waiting").is_none(), "{room}");
-    report_details(&fake, &room_id, json!({ "host_name": "Kate" }));
+    report_details(&fake, &room_id, json!({ "host_name": "Player 1" }));
     ember_bridge::poll_rooms(bridge.state()).await;
     let room = &raw_listing(&bridge, &sam, "?detail=1").await["rooms"][0];
     assert!(
         room.get("classes").is_none() && room.get("waiting").is_none(),
         "{room}"
     );
-    assert_eq!(room["host_name"], "Kate");
+    assert_eq!(room["host_name"], "Player 1");
 }
 
 #[tokio::test]
@@ -208,14 +208,14 @@ async fn a_malformed_waiting_list_drops_only_that_field() {
     room_saying(
         &bridge,
         &fake,
-        json!({ "classes": [2, 4], "host_name": "Kate",
+        json!({ "classes": [2, 4], "host_name": "Player 1",
             "waiting": [{ "class": 3, "area": "nae" }, { "class": 11 }] }),
     )
     .await;
     let sam = player(&bridge, 2).await;
     let room = &raw_listing(&bridge, &sam, "?detail=1").await["rooms"][0];
     assert_eq!(room["classes"], json!([2, 4]));
-    assert_eq!(room["host_name"], "Kate");
+    assert_eq!(room["host_name"], "Player 1");
     assert!(room.get("waiting").is_none(), "{room}");
 }
 
@@ -225,14 +225,14 @@ async fn a_malformed_class_list_drops_only_that_field_and_an_unlisted_area_only_
     room_saying(
         &bridge,
         &fake,
-        json!({ "classes": [2, 4, 12, 1], "host_name": "Kate",
+        json!({ "classes": [2, 4, 12, 1], "host_name": "Player 1",
             "waiting": [{ "class": 3, "area": "NA East" }, { "class": 4, "area": "nae" }] }),
     )
     .await;
     let sam = player(&bridge, 2).await;
     let room = &raw_listing(&bridge, &sam, "?detail=1").await["rooms"][0];
     assert!(room.get("classes").is_none(), "{room}");
-    assert_eq!(room["host_name"], "Kate");
+    assert_eq!(room["host_name"], "Player 1");
     assert_eq!(
         room["waiting"],
         json!([{ "class": 3 }, { "class": 4, "area": "nae" }])
@@ -240,19 +240,19 @@ async fn a_malformed_class_list_drops_only_that_field_and_an_unlisted_area_only_
 }
 
 #[tokio::test]
-async fn more_classes_than_members_leave_the_room_listed_as_it_would_be_without_a_report() {
+async fn more_classes_than_members_drop_only_the_classes() {
     let (bridge, fake) = start_showing_classes().await;
     // Three members, four classes: not valid, and no waiting list is said.
     room_saying(
         &bridge,
         &fake,
-        json!({ "classes": [1, 2, 3, 4], "host_name": "Kate" }),
+        json!({ "classes": [1, 2, 3, 4], "host_name": "Player 1" }),
     )
     .await;
     let sam = player(&bridge, 2).await;
     let room = &raw_listing(&bridge, &sam, "?detail=1").await["rooms"][0];
     assert!(room.get("classes").is_none(), "{room}");
-    assert_eq!(room["host_name"], "Kate");
+    assert_eq!(room["host_name"], "Player 1");
 }
 
 #[tokio::test]
