@@ -20,6 +20,7 @@ pub mod sign_in;
 pub mod sites;
 pub mod supervisor;
 pub mod watch;
+pub mod website;
 
 use std::ops::Deref;
 
