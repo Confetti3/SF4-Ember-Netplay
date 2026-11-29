@@ -10539,7 +10539,7 @@ msgid "public.failure.sanctioned"
 msgstr "Een zaak van een moderator houdt je buiten openbare kamers. Open Openbare kamers om te zien waarom."
 
 msgid "public.failure.discord_required"
-msgstr "Openbare kamers vereisen een gekoppeld Discord-account. Discord koppelen in Instellingen eerst."
+msgstr "Openbare kamers vereisen een gekoppeld Discord-account. Discord koppelen in Instellingen > Online > Discord eerst."
 
 msgid "public.failure.discord_too_new"
 msgstr "Je Discord-account is te nieuw voor openbare kamers. Probeer het over een paar dagen opnieuw."
@@ -10548,7 +10548,7 @@ msgid "public.failure.steam_required"
 msgstr "Openbare kamers vereisen je Steam-account. Start het spel via Steam."
 
 msgid "public.failure.account_required"
-msgstr "Openbare kamers vereisen je Steam-account of een gekoppeld Discord-account. Start het spel via Steam, of koppel Discord onder Online spelen."
+msgstr "Openbare kamers vereisen je Steam-account of een gekoppeld Discord-account. Start het spel via Steam, of koppel Discord in Instellingen > Online > Discord."
 
 msgid "public.failure.name_refused"
 msgstr "Die kamernaam is niet toegestaan. Kies een andere."

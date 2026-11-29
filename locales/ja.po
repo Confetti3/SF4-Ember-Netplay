@@ -10539,7 +10539,7 @@ msgid "public.failure.sanctioned"
 msgstr "モデレーターの措置により公開ルームに入れません。理由は公開ルームで確認できます。"
 
 msgid "public.failure.discord_required"
-msgstr "公開ルームにはDiscordアカウントの連携が必要です。先に設定でDiscordを連携してください。"
+msgstr "公開ルームにはDiscordアカウントの連携が必要です。先に「設定 > オンライン > Discord」でDiscordを連携してください。"
 
 msgid "public.failure.discord_too_new"
 msgstr "あなたのDiscordアカウントは公開ルームには新しいすぎます。数日後に再試行してください。"
@@ -10548,7 +10548,7 @@ msgid "public.failure.steam_required"
 msgstr "公開ルームにはSteamアカウントが必要です。Steamからゲームを起動してください。"
 
 msgid "public.failure.account_required"
-msgstr "公開ルームにはSteamアカウントか、連携済みのDiscordアカウントが必要です。Steamからゲームを起動するか、「オンライン対戦」でDiscordを連携してください。"
+msgstr "公開ルームにはSteamアカウントか、連携済みのDiscordアカウントが必要です。Steamからゲームを起動するか、「設定 > オンライン > Discord」でDiscordを連携してください。"
 
 msgid "public.failure.name_refused"
 msgstr "そのルーム名は使用できません。別の名前を選んでください。"

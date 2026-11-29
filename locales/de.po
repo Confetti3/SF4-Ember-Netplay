@@ -10539,7 +10539,7 @@ msgid "public.failure.sanctioned"
 msgstr "Ein Fall eines Moderators hält Sie von öffentlichen Räumen fern. Öffnen Sie Öffentliche Räume, um zu sehen, warum."
 
 msgid "public.failure.discord_required"
-msgstr "Öffentliche Räume benötigen ein verbundenes Discord-Konto. Discord verbinden in Einstellungen zuerst."
+msgstr "Öffentliche Räume benötigen ein verbundenes Discord-Konto. Discord verbinden in Einstellungen > Online > Discord zuerst."
 
 msgid "public.failure.discord_too_new"
 msgstr "Ihr Discord-Konto ist für öffentliche Räume noch zu neu. Versuchen Sie es in einigen Tagen erneut."
@@ -10548,7 +10548,7 @@ msgid "public.failure.steam_required"
 msgstr "Öffentliche Räume benötigen Ihr Steam-Konto. Starten Sie das Spiel über Steam."
 
 msgid "public.failure.account_required"
-msgstr "Öffentliche Räume benötigen Ihr Steam-Konto oder ein verbundenes Discord-Konto. Starten Sie das Spiel über Steam oder verbinden Sie Discord unter Online-Spiel."
+msgstr "Öffentliche Räume benötigen Ihr Steam-Konto oder ein verbundenes Discord-Konto. Starten Sie das Spiel über Steam oder verbinden Sie Discord unter Einstellungen > Online > Discord."
 
 msgid "public.failure.name_refused"
 msgstr "Dieser Raumname ist nicht erlaubt. Wählen Sie einen anderen."

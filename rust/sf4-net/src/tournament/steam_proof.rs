@@ -3,18 +3,14 @@
 //! to the bridge only when the bridge lists `steam::FEATURE`. The ticket names
 //! the account and its addresses, so it is never logged or printed, and the
 //! game's answer never carries it.
-use std::{future::Future, sync::Arc};
+use std::sync::Arc;
 
-use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use ember_protocol::steam::{
-    MAX_TICKET_BYTES, PROOF_PATH, Proof, SteamAccount, TICKET_REFUSED, is_steam_id,
-};
+use ember_protocol::steam::{PROOF_PATH, Proof, SteamAccount, TICKET_REFUSED, is_steam_id};
 use serde::Serialize;
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 use super::{
     Code, Failure, Outcome, Shared,
-    bridges::Approved,
     client::{self, Body, BridgeCall, Refusals, Verb},
     play::{self, Need},
 };
@@ -35,55 +31,38 @@ enum Proved {
     NotTaken,
 }
 
-/// The proof of the ticket the game sent as unpadded base64url (the IPC's
-/// encoding of bytes), or `invalid_request` for one that is not 1 to
-/// `MAX_TICKET_BYTES` bytes.
-fn proof_of(ticket: &str) -> Result<Proof, Failure> {
-    let invalid = || Failure::new(Code::InvalidRequest);
-    // Four characters carry three bytes, so a longer text cannot be a ticket.
-    if ticket.len() > MAX_TICKET_BYTES.div_ceil(3) * 4 {
-        return Err(invalid());
+/// The proof, whose ticket text is wiped when it is dropped, however the
+/// request ends.
+struct Wiped(Proof);
+
+impl Drop for Wiped {
+    fn drop(&mut self) {
+        self.0.ticket.zeroize();
     }
-    let bytes = Zeroizing::new(URL_SAFE_NO_PAD.decode(ticket).map_err(|_| invalid())?);
-    if bytes.is_empty() || bytes.len() > MAX_TICKET_BYTES {
-        return Err(invalid());
-    }
-    Ok(Proof::of(&bytes))
 }
 
-/// Hands the bridge the session player's Steam ticket, when it lists the
-/// feature, and answers what it now holds. A ticket that is not well formed
-/// never reaches the bridge.
-pub async fn prove(shared: &Arc<Shared>, bridge_id: &str, ticket: &str) -> Outcome {
-    let proof = proof_of(ticket)?;
+/// Hands the bridge the session player's Steam ticket, the game's text as the
+/// proof carries it, when the bridge lists the feature, and answers what it
+/// now holds. A ticket that is not one (`Proof::bytes`) never reaches a bridge.
+pub async fn prove(shared: &Arc<Shared>, bridge_id: &str, mut ticket: Zeroizing<String>) -> Outcome {
+    let proof = Wiped(Proof {
+        ticket: std::mem::take(&mut *ticket),
+    });
+    // Only checked: the decoded bytes are wiped at once.
+    proof
+        .0
+        .bytes()
+        .map(Zeroizing::new)
+        .map_err(|_| Failure::new(Code::InvalidRequest))?;
     let bridge = client::approved(shared, bridge_id)?;
-    prove_with(shared, &bridge, &proof, |body| async move {
+    // A capabilities read that fails fails the proof, which the game sends again later.
+    let proved = if play::features(shared, &bridge, Need::Nothing).await?.steam_proof {
+        let body =
+            Zeroizing::new(serde_json::to_vec(&proof.0).map_err(|_| Failure::new(Code::Internal))?);
         let call = BridgeCall::new(Verb::Post, PROOF_PATH, &[200])
             .body(Body::Json(&body))
             .refusals(REFUSALS);
-        client::request_as(shared, bridge_id, &call).await
-    })
-    .await
-}
-
-/// `prove` with the post to the bridge in `post`, which takes the proof's
-/// JSON. A capabilities read that fails fails the proof, which the game sends
-/// again later.
-async fn prove_with<F, Fut>(
-    shared: &Arc<Shared>,
-    bridge: &Approved,
-    proof: &Proof,
-    post: F,
-) -> Outcome
-where
-    F: FnOnce(Zeroizing<Vec<u8>>) -> Fut,
-    Fut: Future<Output = Result<SteamAccount, Failure>>,
-{
-    let offered = play::features(shared, bridge, Need::Nothing).await?;
-    let proved = if offered.steam_proof {
-        let body =
-            Zeroizing::new(serde_json::to_vec(proof).map_err(|_| Failure::new(Code::Internal))?);
-        let account = post(body).await?;
+        let account: SteamAccount = client::request_as(shared, bridge_id, &call).await?;
         if !is_steam_id(&account.steam_id) {
             return Err(Failure::new(Code::BridgeInvalidResponse));
         }
@@ -98,35 +77,35 @@ where
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{
-        Mutex,
-        atomic::{AtomicU8, Ordering},
-    };
+    use std::sync::atomic::{AtomicU8, Ordering};
 
+    use ember_protocol::{encoding::b64u, steam::MAX_TICKET_BYTES};
     use serde_json::{Value, json};
 
     use super::*;
-    use crate::tournament::{
-        Lane, Refusal, Request,
-        test_support::{capabilities_server, shared_pinning},
+    use crate::{
+        identity::Protection,
+        tournament::{
+            Builtin, Lane, Request,
+            test_support::{ProofRoute, bridge_server, shared_pinning},
+        },
     };
 
-    /// A ticket's bytes as the game sends them, and as the bridge is sent them.
-    const TICKET: [u8; 7] = [0x14, 0, 0, 0, 0xAB, 0xCD, 0xEF];
+    /// A ticket's text, as the game sends it and the bridge is sent it.
     const SENT: &str = "FAAAAKvN7w";
-    const POSTED: &str = "FAAAAKvN7w==";
     const ACCOUNT: &str = "76561197960265729";
 
+    fn ticket(text: &str) -> Zeroizing<String> {
+        Zeroizing::new(text.to_owned())
+    }
+
+    /// The bridge's refusal body, as its error envelope words one.
     fn refusal(code: &str, reason: Option<&str>) -> Vec<u8> {
         let details = reason.map_or(json!({}), |reason| json!({ "reason": reason }));
         serde_json::to_vec(&json!({ "error": {
             "code": code, "message": "m", "retryable": false, "request_id": "req_1", "details": details,
         }}))
         .unwrap()
-    }
-
-    fn answered(status: u16, body: &[u8]) -> Result<SteamAccount, Failure> {
-        client::read(status, body, &[200], &REFUSALS)
     }
 
     #[test]
@@ -141,174 +120,110 @@ mod tests {
             json!({ "op": "steam_proof", "ticket": SENT }),
             json!({ "op": "steam_proof", "bridge_id": "brg_x", "ticket": 7 }),
             json!({ "op": "steam_proof", "bridge_id": "brg_x", "ticket": SENT, "extra": 1 }),
-            json!({ "op": "steam_proof", "bridge_id": "brg_x", "proof": { "ticket": POSTED } }),
+            json!({ "op": "steam_proof", "bridge_id": "brg_x", "proof": { "ticket": SENT } }),
         ] {
-            assert!(
-                serde_json::from_value::<Request>(bad.clone()).is_err(),
-                "{bad}"
-            );
+            assert!(serde_json::from_value::<Request>(bad.clone()).is_err(), "{bad}");
         }
     }
 
-    // The game's encoding becomes the bridge's: the same bytes, in standard
-    // base64. Nothing that is not a ticket of 1 to MAX_TICKET_BYTES bytes is.
-    #[test]
-    fn a_ticket_is_the_bytes_the_game_sent() {
-        assert_eq!(proof_of(SENT).unwrap(), Proof::of(&TICKET));
-        assert_eq!(proof_of(SENT).unwrap().ticket, POSTED);
-        let longest = URL_SAFE_NO_PAD.encode([7; MAX_TICKET_BYTES]);
-        assert_eq!(
-            proof_of(&longest).unwrap().bytes().unwrap().len(),
-            MAX_TICKET_BYTES
-        );
-        let too_long = URL_SAFE_NO_PAD.encode([7; MAX_TICKET_BYTES + 1]);
-        for bad in ["", "not base64!", "FAAAAKvN7w==", "FAAAAKvN7x", &too_long] {
-            assert_eq!(
-                proof_of(bad).unwrap_err().as_str(),
-                "invalid_request",
-                "{bad}"
-            );
-        }
-    }
-
-    // What the game tells apart: the account held, the ticket refused, and
-    // anything else, which it sends again later.
-    #[test]
-    fn a_proofs_answers_are_the_words_the_game_reads() {
-        let held =
-            serde_json::to_vec(&json!({ "steam_id": ACCOUNT, "expires_at": 1_900_000_000u64 }))
-                .unwrap();
-        assert_eq!(
-            answered(200, &held).unwrap(),
-            SteamAccount {
-                steam_id: ACCOUNT.into(),
-                expires_at: 1_900_000_000
-            }
-        );
-        let refused = refusal("forbidden", Some(TICKET_REFUSED));
-        assert_eq!(
-            answered(403, &refused).unwrap_err().as_str(),
-            "steam_ticket_refused"
-        );
-        // Another route's reason is not one a proof words apart.
-        let other = refusal("forbidden", Some("discord_required"));
-        assert_eq!(answered(403, &other).unwrap_err().as_str(), "forbidden");
-        let limited = refusal("rate_limited", None);
-        assert_eq!(
-            answered(429, &limited).unwrap_err().as_str(),
-            "rate_limited"
-        );
-        assert_eq!(answered(404, b"").unwrap_err().as_str(), "http_404");
-        assert_eq!(answered(502, b"").unwrap_err().as_str(), "http_502");
-        // Only the route's own success is one, and only with an account.
-        assert_eq!(answered(204, b"").unwrap_err().as_str(), "http_204");
-        assert_eq!(
-            answered(200, b"{}").unwrap_err().as_str(),
-            "bridge_invalid_response"
-        );
-    }
-
-    // The proof goes only to a bridge that lists the feature: one that does
-    // not is answered `not_taken` with nothing posted, and one whose
-    // capabilities cannot be read fails, with nothing posted either. What the
-    // game is answered names the account and never the ticket.
+    // What is not a ticket's text never reaches a bridge, and a ticket's
+    // text goes on to the bridge, which this run never approved. The ticket
+    // is printed by neither the proof nor the failure.
     #[tokio::test]
-    async fn the_proof_goes_only_to_a_bridge_that_lists_the_feature() {
+    async fn only_a_tickets_text_goes_on() {
         let dir = std::env::temp_dir().join(ember_protocol::encoding::prefixed_id(
-            "sf4-net-steam",
-            [8; 16],
+            "sf4-net-steam-text",
+            [9; 16],
         ));
         let shared = shared_pinning(&dir, &[]);
+        let longest = b64u(&[7; MAX_TICKET_BYTES]);
+        let too_long = b64u(&[7; MAX_TICKET_BYTES + 1]);
+        for bad in ["", "not base64!", "FAAAAKvN7w==", "FAAAAKvN7x", &too_long] {
+            let failure = prove(&shared, "brg_x", ticket(bad)).await.unwrap_err();
+            assert_eq!(failure.as_str(), "invalid_request", "{bad}");
+        }
+        for good in [SENT, &longest] {
+            let failure = prove(&shared, "brg_x", ticket(good)).await.unwrap_err();
+            assert_eq!(failure.as_str(), "bridge_not_approved");
+            assert!(!format!("{failure:?}").contains(SENT));
+        }
+        let shown = format!("{:?}", Proof { ticket: SENT.into() });
+        assert!(!shown.contains(SENT), "{shown}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    // `prove` against a bridge on loopback, which answers as the bridge's
+    // proof route does: nothing is posted to a bridge that does not list the
+    // feature, nor when its capabilities cannot be read; one that lists it is
+    // posted the game's text and answered for its account, a refused ticket,
+    // a route it does not serve, or the hourly limit. What the game is
+    // answered names the account and never the ticket.
+    #[tokio::test]
+    async fn the_proof_goes_only_to_a_bridge_that_lists_the_feature() {
+        let mut seed = [0; 16];
+        getrandom::fill(&mut seed).unwrap();
+        let dir = std::env::temp_dir().join(ember_protocol::encoding::prefixed_id("sf4-net-steam", seed));
         let mode = Arc::new(AtomicU8::new(1));
-        let (origin, _) = capabilities_server(mode.clone()).await;
-        let bridge = Approved {
-            bridge_id: "brg_x".into(),
+        let route = Arc::new(ProofRoute::default());
+        let (origin, _) = bridge_server(mode.clone(), route.clone()).await;
+        // A pin is taken only with a signing key, which nothing here uses.
+        let key = ember_protocol::SigningIdentity::from_seed(&Zeroizing::new([8; 32]))
+            .unwrap()
+            .public_key()
+            .to_b64u();
+        let pin = Builtin {
+            bridge_id: ember_protocol::encoding::prefixed_id("brg", [8; 16]),
             origin,
             display_name: "Bridge".into(),
-            approved_at: 0,
-            keys: Vec::new(),
+            keys: vec![("k8".into(), key)],
         };
-        let proof = proof_of(SENT).unwrap();
-        let posted = Mutex::new(Vec::new());
-        let reply = |account: Result<SteamAccount, Failure>| {
-            let posted = &posted;
-            move |body: Zeroizing<Vec<u8>>| {
-                posted
-                    .lock()
-                    .unwrap()
-                    .push(serde_json::from_slice::<Value>(&body[..]).unwrap());
-                async move { account }
-            }
-        };
-        let held = || {
-            Ok(SteamAccount {
-                steam_id: ACCOUNT.into(),
-                expires_at: 1_900_000_000,
-            })
-        };
+        let shared = shared_pinning(&dir, std::slice::from_ref(&pin));
+        shared
+            .identity
+            .lock()
+            .unwrap()
+            .enable(Protection::Passphrase("a test passphrase"))
+            .unwrap();
+        let bridge = client::approved(&shared, &pin.bridge_id).unwrap();
+        let ember_id = client::current_id(&shared).unwrap();
+        shared.client.keep_session(&bridge, ember_id, "token");
         let set = |value| {
             mode.store(value, Ordering::SeqCst);
             play::forget_features(&shared, &bridge).unwrap();
         };
+        let answer = |status: u16, body: Vec<u8>| *route.answer.lock().unwrap() = (status, body);
+        let proved = || prove(&shared, &pin.bridge_id, ticket(SENT));
+        let posted = || route.posted.lock().unwrap().len();
 
-        let not_taken = prove_with(&shared, &bridge, &proof, reply(held()))
-            .await
-            .unwrap();
-        assert_eq!(not_taken, Some(json!({ "proof": "not_taken" })));
-        assert!(posted.lock().unwrap().is_empty());
-
+        assert_eq!(proved().await.unwrap(), Some(json!({ "proof": "not_taken" })));
         set(0);
-        let unread = prove_with(&shared, &bridge, &proof, reply(held())).await;
-        assert!(unread.is_err());
-        assert!(posted.lock().unwrap().is_empty());
+        assert!(proved().await.is_err());
+        assert_eq!(posted(), 0);
 
         set(4);
-        let taken = prove_with(&shared, &bridge, &proof, reply(held()))
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(
-            taken,
-            json!({ "proof": "held", "account": { "steam_id": ACCOUNT, "expires_at": 1_900_000_000u64 } })
-        );
-        assert_eq!(*posted.lock().unwrap(), [json!({ "ticket": POSTED })]);
-        let shown = taken.to_string();
-        assert!(!shown.contains(POSTED) && !shown.contains(SENT));
+        let account = json!({ "steam_id": ACCOUNT, "expires_at": 1_900_000_000u64 });
+        answer(200, serde_json::to_vec(&account).unwrap());
+        let held = proved().await.unwrap().unwrap();
+        assert_eq!(held, json!({ "proof": "held", "account": account }));
+        assert!(!held.to_string().contains(SENT));
+        let body: Value = serde_json::from_slice(&route.posted.lock().unwrap()[0]).unwrap();
+        assert_eq!(body, json!({ "ticket": SENT }));
 
-        let refused = Err(Failure::Bridge(Refusal::Reason(TICKET_REFUSED.into())));
-        let failure = prove_with(&shared, &bridge, &proof, reply(refused))
-            .await
-            .unwrap_err();
-        assert_eq!(failure.as_str(), "steam_ticket_refused");
+        for (status, body, word) in [
+            (400, refusal("invalid_request", Some(TICKET_REFUSED)), "steam_ticket_refused"),
+            (400, refusal("invalid_request", None), "invalid_request"),
+            (404, refusal("not_found", None), "not_found"),
+            (429, refusal("rate_limited", None), "rate_limited"),
+            (204, Vec::new(), "http_204"),
+            (200, b"{}".to_vec(), "bridge_invalid_response"),
+        ] {
+            answer(status, body);
+            assert_eq!(proved().await.unwrap_err().as_str(), word, "{status}");
+        }
         // An account that is not a player's own is not one the game is told of.
-        let odd = Ok(SteamAccount {
-            steam_id: "7".into(),
-            expires_at: 1,
-        });
-        let failure = prove_with(&shared, &bridge, &proof, reply(odd))
-            .await
-            .unwrap_err();
-        assert_eq!(failure.as_str(), "bridge_invalid_response");
-        assert_eq!(posted.lock().unwrap().len(), 3);
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    // The ticket is printed nowhere: not by the proof, and not by a failure.
-    #[tokio::test]
-    async fn the_ticket_is_never_printed() {
-        let proof = proof_of(SENT).unwrap();
-        let shown = format!("{proof:?}");
-        assert!(!shown.contains(POSTED) && !shown.contains(SENT), "{shown}");
-        let dir = std::env::temp_dir().join(ember_protocol::encoding::prefixed_id(
-            "sf4-net-steam-print",
-            [9; 16],
-        ));
-        let shared = shared_pinning(&dir, &[]);
-        // A well formed ticket goes on to the bridge, which this run never approved.
-        let failure = prove(&shared, "brg_x", SENT).await.unwrap_err();
-        assert_eq!(failure.as_str(), "bridge_not_approved");
-        let shown = format!("{failure:?}");
-        assert!(!shown.contains(POSTED) && !shown.contains(SENT), "{shown}");
+        answer(200, serde_json::to_vec(&json!({ "steam_id": "7", "expires_at": 1 })).unwrap());
+        assert_eq!(proved().await.unwrap_err().as_str(), "bridge_invalid_response");
+        assert_eq!(posted(), 8);
         let _ = std::fs::remove_dir_all(dir);
     }
 }

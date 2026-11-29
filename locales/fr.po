@@ -10539,7 +10539,7 @@ msgid "public.failure.sanctioned"
 msgstr "Un cas d'un modérateur vous maintient hors des salons publics. Ouvrez Salons publics pour voir pourquoi."
 
 msgid "public.failure.discord_required"
-msgstr "Salons publics exigent un compte Discord connecté. Connecter Discord dans Paramètres d'abord."
+msgstr "Salons publics exigent un compte Discord connecté. Connecter Discord dans Paramètres > En ligne > Discord d'abord."
 
 msgid "public.failure.discord_too_new"
 msgstr "Votre compte Discord est trop récent pour les salons publics. Réessayez dans quelques jours."
@@ -10548,7 +10548,7 @@ msgid "public.failure.steam_required"
 msgstr "Les salons publics exigent votre compte Steam. Lancez le jeu via Steam."
 
 msgid "public.failure.account_required"
-msgstr "Les salons publics exigent votre compte Steam ou un compte Discord connecté. Lancez le jeu via Steam, ou connectez Discord dans Jeu en ligne."
+msgstr "Les salons publics exigent votre compte Steam ou un compte Discord connecté. Lancez le jeu via Steam, ou connectez Discord dans Paramètres > En ligne > Discord."
 
 msgid "public.failure.name_refused"
 msgstr "Ce nom de salon n'est pas autorisé. Choisissez-en un autre."

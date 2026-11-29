@@ -10539,7 +10539,7 @@ msgid "public.failure.sanctioned"
 msgstr "Un caso de un moderador te mantiene fuera de las salas públicas. Abre Salas públicas para ver por qué."
 
 msgid "public.failure.discord_required"
-msgstr "Salas públicas necesitan una cuenta de Discord conectada. Conectar Discord en Ajustes primero."
+msgstr "Salas públicas necesitan una cuenta de Discord conectada. Conectar Discord en Ajustes > En línea > Discord primero."
 
 msgid "public.failure.discord_too_new"
 msgstr "Tu cuenta de Discord es demasiado nueva para salas públicas. Inténtalo de nuevo en unos días."
@@ -10548,7 +10548,7 @@ msgid "public.failure.steam_required"
 msgstr "Las salas públicas necesitan tu cuenta de Steam. Inicia el juego desde Steam."
 
 msgid "public.failure.account_required"
-msgstr "Las salas públicas necesitan tu cuenta de Steam o una cuenta de Discord conectada. Inicia el juego desde Steam o conecta Discord en Juego online."
+msgstr "Las salas públicas necesitan tu cuenta de Steam o una cuenta de Discord conectada. Inicia el juego desde Steam o conecta Discord en Ajustes > En línea > Discord."
 
 msgid "public.failure.name_refused"
 msgstr "Ese nombre de sala no está permitido. Elige otro."

@@ -237,9 +237,9 @@ pub enum Request {
         bridge_id: String,
         report: Report,
     },
-    /// The session player's Steam ticket for the game, as unpadded base64url,
-    /// for a bridge that takes one. Wiped when the request is dropped, and
-    /// never logged: it names the account and its addresses.
+    /// The session player's Steam ticket for the game, as unpadded base64url
+    /// (`steam::Proof::ticket`), for a bridge that takes one. Wiped when the
+    /// request ends, and never logged: it names the account and its addresses.
     SteamProof {
         bridge_id: String,
         ticket: Zeroizing<String>,
@@ -1258,7 +1258,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             moderation::report(shared, &bridge_id, report).await
         }
         Request::SteamProof { bridge_id, ticket } => {
-            steam_proof::prove(shared, &bridge_id, &ticket).await
+            steam_proof::prove(shared, &bridge_id, ticket).await
         }
         Request::RankingStanding { bridge_id } => ranking::standing(shared, &bridge_id).await,
         Request::RankingChoose { bridge_id, choice } => {
