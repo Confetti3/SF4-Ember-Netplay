@@ -18,6 +18,7 @@ use ember_protocol::{
     },
     friends::{FRIENDS_FEATURE, PRESENCE_V2_FEATURE},
     levels::{CLASS_BONUS_FEATURE, POINTS_FEATURE, PROFILES_FEATURE},
+    moderation_people::FEATURE as REPORTS_FEATURE,
     report::Outcome as GameOutcome,
     rooms::AREA_FEATURE,
     skill::RANKING_FEATURE,
@@ -83,6 +84,9 @@ pub(super) struct Features {
     pub unchanged: bool,
     /// It reads a room create's `area` and lists it (`rooms::AREA_FEATURE`).
     pub room_area: bool,
+    /// It takes players' reports of each other
+    /// (`moderation_people::FEATURE`).
+    pub reports: bool,
     /// Where its public replay archive lists its games, when it says
     /// (`Capabilities::archive`).
     pub archive: Option<String>,
@@ -102,6 +106,7 @@ impl Features {
             profiles: lists(PROFILES_FEATURE),
             unchanged: lists(CLAIM_UNCHANGED_FEATURE),
             room_area: lists(AREA_FEATURE),
+            reports: lists(REPORTS_FEATURE),
             archive: capabilities.archive.clone(),
         }
     }
