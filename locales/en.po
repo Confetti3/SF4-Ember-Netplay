@@ -10158,6 +10158,12 @@ msgstr "Public rooms need a Discord account connected. Connect Discord in Settin
 msgid "public.failure.discord_too_new"
 msgstr "Your Discord account is too new for public rooms. Try again in a few days."
 
+msgid "public.failure.steam_required"
+msgstr "Public rooms need your Steam account. Start the game through Steam."
+
+msgid "public.failure.account_required"
+msgstr "Public rooms need your Steam account or a connected Discord account. Start the game through Steam, or connect Discord under Online play."
+
 msgid "public.failure.name_refused"
 msgstr "That room name is not allowed. Choose another one."
 

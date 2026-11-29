@@ -248,6 +248,7 @@ int main(int argc, char** argv) {
             {"home.settings", {"room.controller_required", "room.reject.name_taken", "public.failure.name_taken"}, inflected},
             {"screen.public_rooms", {"runtime.public_room_connection_failed", "runtime.room_unreachable"}, inflected},
             {"screen.player", {"room.controller_required"}, inflected},
+            {"screen.online", {"public.failure.account_required"}, inflected},
             {"home.fighter_select", {"runtime.selection_unavailable", "runtime.ready.stage_unavailable",
                 "runtime.ready.fighter_unavailable"}, inflected},
             {"connection.check", {"room.apply_recommendation.check_first"}, {Locale::Pl, Locale::Cs, Locale::Ru, Locale::Fr, Locale::De}},

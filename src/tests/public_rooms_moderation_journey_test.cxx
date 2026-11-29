@@ -4,7 +4,8 @@
 // acknowledged before the ticket goes again; a timeout is shown with its end and
 // asks for nothing more; and leaving the gate drops the refused request, by Back
 // or by Later. An acceptance left unanswered for 65 s or refused is said and frees
-// the list; a refused create keeps its tables and charter through the gate.
+// the list; a refused create keeps its tables and charter through the gate. The
+// doors that take a Steam account are said in their own words.
 #include "public_rooms_journey_support.hxx"
 namespace {
 using ui::ModerationGate;
@@ -136,6 +137,21 @@ void FailedAcceptJourney() {
  Check(j.lastAdmission()==refused,"A failed acceptance asked for the room again");
 }
 
+// A door that takes a Steam account says what it needs in its own words, apart
+// from Discord's, and opens no gate: the list stays free and nothing more is asked.
+void SteamDoorJourney() {
+ Journey j;Listed(j);auto& h=j.h;
+ for(const char* refusal:{"steam_required","account_required"}){
+  h.Choose("pr-room:b");const auto refused=j.lastAdmission();j.Admit(refusal);
+  const std::string key=std::string("public.failure.")+refusal;
+  Check(j.status==loc::T(key.c_str())&&j.status!=key&&j.status!=loc::T("public.failure.discord_required"),"A Steam door refusal is not said in its own words");
+  Check(Screen(j)=="public-rooms"&&Sent(j,Op::ModerationStanding).empty()&&j.lastAdmission()==refused,"A Steam door refusal opened a gate or asked again");
+  h.Frame(0,2);
+  Check(j.row("pr-room:b")&&j.row("pr-room:b")->enabled,"A Steam door refusal left the list blocked");
+ }
+ Check(std::string(loc::T("public.failure.steam_required"))!=loc::T("public.failure.account_required"),"The two Steam door refusals say the same");
+}
+
 // A create refused for the code of conduct is held with its tables and the room
 // it is created as (its type, Wired players only and Max ping): accepting on
 // Create asks for it again, and the room it makes is joined with them.
@@ -176,4 +192,5 @@ void RunPublicRoomsModerationJourneys() {
  UnansweredAcceptJourney();
  FailedAcceptJourney();
  RefusedCreateJourney();
+ SteamDoorJourney();
 }

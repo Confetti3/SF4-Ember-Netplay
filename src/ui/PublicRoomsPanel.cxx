@@ -212,6 +212,8 @@ std::string PublicRoomsPanel::FailureText(const std::string& code) {
         {"conduct_required", "public.failure.conduct_required"}, {"warning_pending", "public.failure.warning_pending"},
         {"sanctioned", "public.failure.sanctioned"}, {"discord_required", "public.failure.discord_required"},
         {"discord_too_new", "public.failure.discord_too_new"}, {"name_refused", "public.failure.name_refused"},
+        // The door that takes a Steam account (docs/design/STEAM_PROOF.md): alone, or beside a Discord one.
+        {"steam_required", "public.failure.steam_required"}, {"account_required", "public.failure.account_required"},
         {"moderation_unavailable", "public.failure.moderation_unavailable"},
     };
     for (const auto& entry : table) if (code == entry.first) return loc::T(entry.second);
