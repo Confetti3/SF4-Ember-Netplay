@@ -5,6 +5,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
+use ember_protocol::rooms::check_room_name;
+
 const ALLOW: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../../assets/chat-filter/allow.txt"
@@ -517,11 +519,17 @@ fn filter(text: &str) -> String {
     out
 }
 
-/// Whether the filter hides any part of `name`: a room name it would star
-/// out is refused instead.
-pub fn refused(name: &str) -> bool {
-    let characters = decode(name);
+/// Whether the filter hides any part of `text`.
+fn refused(text: &str) -> bool {
+    let characters = decode(text);
     hidden(&characters).iter().any(|h| *h)
+}
+
+/// Whether `name` may name a public room: one line of at most the protocol's
+/// length that the chat filter would not star out. The one rule, whether a
+/// player names the room at create or its host reports a rename later.
+pub fn room_name_ok(name: &str) -> bool {
+    check_room_name(name).is_ok() && !refused(name)
 }
 
 #[cfg(test)]
@@ -554,5 +562,14 @@ mod tests {
         assert!(refused("shithead"));
         assert!(!refused("gg wp, rematch?"));
         assert!(!refused(""));
+    }
+
+    #[test]
+    fn a_room_name_is_one_clean_line() {
+        assert!(room_name_ok("Casuals"));
+        assert!(!room_name_ok("shithead"));
+        assert!(!room_name_ok("Casuals\nshithead"));
+        assert!(!room_name_ok(""));
+        assert!(!room_name_ok(&"a".repeat(65)));
     }
 }

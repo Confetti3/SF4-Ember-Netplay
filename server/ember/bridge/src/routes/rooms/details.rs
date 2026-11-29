@@ -6,12 +6,13 @@
 use ember_protocol::{
     rooms::{
         FIGHTER_LIMIT, MAX_CAPACITY, MAX_ROOM_TYPE, MAX_ROTATION, MAX_WAITING, MIN_CAPACITY,
-        NO_FIGHTER, WaitingPlayer, check_host_name, check_room_name, is_listed_code,
-        set_format_valid,
+        NO_FIGHTER, WaitingPlayer, check_host_name, is_listed_code, set_format_valid,
     },
     skill::SKILL_BANDS,
 };
 use serde_json::Value;
+
+use crate::moderation::words;
 
 /// The usable part of one report's `details`. `None` is "not said, or not
 /// valid": it keeps what the row had, except where noted on the field.
@@ -205,7 +206,7 @@ impl Details {
         let name = value
             .get("name")
             .and_then(Value::as_str)
-            .filter(|name| check_room_name(name).is_ok())
+            .filter(|name| words::room_name_ok(name))
             .map(str::to_owned);
         let capacity = value
             .get("capacity")

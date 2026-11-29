@@ -8,7 +8,8 @@ mod common;
 use common::{
     moderation::{Desk, MODERATOR, OTHER_MODERATOR, PLAYER, member, sign_in_on_mod, start},
     public_rooms::{self, create_room, open_room, reason},
-    seed,
+    read, seed,
+    supervisor::{report, report_details},
 };
 use ember_protocol::moderation::{
     CASES_PATH, CONDUCT_PATH, CONDUCT_VERSION, ROOMS_PATH, STANDING_PATH, close_path, lift_path,
@@ -134,4 +135,51 @@ async fn the_door_asks_for_the_code_of_conduct_then_a_discord_account() {
     seed::link_discord(bridge.state(), PLAYER, player.id().as_str(), "player").await;
     let (status, made) = create_room(&bridge, &player, "198.51.100.4", "Casuals", 4).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
+}
+
+#[tokio::test]
+async fn a_room_named_with_a_refused_word_is_refused() {
+    let (bridge, supervisor, _guild) = start().await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let (status, refused) = create_room(&bridge, &host, "198.51.100.3", "shithead", 4).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert_eq!(reason(&refused), "name_refused");
+    assert!(supervisor.lock().unwrap().created.is_empty());
+}
+
+// A rename the room host reports is held to the rule the name met at create:
+// a refused one keeps the name the room had, a clean one is taken.
+#[tokio::test]
+async fn a_room_renamed_to_a_refused_word_keeps_its_name() {
+    let (bridge, supervisor, _guild) = start().await;
+    let moderator = member(&bridge, 1, MODERATOR).await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let (status, made) = create_room(&bridge, &host, "198.51.100.3", "Casuals", 4).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let room_id = made["room_id"].as_str().unwrap().to_owned();
+    report(&supervisor, &room_id, 1, 0, &[]);
+    let names = || async {
+        let public = bridge.client.get(bridge.url("/v1/rooms/public")).send();
+        let (_, public) = read(public.await.unwrap()).await;
+        let (_, moderated) = bridge.get(moderator.token(), ROOMS_PATH).await;
+        (
+            public["rooms"][0]["name"].clone(),
+            moderated["rooms"][0]["name"].clone(),
+        )
+    };
+    for refused in ["shithead", "Casuals sh1thead"] {
+        report_details(&supervisor, &room_id, json!({ "name": refused }));
+        ember_bridge::poll_rooms(bridge.state()).await;
+        assert_eq!(
+            names().await,
+            (json!("Casuals"), json!("Casuals")),
+            "{refused}"
+        );
+    }
+    report_details(&supervisor, &room_id, json!({ "name": "Late casuals" }));
+    ember_bridge::poll_rooms(bridge.state()).await;
+    assert_eq!(
+        names().await,
+        (json!("Late casuals"), json!("Late casuals"))
+    );
 }
