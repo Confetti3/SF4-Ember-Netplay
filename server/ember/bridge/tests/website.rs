@@ -772,6 +772,40 @@ async fn a_bridge_without_the_website_has_no_signed_in_routes() {
     assert_eq!(plain.status(), StatusCode::NOT_FOUND);
 }
 
+// The website needs Discord to sign in with and the site's bare https
+// origin. A bridge without public rooms still loads it, and says at start
+// that it is off (`routes::website::report`).
+#[test]
+fn a_website_needs_discord_and_a_bare_https_origin() {
+    let checked = |origin: &str, discord: bool| {
+        let mut config = config::Config::initial("brg_0dbc0598-2312-4ce3-9df8-e160330565e6".into());
+        config.integration_secrets = Some("integrations.json".into());
+        config.discord =
+            discord.then(|| serde_json::from_value(json!({ "client_id": "1" })).unwrap());
+        config.website = Some(config::Website {
+            origin: origin.into(),
+            sessions_from: 0,
+        });
+        config.validate()
+    };
+    assert_eq!(checked(SITE, true), Ok(()));
+    for origin in [
+        "http://site.example",
+        "https://site.example/account",
+        "https://site.example/",
+    ] {
+        assert_eq!(
+            checked(origin, true),
+            Err("website.origin must be a bare https origin".into()),
+            "{origin}"
+        );
+    }
+    assert_eq!(
+        checked(SITE, false),
+        Err("website needs discord, to sign in with".into())
+    );
+}
+
 // A player's own page is read 30 times in ten minutes, cards are opened 120
 // times, and sign-ins start 10 times an hour from one address.
 #[tokio::test]

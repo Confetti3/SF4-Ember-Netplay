@@ -91,15 +91,68 @@ pub fn routes(app: Router<AppState>) -> Router<AppState> {
 }
 
 /// The website, where this bridge serves its signed-in pages: it is
-/// configured, public rooms are on (only their games earn anything to show)
-/// and Discord sign-in is offered. Elsewhere every route here is 404.
+/// configured and the bridge lacks nothing it needs (`Missing`). Elsewhere
+/// every route here is 404.
 fn website(state: &AppState) -> Result<&Website> {
     state
         .config
         .website
         .as_ref()
-        .filter(|_| rooms::enabled(state) && sign_in::offered(state, &Site::Discord))
+        .filter(|_| Missing::on(state).is_none())
         .ok_or_else(ApiFailure::not_found)
+}
+
+/// Says once, at start, that a configured website is off and why: its routes
+/// answer 404 and nothing else would show it. The bridge starts either way.
+pub fn report(state: &AppState) {
+    if state.config.website.is_some()
+        && let Some(missing) = Missing::on(state)
+    {
+        eprintln!(
+            "ember-bridge: website: off, the bridge has no {}; its routes answer 404",
+            missing.what()
+        );
+    }
+}
+
+/// What the website needs of the bridge beyond its own settings: public
+/// rooms, since only their games earn anything to show, and Discord sign-in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Missing {
+    PublicRooms,
+    DiscordSignIn,
+}
+
+impl Missing {
+    fn on(state: &AppState) -> Option<Self> {
+        Self::of(
+            rooms::enabled(state),
+            sign_in::offered(state, &Site::Discord),
+        )
+    }
+
+    /// The first need unmet, for a bridge whose public rooms are on or not
+    /// and whose Discord sign-in is offered or not.
+    fn of(rooms: bool, discord: bool) -> Option<Self> {
+        if !rooms {
+            Some(Self::PublicRooms)
+        } else if !discord {
+            Some(Self::DiscordSignIn)
+        } else {
+            None
+        }
+    }
+
+    fn what(self) -> &'static str {
+        match self {
+            Self::PublicRooms => {
+                "public rooms (a rooms block and rooms_supervisor_secret in the integration secrets)"
+            }
+            Self::DiscordSignIn => {
+                "Discord sign-in (discord_client_secret in the integration secrets)"
+            }
+        }
+    }
 }
 
 impl Website {
@@ -494,4 +547,17 @@ fn find(tx: &Transaction<'_>, reading: &Reading, caller: &str, asked: Asked) -> 
         None => None,
     };
     Ok(shown.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Missing;
+
+    #[test]
+    fn the_website_needs_public_rooms_then_discord_sign_in() {
+        assert_eq!(Missing::of(false, true), Some(Missing::PublicRooms));
+        assert_eq!(Missing::of(false, false), Some(Missing::PublicRooms));
+        assert_eq!(Missing::of(true, false), Some(Missing::DiscordSignIn));
+        assert_eq!(Missing::of(true, true), None);
+    }
 }
