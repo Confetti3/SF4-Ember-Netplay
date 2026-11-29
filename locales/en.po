@@ -8901,7 +8901,7 @@ msgid "settings.fight_chat_everyone"
 msgstr "Everyone"
 
 msgid "settings.fight_chat_detail"
-msgstr "Room chat shows for a few seconds over a match you play or watch: from the players at your table, from the whole room, or not at all."
+msgstr "Room chat shows for a few seconds over a match you play or watch: from the players at your table, from the whole room, or not at all. Press Enter in a match to write a message."
 
 msgid "settings.quick_lines"
 msgstr "Quick lines"
@@ -8923,6 +8923,15 @@ msgstr "Back + Left (F4)"
 
 msgid "settings.quick_slot_detail"
 msgstr "The line this sends. Left and Right choose another."
+
+msgid "fightchat.prompt"
+msgstr "Press Enter to chat"
+
+msgid "fightchat.note"
+msgstr "Enter sends, Esc closes. Your fighter stands still while you type."
+
+msgid "fightchat.note_watching"
+msgstr "Enter sends, Esc closes."
 
 msgid "room.v2.unread"
 msgstr "{0} unread"

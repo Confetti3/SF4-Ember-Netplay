@@ -9288,7 +9288,7 @@ msgid "settings.fight_chat_everyone"
 msgstr "Wszyscy"
 
 msgid "settings.fight_chat_detail"
-msgstr "Czat pokoju pojawia się na kilka sekund nad meczem, który grasz lub oglądasz: od graczy przy Twoim stole, od całego pokoju albo wcale."
+msgstr "Czat pokoju pojawia się na kilka sekund nad meczem, który grasz lub oglądasz: od graczy przy Twoim stole, od całego pokoju albo wcale. W meczu naciśnij Enter, aby napisać wiadomość."
 
 msgid "settings.quick_lines"
 msgstr "Szybkie wiadomości"
@@ -9310,6 +9310,15 @@ msgstr "Powrót + Lewo (F4)"
 
 msgid "settings.quick_slot_detail"
 msgstr "Wiadomość wysyłana tym skrótem. Lewo i Prawo wybierają inną."
+
+msgid "fightchat.prompt"
+msgstr "Naciśnij Enter, aby pisać"
+
+msgid "fightchat.note"
+msgstr "Enter wysyła, Esc zamyka. Twój wojownik stoi w miejscu, dopóki piszesz."
+
+msgid "fightchat.note_watching"
+msgstr "Enter wysyła, Esc zamyka."
 
 msgid "room.v2.unread"
 msgstr "Nieprzeczytane: {0}"

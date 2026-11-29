@@ -11,6 +11,7 @@
 #include <array>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -44,6 +45,10 @@ std::string ChatEventText(const ChatLine& line);
 // chat filter, being Ember's own words), other messages as written or
 // filtered, and a room event as ChatEventText.
 std::string ChatLineText(const ChatLine& line, bool filtered);
+// The line above a message box: who else that `hears` lets through is typing
+// in `room`, `elapsedMs` after the room stamped each member's time left to
+// count as typing. Empty when nobody is.
+std::string RoomTypingText(const room::Snapshot& room, std::uint64_t elapsedMs, const std::function<bool(room::MemberId)>& hears);
 // A room event for the chat (Event::Kind::ReadyTimeout), numbered by the
 // runtime from 1 in the order it arrived.
 struct RoomNotice {

@@ -29,7 +29,8 @@
 #include "../session/MemberLatency.hxx"
 #include "UpdateChannelPick.hxx"
 #include "RoomBoardArea.hxx"
-#include "FightChatFeed.hxx"
+#include "ChatOutbox.hxx"
+#include "FightChatBox.hxx"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -78,10 +79,6 @@ inline std::uint32_t RoomIdleSeconds(const room::Member& member, std::uint64_t e
 inline SelectionStart RoomSelectionStart(const room::Snapshot& room) {
     return room::KeepsFighter(room, room.localMember) ? SelectionStart::LookUltra : SelectionStart::Roster;
 }
-// A member's "is typing" `elapsedMs` after the room stamped it; gone once it ran out.
-inline std::uint32_t RoomTypingMs(const room::Member& member, std::uint64_t elapsedMs) {
-    return elapsedMs < member.typingMs ? static_cast<std::uint32_t>(member.typingMs - elapsedMs) : 0;
-}
 // A countdown the room stamped (a table's holdRemainingMs or readyRemainingMs)
 // `elapsedMs` later. None sent stays none; one that has run out still holds
 // until the room says otherwise, so it keeps its last millisecond.
@@ -120,11 +117,6 @@ private:
 
 // "Ready in N s" for a player called out of Training: ShellView::trainingReadySeconds, in words.
 std::string TrainingReadyText(int seconds);
-
-// Why the room chat can or cannot send now (ChatGateOf). Only Writable lets a message go; Recovering and
-// CatchingUp hold one the player entered (queuedChat_) until the room can take it. ReadOnly is a
-// tournament match's watcher: it reads the chat and has no box to write in.
-enum class ChatGate { NotJoined, Recovering, CatchingUp, Writable, ReadOnly };
 
 // One frame of the room board (RoomPanelBoard.hxx).
 struct RoomBoardFrame;
@@ -197,9 +189,9 @@ public:
     bool BoardDrawn() const { return boardDrawn_; }
     // The last Draw drew the fighter selector.
     bool SelectionDrawn() const { return selectionDrawn_; }
-    // The last Draw had the player writing a chat draft, which the runtime tells the room.
-    bool ChatTyping() const { return chatTyping_; }
-    // The line above the chat box: who else is typing, empty when nobody is.
+    // The player is writing a chat draft in a box this frame drew, which the runtime tells the room.
+    bool ChatTyping() const { return outbox_.Typing(clock_.Now()); }
+    // The line above the Chat screen's box: who else is typing, but for the members this player muted.
     std::string ChatTypingText(const ShellView& v) const;
     // The answer the player has given the post-match prompt over the WIN, which the
     // runtime tells the room and says again until the room shows it; not active
@@ -209,10 +201,12 @@ public:
     // What this client keeps of the room chat (for tests).
     const ChatTranscript& Transcript() const { return transcript_; }
     // Fight chat (ApplicationShell__FightChat.cxx): the overlay's frame sends the quick lines the pad or the
-    // keys asked for since the last frame (bit n: slot n), and draws what room chat shows over a fight.
-    // `fighting`: a fight this PC plays or watches is on.
+    // keys asked for since the last frame (bit n: slot n).
     void SendQuickLines(unsigned slots, const ShellView& view, const Submit& submit);
-    FightChatFeedView FightFeed(const room::Snapshot& room, bool fighting);
+    // Every frame the overlay draws, Ember shown or hidden, after Draw or Background: room chat over the fight,
+    // as the feed or, while the message box is open, as the box over the Chat screen's own draft, whose Enter
+    // sends it. Says whether Enter may open the box now and whether the open one closes.
+    FightChatTold DrawFightChat(const ShellView& view, const FightChatSeat& seat, const Submit& submit);
     // The room chat's unread count, as the room screen's Chat row shows it.
     // Kept while the shell is hidden (Background), so the training HUD can say it.
     unsigned UnreadChat() const { return transcript_.Unread(muted_); }
@@ -633,7 +627,7 @@ private:
     // in the room every frame, drawn or hidden; UpdateChat is the drawn frame's, which also reads it.
     void ObserveChat(const ShellView& view,const room::Snapshot& room);
     void UpdateChat(const ShellView& view,const Submit& submit);
-    // Sends the message the player queued once the room can take it (see queuedChat_).
+    // Sends the message the outbox holds once the room can take it, every frame that has the room, drawn or hidden.
     void FlushChat(const ShellView& view,const Submit& submit);
     void NoteChatGate(ChatGate gate,double now);
     void DrawChatLog(const ShellView& view,bool compact);
@@ -642,27 +636,11 @@ private:
     // The Chat screen's message box, and the room left in the message at the right of the note line
     // under it (`noteHeight` tall). A tournament match's watcher has neither.
     void DrawChatBox(float x,float width,bool typable,float noteHeight);
-    // The room left in the message, in bytes, which the counter says.
-    int ChatBytesLeft() const;
     ChatTranscript transcript_;
+    // The draft and what of it is on its way, for as long as the member is in the same open room.
+    ChatOutbox outbox_;
     FightChatFeed fightFeed_;
     double lastQuickLineAt_ = -1e9;
-    // A message sent and not yet seen in the room's chat. The draft stays in the box until it is, however
-    // late, or until the room changes; `after` is the newest message already looked at. For 8 seconds
-    // from `since` the same text is not sent again (ChatInFlight); after that it may be, and is still
-    // looked for.
-    struct PendingChat { std::string text; std::uint64_t after = 0; double since = 0; };
-    std::optional<PendingChat> pendingChat_;
-    bool ChatInFlight(double now) const { return pendingChat_ && now - pendingChat_->since <= 8; }
-    // A message entered while the room could not take it, apart from the draft the player keeps editing and
-    // from pendingChat_, whose receipt is still looked for. It goes out once, when the room can (FlushChat),
-    // and no other is accepted until then. A retry of text that arrives first is not sent. It stays held
-    // until the runtime has taken it: a refused submission is tried again after a second, then after one
-    // more each time, to at most MaximumChatRetrySeconds. It lasts as long as the member is in the same open
-    // room, whether or not Ember is shown.
-    struct QueuedChat { std::string text; double retryAt = 0; unsigned attempts = 0; };
-    static constexpr double MaximumChatRetrySeconds = 5;
-    std::optional<QueuedChat> queuedChat_;
     // Chat availability changes go to the log at most once a second, with how many they cover.
     ChatGate chatGate_ = ChatGate::NotJoined, chatGateLogged_ = ChatGate::NotJoined;
     double chatGateLoggedAt_ = -1e9;
@@ -670,12 +648,6 @@ private:
     std::function<void(const std::string&)> chatLog_;
     // The Chat screen has been drawn since the player last left it.
     bool chatOpen_=false;
-    // When the message box was last edited, and whether this frame's draft counts as typing (ChatTyping).
-    double chatEditedAt_ = -1e9;
-    bool chatTyping_ = false;
-    // The text the message box last held. ImGui ignores the buffer it is given while the box has the
-    // keyboard, so a draft the shell changed (sent, or a new room) is handed to the box again.
-    std::string chatBoxText_;
     std::size_t chatShown_=0;
     double saveAt_ = 0;
     // The shell's one clock, fed ImGui's time at the start of each Draw and
@@ -874,7 +846,7 @@ std::string memberAsk_;
     int selectedTable_ = 0, roomCapacity_ = 16;
     // Room settings' Tables value, before Apply tables sends it.
     int roomTableCount_ = static_cast<int>(room::ClassicTableCount);
-    char roomName_[65] = {}, chat_[257] = {};
+    char roomName_[65] = {};
     room::Rules tableRules_;
     bool rulesDirty_ = false;
     // Members this client muted, in the room of mutedEpoch_ only: an id names

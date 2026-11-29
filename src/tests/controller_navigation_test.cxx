@@ -6,6 +6,7 @@
 #include "../ui/MenuPresentation.hxx"
 #include "../Dimps/Dimps__Pad.hxx"
 #include "../common/MenuInputCapture.hxx"
+#include "../common/InputOwners.hxx"
 #include "../common/TrainingPad.hxx"
 #include "../common/TrainingCallInput.hxx"
 #include "../training/TrainingSession.hxx"
@@ -662,7 +663,7 @@ void TrainingPadOwnership(){
   TrainingControls hud;
   const auto token=hud.Sample();
   hud.LoseFocus();hud.GainFocus();
-  Check(!hud.Open(token)&&!hud.Toggle(token)&&!hud.Open()&&!CapturesInput(false,hud),"A frame from before the focus went opened the controls after it came back");
+  Check(!hud.Open(token)&&!hud.Toggle(token)&&!hud.Open()&&!CapturesInput(false,hud,FightCompose()),"A frame from before the focus went opened the controls after it came back");
   Check(hud.Open(hud.Sample())&&hud.Open(),"A frame in the new focus period did not open the controls");
   Check(hud.Toggle(token)&&!hud.Open(),"F6 under an old token did not close the controls");
   hud.LoseFocus();
@@ -684,7 +685,7 @@ void TrainingPadOwnership(){
  chord.Update(back,race,at+=.02,TrainingCall::None,live,place);chord.Update(both,race,at+=.02,TrainingCall::None,live,place);
  const bool shellShown=frameSawOpen&&false;
  MenuInputCapture gate;
- Check(!frameSawOpen&&CapturesInput(shellShown,race)&&gate.Update(CapturesInput(shellShown,race),0).capturing,"A frame's late publication released the input the chord took");
+ Check(!frameSawOpen&&CapturesInput(shellShown,race,FightCompose())&&gate.Update(CapturesInput(shellShown,race,FightCompose()),0).capturing,"A frame's late publication released the input the chord took");
 }
 // The controls' open state has one owner. Two chords before a frame open and
 // then close them, from either state; F6 and the controls' own Back act on

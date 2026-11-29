@@ -9288,7 +9288,7 @@ msgid "settings.fight_chat_everyone"
 msgstr "Todos"
 
 msgid "settings.fight_chat_detail"
-msgstr "El chat de la sala se muestra unos segundos sobre una partida que juegas o miras: de los jugadores de tu mesa, de toda la sala o de nadie."
+msgstr "El chat de la sala se muestra unos segundos sobre una partida que juegas o miras: de los jugadores de tu mesa, de toda la sala o de nadie. Pulsa Enter en una partida para escribir un mensaje."
 
 msgid "settings.quick_lines"
 msgstr "Frases rápidas"
@@ -9310,6 +9310,15 @@ msgstr "Volver + Izquierda (F4)"
 
 msgid "settings.quick_slot_detail"
 msgstr "La frase que envía este atajo. Izquierda y Derecha eligen otra."
+
+msgid "fightchat.prompt"
+msgstr "Pulsa Enter para escribir"
+
+msgid "fightchat.note"
+msgstr "Enter envía, Esc cierra. Tu luchador se queda quieto mientras escribes."
+
+msgid "fightchat.note_watching"
+msgstr "Enter envía, Esc cierra."
 
 msgid "room.v2.unread"
 msgstr "{0} sin leer"

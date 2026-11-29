@@ -187,8 +187,6 @@ TableBanner DescribeTableBanner(const ShellView& v, const room::Table& t);
 // or queue's, else `selected`, the last table card the player was on (a
 // watched table is no place, so a watcher reaches any table's options).
 int OptionsTable(const ShellView& v, int selected);
-// A draft with something in it besides spaces.
-bool HasChatText(const char* text);
 // A table's state in a word or two: open, waiting, in game and so on.
 const char* PhaseName(const room::Table& table);
 // What an Arcade room's cabinet row says of its player: waiting, or the

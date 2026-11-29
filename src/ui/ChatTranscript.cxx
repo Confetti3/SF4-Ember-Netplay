@@ -5,6 +5,17 @@
 #include <algorithm>
 
 namespace sf4e { namespace ui {
+std::string RoomTypingText(const room::Snapshot& room, std::uint64_t elapsedMs, const std::function<bool(room::MemberId)>& hears) {
+    std::vector<std::string> names;
+    for (const auto& member : room.members)
+        if (elapsedMs < member.typingMs && member.id != room.localMember && hears(member.id))
+            names.push_back(member.name.empty() ? std::string(loc::T("room.player")) : member.name);
+    if (names.empty()) return {};
+    if (names.size() == 1) return loc::Tf("chat.typing.one", names[0]);
+    if (names.size() == 2) return loc::Tf("chat.typing.two", names[0], names[1]);
+    return loc::T("chat.typing.many");
+}
+
 void ChatTranscript::Clear() {
     lines_.clear();
     epoch_ = lastSequence_ = readThrough_ = lastNotice_ = 0;

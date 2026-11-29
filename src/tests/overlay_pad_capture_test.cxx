@@ -3,6 +3,7 @@
 // never holds the pads: once the drawing thread has stopped with a focused
 // menu shown, a match being prepared gives the pads back to the game at once,
 // and behind another window the menu still holds them at the main menu.
+#include "../sf4e/sf4e__FightChat.hxx"
 #include "../sf4e/sf4e__Overlay.hxx"
 #include "../sf4e/sf4e__OverlayPrefs.hxx"
 #include "../netplay/ControllerRestore.hxx"
@@ -96,6 +97,17 @@ int main() {
     Overlay::FreeOverlay();
     frame.join();
     CHECK(!Overlay::CapturesMenuInput());
+    // A fight's message box is the pads' third owner. Offered and opened by
+    // Enter it holds them, and it lets go with the window's focus and with
+    // the overlay, not offered again until a frame says so.
+    auto& box = sf4e::overlay::FightChat().Box();
+    box.Offer(true); CHECK(!Overlay::CapturesMenuInput());
+    CHECK(box.TakeKey(WM_KEYDOWN, VK_RETURN, 0) && Overlay::CapturesMenuInput());
+    Overlay::OverlayWindowFunc(nullptr, WM_ACTIVATEAPP, FALSE, 0);
+    CHECK(!box.Open() && !Overlay::CapturesMenuInput() && !box.TakeKey(WM_KEYDOWN, VK_RETURN, 0));
+    box.Offer(true); CHECK(box.TakeKey(WM_KEYDOWN, VK_RETURN, 0) && Overlay::CapturesMenuInput());
+    Overlay::FreeOverlay();
+    CHECK(!box.Open() && !Overlay::CapturesMenuInput() && !box.TakeKey(WM_KEYDOWN, VK_RETURN, 0));
     {
         // A failed per-tick identity read (here, settings.lock held by another
         // process) makes the per-tick readers skip the disk for a few seconds.

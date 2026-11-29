@@ -8,7 +8,7 @@
 #include "sf4e__InputLag.hxx"
 #include "sf4e__Game__Battle__System.hxx"
 #include "sf4e__Overlay.hxx"
-#include "sf4e__QuickLines.hxx"
+#include "sf4e__FightChat.hxx"
 #include "sf4e__ReplayStore.hxx"
 #include "sf4e__ReplayTakeover.hxx"
 #include "sf4e__SelfTest.hxx"
@@ -220,9 +220,12 @@ void fSystem::UpdateInputs() {
     const bool fighting=sf4e::Game::Battle::System::ggpo&&sf4e::Game::Battle::System::LocalFighter();
     static sf4e::input::QuickChatChord chatChord;
     const bool quickLive=fighting&&snapshot.preferences.fightChat.quickLines;
-    sf4e::overlay::SetQuickLinesLive(quickLive);
-    const auto chat=chatChord.Update(quickLive&&!sf4e::Overlay::CapturesMenuInput(),physical);
-    for(int slot=0;slot<sf4e::quickchat::Slots;++slot)if(chat.slots&(1u<<slot))sf4e::overlay::PostQuickLine(slot);
+    auto& fightChat=sf4e::overlay::FightChat();
+    fightChat.SetQuickLinesLive(quickLive);
+    // Whether Ember holds the game's input, read once for the chord and the gate: a message box opening meanwhile is the next update's.
+    const bool captured=sf4e::Overlay::CapturesMenuInput();
+    const auto chat=chatChord.Update(quickLive&&!captured,physical);
+    for(int slot=0;slot<sf4e::quickchat::Slots;++slot)if(chat.slots&(1u<<slot))fightChat.PostQuickLine(slot);
     const unsigned held=sf4e::input::NativeMenuHeld(this);
     static sf4e::input::MenuInputCapture capture;
     // Native Start is untouched while Ember is closed; an open overlay,
@@ -231,7 +234,7 @@ void fSystem::UpdateInputs() {
     // the buttons still held from then wait for their release; a new press
     // goes to the game, to a fight's GGPO input and to the dummy in Training
     // at once (MenuInputCapture, GatePad).
-    const auto gate=sf4e::input::GatePad(capture.Update(sf4e::Overlay::CapturesMenuInput()||hidden,held),
+    const auto gate=sf4e::input::GatePad(capture.Update(captured||hidden,held),
         ((ownedByGesture&sf4e::input::PhysicalStart)?sf4e::input::NativeStart:0u)|chat.native,clearedBehind,fighting);
     inputBlocked=gate.blocked;
     sf4e::input::WithholdNativeInputs(this,gate.withheld);

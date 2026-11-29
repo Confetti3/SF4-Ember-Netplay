@@ -35,10 +35,7 @@ inline ChatGate ChatGateOf(const ShellView& view) {
     if (RoomActionsAvailable(view)) return ChatGate::Writable;
     return RoomCheckpointPending(view) ? ChatGate::CatchingUp : ChatGate::Recovering;
 }
-inline bool ChatTypable(const ShellView& view) {
-    const auto gate = ChatGateOf(view);
-    return gate != ChatGate::NotJoined && gate != ChatGate::ReadOnly;
-}
+inline bool ChatTypable(const ShellView& view) { return ChatTypable(ChatGateOf(view)); }
 
 // A watcher's Ember ID, short enough for a member row: the fingerprint the
 // Ember ID screen shows (the first and last eight characters of the key), or

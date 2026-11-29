@@ -8,6 +8,7 @@
 #include "ui_render_support.hxx"
 #include "../ui/CameraPanel.hxx"
 #include "../ui/TrainingPanel.hxx"
+#include "../common/InputOwners.hxx"
 #include "../common/TrainingPad.hxx"
 #include "../ui/OverlayLayers.hxx"
 #include "../ui/OverlayPresentation.hxx"
@@ -120,7 +121,7 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
         for(unsigned i=0;i<=OverlayPresentation::AwayFrames;++i)pads.Place(sf4e::input::MenuContext::Unavailable,false);
         pads.Publish(MenuShown(shell.Visible(),shown),pads.Take(),shown.MusicSettings());
         sf4e::input::TrainingControls controls;
-        Require(shown.MusicSettings()&&MenuShown(false,shown)&&sf4e::input::CapturesInput(pads.Holds(),controls),"Music settings over a battle left the pads to the game");
+        Require(shown.MusicSettings()&&MenuShown(false,shown)&&sf4e::input::CapturesInput(pads.Holds(),controls,sf4e::input::FightCompose()),"Music settings over a battle left the pads to the game");
     }
     const auto page=MusicPageRows(music.view);
     Require(row(page,"pause").id=="pause"&&row(page,"music-library").opens&&row(page,"music-mix").opens&&row(page,"music-match").id=="music-match"&&row(page,"music-folder").id=="music-folder",

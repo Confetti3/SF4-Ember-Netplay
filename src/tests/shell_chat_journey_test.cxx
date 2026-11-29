@@ -4,6 +4,7 @@
 // count, and the Chat screen's message box.
 #include "../ui/ChatTranscript.hxx"
 #include "../ui/ChatFilter.hxx"
+#include "../common/FightCompose.hxx"
 #include "../ui/FightChatFeed.hxx"
 #include <cmath>
 #include <fstream>
@@ -220,6 +221,13 @@ void FightChatFeedLogic(){
  // A new fight starts clean.
  feed.Update(t,false,70);feed.Update(t,true,71);
  Check(feed.View(t,{},ui::AudienceOf(s,Scope::Everyone),true,71).entries.empty(),"A new fight showed the last fight's chat");
+ // The message box shows the conversation whenever it was said: the newest five, folded and heard as the feed's, none fading.
+ auto recent=ui::RecentFightChat(t,{},ui::AudienceOf(s,Scope::Everyone),true);
+ Check(recent.size()==ui::MaximumRecentFightChat&&recent.front().text=="watch this"&&recent.back().sender==6&&recent.back().repeats==2&&recent.back().alpha==1,
+  "The message box did not show the newest five lines, oldest first, with a repeat folded");
+ recent=ui::RecentFightChat(t,{6},ui::AudienceOf(s,Scope::MyTable),true);
+ Check(recent.size()==3&&recent[0].text=="before the fight"&&recent[1].repeats==2&&recent[2].text=="thanks"&&recent[2].own,
+  "The message box showed a muted member or one with no place at this player's table, or left out what was said before the fight");
  // Settings: the scope steps round, quick lines switch, and each slot steps through every line.
  netplay::FightChatPreferences chat;
  Check(ui::AdjustFightChat("fight-chat",1,chat)&&chat.scope==Scope::Everyone&&ui::AdjustFightChat("fight-chat",1,chat)&&chat.scope==Scope::Off&&
@@ -237,11 +245,86 @@ void FightChatFeedLogic(){
  odd=netplay::FightChatPreferences();odd.slots[1]=static_cast<QuickLine>(99);
  Check(!odd.Valid()&&!quickchat::FindRow(odd.slots[1]),"A quick line outside the table was valid or had a row");
 }
+// The message box over a fight (FightChatBox.hxx), on frames Ember is hidden: Enter's window message opens it where
+// the fight shows chat with nothing over it; what is typed is the Chat screen's draft and counts as typing; Enter
+// sends it and closes the box, Escape closes it and keeps the draft; and it closes when it is no longer offered.
+void FightChatBoxJourney(){
+ using namespace sf4e;
+ Harness h;h.Frame();
+ JoinChatRoom(h,21);
+ auto& io=ImGui::GetIO();
+ input::FightCompose box;
+ FightChatSeat seat;seat.fighting=seat.clear=seat.focused=seat.fighter=true;
+ const ApplicationShell::Submit submit=[&](ShellAction a){h.actions.push_back(a);return h.accept;};
+ // A hidden frame as the overlay runs it (sf4e::overlay::DrawFightChat): the box is offered and closed as the shell says.
+ const auto hidden=[&](int count=1){for(int i=0;i<count;++i){h.imgui.Use();io.DeltaTime=1.f/60;ImGui::NewFrame();
+  h.shell.Background(h.view,h.view.room,submit);seat.open=box.Open();
+  const FightChatTold told=h.shell.DrawFightChat(h.view,seat,submit);box.Follow(told.offered,told.close);ImGui::Render();}};
+ const auto key=[&](ImGuiKey k){io.AddKeyEvent(k,true);hidden();io.AddKeyEvent(k,false);hidden();};
+ constexpr unsigned KeyDown=input::WindowKeyDown;constexpr unsigned long long Enter=0x0D;constexpr long long WasDown=1LL<<30;
+ Check(!box.TakeKey(KeyDown,Enter,0)&&!box.Open(),"Enter opened a message box no frame had offered");
+ hidden();
+ Check(box.TakeKey(KeyDown,Enter,0)&&box.Open(),"Enter did not open the message box over a fight");
+ hidden(4);
+ Check(io.WantTextInput&&!h.shell.ChatTyping(),"The open message box did not take the keyboard, or an empty one counted as typing");
+ io.AddInputCharactersUTF8("gg wp");hidden(2);
+ Check(h.shell.ChatTyping(),"Writing in the message box did not count as typing");
+ auto sent=h.actions.size();
+ key(ImGuiKey_Enter);
+ Check(!box.Open()&&h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"gg wp")&&!h.shell.ChatTyping(),
+  "Enter did not send the message written over the fight from the hidden frame, or left the box open");
+ // The Enter that sent it, still held, repeats: kept from the game, and the box stays closed.
+ Check(box.TakeKey(KeyDown,Enter,WasDown)&&!box.Open(),"A held Enter opened the message box again");
+ // The room has the message: the draft is gone, and the next box opens empty.
+ h.view.room.chat.push_back({1,1,"gg wp"});hidden(2);
+ box.TakeKey(KeyDown,Enter,0);hidden(4);
+ io.AddInputCharactersUTF8("one more");hidden(2);
+ sent=h.actions.size();
+ key(ImGuiKey_Escape);
+ Check(!box.Open()&&h.actions.size()==sent,"Escape did not close the message box, or sent what was written");
+ // The draft Escape kept is there when the box opens again, and Enter sends it whole.
+ box.TakeKey(KeyDown,Enter,0);hidden(4);
+ io.AddInputCharactersUTF8("?");hidden(2);
+ key(ImGuiKey_Enter);hidden();
+ Check(h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"one more?"),"The draft Escape kept was not the next box's, or the caret was not at its end");
+ // Enter on an empty box only closes it.
+ h.view.room.chat.push_back({2,1,"one more?"});hidden(2);
+ sent=h.actions.size();
+ box.TakeKey(KeyDown,Enter,0);hidden(4);key(ImGuiKey_Enter);hidden();
+ Check(!box.Open()&&h.actions.size()==sent,"Enter on an empty message box sent something or left it open");
+ // A message the room cannot take yet is held, the box closed all the same, and it goes from a hidden frame once the room can.
+ h.view.session.coordinated=true;h.view.session.authorityWritable=false;hidden(2);
+ box.TakeKey(KeyDown,Enter,0);hidden(4);
+ io.AddInputCharactersUTF8("held");hidden(2);
+ sent=h.actions.size();
+ key(ImGuiKey_Enter);hidden(2);
+ Check(!box.Open()&&h.actions.size()==sent,"A message written into a fenced room was sent, or kept the box open");
+ h.view.session.authorityWritable=true;hidden(2);
+ Check(h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"held"),"A held message did not go from a hidden frame once the room could take it");
+ h.view.room.chat.push_back({3,1,"held"});hidden(2);
+ // Not offered: without the focus, under something of Ember's, outside a fight, and with no room to write to.
+ // An open box closes the frame it stops being offered.
+ const auto refused=[&](const char* why){hidden();Check(!box.TakeKey(KeyDown,Enter,0)&&!box.Open(),why);};
+ box.TakeKey(KeyDown,Enter,0);hidden(2);
+ seat.focused=false;hidden();Check(!box.Open(),"The message box stayed open without the focus");
+ refused("Enter opened the message box behind another window");
+ seat.focused=true;seat.clear=false;refused("Enter opened the message box under Ember's menu");
+ seat.clear=true;seat.fighting=false;refused("Enter opened the message box outside a fight");
+ seat.fighting=true;hidden();Check(box.TakeKey(KeyDown,Enter,0)&&box.Open(),"The message box was not offered again in a fight");
+ // Another room while Ember is hidden over the fight: the draft written for the last one is not the new room's.
+ hidden(4);io.AddInputCharactersUTF8("for the old room");hidden(2);
+ sent=h.actions.size();
+ JoinChatRoom(h,22);hidden(2);
+ key(ImGuiKey_Enter);hidden(2);
+ Check(!box.Open()&&h.actions.size()==sent,"A draft written in one room was sent into the next");
+ h.view.session.room=netplay::RoomState::Idle;refused("Enter opened a message box with no room to write to");
+}
 void ChatJourneys(){
  using namespace sf4e;
  TranscriptLogic();
  FilterLogic();
  FightChatFeedLogic();
+ FightChatBoxJourney();
  Harness h;h.Frame();
  auto& io=ImGui::GetIO();
  const auto key=[&](ImGuiKey k){h.Frame();io.AddKeyEvent(k,true);h.Frame();io.AddKeyEvent(k,false);h.Frame();};
@@ -501,17 +584,19 @@ void ChatJourneys(){
  Check(row("compose").value.empty(),"The original's arrival did not take the draft while a retry waited");
  h.view.session.authorityWritable=true;h.Frame(0,4);
  Check(h.actions.size()==sent,"A held retry was sent after the original had arrived");
- // Hiding Ember does not cancel a held message: it goes out once, unedited, when the room is back and Ember is shown.
+ // Hiding Ember does not cancel a held message: it goes out once, unedited, when the room is back, from a hidden frame too
+ // (a fight's message box sends from one).
  h.view.session.authorityWritable=false;h.Frame(0,2);
  io.AddInputCharactersUTF8("Away A");h.Frame(0,2);
  key(ImGuiKey_Enter);h.Frame(0,2);
  io.AddInputCharactersUTF8(" B");h.Frame(0,2);
  Check(row("compose").value=="Away A B"&&!row("compose").enabled,"The away fixture did not hold A with B in the draft");
  sent=h.actions.size();
- hidden(3,1.f/60);h.view.session.authorityWritable=true;hidden(3,1.f/60);
- Check(h.actions.size()==sent,"A held message was sent from a frame that could not see the room");
+ hidden(3,1.f/60);
+ Check(h.actions.size()==sent,"A held message was sent into a fenced room while Ember was hidden");
+ h.view.session.authorityWritable=true;hidden(3,1.f/60);
+ Check(h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"Away A"),"A message held while Ember was hidden did not go out when the room was back, or the edited draft went instead");
  h.Frame(0,3);
- Check(h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"Away A"),"A message held while Ember was hidden was lost, or the edited draft went instead");
  h.Frame(0,5);Check(h.actions.size()==sent+1&&row("compose").value=="Away A B","A message held while Ember was hidden went out twice, or touched the draft");
  say(1,"Away A");h.Frame(0,2);
  // A submission the runtime refuses leaves the message held; it is tried again later and goes out once.

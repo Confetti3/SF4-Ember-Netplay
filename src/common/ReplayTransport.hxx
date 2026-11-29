@@ -22,6 +22,7 @@
 #include "PadKind.hxx"
 #include "ReplayTakeover.hxx"
 #include "TrainingPad.hxx"
+#include "WindowKey.hxx"
 
 namespace sf4e { namespace replaytransport {
 
@@ -338,7 +339,7 @@ inline bool PlaybackKey(unsigned key) { return (key >= kKeyF1 && key <= kKeyF8) 
 // Whether the window procedure keeps a key message from the game: the
 // playback keys as plain key presses and releases while a replay plays.
 // With Alt they are system keys and reach the game, so Alt+F4 still closes it.
-constexpr unsigned kKeyDown = 0x100, kKeyUp = 0x101; // WM_KEYDOWN, WM_KEYUP
+constexpr unsigned kKeyDown = input::WindowKeyDown, kKeyUp = input::WindowKeyUp;
 inline bool KeepsKey(bool playback, unsigned message, unsigned key) {
 	return playback && (message == kKeyDown || message == kKeyUp) && PlaybackKey(key);
 }

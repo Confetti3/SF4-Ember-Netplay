@@ -9288,7 +9288,7 @@ msgid "settings.fight_chat_everyone"
 msgstr "Все"
 
 msgid "settings.fight_chat_detail"
-msgstr "Чат лобби на несколько секунд появляется поверх матча, который вы играете или смотрите: от игроков за вашим столом, от всего лобби или никакой."
+msgstr "Чат лобби на несколько секунд появляется поверх матча, который вы играете или смотрите: от игроков за вашим столом, от всего лобби или никакой. В матче нажмите Enter, чтобы написать сообщение."
 
 msgid "settings.quick_lines"
 msgstr "Быстрые фразы"
@@ -9310,6 +9310,15 @@ msgstr "Назад + Влево (F4)"
 
 msgid "settings.quick_slot_detail"
 msgstr "Фраза, которую отправляет эта комбинация. Влево и Вправо выбирают другую."
+
+msgid "fightchat.prompt"
+msgstr "Нажмите Enter, чтобы написать"
+
+msgid "fightchat.note"
+msgstr "Enter отправляет, Esc закрывает. Пока вы пишете, ваш боец стоит на месте."
+
+msgid "fightchat.note_watching"
+msgstr "Enter отправляет, Esc закрывает."
 
 msgid "room.v2.unread"
 msgstr "Непрочитано: {0}"

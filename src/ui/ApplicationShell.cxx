@@ -596,7 +596,9 @@ void ApplicationShell::Background(const ShellView& v,const room::Snapshot& room,
  // Following goes on while Ember is hidden: a streamer hides it to show the games.
  UpdateFollow(v,now,submit);
  // Not read: the player is not looking at Chat while Ember is hidden, whatever screen it was left on.
+ // A message held there goes out all the same.
  ObserveChat(v,room);
+ FlushChat(v,submit);
  identity_.Hidden(v,submit,now);
  // The game is on screen: notices go into Notifications without a card over
  // it, and a card the game covered before its time is owed a showing.

@@ -9288,7 +9288,7 @@ msgid "settings.fight_chat_everyone"
 msgstr "Všichni"
 
 msgid "settings.fight_chat_detail"
-msgstr "Chat místnosti se na pár sekund zobrazí přes zápas, který hrajete nebo sledujete: od hráčů u vašeho stolu, od celé místnosti, nebo vůbec."
+msgstr "Chat místnosti se na pár sekund zobrazí přes zápas, který hrajete nebo sledujete: od hráčů u vašeho stolu, od celé místnosti, nebo vůbec. V zápase stiskněte Enter a napište zprávu."
 
 msgid "settings.quick_lines"
 msgstr "Rychlé hlášky"
@@ -9310,6 +9310,15 @@ msgstr "Zpět + Doleva (F4)"
 
 msgid "settings.quick_slot_detail"
 msgstr "Hláška, kterou toto odešle. Vlevo a Vpravo vyberou jinou."
+
+msgid "fightchat.prompt"
+msgstr "Stiskněte Enter a pište"
+
+msgid "fightchat.note"
+msgstr "Enter odešle, Esc zavře. Dokud píšete, vaše postava stojí na místě."
+
+msgid "fightchat.note_watching"
+msgstr "Enter odešle, Esc zavře."
 
 msgid "room.v2.unread"
 msgstr "Nepřečtené: {0}"

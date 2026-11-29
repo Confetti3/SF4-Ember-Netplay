@@ -431,8 +431,4 @@ int OptionsTable(const ShellView& v, int selected) {
     const bool own = place.kind == room::Place::Kind::Seat || place.kind == room::Place::Kind::Queue;
     return own && place.table >= 0 && place.table < static_cast<int>(v.room.tables.size()) ? place.table : selected;
 }
-bool HasChatText(const char* text) {
-    for (; *text; ++text) if (!std::isspace(static_cast<unsigned char>(*text))) return true;
-    return false;
-}
 } } }

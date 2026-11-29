@@ -13,6 +13,7 @@
 #include "PadKind.hxx"
 #include "QuickChat.hxx"
 #include "TrainingPad.hxx"
+#include "WindowKey.hxx"
 
 namespace sf4e { namespace input {
 // The slot of each direction: Up, Right, Down, Left.
@@ -62,13 +63,12 @@ struct QuickKey {
 // F1 to F4 going down, while active: a fresh press sends its slot, a repeat of
 // a held key only stays out of the game. Anything else, or inactive, is left alone.
 inline QuickKey QuickLineKey(unsigned message, unsigned long long key, long long lParam, bool active) {
-    // WM_KEYDOWN and VK_F1, written out so this header needs no Windows headers.
-    constexpr unsigned KeyDown = 0x100, F1 = 0x70;
-    constexpr long long WasDown = 1LL << 30;
+    constexpr unsigned long long F1 = 0x70; // VK_F1
     QuickKey result;
-    if (!active || message != KeyDown || key < F1 || key >= F1 + quickchat::Slots) return result;
+    const auto press = KeyDownOf(message, key, lParam);
+    if (!active || !press.down || press.key < F1 || press.key >= F1 + quickchat::Slots) return result;
     result.keep = true;
-    if (!(lParam & WasDown)) result.slot = static_cast<int>(key - F1);
+    if (press.fresh) result.slot = static_cast<int>(press.key - F1);
     return result;
 }
 } }

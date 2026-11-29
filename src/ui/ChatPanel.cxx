@@ -1,23 +1,13 @@
 #include "ApplicationShell.hxx"
+#include "ChatDraftField.hxx"
 #include "V2.hxx"
-#include <imgui_internal.h>
 #include "Theme.hxx"
 #include "RoomFeedback.hxx"
 #include "../common/Localization.hxx"
 #include <algorithm>
-#include <cctype>
-#include <cstdio>
-#include <cstring>
 
 namespace sf4e { namespace ui {
 namespace {
-// ImGui selects the whole box when the keyboard focus lands on it, which would
-// have the next letter replace a kept draft. The caret goes to the end instead.
-int CaretToEnd(ImGuiInputTextCallbackData* data) {
-    bool* fresh = static_cast<bool*>(data->UserData);
-    if (*fresh) { *fresh = false; data->CursorPos = data->BufTextLen; data->SelectionStart = data->SelectionEnd = data->CursorPos; }
-    return 0;
-}
 const char* ChatGateName(ChatGate gate) {
     switch (gate) {
     case ChatGate::NotJoined: return "not joined";
@@ -27,10 +17,6 @@ const char* ChatGateName(ChatGate gate) {
     default: return "writable";
     }
 }
-bool HasText(const char* text) {
-    for (; *text; ++text) if (!std::isspace(static_cast<unsigned char>(*text))) return true;
-    return false;
-}
 }
 // Every frame, drawn or hidden (Background), so the transcript sees each room
 // snapshot whatever the player has open: the room drops a departed member's
@@ -38,61 +24,37 @@ bool HasText(const char* text) {
 // between two snapshots. Only the session's room state and the room notices
 // are read from `v`.
 void ApplicationShell::ObserveChat(const ShellView& v, const room::Snapshot& room) {
-    if (v.session.room == netplay::RoomState::Idle || !room.roomEpoch) { transcript_.Clear(); pendingChat_.reset(); queuedChat_.reset(); muted_.clear(); mutedEpoch_ = 0; return; }
+    if (v.session.room == netplay::RoomState::Idle || !room.roomEpoch) { transcript_.Clear(); outbox_.LeaveRoom(); muted_.clear(); mutedEpoch_ = 0; return; }
     // Seen here whether the shell is drawn or hidden (Background), so a mute
     // never outlives its room, and the unread count never leaves out a
     // member of the next room who took a muted member's id.
     if (mutedEpoch_ != room.roomEpoch) { mutedEpoch_ = room.roomEpoch; muted_.clear(); }
-    if (transcript_.Update(room, v.roomNotices)) { pendingChat_.reset(); queuedChat_.reset(); }
-    // The draft goes once the room's chat has the message, and not before: a send the room refuses,
-    // or one that never arrives, leaves what was typed where it was. One that arrives after its
-    // 8 seconds (ChatInFlight) still takes it, so what was delivered is not left to be sent again.
-    if (!pendingChat_) return;
-    for (auto line = transcript_.Lines().rbegin(); line != transcript_.Lines().rend(); ++line) {
-        if (line->kind != ChatLine::Kind::Message) continue;
-        if (line->sequence <= pendingChat_->after) break;
-        if (line->own && line->text == pendingChat_->text) {
-            if (pendingChat_->text == chat_) chat_[0] = 0;
-            // A retry of what has arrived would only repeat it.
-            if (queuedChat_ && queuedChat_->text == pendingChat_->text) queuedChat_.reset();
-            pendingChat_.reset();
-            return;
-        }
-    }
-    pendingChat_->after = transcript_.LastSequence();
+    if (transcript_.Update(room, v.roomNotices)) outbox_.LeaveRoom();
+    outbox_.Observe(transcript_);
 }
 // The drawn frame's, wherever the player is, so a message that arrives while
 // they are on Home still counts. Only the Chat screen on view reads it.
 void ApplicationShell::UpdateChat(const ShellView& v, const Submit& submit) {
     const bool onChat = menu_.navigation.Screen() == "room-chat";
     if (!onChat) chatOpen_ = false;
-    chatTyping_ = false;
     ObserveChat(v, v.room);
     if (onChat) transcript_.MarkRead();
     NoteChatGate(ChatGateOf(v), clock_.Now());
     FlushChat(v, submit);
 }
 
-// A message entered while the room could not take it waits here, and goes out once the room can. It is
-// let go, with the draft left in the box, only if the room closes or is left first. Only a drawn frame has
-// the room to send into, so one still waiting while Ember is hidden goes when it is shown again.
+// A message entered while the room could not take it waits in the outbox, and goes out once the room can
+// (ChatOutbox::Flush). A hidden frame sends it too (Background): over a fight Ember is hidden, and a message
+// held from the fight's box goes from there.
 void ApplicationShell::FlushChat(const ShellView& v, const Submit& submit) {
-    if (!queuedChat_) return;
-    const ChatGate gate = ChatGateOf(v);
-    if (gate == ChatGate::NotJoined || gate == ChatGate::ReadOnly) { queuedChat_.reset(); return; }
-    const double now = clock_.Now();
-    if (gate != ChatGate::Writable || now < queuedChat_->retryAt) return;
-    room::Action request;
-    request.table = static_cast<std::uint8_t>(selectedTable_);
-    request.kind = room::ActionKind::Chat;
-    request.text = queuedChat_->text;
-    if (SendRoom(std::move(request), v, submit)) {
-        pendingChat_ = PendingChat{queuedChat_->text, transcript_.LastSequence(), now};
-        queuedChat_.reset();
-        return;
-    }
-    if (error_.empty()) error_ = loc::T("room.action_rejected");
-    queuedChat_->retryAt = now + (std::min)(static_cast<double>(++queuedChat_->attempts), MaximumChatRetrySeconds);
+    const bool taken = outbox_.Flush(ChatGateOf(v), clock_.Now(), transcript_.LastSequence(), [&](const std::string& text) {
+        room::Action request;
+        request.table = static_cast<std::uint8_t>(selectedTable_);
+        request.kind = room::ActionKind::Chat;
+        request.text = text;
+        return SendRoom(std::move(request), v, submit);
+    });
+    if (!taken && error_.empty()) error_ = loc::T("room.action_rejected");
 }
 
 // A room under many updates can flip the fence every few frames, so a change is written at most once
@@ -109,15 +71,7 @@ void ApplicationShell::NoteChatGate(ChatGate gate, double now) {
 }
 
 std::string ApplicationShell::ChatTypingText(const ShellView& v) const {
-    const auto& room = v.room;
-    std::vector<std::string> names;
-    for (const auto& member : room.members)
-        if (RoomTypingMs(member, v.roomElapsedMs) && member.id != room.localMember && !muted_.count(member.id))
-            names.push_back(member.name.empty() ? std::string(loc::T("room.player")) : member.name);
-    if (names.empty()) return {};
-    if (names.size() == 1) return loc::Tf("chat.typing.one", names[0]);
-    if (names.size() == 2) return loc::Tf("chat.typing.two", names[0], names[1]);
-    return loc::T("chat.typing.many");
+    return RoomTypingText(v.room, v.roomElapsedMs, [this](room::MemberId member) { return !muted_.count(member); });
 }
 
 // The transcript's lines in the current child, oldest first.
@@ -199,14 +153,14 @@ void ApplicationShell::DrawChatScreen(const ShellView& v, const std::vector<Menu
     const float x = ImGui::GetCursorPosX() + (available - width) * .5f;
     // What goes under the conversation: the box, then one wrapped line of help
     // (or why nothing can be sent) with the room left in the message at its right.
-    const float counterWidth = box ? ImGui::CalcTextSize(loc::Tf("chat.remaining", ChatBytesLeft()).c_str()).x + 12 * s : 0.f;
+    const float counterWidth = box ? ChatCounterOf(outbox_.BytesLeft()).width + 12 * s : 0.f;
     // The box sits under a line kept for who is typing, so it never moves when that shows.
     const float boxHeight = box ? ImGui::GetFrameHeight() + ImGui::GetTextLineHeight() + spacing : 0.f;
     std::string note = loc::T("chat.detail");
     Tone noteTone = Tone::Neutral;
     // The box takes typing whatever the fence does. What it says follows the status line's held feedback
     // (roomUpdateVisible_), so a brief catch-up says nothing and a fence flickering open does not flicker it.
-    const bool sending = queuedChat_ || ChatInFlight(clock_.Now());
+    const bool sending = outbox_.Sending(clock_.Now());
     const bool waiting = gate == ChatGate::Recovering || roomUpdateVisible_;
     if (!box) note = loc::T("room.tournament_watching");
     else if (gate == ChatGate::NotJoined || (waiting && !sending)) { note = RoomWaitReason(v); noteTone = Tone::Pending; }
@@ -235,10 +189,8 @@ void ApplicationShell::DrawChatScreen(const ShellView& v, const std::vector<Menu
     DrawChatLog(v, false);
     ImGui::Dummy(ImVec2(0, 2 * s));
     const unsigned held = menu_.Held();
-    const float step = ImGui::GetTextLineHeightWithSpacing() * 14 * ImGui::GetIO().DeltaTime;
     bool up = held & MenuInput::Up;
-    if (up) ImGui::SetScrollY(ImGui::GetScrollY() - step);
-    if (held & MenuInput::Down) ImGui::SetScrollY(ImGui::GetScrollY() + step);
+    ScrollHeld(held);
     if (ImGui::IsKeyPressed(ImGuiKey_PageUp)) { up = true; ImGui::SetScrollY(ImGui::GetScrollY() - ImGui::GetWindowHeight() * .9f); }
     if (ImGui::IsKeyPressed(ImGuiKey_PageDown)) ImGui::SetScrollY(ImGui::GetScrollY() + ImGui::GetWindowHeight() * .9f);
     if (!up && (first || atBottom)) ImGui::SetScrollHereY(1.f);
@@ -263,51 +215,25 @@ void ApplicationShell::DrawChatScreen(const ShellView& v, const std::vector<Menu
     ImGui::Dummy(ImVec2(width, noteHeight));
 }
 
-int ApplicationShell::ChatBytesLeft() const {
-    return static_cast<int>(room::MaximumChatBytes) - static_cast<int>(std::strlen(chat_));
-}
-
 void ApplicationShell::DrawChatBox(float x, float width, bool typable, float noteHeight) {
-    const float s = Scale(), lineHeight = ImGui::GetTextLineHeight();
+    const float lineHeight = ImGui::GetTextLineHeight();
     // Counted before the box takes this frame's typing, as the screen's layout was.
-    const int left = ChatBytesLeft();
-    const std::string counter = loc::Tf("chat.remaining", left);
-    const float counterWidth = ImGui::CalcTextSize(counter.c_str()).x;
-    ReportMenuText("chat-remaining", lineHeight, lineHeight, counterWidth, width * .4f);
-    // The message box keeps the keyboard whenever nothing else holds it. It edits
-    // a copy, so Escape (which ImGui answers by restoring the text from when the
-    // box was last entered) cannot take the draft back with it.
+    const ChatCounter counter = ChatCounterOf(outbox_.BytesLeft());
+    ReportMenuText("chat-remaining", lineHeight, lineHeight, counter.width, width * .4f);
     ImGui::SetCursorPosX(x);
-    ImGui::SetNextItemWidth(width);
-    char buffer[sizeof(chat_)];
-    std::memcpy(buffer, chat_, sizeof(buffer));
-    bool fresh = false;
-    if (chatBoxText_ != chat_)
-        if (auto* state = ImGui::GetInputTextState(ImGui::GetID("##chat-draft"))) state->ReloadUserBufAndMoveToEnd();
     // While the keyboard writes a message (the compose row's editor) the box gives it the typing.
     const bool takes = typable && !menu_.navigation.Editing();
     ImGui::BeginDisabled(!takes);
-    if (takes && !menu_.NoticeOpen() && !ImGui::IsAnyItemActive()) { ImGui::SetKeyboardFocusHere(); fresh = true; }
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4 * s);
-    const bool edited = ImGui::InputTextWithHint("##chat-draft", loc::T("chat.hint"), buffer, sizeof(buffer), ImGuiInputTextFlags_CallbackAlways, CaretToEnd, &fresh);
-    ImGui::PopStyleVar();
-    const ImVec2 boxMin = ImGui::GetItemRectMin(), boxMax = ImGui::GetItemRectMax();
-    if (ImGui::IsItemActive()) ImGui::GetWindowDrawList()->AddRect(boxMin, boxMax, palette::Ember, 4 * s, 0, 2 * s);
+    // The message box keeps the keyboard whenever nothing else holds it.
+    const ChatDraftField field = outbox_.Field("##chat-draft", width, takes && !menu_.NoticeOpen() && !ImGui::IsAnyItemActive(), typable, clock_.Now());
     ImGui::EndDisabled();
-    ReportMenuCard("chat-box", boxMin, boxMax);
-    if (edited && !ImGui::IsKeyPressed(ImGuiKey_Escape, false)) { std::snprintf(chat_, sizeof(chat_), "%s", buffer); chatEditedAt_ = clock_.Now(); }
-    // Typing is a draft edited in the last 4 seconds and not already on its way.
-    chatTyping_ = typable && HasText(chat_) && !pendingChat_ && !queuedChat_ && clock_.Now() - chatEditedAt_ < 4;
-    chatBoxText_ = chat_;
-    NoteUserText(chat_, UserTextRole::Draft);
+    ReportMenuCard("chat-box", field.min, field.max);
     // The counter, at the right of the note line under the box; the cursor stays at that line.
     ImGui::SetCursorPosX(x);
     const ImVec2 at = ImGui::GetCursorScreenPos();
-    const ImU32 counterColor = left <= 0 ? ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Error)) :
-        left <= 32 ? ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending)) : palette::Muted;
     auto* draw = ImGui::GetWindowDrawList();
     draw->PushClipRect(at, ImVec2(at.x + width, at.y + noteHeight), true);
-    draw->AddText(ImVec2(at.x + width - counterWidth, at.y), counterColor, counter.c_str());
+    draw->AddText(ImVec2(at.x + width - counter.width, at.y), counter.color, counter.text.c_str());
     draw->PopClipRect();
 }
 } }

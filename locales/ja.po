@@ -9288,7 +9288,7 @@ msgid "settings.fight_chat_everyone"
 msgstr "全員"
 
 msgid "settings.fight_chat_detail"
-msgstr "ルームチャットを、自分が対戦中または観戦中の試合の上に数秒間表示します。自分の対戦席のプレイヤーのみ、ルーム全体、または表示なしから選べます。"
+msgstr "ルームチャットを、自分が対戦中または観戦中の試合の上に数秒間表示します。自分の対戦席のプレイヤーのみ、ルーム全体、または表示なしから選べます。対戦中にEnterを押すとメッセージを入力できます。"
 
 msgid "settings.quick_lines"
 msgstr "クイックチャット"
@@ -9310,6 +9310,15 @@ msgstr "戻る + 左 (F4)"
 
 msgid "settings.quick_slot_detail"
 msgstr "送信される内容です。左右で別のものを選べます。"
+
+msgid "fightchat.prompt"
+msgstr "Enterでチャット"
+
+msgid "fightchat.note"
+msgstr "Enterで送信、Escで閉じます。入力中、キャラクターは動きません。"
+
+msgid "fightchat.note_watching"
+msgstr "Enterで送信、Escで閉じます。"
 
 msgid "room.v2.unread"
 msgstr "未読 {0} 件"

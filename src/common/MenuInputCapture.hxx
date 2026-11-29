@@ -113,6 +113,7 @@ private:
 };
 // Which of the netplay log's counts (sf4e::Pad::WithheldUpdates) a pad update
 // in a fight this PC plays adds to: one at most, the window behind first, a gesture last.
+// Menu: Ember held every button, for its menu or a fight's message box (FightCompose.hxx).
 // Gesture: a gesture (Training's Start, a fight's chat chord) owned buttons.
 enum class WithheldReason { None, Focus, Menu, Kept, Gesture };
 // What one pad update gives the game, and so a fight's GGPO input.

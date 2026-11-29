@@ -145,7 +145,7 @@ struct TrainingPadEvent {
 //   The pad's chord decides open or close against them, accepted only under
 //   the epoch it was pressed under, so two chords before a frame open and
 //   then close. Whether Ember takes the game's input follows them directly
-//   (sf4e__Overlay.cxx: CapturesMenuInput), with nothing latched beside it;
+//   (InputOwners.hxx: CapturesInput), with nothing latched beside it;
 // - the position events the pad posts, in order, for the drawing thread.
 //   Bounded: past the bound an event is dropped, never merged into another.
 //   An event posted or applied under an owner that has gone is dropped.
@@ -222,12 +222,6 @@ private:
     std::vector<TrainingPadEvent> events_;
 };
 
-// Whether Ember takes the game's input: while its menu is shown with the
-// focus (shellShown, the drawing thread's) or the training controls are
-// open, as their controller says now. Nothing about the controls is latched
-// beside it, so a chord that opens them between a frame's read and its
-// publication is never undone by that frame.
-inline bool CapturesInput(bool shellShown, const TrainingControls& controls) { return shellShown || controls.Open(); }
 
 // Who a Back press belongs to: the Training battle (its generation) and the
 // pad owner (the epoch of the TrainingControls token its poll took first) it

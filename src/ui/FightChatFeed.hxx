@@ -3,8 +3,8 @@
 // said since the fight began, each shown for a few seconds and then fading,
 // with a member's repeated line folded into one ("GG x2"). It reads the
 // transcript the shell keeps whether or not Ember is shown, and owns only when
-// each message first arrived. Drawn by the overlay's layers, never over Ember's
-// own windows.
+// each message first arrived. Drawn where the fight's message box is not open
+// (FightChatBox.hxx), never over Ember's own windows.
 #include "ChatTranscript.hxx"
 #include "MenuNavigation.hxx"
 #include "Theme.hxx"
@@ -27,6 +27,10 @@ struct FightChatEntry {
 };
 struct FightChatFeedView {
     std::vector<FightChatEntry> entries;
+    // Under the lines, each left out when empty: who of the audience is writing a message
+    // ("Player 2 is typing..."), and how to answer where the message box is offered.
+    std::string typing, prompt;
+    bool Empty() const { return entries.empty() && typing.empty(); }
 };
 
 // Who the feed listens to: everyone, or the members at one table (its fighters,
@@ -61,8 +65,26 @@ private:
     std::map<std::uint64_t, double> arrived_;
 };
 
-// `strip`: where the match strip's panel is drawn (not valid when there is none).
-// The feed takes the left, under the life bar, unless the panel is there; then the right.
+// The conversation as the message box shows it over its field: the newest
+// MaximumRecentFightChat messages the audience said, whenever they were said,
+// oldest first, worded and folded as the feed's and none of them fading.
+constexpr std::size_t MaximumRecentFightChat = 5;
+std::vector<FightChatEntry> RecentFightChat(const ChatTranscript& transcript, const std::set<room::MemberId>& muted, const FightChatAudience& audience,
+    bool filtered);
+
+// The dark ground fight chat stands on over the game, at `opacity` (0 to 1).
+ImU32 FightChatGround(float opacity);
+// Where fight chat's `width` by `height` goes: under the life bar and portrait
+// on the left, clear of the timer, unless the match strip's panel is there
+// (`strip`, where the strip placed it; not valid when there is none); then on
+// the right. Returns its top left corner.
+ImVec2 PlaceFightChat(const MatchStripBox& strip, float width, float height);
+// One message at `at`: the sender's name in their colour (this player's own
+// in the ready green), then what they said wrapped within `width`. Returns
+// the size it took, which FightChatLineSize gives without drawing.
+ImVec2 FightChatLineSize(const FightChatEntry& entry, float width);
+ImVec2 DrawFightChatLine(ImDrawList* draw, ImVec2 at, float width, const FightChatEntry& entry);
+// The feed: each line, then the typing and prompt lines, on a dark pill of its own.
 void DrawFightChatFeed(const FightChatFeedView& view, const MatchStripBox& strip);
 
 // Settings' fight chat rows: Chat in matches, Quick lines and the line of each

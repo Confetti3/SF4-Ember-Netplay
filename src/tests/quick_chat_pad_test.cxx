@@ -1,6 +1,6 @@
 #include <cstdio>
 #include <cstdlib>
-#include "../common/QuickChatPad.hxx"
+#include "../common/FightChatInput.hxx"
 
 // The pad's chord and the keyboard's keys that send quick lines (QuickChatPad.hxx).
 using namespace sf4e::input;
@@ -56,7 +56,7 @@ int main() {
     }
     {
         // F1 to F4 as window messages.
-        constexpr unsigned KeyDown = 0x100, KeyUp = 0x101;
+        constexpr unsigned KeyDown = WindowKeyDown, KeyUp = WindowKeyUp;
         constexpr unsigned long long F1 = 0x70, F4 = 0x73, F5 = 0x74;
         for (unsigned long long key = F1; key <= F4; ++key) {
             const auto fresh = QuickLineKey(KeyDown, key, 1, true);
@@ -69,6 +69,51 @@ int main() {
         Check(!QuickLineKey(KeyDown, F5, 1, true).keep && !QuickLineKey(KeyDown, 0x41, 1, true).keep, "A key past F4 was taken");
         Check(!QuickLineKey(KeyUp, F1, 1, true).keep && !QuickLineKey(0x104, F1, 1, true).keep, "A key release or system key was taken");
         Check(!QuickLineKey(KeyDown, 0x6F, 1, true).keep, "A key before F1 was taken");
+    }
+    {
+        // The message box (FightCompose.hxx): Enter going down opens it where a frame offered it, and only there.
+        constexpr unsigned KeyDown = WindowKeyDown, KeyUp = WindowKeyUp, SystemKeyDown = 0x104;
+        constexpr unsigned long long Enter = 0x0D;
+        constexpr long long WasDown = 1LL << 30;
+        FightCompose box;
+        Check(!box.TakeKey(KeyDown, Enter, 1) && !box.Open(), "Enter opened a box nothing offered");
+        box.Offer(true);
+        Check(!box.Open(), "An offered box opened by itself");
+        Check(!box.TakeKey(KeyUp, Enter, 1) && !box.TakeKey(KeyDown, 0x41, 1) && !box.Open(), "A release or another key was the box's");
+        // Alt+Enter is the window's full screen switch, not the box's.
+        Check(!box.TakeKey(SystemKeyDown, Enter, 1) && !box.Open(), "Alt+Enter was the box's");
+        Check(box.TakeKey(KeyDown, Enter, 1) && box.Open(), "Enter did not open the offered box");
+        // Closed by its Enter, which is still held: the repeats stay out of the game and open nothing.
+        box.Follow(true, true);
+        Check(box.TakeKey(KeyDown, Enter, WasDown | 1) && !box.Open(), "A held Enter opened the box again or reached the game");
+        Check(box.TakeKey(KeyDown, Enter, 1) && box.Open(), "A fresh Enter did not open the box again");
+        // No longer offered: the box closes there, and Enter is the game's again.
+        box.Offer(false);
+        Check(!box.Open() && !box.TakeKey(KeyDown, Enter, 1) && !box.Open(), "A box no longer offered stayed open or took Enter");
+        // What a frame says of the box: offered and left open, or closed by its Enter or Escape and still offered.
+        box.Follow(true, false);
+        Check(!box.Open() && box.TakeKey(KeyDown, Enter, 1) && box.Open(), "A box a frame offered did not open");
+        box.Follow(true, false);
+        Check(box.Open(), "A frame that still offered the box closed it");
+        box.Follow(true, true);
+        Check(!box.Open() && box.TakeKey(KeyDown, Enter, 1) && box.Open(), "A box closed by its frame stayed open, or was not offered again");
+        box.Follow(false, false);
+        Check(!box.Open(), "A box a frame no longer offered stayed open");
+    }
+    {
+        // The window's keys as fight chat takes them (FightChatInput::TakeKey): only while nothing of Ember's
+        // holds the keys, F1 to F4 where quick lines are live, and Enter where the message box is offered.
+        constexpr unsigned long long F2 = 0x71, Enter = 0x0D;
+        FightChatInput chat;
+        Check(!chat.TakeKey(WindowKeyDown, F2, 1, true) && !chat.TakeKey(WindowKeyDown, Enter, 1, true) && !chat.TakeQuickLines() && !chat.Box().Open(),
+            "A key was fight chat's with quick lines off and no box offered");
+        chat.SetQuickLinesLive(true); chat.Box().Offer(true);
+        Check(!chat.TakeKey(WindowKeyDown, F2, 1, false) && !chat.TakeKey(WindowKeyDown, Enter, 1, false) && !chat.TakeQuickLines() && !chat.Box().Open(),
+            "A key was fight chat's while Ember held the window's keys");
+        Check(chat.TakeKey(WindowKeyDown, F2, 1, true) && chat.TakeQuickLines() == (1u << 1) && !chat.TakeQuickLines() && !chat.Box().Open(),
+            "F2 did not post its quick line once, or opened the box");
+        Check(chat.TakeKey(WindowKeyDown, Enter, 1, true) && chat.Box().Open() && !chat.TakeQuickLines(), "Enter did not open the box, or posted a quick line");
+        Check(!chat.TakeKey(WindowKeyUp, Enter, 1, true) && !chat.TakeKey(WindowKeyDown, 0x41, 1, true), "A release or another key was fight chat's");
     }
     std::puts("quick_chat_pad_test: ok");
     return 0;

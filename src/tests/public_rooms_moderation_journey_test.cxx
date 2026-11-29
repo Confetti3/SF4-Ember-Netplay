@@ -58,7 +58,7 @@ void ConductAndWarningJourney() {
  const auto retried=j.lastAdmission();
  Answer(j,Op::ModerationStanding,standing);
  Check(Screen(j)==ModerationGate::CaseScreen,"The warning was not shown");
- Check(PageDrawn(j)&&!j.rows.empty()&&j.rows.front().id=="case-acknowledge"&&j.row("case-back")&&!j.row("case-reason"),"The warning is not a page over I understand and Back, I understand first");
+ Check(PageDrawn(j)&&!j.rows.empty()&&j.rows.front().id=="case-acknowledge"&&j.rows.size()==2&&j.rows.back().id=="case-back","The warning is not a page over I understand and Back alone, I understand first");
  Confirm(j,"case-acknowledge");
  const auto acknowledged=Sent(j,Op::WarningAcknowledge);
  Check(acknowledged.size()==1&&acknowledged.back()->caseId==7&&Screen(j)=="public-rooms","Acknowledging did not send the warning's case");
@@ -218,7 +218,12 @@ void NoticePages() {
  // Speech reads a page from its heading on, the reason among it, and nothing empty.
  const auto words=warning.Words();
  Check(!words.empty()&&words.front()==warning.heading&&std::find(words.begin(),words.end(),"Slurs in chat")!=words.end()&&
-  std::find(words.begin(),words.end(),std::string())==words.end()&&ban.Words().size()==6,"A page's words for speech are out of order, lack the reason, or hold an empty part");
+  std::find(words.begin(),words.end(),std::string())==words.end(),"A page's words for speech are out of order, lack the reason, or hold an empty part");
+ // A ban with no reason and no end still says every part it shows, the empty ones left out.
+ const auto banWords=ban.Words();
+ Check(banWords.front()==ban.heading&&std::find(banWords.begin(),banWords.end(),loc::T("moderation.never_ends"))!=banWords.end()&&
+  std::find(banWords.begin(),banWords.end(),ban.appeal->text)!=banWords.end()&&std::find(banWords.begin(),banWords.end(),std::string())==banWords.end(),
+  "A ban's words for speech lack its end or its appeal, or hold an empty part");
 }
 }
 

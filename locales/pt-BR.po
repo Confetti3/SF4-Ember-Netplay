@@ -9288,7 +9288,7 @@ msgid "settings.fight_chat_everyone"
 msgstr "Todos"
 
 msgid "settings.fight_chat_detail"
-msgstr "O bate-papo da sala aparece por alguns segundos sobre uma partida que você joga ou assiste: dos jogadores da sua mesa, da sala toda ou de ninguém."
+msgstr "O bate-papo da sala aparece por alguns segundos sobre uma partida que você joga ou assiste: dos jogadores da sua mesa, da sala toda ou de ninguém. Aperte Enter em uma partida para escrever uma mensagem."
 
 msgid "settings.quick_lines"
 msgstr "Frases rápidas"
@@ -9310,6 +9310,15 @@ msgstr "Voltar + Esquerda (F4)"
 
 msgid "settings.quick_slot_detail"
 msgstr "A frase que este atalho envia. Esquerda e Direita escolhem outra."
+
+msgid "fightchat.prompt"
+msgstr "Aperte Enter para escrever"
+
+msgid "fightchat.note"
+msgstr "Enter envia, Esc fecha. Seu lutador fica parado enquanto você digita."
+
+msgid "fightchat.note_watching"
+msgstr "Enter envia, Esc fecha."
 
 msgid "room.v2.unread"
 msgstr "{0} não lidas"

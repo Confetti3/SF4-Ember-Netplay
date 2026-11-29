@@ -9288,7 +9288,7 @@ msgid "settings.fight_chat_everyone"
 msgstr "Alle"
 
 msgid "settings.fight_chat_detail"
-msgstr "Der Raumchat erscheint einige Sekunden über einem Match, in dem du spielst oder zuschaust: von den Spielern an deinem Tisch, vom ganzen Raum oder gar nicht."
+msgstr "Der Raumchat erscheint einige Sekunden über einem Match, in dem du spielst oder zuschaust: von den Spielern an deinem Tisch, vom ganzen Raum oder gar nicht. Drücke im Match Enter, um eine Nachricht zu schreiben."
 
 msgid "settings.quick_lines"
 msgstr "Schnellnachrichten"
@@ -9310,6 +9310,15 @@ msgstr "Back + Links (F4)"
 
 msgid "settings.quick_slot_detail"
 msgstr "Die Nachricht, die dies sendet. Links und Rechts wählen eine andere."
+
+msgid "fightchat.prompt"
+msgstr "Enter drücken, um zu schreiben"
+
+msgid "fightchat.note"
+msgstr "Enter sendet, Esc schließt. Dein Kämpfer bleibt stehen, solange du schreibst."
+
+msgid "fightchat.note_watching"
+msgstr "Enter sendet, Esc schließt."
 
 msgid "room.v2.unread"
 msgstr "{0} ungelesen"
