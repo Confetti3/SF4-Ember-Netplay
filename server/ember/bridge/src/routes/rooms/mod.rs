@@ -727,7 +727,9 @@ pub(crate) enum Closer {
     /// The connection that opened it.
     Connection(String),
     /// A moderator (their Discord user ID), any public room, with the reason
-    /// kept as its note and in the audit log.
+    /// kept as the room's `closed_note` and in the audit log, from which the
+    /// moderation log shows it (`moderation::log`). Migration 069 says the
+    /// note is shown to whoever asks; no route reads the column itself.
     Moderator { by: String, reason: String },
 }
 

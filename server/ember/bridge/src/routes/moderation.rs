@@ -1,13 +1,16 @@
 //! Moderation's routes (docs/design/MODERATION.md). A player reads their own
 //! standing, accepts the code of conduct and acknowledges a warning with
-//! their game session. A moderator reads with the game or the web desk, and
-//! changes from the web desk opened from the game: a desk signed in with a
-//! site account alone moderates nothing, so a stolen site account cannot.
+//! their game session. A moderator reads (rooms, player files, the log) with
+//! the game or any web desk session, and changes from a desk session that
+//! proved them (`Desk::may_moderate`): opened from the game, or signed in with
+//! Discord on /mod. A desk signed in with a site account alone moderates
+//! nothing, so a stolen site account cannot.
 //!
 //! A moderator is an Ember ID whose connected Discord account holds a
 //! moderator role now (`moderation::roles`). Moderators open no case on
-//! another moderator, and each makes at most `CHANGES_PER_WINDOW` changes a
-//! window; every change is audited with its reason.
+//! another moderator and lift none held by their own identifiers, and each
+//! makes at most `CHANGES_PER_WINDOW` changes a window; every change is
+//! audited with its reason (`moderation::log`).
 use axum::{
     extract::{Path, Query, State, rejection::QueryRejection},
     http::{HeaderMap, StatusCode},

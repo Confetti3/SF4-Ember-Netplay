@@ -4,26 +4,26 @@ Trusted moderators can warn, mute, time out and ban players and close public roo
 
 ## Who a sanction lands on
 
-A case lands on every identifier of the player: Ember ID and Discord account now; Steam account (Steam OpenID 2.0, matched to the in-game Steam ID) and device signals in later phases. Device signals are HMAC-hashed evidence shown to moderators only, never an automatic ban. Lookups go through every identifier, so a new Ember ID does not escape a case.
+A case lands on every identifier of the player: Ember ID and Discord account now; Steam account (Steam OpenID 2.0, matched to the in-game Steam ID) and device signals in later phases. Device signals are HMAC-hashed evidence shown to moderators only, never an automatic ban. Lookups go through every identifier, so a new Ember ID with the same Discord account does not escape a case, and a Discord account connected while a case is in force takes the case on. Where the door asks for no Discord account (`discord_min_age_days: null`), most players connect none and a case holds their Ember ID alone: `/web/session` says `cases_follow: "ember_id"` (else `"accounts"`) and the desk warns that a ban is easy to step around there.
 
 ## Moderators
 
-Moderators are members holding one of the Discord roles in bridge config `discord.moderation` (1 to a few role ids) of the guild `discord.guild_id`. Roles: Moderator, Ember Dev, Community Manager, Admin; one tier. The bridge checks the role live for each action through the Discord bot (cached 60 s, fails closed: if Discord cannot be asked, the action is refused). Moderators cannot hold cases. At most 30 changes per 10 minutes per moderator. Every change needs a reason (at most 512 bytes) and is written to the audit log.
+Moderators are members holding one of the Discord roles in bridge config `discord.moderation` (1 to a few role ids) of the guild `discord.guild_id`. Roles: Moderator, Ember Dev, Community Manager, Admin; one tier. The bridge checks the role live for each action through the Discord bot (each answer kept 60 s for up to 256 accounts, the oldest forgotten first; fails closed: if Discord cannot be asked, or its member bucket is spent, the action is refused rather than waited for). Without `discord_bot_token` in the integration secrets nobody moderates, and the bridge says so once as it starts. Moderators open no case on another moderator and lift no case held by their own Ember ID or Discord account; a case opened before someone got the role stays in force until another moderator lifts it. At most 30 changes per 10 minutes per moderator. Every change needs a reason (at most 512 bytes) and is written to the audit log.
 
 ## Sanctions
 
 | Kind | What it does | Length |
 |---|---|---|
 | Warning | shown to the player; must be acknowledged before the next public room ticket | none; ends when acknowledged |
-| Mute | can still play; cannot talk anywhere in public rooms and shows their Steam name instead of their Ember name; cannot create public rooms | one minute to one year |
+| Mute | can still join and play; cannot create public rooms. Chat is not muted and the Ember name is still shown (phase 2) | one minute to one year |
 | Timeout | cannot join or create public rooms until it ends | one minute to one year |
 | Ban | cannot join or create public rooms | one minute to one year, or permanent until lifted |
 
-Moderators can lift a case; the bridge reports whether each case is in force.
+A case keeps its player out at the door only: a player already seated keeps their seat, and a room they created stays open until a moderator closes it (the player's file names that room). Moderators can lift a case; the bridge reports whether each case is in force. A lifted case is not put back (open a new one), and lifting it again is refused with `already_lifted`, who lifted it and when. Opening a case takes an `Idempotency-Key`, so a repeated request opens it once; a case may name the room it happened in, by its 32-hex room ID, which must be a room the bridge has.
 
 ## The door
 
-Public room join and create pass one check in the bridge, in this order: (1) code of conduct accepted at the current version, else refusal `conduct_required`; (2) a Discord account is connected, else `discord_required`, and it is at least `rooms.door.discord_min_age_days` days old (default 7; null turns the Discord rule off), else `discord_too_new`; (3) cases: a ban or timeout gives `sanctioned`, an unacknowledged warning gives `warning_pending`, and on create a mute also gives `sanctioned`. Room names are checked against the shared word lists (assets/chat-filter, the same lists and test cases the game's chat filter uses) and refused with `name_refused`. A room closed by a moderator ends with `closed_by_moderator`.
+Public room join and create pass one check in the bridge, in this order: (1) code of conduct accepted at the current version, else refusal `conduct_required`; (2) a Discord account is connected, else `discord_required`, and it is at least `rooms.door.discord_min_age_days` days old (default 7; null turns the Discord rule off), else `discord_too_new`; (3) cases: a ban or timeout gives `sanctioned`, an unacknowledged warning gives `warning_pending`, and on create a mute also gives `sanctioned`. Room names are checked against the shared word lists (assets/chat-filter, the same lists and test cases the game's chat filter uses) and refused with `name_refused`; a rename the room host reports is held to the same rule (`moderation::words::room_name_ok`), and a refused one keeps the stored name. A room closed by a moderator ends with `closed_by_moderator`.
 
 `rooms.door: null` turns the whole door off, for a bridge whose players' builds cannot show the code of conduct or a case yet (production while Stable lacks the screens). Everyone goes in; the room-name check still runs; moderators still list and close rooms, but the bridge opens no case (`/web/session` reports `cases: false` and the desk hides Warn, Mute, Timeout and Ban), since a case would be recorded and do nothing.
 
@@ -68,9 +68,11 @@ Accept the code of conduct and continue. You are asked again only when it change
 
 Public rooms stay closed until you accept. Private rooms are not affected.
 
+Player reports are not built yet: the bridge has no way for a player to report anyone, so "what players report" reaches moderators only outside Ember for now (Discord). The text above is the game's own (`conduct.*` strings) and changes with it.
+
 ## Moderator desk
 
-The bridge web desk (/desk) shows moderators the open public rooms and player files and lets them open cases, lift them and close rooms. Reading works with the game's sign-in or a desk session. Changes need the CSRF header and a desk session that proved the moderator: opened from the game, or signed in with Discord on /mod. Non-moderators never see the moderation pages.
+The bridge web desk (/desk) shows moderators the open public rooms, player files (with the public room the player has open now, which they can close from there) and the moderation log, and lets them open cases, lift them and close rooms. The log (`GET /v1/moderation/log`, newest first, 50 a page, `?before=` for the next) is read from the audit rows of moderators' changes: who did what (a case opened with its kind and length, a case lifted, a room closed), to whom (the case's player, or the room's name and creator while the bridge keeps the room), when and why. Case rows written before cases named their case number are not listed. A room close's reason is also kept on the room as `closed_note`; the log shows it from the audit row, which outlives the room. Reading works with the game's sign-in or a desk session. Changes need the CSRF header and a desk session that proved the moderator: opened from the game, or signed in with Discord on /mod. Non-moderators never see the moderation pages.
 
 /mod is the moderators' own page, linked from nowhere and sent with `X-Robots-Tag: noindex`. It signs in with Discord through the bridge's existing Discord app and callback (`/v1/discord/callback`, state marked `web.`, single use, tied to the browser by a cookie, ten minutes). The sign-in finishes only for a Discord account linked to an Ember ID that holds a moderator role at that moment, and the role is read again on every action. The session is the desk's usual one: an HttpOnly, SameSite=Lax, Secure cookie, at most 12 hours and 2 hours idle, listed in the game's web sessions where the player can end it. A site sign-in alone still makes no moderator change.
 
@@ -81,7 +83,7 @@ The public rooms panel owns the moderation flow (src/ui/ModerationGate.cxx). Whe
 ## Phases
 
 1. Door, cases, desk, conduct (this change)
-2. Enforcement inside the room host (mute applied where chat is accepted, forced Steam name)
+2. Enforcement inside the room host (mute applied where chat is accepted, forced Steam name, a barred player removed from the rooms they are in)
 3. Steam OpenID linking
 4. In-game moderator tools and a Discord mod log
 5. Device signals
