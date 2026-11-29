@@ -103,16 +103,23 @@ writes the saves, so the script puts them back as it does after a
 tournament test.
 
 `-Test room-chat-host` and `-Test room-chat-guest` are the room game test
-with the fight's message box (`docs/design/FIGHT_CHAT.md`) used first, by the
-window messages a keyboard makes. Over the live match the host opens the box
-with Enter, types a line and sends it with Enter; the guest has to find it in
-the room's chat and answers the same way; the host has to find the answer,
-then opens the box again, types and closes it with Escape, which must send
-nothing. While a box is open the game's input has to be Ember's, and the
-game's again once it closed. Only then does the host's fighter attack, so
-the game is still played to its end by both sides after the boxes were used.
-The line `chat box open` is said while the written box stands for three
-seconds, for a runner that takes a picture of it.
+with the fight's message box (`docs/design/FIGHT_CHAT.md`) used first. The
+test posts WM_KEYDOWN, WM_KEYUP and WM_CHAR to the game's window, and once
+WM_ACTIVATEAPP, since the box is offered only to the window with the focus
+and two copies on one desktop cannot both have it. It does not go through
+Raw Input or the game's pad input, so it says nothing of what the game is
+given while a box is open (`overlay_pad_capture_test` covers who owns the
+input). Over the live match the host opens the box with Enter, types a line
+and sends it with Enter; the guest has to find it in the room's chat and
+answers the same way; the host has to find the answer. The host then opens
+the box again, types and closes it with Escape, after which nothing may
+arrive for six seconds, and opens it once more and presses Enter alone,
+which has to send the line Escape kept. Only then does the host's fighter
+attack, so the game is still played to its end by both sides; a game that
+ends before the chat is done fails the test. The line `chat box open` is
+said while the first written box stands for three seconds, for a runner
+that takes a picture of it (the laptop's `chat-run.sh`, which runs both
+copies on one PC, each in a copy of the game's Proton prefix).
 
 ## The room layout test
 

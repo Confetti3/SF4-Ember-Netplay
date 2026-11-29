@@ -137,10 +137,13 @@ LineParts PartsOf(const FightChatEntry& entry, float width) {
 
 ImU32 FightChatGround(float opacity) { return IM_COL32(12, 11, 10, static_cast<int>(255 * opacity)); }
 
+// Where the game's own HUD ends on each side, as a share of the picture's height: the life bar, and under it the
+// fighter's name and Ultra badge, which end at about .255. The game's default HUD; a themed one may differ.
+constexpr float UnderGameHud = .265f;
+
 ImVec2 PlaceFightChat(const MatchStripBox& strip, float width, float height) {
     const auto* vp = ImGui::GetMainViewport();
-    // The game's own HUD has the fighter's name and Ultra badge under the life bar, down to a quarter of the picture.
-    const float left = vp->Pos.x + vp->Size.x * .03f, top = vp->Pos.y + vp->Size.y * .265f;
+    const float left = vp->Pos.x + vp->Size.x * .03f, top = vp->Pos.y + vp->Size.y * UnderGameHud;
     const bool stripInTheWay = strip.valid && strip.x0 < left + width && strip.x1 > left && strip.y0 < top + height && strip.y1 > top;
     return ImVec2(stripInTheWay ? vp->Pos.x + vp->Size.x * .97f - width : left, top);
 }

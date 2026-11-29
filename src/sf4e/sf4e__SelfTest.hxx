@@ -104,9 +104,6 @@ bool StartRoom();
 void TickRoom();
 // The room game test's fighters, from MatchInput.
 void RoomMatchInput(int side, unsigned& mapped, unsigned& raw);
-// The room chat test's part over the live match (sf4e__SelfTest__RoomChat.cxx),
-// every tick of it for the `host` or the guest: true once this side's is done.
-bool TickRoomChat(bool host);
 
 // The room layout test (sf4e__SelfTest__RoomLayout.cxx), on one PC.
 bool StartRoomLayout();

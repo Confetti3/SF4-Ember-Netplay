@@ -18,8 +18,9 @@
 // change, before it leaves too.
 //
 // The room chat test (room-chat-host, room-chat-guest) is the room game test
-// with the two sides writing to each other in the fight's message box before
-// the host's fighter attacks (sf4e__SelfTest__RoomChat.cxx).
+// with a stage before the game is played: the two sides write to each other
+// in the fight's message box (sf4e__SelfTest__RoomChat.cxx) while both
+// fighters stand still.
 namespace sf4e { namespace selftest {
 namespace {
 
@@ -27,7 +28,7 @@ using online::Generation;
 using online::Now;
 
 // Done: the outcome is written (Finish).
-enum class Stage { Setup, Join, Opening, MaxPing, Seat, Ready, Playing, Ending, Recovery, Writable, Leaving, Done };
+enum class Stage { Setup, Join, Opening, MaxPing, Seat, Ready, Chat, Playing, Ending, Recovery, Writable, Leaving, Done };
 
 struct Room : Steps<Stage> {
 	std::wstring inviteFile;
@@ -35,8 +36,6 @@ struct Room : Steps<Stage> {
 	// and the room's epoch before the host left.
 	unsigned frames = 0;
 	std::uint64_t epochBefore = 0;
-	// The room chat test: this side has written and read what it was to.
-	bool chatted = false;
 } s_room;
 
 // The limits the room game test sets: the host's before the seats, the guest's once the room is its own.
@@ -131,14 +130,18 @@ void TickRoom() {
 	case Stage::Ready: {
 		// Ready as Ryu on the first stage once both seats are filled, until the
 		// match is live: a Ready parked while the room settles is sent again.
-		if (now->session.match == netplay::MatchState::Playing) { Say(true, "match live"); run.Enter(Stage::Playing); break; }
+		if (now->session.match == netplay::MatchState::Playing) { Say(true, "match live"); run.Enter(Chat() ? Stage::Chat : Stage::Playing); break; }
 		if (run.Every(5)) online::ReadyAsRyu(*now, 0);
 		if (run.Late(120)) run.Fail("match", now->readyFailure.empty() ? "never went live" : now->readyFailure, Stage::Leaving);
 		break;
 	}
+	case Stage::Chat:
+		// The room chat test's sides write to each other over the live match, before it is played: a
+		// game that ends first (its round's clock) leaves the chat unfinished, which is a failure.
+		if (TickRoomChat(Host())) run.Enter(Stage::Playing);
+		else if (!netplay::Fighting(now->session.match)) run.Fail("chat", "the game ended before this side had written and read", Stage::Leaving);
+		break;
 	case Stage::Playing:
-		// The room chat test's sides write to each other first, over the live match.
-		if (Chat() && !run.chatted) run.chatted = TickRoomChat(Host());
 		// The room game test plays the game to its end (RoomMatchInput).
 		if (Game()) {
 			if (now->session.match == netplay::MatchState::PostMatch) { Say(true, "game played to its end"); run.epochBefore = now->Room().roomEpoch; run.Enter(Stage::Recovery); }
@@ -184,9 +187,8 @@ void TickRoom() {
 }
 
 void RoomMatchInput(int side, unsigned& mapped, unsigned& raw) {
-	// The guest's fighter stands still; the host's attacks while the game is played,
-	// in the room chat test once it has written and read.
-	const bool attacks = Host() && s_room.stage == Stage::Playing && (!Chat() || s_room.chatted);
+	// The guest's fighter stands still; the host's attacks while the game is played.
+	const bool attacks = Host() && s_room.stage == Stage::Playing;
 	mapped = raw = attacks ? AttackInput(s_room.frames++, side == 0) : 0u;
 }
 
