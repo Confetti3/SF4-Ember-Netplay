@@ -1,5 +1,7 @@
 #pragma once
 #include <cstdint>
+#include <string>
+#include <vector>
 #include "../common/ReplayInputLane.hxx"
 #include "../common/ReplayTakeover.hxx"
 
@@ -49,6 +51,17 @@ private:
     std::uint32_t takenSeen_ = 0, refusedSeen_ = 0;
     double takenAt_ = -1, refusedAt_ = -1;
 };
+// One of the strip's buttons: its pad and keyboard keys, what it does, whether
+// that is on (lit), and whether its words are dimmed (Speed and Take outside the fight).
+struct StripControl {
+    std::string keys, label;
+    bool lit = false, dimmed = false;
+};
+// The strip's buttons: the transport's while the replay plays (Pause or Play,
+// Step, Speed, Inputs when they are known, Meter, Take, Other), and while the
+// player has a fighter the takeover's Retry, lit once the round is over, Back
+// and Other.
+std::vector<StripControl> StripControls(const ReplayHudView& view);
 // The strip: a button per control, its keys over what it does, then the
 // place in the round, at the bottom centre.
 void DrawReplayStrip(const ReplayHudView& view);
