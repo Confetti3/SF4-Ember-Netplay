@@ -9,6 +9,7 @@ use serde::Deserialize;
 
 use crate::{
     AppState,
+    config::Discord,
     error::{ApiFailure, Result},
     guild,
 };
@@ -44,6 +45,23 @@ impl Recent {
             kept.clear();
         }
         kept.insert(user.to_owned(), (moderates, now));
+    }
+}
+
+/// Whether moderators are configured (`discord.moderation`) with no bot
+/// token to read their roles with: every moderator is then refused.
+fn unreadable(discord: Option<&Discord>, bot_token: bool) -> bool {
+    discord.is_some_and(|discord| discord.moderation.is_some()) && !bot_token
+}
+
+/// Says once, as the bridge starts, that moderation is configured but off
+/// for want of the bot token, as `supporters::on` says of the supporter role.
+pub fn say_when_off(state: &AppState) {
+    let bot_token = state.integrations.discord_bot_token.is_some();
+    if unreadable(state.config.discord.as_ref(), bot_token) {
+        eprintln!(
+            "moderation: off, no discord_bot_token in the integration secrets; every moderator is refused"
+        );
     }
 }
 
@@ -93,6 +111,24 @@ pub async fn moderates(state: &AppState, user: &str) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moderators_without_a_bot_token_are_said_to_be_off() {
+        let discord = |moderation: Option<crate::config::ModeratorRoles>| Discord {
+            client_id: "1546980049692135514".into(),
+            api_base: "https://discord.com/api".into(),
+            guild_id: Some("1552161433435897877".into()),
+            supporters: None,
+            moderation,
+        };
+        let roles = crate::config::ModeratorRoles {
+            role_ids: vec!["1553295869262958653".into()],
+        };
+        assert!(unreadable(Some(&discord(Some(roles.clone()))), false));
+        assert!(!unreadable(Some(&discord(Some(roles))), true));
+        assert!(!unreadable(Some(&discord(None)), false));
+        assert!(!unreadable(None, false));
+    }
 
     #[test]
     fn an_answer_stands_for_a_minute() {
