@@ -5,7 +5,8 @@
 //! A case lands on every identifier its player had when it was opened: the
 //! Ember ID and the Discord account connected to it. A player's standing is
 //! every case in force on any identifier they have now, so a new Ember ID
-//! with a sanctioned Discord account carries the case on.
+//! with a sanctioned Discord account carries the case on, and a Discord
+//! account connected while a case is in force takes it on (`carry`).
 use ember_protocol::{
     api::ErrorCode,
     discord,
@@ -273,6 +274,22 @@ pub fn open(tx: &Transaction<'_>, case: &OpenCase, by: &str, now: u64) -> Result
         Some(&case.reason),
     )?;
     Ok(number as u64)
+}
+
+/// `ember_id` connected a Discord account: every case in force on either now
+/// lands on both, as one opened today would, so a case opened before the
+/// account was connected follows it to another Ember ID. Cases that ended
+/// stay where they were.
+pub fn carry(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<()> {
+    tx.execute(
+        &format!(
+            "{MINE} INSERT OR IGNORE INTO sanction_subjects (sanction_id, kind, value)
+             SELECT held.id, mine.kind, mine.value
+             FROM (SELECT id FROM sanctions WHERE id IN ({HELD}) AND {IN_FORCE}) held, mine"
+        ),
+        params![ember_id, now],
+    )?;
+    Ok(())
 }
 
 /// Not found for an Ember ID the bridge does not know.

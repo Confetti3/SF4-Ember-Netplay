@@ -4,7 +4,7 @@ use ember_protocol::{
 };
 use rusqlite::{Transaction, params};
 
-use super::{Door, accept_conduct, acknowledge, admit, lift, open, standing};
+use super::{Door, accept_conduct, acknowledge, admit, carry, file, lift, open, standing};
 use crate::{Db, config::PublicDoor, error::ApiFailure};
 
 /// 2033, well after every Discord account below was made.
@@ -75,6 +75,39 @@ async fn a_case_follows_the_discord_account_to_a_new_ember_id() {
         acknowledge(tx, "second", warning, NOW)?;
         acknowledge(tx, "second", warning, NOW + 1)?;
         assert!(standing(tx, "first", NOW)?.warning.is_none());
+        Ok(())
+    })
+    .await;
+}
+
+/// A case in force when its player connects a Discord account lands on the
+/// account too, and follows it to another Ember ID; one that had ended does
+/// not. An Ember ID that takes on a sanctioned account keeps the case after
+/// the account leaves it.
+#[tokio::test]
+async fn a_case_in_force_lands_on_a_discord_account_connected_later() {
+    with_db(|tx| {
+        player(tx, "first", None);
+        let ban = opened(tx, Kind::Ban, "first", None);
+        let ended = opened(tx, Kind::Timeout, "first", Some(60));
+        let later = NOW + 61;
+        link(tx, "first", OLD_DISCORD);
+        carry(tx, "first", later)?;
+        carry(tx, "first", later)?;
+        tx.execute("DELETE FROM discord_accounts", [])?;
+        player(tx, "second", Some(OLD_DISCORD));
+        assert_eq!(standing(tx, "second", later)?.barred.unwrap().case, ban);
+        let cases: Vec<u64> = file(tx, "second", later)?.cases.iter().map(|case| case.case).collect();
+        assert_eq!(cases, [ban]);
+        assert!(!cases.contains(&ended));
+
+        carry(tx, "second", later)?;
+        tx.execute("DELETE FROM discord_accounts", [])?;
+        assert_eq!(standing(tx, "second", later)?.barred.unwrap().case, ban);
+        // Someone the case never touched stays clear.
+        player(tx, "third", Some("175928847299117064"));
+        carry(tx, "third", later)?;
+        assert_eq!(standing(tx, "third", later)?, Default::default());
         Ok(())
     })
     .await;

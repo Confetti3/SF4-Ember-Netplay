@@ -186,7 +186,9 @@ impl Site {
                 tx.execute(
                     "INSERT INTO discord_accounts (user_id, ember_id, username, connected_at) VALUES (?1, ?2, ?3, ?4)",
                     params![user_id, ember_id, username, ctx.now],
-                )?
+                )?;
+                // A moderator's case in force on either now holds both.
+                crate::moderation::carry(tx, ember_id, ctx.now)?;
             }
             Self::Configured(site) => {
                 // A site may let an account rename, and a name it gave up
@@ -202,9 +204,9 @@ impl Site {
                     "INSERT INTO site_accounts (site, user_id, ember_id, username, username_key, connected_at)
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                     params![site, user_id, ember_id, username, username_key, ctx.now],
-                )?
+                )?;
             }
-        };
+        }
         Ok(())
     }
 

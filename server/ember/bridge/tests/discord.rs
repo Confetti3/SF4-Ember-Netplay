@@ -7,7 +7,10 @@ mod common;
 
 use common::{Bridge, discord::*, seed};
 use ember_bridge::integrations::Secrets;
-use ember_protocol::challenge::{Action, Method};
+use ember_protocol::{
+    challenge::{Action, Method},
+    moderation::STANDING_PATH,
+};
 use reqwest::StatusCode;
 use serde_json::{Value as Json, json};
 
@@ -130,6 +133,23 @@ async fn the_latest_sign_in_wins_and_a_player_can_disconnect() {
         (StatusCode::OK, Json::Null)
     );
     assert_eq!(account(&bridge, &two).await, Json::Null);
+}
+
+// A ban opened on an Ember ID before it had a Discord account lands on the
+// account it then connects, and follows the account to another Ember ID.
+#[tokio::test]
+async fn a_case_in_force_lands_on_the_account_a_player_connects() {
+    let bridge = bridge_with_discord().await;
+    let (one, two) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    seed::ban(bridge.state(), one.id().as_str()).await;
+    let (_, standing) = bridge.get(two.token(), STANDING_PATH).await;
+    assert_eq!(standing, json!({}));
+    connect(&bridge, &one, "kate").await;
+    move_here(&bridge, &two, "kate").await;
+    let (status, standing) = bridge.get(two.token(), STANDING_PATH).await;
+    assert_eq!(status, StatusCode::OK, "{standing}");
+    assert_eq!(standing["barred"]["kind"], "ban");
+    assert_eq!(standing["barred"]["reason"], "Hateful room name");
 }
 
 #[tokio::test]
