@@ -2413,7 +2413,7 @@ msgid "about.ember"
 msgstr "About Ember"
 
 msgid "about.ember_detail"
-msgstr "Unofficial Ultra Street Fighter IV mod, based on sf4e by Anthony Danducci. Iroh / QUIC, GGPO, Dear ImGui and Inter typography. Build: {0}"
+msgstr "Unofficial Ultra Street Fighter IV mod, based on sf4e by Anthony Danducci.\nIroh / QUIC, GGPO, Dear ImGui and Inter typography.\nBuild: {0}"
 
 msgid "about.font_license"
 msgstr "Font license"

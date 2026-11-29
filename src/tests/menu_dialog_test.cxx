@@ -94,6 +94,12 @@ void DialogContract(){
  menu.navigation.Focus("licence",rows);frame();frame();
  press(MenuInput::Select);frame();Check(menu.navigation.Reading(),"Select did not open the reader");
  frame(MenuInput::Down);frame(MenuInput::Down);
+ // LB and RB reach a screen's tabs through an open reader; with no tabs they do nothing and the reader stays.
+ Check(press(MenuInput::NextTab).kind==MenuAction::None&&menu.navigation.Reading(),"A tab button closed a reader on a screen with no tabs");
+ menu.tabs={{"first","First"},{"second","Second"}};menu.tab=0;
+ const auto tabbed=press(MenuInput::NextTab);
+ Check(tabbed.kind==MenuAction::Shortcut&&tabbed.id=="second","A tab button did not step the tabs through an open reader");
+ menu.tabs.clear();menu.tab=-1;
  Check(press(MenuInput::Back).kind==MenuAction::None&&!menu.navigation.Reading()&&menu.navigation.Screen()=="home","Back did more than close the reader");
  menu.navigation.Focus("language",rows);frame();frame();
  press(MenuInput::Select);Check(menu.navigation.Choosing()&&menu.navigation.ChoiceIndex()==1,"The choice did not open on the saved option");

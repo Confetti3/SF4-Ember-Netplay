@@ -2407,7 +2407,7 @@ msgid "about.ember"
 msgstr "O Ember"
 
 msgid "about.ember_detail"
-msgstr "Nieoficjalna modyfikacja Ultra Street Fighter IV oparta na sf4e autorstwa Anthony'ego Danducciego. Iroh / QUIC, GGPO, Dear ImGui i krój Inter. Wersja: {0}"
+msgstr "Nieoficjalna modyfikacja Ultra Street Fighter IV oparta na sf4e autorstwa Anthony'ego Danducciego.\nIroh / QUIC, GGPO, Dear ImGui i krój Inter.\nWersja: {0}"
 
 msgid "about.font_license"
 msgstr "Licencja czcionki"

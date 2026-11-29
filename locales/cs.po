@@ -2407,7 +2407,7 @@ msgid "about.ember"
 msgstr "O Ember"
 
 msgid "about.ember_detail"
-msgstr "Neoficiální mod pro Ultra Street Fighter IV, založený na sf4e od Anthonyho Danducciho. Iroh / QUIC, GGPO, Dear ImGui a písmo Inter. Sestavení: {0}"
+msgstr "Neoficiální mod pro Ultra Street Fighter IV, založený na sf4e od Anthonyho Danducciho.\nIroh / QUIC, GGPO, Dear ImGui a písmo Inter.\nSestavení: {0}"
 
 msgid "about.font_license"
 msgstr "Licence písma"

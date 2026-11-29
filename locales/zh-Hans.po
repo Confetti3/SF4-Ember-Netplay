@@ -2407,7 +2407,7 @@ msgid "about.ember"
 msgstr "关于 Ember"
 
 msgid "about.ember_detail"
-msgstr "基于 Anthony Danducci 的 sf4e 开发的非官方《终极街头霸王IV》模组。使用 Iroh / QUIC、GGPO、Dear ImGui 和 Inter 字体。构建版本：{0}"
+msgstr "基于 Anthony Danducci 的 sf4e 开发的非官方《终极街头霸王IV》模组。\n使用 Iroh / QUIC、GGPO、Dear ImGui 和 Inter 字体。\n构建版本：{0}"
 
 msgid "about.font_license"
 msgstr "字体许可"

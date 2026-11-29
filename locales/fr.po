@@ -2407,7 +2407,7 @@ msgid "about.ember"
 msgstr "À propos d'Ember"
 
 msgid "about.ember_detail"
-msgstr "Mod non officiel d'Ultra Street Fighter IV, basé sur sf4e d'Anthony Danducci. Iroh / QUIC, GGPO, Dear ImGui et police Inter. Version : {0}"
+msgstr "Mod non officiel d'Ultra Street Fighter IV, basé sur sf4e d'Anthony Danducci.\nIroh / QUIC, GGPO, Dear ImGui et police Inter.\nVersion : {0}"
 
 msgid "about.font_license"
 msgstr "Licence police"

@@ -304,8 +304,12 @@ void GameMenu::ReadFrame(Frame& f) {
     if(statusProbe)statusProbe(f.status,f.statusTone);
     if(entriesProbe)entriesProbe(entries);
     // LB/RB step the tabs, wrapping, as a Shortcut naming the tab. Without
-    // tabs the press stays as it is, for a body with a strip of its own.
-    if(const int step=TabDelta(f.action);step&&!tabs.empty())f.action=TabAction(step);
+    // tabs the press stays as it is, for a body with a strip of its own,
+    // unless a reader is open over that body: then it goes nowhere.
+    if(const int step=TabDelta(f.action)){
+        if(!tabs.empty())f.action=TabAction(step);
+        else if(navigation.Reading())f.action={};
+    }
     // An open dialog owns the header and the legend: Back cancels it, and
     // Select names the button it highlights.
     std::string dialogSelect,dialogBack;
