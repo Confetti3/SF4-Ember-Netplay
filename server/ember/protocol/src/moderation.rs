@@ -74,11 +74,11 @@ wire_enum! {
     /// `/web/session` says as `cases_follow` (absent where cases are off).
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
     pub enum CasesFollow {
-        /// The Ember ID and the Discord account, which public rooms ask
-        /// every player for.
+        /// The Ember ID and the player's accounts (Steam, Discord): public
+        /// rooms ask every player for one.
         Accounts = "accounts",
-        /// The Ember ID, and a Discord account only where the player
-        /// connected one: public rooms ask for none, so a new Ember ID steps
+        /// The Ember ID, and an account only where the player has one with
+        /// the bridge: public rooms ask for none, so a new Ember ID steps
         /// around a ban.
         EmberId = "ember_id",
     }
@@ -257,6 +257,9 @@ pub struct PlayerFile {
     /// The Discord account connected to the Ember ID now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discord: Option<String>,
+    /// The Steam account the Ember ID proved last (`steam::is_steam_id`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steam: Option<String>,
     pub standing: Standing,
     /// Every case on any of the player's identifiers, newest first.
     pub cases: Vec<CaseRecord>,

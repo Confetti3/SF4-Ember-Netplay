@@ -22,6 +22,7 @@ use ember_protocol::{
     report::Outcome as GameOutcome,
     rooms::AREA_FEATURE,
     skill::RANKING_FEATURE,
+    steam::FEATURE as STEAM_PROOF_FEATURE,
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -87,6 +88,9 @@ pub(super) struct Features {
     /// It takes players' reports of each other
     /// (`moderation_people::FEATURE`).
     pub reports: bool,
+    /// It takes the player's Steam ticket, and a proved Steam account opens
+    /// the door of its public rooms (`steam::FEATURE`).
+    pub steam_proof: bool,
     /// Where its public replay archive lists its games, when it says
     /// (`Capabilities::archive`).
     pub archive: Option<String>,
@@ -107,6 +111,7 @@ impl Features {
             unchanged: lists(CLAIM_UNCHANGED_FEATURE),
             room_area: lists(AREA_FEATURE),
             reports: lists(REPORTS_FEATURE),
+            steam_proof: lists(STEAM_PROOF_FEATURE),
             archive: capabilities.archive.clone(),
         }
     }

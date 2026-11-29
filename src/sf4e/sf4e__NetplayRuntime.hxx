@@ -43,6 +43,7 @@
 #include "../netplay/WatchPlay.hxx"
 #include "../netplay/OwedAbort.hxx"
 #include "../netplay/PublicRooms.hxx"
+#include "../netplay/SteamProofs.hxx"
 #include "../netplay/BridgeFlights.hxx"
 #include "../netplay/CardRequests.hxx"
 #include "../netplay/FriendPresence.hxx"
@@ -292,6 +293,9 @@ struct Runtime {
     // what the interface sees.
     std::uint64_t admissionRequest=0;
     netplay::publicrooms::Status publicRooms;
+    // The Steam proof to each bridge this run, and the room requests waiting on
+    // one in flight (sf4e__NetplayRuntime__SteamProof.cxx).
+    netplay::steamproof::Proofs steamProofs;
     // Rankings: the requests in flight and what the interface sees.
     netplay::rankings::Requests rankings;
     // The public replay archive's browser: the page in flight and the listing so far.
@@ -625,6 +629,15 @@ void DispatchPublicRooms(const netplay::tournament::Command& command, bool helpe
 // it ended: the failure (the bridge's code, empty when none) and the admission.
 using AdmissionDone = std::function<void(const std::string& failure, std::optional<netplay::publicrooms::Admission> admission)>;
 void RequestTicket(const std::string& bridgeId, const std::string& roomId, bool helperReady, AdmissionDone done);
+
+// The Steam proof (sf4e__NetplayRuntime__SteamProof.cxx, netplay/SteamProofs.hxx).
+// Game thread. Sends the account's ticket to the bridge when it is due there.
+void ProveSteam(const std::string& bridgeId, bool helperReady);
+// ProveSteam, then `then` now, or once the bridge's proof in flight is answered.
+void AfterSteamProof(const std::string& bridgeId, bool helperReady, std::function<void()> then);
+// A room request to the bridge was refused with `failure`; the proof model
+// decides whether that calls for a new proof (steamproof::Proofs::RoomRefused).
+void NoteRoomRefusal(const std::string& bridgeId, const std::string& failure);
 
 // Rankings (sf4e__NetplayRuntime__Rankings.cxx), the same way: answers come back through flights.
 void DispatchRankings(const netplay::tournament::Command& command, bool helperReady);

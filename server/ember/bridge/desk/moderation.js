@@ -225,6 +225,17 @@ async function lookUp(emberId, roomId) {
   }
 }
 
+/** A player's Steam profile, from the Steam ID they proved. */
+function steamProfile(steamId) {
+  return "https://steamcommunity.com/profiles/" + encodeURIComponent(steamId);
+}
+
+/** The Steam account a player proved, linked to its profile in a new tab. */
+function steamLine(steamId) {
+  if (!steamId) return "No Steam account proved";
+  return el("a", { href: steamProfile(steamId), target: "_blank", rel: "noopener noreferrer" }, "Steam " + steamId);
+}
+
 function renderFile(file, roomId) {
   const statusChip = (record) =>
     el("span", { class: "status " + (record.in_force ? "bad" : "ok") }, caseStatus(record));
@@ -245,7 +256,8 @@ function renderFile(file, roomId) {
   fill($("mod-player"), [
     el("div", { class: "wd-card" },
       el("h2", { class: "wd-h" }, file.ember_id),
-      el("div", { class: "small" }, "Discord " + (file.discord || "No Discord account connected")),
+      el("div", { class: "small" }, file.discord ? "Discord " + file.discord : "No Discord account connected"),
+      el("div", { class: "small" }, steamLine(file.steam)),
       ...standingLines(file.standing || {}).map((line) => el("p", {}, line)),
       file.room
         ? el("div", { class: "card-row mod-room" },
@@ -395,5 +407,5 @@ function wireModeration() {
 
 // Node's test runner loads this file too (desk/test); a browser has no module.
 if (typeof module !== "undefined") {
-  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile, span, logLine, alreadyLifted, liftCase, loadLog, MUTE_NOTE, reasonError };
+  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile, steamProfile, steamLine, span, logLine, alreadyLifted, liftCase, loadLog, MUTE_NOTE, reasonError };
 }

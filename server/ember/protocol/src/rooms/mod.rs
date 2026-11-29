@@ -64,6 +64,13 @@ pub const WARNING_PENDING: &str = "warning_pending";
 /// newer one may join.
 pub const DISCORD_REQUIRED: &str = "discord_required";
 pub const DISCORD_TOO_NEW: &str = "discord_too_new";
+/// A public room needs the player's Steam account proved (`steam::PROOF_PATH`)
+/// and takes no other account.
+pub const STEAM_REQUIRED: &str = "steam_required";
+/// A public room needs an account and the player has none it takes: a proved
+/// Steam account or a connected Discord account opens it. A Discord account
+/// too new for the door is `DISCORD_TOO_NEW`.
+pub const ACCOUNT_REQUIRED: &str = "account_required";
 /// A room name the word check refused (`moderation::words` on the bridge).
 pub const NAME_REFUSED: &str = "name_refused";
 /// The player has not accepted the code of conduct as it is now

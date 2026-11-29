@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <vector>
 #include "../common/SteamId.hxx"
 
 // The Steam client as the game's own steam_api.dll reaches it. The DLL has no
@@ -41,6 +42,12 @@ public:
 	bool OverlayAvailable() const;
 	// Opens the profile in the overlay; false when nothing was asked of it.
 	bool OpenProfileOverlay(const SteamId& id) const;
+	// The account's ticket for this game (ISteamUser::GetAuthSessionTicket):
+	// it carries Steam's signed statement that the account owns the app, which
+	// a service checks without asking Steam. Empty when Steam gave none. The
+	// ticket is cancelled as soon as it is copied: nothing asks Steam to vouch
+	// for a session with it.
+	std::vector<std::uint8_t> SessionTicket() const;
 private:
 	ClientHandles handles_;
 };
@@ -50,5 +57,6 @@ void* RemoteStorage();
 SteamId LocalSteamId();
 bool OverlayAvailable();
 bool OpenProfileOverlay(const SteamId& id);
+std::vector<std::uint8_t> SessionTicket();
 
 } }

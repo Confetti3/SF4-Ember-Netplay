@@ -10539,10 +10539,16 @@ msgid "public.failure.sanctioned"
 msgstr "Дело от модератора держит вас вне открытых лобби. Откройте Открытые лобби, чтобы узнать почему."
 
 msgid "public.failure.discord_required"
-msgstr "Открытые лобби требуют подключённого аккаунта Discord. Сначала Подключить Discord в Настройках."
+msgstr "Открытые лобби требуют подключённого аккаунта Discord. Сначала Подключить Discord в разделе «Настройки > Онлайн > Discord»."
 
 msgid "public.failure.discord_too_new"
 msgstr "Ваш аккаунт Discord слишком новый для открытых лобби. Попробуйте через несколько дней."
+
+msgid "public.failure.steam_required"
+msgstr "Открытые лобби требуют аккаунта Steam. Запустите игру через Steam."
+
+msgid "public.failure.account_required"
+msgstr "Открытые лобби требуют аккаунта Steam или подключённого аккаунта Discord. Запустите игру через Steam или подключите Discord в разделе «Настройки > Онлайн > Discord»."
 
 msgid "public.failure.name_refused"
 msgstr "Это название лобби не разрешено. Выберите другое."

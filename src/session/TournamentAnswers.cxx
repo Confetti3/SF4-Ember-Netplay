@@ -193,7 +193,7 @@ bool IsTournamentPlayOp(const std::string& op) {
 	return op == "match_claim" || op == "room_publish" || op == "game_prepare" || op == "game_report" ||
 		op == "match_leave" || op == "assignment_list" || op == "match_watch" || op == "match_unwatch" ||
 		op == "room_list" || op == "room_create" || op == "room_ticket" ||
-		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" || op == "player_report" ||
+		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" || op == "player_report" || op == "steam_proof" ||
 		op == "ranking_standing" || op == "ranking_choose" || op == "ranking_board" || op == "points_board" || op == "ranking_rating" ||
 		op == "points_me" || op == "cards_lookup" || op == "cards_search" || op == "card_save" || op == "friends_sync" || op == "friends_act" ||
 		op == "replay_send" || op == "replay_archive" || op == "replay_pack" || op == "archive_list" || op == "archive_fetch";
@@ -574,6 +574,20 @@ std::optional<netplay::moderation::Standing> DecodeModerationStanding(const nloh
 		return standing;
 	} catch (const std::exception&) {
 		return std::nullopt;
+	}
+}
+
+netplay::steamproof::Ending SteamProofEnding(const TournamentAnswer& answer) {
+	using netplay::steamproof::End;
+	if (!answer.ok) return {answer.reason == netplay::steamproof::TicketRefused ? End::Refused : End::Failed};
+	try {
+		const auto& data = Object(answer.data);
+		const auto proof = Text(data, "proof", 16);
+		if (proof == "held") return {End::Held, Count(Object(data.at("account")), "expires_at")};
+		if (proof == "not_taken") return {End::NotTaken};
+		return {};
+	} catch (const std::exception&) {
+		return {};
 	}
 }
 

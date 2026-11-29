@@ -194,6 +194,24 @@ test("renderFile offers no case buttons where cases are off, and disables change
   assert.ok(changes.every((change) => change.disabled));
 });
 
+test("the file shows the Steam account a player proved, linked to its profile in a new tab", () => {
+  const { $ } = page(() => new Promise(() => {}));
+  mod.renderFile({ ...FILE, steam: "76561197960265729" }, null);
+  const view = $("mod-player");
+  const [link] = findAll(view, (node) => node.tag === "a");
+  assert.equal(text(link), "Steam 76561197960265729");
+  assert.deepEqual(link.attributes, {
+    href: "https://steamcommunity.com/profiles/76561197960265729", target: "_blank", rel: "noopener noreferrer",
+  });
+  assert.match(text(view), /Discord 175928847299117003/);
+
+  mod.renderFile({ ...FILE, discord: undefined }, null);
+  assert.equal(findAll(view, (node) => node.tag === "a").length, 0);
+  assert.match(text(view), /No Discord account connected/);
+  assert.match(text(view), /No Steam account proved/);
+  assert.doesNotMatch(text(view), /Discord No/);
+});
+
 test("the file offers Close room for the player's open room, and says what a mute does", () => {
   const { calls, $ } = page(() => new Promise(() => {}));
   const room = { room_id: "0123456789abcdef0123456789abcdef", name: "Casuals", creator: "emb1qxyz", members: 3, created_at: 1764300000 };

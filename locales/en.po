@@ -10153,10 +10153,16 @@ msgid "public.failure.sanctioned"
 msgstr "A moderator's case keeps you out of public rooms. Open Public rooms to see why."
 
 msgid "public.failure.discord_required"
-msgstr "Public rooms need a Discord account connected. Connect Discord in Settings first."
+msgstr "Public rooms need a Discord account connected. Connect Discord in Settings > Online > Discord first."
 
 msgid "public.failure.discord_too_new"
 msgstr "Your Discord account is too new for public rooms. Try again in a few days."
+
+msgid "public.failure.steam_required"
+msgstr "Public rooms need your Steam account. Start the game through Steam."
+
+msgid "public.failure.account_required"
+msgstr "Public rooms need your Steam account or a connected Discord account. Start the game through Steam, or connect Discord in Settings > Online > Discord."
 
 msgid "public.failure.name_refused"
 msgstr "That room name is not allowed. Choose another one."

@@ -59,6 +59,7 @@ bool StartTest() {
 	case Test::ComboCheck: return StartComboCheck();
 	case Test::Export: return StartExport();
 	case Test::Takeover: return StartTakeover();
+	case Test::Steam: return StartSteam();
 	default: return false;
 	}
 }
@@ -73,6 +74,7 @@ void TickTest(bool atMainMenu) {
 	case Test::ComboCheck: TickComboCheck(); break;
 	case Test::Export: TickExport(atMainMenu); break;
 	case Test::Takeover: TickTakeover(atMainMenu); break;
+	case Test::Steam: TickSteam(); break;
 	default: break;
 	}
 }

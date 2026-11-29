@@ -10539,10 +10539,16 @@ msgid "public.failure.sanctioned"
 msgstr "管理员的案件使您无法进入公开房间。打开公开房间查看原因。"
 
 msgid "public.failure.discord_required"
-msgstr "公开房间需要关联 Discord 账号。首先在设置中关联 Discord。"
+msgstr "公开房间需要关联 Discord 账号。首先在“设置 > 在线 > Discord”中关联 Discord。"
 
 msgid "public.failure.discord_too_new"
 msgstr "您的 Discord 账号对公开房间来说太新了。请几天后再试。"
+
+msgid "public.failure.steam_required"
+msgstr "公开房间需要您的 Steam 账号。请通过 Steam 启动游戏。"
+
+msgid "public.failure.account_required"
+msgstr "公开房间需要您的 Steam 账号或已关联的 Discord 账号。请通过 Steam 启动游戏，或在“设置 > 在线 > Discord”中关联 Discord。"
 
 msgid "public.failure.name_refused"
 msgstr "该房间名称不允许。请选择另一个。"

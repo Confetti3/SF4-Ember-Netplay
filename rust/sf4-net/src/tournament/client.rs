@@ -133,6 +133,22 @@ impl Client {
             .map(|session| session.token.clone())
     }
 
+    /// Holds `token` as a session `ember_id` opened on `bridge` for ten
+    /// minutes, for tests whose loopback bridge answers a session route but
+    /// not the sign-in before it.
+    #[cfg(test)]
+    pub(super) fn keep_session(&self, bridge: &Approved, ember_id: EmberId, token: &str) {
+        self.sessions.lock().unwrap().insert(
+            bridge.bridge_id.clone(),
+            Session {
+                token: Zeroizing::new(token.into()),
+                expires_at: now() + 600,
+                origin: bridge.origin.clone(),
+                ember_id,
+            },
+        );
+    }
+
     /// Sends one JSON request and reads at most `MAX_RESPONSE` bytes back.
     pub(super) async fn call(
         &self,

@@ -15,8 +15,8 @@ pub const FEATURE: &str = "reports";
 pub const REPORTS_PATH: &str = "/v1/moderation/reports";
 /// `POST` with `Dismissal`: a moderator sets aside a player's open reports.
 pub const DISMISS_PATH: &str = "/v1/moderation/reports/dismiss";
-/// `GET` with `?q=`: players by Ember ID, Discord user ID or the start of a
-/// name (`FoundPlayers`), for moderators.
+/// `GET` with `?q=`: players by Ember ID, Discord user ID, Steam ID or the
+/// start of a name (`FoundPlayers`), for moderators.
 pub const PLAYERS_PATH: &str = "/v1/moderation/players";
 
 /// `/v1/moderation/rooms/{room_id}/players`: who the room admitted
@@ -70,6 +70,9 @@ pub struct Person {
     /// That account's username when it was connected.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discord_name: Option<String>,
+    /// The Steam account the Ember ID proved last (`steam::is_steam_id`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steam: Option<String>,
     /// Whether a case is in force on them now.
     pub in_force: bool,
 }

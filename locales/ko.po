@@ -10539,10 +10539,16 @@ msgid "public.failure.sanctioned"
 msgstr "관리자의 조치로 공개 방에 참여할 수 없습니다. 이유를 보려면 공개 방을 여세요."
 
 msgid "public.failure.discord_required"
-msgstr "공개 방은 Discord 계정 연결이 필요합니다. 먼저 설정에서 Discord 연결을 완료하세요."
+msgstr "공개 방은 Discord 계정 연결이 필요합니다. 먼저 설정 > 온라인 > Discord에서 Discord 연결을 완료하세요."
 
 msgid "public.failure.discord_too_new"
 msgstr "귀하의 Discord 계정이 공개 방에 너무 새롭습니다. 며칠 후에 다시 시도하세요."
+
+msgid "public.failure.steam_required"
+msgstr "공개 방은 Steam 계정이 필요합니다. Steam을 통해 게임을 시작하세요."
+
+msgid "public.failure.account_required"
+msgstr "공개 방은 Steam 계정 또는 연결된 Discord 계정이 필요합니다. Steam을 통해 게임을 시작하거나 설정 > 온라인 > Discord에서 Discord를 연결하세요."
 
 msgid "public.failure.name_refused"
 msgstr "그 방 이름은 허용되지 않습니다. 다른 이름을 선택하세요."

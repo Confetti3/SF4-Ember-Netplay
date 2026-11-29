@@ -433,16 +433,15 @@ fn the_discord_age_needs_discord() {
     let mut config = loopback_config(&dir, "http://127.0.0.1:1");
     config.integration_secrets = Some("unused-in-tests.json".into());
     common::supervisor::enable(&mut config, "http://127.0.0.1:2".into());
-    config.rooms.as_mut().unwrap().door = Some(config::PublicDoor {
-        discord_min_age_days: Some(7),
-    });
+    config.rooms.as_mut().unwrap().door = Some(config::PublicDoor::taking(Some(
+        config::Accounts::SteamOrDiscord { min_age_days: 7 },
+    )));
     let refused = config.validate().unwrap_err();
     assert!(
         refused.contains("discord_min_age_days needs discord"),
         "{refused}"
     );
-    config.rooms.as_mut().unwrap().door = Some(config::PublicDoor {
-        discord_min_age_days: None,
-    });
+    config.rooms.as_mut().unwrap().door =
+        Some(config::PublicDoor::taking(Some(config::Accounts::Steam)));
     assert_eq!(config.validate(), Ok(()));
 }
