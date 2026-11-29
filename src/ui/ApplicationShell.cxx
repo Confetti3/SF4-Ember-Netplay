@@ -547,6 +547,7 @@ void ApplicationShell::AnswerDialog(const Submit& submit) {
  const NoticeResult result=menu_.TakeNoticeResult();
  switch(result){
  case NoticeResult::CreatePublicRoom:openPublicCreate_=true;break;
+ case NoticeResult::ReportPlayer:reports_.Confirm();break;
  case NoticeResult::HideGameSettings:{std::string diagnostic;platform::HideGameSettingsCardForever(diagnostic);break;}
  case NoticeResult::OpenButtonLayout:if(dialogContext_.pad)OpenButtonLayout(*dialogContext_.pad);break;
  case NoticeResult::LeaveButtonLayout:{
@@ -692,6 +693,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  friends_.Publish(v,nav.Screen(),notices_,now);
  // What an action from a room or the Friends tab came to: said again if Ember hides it before it is read.
  {Notifications::Item said;if(friends_.TakeSaid(said.text,said.tone)){const double seconds=said.tone==Tone::Error?6:4;said.again=true;Tell(std::move(said),seconds);}}
+ UpdateReport(v,submit);
  // Over the post-match prompt a card's keys are the prompt's; on a free screen what was not seen is shown again.
  {const bool prompt=nav.Screen()=="post-match";notices_.Show(now,prompt,!prompt&&nav.Mode()==MenuNavigation::Modal::None);}
  {std::string said;if(rankings_.TakeSaid(said)){ShowNotice(said,Tone::Error,now+6);}}

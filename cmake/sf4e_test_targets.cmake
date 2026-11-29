@@ -247,6 +247,7 @@ sf4e_add_unit_test(NAME Notifications SOURCES src/tests/notifications_test.cxx L
 sf4e_add_unit_test(NAME DiscordLink SOURCES src/tests/discord_link_test.cxx STD 17 TIMEOUT 15)
 sf4e_add_unit_test(NAME FriendsJourney SOURCES src/tests/friends_journey_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)
 sf4e_add_unit_test(NAME RoomFriendsJourney SOURCES src/tests/room_friends_journey_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
+sf4e_add_unit_test(NAME RoomReportJourney SOURCES src/tests/room_report_journey_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
 sf4e_add_unit_test(NAME RoomPoints SOURCES src/tests/room_points_test.cxx LIBS sf4e_ui TIMEOUT 15 LABELS ui room)
 sf4e_add_unit_test(NAME AppearanceGrid SOURCES src/tests/appearance_grid_test.cxx TIMEOUT 15 LABELS ui)
 sf4e_add_unit_test(NAME MenuSpeech SOURCES src/tests/menu_speech_test.cxx LIBS sf4e_localization STD 17 LABELS ui)

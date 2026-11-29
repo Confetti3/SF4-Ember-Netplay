@@ -3,6 +3,7 @@
 #include "IdentityPanel.hxx"
 #include "MenuNavigation.hxx"
 #include "ModerationGate.hxx"
+#include "../netplay/PlayerReports.hxx"
 #include "../netplay/PublicRoomFilterMatch.hxx"
 #include "../netplay/PublicRooms.hxx"
 #include "../netplay/QuickJoinFit.hxx"
@@ -164,6 +165,8 @@ public:
     std::optional<OpenKind> OpeningKind() const { return current_ ? std::optional<OpenKind>(current_->kind) : std::nullopt; }
     // That room's page link, for sharing; empty when there is none.
     std::string RoomLink() const;
+    // That room as a report names it, while its bridge takes reports; none otherwise.
+    std::optional<netplay::reports::Room> ReportRoom() const;
     // The room being opened or in, as its card shows it; null when there is none.
     const netplay::publicrooms::Room* CurrentRoom() const { return current_ ? &current_->room : nullptr; }
     // The phase of the card for row `id`: Opening for pr-opening, Joining for the
@@ -192,12 +195,13 @@ private:
         bool widened = false;
     };
     // The room joined with an admission, kept while it is being opened and while
-    // the player is in it. `seen`: the session has left Idle for it.
+    // the player is in it. `seen`: the session has left Idle for it. `reports`:
+    // its bridge takes players' reports (Admission::reports).
     struct Current {
         std::string bridge, roomId;
         OpenKind kind = OpenKind::Join;
         netplay::publicrooms::Room room;
-        bool seen = false;
+        bool seen = false, reports = false;
         double at = 0;
     };
     void Begin(netplay::tournament::Command command);

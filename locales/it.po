@@ -10549,3 +10549,72 @@ msgstr "Quel nome di sala non è consentito. Scegline un altro."
 
 msgid "public.failure.moderation_unavailable"
 msgstr "Questo servizio di sale non supporta ancora la moderazione."
+
+msgid "report.action"
+msgstr "Segnala"
+
+msgid "report.action_detail"
+msgstr "Avvisa i moderatori di Ember su questo giocatore. La segnalazione non mostra il tuo nome."
+
+msgid "report.title"
+msgstr "Segnala {0}"
+
+msgid "report.reason.hate"
+msgstr "Linguaggio d'odio"
+
+msgid "report.reason.harassment"
+msgstr "Molestie"
+
+msgid "report.reason.name"
+msgstr "Nome offensivo"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Imbrogli"
+
+msgid "report.reason.other"
+msgstr "Altro"
+
+msgid "report.reason_detail"
+msgstr "Ti verrà chiesta conferma prima dell'invio."
+
+msgid "report.confirm.hate"
+msgstr "Segnalare {0} per linguaggio d'odio?"
+
+msgid "report.confirm.harassment"
+msgstr "Segnalare {0} per molestie?"
+
+msgid "report.confirm.name"
+msgstr "Segnalare {0} per un nome offensivo?"
+
+msgid "report.confirm.spam"
+msgstr "Segnalare {0} per spam?"
+
+msgid "report.confirm.cheating"
+msgstr "Segnalare {0} per imbrogli?"
+
+msgid "report.confirm.other"
+msgstr "Segnalare {0} per un altro motivo?"
+
+msgid "report.back_detail"
+msgstr "Torna alla pagina del giocatore senza segnalare."
+
+msgid "report.sending"
+msgstr "Invio della segnalazione..."
+
+msgid "report.sent"
+msgstr "Segnalato. I moderatori di Ember se ne occuperanno."
+
+msgid "report.already"
+msgstr "Già segnalato."
+
+msgid "report.not_together"
+msgstr "Puoi segnalare un giocatore con cui hai condiviso una sala pubblica nelle ultime due ore."
+
+msgid "report.limited"
+msgstr "Hai inviato il numero massimo di segnalazioni consentite per oggi."
+
+msgid "report.failed"
+msgstr "Impossibile inviare la segnalazione. Riprova più tardi."

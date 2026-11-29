@@ -10549,3 +10549,72 @@ msgstr "그 방 이름은 허용되지 않습니다. 다른 이름을 선택하�
 
 msgid "public.failure.moderation_unavailable"
 msgstr "이 방 서비스는 아직 모더레이션을 지원하지 않습니다."
+
+msgid "report.action"
+msgstr "신고"
+
+msgid "report.action_detail"
+msgstr "이 플레이어를 Ember 관리자에게 알립니다. 신고에는 귀하의 이름이 표시되지 않습니다."
+
+msgid "report.title"
+msgstr "{0} 님 신고"
+
+msgid "report.reason.hate"
+msgstr "혐오 표현"
+
+msgid "report.reason.harassment"
+msgstr "괴롭힘"
+
+msgid "report.reason.name"
+msgstr "불쾌한 이름"
+
+msgid "report.reason.spam"
+msgstr "스팸"
+
+msgid "report.reason.cheating"
+msgstr "부정행위"
+
+msgid "report.reason.other"
+msgstr "기타"
+
+msgid "report.reason_detail"
+msgstr "보내기 전에 한 번 더 확인합니다."
+
+msgid "report.confirm.hate"
+msgstr "{0} 님을 혐오 표현으로 신고할까요?"
+
+msgid "report.confirm.harassment"
+msgstr "{0} 님을 괴롭힘으로 신고할까요?"
+
+msgid "report.confirm.name"
+msgstr "{0} 님을 불쾌한 이름으로 신고할까요?"
+
+msgid "report.confirm.spam"
+msgstr "{0} 님을 스팸으로 신고할까요?"
+
+msgid "report.confirm.cheating"
+msgstr "{0} 님을 부정행위로 신고할까요?"
+
+msgid "report.confirm.other"
+msgstr "{0} 님을 기타 사유로 신고할까요?"
+
+msgid "report.back_detail"
+msgstr "신고하지 않고 플레이어 페이지로 돌아갑니다."
+
+msgid "report.sending"
+msgstr "신고를 보내는 중..."
+
+msgid "report.sent"
+msgstr "신고했습니다. Ember 관리자가 확인합니다."
+
+msgid "report.already"
+msgstr "이미 신고했습니다."
+
+msgid "report.not_together"
+msgstr "지난 2시간 안에 같은 공개 방에 있었던 플레이어만 신고할 수 있습니다."
+
+msgid "report.limited"
+msgstr "오늘 보낼 수 있는 신고 수를 모두 사용했습니다."
+
+msgid "report.failed"
+msgstr "신고를 보내지 못했습니다. 나중에 다시 시도하세요."

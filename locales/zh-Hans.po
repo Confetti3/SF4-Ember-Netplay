@@ -10549,3 +10549,72 @@ msgstr "该房间名称不允许。请选择另一个。"
 
 msgid "public.failure.moderation_unavailable"
 msgstr "此房间服务尚不支持审核。"
+
+msgid "report.action"
+msgstr "举报"
+
+msgid "report.action_detail"
+msgstr "向 Ember 的管理员举报此玩家。举报不会显示您的名称。"
+
+msgid "report.title"
+msgstr "举报 {0}"
+
+msgid "report.reason.hate"
+msgstr "仇恨言论"
+
+msgid "report.reason.harassment"
+msgstr "骚扰"
+
+msgid "report.reason.name"
+msgstr "不当名称"
+
+msgid "report.reason.spam"
+msgstr "垃圾信息"
+
+msgid "report.reason.cheating"
+msgstr "作弊"
+
+msgid "report.reason.other"
+msgstr "其他"
+
+msgid "report.reason_detail"
+msgstr "发送前会再确认一次。"
+
+msgid "report.confirm.hate"
+msgstr "以仇恨言论为由举报 {0}？"
+
+msgid "report.confirm.harassment"
+msgstr "以骚扰为由举报 {0}？"
+
+msgid "report.confirm.name"
+msgstr "以不当名称为由举报 {0}？"
+
+msgid "report.confirm.spam"
+msgstr "以垃圾信息为由举报 {0}？"
+
+msgid "report.confirm.cheating"
+msgstr "以作弊为由举报 {0}？"
+
+msgid "report.confirm.other"
+msgstr "以其他理由举报 {0}？"
+
+msgid "report.back_detail"
+msgstr "不举报并返回玩家页面。"
+
+msgid "report.sending"
+msgstr "正在发送举报..."
+
+msgid "report.sent"
+msgstr "已举报。Ember 的管理员会进行查看。"
+
+msgid "report.already"
+msgstr "已举报过。"
+
+msgid "report.not_together"
+msgstr "只能举报过去两小时内与您同在一个公开房间的玩家。"
+
+msgid "report.limited"
+msgstr "您今天发送的举报已达上限。"
+
+msgid "report.failed"
+msgstr "举报未能发送。请稍后再试。"

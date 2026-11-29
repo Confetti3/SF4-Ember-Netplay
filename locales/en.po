@@ -10163,3 +10163,72 @@ msgstr "That room name is not allowed. Choose another one."
 
 msgid "public.failure.moderation_unavailable"
 msgstr "This room service does not support moderation yet."
+
+msgid "report.action"
+msgstr "Report"
+
+msgid "report.action_detail"
+msgstr "Tell Ember's moderators about this player. The report does not show your name."
+
+msgid "report.title"
+msgstr "Report {0}"
+
+msgid "report.reason.hate"
+msgstr "Hate speech"
+
+msgid "report.reason.harassment"
+msgstr "Harassment"
+
+msgid "report.reason.name"
+msgstr "Offensive name"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Cheating"
+
+msgid "report.reason.other"
+msgstr "Something else"
+
+msgid "report.reason_detail"
+msgstr "You are asked once more before the report is sent."
+
+msgid "report.confirm.hate"
+msgstr "Report {0} for hate speech?"
+
+msgid "report.confirm.harassment"
+msgstr "Report {0} for harassment?"
+
+msgid "report.confirm.name"
+msgstr "Report {0} for an offensive name?"
+
+msgid "report.confirm.spam"
+msgstr "Report {0} for spam?"
+
+msgid "report.confirm.cheating"
+msgstr "Report {0} for cheating?"
+
+msgid "report.confirm.other"
+msgstr "Report {0} for something else?"
+
+msgid "report.back_detail"
+msgstr "Return to the player's page without reporting."
+
+msgid "report.sending"
+msgstr "Sending the report..."
+
+msgid "report.sent"
+msgstr "Reported. Ember's moderators will look into it."
+
+msgid "report.already"
+msgstr "Already reported."
+
+msgid "report.not_together"
+msgstr "You can report a player you shared a public room with in the last two hours."
+
+msgid "report.limited"
+msgstr "You have sent the most reports allowed today."
+
+msgid "report.failed"
+msgstr "The report could not be sent. Try again later."

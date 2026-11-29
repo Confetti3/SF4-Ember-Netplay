@@ -343,6 +343,8 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
   OpenPlayer(opening.key,opening.known);
   return;
  }
+ // Report is a page of its own too (ApplicationShell__Report.cxx).
+ if(a.id=="report-player"){OpenReport(v);return;}
  // Add friend, Accept request and Block name the member by the token their ticket carried and their room name.
  if(a.id=="friend-request"||a.id=="friend-block"){
   const auto* m=room::FindMember(v.room,selectedMember_);

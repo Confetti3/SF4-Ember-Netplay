@@ -24,7 +24,7 @@ inline const char* MenuScreenName(const std::string& screen) {
         {"linked-accounts",loc::T("screen.linked_accounts")},{"tournament-matches",loc::T("screen.tournament_matches")},{"tournament-desk",loc::T("screen.tournament_desk")},{"desk-event",loc::T("desk.view.queue")},{"desk-set",loc::T("tournament.match")},{"desk-draft",loc::T("desk.draft.new")},{"discord-connect",loc::T("screen.connect_discord")},
         {"assignment",loc::T("screen.assignment")},{"create",loc::T("online.create")},{"join",loc::T("online.join")},
         {"room",loc::T("screen.room")},{"room-table",loc::T("screen.table")},
-        {"room-members",loc::T("screen.members")},{"room-member",loc::T("screen.member")},{"room-chat",loc::T("screen.chat")},
+        {"room-members",loc::T("screen.members")},{"room-member",loc::T("screen.member")},{"room-report",loc::T("report.action")},{"room-chat",loc::T("screen.chat")},
         {"room-admin",loc::T("screen.room_settings")},
         {"card-pins",loc::T("card.pins_row")},{"card-looking",loc::T("card.looking_row")},
         {"stage",loc::T("selection.stage")},{"options",loc::T("selection.additional_options")},

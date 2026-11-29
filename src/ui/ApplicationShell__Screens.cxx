@@ -496,8 +496,8 @@ public:
 };
 
 const ScreenPanel* ApplicationShell::ScreenOf(const std::string& screen) {
-    // No two panels own a screen, so the order they are asked in decides nothing, except that a member's page is asked
-    // before the room's panel, which owns every screen whose name begins with "room".
+    // No two panels own a screen, so the order they are asked in decides nothing, except that a member's page and its
+    // Report page are asked before the room's panel, which owns every screen whose name begins with "room".
     static const PublicRoomsScreens publicRooms{};
     static const RankingsScreens rankings{};
     static const ProfileScreens profile{};
@@ -507,7 +507,7 @@ const ScreenPanel* ApplicationShell::ScreenOf(const std::string& screen) {
     static const PlayerScreens player{};
     static const IdentityScreens identity{};
     static const ScreenPanel* const owners[] = {&publicRooms, &rankings, &profile, &friends, &replays, &archive, &player, &identity, &SettingsOwner(), &OnlineOwner(),
-        &WelcomeOwner(), &NewsOwner(), &AwardsOwner(), &NotificationsOwner(), &RoomMemberOwner(), &RoomOwner()};
+        &WelcomeOwner(), &NewsOwner(), &AwardsOwner(), &NotificationsOwner(), &RoomReportOwner(), &RoomMemberOwner(), &RoomOwner()};
     for (const ScreenPanel* owner : owners)
         if (owner->Owns(screen)) return owner;
     return nullptr;
