@@ -189,3 +189,24 @@ test("renderFile offers no case buttons where cases are off, and disables change
   assert.equal(changes.length, 5);
   assert.ok(changes.every((change) => change.disabled));
 });
+
+test("the file offers Close room for the player's open room, and says what a mute does", () => {
+  const { calls, $ } = page(() => new Promise(() => {}));
+  const room = { room_id: "0123456789abcdef0123456789abcdef", name: "Casuals", creator: "emb1qxyz", members: 3, created_at: 1764300000 };
+  mod.renderFile({ ...FILE, room }, null);
+  const view = $("mod-player");
+  assert.ok(view.children.every((child) => child instanceof FakeNode));
+  assert.match(text(view), /Open room: Casuals/);
+  assert.match(text(view), new RegExp(mod.MUTE_NOTE));
+  const [close] = button(view, "Close room");
+  assert.equal(close.disabled, false);
+  close.click();
+  const dialog = $("mod-dialog");
+  assert.equal(dialog.open, true);
+  findAll(dialog, (node) => node.tag === "textarea")[0].value = "Hateful room name";
+  button(dialog, "Confirm")[0].click();
+  assert.deepEqual(calls[0].slice(0, 3), ["POST", "/v1/moderation/rooms/" + room.room_id + "/close", { reason: "Hateful room name" }]);
+
+  mod.renderFile(FILE, null);
+  assert.equal(button($("mod-player"), "Close room").length, 0);
+});

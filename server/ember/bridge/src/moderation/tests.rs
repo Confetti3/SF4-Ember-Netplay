@@ -110,7 +110,7 @@ async fn a_case_in_force_lands_on_a_discord_account_connected_later() {
         tx.execute("DELETE FROM discord_accounts", [])?;
         player(tx, "second", Some(OLD_DISCORD));
         assert_eq!(standing(tx, "second", later)?.barred.unwrap().case, ban);
-        let cases: Vec<u64> = file(tx, "second", later)?
+        let cases: Vec<u64> = file(tx, "second", None, later)?
             .cases
             .iter()
             .map(|case| case.case)

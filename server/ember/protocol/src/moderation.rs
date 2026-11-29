@@ -260,6 +260,10 @@ pub struct PlayerFile {
     pub standing: Standing,
     /// Every case on any of the player's identifiers, newest first.
     pub cases: Vec<CaseRecord>,
+    /// The public room the player created that is open now, which a
+    /// moderator may close: a case does not reach into a room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub room: Option<ModeratedRoom>,
 }
 
 /// The refusal reason (`details.reason`) of `POST lift_path`, answered 409,

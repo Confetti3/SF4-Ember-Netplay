@@ -8,8 +8,8 @@ use common::{
     public_rooms::open_room,
 };
 use ember_protocol::moderation::{
-    ALREADY_LIFTED, Kind, LOG_PAGE, LOG_PATH, Logged, ModerationLog, close_path, lift_path,
-    player_path,
+    ALREADY_LIFTED, Kind, LOG_PAGE, LOG_PATH, Logged, ModerationLog, PlayerFile, close_path,
+    lift_path, player_path,
 };
 use reqwest::StatusCode;
 use serde_json::json;
@@ -348,4 +348,35 @@ async fn the_moderation_log_is_read_a_page_at_a_time() {
         .collect();
     cases.reverse();
     assert_eq!(read, cases);
+}
+
+// A player's file shows the public room they created that is open now, for
+// a moderator to close; a case alone leaves it open.
+#[tokio::test]
+async fn a_players_file_shows_the_public_room_they_have_open() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let host_id = host.id().as_str().to_owned();
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let (_, file) = desk.get(&bridge, &player_path(&host_id)).await;
+    assert_eq!(file.get("room"), None, "{file}");
+
+    let room_id = open_room(&bridge, &host, "198.51.100.3", 4).await;
+    let (status, _) = desk.open_case(&bridge, case("ban", &host_id, None)).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (_, file) = desk.get(&bridge, &player_path(&host_id)).await;
+    let file: PlayerFile = serde_json::from_value(file).unwrap();
+    let room = file.room.unwrap();
+    assert_eq!(
+        (room.room_id.as_str(), room.name.as_str()),
+        (room_id.as_str(), "Friendly matches")
+    );
+    assert_eq!(room.creator, host_id);
+
+    let closing = json!({ "reason": "Hateful room name" });
+    let (status, _) = desk.post(&bridge, &close_path(&room_id), closing).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (_, file) = desk.get(&bridge, &player_path(&host_id)).await;
+    assert_eq!(file.get("room"), None, "{file}");
 }

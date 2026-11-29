@@ -172,7 +172,6 @@ async function loadRooms() {
   const now = Math.floor(Date.now() / 1000);
   const box = $("mod-rooms");
   fill(box, rooms.length ? rooms.map((room) => {
-    const owner = room.host_name ? room.host_name + " (" + room.creator + ")" : room.creator;
     return el("div", { class: "card-row mod-room" },
       el("div", {},
         el("div", { class: "name" }, room.name),
@@ -181,10 +180,22 @@ async function loadRooms() {
         el("div", { class: "small" }, room.members + " in room · opened " + ago(room.created_at, now))),
       el("div", { class: "mod-room-actions" },
         el("button", { type: "button", class: "wd-btn", onclick: () => lookUp(room.creator, room.room_id) }, "Look up owner"),
-        el("button", { type: "button", class: "wd-btn danger", disabled: !canChange(),
-          onclick: () => askReason("Close room " + room.name + " (owner " + owner + ")", "Why it is closed (moderators only)", (reason) => api("POST", "/v1/moderation/rooms/" + encodeURIComponent(room.room_id) + "/close", { reason }).then(() => { toast("Room closed.", true); loadRooms(); lookUp(room.creator, room.room_id); })) }, "Close room")));
+        closeButton(room)));
   }) : [el("p", { class: "note" }, "No public rooms are open.")]);
 }
+
+/** The Close room button for `room` (a `ModeratedRoom`): it asks why, closes
+ * the room, and shows the rooms and its owner's file again. */
+function closeButton(room) {
+  const owner = room.host_name ? room.host_name + " (" + room.creator + ")" : room.creator;
+  const close = (reason) => api("POST", "/v1/moderation/rooms/" + encodeURIComponent(room.room_id) + "/close", { reason })
+    .then(() => { toast("Room closed.", true); loadRooms(); lookUp(room.creator, room.room_id); });
+  return el("button", { type: "button", class: "wd-btn danger", disabled: !canChange(),
+    onclick: () => askReason("Close room " + room.name + " (owner " + owner + ")", "Why it is closed (moderators only)", close) }, "Close room");
+}
+
+/** What a mute does today, said wherever one is offered. */
+const MUTE_NOTE = "Mute blocks creating rooms; chat is not muted yet.";
 
 async function lookUp(emberId, roomId) {
   emberId = (emberId || "").trim();
@@ -223,11 +234,19 @@ function renderFile(file, roomId) {
       el("h2", { class: "wd-h" }, file.ember_id),
       el("div", { class: "small" }, "Discord " + (file.discord || "No Discord account connected")),
       ...standingLines(file.standing || {}).map((line) => el("p", {}, line)),
-      casesTakeEffect()
-        ? el("div", { class: "wd-row" }, KINDS.map(([kind, label]) =>
+      file.room
+        ? el("div", { class: "card-row mod-room" },
+          el("div", {},
+            el("div", {}, "Open room: ", el("b", {}, file.room.name)),
+            el("div", { class: "small" }, file.room.members + " in room · a case does not close it")),
+          el("div", { class: "mod-room-actions" }, closeButton(file.room)))
+        : null,
+      ...(casesTakeEffect()
+        ? [el("div", { class: "wd-row" }, KINDS.map(([kind, label]) =>
           el("button", { type: "button", class: "wd-btn" + (kind === "ban" ? " danger" : ""), disabled: !canChange(),
-            onclick: () => openCase(file.ember_id, kind, roomId) }, label)))
-        : el("p", { class: "note" }, "Cases are off on this bridge: its public rooms let every player in. You can still close rooms.")),
+            onclick: () => openCase(file.ember_id, kind, roomId) }, label))),
+        el("p", { class: "small" }, MUTE_NOTE)]
+        : [el("p", { class: "note" }, "Cases are off on this bridge: its public rooms let every player in. You can still close rooms.")])),
     el("h3", { class: "wd-h" }, "Cases"),
     // `fill` flattens one level: the rows go in as children, not as a list.
     ...((file.cases && file.cases.length)
@@ -288,6 +307,7 @@ function openCase(emberId, kind, roomId) {
     duration = el("select", { class: "wd-input" }, choices.map(([seconds, label]) => el("option", { value: String(seconds) }, label)));
     fields.push(el("label", { class: "wd-field" }, "How long", duration));
   }
+  if (kind === "mute") fields.push(el("p", { class: "note" }, MUTE_NOTE));
   if (roomId) fields.push(el("div", { class: "small" }, "In room " + roomId));
   fields.push(error);
   // One key for everything this dialog sends: the bridge answers a repeat
@@ -352,5 +372,5 @@ function wireModeration() {
 
 // Node's test runner loads this file too (desk/test); a browser has no module.
 if (typeof module !== "undefined") {
-  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile, span, logLine, alreadyLifted, liftCase, loadLog };
+  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile, span, logLine, alreadyLifted, liftCase, loadLog, MUTE_NOTE };
 }

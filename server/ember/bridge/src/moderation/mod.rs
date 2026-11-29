@@ -12,7 +12,8 @@ use ember_protocol::{
     discord,
     moderation::{
         ALREADY_LIFTED, CONDUCT_VERSION, Case, CaseRecord, CasesFollow, Kind, Lifted,
-        MAX_DURATION_SECS, MIN_DURATION_SECS, OpenCase, PlayerFile, ReasonCode, Standing,
+        MAX_DURATION_SECS, MIN_DURATION_SECS, ModeratedRoom, OpenCase, PlayerFile, ReasonCode,
+        Standing,
     },
     play::is_hex,
     rooms::{CONDUCT_REQUIRED, DISCORD_REQUIRED, DISCORD_TOO_NEW, SANCTIONED, WARNING_PENDING},
@@ -357,8 +358,14 @@ fn known(tx: &Transaction<'_>, ember_id: &str) -> Result<()> {
     }
 }
 
-/// What moderators know of `ember_id`.
-pub fn file(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<PlayerFile> {
+/// What moderators know of `ember_id`, with the public room they have open
+/// now (`room`).
+pub fn file(
+    tx: &Transaction<'_>,
+    ember_id: &str,
+    room: Option<ModeratedRoom>,
+    now: u64,
+) -> Result<PlayerFile> {
     known(tx, ember_id)?;
     let mut statement = tx.prepare_cached(&format!(
         "{MINE} SELECT id, kind, reason_code, reason, note, room_id, issued_by, issued_at,
@@ -393,6 +400,7 @@ pub fn file(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<PlayerFile
         discord: discord_of(tx, ember_id)?,
         standing: standing(tx, ember_id, now)?,
         cases,
+        room,
     })
 }
 

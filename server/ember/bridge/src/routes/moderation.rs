@@ -198,7 +198,10 @@ pub async fn player(
     let now = state.now();
     let file = state
         .db
-        .read(move |tx| moderation::file(tx, &ember_id, now))
+        .read(move |tx| {
+            let room = rooms::opened_by(tx, &ember_id)?;
+            moderation::file(tx, &ember_id, room, now)
+        })
         .await?;
     Ok(ok(&file))
 }
