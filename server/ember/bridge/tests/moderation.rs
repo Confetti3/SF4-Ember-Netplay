@@ -243,3 +243,33 @@ async fn a_double_click_opens_one_case() {
     assert_eq!(status, StatusCode::CREATED);
     assert_ne!(second["case"], first["case"]);
 }
+
+// A case names a room by its 32 hex characters, and only one the bridge has:
+// a room closed since still counts.
+#[tokio::test]
+async fn a_case_names_only_a_real_room() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let room_id = open_room(&bridge, &host, "198.51.100.3", 4).await;
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let warning = |room_id: &str| {
+        json!({ "kind": "warning", "ember_id": host.id().as_str(), "reason_code": "name",
+                "reason": "Hateful room name", "room_id": room_id })
+    };
+    for unknown in [
+        "nope",
+        "0123456789abcdef0123456789ABCDEF",
+        "0123456789abcdef0123456789abcdef",
+    ] {
+        let (status, refused) = desk.open_case(&bridge, warning(unknown)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{unknown}: {refused}");
+    }
+    let closing = json!({ "reason": "Hateful room name" });
+    let (status, _) = desk.post(&bridge, &close_path(&room_id), closing).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, opened) = desk.open_case(&bridge, warning(&room_id)).await;
+    assert_eq!(status, StatusCode::CREATED, "{opened}");
+    let (_, file) = desk.get(&bridge, &player_path(host.id().as_str())).await;
+    assert_eq!(file["cases"][0]["room_id"], room_id.as_str());
+}

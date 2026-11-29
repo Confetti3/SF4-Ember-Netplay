@@ -14,6 +14,7 @@ use ember_protocol::{
         CONDUCT_VERSION, Case, CaseRecord, Kind, Lifted, MAX_DURATION_SECS, MIN_DURATION_SECS,
         OpenCase, PlayerFile, ReasonCode, Standing,
     },
+    play::is_hex,
     rooms::{CONDUCT_REQUIRED, DISCORD_REQUIRED, DISCORD_TOO_NEW, SANCTIONED, WARNING_PENDING},
 };
 use rusqlite::{OptionalExtension, Transaction, params};
@@ -241,15 +242,42 @@ fn check(case: &OpenCase) -> Result<()> {
             "A duration is one minute to one year; leave it out for a permanent ban.",
         ));
     }
+    if case
+        .room_id
+        .as_deref()
+        .is_some_and(|room_id| !is_hex(room_id, ROOM_ID_HEX))
+    {
+        return Err(ApiFailure::invalid("A room ID is 32 hex characters."));
+    }
     Ok(())
 }
 
+/// A room ID's length in hex characters (`rooms::create`).
+const ROOM_ID_HEX: usize = 32;
+
+/// The room a case names must be one the bridge has, open or closed.
+fn room_known(tx: &Transaction<'_>, room_id: &str) -> Result<()> {
+    let known: bool = tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM rooms WHERE room_id = ?1)",
+        [room_id],
+        |row| row.get(0),
+    )?;
+    if known {
+        Ok(())
+    } else {
+        Err(ApiFailure::invalid("That room is not one this bridge has."))
+    }
+}
+
 /// Opens `case` on its player's Ember ID and Discord account for moderator
-/// `by` (their Discord user ID) and answers its number. The Ember ID must be
-/// one the bridge knows.
+/// `by` (their Discord user ID) and answers its number. The Ember ID, and the
+/// room when it names one, must be ones the bridge knows.
 pub fn open(tx: &Transaction<'_>, case: &OpenCase, by: &str, now: u64) -> Result<u64> {
     check(case)?;
     known(tx, &case.ember_id)?;
+    if let Some(room_id) = &case.room_id {
+        room_known(tx, room_id)?;
+    }
     tx.execute(
         "INSERT INTO sanctions (kind, ember_id, reason_code, reason, note, room_id, issued_by, issued_at,
              expires_at)
