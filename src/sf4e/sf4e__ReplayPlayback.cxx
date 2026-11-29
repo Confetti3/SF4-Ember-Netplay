@@ -46,8 +46,7 @@ transport::CommandQueue s_queue;
 transport::Transport s_transport;
 transport::View s_view;
 transport::AdvanceGate s_meterGate;
-transport::PadControls s_pad;
-transport::TakeoverPad s_takeoverPad;
+transport::ReplayPad s_pad;
 bool s_padActive = false, s_deviceKnown = false;
 // F5 turns the replay's own meter choice the other way.
 bool s_meterFlipped = false;
@@ -412,11 +411,9 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 		Command commands[transport::kMostPadCommands];
 		// Under the game's pause menu the pad asks for nothing, so no press
 		// made there waits to act once the menu closes. While the player has a
-		// fighter its buttons are the fighter's, all but Back (TakeoverPad);
-		// one of the two acts at a time.
-		const bool paused = battlePause.Paused(), taking = sf4e::replaytakeover::GetPhase() != sf4e::takeover::Phase::Off;
-		int count = s_pad.Sample(physical, commands, paused || taking);
-		count += s_takeoverPad.Sample(physical, GetTickCount64() / 1000.0, paused || !taking, commands + count);
+		// fighter its buttons are the fighter's, all but Back (ReplayPad).
+		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase());
+		const int count = s_pad.Sample(physical, GetTickCount64() / 1000.0, mode, commands);
 		for (int i = 0; i < count; i++) Submit(commands[i], Device::Pad, s_view.session);
 	}
 

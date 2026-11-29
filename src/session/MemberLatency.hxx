@@ -18,6 +18,10 @@ namespace sf4e { namespace session {
 
 struct MemberLatency {
 	enum class State { Measuring, Value, Unavailable };
+	// Why an entry is unavailable, as the helper names it: unreachable, refused,
+	// in_match, no_latency_route or room_unavailable. Other is a name this build
+	// does not know; None is an entry that is not unavailable.
+	enum class Reason { None, Unreachable, Refused, InMatch, NoRoute, RoomUnavailable, Other };
 	// The member's process incarnation the entry was measured for.
 	std::uint64_t incarnation = 0;
 	State state = State::Measuring;
@@ -25,14 +29,24 @@ struct MemberLatency {
 	unsigned rttMs = 0;
 	// Whether a value was measured through a relay rather than directly.
 	bool relay = false;
-	// Why it is unavailable: unreachable, refused, in_match, no_latency_route or room_unavailable.
-	std::string reason;
+	Reason reason = Reason::None;
 	bool operator==(const MemberLatency& other) const {
 		return incarnation == other.incarnation && state == other.state && rttMs == other.rttMs && relay == other.relay && reason == other.reason;
 	}
 	bool operator!=(const MemberLatency& other) const { return !(*this == other); }
 };
 using MemberLatencyTable = std::map<room::MemberId, MemberLatency>;
+
+// The reason an unavailable row names, as the helper writes it.
+inline MemberLatency::Reason UnavailableReason(const std::string& name) {
+	using Reason = MemberLatency::Reason;
+	if (name == "unreachable") return Reason::Unreachable;
+	if (name == "refused") return Reason::Refused;
+	if (name == "in_match") return Reason::InMatch;
+	if (name == "no_latency_route") return Reason::NoRoute;
+	if (name == "room_unavailable") return Reason::RoomUnavailable;
+	return Reason::Other;
+}
 
 // `table`'s entry for `member`, none when it has none or measured another
 // incarnation of them.
@@ -92,7 +106,7 @@ inline PingPending PendingPing(const MemberLatencyTable& table, const KnownPings
 		const auto* latency = CurrentLatency(table, *member);
 		if (latency && latency->state == MemberLatency::State::Measuring) return PingPending::Measuring;
 		// The helper names every member room_unavailable while this PC is in a game.
-		const bool measuresNobody = !latency || (latency->state == MemberLatency::State::Unavailable && latency->reason == "room_unavailable");
+		const bool measuresNobody = !latency || (latency->state == MemberLatency::State::Unavailable && latency->reason == MemberLatency::Reason::RoomUnavailable);
 		if (localInGame && measuresNobody && !room::InGame(room, opponent)) pending = PingPending::AfterGame;
 	}
 	return pending;
@@ -157,7 +171,7 @@ public:
 					entry.relay = route == "relay";
 				} else if (state == "unavailable") {
 					entry.state = MemberLatency::State::Unavailable;
-					entry.reason = row.at("reason").get<std::string>();
+					entry.reason = UnavailableReason(row.at("reason").get<std::string>());
 				} else if (state != "measuring") return false;
 				const auto member = row.at("member").get<room::MemberId>();
 				if (!member || !table.emplace(member, std::move(entry)).second) return false;

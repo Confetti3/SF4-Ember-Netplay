@@ -46,6 +46,7 @@ struct PingDecision {
 // none or it lapsed. A check is the match's path itself, so it wins.
 inline PingDecision DecidePing(const session::MemberLatency* latency, const std::optional<CheckedPing>& checked) {
 	using Kind = PingDecision::Kind;
+	using Reason = session::MemberLatency::Reason;
 	if (checked && checked->medianMs) return {checked->relay ? Kind::CheckedRelay : Kind::CheckedDirect, checked->medianMs, checked->jitterMs, true};
 	if (!latency) return {};
 	switch (latency->state) {
@@ -55,8 +56,8 @@ inline PingDecision DecidePing(const session::MemberLatency* latency, const std:
 	case session::MemberLatency::State::Measuring:
 		return {Kind::Pending};
 	case session::MemberLatency::State::Unavailable:
-		if (latency->reason == "in_match") return {Kind::InMatch};
-		if (latency->reason == "unreachable" || latency->reason == "refused") return {Kind::Unreachable};
+		if (latency->reason == Reason::InMatch) return {Kind::InMatch};
+		if (latency->reason == Reason::Unreachable || latency->reason == Reason::Refused) return {Kind::Unreachable};
 		break;
 	}
 	return {};

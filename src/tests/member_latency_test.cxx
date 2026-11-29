@@ -8,6 +8,7 @@
 #include <array>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "test_support.hxx"
@@ -44,7 +45,8 @@ void TestSubscription() {
 	CHECK(table.size() == 3);
 	CHECK(table.at(2).state == session::MemberLatency::State::Value && table.at(2).rttMs == 62 && table.at(2).relay && table.at(2).incarnation == 22);
 	CHECK(table.at(3).state == session::MemberLatency::State::Measuring);
-	CHECK(table.at(4).state == session::MemberLatency::State::Unavailable && table.at(4).reason == "in_match");
+	CHECK(table.at(4).state == session::MemberLatency::State::Unavailable && table.at(4).reason == session::MemberLatency::Reason::InMatch);
+	CHECK(table.at(2).reason == session::MemberLatency::Reason::None && table.at(3).reason == session::MemberLatency::Reason::None);
 	const auto kept = table;
 	// A stale view, epoch or room, a malformed table and one too long are dropped.
 	CHECK(!subscription.Read(Table(1, kRoom, 1, json::array()), 1, kRoom));
@@ -74,6 +76,25 @@ void TestSubscription() {
 	CHECK(subscription.Due(2, kRoom, 5001) == 4 && subscription.Active() == 0);
 	subscription.Sent(4, 2, kRoom, 5001);
 	CHECK(subscription.Due(2, kOtherRoom, 5002) == 5 && subscription.Active() == 0);
+}
+
+// Each reason the helper names an unavailable row by is read once into its
+// own value; a name this build does not know is Other, never one of them.
+void TestReasons() {
+	using Reason = session::MemberLatency::Reason;
+	const std::vector<std::pair<const char*, Reason>> names{{"unreachable", Reason::Unreachable}, {"refused", Reason::Refused},
+		{"in_match", Reason::InMatch}, {"no_latency_route", Reason::NoRoute}, {"room_unavailable", Reason::RoomUnavailable},
+		{"room_unavailable ", Reason::Other}, {"", Reason::Other}};
+	json rows = json::array();
+	for (std::size_t i = 0; i < names.size(); ++i)
+		rows.push_back({{"member", i + 2}, {"incarnation", 7}, {"state", "unavailable"}, {"reason", names[i].first}});
+	session::LatencySubscription subscription;
+	const auto view = subscription.Due(1, kRoom, 1000);
+	subscription.Sent(view, 1, kRoom, 1000);
+	CHECK(subscription.Read(Table(1, kRoom, view, rows), 1, kRoom));
+	CHECK(subscription.Table().size() == names.size());
+	for (std::size_t i = 0; i < names.size(); ++i)
+		CHECK(subscription.Table().at(static_cast<room::MemberId>(i + 2)).reason == names[i].second);
 }
 
 // The latency_watch commands the room sent: `count` of them, waiting a moment
@@ -281,7 +302,7 @@ void TestPendingWhileWatching() {
 	room.tables[1].queue.clear(); room.tables[1].spectators = {1};
 
 	session::MemberLatencyTable table;
-	const auto unavailable = [](std::uint64_t incarnation, const char* reason) {
+	const auto unavailable = [](std::uint64_t incarnation, session::MemberLatency::Reason reason) {
 		session::MemberLatency latency;
 		latency.incarnation = incarnation; latency.state = session::MemberLatency::State::Unavailable; latency.reason = reason;
 		return latency;
@@ -292,7 +313,7 @@ void TestPendingWhileWatching() {
 	// No table at all (the board closed while watching), then every member
 	// room_unavailable, as the helper names them while this PC is in a game.
 	for (int rows = 0; rows < 2; ++rows) {
-		if (rows) for (const room::MemberId id : {2, 3, 4, 5}) table[id] = unavailable(id * 11, "room_unavailable");
+		if (rows) for (const room::MemberId id : {2, 3, 4, 5}) table[id] = unavailable(id * 11, session::MemberLatency::Reason::RoomUnavailable);
 		CHECK(pending({}, {2}, true) == session::PingPending::AfterGame);
 		CHECK(pending({}, {3, 4}, true) == session::PingPending::None);
 		CHECK(pending({{2, {22, 40}}}, {2, 3, 4}, true) == session::PingPending::None);
@@ -302,9 +323,12 @@ void TestPendingWhileWatching() {
 		CHECK(pending({}, {2}, false) == session::PingPending::None);
 	}
 	// A member the helper cannot reach, or in a game by its roster, holds nothing.
-	table[2] = unavailable(22, "unreachable");
+	table[2] = unavailable(22, session::MemberLatency::Reason::Unreachable);
 	CHECK(pending({}, {2}, true) == session::PingPending::None);
-	table[2] = unavailable(22, "in_match");
+	table[2] = unavailable(22, session::MemberLatency::Reason::InMatch);
+	CHECK(pending({}, {2}, true) == session::PingPending::None);
+	// A reason this build does not know is not room_unavailable: it holds nothing either.
+	table[2] = unavailable(22, session::MemberLatency::Reason::Other);
 	CHECK(pending({}, {2}, true) == session::PingPending::None);
 }
 
@@ -409,6 +433,7 @@ int main() {
 	TestPendingWhileWatching();
 	TestWatchThenQueue();
 	TestSubscription();
+	TestReasons();
 	TestJoinWire();
 	TestIrohRoom();
 	TestPulse();

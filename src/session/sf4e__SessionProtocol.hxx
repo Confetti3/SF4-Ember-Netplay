@@ -120,6 +120,10 @@ namespace sf4e {
 			MT_SESSION_JOINREQ,
 			MT_SESSION_JOINREJ,
 
+			// The two-player lobby's messages, which nothing sends or handles any
+			// more. Their names stay known so that one from an older build is
+			// refused as unrecognized: a name not listed below reads as the first
+			// one listed, the hello.
 			MT_LOBBY_READY,
 			MT_LOBBY_ALLREADY,
 			MT_LOBBY_REPORTRESULTS,
@@ -286,30 +290,6 @@ namespace sf4e {
 			AdmissionRequest Admission(const std::string& peerAddress) const {
 				return {sidecarHash, username, peerAddress, port, Profile(), latency};
 			}
-		};
-
-		struct LobbyReady {
-			MessageType type = MT_LOBBY_READY;
-		};
-
-		struct LobbyAllReady {
-			MessageType type = MT_LOBBY_ALLREADY;
-		};
-
-		struct LobbyReportResults {
-			MessageType type = MT_LOBBY_REPORTRESULTS;
-			int32_t loserSide;
-		};
-
-
-		// Sent by the host (member 0) after joining its lobby, so that the
-		// lobby's battle settings reflect the host's launcher configuration
-		// rather than the server defaults.
-		struct LobbySetSettings {
-			MessageType type = MT_LOBBY_SETSETTINGS;
-			bool editionSelect = true;
-			int32_t roundCount = 3;
-			FixedPoint roundTime = { 0, 99 };
 		};
 
 		struct PreBattleSetEnv {
@@ -504,12 +484,6 @@ namespace sf4e {
 			value.latency = {};
 			if (latency != j.end()) latency->get_to(value.latency);
 		}
-
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(LobbyReady, type);
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(LobbyAllReady, type);
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(LobbyReportResults, type, loserSide);
-
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(LobbySetSettings, type, editionSelect, roundCount, roundTime);
 
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PreBattleSetChara, type, chara);
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PreBattleSetEnv, type, rngSeed);

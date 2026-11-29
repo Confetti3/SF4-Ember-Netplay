@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "../Dimps/Dimps__Pad.hxx"
 
 namespace sf4e {
@@ -15,6 +17,10 @@ namespace sf4e {
 		// (input::GatePad). Game thread; for the netplay log window.
 		struct WithheldUpdates { unsigned focus = 0, menu = 0, kept = 0, gesture = 0; };
 		WithheldUpdates TakeWithheldUpdates();
+
+		// What a side reads in one update when something other than its own pad
+		// decides it (System::OverrideFor): the game's mapped word and its raw one.
+		struct SideRead { unsigned mapped = 0, raw = 0; };
 
 		struct System : Dimps::Pad::System
 		{
@@ -32,9 +38,12 @@ namespace sf4e {
 
 			unsigned int GetButtons_RawOn(int pindex);
 			unsigned int GetButtons_MappedOn(int pindex);
-			// Both hooks above read through this: GGPO playback, then the
-			// training override, then a replay taken over, then the native pad.
+			// Both hooks above read through this: the side's override, else the native pad.
 			unsigned int ReadButtons(int pindex, bool raw);
+			// What a side reads instead of its native pad, the first that answers:
+			// GGPO playback, then the training override, then a replay taken over
+			// (sf4e__ReplayTakeover.hxx: ReadFor). None reads the native pad.
+			std::optional<SideRead> OverrideFor(int pindex);
 			// The native pad behind the menu capture.
 			unsigned int NativeButtons(int pindex, bool raw);
 		};
