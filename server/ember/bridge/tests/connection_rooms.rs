@@ -195,14 +195,14 @@ fn reason(body: &Json) -> &str {
 #[tokio::test]
 async fn only_a_connection_with_rooms_may_use_the_routes_and_players_are_unchanged() {
     let f = fixture().await;
-    let kate = &f.members[0];
-    let room = f.open(&f.provider, kate).await;
+    let player1 = &f.members[0];
+    let room = f.open(&f.provider, player1).await;
 
     // `mock-c` has no `rooms`; an organizer is no provider either.
     let without = f.bridge.provider("mock-c").await;
     let organizer = f.bridge.organizer("t1").await;
     for token in [&without, &organizer] {
-        let (status, body) = f.create(token, kate, "Room").await;
+        let (status, body) = f.create(token, player1, "Room").await;
         assert_eq!(
             (status, code(&body)),
             (StatusCode::FORBIDDEN, "forbidden"),
@@ -247,10 +247,10 @@ async fn only_a_connection_with_rooms_may_use_the_routes_and_players_are_unchang
 #[tokio::test]
 async fn a_room_for_a_linked_player_is_hosted_and_announced_to_its_connection_only() {
     let f = fixture().await;
-    let kate = &f.members[0];
-    let room = f.open(&f.provider, kate).await;
+    let player1 = &f.members[0];
+    let room = f.open(&f.provider, player1).await;
     assert_eq!(room.state, RoomState::Waiting);
-    assert_eq!(room.creator_ember_id.as_str(), kate.id());
+    assert_eq!(room.creator_ember_id.as_str(), player1.id());
     assert_eq!(
         room.join_url,
         format!(
@@ -271,7 +271,7 @@ async fn a_room_for_a_linked_player_is_hosted_and_announced_to_its_connection_on
         let fake = f.fake.lock().unwrap();
         let sent = &fake.created[0];
         assert_eq!(sent["room_id"], room.room.room_id.as_str());
-        assert_eq!(sent["creator"], kate.id());
+        assert_eq!(sent["creator"], player1.id());
         assert_eq!(sent["build_id"], BUILD);
         assert_eq!(sent["bridge_id"], f.bridge.bridge_id.as_str());
     }
@@ -298,13 +298,13 @@ async fn a_room_for_a_linked_player_is_hosted_and_announced_to_its_connection_on
 #[tokio::test]
 async fn creation_is_refused_for_players_not_linked_or_already_in_a_room() {
     let f = fixture().await;
-    let (kate, kim) = (&f.members[0], &f.members[2]);
+    let (player1, kim) = (&f.members[0], &f.members[2]);
 
     // Not linked on this connection: nobody, a player with a session, or one
     // linked on another connection, even under a participant that is real here.
     let stranger = Member {
         player: f.bridge.player(7),
-        participant: kate.participant.clone(),
+        participant: player1.participant.clone(),
     };
     for creator in [&f.zed, &stranger] {
         let (status, body) = f.create(&f.provider, creator, "Room").await;
@@ -328,8 +328,8 @@ async fn creation_is_refused_for_players_not_linked_or_already_in_a_room() {
 
     // An open room this connection made for the player: its ID comes back so
     // a bot can hand out the existing link.
-    let first = f.open(&f.provider, kate).await;
-    let (status, body) = f.create(&f.provider, kate, "Again").await;
+    let first = f.open(&f.provider, player1).await;
+    let (status, body) = f.create(&f.provider, player1, "Again").await;
     assert_eq!(
         (status, reason(&body)),
         (StatusCode::CONFLICT, "room_limit"),
@@ -534,10 +534,10 @@ async fn a_poll_that_changes_nothing_writes_nothing_and_says_nothing() {
 #[tokio::test]
 async fn a_connection_lists_and_reads_only_its_own_rooms() {
     let f = fixture().await;
-    let (kate, sam, kim) = (&f.members[0], &f.members[1], &f.members[2]);
-    let first = f.open(&f.provider, kate).await;
+    let (player1, player2, kim) = (&f.members[0], &f.members[1], &f.members[2]);
+    let first = f.open(&f.provider, player1).await;
     f.bridge.clock.advance(2);
-    let second = f.open(&f.provider, sam).await;
+    let second = f.open(&f.provider, player2).await;
     f.bridge.clock.advance(2);
     let third = f.open(&f.provider, kim).await;
     let theirs = f.open(&f.neighbour, &f.zed).await;
@@ -613,8 +613,8 @@ async fn a_connection_lists_and_reads_only_its_own_rooms() {
 #[tokio::test]
 async fn closing_a_room_closes_it_on_the_supervisor_and_says_so_once() {
     let f = fixture().await;
-    let kate = &f.members[0];
-    let room = f.open(&f.provider, kate).await;
+    let player1 = &f.members[0];
+    let room = f.open(&f.provider, player1).await;
     let id = room.room.room_id.clone();
     f.reported(&id, 2, 0).await;
 
@@ -652,7 +652,7 @@ async fn closing_a_room_closes_it_on_the_supervisor_and_says_so_once() {
     assert_eq!(events[2].1["data"]["reason"], "closed_by_connection");
     assert_eq!(events[2].1["data"]["state"], "closed");
     // The creator is free to have another room.
-    f.open(&f.provider, kate).await;
+    f.open(&f.provider, player1).await;
 }
 
 #[tokio::test]
@@ -685,8 +685,8 @@ async fn a_supervisor_that_fails_the_close_leaves_the_room_open() {
 #[tokio::test]
 async fn tickets_for_a_connections_room_go_to_its_creator_first_then_anyone() {
     let f = fixture().await;
-    let (kate, sam) = (&f.members[0], &f.members[1]);
-    let room = f.open(&f.provider, kate).await;
+    let (player1, player2) = (&f.members[0], &f.members[1]);
+    let room = f.open(&f.provider, player1).await;
     let id = room.room.room_id.clone();
     let ticket = |token: String| {
         let (bridge, id) = (&f.bridge, id.clone());
@@ -702,21 +702,21 @@ async fn tickets_for_a_connections_room_go_to_its_creator_first_then_anyone() {
     };
 
     // Until a member is in, the room is not public.
-    let (status, body) = ticket(sam.player.token().to_owned()).await;
+    let (status, body) = ticket(player2.player.token().to_owned()).await;
     assert_eq!(
         (status, reason(&body)),
         (StatusCode::NOT_FOUND, "room_not_open"),
         "{body}"
     );
-    let (status, body) = ticket(kate.player.token().to_owned()).await;
+    let (status, body) = ticket(player1.player.token().to_owned()).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     let admission: RoomAdmission = serde_json::from_value(body).unwrap();
     admission.check().unwrap();
     assert_eq!(admission.invitation, format!("sf4e3:{id}"));
-    assert_eq!(admission.ticket.ticket.ember_id.as_str(), kate.id());
+    assert_eq!(admission.ticket.ticket.ember_id.as_str(), player1.id());
 
     f.reported(&id, 1, 0).await;
-    let (status, body) = ticket(sam.player.token().to_owned()).await;
+    let (status, body) = ticket(player2.player.token().to_owned()).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     assert_eq!(
         serde_json::from_value::<RoomAdmission>(body)
@@ -725,7 +725,7 @@ async fn tickets_for_a_connections_room_go_to_its_creator_first_then_anyone() {
             .ticket
             .ember_id
             .as_str(),
-        sam.id()
+        player2.id()
     );
     // Not for a provider credential: tickets are a player's.
     let (status, _) = ticket(f.provider.clone()).await;
@@ -733,7 +733,7 @@ async fn tickets_for_a_connections_room_go_to_its_creator_first_then_anyone() {
     // Nor once the room is closed.
     let (status, _) = f.close(&f.provider, &id, "Done").await;
     assert_eq!(status, StatusCode::OK);
-    let (status, body) = ticket(sam.player.token().to_owned()).await;
+    let (status, body) = ticket(player2.player.token().to_owned()).await;
     assert_eq!(
         (status, reason(&body)),
         (StatusCode::NOT_FOUND, "room_not_found"),
@@ -769,7 +769,7 @@ async fn a_rename_or_new_capacity_is_a_change_but_listing_details_are_not() {
     report_details(
         &f.fake,
         &id,
-        json!({ "name": "Renamed", "capacity": 6, "locked": true, "host_name": "Kate",
+        json!({ "name": "Renamed", "capacity": 6, "locked": true, "host_name": "Player 1",
             "fighters": [3], "set_format": 2, "rotation": 1 }),
     );
     f.poll().await;

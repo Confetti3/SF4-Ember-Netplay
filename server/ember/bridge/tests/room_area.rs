@@ -15,12 +15,12 @@ use serde_json::json;
 #[tokio::test]
 async fn a_room_is_listed_with_its_creators_area_beside_its_relay() {
     let (bridge, fake) = start().await;
-    let (kate, sam, lee) = (
+    let (player1, player2, lee) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
     );
-    let (_, capabilities) = bridge.get(kate.token(), "/v1/capabilities").await;
+    let (_, capabilities) = bridge.get(player1.token(), "/v1/capabilities").await;
     assert!(
         capabilities["features"]
             .as_array()
@@ -29,16 +29,16 @@ async fn a_room_is_listed_with_its_creators_area_beside_its_relay() {
         "{capabilities}"
     );
     let body = json!({ "name": "Montevideo nights", "capacity": 4, "build_id": BUILD,
-        "region": "use1", "area": "sam" });
-    let (status, room) = create_room_with(&bridge, &kate, "198.51.100.1", body).await;
+        "region": "use1", "area": "player2" });
+    let (status, room) = create_room_with(&bridge, &player1, "198.51.100.1", body).await;
     assert_eq!(status, StatusCode::CREATED, "{room}");
     assert_eq!(
         (&room["area"], &room["region"]),
-        (&json!("sam"), &json!("use1"))
+        (&json!("player2"), &json!("use1"))
     );
     let placed = room["room_id"].as_str().unwrap().to_owned();
     // A creator who hid their area, or a build from before areas, gives none.
-    let hidden = open_room(&bridge, &sam, "198.51.100.2", 4).await;
+    let hidden = open_room(&bridge, &player2, "198.51.100.2", 4).await;
     report(&fake, &placed, 1, 0, &[]);
     report(&fake, &hidden, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
@@ -51,7 +51,7 @@ async fn a_room_is_listed_with_its_creators_area_beside_its_relay() {
         let rooms = listing(&bridge, &lee, query).await;
         assert_eq!(
             area_of(&rooms, &placed),
-            (Some("sam".into()), "use1".into()),
+            (Some("player2".into()), "use1".into()),
             "{query}"
         );
         assert_eq!(area_of(&rooms, &hidden), (None, "use1".into()), "{query}");
@@ -67,31 +67,31 @@ async fn a_room_is_listed_with_its_creators_area_beside_its_relay() {
             .unwrap()
             .clone()
     };
-    assert_eq!(raw(&placed)["area"], "sam");
+    assert_eq!(raw(&placed)["area"], "player2");
     assert!(raw(&hidden).get("area").is_none(), "{}", raw(&hidden));
     // A ticket's room says it too.
     let (status, admission) = ticket(&bridge, &lee, "198.51.100.3", &placed, BUILD).await;
     assert_eq!(status, StatusCode::CREATED, "{admission}");
-    assert_eq!(admission["room"]["area"], "sam");
+    assert_eq!(admission["room"]["area"], "player2");
 }
 
 #[tokio::test]
 async fn an_area_that_is_not_one_of_the_areas_is_refused() {
     let (bridge, fake) = start().await;
-    let kate = player(&bridge, 1).await;
+    let player1 = player(&bridge, 1).await;
     for area in [
         json!(""),
         json!("use1"),
-        json!("SAM"),
+        json!("PLAYER2"),
         json!("na-w"),
         json!(3),
     ] {
         let body = json!({ "name": "Room", "capacity": 4, "build_id": BUILD, "area": area });
-        let (status, body) = create_room_with(&bridge, &kate, "198.51.100.1", body).await;
+        let (status, body) = create_room_with(&bridge, &player1, "198.51.100.1", body).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{area}");
         assert_eq!(code(&body), "invalid_request", "{area}");
     }
     assert!(fake.lock().unwrap().created.is_empty());
     // None of that used up the creator's one room.
-    open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    open_room(&bridge, &player1, "198.51.100.1", 4).await;
 }

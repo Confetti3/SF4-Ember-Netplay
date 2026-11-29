@@ -20,7 +20,7 @@ use zeroize::Zeroizing;
 async fn a_completed_match_says_its_result_is_to_be_sent() {
     // Without a key nothing is sent, so the state stays as completion left it.
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "create-1", 1).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     win(&f, &id, 0, "game-1").await;
@@ -44,7 +44,7 @@ async fn a_completed_match_says_its_result_is_to_be_sent() {
 async fn a_result_is_final_once_it_is_being_sent() {
     // Without a key nothing is sent yet: a correction still reopens the match.
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "create-1", 1).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     win(&f, &id, 0, "game-1").await;
@@ -78,18 +78,18 @@ async fn a_result_is_final_once_it_is_being_sent() {
 async fn cancelled_and_disputed_matches_are_restarted_on_blumint() {
     // BluMint's key is configured only after these matches end.
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "create-1", 2).await;
     let first = created["matchId"].as_str().unwrap().to_owned();
-    // Kate won a game before it was called off; the abort keeps it.
+    // Player 1 won a game before it was called off; the abort keeps it.
     win(&f, &first, 0, "game-1").await;
     cancel(&f, &first, "cancel-1").await;
 
     // A match that would wait for an organizer's review has none at BluMint:
-    // removing Sam's link cancels it here and frees its players.
+    // removing Player 2's link cancels it here and frees its players.
     let (_, created) = create(&f, "create-2", 2).await;
     let second = created["matchId"].as_str().unwrap().to_owned();
-    let sam = f.sam.id().to_string();
+    let player2 = f.player2.id().to_string();
     let link: String = f
         .bridge
         .state()
@@ -97,7 +97,7 @@ async fn cancelled_and_disputed_matches_are_restarted_on_blumint() {
         .read(move |tx| {
             Ok(tx.query_row(
                 "SELECT id FROM links WHERE ember_id = ?1 AND connection_id = ?2 AND revoked_at IS NULL",
-                [sam.as_str(), CONNECTION],
+                [player2.as_str(), CONNECTION],
                 |row| row.get(0),
             )?)
         })
@@ -128,7 +128,7 @@ async fn cancelled_and_disputed_matches_are_restarted_on_blumint() {
     restarts.sort_by_key(|body| body["matchId"].as_str().unwrap().to_owned());
     assert_eq!(sent, restarts);
 
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (status, created) = create(&f, "create-3", 2).await;
     assert_eq!(
         status,
@@ -141,8 +141,8 @@ async fn cancelled_and_disputed_matches_are_restarted_on_blumint() {
     let third = created["matchId"].as_str().unwrap().to_owned();
     let binding = bound(&f, &third).await;
     let game = permit(&f, &third, &binding, 1).await;
-    report(&f, &f.kate, &f.kate, &third, &game, 1, Outcome::P1Win).await;
-    report(&f, &f.sam, &f.sam, &third, &game, 2, Outcome::P2Win).await;
+    report(&f, &f.player1, &f.player1, &third, &game, 1, Outcome::P1Win).await;
+    report(&f, &f.player2, &f.player2, &third, &game, 2, Outcome::P2Win).await;
     assert_eq!(match_state(&f, &third).await, "cancelled");
     ember_bridge::deliver_results(&with_key).await;
     let sent = submitted(&f);
@@ -160,12 +160,12 @@ async fn cancelled_and_disputed_matches_are_restarted_on_blumint() {
 #[tokio::test]
 async fn a_lone_abort_restarts_the_match_after_twenty_seconds() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     let binding = bound(&f, &id).await;
     let game = permit(&f, &id, &binding, 1).await;
-    report(&f, &f.kate, &f.kate, &id, &game, 1, Outcome::Abort).await;
+    report(&f, &f.player1, &f.player1, &id, &game, 1, Outcome::Abort).await;
     f.bridge.clock.advance(15);
     ember_bridge::maintain(f.bridge.state()).await;
     assert_eq!(match_state(&f, &id).await, "awaiting_reports");
@@ -182,12 +182,12 @@ async fn a_lone_abort_restarts_the_match_after_twenty_seconds() {
 #[tokio::test]
 async fn a_lone_win_still_waits_a_minute_on_blumint() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     let binding = bound(&f, &id).await;
     let game = permit(&f, &id, &binding, 1).await;
-    report(&f, &f.kate, &f.kate, &id, &game, 1, Outcome::P1Win).await;
+    report(&f, &f.player1, &f.player1, &id, &game, 1, Outcome::P1Win).await;
     f.bridge.clock.advance(25);
     ember_bridge::maintain(f.bridge.state()).await;
     assert_eq!(match_state(&f, &id).await, "awaiting_reports");
@@ -204,12 +204,12 @@ async fn a_lone_win_still_waits_a_minute_on_blumint() {
 #[tokio::test]
 async fn a_lone_cancel_closes_the_game_after_twenty_seconds_on_blumint() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     let binding = bound(&f, &id).await;
     let game = permit(&f, &id, &binding, 1).await;
-    report(&f, &f.kate, &f.kate, &id, &game, 1, Outcome::Cancel).await;
+    report(&f, &f.player1, &f.player1, &id, &game, 1, Outcome::Cancel).await;
     f.bridge.clock.advance(15);
     ember_bridge::maintain(f.bridge.state()).await;
     assert_eq!(match_state(&f, &id).await, "awaiting_reports");
@@ -240,19 +240,19 @@ async fn moving_discord_mid_set_restarts_the_set_from_the_games_won() {
         config.integration_secrets = Some("unused-in-tests.json".into());
     })
     .await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     let binding = bound(&f, &id).await;
     let first = permit(&f, &id, &binding, 1).await;
-    report(&f, &f.kate, &f.kate, &id, &first, 1, Outcome::P1Win).await;
-    report(&f, &f.sam, &f.sam, &id, &first, 2, Outcome::P1Win).await;
+    report(&f, &f.player1, &f.player1, &id, &first, 1, Outcome::P1Win).await;
+    report(&f, &f.player2, &f.player2, &id, &first, 2, Outcome::P1Win).await;
     permit(&f, &id, &binding, 2).await;
 
-    // Kate moves her Discord account to a new PC's Ember ID during game 2.
+    // Player 1 moves her Discord account to a new PC's Ember ID during game 2.
     let new_pc = support::player(&f.bridge, 3).await;
     let state = support::start(&f.bridge, &new_pc).await;
-    let page = support::back(&f.bridge, &format!("code=good-kate&state={state}")).await;
+    let page = support::back(&f.bridge, &format!("code=good-player1&state={state}")).await;
     assert!(page.contains("a game in progress does not count"), "{page}");
     let page = support::decide(&f.bridge, &support::confirmation(&page), "move").await;
     assert!(page.contains("Discord connected"), "{page}");
@@ -272,7 +272,7 @@ async fn moving_discord_mid_set_restarts_the_set_from_the_games_won() {
 #[tokio::test]
 async fn a_match_keeps_its_platforms_policy_after_the_connection_leaves_the_configuration() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "create-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     // A game was permitted and neither player reported it.
@@ -309,7 +309,7 @@ async fn a_match_keeps_its_platforms_policy_after_the_connection_leaves_the_conf
 async fn a_disabled_connection_sends_nothing_until_enabled_again() {
     // The bridge's own worker has no key here, so only these passes send.
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "create-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     cancel(&f, &id, "cancel-1").await;
@@ -385,7 +385,7 @@ async fn a_disabled_connection_sends_nothing_until_enabled_again() {
 async fn an_expired_match_is_sent_to_blumint_as_a_final_abort() {
     // An hour, so the match expires well inside the day its key is kept.
     let f = fixture_with(keyed(), 1).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "create-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     assert_eq!(
@@ -450,7 +450,7 @@ async fn an_expired_match_is_sent_to_blumint_as_a_final_abort() {
 async fn a_blumint_match_lives_at_most_a_day_whatever_the_bridge_expiry() {
     const HOUR: u64 = 60 * 60;
     let f = fixture_with(Secrets::default(), 48).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "create-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     let (_, found) = f
@@ -487,12 +487,12 @@ async fn a_blumint_match_lives_at_most_a_day_whatever_the_bridge_expiry() {
 #[tokio::test]
 async fn a_game_open_at_a_blumint_matchs_cap_does_not_hold_its_players() {
     let mut f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     f.bridge.clock.advance(24 * 60 * 60 - 60);
-    f.bridge.open_session(&mut f.kate).await;
-    f.bridge.open_session(&mut f.sam).await;
+    f.bridge.open_session(&mut f.player1).await;
+    f.bridge.open_session(&mut f.player2).await;
     let binding = bound(&f, &id).await;
     permit(&f, &id, &binding, 1).await;
     f.bridge.clock.advance(80);
@@ -513,7 +513,7 @@ async fn a_game_open_at_a_blumint_matchs_cap_does_not_hold_its_players() {
 #[tokio::test]
 async fn a_progress_report_follows_each_game_that_does_not_end_the_set() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     // BluMint already has the report: a 409 is as good as delivered.
@@ -562,10 +562,10 @@ async fn a_progress_report_follows_each_game_that_does_not_end_the_set() {
 #[tokio::test]
 async fn every_report_names_the_creation_that_made_its_match() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "tA1b2-round-1-match-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     assert!(reports(&f, &id).await.is_empty());
     assert!(!statuses(&f, &id).is_empty());
     win(&f, &id, 0, "game-1").await;
@@ -609,7 +609,7 @@ async fn every_report_names_the_creation_that_made_its_match() {
 #[tokio::test]
 async fn a_game_blumint_has_been_told_of_cannot_be_voided() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     win(&f, &id, 0, "game-1").await;
@@ -632,9 +632,9 @@ async fn a_game_blumint_has_been_told_of_cannot_be_voided() {
     );
 
     // A completed set whose result is still to be sent, with 1-0 and 1-1
-    // sent: voiding Sam's game would send 2-0 over the 1 BluMint gave him.
+    // sent: voiding Player 2's game would send 2-0 over the 1 BluMint gave him.
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
@@ -662,7 +662,7 @@ async fn a_game_blumint_has_been_told_of_cannot_be_voided() {
 #[tokio::test]
 async fn a_report_whose_count_comes_back_after_a_void_is_sent_again() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 3).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
@@ -683,7 +683,7 @@ async fn a_report_whose_count_comes_back_after_a_void_is_sent_again() {
 #[tokio::test]
 async fn a_progress_report_on_a_match_blumint_does_not_know_is_not_sent_again() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     f.blumint.lock().unwrap().answers.push_back((404, None));
@@ -700,7 +700,7 @@ async fn a_progress_report_on_a_match_blumint_does_not_know_is_not_sent_again() 
 async fn a_report_on_a_set_that_has_ended_is_not_sent() {
     // Without a key nothing is sent until the set is over.
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     win(&f, &id, 0, "game-1").await;

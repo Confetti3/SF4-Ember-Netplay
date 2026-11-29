@@ -266,7 +266,7 @@ mod tests {
     #[test]
     fn a_complete_report_is_read_whole() {
         let value = json!({ "name": "Late night", "capacity": 6, "locked": true,
-            "host_name": "  Kate ", "fighters": [3, 255, 0], "set_format": 3, "rotation": 2,
+            "host_name": "  Player 1 ", "fighters": [3, 255, 0], "set_format": 3, "rotation": 2,
             "room_type": 2, "creator_in": false, "own_delay": true, "wired_only": true, "unknown": [1] });
         assert_eq!(
             Details::from_value(&value, 3, 4),
@@ -274,7 +274,7 @@ mod tests {
                 name: Some("Late night".into()),
                 capacity: Some(6),
                 locked: Some(true),
-                host_name: Some("Kate".into()),
+                host_name: Some("Player 1".into()),
                 fighters: Some(vec![3, 255, 0]),
                 quick_join: QuickJoin::default(),
                 members: 3,

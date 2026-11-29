@@ -14,24 +14,24 @@ use serde_json::{Value as Json_, json};
 
 /// What a room host with a full report says.
 fn full_details() -> Json_ {
-    json!({ "name": "Late night", "capacity": 6, "locked": false, "host_name": "Kate",
+    json!({ "name": "Late night", "capacity": 6, "locked": false, "host_name": "Player 1",
         "fighters": [3, 255], "set_format": 3, "rotation": 1 })
 }
 
 #[tokio::test]
 async fn details_are_listed_with_detail_one_and_absent_without() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
     // The clock is the wall clock, so times are checked against a window: a
     // slow run can cross a second between creating the room and reading it.
     let opened = bridge.clock.now();
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 8).await;
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 8).await;
     report(&fake, &room_id, 2, 0, &[]);
     report_details(&fake, &room_id, full_details());
     ember_bridge::poll_rooms(bridge.state()).await;
 
     // Without `detail=1` the answer is exactly what it was before details.
-    let plain = raw_listing(&bridge, &sam, "").await;
+    let plain = raw_listing(&bridge, &player2, "").await;
     let created = plain["rooms"][0]["created_at"].as_u64().unwrap();
     assert!((opened..=bridge.clock.now()).contains(&created), "{plain}");
     assert_eq!(
@@ -43,15 +43,19 @@ async fn details_are_listed_with_detail_one_and_absent_without() {
         }] })
     );
     for query in ["?detail=0", "?detail=2"] {
-        assert_eq!(raw_listing(&bridge, &sam, query).await, plain, "{query}");
+        assert_eq!(
+            raw_listing(&bridge, &player2, query).await,
+            plain,
+            "{query}"
+        );
     }
 
     let asked = bridge.clock.now();
-    let detailed = raw_listing(&bridge, &sam, "?detail=1").await;
+    let detailed = raw_listing(&bridge, &player2, "?detail=1").await;
     let listed = detailed["listed_at"].as_u64().unwrap();
     assert!((asked..=bridge.clock.now()).contains(&listed), "{detailed}");
     let room = &detailed["rooms"][0];
-    assert_eq!(room["host_name"], "Kate");
+    assert_eq!(room["host_name"], "Player 1");
     assert_eq!(room["fighters"], json!([3, 255]));
     assert_eq!(room["locked"], false);
     assert_eq!(
@@ -66,7 +70,7 @@ async fn details_are_listed_with_detail_one_and_absent_without() {
     let quiet = open_room(&bridge, &other, "198.51.100.3", 4).await;
     report(&fake, &quiet, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
-    let detailed = raw_listing(&bridge, &sam, "?detail=1").await;
+    let detailed = raw_listing(&bridge, &player2, "?detail=1").await;
     let quiet_room = detailed["rooms"]
         .as_array()
         .unwrap()
@@ -136,8 +140,8 @@ async fn stored_quick_join(bridge: &Bridge, room_id: &str) -> (Option<Vec<u8>>, 
 #[tokio::test]
 async fn invalid_details_are_stored_as_nothing_and_the_list_stays_valid() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     report(&fake, &room_id, 2, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
 
@@ -159,7 +163,7 @@ async fn invalid_details_are_stored_as_nothing_and_the_list_stays_valid() {
             json!(["Friendly matches", 4, null, true, null, null, null]),
             "{bad}"
         );
-        let listed = raw_listing(&bridge, &sam, "?detail=1").await;
+        let listed = raw_listing(&bridge, &player2, "?detail=1").await;
         assert_eq!(listed["rooms"][0]["members"], 2);
         assert!(listed["rooms"][0].get("fighters").is_none(), "{bad}");
         assert_eq!(
@@ -173,13 +177,13 @@ async fn invalid_details_are_stored_as_nothing_and_the_list_stays_valid() {
     report_details(
         &fake,
         &room_id,
-        json!({ "name": "Kept", "capacity": 99, "host_name": "Kate", "fighters": [0, 1, 2],
+        json!({ "name": "Kept", "capacity": 99, "host_name": "Player 1", "fighters": [0, 1, 2],
             "set_format": 2, "rotation": 5, "locked": true }),
     );
     ember_bridge::poll_rooms(bridge.state()).await;
     assert_eq!(
         stored(&bridge, &room_id).await,
-        json!(["Kept", 4, "Kate", true, true, 2, null])
+        json!(["Kept", 4, "Player 1", true, true, 2, null])
     );
 
     // Fighters that no longer fit the members are dropped, and the rest of
@@ -194,7 +198,7 @@ async fn invalid_details_are_stored_as_nothing_and_the_list_stays_valid() {
         .unwrap()
         .remove("details");
     ember_bridge::poll_rooms(bridge.state()).await;
-    let listed = raw_listing(&bridge, &sam, "?detail=1").await;
+    let listed = raw_listing(&bridge, &player2, "?detail=1").await;
     let room = &listed["rooms"][0];
     assert_eq!(room["members"], 1);
     assert_eq!(room["name"], "Kept");
@@ -216,21 +220,21 @@ async fn invalid_details_are_stored_as_nothing_and_the_list_stays_valid() {
 #[tokio::test]
 async fn a_rename_and_a_new_capacity_reach_the_listing_and_the_full_check() {
     let (bridge, fake) = start().await;
-    let (kate, sam, kim) = (
+    let (player1, player2, kim) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
     );
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     report(&fake, &room_id, 2, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
 
     // The moderator shrinks the room to the members it has: it is full.
     report_details(&fake, &room_id, json!({ "name": "Tiny", "capacity": 2 }));
     ember_bridge::poll_rooms(bridge.state()).await;
-    let rooms = listing(&bridge, &sam, "").await;
+    let rooms = listing(&bridge, &player2, "").await;
     assert_eq!((rooms[0].name.as_str(), rooms[0].capacity), ("Tiny", 2));
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
     assert_eq!(reason(&body), "room_full");
 
@@ -239,12 +243,12 @@ async fn a_rename_and_a_new_capacity_reach_the_listing_and_the_full_check() {
     report_details(&fake, &room_id, json!({ "name": "Big", "capacity": 8 }));
     report(&fake, &room_id, 7, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
-    let rooms = listing(&bridge, &sam, "").await;
+    let rooms = listing(&bridge, &player2, "").await;
     assert_eq!(
         (rooms[0].name.as_str(), rooms[0].capacity, rooms[0].members),
         ("Big", 8, 7)
     );
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     let admission: RoomAdmission = serde_json::from_value(body).unwrap();
     assert_eq!(
@@ -263,7 +267,7 @@ async fn a_rename_and_a_new_capacity_reach_the_listing_and_the_full_check() {
     // A capacity below the members the same report gives is not taken.
     report_details(&fake, &room_id, json!({ "capacity": 4 }));
     ember_bridge::poll_rooms(bridge.state()).await;
-    let rooms = listing(&bridge, &sam, "").await;
+    let rooms = listing(&bridge, &player2, "").await;
     assert_eq!((rooms[0].capacity, rooms[0].members), (8, 8));
 }
 
@@ -272,8 +276,8 @@ async fn a_rename_and_a_new_capacity_reach_the_listing_and_the_full_check() {
 #[tokio::test]
 async fn a_room_typed_after_it_opened_lists_its_type() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 8).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 8).await;
     report(&fake, &room_id, 1, 0, &[]);
     for (said, listed) in [
         (json!({ "set_format": 0, "room_type": 0 }), json!(0)),
@@ -283,7 +287,7 @@ async fn a_room_typed_after_it_opened_lists_its_type() {
     ] {
         report_details(&fake, &room_id, said.clone());
         ember_bridge::poll_rooms(bridge.state()).await;
-        let detailed = raw_listing(&bridge, &sam, "?detail=1").await;
+        let detailed = raw_listing(&bridge, &player2, "?detail=1").await;
         assert_eq!(
             detailed["rooms"][0]["room_type"], listed,
             "{said} {detailed}"
@@ -293,7 +297,7 @@ async fn a_room_typed_after_it_opened_lists_its_type() {
     }
     // Without `detail=1` it is not there, as before.
     assert!(
-        raw_listing(&bridge, &sam, "").await["rooms"][0]
+        raw_listing(&bridge, &player2, "").await["rooms"][0]
             .get("room_type")
             .is_none()
     );
@@ -303,8 +307,8 @@ async fn a_room_typed_after_it_opened_lists_its_type() {
 #[tokio::test]
 async fn a_longer_set_reaches_the_listing() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 8).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 8).await;
     report(&fake, &room_id, 2, 0, &[]);
     for length in [2, 10] {
         report_details(
@@ -313,7 +317,7 @@ async fn a_longer_set_reaches_the_listing() {
             json!({ "set_format": length, "rotation": 0 }),
         );
         ember_bridge::poll_rooms(bridge.state()).await;
-        let detailed = raw_listing(&bridge, &sam, "?detail=1").await;
+        let detailed = raw_listing(&bridge, &player2, "?detail=1").await;
         assert_eq!(detailed["rooms"][0]["set_format"], length, "{detailed}");
     }
 }
@@ -324,8 +328,8 @@ async fn a_longer_set_reaches_the_listing() {
 #[tokio::test]
 async fn a_room_growing_with_its_members_keeps_their_fighters() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     report(&fake, &room_id, 2, 0, &[]);
     report_details(&fake, &room_id, json!({ "capacity": 2 }));
     ember_bridge::poll_rooms(bridge.state()).await;
@@ -334,10 +338,10 @@ async fn a_room_growing_with_its_members_keeps_their_fighters() {
     report_details(
         &fake,
         &room_id,
-        json!({ "capacity": 8, "fighters": [3, 255, 0, 1, 2, 4, 5], "host_name": "Kate" }),
+        json!({ "capacity": 8, "fighters": [3, 255, 0, 1, 2, 4, 5], "host_name": "Player 1" }),
     );
     ember_bridge::poll_rooms(bridge.state()).await;
-    let listed = raw_listing(&bridge, &sam, "?detail=1").await;
+    let listed = raw_listing(&bridge, &player2, "?detail=1").await;
     let room = &listed["rooms"][0];
     assert_eq!(
         (&room["capacity"], &room["members"]),
@@ -352,8 +356,8 @@ async fn a_room_growing_with_its_members_keeps_their_fighters() {
 #[tokio::test]
 async fn a_capacity_below_the_reported_members_keeps_the_old_one() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     report(&fake, &room_id, 2, 0, &[]);
     report_details(&fake, &room_id, json!({ "capacity": 2 }));
     ember_bridge::poll_rooms(bridge.state()).await;
@@ -365,7 +369,7 @@ async fn a_capacity_below_the_reported_members_keeps_the_old_one() {
         json!({ "capacity": 4, "fighters": [3, 255, 0, 1] }),
     );
     ember_bridge::poll_rooms(bridge.state()).await;
-    let listed = raw_listing(&bridge, &sam, "?detail=1").await;
+    let listed = raw_listing(&bridge, &player2, "?detail=1").await;
     let room = &listed["rooms"][0];
     assert_eq!(
         (&room["capacity"], &room["members"]),
@@ -381,15 +385,15 @@ async fn a_capacity_below_the_reported_members_keeps_the_old_one() {
 #[tokio::test]
 async fn locked_rooms_are_listed_last_and_refuse_tickets() {
     let (bridge, fake) = start().await;
-    let (kate, sam, kim, lee) = (
+    let (player1, player2, kim, lee) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
         player(&bridge, 4).await,
     );
     // The locked room has the most free seats, so it would lead otherwise.
-    let locked = open_room(&bridge, &kate, "198.51.100.1", 16).await;
-    let open = open_room(&bridge, &sam, "198.51.100.2", 4).await;
+    let locked = open_room(&bridge, &player1, "198.51.100.1", 16).await;
+    let open = open_room(&bridge, &player2, "198.51.100.2", 4).await;
     for id in [&locked, &open] {
         report(&fake, id, 1, 0, &[]);
     }
@@ -428,13 +432,13 @@ async fn locked_rooms_are_listed_last_and_refuse_tickets() {
 #[tokio::test]
 async fn the_creation_and_admission_views_carry_no_details() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
     let opened = bridge.clock.now();
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 8).await;
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 8).await;
     report(&fake, &room_id, 1, 0, &[]);
     report_details(&fake, &room_id, full_details());
     ember_bridge::poll_rooms(bridge.state()).await;
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     // The admission's room is the plain summary, with the name and capacity
     // the moderator set. The clock is the wall clock, so the creation time is
@@ -450,7 +454,7 @@ async fn the_creation_and_admission_views_carry_no_details() {
         })
     );
     // Creating another room answers the plain summary too.
-    let (status, created) = create_room(&bridge, &sam, "198.51.100.2", "Fresh", 4).await;
+    let (status, created) = create_room(&bridge, &player2, "198.51.100.2", "Fresh", 4).await;
     assert_eq!(status, StatusCode::CREATED, "{created}");
     assert_eq!(created.as_object().unwrap().len(), 8, "{created}");
 }
@@ -458,13 +462,13 @@ async fn the_creation_and_admission_views_carry_no_details() {
 #[tokio::test]
 async fn the_public_list_needs_no_credential_and_matches_the_detailed_listing() {
     let (bridge, fake) = start().await;
-    let (kate, sam, lee) = (
+    let (player1, player2, lee) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
     );
-    let late = open_room(&bridge, &kate, "198.51.100.1", 8).await;
-    let quiet = open_room(&bridge, &sam, "198.51.100.2", 4).await;
+    let late = open_room(&bridge, &player1, "198.51.100.1", 8).await;
+    let quiet = open_room(&bridge, &player2, "198.51.100.2", 4).await;
     report(&fake, &late, 2, 1, &[]);
     report_details(&fake, &late, full_details());
     ember_bridge::poll_rooms(bridge.state()).await;
@@ -481,7 +485,7 @@ async fn the_public_list_needs_no_credential_and_matches_the_detailed_listing() 
     let detailed = raw_listing(&bridge, &lee, "?detail=1").await;
     assert_eq!(body["rooms"], detailed["rooms"]);
     assert_eq!(body["rooms"].as_array().unwrap().len(), 1, "{body}");
-    assert_eq!(body["rooms"][0]["host_name"], "Kate");
+    assert_eq!(body["rooms"][0]["host_name"], "Player 1");
 
     report(&fake, &quiet, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;

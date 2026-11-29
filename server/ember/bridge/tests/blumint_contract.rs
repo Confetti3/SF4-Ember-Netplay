@@ -31,7 +31,7 @@ async fn close_reasons(f: &Fixture) -> Vec<String> {
 #[tokio::test]
 async fn a_close_answers_200_whatever_its_reason() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let long = "r".repeat(65);
     let bodies = [
         json!({ "reason": "" }),
@@ -134,7 +134,7 @@ async fn a_registration_that_fails_before_the_create_url_leaves_lobbies_off() {
     );
 }
 
-/// BluMint's request for Kate against Sam, each seat named by `first` and
+/// BluMint's request for Player 1 against Player 2, each seat named by `first` and
 /// `second` as the identities it carries.
 fn naming(f: &Fixture, first: Value, second: Value) -> Value {
     let mut body = request(f, 2);
@@ -151,10 +151,10 @@ fn naming(f: &Fixture, first: Value, second: Value) -> Value {
 #[tokio::test]
 async fn a_creation_naming_an_id_the_bridge_cannot_match_is_player_unlinked() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
-    let (kate, sam) = (
-        json!({ "inGameId": f.kate.id() }),
-        json!({ "inGameId": f.sam.id() }),
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
+    let (player1, player2) = (
+        json!({ "inGameId": f.player1.id() }),
+        json!({ "inGameId": f.player2.id() }),
     );
     let unlinked = |players: Vec<&str>| {
         (
@@ -167,7 +167,7 @@ async fn a_creation_naming_an_id_the_bridge_cannot_match_is_player_unlinked() {
     // BluMint's rather than an Ember ID.
     let junk = naming(
         &f,
-        json!([kate.clone()]),
+        json!([player1.clone()]),
         json!([{ "inGameId": "not-an-ember-id" }]),
     );
     assert_eq!(
@@ -176,20 +176,23 @@ async fn a_creation_naming_an_id_the_bridge_cannot_match_is_player_unlinked() {
     );
     let account = naming(
         &f,
-        json!([kate.clone()]),
-        json!([{ "provider": "discord", "inGameId": SAM }]),
+        json!([player1.clone()]),
+        json!([{ "provider": "discord", "inGameId": PLAYER2 }]),
     );
-    assert_eq!(create_with(&f, "set-1", account).await, unlinked(vec![SAM]));
+    assert_eq!(
+        create_with(&f, "set-1", account).await,
+        unlinked(vec![PLAYER2])
+    );
     // Every id the bridge does not recognise is named, from both players,
     // and a player carrying several names all of theirs.
     let both = naming(
         &f,
-        json!([{ "provider": "discord", "inGameId": KATE }, { "inGameId": "other-id" }]),
-        json!([{ "provider": "discord", "inGameId": SAM }]),
+        json!([{ "provider": "discord", "inGameId": PLAYER1 }, { "inGameId": "other-id" }]),
+        json!([{ "provider": "discord", "inGameId": PLAYER2 }]),
     );
     assert_eq!(
         create_with(&f, "set-1", both).await,
-        unlinked(vec![KATE, "other-id", SAM])
+        unlinked(vec![PLAYER1, "other-id", PLAYER2])
     );
     // An Ember ID with no link is named with them, in the order of the players.
     let stranger = f.bridge.player(9);
@@ -219,7 +222,7 @@ async fn a_creation_naming_an_id_the_bridge_cannot_match_is_player_unlinked() {
     for (body, expected) in [
         (naming(&f, json!([]), junk()), "invalid_request"),
         (
-            naming(&f, json!([kate.clone(), sam.clone()]), junk()),
+            naming(&f, json!([player1.clone(), player2.clone()]), junk()),
             "invalid_request",
         ),
         (naming(&f, junk(), junk()), "player_unlinked"),
@@ -230,7 +233,7 @@ async fn a_creation_naming_an_id_the_bridge_cannot_match_is_player_unlinked() {
         assert_eq!(status, StatusCode::BAD_REQUEST, "{body}: {refused}");
         assert_eq!(refusal(&refused), expected, "{body}");
     }
-    let same = naming(&f, json!([kate.clone()]), json!([kate]));
+    let same = naming(&f, json!([player1.clone()]), json!([player1]));
     let (_, refused) = create_with(&f, "set-2", same).await;
     assert_eq!(refusal(&refused), "invalid_request");
 }
@@ -256,12 +259,12 @@ async fn create_digest(f: &Fixture, key: &str) -> String {
 // matches made by a bridge already running keep theirs through an upgrade. So
 // the digest of a known creation is pinned: if these bytes ever change, every
 // live match's repeat under its key would answer 409 idempotency_key_reused.
-// Kate and Sam are the fixture's players 1 and 2, and a whole set of two games
+// Player 1 and Player 2 are the fixture's players 1 and 2, and a whole set of two games
 // starts from 0-0.
 #[tokio::test]
 async fn a_creations_digest_is_the_one_stored_with_live_matches() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (status, created) = create(&f, "set-1", 2).await;
     assert_eq!(status, StatusCode::OK, "{created}");
     assert_eq!(
@@ -293,7 +296,7 @@ async fn a_creations_digest_is_the_one_stored_with_live_matches() {
 #[tokio::test]
 async fn a_key_is_answered_before_the_players_are_matched() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let reused = (
         StatusCode::CONFLICT,
         json!({ "code": "idempotency_key_reused" }),
@@ -301,7 +304,7 @@ async fn a_key_is_answered_before_the_players_are_matched() {
     let stranger = || {
         naming(
             &f,
-            json!([{ "inGameId": f.kate.id() }]),
+            json!([{ "inGameId": f.player1.id() }]),
             json!([{ "inGameId": "not-an-ember-id" }]),
         )
     };

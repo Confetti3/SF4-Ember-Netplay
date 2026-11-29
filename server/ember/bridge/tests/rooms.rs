@@ -26,30 +26,30 @@ use zeroize::Zeroizing;
 #[tokio::test]
 async fn a_bridge_without_a_supervisor_offers_no_rooms() {
     let bridge = Bridge::start().await;
-    let kate = player(&bridge, 1).await;
-    let (status, capabilities) = bridge.get(kate.token(), "/v1/capabilities").await;
+    let player1 = player(&bridge, 1).await;
+    let (status, capabilities) = bridge.get(player1.token(), "/v1/capabilities").await;
     assert_eq!(status, StatusCode::OK);
     assert!(!capabilities["features"].to_string().contains("rooms"));
     let (status, body) = send(
         &bridge,
         reqwest::Method::GET,
-        kate.token(),
+        player1.token(),
         "198.51.100.1",
         "/v1/rooms",
         None,
     )
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
-    let (status, _) = create_room(&bridge, &kate, "198.51.100.1", "Room", 4).await;
+    let (status, _) = create_room(&bridge, &player1, "198.51.100.1", "Room", 4).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let (status, _) = ticket(&bridge, &kate, "198.51.100.1", &"a".repeat(32), BUILD).await;
+    let (status, _) = ticket(&bridge, &player1, "198.51.100.1", &"a".repeat(32), BUILD).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // A supervisor address without its secret is as good as none.
     let (_, url) = fake_supervisor().await;
     let bridge = Bridge::start_with(|config| enable(config, url), Default::default()).await;
-    let kate = player(&bridge, 1).await;
-    let (_, capabilities) = bridge.get(kate.token(), "/v1/capabilities").await;
+    let player1 = player(&bridge, 1).await;
+    let (_, capabilities) = bridge.get(player1.token(), "/v1/capabilities").await;
     assert!(!capabilities["features"].to_string().contains("rooms"));
 }
 
@@ -111,8 +111,9 @@ async fn a_player_session_is_needed() {
 #[tokio::test]
 async fn creating_a_room_asks_the_supervisor_with_the_bridges_ticket_key() {
     let (bridge, fake) = start().await;
-    let kate = player(&bridge, 1).await;
-    let (status, room) = create_room(&bridge, &kate, "198.51.100.1", "Friendly matches", 8).await;
+    let player1 = player(&bridge, 1).await;
+    let (status, room) =
+        create_room(&bridge, &player1, "198.51.100.1", "Friendly matches", 8).await;
     assert_eq!(status, StatusCode::CREATED, "{room}");
     let summary: RoomSummary = serde_json::from_value(room).unwrap();
     summary.check().unwrap();
@@ -122,11 +123,11 @@ async fn creating_a_room_asks_the_supervisor_with_the_bridges_ticket_key() {
     );
     assert_eq!(summary.region, "use1");
 
-    let (status, keys) = bridge.get(kate.token(), "/v1/signing-keys").await;
+    let (status, keys) = bridge.get(player1.token(), "/v1/signing-keys").await;
     assert_eq!(status, StatusCode::OK);
     let sent = fake.lock().unwrap().created[0].clone();
     assert_eq!(sent["room_id"], summary.room_id.as_str());
-    assert_eq!(sent["creator"], kate.id().as_str());
+    assert_eq!(sent["creator"], player1.id().as_str());
     assert_eq!(sent["bridge_id"], bridge.bridge_id.as_str());
     assert_eq!(sent["build_id"], BUILD);
     assert_eq!(sent["ticket_key"], keys["keys"][0]["x"]);
@@ -139,17 +140,17 @@ async fn creating_a_room_asks_the_supervisor_with_the_bridges_ticket_key() {
 #[tokio::test]
 async fn a_room_is_listed_in_its_creators_region_or_else_its_hosts() {
     let (bridge, fake) = start().await;
-    let (kate, sam, lee) = (
+    let (player1, player2, lee) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
     );
     let body = json!({ "name": "EU Kings", "capacity": 4, "build_id": BUILD, "region": "euc1" });
-    let (status, room) = create_room_with(&bridge, &kate, "198.51.100.1", body).await;
+    let (status, room) = create_room_with(&bridge, &player1, "198.51.100.1", body).await;
     assert_eq!(status, StatusCode::CREATED, "{room}");
     assert_eq!(room["region"], "euc1");
     let eu = room["room_id"].as_str().unwrap().to_owned();
-    let us = open_room(&bridge, &sam, "198.51.100.2", 4).await;
+    let us = open_room(&bridge, &player2, "198.51.100.2", 4).await;
     report(&fake, &eu, 1, 0, &[]);
     report(&fake, &us, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
@@ -177,7 +178,7 @@ async fn a_room_is_listed_in_its_creators_region_or_else_its_hosts() {
 #[tokio::test]
 async fn a_region_that_is_not_a_relay_code_is_refused() {
     let (bridge, fake) = start().await;
-    let kate = player(&bridge, 1).await;
+    let player1 = player(&bridge, 1).await;
     for region in [
         json!(""),
         json!("other"),
@@ -186,30 +187,30 @@ async fn a_region_that_is_not_a_relay_code_is_refused() {
         json!(1),
     ] {
         let body = json!({ "name": "Room", "capacity": 4, "build_id": BUILD, "region": region });
-        let (status, body) = create_room_with(&bridge, &kate, "198.51.100.1", body).await;
+        let (status, body) = create_room_with(&bridge, &player1, "198.51.100.1", body).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{region}");
         assert_eq!(code(&body), "invalid_request", "{region}");
     }
     assert!(fake.lock().unwrap().created.is_empty());
     // None of that used up the creator's one room.
-    open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    open_room(&bridge, &player1, "198.51.100.1", 4).await;
 }
 
 #[tokio::test]
 async fn names_and_sizes_are_checked_before_the_supervisor_is_asked() {
     let (bridge, fake) = start().await;
-    let kate = player(&bridge, 1).await;
+    let player1 = player(&bridge, 1).await;
     for name in ["", " padded", "two\nlines", &"x".repeat(65)] {
-        let (status, body) = create_room(&bridge, &kate, "198.51.100.1", name, 4).await;
+        let (status, body) = create_room(&bridge, &player1, "198.51.100.1", name, 4).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{name:?}");
         assert_eq!(reason(&body), "invalid_name");
     }
-    let (status, body) = create_room(&bridge, &kate, "198.51.100.1", "Room", 1).await;
+    let (status, body) = create_room(&bridge, &player1, "198.51.100.1", "Room", 1).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(code(&body), "invalid_request");
     assert!(fake.lock().unwrap().created.is_empty());
     // None of that used up the creator's one room.
-    open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    open_room(&bridge, &player1, "198.51.100.1", 4).await;
 }
 
 // A creator who has left a room the others still play in may open another:
@@ -264,21 +265,21 @@ async fn a_room_its_creator_left_no_longer_counts_against_them() {
 #[tokio::test]
 async fn one_open_room_per_creator_and_two_per_address() {
     let (bridge, fake) = start().await;
-    let (kate, sam, kim, lee) = (
+    let (player1, player2, kim, lee) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
         player(&bridge, 4).await,
     );
-    let first = open_room(&bridge, &kate, "198.51.100.1", 4).await;
-    let (status, body) = create_room(&bridge, &kate, "198.51.100.9", "Again", 4).await;
+    let first = open_room(&bridge, &player1, "198.51.100.1", 4).await;
+    let (status, body) = create_room(&bridge, &player1, "198.51.100.9", "Again", 4).await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
     // Still `room_limit` for older games; the cause tells newer ones whose limit.
     assert_eq!(reason(&body), "room_limit");
     assert_eq!(cause(&body), "own_room");
 
     // Two creators behind one address fill it; the third is turned away.
-    open_room(&bridge, &sam, "198.51.100.2", 4).await;
+    open_room(&bridge, &player2, "198.51.100.2", 4).await;
     open_room(&bridge, &kim, "198.51.100.2", 4).await;
     let (status, body) = create_room(&bridge, &lee, "198.51.100.2", "Third", 4).await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
@@ -288,14 +289,14 @@ async fn one_open_room_per_creator_and_two_per_address() {
     open_room(&bridge, &lee, "2001:db8:1:2::1", 4).await;
     assert_eq!(fake.lock().unwrap().created.len(), 4);
 
-    // Once the supervisor stops reporting Kate's room she may open another.
+    // Once the supervisor stops reporting Player 1's room she may open another.
     fake.lock()
         .unwrap()
         .rooms
         .retain(|room| room["room_id"] != first.as_str());
     bridge.clock.advance(2);
     ember_bridge::poll_rooms(bridge.state()).await;
-    open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    open_room(&bridge, &player1, "198.51.100.1", 4).await;
 }
 
 /// A room whose last member left is gone from the supervisor at once, but the
@@ -305,18 +306,18 @@ async fn one_open_room_per_creator_and_two_per_address() {
 #[tokio::test]
 async fn a_create_right_after_the_creators_room_ended_does_not_wait_for_the_poll() {
     let (bridge, fake) = start().await;
-    let (kate, sam, kim, lee) = (
+    let (player1, player2, kim, lee) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
         player(&bridge, 4).await,
     );
-    let first = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let first = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     ember_bridge::poll_rooms(bridge.state()).await;
     report(&fake, &first, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
     // Still hosted: refused, after asking.
-    let (status, body) = create_room(&bridge, &kate, "198.51.100.1", "Again", 4).await;
+    let (status, body) = create_room(&bridge, &player1, "198.51.100.1", "Again", 4).await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
     assert_eq!(reason(&body), "room_limit");
     // Its last member leaves and its host closes it; no poll runs.
@@ -324,12 +325,12 @@ async fn a_create_right_after_the_creators_room_ended_does_not_wait_for_the_poll
         .unwrap()
         .rooms
         .retain(|room| room["room_id"] != first.as_str());
-    let second = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let second = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     assert_ne!(second, first);
     assert_eq!(fake.lock().unwrap().created.len(), 2);
 
     // The same for an address limit a room that has just ended was filling.
-    let sams = open_room(&bridge, &sam, "198.51.100.2", 4).await;
+    let sams = open_room(&bridge, &player2, "198.51.100.2", 4).await;
     open_room(&bridge, &kim, "198.51.100.2", 4).await;
     let (status, body) = create_room(&bridge, &lee, "198.51.100.2", "Third", 4).await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
@@ -339,8 +340,8 @@ async fn a_create_right_after_the_creators_room_ended_does_not_wait_for_the_poll
         .rooms
         .retain(|room| room["room_id"] != sams.as_str());
     open_room(&bridge, &lee, "198.51.100.2", 4).await;
-    // Sam's room is recorded closed, and Sam may open another.
-    open_room(&bridge, &sam, "198.51.100.3", 4).await;
+    // Player 2's room is recorded closed, and Player 2 may open another.
+    open_room(&bridge, &player2, "198.51.100.3", 4).await;
 }
 
 /// Creates refused for the room limit at the same time share one poll of
@@ -349,18 +350,18 @@ async fn a_create_right_after_the_creators_room_ended_does_not_wait_for_the_poll
 #[tokio::test]
 async fn refused_creates_share_one_poll_and_wait_a_bounded_time() {
     let (bridge, fake) = start().await;
-    let kate = player(&bridge, 1).await;
-    open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let player1 = player(&bridge, 1).await;
+    open_room(&bridge, &player1, "198.51.100.1", 4).await;
     ember_bridge::poll_rooms(bridge.state()).await;
     let gate = Arc::new(Gate::default());
     fake.lock().unwrap().list_hold = Some(gate.clone());
     let before = fake.lock().unwrap().listed;
     let creates = async {
         tokio::join!(
-            create_room(&bridge, &kate, "198.51.100.1", "One", 4),
-            create_room(&bridge, &kate, "198.51.100.1", "Two", 4),
-            create_room(&bridge, &kate, "198.51.100.1", "Three", 4),
-            create_room(&bridge, &kate, "198.51.100.1", "Four", 4),
+            create_room(&bridge, &player1, "198.51.100.1", "One", 4),
+            create_room(&bridge, &player1, "198.51.100.1", "Two", 4),
+            create_room(&bridge, &player1, "198.51.100.1", "Three", 4),
+            create_room(&bridge, &player1, "198.51.100.1", "Four", 4),
         )
     };
     let release = async {
@@ -382,7 +383,7 @@ async fn refused_creates_share_one_poll_and_wait_a_bounded_time() {
     let stuck = Arc::new(Gate::default());
     fake.lock().unwrap().list_hold = Some(stuck.clone());
     let started = std::time::Instant::now();
-    let (status, body) = create_room(&bridge, &kate, "198.51.100.1", "Late", 4).await;
+    let (status, body) = create_room(&bridge, &player1, "198.51.100.1", "Late", 4).await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
     assert_eq!(reason(&body), "room_limit");
     assert!(started.elapsed() < std::time::Duration::from_secs(12));
@@ -393,12 +394,12 @@ async fn refused_creates_share_one_poll_and_wait_a_bounded_time() {
 #[tokio::test]
 async fn the_address_limit_survives_a_bridge_restart() {
     let (mut bridge, fake) = start().await;
-    let (sam, kim, lee) = (
+    let (player2, kim, lee) = (
         player(&bridge, 2).await,
         player(&bridge, 3).await,
         player(&bridge, 4).await,
     );
-    open_room(&bridge, &sam, "198.51.100.2", 4).await;
+    open_room(&bridge, &player2, "198.51.100.2", 4).await;
     open_room(&bridge, &kim, "198.51.100.2", 4).await;
 
     // The supervisor keeps both rooms alive across the restart; the stored
@@ -416,33 +417,33 @@ async fn the_address_limit_survives_a_bridge_restart() {
 #[tokio::test]
 async fn the_supervisors_refusals_reach_the_player_and_free_the_creator() {
     let (bridge, fake) = start().await;
-    let kate = player(&bridge, 1).await;
+    let player1 = player(&bridge, 1).await;
     for (refusal, status) in [
         ("unsupported_build", StatusCode::UNPROCESSABLE_ENTITY),
         ("room_limit", StatusCode::CONFLICT),
     ] {
         fake.lock().unwrap().refuse = Some(refusal);
-        let (got, body) = create_room(&bridge, &kate, "198.51.100.1", "Room", 4).await;
+        let (got, body) = create_room(&bridge, &player1, "198.51.100.1", "Room", 4).await;
         assert_eq!(got, status, "{body}");
         assert_eq!(reason(&body), refusal);
         // The room server's own limit is not the player's.
         assert_eq!(cause(&body), "");
     }
     fake.lock().unwrap().refuse = None;
-    open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    open_room(&bridge, &player1, "198.51.100.1", 4).await;
 }
 
 #[tokio::test]
 async fn a_room_is_listed_once_it_has_a_member_and_fullest_last() {
     let (bridge, fake) = start().await;
-    let (kate, sam, kim, lee) = (
+    let (player1, player2, kim, lee) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
         player(&bridge, 4).await,
     );
-    let almost = open_room(&bridge, &kate, "198.51.100.1", 4).await;
-    let quiet = open_room(&bridge, &sam, "198.51.100.2", 4).await;
+    let almost = open_room(&bridge, &player1, "198.51.100.1", 4).await;
+    let quiet = open_room(&bridge, &player2, "198.51.100.2", 4).await;
     let big = open_room(&bridge, &kim, "198.51.100.3", 8).await;
     ember_bridge::poll_rooms(bridge.state()).await;
     assert!(listing(&bridge, &lee, "").await.is_empty());
@@ -470,24 +471,24 @@ async fn a_room_is_listed_once_it_has_a_member_and_fullest_last() {
 #[tokio::test]
 async fn a_ticket_verifies_with_the_published_key_and_admits_its_endpoint() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     report(&fake, &room_id, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
 
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     let admission: RoomAdmission = serde_json::from_value(body).unwrap();
     admission.check().unwrap();
     assert_eq!(admission.invitation, format!("sf4e3:{room_id}"));
     assert_eq!(admission.room.members, 1);
 
-    let (_, keys) = bridge.get(sam.token(), "/v1/signing-keys").await;
+    let (_, keys) = bridge.get(player2.token(), "/v1/signing-keys").await;
     let key = PublicKey::from_b64u(keys["keys"][0]["x"].as_str().unwrap()).unwrap();
     let kid = keys["keys"][0]["kid"].as_str().unwrap();
     let verified = admission.ticket.verify(&key, kid).unwrap();
     let now = bridge.clock.now();
-    assert_eq!(&verified.ember_id, sam.id());
+    assert_eq!(&verified.ember_id, player2.id());
     assert_eq!(verified.bridge_id, bridge.bridge_id);
     assert_eq!(verified.expires_at, verified.issued_at + TICKET_SECS);
     assert!(verified.admits(&room_id, ENDPOINT, now));
@@ -496,43 +497,43 @@ async fn a_ticket_verifies_with_the_published_key_and_admits_its_endpoint() {
     assert!(!verified.admits(&room_id, ENDPOINT, now + TICKET_SECS + 1));
 
     // The creator takes a ticket the same way.
-    let (status, _) = ticket(&bridge, &kate, "198.51.100.1", &room_id, BUILD).await;
+    let (status, _) = ticket(&bridge, &player1, "198.51.100.1", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED);
 }
 
 #[tokio::test]
 async fn only_the_creator_gets_a_ticket_before_the_room_has_a_member() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 4).await;
 
     // The room is not public yet: another account is refused as if it were
     // not there, before and after a poll that reports no member.
     for _ in 0..2 {
-        let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+        let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
         assert_eq!(reason(&body), "room_not_open");
         ember_bridge::poll_rooms(bridge.state()).await;
     }
     // The creator is admitted, as is anyone once the supervisor has reported a
     // member.
-    let (status, body) = ticket(&bridge, &kate, "198.51.100.1", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player1, "198.51.100.1", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     report(&fake, &room_id, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
 
     // The room empties: it is not listed, but being first is over for good.
     report(&fake, &room_id, 0, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
-    assert!(listing(&bridge, &sam, "").await.is_empty());
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    assert!(listing(&bridge, &player2, "").await.is_empty());
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
-    let (status, _) = ticket(&bridge, &kate, "198.51.100.1", &room_id, BUILD).await;
+    let (status, _) = ticket(&bridge, &player1, "198.51.100.1", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED);
     // A room that does not exist is still not found.
-    let (_, body) = ticket(&bridge, &sam, "198.51.100.2", &"e".repeat(32), BUILD).await;
+    let (_, body) = ticket(&bridge, &player2, "198.51.100.2", &"e".repeat(32), BUILD).await;
     assert_eq!(reason(&body), "room_not_found");
 }
 
@@ -542,50 +543,50 @@ async fn only_the_creator_gets_a_ticket_before_the_room_has_a_member() {
 #[tokio::test]
 async fn a_member_who_came_and_went_between_polls_still_opens_the_room() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     ember_bridge::poll_rooms(bridge.state()).await;
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
 
     // Occupied, then empty again, before the bridge looks.
     report(&fake, &room_id, 1, 0, &[]);
     report(&fake, &room_id, 0, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
-    assert!(listing(&bridge, &sam, "").await.is_empty());
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    assert!(listing(&bridge, &player2, "").await.is_empty());
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
 }
 
 #[tokio::test]
 async fn tickets_are_refused_for_the_wrong_build_a_full_room_and_a_banned_player() {
     let (bridge, fake) = start().await;
-    let (kate, sam, kim) = (
+    let (player1, player2, kim) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
     );
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 2).await;
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 2).await;
     report(&fake, &room_id, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
 
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, "build-2").await;
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, "build-2").await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert_eq!(reason(&body), "unsupported_build");
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &"e".repeat(32), BUILD).await;
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &"e".repeat(32), BUILD).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
     assert_eq!(reason(&body), "room_not_found");
 
-    // The host kicks Sam; Kim still may join.
-    report(&fake, &room_id, 1, 0, &[sam.id().as_str()]);
+    // The host kicks Player 2; Kim still may join.
+    report(&fake, &room_id, 1, 0, &[player2.id().as_str()]);
     ember_bridge::poll_rooms(bridge.state()).await;
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
     assert_eq!(reason(&body), "banned");
     // The ban stays after the supervisor stops listing it.
     report(&fake, &room_id, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
-    let (status, _) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    let (status, _) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     let (status, _) = ticket(&bridge, &kim, "198.51.100.3", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED);
@@ -600,18 +601,18 @@ async fn tickets_are_refused_for_the_wrong_build_a_full_room_and_a_banned_player
 #[tokio::test]
 async fn a_room_the_supervisor_stops_reporting_closes() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     report(&fake, &room_id, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
-    assert_eq!(listing(&bridge, &sam, "").await.len(), 1);
+    assert_eq!(listing(&bridge, &player2, "").await.len(), 1);
 
     // An unreachable supervisor says nothing about the room.
     fake.lock().unwrap().down = true;
     bridge.clock.advance(2);
     ember_bridge::poll_rooms(bridge.state()).await;
-    assert_eq!(listing(&bridge, &sam, "").await.len(), 1);
-    let (status, _) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    assert_eq!(listing(&bridge, &player2, "").await.len(), 1);
+    let (status, _) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED);
 
     {
@@ -620,8 +621,8 @@ async fn a_room_the_supervisor_stops_reporting_closes() {
         hosting.rooms.clear();
     }
     ember_bridge::poll_rooms(bridge.state()).await;
-    assert!(listing(&bridge, &sam, "").await.is_empty());
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    assert!(listing(&bridge, &player2, "").await.is_empty());
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
     assert_eq!(reason(&body), "room_not_found");
 }
@@ -629,14 +630,14 @@ async fn a_room_the_supervisor_stops_reporting_closes() {
 #[tokio::test]
 async fn a_room_still_starting_is_not_closed_by_a_poll() {
     let (bridge, fake) = start().await;
-    let kate = player(&bridge, 1).await;
+    let player1 = player(&bridge, 1).await;
     let gate = Arc::new(Gate::default());
     fake.lock().unwrap().hold = Some(gate.clone());
     let creating = {
         let (client, url, token) = (
             bridge.client.clone(),
             bridge.url("/v1/rooms"),
-            kate.token().to_owned(),
+            player1.token().to_owned(),
         );
         tokio::spawn(async move {
             client
@@ -656,7 +657,7 @@ async fn a_room_still_starting_is_not_closed_by_a_poll() {
     bridge.clock.advance(2);
     ember_bridge::poll_rooms(bridge.state()).await;
     // A second room by the same creator is refused while the first starts.
-    let (status, _) = create_room(&bridge, &kate, "198.51.100.1", "Other", 4).await;
+    let (status, _) = create_room(&bridge, &player1, "198.51.100.1", "Other", 4).await;
     assert_eq!(status, StatusCode::CONFLICT);
     // A pending room is recorded with its creator's region and no host's, and
     // is not ticketed, not even to its creator.
@@ -672,7 +673,7 @@ async fn a_room_still_starting_is_not_closed_by_a_poll() {
         })
         .await
         .unwrap();
-    let (status, body) = ticket(&bridge, &kate, "198.51.100.1", &pending, BUILD).await;
+    let (status, body) = ticket(&bridge, &player1, "198.51.100.1", &pending, BUILD).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
     assert_eq!(reason(&body), "room_not_found");
     gate.release.notify_one();
@@ -683,20 +684,20 @@ async fn a_room_still_starting_is_not_closed_by_a_poll() {
     assert_eq!(room_id, pending);
     report(&fake, room_id, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
-    assert_eq!(listing(&bridge, &kate, "").await.len(), 1);
+    assert_eq!(listing(&bridge, &player1, "").await.len(), 1);
 }
 
 #[tokio::test]
 async fn a_room_published_while_the_list_is_in_flight_is_not_closed() {
     let (bridge, fake) = start().await;
-    let kate = player(&bridge, 1).await;
+    let player1 = player(&bridge, 1).await;
     let create_gate = Arc::new(Gate::default());
     fake.lock().unwrap().hold = Some(create_gate.clone());
     let creating = {
         let (client, url, token) = (
             bridge.client.clone(),
             bridge.url("/v1/rooms"),
-            kate.token().to_owned(),
+            player1.token().to_owned(),
         );
         tokio::spawn(async move {
             client
@@ -727,13 +728,13 @@ async fn a_room_published_while_the_list_is_in_flight_is_not_closed() {
     let (_, room_id) = tokio::join!(ember_bridge::poll_rooms(bridge.state()), finishing);
 
     // The report did not include the room, which is no evidence it ended.
-    let (status, body) = ticket(&bridge, &kate, "198.51.100.1", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player1, "198.51.100.1", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     fake.lock().unwrap().list_hold = None;
     report(&fake, &room_id, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
-    assert_eq!(listing(&bridge, &kate, "").await.len(), 1);
-    let (status, _) = ticket(&bridge, &kate, "198.51.100.1", &room_id, BUILD).await;
+    assert_eq!(listing(&bridge, &player1, "").await.len(), 1);
+    let (status, _) = ticket(&bridge, &player1, "198.51.100.1", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED);
 }
 
@@ -749,8 +750,8 @@ async fn stored_bans(bridge: &Bridge) -> i64 {
 #[tokio::test]
 async fn a_rooms_bans_up_to_the_cap_are_all_kept() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     let banned: Vec<String> = (0..MAX_ROOM_BANS)
         .map(|index| {
             let mut seed = [0u8; 32];
@@ -761,37 +762,37 @@ async fn a_rooms_bans_up_to_the_cap_are_all_kept() {
                 .to_string()
         })
         .collect();
-    // The last of the 512 is Sam.
+    // The last of the 512 is Player 2.
     let mut reported: Vec<&str> = banned.iter().map(String::as_str).collect();
-    reported[MAX_ROOM_BANS - 1] = sam.id().as_str();
+    reported[MAX_ROOM_BANS - 1] = player2.id().as_str();
     report(&fake, &room_id, 1, 0, &reported);
     ember_bridge::poll_rooms(bridge.state()).await;
     assert_eq!(stored_bans(&bridge).await, MAX_ROOM_BANS as i64);
-    let (status, body) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
     assert_eq!(reason(&body), "banned");
     // Reporting the same bans again, or none, forgets nothing.
     report(&fake, &room_id, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
     assert_eq!(stored_bans(&bridge).await, MAX_ROOM_BANS as i64);
-    let (status, _) = ticket(&bridge, &sam, "198.51.100.2", &room_id, BUILD).await;
+    let (status, _) = ticket(&bridge, &player2, "198.51.100.2", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]
 async fn ticket_requests_are_limited_per_address() {
     let (bridge, fake) = start().await;
-    let (kate, sam) = (player(&bridge, 1).await, player(&bridge, 2).await);
-    let room_id = open_room(&bridge, &kate, "198.51.100.1", 4).await;
+    let (player1, player2) = (player(&bridge, 1).await, player(&bridge, 2).await);
+    let room_id = open_room(&bridge, &player1, "198.51.100.1", 4).await;
     report(&fake, &room_id, 1, 0, &[]);
     ember_bridge::poll_rooms(bridge.state()).await;
     for _ in 0..30 {
-        let (status, _) = ticket(&bridge, &sam, "203.0.113.7", &room_id, BUILD).await;
+        let (status, _) = ticket(&bridge, &player2, "203.0.113.7", &room_id, BUILD).await;
         assert_eq!(status, StatusCode::CREATED);
     }
-    let (status, body) = ticket(&bridge, &sam, "203.0.113.7", &room_id, BUILD).await;
+    let (status, body) = ticket(&bridge, &player2, "203.0.113.7", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
     // Another address, even for the same player, is counted apart.
-    let (status, _) = ticket(&bridge, &sam, "203.0.113.8", &room_id, BUILD).await;
+    let (status, _) = ticket(&bridge, &player2, "203.0.113.8", &room_id, BUILD).await;
     assert_eq!(status, StatusCode::CREATED);
 }

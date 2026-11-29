@@ -491,7 +491,7 @@ mod tests {
 
     fn detailed() -> RoomSummary {
         RoomSummary {
-            host_name: Some("Kate".into()),
+            host_name: Some("Player 1".into()),
             fighters: Some(vec![3, NO_FIGHTER, 0]),
             locked: Some(false),
             set_format: Some(3),
@@ -709,7 +709,7 @@ mod tests {
             (
                 "host_name",
                 RoomSummary {
-                    host_name: Some(" Kate".into()),
+                    host_name: Some(" Player 1".into()),
                     ..detailed()
                 },
             ),
