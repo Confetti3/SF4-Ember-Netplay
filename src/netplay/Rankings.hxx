@@ -101,6 +101,12 @@ struct Standing {
 	Listing listing;
 	// Seconds until taking part or not may change again; 0 when it may now.
 	std::uint64_t changeIn = 0;
+	// Taking part while the bridge shows classes: the standing's badge is shown.
+	bool BadgeShown() const { return kind == Kind::Ranked && classesShown; }
+	// The badge the standing shows, none while it is not shown, and that badge's
+	// class band, 0 for none: what the profile card, the board and Quick join go by.
+	SkillBadge ShownBadge() const { return BadgeShown() ? badge : SkillBadge(); }
+	std::uint8_t ShownBand() const { return ShownBadge().ClassBand(); }
 };
 
 struct BoardEntry {

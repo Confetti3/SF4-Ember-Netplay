@@ -58,7 +58,7 @@ std::pair<std::string, std::string> StandingWords(const Standing& standing) {
 
 // Taking part, with classes shown, and not a developer: the board can list them.
 bool Boardable(const Standing& standing) {
-    return standing.kind == Kind::Ranked && standing.classesShown && standing.badge.kind != SkillBadge::Kind::Developer;
+    return standing.BadgeShown() && standing.badge.kind != SkillBadge::Kind::Developer;
 }
 }
 
@@ -412,8 +412,7 @@ void RankingsPanel::DrawBoard(const ShellView& v, const std::string& screen, Gam
         DrawPointsBoard(f, ShownPoints(v), pointsFighter_, listed ? &standing->listing : nullptr);
         return;
     }
-    const bool classes = standing && standing->kind == Kind::Ranked && standing->classesShown;
-    DrawClassBoard(f, board, classes ? standing->badge.ClassBand() : 0, shown);
+    DrawClassBoard(f, board, standing ? standing->ShownBand() : 0, shown);
     // Moving the focus is no action, so the class the side list stands on is
     // taken from it here; its players are next frame's rows.
     if (const auto rung = ClassOfRow(nav.Focus())) class_ = *rung;
