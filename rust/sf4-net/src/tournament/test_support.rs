@@ -65,7 +65,11 @@ pub(super) async fn bridge_server(
             counted.fetch_add(1, Ordering::SeqCst);
             let proof_line = format!("POST {} ", ember_protocol::steam::PROOF_PATH);
             if request.starts_with(proof_line.as_bytes()) {
-                let end = request.windows(4).position(|end| end == b"\r\n\r\n").unwrap() + 4;
+                let end = request
+                    .windows(4)
+                    .position(|end| end == b"\r\n\r\n")
+                    .unwrap()
+                    + 4;
                 let head = String::from_utf8_lossy(&request[..end]).to_ascii_lowercase();
                 let length: usize = head
                     .lines()

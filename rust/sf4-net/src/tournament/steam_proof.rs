@@ -44,7 +44,11 @@ impl Drop for Wiped {
 /// Hands the bridge the session player's Steam ticket, the game's text as the
 /// proof carries it, when the bridge lists the feature, and answers what it
 /// now holds. A ticket that is not one (`Proof::bytes`) never reaches a bridge.
-pub async fn prove(shared: &Arc<Shared>, bridge_id: &str, mut ticket: Zeroizing<String>) -> Outcome {
+pub async fn prove(
+    shared: &Arc<Shared>,
+    bridge_id: &str,
+    mut ticket: Zeroizing<String>,
+) -> Outcome {
     let proof = Wiped(Proof {
         ticket: std::mem::take(&mut *ticket),
     });
@@ -56,7 +60,10 @@ pub async fn prove(shared: &Arc<Shared>, bridge_id: &str, mut ticket: Zeroizing<
         .map_err(|_| Failure::new(Code::InvalidRequest))?;
     let bridge = client::approved(shared, bridge_id)?;
     // A capabilities read that fails fails the proof, which the game sends again later.
-    let proved = if play::features(shared, &bridge, Need::Nothing).await?.steam_proof {
+    let proved = if play::features(shared, &bridge, Need::Nothing)
+        .await?
+        .steam_proof
+    {
         let body =
             Zeroizing::new(serde_json::to_vec(&proof.0).map_err(|_| Failure::new(Code::Internal))?);
         let call = BridgeCall::new(Verb::Post, PROOF_PATH, &[200])
@@ -122,7 +129,10 @@ mod tests {
             json!({ "op": "steam_proof", "bridge_id": "brg_x", "ticket": SENT, "extra": 1 }),
             json!({ "op": "steam_proof", "bridge_id": "brg_x", "proof": { "ticket": SENT } }),
         ] {
-            assert!(serde_json::from_value::<Request>(bad.clone()).is_err(), "{bad}");
+            assert!(
+                serde_json::from_value::<Request>(bad.clone()).is_err(),
+                "{bad}"
+            );
         }
     }
 
@@ -147,7 +157,12 @@ mod tests {
             assert_eq!(failure.as_str(), "bridge_not_approved");
             assert!(!format!("{failure:?}").contains(SENT));
         }
-        let shown = format!("{:?}", Proof { ticket: SENT.into() });
+        let shown = format!(
+            "{:?}",
+            Proof {
+                ticket: SENT.into()
+            }
+        );
         assert!(!shown.contains(SENT), "{shown}");
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -162,7 +177,8 @@ mod tests {
     async fn the_proof_goes_only_to_a_bridge_that_lists_the_feature() {
         let mut seed = [0; 16];
         getrandom::fill(&mut seed).unwrap();
-        let dir = std::env::temp_dir().join(ember_protocol::encoding::prefixed_id("sf4-net-steam", seed));
+        let dir =
+            std::env::temp_dir().join(ember_protocol::encoding::prefixed_id("sf4-net-steam", seed));
         let mode = Arc::new(AtomicU8::new(1));
         let route = Arc::new(ProofRoute::default());
         let (origin, _) = bridge_server(mode.clone(), route.clone()).await;
@@ -195,7 +211,10 @@ mod tests {
         let proved = || prove(&shared, &pin.bridge_id, ticket(SENT));
         let posted = || route.posted.lock().unwrap().len();
 
-        assert_eq!(proved().await.unwrap(), Some(json!({ "proof": "not_taken" })));
+        assert_eq!(
+            proved().await.unwrap(),
+            Some(json!({ "proof": "not_taken" }))
+        );
         set(0);
         assert!(proved().await.is_err());
         assert_eq!(posted(), 0);
@@ -210,7 +229,11 @@ mod tests {
         assert_eq!(body, json!({ "ticket": SENT }));
 
         for (status, body, word) in [
-            (400, refusal("invalid_request", Some(TICKET_REFUSED)), "steam_ticket_refused"),
+            (
+                400,
+                refusal("invalid_request", Some(TICKET_REFUSED)),
+                "steam_ticket_refused",
+            ),
             (400, refusal("invalid_request", None), "invalid_request"),
             (404, refusal("not_found", None), "not_found"),
             (429, refusal("rate_limited", None), "rate_limited"),
@@ -221,8 +244,14 @@ mod tests {
             assert_eq!(proved().await.unwrap_err().as_str(), word, "{status}");
         }
         // An account that is not a player's own is not one the game is told of.
-        answer(200, serde_json::to_vec(&json!({ "steam_id": "7", "expires_at": 1 })).unwrap());
-        assert_eq!(proved().await.unwrap_err().as_str(), "bridge_invalid_response");
+        answer(
+            200,
+            serde_json::to_vec(&json!({ "steam_id": "7", "expires_at": 1 })).unwrap(),
+        );
+        assert_eq!(
+            proved().await.unwrap_err().as_str(),
+            "bridge_invalid_response"
+        );
         assert_eq!(posted(), 8);
         let _ = std::fs::remove_dir_all(dir);
     }
