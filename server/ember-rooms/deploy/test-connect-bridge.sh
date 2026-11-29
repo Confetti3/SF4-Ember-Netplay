@@ -131,11 +131,11 @@ echo "4. a new block with --door checked"
 new_case checked "{ $DISCORD }"
 run --door checked
 check "exits 0" succeeded
-check "every check is on" rooms_is 'rooms["door"] == {}'
+check "every check is on, Steam or Discord" rooms_is 'rooms["door"] == {}'
 new_case checked-plain "{ $PLAIN }"
 run --door checked
 check "without Discord, exits 0" succeeded
-check "without Discord, the Discord-age check is off" rooms_is 'rooms["door"] == {"discord_min_age_days": None}'
+check "without Discord, a Steam account alone" rooms_is 'rooms["door"] == {"discord_min_age_days": None}'
 
 echo "5. an existing block keeps its door and its other keys"
 new_case existing "{ $DISCORD, \"rooms\": {\"door\": null, \"skill_badges\": true, \"developers\": [\"7\"], \"supervisor_url\": \"http://127.0.0.1:1\"} }"

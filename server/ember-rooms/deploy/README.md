@@ -109,10 +109,22 @@ ssh -t vps "sudo bash ~/ember-rooms/connect-bridge.sh --door open"
 
 `--door open` writes `rooms.door: null`, which lets every player in (for
 players whose builds cannot show the code of conduct or a case);
-`--door checked` writes `rooms.door: {}`, the code of conduct, Discord-age and
-case checks. An existing block keeps its door, and a `--door` that says
-otherwise is refused. `test-connect-bridge.sh` in this folder runs these paths
-against a mocked server: `bash test-connect-bridge.sh`.
+`--door checked` writes `rooms.door: {}`, the code of conduct and case checks
+and an account: a Steam account the game proved, or a Discord account 7 days
+old (a bridge that connects no Discord gets `{"discord_min_age_days": null}`,
+a Steam account alone). An existing block keeps its door, and a `--door` that
+says otherwise is refused. `test-connect-bridge.sh` in this folder runs these
+paths against a mocked server: `bash test-connect-bridge.sh`.
+
+What an existing `rooms.door: {}` asks changed when the bridge learned Steam
+proof (docs/design/STEAM_PROOF.md): it used to take a Discord account alone,
+and now also lets in a player whose game proved their Steam account, with no
+Discord account; and `{"discord_min_age_days": null}`, which used to ask for
+no account, now asks for a Steam account. To keep asking for Discord alone, set
+`"door": {"steam": false}`; for Steam alone, `"door": {"discord_min_age_days":
+null}`; for the code of conduct alone, both. A bridge whose door takes a Steam
+account lists `steam.proof`, and a game that knows Steam proof sends its
+ticket there by itself.
 
 Example `builds` entry, which setup.sh writes for you:
 
