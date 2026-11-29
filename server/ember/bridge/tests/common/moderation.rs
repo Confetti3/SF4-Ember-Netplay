@@ -20,7 +20,9 @@ use serde_json::{Value as Json, json};
 use zeroize::Zeroizing;
 
 use super::{
-    Bridge, Player, public_rooms, read, seed, sign_in,
+    Bridge, Player,
+    http::set_cookie,
+    public_rooms, read, seed, sign_in,
     supervisor::{self, Supervisor},
 };
 
@@ -94,18 +96,6 @@ pub async fn member(bridge: &Bridge, byte: u8, discord: &str) -> Player {
     let player = public_rooms::player(bridge, byte).await;
     seed::link_discord(bridge.state(), discord, player.id().as_str(), "player").await;
     player
-}
-
-/// The value of cookie `name` a response sets.
-pub fn set_cookie(response: &reqwest::Response, name: &str) -> Option<String> {
-    let prefix = format!("{name}=");
-    response
-        .headers()
-        .get_all("set-cookie")
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .find_map(|value| value.strip_prefix(prefix.as_str()))
-        .map(|rest| rest.split(';').next().unwrap_or_default().to_owned())
 }
 
 /// A started sign-in on the moderators' page: its state and the browser's

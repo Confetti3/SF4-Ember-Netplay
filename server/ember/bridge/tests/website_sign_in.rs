@@ -3,7 +3,7 @@
 //! sign-ins the bridge asks Discord for.
 mod common;
 
-use common::website::*;
+use common::{http::BROWSER, website::*};
 use reqwest::{Method, StatusCode};
 use serde_json::json;
 

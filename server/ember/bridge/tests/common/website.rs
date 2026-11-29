@@ -10,6 +10,7 @@ use zeroize::Zeroizing;
 
 use super::{
     Bridge,
+    http::{BROWSER, set_cookie_line, value_of},
     profiles::World,
     sign_in::{self, Code, FakeSite},
     supervisor,
@@ -29,9 +30,6 @@ pub const ACCOUNTS: [&str; 3] = [
     "381906487192731651",
 ];
 pub const DAY: u64 = 24 * 60 * 60;
-/// The address the test's browser is known by, through the loopback
-/// proxy's `X-Real-IP`.
-pub const BROWSER: &str = "203.0.113.9";
 
 /// A bridge with public rooms, friends, Discord sign-in and the website's
 /// routes, whose clock moves only when a test moves it. Codes `good-1` to
@@ -94,21 +92,6 @@ pub async fn start_with(classes: bool, more: impl FnOnce(&mut config::Config)) -
     }
 }
 
-/// The whole of what `response` says of cookie `name`, after its `=`.
-pub fn cookie_set(response: &reqwest::Response, name: &str) -> Option<String> {
-    response
-        .headers()
-        .get_all("set-cookie")
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .find_map(|value| value.strip_prefix(&format!("{name}=")))
-        .map(str::to_owned)
-}
-
-pub fn value_of(cookie: &str) -> &str {
-    cookie.split(';').next().unwrap_or_default()
-}
-
 /// A sign-in start from address `from`.
 pub async fn start_request(world: &World, from: &str) -> reqwest::Response {
     let bridge = &world.bridge;
@@ -134,7 +117,7 @@ pub async fn start_sign_in(world: &World, from: &str) -> (String, String) {
         query["redirect_uri"],
         format!("{SITE}/account/discord/callback")
     );
-    let kept = cookie_set(&started, STATE).unwrap();
+    let kept = set_cookie_line(&started, STATE).unwrap();
     assert!(
         kept.ends_with("; Path=/account; HttpOnly; SameSite=Lax; Max-Age=600; Secure"),
         "{kept}"
@@ -156,7 +139,7 @@ pub async fn back(world: &World, query: &str, kept: Option<&str>) -> reqwest::Re
     let back = request.send().await.unwrap();
     assert_eq!(back.status(), StatusCode::SEE_OTHER);
     // The state is spent either way.
-    assert!(cookie_set(&back, STATE).unwrap().contains("Max-Age=0"));
+    assert!(set_cookie_line(&back, STATE).unwrap().contains("Max-Age=0"));
     back
 }
 
@@ -165,7 +148,7 @@ pub async fn signed_in(world: &World, code: &str) -> String {
     let (state, kept) = start_sign_in(world, BROWSER).await;
     let back = back(world, &format!("code={code}&state={state}"), Some(&kept)).await;
     assert_eq!(back.headers()["location"], format!("{SITE}/me"));
-    let session = cookie_set(&back, SESSION).unwrap();
+    let session = set_cookie_line(&back, SESSION).unwrap();
     assert!(
         session.ends_with("; Path=/account; HttpOnly; SameSite=Lax; Max-Age=2592000; Secure"),
         "{session}"

@@ -5,11 +5,10 @@
 mod common;
 
 use common::{
-    Bridge, Player,
     moderation::{Desk, MODERATOR, OTHER_PLAYER, PLAYER, case, member, start, start_with},
-    public_rooms::{self, create_room, open_room, reason, ticket},
+    public_rooms::{self, create_room, open_room, opened_room, reason, ticket},
     seed,
-    supervisor::{BUILD, Supervisor, report},
+    supervisor::{BUILD, report},
 };
 use ember_bridge::config;
 use ember_protocol::moderation::{
@@ -17,15 +16,6 @@ use ember_protocol::moderation::{
 };
 use reqwest::StatusCode;
 use serde_json::{Value as Json, json};
-
-/// A room `host` opened that has had a member, so anyone may ask for a
-/// ticket to it.
-async fn opened_room(bridge: &Bridge, supervisor: &Supervisor, host: &Player, ip: &str) -> String {
-    let room_id = open_room(bridge, host, ip, 4).await;
-    report(supervisor, &room_id, 1, 0, &[]);
-    ember_bridge::poll_rooms(bridge.state()).await;
-    room_id
-}
 
 /// The case number of a desk's answer to opening one.
 fn number(opened: &Json) -> u64 {

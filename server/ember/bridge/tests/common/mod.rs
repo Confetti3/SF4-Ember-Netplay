@@ -7,6 +7,7 @@ pub mod blumint;
 pub mod challonge;
 pub mod discord;
 pub mod friends;
+pub mod http;
 pub mod league;
 pub mod moderation;
 pub mod play;

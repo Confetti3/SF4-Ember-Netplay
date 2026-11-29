@@ -7,7 +7,7 @@
 //! bridge.
 mod common;
 
-use common::{Bridge, challonge::*, code, seed, sign_in};
+use common::{Bridge, challonge::*, code, http::*, seed, sign_in};
 use ember_bridge::{config::sites::Limits, integrations::Secrets};
 use ember_protocol::challenge::{Action, Method};
 use reqwest::StatusCode;

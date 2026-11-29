@@ -4,7 +4,7 @@
 //! per address; what the bridge asks the site is limited where it asks.
 mod common;
 
-use common::challonge::*;
+use common::{challonge::*, http::*};
 use reqwest::StatusCode;
 use serde_json::json;
 

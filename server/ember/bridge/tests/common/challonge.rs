@@ -16,6 +16,7 @@ use serde_json::{Value as Json, json};
 
 use super::{
     Bridge, Player,
+    http::{BROWSER, set_cookie},
     sign_in::{Code, FakeSite, definition},
     sites::{self, bridge_with_desk, bridge_with_sites},
 };
@@ -155,21 +156,6 @@ pub async fn lookup(
 ) -> (StatusCode, Json) {
     let accounts: Vec<(&str, &str)> = names.iter().map(|name| (SITE, *name)).collect();
     sites::lookup(bridge, connection, &accounts, discord).await
-}
-
-/// The address a test's browser is known by, through the loopback proxy's
-/// `X-Real-IP`.
-pub const BROWSER: &str = "203.0.113.9";
-
-/// The value of cookie `name` that `response` sets.
-pub fn set_cookie(response: &reqwest::Response, name: &str) -> Option<String> {
-    response
-        .headers()
-        .get_all("set-cookie")
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .find_map(|value| value.strip_prefix(&format!("{name}=")))
-        .map(|rest| rest.split(';').next().unwrap_or_default().to_owned())
 }
 
 /// Starts a web desk sign-in on Challonge from address `from`.

@@ -7,9 +7,8 @@ mod common;
 use std::time::Duration;
 
 use common::{
-    moderation::{
-        Desk, MODERATOR, ModSignIn, OTHER_MODERATOR, PLAYER, member, set_cookie, start, start_with,
-    },
+    http::set_cookie,
+    moderation::{Desk, MODERATOR, ModSignIn, OTHER_MODERATOR, PLAYER, member, start, start_with},
     public_rooms::open_room,
     seed, sign_in,
 };

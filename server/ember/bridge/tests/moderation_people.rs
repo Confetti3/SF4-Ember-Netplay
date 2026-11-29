@@ -8,22 +8,19 @@ mod common;
 use common::{
     Bridge, Player,
     moderation::{Desk, MODERATOR, OTHER_PLAYER, PLAYER, member, start},
-    public_rooms::{open_room, reason, send},
-    supervisor::{BUILD, ENDPOINT, Supervisor, report},
+    public_rooms::{opened_room, reason, ticket_asking},
+    supervisor::{BUILD, Supervisor},
 };
 use ember_protocol::{
     moderation::LOG_PATH,
     moderation_people::{DISMISS_PATH, NOT_TOGETHER, PLAYERS_PATH, REPORTS_PATH, admitted_path},
 };
-use reqwest::{Method, StatusCode};
+use reqwest::StatusCode;
 use serde_json::{Value as Json, json};
 
 /// Admits `player` to `room_id` and answers the card token its ticket carries.
 async fn admit(bridge: &Bridge, player: &Player, ip: &str, room_id: &str) -> String {
-    let body = json!({ "endpoint_id": ENDPOINT, "build_id": BUILD, "card": true });
-    let path = format!("/v1/rooms/{room_id}/tickets");
-    let (status, admission) =
-        send(bridge, Method::POST, player.token(), ip, &path, Some(body)).await;
+    let (status, admission) = ticket_asking(bridge, player, ip, room_id, BUILD, true).await;
     assert_eq!(status, StatusCode::CREATED, "{admission}");
     admission["ticket"]["ticket"]["card"]
         .as_str()
@@ -34,10 +31,8 @@ async fn admit(bridge: &Bridge, player: &Player, ip: &str, room_id: &str) -> Str
 /// A room `host` opened and went into, that anyone may now ask a ticket to,
 /// and the card the room shows of its host.
 async fn hosted_room(bridge: &Bridge, supervisor: &Supervisor, host: &Player) -> (String, String) {
-    let room_id = open_room(bridge, host, "198.51.100.3", 4).await;
+    let room_id = opened_room(bridge, supervisor, host, "198.51.100.3").await;
     let card = admit(bridge, host, "198.51.100.3", &room_id).await;
-    report(supervisor, &room_id, 1, 0, &[]);
-    ember_bridge::poll_rooms(bridge.state()).await;
     (room_id, card)
 }
 

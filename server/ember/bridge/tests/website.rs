@@ -6,7 +6,7 @@ mod common;
 
 use std::time::Duration;
 
-use common::{Bridge, profiles::*, website::*};
+use common::{Bridge, http::*, profiles::*, website::*};
 use ember_bridge::{
     config,
     testing::{self, discord_guild},
@@ -201,17 +201,17 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
             back.headers()["location"],
             format!("{SITE}/me#sign-in-failed")
         );
-        assert!(cookie_set(&back, SESSION).is_none(), "{query}");
+        assert!(set_cookie(&back, SESSION).is_none(), "{query}");
     }
 
     // A sign-in asks Discord once: the refused code above spent that one,
     // and a state is good for ten minutes.
     let spent = back(&world, &good, Some(&kept)).await;
-    assert!(cookie_set(&spent, SESSION).is_none());
+    assert!(set_cookie(&spent, SESSION).is_none());
     let (late, kept) = start_sign_in(&world, BROWSER).await;
     world.bridge.clock.advance(601);
     let expired = back(&world, &format!("code=good-1&state={late}"), Some(&kept)).await;
-    assert!(cookie_set(&expired, SESSION).is_none());
+    assert!(set_cookie(&expired, SESSION).is_none());
 
     let session = signed_in(&world, "good-1").await;
     assert_eq!(
@@ -269,7 +269,7 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
     for headers in refused {
         let refused = sign_out(headers).await.unwrap();
         assert_eq!(refused.status(), StatusCode::FORBIDDEN, "{headers:?}");
-        assert!(cookie_set(&refused, SESSION).is_none());
+        assert!(set_cookie(&refused, SESSION).is_none());
     }
     let allowed: [&[(&str, &str)]; 2] = [
         &[("sec-fetch-site", "same-origin"), ("origin", "null")],
@@ -279,7 +279,7 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
         let out = sign_out(headers).await.unwrap();
         assert_eq!(out.status(), StatusCode::NO_CONTENT, "{headers:?}");
         assert!(
-            cookie_set(&out, SESSION)
+            set_cookie_line(&out, SESSION)
                 .unwrap()
                 .starts_with("; Path=/account; HttpOnly; SameSite=Lax; Max-Age=0")
         );
