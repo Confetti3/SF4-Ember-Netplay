@@ -25,6 +25,16 @@ function caseBody(kind, emberId, reasonCode, reason, note, roomId, seconds) {
   return body;
 }
 
+/** The bridge's limit on a reason or a note, in UTF-8 bytes. */
+const MAX_REASON_BYTES = 512;
+
+/** Why `text` cannot be sent as the reason or note `what`, or "" when it
+ * can. A textarea's maxlength counts characters, the bridge bytes. */
+function reasonError(text, what) {
+  if (new TextEncoder().encode(text.trim()).length <= MAX_REASON_BYTES) return "";
+  return what + " is too long: at most " + MAX_REASON_BYTES + " bytes, fewer characters for accented or non-Latin text.";
+}
+
 /** A case's state as the bridge reports it. */
 function caseStatus(record) {
   if (record.in_force) return "in force";
@@ -319,6 +329,11 @@ function openCase(emberId, kind, roomId) {
       showError(error, "Write what the player is told.");
       return;
     }
+    const tooLong = reasonError(text.value, "What the player is told") || reasonError(note.value, "The note");
+    if (tooLong) {
+      showError(error, tooLong);
+      return;
+    }
     const seconds = duration ? Number(duration.value) : 0;
     return sending(confirm, async () => {
       try {
@@ -343,6 +358,11 @@ async function askReason(title, label, act) {
   confirm.addEventListener("click", () => {
     if (!text.value.trim()) {
       showError(error, "Write a reason.");
+      return;
+    }
+    const tooLong = reasonError(text.value, "The reason");
+    if (tooLong) {
+      showError(error, tooLong);
       return;
     }
     return sending(confirm, async () => {
@@ -372,5 +392,5 @@ function wireModeration() {
 
 // Node's test runner loads this file too (desk/test); a browser has no module.
 if (typeof module !== "undefined") {
-  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile, span, logLine, alreadyLifted, liftCase, loadLog, MUTE_NOTE };
+  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile, span, logLine, alreadyLifted, liftCase, loadLog, MUTE_NOTE, reasonError };
 }

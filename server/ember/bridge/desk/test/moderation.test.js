@@ -170,6 +170,8 @@ test("renderFile shows one row per case and offers Lift only for one in force", 
   assert.equal(rows.length, 2);
   assert.deepEqual(rows.map((row) => button(row, "Lift").length), [1, 0]);
   assert.match(text(rows[1]), /lifted by 175928847299117002/);
+  // A ban without an end says so.
+  assert.match(text(rows[0]), /permanent/);
   for (const label of caseButtons) assert.equal(button(view, label)[0].disabled, false, label);
 
   mod.renderFile({ ...FILE, cases: [] }, null);
@@ -209,4 +211,32 @@ test("the file offers Close room for the player's open room, and says what a mut
 
   mod.renderFile(FILE, null);
   assert.equal(button($("mod-player"), "Close room").length, 0);
+});
+
+test("the reason limit is bytes, checked before anything is sent", async () => {
+  assert.equal(mod.reasonError("あ".repeat(170), "The reason"), "");
+  assert.match(mod.reasonError("あ".repeat(171), "The reason"), /^The reason is too long/);
+  assert.equal(mod.reasonError("a".repeat(512) + "  ", "The reason"), "");
+
+  const { calls, $ } = page(() => Promise.resolve({ case: 1 }));
+  mod.openCase("emb1qxyz", "warning", null);
+  const dialog = $("mod-dialog");
+  const [shown, note] = findAll(dialog, (node) => node.tag === "textarea");
+  shown.value = "あ".repeat(171);
+  await button(dialog, "Warn")[0].click();
+  assert.equal(calls.length, 0);
+  const alert = findAll(dialog, (node) => node.attributes.role === "alert")[0];
+  assert.match(alert.textContent, /too long/);
+  assert.equal(alert.hidden, false);
+  shown.value = "Spam";
+  note.value = "あ".repeat(171);
+  await button(dialog, "Warn")[0].click();
+  assert.equal(calls.length, 0);
+  assert.match(alert.textContent, /^The note is too long/);
+
+  mod.renderFile(FILE, null);
+  await button($("mod-player"), "Lift")[0].click();
+  findAll(dialog, (node) => node.tag === "textarea")[0].value = "é".repeat(257);
+  await button(dialog, "Confirm")[0].click();
+  assert.equal(calls.length, 0);
 });
