@@ -406,6 +406,7 @@ pub fn file(
     Ok(PlayerFile {
         ember_id: ember_id.to_owned(),
         discord: discord_of(tx, ember_id)?,
+        steam: None,
         standing: standing(tx, ember_id, now)?,
         cases,
         room,

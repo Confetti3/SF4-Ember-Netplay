@@ -1,0 +1,89 @@
+# Steam proof
+
+A player's Steam account, known to the bridge without the player doing anything. It is the second account
+a bridge can hold for an Ember ID, beside Discord, and the one every player has: the game runs through Steam,
+also where Discord is blocked.
+
+## What is proved
+
+The game asks its own Steam client for the account's ticket for the game (`ISteamUser::GetAuthSessionTicket`,
+interface `SteamUser017`, `sf4e::steam::SessionTicket`). The ticket is two parts:
+
+- a session part (52 bytes: a "game connect" token, the token's time, a 24-byte header with the client's
+  address and connection counters), which only Steam's own servers can check;
+- an ownership ticket, signed by Steam: version, the account's 64-bit ID, the app ID, two addresses, flags,
+  when it was made, when it expires (21 days later), the licences that grant the app, the account's DLC, and
+  a 128-byte signature over all of it.
+
+The bridge reads the ownership ticket and checks the signature: RSA PKCS#1 v1.5 with SHA-1, against Steam's
+"system" public key (1024 bits, exponent 17). That key is public and fixed; it is the one every Steam client
+encrypts its session key to. A ticket that verifies says: Steam states that this account owned this app when
+the ticket was made, and the statement holds until the expiry inside it.
+
+The bridge asks Steam nothing and needs no Steam Web API key. `ISteamUserAuth/AuthenticateUserTicket` would
+also vouch for the session part, but takes a publisher key for the app, which belongs to the game's
+publisher.
+
+Layout, little-endian, after SteamKit's `steam3_appticket.hsl`:
+
+| Part | Field | Bytes |
+|---|---|---|
+| session (optional; present when the first length is 20) | length (20), GC token, Steam ID, token time | 4, 8, 8, 4 |
+| | header length (24), two unknown, external address, filler, connection time, connection count | 4, 8, 4, 4, 4, 4 |
+| | length of the ownership ticket with its signature | 4 |
+| ownership ticket | length (counts itself), version, Steam ID, app ID | 4, 4, 8, 4 |
+| | external address, internal address, flags, made at, expires at | 4, 4, 4, 4, 4 |
+| | licence count, then that many licences | 2, 4 each |
+| | DLC count, then for each: app ID, licence count, licences | 2, then 4, 2, 4 each |
+| | reserved | 2 |
+| signature | over the ownership ticket's `length` bytes | 128 |
+
+A ticket is taken only when every length adds up exactly, the signature verifies, the app is the game's
+(`steam::USF4_APP`), the account is a player's own (`steam::is_player_account`), and it has not expired.
+
+## What a proof does not show
+
+- That the sender is the account's owner. The ownership ticket is the same bytes for its 21 days and is not
+  bound to an Ember ID, so whoever holds a copy can present it. It only travels from the game to its helper on
+  the same PC and from there to the bridge over TLS, and the bridge does not keep it. A copied ticket gets
+  someone through a door their own ticket would also open; the harm is that a case opened on them lands on
+  the account they borrowed.
+- The account's age. A ban costs a new account that owns the game, not a wait.
+- Whether the game is borrowed through Steam Families: the ticket names the borrower's account.
+
+## The bridge
+
+- `POST /v1/steam/proof` (`steam::Proof`, the ticket in base64), from the session player. Answered with
+  `steam::SteamAccount`. The bridge keeps the account's ID, the app and the two times, never the ticket.
+  One Steam account for each Ember ID, the latest proof; one Steam account may be several Ember IDs' (a
+  reinstall makes a new Ember ID).
+- Capabilities list `steam.proof` only where a Steam account opens the door (below), so a game sends its
+  ticket to no bridge that has no use for it.
+- **The door** (`rooms.door`): `steam` (default `true`) beside `discord_min_age_days` (default 7). The door
+  asks for an account when either is set, and any account it takes opens it:
+
+  | `discord_min_age_days` | `steam` | The door takes | Refusal with no account |
+  |---|---|---|---|
+  | a number | `true` | a proved Steam account, or a Discord account that old | `account_required` |
+  | a number | `false` | a Discord account that old | `discord_required` |
+  | `null` | `true` | a proved Steam account | `steam_required` |
+  | `null` | `false` | everyone who accepted the code of conduct | none |
+
+  A Discord account too new, with no Steam account, is `discord_too_new` as before. A proof past its expiry
+  opens nothing until the game sends a new ticket, which it does each time it runs.
+- **Cases** follow the Steam account as they follow Discord: a case lands on every identifier the player has
+  (`sanction_subjects` kind `steam`), a standing reads through all of them, and an account proved while a
+  case is in force takes the case on. A lapsed proof still names the player's account for cases.
+- **Moderators** see the Steam account on a player's file and in the lists, and find a player by Steam ID.
+
+## The game
+
+The game sends its ticket once each run to a bridge that lists `steam.proof`, before the player reaches a
+public room, with no screen and no prompt. Without Steam (a ticket of no bytes) it sends nothing and the
+door answers as the table says. The refusals `steam_required` and `account_required` have their own text.
+
+## Not in this step
+
+Friends, cards and the board still belong to a Discord account. Moving them onto "any account the bridge
+holds" is the next step this one prepares. Moderators' roles, the supporter mark, match messages and
+tournament look-ups by Discord name are Discord's own and stay there.

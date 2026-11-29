@@ -31,6 +31,7 @@ pub fn person(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<Person> 
         name,
         discord,
         discord_name,
+        steam: None,
         in_force: held.barred.is_some() || held.warning.is_some() || held.muted.is_some(),
     })
 }
