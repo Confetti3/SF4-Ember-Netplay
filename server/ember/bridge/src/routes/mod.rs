@@ -356,7 +356,7 @@ pub async fn maintenance_once(state: &AppState) {
                 params![cutoff],
             )?;
             crate::archive::sets::backfill(tx, &ctx)?;
-            crate::archive::duplicates::fold_kept_before(tx)?;
+            crate::archive::duplicates::fold_kept_before(tx, now)?;
             replays::prune(tx, &ctx)?;
             crate::friends::store::sweep(tx, now)?;
             Ok(())

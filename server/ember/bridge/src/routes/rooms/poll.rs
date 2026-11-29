@@ -328,7 +328,8 @@ struct Report {
 /// (`quick_join`) and the input delay mode, which a report with an object
 /// replaces even when it leaves them out; the lock changes only with such a
 /// report. The room opens once, at the first report that says it has had a
-/// member.
+/// member. Whatever the report says, no list outlives the members stored
+/// (`Room::fit_to_members`).
 fn with_report(before: &Room, report: Report, now: u64) -> Room {
     let Report {
         details,
@@ -354,6 +355,7 @@ fn with_report(before: &Room, report: Report, now: u64) -> Room {
         after.own_delay = details.own_delay;
         after.wired_only = details.wired_only;
     }
+    after.fit_to_members();
     after.set_format = details.set_format.or(before.set_format);
     after.rotation = details.rotation.or(before.rotation);
     after.room_type = details.room_type.or(before.room_type);

@@ -182,12 +182,13 @@ async fn invalid_details_are_stored_as_nothing_and_the_list_stays_valid() {
         json!(["Kept", 4, "Kate", true, true, 2, null])
     );
 
-    // Fighters that no longer fit the members make the listing drop every
-    // extra instead of failing.
+    // Fighters that no longer fit the members are dropped, and the rest of
+    // what the host said stays listed.
     report_details(&fake, &room_id, json!({ "fighters": [1, 2] }));
     ember_bridge::poll_rooms(bridge.state()).await;
     report(&fake, &room_id, 1, 0, &[]);
-    // The room host says nothing this time, so the stored fighters stay.
+    // The room host says nothing this time, so what it said before stays,
+    // except the lists that no longer fit.
     fake.lock().unwrap().rooms[0]
         .as_object_mut()
         .unwrap()
@@ -197,16 +198,10 @@ async fn invalid_details_are_stored_as_nothing_and_the_list_stays_valid() {
     let room = &listed["rooms"][0];
     assert_eq!(room["members"], 1);
     assert_eq!(room["name"], "Kept");
-    for key in [
-        "host_name",
-        "fighters",
-        "locked",
-        "set_format",
-        "rotation",
-        "room_type",
-        "classes",
-        "waiting",
-    ] {
+    assert_eq!(room["locked"], true);
+    assert_eq!(room["set_format"], 2);
+    // The last object left the moderator out, which clears the name.
+    for key in ["host_name", "fighters", "rotation", "room_type", "classes", "waiting"] {
         assert!(room.get(key).is_none(), "{key}");
     }
 }
