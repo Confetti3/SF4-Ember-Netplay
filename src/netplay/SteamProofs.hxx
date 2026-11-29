@@ -14,12 +14,9 @@
 //   takes none, or a refused ticket. Any other end (no answer, a bridge that
 //   could not be reached, a locked Ember ID) holds it for HoldMs, after which
 //   the next room request to that bridge sends it again.
-#include "../common/SteamId.hxx"
-
 #include <cstdint>
 #include <functional>
 #include <map>
-#include <optional>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -31,23 +28,10 @@ namespace sf4e { namespace netplay { namespace steamproof {
 // (ember_protocol::steam::TICKET_REFUSED).
 inline constexpr const char* TicketRefused = "steam_ticket_refused";
 
-// What a bridge answered a proof (the helper's steam_proof answer): the
-// account it now holds and when the proof lapses (Unix seconds), or that it
-// takes none.
-struct Answer {
-	enum class Kind { Held, NotTaken } kind = Kind::NotTaken;
-	SteamId account;
-	std::uint64_t expiresAt = 0;
-};
-
-// How a proof ended: the account held, none taken, the ticket refused, or
-// anything else (`failure` the helper's code, or an answer that did not decode).
+// How a proof ended (session::SteamProofEnd reads it from the helper's
+// answer): the bridge holds the account, takes none, refused the ticket, or
+// anything else (a failure, no answer, an answer that did not read).
 enum class End { Held, NotTaken, Refused, Failed };
-inline End EndOf(const std::string& failure, const std::optional<Answer>& answer) {
-	if (failure == TicketRefused) return End::Refused;
-	if (!failure.empty() || !answer) return End::Failed;
-	return answer->kind == Answer::Kind::Held ? End::Held : End::NotTaken;
-}
 
 // Whom a proof is for: the bridge, and the Ember ID its session player is.
 struct Key {

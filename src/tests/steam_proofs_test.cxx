@@ -19,13 +19,14 @@ using nlohmann::json;
 namespace {
 const Key First{"brg_1", "emb1_player1"};
 const Key Other{"brg_2", "emb1_player1"};
-const char* const Account = "76561197960265729";
 
-Answer Held() {
-	Answer answer;
-	answer.kind = Answer::Kind::Held;
-	answer.account = SteamId::Parsed(Account);
-	answer.expiresAt = 1900000000;
+session::TournamentAnswer Answered(bool ok, const char* reason, json data = nullptr) {
+	session::TournamentAnswer answer;
+	answer.requestId = 7;
+	answer.op = "steam_proof";
+	answer.ok = ok;
+	answer.reason = reason;
+	answer.data = std::move(data);
 	return answer;
 }
 
@@ -90,29 +91,20 @@ void RequestsWaitForAProofInFlight() {
 	EXPECT(ran.size() == 6);
 }
 
+// How the helper's answer ends a proof: its two answers, the refused ticket,
+// and everything else, an answer that does not read included.
 void HowAnswersEnd() {
-	EXPECT(EndOf("", Held()) == End::Held);
-	EXPECT(EndOf("", Answer{}) == End::NotTaken);
-	EXPECT(EndOf(TicketRefused, std::nullopt) == End::Refused);
-	EXPECT(EndOf("bridge_unreachable", std::nullopt) == End::Failed);
-	EXPECT(EndOf("identity_unavailable", std::nullopt) == End::Failed);
-	// An answer that did not decode settles nothing.
-	EXPECT(EndOf("", std::nullopt) == End::Failed);
-}
-
-void Decoding() {
 	EXPECT(session::IsTournamentPlayOp("steam_proof"));
-	const auto held = session::DecodeSteamProof({{"proof", "held"}, {"account", {{"steam_id", Account}, {"expires_at", 1900000000u}}}});
-	EXPECT(held && held->kind == Answer::Kind::Held && held->account.ToString() == Account && held->expiresAt == 1900000000u);
-	const auto none = session::DecodeSteamProof({{"proof", "not_taken"}});
-	EXPECT(none && none->kind == Answer::Kind::NotTaken && !none->account.Present());
+	const json account = {{"steam_id", "76561197960265729"}, {"expires_at", 1900000000u}};
+	EXPECT(session::SteamProofEnd(Answered(true, "", {{"proof", "held"}, {"account", account}})) == End::Held);
+	EXPECT(session::SteamProofEnd(Answered(true, "", {{"proof", "not_taken"}})) == End::NotTaken);
 	// A member a later helper adds is ignored.
-	EXPECT(session::DecodeSteamProof({{"proof", "not_taken"}, {"since", 1u}}));
-	for (const auto& bad : {json{{"proof", "taken"}}, json{{"proof", "held"}}, json{{"proof", 1}}, json::object(),
-		json{{"proof", "held"}, {"account", {{"steam_id", "76561197960265728"}, {"expires_at", 1u}}}},
-		json{{"proof", "held"}, {"account", {{"steam_id", Account}, {"expires_at", -1}}}},
-		json{{"proof", "held"}, {"account", {{"steam_id", Account}}}}, json::array(), json(nullptr)})
-		EXPECT_MSG(!session::DecodeSteamProof(bad), "%s", bad.dump().c_str());
+	EXPECT(session::SteamProofEnd(Answered(true, "", {{"proof", "not_taken"}, {"since", 1u}})) == End::NotTaken);
+	EXPECT(session::SteamProofEnd(Answered(false, TicketRefused)) == End::Refused);
+	for (const char* reason : {"bridge_unreachable", "identity_unavailable", "helper_unavailable", "unavailable", "forbidden"})
+		EXPECT_MSG(session::SteamProofEnd(Answered(false, reason)) == End::Failed, "%s", reason);
+	for (const auto& unread : {json{{"proof", "taken"}}, json{{"proof", 1}}, json::object(), json::array(), json(nullptr)})
+		EXPECT_MSG(session::SteamProofEnd(Answered(true, "", unread)) == End::Failed, "%s", unread.dump().c_str());
 }
 }
 
@@ -122,7 +114,6 @@ int main() {
 	WithoutSteam();
 	RequestsWaitForAProofInFlight();
 	HowAnswersEnd();
-	Decoding();
 	if (TEST_FAILURES()) std::printf("%d failure(s)\n", TEST_FAILURES());
 	return TEST_EXIT_CODE();
 }

@@ -55,9 +55,11 @@ std::optional<netplay::publicrooms::Admission> DecodeAdmission(const nlohmann::j
 // A moderation_standing answer: the player's cases in force. A field a newer
 // bridge adds is ignored, as ember_protocol::moderation::Standing says.
 std::optional<netplay::moderation::Standing> DecodeModerationStanding(const nlohmann::json& data);
-// A steam_proof answer: the account the bridge holds now, or that it takes none
-// (a refused ticket is the answer's reason, steamproof::TicketRefused).
-std::optional<netplay::steamproof::Answer> DecodeSteamProof(const nlohmann::json& data);
+// How a steam_proof answer ends the proof: the bridge holds the account
+// ("held"), takes none ("not_taken"), refused the ticket (the reason
+// steamproof::TicketRefused), or anything else, an answer that does not read
+// included. The account the helper names is not kept: nothing reads it yet.
+netplay::steamproof::End SteamProofEnd(const TournamentAnswer& answer);
 
 // A ranking_standing or ranking_choose answer's standing, and a ranking_board answer's board.
 std::optional<netplay::rankings::Standing> DecodeStanding(const nlohmann::json& data);
