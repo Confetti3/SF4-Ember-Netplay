@@ -16,6 +16,10 @@
 // attacks until the game ends by itself, and the host then leaves first. The
 // guest has to be left in the room as its host, with a room it can still
 // change, before it leaves too.
+//
+// The room chat test (room-chat-host, room-chat-guest) is the room game test
+// with the two sides writing to each other in the fight's message box before
+// the host's fighter attacks (sf4e__SelfTest__RoomChat.cxx).
 namespace sf4e { namespace selftest {
 namespace {
 
@@ -31,13 +35,16 @@ struct Room : Steps<Stage> {
 	// and the room's epoch before the host left.
 	unsigned frames = 0;
 	std::uint64_t epochBefore = 0;
+	// The room chat test: this side has written and read what it was to.
+	bool chatted = false;
 } s_room;
 
 // The limits the room game test sets: the host's before the seats, the guest's once the room is its own.
 constexpr std::uint16_t kHostMaxPing = 150, kGuestMaxPing = 100;
 
-bool Game() { return Requested() == Test::RoomGameHost || Requested() == Test::RoomGameGuest; }
-bool Host() { return Requested() == Test::RoomHost || Requested() == Test::RoomGameHost; }
+bool Chat() { return Requested() == Test::RoomChatHost || Requested() == Test::RoomChatGuest; }
+bool Game() { return Chat() || Requested() == Test::RoomGameHost || Requested() == Test::RoomGameGuest; }
+bool Host() { return Requested() == Test::RoomHost || Requested() == Test::RoomGameHost || Requested() == Test::RoomChatHost; }
 
 commands::RoomAction Action(room::ActionKind kind) {
 	commands::RoomAction request;
@@ -130,6 +137,8 @@ void TickRoom() {
 		break;
 	}
 	case Stage::Playing:
+		// The room chat test's sides write to each other first, over the live match.
+		if (Chat() && !run.chatted) run.chatted = TickRoomChat(Host());
 		// The room game test plays the game to its end (RoomMatchInput).
 		if (Game()) {
 			if (now->session.match == netplay::MatchState::PostMatch) { Say(true, "game played to its end"); run.epochBefore = now->Room().roomEpoch; run.Enter(Stage::Recovery); }
@@ -175,8 +184,9 @@ void TickRoom() {
 }
 
 void RoomMatchInput(int side, unsigned& mapped, unsigned& raw) {
-	// The guest's fighter stands still; the host's attacks while the game is played.
-	const bool attacks = Host() && s_room.stage == Stage::Playing;
+	// The guest's fighter stands still; the host's attacks while the game is played,
+	// in the room chat test once it has written and read.
+	const bool attacks = Host() && s_room.stage == Stage::Playing && (!Chat() || s_room.chatted);
 	mapped = raw = attacks ? AttackInput(s_room.frames++, side == 0) : 0u;
 }
 

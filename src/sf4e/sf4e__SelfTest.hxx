@@ -11,7 +11,7 @@
 namespace sf4e { namespace ui { class MenuNavigation; } }
 namespace sf4e { namespace selftest {
 
-enum class Test { None, Training, RoomHost, RoomGuest, RoomGameHost, RoomGameGuest, RoomLayout, Replay, TournamentHost, TournamentGuest, Menu, ComboCheck, Export, Takeover, Steam };
+enum class Test { None, Training, RoomHost, RoomGuest, RoomGameHost, RoomGameGuest, RoomChatHost, RoomChatGuest, RoomLayout, Replay, TournamentHost, TournamentGuest, Menu, ComboCheck, Export, Takeover, Steam };
 // The tests that play replays, so start only once the game's replay table is read.
 inline bool NeedsReplayTable(Test test) { return test == Test::Replay || test == Test::Export || test == Test::Takeover; }
 
@@ -23,6 +23,8 @@ inline Test Parse(const std::wstring& name) {
 	if (name == L"room-guest") return Test::RoomGuest;
 	if (name == L"room-game-host") return Test::RoomGameHost;
 	if (name == L"room-game-guest") return Test::RoomGameGuest;
+	if (name == L"room-chat-host") return Test::RoomChatHost;
+	if (name == L"room-chat-guest") return Test::RoomChatGuest;
 	if (name == L"room-layout") return Test::RoomLayout;
 	if (name == L"replay") return Test::Replay;
 	if (name == L"tournament-host") return Test::TournamentHost;
@@ -102,6 +104,9 @@ bool StartRoom();
 void TickRoom();
 // The room game test's fighters, from MatchInput.
 void RoomMatchInput(int side, unsigned& mapped, unsigned& raw);
+// The room chat test's part over the live match (sf4e__SelfTest__RoomChat.cxx),
+// every tick of it for the `host` or the guest: true once this side's is done.
+bool TickRoomChat(bool host);
 
 // The room layout test (sf4e__SelfTest__RoomLayout.cxx), on one PC.
 bool StartRoomLayout();
