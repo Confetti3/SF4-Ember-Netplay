@@ -5,9 +5,16 @@ use std::sync::{Arc, Mutex};
 use ember_bridge::{
     config::{self, ModeratorRoles},
     integrations::Secrets,
-    testing::discord_guild::{self, GUILD, ROLE, TOKEN},
+    testing::{
+        discord_guild::{self, GUILD, ROLE, TOKEN},
+        random16,
+    },
 };
-use ember_protocol::challenge::{Action, Method};
+use ember_protocol::{
+    challenge::{Action, Method},
+    encoding::b64u,
+    moderation::CASES_PATH,
+};
 use reqwest::StatusCode;
 use serde_json::{Value as Json, json};
 use zeroize::Zeroizing;
@@ -216,6 +223,24 @@ impl Desk {
 
     pub async fn post(&self, bridge: &Bridge, path: &str, body: Json) -> (StatusCode, Json) {
         self.post_with(bridge, path, body, &[]).await
+    }
+
+    /// Opens a case as a desk dialog does: under an `Idempotency-Key` of
+    /// its own.
+    pub async fn open_case(&self, bridge: &Bridge, case: Json) -> (StatusCode, Json) {
+        let key = b64u(&random16());
+        self.open_case_keyed(bridge, case, &key).await
+    }
+
+    /// Opens a case under `key`.
+    pub async fn open_case_keyed(
+        &self,
+        bridge: &Bridge,
+        case: Json,
+        key: &str,
+    ) -> (StatusCode, Json) {
+        self.post_with(bridge, CASES_PATH, case, &[("idempotency-key", key)])
+            .await
     }
 
     /// `post`, with more headers.

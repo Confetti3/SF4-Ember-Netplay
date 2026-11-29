@@ -85,7 +85,7 @@ async fn a_moderator_closes_a_room_and_keeps_its_host_out_until_the_case_is_lift
     let timeout = json!({ "kind": "timeout", "ember_id": host_id, "reason_code": "name",
                           "reason": "Hateful room name", "room_id": room_id,
                           "duration_secs": 86_400 });
-    let (status, opened) = desk.post(&bridge, CASES_PATH, timeout).await;
+    let (status, opened) = desk.open_case(&bridge, timeout).await;
     assert_eq!(status, StatusCode::CREATED, "{opened}");
     let case = opened["case"].as_u64().unwrap();
     let (status, refused) = create_room(&bridge, &host, "198.51.100.3", "Again", 4).await;
@@ -99,7 +99,7 @@ async fn a_moderator_closes_a_room_and_keeps_its_host_out_until_the_case_is_lift
     // Moderators open no case on each other.
     let on_moderator = json!({ "kind": "warning", "ember_id": other_moderator.id().as_str(),
                                "reason_code": "other", "reason": "Test" });
-    let (status, _) = desk.post(&bridge, CASES_PATH, on_moderator).await;
+    let (status, _) = desk.open_case(&bridge, on_moderator).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
     // The file shows who opened the case; lifting it lets the host back in.
@@ -207,4 +207,39 @@ async fn a_moderator_cannot_lift_their_own_case() {
     let other = Desk::on_mod(&bridge, OTHER_MODERATOR).await;
     let (status, lifted) = other.post(&bridge, &lift_path(case), lifting).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "{lifted}");
+}
+
+// A second click sends the dialog's key again and is answered the case the
+// first opened; the key is the moderator's, and names that case only.
+#[tokio::test]
+async fn a_double_click_opens_one_case() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let host_id = host.id().as_str();
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let warning = json!({ "kind": "warning", "ember_id": host_id, "reason_code": "spam",
+                          "reason": "Spam in the room name" });
+    let (status, first) = desk
+        .open_case_keyed(&bridge, warning.clone(), "dialog-1")
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    let (status, again) = desk
+        .open_case_keyed(&bridge, warning.clone(), "dialog-1")
+        .await;
+    assert_eq!((status, &again), (StatusCode::CREATED, &first));
+    let (_, file) = desk.get(&bridge, &player_path(host_id)).await;
+    assert_eq!(file["cases"].as_array().unwrap().len(), 1, "{file}");
+
+    // Another case under that key is refused; a case needs its key.
+    let mut other = warning.clone();
+    other["reason"] = json!("Another warning");
+    let (status, refused) = desk.open_case_keyed(&bridge, other, "dialog-1").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert_eq!(refused["error"]["code"], "idempotency_conflict");
+    let (status, _) = desk.post(&bridge, CASES_PATH, warning.clone()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, second) = desk.open_case_keyed(&bridge, warning, "dialog-2").await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_ne!(second["case"], first["case"]);
 }

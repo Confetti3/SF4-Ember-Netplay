@@ -183,6 +183,18 @@ function renderFile(file, roomId) {
   ]);
 }
 
+/** Runs `work` for a click on `button`, which stays disabled until it ends,
+ * so a second click while a change is sent sends nothing. */
+async function sending(button, work) {
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await work();
+  } finally {
+    button.disabled = false;
+  }
+}
+
 /** The dialog moderators act in, and its error line. */
 function actDialog() {
   return { box: $("mod-dialog"), error: el("p", { class: "code-error", role: "alert", hidden: true }) };
@@ -213,21 +225,27 @@ function openCase(emberId, kind, roomId) {
   }
   if (roomId) fields.push(el("div", { class: "small" }, "In room " + roomId));
   fields.push(error);
+  // One key for everything this dialog sends: the bridge answers a repeat
+  // with the case the first opened.
+  const key = crypto.randomUUID();
   const confirm = el("button", { type: "button", class: "wd-btn primary" }, kindLabel);
-  confirm.addEventListener("click", async () => {
+  confirm.addEventListener("click", () => {
     if (!text.value.trim()) {
       showError(error, "Write what the player is told.");
       return;
     }
     const seconds = duration ? Number(duration.value) : 0;
-    try {
-      const answer = await api("POST", "/v1/moderation/cases", caseBody(kind, emberId, code.value, text.value, note.value, roomId, seconds));
-      box.close();
-      toast("Case #" + answer.case + " opened.", true);
-      lookUp(emberId, roomId);
-    } catch (error2) {
-      showError(error, errorText(error2));
-    }
+    return sending(confirm, async () => {
+      try {
+        const body = caseBody(kind, emberId, code.value, text.value, note.value, roomId, seconds);
+        const answer = await api("POST", "/v1/moderation/cases", body, { "Idempotency-Key": key });
+        box.close();
+        toast("Case #" + answer.case + " opened.", true);
+        lookUp(emberId, roomId);
+      } catch (error2) {
+        showError(error, errorText(error2));
+      }
+    });
   });
   fill(box, [...fields, el("div", { class: "wd-row" }, el("button", { type: "button", class: "wd-btn", onclick: () => box.close() }, "Cancel"), confirm)]);
   box.showModal();
@@ -237,17 +255,19 @@ async function askReason(title, label, act) {
   const { box, error } = actDialog();
   const text = el("textarea", { class: "wd-input", maxlength: "512", rows: "3", required: "" });
   const confirm = el("button", { type: "button", class: "wd-btn primary" }, "Confirm");
-  confirm.addEventListener("click", async () => {
+  confirm.addEventListener("click", () => {
     if (!text.value.trim()) {
       showError(error, "Write a reason.");
       return;
     }
-    try {
-      await act(text.value.trim());
-      box.close();
-    } catch (error2) {
-      showError(error, errorText(error2));
-    }
+    return sending(confirm, async () => {
+      try {
+        await act(text.value.trim());
+        box.close();
+      } catch (error2) {
+        showError(error, errorText(error2));
+      }
+    });
   });
   fill(box, [
     el("h2", { class: "wd-h" }, title),
@@ -267,5 +287,5 @@ function wireModeration() {
 
 // Node's test runner loads this file too (desk/test); a browser has no module.
 if (typeof module !== "undefined") {
-  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText };
+  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile };
 }

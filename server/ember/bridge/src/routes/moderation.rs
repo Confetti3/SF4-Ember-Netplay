@@ -15,15 +15,15 @@ use axum::{
 };
 use ember_protocol::{
     api::ErrorCode,
-    moderation::{Because, ConductAccepted, ModeratedRooms, OpenCase, Opened},
+    moderation::{Because, CASES_PATH, ConductAccepted, ModeratedRooms, OpenCase, Opened},
 };
 
 use crate::{
     AppState, auth,
     error::{ApiFailure, Result},
-    http::{Body, GENERAL_BODY, bearer, json, ok},
+    http::{Body, GENERAL_BODY, bearer, idempotency_key, ok},
     moderation::{self, Moderator, roles},
-    routes::{organizer::reader, play::playing, reason, rooms},
+    routes::{idempotency::ServiceCall, organizer::reader, play::playing, reason, rooms},
 };
 
 /// Changes one moderator may make per window.
@@ -85,7 +85,9 @@ pub async fn acknowledge(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-/// `POST CASES_PATH`: a moderator opens a case, answered with its number.
+/// `POST CASES_PATH` with an `Idempotency-Key`: a moderator opens a case,
+/// answered with its number. A repeat under the moderator's key, as a second
+/// click sends, answers the case the first opened.
 pub async fn open_case(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -97,6 +99,7 @@ pub async fn open_case(
             "This bridge's public rooms let every player in, so a case would not take effect.",
         ));
     }
+    let key = idempotency_key(&headers)?;
     let case: OpenCase = body.parse()?;
     if moderating(&state, case.ember_id.clone()).await?.is_some() {
         return Err(ApiFailure::new(
@@ -104,12 +107,16 @@ pub async fn open_case(
             "Moderators do not open cases on moderators.",
         ));
     }
-    let now = state.now();
-    let number = state
-        .db
-        .write(move |tx| moderation::open(tx, &case, &by, now))
-        .await?;
-    Ok(json(StatusCode::CREATED, &Opened { case: number }))
+    let actor = format!("moderator:{by}");
+    ServiceCall::new(CASES_PATH)
+        .run(&state, actor, key, case, move |tx, ctx, _, case| {
+            let opened = Opened {
+                case: moderation::open(tx, &case, &by, ctx.now)?,
+            };
+            let body = serde_json::to_value(opened).map_err(|_| ApiFailure::unavailable())?;
+            Ok((StatusCode::CREATED, body))
+        })
+        .await
 }
 
 /// `POST lift_path`: a moderator ends a case early.
