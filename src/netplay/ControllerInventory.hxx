@@ -43,7 +43,7 @@ public:
                     else if (pad.type == Type::Unknown || pad.type == Type::Standard) row.name.clear(); // localized by the runtime
                 }
                 row.bindings = frame.bindings; row.numberedHats = frame.numberedHats;
-                row.has = frame.has; row.table = frame.table; row.layout = frame.layout; row.bound = frame.bound;
+                row.has = frame.has; row.table = frame.table; row.game = frame.game; row.layout = frame.layout; row.bound = frame.bound;
                 row.hasExtras = frame.hasExtras; row.extras = frame.extras;
                 // Held as the game reads it: an extra button also holds what it copies.
                 row.held = HeldGlyphs(WithExtraCopies(frame.state, frame.extras)); row.raw = frame.raw; row.rawAtRest = frame.rawAtRest; row.pressed = frame.pressed;

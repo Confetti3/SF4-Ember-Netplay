@@ -1,6 +1,7 @@
 #include "../common/ButtonLayoutJson.hxx"
 #include "../common/ButtonLayoutSlots.hxx"
 #include "../common/ButtonLayoutCapture.hxx"
+#include "../common/ControllerView.hxx"
 #include "../common/XInputMapping.hxx"
 #include "../netplay/PlayerPreferences.hxx"
 #include "test_support.hxx"
@@ -8,7 +9,7 @@
 #include <cstring>
 
 using namespace sf4e::gamepads;
-static Identity Pad(unsigned n) { return {"guid" + std::to_string(n), "serial" + std::to_string(n), "path", "Pad"}; }
+static Identity PadOf(unsigned n) { return {"guid" + std::to_string(n), "serial" + std::to_string(n), "path", "Pad"}; }
 static void Model() {
     CHECK(DefaultLayout == ButtonLayout({0x40, 0x80, 0x10, 0x20, 0x430, 0x400, 0x8C0, 0x800, 0, 0}));
     CHECK(LayoutPresets[1].buttons == ButtonLayout({0x40, 0x80, 0x10, 0x20, 0x800, 0x400, 0x430, 0x8C0, 0, 0}));
@@ -46,7 +47,7 @@ static void Model() {
     SetMask(layout, 0, 0); CHECK(NamesOf(layout)[0].empty());
 }
 static void Persistence() {
-    const std::vector<StoredLayout> original = {{Pad(1), LayoutPresets[1].buttons, 123}, {Pad(2), LayoutPresets[2].buttons, 456}};
+    const std::vector<StoredLayout> original = {{PadOf(1), LayoutPresets[1].buttons, 123}, {PadOf(2), LayoutPresets[2].buttons, 456}};
     unsigned rejected = 0;
     const auto read = [&](const nlohmann::json& json) { return ReadLayouts(json, [&](unsigned, sf4e::gamepads::LayoutLoadError) { ++rejected; }); };
     CHECK(read({}).empty());
@@ -56,12 +57,12 @@ static void Persistence() {
     wrong = json["buttonLayouts"][0]; wrong["buttons"][0] = 0x1000; json["buttonLayouts"].push_back(wrong);
     CHECK(read(json) == original && rejected == 2);
     auto layouts = original;
-    for (unsigned n = 3; n <= 32; ++n) UpsertLayout(layouts, {Pad(n), DefaultLayout, static_cast<std::int64_t>(n + 1000)});
-    CHECK(UpsertLayout(layouts, {Pad(33), DefaultLayout, 9999}) == original[0].identity && layouts.size() == 32);
+    for (unsigned n = 3; n <= 32; ++n) UpsertLayout(layouts, {PadOf(n), DefaultLayout, static_cast<std::int64_t>(n + 1000)});
+    CHECK(UpsertLayout(layouts, {PadOf(33), DefaultLayout, 9999}) == original[0].identity && layouts.size() == 32);
     sf4e::netplay::PlayerPreferences prefs; prefs.buttonLayouts = original; CHECK(prefs.Valid());
     prefs.buttonLayouts[0].buttons[0] = 0x1000; CHECK(!prefs.Valid());
     prefs.buttonLayouts.assign(33, original[0]); CHECK(!prefs.Valid());
-    auto pad = Pad(1); pad.guid = "bluetooth"; CHECK(FindLayout(original, pad, {pad}).index == 0);
+    auto pad = PadOf(1); pad.guid = "bluetooth"; CHECK(FindLayout(original, pad, {pad}).index == 0);
     auto port = original; port[0].identity.serial.clear(); pad = port[0].identity; CHECK(FindLayout(port, pad, {pad}).index == 0);
     pad.path = "new-port"; CHECK(FindLayout(port, pad, {pad}).byGuid);
     CHECK(!FindLayout(port, pad, {pad, pad}).index);
@@ -72,7 +73,7 @@ static void PositionButtons() {
     // Reset and Save round-trip by name; a layout saved before they existed loads with both off.
     unsigned rejected = 0;
     const auto read = [&](const nlohmann::json& json) { return ReadLayouts(json, [&](unsigned, LayoutLoadError) { ++rejected; }); };
-    StoredLayout layout{Pad(1), DefaultLayout, 5};
+    StoredLayout layout{PadOf(1), DefaultLayout, 5};
     layout.bound[TrainingResetButton] = 8; layout.bound[TrainingSaveButton] = 9;
     auto json = nlohmann::json{{"buttonLayouts", LayoutsToJson({layout})}};
     CHECK(json["buttonLayouts"][0]["trainingReset"] == 8 && json["buttonLayouts"][0]["trainingSave"] == 9);
@@ -85,7 +86,7 @@ static void ExtraButtons() {
     // A layout saved before extra buttons existed loads with every extra button off.
     unsigned rejected = 0;
     const auto read = [&](const nlohmann::json& json) { return ReadLayouts(json, [&](unsigned, LayoutLoadError) { ++rejected; }); };
-    StoredLayout layout{Pad(1), DefaultLayout, 5};
+    StoredLayout layout{PadOf(1), DefaultLayout, 5};
     auto json = nlohmann::json{{"buttonLayouts", LayoutsToJson({layout})}};
     json["buttonLayouts"][0].erase("extraButtons");
     CHECK(read(json).at(0).extras == NoExtraCopies && rejected == 0);
@@ -143,12 +144,12 @@ static void TrainingButtons() {
     const auto read = [&](const nlohmann::json& json) { return ReadLayouts(json, [&](unsigned, LayoutLoadError) { ++rejected; }); };
     const auto training = [](const StoredLayout& layout) { return std::make_pair(layout.bound[TrainingRecordButton], layout.bound[TrainingPlayButton]); };
     const auto off = std::make_pair(-1, -1);
-    StoredLayout layout{Pad(1), DefaultLayout, 5};
+    StoredLayout layout{PadOf(1), DefaultLayout, 5};
     auto json = nlohmann::json{{"buttonLayouts", LayoutsToJson({layout})}};
     json["buttonLayouts"][0].erase("trainingRecord"); json["buttonLayouts"][0].erase("trainingPlay"); json["buttonLayouts"][0].erase("trainingControls");
     CHECK(training(read(json).at(0)) == off && read(json).at(0).bound[TrainingControlsButton] == BoundAuto && rejected == 0);
     // Automatic is saved and read back as itself, distinct from off.
-    StoredLayout automatic{Pad(1), DefaultLayout, 5};
+    StoredLayout automatic{PadOf(1), DefaultLayout, 5};
     CHECK(automatic.bound[TrainingControlsButton] == BoundAuto && read(nlohmann::json{{"buttonLayouts", LayoutsToJson({automatic})}}) == std::vector<StoredLayout>{automatic});
     CHECK(LayoutsToJson({automatic})[0]["trainingControls"] == BoundAuto);
     layout.bound[TrainingControlsButton] = -1;
@@ -241,10 +242,50 @@ static void FightTableRead() {
     ButtonLayout read; CHECK(ReadFightSlot(records, 0, read));
     CHECK(ValidLayout(read) && read[0] == DefaultLayout[0] && read[9] == 0 && read[1] == DefaultLayout[1]);
     LayoutOwners owners; LayoutPlacements placements; std::array<bool, 4> occupied{};
-    placements[0] = LayoutPlacement{Pad(1), read}; occupied[0] = true;
+    placements[0] = LayoutPlacement{PadOf(1), read}; occupied[0] = true;
     CHECK(ApplySlotWrites(owners, placements, SlotWritePlan(owners, placements, occupied), records));
     CHECK(owners[0]->gameCopy == game);
     CHECK(RestoreGameLayouts(owners, records) && ReadSlot(records, 0, read) && read == game);
+}
+// The game's own functions on the stick clicks (its Training ones) under a layout: the slot keeps them on a button the
+// layout gives no attack, automatic leaves R3 to the game, and only a Training button the player chose takes one away.
+static void GameFunctionsKept() {
+    alignas(std::uint32_t) std::array<unsigned char, PadBindingRecords::Stride * 6> memory;
+    memory.fill(0);
+    PadBindingRecords records(memory.data(), memory.data() + memory.size());
+    ButtonLayout game = DefaultLayout; game[8] = 0x1000; game[9] = 0x2000;
+    CHECK(WriteSlot(records, 0, game));
+    LayoutOwners owners; LayoutPlacements placements; std::array<bool, 4> occupied{}; occupied[0] = true;
+    CHECK(GameTable(owners, records, 0) == game && GameTable(owners, records, 12) == ButtonLayout{});
+    StoredLayout stored; stored.identity = PadOf(1); CHECK(ReadFightSlot(records, 0, stored.buttons) && stored.buttons == DefaultLayout);
+    ButtonLayout read;
+    const auto place = [&](bool training) {
+        placements[0] = LayoutPlacement{stored.identity, SlotTable(stored, GameTable(owners, records, 0), training)};
+        CHECK(ApplySlotWrites(owners, placements, SlotWritePlan(owners, placements, occupied), records) && ReadSlot(records, 0, read));
+    };
+    // The controls button off, as a player frees R3 for the game: both stick clicks still do the game's, in Training too.
+    stored.bound[TrainingControlsButton] = -1;
+    place(false); CHECK(read == game && GameTable(owners, records, 0) == game);
+    place(true); CHECK(read == game);
+    // Automatic is off while the game uses R3, and R3 once it does not.
+    stored.bound = DefaultBoundButtons; place(true); CHECK(read == game);
+    PadView pad; pad.game = game;
+    CHECK(ResolvedBound(pad)[TrainingControlsButton] == -1);
+    pad.game[9] = 0; CHECK(ResolvedBound(pad)[TrainingControlsButton] == 9);
+    pad.table[9] = 0x800; CHECK(ResolvedBound(pad)[TrainingControlsButton] == -1);
+    // An attack the layout gives a stick click replaces the game's function there.
+    stored.buttons[9] = 0x800; place(false); CHECK(read[9] == 0x800 && read[8] == 0x1000);
+    // A Training button chosen on a stick click takes it from the game in Training, and nowhere else.
+    stored.buttons[9] = 0; stored.bound[TrainingRecordButton] = 8; stored.bound[TrainingControlsButton] = 9;
+    place(true); CHECK(read == DefaultLayout);
+    place(false); CHECK(read == game);
+    // The game's button screen moves its functions under the layout: the copy is what the game left, read before the
+    // layout goes back, and the next placement puts the layout over that copy.
+    GameTableSwap tables; CHECK(tables.Open(GameTableUse::ButtonScreen, owners, records) && ReadSlot(records, 0, read) && read == game);
+    ButtonLayout moved = DefaultLayout; moved[9] = 0x1000;
+    CHECK(WriteSlot(records, 0, moved) && tables.Close(owners, records) && owners[0]->gameCopy == moved);
+    place(false); CHECK(read == moved && owners[0]->gameCopy == moved);
+    CHECK(RestoreGameLayouts(owners, records) && ReadSlot(records, 0, read) && read == moved);
 }
 static void Writer() {
     alignas(std::uint32_t) std::array<unsigned char, PadBindingRecords::Stride * 6> memory;
@@ -253,21 +294,21 @@ static void Writer() {
     ButtonLayout game; CHECK(ReadSlot(records, 0, game));
     LayoutOwners owners; LayoutPlacements placements; std::array<bool, 4> occupied{};
     const auto apply = [&] { const auto plan = SlotWritePlan(owners, placements, occupied); CHECK(ApplySlotWrites(owners, placements, plan, records)); return plan; };
-    placements[0] = LayoutPlacement{Pad(1), DefaultLayout}; occupied[0] = true;
+    placements[0] = LayoutPlacement{PadOf(1), DefaultLayout}; occupied[0] = true;
     CHECK(apply()[0].copyFirst && owners[0]->gameCopy == game);
     ButtonLayout read; ReadSlot(records, 0, read); CHECK(read == DefaultLayout);
     // Disconnect retains the table until a replacement actually occupies it.
     occupied[0] = false; placements[0].reset(); CHECK(apply().empty());
-    placements[2] = LayoutPlacement{Pad(1), LayoutPresets[1].buttons}; occupied[2] = true;
+    placements[2] = LayoutPlacement{PadOf(1), LayoutPresets[1].buttons}; occupied[2] = true;
     CHECK(apply().size() == 1); ReadSlot(records, 0, read); CHECK(read == DefaultLayout);
     occupied[0] = true; CHECK(apply()[0].source == LayoutSource::GameCopy); ReadSlot(records, 0, read); CHECK(read == game);
     CHECK(apply().empty());
     placements[2].reset(); CHECK(apply()[0].source == LayoutSource::GameCopy);
-    placements[1] = LayoutPlacement{Pad(2), DefaultLayout}; occupied[1] = true; apply();
+    placements[1] = LayoutPlacement{PadOf(2), DefaultLayout}; occupied[1] = true; apply();
     placements[1]->buttons[0] = 0x50; CHECK(apply().size() == 1);
     placements[1]->buttons[0] = 0x10;
     const auto beforeInvalid = memory; const auto beforeOwners = owners;
-    placements[3] = LayoutPlacement{Pad(3), DefaultLayout}; occupied[3] = true;
+    placements[3] = LayoutPlacement{PadOf(3), DefaultLayout}; occupied[3] = true;
     const auto plan = SlotWritePlan(owners, placements, occupied);
     PadBindingRecords shortRecords(memory.data(), memory.data() + 3 * PadBindingRecords::Stride);
     CHECK(!ApplySlotWrites(owners, placements, plan, shortRecords) && memory == beforeInvalid);
@@ -283,7 +324,7 @@ static void Writer() {
     placements[3].reset(); occupied[3] = false;
     placements[1]->instance = 19; CHECK(apply().size() == 1);
     // The game's edit copy now contains only its own tables, across two owners.
-    placements[0] = LayoutPlacement{Pad(1), DefaultLayout}; apply();
+    placements[0] = LayoutPlacement{PadOf(1), DefaultLayout}; apply();
     GameTableSwap screen; CHECK(screen.Open(GameTableUse::ButtonScreen, owners, records) && screen.Use() == GameTableUse::ButtonScreen);
     for (unsigned slot : {0u, 1u}) { ReadSlot(records, slot, read); CHECK(read == owners[slot]->gameCopy); }
     auto newGame = DefaultLayout; newGame[2] = 0x50; WriteSlot(records, 0, newGame);
@@ -306,7 +347,7 @@ static void Reload() {
     for (unsigned slot = 0; slot < 4; ++slot) WriteSlot(records, slot, DefaultLayout);
     LayoutOwners owners; LayoutPlacements placements; std::array<bool, 4> occupied{};
     const auto apply = [&] { CHECK(ApplySlotWrites(owners, placements, SlotWritePlan(owners, placements, occupied), records)); };
-    placements[0] = LayoutPlacement{Pad(1), LayoutPresets[1].buttons}; placements[2] = LayoutPlacement{Pad(2), LayoutPresets[2].buttons};
+    placements[0] = LayoutPlacement{PadOf(1), LayoutPresets[1].buttons}; placements[2] = LayoutPlacement{PadOf(2), LayoutPresets[2].buttons};
     occupied[0] = occupied[2] = true; apply();
     GameTableSwap tables; ButtonLayout read;
     // The loader runs on the game's own tables, and what it leaves is kept.
@@ -342,7 +383,7 @@ static void ReloadEqual() {
     LayoutOwners owners; LayoutPlacements placements; std::array<bool, 4> occupied{};
     const auto apply = [&] { CHECK(ApplySlotWrites(owners, placements, SlotWritePlan(owners, placements, occupied), records)); };
     const auto layout = LayoutPresets[1].buttons;
-    placements[0] = LayoutPlacement{Pad(1), layout}; occupied[0] = true; apply();
+    placements[0] = LayoutPlacement{PadOf(1), layout}; occupied[0] = true; apply();
     CHECK(owners[0]->gameCopy == DefaultLayout);
     GameTableSwap tables; ButtonLayout read;
     CHECK(tables.Open(GameTableUse::ConfigLoad, owners, records));
@@ -383,4 +424,4 @@ static void MappingLoan() {
     mapping = FightMapping;
     loan.Hold(mapping); loan.Return(mapping); CHECK(mapping == FightMapping && !loan.Held());
 }
-int main() { Model(); Persistence(); PositionButtons(); ExtraButtons(); TrainingButtons(); Writer(); FightTableRead(); Reload(); ReloadEqual(); Capture(); MappingLoan(); }
+int main() { Model(); Persistence(); PositionButtons(); ExtraButtons(); TrainingButtons(); Writer(); FightTableRead(); GameFunctionsKept(); Reload(); ReloadEqual(); Capture(); MappingLoan(); }

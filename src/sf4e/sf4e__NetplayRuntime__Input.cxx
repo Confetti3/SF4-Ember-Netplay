@@ -204,7 +204,7 @@ input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
         if (deviceType == input::PadXInput) buttons[TrainingControlsButton] = {input::xinput::RS, "R3"};
         return buttons;
     }
-    const auto bound = ResolveBound(pad->bound, pad->table);
+    const auto bound = ResolvedBound(*pad);
     for (unsigned action = 0; action < BoundActionCount; ++action) {
         if (!InGroup(action, BoundGroup::Training)) continue;
         auto& button = buttons[action];
