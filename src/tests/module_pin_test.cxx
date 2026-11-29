@@ -69,7 +69,9 @@ static void SweepLeavesAPinnedServerAndItsThread() {
     Sweep(10, module);
     CHECK(GetModuleHandleW(L"ComProbeServer.dll") == module);
     const long before = beats();
-    Sleep(50);
+    // The thread beats when it is next scheduled, which under load can take a while: up to 5 s.
+    const auto deadline = GetTickCount64() + 5000;
+    while (beats() == before && GetTickCount64() < deadline) Sleep(5);
     CHECK_MSG(beats() > before, "%s", "the probe's thread stopped running");
     stop();
 }

@@ -64,6 +64,22 @@ static SOCKET BindLoopback(unsigned short* port) {
     return s;
 }
 static unsigned short ReservePort() { unsigned short port; closesocket(BindLoopback(&port)); return port; }
+// A port reserved a moment ago can be taken before GGPO binds it, by another
+// program's socket: `start` is tried on a fresh port other than `avoid`, at most
+// five times, while it fails on a taken one (as StartFailsOnHeldPort's do).
+template <class Start>
+static GGPOErrorCode StartOnFreePort(unsigned short avoid, unsigned short* port, const Start& start) {
+    GGPOErrorCode result = GGPO_ERRORCODE_GENERAL_FAILURE;
+    for (int attempt = 0; attempt < 5; ++attempt) {
+        do *port = ReservePort(); while (*port == avoid);
+        result = start(*port);
+        if (result != GGPO_ERRORCODE_GENERAL_FAILURE) return result;
+        const int error = WSAGetLastError();
+        if (error != WSAEADDRINUSE && error != WSAEACCES) return result;
+        std::printf("port %u was taken before GGPO bound it; trying another\n", static_cast<unsigned>(*port));
+    }
+    return result;
+}
 
 static void StartFailsOnHeldPort(GGPOSessionCallbacks& callbacks) {
     unsigned short port = 0; const SOCKET held = HoldPort(&port);
@@ -107,10 +123,9 @@ static int ServePeer(SOCKET s, unsigned short sessionPort) {
 // fighter's endpoint keeps running.
 static void SpectatorErrorLeavesPeerRunning(GGPOSessionCallbacks& callbacks) {
     unsigned short peerPort = 0; const SOCKET peer = BindLoopback(&peerPort);
-    auto port = ReservePort();
-    while (port == peerPort) port = ReservePort();
+    unsigned short port = 0;
     GGPOSession* host = nullptr;
-    CHECK(ggpo_start_session(&host, &callbacks, "send-failure", 2, 1, port) == GGPO_OK);
+    CHECK(StartOnFreePort(peerPort, &port, [&](unsigned short candidate) { return ggpo_start_session(&host, &callbacks, "send-failure", 2, 1, candidate); }) == GGPO_OK);
     GGPOPlayer local = {}; local.size = sizeof(local); local.type = GGPO_PLAYERTYPE_LOCAL; local.player_num = 1;
     GGPOPlayer remote = {}; remote.size = sizeof(remote); remote.type = GGPO_PLAYERTYPE_REMOTE; remote.player_num = 2;
     strcpy_s(remote.u.remote.ip_address, "127.0.0.1"); remote.u.remote.port = peerPort;
@@ -134,7 +149,8 @@ static void SpectatorErrorLeavesPeerRunning(GGPOSessionCallbacks& callbacks) {
     // The peer still gets this PC's inputs.
     unsigned char input = 1; int inputs = 0;
     CHECK(ggpo_add_local_input(host, handles[0], &input, sizeof(input)) == GGPO_OK);
-    for (int i = 0; i < 100 && inputs == 0; ++i) { CHECK(ggpo_idle(host, 0) == GGPO_OK); inputs += ServePeer(peer, port); Sleep(1); }
+    const auto sent = GetTickCount64() + 5000;
+    while (inputs == 0 && GetTickCount64() < sent) { CHECK(ggpo_idle(host, 0) == GGPO_OK); inputs += ServePeer(peer, port); Sleep(1); }
     CHECK(inputs > 0 && disconnects == 1);
     CHECK(ggpo_close_session(host) == GGPO_OK);
     closesocket(peer);
@@ -145,8 +161,10 @@ static void SpectatorErrorLeavesPeerRunning(GGPOSessionCallbacks& callbacks) {
 static void SpectatorHostErrorIsReported(GGPOSessionCallbacks& callbacks) {
     disconnects = running = 0; lastDisconnected = GGPO_INVALID_HANDLE;
     GGPOSession* spectator = nullptr; char broadcast[] = "255.255.255.255";
-    CHECK(ggpo_start_spectating(&spectator, &callbacks, "send-failure", 2, 1, ReservePort(), broadcast, 9) == GGPO_OK);
-    for (int i = 0; i < 50 && disconnects == 0; ++i) { CHECK(ggpo_idle(spectator, 0) == GGPO_OK); Sleep(1); }
+    unsigned short port = 0;
+    CHECK(StartOnFreePort(0, &port, [&](unsigned short candidate) { return ggpo_start_spectating(&spectator, &callbacks, "send-failure", 2, 1, candidate, broadcast, 9); }) == GGPO_OK);
+    const auto deadline = GetTickCount64() + 5000;
+    while (disconnects == 0 && GetTickCount64() < deadline) { CHECK(ggpo_idle(spectator, 0) == GGPO_OK); Sleep(1); }
     CHECK(disconnects == 1 && lastDisconnected == 0 && running == 0);
     int error = 0;
     CHECK(ggpo_get_send_error(spectator, 0, &error) == GGPO_OK);
