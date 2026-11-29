@@ -26,6 +26,9 @@ use crate::{
     routes::reason,
 };
 
+pub mod admissions;
+pub mod people;
+pub mod reports;
 pub mod roles;
 pub mod words;
 
@@ -389,5 +392,7 @@ pub fn acknowledge(tx: &Transaction<'_>, ember_id: &str, case: u64, now: u64) ->
     }
 }
 
+#[cfg(test)]
+mod people_tests;
 #[cfg(test)]
 mod tests;

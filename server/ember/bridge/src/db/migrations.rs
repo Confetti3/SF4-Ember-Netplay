@@ -153,6 +153,7 @@ pub(super) const MIGRATIONS: &[Migration] = migrations![
     "067_archive_rounds.sql",
     "068_room_quick_join.sql",
     "069_moderation.sql",
+    "070_moderation_people.sql",
 ];
 
 /// Checks what the database recorded against `migrations`, then applies each

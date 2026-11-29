@@ -8,17 +8,17 @@ use super::{Door, accept_conduct, acknowledge, admit, carry, file, lift, open, s
 use crate::{Db, config::PublicDoor, error::ApiFailure};
 
 /// 2033, well after every Discord account below was made.
-const NOW: u64 = 2_000_000_000;
+pub(super) const NOW: u64 = 2_000_000_000;
 const DAY: u64 = 24 * 3600;
 /// A Discord account made in 2016.
-const OLD_DISCORD: &str = "175928847299117063";
+pub(super) const OLD_DISCORD: &str = "175928847299117063";
 
-async fn with_db(work: impl FnOnce(&Transaction<'_>) -> crate::error::Result<()> + Send + 'static) {
+pub(super) async fn with_db(work: impl FnOnce(&Transaction<'_>) -> crate::error::Result<()> + Send + 'static) {
     let db = Db::open(std::path::Path::new(":memory:")).unwrap();
     db.write(work).await.unwrap();
 }
 
-fn player(tx: &Transaction<'_>, ember_id: &str, discord: Option<&str>) {
+pub(super) fn player(tx: &Transaction<'_>, ember_id: &str, discord: Option<&str>) {
     tx.execute(
         "INSERT INTO identities (ember_id, public_key, created_at) VALUES (?1, ?1, 0)",
         [ember_id],
@@ -38,7 +38,7 @@ fn link(tx: &Transaction<'_>, ember_id: &str, user_id: &str) {
     .unwrap();
 }
 
-fn case(kind: Kind, ember_id: &str, duration_secs: Option<u64>) -> OpenCase {
+pub(super) fn case(kind: Kind, ember_id: &str, duration_secs: Option<u64>) -> OpenCase {
     OpenCase {
         kind,
         ember_id: ember_id.to_owned(),
@@ -50,7 +50,7 @@ fn case(kind: Kind, ember_id: &str, duration_secs: Option<u64>) -> OpenCase {
     }
 }
 
-fn opened(tx: &Transaction<'_>, kind: Kind, ember_id: &str, duration_secs: Option<u64>) -> u64 {
+pub(super) fn opened(tx: &Transaction<'_>, kind: Kind, ember_id: &str, duration_secs: Option<u64>) -> u64 {
     open(tx, &case(kind, ember_id, duration_secs), "moderator1", NOW).unwrap()
 }
 

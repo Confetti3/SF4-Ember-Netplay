@@ -98,6 +98,10 @@ pub async fn ticket(
             if room.members >= room.capacity {
                 return Err(refuse(ROOM_FULL));
             }
+            // Moderators see who a public room let in, and a report names two it did.
+            if room.public() {
+                moderation::admissions::record(tx, &looked_up, ember_id.as_str(), now)?;
+            }
             let sealed = room.invitation_sealed.clone().unwrap_or_default();
             let badge = if show_badge {
                 let developers = skill::Developers {

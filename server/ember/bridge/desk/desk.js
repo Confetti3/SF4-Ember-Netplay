@@ -721,6 +721,7 @@ $("sign-out").addEventListener("click", async () => {
   signedOut();
 });
 wireModeration();
+wireModerationPeople();
 
 async function start() {
   clearInterval(device.timer);

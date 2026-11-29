@@ -15,6 +15,7 @@ pub mod lobbies;
 pub mod lookup;
 pub mod matches;
 pub mod moderation;
+pub mod moderation_people;
 pub mod organizer;
 pub mod play;
 pub mod policy;
@@ -150,6 +151,22 @@ pub fn router(state: AppState) -> Router {
             post(moderation::close_room),
         )
         .route("/v1/moderation/players/{ember_id}", get(moderation::player))
+        .route(
+            ember_protocol::moderation_people::PLAYERS_PATH,
+            get(moderation_people::players),
+        )
+        .route(
+            "/v1/moderation/rooms/{room_id}/players",
+            get(moderation_people::admitted),
+        )
+        .route(
+            ember_protocol::moderation_people::REPORTS_PATH,
+            get(moderation_people::queue).post(moderation_people::report),
+        )
+        .route(
+            ember_protocol::moderation_people::DISMISS_PATH,
+            post(moderation_people::dismiss),
+        )
         .route(
             ember_protocol::skill::STANDING_PATH,
             get(ranking::standing).put(ranking::choose),
