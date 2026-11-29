@@ -68,7 +68,7 @@ Accept the code of conduct and continue. You are asked again only when it change
 
 Public rooms stay closed until you accept. Private rooms are not affected.
 
-Player reports are not built yet: the bridge has no way for a player to report anyone, so "what players report" reaches moderators only outside Ember for now (Discord). The text above is the game's own (`conduct.*` strings) and changes with it.
+The text above is the game's own (`conduct.*` strings) and changes with it. It says what a mute will do once the room host enforces it (phase 2): today a mute only blocks creating rooms, as the Sanctions table says. Players report each other from a room's member page ("Client", "Who was in a room, finding a player, reports").
 
 ## Moderator desk
 
@@ -84,11 +84,11 @@ In a public room another member can be reported (src/netplay/PlayerReports.hxx d
 
 ## Who was in a room, finding a player, reports
 
-The bridge records each ticket it issues for a public room (`room_admissions`: room, Ember ID, when last), and keeps it seven days. Being admitted is not being there still: the bridge is not told who left.
+The bridge records each ticket it issues for a public room (`room_admissions`: room, Ember ID, when last), and keeps it while the room is open and seven days at least. Being admitted is not being there still: the bridge is not told who left.
 
 - **A room's players.** The desk lists everyone a room admitted, latest first, with their card name, Discord account and whether a case is in force (`GET /v1/moderation/rooms/{room_id}/players`).
 - **Finding a player.** A moderator searches by Ember ID, Discord user ID, or the first letters of a card name or Discord username (`GET /v1/moderation/players?q=`, two to 64 bytes, at most 20 players).
-- **Reports.** A player reports another from the game (`POST /v1/moderation/reports`: the room, the reported player's card token as the room shows it, and a reason code; no text). The bridge takes it when the room admitted both in the last two hours, once per reporter, reported player and room, at most ten reports a day per reporter; it never tells the reported player. The desk's queue lists each reported player with how many players reported them and the reasons, never who reported. A report stays open for two weeks, until a moderator sets the player's reports aside with a reason (audited as `moderation.dismiss_reports`) or opens a case on them. The bridge lists the `reports` feature, and the game sends reports from a room's member page ("Client").
+- **Reports.** A player reports another from the game (`POST /v1/moderation/reports`: the room, the reported player's card token as the room shows it, and a reason code; no text). The bridge takes it when the two can have been in the room together in the last two hours (the room admitted both, and is open or closed less than two hours ago, or admitted each of them in that time), once per reporter, reported player and room, at most ten reports a day per reporter; it never tells the reported player. The desk's queue lists each reported player with how many players reported them and the reasons, never who reported. A report stays open for two weeks, until a moderator sets the player's reports aside with a reason (audited as `moderation.dismiss_reports` and listed in the log) or opens a case on them; no moderator sets aside reports of themselves. Reports are kept thirty days (`player_reports`). A case opened from the queue or from a room's players may name a room the bridge no longer keeps, as long as its admissions or reports are still held. The bridge lists the `reports` feature, and the game sends reports from a room's member page (the "Client" section above).
 
 Reading these needs a moderator, as every other moderation read; setting reports aside is a change like any other.
 

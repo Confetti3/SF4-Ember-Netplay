@@ -11,8 +11,9 @@ use common::{
     public_rooms::{open_room, reason, send},
     supervisor::{BUILD, ENDPOINT, Supervisor, report},
 };
-use ember_protocol::moderation_people::{
-    DISMISS_PATH, NOT_TOGETHER, PLAYERS_PATH, REPORTS_PATH, admitted_path,
+use ember_protocol::{
+    moderation::LOG_PATH,
+    moderation_people::{DISMISS_PATH, NOT_TOGETHER, PLAYERS_PATH, REPORTS_PATH, admitted_path},
 };
 use reqwest::{Method, StatusCode};
 use serde_json::{Value as Json, json};
@@ -138,6 +139,15 @@ async fn a_player_reports_another_the_room_admitted_and_a_moderator_sets_it_asid
     assert_eq!(status, StatusCode::NO_CONTENT, "{done}");
     let (_, queue) = desk.get(&bridge, REPORTS_PATH).await;
     assert_eq!(queue["reported"], json!([]));
+    let (_, log) = desk.get(&bridge, LOG_PATH).await;
+    assert_eq!(
+        log["entries"][0]["what"],
+        json!({ "act": "set_aside_reports", "ember_id": host_id })
+    );
+    assert_eq!(
+        log["entries"][0]["reason"],
+        "Looked into it: nothing there."
+    );
     let (status, _) = desk.post(&bridge, DISMISS_PATH, dismissal).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }

@@ -271,14 +271,16 @@ fn check(case: &OpenCase) -> Result<()> {
 /// A room ID's length in hex characters (`rooms::create`).
 const ROOM_ID_HEX: usize = 32;
 
-/// The room a case names must be one the bridge has, open or closed.
+/// The room a case names must be one the bridge has, open or closed, or one
+/// it no longer keeps whose players or reports moderation still holds: the
+/// desk opens cases from those long after the room is gone.
 fn room_known(tx: &Transaction<'_>, room_id: &str) -> Result<()> {
-    let known: bool = tx.query_row(
+    let kept: bool = tx.query_row(
         "SELECT EXISTS (SELECT 1 FROM rooms WHERE room_id = ?1)",
         [room_id],
         |row| row.get(0),
     )?;
-    if known {
+    if kept || admissions::names(tx, room_id)? || reports::names(tx, room_id)? {
         Ok(())
     } else {
         Err(ApiFailure::invalid("That room is not one this bridge has."))
@@ -346,6 +348,9 @@ pub fn carry(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<()> {
     )?;
     Ok(())
 }
+
+/// `details.reason` of a moderator refused a case of their own.
+pub const OWN_CASE: &str = "own_case";
 
 /// Not found for an Ember ID the bridge does not know.
 fn known(tx: &Transaction<'_>, ember_id: &str) -> Result<()> {
@@ -447,7 +452,8 @@ pub fn lift(tx: &Transaction<'_>, case: u64, by: &Moderator, why: &str, now: u64
         return Err(ApiFailure::new(
             ErrorCode::Forbidden,
             "Moderators do not lift their own cases.",
-        ));
+        )
+        .detail("reason", OWN_CASE));
     }
     if let Some(at) = lifted_at {
         let lifted_by = lifted_by.ok_or_else(ApiFailure::unavailable)?;

@@ -3,8 +3,6 @@
 // askReason, ago and errorText it uses. See docs/design/MODERATION.md.
 "use strict";
 
-const REASON_NAMES = { hate: "hate", harassment: "harassment", name: "name", spam: "spam", cheating: "cheating", other: "other" };
-
 /** What a list calls a player: their card name, else their Discord name, else their Ember ID. */
 function personName(person) {
   return person.name || person.discord_name || person.ember_id;
@@ -22,8 +20,7 @@ function personLines(person) {
 /** "hate ×2, spam": each reason reported and how often. */
 function reasonsText(reasons) {
   return (reasons || []).map((reason) => {
-    const name = REASON_NAMES[reason.reason_code] || reason.reason_code;
-    return reason.count > 1 ? name + " ×" + reason.count : name;
+    return reason.count > 1 ? reason.reason_code + " ×" + reason.count : reason.reason_code;
   }).join(", ");
 }
 
@@ -59,6 +56,7 @@ async function loadReports() {
     reported = (await api("GET", "/v1/moderation/reports")).reported || [];
   } catch (error) {
     toast(errorText(error));
+    return;
   }
   const now = Math.floor(Date.now() / 1000);
   fill($("mod-reports"), reported.length ? reported.map((entry) =>
@@ -69,7 +67,7 @@ async function loadReports() {
         el("button", { type: "button", class: "wd-btn", onclick: () => showRoomPlayers(entry.room_id, "the room of the latest report") }, "Room players"),
         el("button", { type: "button", class: "wd-btn", disabled: !canChange(),
           onclick: () => askReason("Set aside the reports of " + personName(entry.player), "Why nothing follows from them", (reason) =>
-            api("POST", "/v1/moderation/reports/dismiss", { ember_id: entry.player.ember_id, reason }).then(() => { toast("Reports set aside.", true); loadReports(); })) }, "Set aside"),
+            api("POST", "/v1/moderation/reports/dismiss", { ember_id: entry.player.ember_id, reason }).then(() => { toast("Reports set aside.", true); loadReports(); loadLog(); })) }, "Set aside"),
       ])) : [el("p", { class: "note" }, "No open reports.")]);
 }
 
@@ -86,10 +84,10 @@ async function showRoomPlayers(roomId, roomName) {
   const now = Math.floor(Date.now() / 1000);
   fill(box, [
     el("h3", { class: "wd-h" }, "Players admitted to " + roomName),
-    el("p", { class: "note" }, "Everyone the bridge let into this room in the last seven days, latest first. Some may have left."),
+    el("p", { class: "note" }, "Everyone the bridge let into this room, latest first. Some may have left."),
     ...(players.length
       ? players.map((admitted) => personRow(admitted.player, "admitted " + ago(admitted.admitted_at, now), roomId))
-      : [el("p", { class: "note" }, "Nobody was admitted to it in the last seven days.")]),
+      : [el("p", { class: "note" }, "The bridge no longer holds who was admitted to it.")]),
   ]);
   box.scrollIntoView({ block: "nearest" });
 }

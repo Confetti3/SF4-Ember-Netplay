@@ -87,6 +87,7 @@ function logLine(entry) {
     if (!what.name) return "closed room " + what.room_id;
     return "closed room " + what.name + (what.creator ? " (owner " + what.creator + ")" : "");
   }
+  if (what.act === "set_aside_reports") return "set aside the reports of " + what.ember_id;
   const target = what.kind + " #" + what.case + " on " + what.ember_id;
   if (what.act === "lifted") return "lifted " + target;
   if (what.duration_secs) return "opened " + target + " for " + span(what.duration_secs);
@@ -100,7 +101,8 @@ function alreadyLifted(number, details) {
 
 function errorText(error) {
   if (error && error.status === 429) return "Too many changes; wait a few minutes.";
-  if (error && error.status === 403) return "Only a moderator signed in with Discord on /mod, or on a desk opened from Ember, can do that.";
+  // A refusal with a reason of its own says why; a bare one is a session the bridge takes no changes from.
+  if (error && error.status === 403 && !error.reason) return "Only a moderator signed in with Discord on /mod, or on a desk opened from Ember, can do that.";
   return error && error.message ? error.message : String(error);
 }
 

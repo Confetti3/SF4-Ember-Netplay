@@ -1,22 +1,29 @@
 //! Who a public room admitted (docs/design/MODERATION.md): written when the
 //! bridge issues a ticket, read by moderators looking into a room and by a
 //! report, which must name two players the room admitted. Being admitted is
-//! not being there still: the bridge is not told who left.
+//! not being there still: the bridge is not told who left. An open room's
+//! admissions stay however old they are, since its players may still be in it.
 use ember_protocol::moderation_people::Admitted;
 use rusqlite::{Transaction, params};
 
 use super::people::person;
 use crate::error::Result;
 
-/// How long an admission is kept.
+/// How long an admission is kept once its room has closed, and at least.
 pub const KEPT_SECS: u64 = 7 * 24 * 3600;
+
+/// Whether the room of admission `a` is open, as a condition on
+/// `room_admissions a`.
+const ROOM_OPEN: &str = "EXISTS (SELECT 1 FROM rooms r
+    WHERE r.room_id = a.room_id AND r.closed_at IS NULL)";
 /// The most players one room's list answers.
 const MOST_LISTED: u32 = 64;
 
-/// `room_id` admitted `ember_id` at `now`. Admissions past `KEPT_SECS` go.
+/// `room_id` admitted `ember_id` at `now`. Admissions past `KEPT_SECS` to
+/// rooms no longer open go.
 pub fn record(tx: &Transaction<'_>, room_id: &str, ember_id: &str, now: u64) -> Result<()> {
     tx.execute(
-        "DELETE FROM room_admissions WHERE admitted_at <= ?1",
+        &format!("DELETE FROM room_admissions AS a WHERE a.admitted_at <= ?1 AND NOT {ROOM_OPEN}"),
         [now.saturating_sub(KEPT_SECS)],
     )?;
     tx.execute(
@@ -30,11 +37,11 @@ pub fn record(tx: &Transaction<'_>, room_id: &str, ember_id: &str, now: u64) -> 
 /// The players `room_id` admitted, the latest first.
 pub fn admitted(tx: &Transaction<'_>, room_id: &str, now: u64) -> Result<Vec<Admitted>> {
     let rows: Vec<(String, u64)> = tx
-        .prepare_cached(
-            "SELECT ember_id, admitted_at FROM room_admissions
-             WHERE room_id = ?1 AND admitted_at > ?2
-             ORDER BY admitted_at DESC, ember_id LIMIT ?3",
-        )?
+        .prepare_cached(&format!(
+            "SELECT a.ember_id, a.admitted_at FROM room_admissions a
+             WHERE a.room_id = ?1 AND (a.admitted_at > ?2 OR {ROOM_OPEN})
+             ORDER BY a.admitted_at DESC, a.ember_id LIMIT ?3"
+        ))?
         .query_map(
             params![room_id, now.saturating_sub(KEPT_SECS), MOST_LISTED],
             |row| Ok((row.get(0)?, row.get(1)?)),
@@ -50,7 +57,9 @@ pub fn admitted(tx: &Transaction<'_>, room_id: &str, now: u64) -> Result<Vec<Adm
         .collect()
 }
 
-/// Whether `room_id` admitted both players after `since`.
+/// Whether the two players can have been in `room_id` together after
+/// `since`: it admitted both, and each of them after `since` unless the room
+/// was still open then. A player seated for hours was admitted hours ago.
 pub fn together(
     tx: &Transaction<'_>,
     room_id: &str,
@@ -58,10 +67,21 @@ pub fn together(
     since: u64,
 ) -> Result<bool> {
     let admitted: u32 = tx.query_row(
-        "SELECT COUNT(*) FROM room_admissions
-         WHERE room_id = ?1 AND ember_id IN (?2, ?3) AND admitted_at > ?4",
+        "SELECT COUNT(*) FROM room_admissions a
+         WHERE a.room_id = ?1 AND a.ember_id IN (?2, ?3)
+             AND (a.admitted_at > ?4 OR EXISTS (SELECT 1 FROM rooms r
+                 WHERE r.room_id = a.room_id AND (r.closed_at IS NULL OR r.closed_at > ?4)))",
         params![room_id, one, other, since],
         |row| row.get(0),
     )?;
     Ok(one != other && admitted == 2)
+}
+
+/// Whether `room_id` is one moderation still holds players of.
+pub fn names(tx: &Transaction<'_>, room_id: &str) -> Result<bool> {
+    Ok(tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM room_admissions WHERE room_id = ?1)",
+        [room_id],
+        |row| row.get(0),
+    )?)
 }

@@ -30,6 +30,9 @@ use crate::{
     routes::{idempotency::ServiceCall, organizer::reader, play::playing, reason, rooms},
 };
 
+/// `details.reason` of a case refused because its player moderates.
+const ON_MODERATOR: &str = "on_moderator";
+
 /// Changes one moderator may make per window.
 const CHANGES_PER_WINDOW: usize = 30;
 const CHANGE_WINDOW_SECS: u64 = 10 * 60;
@@ -109,7 +112,8 @@ pub async fn open_case(
         return Err(ApiFailure::new(
             ErrorCode::Forbidden,
             "Moderators do not open cases on moderators.",
-        ));
+        )
+        .detail("reason", ON_MODERATOR));
     }
     let actor = format!("moderator:{by}");
     ServiceCall::new(CASES_PATH)

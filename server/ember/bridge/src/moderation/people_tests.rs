@@ -9,7 +9,7 @@ use super::{
     admissions::{self, KEPT_SECS},
     lift, open,
     people::{ember_of, person, search},
-    reports::{self, OPEN_SECS, TOGETHER_SECS},
+    reports::{self, OPEN_SECS, OWN_REPORTS, TOGETHER_SECS},
     tests::{NOW, OLD_DISCORD, case, moderator, opened, player, with_db},
 };
 
@@ -214,19 +214,22 @@ async fn a_report_is_open_until_answered() {
         assert!(queued(tx, at + OPEN_SECS).is_empty());
 
         // Setting aside needs a reason and an open report; it is audited.
-        let unknown = reports::dismiss(tx, "first", "moderator1", "Nothing in it.", at).unwrap_err();
+        let unknown = reports::dismiss(tx, "first", &moderator(), "Nothing in it.", at).unwrap_err();
         assert_eq!(unknown.code, ErrorCode::NotFound);
-        assert!(reports::dismiss(tx, "third", "moderator1", " ", at).is_err());
-        reports::dismiss(tx, "third", "moderator1", "A misclick, they said.", at + 1)?;
+        assert!(reports::dismiss(tx, "third", &moderator(), " ", at).is_err());
+        reports::dismiss(tx, "third", &moderator(), "A misclick, they said.", at + 1)?;
         assert_eq!(queued(tx, at + 1), ["second"]);
-        let again = reports::dismiss(tx, "third", "moderator1", "A misclick, they said.", at + 2);
+        let again = reports::dismiss(tx, "third", &moderator(), "A misclick, they said.", at + 2);
         assert_eq!(again.unwrap_err().code, ErrorCode::NotFound);
         let audited: (String, String, String) = tx.query_row(
             "SELECT actor_id, target, reason FROM audit_entries WHERE action = 'moderation.dismiss_reports'",
             [],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )?;
-        assert_eq!(audited, ("moderator1".into(), "third".into(), "A misclick, they said.".into()));
+        assert_eq!(
+            audited,
+            (moderator().discord, "third".into(), "A misclick, they said.".into())
+        );
         // The same reporter can report them again in another room, not in this one.
         reports::file(tx, "first", "third", ROOM, ReasonCode::Spam, at + 3)?;
         assert_eq!(queued(tx, at + 3), ["second"]);
@@ -234,6 +237,88 @@ async fn a_report_is_open_until_answered() {
         // A case opened after the report answers it.
         open(tx, &case(Kind::Mute, "second", Some(60)), "moderator1", at + 4)?;
         assert!(queued(tx, at + 4).is_empty());
+
+        // No moderator sets aside reports of themselves: of their own Ember
+        // ID, or of the Ember ID their Discord account is on.
+        let own = moderator();
+        player(tx, &own.ember_id, None);
+        player(tx, "another", Some(own.discord.as_str()));
+        for reported in [own.ember_id.as_str(), "another"] {
+            admissions::record(tx, ROOM, reported, at)?;
+            reports::file(tx, "first", reported, ROOM, ReasonCode::Spam, at + 5)?;
+            let refused = reports::dismiss(tx, reported, &own, "Nothing in it.", at + 6).unwrap_err();
+            assert_eq!(refused.code, ErrorCode::Forbidden);
+            assert_eq!(refused.details["reason"], OWN_REPORTS);
+        }
+        assert_eq!(queued(tx, at + 6).len(), 2);
+        Ok(())
+    })
+    .await;
+}
+
+/// The room `room_id` as the bridge keeps one, open or closed at `closed_at`.
+fn room(tx: &Transaction<'_>, room_id: &str, closed_at: Option<u64>) {
+    tx.execute(
+        "INSERT INTO rooms (room_id, name, capacity, build_id, creator_ember_id, created_at, closed_at)
+         VALUES (?1, 'Friendly matches', 4, 'build', 'first', 0, ?2)",
+        params![room_id, closed_at],
+    )
+    .unwrap();
+}
+
+/// Players seated for hours are together while their room is open and for
+/// two hours after it closed, and its admissions stay while it is open. A
+/// case names a room the bridge keeps, or one whose players or reports
+/// moderation still holds.
+#[tokio::test]
+async fn players_of_an_open_room_are_together_however_long_ago_they_went_in() {
+    with_db(|tx| {
+        for ember_id in ["first", "second"] {
+            player(tx, ember_id, None);
+        }
+        room(tx, ROOM, None);
+        admissions::record(tx, ROOM, "first", NOW)?;
+        let later = NOW + KEPT_SECS + 3600;
+        admissions::record(tx, ROOM, "second", later)?;
+        let listed = admissions::admitted(tx, ROOM, later)?;
+        assert_eq!(listed.len(), 2);
+        reports::file(
+            tx,
+            "second",
+            "first",
+            ROOM,
+            ReasonCode::Harassment,
+            later + 60,
+        )?;
+
+        tx.execute(
+            "UPDATE rooms SET closed_at = ?1 WHERE room_id = ?2",
+            params![later, ROOM],
+        )?;
+        assert!(admissions::together(
+            tx,
+            ROOM,
+            ("first", "second"),
+            later - 1
+        )?);
+        assert!(!admissions::together(tx, ROOM, ("first", "second"), later)?);
+        // Closed, its old admissions go with the next one recorded.
+        admissions::record(tx, OTHER_ROOM, "second", later + 1)?;
+        assert_eq!(admissions::admitted(tx, ROOM, later + 1)?.len(), 1);
+
+        // The room gone from the bridge, a case still names it: by its
+        // admissions, then by the report alone. Not a room nobody knows.
+        tx.execute("DELETE FROM rooms", [])?;
+        let named = |room_id: &str| {
+            let mut case = case(Kind::Mute, "first", Some(60));
+            case.room_id = Some(room_id.to_owned());
+            case
+        };
+        open(tx, &named(ROOM), "moderator1", later + 2)?;
+        tx.execute("DELETE FROM room_admissions", [])?;
+        open(tx, &named(ROOM), "moderator1", later + 3)?;
+        let unknown = open(tx, &named(&"a".repeat(32)), "moderator1", later + 4).unwrap_err();
+        assert_eq!(unknown.code, ErrorCode::InvalidRequest);
         Ok(())
     })
     .await;

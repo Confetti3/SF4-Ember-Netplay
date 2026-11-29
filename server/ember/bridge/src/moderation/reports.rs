@@ -10,7 +10,7 @@ use ember_protocol::{
 };
 use rusqlite::{Transaction, named_params, params};
 
-use super::{admissions, people::person};
+use super::{Moderator, admissions, log, people::person};
 use crate::{
     audit::audit,
     db,
@@ -18,8 +18,11 @@ use crate::{
     routes::reason,
 };
 
-/// A report names players the room admitted at most this long before it.
+/// A report names players who were in the room together at most this long
+/// before it (`admissions::together`).
 pub const TOGETHER_SECS: u64 = 2 * 3600;
+/// How long a report is kept.
+const KEPT_SECS: u64 = 30 * 24 * 3600;
 /// How long a report nobody answered stays in the queue.
 pub const OPEN_SECS: u64 = 14 * 24 * 3600;
 /// The most players the queue lists.
@@ -53,7 +56,11 @@ pub fn file(
         .detail("reason", NOT_TOGETHER));
     }
     tx.execute(
-        "INSERT INTO reports (reporter, reported, room_id, reason_code, created_at)
+        "DELETE FROM player_reports WHERE created_at <= ?1",
+        [now.saturating_sub(KEPT_SECS)],
+    )?;
+    tx.execute(
+        "INSERT INTO player_reports (reporter, reported, room_id, reason_code, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5)
          ON CONFLICT (reporter, reported, room_id) DO NOTHING",
         params![reporter, reported, room_id, code.as_str(), now],
@@ -67,7 +74,7 @@ pub fn queue(tx: &Transaction<'_>, now: u64) -> Result<Vec<Reported>> {
     let rows: Vec<(String, u32, u32, u64)> = tx
         .prepare_cached(&format!(
             "SELECT r.reported, COUNT(DISTINCT r.reporter), COUNT(*), MAX(r.created_at)
-             FROM reports r WHERE {OPEN}
+             FROM player_reports r WHERE {OPEN}
              GROUP BY r.reported
              ORDER BY 2 DESC, 4 DESC, 1 LIMIT :most"
         ))?
@@ -80,7 +87,7 @@ pub fn queue(tx: &Transaction<'_>, now: u64) -> Result<Vec<Reported>> {
         .map(|(reported, reporters, reports, latest_at)| {
             let reasons = tx
                 .prepare_cached(&format!(
-                    "SELECT r.reason_code, COUNT(*) FROM reports r
+                    "SELECT r.reason_code, COUNT(*) FROM player_reports r
                      WHERE r.reported = :reported AND {OPEN}
                      GROUP BY r.reason_code ORDER BY 2 DESC, 1"
                 ))?
@@ -96,7 +103,7 @@ pub fn queue(tx: &Transaction<'_>, now: u64) -> Result<Vec<Reported>> {
                 .collect::<rusqlite::Result<_>>()?;
             let room_id = tx.query_row(
                 &format!(
-                    "SELECT r.room_id FROM reports r
+                    "SELECT r.room_id FROM player_reports r
                      WHERE r.reported = :reported AND {OPEN}
                      ORDER BY r.created_at DESC, r.id DESC LIMIT 1"
                 ),
@@ -115,17 +122,49 @@ pub fn queue(tx: &Transaction<'_>, now: u64) -> Result<Vec<Reported>> {
         .collect()
 }
 
-/// Moderator `by` (their Discord user ID) sets aside every open report of
-/// `reported` because of `why`. Not found when there is none.
-pub fn dismiss(tx: &Transaction<'_>, reported: &str, by: &str, why: &str, now: u64) -> Result<()> {
+/// `details.reason` of a moderator refused their own reports.
+pub const OWN_REPORTS: &str = "own_reports";
+
+/// Whether a report names room `room_id`.
+pub fn names(tx: &Transaction<'_>, room_id: &str) -> Result<bool> {
+    Ok(tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM player_reports WHERE room_id = ?1)",
+        [room_id],
+        |row| row.get(0),
+    )?)
+}
+
+/// Moderator `by` sets aside every open report of `reported` because of
+/// `why`. Not found when there is none; no moderator sets aside reports of
+/// their own Ember ID or of the Ember ID their Discord account is on.
+pub fn dismiss(
+    tx: &Transaction<'_>,
+    reported: &str,
+    by: &Moderator,
+    why: &str,
+    now: u64,
+) -> Result<()> {
     reason::check(why)?;
+    let own: bool = tx.query_row(
+        "SELECT ?1 = ?2 OR EXISTS (SELECT 1 FROM discord_accounts
+                                   WHERE ember_id = ?1 AND user_id = ?3)",
+        params![reported, by.ember_id, by.discord],
+        |row| row.get(0),
+    )?;
+    if own {
+        return Err(ApiFailure::new(
+            ErrorCode::Forbidden,
+            "Moderators do not set aside reports of themselves.",
+        )
+        .detail("reason", OWN_REPORTS));
+    }
     let dismissed = tx.execute(
         &format!(
-            "UPDATE reports AS r SET dismissed_by = :by, dismissed_at = :now, dismiss_reason = :why
+            "UPDATE player_reports AS r SET dismissed_by = :by, dismissed_at = :now, dismiss_reason = :why
              WHERE r.reported = :reported AND {OPEN}"
         ),
         named_params! {
-            ":by": by, ":now": now, ":why": why, ":reported": reported, ":open": OPEN_SECS,
+            ":by": by.discord, ":now": now, ":why": why, ":reported": reported, ":open": OPEN_SECS,
         },
     )?;
     if dismissed == 0 {
@@ -134,8 +173,8 @@ pub fn dismiss(tx: &Transaction<'_>, reported: &str, by: &str, why: &str, now: u
     audit(
         tx,
         now,
-        ("moderator", by.to_owned()),
-        "moderation.dismiss_reports",
+        ("moderator", by.discord.clone()),
+        log::SET_ASIDE_REPORTS,
         reported,
         "ok",
         Some(why),

@@ -56,6 +56,8 @@ test("errorText", () => {
   assert.equal(mod.errorText({ status: 429, message: "x" }), "Too many changes; wait a few minutes.");
   assert.equal(mod.errorText({ status: 403, message: "x" }), "Only a moderator signed in with Discord on /mod, or on a desk opened from Ember, can do that.");
   assert.equal(mod.errorText({ status: 500, message: "boom" }), "boom");
+  // A refusal that says why is shown in the bridge's words.
+  assert.equal(mod.errorText({ status: 403, reason: "own_case", message: "Moderators do not lift their own cases." }), "Moderators do not lift their own cases.");
 });
 
 /** A stand-in for the browser's elements, enough for the desk's real `el`
@@ -248,6 +250,7 @@ test("a log line says what was done and to whom", () => {
   assert.equal(mod.logLine(opened("warning")), "opened warning #7 on emb1qxyz");
   assert.equal(mod.logLine(opened("mute", 3600)), "opened mute #7 on emb1qxyz for 1 hour");
   assert.equal(mod.logLine({ what: { act: "lifted", case: 7, kind: "ban", ember_id: "emb1qxyz" } }), "lifted ban #7 on emb1qxyz");
+  assert.equal(mod.logLine({ what: { act: "set_aside_reports", ember_id: "emb1qxyz" } }), "set aside the reports of emb1qxyz");
   assert.equal(mod.logLine({ what: { act: "closed_room", room_id: "ab", name: "Casuals", creator: "emb1qxyz" } }), "closed room Casuals (owner emb1qxyz)");
   assert.equal(mod.logLine({ what: { act: "closed_room", room_id: "ab" } }), "closed room ab");
   assert.equal(mod.span(90), "90 seconds");

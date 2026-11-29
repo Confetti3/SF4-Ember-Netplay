@@ -39,9 +39,18 @@ struct ReportJourney : Journey {
   return entry?std::optional<MenuEntry>(*entry):std::nullopt;
  }
  // The member's page, which Kick opens with its question; Back puts the question away.
- void page(const char* member){h.Screen("room-members");h.Pick(member,"kick");h.Frame(0,2);h.Press(MenuInput::Back);}
+ void page(const char* member){pick(member,"kick");h.Frame(0,2);h.Press(MenuInput::Back);}
  // Report from Player 2's popout: their Report page.
- void report(){h.Screen("room-members");h.Pick("member-2","report-player");h.Frame(0,2);}
+ void report(){pick("member-2","report-player");h.Frame(0,2);}
+ // Chooses `choice` on `member`'s popout. Not the harness's Pick, which takes away the probe this journey's rows come from.
+ void pick(const char* member,const char* choice){
+  const auto entry=popout(member);
+  std::size_t at=0;
+  while(entry&&at<entry->choices.size()&&entry->choices[at].id!=choice)++at;
+  Check(entry&&at<entry->choices.size(),"The popout does not offer the choice");
+  for(std::size_t i=0;i<at;++i)h.Press(MenuInput::Down);
+  h.Press(MenuInput::Select);
+ }
  std::vector<const Command*> sent() const{
   std::vector<const Command*> out;
   for(const auto& a:h.actions)if(const auto* t=As<commands::Tournament>(a))if(t->tournament.op==Op::PlayerReport)out.push_back(&t->tournament);

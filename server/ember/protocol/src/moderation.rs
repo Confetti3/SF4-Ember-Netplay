@@ -312,6 +312,8 @@ pub enum Logged {
         kind: Kind,
         ember_id: String,
     },
+    /// The open reports of player `ember_id` set aside.
+    SetAsideReports { ember_id: String },
     /// A public room closed. Its name and creator are absent once the bridge
     /// no longer keeps the room.
     ClosedRoom {
