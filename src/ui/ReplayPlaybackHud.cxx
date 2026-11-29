@@ -105,7 +105,7 @@ std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
     return controls;
 }
 // The strip's controls while the player has a fighter: every pad button but
-// Back is the fighter's (ReplayTakeover.hxx: TakeoverPad).
+// Back is the fighter's (ReplayTransport.hxx: ReplayPad in PadMode::Takeover).
 std::vector<StripControl> TakeoverControls(const ReplayHudView& view) {
     const auto back = BrandGlyph("View", MenuPromptBrand(), MenuPromptNames());
     const std::string backName = *back.name ? back.name : "View";
