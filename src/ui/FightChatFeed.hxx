@@ -74,7 +74,8 @@ std::vector<FightChatEntry> RecentFightChat(const ChatTranscript& transcript, co
 
 // The dark ground fight chat stands on over the game, at `opacity` (0 to 1).
 ImU32 FightChatGround(float opacity);
-// Where fight chat's `width` by `height` goes: under the life bar and portrait
+// Where fight chat's `width` by `height` goes: under the life bar, the portrait
+// and the game's own name and Ultra badge beneath them,
 // on the left, clear of the timer, unless the match strip's panel is there
 // (`strip`, where the strip placed it; not valid when there is none); then on
 // the right. Returns its top left corner.

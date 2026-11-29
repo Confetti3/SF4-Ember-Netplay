@@ -15,7 +15,7 @@ leaving it, and gives a pad a few preset lines.
   in the ready green) and then their words. Under the lines the feed says who of its
   audience is writing ("Player 2 is typing..."), which is also why a fighter may be
   standing still, and, where the message box is offered, "Press Enter to chat". It sits
-  under the life bar on the left, or on the right when the match strip's panel, wherever
+  under the life bar and the game's own name and Ultra badge on the left, or on the right when the match strip's panel, wherever
   the strip placed it (`MatchStripGeometry`), is in the way. It is never drawn over
   Ember's own windows.
 - **The message box** (`ui/FightChatBox`): Enter opens it where the feed is. It shows the

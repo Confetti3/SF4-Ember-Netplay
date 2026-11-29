@@ -139,7 +139,8 @@ ImU32 FightChatGround(float opacity) { return IM_COL32(12, 11, 10, static_cast<i
 
 ImVec2 PlaceFightChat(const MatchStripBox& strip, float width, float height) {
     const auto* vp = ImGui::GetMainViewport();
-    const float left = vp->Pos.x + vp->Size.x * .03f, top = vp->Pos.y + vp->Size.y * .2f;
+    // The game's own HUD has the fighter's name and Ultra badge under the life bar, down to a quarter of the picture.
+    const float left = vp->Pos.x + vp->Size.x * .03f, top = vp->Pos.y + vp->Size.y * .265f;
     const bool stripInTheWay = strip.valid && strip.x0 < left + width && strip.x1 > left && strip.y0 < top + height && strip.y1 > top;
     return ImVec2(stripInTheWay ? vp->Pos.x + vp->Size.x * .97f - width : left, top);
 }
