@@ -10,7 +10,7 @@ use super::{
     lift, open,
     people::{ember_of, person, search},
     reports::{self, OPEN_SECS, TOGETHER_SECS},
-    tests::{NOW, OLD_DISCORD, case, opened, player, with_db},
+    tests::{NOW, OLD_DISCORD, case, moderator, opened, player, with_db},
 };
 
 const ROOM: &str = "0123456789abcdef0123456789abcdef";
@@ -162,7 +162,7 @@ async fn a_report_is_open_until_answered() {
             admissions::record(tx, ROOM, ember_id, NOW)?;
         }
         let earlier = opened(tx, Kind::Warning, "second", None);
-        lift(tx, earlier, "moderator1", "Opened on the wrong player.", NOW)?;
+        lift(tx, earlier, &moderator(), "Opened on the wrong player.", NOW)?;
         let at = NOW + 60;
         reports::file(tx, "first", "second", ROOM, ReasonCode::Hate, at)?;
         reports::file(tx, "first", "third", ROOM, ReasonCode::Spam, at)?;

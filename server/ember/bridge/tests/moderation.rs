@@ -6,168 +6,19 @@
 mod common;
 
 use common::{
-    Bridge, Player,
-    public_rooms::{self, create_room, open_room, reason},
-    read, seed, sign_in,
-    supervisor::{self, Supervisor},
-};
-use ember_bridge::{
-    config::{self, ModeratorRoles},
-    integrations::Secrets,
-    testing::discord_guild::{self, GUILD, ROLE, TOKEN},
-};
-use ember_protocol::{
-    challenge::{Action, Method},
     moderation::{
-        CASES_PATH, CONDUCT_PATH, CONDUCT_VERSION, ROOMS_PATH, STANDING_PATH, close_path,
-        lift_path, player_path,
+        Desk, MODERATOR, OTHER_MODERATOR, PLAYER, member, sign_in_on_mod, start, start_with,
     },
+    public_rooms::{self, create_room, open_room, reason},
+    read, seed,
+    supervisor::{report, report_details},
+};
+use ember_protocol::moderation::{
+    CASES_PATH, CONDUCT_PATH, CONDUCT_VERSION, ROOMS_PATH, STANDING_PATH, close_path, lift_path,
+    player_path,
 };
 use reqwest::StatusCode;
-use serde_json::{Value as Json, json};
-use zeroize::Zeroizing;
-
-/// Discord accounts from 2016: two moderators and a player in Ember's server.
-const MODERATOR: &str = "175928847299117001";
-const OTHER_MODERATOR: &str = "175928847299117002";
-const PLAYER: &str = "175928847299117003";
-
-/// A bridge that connects Discord, whose moderators hold `ROLE` in the
-/// stand-in's server, and the stand-ins it talks to.
-async fn start() -> (Bridge, Supervisor, impl Sized) {
-    let (fake, url) = supervisor::fake_supervisor().await;
-    let (guild, api_base) = discord_guild::serve().await;
-    {
-        let mut guild = guild.lock().unwrap();
-        for moderator in [MODERATOR, OTHER_MODERATOR] {
-            guild
-                .members
-                .insert(moderator.parse().unwrap(), vec![ROLE.to_owned()]);
-        }
-        guild.members.insert(PLAYER.parse().unwrap(), Vec::new());
-    }
-    let bridge = Bridge::start_with(
-        |config| {
-            supervisor::enable(config, url);
-            config.discord = Some(config::Discord {
-                client_id: "1546980049692135514".into(),
-                api_base,
-                guild_id: Some(GUILD.into()),
-                supporters: None,
-                moderation: Some(ModeratorRoles {
-                    role_ids: vec![ROLE.into()],
-                }),
-            });
-            config.rooms.as_mut().unwrap().door = Some(config::PublicDoor {
-                discord_min_age_days: Some(7),
-            });
-        },
-        Secrets {
-            discord_client_secret: Some(Zeroizing::new("test-secret".into())),
-            discord_bot_token: Some(Zeroizing::new(TOKEN.into())),
-            ..supervisor::secrets()
-        },
-    )
-    .await;
-    (bridge, fake, guild)
-}
-
-/// A player who accepted the code of conduct, with Discord account `discord`.
-async fn member(bridge: &Bridge, byte: u8, discord: &str) -> Player {
-    let player = public_rooms::player(bridge, byte).await;
-    seed::link_discord(bridge.state(), discord, player.id().as_str(), "player").await;
-    player
-}
-
-/// The value of cookie `name` a response sets.
-fn set_cookie(response: &reqwest::Response, name: &str) -> Option<String> {
-    let prefix = format!("{name}=");
-    response
-        .headers()
-        .get_all("set-cookie")
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .find_map(|value| value.strip_prefix(prefix.as_str()))
-        .map(|rest| rest.split(';').next().unwrap_or_default().to_owned())
-}
-
-/// Signs in on the moderators' page with Discord account `discord` (the
-/// stand-in signs in the user ID the code names): the desk session, or
-/// `None` when the bridge turned the account away.
-async fn sign_in_on_mod(bridge: &Bridge, discord: &str) -> Option<String> {
-    let started = bridge
-        .client
-        .get(bridge.url("/web/sign-in/discord"))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(started.status(), StatusCode::SEE_OTHER);
-    let location = url::Url::parse(started.headers()["location"].to_str().unwrap()).unwrap();
-    let (_, state) = location.query_pairs().find(|(key, _)| key == "state").unwrap();
-    let kept = set_cookie(&started, "ember_desk_state").unwrap();
-    let back = bridge
-        .client
-        .get(bridge.url(&format!("/v1/discord/callback?code={discord}&state={state}")))
-        .header("cookie", format!("ember_desk_state={kept}"))
-        .send()
-        .await
-        .unwrap();
-    let session = set_cookie(&back, "ember_desk")?;
-    assert_eq!(back.headers()["location"], "/mod");
-    Some(session)
-}
-
-/// A browser on the web desk.
-struct Desk {
-    cookie: String,
-    csrf: String,
-}
-
-impl Desk {
-    /// Opened from Ember.
-    async fn open(bridge: &Bridge, player: &Player) -> Self {
-        let (status, made) = sign_in::send(
-            bridge,
-            player,
-            Action::SiteConnect,
-            Method::Post,
-            "/v1/web-sessions/handoff",
-            json!({}),
-        )
-        .await;
-        assert_eq!(status, StatusCode::CREATED, "{made}");
-        let link = format!("/desk/h/{}", made["token"].as_str().unwrap());
-        let opened = bridge.client.get(bridge.url(&link)).send().await.unwrap();
-        let (desk, me) = Self::of(bridge, set_cookie(&opened, "ember_desk").unwrap()).await;
-        assert_eq!(me["from_game"], true);
-        desk
-    }
-
-    /// Session `session`, and what `/web/session` says of it.
-    async fn of(bridge: &Bridge, session: String) -> (Self, Json) {
-        let cookie = format!("ember_desk={session}");
-        let request = bridge.client.get(bridge.url("/web/session"));
-        let (_, me) = read(request.header("cookie", &cookie).send().await.unwrap()).await;
-        let csrf = me["csrf"].as_str().unwrap().to_owned();
-        (Self { cookie, csrf }, me)
-    }
-
-    async fn get(&self, bridge: &Bridge, path: &str) -> (StatusCode, Json) {
-        let request = bridge.client.get(bridge.url(path));
-        read(request.header("cookie", &self.cookie).send().await.unwrap()).await
-    }
-
-    async fn post(&self, bridge: &Bridge, path: &str, body: Json) -> (StatusCode, Json) {
-        let request = bridge
-            .client
-            .post(bridge.url(path))
-            .header("cookie", &self.cookie)
-            .header("x-ember-csrf", &self.csrf)
-            .header("content-type", "application/json")
-            .body(body.to_string());
-        read(request.send().await.unwrap()).await
-    }
-}
+use serde_json::json;
 
 // A moderator signs in with Discord on the moderators' page and closes a
 // room from there; anyone else's Discord sign-in is turned away, and a
@@ -190,7 +41,9 @@ async fn a_moderator_signs_in_with_discord_on_the_moderators_page() {
         cookie: desk.cookie.clone(),
         csrf: "forged".into(),
     };
-    let (status, _) = forged.post(&bridge, &close_path(&room_id), closing.clone()).await;
+    let (status, _) = forged
+        .post(&bridge, &close_path(&room_id), closing.clone())
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     let (status, closed) = desk.post(&bridge, &close_path(&room_id), closing).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "{closed}");
@@ -208,7 +61,10 @@ async fn a_moderator_closes_a_room_and_keeps_its_host_out_until_the_case_is_lift
     // Someone without the role sees nothing, with the game or the desk.
     let (status, _) = bridge.get(host.token(), ROOMS_PATH).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
-    let (status, _) = Desk::open(&bridge, &host).await.get(&bridge, ROOMS_PATH).await;
+    let (status, _) = Desk::open(&bridge, &host)
+        .await
+        .get(&bridge, ROOMS_PATH)
+        .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
     // A moderator reads with the game, and changes only from the desk.
@@ -231,7 +87,7 @@ async fn a_moderator_closes_a_room_and_keeps_its_host_out_until_the_case_is_lift
     let timeout = json!({ "kind": "timeout", "ember_id": host_id, "reason_code": "name",
                           "reason": "Hateful room name", "room_id": room_id,
                           "duration_secs": 86_400 });
-    let (status, opened) = desk.post(&bridge, CASES_PATH, timeout).await;
+    let (status, opened) = desk.open_case(&bridge, timeout).await;
     assert_eq!(status, StatusCode::CREATED, "{opened}");
     let case = opened["case"].as_u64().unwrap();
     let (status, refused) = create_room(&bridge, &host, "198.51.100.3", "Again", 4).await;
@@ -245,7 +101,7 @@ async fn a_moderator_closes_a_room_and_keeps_its_host_out_until_the_case_is_lift
     // Moderators open no case on each other.
     let on_moderator = json!({ "kind": "warning", "ember_id": other_moderator.id().as_str(),
                                "reason_code": "other", "reason": "Test" });
-    let (status, _) = desk.post(&bridge, CASES_PATH, on_moderator).await;
+    let (status, _) = desk.open_case(&bridge, on_moderator).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 
     // The file shows who opened the case; lifting it lets the host back in.
@@ -281,4 +137,169 @@ async fn the_door_asks_for_the_code_of_conduct_then_a_discord_account() {
     seed::link_discord(bridge.state(), PLAYER, player.id().as_str(), "player").await;
     let (status, made) = create_room(&bridge, &player, "198.51.100.4", "Casuals", 4).await;
     assert_eq!(status, StatusCode::CREATED, "{made}");
+}
+
+#[tokio::test]
+async fn a_room_named_with_a_refused_word_is_refused() {
+    let (bridge, supervisor, _guild) = start().await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let (status, refused) = create_room(&bridge, &host, "198.51.100.3", "shithead", 4).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert_eq!(reason(&refused), "name_refused");
+    assert!(supervisor.lock().unwrap().created.is_empty());
+}
+
+// A rename the room host reports is held to the rule the name met at create:
+// a refused one keeps the name the room had, a clean one is taken.
+#[tokio::test]
+async fn a_room_renamed_to_a_refused_word_keeps_its_name() {
+    let (bridge, supervisor, _guild) = start().await;
+    let moderator = member(&bridge, 1, MODERATOR).await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let (status, made) = create_room(&bridge, &host, "198.51.100.3", "Casuals", 4).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let room_id = made["room_id"].as_str().unwrap().to_owned();
+    report(&supervisor, &room_id, 1, 0, &[]);
+    let names = || async {
+        let public = bridge.client.get(bridge.url("/v1/rooms/public")).send();
+        let (_, public) = read(public.await.unwrap()).await;
+        let (_, moderated) = bridge.get(moderator.token(), ROOMS_PATH).await;
+        (
+            public["rooms"][0]["name"].clone(),
+            moderated["rooms"][0]["name"].clone(),
+        )
+    };
+    for refused in ["shithead", "Casuals sh1thead"] {
+        report_details(&supervisor, &room_id, json!({ "name": refused }));
+        ember_bridge::poll_rooms(bridge.state()).await;
+        assert_eq!(
+            names().await,
+            (json!("Casuals"), json!("Casuals")),
+            "{refused}"
+        );
+    }
+    report_details(&supervisor, &room_id, json!({ "name": "Late casuals" }));
+    ember_bridge::poll_rooms(bridge.state()).await;
+    assert_eq!(
+        names().await,
+        (json!("Late casuals"), json!("Late casuals"))
+    );
+}
+
+// A player banned before they held the role keeps the ban when they sign in
+// as a moderator: only another moderator lifts it.
+#[tokio::test]
+async fn a_moderator_cannot_lift_their_own_case() {
+    let (bridge, _supervisor, _guild) = start().await;
+    let moderator = member(&bridge, 1, MODERATOR).await;
+    member(&bridge, 2, OTHER_MODERATOR).await;
+    let own_id = moderator.id().as_str().to_owned();
+    seed::ban(bridge.state(), &own_id).await;
+    let lifting = json!({ "reason": "Not me" });
+
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let (_, file) = desk.get(&bridge, &player_path(&own_id)).await;
+    let case = file["cases"][0]["case"].as_u64().unwrap();
+    let (status, refused) = desk.post(&bridge, &lift_path(case), lifting.clone()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    let (_, file) = desk.get(&bridge, &player_path(&own_id)).await;
+    assert_eq!(file["cases"][0]["in_force"], true);
+    assert_eq!(file["standing"]["barred"]["case"], case);
+
+    let other = Desk::on_mod(&bridge, OTHER_MODERATOR).await;
+    let (status, lifted) = other.post(&bridge, &lift_path(case), lifting).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{lifted}");
+}
+
+// A second click sends the dialog's key again and is answered the case the
+// first opened; the key is the moderator's, and names that case only.
+#[tokio::test]
+async fn a_double_click_opens_one_case() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let host_id = host.id().as_str();
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let warning = json!({ "kind": "warning", "ember_id": host_id, "reason_code": "spam",
+                          "reason": "Spam in the room name" });
+    let (status, first) = desk
+        .open_case_keyed(&bridge, warning.clone(), "dialog-1")
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    let (status, again) = desk
+        .open_case_keyed(&bridge, warning.clone(), "dialog-1")
+        .await;
+    assert_eq!((status, &again), (StatusCode::CREATED, &first));
+    let (_, file) = desk.get(&bridge, &player_path(host_id)).await;
+    assert_eq!(file["cases"].as_array().unwrap().len(), 1, "{file}");
+
+    // Another case under that key is refused; a case needs its key.
+    let mut other = warning.clone();
+    other["reason"] = json!("Another warning");
+    let (status, refused) = desk.open_case_keyed(&bridge, other, "dialog-1").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert_eq!(refused["error"]["code"], "idempotency_conflict");
+    let (status, _) = desk.post(&bridge, CASES_PATH, warning.clone()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (status, second) = desk.open_case_keyed(&bridge, warning, "dialog-2").await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_ne!(second["case"], first["case"]);
+}
+
+// A case names a room by its 32 hex characters, and only one the bridge has:
+// a room closed since still counts.
+#[tokio::test]
+async fn a_case_names_only_a_real_room() {
+    let (bridge, _supervisor, _guild) = start().await;
+    member(&bridge, 1, MODERATOR).await;
+    let host = member(&bridge, 3, PLAYER).await;
+    let room_id = open_room(&bridge, &host, "198.51.100.3", 4).await;
+    let desk = Desk::on_mod(&bridge, MODERATOR).await;
+    let warning = |room_id: &str| {
+        json!({ "kind": "warning", "ember_id": host.id().as_str(), "reason_code": "name",
+                "reason": "Hateful room name", "room_id": room_id })
+    };
+    for unknown in [
+        "nope",
+        "0123456789abcdef0123456789ABCDEF",
+        "0123456789abcdef0123456789abcdef",
+    ] {
+        let (status, refused) = desk.open_case(&bridge, warning(unknown)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{unknown}: {refused}");
+    }
+    let closing = json!({ "reason": "Hateful room name" });
+    let (status, _) = desk.post(&bridge, &close_path(&room_id), closing).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, opened) = desk.open_case(&bridge, warning(&room_id)).await;
+    assert_eq!(status, StatusCode::CREATED, "{opened}");
+    let (_, file) = desk.get(&bridge, &player_path(host.id().as_str())).await;
+    assert_eq!(file["cases"][0]["room_id"], room_id.as_str());
+}
+
+// Where public rooms ask for no Discord account, a case holds the Ember ID
+// alone, and the desk is told so; where they ask for one, every account.
+#[tokio::test]
+async fn the_desk_is_told_when_cases_follow_only_the_ember_id() {
+    for (discord_min_age_days, follows) in [(Some(7), "accounts"), (None, "ember_id")] {
+        let (bridge, _supervisor, _guild) = start_with(|config| {
+            config.rooms.as_mut().unwrap().door = Some(ember_bridge::config::PublicDoor {
+                discord_min_age_days,
+            });
+        })
+        .await;
+        member(&bridge, 1, MODERATOR).await;
+        let (_, me) = Desk::on_mod(&bridge, MODERATOR).await.me(&bridge).await;
+        assert_eq!(me["cases"], true);
+        assert_eq!(me["cases_follow"], follows, "{me}");
+    }
+    let (bridge, _supervisor, _guild) = start_with(|config| {
+        config.rooms.as_mut().unwrap().door = None;
+    })
+    .await;
+    member(&bridge, 1, MODERATOR).await;
+    let (_, me) = Desk::on_mod(&bridge, MODERATOR).await.me(&bridge).await;
+    assert_eq!(
+        (&me["cases"], &me["cases_follow"]),
+        (&json!(false), &json!(null))
+    );
 }

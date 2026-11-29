@@ -1,29 +1,33 @@
 //! Moderation's routes (docs/design/MODERATION.md). A player reads their own
 //! standing, accepts the code of conduct and acknowledges a warning with
-//! their game session. A moderator reads with the game or the web desk, and
-//! changes from the web desk opened from the game: a desk signed in with a
-//! site account alone moderates nothing, so a stolen site account cannot.
+//! their game session. A moderator reads (rooms, player files, the log) with
+//! the game or any web desk session, and changes from a desk session that
+//! proved them (`Desk::may_moderate`): opened from the game, or signed in with
+//! Discord on /mod. A desk signed in with a site account alone moderates
+//! nothing, so a stolen site account cannot.
 //!
 //! A moderator is an Ember ID whose connected Discord account holds a
 //! moderator role now (`moderation::roles`). Moderators open no case on
-//! another moderator, and each makes at most `CHANGES_PER_WINDOW` changes a
-//! window; every change is audited with its reason.
+//! another moderator and lift none held by their own identifiers, and each
+//! makes at most `CHANGES_PER_WINDOW` changes a window; every change is
+//! audited with its reason (`moderation::log`).
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State, rejection::QueryRejection},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
 use ember_protocol::{
     api::ErrorCode,
-    moderation::{Because, ConductAccepted, ModeratedRooms, OpenCase, Opened},
+    moderation::{Because, CASES_PATH, ConductAccepted, ModeratedRooms, OpenCase, Opened},
 };
+use serde::Deserialize;
 
 use crate::{
     AppState, auth,
     error::{ApiFailure, Result},
-    http::{Body, GENERAL_BODY, bearer, json, ok},
-    moderation::{self, roles},
-    routes::{organizer::reader, play::playing, reason, rooms},
+    http::{Body, GENERAL_BODY, bearer, idempotency_key, ok},
+    moderation::{self, Moderator, roles},
+    routes::{idempotency::ServiceCall, organizer::reader, play::playing, reason, rooms},
 };
 
 /// Changes one moderator may make per window.
@@ -33,7 +37,11 @@ const CHANGE_WINDOW_SECS: u64 = 10 * 60;
 /// `GET STANDING_PATH`: the session player's cases in force and the code of
 /// conduct they accepted.
 pub async fn standing(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
-    let ember_id = playing(&state, &headers).await?.ember_id.as_str().to_owned();
+    let ember_id = playing(&state, &headers)
+        .await?
+        .ember_id
+        .as_str()
+        .to_owned();
     let now = state.now();
     let standing = state
         .db
@@ -48,7 +56,11 @@ pub async fn accept_conduct(
     headers: HeaderMap,
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
-    let ember_id = playing(&state, &headers).await?.ember_id.as_str().to_owned();
+    let ember_id = playing(&state, &headers)
+        .await?
+        .ember_id
+        .as_str()
+        .to_owned();
     let accepted: ConductAccepted = body.parse()?;
     let now = state.now();
     state
@@ -64,7 +76,11 @@ pub async fn acknowledge(
     headers: HeaderMap,
     Path(case): Path<u64>,
 ) -> Result<Response> {
-    let ember_id = playing(&state, &headers).await?.ember_id.as_str().to_owned();
+    let ember_id = playing(&state, &headers)
+        .await?
+        .ember_id
+        .as_str()
+        .to_owned();
     let now = state.now();
     state
         .db
@@ -73,18 +89,21 @@ pub async fn acknowledge(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-/// `POST CASES_PATH`: a moderator opens a case, answered with its number.
+/// `POST CASES_PATH` with an `Idempotency-Key`: a moderator opens a case,
+/// answered with its number. A repeat under the moderator's key, as a second
+/// click sends, answers the case the first opened.
 pub async fn open_case(
     State(state): State<AppState>,
     headers: HeaderMap,
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
-    let by = changer(&state, &headers).await?;
+    let by = changer(&state, &headers).await?.discord;
     if !moderation::cases_take_effect(&state.config) {
         return Err(ApiFailure::invalid(
             "This bridge's public rooms let every player in, so a case would not take effect.",
         ));
     }
+    let key = idempotency_key(&headers)?;
     let case: OpenCase = body.parse()?;
     if moderating(&state, case.ember_id.clone()).await?.is_some() {
         return Err(ApiFailure::new(
@@ -92,12 +111,16 @@ pub async fn open_case(
             "Moderators do not open cases on moderators.",
         ));
     }
-    let now = state.now();
-    let number = state
-        .db
-        .write(move |tx| moderation::open(tx, &case, &by, now))
-        .await?;
-    Ok(json(StatusCode::CREATED, &Opened { case: number }))
+    let actor = format!("moderator:{by}");
+    ServiceCall::new(CASES_PATH)
+        .run(&state, actor, key, case, move |tx, ctx, _, case| {
+            let opened = Opened {
+                case: moderation::open(tx, &case, &by, ctx.now)?,
+            };
+            let body = serde_json::to_value(opened).map_err(|_| ApiFailure::unavailable())?;
+            Ok((StatusCode::CREATED, body))
+        })
+        .await
 }
 
 /// `POST lift_path`: a moderator ends a case early.
@@ -132,7 +155,7 @@ pub async fn close_room(
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
     let supervisor = rooms::supervisor(&state)?;
-    let by = changer(&state, &headers).await?;
+    let by = changer(&state, &headers).await?.discord;
     let because: Because = body.parse()?;
     reason::check(&because.reason)?;
     let closer = rooms::Closer::Moderator {
@@ -141,6 +164,31 @@ pub async fn close_room(
     };
     rooms::shut(&state, &supervisor, room_id, closer).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// `?before=` of `GET LOG_PATH`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LogQuery {
+    before: Option<u64>,
+}
+
+/// `GET LOG_PATH`: what moderators did, newest first (`moderation::log`).
+pub async fn log(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    query: std::result::Result<Query<LogQuery>, QueryRejection>,
+) -> Result<Response> {
+    looker(&state, &headers).await?;
+    let before = query
+        .ok()
+        .and_then(|Query(query)| query.before.map(i64::try_from).transpose().ok())
+        .ok_or_else(|| ApiFailure::invalid("before is an entry of the log."))?;
+    let page = state
+        .db
+        .read(move |tx| moderation::log::page(tx, before))
+        .await?;
+    Ok(ok(&page))
 }
 
 /// `GET player_path`: a player's file.
@@ -153,7 +201,10 @@ pub async fn player(
     let now = state.now();
     let file = state
         .db
-        .read(move |tx| moderation::file(tx, &ember_id, now))
+        .read(move |tx| {
+            let room = rooms::opened_by(tx, &ember_id)?;
+            moderation::file(tx, &ember_id, room, now)
+        })
         .await?;
     Ok(ok(&file))
 }
@@ -164,10 +215,9 @@ pub(super) async fn looker(state: &AppState, headers: &HeaderMap) -> Result<Stri
     moderator(state, ember_id).await
 }
 
-/// The Discord account of a moderator changing something, from a web desk
-/// session that proved them (`Desk::may_moderate`), within their changes
-/// for the window.
-pub(super) async fn changer(state: &AppState, headers: &HeaderMap) -> Result<String> {
+/// A moderator changing something, from a web desk session that proved them
+/// (`Desk::may_moderate`), within their changes for the window.
+pub(super) async fn changer(state: &AppState, headers: &HeaderMap) -> Result<Moderator> {
     if bearer(headers).is_some() {
         return Err(ApiFailure::forbidden());
     }
@@ -177,7 +227,7 @@ pub(super) async fn changer(state: &AppState, headers: &HeaderMap) -> Result<Str
     if !desk.csrf_ok(headers) || !desk.may_moderate() {
         return Err(ApiFailure::forbidden());
     }
-    let discord = moderator(state, desk.ember_id).await?;
+    let discord = moderator(state, desk.ember_id.clone()).await?;
     state
         .rate
         .check(
@@ -187,7 +237,10 @@ pub(super) async fn changer(state: &AppState, headers: &HeaderMap) -> Result<Str
             state.now(),
         )
         .map_err(ApiFailure::rate_limited)?;
-    Ok(discord)
+    Ok(Moderator {
+        ember_id: desk.ember_id,
+        discord,
+    })
 }
 
 /// The Discord account of `ember_id` when it moderates now.

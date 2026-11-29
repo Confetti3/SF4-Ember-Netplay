@@ -18,8 +18,8 @@ const ONLY_WITH = { round_robin_: "round robin", swiss_: "swiss" };
 const desk = { session: null, accounts: [], events: [], event: null, step: 1, picks: {} };
 const $ = (id) => document.getElementById(id);
 
-async function api(method, path, body) {
-  const init = { method, credentials: "same-origin", headers: {} };
+async function api(method, path, body, headers) {
+  const init = { method, credentials: "same-origin", headers: { ...headers } };
   if (method !== "GET") {
     init.headers["Content-Type"] = "application/json";
     init.headers["X-Ember-CSRF"] = desk.session ? desk.session.csrf : "";
@@ -31,7 +31,8 @@ async function api(method, path, body) {
   if (!response.ok) {
     const error = new Error((data.error && data.error.message) || "The desk could not do that (" + response.status + ").");
     error.status = response.status;
-    error.reason = data.error && data.error.details && data.error.details.reason;
+    error.details = (data.error && data.error.details) || {};
+    error.reason = error.details.reason;
     throw error;
   }
   return data;

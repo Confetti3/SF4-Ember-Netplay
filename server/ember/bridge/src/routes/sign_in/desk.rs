@@ -242,6 +242,7 @@ pub async fn session(State(state): State<AppState>, headers: HeaderMap) -> Resul
         "moderation_changes": desk.may_moderate(),
         "moderator": moderator,
         "cases": crate::moderation::cases_take_effect(&state.config),
+        "cases_follow": crate::moderation::cases_follow(&state.config),
     })))
 }
 

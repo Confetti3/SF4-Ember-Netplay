@@ -5,6 +5,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
+use ember_protocol::rooms::check_room_name;
+
 const ALLOW: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../../assets/chat-filter/allow.txt"
@@ -92,10 +94,10 @@ fn word_character(c: u32) -> bool {
         || digit(c)
         || c == '@' as u32
         || c == '$' as u32
-        || (c >= 0xC0 && c <= 0x24F && c != 0xD7 && c != 0xF7)
+        || ((0xC0..=0x24F).contains(&c) && c != 0xD7 && c != 0xF7)
         || c == 0x1E9E
-        || (c >= 0x400 && c <= 0x4FF)
-        || (c >= 0xAC00 && c <= 0xD7A3)
+        || (0x400..=0x4FF).contains(&c)
+        || (0xAC00..=0xD7A3).contains(&c)
 }
 
 // A narrowed character in lower case, with a look-alike digit or symbol as its
@@ -119,7 +121,7 @@ fn fold(c: u32) -> u32 {
         return c + 32;
     }
     // Latin Extended-A pairs its capitals and small letters, in two phases.
-    if ((0x100..=0x137).contains(&c) || (0x14A..=0x177).contains(&c)) && c % 2 == 0 {
+    if ((0x100..=0x137).contains(&c) || (0x14A..=0x177).contains(&c)) && c.is_multiple_of(2) {
         return c + 1;
     }
     if ((0x139..=0x148).contains(&c) || (0x179..=0x17E).contains(&c)) && c % 2 == 1 {
@@ -141,9 +143,9 @@ fn fold(c: u32) -> u32 {
 }
 
 fn unspaced(c: u32) -> bool {
-    (c >= 0x3040 && c <= 0x30FF)
-        || (c >= 0x3400 && c <= 0x9FFF)
-        || (c >= 0xF900 && c <= 0xFAFF)
+    (0x3040..=0x30FF).contains(&c)
+        || (0x3400..=0x9FFF).contains(&c)
+        || (0xF900..=0xFAFF).contains(&c)
         || c >= 0x20000
 }
 
@@ -454,9 +456,7 @@ fn hidden(characters: &[Character]) -> Vec<bool> {
     let mut candidates_set = BTreeSet::new();
     for (at, word) in ws.iter().enumerate() {
         if has_stem(lists, word) {
-            for i in word.first..word.last {
-                hidden[i] = true;
-            }
+            hidden[word.first..word.last].fill(true);
         }
         candidates_set.clear();
         candidates(&lists.by_first, &word.text, &mut candidates_set);
@@ -475,9 +475,7 @@ fn hidden(characters: &[Character]) -> Vec<bool> {
             // The words are hidden; what is between them stays.
             for k in 0..phrase.words.len() {
                 let w = &ws[at + k];
-                for i in w.first..w.last {
-                    hidden[i] = true;
-                }
+                hidden[w.first..w.last].fill(true);
             }
         }
     }
@@ -485,9 +483,7 @@ fn hidden(characters: &[Character]) -> Vec<bool> {
     for entry in &lists.anywhere {
         let mut found = 0;
         while let Some(pos) = contains(&folded, entry, found) {
-            for i in pos..pos + entry.len() {
-                hidden[i] = true;
-            }
+            hidden[pos..pos + entry.len()].fill(true);
             found = pos + 1;
         }
     }
@@ -517,11 +513,17 @@ fn filter(text: &str) -> String {
     out
 }
 
-/// Whether the filter hides any part of `name`: a room name it would star
-/// out is refused instead.
-pub fn refused(name: &str) -> bool {
-    let characters = decode(name);
+/// Whether the filter hides any part of `text`.
+fn refused(text: &str) -> bool {
+    let characters = decode(text);
     hidden(&characters).iter().any(|h| *h)
+}
+
+/// Whether `name` may name a public room: one line of at most the protocol's
+/// length that the chat filter would not star out. The one rule, whether a
+/// player names the room at create or its host reports a rename later.
+pub fn room_name_ok(name: &str) -> bool {
+    check_room_name(name).is_ok() && !refused(name)
 }
 
 #[cfg(test)]
@@ -554,5 +556,14 @@ mod tests {
         assert!(refused("shithead"));
         assert!(!refused("gg wp, rematch?"));
         assert!(!refused(""));
+    }
+
+    #[test]
+    fn a_room_name_is_one_clean_line() {
+        assert!(room_name_ok("Casuals"));
+        assert!(!room_name_ok("shithead"));
+        assert!(!room_name_ok("Casuals\nshithead"));
+        assert!(!room_name_ok(""));
+        assert!(!room_name_ok(&"a".repeat(65)));
     }
 }

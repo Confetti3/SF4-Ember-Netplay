@@ -112,7 +112,7 @@ fn record(
     Ok(())
 }
 
-/// A provider's or organizer's idempotent write to `path`. The route
+/// A provider's, organizer's or moderator's idempotent write to `path`. The route
 /// authenticates, reads the key and parses and checks its command; `run`
 /// does the rest.
 pub struct ServiceCall {

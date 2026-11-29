@@ -83,7 +83,7 @@ pub async fn dismiss(
     let now = state.now();
     state
         .db
-        .write(move |tx| reports::dismiss(tx, &dismissal.ember_id, &by, &dismissal.reason, now))
+        .write(move |tx| reports::dismiss(tx, &dismissal.ember_id, &by.discord, &dismissal.reason, now))
         .await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

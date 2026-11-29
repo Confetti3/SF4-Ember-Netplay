@@ -86,6 +86,7 @@
       <h1 class="wd-h">Moderation</h1>
       <button type="button" class="wd-btn" id="moderation-back">Your tournaments</button>
     </div>
+    <p class="note" id="moderation-ember-only" hidden>Cases here hold the Ember ID alone: public rooms on this bridge ask for no Discord account, so a ban is easy to step around with a new Ember ID.</p>
     <p class="note" id="moderation-site-only" hidden>You can look, but changes need Discord sign-in on this bridge's /mod page or the desk opened from Ember.</p>
     <div class="wd-card">
       <div class="head-row">
@@ -112,6 +113,11 @@
         <button type="submit" class="wd-btn primary">Look up</button>
       </form>
       <div id="mod-player"></div>
+    </div>
+    <div class="wd-card">
+      <h2 class="wd-h">Log</h2>
+      <p class="note">Who did what, to whom, when and why. A lifted case is not put back and a closed room does not reopen: open a new case instead.</p>
+      <div id="mod-log"></div>
     </div>
   </section>
 

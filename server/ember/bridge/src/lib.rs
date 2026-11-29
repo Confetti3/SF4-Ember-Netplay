@@ -178,6 +178,7 @@ pub fn start(state: AppState, listener: TcpListener) -> std::io::Result<Running>
     if routes::rooms::enabled(&state) {
         workers.push(tokio::spawn(routes::rooms::poll_forever(state.clone())));
     }
+    moderation::roles::say_when_off(&state);
     if supporters::on(&state) {
         workers.push(tokio::spawn(supporters::sync_forever(state.clone())));
     }

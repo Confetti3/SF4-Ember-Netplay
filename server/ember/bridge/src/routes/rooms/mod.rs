@@ -755,7 +755,9 @@ pub(crate) enum Closer {
     /// The connection that opened it.
     Connection(String),
     /// A moderator (their Discord user ID), any public room, with the reason
-    /// kept as its note and in the audit log.
+    /// kept as the room's `closed_note` and in the audit log, from which the
+    /// moderation log shows it (`moderation::log`). Migration 069 says the
+    /// note is shown to whoever asks; no route reads the column itself.
     Moderator { by: String, reason: String },
 }
 
@@ -791,7 +793,7 @@ impl Closer {
                 tx,
                 now,
                 ("moderator", by.clone()),
-                "moderation.close_room",
+                crate::moderation::log::CLOSE_ROOM,
                 room_id,
                 "ok",
                 Some(reason),
@@ -849,26 +851,47 @@ pub(crate) async fn shut(
 /// `Room::moderated` as a condition on `rooms`.
 const MODERATED: &str = "connection_id IS NULL AND region IS NOT NULL";
 
+/// What moderators see of a room, read from `rooms` in this order.
+const MODERATED_COLUMNS: &str = "room_id, name, host_name, creator_ember_id, members, created_at";
+
+fn moderated_room(row: &Row<'_>) -> rusqlite::Result<ModeratedRoom> {
+    Ok(ModeratedRoom {
+        room_id: row.get(0)?,
+        name: row.get(1)?,
+        host_name: row.get(2)?,
+        creator: row.get(3)?,
+        members: row.get(4)?,
+        created_at: row.get(5)?,
+    })
+}
+
 /// The public rooms open now, as moderators see them, newest first.
 pub fn moderated(tx: &Transaction<'_>) -> Result<Vec<ModeratedRoom>> {
     let mut statement = tx.prepare_cached(&format!(
-        "SELECT room_id, name, host_name, creator_ember_id, members, created_at FROM rooms
+        "SELECT {MODERATED_COLUMNS} FROM rooms
          WHERE closed_at IS NULL AND {MODERATED}
          ORDER BY created_at DESC LIMIT ?1"
     ))?;
     let rooms = statement
-        .query_map([LIST_LIMIT], |row| {
-            Ok(ModeratedRoom {
-                room_id: row.get(0)?,
-                name: row.get(1)?,
-                host_name: row.get(2)?,
-                creator: row.get(3)?,
-                members: row.get(4)?,
-                created_at: row.get(5)?,
-            })
-        })?
+        .query_map([LIST_LIMIT], moderated_room)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(rooms)
+}
+
+/// The public room `ember_id` created that is open now, as moderators see
+/// it: a player has one at a time (`create::reserve`).
+pub fn opened_by(tx: &Transaction<'_>, ember_id: &str) -> Result<Option<ModeratedRoom>> {
+    Ok(tx
+        .query_row(
+            &format!(
+                "SELECT {MODERATED_COLUMNS} FROM rooms
+                 WHERE creator_ember_id = ?1 AND closed_at IS NULL AND {MODERATED}
+                 ORDER BY created_at DESC LIMIT 1"
+            ),
+            [ember_id],
+            moderated_room,
+        )
+        .optional()?)
 }
 
 #[cfg(test)]

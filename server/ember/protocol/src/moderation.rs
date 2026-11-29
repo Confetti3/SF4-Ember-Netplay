@@ -68,6 +68,22 @@ wire_enum! {
     }
 }
 
+wire_enum! {
+    serde
+    /// What a case holds its player by on a bridge, which the desk's
+    /// `/web/session` says as `cases_follow` (absent where cases are off).
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub enum CasesFollow {
+        /// The Ember ID and the Discord account, which public rooms ask
+        /// every player for.
+        Accounts = "accounts",
+        /// The Ember ID, and a Discord account only where the player
+        /// connected one: public rooms ask for none, so a new Ember ID steps
+        /// around a ban.
+        EmberId = "ember_id",
+    }
+}
+
 /// One case as the player it is about sees it. Read by released games, so
 /// it refuses no field a newer bridge adds.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -113,7 +129,11 @@ impl Standing {
     /// `MAX_REASON_BYTES`.
     pub fn check(&self) -> crate::Result<()> {
         let cases = [&self.barred, &self.warning, &self.muted];
-        if cases.into_iter().flatten().all(|case| case.reason.len() <= MAX_REASON_BYTES) {
+        if cases
+            .into_iter()
+            .flatten()
+            .all(|case| case.reason.len() <= MAX_REASON_BYTES)
+        {
             Ok(())
         } else {
             Err(crate::Error::InvalidField("reason"))
@@ -240,4 +260,75 @@ pub struct PlayerFile {
     pub standing: Standing,
     /// Every case on any of the player's identifiers, newest first.
     pub cases: Vec<CaseRecord>,
+    /// The public room the player created that is open now, which a
+    /// moderator may close: a case does not reach into a room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub room: Option<ModeratedRoom>,
+}
+
+/// The refusal reason (`details.reason`) of `POST lift_path`, answered 409,
+/// for a case lifted already: `details.by` (the moderator's Discord user ID)
+/// and `details.at` say who lifted it and when. The first lift's reason
+/// stands.
+pub const ALREADY_LIFTED: &str = "already_lifted";
+
+/// `GET`, for moderators: what moderators did, newest first (`ModerationLog`),
+/// `LOG_PAGE` entries at a time. `?before=<entry>` reads on from an entry.
+pub const LOG_PATH: &str = "/v1/moderation/log";
+/// The most entries one page of the log holds.
+pub const LOG_PAGE: usize = 50;
+
+/// One thing a moderator did, from the bridge's audit log.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LogEntry {
+    /// Its place in the log, which `before` names.
+    pub entry: u64,
+    pub at: u64,
+    /// The moderator's Discord user ID.
+    pub by: String,
+    /// Why, as the moderator wrote it: for a case opened, what its player is
+    /// shown; for a room closed, its note.
+    pub reason: String,
+    pub what: Logged,
+}
+
+/// What a log entry did, and to whom.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "act", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Logged {
+    /// A case opened on player `ember_id`, for `duration_secs` (absent for
+    /// a warning and a permanent ban).
+    Opened {
+        case: u64,
+        kind: Kind,
+        ember_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        duration_secs: Option<u64>,
+    },
+    /// A case on player `ember_id` lifted.
+    Lifted {
+        case: u64,
+        kind: Kind,
+        ember_id: String,
+    },
+    /// A public room closed. Its name and creator are absent once the bridge
+    /// no longer keeps the room.
+    ClosedRoom {
+        room_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        creator: Option<String>,
+    },
+}
+
+/// `GET LOG_PATH`: one page of the log.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModerationLog {
+    pub entries: Vec<LogEntry>,
+    /// The `before` that reads the next page; absent on the last.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next: Option<u64>,
 }

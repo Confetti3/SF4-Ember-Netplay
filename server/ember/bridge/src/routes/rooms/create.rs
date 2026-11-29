@@ -65,7 +65,9 @@ pub async fn open(
     owner: Owner,
 ) -> Result<Room> {
     command.check().map_err(refusal)?;
-    if words::refused(&command.name) {
+    // The name is one line of the right length (`check`); the word rule
+    // refuses it with its own reason.
+    if !words::room_name_ok(&command.name) {
         return Err(refuse(NAME_REFUSED));
     }
     let room_id = hex(&random::<16>());

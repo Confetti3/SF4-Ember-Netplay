@@ -8,6 +8,7 @@ pub mod challonge;
 pub mod discord;
 pub mod friends;
 pub mod league;
+pub mod moderation;
 pub mod play;
 pub mod points;
 pub mod profiles;
