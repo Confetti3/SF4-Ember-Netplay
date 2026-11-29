@@ -74,6 +74,26 @@ pub fn refused(state: &AppState, site: &str, cap: Cap) {
     }
 }
 
+/// Whether a sign-in finished on `surface` (the website, the web desk) may
+/// exchange its code with `site` now: at most `per_minute` across the bridge,
+/// whoever started them. Counted where the site is asked, not at the start,
+/// which asks nothing and is limited per address: a start nobody finishes
+/// then costs no one a sign-in, and a burst is over within the minute. A
+/// refusal is logged once an hour.
+pub fn exchange(state: &AppState, surface: &str, site: &str, per_minute: usize) -> bool {
+    let now = state.now();
+    let key = format!("exchanges:{surface}:{site}");
+    if state.rate.check(&key, per_minute, 60, now).is_ok() {
+        return true;
+    }
+    if state.rate.check(&format!("held:{key}"), 1, 3600, now).is_ok() {
+        eprintln!(
+            "ember-bridge: {surface} sign-ins on {site} held back: more than {per_minute} a minute"
+        );
+    }
+    false
+}
+
 /// Today's key, what was spent today and this month, and what `caller`
 /// spent today.
 fn spent(

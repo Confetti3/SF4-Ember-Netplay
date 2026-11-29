@@ -57,12 +57,12 @@ const ACCOUNT_PATH: &str = "/account";
 const SESSION_COOKIE: &str = "ember_site";
 /// The cookie that ties a sign-in to the browser that started it.
 const STATE_COOKIE: &str = "ember_site_state";
-/// Sign-ins started in an hour from one network address, and across the
-/// bridge. Each started sign-in is good for one question to Discord
-/// (`signed_in`), so these bound what the website asks Discord, whose answers
-/// the game's own sign-in needs too.
+/// Sign-ins started in an hour from one network address, and finished in a
+/// minute across the bridge (`sign_in::exchange`). Each started sign-in is
+/// good for one question to Discord (`signed_in`), so these bound what the
+/// website asks Discord, whose answers the game's own sign-in needs too.
 const STARTS_PER_ADDRESS: usize = 10;
-const STARTS_PER_HOUR: usize = 240;
+const EXCHANGES_PER_MINUTE: usize = 20;
 /// The longest code Discord's answer may carry.
 const MAX_CODE: usize = 256;
 /// The reason a signed-in browser is refused a card: its Discord account is
@@ -137,15 +137,10 @@ async fn start(State(state): State<AppState>, Address(address): Address) -> Resu
     let site = website(&state)?;
     let oauth = OAuth::of(&state, &Site::Discord).ok_or_else(ApiFailure::not_found)?;
     let now = state.now();
-    for (key, limit) in [
-        (format!("website-start:{address}"), STARTS_PER_ADDRESS),
-        ("website-starts".to_owned(), STARTS_PER_HOUR),
-    ] {
-        state
-            .rate
-            .check(&key, limit, 3600, now)
-            .map_err(ApiFailure::rate_limited)?;
-    }
+    state
+        .rate
+        .check(&format!("website-start:{address}"), STARTS_PER_ADDRESS, 3600, now)
+        .map_err(ApiFailure::rate_limited)?;
     let sign_in = Sealed::SignIn.seal(&state.keys, u64::from_le_bytes(random()), now);
     let authorize = oauth
         .authorize_url(&site.redirect_uri(), &sign_in)
@@ -216,6 +211,9 @@ async fn signed_in(
     }
     let once = format!("website-finish:{}", started.subject);
     state.rate.check(&once, 1, SIGN_IN_SECS, now).ok()?;
+    if !sign_in::exchange(state, "website", Site::Discord.id(), EXCHANGES_PER_MINUTE) {
+        return None;
+    }
     let oauth = OAuth::of(state, &Site::Discord)?;
     match oauth.user(&state.http, &site.redirect_uri(), code).await? {
         (SignedIn::User(user), _) => Some(user.id),

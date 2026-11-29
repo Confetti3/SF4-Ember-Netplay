@@ -32,6 +32,9 @@ const ACCOUNTS: [&str; 3] = [
     "381906487192731651",
 ];
 const DAY: u64 = 24 * 60 * 60;
+/// The address the test's browser is known by, through the loopback
+/// proxy's `X-Real-IP`.
+const BROWSER: &str = "203.0.113.9";
 
 /// A bridge with public rooms, friends, Discord sign-in and the website's
 /// routes, whose clock moves only when a test moves it. Codes `good-1` to
@@ -156,15 +159,22 @@ fn value_of(cookie: &str) -> &str {
     cookie.split(';').next().unwrap_or_default()
 }
 
-/// Starts a sign-in: the state Discord would hand back and the state cookie.
-async fn start_sign_in(world: &World) -> (String, String) {
+/// A sign-in start from address `from`.
+async fn start_request(world: &World, from: &str) -> reqwest::Response {
     let bridge = &world.bridge;
-    let started = bridge
+    bridge
         .client
         .get(bridge.url("/v1/website/sign-in"))
+        .header("x-real-ip", from)
         .send()
         .await
-        .unwrap();
+        .unwrap()
+}
+
+/// Starts a sign-in from address `from`: the state Discord would hand back
+/// and the state cookie.
+async fn start_sign_in(world: &World, from: &str) -> (String, String) {
+    let started = start_request(world, from).await;
     assert_eq!(started.status(), StatusCode::SEE_OTHER);
     let location = url::Url::parse(started.headers()["location"].to_str().unwrap()).unwrap();
     assert_eq!(location.path(), "/oauth2/authorize");
@@ -202,7 +212,7 @@ async fn back(world: &World, query: &str, kept: Option<&str>) -> reqwest::Respon
 
 /// Signs a browser in with `code`: its session cookie's value.
 async fn signed_in(world: &World, code: &str) -> String {
-    let (state, kept) = start_sign_in(world).await;
+    let (state, kept) = start_sign_in(world, BROWSER).await;
     let back = back(world, &format!("code={code}&state={state}"), Some(&kept)).await;
     assert_eq!(back.headers()["location"], format!("{SITE}/me"));
     let session = cookie_set(&back, SESSION).unwrap();
@@ -371,7 +381,7 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
     let world = start(true).await;
     // Another browser, a wrong state, a state this bridge never sealed (in
     // the cookie too), a refused code and no code at all.
-    let (state, kept) = start_sign_in(&world).await;
+    let (state, kept) = start_sign_in(&world, BROWSER).await;
     let good = format!("code=good-1&state={state}");
     for (query, kept) in [
         (good.as_str(), None),
@@ -397,7 +407,7 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
     // and a state is good for ten minutes.
     let spent = back(&world, &good, Some(&kept)).await;
     assert!(cookie_set(&spent, SESSION).is_none());
-    let (late, kept) = start_sign_in(&world).await;
+    let (late, kept) = start_sign_in(&world, BROWSER).await;
     world.bridge.clock.advance(601);
     let expired = back(&world, &format!("code=good-1&state={late}"), Some(&kept)).await;
     assert!(cookie_set(&expired, SESSION).is_none());
@@ -778,10 +788,55 @@ async fn the_website_routes_are_limited() {
     let (status, _) = browse(&world, Method::GET, ME, None, None).await;
     assert_eq!(status, StatusCode::OK);
     for _ in 1..10 {
-        start_sign_in(&world).await;
+        start_sign_in(&world, BROWSER).await;
     }
-    let (status, _) = browse(&world, Method::GET, "/v1/website/sign-in", None, None).await;
-    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        start_request(&world, BROWSER).await.status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
+}
+
+// Sign-ins started from many addresses, none finished, hold back no one: a
+// start asks Discord nothing, so only the address that made them is limited.
+#[tokio::test]
+async fn sign_ins_started_from_many_addresses_hold_back_no_one() {
+    let world = start(true).await;
+    for host in 1..=30 {
+        let from = format!("198.51.100.{host}");
+        for _ in 0..10 {
+            start_sign_in(&world, &from).await;
+        }
+    }
+    assert_eq!(
+        start_request(&world, "198.51.100.1").await.status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    signed_in(&world, "good-1").await;
+}
+
+// The bridge asks Discord for at most 20 sign-ins a minute from the website,
+// whoever started them; one held back fails like any other, and the next
+// minute has room again.
+#[tokio::test]
+async fn the_website_asks_discord_for_20_sign_ins_a_minute() {
+    let world = start(true).await;
+    let finish = |code: &'static str, from: String| {
+        let world = &world;
+        async move {
+            let (state, kept) = start_sign_in(world, &from).await;
+            let back = back(world, &format!("code={code}&state={state}"), Some(&kept)).await;
+            back.headers()["location"].to_str().unwrap().to_owned()
+        }
+    };
+    for host in 1..=20 {
+        let failed = finish("refused", format!("198.51.100.{host}")).await;
+        assert_eq!(failed, format!("{SITE}/me#sign-in-failed"));
+    }
+    let held = finish("good-1", "198.51.100.21".into()).await;
+    assert_eq!(held, format!("{SITE}/me#sign-in-failed"));
+    world.bridge.clock.advance(60);
+    let signed = finish("good-1", "198.51.100.22".into()).await;
+    assert_eq!(signed, format!("{SITE}/me"));
 }
 
 // What only its own player is told never rides on another player's card, and

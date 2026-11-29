@@ -156,3 +156,55 @@ pub async fn lookup(
     let accounts: Vec<(&str, &str)> = names.iter().map(|name| (SITE, *name)).collect();
     sites::lookup(bridge, connection, &accounts, discord).await
 }
+
+/// The address a test's browser is known by, through the loopback proxy's
+/// `X-Real-IP`.
+pub const BROWSER: &str = "203.0.113.9";
+
+/// The value of cookie `name` that `response` sets.
+pub fn set_cookie(response: &reqwest::Response, name: &str) -> Option<String> {
+    response
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .find_map(|value| value.strip_prefix(&format!("{name}=")))
+        .map(|rest| rest.split(';').next().unwrap_or_default().to_owned())
+}
+
+/// Starts a web desk sign-in on Challonge from address `from`.
+pub async fn start_web_sign_in(bridge: &Bridge, from: &str) -> reqwest::Response {
+    bridge
+        .client
+        .get(bridge.url("/web/sign-in/challonge"))
+        .header("x-real-ip", from)
+        .send()
+        .await
+        .unwrap()
+}
+
+/// Signs in to the web desk with `code`, started from address `from`, from
+/// a browser that keeps the sign-in's cookie or not; the callback's answer.
+pub async fn web_sign_in(
+    bridge: &Bridge,
+    from: &str,
+    code: &str,
+    same_browser: bool,
+) -> reqwest::Response {
+    let started = start_web_sign_in(bridge, from).await;
+    assert_eq!(started.status(), StatusCode::SEE_OTHER);
+    let location = url::Url::parse(started.headers()["location"].to_str().unwrap()).unwrap();
+    let state = query(&location)["state"].clone();
+    assert!(state.starts_with("web."));
+    let kept = set_cookie(&started, "ember_desk_state").unwrap();
+    let back = bridge.client.get(bridge.url(&format!(
+        "{}?code={code}&state={state}",
+        ember_protocol::sites::callback_path(SITE)
+    )));
+    let back = if same_browser {
+        back.header("cookie", format!("ember_desk_state={kept}"))
+    } else {
+        back
+    };
+    back.send().await.unwrap()
+}
