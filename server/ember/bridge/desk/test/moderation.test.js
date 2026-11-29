@@ -240,3 +240,34 @@ test("the reason limit is bytes, checked before anything is sent", async () => {
   await button(dialog, "Confirm")[0].click();
   assert.equal(calls.length, 0);
 });
+
+test("a log line says what was done and to whom", () => {
+  const opened = (kind, duration_secs) => ({ what: { act: "opened", case: 7, kind, ember_id: "emb1qxyz", duration_secs } });
+  assert.equal(mod.logLine(opened("ban", 604800)), "opened ban #7 on emb1qxyz for 7 days");
+  assert.equal(mod.logLine(opened("ban")), "opened ban #7 on emb1qxyz, permanent");
+  assert.equal(mod.logLine(opened("warning")), "opened warning #7 on emb1qxyz");
+  assert.equal(mod.logLine(opened("mute", 3600)), "opened mute #7 on emb1qxyz for 1 hour");
+  assert.equal(mod.logLine({ what: { act: "lifted", case: 7, kind: "ban", ember_id: "emb1qxyz" } }), "lifted ban #7 on emb1qxyz");
+  assert.equal(mod.logLine({ what: { act: "closed_room", room_id: "ab", name: "Casuals", creator: "emb1qxyz" } }), "closed room Casuals (owner emb1qxyz)");
+  assert.equal(mod.logLine({ what: { act: "closed_room", room_id: "ab" } }), "closed room ab");
+  assert.equal(mod.span(90), "90 seconds");
+  assert.equal(mod.span(120), "2 minutes");
+});
+
+test("the log shows who, what, when and why, and Older adds the page before", async () => {
+  const entry = (n) => ({ entry: n, at: 1764300000, by: "175928847299117001", reason: "Reason " + n,
+    what: { act: "lifted", case: n, kind: "ban", ember_id: "emb1qxyz" } });
+  const { calls, $ } = page(([, path]) => Promise.resolve(path.includes("before=")
+    ? { entries: [entry(1)] }
+    : { entries: [entry(3), entry(2)], next: 2 }));
+  await mod.loadLog();
+  const log = $("mod-log");
+  let rows = log.children.filter((child) => child.attributes.class === "card-row");
+  assert.equal(rows.length, 2);
+  assert.match(text(rows[0]), /^175928847299117001 lifted ban #3 on emb1qxyzReason 3/);
+  await button(log, "Older")[0].click();
+  assert.equal(calls.at(-1)[1], "/v1/moderation/log?before=2");
+  rows = log.children.filter((child) => child.attributes.class === "card-row");
+  assert.deepEqual(rows.map((row) => text(row.children[1])), ["Reason 3", "Reason 2", "Reason 1"]);
+  assert.equal(button(log, "Older").length, 0);
+});
