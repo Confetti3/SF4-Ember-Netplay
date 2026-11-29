@@ -500,8 +500,12 @@ public:
             if(!deferBack||mode_!=Modal::None) return Return();
             MenuAction back{MenuAction::Back}; back.keyboard=(in.keyboard&MenuInput::Back)!=0; return back;
         }
-        // The reader scrolls with held directions, which its renderer reads.
-        if(Reading()) return {};
+        // The reader scrolls with held directions, which its renderer reads. LB and RB
+        // still step the screen's tabs, as the reader holds the list, not the strip above it.
+        if(Reading()) {
+            const unsigned tab=pressed&(MenuInput::PrevTab|MenuInput::NextTab);
+            return tab ? MenuAction{MenuAction::Shortcut,{},{},static_cast<int>(tab&(~tab+1))} : MenuAction{};
+        }
         if(Editing()) {
             // The editor supplies the keyboard's explicit accept. Pad Select
             // presses the highlighted button, which is Accept unless the
