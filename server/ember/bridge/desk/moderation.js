@@ -228,9 +228,10 @@ function renderFile(file, roomId) {
             onclick: () => openCase(file.ember_id, kind, roomId) }, label)))
         : el("p", { class: "note" }, "Cases are off on this bridge: its public rooms let every player in. You can still close rooms.")),
     el("h3", { class: "wd-h" }, "Cases"),
-    (file.cases && file.cases.length)
+    // `fill` flattens one level: the rows go in as children, not as a list.
+    ...((file.cases && file.cases.length)
       ? file.cases.map(caseRow)
-      : el("p", { class: "note" }, "No cases."),
+      : [el("p", { class: "note" }, "No cases.")]),
   ]);
 }
 

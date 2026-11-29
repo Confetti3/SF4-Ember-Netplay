@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const mod = require("../moderation.js");
+const sets = require("../sets.js");
 
 test("durations: warning has none; mute offers 1 hour first; ban ends with Permanent", () => {
   assert.deepEqual(mod.durationChoices("warning"), []);
@@ -57,30 +58,37 @@ test("errorText", () => {
   assert.equal(mod.errorText({ status: 500, message: "boom" }), "boom");
 });
 
-/** A stand-in for the desk's page and its helpers in desk.js and sets.js:
- * `el` makes plain nodes that keep their attributes, children and click
- * handlers; `$` finds a node by id; every call to `api` is kept and
- * answered by `answer`. */
+/** A stand-in for the browser's elements, enough for the desk's real `el`
+ * and `fill` (desk/sets.js): like a real element, `append` takes nodes and
+ * turns anything else into text, so a list passed one level too deep shows
+ * up as a string. */
+class FakeNode {
+  constructor(tag) {
+    Object.assign(this, { tag, attributes: {}, children: [], clicks: [], value: "", textContent: "", hidden: false, open: false, disabled: false });
+  }
+  setAttribute(name, value) {
+    this.attributes[name] = value;
+    if (name === "disabled") this.disabled = true;
+  }
+  addEventListener(type, handler) { if (type === "click") this.clicks.push(handler); }
+  append(...nodes) { for (const node of nodes) this.children.push(node instanceof FakeNode ? node : String(node)); }
+  replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+  click() { return Promise.all(this.clicks.map((handler) => handler())); }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+}
+
+/** The desk's page over `FakeNode`s, with the real `el` and `fill`: `$`
+ * finds a node by id, and every call to `api` is kept and answered by
+ * `answer`. */
 function page(answer, session = { moderator: true, moderation_changes: true, cases: true }) {
   const ids = {};
-  const node = (tag, attrs = {}, children = []) => {
-    const made = {
-      tag, attrs, value: "", textContent: "", hidden: false, open: false,
-      disabled: !!attrs.disabled,
-      children: children.flat().filter((child) => child != null && child !== false),
-      clicks: attrs.onclick ? [attrs.onclick] : [],
-      addEventListener(type, handler) { if (type === "click") this.clicks.push(handler); },
-      click() { return Promise.all(this.clicks.map((handler) => handler())); },
-      showModal() { this.open = true; },
-      close() { this.open = false; },
-    };
-    return made;
-  };
   const calls = [];
   Object.assign(globalThis, {
-    el: (tag, attrs, ...children) => node(tag, attrs, children),
-    fill: (box, ...children) => { box.children = children.flat().filter((child) => child != null && child !== false); },
-    $: (id) => (ids[id] ||= node("div", { id })),
+    document: { createElement: (tag) => new FakeNode(tag) },
+    el: sets.el,
+    fill: sets.fill,
+    $: (id) => (ids[id] ||= new FakeNode("div")),
     toast: () => {},
     desk: { session },
     api: (...call) => { calls.push(call); return answer(call); },
@@ -139,4 +147,45 @@ test("a case sent again after a failure keeps its dialog's key; a new dialog has
   assert.equal(keys.length, 3);
   assert.equal(keys[0], keys[1]);
   assert.notEqual(keys[2], keys[0]);
+});
+
+/** A file of two cases, the newer in force, as the bridge answers it. */
+const FILE = {
+  ember_id: "emb1qxyz", discord: "175928847299117003", standing: { conduct: 1 },
+  cases: [
+    { case: 2, kind: "ban", reason_code: "hate", reason: "Hateful room name", issued_by: "175928847299117001", issued_at: 1764300000, in_force: true },
+    { case: 1, kind: "warning", reason_code: "spam", reason: "Spam", issued_by: "175928847299117001", issued_at: 1764200000, in_force: false,
+      lifted: { by: "175928847299117002", at: 1764250000, reason: "Opened on the wrong player" } },
+  ],
+};
+
+const caseButtons = ["Warn", "Mute", "Timeout", "Ban"];
+
+test("renderFile shows one row per case and offers Lift only for one in force", () => {
+  const { $ } = page(() => new Promise(() => {}));
+  mod.renderFile(FILE, null);
+  const view = $("mod-player");
+  assert.ok(view.children.every((child) => child instanceof FakeNode), JSON.stringify(view.children.filter((c) => typeof c === "string")));
+  const rows = view.children.filter((child) => child.attributes.class === "card-row");
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map((row) => button(row, "Lift").length), [1, 0]);
+  assert.match(text(rows[1]), /lifted by 175928847299117002/);
+  for (const label of caseButtons) assert.equal(button(view, label)[0].disabled, false, label);
+
+  mod.renderFile({ ...FILE, cases: [] }, null);
+  assert.deepEqual(view.children.filter((child) => child.tag === "p").map(text), ["No cases."]);
+});
+
+test("renderFile offers no case buttons where cases are off, and disables changes a session may not make", () => {
+  const { $ } = page(() => new Promise(() => {}), { moderator: true, moderation_changes: true, cases: false });
+  mod.renderFile(FILE, null);
+  const view = $("mod-player");
+  for (const label of caseButtons) assert.equal(button(view, label).length, 0, label);
+  assert.match(text(view), /Cases are off on this bridge/);
+
+  const readOnly = page(() => new Promise(() => {}), { moderator: true, moderation_changes: false, cases: true });
+  mod.renderFile(FILE, null);
+  const changes = [...caseButtons, "Lift"].flatMap((label) => button(readOnly.$("mod-player"), label));
+  assert.equal(changes.length, 5);
+  assert.ok(changes.every((change) => change.disabled));
 });

@@ -181,5 +181,5 @@ function dmText(set) {
 
 // Node's test runner loads this file too (desk/test); a browser has no module.
 if (typeof module !== "undefined") {
-  module.exports = { STAGES, stageName, TITLE_MAX, titleError, sortTiers, discordPost, stepErrorText, codeText, STATES, FILTERS, tally, players, dmText, roundName, bracketOf };
+  module.exports = { el, fill, STAGES, stageName, TITLE_MAX, titleError, sortTiers, discordPost, stepErrorText, codeText, STATES, FILTERS, tally, players, dmText, roundName, bracketOf };
 }
