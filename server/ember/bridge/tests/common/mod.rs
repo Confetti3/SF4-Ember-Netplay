@@ -19,6 +19,7 @@ pub mod results;
 pub mod seed;
 pub mod sign_in;
 pub mod sites;
+pub mod steam;
 pub mod supervisor;
 pub mod watch;
 pub mod website;

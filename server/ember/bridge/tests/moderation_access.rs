@@ -435,6 +435,7 @@ fn the_discord_age_needs_discord() {
     common::supervisor::enable(&mut config, "http://127.0.0.1:2".into());
     config.rooms.as_mut().unwrap().door = Some(config::PublicDoor {
         discord_min_age_days: Some(7),
+        steam: true,
     });
     let refused = config.validate().unwrap_err();
     assert!(
@@ -443,6 +444,7 @@ fn the_discord_age_needs_discord() {
     );
     config.rooms.as_mut().unwrap().door = Some(config::PublicDoor {
         discord_min_age_days: None,
+        steam: true,
     });
     assert_eq!(config.validate(), Ok(()));
 }

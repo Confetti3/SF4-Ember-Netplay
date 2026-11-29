@@ -726,3 +726,66 @@ fn archive_games_kept_before_rounds_are_left_for_the_backfill() {
     assert_eq!(keys(&connection), before);
     assert_eq!(unread(&connection), ["bb", "aa"]);
 }
+
+/// Migration 071 makes `sanction_subjects` again so its kinds take `steam`:
+/// every row of a case opened before it is carried over, the key still
+/// refuses a row twice, a kind it does not know is still refused, and the
+/// look-up index is there again.
+#[test]
+fn cases_opened_before_steam_accounts_keep_their_subjects() {
+    let mut connection = Connection::open_in_memory().unwrap();
+    migrate(&mut connection, &MIGRATIONS[..70]).unwrap();
+    connection
+        .execute_batch(
+            "INSERT INTO sanctions (id, kind, ember_id, reason_code, reason, issued_by, issued_at)
+             VALUES (1, 'ban', 'emb_player1', 'hate', 'Hateful room name', '175928847299117001', 5),
+                    (2, 'warning', 'emb_player2', 'spam', 'Spam', '175928847299117001', 6);
+             INSERT INTO sanction_subjects (sanction_id, kind, value)
+             VALUES (1, 'ember', 'emb_player1'), (1, 'discord', '175928847299117003'),
+                    (2, 'ember', 'emb_player2');",
+        )
+        .unwrap();
+    migrate(&mut connection, MIGRATIONS).unwrap();
+    let subjects = |connection: &Connection| -> Vec<(i64, String, String)> {
+        connection
+            .prepare(
+                "SELECT sanction_id, kind, value FROM sanction_subjects
+                 INDEXED BY sanction_subjects_lookup ORDER BY sanction_id, kind",
+            )
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    };
+    let before = vec![
+        (1, "discord".to_owned(), "175928847299117003".to_owned()),
+        (1, "ember".to_owned(), "emb_player1".to_owned()),
+        (2, "ember".to_owned(), "emb_player2".to_owned()),
+    ];
+    assert_eq!(subjects(&connection), before);
+    let insert = "INSERT INTO sanction_subjects (sanction_id, kind, value) VALUES (?1, ?2, ?3)";
+    connection
+        .execute(insert, rusqlite::params![1, "steam", "76561197960265729"])
+        .unwrap();
+    assert!(
+        connection
+            .execute(insert, rusqlite::params![1, "steam", "76561197960265729"])
+            .is_err()
+    );
+    assert!(
+        connection
+            .execute(insert, rusqlite::params![1, "device", "aa"])
+            .is_err()
+    );
+    assert_eq!(subjects(&connection).len(), 4);
+    let without_rowid: bool = connection
+        .query_row(
+            "SELECT sql LIKE '%WITHOUT ROWID' FROM sqlite_master WHERE name = 'sanction_subjects'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(without_rowid);
+    assert!(has_table(&connection, "steam_accounts"));
+}

@@ -218,7 +218,8 @@ pub fn secrets() -> Secrets {
     }
 }
 
-/// Points `config` at the supervisor at `url`.
+/// Points `config` at the supervisor at `url`, with a door that asks for the
+/// code of conduct and no account.
 pub fn enable(config: &mut Config, url: String) {
     config.rooms = Some(config::Rooms {
         supervisor_url: url,
@@ -227,6 +228,7 @@ pub fn enable(config: &mut Config, url: String) {
         developers: Vec::new(),
         door: Some(config::PublicDoor {
             discord_min_age_days: None,
+            steam: false,
         }),
     });
     config.integration_secrets = Some("unused-in-tests.json".into());

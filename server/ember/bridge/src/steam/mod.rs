@@ -1,0 +1,92 @@
+//! A player's Steam account, proved with the game's own Steam ticket
+//! (docs/design/STEAM_PROOF.md). The game sends the ticket its Steam client
+//! gave it (`routes::steam`); the bridge checks Steam's signature on it
+//! (`ticket`) and keeps the account it names, the app and the two times, never
+//! the ticket. Each Ember ID holds the account of its latest proof; one Steam
+//! account may be several Ember IDs'. A proof in force opens the door of
+//! public rooms where the door takes a Steam account
+//! (`config::door::Accounts`), and the account, lapsed or not, is one of the
+//! identifiers a case lands on (`moderation`).
+use ember_protocol::steam::{Proof, SteamAccount, TICKET_REFUSED};
+use rusqlite::{OptionalExtension, Transaction, params};
+
+use crate::{
+    AppState,
+    error::{ApiFailure, Result},
+    moderation,
+};
+
+mod key;
+mod ticket;
+
+pub use key::SteamKey;
+
+/// Whether the bridge takes proofs: its public rooms are on and their door
+/// takes a Steam account. Elsewhere a proof would open nothing, so the game
+/// is not asked for one (`steam::FEATURE`).
+pub fn offered(state: &AppState) -> bool {
+    crate::routes::rooms::enabled(state)
+        && state
+            .config
+            .rooms
+            .as_ref()
+            .and_then(|rooms| rooms.door)
+            .and_then(|door| door.accounts())
+            .is_some_and(|accounts| accounts.steam())
+}
+
+/// Checks `proof` against `key` at `now` and keeps the account it proves as
+/// `ember_id`'s, in place of any earlier one. A case in force on the Ember ID
+/// or on the account then holds both (`moderation::carry`). A ticket that is
+/// not taken is refused with `TICKET_REFUSED` alone: the caller is not told
+/// which check it failed.
+pub fn prove(
+    tx: &Transaction<'_>,
+    key: SteamKey,
+    ember_id: &str,
+    proof: &Proof,
+    now: u64,
+) -> Result<SteamAccount> {
+    let refused = || {
+        ApiFailure::invalid("That is not a Steam ticket for this game the bridge takes.")
+            .detail("reason", TICKET_REFUSED)
+    };
+    let ticket = proof.bytes().map_err(|_| refused())?;
+    let ownership = ticket::accept(&ticket, key, now).map_err(|_| refused())?;
+    let steam_id = ownership.steam_id.to_string();
+    tx.execute(
+        "INSERT INTO steam_accounts (ember_id, steam_id, app, proven_at, expires_at)
+         VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT (ember_id) DO UPDATE SET steam_id = excluded.steam_id, app = excluded.app,
+             proven_at = excluded.proven_at, expires_at = excluded.expires_at",
+        params![ember_id, steam_id, ownership.app, now, ownership.expires_at],
+    )?;
+    moderation::carry(tx, ember_id, now)?;
+    Ok(SteamAccount {
+        steam_id,
+        expires_at: ownership.expires_at,
+    })
+}
+
+/// The Steam account `ember_id` proved last, whether or not the proof lapsed.
+pub fn account_of(tx: &Transaction<'_>, ember_id: &str) -> Result<Option<String>> {
+    Ok(tx
+        .query_row(
+            "SELECT steam_id FROM steam_accounts WHERE ember_id = ?1",
+            [ember_id],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+/// Whether `ember_id` holds a proof that has not lapsed at `now`.
+pub fn proved(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<bool> {
+    Ok(tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM steam_accounts WHERE ember_id = ?1 AND expires_at > ?2)",
+        params![ember_id, now],
+        |row| row.get(0),
+    )?)
+}
+
+#[cfg(test)]
+mod tests;

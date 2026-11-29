@@ -6,7 +6,7 @@ use std::{fs, path::Path, path::PathBuf};
 use ember_protocol::encoding::{OriginPolicy, check_origin, is_prefixed_id};
 use serde::{Deserialize, Serialize};
 
-pub use self::door::PublicDoor;
+pub use self::door::{Accounts, PublicDoor};
 pub use self::moderation::ModeratorRoles;
 pub use self::sites::SignInSite;
 pub use self::supporters::SupporterRole;
@@ -614,7 +614,8 @@ impl Config {
             if discord_age.is_some() && self.discord.is_none() {
                 return Err(
                     "rooms.door.discord_min_age_days needs discord; set it to null to \
-                            open public rooms without a Discord account"
+                            open public rooms without a Discord account (a Steam account \
+                            alone, or none with \"steam\": false)"
                         .into(),
                 );
             }

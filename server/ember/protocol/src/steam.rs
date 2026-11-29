@@ -141,18 +141,27 @@ mod tests {
             serde_json::to_value(&proof).unwrap(),
             serde_json::json!({ "ticket": "FAAAAKvN7w==" })
         );
-        assert_eq!(Proof::of(&[7; MAX_TICKET_BYTES]).bytes().unwrap().len(), MAX_TICKET_BYTES);
+        assert_eq!(
+            Proof::of(&[7; MAX_TICKET_BYTES]).bytes().unwrap().len(),
+            MAX_TICKET_BYTES
+        );
         for bad in [
             Proof::of(&[]),
             Proof::of(&[7; MAX_TICKET_BYTES + 1]),
-            Proof { ticket: "not base64!".into() },
-            Proof { ticket: "FAAAAKvN7w".into() },
+            Proof {
+                ticket: "not base64!".into(),
+            },
+            Proof {
+                ticket: "FAAAAKvN7w".into(),
+            },
         ] {
             assert!(bad.bytes().is_err(), "{bad:?}");
         }
         assert!(
-            serde_json::from_value::<Proof>(serde_json::json!({ "ticket": "AA==", "game": "usf4" }))
-                .is_err()
+            serde_json::from_value::<Proof>(
+                serde_json::json!({ "ticket": "AA==", "game": "usf4" })
+            )
+            .is_err()
         );
     }
 

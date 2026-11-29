@@ -3,10 +3,11 @@
 //! by the player's own standing (`routes::moderation`).
 //!
 //! A case lands on every identifier its player had when it was opened: the
-//! Ember ID and the Discord account connected to it. A player's standing is
-//! every case in force on any identifier they have now, so a new Ember ID
-//! with a sanctioned Discord account carries the case on, and a Discord
-//! account connected while a case is in force takes it on (`carry`).
+//! Ember ID, the Discord account connected to it and the Steam account it
+//! proved (`steam`). A player's standing is every case in force on any
+//! identifier they have now, so a new Ember ID with a sanctioned Discord or
+//! Steam account carries the case on, and an account connected or proved
+//! while a case is in force takes it on (`carry`).
 use ember_protocol::{
     api::ErrorCode,
     discord,
@@ -16,16 +17,20 @@ use ember_protocol::{
         Standing,
     },
     play::is_hex,
-    rooms::{CONDUCT_REQUIRED, DISCORD_REQUIRED, DISCORD_TOO_NEW, SANCTIONED, WARNING_PENDING},
+    rooms::{
+        ACCOUNT_REQUIRED, CONDUCT_REQUIRED, DISCORD_REQUIRED, DISCORD_TOO_NEW, SANCTIONED,
+        STEAM_REQUIRED, WARNING_PENDING,
+    },
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::{
     audit::audit,
-    config::{Config, PublicDoor},
+    config::{Accounts, Config, PublicDoor},
     db,
     error::{ApiFailure, Result},
     routes::reason,
+    steam,
 };
 
 pub mod admissions;
@@ -47,12 +52,14 @@ pub fn discord_of(tx: &Transaction<'_>, ember_id: &str) -> Result<Option<String>
 }
 
 /// `mine`: the identifiers that are player `?1`'s, as `sanction_subjects`
-/// rows: its Ember ID and the Discord account connected to it. A case lands
-/// on all of them (`open`) and every look-up of a player's cases joins
-/// through them, so a new kind of identifier is one more line here.
+/// rows: its Ember ID, the Discord account connected to it and the Steam
+/// account it proved last, lapsed or not. A case lands on all of them
+/// (`open`) and every look-up of a player's cases joins through them, so a
+/// new kind of identifier is one more line here.
 const MINE: &str = "WITH mine (kind, value) AS (
     SELECT 'ember', ?1
-    UNION ALL SELECT 'discord', user_id FROM discord_accounts WHERE ember_id = ?1)";
+    UNION ALL SELECT 'discord', user_id FROM discord_accounts WHERE ember_id = ?1
+    UNION ALL SELECT 'steam', steam_id FROM steam_accounts WHERE ember_id = ?1)";
 
 /// The sanctions held by `mine`, for a query that starts with `MINE`.
 const HELD: &str = "SELECT j.sanction_id FROM sanction_subjects j
@@ -63,7 +70,7 @@ const IN_FORCE: &str = "lifted_at IS NULL
     AND (expires_at IS NULL OR expires_at > ?2)
     AND (kind <> 'warning' OR acknowledged_at IS NULL)";
 
-/// The cases in force on `ember_id` and its Discord account at `now`.
+/// The cases in force on `ember_id` and its accounts at `now`.
 pub fn standing(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<Standing> {
     let mut statement = tx.prepare_cached(&format!(
         "{MINE} SELECT id, kind, reason, expires_at FROM sanctions
@@ -138,11 +145,11 @@ pub fn cases_take_effect(config: &Config) -> bool {
 }
 
 /// What a case holds its player by on this bridge, where cases take effect:
-/// every account where the door asks for a Discord account, else the Ember
-/// ID and whatever the player chose to connect.
+/// every account where the door asks for one, else the Ember ID and whatever
+/// the player chose to connect.
 pub fn cases_follow(config: &Config) -> Option<CasesFollow> {
     let door = config.rooms.as_ref()?.door?;
-    Some(match door.discord_min_age_days {
+    Some(match door.accounts() {
         Some(_) => CasesFollow::Accounts,
         None => CasesFollow::EmberId,
     })
@@ -150,8 +157,8 @@ pub fn cases_follow(config: &Config) -> Option<CasesFollow> {
 
 /// Lets `ember_id` through `door` of public rooms, or refuses them with the
 /// reason their client explains: the code of conduct first, then, where
-/// `checks` asks for one, a Discord account at least that many days old,
-/// then their cases. Without `checks` everyone goes in.
+/// `checks` asks for an account, one it takes (`account`), then their cases.
+/// Without `checks` everyone goes in.
 pub fn admit(
     tx: &Transaction<'_>,
     ember_id: &str,
@@ -170,23 +177,8 @@ pub fn admit(
         )
         .detail("version", CONDUCT_VERSION));
     }
-    if let Some(days) = checks.discord_min_age_days {
-        let Some(discord) = discord_of(tx, ember_id)? else {
-            return Err(refusal(
-                DISCORD_REQUIRED,
-                "Public rooms need a connected Discord account.",
-            ));
-        };
-        let allowed_at = discord::created_at(&discord)
-            .unwrap_or(u64::MAX)
-            .saturating_add(days * 24 * 3600);
-        if now < allowed_at {
-            return Err(refusal(
-                DISCORD_TOO_NEW,
-                "Your Discord account is too new for public rooms.",
-            )
-            .detail("allowed_at", allowed_at));
-        }
+    if let Some(accounts) = checks.accounts() {
+        account(tx, ember_id, accounts, now)?;
     }
     let held = standing
         .barred
@@ -209,6 +201,51 @@ pub fn admit(
             }
             Err(failure)
         }
+    }
+}
+
+/// Lets in `ember_id` when they hold an account `accounts` takes: a Steam
+/// proof that has not lapsed, or a Discord account at least the door's age.
+/// A Discord account too new is `DISCORD_TOO_NEW` with the time it turns old
+/// enough; no account the door takes is the refusal `accounts` names.
+fn account(tx: &Transaction<'_>, ember_id: &str, accounts: Accounts, now: u64) -> Result<()> {
+    if accounts.steam() && steam::proved(tx, ember_id, now)? {
+        return Ok(());
+    }
+    let Some(days) = accounts.discord_min_age_days() else {
+        return Err(no_account(accounts));
+    };
+    let Some(discord) = discord_of(tx, ember_id)? else {
+        return Err(no_account(accounts));
+    };
+    let allowed_at = discord::created_at(&discord)
+        .unwrap_or(u64::MAX)
+        .saturating_add(days * 24 * 3600);
+    if now < allowed_at {
+        return Err(refusal(
+            DISCORD_TOO_NEW,
+            "Your Discord account is too new for public rooms.",
+        )
+        .detail("allowed_at", allowed_at));
+    }
+    Ok(())
+}
+
+/// The refusal of a player holding no account `accounts` takes.
+fn no_account(accounts: Accounts) -> ApiFailure {
+    match accounts {
+        Accounts::SteamOrDiscord { .. } => refusal(
+            ACCOUNT_REQUIRED,
+            "Public rooms need your Steam account or a connected Discord account.",
+        ),
+        Accounts::Discord { .. } => refusal(
+            DISCORD_REQUIRED,
+            "Public rooms need a connected Discord account.",
+        ),
+        Accounts::Steam => refusal(
+            STEAM_REQUIRED,
+            "Public rooms need your Steam account: start the game through Steam.",
+        ),
     }
 }
 
@@ -287,9 +324,9 @@ fn room_known(tx: &Transaction<'_>, room_id: &str) -> Result<()> {
     }
 }
 
-/// Opens `case` on its player's Ember ID and Discord account for moderator
-/// `by` (their Discord user ID) and answers its number. The Ember ID, and the
-/// room when it names one, must be ones the bridge knows.
+/// Opens `case` on every identifier of its player (`MINE`) for moderator `by`
+/// (their Discord user ID) and answers its number. The Ember ID, and the room
+/// when it names one, must be ones the bridge knows.
 pub fn open(tx: &Transaction<'_>, case: &OpenCase, by: &str, now: u64) -> Result<u64> {
     check(case)?;
     known(tx, &case.ember_id)?;
@@ -333,10 +370,11 @@ pub fn open(tx: &Transaction<'_>, case: &OpenCase, by: &str, now: u64) -> Result
     Ok(number)
 }
 
-/// `ember_id` connected a Discord account: every case in force on either now
-/// lands on both, as one opened today would, so a case opened before the
-/// account was connected follows it to another Ember ID. Cases that ended
-/// stay where they were.
+/// `ember_id` connected a Discord account or proved a Steam account: every
+/// case in force on any of its identifiers now lands on all of them, as one
+/// opened today would, so a case opened before the account came follows it to
+/// another Ember ID, and a case already on the account holds the Ember ID.
+/// Cases that ended stay where they were.
 pub fn carry(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<()> {
     tx.execute(
         &format!(
@@ -406,7 +444,7 @@ pub fn file(
     Ok(PlayerFile {
         ember_id: ember_id.to_owned(),
         discord: discord_of(tx, ember_id)?,
-        steam: None,
+        steam: steam::account_of(tx, ember_id)?,
         standing: standing(tx, ember_id, now)?,
         cases,
         room,
@@ -430,7 +468,8 @@ fn holds(tx: &Transaction<'_>, ember_id: &str, case: u64) -> Result<bool> {
 }
 
 /// Ends case `case` early. No moderator lifts a case held by their own
-/// identifiers, and a case lifted already says who lifted it and when
+/// identifiers (their Ember ID, Discord account or Steam account, `MINE`),
+/// and a case lifted already says who lifted it and when
 /// (`ALREADY_LIFTED`): the first lift and its reason stand.
 pub fn lift(tx: &Transaction<'_>, case: u64, by: &Moderator, why: &str, now: u64) -> Result<()> {
     reason::check(why)?;
@@ -500,4 +539,4 @@ pub fn acknowledge(tx: &Transaction<'_>, ember_id: &str, case: u64, now: u64) ->
 #[cfg(test)]
 mod people_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

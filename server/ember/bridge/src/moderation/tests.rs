@@ -9,20 +9,24 @@ use super::{
 };
 use crate::{Db, config::PublicDoor, error::ApiFailure};
 
+/// Account number 1's Steam ID, and number 2's.
+const STEAM: &str = "76561197960265729";
+const OTHER_STEAM: &str = "76561197960265730";
+
 /// 2033, well after every Discord account below was made.
-pub(super) const NOW: u64 = 2_000_000_000;
+pub(crate) const NOW: u64 = 2_000_000_000;
 const DAY: u64 = 24 * 3600;
 /// A Discord account made in 2016.
 pub(super) const OLD_DISCORD: &str = "175928847299117063";
 
-pub(super) async fn with_db(
+pub(crate) async fn with_db(
     work: impl FnOnce(&Transaction<'_>) -> crate::error::Result<()> + Send + 'static,
 ) {
     let db = Db::open(std::path::Path::new(":memory:")).unwrap();
     db.write(work).await.unwrap();
 }
 
-pub(super) fn player(tx: &Transaction<'_>, ember_id: &str, discord: Option<&str>) {
+pub(crate) fn player(tx: &Transaction<'_>, ember_id: &str, discord: Option<&str>) {
     tx.execute(
         "INSERT INTO identities (ember_id, public_key, created_at) VALUES (?1, ?1, 0)",
         [ember_id],
@@ -31,6 +35,19 @@ pub(super) fn player(tx: &Transaction<'_>, ember_id: &str, discord: Option<&str>
     if let Some(user_id) = discord {
         link(tx, ember_id, user_id);
     }
+}
+
+/// `ember_id` proved Steam account `steam_id`, until `expires_at`, as
+/// `steam::prove` keeps it once the ticket is checked.
+fn prove_steam(tx: &Transaction<'_>, ember_id: &str, steam_id: &str, expires_at: u64) {
+    tx.execute(
+        "INSERT INTO steam_accounts (ember_id, steam_id, app, proven_at, expires_at)
+         VALUES (?1, ?2, 45760, ?3, ?4)
+         ON CONFLICT (ember_id) DO UPDATE SET steam_id = excluded.steam_id,
+             expires_at = excluded.expires_at",
+        params![ember_id, steam_id, NOW, expires_at],
+    )
+    .unwrap();
 }
 
 fn link(tx: &Transaction<'_>, ember_id: &str, user_id: &str) {
@@ -42,7 +59,7 @@ fn link(tx: &Transaction<'_>, ember_id: &str, user_id: &str) {
     .unwrap();
 }
 
-pub(super) fn case(kind: Kind, ember_id: &str, duration_secs: Option<u64>) -> OpenCase {
+pub(crate) fn case(kind: Kind, ember_id: &str, duration_secs: Option<u64>) -> OpenCase {
     OpenCase {
         kind,
         ember_id: ember_id.to_owned(),
@@ -243,6 +260,7 @@ async fn the_door_asks_in_order() {
         admit(tx, "first", Door::Create, None, NOW)?;
         let week = Some(PublicDoor {
             discord_min_age_days: Some(7),
+            steam: false,
         });
         let refused = |door| reason(admit(tx, "first", door, week, NOW).unwrap_err());
         assert_eq!(refused(Door::Join), "conduct_required");
@@ -251,6 +269,7 @@ async fn the_door_asks_in_order() {
         // A bridge that connects no Discord account asks for none.
         let no_discord = Some(PublicDoor {
             discord_min_age_days: None,
+            steam: false,
         });
         admit(tx, "first", Door::Create, no_discord, NOW)?;
         // Made a day ago: a snowflake's time is its top bits, in ms since 2015.
@@ -322,6 +341,146 @@ async fn a_moderator_lifts_no_case_of_their_own() {
         assert_eq!(standing(tx, "first", NOW)?.barred.unwrap().case, ban);
         lift(tx, ban, &moderator(), "Opened on the wrong player.", NOW)?;
         assert!(standing(tx, "first", NOW)?.barred.is_none());
+        Ok(())
+    })
+    .await;
+}
+
+/// The four doors of STEAM_PROOF.md's table, each with a player holding no
+/// account, a Steam proof in force, one that lapsed, a Discord account old
+/// enough and one too new.
+#[tokio::test]
+async fn each_door_takes_its_own_accounts() {
+    with_db(|tx| {
+        // Made a day before NOW, and long before.
+        let new_discord = (((NOW - DAY) * 1000 - 1_420_070_400_000) << 22).to_string();
+        let players = [
+            ("none", None, None),
+            ("steam", None, Some(NOW + 1)),
+            ("lapsed", None, Some(NOW)),
+            ("discord", Some(OLD_DISCORD), None),
+            ("new", Some(new_discord.as_str()), None),
+        ];
+        for (number, (ember_id, discord, steam)) in players.into_iter().enumerate() {
+            player(tx, ember_id, discord);
+            accept_conduct(tx, ember_id, CONDUCT_VERSION, NOW)?;
+            if let Some(expires_at) = steam {
+                prove_steam(
+                    tx,
+                    ember_id,
+                    &(76_561_197_960_265_729_u64 + number as u64).to_string(),
+                    expires_at,
+                );
+            }
+        }
+        // What each door answers each player, in the order above: "" lets in.
+        let doors = [
+            (
+                Some(7),
+                true,
+                [
+                    "account_required",
+                    "",
+                    "account_required",
+                    "",
+                    "discord_too_new",
+                ],
+            ),
+            (
+                Some(7),
+                false,
+                [
+                    "discord_required",
+                    "discord_required",
+                    "discord_required",
+                    "",
+                    "discord_too_new",
+                ],
+            ),
+            (
+                None,
+                true,
+                [
+                    "steam_required",
+                    "",
+                    "steam_required",
+                    "steam_required",
+                    "steam_required",
+                ],
+            ),
+            (None, false, ["", "", "", "", ""]),
+        ];
+        for (discord_min_age_days, steam, answers) in doors {
+            let door = Some(PublicDoor {
+                discord_min_age_days,
+                steam,
+            });
+            for ((ember_id, _, _), answer) in players.iter().zip(answers) {
+                let answered = match admit(tx, ember_id, Door::Join, door, NOW) {
+                    Ok(()) => String::new(),
+                    Err(refused) => reason(refused),
+                };
+                assert_eq!(answered, answer, "{ember_id} at {door:?}");
+            }
+        }
+        Ok(())
+    })
+    .await;
+}
+
+/// A case on one Ember ID holds another that proves the same Steam account,
+/// through the account alone, and still after that proof lapses.
+#[tokio::test]
+async fn a_case_follows_the_steam_account_to_a_new_ember_id() {
+    with_db(|tx| {
+        player(tx, "first", None);
+        prove_steam(tx, "first", STEAM, NOW + DAY);
+        let ban = opened(tx, Kind::Ban, "first", None);
+        player(tx, "second", None);
+        assert_eq!(standing(tx, "second", NOW)?, Default::default());
+        prove_steam(tx, "second", STEAM, NOW + DAY);
+        assert_eq!(standing(tx, "second", NOW)?.barred.unwrap().case, ban);
+        assert_eq!(
+            standing(tx, "second", NOW + 2 * DAY)?.barred.unwrap().case,
+            ban
+        );
+        let week = Some(PublicDoor {
+            discord_min_age_days: Some(7),
+            steam: true,
+        });
+        let refused = admit(tx, "second", Door::Join, week, NOW).unwrap_err();
+        assert_eq!(refused.details["reason"], "conduct_required");
+        accept_conduct(tx, "second", CONDUCT_VERSION, NOW)?;
+        let refused = admit(tx, "second", Door::Join, week, NOW).unwrap_err();
+        assert_eq!(refused.details["case"], ban);
+        assert_eq!(reason(refused), "sanctioned");
+        // Another Steam account is clear of it.
+        player(tx, "third", None);
+        prove_steam(tx, "third", OTHER_STEAM, NOW + DAY);
+        assert_eq!(standing(tx, "third", NOW)?, Default::default());
+        Ok(())
+    })
+    .await;
+}
+
+/// No moderator lifts a case held by the Steam account they proved, opened
+/// on another Ember ID.
+#[tokio::test]
+async fn a_moderator_lifts_no_case_on_their_steam_account() {
+    with_db(|tx| {
+        player(tx, "first", None);
+        prove_steam(tx, "first", STEAM, NOW + DAY);
+        let ban = opened(tx, Kind::Ban, "first", None);
+        player(tx, "moderator", Some("175928847299117002"));
+        prove_steam(tx, "moderator", STEAM, NOW);
+        let own = Moderator {
+            ember_id: "moderator".into(),
+            discord: "175928847299117002".into(),
+        };
+        let refused = lift(tx, ban, &own, "My own ban.", NOW).unwrap_err();
+        assert_eq!(refused.code, ErrorCode::Forbidden);
+        assert_eq!(refused.details["reason"], "own_case");
+        lift(tx, ban, &moderator(), "Opened on the wrong player.", NOW)?;
         Ok(())
     })
     .await;
