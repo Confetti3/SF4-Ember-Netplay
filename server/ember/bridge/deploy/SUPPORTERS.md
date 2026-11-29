@@ -43,7 +43,9 @@ until configured.
 
    Optional: `"refresh_minutes"` (5 to 240, default 15) and `"enabled":
    false` to switch it off while keeping the IDs. Apply it with the
-   instance's `setup.sh`.
+   instance's `setup.sh`. The same keys can instead be set in the installed
+   bridge.json: a deploy keeps every key the tenants file does not name
+   (`Config::deployed`).
 
 ## Checking it
 
