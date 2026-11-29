@@ -635,6 +635,9 @@ void RequestTicket(const std::string& bridgeId, const std::string& roomId, bool 
 void ProveSteam(const std::string& bridgeId, bool helperReady);
 // ProveSteam, then `then` now, or once the bridge's proof in flight is answered.
 void AfterSteamProof(const std::string& bridgeId, bool helperReady, std::function<void()> then);
+// A room request to the bridge was refused with `failure`; the proof model
+// decides whether that calls for a new proof (steamproof::Proofs::RoomRefused).
+void NoteRoomRefusal(const std::string& bridgeId, const std::string& failure);
 
 // Rankings (sf4e__NetplayRuntime__Rankings.cxx), the same way: answers come back through flights.
 void DispatchRankings(const netplay::tournament::Command& command, bool helperReady);

@@ -1,7 +1,7 @@
 //! Fixtures the tournament modules' tests share: a helper run's shared state
-//! and a bridge that answers its capabilities.
+//! and a bridge that answers its capabilities and the Steam proof.
 use std::sync::{
-    Arc,
+    Arc, Mutex,
     atomic::{AtomicU8, AtomicUsize, Ordering},
 };
 
@@ -26,8 +26,24 @@ pub(super) fn capabilities_json(features: &[&str]) -> Value {
 /// A bridge origin on loopback whose `/v1/capabilities` answers as `mode`
 /// says: 0 fails, 1 lists neither `ready` nor watching, 2 lists both, 3
 /// lists both and answering a claim's held binding, 4 lists the Steam proof.
-/// It answers every path so, and counts each request.
+/// It answers every other path so, and counts each request.
 pub(super) async fn capabilities_server(mode: Arc<AtomicU8>) -> (String, Arc<AtomicUsize>) {
+    bridge_server(mode, Arc::default()).await
+}
+
+/// What the loopback bridge answers `POST steam::PROOF_PATH` (its status
+/// and body), and the bodies posted there.
+#[derive(Default)]
+pub(super) struct ProofRoute {
+    pub answer: Mutex<(u16, Vec<u8>)>,
+    pub posted: Mutex<Vec<Vec<u8>>>,
+}
+
+/// `capabilities_server`, whose `POST steam::PROOF_PATH` answers as `proof` says.
+pub(super) async fn bridge_server(
+    mode: Arc<AtomicU8>,
+    proof: Arc<ProofRoute>,
+) -> (String, Arc<AtomicUsize>) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let origin = format!("http://{}", listener.local_addr().unwrap());
@@ -47,6 +63,35 @@ pub(super) async fn capabilities_server(mode: Arc<AtomicU8>) -> (String, Arc<Ato
                 }
             }
             counted.fetch_add(1, Ordering::SeqCst);
+            let proof_line = format!("POST {} ", ember_protocol::steam::PROOF_PATH);
+            if request.starts_with(proof_line.as_bytes()) {
+                let end = request
+                    .windows(4)
+                    .position(|end| end == b"\r\n\r\n")
+                    .unwrap()
+                    + 4;
+                let head = String::from_utf8_lossy(&request[..end]).to_ascii_lowercase();
+                let length: usize = head
+                    .lines()
+                    .find_map(|line| line.strip_prefix("content-length:"))
+                    .map_or(0, |value| value.trim().parse().unwrap());
+                let mut body = request[end..].to_vec();
+                while body.len() < length {
+                    match socket.read(&mut buffer).await {
+                        Ok(0) | Err(_) => break,
+                        Ok(read) => body.extend_from_slice(&buffer[..read]),
+                    }
+                }
+                proof.posted.lock().unwrap().push(body);
+                let (status, answer) = proof.answer.lock().unwrap().clone();
+                let head = format!(
+                    "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                    answer.len()
+                );
+                let _ = socket.write_all(head.as_bytes()).await;
+                let _ = socket.write_all(&answer).await;
+                continue;
+            }
             let features: &[&str] = match mode.load(Ordering::SeqCst) {
                 1 => &["matches.play"],
                 2 => &["matches.play", CLAIM_READY_FEATURE, WATCH_FEATURE],

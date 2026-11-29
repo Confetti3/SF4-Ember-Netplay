@@ -1,6 +1,7 @@
 // The Steam proof (docs/design/STEAM_PROOF.md, "The game"): the account's
 // ticket goes to a bridge ahead of the first public room request to it each
-// run, and a create or ticket waits while it is in flight.
+// run, a create or ticket waits while it is in flight, and it goes again once
+// the bridge's proof lapses or the door refuses a room request for it.
 // netplay::steamproof::Proofs decides; this file asks Steam for the ticket (on
 // the game thread, where the runtime ticks) and the helper to send it. The
 // ticket names the account and its addresses: it is never logged.
@@ -8,6 +9,7 @@
 #include "sf4e__Steam.hxx"
 #include "../common/CoordinationBytes.hxx"
 #include "../session/TournamentAnswers.hxx"
+#include <ctime>
 
 namespace sf4e { namespace NetplayFacade {
 namespace {
@@ -22,9 +24,13 @@ std::optional<Key> KeyOf(const std::string& bridge) {
 }
 
 void TakeProof(const Key& key, const session::TournamentAnswer& answer) {
-	const End end = session::SteamProofEnd(answer);
-	switch (end) {
-	case End::Held: spdlog::info("Steam proof: service {} holds the player's Steam account", key.bridge); break;
+	const auto ending = session::SteamProofEnding(answer);
+	const auto unixNow = static_cast<std::uint64_t>(std::time(nullptr));
+	switch (ending.end) {
+	case End::Held:
+		spdlog::info("Steam proof: service {} holds the player's Steam account for {} more minutes", key.bridge,
+			ending.expiresAt > unixNow ? (ending.expiresAt - unixNow) / 60 : 0);
+		break;
 	case End::NotTaken: spdlog::info("Steam proof: service {} takes no Steam account", key.bridge); break;
 	case End::Refused: spdlog::warn("Steam proof: service {} refused the Steam ticket", key.bridge); break;
 	case End::Failed:
@@ -32,7 +38,7 @@ void TakeProof(const Key& key, const session::TournamentAnswer& answer) {
 			answer.ok ? std::string("bridge_invalid_response") : netplay::BridgeFlights::Reason(answer), netplay::steamproof::Proofs::HoldMs / 1000);
 		break;
 	}
-	runtime->steamProofs.Answered(key, end, GetTickCount64());
+	runtime->steamProofs.Answered(key, ending, GetTickCount64(), unixNow);
 }
 
 // Sends the ticket for `key` when it is due there.
@@ -65,6 +71,10 @@ void AfterSteamProof(const std::string& bridgeId, bool helperReady, std::functio
 	if (!key) { then(); return; }
 	Prove(*key, helperReady);
 	runtime->steamProofs.After(*key, std::move(then));
+}
+
+void NoteRoomRefusal(const std::string& bridgeId, const std::string& failure) {
+	if (const auto key = KeyOf(bridgeId)) runtime->steamProofs.RoomRefused(*key, failure, GetTickCount64());
 }
 } // namespace internal
 } } // namespace sf4e::NetplayFacade

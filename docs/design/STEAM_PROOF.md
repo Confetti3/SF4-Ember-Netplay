@@ -101,33 +101,46 @@ The ownership ticket's version and its time made are not checked either; the sig
 
 ## The game
 
-The game sends its ticket once each run to a bridge that lists `steam.proof`, before the player reaches a
-public room, with no screen and no prompt. `netplay::steamproof::Proofs` decides when
-(`src/netplay/SteamProofs.hxx`); the runtime asks Steam and the helper
-(`sf4e__NetplayRuntime__SteamProof.cxx`).
+The game sends its ticket to a bridge that lists `steam.proof` before the player reaches a public room
+there, and again when the bridge's proof lapses or the door says it holds none, with no screen and no
+prompt. `netplay::steamproof::Proofs` decides when (`src/netplay/SteamProofs.hxx`); the runtime asks Steam
+and the helper (`sf4e__NetplayRuntime__SteamProof.cxx`).
 
 - **When.** With the first public room request the runtime sends to a bridge in a run (the list when
   Public rooms opens, a create, a join, Quick join, a room link or a visit to a friend's room), and for the
   Ember ID that is the session player then. The game asks its Steam client for the ticket at that moment, on
-  the game thread, and hands it to the helper as `steam_proof` (the bytes as unpadded base64url) ahead of
-  the room request. A list goes beside it, since the door does not guard the list; a create or a ticket
-  (join, Quick join, a link, a visit) waits until the proof's answer is in, so the door never refuses one
-  for a proof still on its way. A newer create or ticket replaces one that waits.
-- **The helper** reads the bridge's capabilities (once a run, as for its other features) and posts
-  `steam::Proof` to `PROOF_PATH` only when they list `steam.proof`. It answers the game
-  `{"proof": "held", "account": SteamAccount}`, `{"proof": "not_taken"}` for a bridge that does not list
-  the feature, or a refusal: `steam_ticket_refused`, or any other code. The ticket is wiped with the request
-  and appears in no log, no `Debug` output and no answer.
-- **Each answer.** `held` and `not_taken` settle the bridge for the run. A refused ticket is not sent
-  again that run. Any other end (the bridge or the helper unreachable, no answer in 60 s, the Ember ID
-  locked) holds the bridge for a minute; the next public room request after that sends the ticket again.
-  The game shows none of these; the log names the bridge and the outcome, never the ticket or the account.
+  the game thread, and hands it to the helper as `steam_proof` (the bytes as unpadded base64url, the text
+  `steam::Proof` carries) ahead of the room request. A list goes beside it, since the door does not guard
+  the list; a create or a ticket (join, Quick join, a link, a visit) waits until the proof's answer is in, so
+  the door never refuses one for a proof still on its way. A newer create or ticket replaces one that waits.
+- **The helper** checks the text with `Proof::bytes`, reads the bridge's capabilities (once a run, as for
+  its other features) and posts the proof to `PROOF_PATH` only when they list `steam.proof`. It answers the
+  game `{"proof": "held", "account": SteamAccount}`, `{"proof": "not_taken"}` for a bridge that does not
+  list the feature, or a refusal: `steam_ticket_refused` (the bridge's 400 with that reason), or any other
+  code (`not_found`, `rate_limited`, ...). The ticket appears in no log, no `Debug` output and no answer.
+  The helper wipes the IPC frame it came in, the request's text, the proof's text, the bytes its check
+  decodes and the JSON body it writes, however the request ends. Not wiped: the body's copy inside the HTTP
+  client, and the game's own copies (the ticket's bytes, their text and the request's JSON).
+- **Each answer.** `held`: the bridge holds the account until its proof lapses (`expires_at`, the ticket's
+  own expiry), turned into the game's own clock when the answer comes; the next public room request from a
+  minute before then sends a new ticket. `not_taken`: the bridge is not asked again. A refused ticket is
+  not sent again that run. Any other end (the bridge or the helper unreachable, no answer in 60 s, the
+  Ember ID locked, the bridge's hourly limit) waits a minute; the next public room request after that sends
+  the ticket again. The game shows none of these; the log names the bridge, the outcome and how long a held
+  proof lasts, never the ticket or the account.
+- **A door refusal.** A create or ticket refused with `steam_required` or `account_required` means the
+  bridge holds no proof now (it lapsed early or the bridge forgot it). A bridge that held the account, or
+  took none, is then due again: the next public room request sends one new ticket, once for each such
+  refusal, so a door that keeps refusing never loops. A refused ticket, a run without Steam, a minute's wait
+  after a failure and a proof on its way stay as they are. The refused request itself is not repeated; the
+  player asks again.
 - **Without Steam** (a ticket of no bytes) nothing is sent to any bridge that run, and the door answers as
   the table says.
 - **Refusals.** `steam_required` and `account_required` have their own text wherever the door's refusals
   are said (the Public rooms screens, a friend's visit): "Public rooms need your Steam account. Start the
   game through Steam." and "Public rooms need your Steam account or a connected Discord account. Start the
-  game through Steam, or connect Discord under Online play." They open no gate, unlike the code of conduct.
+  game through Steam, or connect Discord in Settings > Online > Discord." The second names the place the
+  way `discord_required` does. They open no gate, unlike the code of conduct.
 
 ## Not in this step
 

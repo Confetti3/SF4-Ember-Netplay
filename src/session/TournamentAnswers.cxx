@@ -577,16 +577,17 @@ std::optional<netplay::moderation::Standing> DecodeModerationStanding(const nloh
 	}
 }
 
-netplay::steamproof::End SteamProofEnd(const TournamentAnswer& answer) {
+netplay::steamproof::Ending SteamProofEnding(const TournamentAnswer& answer) {
 	using netplay::steamproof::End;
-	if (!answer.ok) return answer.reason == netplay::steamproof::TicketRefused ? End::Refused : End::Failed;
+	if (!answer.ok) return {answer.reason == netplay::steamproof::TicketRefused ? End::Refused : End::Failed};
 	try {
-		const auto proof = Text(Object(answer.data), "proof", 16);
-		if (proof == "held") return End::Held;
-		if (proof == "not_taken") return End::NotTaken;
-		return End::Failed;
+		const auto& data = Object(answer.data);
+		const auto proof = Text(data, "proof", 16);
+		if (proof == "held") return {End::Held, Count(Object(data.at("account")), "expires_at")};
+		if (proof == "not_taken") return {End::NotTaken};
+		return {};
 	} catch (const std::exception&) {
-		return End::Failed;
+		return {};
 	}
 }
 

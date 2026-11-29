@@ -10539,7 +10539,7 @@ msgid "public.failure.sanctioned"
 msgstr "Sprawa od moderatora trzyma Cię poza pokojami publicznymi. Otwórz Pokoje publiczne, aby dowiedzieć się dlaczego."
 
 msgid "public.failure.discord_required"
-msgstr "Pokoje publiczne wymagają połączonego konta Discord. Najpierw Połącz Discord w Ustawieniach."
+msgstr "Pokoje publiczne wymagają połączonego konta Discord. Najpierw Połącz Discord w sekcji Ustawienia > Online > Discord."
 
 msgid "public.failure.discord_too_new"
 msgstr "Twoje konto Discord jest zbyt młode dla pokoi publicznych. Spróbuj ponownie za kilka dni."
@@ -10548,7 +10548,7 @@ msgid "public.failure.steam_required"
 msgstr "Pokoje publiczne wymagają Twojego konta Steam. Uruchom grę przez Steam."
 
 msgid "public.failure.account_required"
-msgstr "Pokoje publiczne wymagają Twojego konta Steam lub połączonego konta Discord. Uruchom grę przez Steam albo połącz Discord w sekcji Gra online."
+msgstr "Pokoje publiczne wymagają Twojego konta Steam lub połączonego konta Discord. Uruchom grę przez Steam albo połącz Discord w sekcji Ustawienia > Online > Discord."
 
 msgid "public.failure.name_refused"
 msgstr "Ta nazwa pokoju nie jest dozwolona. Wybierz inną."
