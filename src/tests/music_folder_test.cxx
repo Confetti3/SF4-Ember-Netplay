@@ -91,6 +91,27 @@ void Scan() {
     CHECK(TagTitle(Bytes(20, 0), Bytes(20, 0)).empty() && TagTitle({}, {}).empty());
 }
 
+// A tag whose sizes point far past the file ends the read there: nothing is read beyond the buffer and the walk never comes back round.
+void Oversized() {
+    const auto tag = [](std::uint8_t flags, const Bytes& body) {
+        Bytes out = {'I', 'D', '3', 3, 0, flags, 0, 0, 3, 0};
+        out.insert(out.end(), body.begin(), body.end());
+        out.resize(400, 0);
+        return out;
+    };
+    const Bytes huge = {0xff, 0xff, 0xff, 0xf6, 0, 0};
+    for (const char* id : {"TIT2", "TPE1", "APIC"}) {
+        Bytes frame(id, id + 4);
+        frame.insert(frame.end(), huge.begin(), huge.end());
+        frame.insert(frame.end(), {0, 'x'});
+        CHECK(TagTitle(tag(0, frame), {}).empty());
+    }
+    // An extended header that long leaves no frame to read.
+    CHECK(TagTitle(tag(0x40, {0xff, 0xff, 0xff, 0xfc, 'T', 'I', 'T', '2', 0, 0, 0, 2, 0, 0, 0, 'x'}), {}).empty());
+    // One of an honest size is stepped over, and the title after it read.
+    CHECK(TagTitle(tag(0x40, {0, 0, 0, 2, 0, 0, 'T', 'I', 'T', '2', 0, 0, 0, 2, 0, 0, 0, 'x'}), {}) == "x");
+}
+
 // An own id is its path in the folder, and a path that could leave the folder is none.
 void Ids() {
     CHECK(OwnId(fs::path("Sub") / "B.MP3") == TrackId::Own("Sub/B.MP3") && OwnId("a.mp3") != OwnId("A.mp3"));
@@ -176,6 +197,7 @@ void Voice() {
 
 int main() {
     Scan();
+    Oversized();
     Ids();
     Json();
     Plan();

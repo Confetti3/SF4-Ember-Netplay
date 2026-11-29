@@ -50,6 +50,15 @@ std::string Trimmed(std::string text) {
     while (!text.empty() && (text.back() == ' ' || text.back() == '\0')) text.pop_back();
     return text;
 }
+// A tag's sizes are the file's own word: each is read as 32 bits and compared
+// against what is left of the buffer, never added to a place in it first, so
+// no size can wrap past the end or bring the walk back to where it was.
+std::uint32_t Syncsafe(const std::uint8_t* bytes) {
+    return (bytes[0] & 0x7fu) << 21 | (bytes[1] & 0x7fu) << 14 | (bytes[2] & 0x7fu) << 7 | (bytes[3] & 0x7fu);
+}
+std::uint32_t BigEndian(const std::uint8_t* bytes) {
+    return static_cast<std::uint32_t>(bytes[0]) << 24 | static_cast<std::uint32_t>(bytes[1]) << 16 | static_cast<std::uint32_t>(bytes[2]) << 8 | bytes[3];
+}
 std::string Joined(const std::string& title, const std::string& artist) {
     if (title.empty()) return artist;
     return artist.empty() ? title : title + " \xc2\xb7 " + artist;
@@ -62,20 +71,18 @@ std::string TagTitle(const std::vector<std::uint8_t>& head, const std::vector<st
     std::string title, artist;
     if (head.size() >= 10 && head[0] == 'I' && head[1] == 'D' && head[2] == '3' && (head[3] == 3 || head[3] == 4)) {
         const bool syncsafe = head[3] == 4;
-        const std::size_t size = (head[6] & 0x7f) << 21 | (head[7] & 0x7f) << 14 | (head[8] & 0x7f) << 7 | (head[9] & 0x7f);
-        const std::size_t end = (std::min)(head.size(), size + 10);
+        const std::size_t end = (std::min)(head.size(), static_cast<std::size_t>(Syncsafe(&head[6])) + 10);
+        // `at` never passes `end`, so what is left is `end - at`.
         std::size_t at = 10;
-        // An extended header is skipped by its size.
-        if (head[5] & 0x40 && at + 4 <= end) {
-            const std::size_t extended = syncsafe ? ((head[at] & 0x7f) << 21 | (head[at + 1] & 0x7f) << 14 | (head[at + 2] & 0x7f) << 7 | (head[at + 3] & 0x7f))
-                                                  : (head[at] << 24 | head[at + 1] << 16 | head[at + 2] << 8 | head[at + 3]) + 4;
-            at += extended;
+        // An extended header is skipped by its size, which in 2.4 counts its own four bytes and in 2.3 does not.
+        if (head[5] & 0x40 && end - at >= 4) {
+            const std::uint64_t extended = syncsafe ? Syncsafe(&head[at]) : std::uint64_t{BigEndian(&head[at])} + 4;
+            at = extended > end - at ? end : at + static_cast<std::size_t>(extended);
         }
-        while (at + 10 <= end && head[at]) {
+        while (end - at >= 10 && head[at]) {
             const std::uint8_t* frame = head.data() + at;
-            const std::size_t length = syncsafe ? ((frame[4] & 0x7f) << 21 | (frame[5] & 0x7f) << 14 | (frame[6] & 0x7f) << 7 | (frame[7] & 0x7f))
-                                                : (static_cast<std::size_t>(frame[4]) << 24 | frame[5] << 16 | frame[6] << 8 | frame[7]);
-            if (at + 10 + length > end) break;
+            const std::uint32_t length = syncsafe ? Syncsafe(frame + 4) : BigEndian(frame + 4);
+            if (length > end - at - 10) break;
             const std::string id(reinterpret_cast<const char*>(frame), 4);
             if (id == "TIT2") title = FrameText(frame + 10, length);
             else if (id == "TPE1") artist = FrameText(frame + 10, length);
