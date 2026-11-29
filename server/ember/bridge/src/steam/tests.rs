@@ -10,10 +10,8 @@ use super::{
     ticket::{Ownership, Refused, accept, read},
 };
 use crate::{
-    moderation::{
-        open, standing,
-        tests::{NOW, case, player, with_db},
-    },
+    fixtures::{NOW, case, player, with_db},
+    moderation::{open, standing},
     testing::steam::{EXPIRES_AT, MADE_AT, NOT_A_PLAYER, OTHER_APP, PLAYER1, PLAYER2, bytes},
 };
 
@@ -148,10 +146,12 @@ fn lengths_claiming_too_much_are_malformed() {
     assert_eq!(read(&changed).map(|_| ()), Err(Refused::Malformed));
 }
 
-/// A bridge checks against Steam's key; only the test harness turns it to
-/// the fixtures'.
+/// `AppState::new` sets Steam's key and `with_fixtures_steam_key` the
+/// fixtures'. That a deployed bridge cannot reach the second is the
+/// `test-support` feature's doing: the method and the key are compiled only
+/// with it, and no configuration names a key.
 #[test]
-fn only_the_test_harness_has_another_key() {
+fn the_state_checks_against_steams_key_unless_the_harness_sets_the_fixtures() {
     let dir = crate::testing::TempDir::new("ember-steam-key");
     let config = crate::testing::loopback_config(&dir, "http://127.0.0.1:1");
     let db = crate::Db::open(std::path::Path::new(":memory:")).unwrap();
@@ -209,6 +209,30 @@ async fn a_proof_carries_cases_in_force_both_ways() {
         // The Ember ID took the case on itself: it holds once the account goes.
         tx.execute("DELETE FROM steam_accounts WHERE ember_id = 'second'", [])?;
         assert_eq!(standing(tx, "second", later)?.barred.unwrap().case, ban);
+        Ok(())
+    })
+    .await;
+}
+
+/// Two Ember IDs proved one account, and a ban on the first holds the second
+/// only through that account. The second moving to another account keeps the
+/// ban: it lands on the Ember ID before the old account goes.
+#[tokio::test]
+async fn moving_to_another_account_keeps_a_case_held_through_the_old_one() {
+    with_db(|tx| {
+        let one = Proof::of(&bytes(PLAYER1));
+        for ember_id in ["first", "second"] {
+            player(tx, ember_id, None);
+            prove(tx, SteamKey::FIXTURES, ember_id, &one, MADE_AT)?;
+        }
+        let ban = open(tx, &case(Kind::Ban, "first", None), "moderator1", MADE_AT)?;
+        let barred = |ember_id| {
+            standing(tx, ember_id, MADE_AT).map(|held| held.barred.map(|case| case.case))
+        };
+        assert_eq!(barred("second")?, Some(ban));
+        let two = Proof::of(&bytes(PLAYER2));
+        prove(tx, SteamKey::FIXTURES, "second", &two, MADE_AT)?;
+        assert_eq!(barred("second")?, Some(ban));
         Ok(())
     })
     .await;

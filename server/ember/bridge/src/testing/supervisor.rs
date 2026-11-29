@@ -226,10 +226,7 @@ pub fn enable(config: &mut Config, url: String) {
         skill_badges: false,
         friends: false,
         developers: Vec::new(),
-        door: Some(config::PublicDoor {
-            discord_min_age_days: None,
-            steam: false,
-        }),
+        door: Some(config::PublicDoor::taking(None)),
     });
     config.integration_secrets = Some("unused-in-tests.json".into());
 }

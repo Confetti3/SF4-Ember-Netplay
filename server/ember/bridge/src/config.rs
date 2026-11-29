@@ -610,8 +610,11 @@ impl Config {
             if self.integration_secrets.is_none() {
                 return Err("rooms needs integration_secrets for the supervisor secret".into());
             }
-            let discord_age = rooms.door.and_then(|door| door.discord_min_age_days);
-            if discord_age.is_some() && self.discord.is_none() {
+            let takes_discord = matches!(
+                rooms.door.and_then(PublicDoor::accounts),
+                Some(Accounts::Discord { .. } | Accounts::SteamOrDiscord { .. })
+            );
+            if takes_discord && self.discord.is_none() {
                 return Err(
                     "rooms.door.discord_min_age_days needs discord; set it to null to \
                             open public rooms without a Discord account (a Steam account \

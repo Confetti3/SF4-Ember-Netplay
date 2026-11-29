@@ -1,6 +1,9 @@
 //! Steam proofs as the game sends them, with the fixtures' tickets
 //! (`ember_bridge::testing::steam`).
-use ember_bridge::{Config, config};
+use ember_bridge::{
+    Config,
+    config::{Accounts, PublicDoor},
+};
 use ember_protocol::steam::{PROOF_PATH, Proof};
 use reqwest::StatusCode;
 use serde_json::Value as Json;
@@ -9,12 +12,9 @@ use super::{Bridge, Player};
 
 pub use ember_bridge::testing::steam::*;
 
-/// Sets what the door of public rooms takes.
-pub fn door(config: &mut Config, discord_min_age_days: Option<u64>, steam: bool) {
-    config.rooms.as_mut().unwrap().door = Some(config::PublicDoor {
-        discord_min_age_days,
-        steam,
-    });
+/// Sets which accounts the door of public rooms takes.
+pub fn door(config: &mut Config, accounts: Option<Accounts>) {
+    config.rooms.as_mut().unwrap().door = Some(PublicDoor::taking(accounts));
 }
 
 /// `player` sends `ticket` as the game does.

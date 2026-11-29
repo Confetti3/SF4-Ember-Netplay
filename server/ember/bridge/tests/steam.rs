@@ -13,23 +13,25 @@ use common::{
     },
     supervisor::{enable, fake_supervisor, secrets},
 };
+use ember_bridge::config::Accounts;
 use ember_protocol::{
     moderation::player_path,
     moderation_people::PLAYERS_PATH,
-    steam::{FEATURE, PROOF_PATH, TICKET_REFUSED},
+    steam::{FEATURE, PROOF_PATH, Proof, TICKET_REFUSED},
 };
 use reqwest::StatusCode;
 use rusqlite::OptionalExtension;
 use serde_json::json;
 
 /// A bridge with public rooms whose door asks for the code of conduct, then
-/// takes what `discord_min_age_days` and `steam` say; it connects no Discord.
+/// takes a Steam account alone when `steam`, else no account; it connects no
+/// Discord.
 async fn start(steam: bool) -> Bridge {
     let (_supervisor, url) = fake_supervisor().await;
     Bridge::start_with(
         |config| {
             enable(config, url);
-            door(config, None, steam);
+            door(config, steam.then_some(Accounts::Steam));
         },
         secrets(),
     )
@@ -113,28 +115,27 @@ async fn every_refused_ticket_says_only_that() {
             json!({ "reason": TICKET_REFUSED })
         );
     }
-    let (status, refused) = bridge
-        .post(
-            player.token(),
-            PROOF_PATH,
-            json!({ "ticket": "not base64!" }),
-        )
-        .await;
-    assert_eq!(
-        (status, reason(&refused)),
-        (StatusCode::BAD_REQUEST, TICKET_REFUSED)
-    );
+    // Not base64url, and a ticket the bridge takes written with padding.
+    let padded = format!("{}==", Proof::of(&bytes(PLAYER1)).ticket);
+    for text in ["not base64!", padded.as_str()] {
+        let (status, refused) = bridge
+            .post(player.token(), PROOF_PATH, json!({ "ticket": text }))
+            .await;
+        assert_eq!(
+            (status, reason(&refused)),
+            (StatusCode::BAD_REQUEST, TICKET_REFUSED),
+            "{text}"
+        );
+    }
     let (status, _) = bridge
         .post(
             player.token(),
             PROOF_PATH,
-            json!({ "ticket": "AA==", "game": "usf4" }),
+            json!({ "ticket": "AA", "game": "usf4" }),
         )
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    let (status, _) = bridge
-        .post("", PROOF_PATH, json!({ "ticket": "AA==" }))
-        .await;
+    let (status, _) = bridge.post("", PROOF_PATH, json!({ "ticket": "AA" })).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     assert_eq!(stored(&bridge, player.id().as_str()).await, None);
 }
@@ -216,8 +217,10 @@ async fn the_feature_is_listed_only_where_the_door_takes_steam() {
         assert_eq!(status, expected, "{answer}");
     }
     // The default door, `{}`, takes a Steam account or a Discord account.
-    let (bridge, _supervisor, _guild) =
-        moderation::start_with(|config| door(config, Some(7), true)).await;
+    let (bridge, _supervisor, _guild) = moderation::start_with(|config| {
+        door(config, Some(Accounts::SteamOrDiscord { min_age_days: 7 }))
+    })
+    .await;
     assert!(features(&bridge).await.contains(&FEATURE.to_owned()));
     let player = public_rooms::player(&bridge, 4).await;
     let (status, refused) = create_room(&bridge, &player, "198.51.100.4", "Casuals", 4).await;
@@ -235,8 +238,10 @@ async fn the_feature_is_listed_only_where_the_door_takes_steam() {
 // holds the other at the door.
 #[tokio::test]
 async fn moderators_find_a_player_by_steam_id() {
-    let (bridge, _supervisor, _guild) =
-        moderation::start_with(|config| door(config, Some(7), true)).await;
+    let (bridge, _supervisor, _guild) = moderation::start_with(|config| {
+        door(config, Some(Accounts::SteamOrDiscord { min_age_days: 7 }))
+    })
+    .await;
     let moderator = member(&bridge, 1, MODERATOR).await;
     let first = public_rooms::player(&bridge, 4).await;
     let second = public_rooms::player(&bridge, 5).await;

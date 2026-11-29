@@ -38,7 +38,7 @@ pub type Guild = Arc<Mutex<discord_guild::Fake>>;
 
 /// A bridge that connects Discord, whose moderators hold `ROLE` in the
 /// stand-in's server and whose door takes a Discord account a week old (and
-/// no Steam account: `steam_door` turns that on), and the stand-ins it talks
+/// no Steam account: `steam::door` sets one that does), and the stand-ins it talks
 /// to.
 pub async fn start() -> (Bridge, Supervisor, Guild) {
     start_with(|_| {}).await
@@ -73,10 +73,9 @@ pub async fn start_with(
                     role_ids: vec![ROLE.into()],
                 }),
             });
-            config.rooms.as_mut().unwrap().door = Some(config::PublicDoor {
-                discord_min_age_days: Some(7),
-                steam: false,
-            });
+            config.rooms.as_mut().unwrap().door = Some(config::PublicDoor::taking(Some(
+                config::Accounts::Discord { min_age_days: 7 },
+            )));
             adjust(config);
         },
         secrets(),
