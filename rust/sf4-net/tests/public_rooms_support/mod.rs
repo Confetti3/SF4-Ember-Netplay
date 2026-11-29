@@ -116,13 +116,30 @@ pub async fn bridge_at(
     origin: String,
     supervisor_secret: &str,
 ) -> ember_bridge::Running {
+    bridge_at_with(dir, supervisor, listener, origin, supervisor_secret, |_| {}).await
+}
+
+/// `bridge_at`, its configuration changed by `adjust` once public rooms are
+/// on (the door of public rooms, say).
+pub async fn bridge_at_with(
+    dir: &Path,
+    supervisor: Option<String>,
+    listener: TcpListener,
+    origin: String,
+    supervisor_secret: &str,
+    adjust: impl FnOnce(&mut ember_bridge::Config),
+) -> ember_bridge::Running {
     let mut config = loopback_config(dir, &origin);
     let rooms = supervisor.is_some();
     if let Some(url) = supervisor {
         stand_in::enable(&mut config, url);
     }
+    adjust(&mut config);
+    // A bridge `adjust` gave Discord sign-in has its app's secret.
+    let discord = config.discord.is_some();
     let secrets = Secrets {
         rooms_supervisor_secret: rooms.then(|| Zeroizing::new(supervisor_secret.into())),
+        discord_client_secret: discord.then(|| Zeroizing::new("test-secret".into())),
         ..Default::default()
     };
     serve(config, secrets, Clock::default(), listener).await
@@ -150,6 +167,28 @@ pub async fn relay(mut client: TcpStream, bridge: String) {
     if unknown_field {
         return answer(&mut client, "400 Bad Request", OLD_BRIDGE_REFUSAL).await;
     }
+    forward(client, &head, &body, &bridge).await;
+}
+
+/// Stands in front of the bridge, passes every request to it and notes each
+/// one's request line ("POST /v1/steam/proof HTTP/1.1") in `seen`.
+pub async fn noted_in_front(listener: TcpListener, bridge: String, seen: Arc<Mutex<Vec<String>>>) {
+    while let Ok((mut client, _)) = listener.accept().await {
+        let (bridge, seen) = (bridge.clone(), seen.clone());
+        tokio::spawn(async move {
+            let Some((head, body)) = read_raw(&mut client).await else {
+                return;
+            };
+            let line = head.lines().next().unwrap_or_default().to_owned();
+            seen.lock().unwrap().push(line);
+            forward(client, &head, &body, &bridge).await;
+        });
+    }
+}
+
+/// Passes one request, read as `head` and `body`, to the bridge at `bridge`
+/// and its answer back to `client`.
+async fn forward(mut client: TcpStream, head: &str, body: &[u8], bridge: &str) {
     // One request per connection: the bridge is asked to close after its answer.
     let mut forwarded = String::new();
     for line in head
@@ -160,11 +199,11 @@ pub async fn relay(mut client: TcpStream, bridge: String) {
         forwarded.push_str("\r\n");
     }
     forwarded.push_str("connection: close\r\n\r\n");
-    let Ok(mut server) = TcpStream::connect(&bridge).await else {
+    let Ok(mut server) = TcpStream::connect(bridge).await else {
         return;
     };
     let _ = server.write_all(forwarded.as_bytes()).await;
-    let _ = server.write_all(&body).await;
+    let _ = server.write_all(body).await;
     let mut response = Vec::new();
     let _ = server.read_to_end(&mut response).await;
     let _ = client.write_all(&response).await;
@@ -246,7 +285,19 @@ impl Worker {
     /// Enables an identity, approves the bridge at `origin`, accepts its code
     /// of conduct and returns the Ember ID and the bridge's ID.
     pub async fn join(&mut self, origin: &str) -> (String, String) {
-        let (ok, reason, identity, _) = self.ask(json!({ "op": "identity_enable" })).await;
+        self.join_enabled(origin, json!({ "op": "identity_enable" }))
+            .await
+    }
+
+    /// `join` with a passphrase protecting the key, as a helper off Windows
+    /// needs.
+    pub async fn join_protected(&mut self, origin: &str) -> (String, String) {
+        let enable = json!({ "op": "identity_enable", "passphrase": "a test passphrase" });
+        self.join_enabled(origin, enable).await
+    }
+
+    async fn join_enabled(&mut self, origin: &str, enable: Value) -> (String, String) {
+        let (ok, reason, identity, _) = self.ask(enable).await;
         assert!(ok, "{reason:?}");
         let ember_id = identity["ember_id"].as_str().unwrap().to_owned();
         let bridge_id = self.approve(origin).await;
