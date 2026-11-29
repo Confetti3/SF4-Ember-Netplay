@@ -1,6 +1,7 @@
 #pragma once
 // The camera panel (F12): shut until F12, open over the Training HUD, F12 closes it, and Training off shuts it.
-// Over a replay its Video editor button brings the timeline, under the panel. All of it stays on screen, at both sizes.
+// Over a replay its Video editor button brings the timeline, under the panel. All of it stays on screen at every
+// size, and every button's label fits its button (the panel reports each to the harness's overflow list).
 // The music section: inside the camera's panel over Training, alone at the menus, driven by the pointer. Its Music
 // settings opens their own window at the menus (the pad drives it, Back closes it, the shell comes back when they
 // were opened from it) and the F6 panel's Music tab over Training.
@@ -8,6 +9,7 @@
 #include "../ui/CameraPanel.hxx"
 #include "../ui/TrainingPanel.hxx"
 #include "../common/TrainingPad.hxx"
+#include "../ui/OverlayLayers.hxx"
 #include "../ui/OverlayPresentation.hxx"
 #include <imgui.h>
 #include <map>
@@ -20,7 +22,7 @@ void DrawShellCover() {
     ImGui::FocusWindow(ImGui::GetCurrentWindow());ImGui::End();
 }
 template<class Draw>
-void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e::ui::PanelMusic& music,sf4e::ui::OverlayPresentation& shell,int& mode,const Draw& draw) {
+void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e::ui::PanelMusic& music,sf4e::ui::OverlayPresentation& shell,sf4e::ui::OverlayLayersView& layers,int& mode,const Draw& draw) {
     using namespace sf4e;using namespace ui;
     auto& io=ImGui::GetIO();
     const auto press=[&]{io.AddKeyEvent(ImGuiKey_F12,true);draw(nullptr,0,1);io.AddKeyEvent(ImGuiKey_F12,false);draw(nullptr,0,1);};
@@ -34,8 +36,9 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
             panel->Pos.y+panel->Size.y<=vp->Pos.y+vp->Size.y+1,"The camera panel left the screen");
     press();draw(nullptr,0,1);
     Require(!CameraPanelOpen()&&!WindowDrawn("##camerapanel"),"F12 did not close the camera panel");
-    // Over a replay: the Video editor button is found by hovering down the panel's left half, then clicked.
-    press();bar.on=true;draw(nullptr,0,2);
+    // Over a replay, with nothing else over the picture (the overlay test mode, whose shots may cover the picture's
+    // corners as the timeline does): the Video editor button is found by hovering down the panel's left half, then clicked.
+    press();bar.on=true;mode=7;layers={};layers.trainingHud=false;layers.showMatchHud=false;draw(nullptr,0,2);
     panel=FindWindow("##camerapanel");
     const ImGuiID editor=panel->GetID("Video editor");
     bool found=false;
@@ -50,7 +53,12 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     panel=FindWindow("##camerapanel");const auto* line=FindWindow("##cameratimeline");
     Require(panel->Pos.y+panel->Size.y<=line->Pos.y+1&&line->Pos.y+line->Size.y<=vp->Pos.y+vp->Size.y+1,
             "The camera panel and its timeline do not fit under each other");
-    press();bar={};
+    // The timeline's rows fit its window, which does not scroll: listed with the labels that do not fit their buttons.
+    ReportMenuText("camera-timeline/rows",line->ContentSize.y,line->Size.y-2*line->WindowPadding.y,0,0);
+    // The two sections with buttons that start shut are opened for a frame, so their labels are listed too.
+    const auto sections=[&](bool open){for(const char* id:{"###views","###effects"})panel->StateStorage.SetInt(panel->GetID(id),open);};
+    sections(true);draw("camera-panel-sections",0,2);sections(false);
+    press();bar={};mode=2;
     // Training off shuts an open panel, and it stays shut when Training returns.
     press();available=false;draw(nullptr,0,1);
     Require(!CameraPanelOpen()&&!WindowDrawn("##camerapanel"),"The camera panel stayed with Training off");
