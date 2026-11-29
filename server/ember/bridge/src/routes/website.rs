@@ -139,7 +139,12 @@ async fn start(State(state): State<AppState>, Address(address): Address) -> Resu
     let now = state.now();
     state
         .rate
-        .check(&format!("website-start:{address}"), STARTS_PER_ADDRESS, 3600, now)
+        .check(
+            &format!("website-start:{address}"),
+            STARTS_PER_ADDRESS,
+            3600,
+            now,
+        )
         .map_err(ApiFailure::rate_limited)?;
     let sign_in = Sealed::SignIn.seal(&state.keys, u64::from_le_bytes(random()), now);
     let authorize = oauth

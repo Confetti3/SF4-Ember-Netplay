@@ -86,7 +86,11 @@ pub fn exchange(state: &AppState, surface: &str, site: &str, per_minute: usize) 
     if state.rate.check(&key, per_minute, 60, now).is_ok() {
         return true;
     }
-    if state.rate.check(&format!("held:{key}"), 1, 3600, now).is_ok() {
+    if state
+        .rate
+        .check(&format!("held:{key}"), 1, 3600, now)
+        .is_ok()
+    {
         eprintln!(
             "ember-bridge: {surface} sign-ins on {site} held back: more than {per_minute} a minute"
         );

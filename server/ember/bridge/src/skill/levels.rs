@@ -25,8 +25,8 @@
 //! answer carries all of them exactly, and their card as `AwardCounts::shown`
 //! has them.
 use ember_protocol::levels::{
-    AwardCounts, CardAccount, CardFighter, MAX_TIER, OwnAccount, OwnFighter, OwnLevels,
-    PlayerCard, Relation, RivalCard,
+    AwardCounts, CardAccount, CardFighter, MAX_TIER, OwnAccount, OwnFighter, OwnLevels, PlayerCard,
+    Relation, RivalCard,
 };
 use std::collections::{HashMap, HashSet};
 
