@@ -46,10 +46,8 @@ void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool k
 namespace {
 constexpr ImGuiWindowFlags Passive = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoSavedSettings |
     ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBringToFrontOnFocus;
-// Sized to the game viewport like the training HUD, not to the menu's scale.
-float HudScale() { return (std::max)(1.f, (std::min)(1.5f, ImGui::GetMainViewport()->Size.y / 900.f)); }
 // The strip's height, and how far its bottom edge sits above the screen's
-// (the Playback board), in pixels at HudScale 1.
+// (the Playback board), in pixels at ReplayHudScale 1.
 constexpr float StripHeight = 68, StripLift = 64;
 ImU32 Faded(ImU32 color, float alpha) {
     const float a = static_cast<float>((color >> IM_COL32_A_SHIFT) & 0xFF) * alpha;
@@ -126,7 +124,7 @@ void DrawStrip(const ReplayHudView& view, float alpha, const std::string& place,
     std::string stable = place;
     for (char& ch : stable) if (ch >= '0' && ch <= '9') ch = '8';
     // The board's sizes, shrunk to fit a narrow window.
-    float s = HudScale();
+    float s = ReplayHudScale();
     const auto measure = [&](float k) {
         float w = 16 * k + 20 * k + TextWidth(14 * k, stable);
         for (const auto& control : controls) w += (std::max)(92 * k, (std::max)(TextWidth(11 * k, control.keys), TextWidth(16 * k, control.label)) + 20 * k) + 6 * k;
@@ -166,13 +164,15 @@ void DrawStrip(const ReplayHudView& view, float alpha, const std::string& place,
 }
 }
 
+float ReplayHudScale() { return (std::max)(1.f, (std::min)(1.5f, ImGui::GetMainViewport()->Size.y / 900.f)); }
+
 std::vector<StripControl> StripControls(const ReplayHudView& view) {
     return view.takeover == takeover::Phase::Off ? PlaybackControls(view) : TakeoverControls(view);
 }
 
 void DrawReplayStrip(const ReplayHudView& view) {
     const auto* vp = ImGui::GetMainViewport();
-    const float s = HudScale(), height = StripHeight * s, bottom = vp->Pos.y + vp->Size.y;
+    const float s = ReplayHudScale(), height = StripHeight * s, bottom = vp->Pos.y + vp->Size.y;
     // At the bottom centre, as the board has it, unless the frame meter
     // reaches lower (a 720p window, or a meter the player moved down): then
     // just under the meter, but never past the screen's edge.

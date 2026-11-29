@@ -1319,7 +1319,7 @@ int main(int argc, char** argv) {
             ShootTraining(training,fighters,trainingCommand,acceptTraining,mode,size,draw,io,[&](float dpi){ApplyTheme(dpi);renderer.Invalidate();});
             CheckOverlayVisibility(training,overlayLayers,overlayTooltip,mode,draw);
             ShootReplayControls(training,overlayLayers,mode,size.h,draw);
-            ShootCameraPanel(cameraAvailable,cameraCover,cameraBar,cameraMusic,cameraShell,mode,draw);
+            ShootCameraPanel(cameraAvailable,cameraCover,cameraBar,cameraMusic,cameraShell,overlayLayers,mode,draw);
             ShootTrainingRoom(training,overlayLayers,mode,size,draw);
             mode=3;draw("match-hud");
             ShootMatchHud(matchStrip,draw,[&]{renderer.Invalidate();});
