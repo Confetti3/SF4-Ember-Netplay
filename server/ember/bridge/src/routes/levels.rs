@@ -23,7 +23,7 @@ use crate::{
     http::{Body, GENERAL_BODY, ok},
     routes::account::{Bucket, Gate, PlayerAccount},
     secrets::Keys,
-    skill::levels,
+    skill::{self, levels},
     supporters,
 };
 
@@ -64,23 +64,18 @@ pub async fn own(State(state): State<AppState>, headers: HeaderMap) -> Result<Re
     let levels = state
         .db
         .read(move |tx| {
-            let mut own = levels::own(tx, &caller.ember_id)?;
-            if let OwnLevels::Counted {
-                rival, supporter, ..
-            } = &mut own
-                && let Some(caller) = &caller.account
-            {
-                *supporter = marked.holds(caller);
-                let viewer = Viewer {
-                    caller: caller.as_str(),
-                    friends_offered,
-                    classes: &classes,
-                    supporters: &marked,
-                    now,
-                };
-                *rival = most_played(tx, &keys, &viewer, caller)?;
-            }
-            Ok(own)
+            let Some(account) = skill::account(tx, &caller.ember_id)? else {
+                return Ok(OwnLevels::NoAccount {});
+            };
+            let viewer = Viewer {
+                caller: &account,
+                friends_offered,
+                classes: &classes,
+                supporters: &marked,
+                now,
+            };
+            let rival = most_played(tx, &keys, &viewer, &account)?;
+            levels::own_of(tx, &account, &marked, rival)
         })
         .await?;
     Ok(ok(&levels))

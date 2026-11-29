@@ -374,7 +374,7 @@ async fn own(State(state): State<AppState>, headers: HeaderMap) -> Result<Respon
             Ok(Own {
                 card,
                 places,
-                points: levels::own_of(tx, &account)?,
+                points: levels::own_of(tx, &account, &reading.supporters, None)?,
                 link,
                 rating,
                 rules: &explain::RULES,

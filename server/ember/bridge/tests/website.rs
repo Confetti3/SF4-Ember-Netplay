@@ -4,7 +4,7 @@
 //! cards. No answer names a Discord account or an Ember ID (`World`).
 mod common;
 
-use std::sync::Mutex;
+use std::{sync::Mutex, time::Duration};
 
 use common::{
     Bridge,
@@ -12,7 +12,11 @@ use common::{
     sign_in::{self, Code, FakeSite},
     supervisor,
 };
-use ember_bridge::{config, integrations::Secrets};
+use ember_bridge::{
+    config,
+    integrations::Secrets,
+    testing::{self, discord_guild},
+};
 use ember_protocol::levels::is_card_token;
 use reqwest::{Method, StatusCode};
 use serde_json::{Value as Json_, json};
@@ -81,6 +85,8 @@ async fn start_with(classes: bool, more: impl FnOnce(&mut config::Config)) -> Wo
         },
         Secrets {
             discord_client_secret: Some(Zeroizing::new("test-secret".into())),
+            // Read only where a test configures `discord.supporters`.
+            discord_bot_token: Some(Zeroizing::new(discord_guild::TOKEN.into())),
             ..supervisor::secrets()
         },
     )
@@ -837,6 +843,33 @@ async fn the_website_asks_discord_for_20_sign_ins_a_minute() {
     world.bridge.clock.advance(60);
     let signed = finish("good-1", "198.51.100.22".into()).await;
     assert_eq!(signed, format!("{SITE}/me"));
+}
+
+// A supporter's own page marks them on their card and beside their points
+// alike.
+#[tokio::test]
+async fn a_supporter_sees_the_mark_on_their_own_website_page() {
+    // The guild stand-in also signs in the user ID a code names.
+    let (guild, api_base) = discord_guild::serve().await;
+    guild
+        .lock()
+        .unwrap()
+        .with([ACCOUNTS[0].parse().unwrap()], 1);
+    let world = start_with(true, |config| {
+        let discord = config.discord.as_mut().unwrap();
+        discord.api_base = api_base;
+        discord.guild_id = Some(discord_guild::GUILD.into());
+        discord.supporters = Some(discord_guild::role());
+    })
+    .await;
+    testing::until("the first sync", Duration::from_secs(10), || {
+        discord_guild::syncs(world.bridge.state()) >= 1
+    })
+    .await;
+    world.member(1, 1, "Player 1").await;
+    let page = own(&world, &signed_in(&world, ACCOUNTS[0]).await).await;
+    assert_eq!(page["card"]["supporter"], true, "{page}");
+    assert_eq!(page["points"]["supporter"], true, "{page}");
 }
 
 // What only its own player is told never rides on another player's card, and
