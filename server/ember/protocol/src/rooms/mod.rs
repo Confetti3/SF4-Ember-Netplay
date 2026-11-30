@@ -111,6 +111,11 @@ pub const MAX_ROOM_TYPE: u8 = KING_ROOM;
 /// the helper (`sf4-net` `public_room`, which uses this constant); keep
 /// them equal.
 pub const MAX_ROOM_BANS: usize = 512;
+/// The most accounts a room's host is told are silenced
+/// (`Standing::silenced`). The same number is in `server/ember-rooms/src/
+/// protocol.rs` (`MAX_SILENCED`, a separate crate, whose test reads this
+/// line) and `server/roomhost/RoomHost.hxx` (`MaximumSilencedAccounts`).
+pub const MAX_SILENCED: usize = 128;
 /// The most players a room lists as waiting (`RoomSummary::waiting`).
 pub const MAX_WAITING: usize = 8;
 const MAX_REGION: usize = 8;

@@ -175,6 +175,11 @@ constexpr bool IsPresence(ActionKind kind) {
 	return kind == ActionKind::SetTraining || kind == ActionKind::Typing || kind == ActionKind::PostMatchAnswer;
 }
 
+// What a member says to the room: a chat line, a quick line among them, and
+// that they are typing one. A server-owned room takes neither from an account
+// the bridge has silenced (RejectReason::Silenced).
+constexpr bool IsSpeech(ActionKind kind) { return kind == ActionKind::Chat || kind == ActionKind::Typing; }
+
 // What a fighter has answered the post-match prompt of one game.
 enum class PostMatchWord : std::uint8_t { None = 0, Rematch, FighterSelect, Back };
 constexpr PostMatchWord LastPostMatchWord = PostMatchWord::Back;
@@ -226,9 +231,13 @@ enum class RejectReason : std::uint8_t {
 	// A member's measured ping to someone the seat could pair them with is
 	// over the room's Max ping (Snapshot::maxPingMs, PingOverLimit).
 	PingOverLimit,
+	// A moderator's case keeps the member's account from speaking in public
+	// rooms (IsSpeech). The bridge says which accounts; the room host's
+	// server refuses them (SessionServer::SetSilencedAccounts).
+	Silenced,
 };
 // The last reason, the wire's upper bound: a reason appended after it moves this too.
-constexpr RejectReason LastRejectReason = RejectReason::PingOverLimit;
+constexpr RejectReason LastRejectReason = RejectReason::Silenced;
 
 // What a member brings to the room when it joins.
 struct MemberProfile {

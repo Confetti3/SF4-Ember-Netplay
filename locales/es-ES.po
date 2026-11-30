@@ -4749,6 +4749,8 @@ msgstr "Esta sala es para jugadores por cable. Tu PC está en Wi-Fi."
 
 msgid "room.reject.ping_over"
 msgstr "Tu ping con un jugador de ese asiento supera el ping máximo de esta sala."
+msgid "room.reject.silenced"
+msgstr "No puedes chatear en salas públicas: un moderador ha restringido tu cuenta."
 
 msgid "room.reject.other"
 msgstr "La sala rechazó esa acción."
@@ -10461,7 +10463,7 @@ msgid "conduct.consequences"
 msgstr "Si lo incumples"
 
 msgid "conduct.consequences_detail"
-msgstr "Los moderadores de Ember actúan según lo que ven y lo que los jugadores denuncian. Según lo que ocurra:\n\nAdvertencia: lo lees y lo aceptas antes de tu próxima sala pública.\nSilencio: puedes seguir jugando, pero no puedes chatear ni crear salas, y los demás ven tu nombre de Steam.\nTiempo de espera: sin salas públicas durante un tiempo.\nProhibición: sin salas públicas.\n\nLos casos se aplican a las cuentas que conectaste, no solo a tu Ember ID."
+msgstr "Los moderadores de Ember actúan según lo que ven y lo que los jugadores denuncian. Según lo que ocurra:\n\nAdvertencia: lo lees y lo aceptas antes de tu próxima sala pública.\nSilencio: puedes seguir jugando, pero no puedes chatear ni crear salas.\nTiempo de espera: sin salas públicas durante un tiempo.\nProhibición: sin salas públicas.\n\nLos casos se aplican a las cuentas que conectaste, no solo a tu Ember ID."
 
 msgid "conduct.accept"
 msgstr "Aceptar"
@@ -10497,7 +10499,7 @@ msgid "moderation.warning_detail"
 msgstr "Lee el motivo, luego acéptalo para jugar de nuevo en salas públicas. Volver a incumplir el código de conducta puede derivar en silencio, tiempo de espera o prohibición."
 
 msgid "moderation.mute_detail"
-msgstr "Puedes entrar en salas públicas y jugar, pero no puedes chatear ni crear salas, y los demás ven tu nombre de Steam."
+msgstr "Puedes entrar en salas públicas y jugar, pero no puedes chatear ni crear salas."
 
 msgid "moderation.timeout_detail"
 msgstr "No puedes entrar ni crear salas públicas hasta que termine el tiempo de espera. Las salas privadas no se ven afectadas."

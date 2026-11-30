@@ -4749,6 +4749,8 @@ msgstr "Deze kamer is voor spelers met kabel. Je pc zit op wifi."
 
 msgid "room.reject.ping_over"
 msgstr "Je ping naar een speler op die plek is hoger dan de max. ping van deze kamer."
+msgid "room.reject.silenced"
+msgstr "Je kunt niet chatten in openbare kamers: een moderator heeft je account beperkt."
 
 msgid "room.reject.other"
 msgstr "De kamer heeft die actie geweigerd."
@@ -10461,7 +10463,7 @@ msgid "conduct.consequences"
 msgstr "Als je het breekt"
 
 msgid "conduct.consequences_detail"
-msgstr "De moderatoren van Ember handelen op basis van wat ze zien en wat spelers melden. Afhankelijk van wat er is gebeurd:\n\nWaarschuwing: je leest het en erken het vóór je volgende openbare kamer.\nGemuteerd: je kunt nog steeds spelen, maar je kunt niet chatten of kamers aanmaken, en anderen zien je Steam-naam.\nTime-out: geen openbare kamers voor een tijdje.\nVerbod: geen openbare kamers.\n\nZaken gelden voor de accounts die je hebt gekoppeld, niet alleen voor je Ember ID."
+msgstr "De moderatoren van Ember handelen op basis van wat ze zien en wat spelers melden. Afhankelijk van wat er is gebeurd:\n\nWaarschuwing: je leest het en erken het vóór je volgende openbare kamer.\nGemuteerd: je kunt nog steeds spelen, maar je kunt niet chatten of kamers aanmaken.\nTime-out: geen openbare kamers voor een tijdje.\nVerbod: geen openbare kamers.\n\nZaken gelden voor de accounts die je hebt gekoppeld, niet alleen voor je Ember ID."
 
 msgid "conduct.accept"
 msgstr "Accepteren"
@@ -10497,7 +10499,7 @@ msgid "moderation.warning_detail"
 msgstr "Lees de reden en erken het om weer in openbare kamers te spelen. Opnieuw de gedragscode breken kan leiden tot dempen, time-out of verbod."
 
 msgid "moderation.mute_detail"
-msgstr "Je kunt openbare kamers betreden en spelen, maar je kunt niet chatten of kamers aanmaken, en anderen zien je Steam-naam."
+msgstr "Je kunt openbare kamers betreden en spelen, maar je kunt niet chatten of kamers aanmaken."
 
 msgid "moderation.timeout_detail"
 msgstr "Je kunt geen openbare kamers betreden of aanmaken tot de time-out voorbij is. Privékamers zijn niet betroffen."

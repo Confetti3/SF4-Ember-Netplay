@@ -16,12 +16,12 @@
 //! `rooms` capability is not offered.
 mod create;
 mod details;
+mod moderated;
 mod poll;
 mod supervisor;
 mod ticket;
 
 use std::{
-    collections::HashMap,
     convert::Infallible,
     net::{IpAddr, SocketAddr},
     sync::atomic::{AtomicBool, AtomicU64},
@@ -36,7 +36,6 @@ use ember_protocol::{
     EmberId,
     api::ErrorCode,
     event::{Kind, RoomEventData},
-    moderation::ModeratedRoom,
     rooms::{
         BANNED, CLOSED_BY_CONNECTION, CLOSED_BY_MODERATOR, CloseRoom, ConnectionCreateRoom,
         ConnectionRoom, ConnectionRoomList, CreateRoom, INVALID_NAME, NAME_REFUSED, NOT_LINKED,
@@ -52,6 +51,7 @@ use self::{
     supervisor::Supervisor,
 };
 pub use self::{
+    moderated::{moderated, opened_by},
     poll::{poll, poll_forever},
     ticket::ticket,
 };
@@ -80,26 +80,22 @@ const MAX_BUILD: usize = 128;
 /// Per-process state of the room routes.
 pub struct Shared {
     /// One poll at a time, from the supervisor's answer to its commit, so a
-    /// slow poll never writes over a newer one.
-    poll: tokio::sync::Mutex<()>,
+    /// slow poll never writes over a newer one; and what a poll keeps for
+    /// the next, which only its holder reads or writes.
+    poll: tokio::sync::Mutex<poll::Kept>,
     /// The last poll failed; it is logged on the way down and on the way up.
     down: AtomicBool,
     /// Polls started, counted so a create refused for the room limit can
     /// reuse a poll that began after its refusal instead of queueing another.
     polls: AtomicU64,
-    /// The supervisor's `rev` of each room as the last committed poll applied
-    /// it, by room id. Only the poll reads or writes it, while it holds
-    /// `poll`.
-    applied: std::sync::Mutex<HashMap<String, u64>>,
 }
 
 impl Default for Shared {
     fn default() -> Self {
         Self {
-            poll: tokio::sync::Mutex::new(()),
+            poll: Default::default(),
             down: AtomicBool::new(false),
             polls: AtomicU64::new(0),
-            applied: Default::default(),
         }
     }
 }
@@ -367,7 +363,7 @@ impl Room {
     }
 
     /// Whether moderators see the room and may close it: public and hosted.
-    /// `MODERATED` says the same in SQL.
+    /// `moderated::MODERATED` says the same in SQL.
     fn moderated(&self) -> bool {
         self.public() && self.hosted()
     }
@@ -854,52 +850,6 @@ pub(crate) async fn shut(
             Ok(room)
         })
         .await
-}
-
-/// `Room::moderated` as a condition on `rooms`.
-const MODERATED: &str = "connection_id IS NULL AND region IS NOT NULL";
-
-/// What moderators see of a room, read from `rooms` in this order.
-const MODERATED_COLUMNS: &str = "room_id, name, host_name, creator_ember_id, members, created_at";
-
-fn moderated_room(row: &Row<'_>) -> rusqlite::Result<ModeratedRoom> {
-    Ok(ModeratedRoom {
-        room_id: row.get(0)?,
-        name: row.get(1)?,
-        host_name: row.get(2)?,
-        creator: row.get(3)?,
-        members: row.get(4)?,
-        created_at: row.get(5)?,
-    })
-}
-
-/// The public rooms open now, as moderators see them, newest first.
-pub fn moderated(tx: &Transaction<'_>) -> Result<Vec<ModeratedRoom>> {
-    let mut statement = tx.prepare_cached(&format!(
-        "SELECT {MODERATED_COLUMNS} FROM rooms
-         WHERE closed_at IS NULL AND {MODERATED}
-         ORDER BY created_at DESC LIMIT ?1"
-    ))?;
-    let rooms = statement
-        .query_map([LIST_LIMIT], moderated_room)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(rooms)
-}
-
-/// The public room `ember_id` created that is open now, as moderators see
-/// it: a player has one at a time (`create::reserve`).
-pub fn opened_by(tx: &Transaction<'_>, ember_id: &str) -> Result<Option<ModeratedRoom>> {
-    Ok(tx
-        .query_row(
-            &format!(
-                "SELECT {MODERATED_COLUMNS} FROM rooms
-                 WHERE creator_ember_id = ?1 AND closed_at IS NULL AND {MODERATED}
-                 ORDER BY created_at DESC LIMIT 1"
-            ),
-            [ember_id],
-            moderated_room,
-        )
-        .optional()?)
 }
 
 #[cfg(test)]

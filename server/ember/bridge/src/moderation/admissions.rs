@@ -3,7 +3,9 @@
 //! report, which must name two players the room admitted. Being admitted is
 //! not being there still: the bridge is not told who left. An open room's
 //! admissions stay however old they are, since its players may still be in it.
-use ember_protocol::moderation_people::Admitted;
+use std::collections::HashMap;
+
+use ember_protocol::{moderation::Kind, moderation_people::Admitted, rooms::MAX_SILENCED};
 use rusqlite::{Transaction, params};
 
 use super::people::person;
@@ -55,6 +57,44 @@ pub fn admitted(tx: &Transaction<'_>, room_id: &str, now: u64) -> Result<Vec<Adm
             })
         })
         .collect()
+}
+
+/// The players each open room admitted whom a case silences at `now`, by
+/// room, sorted: whom the room's host is told to take no chat from. A case
+/// of a kind that silences (`Kind::silences`), in force on any identifier of
+/// theirs, does it. A room with nobody silenced is not in it; past
+/// `MAX_SILENCED` a room's latest admitted are the ones named.
+pub fn silenced(tx: &Transaction<'_>, now: u64) -> Result<HashMap<String, Vec<String>>> {
+    let silencing = Kind::ALL
+        .into_iter()
+        .filter(|kind| kind.silences())
+        .map(|kind| format!("'{}'", kind.as_str()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let mut statement = tx.prepare_cached(&format!(
+        "SELECT room_id, ember_id FROM (
+             SELECT a.room_id, a.ember_id, ROW_NUMBER() OVER (
+                 PARTITION BY a.room_id ORDER BY a.admitted_at DESC, a.ember_id) AS place
+             FROM room_admissions a
+             WHERE {ROOM_OPEN} AND EXISTS (
+                 SELECT 1 FROM sanction_subjects j
+                 WHERE (j.kind, j.value) IN ({mine})
+                     AND j.sanction_id IN (
+                         SELECT id FROM sanctions
+                         WHERE kind IN ({silencing}) AND {in_force})))
+         WHERE place <= ?2 ORDER BY room_id, ember_id",
+        mine = subjects_of!("a.ember_id"),
+        in_force = in_force!("?1"),
+    ))?;
+    let rows = statement.query_map(params![now, MAX_SILENCED], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    let mut silenced = HashMap::<_, Vec<_>>::new();
+    for row in rows {
+        let (room_id, ember_id) = row?;
+        silenced.entry(room_id).or_default().push(ember_id);
+    }
+    Ok(silenced)
 }
 
 /// Whether the two players can have been in `room_id` together after

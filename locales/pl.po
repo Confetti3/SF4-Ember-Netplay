@@ -4749,6 +4749,8 @@ msgstr "Ten pokój jest dla graczy na kablu. Twój PC jest na Wi-Fi."
 
 msgid "room.reject.ping_over"
 msgstr "Twój ping do gracza na tym miejscu przekracza maksymalny ping tego pokoju."
+msgid "room.reject.silenced"
+msgstr "Nie możesz czatować w pokojach publicznych: moderator ograniczył twoje konto."
 
 msgid "room.reject.other"
 msgstr "Pokój odrzucił to działanie."
@@ -10461,7 +10463,7 @@ msgid "conduct.consequences"
 msgstr "Jeśli go złamiesz"
 
 msgid "conduct.consequences_detail"
-msgstr "Moderatorzy Ember działają w oparciu o to, co widzą, i to, co gracze zgłaszają. W zależności od tego, co się stało:\n\nOstrzeżenie: musisz je przeczytać i potwierdzić przed następnym pokojem publicznym.\nWyciszenie: możesz nadal grać, ale nie możesz czatować ani tworzyć pokoi, a inni widzą twoją nazwę Steam.\nOkres ciszy: bez pokoi publicznych przez jakiś czas.\nZablokowanie: brak pokoi publicznych.\n\nSprawy dotyczą kont, które połączyłeś, a nie tylko Twojego Ember ID."
+msgstr "Moderatorzy Ember działają w oparciu o to, co widzą, i to, co gracze zgłaszają. W zależności od tego, co się stało:\n\nOstrzeżenie: musisz je przeczytać i potwierdzić przed następnym pokojem publicznym.\nWyciszenie: możesz nadal grać, ale nie możesz czatować ani tworzyć pokoi.\nOkres ciszy: bez pokoi publicznych przez jakiś czas.\nZablokowanie: brak pokoi publicznych.\n\nSprawy dotyczą kont, które połączyłeś, a nie tylko Twojego Ember ID."
 
 msgid "conduct.accept"
 msgstr "Akceptuj"
@@ -10497,7 +10499,7 @@ msgid "moderation.warning_detail"
 msgstr "Przeczytaj powód, a następnie potwierdź go, aby znów grać w pokojach publicznych. Ponowne złamanie kodeksu postępowania może prowadzić do wyciszenia, okresu ciszy lub zablokowania."
 
 msgid "moderation.mute_detail"
-msgstr "Możesz dołączyć do pokoi publicznych i grać, ale nie możesz czatować ani tworzyć pokoi, a inni widzą twoją nazwę Steam."
+msgstr "Możesz dołączyć do pokoi publicznych i grać, ale nie możesz czatować ani tworzyć pokoi."
 
 msgid "moderation.timeout_detail"
 msgstr "Nie możesz dołączyć ani utworzyć pokoi publicznych, dopóki okres ciszy się nie zakończy. Pokoje prywatne nie są dotknięte."

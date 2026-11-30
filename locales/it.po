@@ -4749,6 +4749,8 @@ msgstr "Questa stanza è per giocatori via cavo. Il tuo PC è in Wi-Fi."
 
 msgid "room.reject.ping_over"
 msgstr "Il tuo ping verso un giocatore a quel posto supera il ping massimo di questa stanza."
+msgid "room.reject.silenced"
+msgstr "Non puoi chattare nelle sale pubbliche: un moderatore ha limitato il tuo account."
 
 msgid "room.reject.other"
 msgstr "La sala ha rifiutato l'azione."
@@ -10461,7 +10463,7 @@ msgid "conduct.consequences"
 msgstr "Se lo infrangi"
 
 msgid "conduct.consequences_detail"
-msgstr "I moderatori di Ember agiscono in base a ciò che vedono e a ciò che i giocatori segnalano. A seconda di ciò che è successo:\n\nAvviso: lo leggi e lo accetti prima della tua prossima sala pubblica.\nSilenziato: puoi ancora giocare, ma non puoi chattare o creare sale, e gli altri vedono il tuo nome Steam.\nTimeout: nessuna sala pubblica per un po'.\nBan: nessuna sala pubblica.\n\nI casi si applicano agli account che hai collegato, non solo alla tua Ember ID."
+msgstr "I moderatori di Ember agiscono in base a ciò che vedono e a ciò che i giocatori segnalano. A seconda di ciò che è successo:\n\nAvviso: lo leggi e lo accetti prima della tua prossima sala pubblica.\nSilenziato: puoi ancora giocare, ma non puoi chattare o creare sale.\nTimeout: nessuna sala pubblica per un po'.\nBan: nessuna sala pubblica.\n\nI casi si applicano agli account che hai collegato, non solo alla tua Ember ID."
 
 msgid "conduct.accept"
 msgstr "Accetta"
@@ -10497,7 +10499,7 @@ msgid "moderation.warning_detail"
 msgstr "Leggi il motivo, poi accettalo per giocare di nuovo nelle sale pubbliche. Infrangere di nuovo il codice di condotta può portare a un silenziamento, a un timeout o a un ban."
 
 msgid "moderation.mute_detail"
-msgstr "Puoi entrare nelle sale pubbliche e giocare, ma non puoi chattare o creare sale, e gli altri vedono il tuo nome Steam."
+msgstr "Puoi entrare nelle sale pubbliche e giocare, ma non puoi chattare o creare sale."
 
 msgid "moderation.timeout_detail"
 msgstr "Non puoi entrare o creare sale pubbliche finché il timeout non finisce. Le sale private non sono interessate."

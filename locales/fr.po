@@ -4749,6 +4749,8 @@ msgstr "Ce salon est réservé aux joueurs filaires. Votre PC est en Wi-Fi."
 
 msgid "room.reject.ping_over"
 msgstr "Votre ping vers un joueur à cette place dépasse le ping max. de ce salon."
+msgid "room.reject.silenced"
+msgstr "Vous ne pouvez pas discuter dans les salons publics : un modérateur a restreint votre compte."
 
 msgid "room.reject.other"
 msgstr "Le salon a refusé cette action."
@@ -10461,7 +10463,7 @@ msgid "conduct.consequences"
 msgstr "Si vous le brisez"
 
 msgid "conduct.consequences_detail"
-msgstr "Les modérateurs d'Ember interviennent en fonction de ce qu'ils voient et de ce que les joueurs signalent. Selon ce qui s'est passé :\n\nAvertissement : vous le lisez et l'acquittez avant votre prochain salon public.\nMute : vous pouvez toujours jouer, mais vous ne pouvez pas discuter ni créer de salons, et les autres voient votre nom Steam.\nTimeout : pas de salons publics pendant un moment.\nBan : pas de salons publics.\n\nLes cas s'appliquent aux comptes que vous avez connectés, et pas seulement à votre Ember ID."
+msgstr "Les modérateurs d'Ember interviennent en fonction de ce qu'ils voient et de ce que les joueurs signalent. Selon ce qui s'est passé :\n\nAvertissement : vous le lisez et l'acquittez avant votre prochain salon public.\nMute : vous pouvez toujours jouer, mais vous ne pouvez pas discuter ni créer de salons.\nTimeout : pas de salons publics pendant un moment.\nBan : pas de salons publics.\n\nLes cas s'appliquent aux comptes que vous avez connectés, et pas seulement à votre Ember ID."
 
 msgid "conduct.accept"
 msgstr "Accepter"
@@ -10497,7 +10499,7 @@ msgid "moderation.warning_detail"
 msgstr "Lisez la raison, puis acquittez-la pour jouer à nouveau dans les salons publics. Enfreindre à nouveau le code de conduite peut entraîner un mute, un timeout ou un bannissement."
 
 msgid "moderation.mute_detail"
-msgstr "Vous pouvez rejoindre les salons publics et jouer, mais vous ne pouvez pas discuter ni créer de salons, et les autres voient votre nom Steam."
+msgstr "Vous pouvez rejoindre les salons publics et jouer, mais vous ne pouvez pas discuter ni créer de salons."
 
 msgid "moderation.timeout_detail"
 msgstr "Vous ne pouvez ni rejoindre ni créer de salons publics tant que la temporisation n'est pas terminée. Les salons privés ne sont pas affectés."

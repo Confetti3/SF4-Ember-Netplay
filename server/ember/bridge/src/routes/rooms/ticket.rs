@@ -14,12 +14,12 @@ use ember_protocol::{
 };
 use rusqlite::params;
 
-use super::{Address, classes_shown, developers, load, public_door, refuse, supervisor};
+use super::{Address, classes_shown, developers, load, moderated, public_door, refuse, supervisor};
 use crate::{
     AppState, cards,
     error::{ApiFailure, Result},
     http::{Body, GENERAL_BODY, json},
-    moderation::{self, Door},
+    moderation::{self, Door, Entry},
     routes::play::playing,
     skill,
 };
@@ -36,7 +36,7 @@ pub async fn ticket(
     Path(room_id): Path<String>,
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
-    supervisor(&state)?;
+    let supervisor = supervisor(&state)?;
     let player = playing(&state, &headers).await?;
     let request: TicketRequest = body.parse()?;
     request.check()?;
@@ -63,7 +63,7 @@ pub async fn ticket(
     let developers = developers(&state);
     let checks = public_door(&state)?;
     // A write: showing a class remembers it (`skill::show`).
-    let (room, sealed, badge, card_account) = state
+    let (room, sealed, badge, card_account, entry) = state
         .db
         .write(move |tx| {
             let room = load(tx, &looked_up)?
@@ -79,9 +79,11 @@ pub async fn ticket(
                 return Err(refuse(UNSUPPORTED_BUILD));
             }
             // A public room's door; a connection's rooms are its own.
-            if room.public() {
-                moderation::admit(tx, ember_id.as_str(), Door::Join, checks, now)?;
-            }
+            let entry = if room.public() {
+                moderation::admit(tx, ember_id.as_str(), Door::Join, checks, now)?
+            } else {
+                Entry::Heard
+            };
             let banned: bool = tx.query_row(
                 "SELECT EXISTS (SELECT 1 FROM room_bans WHERE room_id = ?1 AND ember_id = ?2)",
                 params![looked_up, ember_id.as_str()],
@@ -117,9 +119,14 @@ pub async fn ticket(
             } else {
                 None
             };
-            Ok((room, sealed, badge, card_account))
+            Ok((room, sealed, badge, card_account, entry))
         })
         .await?;
+    // The room's host hears of a silenced player before the ticket that
+    // brings them: the admission just recorded puts them in its set.
+    if entry == Entry::Silenced {
+        moderated::tell_hosts_now(&state, &supervisor).await;
+    }
     let invitation = state
         .keys
         .open(&sealed)

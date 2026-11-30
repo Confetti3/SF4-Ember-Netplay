@@ -4749,6 +4749,8 @@ msgstr "Dieser Raum ist für Spieler mit Kabel. Dein PC ist im WLAN."
 
 msgid "room.reject.ping_over"
 msgstr "Dein Ping zu einem Spieler an diesem Platz liegt über dem Max. Ping dieses Raums."
+msgid "room.reject.silenced"
+msgstr "Sie können in öffentlichen Räumen nicht chatten: Ein Moderator hat Ihr Konto eingeschränkt."
 
 msgid "room.reject.other"
 msgstr "Der Raum hat diese Aktion abgelehnt."
@@ -10461,7 +10463,7 @@ msgid "conduct.consequences"
 msgstr "Wenn Sie ihn brechen"
 
 msgid "conduct.consequences_detail"
-msgstr "Die Moderatoren von Ember greifen auf Basis dessen ein, was sie sehen, und dessen, was Spieler melden. Je nach Vorfall:\n\nVerwarnung: Sie lesen sie und bestätigen sie vor Ihrem nächsten öffentlichen Raum.\nStummschaltung: Sie können noch spielen, aber Sie können weder chatten noch Räume erstellen, und andere sehen Ihren Steam-Namen.\nTimeout: keine öffentlichen Räume für eine Weile.\nSperre: keine öffentlichen Räume.\n\nFälle gelten für die Konten, die Sie verbunden haben, nicht nur für Ihre Ember ID."
+msgstr "Die Moderatoren von Ember greifen auf Basis dessen ein, was sie sehen, und dessen, was Spieler melden. Je nach Vorfall:\n\nVerwarnung: Sie lesen sie und bestätigen sie vor Ihrem nächsten öffentlichen Raum.\nStummschaltung: Sie können noch spielen, aber Sie können weder chatten noch Räume erstellen.\nTimeout: keine öffentlichen Räume für eine Weile.\nSperre: keine öffentlichen Räume.\n\nFälle gelten für die Konten, die Sie verbunden haben, nicht nur für Ihre Ember ID."
 
 msgid "conduct.accept"
 msgstr "Akzeptieren"
@@ -10497,7 +10499,7 @@ msgid "moderation.warning_detail"
 msgstr "Lesen Sie den Grund und bestätigen Sie ihn, um wieder in öffentlichen Räumen zu spielen. Ein erneuter Verstoß gegen den Verhaltenskodex kann zu einer Stummschaltung, einem Timeout oder einer Sperre führen."
 
 msgid "moderation.mute_detail"
-msgstr "Sie können öffentliche Räume betreten und spielen, aber Sie können weder chatten noch Räume erstellen, und andere sehen Ihren Steam-Namen."
+msgstr "Sie können öffentliche Räume betreten und spielen, aber Sie können weder chatten noch Räume erstellen."
 
 msgid "moderation.timeout_detail"
 msgstr "Sie können öffentliche Räume nicht betreten oder erstellen, bis der Timeout endet. Private Räume sind nicht betroffen."

@@ -4749,6 +4749,8 @@ msgstr "此房间仅限有线玩家。你的电脑正在使用 Wi-Fi。"
 
 msgid "room.reject.ping_over"
 msgstr "你与该席位玩家之间的网络延迟超过了此房间的最大网络延迟。"
+msgid "room.reject.silenced"
+msgstr "您无法在公开房间聊天：管理员已限制您的账号。"
 
 msgid "room.reject.other"
 msgstr "房间拒绝了此操作。"
@@ -10461,7 +10463,7 @@ msgid "conduct.consequences"
 msgstr "如果违反"
 
 msgid "conduct.consequences_detail"
-msgstr "Ember 的管理员根据他们看到的和玩家报告的内容采取行动。视具体情况而定:\n\n警告: 在下一次公开房间之前阅读并确认它。\n禁言: 您仍可游玩，但无法聊天或创建房间，其他人会看到您的 Steam 名称。\n禁用: 一段时间内无公开房间。\n封禁: 无公开房间。\n\n案件适用于您关联的账号，而不仅仅是您的 Ember ID。"
+msgstr "Ember 的管理员根据他们看到的和玩家报告的内容采取行动。视具体情况而定:\n\n警告: 在下一次公开房间之前阅读并确认它。\n禁言: 您仍可游玩，但无法聊天或创建房间。\n禁用: 一段时间内无公开房间。\n封禁: 无公开房间。\n\n案件适用于您关联的账号，而不仅仅是您的 Ember ID。"
 
 msgid "conduct.accept"
 msgstr "接受"
@@ -10497,7 +10499,7 @@ msgid "moderation.warning_detail"
 msgstr "阅读原因，然后确认它，才能再次在公开房间中游玩。再次违反行为准则可能导致禁言、临时禁用或封禁。"
 
 msgid "moderation.mute_detail"
-msgstr "您可以加入并游玩公开房间，但无法聊天或创建房间，其他人会看到您的 Steam 名称。"
+msgstr "您可以加入并游玩公开房间，但无法聊天或创建房间。"
 
 msgid "moderation.timeout_detail"
 msgstr "在临时禁用结束前，您无法加入或创建公开房间。私人房间不受影响。"

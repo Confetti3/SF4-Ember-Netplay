@@ -4749,6 +4749,8 @@ msgstr "Esta sala é para jogadores com cabo. Seu PC está no Wi-Fi."
 
 msgid "room.reject.ping_over"
 msgstr "Seu ping com um jogador nesse lugar está acima do ping máximo desta sala."
+msgid "room.reject.silenced"
+msgstr "Você não pode conversar em salas públicas: um moderador restringiu a sua conta."
 
 msgid "room.reject.other"
 msgstr "A sala recusou essa ação."
@@ -10461,7 +10463,7 @@ msgid "conduct.consequences"
 msgstr "Se você quebrar"
 
 msgid "conduct.consequences_detail"
-msgstr "Os moderadores do Ember atuam com base no que veem e no que os jogadores denunciam. Dependendo do que aconteceu:\n\nAviso: você lê e reconhece antes da sua próxima sala pública.\nSilenciado: você ainda pode jogar, mas não pode conversar nem criar salas, e os outros veem o seu nome no Steam.\nTempo limite: sem salas públicas por um tempo.\nBanido: sem salas públicas.\n\nOs casos se aplicam às contas que você conectou, não apenas à sua Ember ID."
+msgstr "Os moderadores do Ember atuam com base no que veem e no que os jogadores denunciam. Dependendo do que aconteceu:\n\nAviso: você lê e reconhece antes da sua próxima sala pública.\nSilenciado: você ainda pode jogar, mas não pode conversar nem criar salas.\nTempo limite: sem salas públicas por um tempo.\nBanido: sem salas públicas.\n\nOs casos se aplicam às contas que você conectou, não apenas à sua Ember ID."
 
 msgid "conduct.accept"
 msgstr "Aceitar"
@@ -10497,7 +10499,7 @@ msgid "moderation.warning_detail"
 msgstr "Leia a razão, depois reconheça-a para jogar novamente em salas públicas. Violar o código de conduta novamente pode levar a um silenciamento, um tempo limite ou um banimento."
 
 msgid "moderation.mute_detail"
-msgstr "Você pode entrar em salas públicas e jogar, mas não pode conversar nem criar salas, e os outros veem o seu nome no Steam."
+msgstr "Você pode entrar em salas públicas e jogar, mas não pode conversar nem criar salas."
 
 msgid "moderation.timeout_detail"
 msgstr "Você não pode entrar nem criar salas públicas até o tempo limite terminar. As salas privadas não são afetadas."

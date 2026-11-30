@@ -4749,6 +4749,8 @@ msgstr "이 방은 유선 플레이어 전용입니다. PC가 Wi-Fi에 연결되
 
 msgid "room.reject.ping_over"
 msgstr "그 자리 플레이어와의 핑이 이 방의 최대 핑을 넘습니다."
+msgid "room.reject.silenced"
+msgstr "공개 방에서는 채팅할 수 없습니다. 관리자가 귀하의 계정을 제한했습니다."
 
 msgid "room.reject.other"
 msgstr "방에서 이 작업을 거부했습니다."
@@ -10461,7 +10463,7 @@ msgid "conduct.consequences"
 msgstr "위반할 경우"
 
 msgid "conduct.consequences_detail"
-msgstr "Ember의 관리자들은 보고 받은 내용과 플레이어가 신고한 내용에 따라 조치합니다. 상황에 따라 다음과 같습니다:\n\n경고: 다음 공개 방 전에 읽고 확인해야 합니다.\n뮤트: 플레이는 할 수 있지만, 채팅과 방 생성은 할 수 없으며 다른 플레이어는 귀하의 Steam 이름을 볼 수 있습니다.\n타임아웃: 일정 기간 공개 방이 불가능합니다.\n밴: 공개 방이 불가능합니다.\n\n사례는 귀하가 연결한 계정에 적용되며, Ember ID만이 아닙니다."
+msgstr "Ember의 관리자들은 보고 받은 내용과 플레이어가 신고한 내용에 따라 조치합니다. 상황에 따라 다음과 같습니다:\n\n경고: 다음 공개 방 전에 읽고 확인해야 합니다.\n뮤트: 플레이는 할 수 있지만, 채팅과 방 생성은 할 수 없습니다.\n타임아웃: 일정 기간 공개 방이 불가능합니다.\n밴: 공개 방이 불가능합니다.\n\n사례는 귀하가 연결한 계정에 적용되며, Ember ID만이 아닙니다."
 
 msgid "conduct.accept"
 msgstr "수락"
@@ -10497,7 +10499,7 @@ msgid "moderation.warning_detail"
 msgstr "사유를 읽고 확인한 다음 공개 방에서 다시 플레이하세요. 행동 규범을 다시 위반하면 뮤트, 타임아웃 또는 밴으로 이어질 수 있습니다."
 
 msgid "moderation.mute_detail"
-msgstr "공개 방에 참여하고 플레이할 수 있지만, 채팅과 방 생성은 할 수 없으며 다른 플레이어는 귀하의 Steam 이름을 볼 수 있습니다."
+msgstr "공개 방에 참여하고 플레이할 수 있지만, 채팅과 방 생성은 할 수 없습니다."
 
 msgid "moderation.timeout_detail"
 msgstr "타임아웃이 끝날 때까지 공개 방에 참여하거나 생성할 수 없습니다. 비공개 방에는 영향이 없습니다."

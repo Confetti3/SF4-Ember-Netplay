@@ -2,6 +2,7 @@ use ember_protocol::{
     api::ErrorCode,
     moderation::{Kind, ReasonCode},
     moderation_people::NOT_TOGETHER,
+    rooms::MAX_SILENCED,
 };
 use rusqlite::{Transaction, params};
 
@@ -10,7 +11,7 @@ use super::{
     lift, open,
     people::{ember_of, person, search},
     reports::{self, OPEN_SECS, OWN_REPORTS, TOGETHER_SECS},
-    tests::{moderator, opened},
+    tests::{STEAM, moderator, opened, prove_steam},
 };
 use crate::fixtures::{NOW, OLD_DISCORD, case, player, with_db};
 
@@ -265,6 +266,86 @@ fn room(tx: &Transaction<'_>, room_id: &str, closed_at: Option<u64>) {
         params![room_id, closed_at],
     )
     .unwrap();
+}
+
+/// A room's silenced are the players it admitted with a mute, timeout or ban
+/// in force: not a warning, not a case run out or lifted, and nobody of a
+/// closed room. A case holds a player through an account as well as the
+/// Ember ID it was opened on.
+#[tokio::test]
+async fn the_silenced_of_a_room_are_its_admitted_players_a_case_silences() {
+    with_db(|tx| {
+        for ember_id in ["first", "second", "third", "fourth", "fifth", "sixth"] {
+            player(tx, ember_id, None);
+        }
+        const CLOSED_ROOM: &str = "00000000000000000000000000000001";
+        room(tx, ROOM, None);
+        room(tx, OTHER_ROOM, None);
+        room(tx, CLOSED_ROOM, Some(NOW));
+        for (room_id, ember_id) in [
+            (ROOM, "first"),
+            (ROOM, "second"),
+            (ROOM, "third"),
+            (ROOM, "fourth"),
+            (ROOM, "sixth"),
+            (OTHER_ROOM, "second"),
+            (OTHER_ROOM, "fifth"),
+            (CLOSED_ROOM, "first"),
+        ] {
+            admissions::record(tx, room_id, ember_id, NOW)?;
+        }
+        assert!(admissions::silenced(tx, NOW)?.is_empty());
+
+        let mute = opened(tx, Kind::Mute, "first", Some(60));
+        opened(tx, Kind::Timeout, "second", Some(60));
+        opened(tx, Kind::Ban, "third", None);
+        opened(tx, Kind::Warning, "fourth", None);
+        let silenced = admissions::silenced(tx, NOW)?;
+        assert_eq!(silenced.len(), 2, "{silenced:?}");
+        assert_eq!(silenced[ROOM], ["first", "second", "third"]);
+        assert_eq!(silenced[OTHER_ROOM], ["second"]);
+
+        lift(tx, mute, &moderator(), "Wrong player.", NOW + 1)?;
+        assert_eq!(
+            admissions::silenced(tx, NOW + 2)?[ROOM],
+            ["second", "third"]
+        );
+        // The timeout ends exactly at its end, in both rooms; the ban has none.
+        assert_eq!(admissions::silenced(tx, NOW + 59)?.len(), 2);
+        let after = admissions::silenced(tx, NOW + 60)?;
+        assert_eq!(after.len(), 1, "{after:?}");
+        assert_eq!(after[ROOM], ["third"]);
+
+        // A mute opened on one Ember ID silences another that proved the
+        // same Steam account.
+        prove_steam(tx, "fifth", STEAM, NOW + 3600);
+        opened(tx, Kind::Mute, "fifth", Some(600));
+        prove_steam(tx, "sixth", STEAM, NOW + 3600);
+        let through = admissions::silenced(tx, NOW + 60)?;
+        assert_eq!(through[ROOM], ["sixth", "third"]);
+        assert_eq!(through[OTHER_ROOM], ["fifth"]);
+        Ok(())
+    })
+    .await;
+}
+
+/// A room names at most `MAX_SILENCED`, its latest admitted, sorted.
+#[tokio::test]
+async fn a_rooms_silenced_stop_at_the_most_its_host_takes() {
+    with_db(|tx| {
+        room(tx, ROOM, None);
+        let names: Vec<String> = (0..=MAX_SILENCED).map(|n| format!("p{n:03}")).collect();
+        for (n, ember_id) in names.iter().enumerate() {
+            player(tx, ember_id, None);
+            admissions::record(tx, ROOM, ember_id, NOW + n as u64)?;
+            opened(tx, Kind::Mute, ember_id, Some(3600));
+        }
+        let silenced = admissions::silenced(tx, NOW + MAX_SILENCED as u64)?;
+        // The first admitted is the one left out.
+        assert_eq!(silenced[ROOM], names[1..]);
+        Ok(())
+    })
+    .await;
 }
 
 /// Players seated for hours are together while their room is open and for

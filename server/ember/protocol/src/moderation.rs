@@ -84,6 +84,19 @@ wire_enum! {
     }
 }
 
+impl Kind {
+    /// Whether a case of this kind in force keeps its player from chatting
+    /// in public rooms: a mute, and a timeout or ban, which the door
+    /// enforces only at their next room and which finds them still seated
+    /// in this one.
+    pub fn silences(self) -> bool {
+        match self {
+            Kind::Warning => false,
+            Kind::Mute | Kind::Timeout | Kind::Ban => true,
+        }
+    }
+}
+
 /// One case as the player it is about sees it. Read by released games, so
 /// it refuses no field a newer bridge adds.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -123,6 +136,15 @@ impl Standing {
     /// Whether the player accepted the code of conduct as it is now.
     pub fn conduct_accepted(&self) -> bool {
         self.conduct == Some(CONDUCT_VERSION)
+    }
+
+    /// Whether a case in force keeps the player from chatting in public
+    /// rooms (`Kind::silences`).
+    pub fn silenced(&self) -> bool {
+        [&self.barred, &self.warning, &self.muted]
+            .into_iter()
+            .flatten()
+            .any(|case| case.kind.silences())
     }
 
     /// Checks what a client shows of it: every reason within

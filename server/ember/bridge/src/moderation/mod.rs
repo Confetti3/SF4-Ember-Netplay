@@ -30,6 +30,35 @@ use crate::{
     steam,
 };
 
+/// The identifiers that are the player's whose Ember ID the SQL expression
+/// `$who` gives, as `sanction_subjects` rows (kind, value): the Ember ID, the
+/// Discord account connected to it and the Steam account it proved last,
+/// lapsed or not. A new kind of identifier is one more line here.
+macro_rules! subjects_of {
+    ($who:literal) => {
+        concat!(
+            "SELECT 'ember', ",
+            $who,
+            " UNION ALL SELECT 'discord', user_id FROM discord_accounts WHERE ember_id = ",
+            $who,
+            " UNION ALL SELECT 'steam', steam_id FROM steam_accounts WHERE ember_id = ",
+            $who
+        )
+    };
+}
+
+/// Whether a sanction holds at the time the SQL expression `$now` gives, as
+/// a condition on `sanctions`.
+macro_rules! in_force {
+    ($now:literal) => {
+        concat!(
+            "lifted_at IS NULL AND (expires_at IS NULL OR expires_at > ",
+            $now,
+            ") AND (kind <> 'warning' OR acknowledged_at IS NULL)"
+        )
+    };
+}
+
 pub mod admissions;
 pub mod log;
 pub mod people;
@@ -48,24 +77,17 @@ pub fn discord_of(tx: &Transaction<'_>, ember_id: &str) -> Result<Option<String>
         .optional()?)
 }
 
-/// `mine`: the identifiers that are player `?1`'s, as `sanction_subjects`
-/// rows: its Ember ID, the Discord account connected to it and the Steam
-/// account it proved last, lapsed or not. A case lands on all of them
-/// (`open`) and every look-up of a player's cases joins through them, so a
-/// new kind of identifier is one more line here.
-const MINE: &str = "WITH mine (kind, value) AS (
-    SELECT 'ember', ?1
-    UNION ALL SELECT 'discord', user_id FROM discord_accounts WHERE ember_id = ?1
-    UNION ALL SELECT 'steam', steam_id FROM steam_accounts WHERE ember_id = ?1)";
+/// `mine`: the identifiers that are player `?1`'s (`subjects_of`). A case
+/// lands on all of them (`open`) and every look-up of one player's cases
+/// joins through them.
+const MINE: &str = concat!("WITH mine (kind, value) AS (", subjects_of!("?1"), ")");
 
 /// The sanctions held by `mine`, for a query that starts with `MINE`.
 const HELD: &str = "SELECT j.sanction_id FROM sanction_subjects j
     JOIN mine m ON m.kind = j.kind AND m.value = j.value";
 
 /// Whether a sanction holds at `?2`, as a condition on `sanctions`.
-const IN_FORCE: &str = "lifted_at IS NULL
-    AND (expires_at IS NULL OR expires_at > ?2)
-    AND (kind <> 'warning' OR acknowledged_at IS NULL)";
+const IN_FORCE: &str = in_force!("?2");
 
 /// The cases in force on `ember_id` and its accounts at `now`.
 pub fn standing(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<Standing> {
@@ -131,6 +153,15 @@ pub enum Door {
     Create,
 }
 
+/// How a player the door let through is heard in the room.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Entry {
+    Heard,
+    /// A case lets them in and silences them there (`Standing::silenced`):
+    /// the room's host is told before they arrive.
+    Silenced,
+}
+
 /// Whether a moderator's case takes effect: the door of public rooms checks
 /// players (`rooms.door`). Without that a case would be recorded and do
 /// nothing, so none is opened.
@@ -155,16 +186,16 @@ pub fn cases_follow(config: &Config) -> Option<CasesFollow> {
 /// Lets `ember_id` through `door` of public rooms, or refuses them with the
 /// reason their client explains: the code of conduct first, then, where
 /// `checks` asks for an account, one it takes (`account`), then their cases.
-/// Without `checks` everyone goes in.
+/// Without `checks` everyone goes in, and is heard: cases do nothing there.
 pub fn admit(
     tx: &Transaction<'_>,
     ember_id: &str,
     door: Door,
     checks: Option<PublicDoor>,
     now: u64,
-) -> Result<()> {
+) -> Result<Entry> {
     let Some(checks) = checks else {
-        return Ok(());
+        return Ok(Entry::Heard);
     };
     let standing = standing(tx, ember_id, now)?;
     if !standing.conduct_accepted() {
@@ -177,12 +208,17 @@ pub fn admit(
     if let Some(accounts) = checks.accounts() {
         account(tx, ember_id, accounts, now)?;
     }
+    let entry = if standing.silenced() {
+        Entry::Silenced
+    } else {
+        Entry::Heard
+    };
     let held = standing
         .barred
         .or(standing.warning)
         .or(standing.muted.filter(|_| door == Door::Create));
     match held {
-        None => Ok(()),
+        None => Ok(entry),
         Some(case) => {
             let reason = if case.kind == Kind::Warning {
                 WARNING_PENDING

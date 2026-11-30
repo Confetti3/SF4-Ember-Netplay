@@ -377,8 +377,36 @@ void TestIdleWait() {
 }
 }
 
+// The supervisor's "silenced" line: the whole set or nothing.
+void TestSilencedLine() {
+	const std::string a = "emb1_" + std::string(52, 'a'), b = "emb1_" + std::string(52, 'b');
+	const auto read = roomhost::SilencedAccounts(R"({"type":"silenced","accounts":[")" + b + R"(",")" + a + R"(",")" + b + R"("]})");
+	CHECK(read && *read == (std::set<std::string>{a, b}));
+	const auto none = roomhost::SilencedAccounts(R"({"type":"silenced","accounts":[]})");
+	CHECK(none && none->empty());
+	// The configuration line, another type, and a line that is not JSON are not it.
+	CHECK(!roomhost::SilencedAccounts(Line("")));
+	CHECK(!roomhost::SilencedAccounts(R"({"type":"status","accounts":[]})"));
+	CHECK(!roomhost::SilencedAccounts(R"({"accounts":[]})") && !roomhost::SilencedAccounts(R"({"type":7,"accounts":[]})"));
+	CHECK(!roomhost::SilencedAccounts("") && !roomhost::SilencedAccounts("silenced") && !roomhost::SilencedAccounts(R"(["silenced"])"));
+	// One bad account refuses the line, so a set is never taken in part.
+	for (const char* accounts : {R"("x")", R"({})", R"([7])", R"([""])", R"(["two words"])", R"([null])", R"(["a\nb"])"})
+		CHECK(!roomhost::SilencedAccounts(std::string(R"({"type":"silenced","accounts":)") + accounts + "}"));
+	CHECK(!roomhost::SilencedAccounts(R"({"type":"silenced"})"));
+	CHECK(!roomhost::SilencedAccounts(R"({"type":"silenced","accounts":[")" + std::string(65, 'a') + R"("]})"));
+	const auto list = [](std::size_t count) {
+		json accounts = json::array();
+		for (std::size_t i = 0; i < count; ++i) accounts.push_back("emb1_" + std::to_string(i));
+		return json{{"type", "silenced"}, {"accounts", accounts}}.dump();
+	};
+	const auto most = roomhost::SilencedAccounts(list(roomhost::MaximumSilencedAccounts));
+	CHECK(most && most->size() == roomhost::MaximumSilencedAccounts);
+	CHECK(!roomhost::SilencedAccounts(list(roomhost::MaximumSilencedAccounts + 1)));
+}
+
 int main() {
 	TestParse();
+	TestSilencedLine();
 	TestRoomFollowsTheConfiguration();
 	TestIdleWait();
 	TestReportStepsMatchTheOneStepReport();

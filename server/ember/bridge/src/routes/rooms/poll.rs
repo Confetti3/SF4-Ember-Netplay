@@ -2,7 +2,8 @@
 //! invitations, kicks and what the room host says about its room (name,
 //! capacity, lock, listing details) come in, and an open room it no longer
 //! reports is closed. A connection's rooms announce what changed on its
-//! stream.
+//! stream. Each poll ends by telling the open public rooms' hosts who is
+//! silenced (`moderated::tell_hosts`).
 use std::{
     collections::{BTreeSet, HashMap},
     sync::atomic::Ordering,
@@ -13,7 +14,7 @@ use ember_protocol::{EmberId, event::Kind, play::MAX_INVITATION, rooms::ENDED};
 use rusqlite::{Transaction, params};
 
 use super::{
-    PENDING_SECS, Room, announce, details::Details, load, supervisor::Reported,
+    PENDING_SECS, Room, announce, details::Details, load, moderated, supervisor::Reported,
     supervisor::Supervisor,
 };
 use crate::{AppState, Keys, config::Config, error::Result, skill};
@@ -21,14 +22,14 @@ use crate::{AppState, Keys, config::Config, error::Result, skill};
 /// The supervisor's `rev` of each room the bridge has applied, by room id.
 type Revs = HashMap<String, u64>;
 
-/// The revisions the last committed poll of `state` applied.
-fn applied_revs(state: &AppState) -> Revs {
-    state
-        .rooms
-        .applied
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-        .clone()
+/// What a poll keeps for the next one, under `Shared::poll`.
+#[derive(Default)]
+pub(super) struct Kept {
+    /// The supervisor's `rev` of each room as the last committed poll
+    /// applied it.
+    applied: Revs,
+    /// What each open public room's host was last told of who is silenced.
+    pub(super) told: moderated::Told,
 }
 
 /// How often the supervisor is asked which rooms are alive.
@@ -51,9 +52,8 @@ pub async fn poll(state: &AppState) {
     let Some(supervisor) = Supervisor::of(state) else {
         return;
     };
-    let one_at_a_time = state.rooms.poll.lock().await;
-    poll_locked(state, &supervisor).await;
-    drop(one_at_a_time);
+    let mut kept = state.rooms.poll.lock().await;
+    poll_locked(state, &supervisor, &mut kept).await;
 }
 
 /// The number of polls started so far; pass it to `poll_since`.
@@ -69,20 +69,23 @@ pub(super) async fn poll_since(state: &AppState, seen: u64) {
     let Some(supervisor) = Supervisor::of(state) else {
         return;
     };
-    let one_at_a_time = state.rooms.poll.lock().await;
+    let mut kept = state.rooms.poll.lock().await;
     if polls_started(state) == seen {
-        poll_locked(state, &supervisor).await;
+        poll_locked(state, &supervisor, &mut kept).await;
     }
-    drop(one_at_a_time);
 }
 
-/// The poll itself; the caller holds `state.rooms.poll`.
-async fn poll_locked(state: &AppState, supervisor: &Supervisor<'_>) {
+/// The poll itself, and then, from a supervisor that answered, what the
+/// rooms it left open are told (`moderated::tell_hosts`).
+async fn poll_locked(state: &AppState, supervisor: &Supervisor<'_>, kept: &mut Kept) {
     state.rooms.polls.fetch_add(1, Ordering::AcqRel);
-    poll_once(state, supervisor).await;
+    if poll_once(state, supervisor, &mut kept.applied).await {
+        moderated::tell_hosts(state, supervisor, &mut kept.told).await;
+    }
 }
 
-async fn poll_once(state: &AppState, supervisor: &Supervisor<'_>) {
+/// Whether the supervisor answered.
+async fn poll_once(state: &AppState, supervisor: &Supervisor<'_>, applied: &mut Revs) -> bool {
     // Only a room that was already published (its creation finished) before
     // the supervisor is asked can be judged by its answer: one published
     // since may not be in it. Rooms still being created are left to their
@@ -94,7 +97,7 @@ async fn poll_once(state: &AppState, supervisor: &Supervisor<'_>) {
             if !state.rooms.down.swap(true, Ordering::Relaxed) {
                 eprintln!("ember-bridge: the room supervisor did not answer");
             }
-            return;
+            return false;
         }
     };
     if state.rooms.down.swap(false, Ordering::Relaxed) {
@@ -102,7 +105,7 @@ async fn poll_once(state: &AppState, supervisor: &Supervisor<'_>) {
     }
     let now = state.now();
     let (keys, config) = (state.keys.clone(), state.config.clone());
-    let before = applied_revs(state);
+    let before = applied.clone();
     // A failed write changes nothing; the next poll tries again. What a
     // committed one applied is remembered, and only then.
     if let Ok(revs) = state
@@ -110,12 +113,9 @@ async fn poll_once(state: &AppState, supervisor: &Supervisor<'_>) {
         .write(move |tx| apply(tx, &keys, &config, &reported, &published, &before, now))
         .await
     {
-        *state
-            .rooms
-            .applied
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = revs;
+        *applied = revs;
     }
+    true
 }
 
 /// The ids of the open rooms whose creation has finished.

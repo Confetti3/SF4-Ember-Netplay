@@ -5,7 +5,7 @@ use ember_protocol::{
 use rusqlite::{Transaction, params};
 
 use super::{
-    Door, Moderator, accept_conduct, acknowledge, admit, carry, file, lift, open, standing,
+    Door, Entry, Moderator, accept_conduct, acknowledge, admit, carry, file, lift, open, standing,
 };
 use crate::{
     config::{Accounts, PublicDoor},
@@ -14,14 +14,14 @@ use crate::{
 };
 
 /// Account number 1's Steam ID, and number 2's.
-const STEAM: &str = "76561197960265729";
+pub(super) const STEAM: &str = "76561197960265729";
 const OTHER_STEAM: &str = "76561197960265730";
 
 const DAY: u64 = 24 * 3600;
 
 /// `ember_id` proved Steam account `steam_id`, until `expires_at`, as
 /// `steam::prove` keeps it once the ticket is checked.
-fn prove_steam(tx: &Transaction<'_>, ember_id: &str, steam_id: &str, expires_at: u64) {
+pub(super) fn prove_steam(tx: &Transaction<'_>, ember_id: &str, steam_id: &str, expires_at: u64) {
     tx.execute(
         "INSERT INTO steam_accounts (ember_id, steam_id, app, proven_at, expires_at)
          VALUES (?1, ?2, 45760, ?3, ?4)
@@ -212,8 +212,8 @@ async fn only_the_current_code_of_conduct_is_accepted() {
 
 /// The door asks for the code of conduct, then a Discord account old
 /// enough where the bridge connects Discord, then reads the cases: a mute
-/// keeps a player from opening a room but not from joining one. A door that
-/// checks nothing lets everyone in.
+/// keeps a player from opening a room but not from joining one, where they
+/// are silenced. A door that checks nothing lets everyone in, and heard.
 #[tokio::test]
 async fn the_door_asks_in_order() {
     with_db(|tx| {
@@ -237,9 +237,11 @@ async fn the_door_asks_in_order() {
         assert_eq!(reason(too_new), "discord_too_new");
         tx.execute("DELETE FROM discord_accounts", [])?;
         link(tx, "first", OLD_DISCORD);
-        admit(tx, "first", Door::Create, week, NOW)?;
+        assert_eq!(admit(tx, "first", Door::Create, week, NOW)?, Entry::Heard);
+        assert_eq!(admit(tx, "first", Door::Join, week, NOW)?, Entry::Heard);
         let mute = opened(tx, Kind::Mute, "first", Some(DAY));
-        admit(tx, "first", Door::Join, week, NOW)?;
+        assert_eq!(admit(tx, "first", Door::Join, week, NOW)?, Entry::Silenced);
+        assert_eq!(admit(tx, "first", Door::Join, None, NOW)?, Entry::Heard);
         let muted = admit(tx, "first", Door::Create, week, NOW).unwrap_err();
         assert_eq!(muted.details["case"], mute);
         assert_eq!(muted.details["until"], NOW + DAY);
@@ -369,7 +371,7 @@ async fn each_door_takes_its_own_accounts() {
             let door = Some(PublicDoor::taking(accounts));
             for ((ember_id, _, _), answer) in players.iter().zip(answers) {
                 let answered = match admit(tx, ember_id, Door::Join, door, NOW) {
-                    Ok(()) => String::new(),
+                    Ok(_) => String::new(),
                     Err(refused) => reason(refused),
                 };
                 assert_eq!(answered, answer, "{ember_id} at {door:?}");

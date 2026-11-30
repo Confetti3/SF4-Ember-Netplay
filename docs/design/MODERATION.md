@@ -15,11 +15,11 @@ Moderators are members holding one of the Discord roles in bridge config `discor
 | Kind | What it does | Length |
 |---|---|---|
 | Warning | shown to the player; must be acknowledged before the next public room ticket | none; ends when acknowledged |
-| Mute | can still join and play; cannot create public rooms. Chat is not muted and the Ember name is still shown (phase 2) | one minute to one year |
+| Mute | can still join and play; cannot chat in public rooms ("In the room") or create one. The Ember name is still shown | one minute to one year |
 | Timeout | cannot join or create public rooms until it ends | one minute to one year |
 | Ban | cannot join or create public rooms | one minute to one year, or permanent until lifted |
 
-A case keeps its player out at the door only: a player already seated keeps their seat, and a room they created stays open until a moderator closes it (the player's file names that room). Moderators can lift a case; the bridge reports whether each case is in force. A lifted case is not put back (open a new one), and lifting it again is refused with `already_lifted`, who lifted it and when. Opening a case takes an `Idempotency-Key`, so a repeated request opens it once; a case may name the room it happened in, by its 32-hex room ID, which must be a room the bridge has.
+A timeout or ban keeps its player out at the door only: a player already seated keeps their seat, silenced ("In the room"), and a room they created stays open until a moderator closes it (the player's file names that room). Moderators can lift a case; the bridge reports whether each case is in force. A lifted case is not put back (open a new one), and lifting it again is refused with `already_lifted`, who lifted it and when. Opening a case takes an `Idempotency-Key`, so a repeated request opens it once; a case may name the room it happened in, by its 32-hex room ID, which must be a room the bridge has.
 
 ## The door
 
@@ -54,7 +54,7 @@ No spam or advertising, and do not pretend to be another player or a moderator.
 Ember's moderators act on what they see and what players report. Depending on what happened:
 
 - Warning: you read it and acknowledge it before your next public room.
-- Mute: you can still play, but you cannot chat or create rooms, and others see your Steam name.
+- Mute: you can still play, but you cannot chat or create rooms.
 - Timeout: no public rooms for a while.
 - Ban: no public rooms.
 
@@ -68,7 +68,7 @@ Accept the code of conduct and continue. You are asked again only when it change
 
 Public rooms stay closed until you accept. Private rooms are not affected.
 
-The text above is the game's own (`conduct.*` strings) and changes with it. It says what a mute will do once the room host enforces it (phase 2): today a mute only blocks creating rooms, as the Sanctions table says. Players report each other from a room's member page ("Client", "Who was in a room, finding a player, reports").
+The text above is the game's own (`conduct.*` strings) and changes with it. Players report each other from a room's member page ("Client", "Who was in a room, finding a player, reports").
 
 ## Moderator desk
 
@@ -94,10 +94,20 @@ The bridge records each ticket it issues for a public room (`room_admissions`: r
 
 Reading these needs a moderator, as every other moderation read; setting reports aside is a change like any other.
 
+## In the room
+
+A mute holds where the chat is taken: in the room host. The bridge decides who is silenced and the room host only obeys, so no room's own state, and no client, has a say.
+
+- **Who.** A player is silenced while a mute, timeout or ban is in force on them (`Standing::silenced`). The last two matter for a player who was seated when the case was opened: the door keeps them out of their next room, and until they leave this one they say nothing in it. A warning silences nobody.
+- **What.** A silenced account's chat lines, quick lines among them, and its "is typing" are refused (`room::IsSpeech`). The player's game shows the refusal `room.reject.silenced`; a refused "is typing" shows nothing. Everything else of theirs goes on: they queue, play, watch and leave as before. Nobody else is told.
+- **How the room hears.** After each poll of the supervisor (every 5 s) the bridge works out, for each public room open now, which of the players it admitted are silenced (`moderation::admissions::silenced`: one statement over the open rooms' admissions and the cases in force on any identifier of each player, at most 128 a room) and sends the whole set to the supervisor when it differs from the set that room's host was last told (`routes::rooms::moderated::tell_hosts`). The supervisor writes it to the room host's stdin (`PUT /rooms/{room_id}/silenced`, PUBLIC_ROOMS.md), and the room host's server refuses those accounts from its next tick (`SessionServer::SetSilencedAccounts`, checked before the room model sees the action). One message covers a case opened, lifted or run out. A ticket for a player who is silenced tells the room's host before the ticket is answered, so they never arrive unsilenced.
+- **What it rests on.** The set is by Ember ID, as the ticket admitted the connection. It is the server's, outside the room's replicated state and its checkpoints, so a recovery keeps it. A room is told once when the bridge first sees it, with nobody silenced if so, which clears whatever an earlier bridge had told its host. A supervisor that does not answer is told at the next poll; one from before the route answers 404 and is not asked again for that set; a room host from before the line ignores it, and its room is as it was before: a mute there only keeps the player from creating rooms.
+- **Not done.** A silenced player's Ember name is still shown as they set it, and a timeout or ban does not take a seated player out of the room.
+
 ## Phases
 
 1. Door, cases, desk, conduct (this change)
-2. Enforcement inside the room host (mute applied where chat is accepted, forced Steam name, a barred player removed from the rooms they are in)
+2. Enforcement inside the room host: a silenced player's chat is refused where it is accepted ("In the room"): built. Still to do: a forced Steam name, and a barred player removed from the rooms they are in
 3. Steam proof, from the game's own Steam ticket (STEAM_PROOF.md): built
 4. In-game moderator tools and a Discord mod log
 5. Device signals

@@ -19,7 +19,7 @@ No spam or advertising, and do not pretend to be another player or a moderator.
 Ember's moderators act on what they see and what players report. Depending on what happened:
 
 - **Warning:** you read it and acknowledge it before your next public room.
-- **Mute:** you can still play, but you cannot chat or create rooms, and others see your Steam name instead of your Ember name.
+- **Mute:** you can still play, but you cannot chat or create rooms.
 - **Timeout:** no public rooms for a while.
 - **Ban:** no public rooms.
 
