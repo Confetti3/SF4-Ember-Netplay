@@ -18,6 +18,7 @@
 #include "../common/ReplaySlots.hxx"
 #include "../common/ReplayFileSafety.hxx"
 #include "../common/ReplayProvenance.hxx"
+#include "../common/SteamId.hxx"
 
 namespace sf4e { namespace platform { namespace replays {
 
@@ -30,10 +31,11 @@ constexpr int kFirstMatchSlot = 280, kLastMatchSlot = replayslots::kSlots - 1;
 // PC, and the folder the replays are copied to (%APPDATA%\sf4e\replays).
 // archive is empty when Windows has no settings folder for this user, saves
 // when there is no Steam path or no settings folder.
-// active is the one of saves that belongs to the account signed in to the
-// running Steam client (its ActiveUser, or under Proton the client's
-// MostRecent login), empty when Steam is not running or that account has no
-// saves here. outbox holds replays on their way into the
+// active is the one of saves that belongs to the game's own account once
+// SetGameAccount told it; before that, and in the launcher, the account
+// signed in to the running Steam client (its ActiveUser, or under Proton the
+// client's signed-in login from loginusers.vdf). It is empty when that
+// account is unknown or has no saves here. outbox holds replays on their way into the
 // archive (%LOCALAPPDATA%, so a failing archive folder does not stop it),
 // empty when Windows has no local settings folder.
 struct Folders {
@@ -41,6 +43,11 @@ struct Folders {
 	std::filesystem::path archive, active, outbox;
 };
 Folders FindFolders();
+// The account the game itself runs as, told by the game thread once the
+// game's Steam answers; an account never changes while the game runs. From
+// then on it alone names active. GameAccountKnown says whether it was told.
+void SetGameAccount(const SteamId& account);
+bool GameAccountKnown();
 
 // Copies every match replay not yet in the archive, one file each, named by
 // its save time (UTC) and CRC (ReplayArchivePass.hxx). The archive holds a

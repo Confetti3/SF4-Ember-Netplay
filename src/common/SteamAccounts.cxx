@@ -4,17 +4,15 @@
 #include <cwctype>
 #include <fstream>
 #include <iterator>
+#include <optional>
 
+#include "SteamId.hxx"
 #include "SteamKeyValues.hxx"
 
 namespace fs = std::filesystem;
 
 namespace sf4e { namespace steam {
 namespace {
-
-// SteamID64 of account 0 of the public universe; a user's folder name is the
-// 64-bit id less this.
-constexpr std::uint64_t kAccountBase = 76561197960265728ULL;
 
 bool SameFolder(const fs::path& a, const fs::path& b) {
 	std::wstring x = a.wstring(), y = b.wstring();
@@ -44,6 +42,52 @@ std::string ReadText(const fs::path& path) {
 	return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
 }
 
+// One user block of loginusers.vdf. account is 0 when the block's name is not
+// a SteamID64 inside the 32-bit account range; timestamp is 0 when missing.
+struct LoginUser {
+	std::uint32_t account = 0;
+	bool mostRecent = false;
+	std::uint64_t timestamp = 0;
+};
+
+bool Digits(const std::string& s, std::size_t most) {
+	return !s.empty() && s.size() <= most && s.find_first_not_of("0123456789") == std::string::npos;
+}
+
+// "users" { "<SteamID64>" { ... "MostRecent" "1" ... "timestamp" "<unix>" ... } ... }
+// Every user block, or none when the text is not one the file's format allows
+// or is cut off.
+std::optional<std::vector<LoginUser>> LoginUsers(const std::string& vdf) {
+	std::vector<Token> t;
+	if (!Tokenize(vdf, t) || t.size() < 2 || t[0].kind != Token::Text || t[0].text != "users" || t[1].kind != Token::Open) return std::nullopt;
+	std::vector<LoginUser> users;
+	std::size_t i = 2;
+	for (int depth = 1; depth > 0;) {
+		if (i >= t.size()) return std::nullopt;
+		if (t[i].kind == Token::Close) { --depth; ++i; continue; }
+		if (t[i].kind != Token::Text || i + 1 >= t.size()) return std::nullopt;
+		const std::string& key = t[i].text;
+		const Token& value = t[i + 1];
+		i += 2;
+		if (value.kind == Token::Open) {
+			if (++depth == 2) {
+				LoginUser user;
+				SteamId id;
+				if (SteamId::Parse(key, id)) user.account = id.AccountNumber();
+				users.push_back(user);
+			}
+		} else if (value.kind != Token::Text) {
+			return std::nullopt;
+		} else if (depth == 2 && key == "MostRecent") {
+			users.back().mostRecent = value.text == "1";
+		} else if (depth == 2 && key == "timestamp" && Digits(value.text, 19)) {
+			users.back().timestamp = std::stoull(value.text);
+		}
+	}
+	if (i != t.size()) return std::nullopt;
+	return users;
+}
+
 } // namespace
 
 std::vector<fs::path> ClientFolders(const std::wstring& registryPath, const std::wstring& launchingClientPath) {
@@ -58,33 +102,23 @@ std::vector<fs::path> ClientFolders(const std::wstring& registryPath, const std:
 	return folders;
 }
 
-std::uint32_t MostRecentAccount(const std::string& loginUsersVdf) {
-	// "users" { "<SteamID64>" { ... "MostRecent" "1" ... } ... }
-	std::vector<Token> t;
-	if (!Tokenize(loginUsersVdf, t) || t.size() < 2 || t[0].kind != Token::Text || t[0].text != "users" || t[1].kind != Token::Open) return 0;
-	std::string user;
-	int depth = 1;
-	for (std::size_t i = 2; i < t.size() && depth > 0;) {
-		if (t[i].kind == Token::Close) { --depth; ++i; continue; }
-		if (t[i].kind != Token::Text || i + 1 >= t.size()) return 0;
-		const std::string& key = t[i].text;
-		const Token& value = t[i + 1];
-		i += 2;
-		if (value.kind == Token::Open) {
-			if (depth == 1) user = key;
-			++depth;
-		} else if (value.kind == Token::Text && depth == 2 && key == "MostRecent" && value.text == "1") {
-			// Digits only, and inside the 32-bit account range.
-			if (user.empty() || user.size() > 19 || user.find_first_not_of("0123456789") != std::string::npos) return 0;
-			const std::uint64_t id = std::stoull(user);
-			if (id <= kAccountBase || id - kAccountBase > 0xFFFFFFFFULL) return 0;
-			return static_cast<std::uint32_t>(id - kAccountBase);
-		} else if (value.kind != Token::Text) return 0;
+std::uint32_t SignedInAccount(const std::string& loginUsersVdf) {
+	const auto users = LoginUsers(loginUsersVdf);
+	if (!users) return 0;
+	for (const auto& user : *users) if (user.mostRecent) return user.account;
+	// Newer clients mark no one MostRecent: the last sign-in recorded is taken
+	// as the one signed in now. Two stamped alike name no one.
+	const LoginUser* newest = nullptr;
+	bool tied = false;
+	for (const auto& user : *users) {
+		if (!user.timestamp) continue;
+		if (newest && user.timestamp == newest->timestamp) tied = true;
+		else if (!newest || user.timestamp > newest->timestamp) { newest = &user; tied = false; }
 	}
-	return 0;
+	return newest && !tied ? newest->account : 0;
 }
 
-AccountSaves SaveFolders(const std::vector<fs::path>& clients, std::uint32_t registryActive, bool launched) {
+AccountSaves SaveFolders(const std::vector<fs::path>& clients, std::uint32_t gameAccount, std::uint32_t registryActive, bool launched) {
 	AccountSaves found;
 	for (const auto& client : clients) {
 		const fs::path userdata = client / L"userdata";
@@ -102,8 +136,11 @@ AccountSaves SaveFolders(const std::vector<fs::path>& clients, std::uint32_t reg
 			const fs::path saves = SavesIn(userdata / std::to_wstring(account));
 			return std::find(found.saves.begin(), found.saves.end(), saves) != found.saves.end() ? saves : fs::path();
 		};
-		found.active = has(registryActive);
-		if (found.active.empty() && launched) found.active = has(MostRecentAccount(ReadText(client / L"config" / L"loginusers.vdf")));
+		if (gameAccount) found.active = has(gameAccount);
+		else {
+			found.active = has(registryActive);
+			if (found.active.empty() && launched) found.active = has(SignedInAccount(ReadText(client / L"config" / L"loginusers.vdf")));
+		}
 		break;
 	}
 	return found;
