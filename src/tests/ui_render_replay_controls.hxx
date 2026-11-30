@@ -123,6 +123,10 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         const auto* left=FindWindow("Replay inputs 1");const auto* right=FindWindow("Replay inputs 2");
         Require(left->Pos.x+left->Size.x<right->Pos.x,"Input lanes meet");
         Require(left->Pos.y+left->Size.y<FindWindow("Replay strip")->Pos.y,"Input lanes reach the strip");
+        // Under the game's life bars (bottom edge y 117 of its 720p HUD) and inside its HUD, on any screen shape.
+        const auto* vp=ImGui::GetMainViewport();const auto game=sf4e::ui::GameHudFrameOf(vp->Pos,vp->Size);
+        Require(left->Pos.y>=game.y0+117*game.sy-1&&right->Pos.y>=game.y0+117*game.sy-1,"Input lanes reach the game's life bars");
+        Require(left->Pos.x>=game.x0+24*game.sx-1&&right->Pos.x+right->Size.x<=game.x0+1256*game.sx+1,"Input lanes left the game's HUD");
     }
     replay.paused=true;replay.pad=true;draw("replay-lanes-paused-pad");
     // At 1x, faded out: no strip, while the lanes stay.
