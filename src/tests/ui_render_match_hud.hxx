@@ -17,6 +17,8 @@ float MatchHudMinimumPanelScale(float h);
 bool MatchBoxesOverlap(const sf4e::ui::MatchStripBox& a,const sf4e::ui::MatchStripBox& b);
 // Whether the panel or the state line of `bounds` overlaps `box`.
 bool MatchHudTouchesBox(const sf4e::ui::MatchStripBounds& bounds,const sf4e::ui::MatchStripBox& box);
+// The game's HUD on a window w by h, as the match HUD places itself on it.
+inline sf4e::ui::GameHudFrame GameHudOn(float w,float h){return sf4e::ui::GameHudFrameOf(ImVec2(0,0),ImVec2(w,h));}
 // Top center on screens of several shapes (geometry only): centred, under the top of the game image
 // and over the K.O. sign, the state line below the timer, three sizes, the Ember strip and the split
 // panel shrinking to the band or falling back to Bottom center, and the name offset.
@@ -25,9 +27,14 @@ void CheckMatchHudTopCenter();
 // plate grows by its mark and keeps to the PLAYER label and short of the streak text; no mark
 // leaves a plate as it was; the strip's panel does not move.
 void CheckMatchHudBadges();
+// Each name plate covers the game's own PLAYER 1 label as measured in the game, at 16:9 and on
+// 21:9, 16:10 and 4:3 screens, where the game stretches its HUD.
+void CheckMatchHudOnGameLabels();
+// The export caption's line centred over the timer and Ember's mark in the bottom right corner, on any screen shape.
+void CheckExportCaptionMarks();
 // One drawn frame of the HUD, in a window of w by h: it never takes input, the Ember
 // strip stays inside the safe band and on its anchored half, and the split layout keeps
-// its name labels inside the 16:9 game image where the game's own HUD leaves room.
+// its name labels inside the game's HUD (GameHudFrameOf) where the game's own HUD leaves room.
 void CheckMatchHudFrame(const sf4e::ui::MatchStripView& matchStrip,int w,int h);
 // Whether the capture filter (--match-shots-only) keeps this shot at this window size and scale.
 bool MatchHudShotCaptured(const char* shot,int w,int h,float dpi);
@@ -175,7 +182,7 @@ void ShootMatchHud(sf4e::ui::MatchStripView& matchStrip,const Draw& draw,const R
     // panel stays above plates moved all the way up, on short screens too.
     matchStrip.spectator=false;matchStrip.score.clear();matchStrip.spectators=0;matchStrip.size=1;
     const auto unmoved=MatchStripGeometry(matchStrip);
-    const float shiftScale=(std::min)(ImGui::GetMainViewport()->Size.y/720.f,ImGui::GetMainViewport()->Size.x/1280.f);
+    const float shiftScale=GameHudOn(ImGui::GetMainViewport()->Size.x,ImGui::GetMainViewport()->Size.y).sy;
     for(const int offset:{-60,-20,60}){
         matchStrip.nameOffset=offset;
         for(const int anchor:{0,3,4}){
@@ -184,7 +191,7 @@ void ShootMatchHud(sf4e::ui::MatchStripView& matchStrip,const Draw& draw,const R
             // A top panel goes below when the band above the moved names gives less than half
             // its usual scale: the Large panel and state line over y 0..(70+offset) of the game image.
             const auto view=ImGui::GetMainViewport()->Size;
-            const float band=(view.y-720*shiftScale)*.5f+(70+offset)*shiftScale;
+            const float band=GameHudOn(view.x,view.y).y0+(70+offset)*shiftScale;
             Require(moved.panelBelow==(anchor>=3&&band/((34+24+4)*1.25f)<.5f*(std::max)(.8f,view.y/1080.f)),
                 "Match HUD placed a top panel on the wrong edge for the name offset");
             // On a 16:9 screen, all the way up leaves no readable room above the names; part way up still does.
@@ -193,7 +200,7 @@ void ShootMatchHud(sf4e::ui::MatchStripView& matchStrip,const Draw& draw,const R
             for(int side=0;side<2;++side)
                 Require(std::abs(moved.names[side].y0-unmoved.names[side].y0-offset*shiftScale)<=1&&
                     moved.names[side].x0==unmoved.names[side].x0&&moved.names[side].x1==unmoved.names[side].x1&&
-                    moved.names[side].y1-moved.names[side].y0==unmoved.names[side].y1-unmoved.names[side].y0,"Match HUD name offset does not move the plates by itself");
+                    std::abs((moved.names[side].y1-moved.names[side].y0)-(unmoved.names[side].y1-unmoved.names[side].y0))<=.01f,"Match HUD name offset does not move the plates by itself");
             for(const auto& screen:shortScreens){
                 const auto bounds=MatchStripGeometry(matchStrip,ImVec2(0,0),screen);
                 for(const auto& name:bounds.names)Require(!MatchHudTouchesBox(bounds,name),"Match HUD telemetry covers a moved name plate on a short screen");
@@ -219,6 +226,8 @@ void ShootMatchHud(sf4e::ui::MatchStripView& matchStrip,const Draw& draw,const R
     matchStrip.nameOffset=0;matchStrip.anchor=0;
     CheckMatchHudTopCenter();
     CheckMatchHudBadges();
+    CheckMatchHudOnGameLabels();
+    CheckExportCaptionMarks();
     matchStrip.layout=0;matchStrip.spectator=false;matchStrip.size=0;
 }
 }

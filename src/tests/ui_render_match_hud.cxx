@@ -13,7 +13,7 @@ bool MatchHudTouchesBox(const sf4e::ui::MatchStripBounds& bounds,const sf4e::ui:
 // Top center: centred, ending above the K.O. sign (y 38 of the 720p frame, moved by the name offset),
 // its state line apart from it and below the timer and the round markers (from y 160).
 static void CheckTopCenterBounds(const sf4e::ui::MatchStripView& view,const sf4e::ui::MatchStripBounds& bounds,float w,float h){
-    const float gs=(std::min)(h/720.f,w/1280.f),gy0=(h-720*gs)*.5f;
+    const auto game=GameHudOn(w,h);const float gs=game.sy,gy0=game.y0;
     Require(std::abs((bounds.panel.x0+bounds.panel.x1)*.5f-w*.5f)<=1,"Match HUD at Top center is not centred");
     Require(bounds.panel.y0>=gy0&&bounds.panel.y1<=gy0+(38+view.nameOffset)*gs+.01f,"Match HUD at Top center reaches the K.O. sign");
     if(!bounds.state.valid)return;
@@ -41,10 +41,11 @@ void CheckMatchHudFrame(const sf4e::ui::MatchStripView& matchStrip,int w,int h){
         }
         return;
     }
-    // Split layout: name plates are checked against the 16:9 game image,
+    // Split layout: name plates are checked against the game's HUD on the window,
     // the telemetry panel keeps the strip's safe band and anchored half.
     Require(bounds.names[0].valid&&bounds.names[1].valid,"Split match HUD reported no name plates");
-    const float gs=(std::min)(h/720.f,w/1280.f),gameW=1280*gs,gx0=(w-gameW)*.5f,gy0=(h-720*gs)*.5f;
+    const auto game=GameHudOn(static_cast<float>(w),static_cast<float>(h));
+    const float sx=game.sx,sy=game.sy,gameW=1280*sx,gx0=game.x0,gy0=game.y0;
     const auto inside=[](const MatchStripBox& r,const ImVec2& p){return r.valid&&p.x>=r.x0-2&&p.x<=r.x1+2&&p.y>=r.y0-2&&p.y<=r.y1+2;};
     for(const auto& vertex:list->VtxBuffer)
         Require(inside(bounds.panel,vertex.pos)||inside(bounds.state,vertex.pos)||inside(bounds.names[0],vertex.pos)||inside(bounds.names[1],vertex.pos),
@@ -54,18 +55,18 @@ void CheckMatchHudFrame(const sf4e::ui::MatchStripView& matchStrip,int w,int h){
         Require(name.x1-name.x0<=.35f*gameW+1,"Match HUD name plate too wide for the game");
         // The game's label row above the life bars (top edge y 98): y 74..95, covering the label's y 76..93,
         // moved by the player's name offset for a game whose HUD position was changed.
-        const float y0=gy0+(74+matchStrip.nameOffset)*gs;
-        Require(std::abs(name.y0-y0)<=1&&std::abs(name.y1-(y0+21*gs))<=1,"Match HUD name plate does not fill y 74..95 of the game frame, moved by the name offset");
+        const float y0=gy0+(74+matchStrip.nameOffset)*sy;
+        Require(std::abs(name.y0-y0)<=1&&std::abs(name.y1-(y0+21*sy))<=1,"Match HUD name plate does not fill y 74..95 of the game frame, moved by the name offset");
     }
     Require(bounds.names[0].x1<bounds.names[1].x0,"Match HUD names meet");
     // The telemetry panel and its state line, at any anchor, never sit on a name plate.
     for(const auto& name:bounds.names)Require(!MatchHudTouchesBox(bounds,name),"Match HUD telemetry covers a name plate");
     // P1 from x 146 and P2 to x 1134, each covering its PLAYER label (x 151..248 and 1030..1130) and
     // stopping short of the "N WINS" streak text and the timer (to x 420 and from x 860).
-    Require(std::abs(bounds.names[0].x0-(gx0+146*gs))<=1&&std::abs(bounds.names[1].x1-(gx0+1134*gs))<=1,
+    Require(std::abs(bounds.names[0].x0-(gx0+146*sx))<=1&&std::abs(bounds.names[1].x1-(gx0+1134*sx))<=1,
         "Match HUD names are not anchored over the PLAYER labels");
-    Require(bounds.names[0].x1>=gx0+252*gs-1&&bounds.names[1].x0<=gx0+1028*gs+1,"Match HUD name plate leaves part of a PLAYER label showing");
-    Require(bounds.names[0].x1<=gx0+420*gs+1&&bounds.names[1].x0>=gx0+860*gs-1,"Match HUD name plate reaches the streak text or the timer");
+    Require(bounds.names[0].x1>=gx0+252*sx-1&&bounds.names[1].x0<=gx0+1028*sx+1,"Match HUD name plate leaves part of a PLAYER label showing");
+    Require(bounds.names[0].x1<=gx0+420*sx+1&&bounds.names[1].x0>=gx0+860*sx-1,"Match HUD name plate reaches the streak text or the timer");
     Require(bounds.panel.x0>=w*.1f-2&&bounds.panel.x1<=w*.9f+2&&bounds.panel.y0>=0&&bounds.panel.y1<=h,
         "Match HUD telemetry escaped safe viewport bounds");
     Require(top?bounds.panel.y1<=h*.5f:bounds.panel.y0>=h*.5f,"Match HUD telemetry left its anchored edge");
@@ -76,8 +77,7 @@ void CheckMatchHudTopCenter(){
     // 720p units: the band over the K.O. sign is y 0..38 less a gap of 3; a panel is 34 (split) or 62 (strip) tall at Standard.
     const float windows[][2]={{1280,720},{1920,1080},{1024,768},{2560,1440}};
     const auto fitOf=[](const MatchStripView& view,float w,float h){
-        const float gs=(std::min)(h/720.f,w/1280.f);
-        return (38+view.nameOffset-3)*gs/((view.layout==1?34.f:62.f)*1.25f);
+        return (38+view.nameOffset-3)*GameHudOn(w,h).sy/((view.layout==1?34.f:62.f)*1.25f);
     };
     const auto geometry=[](const MatchStripView& view,const float (&window)[2]){return MatchStripGeometry(view,ImVec2(0,0),ImVec2(window[0],window[1]));};
     for(const int layout:{0,1})for(const auto& window:windows)for(const int offset:{0,20}){
@@ -119,7 +119,7 @@ void CheckMatchHudTopCenter(){
         if(size==2)Require(std::abs((b.panel.y1-b.panel.y0)-52.5f)<.01f&&std::abs(b.panel.y0-4.5f)<.01f,"Match HUD Large strip does not fill the band at Top center on 1080p");
     }
     // A taller band (names moved down) grows the panel; one moved up shrinks it, and past half the usual scale it goes to Bottom center.
-    const float p4x3[2]={1024,768};
+    const float p4x3[2]={640,480}; // a short band: the game stretches 4:3 to 720 units across 480 pixels
     split.size=strip.size=1;
     auto lowered=split;lowered.nameOffset=20;
     const auto level=geometry(split,p4x3),deeper=geometry(lowered,p4x3);
@@ -137,12 +137,45 @@ void CheckMatchHudTopCenter(){
     Require(std::string(MatchStripAnchorName(sf4e::netplay::MaxMatchHudAnchor))==sf4e::loc::T("hud_position.top_center")&&
         std::string(MatchStripAnchorName(99))==sf4e::loc::T("hud_position.top_center"),"Top center has no name");
 }
+// Each name plate covers the game's own PLAYER 1 label, as measured in the game (Default name
+// height, Aspect AUTO, test PC 2026-11-30): at 16:9, on 21:9 and on the taller 16:10 and 4:3
+// windows, where the game stretches its HUD and the plates once sat beside the label, on the
+// life bar or on the fighter's name.
+void CheckMatchHudOnGameLabels(){
+    using namespace sf4e::ui;
+    struct Measured{float w,h,x0,x1,y0,y1;};
+    const Measured labels[]={{1280,720,151,248,76,93},{2560,1080,304,491,118,136},{1280,800,152,245,88,101},{1024,768,121,196,82,91},{640,480,76,122,50,57}};
+    for(const auto& m:labels){
+        MatchStripView view;view.layout=1;view.names[0]="Player One";view.names[1]="Player Two";
+        const auto plate=MatchStripGeometry(view,ImVec2(0,0),ImVec2(m.w,m.h)).names[0];
+        Require(plate.valid&&plate.x0<=m.x0+1&&plate.x1>=m.x1-1&&plate.y0<=m.y0+1&&plate.y1>=m.y1-1,
+            ("Match HUD name plate does not cover the game's PLAYER 1 label at "+std::to_string(static_cast<int>(m.w))+"x"+std::to_string(static_cast<int>(m.h))).c_str());
+    }
+}
+// The export caption's line sits centred over the timer at y 10 of the game's HUD, and Ember's
+// mark in its bottom right corner, below the gauges (which end at y 672), on any screen shape.
+void CheckExportCaptionMarks(){
+    using namespace sf4e::ui;
+    const float windows[][2]={{1280,720},{1920,1080},{3440,1440},{1280,800},{1024,768}};
+    for(const auto& window:windows){
+        const auto game=GameHudOn(window[0],window[1]);
+        ExportCaptionView video;video.line="Grand Final";video.mark=true;
+        const auto parts=ExportCaptionMarks(video,ImVec2(0,0),ImVec2(window[0],window[1]));
+        Require(parts.line.valid&&std::abs((parts.line.x0+parts.line.x1)*.5f-window[0]*.5f)<=1&&std::abs(parts.line.y0-10*game.sy)<=.5f,
+            "The export caption's line is not centred over the timer");
+        Require(parts.mark.valid&&std::abs(parts.mark.x1-(window[0]-8*game.scale))<=.5f&&parts.mark.y0>=672*game.sy&&parts.mark.y1<=window[1],
+            "Ember's mark is not in the bottom right corner below the gauges");
+        video.line.clear();video.mark=false;
+        const auto none=ExportCaptionMarks(video,ImVec2(0,0),ImVec2(window[0],window[1]));
+        Require(!none.line.valid&&!none.mark.valid,"The export caption placed a line or mark it does not show");
+    }
+}
 void CheckMatchHudBadges(){
     using namespace sf4e::ui;
     const float windows[][2]={{1280,720},{1920,1080},{3440,1440}};
     for(const auto& window:windows){
         const ImVec2 size(window[0],window[1]);
-        const float gs=(std::min)(window[1]/720.f,window[0]/1280.f),gx0=(window[0]-1280*gs)*.5f;
+        const auto game=GameHudOn(window[0],window[1]);const float gs=game.sx,gx0=game.x0;
         for(const char* name:{"P1","A name long enough to be cut short"}){
             MatchStripView plain;plain.names[0]=plain.names[1]=name;plain.layout=1;
             MatchStripView marked=plain;marked.badges[0]=marked.badges[1]=sf4e::SkillBadge::Placing();
