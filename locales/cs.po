@@ -837,6 +837,9 @@ msgstr "Záznamy"
 msgid "home.replays_detail"
 msgstr "Tvé uložené zápasy. Přehraj je, přidej do hry nebo si přečti jejich vstupy."
 
+msgid "home.music"
+msgstr "Hudba"
+
 msgid "replays.title"
 msgstr "Záznamy"
 
@@ -1013,6 +1016,12 @@ msgstr "Teď přehraje první hru. Až skončí, další přehraje Další hra s
 
 msgid "replays.pick_game"
 msgstr "Vybrat hru"
+
+msgid "replays.watch_from"
+msgstr "Přehrát odsud"
+
+msgid "replays.watch_from_detail"
+msgstr "Teď přehraje tuto hru. Až skončí, další přehraje Další hra setu nahoře v Záznamech."
 
 msgid "replays.pick_game_detail"
 msgstr "Vypíše hry setu v pořadí, v jakém se hrály."
@@ -2127,11 +2136,197 @@ msgstr "Vyzkoušet ohlášení"
 msgid "settings.ready_sound_test_detail"
 msgstr "Jednou přehraje ohlášení v této hlasitosti."
 
-msgid "settings.lobby_music"
-msgstr "Nekonečná hudba v lobby"
+msgid "music.title"
+msgstr "Hudba"
 
-msgid "settings.lobby_music_detail"
-msgstr "Hlavní menu místo své hudby hraje hudbu náhodné scény nebo postavy, po každém zápase jinou. Změna platí od příštího zápasu."
+msgid "music.close"
+msgstr "Zavřít hudební přehrávač"
+
+msgid "music.settings"
+msgstr "Nastavení hudby"
+
+msgid "music.settings.detail"
+msgstr "Hudba nabídky a zápasu, Knihovna, Můj mix a hudební složka."
+
+msgid "music.now_playing"
+msgstr "Právě hraje"
+
+msgid "music.game_track"
+msgstr "Vlastní hudba hry"
+
+msgid "music.fighter_theme"
+msgstr "Motiv: {0}"
+
+msgid "music.now_playing.menu"
+msgstr "V nabídkách a v místnostech, jen na tomto PC."
+
+msgid "music.now_playing.battle"
+msgstr "V tomto souboji, jen na tomto PC."
+
+msgid "music.now_playing.elsewhere"
+msgstr "Skladba nabídek: hraje, když hlavní nabídka znovu spustí svou hudbu."
+
+msgid "music.previous"
+msgstr "Předchozí skladba"
+
+msgid "music.next"
+msgstr "Další skladba"
+
+msgid "music.previous_short"
+msgstr "Předchozí"
+
+msgid "music.next_short"
+msgstr "Další"
+
+msgid "music.step.menu"
+msgstr "Změní hudbu nabídky hned. Po dalším zápase volba Hudba nabídky vybere znovu."
+
+msgid "music.step.battle"
+msgstr "Vybere skladbu dalšího souboje. Hudba tohoto souboje zůstane."
+
+msgid "music.step.live"
+msgstr "Změní hudbu tohoto souboje hned."
+
+msgid "music.pause"
+msgstr "Pozastavit"
+
+msgid "music.resume"
+msgstr "Pokračovat"
+
+msgid "music.pause.detail"
+msgstr "Pozastaví hudbu tam, kde je. Nové kolo nebo nová obrazovka ji může znovu spustit."
+
+msgid "music.up_next"
+msgstr "Další na řadě"
+
+msgid "music.up_next.detail"
+msgstr "Další souboj nejprve zahraje tuto skladbu."
+
+msgid "music.volume"
+msgstr "Hlasitost hudby"
+
+msgid "music.volume.detail"
+msgstr "Vlastní hlasitost hudby ve hře, totéž nastavení jako v jejích Možnostech > Zvuk. Mění se šipkami vlevo a vpravo."
+
+msgid "music.match"
+msgstr "Hudba zápasu"
+
+msgid "music.match.detail"
+msgstr "Hraje v každém souboji na tomto PC: offline, online i při sledování. Druhý hráč slyší svou vlastní volbu a samotný zápas se nikdy nemění."
+
+msgid "music.match.stage"
+msgstr "Motiv arény"
+
+msgid "music.match.yours"
+msgstr "Motiv tvého bojovníka"
+
+msgid "music.match.opponents"
+msgstr "Motiv soupeře"
+
+msgid "music.match.random"
+msgstr "Náhodně"
+
+msgid "music.mix"
+msgstr "Můj mix"
+
+msgid "music.rematch"
+msgstr "Odveta"
+
+msgid "music.rematch.detail"
+msgstr "Další souboj stejných bojovníků ve stejné aréně, na tomto PC."
+
+msgid "music.rematch.new"
+msgstr "Nová skladba"
+
+msgid "music.rematch.same"
+msgstr "Stejná skladba"
+
+msgid "music.mods"
+msgstr "Hudba modů arén"
+
+msgid "music.mods.detail"
+msgstr "Mod arény s vlastní hudbou, na tomto PC."
+
+msgid "music.mods.mod"
+msgstr "Hudba modu"
+
+msgid "music.mods.game"
+msgstr "Skladba hry"
+
+msgid "music.menu"
+msgstr "Hudba nabídky"
+
+msgid "music.menu.detail"
+msgstr "V hlavní nabídce a v místnostech, na tomto PC. Změna začne v hlavní nabídce."
+
+msgid "music.menu.game"
+msgstr "Skladba nabídky hry"
+
+msgid "music.menu.endless"
+msgstr "Nekonečná hudba lobby"
+
+msgid "music.mix.count"
+msgstr "Skladby: {0}"
+
+msgid "music.mix.detail"
+msgstr "Tvůj vlastní seznam skladeb, ze hry i z tvé složky, pro hudbu zápasu a hudbu menu. Otevři ho a pusť skladbu jako další nebo ji odeber; skladby přidáš z Knihovny."
+
+msgid "music.library"
+msgstr "Knihovna"
+
+msgid "music.library.open"
+msgstr "Všechny skladby v tomto PC, ze hry i z tvé složky. Vyber jednu, aby hrála jako další, nebo ji přidej do Mého mixu."
+
+msgid "music.from_folder"
+msgstr "Z tvé hudební složky. Ember ji přehrává sám, takže ji hudba Ultra ze hry nenahradí."
+
+msgid "music.missing"
+msgstr "Chybí"
+
+msgid "music.missing.detail"
+msgstr "Tento soubor z Můj mix už v tvé hudební složce není, a proto se přeskakuje. Vyber ho a odeber ho."
+
+msgid "music.folder"
+msgstr "Hudební složka"
+
+msgid "music.folder.detail"
+msgstr "Nalezené MP3: {0}. Vyber ji a zvol složku, ze které Ember přehrává tvé vlastní MP3, včetně podsložek."
+
+msgid "music.folder.open"
+msgstr "Otevřít složku"
+
+msgid "music.folder.open.detail"
+msgstr "Otevře tvou hudební složku v Průzkumníku, abys mohl přidat nebo odebrat MP3."
+
+msgid "music.folder.rescan"
+msgstr "Hledat znovu"
+
+msgid "music.folder.rescan.detail"
+msgstr "Znovu načte tvou hudební složku kvůli souborům přidaným nebo odebraným od posledního čtení."
+
+msgid "music.folder_title"
+msgstr "Tvoje hudební složka"
+
+msgid "music.library.detail"
+msgstr "Vyber pro přidání této skladby do Mého mixu nebo její odebrání, nebo pro zahrání jako další."
+
+msgid "music.in_mix"
+msgstr "V Mém mixu"
+
+msgid "music.not_in_mix"
+msgstr "Mimo Můj mix"
+
+msgid "music.add"
+msgstr "Přidat do Mého mixu"
+
+msgid "music.remove"
+msgstr "Odebrat z Mého mixu"
+
+msgid "music.play_next"
+msgstr "Zahrát jako další"
+
+msgid "music.unavailable"
+msgstr "Tato verze hry to neumí změnit."
 
 msgid "settings.shortcut_hint"
 msgstr "Nápověda zkratky menu"
@@ -2212,7 +2407,7 @@ msgid "about.ember"
 msgstr "O Ember"
 
 msgid "about.ember_detail"
-msgstr "Neoficiální mod pro Ultra Street Fighter IV, založený na sf4e od Anthonyho Danducciho. Iroh / QUIC, GGPO, Dear ImGui a písmo Inter. Sestavení: {0}"
+msgstr "Neoficiální mod pro Ultra Street Fighter IV, založený na sf4e od Anthonyho Danducciho.\nIroh / QUIC, GGPO, Dear ImGui a písmo Inter.\nSestavení: {0}"
 
 msgid "about.font_license"
 msgstr "Licence písma"
@@ -2252,6 +2447,12 @@ msgstr "Web Ember"
 
 msgid "about.website_detail"
 msgstr "Místnosti, žebříčky a záznamy na {0}. Otevře se v prohlížeči za hrou."
+
+msgid "about.guides"
+msgstr "Návody"
+
+msgid "about.guides_detail"
+msgstr "Jak nainstalovat, hrát online, nahrávat a více, na {0}. Otevře se ve vaší prohlížeči za hrou."
 
 msgid "about.twitter"
 msgstr "Twitter vývojáře"
@@ -3258,12 +3459,6 @@ msgstr "Výběr uzamčen: stav najdete u svého stolu."
 msgid "runtime.room_recovering"
 msgstr "Správa místnosti se obnovuje. Spojení pro zápas zůstává zachováno."
 
-msgid "runtime.room_lost_fight_continues"
-msgstr "Spojení s místností se ztratilo. Souboj pokračuje, ale odveta a výsledky nejsou dostupné."
-
-msgid "runtime.returned_room_lost"
-msgstr "Návrat do nabídky: spojení s místností se během zápasu ztratilo."
-
 msgid "runtime.room_request_failed"
 msgstr "Požadavek místnosti selhal. Opusťte místnost a zkuste to znovu."
 
@@ -3893,6 +4088,22 @@ msgstr "{1} má ještě {0} s na přípravu"
 
 msgid "chat.event.ready_timeout"
 msgstr "{0} opustil(a) stůl {1}: nepřipravil(a) se včas"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "Ještě jednou?"
+msgid "chat.quick.lag"
+msgstr "Lag?"
+msgid "chat.quick.sorry"
+msgstr "Sorry!"
+msgid "chat.quick.nice"
+msgstr "Pěkné!"
+msgid "chat.quick.thanks"
+msgstr "Díky!"
+msgid "chat.quick.good_luck"
+msgstr "Hodně štěstí!"
+msgid "chat.quick.close_one"
+msgstr "Těsný zápas!"
 
 msgid "room.hold.status"
 msgstr "Čeká se na diváky: {0} s"
@@ -4218,6 +4429,27 @@ msgstr "Hráči na Wi-Fi se mohou připojit, dívat se a chatovat, ale nemohou o
 msgid "room.wired_only.settings_detail"
 msgstr "Platí od dalšího obsazeného místa. Nikdo, kdo teď sedí, o místo nepřijde."
 
+msgid "room.max_ping"
+msgstr "Maximální ping"
+
+msgid "room.max_ping.detail"
+msgstr "Hráči, jejichž ping k hráčům, se kterými by mohli být spárováni, je vyšší než tato hodnota, nemohou obsadit místo. Stále se mohou připojit, dívat se a chatovat. Ping, který nelze změřit, například k hráči ve hře, se nepočítá."
+
+msgid "room.max_ping.settings_detail"
+msgstr "Platí od dalšího obsazeného místa. Nikdo, kdo teď sedí nebo čeká ve frontě, o své místo nepřijde."
+
+msgid "room.max_ping.rule"
+msgstr "Maximální ping {0} ms"
+
+msgid "room.max_ping.over"
+msgstr "Váš ping k hráči {0} je {1} ms. V této místnosti mohou sedět hráči s pingem do {2} ms."
+
+msgid "room.max_ping.measuring"
+msgstr "Měří se váš ping k hráčům zde. Místo bude k dispozici, jakmile se ping změří."
+
+msgid "room.max_ping.after_watching"
+msgstr "Během sledování se váš ping k hráčům zde neměří. Zvolte Přestat sledovat a místo bude k dispozici, jakmile se ping změří."
+
 msgid "room.privacy"
 msgstr "Soukromí"
 
@@ -4514,6 +4746,11 @@ msgstr "Čeká se, až se všichni vrátí z předchozího zápasu."
 
 msgid "room.reject.wired_only"
 msgstr "Tato místnost je pro hráče na kabelu. Vaše PC je na Wi-Fi."
+
+msgid "room.reject.ping_over"
+msgstr "Váš ping k hráči na tomto místě je vyšší než maximální ping této místnosti."
+msgid "room.reject.silenced"
+msgstr "Ve veřejných místnostech nemůžete chatovat: moderátor omezil váš účet."
 
 msgid "room.reject.other"
 msgstr "Místnost tuto akci odmítla."
@@ -5662,7 +5899,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Pro hodnocené zápasy připojte Discord"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Zápasy se počítají do vaší třídy a bodů jen s připojeným účtem Discord. Hrát můžete i bez něj."
+msgstr "Veřejné místnosti vyžadují připojený účet Discord a zápasy se počítají do vaší třídy a bodů jen s ním."
 
 msgid "public.loading"
 msgstr "Načítání místností..."
@@ -5752,7 +5989,10 @@ msgid "public.quick"
 msgstr "Rychlé připojení"
 
 msgid "public.quick_detail"
-msgstr "Připojí vás do otevřené místnosti ve vašem okolí s nejvíce volnými místy."
+msgstr "Připojí vás do otevřené místnosti ve vašem okolí, nejdřív s hráči podobné třídy."
+
+msgid "public.quick_wider"
+msgstr "Nikdo poblíž vaší třídy teď nemá volné místo, proto Rychlé připojení vybralo nejlepší místnost pro vaši oblast."
 
 msgid "public.quick_none"
 msgstr "V okolí teď nemá žádná otevřená místnost volné místo. Vytvořte si vlastní a hráči poblíž ji najdou."
@@ -5779,13 +6019,37 @@ msgid "public.filter_area"
 msgstr "Oblast"
 
 msgid "public.filter_area_detail"
-msgstr "Zobrazit místnosti ze všech oblastí, jen místnosti ve vaší oblasti nebo vedle ní, nebo z jedné oblasti. Vlevo a Vpravo ji mění."
+msgstr "Zobrazit místnosti ze všech oblastí, jen místnosti ve vaší oblasti nebo vedle ní, nebo z oblastí, které zaškrtnete. Tlačítkem Vybrat vyberete oblasti; Vlevo a Vpravo přepínají mezi všemi oblastmi a Poblíž. Místnost bez uvedené oblasti se zobrazí jen v možnosti Všechny oblasti."
 
 msgid "public.filter_area_all"
 msgstr "Všechny oblasti"
 
 msgid "public.filter_region_near"
 msgstr "Poblíž"
+
+msgid "public.filter_areas_title"
+msgstr "Zobrazit místnosti z"
+
+msgid "public.filter_areas_count"
+msgstr "Oblastí: {0}"
+
+msgid "public.filter_areas_pick"
+msgstr "Vybrat oblasti"
+
+msgid "public.filter_areas_quick"
+msgstr "Vše / Poblíž"
+
+msgid "public.filter_near_detail"
+msgstr "Zobrazit jen místnosti ve vaší oblasti nebo vedle ní. Zapnutím se zruší vybrané oblasti."
+
+msgid "public.filter_area_one_detail"
+msgstr "Zobrazit místnosti z oblasti {0}. Zaškrtnout můžete libovolný počet oblastí; místnost bez uvedené oblasti se nezobrazí."
+
+msgid "public.filter_areas_all"
+msgstr "Zobrazit všechny oblasti"
+
+msgid "public.filter_areas_all_detail"
+msgstr "Zruší výběr všech oblastí i Poblíž, takže se zobrazí místnosti odkudkoli."
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5813,6 +6077,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "Rychlé připojení"
+
+msgid "public.filter_quick_similar"
+msgstr "Nejdřív podobná třída"
+
+msgid "public.filter_quick_any"
+msgstr "Jakákoli třída"
+
+msgid "public.filter_quick_detail"
+msgstr "Rychlé připojení hledá nejdřív hráče podobné vaší třídy, pak vezme jakoukoli otevřenou místnost. Samotný seznam se nefiltruje."
+
+msgid "public.filter_quick_no_class"
+msgstr "Zatím nemáte třídu, proto Rychlé připojení vybírá podle oblasti a volných míst."
 
 msgid "public.filter_near_unset"
 msgstr "Vaše oblast není nastavena, takže Ember nepozná, které místnosti jsou poblíž. Nastavte ji v Nastavení, Země a oblast."
@@ -5852,6 +6131,12 @@ msgstr "Hostitel {0}. Obsazená místa: {1} z {2}."
 
 msgid "public.room_detail_area"
 msgstr "Oblast: {0}."
+
+msgid "public.room_detail_classes"
+msgstr "Třídy: {0} až {1}."
+
+msgid "public.room_detail_class"
+msgstr "Třída: {0}."
 
 msgid "public.room_detail_match"
 msgstr " Probíhá zápas."
@@ -6186,6 +6471,12 @@ msgstr "Olej vždy plný"
 msgid "training.data.oil_full.detail"
 msgstr "Hakan má stále nejvíc oleje, jako by právě použil Oil Shower. Jen v Tréninku."
 
+msgid "training.data.ultra_music"
+msgstr "Hudba Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "Hudba se přepne na skladbu Ultra, když jsou obě Ultra připravená. Vypnuto ponechá hudbu stage. Trénink a zápasy v tréninkových místnostech."
+
 msgid "training.color_key"
 msgstr "Význam barev"
 
@@ -6479,6 +6770,36 @@ msgstr "Kolo {0}"
 
 msgid "replays.controls.frame"
 msgstr "Snímek {0}"
+
+msgid "replays.takeover.take"
+msgstr "Převzít"
+
+msgid "replays.takeover.retry"
+msgstr "Znovu"
+
+msgid "replays.takeover.back"
+msgstr "Zpět na záznam"
+
+msgid "replays.takeover.hold"
+msgstr "Držet {0}"
+
+msgid "replays.takeover.other_follow"
+msgstr "Druhý: záznam"
+
+msgid "replays.takeover.other_stand"
+msgstr "Druhý: stojí"
+
+msgid "replays.takeover.other_block"
+msgstr "Druhý: blokuje"
+
+msgid "replays.takeover.other_low"
+msgstr "Druhý: blokuje dole"
+
+msgid "replays.takeover.yours"
+msgstr "Ovládáte hráče {0}"
+
+msgid "replays.takeover.round_over"
+msgstr "Konec kola"
 
 msgid "replays.controls.unavailable"
 msgstr "Ovládání funguje během boje"
@@ -8494,9 +8815,6 @@ msgstr "Vy"
 msgid "rankings.you_beyond_cap"
 msgstr "Žebříček uvádí nejvýše {0} hráčů a vy teď mezi nimi nejste."
 
-msgid "rankings.jump"
-msgstr "Vlevo a vpravo přepínají mezi třídami."
-
 msgid "rankings.loading_board"
 msgstr "Načítání hráčů..."
 
@@ -8506,11 +8824,158 @@ msgstr "V žebříčku zatím nikdo není."
 msgid "rankings.status_board"
 msgstr "Hráčů v seznamu: {0}. Aktualizováno {1}."
 
+msgid "rankings.points_title"
+msgstr "Žebříček bodů"
+
+msgid "rankings.points"
+msgstr "Žebříček bodů"
+
+msgid "rankings.points_detail"
+msgstr "Kdo hrával nejvíce, celkem nebo s jedním bojovníkem."
+
+msgid "rankings.points_all"
+msgstr "Všichni bojovníci"
+
+msgid "rankings.points_value"
+msgstr "{0} bodů"
+
+msgid "rankings.loading_points"
+msgstr "Načítání žebříčku bodů…"
+
+msgid "rankings.points_empty"
+msgstr "Zatím nikdo nemá tady body."
+
+msgid "rankings.rating"
+msgstr "Hodnocení"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "Vaše třída roste při {0} a klesá pod {1}."
+
+msgid "rankings.rating_up"
+msgstr "Vaše třída roste při {0}."
+
+msgid "rankings.rating_down"
+msgstr "Vaše třída klesá pod {0}."
+
+msgid "rankings.rating_faint"
+msgstr "Zesvětlená se zobrazuje po {0} dnech bez hodnocené hry."
+
 msgid "rankings.failure.unavailable"
 msgstr "Tato služba žebříčky nenabízí."
 
 msgid "rankings.failure.too_soon"
 msgstr "Změnit to lze jednou denně."
+
+msgid "rankings.rating_title"
+msgstr "Detaily hodnocení"
+
+msgid "rankings.rating_private"
+msgstr "Jen vy vidíte tato čísla. Ostatní hráči vidí vaši třídu, nikdy vaše hodnocení."
+
+msgid "rankings.deviation"
+msgstr "Odchylka"
+
+msgid "rankings.volatility"
+msgstr "Volatilita"
+
+msgid "rankings.rating_about"
+msgstr "Emberův odhad, jak silný jste. Vítězství ho zvyšuje, porážka snižuje, více když byl výsledek překvapení. Z něj se čte vaše třída."
+
+msgid "rankings.deviation_about"
+msgstr "Jak nejisté hodnocení je. Zmenšuje se s hraním a roste trochu každý den bez hry. Vaše třída se zobrazí, jakmile je dostatečně nízké."
+
+msgid "rankings.volatility_about"
+msgstr "Jak stabilní jsou vaše výsledky. Roste, když se pohybujete mezi překvapivými vítězstvími a špatnými porážkami, a umožňuje hodnocení jít rychleji."
+
+msgid "rankings.up_to"
+msgstr "{0} při {1}"
+
+msgid "rankings.down_to"
+msgstr "{0} pod {1}"
+
+msgid "rankings.next_game"
+msgstr "Co by vaše další hra pozměnila"
+
+msgid "rankings.opponent"
+msgstr "Oponent"
+
+msgid "rankings.win"
+msgstr "Vítězství"
+
+msgid "rankings.loss"
+msgstr "Porážka"
+
+msgid "rankings.rated"
+msgstr "Hodnocené {0}"
+
+msgid "rankings.example_new"
+msgstr "Nový hráč"
+
+msgid "rankings.points_bp_total"
+msgstr "{0} hráčů, každý bojovník dohromady."
+
+msgid "rankings.points_fp_total"
+msgstr "{0} hráčů má body s {1}."
+
+msgid "rankings.frames"
+msgstr "Frames"
+
+msgid "rankings.frames_about"
+msgstr "Frame hráče ukazuje, jak daleko se jeho body dostaly. Nikdy se nevrátí zpět."
+
+msgid "rankings.place"
+msgstr "Místo"
+
+msgid "rankings.place_of"
+msgstr "{0} z {1}"
+
+msgid "rankings.class"
+msgstr "Třída"
+
+msgid "rankings.your_place"
+msgstr "Vaše místo"
+
+msgid "rankings.frame"
+msgstr "Frame"
+
+msgid "rankings.player"
+msgstr "Hráč"
+
+msgid "rankings.points_column"
+msgstr "Body"
+
+msgid "rankings.players_count"
+msgstr "{0} hráčů"
+
+msgid "rankings.players_one"
+msgstr "{0} hráč"
+
+msgid "rankings.classes"
+msgstr "Třídy"
+
+msgid "rankings.fighters"
+msgstr "Bojovníci"
+
+msgid "rankings.see_players"
+msgstr "Zobrazit hráče"
+
+msgid "rankings.show_board"
+msgstr "Zobrazit žebříček"
+
+msgid "rankings.your_class"
+msgstr "Vaše třída"
+
+msgid "rankings.where_title"
+msgstr "Kde stojíte"
+
+msgid "rankings.your_rating"
+msgstr "Vy, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "Co znamenají čísla"
 
 msgid "settings.class_emblems"
 msgstr "Emblémy tříd"
@@ -8814,6 +9279,48 @@ msgstr "Filtr chatu"
 
 msgid "settings.chat_filter_detail"
 msgstr "Skryje v chatu místnosti nadávky a urážky za hvězdičky, jen na vaší obrazovce. Zprávy se dál odesílají tak, jak byly napsány."
+
+msgid "settings.fight_chat"
+msgstr "Chat v zápasech"
+
+msgid "settings.fight_chat_table"
+msgstr "Můj stůl"
+
+msgid "settings.fight_chat_everyone"
+msgstr "Všichni"
+
+msgid "settings.fight_chat_detail"
+msgstr "Chat místnosti se na pár sekund zobrazí přes zápas, který hrajete nebo sledujete: od hráčů u vašeho stolu, od celé místnosti, nebo vůbec. V zápase stiskněte Enter a napište zprávu."
+
+msgid "settings.quick_lines"
+msgstr "Rychlé hlášky"
+
+msgid "settings.quick_lines_detail"
+msgstr "V zápase podržte Zpět a stiskněte směr, nebo stiskněte F1 až F4, a pošlete místnosti rychlou hlášku. Dokud držíte Zpět, vaše postava stojí na místě."
+
+msgid "settings.quick_slot_up"
+msgstr "Zpět + Nahoru (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "Zpět + Doprava (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "Zpět + Dolů (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "Zpět + Doleva (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "Hláška, kterou toto odešle. Vlevo a Vpravo vyberou jinou."
+
+msgid "fightchat.prompt"
+msgstr "Stiskněte Enter a pište"
+
+msgid "fightchat.note"
+msgstr "Enter odešle, Esc zavře. Dokud píšete, vaše postava stojí na místě."
+
+msgid "fightchat.note_watching"
+msgstr "Enter odešle, Esc zavře."
 
 msgid "room.v2.unread"
 msgstr "Nepřečtené: {0}"
@@ -9258,6 +9765,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Hra {0}"
+
+msgid "archive.set_gone"
+msgstr "Tento set už v seznamu není."
 
 msgid "keyboard.recent"
 msgstr "Nedávné:"
@@ -9915,3 +10425,213 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Podporovatel Emberu"
+
+msgid "card.about_supporter"
+msgstr "{0} · Podporovatel Emberu"
+
+msgid "conduct.title"
+msgstr "Kodex chování"
+
+msgid "conduct.intro"
+msgstr "Před hraním ve veřejných místnostech"
+
+msgid "conduct.intro_detail"
+msgstr "Veřejné místnosti jsou otevřené všem. Abyste v nich mohli hrát, přijměte kodex chování Ember. Vztahuje se na všechno, co píšete a zobrazujete: chat, váš jméno a názvy místností."
+
+msgid "conduct.respect"
+msgstr "Respektujte ostatní hráče"
+
+msgid "conduct.respect_detail"
+msgstr "Žádná nenávistná řeč, urážky, obtěžování, hrozby ani sexuální obsah. Nenapadajte nikoho pro to, kým je."
+
+msgid "conduct.fair"
+msgstr "Hrajte fér"
+
+msgid "conduct.fair_detail"
+msgstr "Žádné podvádění, žádné porušování Ember nebo hry a žádné zneužívání chyb k zničení her ostatních hráčů."
+
+msgid "conduct.spam"
+msgstr "Držte to čisté"
+
+msgid "conduct.spam_detail"
+msgstr "Žádný spam ani reklamy a nenapodobujte jiného hráče ani moderátora."
+
+msgid "conduct.consequences"
+msgstr "Pokud ho porušíte"
+
+msgid "conduct.consequences_detail"
+msgstr "Moderátoři Ember jednají podle toho, co vidí a co hráči nahlásí. Podle toho, co se stalo:\n\nVarování: přečtete ho a potvrdíte před další veřejnou místností.\nZtlumení: můžete stále hrát, ale nemůžete chatovat ani vytvářet místnosti.\nTimeout: po určitou dobu nejsou veřejné místnosti k dispozici.\nZákaz: žádné veřejné místnosti.\n\nPřípady se týkají účtů, které jste připojili, nejen vašeho Ember ID."
+
+msgid "conduct.accept"
+msgstr "Přijmout"
+
+msgid "conduct.accept_detail"
+msgstr "Přijměte kodex chování a pokračujte. Znovu vás o to požádají jen tehdy, když se změní."
+
+msgid "conduct.later"
+msgstr "Ne teď"
+
+msgid "conduct.later_detail"
+msgstr "Veřejné místnosti zůstanou uzavřené, dokud je nepřijmete. Soukromé místnosti nejsou dotčeny."
+
+msgid "moderation.title"
+msgstr "Moderace"
+
+msgid "moderation.warning_title"
+msgstr "Varování od moderátora"
+
+msgid "moderation.mute_title"
+msgstr "Byli jste ztlumeni"
+
+msgid "moderation.timeout_title"
+msgstr "Byli jste v timeoutu"
+
+msgid "moderation.ban_title"
+msgstr "Byli jste vyloučeni z veřejných místností"
+
+msgid "moderation.reason"
+msgstr "Důvod moderátora"
+
+msgid "moderation.warning_detail"
+msgstr "Přečtěte důvod a potvrďte ho, abyste mohli znovu hrát ve veřejných místnostech. Opětovné porušení kodexu chování může vést k ztlumení, timeoutu nebo zákazu."
+
+msgid "moderation.mute_detail"
+msgstr "Můžete se připojit a hrát ve veřejných místnostech, ale nemůžete chatovat ani vytvářet místnosti."
+
+msgid "moderation.timeout_detail"
+msgstr "Nemůžete se připojit ani vytvářet veřejné místnosti, dokud timeout neskončí. Soukromé místnosti nejsou dotčeny."
+
+msgid "moderation.ban_detail"
+msgstr "Nemůžete se připojit ani vytvářet veřejné místnosti. Soukromé místnosti nejsou dotčeny."
+
+msgid "moderation.ends"
+msgstr "Končí"
+
+msgid "moderation.ends_detail"
+msgstr "V čase vašeho PC."
+
+msgid "moderation.never_ends"
+msgstr "Nenastaveno na konec"
+
+msgid "moderation.appeal"
+msgstr "Myslíte, že je to špatně?"
+
+msgid "moderation.appeal_detail"
+msgstr "Požádejte moderátora na serveru Ember na Discord o přezkoumání případu."
+
+msgid "moderation.acknowledge"
+msgstr "Rozumím"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Potvrďte varování a pokračujte do místnosti."
+
+msgid "moderation.later_detail"
+msgstr "Odejděte bez potvrzení. Veřejné místnosti zůstanou uzavřené, dokud to neuděláte."
+
+msgid "moderation.back_detail"
+msgstr "Vrátit se do veřejných místností."
+
+msgid "moderation.reading"
+msgstr "Kontroluji váš stav..."
+
+msgid "moderation.saving"
+msgstr "Ukládám..."
+
+msgid "public.failure.conduct_required"
+msgstr "Nejprve přijměte kodex chování ve veřejných místnostech."
+
+msgid "public.failure.warning_pending"
+msgstr "Čeká na vás varování od moderátora. Otevřete Veřejné místnosti a přečtěte ho."
+
+msgid "public.failure.sanctioned"
+msgstr "Případ od moderátora vás drží mimo veřejné místnosti. Otevřete Veřejné místnosti a zjistěte proč."
+
+msgid "public.failure.discord_required"
+msgstr "Veřejné místnosti vyžadují připojený účet Discord. Nejprve Připojit Discord v Nastavení > Online > Discord."
+
+msgid "public.failure.discord_too_new"
+msgstr "Váš účet Discord je pro veřejné místnosti příliš nový. Zkuste to za pár dní znovu."
+
+msgid "public.failure.steam_required"
+msgstr "Veřejné místnosti vyžadují váš účet Steam. Spusťte hru přes Steam."
+
+msgid "public.failure.account_required"
+msgstr "Veřejné místnosti vyžadují váš účet Steam nebo připojený účet Discord. Spusťte hru přes Steam, nebo připojte Discord v Nastavení > Online > Discord."
+
+msgid "public.failure.name_refused"
+msgstr "Ten název místnosti není povolen. Zvolte jiný."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Tato služba místností zatím nepodporuje moderaci."
+
+msgid "report.action"
+msgstr "Nahlásit"
+
+msgid "report.action_detail"
+msgstr "Upozorněte moderátory Ember na tohoto hráče. Hlášení neukazuje vaše jméno."
+
+msgid "report.title"
+msgstr "Nahlásit hráče {0}"
+
+msgid "report.reason.hate"
+msgstr "Nenávistná řeč"
+
+msgid "report.reason.harassment"
+msgstr "Obtěžování"
+
+msgid "report.reason.name"
+msgstr "Urážlivé jméno"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Podvádění"
+
+msgid "report.reason.other"
+msgstr "Něco jiného"
+
+msgid "report.reason_detail"
+msgstr "Před odesláním se vás ještě jednou zeptáme."
+
+msgid "report.confirm.hate"
+msgstr "Nahlásit hráče {0} za nenávistnou řeč?"
+
+msgid "report.confirm.harassment"
+msgstr "Nahlásit hráče {0} za obtěžování?"
+
+msgid "report.confirm.name"
+msgstr "Nahlásit hráče {0} za urážlivé jméno?"
+
+msgid "report.confirm.spam"
+msgstr "Nahlásit hráče {0} za spam?"
+
+msgid "report.confirm.cheating"
+msgstr "Nahlásit hráče {0} za podvádění?"
+
+msgid "report.confirm.other"
+msgstr "Nahlásit hráče {0} z jiného důvodu?"
+
+msgid "report.back_detail"
+msgstr "Vrátit se na stránku hráče bez nahlášení."
+
+msgid "report.sending"
+msgstr "Odesílám hlášení..."
+
+msgid "report.sent"
+msgstr "Nahlášeno. Moderátoři Ember se na to podívají."
+
+msgid "report.already"
+msgstr "Už nahlášeno."
+
+msgid "report.not_together"
+msgstr "Nahlásit můžete hráče, se kterým jste byli ve veřejné místnosti v posledních dvou hodinách."
+
+msgid "report.limited"
+msgstr "Dnes jste už odeslali nejvíc povolených hlášení."
+
+msgid "report.failed"
+msgstr "Hlášení se nepodařilo odeslat. Zkuste to později znovu."

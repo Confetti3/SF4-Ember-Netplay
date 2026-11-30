@@ -183,6 +183,11 @@ namespace Dimps {
 				void (SaveDataController::* Start)(int);
 				int (SaveDataController::* State)();
 				BOOL (SaveDataController::* Busy)();
+				// Marks the save data changed (0x67C530), as the Options screen does on leaving; it writes nothing itself.
+				void (SaveDataController::* RequestSave)();
+				// Starts a save (0x67C3B0), which writes the changed data: the main menu's next start does it
+				// for the Options screen. Flag 2 skips the unlock messages first (the battles' replay saves pass 6).
+				void (SaveDataController::* StartOperation)(int flags);
 			} __publicMethods;
 			typedef struct __staticMethods {
 				SaveDataController* (*GetSingleton)();

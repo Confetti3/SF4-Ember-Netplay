@@ -16,6 +16,7 @@
 //! `rooms` capability is not offered.
 mod create;
 mod details;
+mod moderated;
 mod poll;
 mod supervisor;
 mod ticket;
@@ -36,28 +37,32 @@ use ember_protocol::{
     api::ErrorCode,
     event::{Kind, RoomEventData},
     rooms::{
-        BANNED, CLOSED_BY_CONNECTION, CloseRoom, ConnectionCreateRoom, ConnectionRoom,
-        ConnectionRoomList, CreateRoom, INVALID_NAME, NOT_LINKED, ROOM_FULL, ROOM_LIMIT,
-        ROOM_LOCKED, RoomList, RoomState, RoomSummary, UNSUPPORTED_BUILD, join_url,
+        BANNED, CLOSED_BY_CONNECTION, CLOSED_BY_MODERATOR, CloseRoom, ConnectionCreateRoom,
+        ConnectionRoom, ConnectionRoomList, CreateRoom, INVALID_NAME, NAME_REFUSED, NOT_LINKED,
+        ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, RoomList, RoomState, RoomSummary, UNSUPPORTED_BUILD,
+        join_url,
     },
 };
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 
 use self::{
     create::{Owner, open},
+    details::QuickJoin,
     supervisor::Supervisor,
 };
 pub use self::{
+    moderated::{moderated, opened_by},
     poll::{poll, poll_forever},
     ticket::ticket,
 };
 use crate::{
     AppState,
     auth::{self, Actor, Player},
-    config::Config,
+    config::{Config, PublicDoor},
     error::{ApiFailure, Result},
     events::{NewEvent, emit},
     http::{Body, GENERAL_BODY, json, ok},
+    moderation::{self, Door},
     routes::play::require_play,
     util::hex,
 };
@@ -75,26 +80,22 @@ const MAX_BUILD: usize = 128;
 /// Per-process state of the room routes.
 pub struct Shared {
     /// One poll at a time, from the supervisor's answer to its commit, so a
-    /// slow poll never writes over a newer one.
-    poll: tokio::sync::Mutex<()>,
+    /// slow poll never writes over a newer one; and what a poll keeps for
+    /// the next, which only its holder reads or writes.
+    poll: tokio::sync::Mutex<poll::Kept>,
     /// The last poll failed; it is logged on the way down and on the way up.
     down: AtomicBool,
     /// Polls started, counted so a create refused for the room limit can
     /// reuse a poll that began after its refusal instead of queueing another.
     polls: AtomicU64,
-    /// The supervisor's `rev` of each room as the last committed poll applied
-    /// it, by room id. Only the poll reads or writes it, while it holds
-    /// `poll`.
-    applied: std::sync::Mutex<std::collections::HashMap<String, u64>>,
 }
 
 impl Default for Shared {
     fn default() -> Self {
         Self {
-            poll: tokio::sync::Mutex::new(()),
+            poll: Default::default(),
             down: AtomicBool::new(false),
             polls: AtomicU64::new(0),
-            applied: Default::default(),
         }
     }
 }
@@ -124,7 +125,20 @@ pub fn developers(state: &AppState) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn supervisor(state: &AppState) -> Result<Supervisor<'_>> {
+/// What the door of public rooms checks (`rooms.door`, `None` for nothing);
+/// not found when rooms are not configured.
+pub(crate) fn public_door(state: &AppState) -> Result<Option<PublicDoor>> {
+    let rooms = state
+        .config
+        .rooms
+        .as_ref()
+        .ok_or_else(ApiFailure::not_found)?;
+    Ok(rooms.door)
+}
+
+/// The room supervisor; not found on a bridge without rooms, before anything
+/// else about a request is checked.
+pub(crate) fn supervisor(state: &AppState) -> Result<Supervisor<'_>> {
     Supervisor::of(state).ok_or_else(ApiFailure::not_found)
 }
 
@@ -222,6 +236,10 @@ fn refuse(reason: &'static str) -> ApiFailure {
             ErrorCode::InvalidRequest,
             "A room name is 1 to 64 characters on one line.",
         ),
+        NAME_REFUSED => (
+            ErrorCode::InvalidRequest,
+            "That room name is not allowed in public rooms.",
+        ),
         UNSUPPORTED_BUILD => (
             ErrorCode::IncompatibleBuild,
             "No room host runs this build.",
@@ -244,7 +262,7 @@ fn refuse(reason: &'static str) -> ApiFailure {
 
 /// A room as the bridge last knew it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Room {
+pub(crate) struct Room {
     room_id: String,
     name: String,
     build_id: String,
@@ -282,11 +300,15 @@ struct Room {
     /// Only players not on Wi-Fi take a seat, as the room host last reported
     /// (`details`); false until it has said.
     wired_only: bool,
+    /// Who is in the room as the room host last reported (`details`); each
+    /// list NULL until it has said, and for one the bridge found invalid.
+    quick_join: QuickJoin,
 }
 
 const COLUMNS: &str = "room_id, name, build_id, capacity, members, tables_playing, created_at, region, invitation_sealed,
     creator_ember_id, opened_at, closed_at, connection_id, host_name, fighters, locked, set_format, rotation,
-    creator_region, own_delay, room_type, creator_in, wired_only, creator_area";
+    creator_region, own_delay, room_type, creator_in, wired_only, creator_area,
+    classes, waiting";
 
 fn room_of(row: &Row<'_>) -> rusqlite::Result<Room> {
     Ok(Room {
@@ -314,6 +336,7 @@ fn room_of(row: &Row<'_>) -> rusqlite::Result<Room> {
         creator_in: row.get(21)?,
         wired_only: row.get(22)?,
         creator_area: row.get(23)?,
+        quick_join: QuickJoin::from_columns(row.get(24)?, row.get(25)?),
     })
 }
 
@@ -331,6 +354,18 @@ impl Room {
     /// Whether the supervisor has reported the room hosted.
     fn hosted(&self) -> bool {
         self.host_region.is_some()
+    }
+
+    /// Whether nobody's connection opened the room: a public room, whose door
+    /// is moderation's (`moderation::admit`) and which moderators may close.
+    fn public(&self) -> bool {
+        self.connection_id.is_none()
+    }
+
+    /// Whether moderators see the room and may close it: public and hosted.
+    /// `moderated::MODERATED` says the same in SQL.
+    fn moderated(&self) -> bool {
+        self.public() && self.hosted()
     }
 
     /// The listing form, once the supervisor has reported the room hosted. Its
@@ -359,15 +394,51 @@ impl Room {
             rotation: None,
             room_type: None,
             wired_only: false,
+            classes: None,
+            waiting: None,
         };
         summary.check().map_err(|_| ApiFailure::unavailable())?;
         Ok(summary)
     }
 
+    /// Drops each list that is longer than the members stored: the fighters,
+    /// the classes and the waiting players are judged against the count of the
+    /// report that said them, and a later report that says fewer members
+    /// without saying them again must not leave them standing, or the
+    /// listing's details would no longer hold together (`listing`).
+    fn fit_to_members(&mut self) {
+        let members = usize::from(self.members);
+        if self
+            .fighters
+            .as_ref()
+            .is_some_and(|list| list.len() > members)
+        {
+            self.fighters = None;
+        }
+        if self
+            .quick_join
+            .classes
+            .as_ref()
+            .is_some_and(|list| list.len() > members)
+        {
+            self.quick_join.classes = None;
+        }
+        if self
+            .quick_join
+            .waiting
+            .as_ref()
+            .is_some_and(|list| list.len() > members)
+        {
+            self.quick_join.waiting = None;
+        }
+    }
+
     /// The listing form a player asks for with `detail=1`: the summary and
     /// whatever the room host reported. A report that does not hold together
     /// is left out whole, and the room is listed as it would be without one.
-    fn listing(&self) -> Result<RoomSummary> {
+    /// `quick_join` is the part of who is in the room that this listing shows;
+    /// `fit_to_members` held it, and the fighters, to the members stored.
+    fn listing(&self, quick_join: QuickJoin) -> Result<RoomSummary> {
         let mut summary = self.summary()?;
         let detailed = RoomSummary {
             host_name: self.host_name.clone(),
@@ -377,6 +448,8 @@ impl Room {
             rotation: self.rotation,
             room_type: self.room_type,
             wired_only: self.wired_only,
+            classes: quick_join.classes,
+            waiting: quick_join.waiting,
             ..summary.clone()
         };
         if detailed.details_valid() {
@@ -478,12 +551,19 @@ pub async fn list(
     }
     let config = state.config.clone();
     let detailed = query.detail == Some(1);
+    let listing = if detailed {
+        Listing::Players {
+            classes_shown: classes_shown(&state),
+        }
+    } else {
+        Listing::Plain
+    };
     let now = state.now();
     let body = state
         .db
         .read(move |tx| match caller {
             Caller::Player(_) => Ok(serde_json::to_value(RoomList {
-                rooms: player_rooms(tx, query.build_id.as_deref(), detailed)?,
+                rooms: player_rooms(tx, query.build_id.as_deref(), &listing)?,
                 listed_at: detailed.then_some(now),
             })),
             Caller::Connection { connection_id, .. } => {
@@ -507,12 +587,37 @@ pub async fn list(
     Ok(ok(&body))
 }
 
+/// How much of each room a listing shows.
+enum Listing {
+    /// The counts.
+    Plain,
+    /// Also what the room host reported, but not who is in the room: the web
+    /// page's listing, which needs no account.
+    Reported,
+    /// Also who is in the room, as the room's row holds it, for a player's
+    /// detailed listing.
+    Players {
+        /// Whether classes are shown (`classes_shown`).
+        classes_shown: bool,
+    },
+}
+
+impl Listing {
+    fn room(&self, room: &Room) -> Result<RoomSummary> {
+        match self {
+            Self::Plain => room.summary(),
+            Self::Reported => room.listing(QuickJoin::default()),
+            Self::Players { classes_shown } => room.listing(room.quick_join.shown(*classes_shown)),
+        }
+    }
+}
+
 /// The rooms a player's listing shows: open, with at least one member,
 /// unlocked ones first and those with the most free seats first.
 fn player_rooms(
     tx: &Transaction<'_>,
     build_id: Option<&str>,
-    detailed: bool,
+    listing: &Listing,
 ) -> Result<Vec<RoomSummary>> {
     let mut statement = tx.prepare(&format!(
         "SELECT {COLUMNS} FROM rooms
@@ -523,12 +628,7 @@ fn player_rooms(
     let rows = statement.query_map(params![build_id, LIST_LIMIT], room_of)?;
     let mut rooms = Vec::new();
     for room in rows {
-        let room = room?;
-        rooms.push(if detailed {
-            room.listing()?
-        } else {
-            room.summary()?
-        });
+        rooms.push(listing.room(&room?)?);
     }
     Ok(rooms)
 }
@@ -551,7 +651,7 @@ pub async fn public_list(State(state): State<AppState>) -> Result<Response> {
     let listed_at = state.now();
     let rooms = state
         .db
-        .read(move |tx| player_rooms(tx, None, true))
+        .read(move |tx| player_rooms(tx, None, &Listing::Reported))
         .await?;
     Ok(ok(&PublicRoomList {
         bridge_id,
@@ -575,6 +675,15 @@ pub async fn create(
     match Caller::of(&state, &headers).await? {
         Caller::Player(player) => {
             let command: CreateRoom = body.parse()?;
+            let (ember_id, checks, now) = (
+                player.ember_id.as_str().to_owned(),
+                public_door(&state)?,
+                state.now(),
+            );
+            state
+                .db
+                .read(move |tx| moderation::admit(tx, &ember_id, Door::Create, checks, now))
+                .await?;
             let room = open(
                 &state,
                 &supervisor,
@@ -627,8 +736,8 @@ fn owned(tx: &Transaction<'_>, room_id: &str, connection_id: &str) -> Result<Roo
         .ok_or_else(|| refuse(ember_protocol::rooms::ROOM_NOT_FOUND))
 }
 
-/// `POST /v1/rooms/{room_id}/close`: the supervisor closes the room, then it
-/// is recorded closed. Closing a closed room answers it again.
+/// `POST /v1/rooms/{room_id}/close`: the connection that opened the room
+/// closes it (`shut`).
 pub async fn close(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -639,13 +748,79 @@ pub async fn close(
     let connection_id = Caller::of(&state, &headers).await?.connection()?;
     let command: CloseRoom = body.parse()?;
     command.check()?;
-    let (looked_up, owner) = (room_id.clone(), connection_id.clone());
+    let closer = Closer::Connection(connection_id);
+    let room = shut(&state, &supervisor, room_id, closer).await?;
+    Ok(ok(&room.view(&state.config)?))
+}
+
+/// Who closes a room, which says the rooms they may close.
+#[derive(Clone)]
+pub(crate) enum Closer {
+    /// The connection that opened it.
+    Connection(String),
+    /// A moderator (their Discord user ID), any public room, with the reason
+    /// kept as the room's `closed_note` and in the audit log, from which the
+    /// moderation log shows it (`moderation::log`). Migration 069 says the
+    /// note is shown to whoever asks; no route reads the column itself.
+    Moderator { by: String, reason: String },
+}
+
+impl Closer {
+    fn room(&self, tx: &Transaction<'_>, room_id: &str) -> Result<Room> {
+        match self {
+            Self::Connection(connection_id) => owned(tx, room_id, connection_id),
+            Self::Moderator { .. } => load(tx, room_id)?
+                .filter(|room| room.moderated())
+                .ok_or_else(|| refuse(ember_protocol::rooms::ROOM_NOT_FOUND)),
+        }
+    }
+
+    fn reason(&self) -> &'static str {
+        match self {
+            Self::Connection(_) => CLOSED_BY_CONNECTION,
+            Self::Moderator { .. } => CLOSED_BY_MODERATOR,
+        }
+    }
+
+    fn note(&self) -> Option<&str> {
+        match self {
+            Self::Connection(_) => None,
+            Self::Moderator { reason, .. } => Some(reason),
+        }
+    }
+
+    /// Audits a moderator's close of `room_id`, in the close's transaction.
+    fn audit(&self, tx: &Transaction<'_>, room_id: &str, now: u64) -> Result<()> {
+        match self {
+            Self::Connection(_) => Ok(()),
+            Self::Moderator { by, reason } => crate::audit::audit(
+                tx,
+                now,
+                ("moderator", by.clone()),
+                crate::moderation::log::CLOSE_ROOM,
+                room_id,
+                "ok",
+                Some(reason),
+            ),
+        }
+    }
+}
+
+/// `supervisor` closes the room, then it is recorded closed by `closer`;
+/// answers the room as recorded. Closing a closed room answers it again.
+pub(crate) async fn shut(
+    state: &AppState,
+    supervisor: &Supervisor<'_>,
+    room_id: String,
+    closer: Closer,
+) -> Result<Room> {
+    let (looked_up, reading) = (room_id.clone(), closer.clone());
     let room = state
         .db
-        .read(move |tx| owned(tx, &looked_up, &owner))
+        .read(move |tx| reading.room(tx, &looked_up))
         .await?;
     // No poll judges the room between its host going and its record closing,
-    // so the close is this connection's, with its reason.
+    // so the close is the closer's, with its reason.
     let _one_at_a_time = state.rooms.poll.lock().await;
     if room.closed_at.is_none() {
         // The room is recorded closed only once the supervisor has told its
@@ -657,24 +832,24 @@ pub async fn close(
     }
     let config = state.config.clone();
     let now = state.now();
-    let view = state
+    state
         .db
         .write(move |tx| {
-            let mut room = owned(tx, &room_id, &connection_id)?;
+            let mut room = closer.room(tx, &room_id)?;
             if room.closed_at.is_none() {
                 tx.execute(
                     "UPDATE rooms SET closed_at = ?2, members = 0, tables_playing = 0, closed_reason = ?3,
-                         creator_address = NULL
+                         closed_note = ?4, creator_address = NULL
                      WHERE room_id = ?1",
-                    params![room_id, now, CLOSED_BY_CONNECTION],
+                    params![room_id, now, closer.reason(), closer.note()],
                 )?;
+                closer.audit(tx, &room_id, now)?;
                 (room.closed_at, room.members, room.tables_playing) = (Some(now), 0, 0);
-                announce(tx, &config, now, Kind::RoomClosed, &room, Some(CLOSED_BY_CONNECTION))?;
+                announce(tx, &config, now, Kind::RoomClosed, &room, Some(closer.reason()))?;
             }
-            room.view(&config)
+            Ok(room)
         })
-        .await?;
-    Ok(ok(&view))
+        .await
 }
 
 #[cfg(test)]

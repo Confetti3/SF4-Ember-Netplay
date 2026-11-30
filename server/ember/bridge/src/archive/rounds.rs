@@ -8,14 +8,17 @@
 //! A game is read once: one whose replay says nothing of its rounds, or that
 //! the bucket no longer holds, is read as having none. One the bucket does
 //! not answer for stays unread and is tried again on the backfill's next
-//! sweep. Only the backfill (`unread`, `read`, `delivery::rounds`) can go
+//! sweep. Only the backfill (`unread`, `claim`, `delivery::rounds`) can go
 //! once production holds no stored game without `rounds_read_at`.
 //!
 //! The winner of a deciding round is in the slot record, which neither the
 //! replay's CRC nor its `game` covers, so one copy of a game can name the
-//! other winner than another. Two copies of a game that disagree leave it no
-//! rounds (`dispute`): the archive cannot tell which is true.
-use rusqlite::{Transaction, params};
+//! other winner than another. Every copy's word on a game's rounds is a
+//! `claim`: the first is the game's rounds, and a later one that differs
+//! leaves it none, because the archive cannot tell which is true. That holds
+//! for a game not read yet too: the claim of a copy that arrives first is
+//! kept, unread, for the stored copy's own claim to meet.
+use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::error::Result;
 
@@ -51,18 +54,57 @@ pub fn unread(tx: &Transaction<'_>, below: Option<&Unread>, limit: i64) -> Resul
         .collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
-/// A copy of game `digest` that says `rounds` came: when it says some and
-/// the game holds others, the game is left with none, read all the same, so
-/// no later read gives it back either copy's. A copy that says nothing
-/// contradicts nothing, and a game with none keeps none.
-pub fn dispute(tx: &Transaction<'_>, digest: &str, rounds: Option<[u8; 2]>) -> Result<()> {
-    let Some([a, b]) = rounds else {
+/// Whose word a `claim` is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Claimant {
+    /// A copy of the game that reached the bridge (`archive::admit`, or
+    /// folded into the kept copy by `duplicates::fold`).
+    Copy,
+    /// The stored copy itself, read back from the bucket by the backfill
+    /// (`delivery::rounds`), which reads the game.
+    Stored,
+}
+
+/// A claim of `claimant`, at `now`, that game `digest` has `rounds` (none
+/// when the copy says nothing of them, or could not be read).
+///
+/// * The first claim is the game's rounds. One from a copy on a game not
+///   read yet is held for the stored copy's, and the game stays unread; one
+///   from the stored copy reads the game.
+/// * A later claim that differs leaves the game none, read all the same, so
+///   no later claim gives it back either copy's.
+/// * A claim that says nothing contradicts nothing, and a game read as having
+///   none keeps none. The stored copy's claim on a game read already is the
+///   same copy again, and changes nothing.
+pub fn claim(
+    tx: &Transaction<'_>,
+    digest: &str,
+    rounds: Option<[u8; 2]>,
+    claimant: Claimant,
+    now: u64,
+) -> Result<()> {
+    let Some((held, read_at)): Option<(Option<[u8; 2]>, Option<u64>)> = tx
+        .query_row(
+            "SELECT rounds_a, rounds_b, rounds_read_at FROM archive_games WHERE digest = ?1",
+            [digest],
+            |row| Ok((from_columns(row.get(0)?, row.get(1)?), row.get(2)?)),
+        )
+        .optional()?
+    else {
         return Ok(());
     };
+    if claimant == Claimant::Stored && read_at.is_some() {
+        return Ok(());
+    }
+    let (rounds, read_at): (Option<[u8; 2]>, Option<u64>) = match (read_at, held, rounds) {
+        (read_at, Some(held), Some(said)) if held != said => (None, read_at.or(Some(now))),
+        (None, held, said) => (held.or(said), (claimant == Claimant::Stored).then_some(now)),
+        (read_at, held, _) => (held, read_at),
+    };
+    let [a, b] = columns(rounds);
     tx.execute(
-        "UPDATE archive_games SET rounds_a = NULL, rounds_b = NULL
-         WHERE digest = ?1 AND rounds_a IS NOT NULL AND (rounds_a != ?2 OR rounds_b != ?3)",
-        params![digest, a, b],
+        "UPDATE archive_games SET rounds_a = ?2, rounds_b = ?3, rounds_read_at = ?4 WHERE digest = ?1",
+        params![digest, a, b, read_at],
     )?;
     Ok(())
 }
@@ -76,19 +118,6 @@ pub fn columns(rounds: Option<[u8; 2]>) -> [Option<u8>; 2] {
 /// The rounds a game's row keeps in `rounds_a` and `rounds_b`.
 pub fn from_columns(a: Option<u8>, b: Option<u8>) -> Option<[u8; 2]> {
     a.zip(b).map(|(a, b)| [a, b])
-}
-
-/// Records that game `digest`'s replay, read at `now`, says `rounds` (none
-/// when it says nothing of them, or could not be read), unless its rounds
-/// were read already.
-pub fn read(tx: &Transaction<'_>, digest: &str, rounds: Option<[u8; 2]>, now: u64) -> Result<()> {
-    let [a, b] = columns(rounds);
-    tx.execute(
-        "UPDATE archive_games SET rounds_a = ?2, rounds_b = ?3, rounds_read_at = ?4
-         WHERE digest = ?1 AND rounds_read_at IS NULL",
-        params![digest, a, b, now],
-    )?;
-    Ok(())
 }
 
 #[cfg(test)]
@@ -142,14 +171,14 @@ mod tests {
             assert_eq!(digests(first.clone()), ["new", "middle2"]);
             // Going on below the last game taken, read or not.
             assert_eq!(digests(unread(tx, first.last(), 2)?), ["middle", "old"]);
-            read(tx, "new", Some([2, 1]), 100)?;
-            read(tx, "middle", None, 100)?;
+            claim(tx, "new", Some([2, 1]), Claimant::Stored, 100)?;
+            claim(tx, "middle", None, Claimant::Stored, 100)?;
             assert_eq!(digests(unread(tx, None, 5)?), ["middle2", "old"]);
             // A game read already keeps what it was read as.
-            read(tx, "new", Some([0, 2]), 200)?;
+            claim(tx, "new", Some([0, 2]), Claimant::Stored, 200)?;
             assert_eq!(row(tx, "new"), (Some(2), Some(1), Some(100)));
-            read(tx, "old", None, 100)?;
-            read(tx, "middle2", None, 100)?;
+            claim(tx, "old", None, Claimant::Stored, 100)?;
+            claim(tx, "middle2", None, Claimant::Stored, 100)?;
             assert!(unread(tx, None, 2)?.is_empty());
             // Once stored, a game a bridge before 067 took is read too.
             tx.execute(
@@ -170,15 +199,48 @@ mod tests {
         let db = crate::Db::open(std::path::Path::new(":memory:")).unwrap();
         db.write(|tx| {
             kept_before(tx, "game", 10, "stored");
-            read(tx, "game", Some([2, 1]), 100)?;
-            dispute(tx, "game", Some([2, 1]))?;
-            dispute(tx, "game", None)?;
+            claim(tx, "game", Some([2, 1]), Claimant::Stored, 100)?;
+            claim(tx, "game", Some([2, 1]), Claimant::Copy, 150)?;
+            claim(tx, "game", None, Claimant::Copy, 150)?;
             assert_eq!(row(tx, "game"), (Some(2), Some(1), Some(100)));
-            dispute(tx, "game", Some([1, 2]))?;
+            claim(tx, "game", Some([1, 2]), Claimant::Copy, 150)?;
             assert_eq!(row(tx, "game"), (None, None, Some(100)));
-            dispute(tx, "game", Some([2, 1]))?;
-            read(tx, "game", Some([2, 1]), 200)?;
+            claim(tx, "game", Some([2, 1]), Claimant::Copy, 150)?;
+            claim(tx, "game", Some([2, 1]), Claimant::Stored, 200)?;
             assert_eq!(row(tx, "game"), (None, None, Some(100)));
+            Ok(())
+        })
+        .await
+        .unwrap();
+    }
+
+    /// A copy that came before the stored copy was read is held unread; the
+    /// stored copy's claim then reads the game, or disputes the copy's.
+    #[tokio::test]
+    async fn a_copys_claim_on_an_unread_game_waits_for_the_stored_copys() {
+        let db = crate::Db::open(std::path::Path::new(":memory:")).unwrap();
+        db.write(|tx| {
+            for digest in ["agrees", "differs", "twice", "silent"] {
+                kept_before(tx, digest, 10, "stored");
+            }
+            claim(tx, "agrees", Some([2, 1]), Claimant::Copy, 100)?;
+            claim(tx, "differs", Some([2, 1]), Claimant::Copy, 100)?;
+            claim(tx, "silent", None, Claimant::Copy, 100)?;
+            assert_eq!(row(tx, "agrees"), (Some(2), Some(1), None));
+            assert_eq!(row(tx, "silent"), (None, None, None));
+            // Two copies that differ settle it before the stored copy speaks.
+            claim(tx, "twice", Some([2, 1]), Claimant::Copy, 100)?;
+            claim(tx, "twice", Some([1, 2]), Claimant::Copy, 110)?;
+            assert_eq!(row(tx, "twice"), (None, None, Some(110)));
+            claim(tx, "agrees", Some([2, 1]), Claimant::Stored, 200)?;
+            claim(tx, "differs", Some([1, 2]), Claimant::Stored, 200)?;
+            claim(tx, "silent", Some([0, 2]), Claimant::Stored, 200)?;
+            claim(tx, "twice", Some([2, 1]), Claimant::Stored, 200)?;
+            assert_eq!(row(tx, "agrees"), (Some(2), Some(1), Some(200)));
+            assert_eq!(row(tx, "differs"), (None, None, Some(200)));
+            assert_eq!(row(tx, "silent"), (Some(0), Some(2), Some(200)));
+            assert_eq!(row(tx, "twice"), (None, None, Some(110)));
+            assert!(unread(tx, None, 10)?.is_empty());
             Ok(())
         })
         .await

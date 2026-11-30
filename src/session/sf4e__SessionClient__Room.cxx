@@ -33,7 +33,6 @@ namespace session = sf4e::session;
 using rSystem = Dimps::Game::Battle::System;
 using fSystem = sf4e::Game::Battle::System;
 using sf4e::SessionClient;
-using sf4e::SessionProtocol::LobbyReady;
 
 // Catalog id of the player-facing text for a refused room action. The runtime
 // resolves it with loc::T where RoomError() reaches the status line; this
@@ -63,6 +62,8 @@ static const char* RoomRejectText(sf4e::room::RejectReason reason) {
 	case RejectReason::MemberKicked: return "runtime.removed_from_room";
 	case RejectReason::TerminalLedgerFull: return "room.reject.ledger_full";
 	case RejectReason::WiredOnly: return "room.reject.wired_only";
+	case RejectReason::PingOverLimit: return "room.reject.ping_over";
+	case RejectReason::Silenced: return "room.reject.silenced";
 	case RejectReason::DuplicateResult: return "";
 	default: return "room.reject.other";
 	}
@@ -113,7 +114,7 @@ void SessionClient::PumpTerminalAcks() {
 			pending = _pendingTerminalAcks.erase(pending);
 			continue;
 		}
-		if (!_customRoomsSeen || !_roomSnapshot.roomEpoch || _stepCounter < pending->nextStep) {
+		if (!_roomSnapshot.roomEpoch || _stepCounter < pending->nextStep) {
 			++pending;
 			continue;
 		}
@@ -231,7 +232,7 @@ bool SessionClient::ApplyPendingRoomProjection(std::uint64_t generation) {
 }
 
 void SessionClient::ProjectSelectedRoomTable() {
-	if (!_customRoomsSeen || _projectionFrozen || _selectedRoomTable >= room::TableCount) return;
+	if (!_roomSnapshot.roomEpoch || _projectionFrozen || _selectedRoomTable >= room::TableCount) return;
 	for (const auto& member : _roomSnapshot.members) {
 		if (member.id == _roomSnapshot.localMember && member.table >= 0 && member.table < static_cast<std::int8_t>(room::TableCount)) {
 			_selectedRoomTable = static_cast<std::uint8_t>(member.table);
@@ -277,7 +278,7 @@ void SessionClient::ProjectSelectedRoomTable() {
 }
 
 session::SendResult SessionClient::SendRoomAction(room::Action action, std::uint64_t* actionId) {
-	if (!_transport || !_customRoomsSeen || _nextRoomActionId == (std::numeric_limits<std::uint64_t>::max)()) return session::SendResult::NotConnected;
+	if (!_transport || !_roomSnapshot.roomEpoch || _nextRoomActionId == (std::numeric_limits<std::uint64_t>::max)()) return session::SendResult::NotConnected;
 	action.protocolVersion = room::ProtocolVersion;
 	action.actionId = _nextRoomActionId++;
 	if (!action.roomEpoch) action.roomEpoch = _roomSnapshot.roomEpoch;
@@ -302,6 +303,7 @@ void SessionClient::RememberSentRoomAction(const room::Action& action) {
 	if (_sentRoomActions.size() >= 32) _sentRoomActions.pop_front();
 	_sentRoomActions.push_back({action.actionId, action.kind, action.table, action.matchGeneration,
 		action.inputDelay, action.lowerLag, action.seat, action.actionId});
+	_sentRoomActions.back().pings = action.pings;
 	if (action.kind == room::ActionKind::Ready)
 		if (const auto* opponent = room::SeatOpponent(_roomSnapshot, action.table, _roomSnapshot.localMember)) {
 			_sentRoomActions.back().opponent = opponent->id;
@@ -356,7 +358,7 @@ SessionClient::RetainedRoomRetry* SessionClient::RetryRecord(room::ActionKind ki
 
 session::SendResult SessionClient::RetryRoomLifecycleAction(room::Action action,
 	std::uint64_t actionId, room::ActionKind expectedKind) {
-	if (!_transport || !_customRoomsSeen) return session::SendResult::NotConnected;
+	if (!_transport || !_roomSnapshot.roomEpoch) return session::SendResult::NotConnected;
 	if (action.kind != expectedKind || !actionId || actionId >= _nextRoomActionId)
 		return session::SendResult::InvalidPayload;
 	action.protocolVersion = room::ProtocolVersion;
@@ -371,7 +373,7 @@ session::SendResult SessionClient::RetryRoomLifecycleAction(room::Action action,
 }
 
 session::SendResult SessionClient::AcknowledgeTerminal(std::uint8_t table, std::uint64_t generation) {
-	if (!_transport || !_customRoomsSeen || !generation || table >= room::TableCount || !_roomSnapshot.roomEpoch)
+	if (!_transport || !generation || table >= room::TableCount || !_roomSnapshot.roomEpoch)
 		return session::SendResult::NotConnected;
 	for (const auto& pending : _pendingTerminalAcks)
 		if (pending.table == table && pending.generation == generation && pending.roomEpoch == _roomSnapshot.roomEpoch)
@@ -454,7 +456,6 @@ bool SessionClient::HandleRoomSnapshot(json& msg) {
 	_roomSnapshot = std::move(snapshot.snapshot);
 	_roomSnapshotReceivedMs = GetTickCount64();
 	_roomSnapshotSequence = NextRoomSnapshotSequence();
-	_customRoomsSeen = true;
 	if (_roomSnapshot.localMember != 0) _joinRequestPending = false;
 	ReconcileTerminalAcks();
 	_roomError.clear();
@@ -493,7 +494,6 @@ bool SessionClient::HandleRoomResult(json& msg) {
 		_roomSnapshot = std::move(result.result.snapshot);
 		_roomSnapshotReceivedMs = GetTickCount64();
 		_roomSnapshotSequence = NextRoomSnapshotSequence();
-		_customRoomsSeen = true;
 		if (_roomSnapshot.localMember != 0) _joinRequestPending = false;
 		ReconcileTerminalAcks();
 		ProjectSelectedRoomTable();
@@ -524,6 +524,7 @@ bool SessionClient::HandleRoomResult(json& msg) {
 		const std::uint8_t attempt = sent->staleRetries + 1;
 		auto again = TableAction(kind, sent->table, sent->inputDelay, sent->seat);
 		again.lowerLag = sent->lowerLag;
+		again.pings = sent->pings;
 		const auto resent = SendRoomAction(again);
 		if (resent == session::SendResult::Queued) {
 			// SendRoomAction just remembered the resend as the newest entry.

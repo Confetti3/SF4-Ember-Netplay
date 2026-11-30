@@ -20,16 +20,16 @@ async fn lookup_finds_players_by_their_discord_accounts() {
     // Every sign-in method arrives; only Discord is answered, emails skipped.
     let found = lookup(
         &f,
-        json!({ "email": ["kate@example.com"], "steam": ["76561198833313974"], "discord": [KATE, "kate@example.com"] }),
+        json!({ "email": ["player1@example.com"], "steam": ["76561198833313974"], "discord": [PLAYER1, "player1@example.com"] }),
     )
     .await;
-    assert_eq!(found, json!({ "discord": [f.kate.id()] }));
+    assert_eq!(found, json!({ "discord": [f.player1.id()] }));
     assert_eq!(
         lookup(&f, json!({ "discord": ["99999999999999999"] })).await,
         json!({ "discord": [] })
     );
     assert_eq!(
-        lookup(&f, json!({ "email": ["sam@example.com"] })).await,
+        lookup(&f, json!({ "email": ["player2@example.com"] })).await,
         json!({ "discord": [] })
     );
     // BluMint's connection makes matches only through these endpoints, so
@@ -45,7 +45,11 @@ async fn lookup_finds_players_by_their_discord_accounts() {
     let other = f.bridge.provider("mock-a").await;
     let (status, _) = f
         .bridge
-        .post(&other, "/v1/blumint/lookup", json!({ "discord": [KATE] }))
+        .post(
+            &other,
+            "/v1/blumint/lookup",
+            json!({ "discord": [PLAYER1] }),
+        )
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -57,9 +61,9 @@ async fn a_match_is_created_played_and_its_score_sent_to_blumint() {
     let (status, refused) = create(&f, "create-1", 1).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert_eq!(refusal(&refused), "player_unlinked");
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let mut alone = request(&f, 1);
-    alone["teams"] = json!([team("kate", f.kate.id())]);
+    alone["teams"] = json!([team("player1", f.player1.id())]);
     let (status, refused) = create_with(&f, "create-1", alone).await;
     assert_eq!(
         (status, refusal(&refused)),
@@ -92,7 +96,7 @@ async fn a_match_is_created_played_and_its_score_sent_to_blumint() {
     );
     // One player on both sides is refused, and nothing is created.
     let mut twice = request(&f, 1);
-    twice["teams"][1] = team("kate again", f.kate.id());
+    twice["teams"][1] = team("player1 again", f.player1.id());
     let (status, refused) = create_with(&f, "create-1", twice).await;
     assert_eq!(
         (status, refusal(&refused)),
@@ -108,7 +112,7 @@ async fn a_match_is_created_played_and_its_score_sent_to_blumint() {
     body["teams"][0]["players"][0]["identities"]
         .as_array_mut()
         .unwrap()
-        .push(json!({ "provider": "discord", "inGameId": KATE }));
+        .push(json!({ "provider": "discord", "inGameId": PLAYER1 }));
     let (status, created) = create_with(&f, "create-1", body).await;
     assert_eq!(status, StatusCode::OK, "{created}");
     let id = created["matchId"].as_str().unwrap().to_owned();
@@ -136,7 +140,7 @@ async fn a_match_is_created_played_and_its_score_sent_to_blumint() {
         (StatusCode::OK, created.clone())
     );
     let mut renamed = request(&f, 1);
-    renamed["teams"][0]["name"] = json!("kate (sub)");
+    renamed["teams"][0]["name"] = json!("player1 (sub)");
     assert_eq!(
         create_with(&f, "create-1", renamed).await,
         (StatusCode::OK, created.clone())
@@ -153,7 +157,7 @@ async fn a_match_is_created_played_and_its_score_sent_to_blumint() {
     assert_eq!(status, StatusCode::LOCKED, "{refused}");
     assert_eq!(
         refused,
-        json!({ "code": "player_busy", "players": [f.kate.id(), f.sam.id()] })
+        json!({ "code": "player_busy", "players": [f.player1.id(), f.player2.id()] })
     );
     let (status, refused) = f
         .bridge
@@ -262,7 +266,11 @@ async fn registration_tells_blumint_where_to_call_with_a_working_credential() {
     }
     let (status, _) = f
         .bridge
-        .post(&token, "/v1/blumint/lookup", json!({ "discord": [KATE] }))
+        .post(
+            &token,
+            "/v1/blumint/lookup",
+            json!({ "discord": [PLAYER1] }),
+        )
         .await;
     assert_eq!(status, StatusCode::OK);
     // A connection that is not BluMint's is refused.
@@ -289,7 +297,11 @@ async fn a_new_registration_retires_the_credential_an_earlier_one_handed_over() 
     let f = &f;
     let calls_with = |token: String| async move {
         f.bridge
-            .post(&token, "/v1/blumint/lookup", json!({ "discord": [KATE] }))
+            .post(
+                &token,
+                "/v1/blumint/lookup",
+                json!({ "discord": [PLAYER1] }),
+            )
             .await
             .0
     };
@@ -339,17 +351,17 @@ async fn an_unlinked_seat_is_refused_naming_every_unlinked_player() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert_eq!(
         refused,
-        json!({ "code": "player_unlinked", "players": [f.kate.id(), f.sam.id()] })
+        json!({ "code": "player_unlinked", "players": [f.player1.id(), f.player2.id()] })
     );
     // A refusal is not stored against the key: BluMint asks again under it.
-    lookup(&f, json!({ "discord": [SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER2] })).await;
     let (_, refused) = create(&f, "create-1", 2).await;
     assert_eq!(
         refused,
-        json!({ "code": "player_unlinked", "players": [f.kate.id()] })
+        json!({ "code": "player_unlinked", "players": [f.player1.id()] })
     );
     assert_eq!(matches(&f).await, 0);
-    lookup(&f, json!({ "discord": [KATE] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1] })).await;
     let (status, created) = create(&f, "create-1", 2).await;
     assert_eq!(status, StatusCode::OK, "{created}");
 }
@@ -359,18 +371,18 @@ async fn an_unlinked_seat_is_refused_naming_every_unlinked_player() {
 #[tokio::test]
 async fn blumint_refusals_carry_the_registry_code_at_the_top_level() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let mut pair = request(&f, 2);
-    let sam = pair["teams"][1]["players"][0].clone();
+    let player2 = pair["teams"][1]["players"][0].clone();
     pair["teams"][0]["players"]
         .as_array_mut()
         .unwrap()
-        .push(sam);
+        .push(player2);
     let mut doubled = request(&f, 2);
     doubled["teams"][0]["players"][0]["identities"]
         .as_array_mut()
         .unwrap()
-        .push(json!({ "inGameId": f.sam.id() }));
+        .push(json!({ "inGameId": f.player2.id() }));
     // A player with no identity to name, which BluMint never sends.
     let mut nameless = request(&f, 2);
     nameless["teams"][1]["players"][0]["identities"] = json!([]);
@@ -383,7 +395,7 @@ async fn blumint_refusals_carry_the_registry_code_at_the_top_level() {
         (doubled, "invalid_request"),
         (nameless, "invalid_request"),
         (oversized, "invalid_request"),
-        (json!({ "teams": "kate and sam" }), "invalid_request"),
+        (json!({ "teams": "player1 and player2" }), "invalid_request"),
     ] {
         let (status, refused) = create_with(&f, "create-1", body).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
@@ -427,7 +439,7 @@ async fn a_busy_player_is_refused_until_their_match_ends() {
     let mut lou = f.bridge.player(3);
     f.bridge.open_session(&mut lou).await;
     seed::link_discord(f.bridge.state(), "99", lou.id().as_str(), "lou").await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 1).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     let against_lou = |first: &Player, second: &Player| {
@@ -437,7 +449,7 @@ async fn a_busy_player_is_refused_until_their_match_ends() {
     };
     // A player to look up again is named before a busy one, so BluMint looks
     // them up at once rather than holding the match first.
-    let (status, refused) = create_with(&f, "set-2", against_lou(&f.kate, &lou)).await;
+    let (status, refused) = create_with(&f, "set-2", against_lou(&f.player1, &lou)).await;
     assert_eq!(
         (status, refused),
         (
@@ -446,25 +458,25 @@ async fn a_busy_player_is_refused_until_their_match_ends() {
         )
     );
     lookup(&f, json!({ "discord": ["99"] })).await;
-    let (status, refused) = create_with(&f, "set-2", against_lou(&f.kate, &lou)).await;
+    let (status, refused) = create_with(&f, "set-2", against_lou(&f.player1, &lou)).await;
     assert_eq!(
         (status, refused),
         (
             StatusCode::LOCKED,
-            json!({ "code": "player_busy", "players": [f.kate.id()] })
+            json!({ "code": "player_busy", "players": [f.player1.id()] })
         )
     );
-    let (status, refused) = create_with(&f, "set-3", against_lou(&lou, &f.sam)).await;
+    let (status, refused) = create_with(&f, "set-3", against_lou(&lou, &f.player2)).await;
     assert_eq!(
         (status, refused),
         (
             StatusCode::LOCKED,
-            json!({ "code": "player_busy", "players": [f.sam.id()] })
+            json!({ "code": "player_busy", "players": [f.player2.id()] })
         )
     );
     assert_eq!(matches(&f).await, 1);
     win(&f, &id, 0, "game-1").await;
-    let (status, next) = create_with(&f, "set-2", against_lou(&f.kate, &lou)).await;
+    let (status, next) = create_with(&f, "set-2", against_lou(&f.player1, &lou)).await;
     assert_eq!(status, StatusCode::OK, "{next}");
     assert_ne!(next["matchId"], id.as_str());
 }
@@ -479,7 +491,7 @@ async fn a_match_link_reads_over_once_the_set_is_decided_or_closed() {
         let client = f.bridge.client.clone();
         async move { common::read(client.get(url).send().await.unwrap()).await }
     };
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 1).await;
     let decided = created["matchId"].as_str().unwrap().to_owned();
     assert_eq!(
@@ -518,7 +530,7 @@ async fn a_match_link_reads_over_once_the_set_is_decided_or_closed() {
 #[tokio::test]
 async fn a_closed_match_sends_nothing() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     win(&f, &id, 0, "game-1").await;
@@ -691,7 +703,7 @@ async fn a_closed_match_sends_nothing() {
 #[tokio::test]
 async fn a_close_finds_its_match_once_the_creation_answer_is_forgotten() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     let (_, found) = f
@@ -766,13 +778,13 @@ async fn a_close_naming_another_connections_key_ends_nothing() {
     )
     .await;
     let other = f.bridge.provider(OTHER).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (status, found) = f
         .bridge
         .post(
             &other,
             "/v1/blumint/lookup",
-            json!({ "discord": [KATE, SAM] }),
+            json!({ "discord": [PLAYER1, PLAYER2] }),
         )
         .await;
     assert_eq!(status, StatusCode::OK, "{found}");
@@ -824,7 +836,7 @@ async fn a_close_naming_another_connections_key_ends_nothing() {
 #[tokio::test]
 async fn closing_a_match_that_has_ended_changes_nothing() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (_, created) = create(&f, "set-1", 1).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     // The retry waits for the clock, so the test sees it.
@@ -859,7 +871,7 @@ async fn an_upgrade_ends_the_matches_blumint_cannot_close() {
     let mut f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
     let lou = discord_player(&f, 3, "99", "lou").await;
     let lee = discord_player(&f, 4, "98", "lee").await;
-    lookup(&f, json!({ "discord": [KATE, SAM, "99", "98"] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2, "99", "98"] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let old = created["matchId"].as_str().unwrap().to_owned();
     let mut body = request(&f, 2);
@@ -944,14 +956,14 @@ async fn a_stored_status_that_does_not_parse_fails_alone() {
     let keyed = keyed_state(&f);
     let lou = discord_player(&f, 3, "99", "lou").await;
     let lee = discord_player(&f, 4, "98", "lee").await;
-    lookup(&f, json!({ "discord": [KATE, SAM, "99", "98"] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2, "99", "98"] })).await;
     let (_, created) = create(&f, "set-1", 2).await;
     let broken = created["matchId"].as_str().unwrap().to_owned();
     let mut body = request(&f, 2);
     body["teams"] = json!([team("lou", lou.id()), team("lee", lee.id())]);
     let (_, created) = create_with(&f, "set-2", body).await;
     let other = created["matchId"].as_str().unwrap().to_owned();
-    claim(&f, &f.kate, &broken, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &broken, &endpoint(&f.player1), BUILD).await;
     claim(&f, &lou, &other, &endpoint(&lou), BUILD).await;
     let id = broken.clone();
     f.bridge
@@ -972,7 +984,7 @@ async fn a_stored_status_that_does_not_parse_fails_alone() {
     assert!(statuses(&f, &broken).is_empty());
     assert_eq!(statuses(&f, &other).len(), 1);
 
-    let (status, claimed) = claim(&f, &f.sam, &broken, &endpoint(&f.sam), BUILD).await;
+    let (status, claimed) = claim(&f, &f.player2, &broken, &endpoint(&f.player2), BUILD).await;
     assert_eq!(status, StatusCode::OK, "{claimed}");
     assert_eq!(status_row(&f, &broken).await, Some((2, "queued".into())));
     ember_bridge::deliver_results(&keyed).await;

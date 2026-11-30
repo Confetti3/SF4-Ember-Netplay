@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <mutex>
+#include <optional>
 #include "../common/BattlePause.hxx"
 #include "../netplay/SessionController.hxx"
 #include "../common/MenuInputCapture.hxx"
@@ -28,6 +29,62 @@ public:
 private:
     double seconds_, since_ = 0;
     bool active_ = false;
+};
+
+// A hidden pointer and where it was hidden: shown again once the mouse moves
+// more than Slack render pixels from there (8: past a bumped desk, short of a
+// deliberate move). A pointer first seen after the hiding is where the move is
+// measured from. `at` is the mouse in render pixels, none while it is off the
+// window.
+class MovedPointer {
+public:
+    struct Point { float x = 0, y = 0; };
+    static constexpr float Slack = 8.f;
+    void Hide(std::optional<Point> at) { hidden_ = true; start_ = at; }
+    // Whether it is still hidden this frame; call once a frame.
+    bool Hidden(std::optional<Point> at) {
+        if (hidden_ && at && !start_) start_ = at;
+        else if (hidden_ && at && Squared(*at, *start_) > Slack * Slack) hidden_ = false;
+        return hidden_;
+    }
+private:
+    static float Squared(Point a, Point b) { return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y); }
+    bool hidden_ = false;
+    std::optional<Point> start_;
+};
+
+// The pointer hidden for a state (a fight): hidden when the
+// state begins, shown again once the mouse moves (MovedPointer), and shown for
+// the rest of that state and whenever it is not active, so menus and an
+// unfocused window have it. One call a frame on the drawing thread.
+class HiddenPointer {
+public:
+    using Point = MovedPointer::Point;
+    // Whether the pointer is hidden this frame.
+    bool Hidden(bool active, std::optional<Point> at) {
+        if (active && !active_) latch_.Hide(at);
+        active_ = active;
+        return latch_.Hidden(at) && active;
+    }
+private:
+    MovedPointer latch_;
+    bool active_ = false;
+};
+
+// The pointer hidden while a pad is played: a fresh pad press hides it wherever
+// Ember draws, and the mouse moving (MovedPointer) shows it until the next
+// press, so a held or released button keeps it hidden. Keys do neither, since
+// keyboard players still use the mouse. One call a frame on the drawing thread.
+class PadPointer {
+public:
+    bool Hidden(bool pad, std::optional<MovedPointer::Point> at) {
+        if (pad && !pad_) latch_.Hide(at);
+        pad_ = pad;
+        return latch_.Hidden(at);
+    }
+private:
+    MovedPointer latch_;
+    bool pad_ = false;
 };
 
 // "F10 or Start" shows this long each time it applies again, such as when
@@ -150,26 +207,28 @@ public:
         kind_ = Kind::None;
         return taken;
     }
-    void Publish(bool shown, const Taken& taken) {
+    // `anywhere`: what is shown is a window shown wherever the game is (Music
+    // settings' own window), so it holds the pads away from the menu's places too.
+    void Publish(bool shown, const Taken& taken, bool anywhere = false) {
         std::lock_guard<std::mutex> lock(mutex_);
-        shown_ = shown; answered_ = taken.through;
+        shown_ = shown; anywhere_ = shown && anywhere; answered_ = taken.through;
     }
     // The overlay is gone (a display reset): the opens waiting are dropped and
     // nothing is shown until a frame says so again.
     void Reset() {
         std::lock_guard<std::mutex> lock(mutex_);
-        kind_ = Kind::None; answered_ = posted_; shown_ = false;
+        kind_ = Kind::None; answered_ = posted_; shown_ = anywhere_ = false;
     }
     // Any thread: the menu holds the pads, and it takes them, which it also
     // does where Start opens it; they are then polled behind another window.
     bool Holds() const { std::lock_guard<std::mutex> lock(mutex_); return HoldsLocked(); }
     bool Takes() const { std::lock_guard<std::mutex> lock(mutex_); return HoldsLocked() || startOpens_; }
 private:
-    bool HoldsLocked() const { return away_ < OverlayPresentation::AwayFrames && (shown_ || posted_ != answered_); }
+    bool HoldsLocked() const { return anywhere_ || (away_ < OverlayPresentation::AwayFrames && (shown_ || posted_ != answered_)); }
     mutable std::mutex mutex_;
     Kind kind_ = Kind::None;
     std::uint32_t posted_ = 0, answered_ = 0;
-    bool shown_ = false, startOpens_ = false;
+    bool shown_ = false, anywhere_ = false, startOpens_ = false;
     // Updates away from where the menu can be shown. Until the first pad
     // update nothing reads the pads, and an open asked for then holds them as
     // at the main menu.

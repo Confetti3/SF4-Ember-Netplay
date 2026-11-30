@@ -24,19 +24,16 @@
 //! rival and opponent counts are read from the pair records. A player's own
 //! answer carries all of them exactly, and their card as `AwardCounts::shown`
 //! has them.
-use ember_protocol::{
-    EmberId,
-    levels::{
-        AwardCounts, CardAccount, CardFighter, MAX_TIER, OwnAccount, OwnFighter, OwnLevels,
-        PlayerCard, Relation,
-    },
+use ember_protocol::levels::{
+    AwardCounts, CardAccount, CardFighter, MAX_TIER, OwnAccount, OwnFighter, OwnLevels, PlayerCard,
+    Relation, RivalCard,
 };
 use std::collections::{HashMap, HashSet};
 
 use rusqlite::{OptionalExtension, Row, Transaction, params};
 
-use super::{Standings, account};
-use crate::{db::select_in, error::Result};
+use super::Standings;
+use crate::{db::select_in, error::Result, supporters::Marked};
 
 /// The points where each fighter tier begins, Ash to Ember: the frame colours
 /// of `v2::TierColor`.
@@ -303,17 +300,16 @@ fn award_counts(tx: &Transaction<'_>, account: &str, counted: &Counted) -> Resul
     })
 }
 
-/// The points of the player as `ember_id`, for themselves, as they are
-/// earned: the account's and every fighter's.
-pub fn own(tx: &Transaction<'_>, ember_id: &EmberId) -> Result<OwnLevels> {
-    match account(tx, ember_id)? {
-        Some(account) => own_of(tx, &account),
-        None => Ok(OwnLevels::NoAccount {}),
-    }
-}
-
-/// The points of Discord account `account`, for its own player.
-pub fn own_of(tx: &Transaction<'_>, account: &str) -> Result<OwnLevels> {
+/// The points of Discord account `account`, for its own player, as they are
+/// earned: the account's and every fighter's. The player is marked a
+/// supporter when `supporters` holds the account, and `rival` is their most
+/// played opponent as the route may show them.
+pub fn own_of(
+    tx: &Transaction<'_>,
+    account: &str,
+    supporters: &Marked,
+    rival: Option<RivalCard>,
+) -> Result<OwnLevels> {
     let counted = account_count(tx, account)?;
     Ok(OwnLevels::Counted {
         account: counted.own_account(award_counts(tx, account, &counted)?),
@@ -321,8 +317,8 @@ pub fn own_of(tx: &Transaction<'_>, account: &str) -> Result<OwnLevels> {
             .into_iter()
             .map(|(fighter, count)| count.own_fighter(fighter))
             .collect(),
-        // The route that knows the keys and the classes fills it in.
-        rival: None,
+        rival,
+        supporter: supporters.holds(account),
     })
 }
 

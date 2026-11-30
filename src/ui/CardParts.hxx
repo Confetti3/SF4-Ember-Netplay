@@ -46,8 +46,10 @@ void DrawFamilyTile(ImDrawList* d, v2::Box box, const player_card::FamilyTile& t
 const char* DeviceGlyph(const char* padButton);
 // Presence as a mark that differs in shape: a disc in a room, a ring online, a dashed ring offline.
 void DrawPresence(ImDrawList* d, ImVec2 centre, float radius, player_card::PresenceMark mark);
-// The player's flag, "vs" or nothing before it, name and class on a line of `size` at (x, y), cut to `room`.
-void DrawPlayerLine(ImDrawList* d, float x, float y, float room, float size, float emblem, const std::string& lead, const std::string& name, CountryCode country, const SkillBadge& badge);
+// The player's flag, "vs" or nothing before it, name, class emblem (`emblem` tall) and, for a supporter, a heart after
+// the emblem (after the name with no class) on a line of `size` at (x, y), cut to `room`. The heart is drawn only when
+// the name stands whole and the heart fits (name_line::LayCardLine).
+void DrawPlayerLine(ImDrawList* d, float x, float y, float room, float size, float emblem, const std::string& lead, const std::string& name, const NameMarks& marks);
 // A recent set's row in `box`: the two fighters, "vs" and the opponent, the line under it.
 void DrawSetRow(ImDrawList* d, v2::Box box, const player_card::SetRow& row, FighterArt art, const player_card::Metrics& m, bool focused, bool hovered);
 // The most played opponent's row, and a plain link row ("All sets") with its chevron.

@@ -5,6 +5,8 @@
 #include "shell_journey_support.hxx"
 #include "shell_additional_journeys.hxx"
 #include <algorithm>
+#include <cfloat>
+#include <cstring>
 #include <map>
 #include <string>
 #include <utility>
@@ -288,14 +290,19 @@ void EmberLinks() {
  }
  {
   Harness h; Drawn drawn; h.Screen("home"); h.Frame(0, 3);
+  // Home's corner draws only the links placed there; the rest stay in Help & About.
+  std::vector<sf4e::platform::Link> home;
+  for (const auto& link : Links)
+   if (link.places == sf4e::platform::LinkPlaces::HomeAndAbout) home.push_back(link);
+   else Check(!drawn.Row(row(link).c_str()) && !drawn.boxes.count(row(link)), "Home drew a link placed only in Help & About");
   bool placed = true;
-  for (std::size_t i = 0; i < Links.size(); ++i) {
-   const auto id = row(Links[i]);
+  for (std::size_t i = 0; i < home.size(); ++i) {
+   const auto id = row(home[i]);
    placed = placed && drawn.Shown(id.c_str()) && drawn.Row(id.c_str());
-   if (i) placed = placed && drawn.boxes[id].first.x > drawn.boxes[row(Links[i - 1])].second.x && drawn.Centre(id.c_str()).y == drawn.Centre(row(Links[0]).c_str()).y;
+   if (i) placed = placed && drawn.boxes[id].first.x > drawn.boxes[row(home[i - 1])].second.x && drawn.Centre(id.c_str()).y == drawn.Centre(row(home[0]).c_str()).y;
   }
-  Check(placed && drawn.Row("online") && drawn.boxes[row(Links.back())].second.y <= drawn.boxes["online"].first.y, "Home does not draw the links as a row of icons over the list");
-  Check(drawn.boxes[row(Links.back())].second.x > ImGui::GetIO().DisplaySize.x * .6f, "Home's links are not at the right of the band");
+  Check(placed && drawn.Row("online") && drawn.boxes[row(home.back())].second.y <= drawn.boxes["online"].first.y, "Home does not draw the links as a row of icons over the list");
+  Check(drawn.boxes[row(home.back())].second.x > ImGui::GetIO().DisplaySize.x * .6f, "Home's links are not at the right of the band");
   // The list wraps as it always did: Up from the top to the last row, Down from it to the top.
   h.shell.Navigation().Prefer("online"); h.Frame(0, 2);
   h.Press(MenuInput::Up);
@@ -307,15 +314,15 @@ void EmberLinks() {
   h.Press(MenuInput::Down);
   Check(h.shell.Navigation().Focus() == "card", "Down from the card left it");
   h.Press(MenuInput::Up);
-  Check(h.shell.Navigation().Focus() == row(Links[0]), "Up from the card did not reach the first link");
+  Check(h.shell.Navigation().Focus() == row(home[0]), "Up from the card did not reach the first link");
   h.Press(MenuInput::Up);
-  Check(h.shell.Navigation().Focus() == row(Links[0]), "Up from a link left the links");
+  Check(h.shell.Navigation().Focus() == row(home[0]), "Up from a link left the links");
   h.Press(MenuInput::Left);
-  Check(h.shell.Navigation().Focus() == row(Links[0]), "Left from the first link left the links");
+  Check(h.shell.Navigation().Focus() == row(home[0]), "Left from the first link left the links");
   h.Press(MenuInput::Right); h.Press(MenuInput::Right);
-  Check(h.shell.Navigation().Focus() == row(Links[2]), "Right did not walk along the links");
+  Check(h.shell.Navigation().Focus() == row(home[2]), "Right did not walk along the links");
   for (int i = 0; i < 5; ++i) h.Press(MenuInput::Right);
-  Check(h.shell.Navigation().Focus() == row(Links.back()), "Right left the links at their end");
+  Check(h.shell.Navigation().Focus() == row(home.back()), "Right left the links at their end");
   h.Press(MenuInput::Down);
   Check(h.shell.Navigation().Focus() == "card", "Down from a link did not return to the card");
   const auto before = h.actions.size();
@@ -332,7 +339,127 @@ void EmberLinks() {
  }
 }
 
+// B142: at 1280x720 a long panel scrolls, and the pointer moving onto a lower
+// row focuses it without scrolling the list, or the list would slide under a
+// still pointer and the next small move would focus another row. Down on the
+// pad still brings the focus into view.
+void PointerFocusKeepsScroll() {
+ const char* panels[] = {"tab-interface/look", "tab-interface/match-hud", "tab-interface/sounds", "tab-access/text", "tab-player/controls", "tab-matches/defaults"};
+ const auto rows = [] {
+  ImGuiWindow* found = nullptr;
+  for (auto* w : GImGui->Windows) if (w->Active && std::strstr(w->Name, "settings rows")) found = w;
+  return found;
+ };
+ Harness h; h.imgui.io.DisplaySize = ImVec2(1280, 720);
+ ImGuiWindow* list = nullptr;
+ for (const char* panel : panels) {
+  h.Screen(panel); h.Frame(0, 3);
+  if ((list = rows()) && list->ScrollMax.y > 0) break;
+  list = nullptr;
+ }
+ Check(list != nullptr, "No settings panel scrolls at 1280x720");
+ if (!list) return;
+ auto& io = ImGui::GetIO();
+ const std::string first = h.shell.Navigation().Focus();
+ const ImVec2 low(list->InnerRect.GetCenter().x, list->InnerRect.Max.y - 12);
+ // The first position gives ImGui no movement; the second moves.
+ io.AddMousePosEvent(low.x, low.y - 2); h.Frame();
+ io.AddMousePosEvent(low.x, low.y); h.Frame(0, 3);
+ Check(h.shell.Navigation().Focus() != first, "The pointer on a lower row did not focus it");
+ Check(list->Scroll.y == 0, "The pointer focusing a row scrolled the list");
+ io.AddMousePosEvent(low.x + 2, low.y); h.Frame(0, 3);
+ Check(list->Scroll.y == 0, "A small pointer move scrolled the list");
+ io.AddMousePosEvent(-FLT_MAX, -FLT_MAX); h.Frame();
+ for (int i = 0; i < 30 && list->Scroll.y == 0; ++i) h.Press(MenuInput::Down);
+ Check(list->Scroll.y > 0, "Down on the pad did not scroll the focus into view");
+}
+
+// B142 review: the flag is how the focus last moved. Hover a card, then
+// type a letter: the focus jumps by code to a country below the fold, and the
+// list scrolls to it.
+void TypedLetterScrollsAfterPointer() {
+ // Narrow, the countries stand under the letters, below the fold.
+ Harness h; h.imgui.io.DisplaySize = ImVec2(560, 420);
+ h.Screen("tab-player/country"); h.Choose("country"); h.Frame(0, 3);
+ Check(h.shell.Navigation().Screen() == "country", "The country picker did not open");
+ ImGuiWindow* list = nullptr;
+ for (auto* w : GImGui->Windows) if (w->Active && w->ScrollMax.y > 0 && std::strstr(w->Name, "EmberShell/")) list = w;
+ Check(list != nullptr, "The narrow country picker does not scroll");
+ if (!list) return;
+ auto& io = ImGui::GetIO();
+ const ImVec2 high(list->InnerRect.Min.x + 60, list->InnerRect.Min.y + 30);
+ io.AddMousePosEvent(high.x, high.y + 2); h.Frame();
+ io.AddMousePosEvent(high.x, high.y); h.Frame(0, 3);
+ const std::string hovered = h.shell.Navigation().Focus();
+ Check(list->Scroll.y == 0, "Hovering a country scrolled the list");
+ io.AddInputCharactersUTF8("Z"); h.Frame(0, 3);
+ Check(h.shell.Navigation().Focus() != hovered && h.shell.Navigation().Focus().compare(0, 9, "country-Z") == 0, "Typing Z did not jump to a Z country");
+ const MenuRect* at = h.shell.Navigation().PlacedNow(h.shell.Navigation().Focus());
+ Check(at && at->y0 >= list->InnerRect.Min.y - 1 && at->y1 <= list->InnerRect.Max.y + 1, "A typed letter after the pointer did not scroll its country into view");
+ io.AddMousePosEvent(-FLT_MAX, -FLT_MAX); h.Frame();
+}
+
+// B142 r3: the pointer record ends when the focus leaves the pointed country:
+// typing a far letter and then the pointed country's own letter comes back to
+// it, and the list scrolls it into view.
+void TypedLetterReturnsToPointedCountry() {
+ Harness h; Drawn drawn; h.imgui.io.DisplaySize = ImVec2(560, 420);
+ h.Screen("tab-player/country"); h.Choose("country"); h.Frame(0, 3);
+ ImGuiWindow* list = nullptr;
+ for (auto* w : GImGui->Windows) if (w->Active && w->ScrollMax.y > 0 && std::strstr(w->Name, "EmberShell/")) list = w;
+ Check(list != nullptr, "The narrow country picker does not scroll");
+ if (!list) return;
+ auto& io = ImGui::GetIO();
+ const auto inside = [&](const MenuRect* r) { return r && r->y0 >= list->InnerRect.Min.y - 1 && r->y1 <= list->InnerRect.Max.y + 1; };
+ // The first country of a letter, scrolled up to by the wheel.
+ std::string first;
+ for (const auto& e : drawn.rows) if (first.empty() && e.id.size() == 10 && e.id.compare(0, 8, "country-") == 0 && std::isupper(static_cast<unsigned char>(e.id[8]))) first = e.id;
+ Check(!first.empty(), "The picker shows no country");
+ if (first.empty()) return;
+ const ImVec2 over(list->InnerRect.Min.x + 20, list->InnerRect.Min.y + 20);
+ for (int i = 0; i < 40 && !inside(h.shell.Navigation().PlacedNow(first)); ++i) {
+  io.AddMousePosEvent(over.x, over.y); io.AddMouseWheelEvent(0, -1); h.Frame(0, 2);
+ }
+ const MenuRect* top = h.shell.Navigation().PlacedNow(first);
+ Check(inside(top), "The first country could not be scrolled into view");
+ if (!inside(top)) return;
+ const ImVec2 mid((top->x0 + top->x1) * .5f, (top->y0 + top->y1) * .5f);
+ io.AddMousePosEvent(mid.x, mid.y + 2); h.Frame();
+ io.AddMousePosEvent(mid.x, mid.y); h.Frame(0, 3);
+ Check(h.shell.Navigation().Focus() == first, "Hovering did not focus the first country");
+ io.AddMousePosEvent(-FLT_MAX, -FLT_MAX); h.Frame(0, 3);
+ io.AddInputCharactersUTF8("Z"); h.Frame(0, 3);
+ Check(h.shell.Navigation().Focus().compare(0, 9, "country-Z") == 0, "Typing Z did not jump to a Z country");
+ const std::string initial(1, first[8]);
+ io.AddInputCharactersUTF8(initial.c_str()); h.Frame(0, 3);
+ Check(h.shell.Navigation().Focus() == first, "Typing the initial did not return to the pointed country");
+ Check(inside(h.shell.Navigation().PlacedNow(first)), "Returning to the pointed country left it out of view");
+}
+
+// B142 r2: a click on a letter hands the focus to its first country by the
+// shell's own move (Prefer), and the list scrolls that country into view.
+void ClickedLetterScrollsToItsCountry() {
+ Harness h; Drawn drawn; h.imgui.io.DisplaySize = ImVec2(560, 420);
+ h.Screen("tab-player/country"); h.Choose("country"); h.Frame(0, 3);
+ ImGuiWindow* list = nullptr;
+ for (auto* w : GImGui->Windows) if (w->Active && w->ScrollMax.y > 0 && std::strstr(w->Name, "EmberShell/")) list = w;
+ std::string letter;
+ for (const auto& e : drawn.rows) if (e.id.compare(0, 7, "letter-") == 0) letter = e.id;
+ const MenuRect* at = h.shell.Navigation().PlacedNow(letter);
+ Check(list && at, "The narrow country picker did not scroll or place its last letter");
+ if (!list || !at) return;
+ Click(h, ImVec2((at->x0 + at->x1) * .5f, (at->y0 + at->y1) * .5f)); h.Frame(0, 3);
+ const std::string& focus = h.shell.Navigation().Focus();
+ const MenuRect* country = h.shell.Navigation().PlacedNow(focus);
+ Check(focus.compare(0, 8, "country-") == 0, "A clicked letter did not focus its first country");
+ Check(country && country->y0 >= list->InnerRect.Min.y - 1 && country->y1 <= list->InnerRect.Max.y + 1, "A clicked letter left its country out of view");
+}
+
 void SettingsJourneys() {
+ ClickedLetterScrollsToItsCountry();
+ TypedLetterScrollsAfterPointer();
+ TypedLetterReturnsToPointedCountry();
+ PointerFocusKeepsScroll();
  RoomSettingsFollowOneRule();
  RetrySaveOnPanelScreens();
  PanelFromRailFocusesHead();

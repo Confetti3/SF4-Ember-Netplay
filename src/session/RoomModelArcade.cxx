@@ -45,7 +45,7 @@ bool RoomAuthority::MayMeet(MemberId a, MemberId b) const {
 Table* RoomAuthority::Waiter(MemberId member, MemberId parted, const Table* except) {
 	Table* longest = nullptr;
 	for (auto& table : snapshot_.tables) {
-		if (&table == except || !ArcadeAlone(table) || Lone(table) == member) continue;
+		if (&table == except || !SeatedAlone(table) || Lone(table) == member) continue;
 		if (Lone(table) == parted || !MayMeet(member, Lone(table))) continue;
 		if (!longest || table.waitingSince < longest->waitingSince) longest = &table;
 	}
@@ -248,8 +248,9 @@ Result RoomAuthority::ApplyArcadeSit(MemberId member, const Action& action) {
 	for (const auto& table : snapshot_.tables)
 		if (table.p1 == member || table.p2 == member) return Reject(RejectReason::AlreadySeated);
 	// Moving between cabinets above is not sitting down: a member already at
-	// one keeps playing under a Wired players only rule that came on since.
-	if (!MaySit(member)) return Reject(RejectReason::WiredOnly);
+	// one keeps playing under a seat rule that came on since.
+	const auto refused = SeatRefusal(member, action);
+	if (refused != RejectReason::None) return Reject(refused);
 	StopWatching(member);
 	snapshot_.cabinets[cabinet] = member; snapshot_.streaks[cabinet] = 0;
 	PairArcade(member, 0);

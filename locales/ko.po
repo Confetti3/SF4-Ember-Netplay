@@ -837,6 +837,9 @@ msgstr "리플레이"
 msgid "home.replays_detail"
 msgstr "저장한 대전입니다. 시청하거나 게임에 추가하거나 입력을 확인하세요."
 
+msgid "home.music"
+msgstr "음악"
+
 msgid "replays.title"
 msgstr "리플레이"
 
@@ -1013,6 +1016,12 @@ msgstr "첫 경기를 지금 재생합니다. 끝나면 리플레이 상단의 �
 
 msgid "replays.pick_game"
 msgstr "경기 선택"
+
+msgid "replays.watch_from"
+msgstr "여기서부터 보기"
+
+msgid "replays.watch_from_detail"
+msgstr "이 경기를 지금 재생합니다. 끝나면 리플레이 상단의 세트 다음 경기로 다음 경기를 재생합니다."
 
 msgid "replays.pick_game_detail"
 msgstr "세트의 경기를 플레이한 순서대로 보여 줍니다."
@@ -2127,11 +2136,197 @@ msgstr "알림 테스트"
 msgid "settings.ready_sound_test_detail"
 msgstr "이 음량으로 한 번 재생합니다."
 
-msgid "settings.lobby_music"
-msgstr "엔드리스 로비 음악"
+msgid "music.title"
+msgstr "음악"
 
-msgid "settings.lobby_music_detail"
-msgstr "메인 메뉴에서 기본 음악 대신 무작위 스테이지 테마나 캐릭터 테마를 재생하며, 대전이 끝날 때마다 바뀝니다. 변경은 다음 대전 후에 적용됩니다."
+msgid "music.close"
+msgstr "음악 플레이어 닫기"
+
+msgid "music.settings"
+msgstr "음악 설정"
+
+msgid "music.settings.detail"
+msgstr "메뉴 음악과 대전 음악, 라이브러리, 내 믹스, 음악 폴더."
+
+msgid "music.now_playing"
+msgstr "재생 중"
+
+msgid "music.game_track"
+msgstr "게임 자체 음악"
+
+msgid "music.fighter_theme"
+msgstr "{0} 테마"
+
+msgid "music.now_playing.menu"
+msgstr "메뉴와 방에서, 이 PC에서만."
+
+msgid "music.now_playing.battle"
+msgstr "이 대전에서, 이 PC에서만."
+
+msgid "music.now_playing.elsewhere"
+msgstr "메뉴의 곡: 메인 메뉴가 음악을 다시 시작하면 재생됩니다."
+
+msgid "music.previous"
+msgstr "이전 곡"
+
+msgid "music.next"
+msgstr "다음 곡"
+
+msgid "music.previous_short"
+msgstr "이전"
+
+msgid "music.next_short"
+msgstr "다음"
+
+msgid "music.step.menu"
+msgstr "메뉴 음악을 바로 바꿉니다. 다음 경기 후에는 메뉴 음악 설정이 다시 고릅니다."
+
+msgid "music.step.battle"
+msgstr "다음 대전의 곡을 고릅니다. 이 대전의 음악은 그대로입니다."
+
+msgid "music.step.live"
+msgstr "이 대전의 음악을 바로 바꿉니다."
+
+msgid "music.pause"
+msgstr "일시 정지"
+
+msgid "music.resume"
+msgstr "재개"
+
+msgid "music.pause.detail"
+msgstr "음악을 그 자리에서 멈춥니다. 새 라운드나 새 화면에서 다시 시작될 수 있습니다."
+
+msgid "music.up_next"
+msgstr "다음 곡 예약"
+
+msgid "music.up_next.detail"
+msgstr "다음 대전에서 이 곡이 먼저 재생됩니다."
+
+msgid "music.volume"
+msgstr "음악 음량"
+
+msgid "music.volume.detail"
+msgstr "게임 자체의 음악 음량으로, 게임의 옵션 > 사운드와 같은 설정입니다. 왼쪽과 오른쪽으로 바꿉니다."
+
+msgid "music.match"
+msgstr "대전 음악"
+
+msgid "music.match.detail"
+msgstr "이 PC의 모든 대전에서 재생됩니다: 오프라인, 온라인, 관전 중. 상대는 자신의 선택을 듣고, 경기 자체는 바뀌지 않습니다."
+
+msgid "music.match.stage"
+msgstr "스테이지 테마"
+
+msgid "music.match.yours"
+msgstr "내 캐릭터 테마"
+
+msgid "music.match.opponents"
+msgstr "상대 캐릭터 테마"
+
+msgid "music.match.random"
+msgstr "무작위"
+
+msgid "music.mix"
+msgstr "내 믹스"
+
+msgid "music.rematch"
+msgstr "재대전"
+
+msgid "music.rematch.detail"
+msgstr "같은 캐릭터, 같은 스테이지의 다음 대전(이 PC)."
+
+msgid "music.rematch.new"
+msgstr "새 곡"
+
+msgid "music.rematch.same"
+msgstr "같은 곡"
+
+msgid "music.mods"
+msgstr "스테이지 모드 음악"
+
+msgid "music.mods.detail"
+msgstr "자체 음악이 있는 스테이지 모드(이 PC)."
+
+msgid "music.mods.mod"
+msgstr "모드 음악"
+
+msgid "music.mods.game"
+msgstr "게임 곡"
+
+msgid "music.menu"
+msgstr "메뉴 음악"
+
+msgid "music.menu.detail"
+msgstr "메인 메뉴와 방에서(이 PC). 변경은 메인 메뉴에서 시작됩니다."
+
+msgid "music.menu.game"
+msgstr "게임 메뉴 곡"
+
+msgid "music.menu.endless"
+msgstr "끝없는 로비 음악"
+
+msgid "music.mix.count"
+msgstr "곡 수: {0}"
+
+msgid "music.mix.detail"
+msgstr "게임 곡과 폴더 곡으로 만드는 나만의 목록으로, 대전 음악과 메뉴 음악에 쓰입니다. 열면 곡을 다음에 재생하거나 뺄 수 있고, 곡 추가는 라이브러리에서 합니다."
+
+msgid "music.library"
+msgstr "라이브러리"
+
+msgid "music.library.open"
+msgstr "이 PC에 있는 모든 곡(게임 곡과 폴더 곡). 하나를 골라 다음에 재생하거나 내 믹스에 추가하세요."
+
+msgid "music.from_folder"
+msgstr "내 음악 폴더의 곡입니다. Ember가 직접 재생하므로 게임의 울트라 음악으로 바뀌지 않습니다."
+
+msgid "music.missing"
+msgstr "없음"
+
+msgid "music.missing.detail"
+msgstr "내 믹스의 이 파일이 더 이상 음악 폴더에 없어 건너뜁니다. 선택하면 목록에서 뺄 수 있습니다."
+
+msgid "music.folder"
+msgstr "음악 폴더"
+
+msgid "music.folder.detail"
+msgstr "찾은 MP3: {0}. 선택하면 Ember가 내 MP3를 재생할 폴더를 고를 수 있습니다. 하위 폴더도 포함됩니다."
+
+msgid "music.folder.open"
+msgstr "폴더 열기"
+
+msgid "music.folder.open.detail"
+msgstr "음악 폴더를 탐색기에서 열어 MP3를 추가하거나 뺄 수 있습니다."
+
+msgid "music.folder.rescan"
+msgstr "다시 찾기"
+
+msgid "music.folder.rescan.detail"
+msgstr "음악 폴더를 다시 읽어 그 뒤에 추가되거나 빠진 파일을 반영합니다."
+
+msgid "music.folder_title"
+msgstr "내 음악 폴더"
+
+msgid "music.library.detail"
+msgstr "선택하면 이 곡을 내 믹스에 추가하거나 빼거나, 다음에 재생합니다."
+
+msgid "music.in_mix"
+msgstr "내 믹스에 있음"
+
+msgid "music.not_in_mix"
+msgstr "내 믹스에 없음"
+
+msgid "music.add"
+msgstr "내 믹스에 추가"
+
+msgid "music.remove"
+msgstr "내 믹스에서 빼기"
+
+msgid "music.play_next"
+msgstr "다음에 재생"
+
+msgid "music.unavailable"
+msgstr "이 게임 버전에서는 바꿀 수 없습니다."
 
 msgid "settings.shortcut_hint"
 msgstr "메뉴 단축키 안내"
@@ -2212,7 +2407,7 @@ msgid "about.ember"
 msgstr "Ember 정보"
 
 msgid "about.ember_detail"
-msgstr "Anthony Danducci의 sf4e를 바탕으로 만든 비공식 Ultra Street Fighter IV 모드입니다. Iroh / QUIC, GGPO, Dear ImGui 및 Inter 서체를 사용합니다. 빌드: {0}"
+msgstr "Anthony Danducci의 sf4e를 바탕으로 만든 비공식 Ultra Street Fighter IV 모드입니다.\nIroh / QUIC, GGPO, Dear ImGui 및 Inter 서체를 사용합니다.\n빌드: {0}"
 
 msgid "about.font_license"
 msgstr "글꼴 라이선스"
@@ -2252,6 +2447,12 @@ msgstr "Ember 웹사이트"
 
 msgid "about.website_detail"
 msgstr "방, 랭킹, 리플레이: {0}. 게임 뒤에서 브라우저로 엽니다."
+
+msgid "about.guides"
+msgstr "가이드"
+
+msgid "about.guides_detail"
+msgstr "{0}에서 설치, 온라인 플레이, 녹화 등을 알아봅니다. 게임 뒤에서 브라우저로 열립니다."
 
 msgid "about.twitter"
 msgstr "개발자 Twitter"
@@ -3258,12 +3459,6 @@ msgstr "선택 잠김 - 상태를 보려면 테이블로 이동"
 msgid "runtime.room_recovering"
 msgstr "방 제어를 복구 중입니다. 대전 연결은 유지됩니다."
 
-msgid "runtime.room_lost_fight_continues"
-msgstr "방 연결이 끊겼습니다. 대전은 계속되지만 재대전과 결과 기록은 사용할 수 없습니다."
-
-msgid "runtime.returned_room_lost"
-msgstr "메뉴로 돌아왔습니다. 대전 중 방 연결이 끊겼습니다."
-
 msgid "runtime.room_request_failed"
 msgstr "방 요청에 실패했습니다. 방을 나가 다시 시도하세요."
 
@@ -3893,6 +4088,22 @@ msgstr "{1} 님의 준비까지 {0}초 남았습니다"
 
 msgid "chat.event.ready_timeout"
 msgstr "{0}님이 대전 슬롯 {1}에서 나갔습니다: 시간 안에 준비하지 않았습니다"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "한 판 더?"
+msgid "chat.quick.lag"
+msgstr "랙?"
+msgid "chat.quick.sorry"
+msgstr "미안!"
+msgid "chat.quick.nice"
+msgstr "굿!"
+msgid "chat.quick.thanks"
+msgstr "고마워요!"
+msgid "chat.quick.good_luck"
+msgstr "행운을 빌어요!"
+msgid "chat.quick.close_one"
+msgstr "아슬아슬했네요!"
 
 msgid "room.hold.status"
 msgstr "관전자 대기 중: {0}초"
@@ -4218,6 +4429,27 @@ msgstr "Wi-Fi 플레이어도 참가, 관전, 채팅은 할 수 있지만 자리
 msgid "room.wired_only.settings_detail"
 msgstr "다음에 자리에 앉을 때부터 적용됩니다. 지금 앉아 있는 사람은 자리를 잃지 않습니다."
 
+msgid "room.max_ping"
+msgstr "최대 핑"
+
+msgid "room.max_ping.detail"
+msgstr "대전 상대가 될 수 있는 플레이어와의 핑이 이 값보다 높은 플레이어는 자리에 앉을 수 없습니다. 참가, 관전, 채팅은 할 수 있습니다. 대전 중인 플레이어와의 핑처럼 측정할 수 없는 핑은 계산하지 않습니다."
+
+msgid "room.max_ping.settings_detail"
+msgstr "다음에 자리에 앉을 때부터 적용됩니다. 지금 앉아 있거나 대기 중인 사람은 자리를 잃지 않습니다."
+
+msgid "room.max_ping.rule"
+msgstr "최대 핑 {0} ms"
+
+msgid "room.max_ping.over"
+msgstr "{0}님과의 핑은 {1} ms입니다. 이 방은 {2} ms까지의 플레이어가 앉을 수 있습니다."
+
+msgid "room.max_ping.measuring"
+msgstr "여기 있는 플레이어와의 핑을 측정하는 중입니다. 측정이 끝나면 자리에 앉을 수 있습니다."
+
+msgid "room.max_ping.after_watching"
+msgstr "관전 중에는 여기 있는 플레이어와의 핑을 측정하지 않습니다. 관전 중지를 선택하면 측정이 끝난 뒤 자리에 앉을 수 있습니다."
+
 msgid "room.privacy"
 msgstr "공개 범위"
 
@@ -4514,6 +4746,11 @@ msgstr "모두가 이전 대전에서 돌아오기를 기다립니다."
 
 msgid "room.reject.wired_only"
 msgstr "이 방은 유선 플레이어 전용입니다. PC가 Wi-Fi에 연결되어 있습니다."
+
+msgid "room.reject.ping_over"
+msgstr "그 자리 플레이어와의 핑이 이 방의 최대 핑을 넘습니다."
+msgid "room.reject.silenced"
+msgstr "공개 방에서는 채팅할 수 없습니다. 관리자가 귀하의 계정을 제한했습니다."
 
 msgid "room.reject.other"
 msgstr "방에서 이 작업을 거부했습니다."
@@ -5662,7 +5899,7 @@ msgid "public.ranked_needs_discord"
 msgstr "랭크 경기를 하려면 Discord 연결"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Discord 계정을 연결해야 경기가 클래스와 포인트에 반영됩니다. 연결하지 않아도 플레이할 수 있습니다."
+msgstr "공개 방은 Discord 계정 연결이 필요하며, 경기는 연결된 상태에서만 클래스와 포인트에 반영됩니다."
 
 msgid "public.loading"
 msgstr "방 목록을 불러오는 중..."
@@ -5752,7 +5989,10 @@ msgid "public.quick"
 msgstr "빠른 참가"
 
 msgid "public.quick_detail"
-msgstr "가까운 공개 방 중 빈자리가 가장 많은 방에 참가합니다."
+msgstr "가까운 공개 방에 참가하며, 클래스가 비슷한 플레이어를 먼저 찾습니다."
+
+msgid "public.quick_wider"
+msgstr "지금은 내 클래스 근처에 빈자리가 있는 방이 없어, 빠른 참가가 내 권역에서 가장 좋은 방을 골랐습니다."
 
 msgid "public.quick_none"
 msgstr "지금 가까운 공개 방에는 빈자리가 없습니다. 방을 만들면 근처 플레이어가 찾을 수 있습니다."
@@ -5779,13 +6019,37 @@ msgid "public.filter_area"
 msgstr "권역"
 
 msgid "public.filter_area_detail"
-msgstr "모든 권역의 방, 내 권역과 인접한 권역의 방만, 또는 한 권역의 방만 표시합니다. 좌우로 바꿀 수 있습니다."
+msgstr "모든 권역의 방, 내 권역과 인접한 권역의 방만, 또는 선택한 권역의 방을 표시합니다. 선택 버튼으로 권역을 고르고, 좌우로 모든 권역과 가까운 방을 전환합니다. 권역이 지정되지 않은 방은 모든 권역에서만 보입니다."
 
 msgid "public.filter_area_all"
 msgstr "모든 권역"
 
 msgid "public.filter_region_near"
 msgstr "가까운 방"
+
+msgid "public.filter_areas_title"
+msgstr "표시할 방"
+
+msgid "public.filter_areas_count"
+msgstr "권역 {0}개"
+
+msgid "public.filter_areas_pick"
+msgstr "권역 선택"
+
+msgid "public.filter_areas_quick"
+msgstr "전체 / 가까운 방"
+
+msgid "public.filter_near_detail"
+msgstr "내 권역과 인접한 권역의 방만 표시합니다. 켜면 선택한 권역이 해제됩니다."
+
+msgid "public.filter_area_one_detail"
+msgstr "{0}의 방을 표시합니다. 권역은 원하는 만큼 선택할 수 있으며, 권역이 지정되지 않은 방은 표시되지 않습니다."
+
+msgid "public.filter_areas_all"
+msgstr "모든 권역 표시"
+
+msgid "public.filter_areas_all_detail"
+msgstr "모든 권역과 가까운 방을 해제해 어디에 있든 방을 표시합니다."
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5813,6 +6077,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "빠른 참가"
+
+msgid "public.filter_quick_similar"
+msgstr "내 클래스 우선"
+
+msgid "public.filter_quick_any"
+msgstr "모든 클래스"
+
+msgid "public.filter_quick_detail"
+msgstr "빠른 참가는 내 클래스와 비슷한 플레이어를 먼저 찾은 다음 열린 방 아무 곳에나 참가합니다. 목록 자체는 필터링되지 않습니다."
+
+msgid "public.filter_quick_no_class"
+msgstr "아직 클래스가 없어 빠른 참가는 권역과 빈자리를 기준으로 합니다."
 
 msgid "public.filter_near_unset"
 msgstr "내 권역이 설정되지 않아 Ember가 가까운 방을 구분할 수 없습니다. 설정의 국가/지역 및 권역에서 정하세요."
@@ -5852,6 +6131,12 @@ msgstr "방장 {0}. {2}자리 중 {1}자리가 찼습니다."
 
 msgid "public.room_detail_area"
 msgstr "권역: {0}."
+
+msgid "public.room_detail_classes"
+msgstr "클래스: {0}~{1}."
+
+msgid "public.room_detail_class"
+msgstr "클래스: {0}."
 
 msgid "public.room_detail_match"
 msgstr " 대전이 진행 중입니다."
@@ -6186,6 +6471,12 @@ msgstr "오일 항상 가득"
 msgid "training.data.oil_full.detail"
 msgstr "하칸의 오일이 항상 최대로 유지됩니다. 오일 샤워를 막 쓴 것처럼. 트레이닝 전용."
 
+msgid "training.data.ultra_music"
+msgstr "울트라 음악"
+
+msgid "training.data.ultra_music.detail"
+msgstr "양쪽 울트라가 준비되면 음악이 울트라 곡으로 바뀝니다. 끄면 스테이지 음악이 유지됩니다. 트레이닝과 연습 방 대전."
+
 msgid "training.color_key"
 msgstr "색상 설명"
 
@@ -6479,6 +6770,36 @@ msgstr "라운드 {0}"
 
 msgid "replays.controls.frame"
 msgstr "{0}프레임"
+
+msgid "replays.takeover.take"
+msgstr "조작 넘겨받기"
+
+msgid "replays.takeover.retry"
+msgstr "다시 하기"
+
+msgid "replays.takeover.back"
+msgstr "리플레이로 돌아가기"
+
+msgid "replays.takeover.hold"
+msgstr "{0} 길게 누르기"
+
+msgid "replays.takeover.other_follow"
+msgstr "상대: 리플레이"
+
+msgid "replays.takeover.other_stand"
+msgstr "상대: 서 있기"
+
+msgid "replays.takeover.other_block"
+msgstr "상대: 가드"
+
+msgid "replays.takeover.other_low"
+msgstr "상대: 앉아 가드"
+
+msgid "replays.takeover.yours"
+msgstr "플레이어 {0} 조작 중"
+
+msgid "replays.takeover.round_over"
+msgstr "라운드 종료"
 
 msgid "replays.controls.unavailable"
 msgstr "조작은 대전 중에만 가능"
@@ -8494,9 +8815,6 @@ msgstr "나"
 msgid "rankings.you_beyond_cap"
 msgstr "랭킹에는 최대 {0}명이 표시되며, 지금은 내가 포함되어 있지 않습니다."
 
-msgid "rankings.jump"
-msgstr "좌우로 클래스를 이동합니다."
-
 msgid "rankings.loading_board"
 msgstr "플레이어를 불러오는 중..."
 
@@ -8506,11 +8824,158 @@ msgstr "아직 랭킹에 아무도 없습니다."
 msgid "rankings.status_board"
 msgstr "표시된 플레이어: {0}명. 업데이트: {1}."
 
+msgid "rankings.points_title"
+msgstr "점수 랭킹"
+
+msgid "rankings.points"
+msgstr "점수 랭킹"
+
+msgid "rankings.points_detail"
+msgstr "누구든 가장 많이 플레이했는지, 전체 또는 특정 파이터로."
+
+msgid "rankings.points_all"
+msgstr "모든 파이터"
+
+msgid "rankings.points_value"
+msgstr "{0}점"
+
+msgid "rankings.loading_points"
+msgstr "점수 랭킹을 불러오는 중…"
+
+msgid "rankings.points_empty"
+msgstr "아직 여기에 점수가 있는 사람이 없습니다."
+
+msgid "rankings.rating"
+msgstr "레이팅"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "내 클래스는 {0}에서 오르고 {1} 밑에서는 내려갑니다."
+
+msgid "rankings.rating_up"
+msgstr "내 클래스는 {0}에서 오릅니다."
+
+msgid "rankings.rating_down"
+msgstr "내 클래스는 {0} 밑에서는 내려갑니다."
+
+msgid "rankings.rating_faint"
+msgstr "{0}일 동안 랭크 게임이 없으면 흐리게 표시됩니다."
+
 msgid "rankings.failure.unavailable"
 msgstr "이 서비스는 랭킹을 제공하지 않습니다."
 
 msgid "rankings.failure.too_soon"
 msgstr "하루에 한 번 바꿀 수 있습니다."
+
+msgid "rankings.rating_title"
+msgstr "레이팅 상세"
+
+msgid "rankings.rating_private"
+msgstr "이 숫자는 당신만 볼 수 있습니다. 다른 플레이어는 당신의 클래스는 보지만 레이팅은 보지 않습니다."
+
+msgid "rankings.deviation"
+msgstr "편차"
+
+msgid "rankings.volatility"
+msgstr "변동성"
+
+msgid "rankings.rating_about"
+msgstr "Ember가 추정하는 당신의 강도입니다. 승리는 높이고 패배는 낮춥니다. 결과가 예상 밖일수록 더 많이 움직입니다. 클래스는 이것으로 읽힙니다."
+
+msgid "rankings.deviation_about"
+msgstr "레이팅이 얼마나 불확실한지 입니다. 플레이할수록 낮아지고 플레이하지 않는 날이 지날수록 조금 커집니다. 충분히 낮아지면 클래스가 표시됩니다."
+
+msgid "rankings.volatility_about"
+msgstr "결과가 얼마나 안정적인지 입니다. 예상 못한 승리와 나쁜 패배 사이를 오갈 때 오르고 레이팅이 더 빨리 움직이게 합니다."
+
+msgid "rankings.up_to"
+msgstr "{0}은 {1}에서"
+
+msgid "rankings.down_to"
+msgstr "{0}은 {1} 밑에서"
+
+msgid "rankings.next_game"
+msgstr "다음 판이 움직일 것"
+
+msgid "rankings.opponent"
+msgstr "상대"
+
+msgid "rankings.win"
+msgstr "승리"
+
+msgid "rankings.loss"
+msgstr "패배"
+
+msgid "rankings.rated"
+msgstr "랭크 {0}"
+
+msgid "rankings.example_new"
+msgstr "새 플레이어"
+
+msgid "rankings.points_bp_total"
+msgstr "{0}명의 플레이어, 모든 파이터가 합산됩니다."
+
+msgid "rankings.points_fp_total"
+msgstr "{0}명의 플레이어가 {1}로 점수를 가지고 있습니다."
+
+msgid "rankings.frames"
+msgstr "프레임"
+
+msgid "rankings.frames_about"
+msgstr "플레이어의 프레임은 점수가 얼마나 앞으로 왔는지 보여줍니다. 절대 되돌아가지 않습니다."
+
+msgid "rankings.place"
+msgstr "순위"
+
+msgid "rankings.place_of"
+msgstr "{0} / {1}"
+
+msgid "rankings.class"
+msgstr "클래스"
+
+msgid "rankings.your_place"
+msgstr "내 순위"
+
+msgid "rankings.frame"
+msgstr "프레임"
+
+msgid "rankings.player"
+msgstr "플레이어"
+
+msgid "rankings.points_column"
+msgstr "점수"
+
+msgid "rankings.players_count"
+msgstr "{0}명의 플레이어"
+
+msgid "rankings.players_one"
+msgstr "{0}명의 플레이어"
+
+msgid "rankings.classes"
+msgstr "클래스"
+
+msgid "rankings.fighters"
+msgstr "파이터"
+
+msgid "rankings.see_players"
+msgstr "플레이어 보기"
+
+msgid "rankings.show_board"
+msgstr "랭킹 표시"
+
+msgid "rankings.your_class"
+msgstr "내 클래스"
+
+msgid "rankings.where_title"
+msgstr "내가 어디 있는지"
+
+msgid "rankings.your_rating"
+msgstr "나, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "숫자가 의미하는 것"
 
 msgid "settings.class_emblems"
 msgstr "클래스 엠블럼"
@@ -8814,6 +9279,48 @@ msgstr "채팅 필터"
 
 msgid "settings.chat_filter_detail"
 msgstr "방 채팅의 욕설과 혐오 표현을 내 화면에서만 별표로 가립니다. 메시지는 쓴 그대로 전송됩니다."
+
+msgid "settings.fight_chat"
+msgstr "대전 중 채팅"
+
+msgid "settings.fight_chat_table"
+msgstr "내 테이블"
+
+msgid "settings.fight_chat_everyone"
+msgstr "모두"
+
+msgid "settings.fight_chat_detail"
+msgstr "방 채팅을 내가 플레이하거나 관전 중인 경기 위에 몇 초간 표시합니다. 내 테이블의 플레이어, 방 전체, 또는 표시 안 함 중에서 고를 수 있습니다. 대전 중에 Enter를 누르면 메시지를 입력할 수 있습니다."
+
+msgid "settings.quick_lines"
+msgstr "빠른 채팅"
+
+msgid "settings.quick_lines_detail"
+msgstr "대전 중에 뒤로를 누른 채 방향을 누르거나 F1~F4를 누르면 방에 빠른 채팅을 보냅니다. 뒤로를 누르는 동안 캐릭터는 가만히 서 있습니다."
+
+msgid "settings.quick_slot_up"
+msgstr "뒤로 + 위 (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "뒤로 + 오른쪽 (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "뒤로 + 아래 (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "뒤로 + 왼쪽 (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "이 키로 보내는 문구입니다. 왼쪽과 오른쪽으로 다른 문구를 고릅니다."
+
+msgid "fightchat.prompt"
+msgstr "Enter를 눌러 채팅"
+
+msgid "fightchat.note"
+msgstr "Enter로 보내고 Esc로 닫습니다. 입력하는 동안 캐릭터는 가만히 서 있습니다."
+
+msgid "fightchat.note_watching"
+msgstr "Enter로 보내고 Esc로 닫습니다."
 
 msgid "room.v2.unread"
 msgstr "읽지 않음 {0}"
@@ -9258,6 +9765,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "{0}경기"
+
+msgid "archive.set_gone"
+msgstr "이 세트는 더 이상 목록에 없습니다."
 
 msgid "keyboard.recent"
 msgstr "최근:"
@@ -9915,3 +10425,213 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "체크인"
+
+msgid "card.supporter"
+msgstr "Ember 후원자"
+
+msgid "card.about_supporter"
+msgstr "{0} · Ember 후원자"
+
+msgid "conduct.title"
+msgstr "행동 규범"
+
+msgid "conduct.intro"
+msgstr "공개 방에서 플레이하기 전에"
+
+msgid "conduct.intro_detail"
+msgstr "공개 방은 모두에게 열려 있습니다. 공개 방에서 플레이하려면 Ember의 행동 규범을 수락해야 합니다. 이는 채팅, 귀하의 이름, 방 이름 등 귀하가 쓰고 보여주는 모든 것에 적용됩니다."
+
+msgid "conduct.respect"
+msgstr "다른 플레이어를 존중하세요"
+
+msgid "conduct.respect_detail"
+msgstr "혐오 표현, 슬러, 괴롭힘, 위협, 성적 콘텐츠를 금지합니다. 누구든 그들이 누구인지 이유로 공격하지 마세요."
+
+msgid "conduct.fair"
+msgstr "공정하게 플레이하세요"
+
+msgid "conduct.fair_detail"
+msgstr "부정행위를 금지하며 Ember나 게임을 조작하거나, 다른 플레이어의 게임을 망치기 위해 버그를 악용하지 마세요."
+
+msgid "conduct.spam"
+msgstr "깔끔하게 유지하세요"
+
+msgid "conduct.spam_detail"
+msgstr "스팸이나 광고를 금지하며 다른 플레이어나 관리자를 사칭하지 마세요."
+
+msgid "conduct.consequences"
+msgstr "위반할 경우"
+
+msgid "conduct.consequences_detail"
+msgstr "Ember의 관리자들은 보고 받은 내용과 플레이어가 신고한 내용에 따라 조치합니다. 상황에 따라 다음과 같습니다:\n\n경고: 다음 공개 방 전에 읽고 확인해야 합니다.\n뮤트: 플레이는 할 수 있지만, 채팅과 방 생성은 할 수 없습니다.\n타임아웃: 일정 기간 공개 방이 불가능합니다.\n밴: 공개 방이 불가능합니다.\n\n사례는 귀하가 연결한 계정에 적용되며, Ember ID만이 아닙니다."
+
+msgid "conduct.accept"
+msgstr "수락"
+
+msgid "conduct.accept_detail"
+msgstr "행동 규범을 수락하고 계속하세요. 규범이 변경된 경우에만 다시 요청받습니다."
+
+msgid "conduct.later"
+msgstr "나중에"
+
+msgid "conduct.later_detail"
+msgstr "수락하기 전까지 공개 방은 닫힌 상태입니다. 비공개 방에는 영향이 없습니다."
+
+msgid "moderation.title"
+msgstr "모더레이션"
+
+msgid "moderation.warning_title"
+msgstr "관리자의 경고"
+
+msgid "moderation.mute_title"
+msgstr "뮤트되었습니다"
+
+msgid "moderation.timeout_title"
+msgstr "타임아웃되었습니다"
+
+msgid "moderation.ban_title"
+msgstr "공개 방에서 밴되었습니다"
+
+msgid "moderation.reason"
+msgstr "관리자의 사유"
+
+msgid "moderation.warning_detail"
+msgstr "사유를 읽고 확인한 다음 공개 방에서 다시 플레이하세요. 행동 규범을 다시 위반하면 뮤트, 타임아웃 또는 밴으로 이어질 수 있습니다."
+
+msgid "moderation.mute_detail"
+msgstr "공개 방에 참여하고 플레이할 수 있지만, 채팅과 방 생성은 할 수 없습니다."
+
+msgid "moderation.timeout_detail"
+msgstr "타임아웃이 끝날 때까지 공개 방에 참여하거나 생성할 수 없습니다. 비공개 방에는 영향이 없습니다."
+
+msgid "moderation.ban_detail"
+msgstr "공개 방에 참여하거나 생성할 수 없습니다. 비공개 방에는 영향이 없습니다."
+
+msgid "moderation.ends"
+msgstr "종료"
+
+msgid "moderation.ends_detail"
+msgstr "귀하의 PC 시간으로."
+
+msgid "moderation.never_ends"
+msgstr "종료가 설정되지 않음"
+
+msgid "moderation.appeal"
+msgstr "이것이 잘못되었다고 생각하나요?"
+
+msgid "moderation.appeal_detail"
+msgstr "Ember의 Discord 서버에서 관리자에게 사례를 검토해 달라고 요청하세요."
+
+msgid "moderation.acknowledge"
+msgstr "이해했습니다"
+
+msgid "moderation.acknowledge_detail"
+msgstr "경고를 확인하고 방으로 계속하세요."
+
+msgid "moderation.later_detail"
+msgstr "확인하지 않고 떠나세요. 공개 방은 확인할 때까지 닫힌 상태입니다."
+
+msgid "moderation.back_detail"
+msgstr "공개 방으로 돌아가세요."
+
+msgid "moderation.reading"
+msgstr "상태를 확인하는 중..."
+
+msgid "moderation.saving"
+msgstr "저장하는 중..."
+
+msgid "public.failure.conduct_required"
+msgstr "먼저 공개 방에서 행동 규범을 수락하세요."
+
+msgid "public.failure.warning_pending"
+msgstr "관리자의 경고가 기다려집니다. 읽으려면 공개 방을 여세요."
+
+msgid "public.failure.sanctioned"
+msgstr "관리자의 조치로 공개 방에 참여할 수 없습니다. 이유를 보려면 공개 방을 여세요."
+
+msgid "public.failure.discord_required"
+msgstr "공개 방은 Discord 계정 연결이 필요합니다. 먼저 설정 > 온라인 > Discord에서 Discord 연결을 완료하세요."
+
+msgid "public.failure.discord_too_new"
+msgstr "귀하의 Discord 계정이 공개 방에 너무 새롭습니다. 며칠 후에 다시 시도하세요."
+
+msgid "public.failure.steam_required"
+msgstr "공개 방은 Steam 계정이 필요합니다. Steam을 통해 게임을 시작하세요."
+
+msgid "public.failure.account_required"
+msgstr "공개 방은 Steam 계정 또는 연결된 Discord 계정이 필요합니다. Steam을 통해 게임을 시작하거나 설정 > 온라인 > Discord에서 Discord를 연결하세요."
+
+msgid "public.failure.name_refused"
+msgstr "그 방 이름은 허용되지 않습니다. 다른 이름을 선택하세요."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "이 방 서비스는 아직 모더레이션을 지원하지 않습니다."
+
+msgid "report.action"
+msgstr "신고"
+
+msgid "report.action_detail"
+msgstr "이 플레이어를 Ember 관리자에게 알립니다. 신고에는 귀하의 이름이 표시되지 않습니다."
+
+msgid "report.title"
+msgstr "{0} 님 신고"
+
+msgid "report.reason.hate"
+msgstr "혐오 표현"
+
+msgid "report.reason.harassment"
+msgstr "괴롭힘"
+
+msgid "report.reason.name"
+msgstr "불쾌한 이름"
+
+msgid "report.reason.spam"
+msgstr "스팸"
+
+msgid "report.reason.cheating"
+msgstr "부정행위"
+
+msgid "report.reason.other"
+msgstr "기타"
+
+msgid "report.reason_detail"
+msgstr "보내기 전에 한 번 더 확인합니다."
+
+msgid "report.confirm.hate"
+msgstr "{0} 님을 혐오 표현으로 신고할까요?"
+
+msgid "report.confirm.harassment"
+msgstr "{0} 님을 괴롭힘으로 신고할까요?"
+
+msgid "report.confirm.name"
+msgstr "{0} 님을 불쾌한 이름으로 신고할까요?"
+
+msgid "report.confirm.spam"
+msgstr "{0} 님을 스팸으로 신고할까요?"
+
+msgid "report.confirm.cheating"
+msgstr "{0} 님을 부정행위로 신고할까요?"
+
+msgid "report.confirm.other"
+msgstr "{0} 님을 기타 사유로 신고할까요?"
+
+msgid "report.back_detail"
+msgstr "신고하지 않고 플레이어 페이지로 돌아갑니다."
+
+msgid "report.sending"
+msgstr "신고를 보내는 중..."
+
+msgid "report.sent"
+msgstr "신고했습니다. Ember 관리자가 확인합니다."
+
+msgid "report.already"
+msgstr "이미 신고했습니다."
+
+msgid "report.not_together"
+msgstr "지난 2시간 안에 같은 공개 방에 있었던 플레이어만 신고할 수 있습니다."
+
+msgid "report.limited"
+msgstr "오늘 보낼 수 있는 신고 수를 모두 사용했습니다."
+
+msgid "report.failed"
+msgstr "신고를 보내지 못했습니다. 나중에 다시 시도하세요."

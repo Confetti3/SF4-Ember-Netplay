@@ -4,90 +4,16 @@
 //! cards. No answer names a Discord account or an Ember ID (`World`).
 mod common;
 
-use std::sync::Mutex;
+use std::time::Duration;
 
-use common::{
-    Bridge,
-    profiles::*,
-    sign_in::{self, Code, FakeSite},
-    supervisor,
+use common::{Bridge, http::*, profiles::*, website::*};
+use ember_bridge::{
+    config,
+    testing::{self, discord_guild},
 };
-use ember_bridge::{config, integrations::Secrets};
 use ember_protocol::levels::is_card_token;
 use reqwest::{Method, StatusCode};
 use serde_json::{Value as Json_, json};
-use zeroize::Zeroizing;
-
-const SITE: &str = "https://site.example";
-const BOARD: &str = "/v1/points/board/public";
-const ME: &str = "/v1/website/me";
-const CARD: &str = "/v1/website/card";
-const SESSION: &str = "ember_site";
-const STATE: &str = "ember_site_state";
-/// The Discord accounts the stand-in signs in, which are `account(1)` to
-/// `account(3)`.
-const ACCOUNTS: [&str; 3] = [
-    "381906487192731649",
-    "381906487192731650",
-    "381906487192731651",
-];
-const DAY: u64 = 24 * 60 * 60;
-
-/// A bridge with public rooms, friends, Discord sign-in and the website's
-/// routes, whose clock moves only when a test moves it. Codes `good-1` to
-/// `good-3` sign in `ACCOUNTS`.
-async fn start(classes: bool) -> World {
-    start_with(classes, |_| {}).await
-}
-
-/// `start`, with the configuration changed by `more`.
-async fn start_with(classes: bool, more: impl FnOnce(&mut config::Config)) -> World {
-    let discord = FakeSite::new(
-        "/api/oauth2/token",
-        "/api/users/@me",
-        ("1546980049692135514", "test-secret"),
-        "/account/discord/callback",
-        vec![
-            ("good-1", Code::SignsIn((ACCOUNTS[0], "one"))),
-            ("good-2", Code::SignsIn((ACCOUNTS[1], "two"))),
-            ("good-3", Code::SignsIn((ACCOUNTS[2], "three"))),
-        ],
-        &[],
-        |(id, username)| json!({ "id": id, "username": username }),
-    );
-    let api_base = format!("{}/api", discord.serve().await);
-    let (fake, url) = supervisor::fake_supervisor().await;
-    let bridge = Bridge::start_with(
-        |config| {
-            supervisor::enable(config, url);
-            let rooms = config.rooms.as_mut().unwrap();
-            rooms.friends = true;
-            rooms.skill_badges = classes;
-            config.discord = Some(config::Discord {
-                client_id: "1546980049692135514".into(),
-                api_base,
-            });
-            config.website = Some(config::Website {
-                origin: SITE.into(),
-                sessions_from: 0,
-            });
-            more(config);
-        },
-        Secrets {
-            discord_client_secret: Some(Zeroizing::new("test-secret".into())),
-            ..supervisor::secrets()
-        },
-    )
-    .await;
-    bridge.clock.freeze();
-    World {
-        bridge,
-        _fake: fake,
-        answers: Mutex::default(),
-        accounts: Mutex::default(),
-        ember_ids: Mutex::default(),
-    }
-}
 
 /// Player `n` (1 to 3), whose game sends `name`, takes part and is listed.
 async fn listed(world: &World, n: u8, name: &'static str, country: &str) -> Member {
@@ -136,118 +62,6 @@ async fn rated(
             member.discord
         ))
         .await;
-}
-
-/// The whole of what `response` says of cookie `name`, after its `=`.
-fn cookie_set(response: &reqwest::Response, name: &str) -> Option<String> {
-    response
-        .headers()
-        .get_all("set-cookie")
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .find_map(|value| value.strip_prefix(&format!("{name}=")))
-        .map(str::to_owned)
-}
-
-fn value_of(cookie: &str) -> &str {
-    cookie.split(';').next().unwrap_or_default()
-}
-
-/// Starts a sign-in: the state Discord would hand back and the state cookie.
-async fn start_sign_in(world: &World) -> (String, String) {
-    let bridge = &world.bridge;
-    let started = bridge
-        .client
-        .get(bridge.url("/v1/website/sign-in"))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(started.status(), StatusCode::SEE_OTHER);
-    let location = url::Url::parse(started.headers()["location"].to_str().unwrap()).unwrap();
-    assert_eq!(location.path(), "/oauth2/authorize");
-    let query = sign_in::query(&location);
-    assert_eq!(query["scope"], "identify");
-    assert_eq!(
-        query["redirect_uri"],
-        format!("{SITE}/account/discord/callback")
-    );
-    let kept = cookie_set(&started, STATE).unwrap();
-    assert!(
-        kept.ends_with("; Path=/account; HttpOnly; SameSite=Lax; Max-Age=600; Secure"),
-        "{kept}"
-    );
-    assert_eq!(value_of(&kept), query["state"]);
-    (query["state"].clone(), value_of(&kept).to_owned())
-}
-
-/// The browser back from Discord with `query`, holding state cookie `kept`.
-async fn back(world: &World, query: &str, kept: Option<&str>) -> reqwest::Response {
-    let bridge = &world.bridge;
-    let request = bridge
-        .client
-        .get(bridge.url(&format!("/v1/website/discord/callback?{query}")));
-    let request = match kept {
-        Some(kept) => request.header("cookie", format!("{STATE}={kept}")),
-        None => request,
-    };
-    let back = request.send().await.unwrap();
-    assert_eq!(back.status(), StatusCode::SEE_OTHER);
-    // The state is spent either way.
-    assert!(cookie_set(&back, STATE).unwrap().contains("Max-Age=0"));
-    back
-}
-
-/// Signs a browser in with `code`: its session cookie's value.
-async fn signed_in(world: &World, code: &str) -> String {
-    let (state, kept) = start_sign_in(world).await;
-    let back = back(world, &format!("code={code}&state={state}"), Some(&kept)).await;
-    assert_eq!(back.headers()["location"], format!("{SITE}/me"));
-    let session = cookie_set(&back, SESSION).unwrap();
-    assert!(
-        session.ends_with("; Path=/account; HttpOnly; SameSite=Lax; Max-Age=2592000; Secure"),
-        "{session}"
-    );
-    value_of(&session).to_owned()
-}
-
-/// A request from a browser holding `session`; its answer is kept for the
-/// world's scan.
-async fn browse(
-    world: &World,
-    method: Method,
-    path: &str,
-    session: Option<&str>,
-    body: Option<Json_>,
-) -> (StatusCode, Json_) {
-    let bridge = &world.bridge;
-    let mut request = bridge.client.request(method, bridge.url(path));
-    if let Some(session) = session {
-        request = request.header("cookie", format!("{SESSION}={session}"));
-    }
-    if let Some(body) = body {
-        request = request.body(body.to_string());
-    }
-    let (status, answer) = common::read(request.send().await.unwrap()).await;
-    world.record(path, &answer);
-    (status, answer)
-}
-
-async fn board(world: &World, query: &str) -> Json_ {
-    let (status, board) = browse(world, Method::GET, &format!("{BOARD}{query}"), None, None).await;
-    assert_eq!(status, StatusCode::OK, "{board}");
-    board
-}
-
-async fn own(world: &World, session: &str) -> Json_ {
-    let (status, own) = browse(world, Method::GET, ME, Some(session), None).await;
-    assert_eq!(status, StatusCode::OK, "{own}");
-    own
-}
-
-async fn card(world: &World, session: &str, asked: Json_) -> Json_ {
-    let (status, found) = browse(world, Method::POST, CARD, Some(session), Some(asked)).await;
-    assert_eq!(status, StatusCode::OK, "{found}");
-    found
 }
 
 // A board lists the players the class board may list, most points first,
@@ -368,7 +182,7 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
     let world = start(true).await;
     // Another browser, a wrong state, a state this bridge never sealed (in
     // the cookie too), a refused code and no code at all.
-    let (state, kept) = start_sign_in(&world).await;
+    let (state, kept) = start_sign_in(&world, BROWSER).await;
     let good = format!("code=good-1&state={state}");
     for (query, kept) in [
         (good.as_str(), None),
@@ -387,17 +201,17 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
             back.headers()["location"],
             format!("{SITE}/me#sign-in-failed")
         );
-        assert!(cookie_set(&back, SESSION).is_none(), "{query}");
+        assert!(set_cookie(&back, SESSION).is_none(), "{query}");
     }
 
     // A sign-in asks Discord once: the refused code above spent that one,
     // and a state is good for ten minutes.
     let spent = back(&world, &good, Some(&kept)).await;
-    assert!(cookie_set(&spent, SESSION).is_none());
-    let (late, kept) = start_sign_in(&world).await;
+    assert!(set_cookie(&spent, SESSION).is_none());
+    let (late, kept) = start_sign_in(&world, BROWSER).await;
     world.bridge.clock.advance(601);
     let expired = back(&world, &format!("code=good-1&state={late}"), Some(&kept)).await;
-    assert!(cookie_set(&expired, SESSION).is_none());
+    assert!(set_cookie(&expired, SESSION).is_none());
 
     let session = signed_in(&world, "good-1").await;
     assert_eq!(
@@ -455,7 +269,7 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
     for headers in refused {
         let refused = sign_out(headers).await.unwrap();
         assert_eq!(refused.status(), StatusCode::FORBIDDEN, "{headers:?}");
-        assert!(cookie_set(&refused, SESSION).is_none());
+        assert!(set_cookie(&refused, SESSION).is_none());
     }
     let allowed: [&[(&str, &str)]; 2] = [
         &[("sec-fetch-site", "same-origin"), ("origin", "null")],
@@ -465,7 +279,7 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
         let out = sign_out(headers).await.unwrap();
         assert_eq!(out.status(), StatusCode::NO_CONTENT, "{headers:?}");
         assert!(
-            cookie_set(&out, SESSION)
+            set_cookie_line(&out, SESSION)
                 .unwrap()
                 .starts_with("; Path=/account; HttpOnly; SameSite=Lax; Max-Age=0")
         );
@@ -753,32 +567,65 @@ async fn a_bridge_without_the_website_has_no_signed_in_routes() {
     assert_eq!(plain.status(), StatusCode::NOT_FOUND);
 }
 
-// A player's own page is read 30 times in ten minutes, cards are opened 120
-// times, and sign-ins start 10 times an hour from one address.
+// The website needs Discord to sign in with and the site's bare https
+// origin. A bridge without public rooms still loads it, and says at start
+// that it is off (`routes::website::report`).
+#[test]
+fn a_website_needs_discord_and_a_bare_https_origin() {
+    let checked = |origin: &str, discord: bool| {
+        let mut config = config::Config::initial("brg_0dbc0598-2312-4ce3-9df8-e160330565e6".into());
+        config.integration_secrets = Some("integrations.json".into());
+        config.discord =
+            discord.then(|| serde_json::from_value(json!({ "client_id": "1" })).unwrap());
+        config.website = Some(config::Website {
+            origin: origin.into(),
+            sessions_from: 0,
+        });
+        config.validate()
+    };
+    assert_eq!(checked(SITE, true), Ok(()));
+    for origin in [
+        "http://site.example",
+        "https://site.example/account",
+        "https://site.example/",
+    ] {
+        assert_eq!(
+            checked(origin, true),
+            Err("website.origin must be a bare https origin".into()),
+            "{origin}"
+        );
+    }
+    assert_eq!(
+        checked(SITE, false),
+        Err("website needs discord, to sign in with".into())
+    );
+}
+
+// A supporter's own page marks them on their card and beside their points
+// alike.
 #[tokio::test]
-async fn the_website_routes_are_limited() {
-    let world = start(true).await;
+async fn a_supporter_sees_the_mark_on_their_own_website_page() {
+    // The guild stand-in also signs in the user ID a code names.
+    let (guild, api_base) = discord_guild::serve().await;
+    guild
+        .lock()
+        .unwrap()
+        .with([ACCOUNTS[0].parse().unwrap()], 1);
+    let world = start_with(true, |config| {
+        let discord = config.discord.as_mut().unwrap();
+        discord.api_base = api_base;
+        discord.guild_id = Some(discord_guild::GUILD.into());
+        discord.supporters = Some(discord_guild::role());
+    })
+    .await;
+    testing::until("the first sync", Duration::from_secs(10), || {
+        discord_guild::syncs(world.bridge.state()) >= 1
+    })
+    .await;
     world.member(1, 1, "Player 1").await;
-    let session = signed_in(&world, "good-1").await;
-    let nobody = json!({ "name": "Player 9" });
-    for _ in 0..120 {
-        card(&world, &session, nobody.clone()).await;
-    }
-    let (status, _) = browse(&world, Method::POST, CARD, Some(&session), Some(nobody)).await;
-    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
-    for _ in 0..30 {
-        own(&world, &session).await;
-    }
-    let (status, _) = browse(&world, Method::GET, ME, Some(&session), None).await;
-    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
-    // Someone signed out costs nobody's budget.
-    let (status, _) = browse(&world, Method::GET, ME, None, None).await;
-    assert_eq!(status, StatusCode::OK);
-    for _ in 1..10 {
-        start_sign_in(&world).await;
-    }
-    let (status, _) = browse(&world, Method::GET, "/v1/website/sign-in", None, None).await;
-    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    let page = own(&world, &signed_in(&world, ACCOUNTS[0]).await).await;
+    assert_eq!(page["card"]["supporter"], true, "{page}");
+    assert_eq!(page["points"]["supporter"], true, "{page}");
 }
 
 // What only its own player is told never rides on another player's card, and

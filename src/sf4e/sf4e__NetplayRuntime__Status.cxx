@@ -3,7 +3,7 @@
 #include "sf4e__ReplayPlayback.hxx"
 #include "sf4e__Gamepads.hxx"
 #include "sf4e__GameThemes.hxx"
-#include "sf4e__MenuMusic.hxx"
+#include "sf4e__Music.hxx"
 #include "../netplay/PublishCadence.hxx"
 #include "../netplay/LatencyBoard.hxx"
 #include "../common/HelperFailure.hxx"
@@ -207,9 +207,9 @@ static void FillRoomView(RuntimeSnapshot& snapshot) {
                 snapshot.opponentDelay=table->ready[otherSeat] ? table->inputDelay[otherSeat] : -1;
                 if (runtime->room && UserApp::server) {
                     const auto opponent=localMember->seat ? table->p1 : table->p2;
-                    const auto peer=UserApp::server->roomPeerIdentities.find(opponent);
+                    const auto peer=UserApp::server->PeerIdentity(opponent);
                     const auto& probe=runtime->room->Probe();
-                    if (peer!=UserApp::server->roomPeerIdentities.end() && probe.peer==peer->second &&
+                    if (!peer.empty() && probe.peer==peer &&
                         probe.pairRevision==table->revision) {
                         snapshot.probeRoute=ClassifyRoute(probe.route);
                         snapshot.probeRelay=RelayRegion(probe.route);
@@ -554,9 +554,9 @@ RuntimeGates ComputeGates(const netplay::Snapshot& state, bool atMainMenu, bool 
 				gates.canProbe = !gates.delayLocked && table->p1 && table->p2;
 				if (runtime->room && UserApp::server) {
 					const auto opponent = localMember->seat ? table->p1 : table->p2;
-					const auto peer = UserApp::server->roomPeerIdentities.find(opponent);
+					const auto peer = UserApp::server->PeerIdentity(opponent);
 					const auto& probe = runtime->room->Probe();
-					if (peer != UserApp::server->roomPeerIdentities.end() && probe.peer == peer->second &&
+					if (!peer.empty() && probe.peer == peer &&
 						probe.pairRevision == table->revision) {
 						gates.canApplyDelay = !gates.delayLocked && probe.recommended >= 0;
 						if (probe.status == "checking") gates.canProbe = false;
@@ -629,7 +629,7 @@ PostPublishState Publish() {
     snapshot.promptBrand = gamepads::ResolvePrompts(runtime->preferences.buttonPrompts, snapshot.inputDevice.type, snapshot.gameplayBrand);
     snapshot.pads = runtime->pads; snapshot.padLayer = runtime->padLayer;
     snapshot.runningControllerLayer = runtime->runningControllerLayer;
-    snapshot.lobbyMusicAvailable = MenuMusic::Available();
+    snapshot.music = Music::Read();
     for (int part = 0; part < netplay::GameThemePartCount; ++part) {
         const auto themePart = static_cast<netplay::GameThemePart>(part);
         snapshot.gameThemes[part] = GameThemes::Names(themePart);
@@ -694,18 +694,21 @@ PostPublishState Publish() {
     snapshot.installedContent = custom::Installed();
     // The explicit gameplay-device assignment stays authoritative, including
     // keyboard selection, capture, disconnects and local P1/P2 handoff.
+    // One read of the gameplay device for the menu sample and the pointer's pad.
+    const auto& device = snapshot.inputDevice;
+    unsigned held = 0, physical = 0;
+    const bool read = device.connected && Dimps::Pad::ReadController(device.type, device.index, held, &physical);
     if (snapshot.menuContext != input::MenuContext::Unavailable && snapshot.inputCapture == input::Capture::Idle &&
         !input::FightKeepsMenuAway(netplay::Fighting(snapshot.session.match), snapshot.menuContext)) {
         auto& sample = snapshot.menuController;
-        sample.deviceType = snapshot.inputDevice.type;
-        sample.deviceIndex = snapshot.inputDevice.index;
-        unsigned held = 0, physical = 0;
-        sample.connected = snapshot.inputDevice.connected &&
-            Dimps::Pad::ReadController(sample.deviceType, sample.deviceIndex, held, &physical);
+        sample.deviceType = device.type;
+        sample.deviceIndex = device.index;
+        sample.connected = read;
         // Asked whether or not the read worked, so the prompts stay right.
         sample.menu = MenuButtonsFor(sample.deviceType, sample.deviceIndex);
         sample.buttons = sample.connected ? ui::ControllerButtons(held,sample.deviceType,physical,sample.menu) : 0;
     }
+    snapshot.padHeld = gamepads::PadHeld(runtime->pads, device.type, held | physical);
     snapshot.trainingButtons = TrainingButtonsFor(snapshot.inputDevice.type, snapshot.inputDevice.index);
 	snapshot.canReplaceRoom = CanBeginReplacement();
 	snapshot.displayName = runtime->displayName;
@@ -737,6 +740,7 @@ PostPublishState Publish() {
 		snapshot.shortInvitationPending = runtime->room->ShortInvitationPending();
 		snapshot.shortInvitationFailures = runtime->room->ShortInvitationFailures();
 		snapshot.memberLatency = runtime->room->MemberLatencies();
+		snapshot.knownPings = runtime->room->KnownMemberPings();
 	}
 	FillRoomView(snapshot);
     {
@@ -865,7 +869,7 @@ void PublishAndTickDiscordInvite() {
         // Another room replaces the one being watched, as Leave does.
         runtime->watch.Stop();
         const auto revision=runtime->discordInvite.Revision();
-        if (next==discord::Next::Leave) SubmitRuntimeCommand(commands::LeaveRoom{view.session.generation,revision});
+        if (next==discord::Next::Leave) SubmitRuntimeCommand(commands::LeaveRoom{view.session.generation,commands::CloseCause::Discord,revision});
         else {
             commands::JoinRoom join;
             join.generation=view.session.generation; join.invitation=runtime->discordInvite.Secret(); join.discordRevision=revision;

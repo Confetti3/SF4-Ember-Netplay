@@ -7,6 +7,8 @@
 <title>Ember tournament desk</title>
 <link rel="stylesheet" href="/desk/desk.css">
 <script src="/desk/sets.js" defer></script>
+<script src="/desk/moderation.js" defer></script>
+<script src="/desk/moderation-people.js" defer></script>
 <script src="/desk/desk.js" defer></script>
 </head>
 <body>
@@ -17,6 +19,7 @@
       <span class="brand-name">EMBER</span>
       <span class="brand-sub" id="brand-sub">Tournament desk</span>
     </div>
+    <button type="button" class="wd-btn quiet" id="moderation-open" hidden>Moderation</button>
     <button type="button" class="wd-btn quiet" id="sign-out" hidden>Sign out</button>
   </header>
 
@@ -66,6 +69,55 @@
         <p class="note" id="no-events" hidden>No tournaments yet. Start one with New tournament.</p>
         <div class="wd-grid" id="events"></div>
       </div>
+    </div>
+  </section>
+
+  <section class="page" id="mod-signed-out" hidden>
+    <h1 class="wd-h">Moderation</h1>
+    <div class="wd-card">
+      <p class="note">For Ember's moderators. Sign in with the Discord account linked to your Ember ID; Ember checks your moderator role with Discord.</p>
+      <a class="wd-btn primary" href="/web/sign-in/discord">Sign in with Discord</a>
+      <p class="note" id="mod-not-moderator" hidden>This account is not one of Ember's moderators. Sign out and sign in with your moderator account.</p>
+    </div>
+  </section>
+
+  <section class="page" id="moderation" hidden>
+    <div class="head-row">
+      <h1 class="wd-h">Moderation</h1>
+      <button type="button" class="wd-btn" id="moderation-back">Your tournaments</button>
+    </div>
+    <p class="note" id="moderation-ember-only" hidden>Cases here hold the Ember ID alone: public rooms on this bridge ask for no account, so a ban is easy to step around with a new Ember ID.</p>
+    <p class="note" id="moderation-site-only" hidden>You can look, but changes need Discord sign-in on this bridge's /mod page or the desk opened from Ember.</p>
+    <div class="wd-card">
+      <div class="head-row">
+        <h2 class="wd-h">Public rooms</h2>
+        <button type="button" class="wd-btn" id="mod-refresh">Refresh</button>
+      </div>
+      <div id="mod-rooms"></div>
+      <div id="mod-room-players"></div>
+    </div>
+    <div class="wd-card">
+      <h2 class="wd-h">Reports</h2>
+      <p class="note">Players reported by others in a public room they shared. A report is a pointer, not proof: look into it before opening a case.</p>
+      <div id="mod-reports"></div>
+    </div>
+    <div class="wd-card">
+      <h2 class="wd-h">Player</h2>
+      <form class="wd-row" id="mod-find-form">
+        <label class="wd-field">Name, Steam ID, Discord ID or Ember ID<input class="wd-input" id="mod-find" autocomplete="off" spellcheck="false" maxlength="64"></label>
+        <button type="submit" class="wd-btn">Find</button>
+      </form>
+      <div id="mod-found"></div>
+      <form class="wd-row" id="mod-player-form">
+        <label class="wd-field">Ember ID<input class="wd-input" id="mod-player-id" autocomplete="off" spellcheck="false"></label>
+        <button type="submit" class="wd-btn primary">Look up</button>
+      </form>
+      <div id="mod-player"></div>
+    </div>
+    <div class="wd-card">
+      <h2 class="wd-h">Log</h2>
+      <p class="note">Who did what, to whom, when and why. A lifted case is not put back and a closed room does not reopen: open a new case instead.</p>
+      <div id="mod-log"></div>
     </div>
   </section>
 
@@ -155,5 +207,6 @@
   </div>
 </div>
 <dialog class="decide" id="decide" aria-label="Games of the set"></dialog>
+<dialog class="decide" id="mod-dialog" aria-label="Moderation"></dialog>
 </body>
 </html>

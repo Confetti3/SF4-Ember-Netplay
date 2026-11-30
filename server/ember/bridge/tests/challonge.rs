@@ -7,7 +7,7 @@
 //! bridge.
 mod common;
 
-use common::{Bridge, challonge::*, code, seed, sign_in};
+use common::{Bridge, challonge::*, code, http::*, seed, sign_in};
 use ember_bridge::{config::sites::Limits, integrations::Secrets};
 use ember_protocol::challenge::{Action, Method};
 use reqwest::StatusCode;
@@ -1368,43 +1368,6 @@ async fn an_organizer_drafts_an_event_and_runs_it_from_its_start_time() {
     assert_eq!(events().await["events"], json!([]));
 }
 
-/// The value of cookie `name` that `response` sets.
-fn set_cookie(response: &reqwest::Response, name: &str) -> Option<String> {
-    response
-        .headers()
-        .get_all("set-cookie")
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .find_map(|value| value.strip_prefix(&format!("{name}=")))
-        .map(|rest| rest.split(';').next().unwrap_or_default().to_owned())
-}
-
-/// Signs in to the web desk with `code`, from a browser that keeps the
-/// sign-in's cookie or not; the callback's answer.
-async fn web_sign_in(bridge: &Bridge, code: &str, same_browser: bool) -> reqwest::Response {
-    let started = bridge
-        .client
-        .get(bridge.url("/web/sign-in/challonge"))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(started.status(), StatusCode::SEE_OTHER);
-    let location = url::Url::parse(started.headers()["location"].to_str().unwrap()).unwrap();
-    let state = sign_in::query(&location)["state"].clone();
-    assert!(state.starts_with("web."));
-    let kept = set_cookie(&started, "ember_desk_state").unwrap();
-    let back = bridge.client.get(bridge.url(&format!(
-        "{}?code={code}&state={state}",
-        ember_protocol::sites::callback_path(SITE)
-    )));
-    let back = if same_browser {
-        back.header("cookie", format!("ember_desk_state={kept}"))
-    } else {
-        back
-    };
-    back.send().await.unwrap()
-}
-
 // An organizer signs in to the web desk with the Challonge account their
 // Ember ID holds. The cookie works the organizer routes, a change needs the
 // session's CSRF token, and an account no Ember ID holds signs nobody in.
@@ -1417,13 +1380,13 @@ async fn an_organizer_signs_in_to_the_web_desk_with_a_linked_account() {
     CHALLONGE.connect(&bridge, &player1, "good-player1").await;
 
     // Only the browser that started it finishes it.
-    let back = web_sign_in(&bridge, "good-player1", false).await;
+    let back = web_sign_in(&bridge, BROWSER, "good-player1", false).await;
     assert_eq!(back.status(), StatusCode::OK);
     assert!(set_cookie(&back, "ember_desk").is_none());
     assert!(back.text().await.unwrap().contains("Sign-in expired"));
 
     // An account no Ember ID holds is linked from the game first.
-    let back = web_sign_in(&bridge, "good-player2", true).await;
+    let back = web_sign_in(&bridge, BROWSER, "good-player2", true).await;
     assert!(set_cookie(&back, "ember_desk").is_none());
     assert!(
         back.text()
@@ -1432,7 +1395,7 @@ async fn an_organizer_signs_in_to_the_web_desk_with_a_linked_account() {
             .contains("Link your account in Ember first")
     );
 
-    let back = web_sign_in(&bridge, "good-player1", true).await;
+    let back = web_sign_in(&bridge, BROWSER, "good-player1", true).await;
     assert_eq!(back.status(), StatusCode::SEE_OTHER);
     assert_eq!(back.headers()["location"], "/desk");
     let desk = format!("ember_desk={}", set_cookie(&back, "ember_desk").unwrap());
@@ -1749,7 +1712,7 @@ async fn a_web_desk_session_is_short_listed_and_ended_from_the_game() {
     let mut player1 = player(&bridge, 1).await;
     CHALLONGE.connect(&bridge, &player1, "good-player1").await;
     let signed_in = || async {
-        let back = web_sign_in(&bridge, "good-player1", true).await;
+        let back = web_sign_in(&bridge, BROWSER, "good-player1", true).await;
         format!("ember_desk={}", set_cookie(&back, "ember_desk").unwrap())
     };
     let session = |desk: String| {
@@ -1963,7 +1926,7 @@ async fn the_game_opens_the_web_desk_with_a_one_time_handoff() {
     assert_eq!(public.status(), StatusCode::OK);
 
     // A site sign-in alone is told to open the desk from Ember.
-    let back = web_sign_in(&bridge, "good-player1", true).await;
+    let back = web_sign_in(&bridge, BROWSER, "good-player1", true).await;
     let site_desk = format!("ember_desk={}", set_cookie(&back, "ember_desk").unwrap());
     let site_me: Json = serde_json::from_str(
         &bridge

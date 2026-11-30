@@ -66,7 +66,6 @@ namespace sf4e {
 		static const char* PublicJoinRejectionKey(ErrorType type, bool updateAvailable = false);
 		void RequireMatchAuthorization() { _matchAuthorizationRequired = true; }
 		bool TakeGameplayMessage(nlohmann::json& message);
-		void SetGameplayGeneration(std::uint64_t generation) { _gameplayGeneration = generation; }
 		void NotifyAuthorizedReady() { if (_callbacks.OnReady) _callbacks.OnReady(this, _callbacks); }
 		const room::Snapshot& GetRoomSnapshot() const { return _roomSnapshot; }
 		// The one choice of how long a game's spectators have to synchronize: P1
@@ -114,9 +113,9 @@ namespace sf4e {
 		void SetProfileSteam(const SteamId& id) { _profile.steamId = id; }
 		// None sends no country.
 		void SetProfileCountry(const CountryCode& country) { _profile.country = country; }
+		void SetProfileArea(Area area) { _profile.area = area; }
 		// The join watches a tournament match, which admits only its named watchers.
 		void SetProfileObserver(bool observer) { _profile.observer = observer; }
-		bool IsCustomRoom() const { return _customRoomsSeen; }
 		const std::string& RoomError() const { return _roomError; }
 		bool TakeRoomEvent(room::Event& event);
 		// Release the room-table projection after the native match owner has
@@ -141,7 +140,7 @@ namespace sf4e {
 
 		session::SendResult Lobby_Ready();
 		session::SendResult Lobby_ReportResults(int loserSide);
-		session::SendResult Lobby_ResetRematch();
+
 		session::SendResult Lobby_SetSettings(
 			bool editionSelect,
 			int roundCount,
@@ -186,7 +185,6 @@ namespace sf4e {
 		std::optional<ErrorType> _joinRejection;
 		std::uint64_t _joinRequestNextStep = 0;
 		bool _matchAuthorizationRequired = false;
-		std::uint64_t _gameplayGeneration = 0;
 		std::deque<nlohmann::json> _gameplayMessages;
 		std::deque<room::Event> _roomEvents;
 		struct PendingTerminalAck {
@@ -240,6 +238,9 @@ namespace sf4e {
 			// matchup.
 			room::MemberId opponent = 0;
 			int opponentFighter = -1;
+			// A Queue's measured figures (room::Action::pings): a resend
+			// carries them again for the room's Max ping.
+			std::vector<room::PingFigure> pings;
 		};
 		std::deque<SentRoomAction> _sentRoomActions;
 		// Retried actions keep their id; log each id/reason pair once.
@@ -256,7 +257,6 @@ namespace sf4e {
         bool _selectedLowerLag=false;
 		bool _customRoomsRequired = false;
 		room::MemberProfile _profile;
-		bool _customRoomsSeen = false;
 		bool _projectionFrozen = false;
 		std::optional<SessionProtocol::SessionDataUpdate> _pendingRoomProjection;
 		std::optional<SessionProtocol::SessionDataUpdate> _queuedGrantProjection;

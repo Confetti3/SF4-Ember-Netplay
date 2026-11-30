@@ -1856,6 +1856,24 @@ int main() try {
         // and a game keeps its versus card.
         Check(height("table-5") <= height("table-1") * .55f && height("table-1") >= (table_card::Head + table_card::Face + table_card::Foot) - .5f,
             "Eight tables at 1280x720 did not fall back to quiet lines beside full games");
+        // PointerLeavesTheFloorStill (B142): the pointer moving onto a card the
+        // view cuts at its foot focuses it and leaves the floor's scroll as it is.
+        {
+            focus("table-0"); ImGui::SetScrollY(tablesWindow(), 0); boxes.clear(); frame(); frame(); frame();
+            auto* w = tablesWindow();
+            const float foot = w->Pos.y + w->Size.y;
+            std::string cut;
+            for (const auto& [id, box] : boxes) if (id.compare(0, 6, "table-") == 0 && box.first.y < foot - 12 && box.second.y > foot + 1) cut = id;
+            Check(!cut.empty() && w->Scroll.y < 1, "Eight tables at 1280x720 cut no card at the floor's foot");
+            if (!cut.empty()) {
+                const ImVec2 at(targets.at(cut).x, foot - 6);
+                io.AddMousePosEvent(at.x, at.y - 2); frame();
+                io.AddMousePosEvent(at.x, at.y); frame(); frame(); frame();
+                Check(shell.Navigation().Focus() == cut, "The pointer on a cut table card did not focus it");
+                Check(w->Scroll.y < 1, "The pointer focusing a table card scrolled the floor");
+                io.AddMousePosEvent(-1e9f, -1e9f); frame();
+            }
+        }
         view.room.tableCount = tablesInPlay; ++view.room.revision; frame();
         // More...'s popout closes on a click outside it, and that click does nothing else.
         ApplyTheme(1.f); io.DisplaySize = ImVec2(1920, 1080);
@@ -1907,6 +1925,18 @@ int main() try {
         // the action bar under it and Right goes on to Leave room; Left from a
         // member reaches a cabinet; the board's edges are its only dead ends.
         board(room::RoomType::Arcade, 1.f, ImVec2(1920, 1080));
+        // The pair's line leaves a top-row cabinet at its body's bottom edge, not
+        // under the gap the cabinet's reach (1.1 of its height) leaves below it.
+        {
+            const auto& spot = boxes.at("cabinet-0");
+            const float centre = (spot.first.x + spot.second.x) * .5f, bodyBottom = spot.first.y + (spot.second.y - spot.first.y) / 1.1f;
+            float stubTop = 1e9f;
+            for (const ImDrawList* list : std::vector<ImDrawList*>(ImGui::GetDrawData()->CmdLists.begin(), ImGui::GetDrawData()->CmdLists.end()))
+                for (const ImDrawVert& v : list->VtxBuffer)
+                    if (v.col == IM_COL32(127, 176, 224, 255) && std::fabs(v.pos.x - centre) < 2.5f && v.pos.y > (spot.first.y + bodyBottom) * .5f)
+                        stubTop = (std::min)(stubTop, v.pos.y);
+            Check(stubTop < 1e9f && stubTop <= bodyBottom + .5f, "A pair's line started below its top-row cabinet, not at its bottom edge");
+        }
         focus("cabinet-6"); frame();
         for (int i = 0; i < 3; ++i) press(MenuInput::Down);
         Check(onBar(), "Down, Down, Down from cabinet 7 did not reach the action bar");

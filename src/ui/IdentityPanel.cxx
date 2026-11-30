@@ -165,9 +165,8 @@ netplay::DiscordLink IdentityPanel::Discord(const ShellView& v) const {
     } else if (const auto* account = FindAccount(SignInTarget::Discord(), bridge); account && account->read && !account->failed) {
         reads.account = account->user.empty() ? std::string() : account->name.empty() ? account->user : account->name;
     }
-    const auto& standing = v.rankings.standing;
-    if (!bridge.empty() && v.rankings.bridge == bridge && v.rankings.emberId == id.emberId && standing.loaded)
-        reads.standing = standing.value.kind != netplay::rankings::Standing::Kind::NoAccount;
+    if (const auto* standing = v.rankings.OwnStanding(bridge); standing && v.rankings.emberId == id.emberId)
+        reads.standing = standing->kind != netplay::rankings::Standing::Kind::NoAccount;
     if (v.levels.loaded && v.levels.value.kind == netplay::levels::Own::Kind::Counted) reads.points = true;
     if (v.levels.loaded && v.levels.value.kind == netplay::levels::Own::Kind::NoAccount) reads.points = false;
     if (const auto& friends = v.friends.state.value) {

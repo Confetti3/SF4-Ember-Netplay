@@ -22,6 +22,7 @@
 #include "../Dimps/Dimps__Pad.hxx"
 #include "../Dimps/Dimps__Platform.hxx"
 #include "../Dimps/Dimps__Sound.hxx"
+#include "../sf4e/sf4e__BattleFighters.hxx"
 #include "../sf4e/sf4e__GameEvents.hxx"
 #include "../sf4e/sf4e__Game__Battle__System.hxx"
 #include "../sf4e/sf4e__InputDevices.hxx"
@@ -121,16 +122,16 @@ bool boxesForTest = false, dataForTest = false;
 #endif
 // Where the lab runs: a Training battle (and the self-test's Versus battle,
 // in a self-test build), not while the battle is being left. The one rule for
-// the lab and its controls.
-bool LabBattle(Native* system) {
+// the lab and its controls; LabMode is its battle without the leaving check.
+bool LabMode(Native* system) {
     const int gameMode = (system->*Native::publicMethods.GetGameMode)();
 #ifdef SF4E_SELFTEST
-    const bool lab = gameMode == Dimps::Game::Battle::GAMEMODE_TRAINING || (versusForTest && gameMode == Dimps::Game::Battle::GAMEMODE_VERSUS);
+    return gameMode == Dimps::Game::Battle::GAMEMODE_TRAINING || (versusForTest && gameMode == Dimps::Game::Battle::GAMEMODE_VERSUS);
 #else
-    const bool lab = gameMode == Dimps::Game::Battle::GAMEMODE_TRAINING;
+    return gameMode == Dimps::Game::Battle::GAMEMODE_TRAINING;
 #endif
-    return lab && !(system->*Native::publicMethods.IsLeavingBattle)();
 }
+bool LabBattle(Native* system) { return LabMode(system) && !(system->*Native::publicMethods.IsLeavingBattle)(); }
 // Whether the fighters' boxes are read this frame: while Hitboxes is on, and
 // always in a self-test that checks them.
 bool BoxesWanted() {
@@ -195,15 +196,7 @@ std::uint64_t unfedUpdates = 0, unfedNotReady = 0, unfedMultiFrame = 0;
 // The root position the engine keeps for each fighter, which a Place moves
 // (MoveFighters: only x, on the ground; add y and facing if they are ever
 // needed) and the session's facing is read from.
-FighterRoots ReadRoots(Native* system) {
-    using Actor = Dimps::Game::Battle::Chara::Actor;
-    using Unit = Dimps::Game::Battle::Chara::Unit;
-    FighterRoots roots{};
-    Unit* unit = (system->*Native::publicMethods.GetCharaUnit)();
-    for (unsigned side = 0; side < 2 && unit; ++side)
-        if (Actor* actor = (unit->*Unit::publicMethods.GetActorByIndex)(side)) roots[side] = (actor->*Actor::publicMethods.GetCurrentRootPosition)();
-    return roots;
-}
+using battle::ReadRoots;
 // Where the fighters stand (x) for the session, which turns what it plays by them.
 void FollowPositions(Native* system) {
     const FighterRoots roots = ReadRoots(system);
@@ -932,6 +925,7 @@ void AfterUpdate(Native* system) {
 }
 void SetMatchPractice(bool enabled) { matchPractice = enabled; }
 bool MatchPracticeActive() { return matchPractice; }
+bool GaugesLikeTraining(Native* system) { return matchPractice || (system && LabMode(system)); }
 unsigned ClearReservedInputBits(unsigned raw) {
     return matchPractice ? raw & ~ReservedInputBits : raw;
 }

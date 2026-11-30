@@ -1,4 +1,5 @@
 #pragma once
+#include "../common/MusicPlan.hxx"
 #include "../ui/ControllerNavigation.hxx"
 #include "../ui/ReplaysView.hxx"
 #include "../ui/ChatTranscript.hxx"
@@ -105,6 +106,8 @@ namespace sf4e {
 
 		struct RuntimeSnapshot {
             ui::ControllerSample menuController;
+            // Any pad row pressed this tick, or the gameplay pad's game-read buttons; never the keyboard (gamepads::PadHeld).
+            bool padHeld = false;
             // The gameplay pad's Training record and play buttons (sf4e__Pad.cxx).
             input::TrainingButtons trainingButtons;
             // Retain the detected brand to preview Automatic before autosave.
@@ -112,8 +115,8 @@ namespace sf4e {
             gamepads::SetupSnapshot padSetup;
             gamepads::Layer padLayer = gamepads::Layer::Failed;
             bool padLayerPending = false, runningControllerLayer = true;
-            // The menu music entry is the supported one (MenuMusic::Available).
-            bool lobbyMusicAvailable = false;
+            // What the music player plays and can do (Music::Read).
+            music::Status music;
             // The themes with each part found as the game started (GameThemes::Names).
             std::array<std::vector<std::string>, netplay::GameThemePartCount> gameThemes;
             // What is known about some of them (GameThemes::Note), by name.
@@ -214,6 +217,8 @@ namespace sf4e {
             unsigned probeSamples=0, probeLost=0, probeSent=0, probeExpected=0;
             // The ping to each other member while the room board is open.
             session::MemberLatencyTable memberLatency;
+            // The last ping measured to each member, kept while nothing is measured.
+            session::KnownPings knownPings;
 			netplay::PlayerPreferences preferences;
 			netplay::LobbySettings lobbySettings;
 			std::string settingsError;
@@ -388,7 +393,6 @@ namespace sf4e {
 		// The room being opened is a public one joined with a ticket, so the host's
 		// refusals are worded for it.
 		bool IsRuntimePublicJoin();
-        bool IsRuntimeRecoveryEnabled();
 		void NotifyRuntimeMatchEnded();
 		// A netplay battle closed after its GGPO session was already retired, so
 		// NotifyRuntimeMatchEnded had no session to come from.
@@ -465,18 +469,12 @@ namespace sf4e {
 		// replaces it or a new session starts (NoticeSeverity), so retiring a
 		// session keeps the reason it ended.
 		void ClearTransientMatchNotice();
-		void HandleNetplayFailure(const char* reason, bool closeGgpo);
 
 		// Phase 7: room and control-plane failure handling. The room
 		// coordination and the session client each report their health, and
 		// the control plane counts as lost while either one is unhealthy.
-		// With runtime recovery enabled the loss raises the recovering
-		// notice. Otherwise, during an active, healthy, non-tunneled GGPO
-		// fight it degrades instead of killing the match: the fight
-		// continues on GGPO UDP, room sends stop, verification is marked
-		// unavailable, and rematch, results and spectator coordination are
-		// disabled. In every other situation it falls back to full
-		// HandleNetplayFailure.
+		// The loss raises the recovering notice; committed coordination
+		// recovers the room.
 		// Callers report a cause's health whenever they observe it. The loss
 		// handling runs once on the edge into loss; the edge out of it only
 		// clears the state.
@@ -486,10 +484,7 @@ namespace sf4e {
 		// Frame at which snapshot/hash verification became unavailable
 		// (-1 when the control plane is healthy).
 		int GetVerificationLostFrame();
-		// Called after the battle fully closes while degraded: logs the
-		// unverified interval and returns to a safe disconnected state
-		// (never a fake healthy lobby).
-		void FinalizeControlPlaneLossAfterBattle();
+
 		void ShutdownNetplay(bool closeGgpo);
 		void ClearBattleState();
 		void CancelDeferredGgpoClose();

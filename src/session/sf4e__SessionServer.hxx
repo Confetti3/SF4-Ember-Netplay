@@ -39,7 +39,6 @@ namespace sf4e {
 		std::string _sidecarHash;
 		std::unique_ptr<session::ServerTransport> _transport;
 		bool _transportFailed = false;
-		std::unique_ptr<session::MatchAuthority> _matchAuthority;
 		std::array<std::unique_ptr<session::MatchAuthority>, room::TableCount> _roomMatchAuthorities{};
 		std::array<std::uint8_t, 16> _matchAuthorizationRoom{};
 		session::MatchAuthority::Identity _matchAuthorizationIdentity;
@@ -66,22 +65,22 @@ namespace sf4e {
 		// participant that arrives after the fighters is released at once.
 		void ArriveAtRoomBarrier(session::Connection connection, bool loadBarrier, const nlohmann::json& release);
 
-		void BroadcastMessage(const nlohmann::json& msg);
 		// One handler per message type, called from Step().
 		void HandleSessionHello(session::Connection conn, const nlohmann::json& msg, const session::Message& incoming);
 		void HandleRoomAction(session::Connection conn, const nlohmann::json& msg, std::vector<room::Event>& deferredRoomEvents);
+		// Why this server refuses a member's action before the room is asked,
+		// None when it does not: what the room cannot know. Speech from an
+		// account the bridge silenced (SetSilencedAccounts), and a table's
+		// keeper readying over a fighter other than the one they won with.
+		room::RejectReason ServerRefusal(session::Connection conn, room::MemberId member, const room::Action& action) const;
+		// Answers an action ServerRefusal refused.
+		void RefuseRoomAction(session::Connection conn, room::MemberId member, std::uint64_t actionId, room::RejectReason reason);
 		void HandleMatchAcknowledgement(session::Connection conn, const nlohmann::json& msg,
 			std::vector<room::Event>& events);
 		void HandleJoinRequest(session::Connection conn, const nlohmann::json& msg, const session::Message& incoming, SessionProtocol::ConnectionID cid);
 		void HandleSetChara(session::Connection conn, const nlohmann::json& msg);
 		void HandleSetEnv(session::Connection conn, const nlohmann::json& msg);
 		void HandleSetStage(session::Connection conn, const nlohmann::json& msg);
-		void HandleLobbySetSettings(session::Connection conn, const nlohmann::json& msg);
-		void HandleBattleLoaded(session::Connection conn, bool& bSendBattleSynced);
-		void HandleLobbyReady(session::Connection conn, const nlohmann::json& msg, const session::Message& incoming, bool& bSendLobbyAllReady);
-		void HandleLobbyReportResults(session::Connection conn, const nlohmann::json& msg);
-		void HandleLobbyReset(session::Connection conn, const nlohmann::json& msg);
-		void HandlePunchReady(session::Connection conn);
 		void Respond(session::Connection client, const nlohmann::json& msg, bool retainPublicReplay = true);
 
 		// Direct lobby data manipulation utilities
@@ -90,25 +89,21 @@ namespace sf4e {
 			SessionProtocol::ConnectionID& cid,
 			const SessionProtocol::AdmissionRequest& request
 		);
-		void HandleResults(int loserSide);
 
 	public:
 		SessionServer(std::string identity, std::string sidecarHash,
-			bool editionSelect, int roundCount, Dimps::Math::FixedPoint roundTime,
 			std::unique_ptr<session::ServerTransport> transport);
 		~SessionServer();
 
 		int Listen(uint16_t nPort);
+		// Serves the room's members. Until a room is enabled or restored
+		// (EnableCustomRooms, EnableServerOwnedRooms, RestoreCheckpoint) there
+		// is nothing to serve and the transport is not polled.
 		int Step();
 		int Close();
-		void PrepareForCallbacks();
-		void ResetBattleSync();
-		void ResetLobbyForRematch();
 		void EnableMatchAuthorization(std::array<std::uint8_t, 16> room, session::MatchAuthority::Identity identity,
 			std::function<std::uint64_t(session::Connection)> incarnation = {});
-		// Enables the multi-table room authority while retaining the legacy
-		// two-player path until this method is called by the room bootstrap.
-		// The room is created as `charter` says (room::Charter).
+		// Creates the room this server serves, as `charter` says (room::Charter).
 		void EnableCustomRooms(const std::string& name = "Private room",
 			std::uint8_t capacity = static_cast<std::uint8_t>(room::MaximumMembers),
 			std::uint64_t roomEpoch = 1, room::Rules defaults = room::Rules(), room::Charter charter = room::Charter());
@@ -123,6 +118,11 @@ namespace sf4e {
 			room::DelayPolicy delayPolicy = room::DelayPolicy::Shared);
 		// What the room's ticket admitted `connection` as; an empty account forgets it.
 		void SetConnectionAdmission(session::Connection connection, Admission admission);
+		// The accounts a server-owned room takes no speech from (room::IsSpeech,
+		// RejectReason::Silenced): the whole set as the embedding process last
+		// had it from the bridge, in place of the one before. The room does not
+		// decide it and no checkpoint carries it, so it holds through a recovery.
+		void SetSilencedAccounts(std::set<std::string> accounts) { _silencedAccounts = std::move(accounts); }
 		// What a server-owned room has done that leaves the process, as of the
 		// last committed state: the accounts banned and the games won between two
 		// accounts. A kick or a game still in an uncommitted recovery candidate is
@@ -219,6 +219,17 @@ namespace sf4e {
 			ChatVersion chatVersion;
 		} SessionMember;
 		ChatVersion CurrentChatVersion() const;
+		// What the room's members are known by outside this server: a member's
+		// authenticated endpoint (empty when none is recorded) and its process
+		// incarnation (0 when none is recorded).
+		std::string PeerIdentity(room::MemberId member) const {
+			const auto identity = roomPeerIdentities.find(member);
+			return identity == roomPeerIdentities.end() ? std::string() : identity->second;
+		}
+		std::uint64_t MemberIncarnation(room::MemberId member) const {
+			const auto incarnation = roomIncarnations.find(member);
+			return incarnation == roomIncarnations.end() ? 0 : incarnation->second;
+		}
 		void EnableChatDelta(session::Connection connection, bool enabled);
 
 		std::map<session::Connection, SessionProtocol::ConnectionID> cidMap;
@@ -253,6 +264,7 @@ namespace sf4e {
 		// for per connection. Local to this process and dropped when the
 		// connection closes.
 		std::map<session::Connection, Admission> _connectionAdmissions;
+		std::set<std::string> _silencedAccounts;
 		std::uint64_t _incarnation = 1;
 		session::SessionRecoveryGate _recovery;
 		mutable std::uint64_t _recoveryCheckpointBuilds = 0;
@@ -328,16 +340,20 @@ namespace sf4e {
 		void AdmitMemberRecord(room::MemberId member, SessionMember& row);
 		// Whether any match authority still names this endpoint as a participant.
 		bool MatchAuthorityNames(const SessionProtocol::ConnectionID& endpoint) const;
-		// Drops a member the room removed: its connection, identity and slots.
+		// Forgets a member the room removed: its identity, incarnation and
+		// record, and its connection when it still has one.
 		void ForgetRoomMember(room::MemberId member);
+		// Drops a connection's state: its CID, member mapping, selected table,
+		// client row and barrier arrivals. True when it had a client row. The
+		// member it carried, if any, is untouched (ForgetRoomMember).
+		bool DropConnection(session::Connection connection);
+		// DropConnection for every connection.
+		void DropConnections();
 		void PruneFrozenMembers();
 		std::vector<SessionMember> clients;
 
-		// Lobby data: Public for visibility into tests only.
-		bool _dataDirty;
-		SessionProtocol::LobbyData _lobbyData;
-		SessionProtocol::MatchData _matchData;
-		bool _punchReady[2] = { false, false };
+		// The room changed in a way every member's snapshot must show.
+		bool _dataDirty = false;
 		std::unique_ptr<room::RoomAuthority> _roomAuthority;
 		// The last departure from a server-owned room was a Leave that emptied it.
 		bool _serverOwnedLeftEmpty = false;

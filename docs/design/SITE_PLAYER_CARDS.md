@@ -89,10 +89,11 @@ redirect list must hold. The callback asks Discord who signed in only for a
 state this bridge sealed in the last ten minutes, come back to the browser
 whose cookie holds it, and only once for each; it answers with the session
 cookie and a redirect to `/me`, and anything else redirects to
-`/me#sign-in-failed`. Starts are limited to 10 an hour from one address and
-240 across the bridge, and since each start is good for one question, those
-limits bound what anyone can make the bridge ask Discord, whose answers the
-game's own sign-in needs too. Nothing of the Discord account but its user id
+`/me#sign-in-failed`. Starts are limited to 10 an hour from one address, and
+each start is good for one question; the callback asks Discord for at most 20
+sign-ins a minute across the bridge. Those limits bound what anyone can make
+the bridge ask Discord, whose answers the game's own sign-in needs too, while
+starts nobody finishes hold back no one. Nothing of the Discord account but its user id
 is kept, and nothing is written to the database: the account is not
 connected to anything by signing in here.
 

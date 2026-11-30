@@ -11,6 +11,7 @@
 #include <array>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -26,6 +27,8 @@ struct ChatLine {
     std::string text;
     // The text as the chat filter shows it (FilterChat), worked out once.
     std::string filtered;
+    // The quick line this message is, shown in the reader's language; None for typed text.
+    QuickLine quick = QuickLine::None;
     bool own = false;
     // Results and Ready timeouts: the table (from 0). Results: the score with
     // the winner's first.
@@ -38,6 +41,14 @@ struct ChatLine {
 };
 // The line of a room event (any kind but Message), in the player's language now.
 std::string ChatEventText(const ChatLine& line);
+// What a chat line shows: a quick line in the reader's language (it skips the
+// chat filter, being Ember's own words), other messages as written or
+// filtered, and a room event as ChatEventText.
+std::string ChatLineText(const ChatLine& line, bool filtered);
+// The line above a message box: who else that `hears` lets through is typing
+// in `room`, `elapsedMs` after the room stamped each member's time left to
+// count as typing. Empty when nobody is.
+std::string RoomTypingText(const room::Snapshot& room, std::uint64_t elapsedMs, const std::function<bool(room::MemberId)>& hears);
 // A room event for the chat (Event::Kind::ReadyTimeout), numbered by the
 // runtime from 1 in the order it arrived.
 struct RoomNotice {

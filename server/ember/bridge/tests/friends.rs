@@ -419,10 +419,11 @@ async fn every_action_and_route_is_scanned() {
 #[test]
 fn friends_are_on_unless_the_rooms_setting_turns_them_off() {
     let rooms: config::Rooms =
-        serde_json::from_value(json!({ "supervisor_url": "http://127.0.0.1:8790" })).unwrap();
+        serde_json::from_value(json!({ "supervisor_url": "http://127.0.0.1:8790", "door": null }))
+            .unwrap();
     assert!(rooms.friends);
     let rooms: config::Rooms = serde_json::from_value(
-        json!({ "supervisor_url": "http://127.0.0.1:8790", "friends": false }),
+        json!({ "supervisor_url": "http://127.0.0.1:8790", "door": null, "friends": false }),
     )
     .unwrap();
     assert!(!rooms.friends);

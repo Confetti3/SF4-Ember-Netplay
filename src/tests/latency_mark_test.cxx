@@ -14,6 +14,7 @@ using namespace sf4e;
 
 namespace {
 using State = session::MemberLatency::State;
+using Reason = session::MemberLatency::Reason;
 using Kind = ui::PingDecision::Kind;
 }
 
@@ -22,7 +23,7 @@ int main() {
 	room::Member member; member.id = 2; member.incarnation = 22;
 	session::MemberLatencyTable table;
 	std::optional<ui::CheckedPing> checked;
-	const auto entry = [&](State state, unsigned rtt = 0, const char* reason = "", bool relay = false) {
+	const auto entry = [&](State state, unsigned rtt = 0, Reason reason = Reason::None, bool relay = false) {
 		session::MemberLatency latency; latency.incarnation = 22; latency.state = state; latency.rttMs = rtt; latency.reason = reason; latency.relay = relay;
 		table[2] = latency;
 		return ui::LatencyMarkFor(table, member, 1, checked);
@@ -39,7 +40,7 @@ int main() {
 
 	// A public room measures through a relay: it says so, in the neutral colour, whatever the number.
 	for (unsigned rtt : {20u, 96u, 400u}) {
-		mark = entry(State::Value, rtt, "", true);
+		mark = entry(State::Value, rtt, Reason::None, true);
 		CHECK(mark.text == "~" + std::to_string(rtt) + " ms" && mark.routed == "Relay ~" + std::to_string(rtt) + " ms");
 		CHECK(mark.color == neutral);
 		CHECK(mark.tip == "Measured through the relay. A direct match is usually faster. Check connection measures the real path.");
@@ -51,19 +52,20 @@ int main() {
 	CHECK(entry(State::Value, 0).text == "...");
 
 	// Unavailable: a tip only, or nothing at all.
-	mark = entry(State::Unavailable, 0, "unreachable");
+	mark = entry(State::Unavailable, 0, Reason::Unreachable);
 	CHECK(mark.text.empty() && mark.tip == "Ping unavailable: no connection to this member yet.");
-	CHECK(entry(State::Unavailable, 0, "refused").tip == mark.tip);
-	mark = entry(State::Unavailable, 0, "in_match");
+	CHECK(entry(State::Unavailable, 0, Reason::Refused).tip == mark.tip);
+	mark = entry(State::Unavailable, 0, Reason::InMatch);
 	CHECK(mark.text.empty() && mark.tip == "Ping paused while this member plays.");
-	for (const char* reason : {"no_latency_route", "room_unavailable", "anything else"}) {
+	// No route, a room with nobody measured, and a reason this build does not know.
+	for (const Reason reason : {Reason::NoRoute, Reason::RoomUnavailable, Reason::Other}) {
 		mark = entry(State::Unavailable, 0, reason);
 		CHECK(mark.text.empty() && mark.tip.empty() && mark.routed.empty());
 	}
 
 	// The connection check is the match's own path: it replaces the relay figure and takes the bands' colours.
 	checked = ui::CheckedPing{false, 9, 1};
-	mark = entry(State::Value, 84, "", true);
+	mark = entry(State::Value, 84, Reason::None, true);
 	CHECK(mark.text == "9 ms" && mark.routed == "Direct 9 ms" && mark.color == ui::LatencyBandColor(9));
 	CHECK(mark.tip == "Checked on the match's path: direct, 9 ms, 1 ms jitter.");
 	checked = ui::CheckedPing{true, 84, 6};
@@ -71,11 +73,11 @@ int main() {
 	CHECK(mark.routed == "Relay 84 ms" && mark.color == ui::LatencyBandColor(84) && mark.color != neutral);
 	CHECK(mark.tip == "Checked on the match's path: relayed, 84 ms, 6 ms jitter.");
 	// It stands even while the member's own entry is unavailable.
-	CHECK(entry(State::Unavailable, 0, "in_match").routed == "Relay 84 ms");
+	CHECK(entry(State::Unavailable, 0, Reason::InMatch).routed == "Relay 84 ms");
 
 	// The check lapsed: the row is the member's own figure again.
 	checked.reset();
-	CHECK(entry(State::Value, 84, "", true).routed == "Relay ~84 ms");
+	CHECK(entry(State::Value, 84, Reason::None, true).routed == "Relay ~84 ms");
 	CHECK(entry(State::Value, 30).text == "30 ms");
 
 	// Another incarnation of the member, ourselves, or no entry: no mark.

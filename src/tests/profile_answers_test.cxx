@@ -212,6 +212,34 @@ void ABadHitIsLeftOut() {
 }
 
 // card_save and cards_search answer on the play channel, with the request's id.
+// Ember's supporter role: a boolean `supporter`, true only when the bridge says true. A bridge that does not send it,
+// and one that sends it as anything else, shows no heart.
+void TheSupporterRoleIsReadAsABoolean() {
+	auto card = FullCard();
+	EXPECT(!One(card)->supporter);
+	card["supporter"] = true;
+	EXPECT(One(card)->supporter);
+	card["supporter"] = false;
+	EXPECT(!One(card)->supporter);
+	for (const json& wrong : {json("true"), json(1), json(0), json(nullptr), json::array({true}), json::object()}) {
+		card["supporter"] = wrong;
+		const auto read = One(card);
+		EXPECT(read && !read->supporter && read->name == "Player 2" && read->account.points == 2100);
+	}
+	// It is the card's own: a card with nothing else says it too, and the own answer reads it beside the points.
+	auto bare = Base();
+	bare["supporter"] = true;
+	EXPECT(One(bare)->supporter);
+	json fighters = json::array();
+	const json account = {{"points", 0}, {"games", 0}, {"wins", 0}, {"tier", 0}, {"floor", 0}};
+	json own = {{"points", "counted"}, {"account", account}, {"fighters", fighters}};
+	EXPECT(!session::DecodeOwnLevels(Parsed(own))->supporter);
+	own["supporter"] = true;
+	EXPECT(session::DecodeOwnLevels(Parsed(own))->supporter);
+	own["supporter"] = "yes";
+	EXPECT(session::DecodeOwnLevels(Parsed(own)) && !session::DecodeOwnLevels(Parsed(own))->supporter);
+}
+
 void TheNewOpsRideThePlayChannel() {
 	for (const char* op : {"card_save", "cards_search"}) {
 		EXPECT(session::IsTournamentPlayOp(op));
@@ -233,6 +261,7 @@ int main() {
 	OneBadCardDoesNotFailTheAnswer();
 	ReadsSearchHits();
 	ABadHitIsLeftOut();
+	TheSupporterRoleIsReadAsABoolean();
 	TheNewOpsRideThePlayChannel();
 	if (TEST_FAILURES()) std::printf("%d failure(s)\n", TEST_FAILURES());
 	else std::printf("profile answer tests passed\n");

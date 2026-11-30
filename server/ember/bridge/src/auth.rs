@@ -10,6 +10,7 @@ use crate::{
     AppState, Keys,
     error::{ApiFailure, Result},
     http::{bearer, cookie},
+    linking::Site,
     util::{new_id, new_token},
 };
 
@@ -257,6 +258,9 @@ pub struct Desk {
     /// Opened from the game (`routes::sign_in::desk` handoff), which may
     /// make the changes a site sign-in alone may not.
     pub from_game: bool,
+    /// Signed in on the web with Discord, which only a moderator can
+    /// (`/mod`): the account whose roles make them one.
+    pub with_discord: bool,
 }
 
 /// The web desk's session, if a valid cookie is present.
@@ -267,24 +271,24 @@ pub async fn desk(state: &AppState, headers: &HeaderMap) -> Result<Option<Desk>>
     let token_hash = hash(&state.keys, "desk", &token);
     let csrf = csrf_token(&state.keys, &token);
     let now = state.now();
-    let found: Option<(String, u64, bool)> = state
+    let found: Option<(String, u64, bool, String)> = state
         .db
         .read(move |tx| {
             Ok(tx
                 .query_row(
-                    "SELECT ember_id, last_seen, from_game FROM desk_sessions
+                    "SELECT ember_id, last_seen, from_game, site FROM desk_sessions
                      WHERE token_hash = ?1 AND expires_at > ?2 AND last_seen > ?3",
                     params![
                         token_hash.as_slice(),
                         now,
                         now.saturating_sub(DESK_IDLE_SECS)
                     ],
-                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
                 )
                 .optional()?)
         })
         .await?;
-    let Some((ember_id, last_seen, from_game)) = found else {
+    let Some((ember_id, last_seen, from_game, site)) = found else {
         return Ok(None);
     };
     if last_seen + DESK_TOUCH_SECS <= now {
@@ -303,6 +307,7 @@ pub async fn desk(state: &AppState, headers: &HeaderMap) -> Result<Option<Desk>>
         ember_id,
         csrf,
         from_game,
+        with_discord: site == Site::Discord.id(),
     }))
 }
 
@@ -313,6 +318,13 @@ impl Desk {
             .get("x-ember-csrf")
             .and_then(|value| value.to_str().ok())
             .is_some_and(|token| bool::from(token.as_bytes().ct_eq(self.csrf.as_bytes())))
+    }
+
+    /// Whether this session may make a moderator's changes: one the person
+    /// proved from the game, or with the Discord account a moderator's
+    /// roles are read from. A site sign-in alone proves neither.
+    pub fn may_moderate(&self) -> bool {
+        self.from_game || self.with_discord
     }
 }
 

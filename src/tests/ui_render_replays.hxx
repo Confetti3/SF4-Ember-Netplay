@@ -58,8 +58,8 @@ void ShootReplays(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,co
     shell.Navigation().Focus("rf-reset",rows);draw(nullptr,MenuInput::Select,1);draw();
     draw(nullptr,MenuInput::Back,1);draw();draw();
     Require(rows.size()==3&&rows[2].id=="set:a","Reset did not list the set again");
-    shell.Navigation().Focus("set:a",rows);draw(nullptr,MenuInput::Select,1);draw();draw(nullptr,MenuInput::Right,1);draw();draw(nullptr,MenuInput::Select,1);draw("replay-set");
-    Require(shell.Navigation().Screen()=="replay-set"&&rows.size()==2&&rows[0].id=="replay:e"&&rows[1].id=="replay:a","Pick a game did not list the set's games");
+    shell.Navigation().Focus("set:a",rows);draw(nullptr,MenuInput::Select,1);draw();draw(nullptr,MenuInput::Select,1);draw("replay-set");
+    Require(shell.Navigation().Screen()=="replay-set"&&rows.size()==3&&rows[0].id=="set-watch-all"&&rows[1].id=="replay:e"&&rows[2].id=="replay:a","Pick a game did not list the set's games under Watch set");
     draw(nullptr,MenuInput::Back,1);draw();
     // Export set videos: the first game's caption is set up and sent by hand; once its video is saved the next game's export follows by itself.
     shell.Navigation().Focus("set:a",rows);draw(nullptr,MenuInput::Select,1);draw();

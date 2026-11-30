@@ -226,6 +226,9 @@ namespace Dimps {
 							uint32_t managerIdx,
 							uint32_t adapterHandle
 						);
+						// The battle music's track, picked each battle frame (0x5e1c50):
+						// 0 the stage's own, 1 both Ultras ready, 2 low time or vitality.
+						void (Unit::* SetTrack)(int track);
 					} __publicMethods;
 
 					static void Locate(HMODULE peRoot);

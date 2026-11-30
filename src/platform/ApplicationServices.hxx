@@ -19,7 +19,7 @@
 #include <thread>
 #include <vector>
 #include <atomic>
-#include "ReplayPicker.hxx"
+#include "FilePicker.hxx"
 
 namespace sf4e { namespace platform {
 // SwitchUpdateChannel saves the channel ApplicationServices::SwitchUpdateChannel
@@ -186,7 +186,9 @@ public:
     ServiceSnapshot Snapshot() const;
     // The file picker PickReplays opens: the game tells it its display and
     // collects what was picked from it.
-    ReplayPicker& Picker() { return picker_; }
+    FilePicker& Picker() { return picker_; }
+    // The folder picker for the music player's own music folder, the same way.
+    FilePicker& FolderPicker() { return folderPicker_; }
     void Cancel() { cancelled_ = true; }
     void Observe(const DiagnosticsView& diagnostics);
 private:
@@ -195,7 +197,7 @@ private:
     // Starts a report operation through Start; the caller holds mutex_.
     bool QueueReport(ServiceAction action, reports::Operation operation);
     void Run();
-    ReplayPicker picker_;
+    FilePicker picker_, folderPicker_{PickKind::Folder};
     mutable std::mutex mutex_;
     std::condition_variable wake_;
     bool stop_ = false;

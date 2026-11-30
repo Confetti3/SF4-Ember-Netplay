@@ -20,7 +20,8 @@ use super::{
 use ember_protocol::{
     levels::{
         CARDS_ME_PATH, CLASS_BONUS_POINTS_PATH, CardAnswers, CardLookup, CardSave, CardSearch,
-        CardSelector, LOOKUP_PATH, OwnLevels, POINTS_PATH, SEARCH_PATH, SearchAnswer,
+        CardSelector, FIGHTERS, LOOKUP_PATH, OwnLevels, POINTS_BOARD_PATH, POINTS_PATH,
+        PointsBoard, SEARCH_PATH, SearchAnswer,
     },
     skill::NO_ACCOUNT,
 };
@@ -65,6 +66,23 @@ pub async fn own(shared: &Arc<Shared>, bridge_id: &str) -> Outcome {
     to_json(&levels)
 }
 
+/// The public points board on `bridge_id`: the account's, or with a
+/// `fighter` that fighter's. The route needs no sign-in.
+pub async fn points_board(shared: &Arc<Shared>, bridge_id: &str, fighter: Option<u8>) -> Outcome {
+    if fighter.is_some_and(|fighter| fighter >= FIGHTERS) {
+        return Err(Failure::new(Code::InvalidRequest));
+    }
+    let bridge = client::approved(shared, bridge_id)?;
+    let path = match fighter {
+        Some(fighter) => format!("{POINTS_BOARD_PATH}?fighter={fighter}"),
+        None => POINTS_BOARD_PATH.to_owned(),
+    };
+    let call = BridgeCall::new(Verb::Get, &path, &[200]).refusals(REFUSALS);
+    let board: PointsBoard = client::fetch_as(shared, &bridge, None, &call).await?;
+    board.check().map_err(|_| invalid_response())?;
+    to_json(&board)
+}
+
 /// One card, or none, for each of `cards`, in order.
 pub async fn lookup(shared: &Arc<Shared>, bridge_id: &str, cards: Vec<CardSelector>) -> Outcome {
     let lookup = CardLookup { cards };
@@ -100,26 +118,8 @@ pub async fn save(shared: &Arc<Shared>, bridge_id: &str, card: CardSave) -> Outc
     let call = BridgeCall::new(Verb::Put, CARDS_ME_PATH, SAVED)
         .body(Body::Json(&body))
         .refusals(PROFILE_REFUSALS);
-    put(shared, bridge_id, &call).await?;
+    client::request_empty(shared, bridge_id, &call).await?;
     Ok(Some(serde_json::json!({})))
-}
-
-/// Puts `call` to the bridge `bridge_id`, which answers no body.
-async fn put(shared: &Arc<Shared>, bridge_id: &str, call: &BridgeCall<'_>) -> Result<(), Failure> {
-    client::with_session(shared, bridge_id, |bridge, token| async move {
-        let (status, body) = client::send(shared, &bridge, Some(&token), call).await?;
-        saved(status, &body)
-    })
-    .await
-}
-
-/// Whether the bridge's answer to a save is one that saved it, else why not.
-fn saved(status: u16, body: &[u8]) -> Result<(), Failure> {
-    if SAVED.contains(&status) {
-        Ok(())
-    } else {
-        Err(client::refused(status, body, &PROFILE_REFUSALS))
-    }
 }
 
 /// The players whose name is, or begins with, `name`, or whose friend code is
@@ -232,6 +232,36 @@ mod tests {
         // Well formed, it reaches the bridge it names, which was never approved.
         assert_eq!(
             refused(vec![CardSelector::Card(TOKEN.into())]).await,
+            "bridge_not_approved"
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    // A board with a fighter past the roster is refused before any bridge is
+    // asked; one that is well formed reaches the bridge it names.
+    #[tokio::test]
+    async fn a_board_past_the_roster_is_refused_before_it_is_asked() {
+        let dir = std::env::temp_dir().join(format!("sf4-net-board-{}", std::process::id()));
+        let shared = shared_pinning(&dir, &[]);
+        assert_eq!(
+            points_board(&shared, "brg_never_approved", Some(FIGHTERS))
+                .await
+                .unwrap_err()
+                .as_str(),
+            "invalid_request"
+        );
+        assert_eq!(
+            points_board(&shared, "brg_never_approved", Some(FIGHTERS - 1))
+                .await
+                .unwrap_err()
+                .as_str(),
+            "bridge_not_approved"
+        );
+        assert_eq!(
+            points_board(&shared, "brg_never_approved", None)
+                .await
+                .unwrap_err()
+                .as_str(),
             "bridge_not_approved"
         );
         let _ = std::fs::remove_dir_all(dir);
@@ -549,6 +579,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// Whether the bridge's answer to a save is one that saved it, else why not.
+    fn saved(status: u16, body: &[u8]) -> Result<(), Failure> {
+        client::empty(status, body, SAVED, &PROFILE_REFUSALS)
+    }
+
     #[test]
     fn a_save_is_answered_no_content_and_refused_in_the_words_the_game_reads() {
         assert!(saved(204, b"").is_ok());
@@ -677,6 +712,35 @@ mod tests {
         let value = to_json(&old).unwrap().unwrap();
         for absent in ["name", "country", "main", "badge", "since", "worn", "pins", "style", "versus", "friend"] {
             assert!(value["cards"][0].get(absent).is_none(), "{absent}");
+        }
+    }
+
+    // The supporter mark reaches the game on a card and beside the own
+    // points as the bridge sent it, and only when true: the game reads an
+    // absent one as false (`LevelsAnswers.cxx`, `ReadFlag`).
+    #[test]
+    fn the_supporter_mark_passes_through_and_is_optional() {
+        let card = br#"{"cards":[{"account":{"points":2,"tier":0},"fighters":[],"relation":"none","supporter":true},
+            {"account":{"points":2,"tier":0},"fighters":[],"relation":"none","supporter":false},
+            {"account":{"points":2,"tier":0},"fighters":[],"relation":"none"}]}"#;
+        let answers = read::<CardAnswers>(card).unwrap();
+        assert!(answers.check().is_ok());
+        let value = to_json(&answers).unwrap().unwrap();
+        assert_eq!(value["cards"][0]["supporter"], true);
+        assert!(value["cards"][1].get("supporter").is_none());
+        assert!(value["cards"][2].get("supporter").is_none());
+
+        let own = |supporter: &str| {
+            format!(
+                r#"{{"points":"counted","account":{{"points":13,"games":9,"wins":4,"tier":0,"floor":0,"next":500,"since":1}},"fighters":[]{supporter}}}"#
+            )
+        };
+        let marked = read::<OwnLevels>(own(r#","supporter":true"#).as_bytes()).unwrap();
+        assert!(marked.check().is_ok());
+        assert_eq!(to_json(&marked).unwrap().unwrap()["supporter"], true);
+        for plain in ["", r#","supporter":false"#] {
+            let value = to_json(&read::<OwnLevels>(own(plain).as_bytes()).unwrap()).unwrap().unwrap();
+            assert!(value.get("supporter").is_none(), "{plain:?}");
         }
     }
 }

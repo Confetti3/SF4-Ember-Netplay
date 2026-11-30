@@ -28,13 +28,14 @@ namespace sf4e { namespace netplay {
 // An Arcade room's type and rules (the first table's) go in one SetRoomType
 // instead, while the creator is alone in it; a room that shows the type is done.
 //
-// A Wired players only rule chosen on Create goes in one SetWiredOnly once the
-// type is the room's and before the tables, until the room shows it. A Classic
-// room's table count goes in one SetTableCount after the tables it opened with
-// have their rules, so a room host that refuses it still gives every one of
-// those its rules; the tables it adds then get theirs. A private room is
-// created with both (room::RoomAuthority), so there they are already done. The
-// host's own SetWiredOnly or SetTableCount makes that rule theirs.
+// The seat rules chosen on Create, Wired players only and Max ping, go in one
+// SetWiredOnly and one SetMaxPing once the type is the room's and before the
+// tables, each until the room shows it. A Classic room's table count goes in
+// one SetTableCount after the tables it opened with have their rules, so a
+// room host that refuses it still gives every one of those its rules; the
+// tables it adds then get theirs. A private room is created with all three
+// (room::RoomAuthority), so there they are already done. The host's own
+// SetWiredOnly, SetMaxPing or SetTableCount makes that rule theirs.
 class CreatedRules {
 public:
     // How long the room may take to admit the creator after the create.
@@ -44,11 +45,12 @@ public:
     // An action with no answer by then is sent again.
     static constexpr std::uint64_t RetryMs = 1500;
 
-    // `charter`: the room as it was created; its type, its Wired players only
-    // rule and how many tables it plays at are what is set here.
+    // `charter`: the room as it was created; its type, its seat rules and how
+    // many tables it plays at are what is set here.
     void Start(const TableSetup& setup, std::uint64_t nowMs, const room::Charter& charter = room::Charter()) {
         *this = CreatedRules();
-        active_ = true; setup_ = setup; type_ = charter.type; wiredOnly_ = charter.wiredOnly; tableCount_ = charter.tableCount; armedAtMs_ = nowMs;
+        active_ = true; setup_ = setup; type_ = charter.type; tableCount_ = charter.tableCount; armedAtMs_ = nowMs;
+        wiredOnly_ = charter.wiredOnly; maxPingMs_ = charter.maxPingMs;
     }
     void Cancel(const char* why) { if (active_) { active_ = false; ended_ = why; } }
     bool Active() const { return active_; }
@@ -59,12 +61,12 @@ public:
     void ObservePlayer(const room::Action& action) {
         if (action.kind == room::ActionKind::SetRules || action.kind == room::ActionKind::NameTable) Cancel("edited");
         if (action.kind == room::ActionKind::SetWiredOnly) wiredOnly_ = false;
+        if (action.kind == room::ActionKind::SetMaxPing) maxPingMs_ = 0;
         if (action.kind == room::ActionKind::SetTableCount) { tableCount_ = action.tableCount; hostSetTableCount_ = true; }
     }
     // The committed room as this member sees it. True, with `action` filled
-    // in, when the next action (the type, a rule, a table's rules or name, the
-    // table count) is to be sent now; `canSend` says the room control can take
-    // an action. Sent() records it once it is queued.
+    // in, when a table's rules or name are to be sent now; `canSend` says the room
+    // control can take an action. Sent() records it once it is queued.
     bool Next(const room::Snapshot& room, bool canSend, std::uint64_t nowMs, room::Action& action) {
         if (!active_) return false;
         if (!roomEpoch_) {
@@ -89,10 +91,13 @@ public:
             return true;
         }
         if (wiredOnly_ && room.wiredOnly) wiredOnly_ = false;
-        if (wiredOnly_) {
-            if (!RoomRuleDue(room::ActionKind::SetWiredOnly, canSend, nowMs)) return false;
-            action = ActionAt(room, room::ActionKind::SetWiredOnly);
-            action.wiredOnly = true;
+        if (maxPingMs_ && room.maxPingMs == maxPingMs_) maxPingMs_ = 0;
+        if (wiredOnly_ || maxPingMs_) {
+            const auto kind = wiredOnly_ ? room::ActionKind::SetWiredOnly : room::ActionKind::SetMaxPing;
+            if (!RoomRuleDue(kind, canSend, nowMs)) return false;
+            action = ActionAt(room, kind);
+            action.wiredOnly = wiredOnly_;
+            if (!wiredOnly_) action.maxPingMs = maxPingMs_;
             return true;
         }
         // An Arcade room's tables are the room's: nothing is left once it has its type.
@@ -170,8 +175,10 @@ private:
     std::uint8_t tableCount_ = room::TableCount;
     // The host set the count themselves, so no SetTableCount is sent for it.
     bool hostSetTableCount_ = false;
-    // The rule still to be sent; false once the room shows it or the host sets it.
+    // The seat rules still to be sent; off once the room shows them or the
+    // host sets them.
     bool wiredOnly_ = false;
+    std::uint16_t maxPingMs_ = 0;
     // The last room-wide action sent and when, which is sent again after RetryMs.
     room::ActionKind roomRuleSent_ = room::ActionKind::SetWiredOnly;
     std::uint64_t roomRuleSentAtMs_ = 0;

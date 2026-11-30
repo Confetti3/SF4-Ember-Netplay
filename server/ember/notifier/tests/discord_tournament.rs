@@ -77,7 +77,7 @@ async fn send(url: &str, interaction: Value) -> Value {
 fn from_player(mut interaction: Value) -> Value {
     interaction["token"] = json!(TOKEN);
     interaction["member"] =
-        json!({ "user": { "id": PLAYER, "username": "kate", "global_name": "Kate" } });
+        json!({ "user": { "id": PLAYER, "username": "player1", "global_name": "Player 1" } });
     interaction
 }
 
@@ -98,7 +98,7 @@ async fn a_player_signs_up_from_the_command_as_themselves() {
     let site = Mock::start(|_| {
         (
             201,
-            json!({ "discord": PLAYER, "name": "Kate", "ember_id": null, "checked_in": false })
+            json!({ "discord": PLAYER, "name": "Player 1", "ember_id": null, "checked_in": false })
                 .to_string(),
         )
     })
@@ -130,7 +130,7 @@ async fn a_player_signs_up_from_the_command_as_themselves() {
     );
     assert_eq!(asked.headers["authorization"], "Bearer site-bot-token");
     assert_eq!(asked.headers["x-discord-user"], PLAYER);
-    assert_eq!(asked.body, json!({ "name": "Kate" }));
+    assert_eq!(asked.body, json!({ "name": "Player 1" }));
 }
 
 #[tokio::test]
@@ -375,7 +375,7 @@ async fn a_vote_is_posted_as_menus_and_a_pick_is_the_pickers_vote() {
         (Method::GET, "/tournaments/weekly/vote") => (
             200,
             json!({ "closed_at": null, "closes_at": "2026-10-23T20:00:00.000Z", "nominations": [
-                { "id": "n1", "category": "best_player", "title": "Kate", "accepted": true },
+                { "id": "n1", "category": "best_player", "title": "Player 1", "accepted": true },
                 { "id": "n2", "category": "best_combo", "title": "Waiting", "accepted": false },
             ] })
             .to_string(),
@@ -403,7 +403,10 @@ async fn a_vote_is_posted_as_menus_and_a_pick_is_the_pickers_vote() {
     assert_eq!(rows.len(), 1);
     let menu = &rows[0]["components"][0];
     assert_eq!(menu["custom_id"], "tournament:pick:weekly:best_player");
-    assert_eq!(menu["options"], json!([{ "label": "Kate", "value": "n1" }]));
+    assert_eq!(
+        menu["options"],
+        json!([{ "label": "Player 1", "value": "n1" }])
+    );
 
     let pick = from_player(
         json!({ "type": 3, "data": { "custom_id": "tournament:pick:weekly:best_player", "component_type": 3, "values": ["n1"] } }),

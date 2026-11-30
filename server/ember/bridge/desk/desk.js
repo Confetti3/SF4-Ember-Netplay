@@ -18,8 +18,8 @@ const ONLY_WITH = { round_robin_: "round robin", swiss_: "swiss" };
 const desk = { session: null, accounts: [], events: [], event: null, step: 1, picks: {} };
 const $ = (id) => document.getElementById(id);
 
-async function api(method, path, body) {
-  const init = { method, credentials: "same-origin", headers: {} };
+async function api(method, path, body, headers) {
+  const init = { method, credentials: "same-origin", headers: { ...headers } };
   if (method !== "GET") {
     init.headers["Content-Type"] = "application/json";
     init.headers["X-Ember-CSRF"] = desk.session ? desk.session.csrf : "";
@@ -31,7 +31,8 @@ async function api(method, path, body) {
   if (!response.ok) {
     const error = new Error((data.error && data.error.message) || "The desk could not do that (" + response.status + ").");
     error.status = response.status;
-    error.reason = data.error && data.error.details && data.error.details.reason;
+    error.details = (data.error && data.error.details) || {};
+    error.reason = error.details.reason;
     throw error;
   }
   return data;
@@ -53,8 +54,8 @@ function stepError(text) {
 }
 
 function show(page) {
-  for (const id of ["signed-out", "home", "wizard"]) $(id).hidden = id !== page;
-  $("sign-out").hidden = page === "signed-out";
+  for (const id of ["signed-out", "mod-signed-out", "home", "wizard", "moderation"]) $(id).hidden = id !== page;
+  $("sign-out").hidden = page === "signed-out" || (page === "mod-signed-out" && !desk.session);
 }
 
 function siteName(id) {
@@ -716,11 +717,16 @@ $("new-tournament").addEventListener("click", () => open(null));
 $("sign-out").addEventListener("click", async () => {
   await api("POST", "/web/sign-out").catch(() => {});
   desk.session = null;
+  $("moderation-open").hidden = true;
+  if (onModerationPage) return startModeration();
   signedOut();
 });
+wireModeration();
+wireModerationPeople();
 
 async function start() {
   clearInterval(device.timer);
+  if (onModerationPage) return startModeration();
   try {
     desk.session = await api("GET", "/web/session");
   } catch (error) {
@@ -734,6 +740,7 @@ async function start() {
     return location.replace(back);
   }
   desk.accounts = (await api("GET", "/web/accounts").catch(() => ({ sites: [] }))).sites;
+  offerModeration();
   home().catch((error) => toast(error.message));
 }
 

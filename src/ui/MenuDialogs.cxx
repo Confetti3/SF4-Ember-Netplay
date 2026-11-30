@@ -225,10 +225,7 @@ void GameMenu::DrawReader(const std::vector<MenuEntry>& entries,const Detail& de
     if(!entry->detail.empty()){NoteDetailText(entry->detail,entry->detailText);v2::Wrapped(entry->detail);}
     if(!entry->value.empty()){if(entry->userText||entry->text)NoteUserText(entry->value);v2::Wrapped(entry->value);}
     if(detail)detail(entry->id);
-    // Held Up/Down scroll smoothly; the mouse wheel and scrollbar still work.
-    const float step=ImGui::GetTextLineHeightWithSpacing()*14*ImGui::GetIO().DeltaTime;
-    if(held&MenuInput::Up)ImGui::SetScrollY(ImGui::GetScrollY()-step);
-    if(held&MenuInput::Down)ImGui::SetScrollY(ImGui::GetScrollY()+step);
+    ScrollHeld(held);
     ImGui::EndChild();ImGui::PopStyleColor();
 }
 void GameMenu::DrawChoiceModal(const std::vector<MenuEntry>& entries,MenuAction& action) {
@@ -259,9 +256,9 @@ void GameMenu::DrawChoiceModal(const std::vector<MenuEntry>& entries,MenuAction&
                 const float full=ImGui::GetWindowContentRegionMax().x-ImGui::GetWindowContentRegionMin().x;
                 const float width=(full-ImGui::GetStyle().ItemSpacing.x*(columns-1))/columns,room=width-2*ImGui::GetStyle().FramePadding.x;
                 if(ImGui::Button((FitLabel(option.label,room)+"###Option").c_str(),ImVec2(width,row))) action=navigation.Pick(i,entries);
-                else if(moved&&ImGui::IsItemHovered()) navigation.ChoiceIndex(i);
+                else if(moved&&ImGui::IsItemHovered()) navigation.PointChoice(i);
                 FocusMark(selected);
-                if(selected&&(appearing||lastChoice_!=i)) ImGui::SetScrollHereY(.5f);
+                if(selected&&(appearing||lastChoice_!=i)) ScrollToFocus(navigation);
                 ImGui::PopStyleVar();ImGui::PopStyleColor();
                 if(MenuProbesActive()){
                     const auto measured=ImGui::CalcTextSize(option.label.c_str());

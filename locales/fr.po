@@ -837,6 +837,9 @@ msgstr "Replays"
 msgid "home.replays_detail"
 msgstr "Vos matchs enregistrés. Regardez-les, ajoutez-les au jeu ou consultez leurs commandes."
 
+msgid "home.music"
+msgstr "Musique"
+
 msgid "replays.title"
 msgstr "Replays"
 
@@ -1013,6 +1016,12 @@ msgstr "Lance la première manche maintenant. À la fin, Manche suivante du set,
 
 msgid "replays.pick_game"
 msgstr "Choisir une manche"
+
+msgid "replays.watch_from"
+msgstr "Regarder à partir d'ici"
+
+msgid "replays.watch_from_detail"
+msgstr "Lance cette manche maintenant. À la fin, Manche suivante du set, en haut de Replays, lance la suivante."
 
 msgid "replays.pick_game_detail"
 msgstr "Liste les manches du set dans l'ordre où elles ont été jouées."
@@ -2127,11 +2136,197 @@ msgstr "Tester l'annonce"
 msgid "settings.ready_sound_test_detail"
 msgstr "Joue l'annonce une fois à ce volume."
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "Musique"
+
+msgid "music.close"
+msgstr "Fermer le lecteur de musique"
+
+msgid "music.settings"
+msgstr "Réglages de la musique"
+
+msgid "music.settings.detail"
+msgstr "Musique du menu et des matchs, la Bibliothèque, Mon mix et le dossier de musique."
+
+msgid "music.now_playing"
+msgstr "En cours"
+
+msgid "music.game_track"
+msgstr "La musique du jeu"
+
+msgid "music.fighter_theme"
+msgstr "Thème de {0}"
+
+msgid "music.now_playing.menu"
+msgstr "Dans les menus et les salons, sur ce PC uniquement."
+
+msgid "music.now_playing.battle"
+msgstr "Dans ce combat, sur ce PC uniquement."
+
+msgid "music.now_playing.elsewhere"
+msgstr "La piste des menus : elle joue quand le menu principal relance sa musique."
+
+msgid "music.previous"
+msgstr "Piste précédente"
+
+msgid "music.next"
+msgstr "Piste suivante"
+
+msgid "music.previous_short"
+msgstr "Précédente"
+
+msgid "music.next_short"
+msgstr "Suivante"
+
+msgid "music.step.menu"
+msgstr "Change la musique du menu maintenant. Après le prochain match, le choix Musique du menu choisit à nouveau."
+
+msgid "music.step.battle"
+msgstr "Choisit la piste du prochain combat. La musique de ce combat reste."
+
+msgid "music.step.live"
+msgstr "Change la musique de ce combat maintenant."
+
+msgid "music.pause"
+msgstr "Pause"
+
+msgid "music.resume"
+msgstr "Reprendre"
+
+msgid "music.pause.detail"
+msgstr "Met la musique en pause là où elle est. Un nouveau round ou un nouvel écran peut la relancer."
+
+msgid "music.up_next"
+msgstr "À suivre"
+
+msgid "music.up_next.detail"
+msgstr "Le prochain combat joue d'abord cette piste."
+
+msgid "music.volume"
+msgstr "Volume de la musique"
+
+msgid "music.volume.detail"
+msgstr "Le volume de la musique du jeu lui-même, le même réglage que dans ses Options > Son. Gauche et Droite le changent."
+
+msgid "music.match"
+msgstr "Musique des matchs"
+
+msgid "music.match.detail"
+msgstr "Joue dans chaque combat sur ce PC : hors ligne, en ligne et quand vous regardez. L'autre joueur entend son propre choix, et le match lui-même ne change jamais."
+
+msgid "music.match.stage"
+msgstr "Thème du décor"
+
+msgid "music.match.yours"
+msgstr "Thème de votre combattant"
+
+msgid "music.match.opponents"
+msgstr "Thème de l'adversaire"
+
+msgid "music.match.random"
+msgstr "Aléatoire"
+
+msgid "music.mix"
+msgstr "Mon mix"
+
+msgid "music.rematch"
+msgstr "Revanche"
+
+msgid "music.rematch.detail"
+msgstr "Le prochain combat avec les mêmes combattants dans le même décor, sur ce PC."
+
+msgid "music.rematch.new"
+msgstr "Nouvelle piste"
+
+msgid "music.rematch.same"
+msgstr "Même piste"
+
+msgid "music.mods"
+msgstr "Musique des mods de décor"
+
+msgid "music.mods.detail"
+msgstr "Un mod de décor qui apporte sa propre musique, sur ce PC."
+
+msgid "music.mods.mod"
+msgstr "La musique du mod"
+
+msgid "music.mods.game"
+msgstr "La piste du jeu"
+
+msgid "music.menu"
+msgstr "Musique du menu"
+
+msgid "music.menu.detail"
+msgstr "Au menu principal et dans les salons, sur ce PC. Un changement commence au menu principal."
+
+msgid "music.menu.game"
+msgstr "Piste du menu du jeu"
+
+msgid "music.menu.endless"
 msgstr "Musique de salon sans fin"
 
-msgid "settings.lobby_music_detail"
-msgstr "Le menu principal joue le thème d'un niveau ou d'un personnage au hasard au lieu de sa propre musique, un nouveau après chaque combat. Un changement s'applique après le prochain combat."
+msgid "music.mix.count"
+msgstr "Pistes : {0}"
+
+msgid "music.mix.detail"
+msgstr "Ta propre liste de pistes, celles du jeu et celles de ton dossier, pour la musique des matchs et celle du menu. Ouvre-la pour jouer une piste ensuite ou la retirer ; la Bibliothèque ajoute des pistes."
+
+msgid "music.library"
+msgstr "Bibliothèque"
+
+msgid "music.library.open"
+msgstr "Toutes les pistes de ce PC, celles du jeu et de ton dossier. Choisis-en une pour la jouer ensuite ou l'ajouter à Mon mix."
+
+msgid "music.from_folder"
+msgstr "De ton dossier de musique. Ember la joue lui-même, donc la musique d'Ultra du jeu ne la remplace pas."
+
+msgid "music.missing"
+msgstr "Manquant"
+
+msgid "music.missing.detail"
+msgstr "Ce fichier de Mon mix n'est plus dans ton dossier de musique, il est donc sauté. Sélectionne-le pour le retirer."
+
+msgid "music.folder"
+msgstr "Dossier de musique"
+
+msgid "music.folder.detail"
+msgstr "MP3 trouvés : {0}. Sélectionne-le pour choisir le dossier d'où Ember joue tes propres MP3, sous-dossiers compris."
+
+msgid "music.folder.open"
+msgstr "Ouvrir le dossier"
+
+msgid "music.folder.open.detail"
+msgstr "Ouvre ton dossier de musique dans l'Explorateur, pour ajouter ou retirer des MP3."
+
+msgid "music.folder.rescan"
+msgstr "Chercher à nouveau"
+
+msgid "music.folder.rescan.detail"
+msgstr "Relit ton dossier de musique, pour les fichiers ajoutés ou retirés depuis."
+
+msgid "music.folder_title"
+msgstr "Ton dossier de musique"
+
+msgid "music.library.detail"
+msgstr "Sélectionnez pour ajouter cette piste à Mon mix ou la retirer, ou pour la jouer ensuite."
+
+msgid "music.in_mix"
+msgstr "Dans Mon mix"
+
+msgid "music.not_in_mix"
+msgstr "Hors de Mon mix"
+
+msgid "music.add"
+msgstr "Ajouter à Mon mix"
+
+msgid "music.remove"
+msgstr "Retirer de Mon mix"
+
+msgid "music.play_next"
+msgstr "Jouer ensuite"
+
+msgid "music.unavailable"
+msgstr "Cette version du jeu ne permet pas de le changer."
 
 msgid "settings.shortcut_hint"
 msgstr "Rappel du raccourci du menu"
@@ -2212,7 +2407,7 @@ msgid "about.ember"
 msgstr "À propos d'Ember"
 
 msgid "about.ember_detail"
-msgstr "Mod non officiel d'Ultra Street Fighter IV, basé sur sf4e d'Anthony Danducci. Iroh / QUIC, GGPO, Dear ImGui et police Inter. Version : {0}"
+msgstr "Mod non officiel d'Ultra Street Fighter IV, basé sur sf4e d'Anthony Danducci.\nIroh / QUIC, GGPO, Dear ImGui et police Inter.\nVersion : {0}"
 
 msgid "about.font_license"
 msgstr "Licence police"
@@ -2252,6 +2447,12 @@ msgstr "Site web d'Ember"
 
 msgid "about.website_detail"
 msgstr "Salons, classements et replays sur {0}. S'ouvre dans votre navigateur derrière le jeu."
+
+msgid "about.guides"
+msgstr "Guides"
+
+msgid "about.guides_detail"
+msgstr "Installer, jouer en ligne, enregistrer et plus encore, sur {0}. S'ouvre dans votre navigateur derrière le jeu."
 
 msgid "about.twitter"
 msgstr "Développeur sur Twitter"
@@ -3258,12 +3459,6 @@ msgstr "Sélection verrouillée : retournez à votre table."
 msgid "runtime.room_recovering"
 msgstr "Le contrôle du salon se rétablit. Votre connexion au combat est maintenue."
 
-msgid "runtime.room_lost_fight_continues"
-msgstr "Connexion au salon perdue. Le combat continue, mais revanche et résultats sont désactivés."
-
-msgid "runtime.returned_room_lost"
-msgstr "Retour au menu : connexion au salon perdue pendant le combat."
-
 msgid "runtime.room_request_failed"
 msgstr "Échec de la requête au salon. Quittez-le et réessayez."
 
@@ -3893,6 +4088,22 @@ msgstr "Il reste {0} s à {1} pour se préparer"
 
 msgid "chat.event.ready_timeout"
 msgstr "{0} a quitté la table {1} : pas prêt à temps"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "Une autre ?"
+msgid "chat.quick.lag"
+msgstr "Lag ?"
+msgid "chat.quick.sorry"
+msgstr "Désolé !"
+msgid "chat.quick.nice"
+msgstr "Joli !"
+msgid "chat.quick.thanks"
+msgstr "Merci !"
+msgid "chat.quick.good_luck"
+msgstr "Bonne chance !"
+msgid "chat.quick.close_one"
+msgstr "C'était serré !"
 
 msgid "room.hold.status"
 msgstr "Attente des spectateurs : {0} s"
@@ -4218,6 +4429,27 @@ msgstr "Les joueurs en Wi-Fi peuvent rejoindre, regarder et discuter, mais pas p
 msgid "room.wired_only.settings_detail"
 msgstr "S'applique à la prochaine place prise. Personne ne perd la place qu'il occupe."
 
+msgid "room.max_ping"
+msgstr "Ping max."
+
+msgid "room.max_ping.detail"
+msgstr "Les joueurs dont le ping vers les joueurs avec lesquels ils pourraient être appariés dépasse cette valeur ne peuvent pas prendre une place. Ils peuvent toujours rejoindre, regarder et discuter. Un ping impossible à mesurer, par exemple vers un joueur en match, n'est pas pris en compte."
+
+msgid "room.max_ping.settings_detail"
+msgstr "S'applique à la prochaine place prise. Personne, assis ou en file d'attente, ne perd sa place."
+
+msgid "room.max_ping.rule"
+msgstr "Ping max. {0} ms"
+
+msgid "room.max_ping.over"
+msgstr "Votre ping vers {0} est de {1} ms. Ce salon accepte les joueurs jusqu'à {2} ms."
+
+msgid "room.max_ping.measuring"
+msgstr "Mesure de votre ping vers les joueurs présents. La place s'ouvre dès qu'il est mesuré."
+
+msgid "room.max_ping.after_watching"
+msgstr "Votre ping vers les joueurs présents n'est pas mesuré pendant que vous regardez. Choisissez Arrêter de regarder : la place s'ouvre dès qu'il est mesuré."
+
 msgid "room.privacy"
 msgstr "Confidentialité"
 
@@ -4514,6 +4746,11 @@ msgstr "Attente du retour de tous les participants du combat précédent."
 
 msgid "room.reject.wired_only"
 msgstr "Ce salon est réservé aux joueurs filaires. Votre PC est en Wi-Fi."
+
+msgid "room.reject.ping_over"
+msgstr "Votre ping vers un joueur à cette place dépasse le ping max. de ce salon."
+msgid "room.reject.silenced"
+msgstr "Vous ne pouvez pas discuter dans les salons publics : un modérateur a restreint votre compte."
 
 msgid "room.reject.other"
 msgstr "Le salon a refusé cette action."
@@ -5662,7 +5899,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Connectez Discord pour les parties classées"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Les parties ne comptent pour votre classe et vos points qu'avec un compte Discord connecté. Vous pouvez quand même jouer sans."
+msgstr "Les salons publics exigent un compte Discord connecté, et les parties ne comptent pour votre classe et vos points qu'avec un tel compte."
 
 msgid "public.loading"
 msgstr "Chargement des salons..."
@@ -5752,7 +5989,10 @@ msgid "public.quick"
 msgstr "Accès rapide"
 
 msgid "public.quick_detail"
-msgstr "Rejoint le salon ouvert proche de vous qui a le plus de places libres."
+msgstr "Rejoint un salon ouvert proche de vous, en commençant par les joueurs de votre classe."
+
+msgid "public.quick_wider"
+msgstr "Personne près de votre classe n'a de place libre pour le moment : Accès rapide a choisi le meilleur salon pour votre zone."
 
 msgid "public.quick_none"
 msgstr "Aucun salon ouvert près de chez vous n'a de place libre pour le moment. Créez-en un et les joueurs proches le trouveront."
@@ -5779,13 +6019,37 @@ msgid "public.filter_area"
 msgstr "Zone"
 
 msgid "public.filter_area_detail"
-msgstr "Afficher les salons de toutes les zones, seulement ceux de votre zone ou voisins, ou d'une seule zone. Gauche et Droite la modifient."
+msgstr "Afficher les salons de toutes les zones, seulement ceux de votre zone ou voisins, ou des zones que vous cochez. Sélectionner permet de choisir des zones ; Gauche et Droite alternent entre toutes les zones et près de moi. Un salon sans zone indiquée n'apparaît que sous Toutes les zones."
 
 msgid "public.filter_area_all"
 msgstr "Toutes les zones"
 
 msgid "public.filter_region_near"
 msgstr "Près de moi"
+
+msgid "public.filter_areas_title"
+msgstr "Afficher les salons de"
+
+msgid "public.filter_areas_count"
+msgstr "{0} zones"
+
+msgid "public.filter_areas_pick"
+msgstr "Choisir des zones"
+
+msgid "public.filter_areas_quick"
+msgstr "Toutes / Près de moi"
+
+msgid "public.filter_near_detail"
+msgstr "Afficher seulement les salons de votre zone ou voisins. L'activer décoche les zones choisies."
+
+msgid "public.filter_area_one_detail"
+msgstr "Afficher les salons de {0}. Cochez autant de zones que vous voulez ; un salon sans zone indiquée n'est pas affiché."
+
+msgid "public.filter_areas_all"
+msgstr "Afficher toutes les zones"
+
+msgid "public.filter_areas_all_detail"
+msgstr "Décochez toutes les zones et Près de moi pour lister les salons de partout."
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5813,6 +6077,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "Accès rapide"
+
+msgid "public.filter_quick_similar"
+msgstr "Ma classe d'abord"
+
+msgid "public.filter_quick_any"
+msgstr "Toutes les classes"
+
+msgid "public.filter_quick_detail"
+msgstr "Accès rapide cherche d'abord des joueurs proches de votre classe, puis prend n'importe quel salon ouvert. La liste elle-même n'est pas filtrée."
+
+msgid "public.filter_quick_no_class"
+msgstr "Vous n'avez pas encore de classe : Accès rapide se base sur la zone et les places libres."
 
 msgid "public.filter_near_unset"
 msgstr "Votre zone n'est pas définie, donc Ember ne peut pas dire quels salons sont proches de vous. Définissez-la dans Paramètres, Pays et zone."
@@ -5852,6 +6131,12 @@ msgstr "Hôte {0}. {1} places occupées sur {2}."
 
 msgid "public.room_detail_area"
 msgstr "Zone : {0}."
+
+msgid "public.room_detail_classes"
+msgstr "Classes : {0} à {1}."
+
+msgid "public.room_detail_class"
+msgstr "Classe : {0}."
 
 msgid "public.room_detail_match"
 msgstr " Un match est en cours."
@@ -6186,6 +6471,12 @@ msgstr "Huile toujours pleine"
 msgid "training.data.oil_full.detail"
 msgstr "Hakan garde le maximum d'huile, comme s'il venait d'utiliser Oil Shower. Entraînement uniquement."
 
+msgid "training.data.ultra_music"
+msgstr "Musique Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "La musique passe à sa piste Ultra tant que les deux Ultras sont prêts. Désactivé garde la musique du stage. Entraînement et matchs des salons d'entraînement."
+
 msgid "training.color_key"
 msgstr "Légende des couleurs"
 
@@ -6479,6 +6770,36 @@ msgstr "Round {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.takeover.take"
+msgstr "Prendre la main"
+
+msgid "replays.takeover.retry"
+msgstr "Réessayer"
+
+msgid "replays.takeover.back"
+msgstr "Retour au replay"
+
+msgid "replays.takeover.hold"
+msgstr "Maintenir {0}"
+
+msgid "replays.takeover.other_follow"
+msgstr "Autre : replay"
+
+msgid "replays.takeover.other_stand"
+msgstr "Autre : immobile"
+
+msgid "replays.takeover.other_block"
+msgstr "Autre : garde"
+
+msgid "replays.takeover.other_low"
+msgstr "Autre : garde basse"
+
+msgid "replays.takeover.yours"
+msgstr "Joueur {0} pris en main"
+
+msgid "replays.takeover.round_over"
+msgstr "Fin du round"
 
 msgid "replays.controls.unavailable"
 msgstr "Les commandes marchent pendant le combat"
@@ -8494,9 +8815,6 @@ msgstr "Vous"
 msgid "rankings.you_beyond_cap"
 msgstr "Le classement liste jusqu'à {0} joueurs, et vous n'en faites pas partie pour l'instant."
 
-msgid "rankings.jump"
-msgstr "Gauche et Droite changent de classe."
-
 msgid "rankings.loading_board"
 msgstr "Chargement des joueurs..."
 
@@ -8506,11 +8824,158 @@ msgstr "Personne n'est encore au classement."
 msgid "rankings.status_board"
 msgstr "Joueurs listés : {0}. Mis à jour {1}."
 
+msgid "rankings.points_title"
+msgstr "Tableau des points"
+
+msgid "rankings.points"
+msgstr "Tableau des points"
+
+msgid "rankings.points_detail"
+msgstr "Qui a joué le plus, en tout ou avec un personnage."
+
+msgid "rankings.points_all"
+msgstr "Tous les personnages"
+
+msgid "rankings.points_value"
+msgstr "{0} pts"
+
+msgid "rankings.loading_points"
+msgstr "Chargement du tableau des points…"
+
+msgid "rankings.points_empty"
+msgstr "Personne n'a encore de points ici."
+
+msgid "rankings.rating"
+msgstr "Cote"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "Votre classe monte à {0} et baisse sous {1}."
+
+msgid "rankings.rating_up"
+msgstr "Votre classe monte à {0}."
+
+msgid "rankings.rating_down"
+msgstr "Votre classe baisse sous {0}."
+
+msgid "rankings.rating_faint"
+msgstr "Elle s'affiche estompée après {0} jours sans match classé."
+
 msgid "rankings.failure.unavailable"
 msgstr "Ce service ne propose pas de classements."
 
 msgid "rankings.failure.too_soon"
 msgstr "Modifiable une fois par jour."
+
+msgid "rankings.rating_title"
+msgstr "Détail de la cote"
+
+msgid "rankings.rating_private"
+msgstr "Seul vous voyez ces nombres. Les autres joueurs voient votre classe, jamais votre cote."
+
+msgid "rankings.deviation"
+msgstr "Écart"
+
+msgid "rankings.volatility"
+msgstr "Volatilité"
+
+msgid "rankings.rating_about"
+msgstr "L'estimation d'Ember de votre force. Une victoire la fait monter, une défaite la fait baisser, davantage quand le résultat était une surprise. Votre classe en est lue."
+
+msgid "rankings.deviation_about"
+msgstr "À quel point la cote est incertaine. Elle baisse quand vous jouez et augmente un peu chaque jour sans jouer. Votre classe apparaît quand elle est assez faible."
+
+msgid "rankings.volatility_about"
+msgstr "À quelle stabilité vos résultats sont. Elle monte quand vous alternez entre victoires inattendues et défaites mauvaises, et permet à la cote de bouger plus vite."
+
+msgid "rankings.up_to"
+msgstr "{0} à {1}"
+
+msgid "rankings.down_to"
+msgstr "{0} sous {1}"
+
+msgid "rankings.next_game"
+msgstr "Ce que votre prochaine partie ferait bouger"
+
+msgid "rankings.opponent"
+msgstr "Adversaire"
+
+msgid "rankings.win"
+msgstr "Victoire"
+
+msgid "rankings.loss"
+msgstr "Défaite"
+
+msgid "rankings.rated"
+msgstr "Classé {0}"
+
+msgid "rankings.example_new"
+msgstr "Un nouveau joueur"
+
+msgid "rankings.points_bp_total"
+msgstr "{0} joueurs, tous les personnages comptés ensemble."
+
+msgid "rankings.points_fp_total"
+msgstr "{0} joueurs ont des points avec {1}."
+
+msgid "rankings.frames"
+msgstr "Cadres"
+
+msgid "rankings.frames_about"
+msgstr "Le cadre d'un joueur montre jusqu'où ses points sont allés. Il ne recule jamais."
+
+msgid "rankings.place"
+msgstr "Place"
+
+msgid "rankings.place_of"
+msgstr "{0} sur {1}"
+
+msgid "rankings.class"
+msgstr "Classe"
+
+msgid "rankings.your_place"
+msgstr "Votre place"
+
+msgid "rankings.frame"
+msgstr "Cadre"
+
+msgid "rankings.player"
+msgstr "Joueur"
+
+msgid "rankings.points_column"
+msgstr "Points"
+
+msgid "rankings.players_count"
+msgstr "{0} joueurs"
+
+msgid "rankings.players_one"
+msgstr "{0} joueur"
+
+msgid "rankings.classes"
+msgstr "Classes"
+
+msgid "rankings.fighters"
+msgstr "Personnages"
+
+msgid "rankings.see_players"
+msgstr "Voir les joueurs"
+
+msgid "rankings.show_board"
+msgstr "Afficher le tableau"
+
+msgid "rankings.your_class"
+msgstr "Votre classe"
+
+msgid "rankings.where_title"
+msgstr "Où vous en êtes"
+
+msgid "rankings.your_rating"
+msgstr "Vous, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "Ce que signifient les nombres"
 
 msgid "settings.class_emblems"
 msgstr "Emblèmes de classe"
@@ -8814,6 +9279,48 @@ msgstr "Filtre du chat"
 
 msgid "settings.chat_filter_detail"
 msgstr "Masque les grossièretés et les insultes du chat du salon par des astérisques, sur votre écran uniquement. Les messages sont toujours envoyés tels qu'ils ont été écrits."
+
+msgid "settings.fight_chat"
+msgstr "Chat en match"
+
+msgid "settings.fight_chat_table"
+msgstr "Ma table"
+
+msgid "settings.fight_chat_everyone"
+msgstr "Tout le monde"
+
+msgid "settings.fight_chat_detail"
+msgstr "Le chat du salon s'affiche quelques secondes par-dessus un match que vous jouez ou regardez : celui des joueurs de votre table, celui de tout le salon, ou aucun. Appuyez sur Entrée pendant un match pour écrire un message."
+
+msgid "settings.quick_lines"
+msgstr "Phrases rapides"
+
+msgid "settings.quick_lines_detail"
+msgstr "Pendant un match, maintenez Retour et appuyez sur une direction, ou appuyez sur F1 à F4, pour envoyer une phrase rapide au salon. Votre combattant reste immobile tant que Retour est maintenu."
+
+msgid "settings.quick_slot_up"
+msgstr "Retour + Haut (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "Retour + Droite (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "Retour + Bas (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "Retour + Gauche (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "La phrase envoyée par ce raccourci. Gauche et Droite en choisissent une autre."
+
+msgid "fightchat.prompt"
+msgstr "Appuyez sur Entrée pour écrire"
+
+msgid "fightchat.note"
+msgstr "Entrée envoie, Échap ferme. Votre combattant reste immobile tant que vous écrivez."
+
+msgid "fightchat.note_watching"
+msgstr "Entrée envoie, Échap ferme."
 
 msgid "room.v2.unread"
 msgstr "{0} non lu(s)"
@@ -9258,6 +9765,9 @@ msgstr "{0} Ko"
 
 msgid "archive.game_n"
 msgstr "Manche {0}"
+
+msgid "archive.set_gone"
+msgstr "Ce set n'est plus dans la liste."
 
 msgid "keyboard.recent"
 msgstr "Récents :"
@@ -9915,3 +10425,213 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Soutien d'Ember"
+
+msgid "card.about_supporter"
+msgstr "{0} · Soutien d'Ember"
+
+msgid "conduct.title"
+msgstr "Code de conduite"
+
+msgid "conduct.intro"
+msgstr "Avant de jouer dans les salons publics"
+
+msgid "conduct.intro_detail"
+msgstr "Les salons publics sont ouverts à tous. Pour y jouer, acceptez le code de conduite d'Ember. Il couvre tout ce que vous écrivez et montrez : le chat, votre nom et les noms des salons."
+
+msgid "conduct.respect"
+msgstr "Respectez les autres joueurs"
+
+msgid "conduct.respect_detail"
+msgstr "Pas de discours de haine, de propos offensants, de harcèlement, de menaces ou de contenu sexuel. Ne ciblez personne pour ce qu'il est."
+
+msgid "conduct.fair"
+msgstr "Jouez honnêtement"
+
+msgid "conduct.fair_detail"
+msgstr "Pas de triche, pas de manipulation d'Ember ou du jeu, et pas d'exploitation des bugs pour ruiner les jeux des autres joueurs."
+
+msgid "conduct.spam"
+msgstr "Gardez-le propre"
+
+msgid "conduct.spam_detail"
+msgstr "Pas de spam ni de publicité, et ne prétendez pas être un autre joueur ou un modérateur."
+
+msgid "conduct.consequences"
+msgstr "Si vous le brisez"
+
+msgid "conduct.consequences_detail"
+msgstr "Les modérateurs d'Ember interviennent en fonction de ce qu'ils voient et de ce que les joueurs signalent. Selon ce qui s'est passé :\n\nAvertissement : vous le lisez et l'acquittez avant votre prochain salon public.\nMute : vous pouvez toujours jouer, mais vous ne pouvez pas discuter ni créer de salons.\nTimeout : pas de salons publics pendant un moment.\nBan : pas de salons publics.\n\nLes cas s'appliquent aux comptes que vous avez connectés, et pas seulement à votre Ember ID."
+
+msgid "conduct.accept"
+msgstr "Accepter"
+
+msgid "conduct.accept_detail"
+msgstr "Acceptez le code de conduite et continuez. On vous le demande à nouveau uniquement lorsqu'il change."
+
+msgid "conduct.later"
+msgstr "Pas maintenant"
+
+msgid "conduct.later_detail"
+msgstr "Les salons publics restent fermés jusqu'à ce que vous acceptiez. Les salons privés ne sont pas affectés."
+
+msgid "moderation.title"
+msgstr "Modération"
+
+msgid "moderation.warning_title"
+msgstr "Avertissement d'un modérateur"
+
+msgid "moderation.mute_title"
+msgstr "Vous êtes en mute"
+
+msgid "moderation.timeout_title"
+msgstr "Vous êtes en timeout"
+
+msgid "moderation.ban_title"
+msgstr "Vous êtes banni des salons publics"
+
+msgid "moderation.reason"
+msgstr "Raison du modérateur"
+
+msgid "moderation.warning_detail"
+msgstr "Lisez la raison, puis acquittez-la pour jouer à nouveau dans les salons publics. Enfreindre à nouveau le code de conduite peut entraîner un mute, un timeout ou un bannissement."
+
+msgid "moderation.mute_detail"
+msgstr "Vous pouvez rejoindre les salons publics et jouer, mais vous ne pouvez pas discuter ni créer de salons."
+
+msgid "moderation.timeout_detail"
+msgstr "Vous ne pouvez ni rejoindre ni créer de salons publics tant que la temporisation n'est pas terminée. Les salons privés ne sont pas affectés."
+
+msgid "moderation.ban_detail"
+msgstr "Vous ne pouvez ni rejoindre ni créer de salons publics. Les salons privés ne sont pas affectés."
+
+msgid "moderation.ends"
+msgstr "Se termine"
+
+msgid "moderation.ends_detail"
+msgstr "Dans la durée de votre PC."
+
+msgid "moderation.never_ends"
+msgstr "Pas de date de fin définie"
+
+msgid "moderation.appeal"
+msgstr "Pensez-vous que c'est faux ?"
+
+msgid "moderation.appeal_detail"
+msgstr "Demandez à un modérateur sur le serveur Discord d'Ember de revoir le cas."
+
+msgid "moderation.acknowledge"
+msgstr "Je comprends"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Acquittez l'avertissement et continuez vers le salon."
+
+msgid "moderation.later_detail"
+msgstr "Partez sans acquitter. Les salons publics restent fermés jusqu'à ce que vous le fassiez."
+
+msgid "moderation.back_detail"
+msgstr "Retourner aux salons publics."
+
+msgid "moderation.reading"
+msgstr "Vérification de votre statut..."
+
+msgid "moderation.saving"
+msgstr "Enregistrement..."
+
+msgid "public.failure.conduct_required"
+msgstr "Acceptez d'abord le code de conduite dans Salons publics."
+
+msgid "public.failure.warning_pending"
+msgstr "Un avertissement d'un modérateur vous attend. Ouvrez Salons publics pour le lire."
+
+msgid "public.failure.sanctioned"
+msgstr "Un cas d'un modérateur vous maintient hors des salons publics. Ouvrez Salons publics pour voir pourquoi."
+
+msgid "public.failure.discord_required"
+msgstr "Salons publics exigent un compte Discord connecté. Connecter Discord dans Paramètres > En ligne > Discord d'abord."
+
+msgid "public.failure.discord_too_new"
+msgstr "Votre compte Discord est trop récent pour les salons publics. Réessayez dans quelques jours."
+
+msgid "public.failure.steam_required"
+msgstr "Les salons publics exigent votre compte Steam. Lancez le jeu via Steam."
+
+msgid "public.failure.account_required"
+msgstr "Les salons publics exigent votre compte Steam ou un compte Discord connecté. Lancez le jeu via Steam, ou connectez Discord dans Paramètres > En ligne > Discord."
+
+msgid "public.failure.name_refused"
+msgstr "Ce nom de salon n'est pas autorisé. Choisissez-en un autre."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Ce service de salons ne prend pas encore en charge la modération."
+
+msgid "report.action"
+msgstr "Signaler"
+
+msgid "report.action_detail"
+msgstr "Prévenez les modérateurs d'Ember au sujet de ce joueur. Le signalement n'indique pas votre nom."
+
+msgid "report.title"
+msgstr "Signaler {0}"
+
+msgid "report.reason.hate"
+msgstr "Discours de haine"
+
+msgid "report.reason.harassment"
+msgstr "Harcèlement"
+
+msgid "report.reason.name"
+msgstr "Nom offensant"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Triche"
+
+msgid "report.reason.other"
+msgstr "Autre chose"
+
+msgid "report.reason_detail"
+msgstr "Une confirmation vous sera demandée avant l'envoi."
+
+msgid "report.confirm.hate"
+msgstr "Signaler {0} pour discours de haine ?"
+
+msgid "report.confirm.harassment"
+msgstr "Signaler {0} pour harcèlement ?"
+
+msgid "report.confirm.name"
+msgstr "Signaler {0} pour un nom offensant ?"
+
+msgid "report.confirm.spam"
+msgstr "Signaler {0} pour spam ?"
+
+msgid "report.confirm.cheating"
+msgstr "Signaler {0} pour triche ?"
+
+msgid "report.confirm.other"
+msgstr "Signaler {0} pour une autre raison ?"
+
+msgid "report.back_detail"
+msgstr "Revenir à la page du joueur sans signaler."
+
+msgid "report.sending"
+msgstr "Envoi du signalement..."
+
+msgid "report.sent"
+msgstr "Signalé. Les modérateurs d'Ember vont examiner la situation."
+
+msgid "report.already"
+msgstr "Déjà signalé."
+
+msgid "report.not_together"
+msgstr "Vous pouvez signaler un joueur avec qui vous avez partagé un salon public au cours des deux dernières heures."
+
+msgid "report.limited"
+msgstr "Vous avez envoyé le nombre maximal de signalements autorisés aujourd'hui."
+
+msgid "report.failed"
+msgstr "Le signalement n'a pas pu être envoyé. Réessayez plus tard."

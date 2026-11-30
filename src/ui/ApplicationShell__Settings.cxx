@@ -11,6 +11,7 @@
 #include "ApplicationShell.hxx"
 #include "AreaNames.hxx"
 #include "CardEditRows.hxx"
+#include "FightChatFeed.hxx"
 #include "ControllersScreen.hxx"
 #include "LineIcons.hxx"
 #include "LinkRows.hxx"
@@ -328,10 +329,12 @@ public:
     }
     static Entries Sounds(Shell& s, const ShellView& v) {
         const auto& p = s.preferences_;
-        return {OnOffValue(p, "ready-sound", loc::T("settings.ready_sound"), loc::T("settings.ready_sound_detail"), v.canEditPreferences),
+        Entries rows = {OnOffValue(p, "ready-sound", loc::T("settings.ready_sound"), loc::T("settings.ready_sound_detail"), v.canEditPreferences),
             Value("ready-volume", loc::T("settings.ready_sound_volume"), std::to_string(p.readySoundVolume) + "%", loc::T("settings.ready_sound_volume_detail"), v.canEditPreferences && p.readySound),
-            Row("ready-test", loc::T("settings.ready_sound_test"), loc::T("settings.ready_sound_test_detail"), v.canEditPreferences && p.readySound),
-            OnOffValue(p, "lobby-music", loc::T("settings.lobby_music"), loc::T("settings.lobby_music_detail"), v.canEditPreferences && v.lobbyMusicAvailable)};
+            Row("ready-test", loc::T("settings.ready_sound_test"), loc::T("settings.ready_sound_test_detail"), v.canEditPreferences && p.readySound)};
+        // Where Endless lobby music was: the music player's settings (MusicPanel.hxx), which the F12 panel opens too.
+        rows.push_back(Row("music-settings", loc::T("music.settings"), loc::T("music.settings.detail")));
+        return rows;
     }
     static Entries Help(Shell& s, const ShellView& v) {
         return {OnOffValue(s.preferences_, "shortcut-hint", loc::T("settings.shortcut_hint"), loc::T("settings.shortcut_hint_detail"), v.canEditPreferences)};
@@ -344,22 +347,25 @@ public:
     }
     // The room board's layout, which its grips also drag (RoomGrips). Its parts:
     // hiding one gives its place to the other, or both to the tables. With the
-    // chat panel, its filter. A room leaves all of it open
-    // (ShellView::CanEditRoomSettings).
+    // chat panel, its filter and its fight chat (FightChatRows). A room leaves
+    // all of it open (ShellView::CanEditRoomSettings).
     static Entries RoomLayout(Shell& s, const ShellView& v) {
         const auto& p = s.preferences_;
         const int column = p.roomColumn, split = p.roomSplit;
         const bool open = v.CanEditRoomSettings();
-        return {Value("arrange-column", loc::T("settings.room_column"), std::to_string(column) + "%", loc::T("settings.room_column_detail"), open),
+        Entries rows{Value("arrange-column", loc::T("settings.room_column"), std::to_string(column) + "%", loc::T("settings.room_column_detail"), open),
             Value("arrange-split", loc::T("settings.room_split"), std::to_string(split) + " / " + std::to_string(100 - split), loc::T("settings.room_split_detail"), open),
             Value("arrange-preset", loc::T("settings.room_preset"), loc::T(RoomPresetKeys[RoomPreset(column)]), loc::T("settings.room_preset_detail"), open),
             Value("arrange-members", loc::T("room.members"), loc::T(p.roomShowMembers ? "common.on" : "common.off"), loc::T("settings.room_show_members_detail"), open),
             Value("arrange-chat", loc::T("room.chat"), loc::T(p.roomShowChat ? "common.on" : "common.off"), loc::T("settings.room_show_chat_detail"), open),
             Value("arrange-tables", loc::T("settings.room_tables"), loc::T(p.roomTableGrid ? "settings.room_tables_grid" : "settings.room_tables_list"), loc::T("settings.room_tables_detail"), open),
             Value("arrange-pictures", loc::T("settings.room_pictures"), loc::T(p.roomCharacterPictures ? "settings.room_pictures_characters" : "settings.room_pictures_portraits"), loc::T("settings.room_pictures_detail"), open),
-            OnOffValue(p, "chat-filter", loc::T("settings.chat_filter"), loc::T("settings.chat_filter_detail"), open),
-            PictureMode(s, v, "arrange-picture"),
-            Row("arrange-reset", loc::T("settings.room_layout_reset"), loc::T("settings.room_layout_reset_detail"), open)};
+            OnOffValue(p, "chat-filter", loc::T("settings.chat_filter"), loc::T("settings.chat_filter_detail"), open)};
+        const auto fight = FightChatRows(p.fightChat, open);
+        rows.insert(rows.end(), fight.begin(), fight.end());
+        rows.push_back(PictureMode(s, v, "arrange-picture"));
+        rows.push_back(Row("arrange-reset", loc::T("settings.room_layout_reset"), loc::T("settings.room_layout_reset_detail"), open));
+        return rows;
     }
     static Entries Speech(Shell& s, const ShellView& v) { return s.AccessibilityRows(v); }
     // Appear offline, the friend code and Turn off friends (FriendsPanel), which the panel itself answers.
@@ -528,11 +534,13 @@ public:
         if (!error.empty() && SettingsTabOf(f.screen) == "tab-access") { status = error; tone = Tone::Error; }
     }
     bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
+        if (a.id == "music-settings") return submit(ShellAction{OpenMusicSettings{}});
         if (FriendsPanel::SettingsRow(a.id) && f.shell.friends_.Activate(f.view, a, f.shell.menu_.navigation, submit)) return true;
         return CardActivate(f, a);
     }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return CardAdjust(f, a); }
     // Left or Right on the card's rows (CardEditRows), while the preferences can change.
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override {
+    bool CardAdjust(const ScreenFrame& f, const MenuAction& a) const {
         if (!card_edit::OnCardScreen(f.screen) || !card_edit::Owns(a.id)) return false;
         if (!f.view.canEditPreferences) return true;
         auto& s = f.shell;
@@ -692,6 +700,7 @@ bool ApplicationShell::AdjustSetting(netplay::PlayerPreferences& p, const MenuAc
     using namespace netplay;
     const auto clamp = [](int value, int least, int most) { return (std::max)(least, (std::min)(most, value)); };
     const std::string& id = a.id;
+    if (AdjustFightChat(id, a.delta, p.fightChat)) return true;
     if (id == "hud-layout") p.matchHudLayout = clamp(p.matchHudLayout + a.delta, 0, 1);
     else if (id == "hud-name-offset") p.matchHudNameOffset = clamp(p.matchHudNameOffset + 2 * a.delta, -MaxMatchHudNameOffset, MaxMatchHudNameOffset);
     else if (id == "hud-size") p.matchHudSize = clamp(p.matchHudSize + a.delta, 0, 2);

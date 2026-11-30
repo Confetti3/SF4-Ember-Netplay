@@ -22,6 +22,7 @@ constexpr std::size_t SupervisorLineBytes = 128 * 1024;
 constexpr std::size_t MaximumStatusLineBytes = 60000;
 static_assert(MaximumStatusLineBytes < SupervisorLineBytes, "the host must end the room before the supervisor kills it");
 static_assert(room::MaximumKickedAccounts == 512, "MAX_ROOM_BANS in ember-rooms, ember-protocol and the helper");
+static_assert(room::MaximumWaiting == 8, "MAX_WAITING in ember-protocol, which a test there reads");
 static_assert(MaximumWonGames == 32, "MAX_GAMES_BYTES in ember-rooms and the bridge allow for 32 games");
 // The supervisor passes on a details object of at most SupervisorDetailsBytes
 // and a games array of at most SupervisorGamesBytes, as written, and drops a
@@ -60,11 +61,20 @@ struct RoomDetails {
 	// Only players whose PC is not on Wi-Fi sit down (room::Snapshot::wiredOnly).
 	// The creator sets it just after the room opens, and the host can change it.
 	bool wiredOnly = false;
+	// One class band per member (1 to SkillBadge::Classes, 0 for a member placing,
+	// a developer or one with none), ascending: not in member order, so a room of
+	// several members does not say whose class is whose. A room of one does (the
+	// class is that member's, whom hostName names when they moderate).
+	std::vector<int> classes;
+	// The members a newcomer would meet at once (room::WaitingAlone): one in a room
+	// that seats by cabinet, at most MaximumWaiting. Each carries the area they
+	// showed, so a room with one member pairs that member's class with their area.
+	std::vector<room::WaitingPlayer> waiting;
 	bool operator==(const RoomDetails& other) const {
 		return name == other.name && hostName == other.hostName && capacity == other.capacity &&
 			locked == other.locked && fighters == other.fighters && setFormat == other.setFormat &&
 			rotation == other.rotation && ownDelay == other.ownDelay && roomType == other.roomType &&
-			creatorIn == other.creatorIn && wiredOnly == other.wiredOnly;
+			creatorIn == other.creatorIn && wiredOnly == other.wiredOnly && classes == other.classes && waiting == other.waiting;
 	}
 };
 constexpr int NoFighter = 255;
@@ -97,7 +107,8 @@ struct Status {
 //  "details":{"name":s,"capacity":n,"locked":b,"host_name":s (only with a
 //  moderator),"fighters":[n...],"set_format":n,"rotation":n,"room_type":n,"creator_in":b,"own_delay":true (only
 //  for a room whose fighters each play at their own input delay),"wired_only":true (only for a room for
-//  wired players)},
+//  wired players),"classes":[n...] (only with a member),"waiting":[{"class":n,"area":s (only when
+//  shown)}...] (only with a member waiting alone)},
 //  "games":[{"table":n,"generation":n,"winner":s,"loser":s,"game":n,"fighters":[n,n]}...]
 //  (only once the room has a won game, oldest first; "game" and "fighters" as
 //  WonGame's to_json writes them, src/common/SkillBadgeJson.hxx)}

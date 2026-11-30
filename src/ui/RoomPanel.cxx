@@ -139,7 +139,7 @@ void CabinetRows(std::vector<MenuEntry>& rows,const ShellView& v,bool mutableRoo
   if(!m){
    const bool between=ownCabinet>=0?mine.table<0||!room::GameUnderWay(s.tables[mine.table]):mine.kind==Place::Kind::None;
    row.hint=loc::T("room.arcade_sit");row.enabled=between&&mutableRoom;
-   if(WiredFenced(v,room::ActionKind::Queue)){row.enabled=false;row.detail=WiredOnlyReason();}
+   if(auto fence=SeatFence(v,room::ActionKind::Queue,c%room::TableCount);!fence.empty()){row.enabled=false;row.detail=std::move(fence);}
    continue;
   }
   // What a table card's banner says about this seat leads, as on the cabinet's screen.
@@ -274,8 +274,8 @@ bool ApplicationShell::SendRoom(room::Action action, const ShellView& view, cons
         });
         return false;
     }
-    if (WiredFenced(view, action.kind)) {
-        Refuse(WiredOnlyReason(), [kind = action.kind](const ShellView& now) { return WiredFenced(now, kind); });
+    if (auto fence = SeatFence(view, action.kind, action.table); !fence.empty()) {
+        Refuse(std::move(fence), [kind = action.kind, index = action.table](const ShellView& now) { return !SeatFence(now, kind, index).empty(); });
         return false;
     }
     const bool localSeated = mine.kind == room::Place::Kind::Seat && mine.table == static_cast<int>(action.table);
@@ -301,6 +301,10 @@ bool ApplicationShell::SendRoom(room::Action action, const ShellView& view, cons
 		if (!action.matchGeneration && generationScoped)
 			action.matchGeneration = table.matchGeneration;
     }
+    // A seat carries this PC's measured ping to the room's members, the last
+    // one measured while it measures nothing; the room weighs the ones it
+    // could pair them with against its Max ping.
+    if (action.kind == room::ActionKind::Queue) action.pings = session::MeasuredPings(view.memberLatency, view.knownPings, view.room);
     action.actionId = nextActionId_++;
     // Sent, it is the member's watching intent, before the room answers.
     const auto sent = action;
@@ -329,7 +333,7 @@ struct ApplicationShell::RoomScreenRows {
 std::vector<MenuEntry> ApplicationShell::RoomEntries(const ShellView& v) {
  using namespace room;
  auto& nav=menu_.navigation; const auto& s=v.room;
- if(roomEpoch_!=s.roomEpoch){roomEpoch_=s.roomEpoch;chat_[0]=0;selectedTable_=0;rulesDirty_=false;tableAsk_={};offerSent_={};
+ if(roomEpoch_!=s.roomEpoch){roomEpoch_=s.roomEpoch;selectedTable_=0;rulesDirty_=false;tableAsk_={};offerSent_={};
   std::snprintf(roomName_,sizeof(roomName_),"%s",s.name.c_str());roomCapacity_=s.capacity;roomTableCount_=static_cast<int>(TablesInPlay(s));
   if(const auto* local=Member(s,s.localMember))if(local->table>=0&&local->table<static_cast<int>(s.tables.size()))selectedTable_=local->table;
  }
@@ -394,6 +398,8 @@ std::vector<MenuEntry> ApplicationShell::RoomEntries(const ShellView& v) {
   row.choices.push_back({"steam-profile",loc::T("room.steam_profile"),loc::T(m->steamId.Present()?"room.steam_profile.detail":"room.steam_profile.none"),m->steamId.Present()});
   if(!tournamentRoom)row.choices.push_back({"kick",loc::T("room.kick_member"),loc::Tf("room.kick_member.detail",m->name),host});
   row.choices.push_back({"transfer-host",loc::T("room.transfer_host"),loc::Tf("room.transfer_host.detail",m->name),host&&!room::IsWatcher(s,*id)});
+  // Report last, where a report can name the member (netplay::reports::TargetOf).
+  if(ReportTarget(v,*id))row.choices.push_back({"report-player",loc::T("report.action"),loc::T("report.action_detail")});
   row.popout=true;
  }
  if(!active) {
@@ -647,9 +653,10 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     // Enablement asks the same fence SendRoom dispatches through, so the row
     // and the dispatch guard cannot drift apart.
     const auto tableRow=[&](room::ActionKind kind,const char* id,const char* label){
-     const bool fenced=TerminalFenced(v,kind,selectedTable_),wired=WiredFenced(v,kind);
-     rows.push_back(Row(id,loc::T(label),(fenced?TerminalPendingReason():wired?WiredOnlyReason():reason)+WatchingNote(v,kind),
-      mutableRoom&&!elsewhere&&!fenced&&!wired));
+     const bool fenced=TerminalFenced(v,kind,selectedTable_);
+     const auto seatFence=SeatFence(v,kind,static_cast<std::size_t>(selectedTable_));
+     rows.push_back(Row(id,loc::T(label),(fenced?std::string(TerminalPendingReason()):!seatFence.empty()?seatFence:reason)+WatchingNote(v,kind),
+      mutableRoom&&!elsewhere&&!fenced&&seatFence.empty()));
     };
     if(!boundTable)tableRow(queued?room::ActionKind::Unqueue:room::ActionKind::Queue,queued?"unqueue":"queue",
      queued?"room.leave_queue":room::RulesOf(s).cabinets?"room.arcade_sit":"room.join_queue");
@@ -718,6 +725,7 @@ void ApplicationShell::RoomMemberRows(std::vector<MenuEntry>& rows,const RoomScr
    // Block is on this page only, for a member whose card the bridge returned.
    if(relate&&points.relation!=netplay::levels::Relation::Blocked)
     rows.push_back(ConfirmRow("friend-block",loc::T("friends.block"),loc::T("friends.block_detail")));
+   if(m&&ReportTarget(c.v,m->id))rows.push_back(Row("report-player",loc::T("report.action"),loc::T("report.action_detail")));
 }
 void ApplicationShell::RoomChatRows(std::vector<MenuEntry>& rows,const RoomScreenRows& c) {
  using namespace room;
@@ -726,10 +734,10 @@ void ApplicationShell::RoomChatRows(std::vector<MenuEntry>& rows,const RoomScree
   // sends what the box holds, and not again while that same text is on its way. An empty box is a text
   // row instead, so Select opens the keyboard to write in it, the pad's on-screen one included, and its
   // Done sends (RoomAction).
-  const bool draft=HasChatText(chat_);
+  const bool draft=outbox_.HasDraft();
   rows.push_back(Row("compose",loc::T("room.compose_message"),loc::T("chat.detail"),
-   ChatTypable(v)&&(!draft||(!queuedChat_&&!(ChatInFlight(clock_.Now())&&pendingChat_->text==chat_)))));
-  rows.back().value=chat_;
+   ChatTypable(v)&&(!draft||!outbox_.DraftHeld(clock_.Now()))));
+  rows.back().value=outbox_.Draft();
   if(draft)rows.back().hint=loc::T("chat.send");else{rows.back().text=true;rows.back().textLimit=room::MaximumChatBytes;}
 }
 void ApplicationShell::RoomAdminRows(std::vector<MenuEntry>& rows,const RoomScreenRows& c) {
@@ -745,6 +753,7 @@ void ApplicationShell::RoomAdminRows(std::vector<MenuEntry>& rows,const RoomScre
    loc::Tf("room.tables.detail",static_cast<int>(TableCount)),host));
   rows.push_back(Value("lock",loc::T("room.admission"),loc::T(s.locked?"room.locked":"room.open"),loc::T("room.admission.detail"),host));
   rows.push_back(WiredOnlyRow("room-wired-only",s.wiredOnly,std::string(loc::T("room.wired_only.detail"))+"\n"+loc::T("room.wired_only.settings_detail"),host));
+  rows.push_back(MaxPingRow("room-max-ping",s.maxPingMs,std::string(loc::T("room.max_ping.detail"))+"\n"+loc::T("room.max_ping.settings_detail"),host));
   // Only a private room the host opened itself can be hidden: a public room is listed by its service and a tournament's is bound to its match.
   if(!s.serverOwned&&!s.tournament.Active())rows.push_back(PrivacyRow("room-privacy",s.friendsHidden,loc::T("room.privacy.settings_detail"),host));
   rows.push_back(Row("apply-name",loc::T("room.apply_name"),loc::T("room.apply_name.detail"),host&&roomName_[0]));
@@ -761,6 +770,8 @@ MemberCardView ApplicationShell::RoomMemberCard(const ShellView& v,const MenuEnt
  const auto* m=id?Member(v.room,*id):nullptr;if(!m)return card;
  const auto tag=MemberTag(v,*m);
  card.id=e.id;card.name=m->name;card.label=e.label;card.link=*tag.link;card.marks=tag.marks;card.latency=tag.ping;
+ // The member list is the one tag that shows a supporter's heart, when it fits (the table cards and cabinets do not).
+ card.marks.supporter=SupporterOf(v,*m);
  card.mainFighter=m->id==v.room.localMember?v.preferences.mainFighter:m->mainFighter;
  card.points=PointsOf(v,*m,card.mainFighter);
  const auto status=MemberStatusText(v.room,*m,false,true);

@@ -837,6 +837,9 @@ msgstr "回放"
 msgid "home.replays_detail"
 msgstr "你保存的对战。可以观看、添加到游戏或查看输入。"
 
+msgid "home.music"
+msgstr "音乐"
+
 msgid "replays.title"
 msgstr "回放"
 
@@ -1013,6 +1016,12 @@ msgstr "立即播放第一局。结束后，回放顶部的“对局下一局”
 
 msgid "replays.pick_game"
 msgstr "选择一局"
+
+msgid "replays.watch_from"
+msgstr "从这局开始看"
+
+msgid "replays.watch_from_detail"
+msgstr "立即播放这一局。结束后，回放顶部的“对局下一局”会播放下一局。"
 
 msgid "replays.pick_game_detail"
 msgstr "按比赛顺序列出对局的各局。"
@@ -2127,11 +2136,197 @@ msgstr "试听播报"
 msgid "settings.ready_sound_test_detail"
 msgstr "以此音量播放一次。"
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "音乐"
+
+msgid "music.close"
+msgstr "关闭音乐播放器"
+
+msgid "music.settings"
+msgstr "音乐设置"
+
+msgid "music.settings.detail"
+msgstr "菜单和对战音乐、曲库、我的歌单和音乐文件夹。"
+
+msgid "music.now_playing"
+msgstr "正在播放"
+
+msgid "music.game_track"
+msgstr "游戏本身的音乐"
+
+msgid "music.fighter_theme"
+msgstr "{0}的主题曲"
+
+msgid "music.now_playing.menu"
+msgstr "在菜单和房间中，仅限本电脑。"
+
+msgid "music.now_playing.battle"
+msgstr "在本场对战中，仅限本电脑。"
+
+msgid "music.now_playing.elsewhere"
+msgstr "菜单的曲目：主菜单重新开始播放音乐时播放。"
+
+msgid "music.previous"
+msgstr "上一首"
+
+msgid "music.next"
+msgstr "下一首"
+
+msgid "music.previous_short"
+msgstr "上一首"
+
+msgid "music.next_short"
+msgstr "下一首"
+
+msgid "music.step.menu"
+msgstr "立即更换菜单音乐。下一场比赛后，菜单音乐选项会重新选择。"
+
+msgid "music.step.battle"
+msgstr "选择下一场对战的曲目。本场对战的音乐不变。"
+
+msgid "music.step.live"
+msgstr "立即更换本场对战的音乐。"
+
+msgid "music.pause"
+msgstr "暂停"
+
+msgid "music.resume"
+msgstr "继续"
+
+msgid "music.pause.detail"
+msgstr "在当前位置暂停音乐。新回合或新画面可能会重新开始播放。"
+
+msgid "music.up_next"
+msgstr "接下来"
+
+msgid "music.up_next.detail"
+msgstr "下一场对战先播放这首曲目。"
+
+msgid "music.volume"
+msgstr "音乐音量"
+
+msgid "music.volume.detail"
+msgstr "游戏自己的音乐音量，与游戏的选项 > 声音中的设置相同。左右键可调整。"
+
+msgid "music.match"
+msgstr "对战音乐"
+
+msgid "music.match.detail"
+msgstr "在本电脑的每场对战中播放：离线、在线和观战时。对方听到的是自己的选择，比赛本身永远不变。"
+
+msgid "music.match.stage"
+msgstr "场景主题曲"
+
+msgid "music.match.yours"
+msgstr "你的角色主题曲"
+
+msgid "music.match.opponents"
+msgstr "对手主题曲"
+
+msgid "music.match.random"
+msgstr "随机"
+
+msgid "music.mix"
+msgstr "我的歌单"
+
+msgid "music.rematch"
+msgstr "再战"
+
+msgid "music.rematch.detail"
+msgstr "本电脑上相同角色在相同场景的下一场对战。"
+
+msgid "music.rematch.new"
+msgstr "新曲目"
+
+msgid "music.rematch.same"
+msgstr "同一曲目"
+
+msgid "music.mods"
+msgstr "场景模组的音乐"
+
+msgid "music.mods.detail"
+msgstr "自带音乐的场景模组（本电脑）。"
+
+msgid "music.mods.mod"
+msgstr "模组的音乐"
+
+msgid "music.mods.game"
+msgstr "游戏的曲目"
+
+msgid "music.menu"
+msgstr "菜单音乐"
+
+msgid "music.menu.detail"
+msgstr "在主菜单和房间中（本电脑）。更改从主菜单开始生效。"
+
+msgid "music.menu.game"
+msgstr "游戏的菜单曲目"
+
+msgid "music.menu.endless"
 msgstr "无尽大厅音乐"
 
-msgid "settings.lobby_music_detail"
-msgstr "主菜单播放随机场地或角色的主题曲而非自身音乐，每场对战后更换。更改在下一场对战后生效。"
+msgid "music.mix.count"
+msgstr "曲目：{0}"
+
+msgid "music.mix.detail"
+msgstr "由游戏曲目和你文件夹中的曲目组成的个人列表，用于对战音乐和菜单音乐。打开后可让曲目下一首播放或将其移除；曲目从曲库添加。"
+
+msgid "music.library"
+msgstr "曲库"
+
+msgid "music.library.open"
+msgstr "本机的所有曲目，包括游戏的和你文件夹里的。选一首在下一首播放，或加入我的歌单。"
+
+msgid "music.from_folder"
+msgstr "来自你的音乐文件夹。由 Ember 自己播放，因此游戏的 Ultra 音乐不会替换它。"
+
+msgid "music.missing"
+msgstr "缺失"
+
+msgid "music.missing.detail"
+msgstr "我的歌单中的这个文件已不在你的音乐文件夹中，因此会被跳过。选择它可将其移除。"
+
+msgid "music.folder"
+msgstr "音乐文件夹"
+
+msgid "music.folder.detail"
+msgstr "找到的 MP3：{0}。选择它可指定 Ember 播放你自己的 MP3 的文件夹，包括子文件夹。"
+
+msgid "music.folder.open"
+msgstr "打开文件夹"
+
+msgid "music.folder.open.detail"
+msgstr "在资源管理器中打开你的音乐文件夹，以添加或移除 MP3。"
+
+msgid "music.folder.rescan"
+msgstr "重新查找"
+
+msgid "music.folder.rescan.detail"
+msgstr "重新读取你的音乐文件夹，以反映此后添加或移除的文件。"
+
+msgid "music.folder_title"
+msgstr "你的音乐文件夹"
+
+msgid "music.library.detail"
+msgstr "选择后可将此曲目加入或移出我的歌单，或下一首播放。"
+
+msgid "music.in_mix"
+msgstr "在我的歌单中"
+
+msgid "music.not_in_mix"
+msgstr "不在我的歌单中"
+
+msgid "music.add"
+msgstr "加入我的歌单"
+
+msgid "music.remove"
+msgstr "移出我的歌单"
+
+msgid "music.play_next"
+msgstr "下一首播放"
+
+msgid "music.unavailable"
+msgstr "此游戏版本无法更改。"
 
 msgid "settings.shortcut_hint"
 msgstr "菜单快捷键提示"
@@ -2212,7 +2407,7 @@ msgid "about.ember"
 msgstr "关于 Ember"
 
 msgid "about.ember_detail"
-msgstr "基于 Anthony Danducci 的 sf4e 开发的非官方《终极街头霸王IV》模组。使用 Iroh / QUIC、GGPO、Dear ImGui 和 Inter 字体。构建版本：{0}"
+msgstr "基于 Anthony Danducci 的 sf4e 开发的非官方《终极街头霸王IV》模组。\n使用 Iroh / QUIC、GGPO、Dear ImGui 和 Inter 字体。\n构建版本：{0}"
 
 msgid "about.font_license"
 msgstr "字体许可"
@@ -2252,6 +2447,12 @@ msgstr "Ember 网站"
 
 msgid "about.website_detail"
 msgstr "在 {0} 查看房间、排行榜和回放。浏览器将在游戏后方打开。"
+
+msgid "about.guides"
+msgstr "指南"
+
+msgid "about.guides_detail"
+msgstr "在 {0} 查看安装、联机游玩、录制等方法。在游戏背后的浏览器中打开。"
 
 msgid "about.twitter"
 msgstr "开发者的 Twitter"
@@ -3258,12 +3459,6 @@ msgstr "选择已锁定－返回对战席查看状态。"
 msgid "runtime.room_recovering"
 msgstr "正在恢复房间控制，对战连接仍保持。"
 
-msgid "runtime.room_lost_fight_continues"
-msgstr "房间连接已断开。对战继续，但无法再战或记录结果。"
-
-msgid "runtime.returned_room_lost"
-msgstr "已返回菜单：对战期间房间连接断开。"
-
 msgid "runtime.room_request_failed"
 msgstr "房间请求失败。请离开房间后重试。"
 
@@ -3893,6 +4088,22 @@ msgstr "{1}还有{0}秒准备"
 
 msgid "chat.event.ready_timeout"
 msgstr "{0}离开了对战位{1}：未及时准备"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "再来一局？"
+msgid "chat.quick.lag"
+msgstr "卡吗？"
+msgid "chat.quick.sorry"
+msgstr "抱歉！"
+msgid "chat.quick.nice"
+msgstr "漂亮！"
+msgid "chat.quick.thanks"
+msgstr "谢谢！"
+msgid "chat.quick.good_luck"
+msgstr "祝你好运！"
+msgid "chat.quick.close_one"
+msgstr "好险！"
 
 msgid "room.hold.status"
 msgstr "正在等待观众：{0}秒"
@@ -4218,6 +4429,27 @@ msgstr "使用 Wi-Fi 的玩家仍可加入、观战和聊天，但不能入座�
 msgid "room.wired_only.settings_detail"
 msgstr "从下一次入座开始生效。已入座的人不会失去席位。"
 
+msgid "room.max_ping"
+msgstr "最大网络延迟"
+
+msgid "room.max_ping.detail"
+msgstr "与可能匹配的玩家之间的网络延迟高于此值的玩家不能入座，但仍可加入、观战和聊天。无法测量的网络延迟（例如与对局中的玩家之间的延迟）不计入。"
+
+msgid "room.max_ping.settings_detail"
+msgstr "从下一次入座开始生效。已入座或在排队的人不会失去席位。"
+
+msgid "room.max_ping.rule"
+msgstr "最大网络延迟 {0} ms"
+
+msgid "room.max_ping.over"
+msgstr "你与 {0} 之间的网络延迟为 {1} ms。此房间只允许网络延迟不超过 {2} ms 的玩家入座。"
+
+msgid "room.max_ping.measuring"
+msgstr "正在测量你与这里玩家之间的网络延迟。测量完成后即可入座。"
+
+msgid "room.max_ping.after_watching"
+msgstr "观战时不会测量你与这里玩家之间的网络延迟。选择“停止观战”后，测量完成即可入座。"
+
 msgid "room.privacy"
 msgstr "隐私"
 
@@ -4514,6 +4746,11 @@ msgstr "等待所有人从上一场对战返回。"
 
 msgid "room.reject.wired_only"
 msgstr "此房间仅限有线玩家。你的电脑正在使用 Wi-Fi。"
+
+msgid "room.reject.ping_over"
+msgstr "你与该席位玩家之间的网络延迟超过了此房间的最大网络延迟。"
+msgid "room.reject.silenced"
+msgstr "您无法在公开房间聊天：管理员已限制您的账号。"
 
 msgid "room.reject.other"
 msgstr "房间拒绝了此操作。"
@@ -5662,7 +5899,7 @@ msgid "public.ranked_needs_discord"
 msgstr "关联 Discord 才能进行排位"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "只有关联了 Discord 账号，对战才会计入你的等级和积分。不关联也可以正常游玩。"
+msgstr "公开房间需要关联 Discord 账号，对战仅在关联时才会计入您的等级和积分。"
 
 msgid "public.loading"
 msgstr "正在加载房间..."
@@ -5752,7 +5989,10 @@ msgid "public.quick"
 msgstr "快速加入"
 
 msgid "public.quick_detail"
-msgstr "加入附近空位最多的公开房间。"
+msgstr "加入附近的公开房间，优先选择等级相近的玩家。"
+
+msgid "public.quick_wider"
+msgstr "你的等级附近目前没有空位，所以快速加入为你所在的大区选了最合适的房间。"
 
 msgid "public.quick_none"
 msgstr "附近的公开房间目前都没有空位。创建一个，附近的玩家就能找到。"
@@ -5779,13 +6019,37 @@ msgid "public.filter_area"
 msgstr "大区"
 
 msgid "public.filter_area_detail"
-msgstr "显示所有大区的房间、仅显示你所在大区及相邻大区的房间，或仅显示某一个大区的房间。可用左右切换。"
+msgstr "显示所有大区的房间、仅显示你所在大区及相邻大区的房间，或仅显示你勾选的大区的房间。按选择键可挑选大区；左右键可在所有大区和附近之间切换。未标明大区的房间只会在“所有大区”中显示。"
 
 msgid "public.filter_area_all"
 msgstr "所有大区"
 
 msgid "public.filter_region_near"
 msgstr "附近"
+
+msgid "public.filter_areas_title"
+msgstr "显示以下大区的房间"
+
+msgid "public.filter_areas_count"
+msgstr "{0} 个大区"
+
+msgid "public.filter_areas_pick"
+msgstr "选择大区"
+
+msgid "public.filter_areas_quick"
+msgstr "全部 / 附近"
+
+msgid "public.filter_near_detail"
+msgstr "仅显示你所在大区及相邻大区的房间。开启后会清除已勾选的大区。"
+
+msgid "public.filter_area_one_detail"
+msgstr "显示 {0} 的房间。可勾选任意多个大区；未标明大区的房间不会显示。"
+
+msgid "public.filter_areas_all"
+msgstr "显示所有大区"
+
+msgid "public.filter_areas_all_detail"
+msgstr "取消勾选所有大区和“附近”，即可列出各地的房间。"
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5813,6 +6077,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "快速加入"
+
+msgid "public.filter_quick_similar"
+msgstr "优先等级相近"
+
+msgid "public.filter_quick_any"
+msgstr "任意等级"
+
+msgid "public.filter_quick_detail"
+msgstr "快速加入会先找等级与你相近的玩家，再加入任意公开房间。列表本身不会被筛选。"
+
+msgid "public.filter_quick_no_class"
+msgstr "你还没有等级，所以快速加入按大区和空位来选。"
 
 msgid "public.filter_near_unset"
 msgstr "你的大区尚未设置，因此 Ember 无法判断哪些房间在附近。请在设置的“国家/地区和大区”中设置。"
@@ -5852,6 +6131,12 @@ msgstr "房主 {0}。{2} 个位置中已占 {1} 个。"
 
 msgid "public.room_detail_area"
 msgstr "大区：{0}。"
+
+msgid "public.room_detail_classes"
+msgstr "等级：{0}至{1}。"
+
+msgid "public.room_detail_class"
+msgstr "等级：{0}。"
 
 msgid "public.room_detail_match"
 msgstr "对战正在进行。"
@@ -6186,6 +6471,12 @@ msgstr "油始终满"
 msgid "training.data.oil_full.detail"
 msgstr "哈坎的油始终保持最多，如同刚用过 Oil Shower。仅限训练模式。"
 
+msgid "training.data.ultra_music"
+msgstr "Ultra 音乐"
+
+msgid "training.data.ultra_music.detail"
+msgstr "双方 Ultra 都就绪时，音乐切换为 Ultra 曲目。关闭则保持场景音乐。训练模式和练习房间对战。"
+
 msgid "training.color_key"
 msgstr "颜色图例"
 
@@ -6479,6 +6770,36 @@ msgstr "第 {0} 回合"
 
 msgid "replays.controls.frame"
 msgstr "第 {0} 帧"
+
+msgid "replays.takeover.take"
+msgstr "接管"
+
+msgid "replays.takeover.retry"
+msgstr "重试"
+
+msgid "replays.takeover.back"
+msgstr "返回回放"
+
+msgid "replays.takeover.hold"
+msgstr "长按{0}"
+
+msgid "replays.takeover.other_follow"
+msgstr "对手：回放"
+
+msgid "replays.takeover.other_stand"
+msgstr "对手：站立"
+
+msgid "replays.takeover.other_block"
+msgstr "对手：防御"
+
+msgid "replays.takeover.other_low"
+msgstr "对手：下蹲防御"
+
+msgid "replays.takeover.yours"
+msgstr "正在操作玩家 {0}"
+
+msgid "replays.takeover.round_over"
+msgstr "回合结束"
 
 msgid "replays.controls.unavailable"
 msgstr "仅在对战中可用"
@@ -8494,9 +8815,6 @@ msgstr "你"
 msgid "rankings.you_beyond_cap"
 msgstr "榜单最多列出 {0} 名玩家，你目前不在其中。"
 
-msgid "rankings.jump"
-msgstr "左右切换等级。"
-
 msgid "rankings.loading_board"
 msgstr "正在加载玩家..."
 
@@ -8506,11 +8824,158 @@ msgstr "榜上暂时没有人。"
 msgid "rankings.status_board"
 msgstr "已列出玩家：{0} 名。更新：{1}。"
 
+msgid "rankings.points_title"
+msgstr "积分榜"
+
+msgid "rankings.points"
+msgstr "积分榜"
+
+msgid "rankings.points_detail"
+msgstr "谁打得最多，总体上还是用某个角色。"
+
+msgid "rankings.points_all"
+msgstr "所有角色"
+
+msgid "rankings.points_value"
+msgstr "{0} 分"
+
+msgid "rankings.loading_points"
+msgstr "正在加载积分榜…"
+
+msgid "rankings.points_empty"
+msgstr "目前还没有人在这里得分。"
+
+msgid "rankings.rating"
+msgstr "评分"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "你的等级在 {0} 时上升，低于 {1} 时下降。"
+
+msgid "rankings.rating_up"
+msgstr "你的等级在 {0} 时上升。"
+
+msgid "rankings.rating_down"
+msgstr "你的等级低于 {0} 时下降。"
+
+msgid "rankings.rating_faint"
+msgstr "没有评级对战后 {0} 天，显示为淡色。"
+
 msgid "rankings.failure.unavailable"
 msgstr "此服务不提供排行榜。"
 
 msgid "rankings.failure.too_soon"
 msgstr "每天只能更改一次。"
+
+msgid "rankings.rating_title"
+msgstr "评分详情"
+
+msgid "rankings.rating_private"
+msgstr "只有你能看到这些数字。其他玩家只看到你的等级，从不看到你的评分。"
+
+msgid "rankings.deviation"
+msgstr "偏差"
+
+msgid "rankings.volatility"
+msgstr "波动性"
+
+msgid "rankings.rating_about"
+msgstr "Ember 对你强度的估计。胜利会提高它，失败会降低它，结果越出乎意料，变化越大。你的等级从它读取。"
+
+msgid "rankings.deviation_about"
+msgstr "评分有多不确定。随着你玩，它会下降，每天不玩它会略微上升。它足够低时，你的等级才会显示。"
+
+msgid "rankings.volatility_about"
+msgstr "你的结果有多稳定。当你在出乎意料的胜利和糟糕的失败之间摇摆时它会上升，并让评分移动得更快。"
+
+msgid "rankings.up_to"
+msgstr "{0} 在 {1} 时"
+
+msgid "rankings.down_to"
+msgstr "{0} 在 {1} 下"
+
+msgid "rankings.next_game"
+msgstr "你的下一场对战会移动"
+
+msgid "rankings.opponent"
+msgstr "对手"
+
+msgid "rankings.win"
+msgstr "胜"
+
+msgid "rankings.loss"
+msgstr "负"
+
+msgid "rankings.rated"
+msgstr "评级 {0}"
+
+msgid "rankings.example_new"
+msgstr "新玩家"
+
+msgid "rankings.points_bp_total"
+msgstr "{0} 名玩家，所有角色合计。"
+
+msgid "rankings.points_fp_total"
+msgstr "{0} 名玩家用 {1} 积分。"
+
+msgid "rankings.frames"
+msgstr "帧"
+
+msgid "rankings.frames_about"
+msgstr "玩家的帧显示其积分走了多远。它从不后退。"
+
+msgid "rankings.place"
+msgstr "名次"
+
+msgid "rankings.place_of"
+msgstr "{0} / {1}"
+
+msgid "rankings.class"
+msgstr "等级"
+
+msgid "rankings.your_place"
+msgstr "你的名次"
+
+msgid "rankings.frame"
+msgstr "帧"
+
+msgid "rankings.player"
+msgstr "玩家"
+
+msgid "rankings.points_column"
+msgstr "积分"
+
+msgid "rankings.players_count"
+msgstr "{0} 名玩家"
+
+msgid "rankings.players_one"
+msgstr "{0} 名玩家"
+
+msgid "rankings.classes"
+msgstr "等级"
+
+msgid "rankings.fighters"
+msgstr "角色"
+
+msgid "rankings.see_players"
+msgstr "查看玩家"
+
+msgid "rankings.show_board"
+msgstr "显示榜"
+
+msgid "rankings.your_class"
+msgstr "你的等级"
+
+msgid "rankings.where_title"
+msgstr "你的位置"
+
+msgid "rankings.your_rating"
+msgstr "你, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "数字的含义"
 
 msgid "settings.class_emblems"
 msgstr "等级徽章"
@@ -8814,6 +9279,48 @@ msgstr "聊天过滤"
 
 msgid "settings.chat_filter_detail"
 msgstr "在房间聊天中用星号遮住脏话和侮辱性词语，只在你的屏幕上生效。消息仍按原样发送。"
+
+msgid "settings.fight_chat"
+msgstr "对战中的聊天"
+
+msgid "settings.fight_chat_table"
+msgstr "我的对战席"
+
+msgid "settings.fight_chat_everyone"
+msgstr "所有人"
+
+msgid "settings.fight_chat_detail"
+msgstr "房间聊天会在你参与或观看的对战画面上显示几秒：来自你对战席上的玩家、整个房间，或不显示。对战中按 Enter 即可输入消息。"
+
+msgid "settings.quick_lines"
+msgstr "快捷语"
+
+msgid "settings.quick_lines_detail"
+msgstr "对战中按住返回并按一个方向，或按 F1 到 F4，即可向房间发送快捷语。按住返回时你的角色会站着不动。"
+
+msgid "settings.quick_slot_up"
+msgstr "返回 + 上 (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "返回 + 右 (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "返回 + 下 (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "返回 + 左 (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "此按键发送的内容。按左或右可更换。"
+
+msgid "fightchat.prompt"
+msgstr "按 Enter 聊天"
+
+msgid "fightchat.note"
+msgstr "按 Enter 发送，按 Esc 关闭。输入时你的角色会站着不动。"
+
+msgid "fightchat.note_watching"
+msgstr "按 Enter 发送，按 Esc 关闭。"
 
 msgid "room.v2.unread"
 msgstr "{0} 条未读"
@@ -9258,6 +9765,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "第 {0} 局"
+
+msgid "archive.set_gone"
+msgstr "该对局已不在列表中。"
 
 msgid "keyboard.recent"
 msgstr "最近："
@@ -9915,3 +10425,213 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "签到"
+
+msgid "card.supporter"
+msgstr "Ember 支持者"
+
+msgid "card.about_supporter"
+msgstr "{0} · Ember 支持者"
+
+msgid "conduct.title"
+msgstr "行为准则"
+
+msgid "conduct.intro"
+msgstr "在公开房间中游玩之前"
+
+msgid "conduct.intro_detail"
+msgstr "公开房间对所有人开放。要在其中游玩，请接受 Ember 的行为准则。它涵盖您写下和展示的一切：聊天、您的名称和房间名称。"
+
+msgid "conduct.respect"
+msgstr "尊重其他玩家"
+
+msgid "conduct.respect_detail"
+msgstr "禁止仇恨言论、侮辱性词语、骚扰、威胁或性内容。不要因他人的身份攻击他们。"
+
+msgid "conduct.fair"
+msgstr "公正游玩"
+
+msgid "conduct.fair_detail"
+msgstr "禁止作弊，禁止篡改 Ember 或游戏，禁止滥用漏洞来毁坏其他玩家的游戏。"
+
+msgid "conduct.spam"
+msgstr "保持清爽"
+
+msgid "conduct.spam_detail"
+msgstr "禁止垃圾信息和广告，不要冒充其他玩家或管理员。"
+
+msgid "conduct.consequences"
+msgstr "如果违反"
+
+msgid "conduct.consequences_detail"
+msgstr "Ember 的管理员根据他们看到的和玩家报告的内容采取行动。视具体情况而定:\n\n警告: 在下一次公开房间之前阅读并确认它。\n禁言: 您仍可游玩，但无法聊天或创建房间。\n禁用: 一段时间内无公开房间。\n封禁: 无公开房间。\n\n案件适用于您关联的账号，而不仅仅是您的 Ember ID。"
+
+msgid "conduct.accept"
+msgstr "接受"
+
+msgid "conduct.accept_detail"
+msgstr "接受行为准则并继续。仅当其发生变化时才会再次要求您。"
+
+msgid "conduct.later"
+msgstr "现在不"
+
+msgid "conduct.later_detail"
+msgstr "接受之前公开房间保持关闭。私人房间不受影响。"
+
+msgid "moderation.title"
+msgstr "审核"
+
+msgid "moderation.warning_title"
+msgstr "管理员发出的警告"
+
+msgid "moderation.mute_title"
+msgstr "您已被禁言"
+
+msgid "moderation.timeout_title"
+msgstr "您已被临时禁用"
+
+msgid "moderation.ban_title"
+msgstr "您已被封禁公开房间"
+
+msgid "moderation.reason"
+msgstr "管理员的原因"
+
+msgid "moderation.warning_detail"
+msgstr "阅读原因，然后确认它，才能再次在公开房间中游玩。再次违反行为准则可能导致禁言、临时禁用或封禁。"
+
+msgid "moderation.mute_detail"
+msgstr "您可以加入并游玩公开房间，但无法聊天或创建房间。"
+
+msgid "moderation.timeout_detail"
+msgstr "在临时禁用结束前，您无法加入或创建公开房间。私人房间不受影响。"
+
+msgid "moderation.ban_detail"
+msgstr "您无法加入或创建公开房间。私人房间不受影响。"
+
+msgid "moderation.ends"
+msgstr "结束"
+
+msgid "moderation.ends_detail"
+msgstr "以您 PC 的时间为准。"
+
+msgid "moderation.never_ends"
+msgstr "未设置结束时间"
+
+msgid "moderation.appeal"
+msgstr "您是否认为这不对?"
+
+msgid "moderation.appeal_detail"
+msgstr "向 Ember 的 Discord 服务器上的管理员请求重新审查该案件。"
+
+msgid "moderation.acknowledge"
+msgstr "我理解"
+
+msgid "moderation.acknowledge_detail"
+msgstr "确认警告并继续进入房间。"
+
+msgid "moderation.later_detail"
+msgstr "未确认就离开。在您确认之前，公开房间保持关闭。"
+
+msgid "moderation.back_detail"
+msgstr "返回公开房间。"
+
+msgid "moderation.reading"
+msgstr "正在检查您的状态..."
+
+msgid "moderation.saving"
+msgstr "正在保存..."
+
+msgid "public.failure.conduct_required"
+msgstr "首先在公开房间中接受行为准则。"
+
+msgid "public.failure.warning_pending"
+msgstr "管理员的警告正在等待您。打开公开房间阅读它。"
+
+msgid "public.failure.sanctioned"
+msgstr "管理员的案件使您无法进入公开房间。打开公开房间查看原因。"
+
+msgid "public.failure.discord_required"
+msgstr "公开房间需要关联 Discord 账号。首先在“设置 > 在线 > Discord”中关联 Discord。"
+
+msgid "public.failure.discord_too_new"
+msgstr "您的 Discord 账号对公开房间来说太新了。请几天后再试。"
+
+msgid "public.failure.steam_required"
+msgstr "公开房间需要您的 Steam 账号。请通过 Steam 启动游戏。"
+
+msgid "public.failure.account_required"
+msgstr "公开房间需要您的 Steam 账号或已关联的 Discord 账号。请通过 Steam 启动游戏，或在“设置 > 在线 > Discord”中关联 Discord。"
+
+msgid "public.failure.name_refused"
+msgstr "该房间名称不允许。请选择另一个。"
+
+msgid "public.failure.moderation_unavailable"
+msgstr "此房间服务尚不支持审核。"
+
+msgid "report.action"
+msgstr "举报"
+
+msgid "report.action_detail"
+msgstr "向 Ember 的管理员举报此玩家。举报不会显示您的名称。"
+
+msgid "report.title"
+msgstr "举报 {0}"
+
+msgid "report.reason.hate"
+msgstr "仇恨言论"
+
+msgid "report.reason.harassment"
+msgstr "骚扰"
+
+msgid "report.reason.name"
+msgstr "不当名称"
+
+msgid "report.reason.spam"
+msgstr "垃圾信息"
+
+msgid "report.reason.cheating"
+msgstr "作弊"
+
+msgid "report.reason.other"
+msgstr "其他"
+
+msgid "report.reason_detail"
+msgstr "发送前会再确认一次。"
+
+msgid "report.confirm.hate"
+msgstr "以仇恨言论为由举报 {0}？"
+
+msgid "report.confirm.harassment"
+msgstr "以骚扰为由举报 {0}？"
+
+msgid "report.confirm.name"
+msgstr "以不当名称为由举报 {0}？"
+
+msgid "report.confirm.spam"
+msgstr "以垃圾信息为由举报 {0}？"
+
+msgid "report.confirm.cheating"
+msgstr "以作弊为由举报 {0}？"
+
+msgid "report.confirm.other"
+msgstr "以其他理由举报 {0}？"
+
+msgid "report.back_detail"
+msgstr "不举报并返回玩家页面。"
+
+msgid "report.sending"
+msgstr "正在发送举报..."
+
+msgid "report.sent"
+msgstr "已举报。Ember 的管理员会进行查看。"
+
+msgid "report.already"
+msgstr "已举报过。"
+
+msgid "report.not_together"
+msgstr "只能举报过去两小时内与您同在一个公开房间的玩家。"
+
+msgid "report.limited"
+msgstr "您今天发送的举报已达上限。"
+
+msgid "report.failed"
+msgstr "举报未能发送。请稍后再试。"

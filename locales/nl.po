@@ -837,6 +837,9 @@ msgstr "Replays"
 msgid "home.replays_detail"
 msgstr "Je opgeslagen wedstrijden. Bekijk ze, voeg ze toe aan het spel of lees hun invoer."
 
+msgid "home.music"
+msgstr "Muziek"
+
 msgid "replays.title"
 msgstr "Replays"
 
@@ -1013,6 +1016,12 @@ msgstr "Speelt nu de eerste game. Als die klaar is, speelt Volgende game van de 
 
 msgid "replays.pick_game"
 msgstr "Kies een game"
+
+msgid "replays.watch_from"
+msgstr "Vanaf hier kijken"
+
+msgid "replays.watch_from_detail"
+msgstr "Speelt nu deze game. Als die klaar is, speelt Volgende game van de set bovenaan Replays de volgende."
 
 msgid "replays.pick_game_detail"
 msgstr "Toont de games van de set in de volgorde waarin ze gespeeld zijn."
@@ -2127,11 +2136,197 @@ msgstr "Melding testen"
 msgid "settings.ready_sound_test_detail"
 msgstr "Speelt de melding één keer af op dit volume."
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "Muziek"
+
+msgid "music.close"
+msgstr "Muziekspeler sluiten"
+
+msgid "music.settings"
+msgstr "Muziekinstellingen"
+
+msgid "music.settings.detail"
+msgstr "Menu- en matchmuziek, de Bibliotheek, Mijn mix en de muziekmap."
+
+msgid "music.now_playing"
+msgstr "Nu te horen"
+
+msgid "music.game_track"
+msgstr "De muziek van het spel zelf"
+
+msgid "music.fighter_theme"
+msgstr "Thema van {0}"
+
+msgid "music.now_playing.menu"
+msgstr "In de menu's en in rooms, alleen op deze pc."
+
+msgid "music.now_playing.battle"
+msgstr "In dit gevecht, alleen op deze pc."
+
+msgid "music.now_playing.elsewhere"
+msgstr "Het nummer van de menu's: het speelt als het hoofdmenu zijn muziek opnieuw start."
+
+msgid "music.previous"
+msgstr "Vorig nummer"
+
+msgid "music.next"
+msgstr "Volgend nummer"
+
+msgid "music.previous_short"
+msgstr "Vorige"
+
+msgid "music.next_short"
+msgstr "Volgende"
+
+msgid "music.step.menu"
+msgstr "Verandert de menumuziek nu. Na de volgende match kiest de keuze Menumuziek opnieuw."
+
+msgid "music.step.battle"
+msgstr "Kiest het nummer van het volgende gevecht. De muziek van dit gevecht blijft."
+
+msgid "music.step.live"
+msgstr "Verandert de muziek van dit gevecht nu."
+
+msgid "music.pause"
+msgstr "Pauzeren"
+
+msgid "music.resume"
+msgstr "Hervatten"
+
+msgid "music.pause.detail"
+msgstr "Pauzeert de muziek waar ze is. Een nieuwe ronde of een nieuw scherm kan ze opnieuw starten."
+
+msgid "music.up_next"
+msgstr "Hierna"
+
+msgid "music.up_next.detail"
+msgstr "Het volgende gevecht speelt eerst dit nummer."
+
+msgid "music.volume"
+msgstr "Muziekvolume"
+
+msgid "music.volume.detail"
+msgstr "Het muziekvolume van het spel zelf, dezelfde instelling als in zijn Opties > Geluid. Links en Rechts veranderen het."
+
+msgid "music.match"
+msgstr "Matchmuziek"
+
+msgid "music.match.detail"
+msgstr "Speelt in elk gevecht op deze pc: offline, online en als je kijkt. De andere speler hoort zijn eigen keuze, en de match zelf verandert nooit."
+
+msgid "music.match.stage"
+msgstr "Thema van de stage"
+
+msgid "music.match.yours"
+msgstr "Thema van je vechter"
+
+msgid "music.match.opponents"
+msgstr "Thema van de tegenstander"
+
+msgid "music.match.random"
+msgstr "Willekeurig"
+
+msgid "music.mix"
+msgstr "Mijn mix"
+
+msgid "music.rematch"
+msgstr "Rematch"
+
+msgid "music.rematch.detail"
+msgstr "Het volgende gevecht met dezelfde vechters op dezelfde stage, op deze pc."
+
+msgid "music.rematch.new"
+msgstr "Nieuw nummer"
+
+msgid "music.rematch.same"
+msgstr "Zelfde nummer"
+
+msgid "music.mods"
+msgstr "Muziek van stagemods"
+
+msgid "music.mods.detail"
+msgstr "Een stagemod met eigen muziek, op deze pc."
+
+msgid "music.mods.mod"
+msgstr "De muziek van de mod"
+
+msgid "music.mods.game"
+msgstr "Het nummer van het spel"
+
+msgid "music.menu"
+msgstr "Menumuziek"
+
+msgid "music.menu.detail"
+msgstr "In het hoofdmenu en in rooms, op deze pc. Een wijziging begint in het hoofdmenu."
+
+msgid "music.menu.game"
+msgstr "Menunummer van het spel"
+
+msgid "music.menu.endless"
 msgstr "Eindeloze lobbymuziek"
 
-msgid "settings.lobby_music_detail"
-msgstr "Het hoofdmenu speelt het thema van een willekeurig level of personage in plaats van zijn eigen muziek, na elke match een nieuw. Een wijziging geldt na de volgende match."
+msgid "music.mix.count"
+msgstr "Nummers: {0}"
+
+msgid "music.mix.detail"
+msgstr "Je eigen lijst met nummers, uit het spel en uit je map, voor wedstrijdmuziek en menumuziek. Open hem om een nummer hierna te spelen of weg te halen; de Bibliotheek voegt nummers toe."
+
+msgid "music.library"
+msgstr "Bibliotheek"
+
+msgid "music.library.open"
+msgstr "Alle nummers op deze pc, van het spel en uit je map. Kies er een om hem hierna te spelen of aan Mijn mix toe te voegen."
+
+msgid "music.from_folder"
+msgstr "Uit je muziekmap. Ember speelt het zelf af, dus de Ultra-muziek van het spel neemt het niet over."
+
+msgid "music.missing"
+msgstr "Ontbreekt"
+
+msgid "music.missing.detail"
+msgstr "Dit bestand uit Mijn mix staat niet meer in je muziekmap en wordt overgeslagen. Kies het om het weg te halen."
+
+msgid "music.folder"
+msgstr "Muziekmap"
+
+msgid "music.folder.detail"
+msgstr "Gevonden MP3's: {0}. Kies hem om de map te kiezen waaruit Ember je eigen MP3's afspeelt, submappen inbegrepen."
+
+msgid "music.folder.open"
+msgstr "Map openen"
+
+msgid "music.folder.open.detail"
+msgstr "Opent je muziekmap in Verkenner, om MP3's toe te voegen of weg te halen."
+
+msgid "music.folder.rescan"
+msgstr "Opnieuw zoeken"
+
+msgid "music.folder.rescan.detail"
+msgstr "Leest je muziekmap opnieuw, voor bestanden die sindsdien zijn toegevoegd of weggehaald."
+
+msgid "music.folder_title"
+msgstr "Je muziekmap"
+
+msgid "music.library.detail"
+msgstr "Kies om dit nummer aan Mijn mix toe te voegen of eruit te halen, of om het hierna te spelen."
+
+msgid "music.in_mix"
+msgstr "In Mijn mix"
+
+msgid "music.not_in_mix"
+msgstr "Niet in Mijn mix"
+
+msgid "music.add"
+msgstr "Aan Mijn mix toevoegen"
+
+msgid "music.remove"
+msgstr "Uit Mijn mix halen"
+
+msgid "music.play_next"
+msgstr "Hierna spelen"
+
+msgid "music.unavailable"
+msgstr "Deze versie van het spel kan dit niet veranderen."
 
 msgid "settings.shortcut_hint"
 msgstr "Hint voor menusnelkoppeling"
@@ -2212,7 +2407,7 @@ msgid "about.ember"
 msgstr "Over Ember"
 
 msgid "about.ember_detail"
-msgstr "Onofficiële Ultra Street Fighter IV-mod, gebaseerd op sf4e van Anthony Danducci. Iroh / QUIC, GGPO, Dear ImGui en Inter-lettertype. Build: {0}"
+msgstr "Onofficiële Ultra Street Fighter IV-mod, gebaseerd op sf4e van Anthony Danducci.\nIroh / QUIC, GGPO, Dear ImGui en Inter-lettertype.\nBuild: {0}"
 
 msgid "about.font_license"
 msgstr "Lettertypelicentie"
@@ -2252,6 +2447,12 @@ msgstr "Ember-website"
 
 msgid "about.website_detail"
 msgstr "Kamers, ranglijsten en replays op {0}. Opent in je browser achter het spel."
+
+msgid "about.guides"
+msgstr "Gidsen"
+
+msgid "about.guides_detail"
+msgstr "Hoe te installeren, online spelen, opnemen en meer, op {0}. Opent in je browser achter het spel."
 
 msgid "about.twitter"
 msgstr "Ontwikkelaar op Twitter"
@@ -3258,12 +3459,6 @@ msgstr "Keuze vergrendeld - ga terug naar je tafel."
 msgid "runtime.room_recovering"
 msgstr "Kamerbeheer wordt hersteld. Je matchverbinding blijft bestaan."
 
-msgid "runtime.room_lost_fight_continues"
-msgstr "Kamerverbinding verbroken. Het gevecht gaat door, maar rematches en uitslagen zijn uitgeschakeld."
-
-msgid "runtime.returned_room_lost"
-msgstr "Terug in het menu: de kamerverbinding viel weg tijdens de match."
-
 msgid "runtime.room_request_failed"
 msgstr "Het kamerverzoek is mislukt. Verlaat de kamer en probeer opnieuw."
 
@@ -3893,6 +4088,22 @@ msgstr "{1} heeft nog {0} s om klaar te zijn"
 
 msgid "chat.event.ready_timeout"
 msgstr "{0} heeft tafel {1} verlaten: niet op tijd klaar"
+msgid "chat.quick.gg"
+msgstr "GG"
+msgid "chat.quick.one_more"
+msgstr "Nog een?"
+msgid "chat.quick.lag"
+msgstr "Lag?"
+msgid "chat.quick.sorry"
+msgstr "Sorry!"
+msgid "chat.quick.nice"
+msgstr "Mooi!"
+msgid "chat.quick.thanks"
+msgstr "Bedankt!"
+msgid "chat.quick.good_luck"
+msgstr "Succes!"
+msgid "chat.quick.close_one"
+msgstr "Op het randje!"
 
 msgid "room.hold.status"
 msgstr "Wachten op kijkers: {0} s"
@@ -4218,6 +4429,27 @@ msgstr "Spelers op wifi kunnen meedoen, kijken en chatten, maar geen plek inneme
 msgid "room.wired_only.settings_detail"
 msgstr "Geldt vanaf de volgende plek die wordt ingenomen. Wie nu zit, houdt zijn plek."
 
+msgid "room.max_ping"
+msgstr "Max. ping"
+
+msgid "room.max_ping.detail"
+msgstr "Spelers van wie de ping naar de spelers met wie ze gekoppeld kunnen worden hoger is dan dit, kunnen geen plek innemen. Ze kunnen nog wel meedoen, kijken en chatten. Een ping die niet te meten is, zoals naar een speler in een potje, telt niet mee."
+
+msgid "room.max_ping.settings_detail"
+msgstr "Geldt vanaf de volgende plek die wordt ingenomen. Wie nu zit of in de wachtrij staat, houdt zijn plek."
+
+msgid "room.max_ping.rule"
+msgstr "Max. ping {0} ms"
+
+msgid "room.max_ping.over"
+msgstr "Je ping naar {0} is {1} ms. In deze kamer kunnen spelers tot {2} ms zitten."
+
+msgid "room.max_ping.measuring"
+msgstr "Je ping naar de spelers hier wordt gemeten. De plek komt vrij zodra die is gemeten."
+
+msgid "room.max_ping.after_watching"
+msgstr "Je ping naar de spelers hier wordt niet gemeten terwijl je kijkt. Kies Stoppen met kijken; de plek komt vrij zodra die is gemeten."
+
 msgid "room.privacy"
 msgstr "Privacy"
 
@@ -4514,6 +4746,11 @@ msgstr "Wachten tot iedereen terug is van de vorige match."
 
 msgid "room.reject.wired_only"
 msgstr "Deze kamer is voor spelers met kabel. Je pc zit op wifi."
+
+msgid "room.reject.ping_over"
+msgstr "Je ping naar een speler op die plek is hoger dan de max. ping van deze kamer."
+msgid "room.reject.silenced"
+msgstr "Je kunt niet chatten in openbare kamers: een moderator heeft je account beperkt."
 
 msgid "room.reject.other"
 msgstr "De kamer heeft die actie geweigerd."
@@ -5662,7 +5899,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Koppel Discord voor potjes met ranglijst"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Potjes tellen alleen mee voor je klasse en punten met een gekoppeld Discord-account. Je kunt ook zonder account spelen."
+msgstr "Openbare kamers vereisen een gekoppeld Discord-account, en potjes tellen alleen mee voor je klasse en punten met zo'n account."
 
 msgid "public.loading"
 msgstr "Kamers laden..."
@@ -5752,7 +5989,10 @@ msgid "public.quick"
 msgstr "Snel meedoen"
 
 msgid "public.quick_detail"
-msgstr "Neemt je mee naar de open kamer bij jou in de buurt met de meeste vrije plekken."
+msgstr "Neemt je mee naar een open kamer bij jou in de buurt, eerst met spelers van jouw klasse."
+
+msgid "public.quick_wider"
+msgstr "Niemand in de buurt van jouw klasse heeft nu een vrije plek, dus Snel meedoen koos de beste kamer voor jouw gebied."
 
 msgid "public.quick_none"
 msgstr "Er is nu geen open kamer bij jou in de buurt met een vrije plek. Maak er een en spelers in de buurt vinden hem."
@@ -5779,13 +6019,37 @@ msgid "public.filter_area"
 msgstr "Gebied"
 
 msgid "public.filter_area_detail"
-msgstr "Toon kamers uit alle gebieden, alleen kamers in of naast je gebied, of uit één gebied. Links en Rechts wijzigen het."
+msgstr "Toon kamers uit alle gebieden, alleen kamers in of naast je gebied, of uit de gebieden die je aanvinkt. Met Kiezen kies je gebieden; Links en Rechts schakelen tussen alle gebieden en in de buurt. Een kamer zonder gebied staat alleen onder Alle gebieden."
 
 msgid "public.filter_area_all"
 msgstr "Alle gebieden"
 
 msgid "public.filter_region_near"
 msgstr "In de buurt"
+
+msgid "public.filter_areas_title"
+msgstr "Toon kamers uit"
+
+msgid "public.filter_areas_count"
+msgstr "{0} gebieden"
+
+msgid "public.filter_areas_pick"
+msgstr "Kies gebieden"
+
+msgid "public.filter_areas_quick"
+msgstr "Alle / In de buurt"
+
+msgid "public.filter_near_detail"
+msgstr "Toon alleen kamers in of naast je gebied. Als je dit aanzet, worden de aangevinkte gebieden gewist."
+
+msgid "public.filter_area_one_detail"
+msgstr "Toon kamers uit {0}. Vink zoveel gebieden aan als je wilt; een kamer zonder gebied wordt niet getoond."
+
+msgid "public.filter_areas_all"
+msgstr "Toon alle gebieden"
+
+msgid "public.filter_areas_all_detail"
+msgstr "Vink alle gebieden en In de buurt uit, zodat kamers van overal worden getoond."
 
 msgid "public.filter_type"
 msgstr "Room type"
@@ -5813,6 +6077,21 @@ msgstr "Wired only"
 
 msgid "public.filter_wired_detail"
 msgstr "Show only the rooms that take wired players alone."
+
+msgid "public.filter_quick"
+msgstr "Snel meedoen"
+
+msgid "public.filter_quick_similar"
+msgstr "Mijn klasse eerst"
+
+msgid "public.filter_quick_any"
+msgstr "Elke klasse"
+
+msgid "public.filter_quick_detail"
+msgstr "Snel meedoen zoekt eerst spelers in de buurt van jouw klasse en pakt dan elke open kamer. De lijst zelf wordt niet gefilterd."
+
+msgid "public.filter_quick_no_class"
+msgstr "Je hebt nog geen klasse, dus Snel meedoen kijkt naar gebied en vrije plekken."
 
 msgid "public.filter_near_unset"
 msgstr "Je gebied is niet ingesteld, dus Ember kan niet zeggen welke kamers bij jou in de buurt zijn. Stel het in bij Instellingen, Land en gebied."
@@ -5852,6 +6131,12 @@ msgstr "Host {0}. {1} van {2} plekken bezet."
 
 msgid "public.room_detail_area"
 msgstr "Gebied: {0}."
+
+msgid "public.room_detail_classes"
+msgstr "Klassen: {0} tot {1}."
+
+msgid "public.room_detail_class"
+msgstr "Klasse: {0}."
 
 msgid "public.room_detail_match"
 msgstr " Er is een wedstrijd bezig."
@@ -6186,6 +6471,12 @@ msgstr "Olie altijd vol"
 msgid "training.data.oil_full.detail"
 msgstr "Hakan houdt de meeste olie die hij kan dragen, alsof hij net Oil Shower deed. Alleen in Training."
 
+msgid "training.data.ultra_music"
+msgstr "Ultra-muziek"
+
+msgid "training.data.ultra_music.detail"
+msgstr "De muziek wisselt naar het Ultra-nummer zolang beide Ultra's klaar zijn. Uit houdt de muziek van de stage. Training en wedstrijden in oefenkamers."
+
 msgid "training.color_key"
 msgstr "Kleurenlegenda"
 
@@ -6479,6 +6770,36 @@ msgstr "Ronde {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.takeover.take"
+msgstr "Overnemen"
+
+msgid "replays.takeover.retry"
+msgstr "Opnieuw"
+
+msgid "replays.takeover.back"
+msgstr "Terug naar de replay"
+
+msgid "replays.takeover.hold"
+msgstr "{0} ingedrukt houden"
+
+msgid "replays.takeover.other_follow"
+msgstr "Ander: replay"
+
+msgid "replays.takeover.other_stand"
+msgstr "Ander: staat stil"
+
+msgid "replays.takeover.other_block"
+msgstr "Ander: blokt"
+
+msgid "replays.takeover.other_low"
+msgstr "Ander: blokt laag"
+
+msgid "replays.takeover.yours"
+msgstr "Speler {0} is van jou"
+
+msgid "replays.takeover.round_over"
+msgstr "Ronde voorbij"
 
 msgid "replays.controls.unavailable"
 msgstr "Bediening werkt tijdens het gevecht"
@@ -8494,9 +8815,6 @@ msgstr "Jij"
 msgid "rankings.you_beyond_cap"
 msgstr "De ranglijst toont maximaal {0} spelers en jij staat er nu niet bij."
 
-msgid "rankings.jump"
-msgstr "Links en Rechts wisselen tussen klassen."
-
 msgid "rankings.loading_board"
 msgstr "Spelers laden..."
 
@@ -8506,11 +8824,158 @@ msgstr "Er staat nog niemand op de ranglijst."
 msgid "rankings.status_board"
 msgstr "Spelers in de lijst: {0}. Bijgewerkt {1}."
 
+msgid "rankings.points_title"
+msgstr "Puntenbord"
+
+msgid "rankings.points"
+msgstr "Puntenbord"
+
+msgid "rankings.points_detail"
+msgstr "Wie het meest gespeeld heeft, in totaal of met één karakter."
+
+msgid "rankings.points_all"
+msgstr "Alle karakters"
+
+msgid "rankings.points_value"
+msgstr "{0} pt"
+
+msgid "rankings.loading_points"
+msgstr "Puntenbord laden…"
+
+msgid "rankings.points_empty"
+msgstr "Nog niemand heeft hier punten."
+
+msgid "rankings.rating"
+msgstr "Rating"
+
+msgid "rankings.rating_value"
+msgstr "{0} ± {1}"
+
+msgid "rankings.rating_between"
+msgstr "Je klasse stijgt bij {0} en daalt onder {1}."
+
+msgid "rankings.rating_up"
+msgstr "Je klasse stijgt bij {0}."
+
+msgid "rankings.rating_down"
+msgstr "Je klasse daalt onder {0}."
+
+msgid "rankings.rating_faint"
+msgstr "Hij is vaal na {0} dagen zonder gerateerd potje."
+
 msgid "rankings.failure.unavailable"
 msgstr "Deze dienst biedt geen ranglijsten."
 
 msgid "rankings.failure.too_soon"
 msgstr "Je kunt dit één keer per dag wijzigen."
+
+msgid "rankings.rating_title"
+msgstr "Ratingdetails"
+
+msgid "rankings.rating_private"
+msgstr "Alleen jij ziet deze cijfers. Andere spelers zien je klasse, nooit je rating."
+
+msgid "rankings.deviation"
+msgstr "Afwijking"
+
+msgid "rankings.volatility"
+msgstr "Volatiliteit"
+
+msgid "rankings.rating_about"
+msgstr "Embers schatting van hoe sterk je bent. Een win verhoogt het en een verlies verlaagt het, meer als het resultaat een verrassing was. Je klasse wordt eruit gelezen."
+
+msgid "rankings.deviation_about"
+msgstr "Ho onzeker de rating is. Hij daalt als je speelt en groeit een beetje elke dag zonder spelen. Je klasse verschijnt als hij laag genoeg is."
+
+msgid "rankings.volatility_about"
+msgstr "Hoe stabiel je resultaten zijn. Hij stijgt als je tussen verrassende wins en slechte verliezen schakelt, en laat de rating sneller bewegen."
+
+msgid "rankings.up_to"
+msgstr "{0} bij {1}"
+
+msgid "rankings.down_to"
+msgstr "{0} onder {1}"
+
+msgid "rankings.next_game"
+msgstr "Wat je volgende potje zou bewegen"
+
+msgid "rankings.opponent"
+msgstr "Tegenstander"
+
+msgid "rankings.win"
+msgstr "Win"
+
+msgid "rankings.loss"
+msgstr "Verlies"
+
+msgid "rankings.rated"
+msgstr "Gerateerd {0}"
+
+msgid "rankings.example_new"
+msgstr "Een nieuwe speler"
+
+msgid "rankings.points_bp_total"
+msgstr "{0} spelers, elk karakter samen meegeteld."
+
+msgid "rankings.points_fp_total"
+msgstr "{0} spelers hebben punten met {1}."
+
+msgid "rankings.frames"
+msgstr "Frames"
+
+msgid "rankings.frames_about"
+msgstr "De frame van een speler toont hoe ver zijn punten gevorderd zijn. Hij gaat nooit terug."
+
+msgid "rankings.place"
+msgstr "Plaats"
+
+msgid "rankings.place_of"
+msgstr "{0} van {1}"
+
+msgid "rankings.class"
+msgstr "Klasse"
+
+msgid "rankings.your_place"
+msgstr "Je plaats"
+
+msgid "rankings.frame"
+msgstr "Frame"
+
+msgid "rankings.player"
+msgstr "Speler"
+
+msgid "rankings.points_column"
+msgstr "Punten"
+
+msgid "rankings.players_count"
+msgstr "{0} spelers"
+
+msgid "rankings.players_one"
+msgstr "{0} speler"
+
+msgid "rankings.classes"
+msgstr "Klassen"
+
+msgid "rankings.fighters"
+msgstr "Karakters"
+
+msgid "rankings.see_players"
+msgstr "Spelers zien"
+
+msgid "rankings.show_board"
+msgstr "Bord tonen"
+
+msgid "rankings.your_class"
+msgstr "Je klasse"
+
+msgid "rankings.where_title"
+msgstr "Waar je staat"
+
+msgid "rankings.your_rating"
+msgstr "Jij, {0}"
+
+msgid "rankings.numbers_title"
+msgstr "Wat de cijfers betekenen"
 
 msgid "settings.class_emblems"
 msgstr "Klasse-emblemen"
@@ -8814,6 +9279,48 @@ msgstr "Chatfilter"
 
 msgid "settings.chat_filter_detail"
 msgstr "Verbergt scheldwoorden en beledigingen in de kamerchat achter sterretjes, alleen op je eigen scherm. Berichten worden nog steeds verstuurd zoals ze zijn geschreven."
+
+msgid "settings.fight_chat"
+msgstr "Chat in potjes"
+
+msgid "settings.fight_chat_table"
+msgstr "Mijn tafel"
+
+msgid "settings.fight_chat_everyone"
+msgstr "Iedereen"
+
+msgid "settings.fight_chat_detail"
+msgstr "De kamerchat verschijnt een paar seconden over een potje dat je speelt of bekijkt: van de spelers aan jouw tafel, van de hele kamer, of helemaal niet. Druk in een potje op Enter om een bericht te schrijven."
+
+msgid "settings.quick_lines"
+msgstr "Snelle berichten"
+
+msgid "settings.quick_lines_detail"
+msgstr "Houd in een potje Terug ingedrukt en druk op een richting, of druk op F1 tot F4, om een snel bericht naar de kamer te sturen. Je vechter blijft stilstaan zolang Terug ingedrukt is."
+
+msgid "settings.quick_slot_up"
+msgstr "Terug + Omhoog (F1)"
+
+msgid "settings.quick_slot_right"
+msgstr "Terug + Rechts (F2)"
+
+msgid "settings.quick_slot_down"
+msgstr "Terug + Omlaag (F3)"
+
+msgid "settings.quick_slot_left"
+msgstr "Terug + Links (F4)"
+
+msgid "settings.quick_slot_detail"
+msgstr "Het bericht dat dit verstuurt. Links en Rechts kiezen een ander."
+
+msgid "fightchat.prompt"
+msgstr "Druk op Enter om te chatten"
+
+msgid "fightchat.note"
+msgstr "Enter verstuurt, Esc sluit. Je vechter blijft stilstaan zolang je typt."
+
+msgid "fightchat.note_watching"
+msgstr "Enter verstuurt, Esc sluit."
 
 msgid "room.v2.unread"
 msgstr "{0} ongelezen"
@@ -9258,6 +9765,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Game {0}"
+
+msgid "archive.set_gone"
+msgstr "Deze set staat niet meer in de lijst."
 
 msgid "keyboard.recent"
 msgstr "Recent:"
@@ -9915,3 +10425,213 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Ember-supporter"
+
+msgid "card.about_supporter"
+msgstr "{0} · Ember-supporter"
+
+msgid "conduct.title"
+msgstr "Gedragscode"
+
+msgid "conduct.intro"
+msgstr "Voordat je in openbare kamers speelt"
+
+msgid "conduct.intro_detail"
+msgstr "Openbare kamers zijn voor iedereen open. Om erin te spelen, accepteer de gedragscode van Ember. Het dekt alles wat je schrijft en laat zien: chat, je naam en kamernamen."
+
+msgid "conduct.respect"
+msgstr "Respecteer andere spelers"
+
+msgid "conduct.respect_detail"
+msgstr "Geen haatspraak, slurs, pesten, bedreigingen of seksueel materiaal. Richt je niet op iemand vanwege wie die is."
+
+msgid "conduct.fair"
+msgstr "Speel eerlijk"
+
+msgid "conduct.fair_detail"
+msgstr "Geen valsspelen, geen manipulatie van Ember of het spel, en geen misbruik van bugs om het spel van andere spelers te verpesten."
+
+msgid "conduct.spam"
+msgstr "Houd het schoon"
+
+msgid "conduct.spam_detail"
+msgstr "Geen spam of reclame, en doe niet alsof je een andere speler of een moderator bent."
+
+msgid "conduct.consequences"
+msgstr "Als je het breekt"
+
+msgid "conduct.consequences_detail"
+msgstr "De moderatoren van Ember handelen op basis van wat ze zien en wat spelers melden. Afhankelijk van wat er is gebeurd:\n\nWaarschuwing: je leest het en erken het vóór je volgende openbare kamer.\nGemuteerd: je kunt nog steeds spelen, maar je kunt niet chatten of kamers aanmaken.\nTime-out: geen openbare kamers voor een tijdje.\nVerbod: geen openbare kamers.\n\nZaken gelden voor de accounts die je hebt gekoppeld, niet alleen voor je Ember ID."
+
+msgid "conduct.accept"
+msgstr "Accepteren"
+
+msgid "conduct.accept_detail"
+msgstr "Accepteer de gedragscode en ga verder. Je wordt alleen opnieuw gevraagd als deze verandert."
+
+msgid "conduct.later"
+msgstr "Niet nu"
+
+msgid "conduct.later_detail"
+msgstr "Openbare kamers blijven gesloten tot je accepteert. Privékamers zijn niet betroffen."
+
+msgid "moderation.title"
+msgstr "Moderatie"
+
+msgid "moderation.warning_title"
+msgstr "Waarschuwing van een moderator"
+
+msgid "moderation.mute_title"
+msgstr "Je bent gedempt"
+
+msgid "moderation.timeout_title"
+msgstr "Je bent op time-out"
+
+msgid "moderation.ban_title"
+msgstr "Je bent verboden van openbare kamers"
+
+msgid "moderation.reason"
+msgstr "Reden van de moderator"
+
+msgid "moderation.warning_detail"
+msgstr "Lees de reden en erken het om weer in openbare kamers te spelen. Opnieuw de gedragscode breken kan leiden tot dempen, time-out of verbod."
+
+msgid "moderation.mute_detail"
+msgstr "Je kunt openbare kamers betreden en spelen, maar je kunt niet chatten of kamers aanmaken."
+
+msgid "moderation.timeout_detail"
+msgstr "Je kunt geen openbare kamers betreden of aanmaken tot de time-out voorbij is. Privékamers zijn niet betroffen."
+
+msgid "moderation.ban_detail"
+msgstr "Je kunt geen openbare kamers betreden of aanmaken. Privékamers zijn niet betroffen."
+
+msgid "moderation.ends"
+msgstr "Eindigt"
+
+msgid "moderation.ends_detail"
+msgstr "In de tijd van je PC."
+
+msgid "moderation.never_ends"
+msgstr "Niet ingesteld om te eindigen"
+
+msgid "moderation.appeal"
+msgstr "Denk je dat dit fout is?"
+
+msgid "moderation.appeal_detail"
+msgstr "Vraag een moderator op de Discord-server van Ember de zaak te beoordelen."
+
+msgid "moderation.acknowledge"
+msgstr "Ik begrijp het"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Erken de waarschuwing en ga verder naar de kamer."
+
+msgid "moderation.later_detail"
+msgstr "Ga weg zonder te erkennen. Openbare kamers blijven gesloten tot je het doet."
+
+msgid "moderation.back_detail"
+msgstr "Terug naar openbare kamers."
+
+msgid "moderation.reading"
+msgstr "Je status wordt gecontroleerd..."
+
+msgid "moderation.saving"
+msgstr "Opslaan..."
+
+msgid "public.failure.conduct_required"
+msgstr "Accepteer eerst de gedragscode in Openbare kamers."
+
+msgid "public.failure.warning_pending"
+msgstr "Een waarschuwing van een moderator wacht op je. Open Openbare kamers om het te lezen."
+
+msgid "public.failure.sanctioned"
+msgstr "Een zaak van een moderator houdt je buiten openbare kamers. Open Openbare kamers om te zien waarom."
+
+msgid "public.failure.discord_required"
+msgstr "Openbare kamers vereisen een gekoppeld Discord-account. Discord koppelen in Instellingen > Online > Discord eerst."
+
+msgid "public.failure.discord_too_new"
+msgstr "Je Discord-account is te nieuw voor openbare kamers. Probeer het over een paar dagen opnieuw."
+
+msgid "public.failure.steam_required"
+msgstr "Openbare kamers vereisen je Steam-account. Start het spel via Steam."
+
+msgid "public.failure.account_required"
+msgstr "Openbare kamers vereisen je Steam-account of een gekoppeld Discord-account. Start het spel via Steam, of koppel Discord in Instellingen > Online > Discord."
+
+msgid "public.failure.name_refused"
+msgstr "Die kamernaam is niet toegestaan. Kies een andere."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Deze kamerdienst ondersteunt nog geen moderatie."
+
+msgid "report.action"
+msgstr "Melden"
+
+msgid "report.action_detail"
+msgstr "Laat de moderatoren van Ember weten wat deze speler deed. De melding toont je naam niet."
+
+msgid "report.title"
+msgstr "{0} melden"
+
+msgid "report.reason.hate"
+msgstr "Haatspraak"
+
+msgid "report.reason.harassment"
+msgstr "Pesten"
+
+msgid "report.reason.name"
+msgstr "Aanstootgevende naam"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Valsspelen"
+
+msgid "report.reason.other"
+msgstr "Iets anders"
+
+msgid "report.reason_detail"
+msgstr "Je wordt nog een keer gevraagd voordat de melding wordt verstuurd."
+
+msgid "report.confirm.hate"
+msgstr "{0} melden voor haatspraak?"
+
+msgid "report.confirm.harassment"
+msgstr "{0} melden voor pesten?"
+
+msgid "report.confirm.name"
+msgstr "{0} melden voor een aanstootgevende naam?"
+
+msgid "report.confirm.spam"
+msgstr "{0} melden voor spam?"
+
+msgid "report.confirm.cheating"
+msgstr "{0} melden voor valsspelen?"
+
+msgid "report.confirm.other"
+msgstr "{0} melden om een andere reden?"
+
+msgid "report.back_detail"
+msgstr "Terug naar de pagina van de speler zonder te melden."
+
+msgid "report.sending"
+msgstr "Melding wordt verstuurd..."
+
+msgid "report.sent"
+msgstr "Gemeld. De moderatoren van Ember kijken ernaar."
+
+msgid "report.already"
+msgstr "Al gemeld."
+
+msgid "report.not_together"
+msgstr "Je kunt een speler melden met wie je in de afgelopen twee uur in een openbare kamer zat."
+
+msgid "report.limited"
+msgstr "Je hebt vandaag het maximale aantal meldingen verstuurd."
+
+msgid "report.failed"
+msgstr "De melding kon niet worden verstuurd. Probeer het later opnieuw."

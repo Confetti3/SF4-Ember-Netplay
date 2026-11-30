@@ -1,7 +1,8 @@
 // Rankings from Online play: the standing read on opening, the listing sent
 // once when the board lists the player otherwise, taking part or not behind a
 // confirmation and the once-a-day wait, Connect Discord for a player without
-// an account, a service without rankings, and the board by class.
+// an account, a service without rankings, the board by class, and the points
+// board by fighter with the rating read after the standing.
 #include "public_rooms_journey_support.hxx"
 #include <imgui_internal.h>
 #include "../ui/SignInSites.hxx"
@@ -42,6 +43,13 @@ void AnswerChoice(Journey& j, const Standing& after, const char* failure = "", b
  if (!*failure) { status.standing.value = after; status.standing.installedMs = status.nowMs; ++status.standing.revision; }
  status.chose = sent.back()->request; status.choosing = 0; status.choiceFailure = failure;
  if (frame) j.h.Frame(0, 2);
+}
+
+// The newest profile the shell asked for, null when none.
+const commands::ProfileOpen* LastOpened(const Journey& j) {
+ const commands::ProfileOpen* opened = nullptr;
+ for (const auto& a : j.h.actions) if (const auto* open = As<commands::ProfileOpen>(a)) opened = open;
+ return opened;
 }
 
 // One frame with Ember hidden.
@@ -222,27 +230,118 @@ void BoardJourney() {
  board->push_back({{"Player 3", CountryCode()}, 3, false});
  auto& status = j.h.view.rankings;
  status.board.value = board; status.board.loaded = true; ++status.board.finished; j.h.Frame(0, 2);
- std::vector<std::string> ids;
+ const auto& nav = j.h.shell.Navigation();
+ // The classes stand down the side, highest first, and the board opens on yours with its players beside it.
+ std::vector<std::string> ids, expected{"rkb-you"};
  for (const auto& row : j.rows) ids.push_back(row.id);
- Check(ids == std::vector<std::string>{"rkb-you", "rkb-class:7", "rkb-p:0", "rkb-p:1", "rkb-class:3", "rkb-p:2"}, "The board is not grouped by class");
- Check(j.row("rkb-class:7")->value == "2" && j.row("rkb-p:1")->valueHighlighted, "Counts or your own row are wrong");
- Check(j.row("rkb-p:0")->left == "rkb-class:7" && j.row("rkb-p:0")->right == "rkb-class:3" && j.row("rkb-class:7")->left == "rkb-you",
-  "Left and Right do not move between classes");
- // A on a player opens their profile by the name and flag the board lists them under, shown in their class; Back returns to the board.
- Check(!j.row("rkb-p:0")->info && j.row("rkb-p:0")->hint == loc::T("room.member_card") && j.row("rkb-you")->info, "A board's player is not a row that opens a card");
- j.h.Choose("rkb-p:0");
- Check(j.h.shell.Navigation().Screen() == "player-card", "A on a ranked player did not open their profile");
- j.h.Frame(0, 2);
- const commands::ProfileOpen* opened = nullptr;
- for (const auto& a : j.h.actions) if (const auto* open = As<commands::ProfileOpen>(a)) opened = open;
- Check(opened && opened->key == netplay::profiles::Key::OfName("Player 2", CountryCode::Parsed("JP")) && opened->known.badge == SkillBadge::OfClass(7, true), "A ranked player was not asked for by name and flag with their class");
+ for (int band = SkillBadge::Classes; band >= 1; --band) expected.push_back("rkb-c:" + std::to_string(band));
+ expected.insert(expected.end(), {"rkb-p:0", "rkb-p:1"});
+ Check(ids == expected, "The board is not its classes, highest first, then the players of the class on show");
+ Check(nav.Focus() == "rkb-c:7" && j.row("rkb-c:3")->enabled && !j.row("rkb-c:9")->enabled, "The board did not open on your class, or a class without players can be chosen");
+ Check(j.row("rkb-p:1")->valueHighlighted && !j.row("rkb-p:0")->valueHighlighted, "Your own row is not marked");
+ // A on a class goes into its players at your own; Back returns to the class, not off the board.
+ j.h.Choose("rkb-c:7");
+ Check(nav.Focus() == "rkb-p:1", "A on your class did not go to your own row");
  j.h.Press(MenuInput::Back);
- Check(j.h.shell.Navigation().Screen() == "rankings-board", "Back from a ranked player's profile did not return to the board");
+ Check(nav.Screen() == "rankings-board" && nav.Focus() == "rkb-c:7", "Back from a class's players did not return to the class");
+ // Another class on the side shows its own players.
+ j.h.Choose("rkb-c:3");
+ Check(nav.Focus() == "rkb-p:2" && j.row("rkb-p:2") && !j.row("rkb-p:0"), "A on another class did not show its players");
+ // A on a player opens their profile by the name and flag the board lists them under, shown in their class; Back returns to the board.
+ Check(!j.row("rkb-p:2")->info && j.row("rkb-p:2")->hint == loc::T("room.member_card") && j.row("rkb-you")->info, "A board's player is not a row that opens a card");
+ j.h.Choose("rkb-p:2");
+ Check(nav.Screen() == "player-card", "A on a ranked player did not open their profile");
+ j.h.Frame(0, 2);
+ const commands::ProfileOpen* opened = LastOpened(j);
+ Check(opened && opened->key == netplay::profiles::Key::OfName("Player 3", CountryCode()) && opened->known.badge == SkillBadge::OfClass(3, true), "A ranked player was not asked for by name and flag with their class");
+ j.h.Press(MenuInput::Back);
+ Check(nav.Screen() == "rankings-board", "Back from a ranked player's profile did not return to the board");
  // Back on Rankings, nothing is read again; Options on the board reads the board.
  j.h.Press(MenuInput::Options);
  Check(Sent(j, Op::RankingBoard).size() == 2, "Options did not read the board again");
  j.h.Press(MenuInput::Back);
- Check(j.h.shell.Navigation().Screen() == "rankings" && Sent(j, Op::RankingStanding).size() == 1, "Coming back from the board read the standing again");
+ j.h.Press(MenuInput::Back);
+ Check(nav.Screen() == "rankings" && Sent(j, Op::RankingStanding).size() == 1, "Coming back from the board read the standing again");
+}
+
+netplay::rankings::PointsLine PointsLineOf(std::uint32_t place, const char* name, const char* country, std::uint8_t band, std::uint64_t points, const char* card) {
+ netplay::rankings::PointsLine line;
+ line.place = place; line.listing = {name, CountryCode::Parsed(country)}; line.band = band; line.points = points; line.card = card;
+ return line;
+}
+
+// The rating read after every standing read, and its row once it has loaded; then the points board: a fighter
+// reads their board, a board asked for before is not shown, a failed read is tried again, Back from a line
+// returns to its fighter, and a line opens its player by card token, or by name and flag without one.
+void PointsJourney() {
+ Journey j; Open(j);
+ AnswerStanding(j, Ranked(7, true, true));
+ Check(Sent(j, Op::RankingStanding).size() == 1 && Sent(j, Op::RankingRating).size() == 1, "Opening Rankings did not read the standing and the rating once each");
+ Check(!j.row("rk-rating"), "The rating row showed before the rating loaded");
+ // Options reads the standing again; the rating waits for that read's answer.
+ j.h.Press(MenuInput::Options);
+ Check(Sent(j, Op::RankingStanding).size() == 2 && Sent(j, Op::RankingRating).size() == 1, "Options did not read the standing alone first");
+ auto& status = j.h.view.rankings;
+ status.standing.loading = true; j.h.Frame(0, 3);
+ Check(Sent(j, Op::RankingRating).size() == 1, "The rating was read while the standing read was still out");
+ AnswerStanding(j, Ranked(7, true, true));
+ Check(Sent(j, Op::RankingRating).size() == 2, "The rating was not read after the standing read answered");
+ netplay::rankings::OwnRating rating;
+ rating.takesPart = rating.settled = true; rating.rating = 1612; rating.deviation = 74; rating.band = 7;
+ status.rating.value.rating = rating; status.rating.loaded = true; ++status.rating.finished; ++status.rating.revision; j.h.Frame(0, 2);
+ Check(j.row("rk-rating") && j.row("rk-rating")->value == loc::Tf("rankings.rating_value", std::string("1612"), std::string("74")),
+  "The rating row did not show the rating once it loaded");
+ // Points opens on every fighter's board and reads it.
+ j.h.Choose("rk-points");
+ const auto& nav = j.h.shell.Navigation();
+ auto points = Sent(j, Op::PointsBoard);
+ Check(nav.Screen() == "rankings-points" && points.size() == 1 && points[0]->fighter == -1 && points[0]->bridgeId == "brg_1",
+  "Points did not open and read every fighter's board");
+ Check(nav.Focus() == "rkp-all" && j.row("rkp-loading"), "Points did not open on every fighter, loading");
+ // A on a fighter reads their board.
+ const int fighter = sf4e::selection::RosterDisplayOrder[0];
+ const std::string fighterRow = "rkp-f:" + std::to_string(fighter);
+ j.h.Choose(fighterRow.c_str());
+ points = Sent(j, Op::PointsBoard);
+ Check(points.size() == 2 && points[1]->fighter == fighter, "A on a fighter did not read their board");
+ // Every fighter's board, asked for first, arrives after the fighter was chosen: it is not theirs.
+ auto all = std::make_shared<netplay::rankings::PointsBoard>();
+ all->fighter = -1; all->total = 1; all->lines.push_back(PointsLineOf(1, "Player 4", "DE", 3, 4000, ""));
+ status.points.value = all; status.points.loaded = true; ++status.points.finished; ++status.points.revision; j.h.Frame(0, 2);
+ Check(j.row("rkp-loading") && !j.row("rkp-p:0"), "A board asked for before the fighter was chosen was shown as theirs");
+ // Their read fails: the row tries it again.
+ status.points.error = "bridge_unreachable"; ++status.points.finished; j.h.Frame(0, 2);
+ Check(j.row("rkp-error") && !j.row("rkp-loading"), "A failed points read did not offer to try again");
+ j.h.Choose("rkp-error");
+ points = Sent(j, Op::PointsBoard);
+ Check(points.size() == 3 && points[2]->fighter == fighter, "Try again did not read the fighter's board again");
+ auto board = std::make_shared<netplay::rankings::PointsBoard>();
+ board->fighter = fighter; board->total = 2;
+ board->lines.push_back(PointsLineOf(1, "Player 2", "JP", 7, 1200, "c1.cGxheWVyMg"));
+ board->lines.push_back(PointsLineOf(2, "Player 3", "FR", 0, 900, ""));
+ status.points.error.clear(); status.points.value = board; ++status.points.finished; ++status.points.revision; j.h.Frame(0, 2);
+ Check(j.row("rkp-p:0") && j.row("rkp-p:1") && !j.row("rkp-error") && !j.row("rkp-loading"), "The fighter's board was not shown once it arrived");
+ // Back from a line returns to its fighter, not off the board.
+ j.h.FocusOn("rkp-p:1");
+ j.h.Press(MenuInput::Back);
+ Check(nav.Screen() == "rankings-points" && nav.Focus() == fighterRow, "Back from a points line did not return to its fighter");
+ // A on a line with a card opens the player by it, with the name, flag and class the line shows; Back returns
+ // to the board, which reads nothing again.
+ j.h.Choose("rkp-p:0");
+ Check(nav.Screen() == "player-card", "A on a points line did not open the player");
+ j.h.Frame(0, 2);
+ const commands::ProfileOpen* opened = LastOpened(j);
+ Check(opened && opened->key == netplay::profiles::Key::OfCard("c1.cGxheWVyMg") && opened->known.name == "Player 2" &&
+  opened->known.country == CountryCode::Parsed("JP") && opened->known.badge == SkillBadge::OfClass(7, true), "A points line with a card was not opened by it");
+ j.h.Press(MenuInput::Back);
+ Check(nav.Screen() == "rankings-points" && Sent(j, Op::PointsBoard).size() == 3, "Back from the player did not return to the board, or read it again");
+ // A line without a card opens the player by name and flag.
+ j.h.Choose("rkp-p:1");
+ Check(nav.Screen() == "player-card", "A on a points line without a card did not open the player");
+ j.h.Frame(0, 2);
+ opened = LastOpened(j);
+ Check(opened && opened->key == netplay::profiles::Key::OfName("Player 3", CountryCode::Parsed("FR")) && !opened->known.badge.Present(),
+  "A points line without a card was not opened by name and flag");
 }
 }
 
@@ -271,7 +370,7 @@ void ProfileReadJourney() {
 int main() {
  try {
   ProfileReadJourney();
-  StandingJourney(); ChoiceJourney(); DeveloperJourney(); LeaveDuringChoiceJourney(); FreshnessJourney(); HiddenDuringChoiceJourney(); NoAccountJourney(); UnavailableJourney(); BoardJourney();
+  StandingJourney(); ChoiceJourney(); DeveloperJourney(); LeaveDuringChoiceJourney(); FreshnessJourney(); HiddenDuringChoiceJourney(); NoAccountJourney(); UnavailableJourney(); BoardJourney(); PointsJourney();
   std::cout << "Rankings journeys passed.\n";
   return 0;
  } catch (const std::exception& e) { std::cerr << e.what() << "\n"; return 1; }

@@ -64,6 +64,11 @@ pub async fn capabilities(State(state): State<AppState>) -> Response {
         features.push(ember_protocol::levels::POINTS_FEATURE.into());
         features.push(ember_protocol::levels::CLASS_BONUS_FEATURE.into());
         features.push(ember_protocol::levels::PROFILES_FEATURE.into());
+        features.push(ember_protocol::moderation::FEATURE.into());
+        features.push(ember_protocol::moderation_people::FEATURE.into());
+    }
+    if crate::steam::offered(&state) {
+        features.push(ember_protocol::steam::FEATURE.into());
     }
     if crate::friends::offered(&state) {
         features.push(ember_protocol::friends::FRIENDS_FEATURE.into());

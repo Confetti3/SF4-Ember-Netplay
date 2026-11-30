@@ -16,7 +16,7 @@ using nlohmann::json;
 
 static void TestUncommittedKicksStayOutOfTheModerationView() {
 	auto* transport = new MockTransport();
-	SessionServer server("moderation", "build", true, 3, {0, 99}, std::unique_ptr<session::ServerTransport>(transport));
+	SessionServer server("moderation", "build", std::unique_ptr<session::ServerTransport>(transport));
 	std::array<std::uint8_t, 16> roomId = {};
 	roomId[0] = 53;
 	server.EnableMatchAuthorization(roomId, [](session::Connection connection) {
@@ -90,7 +90,7 @@ static void TestUncommittedKicksStayOutOfTheModerationView() {
 static void TestOnlyACleanLastLeaveEndsTheRoom() {
 	struct Room {
 		MockTransport* transport = new MockTransport();
-		SessionServer server{"leave", "build", true, 3, {0, 99}, std::unique_ptr<session::ServerTransport>(transport)};
+		SessionServer server{"leave", "build", std::unique_ptr<session::ServerTransport>(transport)};
 		std::uint64_t request = 1, revision = 0, actionId = 0;
 		const std::uint64_t term = 5;
 		explicit Room(bool serverOwned) {
@@ -370,7 +370,7 @@ static void TestDetailsOfSnapshot() {
 // own into the join request gets nothing for them.
 static void TestAdmissionCarriesTheClassAndCard() {
 	auto* transport = new MockTransport();
-	SessionServer server("classes", "build", true, 3, {0, 99}, std::unique_ptr<session::ServerTransport>(transport));
+	SessionServer server("classes", "build", std::unique_ptr<session::ServerTransport>(transport));
 	CHECK(server.EnableServerOwnedRooms("Classes", 8, 61));
 	std::uint64_t request = 1, revision = 0;
 	constexpr std::uint64_t term = 5;
@@ -434,10 +434,76 @@ static void TestAdmissionCarriesTheClassAndCard() {
 	}
 }
 
+// A silenced account says nothing in a server-owned room: the embedding
+// process names the accounts, the server refuses their chat and their typing
+// with the reason their client explains, and everyone else is heard. The set
+// is replaced whole, so an account left out of the next one speaks again.
+static void TestSilencedAccountsSayNothing() {
+	auto* transport = new MockTransport();
+	SessionServer server("silenced", "build", std::unique_ptr<session::ServerTransport>(transport));
+	CHECK(server.EnableServerOwnedRooms("Silenced", 8, 67));
+	const auto admit = [&](session::Connection connection, const std::string& account) {
+		protocol::SessionJoinRequest join;
+		join.username = "Member-" + std::to_string(connection); join.sidecarHash = "build"; join.port = 30000;
+		join.customRooms = true; join.roomProtocol = room::ProtocolVersion;
+		protocol::SessionHelloMsg hello; hello.admission = json(join);
+		server.SetConnectionAdmission(connection, {account});
+		transport->Push(connection, json(hello));
+		CHECK(server.Step() == 0 && server.roomMembers.count(connection) == 1);
+	};
+	std::uint64_t actionId = 0, now = 10000;
+	// What the server answered `by` doing `kind`; each a few seconds after the last, clear of the chat rate.
+	const auto answer = [&](session::Connection by, room::ActionKind kind) {
+		server.AdvanceCustomRoom(now += 3000);
+		const auto snapshot = *server.RoomSnapshot();
+		protocol::RoomActionMessage message;
+		message.action.kind = kind; message.action.roomEpoch = snapshot.roomEpoch; message.action.revision = snapshot.revision;
+		message.action.actionId = ++actionId;
+		if (kind == room::ActionKind::Chat) message.action.text = "hello";
+		if (kind == room::ActionKind::Typing) message.action.typing = true;
+		transport->outgoing.clear();
+		transport->Push(by, json(message));
+		CHECK(server.Step() == 0);
+		for (const auto& sent : transport->outgoing)
+			if (sent.first == by && sent.second.at("type") == "room_result")
+				return sent.second.get<protocol::RoomResultMessage>();
+		CHECK(false);
+		return protocol::RoomResultMessage();
+	};
+	const auto lines = [&]() { return server.RoomSnapshot()->chat.size(); };
+	admit(1, "ember-host");
+	admit(2, "ember-loud");
+	CHECK(answer(2, room::ActionKind::Chat).result.accepted && lines() == 1);
+
+	server.SetSilencedAccounts({"ember-loud", "ember-elsewhere"});
+	const auto refused = answer(2, room::ActionKind::Chat);
+	CHECK(!refused.result.accepted && refused.result.reason == room::RejectReason::Silenced);
+	// The answer names the action and carries the room as it is, so the client settles it like any refusal.
+	CHECK(refused.actionId == actionId && refused.result.snapshot.chat.size() == 1 && lines() == 1);
+	const auto typing = answer(2, room::ActionKind::Typing);
+	CHECK(!typing.result.accepted && typing.result.reason == room::RejectReason::Silenced);
+	// Nothing else of theirs is refused, and nobody else is silenced.
+	CHECK(answer(2, room::ActionKind::Queue).result.accepted);
+	CHECK(answer(1, room::ActionKind::Chat).result.accepted && lines() == 2);
+	CHECK(answer(1, room::ActionKind::Typing).result.accepted);
+
+	// A new connection of the same account is as silenced as the old one.
+	admit(3, "ember-quiet");
+	server.SetSilencedAccounts({"ember-quiet"});
+	CHECK(answer(3, room::ActionKind::Chat).result.reason == room::RejectReason::Silenced);
+	CHECK(answer(2, room::ActionKind::Chat).result.accepted && lines() == 3);
+	server.SetSilencedAccounts({});
+	CHECK(answer(3, room::ActionKind::Chat).result.accepted && lines() == 4);
+	// The reason travels: it is the wire's last.
+	CHECK(json(refused.result).get<room::Result>().reason == room::RejectReason::Silenced);
+	CHECK(room::LastRejectReason == room::RejectReason::Silenced);
+	CHECK(room::IsSpeech(room::ActionKind::Chat) && room::IsSpeech(room::ActionKind::Typing) && !room::IsSpeech(room::ActionKind::Rename));
+}
+
 // The room host opens a public room with the public rules, and the list's
 // card reads them from table 0.
 static void TestPublicRoomListsFirstToTwo() {
-	SessionServer server("public", "build", true, 3, {0, 99}, std::unique_ptr<session::ServerTransport>(new MockTransport()));
+	SessionServer server("public", "build", std::unique_ptr<session::ServerTransport>(new MockTransport()));
 	CHECK(server.EnableServerOwnedRooms("Public", 8, 71, room::PublicRoomRules()));
 	const auto details = roomhost::DetailsOf(*server.RoomSnapshot());
 	CHECK(details.setFormat == 2 && details.rotation == 0);
@@ -454,6 +520,7 @@ int main() {
 	TestDetailsOfSnapshot();
 	TestPublicRoomListsFirstToTwo();
 	TestAdmissionCarriesTheClassAndCard();
+	TestSilencedAccountsSayNothing();
 	std::puts("SessionServerModeration test passed");
 	return 0;
 }

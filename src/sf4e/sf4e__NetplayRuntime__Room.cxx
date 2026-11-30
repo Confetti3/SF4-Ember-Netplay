@@ -4,7 +4,6 @@
 #include "../platform/ReplayPath.hxx"
 #include "../platform/Utf8.hxx"
 #include "sf4e__GameEvents.hxx"
-#include "sf4e__MenuMusic.hxx"
 #include "sf4e__GameThemes.hxx"
 #include "sf4e__ReplayStore.hxx"
 #include "sf4e__Steam.hxx"
@@ -25,11 +24,11 @@ std::string CurrentProbePeer(std::uint64_t& revision, int* tableIndex=nullptr) {
     if (local==snapshot.members.end() || local->table<0 || local->table>=room::TableCount || local->seat<0 || local->seat>1) return {};
     const auto& table=snapshot.tables[local->table];
     const auto opponent=local->seat==0 ? table.p2 : table.p1;
-    const auto peer=UserApp::server->roomPeerIdentities.find(opponent);
-    if (peer==UserApp::server->roomPeerIdentities.end()) return {};
+    auto peer=UserApp::server->PeerIdentity(opponent);
+    if (peer.empty()) return {};
     revision=table.revision;
     if (tableIndex) *tableIndex=local->table;
-    return peer->second;
+    return peer;
 }
 
 // A command is dispatched fresh from the interface, retried from its parked
@@ -190,6 +189,9 @@ static DispatchOutcome Handle(commands::RoomSettings& command, bool, Attempt) {
 	if (!Current(command.generation)) return DispatchOutcome::Dropped;
     SaveRoomSettings(command.preferences); return DispatchOutcome::Dropped;
 }
+static DispatchOutcome Handle(commands::Music& command, bool, Attempt) {
+	HandleMusicRequest(command.music); return DispatchOutcome::Dropped;
+}
 static DispatchOutcome Handle(commands::Input& command, bool, Attempt) {
 	if (!Current(command.generation)) return DispatchOutcome::Dropped;
     if (command.inputAction == input::Action::BeginCapture || command.inputAction == input::Action::UseKeyboard) runtime->setupAdoption.reset();
@@ -342,8 +344,8 @@ static void BeginOpening(const room::Charter& charter, JoinKind join) {
 static void ArmCreatedRules(const netplay::TableSetup* rules, const room::Charter& charter) {
 	if (!rules) { runtime->createdRules.Cancel("other_room"); return; }
 	runtime->createdRules.Start(*rules, GetTickCount64(), charter);
-	spdlog::info("Room: created room tables armed format={} rotation={} type={} wired_only={} named={}",
-		static_cast<int>(rules->rules[0].format), static_cast<int>(rules->rules[0].rotation), static_cast<int>(charter.type), charter.wiredOnly,
+	spdlog::info("Room: created room tables armed format={} rotation={} type={} wired_only={} max_ping_ms={} named={}",
+		static_cast<int>(rules->rules[0].format), static_cast<int>(rules->rules[0].rotation), static_cast<int>(charter.type), charter.wiredOnly, charter.maxPingMs,
 		std::count_if(rules->names.begin(), rules->names.end(), [](const std::string& name) { return !name.empty(); }));
 }
 static DispatchOutcome Handle(commands::HostRoom& command, bool helperReady, Attempt attempt) {
@@ -387,12 +389,13 @@ static DispatchOutcome Handle(commands::LeaveRoom& command, bool, Attempt attemp
 	}
 	const auto decision = Decide(netplay::CommandKind::LeaveRoom, command.generation);
 	if (!decision.accepted) return Refused(decision);
+	spdlog::info("Room: leave asked cause={}", commands::CloseCauseName(command.cause));
 	if (command.discordRevision) runtime->discordInvite.LeaveQueued();
-	if (IsRuntimeRecoveryEnabled() && runtime->attached && UserApp::netplay &&
+	if (runtime->attached && UserApp::netplay &&
 		UserApp::netplay->client.GetRoomSnapshot().localMember) {
 		runtime->leave.leaveRequested = true;
 		CancelLocalMatch(GgpoEnd::Retire("leave_room"));
-	} else CloseRoom();
+	} else CloseRoom(command.cause);
 	return DispatchOutcome::Dispatched;
 }
 static DispatchOutcome Handle(commands::ReplaceRoom& command, bool, Attempt) {
@@ -424,7 +427,6 @@ static DispatchOutcome Handle(commands::SavePreferences& command, bool, Attempt)
 	if (OverlayPrefs::SavePlayerPreferences(command.preferences)) {
 		runtime->EditPreferences() = command.preferences;
 		Gamepads::SetLayouts(runtime->preferences.buttonLayouts);
-		MenuMusic::Use(runtime->preferences.endlessLobbyMusic);
 		GameThemes::Use(runtime->preferences.gameThemes);
 		runtime->displayName = command.preferences.displayName;
 		runtime->error.clear();
@@ -732,10 +734,9 @@ static void TakeFinishedGame() {
 // one that ends without a recommendation is asked for once more.
 void TickAutoDelay(bool helperReady) {
     std::uint64_t revision=0; int tableIndex=-1;
-    // A room without coordination cannot reserve a check, so Auto readies at
-    // once with two frames there.
-    const bool coordinated=runtime->room && runtime->room->Coordination().active;
-    const auto peer=coordinated ? CurrentProbePeer(revision,&tableIndex) : std::string();
+    // Before the first room opens there is no table to check.
+    const bool opened=runtime->room && runtime->room->Epoch();
+    const auto peer=opened ? CurrentProbePeer(revision,&tableIndex) : std::string();
     const auto now=GetTickCount64();
     auto& check=runtime->autoDelayCheck;
     TakeFinishedGame();

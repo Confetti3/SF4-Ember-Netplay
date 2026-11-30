@@ -4,7 +4,8 @@
 // wanted after a stop; a changed value alone; the place in the list only when
 // wanted; a dialog's question before its button, and a notice that opened by
 // itself announced with a chime and read whole on the accessibility button;
-// each part apart, and a new screen's rows to prepare.
+// each part apart, and a new screen's rows to prepare; a page's own words
+// read before its focused row's.
 #include "../ui/MenuSpeech.hxx"
 #include "../common/Localization.hxx"
 #include "test_support.hxx"
@@ -123,5 +124,22 @@ int main() {
     speech.remind = netplay::SpeechPreferences::Always;
     frame.focus = &rows[2];
     CHECK(learning.Update(frame, 45, speech).Text() == "Installed version, RT for more");
+
+    // A page with words beside its rows (a moderation notice): they are prepared when its screen opens, read
+    // before the focused row's own description, and a row with none still says there is more to hear.
+    const std::vector<std::string> page{"You are muted", "You cannot chat or create rooms."};
+    std::vector<MenuEntry> actions{{"understand", "I understand", ""}, {"back", "Back", "Return to public rooms."}};
+    speech = {};
+    speech.remind = netplay::SpeechPreferences::Never;
+    MenuNarrator reader;
+    SpokenFrame notice{"Moderation", &actions[0], 0, 2};
+    notice.entries = &actions; notice.page = &page;
+    said = reader.Update(notice, 50, speech);
+    CHECK(said.parts == std::vector<std::string>({"Moderation", "I understand"}) && said.tick);
+    CHECK(said.render == std::vector<std::string>({"I understand", "Back", "You are muted", "You cannot chat or create rooms."}));
+    CHECK(reader.Update(notice, 51, speech, true).parts == page);
+    notice.focus = &actions[1]; notice.index = 1;
+    reader.Update(notice, 52, speech);
+    CHECK(reader.Update(notice, 53, speech, true).parts == std::vector<std::string>({"You are muted", "You cannot chat or create rooms.", "Return to public rooms."}));
     return 0;
 }

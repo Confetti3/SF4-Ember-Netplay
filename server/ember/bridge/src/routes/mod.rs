@@ -14,11 +14,14 @@ pub mod links;
 pub mod lobbies;
 pub mod lookup;
 pub mod matches;
+pub mod moderation;
+pub mod moderation_people;
 pub mod organizer;
 pub mod play;
 pub mod policy;
 pub mod profiles;
 pub mod ranking;
+pub mod reason;
 pub mod records;
 pub mod replays;
 pub mod reports;
@@ -26,6 +29,7 @@ pub mod rooms;
 pub mod sessions;
 pub mod sign_in;
 pub mod sign_ups;
+pub mod steam;
 pub mod tournaments;
 pub mod webhooks;
 pub mod website;
@@ -135,12 +139,63 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/rooms/{room_id}/close", post(rooms::close))
         .route("/v1/rooms/{room_id}/tickets", post(rooms::ticket))
         .route(
+            ember_protocol::moderation::STANDING_PATH,
+            get(moderation::standing),
+        )
+        .route(
+            ember_protocol::moderation::CONDUCT_PATH,
+            post(moderation::accept_conduct),
+        )
+        .route(
+            "/v1/moderation/cases/{case}/acknowledge",
+            post(moderation::acknowledge),
+        )
+        .route(
+            ember_protocol::moderation::CASES_PATH,
+            post(moderation::open_case),
+        )
+        .route(
+            "/v1/moderation/cases/{case}/lift",
+            post(moderation::lift_case),
+        )
+        .route(
+            ember_protocol::moderation::ROOMS_PATH,
+            get(moderation::list_rooms),
+        )
+        .route(
+            "/v1/moderation/rooms/{room_id}/close",
+            post(moderation::close_room),
+        )
+        .route("/v1/moderation/players/{ember_id}", get(moderation::player))
+        .route(ember_protocol::moderation::LOG_PATH, get(moderation::log))
+        .route(
+            ember_protocol::moderation_people::PLAYERS_PATH,
+            get(moderation_people::players),
+        )
+        .route(
+            "/v1/moderation/rooms/{room_id}/players",
+            get(moderation_people::admitted),
+        )
+        .route(
+            ember_protocol::moderation_people::REPORTS_PATH,
+            get(moderation_people::queue).post(moderation_people::report),
+        )
+        .route(
+            ember_protocol::moderation_people::DISMISS_PATH,
+            post(moderation_people::dismiss),
+        )
+        .route(ember_protocol::steam::PROOF_PATH, post(steam::prove))
+        .route(
             ember_protocol::skill::STANDING_PATH,
             get(ranking::standing).put(ranking::choose),
         )
         .route(ember_protocol::skill::BOARD_PATH, get(ranking::board))
+        .route(ember_protocol::skill::RATING_PATH, get(ranking::rating))
         .route("/v1/ranking/board/public", get(ranking::public_board))
-        .route("/v1/points/board/public", get(boards::public_board))
+        .route(
+            ember_protocol::levels::POINTS_BOARD_PATH,
+            get(boards::public_board),
+        )
         .route(ember_protocol::levels::POINTS_PATH, get(levels::own))
         .route(ember_protocol::levels::LOOKUP_PATH, post(levels::lookup))
         .route(ember_protocol::levels::CARDS_ME_PATH, put(profiles::save))
@@ -197,6 +252,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/v1/desk/brackets", get(organizer::brackets))
         .route("/desk", get(desk_pages::page))
+        .route("/mod", get(desk_pages::moderation))
         .route("/desk/{file}", get(desk_pages::file))
         .route("/t/{id}", get(desk_pages::public))
         .route("/v1/events", get(events::list))
@@ -335,7 +391,7 @@ pub async fn maintenance_once(state: &AppState) {
                 params![cutoff],
             )?;
             crate::archive::sets::backfill(tx, &ctx)?;
-            crate::archive::duplicates::fold_kept_before(tx)?;
+            crate::archive::duplicates::fold_kept_before(tx, now)?;
             replays::prune(tx, &ctx)?;
             crate::friends::store::sweep(tx, now)?;
             Ok(())

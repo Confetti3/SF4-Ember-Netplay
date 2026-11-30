@@ -1,4 +1,5 @@
 #include "sf4e__CustomContent.hxx"
+#include "sf4e__Music.hxx"
 #include "../common/EnvFlag.hxx"
 #include "../common/StageCatalog.hxx"
 #include "../platform/CustomContentFiles.hxx"
@@ -57,8 +58,9 @@ std::once_flag scanned;
 
 // The stage loader's own calls of the stage code lookup (Steam 1.05: Stage::Loader::Load RVA 0x1f0f80 builds
 // STG_<code>.emz/.tex.emz, the step after it RVA 0x1f0d10 runs <code>_SetupObj.lua, _SetupParam.lua, _CUBE.emb),
-// and the stage music's (RVA 0x1efd20 builds battle/sound/bgm/BGM_<code>.csb; the call returns to RVA 0x1efdb2)
-// when the custom stage has music of its own. Everything else keeps the fallback stage's code.
+// and the stage music's (RVA 0x1efd20 builds battle/sound/bgm/BGM_<code>.csb; the call returns to RVA 0x1efdb2),
+// whose code the music player chooses (Music::BattleBankCode) from the custom stage's own when it has music of its
+// own. Everything else keeps the fallback stage's code.
 using StageCode = const char* (__cdecl*)(int);
 StageCode stageCode = nullptr;
 std::uintptr_t loaderBegin = 0, loaderEnd = 0, musicCaller = 0;
@@ -69,8 +71,9 @@ std::wstring battleFolder;   // patch_ae2_tu3\battle\ beside the game
 
 const char* __cdecl LoaderStageCode(int stageId) {
     const auto caller = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
-    if (customCode[0] && stageId == customNative &&
-        ((caller >= loaderBegin && caller < loaderEnd) || (customMusic && caller == musicCaller))) return customCode;
+    const bool custom = customCode[0] && stageId == customNative;
+    if (caller == musicCaller) return Music::BattleBankCode(stageId, custom && customMusic, custom && customMusic ? customCode : stageCode(stageId));
+    if (custom && caller >= loaderBegin && caller < loaderEnd) return customCode;
     return stageCode(stageId);
 }
 

@@ -1,8 +1,11 @@
 #include "NameMarks.hxx"
 #include "CountryFlag.hxx"
 #include "GameMenu.hxx"
+#include "LineIcons.hxx"
+#include "NameLine.hxx"
 #include "SelectionArt.hxx"
 #include "Theme.hxx"
+#include "V2.hxx"
 #include "../common/Localization.hxx"
 #include <imgui_internal.h>
 #include <algorithm>
@@ -110,6 +113,12 @@ std::string ClassName(std::uint8_t band) {
     return shown.letters ? shown.letters : loc::T(band == SkillBadge::Classes ? "class.grand_master" : "class.master");
 }
 
+std::string ClassShort(std::uint8_t band) {
+    if (band == SkillBadge::Classes) return "GM";
+    if (band == SkillBadge::Classes - 1) return "M";
+    return ClassName(band);
+}
+
 float NameMarksWidth(const NameMarks& marks, float fontSize) {
     auto* art = MenuArt();
     const bool flag = art && marks.country.Present() && art->Flag(marks.country).texture;
@@ -129,6 +138,19 @@ DrawnMarks DrawNameMarks(ImDrawList* d, float x, float textTop, float fontSize, 
     if (ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(box.Min, box.Max))
         drawn.tip = MarkTip(marks.badge);
     return drawn;
+}
+
+float EmblemSide(float fontSize) { return Beside(fontSize).side; }
+
+float SupporterWidth(float emblem) { return std::round(name_line::HeartSide(emblem)); }
+
+float DrawSupporter(ImDrawList* d, ImVec2 at, float emblem) {
+    const float side = SupporterWidth(emblem);
+    const ImVec2 min(std::round(at.x), std::round(at.y + (emblem - side) * .5f)), max(min.x + side, min.y + side);
+    DrawLineIcon(d, LineIcon::Heart, min, side, v2::Colors().accentLight, 2);
+    if (ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(min, max))
+        ImGui::SetTooltip("%s", loc::T("card.supporter"));
+    return side;
 }
 
 float BadgeWidth(const SkillBadge& badge, float side, ImFont* font) {

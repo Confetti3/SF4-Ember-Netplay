@@ -18,8 +18,8 @@ System_XInput::__staticMethods System_XInput::staticMethods;
 BYTE* System::focusGate = nullptr;
 BYTE* System_XInput::focusGate = nullptr;
 
-const int System::BUTTON_MAPPING_FIGHT = 0;
-const int System::BUTTON_MAPPING_MENU = 1;
+const int System::BUTTON_MAPPING_FIGHT = sf4e::gamepads::FightMapping;
+const int System::BUTTON_MAPPING_MENU = sf4e::gamepads::MenuMapping;
 
 bool Pad::ReadController(int deviceType, int deviceIndex, unsigned int& held, unsigned int* physicalButtons) {
 	held = 0;

@@ -1,7 +1,8 @@
 //! What the tests of this workspace share to run a real bridge on loopback:
 //! the configuration they agree on, a started bridge that cleans up after
 //! itself, a bridge rebuilt over the same database, a stand-in room
-//! supervisor and a wait that fails with a message.
+//! supervisor, a stand-in Discord member list and a wait that fails with a
+//! message.
 //!
 //! Compiled only with the `test-support` feature. The tests of this crate
 //! enable it through a dev-dependency on the crate itself, and the other
@@ -18,6 +19,8 @@ use tokio::net::TcpListener;
 
 use crate::{AppState, Clock, Config, Db, Keys, Running, config, integrations::Secrets};
 
+pub mod discord_guild;
+pub mod steam;
 pub mod supervisor;
 
 /// OS randomness for a test's names and IDs.
@@ -113,7 +116,9 @@ pub fn loopback_config(dir: &Path, origin: &str) -> Config {
 }
 
 /// Starts a bridge for `config` on `listener`, over a new database and new
-/// keys, which are saved so that a restart can load them. `config.origin` is
+/// keys, which are saved so that a restart can load them. Like every bridge
+/// this module builds, it checks Steam tickets against the fixtures' key
+/// (tests/fixtures/steam), so tests can sign their own. `config.origin` is
 /// where the bridge says it is served, which may be a stand-in in front of
 /// `listener`.
 pub async fn serve(
@@ -126,7 +131,7 @@ pub async fn serve(
     let db = Db::open(&config.database).unwrap();
     let keys = Keys::generate();
     keys.save_new(&config.secrets).unwrap();
-    let state = AppState::new(config, keys, integrations, db, clock);
+    let state = AppState::new(config, keys, integrations, db, clock).with_fixtures_steam_key();
     crate::sync_config(&state).await.unwrap();
     crate::start(state, listener).unwrap()
 }
@@ -148,6 +153,7 @@ pub fn reconfigured(
         state.db.clone(),
         state.clock.clone(),
     )
+    .with_fixtures_steam_key()
 }
 
 /// A bridge serving on a loopback port of its own, in a folder of its own.
@@ -205,7 +211,8 @@ impl Loopback {
         config.origin = self.origin.clone();
         let keys = Keys::load(&config.secrets).unwrap();
         let db = Db::open(&config.database).unwrap();
-        let state = AppState::new(config, keys, integrations, db, self.clock.clone());
+        let state = AppState::new(config, keys, integrations, db, self.clock.clone())
+            .with_fixtures_steam_key();
         self.running = Some(crate::start(state, listener).unwrap());
         let served = reqwest::Client::new()
             .get(self.url("/.well-known/ember-bridge.json"))
@@ -222,6 +229,24 @@ impl Loopback {
     pub fn url(&self, path: &str) -> String {
         format!("{}{path}", self.origin)
     }
+}
+
+/// Starts a web desk session for `ember_id` as a sign-in with site `site`
+/// starts one, not opened from the game: the session cookie's value.
+pub async fn desk_session(state: &AppState, ember_id: &str, site: &str) -> String {
+    let (keys, ember_id, site, now) = (
+        state.keys.clone(),
+        ember_id.to_owned(),
+        site.to_owned(),
+        state.now(),
+    );
+    state
+        .db
+        .write(move |tx| {
+            crate::auth::start_desk_session(tx, &keys, &ember_id, &site, "test browser", false, now)
+        })
+        .await
+        .unwrap()
 }
 
 /// How often a wait looks again.

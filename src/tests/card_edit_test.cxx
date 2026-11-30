@@ -105,7 +105,7 @@ void DeviceSteps() {
         const auto change = ce::Adjust(prefs, measured, ce::DeviceRow, 1);
         Check(change.handled && change.changed && !change.refusal && prefs.cardDevice == step, "Right did not step Device to the next value");
         Check(ce::DeviceValue(prefs, pr::Device::Stick) == values[step], "Device does not read the value it stepped to");
-        Check(!ui::SamePreferences(before, prefs), "A Device step is not a change to save");
+        Check(!netplay::SamePreferences(before, prefs), "A Device step is not a change to save");
     }
     const auto end = ce::Adjust(prefs, measured, ce::DeviceRow, 1);
     Check(end.handled && !end.changed && prefs.cardDevice == 5, "Device stepped past Hidden");
@@ -141,7 +141,7 @@ void LookingRefusesAThird() {
     const auto before = prefs;
     const auto refused = ce::Press(prefs, measured, teach);
     Check(refused.handled && !refused.changed && refused.refusal && std::string(refused.refusal) == "card.looking_full", "A third choice was not refused with words");
-    Check(prefs.cardLooking == before.cardLooking && ui::SamePreferences(prefs, before), "A refused third choice changed the preferences");
+    Check(prefs.cardLooking == before.cardLooking && netplay::SamePreferences(prefs, before), "A refused third choice changed the preferences");
     Check(ce::Adjust(prefs, measured, teach, 1).refusal != nullptr, "Right on a third choice was not refused");
     // Turning one off lets another on.
     Check(ce::Press(prefs, measured, casuals).changed && (prefs.cardLooking & pr::LookingCasuals) == 0, "A choice did not turn off");
@@ -192,7 +192,7 @@ void PinsListAndLimit() {
     const auto before = prefs;
     const auto refused = ce::Press(prefs, measured, fifth);
     Check(!fifth.empty() && refused.handled && !refused.changed && refused.refusal && std::string(refused.refusal) == "card.pins_full", "A fifth family was not refused with words");
-    Check(ui::SamePreferences(prefs, before) && prefs.cardPins.size() == 4, "A refused fifth family changed the preferences");
+    Check(netplay::SamePreferences(prefs, before) && prefs.cardPins.size() == 4, "A refused fifth family changed the preferences");
     // One off, then another on.
     ce::Press(prefs, measured, std::string(ce::PinPrefix) + prefs.cardPins.front());
     Check(prefs.cardPins.size() == 3, "A chosen family did not come off");
@@ -285,7 +285,7 @@ void ChangesSave() {
     for (const auto& id : rows) {
         const auto before = prefs;
         const auto change = ce::Press(prefs, measured, id);
-        Check(change.handled && change.changed && !ui::SamePreferences(before, prefs) && prefs.Valid(), "A press that changed a card row is not a change to save");
+        Check(change.handled && change.changed && !netplay::SamePreferences(before, prefs) && prefs.Valid(), "A press that changed a card row is not a change to save");
     }
     Check(!ce::Press(prefs, measured, "card-title").handled && !ce::Owns("card-title") && ce::Owns(ce::PinsRow) && ce::Owns(ce::AutoPinsRow), "Rows are claimed that are not the card's");
 }

@@ -5,6 +5,17 @@
 #include <algorithm>
 
 namespace sf4e { namespace ui {
+std::string RoomTypingText(const room::Snapshot& room, std::uint64_t elapsedMs, const std::function<bool(room::MemberId)>& hears) {
+    std::vector<std::string> names;
+    for (const auto& member : room.members)
+        if (elapsedMs < member.typingMs && member.id != room.localMember && hears(member.id))
+            names.push_back(member.name.empty() ? std::string(loc::T("room.player")) : member.name);
+    if (names.empty()) return {};
+    if (names.size() == 1) return loc::Tf("chat.typing.one", names[0]);
+    if (names.size() == 2) return loc::Tf("chat.typing.two", names[0], names[1]);
+    return loc::T("chat.typing.many");
+}
+
 void ChatTranscript::Clear() {
     lines_.clear();
     epoch_ = lastSequence_ = readThrough_ = lastNotice_ = 0;
@@ -61,6 +72,7 @@ bool ChatTranscript::Update(const room::Snapshot& snapshot, const std::vector<Ro
         if (name != names_.end()) line.name = name->second;
         line.text = message.text;
         line.filtered = FilterChat(line.text);
+        line.quick = message.quick;
         line.own = snapshot.localMember && message.sender == snapshot.localMember;
         Append(std::move(line));
         lastSequence_ = message.sequence;
@@ -126,6 +138,11 @@ unsigned ChatTranscript::Unread(const std::set<room::MemberId>& muted) const {
     unreadRevision_ = linesRevision_; unreadThrough_ = readThrough_;
     if (unreadMuted_ != muted) unreadMuted_ = muted;
     return count;
+}
+std::string ChatLineText(const ChatLine& line, bool filtered) {
+    if (line.kind != ChatLine::Kind::Message) return ChatEventText(line);
+    if (const auto* row = quickchat::FindRow(line.quick)) return loc::T(row->key);
+    return filtered ? line.filtered : line.text;
 }
 // A line of what happened in the room, in the player's language now.
 std::string ChatEventText(const ChatLine& line) {

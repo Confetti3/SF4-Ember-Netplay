@@ -6,9 +6,12 @@
 #include "ui_render_support.hxx"
 #include "../common/BattlePause.hxx"
 #include "../common/ReplayInputs.hxx"
+#include "../ui/CameraPanel.hxx"
 #include "../ui/OverlayLayers.hxx"
+#include "../ui/ReplaysView.hxx"
 #include <imgui.h>
 #include <algorithm>
+#include <memory>
 namespace {
 template<class Draw>
 void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersView& layers,int& mode,int h,const Draw& draw) {
@@ -65,6 +68,42 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
             "The replay controls chip left the screen");
     }
     replay.unavailable=false;
+    // Replay takeover: the strip above offers it; while the player has a fighter
+    // it shows the takeover's own controls, with Retry lit once the round is over.
+    replay.meter=false;training.watching=false;
+    replay.takeover=takeover::Phase::Playing;replay.plan.side=0;replay.plan.other=takeover::Other::Block;
+    draw("replay-strip-takeover");checkStrip("Replay strip missing during a takeover");
+    replay.takeover=takeover::Phase::RoundOver;replay.plan.side=1;replay.plan.other=takeover::Other::FollowReplay;replay.pad=true;
+    draw("replay-strip-takeover-round-over-pad");checkStrip("Replay strip missing at a takeover's round end");
+    replay.takeover=takeover::Phase::Off;replay.plan={};replay.pad=false;
+    // The takeover's Retry, Back and Other take the transport's place, Retry lit only once the round is over.
+    {
+        ReplayHudView view;view.armed=true;view.inputsKnown=true;
+        const auto played=StripControls(view);
+        Require(played.size()==7&&played[0].label==loc::T("replays.controls.pause")&&played[5].label==loc::T("replays.takeover.take"),
+            "The strip did not offer the transport and Take while the replay plays");
+        view.takeover=takeover::Phase::Playing;view.plan.other=takeover::Other::Block;
+        const auto taken=StripControls(view);
+        Require(taken.size()==3&&taken[0].label==loc::T("replays.takeover.retry")&&!taken[0].lit&&taken[1].label==loc::T("replays.takeover.back")&&
+            taken[2].label==loc::T("replays.takeover.other_block")&&taken[2].lit,"A takeover did not put Retry, Back and Other in the transport's place");
+        view.takeover=takeover::Phase::RoundOver;
+        Require(StripControls(view)[0].lit,"Retry was not lit at a takeover's round end");
+    }
+    // The feed: with nothing pressed the strip stays up only at a takeover's round end, which waits on Retry, and
+    // the lanes, which show the file's inputs, hide while a takeover plays something else.
+    {
+        Require(!CameraEditorShown(),"The camera's video editor was still open before the replay feed's checks");
+        ReplaysView replays;replays.lanes=std::make_shared<replaylane::Lanes>();
+        auto& playback=replays.playback;playback.lanes=true;playback.cursor=60;
+        ReplayHudFeed feed;ReplayHudView fed;
+        const auto fill=[&](takeover::Phase phase){playback.takeover=phase;fed={};feed.Fill(fed,replays,true,10);};
+        fill(takeover::Phase::Off);
+        Require(fed.lanes&&fed.stripAlpha==0,"The replay's own inputs did not show their lanes, or the strip showed with nothing pressed");
+        fill(takeover::Phase::Playing);
+        Require(!fed.lanes&&fed.stripAlpha==0,"The lanes showed the file's inputs while a takeover played");
+        fill(takeover::Phase::RoundOver);
+        Require(!fed.lanes&&fed.stripAlpha==1,"The strip did not stay up at a takeover's round end");
+    }
     // The lanes: a few rows with presses and held buttons, both sides.
     replay.meter=false;training.watching=false;replay.lanes=true;
     const unsigned held[][3]={{Down|Right,LP|MP,LP},{Down|Right,LP,LP},{Down,0,0},{Left,HK,HK},{0,0,0},{Down|Left,MK|LK,MK},{Up|Right,0,0}};

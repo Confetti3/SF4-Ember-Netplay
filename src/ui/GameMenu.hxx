@@ -102,6 +102,14 @@ float MenuValueWidth(const MenuEntry& e);
 // goes under the label, and once more when the label alone is wider than the
 // row and wraps.
 v2::Share FitMenuRow(const MenuEntry& e, float room, float gap, bool grows = true);
+// Centres the last item, the focused row or option, in its scrolling list,
+// unless the pointer focused it (MenuNavigation::Pointed): the list would
+// slide under a still pointer and hand the focus to the next row.
+void ScrollToFocus(const MenuNavigation& nav);
+// Scrolls the current window as a page being read: Up and Down held (`held`,
+// the menu's held buttons) move it smoothly. The wheel and the scroll bar are
+// the window's own.
+void ScrollHeld(unsigned held);
 // A row's box on a board as a button: the moving pointer focuses the row,
 // and a press focuses it and is Select on it, or steps its value when it lands
 // on the value where `layout` put it (MenuValueStep; a row with no value
@@ -225,7 +233,7 @@ bool TakeEmbeddedFresh();
 // What a notice's button does when it closes the notice. The shell reads it
 // from GameMenu::TakeNoticeResult and acts on it. Dismissed is Back or the
 // header's Close; Acknowledged is a button that only closes it.
-enum class NoticeResult { None, Dismissed, Acknowledged, CreatePublicRoom, HideGameSettings, OpenButtonLayout, LeaveButtonLayout, UpdateNow, SkipUpdate };
+enum class NoticeResult { None, Dismissed, Acknowledged, CreatePublicRoom, HideGameSettings, OpenButtonLayout, LeaveButtonLayout, UpdateNow, SkipUpdate, ReportPlayer };
 struct NoticeButton { std::string label; NoticeResult result=NoticeResult::Acknowledged; };
 // selected: the button highlighted when the notice opens (the first by default).
 // The card shows `eyebrow` beside Ember's mark and `chip` at the top right.
@@ -271,6 +279,10 @@ public:
     // chips at the header's right end. Empty for none.
     std::string eyebrow;
     std::vector<v2::HeaderChip> headerChips;
+    // What a body's page says beside its rows (a notice's text), in reading
+    // order: the accessibility button reads it before the focused row's
+    // description. Empty for a screen whose rows say all of it.
+    std::vector<std::string> pageWords;
     // Home's links: an icon each for the row of the entries with this id,
     // drawn at the right end of the brand's band (DrawHeaderLinks), over the
     // player's card, and placed there. They are part of Home's aside
@@ -287,6 +299,10 @@ public:
     float paneWidth=0;
     // The detail pane on the cards' left, on the screen's own ground (launch recovery).
     bool paneLeft=false;
+    // Cards show their label and value only, and the focused row's detail
+    // stands on one line over the hint bar (the music player). Speech and the
+    // value panel still have the whole detail.
+    bool oneLine=false;
     // Where a body shows the focused row's open choices. The body sets it each frame.
     // card, column: a value panel on `card` inside `column`, as on the cards; with no card
     // named the panel opens at the focused row's own box. inPlace: the body draws the
@@ -409,6 +425,8 @@ private:
     v2::Box DrawCardList(Frame& f, v2::Box list, bool split);
     void DrawHomePane(Frame& f, v2::Box pane);
     void DrawDetailPane(Frame& f, v2::Box pane);
+    // With oneLine: the focused row's detail, on one line in `line`.
+    void DrawDetailLine(Frame& f, v2::Box line);
     // The focused row's choices, while they are open: a panel on its card
     // inside `column`, or a popout. False while none is open.
     bool DrawValuePanel(Frame& f, v2::Box card, v2::Box column);
