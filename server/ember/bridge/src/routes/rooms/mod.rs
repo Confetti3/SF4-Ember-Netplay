@@ -62,7 +62,7 @@ use crate::{
     config::{Config, PublicDoor},
     error::{ApiFailure, Result},
     events::{NewEvent, emit},
-    game::requested,
+    game::{GameQuery, named, requested},
     http::{Body, GENERAL_BODY, json, ok},
     moderation::{self, Door},
     routes::play::require_play,
@@ -536,10 +536,11 @@ pub struct ListQuery {
     /// 1 adds what the room hosts reported, and when the listing was made.
     #[serde(default)]
     detail: Option<u8>,
-    /// The game whose rooms a player's listing shows (`rooms::GAMES`);
-    /// the bridge's game when absent. A connection's listing does not read it.
+    /// The game whose rooms a player's listing shows, read as
+    /// `game::GameQuery`'s is (`named`): the bridge's game when absent. A
+    /// connection's listing does not read it.
     #[serde(default)]
-    game: Option<Game>,
+    game: Option<String>,
 }
 
 /// `GET /v1/rooms?build_id=&detail=&game=`: for a player, open rooms of one
@@ -571,7 +572,7 @@ pub async fn list(
         Listing::Plain
     };
     let now = state.now();
-    let game = requested(&state, query.game);
+    let game = named(&state, query.game.as_deref())?;
     let body = state
         .db
         .read(move |tx| match caller {
@@ -656,23 +657,16 @@ struct PublicRoomList {
     rooms: Vec<RoomSummary>,
 }
 
-#[derive(serde::Deserialize)]
-pub struct PublicQuery {
-    /// The game whose rooms the page lists; the bridge's when absent.
-    #[serde(default)]
-    game: Option<Game>,
-}
-
 /// `GET /v1/rooms/public?game=`: the rooms of one game a player's detailed
 /// listing shows, for a web page, with no credential. Nothing in it is more
 /// than any Ember ID can list, and a room link still needs a player's ticket
 /// to get in.
 pub async fn public_list(
     State(state): State<AppState>,
-    Query(query): Query<PublicQuery>,
+    Query(query): Query<GameQuery>,
 ) -> Result<Response> {
     supervisor(&state)?;
-    let game = requested(&state, query.game);
+    let game = query.game(&state)?;
     let bridge_id = state.config.bridge_id.clone();
     let listed_at = state.now();
     let rooms = state

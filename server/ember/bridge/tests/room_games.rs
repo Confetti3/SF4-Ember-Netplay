@@ -138,7 +138,9 @@ async fn a_create_names_its_game_to_the_row_and_the_supervisor_only_when_it_is_n
 
     // An unknown game, or one that is not a string, makes no room.
     let player3 = player(&bridge, 3).await;
-    for game in [json!("sf6"), json!(""), json!(1), json!(null)] {
+    // A null names no game, as leaving it out does (the bridge's game); any
+    // other value that is not a game is refused.
+    for game in [json!("sf6"), json!(""), json!(1)] {
         let (status, body) = create_room_with(
             &bridge,
             &player3,
