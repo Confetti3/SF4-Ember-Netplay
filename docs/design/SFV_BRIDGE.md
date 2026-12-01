@@ -46,13 +46,16 @@ units are untouched (224 checks pass).
 application, `integration_secrets`, and only the `ember` tenant's `ember-test`
 direct connection (for organised SFV matches in testing). No BluMint
 connections and no replay archive: SFV's replays are not in the archive.
-Public rooms are not in the file: the bridge phase copies SF4 production's
-`rooms` block (supervisor URL, `skill_badges`, `developers`) at install time,
-so no Discord IDs are committed and both bridges rate and badge alike.
+Public rooms and Discord's roles are not in the committed file: the bridge
+phase lays SF4 production's `rooms` block (supervisor URL, `skill_badges`,
+`developers`, the door) and its Discord server, moderator and supporter roles
+into the operator's copy, with `rooms.game` `sfv` and `rooms.friends` off (SFV
+players keep their friends on SF4's bridge; PROFILE.md, "The friend code on a
+card"). So no Discord IDs are committed, and both bridges rate, badge and
+moderate alike (MODERATION.md).
 
-The binary is the library line's Linux bridge. The one SF4 production runs now
-(a13ded4c, staged at `~/ember-sfv-rooms/ember-bridge`) will do; it has 057-059
-and starts a fresh database at the newest schema.
+The binary is the library line's Linux bridge, built on the laptop; it needs
+glibc 2.43 at most (the VPS's).
 
 ## Origin, DNS, TLS and the reverse proxy (Kate's steps)
 
@@ -110,7 +113,8 @@ first, and checks that `/rooms-sfv.json` comes from SFV's bridge ID, that
 
 Same Ember Discord application (client ID 1546980049692135514), as staging
 already does. The bridge phase copies SF4 production's Discord client secret
-(read-only) into SFV's `integrations.json`; Kate adds
+and bot token (read-only; the bot reads the moderator and supporter roles)
+into SFV's `integrations.json`; the owner adds
 `https://sfv-bridge.embernetplay.link/v1/discord/callback` to the application's
 OAuth2 redirects in the Developer Portal. One application means the consent
 screen says "Ember" for both games and Discord user IDs are the same
@@ -247,7 +251,9 @@ unchanged, and fails otherwise. `rollback-site` restores the site tarball
 (SFV's feeds back on SF4's bridge); `rollback-bridge` (after `rollback-site`)
 stops and disables `ember-bridge-sfv` and removes its nginx site, keeping its
 state and backups; `rollback-rooms` removes the staged room build from the
-supervisor and its folder. None of them touch SF4's bridge or database.
+supervisor and its folder; `rollback-upgrade <stamp>` puts back the bridge
+from before a bridge phase that upgraded it (below). None of them touch SF4's
+bridge or database.
 
 The old `~/ember-sfv-rooms/upgrade.sh` is done and must not be run again: its
 `rollback-bridge` would restore SF4's database to the 2026-11-09 backup and
@@ -256,27 +262,21 @@ which is the same install without anything of SF4's bridge.
 
 ### Upgrading SFV's bridge
 
-The bridge phase also upgrades an installed SFV bridge: a release's kit
-carries the library bridge it needs (the SFV publish copies the base stage,
-config `rooms.baseStage`, with its `ember-bridge` and `bridge-deploy/`). SF4's
-settings go into SFV's tenants file, the one place they come from, which
-setup.sh lays over SFV's `bridge.json` with the new binary: the rooms block
-with its door, as game `sfv` with friends off (SFV players keep theirs on
-SF4's bridge; PROFILE.md, "The friend code on a card"), and Discord's server,
-moderator and supporter roles, so both bridges have the same moderators
-(MODERATION.md). Then SF4's Discord client secret and bot token, without which
-nobody moderates.
-
-When the installed binary is another, the phase first backs SFV's database up
-and serves the new binary on a copy, in a network namespace of its own (the
-copy has SFV's bridge ID, pool secret and pending deliveries), and goes on only
-when the copy answers as SFV's bridge and has exactly the migration records
-the new binary writes on an empty database. A refused pre-flight changes
-nothing. A new bridge may renumber migration records as it opens the database
-(the s016 line settles the library's 067/068 to 072/073), which an older
-bridge refuses, so going back is that backup with the binary that ran: the
-phase prints the three commands and keeps them in
-`/var/lib/ember-sfv-bridge/rollback-bridge-<stamp>`.
+The bridge phase also upgrades an installed SFV bridge; the SFV publish's kit
+carries the library bridge (from the base stage, config `rooms.baseStage`).
+SF4's settings reach it through the operator's tenants file (above), and the
+phase refuses a `bridge.json` that would keep a rooms or Discord role setting
+SF4's lacks, since setup.sh lays the file over it key by key. When the
+installed binary is another, the phase first backs SFV's database up and
+serves the new binary on a copy, as a transient unit with a network of its
+own and only the copy writable (the copy has SFV's bridge ID, pool secret and
+pending deliveries), and goes on only when the copy answers as SFV's bridge
+with exactly the migration records the new binary writes on an empty
+database; a refused pre-flight changes nothing. A new bridge may renumber
+migration records as it opens the database (the s016 line settles the
+library's 067/068 to 072/073), which an older bridge refuses, so
+`rollback-upgrade <stamp>` puts back the binary that ran with that backup,
+and SFV's writes since are lost. The phase prints the command.
 
 ## SF4's database (for the SF4 1.6.0 deploy, not done here)
 

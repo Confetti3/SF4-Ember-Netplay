@@ -33,16 +33,15 @@
 #   sudo bash ~/ember-sfv-bridge/upgrade.sh rollback-bridge   SFV's bridge stopped, disabled and its site
 #                                                    removed; its state and backups stay
 #   sudo bash ~/ember-sfv-bridge/upgrade.sh rollback-rooms    the staged SFV room build out of the supervisor
+#   sudo bash ~/ember-sfv-bridge/upgrade.sh rollback-upgrade <stamp>
+#                                                    the SFV bridge from before the bridge phase that
+#                                                    upgraded it, with that phase's backup (the phase
+#                                                    prints the command); SFV's writes since are lost
 #
 # Before the bridge phase: a DNS A record sfv-bridge.embernetplay.link ->
 # this VPS (the *.embernetplay.link certificate already covers the name).
 # After it: the Discord application's OAuth2 redirects get
 # https://sfv-bridge.embernetplay.link/v1/discord/callback (sign-in and /mod).
-# A new bridge may renumber migration records as it opens SFV's database
-# (db/migrations.rs: the library's 067/068 became 072/073), which an older
-# bridge refuses, so going back from a bridge phase that upgraded it is the
-# backup it took first, with the binary that ran: the phase prints the
-# commands and keeps them in /var/lib/ember-sfv-bridge/rollback-bridge-<stamp>.
 # Order: bridge, import, site, then rooms for each SFV Ember release whose room
 # build is new (its data/pick-space.json "build"). SFV Ember builds that name
 # the new origin go out after that; until then SFV players keep using SF4's
@@ -59,8 +58,6 @@ STATE=/var/lib/$NAME
 BACKUPS=/var/backups/$NAME
 HOST=sfv-bridge.embernetplay.link
 LOCAL=http://127.0.0.1:47822
-# The pre-flight copy's port, in a network namespace of its own.
-COPY_PORT=47829
 SITE=/etc/nginx/sites-available/$HOST
 SITE_ENABLED=/etc/nginx/sites-enabled/$HOST
 NOTES=/var/lib/ember-sfv-bridge
@@ -137,11 +134,11 @@ wait_sfv() {
 # anything moves if the bridge would not load it. From SF4's bridge.json: the
 # rooms block (supervisor, badges, developers, the door), as SFV's game, and
 # Discord's server, supporter role and moderator roles, so both bridges have
-# the same moderators and marks. A setting SF4's bridge lacks is null here,
-# which turns SFV's off as well. SFV's game is sfv, and its friends are off:
-# SFV players keep their friends on SF4's bridge, and SFV's cards show the
-# friend code each saved there (docs/design/PROFILE.md, "The friend code on a
-# card"). Prints the file.
+# the same moderators and marks; null where SF4's bridge has none, which turns
+# SFV's off as well. SFV's game is sfv, and its friends are off: SFV players
+# keep their friends on SF4's bridge, and SFV's cards show the friend code
+# each saved there (docs/design/PROFILE.md, "The friend code on a card").
+# Prints the file.
 sfv_tenants() {
     python3 - "$STAGE/bridge-deploy/tenants.sfv.json" "$SF4_STATE/bridge.json" <<'PY'
 import json, sys
@@ -158,6 +155,31 @@ PY
 }
 has_rooms() {
     python3 -c 'import json, sys; sys.exit(0 if json.loads(sys.argv[1])["rooms"] else 1)' "$1"
+}
+
+# Whether the bridge.json $1 holds what the tenants file $2 takes from SF4's
+# bridge: the rooms block whole, and Discord's server, supporter and moderator
+# roles. `lay_over` merges key by key, so a key SFV's bridge.json has in one of
+# those blocks and SF4's lacks (a door's "steam": false, say) would stay; this
+# names it, and prints what the bridge holds when it agrees.
+holds_sf4_settings() {
+    python3 - "$1" "$2" <<'PY'
+import json, sys
+config, tenants = json.load(open(sys.argv[1])), json.loads(sys.argv[2])
+discord = config.get("discord") or {}
+keys = ("guild_id", "supporters", "moderation")
+held = dict({"rooms": config.get("rooms")}, **{key: discord.get(key) for key in keys})
+wanted = dict({"rooms": tenants["rooms"]}, **{key: tenants["discord"][key] for key in keys})
+differ = [key for key in wanted if held[key] != wanted[key]]
+for key in differ:
+    print(f"  {key}: {json.dumps(held[key])}; SF4's: {json.dumps(wanted[key])}", file=sys.stderr)
+if differ:
+    sys.exit(1)
+rooms = wanted["rooms"] or {}
+print("SF4's settings: door %s, game %s, friends %s; %d moderator role(s) in Discord server %s; supporter role %s" % (
+    json.dumps(rooms.get("door")), rooms.get("game"), json.dumps(rooms.get("friends")),
+    len((wanted["moderation"] or {}).get("role_ids", [])), wanted["guild_id"], (wanted["supporters"] or {}).get("role_id")))
+PY
 }
 
 # The value under $2 in the integrations.json $1, or nothing.
@@ -195,20 +217,23 @@ copy_sf4_secret() {
 }
 
 # The new binary on a copy of SFV's database, before anything of SFV's live
-# bridge changes. A fresh backup by the instance's backup unit is copied, with
-# the configuration setup.sh will write (the new binary's apply-tenants of $1
-# over SFV's bridge.json), into a folder of the service account's. The copy
-# serves on COPY_PORT in a network namespace of its own, loopback alone: it
-# holds SFV's bridge ID, room pool secret and pending deliveries, and must
-# reach neither the pool, Discord nor a webhook's receiver. It must answer as
-# SFV's bridge, and its migration records must be the ones the new binary
-# writes on an empty database, each number with its file and checksum (SFV's
-# 067/068 settled to 072/073). Sets BACKUP to the backup's stamp; otherwise
-# fails, with nothing live changed.
+# bridge changes. A fresh backup by the instance's backup unit is copied into
+# a folder of the service account's with the configuration setup.sh will
+# write (the new binary's apply-tenants of $1 over the backup's bridge.json),
+# whose database and secrets are named relative to it, so the copy's are the
+# copy. It runs as a transient unit with a network of its own (loopback alone)
+# and only its folder writable: it holds SFV's bridge ID, pool secret and
+# pending deliveries, and must reach neither the pool, Discord nor a
+# webhook's receiver, nor write anything live; the unit's end stops whatever
+# it started. It must answer as SFV's bridge, and its migration records must
+# be the ones the new binary writes on an empty database: the bridge refuses
+# another file or checksum itself, and this also refuses the records of a
+# newer bridge, which it would leave alone. Sets BACKUP to the backup's stamp;
+# otherwise fails, with nothing live changed.
 preflight() {
     local tenants=$1 since newest
     since=$(date +%s)
-    systemctl start "$NAME-backup.service"
+    systemctl start "$NAME-backup.service" || fail "SFV's backup unit failed ($NAME-backup.service). Nothing changed."
     newest=$(ls -1t "$BACKUPS"/bridge-*.sqlite3 2>/dev/null | head -1 || :)
     [ -n "$newest" ] && [ "$(stat -c %Y "$newest")" -ge "$since" ] ||
         fail "No fresh backup in $BACKUPS ($NAME-backup.service). Nothing changed."
@@ -222,59 +247,37 @@ preflight() {
     install -o "$NAME" -g "$NAME" -m 0700 "$STAGE/ember-bridge" "$COPY/ember-bridge"
     install -o "$NAME" -g "$NAME" -m 0600 "$newest" "$COPY/bridge.sqlite3"
     install -o "$NAME" -g "$NAME" -m 0600 "$BACKUPS/bridge-secrets-$BACKUP.json" "$COPY/bridge-secrets.json"
-    install -o "$NAME" -g "$NAME" -m 0600 "$BACKUPS/bridge-config-$BACKUP.json" "$COPY/installed.json"
     [ ! -f "$STATE/integrations.json" ] ||
         install -o "$NAME" -g "$NAME" -m 0600 "$STATE/integrations.json" "$COPY/integrations.json"
-    printf '%s\n' "$tenants" | sudo -u "$NAME" "$COPY/ember-bridge" apply-tenants "$COPY/installed.json" "$COPY/bridge.json" ||
+    printf '%s\n' "$tenants" |
+        sudo -u "$NAME" "$COPY/ember-bridge" apply-tenants "$BACKUPS/bridge-config-$BACKUP.json" "$COPY/bridge.json" ||
         fail "The new bridge refuses SFV's configuration with SF4's settings (above). Nothing changed."
-    sudo -u "$NAME" python3 - "$COPY" "$COPY_PORT" <<'PY'
-import json, os, sys
-folder, port = sys.argv[1:]
-path = os.path.join(folder, "bridge.json")
-config = json.load(open(path))
-config.update(listen=f"127.0.0.1:{port}", database=os.path.join(folder, "bridge.sqlite3"),
-              secrets=os.path.join(folder, "bridge-secrets.json"),
-              integration_secrets=os.path.join(folder, "integrations.json"))
-with open(path, "w") as file:
-    json.dump(config, file, indent=2)
-PY
+    holds_sf4_settings "$COPY/bridge.json" "$tenants" >/dev/null ||
+        fail "SFV's bridge.json would keep settings SF4's does not have (above). Nothing changed."
+    # `credentials` opens a database, and so migrates it, and lists no
+    # credential on an empty one.
     sudo -u "$NAME" "$COPY/ember-bridge" init "$COPY/empty" >/dev/null &&
         sudo -u "$NAME" "$COPY/ember-bridge" credentials "$COPY/empty/bridge.json" >/dev/null ||
         fail "The new bridge does not make an empty database (above). Nothing changed."
-    if ! unshare --net -- python3 - "$COPY" "$COPY_PORT" "$(sfv_id)" "https://$HOST" "$NAME" <<'PY'
-import json, os, pwd, subprocess, sys, time, urllib.request
-folder, port, bridge_id, origin, account = sys.argv[1:]
-subprocess.run(["ip", "link", "set", "lo", "up"], check=True)
-user = pwd.getpwnam(account)
-with open(os.path.join(folder, "serve.log"), "wb") as log:
-    bridge = subprocess.Popen([os.path.join(folder, "ember-bridge"), "serve", os.path.join(folder, "bridge.json")],
-                              cwd=folder, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                              user=user.pw_uid, group=user.pw_gid, extra_groups=[])
-fetch = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-answer = {}
-for _ in range(30):
-    try:
-        with fetch.open(f"http://127.0.0.1:{port}/.well-known/ember-bridge.json", timeout=2) as response:
-            answer = json.load(response)
-        break
-    except OSError:
-        if bridge.poll() is not None:
-            break
-        time.sleep(1)
-bridge.terminate()
-try:
-    bridge.wait(timeout=30)
-except subprocess.TimeoutExpired:
-    bridge.kill()
-if answer.get("bridge_id") != bridge_id or answer.get("origin") != origin:
-    sys.exit(1)
-print(f"the copy answered as {bridge_id} on 127.0.0.1:{port}, in a network namespace of its own")
-PY
-    then
-        tail -n 20 "$COPY/serve.log" >&2
+    if ! systemd-run --quiet --wait --pipe --collect -p User="$NAME" -p Group="$NAME" -p PrivateNetwork=yes \
+            -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes -p ReadWritePaths="$COPY" \
+            /bin/bash -c '
+                "$1/ember-bridge" serve "$1/bridge.json" >"$1/serve.log" 2>&1 &
+                for _ in $(seq 1 30); do
+                    curl -fsS --max-time 2 "$2/.well-known/ember-bridge.json" >"$1/answer.json" 2>/dev/null && break
+                    kill -0 $! 2>/dev/null || break
+                    sleep 1
+                done
+                kill $! 2>/dev/null
+                wait
+                [ -s "$1/answer.json" ]' serve "$COPY" "$LOCAL" </dev/null ||
+        ! python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); sys.exit(d.get("bridge_id") != sys.argv[2] or d.get("origin") != sys.argv[3])' \
+            "$COPY/answer.json" "$(sfv_id)" "https://$HOST" 2>/dev/null; then
+        tail -n 20 "$COPY/serve.log" >&2 || :
         fail "The new bridge did not answer on a copy of SFV's database (its log above). Nothing changed."
     fi
-    sudo -u "$NAME" python3 - "$COPY/bridge.sqlite3" "$COPY/empty/bridge.sqlite3" <<'PY' ||
+    echo "the copy answered as SFV's bridge, with a network of its own"
+    sudo -u "$NAME" python3 - "$newest" "$COPY/bridge.sqlite3" "$COPY/empty/bridge.sqlite3" <<'PY' ||
 import sqlite3, sys
 def ledger(path):
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
@@ -282,53 +285,47 @@ def ledger(path):
     check = db.execute("PRAGMA integrity_check").fetchone()[0]
     db.close()
     return rows, check
-copy, check = ledger(sys.argv[1])
-listed, _ = ledger(sys.argv[2])
+def names(rows):
+    return ", ".join(f"{version:03d} {name}" for version, name, _ in sorted(rows)) or "none"
+before, _ = ledger(sys.argv[1])
+copy, check = ledger(sys.argv[2])
+listed, _ = ledger(sys.argv[3])
 if check != "ok":
     sys.exit(f"the copy fails its integrity check: {check}")
 if copy != listed:
     for row in sorted(set(copy) ^ set(listed)):
         print("  %s: %03d %s %s" % ("copy" if row in copy else "bridge", *row), file=sys.stderr)
     sys.exit("the copy's migration records are not the ones the new bridge writes")
-print(f"migrations: {len(copy)} records, each the new bridge's file and checksum; from 067:")
-for version, name, _ in copy:
-    if version >= 67:
-        print(f"  {version:03d} {name}")
+print(f"migrations: the copy's {len(copy)} records are the new bridge's")
+print(f"  recorded now: {names(set(copy) - set(before))}")
+print(f"  no longer: {names(set(before) - set(copy))}")
 PY
         fail "The new bridge opened a copy of SFV's database but left it unlike its own migrations (above). Nothing changed."
     rm -rf "$COPY"
     trap - EXIT
 }
 
-# Writes what puts back the bridge SFV ran before this phase, from the
-# pre-flight's backup ($BACKUP) and that bridge's binary, kept beside the
-# note, and prints the note's path.
-rollback_note() {
-    local binary note
-    binary=$NOTES/ember-bridge-$(short "$(sha "$LIB/ember-bridge")")
-    [ -f "$binary" ] || cp -p "$LIB/ember-bridge" "$binary"
-    note=$NOTES/rollback-bridge-$BACKUP
-    cat > "$note" <<EOF
-The SFV bridge that ran before the bridge phase of $(date -u +%Y-%m-%dT%H:%MZ) is the binary
-$binary with the database, secrets and bridge.json of backup $BACKUP.
-A new bridge may renumber migration records as it opens SFV's database (this
-one moves the library's 067/068 to 072/073), and an older bridge refuses the
-result, so going back is that backup, and SFV's writes since it are lost:
-  sudo systemctl stop $NAME
-  sudo install -o root -g root -m 0755 $binary $LIB/ember-bridge
-  sudo bash $LIB/restore.sh $BACKUP
-EOF
-    echo "$note"
+# Keeps the binary SFV's bridge runs as $NOTES/ember-bridge-before-$BACKUP, the
+# pair rollback-upgrade puts back, and sets ROLLBACK to the stamp; only while
+# that bridge is running. One that is not (after an earlier phase failed) may
+# not take its database any more, and an earlier stamp is the way back.
+keep_rollback() {
+    if systemctl is-active --quiet "$NAME"; then
+        cp -p "$LIB/ember-bridge" "$NOTES/ember-bridge-before-$BACKUP"
+        ROLLBACK=$BACKUP
+    else
+        echo "SFV's bridge is not running, so this backup is no way back; an earlier bridge phase's stamp is."
+    fi
 }
 
 phase_bridge() {
     check_stage
     sf4_hold
-    local new zone tenants note=
+    local new zone tenants
     new=$(staged ember-bridge)
+    ROLLBACK=
     getent hosts "$HOST" >/dev/null ||
         echo "note: $HOST does not resolve yet; add its A record. The install goes on (its checks use loopback)."
-
     tenants=$(sfv_tenants) || fail "Cannot read SF4's settings from $SF4_STATE/bridge.json. Nothing changed."
     if has_rooms "$tenants"; then
         [ -s "$ROOMS_SECRET" ] || fail "Missing $ROOMS_SECRET (the room pool's caller secret). Nothing changed."
@@ -341,8 +338,7 @@ phase_bridge() {
     else
         echo "== bridge 1. pre-flight: the new bridge $(short "$new") on a copy of SFV's database"
         preflight "$tenants"
-        note=$(rollback_note)
-        cat "$note"
+        keep_rollback
     fi
 
     echo "== bridge 2. the operator folder $OPERATOR"
@@ -367,7 +363,7 @@ phase_bridge() {
 
     echo "== bridge 3. ember-bridge-sfv $(short "$new") (setup.sh: account, state, backups, units, site)"
     bash "$OPERATOR/setup.sh" && [ "$(sha "$LIB/ember-bridge")" = "$new" ] && systemctl is-active --quiet "$NAME" ||
-        fail "SFV's bridge did not install or start: journalctl -u $NAME.${note:+ If it is not running, put the one before back as $note says.}"
+        fail "SFV's bridge did not install or start: journalctl -u $NAME.${ROLLBACK:+ If it is not running, go back: sudo bash $STAGE/upgrade.sh rollback-upgrade $ROLLBACK}"
     sfv_id > "$NOTES/bridge-id"
     echo "SFV's bridge ID: $(cat "$NOTES/bridge-id")"
 
@@ -379,7 +375,7 @@ phase_bridge() {
     copy_sf4_secret discord-bot discord_bot_token
     echo "The Discord application's OAuth2 redirects must hold https://$HOST/v1/discord/callback (sign-in and /mod)."
 
-    echo "== bridge 5. answers, and SF4's settings as SFV's bridge holds them"
+    echo "== bridge 5. answers"
     wait_sfv
     curl -fsS "$LOCAL/v1/rooms/public?game=sfv" | python3 -c '
 import json, sys
@@ -391,27 +387,43 @@ import json, sys
 features = json.load(sys.stdin)["features"]
 print("capabilities:", ", ".join(f for f in ("moderation", "reports", "steam.proof", "card_friend_code") if f in features))' ||
         echo "capabilities: no answer" >&2
-    sudo -u "$NAME" python3 - "$STATE/bridge.json" "$STATE/integrations.json" <<'PY'
-import json, os, sys
-config = json.load(open(sys.argv[1]))
-rooms, discord = config.get("rooms") or {}, config.get("discord") or {}
-roles = (discord.get("moderation") or {}).get("role_ids", [])
-supporters = (discord.get("supporters") or {}).get("role_id")
-secrets = json.load(open(sys.argv[2])) if os.path.exists(sys.argv[2]) else {}
-print("rooms: door %s, game %s, friends %s" % (json.dumps(rooms.get("door")), rooms.get("game"), json.dumps(rooms.get("friends"))))
-print("moderators: holders of %d role(s) in Discord server %s; supporter mark: %s; bot token: %s" % (
-    len(roles), discord.get("guild_id") or "none", "role " + supporters if supporters else "off",
-    "stored" if secrets.get("discord_bot_token") else "missing, so nobody moderates"))
-PY
+    holds_sf4_settings "$STATE/bridge.json" "$tenants" || fail "SFV's bridge.json keeps settings SF4's does not have (above)."
+    if [ -n "$(integration "$STATE/integrations.json" discord_bot_token)" ]; then
+        echo "bot token: stored, so the moderator and supporter roles are read"
+    else
+        echo "bot token: missing, so nobody moderates"
+    fi
     curl -fsS --resolve "$HOST:443:127.0.0.1" "https://$HOST/.well-known/ember-bridge.json" >/dev/null &&
         echo "nginx: https://$HOST answers" || fail "nginx does not serve https://$HOST"
     sf4_unchanged
-    [ -z "$note" ] || echo "To go back to the bridge before this phase: $note"
+    [ -z "$ROLLBACK" ] || echo "Going back to the bridge before this phase means its database as well, the pre-flight's backup:" \
+        "an older bridge refuses records a newer one moved (\"no longer\" above). While the backup is kept (14 days):" \
+        "sudo bash $STAGE/upgrade.sh rollback-upgrade $ROLLBACK"
     if [ -f "$NOTES/imported" ]; then
         echo "Bridge done."
     else
         echo "Bridge done. Next: sudo bash $STAGE/upgrade.sh import"
     fi
+}
+
+# The bridge SFV ran before the bridge phase that took backup $1 and kept that
+# bridge's binary beside it (keep_rollback), put back with that backup. A new
+# bridge may renumber migration records as it opens the database
+# (db/migrations.rs, `settle_renumbered`), which an older one refuses, so the
+# database goes back with the binary; SFV's writes since the backup are lost.
+rollback_upgrade() {
+    local stamp=$1 binary
+    [[ "$stamp" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || fail "usage: upgrade.sh rollback-upgrade <stamp> (the bridge phase printed it)"
+    binary=$NOTES/ember-bridge-before-$stamp
+    [ -f "$binary" ] || fail "No bridge was kept for $stamp ($binary). Nothing done."
+    [ -f "$BACKUPS/bridge-$stamp.sqlite3" ] || fail "The backup $stamp is gone (backups are kept 14 days). Nothing done."
+    sf4_hold
+    systemctl stop "$NAME"
+    install -o root -g root -m 0755 "$binary" "$LIB/ember-bridge"
+    bash "$LIB/restore.sh" "$stamp"
+    wait_sfv
+    sf4_unchanged
+    echo "Rolled back: $NAME runs $(short "$(sha "$binary")") on backup $stamp. The bridge phase upgrades it again."
 }
 
 phase_import() {
@@ -734,5 +746,6 @@ case "${1:-}" in
     rollback-bridge) rollback_bridge ;;
     rooms) phase_rooms ;;
     rollback-rooms) rollback_rooms ;;
-    *) sed -n '2,50p' "$0"; exit 2 ;;
+    rollback-upgrade) rollback_upgrade "${2:-}" ;;
+    *) sed -n '2,49p' "$0"; exit 2 ;;
 esac
