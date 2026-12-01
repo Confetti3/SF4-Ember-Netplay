@@ -20,8 +20,8 @@ struct Room {
 	int nextConnection = 0;
 
 	explicit Room(bool tinyFighters = false)
-		: authority("Tiny room", 16, 52, Rules(), false, DelayPolicy::Shared, ClassicRoom,
-			static_cast<std::uint8_t>(ClassicTableCount), false, tinyFighters) {
+		: authority("Tiny room", 16, 52, Rules(),
+			Charter{RoomType::Classic, false, DelayPolicy::Shared, static_cast<std::uint8_t>(ClassicTableCount), false, false, tinyFighters}) {
 		authority.AdvanceTime(1000);
 		host = Join("Host", true);
 		guest = Join("Guest", false);
@@ -119,8 +119,8 @@ int main() {
 		bool threw = false;
 		try { (void)unknown.get<Action>(); } catch (const std::exception&) { threw = true; }
 		EXPECT(threw);
-		// SetTinyFighters is the last kind: SetWiredOnly stays where it was.
-		EXPECT(static_cast<int>(ActionKind::SetTinyFighters) == static_cast<int>(ActionKind::SetWiredOnly) + 1);
+		// SetTinyFighters follows the last kind SF4 Ember sends: SetMaxPing stays where it was.
+		EXPECT(static_cast<int>(ActionKind::SetTinyFighters) == static_cast<int>(ActionKind::SetMaxPing) + 1);
 	}
 	if (TEST_FAILURES()) { std::printf("%d failures\n", TEST_FAILURES()); return 1; }
 	std::printf("Room tiny fighters rules passed.\n");

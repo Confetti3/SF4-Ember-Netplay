@@ -1,4 +1,5 @@
 #include "room_authority_support.hxx"
+#include "../common/GameCatalog.hxx"
 #include "../common/SkillBadgeJson.hxx"
 #include "terminal_ledger_support.hxx"
 
@@ -392,7 +393,7 @@ static void TestWonGamesNameTheirFightersAndPlace() {
 	for (const auto member : {p1, p2}) EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Queue)).accepted);
 	EXPECT(authority.SetMemberChara(p1, Chara{3}) && authority.SetMemberChara(p2, Chara{12}));
 	for (const auto member : {p1, p2}) EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Ready)).accepted);
-	EXPECT(authority.BeginMatch(0, p1, p2).accepted);
+	EXPECT(authority.BeginMatch(0, p1, p2, sf4e::room::MatchStage::Unsent()).accepted);
 	const auto generation = authority.SnapshotView().tables[0].matchGeneration;
 	// Both fighters report each game; the last closes the battle.
 	const auto report = [&](std::uint32_t game, bool continued, MatchResult result) {
@@ -451,7 +452,7 @@ static void TestWonGamesFitEverySupervisor() {
 	std::deque<sf4e::WonGame> longest;
 	for (std::size_t i = 0; i < sf4e::MaximumWonGames; ++i)
 		longest.push_back({static_cast<std::uint8_t>(TableCount - 1), UINT64_MAX - i, LongAccount('a'), LongAccount('q'),
-			sf4e::MaximumGameInBattle, {sf4e::selection::FighterCount - 1, sf4e::selection::FighterCount - 1}});
+			sf4e::MaximumGameInBattle, {ember::Catalog().fighterCount - 1, ember::Catalog().fighterCount - 1}});
 	EXPECT(nlohmann::json(longest).dump().size() == 32 * 213 + 33);
 	auto trimmed = longest;
 	sf4e::TrimWonGames(trimmed);
@@ -475,7 +476,7 @@ static void TestWonGamesFitEverySupervisor() {
 	for (const auto member : {p1, p2}) EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Queue)).accepted);
 	EXPECT(authority.SetMemberChara(p1, Chara{43}) && authority.SetMemberChara(p2, Chara{42}));
 	for (const auto member : {p1, p2}) EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Ready)).accepted);
-	EXPECT(authority.BeginMatch(0, p1, p2).accepted);
+	EXPECT(authority.BeginMatch(0, p1, p2, sf4e::room::MatchStage::Unsent()).accepted);
 	const auto generation = authority.SnapshotView().tables[0].matchGeneration;
 	const std::uint32_t games = 40;
 	for (std::uint32_t game = 0; game < games; ++game) {

@@ -7,6 +7,7 @@
 #include "../common/StageBans.hxx"
 #include "../common/GameCatalog.hxx"
 
+#include <algorithm>
 #include <cstdio>
 #include <set>
 #include <string>
@@ -36,8 +37,8 @@ struct Room {
 	int nextConnection = 0;
 
 	explicit Room(Stages banned = {})
-		: authority("Stages room", 16, 54, Rules(), false, DelayPolicy::Shared, ClassicRoom,
-			static_cast<std::uint8_t>(ClassicTableCount), false, false, true, std::move(banned)) {
+		: authority("Stages room", 16, 54, Rules(),
+			Charter{RoomType::Classic, false, DelayPolicy::Shared, static_cast<std::uint8_t>(ClassicTableCount), false, false, false, true, std::move(banned)}) {
 		authority.AdvanceTime(1000);
 		host = Join("Host", true);
 		guest = Join("Guest", false);

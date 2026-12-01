@@ -6,6 +6,7 @@
 // added later is ignored, and a relation added later reads as none. What a card says of its player
 // is in profile_answers_test.cxx.
 #include "../session/TournamentAnswers.hxx"
+#include "../common/GameCatalog.hxx"
 
 #include <cstdint>
 #include <cstdio>
@@ -118,7 +119,7 @@ static void TestLevels() {
 	CHECK(oneLeft && oneLeft->fighters[3].points == 0 && oneLeft->fighters[2].points == 1900);
 	// The answer itself must have its shape: the tag, an account that reads and a list of fighters.
 	json fortyFive = json::array();
-	for (int i = 0; i <= sf4e::selection::FighterCount; ++i) fortyFive.push_back(second);
+	for (int i = 0; i <= ember::Catalog().fighterCount; ++i) fortyFive.push_back(second);
 	for (const json& invalid : {json{{"points", "ranked"}}, json{{"points", "counted"}},
 			json{{"points", "counted"}, {"fighters", json::array()}},
 			json{{"points", "counted"}, {"account", account}},

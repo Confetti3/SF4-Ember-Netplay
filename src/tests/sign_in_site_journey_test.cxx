@@ -4,7 +4,7 @@
 #include "identity_journey_support.hxx"
 #include <nlohmann/json.hpp>
 namespace {
-const std::string ember=SF4E_EMBER_SERVICE;
+const std::string emberBridge=SF4E_EMBER_SERVICE;
 
 // A ready Ember ID that trusts Ember's own service.
 void Ready(Journey& h){
@@ -13,7 +13,7 @@ void Ready(Journey& h){
 // Answers until the profile of Ember's own service is asked for, then gives it.
 void Profile(Journey& h){
  using sf4e::netplay::IdentityOp;
- Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"Ember's own service was not read");
+ Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==emberBridge,"Ember's own service was not read");
  h.view.identity.inspected=h.view.identity.bridges[0];h.answer();
 }
 // A service that offers Discord sign-in and keeps Discord accounts.
@@ -99,7 +99,7 @@ void DiscordChangeNeedsSignIn(){
  for(const bool offered:{false,true}){
   Journey h;Ready(h);auto& id=h.view.identity;h.untilLimit=12;
   h.Screen(DiscordConnectScreen);
-  Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"Connect Discord did not read Ember's service");
+  Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==emberBridge,"Connect Discord did not read Ember's service");
   id.inspected=id.bridges[0];id.inspectedDiscord=offered;id.inspectedDiscordAccounts=true;h.answer();
   Check(h.until(IdentityOp::DiscordStatus),"Connect Discord did not read Discord's account");
   id.discordUser="274220342558756145";id.discordName="player1";h.answer();for(int i=0;i<4;++i)h.answer();
@@ -119,7 +119,7 @@ void ConnectedAgain(){
   Journey h;Ready(h);auto& id=h.view.identity;h.untilLimit=12;
   const auto set=[&](const char* user,const char* name,std::uint64_t at){id.discordUser=user;id.discordName=name;id.discordConnectedAt=at;};
   h.Screen(DiscordConnectScreen);
-  Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"Connect Discord did not read Ember's service");
+  Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==emberBridge,"Connect Discord did not read Ember's service");
   id.inspected=id.bridges[0];id.inspectedDiscord=id.inspectedDiscordAccounts=true;h.answer();
   Check(h.until(IdentityOp::DiscordStatus),"Connect Discord did not read Discord's account");
   set("111","player1",10);h.answer();for(int i=0;i<4;++i)h.answer();

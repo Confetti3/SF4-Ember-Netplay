@@ -103,7 +103,7 @@ int main() {
 	// still reads why the session ended.
 	facade::ClearMatchNotice();
 	StartSession();
-	facade::SetLastError("The room was lost.");
+	facade::PushAlert("The room was lost.");
 	facade::ShutdownNetplay(true);
 	CHECK(!fSystem::ggpo);
 	CHECK(Notice(&severity) == "The room was lost." && severity == sf4e::NoticeSeverity::Error);

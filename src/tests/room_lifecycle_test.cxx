@@ -476,7 +476,7 @@ static void TestUnacknowledgedReceiptLapses() {
 	authority.AdvanceTime(1000);
 	for (const auto member : {p1, p2}) EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Queue)).accepted);
 	for (const auto member : {p1, p2}) EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Ready)).accepted);
-	EXPECT(authority.BeginMatch(0, p1, p2).accepted);
+	EXPECT(authority.BeginMatch(0, p1, p2, sf4e::room::MatchStage::Unsent()).accepted);
 	const auto generation = authority.SnapshotView().tables[0].matchGeneration;
 	EXPECT(authority.EndMatch(0, generation, MatchResult::P1Win).accepted);
 	auto ack = TableAction(authority, p1, 0, ActionKind::AcknowledgeTerminal);
@@ -509,7 +509,7 @@ static void TestUnacknowledgedReceiptLapses() {
 	late.matchGeneration = generation;
 	EXPECT(follower.Apply(p2, late).accepted);
 	for (const auto member : {p1, p2}) EXPECT(follower.Apply(member, TableAction(follower, member, 0, ActionKind::Ready)).accepted);
-	EXPECT(follower.BeginMatch(0, p1, p2).accepted);
+	EXPECT(follower.BeginMatch(0, p1, p2, sf4e::room::MatchStage::Unsent()).accepted);
 
 	// A checkpoint written before receipts had a deadline counts it from the restore.
 	auto legacy = paused;

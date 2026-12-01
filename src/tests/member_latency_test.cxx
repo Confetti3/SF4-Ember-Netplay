@@ -383,7 +383,7 @@ void TestWatchThenQueue() {
 	// the game finds every member room_unavailable.
 	CHECK(act(me, 1, room::ActionKind::Watch).accepted);
 	for (const auto fighter : {p1, p2}) CHECK(act(fighter, 1, room::ActionKind::Ready).accepted);
-	CHECK(authority.BeginMatch(1, p1, p2).accepted);
+	CHECK(authority.BeginMatch(1, p1, p2, sf4e::room::MatchStage::Unsent()).accepted);
 	subscription.Stop();
 	CHECK(subscription.Table().empty() && subscription.Known().at(distant).ms == 140);
 	view = open(1);

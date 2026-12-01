@@ -3,6 +3,7 @@
 // a bound room under any action from any member. Each part runs a fixed
 // number of rounds from a fixed seed, so a failure reproduces; SF4E_FUZZ_SEED
 // and SF4E_FUZZ_ROUNDS widen a local run.
+#include "../common/GameCatalog.hxx"
 #include "../common/TournamentLink.hxx"
 #include "../netplay/TournamentPlay.hxx"
 #include "../netplay/WatchPlay.hxx"
@@ -562,7 +563,7 @@ static void FuzzAnswers(Random& random) {
 			CHECK(!cards->empty() && cards->size() <= netplay::levels::MaxLookup);
 			for (const auto& card : *cards)
 				if (card) CHECK(card->pins.size() <= netplay::profiles::MaxPins && card->name.size() <= netplay::profiles::MaxNameBytes &&
-					netplay::profiles::LookingCount(card->style.looking) <= netplay::profiles::MaxLooking && (!card->hasMain || card->main < selection::FighterCount));
+					netplay::profiles::LookingCount(card->style.looking) <= netplay::profiles::MaxLooking && (!card->hasMain || card->main < ember::Catalog().fighterCount));
 		}
 		if (const auto list = session::DecodeAssignments(data, "usf4")) {
 			CHECK(list->size() <= 50);

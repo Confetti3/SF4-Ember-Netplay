@@ -158,7 +158,7 @@ static void TestNobodyMoves() {
 	EXPECT(room.Apply(c, Sit(room, c, 0, -1, {{a, 300}, {b, 300}})).accepted);
 	EXPECT(SetMaxPing(room, host, 80).accepted);
 	for (const auto fighter : {a, b}) EXPECT(room.Apply(fighter, Act(room, fighter, 0, ActionKind::Ready)).accepted);
-	EXPECT(room.BeginMatch(0, a, b).accepted);
+	EXPECT(room.BeginMatch(0, a, b, sf4e::room::MatchStage::Unsent()).accepted);
 	EXPECT(room.EndMatch(0, room.SnapshotView().tables[0].matchGeneration, MatchResult::P1Win).accepted);
 	const auto& table = room.SnapshotView().tables[0];
 	EXPECT(table.p1 == a && table.p2 == c);

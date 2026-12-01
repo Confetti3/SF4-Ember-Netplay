@@ -22,8 +22,8 @@ struct Room {
 	int nextConnection = 0;
 
 	explicit Room(bool skipScenes = true)
-		: authority("Scenes room", 16, 53, Rules(), false, DelayPolicy::Shared, ClassicRoom,
-			static_cast<std::uint8_t>(ClassicTableCount), false, false, skipScenes) {
+		: authority("Scenes room", 16, 53, Rules(),
+			Charter{RoomType::Classic, false, DelayPolicy::Shared, static_cast<std::uint8_t>(ClassicTableCount), false, false, false, skipScenes}) {
 		authority.AdvanceTime(1000);
 		host = Join("Host", true);
 		guest = Join("Guest", false);
@@ -155,7 +155,7 @@ int main() {
 		threw = false;
 		try { (void)bad.get<Action>(); } catch (const std::exception&) { threw = true; }
 		EXPECT(threw);
-		// SetSkipScenes is the last kind: SetTinyFighters stays where it was.
+		// SetSkipScenes follows SetTinyFighters, which stays where it was.
 		EXPECT(static_cast<int>(ActionKind::SetSkipScenes) == static_cast<int>(ActionKind::SetTinyFighters) + 1);
 	}
 	if (TEST_FAILURES()) { std::printf("%d failures\n", TEST_FAILURES()); return 1; }

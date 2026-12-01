@@ -23,7 +23,7 @@ struct Room {
 		host = Join("Host", 0, true); p1 = Join("P1", 1); p2 = Join("P2", 2);
 		EXPECT(Apply(p1, ActionKind::Queue).accepted && Apply(p2, ActionKind::Queue).accepted);
 		EXPECT(Apply(p1, ActionKind::Ready).accepted && Apply(p2, ActionKind::Ready).accepted);
-		EXPECT(authority.BeginMatch(0, p1, p2).accepted);
+		EXPECT(authority.BeginMatch(0, p1, p2, sf4e::room::MatchStage::Unsent()).accepted);
 	}
 	MemberId Join(const char* name, int index, bool isHost = false) {
 		const auto result = authority.Join(name, ConnectionRef{"host", std::to_string(index)}, isHost);

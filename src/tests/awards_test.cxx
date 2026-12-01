@@ -65,7 +65,7 @@ static void Levels() {
 	EXPECT(needs("wins") == std::vector<std::uint64_t>({1, 50, 250, 1000, 2500}) && tiers("wins") == "01234");
 	EXPECT(needs("streak") == std::vector<std::uint64_t>({3, 5, 10, 15, 20}) && tiers("streak") == "01234");
 	EXPECT(needs("mastery") == std::vector<std::uint64_t>({1, 2, 3, 4}) && tiers("mastery") == "1234");
-	EXPECT(needs("cast") == std::vector<std::uint64_t>({5, 15, 30, static_cast<std::uint64_t>(sf4e::selection::FighterCount)}) && tiers("cast") == "0123");
+	EXPECT(needs("cast") == std::vector<std::uint64_t>({5, 15, 30, static_cast<std::uint64_t>(ember::Catalog().fighterCount)}) && tiers("cast") == "0123");
 	EXPECT(needs("friends") == std::vector<std::uint64_t>({1, 5, 15}) && tiers("friends") == "012");
 	EXPECT(needs("rival") == std::vector<std::uint64_t>({10, 50, 100, 250}) && needs("opponents") == std::vector<std::uint64_t>({10, 50, 200, 500}));
 	EXPECT(tiers("rank") == "012334");
@@ -96,7 +96,7 @@ static void LevelOfAndNext() {
 	EXPECT(step.top && step.Part() == 1.f);
 	// Each counter feeds its own family.
 	c = {};
-	c.wins = 50; c.bestStreak = 15; c.peakClass = 6; c.topFighterTier = 3; c.fightersPlayed = sf4e::selection::FighterCount;
+	c.wins = 50; c.bestStreak = 15; c.peakClass = 6; c.topFighterTier = 3; c.fightersPlayed = static_cast<std::uint32_t>(ember::Catalog().fighterCount);
 	c.friends = 5; c.rival = 100; c.opponents = 49;
 	EXPECT(LevelOf(c, Get("wins")) == 2 && LevelOf(c, Get("streak")) == 4 && LevelOf(c, Get("rank")) == 2 && LevelOf(c, Get("mastery")) == 3);
 	EXPECT(LevelOf(c, Get("cast")) == 4 && LevelOf(c, Get("friends")) == 2 && LevelOf(c, Get("rival")) == 3 && LevelOf(c, Get("opponents")) == 1);

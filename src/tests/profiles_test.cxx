@@ -103,7 +103,7 @@ void RecentOpponentsAreBounded() {
 	EXPECT(!list.Note(Met("", now, 1), now) && !list.Note(Met("Player 5", now, 1, "not a token"), now) && !list.Note(Met("Player 5", 0, 1), now));
 	EXPECT(!list.Note(Met(std::string(33, 'n'), now, 1), now) && !list.Note(Met("Player\n5", now, 1), now) && list.Entries().size() == before);
 	Recent unknown = Met("Player 6", now, 1);
-	unknown.fighter = selection::FighterCount;
+	unknown.fighter = ember::Catalog().fighterCount;
 	EXPECT(!list.Note(unknown, now));
 	unknown.fighter = -1;
 	EXPECT(list.Note(unknown, now));

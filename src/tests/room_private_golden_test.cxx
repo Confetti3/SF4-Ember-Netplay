@@ -458,9 +458,6 @@ std::vector<Fixture> ProtocolFixtures() {
 	add("protocol_prebattle_setchara", Json(setChara), Reread<protocol::PreBattleSetChara>());
 	add("protocol_lobby_data_null", Json(protocol::LobbyData::NULL_LOBBY), Reread<protocol::LobbyData>());
 	add("protocol_lobby_data", Json(FilledLobby()), Reread<protocol::LobbyData>());
-	protocol::LobbySetSettings settings;
-	settings.editionSelect = false; settings.roundCount = 5; settings.roundTime = {0, 60};
-	add("protocol_lobby_setsettings", Json(settings), Reread<protocol::LobbySetSettings>());
 	protocol::SessionDataUpdate update;
 	update.lobbyData = FilledLobby();
 	update.matchData = FilledMatch();
