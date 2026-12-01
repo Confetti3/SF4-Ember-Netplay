@@ -1,0 +1,30 @@
+# SF4 Ember Netplay v1.7.1
+
+v1.7.1 is a patch for 1.7.0. Turning Chat in matches off now works during a match: Enter no longer opens the message box, and the quick lines are off with it, so players who fight on a keyboard get their keys back.
+
+Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [sf4e by Anthony Danducci and contributors](https://codeberg.org/adanducci/sf4e). Preserve upstream attribution and bundled licenses.
+
+## Updating
+
+- **From 1.7.0, update in Ember.** Ember offers the update at launch. Your settings, recordings and replays are kept.
+- **The zip and setup.exe are on the [release page](https://github.com/Confetti3/SF4-Ember-Netplay/releases/tag/v1.7.1)** with their `.sha256` files.
+- **Everyone in a room needs 1.7.1,** spectators included.
+
+## Changes
+
+### Chat during a match
+
+- **Chat in matches: Off is off.** In 1.7.0 the setting was saved but not read during a match, so Enter still opened the message box over the fight. If Enter is one of your game buttons, or your Start, it is yours again with Chat in matches off (Settings > Interface > Room layout).
+- **Off turns the quick lines off too.** With Chat in matches off, F1 to F4 and Back with a direction send nothing and go to the game. The Quick lines row shows off until Chat in matches is back on.
+- **Your quick lines and chat filter are used in a match.** In 1.7.0 a match sent the four default quick lines whatever you had chosen, and always filtered chat over the fight.
+- **A setting changed just before Ember hides no longer ends in "Settings not saved".** It was saved all along; the menu just never heard back.
+
+## Known issues
+
+- **The message box opens on Enter only.** There is no other key for it yet: if Enter is a game button and you want to type during a match, use the room's chat between games.
+- **Ember's dummy recording does not reproduce kara cancels.** The game's own Record does.
+- **A timeout or ban opened while a player is seated silences them at once but does not take their seat.** A moderator can close the room.
+- **A busy room can drop you if your connection to it stalls.** Join the room again from Public rooms.
+- **A fight can fail to load after a long session,** in Training or online: the game keeps drawing but the fight never starts. Restarting the game after a long session may avoid it. If it happens to you, send your `sf4e.log` from that session.
+- **Linux: replays can be listed but fail to load** for some Steam setups.
+- **Players in South-East Asia may be connected through a farther relay.** There is no Ember relay in Asia yet.
