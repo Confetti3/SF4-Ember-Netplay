@@ -7809,11 +7809,23 @@ msgstr "Wybierz, a potem naciśnij przycisk, który w treningu rozpoczyna i koń
 msgid "button_layout.training_play_detail"
 msgstr "Wybierz, a potem naciśnij przycisk, który w treningu odtwarza i zatrzymuje wybrany slot, jak F8. W treningu ten przycisk tylko odtwarza; w walkach zachowuje swój atak."
 
+msgid "button_layout.training_reset"
+msgstr "Reset w treningu"
+
+msgid "button_layout.training_save"
+msgstr "Zapis w treningu"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Wybierz, a potem naciśnij przycisk, który w treningu przywraca obu wojowników na zapisaną pozycję, jak krótkie naciśnięcie View. W treningu ten przycisk tylko resetuje; w walkach zachowuje swój atak."
+
+msgid "button_layout.training_save_detail"
+msgstr "Wybierz, a potem naciśnij przycisk, który w treningu zapisuje pozycję, jak przytrzymanie View. W treningu ten przycisk tylko zapisuje; w walkach zachowuje swój atak."
+
 msgid "button_layout.training_clear"
 msgstr "Wyczyść przyciski treningu"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Wyłącza przyciski nagrywania i odtwarzania w treningu."
+msgstr "Wyłącza przyciski nagrywania, odtwarzania, resetu i zapisu w treningu."
 
 msgid "button_layout.training_cleared"
 msgstr "Przyciski treningu są wyłączone."

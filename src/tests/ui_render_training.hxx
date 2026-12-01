@@ -649,7 +649,7 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
             const std::string back=device==input::PadXInput?"Back":"Select";
             // The runtime gives an Xbox pad its controls button, R3 by default (TrainingButtonsFor).
             input::TrainingButtons padButtons;
-            if(device==input::PadXInput){padButtons.controls=input::xinput::RS;padButtons.controlsName="R3";}
+            if(device==input::PadXInput){padButtons[gamepads::TrainingControlsButton]={input::xinput::RS,"R3"};}
             SetTrainingPadButtons(padButtons);
             // An Xbox pad opens the controls with R3 alone (TrainingPad.hxx); a DirectInput pad with the chord.
             const std::vector<std::string> controls=device==input::PadXInput?std::vector<std::string>{"R3"}:std::vector<std::string>{back,"+","Start"};
@@ -661,6 +661,14 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
             training.mode=training::Mode::Playback;draw();
             names(line({back,loc::T("training.pad_hint"),"F7",record,"F8",stop}),least,"The pad's strip lost its buttons or F7");
             training.mode=training::Mode::Idle;
+            // The pad's own Reset and Save buttons follow its Record and Play, with no key in their place.
+            // Each alone: with both, the line has room for one, as the least needed group goes first.
+            if(device==input::PadXInput){
+                auto withReset=padButtons;withReset[gamepads::TrainingResetButton]={input::xinput::LS,"L3"};SetTrainingPadButtons(withReset);draw();
+                names(line({back,loc::T("training.pad_hint"),"F7",record,"F8",play,"L3",reset}),least,"The pad's strip lost its Reset button");
+                auto withSave=padButtons;withSave[gamepads::TrainingSaveButton]={input::xinput::LB,"LB"};SetTrainingPadButtons(withSave);draw();
+                names(line({back,loc::T("training.pad_hint"),"F7",record,"F8",play,"LB",save}),least,"The pad's strip lost its Save button");
+            }
         }
         SetTrainingPadButtons({});
         io.AddKeyEvent(ImGuiKey_F5,true);draw(nullptr,0,1);NoteMenuDevice(0);io.AddKeyEvent(ImGuiKey_F5,false);draw(nullptr,0,1);

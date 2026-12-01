@@ -34,7 +34,7 @@ void ShootButtonPrompts(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& v
         }
         // The runtime gives an Xbox-type pad its controls button, R3 by default
         // (TrainingButtonsFor); the overlay passes it on each frame.
-        input::TrainingButtons padButtons;padButtons.controls=input::xinput::RS;padButtons.controlsName="R3";
+        input::TrainingButtons padButtons;padButtons[gamepads::TrainingControlsButton]={input::xinput::RS,"R3"};
         SetTrainingPadButtons(padButtons);
         mode=2;draw((std::string(scenario.shot)+"-training").c_str());
         const auto names=ButtonPositionNames(input::PadXInput,scenario.brand);

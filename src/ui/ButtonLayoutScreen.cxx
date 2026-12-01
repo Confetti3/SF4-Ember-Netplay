@@ -117,14 +117,16 @@ std::vector<MenuEntry> ButtonLayoutRows(const PadView& pad, bool editable, const
         if (row.value.empty()) row.value = loc::T("button_layout.no_button");
         row.detailText = DetailText::Name; row.quiet = !row.enabled; rows.push_back(std::move(row));
     }
-    // Ember's menu buttons and Training's record, play and controls, each set by a press.
+    // Ember's menu buttons and Training's record, play, reset, save and controls, each set by a press.
     for (unsigned action = 0; action < BoundActionCount; ++action) {
         const auto& bound = BoundActionRows[action];
         auto row = Row(bound.id, loc::T(bound.label), editable && !absent ? std::string(loc::T(bound.detail)) : unavailable, editable && !absent);
         row.value = BoundButtonValue(pad, static_cast<BoundAction>(action));
         row.detailText = DetailText::Name; row.quiet = !row.enabled; rows.push_back(std::move(row));
     }
-    if (editable && !absent && (pad.bound[TrainingRecordButton] >= 0 || pad.bound[TrainingPlayButton] >= 0))
+    bool trainingBound = false;
+    for (unsigned action = 0; action < BoundActionCount; ++action) trainingBound |= TrainingClears(action) && pad.bound[action] >= 0;
+    if (editable && !absent && trainingBound)
         rows.push_back(ConfirmRow("training-clear", loc::T("button_layout.training_clear"), loc::T("button_layout.training_clear_detail")));
     // One way each direction: off from automatic or a chosen button, automatic from off.
     if (editable && !absent && pad.bound[TrainingControlsButton] != -1)

@@ -7809,11 +7809,23 @@ msgstr "Vyberte a pak stiskněte tlačítko, které v tréninku spouští a zast
 msgid "button_layout.training_play_detail"
 msgstr "Vyberte a pak stiskněte tlačítko, které v tréninku přehrává a zastavuje zvolený slot, jako F8. V tréninku to tlačítko jen přehrává; v zápasech si ponechá svůj útok."
 
+msgid "button_layout.training_reset"
+msgstr "Reset v tréninku"
+
+msgid "button_layout.training_save"
+msgstr "Uložení v tréninku"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Vyberte a pak stiskněte tlačítko, které v tréninku vrátí oba bojovníky na uloženou pozici, jako klepnutí na View. V tréninku to tlačítko jen resetuje; v zápasech si ponechá svůj útok."
+
+msgid "button_layout.training_save_detail"
+msgstr "Vyberte a pak stiskněte tlačítko, které v tréninku uloží pozici, jako podržení View. V tréninku to tlačítko jen ukládá; v zápasech si ponechá svůj útok."
+
 msgid "button_layout.training_clear"
 msgstr "Smazat tlačítka tréninku"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Vypne tlačítka nahrávání a přehrávání v tréninku."
+msgstr "Vypne tlačítka nahrávání, přehrávání, resetu a uložení v tréninku."
 
 msgid "button_layout.training_cleared"
 msgstr "Tlačítka tréninku jsou vypnutá."

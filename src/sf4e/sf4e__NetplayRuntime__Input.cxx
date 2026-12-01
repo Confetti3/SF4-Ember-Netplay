@@ -201,16 +201,16 @@ input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
     using namespace gamepads;
     // An Xbox pad the layer does not serve keeps the controls on R3, as before the button could be bound.
     if (!pad) {
-        if (deviceType == input::PadXInput) { buttons.controls = input::xinput::RS; buttons.controlsName = "R3"; }
+        if (deviceType == input::PadXInput) buttons[TrainingControlsButton] = {input::xinput::RS, "R3"};
         return buttons;
     }
-    buttons.record = LayoutButtonMask(pad->bound[TrainingRecordButton], pad->has);
-    buttons.play = LayoutButtonMask(pad->bound[TrainingPlayButton], pad->has);
-    if (buttons.record) buttons.recordName = pad->buttonNames[pad->bound[TrainingRecordButton]];
-    if (buttons.play) buttons.playName = pad->buttonNames[pad->bound[TrainingPlayButton]];
-    const auto controls = ResolveBound(pad->bound, pad->table)[TrainingControlsButton];
-    buttons.controls = LayoutButtonMask(controls, pad->has);
-    if (buttons.controls) buttons.controlsName = pad->buttonNames[controls];
+    const auto bound = ResolveBound(pad->bound, pad->table);
+    for (unsigned action = 0; action < BoundActionCount; ++action) {
+        if (!InGroup(action, BoundGroup::Training)) continue;
+        auto& button = buttons[action];
+        button.mask = LayoutButtonMask(bound[action], pad->has);
+        if (button.mask) button.name = pad->buttonNames[bound[action]];
+    }
     return buttons;
 }
 
