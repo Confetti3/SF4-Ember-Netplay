@@ -67,6 +67,13 @@ struct Capabilities {
     bool replayVideo = false;
     bool replayMeter = false;
     bool replayInputs = false;
+    // What the replay player offers beyond the transport while a replay plays
+    // (replaytransport::Offer, ReplayOffer below): the seeks, a fighter taken
+    // over, and Stop watching on View and Esc for a game with no pause menu of
+    // its own over its replays; the meter is replayMeter's.
+    bool replaySeek = false;
+    bool replayTakeover = false;
+    bool replayStop = false;
     // The public replay archive of the game's bridge (its archive_list and
     // archive_fetch): Replays' Archive tab, a profile's archived Sets list and
     // watching an archived game (ShellView::offersArchive).
@@ -481,5 +488,13 @@ struct Adapter {
 };
 
 const Adapter& Game();
+
+// What the game's replay player offers, as its playback publishes it with
+// every replaytransport::View.
+inline sf4e::replaytransport::Offer ReplayOffer(const Capabilities& caps) {
+    sf4e::replaytransport::Offer offer;
+    offer.seek = caps.replaySeek; offer.takeover = caps.replayTakeover; offer.meter = caps.replayMeter; offer.stop = caps.replayStop;
+    return offer;
+}
 
 } } // namespace ember::game

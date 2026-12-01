@@ -103,6 +103,8 @@ static sf4e::input::TrainingControls s_trainingControls;
 static std::atomic<bool> trainingAvailable{false};
 // A replay plays with Ember's controls: the window procedure keeps their keys.
 static std::atomic<bool> replayPlayback{false};
+// ...and a player has a fighter of it: the keys the replay's seeks would take are the fight's then.
+static std::atomic<bool> replayTaken{false};
 // This PC watches a room's match: the window procedure keeps Alt+Enter.
 static std::atomic<bool> watchingStream{false};
 // Go now's Enter on the Training call, taken where the key arrives (Win32Input.hxx).
@@ -579,9 +581,12 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     sf4e::ui::ServeTrainingPhone(training, submit);
     const bool nativePaused = sf4e::battlePause.Paused();
     replayPlayback = replayKeys;
+    replayTaken = playback.takeover != sf4e::takeover::Phase::Off;
     watchingStream = snapshot.watchedGame.Active();
     if (focused && replayKeys && !menuShown() && !nativePaused && !ImGui::GetIO().WantTextInput && !ImGui::GetIO().KeyAlt)
-        sf4e::overlay::SendReplayKeys(playback.session);
+        sf4e::ui::SendReplayKeys(playback.offer, [&](sf4e::replaytransport::Command command) {
+            sf4e::replayplayback::Submit(command, sf4e::replaytransport::Device::Keyboard, playback.session);
+        });
     if (!training.available || !focused) s_trainingControls.Close();
     // Taken every frame, in the order the pad asked, so a press from before
     // the lab was shown never acts later.
@@ -763,7 +768,7 @@ void Overlay::FreeOverlay() {
     sf4e::ui::OverlayLifecycle::Change change(s_lifecycle);
     capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(0);
     s_menuPads.Reset();
-    trainingAvailable = false; replayPlayback = false; watchingStream = false;
+    trainingAvailable = false; replayPlayback = false; replayTaken = false; watchingStream = false;
     fMainMenu::bOverrideItemObserverState = -1;
     if (!ImGui::GetCurrentContext()) return;
     controllerNavigation.Reset();
@@ -825,5 +830,5 @@ LRESULT WINAPI Overlay::OverlayWindowFunc(HWND window, UINT message, WPARAM w, L
     if (s_goNowKey.Take(message, w, l, sf4e::input::TrainingGoNow(), focused && !CapturesInput() && !sf4e::battlePause.Paused())) return 1;
     if (sf4e::overlay::FightChat().TakeKey(message, w, l, focused && !CapturesInput())) return 1;
     const auto handled = sf4e::ui::HandleOverlayMessage(window, message, w, l, CapturesInput(), s_f10, pointerCapture);
-    return sf4e::overlay::KeepsKeyFromGame(message, w, l, {replayPlayback, watchingStream, trainingAvailable}) ? 1 : handled;
+    return sf4e::overlay::KeepsKeyFromGame(message, w, l, {replayPlayback, replayTaken, watchingStream, trainingAvailable}) ? 1 : handled;
 }

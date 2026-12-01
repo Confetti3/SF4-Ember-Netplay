@@ -281,6 +281,8 @@ constexpr Capabilities Sf4Capabilities() {
     caps.replayGameList = true;
     caps.replayVideo = true;
     caps.replayMeter = true;
+    // Replay takeover (sf4e__ReplayTakeover); no seeks, and its pause menu ends a replay.
+    caps.replayTakeover = true;
     caps.replayInputs = true;
     caps.archive = true;
     caps.spectators = true;

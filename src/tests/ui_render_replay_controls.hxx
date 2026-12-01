@@ -22,6 +22,8 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     layers={};layers.trainingHud=false;layers.showMatchHud=false;
     auto& replay=layers.replay;
     replay.shown=true;replay.armed=true;replay.round=1;replay.cursor=2477;replay.inputsKnown=true;replay.stripAlpha=1;
+    // SF4's replay player: takeover and the meter.
+    replay.offer.takeover=replay.offer.meter=true;
     // The strip stays inside the screen.
     const auto checkStrip=[&](const char* what){
         Require(WindowDrawn("Replay strip"),what);
@@ -46,7 +48,7 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     replay.pad=false;draw("replay-strip-quarter-keyboard");checkStrip("Replay strip missing at 1/4 with keys");
     replay.paused=true;replay.pad=true;draw("replay-strip-paused-pad");checkStrip("Replay strip missing while paused with a pad");
     // A game that seeks: the timeline, the loop's marks and a chip for each seek control, in every state of the loop.
-    replay.paused=false;replay.divisor=1;replay.seek.offered=true;replay.seek.position=2477;replay.seek.total=5400;replay.seek.floor=300;replay.seek.last=5300;
+    replay.paused=false;replay.divisor=1;replay.offer.seek=true;replay.seek.position=2477;replay.seek.total=5400;replay.seek.floor=300;replay.seek.last=5300;
     for(const auto loop:{replaytransport::LoopPhase::Off,replaytransport::LoopPhase::MarkedA,replaytransport::LoopPhase::Looping}){
         replay.seek.loop=loop;replay.seek.markA=1800;replay.seek.markB=3000;
         replay.pad=loop!=replaytransport::LoopPhase::Off;
@@ -54,7 +56,7 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         checkStrip("Replay strip with the seek controls missing");
     }
     replay.seek.seeking=true;replay.seek.position=0;replay.paused=true;draw("replay-strip-seek-start");checkStrip("Replay strip missing at the timeline's start");
-    replay.seek=replaytransport::SeekView{};replay.paused=false;replay.pad=false;
+    replay.seek=replaytransport::SeekView{};replay.offer.seek=false;replay.paused=false;replay.pad=false;
     // Out of the fight: the chosen speed dimmed, and a control pressed there says when they work.
     replay.paused=false;replay.armed=false;replay.unavailable=true;draw("replay-strip-unavailable");
     Require(WindowDrawn("Replay notice"),"Controls pressed outside the fight did not say so");
@@ -88,7 +90,7 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     replay.takeover=takeover::Phase::Off;replay.plan={};replay.pad=false;
     // The takeover's Retry, Back and Other take the transport's place, Retry lit only once the round is over.
     {
-        ReplayHudView view;view.armed=true;view.inputsKnown=true;
+        ReplayHudView view;view.armed=true;view.inputsKnown=true;view.offer.takeover=view.offer.meter=true;
         const auto played=StripControls(view);
         Require(played.size()==7&&played[0].label==loc::T("replays.controls.pause")&&played[5].label==loc::T("replays.takeover.take"),
             "The strip did not offer the transport and Take while the replay plays");
@@ -113,6 +115,13 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         Require(!fed.lanes&&fed.stripAlpha==0,"The lanes showed the file's inputs while a takeover played");
         fill(takeover::Phase::RoundOver);
         Require(!fed.lanes&&fed.stripAlpha==1,"The strip did not stay up at a takeover's round end");
+        // A new playback shows the strip as it starts, and a loop set keeps it up after that.
+        playback.takeover=takeover::Phase::Off;playback.session=1;fed={};feed.Fill(fed,replays,true,false,20);
+        Require(fed.stripAlpha==1,"The strip did not show as a new playback started");
+        fed={};feed.Fill(fed,replays,true,false,40);
+        Require(fed.stripAlpha==0,"The strip stayed up with nothing pressed");
+        playback.seek.loop=replaytransport::LoopPhase::MarkedA;fed={};feed.Fill(fed,replays,true,false,41);
+        Require(fed.stripAlpha==1,"A loop set did not keep the strip up");
     }
     // The lanes: a few rows with presses and held buttons, both sides.
     replay.meter=false;training.watching=false;replay.lanes=true;

@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 #include "../common/ReplayInputLane.hxx"
@@ -35,17 +36,13 @@ struct ReplayHudView {
     int rowCount[2] = {0, 0};
     // The frame meter over the replay; drawn during an export as well.
     bool meter = false;
-    // The game draws a frame meter over a replay, so the strip offers F5
-    // for it; and a game whose replays end only from Ember (no pause menu of
-    // its own over them) offers Stop watching on View and Esc.
-    bool meterOffered = true, stopOffered = false;
-    // A game that seeks (seek.offered) gets a thin timeline in the strip, the
-    // loop's marks on it, and a chip for each seek control; SF4 offers none.
+    // What the game offers beyond the transport (replaytransport::Offer):
+    // the strip's Meter, the seeks' timeline and chips, Take and Other, and
+    // Stop watching.
+    replaytransport::Offer offer;
+    // Where a game that seeks is in the playback: the timeline, the loop's
+    // marks on it, while the replay plays (a taken fighter stands them down).
     replaytransport::SeekView seek;
-    // The game's replay player takes a fighter over (SF4's, sf4e__ReplayTakeover),
-    // so the strip offers Take and Other while the replay plays. True by
-    // default, as meterOffered is: a game without takeover clears it.
-    bool takeoverOffered = true;
     // Replay takeover (ReplayTakeover.hxx): the strip offers it while the
     // replay plays, and shows its own controls while the player has a fighter.
     takeover::Phase takeover = takeover::Phase::Off;
@@ -56,15 +53,26 @@ struct ReplaysView;
 // (shown for a while after each control) and the "unavailable" chip (after
 // one pressed outside the fight) from the counts' changes. `now` is seconds
 // on a clock that outlives ImGui's, which restarts with a device reset.
+// The strip shows as a playback starts, and stays while paused, slower, with
+// a loop set, or at a takeover's round end, which waits on Retry.
 class ReplayHudFeed {
 public:
-    // `covered`: something of the game's own is drawn over the picture where the
-    // strip goes (SF4's camera editor), which hides the strip.
+    // `keys`: the replay's controls are the player's (a playback, not for a
+    // video). `covered`: something of the game's own is drawn over the picture
+    // where the strip goes (SF4's camera editor), which hides the strip.
     void Fill(ReplayHudView& view, const ReplaysView& replays, bool keys, bool covered, double now);
 private:
-    std::uint32_t takenSeen_ = 0, refusedSeen_ = 0;
+    std::uint32_t sessionSeen_ = 0, takenSeen_ = 0, refusedSeen_ = 0;
     double takenAt_ = -1, refusedAt_ = -1;
 };
+// The replay's keys pressed this frame, as either game's overlay reads them
+// while a replay plays with nothing over it: F1 pause or play, F2 step (held,
+// again after 300 ms, ten times a second), F3 slower, F4 faster, F9 the input
+// lanes, and what the game offers: F5 the meter, F6 to F8 takeover's, the
+// seeks' comma (held, it repeats), Left, Right, Home and L. Each goes to
+// `send`; true when Esc asked to stop watching (offer.stop), which is no
+// command of the transport's.
+bool SendReplayKeys(const replaytransport::Offer& offer, const std::function<void(replaytransport::Command)>& send);
 // One of the strip's buttons: its pad and keyboard keys, what it does, whether
 // that is on (lit), and whether its words are dimmed (Speed and Take outside the fight).
 struct StripControl {
@@ -82,7 +90,7 @@ float ReplayHudScale();
 // Back and Other.
 std::vector<StripControl> StripControls(const ReplayHudView& view);
 // The strip: a button per control, its keys over what it does, then the
-// place in the round, at the bottom centre; with seek.offered a timeline over
+// place in the round, at the bottom centre; with the seeks a timeline over
 // the buttons: the position in the playback, the earliest point a seek can
 // reach and the loop's marks.
 void DrawReplayStrip(const ReplayHudView& view);

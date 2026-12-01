@@ -17,6 +17,7 @@
 #include "../common/BattlePause.hxx"
 #include "../common/ReplaySnapshotRing.hxx"
 #include "sf4e__Game__Battle__System.hxx"
+#include "sf4e__GameAdapter.hxx"
 #include "sf4e__MementoGuards.hxx"
 #include "sf4e__ReplayCapture.hxx"
 #include "sf4e__ReplayStore.hxx"
@@ -108,6 +109,7 @@ void BeginSession() {
 	camera::Phone().ClearGoal();
 	s_queue.Clear();
 	++s_view.session;
+	s_view.offer = ember::game::ReplayOffer(ember::game::Game().caps);
 	s_transport.Reset();
 	s_meterGate.Reset();
 	s_pad.Reset(); s_padActive = false; s_deviceKnown = false;
@@ -191,7 +193,7 @@ void Cadence::Run() {
 		case transport::Kind::Layer:
 			if (queued.command == Command::Meter) s_meterFlipped = !s_meterFlipped; else s_lanesOn = !s_lanesOn;
 			break;
-		case transport::Kind::Seek: continue; // SF4 offers no seek (SeekView::offered stays false)
+		case transport::Kind::Seek: continue; // SF4 offers no seek (Capabilities::replaySeek)
 		}
 		++s_view.taken; s_view.device = queued.device;
 	}
@@ -414,7 +416,7 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 		// made there waits to act once the menu closes. While the player has a
 		// fighter its buttons are the fighter's, all but Back (ReplayPad).
 		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase());
-		const int count = s_pad.Sample(physical, GetTickCount64() / 1000.0, mode, commands);
+		const int count = s_pad.Sample(physical, GetTickCount64() / 1000.0, mode, s_view.offer, commands);
 		for (int i = 0; i < count; i++) Submit(commands[i], Device::Pad, s_view.session);
 	}
 

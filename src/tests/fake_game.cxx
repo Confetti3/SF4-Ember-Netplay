@@ -129,6 +129,7 @@ Capabilities Everything() {
     caps.replayGameList = true;
     caps.replayVideo = true;
     caps.replayMeter = true;
+    caps.replayTakeover = true;
     caps.replayInputs = true;
     caps.spectators = true;
     caps.padSetup = true;

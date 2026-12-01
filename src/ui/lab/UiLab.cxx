@@ -534,6 +534,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             ui::ReplayHudView replay;
             replay.shown = replay.armed = replay.paused = replay.inputsKnown = replay.lanes = true;
             replay.divisor = 2; replay.round = 1; replay.cursor = 1482; replay.stripAlpha = 1; replay.pad = pad;
+            replay.offer.takeover = replay.offer.meter = true; // SF4's replay player
             const replaylane::Row rows[] = {{in::Right | in::MK, in::MK, 3}, {in::Down | in::Right, 0, 2}, {in::Down | in::HP, in::HP, 1},
                 {in::Left, 0, 14}, {0, 0, 6}, {in::Right | in::LP, in::LP, 2}, {in::Down, 0, 1}, {in::Down | in::Left | in::HK | in::LK, in::HK, 4}};
             for (int side = 0; side < 2; side++) { std::copy(std::begin(rows), std::end(rows), replay.rows[side]); replay.rowCount[side] = 8; }

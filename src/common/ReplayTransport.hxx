@@ -49,7 +49,7 @@ enum class Command : std::uint8_t { TogglePause, Step, Slower, Faster, CycleSpee
 	StepBack, JumpBack, JumpForward, Restart, Loop, TakeoverPrimary, TakeoverSecondary, TakeoverOther };
 // What a command acts on: the transport, only in the fight; a layer shown or
 // hidden (the meter, the input lanes) at any point of the playback; a seek
-// (Seek, below), which only a game that offers it sends (SeekView::offered);
+// (Seek, below), which only a game that offers it sends (Offer::seek);
 // or replay takeover (ReplayTakeover.hxx), in the fight and while the player
 // has a fighter.
 enum class Kind { Transport, Layer, Seek, Takeover };
@@ -204,7 +204,6 @@ private:
 // of the playback's own timeline (Seek, below).
 enum class LoopPhase : std::uint8_t { Off, MarkedA, Looping };
 struct SeekView {
-	bool offered = false;    // the game takes the seek commands: the strip shows their chips
 	bool seeking = false;    // a seek is on its way to its landing
 	std::uint32_t position = 0, total = 0;
 	std::uint32_t floor = 0, last = 0;   // the earliest and the latest landing now
@@ -398,16 +397,46 @@ inline Observation ObserveUpdate(AdvanceGate& gate, int round, std::uint32_t cur
 	return seen;
 }
 
+// What a game's replay player offers beyond the transport (its Capabilities:
+// replaySeek, replayTakeover, replayMeter, replayStop), published once with
+// every View: the pad (PadBindings), the keys (KeepsKey and the overlay's) and
+// the strip all read this one answer.
+struct Offer {
+	bool seek = false;      // the seeks: X and the D-pad, the comma, Left, Right, Home and L, and the strip's timeline
+	bool takeover = false;  // a fighter taken over (ReplayTakeover.hxx): L3, R3, F6 to F8
+	bool meter = false;     // the frame meter over the replay: F5
+	bool stop = false;      // Stop watching on View and Esc: the game has no pause menu of its own over its replays
+};
+
+// One of the pad's Transport controls: its button (the physical word's), what
+// a fresh press asks for, whether holding it asks again (HoldRepeat), and the
+// strip's name for it, a glyph's id (MenuGlyphs.hxx) or the D-pad's words; two
+// buttons the strip shows as one control share a name.
+struct PadBinding { std::uint32_t button; Command command; bool repeats; const char* legend; };
+// The pad's Transport controls for what the game offers, in the order a
+// sample asks for them: RB pause or play, RT step (held, it repeats), LB the
+// next speed, LT the input lanes; with takeover, L3 takes Player 1 over and
+// R3 Player 2. With the seeks X steps back (held, it repeats) and the D-pad's
+// Left and Right jump five seconds back and forward, Down restarts and Up
+// cycles the loop; where the D-pad does not seek, Up changes what the other
+// fighter of a takeover would do (directions do nothing in a replay). Start
+// and Back stay the game's.
+inline std::vector<PadBinding> PadBindings(const Offer& offer) {
+	namespace xinput = input::xinput;
+	std::vector<PadBinding> bindings = {{xinput::RB, Command::TogglePause, false, "RB"}, {xinput::RT, Command::Step, true, "RT"},
+		{xinput::LB, Command::CycleSpeed, false, "LB"}, {xinput::LT, Command::Inputs, false, "LT"}};
+	if (offer.takeover) bindings.insert(bindings.end(), {{xinput::LS, Command::TakeoverPrimary, false, "LS"}, {xinput::RS, Command::TakeoverSecondary, false, "RS"}});
+	if (offer.seek) bindings.insert(bindings.end(), {{xinput::X, Command::StepBack, true, "X"},
+		{xinput::DPadLeft, Command::JumpBack, false, "D-pad L/R"}, {xinput::DPadRight, Command::JumpForward, false, "D-pad L/R"},
+		{xinput::DPadDown, Command::Restart, false, "D-pad Down"}, {xinput::DPadUp, Command::Loop, false, "D-pad Up"}});
+	else if (offer.takeover) bindings.push_back({xinput::DPadUp, Command::TakeoverOther, false, "D-pad Up"});
+	return bindings;
+}
+
 // The pad while a replay plays, from its physical XInput buttons sampled once
 // a game tick, in one mode at a time:
-//   Transport: the controls. RB pause or play, RT step (held, again after
-//     kRepeatDelay ticks and every kRepeatEvery after), LB the next speed, LT
-//     the input lanes; L3 takes Player 1 over and R3 Player 2. A game that
-//     seeks also offers (Offer) X, the step back, which repeats as RT does,
-//     and the D-pad: Left and Right jump five seconds back and forward, Down
-//     restarts, Up cycles the loop. Where the D-pad does not seek, Up changes
-//     what the other fighter of a takeover would do (directions do nothing in
-//     a replay). Start and Back stay the game's.
+//   Transport: the controls the game offers (PadBindings); a held button that
+//     repeats asks again after kRepeatDelay ticks and every kRepeatEvery after.
 //   Takeover: the player has a fighter, whose buttons they all are but Back:
 //     a tap retries and a hold goes back to the replay, timed as Training's
 //     Back resets and saves (TrainingPadGesture).
@@ -417,9 +446,8 @@ inline Observation ObserveUpdate(AdvanceGate& gate, int round, std::uint32_t cur
 // pressed, so neither a press made in one mode nor a held RT, X or Back acts
 // in the next; each needs a fresh press.
 constexpr unsigned kRepeatDelay = 18, kRepeatEvery = 6; // 300 ms, then 10 a second
-// The most commands one sample asks for: every Transport control at once, RB,
-// RT, LB, LT, L3, R3 and, with the seek controls offered, X and the four
-// D-pad directions. Takeover asks for one at most.
+// The most commands one sample asks for: every Transport control at once
+// (PadBindings with everything offered). Takeover asks for one at most.
 constexpr int kMostPadCommands = 11;
 enum class PadMode : std::uint8_t { Blocked, Transport, Takeover };
 // The mode the pad is in: the pause menu blocks it, then a takeover owns it.
@@ -447,16 +475,14 @@ private:
 
 class ReplayPad {
 public:
-	// The game offers the seek controls (SeekView::offered); SF4 never does.
-	void Offer(bool seek) { seek_ = seek; }
 	// Writes what this sample asks for to `out` (room for kMostPadCommands); the
-	// count. `now` is seconds.
-	int Sample(std::uint32_t physical, double now, PadMode mode, Command* out) {
+	// count. `now` is seconds; `offer`: what the game offers (View::offer).
+	int Sample(std::uint32_t physical, double now, PadMode mode, const Offer& offer, Command* out) {
 		if (mode != mode_) { mode_ = mode; StartOver(); }
 		const std::uint32_t down = physical & ~previous_;
 		previous_ = physical;
 		switch (mode) {
-		case PadMode::Transport: return Controls(physical, down, out);
+		case PadMode::Transport: return Controls(PadBindings(offer), physical, down, out);
 		case PadMode::Takeover: return Gesture(physical, now, out);
 		case PadMode::Blocked: break;
 		}
@@ -466,25 +492,14 @@ public:
 	// neither a held RT, X nor Back acts until it is pressed again.
 	void Reset(std::uint32_t held = 0) { previous_ = held; StartOver(); }
 private:
-	void StartOver() { step_.Reset(); back_.Reset(); gesture_.Reset(); }
-	int Controls(std::uint32_t physical, std::uint32_t down, Command* out) {
-		namespace xinput = input::xinput;
+	void StartOver() { for (HoldRepeat& repeat : repeat_) repeat.Reset(); gesture_.Reset(); }
+	int Controls(const std::vector<PadBinding>& bindings, std::uint32_t physical, std::uint32_t down, Command* out) {
 		int count = 0;
-		if (down & xinput::RB) out[count++] = Command::TogglePause;
-		if (step_.Sample((physical & xinput::RT) != 0, (down & xinput::RT) != 0)) out[count++] = Command::Step;
-		if (down & xinput::LB) out[count++] = Command::CycleSpeed;
-		if (down & xinput::LT) out[count++] = Command::Inputs;
-		if (down & xinput::LS) out[count++] = Command::TakeoverPrimary;
-		if (down & xinput::RS) out[count++] = Command::TakeoverSecondary;
-		if (!seek_) {
-			if (down & input::PhysicalUp) out[count++] = Command::TakeoverOther;
-			return count;
+		for (std::size_t i = 0; i < bindings.size(); ++i) {
+			const PadBinding& binding = bindings[i];
+			const bool pressed = (down & binding.button) != 0;
+			if (binding.repeats ? repeat_[i].Sample((physical & binding.button) != 0, pressed) : pressed) out[count++] = binding.command;
 		}
-		if (back_.Sample((physical & xinput::X) != 0, (down & xinput::X) != 0)) out[count++] = Command::StepBack;
-		if (down & xinput::DPadLeft) out[count++] = Command::JumpBack;
-		if (down & xinput::DPadRight) out[count++] = Command::JumpForward;
-		if (down & xinput::DPadDown) out[count++] = Command::Restart;
-		if (down & xinput::DPadUp) out[count++] = Command::Loop;
 		return count;
 	}
 	int Gesture(std::uint32_t physical, double now, Command* out) {
@@ -496,9 +511,8 @@ private:
 	PadMode mode_ = PadMode::Blocked;
 	// The buttons the last sample saw, in any mode.
 	std::uint32_t previous_ = 0;
-	// RT's step and X's step back, in Transport.
-	HoldRepeat step_, back_;
-	bool seek_ = false;
+	// Each Transport binding's repeat, by its place in PadBindings (RT's step, X's step back).
+	HoldRepeat repeat_[kMostPadCommands];
 	input::TrainingPadGesture gesture_;
 };
 
@@ -506,21 +520,29 @@ private:
 // slower, F4 faster, F5 the frame meter, F9 the input lanes, and F6 to F8
 // replay takeover's (Command::TakeoverPrimary, Secondary, Other). Virtual key codes.
 constexpr unsigned kKeyF1 = 0x70, kKeyF2 = 0x71, kKeyF3 = 0x72, kKeyF4 = 0x73, kKeyF5 = 0x74, kKeyF6 = 0x75, kKeyF7 = 0x76, kKeyF8 = 0x77, kKeyF9 = 0x78;
-// F1 to F5 and F9 the transport's, F6 to F8 takeover's.
-inline bool PlaybackKey(unsigned key) { return (key >= kKeyF1 && key <= kKeyF8) || key == kKeyF9; }
+// The transport's own keys, F1 to F4 and F9; F5 is the meter's and F6 to F8
+// takeover's, each where the game offers it.
+inline bool TransportKey(unsigned key) { return (key >= kKeyF1 && key <= kKeyF4) || key == kKeyF9; }
+inline bool TakeoverKey(unsigned key) { return key >= kKeyF6 && key <= kKeyF8; }
 // A game that seeks adds: the comma steps back (held, it repeats), Left and
-// Right jump five seconds, Home restarts and L cycles the loop.
-constexpr unsigned kKeyComma = 0xBC, kKeyLeft = 0x25, kKeyRight = 0x27, kKeyHome = 0x24, kKeyL = 0x4C;
+// Right jump five seconds, Home restarts and L cycles the loop; and a game
+// whose replays end only from Ember, Esc to stop watching.
+constexpr unsigned kKeyComma = 0xBC, kKeyLeft = 0x25, kKeyRight = 0x27, kKeyHome = 0x24, kKeyL = 0x4C, kKeyEscape = 0x1B;
 inline bool SeekKey(unsigned key) {
 	return key == kKeyComma || key == kKeyLeft || key == kKeyRight || key == kKeyHome || key == kKeyL;
 }
-// Whether the window procedure keeps a key message from the game: the
-// playback keys as plain key presses and releases while a replay plays, and,
-// for a game that seeks, the seek keys.
+// Whether the window procedure keeps a key message from the game while a
+// replay plays (`playback`): the controls the game offers, pressed and
+// released; and the seek keys pressed while the recording plays. While a
+// player has a fighter (`taken`) those are the fight's, and their releases
+// always reach the game, so one held as a takeover ends is let go there.
 // With Alt they are system keys and reach the game, so Alt+F4 still closes it.
 constexpr unsigned kKeyDown = input::WindowKeyDown, kKeyUp = input::WindowKeyUp;
-inline bool KeepsKey(bool playback, unsigned message, unsigned key, bool seek = false) {
-	return playback && (message == kKeyDown || message == kKeyUp) && (PlaybackKey(key) || (seek && SeekKey(key)));
+inline bool KeepsKey(const Offer& offer, bool playback, bool taken, unsigned message, unsigned key) {
+	if (!playback || (message != kKeyDown && message != kKeyUp)) return false;
+	const bool control = TransportKey(key) || (offer.meter && key == kKeyF5) || (offer.takeover && TakeoverKey(key)) ||
+		(offer.stop && key == kKeyEscape);
+	return control || (offer.seek && !taken && message == kKeyDown && SeekKey(key));
 }
 
 // What the game thread publishes for the overlay each tick.
@@ -553,7 +575,10 @@ struct View {
 	// refused outside the fight. The overlay times the strip and the
 	// "works during the fight" chip from their changes.
 	std::uint32_t taken = 0, refused = 0;
-	// What a game that seeks adds (SeekView); not offered by SF4.
+	// What the game offers beyond the transport (its Capabilities), and what
+	// a game that seeks adds (SeekView); the seeks stand down while a player
+	// has a fighter.
+	Offer offer;
 	SeekView seek;
 };
 

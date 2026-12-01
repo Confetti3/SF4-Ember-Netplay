@@ -22,19 +22,23 @@ void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool k
     const auto& playback = replays.playback;
     if (!keys) { takenAt_ = refusedAt_ = -1; }
     else {
-        if (playback.taken != takenSeen_) takenAt_ = now;
-        if (playback.refused != refusedSeen_) refusedAt_ = now;
+        // A playback new since the last frame shows the strip; what it refused is its own from then.
+        const bool fresh = playback.session != sessionSeen_;
+        if (fresh || playback.taken != takenSeen_) takenAt_ = now;
+        if (!fresh && playback.refused != refusedSeen_) refusedAt_ = now;
     }
-    takenSeen_ = playback.taken; refusedSeen_ = playback.refused;
+    sessionSeen_ = playback.session; takenSeen_ = playback.taken; refusedSeen_ = playback.refused;
     view.shown = keys;
     view.meter = replays.meterShown;
     view.armed = playback.armed; view.paused = playback.paused; view.divisor = playback.divisor;
+    view.offer = playback.offer;
     view.takeover = playback.takeover; view.plan = playback.plan; view.seek = playback.seek;
     view.round = playback.round; view.cursor = playback.cursor;
     view.pad = playback.device == replaytransport::Device::Pad;
     view.inputsKnown = replays.lanes != nullptr;
-    // A takeover's round that is over waits on the strip's Retry, so it stays.
-    const bool held = playback.paused || playback.takeover == takeover::Phase::RoundOver;
+    // A loop's marks are on the strip, and a takeover's round that is over waits on its Retry, so it stays.
+    const bool looping = playback.seek.loop != replaytransport::LoopPhase::Off && playback.FileInputs();
+    const bool held = playback.paused || looping || playback.takeover == takeover::Phase::RoundOver;
     view.stripAlpha = covered ? 0.f : replaytransport::StripAlpha(held, playback.divisor, takenAt_ < 0 ? -1 : now - takenAt_);
     view.unavailable = refusedAt_ >= 0 && now - refusedAt_ < replaytransport::kChipSeconds;
     view.lanes = keys && playback.lanes && replays.lanes && playback.FileInputs();
@@ -42,6 +46,31 @@ void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool k
     if (view.lanes && replaylane::PlayedFrame(playback.cursor, played))
         for (int side = 0; side < 2; ++side)
             view.rowCount[side] = replaylane::Rows(*replays.lanes, side, playback.round, played, view.rows[side]);
+}
+bool SendReplayKeys(const replaytransport::Offer& offer, const std::function<void(replaytransport::Command)>& send) {
+    using replaytransport::Command;
+    const auto pressed = [](ImGuiKey key) { return ImGui::IsKeyPressed(key, false); };
+    // Held, F2 and the comma ask again after 300 ms, ten times a second.
+    const auto repeated = [&](ImGuiKey key, Command command) { for (int n = ImGui::GetKeyPressedAmount(key, .3f, .1f); n > 0; --n) send(command); };
+    if (pressed(ImGuiKey_F1)) send(Command::TogglePause);
+    repeated(ImGuiKey_F2, Command::Step);
+    if (pressed(ImGuiKey_F3)) send(Command::Slower);
+    if (pressed(ImGuiKey_F4)) send(Command::Faster);
+    if (pressed(ImGuiKey_F9)) send(Command::Inputs);
+    if (offer.meter && pressed(ImGuiKey_F5)) send(Command::Meter);
+    if (offer.takeover) {
+        if (pressed(ImGuiKey_F6)) send(Command::TakeoverPrimary);
+        if (pressed(ImGuiKey_F7)) send(Command::TakeoverSecondary);
+        if (pressed(ImGuiKey_F8)) send(Command::TakeoverOther);
+    }
+    if (offer.seek) {
+        repeated(ImGuiKey_Comma, Command::StepBack);
+        if (pressed(ImGuiKey_LeftArrow)) send(Command::JumpBack);
+        if (pressed(ImGuiKey_RightArrow)) send(Command::JumpForward);
+        if (pressed(ImGuiKey_Home)) send(Command::Restart);
+        if (pressed(ImGuiKey_L)) send(Command::Loop);
+    }
+    return offer.stop && pressed(ImGuiKey_Escape);
 }
 namespace {
 // The frame meter's place (SetReplayStripMeterBottom).
@@ -53,7 +82,9 @@ constexpr ImGuiWindowFlags Passive = ImGuiWindowFlags_NoDecoration | ImGuiWindow
 constexpr float StripHeight = 68, StripLift = 64;
 // The timeline over the buttons of a game that seeks: its band, at ReplayHudScale 1.
 constexpr float TimelineBand = 16;
-float StripHeightOf(const ReplayHudView& view) { return StripHeight + (view.seek.offered ? TimelineBand : 0); }
+// The seeks' part of the strip, the timeline and its chips: while the replay plays (a taken fighter stands them down).
+bool SeeksShown(const ReplayHudView& view) { return view.offer.seek && view.takeover == takeover::Phase::Off; }
+float StripHeightOf(const ReplayHudView& view) { return StripHeight + (SeeksShown(view) ? TimelineBand : 0); }
 ImU32 Faded(ImU32 color, float alpha) {
     const float a = static_cast<float>((color >> IM_COL32_A_SHIFT) & 0xFF) * alpha;
     return (color & ~IM_COL32_A_MASK) | (static_cast<ImU32>(a) << IM_COL32_A_SHIFT);
@@ -74,8 +105,6 @@ void DrawDirection(ImDrawList* d, ImVec2 c, float r, unsigned held, ImU32 color,
 std::string SpeedWord(int divisor) {
     return loc::T(divisor == 4 ? "replays.controls.speed_quarter" : divisor == 2 ? "replays.controls.speed_half" : "replays.controls.speed_full");
 }
-// The pad's D-pad as the legend names it: a direction, no art for it here.
-std::string DPadKey(const char* direction) { return std::string("D-pad ") + direction + " \xC2\xB7 "; }
 // The loop chip: its name and what the marks say.
 std::string LoopLabel(const ReplayHudView& view) {
     const char* state = view.seek.loop == replaytransport::LoopPhase::Looping ? "A-B" : view.seek.loop == replaytransport::LoopPhase::MarkedA ? "A" : nullptr;
@@ -115,42 +144,53 @@ const char* OtherLabelKey(takeover::Other other) {
     }
     return "replays.takeover.other_follow";
 }
-// A pad button's name for the keys line, then the separator before the keyboard's.
-std::string PadKeys(std::initializer_list<const char*> ids) {
+// Pad buttons' names for the keys line, then the separator before the keyboard's; none for none.
+std::string PadKeys(const std::vector<const char*>& ids) {
     std::string keys;
     for (const char* id : ids) {
         const auto glyph = BrandGlyph(id, MenuPromptBrand(), MenuPromptNames());
         keys += std::string(keys.empty() ? "" : " ") + (*glyph.name ? glyph.name : id);
     }
-    return keys + " \xC2\xB7 ";
+    return keys.empty() ? keys : keys + " \xC2\xB7 ";
+}
+// The pad's buttons that ask for `commands` where the game offers what it
+// does (replaytransport::PadBindings), each name once.
+std::string PadKeysFor(const replaytransport::Offer& offer, std::initializer_list<replaytransport::Command> commands) {
+    std::vector<const char*> ids;
+    for (const auto& binding : replaytransport::PadBindings(offer)) {
+        const bool asks = std::find(commands.begin(), commands.end(), binding.command) != commands.end();
+        const bool named = std::any_of(ids.begin(), ids.end(), [&](const char* id) { return std::string(id) == binding.legend; });
+        if (asks && !named) ids.push_back(binding.legend);
+    }
+    return PadKeys(ids);
 }
 // The strip's controls while the replay plays: the transport's, then what the
-// game offers of the rest (ReplayHudView's offered flags): the meter, the
-// seek controls, takeover and Stop watching.
+// game offers of the rest (ReplayHudView::offer): the meter, the seek
+// controls, takeover and Stop watching. Each names the pad's buttons as the
+// pad binds them (PadKeysFor).
 std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
+    using replaytransport::Command;
+    const auto& offer = view.offer;
     const auto onOff = [](bool on) { return std::string(" ") + loc::T(on ? "common.on" : "common.off"); };
     std::vector<StripControl> controls{
-        {PadKeys({"RB"}) + "F1", loc::T(view.paused ? "replays.controls.play" : "replays.controls.pause"), !view.paused, false},
-        {PadKeys({"RT"}) + "F2", loc::T("replays.controls.step"), false, false},
+        {PadKeysFor(offer, {Command::TogglePause}) + "F1", loc::T(view.paused ? "replays.controls.play" : "replays.controls.pause"), !view.paused, false},
+        {PadKeysFor(offer, {Command::Step}) + "F2", loc::T("replays.controls.step"), false, false},
         // The chosen speed, dimmed where the game's own pace runs (the knockout, the round's end).
-        {PadKeys({"LB"}) + "F3 F4", loc::T("replays.controls.speed") + std::string(" ") + SpeedWord(view.divisor), view.divisor != 1, !view.armed}};
-    if (view.inputsKnown) controls.push_back({PadKeys({"LT"}) + "F9", loc::T("replays.controls.inputs") + onOff(view.lanes), view.lanes, false});
-    // The pad has no meter button.
-    if (view.meterOffered) controls.push_back({"F5", loc::T("replays.controls.meter") + onOff(view.meter), view.meter, false});
-    if (view.seek.offered) {
+        {PadKeysFor(offer, {Command::CycleSpeed}) + "F3 F4", loc::T("replays.controls.speed") + std::string(" ") + SpeedWord(view.divisor), view.divisor != 1, !view.armed}};
+    if (view.inputsKnown) controls.push_back({PadKeysFor(offer, {Command::Inputs}) + "F9", loc::T("replays.controls.inputs") + onOff(view.lanes), view.lanes, false});
+    if (offer.meter) controls.push_back({PadKeysFor(offer, {Command::Meter}) + "F5", loc::T("replays.controls.meter") + onOff(view.meter), view.meter, false});
+    if (offer.seek) {
         // Dimmed outside the fight, like the speed: a seek needs the fight's frames.
-        controls.push_back({PadKeys({"X"}) + ",", loc::T("replays.controls.step_back"), false, !view.armed});
-        controls.push_back({DPadKey("L/R") + "Left Right", loc::Tf("replays.controls.jump", 5), false, !view.armed});
-        controls.push_back({DPadKey("Down") + "Home", loc::T("replays.controls.restart"), false, !view.armed});
-        controls.push_back({DPadKey("Up") + "L", LoopLabel(view), view.seek.loop != replaytransport::LoopPhase::Off, !view.armed});
+        controls.push_back({PadKeysFor(offer, {Command::StepBack}) + ",", loc::T("replays.controls.step_back"), false, !view.armed});
+        controls.push_back({PadKeysFor(offer, {Command::JumpBack, Command::JumpForward}) + "Left Right", loc::Tf("replays.controls.jump", 5), false, !view.armed});
+        controls.push_back({PadKeysFor(offer, {Command::Restart}) + "Home", loc::T("replays.controls.restart"), false, !view.armed});
+        controls.push_back({PadKeysFor(offer, {Command::Loop}) + "L", LoopLabel(view), view.seek.loop != replaytransport::LoopPhase::Off, !view.armed});
     }
-    if (view.takeoverOffered) {
-        controls.push_back({PadKeys({"LS", "RS"}) + "F6 F7", loc::T("replays.takeover.take"), false, !view.armed});
-        // Up is the loop's where the D-pad seeks (ReplayPad), so Other is F8 alone there.
-        const std::string otherKeys = view.seek.offered ? std::string("F8") : std::string(loc::T("pad_setup.step.up")) + " \xC2\xB7 F8";
-        controls.push_back({otherKeys, loc::T(OtherLabelKey(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false});
+    if (offer.takeover) {
+        controls.push_back({PadKeysFor(offer, {Command::TakeoverPrimary, Command::TakeoverSecondary}) + "F6 F7", loc::T("replays.takeover.take"), false, !view.armed});
+        controls.push_back({PadKeysFor(offer, {Command::TakeoverOther}) + "F8", loc::T(OtherLabelKey(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false});
     }
-    if (view.stopOffered) controls.push_back({PadKeys({"View"}) + "Esc", loc::T("room.stop_watching"), false, false});
+    if (offer.stop) controls.push_back({PadKeys({"View"}) + "Esc", loc::T("room.stop_watching"), false, false});
     return controls;
 }
 // The strip's controls while the player has a fighter: every pad button but
@@ -197,9 +237,9 @@ void DrawStrip(const ReplayHudView& view, float alpha, const std::string& place,
         d->AddRectFilled(p, ImVec2(p.x + width, p.y + height), Faded(v2::color::Alpha(c.ink, .92f), alpha), 4 * s);
         d->AddRect(p, ImVec2(p.x + width, p.y + height), Faded(v2::color::Alpha(c.accent, .45f), alpha), 4 * s, 0, s);
         float x = p.x + 8 * s;
-        const float band = view.seek.offered ? TimelineBand * s : 0;
+        const float band = SeeksShown(view) ? TimelineBand * s : 0;
         const float keyTop = p.y + 8 * s + band, keyBottom = p.y + height - 8 * s;
-        if (view.seek.offered) DrawTimeline(d, view, alpha, ImVec2(p.x + 10 * s, p.y + 10 * s), width - 20 * s, s);
+        if (SeeksShown(view)) DrawTimeline(d, view, alpha, ImVec2(p.x + 10 * s, p.y + 10 * s), width - 20 * s, s);
         for (const auto& control : controls) {
             const float w = (std::max)(92 * s, (std::max)(TextWidth(11 * s, control.keys), TextWidth(16 * s, control.label)) + 20 * s);
             d->AddRectFilled(ImVec2(x, keyTop), ImVec2(x + w, keyBottom), Faded(control.lit ? c.header : c.button, alpha), 4 * s);

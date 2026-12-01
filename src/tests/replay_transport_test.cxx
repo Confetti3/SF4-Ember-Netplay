@@ -14,6 +14,8 @@ using namespace sf4e::replaytransport;
 namespace xinput = sf4e::input::xinput;
 
 namespace {
+// What SF4's replay player offers (its Capabilities): takeover and the meter, no seeks, no Stop watching.
+const Offer kSf4Offer = {false, true, true, false};
 
 // Releases (calls that play a frame) in `calls` cadence calls.
 int Releases(Transport& transport, int calls) {
@@ -355,27 +357,27 @@ void TestSessionQueue() {
 		ReplayPad paused;
 		Command made[kMostPadCommands];
 		paused.Reset(0);
-		CHECK(paused.Sample(xinput::RT, 0, PadMode::Blocked, made) == 0 && paused.Sample(xinput::RT | xinput::RB, 0, PadMode::Blocked, made) == 0);
-		for (unsigned i = 0; i < kRepeatDelay * 2; i++) CHECK(paused.Sample(xinput::RT | xinput::RB, 0, PadMode::Blocked, made) == 0);
+		CHECK(paused.Sample(xinput::RT, 0, PadMode::Blocked, kSf4Offer, made) == 0 && paused.Sample(xinput::RT | xinput::RB, 0, PadMode::Blocked, kSf4Offer, made) == 0);
+		for (unsigned i = 0; i < kRepeatDelay * 2; i++) CHECK(paused.Sample(xinput::RT | xinput::RB, 0, PadMode::Blocked, kSf4Offer, made) == 0);
 		// The menu closes with RT and RB still down: nothing.
-		for (unsigned i = 0; i < kRepeatDelay * 2; i++) CHECK(paused.Sample(xinput::RT | xinput::RB, 0, PadMode::Transport, made) == 0);
+		for (unsigned i = 0; i < kRepeatDelay * 2; i++) CHECK(paused.Sample(xinput::RT | xinput::RB, 0, PadMode::Transport, kSf4Offer, made) == 0);
 		// Let go and pressed again: the press acts.
-		CHECK(paused.Sample(0, 0, PadMode::Transport, made) == 0 && paused.Sample(xinput::RT, 0, PadMode::Transport, made) == 1 && made[0] == Command::Step);
+		CHECK(paused.Sample(0, 0, PadMode::Transport, kSf4Offer, made) == 0 && paused.Sample(xinput::RT, 0, PadMode::Transport, kSf4Offer, made) == 1 && made[0] == Command::Step);
 	}
 	// A held RT does not repeat into the next session: the pad starts over.
 	ReplayPad pad;
 	Command out[kMostPadCommands];
 	pad.Reset(0);
-	pad.Sample(xinput::RT, 0, PadMode::Transport, out);
-	for (unsigned i = 0; i < kRepeatDelay - 1; i++) pad.Sample(xinput::RT, 0, PadMode::Transport, out);
+	pad.Sample(xinput::RT, 0, PadMode::Transport, kSf4Offer, out);
+	for (unsigned i = 0; i < kRepeatDelay - 1; i++) pad.Sample(xinput::RT, 0, PadMode::Transport, kSf4Offer, out);
 	pad.Reset(xinput::RT);
-	for (unsigned i = 0; i < kRepeatDelay * 2; i++) CHECK(pad.Sample(xinput::RT, 0, PadMode::Transport, out) == 0);
+	for (unsigned i = 0; i < kRepeatDelay * 2; i++) CHECK(pad.Sample(xinput::RT, 0, PadMode::Transport, kSf4Offer, out) == 0);
 }
 
 void TestPad() {
 	ReplayPad pad;
 	Command out[kMostPadCommands];
-	const auto sample = [&](std::uint32_t physical) { return pad.Sample(physical, 0, PadMode::Transport, out); };
+	const auto sample = [&](std::uint32_t physical) { return pad.Sample(physical, 0, PadMode::Transport, kSf4Offer, out); };
 	// Start, View (the game's Select), A, B, X and Y ask for nothing.
 	CHECK(sample(xinput::Start | xinput::View | xinput::A | xinput::B | xinput::X | xinput::Y) == 0);
 	CHECK(sample(0) == 0);
@@ -416,7 +418,7 @@ void TestPad() {
 	// Every control of a game that does not seek at once: seven.
 	CHECK(sample(xinput::RB | xinput::RT | xinput::LB | xinput::LT | xinput::LS | xinput::RS | sf4e::input::PhysicalUp) == 7);
 	// Under the pause menu nothing, and what is held there is no press after.
-	CHECK(pad.Sample(0, 0, PadMode::Blocked, out) == 0 && pad.Sample(xinput::RB, 0, PadMode::Blocked, out) == 0);
+	CHECK(pad.Sample(0, 0, PadMode::Blocked, kSf4Offer, out) == 0 && pad.Sample(xinput::RB, 0, PadMode::Blocked, kSf4Offer, out) == 0);
 	CHECK(sample(xinput::RB) == 0);
 }
 
@@ -425,7 +427,7 @@ void TestTakeoverPad() {
 	Command out[kMostPadCommands];
 	const std::uint32_t back = sf4e::input::PhysicalBack;
 	double now = 0;
-	const auto at = [&](std::uint32_t physical, double seconds) { now = seconds; return pad.Sample(physical, now, PadMode::Takeover, out); };
+	const auto at = [&](std::uint32_t physical, double seconds) { now = seconds; return pad.Sample(physical, now, PadMode::Takeover, kSf4Offer, out); };
 	// Taking over, the fight's buttons are the fighter's.
 	for (std::uint32_t button : {xinput::RB, xinput::RT, xinput::LB, xinput::LT, xinput::LS, xinput::RS, sf4e::input::PhysicalUp, xinput::A}) {
 		CHECK(at(button, now + .1) == 0);
@@ -440,7 +442,7 @@ void TestTakeoverPad() {
 	CHECK(at(back, 2.9) == 0 && at(0, 3.0) == 0);
 	// Not taking over, or under the pause menu, it asks for nothing, and a Back held then is no press after.
 	for (const PadMode mode : {PadMode::Transport, PadMode::Blocked}) {
-		CHECK(pad.Sample(back, 4.0, mode, out) == 0);
+		CHECK(pad.Sample(back, 4.0, mode, kSf4Offer, out) == 0);
 		CHECK(at(back, 4.1) == 0 && at(back, 5.0) == 0 && at(0, 5.1) == 0);
 	}
 }
@@ -465,39 +467,45 @@ void TestPadModeChange() {
 	const std::uint32_t back = sf4e::input::PhysicalBack;
 	const std::uint32_t every = xinput::RB | xinput::RT | xinput::LB | xinput::LT | xinput::LS | xinput::RS | sf4e::input::PhysicalUp;
 	// R3 takes Player 2; held into the takeover, it is the fighter's, and neither it nor RT acts.
-	CHECK(pad.Sample(xinput::RS, 0, PadMode::Transport, out) == 1 && out[0] == Command::TakeoverSecondary);
-	CHECK(pad.Sample(xinput::RS | xinput::RT, .1, PadMode::Takeover, out) == 0);
-	for (int tick = 0; tick < static_cast<int>(kRepeatDelay) * 2; tick++) CHECK(pad.Sample(every, .2, PadMode::Takeover, out) == 0);
+	CHECK(pad.Sample(xinput::RS, 0, PadMode::Transport, kSf4Offer, out) == 1 && out[0] == Command::TakeoverSecondary);
+	CHECK(pad.Sample(xinput::RS | xinput::RT, .1, PadMode::Takeover, kSf4Offer, out) == 0);
+	for (int tick = 0; tick < static_cast<int>(kRepeatDelay) * 2; tick++) CHECK(pad.Sample(every, .2, PadMode::Takeover, kSf4Offer, out) == 0);
 	// Back held from the replay into the takeover is no press: neither a hold nor its release acts.
-	CHECK(pad.Sample(0, 1.0, PadMode::Transport, out) == 0 && pad.Sample(back, 1.1, PadMode::Transport, out) == 0);
-	CHECK(pad.Sample(back, 1.2, PadMode::Takeover, out) == 0 && pad.Sample(back, 2.0, PadMode::Takeover, out) == 0);
-	CHECK(pad.Sample(0, 2.1, PadMode::Takeover, out) == 0);
+	CHECK(pad.Sample(0, 1.0, PadMode::Transport, kSf4Offer, out) == 0 && pad.Sample(back, 1.1, PadMode::Transport, kSf4Offer, out) == 0);
+	CHECK(pad.Sample(back, 1.2, PadMode::Takeover, kSf4Offer, out) == 0 && pad.Sample(back, 2.0, PadMode::Takeover, kSf4Offer, out) == 0);
+	CHECK(pad.Sample(0, 2.1, PadMode::Takeover, kSf4Offer, out) == 0);
 	// A Back press under way is dropped by the pause menu, and held through it is no press after.
-	CHECK(pad.Sample(back, 3.0, PadMode::Takeover, out) == 0 && pad.Sample(back, 3.1, PadMode::Blocked, out) == 0);
-	CHECK(pad.Sample(back, 3.2, PadMode::Takeover, out) == 0 && pad.Sample(back, 4.0, PadMode::Takeover, out) == 0);
-	CHECK(pad.Sample(0, 4.1, PadMode::Takeover, out) == 0);
+	CHECK(pad.Sample(back, 3.0, PadMode::Takeover, kSf4Offer, out) == 0 && pad.Sample(back, 3.1, PadMode::Blocked, kSf4Offer, out) == 0);
+	CHECK(pad.Sample(back, 3.2, PadMode::Takeover, kSf4Offer, out) == 0 && pad.Sample(back, 4.0, PadMode::Takeover, kSf4Offer, out) == 0);
+	CHECK(pad.Sample(0, 4.1, PadMode::Takeover, kSf4Offer, out) == 0);
 	// A tap still retries, and asks for one command.
-	CHECK(pad.Sample(back | every, 5.0, PadMode::Takeover, out) == 0 && pad.Sample(0, 5.1, PadMode::Takeover, out) == 1 && out[0] == Command::TakeoverPrimary);
+	CHECK(pad.Sample(back | every, 5.0, PadMode::Takeover, kSf4Offer, out) == 0 && pad.Sample(0, 5.1, PadMode::Takeover, kSf4Offer, out) == 1 && out[0] == Command::TakeoverPrimary);
 	// Every control held as the takeover ends acts in the replay only once pressed again; RT does not repeat.
-	CHECK(pad.Sample(every, 6.0, PadMode::Takeover, out) == 0);
-	for (int tick = 0; tick < static_cast<int>(kRepeatDelay) * 2; tick++) CHECK(pad.Sample(every, 6.1, PadMode::Transport, out) == 0);
-	CHECK(pad.Sample(0, 7.0, PadMode::Transport, out) == 0 && pad.Sample(every, 7.1, PadMode::Transport, out) == 7);
+	CHECK(pad.Sample(every, 6.0, PadMode::Takeover, kSf4Offer, out) == 0);
+	for (int tick = 0; tick < static_cast<int>(kRepeatDelay) * 2; tick++) CHECK(pad.Sample(every, 6.1, PadMode::Transport, kSf4Offer, out) == 0);
+	CHECK(pad.Sample(0, 7.0, PadMode::Transport, kSf4Offer, out) == 0 && pad.Sample(every, 7.1, PadMode::Transport, kSf4Offer, out) == 7);
 	// A press made on the sample the mode changes is the new mode's: L3 as the takeover ends acts in the replay.
-	CHECK(pad.Sample(0, 8.0, PadMode::Takeover, out) == 0);
-	CHECK(pad.Sample(xinput::LS, 8.1, PadMode::Transport, out) == 1 && out[0] == Command::TakeoverPrimary);
+	CHECK(pad.Sample(0, 8.0, PadMode::Takeover, kSf4Offer, out) == 0);
+	CHECK(pad.Sample(xinput::LS, 8.1, PadMode::Transport, kSf4Offer, out) == 1 && out[0] == Command::TakeoverPrimary);
 }
 
 void TestKeys() {
 	for (unsigned key : {kKeyF1, kKeyF2, kKeyF3, kKeyF4, kKeyF5, kKeyF6, kKeyF7, kKeyF8, kKeyF9}) {
-		CHECK(KeepsKey(true, kKeyDown, key) && KeepsKey(true, kKeyUp, key));
+		CHECK(KeepsKey(kSf4Offer, true, false, kKeyDown, key) && KeepsKey(kSf4Offer, true, false, kKeyUp, key));
 		// Only while a replay plays.
-		CHECK(!KeepsKey(false, kKeyDown, key));
+		CHECK(!KeepsKey(kSf4Offer, false, false, kKeyDown, key));
 		// With Alt they are system keys and reach the game: Alt+F4 closes it.
-		CHECK(!KeepsKey(true, 0x104, key) && !KeepsKey(true, 0x105, key));
+		CHECK(!KeepsKey(kSf4Offer, true, false, 0x104, key) && !KeepsKey(kSf4Offer, true, false, 0x105, key));
 	}
 	// F6 to F8 are takeover's here (Training's are off in a replay), F10 the
-	// shell's, F11 and F12 nobody's.
-	for (unsigned key : {0x79u, 0x7Au, 0x7Bu, 0x41u, 0x0Du}) CHECK(!KeepsKey(true, kKeyDown, key));
+	// shell's, F11 and F12 nobody's; Esc is the game's pause menu's.
+	for (unsigned key : {0x79u, 0x7Au, 0x7Bu, 0x41u, 0x0Du, kKeyEscape}) CHECK(!KeepsKey(kSf4Offer, true, false, kKeyDown, key));
+	// What a game does not offer stays the game's: F5 without the meter, F6 to F8 without takeover; Esc where it stops watching.
+	const Offer none;
+	for (unsigned key : {kKeyF5, kKeyF6, kKeyF7, kKeyF8}) CHECK(!KeepsKey(none, true, false, kKeyDown, key));
+	CHECK(KeepsKey(none, true, false, kKeyDown, kKeyF1) && KeepsKey(none, true, false, kKeyDown, kKeyF9));
+	Offer stop; stop.stop = true;
+	CHECK(KeepsKey(stop, true, false, kKeyDown, kKeyEscape) && KeepsKey(stop, true, false, kKeyUp, kKeyEscape));
 }
 
 void TestStrip() {
@@ -529,9 +537,10 @@ void TestCommandKinds() {
 	t.Pause(); CHECK(t.Paused());
 	t.Apply(Command::Step); t.Pause();
 	CHECK(t.Steps() == 1);
-	// The first seven keep their numbers, and a view offers no seek until a game says so.
+	// The first seven keep their numbers, and a view offers nothing beyond the transport until a game says so.
 	CHECK(static_cast<int>(Command::Inputs) == 6 && static_cast<int>(Command::StepBack) == 7);
-	CHECK(!View().seek.offered && !View().seek.seeking && View().seek.loop == LoopPhase::Off);
+	CHECK(!View().offer.seek && !View().offer.takeover && !View().offer.meter && !View().offer.stop);
+	CHECK(!View().seek.seeking && View().seek.loop == LoopPhase::Off);
 }
 
 void TestSeekOrders() {
@@ -661,15 +670,16 @@ void TestSeekLoop() {
 
 void TestSeekPad() {
 	ReplayPad pad;
+	Offer offer = kSf4Offer;
 	Command out[kMostPadCommands];
-	const auto sample = [&](std::uint32_t physical) { return pad.Sample(physical, 0, PadMode::Transport, out); };
+	const auto sample = [&](std::uint32_t physical) { return pad.Sample(physical, 0, PadMode::Transport, offer, out); };
 	// Not offered (SF4): X and the D-pad seek nothing, alone or with the rest; Up
 	// is takeover's Other there.
 	pad.Reset(0);
 	CHECK(sample(xinput::X | xinput::DPadUp | xinput::DPadDown | xinput::DPadLeft | xinput::DPadRight) == 1 && out[0] == Command::TakeoverOther);
 	CHECK(sample(0) == 0);
 	CHECK(sample(xinput::RB | xinput::RT | xinput::LB | xinput::LT | xinput::X | xinput::DPadLeft) == 4);
-	pad.Offer(true);
+	offer.seek = true;
 	pad.Reset(0);
 	// Presses: X steps back, the D-pad jumps, restarts and loops; Up is the loop's, not takeover's.
 	CHECK(sample(xinput::X) == 1 && out[0] == Command::StepBack);
@@ -695,7 +705,7 @@ void TestSeekPad() {
 	for (unsigned i = 0; i < kRepeatDelay * 2; i++) CHECK(sample(xinput::X) == 0);
 	// Under the game's pause menu nothing is asked, and what is held then is not a press once it closes.
 	pad.Reset(0);
-	CHECK(pad.Sample(xinput::X | xinput::DPadUp, 0, PadMode::Blocked, out) == 0);
+	CHECK(pad.Sample(xinput::X | xinput::DPadUp, 0, PadMode::Blocked, offer, out) == 0);
 	CHECK(sample(xinput::X | xinput::DPadUp) == 0);
 	CHECK(sample(0) == 0 && sample(xinput::DPadUp) == 1 && out[0] == Command::Loop);
 	// Everything at once, in the order the controls are listed, within the room given.
@@ -712,17 +722,21 @@ void TestSeekPad() {
 }
 
 void TestSeekKeys() {
+	Offer seeks = kSf4Offer; seeks.seek = true;
 	for (unsigned key : {kKeyComma, kKeyLeft, kKeyRight, kKeyHome, kKeyL}) {
-		CHECK(SeekKey(key) && !PlaybackKey(key));
+		CHECK(SeekKey(key) && !TransportKey(key) && !TakeoverKey(key));
 		// A game that does not seek keeps none of them from the game.
-		CHECK(!KeepsKey(true, kKeyDown, key) && !KeepsKey(true, kKeyUp, key));
-		CHECK(KeepsKey(true, kKeyDown, key, true) && KeepsKey(true, kKeyUp, key, true));
-		CHECK(!KeepsKey(false, kKeyDown, key, true));
-		CHECK(!KeepsKey(true, 0x104, key, true) && !KeepsKey(true, 0x105, key, true));
+		CHECK(!KeepsKey(kSf4Offer, true, false, kKeyDown, key) && !KeepsKey(kSf4Offer, true, false, kKeyUp, key));
+		// A game that seeks keeps their presses while the recording plays; their releases reach the game.
+		CHECK(KeepsKey(seeks, true, false, kKeyDown, key) && !KeepsKey(seeks, true, false, kKeyUp, key));
+		// While a player has a fighter they are the fight's.
+		CHECK(!KeepsKey(seeks, true, true, kKeyDown, key) && !KeepsKey(seeks, true, true, kKeyUp, key));
+		CHECK(!KeepsKey(seeks, false, false, kKeyDown, key));
+		CHECK(!KeepsKey(seeks, true, false, 0x104, key) && !KeepsKey(seeks, true, false, 0x105, key));
 	}
-	// The playback keys stay kept either way, and nothing else is.
-	CHECK(KeepsKey(true, kKeyDown, kKeyF1, true) && KeepsKey(true, kKeyDown, kKeyF1));
-	for (unsigned key : {0x41u, 0x26u, 0x28u, 0x0Du, 0xBDu}) CHECK(!KeepsKey(true, kKeyDown, key, true));
+	// The playback keys stay kept either way, a fighter taken or not, and nothing else is.
+	CHECK(KeepsKey(seeks, true, false, kKeyDown, kKeyF1) && KeepsKey(seeks, true, true, kKeyDown, kKeyF7) && KeepsKey(kSf4Offer, true, false, kKeyDown, kKeyF1));
+	for (unsigned key : {0x41u, 0x26u, 0x28u, 0x0Du, 0xBDu}) CHECK(!KeepsKey(seeks, true, false, kKeyDown, key));
 }
 
 }
