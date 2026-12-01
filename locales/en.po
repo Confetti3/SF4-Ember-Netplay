@@ -8903,7 +8903,16 @@ msgid "settings.fight_chat_everyone"
 msgstr "Everyone"
 
 msgid "settings.fight_chat_detail"
-msgstr "Room chat shows for a few seconds over a match you play or watch: from the players at your table, from the whole room, or not at all. Press Enter in a match to write a message."
+msgstr "Room chat shows for a few seconds over a match you play or watch: from the players at your table, from the whole room, or not at all."
+
+msgid "settings.fight_chat_key"
+msgstr "Message key"
+
+msgid "settings.fight_chat_key_detail"
+msgstr "The key that opens the message box in a match. Pick another if Enter is one of your game buttons. Off keeps the chat showing with no box to write in."
+
+msgid "key.enter"
+msgstr "Enter"
 
 msgid "settings.quick_lines"
 msgstr "Quick lines"
@@ -8927,7 +8936,7 @@ msgid "settings.quick_slot_detail"
 msgstr "The line this sends. Left and Right choose another."
 
 msgid "fightchat.prompt"
-msgstr "Press Enter to chat"
+msgstr "Press {0} to chat"
 
 msgid "fightchat.note"
 msgstr "Enter sends, Esc closes. Your fighter stands still while you type."

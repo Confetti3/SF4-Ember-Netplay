@@ -390,18 +390,22 @@ static void FightChatRoundTrips(const Path& root) {
     CHECK(std::filesystem::create_directory(folder));
     SettingsStore store(folder.wstring()); std::string error;
     netplay::PlayerPreferences prefs; prefs.fightChat.scope=Scope::Everyone; prefs.fightChat.quickLines=false;
+    prefs.fightChat.key=netplay::FightChatPreferences::Key::T;
     prefs.fightChat.slots[1]=QuickLine::CloseOne; prefs.fightChat.slots[3]=QuickLine::Thanks; CHECK(prefs.Valid());
     Json saved; netplay::WriteFightChatPreferences(prefs,saved);
     CHECK(store.SaveLauncher(saved,error));
     CHECK(Json::parse(Read(folder/L"settings.json"))["netplay"]["fightChat"]["slots"][1]=="close_one");
+    CHECK(Json::parse(Read(folder/L"settings.json"))["netplay"]["fightChat"]["key"]=="t");
     Json loaded; CHECK(store.LoadLauncher(loaded,error));
     CHECK(netplay::ReadFightChatPreferences(loaded)==prefs.fightChat);
     CHECK(netplay::ReadFightChatPreferences(Json::object())==netplay::FightChatPreferences());
-    const auto odd=netplay::ReadFightChatPreferences({{"fightChat",{{"scope","loud"},{"quickLines",1},{"slots",{"gg","shout",7,"nice"}}}}});
+    const auto odd=netplay::ReadFightChatPreferences({{"fightChat",{{"scope","loud"},{"key","space"},{"quickLines",1},{"slots",{"gg","shout",7,"nice"}}}}});
     netplay::FightChatPreferences expected; expected.slots[3]=QuickLine::Nice;
     CHECK(odd==expected);
     CHECK(netplay::ReadFightChatPreferences({{"fightChat",{{"slots",{"nice"}}}}})==netplay::FightChatPreferences());
     netplay::PlayerPreferences invalid; invalid.fightChat.slots[0]=QuickLine::None; CHECK(!invalid.Valid());
+    CHECK(netplay::ReadFightChatPreferences({{"fightChat",{{"key","off"}}}}).key==netplay::FightChatPreferences::Key::None);
+    CHECK(netplay::ReadFightChatPreferences({{"fightChat",{{"key",7}}}}).key==netplay::FightChatPreferences::Key::Enter);
 }
 
 // What Edit card keeps (the device, whether the connection and region show, what the player is looking for and the

@@ -9290,7 +9290,16 @@ msgid "settings.fight_chat_everyone"
 msgstr "全員"
 
 msgid "settings.fight_chat_detail"
-msgstr "ルームチャットを、自分が対戦中または観戦中の試合の上に数秒間表示します。自分の対戦席のプレイヤーのみ、ルーム全体、または表示なしから選べます。対戦中にEnterを押すとメッセージを入力できます。"
+msgstr "ルームチャットを、自分が対戦中または観戦中の試合の上に数秒間表示します。自分の対戦席のプレイヤーのみ、ルーム全体、または表示なしから選べます。"
+
+msgid "settings.fight_chat_key"
+msgstr "メッセージキー"
+
+msgid "settings.fight_chat_key_detail"
+msgstr "対戦中にメッセージ入力欄を開くキーです。Enterをゲームのボタンに割り当てている場合は、別のキーを選んでください。「オフ」ではチャットは表示されたまま、入力欄は開きません。"
+
+msgid "key.enter"
+msgstr "Enter"
 
 msgid "settings.quick_lines"
 msgstr "クイックチャット"
@@ -9314,7 +9323,7 @@ msgid "settings.quick_slot_detail"
 msgstr "送信される内容です。左右で別のものを選べます。"
 
 msgid "fightchat.prompt"
-msgstr "Enterでチャット"
+msgstr "{0}でチャット"
 
 msgid "fightchat.note"
 msgstr "Enterで送信、Escで閉じます。入力中、キャラクターは動きません。"

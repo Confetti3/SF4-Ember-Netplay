@@ -570,7 +570,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             // with Player 2 writing; or the message box over the same conversation, which the lab's keys type into.
             ui::FightChatFeedView feed;
             feed.entries = {{"Player 2", loc::T("chat.quick.gg"), 2, false, 1}, {"Player 3", "that whiff punish was clean", 1, false, 1}, {"Player 1", loc::T("chat.quick.thanks"), 1, true, .6f}};
-            feed.typing = loc::Tf("chat.typing.one", "Player 2"); feed.prompt = loc::T("fightchat.prompt");
+            feed.typing = loc::Tf("chat.typing.one", "Player 2"); feed.prompt = loc::Tf("fightchat.prompt", ui::FightChatKeyName(netplay::FightChatPreferences::Key::Enter));
             if (chatBox) {
                 static ui::ChatOutbox outbox = [] { ui::ChatOutbox drafted; drafted.Edit("close one, run it back?", 0); return drafted; }();
                 ui::FightChatBoxView box;

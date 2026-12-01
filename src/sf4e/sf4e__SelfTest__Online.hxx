@@ -62,5 +62,8 @@ bool SetupReady(Steps<Stage>& run, const NetplayFacade::RuntimeSnapshot& now) {
 // The room chat test's part over the live match (sf4e__SelfTest__RoomChat.cxx),
 // every tick of it for the side `test` names: true once this side's is done.
 bool TickRoomChat(Test test);
+// What the game was given for this side's fighter, before the room test replaces it: the room chat
+// test's real keys note it, to say whether a key typed into the open box reached the fighter.
+void NoteRoomChatInput(unsigned mapped, unsigned raw);
 
 } }

@@ -101,11 +101,11 @@ int main() {
     // Enter it holds them, and it lets go with the window's focus and with
     // the overlay, not offered again until a frame says so.
     auto& box = sf4e::overlay::FightChat().Box();
-    box.Offer(true); CHECK(!Overlay::CapturesMenuInput());
+    box.Offer(VK_RETURN); CHECK(!Overlay::CapturesMenuInput());
     CHECK(box.TakeKey(WM_KEYDOWN, VK_RETURN, 0) && Overlay::CapturesMenuInput());
     Overlay::OverlayWindowFunc(nullptr, WM_ACTIVATEAPP, FALSE, 0);
     CHECK(!box.Open() && !Overlay::CapturesMenuInput() && !box.TakeKey(WM_KEYDOWN, VK_RETURN, 0));
-    box.Offer(true); CHECK(box.TakeKey(WM_KEYDOWN, VK_RETURN, 0) && Overlay::CapturesMenuInput());
+    box.Offer(VK_RETURN); CHECK(box.TakeKey(WM_KEYDOWN, VK_RETURN, 0) && Overlay::CapturesMenuInput());
     Overlay::FreeOverlay();
     CHECK(!box.Open() && !Overlay::CapturesMenuInput() && !box.TakeKey(WM_KEYDOWN, VK_RETURN, 0));
     {

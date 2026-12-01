@@ -1,6 +1,6 @@
 # SF4 Ember Netplay v1.7.1
 
-v1.7.1 is a patch for 1.7.0. Turning Chat in matches off now works during a match: Enter no longer opens the message box, which held your fighter still, and the quick lines are off with it. Players who fight on a keyboard can use Enter as a game button again. Ember also asks about an update again at the next launch when you never got to answer it.
+v1.7.1 is a patch for 1.7.0. Turning Chat in matches off now works during a match: Enter no longer opens the message box, which held your fighter still, and the quick lines are off with it. Players who fight on a keyboard can use Enter as a game button again, and can pick another key for the message box. Ember also asks about an update again at the next launch when you never got to answer it.
 
 Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [sf4e by Anthony Danducci and contributors](https://codeberg.org/adanducci/sf4e). Preserve upstream attribution and bundled licenses.
 
@@ -16,6 +16,7 @@ Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [
 
 - **Chat in matches: Off is off.** In 1.7.0 the setting was saved but not read during a match: chat still showed over the fight, and Enter still opened the message box, which holds your fighter still while it is open. With Chat in matches off (Settings > Interface > Room layout) nothing shows and Enter does nothing but what you bound it to in the game.
 - **Everyone means everyone.** For the same reason a match showed only your own table's chat when you had chosen the whole room.
+- **A message key you can choose.** Settings > Interface > Room layout > Message key: Enter, T, Y, Tab or Off. If Enter is one of your game buttons, pick another key and keep typing in matches; Off keeps the chat showing with no box. The line over the fight names the key.
 - **Off turns the quick lines off too.** With Chat in matches off, F1 to F4 and Back with a direction send no line, and Back with a direction is no longer held back from the game. The Quick lines row shows off until Chat in matches is back on.
 - **Your quick lines and chat filter are used in a match.** In 1.7.0 a match sent the four default quick lines whatever you had chosen, and always filtered chat over the fight.
 - **A setting changed just before Ember hides no longer ends in "Settings not saved".** It was saved all along; the menu never heard back.
@@ -28,7 +29,6 @@ Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [
 
 ## Known issues
 
-- **The message box opens on Enter only.** There is no other key for it yet: if Enter is a game button and you want to type during a match, use the room's chat between games.
 - **Ember's dummy recording does not reproduce kara cancels.** The game's own Record does.
 - **A timeout or ban opened while a player is seated silences them at once but does not take their seat.** A moderator can close the room.
 - **A busy room can drop you if your connection to it stalls.** Join the room again from Public rooms.

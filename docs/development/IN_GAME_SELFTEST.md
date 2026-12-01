@@ -121,12 +121,29 @@ said while the first written box stands for three seconds, for a runner
 that takes a picture of it (the laptop's `chat-run.sh`, which runs both
 copies on one PC, each in a copy of the game's Proton prefix).
 
+`-Test room-chat-key-guest` is the guest with T as its message key (Settings
+> Interface > Room layout > Message key), saved before it joins; its host is
+`-Test room-chat-host`. T opens its box, and the line it sends has to be the
+line as typed, without the letter that opened the box.
+
 `-Test room-chat-off-guest` is the guest with Chat in matches off, saved
 before it joins: over the live match it presses Enter for six seconds and
 the box must never open. It writes and reads nothing, so its host is
 `-Test room-game-host`, whose fighter attacks meanwhile. Run it beside the
 pair above, which shows on the same PC that Enter does open the box when
 Chat in matches is on.
+
+With `SF4E_SELFTEST_KEYS=real` in its environment a chat side presses no key
+itself. It asks its runner for each one in a log line (`SelfTest: KEYS tap
+Enter`, `SelfTest: KEYS type gg from the guest`) and gives it a few seconds;
+the runner presses them on a keyboard, so they reach the game as a player's
+do: through the window's real focus, its key messages and Raw Input. The
+window must really have the focus then. Such a side first has its line's
+letters typed with the box closed, and reports `typing held back from the
+fighter`: what the game was given for its fighter with the box open has to
+be nothing, beside what the same letters gave it with the box closed. The
+laptop's `chat-run.sh` does this for the guest with `KEYS=real`, on a virtual
+keyboard (`vkbd`), and only while the guest's window is the active one.
 
 ## The room layout test
 

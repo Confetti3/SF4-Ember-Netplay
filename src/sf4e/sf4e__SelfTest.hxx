@@ -11,7 +11,7 @@
 namespace sf4e { namespace ui { class MenuNavigation; } }
 namespace sf4e { namespace selftest {
 
-enum class Test { None, Training, RoomHost, RoomGuest, RoomGameHost, RoomGameGuest, RoomChatHost, RoomChatGuest, RoomChatOffGuest, RoomLayout, Replay, TournamentHost, TournamentGuest, Menu, ComboCheck, Export, Takeover, Steam };
+enum class Test { None, Training, RoomHost, RoomGuest, RoomGameHost, RoomGameGuest, RoomChatHost, RoomChatGuest, RoomChatKeyGuest, RoomChatOffGuest, RoomLayout, Replay, TournamentHost, TournamentGuest, Menu, ComboCheck, Export, Takeover, Steam };
 // The tests that play replays, so start only once the game's replay table is read.
 inline bool NeedsReplayTable(Test test) { return test == Test::Replay || test == Test::Export || test == Test::Takeover; }
 
@@ -25,6 +25,7 @@ inline Test Parse(const std::wstring& name) {
 	if (name == L"room-game-guest") return Test::RoomGameGuest;
 	if (name == L"room-chat-host") return Test::RoomChatHost;
 	if (name == L"room-chat-guest") return Test::RoomChatGuest;
+	if (name == L"room-chat-key-guest") return Test::RoomChatKeyGuest;
 	if (name == L"room-chat-off-guest") return Test::RoomChatOffGuest;
 	if (name == L"room-layout") return Test::RoomLayout;
 	if (name == L"replay") return Test::Replay;

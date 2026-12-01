@@ -141,6 +141,10 @@ struct FightChatPreferences {
     // queue and watchers); Everyone: the whole room; Off: nothing over a fight.
     enum class Scope { MyTable, Everyone, Off };
     Scope scope = Scope::MyTable;
+    // The key that opens the message box over a fight, for a player whose
+    // Enter is a game button. None: the feed shows and there is no box.
+    enum class Key { Enter, T, Y, Tab, None };
+    Key key = Key::Enter;
     // Back and a direction on the pad, or F1 to F4, send a quick line in a fight.
     bool quickLines = true;
     // Whether a fight takes the quick lines' buttons and keys: Off is all of
@@ -150,7 +154,7 @@ struct FightChatPreferences {
     QuickLine slots[quickchat::Slots] = {QuickLine::GoodGame, QuickLine::OneMore, QuickLine::Sorry, QuickLine::Lag};
     bool operator==(const FightChatPreferences& other) const {
         for (int slot = 0; slot < quickchat::Slots; ++slot) if (slots[slot] != other.slots[slot]) return false;
-        return scope == other.scope && quickLines == other.quickLines;
+        return scope == other.scope && key == other.key && quickLines == other.quickLines;
     }
     bool operator!=(const FightChatPreferences& other) const { return !(*this == other); }
     bool Valid() const;
@@ -169,14 +173,35 @@ static_assert(static_cast<int>(FightChatScopes[0].scope) == 0 && static_cast<int
 // The row of a scope: preferences only ever hold one of the table's (Valid, and
 // the saved file is read by word).
 inline const FightChatScopeRow& ScopeRowOf(FightChatPreferences::Scope scope) { return FightChatScopes[static_cast<int>(scope)]; }
-// The scope Right (delta above 0) or Left moves to from `scope`, round the table.
+// The row Right (delta above 0) or Left moves to from row `index` of a table of `count`, round it.
+constexpr int SteppedRow(int index, int count, int delta) { return (index + (delta > 0 ? 1 : count - 1)) % count; }
+// The scope Right or Left moves to from `scope`.
 inline FightChatPreferences::Scope SteppedScope(FightChatPreferences::Scope scope, int delta) {
-    const int step = delta > 0 ? 1 : FightChatScopeCount - 1;
-    return FightChatScopes[(static_cast<int>(scope) + step) % FightChatScopeCount].scope;
+    return FightChatScopes[SteppedRow(static_cast<int>(scope), FightChatScopeCount, delta)].scope;
+}
+// Each message key with the word it is saved as, its name (the letter on its
+// keycap, the same in every language, or the catalog key of a name that is
+// not: one of the two) and its virtual key (none for None, which opens no
+// box), in the enum's order: a key is its own index.
+struct FightChatKeyRow { FightChatPreferences::Key key; const char* word; const char* keycap; const char* nameKey; unsigned virtualKey; };
+constexpr int FightChatKeyCount = 5;
+constexpr FightChatKeyRow FightChatKeys[FightChatKeyCount] = {
+    {FightChatPreferences::Key::Enter, "enter", nullptr, "key.enter", 0x0D},
+    {FightChatPreferences::Key::T, "t", "T", nullptr, 0x54},
+    {FightChatPreferences::Key::Y, "y", "Y", nullptr, 0x59},
+    {FightChatPreferences::Key::Tab, "tab", "Tab", nullptr, 0x09},
+    {FightChatPreferences::Key::None, "off", nullptr, "common.off", 0},
+};
+static_assert(static_cast<int>(FightChatKeys[0].key) == 0 && static_cast<int>(FightChatKeys[1].key) == 1 && static_cast<int>(FightChatKeys[2].key) == 2 &&
+    static_cast<int>(FightChatKeys[3].key) == 3 && static_cast<int>(FightChatKeys[4].key) == 4, "the key table is in Key's order");
+inline const FightChatKeyRow& KeyRowOf(FightChatPreferences::Key key) { return FightChatKeys[static_cast<int>(key)]; }
+inline FightChatPreferences::Key SteppedKey(FightChatPreferences::Key key, int delta) {
+    return FightChatKeys[SteppedRow(static_cast<int>(key), FightChatKeyCount, delta)].key;
 }
 inline bool FightChatPreferences::Valid() const {
     for (const QuickLine line : slots) if (!quickchat::FindRow(line)) return false;
-    return static_cast<int>(scope) >= 0 && static_cast<int>(scope) < FightChatScopeCount;
+    return static_cast<int>(scope) >= 0 && static_cast<int>(scope) < FightChatScopeCount &&
+        static_cast<int>(key) >= 0 && static_cast<int>(key) < FightChatKeyCount;
 }
 
 struct PlayerPreferences {

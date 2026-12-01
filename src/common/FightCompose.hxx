@@ -1,8 +1,8 @@
 #pragma once
 // The message box over a fight (docs/design/FIGHT_CHAT.md), as its three
-// threads share it. The drawing thread says every frame whether Enter opens
-// the box now, and closes it (sent, Escape, or no longer offered). The
-// window's thread opens it on Enter, and takes the offer back with the
+// threads share it. The drawing thread says every frame which key opens the
+// box now, if any, and closes it (sent, Escape, or no longer offered). The
+// window's thread opens it on that key, and takes the offer back with the
 // window's focus. The game thread's pad update reads whether it is open:
 // while it is, Ember holds the window's keys and the game's input as it does
 // for its menu (InputOwners.hxx), so no typed key moves the fighter.
@@ -12,32 +12,51 @@
 namespace sf4e { namespace input {
 class FightCompose {
 public:
-    // The drawing thread, every frame: Enter opens the box now, or it does
-    // not and an open box closes.
-    void Offer(bool offered) {
-        offered_ = offered;
-        if (!offered) open_ = false;
+    // The drawing thread, every frame: `key` (a virtual key) opens the box
+    // now, or none does (0) and an open box closes.
+    void Offer(unsigned key) {
+        key_ = key;
+        if (!key) { open_ = false; opener_ = -1; }
     }
     bool Open() const { return open_; }
-    // The drawing thread, with what fight chat said of this frame: whether the
-    // box is offered, and whether the open one closes (sent, or Escape).
-    void Follow(bool offered, bool close) {
-        Offer(offered);
+    // The drawing thread, with what fight chat said of this frame: the key
+    // the box is offered on, and whether the open one closes (sent, or Escape).
+    void Follow(unsigned key, bool close) {
+        Offer(key);
         if (close) open_ = false;
     }
     // A window message that reached the game's window while nothing of
-    // Ember's held its keys: true when it is the box's (Enter going down
+    // Ember's held its keys: true when it is the box's (its key going down
     // where the box is offered), which the window's other readers then never
-    // see. A fresh press opens the box; a repeat of an Enter still held, as
-    // after the one that sent a message, only stays out of the game's window.
+    // see. A fresh press opens the box; a repeat of a key still held, as
+    // after the Enter that sent a message, only stays out of the game's window.
     bool TakeKey(unsigned message, unsigned long long key, long long lParam) {
-        constexpr unsigned long long Enter = 0x0D; // VK_RETURN
         const auto press = KeyDownOf(message, key, lParam);
-        if (!press.down || press.key != Enter || !offered_) return false;
-        if (press.fresh) open_ = true;
+        const unsigned offered = key_;
+        if (!press.down || !offered || press.key != offered) return false;
+        if (press.fresh) { open_ = true; opener_ = ScanOf(lParam); }
         return true;
     }
+    // Any window message, whoever holds the window's keys: true for what the
+    // press that opened the box still sends while its key is held, the
+    // character it types and its repeats, which are the opening and not the
+    // message's first letter. The key's release ends that and goes on to the
+    // window's other readers, and so does a fresh press of it, which means
+    // the release was never seen.
+    bool TakeOpening(unsigned message, long long lParam) {
+        const int opener = opener_;
+        if (opener < 0 || ScanOf(lParam) != opener) return false;
+        const bool repeat = KeyDownOf(message, 0, lParam).down && !KeyDownOf(message, 0, lParam).fresh;
+        if (message == WindowChar || repeat) return true;
+        if (message == WindowKeyUp || message == WindowKeyDown) opener_ = -1;
+        return false;
+    }
 private:
-    std::atomic<bool> offered_{false}, open_{false};
+    // The key's scan code with its extended bit, which a key's down, character and up messages share.
+    static int ScanOf(long long lParam) { return static_cast<int>((lParam >> 16) & 0x1FF); }
+    std::atomic<unsigned> key_{0};
+    std::atomic<bool> open_{false};
+    // The scan code of the key that opened the box, while it is still held; -1 otherwise.
+    std::atomic<int> opener_{-1};
 };
 } }

@@ -919,7 +919,7 @@ void Overlay::FreeOverlay() {
     // After any frame still drawing has ended, so nothing it publishes
     // outlives the teardown.
     sf4e::ui::OverlayLifecycle::Change change(s_lifecycle);
-    capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(false);
+    capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(0);
     s_menuPads.Reset();
     trainingAvailable = false; replayPlayback = false; watchingStream = false;
     fMainMenu::bOverrideItemObserverState = -1;
@@ -961,7 +961,7 @@ LRESULT WINAPI Overlay::OverlayWindowFunc(HWND window, UINT message, WPARAM w, L
             const auto training = sf4e::training::ReadView();
             // Standby is dropped and a recording kept (TrainingCommands.hxx keeps a place for it).
             sf4e::training::Submit({sf4e::training::Action::Interrupt, training.generation});
-            capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(false);
+            capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(0);
             activationClick.Reset();
             sf4e::ui::SetOverlayCursorOwnership(false);
             s_inputBridge.RequestClear();

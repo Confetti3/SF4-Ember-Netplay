@@ -9290,7 +9290,16 @@ msgid "settings.fight_chat_everyone"
 msgstr "所有人"
 
 msgid "settings.fight_chat_detail"
-msgstr "房间聊天会在你参与或观看的对战画面上显示几秒：来自你对战席上的玩家、整个房间，或不显示。对战中按 Enter 即可输入消息。"
+msgstr "房间聊天会在你参与或观看的对战画面上显示几秒：来自你对战席上的玩家、整个房间，或不显示。"
+
+msgid "settings.fight_chat_key"
+msgstr "消息键"
+
+msgid "settings.fight_chat_key_detail"
+msgstr "对战中打开消息输入框的按键。如果 Enter 是你的游戏按键，请换一个。选“关”时聊天仍会显示，但没有输入框。"
+
+msgid "key.enter"
+msgstr "Enter"
 
 msgid "settings.quick_lines"
 msgstr "快捷语"
@@ -9314,7 +9323,7 @@ msgid "settings.quick_slot_detail"
 msgstr "此按键发送的内容。按左或右可更换。"
 
 msgid "fightchat.prompt"
-msgstr "按 Enter 聊天"
+msgstr "按 {0} 聊天"
 
 msgid "fightchat.note"
 msgstr "按 Enter 发送，按 Esc 关闭。输入时你的角色会站着不动。"

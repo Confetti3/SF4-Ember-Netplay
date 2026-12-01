@@ -9290,7 +9290,16 @@ msgid "settings.fight_chat_everyone"
 msgstr "Všichni"
 
 msgid "settings.fight_chat_detail"
-msgstr "Chat místnosti se na pár sekund zobrazí přes zápas, který hrajete nebo sledujete: od hráčů u vašeho stolu, od celé místnosti, nebo vůbec. V zápase stiskněte Enter a napište zprávu."
+msgstr "Chat místnosti se na pár sekund zobrazí přes zápas, který hrajete nebo sledujete: od hráčů u vašeho stolu, od celé místnosti, nebo vůbec."
+
+msgid "settings.fight_chat_key"
+msgstr "Klávesa zprávy"
+
+msgid "settings.fight_chat_key_detail"
+msgstr "Klávesa, která v zápase otevře pole pro zprávu. Zvolte jinou, pokud je Enter jedním z vašich herních tlačítek. S volbou VYP zůstane chat zobrazený, ale bez pole pro psaní."
+
+msgid "key.enter"
+msgstr "Enter"
 
 msgid "settings.quick_lines"
 msgstr "Rychlé hlášky"
@@ -9314,7 +9323,7 @@ msgid "settings.quick_slot_detail"
 msgstr "Hláška, kterou toto odešle. Vlevo a Vpravo vyberou jinou."
 
 msgid "fightchat.prompt"
-msgstr "Stiskněte Enter a pište"
+msgstr "Stiskněte {0} a pište"
 
 msgid "fightchat.note"
 msgstr "Enter odešle, Esc zavře. Dokud píšete, vaše postava stojí na místě."

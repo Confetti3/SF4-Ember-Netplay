@@ -9290,7 +9290,16 @@ msgid "settings.fight_chat_everyone"
 msgstr "Tout le monde"
 
 msgid "settings.fight_chat_detail"
-msgstr "Le chat du salon s'affiche quelques secondes par-dessus un match que vous jouez ou regardez : celui des joueurs de votre table, celui de tout le salon, ou aucun. Appuyez sur Entrée pendant un match pour écrire un message."
+msgstr "Le chat du salon s'affiche quelques secondes par-dessus un match que vous jouez ou regardez : celui des joueurs de votre table, celui de tout le salon, ou aucun."
+
+msgid "settings.fight_chat_key"
+msgstr "Touche de message"
+
+msgid "settings.fight_chat_key_detail"
+msgstr "La touche qui ouvre la zone de message pendant un match. Choisissez-en une autre si Entrée est l'un de vos boutons de jeu. Avec « Non », le chat reste affiché, sans zone pour écrire."
+
+msgid "key.enter"
+msgstr "Entrée"
 
 msgid "settings.quick_lines"
 msgstr "Phrases rapides"
@@ -9314,7 +9323,7 @@ msgid "settings.quick_slot_detail"
 msgstr "La phrase envoyée par ce raccourci. Gauche et Droite en choisissent une autre."
 
 msgid "fightchat.prompt"
-msgstr "Appuyez sur Entrée pour écrire"
+msgstr "Appuyez sur {0} pour écrire"
 
 msgid "fightchat.note"
 msgstr "Entrée envoie, Échap ferme. Votre combattant reste immobile tant que vous écrivez."

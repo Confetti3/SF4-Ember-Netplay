@@ -9290,7 +9290,16 @@ msgid "settings.fight_chat_everyone"
 msgstr "Iedereen"
 
 msgid "settings.fight_chat_detail"
-msgstr "De kamerchat verschijnt een paar seconden over een potje dat je speelt of bekijkt: van de spelers aan jouw tafel, van de hele kamer, of helemaal niet. Druk in een potje op Enter om een bericht te schrijven."
+msgstr "De kamerchat verschijnt een paar seconden over een potje dat je speelt of bekijkt: van de spelers aan jouw tafel, van de hele kamer, of helemaal niet."
+
+msgid "settings.fight_chat_key"
+msgstr "Berichttoets"
+
+msgid "settings.fight_chat_key_detail"
+msgstr "De toets die in een potje het berichtvak opent. Kies een andere als Enter een van je spelknoppen is. Met Uit blijft de chat zichtbaar, zonder vak om in te schrijven."
+
+msgid "key.enter"
+msgstr "Enter"
 
 msgid "settings.quick_lines"
 msgstr "Snelle berichten"
@@ -9314,7 +9323,7 @@ msgid "settings.quick_slot_detail"
 msgstr "Het bericht dat dit verstuurt. Links en Rechts kiezen een ander."
 
 msgid "fightchat.prompt"
-msgstr "Druk op Enter om te chatten"
+msgstr "Druk op {0} om te chatten"
 
 msgid "fightchat.note"
 msgstr "Enter verstuurt, Esc sluit. Je vechter blijft stilstaan zolang je typt."

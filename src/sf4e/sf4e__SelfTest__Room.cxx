@@ -20,7 +20,8 @@
 // The room chat test (room-chat-host, room-chat-guest) is the room game test
 // with a stage before the game is played: the two sides write to each other
 // in the fight's message box (sf4e__SelfTest__RoomChat.cxx) while both
-// fighters stand still. Its Off side (room-chat-off-guest, with room-game-host
+// fighters stand still. Its Key side (room-chat-key-guest) is the guest with T
+// as its message key. Its Off side (room-chat-off-guest, with room-game-host
 // as its host) has Chat in matches off, and Enter must not open the box.
 namespace sf4e { namespace selftest {
 namespace {
@@ -43,16 +44,18 @@ struct Room : Steps<Stage> {
 constexpr std::uint16_t kHostMaxPing = 150, kGuestMaxPing = 100;
 
 bool ChatOff() { return Requested() == Test::RoomChatOffGuest; }
-bool Chat() { return Requested() == Test::RoomChatHost || Requested() == Test::RoomChatGuest || ChatOff(); }
+bool ChatKey() { return Requested() == Test::RoomChatKeyGuest; }
+bool Chat() { return Requested() == Test::RoomChatHost || Requested() == Test::RoomChatGuest || ChatKey() || ChatOff(); }
 bool Game() { return Chat() || Requested() == Test::RoomGameHost || Requested() == Test::RoomGameGuest; }
 bool Host() { return Requested() == Test::RoomHost || Requested() == Test::RoomGameHost || Requested() == Test::RoomChatHost; }
 
-// This side's settings: the online tests' own, with Chat in matches as its test has it,
-// whatever this PC had saved.
+// This side's settings: the online tests' own, with Chat in matches and the message key as
+// its test has them, whatever this PC had saved.
 netplay::PlayerPreferences Preferences(const NetplayFacade::RuntimeSnapshot& now) {
-	using Scope = netplay::FightChatPreferences::Scope;
+	using Chat = netplay::FightChatPreferences;
 	auto preferences = online::TestPreferences(now, Host());
-	preferences.fightChat.scope = ChatOff() ? Scope::Off : Scope::MyTable;
+	preferences.fightChat.scope = ChatOff() ? Chat::Scope::Off : Chat::Scope::MyTable;
+	preferences.fightChat.key = ChatKey() ? Chat::Key::T : Chat::Key::Enter;
 	return preferences;
 }
 
@@ -198,6 +201,7 @@ void TickRoom() {
 }
 
 void RoomMatchInput(int side, unsigned& mapped, unsigned& raw) {
+	if (Chat()) NoteRoomChatInput(mapped, raw);
 	// The guest's fighter stands still; the host's attacks while the game is played.
 	const bool attacks = Host() && s_room.stage == Stage::Playing;
 	mapped = raw = attacks ? AttackInput(s_room.frames++, side == 0) : 0u;

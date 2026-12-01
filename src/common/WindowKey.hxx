@@ -3,9 +3,9 @@
 // headers: the message numbers, and a key going down as WM_KEYDOWN says it.
 
 namespace sf4e { namespace input {
-// WM_KEYDOWN and WM_KEYUP. A key pressed with Alt arrives as a system key
-// message instead (Alt+Enter, the window's full screen switch), which is neither.
-constexpr unsigned WindowKeyDown = 0x100, WindowKeyUp = 0x101;
+// WM_KEYDOWN, WM_KEYUP and WM_CHAR. A key pressed with Alt arrives as a system
+// key message instead (Alt+Enter, the window's full screen switch), which is none of them.
+constexpr unsigned WindowKeyDown = 0x100, WindowKeyUp = 0x101, WindowChar = 0x102;
 // What a message says of a key going down: whether it is one, and then its
 // virtual key and whether the press is fresh or the repeat of a key still
 // held (lParam's bit 30).

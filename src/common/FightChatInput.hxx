@@ -24,12 +24,15 @@ public:
     // The message box: whether it is offered and open.
     FightCompose& Box() { return box_; }
     const FightCompose& Box() const { return box_; }
-    // A window message while nothing of Ember's holds the window's keys
-    // (`free`: the focus, and no menu, training controls or message box open):
-    // F1 to F4 post their quick line and Enter opens the message box. True when
-    // the message was fight chat's, which the game's window and Ember's menu
-    // then never see.
+    // A window message. While nothing of Ember's holds the window's keys
+    // (`free`: the focus, and no menu, training controls or message box open)
+    // F1 to F4 post their quick line and the message key opens the box; what
+    // the press that opened it still sends while held is the box's whoever
+    // holds the keys by then (FightCompose::TakeOpening). True when the
+    // message was fight chat's, which the game's window and Ember's menu then
+    // never see.
     bool TakeKey(unsigned message, unsigned long long key, long long lParam, bool free) {
+        if (box_.TakeOpening(message, lParam)) return true;
         if (!free) return false;
         const QuickKey quick = QuickLineKey(message, key, lParam, live_);
         if (quick.slot >= 0) PostQuickLine(quick.slot);

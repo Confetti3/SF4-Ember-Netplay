@@ -9290,7 +9290,16 @@ msgid "settings.fight_chat_everyone"
 msgstr "Все"
 
 msgid "settings.fight_chat_detail"
-msgstr "Чат лобби на несколько секунд появляется поверх матча, который вы играете или смотрите: от игроков за вашим столом, от всего лобби или никакой. В матче нажмите Enter, чтобы написать сообщение."
+msgstr "Чат лобби на несколько секунд появляется поверх матча, который вы играете или смотрите: от игроков за вашим столом, от всего лобби или никакой."
+
+msgid "settings.fight_chat_key"
+msgstr "Клавиша сообщения"
+
+msgid "settings.fight_chat_key_detail"
+msgstr "Клавиша, которая в матче открывает поле сообщения. Выберите другую, если Enter — одна из ваших игровых кнопок. «Выкл.» оставляет чат на экране без поля для ввода."
+
+msgid "key.enter"
+msgstr "Enter"
 
 msgid "settings.quick_lines"
 msgstr "Быстрые фразы"
@@ -9314,7 +9323,7 @@ msgid "settings.quick_slot_detail"
 msgstr "Фраза, которую отправляет эта комбинация. Влево и Вправо выбирают другую."
 
 msgid "fightchat.prompt"
-msgstr "Нажмите Enter, чтобы написать"
+msgstr "Нажмите {0}, чтобы написать"
 
 msgid "fightchat.note"
 msgstr "Enter отправляет, Esc закрывает. Пока вы пишете, ваш боец стоит на месте."
