@@ -30,7 +30,7 @@ Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [
 ## Known issues
 
 - **Ember's dummy recording does not reproduce kara cancels.** The game's own Record does.
-- **A timeout or ban opened while a player is seated silences them at once but does not take their seat.** A moderator can close the room.
+- **A timeout or ban opened while a player is seated does not take their seat.** A moderator can close the room.
 - **A busy room can drop you if your connection to it stalls.** Join the room again from Public rooms.
 - **A fight can fail to load after a long session,** in Training or online: the game keeps drawing but the fight never starts. Restarting the game after a long session may avoid it. If it happens to you, send your `sf4e.log` from that session.
 - **Linux: replays can be listed but fail to load** for some Steam setups.
