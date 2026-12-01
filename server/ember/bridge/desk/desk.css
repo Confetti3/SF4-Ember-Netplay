@@ -44,7 +44,7 @@ a:hover { color: var(--ember-light); }
 :focus-visible { outline: 2px solid var(--ivory); outline-offset: 2px; }
 
 .wd { container-type: inline-size; min-height: 100vh; display: flex; flex-direction: column; }
-.wd-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--ink); z-index: 2; }
+.wd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--ink); z-index: 2; }
 .brand { display: flex; flex-direction: column; line-height: 1.1; flex: 1; min-width: 0; }
 .brand-name { font-size: 20px; font-weight: 600; letter-spacing: .04em; }
 .brand-sub { margin-top: 3px; color: var(--ember); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -123,6 +123,14 @@ button.wd-card:hover { border-color: var(--ember); }
 .wd-btn.dashed { background: transparent; border-style: dashed; }
 .wd-btn.danger { border-color: #7a3a33; color: var(--error); align-self: flex-start; }
 .wd-btn.quiet { min-height: 44px; flex: none; }
+/* The top bar's sections: a row of their own on a phone, beside the brand from 640px. */
+.wd-nav { display: flex; flex-wrap: wrap; gap: 8px; order: 1; flex: 1 1 100%; }
+.wd-nav .wd-btn { flex: 1; }
+.wd-nav [aria-current] { border-color: var(--ember); color: var(--ember); }
+@container (min-width: 640px) {
+  .wd-nav { order: 0; flex: none; }
+  .wd-nav .wd-btn { flex: none; }
+}
 .wd-btn:disabled { opacity: .5; cursor: default; }
 .wd-bar { position: sticky; bottom: 0; margin: auto -16px 0; display: flex; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--frame); z-index: 2; }
 .wd-bar .wd-btn { min-height: 52px; flex: 1; }

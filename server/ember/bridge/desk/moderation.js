@@ -121,7 +121,6 @@ const onModerationPage = typeof location !== "undefined" && location.pathname ==
 
 /** The moderators' page: their Discord sign-in, then straight to the panel. */
 async function startModeration() {
-  $("moderation-back").hidden = true;
   $("brand-sub").textContent = "Moderation";
   try {
     desk.session = await api("GET", "/web/session");
@@ -129,6 +128,7 @@ async function startModeration() {
     desk.session = null;
     if (error.status !== 401) toast(error.message);
   }
+  offerModeration();
   if (!(desk.session && desk.session.moderator)) {
     show("mod-signed-out");
     $("mod-not-moderator").hidden = !desk.session;
@@ -400,7 +400,6 @@ async function askReason(title, label, act) {
 
 function wireModeration() {
   $("moderation-open").addEventListener("click", openModeration);
-  $("moderation-back").addEventListener("click", () => home());
   $("mod-refresh").addEventListener("click", () => Promise.all([loadRooms(), loadLog()]));
   $("mod-player-form").addEventListener("submit", (e) => { e.preventDefault(); lookUp($("mod-player-id").value); });
 }

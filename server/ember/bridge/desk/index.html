@@ -19,7 +19,10 @@
       <span class="brand-name">EMBER</span>
       <span class="brand-sub" id="brand-sub">Tournament desk</span>
     </div>
-    <button type="button" class="wd-btn quiet" id="moderation-open" hidden>Moderation</button>
+    <nav class="wd-nav" id="sections" aria-label="Sections" hidden>
+      <a class="wd-btn quiet" id="tournaments-open" href="/desk">Tournaments</a>
+      <button type="button" class="wd-btn quiet" id="moderation-open" hidden>Moderation</button>
+    </nav>
     <button type="button" class="wd-btn quiet" id="sign-out" hidden>Sign out</button>
   </header>
 
@@ -82,10 +85,7 @@
   </section>
 
   <section class="page" id="moderation" hidden>
-    <div class="head-row">
-      <h1 class="wd-h">Moderation</h1>
-      <button type="button" class="wd-btn" id="moderation-back">Your tournaments</button>
-    </div>
+    <h1 class="wd-h">Moderation</h1>
     <p class="note" id="moderation-ember-only" hidden>Cases here hold the Ember ID alone: public rooms on this bridge ask for no account, so a ban is easy to step around with a new Ember ID.</p>
     <p class="note" id="moderation-site-only" hidden>You can look, but changes need Discord sign-in on this bridge's /mod page or the desk opened from Ember.</p>
     <div class="wd-card">

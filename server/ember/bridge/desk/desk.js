@@ -53,9 +53,20 @@ function stepError(text) {
   if (text) box.scrollIntoView({ block: "nearest" });
 }
 
+// Each page, and the section of the top bar it belongs to.
+const SECTION = { "signed-out": "tournaments", home: "tournaments", wizard: "tournaments", "mod-signed-out": "moderation", moderation: "moderation" };
+
 function show(page) {
-  for (const id of ["signed-out", "mod-signed-out", "home", "wizard", "moderation"]) $(id).hidden = id !== page;
+  for (const id of Object.keys(SECTION)) $(id).hidden = id !== page;
   $("sign-out").hidden = page === "signed-out" || (page === "mod-signed-out" && !desk.session);
+  // The top bar leads to both sections from every page but the desk's own
+  // sign-in, which is where Tournaments would lead. Moderation shows only to
+  // a moderator (offerModeration).
+  $("sections").hidden = page === "signed-out";
+  for (const section of ["tournaments", "moderation"]) {
+    if (SECTION[page] === section) $(section + "-open").setAttribute("aria-current", "page");
+    else $(section + "-open").removeAttribute("aria-current");
+  }
 }
 
 function siteName(id) {
@@ -714,10 +725,17 @@ $("next").addEventListener("click", async () => {
 
 $("back").addEventListener("click", () => (desk.step === 1 ? home().catch((error) => toast(error.message)) : go(desk.step - 1)));
 $("new-tournament").addEventListener("click", () => open(null));
+// On the desk the tournaments are a page of this document; from the
+// moderators' page the link loads the desk.
+$("tournaments-open").addEventListener("click", (e) => {
+  if (onModerationPage) return;
+  e.preventDefault();
+  home().catch((error) => toast(error.message));
+});
 $("sign-out").addEventListener("click", async () => {
   await api("POST", "/web/sign-out").catch(() => {});
   desk.session = null;
-  $("moderation-open").hidden = true;
+  offerModeration();
   if (onModerationPage) return startModeration();
   signedOut();
 });
