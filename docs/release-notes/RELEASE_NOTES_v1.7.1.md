@@ -1,6 +1,6 @@
 # SF4 Ember Netplay v1.7.1
 
-v1.7.1 is a patch for 1.7.0. Turning Chat in matches off now works during a match: Enter no longer opens the message box, which held your fighter still, and the quick lines are off with it. Players who fight on a keyboard can use Enter as a game button again.
+v1.7.1 is a patch for 1.7.0. Turning Chat in matches off now works during a match: Enter no longer opens the message box, which held your fighter still, and the quick lines are off with it. Players who fight on a keyboard can use Enter as a game button again. Ember also asks about an update again at the next launch when you never got to answer it.
 
 Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [sf4e by Anthony Danducci and contributors](https://codeberg.org/adanducci/sf4e). Preserve upstream attribution and bundled licenses.
 
@@ -19,6 +19,12 @@ Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [
 - **Off turns the quick lines off too.** With Chat in matches off, F1 to F4 and Back with a direction send no line, and Back with a direction is no longer held back from the game. The Quick lines row shows off until Chat in matches is back on.
 - **Your quick lines and chat filter are used in a match.** In 1.7.0 a match sent the four default quick lines whatever you had chosen, and always filtered chat over the fight.
 - **A setting changed just before Ember hides no longer ends in "Settings not saved".** It was saved all along; the menu never heard back.
+
+### Updates
+
+- **An update Ember found is asked about at the next launch if you never got to answer.** The question only opens on Home with no room or match. Before, a check that found an update still started a six-hour wait, so a player who went straight into a room and closed the game was not asked again for six hours. Now only **Later**, or a check that finds nothing new, starts that wait.
+- **A question another notice covered comes back** once Home is free, instead of counting as Later.
+- **`sf4e.log` says what each launch check came to** (lines starting "Updates:"), so a report shows why an update was or was not offered.
 
 ## Known issues
 
