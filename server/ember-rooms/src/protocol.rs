@@ -502,40 +502,32 @@ mod tests {
 
     #[test]
     fn the_games_agree_with_ember_protocol() {
+        // ember-protocol's games table (protocol/src/game.rs): one row per
+        // game, each named by its key, the default the USF4 row's.
         let server = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let rooms = std::fs::read_to_string(server.join("ember/protocol/src/rooms/mod.rs"))
-            .expect("ember-protocol's rooms module");
-        let games = config::GAMES
+        let table = std::fs::read_to_string(server.join("ember/protocol/src/game.rs"))
+            .expect("ember-protocol's games table")
+            .replace('', "");
+        let rows = config::GAMES
             .iter()
-            .map(|game| {
-                if config::is_default_game(game) {
-                    "DEFAULT_GAME".to_owned()
-                } else {
-                    format!("{}_GAME", game.to_ascii_uppercase())
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(", ");
-        assert!(
-            rooms.contains(&format!(
-                "pub const GAMES: [&str; {}] = [{games}];",
-                config::GAMES.len()
-            )),
-            "{games}"
-        );
-        assert!(rooms.contains(&format!(
-            "pub const DEFAULT_GAME: &str = \"{}\";",
-            config::DEFAULT_GAME
-        )));
-        for game in config::GAMES
-            .iter()
-            .filter(|game| !config::is_default_game(game))
-        {
-            assert!(rooms.contains(&format!(
-                "pub const {}_GAME: &str = \"{game}\";",
-                game.to_ascii_uppercase()
-            )));
+            .map(|game| game.to_ascii_uppercase())
+            .collect::<Vec<_>>();
+        for (game, row) in config::GAMES.iter().zip(&rows) {
+            assert!(
+                table.contains(&format!("pub const {row}: GameInfo = GameInfo {{
+    key: \"{game}\",")),
+                "{game}"
+            );
         }
+        let listed = rows.iter().map(|row| format!("&{row}")).collect::<Vec<_>>().join(", ");
+        assert!(
+            table.contains(&format!("pub const TABLE: [&GameInfo; {}] = [{listed}];", rows.len())),
+            "{listed}"
+        );
+        assert!(table.contains(&format!(
+            "pub const DEFAULT_GAME: &str = {}.key;",
+            config::DEFAULT_GAME.to_ascii_uppercase()
+        )));
     }
 
     #[test]
