@@ -26,6 +26,8 @@ subtle = "2"
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
 
 [dev-dependencies]
+# The games table that this crate's own copy of the keys is tested against.
+ember-protocol = { path = "../ember/protocol" }
 ember-rooms = { path = ".", features = ["test-fake-host"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
 

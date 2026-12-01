@@ -38,8 +38,14 @@ Layout, little-endian, after SteamKit's `steam3_appticket.hsl`:
 | | reserved | 2 |
 | signature | over the ownership ticket's `length` bytes | 128 |
 
-A ticket is taken only when every length adds up exactly, the signature verifies, the app is the game's
-(`steam::USF4_APP`), the account is a player's own (`steam::is_player_account`), and it has not expired.
+A ticket is taken only when every length adds up exactly, the signature verifies, the app is one of the
+games' (`game::Game::info`: USF4 45760, SFV 310950), the account is a player's own
+(`steam::is_player_account`), and it has not expired. The ticket names its own app and the bridge keeps it
+with the account (`steam_accounts.app`); nothing in the request says which game it is for. The door of a
+public room then reads it (`steam::proved`): a proof opens only the rooms of the game whose app it is for, so
+an SFV proof does not open a USF4 room, and the reverse. A bridge holds one proof for each Ember ID, so
+proving another game's app replaces the earlier proof; a bridge serves its own game's players in deployment
+(`rooms.game`), which makes that a replacement of one proof by a newer one of the same game.
 The session part is read past: its two lengths must be 20 and 24 and its last length must count exactly
 what follows, but nothing else in it is checked, the Steam ID in it included, since Steam did not sign it.
 The ownership ticket's version and its time made are not checked either; the signature covers both.

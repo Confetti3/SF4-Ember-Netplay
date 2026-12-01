@@ -502,31 +502,12 @@ mod tests {
 
     #[test]
     fn the_games_agree_with_ember_protocol() {
-        // ember-protocol's games table (protocol/src/game.rs): one row per
-        // game, each named by its key, the default the USF4 row's.
-        let server = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let table = std::fs::read_to_string(server.join("ember/protocol/src/game.rs"))
-            .expect("ember-protocol's games table")
-            .replace('\r', "");
-        let rows = config::GAMES
-            .iter()
-            .map(|game| game.to_ascii_uppercase())
-            .collect::<Vec<_>>();
-        for (game, row) in config::GAMES.iter().zip(&rows) {
-            assert!(
-                table.contains(&format!("pub const {row}: GameInfo = GameInfo {{\n    key: \"{game}\",")),
-                "{game}"
-            );
-        }
-        let listed = rows.iter().map(|row| format!("&{row}")).collect::<Vec<_>>().join(", ");
-        assert!(
-            table.contains(&format!("pub const TABLE: [&GameInfo; {}] = [{listed}];", rows.len())),
-            "{listed}"
-        );
-        assert!(table.contains(&format!(
-            "pub const DEFAULT_GAME: &str = {}.key;",
-            config::DEFAULT_GAME.to_ascii_uppercase()
-        )));
+        // ember-protocol's games table (`game::Game`) is the one source of
+        // the keys; this crate keeps its own copy since it does not depend on
+        // ember-protocol outside its tests.
+        use ember_protocol::game::Game;
+        assert_eq!(config::GAMES, Game::NAMES);
+        assert_eq!(config::DEFAULT_GAME, Game::default().as_str());
     }
 
     #[test]
