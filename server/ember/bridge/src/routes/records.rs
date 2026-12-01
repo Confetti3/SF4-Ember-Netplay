@@ -21,7 +21,7 @@ use crate::{
     AppState, auth,
     error::{ApiFailure, Result},
     events::{self, Viewer},
-    game::requested,
+    game::named,
     http::ok,
     routes::ledger::{DRAWN_GAMES, P1_GAMES, P2_GAMES},
 };
@@ -136,10 +136,10 @@ struct Tally {
 pub struct RecordQuery {
     #[serde(default)]
     limit: Option<usize>,
-    /// The game whose matches are counted (`matches::Game`); USF4's when
-    /// absent.
+    /// The game whose matches are counted, read as `game::GameQuery`'s is
+    /// (`named`): the bridge's own when absent.
     #[serde(default)]
-    game: Option<Game>,
+    game: Option<String>,
 }
 
 /// `GET /v1/players/{ember_id}/record`: sets and games won and lost, and the
@@ -161,7 +161,7 @@ pub async fn record(
         return Err(ApiFailure::not_found());
     }
     let limit = query.limit.unwrap_or(DEFAULT_RECENT).min(MAX_RECENT);
-    let game = requested(&state, query.game);
+    let game = named(&state, query.game.as_deref())?;
     let service = !matches!(viewer, Viewer::Player { .. });
     let body = state
         .db

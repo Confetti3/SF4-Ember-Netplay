@@ -35,12 +35,21 @@ pub fn named(state: &AppState, text: Option<&str>) -> Result<Game> {
     })
 }
 
-/// A route's `?game=`, read with `requested`.
+/// A route's `?game=`. It is read as text and resolved with `named`, so a
+/// game outside the table is refused with the bridge's own error ("game is
+/// not a known game.") rather than the query extractor's.
 #[derive(serde::Deserialize)]
 pub struct GameQuery {
     /// The game meant; the bridge's own when absent.
     #[serde(default)]
-    pub(crate) game: Option<Game>,
+    game: Option<String>,
+}
+
+impl GameQuery {
+    /// The game this query means (`named`).
+    pub fn game(&self, state: &AppState) -> Result<Game> {
+        named(state, self.game.as_deref())
+    }
 }
 
 /// A main fighter a player saves or syncs, checked against `game`'s roster:

@@ -19,7 +19,7 @@ use crate::{
     AppState,
     auth::Player,
     error::{ApiFailure, Result},
-    game::{GameQuery, requested},
+    game::GameQuery,
     http::{Body, GENERAL_BODY, ok},
     routes::{
         play::playing,
@@ -40,7 +40,7 @@ pub async fn standing(
     headers: HeaderMap,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = requested(&state, query.game);
+    let game = query.game(&state)?;
     let (shown, developers) = (classes_shown(&state), developers(&state));
     let standing = state
         .db
@@ -59,7 +59,7 @@ pub async fn choose(
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = requested(&state, query.game);
+    let game = query.game(&state)?;
     let chosen: RankingChoice = body.parse()?;
     chosen.check()?;
     let (shown, developers) = (classes_shown(&state), developers(&state));
@@ -88,7 +88,7 @@ pub async fn rating(
     headers: HeaderMap,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = requested(&state, query.game);
+    let game = query.game(&state)?;
     let shown = classes_shown(&state);
     let rating = state
         .db
@@ -116,7 +116,7 @@ pub async fn board(
     headers: HeaderMap,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = requested(&state, query.game);
+    let game = query.game(&state)?;
     if !classes_shown(&state) {
         return Ok(ok(&Board {
             players: Vec::new(),
@@ -172,7 +172,7 @@ pub async fn public_board(
     if !rooms::enabled(&state) {
         return Err(ApiFailure::not_found());
     }
-    let game = requested(&state, query.game);
+    let game = query.game(&state)?;
     let now = state.now();
     let shown = classes_shown(&state);
     let mut cached = state.ranking_board.0.lock().await;

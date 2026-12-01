@@ -17,7 +17,7 @@ use crate::{
     AppState, auth,
     error::{ApiFailure, Result},
     events::{self, Viewer},
-    game::{GameQuery, requested},
+    game::GameQuery,
     http::ok,
     routes::{
         expiry::EXPIRED_LISTED_SECS,
@@ -158,7 +158,7 @@ pub async fn assignments(
     headers: HeaderMap,
 ) -> Result<Response> {
     let player = auth::player(&state, &headers).await?;
-    let game = requested(&state, query.game);
+    let game = query.game(&state)?;
     let config = state.config.clone();
     let listed_since = state.now().saturating_sub(EXPIRED_LISTED_SECS);
     let body = state
