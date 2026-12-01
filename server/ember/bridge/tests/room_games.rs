@@ -298,7 +298,7 @@ async fn a_room_admits_only_its_own_games_build_and_each_ticket_carries_its_game
     assert_eq!(admitted["room"]["game"], "sfv");
     let parsed: RoomAdmission = serde_json::from_value(admitted).unwrap();
     parsed.check().unwrap();
-    assert_eq!(parsed.room.game, "sfv");
+    assert_eq!(parsed.room.game, ember_protocol::game::Game::Sfv);
 
     // The SF4 room's ticket for the same player carries their SF4 class, and
     // its admission says nothing of a game.

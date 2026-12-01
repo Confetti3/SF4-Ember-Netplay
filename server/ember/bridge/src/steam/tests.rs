@@ -76,7 +76,8 @@ async fn a_ticket_is_taken_for_any_games_app_and_opens_only_that_games_rooms() {
         assert!(!proved(tx, "first", Game::Usf4, MADE_AT)?);
         assert!(proved(tx, "second", Game::Usf4, MADE_AT)?);
         assert!(!proved(tx, "second", Game::Sfv, MADE_AT)?);
-        assert!(!proved(tx, "first", "sf6", MADE_AT)?);
+        // A game outside the table never reaches the door: it fails as it is parsed.
+        assert!(Game::of("sf6").is_err());
         Ok(())
     })
     .await;
