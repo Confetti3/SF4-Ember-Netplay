@@ -22,8 +22,8 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     layers={};layers.trainingHud=false;layers.showMatchHud=false;
     auto& replay=layers.replay;
     replay.shown=true;replay.armed=true;replay.round=1;replay.cursor=2477;replay.inputsKnown=true;replay.stripAlpha=1;
-    // SF4's replay player: takeover and the meter.
-    replay.offer.takeover=replay.offer.meter=true;
+    // SF4's replay player: the input lanes, takeover and the meter.
+    replay.offer.inputs=replay.offer.takeover=replay.offer.meter=true;
     // The strip stays inside the screen.
     const auto checkStrip=[&](const char* what){
         Require(WindowDrawn("Replay strip"),what);
@@ -90,7 +90,7 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     replay.takeover=takeover::Phase::Off;replay.plan={};replay.pad=false;
     // The takeover's Retry, Back and Other take the transport's place, Retry lit only once the round is over.
     {
-        ReplayHudView view;view.armed=true;view.inputsKnown=true;view.offer.takeover=view.offer.meter=true;
+        ReplayHudView view;view.armed=true;view.inputsKnown=true;view.offer.inputs=view.offer.takeover=view.offer.meter=true;
         const auto played=StripControls(view);
         Require(played.size()==7&&played[0].label==loc::T("replays.controls.pause")&&played[5].label==loc::T("replays.takeover.take"),
             "The strip did not offer the transport and Take while the replay plays");

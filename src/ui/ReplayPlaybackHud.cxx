@@ -56,7 +56,7 @@ bool SendReplayKeys(const replaytransport::Offer& offer, const std::function<voi
     repeated(ImGuiKey_F2, Command::Step);
     if (pressed(ImGuiKey_F3)) send(Command::Slower);
     if (pressed(ImGuiKey_F4)) send(Command::Faster);
-    if (pressed(ImGuiKey_F9)) send(Command::Inputs);
+    if (offer.inputs && pressed(ImGuiKey_F9)) send(Command::Inputs);
     if (offer.meter && pressed(ImGuiKey_F5)) send(Command::Meter);
     if (offer.takeover) {
         if (pressed(ImGuiKey_F6)) send(Command::TakeoverPrimary);
@@ -153,12 +153,12 @@ std::string PadKeys(const std::vector<const char*>& ids) {
     }
     return keys.empty() ? keys : keys + " \xC2\xB7 ";
 }
-// The pad's buttons that ask for `commands` where the game offers what it
-// does (replaytransport::PadBindings), each name once.
+// The pad's buttons that ask for `commands` where the game offers what they
+// do (replaytransport::kPadBindings), each name once.
 std::string PadKeysFor(const replaytransport::Offer& offer, std::initializer_list<replaytransport::Command> commands) {
     std::vector<const char*> ids;
-    for (const auto& binding : replaytransport::PadBindings(offer)) {
-        const bool asks = std::find(commands.begin(), commands.end(), binding.command) != commands.end();
+    for (const auto& binding : replaytransport::kPadBindings) {
+        const bool asks = binding.Offered(offer) && std::find(commands.begin(), commands.end(), binding.command) != commands.end();
         const bool named = std::any_of(ids.begin(), ids.end(), [&](const char* id) { return std::string(id) == binding.legend; });
         if (asks && !named) ids.push_back(binding.legend);
     }
@@ -177,7 +177,7 @@ std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
         {PadKeysFor(offer, {Command::Step}) + "F2", loc::T("replays.controls.step"), false, false},
         // The chosen speed, dimmed where the game's own pace runs (the knockout, the round's end).
         {PadKeysFor(offer, {Command::CycleSpeed}) + "F3 F4", loc::T("replays.controls.speed") + std::string(" ") + SpeedWord(view.divisor), view.divisor != 1, !view.armed}};
-    if (view.inputsKnown) controls.push_back({PadKeysFor(offer, {Command::Inputs}) + "F9", loc::T("replays.controls.inputs") + onOff(view.lanes), view.lanes, false});
+    if (offer.inputs && view.inputsKnown) controls.push_back({PadKeysFor(offer, {Command::Inputs}) + "F9", loc::T("replays.controls.inputs") + onOff(view.lanes), view.lanes, false});
     if (offer.meter) controls.push_back({PadKeysFor(offer, {Command::Meter}) + "F5", loc::T("replays.controls.meter") + onOff(view.meter), view.meter, false});
     if (offer.seek) {
         // Dimmed outside the fight, like the speed: a seek needs the fight's frames.

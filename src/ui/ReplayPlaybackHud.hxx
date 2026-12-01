@@ -67,8 +67,8 @@ private:
 };
 // The replay's keys pressed this frame, as either game's overlay reads them
 // while a replay plays with nothing over it: F1 pause or play, F2 step (held,
-// again after 300 ms, ten times a second), F3 slower, F4 faster, F9 the input
-// lanes, and what the game offers: F5 the meter, F6 to F8 takeover's, the
+// again after 300 ms, ten times a second), F3 slower, F4 faster, and what the
+// game offers: F9 the input lanes, F5 the meter, F6 to F8 takeover's, the
 // seeks' comma (held, it repeats), Left, Right, Home and L. Each goes to
 // `send`; true when Esc asked to stop watching (offer.stop), which is no
 // command of the transport's.

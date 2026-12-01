@@ -14,8 +14,14 @@ using namespace sf4e::replaytransport;
 namespace xinput = sf4e::input::xinput;
 
 namespace {
-// What SF4's replay player offers (its Capabilities): takeover and the meter, no seeks, no Stop watching.
-const Offer kSf4Offer = {false, true, true, false};
+// What SF4's replay player offers (its Capabilities): the input lanes, takeover and the meter; no seeks, no Stop watching.
+const Offer kSf4Offer = {true, false, true, true, false};
+// What a window procedure knows of a playback: whether a replay plays, whether a fighter of it is taken, and the offer.
+KeyState Keys(const Offer& offer, bool playback, bool taken) {
+	KeyState state;
+	state.playback = playback; state.taken = taken; state.offer = offer;
+	return state;
+}
 
 // Releases (calls that play a frame) in `calls` cadence calls.
 int Releases(Transport& transport, int calls) {
@@ -491,21 +497,29 @@ void TestPadModeChange() {
 
 void TestKeys() {
 	for (unsigned key : {kKeyF1, kKeyF2, kKeyF3, kKeyF4, kKeyF5, kKeyF6, kKeyF7, kKeyF8, kKeyF9}) {
-		CHECK(KeepsKey(kSf4Offer, true, false, kKeyDown, key) && KeepsKey(kSf4Offer, true, false, kKeyUp, key));
+		CHECK(KeepsKey(Keys(kSf4Offer, true, false), kKeyDown, key) && KeepsKey(Keys(kSf4Offer, true, false), kKeyUp, key));
 		// Only while a replay plays.
-		CHECK(!KeepsKey(kSf4Offer, false, false, kKeyDown, key));
+		CHECK(!KeepsKey(Keys(kSf4Offer, false, false), kKeyDown, key));
 		// With Alt they are system keys and reach the game: Alt+F4 closes it.
-		CHECK(!KeepsKey(kSf4Offer, true, false, 0x104, key) && !KeepsKey(kSf4Offer, true, false, 0x105, key));
+		CHECK(!KeepsKey(Keys(kSf4Offer, true, false), 0x104, key) && !KeepsKey(Keys(kSf4Offer, true, false), 0x105, key));
 	}
 	// F6 to F8 are takeover's here (Training's are off in a replay), F10 the
 	// shell's, F11 and F12 nobody's; Esc is the game's pause menu's.
-	for (unsigned key : {0x79u, 0x7Au, 0x7Bu, 0x41u, 0x0Du, kKeyEscape}) CHECK(!KeepsKey(kSf4Offer, true, false, kKeyDown, key));
+	for (unsigned key : {0x79u, 0x7Au, 0x7Bu, 0x41u, 0x0Du, kKeyEscape}) CHECK(!KeepsKey(Keys(kSf4Offer, true, false), kKeyDown, key));
 	// What a game does not offer stays the game's: F5 without the meter, F6 to F8 without takeover; Esc where it stops watching.
+	// F9 without the input lanes.
 	const Offer none;
-	for (unsigned key : {kKeyF5, kKeyF6, kKeyF7, kKeyF8}) CHECK(!KeepsKey(none, true, false, kKeyDown, key));
-	CHECK(KeepsKey(none, true, false, kKeyDown, kKeyF1) && KeepsKey(none, true, false, kKeyDown, kKeyF9));
+	for (unsigned key : {kKeyF5, kKeyF6, kKeyF7, kKeyF8, kKeyF9}) CHECK(!KeepsKey(Keys(none, true, false), kKeyDown, key));
+	CHECK(KeepsKey(Keys(none, true, false), kKeyDown, kKeyF1) && KeepsKey(Keys(none, true, false), kKeyDown, kKeyF4));
 	Offer stop; stop.stop = true;
-	CHECK(KeepsKey(stop, true, false, kKeyDown, kKeyEscape) && KeepsKey(stop, true, false, kKeyUp, kKeyEscape));
+	CHECK(KeepsKey(Keys(stop, true, false), kKeyDown, kKeyEscape) && KeepsKey(Keys(stop, true, false), kKeyUp, kKeyEscape));
+	// The window's state is the published View's: a video's playback keeps no key, and a takeover is a fighter taken.
+	View view; view.playback = true; view.offer = kSf4Offer;
+	CHECK(KeysOf(view).playback && !KeysOf(view).taken && KeysOf(view).offer.takeover);
+	view.takeover = sf4e::takeover::Phase::Playing;
+	CHECK(KeysOf(view).taken);
+	view.exporting = true;
+	CHECK(!KeysOf(view).playback && !KeepsKey(KeysOf(view), kKeyDown, kKeyF1));
 }
 
 void TestStrip() {
@@ -679,6 +693,9 @@ void TestSeekPad() {
 	CHECK(sample(xinput::X | xinput::DPadUp | xinput::DPadDown | xinput::DPadLeft | xinput::DPadRight) == 1 && out[0] == Command::TakeoverOther);
 	CHECK(sample(0) == 0);
 	CHECK(sample(xinput::RB | xinput::RT | xinput::LB | xinput::LT | xinput::X | xinput::DPadLeft) == 4);
+	// Without the input lanes LT asks for nothing.
+	Offer noLanes = offer; noLanes.inputs = false;
+	CHECK(sample(0) == 0 && pad.Sample(xinput::LT | xinput::RB, 0, PadMode::Transport, noLanes, out) == 1 && out[0] == Command::TogglePause);
 	offer.seek = true;
 	pad.Reset(0);
 	// Presses: X steps back, the D-pad jumps, restarts and loops; Up is the loop's, not takeover's.
@@ -711,7 +728,8 @@ void TestSeekPad() {
 	// Everything at once, in the order the controls are listed, within the room given.
 	pad.Reset(0);
 	const int n = sample(xinput::RB | xinput::RT | xinput::LB | xinput::LT | xinput::LS | xinput::RS | xinput::X | xinput::DPadUp | xinput::DPadDown | xinput::DPadLeft | xinput::DPadRight);
-	CHECK(n == kMostPadCommands);
+	// Every control but takeover's Up, which the loop has where the D-pad seeks.
+	CHECK(n == kMostPadCommands - 1);
 	CHECK(out[6] == Command::StepBack && out[7] == Command::JumpBack && out[8] == Command::JumpForward && out[9] == Command::Restart && out[10] == Command::Loop);
 	// The D-pad bits are not any button's, and come from the pad's wButtons.
 	CHECK(xinput::Directions(0x000F) == (xinput::DPadUp | xinput::DPadDown | xinput::DPadLeft | xinput::DPadRight));
@@ -726,17 +744,17 @@ void TestSeekKeys() {
 	for (unsigned key : {kKeyComma, kKeyLeft, kKeyRight, kKeyHome, kKeyL}) {
 		CHECK(SeekKey(key) && !TransportKey(key) && !TakeoverKey(key));
 		// A game that does not seek keeps none of them from the game.
-		CHECK(!KeepsKey(kSf4Offer, true, false, kKeyDown, key) && !KeepsKey(kSf4Offer, true, false, kKeyUp, key));
+		CHECK(!KeepsKey(Keys(kSf4Offer, true, false), kKeyDown, key) && !KeepsKey(Keys(kSf4Offer, true, false), kKeyUp, key));
 		// A game that seeks keeps their presses while the recording plays; their releases reach the game.
-		CHECK(KeepsKey(seeks, true, false, kKeyDown, key) && !KeepsKey(seeks, true, false, kKeyUp, key));
+		CHECK(KeepsKey(Keys(seeks, true, false), kKeyDown, key) && !KeepsKey(Keys(seeks, true, false), kKeyUp, key));
 		// While a player has a fighter they are the fight's.
-		CHECK(!KeepsKey(seeks, true, true, kKeyDown, key) && !KeepsKey(seeks, true, true, kKeyUp, key));
-		CHECK(!KeepsKey(seeks, false, false, kKeyDown, key));
-		CHECK(!KeepsKey(seeks, true, false, 0x104, key) && !KeepsKey(seeks, true, false, 0x105, key));
+		CHECK(!KeepsKey(Keys(seeks, true, true), kKeyDown, key) && !KeepsKey(Keys(seeks, true, true), kKeyUp, key));
+		CHECK(!KeepsKey(Keys(seeks, false, false), kKeyDown, key));
+		CHECK(!KeepsKey(Keys(seeks, true, false), 0x104, key) && !KeepsKey(Keys(seeks, true, false), 0x105, key));
 	}
 	// The playback keys stay kept either way, a fighter taken or not, and nothing else is.
-	CHECK(KeepsKey(seeks, true, false, kKeyDown, kKeyF1) && KeepsKey(seeks, true, true, kKeyDown, kKeyF7) && KeepsKey(kSf4Offer, true, false, kKeyDown, kKeyF1));
-	for (unsigned key : {0x41u, 0x26u, 0x28u, 0x0Du, 0xBDu}) CHECK(!KeepsKey(seeks, true, false, kKeyDown, key));
+	CHECK(KeepsKey(Keys(seeks, true, false), kKeyDown, kKeyF1) && KeepsKey(Keys(seeks, true, true), kKeyDown, kKeyF7) && KeepsKey(Keys(kSf4Offer, true, false), kKeyDown, kKeyF1));
+	for (unsigned key : {0x41u, 0x26u, 0x28u, 0x0Du, 0xBDu}) CHECK(!KeepsKey(Keys(seeks, true, false), kKeyDown, key));
 }
 
 }

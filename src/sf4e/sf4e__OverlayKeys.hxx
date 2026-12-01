@@ -3,11 +3,12 @@
 // has had them (HandleOverlayMessage): a replay's keys, Alt+Enter over a
 // watched match, and Training's F5 to F8 and the player's bound F keys.
 #include <windows.h>
+#include "../common/ReplayTransport.hxx"
 
 namespace sf4e { namespace overlay {
 struct KeyOwners {
-    // A replay plays with Ember's controls, and a player has a fighter of it.
-    bool replayPlayback = false, replayTaken = false;
+    // The replay's playback as the drawing thread last read it from the published View (replaytransport::KeysOf).
+    replaytransport::KeyState replay;
     bool watchingStream = false, trainingAvailable = false;
 };
 bool KeepsKeyFromGame(UINT message, WPARAM w, LPARAM l, const KeyOwners& owners);

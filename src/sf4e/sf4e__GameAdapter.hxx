@@ -70,7 +70,8 @@ struct Capabilities {
     // What the replay player offers beyond the transport while a replay plays
     // (replaytransport::Offer, ReplayOffer below): the seeks, a fighter taken
     // over, and Stop watching on View and Esc for a game with no pause menu of
-    // its own over its replays; the meter is replayMeter's.
+    // its own over its replays; the meter is replayMeter's and the input lanes
+    // (LT, F9) replayInputs'.
     bool replaySeek = false;
     bool replayTakeover = false;
     bool replayStop = false;
@@ -493,7 +494,8 @@ const Adapter& Game();
 // every replaytransport::View.
 inline sf4e::replaytransport::Offer ReplayOffer(const Capabilities& caps) {
     sf4e::replaytransport::Offer offer;
-    offer.seek = caps.replaySeek; offer.takeover = caps.replayTakeover; offer.meter = caps.replayMeter; offer.stop = caps.replayStop;
+    offer.inputs = caps.replayInputs; offer.seek = caps.replaySeek; offer.takeover = caps.replayTakeover;
+    offer.meter = caps.replayMeter; offer.stop = caps.replayStop;
     return offer;
 }
 
