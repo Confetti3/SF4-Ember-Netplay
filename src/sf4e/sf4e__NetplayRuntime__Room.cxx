@@ -235,6 +235,8 @@ static DispatchOutcome Handle(commands::Service& command, bool helperReady, Atte
             if (!runtime->services.SwitchUpdateChannel(command.updateChannel)) runtime->error = loc::T("runtime.operation_busy");
             return DispatchOutcome::Dropped;
         }
+        // A Later the service cannot take now is no error: nothing is lost but the rest, and the next launch asks again.
+        if (command.service == platform::ServiceAction::UpdateLater) { runtime->services.UpdateLater(command.updateOffer); return DispatchOutcome::Dropped; }
         if (command.service == platform::ServiceAction::UpdateNow || command.service == platform::ServiceAction::SkipUpdate) {
             const bool accepted = command.service == platform::ServiceAction::UpdateNow ?
                 runtime->services.UpdateNow(command.updateOffer) : runtime->services.SkipUpdate(command.updateOffer);

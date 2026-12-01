@@ -29,15 +29,16 @@ namespace sf4e { namespace platform {
 // replay the request names; only a folder of the archive is opened.
 // LaunchUpdateCheck is the check the game makes once per launch when its
 // UpdatePolicy allows (ApplicationServices::RequestLaunchCheck). UpdateNow opens
-// the Launcher's Updates window with the offer the player accepted, and
-// SkipUpdate records that they skipped it. OpenSteamProfile opens a member's
+// the Launcher's Updates window with the offer the player accepted,
+// SkipUpdate records that they skipped it, and UpdateLater that they put it
+// off. OpenSteamProfile opens a member's
 // Steam profile page in the browser; only OpenSteamProfilePage starts it, with a SteamId.
 // PickReplays opens the Windows file picker over the game's window, in the
 // Downloads folder, for replay and set pack files. It runs on a thread of its
 // own, not the worker, so reports, updates and diagnostics go on while it is
 // open; what was picked is taken with Picker().Take() (nothing for a cancel).
 enum class ServiceAction { None, CheckUpdates, SwitchUpdateChannel, ExportDiagnostics, InstallUpdate, OpenRecovery, OpenLink, OpenReplayFolder, ShowReplayFile, OpenSteamProfile,
-    PrepareProblemReport, PrepareCrashReport, SendReport, CancelReport, ReportCrash, LaunchUpdateCheck, UpdateNow, SkipUpdate, PickReplays };
+    PrepareProblemReport, PrepareCrashReport, SendReport, CancelReport, ReportCrash, LaunchUpdateCheck, UpdateNow, SkipUpdate, UpdateLater, PickReplays };
 // Where the launch check is. Off is a service that makes none (a snapshot
 // nobody started one for); Waiting is a launch check not yet asked for.
 enum class LaunchCheck { Off, Waiting, Running, Settled };
@@ -177,6 +178,11 @@ public:
     bool UpdateNow(const launcher::InstallOffer& offer);
     // The player skipped the launch offer.
     bool SkipUpdate(const launcher::InstallOffer& offer);
+    // The player answered the launch offer with Later: the policy rests the
+    // question from now. False, and logged with its reason, when it is not the
+    // offer held or another operation runs; nothing is lost then but the rest,
+    // so the next launch asks again.
+    bool UpdateLater(const launcher::InstallOffer& offer);
     // The crash's report in a preview, sent only from it.
     bool PrepareCrashReport(const reports::CrashContext& crash);
     // The crash's report sent without a press, when the worker finds it

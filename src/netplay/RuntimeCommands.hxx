@@ -167,7 +167,7 @@ struct Service {
     platform::ServiceAction service = platform::ServiceAction::None;
     // With ShowReplayFile: the archived replay, as its row names it, whose folder opens.
     std::string servicePath;
-    // With UpdateNow or SkipUpdate: the launch offer the player was shown.
+    // With UpdateNow, SkipUpdate or UpdateLater: the launch offer the player was shown.
     launcher::InstallOffer updateOffer;
     // With SwitchUpdateChannel: the channel the player confirmed.
     updates::UpdateChannel updateChannel = updates::UpdateChannel::Stable;
