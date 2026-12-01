@@ -57,7 +57,7 @@ async fn a_ticket_is_taken_for_any_games_app_and_opens_only_that_games_rooms() {
         accept(&sfv, SteamKey::FIXTURES, MADE_AT),
         Ok(statement(player_account(5), SFV.steam_app)),
     );
-    with_db(|tx| {
+    with_db(move |tx| {
         player(tx, "first", None);
         player(tx, "second", None);
         prove(tx, SteamKey::FIXTURES, "first", &Proof::of(&sfv), MADE_AT)?;
