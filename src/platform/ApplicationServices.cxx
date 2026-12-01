@@ -83,12 +83,11 @@ void LogLaunchCheck(launcher::UpdateChannel channel, const launcher::UpdateCheck
     const char* on = launcher::UpdateChannelName(channel);
     switch (finding.kind) {
     case Kind::Failed: spdlog::warn("Updates: the launch check on {} failed: {}", on, update.error); break;
-    case Kind::Offer: spdlog::info("Updates: the launch check on {} found {}; the player is asked", on, finding.offer->tag); break;
+    case Kind::Offer: spdlog::info("Updates: the launch check on {} found {}; the player is asked once Home is free", on, finding.offer->tag); break;
     case Kind::Skipped: spdlog::info("Updates: the launch check on {} found {}, which the player skipped", on, update.latestVersion); break;
-    case Kind::NothingToOffer:
-        spdlog::info("Updates: the launch check on {} found nothing to offer (latest {}: {})", on, update.latestVersion,
-            !update.updateAvailable ? "not newer than this PC's" : update.goesBack ? "a step back" : "no package this PC can verify");
-        break;
+    case Kind::NotNewer: spdlog::info("Updates: the launch check on {} found nothing newer (latest {})", on, update.latestVersion); break;
+    case Kind::StepBack: spdlog::info("Updates: the launch check on {} found only a step back to {}, which it never asks about", on, update.latestVersion); break;
+    case Kind::Unverifiable: spdlog::warn("Updates: the launch check on {} found {} but no package this PC can verify", on, update.latestVersion); break;
     }
 }
 }

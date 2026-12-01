@@ -202,8 +202,8 @@ void ApplicationShell::UpdateLaunchCheck(const ShellView& v,double now,const Sub
  place.settingsNoticeDone=gameSettingsChecked_||!v.showGameSettingsCard;
  if(const auto offer=updatePrompt_.Due(v.services,place)){
   updateGeneration_=v.session.generation;
-  updatePrompt_.Asked(*offer);
   menu_.ShowNotice(UpdatePrompt::Dialog(*offer,v.services.installedVersion.empty()?v.build:v.services.installedVersion));
+  updatePrompt_.Asked(*offer,menu_.NoticeSerial());
  }
  // A new offer is a toast too, News' Update now a press away.
  if(v.services.launchOffer&&v.services.launchOffer->tag!=updateToastTag_){
@@ -216,11 +216,13 @@ void ApplicationShell::UpdateLaunchCheck(const ShellView& v,double now,const Sub
 // rests the question (UpdatePolicy); a Later that cannot be queued loses only
 // that rest. A skip that could not be queued, or that the service reports
 // unsaved, is not final: the offer is asked about again until it is saved.
+// A question another notice took the place of was not answered: nothing is
+// sent, and it is asked again when Home is free.
 void ApplicationShell::FinishUpdatePrompt(NoticeResult result,const Submit& submit) {
  using platform::ServiceAction;
+ const auto answer=updatePrompt_.AnswerOf(result,menu_.NoticeSerial());
  const auto offer=updatePrompt_.Close();
- if(!offer)return;
- const auto answer=UpdatePrompt::AnswerOf(result);
+ if(!offer||answer==UpdatePrompt::Answer::Withdrawn)return;
  const bool skip=answer==UpdatePrompt::Answer::Skip,later=answer==UpdatePrompt::Answer::Later;
  commands::Service r;r.generation=updateGeneration_;r.updateOffer=*offer;
  r.service=later?ServiceAction::UpdateLater:skip?ServiceAction::SkipUpdate:ServiceAction::UpdateNow;

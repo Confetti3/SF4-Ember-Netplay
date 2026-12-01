@@ -111,7 +111,7 @@ int main() {
     }
     {
         Memory memory; UpdatePolicy policy(memory.Store());
-        CHECK(policy.Finish(UpdateChannel::Stable, Release("v1.3.0", DigestA, false), Then).kind == Kind::NothingToOffer);
+        CHECK(policy.Finish(UpdateChannel::Stable, Release("v1.3.0", DigestA, false), Then).kind == Kind::NotNewer);
         CHECK(memory.lastCheckWrites == 1 && memory.saved.lastCheck == Then && policy.DueAt(Then + 60) == Due::Resting);
     }
     // What is presented: a verifiable newer release that was not skipped.
@@ -121,15 +121,15 @@ int main() {
         const auto nightly = finding(UpdateChannel::Nightly, Release("v1.3.0-nightly20261014", DigestA));
         CHECK(nightly.kind == Kind::Offer && nightly.offer->tag == "v1.3.0-nightly20261014" && nightly.offer->sha256 == DigestA &&
             nightly.offer->channel == UpdateChannel::Nightly);
-        const auto nothing = [&](const UpdateCheckResult& result) { const auto found = finding(UpdateChannel::Stable, result); return found.kind == Kind::NothingToOffer && !found.offer; };
-        CHECK(nothing(Release("v1.3.0", DigestA, false)));
-        CHECK(nothing(Release("v1.3.0", "")));
-        CHECK(nothing(Release("v1.3.0", "abc")));
-        CHECK(finding(UpdateChannel::Stable, Failure()).kind == Kind::Failed && !finding(UpdateChannel::Stable, Failure()).offer);
+        const auto nothing = [&](const UpdateCheckResult& result, Kind why) { const auto found = finding(UpdateChannel::Stable, result); return found.kind == why && !found.offer; };
+        CHECK(nothing(Release("v1.3.0", DigestA, false), Kind::NotNewer));
+        CHECK(nothing(Release("v1.3.0", ""), Kind::Unverifiable));
+        CHECK(nothing(Release("v1.3.0", "abc"), Kind::Unverifiable));
+        CHECK(nothing(Failure(), Kind::Failed));
         auto back = Release("v1.2.0", DigestA); back.goesBack = true;
         // Help & about may offer a step back the player chose; the launch question never does.
-        CHECK(launcher::OfferFrom(UpdateChannel::Stable, back) && nothing(back));
-        CHECK(nothing(Release("not a version", DigestA)));
+        CHECK(launcher::OfferFrom(UpdateChannel::Stable, back) && nothing(back, Kind::StepBack));
+        CHECK(nothing(Release("not a version", DigestA), Kind::Unverifiable));
         // Skipping a version skips that one, and rests the question as a check with nothing to ask does;
         // a newer release is asked about again.
         CHECK(policy.Skip("v1.3.0") && memory.saved.skipped == "v1.3.0");
@@ -246,6 +246,10 @@ int main() {
         CHECK(!service.UpdateLater(*found.launchOffer));
         hold = false;
         CHECK(Settled(service).launchOffer == found.launchOffer && memory.lastCheckWrites == 0);
+        // Update now rests nothing either: an install the player backs out of is asked about at the next launch.
+        CHECK(service.UpdateNow(*found.launchOffer));
+        Settled(service);
+        CHECK(memory.lastCheckWrites == 0 && UpdatePolicy(memory.Store()).DueAt(launch.now + 60) == Due::Check);
     }
     // A failed check offers nothing, leaves the cooldown alone, and the next launch retries.
     {

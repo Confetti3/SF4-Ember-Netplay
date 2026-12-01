@@ -11,19 +11,20 @@ UpdatePolicy::UpdatePolicy() {
 UpdatePolicy::Due UpdatePolicy::DueAt(std::uint64_t now) const {
     const auto saved = store_.load();
     if (!saved.checkAtLaunch) return Due::TurnedOff;
-    const bool rested = !saved.lastCheck || now < saved.lastCheck || now - saved.lastCheck >= CheckCooldownSeconds;
-    return rested ? Due::Check : Due::Resting;
+    const bool restOver = !saved.lastCheck || now < saved.lastCheck || now - saved.lastCheck >= CheckCooldownSeconds;
+    return restOver ? Due::Check : Due::Resting;
 }
 
 UpdatePolicy::Finding UpdatePolicy::Finish(launcher::UpdateChannel channel, const launcher::UpdateCheckResult& result, std::uint64_t now) {
-    if (!result.ok) return {Finding::Kind::Failed, std::nullopt};
-    // The launch question never asks to go back.
-    auto offer = result.goesBack ? std::nullopt : launcher::OfferFrom(channel, result);
-    const bool skipped = offer && offer->tag == store_.load().skipped;
+    using Kind = Finding::Kind;
+    if (!result.ok) return {Kind::Failed, std::nullopt};
+    auto offer = launcher::OfferFrom(channel, result);
+    const Kind kind = !result.updateAvailable ? Kind::NotNewer : result.goesBack ? Kind::StepBack : !offer ? Kind::Unverifiable :
+        offer->tag == store_.load().skipped ? Kind::Skipped : Kind::Offer;
     // An offer starts no cooldown: the player's answer does (Later), so one they never saw is found again next launch.
-    if (offer && !skipped) return {Finding::Kind::Offer, std::move(offer)};
+    if (kind == Kind::Offer) return {kind, std::move(offer)};
     store_.saveLastCheck(now);
-    return {skipped ? Finding::Kind::Skipped : Finding::Kind::NothingToOffer, std::nullopt};
+    return {kind, std::nullopt};
 }
 
 bool UpdatePolicy::Later(std::uint64_t now) {

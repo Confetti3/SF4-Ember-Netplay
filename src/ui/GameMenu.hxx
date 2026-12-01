@@ -374,6 +374,9 @@ public:
     // Closes the notice without an answer.
     void CloseNotice() { notice_.clear(); noticeSelected_=0; noticeResult_=NoticeResult::None; navigation.Rearm(); }
     bool NoticeOpen() const { return !notice_.empty(); }
+    // Which notice is, or was last, on show: it counts each one shown, so an owner can tell its own notice's
+    // result from that of one that took its place.
+    unsigned NoticeSerial() const { return noticeSerial_; }
     // How the last notice closed, once; None while it is open or nobody closed one.
     NoticeResult TakeNoticeResult() { const auto result=noticeResult_; noticeResult_=NoticeResult::None; return result; }
     // The menu buttons held this frame (a notice that owns the input holds none), for a body
@@ -488,6 +491,7 @@ v2::HeaderChip noticeChip_{};
     bool noticeAsked_=false;
     int noticeSelected_=0;
     NoticeResult noticeResult_=NoticeResult::None;
+    unsigned noticeSerial_=0;
     bool noticeError_=false;
     PressGate noticeGate_;
     int lastFrame_ = -2;

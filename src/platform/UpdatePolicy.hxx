@@ -36,12 +36,14 @@ public:
     // Whether a launch check runs, or why not.
     enum class Due { Check, TurnedOff, Resting };
     // What a finished launch check came to. Failed: GitHub was not reached, or
-    // its answer could not be used. NothingToOffer: no newer release this PC
-    // can verify, or only a step back, which the launch question never asks.
-    // Skipped: the release the player skipped. Offer: `offer` is the question.
+    // its answer could not be used. NotNewer: this PC has the channel's newest
+    // release. StepBack: the channel's release is older, which the launch
+    // question never asks about. Unverifiable: a newer release whose package
+    // has no digest, or whose tag cannot travel. Skipped: the release the
+    // player skipped. Offer: the question, and the only kind with an `offer`.
     struct Finding {
-        enum class Kind { Failed, NothingToOffer, Skipped, Offer };
-        Kind kind = Kind::Failed;
+        enum class Kind { Failed, NotNewer, StepBack, Unverifiable, Skipped, Offer };
+        Kind kind;
         std::optional<launcher::InstallOffer> offer;
     };
     UpdatePolicy();
