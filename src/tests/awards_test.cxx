@@ -65,7 +65,9 @@ static void Levels() {
 	EXPECT(needs("wins") == std::vector<std::uint64_t>({1, 50, 250, 1000, 2500}) && tiers("wins") == "01234");
 	EXPECT(needs("streak") == std::vector<std::uint64_t>({3, 5, 10, 15, 20}) && tiers("streak") == "01234");
 	EXPECT(needs("mastery") == std::vector<std::uint64_t>({1, 2, 3, 4}) && tiers("mastery") == "1234");
-	EXPECT(needs("cast") == std::vector<std::uint64_t>({5, 15, 30, static_cast<std::uint64_t>(ember::Catalog().fighterCount)}) && tiers("cast") == "0123");
+	// The top cast level is the game's whole roster, whatever its size (EveryFighter, Need).
+	EXPECT(needs("cast") == std::vector<std::uint64_t>({5, 15, 30, EveryFighter}) && tiers("cast") == "0123");
+	EXPECT(Need(Get("cast").levels[3]) == static_cast<std::uint64_t>(ember::Catalog().fighterCount));
 	EXPECT(needs("friends") == std::vector<std::uint64_t>({1, 5, 15}) && tiers("friends") == "012");
 	EXPECT(needs("rival") == std::vector<std::uint64_t>({10, 50, 100, 250}) && needs("opponents") == std::vector<std::uint64_t>({10, 50, 200, 500}));
 	EXPECT(tiers("rank") == "012334");

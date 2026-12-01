@@ -116,8 +116,9 @@ int main(int argc, char** argv) {
     CHECK(before("1.5.1-nightly20261102", "1.6.0-nightly20261102") && before("1.6.0-nightly20261102", "1.5.1-nightly20261102.2"));
     // Against Stable a Nightly still goes by version number.
     CHECK(before("1.5.1", "1.6.0-nightly20261101") && before("1.5.1-nightly20261103", "1.6.0"));
-    // Other pre-release words retain their existing suffix ordering.
-    CHECK(before("1.2.0-beta1.10", "1.2.0-beta1.2"));
+    // Other pre-release words compare their dotted part by value too, as SFV
+    // Ember's beta.N does (CompareDottedRest).
+    CHECK(before("1.2.0-beta1.2", "1.2.0-beta1.10"));
 
     for (const auto& info : kUpdateChannels) {
         CHECK(ParseSavedUpdateChannel(info.stored) == info.channel);
