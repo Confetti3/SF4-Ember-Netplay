@@ -384,7 +384,9 @@ void PictureOverTheWatchedBoard() {
     for (const int mode : {netplay::PictureSmall, netplay::PictureBig, netplay::PictureOff}) {
         WatchedBoard board;
         board.view.preferences.pictureMode = mode;
-        if (WatchedPictureToTake(true, mode, ImGui::GetIO().DisplaySize)) board.view.watchedPicture = ImGui::GetIO().Fonts->TexID;
+        // The game's picture, by a stand-in id: a headless run has no texture (the font atlas's id is only
+        // set by a renderer), and the shell only asks whether there is one.
+        if (WatchedPictureToTake(true, mode, ImGui::GetIO().DisplaySize)) board.view.watchedPicture = static_cast<ImTextureID>(1);
         board.OpenOverGame();
         board.Frame();
         Check(board.view.SeeThrough() == (mode == netplay::PictureOff), "The menu over a watched game was not opaque exactly when it had the picture");

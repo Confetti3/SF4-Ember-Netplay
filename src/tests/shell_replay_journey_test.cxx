@@ -216,8 +216,9 @@ void PaneWatchJourney() {
 }
 }
 // A game that offers only watching, keeping and showing a replay (SFV Ember's
-// capabilities): no Battle Log row, and each row's choices are those three,
-// Watch now first; Watch now still asks for the row's file.
+// capabilities): no Battle Log row, and each row's own choices are those three,
+// Watch now first, before the named players' sets and cards every game's rows
+// offer; Watch now still asks for the row's file.
 void WatchOnlyJourney() {
  using namespace sf4e;
  Harness h;h.Frame();
@@ -225,11 +226,12 @@ void WatchOnlyJourney() {
  auto shown=Listed("C:\\r\\v.sfvreplay","2026-11-07 10:00");shown.names[0]="player1";shown.names[1]="player2";
  List(h,{shown});h.view.replays.ready=true;
  std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& e){rows=e;});h.Screen("replays");
- Check(rows.size()==4&&rows[0].id=="replay-folder"&&rows[1].id=="replay-show"&&rows[2].id=="replay-search"&&rows[3].id=="replay:C:\\r\\v.sfvreplay","A game with no replay list of its own still had the Battle Log row");
- Check(rows[3].choices.size()==3&&rows[3].choices[0].id=="watch"&&rows[3].choices[1].id=="keep"&&rows[3].choices[2].id=="show-folder","A watch-only game was offered more than watching, keeping and showing");
- Check(rows[3].chosen=="watch","Watch now was not the row's first choice");
+ Check(rows.size()==5&&rows[0].id=="replay-import"&&rows[1].id=="replay-folder"&&rows[2].id=="replay-filter"&&rows[3].id=="replay-search"&&rows[4].id=="replay:C:\\r\\v.sfvreplay","A game with no replay list of its own still had the Battle Log row");
+ std::vector<std::string> choices;for(const auto& choice:rows[4].choices)choices.push_back(choice.id);
+ Check(choices==std::vector<std::string>{"watch","keep","show-folder","find-1","find-2","card-1","card-2"},"A watch-only game was offered more than watching, keeping and showing");
+ Check(rows[4].chosen=="watch","Watch now was not the row's first choice");
  h.view.replays.ready=false;h.Frame();
- Check(rows[3].chosen=="keep","Where nothing plays, the row did not fall back to Keep");
+ Check(rows[4].chosen=="keep","Where nothing plays, the row did not fall back to Keep");
  h.view.replays.ready=true;h.Frame();SetMenuEntriesProbe({});
  h.Choose("replay:C:\\r\\v.sfvreplay");h.Press(MenuInput::Select);
  Check(Is<commands::Replay>(h.actions.back(),[](const commands::Replay& r){return r.replay.mode==replay::Mode::Watch&&r.replay.path=="C:\\r\\v.sfvreplay"&&!r.replay.meter;}),"Watch now did not ask for the replay's file");

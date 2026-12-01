@@ -148,11 +148,11 @@ struct Branding {
 	const wchar_t* menuBackdrop;  // the menu's backdrop art, under the install's assets folder
 	const ShellTheme* theme;      // the shell's colours and shapes; none is EmberShellTheme
 	const BattleHud* battleHud;   // the game's battle HUD; none is USF4's
-	// A seat and a cabinet draw a fighter only where its player shared a
-	// pick, else the "?" a missing picture draws. Off (SF4 Ember), an unpicked
-	// seat shows the player's profile main, by design: a main is a choice
-	// every SF4 Ember player makes. The Members rows show the main in every
-	// product (RoomPanel's member card).
+	// A seat, a cabinet and a Members row draw a fighter only where its player
+	// shared a pick, else the "?" a missing picture draws (RoomPanel's member
+	// card follows the seat). Off (SF4 Ember), an unpicked seat or row shows
+	// the player's profile main, by design: a main is a choice every SF4
+	// Ember player makes.
 	bool roomFacesArePicks;
 	// The post-match prompt shows the opponent's answer as soon as the
 	// battle's input carries it (Battle::RematchChoices, RematchDeclines),
