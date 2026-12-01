@@ -69,6 +69,8 @@ struct Own {
 	// can be shown.
 	bool hasMostPlayed = false;
 	MostPlayed mostPlayed;
+	// The player holds Ember's supporter role (the bridge reads it from Discord); false from a bridge that does not send it.
+	bool supporter = false;
 	// Indexed by fighter id, 0 to the catalog's fighterCount - 1 (at most ember::MaxFighters).
 	std::array<Level, ember::MaxFighters> fighters{};
 };
@@ -107,6 +109,8 @@ struct Card {
 	std::string name;
 	CountryCode country;
 	SkillBadge badge;
+	// They hold Ember's supporter role: a heart on their card. False from a bridge that does not send it.
+	bool supporter = false;
 	// Their main fighter, one of the catalog's, when hasMain.
 	bool hasMain = false;
 	std::uint8_t main = 0;

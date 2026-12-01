@@ -3,6 +3,7 @@
 // never holds the pads: once the drawing thread has stopped with a focused
 // menu shown, a match being prepared gives the pads back to the game at once,
 // and behind another window the menu still holds them at the main menu.
+#include "../sf4e/sf4e__FightChat.hxx"
 #include "../sf4e/sf4e__Overlay.hxx"
 #include "../sf4e/sf4e__OverlayPrefs.hxx"
 #include "../netplay/ControllerRestore.hxx"
@@ -96,6 +97,17 @@ int main() {
     Overlay::FreeOverlay();
     frame.join();
     CHECK(!Overlay::CapturesMenuInput());
+    // A fight's message box is the pads' third owner. Offered and opened by
+    // Enter it holds them, and it lets go with the window's focus and with
+    // the overlay, not offered again until a frame says so.
+    auto& box = sf4e::overlay::FightChat().Box();
+    box.Offer(VK_RETURN); CHECK(!Overlay::CapturesMenuInput());
+    CHECK(box.TakeKey(WM_KEYDOWN, VK_RETURN, 0) && Overlay::CapturesMenuInput());
+    Overlay::OverlayWindowFunc(nullptr, WM_ACTIVATEAPP, FALSE, 0);
+    CHECK(!box.Open() && !Overlay::CapturesMenuInput() && !box.TakeKey(WM_KEYDOWN, VK_RETURN, 0));
+    box.Offer(VK_RETURN); CHECK(box.TakeKey(WM_KEYDOWN, VK_RETURN, 0) && Overlay::CapturesMenuInput());
+    Overlay::FreeOverlay();
+    CHECK(!box.Open() && !Overlay::CapturesMenuInput() && !box.TakeKey(WM_KEYDOWN, VK_RETURN, 0));
     {
         // A failed per-tick identity read (here, settings.lock held by another
         // process) makes the per-tick readers skip the disk for a few seconds.
@@ -125,6 +137,31 @@ int main() {
         CHECK(loaded.lobbyRoundCountIdx == 3 && loaded.deviceIdentity && loaded.deviceIdentity->name == "Saved pad");
         const auto identity = prefs::DeviceIdentity();
         CHECK(identity && identity->serial == "s");
+        prefs::UseDirectoryForTest({});
+        std::error_code ignored;
+        std::filesystem::remove_all(directory, ignored);
+    }
+    {
+        // A value of the wrong type keeps that setting's default; the rest of
+        // the file still loads, so the next save cannot write defaults over it.
+        namespace prefs = sf4e::OverlayPrefs;
+        const auto directory = std::filesystem::temp_directory_path() /
+            (L"sf4e-overlay-damaged-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        std::filesystem::create_directories(directory);
+        {
+            std::ofstream file(directory / L"overlay_prefs.json", std::ios::binary);
+            file << R"({"lobbySettings":{"roundCountIdx":3,"roundTimeIdx":"long","editionSelect":1},)"
+                    R"("device":{"idx":"two","type":3,"identity":{"guid":7,"serial":"s","path":null,"name":"Saved pad"}}})";
+        }
+        prefs::UseDirectoryForTest(directory.wstring());
+        prefs::Data loaded;
+        CHECK(prefs::Load(loaded));
+        const prefs::Data defaults;
+        CHECK(loaded.lobbyRoundCountIdx == 3 && loaded.lobbyRoundTimeIdx == defaults.lobbyRoundTimeIdx &&
+            loaded.lobbyEditionSelect == defaults.lobbyEditionSelect);
+        CHECK(loaded.deviceIdx == defaults.deviceIdx && loaded.deviceType == 3);
+        CHECK(loaded.deviceIdentity && loaded.deviceIdentity->guid.empty() && loaded.deviceIdentity->serial == "s" &&
+            loaded.deviceIdentity->path.empty() && loaded.deviceIdentity->name == "Saved pad");
         prefs::UseDirectoryForTest({});
         std::error_code ignored;
         std::filesystem::remove_all(directory, ignored);

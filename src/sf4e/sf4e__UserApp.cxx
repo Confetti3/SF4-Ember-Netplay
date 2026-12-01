@@ -194,7 +194,7 @@ static RuntimeGgpoStart StartRuntimeGgpo(const char*& failure) {
             }
         }
         sf4e::NetplayFacade::ReleaseRuntimePortToGgpo();
-        if (netplay->client.IsCustomRoom()) {
+        if (room.roomEpoch) {
             const auto committedDelay=netplay->client._matchData.inputDelay[endpoints.localSlot];
             if (committedDelay>sf4e::InputDelayWireCeiling) return RuntimeGgpoStart::Failed;
             netplay->delay=committedDelay;
@@ -292,26 +292,6 @@ Entry fUserApp::EnterAuthorizedMatch() {
 
 void fUserApp::Install() {
     DetourAttach((PVOID*)&rUserApp::staticMethods.Steam_PostUpdate, Steam_PostUpdate);
-}
-
-void fUserApp::ResetLobbyForRematch() {
-    if (sf4e::NetplayFacade::IsControlPlaneLost()) {
-        // Degraded mode: the room is gone; no rematch coordination and no
-        // stale messages toward a dead connection.
-        spdlog::info("Netplay: skipping rematch reset: control plane lost");
-        return;
-    }
-    // A room clears both fighters' Ready itself when it ends the match, and a
-    // spectator has no seat to unready; an Unready from here only races that.
-    if (RuntimeSession::netplay && RuntimeSession::netplay->client.IsCustomRoom()) {
-        return;
-    }
-    if (RuntimeSession::server) {
-        RuntimeSession::server->ResetLobbyForRematch();
-    }
-    else if (RuntimeSession::netplay) {
-        RuntimeSession::netplay->client.Lobby_ResetRematch();
-    }
 }
 
 namespace {

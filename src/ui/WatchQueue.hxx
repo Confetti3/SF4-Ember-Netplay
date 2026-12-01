@@ -7,6 +7,7 @@
 #include "ShellAction.hxx"
 #include "ShellView.hxx"
 #include "../common/ReplayRequest.hxx"
+#include <algorithm>
 #include <cstddef>
 #include <string>
 #include <utility>
@@ -25,8 +26,14 @@ struct QueuedGame {
 
 class WatchQueue {
 public:
-    // The set's games, in the order they are played.
-    void Fill(std::vector<QueuedGame> games, bool exporting = false) { games_ = std::move(games); total_ = games_.size(); exporting_ = exporting; }
+    // The set's games, in the order they are played, starting from the one at `from`: the games before it
+    // still count, so Next game names each game by its place in the set.
+    void Fill(std::vector<QueuedGame> games, bool exporting = false, std::size_t from = 0) {
+        total_ = games.size();
+        games.erase(games.begin(), games.begin() + static_cast<std::ptrdiff_t>((std::min)(from, games.size())));
+        games_ = std::move(games);
+        exporting_ = exporting;
+    }
     void Clear() { games_.clear(); }
     bool Empty() const { return games_.empty(); }
     // Whether the games are to be exported (and still some are).

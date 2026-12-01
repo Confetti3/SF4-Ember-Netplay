@@ -49,6 +49,7 @@ constexpr const char* PickScreen = "player-pick";
 // The pages over the Sets tab: the archive's filters with the Player row fixed, and its fighter page.
 constexpr const char* SetsFilterScreen = "player-sets-filter";
 constexpr const char* SetsFighterScreen = "player-sets-fighter";
+constexpr const char* SetsSetScreen = "player-sets-set";
 // The rows the Card tab adds to the card's own: the Primary action and More (the hero's two buttons), and a player in
 // the pick list.
 constexpr const char* PrimaryRow = "player-primary";

@@ -22,7 +22,8 @@ use tokio::{
 use crate::{
     config::{Build, Config, Settings, Tuning, is_default_game},
     protocol::{
-        ChildConfig, ChildMessage, CreateRoom, LineReader, MAX_ROOM_BANS, ReadError, parse_line,
+        ChildConfig, ChildMessage, CreateRoom, LineReader, MAX_ROOM_BANS, ReadError, Silenced,
+        parse_line,
     },
 };
 
@@ -134,6 +135,9 @@ struct Room {
     /// The primary endpoint port and the coordination port.
     ports: [u16; 2],
     close: Arc<Notify>,
+    /// The newest `silenced` line for the child, which the room's task writes
+    /// to its stdin; empty until the bridge has sent one.
+    silenced: watch::Sender<String>,
     /// Set once the room is being shut down; it no longer appears in lists.
     closing: bool,
     /// The room as `GET /rooms` lists it, present once the host has reported
@@ -256,6 +260,7 @@ impl Supervisor {
         request.validate().map_err(CreateError::Invalid)?;
         let key = request.room_id.to_ascii_lowercase();
         let close = Arc::new(Notify::new());
+        let (silenced, silenced_rx) = watch::channel(String::new());
         let (hosted_tx, hosted_rx) = oneshot::channel();
         let spec = {
             let mut inner = self.lock();
@@ -294,6 +299,7 @@ impl Supervisor {
                     seq,
                     ports,
                     close: close.clone(),
+                    silenced,
                     closing: false,
                     live: None,
                 },
@@ -307,7 +313,11 @@ impl Supervisor {
                 config_line: line + "\n",
             }
         };
-        tokio::spawn(run_room(self.clone(), key, spec, close, Some(hosted_tx)));
+        let orders = Orders {
+            close,
+            silenced: silenced_rx,
+        };
+        tokio::spawn(run_room(self.clone(), key, spec, orders, Some(hosted_tx)));
         // The task drops the sender after it has reaped the child and freed
         // the port, so an error here means the host failed.
         hosted_rx.await.map_err(|_| CreateError::HostFailed)
@@ -431,6 +441,19 @@ impl Supervisor {
         }
     }
 
+    /// Tells a listed room's host which accounts are silenced, in place of
+    /// the set before. False when no such room is listed: one not hosted
+    /// yet, closing or gone has nobody to silence.
+    pub fn silence(&self, room_id: &str, silenced: &Silenced) -> bool {
+        match self.lock().rooms.get(&room_id.to_ascii_lowercase()) {
+            Some(room) if room.live.is_some() && !room.closing => {
+                room.silenced.send_replace(silenced.child_line());
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Refuses new rooms from now on.
     pub fn begin_drain(&self) {
         self.lock().draining = true;
@@ -510,11 +533,18 @@ fn quoted(text: &str) -> String {
     format!("{short:?}")
 }
 
+/// What the API asks of a running room, for its task to carry out.
+struct Orders {
+    close: Arc<Notify>,
+    /// `Room::silenced`.
+    silenced: watch::Receiver<String>,
+}
+
 async fn run_room(
     supervisor: Supervisor,
     key: String,
     spec: Spec,
-    close: Arc<Notify>,
+    mut orders: Orders,
     hosted_tx: Option<oneshot::Sender<Hosted>>,
 ) {
     let mut task = RoomTask {
@@ -526,7 +556,7 @@ async fn run_room(
         hosted_tx,
         empty_since: None,
     };
-    let (exit, reason) = task.drive(&spec, &close).await;
+    let (exit, reason) = task.drive(&spec, &mut orders).await;
     supervisor.remove(&key);
     eprintln!(
         "ember-rooms: room stopped room_id={key} ports={},{} build={} exit={exit} reason={reason}",
@@ -594,8 +624,26 @@ impl RoomTask<'_> {
         self.supervisor.mark_closing(self.key);
     }
 
+    /// Writes one line to the child's stdin; a child that is not asked to
+    /// close and does not take it in time is killed.
+    async fn write(&mut self, child: &mut Child, line: &str, what: &str) {
+        let Some(stdin) = self.shutdown.stdin.as_mut() else {
+            return;
+        };
+        let written = timeout(self.supervisor.shared.tuning.kill_grace, async {
+            stdin.write_all(line.as_bytes()).await?;
+            stdin.flush().await
+        });
+        let failure = match written.await {
+            Ok(Ok(())) => return,
+            Ok(Err(error)) => error.to_string(),
+            Err(_) => "the host does not read its input".to_owned(),
+        };
+        self.kill(child, format!("cannot write {what}: {failure}"));
+    }
+
     /// Runs one child to its end. Returns its exit status and why it ended.
-    async fn drive(&mut self, spec: &Spec, close: &Notify) -> (String, String) {
+    async fn drive(&mut self, spec: &Spec, orders: &mut Orders) -> (String, String) {
         let supervisor = self.supervisor;
         let tuning = &supervisor.shared.tuning;
         let key = self.key;
@@ -615,18 +663,8 @@ impl RoomTask<'_> {
         );
         self.shutdown.stdin = child.stdin.take();
         let mut reader = child.stdout.take().map(LineReader::new);
-        if let Some(stdin) = self.shutdown.stdin.as_mut() {
-            let written = async {
-                stdin.write_all(spec.config_line.as_bytes()).await?;
-                stdin.flush().await
-            };
-            if let Err(error) = written.await {
-                self.kill(
-                    &mut child,
-                    format!("cannot write the configuration: {error}"),
-                );
-            }
-        }
+        self.write(&mut child, &spec.config_line, "the configuration")
+            .await;
         if reader.is_none() {
             self.kill(&mut child, "no stdout".to_owned());
         }
@@ -664,8 +702,12 @@ impl RoomTask<'_> {
                         self.kill(&mut child, format!("protocol error: {error}"));
                     }
                 }
-                () = close.notified(), if !self.shutdown.started => {
+                () = orders.close.notified(), if !self.shutdown.started => {
                     self.close("close requested".to_owned());
+                }
+                Ok(()) = orders.silenced.changed(), if !self.shutdown.started => {
+                    let line = orders.silenced.borrow_and_update().clone();
+                    self.write(&mut child, &line, "the silenced accounts").await;
                 }
                 () = sleep_until(hosted_deadline), if !self.hosted && !self.shutdown.started => {
                     self.kill(&mut child, "host did not report hosted in time".to_owned());

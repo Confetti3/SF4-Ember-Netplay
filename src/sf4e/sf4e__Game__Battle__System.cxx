@@ -6,12 +6,13 @@
 #include "../platform/ReplayFiles.hxx"
 #include "sf4e__ReplayPlayback.hxx"
 #include "sf4e__BattleLoad.hxx"
+#include "sf4e__RenderStream.hxx"
 #include "sf4e__InputLag.hxx"
 #include "../common/SpectatorCatchUp.hxx"
 #include "sf4e__MementoGuards.hxx"
 #include "../common/MementoGuards.hxx"
 #include "sf4e__CustomContent.hxx"
-#include "sf4e__MenuMusic.hxx"
+#include "sf4e__Music.hxx"
 #include "sf4e__NetplayFacade.hxx"
 #include "sf4e__GameThemes.hxx"
 #include "../training/CameraHook.hxx"
@@ -160,14 +161,14 @@ int fSystem::GetGameMode() {
 }
 
 void fSystem::Install() {
-    void (fSystem:: * _fBattleUpdate)() = &BattleUpdate;
-    int (fSystem:: * _fGetGameMode)() = &GetGameMode;
-    void (fSystem:: * _fCloseBattle)() = &CloseBattle;
-    void (fSystem:: * _fSysMain_HandleTrainingModeFeatures)() = &SysMain_HandleTrainingModeFeatures;
-    void (fSystem:: * _fSysMain_UpdatePauseState)() = &SysMain_UpdatePauseState;
-    int (fSystem:: * _fGetMementoSize)() = &GetMementoSize;
-    int (fSystem:: * _fRecordToMemento)(Memento * m, GameMementoKey::MementoID * id) = &RecordToMemento;
-    int (fSystem:: * _fRestoreFromMemento)(Memento * m, GameMementoKey::MementoID * id) = &RestoreFromMemento;
+    void (fSystem:: * _fBattleUpdate)() = &fSystem::BattleUpdate;
+    int (fSystem:: * _fGetGameMode)() = &fSystem::GetGameMode;
+    void (fSystem:: * _fCloseBattle)() = &fSystem::CloseBattle;
+    void (fSystem:: * _fSysMain_HandleTrainingModeFeatures)() = &fSystem::SysMain_HandleTrainingModeFeatures;
+    void (fSystem:: * _fSysMain_UpdatePauseState)() = &fSystem::SysMain_UpdatePauseState;
+    int (fSystem:: * _fGetMementoSize)() = &fSystem::GetMementoSize;
+    int (fSystem:: * _fRecordToMemento)(Memento * m, GameMementoKey::MementoID * id) = &fSystem::RecordToMemento;
+    int (fSystem:: * _fRestoreFromMemento)(Memento * m, GameMementoKey::MementoID * id) = &fSystem::RestoreFromMemento;
 
     DetourAttach((PVOID*)&rSystem::mementoableMethods.GetMementoSize, *(PVOID*)&_fGetMementoSize);
     DetourAttach((PVOID*)&rSystem::mementoableMethods.RecordToMemento, *(PVOID*)&_fRecordToMemento);
@@ -450,6 +451,8 @@ void fSystem::BattleUpdate() {
                 (_this->*rSystem::publicMethods.BattleUpdate)();
             }
             sf4e::training::AfterUpdate(_this);
+            // Without GGPO every frame is final.
+            if (!ggpo) sf4e::Music::ObserveFrame(_this, 0, -1);
         } while ((++updates < sf4e::training::FastUpdates && sf4e::training::Fast()) || sf4e::replayplayback::SeekMore(_this, updates));
         // A replay's playback observes the recorder as this update left it
         // (the strip, the lanes and an export's progress read it). Shown with
@@ -541,10 +544,11 @@ void fSystem::CloseBattle() {
     sf4e::InputLag::CloseBattle();
     sf4e::GameThemes::BattleClosed();
     sf4e::custom::EndBattle();
-    sf4e::MenuMusic::Pick();
+    sf4e::Music::BattleClosed();
     bool summaryEmitted = false;
     LogSaveSlotOccupancy("battle_close_entry");
     sf4e::battleload::Closed();
+    sf4e::RenderStream::BattleClosed();
     sf4e::crash::NoteMatchBoundary("battle_close");
     if (ggpo) NoteHeapParticleNames(_this);
     if (ggpo) {
@@ -606,10 +610,6 @@ void fSystem::CloseBattle() {
     sf4e::memento::LogCounters("battle_close_exit");
     sf4e::memento::ResetCounters();
     ResetNativeResultMatch();
-
-    // If the room was lost mid-fight (degraded mode), the fight is now
-    // over: exit to a safe disconnected state instead of a fake lobby.
-    sf4e::NetplayFacade::FinalizeControlPlaneLossAfterBattle();
 }
 
 void fSystem::OnBattleFlow_BattleStart(System* s) {

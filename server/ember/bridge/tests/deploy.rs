@@ -132,6 +132,71 @@ fn a_deployment_keeps_the_bridge_and_turns_development_off() {
     assert_eq!(again, first);
 }
 
+/// A production bridge.json as the operator keeps it: the last deployment,
+/// plus the keys set on the server under the blocks the tenants file names.
+fn operated() -> Value {
+    let (mut config, _) = deploy(&initial(), PRODUCTION).unwrap();
+    config["rooms"] = json!({ "supervisor_url": "http://127.0.0.1:47830", "door": null });
+    config["discord"]["guild_id"] = json!("1100000000000000001");
+    config["discord"]["moderation"] = json!({ "role_ids": ["1100000000000000002"] });
+    config["discord"]["supporters"] = json!({ "role_id": "1100000000000000003", "enabled": false });
+    config["website"]["sessions_from"] = json!(1_800_000_000u64);
+    config["trusted_proxies"] = json!(["192.0.2.1", "192.0.2.2"]);
+    config
+}
+
+#[test]
+fn a_deployment_keeps_operator_keys_under_shared_blocks() {
+    let installed = operated();
+    let (deployed, config) = deploy(&installed, PRODUCTION).unwrap();
+    assert_eq!(deployed, installed);
+    let discord = config.discord.unwrap();
+    assert_eq!(discord.guild_id.as_deref(), Some("1100000000000000001"));
+    assert_eq!(
+        discord.moderation.unwrap().role_ids,
+        ["1100000000000000002"]
+    );
+    assert!(!discord.supporters.unwrap().enabled);
+    assert_eq!(config.website.unwrap().sessions_from, 1_800_000_000);
+}
+
+#[test]
+fn the_tenants_file_decides_only_the_keys_it_names() {
+    let laid = |tenants: Value| {
+        let mut file: Value = serde_json::from_str(PRODUCTION).unwrap();
+        file.as_object_mut()
+            .unwrap()
+            .extend(tenants.as_object().unwrap().clone());
+        deploy(&operated(), &file.to_string()).unwrap().0
+    };
+
+    // A key it names wins, at any depth; the rest of the block stays.
+    let changed = laid(json!({ "discord": {
+        "client_id": "1546980049692135514",
+        "supporters": { "role_id": "1100000000000000004" },
+    } }));
+    assert_eq!(
+        changed["discord"]["supporters"],
+        json!({ "role_id": "1100000000000000004", "enabled": false })
+    );
+    assert_eq!(changed["discord"]["guild_id"], "1100000000000000001");
+
+    // Any other value replaces the installed one whole: null turns an
+    // optional setting off, and an array is not merged.
+    let off = laid(json!({
+        "discord": { "client_id": "1546980049692135514", "moderation": null },
+        "trusted_proxies": ["198.51.100.7"],
+    }));
+    assert_eq!(off["discord"]["moderation"], Value::Null);
+    assert_eq!(off["discord"]["guild_id"], "1100000000000000001");
+    assert_eq!(off["trusted_proxies"], json!(["198.51.100.7"]));
+    let (_, config) = deploy(&off, PRODUCTION).unwrap();
+    assert!(config.discord.unwrap().moderation.is_none());
+
+    // A block the tenants file does not name stays as the operator left it.
+    assert_eq!(off["rooms"], operated()["rooms"]);
+}
+
 #[test]
 fn a_tenants_file_the_bridge_would_not_load_is_refused() {
     // A change only the database refuses, a connection changing kind, shows

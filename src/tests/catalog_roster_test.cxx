@@ -41,7 +41,7 @@ template <class T> static bool Refused(const nlohmann::json& value) {
 // they pick once seated.
 struct ServerRoom {
 	MockTransport* transport = new MockTransport();
-	SessionServer server{"custom-room", "build", true, 3, {0, 99}, std::unique_ptr<session::ServerTransport>(transport)};
+	SessionServer server{"custom-room", "build", std::unique_ptr<session::ServerTransport>(transport)};
 	ServerRoom() {
 		std::array<std::uint8_t, 16> room = {};
 		room[0] = 1;

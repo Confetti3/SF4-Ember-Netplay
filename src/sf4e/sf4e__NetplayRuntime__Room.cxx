@@ -169,6 +169,9 @@ static DispatchOutcome Handle(commands::RoomSettings& command, bool, Attempt) {
 	if (!Current(command.generation)) return DispatchOutcome::Dropped;
     SaveRoomSettings(command.preferences); return DispatchOutcome::Dropped;
 }
+static DispatchOutcome Handle(commands::Music& command, bool, Attempt) {
+	HandleMusicRequest(command.music); return DispatchOutcome::Dropped;
+}
 static DispatchOutcome Handle(commands::Input& command, bool, Attempt) {
 	if (!Current(command.generation)) return DispatchOutcome::Dropped;
 	// The game names its own device (Capabilities::gameplayDeviceChoice): nothing to choose.
@@ -215,6 +218,8 @@ static DispatchOutcome Handle(commands::Service& command, bool helperReady, Atte
             if (!runtime->services.SwitchUpdateChannel(command.updateChannel)) runtime->error = loc::T("runtime.operation_busy");
             return DispatchOutcome::Dropped;
         }
+        // A Later the service cannot take now is no error: nothing is lost but the rest, and the next launch asks again.
+        if (command.service == platform::ServiceAction::UpdateLater) { runtime->services.UpdateLater(command.updateOffer); return DispatchOutcome::Dropped; }
         if (command.service == platform::ServiceAction::UpdateNow || command.service == platform::ServiceAction::SkipUpdate) {
             const bool accepted = command.service == platform::ServiceAction::UpdateNow ?
                 runtime->services.UpdateNow(command.updateOffer) : runtime->services.SkipUpdate(command.updateOffer);
@@ -324,8 +329,8 @@ static void BeginOpening(const room::Charter& charter, JoinKind join) {
 static void ArmCreatedRules(const netplay::TableSetup* rules, const room::Charter& charter) {
 	if (!rules) { runtime->createdRules.Cancel("other_room"); return; }
 	runtime->createdRules.Start(*rules, GetTickCount64(), charter);
-	spdlog::info("Room: created room tables armed format={} rotation={} type={} wired_only={} named={}",
-		static_cast<int>(rules->rules[0].format), static_cast<int>(rules->rules[0].rotation), static_cast<int>(charter.type), charter.wiredOnly,
+	spdlog::info("Room: created room tables armed format={} rotation={} type={} wired_only={} max_ping_ms={} named={}",
+		static_cast<int>(rules->rules[0].format), static_cast<int>(rules->rules[0].rotation), static_cast<int>(charter.type), charter.wiredOnly, charter.maxPingMs,
 		std::count_if(rules->names.begin(), rules->names.end(), [](const std::string& name) { return !name.empty(); }));
 }
 static DispatchOutcome Handle(commands::HostRoom& command, bool helperReady, Attempt attempt) {
@@ -372,12 +377,13 @@ static DispatchOutcome Handle(commands::LeaveRoom& command, bool, Attempt attemp
 	}
 	const auto decision = Decide(netplay::CommandKind::LeaveRoom, command.generation);
 	if (!decision.accepted) return Refused(decision);
+	spdlog::info("Room: leave asked cause={}", commands::CloseCauseName(command.cause));
 	if (command.discordRevision) runtime->discordInvite.LeaveQueued();
-	if (IsRuntimeRecoveryEnabled() && runtime->attached && RuntimeSession::netplay &&
+	if (runtime->attached && RuntimeSession::netplay &&
 		RuntimeSession::netplay->client.GetRoomSnapshot().localMember) {
 		runtime->leave.leaveRequested = true;
 		CancelLocalMatch(GgpoEnd::Retire("leave_room"));
-	} else CloseRoom();
+	} else CloseRoom(command.cause);
 	return DispatchOutcome::Dispatched;
 }
 static DispatchOutcome Handle(commands::ReplaceRoom& command, bool, Attempt) {
@@ -409,7 +415,6 @@ static DispatchOutcome Handle(commands::SavePreferences& command, bool, Attempt)
 	if (Game().preferences.Save(command.preferences)) {
 		runtime->EditPreferences() = command.preferences;
 		Game().input.SetLayouts(runtime->preferences.buttonLayouts);
-		Game().services.UseLobbyMusic(runtime->preferences.endlessLobbyMusic);
 		Game().themes.Use(runtime->preferences.gameThemes);
 		runtime->displayName = command.preferences.displayName;
 		runtime->error.clear();

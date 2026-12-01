@@ -12,6 +12,8 @@
 #include "ButtonPromptPreference.hxx"
 #include "CardPreferenceJson.hxx"
 #include "CountryPreferenceJson.hxx"
+#include "FightChatPreferenceJson.hxx"
+#include "MusicChoicesJson.hxx"
 #include "PlayerPreferences.hxx"
 #include "ProfileRecordJson.hxx"
 #include "PublicRoomFilterJson.hxx"
@@ -35,8 +37,10 @@ inline nlohmann::json PlayerPreferencesValues(const PlayerPreferences& preferenc
     WriteCountryPreference(preferences, values);
     WriteAreaPreference(preferences, values);
     WriteSpeechPreferences(preferences, values);
+    WriteFightChatPreferences(preferences, values);
     WriteCardPreferences(preferences, values);
     WriteRoomFilter(preferences, values);
+    WriteMusicChoices(preferences.music, values);
     for (int part = 0; part < GameThemePartCount; ++part) values[GameThemeKeys[part]] = preferences.gameThemes[part];
     values["controllerMappings"] = preferences.controllerMappings;
     values["buttonLayouts"] = gamepads::LayoutsToJson(preferences.buttonLayouts);
@@ -50,6 +54,17 @@ inline nlohmann::json PlayerPreferencesJson(const PlayerPreferences& preferences
     auto values = PlayerPreferencesValues(preferences);
     ApplyGuard(preferences.guard, values);
     return values;
+}
+
+// The same preferences for the player to save: every preference a save
+// carries is compared (PlayerPreferencesValues), one added later too. Left
+// out is what the player does not edit: the game thread's own parts
+// (WithGameThreadParts) and the lobby's old copy of the table rules, which the
+// shell fills in as it sends (ApplicationShell::PreferencesToSend).
+inline bool SamePreferences(const PlayerPreferences& a, const PlayerPreferences& b) {
+    PlayerPreferences compared = WithGameThreadParts(a, b);
+    compared.lobby = b.lobby;
+    return PlayerPreferencesValues(compared) == PlayerPreferencesValues(b);
 }
 
 // The saved main ("mainFighter"): one of the catalog's fighters, else the

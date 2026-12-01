@@ -134,21 +134,21 @@ int main() {
 		}
 		CHECK(transport->sent.back()["type"] == "join_req");
 		CHECK(transport->sent.back()["username"] == "Player");
-		CHECK(client.Lobby_Ready() == session::SendResult::Queued);
-		CHECK(client._outstandingReadyRequestNumber == 702);
+		// Ready is a room action: before the room's first snapshot there is no
+		// table to be Ready at, and nothing is sent.
+		const auto beforeReady = transport->sent.size();
+		CHECK(client.Lobby_Ready() == session::SendResult::NotConnected);
+		CHECK(transport->sent.size() == beforeReady);
 		protocol::SessionDataUpdate update;
 		update.lobbyData = protocol::LobbyData::NULL_LOBBY;
 		update.lobbyData.members.push_back({hello.cid, name, "", 30000, 0});
-		update.matchData.readyMessageNum[0] = 701;
 		transport->Push(json(update)); CHECK(client.Step() == 0);
-		CHECK(client._outstandingReadyRequestNumber == 702);
-		update.matchData.readyMessageNum[0] = 702;
-		transport->Push(json(update));
-		transport->Push(json(protocol::LobbyAllReady()));
+		CHECK(client._lobbyData.members.size() == 1 && client._lobbyData.members[0].name == name);
 		transport->Push(json(protocol::BattleSynced()));
 		CHECK(client.Step() == 0);
 		CHECK(client._outstandingReadyRequestNumber == -1);
-		CHECK(observer.ready == cycle + 1 && observer.synced == cycle + 1);
+		// Only an authorized match says the fighters are ready (NotifyAuthorizedReady).
+		CHECK(observer.ready == 0 && observer.synced == cycle + 1);
 		const auto admittedJoinRequests = std::count_if(transport->sent.begin(), transport->sent.end(), [](const json& message) {
 			return message.value("type", std::string()) == "join_req";
 		});

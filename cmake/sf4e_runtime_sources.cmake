@@ -11,6 +11,7 @@ set(SF4E_RUNTIME_SOURCES
     sf4e/sf4e__NetplayRuntime__Input.cxx
     sf4e/sf4e__NetplayRuntime__Match.cxx
     sf4e/sf4e__NetplayRuntime__Room.cxx
+    sf4e/sf4e__NetplayRuntime__Settings.cxx
     sf4e/sf4e__NetplayRuntime__Replays.cxx
     sf4e/sf4e__NetplayRuntime__Levels.cxx
     sf4e/sf4e__NetplayRuntime__Profiles.cxx
@@ -18,6 +19,7 @@ set(SF4E_RUNTIME_SOURCES
     sf4e/sf4e__NetplayRuntime__Social.cxx
     sf4e/sf4e__NetplayRuntime__Tournament.cxx
     sf4e/sf4e__NetplayRuntime__PublicRooms.cxx
+    sf4e/sf4e__NetplayRuntime__SteamProof.cxx
     sf4e/sf4e__NetplayRuntime__Rankings.cxx
     sf4e/sf4e__NetplayRuntime__RandomFighter.cxx
     sf4e/sf4e__NetplayRuntime__Stages.cxx
@@ -31,5 +33,7 @@ set(SF4E_RUNTIME_SOURCES
     sf4e/sf4e__RuntimeTick.cxx
     sf4e/sf4e__ShellHost.hxx
     sf4e/sf4e__ShellHost.cxx
+    sf4e/sf4e__FightChat.hxx
+    sf4e/sf4e__FightChat.cxx
     sf4e/sf4e__GameAdapter.hxx
     sf4e/sf4e__RuntimeEvents.hxx)

@@ -107,6 +107,9 @@ pub struct RoomSummary {
     pub created_at: u64,
     pub own_delay: bool,        // each fighter plays at their own input delay; written only when true
     pub game: String,           // "usf4" or "sfv"; written only when not "usf4"
+    // detail=1 by a player only, each written only when said (QUICK_JOIN.md):
+    pub classes: Option<Vec<u8>>,              // one class band per member, ascending; left out while classes are hidden
+    pub waiting: Option<Vec<WaitingPlayer>>,   // { class, area? }: who a newcomer meets at once (one at the cabinets)
 }
 ```
 
@@ -149,18 +152,20 @@ details: a value that is not a boolean is ignored.
 
 The Public rooms list is filtered on the client, from the rooms the listing
 returns: by area (every area, Near me: the player's own area and the ones next
-to it, or one area; a room without an area shows only under every area), by
+to it, or any set of areas the player ticks; a room without an area shows only when no area is ticked), by
 room type (Classic, Arcade or King of the hill; a room that sent no
 type shows only when every type is allowed), by open seats, and by wired-only
 rooms. The list shows one Filters row that summarises what is on; Select opens a page
-(`public-filters`) with the four values and Clear filters. The filter is saved with the player's preferences (`roomFilter` in the
-netplay section); a saved place that is not an area (a relay code saved
-before areas, or the US West no build could report) loads as every area.
-Quick join takes the first room the filter lists, a room near the player's area
-first unless the filter names one, then any room the filter lists (a room with no
-area is near no one: the bridge may not list areas, or its creator hid it). Near me is
-not offered while no listed room names an area, and then lists every room. Nothing is
-sent to the bridge.
+(`public-filters`) with the four values and Clear filters; the Area row opens a second page (`public-filter-areas`) with Near me and a switch per area. The filter is saved with the player's preferences (`roomFilter` in the
+netplay section) as `region` (`all`, `near` or `areas`) and `areas` (the ticked codes); a build from
+before several areas saved one area's code as the region, and that loads as the one area. A saved place that
+is not an area (a relay code saved before areas, or the US West no build could report) loads as every area.
+A build from before several areas reads `areas` as an unknown region and lists every room, keeping the other fields.
+Quick join takes the room the filter lists that fits the player best: near the
+player's area, then near their class, then one where a player waits alone to play,
+then the list's own order (QUICK_JOIN.md). A room with no area is near no one: the
+bridge may not list areas, or its creator hid it. Near me is not offered while no
+listed room names an area, and then lists every room. Nothing is sent to the bridge.
 
 `POST /v1/rooms/{room_id}/tickets` with `TicketRequest { endpoint_id, build_id, game? }`
 returns `RoomAdmission`. Refusals: `room_not_found`, `room_not_open`,
@@ -277,6 +282,7 @@ play's Relay row ("Relay: Ember US (Kansas) · connected").
 - `POST /rooms` `{ room_id, name, capacity, build_id, creator, bridge_id, ticket_key, ticket_kid, own_delay?, game? }` (`own_delay` only when true, `game` only when not `usf4`; the supervisor writes each on to the room host's configuration line the same way) → `{ invitation, region }` once the host reports `hosted`. Each configured build has a game (`builds.<build_id>.game`, `usf4` when absent); a create whose game is not its build's is refused `409 unsupported_build`, as is one for a build that is not configured.
 - `GET /rooms` → `[{ room_id, members, capacity, tables_playing, invitation, banned: [ember_id], opened }]`, polled by the bridge. `members` is the latest count; `opened` is the supervisor's latch, set the first time a status with at least one member arrives and kept for the room's life. The bridge sets `rooms.opened_at` from `opened`, not from the count a poll happens to see, so a creator who joined and left between two polls still ends creator-only admission; it lists a room on the current count. A supervisor that omits the field is judged by the count.
 - `DELETE /rooms/{room_id}`.
+- `PUT /rooms/{room_id}/silenced` `{ accounts }`: the Ember IDs the room takes no chat from, the whole set each time. The supervisor writes it to the room host's stdin as `{ "type": "silenced", "accounts": [...] }` (MODERATION.md, "In the room").
 - `GET /health`.
 
 A room's `status` line and its `GET /rooms` entry also carry an optional

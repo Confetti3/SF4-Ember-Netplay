@@ -3,6 +3,7 @@
 #include "Theme.hxx"
 #include "GameMenu.hxx"
 #include "MenuGlyphs.hxx"
+#include "NameLine.hxx"
 #include <cctype>
 #include <cfloat>
 #include <cmath>
@@ -392,11 +393,13 @@ void Chevron(ImDrawList* draw, ImVec2 at, float size, ImU32 color) {
     const ImVec2 points[] = {{at.x, at.y - size}, {at.x + size * .6f, at.y}, {at.x, at.y + size}};
     draw->AddPolyline(points, 3, color, 0, 2 * Scale());
 }
-void CardButton(ImDrawList* draw, Box b, const std::string& label, float size, bool lit, bool over, bool enabled, bool plus, bool* cut) {
+void CardButton(ImDrawList* draw, Box b, const std::string& label, float size, bool lit, bool over, bool enabled, bool plus, bool* cut, bool primary) {
     const float s = Scale();
     const auto& c = Colors();
-    const ImU32 fill = !enabled ? c.frame : lit ? c.hover : c.button, edge = !enabled ? c.border : color::Alpha(c.accent, over && !lit ? .8f : .35f);
-    const ImU32 ink = enabled && (lit || over) ? c.text : c.muted;
+    ImU32 fill = !enabled ? c.frame : lit ? c.hover : c.button, edge = !enabled ? c.border : color::Alpha(c.accent, lit ? 1.f : over ? .8f : .35f);
+    ImU32 ink = enabled ? c.text : c.muted;
+    // The board's one filled button (v2::Button's Primary), lighter while lit or under the pointer.
+    if (primary && enabled) { fill = lit || over ? c.accentLight : c.accent; edge = c.accent; ink = c.ink; }
     draw->AddRectFilled(b.min, b.max, fill, 4 * s);
     draw->AddRect(b.min, b.max, edge, 4 * s, 0, Hairline());
     const float mark = plus ? 18 * s : 0;
@@ -682,6 +685,19 @@ const char* TierName(Tier tier) {
     return tier == Tier::None ? "" : loc::T(keys[static_cast<int>(tier)]);
 }
 
+ImU32 ClassTone(std::uint8_t band) {
+    // The site's class colours (site.css .tier-*): a letter and its plus share one.
+    switch (band) {
+    case 1: case 2: return IM_COL32(181, 169, 155, 255);
+    case 3: case 4: return IM_COL32(164, 206, 160, 255);
+    case 5: case 6: return IM_COL32(142, 193, 230, 255);
+    case 7: case 8: return IM_COL32(208, 168, 238, 255);
+    case 9: return IM_COL32(255, 177, 111, 255);
+    case 10: return Colors().accent;
+    default: return Colors().muted;
+    }
+}
+
 void Icon(ImDrawList* d, int icon, ImVec2 at, float size, ImU32 ink) {
     // The title icons by index (the worn icon's number). The awards use one for
     // each family (Awards.hxx: flag, laurel, flame, shield, medal, bracket and
@@ -812,15 +828,18 @@ float Tag(ImDrawList* draw, ImVec2 at, float width, const TagView& tag, TagSize 
     const bool twoLines = size == TagSize::M && !(tag.title.empty() && tag.status.empty());
     const float titleWidth = tag.title.empty() || twoLines ? 0 : TextWidth(tag.title, font) + gap;
     const float statusWidth = tag.status.empty() ? 0 : ChipWidth(tag.status) + gap;
-    const bool status = !tag.status.empty() && (twoLines || nameWidth + titleWidth + statusWidth <= nameRoom);
-    const bool title = !tag.title.empty() && (twoLines || nameWidth + titleWidth + (status ? statusWidth : 0) <= nameRoom);
+    // The supporter's heart follows the name and is the first part to give way (name_line::LayTagLine).
+    const float emblem = EmblemSide(nameSize), heartWidth = tag.marks.supporter ? SupporterWidth(emblem) + gap : 0;
+    const auto span = name_line::LayTagLine(nameWidth, nameRoom, titleWidth, statusWidth, heartWidth, !tag.title.empty(), !tag.status.empty(), twoLines);
+    const bool status = span.status, title = span.title;
     const float middle = at.y + (line - nameSize) * .5f;
     float x = at.x + DrawNameMarks(draw, at.x, middle, nameSize, tag.marks).width;
-    const float nameMax = nameRoom - (!twoLines && title ? titleWidth : 0) - (!twoLines && status ? statusWidth : 0);
+    const float nameMax = span.nameMax;
     NoteUserText(tag.name);
     const std::string name = Fit(tag.name, (std::max)(0.f, nameMax), nameSize, nameFont, false);
     draw->AddText(nameFont, nameSize, ImVec2(x, middle), Colors().text, name.c_str());
     x += TextWidth(name, nameSize, nameFont) + gap;
+    if (span.heart) x += DrawSupporter(draw, ImVec2(x, middle + (nameSize - emblem) * .5f), emblem) + gap;
     if (!ping.empty()) {
         const ImVec2 chipAt(at.x + right - pingWidth, at.y + (line - chipHeight) * .5f);
         Chip(draw, chipAt, ping, tag.ping.color);
@@ -857,6 +876,7 @@ float TagWidth(const TagView& tag, TagSize size) {
     // its own order, and the float error must not leave the name a hair short
     // of its measure, which would cut it ("FRac...").
     return std::ceil(NameMarksWidth(tag.marks, nameSize) + TextWidth(tag.name, nameSize, nameFont) +
+        (tag.marks.supporter ? gap + SupporterWidth(EmblemSide(nameSize)) : 0) +
         (tag.title.empty() || twoLines ? 0 : gap + TextWidth(tag.title, font)) + (tag.status.empty() || twoLines ? 0 : gap + ChipWidth(tag.status)) +
         (ping.empty() ? 0 : gap + ChipWidth(ping)) + (tag.link ? gap + LinkGlyph() : 0));
 }

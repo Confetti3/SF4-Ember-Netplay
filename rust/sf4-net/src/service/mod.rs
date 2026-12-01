@@ -590,6 +590,7 @@ impl Actor {
         self.last_coordination_state = None;
         self.coordination_sent = None;
         self.rebound_term = 0;
+        self.coordination_writable = false;
         self.unwritable_leader_since = None;
         self.reconnect_target = None;
         self.pending_game_admissions.clear();

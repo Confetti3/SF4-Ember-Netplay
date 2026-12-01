@@ -217,18 +217,22 @@ void ClassNames() {
  Check(ui::ClassName(0).empty()&&ui::ClassName(SkillBadge::Classes+1).empty(),"A band past the classes was named");
 }
 
-// The links are the product's own table (ProductIdentity::links): Home's corner and Help & About list it in order, and
-// Settings > Discord ends with its Discord link, if it has one. A product that names none lists none anywhere.
+// The links are the product's own table (ProductIdentity::links): Help & About lists it in order, Home's corner the
+// ones placed there too (LinkPlaces), and Settings > Discord ends with its Discord link, if it has one. A product that
+// names none lists none anywhere.
 void ProductLinks() {
- std::vector<std::string> expected;
+ std::vector<std::string> expected,home;
  bool discord=false;
- for(const ember::Link* link=ember::Product().links;link&&link->id;++link){expected.push_back(std::string("link-")+link->id);discord=discord||std::string(link->id)=="discord";}
+ for(const ember::Link* link=ember::Product().links;link&&link->id;++link){
+  expected.push_back(std::string("link-")+link->id);discord=discord||std::string(link->id)=="discord";
+  if(link->places==ember::LinkPlaces::HomeAndAbout)home.push_back(expected.back());
+ }
  std::vector<std::string> shown;
  SetMenuEntriesProbe([&](const std::vector<MenuEntry>& rows){
   shown.clear();for(const auto& row:rows)if(row.id.compare(0,5,"link-")==0)shown.push_back(row.id);});
  Harness h;
  h.Screen("home");h.Frame(0,3);
- Check(shown==expected,"Home's links are not the product's table, in its order");
+ Check(shown==home,"Home's links are not the product's table placed there, in its order");
  h.Screen("tab-about/about");h.Frame(0,3);
  Check(shown==expected,"Help & About's links are not the product's table, in its order");
  h.Screen("tab-online/discord");h.Frame(0,3);

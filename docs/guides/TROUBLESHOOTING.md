@@ -78,7 +78,7 @@
 
   ![Settings after a failed save, with Retry saving](../images/guides/troubleshooting/save-error.webp)
 
-- **No update question at launch:** Ember asks only on Home, with no room or match, and checks at most once every 6 hours. Check that Help & About > **Check for updates at launch** is On, that you did not choose **Skip this version** for the release, and use **Check for updates** there to look right away. A check that could not reach GitHub is tried again the next time you start the game.
+- **No update question at launch:** Ember asks only on Home, with no room or match. After you answer **Later**, or when it finds nothing new, it does not look again for 6 hours; an update it found but could not ask you about is looked for again the next time you start the game. Check that Help & About > **Check for updates at launch** is On, that you did not choose **Skip this version** for the release, and use **Check for updates** there to look right away. A check that could not reach GitHub is tried again the next time you start the game.
 
 - **Update failed:** retry from Help & About, or double-click `Updater.exe` with the game closed. Installation requires orderly game shutdown. Logs are in `%TEMP%\sf4-netplay-update.log`; the files the last update replaced or removed are kept in `.ember-update-backups`. Do not delete those recovery copies while investigating. If an update was interrupted, the launcher restores it on the next start. One that cannot be restored is reported once and its record is kept as `.ember-update-transaction-v1.json.failed` in the install folder; include it in a report.
 

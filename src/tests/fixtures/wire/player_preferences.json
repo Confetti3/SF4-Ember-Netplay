@@ -1,8 +1,25 @@
 {
   "legacyLauncher": {
-    "shareReplaysSince": 1767225600
+    "gameThemeButtons": "",
+    "gameThemeCharaSelect": "",
+    "gameThemeEditionMarks": "",
+    "gameThemeMainMenu": "",
+    "gameThemeMenuSounds": "",
+    "gameThemeNetwork": "",
+    "gameThemePauseMenu": "",
+    "gameThemeStageSelect": "",
+    "gameThemeTitle": "",
+    "gameThemeVersus": "",
+    "matchMusic": 0,
+    "menuMusic": 0,
+    "musicFolder": "",
+    "musicMix": [],
+    "rematchMusic": 0,
+    "shareReplaysSince": 1767225600,
+    "stageModMusic": 0
   },
   "netplay": {
+    "area": "auto",
     "autoDelayStyle": 1,
     "autoInputDelay": false,
     "backgroundPlay": true,
@@ -43,6 +60,10 @@
       }
     ],
     "buttonPrompts": 2,
+    "cardDevice": 0,
+    "cardLooking": 0,
+    "cardPins": [],
+    "cardShowLink": true,
     "chatFilter": false,
     "classEmblems": false,
     "controllerLayer": false,
@@ -53,13 +74,24 @@
     "discordInvites": true,
     "discordPresence": false,
     "editionSelect": 0,
-    "endlessLobbyMusic": false,
     "exportLine": true,
     "exportMark": true,
     "exportMeter": true,
     "exportNames": false,
     "exportSet": false,
     "fasterDisplay": false,
+    "fightChat": {
+      "key": "enter",
+      "quickLines": true,
+      "scope": "table",
+      "slots": [
+        "gg",
+        "one_more",
+        "sorry",
+        "lag"
+      ]
+    },
+    "gameThemeBattleHud": "",
     "inputDelay": 3,
     "interfaceScale": 1.25,
     "lowerInputLag": true,
@@ -70,8 +102,10 @@
     "matchHudNameOffset": -12,
     "matchHudRaised": true,
     "matchHudSize": 2,
+    "menuArtwork": true,
     "pictureMode": 1,
     "pictureSpot": 7,
+    "quickJoinAnyClass": false,
     "readySound": false,
     "readySoundVolume": 70,
     "recordWatched": false,
@@ -179,6 +213,7 @@
       "winnerKeepsFighter": true
     },
     "roomFilter": {
+      "areas": [],
       "region": "all",
       "seats": false,
       "type": "all",

@@ -25,6 +25,9 @@
 //! - `deep-details`: reports `hosted`, then one member whose details nest 200
 //!   arrays deep, past the JSON parser's own recursion limit.
 //! - `games`: reports `hosted`, then one member and two won games.
+//! - `echo-silenced`: reports `hosted` and one member, then answers each
+//!   `silenced` line it reads with a status whose details say `{ "silenced":
+//!   [accounts] }`, so a test can see what the supervisor wrote.
 //! - `max-status`: reports `hosted`, then the largest valid status: 512 banned
 //!   Ember IDs and an invitation of 4096 bytes.
 //! - `too-many-bans`: like `max-status` with 513 banned IDs, which is a
@@ -211,6 +214,20 @@ fn main() -> ExitCode {
                     { "table": 0, "generation": 6, "winner": two, "loser": one },
                 ],
             }));
+        }
+        "echo-silenced" => {
+            send(&status(1, 0, Vec::new()));
+            for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+                let Ok(order) = serde_json::from_str::<Value>(&line) else {
+                    continue;
+                };
+                if order["type"] == "silenced" {
+                    send(&json!({
+                        "type": "status", "members": 1, "invitation": invitation,
+                        "details": { "silenced": order["accounts"] },
+                    }));
+                }
+            }
         }
         "max-status" | "too-many-bans" => {
             let count = if name == "max-status" { 512 } else { 513 };

@@ -16,7 +16,6 @@ namespace sf4e {
         static void Steam_PostUpdate();
         // Battle::Enter: the room's granted match, entered from the main menu.
         static ember::game::Battle::Entry EnterAuthorizedMatch();
-        static void ResetLobbyForRematch();
         static void _OnVsPreBattleTasksRegistered();
         static void _OnVsBattleTasksRegistered();
     };

@@ -15,16 +15,23 @@ mod db;
 mod delivery;
 mod error;
 mod events;
+#[cfg(test)]
+mod fixtures;
 mod friends;
+mod guild;
 mod http;
 pub mod integrations;
 mod linking;
 mod mock;
+mod moderation;
 mod rate;
 mod routes;
 mod s3;
+mod sealed;
 mod secrets;
 mod skill;
+mod steam;
+mod supporters;
 #[cfg(feature = "test-support")]
 pub mod testing;
 mod tournament;
@@ -55,12 +62,21 @@ pub struct AppState {
     rate: Arc<rate::Limiter>,
     rooms: Arc<routes::rooms::Shared>,
     ranking_board: Arc<routes::ranking::PublicCache>,
+    /// The points boards as last read (`routes::boards`).
+    points_boards: Arc<routes::boards::Cache>,
     /// Friends' presence and invites, kept in memory only (`friends`).
     friends: Arc<friends::presence::Live>,
     /// When maintenance last refreshed the archive's classes.
     archive_classes: Arc<archive::classes::Refreshed>,
+    /// The supporter role's holders, kept in memory only (`supporters`).
+    supporters: Arc<supporters::Supporters>,
+    /// Discord's recent answers on who moderates (`moderation::roles`).
+    moderators: Arc<moderation::roles::Recent>,
     /// The client shared by the calls to the bridge's configured services.
     http: util::Outbound,
+    /// The key a Steam ticket's signature is checked against: Steam's own,
+    /// which nothing configures (`steam::SteamKey`).
+    steam_key: steam::SteamKey,
 }
 
 impl AppState {
@@ -80,9 +96,23 @@ impl AppState {
             rate: Arc::new(rate::Limiter::default()),
             rooms: Arc::new(routes::rooms::Shared::default()),
             ranking_board: Arc::new(routes::ranking::PublicCache::default()),
+            points_boards: Arc::new(routes::boards::Cache::default()),
             friends: Arc::new(friends::presence::Live::default()),
             archive_classes: Arc::new(archive::classes::Refreshed::default()),
+            supporters: Arc::new(supporters::Supporters::default()),
+            moderators: Arc::new(moderation::roles::Recent::default()),
             http: util::Outbound::default(),
+            steam_key: steam::SteamKey::STEAM,
+        }
+    }
+
+    /// This bridge, checking Steam tickets against the fixtures' key in place
+    /// of Steam's, so tests can sign their own (`testing`).
+    #[cfg(feature = "test-support")]
+    pub(crate) fn with_fixtures_steam_key(self) -> Self {
+        Self {
+            steam_key: steam::SteamKey::FIXTURES,
+            ..self
         }
     }
 
@@ -153,6 +183,10 @@ pub fn start(state: AppState, listener: TcpListener) -> std::io::Result<Running>
             state.clone(),
             delivery::packs::Packs(bucket.clone()),
         )));
+        workers.push(tokio::spawn(delivery::rounds::run(
+            state.clone(),
+            bucket.clone(),
+        )));
         workers.push(tokio::spawn(delivery::run(
             state.clone(),
             delivery::duplicates::Duplicates(bucket),
@@ -161,6 +195,11 @@ pub fn start(state: AppState, listener: TcpListener) -> std::io::Result<Running>
     if routes::rooms::enabled(&state) {
         workers.push(tokio::spawn(routes::rooms::poll_forever(state.clone())));
     }
+    moderation::roles::say_when_off(&state);
+    if supporters::on(&state) {
+        workers.push(tokio::spawn(supporters::sync_forever(state.clone())));
+    }
+    routes::website::report(&state);
     Ok(Running {
         address,
         state,
@@ -175,6 +214,20 @@ pub fn start(state: AppState, listener: TcpListener) -> std::io::Result<Running>
 pub async fn maintain(state: &AppState) {
     routes::maintenance_once(state).await;
 }
+
+/// One sweep of reading the round scores of the archive's games kept before
+/// them back from its bucket (`delivery::rounds`), when the bridge has an
+/// archive: passes from the newest unread game until one finds fewer than
+/// `ARCHIVE_ROUNDS_PER_PASS`. `start` runs a pass every few seconds; tests
+/// call it.
+pub async fn read_archive_rounds(state: &AppState) {
+    if let Some(Ok(bucket)) = state.config.archive.as_ref().map(s3::Bucket::new) {
+        delivery::rounds::sweep(state, &bucket).await;
+    }
+}
+
+/// The most games one pass of `read_archive_rounds` reads back.
+pub const ARCHIVE_ROUNDS_PER_PASS: i64 = delivery::rounds::GAMES_PER_PASS;
 
 /// Marks the public rankings board as moved, as the bridge does itself when
 /// it writes a rating, the band shown, a ranking choice or a Discord account,

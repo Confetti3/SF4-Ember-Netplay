@@ -40,6 +40,7 @@
 #include "../platform/HelperPipe.hxx"
 #include "../platform/HelperProcess.hxx"
 #include "../platform/LocaleWindows.hxx"
+#include "../platform/MovieFrameService.hxx"
 #include "../platform/ReplayFiles.hxx"
 #include "../platform/ReplayPath.hxx"
 
@@ -48,9 +49,12 @@ namespace {
 sf4e::Payload payload{};
 
 // What one run of the game holds: the helper and the Discord companion
-// handed to it, kept for the game's lifetime.
+// handed to it, and the menu backdrop's movie frames, decoded here on the
+// game's request and never in the game (platform/MovieFrameService.hxx),
+// kept for the game's lifetime.
 struct Run {
 	sf4e::platform::HelperProcess helper, discord;
+	sf4e::platform::movie_frames::MovieFrameService movieFrames;
 };
 std::unique_ptr<Run> run;
 
@@ -301,12 +305,16 @@ HANDLE StartGame(const StartRequest& request, StartFailure& failure, StartWatch&
     const auto helperPath = std::filesystem::path(request.installRoot)/sf4e::platform::helper_pipe::Executable;
     std::wstring directory = request.gameDirectory, executable = request.executable;
     const char* dlls[] = {request.moduleAnsi.c_str()};
-    return CreateSF4Process(payload,run->helper,run->discord,helperPath.wstring(),directory.data(),executable.data(),1,dlls,*request.dumps,failure.error,watch);
+    HANDLE game = CreateSF4Process(payload,run->helper,run->discord,helperPath.wstring(),directory.data(),executable.data(),1,dlls,*request.dumps,failure.error,watch);
+    // Without the mailbox the game's menu shows its other pictures.
+    if (game && !run->movieFrames.Start(GetProcessId(game), request.gameDirectory, [](const std::string& line) { spdlog::info("{}", line); }))
+        spdlog::warn("Movie frames: no mailbox for the game (Win32 {}); its menu shows its other pictures", GetLastError());
+    return game;
 }
 
 void GameEnded(bool ran) {
     if (run && ran) {
-        run->discord.Stop(); run->helper.Stop();
+        run->movieFrames.Stop(); run->discord.Stop(); run->helper.Stop();
         ArchiveReplays();
     }
     run.reset();

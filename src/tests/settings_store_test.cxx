@@ -12,8 +12,8 @@
 #include "../netplay/ButtonPromptPreference.hxx"
 #include "../netplay/CountryPreferenceJson.hxx"
 #include "../netplay/SpeechPreferenceJson.hxx"
+#include "../netplay/FightChatPreferenceJson.hxx"
 #include "../netplay/CardPreferenceJson.hxx"
-#include "../netplay/PublicRoomFilterJson.hxx"
 #define NOMINMAX
 #include <windows.h>
 #include <filesystem>
@@ -213,12 +213,13 @@ static void BoolPreferenceRoundTrips(const Path& root) {
         {"showMatchHud", &PlayerPreferences::showMatchHud, true}, {"matchHudRaised", &PlayerPreferences::matchHudRaised, false},
         {"showShortcutHint", &PlayerPreferences::showShortcutHint, true},
         {"readySound", &PlayerPreferences::readySound, true}, {"trainingAutoReady", &PlayerPreferences::trainingAutoReady, false},
-        {"classEmblems", &PlayerPreferences::classEmblems, true}, {"tvMode", &PlayerPreferences::tvMode, false},
+        {"classEmblems", &PlayerPreferences::classEmblems, true}, {"quickJoinAnyClass", &PlayerPreferences::quickJoinAnyClass, false}, {"tvMode", &PlayerPreferences::tvMode, false},
+        {"menuArtwork", &PlayerPreferences::menuArtwork, true},
         {"welcomed", &PlayerPreferences::welcomed, true},
         {"roomShowMembers", &PlayerPreferences::roomShowMembers, true}, {"roomShowChat", &PlayerPreferences::roomShowChat, true},
         {"roomTableGrid", &PlayerPreferences::roomTableGrid, false}, {"roomCharacterPictures", &PlayerPreferences::roomCharacterPictures, true},
         {"chatFilter", &PlayerPreferences::chatFilter, true},
-        {"matchFrameMeter", &PlayerPreferences::matchFrameMeter, false}, {"backgroundPlay", &PlayerPreferences::backgroundPlay, false}, {"endlessLobbyMusic", &PlayerPreferences::endlessLobbyMusic, true},
+        {"matchFrameMeter", &PlayerPreferences::matchFrameMeter, false}, {"backgroundPlay", &PlayerPreferences::backgroundPlay, false},
         {"lowerInputLag", &PlayerPreferences::lowerInputLag, false}, {"lowerKeyboardLag", &PlayerPreferences::lowerKeyboardLag, false},
         {"fasterDisplay", &PlayerPreferences::fasterDisplay, true}, {"borderless", &PlayerPreferences::borderless, false},
         {"controllerLayer", &PlayerPreferences::controllerLayer, true},
@@ -381,6 +382,33 @@ static void SpeechRoundTrips(const Path& root) {
     netplay::PlayerPreferences invalid; invalid.speech.volume=0; CHECK(!invalid.Valid());
 }
 
+// Fight chat is one object in the netplay section; a profile from before it loads the defaults, and a field
+// that is missing or unknown loads as its default alone, a slot included.
+static void FightChatRoundTrips(const Path& root) {
+    using namespace sf4e;
+    using Scope=netplay::FightChatPreferences::Scope;
+    const auto folder=root/L"fight-chat";
+    CHECK(std::filesystem::create_directory(folder));
+    SettingsStore store(folder.wstring()); std::string error;
+    netplay::PlayerPreferences prefs; prefs.fightChat.scope=Scope::Everyone; prefs.fightChat.quickLines=false;
+    prefs.fightChat.key=netplay::FightChatPreferences::Key::T;
+    prefs.fightChat.slots[1]=QuickLine::CloseOne; prefs.fightChat.slots[3]=QuickLine::Thanks; CHECK(prefs.Valid());
+    Json saved; netplay::WriteFightChatPreferences(prefs,saved);
+    CHECK(store.SaveLauncher(saved,error));
+    CHECK(Json::parse(Read(folder/L"settings.json"))["netplay"]["fightChat"]["slots"][1]=="close_one");
+    CHECK(Json::parse(Read(folder/L"settings.json"))["netplay"]["fightChat"]["key"]=="t");
+    Json loaded; CHECK(store.LoadLauncher(loaded,error));
+    CHECK(netplay::ReadFightChatPreferences(loaded)==prefs.fightChat);
+    CHECK(netplay::ReadFightChatPreferences(Json::object())==netplay::FightChatPreferences());
+    const auto odd=netplay::ReadFightChatPreferences({{"fightChat",{{"scope","loud"},{"key","space"},{"quickLines",1},{"slots",{"gg","shout",7,"nice"}}}}});
+    netplay::FightChatPreferences expected; expected.slots[3]=QuickLine::Nice;
+    CHECK(odd==expected);
+    CHECK(netplay::ReadFightChatPreferences({{"fightChat",{{"slots",{"nice"}}}}})==netplay::FightChatPreferences());
+    netplay::PlayerPreferences invalid; invalid.fightChat.slots[0]=QuickLine::None; CHECK(!invalid.Valid());
+    CHECK(netplay::ReadFightChatPreferences({{"fightChat",{{"key","off"}}}}).key==netplay::FightChatPreferences::Key::None);
+    CHECK(netplay::ReadFightChatPreferences({{"fightChat",{{"key",7}}}}).key==netplay::FightChatPreferences::Key::Enter);
+}
+
 // What Edit card keeps (the device, whether the connection and region show, what the player is looking for and the
 // award families the card shows) is read from the netplay section the way it was written; a profile from before the
 // card has none and loads as the defaults, and a value out of range loads as its default alone.
@@ -402,43 +430,6 @@ static void CardPreferencesRoundTrip(const Path& root) {
     CHECK(fresh.cardDevice==0&&fresh.cardShowLink&&fresh.cardLooking==0&&fresh.cardPins.empty());
     netplay::PlayerPreferences odd; netplay::ReadCardPreferences({{"cardDevice",8},{"cardLooking",63},{"cardPins",{"wins","Bad","wins","rival"}}},odd);
     CHECK(odd.cardDevice==0&&odd.cardShowLink&&odd.cardLooking==3&&odd.cardPins==std::vector<std::string>({"wins","rival"})&&odd.Valid());
-}
-
-// The public rooms filter is one object in the netplay section. An older profile
-// has none, and a field out of range, of another type or naming a place that is
-// not an area (a relay's code, the old US West) loads as All (a flag as off) on its own.
-static void RoomFilterRoundTrips(const Path& root) {
-    using namespace sf4e;
-    using netplay::publicrooms::RoomFilter;
-    const auto folder=root/L"room-filter";
-    CHECK(std::filesystem::create_directory(folder));
-    SettingsStore store(folder.wstring()); std::string error;
-    for (const auto& pick : {RoomFilter(), RoomFilter{RoomFilter::Place::Near,Area::None,RoomFilter::Type::King,true,false},
-                             RoomFilter{RoomFilter::Place::One,Area::EuropeWest,RoomFilter::Type::Classic,false,true},
-                             RoomFilter{RoomFilter::Place::One,Area::Oceania,RoomFilter::Type::Arcade,true,true}}) {
-        netplay::PlayerPreferences prefs; prefs.roomFilter=pick; CHECK(prefs.Valid());
-        Json saved; netplay::WriteRoomFilter(prefs,saved);
-        CHECK(store.SaveLauncher(saved,error));
-        CHECK(Json::parse(Read(folder/L"settings.json"))["netplay"]["roomFilter"]["wired"]==pick.wiredOnly);
-        Json loaded; CHECK(store.LoadLauncher(loaded,error));
-        CHECK(netplay::ReadRoomFilter(loaded)==pick);
-    }
-    CHECK(netplay::ReadRoomFilter(Json::object())==RoomFilter());
-    CHECK(netplay::ReadRoomFilter(Json("filter"))==RoomFilter());
-    CHECK(netplay::ReadRoomFilter({{"roomFilter",7}})==RoomFilter());
-    // A place that is not an area falls back to All without losing the rest: a relay's code a build
-    // before areas saved, the old US West no build could report, or anything else.
-    for (const char* gone : {"mars","use1","usw1","euc1","aps1","other","NAW"}) {
-        const auto read=netplay::ReadRoomFilter({{"roomFilter",{{"region",gone},{"type","arcade"},{"seats",true},{"wired",true}}}});
-        CHECK(read.scope==RoomFilter::Place::All&&read.area==Area::None&&read.type==RoomFilter::Type::Arcade&&read.openSeats&&read.wiredOnly&&read.Valid());
-    }
-    CHECK(netplay::ReadRoomFilter({{"roomFilter",{{"region","sam"}}}}).area==Area::SouthAmerica);
-    const auto odd=netplay::ReadRoomFilter({{"roomFilter",{{"region",3},{"type","brawl"},{"seats","yes"},{"wired",1}}}});
-    CHECK(odd==RoomFilter());
-    CHECK(netplay::ReadRoomFilter({{"roomFilter",{{"region","near"}}}}).scope==RoomFilter::Place::Near);
-    // Preferences carrying a filter that names no area to filter by are invalid.
-    netplay::PlayerPreferences invalid; invalid.roomFilter.scope=RoomFilter::Place::One; CHECK(!invalid.Valid());
-    invalid.roomFilter.area=Area::NaEast; CHECK(invalid.Valid());
 }
 
 // The Interface size runs from 0.70x to 1.50x in steps of 0.05; a saved value outside that range loads as 1.00x,
@@ -1112,8 +1103,8 @@ int main() {
     CountryRoundTrips(root);
     AreaRoundTrips(root);
     SpeechRoundTrips(root);
+    FightChatRoundTrips(root);
     CardPreferencesRoundTrip(root);
-    RoomFilterRoundTrips(root);
     InterfaceScaleRange(root);
     ControllerLayerRoundTrip(root);
     ShareReplaysConsent(root);

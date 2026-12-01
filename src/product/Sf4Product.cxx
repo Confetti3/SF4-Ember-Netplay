@@ -9,13 +9,14 @@ namespace {
 const ember::LocaleOverlay NoLocaleOverlays[] = {{nullptr, nullptr}};
 
 // In the order Help & About lists them and Home's header draws them. Ko-fi has no logo in the
-// icon set, so its mark is the cup.
+// icon set, so its mark is the cup. The guides are a Help & About row alone, beside the website's mark.
 constexpr ember::Link Sf4Links[] = {
-	{"discord", "discord.gg/uPNqF5A5uq", ember::LinkMark::Discord, "about.discord", "about.discord_detail"},
-	{"kofi", "ko-fi.com/confetti3", ember::LinkMark::Coffee, "about.kofi", "about.kofi_detail"},
-	{"website", "embernetplay.link", ember::LinkMark::Ember, "about.website", "about.website_detail"},
-	{"twitter", "x.com/kabiefox", ember::LinkMark::Twitter, "about.twitter", "about.twitter_detail"},
-	{nullptr, nullptr, ember::LinkMark::Ember, nullptr, nullptr},
+	{"discord", "discord.gg/uPNqF5A5uq", ember::LinkMark::Discord, "about.discord", "about.discord_detail", ember::LinkPlaces::HomeAndAbout},
+	{"kofi", "ko-fi.com/confetti3", ember::LinkMark::Coffee, "about.kofi", "about.kofi_detail", ember::LinkPlaces::HomeAndAbout},
+	{"website", "embernetplay.link", ember::LinkMark::Ember, "about.website", "about.website_detail", ember::LinkPlaces::HomeAndAbout},
+	{"guides", "embernetplay.link/docs", ember::LinkMark::Ember, "about.guides", "about.guides_detail", ember::LinkPlaces::AboutOnly},
+	{"twitter", "x.com/kabiefox", ember::LinkMark::Twitter, "about.twitter", "about.twitter_detail", ember::LinkPlaces::HomeAndAbout},
+	{nullptr, nullptr, ember::LinkMark::Ember, nullptr, nullptr, ember::LinkPlaces::HomeAndAbout},
 };
 
 constexpr ember::ProductIdentity Sf4Ember = {

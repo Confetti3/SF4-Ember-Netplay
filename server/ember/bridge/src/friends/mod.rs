@@ -33,6 +33,7 @@ use crate::{
     error::{ApiFailure, Result},
     linking::Site,
     routes::{rooms, sign_in},
+    supporters::Marked,
 };
 
 /// Whether friends are offered: where public rooms are on and `rooms.friends`
@@ -278,6 +279,8 @@ pub fn state(
         friends_offered: true,
         codes_shown: false,
         classes,
+        // A friends state carries no card, so marks nobody.
+        supporters: &Marked::default(),
         now,
     };
     let read = cards::Reader::read(tx, &viewer, &accounts, cards::Purpose::Friends)?;

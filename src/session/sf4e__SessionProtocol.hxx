@@ -123,6 +123,10 @@ namespace sf4e {
 			MT_SESSION_JOINREQ,
 			MT_SESSION_JOINREJ,
 
+			// The two-player lobby's messages, which nothing sends or handles any
+			// more. Their names stay known so that one from an older build is
+			// refused as unrecognized: a name not listed below reads as the first
+			// one listed, the hello.
 			MT_LOBBY_READY,
 			MT_LOBBY_ALLREADY,
 			MT_LOBBY_REPORTRESULTS,
@@ -260,6 +264,9 @@ namespace sf4e {
 			// The country the player shows, as its code; absent when none, and read
 			// as none when the table lacks it.
 			std::string country;
+			// The area the player shows, as its code (AreaCode); absent when none,
+			// and read as none when this build does not know it.
+			std::string area;
 			// The joiner watches a tournament match: its room admits only the
 			// watchers it names. Sent only when true, and read as false otherwise.
 			bool observer = false;
@@ -276,6 +283,7 @@ namespace sf4e {
 				room::MemberProfile profile{mainFighter, NetworkLinkFromWire(link), NatClassFromWire(nat)};
 				profile.steamId = SteamId::Parsed(steamId);
 				profile.country = CountryCode::Parsed(country);
+				profile.area = AreaFromCode(area);
 				profile.observer = observer;
 				profile.missingStages = missingStages;
 				return profile;
@@ -284,39 +292,13 @@ namespace sf4e {
 				mainFighter = profile.mainFighter; link = static_cast<int>(profile.link); nat = static_cast<int>(profile.nat);
 				steamId = profile.steamId.Present() ? profile.steamId.ToString() : std::string();
 				country = profile.country.ToString();
+				area = AreaCode(profile.area);
 				observer = profile.observer;
 				missingStages = profile.missingStages;
 			}
 			AdmissionRequest Admission(const std::string& peerAddress) const {
 				return {sidecarHash, username, peerAddress, port, Profile(), latency};
 			}
-		};
-
-		struct LobbyReady {
-			MessageType type = MT_LOBBY_READY;
-		};
-
-		struct LobbyAllReady {
-			MessageType type = MT_LOBBY_ALLREADY;
-		};
-
-		struct LobbyReportResults {
-			MessageType type = MT_LOBBY_REPORTRESULTS;
-			int32_t loserSide;
-		};
-
-		struct LobbyReset {
-			MessageType type = MT_LOBBY_RESET;
-		};
-
-		// Sent by the host (member 0) after joining its lobby, so that the
-		// lobby's battle settings reflect the host's launcher configuration
-		// rather than the server defaults.
-		struct LobbySetSettings {
-			MessageType type = MT_LOBBY_SETSETTINGS;
-			bool editionSelect = true;
-			int32_t roundCount = 3;
-			FixedPoint roundTime = { 0, 99 };
 		};
 
 		struct PreBattleSetEnv {
@@ -393,26 +375,12 @@ namespace sf4e {
 			bool fromPlayer = false;
 		};
 
-		struct BattleGgpoFrame {
-			MessageType type = MT_BATTLE_GGPO_FRAME;
-			ConnectionID src;
-			ConnectionID dest;
-			std::vector<uint8_t> data;
-		};
-
 		struct PunchReady {
 			MessageType type = MT_PUNCH_READY;
 		};
 
 		struct PunchGo {
 			MessageType type = MT_PUNCH_GO;
-		};
-
-		struct ForwardMessage {
-			MessageType type = MT_FORWARD;
-			ConnectionID src;
-			ConnectionID dest;
-			nlohmann::json msg;
 		};
 
 		struct RoomSnapshotMessage {
@@ -489,6 +457,7 @@ namespace sf4e {
 				{"link", value.link}, {"nat", value.nat}, {"roomChatDelta", value.roomChatDelta}};
 			if (!value.steamId.empty()) j["steamId"] = value.steamId;
 			if (!value.country.empty()) j["country"] = value.country;
+			if (!value.area.empty()) j["area"] = value.area;
 			if (value.observer) j["observer"] = true;
 			if (!value.missingStages.empty()) j["missingStages"] = value.missingStages;
 			if (value.latency.Valid()) j["latency"] = value.latency;
@@ -513,6 +482,10 @@ namespace sf4e {
 			const auto country = j.find("country");
 			value.country.clear();
 			if (country != j.end() && country->is_string() && CountryCode::Parsed(country->get<std::string>()).Present()) value.country = country->get<std::string>();
+			// And an area it does not know.
+			const auto area = j.find("area");
+			value.area.clear();
+			if (area != j.end() && area->is_string() && AreaFromCode(area->get<std::string>()) != Area::None) value.area = area->get<std::string>();
 			// Anything but a true is a plain join.
 			const auto observer = j.find("observer");
 			value.observer = observer != j.end() && observer->is_boolean() && observer->get<bool>();
@@ -525,12 +498,6 @@ namespace sf4e {
 			if (latency != j.end()) latency->get_to(value.latency);
 		}
 
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(LobbyReady, type);
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(LobbyAllReady, type);
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(LobbyReportResults, type, loserSide);
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(LobbyReset, type);
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(LobbySetSettings, type, editionSelect, roundCount, roundTime);
-
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PreBattleSetChara, type, chara);
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PreBattleSetEnv, type, rngSeed);
 		inline void to_json(nlohmann::json& j, const PreBattleSetStage& value) {
@@ -542,10 +509,8 @@ namespace sf4e {
 			parsed.stageID = selection::ReadStage(j.at("stageID"));
 			value = parsed;
 		}
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(BattleGgpoFrame, type, src, dest, data);
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PunchReady, type);
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PunchGo, type);
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ForwardMessage, type, src, dest, msg);
 		inline void to_json(nlohmann::json& value, const RoomSnapshotMessage& message) {
 			value = {{"type", message.type}, {"snapshot", message.snapshot}};
 			if (message.chatUnchanged) { value["snapshot"].erase("chat"); value["snapshot"]["chat_unchanged"] = true; }

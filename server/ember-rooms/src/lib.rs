@@ -21,6 +21,10 @@
 //!   and `games` the won games its latest status reported (`{ table,
 //!   generation, winner, loser }`, newest last), left out when there are none.
 //! - `DELETE /rooms/{room_id}` asks the host to close and answers 204, or 404.
+//! - `PUT /rooms/{room_id}/silenced` with `{ accounts }` tells a listed room's
+//!   host which accounts it takes no chat from, in place of the set before,
+//!   and answers 204, 404 for a room that is not listed, or 400
+//!   `invalid_request`.
 //! - `GET /limits` answers 200 with `{ max_rooms, port_range, builds, rooms,
 //!   reloads, bind, secret_file, empty_close_secs, drain_secs }`: the limits
 //!   in force, so an operator can see a reload took, and the settings only a

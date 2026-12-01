@@ -16,8 +16,8 @@ use ember_protocol::{
     api::ErrorCode,
     rooms::DEFAULT_GAME,
     skill::{
-        Board, BoardEntry, CHOICE_TOO_SOON, Listing, MAX_BOARD, NO_ACCOUNT, RankingChoice,
-        SkillBadge, Standing,
+        Board, BoardEntry, CHOICE_TOO_SOON, Listing, NO_ACCOUNT, RankingChoice, SkillBadge,
+        Standing,
     },
 };
 use rusqlite::{OptionalExtension, Transaction, params};
@@ -170,53 +170,104 @@ pub fn choose(
     standing(tx, game, ember_id, classes_shown, developers, now)
 }
 
+/// An account that takes part in ranking in a game and sent the name that
+/// game's boards list it under: who the class board and the points boards
+/// are made of.
+pub struct Listed {
+    pub account: String,
+    /// The Ember ID its Discord account is connected to.
+    pub ember_id: String,
+    pub listing: Listing,
+    /// The class the boards show it with today. None while its rating is
+    /// placing or faint (not played lately; it comes back after a few
+    /// games), and for a developer, whose mark stands in place of a class.
+    pub class: Option<Class>,
+}
+
+/// A listed account's class today.
+#[derive(Clone, Copy)]
+pub struct Class {
+    /// The band its next ticket would show (`shown_band`), so a player who
+    /// settled since their last ticket has it already.
+    pub band: u8,
+    /// Its last rated game.
+    pub played_at: u64,
+}
+
+/// Every account listed in `game`, in no order. Read only, so a page anyone
+/// can open never moves a stored class.
+pub(super) fn listed(
+    tx: &Transaction<'_>,
+    game: &str,
+    developers: &[String],
+    now: u64,
+) -> Result<Vec<Listed>> {
+    let mut statement = tx.prepare(
+        "SELECT c.discord_user_id, d.ember_id, c.name, c.country,
+                r.rating, r.deviation, r.volatility, r.played_at, r.band
+         FROM ranking_choices c
+         JOIN discord_accounts d ON d.user_id = c.discord_user_id
+         LEFT JOIN skill_ratings r ON r.game = c.game AND r.discord_user_id = c.discord_user_id
+         WHERE c.game = ?1 AND c.ranked AND c.name IS NOT NULL",
+    )?;
+    let mut rows = statement.query([game])?;
+    let mut listed = Vec::new();
+    while let Some(row) = rows.next()? {
+        let account: String = row.get(0)?;
+        // Without a rated game the join has no rating to read.
+        let class = match row.get::<_, Option<u64>>(7)? {
+            Some(played_at) if !developers.contains(&account) => {
+                let rating = Rating {
+                    rating: row.get(4)?,
+                    deviation: row.get(5)?,
+                    volatility: row.get(6)?,
+                };
+                (aged(rating, played_at, now).deviation <= SETTLED_DEVIATION).then_some(Class {
+                    band: shown_band(row.get(8)?, rating.rating),
+                    played_at,
+                })
+            }
+            _ => None,
+        };
+        listed.push(Listed {
+            account,
+            ember_id: row.get(1)?,
+            listing: Listing {
+                name: row.get(2)?,
+                country: row.get(3)?,
+            },
+            class,
+        });
+    }
+    Ok(listed)
+}
+
 /// `game`'s board as the player as `ember_id` sees it, or as a web page sees
-/// it without one (no entry is `own`): every account listed in that game that
-/// takes part and has a settled class there, the highest first. The class is the
-/// one their next ticket would show (`shown_band`), so a player who settled
-/// since their last ticket is on it already. Within a class the most recent
-/// to play comes first, so the board is about who plays and its cap drops
-/// whoever played longest ago. No rating, position or number is on it, and
-/// no developer: their mark stands in place of a class.
+/// it without one (no entry is `own`): every account listed in that game with
+/// a class (`Listed::class`), the highest first. Within a class the most recent to
+/// play comes first, so the board is about who plays. It lists at most `most`
+/// players, so a cap drops the lowest classes first; the caller's own entry is
+/// always on it. No rating, position or number is on it.
 pub fn board(
     tx: &Transaction<'_>,
     game: &str,
     ember_id: Option<&EmberId>,
     developers: &[String],
     now: u64,
+    most: usize,
 ) -> Result<Board> {
-    let mut statement = tx.prepare(
-        "SELECT r.rating, r.deviation, r.volatility, r.played_at, r.band, c.name, c.country,
-                COALESCE(d.ember_id = ?1, 0), r.discord_user_id
-         FROM skill_ratings r
-         JOIN ranking_choices c ON c.game = r.game AND c.discord_user_id = r.discord_user_id
-         JOIN discord_accounts d ON d.user_id = r.discord_user_id
-         WHERE r.game = ?2 AND c.ranked AND c.name IS NOT NULL",
-    )?;
-    let mut rows = statement.query(params![ember_id.map(EmberId::as_str), game])?;
-    let mut listed = Vec::new();
-    while let Some(row) = rows.next()? {
-        let rating = Rating {
-            rating: row.get(0)?,
-            deviation: row.get(1)?,
-            volatility: row.get(2)?,
-        };
-        let played_at: u64 = row.get(3)?;
-        // Placing, or faint: not played lately. It comes back after a few games.
-        let developer = developers.contains(&row.get::<_, String>(8)?);
-        if developer || aged(rating, played_at, now).deviation > SETTLED_DEVIATION {
-            continue;
-        }
-        let entry = BoardEntry {
-            band: shown_band(row.get(4)?, rating.rating),
-            listing: Listing {
-                name: row.get(5)?,
-                country: row.get(6)?,
-            },
-            own: row.get(7)?,
-        };
-        listed.push((played_at, entry));
-    }
+    let mut listed: Vec<(u64, BoardEntry)> = listed(tx, game, developers, now)?
+        .into_iter()
+        .filter_map(|player| {
+            let class = player.class?;
+            let entry = BoardEntry {
+                band: class.band,
+                own: ember_id.is_some_and(|own| own.as_str() == player.ember_id),
+                listing: player.listing,
+            };
+            Some((class.played_at, entry))
+        })
+        .collect();
     listed.sort_by(|(one_at, one), (other_at, other)| {
         other
             .band
@@ -224,48 +275,37 @@ pub fn board(
             .then(other_at.cmp(one_at))
             .then_with(|| one.listing.name.cmp(&other.listing.name))
     });
-    let players = listed
-        .into_iter()
-        .take(MAX_BOARD)
-        .map(|(_, entry)| entry)
-        .collect();
+    // Lower classes come last, so a cap leaves them off. The caller's own
+    // entry stays in place of the last one: it is no higher than that one,
+    // so the board is still in class order.
+    let own = listed.iter().position(|(_, entry)| entry.own);
+    let mut players: Vec<BoardEntry> = Vec::with_capacity(listed.len().min(most));
+    for (index, (_, entry)) in listed.into_iter().enumerate() {
+        if index < most {
+            players.push(entry);
+        } else if Some(index) == own {
+            if let Some(last) = players.last_mut() {
+                *last = entry;
+            }
+            break;
+        }
+    }
     Ok(Board { players })
 }
 
 /// The class the public board shows today for every player on it, by Ember
-/// ID: the same players and classes as `board` (taking part, listed,
-/// settled, not a developer), without its cap. Read only, so a page anyone
-/// can open never moves a stored class. The archive's games carry these
-/// (`archive::classes`): USF4's classes, as the archive holds USF4's games.
+/// ID: the same players and classes as `board`, without its cap. The
+/// archive's games carry these (`archive::classes`): USF4's classes, as the
+/// archive holds USF4's games.
 pub fn public_classes(
     tx: &Transaction<'_>,
     developers: &[String],
     now: u64,
 ) -> Result<std::collections::HashMap<String, u8>> {
-    let mut classes = std::collections::HashMap::new();
-    let mut statement = tx.prepare(
-        "SELECT r.rating, r.deviation, r.volatility, r.played_at, r.band, d.ember_id, r.discord_user_id
-         FROM skill_ratings r
-         JOIN ranking_choices c ON c.game = r.game AND c.discord_user_id = r.discord_user_id
-         JOIN discord_accounts d ON d.user_id = r.discord_user_id
-         WHERE r.game = ?1 AND c.ranked AND c.name IS NOT NULL",
-    )?;
-    let mut rows = statement.query([DEFAULT_GAME])?;
-    while let Some(row) = rows.next()? {
-        let rating = Rating {
-            rating: row.get(0)?,
-            deviation: row.get(1)?,
-            volatility: row.get(2)?,
-        };
-        let played_at: u64 = row.get(3)?;
-        if developers.contains(&row.get::<_, String>(6)?)
-            || aged(rating, played_at, now).deviation > SETTLED_DEVIATION
-        {
-            continue;
-        }
-        classes.insert(row.get(5)?, shown_band(row.get(4)?, rating.rating));
-    }
-    Ok(classes)
+    Ok(listed(tx, DEFAULT_GAME, developers, now)?
+        .into_iter()
+        .filter_map(|player| Some((player.ember_id, player.class?.band)))
+        .collect())
 }
 
 fn refuse(reason: &'static str, code: ErrorCode, message: &'static str) -> ApiFailure {

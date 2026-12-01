@@ -4,7 +4,7 @@ include("${CMAKE_SOURCE_DIR}/cmake/sf4e_version.cmake")
 
 project (
     sf4e
-    VERSION 1.6.1
+    VERSION 1.7.1
     DESCRIPTION "SF4 Ember Netplay: private rollback rooms and an in-game overlay for Ultra Street Fighter IV."
     HOMEPAGE_URL "https://github.com/Confetti3/SF4-Ember-Netplay"
 )
@@ -20,9 +20,10 @@ option(SF4E_CORE_TESTS_ONLY "Build game-independent migration tests without Wind
 add_library(sf4e_product STATIC)
 sf4e_add_product_identity(sf4e_product)
 add_library(sf4e_netplay_core STATIC "src/netplay/SessionController.cxx" "src/netplay/MatchResultOutbox.cxx")
-# SF4's roster, stages and custom content (the room host's selection sources), and the
-# selection art its update packages may add (SelectionAssetPath.hxx).
-add_library(sf4e_selection STATIC ${SF4E_ROOMHOST_selection} "src/common/Sf4SelectionAssetPath.cxx")
+# SF4's roster, stages and custom content (the room host's selection sources), the
+# selection art its update packages may add (SelectionAssetPath.hxx) and its music
+# (MusicCatalog.hxx: the stages' and fighters' banks).
+add_library(sf4e_selection STATIC ${SF4E_ROOMHOST_selection} "src/common/Sf4SelectionAssetPath.cxx" "src/common/Sf4MusicCatalog.cxx")
 target_compile_features(sf4e_selection PUBLIC cxx_std_11)
 # SF4's game catalog (src/common/GameCatalog.hxx): the roster and pick rules
 # the shared code checks picks by. Like sf4e_product, the executables link it
@@ -31,6 +32,8 @@ add_library(sf4e_catalog STATIC ${SF4E_ROOMHOST_catalog})
 target_compile_features(sf4e_catalog PUBLIC cxx_std_11)
 target_link_libraries(sf4e_catalog PRIVATE sf4e_selection)
 target_compile_features(sf4e_netplay_core PUBLIC cxx_std_11)
+# PlayerPreferences checks its music choices against the music catalog, which reads the stage and fighter lists.
+target_link_libraries(sf4e_netplay_core PUBLIC sf4e_selection)
 # Durable create-only and replacing file writes (platform/DurableFile.hxx), for
 # replays, settings and the updater's journal. Its bounded reader is header only.
 if(WIN32)
@@ -87,7 +90,7 @@ find_package(SDL3 CONFIG REQUIRED)
 
 add_library(sf4e_room_model STATIC ${SF4E_ROOMHOST_room_model})
 target_compile_features(sf4e_room_model PUBLIC cxx_std_14)
-target_link_libraries(sf4e_room_model PUBLIC nlohmann_json::nlohmann_json "bcrypt")
+target_link_libraries(sf4e_room_model PUBLIC nlohmann_json::nlohmann_json sf4e_selection "bcrypt")
 # The game's Steam client through steam_api.dll (profile overlay, remote storage).
 add_library(sf4e_steam STATIC "src/sf4e/sf4e__Steam.cxx")
 target_compile_features(sf4e_steam PUBLIC cxx_std_11)
@@ -121,7 +124,7 @@ add_library(sf4e_settings STATIC "src/netplay/JsonFileStore.cxx" "src/netplay/Se
     "src/netplay/SavedRead.cxx" "src/netplay/SettingsWriter.cxx" "src/platform/UiPreferencesStore.cxx"
     "src/platform/GameDisplaySettings.cxx")
 target_compile_features(sf4e_settings PUBLIC cxx_std_17)
-target_link_libraries(sf4e_settings PUBLIC nlohmann_json::nlohmann_json sf4e_localization PRIVATE sf4e_durable_file "shell32" "ole32")
+target_link_libraries(sf4e_settings PUBLIC nlohmann_json::nlohmann_json sf4e_localization sf4e_selection PRIVATE sf4e_durable_file "shell32" "ole32")
 
 # Ember's shell with SF4's screens beside it. SF4's pick labels and pictures
 # (Sf4SelectionLabels.cxx, Sf4SelectionArt.cxx) are the game's, defined once
@@ -133,12 +136,12 @@ add_library(sf4e_ui STATIC
     src/ui/ApplicationShell.cxx src/ui/PlayerCard.cxx src/ui/CardModel.cxx src/ui/CardParts.cxx src/ui/CardSets.cxx src/ui/FightersTab.cxx src/ui/AwardsWall.cxx src/ui/PlayerPage.cxx src/ui/PlayerPage__Panel.cxx src/ui/PlayerPage__Draw.cxx src/ui/PlayerOpening.cxx src/ui/FindPlayer.cxx src/ui/PostMatchFriend.cxx src/ui/PostMatchRows.cxx src/ui/ProfilePanel.cxx src/ui/ControllersScreen.cxx src/ui/ReplaysPanel.cxx src/ui/ArchiveTab.cxx src/ui/RoomPanel.cxx src/ui/RoomPanelArcade.cxx src/ui/RoomPanelTables.cxx src/ui/RoomTableCards.cxx src/ui/RoomPanelColumn.cxx src/ui/RoomActions.cxx src/ui/RoomControls.cxx
     src/ui/Theme.cxx src/ui/MatchHud.cxx src/ui/SelectionArt.cxx src/ui/Sf4SelectionArt.cxx src/ui/SelectionArtD3D9.cxx src/ui/FighterSelector.cxx src/ui/AppearanceGallery.cxx src/ui/Sf4SelectionLabels.cxx
     src/ui/Win32Input.cxx src/ui/Win32InputBridge.cxx
-    src/ui/GameMenu.cxx src/ui/MenuDialogs.cxx src/ui/ChatTranscript.cxx src/ui/ChatFilter.cxx src/ui/ChatPanel.cxx
+    src/ui/GameMenu.cxx src/ui/MenuDialogs.cxx src/ui/ChatTranscript.cxx src/ui/ChatFilter.cxx src/ui/ChatPanel.cxx src/ui/ChatOutbox.cxx src/ui/ChatDraftField.cxx src/ui/FightChatFeed.cxx src/ui/FightChatBox.cxx src/ui/ApplicationShell__FightChat.cxx
     src/ui/ControllerNavigation.cxx src/ui/backends/imgui_impl_win32.cpp
     src/ui/TrainingPanel.cxx src/ui/TrainingPanelSf4.cxx src/ui/TrainingRemote.cxx src/third_party/qrcodegen/qrcodegen.cpp src/ui/TrainingMeter.cxx src/ui/FrameMeterWindow.cxx src/ui/HitboxOverlay.cxx src/ui/TrainingData.cxx src/ui/TrainingShortcuts.cxx src/ui/IdentityPanel.cxx src/ui/IdentityPanel__Watch.cxx src/ui/IdentityConnect.cxx src/ui/IdentitySignIn.cxx src/ui/IdentityMatches.cxx src/ui/IdentityDesk.cxx src/ui/PublicRoomsPanel.cxx src/ui/PublicRoomsCards.cxx src/ui/PublicRoomsSetup.cxx src/ui/RankingsPanel.cxx src/ui/RankingsCards.cxx src/ui/MatchAnnouncements.cxx
-    src/ui/OverlayLayers.cxx src/ui/PassiveHint.cxx src/ui/CameraPanel.cxx src/ui/ReplayPlaybackHud.cxx src/ui/TrainingInRoom.cxx src/ui/ApplicationShell__Screens.cxx
+    src/ui/OverlayLayers.cxx src/ui/PassiveHint.cxx src/ui/CameraPanel.cxx src/ui/MusicPanel.cxx src/ui/ReplayPlaybackHud.cxx src/ui/TrainingInRoom.cxx src/ui/ApplicationShell__Screens.cxx
     src/ui/ProblemReportPanel.cxx src/ui/PadSetupScreen.cxx src/ui/ApplicationShell__PadSetup.cxx src/ui/ButtonLayoutScreen.cxx src/ui/ApplicationShell__ButtonLayout.cxx src/ui/ApplicationShell__Create.cxx src/ui/ApplicationShell__PostMatch.cxx src/ui/ApplicationShell__Training.cxx src/ui/ApplicationShell__Links.cxx src/ui/ApplicationShell__StreamHost.cxx src/ui/RoomCards.cxx src/ui/ApplicationShell__Updates.cxx src/ui/UpdatePrompt.cxx src/ui/CountryFlag.cxx src/ui/CountryPicker.cxx src/ui/NameMarks.cxx
-    src/ui/LevelMark.cxx src/ui/RoomPoints.cxx src/ui/FriendsPanel.cxx src/ui/FriendsBoard.cxx
+    src/ui/LevelMark.cxx src/ui/RoomPoints.cxx src/ui/FriendsPanel.cxx src/ui/FriendsBoard.cxx src/ui/RankingsDetail.cxx src/ui/RankingsBoard.cxx src/ui/ModerationGate.cxx src/ui/ModerationNotice.cxx src/ui/ApplicationShell__Report.cxx
     src/ui/V2.cxx src/ui/LineIcons.cxx src/ui/GameMenuDraw.cxx src/ui/MenuWalk.cxx src/ui/WatchedPicture.cxx src/ui/ApplicationShell__Settings.cxx src/ui/ApplicationShell__ShellScreens.cxx src/ui/ApplicationShell__Values.cxx src/ui/ApplicationShell__Accessibility.cxx src/ui/ApplicationShell__Toasts.cxx src/ui/ApplicationShell__FirstRun.cxx src/ui/ApplicationShell__Awards.cxx src/ui/CardEditRows.cxx src/platform/Speech.cxx)
 install(DIRECTORY "assets/brand" DESTINATION "assets" FILES_MATCHING PATTERN "*.png")
 install(DIRECTORY "assets/input" DESTINATION "assets" FILES_MATCHING PATTERN "*.png" PATTERN "*.txt")
@@ -156,7 +159,6 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/sf4e_speech_relay.cmake")
 # into generated/; the UI is what includes them.
 target_include_directories(sf4e_ui PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_link_libraries(sf4e_ui PUBLIC imgui::imgui sf4e_game_lettering sf4e_selection sf4e_room_model sf4e_localization sf4e_settings PRIVATE ZLIB::ZLIB spdlog::spdlog "windowscodecs" "ole32" "d3d9" "winmm")
-target_compile_definitions(sf4e_ui PRIVATE SF4E_BUILD_VERSION="${PROJECT_VERSION}")
 
 add_library(Dimps STATIC
     "src/Dimps/Dimps__Selection.cxx"
@@ -222,6 +224,7 @@ add_library(sf4e_common STATIC
 target_link_libraries(sf4e_common PUBLIC "iphlpapi" "ws2_32" "winhttp")
 include("${CMAKE_SOURCE_DIR}/cmake/sf4e_replays.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/sf4e_video.cmake")
+include("${CMAKE_SOURCE_DIR}/cmake/sf4e_menu_backdrop.cmake")
 
 add_library(sf4e STATIC
     "src/common/SdlPadSource.cxx"
@@ -271,6 +274,8 @@ add_library(sf4e STATIC
     "src/training/RemoteHud.cxx"
     "src/training/TrainingCapture.cxx"
     "src/sf4e/sf4e__OverlayPrefs.hxx"
+    "src/sf4e/sf4e__OverlayMatchStrip.cxx"
+    "src/sf4e/sf4e__OverlayKeys.cxx"
     "src/sf4e/sf4e__OverlayPrefs.cxx"
     "src/sf4e/sf4e__OverlayRandomFighter.hxx"
     "src/sf4e/sf4e__OverlayRandomFighter.cxx"
@@ -282,10 +287,22 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__BackgroundPlay.cxx"
     "src/sf4e/sf4e__ExportSound.hxx"
     "src/sf4e/sf4e__ExportSound.cxx"
+    "src/sf4e/sf4e__UltraMusic.hxx"
+    "src/sf4e/sf4e__UltraMusic.cxx"
     "src/sf4e/sf4e__MenuMusic.hxx"
+    "src/sf4e/sf4e__Music.hxx"
+    "src/sf4e/sf4e__Music.cxx"
+    "src/sf4e/sf4e__MusicVoice.hxx"
+    "src/sf4e/sf4e__MusicVoice.cxx"
+    "src/common/Mp3.hxx"
+    "src/common/Mp3.cxx"
+    "src/common/MusicFolder.hxx"
+    "src/common/MusicFolder.cxx"
     "src/sf4e/sf4e__GameThemes.hxx"
     "src/sf4e/sf4e__GameThemes.cxx"
     "src/sf4e/sf4e__MenuMusic.cxx"
+    "src/sf4e/sf4e__MenuBackdrop.hxx"
+    "src/sf4e/sf4e__MenuBackdrop.cxx"
     "src/sf4e/sf4e__Borderless.hxx"
     "src/sf4e/sf4e__Borderless.cxx"
     "src/sf4e/sf4e__StartupLog.hxx"
@@ -298,10 +315,14 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__InputLag.cxx"
     "src/sf4e/sf4e__Platform.hxx"
     "src/sf4e/sf4e__Platform.cxx"
+    "src/sf4e/sf4e__RenderStream.hxx"
+    "src/sf4e/sf4e__RenderStream.cxx"
     "src/sf4e/sf4e__ReplayStore.hxx"
     "src/sf4e/sf4e__ReplayStore.cxx"
     "src/sf4e/sf4e__ReplayPlayback.hxx"
     "src/sf4e/sf4e__ReplayPlayback.cxx"
+    "src/sf4e/sf4e__ReplayTakeover.cxx"
+    "src/sf4e/sf4e__BattleFighters.cxx"
     "src/sf4e/sf4e__CrashDiagnostics.hxx"
     "src/sf4e/sf4e__CrashDiagnostics.cxx"
     "src/sf4e/sf4e__UserApp.hxx"
@@ -321,10 +342,10 @@ endif()
 # The in-game self-test (docs/development/IN_GAME_SELFTEST.md). Without it
 # selftest::Running is false and nothing of the test is built.
 if(SF4E_SELFTEST)
-    target_sources(sf4e PRIVATE "src/sf4e/sf4e__SelfTest.cxx" "src/sf4e/sf4e__SelfTest__Training.cxx" "src/sf4e/sf4e__SelfTest__Room.cxx" "src/sf4e/sf4e__SelfTest__RoomLayout.cxx" "src/sf4e/sf4e__SelfTest__Replay.cxx" "src/sf4e/sf4e__SelfTest__Export.cxx" "src/sf4e/sf4e__SelfTest__Online.cxx" "src/sf4e/sf4e__SelfTest__Tournament.cxx" "src/sf4e/sf4e__SelfTest__Menu.cxx" "src/sf4e/sf4e__SelfTest__ComboCheck.cxx")
+    target_sources(sf4e PRIVATE "src/sf4e/sf4e__SelfTest.cxx" "src/sf4e/sf4e__SelfTest__Training.cxx" "src/sf4e/sf4e__SelfTest__Room.cxx" "src/sf4e/sf4e__SelfTest__RoomChat.cxx" "src/sf4e/sf4e__SelfTest__RoomLayout.cxx" "src/sf4e/sf4e__SelfTest__Replay.cxx" "src/sf4e/sf4e__SelfTest__Export.cxx" "src/sf4e/sf4e__SelfTest__Online.cxx" "src/sf4e/sf4e__SelfTest__Tournament.cxx" "src/sf4e/sf4e__SelfTest__Menu.cxx" "src/sf4e/sf4e__SelfTest__ComboCheck.cxx" "src/sf4e/sf4e__SelfTest__Takeover.cxx" "src/sf4e/sf4e__SelfTest__Steam.cxx")
     target_compile_definitions(sf4e PRIVATE SF4E_SELFTEST=1)
 endif()
-target_link_libraries(sf4e PRIVATE sf4e_steam sf4e_custom_content_files sf4e_game_themes sf4e_game_theme_guard sf4e_hud_bundle_check sf4e_hud_layout sf4e_replay_files sf4e_video_capture sf4e_netplay_core sf4e_helper_platform sf4e_settings sf4e_ui sf4e_localization)
+target_link_libraries(sf4e PRIVATE sf4e_steam sf4e_custom_content_files sf4e_game_themes sf4e_game_theme_guard sf4e_hud_bundle_check sf4e_hud_layout sf4e_replay_files sf4e_video_capture sf4e_netplay_core sf4e_helper_platform sf4e_settings sf4e_ui sf4e_localization sf4e_menu_backdrop_rules)
 target_link_libraries(
     sf4e
     PRIVATE ${LIB_DETOURS} Session sf4e_common "Kernel32" "ws2_32" "Mswsock" "AdvApi32" "Shlwapi" "pathcch" "shell32" "Bcrypt" "Xinput9_1_0" "iphlpapi" "Dbghelp" "Winmm"
@@ -374,9 +395,14 @@ target_compile_features(sf4e-room-host PRIVATE cxx_std_17)
 target_link_libraries(sf4e-room-host PRIVATE sf4e_iroh_room sf4e_product sf4e_catalog)
 
 
-add_library(sf4e_app_services STATIC src/platform/ApplicationServices.cxx src/platform/ReplayPicker.cxx src/platform/UpdatePolicy.cxx src/platform/ReportWorkflow.cxx src/platform/ReportHistory.cxx src/launcher/update/github_release_client.cxx src/launcher/update/github_release_validation.cxx src/launcher/update/github_release_download.cxx)
+add_library(sf4e_app_services STATIC src/platform/ApplicationServices.cxx src/platform/FilePicker.cxx src/platform/UpdatePolicy.cxx src/platform/ReportWorkflow.cxx src/platform/ReportHistory.cxx src/launcher/update/github_release_client.cxx src/launcher/update/github_release_validation.cxx src/launcher/update/github_release_download.cxx)
 target_compile_features(sf4e_app_services PUBLIC cxx_std_17)
-target_compile_definitions(sf4e_app_services PRIVATE SF4E_APP_VERSION="${PROJECT_VERSION}")
+# The version is a define on the four files that read it, never on a whole
+# target: a version bump then recompiles those files, not every file of the
+# targets, and the compiler cache keeps serving the rest.
+set_property(SOURCE src/platform/ApplicationServices.cxx src/platform/ReportWorkflow.cxx
+    src/launcher/update/github_release_client.cxx src/launcher/launcher.cxx
+    APPEND PROPERTY COMPILE_DEFINITIONS "SF4E_APP_VERSION=\"${PROJECT_VERSION}\"")
 target_link_libraries(sf4e_app_services PUBLIC sf4e_settings sf4e_localization sf4e_problem_report PRIVATE sf4e_common sf4e_selection sf4e_package_installer sf4e_durable_file spdlog::spdlog nlohmann_json::nlohmann_json WIL::WIL pathcch shell32 shlwapi bcrypt ole32)
 target_link_libraries(sf4e PRIVATE sf4e_app_services)
 
@@ -412,7 +438,8 @@ target_compile_features(sf4e_recovery PUBLIC cxx_std_17)
 target_link_libraries(sf4e_recovery PUBLIC sf4e_ui sf4e_app_services sf4e_localization PRIVATE sf4e_settings d3d9 ole32 shell32 dinput8 dxguid)
 add_executable(Launcher WIN32 src/launcher/launcher.cxx src/launcher/Sf4Launch.cxx src/launcher/netplay/netplay_persist.cxx src/launcher/GameLocator.cxx src/launcher/StreamHostFiles.cxx)
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/sf4e_stream_host.cmake")
-target_link_libraries(Launcher PRIVATE sf4e_product sf4e_catalog sf4e_helper_platform sf4e_settings sf4e_recovery sf4e_localization sf4e_replay_files sf4e_video_encoder)
+# SF4's launch steps (Sf4Launch.cxx) serve the menu backdrop's movie frames beside the game.
+target_link_libraries(Launcher PRIVATE sf4e_product sf4e_catalog sf4e_helper_platform sf4e_settings sf4e_recovery sf4e_localization sf4e_replay_files sf4e_video_encoder sf4e_movie_frame_service)
 # As the video export's encoder (platform/VideoLink.hxx) it holds a second of 4K frames: 4 GB of addresses instead of 2.
 target_link_options(Launcher PRIVATE "/LARGEADDRESSAWARE")
 set(_SF4E_LAUNCHER_EXE_TARGET Launcher)
@@ -442,7 +469,7 @@ target_link_libraries(Sidecar PRIVATE ${LIB_DETOURS} Dimps sf4e sf4e_product sf4
 sf4e_configure_windows_version(Sidecar "${SF4E_PRODUCT_NAME} Sidecar" "Sidecar.dll" "VFT_DLL")
 sf4e_embed_manifest(Sidecar "${SF4E_PRODUCT_SIDECAR_MANIFEST}")
 
-target_compile_definitions(Launcher PRIVATE -D_UNICODE -DUNICODE "SF4E_APP_VERSION=\"${PROJECT_VERSION}\"")
+target_compile_definitions(Launcher PRIVATE -D_UNICODE -DUNICODE)
 set_target_properties(Launcher PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 sf4e_configure_windows_version(Launcher "${SF4E_PRODUCT_NAME}" "Launcher.exe" "VFT_APP")
 sf4e_embed_manifest(Launcher "${SF4E_PRODUCT_LAUNCHER_MANIFEST}")
@@ -481,10 +508,18 @@ install(
   TARGETS Launcher Sidecar Updater
   RUNTIME DESTINATION "."
 )
-install(FILES "src/ui/fonts/OFL.txt" DESTINATION "notices" RENAME "Inter-OFL.txt")
-install(FILES "src/ui/fonts/NotoSansCJK-OFL.txt" DESTINATION "notices")
-install(FILES "src/ui/backends/LICENSE.txt" DESTINATION "notices" RENAME "Dear-ImGui-MIT.txt")
-install(FILES "assets/flags/LICENSE" DESTINATION "notices" RENAME "flag-icons-MIT.txt")
+# The licence notices, as source file|name in notices; the install step and the build folder both take them from here.
+set(SF4E_NOTICES
+    "src/ui/fonts/OFL.txt|Inter-OFL.txt"
+    "src/ui/fonts/NotoSansCJK-OFL.txt|NotoSansCJK-OFL.txt"
+    "src/ui/backends/LICENSE.txt|Dear-ImGui-MIT.txt"
+    "assets/flags/LICENSE|flag-icons-MIT.txt")
+foreach(notice IN LISTS SF4E_NOTICES)
+    string(REPLACE "|" ";" notice_parts "${notice}")
+    list(GET notice_parts 0 notice_source)
+    list(GET notice_parts 1 notice_name)
+    install(FILES "${notice_source}" DESTINATION "notices" RENAME "${notice_name}")
+endforeach()
 # Preserved photographs are masking inputs; the runtime draws their cutouts.
 install(DIRECTORY "assets/selection" DESTINATION "assets" COMPONENT SelectionReferences OPTIONAL
     FILES_MATCHING PATTERN "*.png" PATTERN "*.jpg" PATTERN "*.json" PATTERN "*.md"
@@ -509,13 +544,16 @@ add_dependencies(Sidecar SelectionAssets)
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/sf4e_frame_data.cmake")
 add_custom_command(TARGET Sidecar POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Sidecar>/notices"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/fonts/OFL.txt"
-        "$<TARGET_FILE_DIR:Sidecar>/notices/Inter-OFL.txt"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/fonts/NotoSansCJK-OFL.txt"
-        "$<TARGET_FILE_DIR:Sidecar>/notices/NotoSansCJK-OFL.txt"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/assets/flags/LICENSE"
-        "$<TARGET_FILE_DIR:Sidecar>/notices/flag-icons-MIT.txt"
     VERBATIM)
+foreach(notice IN LISTS SF4E_NOTICES)
+    string(REPLACE "|" ";" notice_parts "${notice}")
+    list(GET notice_parts 0 notice_source)
+    list(GET notice_parts 1 notice_name)
+    add_custom_command(TARGET Sidecar POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/${notice_source}"
+            "$<TARGET_FILE_DIR:Sidecar>/notices/${notice_name}"
+        VERBATIM)
+endforeach()
 
 set(SF4E_RUNTIME_DLLS
   spdlog.dll
@@ -523,6 +561,15 @@ set(SF4E_RUNTIME_DLLS
   GGPO.dll
   zlib1.dll
 )
+# vcpkg's applocal step puts these beside Sidecar on a Windows host. The cross build (cmake/cross,
+# docs/release/LAPTOP_BUILD.md) has no such step, so it copies them there from the installed packages itself.
+if(NOT CMAKE_HOST_WIN32 AND VCPKG_INSTALLED_DIR AND VCPKG_TARGET_TRIPLET)
+  foreach(_dll IN LISTS SF4E_RUNTIME_DLLS)
+    add_custom_command(TARGET Sidecar POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/${_dll}" "$<TARGET_FILE_DIR:Sidecar>/${_dll}"
+      VERBATIM)
+  endforeach()
+endif()
 foreach(_dll IN LISTS SF4E_RUNTIME_DLLS)
   install(
     FILES "$<TARGET_FILE_DIR:Sidecar>/${_dll}"

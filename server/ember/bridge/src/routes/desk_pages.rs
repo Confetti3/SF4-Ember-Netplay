@@ -1,7 +1,11 @@
 //! The web desk's page (docs/design/TOURNAMENT_DESK.md, 4a), built into the
 //! bridge: one HTML page, its style and script, the emblem and the Inter
 //! fonts (`desk/`, OFL in `desk/OFL.txt`). The script talks only to this
-//! bridge's `/web` and organizer routes, so the policy allows nothing else.
+//! bridge's `/web`, organizer and moderation routes, so the policy allows
+//! nothing else; the moderator panel (`desk/moderation.js`) shows only to
+//! someone the moderation routes answer.
+//! `/mod` is the moderators' own door to that panel, linked from nowhere and
+//! kept out of search engines: the same page, signed in with Discord.
 //! `/t/{id}` is an event's public page, the phone viewer players open from
 //! the Discord post: the same files, with its title and start in the page
 //! itself for Discord's link preview.
@@ -15,7 +19,7 @@ use rusqlite::OptionalExtension;
 use crate::{AppState, error::Result, util::html};
 
 /// Each file the desk serves: its name under `/desk/`, type and bytes.
-const FILES: [(&str, &str, &[u8]); 7] = [
+const FILES: [(&str, &str, &[u8]); 9] = [
     (
         "desk.css",
         "text/css; charset=utf-8",
@@ -30,6 +34,16 @@ const FILES: [(&str, &str, &[u8]); 7] = [
         "sets.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../../desk/sets.js"),
+    ),
+    (
+        "moderation.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../../desk/moderation.js"),
+    ),
+    (
+        "moderation-people.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../../desk/moderation-people.js"),
     ),
     (
         "public.js",
@@ -63,6 +77,16 @@ pub async fn page() -> Response {
         "text/html; charset=utf-8",
         include_bytes!("../../desk/index.html"),
     )
+}
+
+/// `GET /mod`: the page, which opens on the moderator panel; never indexed.
+pub async fn moderation() -> Response {
+    let mut response = page().await;
+    response.headers_mut().insert(
+        header::HeaderName::from_static("x-robots-tag"),
+        HeaderValue::from_static("noindex, nofollow"),
+    );
+    response
 }
 
 /// `GET /t/{id}`: the public page of an event its organizer made public,

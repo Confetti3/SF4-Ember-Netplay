@@ -1,5 +1,6 @@
 //! The room supervisor's loopback API (docs/design/PUBLIC_ROOMS.md,
-//! "Supervisor API"): create a room, list the rooms it hosts, delete one.
+//! "Supervisor API"): create a room, list the rooms it hosts, delete one,
+//! tell one's host who is silenced.
 //! Every call carries the shared secret as a bearer token.
 use std::time::Duration;
 
@@ -77,6 +78,12 @@ pub struct Create<'a> {
 
 fn is_default_game(game: &&str) -> bool {
     rooms::is_default_game(game)
+}
+
+/// The body of `PUT /rooms/{room_id}/silenced`.
+#[derive(Serialize)]
+struct Silence<'a> {
+    accounts: &'a [String],
 }
 
 #[derive(Deserialize)]
@@ -197,6 +204,29 @@ impl<'a> Supervisor<'a> {
             .await
             .ok_or(Failure::Unavailable)?;
         serde_json::from_slice(&bytes).map_err(|_| Failure::Unavailable)
+    }
+
+    /// Tells a room's host which accounts it takes no chat from, in place
+    /// of the set before. A supervisor that no longer has the room, or is
+    /// from before it could be told, has nobody to tell: only one that did
+    /// not answer is worth asking again.
+    pub async fn silence(&self, room_id: &str, accounts: &[String]) -> Result<(), Failure> {
+        let body = serde_json::to_vec(&Silence { accounts }).map_err(|_| Failure::Unavailable)?;
+        let response = self
+            .client()?
+            .put(format!("{}/rooms/{room_id}/silenced", self.base))
+            .bearer_auth(self.secret)
+            .header("content-type", "application/json")
+            .body(body)
+            .send()
+            .await
+            .map_err(|_| Failure::Unavailable)?;
+        let status = response.status();
+        if status.is_success() || status == reqwest::StatusCode::NOT_FOUND {
+            Ok(())
+        } else {
+            Err(Failure::Unavailable)
+        }
     }
 
     /// Best effort: a room that outlives this call closes on its own when

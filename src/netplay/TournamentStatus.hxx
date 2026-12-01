@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "Moderation.hxx"
 #include "SessionController.hxx"
 #include "TournamentPlay.hxx"
 #include "WatchPlay.hxx"
@@ -61,7 +62,11 @@ struct Command {
 	// SavePack: the set matchId's pack from its bridge, into the archive's packs folder.
 	enum class Op : std::uint8_t {
 		None, Refresh, Play, Stop, RoomList, RoomCreate, RoomTicket, Watch,
-		RankingStanding, RankingChoose, RankingBoard, SavePack, LevelsMe,
+		RankingStanding, RankingChoose, RankingBoard, PointsBoard, RankingRating, SavePack, LevelsMe,
+		// The public rooms panel's moderation requests (netplay/Moderation.hxx).
+		ModerationStanding, ConductAccept, WarningAcknowledge,
+		// A report of another member of the public room this PC is in (netplay/PlayerReports.hxx).
+		PlayerReport,
 	} op = Op::None;
 	std::string bridgeId, matchId;
 	// RoomCreate names and sizes the new room; RoomTicket names the room to join.
@@ -74,6 +79,14 @@ struct Command {
 	// country code the board lists (no listing when the name is empty).
 	bool ranked = false;
 	std::string listingName, listingCountry;
+	// PointsBoard: whose points board to read; -1 for the account board.
+	int fighter = -1;
+	// WarningAcknowledge: the case the player read.
+	std::uint64_t caseId = 0;
+	// PlayerReport: the room is roomId, the member is named by the card token
+	// their ticket carried, and why.
+	std::string card;
+	moderation::ReportReason reason = moderation::ReportReason::Other;
 	// The interface's identity for a public room or ranking choice request,
 	// increasing, chosen by its panel. The runtime carries it to the request's
 	// answer, and a newer one supersedes a create, ticket or choice in flight.
@@ -82,10 +95,10 @@ struct Command {
 	bool Valid() const {
 		return bridgeId.size() <= MaxField && matchId.size() <= MaxField && roomId.size() <= MaxField &&
 			roomName.size() <= 64 && capacity >= 0 && capacity <= 16 && listingName.size() <= 32 &&
-			listingCountry.size() <= 2;
+			listingCountry.size() <= 2 && card.size() <= MaxField;
 	}
 	std::size_t Bytes() const {
-		return bridgeId.size() + matchId.size() + roomName.size() + roomId.size() + listingName.size() + listingCountry.size();
+		return bridgeId.size() + matchId.size() + roomName.size() + roomId.size() + listingName.size() + listingCountry.size() + card.size();
 	}
 };
 

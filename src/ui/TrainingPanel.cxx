@@ -1,5 +1,6 @@
 #include <optional>
 #include "TrainingPanel.hxx"
+#include "MusicPanel.hxx"
 #include "V2.hxx"
 #include "Theme.hxx"
 #include "GameMenu.hxx"
@@ -42,8 +43,9 @@ std::string Buttons(unsigned bits) {
 struct Lab {
     std::filesystem::path directory;
     bool loaded=false, failed=false;
-    // What the last command did, and when, so the HUD can let it fade.
-    std::string notice; double noticeAt=0;
+    // What the last command did, and when, so the HUD can let it fade. The
+    // clock is read wherever the notice is (UiClock: a device reset restarts ImGui's).
+    std::string notice; double noticeAt=0; UiClock clock;
     // What the dummy does by itself, and the keys that reset and save the
     // position as offsets from F1 (-1 unbound): the player's, kept in training.json.
     training::DummyPlan plan;
@@ -55,6 +57,8 @@ struct Lab {
     // The pad's Back: a tap resets, a hold saves (TrainingPad.hxx). Off leaves
     // Back to the game, for a plink on a button that also sends Back.
     bool padBack=true;
+    // Whether the game's music hook is on (ultra_music::Available); off greys Ultra music.
+    bool ultraMusicAvailable=true;
     // The save or reset sent last, told only once the game says it was done.
     std::uint64_t position=0,positionGeneration=0; bool positionSave=false;
 } lab;
@@ -71,6 +75,7 @@ bool PageOffered(const std::string& id) {
     if(id=="dummy") return features.dummySettings&&ExtraPage(id);
     if(id=="combo-check") return features.comboCheck&&ExtraPage(id);
     if(id=="remote") return features.remote&&ExtraPage(id);
+    if(IsMusicScreen(id)) return features.music;
     return true;
 }
 // One sequence for every tracked command, so the panel's and the position
@@ -78,7 +83,7 @@ bool PageOffered(const std::string& id) {
 std::uint64_t nextRequest=1;
 enum { ResetKey, SaveKey };
 constexpr const wchar_t* PracticeFile=L"training.json";
-void Notice(std::string text,bool failed=false) { lab.notice=std::move(text); lab.failed=failed; lab.noticeAt=ImGui::GetTime(); }
+void Notice(std::string text,bool failed=false) { lab.notice=std::move(text); lab.failed=failed; lab.noticeAt=lab.clock.Update(ImGui::GetTime()); }
 nlohmann::json SlotsJson() {
     nlohmann::json list=nlohmann::json::array();
     for(const auto& slot:lab.slots) list.push_back({{"moves",slot.moves},{"on",slot.on},{"weight",slot.weight}});
@@ -261,6 +266,7 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
     else extra();
 }
 }
+void SetUltraMusicAvailable(bool available) { lab.ultraMusicAvailable=available; }
 void SetTrainingDirectory(std::wstring directory) { if(lab.directory.empty()) lab.directory=std::move(directory); }
 void ApplyTrainingPadEvent(const training::View& view,const TrainingSubmit& submit,input::TrainingControls& controls,const input::TrainingPadEvent& pad,bool called) {
     if(!view.available||pad.generation!=view.generation) return;
@@ -330,7 +336,7 @@ std::vector<TrainingKeyHint> TrainingPositionKeys() {
 }
 std::string TrainingNotice(bool& failed) {
     failed=lab.failed;
-    return ImGui::GetTime()-lab.noticeAt<3?lab.notice:std::string();
+    return lab.clock.Update(ImGui::GetTime())-lab.noticeAt<3?lab.notice:std::string();
 }
 // The recording library: slots saved by name beside training.json.
 std::vector<std::string> recordings; std::size_t recordingChoice=0;
@@ -383,8 +389,11 @@ bool LoadTrainingRecording(const training::View& v,const TrainingSubmit& submit,
 }
 void ServeTrainingRecordings(const training::View& v) { TakeExport(v); }
 // offerOverwrite: F7 on a recorded slot opened the recordings to ask about overwriting.
-namespace { GameMenu trainingMenu; bool showRecordings=false, offerOverwrite=false; }
+// showMusic: Music settings asked for the Music tab; openMusic: the overlay is still to open the controls for it.
+namespace { GameMenu trainingMenu; bool showRecordings=false, offerOverwrite=false, showMusic=false, openMusic=false; }
 MenuNavigation& TrainingNavigation() { return trainingMenu.navigation; }
+void AskTrainingMusic() { showMusic=openMusic=true; }
+bool TakeTrainingMusicOpen() { return std::exchange(openMusic,false); }
 bool OpenTrainingRecordings(input::TrainingControls& controls, const input::TrainingControls::Token& token) {
  if(!controls.Open(token)) return false;
  showRecordings=true;
@@ -413,8 +422,7 @@ void TrainingBackToRoomPress(const training::View& view,const TrainingSubmit& su
  Command command; command.action=Action::LeaveToRoom; command.generation=view.generation;
  if(!submit||!submit(command)) Notice(loc::T("training.command_rejected"),true);
 }
-void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,const TrainingRoomStatus& room) {
-    if(!view.available)return;
+bool BeginLabWindow(const std::string& title) {
     const auto* vp=ImGui::GetMainViewport();
     const ImVec2 size((std::min)(820*Scale(),vp->Size.x*.8f),(std::min)(600*Scale(),vp->Size.y*.8f));
     // Compact typography independently of global DPI when the viewport cannot
@@ -423,25 +431,30 @@ void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x+vp->Size.x*.5f,vp->Pos.y+vp->Size.y*.5f),ImGuiCond_Always,ImVec2(.5f,.5f));
     ImGui::SetNextWindowSize(size,ImGuiCond_Always);
     ImGui::PushStyleColor(ImGuiCol_WindowBg,ImGui::ColorConvertU32ToFloat4(v2::color::Alpha(v2::Colors().panel,.97f)));
-    ImGui::PushStyleColor(ImGuiCol_Border,ImVec4(1,.53f,.22f,.8f));
+    ImGui::PushStyleColor(ImGuiCol_Border,ImGui::ColorConvertU32ToFloat4(v2::color::Alpha(v2::Colors().accent,.8f)));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,4*unit);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(16*unit,12*unit));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,ImVec2(10*unit,6*unit));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(8*unit,6*unit));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,unit);
-    const auto trainingWindow=std::string(loc::T("training.controls"))+"###TrainingControls";
-    if(ImGui::Begin(trainingWindow.c_str(),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
-        ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoNavInputs)) {
-        ImGui::SetWindowFontScale(unit/Scale());
-        // Capture remains global even though presentation is only a flyout.
-        ImGui::SetNextFrameWantCaptureKeyboard(true);
-        ImGui::SetNextFrameWantCaptureMouse(true);
-        DrawTrainingPanel(view,submit,room);
-        ImGui::SetWindowFontScale(1);
-    }
+    if(!ImGui::Begin(title.c_str(),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
+        ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoNavInputs)) return false;
+    ImGui::SetWindowFontScale(unit/Scale());
+    // Capture remains global even though presentation is only a flyout.
+    ImGui::SetNextFrameWantCaptureKeyboard(true);
+    ImGui::SetNextFrameWantCaptureMouse(true);
+    return true;
+}
+void EndLabWindow() {
+    ImGui::SetWindowFontScale(1);
     ImGui::End();ImGui::PopStyleVar(5);ImGui::PopStyleColor(2);
 }
-void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,const TrainingRoomStatus& room) {
+void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
+    if(!view.available)return;
+    if(BeginLabWindow(std::string(loc::T("training.controls"))+"###TrainingControls")) DrawTrainingPanel(view,submit,room,music);
+    EndLabWindow();
+}
+void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
  using namespace training;if(!v.available)return;
  auto& nav=trainingMenu.navigation;
  static std::uint64_t generation=0,pending=0;
@@ -452,6 +465,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  lastFrame=ImGui::GetFrameCount();
  if(generation!=v.generation){generation=v.generation;nav.Home();nav.Cancel();pending=0;error.clear();}
  if(showRecordings){showRecordings=false;nav.Home();nav.Push("recording");offerOverwrite=true;ListRecordings();}
+ if(showMusic){showMusic=false;nav.Home();if(PageOffered(MusicScreen))nav.Push(MusicScreen);}
  TakePositionResult(v);
  bool accepted=false;
  if(pending&&v.acks.Find(pending,accepted)){
@@ -476,6 +490,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
    Row("reply",loc::T("training.reply"),loc::T("training.reply.detail")),
    Row("tools",loc::T("training.position"),std::string(loc::T("training.position.save.detail"))+"\n"+loc::T("training.position.reset.detail")),
    Row("combo-check",loc::T("training.combo_check"),loc::T("training.combo_check.detail")),
+   Row(MusicScreen,loc::T("music.title"),loc::T("music.settings.detail")),
    Row("return",loc::T("training.close_controls"),loc::T("training.close_controls.detail"))};
   if(PageOffered("remote"))rows.insert(rows.end()-1,Row("remote",loc::T("training.remote"),loc::T("training.remote.detail")));
   if(room.InRoom())rows.insert(rows.end()-1,Row("back-to-room",loc::T("training.back_to_room"),loc::Tf("training.back_to_room.detail",room.room)));
@@ -514,8 +529,10 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   for(std::size_t i=0;i<rows.size();++i){rows[i].wide=i>=SlotCount;rows[i].height=compactSlots?30.f:0.f;}
  }else if(screen=="tools"||screen=="reply"){
   rows=ToolRows(v,screen);
-  // The typed reply slots are laid out as the recording slots are.
-  if(screen=="reply")for(auto& row:rows){row.wide=row.id.compare(0,11,"reply-slot-")!=0;row.height=compactSlots?30.f:0.f;}
+   // The typed reply slots are laid out as the recording slots are.
+   if(screen=="reply")for(auto& row:rows){row.wide=row.id.compare(0,11,"reply-slot-")!=0;row.height=compactSlots?30.f:0.f;}
+  }else if(IsMusicScreen(screen)){
+   rows=MusicRowsOf(music.view,screen);
  }else if(screen=="frame-data"){
   LoadPractice();
   const auto onOff=[](bool on){return std::string(loc::T(on?"common.on":"common.off"));};
@@ -542,6 +559,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   rows.push_back(Value("data-opacity",loc::T("training.data.opacity"),std::to_string(lab.meter.dataOpacity)+"%",loc::T("training.data.opacity.detail")));
   for(const auto& part:DataParts)rows.push_back(Value(part.key,loc::T(part.label),loc::T(lab.meter.*part.shown?"common.on":"common.off"),loc::T("training.data.part.detail")));
   rows.push_back(Value("oil-full",loc::T("training.data.oil_full"),loc::T(lab.meter.oilFull?"common.on":"common.off"),loc::T("training.data.oil_full.detail")));
+  rows.push_back(Value("ultra-music",loc::T("training.data.ultra_music"),loc::T(lab.meter.ultraMusic?"common.on":"common.off"),loc::T("training.data.ultra_music.detail"),lab.ultraMusicAvailable));
  }else if(screen=="hitboxes"){
   LoadPractice();
   rows.push_back(Value("hitboxes-shown",loc::T("training.hitboxes"),loc::T(lab.meter.hitboxes?"common.on":"common.off"),loc::T("training.hitboxes.detail")));
@@ -592,8 +610,8 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  // In the home list's order, so the tabs and the list agree.
  trainingMenu.tabs={{"recording",loc::T("training.dummy_recording")},{"history",loc::T("training.input_history")},{"frame-data",loc::T("training.frame_data")},
   {"hud",loc::T("training.hud")},{"dummy",loc::T("training.dummy")},{"reply",loc::T("training.reply")},{"tools",loc::T("training.position")},
-  {"combo-check",loc::T("training.combo_check")}};
- trainingMenu.tabs.erase(std::remove_if(trainingMenu.tabs.begin(),trainingMenu.tabs.end(),[](const auto& tab){return !PageOffered(tab.first);}),trainingMenu.tabs.end());
+   {"combo-check",loc::T("training.combo_check")},{MusicScreen,loc::T("music.title")}};
+  trainingMenu.tabs.erase(std::remove_if(trainingMenu.tabs.begin(),trainingMenu.tabs.end(),[](const auto& tab){return !PageOffered(tab.first);}),trainingMenu.tabs.end());
  for(int i=0;i<static_cast<int>(trainingMenu.tabs.size());++i)if(trainingMenu.tabs[i].first==screen)trainingMenu.tab=i;
  if(trainingMenu.tab<0&&screen!="home")trainingMenu.tabs.clear();
  trainingMenu.listCard=extraPages?extraPages->ListCard(screen):GameMenu::ListCard{};
@@ -609,6 +627,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  // one replaces another, whatever is open on it (a reader).
  if(a.kind==MenuAction::Shortcut&&!a.id.empty()){if(a.id=="recording")ListRecordings();nav.Replace(a.id);return;}
  if(a.kind==MenuAction::Activate&&screen=="home"){if(a.id=="recording")ListRecordings();nav.Push(a.id);return;}
+ if(IsMusicScreen(screen)){MusicAct(music.view,music.send,a,nav);return;}
  if(screen=="recording"&&HandleRecordingLibrary(a,v,submit))return;
  if(screen=="tools"||screen=="reply"){HandleTools(a,v,submit,screen,error);return;}
  // A page of the game's own; a command it asks for is sent and followed as the lab's own are.
@@ -634,6 +653,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  if(screen=="hitboxes"&&a.kind==MenuAction::Adjust&&a.id=="hitboxes-shown"){lab.meter.hitboxes=a.delta>0;SavePractice();return;}
  if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-shown"){lab.meter.data=a.delta>0;SavePractice();return;}
  if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="oil-full"){lab.meter.oilFull=a.delta>0;SavePractice();return;}
+ if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="ultra-music"&&lab.ultraMusicAvailable){lab.meter.ultraMusic=a.delta>0;SavePractice();return;}
  if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-fighters"){Step(lab.meter.dataFighters,{0,1,2},a.delta);SavePractice();return;}
  if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-opacity"){Step(lab.meter.dataOpacity,{std::begin(DataOpacities),std::end(DataOpacities)},a.delta);SavePractice();return;}
  const auto turn=[&](const auto& parts){for(const auto& part:parts)if(a.id==part.key){lab.meter.*part.shown=a.delta>0;SavePractice();return true;}return false;};

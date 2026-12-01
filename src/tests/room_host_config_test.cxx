@@ -68,7 +68,7 @@ void TestRoomFollowsTheConfiguration() {
 		roomhost::Config config;
 		std::string error;
 		CHECK(roomhost::ParseConfig(Line(own ? R"(,"own_delay":true)" : ""), config, error));
-		SessionServer server("room-host", "b1", true, 3, {0, 99}, std::unique_ptr<session::ServerTransport>(new MockTransport()));
+		SessionServer server("room-host", "b1", std::unique_ptr<session::ServerTransport>(new MockTransport()));
 		CHECK(roomhost::EnableConfiguredRoom(server, config, 91));
 		const auto* snapshot = server.RoomSnapshot();
 		CHECK(snapshot && snapshot->serverOwned && snapshot->name == "Friday night" && snapshot->capacity == 8);
@@ -168,7 +168,7 @@ struct SplitReport {
 // for the same bans in the same order, on the same ticks, as the one-step report.
 void TestReportStepsMatchTheOneStepReport() {
 	auto* transport = new MockTransport();
-	SessionServer server("room-host", "b1", true, 3, {0, 99}, std::unique_ptr<session::ServerTransport>(transport));
+	SessionServer server("room-host", "b1", std::unique_ptr<session::ServerTransport>(transport));
 	std::array<std::uint8_t, 16> roomId = {};
 	roomId[0] = 71;
 	server.EnableMatchAuthorization(roomId, [](session::Connection connection) {
@@ -313,6 +313,9 @@ void TestTheLargestLineFitsTheSupervisorsLimits() {
 	details.roomType = static_cast<int>(room::RoomType::King);
 	details.creatorIn = true;
 	details.wiredOnly = true;
+	// Quick join's facts at their largest: a two-digit class per member, and every waiting place with an area.
+	details.classes.assign(room::MaximumMembers, SkillBadge::Classes);
+	details.waiting.assign(room::MaximumWaiting, room::WaitingPlayer{SkillBadge::Classes, Area::SouthEastAsia});
 	const std::string invitation = "sf4e3:" + std::string(4090, 'x');
 	const auto line = roomhost::StatusLine({room::MaximumMembers, room::TableCount, invitation, banned, details, games});
 	CHECK(line.size() > 40000 && line.size() < roomhost::MaximumStatusLineBytes);
@@ -325,6 +328,50 @@ void TestTheLargestLineFitsTheSupervisorsLimits() {
 	CHECK(parsed.at("games").dump().size() == 32 * 213 + 33);
 	CHECK(parsed.at("games").dump().size() <= roomhost::SupervisorGamesBytes);
 	CHECK(roomhost::SupervisorDetailsBytes == 2048 && roomhost::SupervisorGamesBytes == 8192);
+}
+
+// What a listing says for Quick join (docs/design/QUICK_JOIN.md): every member's class,
+// lowest first and never in member order, and the members waiting alone to play: each
+// by table in a Classic room, only the one who has waited longest at the cabinets. A seated
+// pair, a lone fighter with someone queued and a table out of play name nobody.
+void TestDetailsNameWhoWaits() {
+	room::Snapshot snapshot;
+	const auto add = [&](room::MemberId id, SkillBadge badge, Area area) {
+		room::Member member; member.id = id; member.name = "Player " + std::to_string(id); member.joinOrder = id;
+		member.badge = badge; member.area = area;
+		snapshot.members.push_back(member);
+	};
+	add(1, SkillBadge::OfClass(7, true), Area::NaEast);
+	add(2, SkillBadge::Placing(), Area::None);
+	add(3, SkillBadge::OfClass(2, false), Area::EuropeWest);
+	add(4, SkillBadge::Developer(), Area::NaWest);
+	add(5, SkillBadge(), Area::Oceania);
+	add(6, SkillBadge::OfClass(9, true), Area::EastAsia);
+	snapshot.tables[0].p1 = 1;
+	snapshot.tables[1].p1 = 2; snapshot.tables[1].p2 = 4; snapshot.tables[1].phase = room::TablePhase::Waiting;
+	snapshot.tables[2].p2 = 3;
+	snapshot.tables[3].p1 = 5; snapshot.tables[3].queue = {6};
+	snapshot.tables[room::ClassicTableCount].p1 = 6;
+	auto details = roomhost::DetailsOf(snapshot);
+	CHECK(details.classes == std::vector<int>({0, 0, 0, 2, 7, 9}));
+	CHECK(details.waiting == std::vector<room::WaitingPlayer>({{7, Area::NaEast}, {2, Area::EuropeWest}}));
+	auto line = json::parse(roomhost::StatusLine({6, 1, "sf4e3:x", {}, details})).at("details");
+	CHECK(line.at("classes") == json({0, 0, 0, 2, 7, 9}));
+	CHECK(line.at("waiting") == json::array({{{"class", 7}, {"area", "nae"}}, {{"class", 2}, {"area", "euw"}}}));
+	// At the cabinets only whoever has waited longest is listed, the one a newcomer plays, and a hidden area is no key.
+	snapshot.type = room::RoomType::Arcade;
+	snapshot.tables[3].queue.clear();
+	snapshot.tables[0].waitingSince = 9; snapshot.tables[2].waitingSince = 4; snapshot.tables[3].waitingSince = 6;
+	details = roomhost::DetailsOf(snapshot);
+	CHECK(details.waiting == std::vector<room::WaitingPlayer>({{2, Area::EuropeWest}}));
+	snapshot.tables[2].waitingSince = 7; snapshot.members[4].area = Area::None;
+	details = roomhost::DetailsOf(snapshot);
+	CHECK(details.waiting == std::vector<room::WaitingPlayer>({{0, Area::None}}));
+	line = json::parse(roomhost::StatusLine({6, 1, "sf4e3:x", {}, details})).at("details");
+	CHECK(line.at("waiting") == json::array({{{"class", 0}}}));
+	// An empty room says neither.
+	line = json::parse(roomhost::StatusLine({0, 0, "sf4e3:x", {}, roomhost::DetailsOf(room::Snapshot())})).at("details");
+	CHECK(!line.contains("classes") && !line.contains("waiting"));
 }
 
 // How long an idle room sleeps: until its next timer, but never less than a
@@ -342,12 +389,41 @@ void TestIdleWait() {
 }
 }
 
+// The supervisor's "silenced" line: the whole set or nothing.
+void TestSilencedLine() {
+	const std::string a = "emb1_" + std::string(52, 'a'), b = "emb1_" + std::string(52, 'b');
+	const auto read = roomhost::SilencedAccounts(R"({"type":"silenced","accounts":[")" + b + R"(",")" + a + R"(",")" + b + R"("]})");
+	CHECK(read && *read == (std::set<std::string>{a, b}));
+	const auto none = roomhost::SilencedAccounts(R"({"type":"silenced","accounts":[]})");
+	CHECK(none && none->empty());
+	// The configuration line, another type, and a line that is not JSON are not it.
+	CHECK(!roomhost::SilencedAccounts(Line("")));
+	CHECK(!roomhost::SilencedAccounts(R"({"type":"status","accounts":[]})"));
+	CHECK(!roomhost::SilencedAccounts(R"({"accounts":[]})") && !roomhost::SilencedAccounts(R"({"type":7,"accounts":[]})"));
+	CHECK(!roomhost::SilencedAccounts("") && !roomhost::SilencedAccounts("silenced") && !roomhost::SilencedAccounts(R"(["silenced"])"));
+	// One bad account refuses the line, so a set is never taken in part.
+	for (const char* accounts : {R"("x")", R"({})", R"([7])", R"([""])", R"(["two words"])", R"([null])", R"(["a\nb"])"})
+		CHECK(!roomhost::SilencedAccounts(std::string(R"({"type":"silenced","accounts":)") + accounts + "}"));
+	CHECK(!roomhost::SilencedAccounts(R"({"type":"silenced"})"));
+	CHECK(!roomhost::SilencedAccounts(R"({"type":"silenced","accounts":[")" + std::string(65, 'a') + R"("]})"));
+	const auto list = [](std::size_t count) {
+		json accounts = json::array();
+		for (std::size_t i = 0; i < count; ++i) accounts.push_back("emb1_" + std::to_string(i));
+		return json{{"type", "silenced"}, {"accounts", accounts}}.dump();
+	};
+	const auto most = roomhost::SilencedAccounts(list(roomhost::MaximumSilencedAccounts));
+	CHECK(most && most->size() == roomhost::MaximumSilencedAccounts);
+	CHECK(!roomhost::SilencedAccounts(list(roomhost::MaximumSilencedAccounts + 1)));
+}
+
 int main() {
 	TestParse();
+	TestSilencedLine();
 	TestRoomFollowsTheConfiguration();
 	TestIdleWait();
 	TestReportStepsMatchTheOneStepReport();
 	TestTheLargestLineFitsTheSupervisorsLimits();
+	TestDetailsNameWhoWaits();
 	std::puts("Room host config test passed");
 	return 0;
 }

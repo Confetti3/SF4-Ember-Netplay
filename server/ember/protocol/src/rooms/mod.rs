@@ -19,6 +19,7 @@ use crate::{
     matches::games_to_win_valid,
     play::{MAX_INVITATION, check_build, is_hex},
     relay,
+    skill::SKILL_BANDS,
 };
 
 mod connection;
@@ -53,6 +54,31 @@ pub const ROOM_FULL: &str = "room_full";
 pub const BANNED: &str = "banned";
 /// A ticket asked for while the room's moderator has the room locked.
 pub const ROOM_LOCKED: &str = "room_locked";
+/// Moderation (`crate::moderation`): a ban or timeout keeps the player out of
+/// public rooms, a mute keeps them from creating one, and an unread warning
+/// holds them until they acknowledge it. The player's standing names the case.
+pub const SANCTIONED: &str = "sanctioned";
+pub const WARNING_PENDING: &str = "warning_pending";
+/// A public room needs a connected Discord account at least
+/// `rooms.door.discord_min_age_days` old; `details.allowed_at` says when a
+/// newer one may join.
+pub const DISCORD_REQUIRED: &str = "discord_required";
+pub const DISCORD_TOO_NEW: &str = "discord_too_new";
+/// A public room needs the player's Steam account proved (`steam::PROOF_PATH`)
+/// and takes no other account.
+pub const STEAM_REQUIRED: &str = "steam_required";
+/// A public room needs an account and the player has none it takes: a proved
+/// Steam account or a connected Discord account opens it. A Discord account
+/// too new for the door is `DISCORD_TOO_NEW`.
+pub const ACCOUNT_REQUIRED: &str = "account_required";
+/// A room name the word check refused (`moderation::words` on the bridge).
+pub const NAME_REFUSED: &str = "name_refused";
+/// The player has not accepted the code of conduct as it is now
+/// (`moderation::CONDUCT_VERSION`, in `details.version`).
+pub const CONDUCT_REQUIRED: &str = "conduct_required";
+/// Why a public room closed: a moderator closed it, with a note for
+/// moderators (`moderation::close_path`).
+pub const CLOSED_BY_MODERATOR: &str = "closed_by_moderator";
 
 /// How long a ticket is good for.
 pub const TICKET_SECS: u64 = 60;
@@ -85,6 +111,13 @@ pub const MAX_ROOM_TYPE: u8 = KING_ROOM;
 /// the helper (`sf4-net` `public_room`, which uses this constant); keep
 /// them equal.
 pub const MAX_ROOM_BANS: usize = 512;
+/// The most accounts a room's host is told are silenced
+/// (`Standing::silenced`). The same number is in `server/ember-rooms/src/
+/// protocol.rs` (`MAX_SILENCED`, a separate crate, whose test reads this
+/// line) and `server/roomhost/RoomHost.hxx` (`MaximumSilencedAccounts`).
+pub const MAX_SILENCED: usize = 128;
+/// The most players a room lists as waiting (`RoomSummary::waiting`).
+pub const MAX_WAITING: usize = 8;
 const MAX_REGION: usize = 8;
 
 /// The games public rooms are kept apart by: `usf4` is SF4 Ember's, `sfv`
@@ -120,6 +153,22 @@ pub fn roster(game: &str) -> u8 {
 pub const USF4_FIGHTERS: u8 = 44;
 /// SFV's roster (`roster`): its select screen's 45, 0 to 44.
 pub const SFV_FIGHTERS: u8 = 45;
+
+/// Ultra Street Fighter IV on Steam (`steam_app`).
+pub const USF4_STEAM_APP: u32 = 45760;
+/// Street Fighter V on Steam (`steam_app`).
+pub const SFV_STEAM_APP: u32 = 310950;
+
+/// The Steam app `game`'s players own: the app a Steam ticket proved for that
+/// game's player is for (`steam::Proof`). A game outside `GAMES` reads as
+/// USF4's, as `roster` does.
+pub fn steam_app(game: &str) -> u32 {
+    if game == SFV_GAME {
+        SFV_STEAM_APP
+    } else {
+        USF4_STEAM_APP
+    }
+}
 
 /// `DEFAULT_GAME`, for a field that is absent.
 pub fn default_game() -> String {
@@ -160,7 +209,7 @@ pub fn check_host_name(name: &str) -> Result<()> {
 
 /// A short code as listings carry them: 1 to 8 of a to z and 0 to 9. A
 /// relay's code and an area's both are; a reader takes one it does not know.
-fn is_listed_code(code: &str) -> bool {
+pub fn is_listed_code(code: &str) -> bool {
     !code.is_empty()
         && code.len() <= MAX_REGION
         && code
@@ -252,6 +301,36 @@ pub struct RoomSummary {
     /// it is not `DEFAULT_GAME`, so an SF4 room is listed as it was before.
     #[serde(default = "default_game", skip_serializing_if = "is_default_game")]
     pub game: String,
+    /// The members' classes, ascending: one band per member, 1 to
+    /// `SKILL_BANDS`, or 0 for a member with none. Never in member order, so
+    /// a room of several members does not say whose class is whose; a room of
+    /// one does, and `host_name` names that member when they moderate. Only
+    /// in a player's detailed listing, and only for a room host that says it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub classes: Option<Vec<u8>>,
+    /// The players a newcomer would meet at once: at most `MAX_WAITING`, and
+    /// one in a room that seats by cabinet. Each carries the area they showed,
+    /// so a room of one pairs that member's class with their area. Only in a
+    /// player's detailed listing, and only for a room host that says it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting: Option<Vec<WaitingPlayer>>,
+}
+
+/// A player in a room who would play a newcomer at once.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WaitingPlayer {
+    /// 1 to `SKILL_BANDS`, or 0 for a player with none shown.
+    pub class: u8,
+    /// Where the player plays from (`area::Area`'s code), when they showed
+    /// one. A reader takes a code it does not know as none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area: Option<String>,
+}
+
+impl WaitingPlayer {
+    fn is_valid(&self) -> bool {
+        self.class <= SKILL_BANDS && self.area.as_deref().is_none_or(is_listed_code)
+    }
 }
 
 impl RoomSummary {
@@ -282,6 +361,18 @@ impl RoomSummary {
         }
         if self.room_type.is_some_and(|kind| kind > MAX_ROOM_TYPE) {
             return Err(Error::InvalidField("room_type"));
+        }
+        if let Some(classes) = &self.classes
+            && (classes.len() > usize::from(self.members)
+                || classes.iter().any(|class| *class > SKILL_BANDS))
+        {
+            return Err(Error::InvalidField("classes"));
+        }
+        if let Some(waiting) = &self.waiting
+            && (waiting.len() > MAX_WAITING.min(usize::from(self.members))
+                || !waiting.iter().all(WaitingPlayer::is_valid))
+        {
+            return Err(Error::InvalidField("waiting"));
         }
         Ok(())
     }
@@ -489,12 +580,14 @@ mod tests {
             room_type: None,
             wired_only: false,
             game: DEFAULT_GAME.into(),
+            classes: None,
+            waiting: None,
         }
     }
 
     fn detailed() -> RoomSummary {
         RoomSummary {
-            host_name: Some("Kate".into()),
+            host_name: Some("Player 1".into()),
             fighters: Some(vec![3, NO_FIGHTER, 0]),
             locked: Some(false),
             set_format: Some(3),
@@ -688,7 +781,7 @@ mod tests {
             (
                 "host_name",
                 RoomSummary {
-                    host_name: Some(" Kate".into()),
+                    host_name: Some(" Player 1".into()),
                     ..detailed()
                 },
             ),

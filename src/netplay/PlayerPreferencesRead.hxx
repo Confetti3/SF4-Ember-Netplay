@@ -91,8 +91,10 @@ inline PreferencesRead ReadPlayerPreferences(const nlohmann::json& saved, Player
         preferences.shareReplaysSince = since != saved.end() && since->is_number_unsigned() ? since->get<std::uint64_t>() : 0;
     });
     Isolated(failed, [&] { preferences.speech = ReadSpeechPreferences(saved); });
+    Isolated(failed, [&] { preferences.fightChat = ReadFightChatPreferences(saved); });
     Isolated(failed, [&] { ReadCardPreferences(saved, preferences); });
     Isolated(failed, [&] { preferences.roomFilter = ReadRoomFilter(saved); });
+    Isolated(failed, [&] { preferences.music = ReadMusicChoices(saved); });
     Isolated(failed, [&] {
         const int volume = saved.value("readySoundVolume", 100);
         preferences.readySoundVolume = volume >= 10 && volume <= 100 ? volume / 10 * 10 : 100;

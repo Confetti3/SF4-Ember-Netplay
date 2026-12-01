@@ -2,6 +2,8 @@
 
 #include "../common/Area.hxx"
 #include "../common/RoomRules.hxx"
+#include "../session/RoomTypes.hxx"
+#include "Moderation.hxx"
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -59,10 +61,32 @@ struct Room {
 	// room host predates types); none when the bridge sent no details or a type this
 	// build does not know.
 	std::optional<room::RoomType> type;
+	// One class band per member (0 for none), ascending as the service lists them and
+	// never in member order; empty when the service lists no classes.
+	std::vector<std::uint8_t> classes;
+	// The members a newcomer would play at once (room::WaitingAlone); at most room::MaximumWaiting.
+	// Their class is 0 for every one while the service hides classes.
+	std::vector<room::WaitingPlayer> waiting;
 	// No free seat, and whether anyone could still take one.
 	bool Full() const { return members >= capacity; }
 	bool Joinable() const { return !locked && !Full(); }
 };
+
+// The lowest and highest class among a room's members who have one.
+struct ClassSpan {
+	std::uint8_t low = 0, high = 0;
+};
+// None when the service lists no classes or no member has one.
+inline std::optional<ClassSpan> ClassesOf(const Room& room) {
+	std::optional<ClassSpan> span;
+	for (const auto band : room.classes) {
+		if (!band) continue;
+		if (!span) span = ClassSpan{band, band};
+		span->low = band < span->low ? band : span->low;
+		span->high = band > span->high ? band : span->high;
+	}
+	return span;
+}
 
 // A room_list answer: the rooms in the order received and the bridge's clock
 // when it listed them (0 when it sent none).
@@ -73,10 +97,12 @@ struct RoomList {
 
 // What creating or joining a room returns: the room, the room host's
 // invitation, and the signed ticket exactly as received (JSON text), which
-// join_public hands to the helper unchanged.
+// join_public hands to the helper unchanged. `reports`: the room's bridge
+// takes players' reports, which the helper says only when it does.
 struct Admission {
 	Room room;
 	std::string invitation, ticket;
+	bool reports = false;
 };
 
 struct Status {
@@ -102,6 +128,12 @@ struct Status {
 	std::uint64_t answered = 0;
 	std::string failure;
 	Admission admission;
+	// The answer to the moderation request last sent (the conduct, a warning,
+	// the standing behind a refusal), which the panel asks for on this door.
+	moderation::Answer moderation;
+	// The answer to the report of another player last sent, from a room's
+	// member page (reports::Reporter).
+	moderation::ReportAnswer report;
 };
 
 } } }

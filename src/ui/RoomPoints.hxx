@@ -42,6 +42,9 @@ struct MemberPoints {
 // record, worn title and families from. Not the player's own member, whose card is their own points.
 const netplay::levels::Card* CardOf(const ShellView& view, const room::Member& member);
 MemberPoints PointsOf(const ShellView& view, const room::Member& member);
+// Whether the member holds Ember's supporter role, as PointsOf reads a card: from their looked-up card, this PC's own
+// member from the player's own answer; false in a private room and for a member with no card read.
+bool SupporterOf(const ShellView& view, const room::Member& member);
 // PointsOf(view, member).Of(fighter) without copying and sorting the card:
 // seats, cabinets and plates ask it every frame.
 std::optional<SeatPoints> PointsOf(const ShellView& view, const room::Member& member, int fighter);

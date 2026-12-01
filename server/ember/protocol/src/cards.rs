@@ -30,7 +30,7 @@ use crate::{
     Error, Result,
     area::is_area,
     awards::{AwardCounts, is_family_id},
-    encoding::{is_prefixed_id, is_single_line},
+    encoding::{is_false, is_prefixed_id, is_single_line},
     friends::{PairRecord, is_friend_code, lenient, parse_friend_code},
     levels::{MAX_FIGHTERS, MAX_TIER, is_zero},
     relay::is_region,
@@ -398,6 +398,11 @@ pub struct PlayerCard {
         deserialize_with = "friend_code_or_none"
     )]
     pub friend_code: Option<String>,
+    /// They hold the Ember Supporter role in Ember's Discord, as the bridge
+    /// last read it. Written only when true; absent, as from a bridge before
+    /// it, reads as not a supporter, so no capability announces it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub supporter: bool,
 }
 
 impl PlayerCard {
@@ -419,6 +424,7 @@ impl PlayerCard {
             versus: None,
             friend: None,
             friend_code: None,
+            supporter: false,
         }
     }
 

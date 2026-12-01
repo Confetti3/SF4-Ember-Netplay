@@ -652,236 +652,140 @@ fn archive_games_kept_before_the_listing_index_are_indexed() {
     assert_eq!(kept, (3, 900));
 }
 
+/// Migration 067 gives the games kept before it no rounds and leaves them
+/// unread, which the backfill finds through its index, newest first. A bridge
+/// from before it, put back, keeps taking games as it did; they are unread
+/// too. Reading rounds moves no key of the listing's index.
 #[test]
-fn rooms_from_before_games_existed_are_sf4_rooms() {
+fn archive_games_kept_before_rounds_are_left_for_the_backfill() {
     let mut connection = Connection::open_in_memory().unwrap();
-    connection
-        .pragma_update(None, "foreign_keys", "ON")
-        .unwrap();
-    let before = MIGRATIONS
-        .iter()
-        .position(|migration| migration.version == 57)
-        .unwrap();
-    migrate(&mut connection, &MIGRATIONS[..before]).unwrap();
-    connection
-        .execute_batch(
-            "INSERT INTO rooms (room_id, name, capacity, build_id, creator_ember_id, created_at)
-               VALUES ('old', 'Old room', 8, 'build', 'emb_old', 1000);",
-        )
-        .unwrap();
-    migrate(&mut connection, MIGRATIONS).unwrap();
-    let game: String = connection
-        .query_row("SELECT game FROM rooms WHERE room_id = 'old'", [], |row| {
-            row.get(0)
-        })
-        .unwrap();
-    assert_eq!(game, ember_protocol::rooms::DEFAULT_GAME);
-}
-
-#[test]
-fn ratings_sittings_and_choices_from_before_games_existed_are_sf4s() {
-    let mut connection = Connection::open_in_memory().unwrap();
-    connection
-        .pragma_update(None, "foreign_keys", "ON")
-        .unwrap();
-    let before = MIGRATIONS
-        .iter()
-        .position(|migration| migration.version == 58)
-        .unwrap();
-    migrate(&mut connection, &MIGRATIONS[..before]).unwrap();
-    connection
-        .execute_batch(
-            "INSERT INTO skill_ratings (discord_user_id, rating, deviation, volatility, band, played_at)
-               VALUES ('100', 1612.5, 81.25, 0.06, 6, 1000);
-             INSERT INTO rated_pairs (first, second, games, played_at) VALUES ('100', '200', 9, 1000);
-             INSERT INTO ranking_choices (discord_user_id, ranked, changed_at, name, country)
-               VALUES ('100', 1, 900, 'Player 1', 'GB'), ('200', 0, NULL, NULL, NULL);",
-        )
-        .unwrap();
-    migrate(&mut connection, MIGRATIONS).unwrap();
-    type Rating = (String, String, f64, f64, f64, u8, i64);
-    let rating: Rating = connection
-        .query_row("SELECT * FROM skill_ratings", [], |row| {
-            Ok((
-                row.get(0)?,
-                row.get(1)?,
-                row.get(2)?,
-                row.get(3)?,
-                row.get(4)?,
-                row.get(5)?,
-                row.get(6)?,
-            ))
-        })
-        .unwrap();
-    assert_eq!(
-        rating,
-        ("usf4".into(), "100".into(), 1612.5, 81.25, 0.06, 6, 1000)
-    );
-    let pair: (String, String, String, i64, i64) = connection
-        .query_row("SELECT * FROM rated_pairs", [], |row| {
-            Ok((
-                row.get(0)?,
-                row.get(1)?,
-                row.get(2)?,
-                row.get(3)?,
-                row.get(4)?,
-            ))
-        })
-        .unwrap();
-    assert_eq!(pair, ("usf4".into(), "100".into(), "200".into(), 9, 1000));
-    type Choice = (
-        String,
-        String,
-        bool,
-        Option<i64>,
-        Option<String>,
-        Option<String>,
-    );
-    let choices: Vec<Choice> = connection
-        .prepare("SELECT * FROM ranking_choices ORDER BY discord_user_id")
-        .unwrap()
-        .query_map([], |row| {
-            Ok((
-                row.get(0)?,
-                row.get(1)?,
-                row.get(2)?,
-                row.get(3)?,
-                row.get(4)?,
-                row.get(5)?,
-            ))
-        })
-        .unwrap()
-        .collect::<rusqlite::Result<_>>()
-        .unwrap();
-    assert_eq!(
-        choices,
-        vec![
-            (
-                "usf4".into(),
-                "100".into(),
-                true,
-                Some(900),
-                Some("Player 1".into()),
-                Some("GB".into())
-            ),
-            ("usf4".into(), "200".into(), false, None, None, None),
-        ]
-    );
-    // A row written without a game, as before, is SF4's; each game keeps
-    // its own row for the same account.
-    connection
-        .execute_batch(
-            "INSERT INTO skill_ratings (discord_user_id, rating, deviation, volatility, band, played_at)
-               VALUES ('300', 1500, 350, 0.06, 0, 2000);
-             INSERT INTO skill_ratings (game, discord_user_id, rating, deviation, volatility, band, played_at)
-               VALUES ('sfv', '100', 1500, 350, 0.06, 0, 2000);",
-        )
-        .unwrap();
-    let games: Vec<(String, String)> = connection
-        .prepare("SELECT game, discord_user_id FROM skill_ratings ORDER BY game, discord_user_id")
-        .unwrap()
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
-        .unwrap()
-        .collect::<rusqlite::Result<_>>()
-        .unwrap();
-    assert_eq!(
-        games,
-        vec![
-            ("sfv".into(), "100".into()),
-            ("usf4".into(), "100".into()),
-            ("usf4".into(), "300".into()),
-        ]
-    );
-}
-
-#[test]
-fn matches_lobbies_and_tournaments_from_before_games_existed_are_usf4s() {
-    let mut connection = Connection::open_in_memory().unwrap();
-    connection
-        .pragma_update(None, "foreign_keys", "ON")
-        .unwrap();
-    let before = MIGRATIONS
-        .iter()
-        .position(|migration| migration.version == 59)
-        .unwrap();
-    migrate(&mut connection, &MIGRATIONS[..before]).unwrap();
-    let old_rows = |suffix: &str| {
-        format!(
-            "INSERT INTO lobbies (id, tenant_id, connection_id, external_lobby_id, create_digest, revision, state,
-                                  games_to_win, rotation, required_build_id, metadata, sets_started, sets_completed,
-                                  next_position, streak, created_at, updated_at)
-               VALUES ('lob_{suffix}', 't', 'c', 'l{suffix}', '', 1, 'open', 2, 'winner_stays', '', '{{}}', 1, 0, 1, 0, 0, 0);
-             INSERT INTO tournaments (id, tenant_id, connection_id, external_tournament_id, create_digest, revision,
-                                      state, format, games_to_win, finals_games_to_win, grand_final_reset,
-                                      required_build_id, metadata, created_at, updated_at)
-               VALUES ('etn_{suffix}', 't', 'c', 't{suffix}', '', 1, 'registration', 'round_robin', 2, 2, 0, '', '{{}}', 0, 0);
-             INSERT INTO matches (id, tenant_id, connection_id, external_match_id, create_digest, revision,
-               assignment_generation, state, games_to_win, rules, required_build_id, metadata,
-               delivery_state, created_at, updated_at, lobby_id, tournament_id)
-               VALUES ('emt_{suffix}', 't', 'c', 'm{suffix}', '', 1, 1, 'completed', 2, '{{}}', '', '{{}}',
-                       'not_required', 1000, 1000, 'lob_{suffix}', 'etn_{suffix}');"
-        )
-    };
-    connection
-        .execute_batch(&format!(
-            "INSERT INTO tenants (id, name) VALUES ('t', 'Tenant');
-             INSERT INTO provider_connections (id, tenant_id, kind, environment, display_name, enabled)
-               VALUES ('c', 't', 'direct', 'staging', 'Site', 1);
-             {}",
-            old_rows("old")
-        ))
-        .unwrap();
-    migrate(&mut connection, MIGRATIONS).unwrap();
-    // The binary from before 059 writes these rows as it always did, with
-    // no game, on the migrated database.
-    connection.execute_batch(&old_rows("written")).unwrap();
-    let game = |table: &str, id: &str| -> String {
+    migrate(&mut connection, &MIGRATIONS[..66]).unwrap();
+    // As `archive::admit` wrote a game before 067.
+    let insert_before = "INSERT INTO archive_games (digest, crc, saved_at, size, fighter_a, fighter_b, name_a, name_b,
+            country_a, country_b, sent_side, match_id, event_title, round_label, phase, sent_by, charged, priority,
+            replay, next_attempt_at, received_at, game)
+         VALUES (?1, '1', ?2, 100, 1, 2, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, 'emb_p1', 1, 1,
+            x'00', 0, 0, ?1)";
+    for (digest, saved_at) in [("aa", 5), ("bb", 6), ("cc", 7)] {
         connection
-            .query_row(
-                &format!("SELECT game FROM {table} WHERE id = ?1"),
-                [id],
-                |row| row.get(0),
+            .execute(insert_before, rusqlite::params![digest, saved_at])
+            .unwrap();
+    }
+    connection
+        .execute_batch(
+            "UPDATE archive_games SET state = 'stored', replay = NULL WHERE digest IN ('aa', 'bb');
+             UPDATE archive_games SET state = 'duplicate' WHERE digest = 'cc';",
+        )
+        .unwrap();
+    migrate(&mut connection, MIGRATIONS).unwrap();
+    let unread = |connection: &Connection| -> Vec<String> {
+        connection
+            .prepare(
+                "SELECT digest FROM archive_games INDEXED BY archive_games_rounds_unread
+                 WHERE rounds_read_at IS NULL AND state = 'stored' ORDER BY saved_at DESC",
             )
             .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
     };
-    for suffix in ["old", "written"] {
-        assert_eq!(game("matches", &format!("emt_{suffix}")), "usf4");
-        assert_eq!(game("lobbies", &format!("lob_{suffix}")), "usf4");
-        assert_eq!(game("tournaments", &format!("etn_{suffix}")), "usf4");
-    }
-}
-
-#[test]
-fn cards_from_before_friend_codes_show_none() {
-    let mut connection = Connection::open_in_memory().unwrap();
-    let before = MIGRATIONS
-        .iter()
-        .position(|migration| migration.version == 68)
-        .unwrap();
-    migrate(&mut connection, &MIGRATIONS[..before]).unwrap();
-    connection
-        .execute_batch(
-            "INSERT INTO player_cards (discord_user_id, name, since, updated_at)
-               VALUES ('100', 'Player 1', 1000, 1000);",
-        )
-        .unwrap();
-    migrate(&mut connection, MIGRATIONS).unwrap();
-    // A bridge from before 068, put back, writes a card as it always did.
-    connection
-        .execute_batch(
-            "INSERT INTO player_cards (discord_user_id, name, since, updated_at)
-               VALUES ('200', 'Player 2', 2000, 2000);",
-        )
-        .unwrap();
-    let codes: Vec<(String, Option<String>)> = connection
-        .prepare("SELECT discord_user_id, friend_code FROM player_cards ORDER BY discord_user_id")
+    assert_eq!(unread(&connection), ["bb", "aa"]);
+    let rounds: Vec<(Option<u8>, Option<u8>)> = connection
+        .prepare("SELECT rounds_a, rounds_b FROM archive_games")
         .unwrap()
         .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
         .unwrap()
         .collect::<rusqlite::Result<_>>()
         .unwrap();
-    assert_eq!(
-        codes,
-        vec![("100".to_owned(), None), ("200".to_owned(), None)]
+    assert_eq!(rounds, [(None, None); 3]);
+    // The bridge before 067, put back.
+    connection
+        .execute(insert_before, rusqlite::params!["dd", 8])
+        .unwrap();
+    connection
+        .execute(
+            "UPDATE archive_games SET state = 'stored', replay = NULL WHERE digest = 'dd'",
+            [],
+        )
+        .unwrap();
+    assert_eq!(unread(&connection), ["dd", "bb", "aa"]);
+    // Reading a game's rounds leaves the listing's keys as they were.
+    let keys = |connection: &Connection| -> i64 {
+        connection
+            .query_row("SELECT COUNT(*) FROM archive_keys", [], |row| row.get(0))
+            .unwrap()
+    };
+    let before = keys(&connection);
+    connection
+        .execute(
+            "UPDATE archive_games SET rounds_a = 2, rounds_b = 1, rounds_read_at = 9 WHERE digest = 'dd'",
+            [],
+        )
+        .unwrap();
+    assert_eq!(keys(&connection), before);
+    assert_eq!(unread(&connection), ["bb", "aa"]);
+}
+
+/// Migration 071 makes `sanction_subjects` again so its kinds take `steam`:
+/// every row of a case opened before it is carried over, the key still
+/// refuses a row twice, a kind it does not know is still refused, and the
+/// look-up index is there again.
+#[test]
+fn cases_opened_before_steam_accounts_keep_their_subjects() {
+    let mut connection = Connection::open_in_memory().unwrap();
+    migrate(&mut connection, &MIGRATIONS[..70]).unwrap();
+    connection
+        .execute_batch(
+            "INSERT INTO sanctions (id, kind, ember_id, reason_code, reason, issued_by, issued_at)
+             VALUES (1, 'ban', 'emb_player1', 'hate', 'Hateful room name', '175928847299117001', 5),
+                    (2, 'warning', 'emb_player2', 'spam', 'Spam', '175928847299117001', 6);
+             INSERT INTO sanction_subjects (sanction_id, kind, value)
+             VALUES (1, 'ember', 'emb_player1'), (1, 'discord', '175928847299117003'),
+                    (2, 'ember', 'emb_player2');",
+        )
+        .unwrap();
+    migrate(&mut connection, MIGRATIONS).unwrap();
+    let subjects = |connection: &Connection| -> Vec<(i64, String, String)> {
+        connection
+            .prepare(
+                "SELECT sanction_id, kind, value FROM sanction_subjects
+                 INDEXED BY sanction_subjects_lookup ORDER BY sanction_id, kind",
+            )
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    };
+    let before = vec![
+        (1, "discord".to_owned(), "175928847299117003".to_owned()),
+        (1, "ember".to_owned(), "emb_player1".to_owned()),
+        (2, "ember".to_owned(), "emb_player2".to_owned()),
+    ];
+    assert_eq!(subjects(&connection), before);
+    let insert = "INSERT INTO sanction_subjects (sanction_id, kind, value) VALUES (?1, ?2, ?3)";
+    connection
+        .execute(insert, rusqlite::params![1, "steam", "76561197960265729"])
+        .unwrap();
+    assert!(
+        connection
+            .execute(insert, rusqlite::params![1, "steam", "76561197960265729"])
+            .is_err()
     );
+    assert!(
+        connection
+            .execute(insert, rusqlite::params![1, "device", "aa"])
+            .is_err()
+    );
+    assert_eq!(subjects(&connection).len(), 4);
+    let without_rowid: bool = connection
+        .query_row(
+            "SELECT sql LIKE '%WITHOUT ROWID' FROM sqlite_master WHERE name = 'sanction_subjects'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(without_rowid);
+    assert!(has_table(&connection, "steam_accounts"));
 }

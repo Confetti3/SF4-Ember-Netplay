@@ -21,8 +21,8 @@ use ember_protocol::{
 use reqwest::StatusCode;
 use serde_json::{Value as Json, json};
 
-const KATE: &str = "274220342558756145";
-const SAM: &str = "1725265127372152396";
+const PLAYER1: &str = "274220342558756145";
+const PLAYER2: &str = "1725265127372152396";
 const BRACKETS: &str = "https://brackets.example";
 
 /// The result secret of every connection that has one here.
@@ -146,19 +146,19 @@ async fn link_of(bridge: &Bridge, connection: &str, player: &Player) -> (String,
 #[tokio::test]
 async fn lookup_is_for_connections_that_ask_for_it_and_links_what_it_finds() {
     let (bridge, _, _) = start().await;
-    let (mut kate, mut sam) = (bridge.player(1), bridge.player(2));
-    bridge.open_session(&mut kate).await;
-    bridge.open_session(&mut sam).await;
-    connect_discord(&bridge, &[(KATE, &kate), (SAM, &sam)]).await;
+    let (mut player1, mut player2) = (bridge.player(1), bridge.player(2));
+    bridge.open_session(&mut player1).await;
+    bridge.open_session(&mut player2).await;
+    connect_discord(&bridge, &[(PLAYER1, &player1), (PLAYER2, &player2)]).await;
 
     // A connection that did not ask for it, an organizer, and a player.
     for token in [
         bridge.provider("mock-a").await,
         bridge.provider("quiet-bot").await,
         bridge.organizer("bot").await,
-        kate.token().to_owned(),
+        player1.token().to_owned(),
     ] {
-        let (status, body) = lookup(&bridge, &token, &[KATE]).await;
+        let (status, body) = lookup(&bridge, &token, &[PLAYER1]).await;
         assert_eq!(
             (status, code(&body)),
             (StatusCode::FORBIDDEN, "forbidden"),
@@ -168,7 +168,7 @@ async fn lookup_is_for_connections_that_ask_for_it_and_links_what_it_finds() {
 
     // Answered in the order asked; an ID nobody connected is skipped.
     let provider = bridge.provider("night-bot").await;
-    let answer = found(&bridge, &provider, &[SAM, "99999999999999999", KATE]).await;
+    let answer = found(&bridge, &provider, &[PLAYER2, "99999999999999999", PLAYER1]).await;
     let players: Vec<_> = answer
         .players
         .iter()
@@ -176,7 +176,10 @@ async fn lookup_is_for_connections_that_ask_for_it_and_links_what_it_finds() {
         .collect();
     assert_eq!(
         players,
-        [(SAM, sam.id().as_str()), (KATE, kate.id().as_str())]
+        [
+            (PLAYER2, player2.id().as_str()),
+            (PLAYER1, player1.id().as_str())
+        ]
     );
     assert!(
         answer
@@ -185,7 +188,7 @@ async fn lookup_is_for_connections_that_ask_for_it_and_links_what_it_finds() {
             .all(|player| !player.participant_id.is_empty())
     );
     // Each is linked on the connection, by their Discord sign-in.
-    for player in [&kate, &sam] {
+    for player in [&player1, &player2] {
         assert_eq!(
             link_of(&bridge, "night-bot", player).await,
             ("discord".to_owned(), true)
@@ -193,7 +196,7 @@ async fn lookup_is_for_connections_that_ask_for_it_and_links_what_it_finds() {
     }
     // Asking again gives the same participants.
     assert_eq!(
-        found(&bridge, &provider, &[SAM, KATE]).await.players,
+        found(&bridge, &provider, &[PLAYER2, PLAYER1]).await.players,
         answer.players
     );
     // And the connection can put them in a match.
@@ -206,8 +209,8 @@ async fn lookup_is_for_connections_that_ask_for_it_and_links_what_it_finds() {
                 "organizer-reported-v1",
                 1,
                 [
-                    (&answer.players[0].participant_id, sam.id().as_str()),
-                    (&answer.players[1].participant_id, kate.id().as_str()),
+                    (&answer.players[0].participant_id, player2.id().as_str()),
+                    (&answer.players[1].participant_id, player1.id().as_str()),
                 ],
             ),
             Some("found-1"),
@@ -232,75 +235,80 @@ async fn lookup_is_for_connections_that_ask_for_it_and_links_what_it_finds() {
 #[tokio::test]
 async fn a_link_the_player_removed_is_not_made_again_by_a_lookup() {
     let (bridge, _, _) = start().await;
-    let (mut kate, mut sam) = (bridge.player(1), bridge.player(2));
-    bridge.open_session(&mut kate).await;
-    bridge.open_session(&mut sam).await;
-    connect_discord(&bridge, &[(KATE, &kate), (SAM, &sam)]).await;
+    let (mut player1, mut player2) = (bridge.player(1), bridge.player(2));
+    bridge.open_session(&mut player1).await;
+    bridge.open_session(&mut player2).await;
+    connect_discord(&bridge, &[(PLAYER1, &player1), (PLAYER2, &player2)]).await;
     let provider = bridge.provider("night-bot").await;
     assert_eq!(
-        found(&bridge, &provider, &[KATE, SAM]).await.players.len(),
+        found(&bridge, &provider, &[PLAYER1, PLAYER2])
+            .await
+            .players
+            .len(),
         2
     );
 
-    let (_, links) = bridge.get(kate.token(), "/v1/links").await;
+    let (_, links) = bridge.get(player1.token(), "/v1/links").await;
     let link = links["links"][0]["link_id"].as_str().unwrap().to_owned();
     let path = format!("/v1/links/{link}");
     let body = bridge
         .prove(
-            &kate,
+            &player1,
             Action::LinkRemove,
             Method::Delete,
             &path,
             json!({ "link_id": link }),
         )
         .await;
-    let (status, removed) = bridge.send_proof(&kate, Method::Delete, &path, body).await;
+    let (status, removed) = bridge
+        .send_proof(&player1, Method::Delete, &path, body)
+        .await;
     assert_eq!(status, StatusCode::OK, "{removed}");
 
-    // Kate is not found again, however often it is asked; Sam still is.
+    // Player 1 is not found again, however often it is asked; Player 2 still is.
     for _ in 0..2 {
-        let answer = found(&bridge, &provider, &[KATE, SAM]).await;
+        let answer = found(&bridge, &provider, &[PLAYER1, PLAYER2]).await;
         let ids: Vec<_> = answer
             .players
             .iter()
             .map(|player| player.discord_user_id.as_str())
             .collect();
-        assert_eq!(ids, [SAM]);
+        assert_eq!(ids, [PLAYER2]);
     }
-    assert!(!link_of(&bridge, "night-bot", &kate).await.1);
+    assert!(!link_of(&bridge, "night-bot", &player1).await.1);
 }
 
 #[tokio::test]
 async fn blumints_own_lookup_still_answers_as_before() {
     let (bridge, _, _) = start().await;
-    let (mut kate, mut sam) = (bridge.player(1), bridge.player(2));
-    bridge.open_session(&mut kate).await;
-    bridge.open_session(&mut sam).await;
-    connect_discord(&bridge, &[(KATE, &kate)]).await;
+    let (mut player1, mut player2) = (bridge.player(1), bridge.player(2));
+    bridge.open_session(&mut player1).await;
+    bridge.open_session(&mut player2).await;
+    connect_discord(&bridge, &[(PLAYER1, &player1)]).await;
     let provider = bridge.provider("blumint-test").await;
     let (status, answer) = bridge
         .post(
             &provider,
             "/v1/blumint/lookup",
-            json!({ "email": ["kate@example.com"], "discord": [KATE, SAM] }),
+            json!({ "email": ["player1@example.com"], "discord": [PLAYER1, PLAYER2] }),
         )
         .await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    assert_eq!(answer, json!({ "discord": [kate.id()] }));
+    assert_eq!(answer, json!({ "discord": [player1.id()] }));
     // Its kind includes the generic lookup, which names the same player.
-    let answer = found(&bridge, &provider, &[KATE, SAM]).await;
+    let answer = found(&bridge, &provider, &[PLAYER1, PLAYER2]).await;
     let ids: Vec<_> = answer
         .players
         .iter()
         .map(|player| player.ember_id.as_str())
         .collect();
-    assert_eq!(ids, [kate.id().as_str()]);
+    assert_eq!(ids, [player1.id().as_str()]);
     // Another kind of connection cannot use BluMint's route.
     let (status, _) = bridge
         .post(
             &bridge.provider("night-bot").await,
             "/v1/blumint/lookup",
-            json!({ "discord": [KATE] }),
+            json!({ "discord": [PLAYER1] }),
         )
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -312,8 +320,8 @@ struct Fixture {
     url: String,
     provider: String,
     organizer: String,
-    kate: Player,
-    sam: Player,
+    player1: Player,
+    player2: Player,
     links: [Json; 2],
 }
 
@@ -327,15 +335,15 @@ async fn fixture(connection: &str) -> Fixture {
     };
     let provider = bridge.provider(connection).await;
     let organizer = bridge.organizer(tenant).await;
-    let (mut kate, mut sam) = (bridge.player(31), bridge.player(32));
-    bridge.open_session(&mut kate).await;
-    bridge.open_session(&mut sam).await;
+    let (mut player1, mut player2) = (bridge.player(31), bridge.player(32));
+    bridge.open_session(&mut player1).await;
+    bridge.open_session(&mut player2).await;
     let links = [
         bridge
-            .link(&provider, &kate, connection, "kate-account")
+            .link(&provider, &player1, connection, "player1-account")
             .await,
         bridge
-            .link(&provider, &sam, connection, "sam-account")
+            .link(&provider, &player2, connection, "player2-account")
             .await,
     ];
     Fixture {
@@ -344,8 +352,8 @@ async fn fixture(connection: &str) -> Fixture {
         url,
         provider,
         organizer,
-        kate,
-        sam,
+        player1,
+        player2,
         links,
     }
 }
@@ -385,8 +393,8 @@ impl Fixture {
             profile,
             games_to_win,
             [
-                (self.participant(0), self.kate.id().as_str()),
-                (self.participant(1), self.sam.id().as_str()),
+                (self.participant(0), self.player1.id().as_str()),
+                (self.participant(1), self.player2.id().as_str()),
             ],
         );
         let (status, created) = self
@@ -511,8 +519,8 @@ async fn a_completed_match_is_sent_once_signed_with_the_result_secret() {
     assert_eq!(
         roster,
         [
-            (f.participant(0), f.kate.id().as_str(), 0, 2),
-            (f.participant(1), f.sam.id().as_str(), 1, 1),
+            (f.participant(0), f.player1.id().as_str(), 0, 2),
+            (f.participant(1), f.player2.id().as_str(), 1, 1),
         ]
     );
     assert_eq!(
@@ -727,8 +735,8 @@ async fn a_connection_that_restarts_disputes_cancels_what_would_wait_for_review(
                 "ember-room-v1",
                 2,
                 [
-                    (f.participant(0), f.kate.id().as_str()),
-                    (f.participant(1), f.sam.id().as_str()),
+                    (f.participant(0), f.player1.id().as_str()),
+                    (f.participant(1), f.player2.id().as_str()),
                 ],
             ),
             Some("set-1-again"),
@@ -857,15 +865,15 @@ fn service_proof(bridge: &Bridge, player: &Player, audience: &str, path: &str) -
 #[tokio::test]
 async fn the_tournament_service_learns_who_signed_its_challenge() {
     let (bridge, _, _) = start().await;
-    let (mut kate, mut sam) = (bridge.player(1), bridge.player(2));
-    bridge.open_session(&mut kate).await;
-    bridge.open_session(&mut sam).await;
-    connect_discord(&bridge, &[(KATE, &kate)]).await;
+    let (mut player1, mut player2) = (bridge.player(1), bridge.player(2));
+    bridge.open_session(&mut player1).await;
+    bridge.open_session(&mut player2).await;
+    connect_discord(&bridge, &[(PLAYER1, &player1)]).await;
     let service = bridge.provider("night-bot").await;
     // The game finds the service in the capabilities.
     let (_, capabilities) = bridge.get("", "/v1/capabilities").await;
     assert_eq!(capabilities["tournaments"], BRACKETS);
-    let asked = service_proof(&bridge, &kate, BRACKETS, "/v1/desk/drafts");
+    let asked = service_proof(&bridge, &player1, BRACKETS, "/v1/desk/drafts");
 
     // Only the service's own connection may ask.
     let (status, body) = bridge
@@ -886,10 +894,10 @@ async fn the_tournament_service_learns_who_signed_its_challenge() {
         .post(&service, "/v1/players/prover", asked.clone())
         .await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["ember_id"], kate.id().as_str());
-    assert_eq!(body["player"]["discord_user_id"], KATE);
+    assert_eq!(body["ember_id"], player1.id().as_str());
+    assert_eq!(body["player"]["discord_user_id"], PLAYER1);
     assert_eq!(
-        link_of(&bridge, "night-bot", &kate).await,
+        link_of(&bridge, "night-bot", &player1).await,
         ("discord".to_owned(), true)
     );
 
@@ -898,20 +906,20 @@ async fn the_tournament_service_learns_who_signed_its_challenge() {
         .post(
             &service,
             "/v1/players/prover",
-            service_proof(&bridge, &sam, BRACKETS, "/v1/desk/drafts"),
+            service_proof(&bridge, &player2, BRACKETS, "/v1/desk/drafts"),
         )
         .await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(
         (body["ember_id"].as_str(), body.get("player")),
-        (Some(sam.id().as_str()), None)
+        (Some(player2.id().as_str()), None)
     );
 
     // A proof for the bridge itself, or a challenge changed after it was signed, is not one.
     let mut changed = asked.clone();
     changed["challenge"]["path"] = json!("/v1/desk/other");
     for refused in [
-        service_proof(&bridge, &kate, &bridge.origin, "/v1/desk/drafts"),
+        service_proof(&bridge, &player1, &bridge.origin, "/v1/desk/drafts"),
         changed,
     ] {
         let (status, body) = bridge.post(&service, "/v1/players/prover", refused).await;

@@ -67,7 +67,7 @@ public:
     };
     const HelperLoadSnapshot& HelperLoad() const { return helperLoad_; }
     struct CoordinationSnapshot {
-        bool active=false, writable=false, leaderLocal=false, rebound=false;
+        bool writable=false, leaderLocal=false, rebound=false;
         std::uint64_t term=0, revision=0, incarnation=0;
         std::size_t voterCount=0, learnerCount=0;
         // The deadline of the helper's quorum read and the worst route round trip it follows (0: none measured).
@@ -248,6 +248,8 @@ public:
 	void WatchLatency(bool wanted);
 	// The ping to each other member for the active subscription; empty without one.
 	const MemberLatencyTable& MemberLatencies() const { return latency_.Table(); }
+	// The last ping measured to each member, kept while nothing is measured; for this room epoch.
+	const KnownPings& KnownMemberPings() const { return latency_.Known(); }
 	// The shared endpoint ID predicate (src/common/EndpointIdentity.hxx).
 	static bool IsEndpointIdentity(const std::string& identity);
 

@@ -24,9 +24,11 @@ nlohmann::json RoomAuthority::Checkpoint() const {
         for (const auto& recipient : receipt.recipients)
             recipients.push_back({{"member", recipient.member}, {"endpoint", recipient.endpoint},
                 {"incarnation", recipient.incarnation}, {"acknowledged", recipient.acknowledged}});
-        terminalReceipts.push_back({{"table", receipt.table}, {"generation", receipt.generation},
+        json row = {{"table", receipt.table}, {"generation", receipt.generation},
             {"result", static_cast<int>(receipt.result)}, {"fighters", receipt.fighters},
-            {"recipients", std::move(recipients)}, {"acknowledged", receipt.acknowledged}});
+            {"recipients", std::move(recipients)}, {"acknowledged", receipt.acknowledged}};
+        if (!receipt.acknowledged) row["age"] = TimerAge(receipt.since);
+        terminalReceipts.push_back(std::move(row));
     }
     json terminalAckTombstones = json::array();
     for (const auto& tombstone : terminalAckTombstones_)
@@ -275,6 +277,12 @@ bool RoomAuthority::RestoreCheckpoint(const nlohmann::json& state) {
             if (row.contains("acknowledged") && !row.at("acknowledged").is_boolean()) return false;
             receipt.acknowledged = std::all_of(receipt.recipients.begin(), receipt.recipients.end(),
                 [](const TerminalRecipient& recipient) { return recipient.acknowledged; });
+            // An older checkpoint carries no age: the deadline counts from here.
+            if (!receipt.acknowledged) {
+                const auto age = row.contains("age") ? ReadU64(row, "age") : 0;
+                if (!restored.recoveryPaused_ && age > restored.nowMs_) return false;
+                receipt.since = restored.TimerFromAge(age);
+            }
             restored.terminalReceipts_.push_back(std::move(receipt));
         }
         restored.terminalAckTombstones_.clear();
@@ -409,6 +417,7 @@ void to_json(nlohmann::json& json, const Member& value) { json = nlohmann::json{
     // Only a member who showed the room a profile has the key; older readers skip it.
     if (value.steamId.Present()) json["steam_id"] = value.steamId.ToString();
     if (value.country.Present()) json["country"] = value.country.ToString();
+    if (value.area != Area::None) json["area"] = AreaCode(value.area);
     if (value.badge.Present()) json["badge"] = SkillBadgeJson(value.badge);
     if (value.card.Present()) json["card"] = value.card.ToString();
     // Only a member whose copy lacks stages has the key, so SF4's rooms keep their form.
@@ -451,6 +460,8 @@ void from_json(const nlohmann::json& json, Member& value) {
     // Text that is not a SteamId reads as none, as an unknown link does.
     value.steamId = json.contains("steam_id") && json.at("steam_id").is_string() ? SteamId::Parsed(json.at("steam_id").get<std::string>()) : SteamId();
     value.country = json.contains("country") && json.at("country").is_string() ? CountryCode::Parsed(json.at("country").get<std::string>()) : CountryCode();
+    // An area this build does not know reads as none, as an unknown country does.
+    value.area = json.contains("area") && json.at("area").is_string() ? AreaFromCode(json.at("area").get<std::string>()) : Area::None;
     value.badge = ReadSkillBadge(json);
     // A card that is not shaped like a token reads as none, as a badge does.
     value.card = ReadCardToken(json);
@@ -578,8 +589,52 @@ void from_json(const nlohmann::json& json, Table& value) {
 	}
 	if (value.permitGeneration && value.phase != TablePhase::Ready) throw std::invalid_argument("room permit hold");
 }
-void to_json(nlohmann::json& json, const ChatMessage& value) { json = nlohmann::json{{"sequence", value.sequence}, {"sender", value.sender}, {"text", value.text}}; }
-void from_json(const nlohmann::json& json, ChatMessage& value) { value.sequence = ReadU64(json, "sequence"); value.sender = ReadU64(json, "sender"); if (!value.sender) throw std::invalid_argument("room chat sender"); value.text = ReadText(json, "text", MaximumChatBytes, false); }
+namespace {
+// A room's or a SetMaxPing's limit: absent is off, and a value no host can
+// choose (MaxPingChoices) does not read.
+std::uint16_t ReadMaxPing(const nlohmann::json& json) {
+	const auto ms = json.contains("max_ping_ms") ? ReadInt(json, "max_ping_ms", 0, MaximumPingFigureMs) : 0;
+	if (!MaxPingValid(ms)) throw std::invalid_argument("room max ping");
+	return static_cast<std::uint16_t>(ms);
+}
+// A seat request's figures: [{"member", "ms"}...], each member once, each
+// figure a measured one.
+nlohmann::json PingFiguresJson(const std::vector<PingFigure>& figures) {
+	auto json = nlohmann::json::array();
+	for (const auto& figure : figures) json.push_back({{"member", figure.member}, {"ms", figure.ms}});
+	return json;
+}
+std::vector<PingFigure> ReadPingFigures(const nlohmann::json& json) {
+	std::vector<PingFigure> figures;
+	if (!json.contains("pings")) return figures;
+	const auto& list = json.at("pings");
+	if (!list.is_array() || list.size() > MaximumMembers - 1) throw std::invalid_argument("room ping figures");
+	for (const auto& item : list) {
+		PingFigure figure;
+		figure.member = ReadU64(item, "member");
+		figure.ms = static_cast<std::uint16_t>(ReadInt(item, "ms", 1, MaximumPingFigureMs));
+		if (!figure.member || std::any_of(figures.begin(), figures.end(), [&](const PingFigure& seen) { return seen.member == figure.member; }))
+			throw std::invalid_argument("room ping figure");
+		figures.push_back(figure);
+	}
+	return figures;
+}
+}
+// A message's quick line: None when the key is absent or names no line this build
+// knows, so a snapshot's message from a later build reads as its text.
+static QuickLine ReadQuickLine(const nlohmann::json& json) {
+	const auto found = json.find("quick");
+	return found != json.end() && found->is_number_integer() ? quickchat::FromWire(found->get<long long>()) : QuickLine::None;
+}
+// An action's quick line: one the key names that this build does not know is
+// refused, as any other field out of range is.
+static QuickLine RequireQuickLine(const nlohmann::json& json) {
+	const QuickLine line = ReadQuickLine(json);
+	if (json.contains("quick") && line == QuickLine::None) throw std::invalid_argument("room chat quick line");
+	return line;
+}
+void to_json(nlohmann::json& json, const ChatMessage& value) { json = nlohmann::json{{"sequence", value.sequence}, {"sender", value.sender}, {"text", value.text}}; if (value.quick != QuickLine::None) json["quick"] = static_cast<int>(value.quick); }
+void from_json(const nlohmann::json& json, ChatMessage& value) { value.sequence = ReadU64(json, "sequence"); value.sender = ReadU64(json, "sender"); if (!value.sender) throw std::invalid_argument("room chat sender"); value.text = ReadText(json, "text", MaximumChatBytes, false); value.quick = ReadQuickLine(json); }
 void to_json(nlohmann::json& json, const Snapshot& value) { json = nlohmann::json{{"protocol_version", value.protocolVersion}, {"room_epoch", value.roomEpoch}, {"revision", value.revision}, {"name", value.name}, {"capacity", value.capacity}, {"locked", value.locked}, {"closed", value.closed}, {"host", value.host}, {"local_member", value.localMember}, {"members", value.members}, {"tables", value.tables}, {"terminal_pending", value.terminalPending}, {"local_terminal_pending", value.localTerminalPending}, {"local_terminal_generations", value.localTerminalGenerations}, {"chat", value.chat}, {"tournament", value.tournament}};
 	if (value.localMatchGenerationsSent) json["local_match_generations"] = value.localMatchGenerations;
 	if (value.serverOwned) json["server_owned"] = true;
@@ -594,6 +649,7 @@ void to_json(nlohmann::json& json, const Snapshot& value) { json = nlohmann::jso
 	if (value.delayPolicy == DelayPolicy::Own) json["delay"] = "own";
 	// Written only when on, so any other room's state is what it was.
 	if (value.wiredOnly) json["wired_only"] = true;
+	if (value.maxPingMs) json["max_ping_ms"] = value.maxPingMs;
 	if (value.friendsHidden) json["friends_hidden"] = true;
 	// Likewise written only when on; absent reads as off.
 	if (value.tinyFighters) json["tiny_fighters"] = true;
@@ -619,6 +675,7 @@ void from_json(const nlohmann::json& json, Snapshot& value) {
 	// Absent, as from a room state saved before the rule, reads as off.
 	if (json.contains("wired_only") && !json.at("wired_only").is_boolean()) throw std::invalid_argument("room wired only field");
 	value.wiredOnly = json.value("wired_only", false);
+	value.maxPingMs = ReadMaxPing(json);
 	if (json.contains("friends_hidden") && !json.at("friends_hidden").is_boolean()) throw std::invalid_argument("room friends hidden field");
 	value.friendsHidden = json.value("friends_hidden", false);
 	if (json.contains("tiny_fighters") && !json.at("tiny_fighters").is_boolean()) throw std::invalid_argument("room tiny fighters field");
@@ -728,8 +785,16 @@ void from_json(const nlohmann::json& json, Snapshot& value) {
 	value.chat.erase(std::remove_if(value.chat.begin(), value.chat.end(),
 		[&](const ChatMessage& chat) { return !memberIds.count(chat.sender); }), value.chat.end());
 }
-void to_json(nlohmann::json& json, const Action& value) { json = nlohmann::json{{"kind", static_cast<int>(value.kind)}, {"protocol_version", value.protocolVersion}, {"room_epoch", value.roomEpoch}, {"revision", value.revision}, {"table_revision", value.tableRevision}, {"action_id", value.actionId}, {"table", value.table}, {"seat", value.seat}, {"target", value.target}, {"rules", value.rules}, {"capacity", value.capacity}, {"locked", value.kind == ActionKind::SetTraining ? value.inTraining : value.kind == ActionKind::Typing ? value.typing : value.locked}, {"result", static_cast<int>(value.result)}, {"match_generation", value.matchGeneration}, {"input_delay", value.inputDelay}, {"text", value.text}, {"keep_watching", value.keepWatching}}; if (value.startWindowMs) json["start_window_ms"] = value.startWindowMs; if (value.lowerLag) json["lower_lag"] = true; if (value.game) json["game"] = value.game; if (value.continued) json["continued"] = true; if (value.roomType != RoomType::Classic) json["room_type"] = static_cast<int>(value.roomType); if (value.tableCount) json["table_count"] = value.tableCount; if (value.wiredOnly) json["wired_only"] = true; if (value.friendsHidden) json["friends_hidden"] = true; if (value.postMatch != PostMatchWord::None) json["post_match"] = static_cast<int>(value.postMatch); if (value.tinyFighters) json["tiny_fighters"] = true; if (!value.skipScenes) json["skip_scenes"] = false; if (!value.bannedStages.empty()) json["banned_stages"] = value.bannedStages; }
-  void from_json(const nlohmann::json& json, Action& value) { value.kind = static_cast<ActionKind>(ReadInt(json, "kind", 0, static_cast<int>(LastActionKind))); value.protocolVersion = static_cast<std::uint32_t>(ReadInt(json, "protocol_version", 0, 100)); value.roomEpoch = ReadU64(json, "room_epoch"); value.revision = ReadU64(json, "revision"); value.tableRevision = ReadU64(json, "table_revision"); value.actionId = ReadU64(json, "action_id"); value.table = static_cast<std::uint8_t>(ReadInt(json, "table", 0, static_cast<int>(TableCount - 1))); value.seat = static_cast<std::int8_t>(ReadInt(json, "seat", -1, 1)); value.target = ReadU64(json, "target"); json.at("rules").get_to(value.rules); value.capacity = static_cast<std::uint8_t>(ReadInt(json, "capacity", 0, static_cast<int>(MaximumMembers))); if (!json.at("locked").is_boolean()) throw std::invalid_argument("room lock field"); (value.kind == ActionKind::SetTraining ? value.inTraining : value.kind == ActionKind::Typing ? value.typing : value.locked) = json.at("locked").get<bool>(); value.result = static_cast<MatchResult>(ReadInt(json, "result", 0, static_cast<int>(MatchResult::Abort))); value.matchGeneration = ReadU64(json, "match_generation"); value.inputDelay = static_cast<std::uint8_t>(json.contains("input_delay") ? ReadInt(json, "input_delay", 0, InputDelayWireCeiling) : 2); value.text = ReadText(json, "text", MaximumChatBytes); if (json.contains("keep_watching") && !json.at("keep_watching").is_boolean()) throw std::invalid_argument("room keep watching field"); value.keepWatching = json.contains("keep_watching") ? json.at("keep_watching").get<bool>() : false; value.startWindowMs = json.contains("start_window_ms") ? ReadU64(json, "start_window_ms") : 0; if (json.contains("lower_lag") && !json.at("lower_lag").is_boolean()) throw std::invalid_argument("room lower lag field"); value.lowerLag = json.contains("lower_lag") && json.at("lower_lag").get<bool>(); value.game = json.contains("game") ? static_cast<std::uint32_t>(ReadInt(json, "game", 0, static_cast<int>(MaximumGameInBattle))) : 0; if (json.contains("continued") && !json.at("continued").is_boolean()) throw std::invalid_argument("room continued field"); value.continued = json.contains("continued") && json.at("continued").get<bool>(); value.roomType = json.contains("room_type") ? static_cast<RoomType>(ReadInt(json, "room_type", static_cast<int>(RoomType::Arcade), static_cast<int>(RoomType::King))) : RoomType::Classic; value.tableCount = static_cast<std::uint8_t>(json.contains("table_count") ? ReadInt(json, "table_count", 1, static_cast<int>(TableCount)) : 0); if (json.contains("wired_only") && !json.at("wired_only").is_boolean()) throw std::invalid_argument("room wired only field"); value.wiredOnly = json.contains("wired_only") && json.at("wired_only").get<bool>(); if (json.contains("friends_hidden") && !json.at("friends_hidden").is_boolean()) throw std::invalid_argument("room friends hidden field"); value.friendsHidden = json.contains("friends_hidden") && json.at("friends_hidden").get<bool>(); value.postMatch = json.contains("post_match") ? static_cast<PostMatchWord>(ReadInt(json, "post_match", 0, static_cast<int>(LastPostMatchWord))) : PostMatchWord::None; if (json.contains("tiny_fighters") && !json.at("tiny_fighters").is_boolean()) throw std::invalid_argument("room tiny fighters field"); value.tinyFighters = json.contains("tiny_fighters") && json.at("tiny_fighters").get<bool>(); if (json.contains("skip_scenes") && !json.at("skip_scenes").is_boolean()) throw std::invalid_argument("room skip scenes field"); value.skipScenes = !json.contains("skip_scenes") || json.at("skip_scenes").get<bool>(); value.bannedStages = json.contains("banned_stages") ? BannedStagesFrom(json.at("banned_stages")) : std::vector<std::int64_t>(); }
+void to_json(nlohmann::json& json, const Action& value) { json = nlohmann::json{{"kind", static_cast<int>(value.kind)}, {"protocol_version", value.protocolVersion}, {"room_epoch", value.roomEpoch}, {"revision", value.revision}, {"table_revision", value.tableRevision}, {"action_id", value.actionId}, {"table", value.table}, {"seat", value.seat}, {"target", value.target}, {"rules", value.rules}, {"capacity", value.capacity}, {"locked", value.kind == ActionKind::SetTraining ? value.inTraining : value.kind == ActionKind::Typing ? value.typing : value.locked}, {"result", static_cast<int>(value.result)}, {"match_generation", value.matchGeneration}, {"input_delay", value.inputDelay}, {"text", value.text}, {"keep_watching", value.keepWatching}}; if (value.startWindowMs) json["start_window_ms"] = value.startWindowMs; if (value.lowerLag) json["lower_lag"] = true; if (value.quick != QuickLine::None) json["quick"] = static_cast<int>(value.quick); if (value.game) json["game"] = value.game; if (value.continued) json["continued"] = true; if (value.roomType != RoomType::Classic) json["room_type"] = static_cast<int>(value.roomType); if (value.tableCount) json["table_count"] = value.tableCount; if (value.wiredOnly) json["wired_only"] = true; if (value.friendsHidden) json["friends_hidden"] = true; if (value.postMatch != PostMatchWord::None) json["post_match"] = static_cast<int>(value.postMatch);
+	if (value.tinyFighters) json["tiny_fighters"] = true; if (!value.skipScenes) json["skip_scenes"] = false; if (!value.bannedStages.empty()) json["banned_stages"] = value.bannedStages;
+	if (value.maxPingMs) json["max_ping_ms"] = value.maxPingMs;
+	if (!value.pings.empty()) json["pings"] = PingFiguresJson(value.pings);
+}
+  void from_json(const nlohmann::json& json, Action& value) { value.kind = static_cast<ActionKind>(ReadInt(json, "kind", 0, static_cast<int>(LastActionKind))); value.protocolVersion = static_cast<std::uint32_t>(ReadInt(json, "protocol_version", 0, 100)); value.roomEpoch = ReadU64(json, "room_epoch"); value.revision = ReadU64(json, "revision"); value.tableRevision = ReadU64(json, "table_revision"); value.actionId = ReadU64(json, "action_id"); value.table = static_cast<std::uint8_t>(ReadInt(json, "table", 0, static_cast<int>(TableCount - 1))); value.seat = static_cast<std::int8_t>(ReadInt(json, "seat", -1, 1)); value.target = ReadU64(json, "target"); json.at("rules").get_to(value.rules); value.capacity = static_cast<std::uint8_t>(ReadInt(json, "capacity", 0, static_cast<int>(MaximumMembers))); if (!json.at("locked").is_boolean()) throw std::invalid_argument("room lock field"); (value.kind == ActionKind::SetTraining ? value.inTraining : value.kind == ActionKind::Typing ? value.typing : value.locked) = json.at("locked").get<bool>(); value.result = static_cast<MatchResult>(ReadInt(json, "result", 0, static_cast<int>(MatchResult::Abort))); value.matchGeneration = ReadU64(json, "match_generation"); value.inputDelay = static_cast<std::uint8_t>(json.contains("input_delay") ? ReadInt(json, "input_delay", 0, InputDelayWireCeiling) : 2); value.text = ReadText(json, "text", MaximumChatBytes); value.quick = RequireQuickLine(json); if (json.contains("keep_watching") && !json.at("keep_watching").is_boolean()) throw std::invalid_argument("room keep watching field"); value.keepWatching = json.contains("keep_watching") ? json.at("keep_watching").get<bool>() : false; value.startWindowMs = json.contains("start_window_ms") ? ReadU64(json, "start_window_ms") : 0; if (json.contains("lower_lag") && !json.at("lower_lag").is_boolean()) throw std::invalid_argument("room lower lag field"); value.lowerLag = json.contains("lower_lag") && json.at("lower_lag").get<bool>(); value.game = json.contains("game") ? static_cast<std::uint32_t>(ReadInt(json, "game", 0, static_cast<int>(MaximumGameInBattle))) : 0; if (json.contains("continued") && !json.at("continued").is_boolean()) throw std::invalid_argument("room continued field"); value.continued = json.contains("continued") && json.at("continued").get<bool>(); value.roomType = json.contains("room_type") ? static_cast<RoomType>(ReadInt(json, "room_type", static_cast<int>(RoomType::Arcade), static_cast<int>(RoomType::King))) : RoomType::Classic; value.tableCount = static_cast<std::uint8_t>(json.contains("table_count") ? ReadInt(json, "table_count", 1, static_cast<int>(TableCount)) : 0); if (json.contains("wired_only") && !json.at("wired_only").is_boolean()) throw std::invalid_argument("room wired only field"); value.wiredOnly = json.contains("wired_only") && json.at("wired_only").get<bool>(); if (json.contains("friends_hidden") && !json.at("friends_hidden").is_boolean()) throw std::invalid_argument("room friends hidden field"); value.friendsHidden = json.contains("friends_hidden") && json.at("friends_hidden").get<bool>(); value.postMatch = json.contains("post_match") ? static_cast<PostMatchWord>(ReadInt(json, "post_match", 0, static_cast<int>(LastPostMatchWord))) : PostMatchWord::None;
+	if (json.contains("tiny_fighters") && !json.at("tiny_fighters").is_boolean()) throw std::invalid_argument("room tiny fighters field"); value.tinyFighters = json.contains("tiny_fighters") && json.at("tiny_fighters").get<bool>(); if (json.contains("skip_scenes") && !json.at("skip_scenes").is_boolean()) throw std::invalid_argument("room skip scenes field"); value.skipScenes = !json.contains("skip_scenes") || json.at("skip_scenes").get<bool>(); value.bannedStages = json.contains("banned_stages") ? BannedStagesFrom(json.at("banned_stages")) : std::vector<std::int64_t>();
+	value.maxPingMs = ReadMaxPing(json);
+	value.pings = ReadPingFigures(json);
+}
   void to_json(nlohmann::json& json, const Event& value) { json = nlohmann::json{{"kind", static_cast<int>(value.kind)}, {"table", value.table}, {"match_generation", value.matchGeneration}, {"member", value.member}, {"result", static_cast<int>(value.result)}, {"terminal_replay", value.terminalReplay}}; }
   void from_json(const nlohmann::json& json, Event& value) { value.kind = static_cast<Event::Kind>(ReadInt(json, "kind", 0, static_cast<int>(Event::Kind::WatcherLacksStage))); value.table = static_cast<std::uint8_t>(ReadInt(json, "table", 0, static_cast<int>(TableCount - 1))); value.matchGeneration = ReadU64(json, "match_generation"); value.member = ReadU64(json, "member"); value.result = static_cast<MatchResult>(ReadInt(json, "result", 0, static_cast<int>(MatchResult::Abort))); value.terminalReplay = json.contains("terminal_replay") ? json.at("terminal_replay").get<bool>() : false; }
   void to_json(nlohmann::json& json, const Result& value) { json = nlohmann::json{{"accepted", value.accepted}, {"reason", static_cast<int>(value.reason)}, {"terminal_replay", value.terminalReplay}, {"snapshot", value.snapshot}, {"events", value.events}}; }

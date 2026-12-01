@@ -88,6 +88,13 @@ function CopyOne([string]$Source, [string]$Destination) {
     Copy-Item -LiteralPath $Source -Destination $Destination -Force
 }
 
+# A read-only product file or lock cannot be opened for writing or replaced.
+# Ember's files carry no mark of their own, so it is dropped, as the Updater does.
+function DropReadOnly([string]$Path) {
+    if ([IO.File]::Exists($Path) -and ([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReadOnly)) {
+        [IO.File]::SetAttributes($Path, [IO.File]::GetAttributes($Path) -band -bnot [IO.FileAttributes]::ReadOnly)
+    }
+}
 function ReplaceOne([string]$Source, [string]$Destination, [string]$ExpectedHash) {
     $null = [IO.Directory]::CreateDirectory((Split-Path $Destination -Parent))
     $temporary = $Destination + '.ember-' + [Guid]::NewGuid().ToString('N') + '.tmp'
@@ -99,6 +106,7 @@ function ReplaceOne([string]$Source, [string]$Destination, [string]$ExpectedHash
     if ((Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash -ine $ExpectedHash) {
         throw "Temporary update file failed verification: $Destination"
     }
+    DropReadOnly $Destination
     if ([IO.File]::Exists($Destination)) { [IO.File]::Replace($temporary,$Destination,[NullString]::Value) }
     else { [IO.File]::Move($temporary,$Destination) }
     if ((Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash -ine $ExpectedHash) {
@@ -359,12 +367,16 @@ function CheckClosed([string]$Root) {
             # A 32-bit PowerShell cannot read a 64-bit process's module path, and
             # sf4-net is 64-bit. WMI reports it for either. A process WMI no
             # longer lists has exited and holds no files; one that is listed
-            # without a path still fails closed.
+            # without a path still fails closed, unless it runs in session 0:
+            # only services run there, never an interactive program such as
+            # Ember, and a SYSTEM service's updater.exe (Dropbox, Google) has a
+            # path the player's PowerShell cannot read.
             if (!$path) {
                 try { $listed = Get-CimInstance Win32_Process -Filter "ProcessId=$($process.Id)" -ErrorAction Stop }
                 catch { throw 'Close Ember and its helper processes before upgrading.' }
                 if (!$listed) { continue }
                 $path = $listed.ExecutablePath
+                if (!$path -and $process.SessionId -eq 0) { continue }
             }
             if (!$path -or $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
                 throw 'Close Ember and its helper processes before upgrading.'
@@ -429,7 +441,7 @@ $lockPath = SafePath $install '.ember-update.lock'
 $transactionPath = SafePath $install '.ember-update-transaction-v1.json'
 $lock = $null
 try {
-    if (!$CheckOnly) { $lock = [IO.File]::Open($lockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None) }
+    if (!$CheckOnly) { DropReadOnly $lockPath; $lock = [IO.File]::Open($lockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None) }
 } catch { throw 'Another Ember update or recovery is using this installation.' }
 try {
 if (RecoverTransaction $install $transactionPath -InspectOnly:$CheckOnly) {
@@ -450,6 +462,10 @@ foreach ($relative in @($changed + $removed)) {
     $path = SafePath $install $relative
     if (Test-Path -LiteralPath $path -PathType Container) { throw "A package file collides with a directory: $relative" }
     if (Test-Path -LiteralPath $path -PathType Leaf) {
+        # Shared with nobody, a file in use fails here. A real run drops a read-only mark first
+        # and opens for writing, so a file the player cannot write fails here too, before
+        # anything is staged; a check leaves the mark and only reads.
+        if (!$CheckOnly) { DropReadOnly $path }
         $access = if ($CheckOnly) { [IO.FileAccess]::Read } else { [IO.FileAccess]::ReadWrite }
         $stream = [IO.File]::Open($path, [IO.FileMode]::Open, $access, [IO.FileShare]::None)
         $stream.Dispose()

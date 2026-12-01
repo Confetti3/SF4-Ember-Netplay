@@ -113,6 +113,13 @@ pub const MAX_LINE_BYTES: usize = 128 * 1024;
 const MAX_TOKEN_BYTES: usize = 128;
 const MAX_KEY_BYTES: usize = 256;
 
+/// The most accounts a room is told are silenced, and the longest of them.
+/// The room host takes no more and no longer (`MaximumSilencedAccounts` and
+/// `MaximumSilencedAccountBytes` in `server/roomhost/RoomHost.hxx`, which the
+/// limits test below reads), and the whole set fits a request body.
+pub const MAX_SILENCED: usize = 128;
+pub const MAX_SILENCED_ACCOUNT_BYTES: usize = 64;
+
 /// The body of `POST /rooms`. It is also the first half of the child's
 /// configuration line.
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -173,6 +180,39 @@ impl CreateRoom {
             return Err("game");
         }
         Ok(())
+    }
+}
+
+/// The body of `PUT /rooms/{room_id}/silenced`: every account the bridge has
+/// silenced among those it admitted to the room, the whole set each time.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Silenced {
+    pub accounts: Vec<String>,
+}
+
+impl Silenced {
+    pub fn is_valid(&self) -> bool {
+        self.accounts.len() <= MAX_SILENCED
+            && self
+                .accounts
+                .iter()
+                .all(|account| is_token(account, MAX_SILENCED_ACCOUNT_BYTES))
+    }
+
+    /// The line the child reads after its configuration, newline included.
+    pub fn child_line(&self) -> String {
+        #[derive(Serialize)]
+        struct Line<'a> {
+            r#type: &'static str,
+            accounts: &'a [String],
+        }
+        let line = Line {
+            r#type: "silenced",
+            accounts: &self.accounts,
+        };
+        // Strings only: this cannot fail.
+        serde_json::to_string(&line).unwrap_or_default() + "\n"
     }
 }
 
@@ -864,6 +904,37 @@ mod tests {
         assert!(games.is_some());
     }
 
+    #[test]
+    fn the_childs_line_is_the_set_under_its_type() {
+        let silenced = Silenced {
+            accounts: vec!["emb1_a".into(), "emb1_b".into()],
+        };
+        assert!(silenced.is_valid());
+        assert_eq!(
+            silenced.child_line(),
+            "{\"type\":\"silenced\",\"accounts\":[\"emb1_a\",\"emb1_b\"]}\n"
+        );
+        let none = Silenced { accounts: vec![] };
+        assert!(none.is_valid());
+        assert_eq!(
+            none.child_line(),
+            "{\"type\":\"silenced\",\"accounts\":[]}\n"
+        );
+        // The largest set is one line well inside what the child reads.
+        let most = Silenced {
+            accounts: vec!["a".repeat(MAX_SILENCED_ACCOUNT_BYTES); MAX_SILENCED],
+        };
+        assert!(most.is_valid() && most.child_line().len() < 16 * 1024);
+        for accounts in [
+            vec!["a".repeat(MAX_SILENCED_ACCOUNT_BYTES + 1)],
+            vec![String::new()],
+            vec!["line\nbreak".to_owned()],
+            vec!["a".to_owned(); MAX_SILENCED + 1],
+        ] {
+            assert!(!Silenced { accounts }.is_valid());
+        }
+    }
+
     /// The limits this crate shares with the room host, the bridge and
     /// ember-protocol are written out in each of them (`server/roomhost/
     /// README.md`, "Status line limits"); this reads the other definitions so
@@ -894,6 +965,14 @@ mod tests {
         let rooms = read("ember/protocol/src/rooms/mod.rs");
         assert!(rooms.contains(&format!(
             "pub const MAX_ROOM_BANS: usize = {MAX_ROOM_BANS};"
+        )));
+        assert!(rooms.contains(&format!("pub const MAX_SILENCED: usize = {MAX_SILENCED};")));
+        let host = read("roomhost/RoomHost.hxx");
+        assert!(host.contains(&format!(
+            "constexpr std::size_t MaximumSilencedAccounts = {MAX_SILENCED};"
+        )));
+        assert!(host.contains(&format!(
+            "constexpr std::size_t MaximumSilencedAccountBytes = {MAX_SILENCED_ACCOUNT_BYTES};"
         )));
     }
 

@@ -1,6 +1,7 @@
 // SF4's pictures (SelectionArt.hxx): its fighters' portraits, figures and
 // costumes, its Ultras and stages, read from the game's folder and Ember's
-// package, and its ranking emblems from the game's own archive.
+// package, and its ranking emblems and the menu backdrop's painted still from
+// the game's own archives.
 #include "SelectionArt.hxx"
 #include "../common/FighterCatalog.hxx"
 #include "../common/StageCatalog.hxx"
@@ -142,5 +143,13 @@ SelectionArt::GameSheet SelectionArt::PointDigitFiles() const {
 SelectionArt::GameSheet SelectionArt::LetterFiles() const {
     // The font the game sets its PP and BP in; its Latin capitals are the same in every language's library.
     return {{gameRoot_ + L"/resource/ui/fonts/ENG/fonts.gfx"}, {}};
+}
+SelectionImage SelectionArt::BackdropStill() {
+    // The painted jungle waterfall and rooftops of the game's player data
+    // screen: 2048x1024, DXT1, read at run time and never repackaged.
+    Policy still; still.pinned = true; still.maxSide = 2048;
+    return Request(BackdropStillKey, [&] {
+        return std::vector<std::wstring>{gameRoot_ + L"/resource/ui/main_menu/vfx/player_data.emz"};
+    }, BackdropSide, still, "all_bg.dds");
 }
 } }

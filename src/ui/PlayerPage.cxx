@@ -46,7 +46,7 @@ const MenuChoice* Find(const std::vector<MenuChoice>& choices, const char* id) {
 
 bool OnProfile(const std::string& screen) {
     return screen == CardScreen || screen == FightersScreen || screen == SetsScreen || screen == AwardsScreen || screen == PickScreen ||
-        screen == SetsFilterScreen || screen == SetsFighterScreen;
+        screen == SetsFilterScreen || screen == SetsFighterScreen || screen == SetsSetScreen;
 }
 
 Shown ShownOf(const profiles::Profile& profile, const Key& key, const profiles::Known& known, bool service, profiles::Service offering, const nf::State& friends) {

@@ -11,7 +11,7 @@ use super::{
     seed,
     supervisor::{self, BUILD, Supervisor},
 };
-use ember_bridge::{config, integrations::Secrets};
+use ember_bridge::{config, integrations::Secrets, testing::discord_guild};
 use ember_protocol::{
     encoding::b64u,
     friends::{ACTIONS_PATH, SYNC_PATH},
@@ -87,7 +87,26 @@ impl World {
 
     /// The same, for a bridge whose players play `game` (`rooms.game`).
     pub async fn start_for(friends: bool, classes: bool, game: &str) -> Self {
+        Self::launch(friends, classes, game, None).await
+    }
+
+    /// A bridge that syncs `role` from the Discord API at `api_base` with the
+    /// stand-in's bot token (`discord_guild`).
+    pub async fn with_supporters(api_base: String, role: config::SupporterRole) -> Self {
+        let game = ember_protocol::rooms::DEFAULT_GAME;
+        Self::launch(true, false, game, Some((api_base, role))).await
+    }
+
+    async fn launch(
+        friends: bool,
+        classes: bool,
+        game: &str,
+        supporters: Option<(String, config::SupporterRole)>,
+    ) -> Self {
         let (fake, url) = supervisor::fake_supervisor().await;
+        let bot_token = supporters
+            .is_some()
+            .then(|| Zeroizing::new(discord_guild::TOKEN.into()));
         let bridge = Bridge::start_with(
             |config| {
                 supervisor::enable(config, url);
@@ -95,13 +114,21 @@ impl World {
                 rooms.friends = friends;
                 rooms.skill_badges = classes;
                 rooms.game = game.into();
+                let (api_base, supporters) = match supporters {
+                    Some((api_base, role)) => (api_base, Some(role)),
+                    None => ("http://127.0.0.1:9/api".into(), None),
+                };
                 config.discord = Some(config::Discord {
                     client_id: "1546980049692135514".into(),
-                    api_base: "http://127.0.0.1:9/api".into(),
+                    api_base,
+                    guild_id: supporters.is_some().then(|| discord_guild::GUILD.into()),
+                    supporters,
+                    moderation: None,
                 });
             },
             Secrets {
                 discord_client_secret: Some(Zeroizing::new("test-secret".into())),
+                discord_bot_token: bot_token,
                 ..supervisor::secrets()
             },
         )

@@ -14,6 +14,7 @@ mod desk;
 mod discord;
 mod friends;
 mod levels;
+mod moderation;
 mod play;
 mod ranking;
 mod refusal;
@@ -21,6 +22,7 @@ mod replays;
 mod rooms;
 mod sign_in;
 mod spool;
+mod steam_proof;
 #[cfg(test)]
 mod test_support;
 mod watch;
@@ -42,6 +44,7 @@ use ember_protocol::{
     encoding::Counter,
     friends::{FriendAction, FriendsSync as FriendsSyncBody},
     levels::{CardSave, CardSelector},
+    moderation_people::Report,
     play::PublishRoom,
     report::Outcome as GameOutcome,
     skill::RankingChoice,
@@ -238,6 +241,41 @@ pub enum Request {
         )]
         game: String,
     },
+    /// The player's cases in force on public rooms and the code of conduct
+    /// they accepted.
+    ModerationStanding {
+        bridge_id: String,
+    },
+    /// Accepts the code of conduct, `version` as the game showed it.
+    ConductAccept {
+        bridge_id: String,
+        version: u32,
+    },
+    /// Acknowledges warning `case`, which the game showed.
+    WarningAcknowledge {
+        bridge_id: String,
+        case: u64,
+    },
+    /// Reports another player of a public room the player is in, named by
+    /// the card token the room shows of them.
+    PlayerReport {
+        bridge_id: String,
+        report: Report,
+    },
+    /// The session player's Steam ticket for the game, as unpadded base64url
+    /// (`steam::Proof::ticket`), for a bridge that takes one. Wiped when the
+    /// request ends, and never logged: it names the account and its addresses.
+    /// The ticket is for `game`'s Steam app (`rooms::steam_app`), SF4 Ember's
+    /// when it names none, as the room requests are.
+    SteamProof {
+        bridge_id: String,
+        ticket: Zeroizing<String>,
+        #[serde(
+            default = "ember_protocol::rooms::default_game",
+            skip_serializing_if = "ember_protocol::rooms::is_default_game"
+        )]
+        game: String,
+    },
     /// The player's own class and choice to take part in ranking. Each
     /// ranking request is one game's (`rooms::GAMES`), SF4 Ember's when it
     /// names none, as the room requests are.
@@ -268,9 +306,24 @@ pub enum Request {
         )]
         game: String,
     },
+    /// The player's own rating details.
+    RankingRating {
+        bridge_id: String,
+        #[serde(
+            default = "ember_protocol::rooms::default_game",
+            skip_serializing_if = "ember_protocol::rooms::is_default_game"
+        )]
+        game: String,
+    },
     /// The player's own fighter levels.
     PointsMe {
         bridge_id: String,
+    },
+    /// The public points board: the account's, or with `fighter` that fighter's.
+    PointsBoard {
+        bridge_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fighter: Option<u8>,
     },
     /// Other players' cards, by card token or by friend.
     CardsLookup {
@@ -444,10 +497,17 @@ requests! {
     RoomList => "room_list", Bridge;
     RoomCreate => "room_create", Bridge;
     RoomTicket => "room_ticket", Bridge;
+    ModerationStanding => "moderation_standing", Bridge;
+    ConductAccept => "conduct_accept", Bridge;
+    WarningAcknowledge => "warning_acknowledge", Bridge;
+    PlayerReport => "player_report", Bridge;
+    SteamProof => "steam_proof", Bridge;
     RankingStanding => "ranking_standing", Bridge;
     RankingChoose => "ranking_choose", Bridge;
     RankingBoard => "ranking_board", Bridge;
+    RankingRating => "ranking_rating", Bridge;
     PointsMe => "points_me", Bridge;
+    PointsBoard => "points_board", Bridge;
     CardsLookup => "cards_lookup", Bridge;
     CardSave => "card_save", Bridge;
     CardsSearch => "cards_search", Bridge;
@@ -496,6 +556,7 @@ pub enum Code {
     Io,
     LevelsUnavailable,
     MatchLeft,
+    ModerationUnavailable,
     NotABridge,
     NotBound,
     NotFound,
@@ -548,6 +609,7 @@ impl Code {
             Self::Io => "io",
             Self::LevelsUnavailable => "points_unavailable",
             Self::MatchLeft => "match_left",
+            Self::ModerationUnavailable => "moderation_unavailable",
             Self::NotABridge => "not_a_bridge",
             Self::NotBound => "not_bound",
             Self::NotFound => "not_found",
@@ -1246,6 +1308,23 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             build,
             game,
         } => rooms::ticket(shared, &bridge_id, &room_id, &build, &game).await,
+        Request::ModerationStanding { bridge_id } => {
+            moderation::standing(shared, &bridge_id).await
+        }
+        Request::ConductAccept { bridge_id, version } => {
+            moderation::accept_conduct(shared, &bridge_id, version).await
+        }
+        Request::WarningAcknowledge { bridge_id, case } => {
+            moderation::acknowledge(shared, &bridge_id, case).await
+        }
+        Request::PlayerReport { bridge_id, report } => {
+            moderation::report(shared, &bridge_id, report).await
+        }
+        Request::SteamProof {
+            bridge_id,
+            ticket,
+            game,
+        } => steam_proof::prove(shared, &bridge_id, ticket, &game).await,
         Request::RankingStanding { bridge_id, game } => {
             ranking::standing(shared, &bridge_id, &game).await
         }
@@ -1257,7 +1336,13 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
         Request::RankingBoard { bridge_id, game } => {
             ranking::board(shared, &bridge_id, &game).await
         }
+        Request::RankingRating { bridge_id, game } => {
+            ranking::rating(shared, &bridge_id, &game).await
+        }
         Request::PointsMe { bridge_id } => levels::own(shared, &bridge_id).await,
+        Request::PointsBoard { bridge_id, fighter } => {
+            levels::points_board(shared, &bridge_id, fighter).await
+        }
         Request::CardsLookup { bridge_id, cards } => levels::lookup(shared, &bridge_id, cards).await,
         Request::CardSave { bridge_id, card } => levels::save(shared, &bridge_id, card).await,
         Request::CardsSearch {
@@ -1353,7 +1438,7 @@ mod tests {
                 ),
             }
         }
-        assert_eq!(seen.len(), 49);
+        assert_eq!(seen.len(), 56);
         let local: Vec<_> = REQUESTS
             .iter()
             .filter(|(_, lane)| *lane == Lane::Local)
@@ -1653,6 +1738,7 @@ mod tests {
             (Code::Io, "io"),
             (Code::LevelsUnavailable, "points_unavailable"),
             (Code::MatchLeft, "match_left"),
+            (Code::ModerationUnavailable, "moderation_unavailable"),
             (Code::NotABridge, "not_a_bridge"),
             (Code::NotBound, "not_bound"),
             (Code::NotFound, "not_found"),

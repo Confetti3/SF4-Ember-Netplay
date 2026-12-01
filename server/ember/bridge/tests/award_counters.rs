@@ -84,7 +84,7 @@ async fn the_peak_class_never_drops_and_a_card_shows_it_only_while_taking_part()
     let (bridge, _fake, room_id, first, second) = two_players_showing_classes().await;
     // Each ticket shows the class the rating has reached (B+, then Grand
     // Master, then B+ again): the peak is the highest of them.
-    for (rating, peak) in [(1650.0, 6), (2100.0, 10), (1650.0, 10)] {
+    for (rating, peak) in [(1590.0, 6), (2100.0, 10), (1590.0, 10)] {
         settle_rating(&bridge, rating).await;
         ticket(&bridge, &first, &room_id, true).await;
         assert_eq!(awards(&bridge, &first).await.1, peak, "{rating}");

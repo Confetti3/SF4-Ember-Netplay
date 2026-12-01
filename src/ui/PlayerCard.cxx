@@ -261,7 +261,7 @@ float DrawIdentity(const Ctx& c, float x, float y, float room) {
         y += line + c.m.titleGap * s;
     }
     const float nameRow = c.m.nameRow * s, nameSize = c.m.nameText * s;
-    card_parts::DrawPlayerLine(c.d, x, y + (nameRow - nameSize) * .5f, room, nameSize, c.m.emblem * s, std::string(), c.v.name, c.v.country, c.v.badge);
+    card_parts::DrawPlayerLine(c.d, x, y + (nameRow - nameSize) * .5f, room, nameSize, c.m.emblem * s, std::string(), c.v.name, {c.v.country, c.v.badge, c.v.supporter});
     y += nameRow;
     if (!c.v.about.empty()) { v2::Text(c.d, ImVec2(x, y), room, c.v.about, c.m.aboutText * s, colors.muted); y += c.m.aboutRow * s; }
     if (c.v.presenceMark != player_card::PresenceMark::None) {
@@ -547,8 +547,8 @@ float DrawRowButton(const char* id, ImVec2 at, float width, const std::vector<Me
     return box.max.y;
 }
 
-float DrawNameLine(ImDrawList* d, float x, float y, float room, float row, float size, const std::string& name, CountryCode country, const SkillBadge& badge) {
-    card_parts::DrawPlayerLine(d, x, y + (row - size) * .5f, room, size, size * 24.f / 22.f, std::string(), name, country, badge);
+float DrawNameLine(ImDrawList* d, float x, float y, float room, float row, float size, const std::string& name, const NameMarks& marks) {
+    card_parts::DrawPlayerLine(d, x, y + (row - size) * .5f, room, size, size * 24.f / 22.f, std::string(), name, marks);
     return row;
 }
 
@@ -569,7 +569,7 @@ float LayoutPanel(ImDrawList* d, ImVec2 origin, float width, const OtherCardView
     const float x = origin.x + side + gap, right = origin.x + width, chip = card.chip.empty() ? 0 : v2::ChipWidth(card.chip);
     float y = origin.y;
     if (d) {
-        DrawNameLine(d, x, y, right - x - (chip > 0 ? chip + 12 * s : 0), 30 * s, 22 * s, card.name, card.country, card.badge);
+        DrawNameLine(d, x, y, right - x - (chip > 0 ? chip + 12 * s : 0), 30 * s, 22 * s, card.name, {card.country, card.badge, card.supporter});
         if (chip > 0) v2::Chip(d, ImVec2(right - chip, origin.y), card.chip, card.chipTone);
     }
     y += 30 * s;
@@ -659,6 +659,7 @@ OtherCardView PanelOf(const player_card::Subject& subject, FighterArt art) {
     panel.name = subject.name;
     panel.country = subject.country;
     panel.badge = subject.badge;
+    panel.supporter = subject.supporter;
     panel.fighter = subject.fighter >= 0 ? subject.fighter : subject.main;
     panel.art = art;
     panel.points = subject.levels == CardLevels::Counted;

@@ -93,6 +93,58 @@ to go live. The host then ends the game and both leave the room. Hosting,
 the names the two sides take and the controller a room needs write Ember's
 settings, so the script copies them first and puts them back after the run.
 
+`-Test room-game-host` and `-Test room-game-guest` play the same room
+through. The host sets Max ping to 150 ms once the guest is in, so both
+seats are taken under the rule. The host's fighter attacks and the guest's
+stands still, so the game ends by itself. The host then leaves first: the
+guest has to be left in the room as its host, and the room has to take a
+change from it (Max ping 100 ms) before it leaves too. A finished game
+writes the saves, so the script puts them back as it does after a
+tournament test.
+
+`-Test room-chat-host` and `-Test room-chat-guest` are the room game test
+with the fight's message box (`docs/design/FIGHT_CHAT.md`) used first. The
+test posts WM_KEYDOWN, WM_KEYUP and WM_CHAR to the game's window, and once
+WM_ACTIVATEAPP, since the box is offered only to the window with the focus
+and two copies on one desktop cannot both have it. It does not go through
+Raw Input or the game's pad input, so it says nothing of what the game is
+given while a box is open (`overlay_pad_capture_test` covers who owns the
+input). Over the live match the host opens the box with Enter, types a line
+and sends it with Enter; the guest has to find it in the room's chat and
+answers the same way; the host has to find the answer. The host then opens
+the box again, types and closes it with Escape, after which nothing may
+arrive for six seconds, and opens it once more and presses Enter alone,
+which has to send the line Escape kept. Only then does the host's fighter
+attack, so the game is still played to its end by both sides; a game that
+ends before the chat is done fails the test. The line `chat box open` is
+said while the first written box stands for three seconds, for a runner
+that takes a picture of it (the laptop's `chat-run.sh`, which runs both
+copies on one PC, each in a copy of the game's Proton prefix).
+
+`-Test room-chat-key-guest` is the guest with T as its message key (Settings
+> Interface > Room layout > Message key), saved before it joins; its host is
+`-Test room-chat-host`. T opens its box, and the line it sends has to be the
+line as typed, without the letter that opened the box.
+
+`-Test room-chat-off-guest` is the guest with Chat in matches off, saved
+before it joins: over the live match it presses Enter for six seconds and
+the box must never open. It writes and reads nothing, so its host is
+`-Test room-game-host`, whose fighter attacks meanwhile. Run it beside the
+pair above, which shows on the same PC that Enter does open the box when
+Chat in matches is on.
+
+With `SF4E_SELFTEST_KEYS=real` in its environment a chat side presses no key
+itself. It asks its runner for each one in a log line (`SelfTest: KEYS tap
+enter`, `SelfTest: KEYS type gg from the guest`) and gives it a few seconds;
+the runner presses them on a keyboard, so they reach the game as a player's
+do: through the window's real focus, its key messages and Raw Input. The
+window must really have the focus then. Such a side first has its line's
+letters typed with the box closed, and reports `typing held back from the
+fighter`: what the game was given for its fighter with the box open has to
+be nothing, beside what the same letters gave it with the box closed. The
+laptop's `chat-run.sh` does this for the guest with `KEYS=real`, on a virtual
+keyboard (`vkbd`), and only while the guest's window is the active one.
+
 ## The room layout test
 
 One PC checks that the room board's layout (the column's width, the

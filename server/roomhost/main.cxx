@@ -1,7 +1,8 @@
 // sf4e-room-host: the authority of one public room, started by the ember-rooms
 // supervisor (server/ember-rooms/README.md, "Child protocol").
 //
-// stdin:  one JSON configuration line, then end of file means "close the room".
+// stdin:  one JSON configuration line, then a line each time the silenced
+//         accounts change; end of file means "close the room".
 // stdout: one JSON object per line (hosted, status, closed) and nothing else.
 // stderr: the log.
 #include "RoomHost.hxx"
@@ -15,7 +16,10 @@
 #include <cstdlib>
 #include <iostream>
 #include <mutex>
+#include <optional>
+#include <set>
 #include <thread>
+#include <utility>
 #if defined(__GLIBC__)
 #include <malloc.h>
 #endif
@@ -49,12 +53,16 @@ void Emit(const std::string& line) {
 }
 
 // stdin, read on its own thread so the room keeps ticking: the first line is
-// the configuration and the end of the stream is the order to close.
+// the configuration, a later one may name the silenced accounts
+// (roomhost::SilencedAccounts; any other is ignored), and the end of the
+// stream is the order to close.
 struct Input {
 	std::mutex mutex;
 	std::condition_variable changed;
 	std::string config;
 	bool haveConfig = false;
+	// The newest silenced set the room has not taken yet.
+	std::optional<std::set<std::string>> silenced;
 	std::atomic<bool> ended{false};
 
 	void Start() {
@@ -62,7 +70,10 @@ struct Input {
 			std::string line;
 			while (std::getline(std::cin, line)) {
 				std::lock_guard<std::mutex> lock(mutex);
-				if (haveConfig) continue; // Nothing else is sent; later lines are ignored.
+				if (haveConfig) {
+					if (auto accounts = roomhost::SilencedAccounts(line)) silenced = std::move(accounts);
+					continue;
+				}
 				config = line; haveConfig = true;
 				changed.notify_all();
 			}
@@ -77,6 +88,10 @@ struct Input {
 		if (!haveConfig) return false;
 		line = config;
 		return true;
+	}
+	std::optional<std::set<std::string>> TakeSilenced() {
+		std::lock_guard<std::mutex> lock(mutex);
+		return std::exchange(silenced, std::nullopt);
 	}
 };
 }
@@ -136,6 +151,7 @@ int main() {
 
 	while (!input.ended && !host.Closing()) {
 		const auto tick = NowMs();
+		if (auto silenced = input.TakeSilenced()) host.SetSilenced(std::move(*silenced));
 		if (!host.Tick(tick)) fail(host.Error());
 		if (!host.Hosted() && tick - started >= HostedMs) fail("host_timeout");
 		// The room says how long it may sleep after this tick: a tick while

@@ -611,7 +611,7 @@ import json, sys
 config = json.load(open(sys.argv[1]))
 config.update(json.load(open(sys.argv[2])))
 config["display_name"] = "Ember bridge (staging)"
-config["rooms"] = {"supervisor_url": "http://127.0.0.1:47830"}
+config["rooms"] = {"supervisor_url": "http://127.0.0.1:47830", "door": None}
 config["match_expiry_hours"] = 24
 json.dump(config, open(sys.argv[1], "w"), indent=2)
 PY

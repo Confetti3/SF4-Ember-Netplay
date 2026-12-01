@@ -6,11 +6,17 @@ use std::{fs, path::Path, path::PathBuf};
 use ember_protocol::encoding::{OriginPolicy, check_origin, is_prefixed_id};
 use serde::{Deserialize, Serialize};
 
+pub use self::door::{Accounts, PublicDoor};
+pub use self::moderation::ModeratorRoles;
 pub use self::sites::SignInSite;
+pub use self::supporters::SupporterRole;
 use crate::linking::Site;
 
 mod deployed;
+mod door;
+pub mod moderation;
 pub mod sites;
+pub mod supporters;
 
 /// Provider kinds this build can serve. `direct` is a platform that calls
 /// the generic API itself with its provider credential; `mock` also gets the
@@ -82,7 +88,27 @@ pub struct Config {
     /// Loopback always is one; any other caller is known by its own address.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub trusted_proxies: Vec<std::net::IpAddr>,
+    /// The website's signed-in pages (docs/design/SITE_PLAYER_CARDS.md): a
+    /// browser signs in with Discord there to read its player's card and
+    /// rating. Off when absent, and while public rooms are (`rooms`), whose
+    /// games are what it shows; needs `discord`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub website: Option<Website>,
     pub tenants: Vec<Tenant>,
+}
+
+/// The website whose pages sign in through this bridge.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Website {
+    /// The site's own origin, which passes `/account/*` on to this bridge.
+    /// The Discord application's redirect list must hold
+    /// `<origin>/account/discord/callback`.
+    pub origin: String,
+    /// Sessions signed in before this unix second are no longer read: set it
+    /// to now to sign every browser out, since a session is not stored.
+    #[serde(default)]
+    pub sessions_from: u64,
 }
 
 /// Where organizers' own events run.
@@ -174,6 +200,18 @@ pub struct Discord {
     /// Discord's API, replaced only by tests.
     #[serde(default = "discord_api")]
     pub api_base: String,
+    /// Ember's Discord server, which the app's bot has joined: where
+    /// `supporters` and `moderation` read their roles. Needed by either.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guild_id: Option<String>,
+    /// The role whose holders get the Ember Supporter mark, read with the
+    /// app's bot (`discord_bot_token`). Off when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supporters: Option<SupporterRole>,
+    /// The roles whose holders moderate public rooms, read with the app's
+    /// bot (`discord_bot_token`). No moderator when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moderation: Option<ModeratorRoles>,
 }
 
 fn friends_on() -> bool {
@@ -217,6 +255,13 @@ pub struct Rooms {
     /// Rooms of every game are listed and rated whatever it says.
     #[serde(default = "ember_protocol::rooms::default_game")]
     pub game: String,
+    /// What the door of a public room nobody's connection opened checks
+    /// (`moderation::admit`). `null` lets every player in, for a bridge whose
+    /// players' Ember builds cannot yet show the code of conduct or a
+    /// moderator's case; moderators can then close rooms but open no cases.
+    /// Required either way (`door::stated`).
+    #[serde(deserialize_with = "door::stated")]
+    pub door: Option<PublicDoor>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -483,6 +528,7 @@ impl Config {
             replay_retention: None,
             archive: None,
             trusted_proxies: Vec::new(),
+            website: None,
             tenants: vec![Tenant {
                 id: "local".into(),
                 name: "Local tournaments".into(),
@@ -535,6 +581,26 @@ impl Config {
             if self.integration_secrets.is_none() {
                 return Err("discord needs integration_secrets for its client secret".into());
             }
+            if discord
+                .guild_id
+                .as_deref()
+                .is_some_and(|guild| !ember_protocol::discord::is_user_id(guild))
+            {
+                return Err("discord.guild_id must be the server's numeric ID".into());
+            }
+            if (discord.supporters.is_some() || discord.moderation.is_some())
+                && discord.guild_id.is_none()
+            {
+                return Err(
+                    "discord.supporters and discord.moderation need discord.guild_id".into(),
+                );
+            }
+            if let Some(role) = &discord.supporters {
+                role.validate()?;
+            }
+            if let Some(roles) = &discord.moderation {
+                roles.validate()?;
+            }
         }
         for (index, site) in self.sign_in_sites.iter().enumerate() {
             site.validate(self.policy())?;
@@ -557,6 +623,18 @@ impl Config {
             }
             if !ember_protocol::rooms::is_game(&rooms.game) {
                 return Err("rooms.game must be a game public rooms are for (usf4 or sfv)".into());
+            }
+            let takes_discord = matches!(
+                rooms.door.and_then(PublicDoor::accounts),
+                Some(Accounts::Discord { .. } | Accounts::SteamOrDiscord { .. })
+            );
+            if takes_discord && self.discord.is_none() {
+                return Err(
+                    "rooms.door.discord_min_age_days needs discord; set it to null to \
+                            open public rooms without a Discord account (a Steam account \
+                            alone, or none with \"steam\": false)"
+                        .into(),
+                );
             }
         }
         if !(MIN_MATCH_EXPIRY_HOURS..=MAX_MATCH_EXPIRY_HOURS).contains(&self.match_expiry_hours) {
@@ -583,6 +661,13 @@ impl Config {
                     .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.'))
             {
                 return Err("archive.bucket must be an S3 bucket name".into());
+            }
+        }
+        if let Some(website) = &self.website {
+            check_origin(&website.origin, self.policy())
+                .map_err(|_| "website.origin must be a bare https origin".to_owned())?;
+            if self.discord.is_none() {
+                return Err("website needs discord, to sign in with".into());
             }
         }
         let mut seen = std::collections::BTreeSet::new();

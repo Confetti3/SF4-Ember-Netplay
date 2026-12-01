@@ -14,11 +14,13 @@ use ember_protocol::{
     api::ErrorCode,
     area::Area,
     rooms::{
-        BANNED, CreateRoom, INVALID_NAME, ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, ROOM_NOT_FOUND,
-        ROOM_NOT_OPEN, RoomAdmission, RoomList, RoomSummary, TicketRequest, UNSUPPORTED_BUILD,
-        is_default_game, is_game,
+        ACCOUNT_REQUIRED, BANNED, CONDUCT_REQUIRED, CreateRoom, DISCORD_REQUIRED, DISCORD_TOO_NEW,
+        INVALID_NAME, NAME_REFUSED, ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, ROOM_NOT_FOUND,
+        ROOM_NOT_OPEN, RoomAdmission, RoomList, RoomSummary, SANCTIONED, STEAM_REQUIRED,
+        TicketRequest, UNSUPPORTED_BUILD, WARNING_PENDING, is_default_game, is_game,
     },
 };
+use serde::Serialize;
 use serde_json::Value;
 
 use super::{
@@ -36,8 +38,9 @@ const MAX_BUILD: usize = 128;
 /// server's: an open room of their own, or their network's rooms.
 const ROOM_LIMIT_OWN_ROOM: &str = "room_limit_own_room";
 const ROOM_LIMIT_NETWORK: &str = "room_limit_network";
-/// Refusals of the room routes that the game acts on.
-const REASONS: [&str; 10] = [
+/// Refusals of the room routes that the game acts on: the room's own, then
+/// the public rooms' door (docs/design/MODERATION.md).
+const REASONS: [&str; 18] = [
     ROOM_LIMIT,
     ROOM_LIMIT_OWN_ROOM,
     ROOM_LIMIT_NETWORK,
@@ -48,6 +51,14 @@ const REASONS: [&str; 10] = [
     ROOM_FULL,
     BANNED,
     ROOM_LOCKED,
+    CONDUCT_REQUIRED,
+    DISCORD_REQUIRED,
+    DISCORD_TOO_NEW,
+    STEAM_REQUIRED,
+    ACCOUNT_REQUIRED,
+    WARNING_PENDING,
+    SANCTIONED,
+    NAME_REFUSED,
 ];
 
 /// A 404 naming none of the room reasons is a bridge that does not offer
@@ -307,6 +318,7 @@ async fn admit(
         let offered = play::features(shared, &bridge, play::Need::Nothing)
             .await
             .unwrap_or_default();
+        let reports = offered.reports;
         let request = ticket_request(&shared.endpoint_id, build, game, offered)?;
         let body = serde_json::to_vec(&request).map_err(|_| Failure::new(Code::Internal))?;
         let call = BridgeCall::new(Verb::Post, path, &[201])
@@ -315,9 +327,24 @@ async fn admit(
         let admission: RoomAdmission =
             client::fetch_as(shared, &bridge, Some(&token), &call).await?;
         verify(shared, &bridge, &admission, room_id, build, game).await?;
-        Ok(Some(to_json(&admission)?))
+        Ok(Some(to_json(&Admitted {
+            admission: &admission,
+            reports,
+        })?))
     })
     .await
+}
+
+/// What a create or ticket answers the game: the admission, and `reports`
+/// when the room's bridge takes players' reports
+/// (`moderation_people::FEATURE`), the rooms the game offers Report in. Sent
+/// only when true, like the admission's own optional members.
+#[derive(Serialize)]
+struct Admitted<'a> {
+    #[serde(flatten)]
+    admission: &'a RoomAdmission,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    reports: bool,
 }
 
 /// The admission is well formed, its ticket is signed by the approved
@@ -460,8 +487,9 @@ mod tests {
             }}))
             .unwrap()
         };
-        assert_eq!(REASONS.len(), 10);
+        assert_eq!(REASONS.len(), 18);
         assert!(REASONS.contains(&"room_locked"));
+        assert!(REASONS.contains(&"steam_required") && REASONS.contains(&"account_required"));
         for reason in REASONS {
             let body = refusal("stale_revision", Some(reason));
             assert_eq!(reply(409, &body, 201).unwrap_err().as_str(), reason);
@@ -616,6 +644,34 @@ mod tests {
         });
         assert_eq!(both["card"], json!(true));
         assert_eq!(both["skill_badge"], json!(true));
+    }
+
+    // The game is told a room's bridge takes reports beside the admission,
+    // which is otherwise answered as the bridge sent it.
+    #[test]
+    fn an_admission_says_whether_its_bridge_takes_reports() {
+        let room_id = "0123456789abcdef0123456789abcdef";
+        let ember_id = ember_protocol::SigningIdentity::from_seed(&zeroize::Zeroizing::new([4; 32]))
+            .unwrap()
+            .ember_id()
+            .to_string();
+        let admission: RoomAdmission = serde_json::from_value(json!({
+            "room": { "room_id": room_id, "name": "Friendly matches", "build_id": "b1", "members": 1,
+                "capacity": 4, "tables_playing": 0, "region": "use1", "created_at": 1 },
+            "invitation": "sf4e3:x",
+            "ticket": { "kid": "k1", "signature": "s", "ticket": { "version": 1, "bridge_id": "brg_x",
+                "room_id": room_id, "ember_id": ember_id, "endpoint_id": "ab".repeat(32),
+                "issued_at": 1, "expires_at": 2 } },
+        }))
+        .unwrap();
+        let answer = |reports| to_json(&Admitted { admission: &admission, reports }).unwrap();
+        let plain = answer(false);
+        assert_eq!(plain, to_json(&admission).unwrap());
+        let taken = answer(true);
+        assert_eq!(taken["reports"], json!(true));
+        let mut without = taken.clone();
+        without.as_object_mut().unwrap().remove("reports");
+        assert_eq!(without, plain);
     }
 
     #[test]

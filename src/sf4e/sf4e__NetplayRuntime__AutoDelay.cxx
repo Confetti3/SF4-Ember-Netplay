@@ -15,11 +15,11 @@ std::string CurrentProbePeer(std::uint64_t& revision, int* tableIndex) {
     if (local==snapshot.members.end() || local->table<0 || local->table>=room::TableCount || local->seat<0 || local->seat>1) return {};
     const auto& table=snapshot.tables[local->table];
     const auto opponent=local->seat==0 ? table.p2 : table.p1;
-    const auto peer=RuntimeSession::server->roomPeerIdentities.find(opponent);
-    if (peer==RuntimeSession::server->roomPeerIdentities.end()) return {};
+    auto peer=RuntimeSession::server->PeerIdentity(opponent);
+    if (peer.empty()) return {};
     revision=table.revision;
     if (tableIndex) *tableIndex=local->table;
-    return peer->second;
+    return peer;
 }
 
 bool AutoDelayMeasured() {
@@ -142,10 +142,9 @@ static void LogCheckTaken(const session::IrohRoom::ProbeSnapshot& probe) {
 // one that ends without a recommendation is asked for once more.
 void TickAutoDelay(bool helperReady) {
     std::uint64_t revision=0; int tableIndex=-1;
-    // A room without coordination cannot reserve a check, so Auto readies at
-    // once with two frames there.
-    const bool coordinated=runtime->room && runtime->room->Coordination().active;
-    const auto peer=coordinated ? CurrentProbePeer(revision,&tableIndex) : std::string();
+    // Before the first room opens there is no table to check.
+    const bool opened=runtime->room && runtime->room->Epoch();
+    const auto peer=opened ? CurrentProbePeer(revision,&tableIndex) : std::string();
     const auto now=GetTickCount64();
     auto& check=runtime->autoDelayCheck;
     TakeFinishedGame();

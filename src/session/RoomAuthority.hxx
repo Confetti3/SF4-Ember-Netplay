@@ -85,13 +85,13 @@ public:
 	// `game` is the ending game's place in its battle (Action::game of the
 	// agreed result), which a server-owned room's won game keeps.
 	Result EndMatch(std::uint8_t table, std::uint64_t generation, MatchResult result, std::uint32_t game = 0);
-	// True only when AdvanceTime(nowMs) can emit a timer-driven room event.
-	// Pending results which have not reached their deadline, and unresolved
-	// results already paused for host review, are not timer work.
+	// True only when AdvanceTime(nowMs) can emit a timer-driven room event:
+	// NextDueMs is zero. Pending results which have not reached their deadline,
+	// and unresolved results already paused for host review, are not timer work.
 	bool HasDueTimerTransition(std::uint64_t nowMs) const;
-	// Milliseconds from nowMs until HasDueTimerTransition first turns true if
-	// nothing else changes: zero when one is due now, the largest value when no
-	// timer is running. A caller that sleeps between ticks wakes by then. A
+	// Milliseconds from nowMs until a room deadline is due if nothing else
+	// changes: zero when one is due now, the largest value when no timer is
+	// running. A caller that sleeps between ticks wakes by then. A
 	// permit's age counts on from the sample AgePermitHolds took, so a caller
 	// that stops ticking for long should not rely on a permit's figure.
 	std::uint64_t NextDueMs(std::uint64_t nowMs) const;
@@ -190,6 +190,7 @@ private:
 	Result ApplySetTableCount(MemberId member, const Action& action);
 	Result ApplyLock(MemberId member, const Action& action);
 	Result ApplySetWiredOnly(MemberId member, const Action& action);
+	Result ApplySetMaxPing(MemberId member, const Action& action);
 	Result ApplySetFriendsHidden(MemberId member, const Action& action);
 	Result ApplySetTinyFighters(MemberId member, const Action& action);
 	Result ApplySetSkipScenes(MemberId member, const Action& action);
@@ -314,6 +315,10 @@ private:
 	void FillVacancy(Table& table, int seat);
 	// The member's link may take a seat in this room (LinkMaySit).
 	bool MaySit(MemberId member) const;
+	// Why the room's seat rules refuse `member` the seat, queue place or
+	// cabinet `action` asks for: Wired players only (MaySit), then Max ping
+	// (PingOverLimit) over the figures it carries; None when they do not.
+	RejectReason SeatRefusal(MemberId member, const Action& action) const;
 	// A first-to-N table whose score just reached N: records the set, moves the
 	// streak, and sends the rotated fighters to the back of the queue.
 	void CompleteSet(Table& table, int winnerSeat);
@@ -347,6 +352,10 @@ private:
 		std::array<MemberId, 2> fighters = {};
 		std::vector<TerminalRecipient> recipients;
 		bool acknowledged = false;
+		// When it was stored, held as the table deadlines are (ForEachTimer)
+		// while it is unacknowledged: TerminalReceiptTimeoutMs from then, the
+		// room stops waiting for its recipients (ExpireTerminalReceipts).
+		std::uint64_t since = 0;
 	};
 	// Acknowledged terminal receipts may leave the bounded receipt journal, but
 	// an in-flight client ACK can still be retried after its action reply was
@@ -364,6 +373,7 @@ private:
 	bool StoreTerminalReceipt(std::uint8_t table, const Table& value, MatchResult result);
 	void RememberTerminalAck(const TerminalReceipt& receipt, const TerminalRecipient& recipient);
 	void RetireTerminalReceipts(MemberId member);
+	void ExpireTerminalReceipts(std::vector<Event>& events);
 	// A table is held only while one of a receipt's fighters has not
 	// acknowledged it. Snapshot::terminalPending reports the same rule.
 	static bool FightersOutstanding(const TerminalReceipt& receipt);

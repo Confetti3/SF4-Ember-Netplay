@@ -118,7 +118,7 @@ player_card::Subject ProfilePanel::OwnSubjectOf(const ShellView& v, const netpla
     in.name = prefs.displayName;
     in.country = ShownCountry(prefs.country, v.automaticCountry);
     const auto& standing = v.rankings.standing;
-    if (standing.loaded && standing.value.kind == netplay::rankings::Standing::Kind::Ranked && standing.value.classesShown) in.badge = standing.value.badge;
+    if (standing.loaded) in.badge = standing.value.ShownBadge();
     in.main = prefs.mainFighter;
     in.worn.title = prefs.wornTitle;
     in.worn.icon = prefs.wornIcon;

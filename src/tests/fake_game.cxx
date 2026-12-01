@@ -8,6 +8,7 @@
 #include "../common/InstalledContent.hxx"
 #include "../sf4e/sf4e__AbsentGameFeatures.hxx"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -58,7 +59,6 @@ public:
     bool SpectatorBacklog(int&) const override { return false; }
     int VerificationHeldAt() const override { return -1; }
     void ClearVerification() override {}
-    bool FightRunning(int&) const override { return false; }
 };
 
 class FakeInput final : public Input {
@@ -103,8 +103,7 @@ public:
     sf4e::SteamId LocalSteamId() override { return {}; }
     bool SteamOverlayAvailable() override { return false; }
     bool OpenSteamProfile(const sf4e::SteamId&) override { return false; }
-    void UseLobbyMusic(bool) override {}
-    bool LobbyMusicAvailable() override { return false; }
+    std::vector<std::uint8_t> SteamSessionTicket() override { return {}; }
     void AnnounceAway(bool, int, const char*) override {}
     sf4e::selection::InstalledContentPtr InstalledContent() override { return std::make_shared<const sf4e::selection::InstalledContent>(); }
     unsigned long long LogLinesDropped() override { return 0; }
@@ -150,7 +149,8 @@ FakeServices s_services;
 FakeTraining s_training;
 NoReplays s_replays;
 NoThemes s_themes;
-Adapter s_game = {Everything(), sf4e::Sf4InputDelayBands, s_state, s_battle, s_input, s_preferences, s_services, s_training, s_replays, s_themes};
+NoMusic s_music;
+Adapter s_game = {Everything(), sf4e::Sf4InputDelayBands, s_state, s_battle, s_input, s_preferences, s_services, s_training, s_replays, s_themes, s_music};
 }
 
 namespace ember {

@@ -290,7 +290,7 @@ pub fn reason(body: &Json) -> &str {
 /// A set between the two players of the BluMint fixture, made through
 /// BluMint's own API; returns its ID.
 pub async fn blumint_match(f: &super::blumint::Fixture) -> String {
-    use super::blumint::{KATE as FIRST, SAM as SECOND, create, lookup};
+    use super::blumint::{PLAYER1 as FIRST, PLAYER2 as SECOND, create, lookup};
     lookup(f, json!({ "discord": [FIRST, SECOND] })).await;
     let (status, created) = create(f, "watch-1", 2).await;
     assert_eq!(status, StatusCode::OK, "{created}");

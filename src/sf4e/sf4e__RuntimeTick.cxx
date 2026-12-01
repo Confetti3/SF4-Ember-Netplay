@@ -20,9 +20,6 @@ void Tick(GameTick& game) {
     if (netplay) {
         netplay->client.PrepareForCallbacks();
     }
-    if (server) {
-        server->PrepareForCallbacks();
-    }
 
     bool netplayStepFailed = false;
     if (netplay) {

@@ -373,8 +373,8 @@ mod tests {
     #[test]
     fn markdown_is_escaped() {
         assert_eq!(
-            escape_markdown("**Kate** @everyone"),
-            "\\*\\*Kate\\*\\* \\@everyone"
+            escape_markdown("**Player 1** @everyone"),
+            "\\*\\*Player 1\\*\\* \\@everyone"
         );
     }
 }

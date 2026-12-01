@@ -17,8 +17,8 @@ use super::{
     sign_in::{self, Code, FakeSite, Routes},
 };
 
-pub const KATE: &str = "274220342558756145";
-pub const SAM: &str = "1725265127372152396";
+pub const PLAYER1: &str = "274220342558756145";
+pub const PLAYER2: &str = "1725265127372152396";
 /// A platform that finds players by Discord account.
 pub const BLUMINT: &str = "bm-partner";
 
@@ -27,21 +27,21 @@ pub static HELD: Gate = Gate::new();
 pub static LATE: Gate = Gate::new();
 
 /// A stand-in for Discord's token and user endpoints, and its API base.
-/// Codes `good-kate`, `good-sam` and the gated `slow-kate`, `held-kate` and
-/// `late-kate` sign in those users; anything else is refused.
+/// Codes `good-player1`, `good-player2` and the gated `slow-player1`, `held-player1` and
+/// `late-player1` sign in those users; anything else is refused.
 pub async fn fake_discord() -> String {
-    let (kate, sam) = ((KATE, "kate"), (SAM, "sam"));
+    let (player1, player2) = ((PLAYER1, "player1"), (PLAYER2, "player2"));
     let site = FakeSite::new(
         "/api/oauth2/token",
         "/api/users/@me",
         ("1546980049692135514", "test-secret"),
         "/v1/discord/callback",
         vec![
-            ("good-kate", Code::SignsIn(kate)),
-            ("good-sam", Code::SignsIn(sam)),
-            ("slow-kate", Code::Held(&SLOW, kate)),
-            ("held-kate", Code::Held(&HELD, kate)),
-            ("late-kate", Code::Held(&LATE, kate)),
+            ("good-player1", Code::SignsIn(player1)),
+            ("good-player2", Code::SignsIn(player2)),
+            ("slow-player1", Code::Held(&SLOW, player1)),
+            ("held-player1", Code::Held(&HELD, player1)),
+            ("late-player1", Code::Held(&LATE, player1)),
         ],
         &[],
         |(id, username)| json!({ "id": id, "username": username }),
@@ -93,6 +93,9 @@ pub async fn bridge_with_discord_sites(secrets: Secrets, others: Vec<config::Ten
             config.discord = Some(config::Discord {
                 client_id: "1546980049692135514".into(),
                 api_base,
+                guild_id: None,
+                supporters: None,
+                moderation: None,
             });
             config.integration_secrets = Some("unused-in-tests.json".into());
             config.tenants.push(config::Tenant {
@@ -139,7 +142,7 @@ pub async fn account(bridge: &Bridge, player: &Player) -> Json {
     sign_in::account(bridge, player, &Routes::discord()).await
 }
 
-/// Signs `player` in as `who` (`kate` or `sam`), whose account no other
+/// Signs `player` in as `who` (`player1` or `player2`), whose account no other
 /// Ember ID has, answering the page's question when it asks.
 pub async fn connect(bridge: &Bridge, player: &Player, who: &str) {
     let state = start(bridge, player).await;

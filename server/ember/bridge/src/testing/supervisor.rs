@@ -1,6 +1,6 @@
 //! A stand-in room supervisor for the tests of public rooms and of rooms a
-//! connection opens: it creates, lists and deletes rooms as the real one
-//! does, and can refuse, fail, or hold its answers.
+//! connection opens: it creates, lists and deletes rooms and is told who is
+//! silenced as the real one is, and can refuse, fail, or hold its answers.
 use std::{
     sync::{Arc, Mutex},
     time::Duration,
@@ -45,6 +45,11 @@ pub struct Fake {
     pub deleted: Vec<String>,
     /// Fails `DELETE /rooms/{id}`.
     pub fail_delete: bool,
+    /// What `PUT /rooms/{id}/silenced` told each room's host, in order: the
+    /// room and its accounts.
+    pub silenced: Vec<(String, Vec<String>)>,
+    /// Fails `PUT /rooms/{id}/silenced`.
+    pub fail_silence: bool,
     /// `GET /rooms` requests received.
     pub listed: usize,
     /// Holds the answer to `POST /rooms` after the room is hosted and listed
@@ -158,10 +163,33 @@ pub async fn fake_supervisor() -> (Supervisor, String) {
         fake.deleted.push(id);
         AxumStatus::NO_CONTENT
     }
+    async fn silence(
+        State(fake): State<Supervisor>,
+        headers: HeaderMap,
+        Path(id): Path<String>,
+        body: Bytes,
+    ) -> AxumStatus {
+        if !authorized(&headers) {
+            return AxumStatus::UNAUTHORIZED;
+        }
+        let mut fake = fake.lock().unwrap();
+        if fake.fail_silence {
+            return AxumStatus::INTERNAL_SERVER_ERROR;
+        }
+        // As the real one: a room it does not list has nobody to tell.
+        if !fake.rooms.iter().any(|room| room["room_id"] == id.as_str()) {
+            return AxumStatus::NOT_FOUND;
+        }
+        let body: Json = serde_json::from_slice(&body).unwrap();
+        let accounts = serde_json::from_value(body["accounts"].clone()).unwrap();
+        fake.silenced.push((id, accounts));
+        AxumStatus::NO_CONTENT
+    }
     let fake = Supervisor::default();
     let app = Router::new()
         .route("/rooms", post(create).get(list))
         .route("/rooms/{id}", axum::routing::delete(delete))
+        .route("/rooms/{id}/silenced", axum::routing::put(silence))
         .with_state(fake.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
@@ -218,7 +246,8 @@ pub fn secrets() -> Secrets {
     }
 }
 
-/// Points `config` at the supervisor at `url`.
+/// Points `config` at the supervisor at `url`, with a door that asks for the
+/// code of conduct and no account.
 pub fn enable(config: &mut Config, url: String) {
     config.rooms = Some(config::Rooms {
         supervisor_url: url,
@@ -226,6 +255,7 @@ pub fn enable(config: &mut Config, url: String) {
         friends: false,
         developers: Vec::new(),
         game: ember_protocol::rooms::default_game(),
+        door: Some(config::PublicDoor::taking(None)),
     });
     config.integration_secrets = Some("unused-in-tests.json".into());
 }

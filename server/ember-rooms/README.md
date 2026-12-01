@@ -56,6 +56,7 @@ in constant time. Refusals are JSON `{ "reason": "..." }`.
 | | 502 `host_failed` (the host exited, broke the protocol or took over 30 s) |
 | `GET /rooms` | 200 `[{ room_id, members, capacity, tables_playing, invitation, banned, opened, details? }]` |
 | `DELETE /rooms/{room_id}` | 204 once the host has been asked to close, or 404 |
+| `PUT /rooms/{room_id}/silenced` `{ accounts }` | 204 once the set is the host's to read; 404 `room_not_found` for a room that is not listed (not hosted yet, closing or gone); 400 `invalid_request` |
 | `GET /limits` | 200 `{ max_rooms, port_range, builds, build_games?, rooms, reloads, bind, secret_file, empty_close_secs, drain_secs }` (`build_games` maps each build that is not for `usf4` to its game, and is left out when there is none) |
 | `GET /health` | `ok` |
 
@@ -114,6 +115,20 @@ The child writes one JSON object per line to stdout:
   it has the same 10 s to finish. `sf4e-room-host` says it when its last
   member leaves on purpose (`last_member_left`) or its room model closes the
   room; a member who dropped leaves the room to `empty_close_secs`.
+
+After the configuration line the supervisor writes one more kind of line to
+the child's stdin, whenever the bridge sends `PUT /rooms/{room_id}/silenced`:
+
+```json
+{ "type": "silenced", "accounts": ["emb1_...", "emb1_..."] }
+```
+
+It is every account the bridge has silenced among those it admitted to the
+room (at most 128 accounts of at most 64 printable bytes each), and it
+replaces the set before: the room takes no chat from them. Only the newest
+set is kept for a child that is slow to read. A child that does not take the
+line within the 10 s a close is given is killed. A room host from before this
+line ignores it, as it ignores any line after the first.
 
 Closing the child's stdin means "close the room and exit". A child that has
 not exited 10 s after that is killed. A child that exits for any reason is

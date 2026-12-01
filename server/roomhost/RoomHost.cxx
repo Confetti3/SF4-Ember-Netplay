@@ -104,6 +104,20 @@ std::string ClosedLine(const std::string& reason) {
 	return json{{"type", "closed"}, {"reason", reason}}.dump();
 }
 
+std::optional<std::set<std::string>> SilencedAccounts(const std::string& line) {
+	const auto value = json::parse(line, nullptr, false);
+	if (!value.is_object()) return std::nullopt;
+	const auto type = value.find("type"), accounts = value.find("accounts");
+	if (type == value.end() || *type != "silenced") return std::nullopt;
+	if (accounts == value.end() || !accounts->is_array() || accounts->size() > MaximumSilencedAccounts) return std::nullopt;
+	std::set<std::string> silenced;
+	for (const auto& account : *accounts) {
+		if (!account.is_string() || !IsToken(account.get_ref<const std::string&>(), MaximumSilencedAccountBytes)) return std::nullopt;
+		silenced.insert(account.get<std::string>());
+	}
+	return silenced;
+}
+
 // SessionServer needs each connection's account before it processes that
 // connection's join. The room's poll runs inside the server's own step, so a
 // connection and its first messages can arrive in one batch: the accounts of
@@ -150,6 +164,12 @@ bool RoomHost::Open() {
 	return opened_;
 }
 
+void RoomHost::SetSilenced(std::set<std::string> accounts) {
+	if (!server_) return;
+	spdlog::info("RoomHost: {} silenced account(s)", accounts.size());
+	server_->SetSilencedAccounts(std::move(accounts));
+}
+
 bool RoomHost::Fail(const std::string& reason) {
 	if (error_.empty()) error_ = reason.empty() ? "room_failed" : reason;
 	return false;
@@ -162,7 +182,7 @@ void RoomHost::Attach() {
 	if (!transport) return;
 	std::unique_ptr<session::ServerTransport> accounts(new AccountTransport(std::move(transport), room_, server_));
 	// The build id is the sidecar hash a joining client must present.
-	server_.reset(new SessionServer("iroh:" + HexLower(config_.roomId), config_.buildId, true, 3, {0, 99}, std::move(accounts)));
+	server_.reset(new SessionServer("iroh:" + HexLower(config_.roomId), config_.buildId, std::move(accounts)));
 	const auto room = room_;
 	server_->EnableMatchAuthorization(config_.roomId,
 		[room](session::Connection connection) { return connection == 1 ? std::string() : room->PeerIdentity(connection); },
@@ -173,7 +193,7 @@ void RoomHost::Attach() {
 		return;
 	}
 	const auto& authority = room_->Coordination();
-	if (authority.active) server_->SetAuthority(authority.term, authority.revision,
+	server_->SetAuthority(authority.term, authority.revision,
 		authority.writable && authority.leaderLocal && authority.rebound);
 	spdlog::info("RoomHost: authority attached room={} capacity={}", HexLower(config_.roomId).substr(0, 8), config_.capacity);
 }

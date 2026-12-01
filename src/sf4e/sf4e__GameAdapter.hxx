@@ -33,6 +33,8 @@
 #include "../common/InputDelay.hxx"
 #include "../common/MatchResult.hxx"
 #include "../common/MenuButtons.hxx"
+#include "../common/MusicPlan.hxx"
+#include "../common/MusicRequest.hxx"
 #include "../common/NoticeSeverity.hxx"
 #include "../common/RollbackHud.hxx"
 #include "../common/SteamId.hxx"
@@ -265,8 +267,6 @@ public:
     // dropping its snapshots and checkpoints.
     virtual int VerificationHeldAt() const = 0;
     virtual void ClearVerification() = 0;
-    // A fight is running on a healthy session: true with the frame simulated.
-    virtual bool FightRunning(int& simulatedFrame) const = 0;
 protected:
     ~Battle() = default;
 };
@@ -332,9 +332,10 @@ public:
     virtual sf4e::SteamId LocalSteamId() = 0;
     virtual bool SteamOverlayAvailable() = 0;
     virtual bool OpenSteamProfile(const sf4e::SteamId& id) = 0;
-    // The lobby music: endless or the game's own.
-    virtual void UseLobbyMusic(bool endless) = 0;
-    virtual bool LobbyMusicAvailable() = 0;
+    // The account's ticket for this game, which a service checks to know the
+    // account owns it (docs/design/STEAM_PROOF.md); empty when Steam gave none.
+    // Never logged: it names the account and its addresses.
+    virtual std::vector<std::uint8_t> SteamSessionTicket() = 0;
     // A sound that reaches a player who is away from the game window.
     virtual void AnnounceAway(bool sound, int volumePercent, const char* what) = 0;
     virtual sf4e::selection::InstalledContentPtr InstalledContent() = 0;
@@ -433,6 +434,29 @@ protected:
     ~Themes() = default;
 };
 
+// The music player (docs/design/MUSIC_PLAYER.md): the game plays the player's
+// music choices, at its menus and in its battles. Game thread, except Read. A
+// game without one hands NoMusic (sf4e__AbsentGameFeatures.hxx): its status
+// says none of it works.
+class Music {
+public:
+    // The saved choices, once as the runtime starts, before the main menu.
+    virtual void Start(const sf4e::music::Choices& choices) = 0;
+    // The choices again, each time they change after that: saved, or read late.
+    virtual void Use(const sf4e::music::Choices& choices) = 0;
+    // One of the player's buttons, a track to play next, the game's music volume.
+    virtual void Press(sf4e::music::Button button) = 0;
+    virtual void PlayNext(const sf4e::music::PlayNext& next) = 0;
+    virtual void SetVolume(const sf4e::music::Volume& volume) = 0;
+    // Each runtime tick. `noPeer`: no rollback peer and no watched match share
+    // the battle, so its track can change at once.
+    virtual void Tick(bool atMainMenu, bool noPeer) = 0;
+    // What it plays and can do, for the screens. Any thread.
+    virtual sf4e::music::Status Read() = 0;
+protected:
+    ~Music() = default;
+};
+
 struct Adapter {
     Capabilities caps;
     // Where Auto's recommendation steps up a frame by round trip
@@ -447,6 +471,7 @@ struct Adapter {
     Training& training;
     Replays& replays;
     Themes& themes;
+    Music& music;
 };
 
 const Adapter& Game();

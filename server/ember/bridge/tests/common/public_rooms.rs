@@ -3,11 +3,14 @@
 use reqwest::StatusCode;
 use serde_json::{Value as Json_, json};
 
-use ember_protocol::rooms::{RoomList, RoomSummary};
+use ember_protocol::{
+    moderation::{CONDUCT_PATH, CONDUCT_VERSION},
+    rooms::{RoomList, RoomSummary},
+};
 
 use super::{
     Bridge, Player,
-    supervisor::{BUILD, ENDPOINT, Supervisor, enable, fake_supervisor, secrets},
+    supervisor::{BUILD, ENDPOINT, Supervisor, enable, fake_supervisor, report, secrets},
 };
 
 pub async fn start() -> (Bridge, Supervisor) {
@@ -30,10 +33,24 @@ pub async fn start_showing_classes() -> (Bridge, Supervisor) {
     (bridge, fake)
 }
 
+/// A player who may use public rooms: signed in, with the code of conduct
+/// accepted. The test bridge connects no Discord account, so asks for none.
 pub async fn player(bridge: &Bridge, byte: u8) -> Player {
     let mut player = bridge.player(byte);
     bridge.open_session(&mut player).await;
+    accept_conduct(bridge, &player).await;
     player
+}
+
+pub async fn accept_conduct(bridge: &Bridge, player: &Player) {
+    let (status, body) = bridge
+        .post(
+            player.token(),
+            CONDUCT_PATH,
+            json!({ "version": CONDUCT_VERSION }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
 }
 
 /// A request as nginx would pass it on: with the client's address.
@@ -94,13 +111,30 @@ pub async fn ticket(
     room_id: &str,
     build: &str,
 ) -> (StatusCode, Json_) {
+    ticket_asking(bridge, player, ip, room_id, build, false).await
+}
+
+/// `ticket`, asking for the card token (`card`) a room shows of the member
+/// the ticket admits.
+pub async fn ticket_asking(
+    bridge: &Bridge,
+    player: &Player,
+    ip: &str,
+    room_id: &str,
+    build: &str,
+    card: bool,
+) -> (StatusCode, Json_) {
+    let mut body = json!({ "endpoint_id": ENDPOINT, "build_id": build });
+    if card {
+        body["card"] = json!(true);
+    }
     send(
         bridge,
         reqwest::Method::POST,
         player.token(),
         ip,
         &format!("/v1/rooms/{room_id}/tickets"),
-        Some(json!({ "endpoint_id": ENDPOINT, "build_id": build })),
+        Some(body),
     )
     .await
 }
@@ -139,6 +173,20 @@ pub async fn open_room(bridge: &Bridge, creator: &Player, ip: &str, capacity: u8
     let (status, room) = create_room(bridge, creator, ip, "Friendly matches", capacity).await;
     assert_eq!(status, StatusCode::CREATED, "{room}");
     room["room_id"].as_str().unwrap().to_owned()
+}
+
+/// A room `host` opened that has had a member, so anyone may ask for a
+/// ticket to it.
+pub async fn opened_room(
+    bridge: &Bridge,
+    supervisor: &Supervisor,
+    host: &Player,
+    ip: &str,
+) -> String {
+    let room_id = open_room(bridge, host, ip, 4).await;
+    report(supervisor, &room_id, 1, 0, &[]);
+    ember_bridge::poll_rooms(bridge.state()).await;
+    room_id
 }
 
 pub fn reason(body: &Json_) -> &str {

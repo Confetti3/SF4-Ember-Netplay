@@ -1,3 +1,4 @@
+// needs: site marks
 // The public rooms page: lists the rooms the Ember bridge reports
 // (/rooms.json, nginx's proxy of the bridge's GET /v1/rooms/public) as cards
 // like Ember's own Public rooms screen, and refreshes while the tab is shown.
@@ -8,20 +9,17 @@
 // The page lists one game's rooms at a time (the bridge's `game`, as the room
 // list in each game does): Ultra Street Fighter IV's from /rooms.json, Street
 // Fighter V's from /rooms-sfv.json, chosen by the Game buttons and kept in the
-// address as ?game=sfv. An SFV room's fighters are SFV's own numbers, which
-// the face sheet does not draw, and SFV Ember opens no links, so its cards
-// have neither: players join them in SFV Ember under Public rooms.
+// address as ?game=sfv, the page then in SFV Ember's look (assets/game.js).
+// An SFV room's fighters are SFV's own numbers, which the face sheet does not
+// draw, so its cards show none. Its Join opens SFV Ember's own link
+// (ember-sfv://room/open), and its Copy link is the same /r page, which knows
+// the room is SFV's from /rooms-sfv.json (open.js).
 (function () {
   'use strict';
   var site = window.EmberSite;
   var REFRESH_MS = 15000;
-  var FACE = 32;
-  // Native fighter IDs, as src/common/FighterMetadata.inc orders them and
-  // assets/faces.webp lays them out.
-  var FIGHTERS = ['Ryu', 'Ken', 'Chun-Li', 'E. Honda', 'Blanka', 'Zangief', 'Guile', 'Dhalsim', 'Balrog', 'Vega',
-    'Sagat', 'M. Bison', 'C. Viper', 'Rufus', 'El Fuerte', 'Abel', 'Seth', 'Akuma', 'Gouken', 'T. Hawk', 'Cammy',
-    'Fei Long', 'Dee Jay', 'Sakura', 'Rose', 'Gen', 'Dan', 'Guy', 'Cody', 'Ibuki', 'Makoto', 'Dudley', 'Adon',
-    'Hakan', 'Juri', 'Yun', 'Yang', 'Evil Ryu', 'Oni', 'Rolento', 'Elena', 'Poison', 'Hugo', 'Decapre'];
+  var marks = window.EmberMarks;
+  var FIGHTERS = marks.FIGHTERS;
   // Where a room's creator plays from, by the code a room carries as `area`, in
   // the order the filter lists them: Ember's own list (src/common/Area.hxx,
   // ember_protocol::area::Area, whose tests check this one against them).
@@ -43,8 +41,8 @@
   var VERSIONS = site.VERSIONS;
   // The games the page lists, by the bridge's key.
   var GAMES = {
-    usf4: { key: 'usf4', list: '/rooms.json', faces: true, links: true },
-    sfv: { key: 'sfv', list: '/rooms-sfv.json', faces: false, links: false }
+    usf4: { key: 'usf4', list: '/rooms.json', faces: true, app: 'Ember', scheme: 'ember' },
+    sfv: { key: 'sfv', list: '/rooms-sfv.json', faces: false, app: 'SFV Ember', scheme: 'ember-sfv' }
   };
   var BRIDGE = /^brg_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   var ROOM = /^[0-9a-f]{32}$/;
@@ -57,7 +55,7 @@
   var games = document.getElementById('games');
   var openOnly = document.getElementById('open-only');
   var refreshButton = document.getElementById('refresh');
-  var state = { rooms: null, bridge: '', listedAt: 0, skew: 0, key: null, area: '', type: '', failed: false,
+  var state = { rooms: null, bridge: '', listedAt: 0, skew: 0, key: null, areas: {}, type: '', failed: false,
     game: /(?:^|[?&])game=sfv(?:&|$)/.test(location.search) ? GAMES.sfv : GAMES.usf4 };
   // What the cards on screen were drawn from: the body without listed_at, and
   // whether the "could not refresh" note was showing. A refresh that changes
@@ -98,9 +96,9 @@
   function chip(text, kind) { return el('span', 'room-chip' + (kind ? ' ' + kind : ''), text); }
 
   function face(id) {
-    var tile = el('span', 'room-face');
-    if (typeof id === 'number' && id >= 0 && id < FIGHTERS.length) {
-      tile.style.backgroundPosition = (-id * FACE) + 'px 0';
+    var tile = el('span', 'face small');
+    if (marks.isFighter(id)) {
+      tile.className += ' f' + id;
       tile.title = FIGHTERS[id];
       tile.setAttribute('role', 'img');
       tile.setAttribute('aria-label', FIGHTERS[id]);
@@ -179,22 +177,17 @@
     else if (isFull) standing.appendChild(chip('Full', 'status'));
     foot.appendChild(standing);
     var actions = el('div', 'room-actions');
-    if (!state.game.links) {
-      actions.appendChild(el('span', 'room-meta', 'Join in SFV Ember: Public rooms'));
-      foot.appendChild(actions);
-      node.appendChild(foot);
-      return node;
-    }
+    var app = state.game.app;
     var link = 'https://embernetplay.link/r#' + state.bridge + '/' + room.room_id;
     var share = el('button', 'room-action', 'Copy link');
     share.type = 'button';
-    share.addEventListener('click', function () { copy(link, 'Room link copied. Paste it in Ember under Public rooms.'); });
+    share.addEventListener('click', function () { copy(link, 'Room link copied. Paste it in ' + app + ' under Public rooms.'); });
     actions.appendChild(share);
     if (open) {
-      var join = el('a', 'room-action primary', 'Join in Ember');
-      join.href = 'ember://room/open?bridge=' + state.bridge + '&room=' + room.room_id;
+      var join = el('a', 'room-action primary', 'Join in ' + app);
+      join.href = state.game.scheme + '://room/open?bridge=' + state.bridge + '&room=' + room.room_id;
       join.addEventListener('click', function () {
-        status.textContent = 'Opening Ember for “' + room.name + '”. If nothing happens, start Ember once, or use Copy link.';
+        status.textContent = 'Opening ' + app + ' for “' + room.name + '”. If nothing happens, start ' + app + ' once, or use Copy link.';
       });
       actions.appendChild(join);
     }
@@ -222,12 +215,17 @@
     return node;
   }
 
+  // Whether any area is ticked.
+  function areasTicked() { return Object.keys(state.areas).length > 0; }
+
   // The area buttons: All areas, then each area that has a room, in AREAS
-  // order. A room without an area is listed under All areas only.
+  // order; each area button ticks or unticks that area, and the rooms of the
+  // ticked areas are listed (none ticked is All areas, which a tap on it
+  // returns to). A room without an area is listed under All areas only.
   function areaButtons(rooms) {
     var seen = {};
     rooms.forEach(function (room) { seen[areaOf(room)] = true; });
-    if (state.area) seen[state.area] = true;
+    Object.keys(state.areas).forEach(function (code) { seen[code] = true; });
     while (areas.children.length > 1) areas.removeChild(areas.lastChild);
     Object.keys(AREAS).forEach(function (code) {
       if (!seen[code]) return;
@@ -238,7 +236,8 @@
     });
     for (var i = 0; i < areas.children.length; i++) {
       var child = areas.children[i];
-      child.setAttribute('aria-pressed', child.getAttribute('data-area') === state.area ? 'true' : 'false');
+      var code = child.getAttribute('data-area');
+      child.setAttribute('aria-pressed', (code ? state.areas[code] === true : !areasTicked()) ? 'true' : 'false');
     }
   }
 
@@ -278,7 +277,7 @@
     list.setAttribute('aria-busy', 'false');
     while (list.firstChild) list.removeChild(list.firstChild);
     if (!state.rooms) {
-      list.appendChild(message('The room list is not available right now.', 'Try again in a minute, or look in Ember under Online play, Public rooms.'));
+      list.appendChild(message('The room list is not available right now.', 'Try again in a minute, or look in ' + state.game.app + ' under Online play, Public rooms.'));
       summary.textContent = '';
       return;
     }
@@ -293,7 +292,7 @@
       .sort(function (a, b) { return a.rank - b.rank || a.index - b.index; })
       .map(function (entry) { return entry.room; });
     var shown = rooms.filter(function (room) {
-      return (!state.area || areaOf(room) === state.area) && (!openOnly.checked || joinable(room)) &&
+      return (!areasTicked() || state.areas[areaOf(room)] === true) && (!openOnly.checked || joinable(room)) &&
         (state.type === '' || String(typeOf(room).code) === state.type);
     });
     summary.textContent = rooms.length === 0 ? 'No rooms open' :
@@ -301,9 +300,9 @@
       (state.failed ? '. Could not refresh; showing the last list.' : '');
     if (rooms.length === 0) {
       list.appendChild(message('No public rooms are open right now.',
-        'Open one in Ember: Online play, Public rooms, Create room. This page shows it as soon as you are in it.'));
+        'Open one in ' + state.game.app + ': Online play, Public rooms, Create room. This page shows it as soon as you are in it.'));
     } else if (shown.length === 0) {
-      list.appendChild(message('No rooms match these filters.', 'Choose All areas or All types, or turn off Open seats only.'));
+      list.appendChild(message('No rooms match these filters.', 'Tick more areas or choose All areas, choose All types, or turn off Open seats only.'));
     } else {
       // Each type's rooms together under its own heading, once there is more
       // than one type to tell apart.
@@ -327,11 +326,9 @@
     });
   }
 
+  // The shown game's look, words and links, and the switch's mark (game.js).
   function gameButtons() {
-    for (var i = 0; i < games.children.length; i++) {
-      var child = games.children[i];
-      child.setAttribute('aria-pressed', child.getAttribute('data-game') === state.game.key ? 'true' : 'false');
-    }
+    if (window.EmberGame) window.EmberGame.set(state.game.key);
   }
 
   function load() {
@@ -385,7 +382,7 @@
     var chosen = GAMES[button.getAttribute('data-game')];
     if (!chosen || chosen === state.game) return;
     state.game = chosen;
-    state.rooms = null; state.key = null; state.area = ''; state.type = '';
+    state.rooms = null; state.key = null; state.areas = {}; state.type = '';
     drawn.key = null;
     if (history.replaceState) history.replaceState(null, '', chosen.key === 'usf4' ? location.pathname : '?game=' + chosen.key);
     gameButtons();
@@ -395,7 +392,10 @@
   areas.addEventListener('click', function (event) {
     var button = event.target.closest ? event.target.closest('button') : null;
     if (!button || !areas.contains(button)) return;
-    state.area = button.getAttribute('data-area') || '';
+    var code = button.getAttribute('data-area') || '';
+    if (!code) state.areas = {};
+    else if (state.areas[code]) delete state.areas[code];
+    else state.areas[code] = true;
     render();
   });
   types.addEventListener('click', function (event) {

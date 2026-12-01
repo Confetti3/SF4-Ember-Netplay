@@ -24,7 +24,7 @@
 #include "sf4e__GameThemes.hxx"
 #include "sf4e__Game__Battle__System.hxx"
 #include "sf4e__InputDevices.hxx"
-#include "sf4e__MenuMusic.hxx"
+#include "sf4e__Music.hxx"
 #include "sf4e__Overlay.hxx"
 #include "sf4e__OverlayPrefs.hxx"
 #include "sf4e__Platform.hxx"
@@ -137,17 +137,6 @@ public:
         fSystem::snapshotMap.clear();
         fSystem::ClearHashCheckpoints();
     }
-    bool FightRunning(int& simulatedFrame) const override {
-        rSystem* system = rSystem::staticMethods.GetSingleton();
-        const bool fightRunning =
-            fSystem::ggpo &&
-            fSystem::simGate.phase == sf4e::gate::PHASE_RUNNING &&
-            !fSystem::simGate.fatalError &&
-            system &&
-            *rSystem::staticVars.CurrentBattleFlow != rSystem::BF__IDLE;
-        if (fightRunning) simulatedFrame = rSystem::GetNumFramesSimulated_FixedPoint(system)->integral;
-        return fightRunning;
-    }
 };
 
 class Sf4Input final : public Input {
@@ -201,8 +190,7 @@ public:
     sf4e::SteamId LocalSteamId() override { return sf4e::steam::LocalSteamId(); }
     bool SteamOverlayAvailable() override { return sf4e::steam::OverlayAvailable(); }
     bool OpenSteamProfile(const sf4e::SteamId& id) override { return sf4e::steam::OpenProfileOverlay(id); }
-    void UseLobbyMusic(bool endless) override { sf4e::MenuMusic::Use(endless); }
-    bool LobbyMusicAvailable() override { return sf4e::MenuMusic::Available(); }
+    std::vector<std::uint8_t> SteamSessionTicket() override { return sf4e::steam::SessionTicket(); }
     void AnnounceAway(bool sound, int volumePercent, const char* what) override { sf4e::AwayAlert::Announce(sound, volumePercent, what); }
     sf4e::selection::InstalledContentPtr InstalledContent() override { return sf4e::custom::Installed(); }
     unsigned long long LogLinesDropped() override { return sf4e::Platform::AsyncLogDropped(); }
@@ -264,6 +252,18 @@ public:
     void Use(const std::array<std::string, sf4e::netplay::GameThemePartCount>& picks) override { sf4e::GameThemes::Use(picks); }
 };
 
+// SF4's music player (sf4e__Music): its menus' music bank entry and its battles' players.
+class Sf4Music final : public Music {
+public:
+    void Start(const sf4e::music::Choices& choices) override { sf4e::Music::Start(choices); }
+    void Use(const sf4e::music::Choices& choices) override { sf4e::Music::Use(choices); }
+    void Press(sf4e::music::Button button) override { sf4e::Music::Press(button); }
+    void PlayNext(const sf4e::music::PlayNext& next) override { sf4e::Music::PlayNext(next); }
+    void SetVolume(const sf4e::music::Volume& volume) override { sf4e::Music::SetVolume(volume); }
+    void Tick(bool atMainMenu, bool noPeer) override { sf4e::Music::Tick(atMainMenu, noPeer); }
+    sf4e::music::Status Read() override { return sf4e::Music::Read(); }
+};
+
 Sf4GameState s_state;
 Sf4Battle s_battle;
 Sf4Input s_input;
@@ -272,6 +272,7 @@ Sf4Services s_services;
 Sf4Training s_training;
 Sf4Replays s_replays;
 Sf4Themes s_themes;
+Sf4Music s_music;
 // SF4 offers every feature.
 constexpr Capabilities Sf4Capabilities() {
     Capabilities caps;
@@ -297,7 +298,7 @@ constexpr Capabilities Sf4Capabilities() {
 const Adapter s_game = {
     Sf4Capabilities(),
     sf4e::Sf4InputDelayBands,
-    s_state, s_battle, s_input, s_preferences, s_services, s_training, s_replays, s_themes,
+    s_state, s_battle, s_input, s_preferences, s_services, s_training, s_replays, s_themes, s_music,
 };
 }
 

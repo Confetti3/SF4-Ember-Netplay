@@ -16,7 +16,11 @@
 # staging's is a newer build, made in WSL and copied to ~/ember-bridge-staging/bin/.
 # The tenants file sets the instance's origin and listen address, and so its
 # site's host and port. Running it again installs a newer binary and applies
-# the tenants file; the bridge ID, secrets and database stay.
+# the tenants file; the bridge ID, secrets and database stay. The tenants file
+# decides only the keys it names, at every depth (config/deployed.rs,
+# `lay_over`): a setting made in bridge.json on the server under a block it
+# also names, such as discord.moderation or website.sessions_from, stays.
+# Another value, null or an array, replaces the installed one whole.
 #
 # What it changes, for production (an instance such as staging puts
 # -<instance> after ember-bridge in every name and path, and has its own site):

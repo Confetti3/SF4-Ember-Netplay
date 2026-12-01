@@ -11,7 +11,7 @@
 //! account no Ember ID holds signs no one in: it is linked from the game.
 use axum::{
     extract::{Path, State},
-    http::{HeaderMap, HeaderValue, StatusCode, header},
+    http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Redirect, Response},
 };
 use ember_protocol::{
@@ -21,7 +21,6 @@ use ember_protocol::{
 };
 use rusqlite::{OptionalExtension, params};
 use serde_json::json;
-use subtle::ConstantTimeEq;
 
 use super::{
     Answer, OAuth, SignedIn, Starter, begin, budget, configured, offered, organizer_grant,
@@ -32,8 +31,9 @@ use crate::{
     auth::{self, DESK_COOKIE, DESK_IDLE_SECS, DESK_SECS},
     ctx::Ctx,
     error::{ApiFailure, Result},
-    http::{Body, PROOF_BODY, cookie, json as answer, ok, page},
+    http::{Body, Cookies, PROOF_BODY, cookie, cookie_is, json as answer, ok, page},
     linking::Site,
+    moderation::roles,
     routes::{
         organizer::Caller,
         rooms::Address,
@@ -48,13 +48,15 @@ pub(super) const WEB: &str = "web.";
 /// The cookie that ties a sign-in to the browser that started it.
 const STATE_COOKIE: &str = "ember_desk_state";
 
-/// Web sign-ins started on one site per hour, across the bridge, and from
-/// one network address.
-const STARTS_PER_HOUR: usize = 60;
+/// Web sign-ins started in an hour from one network address, and finished
+/// on one site in a minute across the bridge (`budget::exchange`).
 const STARTS_PER_ADDRESS: usize = 10;
+const EXCHANGES_PER_MINUTE: usize = 5;
 
-/// Where a signed-in browser goes.
+/// Where a signed-in browser goes: the desk, or the moderators' page for a
+/// Discord sign-in.
 const DESK: &str = "/desk";
+const MODERATION: &str = "/mod";
 
 fn state_hash(state: &AppState, site: &Site, secret: &str) -> [u8; 32] {
     state
@@ -63,12 +65,18 @@ fn state_hash(state: &AppState, site: &Site, secret: &str) -> [u8; 32] {
 }
 
 /// `GET /web/sign-in/{site}`: sends the browser to the site to sign in.
+/// `discord` is the moderators' sign-in (`/mod`), which only a moderator
+/// finishes.
 pub async fn start(
     State(state): State<AppState>,
     Path(id): Path<String>,
     Address(address): Address,
 ) -> Result<Response> {
-    let site = configured(&state, &id)?;
+    let site = if id == Site::Discord.id() {
+        Site::Discord
+    } else {
+        configured(&state, &id)?
+    };
     let oauth = OAuth::of(&state, &site)
         .filter(|_| offered(&state, &site))
         .ok_or_else(ApiFailure::not_found)?;
@@ -81,10 +89,6 @@ pub async fn start(
             3600,
             now,
         )
-        .map_err(ApiFailure::rate_limited)?;
-    state
-        .rate
-        .check(&site.domain("desk-start"), STARTS_PER_HOUR, 3600, now)
         .map_err(ApiFailure::rate_limited)?;
     let secret = b64u(&random::<32>());
     let hash = state_hash(&state, &site, &secret);
@@ -115,13 +119,8 @@ pub(super) async fn callback(
     site: Site,
     secret: &str,
 ) -> Response {
-    let name = state
-        .config
-        .sign_in_site(site.id())
-        .map(|site| site.display_name.clone())
-        .unwrap_or_default();
-    let same_browser = cookie(headers, STATE_COOKIE)
-        .is_some_and(|started| bool::from(started.as_bytes().ct_eq(secret.as_bytes())));
+    let name = site.label(&state.config);
+    let same_browser = cookie_is(headers, STATE_COOKIE, secret);
     let hash = state_hash(&state, &site, secret);
     let now = state.now();
     let site_id = site.id().to_owned();
@@ -156,12 +155,15 @@ pub(super) async fn callback(
             );
         }
     };
-    if let Some(limits) = oauth.limits
-        && !matches!(
-            budget::spend(&state, site.id(), "web-desk", budget::PER_SIGN_IN, limits).await,
-            Ok(true)
-        )
-    {
+    let within = budget::exchange(&state, "web-desk", site.id(), EXCHANGES_PER_MINUTE)
+        && match oauth.limits {
+            Some(limits) => matches!(
+                budget::spend(&state, site.id(), "web-desk", budget::PER_SIGN_IN, limits).await,
+                Ok(true)
+            ),
+            None => true,
+        };
+    if !within {
         return finished(
             "Try again later",
             "Ember is asking this site too often right now. Try again in a while.",
@@ -176,6 +178,15 @@ pub(super) async fn callback(
             &format!("{} did not confirm your account. Try again.", html(&name)),
         );
     };
+    // Discord signs in only Ember's moderators, to their page: anyone else
+    // has the game's handoff and their own sites.
+    let moderating = matches!(site, Site::Discord);
+    if moderating && !matches!(roles::moderates(&state, &user.id).await, Ok(true)) {
+        return finished(
+            "Moderators only",
+            "This sign-in is for Ember's moderators. Discord did not say this account is one.",
+        );
+    }
     let keys = state.keys.clone();
     let agent = agent(headers);
     let session = state
@@ -190,7 +201,8 @@ pub(super) async fn callback(
         .await;
     match session {
         Ok(Some(token)) => {
-            let mut response = Redirect::to(DESK).into_response();
+            let home = if moderating { MODERATION } else { DESK };
+            let mut response = Redirect::to(home).into_response();
             set_cookie(&state, &mut response, DESK_COOKIE, &token, DESK_SECS);
             set_cookie(&state, &mut response, STATE_COOKIE, "", 0);
             response
@@ -218,10 +230,19 @@ pub async fn session(State(state): State<AppState>, headers: HeaderMap) -> Resul
     let desk = auth::desk(&state, &headers)
         .await?
         .ok_or_else(ApiFailure::unauthenticated)?;
+    // What the desk offers. Each moderator action asks Discord again, so
+    // Discord not answering here only leaves the moderation tools hidden.
+    let moderator = crate::routes::moderation::moderating(&state, desk.ember_id.clone())
+        .await
+        .is_ok_and(|discord| discord.is_some());
     Ok(ok(&json!({
         "ember_id": desk.ember_id,
         "csrf": desk.csrf,
         "from_game": desk.from_game,
+        "moderation_changes": desk.may_moderate(),
+        "moderator": moderator,
+        "cases": crate::moderation::cases_take_effect(&state.config),
+        "cases_follow": crate::moderation::cases_follow(&state.config),
     })))
 }
 
@@ -329,16 +350,11 @@ fn finished(title: &str, text: &str) -> Response {
 /// top-level visit from the site's callback; Secure where the bridge's
 /// origin is https. `max_age` 0 removes it.
 fn set_cookie(state: &AppState, response: &mut Response, name: &str, value: &str, max_age: u64) {
-    let secure = if state.config.origin.starts_with("https://") {
-        "; Secure"
-    } else {
-        ""
+    let cookies = Cookies {
+        path: "/",
+        secure: state.config.origin.starts_with("https://"),
     };
-    if let Ok(cookie) = HeaderValue::from_str(&format!(
-        "{name}={value}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}{secure}"
-    )) {
-        response.headers_mut().append(header::SET_COOKIE, cookie);
-    }
+    cookies.set(response, name, value, max_age);
 }
 
 /// The browser a request came from, as the game shows it: its browser and
@@ -496,7 +512,15 @@ pub async fn handoff(
     body: Body<PROOF_BODY>,
 ) -> Result<Response> {
     let player = auth::player(&state, &headers).await?;
-    crate::routes::organizer::invites::require(&state, player.ember_id.as_str()).await?;
+    // The desk is for organizers and moderators alike.
+    let ember_id = player.ember_id.as_str().to_owned();
+    if let Err(refused) = crate::routes::organizer::invites::require(&state, &ember_id).await
+        && crate::routes::moderation::moderating(&state, ember_id)
+            .await?
+            .is_none()
+    {
+        return Err(refused);
+    }
     let now = state.now();
     per_player(&state, &player)?;
     let token = b64u(&random::<32>());
@@ -903,6 +927,8 @@ pub async fn approve(
 
 #[cfg(test)]
 mod tests {
+    use axum::http::HeaderValue;
+
     use super::*;
 
     fn read(agent: &str) -> String {

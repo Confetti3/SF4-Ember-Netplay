@@ -1,4 +1,6 @@
 #include "sf4e__Overlay.hxx"
+#include "sf4e__OverlayKeys.hxx"
+#include "sf4e__OverlayMatchStrip.hxx"
 #include "sf4e__OverlayPrefs.hxx"
 #include "sf4e__OverlayRandomFighter.hxx"
 #include "sf4e__WatchedPicture.hxx"
@@ -8,6 +10,9 @@
 #include "sf4e__GameEvents.hxx"
 #include "sf4e__ReplayPlayback.hxx"
 #include "sf4e__Pad.hxx"
+#include "sf4e__MenuBackdrop.hxx"
+#include "../common/MenuBackdropRules.hxx"
+#include "sf4e__UltraMusic.hxx"
 #include "sf4e.hxx"
 #include "sf4e__ShellHost.hxx"
 #include "../Dimps/Dimps__Selection.hxx"
@@ -39,6 +44,9 @@
 #include "../common/Localization.hxx"
 #include "../platform/GameDisplaySettings.hxx"
 #include "../platform/UiPreferencesStore.hxx"
+#include "sf4e__FightChat.hxx"
+#include "../common/InputOwners.hxx"
+#include "../common/QuickChatPad.hxx"
 #include <imgui.h>
 #include <imgui_impl_dx9.h>
 #include <imgui_impl_win32.h>
@@ -118,12 +126,11 @@ static rVsMode::ConfirmedCharaConditions lobbyConditions = {0,0,0,0,0,0,0,0,14};
 // Training's other side, chosen on Training select (saved as trainingDummy).
 static rVsMode::ConfirmedCharaConditions trainingDummy = {0,0,0,0,0,0,0,0,14};
 
-// The window's keys and mouse are Ember's while its menu is shown with the
-// focus or the training controls are open (TrainingPad.hxx: CapturesInput).
-// The game's pads have two owners and no other: the menu's (MenuPads), focus
-// or not, and the training controls'.
-static bool CapturesInput() { return sf4e::input::CapturesInput(capture.load(), s_trainingControls); }
-bool Overlay::CapturesMenuInput() { return sf4e::input::CapturesInput(s_menuPads.Holds(), s_trainingControls); }
+// The window's keys and mouse are Ember's while one of the game input's three owners holds it (InputOwners.hxx):
+// the menu, shown with the focus (the pads: MenuPads, focus or not), the training controls, or a fight's
+// message box, which goes with the focus and the overlay.
+static bool CapturesInput() { return sf4e::input::CapturesInput(capture.load(), s_trainingControls, sf4e::overlay::FightChat().Box()); }
+bool Overlay::CapturesMenuInput() { return sf4e::input::CapturesInput(s_menuPads.Holds(), s_trainingControls, sf4e::overlay::FightChat().Box()); }
 bool Overlay::HasInputFocus() { return focused.load(); }
 sf4e::ui::MenuPads& Overlay::MenuPads() { return s_menuPads; }
 sf4e::ui::OverlayLifecycle& Overlay::Lifecycle() { return s_lifecycle; }
@@ -249,6 +256,8 @@ void Overlay::InitializeOverlay(HWND hWnd, IDirect3DDevice9* lpDevice) {
 		moduleFile.substr(0, moduleFile.find_last_of(L"\\/")) + L"/assets/selection",
 		[](const std::string& line) { spdlog::warn("{}", line); }));
     sf4e::ui::SetMenuArt(s_selectionArt.get());
+    // The game's own pictures behind the menu (sf4e__MenuBackdrop.hxx), loaded through the art above.
+    sf4e::menu_backdrop::Install();
     shell.SetChatLog([](const std::string& line) { spdlog::info("{}", line); });
 	fMainMenu::OnModeSelectedOverride = OnMainMenuModeSelected;
 
@@ -408,6 +417,8 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     const auto frame = sf4e::NetplayFacade::GetPresentationSnapshotShared();
     const auto& snapshot = *frame->runtime;
     const auto& status = frame->netplay;
+    // Quick lines asked for since the last frame: sent below while Ember is hidden, dropped while it is shown.
+    const unsigned quickLines = sf4e::overlay::FightChat().TakeQuickLines();
     // Whether the pick may change this frame, and the edition rule it plays by:
     // read once for the follow below and the save at the end of the frame.
     const bool pickEditable = snapshot.canEditSelection, pickEditionSelect = EditionSelectNow(snapshot);
@@ -457,8 +468,15 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     const bool targetIsGameplay = std::any_of(snapshot.pads.begin(), snapshot.pads.end(), [&](const gamepads::PadView& pad) {
         return pad.gameplay && gamepads::Same(pad.identity, snapshot.padSetup.identity);
     });
+    const auto training = sf4e::training::ReadView();
+    // A replay the game plays, not for a video: its keys are Ember's, and training's own keys stay off.
+    const auto& playback = snapshot.replays.playback;
+    const bool replayKeys = playback.playback && !playback.exporting;
+    // The F12 panel's view, decided once before anything reads the input; every owner below reads it.
+    const auto panel = sf4e::ui::CameraPanelFrame(sf4e::ui::OfferedViews(training.available, replayKeys, frame->ggpoSessionActive && frame->localFighter), training.available, focused, presentation);
+    const auto menuShown = [&] { return sf4e::ui::MenuShown(presentation.Visible(), panel); };  // as shown at each use
     controllerNavigation.Update(snapshot.menuController, sf4e::input::ControllerMenuAvailable(snapshot.menuContext),
-        presentation.Visible() || s_trainingControls.Open(), !assigning && !(setup.active && (setup.mode == gamepads::SetupMode::Capture || targetIsGameplay)));
+        menuShown() || s_trainingControls.Open(), !assigning && !(setup.active && (setup.mode == gamepads::SetupMode::Capture || targetIsGameplay)));
     ImGui::NewFrame();
     unsigned menuButtons = controllerNavigation.Buttons();
     // The menu self-test presses the menu's buttons itself, with the menu shown.
@@ -490,6 +508,24 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
             sf4e::OverlayPrefs::ToConfirmed(lobbyConditions, lobby);
     }
     sf4e::overlay::FollowRandomFighter(snapshot, s_prefs, lobbyConditions, lobbyMenuCharaID, pickEditionSelect);
+    // The game's own pictures behind the menu's pages (sf4e__MenuBackdrop.hxx): only
+    // with the menu over the game's main menu and nothing played, watched or replayed.
+    {
+        sf4e::backdrop::Surface surface;
+        surface.shellShown = presentation.Visible();
+        surface.mainMenu = snapshot.menuContext == sf4e::input::MenuContext::MainMenu;
+        surface.fighting = sf4e::netplay::Fighting(snapshot.session.match) || frame->ggpoSessionActive;
+        surface.watching = snapshot.watchedGame.Active();
+        surface.replaying = snapshot.replays.playback.playback || exporting;
+        sf4e::menu_backdrop::Frame(surface, snapshot.preferences.menuArtwork, shell.Navigation().Screen(), s_selectionArt.get());
+    }
+    // Where fight chat finds the fight this frame (FightChatBox.hxx), keeping off the strip's panel the layers draw below.
+    sf4e::ui::FightChatSeat chatSeat;
+    chatSeat.fighting = frame->ggpoSessionActive; chatSeat.fighter = frame->localFighter; chatSeat.focused = focused;
+    chatSeat.open = sf4e::overlay::FightChat().Box().Open();
+    chatSeat.clear = sf4e::ui::PassiveOverlayShown(menuShown(), s_trainingControls.Open(), sf4e::battlePause.Paused());
+    const auto matchStrip = chatSeat.fighting ? sf4e::overlay::MatchStripOf(status, snapshot.preferences) : sf4e::ui::MatchStripView();
+    if (chatSeat.fighting && snapshot.preferences.showMatchHud) chatSeat.strip = sf4e::ui::MatchStripGeometry(matchStrip).panel;
     if (presentation.Visible()) {
         const sf4e::ui::ApplicationShell::DrawSelection developer =
 #ifdef SF4E_DEVELOPER_UI
@@ -497,10 +533,10 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
 #else
             {};
 #endif
-        if (const char* close = s_shellHost.Draw(snapshot, status, controllerNavigation, s_shellGame, developer))
+        if (const char* close = s_shellHost.Draw(snapshot, status, controllerNavigation, s_shellGame, developer, chatSeat))
             presentation.Close(close);
     }
-    else s_shellHost.Background(snapshot, s_shellGame);
+    else s_shellHost.Background(snapshot, s_shellGame, quickLines, chatSeat);
     if (!presentation.Visible() && assigning) {
         sf4e::NetplayFacade::SubmitRuntimeCommand(sf4e::commands::Input{snapshot.session.generation, sf4e::input::Action::Cancel});
     }
@@ -528,27 +564,22 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // And the Data panel's readings while it shows.
     sf4e::training::ShowData(meterOptions.data && trainingHud);
     sf4e::training::KeepOilFull(meterOptions.oilFull);
-    const auto training = sf4e::training::ReadView();
+    sf4e::ultra_music::Use(meterOptions.ultraMusic);
     trainingAvailable = training.available;
-    sf4e::ui::ServeTrainingPhone(training, sf4e::training::Submit);
+    // Every Training command goes through here. The player's own return to the
+    // room (F10, "Back to room", the pad or the phone) goes through the game's
+    // main menu, and Ember's menu comes back on the room there, as after a game.
+    const sf4e::ui::TrainingSubmit submit = [](sf4e::training::Command command) {
+        const bool taken = sf4e::training::Submit(command);
+        if (taken && command.action == sf4e::training::Action::LeaveToRoom) presentation.ReopenWhenBack("back from Training");
+        return taken;
+    };
+    sf4e::ui::ServeTrainingPhone(training, submit);
     const bool nativePaused = sf4e::battlePause.Paused();
-    // A replay the game plays, not for a video: its keys are Ember's, read as
-    // the training keys are, and training's own keys stay off.
-    const auto& playback = snapshot.replays.playback;
-    const bool replayKeys = playback.playback && !playback.exporting;
     replayPlayback = replayKeys;
     watchingStream = snapshot.watchedGame.Active();
-    if (focused && replayKeys && !presentation.Visible() && !nativePaused && !ImGui::GetIO().WantTextInput && !ImGui::GetIO().KeyAlt) {
-        using sf4e::replaytransport::Command;
-        const auto send = [&playback](Command command) { sf4e::replayplayback::Submit(command, sf4e::replaytransport::Device::Keyboard, playback.session); };
-        if (ImGui::IsKeyPressed(ImGuiKey_F1, false)) send(Command::TogglePause);
-        // Held, F2 steps again after 300 ms, ten times a second.
-        for (int steps = ImGui::GetKeyPressedAmount(ImGuiKey_F2, .3f, .1f); steps > 0; --steps) send(Command::Step);
-        if (ImGui::IsKeyPressed(ImGuiKey_F3, false)) send(Command::Slower);
-        if (ImGui::IsKeyPressed(ImGuiKey_F4, false)) send(Command::Faster);
-        if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) send(Command::Meter);
-        if (ImGui::IsKeyPressed(ImGuiKey_F9, false)) send(Command::Inputs);
-    }
+    if (focused && replayKeys && !menuShown() && !nativePaused && !ImGui::GetIO().WantTextInput && !ImGui::GetIO().KeyAlt)
+        sf4e::overlay::SendReplayKeys(playback.session);
     if (!training.available || !focused) s_trainingControls.Close();
     // Taken every frame, in the order the pad asked, so a press from before
     // the lab was shown never acts later.
@@ -565,16 +596,17 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // Behind another window only the Xbox pad's View can go now (sf4e__Pad.cxx),
     // so the banner offers that one there; Enter needs the focus.
     const bool padBehind = !focused && snapshot.inputDevice.connected && snapshot.inputDevice.type == sf4e::input::PadXInput;
-    const bool offerGoNow = called && (focused || padBehind) && !presentation.Visible() && !nativePaused;
+    const bool offerGoNow = called && (focused || padBehind) && !menuShown() && !nativePaused;
     if (called) s_trainingControls.Close();
     // Waiting in Training from a room: where the player stands there, and on
     // the call who sat down. The room is the snapshot's; the unread count is
     // the room screen's own.
     const bool inRoom = snapshot.session.room == sf4e::netplay::RoomState::Joined;
     const auto trainingRoom = training.available && inRoom ? sf4e::ui::DescribeTrainingRoom(snapshot.Room(), shell.UnreadChat()) : sf4e::ui::TrainingRoomStatus{};
+    const sf4e::ui::PanelMusic music{{snapshot.music, snapshot.preferences.music}, [](const sf4e::music::Request& r) { return sf4e::NetplayFacade::SubmitRuntimeCommand(sf4e::commands::Music{r}); }};
     s_f10 = presentation.Available() ? sf4e::ui::F10Owner::Menu : trainingRoom.InRoom() ? sf4e::ui::F10Owner::RoomTraining : sf4e::ui::F10Owner::Game;
     // Training's keys and pad stay off during any replay, an export's too.
-    if (focused && training.available && !playback.playback && !presentation.Visible()) {
+    if (focused && training.available && !playback.playback && !menuShown()) {
         // The pad drives the controls while they are open, through the same
         // adapter as the shell's menus; the prompts follow the device last used.
         if (!s_trainingControls.Open()) sf4e::ui::NoteMenuDevice(snapshot.menuController.buttons);
@@ -583,16 +615,16 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
             // Each is applied only under the owner it was pressed under, which
             // may have changed since the batch was taken.
             if (pad.generation != training.generation || !s_trainingControls.Current(pad)) continue;
-            sf4e::ui::ApplyTrainingPadEvent(training, sf4e::training::Submit, s_trainingControls, pad, called);
+            sf4e::ui::ApplyTrainingPadEvent(training, submit, s_trainingControls, pad, called);
         }
         // Record from rest on a recorded slot: the session asked about overwriting it, so the recordings open under the owner that press went down with.
         if (sf4e::input::TrainingControls::Token asked; sf4e::ui::TakeOverwriteAsk(training, asked) && !called) sf4e::ui::OpenTrainingRecordings(s_trainingControls, asked);
-        if (ImGui::IsKeyPressed(ImGuiKey_F6, false) && !called) s_trainingControls.Toggle(focus);
+        if (ImGui::IsKeyPressed(ImGuiKey_F6, false) && !called) s_trainingControls.Toggle(focus); else if (sf4e::ui::TakeTrainingMusicOpen() && !called) s_trainingControls.Open(focus);
         if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) trainingHud = !trainingHud;
         auto practice = [&](sf4e::training::Action action) {
             sf4e::training::Submit({action, training.generation});
         };
-        sf4e::ui::TrainingHotkeys(training, sf4e::training::Submit, trainingRoom.InRoom() && !called);
+        sf4e::ui::TrainingHotkeys(training, submit, trainingRoom.InRoom() && !called);
         // Not under the call either: F7 could otherwise open the recordings there.
         if (sf4e::ui::TrainingPressesAct(s_trainingControls, called) && !ImGui::GetIO().WantTextInput) {
             // F7: standby, then record, then stop. From rest on a recorded
@@ -613,15 +645,12 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         if (s_trainingControls.Open()) {
             // Only what this frame's flyout forwards is read below.
             sf4e::ui::TakeForwardedMenuAction();
-            sf4e::ui::DrawTrainingFlyout(training, sf4e::training::Submit, trainingRoom);
+            sf4e::ui::DrawTrainingFlyout(training, submit, trainingRoom, music);
             sf4e::ui::DrawGameThemesFloat(true, true, true);
             if(sf4e::ui::TakeForwardedMenuAction().kind==sf4e::ui::MenuAction::Close) s_trainingControls.Close();
         }
     }
-    // The camera is offered over Training and a replay Ember plays to watch; it follows this one rule (CameraControl.hxx: UseOf).
-    const bool cameraOffered = training.available || replayKeys;
-    sf4e::training::camera::Phone().SetOffered(cameraOffered);
-    sf4e::ui::DrawCameraPanel(cameraOffered, focused, sf4e::netplay::SettingsStore::DefaultDirectory(), replayKeys, snapshot.replays, [&playback](sf4e::replaytransport::Command command) { sf4e::replayplayback::Submit(command, sf4e::replaytransport::Device::Keyboard, playback.session); });
+    sf4e::ui::DrawCameraPanel(panel, sf4e::netplay::SettingsStore::DefaultDirectory(), replayKeys, snapshot.replays, [&playback](sf4e::replaytransport::Command command) { sf4e::replayplayback::Submit(command, sf4e::replaytransport::Device::Keyboard, playback.session); }, music);
     sf4e::ui::DrawGameThemesFloat(focused, !training.available && snapshot.session.match == sf4e::netplay::MatchState::None && !presentation.Visible());
     sf4e::ui::OverlayLayersView layers;
     layers.shellVisible = presentation.Visible(); layers.shellAvailable = presentation.Available(); layers.exporting = exporting;
@@ -638,51 +667,11 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     layers.padHint = snapshot.padHint;
     if (snapshot.replays.captionShown)
         layers.caption = sf4e::ui::ExportCaptionViewOf(snapshot.replays.caption, snapshot.preferences.matchHudNameOffset);
-    {
-        // The strip shows for a while after each control, and the chip
-        // after one pressed outside the fight; both timed from the counts.
-        static std::uint32_t takenSeen = 0, refusedSeen = 0;
-        static double takenAt = -1, refusedAt = -1;
-        const double now = ImGui::GetTime();
-        if (!replayKeys) { takenAt = refusedAt = -1; }
-        else {
-            if (playback.taken != takenSeen) takenAt = now;
-            if (playback.refused != refusedSeen) refusedAt = now;
-        }
-        takenSeen = playback.taken; refusedSeen = playback.refused;
-        auto& replay = layers.replay;
-        replay.shown = replayKeys;
-        replay.meter = snapshot.replays.meterShown;
-        replay.armed = playback.armed; replay.paused = playback.paused; replay.divisor = playback.divisor;
-        replay.round = playback.round; replay.cursor = playback.cursor;
-        replay.pad = playback.device == sf4e::replaytransport::Device::Pad;
-        replay.inputsKnown = snapshot.replays.lanes != nullptr;
-        replay.stripAlpha = sf4e::ui::CameraEditorShown() ? 0.f : sf4e::replaytransport::StripAlpha(playback.paused, playback.divisor, takenAt < 0 ? -1 : now - takenAt);
-        replay.unavailable = refusedAt >= 0 && now - refusedAt < sf4e::replaytransport::kChipSeconds;
-        replay.lanes = replayKeys && playback.lanes && snapshot.replays.lanes;
-        std::uint32_t played = 0;
-        if (replay.lanes && sf4e::replaylane::PlayedFrame(playback.cursor, played))
-            for (int side = 0; side < 2; ++side)
-                replay.rowCount[side] = sf4e::replaylane::Rows(*snapshot.replays.lanes, side, playback.round, played, replay.rows[side]);
-    }
-    if (layers.matchActive) {
-        auto& strip = layers.match;
-        // Each fighter's rank as rooms show it; Class emblems off hides it mid-match too.
-        for (int side = 0; side < 2; ++side) {
-            strip.names[side] = status.matchSides[side].name; strip.links[side] = status.matchSides[side].link;
-            strip.badges[side] = snapshot.preferences.classEmblems ? status.matchSides[side].badge : sf4e::SkillBadge();
-        }
-        if (status.hasMatchScore) strip.score = sf4e::ui::SetScoreText(status.matchScore);
-        strip.rollbackFrames = status.rollbackFrames;
-        strip.pingMs = status.pingMs; strip.appliedDelay = status.appliedDelay;
-        strip.spectator = status.spectator; strip.behindFrames = status.spectatorBacklog; strip.ownDelays = status.ownDelays;
-        strip.queuePosition = status.queuePosition; strip.queueLength = status.queueLength;
-        strip.size = snapshot.preferences.matchHudSize; strip.raised = snapshot.preferences.matchHudRaised; strip.anchor = snapshot.preferences.matchHudAnchor;
-        strip.layout = snapshot.preferences.matchHudLayout; strip.nameOffset = snapshot.preferences.matchHudNameOffset; strip.spectators = status.spectators;
-        strip.notice = status.lastError; strip.noticeSeverity = static_cast<int>(status.lastErrorSeverity);
-        strip.connectionWarning = status.connectionWarning; strip.predictionStalled = status.predictionStalled;
-        strip.disconnectCountdownMs = status.disconnectCountdownMs;
-    }
+    // The strip and the chip are timed on the process clock, as the hints below
+    // are: ImGui's restarts with a device reset.
+    static sf4e::ui::ReplayHudFeed replayHud;
+    replayHud.Fill(layers.replay, snapshot.replays, replayKeys, GetTickCount64() / 1000.0);
+    layers.match = matchStrip;
     // "F10 or Start" for its first seconds each time it applies again, on the
     // process clock for the same reason as watchingHint below.
     static sf4e::ui::TimedHint shortcutHint(sf4e::ui::ShortcutHintSeconds);
@@ -691,22 +680,33 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         sf4e::ui::PassiveOverlayShown(layers.shellVisible, layers.trainingControlsOpen, layers.nativePaused), GetTickCount64() / 1000.0));
     const auto hud = sf4e::ui::DrawOverlayLayers(layers, training);
     if (hud.open && !called) s_trainingControls.Open(focus);
-    // Shown survives alt-tab and so do the pads; the cursor and keys are
-    // taken only with the focus.
-    const bool shown = presentation.Visible() || s_trainingControls.Open();
-    const bool passive = sf4e::ui::PassiveOverlayShown(presentation.Visible(), s_trainingControls.Open(), nativePaused);
+    // Shown survives alt-tab and so do the pads; the cursor and keys are taken only with the focus.
+    const bool shown = menuShown() || s_trainingControls.Open();
+    const bool passive = sf4e::ui::PassiveOverlayShown(menuShown(), s_trainingControls.Open(), nativePaused);
     const bool fight = layers.matchActive && focused && passive;
     const bool visible = focused && shown;
     pointerCapture = focused && !visible && hud.pointer;
-    // A Training table keeps its pointer for the F6 chip.
+    // A Training table keeps its pointer for the F6 chip until a pad press.
     const bool table = frame->localFighter && snapshot.practiceMatch;
-    const bool hideCursor = fight && !table;
-    sf4e::ui::SetOverlayCursorOwnership(visible || pointerCapture || hideCursor);
+    // A game this PC only watches has no pointer to keep out of the picture:
+    // the cursor stays shown and free, so it can leave for another monitor, and
+    // no pad press hides it either.
+    const bool watched = fight && snapshot.menuContext == sf4e::input::MenuContext::WatchedMatch;
+    // A fought game hides it when it starts (HiddenPointer) and a pad press hides it anywhere
+    // else Ember draws (PadPointer), shown again by the mouse moving.
+    static sf4e::ui::HiddenPointer fightPointer;
+    static sf4e::ui::PadPointer padPointer;
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const auto at = ImGui::IsMousePosValid(&mouse) ? std::optional<sf4e::ui::HiddenPointer::Point>({mouse.x, mouse.y}) : std::nullopt;
+    const bool fightHides = fightPointer.Hidden(fight && !table && !watched, at);
+    const bool padHides = padPointer.Hidden(focused && !watched && snapshot.padHeld, at);
+    const bool hideCursor = focused && (padHides || fightHides);
+    if (watched) sf4e::ui::ShowFreeCursor();
+    else sf4e::ui::SetOverlayCursorOwnership(visible || pointerCapture || hideCursor);
     if (hideCursor) ImGui::SetMouseCursor(ImGuiMouseCursor_None);
-    // This frame publishes only the menu's part of the capture; the training
-    // controls' part is their controller's own (CapturesInput).
-    capture = focused && presentation.Visible();
-    s_menuPads.Publish(presentation.Visible(), openRequest);
+    // This frame publishes the menu's part of the capture; the training controls' part is their own (CapturesInput).
+    capture = focused && menuShown();
+    s_menuPads.Publish(menuShown(), openRequest, panel.MusicSettings());
     static bool wasCapturing = false;
     const bool capturing = CapturesInput();
     if (wasCapturing && !capturing) { ImGui::GetIO().ClearInputKeys(); ImGui::GetIO().ClearInputMouse(); }
@@ -766,13 +766,15 @@ void Overlay::FreeOverlay() {
     // After any frame still drawing has ended, so nothing it publishes
     // outlives the teardown.
     sf4e::ui::OverlayLifecycle::Change change(s_lifecycle);
-    capture = false; pointerCapture = false;
+    capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(0);
     s_menuPads.Reset();
     trainingAvailable = false; replayPlayback = false; watchingStream = false;
     fMainMenu::bOverrideItemObserverState = -1;
     if (!ImGui::GetCurrentContext()) return;
     controllerNavigation.Reset();
     sf4e::ui::SetMenuArt(nullptr);
+    // Its pictures are the art's textures, which go now.
+    sf4e::menu_backdrop::ArtGone();
     s_selectionArt.reset();
     sf4e::overlay::ReleaseWatchedPicture();
     // The window no longer takes drops once Ember's hooks are gone.
@@ -806,7 +808,7 @@ LRESULT WINAPI Overlay::OverlayWindowFunc(HWND window, UINT message, WPARAM w, L
             const auto training = sf4e::training::ReadView();
             // Standby is dropped and a recording kept (TrainingCommands.hxx keeps a place for it).
             sf4e::training::Submit({sf4e::training::Action::Interrupt, training.generation});
-            capture = false; pointerCapture = false;
+            capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(0);
             activationClick.Reset();
             sf4e::ui::SetOverlayCursorOwnership(false);
             s_inputBridge.RequestClear();
@@ -826,12 +828,7 @@ LRESULT WINAPI Overlay::OverlayWindowFunc(HWND window, UINT message, WPARAM w, L
     // menu or the game sees it, for the call that stands now. Taken, it is
     // the call's alone; otherwise it goes on as any key does.
     if (s_goNowKey.Take(message, w, l, sf4e::input::TrainingGoNow(), focused && !CapturesInput() && !sf4e::battlePause.Paused())) return 1;
+    if (sf4e::overlay::FightChat().TakeKey(message, w, l, focused && !CapturesInput())) return 1;
     const auto handled = sf4e::ui::HandleOverlayMessage(window, message, w, l, CapturesInput(), s_f10, pointerCapture);
-    // The position hotkeys only as plain keys, so Alt+F4 still reaches the game.
-    const bool plainKey = message == WM_KEYDOWN || message == WM_KEYUP, systemKey = message == WM_SYSKEYDOWN || message == WM_SYSKEYUP;
-    if (sf4e::replaytransport::KeepsKey(replayPlayback, message, static_cast<unsigned>(w))) return 1;
-    if (sf4e::ui::KeepsAltEnter(message, w, l, watchingStream)) return 1;
-    if (trainingAvailable && !replayPlayback && ((w >= VK_F5 && w <= VK_F8 && (plainKey || systemKey)) ||
-        (plainKey && w >= VK_F1 && w <= VK_F12 && sf4e::ui::TrainingHotkeyBound(static_cast<int>(w - VK_F1))))) return 1;
-    return handled;
+    return sf4e::overlay::KeepsKeyFromGame(message, w, l, {replayPlayback, watchingStream, trainingAvailable}) ? 1 : handled;
 }

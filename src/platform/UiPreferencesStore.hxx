@@ -27,8 +27,9 @@ std::optional<updates::UpdateChannel> UpdateChannelPreference();
 bool SaveUpdateChannelPreference(std::string_view channel, std::string& error);
 
 // What the launch-time update check remembers: whether it runs at all (on until
-// the player turns it off), when the last check that reached GitHub finished
-// (unix seconds, 0 for never), and the release tag the player chose to skip.
+// the player turns it off), when its question was last put to rest (by a check
+// with nothing to ask or the player's Later: platform::UpdatePolicy; unix
+// seconds, 0 for never), and the release tag the player chose to skip.
 // Files written before the check existed hold none of them.
 struct UpdatePreferences {
     bool checkAtLaunch = true;

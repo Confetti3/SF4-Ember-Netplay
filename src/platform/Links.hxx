@@ -6,9 +6,10 @@
 namespace sf4e { namespace platform {
 // The product's outbound links (ember::ProductIdentity::links), in the order Help & About lists them
 // and Home's header draws them. The mark a link wears is LinkMark; Ko-fi has no logo in the icon set,
-// so its mark is the cup (LinkMark::Coffee).
+// so its mark is the cup (LinkMark::Coffee). LinkPlaces says whether Home's header draws it too.
 using ember::Link;
 using ember::LinkMark;
+using ember::LinkPlaces;
 
 // The running product's table as a range: empty for a product that names none.
 class LinkTable {

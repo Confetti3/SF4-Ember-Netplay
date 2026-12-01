@@ -39,7 +39,7 @@ async fn stored(bridge: &common::Bridge, room_id: &str) -> i64 {
 #[tokio::test]
 async fn the_request_reaches_the_row_the_supervisor_and_the_creators_answer_once() {
     let (bridge, fake) = start().await;
-    let (kate, sam, lee) = (
+    let (player1, player2, lee) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
@@ -47,7 +47,7 @@ async fn the_request_reaches_the_row_the_supervisor_and_the_creators_answer_once
 
     let (status, own) = create_room_with(
         &bridge,
-        &kate,
+        &player1,
         "198.51.100.1",
         request("Own", Some(json!(true))),
     )
@@ -62,7 +62,7 @@ async fn the_request_reaches_the_row_the_supervisor_and_the_creators_answer_once
     assert_eq!(stored(&bridge, own_id).await, 1);
 
     let (status, shared) =
-        create_room_with(&bridge, &sam, "198.51.100.2", request("Shared", None)).await;
+        create_room_with(&bridge, &player2, "198.51.100.2", request("Shared", None)).await;
     assert_eq!(status, StatusCode::CREATED, "{shared}");
     // A room with the shared delay is answered exactly as it always was.
     assert!(shared.get("own_delay").is_none(), "{shared}");
@@ -96,11 +96,11 @@ async fn the_request_reaches_the_row_the_supervisor_and_the_creators_answer_once
 #[tokio::test]
 async fn a_request_that_is_not_a_boolean_is_refused_before_anything_is_made() {
     let (bridge, fake) = start().await;
-    let kate = player(&bridge, 1).await;
+    let player1 = player(&bridge, 1).await;
     for bad in [json!("yes"), json!(1), json!(null), json!([true])] {
         let (status, body) = create_room_with(
             &bridge,
-            &kate,
+            &player1,
             "198.51.100.1",
             request("Bad", Some(bad.clone())),
         )
@@ -108,29 +108,29 @@ async fn a_request_that_is_not_a_boolean_is_refused_before_anything_is_made() {
         assert!(status.is_client_error(), "{bad}: {status} {body}");
     }
     assert!(fake.lock().unwrap().created.is_empty());
-    // The refusals did not use up Kate's one open room.
+    // The refusals did not use up Player 1's one open room.
     let (status, body) =
-        create_room_with(&bridge, &kate, "198.51.100.1", request("Fine", None)).await;
+        create_room_with(&bridge, &player1, "198.51.100.1", request("Fine", None)).await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
 }
 
 #[tokio::test]
 async fn listings_and_admissions_carry_the_field_only_for_an_own_delay_room() {
     let (bridge, fake) = start().await;
-    let (kate, sam, lee) = (
+    let (player1, player2, lee) = (
         player(&bridge, 1).await,
         player(&bridge, 2).await,
         player(&bridge, 3).await,
     );
     let (_, own) = create_room_with(
         &bridge,
-        &kate,
+        &player1,
         "198.51.100.1",
         request("Own", Some(json!(true))),
     )
     .await;
     let (_, shared) =
-        create_room_with(&bridge, &sam, "198.51.100.2", request("Shared", None)).await;
+        create_room_with(&bridge, &player2, "198.51.100.2", request("Shared", None)).await;
     let (own_id, shared_id) = (
         own["room_id"].as_str().unwrap().to_owned(),
         shared["room_id"].as_str().unwrap().to_owned(),
@@ -193,10 +193,10 @@ async fn listings_and_admissions_carry_the_field_only_for_an_own_delay_room() {
 #[tokio::test]
 async fn the_room_hosts_report_is_the_rooms_word_and_a_silent_host_changes_nothing() {
     let (bridge, fake) = start().await;
-    let (kate, lee) = (player(&bridge, 1).await, player(&bridge, 9).await);
+    let (player1, lee) = (player(&bridge, 1).await, player(&bridge, 9).await);
     let (_, own) = create_room_with(
         &bridge,
-        &kate,
+        &player1,
         "198.51.100.1",
         request("Own", Some(json!(true))),
     )
@@ -261,10 +261,10 @@ async fn the_room_hosts_report_is_the_rooms_word_and_a_silent_host_changes_nothi
 #[tokio::test]
 async fn an_own_delay_room_is_still_one_after_the_bridge_restarts() {
     let (mut bridge, fake) = start().await;
-    let kate = player(&bridge, 1).await;
+    let player1 = player(&bridge, 1).await;
     let (_, own) = create_room_with(
         &bridge,
-        &kate,
+        &player1,
         "198.51.100.1",
         request("Own", Some(json!(true))),
     )
@@ -278,7 +278,7 @@ async fn an_own_delay_room_is_still_one_after_the_bridge_restarts() {
     let (status, body) = send(
         &bridge,
         reqwest::Method::GET,
-        kate.token(),
+        player1.token(),
         "198.51.100.1",
         "/v1/rooms",
         None,

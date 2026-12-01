@@ -20,17 +20,25 @@ void TrainingSettingsAndHome() {
  std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
  h.Choose("settings");
  Check(h.shell.Navigation().Screen()=="tab-player","Settings did not open on its Player tab");
- // The Interface tab's panels, each with its rows in order; endless lobby music is a sound.
- const std::pair<const char*,std::vector<std::string>> interfacePanels[]={{"tab-interface/look",{"tv"}},{"tab-interface/game-themes",{"game-theme-main-menu","game-theme-title","game-theme-chara-select","game-theme-stage-select","game-theme-versus","game-theme-pause-menu","game-theme-network","game-theme-edition-marks","game-theme-buttons","game-theme-menu-sounds","game-theme-battle-hud"}},
+ // The Interface tab's panels, each with its rows in order. Sounds ends with the way to Music settings.
+ const std::pair<const char*,std::vector<std::string>> interfacePanels[]={{"tab-interface/look",{"tv","menu-artwork"}},{"tab-interface/game-themes",{"game-theme-main-menu","game-theme-title","game-theme-chara-select","game-theme-stage-select","game-theme-versus","game-theme-pause-menu","game-theme-network","game-theme-edition-marks","game-theme-buttons","game-theme-menu-sounds","game-theme-battle-hud"}},
   {"tab-interface/match-hud",{"hud","hud-layout","hud-name-offset","hud-size","hud-position","hud-spacing"}},
-  {"tab-interface/room-layout",{"arrange-column","arrange-split","arrange-preset","arrange-members","arrange-chat","arrange-tables","arrange-pictures","chat-filter","arrange-picture","arrange-reset"}},
-  {"tab-interface/sounds",{"ready-sound","ready-volume","ready-test","lobby-music"}}};
+  {"tab-interface/room-layout",{"arrange-column","arrange-split","arrange-preset","arrange-members","arrange-chat","arrange-tables","arrange-pictures","chat-filter","fight-chat","fight-chat-key","quick-lines",
+   "quick-slot-0","quick-slot-1","quick-slot-2","quick-slot-3","arrange-picture","arrange-reset"}},
+  {"tab-interface/sounds",{"ready-sound","ready-volume","ready-test","music-settings"}}};
  for(const auto& [screen,ids]:interfacePanels){
   h.Screen(screen);
   Check(rows.size()==ids.size()&&std::equal(ids.begin(),ids.end(),rows.begin(),[](const std::string& id,const MenuEntry& row){return row.id==id;}),
    "An Interface panel's rows changed");
  }
- Check(!rows.back().enabled,"Endless lobby music was offered without the game's menu entry");
+ // Sounds ends with Music settings, which asks the overlay to open them (the F12 panel's Music settings).
+ h.Screen("tab-interface/sounds");
+ h.actions.clear();h.Choose("music-settings");
+ Check(!h.actions.empty()&&std::holds_alternative<ui::OpenMusicSettings>(h.actions.back()),"Music settings did not ask the overlay to open them");
+ // Y on Home opens them too, for the pad (F12 is a key a Steam Deck has not got).
+ h.shell.Navigation().Home();h.Frame();
+ h.actions.clear();h.Press(MenuInput::Options);
+ Check(!h.actions.empty()&&std::holds_alternative<ui::OpenMusicSettings>(h.actions.back()),"Y on Home did not ask the overlay to open the music settings");
  // The menus theme is off without themes. Right picks the first and saves it,
  // and its panel lists the game's own and the themes side by side.
  h.Screen("tab-interface/game-themes");
@@ -407,7 +415,7 @@ void TableCountCreate() {
  Check(netplay::RoomPreferences(std::get<commands::HostRoom>(h.actions.back()).preferences).at("tableCount")==6,"The table count did not reach the saved defaults");
  // Kept: Create opens on six again. An Arcade room has its own count, all
  // eight until changed and not kept; one table is winner stays. A public
- // Classic room opens at four, so it offers no row.
+ // Classic room offers the kept count too.
  h.Screen("online");h.Choose("create");
  Check(row("tables")->value=="6","The table count was forgotten when Create opened again");
  h.FocusOn("room-type");h.Press(MenuInput::Right);
@@ -419,7 +427,7 @@ void TableCountCreate() {
  Check(Is<commands::HostRoom>(h.actions.back(),[](const commands::HostRoom& r){return r.charter.type==room::RoomType::Arcade&&r.charter.tableCount==1;}),"An Arcade room did not ask for one table");
  Check(netplay::RoomPreferences(std::get<commands::HostRoom>(h.actions.back()).preferences).at("tableCount")==6,"An Arcade room's count reached the Classic default");
  h.Screen("online");h.Choose("create");h.FocusOn("visibility");h.Press(MenuInput::Right);
- Check(row("tables")==rows.end(),"Public Create offered a table count");
+ Check(row("tables")!=rows.end()&&row("tables")->value=="6","Public Create did not offer the kept table count");
  h.Press(MenuInput::Left);
  // In the room: the host's settings offer the count and send it.
  room::Member me,other;me.id=1;me.name="Me";me.host=true;other.id=2;other.name="Other";
@@ -438,11 +446,11 @@ void TableCountCreate() {
  h.Choose("apply-tables");
  Check(h.actions.size()==before+1&&Is<commands::RoomAction>(h.actions.back(),[](const commands::RoomAction& sent){
   return sent.roomAction.kind==room::ActionKind::SetTableCount&&sent.roomAction.tableCount==7;}),"Apply tables did not send the count");
- // A private Arcade room's host changes its count too; a public one keeps it.
+ // An Arcade room's host changes its count too, private or public.
  h.view.room.type=room::RoomType::Arcade;h.Frame();
  Check(row("room-tables")!=rows.end(),"A private Arcade room's settings did not offer a table count");
  h.view.room.serverOwned=true;h.Frame();
- Check(row("room-tables")==rows.end()&&row("apply-tables")==rows.end(),"A public Arcade room's settings offered a table count");
+ Check(row("room-tables")!=rows.end()&&row("apply-tables")!=rows.end(),"A public Arcade room's settings did not offer a table count");
  SetMenuEntriesProbe({});
 }
 void TrainingJourneys() {
@@ -724,6 +732,13 @@ void TrainingJourneys() {
  Check(told("training.command_rejected",true),"A failed save did not say so");
  choose("save-pos");v.acks.Note(commands.back().requestId,true);frame();
  Check(told("training.position.saved",false),"A save the game made was not told");
+ // Ten minutes on, a device reset restarts ImGui's clock just after a notice: it still fades 3 seconds after it was told.
+ io.DeltaTime=600;ImGui::NewFrame();DrawTrainingFlyout(v,submit,here);ImGui::Render();
+ choose("save-pos");v.acks.Note(commands.back().requestId,true);frame();
+ ImGui::GetCurrentContext()->Time=0;frame();
+ Check(told("training.position.saved",false),"The interface clock restarting ended a training notice early");
+ io.DeltaTime=3.5f;ImGui::NewFrame();DrawTrainingFlyout(v,submit,here);ImGui::Render();
+ Check(!told("training.position.saved",false),"A training notice outlived its 3 seconds across an interface clock restart");
  choose("reset-pos");Check(commands.back().action==training::Action::Restore&&commands.back().requestId!=0,"Reset position was not sent as a tracked command");
  v.acks.Note(commands.back().requestId,false);frame();
  Check(told("training.command_rejected",true),"A refused reset read as done");

@@ -53,7 +53,14 @@ set(EMBER_SF4_SIDE
     # Selection: SF4's roster, stages, installed content and packaged art.
     common/FighterCatalog.cxx common/FighterCatalog.hxx common/StageCatalog.cxx common/StageCatalog.hxx
     common/StageValue.hxx common/InstalledContent.cxx common/InstalledContent.hxx
-    common/Sf4SelectionAssetPath.cxx common/LobbyMusic.hxx
+    common/Sf4SelectionAssetPath.cxx
+    # Music: SF4's banks as the music player lists them (music::Tracks, which
+    # a game defines once), and what plays in place of SF4's own music players
+    # (sf4e__Music: the menu's, a battle's cue players, a fighter's theme from
+    # a move) and on Ember's own voice, MP3s through minimp3 (sf4e__MusicVoice).
+    # The choices, the plan, the requests and the own music folder are neutral.
+    common/Sf4MusicCatalog.cxx common/LiveTrack.hxx common/MoveTheme.hxx common/OwnPlay.hxx
+    common/PauseTell.hxx common/MusicTickPlan.hxx common/MenuReload.hxx common/Mp3.cxx common/Mp3.hxx
     ui/FighterSelector.cxx ui/FighterSelector.hxx ui/AppearanceGallery.cxx ui/AppearanceGallery.hxx
     ui/Sf4SelectionLabels.cxx ui/Sf4SelectionArt.cxx
     ui/SelectionArtD3D9.cxx ui/SelectionArtD3D9.hxx
@@ -73,6 +80,8 @@ set(EMBER_SF4_SIDE
     platform/ReplayArchivePass.hxx platform/ReplayArchiveWorker.hxx platform/ReplayImportWorker.hxx
     platform/ReplayNotes.hxx platform/ReplayPath.hxx platform/ReplayRecordingWorker.hxx
     platform/ReplaySender.hxx platform/ReplaySetPack.hxx platform/ReplaySets.hxx
+    # The Steam accounts whose saves hold the game's replays (SteamAccounts::SaveFolders).
+    common/SteamAccounts.cxx common/SteamAccounts.hxx
     # Platform: the game's picture, display settings and custom content.
     platform/FrameGrab.cxx platform/FrameGrab.hxx platform/GameDisplaySettings.cxx
     platform/GameDisplaySettings.hxx platform/CustomContentFiles.cxx platform/CustomContentFiles.hxx
@@ -87,8 +96,14 @@ set(EMBER_SF4_SIDE
     platform/GameThemes.cxx platform/GameThemes.hxx platform/GameThemeGuard.cxx platform/GameThemeGuard.hxx
     platform/HudBundleCheck.cxx platform/HudBundleCheck.hxx platform/HudLayout.cxx platform/HudLayout.hxx
     platform/HudTextures.cxx platform/HudTextures.hxx common/HudPictureGuard.hxx
-    # SF4's engine facts: Cody's knife and the video export's sound clock.
-    common/CodyKnife.hxx common/ExportSoundClock.hxx
+    # SF4's engine facts: Cody's knife, the video export's sound clock, the
+    # battle's render command buffer and its merged stream's check.
+    common/CodyKnife.hxx common/ExportSoundClock.hxx common/BattleBufferEdit.hxx common/RenderStreamCheck.hxx
+    # The menu backdrop's stills from SF4's own story movies, which SF4's
+    # launch steps decode beside the game (Sf4Launch.cxx). The backdrop's
+    # rules (MenuBackdropRules) are neutral.
+    common/MovieFrames.cxx common/MovieFrames.hxx platform/MovieFrameMailbox.hxx
+    platform/MovieFrameService.cxx platform/MovieFrameService.hxx
     # The UI lab runs the shell on Direct3D 9 with SF4's selector and Training
     # panel (section 7); SFV gets a Direct3D 11 lab of its own.
     ui/lab/UiLab.cxx)

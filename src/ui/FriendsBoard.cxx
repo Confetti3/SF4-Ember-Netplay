@@ -110,7 +110,7 @@ float DrawPerson(const BoardFrame& f, const MenuEntry& e, ImVec2 at, float width
     const bool dim = entry && PressOf(*entry, f.view.offer) == Press::Join ? !f.gate.go : !f.gate.act;
     DrawValue(f, box, e, dim);
     const CountryCode country = entry ? entry->country : request ? request->country : CountryCode();
-    DrawNameLine(f.d, x, box.min.y + 8 * s, room, 22 * s, 16 * s, e.label, country, entry ? entry->badge : SkillBadge{});
+    DrawNameLine(f.d, x, box.min.y + 8 * s, room, 22 * s, 16 * s, e.label, {country, entry ? entry->badge : SkillBadge{}});
     NoteUserText(e.detail);
     v2::Paragraph(f.d, ImVec2(x, box.min.y + 31 * s), room, e.detail, 14 * s, v2::Colors().muted);
     Finish(f, e, box);
@@ -266,7 +266,7 @@ void DrawPersonPanel(const BoardFrame& f, v2::Box box, const MenuEntry& e, bool)
         }
         y += v2::FactCells(f.d, ImVec2(x, y), room, facts, 3) + 8 * s;
     } else {
-        y += DrawNameLine(f.d, x, y, room, 30 * s, 22 * s, name, request->country, SkillBadge{}) + 6 * s;
+        y += DrawNameLine(f.d, x, y, room, 30 * s, 22 * s, name, {request->country, SkillBadge{}}) + 6 * s;
         y += v2::Paragraph(f.d, ImVec2(x, y), room, e.detail, 15 * s, c.muted) + 12 * s;
     }
     // The row's action and More beside it; where More is the action it stands alone.

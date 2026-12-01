@@ -22,8 +22,9 @@ struct SettingsFeatures {
     // The announcer's call as an opponent readies (GameState::PlayChallengerCall):
     // Sounds' Ready sound, its volume and its test.
     bool challengerCall = false;
-    // The game's music in a room (Services::UseLobbyMusic): Sounds' Lobby music.
-    bool lobbyMusic = false;
+    // Ember's music player over the game's own music (docs/design/MUSIC_PLAYER.md,
+    // music::Tracks): Settings' Music row and Home's music shortcut (Y).
+    bool music = false;
     // Full-length fighter pictures beside the portraits: Room layout's Pictures.
     bool characterPictures = false;
     // "F10 or Start" as Ember's menu closes: Help's Show shortcut hint.
@@ -35,7 +36,7 @@ struct SettingsFeatures {
     static constexpr SettingsFeatures All() {
         SettingsFeatures all;
         all.inputDisplayFixes = all.padLayer = all.keyboard = all.challengerCall = true;
-        all.lobbyMusic = all.characterPictures = all.shortcutHint = all.gameThemes = true;
+        all.music = all.characterPictures = all.shortcutHint = all.gameThemes = true;
         return all;
     }
 };

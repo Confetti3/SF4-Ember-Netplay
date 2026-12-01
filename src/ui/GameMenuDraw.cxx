@@ -237,6 +237,12 @@ void DrawMenuRow(ImDrawList* d, const MenuEntry& e, const MenuRowLayout& at, boo
     }
     if (!e.info) Chevron(d, ImVec2(right - 6 * s, box.min.y + box.H() * .5f), 6 * s, enabled ? c.muted : v2::color::Alpha(c.muted, .5f));
 }
+void ScrollToFocus(const MenuNavigation& nav) { if (!nav.Pointed()) ImGui::SetScrollHereY(.5f); }
+void ScrollHeld(unsigned held) {
+    const float step = ImGui::GetTextLineHeightWithSpacing() * 14 * ImGui::GetIO().DeltaTime;
+    if (held & MenuInput::Up) ImGui::SetScrollY(ImGui::GetScrollY() - step);
+    if (held & MenuInput::Down) ImGui::SetScrollY(ImGui::GetScrollY() + step);
+}
 EntryHit PressEntry(MenuNavigation& nav, const std::vector<MenuEntry>& rows, const MenuEntry& e, v2::Box b, MenuAction& action,
     bool scroll, const MenuRowLayout& layout, bool choose) {
     // Directions move between a board's rows by where they are drawn, and
@@ -247,13 +253,13 @@ EntryHit PressEntry(MenuNavigation& nav, const std::vector<MenuEntry>& rows, con
     const bool pressed = ImGui::InvisibleButton("##entry", ImVec2(b.W(), b.H())) && !nav.Asking() && !nav.Editing();
     const bool hovered = ImGui::IsItemHovered();
     ImGui::PopID();
-    if (scroll && e.id == nav.Focus()) ImGui::SetScrollHereY(.5f);
+    if (scroll && e.id == nav.Focus()) ScrollToFocus(nav);
     if (pressed && choose) {
-        nav.Focus(e.id, rows);
+        nav.Point(e.id, rows);
         // The value steps where it is drawn; anything else on the row is Select.
         const int step = StepAtPointer(e, layout);
         action = step ? MenuAction{MenuAction::Adjust, e.id, {}, step} : nav.Choose(rows);
-    } else if (hovered && PointerMoved() && !nav.Choosing()) nav.Focus(e.id, rows);
+    } else if (hovered && PointerMoved() && !nav.Choosing()) nav.Point(e.id, rows);
     return {pressed, hovered};
 }
 float BoardRowHeight(const MenuEntry& e, float width) {
@@ -299,6 +305,7 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
     v2::Box screen{win, ImVec2(win.x + size.x, win.y + size.y)};
     const v2::Box hintBar = v2::CutBottom(screen, v2::HintBarHeight(narrow || flyout, s), v2::HintBarGap(flyout, s));
     v2::Box content{ImVec2(screen.min.x + side, screen.min.y + pad), ImVec2(screen.max.x - side, screen.max.y)};
+    const v2::Box detailLine = oneLine ? v2::CutBottom(content, 22 * s, 4 * s) : v2::Box{};
     // The list and its pane stand side by side (Home's card, a screen's detail): worked out once, here.
     f.split = v2::SideBySide(size.x, side, s);
     DrawHeader(f, content, narrow);
@@ -315,6 +322,7 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
         else if (navigation.Asking()) navigation.Cancel();
         else if (!backInert) f.backRequested = true;
     }
+    if (oneLine) DrawDetailLine(f, detailLine);
     DrawHintBar(f, hintBar);
     return Finish(f);
 }
@@ -474,7 +482,7 @@ v2::Box GameMenu::DrawCardList(Frame& f, v2::Box list, bool split) {
         if (rows > 0) homeRow = (std::max)(52 * s, (std::min)(64 * s, (list.H() - 8 * s * (rows - 1)) / rows));
     }
     // A flyout keeps to one line a card past its first page, so more of its settings show at once.
-    const bool twoLines = home ? homeRow >= 60 * s : listWidth > 0 || (!split && (!f.flyout || navigation.Screen() == navigation.Root()));
+    const bool twoLines = !oneLine && (home ? homeRow >= 60 * s : listWidth > 0 || (!split && (!f.flyout || navigation.Screen() == navigation.Root())));
     const bool grid = f.columns > 1 && f.card;
     const std::size_t cells = grid ? MenuGridCells(entries) : 0;
     const float gap = 8 * s;
@@ -540,14 +548,14 @@ v2::Box GameMenu::DrawCardList(Frame& f, v2::Box list, bool split) {
         ImGui::PopID();
         ReportMenuCard(e.id.c_str(), c.min, c.max);
         if (pressed && listEnabled && !f.modalAtStart && !navigation.Editing() && !navigation.Asking()) {
-            navigation.Focus(e.id, entries);
+            navigation.Point(e.id, entries);
             // The value steps where it is drawn; anything else on the card is Select.
             const int step = StepAtPointer(e, layout);
             f.action = step ? MenuAction{MenuAction::Adjust, e.id, {}, step} : navigation.Choose(entries);
-        } else if (listEnabled && pointerMoved && hovered && !navigation.Choosing()) navigation.Focus(e.id, entries);
+        } else if (listEnabled && pointerMoved && hovered && !navigation.Choosing()) navigation.Point(e.id, entries);
         if (focused) {
             focusCard = c;
-            if (lastFocus_ != e.id || changed) ImGui::SetScrollHereY(.5f);
+            if (lastFocus_ != e.id || changed) ScrollToFocus(navigation);
         }
         if (!ImGui::IsItemVisible()) continue;
         v2::CardGround(ld, c, focused, hovered, e.valueHighlighted);
@@ -578,8 +586,8 @@ void GameMenu::DrawHomePane(Frame& f, v2::Box pane) {
         navigation.Place(row->id, RectOf(card), WindowClip());
         ImGui::SetCursorScreenPos(card.min);
         const bool pressed = ImGui::InvisibleButton("##player-card", ImVec2(card.W(), card.H())), hovered = ImGui::IsItemHovered();
-        if (pressed && listEnabled && !f.modalAtStart && !navigation.Editing() && !navigation.Asking()) { navigation.Focus(row->id, f.entries); f.action = navigation.Choose(f.entries); }
-        else if (listEnabled && PointerMoved() && hovered && !navigation.Choosing()) navigation.Focus(row->id, f.entries);
+        if (pressed && listEnabled && !f.modalAtStart && !navigation.Editing() && !navigation.Asking()) { navigation.Point(row->id, f.entries); f.action = navigation.Choose(f.entries); }
+        else if (listEnabled && PointerMoved() && hovered && !navigation.Choosing()) navigation.Point(row->id, f.entries);
         if (row->id == navigation.Focus()) v2::Focus(d, card.min, card.max);
     }
     v2::CutTop(pane, cardHeight, 16 * s);
@@ -731,7 +739,7 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
         const bool hovered = ImGui::IsItemHovered();
         ImGui::PopID();
         if (pressed && option.enabled) f.action = navigation.Pick(i, f.entries);
-        else if (hovered && pointerMoved) navigation.ChoiceIndex(i);
+        else if (hovered && pointerMoved) navigation.PointChoice(i);
         v2::CardGround(pd, c, selected, hovered, false);
         // The value in effect now is ticked, so the player sees where they start.
         const float tick = current ? 22 * s : 0;
@@ -739,7 +747,7 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
         const std::string label = Fit(option.label, cw - 24 * s - tick, ImGui::GetFontSize(), ImGui::GetFont());
         pd->AddText(ImVec2(p.x + 12 * s + tick, p.y + (row - ImGui::GetFontSize()) * .5f), !option.enabled ? col.muted : col.text, label.c_str());
         if (selected) v2::Focus(pd, c.min, c.max, false);
-        if (selected && lastChoice_ != i) ImGui::SetScrollHereY(.5f);
+        if (selected && lastChoice_ != i) ScrollToFocus(navigation);
     }
     lastChoice_ = navigation.ChoiceIndex();
     // A click outside an open popout or value panel closes it.
@@ -753,6 +761,17 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
     ImGui::PopStyleColor(2);
     ImGui::PopStyleVar(2);
     return true;
+}
+
+void GameMenu::DrawDetailLine(Frame& f, v2::Box line) {
+    const MenuEntry* focused = FocusedIn(f.entries, navigation.Focus());
+    if (!focused || focused->detail.empty()) return;
+    NoteDetailText(focused->detail, focused->detailText);
+    if (MenuProbesActive()) ReportMenuCardText("detail-line", FirstLine(focused->detail));
+    const float size = 15 * Scale();
+    // Cut to the line: speech and the value panel give it whole.
+    v2::Text(ImGui::GetWindowDrawList(), ImVec2(line.min.x, line.min.y + (line.H() - size) * .5f), line.W(), FirstLine(focused->detail), size, v2::Colors().muted,
+        ImGui::GetFont(), false, false);
 }
 
 void GameMenu::DrawHintBar(Frame& f, v2::Box bar) {

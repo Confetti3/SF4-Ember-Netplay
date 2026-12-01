@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Error, Result,
+    encoding::is_false,
     rooms::{is_country, is_player_name},
     skill::SkillBadge,
 };
@@ -33,6 +34,11 @@ pub use crate::cards::*;
 pub const POINTS_FEATURE: &str = "points";
 /// `GET` the caller's `OwnLevels`.
 pub const POINTS_PATH: &str = "/v1/points/me";
+/// GET the public points board: the account's, or with ?fighter=<id> that fighter's (`PointsBoard`).
+pub const POINTS_BOARD_PATH: &str = "/v1/points/board/public";
+
+mod board;
+pub use board::*;
 /// The capability of a bridge whose points follow the class bonus: a win
 /// earns its second point only against the same class or a higher one, so
 /// points can be fewer than games plus wins. A build that reads such points
@@ -73,6 +79,10 @@ pub enum OwnLevels {
         /// no opponent can be shown, and from a bridge that does not send it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         rival: Option<RivalCard>,
+        /// The caller holds the Ember Supporter role, as `PlayerCard::supporter`
+        /// says of a card: written only when true.
+        #[serde(default, skip_serializing_if = "is_false")]
+        supporter: bool,
     },
 }
 
@@ -234,6 +244,7 @@ impl OwnLevels {
             account,
             fighters,
             rival,
+            ..
         } = self
         else {
             return Ok(());

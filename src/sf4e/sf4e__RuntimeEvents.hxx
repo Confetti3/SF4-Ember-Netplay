@@ -130,10 +130,6 @@ namespace sf4e {
 		// session keeps the reason it ended.
 		void ClearTransientMatchNotice();
 		bool IsControlPlaneLost();
-		// Called after the battle fully closes while degraded: logs the
-		// unverified interval and returns to a safe disconnected state
-		// (never a fake healthy lobby).
-		void FinalizeControlPlaneLossAfterBattle();
 		void ShutdownNetplay(bool closeGgpo);
 		void ClearBattleState();
 		void CancelDeferredGgpoClose();

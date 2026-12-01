@@ -342,6 +342,7 @@ dependencies = [
  "getrandom 0.3.4",
  "hmac",
  "reqwest",
+ "ring",
  "rusqlite",
  "rustls",
  "serde",

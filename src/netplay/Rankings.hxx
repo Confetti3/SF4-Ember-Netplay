@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -100,6 +101,12 @@ struct Standing {
 	Listing listing;
 	// Seconds until taking part or not may change again; 0 when it may now.
 	std::uint64_t changeIn = 0;
+	// Taking part while the bridge shows classes: the standing's badge is shown.
+	bool BadgeShown() const { return kind == Kind::Ranked && classesShown; }
+	// The badge the standing shows, none while it is not shown, and that badge's
+	// class band, 0 for none: what the profile card, the board and Quick join go by.
+	SkillBadge ShownBadge() const { return BadgeShown() ? badge : SkillBadge(); }
+	std::uint8_t ShownBand() const { return ShownBadge().ClassBand(); }
 };
 
 struct BoardEntry {
@@ -107,6 +114,62 @@ struct BoardEntry {
 	// 1 to SkillBadge::Classes, highest first on the board.
 	std::uint8_t band = 0;
 	bool own = false;
+};
+
+struct PointsLine {
+	std::uint32_t place = 0;
+	Listing listing;
+	// 0: no class shown
+	std::uint8_t band = 0;
+	std::uint64_t points = 0;
+	// 0 to 4, the tiers this build draws.
+	std::uint8_t tier = 0;
+	// Empty: no card to open.
+	std::string card;
+};
+
+struct PointsBoard {
+	// -1: the account board
+	int fighter = -1;
+	std::uint64_t total = 0;
+	std::vector<PointsLine> lines;
+};
+
+// One outcome (a win or a loss) in an example: its weight and the change it
+// would make, the bridge's numbers.
+struct RatingOutcome {
+	double weight = 0, change = 0;
+};
+
+// One example the bridge lists: the opponent's rating, their class band, and
+// the change a win or a loss against them would make.
+struct RatingExample {
+	double opponent = 0;
+	std::uint8_t band = 0;
+	RatingOutcome win, loss;
+};
+
+// The most examples a rating answer lists (the protocol's MAX_EXAMPLES).
+constexpr std::size_t MaxRatingExamples = 8;
+
+// The player's own rating, as the bridge counts it.
+struct OwnRating {
+	bool takesPart = false, settled = false;
+	double rating = 0, deviation = 0, volatility = 0;
+	std::uint8_t band = 0;
+	// The rating at which the class moves up, and under which it moves down;
+	// none at the top, at the bottom, and before a class.
+	std::optional<double> upAt, downBelow;
+	// Whole days without a game until the class shows faint; none while it is not settled.
+	std::optional<std::uint64_t> faintInDays;
+	// The last rated game, unix seconds.
+	std::uint64_t playedAt = 0;
+	std::vector<RatingExample> examples;
+};
+
+struct RatingDetails {
+	// None before a rated game, or while the bridge hides classes.
+	std::optional<OwnRating> rating;
 };
 
 struct Status {
@@ -118,6 +181,10 @@ struct Status {
 	// Shared and never changed once decoded, so copying the status for each
 	// frame does not copy up to MaxBoard entries.
 	Answered<std::shared_ptr<const std::vector<BoardEntry>>> board;
+	// The points board, shared and never changed once decoded like the class board.
+	Answered<std::shared_ptr<const PointsBoard>> points;
+	// The rating details, the same way the board and the points board carry values.
+	Answered<RatingDetails> rating;
 	// The identity (Command::request) of the choice in flight, 0 when none,
 	// and of the last one answered, with the helper's code when it was refused.
 	std::uint64_t choosing = 0, chose = 0;
@@ -125,6 +192,11 @@ struct Status {
 	// The runtime's clock when this status was published, so a value's age
 	// counts from its arrival however late the interface shows it.
 	std::uint64_t nowMs = 0;
+	// The player's own standing on `service`, once it has loaded; none for
+	// another service, for no service, or before its first answer.
+	const Standing* OwnStanding(const std::string& service) const {
+		return !service.empty() && bridge == service && standing.loaded ? &standing.value : nullptr;
+	}
 	template <class Value>
 	double AgeSeconds(const Answered<Value>& answered) const {
 		return nowMs > answered.installedMs ? static_cast<double>(nowMs - answered.installedMs) / 1000 : 0;

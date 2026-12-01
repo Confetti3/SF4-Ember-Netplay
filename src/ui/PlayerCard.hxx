@@ -118,6 +118,8 @@ struct OtherCardView {
     std::string name;
     CountryCode country;
     SkillBadge badge;
+    // Holds Ember's supporter role: a heart after the class emblem.
+    bool supporter = false;
     // The worn title on its tier's plate and the worn icon beside it, each at the level the card's counters earn;
     // none when empty or -1.
     std::string title;
@@ -146,9 +148,9 @@ struct OtherCardView {
 // default) it stands on a panel ground of its own; without, it is drawn straight onto the panel it is in.
 float DrawOtherCard(ImDrawList* d, v2::Box box, const OtherCardView& card, bool ground = true);
 float OtherCardHeight(const OtherCardView& card, float width, bool ground = true);
-// A player's flag, name and class emblem on a line `row` tall at (x, y), the name at `size` (heading font), cut to `room`.
-// Returns `row`.
-float DrawNameLine(ImDrawList* d, float x, float y, float room, float row, float size, const std::string& name, CountryCode country, const SkillBadge& badge);
+// A player's flag, name, class emblem and supporter's heart on a line `row` tall at (x, y), the name at `size` (heading font),
+// cut to `room`. Returns `row`.
+float DrawNameLine(ImDrawList* d, float x, float y, float room, float row, float size, const std::string& name, const NameMarks& marks);
 // The player's own card as others see it, from Home's card: the main, its points, the account's and the worn title.
 // Without the chips, awards and record: OwnPanel (ProfilePanel.hxx) has them.
 OtherCardView OwnAsOthers(const PlayerCardView& card);

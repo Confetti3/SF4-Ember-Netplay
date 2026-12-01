@@ -8,6 +8,7 @@
 #include "NameMarks.hxx"
 #include "PaneButton.hxx"
 #include "PublicRoomsPanel.hxx"
+#include "RowId.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
 #include "ArchiveFind.hxx"
@@ -54,12 +55,15 @@ std::string RoundLabel(const std::string& round) {
 }
 // A tournament set's round as its games name it: "Top 8 · Winners".
 std::string RoundOf(const Game& game) { return Joined({game.round, game.phase}, kDot); }
+// A game's own round score, as the replay gives it: "2-1", the first side first.
+std::string RoundScoreText(const Game& game) { return game.rounds ? std::to_string((*game.rounds)[0]) + "-" + std::to_string((*game.rounds)[1]) : std::string(); }
 // What a row adds to its players: a tournament set's event and round, and its games' count when there are several (a session's
-// heading already says its count).
+// heading already says its count), and a lone game's round score when the replay gives one: several games have no one score.
 std::string ContextText(const Entry& entry) {
     std::vector<std::string> parts;
     if (entry.Tournament()) { parts.push_back(entry.First().event); parts.push_back(RoundOf(entry.First())); }
     if (entry.games.size() > 1 && !entry.Tournament() && entry.kind != Entry::Kind::Session) parts.push_back(GamesText(entry.games.size()));
+    if (entry.games.size() == 1) parts.push_back(RoundScoreText(entry.First()));
     return Joined(parts, kDot);
 }
 std::string FightersLine(const Entry& entry) {
@@ -81,15 +85,20 @@ int LeadOf(const Entry& entry, const std::string& listed) {
     const Game& first = entry.First();
     return !listed.empty() && first.names[0] != listed && first.names[1] == listed ? 1 : 0;
 }
+std::string EntryLabel(const Entry& entry, int lead) {
+    const Game& first = entry.First();
+    const auto score = archivesets::Score(entry);
+    if (entry.kind == Entry::Kind::Session) return loc::Tf("archive.session_label", entry.player, entry.games.size());
+    if (score) return SideName(first, lead) + " " + std::to_string((*score)[lead]) + "-" + std::to_string((*score)[1 - lead]) + " " + SideName(first, 1 - lead);
+    return loc::Tf("replays.fighters", SideName(first, lead), SideName(first, 1 - lead));
+}
+// A game's fighter, or -1 for one this build has no card of.
+int KnownFighter(int fighter) { return ember::ValidFighter(fighter) ? fighter : -1; }
+constexpr const char* kGamePrefix = "archive-game:";
 MenuEntry EntryRow(const ShellView& v, const Entry& entry, bool idle, const std::string& listed, bool profile) {
     const Game& first = entry.First();
-    const bool session = entry.kind == Entry::Kind::Session;
-    const auto score = archivesets::Score(entry);
     const int lead = LeadOf(entry, listed);
-    std::string label;
-    if (session) label = loc::Tf("archive.session_label", entry.player, entry.games.size());
-    else if (score) label = SideName(first, lead) + " " + std::to_string((*score)[lead]) + "-" + std::to_string((*score)[1 - lead]) + " " + SideName(first, 1 - lead);
-    else label = loc::Tf("replays.fighters", SideName(first, lead), SideName(first, 1 - lead));
+    const std::string label = EntryLabel(entry, lead);
     const std::string context = ContextText(entry);
     MenuEntry row = Row(std::string(ArchiveTab::RowPrefix) + entry.id, label, Joined({context, LocalTime(entry.newest)}, kDot));
     row.userText = true;
@@ -97,13 +106,14 @@ MenuEntry EntryRow(const ShellView& v, const Entry& entry, bool idle, const std:
     for (const auto& name : first.names) NoteUserText(name);
     NoteUserText(entry.player);
     const int left = lead;
-    const auto known = [&](int side) { return ember::ValidFighter(first.fighters[side]) ? first.fighters[side] : -1; };
-    row.fighter1 = known(left);
-    row.fighter2 = known(1 - left);
+    row.fighter1 = KnownFighter(first.fighters[left]);
+    row.fighter2 = KnownFighter(first.fighters[1 - left]);
     row.value = LocalTime(entry.newest);
     row.height = kCardHeight;
-    row.hint = loc::T("archive.watch_hint");
     const bool several = entry.games.size() > 1;
+    // A set of several games opens on them (the set screen); one game is watched at once.
+    row.hint = several ? loc::T("replays.pick_game") : loc::T("archive.watch_hint");
+    if (several) row.choices.push_back({"archive-games", loc::T("replays.pick_game"), loc::T("replays.pick_game_detail")});
     row.choices.push_back(NeedsMenu("archive-watch", loc::T(several ? "replays.watch_set" : "replays.watch"), loc::T(several ? "replays.watch_set_detail" : "replays.watch_detail"),
         idle, v.replays.ready && v.archiveFetch.fetching.empty()));
     const std::string names[2] = {NameOf(entry, 0), NameOf(entry, 1)};
@@ -292,6 +302,7 @@ void ArchiveTab::FilterRows(const ShellView& v, std::vector<MenuEntry>& rows) co
 }
 
 std::vector<MenuEntry> ArchiveTab::Rows(const ShellView& v, const std::string& screen, bool idle, std::string& title) const {
+    if (screen == place_.set) return SetRows(v, idle, title);
     std::vector<MenuEntry> rows;
     if (screen == place_.filter) {
         title = loc::T("archive.filters");
@@ -357,7 +368,43 @@ std::vector<MenuEntry> ArchiveTab::Rows(const ShellView& v, const std::string& s
     return rows;
 }
 
-bool ArchiveTab::Activate(const MenuAction& a, MenuNavigation& nav) {
+// The set screen: Watch set, then each game in the order played with its players and fighters; a game watches the set
+// from it on. A set the list no longer holds says so.
+std::vector<MenuEntry> ArchiveTab::SetRows(const ShellView& v, bool idle, std::string& title) const {
+    std::vector<MenuEntry> rows;
+    const Entry* entry = Find(setShown_);
+    if (!entry) {
+        title = loc::T("replays.title");
+        rows.push_back(InfoRow("archive-set-gone", loc::T("archive.set_gone"), "", ""));
+        rows.back().showDetail = true;
+        return rows;
+    }
+    title = EntryLabel(*entry, LeadOf(*entry, place_.profile ? filter_.name : std::string()));
+    const bool ready = v.replays.ready && v.archiveFetch.fetching.empty();
+    rows.push_back(ChoiceRow(NeedsMenu("archive-set-watch", loc::T("replays.watch_set"), loc::T("replays.watch_set_detail"), idle, ready)));
+    for (std::size_t i = 0; i < entry->games.size(); ++i) {
+        const Game& game = *entry->games[i];
+        auto row = ChoiceRow(NeedsMenu(kGamePrefix + std::to_string(i), loc::Tf("archive.game_n", i + 1), loc::T("replays.watch_from_detail"), idle, ready));
+        row.value = loc::Tf("replays.fighters", SideName(game, 0), SideName(game, 1));
+        row.userText = true;
+        row.detailText = DetailText::Name;
+        NoteUserText(game.names[0]);
+        NoteUserText(game.names[1]);
+        row.fighter1 = KnownFighter(game.fighters[0]);
+        row.fighter2 = KnownFighter(game.fighters[1]);
+        row.detail = loc::Tf("replays.fighters", FighterName(game.fighters[0]), FighterName(game.fighters[1])) + "\n\n" + row.detail;
+        rows.push_back(std::move(row));
+    }
+    return rows;
+}
+bool ArchiveTab::Activate(const MenuAction& a, const ShellView& v, const Submit& submit, MenuNavigation& nav, WatchQueue& queue, std::string& error) {
+    if (a.id == "archive-set-watch" || HasPrefix(a.id, kGamePrefix)) {
+        // From the set's first game, or from the game picked.
+        const Entry* entry = Find(setShown_);
+        const auto from = a.id == "archive-set-watch" ? std::optional<std::size_t>(0) : RowKey<std::size_t>(a.id, kGamePrefix);
+        if (entry && from && *from < entry->games.size()) WatchFrom(*entry, *from, v, submit, queue, error);
+        return true;
+    }
     if (a.id == "archive-filters") { nav.Push(place_.filter); return true; }
     if (a.id == "archive-identity") { nav.Push("identity"); return true; }
     if (a.id == "archive-retry" || a.id == "archive-more-retry") { retry_ = true; return true; }
@@ -430,16 +477,26 @@ std::vector<QueuedGame> ArchiveTab::Games(const Entry& entry, const ShellView& v
     return games;
 }
 
+void ArchiveTab::WatchFrom(const Entry& entry, std::size_t from, const ShellView& v, const Submit& submit, WatchQueue& queue, std::string& error) const {
+    if (!(v.replays.ready && v.archiveFetch.fetching.empty())) return;
+    queue.Fill(Games(entry, v), false, from);
+    if (!submit(queue.Start(v))) error = loc::T("error.queue_failed");
+}
+
 bool ArchiveTab::Choose(const MenuAction& a, const ShellView& v, const Submit& submit, MenuNavigation& nav, WatchQueue& queue, std::string& error) {
     const Entry* entry = IsRow(a.id) ? Find(a.id.substr(std::string(RowPrefix).size())) : nullptr;
     if (!entry) return false;
+    if (a.text == "archive-games") {
+        setShown_ = entry->id;
+        nav.Push(place_.set);
+        return true;
+    }
     const std::string names[2] = {NameOf(*entry, 0), NameOf(*entry, 1)};
     if (const auto name = FoundName(a.text, names)) {
         OpenFor(*name, nav);
-    } else if (a.text == "archive-watch" && v.replays.ready && v.archiveFetch.fetching.empty()) {
+    } else if (a.text == "archive-watch") {
         // The first game now; each next one from the Next game row on Replays, where the log comes back to.
-        queue.Fill(Games(*entry, v));
-        if (!submit(queue.Start(v))) error = loc::T("error.queue_failed");
+        WatchFrom(*entry, 0, v, submit, queue, error);
     }
     return true;
 }
@@ -461,7 +518,7 @@ std::optional<player_opening::Opening> ArchiveTab::PlayerOf(const MenuAction& a)
 }
 
 bool ArchiveTab::Status(const ShellView& v, const std::string& screen, std::string& status, Tone& tone) const {
-    if (!(Owns(screen) || IsList(screen) || screen == place_.filter || screen == place_.fighter) || !status.empty()) return false;
+    if (!(Owns(screen) || IsList(screen) || screen == place_.filter || screen == place_.fighter || screen == place_.set) || !status.empty()) return false;
     const auto& answer = v.archiveFetch;
     if (!answer.fetching.empty()) { status = loc::T("archive.downloading"); tone = Tone::Pending; return true; }
     if (answer.fetchError.empty()) return false;

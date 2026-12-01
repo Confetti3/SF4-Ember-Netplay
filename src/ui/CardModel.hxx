@@ -215,6 +215,8 @@ struct Subject {
     std::string name;
     CountryCode country;
     SkillBadge badge;
+    // Holds Ember's supporter role (from the bridge, never from a room ticket).
+    bool supporter = false;
     // Unix seconds, the first of the month they came to Ember; 0 when not known.
     std::uint64_t since = 0;
     // Their main, and the fighter the card shows (the one they play in a room), -1 for none.
@@ -258,6 +260,8 @@ struct FullCardView {
     std::string name;
     CountryCode country;
     SkillBadge badge;
+    // The supporter's heart after the class emblem, and "Ember supporter" ending the about line.
+    bool supporter = false;
     std::string about;
     PresenceMark presenceMark = PresenceMark::None;
     std::string presence;

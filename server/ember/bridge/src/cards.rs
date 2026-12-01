@@ -8,17 +8,15 @@
 //! which `PUT /v1/cards/me` and a friends sync write, which a card look-up
 //! and a search read.
 //!
-//! A token is `c1.` and the unpadded base64url of the bridge's seal
-//! (`Keys::seal`, a fresh nonce each time) over 17 bytes: the purpose byte,
-//! the Discord user ID and the issue time, both little-endian u64. Only the
-//! bridge reads one, and two tokens of the same account cannot be matched by
-//! anyone else.
+//! A token is a sealed token of the account (`sealed`, `Sealed::Card`): `c1.`
+//! and the Discord user ID and the issue time under the bridge's seal. Only
+//! the bridge reads one, and two tokens of the same account cannot be matched
+//! by anyone else.
 use std::collections::HashMap;
 
 use ember_protocol::{
-    encoding::{b64u, decode_b64u},
     friends::PairRecord,
-    levels::{CARD_PREFIX, CARD_VALID_SECS, CardSave, PlayerCard, Relation, Style, Worn},
+    levels::{CardSave, PlayerCard, Relation, Style, Worn},
     rooms::is_default_game,
     skill::{Listing, SkillBadge},
 };
@@ -30,41 +28,24 @@ use crate::{
     error::Result,
     friends::{self, Classes, store},
     routes::rooms,
+    sealed::Sealed,
     secrets::Keys,
     skill::{self, levels},
+    supporters::Marked,
 };
-
-/// Marks the sealed bytes as a card, so nothing else sealed under the same
-/// key (room invitations, organizer grants) opens as one.
-const PURPOSE: u8 = 0x01;
-const PLAIN_LEN: usize = 17;
-/// The nonce, the plain bytes and the tag.
-const SEALED_LEN: usize = 24 + PLAIN_LEN + 16;
 
 /// A token for Discord account `account`, issued at `now`. None for an
 /// account that is not a Discord user ID as Discord writes one.
 pub fn issue(keys: &Keys, account: &str, now: u64) -> Option<String> {
-    let id = account
-        .parse::<u64>()
-        .ok()
-        .filter(|id| id.to_string() == account)?;
-    let mut plain = [0; PLAIN_LEN];
-    plain[0] = PURPOSE;
-    plain[1..9].copy_from_slice(&id.to_le_bytes());
-    plain[9..].copy_from_slice(&now.to_le_bytes());
-    Some(format!("{CARD_PREFIX}{}", b64u(&keys.seal(&plain))))
+    Sealed::Card.name(keys, account, now)
 }
 
 /// The Discord account `token` names, if it opens under `keys` as a card
-/// and was issued at most `CARD_VALID_SECS` before `now`.
+/// and was issued at most `CARD_VALID_SECS` before `now`. Nothing else sealed
+/// under the same key (a session, a room invitation, an organizer grant)
+/// opens as one.
 pub fn open(keys: &Keys, token: &str, now: u64) -> Option<String> {
-    let sealed: [u8; SEALED_LEN] = decode_b64u(token.strip_prefix(CARD_PREFIX)?, "card").ok()?;
-    let plain: [u8; PLAIN_LEN] = keys.open(&sealed)?.as_slice().try_into().ok()?;
-    let [purpose, rest @ ..] = plain;
-    let (id, issued_at) = rest.split_at(8);
-    let id = u64::from_le_bytes(id.try_into().ok()?);
-    let issued_at = u64::from_le_bytes(issued_at.try_into().ok()?);
-    (purpose == PURPOSE && now.saturating_sub(issued_at) <= CARD_VALID_SECS).then(|| id.to_string())
+    Some(Sealed::Card.open(keys, token, now)?.account())
 }
 
 /// Whether a card carries its player's friend code
@@ -229,14 +210,16 @@ fn describe(card: PlayerCard, stored: &Stored, codes_shown: bool) -> PlayerCard 
 
 /// Who reads cards, and how the bridge shows them: the caller's Discord
 /// account, whether friends are offered, whether cards show friend codes
-/// (`codes_shown`), the classes, and the time. A block is between Discord
-/// accounts, so only a caller with one reads another player's card
-/// (`routes::levels::lookup`, docs/design/PROFILE.md, "Privacy").
+/// (`codes_shown`), the classes, the supporters and the time. A block is
+/// between Discord accounts, so only a caller with one reads another player's
+/// card (`routes::levels::lookup`, docs/design/PROFILE.md, "Privacy").
 pub struct Viewer<'a> {
     pub caller: &'a str,
     pub friends_offered: bool,
     pub codes_shown: bool,
     pub classes: &'a Classes,
+    /// Whom a card marks as an Ember supporter (`supporters::marked`).
+    pub supporters: &'a Marked,
     pub now: u64,
 }
 
@@ -295,6 +278,7 @@ pub struct Reader {
     listings: HashMap<String, Stored>,
     relations: store::Relations,
     records: HashMap<String, PairRecord>,
+    supporters: Marked,
 }
 
 impl Reader {
@@ -355,6 +339,7 @@ impl Reader {
             listings,
             relations: store::relations(tx, viewer.caller, &accounts)?,
             records,
+            supporters: viewer.supporters.clone(),
         })
     }
 
@@ -362,9 +347,10 @@ impl Reader {
     /// caller or has no Discord account connected; otherwise their points,
     /// the counters behind their awards, what they chose to show (with their
     /// friend code while cards show codes), their class while classes are
-    /// shown and, for a caller who is not themselves, their record against
-    /// the caller. Their relation, and the id of the friendship when it is
-    /// one, come once friends are offered. Read for `Purpose::Card`.
+    /// shown, whether they are an Ember supporter and, for a caller who is not
+    /// themselves, their record against the caller. Their relation, and the id
+    /// of the friendship when it is one, come once friends are offered. Read
+    /// for `Purpose::Card`.
     pub fn card(&self, target: &str) -> Option<PlayerCard> {
         let relation = self.relation(target)?;
         let card = self.cards.get(target)?.clone();
@@ -376,6 +362,7 @@ impl Reader {
         let mut card = PlayerCard {
             relation,
             badge: self.badge(target),
+            supporter: self.supporters.holds(target),
             ..card
         };
         if let Some(stored) = self.listings.get(target) {
@@ -501,7 +488,10 @@ pub fn month_start(secs: u64) -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use ember_protocol::levels::is_card_token;
+    use ember_protocol::{
+        encoding::b64u,
+        levels::{CARD_PREFIX, CARD_VALID_SECS, is_card_token},
+    };
 
     use super::*;
 
@@ -540,12 +530,9 @@ mod tests {
         let keys = Keys::generate();
         let token = issue(&keys, ACCOUNT, NOW).unwrap();
         assert!(open(&Keys::generate(), &token, NOW).is_none());
-        // Another purpose under the same key.
-        let mut plain = [0; PLAIN_LEN];
-        plain[0] = 0x02;
-        plain[1..9].copy_from_slice(&123_u64.to_le_bytes());
-        plain[9..].copy_from_slice(&NOW.to_le_bytes());
-        let other = format!("{CARD_PREFIX}{}", b64u(&keys.seal(&plain)));
+        // Another purpose under the same key, named a card.
+        let session = Sealed::Session.seal(&keys, 123, NOW);
+        let other = format!("{CARD_PREFIX}{}", session.split_once('.').unwrap().1);
         assert!(is_card_token(&other));
         assert!(open(&keys, &other, NOW).is_none());
         // Sealed bytes of another length, such as a room invitation.

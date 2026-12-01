@@ -24,12 +24,13 @@ ArchivePlace SetsPlace() {
     place.lists = {SetsScreen, ProfilePanel::SetsScreen};
     place.filter = SetsFilterScreen;
     place.fighter = SetsFighterScreen;
+    place.set = SetsSetScreen;
     return place;
 }
 
 bool IsTab(const std::string& screen) { return screen == CardScreen || screen == FightersScreen || screen == SetsScreen || screen == AwardsScreen; }
 // The screens of a Sets list: another player's, the player's own, and the pages over either.
-bool OnSets(const std::string& screen) { return screen == SetsScreen || screen == ProfilePanel::SetsScreen || screen == SetsFilterScreen || screen == SetsFighterScreen; }
+bool OnSets(const std::string& screen) { return screen == SetsScreen || screen == ProfilePanel::SetsScreen || screen == SetsFilterScreen || screen == SetsFighterScreen || screen == SetsSetScreen; }
 }
 
 bool PlayerPage::Owns(const std::string& screen) { return OnProfile(screen) || screen == ProfilePanel::SetsScreen; }
@@ -258,7 +259,7 @@ bool PlayerPage::Activate(const ShellView& v, const MenuAction& a, const Hands& 
     }
     // Information rows (their fighters, their families) have nothing to do.
     if (HasPrefix(a.id, "main-") || HasPrefix(a.id, "award:")) return true;
-    return sets_.Activate(a, nav);
+    return sets_.Activate(a, v, h.submit, nav, h.queue, h.error);
 }
 
 bool PlayerPage::Choose(const ShellView& v, const MenuAction& a, const Hands& h) {
@@ -297,7 +298,7 @@ void PlayerPage::Shortcut(const ShellView& v, const MenuAction& a, const std::st
 void PlayerPage::Dress(const ShellView& v, const std::string& screen, const std::string& ownName, const std::vector<MenuEntry>& rows, GameMenu& menu) {
     const bool sets = sets_.IsList(screen);
     if (screen == ProfilePanel::SetsScreen) ProfilePanel::Dress(menu, screen, ownName, v.offersArchive);
-    else if (OnProfile(screen) && screen != SetsFilterScreen && screen != SetsFighterScreen) {
+    else if (OnProfile(screen) && screen != SetsFilterScreen && screen != SetsFighterScreen && screen != SetsSetScreen) {
         const Shown shown = ShownNow(v);
         NoteUserText(shown.name);
         menu.eyebrow = loc::Tf("profile.eyebrow", shown.name.empty() ? std::string(loc::T("profile.this_player")) : shown.name);

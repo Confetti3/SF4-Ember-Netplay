@@ -9,6 +9,7 @@ sf4e_add_unit_test(NAME RoomLoadWindow SOURCES "src/tests/room_load_window_test.
 # Includes nlohmann/json, found after sf4e_core_tests.cmake.
 sf4e_add_unit_test(NAME TrainingRemoteProtocol SOURCES "src/tests/training_remote_protocol_test.cxx" STD 17
     LIBS nlohmann_json::nlohmann_json LABELS training)
+sf4e_add_unit_test(NAME QuickChatPad SOURCES "src/tests/quick_chat_pad_test.cxx" STD 17 TIMEOUT 15 LABELS ui)
 sf4e_add_unit_test(NAME HudLayout SOURCES "src/tests/hud_layout_test.cxx" STD 17 LIBS sf4e_hud_layout TIMEOUT 15 LABELS training)
 if(WIN32)
     sf4e_add_unit_test(NAME HudBundleCheck SOURCES "src/tests/hud_bundle_check_test.cxx"
@@ -25,6 +26,8 @@ sf4e_add_unit_test(NAME ComboStore SOURCES "src/tests/combo_store_test.cxx" STD 
     LIBS nlohmann_json::nlohmann_json $<$<PLATFORM_ID:Windows>:sf4e_durable_file> LABELS training)
 sf4e_add_unit_test(NAME ReplayFiles SOURCES "src/tests/replay_files_test.cxx" STD 17
     LIBS nlohmann_json::nlohmann_json $<$<PLATFORM_ID:Windows>:sf4e_durable_file> TIMEOUT 15 LABELS replay)
+
+sf4e_add_unit_test(NAME SteamAccounts SOURCES src/tests/steam_accounts_test.cxx src/common/SteamAccounts.cxx src/common/SteamKeyValues.cxx STD 17 TIMEOUT 15 LABELS replay)
 
 # Links Sidecar's own crash record, so the test runs the production handler.
 # It needs spdlog and GGPO, so it stays out of the core-only build.
@@ -46,14 +49,13 @@ sf4e_add_unit_test(NAME ParkedIntent SOURCES "src/tests/parked_intent_test.cxx" 
 
 sf4e_add_unit_test(NAME DiscordPresence SOURCES src/tests/discord_presence_test.cxx LIBS sf4e_room_model LABELS room)
 include(ExternalProject)
-string(REGEX REPLACE "/VC/.*$" "" discord_vs_instance "${CMAKE_CXX_COMPILER}")
+include("${CMAKE_SOURCE_DIR}/cmake/sf4e_x64_subbuild.cmake")
+sf4e_x64_subbuild_args(fixture_x64_args "${CMAKE_BINARY_DIR}/discord-bridge-fixture")
 ExternalProject_Add(DiscordBridgeFixture
     BUILD_ALWAYS TRUE
     SOURCE_DIR "${CMAKE_SOURCE_DIR}/src/tests/discord-fixture"
     BINARY_DIR "${CMAKE_BINARY_DIR}/discord-bridge-fixture"
-    CMAKE_GENERATOR "Visual Studio 18 2026"
-    CMAKE_GENERATOR_PLATFORM x64
-    CMAKE_GENERATOR_INSTANCE "${discord_vs_instance}"
+    ${fixture_x64_args}
     BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --config Release
     INSTALL_COMMAND "")
 add_executable(DiscordBridgeTest src/tests/discord_bridge_test.cxx)
@@ -79,9 +81,11 @@ target_link_libraries(RoomMissingStagesTest PRIVATE sf4e_product sf4e_room_model
 add_test(NAME RoomMissingStages COMMAND RoomMissingStagesTest)
 set_tests_properties(RoomMissingStages PROPERTIES TIMEOUT 30)
 sf4e_test_labels(LABELS unit room TESTS RoomMissingStages)
+sf4e_add_unit_test(NAME RoomQuickChat SOURCES "src/tests/room_quick_chat_test.cxx" LIBS sf4e_room_model TIMEOUT 30 LABELS room)
 sf4e_add_unit_test(NAME RoomSets SOURCES "src/tests/room_sets_test.cxx" LIBS sf4e_room_model TIMEOUT 30 LABELS room)
 sf4e_add_unit_test(NAME RoomTableCount SOURCES "src/tests/room_table_count_test.cxx" LIBS sf4e_room_model TIMEOUT 30 LABELS room)
 sf4e_add_unit_test(NAME RoomWiredOnly SOURCES "src/tests/room_wired_only_test.cxx" LIBS sf4e_room_model TIMEOUT 30 LABELS room)
+sf4e_add_unit_test(NAME RoomPingRule SOURCES "src/tests/room_ping_rule_test.cxx" LIBS sf4e_room_model TIMEOUT 30 LABELS room)
 sf4e_add_unit_test(NAME RoomTinyFighters SOURCES "src/tests/room_tiny_fighters_test.cxx" LIBS sf4e_room_model TIMEOUT 30 LABELS room)
 sf4e_add_unit_test(NAME RoomSkipScenes SOURCES "src/tests/room_skip_scenes_test.cxx" LIBS sf4e_room_model TIMEOUT 30 LABELS room)
 sf4e_add_unit_test(NAME RoomBannedStages SOURCES "src/tests/room_banned_stages_test.cxx" LIBS sf4e_room_model TIMEOUT 30 LABELS room)
@@ -95,6 +99,7 @@ sf4e_add_unit_test(NAME WatchPlay SOURCES "src/tests/watch_play_test.cxx" LIBS s
 sf4e_add_unit_test(NAME RoomWatch SOURCES "src/tests/room_watch_test.cxx" LIBS sf4e_room_model LABELS room)
 sf4e_add_unit_test(NAME RoomFollow SOURCES "src/tests/room_follow_test.cxx" LIBS sf4e_room_model LABELS room)
 sf4e_add_unit_test(NAME PublicRoomFilter SOURCES "src/tests/public_room_filter_test.cxx" LIBS sf4e_room_model STD 17 LABELS room)
+sf4e_add_unit_test(NAME QuickJoinFit SOURCES "src/tests/quick_join_fit_test.cxx" LIBS sf4e_room_model STD 17 LABELS room)
 sf4e_add_unit_test(NAME RankingRequests SOURCES "src/tests/ranking_requests_test.cxx" STD 17)
 sf4e_add_unit_test(NAME LevelRequests SOURCES "src/tests/level_requests_test.cxx" STD 17)
 sf4e_add_unit_test(NAME Awards SOURCES "src/tests/awards_test.cxx" STD 17)
@@ -104,6 +109,9 @@ sf4e_add_unit_test(NAME ArchiveRequests SOURCES "src/tests/archive_requests_test
 sf4e_add_unit_test(NAME ArchiveSets SOURCES "src/tests/archive_sets_test.cxx" STD 17 LABELS ui replay)
 sf4e_add_unit_test(NAME BridgeFlights SOURCES "src/tests/bridge_flights_test.cxx" LIBS sf4e_tournament_play sf4e_watch_play nlohmann_json::nlohmann_json STD 17)
 sf4e_add_unit_test(NAME FriendRequests SOURCES "src/tests/friend_requests_test.cxx" LIBS sf4e_room_model nlohmann_json::nlohmann_json STD 17)
+sf4e_add_unit_test(NAME PlayerReports SOURCES "src/tests/player_reports_test.cxx" LIBS sf4e_room_model STD 17 LABELS room)
+sf4e_add_unit_test(NAME SteamProofs SOURCES "src/tests/steam_proofs_test.cxx" "src/session/TournamentAnswers.cxx"
+    LIBS sf4e_room_model sf4e_tournament_play sf4e_watch_play nlohmann_json::nlohmann_json STD 17 LABELS room)
 sf4e_add_unit_test(NAME FriendVisits SOURCES "src/tests/friend_visits_test.cxx" STD 17)
 sf4e_add_unit_test(NAME AccountRoutes SOURCES "src/tests/account_routes_test.cxx" LIBS sf4e_room_model nlohmann_json::nlohmann_json STD 17)
 sf4e_add_unit_test(NAME FriendPresence SOURCES "src/tests/friend_presence_test.cxx" LIBS sf4e_room_model nlohmann_json::nlohmann_json STD 17 LABELS room)
@@ -146,9 +154,12 @@ sf4e_add_unit_test(NAME NextBattleRequest SOURCES "src/tests/next_battle_request
 sf4e_add_unit_test(NAME SpectatorSync SOURCES "src/tests/spectator_sync_test.cxx" STD 14 LIBS sf4e_room_model TIMEOUT 15 LABELS room)
 sf4e_add_unit_test(NAME GameDisplayConfig SOURCES "src/tests/game_display_config_test.cxx" STD 17)
 sf4e_add_unit_test(NAME FrameRateWindow SOURCES "src/tests/frame_rate_window_test.cxx" STD 17)
+sf4e_add_unit_test(NAME RenderStreamCheck SOURCES "src/tests/render_stream_check_test.cxx" STD 17)
 sf4e_add_unit_test(NAME ExportSoundClock SOURCES "src/tests/export_sound_clock_test.cxx" STD 17)
+sf4e_add_unit_test(NAME UltraMusic SOURCES "src/tests/ultra_music_test.cxx" STD 17 LABELS training)
 
 sf4e_add_unit_test(NAME SelectionValue SOURCES "src/tests/selection_value_test.cxx" LIBS nlohmann_json::nlohmann_json TIMEOUT 15)
+sf4e_add_unit_test(NAME NativeLoadFacts SOURCES "src/tests/native_load_facts_test.cxx" LIBS nlohmann_json::nlohmann_json STD 17 TIMEOUT 15)
 sf4e_add_unit_test(NAME MoveNotation SOURCES "src/tests/move_notation_test.cxx" STD 14 LIBS nlohmann_json::nlohmann_json TIMEOUT 15)
 sf4e_add_unit_test(NAME HitBoxes SOURCES "src/tests/hit_boxes_test.cxx" STD 14 TIMEOUT 15)
 sf4e_add_unit_test(NAME HitboxOverlay SOURCES "src/tests/hitbox_overlay_test.cxx" STD 14 TIMEOUT 15)
@@ -172,7 +183,20 @@ add_test(NAME Countries COMMAND CountriesTest "${CMAKE_SOURCE_DIR}" "$<TARGET_FI
 # The areas: their table, neighbours and the saved choice.
 sf4e_add_unit_test(NAME Area SOURCES "src/tests/area_test.cxx" TIMEOUT 15)
 
-sf4e_add_unit_test(NAME LobbyMusic SOURCES "src/tests/lobby_music_test.cxx" LIBS sf4e_selection STD 17 TIMEOUT 15)
+sf4e_add_unit_test(NAME MenuMusic SOURCES "src/tests/menu_music_test.cxx" LIBS sf4e_selection STD 17 TIMEOUT 15)
+sf4e_add_unit_test(NAME MenuReload SOURCES "src/tests/menu_reload_test.cxx" STD 17 TIMEOUT 15)
+# The music player's one list of the game's tracks.
+sf4e_add_unit_test(NAME MusicCatalog SOURCES "src/tests/music_catalog_test.cxx" LIBS sf4e_selection TIMEOUT 15)
+sf4e_add_unit_test(NAME MusicPlan SOURCES "src/tests/music_plan_test.cxx" LIBS sf4e_selection TIMEOUT 15)
+sf4e_add_unit_test(NAME PanelViews SOURCES "src/tests/panel_views_test.cxx" LABELS ui TIMEOUT 15)
+# Ember's own voice: the MP3 reader and what pauses the game's music meanwhile.
+sf4e_add_unit_test(NAME MusicOwnPlay SOURCES "src/tests/music_own_play_test.cxx" "src/common/Mp3.cxx" LIBS sf4e_selection STD 17 TIMEOUT 60)
+target_compile_definitions(MusicOwnPlayTest PRIVATE "SF4E_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
+sf4e_add_unit_test(NAME MusicMove SOURCES "src/tests/music_move_test.cxx" LIBS sf4e_selection STD 17 TIMEOUT 15)
+# The own music folder: what is found in it, own ids, My mix with them, and the plan picking them.
+sf4e_add_unit_test(NAME MusicFolder SOURCES "src/tests/music_folder_test.cxx" "src/common/MusicFolder.cxx" LIBS sf4e_selection nlohmann_json::nlohmann_json STD 17 TIMEOUT 15)
+# The phone remote's Music tab: what it reads and the orders it takes.
+sf4e_add_unit_test(NAME RemoteMusic SOURCES "src/tests/remote_music_test.cxx" STD 17 LIBS sf4e_selection nlohmann_json::nlohmann_json LABELS training TIMEOUT 15)
 
 # It takes 2 s alone. Its saves are flushed writes, which take up to ten
 # times as long while other tests and builds use the disk.
@@ -180,6 +204,11 @@ sf4e_add_unit_test(NAME SettingsStore SOURCES "src/tests/settings_store_test.cxx
 # A read that fails is tried again and writes nothing before one succeeds; a setting that cannot be read
 # keeps the file's value; a damaged file is kept aside.
 sf4e_add_unit_test(NAME SavedSettings SOURCES "src/tests/saved_settings_test.cxx" LIBS sf4e_ui sf4e_settings sf4e_durable_file STD 17 TIMEOUT 60)
+sf4e_add_unit_test(NAME MusicChoicesStore SOURCES "src/tests/music_choices_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
+# Each interface preference loads on its own: a wrong-typed value costs only its own setting.
+sf4e_add_unit_test(NAME PlayerPreferencesLoad SOURCES "src/tests/player_preferences_load_test.cxx" LIBS sf4e_settings TIMEOUT 15)
+sf4e_add_unit_test(NAME RoomDefaultsPing SOURCES "src/tests/room_defaults_ping_test.cxx" LIBS sf4e_settings STD 17 TIMEOUT 30)
+sf4e_add_unit_test(NAME PublicRoomFilterJson SOURCES "src/tests/public_room_filter_json_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 sf4e_add_unit_test(NAME UiPreferencesStore SOURCES "src/tests/ui_preferences_store_test.cxx" LIBS sf4e_settings)
 sf4e_add_unit_test(NAME RecordingFileStore SOURCES "src/tests/recording_file_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 
@@ -201,11 +230,12 @@ sf4e_add_unit_test(NAME ControllersScreen SOURCES src/tests/controllers_screen_t
 sf4e_add_unit_test(NAME GamepadSlotsImportPatch SOURCES src/tests/import_patch_test.cxx src/sf4e/sf4e__ImportPatch.cxx STD 17)
 sf4e_add_unit_test(NAME DirectInputFilter SOURCES src/tests/directinput_filter_test.cxx LIBS sf4e dxguid STD 17)
 sf4e_add_unit_test(NAME ShellJourney SOURCES src/tests/shell_journey_test.cxx src/tests/shell_replay_journey_test.cxx
-    src/tests/shell_room_journey_test.cxx src/tests/shell_follow_journey_test.cxx src/tests/shell_selection_journey_test.cxx
+    src/tests/shell_room_journey_test.cxx src/tests/shell_timing_journey_test.cxx src/tests/shell_follow_journey_test.cxx src/tests/shell_selection_journey_test.cxx
     src/tests/shell_chat_journey_test.cxx src/tests/shell_training_journey_test.cxx src/tests/shell_prompt_journey_test.cxx src/tests/shell_controller_journey_test.cxx src/tests/shell_button_layout_journey_test.cxx
     src/tests/shell_feedback_journey_test.cxx src/tests/shell_selector_journey_test.cxx src/tests/shell_update_journey_test.cxx src/tests/shell_settings_journey_test.cxx
     src/tests/shell_wired_only_journey_test.cxx src/tests/shell_archive_journey_test.cxx
     LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)
+target_compile_definitions(ShellJourneyTest PRIVATE SF4E_CHAT_FILTER_CASES="${CMAKE_SOURCE_DIR}/assets/chat-filter/cases.txt")
 # The shell's product rules (Branding::roomFacesArePicks, answersFromInput):
 # ProductRules under SF4 Ember's identity, where they are off, and
 # ProductRulesOn under a product that turns them on, whose Product() links
@@ -219,7 +249,8 @@ sf4e_add_unit_test(NAME IdentityJourney SOURCES src/tests/identity_journey_test.
     src/tests/builtin_service_journey_test.cxx src/tests/sign_in_site_journey_test.cxx
     LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)
 sf4e_add_unit_test(NAME WatchJourney SOURCES src/tests/watch_journey_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
-sf4e_add_unit_test(NAME PublicRoomsJourney SOURCES src/tests/public_rooms_journey_test.cxx src/tests/public_rooms_setup_journey_test.cxx
+sf4e_add_unit_test(NAME PublicRoomsJourney SOURCES src/tests/public_rooms_journey_test.cxx src/tests/public_rooms_setup_journey_test.cxx src/tests/public_rooms_filter_journey_test.cxx
+    src/tests/public_rooms_moderation_journey_test.cxx
     LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
 sf4e_add_unit_test(NAME RankingsJourney SOURCES src/tests/rankings_journey_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)
 sf4e_add_unit_test(NAME ProfileJourney SOURCES src/tests/profile_journey_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)
@@ -235,6 +266,7 @@ sf4e_add_unit_test(NAME WineBuiltin SOURCES src/tests/wine_builtin_test.cxx STD 
 sf4e_add_unit_test(NAME Win32Cursor SOURCES src/tests/win32_cursor_test.cxx LIBS sf4e_ui LABELS ui)
 sf4e_add_unit_test(NAME CountryPicker SOURCES src/tests/country_picker_test.cxx LIBS sf4e_ui TIMEOUT 30 LABELS ui)
 sf4e_add_unit_test(NAME V2Layout SOURCES src/tests/v2_layout_test.cxx LIBS sf4e_ui TIMEOUT 15 LABELS ui)
+sf4e_add_unit_test(NAME NameLine SOURCES src/tests/name_line_test.cxx LIBS sf4e_ui TIMEOUT 15 LABELS ui)
 sf4e_add_unit_test(NAME LevelMark SOURCES src/tests/level_mark_test.cxx LIBS sf4e_ui TIMEOUT 15 LABELS ui)
 sf4e_add_unit_test(NAME Inflate SOURCES src/tests/inflate_test.cxx LIBS ZLIB::ZLIB TIMEOUT 15)
 sf4e_add_unit_test(NAME GameLettering SOURCES src/tests/game_lettering_test.cxx LIBS sf4e_game_lettering TIMEOUT 15 LABELS ui)
@@ -246,6 +278,7 @@ sf4e_add_unit_test(NAME Notifications SOURCES src/tests/notifications_test.cxx L
 sf4e_add_unit_test(NAME DiscordLink SOURCES src/tests/discord_link_test.cxx STD 17 TIMEOUT 15)
 sf4e_add_unit_test(NAME FriendsJourney SOURCES src/tests/friends_journey_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)
 sf4e_add_unit_test(NAME RoomFriendsJourney SOURCES src/tests/room_friends_journey_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
+sf4e_add_unit_test(NAME RoomReportJourney SOURCES src/tests/room_report_journey_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
 sf4e_add_unit_test(NAME RoomPoints SOURCES src/tests/room_points_test.cxx LIBS sf4e_ui TIMEOUT 15 LABELS ui room)
 sf4e_add_unit_test(NAME AppearanceGrid SOURCES src/tests/appearance_grid_test.cxx TIMEOUT 15 LABELS ui)
 sf4e_add_unit_test(NAME MenuSpeech SOURCES src/tests/menu_speech_test.cxx LIBS sf4e_localization STD 17 LABELS ui)
@@ -254,20 +287,20 @@ sf4e_add_unit_test(NAME SpeechWine SOURCES src/tests/speech_wine_test.cxx LIBS s
 # The relay runs on the player's Linux host, so its own test needs a Python 3; skipped without one.
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
-    add_test(NAME SpeechRelay COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/src/tests/speech_relay_test.py" "${CMAKE_SOURCE_DIR}/src/platform/speech_relay.py")
+    add_test(NAME SpeechRelay COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/src/tests/speech_relay_test.py" "${CMAKE_SOURCE_DIR}/src/platform/speech_relay.py")
     sf4e_test_labels(LABELS ui TESTS SpeechRelay)
     # The frame data the phone remote shows: its shape and numbers that cannot be right (docs/development/FRAME_DATA.md).
-    add_test(NAME FrameData COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/scripts/framedata/validate.py" "${CMAKE_SOURCE_DIR}/assets/framedata/usf4.json")
-    add_test(NAME FrameDataScripts COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/src/tests/framedata_scripts_test.py" "${CMAKE_SOURCE_DIR}/scripts/framedata")
-    add_test(NAME RemotePage COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/src/tests/remote_page_test.py" "${CMAKE_SOURCE_DIR}/src/training/RemotePage.hxx" "${CMAKE_SOURCE_DIR}/assets/framedata/usf4.json")
+    add_test(NAME FrameData COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/framedata/validate.py" "${CMAKE_SOURCE_DIR}/assets/framedata/usf4.json")
+    add_test(NAME FrameDataScripts COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/src/tests/framedata_scripts_test.py" "${CMAKE_SOURCE_DIR}/scripts/framedata")
+    add_test(NAME RemotePage COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/src/tests/remote_page_test.py" "${CMAKE_SOURCE_DIR}/src/training/RemotePage.hxx" "${CMAKE_SOURCE_DIR}/assets/framedata/usf4.json")
     # Needs node; skipped without one.
-    add_test(NAME RemotePageSyntax COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/src/tests/remote_page_test.py" "${CMAKE_SOURCE_DIR}/src/training/RemotePage.hxx" --syntax)
+    add_test(NAME RemotePageSyntax COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/src/tests/remote_page_test.py" "${CMAKE_SOURCE_DIR}/src/training/RemotePage.hxx" --syntax)
     set_tests_properties(RemotePageSyntax PROPERTIES SKIP_RETURN_CODE 77)
     sf4e_test_labels(LABELS training TESTS FrameData FrameDataScripts RemotePage RemotePageSyntax)
 endif()
 target_link_libraries(UiRenderTest PRIVATE sf4e_product sf4e_catalog sf4e_ui "d3d9" "dbghelp" "psapi")
 # The UI lab (src/ui/lab/UiLab.cxx): the shell in a window of its own, for working on layouts.
-add_executable(UiLab WIN32 "src/ui/lab/UiLab.cxx" "src/ui/lab/UiLabSocial.cxx")
+add_executable(UiLab WIN32 "src/ui/lab/UiLab.cxx" "src/ui/lab/UiLabFixtures.cxx" "src/ui/lab/UiLabSocial.cxx")
 target_compile_definitions(UiLab PRIVATE SF4E_LAB_ASSET_ROOT="${CMAKE_SOURCE_DIR}/assets/selection")
 target_link_libraries(UiLab PRIVATE sf4e_product sf4e_catalog sf4e_ui "d3d9" "xinput" "shell32")
 # The same lab as another product draws it (SFV Ember's look, from its own
@@ -282,7 +315,7 @@ set(SF4E_LAB_PRODUCT_MARK "" CACHE FILEPATH "That product's 128x128 RGBA mark")
 # placeholder, so a product whose art comes from its game never shows SF4's.
 set(SF4E_LAB_PRODUCT_ASSET_ROOT "" CACHE PATH "The product's assets/selection folder for UiLabProduct")
 if(SF4E_LAB_PRODUCT_SOURCE AND SF4E_LAB_PRODUCT_MARK)
-    add_executable(UiLabProduct WIN32 "src/ui/lab/UiLab.cxx" "src/ui/lab/UiLabSocial.cxx" "${SF4E_LAB_PRODUCT_SOURCE}")
+    add_executable(UiLabProduct WIN32 "src/ui/lab/UiLab.cxx" "src/ui/lab/UiLabFixtures.cxx" "src/ui/lab/UiLabSocial.cxx" "${SF4E_LAB_PRODUCT_SOURCE}")
     set(sf4e_lab_product_assets "${CMAKE_SOURCE_DIR}/assets/selection")
     if(SF4E_LAB_PRODUCT_ASSET_ROOT)
         set(sf4e_lab_product_assets "${SF4E_LAB_PRODUCT_ASSET_ROOT}")
@@ -336,6 +369,7 @@ sf4e_add_unit_test(NAME SessionClientTransport SOURCES "src/tests/session_client
 sf4e_add_unit_test(NAME IrohMatchSession SOURCES "src/tests/iroh_match_session_test.cxx" STD 17 LIBS Session sf4e Dimps "d3d9" LABELS room)
 sf4e_add_unit_test(NAME SpectatorRuntime SOURCES "src/tests/spectator_runtime_test.cxx" STD 17 LIBS Session sf4e sf4e_localization Dimps "d3d9" LOCKS ember_runtime LABELS room)
 sf4e_add_unit_test(NAME RandomFighterRuntime SOURCES "src/tests/random_fighter_runtime_test.cxx" STD 17 LIBS Session sf4e sf4e_localization Dimps "d3d9" LOCKS ember_runtime LABELS room)
+sf4e_add_unit_test(NAME RoomCloseCause SOURCES "src/tests/room_close_cause_test.cxx" STD 17 LIBS Session sf4e sf4e_localization Dimps "d3d9" LOCKS ember_runtime LABELS room)
 sf4e_add_unit_test(NAME MatchProblem SOURCES "src/tests/match_problem_test.cxx" STD 17 LIBS Session sf4e Dimps "d3d9")
 add_executable(AbortNoticeTest "src/tests/abort_notice_test.cxx")
 target_compile_features(AbortNoticeTest PRIVATE cxx_std_17)
@@ -369,7 +403,7 @@ set_tests_properties(RuntimeCapabilities PROPERTIES TIMEOUT 60 PASS_REGULAR_EXPR
 sf4e_test_locks(RuntimeCapabilities ember_runtime)
 sf4e_test_labels(LABELS unit room training TESTS RuntimeCapabilities)
 
-sf4e_add_unit_test(NAME SessionServerTransportLobby SOURCES "src/tests/session_server_transport_lobby_test.cxx" STD 17 LIBS sf4e_iroh_room LABELS room)
+sf4e_add_unit_test(NAME SessionServerTransportSelection SOURCES "src/tests/session_server_transport_selection_test.cxx" STD 17 LIBS sf4e_iroh_room LABELS room)
 sf4e_add_unit_test(NAME SessionServerTransportBarriers SOURCES "src/tests/session_server_transport_barriers_test.cxx" STD 17 LIBS sf4e_iroh_room LABELS room)
 sf4e_add_unit_test(NAME SessionServerTransportTerminal SOURCES "src/tests/session_server_transport_terminal_test.cxx" STD 17 LIBS sf4e_iroh_room LABELS room)
 sf4e_add_unit_test(NAME SessionServerTransportCommit SOURCES "src/tests/session_server_transport_commit_test.cxx" STD 17 LIBS sf4e_iroh_room LABELS room)
@@ -420,6 +454,7 @@ sf4e_test_locks(GgpoSpectatorCapacity loopback_udp_ports)
 sf4e_add_unit_test(NAME GgpoConfirmedFrame SOURCES "src/tests/ggpo_confirmed_frame_test.cxx" LIBS ggpo::GGPO "ws2_32" TIMEOUT 15 LOCKS loopback_udp_ports LABELS ggpo)
 sf4e_add_unit_test(NAME GgpoPendingOutput SOURCES "src/tests/ggpo_pending_output_test.cxx" LIBS ggpo::GGPO "ws2_32" TIMEOUT 15 LOCKS loopback_udp_ports LABELS ggpo)
 sf4e_add_unit_test(NAME GgpoInputGap SOURCES "src/tests/ggpo_input_gap_test.cxx" LIBS ggpo::GGPO "ws2_32" TIMEOUT 15 LOCKS loopback_udp_ports LABELS ggpo)
+sf4e_add_unit_test(NAME GgpoSendFailure SOURCES "src/tests/ggpo_send_failure_test.cxx" LIBS ggpo::GGPO "ws2_32" TIMEOUT 15 LOCKS loopback_udp_ports LABELS ggpo)
 add_executable(GgpoSpectatorHandleControlTest "src/tests/ggpo_spectator_handle_control_test.cxx")
 target_link_libraries(GgpoSpectatorHandleControlTest PRIVATE ggpo::GGPO "ws2_32")
 add_test(NAME GgpoSpectatorHandleControl COMMAND GgpoSpectatorHandleControlTest)
@@ -472,16 +507,29 @@ sf4e_add_unit_test(NAME OverlayLifecycle SOURCES src/tests/overlay_lifecycle_tes
 # Its stress test keeps three threads busy throughout.
 set_tests_properties(OverlayLifecycle PROPERTIES PROCESSORS 3)
 sf4e_add_unit_test(NAME SoundPoolRestore SOURCES src/tests/sound_pool_restore_test.cxx LIBS Session sf4e Dimps sf4e_helper_platform d3d9 TIMEOUT 15)
+sf4e_add_unit_test(NAME ModulePin SOURCES src/tests/module_pin_test.cxx STD 17 LIBS ole32 TIMEOUT 15)
+# The COM server the test sweeps, beside the test exe so the test finds it by name.
+add_library(ComProbeServer SHARED src/tests/com_probe_server.cxx src/tests/com_probe_server.def)
+set_target_properties(ComProbeServer PROPERTIES PREFIX "" RUNTIME_OUTPUT_DIRECTORY "$<TARGET_FILE_DIR:ModulePinTest>")
+add_dependencies(ModulePinTest ComProbeServer)
+# Windows PowerShell 5.1, which runs the package's own scripts on players' PCs. A cross build's CTest cannot find
+# it; naming it through env keeps the whole command in CTest's list for scripts/import-build.ps1, which runs these
+# tests (label windows_host) on Windows.
+if(CMAKE_HOST_WIN32)
+    set(SF4E_WINDOWS_POWERSHELL powershell.exe)
+else()
+    set(SF4E_WINDOWS_POWERSHELL /usr/bin/env powershell.exe)
+endif()
 sf4e_add_unit_test(NAME PackageInstaller SOURCES src/tests/package_installer_test.cxx LIBS sf4e_package_installer shell32)
-add_test(NAME UpdaterDownloadValidation COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_SOURCE_DIR}/scripts/test-updater-download-validation.ps1 -Validator $<TARGET_FILE:PackageInstallerTest>)
+add_test(NAME UpdaterDownloadValidation COMMAND ${SF4E_WINDOWS_POWERSHELL} -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_SOURCE_DIR}/scripts/test-updater-download-validation.ps1 -Validator $<TARGET_FILE:PackageInstallerTest>)
 # The record the network fixtures print, produced by the same header, is what
 # the runner's validator is tested against.
 add_executable(NetworkCompletionEmitter src/tests/network_completion_emitter.cxx)
 target_compile_features(NetworkCompletionEmitter PRIVATE cxx_std_17)
-add_test(NAME NetworkCompletion COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_SOURCE_DIR}/scripts/test-network-completion.ps1 -Emitter $<TARGET_FILE:NetworkCompletionEmitter>)
+add_test(NAME NetworkCompletion COMMAND ${SF4E_WINDOWS_POWERSHELL} -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_SOURCE_DIR}/scripts/test-network-completion.ps1 -Emitter $<TARGET_FILE:NetworkCompletionEmitter>)
 sf4e_add_unit_test(NAME ProgressWindow SOURCES src/tests/progress_window_test.cxx LIBS comctl32 user32 STD 17 TIMEOUT 30)
 sf4e_add_unit_test(NAME UpdaterRun SOURCES src/tests/updater_run_test.cxx LIBS sf4e_updater_run STD 17 TIMEOUT 60)
-add_test(NAME UpgradeRecoveryPowerShell COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_SOURCE_DIR}/scripts/test-upgrade-recovery.ps1 -NativeFixture $<TARGET_FILE:PackageInstallerTest>)
+add_test(NAME UpgradeRecoveryPowerShell COMMAND ${SF4E_WINDOWS_POWERSHELL} -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_SOURCE_DIR}/scripts/test-upgrade-recovery.ps1 -NativeFixture $<TARGET_FILE:PackageInstallerTest>)
 set_tests_properties(UpgradeRecoveryPowerShell PROPERTIES TIMEOUT 120)
 sf4e_test_locks(UpgradeRecoveryPowerShell ember_processes)
 
@@ -541,3 +589,17 @@ add_test(NAME NightlyPaths COMMAND "${SF4E_PWSH}" -NoProfile -File scripts/test-
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 set_tests_properties(NightlyPaths PROPERTIES TIMEOUT 300)
 sf4e_test_labels(LABELS publisher script TESTS BuildProvenance NightlyPublication NightlyPaths PackageFiles)
+
+# Tests that need Windows itself rather than Wine: the publisher's PowerShell suites and the Windows PowerShell
+# checks (they test the Windows publishing scripts), and programs whose subject Wine implements differently (file
+# access that Windows denies, WinHTTP cancel timing, minidump streams, file names and file locks, Media Foundation's
+# encoder, which Wine lacks so the test skips, and COM servers registered per user). On the Linux
+# build PC (docs/release/LAPTOP_BUILD.md) build-current.ps1 leaves them out, and scripts/import-build.ps1 runs them on
+# the Windows PC against the same programs before anything is packaged; the receipt records both runs.
+foreach(test BuildProvenance NightlyPublication NightlyPaths PackageFiles UpdaterDownloadValidation NetworkCompletion
+        UpgradeRecoveryPowerShell PackageInstaller HttpPostCancel HttpUpdateMetadata HeapCorruptionCapture GameThemes
+        ReplayFiles TrainingRemoteHud VideoEncoder ModulePin)
+    if(TEST ${test})
+        sf4e_test_labels(LABELS windows_host TESTS ${test})
+    endif()
+endforeach()

@@ -5,6 +5,8 @@
 mod common;
 #[path = "archive/duplicates.rs"]
 mod duplicates;
+#[path = "archive/rounds.rs"]
+mod rounds;
 
 use std::sync::{
     Arc, Mutex,
@@ -28,6 +30,9 @@ const DAY: i64 = 24 * 60 * 60;
 /// What the stand-in bucket holds: each PUT's path and body, less what was
 /// deleted since.
 type Stored = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
+
+/// What S3 answers a GET of an object it does not hold with.
+const NO_SUCH_KEY: &[u8] = b"<?xml version=\"1.0\"?><Error><Code>NoSuchKey</Code></Error>";
 
 /// An S3 stand-in that takes any signed PUT whose content hash is right, and
 /// answers signed GETs and DELETEs of what it holds, unless it is
@@ -69,7 +74,7 @@ async fn bucket(refusing: Arc<AtomicBool>) -> (String, Stored) {
                     axum::http::Method::GET => {
                         match held.iter().rev().find(|(at, _)| *at == path) {
                             Some((_, file)) => (StatusCode::OK, file.clone()),
-                            None => (StatusCode::NOT_FOUND, Vec::new()),
+                            None => (StatusCode::NOT_FOUND, NO_SUCH_KEY.to_vec()),
                         }
                     }
                     axum::http::Method::DELETE => {
@@ -864,12 +869,18 @@ async fn a_sets_copy_takes_back_a_duplicates_row() {
         send(&f, &f.a, &kept, "a=Ann&b=&side=0").await,
         StatusCode::CREATED
     );
-    keep_duplicate(&f, &set_copy, &f.b, f.bridge.state().now() + 3600).await;
+    let until = f.bridge.state().now() + 3600;
+    keep_duplicate(&f, &set_copy, &f.b, until).await;
     assert_eq!(
         send_to_set(&f, &f.b, &id, &set_copy, "side=1").await,
         StatusCode::CREATED
     );
+    // The row taken back is not sent before the folded file's wait ends
+    // (`admit`), so it is stored only once the clock reaches `until`.
+    let waits = "SELECT next_attempt_at FROM archive_games WHERE digest = ?1";
+    assert!(count(&f, waits, &digest(&set_copy)).await >= until as i64);
     removed(&f, &kept).await;
+    f.bridge.clock.advance(3600);
     let list = listed_when(&f, "", |list| {
         games(list).len() == 1 && games(list)[0]["set"] == id.as_str()
     })
@@ -1591,7 +1602,7 @@ async fn disconnect(f: &Fixture, player: &Player) {
 /// played an hour ago.
 async fn ranked(f: &Fixture, account: &str, listed: bool, band: u8, settled: bool) {
     let played_at = f.bridge.state().now() as i64 - 3600;
-    let rating = 1050.0 + 100.0 * f64::from(band);
+    let rating = 837.5 + 125.0 * f64::from(band);
     let deviation = if settled { 60.0 } else { 300.0 };
     let account = account.to_owned();
     f.bridge

@@ -4,7 +4,11 @@
 // count, and the Chat screen's message box.
 #include "../ui/ChatTranscript.hxx"
 #include "../ui/ChatFilter.hxx"
+#include "../common/FightCompose.hxx"
+#include "../ui/FightChatFeed.hxx"
 #include <cmath>
+#include <fstream>
+#include <vector>
 
 namespace {
 // A room chat message saying `text`.
@@ -132,80 +136,24 @@ void TranscriptLogic(){
   "Members who left or joined together were not announced once each, in order");
 }
 // The chat filter: listed words hidden one star per character, ordinary words
-// that contain them or that the lists hold by mistake left alone.
+// that contain them or that the lists hold by mistake left alone. The cases
+// are assets/chat-filter/cases.txt, which the bridge's room-name check reads too.
 void FilterLogic(){
  using sf4e::ui::FilterChat;
- const std::pair<const char*,const char*> cases[]={
-  {"what the fuck","what the ****"},{"FuCkInG lag","******* lag"},{"5h1t","****"},{"fuuuuck","*******"},
-  {"fuckface, bullshitter","********, ***********"},{"blow job","**** ***"},{"ass asses","*** *****"},
-  // Ordinary words around a listed one, and entries the allow list takes back.
-  {"class pass assess Scunthorpe cocky spices","class pass assess Scunthorpe cocky spices"},
-  {"that sucks, hardcore domination","that sucks, hardcore domination"},{"as","as"},{"ping 455","ping 455"},
-  // Other languages: whole words where words have spaces, anywhere in Japanese and Chinese.
-  {"voy con mi amigo","voy con mi amigo"},{"hijo de puta","**** ** ****"},{"comer cerveja","comer cerveja"},
-  {"\xD0\xB1\xD0\xBB\xD1\x8F\xD0\xB4\xD1\x8C!","*****!"},  // блядь!
-  {"\xD0\xBA\xD0\xB0\xD0\xBA\xD0\xB0\xD1\x8F \xD1\x80\xD0\xB0\xD0\xB7\xD0\xBD\xD0\xB8\xD1\x86\xD0\xB0","\xD0\xBA\xD0\xB0\xD0\xBA\xD0\xB0\xD1\x8F \xD1\x80\xD0\xB0\xD0\xB7\xD0\xBD\xD0\xB8\xD1\x86\xD0\xB0"},  // какая разница
-  {"\xE4\xBD\xA0\xE4\xBB\x96\xE5\xA6\x88\xE7\x9A\x84","\xE4\xBD\xA0***"},  // 你他妈的
-  {"\xE6\x80\xA7\xE8\x83\xBD\xE5\xBE\x88\xE5\xA5\xBD","\xE6\x80\xA7\xE8\x83\xBD\xE5\xBE\x88\xE5\xA5\xBD"},  // 性能很好
-  {"\xE5\xA5\xB3\xE3\x81\xAE\xE5\xAD\x90","\xE5\xA5\xB3\xE3\x81\xAE\xE5\xAD\x90"},  // 女の子
-  {"\xEC\x94\xA8\xEB\xB0\x9C","**"},  // 씨발
-  {"\xEB\xAF\xB8\xEC\xB9\x9C \xEC\xBD\xA4\xEB\xB3\xB4","\xEB\xAF\xB8\xEC\xB9\x9C \xEC\xBD\xA4\xEB\xB3\xB4"},  // 미친 콤보
-  // Every match counts: the longest phrase, phrases starting with a number, and Japanese entries with their spaces.
-  {"fuck buttons","**** *******"},
-  {"nsfw images","**** ******"},
-  {"2 girls 1 cup","* ***** * ***"},
-  {"g \xE3\x82\xB9\xE3\x83\x9D\xE3\x83\x83\xE3\x83\x88","* ****"},  // g スポット
-  // Full-width text is read as its ASCII form: a number stays a number, a symbol stands in for a letter.
-  {"ping \xEF\xBC\x94\xEF\xBC\x95\xEF\xBC\x95","ping \xEF\xBC\x94\xEF\xBC\x95\xEF\xBC\x95"},  // ping ４５５
-  {"\xEF\xBC\xA0ss","***"},  // ＠ss
-  {"",""},
-  // Everyday chat in every language Ember speaks stays as written, against all the lists at once.
-  {"gg wp, rematch?","gg wp, rematch?"},
-  {"my ping is bad today","my ping is bad today"},
-  {"nice combo, take a bite of that","nice combo, take a bite of that"},
-  {"cu later","cu later"},
-  {"bitte warten","bitte warten"},
-  {"Danke, gute Spiele!","Danke, gute Spiele!"},
-  {"Merci, bien jou\xC3\xA9","Merci, bien jou\xC3\xA9"},  // Merci, bien joué
-  {"Grazie, bella partita","Grazie, bella partita"},
-  {"Gracias por la partida, otra?","Gracias por la partida, otra?"},
-  {"Obrigado pela partida","Obrigado pela partida"},
-  {"Bedankt, goed gespeeld","Bedankt, goed gespeeld"},
-  {"Dzi\xC4\x99ki za gr\xC4\x99","Dzi\xC4\x99ki za gr\xC4\x99"},  // Dzięki za grę
-  {"D\xC3\xADky za hru","D\xC3\xADky za hru"},  // Díky za hru
-  {"\xD0\xA1\xD0\xBF\xD0\xB0\xD1\x81\xD0\xB8\xD0\xB1\xD0\xBE \xD0\xB7\xD0\xB0 \xD0\xB8\xD0\xB3\xD1\x80\xD1\x83","\xD0\xA1\xD0\xBF\xD0\xB0\xD1\x81\xD0\xB8\xD0\xB1\xD0\xBE \xD0\xB7\xD0\xB0 \xD0\xB8\xD0\xB3\xD1\x80\xD1\x83"},  // Спасибо за игру
-  {"13\xE7\x82\xB9\xE8\xA7\x81","13\xE7\x82\xB9\xE8\xA7\x81"},  // 13点见
-  {"\xE5\xA5\xB3\xE3\x81\xAE\xE5\xAD\x90\xE3\x81\xAE\xE3\x82\xAD\xE3\x83\xA3\xE3\x83\xA9\xE3\x81\x8C\xE5\xA5\xBD\xE3\x81\x8D","\xE5\xA5\xB3\xE3\x81\xAE\xE5\xAD\x90\xE3\x81\xAE\xE3\x82\xAD\xE3\x83\xA3\xE3\x83\xA9\xE3\x81\x8C\xE5\xA5\xBD\xE3\x81\x8D"},  // 女の子のキャラが好き
-  {"\xEC\xA2\x8B\xEC\x9D\x80 \xEA\xB2\x8C\xEC\x9E\x84\xEC\x9D\xB4\xEC\x97\x88\xEC\x96\xB4\xEC\x9A\x94","\xEC\xA2\x8B\xEC\x9D\x80 \xEA\xB2\x8C\xEC\x9E\x84\xEC\x9D\xB4\xEC\x97\x88\xEC\x96\xB4\xEC\x9A\x94"},  // 좋은 게임이었어요
-  {"\xE4\xBD\xA0\xE5\xA5\xBD\xEF\xBC\x8C\xE5\x86\x8D\xE6\x9D\xA5\xE4\xB8\x80\xE5\xB1\x80","\xE4\xBD\xA0\xE5\xA5\xBD\xEF\xBC\x8C\xE5\x86\x8D\xE6\x9D\xA5\xE4\xB8\x80\xE5\xB1\x80"},  // 你好，再来一局
-  // @ and $ stand in for letters, never digits, so these are words, not numbers.
-  {"@$$","***"},
-  {"@55","***"},
-  {"fica na sala","fica na sala"},
-  {"\xE4\xBB\x8A\xE6\x97\xA5\xE4\xBD\xA0\xE6\x9C\x89\xE7\xA9\xBA\xE5\x90\x97","\xE4\xBB\x8A\xE6\x97\xA5\xE4\xBD\xA0\xE6\x9C\x89\xE7\xA9\xBA\xE5\x90\x97"},  // 今日你有空吗
-  {"\xE8\xBF\x99\xE6\x98\xAF\xE6\x88\x91\xE5\xA6\x88\xE5\xA6\x88\xE7\x9A\x84\xE6\x89\x8B\xE6\x9C\xBA","\xE8\xBF\x99\xE6\x98\xAF\xE6\x88\x91\xE5\xA6\x88\xE5\xA6\x88\xE7\x9A\x84\xE6\x89\x8B\xE6\x9C\xBA"},  // 这是我妈妈的手机
-  {"\xE9\x9D\xA0\xE8\x83\x8C\xE6\xA4\x85","\xE9\x9D\xA0\xE8\x83\x8C\xE6\xA4\x85"},  // 靠背椅
-  {"\xE5\xA7\x91\xE5\xA8\x98\xE7\x9A\x84\xE6\x89\x8B\xE6\x9C\xBA","\xE5\xA7\x91\xE5\xA8\x98\xE7\x9A\x84\xE6\x89\x8B\xE6\x9C\xBA"},  // 姑娘的手机
-  {"\xE4\xBB\x96\xE5\xA5\xB6\xE5\xA5\xB6\xE6\x9D\xA5\xE4\xBA\x86","\xE4\xBB\x96\xE5\xA5\xB6\xE5\xA5\xB6\xE6\x9D\xA5\xE4\xBA\x86"},  // 他奶奶来了
-  {"\xE3\x81\x8A\xE5\xB0\xBB\xE3\x81\x8C\xE7\x97\x9B\xE3\x81\x84","\xE3\x81\x8A\xE5\xB0\xBB\xE3\x81\x8C\xE7\x97\x9B\xE3\x81\x84"},  // お尻が痛い
-  {"\xE3\x82\xAB\xE3\x83\xBC\xE3\x83\x89\xE3\x82\x92\xE6\x8C\xBF\xE5\x85\xA5\xE3\x81\x99\xE3\x82\x8B","\xE3\x82\xAB\xE3\x83\xBC\xE3\x83\x89\xE3\x82\x92\xE6\x8C\xBF\xE5\x85\xA5\xE3\x81\x99\xE3\x82\x8B"},  // カードを挿入する
-  {"il mio bimbo dorme","il mio bimbo dorme"},
-  {"topa jogar mais uma?","topa jogar mais uma?"},
-  {"\xE4\xBD\xA0\xE5\x85\xA8\xE5\xAE\xB6\xE9\x83\xBD\xE6\x9D\xA5\xE5\x90\x97","\xE4\xBD\xA0\xE5\x85\xA8\xE5\xAE\xB6\xE9\x83\xBD\xE6\x9D\xA5\xE5\x90\x97"},  // 你全家都来吗
-  {"schei\xC3\x9F""e","*******"},  // scheiße
-  {"Schei\xC3\x9F""e","*******"},  // Scheiße
-  {"SCHEI\xE1\xBA\x9E""E","*******"},  // SCHEIẞE
-  // Stems hide compounds the lists leave out, but never the romaji or English words that contain them.
-  {"shithead, shitting, fuuuucks","********, ********, ********"},
-  {"arigatou gozaimashita","arigatou gozaimashita"},{"otsukaresama deshita","otsukaresama deshita"},{"doushite?","doushite?"},
-  {"shitteru? shitte shitto","shitteru? shitte shitto"},{"spojen\xC3\xAD mi padlo","spojen\xC3\xAD mi padlo"},
-  // An entry written with three of a letter is hidden as written, and stretched.
-  {"xxx xxxxx","*** *****"},{"fuuuucked shiiiithead","********* ***********"},{"gg Shota","gg Shota"},
-  {"sniggering LUL","sniggering LUL"},
-  // A stretched word matches run by run: connnn is not coon, Bobbb is not boob.
-  {"connnn Bobbb","connnn Bobbb"},
-  {"\xFF fuck","\xFF fuck"}};
- for(const auto& c:cases)Check(FilterChat(c.first)==c.second,(std::string("The chat filter showed \"")+c.first+"\" as \""+FilterChat(c.first)+"\"").c_str());
+ std::vector<std::pair<std::string,std::string>> cases;
+ std::ifstream file(SF4E_CHAT_FILTER_CASES,std::ios::binary);
+ for(std::string line;std::getline(file,line);){
+  if(!line.empty()&&line.back()=='\r')line.pop_back();
+  if(line.empty()||line[0]=='#')continue;
+  const std::size_t tab=line.find('\t');
+  Check(tab!=std::string::npos,("A chat filter case has no tab: "+line).c_str());
+  if(tab!=std::string::npos)cases.emplace_back(line.substr(0,tab),line.substr(tab+1));
+ }
+ Check(cases.size()>=70,"The chat filter's shared cases were not read");
+ // Messages only the game meets: an empty one, and bytes that are not UTF-8.
+ cases.emplace_back("","");
+ cases.emplace_back("\xFF fuck","\xFF fuck");
+ for(const auto& c:cases)Check(FilterChat(c.first)==c.second,("The chat filter showed \""+c.first+"\" as \""+FilterChat(c.first)+"\"").c_str());
  // A message at the room's longest, 256 bytes, ends in a listed word.
  const std::string longest=std::string(252,'a')+" ass";
  Check(longest.size()==256&&FilterChat(longest)==std::string(252,'a')+" ***","The chat filter missed a listed word at the end of the longest message");
@@ -215,12 +163,204 @@ void FilterLogic(){
  s.chat.push_back({1,2,"oh shit"});
  sf4e::ui::ChatTranscript t;t.Update(s,{});
  Check(t.Lines().back().text=="oh shit"&&t.Lines().back().filtered=="oh ****","A chat line did not keep its text and its filtered text");
+ // A quick line shows in the reader's language and skips the filter; a muted member's is not unread.
+ s.chat.push_back({2,2,"Nice!",sf4e::QuickLine::Nice});
+ t.Update(s,{});
+ const auto& quick=t.Lines().back();
+ Check(quick.quick==sf4e::QuickLine::Nice&&sf4e::ui::ChatLineText(quick,true)==sf4e::loc::T("chat.quick.nice")&&sf4e::ui::ChatLineText(quick,false)==sf4e::loc::T("chat.quick.nice"),"A quick line was not shown as its catalog line, or the filter changed it");
+ Check(sf4e::ui::ChatLineText(t.Lines().front(),true)=="oh ****"&&sf4e::ui::ChatLineText(t.Lines().front(),false)=="oh shit","A typed line did not follow the chat filter setting");
+ Check(t.Unread({})==1&&t.Unread({2})==0,"A muted member's quick line counted as unread");
 }
+}
+// Room chat over a fight (FightChatFeed.hxx): only what was said since the fight began, the newest
+// three in arrival order with a repeated line folded, each for six seconds and then a second's fade;
+// never a muted member's; and with My table, only the members with a place at this player's table.
+// An expired line never comes back, and a repeat folds only into the same member's line.
+void FightChatFeedLogic(){
+ using namespace sf4e;
+ using Scope=netplay::FightChatPreferences::Scope;
+ room::Snapshot s;s.roomEpoch=9;s.localMember=1;
+ for(room::MemberId id:{1,2,3,4}){room::Member m;m.id=id;m.name="Player "+std::to_string(id);s.members.push_back(m);}
+ s.tables[0].p1=1;s.tables[0].p2=2;s.tables[0].spectators={3};
+ std::uint64_t sequence=0;
+ ui::ChatTranscript t;ui::FightChatFeed feed;
+ const auto say=[&](room::MemberId who,const char* text,QuickLine quick=QuickLine::None){s.chat.push_back({++sequence,who,text,quick});t.Update(s,{});};
+ const auto shown=[&](double now,const std::set<room::MemberId>& muted,Scope scope){
+  feed.Update(t,true,now);return feed.View(t,muted,ui::AudienceOf(s,scope),true,now);
+ };
+ say(2,"before the fight");
+ feed.Update(t,false,0);
+ Check(feed.View(t,{},ui::AudienceOf(s,Scope::Everyone),true,0).entries.empty(),"The feed showed chat outside a fight");
+ feed.Update(t,true,1);
+ Check(shown(1,{},Scope::Everyone).entries.empty(),"The feed showed a line said before the fight began");
+ say(2,"GG",QuickLine::GoodGame);say(2,"GG",QuickLine::GoodGame);say(4,"watch this");say(1,"thanks");
+ auto view=shown(2,{},Scope::Everyone);
+ Check(view.entries.size()==3&&view.entries[0].text==loc::T("chat.quick.gg")&&view.entries[0].repeats==2&&
+  view.entries[2].text=="thanks"&&view.entries[2].own,"The feed did not fold a repeat, keep the order or mark this player's own line");
+ // My table hears the table's fighters and watchers, not the room's others.
+ view=shown(2,{},Scope::MyTable);
+ Check(view.entries.size()==2&&view.entries[1].name=="Player 1","My table showed a member with no place at this player's table");
+ Check(shown(2,{2},Scope::Everyone).entries.size()==2,"The feed showed a muted member's line");
+ // Shown for six seconds, then gone over a second.
+ view=shown(8.5,{},Scope::Everyone);
+ Check(!view.entries.empty()&&view.entries[0].alpha>.4f&&view.entries[0].alpha<.6f,"A feed line did not fade after six seconds");
+ Check(shown(9.5,{},Scope::Everyone).entries.empty(),"A feed line stayed past its fade");
+ // Frame after frame past the fade, the expired lines stay gone: they are not stamped again as new.
+ for(double now=10;now<40;now+=.5)Check(shown(now,{},Scope::Everyone).entries.empty(),"An expired feed line came back");
+ // Only a line said now shows, and it alone; two members who share a name do not fold into one line.
+ for(room::MemberId id:{5,6}){room::Member m;m.id=id;m.name="Twin";s.members.push_back(m);}
+ say(4,"late");
+ view=shown(40.5,{},Scope::Everyone);
+ Check(view.entries.size()==1&&view.entries[0].text=="late","A line said after the fade did not show alone");
+ say(5,"GG",QuickLine::GoodGame);say(6,"GG",QuickLine::GoodGame);say(6,"GG",QuickLine::GoodGame);
+ view=shown(41,{},Scope::Everyone);
+ Check(view.entries.size()==3&&view.entries[0].text=="late"&&view.entries[1].sender==5&&view.entries[1].repeats==1&&view.entries[2].sender==6&&view.entries[2].repeats==2,
+  "A line folded into another member's of the same name, or one member's repeat was not folded");
+ for(double now=41.5;now<60;now+=.5)shown(now,{},Scope::Everyone);
+ Check(shown(60,{},Scope::Everyone).entries.empty(),"A feed line came back after its fade");
+ // A new fight starts clean.
+ feed.Update(t,false,70);feed.Update(t,true,71);
+ Check(feed.View(t,{},ui::AudienceOf(s,Scope::Everyone),true,71).entries.empty(),"A new fight showed the last fight's chat");
+ // The message box shows the conversation whenever it was said: the newest five, folded and heard as the feed's, none fading.
+ auto recent=ui::RecentFightChat(t,{},ui::AudienceOf(s,Scope::Everyone),true);
+ Check(recent.size()==ui::MaximumRecentFightChat&&recent.front().text=="watch this"&&recent.back().sender==6&&recent.back().repeats==2&&recent.back().alpha==1,
+  "The message box did not show the newest five lines, oldest first, with a repeat folded");
+ recent=ui::RecentFightChat(t,{6},ui::AudienceOf(s,Scope::MyTable),true);
+ Check(recent.size()==3&&recent[0].text=="before the fight"&&recent[1].repeats==2&&recent[2].text=="thanks"&&recent[2].own,
+  "The message box showed a muted member or one with no place at this player's table, or left out what was said before the fight");
+ // Settings: the scope steps round, quick lines switch, and each slot steps through every line.
+ netplay::FightChatPreferences chat;
+ Check(ui::AdjustFightChat("fight-chat",1,chat)&&chat.scope==Scope::Everyone&&ui::AdjustFightChat("fight-chat",1,chat)&&chat.scope==Scope::Off&&
+  ui::AdjustFightChat("fight-chat",1,chat)&&chat.scope==Scope::MyTable&&ui::AdjustFightChat("fight-chat",-1,chat)&&chat.scope==Scope::Off,"Chat in matches did not step round");
+ Check(ui::AdjustFightChat("quick-lines",-1,chat)&&!chat.quickLines,"Quick lines did not switch off");
+ for(int i=0;i<quickchat::Count;++i)Check(ui::AdjustFightChat("quick-slot-2",1,chat),"A quick slot row was not taken");
+ Check(chat.slots[2]==QuickLine::Sorry&&ui::AdjustFightChat("quick-slot-0",-1,chat)&&chat.slots[0]==QuickLine::CloseOne,"A quick slot did not step through every line");
+ Check(!ui::AdjustFightChat("quick-slot-4",1,chat)&&!ui::AdjustFightChat("chat-filter",1,chat),"Another row was taken as fight chat's");
+ // The rows: Chat in matches, Message key, Quick lines, then the four slots.
+ enum{KeyAt=1,QuickAt=2,SlotAt=3};
+ Check(ui::FightChatRows(chat,true)[SlotAt].enabled==chat.quickLines,"The quick slots are offered while quick lines are off");
+ // Chat in matches Off is all of fight chat off: the message key and quick lines too, whatever their own rows were left at.
+ chat.quickLines=true;
+ const auto offered=[&](int row){return ui::FightChatRows(chat,true)[row].enabled;};
+ Check(chat.scope==Scope::Off&&!chat.QuickLinesOn()&&!offered(KeyAt)&&!offered(QuickAt)&&!offered(SlotAt)&&ui::FightChatRows(chat,true)[KeyAt].value==loc::T("common.off"),
+  "The message key or quick lines stayed on with Chat in matches off");
+ chat.scope=Scope::MyTable;
+ Check(chat.QuickLinesOn()&&offered(KeyAt)&&offered(QuickAt)&&offered(SlotAt),"The message key and quick lines did not come back with Chat in matches");
+ // The message key steps round its table, each shown by its keycap and None as Off.
+ using Key=netplay::FightChatPreferences::Key;
+ Check(chat.key==Key::Enter&&ui::FightChatRows(chat,true)[KeyAt].value=="Enter"&&ui::AdjustFightChat("fight-chat-key",1,chat)&&chat.key==Key::T&&
+  ui::FightChatRows(chat,true)[KeyAt].value=="T"&&ui::AdjustFightChat("fight-chat-key",-1,chat)&&ui::AdjustFightChat("fight-chat-key",-1,chat)&&chat.key==Key::None&&
+  ui::FightChatRows(chat,true)[KeyAt].value==loc::T("common.off"),"The message key did not step round, or a row did not name its key");
+ for(const auto& row:netplay::FightChatKeys)Check(choices::Stepped(netplay::FightChatKeys,choices::Stepped(netplay::FightChatKeys,row.value,1),-1)==row.value&&
+  choices::RowOf(netplay::FightChatKeys,row.value).value==row.value&&(row.value==Key::None)==!row.virtualKey&&!ui::FightChatKeyName(row.value).empty(),
+  "A message key did not step to its next and back, or its row is not its own or has no name");
+ // With Chat in matches Off no key is in effect, whatever the row was left at.
+ netplay::FightChatPreferences silent;silent.key=Key::T;silent.scope=Scope::Off;
+ Check(silent.KeyInEffect()==Key::None&&netplay::FightChatPreferences().KeyInEffect()==Key::Enter,"A message key was in effect with Chat in matches off");
+ netplay::FightChatPreferences keyless;keyless.key=static_cast<Key>(9);
+ Check(!keyless.Valid(),"A message key outside the table was valid");
+ // The scope table steps each way round, and a scope or quick line outside its table is not valid.
+ for(const auto& row:netplay::FightChatScopes)Check(choices::Stepped(netplay::FightChatScopes,choices::Stepped(netplay::FightChatScopes,row.value,1),-1)==row.value&&
+  choices::RowOf(netplay::FightChatScopes,row.value).value==row.value,"A fight chat scope did not step to its next and back");
+ Check(choices::Stepped(netplay::FightChatScopes,Scope::MyTable,1)==Scope::Everyone&&choices::Stepped(netplay::FightChatScopes,Scope::MyTable,-1)==Scope::Off,"Fight chat scopes did not step in the table's order");
+ netplay::FightChatPreferences odd;odd.scope=static_cast<Scope>(9);
+ Check(!odd.Valid(),"A scope outside the table was valid");
+ odd=netplay::FightChatPreferences();odd.slots[1]=static_cast<QuickLine>(99);
+ Check(!odd.Valid()&&!quickchat::FindRow(odd.slots[1]),"A quick line outside the table was valid or had a row");
+}
+// The message box over a fight (FightChatBox.hxx), on frames Ember is hidden: Enter's window message opens it where
+// the fight shows chat with nothing over it; what is typed is the Chat screen's draft and counts as typing; Enter
+// sends it and closes the box, Escape closes it and keeps the draft; and it closes when it is no longer offered.
+void FightChatBoxJourney(){
+ using namespace sf4e;
+ Harness h;h.Frame();
+ JoinChatRoom(h,21);
+ auto& io=ImGui::GetIO();
+ input::FightCompose box;
+ FightChatSeat seat;seat.fighting=seat.clear=seat.focused=seat.fighter=true;
+ const ApplicationShell::Submit submit=[&](ShellAction a){h.actions.push_back(a);return h.accept;};
+ // A hidden frame as the overlay runs it (sf4e::overlay::DrawFightChat): the box is offered and closed as the shell says.
+ const auto hidden=[&](int count=1){for(int i=0;i<count;++i){h.imgui.Use();io.DeltaTime=1.f/60;ImGui::NewFrame();
+  h.shell.Background(h.view,h.view.room,submit);seat.open=box.Open();
+  const FightChatTold told=h.shell.DrawFightChat(h.view,seat,submit);box.Follow(told.opener,told.close);ImGui::Render();}};
+ const auto key=[&](ImGuiKey k){io.AddKeyEvent(k,true);hidden();io.AddKeyEvent(k,false);hidden();};
+ constexpr unsigned KeyDown=input::WindowKeyDown;constexpr unsigned long long Enter=0x0D;constexpr long long WasDown=1LL<<30;
+ Check(!box.TakeKey(KeyDown,Enter,0)&&!box.Open(),"Enter opened a message box no frame had offered");
+ hidden();
+ Check(box.TakeKey(KeyDown,Enter,0)&&box.Open(),"Enter did not open the message box over a fight");
+ hidden(4);
+ Check(io.WantTextInput&&!h.shell.ChatTyping(),"The open message box did not take the keyboard, or an empty one counted as typing");
+ io.AddInputCharactersUTF8("gg wp");hidden(2);
+ Check(h.shell.ChatTyping(),"Writing in the message box did not count as typing");
+ auto sent=h.actions.size();
+ key(ImGuiKey_Enter);
+ Check(!box.Open()&&h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"gg wp")&&!h.shell.ChatTyping(),
+  "Enter did not send the message written over the fight from the hidden frame, or left the box open");
+ // The Enter that sent it, still held, repeats: kept from the game, and the box stays closed.
+ Check(box.TakeKey(KeyDown,Enter,WasDown)&&!box.Open(),"A held Enter opened the message box again");
+ // The room has the message: the draft is gone, and the next box opens empty.
+ h.view.room.chat.push_back({1,1,"gg wp"});hidden(2);
+ box.TakeKey(KeyDown,Enter,0);hidden(4);
+ io.AddInputCharactersUTF8("one more");hidden(2);
+ sent=h.actions.size();
+ key(ImGuiKey_Escape);
+ Check(!box.Open()&&h.actions.size()==sent,"Escape did not close the message box, or sent what was written");
+ // The draft Escape kept is there when the box opens again, and Enter sends it whole.
+ box.TakeKey(KeyDown,Enter,0);hidden(4);
+ io.AddInputCharactersUTF8("?");hidden(2);
+ key(ImGuiKey_Enter);hidden();
+ Check(h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"one more?"),"The draft Escape kept was not the next box's, or the caret was not at its end");
+ // Enter on an empty box only closes it.
+ h.view.room.chat.push_back({2,1,"one more?"});hidden(2);
+ sent=h.actions.size();
+ box.TakeKey(KeyDown,Enter,0);hidden(4);key(ImGuiKey_Enter);hidden();
+ Check(!box.Open()&&h.actions.size()==sent,"Enter on an empty message box sent something or left it open");
+ // A message the room cannot take yet is held, the box closed all the same, and it goes from a hidden frame once the room can.
+ h.view.session.coordinated=true;h.view.session.authorityWritable=false;hidden(2);
+ box.TakeKey(KeyDown,Enter,0);hidden(4);
+ io.AddInputCharactersUTF8("held");hidden(2);
+ sent=h.actions.size();
+ key(ImGuiKey_Enter);hidden(2);
+ Check(!box.Open()&&h.actions.size()==sent,"A message written into a fenced room was sent, or kept the box open");
+ h.view.session.authorityWritable=true;hidden(2);
+ Check(h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"held"),"A held message did not go from a hidden frame once the room could take it");
+ h.view.room.chat.push_back({3,1,"held"});hidden(2);
+ // Not offered: without the focus, under something of Ember's, outside a fight, and with no room to write to.
+ // An open box closes the frame it stops being offered.
+ const auto refused=[&](const char* why){hidden();Check(!box.TakeKey(KeyDown,Enter,0)&&!box.Open(),why);};
+ box.TakeKey(KeyDown,Enter,0);hidden(2);
+ seat.focused=false;hidden();Check(!box.Open(),"The message box stayed open without the focus");
+ refused("Enter opened the message box behind another window");
+ seat.focused=true;seat.clear=false;refused("Enter opened the message box under Ember's menu");
+ seat.clear=true;seat.fighting=false;refused("Enter opened the message box outside a fight");
+ // Chat in matches off, which a hidden frame reads from the preferences its view carries: Enter is the game's.
+ using Scope=netplay::FightChatPreferences::Scope;
+ seat.fighting=true;h.view.preferences.fightChat.scope=Scope::Off;refused("Enter opened the message box with Chat in matches off");
+ h.view.preferences.fightChat.scope=Scope::MyTable;
+ // Another message key: the box is offered on it and Enter is the game's; with none there is no box at all.
+ using Key=netplay::FightChatPreferences::Key;
+ constexpr unsigned long long T=0x54;
+ h.view.preferences.fightChat.key=Key::T;refused("Enter opened the message box with T as the message key");
+ Check(box.TakeKey(KeyDown,T,0)&&box.Open(),"T did not open the message box it was chosen for");
+ key(ImGuiKey_Escape);
+ h.view.preferences.fightChat.key=Key::None;refused("Enter opened the message box with no message key");
+ Check(!box.TakeKey(KeyDown,T,0)&&!box.Open(),"A key opened the message box with no message key");
+ h.view.preferences.fightChat.key=Key::Enter;
+ hidden();Check(box.TakeKey(KeyDown,Enter,0)&&box.Open(),"The message box was not offered again in a fight");
+ // Another room while Ember is hidden over the fight: the draft written for the last one is not the new room's.
+ hidden(4);io.AddInputCharactersUTF8("for the old room");hidden(2);
+ sent=h.actions.size();
+ JoinChatRoom(h,22);hidden(2);
+ key(ImGuiKey_Enter);hidden(2);
+ Check(!box.Open()&&h.actions.size()==sent,"A draft written in one room was sent into the next");
+ h.view.session.room=netplay::RoomState::Idle;refused("Enter opened a message box with no room to write to");
 }
 void ChatJourneys(){
  using namespace sf4e;
  TranscriptLogic();
  FilterLogic();
+ FightChatFeedLogic();
+ FightChatBoxJourney();
  Harness h;h.Frame();
  auto& io=ImGui::GetIO();
  const auto key=[&](ImGuiKey k){h.Frame();io.AddKeyEvent(k,true);h.Frame();io.AddKeyEvent(k,false);h.Frame();};
@@ -398,7 +538,22 @@ void ChatJourneys(){
  Check(row("compose").value=="Edited later more","A late arrival took a draft the player had changed");
  // A room fence that opens and closes every frame (a room updating over a slow link) leaves the box, the screen and the keys alone.
  sequence=0;JoinChatRoom(h,30);h.view.session.coordinated=true;h.view.session.authorityWritable=true;
- h.Screen("room");h.Frame();h.Frame(MenuInput::Chat);
+ h.Screen("room");h.Frame();
+ // Quick lines from the pad or the keys: each asked slot goes as its line, one a second.
+ {
+  const std::size_t before=h.actions.size();
+  const auto send=[&](unsigned slots){h.shell.SendQuickLines(slots,h.view,[&](ShellAction a){h.actions.push_back(a);return h.accept;});};
+  const auto sentQuick=[&](QuickLine line){return Is<sf4e::commands::RoomAction>(h.actions.back(),[&](const sf4e::commands::RoomAction& sent){return sent.roomAction.quick==line;});};
+  send(0);
+  Check(h.actions.size()==before,"No quick line asked for sent one");
+  send((1u<<1)|(1u<<2));
+  Check(h.actions.size()==before+1&&sentQuick(QuickLine::OneMore)&&ChatSaid(h.actions.back(),"One more?"),"A quick line did not go as its id and its English text");
+  send(1u<<3);
+  Check(h.actions.size()==before+1,"A second quick line inside the second was sent");
+  h.Wait(1.5f);send(1u<<3);
+  Check(h.actions.size()==before+2&&sentQuick(QuickLine::Lag),"A quick line a second later was not sent");
+ }
+ h.Frame(MenuInput::Chat);
  const auto flip=[&]{h.view.session.authorityWritable=!h.view.session.authorityWritable;};
  // Send follows the draft alone, whatever the fence does.
  const auto flicker=[&](const std::string& text){
@@ -465,17 +620,19 @@ void ChatJourneys(){
  Check(row("compose").value.empty(),"The original's arrival did not take the draft while a retry waited");
  h.view.session.authorityWritable=true;h.Frame(0,4);
  Check(h.actions.size()==sent,"A held retry was sent after the original had arrived");
- // Hiding Ember does not cancel a held message: it goes out once, unedited, when the room is back and Ember is shown.
+ // Hiding Ember does not cancel a held message: it goes out once, unedited, when the room is back, from a hidden frame too
+ // (a fight's message box sends from one).
  h.view.session.authorityWritable=false;h.Frame(0,2);
  io.AddInputCharactersUTF8("Away A");h.Frame(0,2);
  key(ImGuiKey_Enter);h.Frame(0,2);
  io.AddInputCharactersUTF8(" B");h.Frame(0,2);
  Check(row("compose").value=="Away A B"&&!row("compose").enabled,"The away fixture did not hold A with B in the draft");
  sent=h.actions.size();
- hidden(3,1.f/60);h.view.session.authorityWritable=true;hidden(3,1.f/60);
- Check(h.actions.size()==sent,"A held message was sent from a frame that could not see the room");
+ hidden(3,1.f/60);
+ Check(h.actions.size()==sent,"A held message was sent into a fenced room while Ember was hidden");
+ h.view.session.authorityWritable=true;hidden(3,1.f/60);
+ Check(h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"Away A"),"A message held while Ember was hidden did not go out when the room was back, or the edited draft went instead");
  h.Frame(0,3);
- Check(h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"Away A"),"A message held while Ember was hidden was lost, or the edited draft went instead");
  h.Frame(0,5);Check(h.actions.size()==sent+1&&row("compose").value=="Away A B","A message held while Ember was hidden went out twice, or touched the draft");
  say(1,"Away A");h.Frame(0,2);
  // A submission the runtime refuses leaves the message held; it is tried again later and goes out once.

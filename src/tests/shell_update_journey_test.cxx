@@ -86,21 +86,43 @@ void UpdateLaunchJourneys() {
   Check(!h.shell.NoticeOpen() && Count(h, ServiceAction::SkipUpdate) == 2, "A saved skip came back");
   SetMenuStatusProbe({});
  }
- // Later is highlighted, so a press meant for the menu behind cannot close the game; it and Back send nothing
- // and the question is not asked again in the same run.
+ // Later is highlighted, so a press meant for the menu behind cannot close the game; it and Back tell the service
+ // the offer was put off, which rests the launch check, and the question is not asked again in the same run.
+ const auto later = [](const ShellAction& action) { return Is<commands::Service>(action, [](const commands::Service& s) {
+  return s.service == ServiceAction::UpdateLater && s.updateOffer == Offer; }); };
  {
   Harness h; Found(h); h.Screen("home"); h.Frame(0, 2);
   const auto before = h.actions.size();
   h.Press(MenuInput::Select);
-  Check(!h.shell.NoticeOpen() && h.actions.size() == before, "Later sent something");
+  Check(!h.shell.NoticeOpen() && h.actions.size() == before + 1 && later(h.actions.back()), "Later did not say the offer shown was put off");
   h.Frame(0, 120);
-  Check(!h.shell.NoticeOpen() && h.actions.size() == before, "Later was asked again in the same run");
+  Check(!h.shell.NoticeOpen() && h.actions.size() == before + 1, "Later was asked again in the same run");
  }
  {
   Harness back; Found(back); back.Screen("home"); back.Frame(0, 2);
   const auto backBefore = back.actions.size();
   back.Press(MenuInput::Back);
-  Check(!back.shell.NoticeOpen() && back.actions.size() == backBefore, "Back on the question sent something");
+  Check(!back.shell.NoticeOpen() && back.actions.size() == backBefore + 1 && later(back.actions.back()), "Back on the question was not a Later");
+ }
+ // A Later that cannot be queued is not an error, and the question is still settled for this run.
+ {
+  Harness h; Found(h); h.Screen("home"); h.Frame(0, 2);
+  bool failed = false;
+  SetMenuStatusProbe([&](const char* text, Tone) { failed = failed || text == std::string(loc::T("error.queue_failed")); });
+  h.accept = false; h.Press(MenuInput::Select); h.accept = true; h.Frame(0, 60);
+  Check(Count(h, ServiceAction::UpdateLater) == 1 && !h.shell.NoticeOpen() && !failed, "A Later that could not be queued was an error or asked again");
+  SetMenuStatusProbe({});
+ }
+ // Another notice takes the question's place before the player answers: closing that one is no answer.
+ // Nothing is sent, and the question comes back.
+ {
+  Harness h; Found(h); h.Screen("home"); h.Frame(0, 2);
+  Check(h.shell.NoticeOpen(), "Home did not ask about the update it was offered");
+  h.view.showGameSettingsCard = true; h.view.gameSettings.frameRate = "VARIABLE"; h.Frame(0, 2);
+  h.Press(MenuInput::Select); h.Frame(0, 3);
+  Check(Count(h, ServiceAction::UpdateLater) == 0 && h.shell.NoticeOpen(), "A question another notice replaced was taken as answered");
+  h.Press(MenuInput::Select);
+  Check(Count(h, ServiceAction::UpdateLater) == 1 && !h.shell.NoticeOpen(), "The question that came back could not be answered");
  }
  // An Update now whose Launcher would not start is said, once, where the player is.
  {
@@ -158,6 +180,18 @@ void UpdateLaunchJourneys() {
   Check(h.shell.NoticeOpen(), "The question did not follow the settings notice");
   h.Press(MenuInput::Left); h.Press(MenuInput::Select);
   Check(ServiceIs(h.actions.back(), ServiceAction::UpdateNow), "The answer after the settings notice was lost");
+ }
+ // The speech-crash notice (the runtime turned speech off): said once, and it
+ // waits for the launch-time settings notice instead of replacing it.
+ {
+  Harness h;
+  h.view.showGameSettingsCard = true; h.view.gameSettings.frameRate = "VARIABLE"; h.view.speechCrashedOff = true;
+  h.Screen("home"); h.Frame(0, 3);
+  Check(h.shell.NoticeOpen(), "The settings notice did not open");
+  h.Press(MenuInput::Select); h.Frame(0, 3);
+  Check(h.shell.NoticeOpen(), "The speech notice did not follow the settings notice");
+  h.Press(MenuInput::Select); h.Frame(0, 30);
+  Check(!h.shell.NoticeOpen(), "The speech notice came back after it was dismissed");
  }
  {
   Harness other; Found(other);

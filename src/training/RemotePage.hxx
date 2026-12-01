@@ -105,6 +105,9 @@ canvas{display:block;width:100%;background:#0e0e10;border-radius:5px}
 <div class="grid g3"><button class="act" id="kAdd">Add key</button><button class="act primary" id="kPlay"></button><button class="act" id="kClear">Clear keys</button></div>
 <button class="act primary" id="kRender"></button>
 <p class="note" id="kNote"></p><div class="keys" id="kList"></div></section>
+<section id="t-music" hidden><div class="card data" id="muNow"></div><div class="grid g3"><button class="act" id="muPrev">Previous</button><button class="act primary" id="muPause"></button><button class="act" id="muNext">Next</button></div>
+<label class="row2" style="align-items:center;gap:10px"><span style="flex:none">Music volume</span><input type="range" id="muVolume" min="0" max="9" step="1" style="flex:1" aria-describedby="muVolumeText"><span id="muVolumeText" style="flex:none;width:44px;text-align:right"></span></label>
+<p class="note" id="muHelp" hidden></p><p class="note" id="muNote"></p><h2 style="font-size:15px;margin:14px 0 6px">Music settings</h2><div class="grid" id="muChoices"></div><h3 style="font-size:14px;margin:12px 0 6px">My mix</h3><div id="muMix" style="display:flex;flex-direction:column;gap:6px"></div><h3 style="font-size:14px;margin:12px 0 6px">Library</h3><div id="muList" style="display:flex;flex-direction:column;gap:6px"></div></section>
 <section id="t-combos" hidden>
 <div class="row2"><button class="act rec" id="cRec" style="flex:none;width:96px"></button><input id="cName" maxlength="60" aria-label="Combo name"><button class="act primary" id="cSave" style="flex:none;width:84px"></button></div>
 <p class="note" id="cNote"></p><div id="cList" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -130,7 +133,7 @@ async function api(path,body){
  return r.json()}
 function needPin(text){if(es){es.close();es=null}$("login").hidden=false;$("main").hidden=true;$("tabs").hidden=true;
  $("conn").textContent=text||"PIN needed";$("conn").className="chip off"}
-const tabs=[["live","Live"],["dummy","Dummy"],["reply","Reply"],["hud","HUD"],["frames","Frames"],["tools","Tools"],["camera","Camera"]];
+const tabs=[["live","Live"],["dummy","Dummy"],["reply","Reply"],["hud","HUD"],["frames","Frames"],["tools","Tools"],["camera","Camera"],["music","Music"]];
 
 const RAD=Math.PI/180;
 const camSl=[["yaw","Orbit",-180,180,1,RAD,"°"],["pitch","Tilt",-80,80,1,RAD,"°"],["zoom","Zoom",0.2,4,0.05,1,"×"],["panX","Pan side",-6,6,0.1,1,""],["panY","Pan up",-6,6,0.1,1,""],["roll","Roll",-180,180,1,RAD,"°"],["fov","Lens",-30,45,1,RAD,"°"]];
@@ -213,9 +216,53 @@ function camBuild(){
  pad.ondblclick=()=>$("cReset").click()}
 let camBusy=false;
 async function camLoad(){const r=await api("/api/camera");if(r&&!camBusy&&!camTimer&&!mo.on){cam=r;camPaint()}else if(r){cam.frame=r.frame;cam.keys=r.keys;cam.dolly=r.dolly;cam.gliding=r.gliding;cam.views=r.views;cam.glideMs=r.glideMs;viewsPaint()}}
+)HTML"
+R"HTML(// The Music tab: the F12 panel's controls, then Music settings (the choices, My mix and the Library), on this PC only.
+let mu=null,muPoll=0;
+const MU=[["menuMusic","Menu music",["Game's menu track","Endless lobby music","My mix"],"menuWorks","At the main menu and in rooms, on this PC. A change starts at the main menu."],
+ ["matchMusic","Match music",["Stage theme","Your fighter's theme","Opponent's theme","My mix","Random"],"battleWorks","Plays in every battle on this PC: offline, online and when you watch. The other player hears their own choice, and the match itself never changes."],
+ ["rematchMusic","Rematch",["New track","Same track"],"battleWorks","The next battle with the same fighters on the same stage, on this PC."],
+ ["stageModMusic","Stage mods' music",["The mod's music","The game's track"],"battleWorks","A stage mod that brings its own music, on this PC."]];
+// A row's description stands under the focused or tapped row only, as the F12 panel's bottom line.
+let muHelpAt=null;
+function muHelpShow(el){if(el)muHelpAt=el.closest("[data-help]");const h=$("muHelp");
+ if(muHelpAt&&!muHelpAt.isConnected)muHelpAt=$("t-music").querySelector('[data-key="'+CSS.escape(muHelpAt.dataset.key||"")+'"]');
+ if(!muHelpAt||!muHelpAt.dataset.help){h.hidden=true;return}
+ h.textContent=muHelpAt.dataset.help;(muHelpAt.closest(".grid,.row2")||muHelpAt).after(h);h.hidden=false}
+function muName(id){const t=mu&&mu.tracks.find(t=>t.id==id);return t?t.name+(t.fighter?" theme":""):"The game's own music"}
+async function muLoad(){const r=await api("/api/music");if(r){mu=r;muPaint()}}
+async function muSend(body){const r=await api("/api/music",body);if(r&&!r.ok)$("muNote").textContent="The game did not take that.";muLoad()}
+function muPaint(){$("muNote").before($("muHelp"));const w=mu.place=="battle"?mu.battleWorks:mu.menuWorks,mix=mu.choices.musicMix;
+ $("muNow").textContent="Now playing: "+(mu.title||muName(mu.playing))+(mu.queued!==-1?" · Up next: "+muName(mu.queued):"");
+ {const v=$("muVolume");v.disabled=mu.volume<0;if(document.activeElement!==v&&mu.volume>=0)v.value=mu.volume;$("muVolumeText").textContent=mu.volume<0?"":muPercent(+v.value)}
+ $("muPause").textContent=mu.paused?"Resume":"Pause";for(const id of ["muPrev","muNext"])$(id).disabled=!w;$("muPause").disabled=!(w&&mu.pauseWorks);
+ $("muNote").textContent=!w?"This game version cannot change it.":"";
+ const step=mu.place=="battle"?(mu.live?"Changes this battle's music now.":"Chooses the next battle's track. This battle's music stays."):"Changes the menu music now. After the next match the Menu music choice picks again.";
+ for(const id of ["muPrev","muPause","muNext"])$(id).dataset.key=id;$("muVolume").closest("label").dataset.key="volume";
+ $("muPrev").dataset.help=$("muNext").dataset.help=step;$("muPause").dataset.help="Pauses the music where it is. A new round or a new screen can start it again.";
+ $("muVolume").closest("label").dataset.help="The game's own music volume, the same setting as its Options > Sound.";
+ const ch=$("muChoices");ch.innerHTML="";
+ for(const [key,label,names,works,help] of MU){const s=document.createElement("select");s.setAttribute("aria-label",label);s.disabled=!mu[works];s.dataset.help=help;s.dataset.key=key;
+  names.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=label+": "+n;s.append(o)});s.value=mu.choices[key];s.onchange=()=>muSend({change:key,value:+s.value});ch.append(s)}
+ // A track's row: tap to add it to My mix or take it out, and Play next. My mix lists its own, in its order; the Library every track.
+ const muRow=(list,id,where)=>{const on=mix.includes(id),row=document.createElement("div");row.className="row2";
+  const a=document.createElement("button");a.className="act"+(on?" primary":"");a.style="flex:1";a.textContent=(on&&where=="l"?"In My mix: ":"")+muName(id);a.setAttribute("aria-pressed",on);
+  a.dataset.key=where+":"+id;a.dataset.help=(typeof id=="string"?"From your music folder. ":"")+(where=="m"?"Tap to take it out of My mix.":"Tap to add it to My mix or take it out.");
+  a.onclick=()=>muSend({change:"musicMix",track:id});
+  const n=document.createElement("button");n.className="act";n.style="flex:none;width:96px";n.textContent="Play next";n.onclick=()=>muSend({ask:"playNext",track:id});
+  row.append(a,n);list.append(row)};
+ $("muMix").innerHTML="";$("muList").innerHTML="";
+ for(const id of mix)muRow($("muMix"),id,"m");
+ for(const t of mu.tracks)muRow($("muList"),t.id,"l");
+ muHelpShow()}
+for(const ev of ["focusin","pointerdown"])$("t-music").addEventListener(ev,e=>muHelpShow(e.target));
+// The game's own Options music volume: level 0 is silent, each level above it a tenth more.
+function muPercent(l){return (l<=0?0:(l+1)*10)+"%"}
+$("muVolume").oninput=()=>{$("muVolumeText").textContent=muPercent(+$("muVolume").value)};$("muVolume").onchange=()=>muSend({ask:"volume",level:+$("muVolume").value});
+$("muPrev").onclick=()=>muSend({ask:"previous"});$("muNext").onclick=()=>muSend({ask:"next"});$("muPause").onclick=()=>muSend({ask:mu&&mu.paused?"play":"pause"});
 const section={};
 function show(id){$("t-combos").hidden=$("t-text").hidden=true;for(const [t] of tabs)$("t-"+t).hidden=t!=id;
- for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.id==id);if(id=="frames")loadFrames();clearInterval(camPoll);if(id=="camera"){camLoad();camPoll=setInterval(camLoad,300)}draw()}
+ for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.id==id);if(id=="frames")loadFrames();clearInterval(camPoll);clearInterval(muPoll);if(id=="camera"){camLoad();camPoll=setInterval(camLoad,300)}if(id=="music"){muLoad();muPoll=setInterval(muLoad,1000)}draw()}
 async function set(id,value){vals[id]=value;paintValues();await api("/api/cmd",{set:id,value})}
 async function cmd(c,extra){await api("/api/cmd",Object.assign({cmd:c},extra||{}))}
 function actionButtons(el,list){el.innerHTML="";for(const [c,name,cls] of list){const b=document.createElement("button");b.className="act "+(cls||"");b.textContent=name;b.onclick=()=>cmd(c);el.append(b)}}

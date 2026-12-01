@@ -68,14 +68,17 @@ public:
     sf4e::ui::ApplicationShell& Shell() { return shell_; }
 
     // The shown shell, one frame. `developer` draws the developer page (empty
-    // in a player's build). Returns why the menu closes after this frame, or
-    // null while it stays open.
+    // in a player's build); fight chat is drawn over the fight at `seat`.
+    // Returns why the menu closes after this frame, or null while it stays open.
     const char* Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf4e::NetplayStatus& status,
         const sf4e::ui::ControllerNavigation& navigation, ShellGame& game,
-        const sf4e::ui::ApplicationShell::DrawSelection& developer);
+        const sf4e::ui::ApplicationShell::DrawSelection& developer, const sf4e::ui::FightChatSeat& seat);
     // Hidden, the shell still takes identity answers, ends a cancelled Discord
-    // sign-in on its service, keeps the room chat and follows the room.
-    void Background(const ShellGame::RuntimeSnapshot& snapshot, ShellGame& game);
+    // sign-in on its service, keeps the room chat, follows the room, saves a
+    // room's open settings, sends the quick lines asked for since the last
+    // frame (`quickLines`, FightChatInput::TakeQuickLines) and draws fight
+    // chat over the fight at `seat`.
+    void Background(const ShellGame::RuntimeSnapshot& snapshot, ShellGame& game, unsigned quickLines, const sf4e::ui::FightChatSeat& seat);
     // The events the game opens Ember's menu for by itself, once each
     // (ui::MenuSummons): calls open(name) for each new one. `menuAvailable`:
     // the menu could open now. Away from the main menu an event waits until
@@ -85,6 +88,16 @@ public:
 private:
     // Hands a menu command to the runtime, a Ready with the game's pick.
     static bool Submit(sf4e::RuntimeRequest request, ShellGame& game);
+    // What the shell reads on every frame, hidden or shown
+    // (ApplicationShell::Background): the session, the room, the identity, a
+    // watched or finished game, and the player's preferences with their save's
+    // state, which fight chat and the quick lines read over a fight. No `can...`
+    // gate is here: what those open is the shown menu's to do. The room is lent
+    // (copied once per change, not per match frame; the caller gives it back) and
+    // only its few notices (at most RoomNoticesKept) are copied. Idle times and
+    // start holds were stamped when the snapshot was sent; the shell counts them
+    // on from the stamp where it reads them, so the room is never patched.
+    void FillBackground(sf4e::ui::ShellView& view, const ShellGame::RuntimeSnapshot& snapshot);
     sf4e::ui::ApplicationShell shell_;
     // The room the drawn shell shows, kept across frames (Draw).
     sf4e::ui::RoomCarry roomCarry_;

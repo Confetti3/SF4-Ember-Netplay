@@ -218,6 +218,10 @@ struct SteamGame {
 
 // The mark a link wears on Home. The interface maps each to what draws it.
 enum class LinkMark { Discord, Coffee, Ember, Twitter };
+// Where a link is offered: every link is a Help & About row, and most are
+// icons in Home's header too. SF4 Ember's guides are a Help & About row
+// alone, beside the website's mark.
+enum class LinkPlaces { HomeAndAbout, AboutOnly };
 
 // One of a product's outbound links. `address` is what the browser opens as
 // https://<address> and what the rows name; `label` and `detail` are catalog
@@ -230,6 +234,7 @@ struct Link {
 	LinkMark mark;
 	const char* label;
 	const char* detail;
+	LinkPlaces places;
 };
 
 struct ProductIdentity {

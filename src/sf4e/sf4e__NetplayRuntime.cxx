@@ -1,7 +1,5 @@
 #include <atomic>
 #include "sf4e__NetplayRuntime.hxx"
-#include "../netplay/PlayerPreferencesJson.hxx"
-#include "../netplay/PlayerPreferencesRead.hxx"
 #include "../common/AreaZones.hxx"
 #include "../common/ButtonLayoutJson.hxx"
 #include "../netplay/ControllerMappings.hxx"
@@ -91,11 +89,10 @@ static void NoteNativeScreen() {
 	last = now;
 }
 
-void CloseRoom() {
-    const bool abandon=runtime->replacementPending || (runtime->room && runtime->room->Coordination().active &&
-        !runtime->room->Coordination().writable);
-	spdlog::info("Room: closing error='{}' match_error='{}' match_phase={} spectator={} ggpo={} abandon={} leave_acked={} "
-		"writable={} leader_local={}", runtime->error,
+void CloseRoom(commands::CloseCause cause) {
+    const bool abandon=runtime->replacementPending || (runtime->room && !runtime->room->Coordination().writable);
+	spdlog::info("Room: closing cause={} error='{}' match_error='{}' match_phase={} spectator={} ggpo={} abandon={} leave_acked={} "
+		"writable={} leader_local={}", commands::CloseCauseName(cause), runtime->error,
 		runtime->match ? runtime->match->Error() : std::string(), runtime->match ? static_cast<int>(runtime->match->GetPhase()) : -1,
 		LocalIsSpectator(), Game().battle.Live(), abandon, runtime->leave.leaveAcknowledged,
 		runtime->room && runtime->room->Coordination().writable, runtime->room && runtime->room->Coordination().leaderLocal);
@@ -125,6 +122,13 @@ void CloseRoom() {
 	if (runtime->room) runtime->room->Leave(abandon);
 }
 
+// The room is over for this player without a leave to wait for: the controller
+// leaves it and the runtime closes it, naming why.
+void LeaveRoomNow(commands::CloseCause cause) {
+	runtime->controller.Execute({netplay::CommandKind::LeaveRoom, runtime->controller.GetSnapshot().generation, {}});
+	CloseRoom(cause);
+}
+
 void Apply(netplay::EventKind kind, const std::string& error) {
 	netplay::Event event{kind, runtime->controller.GetSnapshot().generation, error};
 	const auto decision = runtime->controller.Apply(event);
@@ -132,15 +136,12 @@ void Apply(netplay::EventKind kind, const std::string& error) {
 		decision.effect == netplay::Effect::FinishDegradedMatch;
 	if (closesRoom) {
 		spdlog::warn("Room: event {} closes the room (effect {}): {}", static_cast<int>(kind), static_cast<int>(decision.effect), error);
-		CloseRoom();
+		CloseRoom(commands::CloseCause::SessionEffect);
 	}
 	else if (decision.accepted && kind == netplay::EventKind::ControlLost &&
 		runtime->controller.GetSnapshot().room == netplay::RoomState::Lost) {
 		ObserveControlPlane(ControlPlaneCause::Coordination, false, error.c_str());
-		if (!RuntimeSession::netplay) {
-			runtime->controller.Execute({netplay::CommandKind::LeaveRoom, runtime->controller.GetSnapshot().generation, {}});
-			CloseRoom();
-		}
+		if (!RuntimeSession::netplay) LeaveRoomNow(commands::CloseCause::ClientRetired);
 	}
 }
 
@@ -166,14 +167,11 @@ bool CanBeginReplacement() {
 namespace {
 bool Joined() {
 	if (!runtime->attached || !RuntimeSession::netplay) return false;
-	const auto& client = RuntimeSession::netplay->client;
-	if (client.GetRoomSnapshot().roomEpoch) {
-		const auto& room = client.GetRoomSnapshot();
-		return !room.closed && room.localMember && std::any_of(room.members.begin(), room.members.end(),
-			[&](const room::Member& member) { return member.id == room.localMember; });
-	}
-	return std::any_of(client._lobbyData.members.begin(), client._lobbyData.members.end(),
-		[&](const SessionProtocol::MemberData& member) { return member.connId == client._cid; });
+	// The room snapshot arrives before any table projection, so until it does
+	// this PC is not in the room.
+	const auto& room = RuntimeSession::netplay->client.GetRoomSnapshot();
+	return room.roomEpoch && !room.closed && room.localMember && std::any_of(room.members.begin(), room.members.end(),
+		[&](const room::Member& member) { return member.id == room.localMember; });
 }
 
 void AttachRoom() {
@@ -181,23 +179,19 @@ void AttachRoom() {
     if (!runtime->input.Ready()) return;
     const auto& device = runtime->input.Selected();
     const auto deviceIndex = static_cast<uint8_t>(device.index), deviceType = static_cast<uint8_t>(device.type);
-	if (runtime->controller.GetSnapshot().isHost || runtime->room->Coordination().active) {
-		const auto id = runtime->room->RoomId();
-		const std::string identity = "iroh:" + HexLower(id);
-		RuntimeSession::server.reset(new SessionServer(identity, Game().state.BuildId(),
-			runtime->preferences.lobby.editionSelect, runtime->preferences.lobby.roundCount,
-			{0, static_cast<short>(runtime->preferences.lobby.roundTime)}, runtime->room->Server()));
-		const auto room = runtime->room;
-		RuntimeSession::server->EnableMatchAuthorization(id, [room](session::Connection connection) {
-			return connection == 1 ? room->LocalIdentity() : room->PeerIdentity(connection);
-		}, [room](session::Connection connection) { return room->PeerIncarnation(connection); });
-		auto rules = runtime->preferences.tableRules;
-		RuntimeSession::server->EnableCustomRooms(runtime->preferences.roomName,
-			static_cast<std::uint8_t>(runtime->preferences.roomCapacity), runtime->room->Epoch(), rules, runtime->charter);
-        const auto& authority=runtime->room->Coordination();
-        if(authority.active) RuntimeSession::server->SetAuthority(authority.term,authority.revision,
-            authority.writable && authority.leaderLocal && authority.rebound);
-	}
+	const auto id = runtime->room->RoomId();
+	const std::string identity = "iroh:" + HexLower(id);
+	RuntimeSession::server.reset(new SessionServer(identity, Game().state.BuildId(), runtime->room->Server()));
+	const auto room = runtime->room;
+	RuntimeSession::server->EnableMatchAuthorization(id, [room](session::Connection connection) {
+		return connection == 1 ? room->LocalIdentity() : room->PeerIdentity(connection);
+	}, [room](session::Connection connection) { return room->PeerIncarnation(connection); });
+	auto rules = runtime->preferences.tableRules;
+	RuntimeSession::server->EnableCustomRooms(runtime->preferences.roomName,
+		static_cast<std::uint8_t>(runtime->preferences.roomCapacity), runtime->room->Epoch(), rules, runtime->charter);
+    const auto& authority=runtime->room->Coordination();
+    RuntimeSession::server->SetAuthority(authority.term,authority.revision,
+        authority.writable && authority.leaderLocal && authority.rebound);
     Game().input.ReleaseFromSide(0); // Preserve native menu -> match ownership handoff.
 	RuntimeSession::Start(runtime->room->Client(), config.ggpoPort, runtime->displayName,
 		deviceType, deviceIndex, static_cast<uint8_t>(runtime->preferences.inputDelay));
@@ -211,6 +205,7 @@ void AttachRoom() {
 	RuntimeSession::netplay->client.SetProfileNat(runtime->room->Network().nat);
 	RuntimeSession::netplay->client.SetProfileSteam(SharedSteamId(runtime->preferences.shareSteamProfile, [] { return Game().services.LocalSteamId(); }));
 	RuntimeSession::netplay->client.SetProfileCountry(ShownCountry(runtime->preferences.country, runtime->automaticCountry));
+	RuntimeSession::netplay->client.SetProfileArea(ShownArea(runtime->preferences.area, runtime->automaticArea));
 	RuntimeSession::netplay->client.SetProfileObserver(runtime->join==JoinKind::Observer);
 	// What this copy cannot load travels with it, so its table never starts a
 	// game on such a stage (StageNotShared). SF4 sends none.
@@ -229,81 +224,6 @@ void ConfigureHelper(const platform::HelperBootstrap& bootstrap, uint32_t startu
 }
 
 void ConfigureDiscord(const platform::HelperBootstrap& bootstrap) { pendingDiscord=bootstrap; }
-
-// What the saved settings read (or did not) mean for the preferences, once.
-// `atStart`: the preferences hold their defaults; else they hold what the
-// player has changed since, which wins over what is read late. Until a read has
-// succeeded every setting is held, so only a change the player makes is saved
-// (PlayerPreferences::guard); a read that never does freezes the saving, and the
-// player is told once.
-static void TakeSavedSettings(bool atStart) {
-	auto& read = *runtime->savedSettings;
-	auto& preferences = runtime->EditPreferences();
-	using State = netplay::SavedRead::State;
-	const auto applyEffects = [&] {
-		Game().services.UseLobbyMusic(preferences.endlessLobbyMusic);
-		Game().themes.TurnOff(preferences.gameThemes);
-		Game().themes.Use(preferences.gameThemes);
-	};
-	if (read.state() == State::Pending) {
-		spdlog::warn("Settings: the saved settings could not be read ({}){}; trying again, and saving nothing meanwhile", read.error(),
-			read.lockHolder().empty() ? std::string() : " while " + read.lockHolder() + " holds them");
-		// The room defaults start from the lobby, as a read of settings with none does.
-		netplay::ReadRoomPreferences(nlohmann::json::object(), preferences);
-		preferences.guard = netplay::GuardEverything(netplay::PlayerPreferencesValues(preferences));
-		applyEffects();
-		return;
-	}
-	if (read.state() == State::Read && read.failedTries() > 0)
-		spdlog::warn("Settings: read at try {}, after: {}", read.failedTries() + 1, read.error());
-	switch (read.state()) {
-	case State::Read: {
-		const auto report = netplay::ApplySavedSettings(atStart ? read.saved() : netplay::SavedUnderChanges(read.saved(), preferences), preferences);
-		if (report.recordInvalid) runtime->error = loc::T("runtime.record_invalid");
-		if (report.fieldsFailed) {
-			spdlog::warn("Settings: a saved setting could not be read; it keeps its default and the file keeps its value");
-			runtime->error = loc::T("runtime.interface_preferences_failed");
-		}
-		if (report.roomDefaultsInvalid) runtime->error = loc::T("runtime.room_defaults_invalid");
-		if (atStart) {
-			// ponytail: no input delay saved means Ember never saved here, a fresh install: welcome the player once.
-			if (!read.saved().contains("inputDelay")) preferences.welcomed = false;
-		}
-		// Sharing covers games saved since it came on: on with no cutoff (the
-		// default-on first run, or older settings) starts it now, saved here
-		// since the preferences writer starts later, so no older game is sent.
-		const auto loaded = preferences.shareReplaysSince;
-		preferences.shareReplaysSince = netplay::ShareReplaysSince(preferences.shareReplays, loaded, static_cast<std::uint64_t>(_time64(nullptr)));
-		std::string settingsError;
-		if (preferences.shareReplaysSince != loaded &&
-			!netplay::SettingsStore(netplay::SettingsStore::DefaultDirectory()).SaveLauncher({{"shareReplaysSince", preferences.shareReplaysSince}}, settingsError))
-			spdlog::warn("Replays: when sharing came on could not be saved: {}", settingsError);
-		break;
-	}
-	case State::Damaged: {
-		// A fresh file stands where the damaged one was; the player starts from the defaults.
-		const auto kept = platform::WideToUtf8(read.keptAside());
-		spdlog::warn("Settings: the settings file was not valid ({}); kept as {} and a new one started", read.error(), kept);
-		if (atStart) {
-			netplay::ReadRoomPreferences(nlohmann::json::object(), preferences);
-			preferences.welcomed = false;
-		}
-		preferences.guard = {};
-		runtime->error = loc::Tf("runtime.settings_damaged", kept);
-		break;
-	}
-	case State::GaveUp:
-		spdlog::error("Settings: the saved settings could not be read after {} tries ({}){}; nothing is saved this run", read.failedTries(), read.error(),
-			read.lockHolder().empty() ? std::string() : " while " + read.lockHolder() + " holds them");
-		// Given up at start (a file of a version this build does not take): the defaults stand, held.
-		if (atStart) netplay::ReadRoomPreferences(nlohmann::json::object(), preferences);
-		preferences.guard.frozen = true;
-		runtime->error = loc::T("runtime.settings_unreadable");
-		break;
-	case State::Pending: break;
-	}
-	applyEffects();
-}
 
 void StartHelper() {
 	if (runtime) return;
@@ -332,16 +252,7 @@ void StartHelper() {
 	if (runtime->displayName.empty()) runtime->displayName = "Player";
 	auto& preferences = runtime->EditPreferences();
 	preferences.displayName = runtime->displayName;
-	// The lobby the launcher's config carries, before the saved settings are read:
-	// reading them (ApplySavedSettings) takes the room defaults from it.
-	preferences.lobby.editionSelect = GetConfig().editionSelect != 0;
-	preferences.lobby.roundCount = GetConfig().roundCount;
-	preferences.lobby.roundTime = GetConfig().roundTimeIntegral;
-	if (!preferences.lobby.Valid()) preferences.lobby = {};
-	// Read once here; one that failed is tried again from the tick, and until a read
-	// has succeeded no save writes any setting the player has not changed.
-	runtime->savedSettings.reset(new netplay::SavedRead(netplay::SettingsStore(netplay::SettingsStore::DefaultDirectory()), netplay::SavedRead::Clock::now()));
-	TakeSavedSettings(true);
+	internal::ReadSavedSettings();
     runtime->offlineRequested = EnvFlag("SF4E_START_OFFLINE");
     runtime->hostPublicRoom = EnvFlag("SF4E_HOST_PUBLIC_ROOM");
     {
@@ -440,7 +351,10 @@ void RestorePendingImports() {
 	if (file.empty()) return;
 	if (const auto taken = replay_import::Restore(file, ReplayImports())) spdlog::info("Replays: {} files kept from the last run wait to import", taken);
 }
-void ApplyGameDisplay() { runtime->services.Picker().SetDisplay(gameWindow, gameExclusiveFullScreen); } }
+void ApplyGameDisplay() {
+    runtime->services.Picker().SetDisplay(gameWindow, gameExclusiveFullScreen);
+    runtime->services.FolderPicker().SetDisplay(gameWindow, gameExclusiveFullScreen);
+} }
 void NotifyRuntimeEventSystemReady() { if (runtime) runtime->eventSystemReady = true; }
 
 void StopHelper() {
@@ -454,7 +368,7 @@ void StopHelper() {
         runtime->discordClient->Stop();
     }
 	bridge::CloseCommands();
-	CloseRoom();
+	CloseRoom(commands::CloseCause::Shutdown);
 	if (runtime->room && runtime->helper) {
 		// Closing the game must mean the same thing to the room as Leave room.
 		// Shutdown cancels an in-flight graceful leave in the helper, so give the
@@ -521,6 +435,11 @@ Footprint FootprintOf(const commands::Pad& command) {
 }
 Footprint FootprintOf(const commands::RoomSettings& command) { return PreferencesFootprint(command.preferences); }
 Footprint FootprintOf(const commands::SavePreferences& command) { return PreferencesFootprint(command.preferences); }
+Footprint FootprintOf(const commands::Music& command) {
+	const music::TrackId* track = music::TrackOf(command.music);
+	const std::size_t own = track ? track->own.size() : 0;
+	return own > 4096 ? std::nullopt : Footprint(own);
+}
 Footprint FootprintOf(const commands::Service& command) {
 	if (command.servicePath.size() > 4096 || (command.service == platform::ServiceAction::OpenSteamProfile && !command.steamProfile.Present()) ||
 		(command.service == platform::ServiceAction::OpenLink && !command.link) ||
@@ -557,7 +476,6 @@ bool HasRuntimeRoomLink() { return RuntimeSession::netplay != nullptr; }
 void NotifyRuntimeBattleLoaded() { if (RuntimeSession::netplay) RuntimeSession::netplay->client.Battle_Loaded(); }
 bool IsRuntimeBattleWatched() { return RuntimeSession::netplay && RuntimeSession::netplay->spectating; }
 bool IsRuntimePublicJoin() { return runtime && runtime->join == JoinKind::Public; }
-bool IsRuntimeRecoveryEnabled() { return runtime && runtime->room && runtime->room->Coordination().active; }
 
 // TickRuntime runs these phases in order on the game thread. Each one reads and
 // writes `runtime`; the order is part of the behaviour.
@@ -566,7 +484,8 @@ static void ObserveCoordination() {
     if (runtime->room) {
         runtime->room->Poll();
         const auto authority=runtime->room->Coordination();
-        if (authority.active) {
+        // Nothing to observe until the first room has opened on this helper.
+        if (runtime->room->Epoch()) {
             const bool changed=runtime->observedAuthorityTerm && runtime->observedAuthorityTerm!=authority.term;
             runtime->observedAuthorityTerm=authority.term;
             if((changed || !authority.writable) && runtime->match) {
@@ -614,10 +533,9 @@ static void ObserveCoordination() {
 }
 
 // The room is over for this player: say so, leave, and tear the session down.
-static void EndClosedRoom(const netplay::Snapshot& state, const char* text) {
+static void EndClosedRoom(const char* text, commands::CloseCause cause) {
 	if (!EndWatchedRoom(netplay::tournament::WatchRoomEnd::Closed)) runtime->error=loc::T(text);
-	runtime->controller.Execute({netplay::CommandKind::LeaveRoom,state.generation,{}});
-	CloseRoom();
+	LeaveRoomNow(cause);
 }
 
 static void SettleRoomState(bool helperReady) {
@@ -635,7 +553,7 @@ static void SettleRoomState(bool helperReady) {
         if(leaveTimedOut && !runtime->leave.leaveAcknowledged && snapshot.localMember)
             spdlog::warn("Room: leave not confirmed after {} ms; leaving locally", session::IrohRoom::LeaveTimeoutMs);
         if(runtime->leave.leaveAcknowledged || !snapshot.localMember || !runtime->room->Coordination().writable ||
-            leaveTimedOut) CloseRoom();
+            leaveTimedOut) CloseRoom(commands::CloseCause::LeaveSettled);
         else if(GetTickCount64()>=runtime->leave.leaveRetryAt) {
             room::Action leave; leave.kind=room::ActionKind::Leave;
             leave.roomEpoch=snapshot.roomEpoch; leave.revision=snapshot.revision;
@@ -645,7 +563,7 @@ static void SettleRoomState(bool helperReady) {
     }
     if(runtime->replacementPending && runtime->attached &&
 		(!runtime->match ? !Game().battle.Live() :
-			runtime->match->CanReplace(Game().battle.Live()))) CloseRoom();
+			runtime->match->CanReplace(Game().battle.Live()))) CloseRoom(commands::CloseCause::Replacement);
 	if (helperFailed && !runtime->helperLossReported) {
 		runtime->helperLossReported = true;
 		Apply(netplay::EventKind::HelperLost, loc::T("runtime.networking_unavailable"));
@@ -674,19 +592,18 @@ static void SettleRoomState(bool helperReady) {
 		// The helper gave up on a server-owned room's host (room_closed after its
 		// grace): nothing replaces that host, so the room is over for this player.
 		// The helper cannot tell a closed room from a host it lost, so the words say both.
-		if (runtime->room->ServerOwned() && runtime->room->GetState() == session::IrohRoom::State::Idle) EndClosedRoom(state, "runtime.room_unreachable");
+		if (runtime->room->ServerOwned() && runtime->room->GetState() == session::IrohRoom::State::Idle) EndClosedRoom("runtime.room_unreachable", commands::CloseCause::RoomUnreachable);
 		else Apply(netplay::EventKind::ControlLost, loc::T("runtime.room_connection_lost"));
 	}
 	state = runtime->controller.GetSnapshot();
 	if (state.room == netplay::RoomState::Joined && runtime->attached && RuntimeSession::netplay &&
-		RuntimeSession::netplay->client.GetRoomSnapshot().closed) EndClosedRoom(state, "runtime.room_closed");
+		RuntimeSession::netplay->client.GetRoomSnapshot().closed) EndClosedRoom("runtime.room_closed", commands::CloseCause::RoomClosed);
 	state = runtime->controller.GetSnapshot();
 	if (state.room == netplay::RoomState::Joined && runtime->attached && RuntimeSession::netplay &&
 		RuntimeSession::netplay->client.GetRoomSnapshot().roomEpoch &&
 		!RuntimeSession::netplay->client.GetRoomSnapshot().localMember) {
         if (!EndWatchedRoom(netplay::tournament::WatchRoomEnd::Removed)) runtime->error=loc::T("runtime.removed_from_room");
-        runtime->controller.Execute({netplay::CommandKind::LeaveRoom,state.generation,{}});
-        CloseRoom();
+        LeaveRoomNow(commands::CloseCause::Removed);
     }
 	state = runtime->controller.GetSnapshot();
 	if (state.room == netplay::RoomState::Closing && (helperFailed || !runtime->room ||
@@ -906,7 +823,7 @@ static void SettleTurnedOffThemes() {
 }
 void TickRuntime() {
 	if (!runtime) return;
-	if (runtime->savedSettings && runtime->savedSettings->Poll(netplay::SavedRead::Clock::now())) TakeSavedSettings(false);
+	internal::PollSavedSettings();
 	{
 		const auto now = GetTickCount64();
 		// A language chosen since the networking error was raised rewords it.
@@ -925,18 +842,14 @@ void TickRuntime() {
 	SettleTurnedOffThemes();
 	// Legacy error/teardown hooks can retire the client between owner ticks.
 	// Dispose its coordinator before dereferencing that client again.
-	if (runtime->attached && !RuntimeSession::netplay) {
-		runtime->controller.Execute({netplay::CommandKind::LeaveRoom, runtime->controller.GetSnapshot().generation, {}});
-		CloseRoom();
-	}
+	if (runtime->attached && !RuntimeSession::netplay) LeaveRoomNow(commands::CloseCause::HookRetired);
 	// A failed router cannot deliver result, game_end, or Leave acknowledgments.
 	// Do not retry match teardown against it forever. Native ownership fences
 	// retirement; the helper's room_closed event still fences a subsequent room.
 	if (runtime->attached && runtime->room &&
 		runtime->room->CloseFailedRoom(Game().battle.Live())) {
 		runtime->error = ui::DescribeRoomConnectionFailure(runtime->room->ServerOwned());
-		runtime->controller.Execute({netplay::CommandKind::LeaveRoom, runtime->controller.GetSnapshot().generation, {}});
-		CloseRoom();
+		LeaveRoomNow(commands::CloseCause::RouterFailed);
 	}
 	if (runtime->services.Snapshot().closeGame && !runtime->updateClosing) {
 		runtime->updateClosing = true;
@@ -971,6 +884,7 @@ void TickRuntime() {
 	CallOutOpponentReady();
 	TickRandomFighter();
 	NoteNativeScreen();
+	TickMusic();
 	SayTraining();
 	SayTyping();
 	SayPostMatch();

@@ -76,7 +76,7 @@ bool MaySave(const ShellView& v,const netplay::PlayerPreferences& edited) {
 // locked. A private room's names only what sets it apart (Arcade or King of the
 // hill, a Practice room): who may join is the header's access chip alone
 // (room_invite::AccessKey), so the two never disagree. Either says when it is
-// for wired players only; a plain private room's line is empty.
+// for wired players only and what its Max ping is; a plain private room's line is empty.
 std::string RoomStatusText(const room::Snapshot& room) {
     std::string text;
     const auto add=[&](const std::string& part){text+=(text.empty()?"":" \xC2\xB7 ")+part;};
@@ -84,6 +84,7 @@ std::string RoomStatusText(const room::Snapshot& room) {
     else if(room.type!=room::RoomType::Classic)add(RoomTypeName(room.type));
     if(room.practice&&!room.serverOwned)add(loc::T("room.practice"));
     if(room.wiredOnly)add(loc::T("room.wired_only"));
+    if(room.maxPingMs)add(loc::Tf("room.max_ping.rule",room.maxPingMs));
     return text;
 }
 }
@@ -116,16 +117,20 @@ bool ApplicationShell::SendReady(const ShellView& view, bool rematch, const Subm
     commands::Ready ready; ready.generation = view.session.generation; ready.rematch = rematch;
     return Send(std::move(ready), submit);
 }
-bool ApplicationShell::SendJoin(const ShellView& view, const Submit& submit) {
-    commands::JoinRoom join; join.generation = view.session.generation; join.invitation = pasted_link::Tidied(invitation_);
+bool ApplicationShell::SendJoin(const ShellView& view, const std::string& text, const Submit& submit) {
+    commands::JoinRoom join; join.generation = view.session.generation; join.invitation = pasted_link::Tidied(text);
     // A room opened here is not the public one the panel joined.
     publicRooms_.ForgetCurrent();
-    if (!Send(std::move(join), submit)) return false;
+    return Send(std::move(join), submit);
+}
+// Joins what the Join Room screen's text box holds, and empties the box once sent.
+bool ApplicationShell::SendJoin(const ShellView& view, const Submit& submit) {
+    if (!SendJoin(view, std::string(invitation_), submit)) return false;
     std::fill(std::begin(invitation_), std::end(invitation_), '\0');
     return true;
 }
 bool ApplicationShell::SendLeave(const ShellView& view, const Submit& submit) {
-    if (!Send(commands::LeaveRoom{view.session.generation}, submit)) return false;
+    if (!Send(commands::LeaveRoom{view.session.generation, commands::CloseCause::Menu}, submit)) return false;
     std::fill(std::begin(invitation_), std::end(invitation_), '\0');
     return true;
 }
@@ -173,30 +178,39 @@ bool ApplicationShell::UpdateRoomFeedback(const ShellView& v) {
   v.session.recovery==Recovery::None&&!v.room.closed;
  if(!healthyRoom){roomUpdateUntil_=0;roomUpdateStarted_=-1;roomDetails_.clear();}
  else if(RoomCheckpointPending(v)) {
-  if(roomUpdateStarted_<0)roomUpdateStarted_=ImGui::GetTime();
-  if(ImGui::GetTime()-roomUpdateStarted_>=.25||ImGui::GetTime()<roomUpdateUntil_)
-   roomUpdateUntil_=ImGui::GetTime()+.5;
+  if(roomUpdateStarted_<0)roomUpdateStarted_=clock_.Now();
+  if(clock_.Now()-roomUpdateStarted_>=.25||clock_.Now()<roomUpdateUntil_)
+   roomUpdateUntil_=clock_.Now()+.5;
  }else roomUpdateStarted_=-1;
- roomUpdateVisible_=healthyRoom&&ImGui::GetTime()<roomUpdateUntil_;
+ roomUpdateVisible_=healthyRoom&&clock_.Now()<roomUpdateUntil_;
  return healthyRoom;
 }
+// The shell's own save failures (not queued, not confirmed, invalid); a store error keeps its own reason.
+void ApplicationShell::FailSave() { saveFailed_=true;error_=loc::T("error.settings_not_saved"); }
 void ApplicationShell::UpdatePreferenceSave(const ShellView& v,const Submit& submit) {
  using namespace netplay; auto& nav=menu_.navigation;
  if(saveQueued_&&!v.settingsPending){
   if(SamePreferences(v.preferences,savingPreferences_)&&v.settingsError.empty()){
    saveQueued_=false;retrySave_=false;preferencesDirty_=!SamePreferences(preferences_,savingPreferences_);
    if(profileSavePending_&&!preferencesDirty_){
-    profileSavePending_=false;error_.clear();ShowNotice(loc::Tf("notice.profile_saved",ember::Catalog().fighterName(v.preferences.mainFighter)),Tone::Success,ImGui::GetTime()+3);
+    profileSavePending_=false;error_.clear();ShowNotice(loc::Tf("notice.profile_saved",ember::Catalog().fighterName(v.preferences.mainFighter)),Tone::Success,clock_.Now()+3);
     if(nav.Screen()=="main-character")nav.Return();
    }
-  }else if(ImGui::GetTime()>saveAt_+2){saveQueued_=false;saveFailed_=true;retrySave_=false;error_=loc::T("error.settings_not_saved");}
+  }else if(clock_.Now()>saveAt_+2){saveQueued_=false;retrySave_=false;FailSave();}
  }
  if(!preferencesDirty_&&!saveQueued_&&!saveFailed_&&!v.settingsPending)preferences_=v.preferences;
  SyncLayoutPaths(v);
  if(!v.settingsError.empty()&&!retrySave_&&!saveQueued_)saveFailed_=true;
- if(preferencesDirty_&&!saveQueued_&&!saveFailed_&&!v.settingsPending&&MaySave(v,preferences_)&&preferences_.Valid()&&ImGui::GetTime()>=saveAt_){
-  DropStaleAwards(v);
-  if(SavePreferences(v,submit)){saveQueued_=true;savingPreferences_=preferences_;saveAt_=ImGui::GetTime();}else saveFailed_=true;
+ if(preferencesDirty_&&!saveQueued_&&!saveFailed_&&!v.settingsPending&&MaySave(v,preferences_)){
+  // Invalid preferences are never sent; this ends Saving... in Save failed.
+  if(const auto invalid=preferences_.InvalidPart();!invalid.empty()){
+   FailSave();
+   // The shell's only channel to the log is LayoutLog, so the line reads "Input: settings not saved: ...".
+   LayoutLog(v,submit,"settings not saved: invalid "+invalid);
+  }else if(clock_.Now()>=saveAt_){
+   DropStaleAwards(v);
+   if(SavePreferences(v,submit)){saveQueued_=true;savingPreferences_=preferences_;saveAt_=clock_.Now();}else FailSave();
+  }
  }
 }
 std::vector<MenuEntry> ApplicationShell::BuildRows(const ShellView& v,const std::string& screen,bool idle,bool opening,const DrawSelection& selection,const DrawSelection& developer,std::string& title) {
@@ -249,7 +263,7 @@ std::vector<MenuEntry> ApplicationShell::BuildRows(const ShellView& v,const std:
   // Ember's links are rows too, drawn as icons over the card (GameMenu::headerLinks), so they are here only where the
   // card is shown: a row that is not drawn is not there for the pad to reach.
   const float window=ImGui::GetWindowSize().x,scale=Scale();
-  if(v2::SideBySide(window,v2::SideMargin(window,scale),scale))for(const auto& link:platform::Links())rows.push_back(LinkRow(link,v.services));
+  if(v2::SideBySide(window,v2::SideMargin(window,scale),scale))for(const auto& link:platform::Links())if(link.places==platform::LinkPlaces::HomeAndAbout)rows.push_back(LinkRow(link,v.services));
  }else if(screen=="training"){
   rows=TrainingSelectRows(v,title);
  }else if(screen=="discord-invitation"){
@@ -334,11 +348,11 @@ std::pair<std::string,Tone> ApplicationShell::UpdateStatus(const ShellView& v,co
   if(v.tournament.waitingForPermit){status=loc::T("tournament.state.waiting_permit");statusTone=Tone::Pending;}
   else if(v.tournament.waitingForOpponent){status=loc::T("tournament.state.waiting_opponent");statusTone=Tone::Pending;}
  }
- if(ImGui::GetTime()>=noticeUntil_)notice_.clear();
- if(error_!=lastError_){lastError_=error_;errorSince_=ImGui::GetTime();errorScreen_=screen;}
+ if(clock_.Now()>=noticeUntil_)notice_.clear();
+ if(error_!=lastError_){lastError_=error_;errorSince_=clock_.Now();errorScreen_=screen;}
  // A refusal belongs to the screen it was raised on and to the condition it
  // named; otherwise it lapses on its own.
- if(!error_.empty()&&(screen!=errorScreen_||ImGui::GetTime()-errorSince_>=ErrorSeconds||
+ if(!error_.empty()&&(screen!=errorScreen_||clock_.Now()-errorSince_>=ErrorSeconds||
    (errorBlocked_&&error_==errorBlockedText_&&!errorBlocked_(v)))){error_.clear();lastError_.clear();}
  // A notice outranks routine save feedback: "Invitation copied." must not
  // vanish because a preference write happens to be in flight. Save failures
@@ -390,7 +404,7 @@ void ApplicationShell::PublishPlayerCard(const ShellView& v) {
  // What the player picked on the awards wall, while it is earned.
  if(const auto a=WornAward(v,preferences_.wornTitle)){tag.title=AwardTitle(a);tag.tier=v2::FrameTier(a.Current().tier);}
  if(const auto a=WornAward(v,preferences_.wornIcon)){tag.icon=a.family->icon;tag.iconTier=v2::FrameTier(a.Current().tier);}
- if(standing.loaded&&standing.value.kind==netplay::rankings::Standing::Kind::Ranked&&standing.value.classesShown)tag.marks.badge=standing.value.badge;
+ if(standing.loaded)tag.marks.badge=standing.value.ShownBadge();
  if(card.country.Present())tag.about=CountryName(card.country);
  if(tag.marks.badge.HasClass())tag.about+=(tag.about.empty()?"":" \xC2\xB7 ")+loc::Tf("class.tip",ClassName(tag.marks.badge.band));
  if(hasMain)tag.facts.push_back({loc::T("profile.main_badge"),ember::Catalog().fighterName(preferences_.mainFighter)});
@@ -430,8 +444,8 @@ void ApplicationShell::HandleActivate(const MenuAction& a,const ShellView& v,con
  // A letter on the board goes to its first country, whose code it carries.
  else if(screen==CountryPicker::Screen&&a.id.compare(0,7,"letter-")==0)nav.Prefer("country-"+a.id.substr(7));
  // A choice is saved like any setting, and the picker closes on it.
- else if(const auto choice=screen==CountryPicker::Screen?countryPicker_.Choose(a.id):std::nullopt){if(v.canEditPreferences){preferences_.country=*choice;preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;error_.clear();nav.Return();}}
- else if(const auto main=RowKey<int>(a.id,"main-");main&&v.canEditPreferences){preferences_.mainFighter=*main;preferencesDirty_=true;profileSavePending_=true;error_.clear();saveAt_=ImGui::GetTime()+.45;}
+ else if(const auto choice=screen==CountryPicker::Screen?countryPicker_.Choose(a.id):std::nullopt){if(v.canEditPreferences){preferences_.country=*choice;preferencesDirty_=true;saveAt_=clock_.Now()+.45;error_.clear();nav.Return();}}
+ else if(const auto main=RowKey<int>(a.id,"main-");main&&v.canEditPreferences){preferences_.mainFighter=*main;preferencesDirty_=true;profileSavePending_=true;error_.clear();saveAt_=clock_.Now()+.45;}
  else if(screen=="training"&&a.id.compare(0,9,"training-")==0)TrainingSelectActivate(a,v,submit);
  else if(a.id=="selection"){selectionFresh_=true;selectionOpenOn_=screen.compare(0,4,"room")==0?RoomSelectionStart(v.room):SelectionStart::Board;nav.Push(a.id);}
  else if(a.id=="news")nav.Push(notices_.Waiting()?"notifications":"news");
@@ -472,7 +486,7 @@ void ApplicationShell::HandleActivate(const MenuAction& a,const ShellView& v,con
  else if(a.id=="arrange-reset"){const netplay::PlayerPreferences fresh;preferences_.roomColumn=fresh.roomColumn;preferences_.roomSplit=fresh.roomSplit;
   preferences_.roomShowMembers=fresh.roomShowMembers;preferences_.roomShowChat=fresh.roomShowChat;preferences_.roomTableGrid=fresh.roomTableGrid;
   preferences_.roomCharacterPictures=fresh.roomCharacterPictures;preferences_.pictureMode=fresh.pictureMode;preferences_.pictureSpot=fresh.pictureSpot;
-  preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;}
+  preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
  else if(a.id=="ready-test"){
   // The volume on screen, which may not be saved yet.
   if(!submit(commands::PreviewSound{v.session.generation,preferences_.readySoundVolume}))error_=loc::T("error.queue_failed");
@@ -504,7 +518,7 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
  const ScreenPanel* owner=ScreenOf(screen);
  // The room's screens first, then the panel that owns the screen; what neither takes is the shell's.
  if(screen.compare(0,4,"room")==0)RoomAction(a,v,submit);
- else if(owner&&owner->Adjust(ScreenFrame{*this,v,screen},a)){}
+ else if(owner&&owner->Adjust(ScreenFrame{*this,v,screen},a,submit)){}
  else if(a.id=="invite-text")std::snprintf(invitation_,sizeof(invitation_),"%s",a.text.c_str());
  else if(a.id=="language")SetLanguage(std::string(loc::NextPreference(languagePreference_,a.delta)));
  else if(a.id=="launch-update-check")SetLaunchCheck(a.delta>0);
@@ -512,9 +526,11 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
  else if(a.id=="country-search")countryPicker_.Search(a.text);
  // Training select's Hitboxes row is the game's choice, not a preference.
  else if(screen=="training"&&a.id=="training-hitboxes"){if(v.offersHitboxes&&(a.delta>0)!=v.hitboxesShown)ShowHitboxes(a.delta>0,submit);}
- // Settings' Background artwork row, likewise the game's choice.
- else if(a.id=="menu-artwork"){
-  if(v.offersMenuArtwork&&(a.delta>0)!=v.menuArtworkShown){if(!submit(ShowMenuArtwork{a.delta>0}))error_=loc::T("error.queue_failed");}
+ // Settings' Background artwork row, likewise the game's choice where the
+ // game keeps it (ShellView::offersMenuArtwork); otherwise it is the saved
+ // preference (PlayerPreferences::menuArtwork), an on/off row below.
+ else if(a.id=="menu-artwork"&&v.offersMenuArtwork){
+  if((a.delta>0)!=v.menuArtworkShown){if(!submit(ShowMenuArtwork{a.delta>0}))error_=loc::T("error.queue_failed");}
  }
  // Settings' Screen mode row, likewise: Left and Right step through the
  // choices and stop at the ends.
@@ -539,10 +555,11 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
   else if(a.id=="visibility"){preferences_.roomPublic=a.delta>0;if(preferences_.roomPublic)ApplyPublicDefaultName();} // UpdatePublicBridge asks the Ember ID for what Public needs
   else if(a.id=="delay-policy")preferences_.roomDelayPolicy=a.delta>0?room::DelayPolicy::Own:room::DelayPolicy::Shared;
   else if(a.id=="wired-only")preferences_.roomWiredOnly=a.delta>0;
+  else if(a.id=="max-ping")preferences_.roomMaxPingMs=room::StepMaxPing(preferences_.roomMaxPingMs,a.delta,false);
   else if(a.id=="privacy")preferences_.roomFriendsHidden=a.delta>0;
   else AdjustRule(screen=="create"&&preferences_.roomPublic?preferences_.publicTableRules:preferences_.tableRules,a);
   if(!preferences_.Valid()){preferences_=prior;error_=loc::T("error.invalid_value");}
-  else{preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;error_.clear();}
+  else{preferencesDirty_=true;saveAt_=clock_.Now()+.45;error_.clear();}
  }
 }
 
@@ -552,6 +569,7 @@ void ApplicationShell::AnswerDialog(const Submit& submit) {
  const NoticeResult result=menu_.TakeNoticeResult();
  switch(result){
  case NoticeResult::CreatePublicRoom:openPublicCreate_=true;break;
+ case NoticeResult::ReportPlayer:reports_.Confirm();break;
  case NoticeResult::HideGameSettings:{std::string diagnostic;platform::HideGameSettingsCardForever(diagnostic);break;}
  case NoticeResult::OpenButtonLayout:if(dialogContext_.pad)OpenButtonLayout(*dialogContext_.pad);break;
  case NoticeResult::LeaveButtonLayout:{
@@ -563,13 +581,13 @@ void ApplicationShell::AnswerDialog(const Submit& submit) {
  // Any closed notice answers the update question if it is the one on show.
  if(updatePrompt_.Open()&&!menu_.NoticeOpen())FinishUpdatePrompt(result,submit);
 }
-// Quick join asks for the first room with a free seat that the room filter lists, near the player's
-// area when it is set and the filter names none, else any such room. With none it offers to create
-// one, which the next frame opens.
+// Quick join asks for the room with a free seat that the room filter lists and that fits the player
+// best: near their area, then near their class (netplay::publicrooms::PickQuickJoin). With none it
+// offers to create one, which the next frame opens.
 void ApplicationShell::QuickJoin(const ShellView& v) {
  error_.clear();
- if(const auto id=publicRooms_.QuickPick(v,PublicRoomsPanel::FilterHome(v),preferences_.roomFilter)){
-  if(publicRooms_.Join(*id))menu_.navigation.Prefer("pr-room:"+*id);
+ if(const auto pick=publicRooms_.QuickPick(v,PublicRoomsPanel::SeekerOf(v,preferences_.quickJoinAnyClass),preferences_.roomFilter)){
+  if(publicRooms_.Join(*pick))menu_.navigation.Prefer("pr-room:"+pick->room);
   return;
  }
  menu_.ShowNotice(NoticeDialog{loc::T(preferences_.roomFilter.Active()?"public.quick_none_filtered":"public.quick_none"),loc::T("public.quick"),{{loc::T("common.ok")},{loc::T("public.create_room"),NoticeResult::CreatePublicRoom}}});
@@ -581,30 +599,34 @@ void ApplicationShell::SetLanguage(std::string preference) {
  if(!loc::ValidPreference(preference))return;
  languagePreference_=std::move(preference);
  loc::SetActive(platform::ResolveUiLocale(languagePreference_));
- languageDirty_=true;languageSaveError_.clear();languageSaveAt_=ImGui::GetTime()+.45;
+ languageDirty_=true;languageSaveError_.clear();languageSaveAt_=clock_.Now()+.45;
 }
 void ApplicationShell::Background(const ShellView& v,const room::Snapshot& room,const Submit& submit) {
+ const double now=clock_.Update(ImGui::GetTime());
  CancelLayoutCapture(v,submit);
  // The save goes on while Ember is hidden, as it does while it shows: any
- // edit left unsaved (a room's open settings, or any setting at an idle main
- // menu) goes out when its gate opens (MaySave), and the runtime's
- // acknowledgment is taken here too, so the profile's Saved notice and its
- // Return from the main-character screen are done when Ember shows again.
+ // edit left unsaved goes out when the gates `v` carries open (MaySave; the
+ // game's hidden frame carries a room's open settings' alone), and the
+ // runtime's acknowledgment is taken here too, so the profile's Saved notice
+ // and its Return from the main-character screen are done when Ember shows
+ // again. The preferences fight chat reads over a fight are taken here.
  UpdatePreferenceSave(v,submit);
  UpdatePadSetup(v,submit,false);
  // What the screens asked of the runtime while they showed is closed first: a hidden Ember must not keep the friends sync or a profile open through a match.
  friends_.Hide(v,submit);player_.Hide(submit);
  Conceal();hidden_=true;
- UpdatePostMatch(v,room,ImGui::GetTime(),submit,nullptr);
+ UpdatePostMatch(v,room,now,submit,nullptr);
  // Following goes on while Ember is hidden: a streamer hides it to show the games.
- UpdateFollow(v,ImGui::GetTime(),submit);
+ UpdateFollow(v,now,submit);
  // Not read: the player is not looking at Chat while Ember is hidden, whatever screen it was left on.
+ // A message held there goes out all the same.
  ObserveChat(v,room);
- identity_.Hidden(v,submit,ImGui::GetTime());
+ FlushChat(v,submit);
+ identity_.Hidden(v,submit,now);
  // The game is on screen: notices go into Notifications without a card over
  // it, and a card the game covered before its time is owed a showing.
- TakeNotices(ImGui::GetTime());
- notices_.Conceal(ImGui::GetTime());
+ TakeNotices(now);
+ notices_.Conceal(now);
 }
 
 v2::Box ApplicationShell::ShellArea() const {
@@ -615,7 +637,7 @@ v2::Box ApplicationShell::ShellArea() const {
 void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,const DrawSelection& selection,const DrawSelection& developer) {
  using namespace netplay; auto& nav=menu_.navigation;
  boardDrawn_=false;selectionDrawn_=false;
- const double now = ImGui::GetTime();
+ const double now = clock_.Update(ImGui::GetTime());
  UpdatePadSetup(v,submit,true);
  if(!languageSeeded_){languagePreference_=loc::ValidPreference(v.languagePreference)?v.languagePreference:"auto";languageSeeded_=true;}
  // Called out of Training: the player's own table is shown, where the Ready
@@ -630,19 +652,6 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   if(!seated||v.trainingReadySeconds<=0)trainingReadySeen_=v.trainingReadySequence;
   else if(v.trainingReadySequence!=trainingReadySeen_&&v.canReady){selectedTable_=place.table;if(SendReady(v,false,submit))trainingReadySeen_=v.trainingReadySequence;}
  }
- if(lastUiTime_ >= 0 && now < lastUiTime_) {
-  // DX9 reset recreates ImGui, but these deadlines belong to the surviving shell.
-  // Keep raw-clock users in RoomAction in the same epoch, including queued saves.
-  saveAt_ = RebaseUiTimestamp(saveAt_, lastUiTime_, now);
-  languageSaveAt_ = RebaseUiTimestamp(languageSaveAt_, lastUiTime_, now);
-  noticeUntil_ = RebaseUiTimestamp(noticeUntil_, lastUiTime_, now);
-  shortCopyUntil_ = RebaseUiTimestamp(shortCopyUntil_, lastUiTime_, now);
-  roomUpdateUntil_ = RebaseUiTimestamp(roomUpdateUntil_, lastUiTime_, now);
-  if(postMatch_)postMatch_->until = RebaseUiTimestamp(postMatch_->until, lastUiTime_, now);
-  roomUpdateStarted_ = -1;
-  notices_.Rebase([&](double t){return RebaseUiTimestamp(t,lastUiTime_,now);});
- }
- lastUiTime_ = now;
  // Player-written text can need glyphs the atlas has not baked yet. The
  // renderer tells the theme about each string it draws, where it draws it, so
  // text that is scrolled out of view, muted or on another screen holds none.
@@ -696,6 +705,10 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  publicRooms_.Update(v,nav.Screen(),identity_.UsableBridge(v),identity_.Waiting(),submit,now);
  UpdatePublicBridge(v,nav.Screen());
  {std::string said;if(publicRooms_.TakeSaid(said)){ShowNotice(said,Tone::Error,now+6);}}
+ // A refusal at moderation's door opens the code of conduct or the case behind it.
+ {std::string screen;if(publicRooms_.TakeScreen(screen))nav.Push(screen);}
+ // A gate screen still open after the gate was dropped (the shell hidden) has nothing left to show.
+ if(ModerationGate::Owns(nav.Screen())&&!publicRooms_.Gate().Showing())nav.Return();
  rankings_.Update(v,nav.Screen(),identity_.UsableBridge(v),RankingsPanel::OwnListing(preferences_,v.automaticCountry),submit);
  // Friends first: a Join or Watch question that ends over a card returns to it here, so the card panels build for the screen this frame shows.
  // Friends live on the product's account bridge (the game's own unless it has one apart), named to the runtime first.
@@ -707,6 +720,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  friends_.Publish(v,nav.Screen(),notices_,now);
  // What an action from a room or the Friends tab came to: said again if Ember hides it before it is read.
  {Notifications::Item said;if(friends_.TakeSaid(said.text,said.tone)){const double seconds=said.tone==Tone::Error?6:4;said.again=true;Tell(std::move(said),seconds);}}
+ UpdateReport(v,submit);
  // Over the post-match prompt a card's keys are the prompt's; on a free screen what was not seen is shown again.
  {const bool prompt=nav.Screen()=="post-match";notices_.Show(now,prompt,!prompt&&nav.Mode()==MenuNavigation::Modal::None);}
  {std::string said;if(rankings_.TakeSaid(said)){ShowNotice(said,Tone::Error,now+6);}}
@@ -814,10 +828,10 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  // Each screen sets its header (eyebrow, chips), tabs, bell, detail pane and
  // typing below, every frame; the screens drawn first (Button layout, Pad
  // setup) set their own.
- menu_.eyebrow.clear();menu_.headerChips.clear();menu_.headerLinks.clear();menu_.tabs.clear();menu_.tab=-1;menu_.statusLeads.clear();menu_.customDetail=false;menu_.typesText=false;
+ menu_.eyebrow.clear();menu_.headerChips.clear();menu_.headerLinks.clear();menu_.tabs.clear();menu_.tab=-1;menu_.statusLeads.clear();menu_.customDetail=false;menu_.typesText=false;menu_.pageWords.clear();
  if(DrawButtonLayout(v,submit)||DrawPadSetup(v,submit))return false;
  // The room board shows a Big picture in its tables' place instead (this frame's word, boardPicture_).
- if(v.watchedPicture&&!boardPicture_&&DrawWatchedPicture(v.watchedPicture,preferences_.pictureSpot,v.CanEditRoomSettings())){preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;}
+ if(v.watchedPicture&&!boardPicture_&&DrawWatchedPicture(v.watchedPicture,preferences_.pictureSpot,v.CanEditRoomSettings())){preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
  pictureOnBoard_=boardPicture_;boardPicture_=false;
  // Room shortcuts work from every screen of a joined room, including the
  // embedded fighter selector, which forwards what it does not handle.
@@ -842,6 +856,9 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  // A fresh install opens on the welcome, once (ApplicationShell__FirstRun.cxx).
  if(!preferences_.welcomed&&!welcomeOffered_&&v.canEditPreferences&&v.session.room==RoomState::Idle&&nav.Screen()=="home"){welcomeOffered_=true;welcomeStep_=0;nav.Push("welcome");}
  const std::string screen=nav.Screen();std::string title=loc::T("shell.home_title");
+ // A table's options seat the player as the board does, so the ping a seat
+ // carries stays measured there too (ROOM_PING_RULE.md).
+ if(screen=="room-table")boardDrawn_=true;
  if(screen=="post-match"){DrawPostMatch(v,postMatch,now,submit,open);return false;}
  if(screen=="report") {
   const auto intent=reportPanel_.Draw(v.services,error_.empty()?v.error:error_);
@@ -904,12 +921,16 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
    menu_.exitName=opening?MenuScreenLabel(OpeningScreen(v)):loc::T("screen.game");
    menu_.backHint=loc::Tf("menu.return_to",menu_.exitName);
   }else menu_.backInert=true;
+  // Y opens the music controls, for the pad: F12 is a key a Steam Deck has not got. In a room Y is the room's.
+  // A game without Ember's music (SettingsFeatures::music) has none to open.
+  if(!inRoom&&v.settingsFeatures.music)menu_.shortcutHints=ShortcutHints({{MenuInput::Options,loc::T("home.music")}});
  }
  // The screen's panel dresses the menu last, over the defaults above.
  if(owner)owner->Dress(frame,menu_);
  // While a controller is being captured it cannot drive the menu, so the
  // legend shows the keyboard and names the cancel.
  if(v.inputCapture!=input::Capture::Idle){SetMenuGlyphs(input::PadKeyboard,0,0);menu_.backHint=loc::T("common.cancel");}
+ TellSpeechCrash(v);
  UpdateSpeech();
  // The newest action toast holds focus from when it came over a free menu
  // (DrawToasts): Select takes its first action, Back its last (Later), and
@@ -943,6 +964,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
   // A panel that takes a shortcut before the room's own (the Friends tab's More is reachable on a pad in a room).
   else if(owner&&owner->TakesShortcut(frame,a))owner->Shortcut(frame,a);
   // In a room its shortcuts work from every screen, before any panel's.
+  else if(screen=="home"&&!inRoom&&v.settingsFeatures.music&&a.delta==MenuInput::Options)submit(ShellAction{OpenMusicSettings{}});
   else if(inRoom)RoomShortcut(a,v);
   else if(owner)owner->Shortcut(frame,a);
  }else if(a.kind==MenuAction::Chosen){

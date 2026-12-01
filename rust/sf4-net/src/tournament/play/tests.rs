@@ -283,6 +283,9 @@ fn a_bridge_offers_what_its_capabilities_list() {
     let games = Features::of(&capabilities(&[RANKING_FEATURE, RANKING_GAMES_FEATURE]));
     assert!(games.ranking && games.ranking_games && Need::RankingGames.met_by(&games));
     assert!(Features::of(&capabilities(&[CLAIM_UNCHANGED_FEATURE])).unchanged);
+    // Reports are their own feature, listed beside rooms but not implied by them.
+    assert!(Features::of(&capabilities(&[ember_protocol::moderation_people::FEATURE])).reports);
+    assert!(!Features::of(&capabilities(&[ember_protocol::rooms::AREA_FEATURE])).reports);
     // Where the archive lists its games is a member of its own, not a feature.
     let mut named = capabilities(&["matches.play"]);
     named.archive = Some("https://archive.example/v1/archive".into());

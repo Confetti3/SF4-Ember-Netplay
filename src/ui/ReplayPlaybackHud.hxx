@@ -1,7 +1,10 @@
 #pragma once
 #include <cstdint>
+#include <string>
+#include <vector>
 #include "../common/ReplayInputLane.hxx"
 #include "../common/ReplayTransport.hxx"
+#include "../common/ReplayTakeover.hxx"
 
 namespace sf4e { namespace ui {
 // The passive HUD over a replay the game plays: the control strip at the
@@ -39,7 +42,43 @@ struct ReplayHudView {
     // A game that seeks (seek.offered) gets a thin timeline in the strip, the
     // loop's marks on it, and a chip for each seek control; SF4 offers none.
     replaytransport::SeekView seek;
+    // The game's replay player takes a fighter over (SF4's, sf4e__ReplayTakeover),
+    // so the strip offers Take and Other while the replay plays. True by
+    // default, as meterOffered is: a game without takeover clears it.
+    bool takeoverOffered = true;
+    // Replay takeover (ReplayTakeover.hxx): the strip offers it while the
+    // replay plays, and shows its own controls while the player has a fighter.
+    takeover::Phase takeover = takeover::Phase::Off;
+    takeover::Plan plan;
 };
+struct ReplaysView;
+// Fills the view from the published controls each frame, timing the strip
+// (shown for a while after each control) and the "unavailable" chip (after
+// one pressed outside the fight) from the counts' changes. `now` is seconds
+// on a clock that outlives ImGui's, which restarts with a device reset.
+class ReplayHudFeed {
+public:
+    void Fill(ReplayHudView& view, const ReplaysView& replays, bool keys, double now);
+private:
+    std::uint32_t takenSeen_ = 0, refusedSeen_ = 0;
+    double takenAt_ = -1, refusedAt_ = -1;
+};
+// One of the strip's buttons: its pad and keyboard keys, what it does, whether
+// that is on (lit), and whether its words are dimmed (Speed and Take outside the fight).
+struct StripControl {
+    std::string keys, label;
+    bool lit = false, dimmed = false;
+};
+// The unit the replay's controls are sized in, the strip and the F12 panel alike: the game's picture's (its
+// height over 900 lines, from 1 to 1.5), like the training HUD, not the menu's scale, so they take the same share
+// of the picture in a window of any size.
+float ReplayHudScale();
+// The strip's buttons: the transport's while the replay plays (Pause or Play,
+// Step, Speed, Inputs when they are known) and what the game offers of the
+// rest (Meter, the seek controls, Take and Other, Stop watching), and while
+// the player has a fighter the takeover's Retry, lit once the round is over,
+// Back and Other.
+std::vector<StripControl> StripControls(const ReplayHudView& view);
 // The strip: a button per control, its keys over what it does, then the
 // place in the round, at the bottom centre; with seek.offered a timeline over
 // the buttons: the position in the playback, the earliest point a seek can

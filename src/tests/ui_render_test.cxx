@@ -784,9 +784,10 @@ int main(int argc, char** argv) {
             matchStrip.links[0]=NetworkLink::Wired;matchStrip.links[1]=NetworkLink::Wireless;
             matchStrip.pingMs=68;matchStrip.rollbackFrames=2;matchStrip.appliedDelay=3;
             training::Command trainingCommand;
-            bool cameraAvailable=false;ui::ReplayBar cameraBar;
+            bool cameraAvailable=false,cameraCover=false;ui::ReplayBar cameraBar;ui::PanelMusic cameraMusic;ui::OverlayPresentation cameraShell;
             bool acceptTraining=false,answerTickets=false,holdIdentity=false,overlayTooltip=false;
             std::uint64_t heldTicket=0;
+            std::optional<uilab::ModerationLab> moderationDoor;
             GameMenu recoveryMenu;recoveryMenu.navigation=RecoveryNavigation(false);ProblemReportPanel reportPanel;platform::ServiceSnapshot reportState;
             platform::ServiceSnapshot recoveryState;bool recoveryUpdates=false;ChannelPick recoveryPick;RecoveryReport recoveryReport;std::string recoveryMessage=RecoveryFolderMessage;
             const auto draw=[&](const char* shot=nullptr,unsigned buttons=0,int settle=3){
@@ -805,6 +806,7 @@ int main(int argc, char** argv) {
                         }
                         if(const auto* save=test::As<commands::SavePreferences>(a))if(view.settingsError.empty())view.preferences=save->preferences;
                         if(const auto* r=test::As<commands::Replay>(a))if(r->replay.mode==replay::Mode::Export){if(refuseExports)return false;const auto& c=r->replay.caption;exportsStarted.push_back(r->replay.path+(c.set?" set "+std::to_string(c.wins[0])+"-"+std::to_string(c.wins[1]):""));}
+                        if(moderationDoor)if(const auto* asked=test::As<commands::Tournament>(a))moderationDoor->Asked(asked->tournament);
                         // A public room's ticket is answered with an admission to the room it asked for.
                         if(answerTickets&&test::TournamentIs(a,netplay::tournament::Command::Op::RoomTicket)){
                             const auto& ticket=test::As<commands::Tournament>(a)->tournament;
@@ -812,13 +814,14 @@ int main(int argc, char** argv) {
                             view.publicRooms.admission.room.id=ticket.roomId;
                         }
                         return true;},[&]{selector.Draw(pick,true,art.get(),availability,&stage,view.canEditSelection,{},&stagePool,selectorContent,false,&randomPick);});
-                    else if(mode==1)DrawTrainingFlyout(training,[&](training::Command c){trainingCommand=c;return acceptTraining;});
+                    else if(mode==1)DrawTrainingFlyout(training,[&](training::Command c){trainingCommand=c;return acceptTraining;},{},cameraMusic);
                     else if(mode==4)DrawRecoveryMenu(recoveryMenu,recoveryState,recoveryMessage,recoveryUpdates,Tone::Error,false,true,&recoveryPick,recoveryReport);
                     if(mode==8)DrawReportPreviewMode(reportPanel,reportState);
                     else if(mode!=0&&mode!=4) {
                         if(mode!=7)overlayLayers=OverlayRenderLayers(mode,matchStrip);
                         (void)DrawOverlayLayers(overlayLayers,training);
-                        DrawCameraPanel(cameraAvailable,true,{},cameraBar);
+                        // As the overlay: the views the panel offers here and the shell it lends the screen from; F12 is the panel's.
+                        if(cameraCover)DrawShellCover();DrawCameraPanel(CameraPanelFrame(OfferedViews(cameraAvailable,cameraBar.on,false),cameraAvailable,true,cameraShell),{},cameraBar,cameraMusic);
                         if(mode==9)DrawMatchKeysNotice({"training.match.checkpoint_disabled","training.match.end_hint"});
                         if(mode==10)DrawMatchKeysNotice({"runtime.watching_hint"});
                     }
@@ -1281,7 +1284,7 @@ int main(int argc, char** argv) {
                 id.deskEvents.clear();id.deskSets.clear();id.deskEvent.clear();
                 id.state="disabled";page("linked-accounts");draw("linked-accounts-no-id");
                 // Public rooms: the list, the card states, the setup cards and the room link (ui_render_public_rooms.hxx).
-                ShootPublicRooms(shell,view,draw,page,[&]{if(ApplyTheme(size.dpi))renderer.Invalidate();},answerTickets,holdIdentity,heldTicket);
+                ShootPublicRooms(shell,view,draw,page,[&]{if(ApplyTheme(size.dpi))renderer.Invalidate();},answerTickets,holdIdentity,heldTicket,moderationDoor);
                 // Rankings: your class in each state and the board by class (ui_render_rankings.hxx).
                 ShootRankings(shell,view,draw,page);
                 // Profile: the Card and Fighters tabs in each state of the levels (ui_render_profile.hxx).
@@ -1326,7 +1329,7 @@ int main(int argc, char** argv) {
             ShootTraining(training,fighters,trainingCommand,acceptTraining,mode,size,draw,io,[&](float dpi){ApplyTheme(dpi);renderer.Invalidate();});
             CheckOverlayVisibility(training,overlayLayers,overlayTooltip,mode,draw);
             ShootReplayControls(training,overlayLayers,mode,size.h,draw);
-            ShootCameraPanel(cameraAvailable,cameraBar,mode,draw);
+            ShootCameraPanel(cameraAvailable,cameraCover,cameraBar,cameraMusic,cameraShell,overlayLayers,mode,draw);
             ShootTrainingRoom(training,overlayLayers,mode,size,draw);
             mode=3;draw("match-hud");
             ShootMatchHud(matchStrip,draw,[&]{renderer.Invalidate();});

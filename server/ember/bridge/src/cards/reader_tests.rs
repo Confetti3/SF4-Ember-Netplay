@@ -304,6 +304,7 @@ fn one_card(tx: &Transaction<'_>, viewer: &Viewer<'_>, target: &str) -> Result<O
     let mut card = PlayerCard {
         relation,
         badge,
+        supporter: viewer.supporters.holds(target),
         ..card
     };
     if let Some(stored) = stored(tx, target)? {
@@ -326,6 +327,10 @@ async fn a_card_read_with_many_is_the_card_read_alone() {
         let mut accounts: Vec<String> = (0..=60).map(account).collect();
         accounts.extend([NOBODY.to_owned(), OPPONENT.to_owned(), account(5)]);
         let targets: Vec<&str> = accounts.iter().map(String::as_str).collect();
+        // Supporters among them: the caller, a developer, one with a card
+        // row, and one not connected to Discord, who has no card at all.
+        let (four, five) = (account(4), account(5));
+        let marked = Marked::of(&[&caller, &four, &five, NOBODY]);
         // Friends offered or not, cards showing codes (only with friends
         // off, `codes_shown`) or not, classes shown or not.
         for (friends_offered, codes_shown, shown) in [
@@ -340,6 +345,7 @@ async fn a_card_read_with_many_is_the_card_read_alone() {
                 friends_offered,
                 codes_shown,
                 classes: &classes,
+                supporters: &marked,
                 now: NOW,
             };
             let read = Reader::read(tx, &viewer, &targets, Purpose::Card)?;
@@ -380,6 +386,9 @@ async fn a_card_read_with_many_is_the_card_read_alone() {
                         .any(|card| card.name.is_some() && card.friend_code.is_none())
                 );
             }
+            // The caller, four and five (twice), and nobody else.
+            assert_eq!(served.iter().filter(|card| card.supporter).count(), 4);
+            assert!(read.card(NOBODY).is_none());
             if friends_offered {
                 for relation in [
                     Relation::Friend,
@@ -434,6 +443,7 @@ async fn look_up(
             friends_offered: true,
             codes_shown: false,
             classes: &classes,
+            supporters: &Marked::default(),
             now: NOW,
         };
         let (answers, statements) = counted(tx, || {
@@ -491,6 +501,7 @@ async fn search(targets: usize) -> (SearchAnswer, usize) {
             friends_offered: true,
             codes_shown: false,
             classes: &classes,
+            supporters: &Marked::default(),
             now: NOW,
         };
         let search = CardSearch {
@@ -532,6 +543,7 @@ async fn read_for(purpose: Purpose, codes_shown: bool, check: fn(&Reader)) {
             friends_offered: !codes_shown,
             codes_shown,
             classes: &classes,
+            supporters: &Marked::default(),
             now: NOW,
         };
         let (four, five) = (account(4), account(5));

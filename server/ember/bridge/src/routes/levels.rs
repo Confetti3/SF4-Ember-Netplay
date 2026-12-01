@@ -23,7 +23,8 @@ use crate::{
     http::{Body, GENERAL_BODY, ok},
     routes::account::{Bucket, Gate, PlayerAccount},
     secrets::Keys,
-    skill::levels,
+    skill::{self, levels},
+    supporters,
 };
 
 /// A player's own points. The game reads them at start, when the Profile
@@ -50,8 +51,9 @@ const LOOKUPS: Bucket = Bucket {
 };
 
 /// `GET /v1/points/me`: the points as they are earned, however the build
-/// asks (with the class bonus query or without). Read only: nothing is
-/// remembered as shown.
+/// asks (with the class bonus query or without), the most played opponent and
+/// whether the caller is an Ember supporter. Read only: nothing is remembered
+/// as shown.
 pub async fn own(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
     let caller = PlayerAccount::admit(&state, &headers, Gate::Points, &OWN).await?;
     let now = caller.now;
@@ -59,23 +61,23 @@ pub async fn own(State(state): State<AppState>, headers: HeaderMap) -> Result<Re
     let friends_offered = friends::offered(&state);
     let codes_shown = cards::codes_shown(&state);
     let classes = Classes::of(&state, caller.account.as_deref());
+    let marked = supporters::marked(&state);
     let levels = state
         .db
         .read(move |tx| {
-            let mut own = levels::own(tx, &caller.ember_id)?;
-            if let OwnLevels::Counted { rival, .. } = &mut own
-                && let Some(caller) = &caller.account
-            {
-                let viewer = Viewer {
-                    caller: caller.as_str(),
-                    friends_offered,
-                    codes_shown,
-                    classes: &classes,
-                    now,
-                };
-                *rival = most_played(tx, &keys, &viewer, caller)?;
-            }
-            Ok(own)
+            let Some(account) = skill::account(tx, &caller.ember_id)? else {
+                return Ok(OwnLevels::NoAccount {});
+            };
+            let viewer = Viewer {
+                caller: &account,
+                friends_offered,
+                codes_shown,
+                classes: &classes,
+                supporters: &marked,
+                now,
+            };
+            let rival = most_played(tx, &keys, &viewer, &account)?;
+            levels::own_of(tx, &account, &marked, rival)
         })
         .await?;
     Ok(ok(&levels))
@@ -150,6 +152,7 @@ pub async fn lookup(
     let friends_offered = friends::offered(&state);
     let codes_shown = cards::codes_shown(&state);
     let classes = Classes::of(&state, Some(&account));
+    let marked = supporters::marked(&state);
     let answers = state
         .db
         .read(move |tx| {
@@ -158,6 +161,7 @@ pub async fn lookup(
                 friends_offered,
                 codes_shown,
                 classes: &classes,
+                supporters: &marked,
                 now,
             };
             answer(tx, &keys, &viewer, &lookup.cards)

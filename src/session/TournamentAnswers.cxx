@@ -1,9 +1,11 @@
 #include "TournamentAnswers.hxx"
 
 #include <algorithm>
+#include <cmath>
 #include <initializer_list>
 #include <stdexcept>
 
+#include "../common/GameCatalog.hxx"
 #include "../common/RoomRules.hxx"
 #include "../common/SkillBadgeJson.hxx"
 #include "AnswerReading.hxx"
@@ -102,6 +104,27 @@ void DecodeDetails(const json& view, Room& room) {
 		room.rotation = static_cast<int>(found->get<std::uint64_t>());
 		room.hasDetails = true;
 	}
+	// Quick join's facts (docs/design/QUICK_JOIN.md): each list stands alone and is
+	// read whole or not at all.
+	if (const auto found = view.find("classes"); found != view.end() && found->is_array() && found->size() <= room.members &&
+		found->size() <= room::MaxMembers) {
+		std::vector<std::uint8_t> classes;
+		for (const auto& item : *found)
+			if (item.is_number_unsigned() && item.get<std::uint64_t>() <= SkillBadge::Classes) classes.push_back(static_cast<std::uint8_t>(item.get<std::uint64_t>()));
+		if (classes.size() == found->size()) { room.classes = std::move(classes); room.hasDetails = true; }
+	}
+	if (const auto found = view.find("waiting"); found != view.end() && found->is_array() && found->size() <= room.members &&
+		found->size() <= room::MaximumWaiting) {
+		std::vector<room::WaitingPlayer> waiting;
+		for (const auto& item : *found) {
+			const auto band = item.is_object() ? item.find("class") : item.end();
+			if (band == item.end() || !band->is_number_unsigned() || band->get<std::uint64_t>() > SkillBadge::Classes) break;
+			const auto area = item.find("area");
+			waiting.push_back({static_cast<std::uint8_t>(band->get<std::uint64_t>()),
+				area != item.end() && area->is_string() ? AreaFromCode(area->get<std::string>()) : Area::None});
+		}
+		if (waiting.size() == found->size()) { room.waiting = std::move(waiting); room.hasDetails = true; }
+	}
 	if (const auto found = view.find("room_type"); found == view.end()) {
 		if (room.hasDetails) room.type = room::RoomType::Classic;
 	} else if (found->is_number_unsigned() && found->get<std::uint64_t>() <= static_cast<std::uint64_t>(room::RoomType::King)) {
@@ -170,7 +193,8 @@ bool IsTournamentPlayOp(const std::string& op) {
 	return op == "match_claim" || op == "room_publish" || op == "game_prepare" || op == "game_report" ||
 		op == "match_leave" || op == "assignment_list" || op == "match_watch" || op == "match_unwatch" ||
 		op == "room_list" || op == "room_create" || op == "room_ticket" ||
-		op == "ranking_standing" || op == "ranking_choose" || op == "ranking_board" ||
+		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" || op == "player_report" || op == "steam_proof" ||
+		op == "ranking_standing" || op == "ranking_choose" || op == "ranking_board" || op == "points_board" || op == "ranking_rating" ||
 		op == "points_me" || op == "cards_lookup" || op == "cards_search" || op == "card_save" || op == "friends_sync" || op == "friends_act" ||
 		op == "replay_send" || op == "replay_archive" || op == "replay_pack" || op == "archive_list" || op == "archive_fetch";
 }
@@ -421,6 +445,91 @@ std::optional<std::vector<netplay::rankings::BoardEntry>> DecodeBoard(const json
 	}
 }
 
+// Points board: the bridge sends at most MaxBoard lines; a line that cannot be
+// read is left out, so the board still comes back with the rest. A line with
+// no class shows no class (band 0), and a tier past this build's table shows
+// as the last it knows.
+std::optional<netplay::rankings::PointsBoard> DecodePointsBoard(const json& data) {
+	try {
+		const auto& rows = Strict(data, {"listed_at", "fighter", "total", "players"}).at("players");
+		if (!rows.is_array() || rows.size() > netplay::rankings::MaxBoard) return std::nullopt;
+		netplay::rankings::PointsBoard board;
+		if (data.find("fighter") != data.end()) {
+			const auto fighter = Count(data, "fighter");
+			if (fighter >= static_cast<std::uint64_t>(ember::Catalog().fighterCount)) return std::nullopt;
+			board.fighter = static_cast<int>(fighter);
+		}
+		if (data.find("total") != data.end()) board.total = Count(data, "total");
+		board.lines.reserve(rows.size());
+		for (const auto& row : rows) {
+			try {
+				const auto& object = Strict(row, {"place", "name", "country", "band", "points", "tier", "card"});
+				netplay::rankings::PointsLine line;
+				line.place = static_cast<std::uint32_t>(Small(object, "place", netplay::rankings::MaxBoard));
+				if (line.place == 0) throw std::invalid_argument("place");
+				// The bridge writes a line's name and country beside its numbers, as a listing's two members.
+				json named = {{"name", object.at("name")}};
+				if (const auto country = object.find("country"); country != object.end()) named["country"] = *country;
+				line.listing = DecodeListing(named);
+				line.band = static_cast<std::uint8_t>(CappedCount(object, "band", SkillBadge::Classes));
+				line.points = Count(object, "points");
+				line.tier = static_cast<std::uint8_t>(CappedCount(object, "tier", netplay::levels::TierCount - 1));
+				if (const auto found = object.find("card"); found != object.end()) {
+					if (!found->is_string()) throw std::invalid_argument("card");
+					if (CardToken::Parsed(found->get<std::string>()).Present()) line.card = found->get<std::string>();
+				}
+				board.lines.push_back(std::move(line));
+			} catch (const std::exception&) {
+				// One line that cannot be read is left out, never a failed answer.
+			}
+		}
+		return board;
+	} catch (const std::exception&) {
+		return std::nullopt;
+	}
+}
+
+// Rating details: the bridge sends a "rating" object, left out before a rated
+// game, and the rules beside it, which Ember does not show. The helper has
+// checked the answer against the protocol, so anything else is refused whole.
+std::optional<netplay::rankings::RatingDetails> DecodeRatingDetails(const json& data) {
+	try {
+		Strict(data, {"rating", "rules"});
+		netplay::rankings::RatingDetails details;
+		const auto found = data.find("rating");
+		if (found == data.end()) return details;
+		const auto& object = Strict(*found, {"takes_part", "rating", "deviation", "volatility", "band", "settled",
+			"up_at", "down_below", "faint_in_days", "played_at", "examples"});
+		auto& own = details.rating.emplace();
+		own.takesPart = object.at("takes_part").get<bool>();
+		own.settled = object.at("settled").get<bool>();
+		own.rating = Finite(object, "rating");
+		own.deviation = Finite(object, "deviation");
+		own.volatility = Finite(object, "volatility");
+		own.band = static_cast<std::uint8_t>(Small(object, "band", SkillBadge::Classes));
+		own.upAt = OptionalFinite(object, "up_at");
+		own.downBelow = OptionalFinite(object, "down_below");
+		if (object.find("faint_in_days") != object.end()) own.faintInDays = Count(object, "faint_in_days");
+		own.playedAt = Count(object, "played_at");
+		const auto& examples = object.at("examples");
+		if (!examples.is_array() || examples.size() > netplay::rankings::MaxRatingExamples) return std::nullopt;
+		const auto outcome = [](const json& value) {
+			const auto& read = Strict(value, {"weight", "change"});
+			const netplay::rankings::RatingOutcome outcome{Finite(read, "weight"), Finite(read, "change")};
+			if (outcome.weight <= 0.0 || outcome.weight > 1.0) throw std::invalid_argument("weight");
+			return outcome;
+		};
+		for (const auto& example : examples) {
+			const auto& read = Strict(example, {"opponent", "band", "win", "loss"});
+			own.examples.push_back({Finite(read, "opponent"), static_cast<std::uint8_t>(Small(read, "band", SkillBadge::Classes)),
+				outcome(read.at("win")), outcome(read.at("loss"))});
+		}
+		return details;
+	} catch (const std::exception&) {
+		return std::nullopt;
+	}
+}
+
 std::optional<netplay::publicrooms::Admission> DecodeAdmission(const nlohmann::json& data) {
 	try {
 		netplay::publicrooms::Admission admission;
@@ -429,10 +538,60 @@ std::optional<netplay::publicrooms::Admission> DecodeAdmission(const nlohmann::j
 		const auto& ticket = data.at("ticket");
 		if (!ticket.is_object()) return std::nullopt;
 		admission.ticket = ticket.dump();
+		// The helper's own member, only when the room's bridge takes reports; anything but true or false fails the answer.
+		if (const auto reports = data.find("reports"); reports != data.end()) admission.reports = reports->get<bool>();
 		if (admission.invitation.empty() || admission.ticket.size() > netplay::publicrooms::MaxTicketBytes) return std::nullopt;
 		return admission;
 	} catch (const std::exception&) {
 		return std::nullopt;
+	}
+}
+
+std::optional<netplay::moderation::Standing> DecodeModerationStanding(const nlohmann::json& data) {
+	using netplay::moderation::Case;
+	using netplay::moderation::Kind;
+	const auto decodeCase = [](const json& value) {
+		const auto& object = Object(value);
+		Case decoded;
+		decoded.id = Count(object, "case");
+		const auto kind = Text(object, "kind", 16);
+		if (kind == "warning") decoded.kind = Kind::Warning;
+		else if (kind == "mute") decoded.kind = Kind::Mute;
+		else if (kind == "timeout") decoded.kind = Kind::Timeout;
+		else if (kind == "ban") decoded.kind = Kind::Ban;
+		else throw std::invalid_argument("kind");
+		decoded.reason = Text(object, "reason", netplay::moderation::MaxReasonBytes);
+		decoded.until = OptionalCount(object, "until");
+		return decoded;
+	};
+	const auto field = [&](const json& object, const char* key) -> std::optional<Case> {
+		const auto found = object.find(key);
+		if (found == object.end()) return std::nullopt;
+		return decodeCase(*found);
+	};
+	try {
+		const auto& object = Object(data);
+		netplay::moderation::Standing standing;
+		standing.barred = field(object, "barred");
+		standing.warning = field(object, "warning");
+		standing.muted = field(object, "muted");
+		return standing;
+	} catch (const std::exception&) {
+		return std::nullopt;
+	}
+}
+
+netplay::steamproof::Ending SteamProofEnding(const TournamentAnswer& answer) {
+	using netplay::steamproof::End;
+	if (!answer.ok) return {answer.reason == netplay::steamproof::TicketRefused ? End::Refused : End::Failed};
+	try {
+		const auto& data = Object(answer.data);
+		const auto proof = Text(data, "proof", 16);
+		if (proof == "held") return {End::Held, Count(Object(data.at("account")), "expires_at")};
+		if (proof == "not_taken") return {End::NotTaken};
+		return {};
+	} catch (const std::exception&) {
+		return {};
 	}
 }
 

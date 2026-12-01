@@ -751,14 +751,13 @@ void TestEnteredBattleRequestCancelled() {
 		game.r.Match().FailPortReservationForTest(false);
 	}
 	{
-		// The player leaves a coordinated room during the game: the room is
-		// left after the session retires, but the game is cancelled at once.
+		// The player leaves the room during the game: the room is left after
+		// the session retires, but the game is cancelled at once.
 		WatchedGame game(true);
 		auto* runtime = game.r.runtime;
-		game.r.room->Coordinate();
 		runtime->room = game.r.room;
 		arm();
-		CHECK(facade::SubmitRuntimeCommand(sf4e::commands::LeaveRoom{runtime->controller.GetSnapshot().generation}));
+		CHECK(facade::SubmitRuntimeCommand(sf4e::commands::LeaveRoom{runtime->controller.GetSnapshot().generation, sf4e::commands::CloseCause::Menu}));
 		sf4e::NetplayFacade::internal::DrainCommands(true);
 		CHECK(runtime->leave.leaveRequested && game.r.room->leaveCalls == 0);
 		CHECK(!prepared());
@@ -775,7 +774,7 @@ void TestEnteredBattleRequestCancelled() {
 		// Closing the room shuts netplay down (room close, failure, Start offline).
 		WatchedGame game(true);
 		arm();
-		sf4e::NetplayFacade::internal::CloseRoom();
+		sf4e::NetplayFacade::internal::CloseRoom(sf4e::commands::CloseCause::Unknown);
 		CHECK(!prepared());
 	}
 	arm();

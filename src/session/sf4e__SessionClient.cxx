@@ -21,7 +21,6 @@ using nlohmann::json;
 namespace SessionProtocol = sf4e::SessionProtocol;
 namespace session = sf4e::session;
 using sf4e::SessionClient;
-using sf4e::SessionProtocol::LobbyReady;
 
 const int sf4e::SESSION_CLIENT_MAX_MESSAGES_PER_POLL = 20;
 bool SessionClient::bVerboseLogging = false;
@@ -96,14 +95,13 @@ void SessionClient::Disconnect() {
 	_helloPending = false;
 	_joinRequestPending = false;
 	_joinRequestNextStep = 0;
-	_gameplayMessages.clear(); _gameplayGeneration = 0; _matchAuthorizationRequired = false;
+	_gameplayMessages.clear(); _matchAuthorizationRequired = false;
 	_lobbyData = SessionProtocol::LobbyData::NULL_LOBBY;
 	_matchData.Clear();
 	_cid = {};
 	_roomSnapshot = {};
 	_roomSnapshotSequence = NextRoomSnapshotSequence();
 	_roomError.clear();
-	_customRoomsSeen = false;
 	_nextRoomActionId = 1;
 	_resultRetry = {}; _finishRetry = {};
     _actionReplies.clear();
@@ -229,7 +227,7 @@ bool SessionClient::HandleDataUpdate(json& msg) {
 		std::any_of(update.lobbyData.members.begin(), update.lobbyData.members.end(),
 			[&](const SessionProtocol::MemberData& member) { return member.connId == _cid; }))
 		_joinRequestPending = false;
-	if (!_customRoomsSeen || !_projectionFrozen) {
+	if (!_roomSnapshot.roomEpoch || !_projectionFrozen) {
 		_lobbyData = update.lobbyData;
 		_matchData = update.matchData;
 		_appliedRoomProjectionGeneration = update.matchGeneration;
@@ -242,18 +240,6 @@ bool SessionClient::HandleDataUpdate(json& msg) {
 		// Keep at most one generation-matched native projection while the
 		// prior GGPO roster is frozen. The next accepted grant selects it.
 		_pendingRoomProjection = std::move(update);
-	}
-
-	if (_outstandingReadyRequestNumber > -1) {
-		for (int i = 0; i < _lobbyData.members.size() && i < 2; i++) {
-			if (_lobbyData.members[i].name == _name) {
-				if (_matchData.readyMessageNum[i] == _outstandingReadyRequestNumber) {
-					// This contains the ready data, so there's no longer an outstanding request.
-					_outstandingReadyRequestNumber = -1;
-				}
-				break;
-			}
-		}
 	}
 	return true;
 }
@@ -370,9 +356,6 @@ int SessionClient::Step()
 		else if (type == SessionProtocol::MT_SESSION_DATAUPDATE) {
 			if (!HandleDataUpdate(msg)) return -1;
 		}
-		else if (type == SessionProtocol::MT_LOBBY_ALLREADY) {
-			if (!_matchAuthorizationRequired && _callbacks.OnReady) _callbacks.OnReady(this, _callbacks);
-		}
 		else if (type == SessionProtocol::MT_BATTLE_SYNCED) {
 			_callbacks.OnBattleSynced(this, _callbacks);
 		}
@@ -381,11 +364,6 @@ int SessionClient::Step()
 		}
 		else if (type == SessionProtocol::MT_BATTLE_HASH) {
 			if (!HandleBattleHash(msg)) return -1;
-		}
-
-
-		else if (type == SessionProtocol::MT_FORWARD) {
-			spdlog::debug("Received forwarded message: {}", DumpJson(msg));
 		}
 		else {
 			spdlog::warn("Client: got unrecognized message type: {}", (int)type);
@@ -402,8 +380,7 @@ session::SendResult SessionClient::Send(nlohmann::json& msg, int64_t* outMessage
 	return _transport->Send(DumpJson(msg), true, outMessageNum);
 }
 
-// The legacy lobby and pre-battle messages: sent, and a refused send logged
-// as "could not <what>".
+// The pre-battle messages: sent, and a refused send logged as "could not <what>".
 session::SendResult SessionClient::SendLogged(nlohmann::json& msg, const char* what, int64_t* outMessageNum) {
 	session::SendResult result = Send(msg, outMessageNum);
 	if (result != session::SendResult::Queued) {
@@ -412,43 +389,26 @@ session::SendResult SessionClient::SendLogged(nlohmann::json& msg, const char* w
 	return result;
 }
 
+// The table's room actions; before the room's first snapshot there is no
+// table to act on, and each is NotConnected (SendRoomAction).
 session::SendResult SessionClient::Lobby_Ready()
 {
-	if (_customRoomsSeen) {
-		auto ready = TableAction(room::ActionKind::Ready, _selectedRoomTable, _selectedDelay);
-		ready.lowerLag = _selectedLowerLag;
-		return SendRoomAction(ready);
-	}
-	LobbyReady msg;
-	json j = msg;
-	return SendLogged(j, "send ready", &_outstandingReadyRequestNumber);
+	auto ready = TableAction(room::ActionKind::Ready, _selectedRoomTable, _selectedDelay);
+	ready.lowerLag = _selectedLowerLag;
+	return SendRoomAction(ready);
 }
 
 session::SendResult SessionClient::Lobby_ReportResults(int loserSide)
 {
-	if (_customRoomsSeen) {
-		room::Action action;
-		action.kind = room::ActionKind::RecordResult;
-		action.roomEpoch = _roomSnapshot.roomEpoch;
-		action.table = _selectedRoomTable;
-		action.matchGeneration = _roomSnapshot.tables[_selectedRoomTable].matchGeneration;
-		action.result = loserSide == 0 ? room::MatchResult::P2Win : room::MatchResult::P1Win;
-		return SendRoomAction(action);
-	}
-	SessionProtocol::LobbyReportResults r;
-	r.loserSide = loserSide;
-	json msg = r;
-	if (_matchAuthorizationRequired) msg["generation"] = _gameplayGeneration;
-	return SendLogged(msg, "report results");
+	room::Action action;
+	action.kind = room::ActionKind::RecordResult;
+	action.roomEpoch = _roomSnapshot.roomEpoch;
+	action.table = _selectedRoomTable;
+	action.matchGeneration = _roomSnapshot.tables[_selectedRoomTable].matchGeneration;
+	action.result = loserSide == 0 ? room::MatchResult::P2Win : room::MatchResult::P1Win;
+	return SendRoomAction(action);
 }
 
-session::SendResult SessionClient::Lobby_ResetRematch()
-{
-	SessionProtocol::LobbyReset msg;
-	json j = msg;
-	if (_matchAuthorizationRequired) j["generation"] = _gameplayGeneration;
-	return SendLogged(j, "reset lobby for rematch");
-}
 
 session::SendResult SessionClient::Lobby_SetSettings(
 	bool editionSelect,
@@ -456,25 +416,17 @@ session::SendResult SessionClient::Lobby_SetSettings(
 	sf4e::wire::FixedPoint roundTime
 )
 {
-	if (_customRoomsSeen) {
-		room::Action action;
-		action.kind = room::ActionKind::SetRules;
-		action.roomEpoch = _roomSnapshot.roomEpoch;
-		action.revision = _roomSnapshot.revision;
-		action.table = _selectedRoomTable;
-		action.tableRevision = _roomSnapshot.tables[_selectedRoomTable].revision;
-		action.rules = _roomSnapshot.tables[_selectedRoomTable].rules;
-		action.rules.editionSelect = editionSelect;
-		action.rules.roundCount = static_cast<std::uint8_t>(roundCount);
-		action.rules.roundTime = static_cast<std::uint16_t>(roundTime.integral);
-		return SendRoomAction(action);
-	}
-	SessionProtocol::LobbySetSettings msg;
-	msg.editionSelect = editionSelect;
-	msg.roundCount = roundCount;
-	msg.roundTime = roundTime;
-	json j = msg;
-	return SendLogged(j, "send lobby settings");
+	room::Action action;
+	action.kind = room::ActionKind::SetRules;
+	action.roomEpoch = _roomSnapshot.roomEpoch;
+	action.revision = _roomSnapshot.revision;
+	action.table = _selectedRoomTable;
+	action.tableRevision = _roomSnapshot.tables[_selectedRoomTable].revision;
+	action.rules = _roomSnapshot.tables[_selectedRoomTable].rules;
+	action.rules.editionSelect = editionSelect;
+	action.rules.roundCount = static_cast<std::uint8_t>(roundCount);
+	action.rules.roundTime = static_cast<std::uint16_t>(roundTime.integral);
+	return SendRoomAction(action);
 }
 
 session::SendResult SessionClient::PreBattle_SetEnv(uint32_t rngSeed)

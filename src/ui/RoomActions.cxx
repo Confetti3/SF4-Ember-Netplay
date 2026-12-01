@@ -135,7 +135,7 @@ void ApplicationShell::RoomShortcut(const MenuAction& a,const ShellView& v) {
 void ApplicationShell::StepPick(SelectionStep step,const Submit& submit) { submit(step); }
 void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const Submit& submit) {
  using namespace room;auto& nav=menu_.navigation;
- const double pressTime=ImGui::GetTime();
+ const double pressTime=clock_.Now();
  // Whether a press at `table` (of `offer`, or any A on its card when empty)
  // is the offer just sent there pressed again (OfferSent).
  const auto samePress=[&](int table,const std::string& offer){
@@ -156,7 +156,7 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
   if(a.id=="rename")std::snprintf(roomName_,sizeof(roomName_),"%s",a.text.c_str());
   else if(a.id=="save-template"){if(!a.text.empty())SaveRoomTemplate(v.room,a.text);}
   // A message written on the keyboard goes as one typed in the box would.
-  else if(a.id=="compose"){std::snprintf(chat_,sizeof(chat_),"%s",a.text.c_str());RoomAction({MenuAction::Activate,"compose"},v,submit);}
+  else if(a.id=="compose"){outbox_.Edit(a.text.c_str(),clock_.Now());RoomAction({MenuAction::Activate,"compose"},v,submit);}
   else if(a.id=="table-name"&&a.text!=v.room.tables[selectedTable_].name){
    Action request;request.table=static_cast<std::uint8_t>(selectedTable_);request.kind=ActionKind::NameTable;request.text=a.text;
    if(!SendRoom(std::move(request),v,submit)&&error_.empty())error_=loc::T("room.action_rejected");
@@ -188,7 +188,7 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
    // A panel's Hide or Show gives the focus to the button that takes its place.
    else if(a.kind==MenuAction::Activate&&id.compare(0,5,"room-")==0&&id!="room-hide-picture")
     menu_.navigation.Prefer(id.compare(0,10,"room-show-")==0?"room-hide-"+id.substr(10):"room-show-"+id.substr(10));
-   preferencesDirty_=true;saveAt_=ImGui::GetTime()+.45;return;
+   preferencesDirty_=true;saveAt_=clock_.Now()+.45;return;
   }
  }
  // An Arcade pair's answer after a set, Rematch or New opponent: one of its
@@ -293,11 +293,11 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
  if(a.id=="room-friends"){nav.Push(FriendsPanel::Screen);return;}
  // A friend chosen from Invite: the invite the Friends screen sends.
  if(const auto invitee=friends_panel::IdOf(a.id,friends_panel::FriendPrefix);!invitee.empty()){friends_.ActOnFriend(v,friends_panel::ChoiceId(friends_panel::FriendChoice::Invite),invitee,submit);return;}
-  if(a.id=="copy"){ImGui::SetClipboardText(v.invitation.c_str());error_.clear();shortCopyPending_=false;ShowNotice(loc::T("room.invitation_copied"),Tone::Success,ImGui::GetTime()+3);return;}
+  if(a.id=="copy"){ImGui::SetClipboardText(v.invitation.c_str());error_.clear();shortCopyPending_=false;ShowNotice(loc::T("room.invitation_copied"),Tone::Success,clock_.Now()+3);return;}
   if(a.id=="copy-short"){CopyShortInvitation(v,submit);return;}
   if(a.id=="copy-room-link"){
    const auto link=publicRooms_.RoomLink();
-   if(!link.empty()){ImGui::SetClipboardText(link.c_str());error_.clear();ShowNotice(loc::T("public.link_copied"),Tone::Success,ImGui::GetTime()+3);}
+   if(!link.empty()){ImGui::SetClipboardText(link.c_str());error_.clear();ShowNotice(loc::T("public.link_copied"),Tone::Success,clock_.Now()+3);}
    return;
   }
   if(a.id=="replace-room"){
@@ -306,7 +306,7 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
     // still on screen, rather than letting friends fail to rejoin silently.
     // This is a caution, not a success.
     notice_=loc::T("room.replacement_invite");
-    noticeTone_=Tone::Pending;noticeUntil_=ImGui::GetTime()+8;}
+    noticeTone_=Tone::Pending;noticeUntil_=clock_.Now()+8;}
    return;}
   if(a.id=="check-connection"){sendDelay(commands::CheckConnection{v.session.generation},true);return;}
   if(a.id=="input-delay"){
@@ -343,6 +343,8 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
   OpenPlayer(opening.key,opening.known);
   return;
  }
+ // Report is a page of its own too (ApplicationShell__Report.cxx).
+ if(a.id=="report-player"){OpenReport(v);return;}
  // Add friend, Accept request and Block name the member by the token their ticket carried and their room name.
  if(a.id=="friend-request"||a.id=="friend-block"){
   const auto* m=room::FindMember(v.room,selectedMember_);
@@ -397,31 +399,37 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
   if(on==v.room.wiredOnly)return;
   request.kind=ActionKind::SetWiredOnly;request.wiredOnly=on;
  }
- else if(a.id=="room-tiny-fighters"){
-  // Left is off and Right on; Select turns it the other way.
-  const bool on=a.kind==MenuAction::Adjust?a.delta>0:!v.room.tinyFighters;
-  if(on==v.room.tinyFighters)return;
-  request.kind=ActionKind::SetTinyFighters;request.tinyFighters=on;
- }
- else if(a.id=="room-skip-scenes"){
-  // Left is off and Right on; Select turns it the other way.
-  const bool on=a.kind==MenuAction::Adjust?a.delta>0:!v.room.skipScenes;
-  if(on==v.room.skipScenes)return;
-  request.kind=ActionKind::SetSkipScenes;request.skipScenes=on;
- }
- else if(a.id=="ban-stages-clear"){
-  if(v.room.bannedStages.empty())return;
-  request.kind=ActionKind::SetBannedStages;request.bannedStages.clear();
- }
- else if(const auto stage=RowKey<std::int64_t>(a.id,"ban-stage-")){
-  // Left is allowed and Right banned; Select turns it the other way. The whole new set goes to the host.
-  const auto& now=v.room.bannedStages;
-  const bool banned=std::binary_search(now.begin(),now.end(),*stage);
-  const bool want=a.kind==MenuAction::Adjust?a.delta>0:!banned;
-  if(want==banned)return;
-  request.kind=ActionKind::SetBannedStages;request.bannedStages=now;
-  if(want)request.bannedStages.push_back(*stage);
-  else request.bannedStages.erase(std::remove(request.bannedStages.begin(),request.bannedStages.end(),*stage),request.bannedStages.end());
+  else if(a.id=="room-max-ping"){
+   // Left and Right step through the limits; Select goes on to the next, round to Off.
+   const auto ms=a.kind==MenuAction::Adjust?room::StepMaxPing(v.room.maxPingMs,a.delta,false):room::StepMaxPing(v.room.maxPingMs,1,true);
+   if(ms==v.room.maxPingMs)return;
+   request.kind=ActionKind::SetMaxPing;request.maxPingMs=ms;
+  }
+  else if(a.id=="room-tiny-fighters"){
+   // Left is off and Right on; Select turns it the other way.
+   const bool on=a.kind==MenuAction::Adjust?a.delta>0:!v.room.tinyFighters;
+   if(on==v.room.tinyFighters)return;
+   request.kind=ActionKind::SetTinyFighters;request.tinyFighters=on;
+  }
+  else if(a.id=="room-skip-scenes"){
+   // Left is off and Right on; Select turns it the other way.
+   const bool on=a.kind==MenuAction::Adjust?a.delta>0:!v.room.skipScenes;
+   if(on==v.room.skipScenes)return;
+   request.kind=ActionKind::SetSkipScenes;request.skipScenes=on;
+  }
+  else if(a.id=="ban-stages-clear"){
+   if(v.room.bannedStages.empty())return;
+   request.kind=ActionKind::SetBannedStages;request.bannedStages.clear();
+  }
+  else if(const auto stage=RowKey<std::int64_t>(a.id,"ban-stage-")){
+   // Left is allowed and Right banned; Select turns it the other way. The whole new set goes to the host.
+   const auto& now=v.room.bannedStages;
+   const bool banned=std::binary_search(now.begin(),now.end(),*stage);
+   const bool want=a.kind==MenuAction::Adjust?a.delta>0:!banned;
+   if(want==banned)return;
+   request.kind=ActionKind::SetBannedStages;request.bannedStages=now;
+   if(want)request.bannedStages.push_back(*stage);
+   else request.bannedStages.erase(std::remove(request.bannedStages.begin(),request.bannedStages.end(),*stage),request.bannedStages.end());
  }
  else if(a.id=="room-privacy"){
   // Left is Friends and Right Hidden; Select turns it the other way.
@@ -432,8 +440,8 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
  else if(a.id=="compose"){
   // The draft stays in the box until the room's chat has it (ObserveChat); the same text is not sent twice while it is on its way.
   // A room that cannot take it yet holds it, and FlushChat sends it then; one held is the only one accepted.
-  if(!HasChatText(chat_)||queuedChat_||(ChatInFlight(ImGui::GetTime())&&pendingChat_->text==chat_))return;
-  queuedChat_=QueuedChat{chat_};FlushChat(v,submit);return;
+  if(outbox_.Queue(clock_.Now()))FlushChat(v,submit);
+  return;
  }
  else if(a.id=="ready"){ToggleReady(v,submit);return;}
  else return;
@@ -470,7 +478,7 @@ void ApplicationShell::ToggleFollow(const ShellView& v,const Submit& submit) {
 // Stop watching ends following at once and holds, whatever move is still on
 // its way, until the room shows the member watching nothing.
 void ApplicationShell::NoteWatching(const room::Action& sent,const room::Snapshot& room) {
- const auto nowMs=static_cast<std::uint64_t>(ImGui::GetTime()*1000);
+ const auto nowMs=static_cast<std::uint64_t>(clock_.Now()*1000);
  if(sent.kind==room::ActionKind::Watch)follow_.Watched(sent.table,nowMs);
  else if(sent.kind==room::ActionKind::Unwatch)follow_.StoppedWatching(room,sent.table,nowMs);
  else if(sent.kind==room::ActionKind::LockSpectating&&sent.locked)follow_.Stop();

@@ -4,7 +4,9 @@
 
 #include <windows.h>
 
+#include "sf4e__FightChat.hxx"
 #include "sf4e__GameAdapter.hxx"
+#include "../ui/CameraPanel.hxx"
 #include "../ui/WatchedPicture.hxx"
 
 namespace ember {
@@ -38,51 +40,48 @@ bool ShellHost::Submit(sf4e::RuntimeRequest request, ShellGame& game) {
     return sf4e::NetplayFacade::SubmitRuntimeCommand(std::move(request));
 }
 
-void ShellHost::Background(const ShellGame::RuntimeSnapshot& snapshot, ShellGame& game) {
-    // The room is lent as a drawn frame lends it (copied once per change, not
-    // per match frame), and only its few notices (at most RoomNoticesKept)
-    // are copied.
-    sf4e::ui::ShellView view;
+void ShellHost::FillBackground(sf4e::ui::ShellView& view, const ShellGame::RuntimeSnapshot& snapshot) {
     view.session = snapshot.session;
     roomCarry_.Lend(view, snapshot.room);
+    if (snapshot.roomReceivedMs) view.roomElapsedMs = GetTickCount64() - snapshot.roomReceivedMs;
+    view.roomNotices = snapshot.roomNotices;
+    view.preferences = snapshot.preferences;
+    view.settingsPending = snapshot.settingsPending; view.settingsError = snapshot.settingsError;
     view.watchedGame = snapshot.watchedGame;
     // The post-match prompt goes on while Ember is hidden (UpdatePostMatch).
     view.matchResult = snapshot.menuContext == sf4e::input::MenuContext::MatchResult;
     view.gamesInPlace = snapshot.gamesInPlace; view.foughtGame = snapshot.foughtGame;
-    view.roomNotices = snapshot.roomNotices;
     view.identity = snapshot.identity;
     view.identityTicket = snapshot.identityTicket; view.identityRequest = snapshot.identityRequest;
     view.identityRefusal = snapshot.identityRefusal;
     view.hostPublicRoom = snapshot.hostPublicRoom;
-    shell_.Background(view, view.room, [&game](sf4e::ui::ShellAction action) {
+}
+
+void ShellHost::Background(const ShellGame::RuntimeSnapshot& snapshot, ShellGame& game, unsigned quickLines, const sf4e::ui::FightChatSeat& seat) {
+    sf4e::ui::ShellView view;
+    FillBackground(view, snapshot);
+    const sf4e::ui::ApplicationShell::Submit submit = [&game](sf4e::ui::ShellAction action) {
         auto request = sf4e::ui::ForRuntime(std::move(action));
         return request && Submit(std::move(*request), game);
-    });
+    };
+    shell_.Background(view, view.room, submit);
+    shell_.SendQuickLines(quickLines, view, submit);
+    sf4e::overlay::DrawFightChat(shell_, view, seat, submit);
     roomCarry_.Return(view);
 }
 
 const char* ShellHost::Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf4e::NetplayStatus& status,
     const sf4e::ui::ControllerNavigation& navigation, ShellGame& game,
-    const sf4e::ui::ApplicationShell::DrawSelection& developer) {
+    const sf4e::ui::ApplicationShell::DrawSelection& developer, const sf4e::ui::FightChatSeat& seat) {
     sf4e::ui::ShellView view;
     view.controllerAvailable = navigation.Available();
     view.controllerUnavailable = navigation.Unavailable();
     view.controllerFocus = navigation.FocusRequested();
     view.controllerBack = navigation.BackRequested();
-    view.session = snapshot.session;
-    // The room is lent from the last frame's copy unless the published one
-    // changed (it is copied once per change, not per frame) and given back
-    // after the frame. Idle times and start holds were stamped when the
-    // snapshot was sent; the shell counts them on from the stamp where it
-    // reads them, so the room is never patched.
-    roomCarry_.Lend(view, snapshot.room);
-    if (snapshot.roomReceivedMs) view.roomElapsedMs = GetTickCount64() - snapshot.roomReceivedMs;
-    view.roomNotices = snapshot.roomNotices;
-    view.preferences = snapshot.preferences;
+    FillBackground(view, snapshot);
     view.lobbySettings = snapshot.lobbySettings;
     view.helperReady = snapshot.helperReady;
     view.canOpenRoom = snapshot.canOpenRoom;
-    view.hostPublicRoom = snapshot.hostPublicRoom;
     view.canReplaceRoom = snapshot.canReplaceRoom;
     view.canReady = snapshot.canReady;
     view.canEditSelection = snapshot.canEditSelection; view.canChangeUltra = snapshot.canChangeUltra;
@@ -104,14 +103,10 @@ const char* ShellHost::Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf
     view.replayMeter = game::Game().caps.replayMeter; view.replayInputs = game::Game().caps.replayInputs;
     view.offersArchive = game::Game().caps.archive;
     view.practiceFight = snapshot.menuContext == sf4e::input::MenuContext::PracticeMatch;
-    view.watchedGame = snapshot.watchedGame;
-    view.matchResult = snapshot.menuContext == sf4e::input::MenuContext::MatchResult;
-    view.rematchChoices = snapshot.rematchChoices; view.rematchDeclines = snapshot.rematchDeclines; view.gamesInPlace = snapshot.gamesInPlace;
-    view.foughtGame = snapshot.foughtGame;
+    view.rematchChoices = snapshot.rematchChoices; view.rematchDeclines = snapshot.rematchDeclines;
     view.lockInDrops = snapshot.lockInDrops;
     view.canEditPreferences = snapshot.canEditPreferences;
     view.canEditLobby = snapshot.canEditLobby;
-    view.settingsPending = snapshot.settingsPending;
     view.selectedDelay=snapshot.selectedDelay; view.recommendedDelay=snapshot.recommendedDelay; view.autoDelayMeasured=snapshot.autoDelayMeasured;
     view.opponentDelay=snapshot.opponentDelay;
     view.delayLocked=snapshot.delayLocked; view.canProbe=snapshot.canProbe; view.canApplyDelay=snapshot.canApplyDelay;
@@ -121,7 +116,7 @@ const char* ShellHost::Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf
     view.probeP99Us=snapshot.probeP99Us; view.probeJitterUs=snapshot.probeJitterUs; view.probeBenchmark=snapshot.probeBenchmark;
     view.probeStatus=snapshot.probeStatus; view.probeSamples=snapshot.probeSamples; view.probeLost=snapshot.probeLost;
     view.probeSent=snapshot.probeSent; view.probeExpected=snapshot.probeExpected;
-    view.memberLatency=snapshot.memberLatency;
+    view.memberLatency=snapshot.memberLatency; view.knownPings=snapshot.knownPings;
     view.localSlot = snapshot.localSlot;
     view.invitation = snapshot.invitation;
     view.shortInvitation = snapshot.shortInvitation;
@@ -131,11 +126,11 @@ const char* ShellHost::Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf
     view.pendingJoinSequence = snapshot.pendingJoinSequence;
     view.pendingJoinDirect = snapshot.pendingJoinDirect;
     view.error = snapshot.helperError;
-    view.settingsError = snapshot.settingsError;
     view.languagePreference = snapshot.languagePreference;
     view.checkUpdatesAtLaunch = snapshot.checkUpdatesAtLaunch;
     view.automaticCountry = snapshot.automaticCountry;
     view.automaticArea = snapshot.automaticArea;
+    view.speechCrashedOff = snapshot.speechCrashedOff;
     view.unixNow = static_cast<std::uint64_t>(std::time(nullptr));
     view.members = snapshot.Members();
     view.network = snapshot.network; view.services = snapshot.services;
@@ -150,16 +145,12 @@ const char* ShellHost::Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf
     view.padHintUntil = snapshot.padHintUntil; view.padLayer = snapshot.padLayer;
     view.padSetup = snapshot.padSetup; view.atMainMenu = snapshot.atMainMenu;
     view.padLayerPending = snapshot.padLayerPending; view.runningControllerLayer = snapshot.runningControllerLayer;
-    view.lobbyMusicAvailable = snapshot.lobbyMusicAvailable;
     view.gameThemes = snapshot.gameThemes;
     view.gameThemeNotes = snapshot.gameThemeNotes;
     view.pads = snapshot.pads; view.captureCandidate = snapshot.captureCandidate;
     view.inputCapture = snapshot.inputCapture;
     view.controllerReady = snapshot.controllerReady;
     view.canChangeController = snapshot.canChangeController;
-    view.identity = snapshot.identity;
-    view.identityTicket = snapshot.identityTicket; view.identityRequest = snapshot.identityRequest;
-    view.identityRefusal = snapshot.identityRefusal;
     view.tournament = snapshot.tournament;
     view.publicRooms = snapshot.publicRooms;
     view.rankings = snapshot.rankings;
@@ -191,10 +182,12 @@ const char* ShellHost::Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf
     // presentation keeps it.
     const char* close = nullptr;
     bool open = true;
-    shell_.Draw(view, &open, [&](sf4e::ui::ShellAction action) {
+    const sf4e::ui::ApplicationShell::Submit submit = [&](sf4e::ui::ShellAction action) {
         // The Ultra (the board, the table page, the post-match prompt) and the
         // table page's Appearance edit the pick here; nothing is sent.
         if (const auto* step = std::get_if<sf4e::ui::SelectionStep>(&action)) return game.StepSelection(*step, snapshot);
+        // Settings' Music settings: the F12 panel's Music tab opens over the game.
+        if (std::holds_alternative<sf4e::ui::OpenMusicSettings>(action)) { sf4e::ui::ShowMusicSettings("Music settings"); return true; }
         // Training select's Hitboxes row: the game keeps the choice; nothing
         // is sent, and a game without the viewer is never asked.
         if (const auto* hitboxes = std::get_if<sf4e::ui::ShowHitboxes>(&action))
@@ -224,11 +217,12 @@ const char* ShellHost::Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf
         // sends the game on.
         if (training) close = "Training";
         return true;
-    }, [&] { game.DrawSelection(shell_.SelectingDummy(), snapshot); }, developer);
+    };
+    shell_.Draw(view, &open, submit, [&] { game.DrawSelection(shell_.SelectingDummy(), snapshot); }, developer);
     if (shell_.BoardDrawn()) sf4e::NetplayFacade::NoteLatencyBoard(view.room.roomEpoch);
     if (shell_.SelectionDrawn()) sf4e::NetplayFacade::NoteFighterSelector(view.room.roomEpoch);
-    if (shell_.ChatTyping()) sf4e::NetplayFacade::NoteChatTyping(view.room.roomEpoch);
     sf4e::NetplayFacade::NotePostMatchAnswer(shell_.PostMatchAnswer());
+    sf4e::overlay::DrawFightChat(shell_, view, seat, submit);
     roomCarry_.Return(view);
     if (!open) close = "Back on Ember's Home";
     return close;

@@ -15,7 +15,7 @@ use serde::Deserialize;
 use zeroize::Zeroizing;
 
 const OLD_SUMMARY: &str = r#"{"room_id":"0123456789abcdef0123456789abcdef","name":"Friendly matches","build_id":"build","members":3,"capacity":8,"tables_playing":1,"region":"use1","created_at":900}"#;
-const OLD_DETAILED_SUMMARY: &str = r#"{"room_id":"0123456789abcdef0123456789abcdef","name":"Friendly matches","build_id":"build","members":3,"capacity":8,"tables_playing":1,"region":"use1","created_at":900,"host_name":"Kate","fighters":[3,255,0],"locked":false,"set_format":3,"rotation":1}"#;
+const OLD_DETAILED_SUMMARY: &str = r#"{"room_id":"0123456789abcdef0123456789abcdef","name":"Friendly matches","build_id":"build","members":3,"capacity":8,"tables_playing":1,"region":"use1","created_at":900,"host_name":"Player 1","fighters":[3,255,0],"locked":false,"set_format":3,"rotation":1}"#;
 const OLD_CREATE: &str = r#"{"name":"Room","capacity":8,"build_id":"build","region":"euc1"}"#;
 const ROOM: &str = "0123456789abcdef0123456789abcdef";
 const BRIDGE: &str = "brg_6f1c0d2a-6a9c-4f30-9c5e-0d8f4f0b9a11";

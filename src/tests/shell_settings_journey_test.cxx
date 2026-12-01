@@ -6,6 +6,8 @@
 #include "shell_journey_support.hxx"
 #include "shell_additional_journeys.hxx"
 #include <algorithm>
+#include <cfloat>
+#include <cstring>
 #include <map>
 #include <string>
 #include <utility>
@@ -208,7 +210,7 @@ void SaveWhileHidden() {
 void RowsFollowTheGame() {
  using namespace sf4e;
  const std::vector<std::string> featureRows = {"lower-input-lag", "lower-keyboard-lag", "faster-display", "borderless", "controllers", "capture", "controls",
-  "game-buttons", "game-reads-pads", "keyboard", "ready-sound", "ready-volume", "ready-test", "lobby-music", "arrange-pictures", "shortcut-hint",
+  "game-buttons", "game-reads-pads", "keyboard", "ready-sound", "ready-volume", "ready-test", "music-settings", "arrange-pictures", "shortcut-hint",
   "share-steam", "tab-interface/sounds", "tab-access/help"};
  const std::vector<const char*> screens = {"player", "tab-player/controls", "tab-player/profile", "tab-interface", "tab-interface/room-layout", "tab-access"};
  const auto offer = [](Harness& h, bool every) {
@@ -269,18 +271,20 @@ void RowsFollowTheGame() {
  offer(h, true);
  Check(controllersChoice(), "With a pad layer, a room's More did not offer the controllers");
 }
-// Look's Background artwork row is the game's (ShellView::offersMenuArtwork):
-// SF4's Look keeps TV mode alone, and a game that draws its own artwork gets
-// the row after it, showing the game's choice. Left and Right ask the game
-// (no runtime command, no saved preference); a press that changes nothing
-// sends nothing, and the row shows what the game says, not the press.
-void MenuArtworkRow() {
+// Look's Background artwork row is the game's where the game keeps that
+// choice itself (ShellView::offersMenuArtwork), else the saved preference
+// (MenuArtworkPreferenceRow): either way it follows TV mode. The game's shows
+// the game's choice, and Left and Right ask the game (no runtime command, no
+// saved preference); a press that changes nothing sends nothing, and the row
+// shows what the game says, not the press.
+void GameMenuArtworkRow() {
  using namespace sf4e;
  Harness h; h.Frame();
- Check(!ShellView{}.offersMenuArtwork && !h.view.offersMenuArtwork, "Background artwork was offered by default");
+ Check(!ShellView{}.offersMenuArtwork && !h.view.offersMenuArtwork, "The game's Background artwork was offered by default");
  Drawn drawn;
  h.Screen("tab-interface/look");
- Check(drawn.rows.size() == 1 && drawn.rows[0].id == "tv", "A game without its own artwork was offered the row");
+ Check(drawn.rows.size() == 2 && drawn.rows[0].id == "tv" && drawn.rows[1].id == "menu-artwork" && drawn.Value("menu-artwork") == loc::T("common.on"),
+  "A game that keeps no choice of its own did not show the saved Background artwork");
  h.view.offersMenuArtwork = true; h.Frame();
  const auto* row = drawn.Row("menu-artwork");
  Check(drawn.rows.size() == 2 && drawn.rows[1].id == "menu-artwork" && row && row->label == loc::T("settings.menu_artwork") &&
@@ -299,10 +303,10 @@ void MenuArtworkRow() {
  h.Press(MenuInput::Right);
  Check(h.actions.size() == before + 2 && test::Is<ui::ShowMenuArtwork>(h.actions.back(), [](const ui::ShowMenuArtwork& a) { return a.shown; }), "Right on Background artwork did not ask the game to show it");
  h.view.offersMenuArtwork = false; h.Frame();
- Check(!drawn.Row("menu-artwork"), "The Background artwork row stayed for a game that does not draw its own");
+ Check(drawn.Value("menu-artwork") == loc::T("common.on"), "The Background artwork row kept the game's choice once the game no longer keeps one");
 }
 // Look's Screen mode row is the game's (ShellView::offersScreenMode), after
-// Background artwork where that is offered: SF4's Look has neither. The row
+// Background artwork, the game's or the saved one: SF4's Look has none. The row
 // shows the game's saved choice (Game's setting, Window, Borderless); Left and
 // Right step through the three and stop at the ends, ask the game with the
 // new number (no runtime command, no saved preference), and a press that
@@ -313,10 +317,10 @@ void ScreenModeRow() {
  Check(!ShellView{}.offersScreenMode && !h.view.offersScreenMode && ShellView{}.screenMode == 0, "Screen mode was offered by default");
  Drawn drawn;
  h.Screen("tab-interface/look");
- Check(drawn.rows.size() == 1 && !drawn.Row("screen-mode"), "A game without a screen mode of its own was offered the row");
+ Check(drawn.rows.size() == 2 && !drawn.Row("screen-mode"), "A game without a screen mode of its own was offered the row");
  h.view.offersScreenMode = true; h.Frame();
  const auto* row = drawn.Row("screen-mode");
- Check(drawn.rows.size() == 2 && drawn.rows[1].id == "screen-mode" && row && row->label == loc::T("settings.screen_mode") &&
+ Check(drawn.rows.size() == 3 && drawn.rows[1].id == "menu-artwork" && drawn.rows[2].id == "screen-mode" && row && row->label == loc::T("settings.screen_mode") &&
   row->value == loc::T("settings.screen_mode_game") && row->detail == loc::T("settings.screen_mode_detail"), "Look's Screen mode row is missing or out of place");
  h.view.offersMenuArtwork = true; h.Frame();
  Check(drawn.rows.size() == 3 && drawn.rows[1].id == "menu-artwork" && drawn.rows[2].id == "screen-mode", "Screen mode did not follow Background artwork");
@@ -341,7 +345,7 @@ void ScreenModeRow() {
  Check(!drawn.Row("screen-mode"), "The Screen mode row stayed for a game that does not offer it");
 }
 // Interface size steps below 1.00x with Left (pad or keys) down to 0.70x, where it stops; every step shows as
-// its value, and the size saved is the one the preferences accept.
+// its value, the size saved is the one the preferences accept, and its value panel offers every size.
 void InterfaceSizeBelowOne() {
  using namespace sf4e;
  Harness h; h.Frame();
@@ -360,6 +364,36 @@ void InterfaceSizeBelowOne() {
  h.Press(MenuInput::Right);
  Check(drawn.Value("scale") == "0.75x", "Right from 0.70x did not step to 0.75x");
  Check(drawn.Row("scale") && drawn.Row("scale")->detail.find(loc::T("settings.interface_size_detail")) != std::string::npos, "Interface size does not say that below 1.00x fits more");
+ // Its value panel lists every size, 0.70x to 1.50x, and opens on the one shown, below 1.00x too; a pick is that size.
+ const auto* scale = drawn.Row("scale");
+ Check(scale && scale->choices.size() == 17 && scale->choices.front().label == "0.70x" && scale->choices.back().label == "1.50x" && scale->chosen == "#1",
+  "Interface size's value panel does not list 0.70x to 1.50x from the size shown");
+ h.Press(MenuInput::Select);
+ Check(h.shell.Navigation().Choosing() && h.shell.Navigation().ChoiceIndex() == 1, "Select on Interface size below 1.00x did not open its value panel on 0.75x");
+ for (int i = 0; i < 5; ++i) h.Press(MenuInput::Right);
+ h.Press(MenuInput::Select); h.Frame();
+ Check(!h.shell.Navigation().Choosing() && drawn.Value("scale") == "1.00x", "1.00x picked from the value panel at 0.75x is not the size shown");
+}
+// Look's Background artwork row is a saved on/off preference after TV mode,
+// on by default, where the game keeps no choice of its own (SF4's): Left
+// saves it off, Right on again, and the row shows the saved choice.
+void MenuArtworkPreferenceRow() {
+ using namespace sf4e;
+ Harness h; h.Frame();
+ Drawn drawn;
+ Check(netplay::PlayerPreferences().menuArtwork, "Background artwork is not on by default");
+ h.Screen("tab-interface/look");
+ const auto* row = drawn.Row("menu-artwork");
+ Check(drawn.rows.size() == 2 && drawn.rows[0].id == "tv" && drawn.rows[1].id == "menu-artwork" && row && row->label == loc::T("settings.menu_artwork") &&
+  row->value == loc::T("common.on") && row->detail == loc::T("settings.menu_artwork_detail"), "Look's Background artwork row is missing or out of place");
+ h.FocusOn("menu-artwork"); h.Press(MenuInput::Left); h.Frame(0, 45);
+ Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return !s.preferences.menuArtwork; }),
+  "Left on Background artwork did not save it off");
+ h.view.preferences = std::get<commands::SavePreferences>(h.actions.back()).preferences; h.Frame();
+ Check(drawn.Value("menu-artwork") == loc::T("common.off"), "The Background artwork row did not show the saved choice");
+ h.Press(MenuInput::Right); h.Frame(0, 45);
+ Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return s.preferences.menuArtwork; }),
+  "Right on Background artwork did not save it on");
 }
 }
 // Each journey owns a Harness and with it the ImGui context, so they run one after another.
@@ -400,14 +434,19 @@ void EmberLinks() {
  }
  {
   Harness h; Drawn drawn; h.Screen("home"); h.Frame(0, 3);
+  // Home's corner draws only the links placed there; the rest stay in Help & About.
+  std::vector<sf4e::platform::Link> home;
+  for (const auto& link : Links())
+   if (link.places == sf4e::platform::LinkPlaces::HomeAndAbout) home.push_back(link);
+   else Check(!drawn.Row(row(link).c_str()) && !drawn.boxes.count(row(link)), "Home drew a link placed only in Help & About");
   bool placed = true;
-  for (std::size_t i = 0; i < Links().size(); ++i) {
-   const auto id = row(Links()[i]);
+  for (std::size_t i = 0; i < home.size(); ++i) {
+   const auto id = row(home[i]);
    placed = placed && drawn.Shown(id.c_str()) && drawn.Row(id.c_str());
-   if (i) placed = placed && drawn.boxes[id].first.x > drawn.boxes[row(Links()[i - 1])].second.x && drawn.Centre(id.c_str()).y == drawn.Centre(row(Links()[0]).c_str()).y;
+   if (i) placed = placed && drawn.boxes[id].first.x > drawn.boxes[row(home[i - 1])].second.x && drawn.Centre(id.c_str()).y == drawn.Centre(row(home[0]).c_str()).y;
   }
-  Check(placed && drawn.Row("online") && drawn.boxes[row(Links().back())].second.y <= drawn.boxes["online"].first.y, "Home does not draw the links as a row of icons over the list");
-  Check(drawn.boxes[row(Links().back())].second.x > ImGui::GetIO().DisplaySize.x * .6f, "Home's links are not at the right of the band");
+  Check(placed && drawn.Row("online") && drawn.boxes[row(home.back())].second.y <= drawn.boxes["online"].first.y, "Home does not draw the links as a row of icons over the list");
+  Check(drawn.boxes[row(home.back())].second.x > ImGui::GetIO().DisplaySize.x * .6f, "Home's links are not at the right of the band");
   // The list wraps as it always did: Up from the top to the last row, Down from it to the top.
   h.shell.Navigation().Prefer("online"); h.Frame(0, 2);
   h.Press(MenuInput::Up);
@@ -419,15 +458,15 @@ void EmberLinks() {
   h.Press(MenuInput::Down);
   Check(h.shell.Navigation().Focus() == "card", "Down from the card left it");
   h.Press(MenuInput::Up);
-  Check(h.shell.Navigation().Focus() == row(Links()[0]), "Up from the card did not reach the first link");
+  Check(h.shell.Navigation().Focus() == row(home[0]), "Up from the card did not reach the first link");
   h.Press(MenuInput::Up);
-  Check(h.shell.Navigation().Focus() == row(Links()[0]), "Up from a link left the links");
+  Check(h.shell.Navigation().Focus() == row(home[0]), "Up from a link left the links");
   h.Press(MenuInput::Left);
-  Check(h.shell.Navigation().Focus() == row(Links()[0]), "Left from the first link left the links");
+  Check(h.shell.Navigation().Focus() == row(home[0]), "Left from the first link left the links");
   h.Press(MenuInput::Right); h.Press(MenuInput::Right);
-  Check(h.shell.Navigation().Focus() == row(Links()[2]), "Right did not walk along the links");
+  Check(h.shell.Navigation().Focus() == row(home[2]), "Right did not walk along the links");
   for (int i = 0; i < 5; ++i) h.Press(MenuInput::Right);
-  Check(h.shell.Navigation().Focus() == row(Links().back()), "Right left the links at their end");
+  Check(h.shell.Navigation().Focus() == row(home.back()), "Right left the links at their end");
   h.Press(MenuInput::Down);
   Check(h.shell.Navigation().Focus() == "card", "Down from a link did not return to the card");
   const auto before = h.actions.size();
@@ -444,14 +483,135 @@ void EmberLinks() {
  }
 }
 
+// B142: at 1280x720 a long panel scrolls, and the pointer moving onto a lower
+// row focuses it without scrolling the list, or the list would slide under a
+// still pointer and the next small move would focus another row. Down on the
+// pad still brings the focus into view.
+void PointerFocusKeepsScroll() {
+ const char* panels[] = {"tab-interface/look", "tab-interface/match-hud", "tab-interface/sounds", "tab-access/text", "tab-player/controls", "tab-matches/defaults"};
+ const auto rows = [] {
+  ImGuiWindow* found = nullptr;
+  for (auto* w : GImGui->Windows) if (w->Active && std::strstr(w->Name, "settings rows")) found = w;
+  return found;
+ };
+ Harness h; h.imgui.io.DisplaySize = ImVec2(1280, 720);
+ ImGuiWindow* list = nullptr;
+ for (const char* panel : panels) {
+  h.Screen(panel); h.Frame(0, 3);
+  if ((list = rows()) && list->ScrollMax.y > 0) break;
+  list = nullptr;
+ }
+ Check(list != nullptr, "No settings panel scrolls at 1280x720");
+ if (!list) return;
+ auto& io = ImGui::GetIO();
+ const std::string first = h.shell.Navigation().Focus();
+ const ImVec2 low(list->InnerRect.GetCenter().x, list->InnerRect.Max.y - 12);
+ // The first position gives ImGui no movement; the second moves.
+ io.AddMousePosEvent(low.x, low.y - 2); h.Frame();
+ io.AddMousePosEvent(low.x, low.y); h.Frame(0, 3);
+ Check(h.shell.Navigation().Focus() != first, "The pointer on a lower row did not focus it");
+ Check(list->Scroll.y == 0, "The pointer focusing a row scrolled the list");
+ io.AddMousePosEvent(low.x + 2, low.y); h.Frame(0, 3);
+ Check(list->Scroll.y == 0, "A small pointer move scrolled the list");
+ io.AddMousePosEvent(-FLT_MAX, -FLT_MAX); h.Frame();
+ for (int i = 0; i < 30 && list->Scroll.y == 0; ++i) h.Press(MenuInput::Down);
+ Check(list->Scroll.y > 0, "Down on the pad did not scroll the focus into view");
+}
+
+// B142 review: the flag is how the focus last moved. Hover a card, then
+// type a letter: the focus jumps by code to a country below the fold, and the
+// list scrolls to it.
+void TypedLetterScrollsAfterPointer() {
+ // Narrow, the countries stand under the letters, below the fold.
+ Harness h; h.imgui.io.DisplaySize = ImVec2(560, 420);
+ h.Screen("tab-player/country"); h.Choose("country"); h.Frame(0, 3);
+ Check(h.shell.Navigation().Screen() == "country", "The country picker did not open");
+ ImGuiWindow* list = nullptr;
+ for (auto* w : GImGui->Windows) if (w->Active && w->ScrollMax.y > 0 && std::strstr(w->Name, "EmberShell/")) list = w;
+ Check(list != nullptr, "The narrow country picker does not scroll");
+ if (!list) return;
+ auto& io = ImGui::GetIO();
+ const ImVec2 high(list->InnerRect.Min.x + 60, list->InnerRect.Min.y + 30);
+ io.AddMousePosEvent(high.x, high.y + 2); h.Frame();
+ io.AddMousePosEvent(high.x, high.y); h.Frame(0, 3);
+ const std::string hovered = h.shell.Navigation().Focus();
+ Check(list->Scroll.y == 0, "Hovering a country scrolled the list");
+ io.AddInputCharactersUTF8("Z"); h.Frame(0, 3);
+ Check(h.shell.Navigation().Focus() != hovered && h.shell.Navigation().Focus().compare(0, 9, "country-Z") == 0, "Typing Z did not jump to a Z country");
+ const MenuRect* at = h.shell.Navigation().PlacedNow(h.shell.Navigation().Focus());
+ Check(at && at->y0 >= list->InnerRect.Min.y - 1 && at->y1 <= list->InnerRect.Max.y + 1, "A typed letter after the pointer did not scroll its country into view");
+ io.AddMousePosEvent(-FLT_MAX, -FLT_MAX); h.Frame();
+}
+
+// B142 r3: the pointer record ends when the focus leaves the pointed country:
+// typing a far letter and then the pointed country's own letter comes back to
+// it, and the list scrolls it into view.
+void TypedLetterReturnsToPointedCountry() {
+ Harness h; Drawn drawn; h.imgui.io.DisplaySize = ImVec2(560, 420);
+ h.Screen("tab-player/country"); h.Choose("country"); h.Frame(0, 3);
+ ImGuiWindow* list = nullptr;
+ for (auto* w : GImGui->Windows) if (w->Active && w->ScrollMax.y > 0 && std::strstr(w->Name, "EmberShell/")) list = w;
+ Check(list != nullptr, "The narrow country picker does not scroll");
+ if (!list) return;
+ auto& io = ImGui::GetIO();
+ const auto inside = [&](const MenuRect* r) { return r && r->y0 >= list->InnerRect.Min.y - 1 && r->y1 <= list->InnerRect.Max.y + 1; };
+ // The first country of a letter, scrolled up to by the wheel.
+ std::string first;
+ for (const auto& e : drawn.rows) if (first.empty() && e.id.size() == 10 && e.id.compare(0, 8, "country-") == 0 && std::isupper(static_cast<unsigned char>(e.id[8]))) first = e.id;
+ Check(!first.empty(), "The picker shows no country");
+ if (first.empty()) return;
+ const ImVec2 over(list->InnerRect.Min.x + 20, list->InnerRect.Min.y + 20);
+ for (int i = 0; i < 40 && !inside(h.shell.Navigation().PlacedNow(first)); ++i) {
+  io.AddMousePosEvent(over.x, over.y); io.AddMouseWheelEvent(0, -1); h.Frame(0, 2);
+ }
+ const MenuRect* top = h.shell.Navigation().PlacedNow(first);
+ Check(inside(top), "The first country could not be scrolled into view");
+ if (!inside(top)) return;
+ const ImVec2 mid((top->x0 + top->x1) * .5f, (top->y0 + top->y1) * .5f);
+ io.AddMousePosEvent(mid.x, mid.y + 2); h.Frame();
+ io.AddMousePosEvent(mid.x, mid.y); h.Frame(0, 3);
+ Check(h.shell.Navigation().Focus() == first, "Hovering did not focus the first country");
+ io.AddMousePosEvent(-FLT_MAX, -FLT_MAX); h.Frame(0, 3);
+ io.AddInputCharactersUTF8("Z"); h.Frame(0, 3);
+ Check(h.shell.Navigation().Focus().compare(0, 9, "country-Z") == 0, "Typing Z did not jump to a Z country");
+ const std::string initial(1, first[8]);
+ io.AddInputCharactersUTF8(initial.c_str()); h.Frame(0, 3);
+ Check(h.shell.Navigation().Focus() == first, "Typing the initial did not return to the pointed country");
+ Check(inside(h.shell.Navigation().PlacedNow(first)), "Returning to the pointed country left it out of view");
+}
+
+// B142 r2: a click on a letter hands the focus to its first country by the
+// shell's own move (Prefer), and the list scrolls that country into view.
+void ClickedLetterScrollsToItsCountry() {
+ Harness h; Drawn drawn; h.imgui.io.DisplaySize = ImVec2(560, 420);
+ h.Screen("tab-player/country"); h.Choose("country"); h.Frame(0, 3);
+ ImGuiWindow* list = nullptr;
+ for (auto* w : GImGui->Windows) if (w->Active && w->ScrollMax.y > 0 && std::strstr(w->Name, "EmberShell/")) list = w;
+ std::string letter;
+ for (const auto& e : drawn.rows) if (e.id.compare(0, 7, "letter-") == 0) letter = e.id;
+ const MenuRect* at = h.shell.Navigation().PlacedNow(letter);
+ Check(list && at, "The narrow country picker did not scroll or place its last letter");
+ if (!list || !at) return;
+ Click(h, ImVec2((at->x0 + at->x1) * .5f, (at->y0 + at->y1) * .5f)); h.Frame(0, 3);
+ const std::string& focus = h.shell.Navigation().Focus();
+ const MenuRect* country = h.shell.Navigation().PlacedNow(focus);
+ Check(focus.compare(0, 8, "country-") == 0, "A clicked letter did not focus its first country");
+ Check(country && country->y0 >= list->InnerRect.Min.y - 1 && country->y1 <= list->InnerRect.Max.y + 1, "A clicked letter left its country out of view");
+}
+
 void SettingsJourneys() {
+ ClickedLetterScrollsToItsCountry();
+ TypedLetterScrollsAfterPointer();
+ TypedLetterReturnsToPointedCountry();
+ PointerFocusKeepsScroll();
  RoomSettingsFollowOneRule();
  RetrySaveOnPanelScreens();
  PanelFromRailFocusesHead();
  SaveWhileHidden();
  RowsFollowTheGame();
- MenuArtworkRow();
+ GameMenuArtworkRow();
  ScreenModeRow();
  InterfaceSizeBelowOne();
+ MenuArtworkPreferenceRow();
  EmberLinks();
 }

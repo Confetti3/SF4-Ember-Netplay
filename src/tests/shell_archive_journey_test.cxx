@@ -99,14 +99,14 @@ void ListingJourney() {
  Check(!j.row("archive-loading")&&!j.row("archive-more")&&!j.row("archive-more-retry"),"A page that was heard still says it is loading");
  const auto& tournament=*j.row("archive:emt_a");
  Check(tournament.label=="Player 1 2-1 Player 2"&&tournament.userText&&tournament.Match()&&tournament.fighter1==0&&tournament.fighter2==1,"A tournament set's row does not name its players, score and fighters");
- Check(tournament.hint==loc::T("archive.watch_hint")&&tournament.chosen=="archive-watch","A set's row does not say that A watches it");
- Check(Choices(tournament)==std::vector<std::string>({"archive-watch","find-1","find-2","card-1","card-2"})&&ChoiceOf(tournament,"archive-watch")->enabled&&
-  ChoiceOf(tournament,"archive-watch")->label==loc::T("replays.watch_set")&&ChoiceOf(tournament,"find-2")->label==loc::Tf("archive.find","Player 2"),"A set's row does not offer to watch it, to find each player's sets and to open each player's card");
+ Check(tournament.hint==loc::T("replays.pick_game")&&tournament.chosen=="archive-games","A set's row does not say that A opens its games");
+ Check(Choices(tournament)==std::vector<std::string>({"archive-games","archive-watch","find-1","find-2","card-1","card-2"})&&ChoiceOf(tournament,"archive-watch")->enabled&&
+  ChoiceOf(tournament,"archive-watch")->label==loc::T("replays.watch_set")&&ChoiceOf(tournament,"find-2")->label==loc::Tf("archive.find","Player 2"),"A set's row does not offer its games, to watch it, to find each player's sets and to open each player's card");
  Check(tournament.value.size()>0&&tournament.detail.find("Player 1's Cup")!=std::string::npos&&tournament.detail.find("Top 8")!=std::string::npos,"A tournament set's row does not say its event and round");
  const auto& pair=*j.row("archive:"+pair2.digest);
  Check(pair.label==loc::Tf("replays.fighters",std::string("Player 4"),std::string("Player 3"))&&pair.fighter1==3&&pair.fighter2==2,"Two players' online games are not a row of their names without a score");
  const auto& session=*j.row("archive:"+s3.digest);
- Check(session.label==loc::Tf("archive.session_label",std::string("Player 5"),2)&&Choices(session)==std::vector<std::string>({"archive-watch","find-1","card-1"})&&session.fighter1==9&&session.fighter2==11,
+ Check(session.label==loc::Tf("archive.session_label",std::string("Player 5"),2)&&Choices(session)==std::vector<std::string>({"archive-games","archive-watch","find-1","card-1"})&&session.fighter1==9&&session.fighter2==11,
   "One player's games are not a session row of that player alone");
  Check(ChoiceOf(session,"find-1")->label==loc::Tf("archive.find","Player 5"),"A session did not offer to find its player's sets");
  // The want goes again with each listing (the runtime decides what that asks for), and never by itself between.
@@ -125,7 +125,7 @@ void WatchJourney() {
  j.h.view.preferences.classEmblems=true;
  const auto game1=InSet(1800000300,"emt_a"),game0=InSet(1800000100,"emt_a");
  Hear(j,{},ListedGames({game1,game0}));
- PickChoice(j,"archive:emt_a",0);
+ PickChoice(j,"archive:emt_a",1);
  auto watches=Watches(j);
  Check(watches.size()==1&&watches[0]->bridge=="brg_1"&&watches[0]->digest==game0.digest&&watches[0]->url==game0.url&&
   watches[0]->watch.mode==sf4e::replay::Mode::Watch&&watches[0]->watch.path.empty(),"Watch now did not ask for the set's first game to be downloaded and watched");
@@ -148,7 +148,7 @@ void WatchJourney() {
  // A download that failed says why; one in flight keeps A from starting another.
  Journey k;OpenArchive(k);
  Hear(k,{},ListedGames({game1,game0}));
- PickChoice(k,"archive:emt_a",0);
+ PickChoice(k,"archive:emt_a",1);
  k.h.view.archiveFetch.fetching=game0.digest;k.h.Frame(0,2);
  Check(k.status==loc::T("archive.downloading")&&!ChoiceOf(*k.row("archive:emt_a"),"archive-watch")->enabled,"A game being downloaded did not keep Watch now from starting another");
  k.h.view.archiveFetch.fetching.clear();k.h.view.archiveFetch.fetched++;k.h.view.archiveFetch.fetchError="http_404";k.h.Frame(0,2);
@@ -157,22 +157,59 @@ void WatchJourney() {
  // Without the main menu (a room is open, or the game is not ready) A does not start it.
  Journey m;OpenArchive(m);
  m.h.view.replays.ready=false;
- Hear(m,{},ListedGames({game1,game0}));
+ const auto lone=MakeGame(1800000400,"Player 7","Player 8");
+ Hear(m,{},ListedGames({lone,game1,game0}));
  const auto* off=ChoiceOf(*m.row("archive:emt_a"),"archive-watch");
  Check(off&&!off->enabled&&off->detail==loc::T("replays.not_ready"),"Watch now was offered while the game is not ready");
- Check(ChoiceOf(*m.row("archive:emt_a"),"find-1")->enabled&&m.row("archive:emt_a")->chosen=="find-1","Find this player's sets was not what A picks while Watch now cannot start");
+ const auto& one=*m.row("archive:"+lone.digest);
+ Check(!ChoiceOf(one,"archive-games")&&ChoiceOf(one,"find-1")->enabled&&one.chosen=="find-1","Find this player's sets was not what A picks on one game while Watch now cannot start");
 }
 
-// The pane's Watch now button asks for the set's first game at once, with no chooser; with the game not at the
-// main menu it is disabled, says why, and sends nothing.
+// A set's games: Pick a game opens them under Watch set, each with its players and fighters, and a game watches the set
+// from it on, Next game going on to its later games by their place in the set. Without the main menu they say why.
+void SetViewJourney() {
+ Journey j;OpenArchive(j);
+ const auto game2=InSet(1800000500,"emt_a"),game1=InSet(1800000300,"emt_a"),game0=InSet(1800000100,"emt_a");
+ Hear(j,{},ListedGames({game2,game1,game0}));
+ PickChoice(j,"archive:emt_a",0);j.h.Frame(0,2);
+ Check(j.h.shell.Navigation().Screen()=="replay-archive-set","Pick a game did not open the set's games");
+ std::string ids;for(const auto& row:j.rows)ids+=" "+row.id;
+ Check(ids==" archive-set-watch archive-game:0 archive-game:1 archive-game:2",("The set's games are not Watch set and each game in the order played:"+ids).c_str());
+ const auto& opening=*j.row("archive-game:0");
+ Check(opening.label==loc::Tf("archive.game_n",1)&&opening.value==loc::Tf("replays.fighters",std::string("Player 1"),std::string("Player 2")),
+  ("A set's game does not say its number and players: "+opening.label+" / "+opening.value).c_str());
+ Check(opening.fighter1==0&&opening.fighter2==1&&opening.enabled,"A set's game does not show its fighters, or cannot be watched");
+ j.h.Choose("archive-game:1");
+ auto watches=Watches(j);
+ Check(watches.size()==1&&watches[0]->digest==game1.digest,"The set's second game was not asked for");
+ j.h.view.archiveFetch.fetched++;j.h.Frame(0,2);
+ j.h.Screen("replays");
+ const auto* next=j.row("set-next");
+ Check(next&&next->label==loc::Tf("replays.next_game",3,3),"Next game did not name the set's third game by its place in the set");
+ j.h.Choose("set-next");
+ watches=Watches(j);
+ Check(watches.size()==2&&watches[1]->digest==game2.digest,"Next game did not ask for the set's third game");
+ j.h.Screen("replay-archive-set");j.h.Choose("archive-set-watch");
+ watches=Watches(j);
+ Check(watches.size()==3&&watches[2]->digest==game0.digest,"Watch set on the set's games did not ask for its first game");
+ j.h.view.replays.ready=false;j.h.Frame(0,2);
+ Check(!j.row("archive-game:0")->enabled&&j.row("archive-game:0")->detail.find(loc::T("replays.not_ready"))!=std::string::npos,"A set's game was offered while the game is not ready");
+}
+
+// The pane's button is A's first choice: on a set of several games it opens them, on one game it asks for it at once,
+// with no chooser; with the game not at the main menu that is disabled, says why, and sends nothing.
 void PaneWatchJourney() {
  Journey j;OpenArchive(j);
- const auto game1=InSet(1800000300,"emt_a"),game0=InSet(1800000100,"emt_a");
- Hear(j,{},ListedGames({game1,game0}));
+ const auto lone=MakeGame(1800000400,"Player 7","Player 8"),game1=InSet(1800000300,"emt_a"),game0=InSet(1800000100,"emt_a");
+ Hear(j,{},ListedGames({lone,game1,game0}));
  j.h.FocusOn("archive:emt_a");
  auto click=j.h.ClickPaneButton();
+ Check(click.drawn&&click.reason.empty()&&Watches(j).empty()&&j.h.shell.Navigation().Screen()=="replay-archive-set","The Archive pane's button on a set did not open its games");
+ j.h.Press(MenuInput::Back);
+ j.h.FocusOn(("archive:"+lone.digest).c_str());
+ click=j.h.ClickPaneButton();
  const auto watches=Watches(j);
- Check(click.drawn&&click.reason.empty()&&watches.size()==1&&watches[0]->digest==game0.digest&&!j.h.shell.Navigation().Choosing(),"The Archive pane's Watch now did not ask for the set's first game");
+ Check(click.drawn&&click.reason.empty()&&watches.size()==1&&watches[0]->digest==lone.digest&&!j.h.shell.Navigation().Choosing(),"The Archive pane's Watch now did not ask for the game");
  j.h.view.replays.ready=false;j.h.Frame();
  click=j.h.ClickPaneButton();
  Check(click.drawn&&click.reason==loc::T("replays.not_ready")&&Watches(j).size()==1&&!j.h.shell.Navigation().Choosing(),"The Archive pane's disabled Watch now did not say why, or sent a request");
@@ -183,7 +220,7 @@ void FindJourney() {
  Journey j;OpenArchive(j);
  const auto pair2=MakeGame(1800000200,"Player 3","Player 4",2,3),pair1=MakeGame(1800000150,"Player 4","Player 3",3,2);
  Hear(j,{},ListedGames({pair2,pair1}));
- PickChoice(j,"archive:"+pair2.digest,2);
+ PickChoice(j,"archive:"+pair2.digest,3);
  Check(j.h.shell.Navigation().Screen()=="replay-archive","Find this player's sets left the Archive tab");
  j.h.Frame(0,2);
  const auto asks=Lists(j);
@@ -246,7 +283,7 @@ void PlayerCardJourney() {
   Journey j;OpenArchive(j);
   const auto pair2=MakeGame(1800000200,"Player 3","Player 4",2,3),pair1=MakeGame(1800000150,"Player 4","Player 3",3,2);
   Hear(j,{},ListedGames({pair2,pair1}));
-  PickChoice(j,"archive:"+pair2.digest,3);
+  PickChoice(j,"archive:"+pair2.digest,4);
   j.h.Frame(0,2);
   Check(j.h.shell.Navigation().Screen()=="player-card","Player card on an archived set did not open that player's profile");
   const auto* open=Last<commands::ProfileOpen>(j.h.actions);
@@ -416,6 +453,7 @@ void ArchiveJourneys() {
  PlayerCardJourney();
  ListingJourney();
  WatchJourney();
+ SetViewJourney();
  PaneWatchJourney();
  FindJourney();
  FiltersJourney();

@@ -103,12 +103,27 @@ public:
     // game lacks a file or it is not as measured.
     PointDigitSheet PointDigits();
     GameLetterSheet GameLetters();
+    // The game's own painted still behind the menu (sf4e__MenuBackdrop.hxx;
+    // SF4's: `all_bg` in player_data.emz), at most BackdropSide wide and kept
+    // as the backdrop's frames are (ReleaseBackdrop).
+    SelectionImage BackdropStill();
 
     // Ember's own pictures.
     // Ember's developer mark (assets/input/mark_developer.png), shown in place
     // of a class; wider than tall.
     SelectionImage DeveloperMark();
     SelectionImage MenuBackdrop();
+    // The menu backdrop's pictures (sf4e__MenuBackdrop.hxx), at most
+    // BackdropSide wide: the game's still (BackdropStill), and a movie frame
+    // Ember's launcher decoded into `file` (MovieFrameMailbox.hxx), kept under
+    // `key`. Each is kept until ReleaseBackdrop, never let go for the art's
+    // memory budget, so the backdrop alone decides how many are alive (two at most).
+    static constexpr int BackdropSide = 1280;
+    static constexpr const char* BackdropStillKey = "backdrop/still";
+    SelectionImage BackdropFrame(const std::string& key, const std::wstring& file);
+    // Lets the picture kept under `key` go now, its texture included; one
+    // still decoding is dropped when it arrives.
+    void ReleaseBackdrop(const std::string& key);
     SelectionImage InputPrompt(const std::string& name);
     // A country's flag: its cell of the flag atlas (assets/flags/flags.png),
     // which is decoded at its own size and never resized. Empty for none;
@@ -122,7 +137,8 @@ private:
     // An atlas must decode to exactly its layout's size (exactWidth by exactHeight).
     // An image whose longer side is over maxSide (0: any) fails before it is
     // decoded, so a hostile file cannot make it decode a huge image.
-    struct Policy { bool cropToContent = false, reportAbsence = false; unsigned exactWidth = 0, exactHeight = 0, maxSide = 0; };
+    // `pinned`: kept until released (ReleaseBackdrop), never evicted for the budget.
+    struct Policy { bool cropToContent = false, reportAbsence = false, pinned = false; unsigned exactWidth = 0, exactHeight = 0, maxSide = 0; };
     // The candidate files, the first usable one decoded. Listed only when a
     // decode is queued: screens request every visible image on every frame.
     using Files = std::function<std::vector<std::wstring>()>;

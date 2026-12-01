@@ -1,10 +1,10 @@
 #pragma once
-// Training, the replay archive and in-game themes of a game that has none
-// (its Capabilities::training and replays are off, its
+// Training, the replay archive, in-game themes and the music player of a game
+// that has none (its Capabilities::training and replays are off, its
 // SettingsFeatures::gameThemes too). The runtime may still call
 // these services, and each answers that there is nothing: no Training to
-// enter, no archive to list, keep or save. A game without the feature hands
-// one of these to its Adapter; the runtime's test game uses NoReplays.
+// enter, no archive to list, keep or save, no music to play. A game without the
+// feature hands one of these to its Adapter; the runtime's test game uses NoReplays.
 
 #include "sf4e__GameAdapter.hxx"
 
@@ -55,6 +55,17 @@ public:
     const std::vector<std::string>& Names(sf4e::netplay::GameThemePart) override { static const std::vector<std::string> none; return none; }
     sf4e::netplay::GameThemeNote Note(sf4e::netplay::GameThemePart, const std::string&) override { return sf4e::netplay::GameThemeNote::None; }
     void Use(const std::array<std::string, sf4e::netplay::GameThemePartCount>&) override {}
+};
+
+class NoMusic final : public Music {
+public:
+    void Start(const sf4e::music::Choices&) override {}
+    void Use(const sf4e::music::Choices&) override {}
+    void Press(sf4e::music::Button) override {}
+    void PlayNext(const sf4e::music::PlayNext&) override {}
+    void SetVolume(const sf4e::music::Volume&) override {}
+    void Tick(bool, bool) override {}
+    sf4e::music::Status Read() override { return {}; }
 };
 
 } } // namespace ember::game

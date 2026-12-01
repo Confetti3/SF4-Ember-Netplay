@@ -36,6 +36,9 @@ void SetMatchPractice(bool enabled);
 // runtime snapshot carries it (RuntimeSnapshot::practiceMatch) for the HUD's
 // notice, the match frame meter and Ember's menu over the fight.
 bool MatchPracticeActive();
+// A battle that plays with Training's gauges: the lab's battle, leaving or not,
+// or a Practice room's match. Game thread.
+bool GaugesLikeTraining(Dimps::Game::Battle::System* system);
 // Two bits of the pad's raw word that once carried a Training table's shared
 // save and reset. The feature is retired; the bits stay reserved and are
 // cleared as before, so the game never sees them.

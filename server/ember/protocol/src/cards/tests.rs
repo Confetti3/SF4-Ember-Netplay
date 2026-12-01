@@ -418,6 +418,39 @@ fn a_card_with_a_value_it_cannot_hold_is_refused() {
     assert_eq!(read::<PlayerCard>(&wire), later);
 }
 
+#[test]
+fn the_supporter_mark_is_written_only_when_true() {
+    let plain = PlayerCard::bare(CardAccount { points: 0, tier: 0 }, Relation::None);
+    let marked = PlayerCard {
+        supporter: true,
+        ..plain.clone()
+    };
+    assert!(marked.check().is_ok());
+    let wire = serde_json::to_value(&marked).unwrap();
+    assert_eq!(
+        wire,
+        json!({"account": {"points": 0, "tier": 0}, "fighters": [], "relation": "none",
+               "supporter": true})
+    );
+    assert_eq!(read::<PlayerCard>(&wire), marked);
+    // Not a supporter writes nothing, and a card without the member, as an
+    // older bridge sends, and one that says false, read as not a supporter.
+    assert!(
+        serde_json::to_value(&plain)
+            .unwrap()
+            .get("supporter")
+            .is_none()
+    );
+    let mut said = wire.clone();
+    said["supporter"] = json!(false);
+    assert_eq!(read::<PlayerCard>(&said), plain);
+    said.as_object_mut().unwrap().remove("supporter");
+    assert_eq!(read::<PlayerCard>(&said), plain);
+    // It rides in a look-up answer as on its own.
+    let answers: CardAnswers = read(&json!({ "cards": [wire, null] }));
+    assert_eq!(answers.cards, vec![Some(marked), None]);
+}
+
 fn save() -> CardSave {
     read(
         &json!({"listing": {"name": "Player 1", "country": "DE"}, "main": 3,

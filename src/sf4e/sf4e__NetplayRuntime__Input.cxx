@@ -87,7 +87,8 @@ void AdoptGameDevice() {
 
 void CaptureMenuInput() {
     if (GetTickCount64() >= runtime->padHintUntil) runtime->padHint.clear();
-    if (AtMainMenu()) {
+    const bool devicesRead = AtMainMenu();
+    if (devicesRead) {
         // The keyboard's held bit is read only by a capture waiting for every
         // key to be released. Pad rows never show the keyboard, so the
         // Controllers page has no use for it either.
@@ -140,7 +141,7 @@ void CaptureMenuInput() {
     runtime->padLayer = layer.mode; runtime->runningControllerLayer = layer.requested;
     const auto savedIdentity = Game().preferences.SavedDeviceIdentity();
     const auto native = Game().input.NativeControllers();
-    runtime->pads = runtime->padInventory.Build(layer.mode, layer.pads, runtime->inputDevices, native, runtime->input.Selected(), savedIdentity);
+    runtime->pads = runtime->padInventory.Build(layer.mode, layer.pads, runtime->inputDevices, native, runtime->input.Selected(), savedIdentity, devicesRead);
     for (auto& pad : runtime->pads) {
         if (pad.state == gamepads::RowState::Absent) {
             const auto match = std::find_if(runtime->preferences.buttonLayouts.begin(), runtime->preferences.buttonLayouts.end(), [&](const gamepads::StoredLayout& layout) { return gamepads::Same(layout.identity, pad.identity); });
@@ -251,6 +252,46 @@ void SaveRoomSettings(const netplay::PlayerPreferences& from) {
     if (!Game().preferences.Save(preferences)) { runtime->error = loc::T("runtime.preferences_queue_failed"); return; }
     runtime->EditPreferences() = std::move(preferences);
     Game().input.SetLayouts(runtime->preferences.buttonLayouts);
+}
+
+namespace {
+// The music choices saved, and the game side told. Only this file writes them.
+void SaveMusicChoices(const music::Choices& choices) {
+    if (!choices.Valid() || choices == runtime->preferences.music) return;
+    auto preferences = runtime->preferences;
+    preferences.music = choices;
+    if (!Game().preferences.Save(preferences)) { runtime->error = loc::T("runtime.preferences_queue_failed"); return; }
+    runtime->EditPreferences() = std::move(preferences);
+    Game().music.Use(runtime->preferences.music);
+}
+// A change is applied to the choices this PC holds now, so a stale sender
+// changes only what it asked for. The folder is not one of them: only the
+// folder picker's answer sets it (TickMusic).
+struct MusicHandler {
+    template <class Edit>
+    void operator()(const Edit& edit) const {
+        auto choices = runtime->preferences.music;
+        if (music::Apply(edit, choices)) SaveMusicChoices(choices);
+    }
+    // Refused in exclusive full screen or with a picker open: said as a refused replay picker is.
+    void operator()(music::PickFolder) const { if (!runtime->services.FolderPicker().Open(Game().music.Read().folder)) runtime->error = loc::T("runtime.operation_busy"); }
+    void operator()(music::Button button) const { Game().music.Press(button); }
+    void operator()(const music::PlayNext& next) const { Game().music.PlayNext(next); }
+    void operator()(const music::Volume& volume) const { Game().music.SetVolume(volume); }
+};
+}
+
+void HandleMusicRequest(const music::Request& request) { std::visit(MusicHandler{}, request); }
+
+void TickMusic() {
+    const auto picked = runtime->services.FolderPicker().Take();
+    if (!picked.empty()) {
+        auto choices = runtime->preferences.music;
+        choices.folder = picked.front();
+        SaveMusicChoices(choices);
+    }
+    // Online and watched battles keep their track: a change is the next battle's.
+    Game().music.Tick(AtMainMenu(), !Game().battle.Live() && !IsRuntimeMatchLive() && !IsRuntimeSpectator());
 }
 
 void HandleControllerRequest(const gamepads::ControllerRequest& request) {

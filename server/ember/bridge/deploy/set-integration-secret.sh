@@ -3,6 +3,10 @@
 # Run as one of:
 #   sudo bash ~/ember-bridge/set-integration-secret.sh discord
 #       Discord's client secret (Developer Portal, the Ember application, OAuth2).
+#   sudo bash ~/ember-bridge/set-integration-secret.sh discord-bot
+#       The Ember application's bot token (Developer Portal, the Ember
+#       application, Bot, Reset Token): private match messages and the
+#       supporter mark (SUPPORTERS.md).
 #   sudo bash ~/ember-bridge/set-integration-secret.sh site <site-id>
 #       The client secret of that sign-in site's OAuth application, such as
 #       challonge or startgg (the `id` of its entry in sign_in_sites).
@@ -35,6 +39,7 @@ FILE=$STATE/integrations.json
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo." >&2; exit 1; }
 case "${1:-}" in
     discord) what="Discord client secret"; key=discord ;;
+    discord-bot) what="Discord bot token"; key=discord-bot ;;
     site)
         [[ "${2:-}" =~ ^[a-z0-9-]{1,32}$ && "$2" != discord ]] || { echo "usage: set-integration-secret.sh site <site-id> (not discord, which has its own)" >&2; exit 2; }
         what="client secret of sign-in site $2"; key="site_client_secrets/$2" ;;
@@ -46,7 +51,7 @@ case "${1:-}" in
         [[ "${2:-}" =~ ^[a-z][a-z0-9-]{0,63}$ ]] || { echo "usage: set-integration-secret.sh result <connection-id>" >&2; exit 2; }
         what="result secret for $2"; key="result_secrets/$2" ;;
     archive) what="replay archive secret key"; key=archive ;;
-    *) echo "usage: set-integration-secret.sh discord | rooms | site <site-id> | blumint <connection-id> | result <connection-id> | archive [credentials file]" >&2; exit 2 ;;
+    *) echo "usage: set-integration-secret.sh discord | discord-bot | rooms | site <site-id> | blumint <connection-id> | result <connection-id> | archive [credentials file]" >&2; exit 2 ;;
 esac
 [ -d "$STATE" ] || { echo "Install $NAME first (setup.sh)." >&2; exit 1; }
 
@@ -71,6 +76,10 @@ if key == "discord":
     data.pop("discord_client_secret", None)
     if secret:
         data["discord_client_secret"] = secret
+elif key == "discord-bot":
+    data.pop("discord_bot_token", None)
+    if secret:
+        data["discord_bot_token"] = secret
 elif key == "rooms":
     data.pop("rooms_supervisor_secret", None)
     if secret:

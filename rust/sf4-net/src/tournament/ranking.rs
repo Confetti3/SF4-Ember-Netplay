@@ -14,7 +14,8 @@ use super::{
 use ember_protocol::{
     rooms::is_default_game,
     skill::{
-        BOARD_PATH, Board, CHOICE_TOO_SOON, NO_ACCOUNT, RankingChoice, STANDING_PATH, Standing,
+        BOARD_PATH, Board, CHOICE_TOO_SOON, NO_ACCOUNT, RATING_PATH, RankingChoice, RatingDetails,
+        STANDING_PATH, Standing,
     },
 };
 
@@ -73,6 +74,16 @@ pub async fn choose(
     to_json(&standing)
 }
 
+/// The player's own rating details in `game` on `bridge_id`: the numbers
+/// behind the class and the rules they follow.
+pub async fn rating(shared: &Arc<Shared>, bridge_id: &str, game: &str) -> Outcome {
+    let path = path_for(shared, bridge_id, RATING_PATH, game).await?;
+    let call = BridgeCall::new(Verb::Get, &path, &[200]).refusals(REFUSALS);
+    let rating: RatingDetails = client::request_as(shared, bridge_id, &call).await?;
+    rating.check().map_err(|_| invalid_response())?;
+    to_json(&rating)
+}
+
 /// `game`'s board of classes on `bridge_id`.
 pub async fn board(shared: &Arc<Shared>, bridge_id: &str, game: &str) -> Outcome {
     let path = path_for(shared, bridge_id, BOARD_PATH, game).await?;
@@ -111,11 +122,13 @@ mod tests {
         let opt_out =
             json!({ "op": "ranking_choose", "bridge_id": "brg_x", "choice": { "ranked": false } });
         let board = json!({ "op": "ranking_board", "bridge_id": "brg_x" });
+        let rating = json!({ "op": "ranking_rating", "bridge_id": "brg_x" });
         for (value, op) in [
             (standing, "ranking_standing"),
             (choose, "ranking_choose"),
             (opt_out, "ranking_choose"),
             (board, "ranking_board"),
+            (rating, "ranking_rating"),
         ] {
             let parsed: Request = serde_json::from_value(value.clone()).expect("a request");
             assert_eq!(parsed.op(), op);

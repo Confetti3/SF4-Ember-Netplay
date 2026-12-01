@@ -68,6 +68,8 @@ embedded = [('Unicode Character Database data (problem-report redaction tables, 
              repo / 'src' / 'ui' / 'TablerIcons-MIT.txt'),
             ('QR Code generator library by Project Nayuki (src/third_party/qrcodegen, the Training phone '
              'remote QR code)', repo / 'src' / 'third_party' / 'qrcodegen' / 'LICENSE.txt'),
+            ('minimp3 by lieff (src/third_party/minimp3, the music player\'s MP3 decoding)',
+             repo / 'src' / 'third_party' / 'minimp3' / 'LICENSE'),
             ('List of Dirty, Naughty, Obscene, and Otherwise Bad Words by Shutterstock and contributors '
              '(assets/chat-filter, the room chat filter word lists, embedded in the interface)',
              repo / 'assets' / 'chat-filter' / 'LICENSE')]

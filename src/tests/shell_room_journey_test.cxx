@@ -218,6 +218,16 @@ void OwnSeatCardOffersReadyThenLeave() {
  sameAsBar("waiting");
  Check(row("table-1").segments[0].label==loc::T("room.ready_up")&&row("table-1").segments[1].label==loc::T("room.leave_seat")&&
   row("table-1").segments[2].label==loc::T("room.table_options"),"The own card did not offer Ready, Leave seat, then Table options");
+ // Ready lit on your own card: the board's line for it is one line, the first of what Ready says (the bar's Ready's
+ // three: who you ready with, what Select does, your fighter), never the three drawn over the bar under it.
+ {
+  std::string line;SetMenuCardTextProbe([&](const std::string& id,const std::string& text){if(id=="room-line")line=text;});
+  nav.Light("table-1","ready",rows);h.Frame(0,2);SetMenuCardTextProbe({});
+  const std::string said=row("table-1").segments[0].detail;
+  Check(nav.Lit("table-1")=="ready"&&line.find('\n')==std::string::npos&&line.rfind(said.substr(0,said.find('\n')),0)==0,
+   "The line under the tables is not the first line of what Ready says on your own card");
+  unlit();
+ }
  // A takes Ready with nothing lit, as it always did on your own seat, once.
  auto raced=h.actions.size();h.Press(MenuInput::Select);
  Check(h.actions.size()==raced+1&&ReadyIs(h.actions.back()),"A on your own card did not ready");
@@ -899,14 +909,11 @@ static void RoomBoardJourneys() {
  ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter,true);h.Frame();ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter,false);h.Frame();
  Check(h.actions.size()==count+1&&Is<commands::RoomAction>(h.actions.back(),[](const commands::RoomAction& sent){return sent.roomAction.kind==room::ActionKind::Chat&&sent.roomAction.text=="Hello";}),"Enter in the chat box did not send");
   h.view.session.control=netplay::Health::Lost;h.Screen("room");count=h.actions.size();h.Choose("table-2");Check(h.actions.size()==count,"Lost connection submitted Ready");
- h.view={};h.view.controllerReady=h.view.canEditPreferences=h.view.canOpenRoom=h.view.lobbyMusicAvailable=true;h.Frame();h.Screen("tab-interface/match-hud");h.FocusOn("hud");h.Press(MenuInput::Left);
+ h.view={};h.view.controllerReady=h.view.canEditPreferences=h.view.canOpenRoom=true;h.Frame();h.Screen("tab-interface/match-hud");h.FocusOn("hud");h.Press(MenuInput::Left);
  count=h.actions.size();h.Frame(0,20);Check(h.actions.size()==count,"Autosave not coalesced");
  h.Frame(0,20);Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.showMatchHud;}),"Autosave did not queue");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("player");h.FocusOn("background-play");h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.backgroundPlay;}),"Play in the background did not save");
- Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.endlessLobbyMusic;}),"Endless lobby music was not on by default");
- h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("tab-interface/sounds");h.FocusOn("lobby-music");h.Press(MenuInput::Left);h.Frame(0,45);
- Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.endlessLobbyMusic;}),"Turning off endless lobby music did not save");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("player");h.FocusOn("faster-display");h.Press(MenuInput::Left);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.fasterDisplay&&s.preferences.backgroundPlay;}),"Faster display did not save off");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("player");h.FocusOn("borderless");h.Press(MenuInput::Right);h.Frame(0,45);
@@ -1463,6 +1470,8 @@ void PostMatchLiveAnswerJourney() {
   Check(sf4e::ui::TheirAnswer(at,1,true,&their,prompt)==room::PostMatchWord::Rematch&&answer()==room::PostMatchWord::FighterSelect,"An Arcade pair's Rematch counted outside a deciding pair");
   Check(sf4e::ui::TheirAnswer(at,-1,true,nullptr,prompt)==room::PostMatchWord::None,"An opponent with no seat or record answered");
  }
+ // `words` ends here: a probe left installed would be written through by the next journey's first card text.
+ SetMenuCardTextProbe({});
 }
 // The post-match prompt over the WIN screen: Rematch sends the room's Ready
 // and the prompt stays until the next game starts; no answer after a game

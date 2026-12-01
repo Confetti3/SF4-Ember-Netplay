@@ -1,7 +1,9 @@
 // The fake game's pick labels (SelectionLabels.hxx), pictures
-// (SelectionArt.hxx) and packaged selection files (SelectionAssetPath.hxx):
-// plain names by number, no picture of its own and no files, with nothing of
-// SF4's costume packs, Ultras, stages or files.
+// (SelectionArt.hxx), packaged selection files (SelectionAssetPath.hxx) and
+// music (MusicCatalog.hxx): plain names by number, no picture of its own, no
+// files and no tracks, with nothing of SF4's costume packs, Ultras, stages,
+// files or music.
+#include "../common/MusicCatalog.hxx"
 #include "../common/SelectionAssetPath.hxx"
 #include "../ui/SelectionArt.hxx"
 #include "../ui/SelectionLabels.hxx"
@@ -10,6 +12,13 @@
 
 namespace sf4e { namespace selection {
 bool IsSelectionAssetPath(const std::wstring&) { return false; }
+} }
+
+namespace sf4e { namespace music {
+const std::vector<Track>& Tracks() {
+    static const std::vector<Track> none;
+    return none;
+}
 } }
 
 namespace sf4e { namespace ui {

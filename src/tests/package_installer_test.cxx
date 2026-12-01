@@ -296,6 +296,23 @@ static void LinkedParentInstalls() {
     CHECK_WITH_ERROR(sf4e::launcher::UninstallPackage(root/L"alias",error) && fs::exists(fs::symlink_status(root/L"alias")));
     fs::remove(root/L"alias"); fs::remove(linked); fs::remove_all(root);
 }
+// A product file marked read-only (by the player, a sync tool or a copy from
+// a read-only medium), and the lock an earlier update left with the same mark,
+// do not stop an update or an uninstall.
+static void ReadOnlyFilesUpdate() {
+    std::string error;
+    const auto root=MakeTempRoot(L"ember-upgrade-readonly-");
+    const auto install=root/L"install", staging=root/L"staging";
+    const auto markReadOnly=[&]{ for(const auto* name:{L"Launcher.exe",L".ember-update.lock"})
+        CHECK(SetFileAttributesW((install/name).c_str(),FILE_ATTRIBUTE_READONLY)); };
+    Write(install/L"Launcher.exe","old"); Write(install/L".ember-update.lock","");
+    markReadOnly();
+    Package(staging,"new");
+    CHECK_WITH_ERROR(sf4e::launcher::InstallPackage(staging,install,error) && Read(install/L"Launcher.exe")=="new");
+    markReadOnly();
+    CHECK_WITH_ERROR(sf4e::launcher::UninstallPackage(install,error) && !fs::exists(install/L"Launcher.exe"));
+    RemoveTempRoot(root);
+}
 // Glyph and flag art is allowed by a strict pattern as well as by name, so a
 // later version can add a file there without this build refusing its update.
 static void ArtPatterns() {
@@ -318,12 +335,19 @@ static void ArtPatterns() {
     CHECK_WITH_ERROR(IsAllowed(L"assets\\input\\License.txt") && IsAllowed(L"assets\\flags\\LICENSE") && !IsAllowed(L"assets\\input\\License.txt.png.exe"));
     CHECK_WITH_ERROR(sf4e::package::IsListed(L"assets\\input\\xbox_lb.png") && !sf4e::package::IsListed(L"assets\\input\\a.png"));
 }
+// The source tree this file was compiled from, or SF4E_SOURCE_ROOT: a build made on another machine (the Linux
+// build PC's, docs/release/LAPTOP_BUILD.md) runs here from scripts/import-build.ps1, which names this checkout.
+static fs::path SourceRoot() {
+    wchar_t named[MAX_PATH] = {};
+    const DWORD length = GetEnvironmentVariableW(L"SF4E_SOURCE_ROOT", named, MAX_PATH);
+    return length && length < MAX_PATH ? fs::path(named) : fs::path(__FILE__).parent_path().parent_path().parent_path();
+}
 // Packaging copies only what PackageInventory.inc names, so art in the source
 // tree it misses never ships (57 controller glyphs once did not). Every file in
 // these art folders is listed, and every listed one is there.
 static void SourceArtListed() {
     std::string error;
-    const auto repo=fs::path(__FILE__).parent_path().parent_path().parent_path();
+    const auto repo=SourceRoot();
     for (const auto* folder : {L"input", L"flags", L"brand"}) {
         CHECK_WITH_ERROR(fs::is_directory(repo/L"assets"/folder));
         for (const auto& entry : fs::directory_iterator(repo/L"assets"/folder)) {
@@ -378,11 +402,12 @@ int wmain(int argc, wchar_t** argv) {
     ArtPatterns();
     SourceArtListed();
     LinkedParentInstalls();
+    ReadOnlyFilesUpdate();
     const auto root = MakeTempRoot(L"ember-upgrade-test-");
     const auto staging = root/L"staging", install = root/L"install";
     fs::create_directories(staging); fs::create_directories(install);
     // The recovery outcomes both readers share, found beside this source file.
-    const auto fixtures=fs::path(__FILE__).parent_path()/L"data"/L"upgrade-recovery"/L"fixtures.json";
+    const auto fixtures=SourceRoot()/L"src"/L"tests"/L"data"/L"upgrade-recovery"/L"fixtures.json";
     CHECK_WITH_ERROR(fs::is_regular_file(fixtures));
     CHECK_WITH_ERROR(RunRecoveryFixtures(fixtures,root/L"fixtures")==0);
     Package(staging,"new");

@@ -1,6 +1,6 @@
 //! The ranking routes (docs/design/SKILL_BADGE.md, "Rankings"): a player's
-//! own standing, their choice to take part, and the board, for players and
-//! (the board alone) for the website. Only where public rooms are on, since
+//! own standing, their choice to take part, their rating details and the
+//! board, for players and (the board alone) for the website. Only where public rooms are on, since
 //! only their games are rated.
 //!
 //! Each route is one game's (`?game=`, a key of `ember_protocol::rooms::GAMES`;
@@ -13,7 +13,7 @@ use axum::{
     http::HeaderMap,
     response::Response,
 };
-use ember_protocol::skill::{Board, BoardEntry, RankingChoice};
+use ember_protocol::skill::{Board, BoardEntry, MAX_BOARD, RankingChoice, RatingDetails};
 
 use crate::{
     AppState,
@@ -24,7 +24,7 @@ use crate::{
         play::playing,
         rooms::{self, GameQuery, classes_shown, developers, listed_game},
     },
-    skill::ranking,
+    skill::{account, explain, ranking},
 };
 
 /// Ranking requests one player may make per window, all routes together.
@@ -69,6 +69,35 @@ pub async fn choose(
     Ok(ok(&standing))
 }
 
+/// `GET /v1/ranking/rating?game=`: the player's own rating details in a game,
+/// as the website shows them.
+pub async fn rating(
+    State(state): State<AppState>,
+    Query(query): Query<GameQuery>,
+    headers: HeaderMap,
+) -> Result<Response> {
+    let (player, now) = admit(&state, &headers).await?;
+    let game = listed_game(query.game.as_deref())?;
+    let shown = classes_shown(&state);
+    let rating = state
+        .db
+        .read(move |tx| {
+            // While classes are hidden a rating is not shown either.
+            if !shown {
+                return Ok(None);
+            }
+            let Some(account) = account(tx, &player.ember_id)? else {
+                return Ok(None);
+            };
+            explain::own_rating(tx, &game, &account, now)
+        })
+        .await?;
+    Ok(ok(&RatingDetails {
+        rating,
+        rules: explain::RULES,
+    }))
+}
+
 /// `GET /v1/ranking/board?game=`: empty while classes are hidden.
 pub async fn board(
     State(state): State<AppState>,
@@ -85,13 +114,19 @@ pub async fn board(
     let developers = developers(&state);
     let board = state
         .db
-        .read(move |tx| ranking::board(tx, &game, Some(&player.ember_id), &developers, now))
+        .read(move |tx| {
+            ranking::board(tx, &game, Some(&player.ember_id), &developers, now, MAX_BOARD)
+        })
         .await?;
     Ok(ok(&board))
 }
 
 /// How long a public board is answered again before it is read again.
 const PUBLIC_BOARD_SECS: u64 = 15;
+/// The most players the public board lists. Ember's own board stops at
+/// `MAX_BOARD`, which games already installed hold it to; the page has no
+/// such limit, and stopping there left the lowest classes off it.
+const MAX_PUBLIC_BOARD: usize = 5000;
 
 /// The board on the embernetplay.link rankings page. `shown` is false while
 /// classes are hidden, so the page can tell that from a board nobody is on yet.
@@ -133,7 +168,7 @@ pub async fn public_board(
         let read = game.clone();
         state
             .db
-            .read(move |tx| ranking::board(tx, &read, None, &developers, now))
+            .read(move |tx| ranking::board(tx, &read, None, &developers, now, MAX_PUBLIC_BOARD))
             .await?
             .players
     } else {

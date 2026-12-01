@@ -120,6 +120,9 @@ struct ShellView {
     bool ConnectionMeasured() const { return probeStatus != "checking" && recommendedDelay >= 0 && recommendedDelay <= MaximumInputDelay; }
     // The ping to each other member while the room board is open, by member.
     session::MemberLatencyTable memberLatency;
+    // The last ping measured to each member, kept while nothing is measured
+    // (this PC in a game, or the board closed): what a seat carries then.
+    session::KnownPings knownPings;
     int localSlot = -1;
     std::string invitation, error, settingsError, build;
     // The room's short link, empty until the helper has one. A failure bumps
@@ -146,6 +149,9 @@ struct ShellView {
     // already dismissed the card for good.
     gameconfig::DisplaySettings gameSettings;
     bool showGameSettingsCard = false;
+    // Menu speech was turned off at this start after a crash in a Windows speech
+    // engine (the runtime did it); the menu says so once.
+    bool speechCrashedOff = false;
     std::vector<netplay::MemberView> members;
     netplay::NetworkAvailability network = netplay::NetworkAvailability::Starting;
     platform::ServiceSnapshot services;
@@ -154,8 +160,6 @@ struct ShellView {
     std::uint64_t padHintUntil = 0;
     gamepads::Layer padLayer = gamepads::Layer::Active;
     bool padLayerPending = false, runningControllerLayer = true;
-    // The game's menu music entry is the supported one, so Endless lobby music can be turned on.
-    bool lobbyMusicAvailable = false;
     // The themes in <game>\ember\themes with each part (netplay::GameThemePart), by name.
     std::array<std::vector<std::string>, netplay::GameThemePartCount> gameThemes;
     // What Ember knows about some of those themes (netplay::GameThemeNote), by name.

@@ -4,8 +4,8 @@
 // groups them (ArchiveSets.hxx), newest first; a Filters row opens one page of
 // filter rows (player or event, fighter, class, country, event, round, sort);
 // the end of the list asks for the next page (netplay/ArchiveRequests.hxx: Requests::Ask). Select on a
-// set offers Watch now, which has the game downloaded and played as a replay
-// link's file is, and Find this player's sets for each named player. The
+// set offers Watch now, which has the game downloaded and played as a replay link's file is, and Find this player's
+// sets for each named player; a set with several games also offers Pick a game, which opens the set's games, each watched from there on. The
 // listing is read from ShellView::archiveBrowse, which the runtime fills
 // (netplay/ArchiveRequests.hxx). ApplicationShell holds it and ArchiveScreens, a ScreenPanel,
 // routes its screens here; the tab sits in Replays' strip (ReplaysPanel::Tabs).
@@ -39,6 +39,8 @@ struct ArchivePlace {
     bool profile = false;
     std::vector<std::string> lists{"replay-archive"};
     std::string filter = "replay-archive-filter", fighter = "replay-archive-fighter";
+    // The screen of one set's games.
+    std::string set = "replay-archive-set";
 };
 
 class ArchiveTab {
@@ -48,7 +50,8 @@ public:
     static constexpr const char* Screen = "replay-archive";
     static constexpr const char* FilterScreen = "replay-archive-filter";
     static constexpr const char* FighterScreen = "replay-archive-fighter";
-    static bool Owns(const std::string& screen) { return screen == Screen || screen == FilterScreen || screen == FighterScreen; }
+    static constexpr const char* SetScreen = "replay-archive-set";
+    static bool Owns(const std::string& screen) { return screen == Screen || screen == FilterScreen || screen == FighterScreen || screen == SetScreen; }
     // The row a set has: "archive:" and its set ID, or an online group's newest game's digest.
     static constexpr const char* RowPrefix = "archive:";
     static bool IsRow(const std::string& id) { return id.compare(0, 8, RowPrefix) == 0; }
@@ -75,8 +78,8 @@ public:
     // none is set up), the focused row, and the page to ask for, if any.
     void Update(const ShellView& view, const std::string& screen, const std::string& bridge, const std::string& focus, const Submit& submit);
     std::vector<MenuEntry> Rows(const ShellView& view, const std::string& screen, bool idle, std::string& title) const;
-    // Select on a row of these screens: true when it was the tab's own.
-    bool Activate(const MenuAction& action, MenuNavigation& navigation);
+    // Select on a row of these screens: true when it was the tab's own; on the set screen, Watch set and a game start watching.
+    bool Activate(const MenuAction& action, const ShellView& view, const Submit& submit, MenuNavigation& navigation, WatchQueue& queue, std::string& error);
     // Left or Right, a pick of a value's words (the steps to it) or typed text on a filter row.
     bool Adjust(const MenuAction& action);
     // An option chosen on a set's row: Watch now fills `queue` with the set's games and starts the first, and
@@ -108,12 +111,16 @@ private:
     const netplay::archive::Status& Slot(const ShellView& view) const;
     static bool NearEnd(int at, std::size_t rows);
     std::vector<QueuedGame> Games(const archivesets::Entry& entry, const ShellView& view) const;
+    void WatchFrom(const archivesets::Entry& entry, std::size_t from, const ShellView& v, const Submit& submit, WatchQueue& queue, std::string& error) const;
+    std::vector<MenuEntry> SetRows(const ShellView& v, bool idle, std::string& title) const;
     void FilterRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
     // What an event or country value steps through: nothing, then the archive's choices (and the one
     // chosen, should the archive no longer list it).
     std::vector<std::string> EventValues() const;
     std::vector<std::string> CountryValues() const;
 
+    // The entry id the set screen shows.
+    std::string setShown_;
     ArchivePlace place_;
     netplay::archive::Filter filter_;
     std::string bridge_;

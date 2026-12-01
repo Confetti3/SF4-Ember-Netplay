@@ -13,6 +13,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -68,6 +69,16 @@ constexpr std::uint64_t IdleWaitMs(std::uint64_t nextDueMs) {
 // One line of the child protocol, without its newline.
 std::string HostedLine(const std::string& invitation, const std::string& region);
 std::string ClosedLine(const std::string& reason);
+// The accounts of a line the supervisor writes after the configuration:
+// { "type": "silenced", "accounts": ["emb1_...", ...] }, the whole set each
+// time. Nothing for any other line, and nothing for one whose accounts are
+// not at most MaximumSilencedAccounts printable names of at most
+// MaximumSilencedAccountBytes each: the set before it stays. The supervisor
+// holds the same two limits (server/ember-rooms/src/protocol.rs, whose test
+// reads these lines).
+constexpr std::size_t MaximumSilencedAccounts = 128;
+constexpr std::size_t MaximumSilencedAccountBytes = 64;
+std::optional<std::set<std::string>> SilencedAccounts(const std::string& line);
 
 // The status lines a hosted room gives the supervisor and the bans it gives the
 // helper, each its own step. Portable and with no helper, so a test can drive it
@@ -122,6 +133,12 @@ public:
 	// is the reason for the closed line.
 	bool Tick(std::uint64_t nowMs);
 	bool Hosted() const { return hosted_; }
+	// The accounts the bridge has silenced, as the supervisor's latest
+	// "silenced" line named them (SilencedAccounts): the room takes no speech
+	// from them from now on, whenever they joined or join. The supervisor
+	// writes the line only to a room that has said hosted, which a room says
+	// with its server attached; before that there is nobody to silence.
+	void SetSilenced(std::set<std::string> accounts);
 	// How long the caller may sleep after a tick at nowMs before the next one,
 	// a helper event cutting it short. TickWaitMs while a game is on or starting
 	// (a table Ready, Playing or Paused), anything is in flight (a proposal,

@@ -9,6 +9,7 @@
 #include "../common/ControllerRequest.hxx"
 #include "ArchiveCommands.hxx"
 #include "../common/GameCatalog.hxx"
+#include "../common/MusicRequest.hxx"
 #include "../common/SelectionPick.hxx"
 #include "../common/ReplayRequest.hxx"
 #include "../common/StageCatalog.hxx"
@@ -40,6 +41,41 @@ namespace sf4e { namespace commands {
 // ticket (a refusal or failure is worded for it), or a tournament match's
 // watcher (the room admits it only if it names it).
 enum class JoinKind : std::uint8_t { Private, Public, Observer };
+// Why the room closed, which the log names in the `Room: closing` line
+// (CloseCauseName). A leave command carries who asked for it: the Leave room
+// or Stop joining row, a Discord invitation or a friend's room taking this
+// one's place, the tournament match or its watcher, or the in-game self-test.
+// The rest are the runtime's own: the room went away, the client or router
+// failed, the teardown ran out of time, a replacement or a shutdown.
+// Unknown is first, so a leave nobody stamped logs as what it is.
+enum class CloseCause : std::uint8_t {
+    Unknown, Menu, Discord, FriendVisit, Tournament, Watch, SelfTest,
+    ClientRetired, HookRetired, RoomClosed, RoomUnreachable, Removed, RouterFailed, TeardownTimeout,
+    Replacement, Shutdown, LeaveSettled, SessionEffect
+};
+inline const char* CloseCauseName(CloseCause cause) {
+    switch (cause) {
+    case CloseCause::Unknown: break;
+    case CloseCause::Menu: return "menu";
+    case CloseCause::Discord: return "discord";
+    case CloseCause::FriendVisit: return "friend_visit";
+    case CloseCause::Tournament: return "tournament";
+    case CloseCause::Watch: return "watch";
+    case CloseCause::SelfTest: return "self_test";
+    case CloseCause::ClientRetired: return "client_retired";
+    case CloseCause::HookRetired: return "hook_retired";
+    case CloseCause::RoomClosed: return "room_closed";
+    case CloseCause::RoomUnreachable: return "room_unreachable";
+    case CloseCause::Removed: return "removed";
+    case CloseCause::RouterFailed: return "router_failed";
+    case CloseCause::TeardownTimeout: return "teardown_timeout";
+    case CloseCause::Replacement: return "replacement";
+    case CloseCause::Shutdown: return "shutdown";
+    case CloseCause::LeaveSettled: return "leave_settled";
+    case CloseCause::SessionEffect: return "session_effect";
+    }
+    return "unknown";
+}
 
 // An identity or bridge request. Endpoint-level: no room generation applies.
 struct Identity { netplay::IdentityRequest identity; };
@@ -130,12 +166,16 @@ struct Pad { netplay::Generation generation; gamepads::ControllerRequest padActi
 // (netplay::RoomSettingsOpen), watching a game included.
 struct RoomSettings { netplay::Generation generation; netplay::PlayerPreferences preferences; };
 struct Input { netplay::Generation generation; input::Action inputAction = input::Action::Cancel; };
+// What the music player asks (music::Request): a change of its choices, or one
+// of its buttons. Local only and never sent; no room generation applies, and a
+// room locks none of it.
+struct Music { music::Request music; };
 struct Service {
     netplay::Generation generation;
     platform::ServiceAction service = platform::ServiceAction::None;
     // With ShowReplayFile: the archived replay, as its row names it, whose folder opens.
     std::string servicePath;
-    // With UpdateNow or SkipUpdate: the launch offer the player was shown.
+    // With UpdateNow, SkipUpdate or UpdateLater: the launch offer the player was shown.
     launcher::InstallOffer updateOffer;
     // With SwitchUpdateChannel: the channel the player confirmed.
     updates::UpdateChannel updateChannel = updates::UpdateChannel::Stable;
@@ -180,6 +220,7 @@ struct JoinRoom {
 };
 struct LeaveRoom {
     netplay::Generation generation;
+    CloseCause cause = CloseCause::Unknown;
     // From a Discord invitation, whose join follows: checked again when it runs.
     std::uint64_t discordRevision = 0;
 };
@@ -221,7 +262,7 @@ using RuntimeRequestWith = std::variant<commands::Identity, commands::Tournament
     commands::ProfileOpen, commands::ProfileClose, commands::PlayerSearch, commands::FriendCardWanted,
     commands::AccountService, commands::Training, commands::LeaveWatchedGame,
     commands::DiscordInvite, commands::PreviewSound, commands::Replay, commands::ShortInvitation, commands::Pad,
-    commands::RoomSettings, commands::Input, commands::Service,
+    commands::RoomSettings, commands::Input, commands::Music, commands::Service,
     commands::HostRoom, commands::JoinRoom, commands::LeaveRoom, commands::ReplaceRoom, commands::StartOffline,
     commands::SavePreferences, commands::LobbySettings, commands::Ready, commands::RoomAction,
     commands::CheckConnection, commands::ApplyDelay, Extra...>;

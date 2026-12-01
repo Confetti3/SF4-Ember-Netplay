@@ -28,6 +28,7 @@
 #include "../common/CrashReport.hxx"
 #include "../common/CrashUnloaded.hxx"
 #include "../common/EnvFlag.hxx"
+#include "../common/SpeechCrash.hxx"
 
 // sf4e__Platform.hxx, declared here so the crash record builds without the
 // game's headers (HeapCorruptionCaptureTest links it on its own).
@@ -41,6 +42,7 @@ using Ring = sf4e::crash::LogRing<64, 256>;
 Ring s_ring;
 wchar_t s_recordPath[MAX_PATH] = {};
 wchar_t s_logsDirectory[MAX_PATH] = {};
+wchar_t s_speechMarkerPath[MAX_PATH] = {};
 wchar_t s_dumpPath[sf4e::crash::DumpPathSize] = {};
 LPTOP_LEVEL_EXCEPTION_FILTER s_previousFilter = nullptr;
 sf4e::crash::DumpClient s_dumpClient;
@@ -53,6 +55,9 @@ char s_detail[256];
 char s_callers[640];
 char s_registers[256];
 char s_code[128];
+char s_pools[256];
+sf4e::crash::PoolWatch s_watchedPools[sf4e::crash::MaxWatchedPools];
+size_t s_watchedPoolCount = 0;
 // What a fault in no loaded module adds. The stack words come last and stay
 // out of the log, so they cannot crowd the ring.
 char s_unmapped[2560];
@@ -111,6 +116,31 @@ uintptr_t ModuleBaseOf(uintptr_t address, char (&name)[MAX_PATH]) {
 		snprintf(name, MAX_PATH, "%s", file ? file + 1 : path);
 	}
 	return (uintptr_t)module;
+}
+
+// A fault inside Windows' speech stack leaves a marker beside the record, so the
+// next start can turn menu speech off instead of crashing the same way again.
+// File calls only, and the text in a static buffer: this runs inside the crash
+// handler, where the stack may be nearly gone. CreateFileW takes the process
+// heap for the path, as the record's own CreateFileW does.
+char s_speechMarker[160];
+void NoteSpeechCrash(const char* module) {
+	const size_t length = sf4e::crash::FormatSpeechCrashMarker(s_speechMarker, sizeof(s_speechMarker), module);
+	if (!length || !s_speechMarkerPath[0]) return;
+	const HANDLE file = CreateFileW(s_speechMarkerPath, GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+	if (file == INVALID_HANDLE_VALUE) return;
+	WriteText(file, s_speechMarker, length);
+	CloseHandle(file);
+}
+
+// Whether the faulting thread was started inside a speech module, for a fault
+// the engine causes from ntdll, the C runtime or combase, whose own module is
+// not a speech one. `name` gets the module the thread started in.
+bool SpeechThreadFaulted(char (&name)[MAX_PATH]) {
+	name[0] = '\0';
+	uintptr_t start = 0;
+	if (!s_ntdll.queryThread || s_ntdll.queryThread(GetCurrentThread(), Win32StartAddressClass, &start, sizeof(start), nullptr) < 0 || !start) return false;
+	return ModuleBaseOf(start, name) && sf4e::crash::IsSpeechEngineModule(name);
 }
 
 sf4e::crash::CrashFacts FactsFor(const char* kind, EXCEPTION_POINTERS* pointers, const char* message) {
@@ -209,6 +239,21 @@ size_t FormatCodeLine(const EXCEPTION_POINTERS* pointers) {
 	uint8_t bytes[16] = {};
 	const SIZE_T read = ReadOwnMemory(reinterpret_cast<const void*>(address), bytes, sizeof(bytes));
 	return sf4e::crash::FormatCodeBytes(s_code, sizeof(s_code), address, bytes, read);
+}
+
+// The watched pools' counts as one line in s_pools, read through the kernel
+// so a pool that is gone reads as unreadable. Returns the line's length.
+size_t FormatPoolsLine() {
+	sf4e::crash::PoolCounts counts[sf4e::crash::MaxWatchedPools] = {};
+	for (size_t i = 0; i < s_watchedPoolCount; ++i) {
+		const sf4e::crash::PoolWatch& watch = s_watchedPools[i];
+		sf4e::crash::PoolCounts& pool = counts[i];
+		pool.name = watch.name;
+		pool.read = ReadOwnMemory(watch.used, &pool.used, sizeof(pool.used)) == sizeof(pool.used) &&
+			ReadOwnMemory(watch.capacity, &pool.capacity, sizeof(pool.capacity)) == sizeof(pool.capacity) &&
+			ReadOwnMemory(watch.peak, &pool.peak, sizeof(pool.peak)) == sizeof(pool.peak);
+	}
+	return sf4e::crash::FormatPools(s_pools, sizeof(s_pools), counts, s_watchedPoolCount);
 }
 
 // The modules ntdll last unloaded, newest first. The getter's last value is
@@ -353,6 +398,13 @@ bool WriteRecord(const char* kind, EXCEPTION_POINTERS* pointers, const char* mes
 	const bool heapCorrupt = sf4e::crash::IsHeapCorruption(pointers);
 	sf4e::crash::DumpAnswer answer = heapCorrupt ? s_dumpClient.Request(pointers) : sf4e::crash::DumpAnswer::NotAsked;
 	const sf4e::crash::CrashFacts facts = FactsFor(kind, pointers, message);
+	// Before the record, which does more and could fault itself. The fault's own
+	// module decides; failing that, the module the faulting thread started in.
+	if (pointers) {
+		char started[MAX_PATH];
+		if (sf4e::crash::IsSpeechEngineModule(facts.module)) NoteSpeechCrash(facts.module);
+		else if (SpeechThreadFaulted(started)) NoteSpeechCrash(started);
+	}
 	const size_t headerLength = sf4e::crash::FormatCrashHeader(s_header, sizeof(s_header), facts);
 	// The record holds this crash only: a crash report sends it, and one that
 	// carried earlier crashes would be grouped with them. It is emptied first
@@ -364,9 +416,11 @@ bool WriteRecord(const char* kind, EXCEPTION_POINTERS* pointers, const char* mes
 	if (file != INVALID_HANDLE_VALUE) WriteText(file, s_header, headerLength);
 	const size_t registersLength = FormatRegistersLine(pointers);
 	const size_t codeLength = FormatCodeLine(pointers);
+	const size_t poolsLength = FormatPoolsLine();
 	if (file != INVALID_HANDLE_VALUE) {
 		if (registersLength) WriteText(file, s_registers, registersLength);
 		if (codeLength) WriteText(file, s_code, codeLength);
+		if (poolsLength) WriteText(file, s_pools, poolsLength);
 	}
 	const char* callers = FormatCallers(pointers, scanFrom);
 	if (file != INVALID_HANDLE_VALUE && callers[0]) {
@@ -386,6 +440,7 @@ bool WriteRecord(const char* kind, EXCEPTION_POINTERS* pointers, const char* mes
 		spdlog::critical("Crash: {:.{}}", s_header, headerLength ? headerLength - 1 : 0); // without the newline
 		if (registersLength) spdlog::critical("Crash {:.{}}", s_registers, registersLength - 1);
 		if (codeLength) spdlog::critical("Crash {:.{}}", s_code, codeLength - 1);
+		if (poolsLength) spdlog::critical("Crash {:.{}}", s_pools, poolsLength - 1);
 		if (callers[0]) spdlog::critical("Crash {}", callers);
 		if (unmapped.logged) LogRecordLines(s_unmapped, unmapped.logged);
 		spdlog::default_logger()->flush();
@@ -581,6 +636,7 @@ spdlog::sink_ptr RingSink() {
 void Install(const wchar_t* logsDirectory) {
 	PathCombineW(s_recordPath, logsDirectory, ember::Product().crashLog);
 	wcsncpy_s(s_logsDirectory, logsDirectory, _TRUNCATE);
+	PathCombineW(s_speechMarkerPath, logsDirectory, sf4e::crash::SpeechCrashMarkerFile);
 	NoteImage(GetModuleHandleW(nullptr));
 	const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
 	s_ntdll.queryThread = reinterpret_cast<QueryThreadFn>(GetProcAddress(ntdll, "NtQueryInformationThread"));
@@ -601,6 +657,12 @@ void Install(const wchar_t* logsDirectory) {
 	// A GGPO assertion exits the process; it used to show only a message box.
 	ggpo_set_assert_handler(OnGgpoAssertion);
 	spdlog::info("Crash record: sf4e-crash.log and sf4e-crash-*.dmp beside sf4e.log");
+}
+
+void WatchPools(const PoolWatch* pools, size_t count) {
+	const size_t kept = !pools ? 0 : count < MaxWatchedPools ? count : MaxWatchedPools;
+	for (size_t i = 0; i < kept; ++i) s_watchedPools[i] = pools[i];
+	s_watchedPoolCount = kept;
 }
 
 void WatchGameExit() {
@@ -658,6 +720,11 @@ void NoteMatchBoundary(const char* label) {
 	const LPTOP_LEVEL_EXCEPTION_FILTER current = SetUnhandledExceptionFilter(OnUnhandledException);
 	const bool restored = current != OnUnhandledException;
 	if (restored && current) s_previousFilter = current;
+	// The system's commit limit and what is left of it, so a stall from commit
+	// exhaustion reads differently from one with the address space still free.
+	MEMORYSTATUSEX system = {};
+	system.dwLength = sizeof(system);
+	const bool haveCommit = GlobalMemoryStatusEx(&system) != FALSE;
 	const double mb = 1024.0 * 1024.0;
 	// Growth since the last boundary of the same kind, so a leak across
 	// matches reads from one line per match. The load watch's reports can
@@ -672,9 +739,10 @@ void NoteMatchBoundary(const char* label) {
 		last = memory.PrivateUsage;
 	}
 	spdlog::info("Process [{}]: private={:.0f}MB ({:+.0f}MB since the last) working={:.0f}MB largest_free={:.0f}MB free={:.0f}MB "
-		"free_regions={} handles={} threads={} log_dropped={} crash_filter={}",
+		"free_regions={} handles={} threads={} commit_limit={:.0f}MB commit_free={:.0f}MB log_dropped={} crash_filter={}",
 		label, memory.PrivateUsage / mb, growth, memory.WorkingSetSize / mb, space.largestFree / mb, space.totalFree / mb,
-		space.freeRegions, handles, CountThreads(), sf4e::Platform::AsyncLogDropped(), restored ? "restored" : "ours");
+		space.freeRegions, handles, CountThreads(), haveCommit ? system.ullTotalPageFile / mb : -1.0,
+		haveCommit ? system.ullAvailPageFile / mb : -1.0, sf4e::Platform::AsyncLogDropped(), restored ? "restored" : "ours");
 }
 
 } // namespace crash

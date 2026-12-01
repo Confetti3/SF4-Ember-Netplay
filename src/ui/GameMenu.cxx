@@ -50,11 +50,16 @@ bool DrawMenuBackdrop(){
         d->PushClipRect(vp->Pos,end);const bool drawn=backdropDrawer(d,vp->Pos,end);d->PopClipRect();
         if(drawn)return true;
     }
-    const SelectionImage art=menuArt?menuArt->MenuBackdrop():SelectionImage{};
-    if(!art.texture)return false;
     // The whole screen, also around a window kept inside TV mode's safe area.
-    const auto* vp=ImGui::GetMainViewport();const auto p=vp->Pos,size=vp->Size,end=ImVec2(p.x+size.x,p.y+size.y);auto* d=ImGui::GetWindowDrawList();
-    d->PushClipRect(p,end);
+    const auto* vp=ImGui::GetMainViewport();const auto p=vp->Pos,end=ImVec2(p.x+vp->Size.x,p.y+vp->Size.y);auto* d=ImGui::GetWindowDrawList();
+    d->PushClipRect(p,end);const bool drawn=DrawMenuArt(d,p,end);d->PopClipRect();
+    return drawn;
+}
+bool DrawMenuArt(ImDrawList* d,ImVec2 p,ImVec2 end){
+    const SelectionImage art=menuArt?menuArt->MenuBackdrop():SelectionImage{};
+    if(!art.texture||art.width<=0||art.height<=0)return false;
+    const ImVec2 size(end.x-p.x,end.y-p.y);
+    if(size.x<=0||size.y<=0)return false;
     ImVec2 uv0(0,0),uv1(1,1);
     const float sourceAspect=float(art.width)/art.height,targetAspect=size.x/size.y;
     if(targetAspect<sourceAspect){const float span=targetAspect/sourceAspect;uv0.x=1-span;}
@@ -62,7 +67,6 @@ bool DrawMenuBackdrop(){
     d->AddImage(art.texture,p,end,uv0,uv1);
     // The website's left-heavy tint, so the cards on the left read and the art shows on the right.
     d->AddRectFilledMultiColor(p,end,palette::InkAt(245),palette::InkAt(128),palette::InkAt(160),palette::InkAt(250));
-    d->PopClipRect();
     return true;
 }
 float DrawCardBadge(ImVec2 p,float width,const char* text,const char* probe,bool rightAligned){
@@ -335,8 +339,12 @@ void GameMenu::ReadFrame(Frame& f) {
     if(statusProbe)statusProbe(f.status,f.statusTone);
     if(entriesProbe)entriesProbe(entries);
     // LB/RB step the tabs, wrapping, as a Shortcut naming the tab. Without
-    // tabs the press stays as it is, for a body with a strip of its own.
-    if(const int step=TabDelta(f.action);step&&!tabs.empty())f.action=TabAction(step);
+    // tabs the press stays as it is, for a body with a strip of its own,
+    // unless a reader is open over that body: then it goes nowhere.
+    if(const int step=TabDelta(f.action)){
+        if(!tabs.empty())f.action=TabAction(step);
+        else if(navigation.Reading())f.action={};
+    }
     // An open dialog owns the header and the legend: Back cancels it, and
     // Select names the button it highlights.
     std::string dialogSelect,dialogBack;
@@ -402,6 +410,7 @@ void GameMenu::DrawListCard(ImVec2 listMin,ImVec2 listMax,ImVec2 rowMin,ImVec2 r
 void GameMenu::Narrate(const char* title,const std::vector<MenuEntry>& entries,const MenuEntry* focus,const std::string& button,const char* primary,bool adjustable,double now,bool describe) {
     SpokenFrame frame{title,focus};
     frame.entries=&entries;
+    frame.page=&pageWords;
     frame.notice=!notice_.empty()&&!noticeAsked_;
     for(const auto& noticeButton:noticeButtons_)frame.buttons.push_back(noticeButton.label);
     frame.accessKey=AccessibilityKeyName();

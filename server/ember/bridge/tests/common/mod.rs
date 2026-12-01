@@ -7,7 +7,9 @@ pub mod blumint;
 pub mod challonge;
 pub mod discord;
 pub mod friends;
+pub mod http;
 pub mod league;
+pub mod moderation;
 pub mod play;
 pub mod points;
 pub mod profiles;
@@ -17,8 +19,10 @@ pub mod results;
 pub mod seed;
 pub mod sign_in;
 pub mod sites;
+pub mod steam;
 pub mod supervisor;
 pub mod watch;
+pub mod website;
 
 use std::ops::Deref;
 

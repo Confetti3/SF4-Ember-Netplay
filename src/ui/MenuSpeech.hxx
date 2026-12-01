@@ -21,6 +21,9 @@ struct SpokenFrame {
     std::string hint;
     // Every row on the screen, for speech to prepare when the screen opens.
     const std::vector<MenuEntry>* entries = nullptr;
+    // What the screen's page says beside its rows (GameMenu::pageWords), read
+    // with the focused row's description, before it.
+    const std::vector<std::string>* page = nullptr;
     // The dialog is a notice that opened by itself, not one the player asked
     // for; buttons are all of its buttons.
     bool notice = false;
@@ -61,7 +64,8 @@ inline std::string VoiceText(speech::VoiceStatus status) {
 // button reads it, which it does, text and buttons. The
 // row's description (a notice's text) is read when the player presses the
 // accessibility button (describe), and a second press on the same row stops
-// it; or DetailDelay seconds after a stop when the player wants that. Its
+// it; or DetailDelay seconds after a stop when the player wants that. A page
+// with words beside its rows (a moderation notice) has them read first. Its
 // button hint and place in the list are read only if the player wants them.
 // Until the player knows the button, a row with a description names it after
 // its name, and a screen's first visit says it reads help on any item; after
@@ -88,13 +92,14 @@ public:
                 // The first time a screen opens, it says how to get help on its rows.
                 if (speech.remind != netplay::SpeechPreferences::Never && visited_.insert(frame.title).second) said.parts.push_back(loc::Tf("speech.help", frame.accessKey));
                 if (frame.entries) for (const auto& entry : *frame.entries) { Add(said.render, entry.label); if (Changes(entry)) Add(said.render, entry.value); }
+                for (const auto& words : PageOf(frame)) Add(said.render, words);
             }
             if (frame.focus) {
                 Add(said.parts, frame.focus->label);
                 Add(said.parts, value);
                 if (speech.position) said.parts.push_back(loc::Tf("speech.position", frame.index + 1, frame.count));
                 // A row that has more to say says so, until the player knows the button.
-                if (!frame.focus->detail.empty()) {
+                if (!frame.focus->detail.empty() || !PageOf(frame).empty()) {
                     if (speech.Reminds()) said.parts.push_back(loc::Tf("speech.more", frame.accessKey));
                     else said.tick = speech.tick;
                 }
@@ -113,6 +118,7 @@ public:
             rest_ = false;
             described_ = describe;
             said.interrupt = describe;
+            if (!dialog) for (const auto& words : PageOf(frame)) Add(said.parts, words);
             Add(said.parts, dialog ? frame.question : frame.focus ? frame.focus->detail : std::string());
             // A notice is read whole: its text, then its buttons.
             if (dialog && frame.notice) for (const auto& button : frame.buttons) Add(said.parts, button);
@@ -123,6 +129,11 @@ public:
 private:
     // A setting the player changes in place or picks from a list.
     static bool Changes(const MenuEntry& entry) { return MenuSteps(entry) || !entry.choices.empty(); }
+    // The page's words; none for a screen that has no such page.
+    static const std::vector<std::string>& PageOf(const SpokenFrame& frame) {
+        static const std::vector<std::string> none;
+        return frame.page ? *frame.page : none;
+    }
     static void Add(std::vector<std::string>& parts, const std::string& part) {
         if (!part.empty() && std::find(parts.begin(), parts.end(), part) == parts.end()) parts.push_back(part);
     }

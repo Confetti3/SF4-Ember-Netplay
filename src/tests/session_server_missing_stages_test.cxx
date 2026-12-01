@@ -42,7 +42,7 @@ namespace {
 // given for each.
 struct Room {
 	MockTransport* transport = new MockTransport();
-	SessionServer server{"missing-stages", "build", true, 3, {0, 99}, std::unique_ptr<session::ServerTransport>(transport)};
+	SessionServer server{"missing-stages", "build", std::unique_ptr<session::ServerTransport>(transport)};
 	std::uint64_t actionId = 0;
 	explicit Room(const std::vector<std::vector<std::int64_t>>& missing) {
 		// Both fighters readying starts the match, which needs each member's endpoint.

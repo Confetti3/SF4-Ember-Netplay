@@ -49,11 +49,13 @@ struct TrainingFeatures {
     // drawn apart from blockstun, and the Meter page's row that turns that off.
     // All() leaves it off: SF4's meter has no such sample and stays as it was.
     bool proximityGuard = false;
+    // The lab's Music page: SF4's music player (docs/design/MUSIC_PLAYER.md).
+    bool music = false;
 
     static constexpr TrainingFeatures All() {
         TrainingFeatures all;
         all.inputHistory = all.classicInputs = all.dummySettings = all.typedReplies = all.position = true;
-        all.comboCheck = all.remote = all.data = all.hitboxParts = all.padButtons = all.invincibility = true;
+        all.comboCheck = all.remote = all.data = all.hitboxParts = all.padButtons = all.invincibility = all.music = true;
         return all;
     }
 };

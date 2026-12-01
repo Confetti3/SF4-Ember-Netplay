@@ -190,11 +190,11 @@ bool fMainMenu::LeaveLocalBattleLog() {
 }
 
 void fMainMenu::Install() {
-	int (fMainMenu:: * _fGetItemObserverState)() = &GetItemObserverState;
-	void (fMainMenu:: * _fOnModeSelected)(int) = &OnModeSelected;
+	int (fMainMenu:: * _fGetItemObserverState)() = &fMainMenu::GetItemObserverState;
+	void (fMainMenu:: * _fOnModeSelected)(int) = &fMainMenu::OnModeSelected;
 	DetourAttach((PVOID*)&rMainMenu::itemObserverMethods.GetItemObserverState, *(PVOID*)&_fGetItemObserverState);
 	DetourAttach((PVOID*)&rMainMenu::itemObserverMethods.OnModeSelected, *(PVOID*)&_fOnModeSelected);
-	void (fMainMenu:: * _fIdleTask)(int) = &IdleTask;
+	void (fMainMenu:: * _fIdleTask)(int) = &fMainMenu::IdleTask;
 	DetourAttach((PVOID*)&rMainMenu::taskMethods.IdleTask, *(PVOID*)&_fIdleTask);
 }
 
@@ -287,11 +287,11 @@ void fRootEvent::Install() {
 }
 
 void fVsBattle::Install() {
-	int (fVsBattle:: * _fCheckAndMaybeExitBasedOnBattleType)() = &CheckAndMaybeExitBasedOnExitType;
-	int (fVsBattle:: * _fHasInitialized)() = &HasInitialized;
-	void (fVsBattle:: * _fPrepareBattleRequest)() = &PrepareBattleRequest;
-	void (fVsBattle:: * _fRegisterTasks)() = &RegisterTasks;
-	void (fVsBattle:: * _fExitForeground)() = &ExitForeground;
+	int (fVsBattle:: * _fCheckAndMaybeExitBasedOnBattleType)() = &fVsBattle::CheckAndMaybeExitBasedOnExitType;
+	int (fVsBattle:: * _fHasInitialized)() = &fVsBattle::HasInitialized;
+	void (fVsBattle:: * _fPrepareBattleRequest)() = &fVsBattle::PrepareBattleRequest;
+	void (fVsBattle:: * _fRegisterTasks)() = &fVsBattle::RegisterTasks;
+	void (fVsBattle:: * _fExitForeground)() = &fVsBattle::ExitForeground;
 
 	DetourAttach(
 		(PVOID*)&rVsBattle::privateMethods.CheckAndMaybeExitBasedOnExitType,
@@ -321,7 +321,7 @@ void fVsBattle::Install() {
 		PAGE_EXECUTE_READWRITE,
 		&dwOld
 	)) {
-		*rVsBattle::vt_IsTerminationComplete = (BOOL(rVsBattle::*)()) & IsTerminationComplete;
+		*rVsBattle::vt_IsTerminationComplete = (BOOL(rVsBattle::*)()) & fVsBattle::IsTerminationComplete;
 		VirtualProtect(rVsBattle::vt_IsTerminationComplete, sizeof(void*), dwOld, &dwOld);
 	}
 	else {
@@ -422,15 +422,12 @@ void fVsBattle::RegisterTasks() {
 void fVsBattle::ExitForeground() {
 	rVsBattle* _this = (rVsBattle*)this;
 	(_this->*rVsBattle::publicMethods.ExitForeground)();
-	if (sf4e::NetplayFacade::HasRuntimeRoomLink()) {
-		fUserApp::ResetLobbyForRematch();
-	}
 	bSessionSentLoaded = false;
 	bSessionSynced = false;
 }
 
 void fVsPreBattle::Install() {
-	void (fVsPreBattle:: * _fRegisterTasks)() = &RegisterTasks;
+	void (fVsPreBattle:: * _fRegisterTasks)() = &fVsPreBattle::RegisterTasks;
 	DetourAttach((PVOID*)&fVsPreBattle::publicMethods.RegisterTasks, *(PVOID*)&_fRegisterTasks);
 }
 
@@ -481,7 +478,7 @@ bool fVsPreBattle::SetSides(const rVsMode::ConfirmedCharaConditions (&sides)[2],
 	}
 	(rVsMode::GetStageName(mode)->*Dimps::Platform::dString::publicMethods.assign)(Dimps::stageCodes[stage], 4);
 	*rVsMode::GetStageCode(mode) = stage;
-	sf4e::battleload::Note(sf4e::loadwatch::LoadSource::EmberVersus, sides, stage);
+	sf4e::battleload::NoteEmberSetUp();
 	return true;
 }
 
@@ -527,7 +524,7 @@ static std::optional<sf4e::GameEvents::TrainingSides> TrainingNow() {
 	rTrainingMode* mode = (rTrainingMode*)EventBaseWithEC::FindForegroundEvent(Dimps::App::GetRootEvent(), query, 1);
 	if (!mode) return std::nullopt;
 	sf4e::GameEvents::TrainingSides sides;
-	for (int i = 0; i < 2; i++) sides.sides[i] = rTrainingMode::GetSelection(mode, i)->conditions;
+	if (!rTrainingMode::GetChosenSides(mode, sides.sides)) return std::nullopt;
 	return sides;
 }
 
@@ -568,7 +565,7 @@ void fTrainingMode::ReplaceCharaSelect(char*& eventName) {
 		side->cursorCharaID = sides.sides[i].charaID;
 		side->chosen = TRUE;
 	}
-	sf4e::battleload::Note(sf4e::loadwatch::LoadSource::EmberTraining, sides.sides, sides.stage);
+	sf4e::battleload::NoteEmberSetUp();
 	eventName = "VersusFromChr";
 }
 

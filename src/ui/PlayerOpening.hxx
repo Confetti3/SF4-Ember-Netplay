@@ -27,8 +27,10 @@ Opening OpeningOf(const netplay::friends::Friend& entry);
 Opening OpeningOf(const netplay::friends::Incoming& request);
 // A row of the rankings board: by name and flag, with the class the board lists them in.
 Opening OpeningOf(const netplay::rankings::BoardEntry& entry);
-// A player Find a player found, by the card token the search gave.
-// A search hit, whose card token is the bridge's it was found on (rom, netplay/AccountRoutes.hxx).
+// A row of the points board: by the card token when the line carries one, else by name and flag.
+Opening OpeningOf(const netplay::rankings::PointsLine& line);
+// A player Find a player found, by the card token the search gave: the token of the bridge it was found on
+// (`from`, netplay/AccountRoutes.hxx).
 Opening OpeningOf(const netplay::profiles::Hit& hit, netplay::Service from = netplay::Service::Game);
 // A player this PC met lately, by the card token kept for them, shown with the fighter they played.
 Opening OpeningOf(const netplay::profiles::Recent& recent);

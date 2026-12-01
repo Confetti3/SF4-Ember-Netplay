@@ -1,5 +1,6 @@
 #include "CardParts.hxx"
 #include "GameMenu.hxx"
+#include "NameLine.hxx"
 #include "NameMarks.hxx"
 #include "Theme.hxx"
 #include "../common/Localization.hxx"
@@ -192,7 +193,7 @@ void DrawPresence(ImDrawList* d, ImVec2 at, float radius, player_card::PresenceM
     }
 }
 
-void DrawPlayerLine(ImDrawList* d, float x, float y, float room, float size, float emblem, const std::string& lead, const std::string& name, CountryCode country, const SkillBadge& badge) {
+void DrawPlayerLine(ImDrawList* d, float x, float y, float room, float size, float emblem, const std::string& lead, const std::string& name, const NameMarks& marks) {
     const auto& c = v2::Colors();
     const float s = Scale();
     float left = x;
@@ -200,14 +201,18 @@ void DrawPlayerLine(ImDrawList* d, float x, float y, float room, float size, flo
         d->AddText(HeadingFont(), size, ImVec2(left, y), c.muted, lead.c_str());
         left += Across(lead, size, HeadingFont()) + 6 * s;
     }
+    // The flag leads the name; the class emblem and the heart follow it.
     NameMarks flag;
-    flag.country = country;
+    flag.country = marks.country;
     left += DrawNameMarks(d, left, y, size, flag).width;
-    const float badgeWidth = badge.HasClass() ? BadgeWidth(badge, emblem, ImGui::GetFont()) : 0;
+    const float badgeWidth = marks.badge.HasClass() ? BadgeWidth(marks.badge, emblem, ImGui::GetFont()) : 0, gap = 8 * s, avail = x + room - left;
     NoteUserText(name);
-    const std::string shown = v2::Fit(name, x + room - left - (badgeWidth > 0 ? badgeWidth + 8 * s : 0), size, HeadingFont(), false);
+    const std::string shown = v2::Fit(name, name_line::CardNameRoom(avail, badgeWidth, gap), size, HeadingFont(), false);
     d->AddText(HeadingFont(), size, ImVec2(left, y), c.text, shown.c_str());
-    if (badgeWidth > 0) DrawBadge(d, ImVec2(left + Across(shown, size, HeadingFont()) + 8 * s, y + (size - emblem) * .5f), emblem, ImGui::GetFont(), badge);
+    const auto span = name_line::LayCardLine(avail, Across(shown, size, HeadingFont()), shown != name, badgeWidth, marks.supporter ? SupporterWidth(emblem) : 0, gap);
+    const float top = y + (size - emblem) * .5f;
+    if (span.emblemAt >= 0) DrawBadge(d, ImVec2(left + span.emblemAt, top), emblem, ImGui::GetFont(), marks.badge);
+    if (span.heartAt >= 0) DrawSupporter(d, ImVec2(left + span.heartAt, top), emblem);
 }
 
 void DrawSetRow(ImDrawList* d, v2::Box box, const player_card::SetRow& row, FighterArt art, const player_card::Metrics& m, bool focused, bool hovered) {
@@ -225,7 +230,7 @@ void DrawSetRow(ImDrawList* d, v2::Box box, const player_card::SetRow& row, Figh
     x += 8 * s;
     const float nameSize = m.rowNameText * s, lineSize = m.rowLineText * s, block = nameSize + 5 * s + lineSize, y = box.min.y + (box.H() - block) * .5f;
     const float room = box.max.x - 14 * s - x;
-    DrawPlayerLine(d, x, y, room, nameSize, nameSize * 1.4f, Trimmed(loc::Tf("card.set_vs", std::string())), row.opponent, row.country, row.badge);
+    DrawPlayerLine(d, x, y, room, nameSize, nameSize * 1.4f, Trimmed(loc::Tf("card.set_vs", std::string())), row.opponent, {row.country, row.badge});
     NoteUserText(row.line);
     v2::Text(d, ImVec2(x, y + nameSize + 5 * s), room, row.line, lineSize, c.muted);
     if (focused) v2::Focus(d, box.min, box.max);
@@ -236,7 +241,7 @@ void DrawRivalRow(ImDrawList* d, v2::Box box, const player_card::Rival& rival, c
     const float s = Scale(), nameSize = m.rowNameText * s, lineSize = m.rowLineText * s, block = nameSize + 5 * s + lineSize, y = box.min.y + (box.H() - block) * .5f;
     v2::CardGround(d, box, focused, hovered);
     const float x = box.min.x + 14 * s, room = box.W() - 28 * s - 20 * s;
-    DrawPlayerLine(d, x, y, room, nameSize, nameSize * 1.4f, std::string(), rival.player.name, rival.player.country, rival.player.badge);
+    DrawPlayerLine(d, x, y, room, nameSize, nameSize * 1.4f, std::string(), rival.player.name, {rival.player.country, rival.player.badge});
     v2::Text(d, ImVec2(x, y + nameSize + 5 * s), room, rival.line, lineSize, c.muted);
     v2::Chevron(d, ImVec2(box.max.x - 24 * s, box.min.y + box.H() * .5f), 7 * s, c.muted);
     if (focused) v2::Focus(d, box.min, box.max);

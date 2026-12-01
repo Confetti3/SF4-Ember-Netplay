@@ -2,7 +2,10 @@
 // The Public rooms shots of ui_render_test.cxx. `draw` and `page` are the
 // test's own, `retheme` applies the theme again with the device objects
 // remade, and the flags are the ones the test's submit reads: answer room
-// tickets, hold identity requests, and the ticket of the last one held.
+// tickets, hold identity requests, and the ticket of the last one held; `door`
+// is moderation's, which the submit tells of each request while it is set
+// (ui_render_moderation.hxx).
+#include "ui_render_moderation.hxx"
 #include "ui_render_support.hxx"
 #include "../ui/ApplicationShell.hxx"
 #include <algorithm>
@@ -14,11 +17,12 @@ namespace {
 // Public rooms: the list (a room with a match on and its faces and rules, one named in
 // kanji, one with the longest name, a locked one, a full one, one of nine members, one in
 // another region, one from a bridge that sends no details), the focused card, joining,
-// opening, loading, the error, none, none under a filter, the setup cards, and the
-// room's link on the board of a public room joined from the list.
+// opening, the pages at moderation's door, loading, the error, none, none under a
+// filter, the setup cards, and the room's link on the board of a public room joined
+// from the list.
 template<class Draw,class Page,class Retheme>
 void ShootPublicRooms(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,const Draw& draw,const Page& page,const Retheme& retheme,
-    bool& answerTickets,bool& holdIdentity,const std::uint64_t& heldTicket){
+    bool& answerTickets,bool& holdIdentity,const std::uint64_t& heldTicket,std::optional<uilab::ModerationLab>& door){
     using namespace sf4e;using namespace sf4e::ui;
     auto& id=view.identity;
     // Keep the answered request id, or the panel waits on Checking forever.
@@ -35,13 +39,13 @@ void ShootPublicRooms(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
         room.hasDetails=true;room.hostName=std::move(host);room.fighters=std::move(fighters);room.setFormat=format;room.rotation=rotation;return room;};
     const auto allRooms=[&]{
         std::vector<netplay::publicrooms::Room> rooms;
-        rooms.push_back(detailed(listed("a","Friday Night Fights",3,8,1),"Kate",{1,6,11},2,0));
+        rooms.push_back(detailed(listed("a","Friday Night Fights",3,8,1),"Player 1",{1,6,11},2,0));
         rooms.push_back(detailed(listed("b","金曜ルーム",2,4,0),"山田",{3,-1},0,0));
         rooms.push_back(detailed(listed("c",std::string(64,'W'),16,16,2),"A moderator with a very long name",{0,5,9,14,20,25},3,1));
-        rooms.push_back(detailed(listed("d","Locked Dojo",2,8,0),"Kate",{4,8},5,2));
+        rooms.push_back(detailed(listed("d","Locked Dojo",2,8,0),"Player 1",{4,8},5,2));
         rooms.back().locked=true;
         rooms.push_back(detailed(listed("e","Full House",8,8,0),"Gouken",{2,7,12,17,22,27,32,37},1,0));
-        rooms.push_back(detailed(listed("f","Big Lobby",9,16,0),"Kate",{1,2,3,4,5,6,7,8,9},0,0));
+        rooms.push_back(detailed(listed("f","Big Lobby",9,16,0),"Player 1",{1,2,3,4,5,6,7,8,9},0,0));
         rooms.push_back(detailed(listed("g","Euro Night",4,8,0,Area::EuropeWest),"Hugo",{10,15,20,25},2,1));
         // Each fighter plays at their own input delay: a chip on the card and in the preview.
         rooms.back().ownDelay=true;
@@ -72,6 +76,8 @@ void ShootPublicRooms(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
     draw(nullptr,MenuInput::Select,1);draw(nullptr,0,6);
     view.session.room=netplay::RoomState::Opening;draw(nullptr,0,3);draw("public-rooms-opening");
     view.session.room=netplay::RoomState::Idle;draw(nullptr,0,3);answerTickets=false;
+    // The door refuses a room for the code of conduct, then for a case of each kind.
+    ShootModeration(shell,view,draw,visit,door);
     // The service answered with a failure, then with no rooms.
     settleList({},"unavailable");visit();draw(nullptr,0,8);draw("public-rooms-error");
     settleList({});visit();draw(nullptr,0,8);draw("public-rooms-none");
@@ -131,7 +137,7 @@ void ShootPublicRooms(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
     id.emberId="emb1_j25zrhe6yjirrt6lgivzsqfrlszk3sqwxwoa6k2xtkugpmdhvlja";id.fingerprint="j25zrhe6-pmdhvlja";
     {
         // Inside a public room joined from the list, More… offers the room's link to copy.
-        settleList({detailed(listed("0123456789abcdef0123456789abcdef","Friday Night Fights",3,8,1),"Kate",{1,6,11},2,0)});
+        settleList({detailed(listed("0123456789abcdef0123456789abcdef","Friday Night Fights",3,8,1),"Player 1",{1,6,11},2,0)});
         visit();draw(nullptr,0,8);
         for(int i=0;i<12&&shell.Navigation().Focus().compare(0,8,"pr-room:")!=0;++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
         answerTickets=true;draw(nullptr,MenuInput::Select,1);draw(nullptr,0,6);answerTickets=false;
