@@ -16,8 +16,8 @@ use std::collections::HashMap;
 use ember_protocol::{
     Error,
     friends::{
-        Friend, FriendAction, FriendPresence, FriendRefusal, FriendRoom,
-        FriendsState, IncomingRequest, Joining, MainFighter, Played, PrivateRoom, ReceivedInvite,
+        Friend, FriendAction, FriendPresence, FriendRefusal, FriendRoom, FriendsState,
+        IncomingRequest, Joining, MainFighter, Played, PrivateRoom, ReceivedInvite,
         parse_friend_code,
     },
     levels::{CardAccount, PlayerCard},
@@ -31,6 +31,7 @@ use self::{
 use crate::{
     AppState, Keys, cards,
     error::{ApiFailure, Result},
+    game::of_bridge,
     linking::Site,
     routes::{rooms, sign_in},
     supporters::Marked,
@@ -63,14 +64,14 @@ impl Classes {
     /// The bridge's own settings, which every route that shows a class reads
     /// the same way, for `caller`: the classes of the game their Ember last
     /// said it is for (`Live::seen`, from their friends sync), else of the
-    /// game the bridge's players play (`rooms::game`).
+    /// game the bridge's players play (`game::of_bridge`).
     pub fn of(state: &AppState, caller: Option<&str>) -> Self {
         Self {
             shown: rooms::classes_shown(state),
             developers: rooms::developers(state),
             game: caller
                 .and_then(|caller| state.friends.seen(caller))
-                .map_or_else(|| rooms::game(state), |seen| seen.game),
+                .map_or_else(|| of_bridge(state), |seen| seen.game),
         }
     }
 }

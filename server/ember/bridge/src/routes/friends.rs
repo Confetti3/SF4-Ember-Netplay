@@ -14,11 +14,9 @@ use crate::{
     AppState,
     error::Result,
     friends::{self, Classes, store},
+    game::{check_main, of_bridge},
     http::{Body, GENERAL_BODY, ok},
-    routes::{
-        account::{Bucket, Gate, Linked},
-        rooms,
-    },
+    routes::account::{Bucket, Gate, Linked},
 };
 
 const SYNCS: Bucket = Bucket {
@@ -60,9 +58,9 @@ pub async fn sync(
     let sync: FriendsSync = body.parse()?;
     sync.check()?;
     // The game the caller's Ember named, else the one the bridge's players
-    // play (`rooms::game`), and its main is one of that game's fighters.
-    let game = sync.game.clone().unwrap_or_else(|| rooms::game(&state));
-    rooms::check_main(&game, sync.main)?;
+    // play (`game::of_bridge`), and its main is one of that game's fighters.
+    let game = sync.game.clone().unwrap_or_else(|| of_bridge(&state));
+    check_main(&game, sync.main)?;
     let FriendsSync {
         build_id,
         listing,

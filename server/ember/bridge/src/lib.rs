@@ -18,6 +18,7 @@ mod events;
 #[cfg(test)]
 mod fixtures;
 mod friends;
+mod game;
 mod guild;
 mod http;
 pub mod integrations;

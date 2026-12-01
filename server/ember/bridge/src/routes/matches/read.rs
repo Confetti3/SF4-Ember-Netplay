@@ -17,11 +17,11 @@ use crate::{
     AppState, auth,
     error::{ApiFailure, Result},
     events::{self, Viewer},
+    game::{GameQuery, requested},
     http::ok,
     routes::{
         expiry::EXPIRED_LISTED_SECS,
         ledger::{Match, P1_GAMES, P2_GAMES, load, participants, scores},
-        rooms::{GameQuery, listed_game},
     },
 };
 
@@ -158,7 +158,7 @@ pub async fn assignments(
     headers: HeaderMap,
 ) -> Result<Response> {
     let player = auth::player(&state, &headers).await?;
-    let game = listed_game(query.game.as_deref())?;
+    let game = requested(&state, query.game.as_deref())?;
     let config = state.config.clone();
     let listed_since = state.now().saturating_sub(EXPIRED_LISTED_SECS);
     let body = state

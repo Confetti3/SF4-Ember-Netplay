@@ -36,7 +36,7 @@ pub struct Rooms {
     /// The game this bridge's players play (`ember_protocol::rooms::GAMES`):
     /// the game of an answer that is one game's (the classes on cards, friends
     /// and points) for a caller whose Ember has not said which, and the roster
-    /// a saved main is checked against (`routes::rooms::game`). `usf4` when
+    /// a saved main is checked against (`game::of_bridge`). `usf4` when
     /// absent; SFV Ember's own bridge sets `sfv` (server/sfv-bridge/upgrade.sh).
     /// Rooms of every game are listed and rated whatever it says.
     #[serde(default = "ember_protocol::rooms::default_game")]

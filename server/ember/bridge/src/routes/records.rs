@@ -21,11 +21,9 @@ use crate::{
     AppState, auth,
     error::{ApiFailure, Result},
     events::{self, Viewer},
+    game::requested,
     http::ok,
-    routes::{
-        ledger::{DRAWN_GAMES, P1_GAMES, P2_GAMES},
-        rooms::listed_game,
-    },
+    routes::ledger::{DRAWN_GAMES, P1_GAMES, P2_GAMES},
 };
 
 const DEFAULT_RECENT: usize = 10;
@@ -163,7 +161,7 @@ pub async fn record(
         return Err(ApiFailure::not_found());
     }
     let limit = query.limit.unwrap_or(DEFAULT_RECENT).min(MAX_RECENT);
-    let game = listed_game(query.game.as_deref())?;
+    let game = requested(&state, query.game.as_deref())?;
     let service = !matches!(viewer, Viewer::Player { .. });
     let body = state
         .db

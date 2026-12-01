@@ -20,6 +20,7 @@ use crate::{
     AppState, cards,
     error::{ApiFailure, Result},
     friends::Classes,
+    game::of_bridge,
     http::json_bytes,
     routes::rooms,
     secrets::Keys,
@@ -42,7 +43,7 @@ pub struct Boards {
     answers: Vec<OnceLock<Vec<u8>>>,
 }
 
-/// Every board of the game this bridge holds (`rooms::game`), at most
+/// Every board of the game this bridge holds (`game::of_bridge`), at most
 /// `SNAPSHOT_SECS` old.
 pub async fn boards(state: &AppState) -> Result<Arc<Boards>> {
     let now = state.now();
@@ -116,10 +117,13 @@ pub async fn public_board(
     if !rooms::enabled(&state) {
         return Err(ApiFailure::not_found());
     }
-    let roster = roster(&rooms::game(&state));
+    let roster = roster(&of_bridge(&state));
     let asked = asked.ok().and_then(|Query(asked)| {
         let on_roster = asked.fighter.is_none_or(|fighter| fighter < roster);
-        Some((Board::of(asked.fighter).filter(|_| on_roster)?, asked.fighter))
+        Some((
+            Board::of(asked.fighter).filter(|_| on_roster)?,
+            asked.fighter,
+        ))
     });
     let Some((board, fighter)) = asked else {
         return Err(ApiFailure::invalid(

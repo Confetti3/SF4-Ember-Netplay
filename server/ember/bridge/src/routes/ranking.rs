@@ -19,10 +19,11 @@ use crate::{
     AppState,
     auth::Player,
     error::{ApiFailure, Result},
+    game::{GameQuery, requested},
     http::{Body, GENERAL_BODY, ok},
     routes::{
         play::playing,
-        rooms::{self, GameQuery, classes_shown, developers, listed_game},
+        rooms::{self, classes_shown, developers},
     },
     skill::{account, explain, ranking},
 };
@@ -39,7 +40,7 @@ pub async fn standing(
     headers: HeaderMap,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = listed_game(query.game.as_deref())?;
+    let game = requested(&state, query.game.as_deref())?;
     let (shown, developers) = (classes_shown(&state), developers(&state));
     let standing = state
         .db
@@ -56,7 +57,7 @@ pub async fn choose(
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = listed_game(query.game.as_deref())?;
+    let game = requested(&state, query.game.as_deref())?;
     let chosen: RankingChoice = body.parse()?;
     chosen.check()?;
     let (shown, developers) = (classes_shown(&state), developers(&state));
@@ -77,7 +78,7 @@ pub async fn rating(
     headers: HeaderMap,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = listed_game(query.game.as_deref())?;
+    let game = requested(&state, query.game.as_deref())?;
     let shown = classes_shown(&state);
     let rating = state
         .db
@@ -105,7 +106,7 @@ pub async fn board(
     headers: HeaderMap,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = listed_game(query.game.as_deref())?;
+    let game = requested(&state, query.game.as_deref())?;
     if !classes_shown(&state) {
         return Ok(ok(&Board {
             players: Vec::new(),
@@ -115,7 +116,14 @@ pub async fn board(
     let board = state
         .db
         .read(move |tx| {
-            ranking::board(tx, &game, Some(&player.ember_id), &developers, now, MAX_BOARD)
+            ranking::board(
+                tx,
+                &game,
+                Some(&player.ember_id),
+                &developers,
+                now,
+                MAX_BOARD,
+            )
         })
         .await?;
     Ok(ok(&board))
@@ -154,7 +162,7 @@ pub async fn public_board(
     if !rooms::enabled(&state) {
         return Err(ApiFailure::not_found());
     }
-    let game = listed_game(query.game.as_deref())?;
+    let game = requested(&state, query.game.as_deref())?;
     let now = state.now();
     let shown = classes_shown(&state);
     let mut cached = state.ranking_board.0.lock().await;

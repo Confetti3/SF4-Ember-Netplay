@@ -38,9 +38,9 @@ use ember_protocol::{
     event::{Kind, RoomEventData},
     rooms::{
         BANNED, CLOSED_BY_CONNECTION, CLOSED_BY_MODERATOR, CloseRoom, ConnectionCreateRoom,
-        ConnectionRoom, ConnectionRoomList, CreateRoom, DEFAULT_GAME, INVALID_NAME, NAME_REFUSED,
-        NOT_LINKED, ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, RoomList, RoomState, RoomSummary,
-        UNSUPPORTED_BUILD, is_game, join_url, roster,
+        ConnectionRoom, ConnectionRoomList, CreateRoom, INVALID_NAME, NAME_REFUSED, NOT_LINKED,
+        ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, RoomList, RoomState, RoomSummary, UNSUPPORTED_BUILD,
+        join_url,
     },
 };
 use rusqlite::{OptionalExtension, Row, Transaction, params};
@@ -61,6 +61,7 @@ use crate::{
     config::{Config, PublicDoor},
     error::{ApiFailure, Result},
     events::{NewEvent, emit},
+    game::requested,
     http::{Body, GENERAL_BODY, json, ok},
     moderation::{self, Door},
     routes::play::require_play,
@@ -123,29 +124,6 @@ pub fn developers(state: &AppState) -> Vec<String> {
         .as_ref()
         .map(|rooms| rooms.developers.clone())
         .unwrap_or_default()
-}
-
-/// The game this bridge's players play (`rooms.game`; USF4's without public
-/// rooms): the default game of an answer that is one game's
-/// (`friends::Classes::of`, a friends sync that names none) and the roster a
-/// saved main is checked against (`profiles::save`).
-pub fn game(state: &AppState) -> String {
-    state
-        .config
-        .rooms
-        .as_ref()
-        .map_or_else(|| DEFAULT_GAME.to_owned(), |rooms| rooms.game.clone())
-}
-
-/// A main fighter a player saves or syncs, checked against `game`'s roster
-/// (`rooms::roster`): the protocol's own check takes any game's fighter
-/// index, up to `levels::MAX_FIGHTERS`, so the game's is checked here, where
-/// it is stored.
-pub fn check_main(game: &str, main: Option<u8>) -> Result<()> {
-    if main.is_some_and(|main| main >= roster(game)) {
-        return Err(ember_protocol::Error::InvalidField("main").into());
-    }
-    Ok(())
 }
 
 /// What the door of public rooms checks (`rooms.door`, `None` for nothing);
@@ -549,26 +527,6 @@ fn build_ok(build_id: &str) -> bool {
     !build_id.is_empty() && build_id.len() <= MAX_BUILD && build_id.is_ascii()
 }
 
-/// A listing's game: `DEFAULT_GAME` when the query names none, so a caller
-/// that predates games lists what it always did. The ranking routes read
-/// their `game` the same way.
-pub(crate) fn listed_game(game: Option<&str>) -> Result<String> {
-    match game {
-        None => Ok(DEFAULT_GAME.to_owned()),
-        Some(game) if is_game(game) => Ok(game.to_owned()),
-        Some(_) => Err(ApiFailure::invalid("game is not a known game.")),
-    }
-}
-
-/// A route's `?game=`, read with `listed_game`: the ranking routes' and a
-/// player's assignments.
-#[derive(serde::Deserialize)]
-pub struct GameQuery {
-    /// The game meant; `DEFAULT_GAME` when absent.
-    #[serde(default)]
-    pub(crate) game: Option<String>,
-}
-
 #[derive(serde::Deserialize)]
 pub struct ListQuery {
     #[serde(default)]
@@ -577,7 +535,7 @@ pub struct ListQuery {
     #[serde(default)]
     detail: Option<u8>,
     /// The game whose rooms a player's listing shows (`rooms::GAMES`);
-    /// `DEFAULT_GAME` when absent. A connection's listing does not read it.
+    /// the bridge's game when absent. A connection's listing does not read it.
     #[serde(default)]
     game: Option<String>,
 }
@@ -611,16 +569,16 @@ pub async fn list(
         Listing::Plain
     };
     let now = state.now();
+    // A connection's listing does not read the game.
+    let game = matches!(caller, Caller::Player(_))
+        .then(|| requested(&state, query.game.as_deref()))
+        .transpose()?
+        .unwrap_or_default();
     let body = state
         .db
         .read(move |tx| match caller {
             Caller::Player(_) => Ok(serde_json::to_value(RoomList {
-                rooms: player_rooms(
-                    tx,
-                    query.build_id.as_deref(),
-                    &listed_game(query.game.as_deref())?,
-                    &listing,
-                )?,
+                rooms: player_rooms(tx, query.build_id.as_deref(), &game, &listing)?,
                 listed_at: detailed.then_some(now),
             })),
             Caller::Connection { connection_id, .. } => {
@@ -702,7 +660,7 @@ struct PublicRoomList {
 
 #[derive(serde::Deserialize)]
 pub struct PublicQuery {
-    /// The game whose rooms the page lists; `DEFAULT_GAME` when absent.
+    /// The game whose rooms the page lists; the bridge's when absent.
     #[serde(default)]
     game: Option<String>,
 }
@@ -716,7 +674,7 @@ pub async fn public_list(
     Query(query): Query<PublicQuery>,
 ) -> Result<Response> {
     supervisor(&state)?;
-    let game = listed_game(query.game.as_deref())?;
+    let game = requested(&state, query.game.as_deref())?;
     let bridge_id = state.config.bridge_id.clone();
     let listed_at = state.now();
     let rooms = state

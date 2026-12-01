@@ -27,6 +27,7 @@ use crate::{
     db::select_in,
     error::Result,
     friends::{self, Classes, store},
+    game::of_bridge,
     routes::rooms,
     sealed::Sealed,
     secrets::Keys,
@@ -56,7 +57,7 @@ pub fn open(keys: &Keys, token: &str, now: u64) -> Option<String> {
 /// shows. The one place the switch is read: discovery, the card save and the
 /// look-up all ask this.
 pub fn codes_shown(state: &AppState) -> bool {
-    rooms::enabled(state) && !friends::offered(state) && !is_default_game(&rooms::game(state))
+    rooms::enabled(state) && !friends::offered(state) && !is_default_game(&of_bridge(state))
 }
 
 /// A save's friend code, which only a bridge whose cards show codes takes: a

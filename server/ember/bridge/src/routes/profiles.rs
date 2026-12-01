@@ -23,11 +23,9 @@ use crate::{
     cards::{self, Purpose, Reader, Viewer},
     error::Result,
     friends::{self, Classes, store},
+    game::{check_main, of_bridge},
     http::{Body, GENERAL_BODY, ok},
-    routes::{
-        account::{Bucket, Gate, Linked},
-        rooms,
-    },
+    routes::account::{Bucket, Gate, Linked},
     secrets::Keys,
     supporters,
 };
@@ -58,7 +56,7 @@ pub async fn save(
     let caller = Linked::admit(&state, &headers, Gate::Profiles, &SAVES).await?;
     let card: CardSave = body.parse()?;
     card.check()?;
-    rooms::check_main(&rooms::game(&state), card.main)?;
+    check_main(&of_bridge(&state), card.main)?;
     cards::check_friend_code(&state, &card)?;
     state
         .db
