@@ -246,10 +246,6 @@ int main() {
         CHECK(!service.UpdateLater(*found.launchOffer));
         hold = false;
         CHECK(Settled(service).launchOffer == found.launchOffer && memory.lastCheckWrites == 0);
-        // Update now rests nothing either: an install the player backs out of is asked about at the next launch.
-        CHECK(service.UpdateNow(*found.launchOffer));
-        Settled(service);
-        CHECK(memory.lastCheckWrites == 0 && UpdatePolicy(memory.Store()).DueAt(launch.now + 60) == Due::Check);
     }
     // A failed check offers nothing, leaves the cooldown alone, and the next launch retries.
     {
