@@ -104,9 +104,7 @@ pub async fn lookup(shared: &Arc<Shared>, bridge_id: &str, cards: Vec<CardSelect
         .body(Body::Json(&body))
         .refusals(REFUSALS);
     let answers: CardAnswers = client::request_as(shared, bridge_id, &call).await?;
-    answers
-        .check_for(&lookup)
-        .map_err(|_| invalid_response())?;
+    answers.check_for(&lookup).map_err(|_| invalid_response())?;
     to_json(&answers)
 }
 
@@ -116,7 +114,10 @@ pub async fn lookup(shared: &Arc<Shared>, bridge_id: &str, cards: Vec<CardSelect
 pub async fn save(shared: &Arc<Shared>, bridge_id: &str, card: CardSave) -> Outcome {
     card.check()
         .map_err(|_| Failure::new(Code::InvalidRequest))?;
-    let card = for_bridge(card, &play::require(shared, bridge_id, Need::Profiles).await?);
+    let card = for_bridge(
+        card,
+        &play::require(shared, bridge_id, Need::Profiles).await?,
+    );
     let body = serde_json::to_vec(&card).map_err(|_| Failure::new(Code::Internal))?;
     let call = BridgeCall::new(Verb::Put, CARDS_ME_PATH, SAVED)
         .body(Body::Json(&body))
@@ -404,7 +405,9 @@ mod tests {
         let without = br#"{"points":"counted",
             "account":{"points":13,"games":9,"wins":4,"tier":0,"floor":0,"next":500,"since":1},
             "fighters":[]}"#;
-        let value = to_json(&read::<OwnLevels>(without).unwrap()).unwrap().unwrap();
+        let value = to_json(&read::<OwnLevels>(without).unwrap())
+            .unwrap()
+            .unwrap();
         assert!(value["account"].get("best_streak").is_none());
 
         let card = br#"{"cards":[{"account":{"points":2,"tier":0},"fighters":[],"relation":"none",
@@ -450,7 +453,9 @@ mod tests {
         let without = br#"{"points":"counted",
             "account":{"points":13,"games":9,"wins":4,"tier":0,"floor":0,"next":500,"since":1},
             "fighters":[]}"#;
-        let value = to_json(&read::<OwnLevels>(without).unwrap()).unwrap().unwrap();
+        let value = to_json(&read::<OwnLevels>(without).unwrap())
+            .unwrap()
+            .unwrap();
         assert!(value.get("rival").is_none());
         // An opponent that is not a card token, or with no games, fails the answer.
         for wrong in [
@@ -461,7 +466,10 @@ mod tests {
                 r#"{{"points":"counted","account":{{"points":13,"games":9,"wins":4,"tier":0,"floor":0,"next":500,"since":1}},"fighters":[],"rival":{}}}"#,
                 std::str::from_utf8(wrong).unwrap()
             );
-            assert!(read::<OwnLevels>(body.as_bytes()).unwrap().check().is_err(), "{body}");
+            assert!(
+                read::<OwnLevels>(body.as_bytes()).unwrap().check().is_err(),
+                "{body}"
+            );
         }
     }
 
@@ -552,7 +560,10 @@ mod tests {
             }
         };
         assert_eq!(
-            refused_save(card(&|card| card.pins = ["a", "b", "c", "d", "e"].map(String::from).to_vec())).await,
+            refused_save(card(
+                &|card| card.pins = ["a", "b", "c", "d", "e"].map(String::from).to_vec()
+            ))
+            .await,
             "invalid_request"
         );
         assert_eq!(
@@ -594,23 +605,40 @@ mod tests {
         };
         assert_eq!(refused_search(None, None).await, "invalid_request");
         assert_eq!(refused_search(Some("a"), None).await, "invalid_request");
-        assert_eq!(refused_search(Some("Play"), Some("4F2A-91CX")).await, "invalid_request");
+        assert_eq!(
+            refused_search(Some("Play"), Some("4F2A-91CX")).await,
+            "invalid_request"
+        );
         assert_eq!(refused_search(None, Some("4F2A")).await, "invalid_request");
-        assert_eq!(refused_search(Some("Play"), None).await, "bridge_not_approved");
-        assert_eq!(refused_search(None, Some("4f2a 91cx")).await, "bridge_not_approved");
+        assert_eq!(
+            refused_search(Some("Play"), None).await,
+            "bridge_not_approved"
+        );
+        assert_eq!(
+            refused_search(None, Some("4f2a 91cx")).await,
+            "bridge_not_approved"
+        );
         // A look-up by request or code is asked of no bridge it is malformed for.
         assert_eq!(
-            lookup(&shared, "brg_never_approved", vec![CardSelector::Code("4F2A".into())])
-                .await
-                .unwrap_err()
-                .as_str(),
+            lookup(
+                &shared,
+                "brg_never_approved",
+                vec![CardSelector::Code("4F2A".into())]
+            )
+            .await
+            .unwrap_err()
+            .as_str(),
             "invalid_request"
         );
         assert_eq!(
-            lookup(&shared, "brg_never_approved", vec![CardSelector::Request(FRIEND.into())])
-                .await
-                .unwrap_err()
-                .as_str(),
+            lookup(
+                &shared,
+                "brg_never_approved",
+                vec![CardSelector::Request(FRIEND.into())]
+            )
+            .await
+            .unwrap_err()
+            .as_str(),
             "invalid_request"
         );
         let _ = std::fs::remove_dir_all(dir);
@@ -626,9 +654,14 @@ mod tests {
         assert!(saved(204, b"").is_ok());
         assert!(saved(200, b"{}").is_ok());
         // A bridge without the routes, whether it answers a body or none.
-        assert_eq!(saved(404, b"").unwrap_err().as_str(), "profiles_unavailable");
         assert_eq!(
-            saved(404, &refusal_body("not_found", None)).unwrap_err().as_str(),
+            saved(404, b"").unwrap_err().as_str(),
+            "profiles_unavailable"
+        );
+        assert_eq!(
+            saved(404, &refusal_body("not_found", None))
+                .unwrap_err()
+                .as_str(),
             "profiles_unavailable"
         );
         // No Discord account is a reason the game words; too many saves and
@@ -640,17 +673,23 @@ mod tests {
             "no_discord_account"
         );
         assert_eq!(
-            saved(429, &refusal_body("rate_limited", None)).unwrap_err().as_str(),
+            saved(429, &refusal_body("rate_limited", None))
+                .unwrap_err()
+                .as_str(),
             "rate_limited"
         );
         assert_eq!(
-            saved(400, &refusal_body("invalid_request", None)).unwrap_err().as_str(),
+            saved(400, &refusal_body("invalid_request", None))
+                .unwrap_err()
+                .as_str(),
             "invalid_request"
         );
         assert_eq!(saved(502, b"").unwrap_err().as_str(), "http_502");
         // Another 403 is no reason the game words.
         assert_eq!(
-            saved(403, &refusal_body("forbidden", None)).unwrap_err().as_str(),
+            saved(403, &refusal_body("forbidden", None))
+                .unwrap_err()
+                .as_str(),
             "forbidden"
         );
     }
@@ -668,7 +707,9 @@ mod tests {
             "no_discord_account"
         );
         assert_eq!(
-            profile_reply(429, &refusal_body("rate_limited", None)).unwrap_err().as_str(),
+            profile_reply(429, &refusal_body("rate_limited", None))
+                .unwrap_err()
+                .as_str(),
             "rate_limited"
         );
 
@@ -683,8 +724,10 @@ mod tests {
         assert_eq!(value["more"], false);
         // A hit with no card is no answer; one with a bad token or name does not check.
         assert!(
-            serde_json::from_slice::<SearchAnswer>(br#"{"players":[{"name":"Player 2","since":1}]}"#)
-                .is_err()
+            serde_json::from_slice::<SearchAnswer>(
+                br#"{"players":[{"name":"Player 2","since":1}]}"#
+            )
+            .is_err()
         );
         for bad in [
             br#"{"players":[{"card":"fr_x","name":"Player 2","since":1}]}"#.as_slice(),
@@ -724,13 +767,19 @@ mod tests {
         assert_eq!(card["awards"]["wins"], 700);
         assert_eq!(card["name"], "Player 2");
         assert_eq!(card["since"], 1_748_736_000u64);
-        assert_eq!(card["worn"], json!({ "title": "matches", "icon": "streak" }));
+        assert_eq!(
+            card["worn"],
+            json!({ "title": "matches", "icon": "streak" })
+        );
         assert_eq!(card["pins"], json!(["rank", "wins"]));
         assert_eq!(
             card["style"],
             json!({ "device": 9, "link": 7, "region": "sae1", "looking": 255 })
         );
-        assert_eq!(card["versus"], json!({ "won": 4, "lost": 3, "last_at": 1_731_000_000u64 }));
+        assert_eq!(
+            card["versus"],
+            json!({ "won": 4, "lost": 3, "last_at": 1_731_000_000u64 })
+        );
         assert_eq!(card["friend"], FRIEND);
         assert_eq!(card["friend_code"], "4F2A-91CX");
         // A friend code the game could not send a request with reaches it as none.
@@ -739,7 +788,11 @@ mod tests {
         )
         .unwrap();
         assert!(odd.check().is_ok());
-        assert!(to_json(&odd).unwrap().unwrap()["cards"][0].get("friend_code").is_none());
+        assert!(
+            to_json(&odd).unwrap().unwrap()["cards"][0]
+                .get("friend_code")
+                .is_none()
+        );
         // Shapes are checked: a bad family id or friend id fails the answer.
         for bad in [
             r#"{"cards":[{"account":{"points":0,"tier":0},"relation":"none","pins":["Rank"]}]}"#,
@@ -748,14 +801,25 @@ mod tests {
             r#"{"cards":[{"account":{"points":0,"tier":0},"relation":"none","main":64}]}"#,
             r#"{"cards":[{"account":{"points":0,"tier":0},"relation":"none","versus":{"won":0,"lost":0,"last_at":1}}]}"#,
         ] {
-            assert!(read::<CardAnswers>(bad.as_bytes()).unwrap().check().is_err(), "{bad}");
+            assert!(
+                read::<CardAnswers>(bad.as_bytes())
+                    .unwrap()
+                    .check()
+                    .is_err(),
+                "{bad}"
+            );
         }
         // A card of a bridge before profiles has none of them, and says so by
         // writing none of them.
-        let old = read::<CardAnswers>(br#"{"cards":[{"account":{"points":2,"tier":0},"fighters":[],"relation":"none"}]}"#)
-            .unwrap();
+        let old = read::<CardAnswers>(
+            br#"{"cards":[{"account":{"points":2,"tier":0},"fighters":[],"relation":"none"}]}"#,
+        )
+        .unwrap();
         let value = to_json(&old).unwrap().unwrap();
-        for absent in ["name", "country", "main", "badge", "since", "worn", "pins", "style", "versus", "friend"] {
+        for absent in [
+            "name", "country", "main", "badge", "since", "worn", "pins", "style", "versus",
+            "friend",
+        ] {
             assert!(value["cards"][0].get(absent).is_none(), "{absent}");
         }
         assert!(value["cards"][0].get("friend_code").is_none());
@@ -816,7 +880,9 @@ mod tests {
         assert!(marked.check().is_ok());
         assert_eq!(to_json(&marked).unwrap().unwrap()["supporter"], true);
         for plain in ["", r#","supporter":false"#] {
-            let value = to_json(&read::<OwnLevels>(own(plain).as_bytes()).unwrap()).unwrap().unwrap();
+            let value = to_json(&read::<OwnLevels>(own(plain).as_bytes()).unwrap())
+                .unwrap()
+                .unwrap();
             assert!(value.get("supporter").is_none(), "{plain:?}");
         }
     }

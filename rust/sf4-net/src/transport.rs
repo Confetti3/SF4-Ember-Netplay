@@ -118,9 +118,10 @@ impl iroh::address_lookup::AddressLookup for ActiveRelays {
         let info = crate::invite::relay_map()
             .urls::<Vec<_>>()
             .into_iter()
-            .fold(iroh::address_lookup::EndpointInfo::new(endpoint_id), |info, relay| {
-                info.with_relay_url(relay)
-            });
+            .fold(
+                iroh::address_lookup::EndpointInfo::new(endpoint_id),
+                |info, relay| info.with_relay_url(relay),
+            );
         let item = iroh::address_lookup::Item::new(info, "ember-active-relays", None);
         Some(Box::pin(n0_future::stream::once(Ok(item))))
     }

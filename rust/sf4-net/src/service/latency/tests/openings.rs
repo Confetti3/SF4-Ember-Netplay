@@ -531,7 +531,11 @@ async fn a_completion_queued_before_a_departure_and_rejoin_is_never_installed() 
     members[0].latency_events();
     members[0].actor.latency_report();
     let rows = members[0].latency_events().pop().unwrap().1;
-    assert!(rows.iter().all(|row| !matches!(row.state, LatencyState::Value { .. })), "{rows:?}");
+    assert!(
+        rows.iter()
+            .all(|row| !matches!(row.state, LatencyState::Value { .. })),
+        "{rows:?}"
+    );
     for member in members {
         member.stop().await;
     }

@@ -590,14 +590,23 @@ fn a_save_carries_a_friend_code_only_when_one_is_set_and_well_formed() {
     // A save without one says none, and writes none.
     let without: CardSave = read(&json!({"listing": {"name": "Player 1"}}));
     assert_eq!(without.friend_code, None);
-    assert!(serde_json::to_value(&without).unwrap().get("friend_code").is_none());
+    assert!(
+        serde_json::to_value(&without)
+            .unwrap()
+            .get("friend_code")
+            .is_none()
+    );
     // Only the form the bridge writes is saved.
     for code in NOT_WRITTEN {
         let card = CardSave {
             friend_code: Some(code.into()),
             ..with.clone()
         };
-        assert_eq!(card.check(), Err(Error::InvalidField("friend_code")), "{code}");
+        assert_eq!(
+            card.check(),
+            Err(Error::InvalidField("friend_code")),
+            "{code}"
+        );
     }
     refuses_extra::<CardSave>(&wire, "");
 }
@@ -615,11 +624,11 @@ fn a_card_shows_a_friend_code_only_when_one_is_sent_and_drops_one_it_cannot_use(
     assert_eq!(plain.friend_code, None);
     assert_eq!(serde_json::to_value(&plain).unwrap(), full_card());
     // A code a reader cannot use reads as none and fails nothing else.
-    for code in NOT_WRITTEN
-        .iter()
-        .map(|code| json!(code))
-        .chain([json!(null), json!(7), json!(["4F2A-91CX"])])
-    {
+    for code in NOT_WRITTEN.iter().map(|code| json!(code)).chain([
+        json!(null),
+        json!(7),
+        json!(["4F2A-91CX"]),
+    ]) {
         let mut odd = full_card();
         odd["friend_code"] = code.clone();
         assert_eq!(read::<PlayerCard>(&odd), plain, "{code}");
@@ -630,7 +639,11 @@ fn a_card_shows_a_friend_code_only_when_one_is_sent_and_drops_one_it_cannot_use(
             friend_code: Some(code.into()),
             ..plain.clone()
         };
-        assert_eq!(card.check(), Err(Error::InvalidField("friend_code")), "{code}");
+        assert_eq!(
+            card.check(),
+            Err(Error::InvalidField("friend_code")),
+            "{code}"
+        );
     }
 }
 

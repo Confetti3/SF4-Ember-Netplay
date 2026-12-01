@@ -107,7 +107,8 @@ impl Room {
         let admission = session.advertise().await;
         self.recovery.add_learner(&admission).await.unwrap();
         self.actor.remember_admission(admission.clone());
-        self.incarnations.insert(primary.id(), admission.incarnation);
+        self.incarnations
+            .insert(primary.id(), admission.incarnation);
         let control = if control {
             Some(Heard::new(
                 self.connect(&primary, Session::Bound(admission.incarnation))
@@ -152,7 +153,12 @@ impl Room {
         // The native checkpoint carries the authenticated process identity,
         // not just its endpoint. Keep those identities when testing departure.
         let mut envelope: Value = serde_json::from_str(&checkpoint(members, tournament)).unwrap();
-        for (row, endpoint) in envelope["checkpoint"]["members"].as_array_mut().unwrap().iter_mut().zip(members) {
+        for (row, endpoint) in envelope["checkpoint"]["members"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .zip(members)
+        {
             let incarnation = self.incarnations[endpoint];
             row["incarnation"] = json!(incarnation);
         }
@@ -326,7 +332,9 @@ async fn a_stranger_is_fenced_at_the_bind_and_closed_once_its_retirement_is_conf
         assert!(
             !room
                 .recovery
-                .coordinator.store().applied_members()
+                .coordinator
+                .store()
+                .applied_members()
                 .await
                 .contains(&stranger.incarnation)
         );
@@ -447,7 +455,9 @@ async fn a_fighter_back_on_a_new_endpoint_before_the_bind_leaves_the_room_commit
         assert!(
             !room
                 .recovery
-                .coordinator.store().applied_members()
+                .coordinator
+                .store()
+                .applied_members()
                 .await
                 .contains(&back.incarnation)
         );
@@ -713,7 +723,9 @@ async fn a_stranger_that_keeps_presenting_admissions_is_still_retired_and_closed
             assert!(
                 !room
                     .recovery
-                    .coordinator.store().applied_members()
+                    .coordinator
+                    .store()
+                    .applied_members()
                     .await
                     .contains(&incarnation)
             );
@@ -872,8 +884,22 @@ async fn a_follower_keeps_its_control_to_a_leader_the_binding_does_not_name() {
         // The other fighter is named by the native checkpoint but offline.
         room.incarnations.insert(members[2], u64::MAX);
         room.commit(&members, tournament(&members[1..], &[])).await;
-        let revision = room.recovery.coordinator.store().committed().await.revision();
-        while fighter.session.coordinator.store().committed().await.revision() < revision {
+        let revision = room
+            .recovery
+            .coordinator
+            .store()
+            .committed()
+            .await
+            .revision();
+        while fighter
+            .session
+            .coordinator
+            .store()
+            .committed()
+            .await
+            .revision()
+            < revision
+        {
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
         follower.refresh().await;

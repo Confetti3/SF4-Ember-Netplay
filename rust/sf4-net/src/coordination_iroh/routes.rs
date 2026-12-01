@@ -208,7 +208,11 @@ mod tests {
         let now = Instant::now();
         routes.retire(2, now);
 
-        assert!(routes.admit(2, EndpointAddr::new(key(2)), Some(key(12)), LIMIT).is_err());
+        assert!(
+            routes
+                .admit(2, EndpointAddr::new(key(2)), Some(key(12)), LIMIT)
+                .is_err()
+        );
         assert!(routes.binding(2).is_none());
         assert!(!routes.serves(key(2), now));
         assert_eq!(routes.access(2, key(2), now), None);
@@ -218,7 +222,9 @@ mod tests {
     fn a_retired_member_keeps_only_the_authority_read_until_its_route_expires() {
         let mut routes = routes();
         let now = Instant::now();
-        routes.admit(2, EndpointAddr::new(key(2)), Some(key(12)), LIMIT).unwrap();
+        routes
+            .admit(2, EndpointAddr::new(key(2)), Some(key(12)), LIMIT)
+            .unwrap();
         assert_eq!(routes.access(2, key(2), now), Some(Access::Member));
         // The route answers only for the endpoint it was bound to.
         assert_eq!(routes.access(2, key(3), now), None);
@@ -227,14 +233,22 @@ mod tests {
         assert_eq!(routes.access(2, key(2), now), Some(Access::Departing));
         assert!(routes.serves(key(2), now));
         assert!(routes.live_primaries().is_empty());
-        assert!(routes.admit(2, EndpointAddr::new(key(2)), Some(key(12)), LIMIT).is_err());
+        assert!(
+            routes
+                .admit(2, EndpointAddr::new(key(2)), Some(key(12)), LIMIT)
+                .is_err()
+        );
 
         let later = now + DEPARTURE_ROUTE;
         assert_eq!(routes.access(2, key(2), later), None);
         assert!(!routes.serves(key(2), later));
         assert_eq!(routes.sweep(later), vec![2]);
         // The tombstone outlives the swept route.
-        assert!(routes.admit(2, EndpointAddr::new(key(2)), None, LIMIT).is_err());
+        assert!(
+            routes
+                .admit(2, EndpointAddr::new(key(2)), None, LIMIT)
+                .is_err()
+        );
     }
 
     #[test]
@@ -246,10 +260,16 @@ mod tests {
                 .admit(id, EndpointAddr::new(key(id as u8)), None, LIMIT)
                 .unwrap();
         }
-        assert!(routes.admit(9, EndpointAddr::new(key(9)), None, LIMIT).is_err());
+        assert!(
+            routes
+                .admit(9, EndpointAddr::new(key(9)), None, LIMIT)
+                .is_err()
+        );
 
         routes.retire(1, now);
-        routes.admit(9, EndpointAddr::new(key(1)), None, LIMIT).unwrap();
+        routes
+            .admit(9, EndpointAddr::new(key(1)), None, LIMIT)
+            .unwrap();
         assert_eq!(routes.access(9, key(1), now), Some(Access::Member));
         assert_eq!(routes.access(1, key(1), now), Some(Access::Departing));
     }

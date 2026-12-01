@@ -113,7 +113,9 @@ impl Actor {
                     let coordination_member_removed = timeout(LEAVE_STEP_TIMEOUT, async {
                         loop {
                             if !recovery
-                                .coordinator.store().applied_members()
+                                .coordinator
+                                .store()
+                                .applied_members()
                                 .await
                                 .contains(&recovery.incarnation)
                             {
@@ -167,9 +169,8 @@ impl Actor {
             // vote yet; only one that still has a control link can take it.
             // A server-owned room has no successor to hand authority to: its
             // host is the only voter, and the room ends with it.
-            let learner_handoff = state.leader_local
-                && voters.len() == 1
-                && voters.contains(&recovery.incarnation);
+            let learner_handoff =
+                state.leader_local && voters.len() == 1 && voters.contains(&recovery.incarnation);
             // In a match room only a fighter may take the vote; with none
             // left the room ends for its watchers. Only the successors other
             // than this member are read below.
@@ -229,7 +230,9 @@ impl Actor {
                             // Leave, and one that has gone leaves nobody to
                             // hand the room to.
                             if !recovery
-                                .coordinator.store().applied_voters()
+                                .coordinator
+                                .store()
+                                .applied_voters()
                                 .await
                                 .contains(&recovery.incarnation)
                             {
@@ -300,7 +303,9 @@ impl Actor {
                 let removed = timeout(LEAVE_STEP_TIMEOUT, async {
                     loop {
                         if !recovery
-                            .coordinator.store().applied_voters()
+                            .coordinator
+                            .store()
+                            .applied_voters()
                             .await
                             .contains(&recovery.incarnation)
                         {

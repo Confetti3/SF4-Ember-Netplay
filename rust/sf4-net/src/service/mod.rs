@@ -133,20 +133,20 @@ use short_links::{ShortLinks, ShortPublished};
 
 use checkpoints::{CheckpointProposalKey, OutgoingCheckpoint, PendingCheckpointCommitted};
 use controls::ParkedControl;
-use games::GameSlot;
 #[cfg(test)]
 use games::GameDiagnostics;
+use games::GameSlot;
 use members::{
     AdmissionOperationKey, AdmissionOperationResult, ControlBinding, DeferredAdmission,
     MembershipOperationKey, MembershipOperationResult, applied_member_incarnations,
 };
 use probes::{
-    OwnProbe, PendingProbeInvalidation, ProbeAuthorization, ProbeAuthorizationKey,
-    ProbeCompletion, ProbePermission, ProbeReservationKey,
+    OwnProbe, PendingProbeInvalidation, ProbeAuthorization, ProbeAuthorizationKey, ProbeCompletion,
+    ProbePermission, ProbeReservationKey,
 };
-use protocol::{CoordinationControl, native_json_depth_ok};
 #[cfg(test)]
 use protocol::MAX_NATIVE_JSON_DEPTH;
+use protocol::{CoordinationControl, native_json_depth_ok};
 use refresh::{CoordinationRefresh, CoordinationRefreshKey};
 use seats::primary_members;
 
@@ -165,7 +165,12 @@ struct IncomingGame {
 }
 enum Completion {
     /// A join's control, with the latency endpoint bound beside it.
-    GuestControl(u64, Invite, io::Result<ControlChannel>, Option<latency::LatencyEndpoint>),
+    GuestControl(
+        u64,
+        Invite,
+        io::Result<ControlChannel>,
+        Option<latency::LatencyEndpoint>,
+    ),
     Incoming(u64, io::Result<Connection>),
     ClassifiedGame(IncomingGame, io::Result<transport::GameStream>),
     /// A hosted room's invitation, with its latency endpoint.
@@ -466,8 +471,8 @@ impl Actor {
         // budget, or held back while the event queue to the native side is
         // full. Neither signals again, and the native side drains that queue
         // without telling the actor, so both are looked at again soon.
-        let work_left = self.events.has_backlog()
-            || self.controls.values().any(ControlWorker::has_queued);
+        let work_left =
+            self.events.has_backlog() || self.controls.values().any(ControlWorker::has_queued);
         if !self.games.is_empty()
             || !self.pending_game_admissions.is_empty()
             || checkpoint_in_flight
@@ -654,27 +659,112 @@ impl Actor {
     ) -> io::Result<bool> {
         let id = request.id;
         match request.command {
-            Command::CheckpointBegin { epoch, room, transfer, term, base_revision, revision, length, digest } =>
-                if self.checkpoint_begin(epoch, room, transfer, term, base_revision, revision, length, digest).await.is_err() {
+            Command::CheckpointBegin {
+                epoch,
+                room,
+                transfer,
+                term,
+                base_revision,
+                revision,
+                length,
+                digest,
+            } => {
+                if self
+                    .checkpoint_begin(
+                        epoch,
+                        room,
+                        transfer,
+                        term,
+                        base_revision,
+                        revision,
+                        length,
+                        digest,
+                    )
+                    .await
+                    .is_err()
+                {
                     self.error(id, "checkpoint_begin_rejected")?;
-                },
-            Command::CheckpointChunk { epoch, room, transfer, term, base_revision, revision, offset, data } =>
-                if self.checkpoint_chunk(epoch, room, transfer, term, base_revision, revision, offset, data).await.is_err() {
+                }
+            }
+            Command::CheckpointChunk {
+                epoch,
+                room,
+                transfer,
+                term,
+                base_revision,
+                revision,
+                offset,
+                data,
+            } => {
+                if self
+                    .checkpoint_chunk(
+                        epoch,
+                        room,
+                        transfer,
+                        term,
+                        base_revision,
+                        revision,
+                        offset,
+                        data,
+                    )
+                    .await
+                    .is_err()
+                {
                     self.error(id, "checkpoint_chunk_rejected")?;
-                },
-            Command::CheckpointEnd { epoch, room, transfer, term, base_revision, revision, length, digest } =>
-                if self.checkpoint_end(epoch, room, transfer, term, base_revision, revision, length, digest).await.is_err() {
+                }
+            }
+            Command::CheckpointEnd {
+                epoch,
+                room,
+                transfer,
+                term,
+                base_revision,
+                revision,
+                length,
+                digest,
+            } => {
+                if self
+                    .checkpoint_end(
+                        epoch,
+                        room,
+                        transfer,
+                        term,
+                        base_revision,
+                        revision,
+                        length,
+                        digest,
+                    )
+                    .await
+                    .is_err()
+                {
                     self.error(id, "checkpoint_not_committed")?;
-                },
-            Command::CheckpointAck { epoch, room, transfer, offset } =>
+                }
+            }
+            Command::CheckpointAck {
+                epoch,
+                room,
+                transfer,
+                offset,
+            } => {
                 if self.checkpoint_ack(epoch, room, transfer, offset).is_err() {
                     self.error(id, "checkpoint_ack_rejected")?;
-                },
-            Command::ProbeRequest { epoch, room, peer, request, pair_revision, benchmark } => {
-                self.spawn_probe(epoch, room, peer, request, pair_revision, benchmark).await?;
+                }
+            }
+            Command::ProbeRequest {
+                epoch,
+                room,
+                peer,
+                request,
+                pair_revision,
+                benchmark,
+            } => {
+                self.spawn_probe(epoch, room, peer, request, pair_revision, benchmark)
+                    .await?;
             }
             Command::Leave { epoch, abandon } => {
-                return self.leave_command(epoch, abandon, commands, failed_ipc).await;
+                return self
+                    .leave_command(epoch, abandon, commands, failed_ipc)
+                    .await;
             }
             Command::Status => self.emit(status(
                 id,
@@ -722,7 +812,12 @@ impl Actor {
                 observer,
             } => self.join_command(id, epoch, &invitation, build, observer)?,
             Command::ShortInvite { epoch } => self.short_invite_command(epoch)?,
-            Command::LatencyWatch { epoch, room, view, on } => self.latency_watch(epoch, room, view, on),
+            Command::LatencyWatch {
+                epoch,
+                room,
+                view,
+                on,
+            } => self.latency_watch(epoch, room, view, on),
             Command::Send {
                 epoch,
                 peer,
@@ -767,7 +862,12 @@ impl Actor {
                     let current = epoch == self.epoch
                         && self.control_rejoin_member(peer) == Some(incarnation);
                     let active = if let Some(recovery) = &self.recovery {
-                        recovery.coordinator.store().applied_members().await.contains(&incarnation)
+                        recovery
+                            .coordinator
+                            .store()
+                            .applied_members()
+                            .await
+                            .contains(&incarnation)
                     } else {
                         false
                     };

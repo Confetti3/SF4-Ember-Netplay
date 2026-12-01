@@ -135,7 +135,9 @@ pub fn parse(text: &str) -> Option<String> {
     rest = rest.strip_prefix("www.").unwrap_or(rest);
     if let Some(path) = rest.strip_prefix("embernetplay.link") {
         // /j is SF4 Ember's room page and /v SFV Ember's: the same code.
-        let page = path.strip_prefix("/j").or_else(|| path.strip_prefix("/v"))?;
+        let page = path
+            .strip_prefix("/j")
+            .or_else(|| path.strip_prefix("/v"))?;
         rest = page
             .strip_prefix('#')
             .or_else(|| page.strip_prefix("/#"))

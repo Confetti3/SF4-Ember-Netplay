@@ -282,7 +282,10 @@ fn rate(
     sitting: f64,
     now: u64,
 ) -> Result<()> {
-    let (won, lost) = (load(tx, game, winner, now)?.0, load(tx, game, loser, now)?.0);
+    let (won, lost) = (
+        load(tx, game, winner, now)?.0,
+        load(tx, game, loser, now)?.0,
+    );
     let (winner_weight, loser_weight) = weights(won, lost);
     store(
         tx,

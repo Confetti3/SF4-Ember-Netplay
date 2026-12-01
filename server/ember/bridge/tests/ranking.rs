@@ -680,7 +680,11 @@ async fn a_player_out_of_usf4s_ranking_is_out_of_another_games_until_they_choose
     assert_eq!(usf4["ranking"], "opted_out", "{usf4}");
     let change_in = usf4["change_in"].as_i64().unwrap_or_default();
     assert!((DAY - 1..=DAY).contains(&change_in), "{usf4}");
-    assert_eq!(usf4.as_object().map(|standing| standing.len()), Some(2), "{usf4}");
+    assert_eq!(
+        usf4.as_object().map(|standing| standing.len()),
+        Some(2),
+        "{usf4}"
+    );
     let (_, admission) = call(&bridge, &first, Method::POST, &path, Some(ticket)).await;
     assert_eq!(
         admission["ticket"]["ticket"]["badge"],

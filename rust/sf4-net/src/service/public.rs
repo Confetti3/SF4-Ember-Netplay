@@ -96,10 +96,9 @@ impl Actor {
     /// The accounts of the live and waiting controls and the endpoint each
     /// came from.
     fn held_accounts(&self) -> BTreeMap<EmberId, EndpointId> {
-        let live = self
-            .controls
-            .iter()
-            .filter_map(|(peer, control)| control.account().map(|account| (account.clone(), *peer)));
+        let live = self.controls.iter().filter_map(|(peer, control)| {
+            control.account().map(|account| (account.clone(), *peer))
+        });
         let waiting = self.parked_controls.iter().filter_map(|(peer, parked)| {
             parked
                 .channel
@@ -219,9 +218,7 @@ pub(super) fn host_invite(
     room: Option<[u8; 16]>,
 ) -> io::Result<Invite> {
     match room {
-        Some(room) => {
-            Invite::create_in_room(endpoint, relay, build, now()?, INVITE_LIFETIME, room)
-        }
+        Some(room) => Invite::create_in_room(endpoint, relay, build, now()?, INVITE_LIFETIME, room),
         None => Invite::create(endpoint, relay, build, now()?, INVITE_LIFETIME),
     }
 }

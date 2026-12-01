@@ -497,7 +497,10 @@ fn a_renumbered_record_moves_to_its_new_number_and_the_files_below_it_run() {
         migrate(&mut connection, MIGRATIONS).unwrap();
         assert_every_file_recorded(&connection);
         let moved: Vec<i64> = old.iter().map(|&(_, _, now)| now).collect();
-        for migration in MIGRATIONS.iter().filter(|migration| migration.version >= 67) {
+        for migration in MIGRATIONS
+            .iter()
+            .filter(|migration| migration.version >= 67)
+        {
             let version = migration.version;
             assert_eq!(
                 applied_at(&connection, version) == 1000,

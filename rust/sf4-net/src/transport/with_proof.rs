@@ -101,7 +101,9 @@ mod tests {
     fn a_refusal_round_trips_and_carries_nothing_else() {
         let bytes = serde_json::to_vec(&PublicRefused { version: VERSION }).unwrap();
         assert_eq!(
-            serde_json::from_slice::<PublicRefused>(&bytes).unwrap().version,
+            serde_json::from_slice::<PublicRefused>(&bytes)
+                .unwrap()
+                .version,
             VERSION
         );
         assert!(matches!(
@@ -126,14 +128,25 @@ mod tests {
     #[test]
     fn the_handshake_errors_keep_their_text_and_kind() {
         for (error, text, kind) in [
-            (host_unreachable(), HOST_UNREACHABLE, io::ErrorKind::ConnectionAborted),
-            (admission_refused(), ADMISSION_REFUSED, io::ErrorKind::ConnectionAborted),
+            (
+                host_unreachable(),
+                HOST_UNREACHABLE,
+                io::ErrorKind::ConnectionAborted,
+            ),
+            (
+                admission_refused(),
+                ADMISSION_REFUSED,
+                io::ErrorKind::ConnectionAborted,
+            ),
             (timed_out(), HANDSHAKE_TIMED_OUT, io::ErrorKind::TimedOut),
         ] {
             assert_eq!(error.to_string(), text);
             assert_eq!(error.kind(), kind);
             // As an error made from the text alone prints.
-            assert_eq!(format!("{error:?}"), format!("{:?}", io::Error::new(kind, text)));
+            assert_eq!(
+                format!("{error:?}"),
+                format!("{:?}", io::Error::new(kind, text))
+            );
         }
         assert!(is_host_unreachable(&host_unreachable()));
         assert!(!is_host_unreachable(&admission_refused()));

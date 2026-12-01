@@ -122,9 +122,8 @@ async fn a_ready_claim_asks_until_the_bridge_is_known_to_read_ready() {
             }
         }
     };
-    let claimed = |ready: bool, fails: bool| {
-        send_claim(&shared, &bridge, claim.clone(), ready, send(fails))
-    };
+    let claimed =
+        |ready: bool, fails: bool| send_claim(&shared, &bridge, claim.clone(), ready, send(fails));
     assert!(claimed(true, false).await.is_ok());
     assert!(claimed(true, true).await.is_err());
     assert_eq!(count(), 4);

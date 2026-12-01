@@ -760,7 +760,10 @@ mod tests {
         ];
         for (row, wire) in cases {
             assert_eq!(serde_json::to_value(row).unwrap(), wire);
-            assert_eq!(serde_json::from_value::<MemberLatencyRow>(wire).unwrap(), row);
+            assert_eq!(
+                serde_json::from_value::<MemberLatencyRow>(wire).unwrap(),
+                row
+            );
         }
         for (reason, name) in [
             (LatencyUnavailable::Unreachable, "unreachable"),
@@ -770,9 +773,13 @@ mod tests {
             (LatencyUnavailable::RoomUnavailable, "room_unavailable"),
         ] {
             let row = row(LatencyState::Unavailable { reason });
-            let wire = json!({"member": 2, "incarnation": 7, "state": "unavailable", "reason": name});
+            let wire =
+                json!({"member": 2, "incarnation": 7, "state": "unavailable", "reason": name});
             assert_eq!(serde_json::to_value(row).unwrap(), wire);
-            assert_eq!(serde_json::from_value::<MemberLatencyRow>(wire).unwrap(), row);
+            assert_eq!(
+                serde_json::from_value::<MemberLatencyRow>(wire).unwrap(),
+                row
+            );
         }
     }
 

@@ -56,16 +56,46 @@ struct Pinned {
 // iroh picks the home relay by probe latency; rust/vendor/README.md has how,
 // and Ember's patch to it (without which usw1 was never probed).
 const RELAYS: [Pinned; 6] = [
-    Pinned { url: "https://use1-1.relay.n0.iroh.link./", region: "use1", name: "n0use1", active: true },
-    Pinned { url: "https://usw1-1.relay.n0.iroh.link./", region: "usw1", name: "usw1", active: true },
-    Pinned { url: "https://euc1-1.relay.n0.iroh.link./", region: "euc1", name: "n0euc1", active: true },
-    Pinned { url: "https://aps1-1.relay.n0.iroh.link./", region: "aps1", name: "aps1", active: true },
+    Pinned {
+        url: "https://use1-1.relay.n0.iroh.link./",
+        region: "use1",
+        name: "n0use1",
+        active: true,
+    },
+    Pinned {
+        url: "https://usw1-1.relay.n0.iroh.link./",
+        region: "usw1",
+        name: "usw1",
+        active: true,
+    },
+    Pinned {
+        url: "https://euc1-1.relay.n0.iroh.link./",
+        region: "euc1",
+        name: "n0euc1",
+        active: true,
+    },
+    Pinned {
+        url: "https://aps1-1.relay.n0.iroh.link./",
+        region: "aps1",
+        name: "aps1",
+        active: true,
+    },
     // Ember's own relay, on the VPS in Kansas.
-    Pinned { url: "https://relay.embernetplay.link./", region: "use1", name: "use1", active: true },
+    Pinned {
+        url: "https://relay.embernetplay.link./",
+        region: "use1",
+        name: "use1",
+        active: true,
+    },
     // Ember's relay for Europe, run by a community host (server/relay). The
     // name is Ember's, so the relay can move to another host without a new
     // build.
-    Pinned { url: "https://relay-eu.embernetplay.link./", region: "euc1", name: "euc1", active: true },
+    Pinned {
+        url: "https://relay-eu.embernetplay.link./",
+        region: "euc1",
+        name: "euc1",
+        active: true,
+    },
 ];
 
 impl Pinned {
@@ -94,7 +124,9 @@ fn active() -> impl Iterator<Item = &'static Pinned> {
 /// The relays every endpoint of this build uses, in place of iroh's default
 /// map. Each one also answers QUIC address discovery on iroh's default port.
 pub fn relay_map() -> iroh::RelayMap {
-    active().map(|pinned| iroh::RelayConfig::from(pinned.relay())).collect()
+    active()
+        .map(|pinned| iroh::RelayConfig::from(pinned.relay()))
+        .collect()
 }
 
 /// The region code of a pinned relay, or "other" for any other URL: what a
@@ -214,7 +246,10 @@ impl Invite {
         } else {
             DISCORD_PREFIX
         };
-        Ok(format!("{prefix}{}", URL_SAFE_NO_PAD.encode(&bytes[..HEADER])))
+        Ok(format!(
+            "{prefix}{}",
+            URL_SAFE_NO_PAD.encode(&bytes[..HEADER])
+        ))
     }
 
     pub fn create(

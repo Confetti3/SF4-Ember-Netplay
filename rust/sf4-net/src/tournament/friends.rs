@@ -19,8 +19,7 @@ use super::{
     play::{self, Need},
 };
 use ember_protocol::friends::{
-    ACTIONS_PATH, FriendAction, FriendRefusal, FriendsState, FriendsSync, PresenceReport,
-    SYNC_PATH,
+    ACTIONS_PATH, FriendAction, FriendRefusal, FriendsState, FriendsSync, PresenceReport, SYNC_PATH,
 };
 
 /// Refusals of the friends routes that the game words apart: every reason the
@@ -204,8 +203,12 @@ mod tests {
         let mut in_room = sync_request();
         in_room["sync"]["presence"]["room"]["extra"] = json!(1);
         let mut without_presence = sync_request();
-        without_presence["sync"].as_object_mut().unwrap().remove("presence");
-        let act = |action: Value| json!({ "op": "friends_act", "bridge_id": "brg_x", "act": action });
+        without_presence["sync"]
+            .as_object_mut()
+            .unwrap()
+            .remove("presence");
+        let act =
+            |action: Value| json!({ "op": "friends_act", "bridge_id": "brg_x", "act": action });
         for bad in [
             with_extra,
             in_sync,
@@ -218,7 +221,9 @@ mod tests {
             act(json!({ "action": "accept" })),
             act(json!({ "action": "new_code", "extra": 1 })),
             act(json!({ "action": "appear_offline" })),
-            act(json!({ "action": "invite", "friend": FRIEND, "room": { "room_id": "a", "secret": "b" } })),
+            act(
+                json!({ "action": "invite", "friend": FRIEND, "room": { "room_id": "a", "secret": "b" } }),
+            ),
         ] {
             assert!(
                 serde_json::from_value::<Request>(bad.clone()).is_err(),
@@ -315,11 +320,15 @@ mod tests {
         let refused = |action: Value| {
             let shared = shared.clone();
             async move {
-                act(&shared, "brg_never_approved", serde_json::from_value(action).unwrap())
-                    .await
-                    .unwrap_err()
-                    .as_str()
-                    .into_owned()
+                act(
+                    &shared,
+                    "brg_never_approved",
+                    serde_json::from_value(action).unwrap(),
+                )
+                .await
+                .unwrap_err()
+                .as_str()
+                .into_owned()
             }
         };
         assert_eq!(
@@ -378,11 +387,15 @@ mod tests {
         let refused_act = |action: Value| {
             let shared = shared.clone();
             async move {
-                act(&shared, "brg_never_approved", serde_json::from_value(action).unwrap())
-                    .await
-                    .unwrap_err()
-                    .as_str()
-                    .into_owned()
+                act(
+                    &shared,
+                    "brg_never_approved",
+                    serde_json::from_value(action).unwrap(),
+                )
+                .await
+                .unwrap_err()
+                .as_str()
+                .into_owned()
             }
         };
         // A request names a card with its label or a code, never both or neither.
@@ -482,10 +495,19 @@ mod tests {
             client::read(200, &serde_json::to_vec(&state).unwrap(), &[200], &REFUSALS).unwrap();
         assert!(read.check().is_ok());
         let wire = serde_json::to_value(&read).unwrap();
-        assert_eq!(wire["friends"][0]["presence"], json!({ "state": "room", "status": "idle" }));
+        assert_eq!(
+            wire["friends"][0]["presence"],
+            json!({ "state": "room", "status": "idle" })
+        );
         assert!(wire["friends"][0].get("badge").is_none());
-        assert_eq!(wire["friends"][1]["presence"], json!({ "state": "online", "activity": "menus" }));
-        assert_eq!(wire["friends"][2]["presence"], json!({ "state": "online", "activity": "menus" }));
+        assert_eq!(
+            wire["friends"][1]["presence"],
+            json!({ "state": "online", "activity": "menus" })
+        );
+        assert_eq!(
+            wire["friends"][2]["presence"],
+            json!({ "state": "online", "activity": "menus" })
+        );
         assert_eq!(wire["invites"].as_array().unwrap().len(), 1);
     }
 
@@ -532,7 +554,12 @@ mod tests {
 
     #[test]
     fn every_reason_the_bridge_writes_is_passed_on() {
-        for reason in ["blocks_full", "friends_off", "no_discord_account", "join_unavailable"] {
+        for reason in [
+            "blocks_full",
+            "friends_off",
+            "no_discord_account",
+            "join_unavailable",
+        ] {
             assert!(FriendRefusal::NAMES.contains(&reason), "{reason}");
             let body = refusal("stale_revision", Some(reason));
             assert_eq!(reply(409, &body).unwrap_err().as_str(), reason);
@@ -553,7 +580,10 @@ mod tests {
         };
         let with = read(&state(friend.clone()));
         assert!(with.check().is_ok());
-        assert_eq!(serde_json::to_value(&with).unwrap()["friends"][0]["account"], friend["account"]);
+        assert_eq!(
+            serde_json::to_value(&with).unwrap()["friends"][0]["account"],
+            friend["account"]
+        );
         let mut without = friend.clone();
         without.as_object_mut().unwrap().remove("account");
         let without = serde_json::to_value(read(&state(without))).unwrap();

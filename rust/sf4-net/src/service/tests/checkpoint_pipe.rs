@@ -248,7 +248,10 @@ async fn the_marker_waits_behind_the_previous_committed_marker() {
         Some(Event::CheckpointAck { transfer: 16, .. })
     ));
     actor.pump_outgoing_checkpoint();
-    assert!(receiver.try_recv().is_err(), "the marker takes the transfer's slot");
+    assert!(
+        receiver.try_recv().is_err(),
+        "the marker takes the transfer's slot"
+    );
     actor.pump_pending_checkpoint_committed();
     assert!(matches!(
         receiver.recv().await,
@@ -339,8 +342,7 @@ fn commands_and_messages_round_trip_through_both_payload_kinds() {
     assert_eq!(raw[0], crate::wire::IPC_RAW_BODY);
     let json = serde_json::to_vec(&chunk()).unwrap();
     for payload in [&raw, &json] {
-        let Command::CheckpointChunk { offset, data, .. } = decode_command(payload).unwrap()
-        else {
+        let Command::CheckpointChunk { offset, data, .. } = decode_command(payload).unwrap() else {
             panic!("a chunk decodes as a chunk");
         };
         assert_eq!(offset, 16384);
@@ -394,14 +396,16 @@ fn commands_and_messages_round_trip_through_both_payload_kinds() {
 
 #[test]
 fn malformed_raw_commands_are_refused() {
-    let raw = |header: &str, body: &[u8]| {
-        crate::wire::raw_ipc_payload(header.as_bytes(), body).unwrap()
-    };
+    let raw =
+        |header: &str, body: &[u8]| crate::wire::raw_ipc_payload(header.as_bytes(), body).unwrap();
     let chunk = r#"{"type":"checkpoint_chunk","epoch":1,"room":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],"transfer":1,"term":1,"base_revision":0,"revision":1,"offset":0}"#;
     assert!(decode_command(&raw(chunk, b"x")).is_ok());
     for payload in [
         // The body's field may not also be in the header.
-        raw(&chunk.replace("\"offset\":0", "\"offset\":0,\"data\":\"\""), b"x"),
+        raw(
+            &chunk.replace("\"offset\":0", "\"offset\":0,\"data\":\"\""),
+            b"x",
+        ),
         // Only chunks and sends have a raw form.
         raw(r#"{"type":"status"}"#, b"x"),
         raw(r#"{"type":"shutdown"}"#, b"x"),
@@ -412,7 +416,10 @@ fn malformed_raw_commands_are_refused() {
             &[0xff, 0xfe],
         ),
         // Unknown header fields are refused as in JSON.
-        raw(&chunk.replace("\"offset\":0", "\"offset\":0,\"extra\":1"), b"x"),
+        raw(
+            &chunk.replace("\"offset\":0", "\"offset\":0,\"extra\":1"),
+            b"x",
+        ),
     ] {
         assert!(decode_command(&payload).is_err());
     }

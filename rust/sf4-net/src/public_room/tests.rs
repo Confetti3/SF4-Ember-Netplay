@@ -156,8 +156,7 @@ impl World {
             },
             async {
                 let connection = self.host.accept().await.unwrap().await.unwrap();
-                accept_public_control_at(connection, &self.invite, policy, held, || Ok(clock))
-                    .await
+                accept_public_control_at(connection, &self.invite, policy, held, || Ok(clock)).await
             }
         );
         (server, client)
@@ -433,7 +432,10 @@ async fn a_host_that_never_answers_is_a_timeout_and_not_a_refusal() {
     .await
     .unwrap();
     let error = client.err().expect("the guest got no answer");
-    assert!(transport::is_handshake_timeout(&error), "guest saw '{error}'");
+    assert!(
+        transport::is_handshake_timeout(&error),
+        "guest saw '{error}'"
+    );
     assert!(!transport::is_admission_refused(&error));
     assert!(!transport::is_host_unreachable(&error));
     world.close().await;
@@ -640,9 +642,7 @@ async fn a_member_returns_with_its_ticket_after_the_ticket_has_expired() {
     assert_eq!(server.unwrap().account(), Some(&world.account));
     // The same ticket from an endpoint the room does not hold is refused.
     assert_refused(
-        world
-            .attempt(&stale, policy(), BTreeMap::new(), now)
-            .await,
+        world.attempt(&stale, policy(), BTreeMap::new(), now).await,
         "expired ticket, unknown endpoint",
     );
     // So is another member's endpoint presenting it, or the member's own
@@ -691,12 +691,17 @@ async fn a_banned_member_is_refused_even_with_a_current_ticket_or_an_old_one() {
 async fn a_member_returning_late_still_has_to_present_a_ticket_that_fits() {
     let world = World::new().await;
     let now = world.now;
-    let old = |change: fn(&mut RoomTicket)| world.ticket(|ticket| {
-        ticket.issued_at = now - 10 * TICKET_SECS;
-        change(ticket);
-    });
+    let old = |change: fn(&mut RoomTicket)| {
+        world.ticket(|ticket| {
+            ticket.issued_at = now - 10 * TICKET_SECS;
+            change(ticket);
+        })
+    };
     let cases = [
-        (old(|ticket| ticket.room_id = "f".repeat(32)), "another room"),
+        (
+            old(|ticket| ticket.room_id = "f".repeat(32)),
+            "another room",
+        ),
         (
             old(|ticket| ticket.endpoint_id = "e".repeat(64)),
             "another endpoint",
@@ -747,7 +752,10 @@ async fn the_clock_is_read_after_the_proof_arrives() {
     let world = World::new().await;
     let ticket = world.ticket(|_| {});
     let expiry = ticket.ticket.expires_at;
-    for (late, why) in [(false, "presented in time"), (true, "presented after expiry")] {
+    for (late, why) in [
+        (false, "presented in time"),
+        (true, "presented after expiry"),
+    ] {
         let clock = Arc::new(AtomicU64::new(world.now));
         let (server, client) = tokio::join!(
             async {
@@ -798,7 +806,10 @@ fn ticket_of(account: &EmberId, endpoint: EndpointId, room: &str, issued_at: u64
 
 #[test]
 fn until_a_member_is_admitted_only_the_creator_is() {
-    let (creator, other) = (identity(1).ember_id().clone(), identity(2).ember_id().clone());
+    let (creator, other) = (
+        identity(1).ember_id().clone(),
+        identity(2).ember_id().clone(),
+    );
     let (first, second) = (
         iroh::SecretKey::generate().public(),
         iroh::SecretKey::generate().public(),
@@ -810,22 +821,34 @@ fn until_a_member_is_admitted_only_the_creator_is() {
     let by_other = ticket_of(&other, second, &room, 1000);
     let by_creator = ticket_of(&creator, first, &room, 1000);
     assert!(host.decide(&by_other, &room, second, 1000, &none).is_err());
-    assert_eq!(host.decide(&by_creator, &room, first, 1000, &none).ok(), Some(false));
+    assert_eq!(
+        host.decide(&by_creator, &room, first, 1000, &none).ok(),
+        Some(false)
+    );
 
     // Once the creator is in, anyone with a current ticket is.
     host.admit_member(first, creator.clone());
-    assert_eq!(host.decide(&by_other, &room, second, 1000, &none).ok(), Some(false));
+    assert_eq!(
+        host.decide(&by_other, &room, second, 1000, &none).ok(),
+        Some(false)
+    );
     // A ticket that is not current is still not.
     assert!(host.decide(&by_other, &room, second, 1060, &none).is_err());
 
     // The room empties: the first rule does not come back.
     host.sync_members(&BTreeSet::new(), &BTreeSet::new());
-    assert_eq!(host.decide(&by_other, &room, second, 1000, &none).ok(), Some(false));
+    assert_eq!(
+        host.decide(&by_other, &room, second, 1000, &none).ok(),
+        Some(false)
+    );
 }
 
 #[test]
 fn a_returning_member_is_taken_only_while_the_room_still_holds_its_seat() {
-    let (creator, other) = (identity(1).ember_id().clone(), identity(2).ember_id().clone());
+    let (creator, other) = (
+        identity(1).ember_id().clone(),
+        identity(2).ember_id().clone(),
+    );
     let endpoint = iroh::SecretKey::generate().public();
     let room = "ab".repeat(16);
     let none = BTreeMap::new();
@@ -833,19 +856,28 @@ fn a_returning_member_is_taken_only_while_the_room_still_holds_its_seat() {
     host.seat_member(endpoint, other.clone());
     let old = ticket_of(&other, endpoint, &room, 1000);
     // Long past its minute, taken as the member it is.
-    assert_eq!(host.decide(&old, &room, endpoint, 9000, &none).ok(), Some(true));
+    assert_eq!(
+        host.decide(&old, &room, endpoint, 9000, &none).ok(),
+        Some(true)
+    );
     // Under another account, or for another room, it is a newcomer's old ticket.
     let renamed = ticket_of(&creator, endpoint, &room, 1000);
     assert!(host.decide(&renamed, &room, endpoint, 9000, &none).is_err());
     let elsewhere = "cd".repeat(16);
-    assert!(host.decide(&old, &elsewhere, endpoint, 9000, &none).is_err());
+    assert!(
+        host.decide(&old, &elsewhere, endpoint, 9000, &none)
+            .is_err()
+    );
     // An account held by another endpoint ends it.
     let held = BTreeMap::from([(other.clone(), iroh::SecretKey::generate().public())]);
     assert!(host.decide(&old, &room, endpoint, 9000, &held).is_err());
     // Once the seat is retired the ticket has to be current.
     host.sync_members(&BTreeSet::new(), &BTreeSet::new());
     assert!(host.decide(&old, &room, endpoint, 9000, &none).is_err());
-    assert_eq!(host.decide(&old, &room, endpoint, 1000, &none).ok(), Some(false));
+    assert_eq!(
+        host.decide(&old, &room, endpoint, 1000, &none).ok(),
+        Some(false)
+    );
     host.ban(other.clone()).unwrap();
     assert!(host.decide(&old, &room, endpoint, 1000, &none).is_err());
 }
@@ -855,7 +887,10 @@ fn a_returning_member_is_taken_only_while_the_room_still_holds_its_seat() {
 /// the seat whatever controls remain.
 #[test]
 fn a_seat_is_eligible_only_while_its_admission_is_live() {
-    let (creator, other) = (identity(1).ember_id().clone(), identity(2).ember_id().clone());
+    let (creator, other) = (
+        identity(1).ember_id().clone(),
+        identity(2).ember_id().clone(),
+    );
     let endpoint = iroh::SecretKey::generate().public();
     let room = "ab".repeat(16);
     let none = BTreeMap::new();
@@ -871,9 +906,15 @@ fn a_seat_is_eligible_only_while_its_admission_is_live() {
 
     // The admission binds the seat, which then outlives its control.
     host.sync_members(&BTreeSet::from([(endpoint, 7)]), &connected);
-    assert_eq!(host.decide(&old, &room, endpoint, 9000, &none).ok(), Some(true));
+    assert_eq!(
+        host.decide(&old, &room, endpoint, 9000, &none).ok(),
+        Some(true)
+    );
     host.sync_members(&BTreeSet::from([(endpoint, 7)]), &BTreeSet::new());
-    assert_eq!(host.decide(&old, &room, endpoint, 9000, &none).ok(), Some(true));
+    assert_eq!(
+        host.decide(&old, &room, endpoint, 9000, &none).ok(),
+        Some(true)
+    );
 
     // The admission retires while a control is still open: the seat is gone,
     // a later admission does not bring it back, and a current ticket is a
@@ -882,5 +923,8 @@ fn a_seat_is_eligible_only_while_its_admission_is_live() {
     assert!(host.decide(&old, &room, endpoint, 9000, &none).is_err());
     host.sync_members(&BTreeSet::from([(endpoint, 8)]), &connected);
     assert!(host.decide(&old, &room, endpoint, 9000, &none).is_err());
-    assert_eq!(host.decide(&old, &room, endpoint, 1000, &none).ok(), Some(false));
+    assert_eq!(
+        host.decide(&old, &room, endpoint, 1000, &none).ok(),
+        Some(false)
+    );
 }

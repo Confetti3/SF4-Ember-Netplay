@@ -1009,7 +1009,9 @@ async fn respond(
     let status = status.and_then(|status| serde_json::to_value(status).ok());
     // Waits for queue room instead of dropping: answers are rare and the
     // native side must see each one.
-    let _ = events.send(answer_event(request_id, op, outcome, status)).await;
+    let _ = events
+        .send(answer_event(request_id, op, outcome, status))
+        .await;
 }
 
 /// The most a `tournament` event may weigh as JSON. An IPC frame holds at most
@@ -1302,9 +1304,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             build,
             game,
         } => rooms::ticket(shared, &bridge_id, &room_id, &build, &game).await,
-        Request::ModerationStanding { bridge_id } => {
-            moderation::standing(shared, &bridge_id).await
-        }
+        Request::ModerationStanding { bridge_id } => moderation::standing(shared, &bridge_id).await,
         Request::ConductAccept { bridge_id, version } => {
             moderation::accept_conduct(shared, &bridge_id, version).await
         }
@@ -1335,7 +1335,9 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
         Request::PointsBoard { bridge_id, fighter } => {
             levels::points_board(shared, &bridge_id, fighter).await
         }
-        Request::CardsLookup { bridge_id, cards } => levels::lookup(shared, &bridge_id, cards).await,
+        Request::CardsLookup { bridge_id, cards } => {
+            levels::lookup(shared, &bridge_id, cards).await
+        }
         Request::CardSave { bridge_id, card } => levels::save(shared, &bridge_id, card).await,
         Request::CardsSearch {
             bridge_id,
@@ -1665,7 +1667,14 @@ mod tests {
         let empty = size(&with(String::new()));
         let fitting = with("x".repeat(MAX_ANSWER_BYTES - empty));
         assert_eq!(size(&fitting), MAX_ANSWER_BYTES);
-        assert!(matches!(fitting, Event::Tournament { ok: true, data: Some(_), .. }));
+        assert!(matches!(
+            fitting,
+            Event::Tournament {
+                ok: true,
+                data: Some(_),
+                ..
+            }
+        ));
         for text in [
             "x".repeat(MAX_ANSWER_BYTES - empty + 1),
             "x".repeat(1024 * 1024),

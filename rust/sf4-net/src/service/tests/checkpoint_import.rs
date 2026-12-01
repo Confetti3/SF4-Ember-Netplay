@@ -93,6 +93,9 @@ async fn a_chunk_of_another_epoch_ends_the_import() {
         Some(Event::Error { code, .. }) if code == "invalid_checkpoint_chunk"
     ));
     assert!(actor.incoming_transfer.is_none());
-    assert!(receiver.try_recv().is_err(), "no credit for the stale chunk");
+    assert!(
+        receiver.try_recv().is_err(),
+        "no credit for the stale chunk"
+    );
     endpoint.close().await;
 }

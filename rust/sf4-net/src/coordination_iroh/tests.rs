@@ -50,7 +50,8 @@ async fn authenticated_iroh_commit_and_host_loss() {
     assert!(nodes[0].propose(proposal).await.unwrap().accepted);
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
-            if nodes[1].store().committed().await.revision() == 1 && nodes[2].store().committed().await.revision() == 1
+            if nodes[1].store().committed().await.revision() == 1
+                && nodes[2].store().committed().await.revision() == 1
             {
                 break;
             }
@@ -189,7 +190,11 @@ async fn a_helper_of_another_coordination_wire_is_refused_cleanly() {
     .unwrap();
     assert!(old.is_err(), "a wire 1 ALPN is refused");
 
-    let connection = client.endpoint.connect(server.address(), ALPN).await.unwrap();
+    let connection = client
+        .endpoint
+        .connect(server.address(), ALPN)
+        .await
+        .unwrap();
     let append = serde_json::to_vec(&serde_json::json!({
         "version": 1,
         "length": 2,
@@ -326,7 +331,13 @@ async fn concurrent_calls_share_one_dialed_connection() {
     let serving = tokio::spawn(server.clone().serve(coordinator.clone()));
     let expected = server.identity().to_string();
     let call = || {
-        <IrohRpc as RpcTransport>::call(client.as_ref(), 1, expected.clone(), Method::Authority, vec![0])
+        <IrohRpc as RpcTransport>::call(
+            client.as_ref(),
+            1,
+            expected.clone(),
+            Method::Authority,
+            vec![0],
+        )
     };
     let served = || {
         server
@@ -513,7 +524,8 @@ async fn unanswering_target_cannot_starve_calls_to_others() {
         let caller = caller.clone();
         let expected = silent.identity().to_string();
         silent_calls.spawn(async move {
-            <IrohRpc as RpcTransport>::call(caller.as_ref(), 3, expected, Method::Append, vec![0]).await
+            <IrohRpc as RpcTransport>::call(caller.as_ref(), 3, expected, Method::Append, vec![0])
+                .await
         });
     }
     // The calls past the target's bound are refused at once; the rest wait.
