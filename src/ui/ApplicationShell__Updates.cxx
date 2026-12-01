@@ -211,21 +211,22 @@ void ApplicationShell::UpdateLaunchCheck(const ShellView& v,double now,const Sub
   Say(loc::Tf("updates.ready_notice",updateToastTag_),Tone::Neutral,20,ToastKind::Update,{{loc::T("updates.launch_now"),"news","news-update-now"},{loc::T("updates.launch_later")}});
  }
 }
-// The question closed: Update now and Skip this version send the offer the
-// player was shown; anything else leaves it for the next launch. A skip that
-// could not be queued, or that the service reports unsaved, is not final: the
-// offer is asked about again until it is saved.
+// The question closed: each answer sends the offer the player was shown.
+// Later leaves it for a later launch, and tells the service so its policy
+// rests the question (UpdatePolicy); a Later that cannot be queued loses only
+// that rest. A skip that could not be queued, or that the service reports
+// unsaved, is not final: the offer is asked about again until it is saved.
 void ApplicationShell::FinishUpdatePrompt(NoticeResult result,const Submit& submit) {
+ using platform::ServiceAction;
  const auto offer=updatePrompt_.Close();
  if(!offer)return;
  const auto answer=UpdatePrompt::AnswerOf(result);
- if(answer==UpdatePrompt::Answer::Later){updatePrompt_.Settle(*offer);return;}
- commands::Service r;r.generation=updateGeneration_;
- r.service=answer==UpdatePrompt::Answer::UpdateNow?platform::ServiceAction::UpdateNow:platform::ServiceAction::SkipUpdate;
- r.updateOffer=*offer;
- const bool skip=answer==UpdatePrompt::Answer::Skip;
- if(!submit(std::move(r))){error_=loc::T("error.queue_failed");if(!skip)updatePrompt_.Settle(*offer);return;}
- if(skip)updatePrompt_.Skipping(*offer,skipFailuresSeen_);else updatePrompt_.Settle(*offer);
+ const bool skip=answer==UpdatePrompt::Answer::Skip,later=answer==UpdatePrompt::Answer::Later;
+ commands::Service r;r.generation=updateGeneration_;r.updateOffer=*offer;
+ r.service=later?ServiceAction::UpdateLater:skip?ServiceAction::SkipUpdate:ServiceAction::UpdateNow;
+ const bool sent=submit(std::move(r));
+ if(!sent&&!later)error_=loc::T("error.queue_failed");
+ if(sent&&skip)updatePrompt_.Skipping(*offer,skipFailuresSeen_);else if(!skip)updatePrompt_.Settle(*offer);
 }
 void ApplicationShell::SetLaunchCheck(bool enabled) {
  if(enabled==launchCheck_&&launchCheckSaveError_.empty())return;

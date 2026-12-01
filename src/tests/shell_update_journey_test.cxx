@@ -86,21 +86,32 @@ void UpdateLaunchJourneys() {
   Check(!h.shell.NoticeOpen() && Count(h, ServiceAction::SkipUpdate) == 2, "A saved skip came back");
   SetMenuStatusProbe({});
  }
- // Later is highlighted, so a press meant for the menu behind cannot close the game; it and Back send nothing
- // and the question is not asked again in the same run.
+ // Later is highlighted, so a press meant for the menu behind cannot close the game; it and Back tell the service
+ // the offer was put off, which rests the launch check, and the question is not asked again in the same run.
+ const auto later = [](const ShellAction& action) { return Is<commands::Service>(action, [](const commands::Service& s) {
+  return s.service == ServiceAction::UpdateLater && s.updateOffer == Offer; }); };
  {
   Harness h; Found(h); h.Screen("home"); h.Frame(0, 2);
   const auto before = h.actions.size();
   h.Press(MenuInput::Select);
-  Check(!h.shell.NoticeOpen() && h.actions.size() == before, "Later sent something");
+  Check(!h.shell.NoticeOpen() && h.actions.size() == before + 1 && later(h.actions.back()), "Later did not say the offer shown was put off");
   h.Frame(0, 120);
-  Check(!h.shell.NoticeOpen() && h.actions.size() == before, "Later was asked again in the same run");
+  Check(!h.shell.NoticeOpen() && h.actions.size() == before + 1, "Later was asked again in the same run");
  }
  {
   Harness back; Found(back); back.Screen("home"); back.Frame(0, 2);
   const auto backBefore = back.actions.size();
   back.Press(MenuInput::Back);
-  Check(!back.shell.NoticeOpen() && back.actions.size() == backBefore, "Back on the question sent something");
+  Check(!back.shell.NoticeOpen() && back.actions.size() == backBefore + 1 && later(back.actions.back()), "Back on the question was not a Later");
+ }
+ // A Later that cannot be queued is not an error, and the question is still settled for this run.
+ {
+  Harness h; Found(h); h.Screen("home"); h.Frame(0, 2);
+  std::string status; Tone tone = Tone::Neutral;
+  SetMenuStatusProbe([&](const char* text, Tone t) { status = text; tone = t; });
+  h.accept = false; h.Press(MenuInput::Select); h.accept = true; h.Frame(0, 60);
+  Check(!h.shell.NoticeOpen() && tone != Tone::Error, "A Later that could not be queued was an error or asked again");
+  SetMenuStatusProbe({});
  }
  // An Update now whose Launcher would not start is said, once, where the player is.
  {

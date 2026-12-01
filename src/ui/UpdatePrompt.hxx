@@ -15,9 +15,10 @@ namespace sf4e { namespace ui {
 //
 // It asks only where a player is free to answer: on Home with no room, match,
 // editor or other dialog, and after the launch-time settings notice. An offer is
-// asked once per run; Later asks again on the next launch (the policy's cooldown
-// and the saved skip decide whether that run offers it). A skip is not final
-// until the service has saved it: a refused or unsaved skip puts the offer back.
+// asked once per run; Later asks again on a later launch (the policy's cooldown,
+// which Later starts, and the saved skip decide whether that run offers it). A
+// skip is not final until the service has saved it: a refused or unsaved skip
+// puts the offer back.
 class UpdatePrompt {
 public:
     struct Place {
@@ -49,7 +50,7 @@ public:
     std::optional<std::string> Resolve(const platform::ServiceSnapshot& services);
     // What a closed notice's result means for the open question: Update now and
     // Skip are their buttons; anything else (Later, Back, another notice taking
-    // the place) leaves it unanswered, which asks again next launch.
+    // the place) is Later: the question was on screen, and asks again on a later launch.
     static Answer AnswerOf(NoticeResult result);
 
 private:

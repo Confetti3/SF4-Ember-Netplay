@@ -14,6 +14,7 @@
 #include "../common/ReplayLink.hxx"
 #include "../common/ReplayImportQueue.hxx"
 #include <wrl/client.h>
+#include <spdlog/spdlog.h>
 #include <atomic>
 #include <system_error>
 #include <utility>
@@ -75,6 +76,22 @@ std::string DescribeDiagnostics(const DiagnosticsView& view) {
         " | Gameplay direct/relay links: " + std::to_string(view.directLinks) + "/" + std::to_string(view.relayedLinks) +
         " | Route changes/local drops/send pressure: " + std::to_string(view.routeChanges) + "/" + std::to_string(view.localDrops) + "/" + std::to_string(view.sendPressure);
 }
+namespace {
+// One line for each launch check, so a player's log says why they were or were not asked.
+void LogLaunchCheck(launcher::UpdateChannel channel, const launcher::UpdateCheckResult& update, const UpdatePolicy::Finding& finding) {
+    using Kind = UpdatePolicy::Finding::Kind;
+    const char* on = launcher::UpdateChannelName(channel);
+    switch (finding.kind) {
+    case Kind::Failed: spdlog::warn("Updates: the launch check on {} failed: {}", on, update.error); break;
+    case Kind::Offer: spdlog::info("Updates: the launch check on {} found {}; the player is asked", on, finding.offer->tag); break;
+    case Kind::Skipped: spdlog::info("Updates: the launch check on {} found {}, which the player skipped", on, update.latestVersion); break;
+    case Kind::NothingToOffer:
+        spdlog::info("Updates: the launch check on {} found nothing to offer (latest {}: {})", on, update.latestVersion,
+            !update.updateAvailable ? "not newer than this PC's" : update.goesBack ? "a step back" : "no package this PC can verify");
+        break;
+    }
+}
+}
 bool StartLauncherAfterExit(const std::wstring& arguments) {
     wchar_t root[MAX_PATH] = {};
     if (!install::GetInstallRoot(root, MAX_PATH)) return false;
@@ -128,8 +145,8 @@ bool ApplicationServices::Request(ServiceAction action, const DiagnosticsView& d
     if (action == ServiceAction::SendReport || action == ServiceAction::PrepareCrashReport || action == ServiceAction::ReportCrash ||
         action == ServiceAction::OpenSteamProfile || action == ServiceAction::OpenLink) return false;
     if (action == ServiceAction::LaunchUpdateCheck) return RequestLaunchCheck();
-    // These two carry the offer the player saw: UpdateNow and SkipUpdate.
-    if (action == ServiceAction::UpdateNow || action == ServiceAction::SkipUpdate) return false;
+    // These carry the offer the player saw: UpdateNow, SkipUpdate and UpdateLater.
+    if (action == ServiceAction::UpdateNow || action == ServiceAction::SkipUpdate || action == ServiceAction::UpdateLater) return false;
     // The picker is not part of the worker's one-at-a-time rule: it waits on the player.
     if (action == ServiceAction::PickReplays) return picker_.Open();
     std::lock_guard<std::mutex> lock(mutex_);
@@ -159,7 +176,11 @@ bool ApplicationServices::RequestLaunchCheck() {
     std::lock_guard<std::mutex> lock(mutex_);
     if (stop_) return false;
     if (state_.launchCheck != LaunchCheck::Waiting || state_.pending) return true;
-    if (!policy_.ShouldCheck(hooks_.clock())) { state_.launchCheck = LaunchCheck::Settled; return true; }
+    if (const auto due = policy_.DueAt(hooks_.clock()); due != UpdatePolicy::Due::Check) {
+        spdlog::info("Updates: no launch check, {}", due == UpdatePolicy::Due::TurnedOff ? "it is turned off in Settings" :
+            "the question was put to rest under " + std::to_string(UpdatePolicy::CheckCooldownSeconds / 3600) + " hours ago");
+        state_.launchCheck = LaunchCheck::Settled; return true;
+    }
     state_.launchCheck = LaunchCheck::Running;
     return Start(ServiceAction::LaunchUpdateCheck, {}, state_.channel);
 }
@@ -175,6 +196,11 @@ bool ApplicationServices::SkipUpdate(const launcher::InstallOffer& offer) {
     if (state_.pending) { ++state_.skipFailures; state_.skipError = loc::T("runtime.operation_busy"); return false; }
     offer_ = offer;
     return Start(ServiceAction::SkipUpdate, {}, state_.channel);
+}
+bool ApplicationServices::UpdateLater(const launcher::InstallOffer& offer) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (stop_ || state_.pending || !state_.launchOffer || *state_.launchOffer != offer) return false;
+    return Start(ServiceAction::UpdateLater, {}, state_.channel);
 }
 bool ApplicationServices::PrepareCrashReport(const reports::CrashContext& crash) {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -207,7 +233,7 @@ bool ApplicationServices::Start(ServiceAction action, const DiagnosticsView& dia
         action == ServiceAction::OpenSteamProfile ? loc::T("services.opening_steam_profile") :
         action == ServiceAction::OpenReplayFolder || action == ServiceAction::ShowReplayFile ? loc::T("services.opening_replay_folder") :
         action == ServiceAction::CheckUpdates || action == ServiceAction::SwitchUpdateChannel || action == ServiceAction::LaunchUpdateCheck ? loc::T("services.checking") :
-        action == ServiceAction::SkipUpdate ? std::string() :
+        action == ServiceAction::SkipUpdate || action == ServiceAction::UpdateLater ? std::string() :
         action == ServiceAction::ExportDiagnostics ? loc::T("services.exporting") :
         action == ServiceAction::InstallUpdate ? loc::T("services.downloading") : loc::T("services.opening_updater");
     wake_.notify_one(); return true;
@@ -252,15 +278,19 @@ void ApplicationServices::Run() {
                     loc::Tf("services.go_back_available",next.update.latestVersion) : next.update.updateAvailable ?
                     loc::Tf("services.update_available",next.update.latestVersion) : loc::T("services.up_to_date");
                 if (action == ServiceAction::LaunchUpdateCheck) {
-                    // A failed check leaves no time, so the next launch tries again.
-                    policy_.CheckFinished(next.update.ok, hooks_.clock());
-                    next.launchOffer = policy_.Present(next.channel, next.update);
+                    auto finding = policy_.Finish(next.channel, next.update, hooks_.clock());
+                    LogLaunchCheck(next.channel, next.update, finding);
+                    next.launchOffer = std::move(finding.offer);
                     next.launchCheck = LaunchCheck::Settled;
                 }
             } else if (action == ServiceAction::SkipUpdate) {
                 next.succeeded = offer && policy_.Skip(offer->tag);
                 if (next.succeeded) next.launchOffer.reset();
                 else { skipFailed = true; next.message = loc::T("common.save_failed"); }
+            } else if (action == ServiceAction::UpdateLater) {
+                // The offer stays for this run: News and the toast still lead to Update now.
+                next.succeeded = policy_.Later(hooks_.clock());
+                spdlog::info("Updates: the player answered Later; {}", next.succeeded ? "the launch check rests" : "that could not be saved, so the next launch asks again");
             } else if (action == ServiceAction::ExportDiagnostics) {
                 const auto directory = diagnosticsDirectory_.empty() ? std::filesystem::path(netplay::SettingsStore::DefaultDirectory()) / L"diagnostics" : std::filesystem::path(diagnosticsDirectory_);
                 std::filesystem::create_directories(directory);
