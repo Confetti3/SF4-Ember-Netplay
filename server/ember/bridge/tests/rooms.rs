@@ -69,7 +69,7 @@ async fn the_supervisor_must_be_a_loopback_address() {
             skill_badges: false,
             friends: false,
             developers: Vec::new(),
-            game: "usf4".into(),
+            game: ember_protocol::game::Game::Usf4,
             door: None,
         });
         assert!(config.validate().is_err(), "{refused}");
@@ -84,17 +84,27 @@ async fn the_supervisor_must_be_a_loopback_address() {
             skill_badges: false,
             friends: false,
             developers: Vec::new(),
-            game: "usf4".into(),
+            game: ember_protocol::game::Game::Usf4,
             door: None,
         });
         assert!(config.validate().is_ok(), "{accepted}");
     }
-    // The game its players play is one public rooms are for.
-    for (game, valid) in [("usf4", true), ("sfv", true), ("sf6", false), ("", false)] {
+    // The game its players play is one public rooms are for; any other
+    // fails as the config is read (`Game`), before it is validated.
+    for game in [
+        ember_protocol::game::Game::Usf4,
+        ember_protocol::game::Game::Sfv,
+    ] {
         if let Some(rooms) = &mut config.rooms {
-            rooms.game = game.into();
+            rooms.game = game;
         }
-        assert_eq!(config.validate().is_ok(), valid, "{game}");
+        assert!(config.validate().is_ok(), "{game:?}");
+    }
+    for unknown in ["sf6", ""] {
+        assert!(
+            ember_protocol::game::Game::of(unknown).is_err(),
+            "{unknown}"
+        );
     }
 }
 

@@ -100,7 +100,7 @@ impl World {
     async fn launch(
         friends: bool,
         classes: bool,
-        game: &str,
+        game: ember_protocol::game::Game,
         supporters: Option<(String, config::SupporterRole)>,
     ) -> Self {
         let (fake, url) = supervisor::fake_supervisor().await;

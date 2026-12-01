@@ -74,9 +74,13 @@ pub async fn sync(
         .db
         .write(move |tx| store::sync(tx, &account, &listing, main, leaving, now))
         .await?;
-    state
-        .friends
-        .report(&caller.account, presence, build_id, game.as_str().to_owned(), now);
+    state.friends.report(
+        &caller.account,
+        presence,
+        build_id,
+        game.as_str().to_owned(),
+        now,
+    );
     answer(&state, caller, None).await
 }
 

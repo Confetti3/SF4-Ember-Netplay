@@ -84,11 +84,9 @@ pub async fn open(
             owner.clone(),
             command.clone(),
         );
-        state.db.write(move |tx| {
-            reserve(
-                tx, &room_id, &creator, &owner, &command, game, own_delay, now,
-            )
-        })
+        state
+            .db
+            .write(move |tx| reserve(tx, &room_id, &creator, &owner, &command, game, now))
     };
     if let Err(refused) = attempt().await {
         // The rooms in the way may have ended since the last poll: a room
@@ -190,7 +188,6 @@ fn reserve(
     owner: &Owner,
     command: &CreateRoom,
     game: Game,
-    own_delay: bool,
     now: u64,
 ) -> Result<()> {
     tx.execute(
@@ -271,7 +268,7 @@ fn reserve(
             now,
             connection_id,
             command.region,
-            own_delay,
+            command.own_delay,
             game.as_str(),
             command.area.map(|area| area.as_str())
         ],
