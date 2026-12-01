@@ -232,7 +232,9 @@ public:
     // their save's state (settingsPending, settingsError) of `view` read, and
     // `room` taken into the chat transcript as a drawn frame takes it. The
     // shell's own preferences follow `view`'s here as on a drawn frame, so a
-    // view without them puts the defaults over a fight.
+    // view without them puts the defaults over a fight. The save reads the
+    // view's edit gate too (MaySave): the game's hidden frame leaves it
+    // closed, so only a room's open settings are saved while Ember is hidden.
     void Background(const ShellView& view, const room::Snapshot& room, const Submit& submit);
     // Where the language preference is written; the platform store unless a
     // test supplies its own to fail it.

@@ -1,6 +1,6 @@
 # SF4 Ember Netplay v1.7.1
 
-v1.7.1 is a patch for 1.7.0. Turning Chat in matches off now works during a match: Enter no longer opens the message box, and the quick lines are off with it, so players who fight on a keyboard get their keys back.
+v1.7.1 is a patch for 1.7.0. Turning Chat in matches off now works during a match: Enter no longer opens the message box, which held your fighter still, and the quick lines are off with it. Players who fight on a keyboard can use Enter as a game button again.
 
 Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [sf4e by Anthony Danducci and contributors](https://codeberg.org/adanducci/sf4e). Preserve upstream attribution and bundled licenses.
 
@@ -14,10 +14,11 @@ Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [
 
 ### Chat during a match
 
-- **Chat in matches: Off is off.** In 1.7.0 the setting was saved but not read during a match, so Enter still opened the message box over the fight. If Enter is one of your game buttons, or your Start, it is yours again with Chat in matches off (Settings > Interface > Room layout).
-- **Off turns the quick lines off too.** With Chat in matches off, F1 to F4 and Back with a direction send nothing and go to the game. The Quick lines row shows off until Chat in matches is back on.
+- **Chat in matches: Off is off.** In 1.7.0 the setting was saved but not read during a match: chat still showed over the fight, and Enter still opened the message box, which holds your fighter still while it is open. With Chat in matches off (Settings > Interface > Room layout) nothing shows and Enter does nothing but what you bound it to in the game.
+- **Everyone means everyone.** For the same reason a match showed only your own table's chat when you had chosen the whole room.
+- **Off turns the quick lines off too.** With Chat in matches off, F1 to F4 and Back with a direction send no line, and Back with a direction is no longer held back from the game. The Quick lines row shows off until Chat in matches is back on.
 - **Your quick lines and chat filter are used in a match.** In 1.7.0 a match sent the four default quick lines whatever you had chosen, and always filtered chat over the fight.
-- **A setting changed just before Ember hides no longer ends in "Settings not saved".** It was saved all along; the menu just never heard back.
+- **A setting changed just before Ember hides no longer ends in "Settings not saved".** It was saved all along; the menu never heard back.
 
 ## Known issues
 
