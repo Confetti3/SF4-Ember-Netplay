@@ -320,10 +320,13 @@ int main(int argc, char** argv) {
         if (id == "missing.test.id") continue;
         if (!catalogs[0].count(id)) { std::cerr << "Missing catalog id: " << id << '\n'; std::exit(1); }
     }
-    // Texts only a game's own code shows (SFV's selection screen draws the Tiny
-    // fighters Size row from the library's catalogs, EMBER_LIBRARY.md section 59):
-    // no literal of theirs is in this repository's sources.
-    const std::set<std::string> shownByGames = {"selection.size", "selection.size.normal", "selection.size.tiny", "selection.stage_banned"};
+    // Texts only a game's own code shows: SFV's selection screen draws the Tiny
+    // fighters Size row from the library's catalogs (EMBER_LIBRARY.md section 59),
+    // its product names its project page, and its desync reporter tells a match
+    // the two copies' game data ended before frame 0. No literal of theirs is in
+    // this repository's sources.
+    const std::set<std::string> shownByGames = {"selection.size", "selection.size.normal", "selection.size.tiny", "selection.stage_banned",
+        "about.project", "about.project_detail", "runtime.game_data_differs", "runtime.game_data_differs_fighter"};
     for (const auto& entry : catalogs[0])
         CHECK(shownByGames.count(entry.first) || sources.find("\"" + entry.first + "\"") != std::string::npos);
 
