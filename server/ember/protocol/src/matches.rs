@@ -329,7 +329,7 @@ impl MatchCompleted {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{play::PROFILE, rooms};
+    use crate::play::PROFILE;
 
     const EXAMPLE: &[u8] =
         include_bytes!("../../../../docs/design/identity-bridge/examples/create-match.json");

@@ -76,7 +76,7 @@ pub async fn sync(
         .await?;
     state
         .friends
-        .report(&caller.account, presence, build_id, game, now);
+        .report(&caller.account, presence, build_id, game.as_str().to_owned(), now);
     answer(&state, caller, None).await
 }
 
