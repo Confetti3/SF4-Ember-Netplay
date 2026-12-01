@@ -70,7 +70,9 @@ impl Rooms {
         );
         if takes_discord && !has_discord {
             return Err(
-                "rooms.door.discord_min_age_days needs discord; set it to null to                         open public rooms without a Discord account (a Steam account                         alone, or none with \"steam\": false)"
+                "rooms.door.discord_min_age_days needs discord; set it to null to \
+                 open public rooms without a Discord account (a Steam account \
+                 alone, or none with \"steam\": false)"
                     .into(),
             );
         }
