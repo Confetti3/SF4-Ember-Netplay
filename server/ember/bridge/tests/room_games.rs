@@ -278,7 +278,7 @@ async fn a_room_admits_only_its_own_games_build_and_each_ticket_carries_its_game
 
     // A class in SF4 alone: the SFV ticket carries the player's SFV class,
     // which is still placing, and the SF4 ticket their settled SF4 class.
-    rate_in(&bridge, "usf4", "300", 60.0, 1650.0, 0).await;
+    rate_in(&bridge, "usf4", "300", 60.0, 1590.0, 0).await;
 
     // SFV Ember's own request is admitted, and its ticket carries the SFV class.
     let (status, admitted) = ticket_with(
@@ -318,7 +318,7 @@ async fn a_room_admits_only_its_own_games_build_and_each_ticket_carries_its_game
     assert!(admitted["room"].get("game").is_none(), "{admitted}");
 
     // Settled in SFV too, at a class of its own: each ticket keeps its game's.
-    rate_in(&bridge, "sfv", "300", 60.0, 1250.0, 0).await;
+    rate_in(&bridge, "sfv", "300", 60.0, 1090.0, 0).await;
     for (room, body, band) in [
         (
             &sfv,
