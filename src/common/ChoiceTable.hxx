@@ -14,7 +14,7 @@ template <class Row, std::size_t N> constexpr bool InOrder(const Row (&rows)[N])
 }
 // Whether `value` is one of the table's: the only reader that takes an unchecked value.
 template <class Row, std::size_t N, class Value> constexpr bool Holds(const Row (&)[N], Value value) {
-    return static_cast<long long>(value) >= 0 && static_cast<std::size_t>(value) < N;
+    return static_cast<long long>(value) >= 0 && static_cast<long long>(value) < static_cast<long long>(N);
 }
 template <class Row, std::size_t N, class Value> constexpr const Row& RowOf(const Row (&rows)[N], Value value) {
     return rows[static_cast<std::size_t>(value)];

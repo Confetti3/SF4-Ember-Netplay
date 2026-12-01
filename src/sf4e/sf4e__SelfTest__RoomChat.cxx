@@ -153,8 +153,9 @@ std::string Hex(unsigned bits) { char text[16]; std::snprintf(text, sizeof(text)
 // The control's text: `line` without the letter the message key types, which with the box closed would open it.
 std::string ControlOf(const char* line, const netplay::FightChatKeyRow& key) {
 	std::string control = line;
-	const char typed = key.virtualKey >= 'A' && key.virtualKey <= 'Z' ? static_cast<char>(key.virtualKey + ('a' - 'A')) : ' ';
-	if (typed != ' ') control.erase(std::remove(control.begin(), control.end(), typed), control.end());
+	if (key.virtualKey < 'A' || key.virtualKey > 'Z') return control;
+	const char typed = static_cast<char>(key.virtualKey + ('a' - 'A'));
+	control.erase(std::remove(control.begin(), control.end(), typed), control.end());
 	return control;
 }
 
