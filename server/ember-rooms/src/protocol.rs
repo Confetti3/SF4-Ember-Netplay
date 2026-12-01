@@ -507,15 +507,14 @@ mod tests {
         let server = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let table = std::fs::read_to_string(server.join("ember/protocol/src/game.rs"))
             .expect("ember-protocol's games table")
-            .replace('', "");
+            .replace('\r', "");
         let rows = config::GAMES
             .iter()
             .map(|game| game.to_ascii_uppercase())
             .collect::<Vec<_>>();
         for (game, row) in config::GAMES.iter().zip(&rows) {
             assert!(
-                table.contains(&format!("pub const {row}: GameInfo = GameInfo {{
-    key: \"{game}\",")),
+                table.contains(&format!("pub const {row}: GameInfo = GameInfo {{\n    key: \"{game}\",")),
                 "{game}"
             );
         }
