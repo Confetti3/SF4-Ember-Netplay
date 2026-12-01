@@ -219,7 +219,7 @@ void fSystem::UpdateInputs() {
     // quick line, and while Back is held the chord's buttons are its own.
     const bool fighting=sf4e::Game::Battle::System::ggpo&&sf4e::Game::Battle::System::LocalFighter();
     static sf4e::input::QuickChatChord chatChord;
-    const bool quickLive=fighting&&snapshot.preferences.fightChat.quickLines;
+    const bool quickLive=fighting&&snapshot.preferences.fightChat.QuickLinesOn();
     auto& fightChat=sf4e::overlay::FightChat();
     fightChat.SetQuickLinesLive(quickLive);
     // Whether Ember holds the game's input, read once for the chord and the gate: a message box opening meanwhile is the next update's.

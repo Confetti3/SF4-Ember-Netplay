@@ -98,10 +98,11 @@ int SlotOf(const std::string& id) {
 
 std::vector<MenuEntry> FightChatRows(const netplay::FightChatPreferences& chat, bool enabled) {
     std::vector<MenuEntry> rows{Value(ScopeRow, loc::T("settings.fight_chat"), loc::T(netplay::ScopeRowOf(chat.scope).key), loc::T("settings.fight_chat_detail"), enabled),
-        Value(QuickRow, loc::T("settings.quick_lines"), loc::T(chat.quickLines ? "common.on" : "common.off"), loc::T("settings.quick_lines_detail"), enabled)};
+        Value(QuickRow, loc::T("settings.quick_lines"), loc::T(chat.QuickLinesOn() ? "common.on" : "common.off"), loc::T("settings.quick_lines_detail"),
+            enabled && chat.scope != netplay::FightChatPreferences::Scope::Off)};
     for (int slot = 0; slot < quickchat::Slots; ++slot)
         rows.push_back(Value(SlotRowPrefix + std::to_string(slot), loc::T(SlotKeys[slot]), loc::T(quickchat::RowOf(chat.slots[slot]).key),
-            loc::T("settings.quick_slot_detail"), enabled && chat.quickLines));
+            loc::T("settings.quick_slot_detail"), enabled && chat.QuickLinesOn()));
     return rows;
 }
 

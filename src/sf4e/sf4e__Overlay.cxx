@@ -325,18 +325,18 @@ static bool SubmitToRuntime(sf4e::RuntimeRequest request) {
 // What the shell reads on every frame, hidden or shown
 // (ApplicationShell::Background): the session, the room, the identity, a
 // watched or finished game, and the player's preferences with their save's
-// state, which a hidden frame saves and fight chat reads over a fight. The room
-// is lent (copied once per change, not per match frame; the caller gives it
-// back) and only its few notices (at most RoomNoticesKept) are copied. Idle
-// times and start holds were stamped when the snapshot was sent; the shell
-// counts them on from the stamp where it reads them, so the room is never patched.
-static void LendEveryFrame(sf4e::ui::ShellView& view, const sf4e::NetplayFacade::RuntimeSnapshot& snapshot) {
+// state, which fight chat and the quick lines read over a fight. No `can...`
+// gate is here: what those open is the shown menu's to do. The room is lent
+// (copied once per change, not per match frame; the caller gives it back) and
+// only its few notices (at most RoomNoticesKept) are copied. Idle times and
+// start holds were stamped when the snapshot was sent; the shell counts them
+// on from the stamp where it reads them, so the room is never patched.
+static void FillBackgroundView(sf4e::ui::ShellView& view, const sf4e::NetplayFacade::RuntimeSnapshot& snapshot) {
     view.session = snapshot.session;
     s_roomCarry.Lend(view, snapshot.room);
     if (snapshot.roomReceivedMs) view.roomElapsedMs = GetTickCount64() - snapshot.roomReceivedMs;
     view.roomNotices = snapshot.roomNotices;
     view.preferences = snapshot.preferences;
-    view.canEditPreferences = snapshot.canEditPreferences;
     view.settingsPending = snapshot.settingsPending; view.settingsError = snapshot.settingsError;
     view.watchedGame = snapshot.watchedGame;
     // The post-match prompt goes on while Ember is hidden (UpdatePostMatch).
@@ -349,10 +349,11 @@ static void LendEveryFrame(sf4e::ui::ShellView& view, const sf4e::NetplayFacade:
 }
 
 // Hidden, the shell still takes identity answers, ends a cancelled Discord
-// sign-in on its service, keeps the room chat and follows the room.
+// sign-in on its service, keeps the room chat, follows the room, saves a
+// room's open settings, sends the quick lines asked for and draws fight chat.
 static void ConcealApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snapshot, unsigned quickLines, const sf4e::ui::FightChatSeat& seat) {
     sf4e::ui::ShellView view;
-    LendEveryFrame(view, snapshot);
+    FillBackgroundView(view, snapshot);
     const sf4e::ui::ApplicationShell::Submit submit = [](sf4e::ui::ShellAction action) { auto request = sf4e::ui::ForRuntime(std::move(action)); return request && SubmitToRuntime(std::move(*request)); };
     shell.Background(view, view.room, submit);
     shell.SendQuickLines(quickLines, view, submit);
@@ -365,7 +366,7 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
     view.controllerUnavailable = controllerNavigation.Unavailable();
     view.controllerFocus = controllerNavigation.FocusRequested();
     view.controllerBack = controllerNavigation.BackRequested();
-	LendEveryFrame(view, snapshot);
+	FillBackgroundView(view, snapshot);
 	view.lobbySettings = snapshot.lobbySettings;
 	view.helperReady = snapshot.helperReady;
 	view.canOpenRoom = snapshot.canOpenRoom;
@@ -390,6 +391,7 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
         view.watchedPicture = sf4e::overlay::WatchedPicture(static_cast<unsigned>(size.x * share), static_cast<unsigned>(size.y * share));
     }
     view.lockInDrops = snapshot.lockInDrops;
+	view.canEditPreferences = snapshot.canEditPreferences;
 	view.canEditLobby = snapshot.canEditLobby;
     view.selectedDelay=snapshot.selectedDelay; view.recommendedDelay=snapshot.recommendedDelay; view.autoDelayMeasured=snapshot.autoDelayMeasured;
     view.opponentDelay=snapshot.opponentDelay;

@@ -237,6 +237,11 @@ void FightChatFeedLogic(){
  Check(chat.slots[2]==QuickLine::Sorry&&ui::AdjustFightChat("quick-slot-0",-1,chat)&&chat.slots[0]==QuickLine::CloseOne,"A quick slot did not step through every line");
  Check(!ui::AdjustFightChat("quick-slot-4",1,chat)&&!ui::AdjustFightChat("chat-filter",1,chat),"Another row was taken as fight chat's");
  Check(ui::FightChatRows(chat,true)[2].enabled==chat.quickLines,"The quick slots are offered while quick lines are off");
+ // Chat in matches Off is all of fight chat off: quick lines too, whatever their own row was left at.
+ chat.quickLines=true;
+ Check(chat.scope==Scope::Off&&!chat.QuickLinesOn()&&!ui::FightChatRows(chat,true)[1].enabled&&!ui::FightChatRows(chat,true)[2].enabled,"Quick lines stayed on with Chat in matches off");
+ chat.scope=Scope::MyTable;
+ Check(chat.QuickLinesOn()&&ui::FightChatRows(chat,true)[1].enabled&&ui::FightChatRows(chat,true)[2].enabled,"Quick lines did not come back with Chat in matches");
  // The scope table steps each way round, and a scope or quick line outside its table is not valid.
  for(const auto& row:netplay::FightChatScopes)Check(netplay::SteppedScope(netplay::SteppedScope(row.scope,1),-1)==row.scope&&netplay::ScopeRowOf(row.scope).scope==row.scope,"A fight chat scope did not step to its next and back");
  Check(netplay::SteppedScope(Scope::MyTable,1)==Scope::Everyone&&netplay::SteppedScope(Scope::MyTable,-1)==Scope::Off,"Fight chat scopes did not step in the table's order");
@@ -314,7 +319,7 @@ void FightChatBoxJourney(){
  using Scope=netplay::FightChatPreferences::Scope;
  seat.fighting=true;h.view.preferences.fightChat.scope=Scope::Off;refused("Enter opened the message box with Chat in matches off");
  h.view.preferences.fightChat.scope=Scope::MyTable;
- seat.fighting=true;hidden();Check(box.TakeKey(KeyDown,Enter,0)&&box.Open(),"The message box was not offered again in a fight");
+ hidden();Check(box.TakeKey(KeyDown,Enter,0)&&box.Open(),"The message box was not offered again in a fight");
  // Another room while Ember is hidden over the fight: the draft written for the last one is not the new room's.
  hidden(4);io.AddInputCharactersUTF8("for the old room");hidden(2);
  sent=h.actions.size();

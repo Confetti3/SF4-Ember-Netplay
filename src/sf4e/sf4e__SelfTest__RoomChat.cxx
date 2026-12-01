@@ -36,14 +36,12 @@ constexpr const char* kKeptLine = "kept by Escape";
 
 // One use of the box: the line typed into it (none: only the draft it kept),
 // the key that closes it, and the line the room's chat must then hold from
-// this side (none: nothing may be sent). A pass the box is not offered to
-// only presses Enter, and the box must stay closed.
+// this side (none: nothing may be sent).
 struct Pass {
 	const char* types;
 	WPARAM closes;
 	const char* sends;
 	const char* step;
-	bool offered = true;
 };
 constexpr Pass kHostPasses[] = {
 	{kHostLine, VK_RETURN, kHostLine, "message sent from the box"},
@@ -54,26 +52,31 @@ constexpr Pass kGuestPasses[] = {
 	{kGuestLine, VK_RETURN, kGuestLine, "message sent from the box"},
 };
 constexpr Pass kOffPasses[] = {
-	{nullptr, 0, nullptr, "Enter left to the game with Chat in matches off", false},
+	{nullptr, 0, nullptr, "Enter left to the game with Chat in matches off"},
 };
 // How long nothing may arrive after Escape, and how long Enter is pressed at a box that is
 // not offered: past the outbox's longest retry (ChatOutbox::MaximumRetrySeconds).
 constexpr int kQuietSeconds = 6;
 
-// A side's part: its passes, and the other side's line with when this side has to have read it.
+// A side's part: its passes, whether the box is offered to it (where it is
+// not, a pass only presses Enter and the box must stay closed), and the other
+// side's line with when this side has to have read it.
 enum class Reads { Nothing, BeforeWriting, AfterFirstPass };
 struct Part {
 	const Pass* passes;
 	std::size_t count;
+	bool offered;
 	Reads reads;
 	const char* theirs;
 	const char* received;
 };
+// No part for a test that is not the room chat test's: its chat is done before it starts.
 Part PartOf(Test test) {
 	switch (test) {
-	case Test::RoomChatHost: return {kHostPasses, std::size(kHostPasses), Reads::AfterFirstPass, kGuestLine, "reply received"};
-	case Test::RoomChatOffGuest: return {kOffPasses, std::size(kOffPasses), Reads::Nothing, nullptr, nullptr};
-	default: return {kGuestPasses, std::size(kGuestPasses), Reads::BeforeWriting, kHostLine, "message received"};
+	case Test::RoomChatHost: return {kHostPasses, std::size(kHostPasses), true, Reads::AfterFirstPass, kGuestLine, "reply received"};
+	case Test::RoomChatGuest: return {kGuestPasses, std::size(kGuestPasses), true, Reads::BeforeWriting, kHostLine, "message received"};
+	case Test::RoomChatOffGuest: return {kOffPasses, std::size(kOffPasses), false, Reads::Nothing, nullptr, nullptr};
+	default: return {nullptr, 0, false, Reads::Nothing, nullptr, nullptr};
 	}
 }
 
@@ -120,6 +123,7 @@ bool TickRoomChat(Test test) {
 	const auto now = Now();
 	const auto& room = now->Room();
 	const Part part = PartOf(test);
+	if (!part.count) return true;
 	const Pass& pass = part.passes[run.pass < part.count ? run.pass : part.count - 1];
 	switch (run.stage) {
 	case Stage::Settle:
@@ -134,7 +138,7 @@ bool TickRoomChat(Test test) {
 		else if (run.Late(60)) FailChat(part.received, "the other side's line never reached this room's chat");
 		break;
 	case Stage::Open:
-		if (!pass.offered) {
+		if (!part.offered) {
 			if (BoxOpen()) FailChat(pass.step, "the box opened");
 			else if (run.Late(kQuietSeconds)) Passed(part, pass);
 			else if (run.Every(2)) Press(VK_RETURN);

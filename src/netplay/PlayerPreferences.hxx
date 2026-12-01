@@ -143,6 +143,9 @@ struct FightChatPreferences {
     Scope scope = Scope::MyTable;
     // Back and a direction on the pad, or F1 to F4, send a quick line in a fight.
     bool quickLines = true;
+    // Whether a fight takes the quick lines' buttons and keys: Off is all of
+    // fight chat off, so it leaves them to the game whatever quickLines says.
+    bool QuickLinesOn() const { return quickLines && scope != Scope::Off; }
     // The line each slot sends: Up, Right, Down and Left with Back held (F1 to F4).
     QuickLine slots[quickchat::Slots] = {QuickLine::GoodGame, QuickLine::OneMore, QuickLine::Sorry, QuickLine::Lag};
     bool operator==(const FightChatPreferences& other) const {

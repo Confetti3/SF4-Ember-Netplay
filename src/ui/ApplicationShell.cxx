@@ -583,10 +583,11 @@ void ApplicationShell::Background(const ShellView& v,const room::Snapshot& room,
  const double now=clock_.Update(ImGui::GetTime());
  CancelLayoutCapture(v,submit);
  // The save goes on while Ember is hidden, as it does while it shows: any
- // edit left unsaved (a room's open settings, or any setting at an idle main
- // menu) goes out when its gate opens (MaySave), and the runtime's
- // acknowledgment is taken here too, so the profile's Saved notice and its
- // Return from the main-character screen are done when Ember shows again.
+ // edit left unsaved goes out when the gates `v` carries open (MaySave; the
+ // game's hidden frame carries a room's open settings' alone), and the
+ // runtime's acknowledgment is taken here too, so the profile's Saved notice
+ // and its Return from the main-character screen are done when Ember shows
+ // again. The preferences fight chat reads over a fight are taken here.
  UpdatePreferenceSave(v,submit);
  UpdatePadSetup(v,submit,false);
  // What the screens asked of the runtime while they showed is closed first: a hidden Ember must not keep the friends sync or a profile open through a match.

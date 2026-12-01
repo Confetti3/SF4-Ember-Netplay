@@ -225,11 +225,14 @@ public:
         publicBridgeAsked_ = false;
         if (menu_.navigation.EditingSecret()) menu_.navigation.Cancel();
     }
-    // Every frame Ember is hidden: Conceal, then the identity requests that
-    // must still finish, the room's following and the post-match prompt's
-    // count of WINs, with only the session, identity, room notices, room,
-    // watched and fought games and WIN of `view` read, and `room` taken into
-    // the chat transcript as a drawn frame takes it.
+    // Every frame Ember is hidden: the preferences' save, Conceal, then the
+    // identity requests that must still finish, the room's following and the
+    // post-match prompt's count of WINs, with only the session, identity, room
+    // notices, room, watched and fought games, WIN and the preferences with
+    // their save's state (settingsPending, settingsError) of `view` read, and
+    // `room` taken into the chat transcript as a drawn frame takes it. The
+    // shell's own preferences follow `view`'s here as on a drawn frame, so a
+    // view without them puts the defaults over a fight.
     void Background(const ShellView& view, const room::Snapshot& room, const Submit& submit);
     // Where the language preference is written; the platform store unless a
     // test supplies its own to fail it.
