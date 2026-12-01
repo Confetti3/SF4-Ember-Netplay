@@ -1,7 +1,9 @@
 #include "sf4e__SelfTest__Online.hxx"
 
+#include <algorithm>
 #include <cstdio>
 #include <iterator>
+#include <string>
 
 #include <windows.h>
 #include <spdlog/spdlog.h>
@@ -129,6 +131,14 @@ void Type(const char* text) {
 	for (; *text; ++text) Post(WM_CHAR, static_cast<unsigned char>(*text), 1);
 }
 
+// The control's text: `line` without the letter of the key that opens the box, which typed with the box closed would open it.
+std::string ControlOf(const char* line, WPARAM opens) {
+	std::string control = line;
+	const char opener = opens >= 'A' && opens <= 'Z' ? static_cast<char>(opens + ('a' - 'A')) : '\0';
+	control.erase(std::remove(control.begin(), control.end(), opener), control.end());
+	return control;
+}
+
 bool BoxOpen() { return overlay::FightChat().Box().Open(); }
 
 // The room's chat holds `text`, said by this side (`own`) or by another member.
@@ -201,8 +211,8 @@ bool TickRoomChat(Test test) {
 		break;
 	case Stage::Control:
 		if (!RoomChatRealKeys() || !part.offered || !pass.types) { run.Enter(Stage::Open); break; }
-		if (run.waited == 1) Type(pass.types);
-		if (BoxOpen()) FailChat(opened, "a letter opened the box");
+		if (run.waited == 1) Type(ControlOf(pass.types, part.opens).c_str());
+		if (BoxOpen()) FailChat(opened, "a letter that is not its key opened the box");
 		else if (run.Late(Wait(2))) run.Enter(Stage::Open);
 		break;
 	case Stage::Open:
