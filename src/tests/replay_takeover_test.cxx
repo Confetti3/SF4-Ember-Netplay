@@ -88,6 +88,14 @@ void TestOtherWord() {
 	CHECK(OtherWord(plan, feed) == (replayinputs::Right | replayinputs::Down));
 }
 
+void TestOtherWordInBits() {
+	// Another game's word and direction bits: the followed word as given, the dummy that game's away and down.
+	const DirectionBits bits{0x40, 0x80, 0x10};
+	CHECK(OtherWord(Other::FollowReplay, 0x123, true, bits) == 0x123 && OtherWord(Other::Stand, 0x123, true, bits) == 0);
+	CHECK(OtherWord(Other::Block, 0x123, true, bits) == 0x80 && OtherWord(Other::Block, 0x123, false, bits) == 0x40);
+	CHECK(OtherWord(Other::LowBlock, 0, true, bits) == 0x90 && OtherWord(Other::LowBlock, 0, false, bits) == 0x50);
+}
+
 }
 
 int main() {
@@ -95,5 +103,6 @@ int main() {
 	TestOthers();
 	TestRecording();
 	TestOtherWord();
+	TestOtherWordInBits();
 	return 0;
 }

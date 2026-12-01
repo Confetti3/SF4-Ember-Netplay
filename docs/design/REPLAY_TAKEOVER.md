@@ -1,6 +1,6 @@
 # Replay takeover
 
-While the game's Battle Log plays a replay, the player can take one fighter and play on from that moment. The other fighter either follows the replay or becomes a training dummy that stands, blocks or blocks low. A takeover lasts until its round is over. Retry goes back to the moment it began, and Back to the replay plays on from there as recorded. SF4 only for now; SFV gets it through the next library branch.
+While the game's Battle Log plays a replay, the player can take one fighter and play on from that moment. The other fighter either follows the replay or becomes a training dummy that stands, blocks or blocks low. A takeover lasts until its round is over. Retry goes back to the moment it began, and Back to the replay plays on from there as recorded. SFV Ember has it too, over its own playback (its `core/PlaybackTakeover`, with the other fighter's word from `OtherWord` in SFV's direction bits).
 
 ## Controls
 
@@ -38,7 +38,7 @@ The commands are the replay controls' own (`replaytransport::Command`). The keys
 
 ## Files
 
-- `common/ReplayTakeover.hxx`: the model. It covers phases, plans, steps, `Recording` and `OtherWord`.
+- `common/ReplayTakeover.hxx`: the model. It covers phases, plans, steps, `Recording` and `OtherWord` (in SF4's pad word, or in any game's own word and direction bits).
 - `common/ReplayTransport.hxx`: the commands and their kinds, `StepOf`, the `Takeover` route, `FateOf`, `ReplayPad` and its `PadMode`, and the F6 to F8 keys.
 - `common/ReplayInputs.hxx`: `ReadStream` and `PadWord`, the record format both ways.
 - `sf4e/sf4e__ReplayTakeover.cxx`: the save, the recorder, the round's end and the words the battle reads.

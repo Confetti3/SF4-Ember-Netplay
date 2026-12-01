@@ -6,7 +6,9 @@
 // Back to the replay plays on from there as recorded. This is the model: its
 // phases, what the other fighter does, and a round's recording frame by frame.
 // The commands that drive it are the replay controls' (ReplayTransport.hxx:
-// StepOf); sf4e__ReplayTakeover runs it in the game; ReplayTakeoverTest covers it.
+// StepOf); sf4e__ReplayTakeover runs it in the game (SFV Ember's
+// core/PlaybackTakeover over its own playback, with OtherWord in its own
+// direction bits); ReplayTakeoverTest covers it.
 #include <algorithm>
 #include <cstdint>
 #include <vector>
@@ -66,6 +68,24 @@ private:
 	std::uint32_t frames_ = 0;
 };
 
+// A game's direction bits in the word its battle reads, the screen's: SF4's
+// are the pad word's (replayinputs' Left, Right and Down), another game's its own.
+struct DirectionBits { unsigned left = 0, right = 0, down = 0; };
+// The word the battle reads for the fighter the player did not take, in a
+// game's own bits: `followed`, the word the replay recorded for it, while it
+// follows the replay; else the dummy's, which blocks by holding away from the
+// player's fighter (right while it stands to the right).
+inline unsigned OtherWord(Other other, unsigned followed, bool otherOnRight, const DirectionBits& bits) {
+	const unsigned away = otherOnRight ? bits.right : bits.left;
+	switch (other) {
+	case Other::FollowReplay: return followed;
+	case Other::Stand: return 0;
+	case Other::Block: return away;
+	case Other::LowBlock: return away | bits.down;
+	}
+	return 0;
+}
+
 // What one battle frame of a takeover knows besides the plan: both sides'
 // recorded bits for the frame, and whether the other fighter stands to the
 // right of the player's.
@@ -73,18 +93,11 @@ struct FrameFeed {
 	std::uint16_t recorded[2] = {0, 0};
 	bool otherOnRight = false;
 };
-// The pad word the battle reads for the fighter the player did not take. A
-// dummy blocks by holding away from the player's fighter: Right while it
-// stands to the right. Directions are the screen's, as the pad word's are.
+// SF4's: the other fighter's recorded bits as the pad word, in the pad word's
+// directions.
 inline unsigned OtherWord(const Plan& plan, const FrameFeed& feed) {
-	const unsigned away = feed.otherOnRight ? replayinputs::Right : replayinputs::Left;
-	switch (plan.other) {
-	case Other::FollowReplay: return replayinputs::PadWord(feed.recorded[plan.side == 0 ? 1 : 0]);
-	case Other::Stand: return 0;
-	case Other::Block: return away;
-	case Other::LowBlock: return away | replayinputs::Down;
-	}
-	return 0;
+	return OtherWord(plan.other, replayinputs::PadWord(feed.recorded[plan.side == 0 ? 1 : 0]), feed.otherOnRight,
+		{replayinputs::Left, replayinputs::Right, replayinputs::Down});
 }
 
 } }
