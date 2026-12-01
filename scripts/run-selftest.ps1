@@ -21,7 +21,7 @@
 param(
     [string]$PackageDir = "",
     # The names sf4e__SelfTest.hxx knows (selftest::Test).
-    [ValidateSet("training", "room-host", "room-guest", "room-game-host", "room-game-guest", "room-chat-host", "room-chat-guest", "room-layout", "replay", "tournament-host", "tournament-guest", "menu", "combo-check", "export", "takeover", "steam")]
+    [ValidateSet("training", "room-host", "room-guest", "room-game-host", "room-game-guest", "room-chat-host", "room-chat-guest", "room-chat-off-guest", "room-layout", "replay", "tournament-host", "tournament-guest", "menu", "combo-check", "export", "takeover", "steam")]
     [string]$Test = "training",
     # The room tests: the file the host writes its invitation to, and the
     # guest reads it from once the runner has copied it across.
@@ -154,7 +154,7 @@ if ($Test -eq "export") {
     if (-not $Job -or -not (Test-Path $Job -PathType Leaf)) { throw "-Job is needed for export: the job file" }
     $env:SF4E_SELFTEST_EXPORT = (Resolve-Path $Job).Path
 }
-if ($Test -in "room-host", "room-guest", "room-game-host", "room-game-guest", "room-chat-host", "room-chat-guest") {
+if ($Test -in "room-host", "room-guest", "room-game-host", "room-game-guest", "room-chat-host", "room-chat-guest", "room-chat-off-guest") {
     if (-not $Invite) { throw "-Invite is needed for $Test" }
     $env:SF4E_SELFTEST_INVITE = $Invite
 }

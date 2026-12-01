@@ -60,7 +60,7 @@ bool SetupReady(Steps<Stage>& run, const NetplayFacade::RuntimeSnapshot& now) {
 }
 
 // The room chat test's part over the live match (sf4e__SelfTest__RoomChat.cxx),
-// every tick of it for the `host` or the guest: true once this side's is done.
-bool TickRoomChat(bool host);
+// every tick of it for the side `test` names: true once this side's is done.
+bool TickRoomChat(Test test);
 
 } }

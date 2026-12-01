@@ -121,6 +121,13 @@ said while the first written box stands for three seconds, for a runner
 that takes a picture of it (the laptop's `chat-run.sh`, which runs both
 copies on one PC, each in a copy of the game's Proton prefix).
 
+`-Test room-chat-off-guest` is the guest with Chat in matches off, saved
+before it joins: over the live match it presses Enter for six seconds and
+the box must never open. It writes and reads nothing, so its host is
+`-Test room-game-host`, whose fighter attacks meanwhile. Run it beside the
+pair above, which shows on the same PC that Enter does open the box when
+Chat in matches is on.
+
 ## The room layout test
 
 One PC checks that the room board's layout (the column's width, the

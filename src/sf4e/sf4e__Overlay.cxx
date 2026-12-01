@@ -322,24 +322,37 @@ static bool SubmitToRuntime(sf4e::RuntimeRequest request) {
     return sf4e::NetplayFacade::SubmitRuntimeCommand(std::move(request));
 }
 
-// Hidden, the shell still takes identity answers, ends a cancelled Discord
-// sign-in on its service, keeps the room chat and follows the room. The room
-// is lent as a drawn frame lends it (copied once per change, not per match
-// frame), and only its few notices (at most RoomNoticesKept) are copied.
-static void ConcealApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snapshot, unsigned quickLines, const sf4e::ui::FightChatSeat& seat) {
-    sf4e::ui::ShellView view;
+// What the shell reads on every frame, hidden or shown
+// (ApplicationShell::Background): the session, the room, the identity, a
+// watched or finished game, and the player's preferences with their save's
+// state, which a hidden frame saves and fight chat reads over a fight. The room
+// is lent (copied once per change, not per match frame; the caller gives it
+// back) and only its few notices (at most RoomNoticesKept) are copied. Idle
+// times and start holds were stamped when the snapshot was sent; the shell
+// counts them on from the stamp where it reads them, so the room is never patched.
+static void LendEveryFrame(sf4e::ui::ShellView& view, const sf4e::NetplayFacade::RuntimeSnapshot& snapshot) {
     view.session = snapshot.session;
     s_roomCarry.Lend(view, snapshot.room);
     if (snapshot.roomReceivedMs) view.roomElapsedMs = GetTickCount64() - snapshot.roomReceivedMs;
+    view.roomNotices = snapshot.roomNotices;
+    view.preferences = snapshot.preferences;
+    view.canEditPreferences = snapshot.canEditPreferences;
+    view.settingsPending = snapshot.settingsPending; view.settingsError = snapshot.settingsError;
     view.watchedGame = snapshot.watchedGame;
     // The post-match prompt goes on while Ember is hidden (UpdatePostMatch).
     view.matchResult = snapshot.menuContext == sf4e::input::MenuContext::MatchResult;
     view.gamesInPlace = snapshot.gamesInPlace; view.foughtGame = snapshot.foughtGame;
-    view.roomNotices = snapshot.roomNotices;
     view.identity = snapshot.identity;
     view.identityTicket = snapshot.identityTicket; view.identityRequest = snapshot.identityRequest;
     view.identityRefusal = snapshot.identityRefusal;
     view.hostPublicRoom = snapshot.hostPublicRoom;
+}
+
+// Hidden, the shell still takes identity answers, ends a cancelled Discord
+// sign-in on its service, keeps the room chat and follows the room.
+static void ConcealApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snapshot, unsigned quickLines, const sf4e::ui::FightChatSeat& seat) {
+    sf4e::ui::ShellView view;
+    LendEveryFrame(view, snapshot);
     const sf4e::ui::ApplicationShell::Submit submit = [](sf4e::ui::ShellAction action) { auto request = sf4e::ui::ForRuntime(std::move(action)); return request && SubmitToRuntime(std::move(*request)); };
     shell.Background(view, view.room, submit);
     shell.SendQuickLines(quickLines, view, submit);
@@ -352,20 +365,10 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
     view.controllerUnavailable = controllerNavigation.Unavailable();
     view.controllerFocus = controllerNavigation.FocusRequested();
     view.controllerBack = controllerNavigation.BackRequested();
-	view.session = snapshot.session;
-	// The room is lent from the last frame's copy unless the published one
-	// changed (it is copied once per change, not per frame) and given back
-	// after the frame. Idle times and start holds were stamped when the
-	// snapshot was sent; the shell counts them on from the stamp where it
-	// reads them, so the room is never patched.
-	s_roomCarry.Lend(view, snapshot.room);
-	if (snapshot.roomReceivedMs) view.roomElapsedMs = GetTickCount64() - snapshot.roomReceivedMs;
-	view.roomNotices = snapshot.roomNotices;
-	view.preferences = snapshot.preferences;
+	LendEveryFrame(view, snapshot);
 	view.lobbySettings = snapshot.lobbySettings;
 	view.helperReady = snapshot.helperReady;
 	view.canOpenRoom = snapshot.canOpenRoom;
-	view.hostPublicRoom = snapshot.hostPublicRoom;
 	view.canReplaceRoom = snapshot.canReplaceRoom;
 	view.canReady = snapshot.canReady;
 	view.canReady = snapshot.atMainMenu && view.canReady && sf4e::selection::Available(sf4e::selection::FromNative(lobbyConditions),
@@ -378,10 +381,7 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
     view.trainingCallSequence = snapshot.trainingCallSequence; view.trainingReadySequence = snapshot.trainingReadySequence;
     view.trainingReadySeconds = snapshot.trainingReadySeconds; view.canTrain = snapshot.canTrain;
     view.practiceFight = snapshot.menuContext == sf4e::input::MenuContext::PracticeMatch;
-    view.watchedGame = snapshot.watchedGame;
-    view.matchResult = snapshot.menuContext == sf4e::input::MenuContext::MatchResult;
-    view.rematchChoices = snapshot.rematchChoices; view.gamesInPlace = snapshot.gamesInPlace;
-    view.foughtGame = snapshot.foughtGame;
+    view.rematchChoices = snapshot.rematchChoices;
     // Taken before Ember draws anything this frame, so it holds the game's picture alone.
     if (view.watchedGame.Active() && snapshot.preferences.pictureMode != sf4e::netplay::PictureOff) {
         const auto& size = ImGui::GetMainViewport()->Size;
@@ -390,9 +390,7 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
         view.watchedPicture = sf4e::overlay::WatchedPicture(static_cast<unsigned>(size.x * share), static_cast<unsigned>(size.y * share));
     }
     view.lockInDrops = snapshot.lockInDrops;
-	view.canEditPreferences = snapshot.canEditPreferences;
 	view.canEditLobby = snapshot.canEditLobby;
-	view.settingsPending = snapshot.settingsPending;
     view.selectedDelay=snapshot.selectedDelay; view.recommendedDelay=snapshot.recommendedDelay; view.autoDelayMeasured=snapshot.autoDelayMeasured;
     view.opponentDelay=snapshot.opponentDelay;
     view.delayLocked=snapshot.delayLocked; view.canProbe=snapshot.canProbe; view.canApplyDelay=snapshot.canApplyDelay;
@@ -412,7 +410,6 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
 	view.pendingJoinSequence = snapshot.pendingJoinSequence;
 	view.pendingJoinDirect = snapshot.pendingJoinDirect;
 	view.error = snapshot.helperError;
-	view.settingsError = snapshot.settingsError;
 	view.languagePreference = snapshot.languagePreference;
 	view.checkUpdatesAtLaunch = snapshot.checkUpdatesAtLaunch;
 	view.automaticCountry = snapshot.automaticCountry;
@@ -443,9 +440,6 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
     view.inputCapture = snapshot.inputCapture;
     view.controllerReady = snapshot.controllerReady;
     view.canChangeController = snapshot.canChangeController;
-    view.identity = snapshot.identity;
-    view.identityTicket = snapshot.identityTicket; view.identityRequest = snapshot.identityRequest;
-    view.identityRefusal = snapshot.identityRefusal;
     view.tournament = snapshot.tournament;
     view.publicRooms = snapshot.publicRooms;
     view.rankings = snapshot.rankings;

@@ -310,6 +310,10 @@ void FightChatBoxJourney(){
  refused("Enter opened the message box behind another window");
  seat.focused=true;seat.clear=false;refused("Enter opened the message box under Ember's menu");
  seat.clear=true;seat.fighting=false;refused("Enter opened the message box outside a fight");
+ // Chat in matches off, which a hidden frame reads from the preferences its view carries: Enter is the game's.
+ using Scope=netplay::FightChatPreferences::Scope;
+ seat.fighting=true;h.view.preferences.fightChat.scope=Scope::Off;refused("Enter opened the message box with Chat in matches off");
+ h.view.preferences.fightChat.scope=Scope::MyTable;
  seat.fighting=true;hidden();Check(box.TakeKey(KeyDown,Enter,0)&&box.Open(),"The message box was not offered again in a fight");
  // Another room while Ember is hidden over the fight: the draft written for the last one is not the new room's.
  hidden(4);io.AddInputCharactersUTF8("for the old room");hidden(2);

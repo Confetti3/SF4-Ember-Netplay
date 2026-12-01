@@ -21,6 +21,10 @@
 // the host has to find the answer. The host then opens the box again, types
 // and closes it with Escape, which must send nothing; and opens it once
 // more and presses Enter alone, which must send the line Escape kept.
+//
+// The Off side has Chat in matches off (sf4e__SelfTest__Room.cxx saves it
+// before the room): its Enter is the game's, and no press may open the box.
+// It writes and reads nothing, so its host is the room game test's.
 namespace sf4e { namespace selftest {
 namespace {
 
@@ -32,12 +36,14 @@ constexpr const char* kKeptLine = "kept by Escape";
 
 // One use of the box: the line typed into it (none: only the draft it kept),
 // the key that closes it, and the line the room's chat must then hold from
-// this side (none: nothing may be sent).
+// this side (none: nothing may be sent). A pass the box is not offered to
+// only presses Enter, and the box must stay closed.
 struct Pass {
 	const char* types;
 	WPARAM closes;
 	const char* sends;
 	const char* step;
+	bool offered = true;
 };
 constexpr Pass kHostPasses[] = {
 	{kHostLine, VK_RETURN, kHostLine, "message sent from the box"},
@@ -47,8 +53,29 @@ constexpr Pass kHostPasses[] = {
 constexpr Pass kGuestPasses[] = {
 	{kGuestLine, VK_RETURN, kGuestLine, "message sent from the box"},
 };
-// How long nothing may arrive after Escape: past the outbox's longest retry (ChatOutbox::MaximumRetrySeconds).
+constexpr Pass kOffPasses[] = {
+	{nullptr, 0, nullptr, "Enter left to the game with Chat in matches off", false},
+};
+// How long nothing may arrive after Escape, and how long Enter is pressed at a box that is
+// not offered: past the outbox's longest retry (ChatOutbox::MaximumRetrySeconds).
 constexpr int kQuietSeconds = 6;
+
+// A side's part: its passes, and the other side's line with when this side has to have read it.
+enum class Reads { Nothing, BeforeWriting, AfterFirstPass };
+struct Part {
+	const Pass* passes;
+	std::size_t count;
+	Reads reads;
+	const char* theirs;
+	const char* received;
+};
+Part PartOf(Test test) {
+	switch (test) {
+	case Test::RoomChatHost: return {kHostPasses, std::size(kHostPasses), Reads::AfterFirstPass, kGuestLine, "reply received"};
+	case Test::RoomChatOffGuest: return {kOffPasses, std::size(kOffPasses), Reads::Nothing, nullptr, nullptr};
+	default: return {kGuestPasses, std::size(kGuestPasses), Reads::BeforeWriting, kHostLine, "message received"};
+	}
+}
 
 // Await: the other side's line, the guest's before its first pass and the
 // host's after it. Shown: the first written box stands for a runner's
@@ -77,31 +104,42 @@ void FailChat(const std::string& step, const std::string& detail) {
 	s_chat.Enter(Stage::Done);
 }
 
+// A pass is done: the next one, after the other side's line where this part reads it then.
+void Passed(const Part& part, const Pass& pass) {
+	Say(true, pass.step, pass.sends ? pass.sends : "");
+	const bool first = s_chat.pass == 0;
+	if (++s_chat.pass == part.count) s_chat.Enter(Stage::Done);
+	else s_chat.Enter(first && part.reads == Reads::AfterFirstPass ? Stage::Await : Stage::Open);
 }
 
-bool TickRoomChat(bool host) {
+}
+
+bool TickRoomChat(Test test) {
 	Chat& run = s_chat;
 	run.waited++;
 	const auto now = Now();
 	const auto& room = now->Room();
-	const Pass* passes = host ? kHostPasses : kGuestPasses;
-	const std::size_t count = host ? std::size(kHostPasses) : std::size(kGuestPasses);
-	const Pass& pass = passes[run.pass < count ? run.pass : count - 1];
-	// The other side's line: the guest reads the host's before it writes, the host the guest's after its first pass.
-	const char* theirs = host ? kGuestLine : kHostLine;
+	const Part part = PartOf(test);
+	const Pass& pass = part.passes[run.pass < part.count ? run.pass : part.count - 1];
 	switch (run.stage) {
 	case Stage::Settle:
 		// The round's opening first.
 		if (!run.Late(3)) break;
 		if (!BackgroundPlay::GameWindow()) { FailChat("box opened by Enter", "the game has no window to press keys in"); break; }
 		Post(WM_ACTIVATEAPP, TRUE, 0);
-		run.Enter(host ? Stage::Open : Stage::Await);
+		run.Enter(part.reads == Reads::BeforeWriting ? Stage::Await : Stage::Open);
 		break;
 	case Stage::Await:
-		if (Said(room, false, theirs)) { Say(true, host ? "reply received" : "message received", theirs); run.Enter(Stage::Open); }
-		else if (run.Late(60)) FailChat(host ? "reply received" : "message received", "the other side's line never reached this room's chat");
+		if (Said(room, false, part.theirs)) { Say(true, part.received, part.theirs); run.Enter(Stage::Open); }
+		else if (run.Late(60)) FailChat(part.received, "the other side's line never reached this room's chat");
 		break;
 	case Stage::Open:
+		if (!pass.offered) {
+			if (BoxOpen()) FailChat(pass.step, "the box opened");
+			else if (run.Late(kQuietSeconds)) Passed(part, pass);
+			else if (run.Every(2)) Press(VK_RETURN);
+			break;
+		}
 		// Enter again only while the box is still closed: one into an open box would send.
 		if (BoxOpen()) { if (run.pass == 0) Say(true, "box opened by Enter"); run.Enter(Stage::Write); }
 		else if (run.Every(2)) Press(VK_RETURN);
@@ -134,11 +172,7 @@ bool TickRoomChat(bool host) {
 			if (run.Late(1) && BoxOpen()) { FailChat(pass.step, "the box stayed open"); break; }
 			passed = run.Late(kQuietSeconds);
 		}
-		if (!passed) break;
-		Say(true, pass.step, pass.sends ? pass.sends : "");
-		const bool first = run.pass == 0;
-		if (++run.pass == count) run.Enter(Stage::Done);
-		else run.Enter(host && first ? Stage::Await : Stage::Open);
+		if (passed) Passed(part, pass);
 		break;
 	}
 	case Stage::Done:

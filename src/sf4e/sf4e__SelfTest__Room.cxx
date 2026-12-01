@@ -20,7 +20,8 @@
 // The room chat test (room-chat-host, room-chat-guest) is the room game test
 // with a stage before the game is played: the two sides write to each other
 // in the fight's message box (sf4e__SelfTest__RoomChat.cxx) while both
-// fighters stand still.
+// fighters stand still. Its Off side (room-chat-off-guest, with room-game-host
+// as its host) has Chat in matches off, and Enter must not open the box.
 namespace sf4e { namespace selftest {
 namespace {
 
@@ -41,9 +42,19 @@ struct Room : Steps<Stage> {
 // The limits the room game test sets: the host's before the seats, the guest's once the room is its own.
 constexpr std::uint16_t kHostMaxPing = 150, kGuestMaxPing = 100;
 
-bool Chat() { return Requested() == Test::RoomChatHost || Requested() == Test::RoomChatGuest; }
+bool ChatOff() { return Requested() == Test::RoomChatOffGuest; }
+bool Chat() { return Requested() == Test::RoomChatHost || Requested() == Test::RoomChatGuest || ChatOff(); }
 bool Game() { return Chat() || Requested() == Test::RoomGameHost || Requested() == Test::RoomGameGuest; }
 bool Host() { return Requested() == Test::RoomHost || Requested() == Test::RoomGameHost || Requested() == Test::RoomChatHost; }
+
+// This side's settings: the online tests' own, with Chat in matches as its test has it,
+// whatever this PC had saved.
+netplay::PlayerPreferences Preferences(const NetplayFacade::RuntimeSnapshot& now) {
+	using Scope = netplay::FightChatPreferences::Scope;
+	auto preferences = online::TestPreferences(now, Host());
+	preferences.fightChat.scope = ChatOff() ? Scope::Off : Scope::MyTable;
+	return preferences;
+}
 
 commands::RoomAction Action(room::ActionKind kind) {
 	commands::RoomAction request;
@@ -87,7 +98,7 @@ void TickRoom() {
 	switch (run.stage) {
 	case Stage::Setup: {
 		if (!online::SetupReady(run, *now)) break;
-		auto preferences = online::TestPreferences(*now, Host());
+		auto preferences = Preferences(*now);
 		if (Host()) { commands::HostRoom host; host.generation = Generation(); host.preferences = std::move(preferences); NetplayFacade::SubmitRuntimeCommand(std::move(host)); }
 		else NetplayFacade::SubmitRuntimeCommand(commands::SavePreferences{Generation(), std::move(preferences)});
 		run.Enter(Host() ? Stage::Opening : Stage::Join);
@@ -95,7 +106,7 @@ void TickRoom() {
 	}
 	case Stage::Join: {
 		// The guest's settings first, then the invitation from the other PC.
-		if (now->preferences.displayName != online::TestPreferences(*now, Host()).displayName) { if (run.Late(10)) run.Fail("room", "the guest's settings were not taken"); break; }
+		if (const auto wanted = Preferences(*now); now->preferences.displayName != wanted.displayName || now->preferences.fightChat != wanted.fightChat) { if (run.Late(10)) run.Fail("room", "the guest's settings were not taken"); break; }
 		const std::string invitation = online::ReadLine(run.inviteFile);
 		if (invitation.empty()) { if (run.Late(180)) run.Fail("room", "no invitation arrived from the host"); break; }
 		commands::JoinRoom request;
@@ -138,7 +149,7 @@ void TickRoom() {
 	case Stage::Chat:
 		// The room chat test's sides write to each other over the live match, before it is played: a
 		// game that ends first (its round's clock) leaves the chat unfinished, which is a failure.
-		if (TickRoomChat(Host())) run.Enter(Stage::Playing);
+		if (TickRoomChat(Requested())) run.Enter(Stage::Playing);
 		else if (!netplay::Fighting(now->session.match)) run.Fail("chat", "the game ended before this side had written and read", Stage::Leaving);
 		break;
 	case Stage::Playing:
