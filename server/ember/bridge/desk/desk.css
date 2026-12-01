@@ -53,8 +53,12 @@ a:hover { color: var(--ember-light); }
 .head-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .head-row .wd-h { flex: 1 1 220px; }
 .note { margin: 0; color: var(--muted); font-size: 15px; }
-.toast { margin: 12px 16px 0; padding: 12px 14px; border-radius: 4px; background: #3a2120; color: var(--error); }
-.toast.good { background: #22291f; color: var(--success); }
+/* What the desk just did or could not do: it stays in sight over the top bar
+   wherever the page is scrolled to, until it is dismissed or, for good news,
+   a few seconds have passed. */
+.toast { position: sticky; top: 8px; z-index: 3; margin: 12px 16px 0; padding: 8px 8px 8px 14px; border-radius: 4px; border: 1px solid #7a3a33; background: #3a2120; color: var(--error); display: flex; align-items: center; gap: 12px; }
+.toast > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast.good { border-color: #3c5a3a; background: #22291f; color: var(--success); }
 .code-form { gap: 12px; }
 .code-show { margin: 0; font-size: 34px; font-weight: 600; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .pick-show { margin: 0; font-size: 64px; font-weight: 600; line-height: 1; color: var(--ember); font-variant-numeric: tabular-nums; }
@@ -65,7 +69,7 @@ a:hover { color: var(--ember-light); }
 .code-input { font-size: 22px; letter-spacing: 0.2em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .code-error { margin: 0; padding: 10px 12px; border-radius: 4px; background: #3a2120; color: var(--error); font-size: 15px; }
 
-.wd-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); }
+.wd-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
 .wd-side { padding: 10px 16px 12px; border-bottom: 1px solid var(--line); }
 .wd-side-title { display: none; margin: 0 0 8px; font-size: 13px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
 .wd-now { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
@@ -81,6 +85,8 @@ a:hover { color: var(--ember-light); }
 .wd-main { padding: 16px 16px 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .wd-main > section { display: flex; flex-direction: column; gap: 16px; }
 .wd-h { margin: 0; font-size: clamp(20px, 4cqi, 30px); font-weight: 600; padding-bottom: 10px; background: linear-gradient(var(--ember), var(--ember)) 0 100% / 56px 3px no-repeat, linear-gradient(var(--border), var(--border)) 0 100% / 100% 1px no-repeat; }
+h2.wd-h { font-size: clamp(18px, 3cqi, 22px); }
+h3.wd-h, h4.wd-h { font-size: 17px; }
 .wd-grid { display: grid; gap: 12px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .wd-card > h2 { margin: 0; }
 .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -93,10 +99,20 @@ button.wd-card:hover { border-color: var(--ember); }
 .card-row { display: flex; align-items: center; gap: 12px; }
 .card-row > :first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .name { font-weight: 600; overflow-wrap: anywhere; }
-.mod-room { padding: 12px 0; border-top: 1px solid var(--line); }
-.mod-room:first-child { border-top: 0; }
+/* A row of a moderation list: what it is about, then its buttons, which go
+   under the words where the two do not fit side by side. */
+.mod-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.mod-row:first-child { border-top: 0; }
+.mod-row > :first-child { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.mod-row-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .mod-id { overflow-wrap: anywhere; }
-.mod-room-actions { display: flex; gap: 12px; flex: none; }
+/* The four kinds of case: two to a row on a phone, one row from there. */
+.kinds > * { flex: 1 1 120px; }
+.standing { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+/* Where a list's button puts its answer, clear of the top bar when scrolled to. */
+.mod-answer { scroll-margin-top: 140px; display: flex; flex-direction: column; gap: 10px; }
+.mod-answer:empty { display: none; }
+.mod-answer:focus { outline: 0; }
 .small { font-size: 14px; color: var(--muted); }
 .ok { color: var(--success); }
 .wait { color: var(--pending); }
@@ -110,8 +126,8 @@ button.wd-card:hover { border-color: var(--ember); }
 .choice { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px; background: var(--frame); border: 2px solid var(--border); border-radius: 4px; cursor: pointer; }
 .choice:has(input:checked) { background: var(--header); border-color: var(--ember); }
 .choice input { width: 20px; height: 20px; accent-color: var(--ember); flex: none; }
-.tier { align-items: end; }
-.tier .wd-btn { flex: 0 0 auto; }
+.tier, .find { align-items: end; }
+.tier .wd-btn, .find .wd-btn { flex: 0 0 auto; }
 .rule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
 .rule .wd-btn { grid-column: 1 / -1; }
 .post { width: 100%; padding: 14px; border-radius: 4px; border: 1px solid var(--border); background: var(--frame); color: #e6dccb; line-height: 1.6; resize: vertical; }
@@ -187,7 +203,7 @@ button.wd-card:hover { border-color: var(--ember); }
   .wd-top { padding: 16px 32px; }
   .page { padding: 24px 32px; }
   .toast { margin: 16px 32px 0; }
-  .wd-body { grid-template-columns: 260px minmax(0, 1fr); }
+  .wd-body { grid-template-columns: 260px minmax(0, 1fr); grid-template-rows: auto; }
   .wd-side { padding: 24px 16px 24px 32px; border-bottom: 0; border-right: 1px solid var(--line); position: sticky; top: 73px; align-self: start; }
   .wd-side-title { display: block; }
   .wd-now { display: none; }
@@ -201,6 +217,7 @@ button.wd-card:hover { border-color: var(--ember); }
 @container (min-width: 900px) {
   .rounds { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
   .home-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+  .home-body:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
 }
 @container (min-width: 1200px) {
   .wd-body { grid-template-columns: 300px minmax(0, 1fr); }

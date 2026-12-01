@@ -121,14 +121,12 @@ const onModerationPage = typeof location !== "undefined" && location.pathname ==
 
 /** The moderators' page: their Discord sign-in, then straight to the panel. */
 async function startModeration() {
-  $("brand-sub").textContent = "Moderation";
   try {
     desk.session = await api("GET", "/web/session");
   } catch (error) {
     desk.session = null;
     if (error.status !== 401) toast(error.message);
   }
-  offerModeration();
   if (!(desk.session && desk.session.moderator)) {
     show("mod-signed-out");
     $("mod-not-moderator").hidden = !desk.session;
@@ -144,6 +142,7 @@ function casesTakeEffect() {
 
 async function openModeration() {
   show("moderation");
+  $("brand-sub").textContent = "Moderation";
   $("moderation-site-only").hidden = canChange();
   $("moderation-ember-only").hidden = !(casesTakeEffect() && desk.session.cases_follow === "ember_id");
   await Promise.all([loadRooms(), loadLog(), loadReports()]);
@@ -163,10 +162,11 @@ async function loadLog(before) {
     return;
   }
   const rows = page.entries.map((entry) =>
-    el("div", { class: "card-row" },
-      el("div", {}, el("b", {}, entry.by), " " + logLine(entry)),
-      el("div", {}, entry.reason),
-      el("div", { class: "small" }, when(entry.at))));
+    el("div", { class: "mod-row" },
+      el("div", {},
+        el("div", {}, el("b", {}, entry.by), " " + logLine(entry)),
+        el("div", {}, entry.reason),
+        el("div", { class: "small" }, when(entry.at)))));
   logRows = (before ? logRows : []).concat(rows);
   const more = page.next
     ? el("button", { type: "button", class: "wd-btn", onclick: () => loadLog(page.next) }, "Older")
@@ -184,13 +184,13 @@ async function loadRooms() {
   const now = Math.floor(Date.now() / 1000);
   const box = $("mod-rooms");
   fill(box, rooms.length ? rooms.map((room) => {
-    return el("div", { class: "card-row mod-room" },
+    return el("div", { class: "mod-row" },
       el("div", {},
         el("div", { class: "name" }, room.name),
         el("div", {}, "Owner: ", el("b", {}, room.host_name || room.creator)),
         room.host_name ? el("div", { class: "small mod-id" }, room.creator) : null,
         el("div", { class: "small" }, room.members + " in room · opened " + ago(room.created_at, now))),
-      el("div", { class: "mod-room-actions" },
+      el("div", { class: "mod-row-actions" },
         el("button", { type: "button", class: "wd-btn", onclick: () => lookUp(room.creator, room.room_id) }, "Look up owner"),
         el("button", { type: "button", class: "wd-btn", onclick: () => showRoomPlayers(room.room_id, room.name) }, "Players"),
         closeButton(room)));
@@ -208,7 +208,14 @@ function closeButton(room) {
 }
 
 /** What a mute does today, said wherever one is offered. */
-const MUTE_NOTE = "Mute blocks creating rooms; chat is not muted yet.";
+const MUTE_NOTE = "A mute blocks creating rooms and, in rooms of Ember 1.7.0 or newer, the player's chat.";
+
+/** Brings what a list's button just filled into view and moves the keyboard
+ * there: the answer may sit a screen or more below the button. */
+function reveal(box) {
+  box.scrollIntoView({ block: "start" });
+  box.focus({ preventScroll: true });
+}
 
 async function lookUp(emberId, roomId) {
   emberId = (emberId || "").trim();
@@ -217,12 +224,10 @@ async function lookUp(emberId, roomId) {
   try {
     renderFile(await api("GET", "/v1/moderation/players/" + encodeURIComponent(emberId)), roomId);
   } catch (error) {
-    if (error && error.status === 404) {
-      fill($("mod-player"), [el("p", { class: "note" }, "No player has that Ember ID.")]);
-    } else {
-      toast(errorText(error));
-    }
+    if (!error || error.status !== 404) return toast(errorText(error));
+    fill($("mod-player"), [el("p", { class: "note" }, "No player has that Ember ID.")]);
   }
+  reveal($("mod-player"));
 }
 
 /** A player's Steam profile, from the Steam ID they proved. */
@@ -241,38 +246,40 @@ function renderFile(file, roomId) {
     el("span", { class: "status " + (record.in_force ? "bad" : "ok") }, caseStatus(record));
   const caseRow = (record) => {
     const force = record.in_force;
-    return el("div", { class: "card-row" },
-      el("div", {}, el("b", {}, "#" + record.case), " ", statusChip(record), " " + record.kind + " " + record.reason_code),
-      el("div", {}, record.reason),
-      record.note ? el("div", { class: "small" }, "Note: " + record.note) : null,
-      el("div", { class: "small" }, "by " + record.issued_by + " · " + when(record.issued_at)),
-      record.until ? el("div", { class: "small" }, "until " + when(record.until))
-        : record.kind === "ban" ? el("div", { class: "small" }, "permanent") : null,
-      record.acknowledged_at ? el("div", { class: "small" }, "read " + when(record.acknowledged_at)) : null,
-      record.lifted ? el("div", { class: "small" }, "lifted by " + record.lifted.by + " · " + when(record.lifted.at) + ": " + record.lifted.reason) : null,
-      force ? el("div", { class: "wd-row" }, el("button", { type: "button", class: "wd-btn", disabled: !canChange(),
+    return el("div", { class: "mod-row" },
+      el("div", {},
+        el("div", {}, el("b", {}, "#" + record.case), " ", statusChip(record), " " + record.kind + " · " + record.reason_code),
+        el("div", {}, record.reason),
+        record.note ? el("div", { class: "small" }, "Note: " + record.note) : null,
+        el("div", { class: "small" }, "by " + record.issued_by + " · " + when(record.issued_at)),
+        record.until ? el("div", { class: "small" }, "until " + when(record.until))
+          : record.kind === "ban" ? el("div", { class: "small" }, "permanent") : null,
+        record.acknowledged_at ? el("div", { class: "small" }, "read " + when(record.acknowledged_at)) : null,
+        record.lifted ? el("div", { class: "small" }, "lifted by " + record.lifted.by + " · " + when(record.lifted.at) + ": " + record.lifted.reason) : null),
+      force ? el("div", { class: "mod-row-actions" }, el("button", { type: "button", class: "wd-btn", disabled: !canChange(),
         onclick: () => askReason("Lift case #" + record.case, "Why it is lifted", (reason) => liftCase(record.case, reason).then(() => lookUp(file.ember_id, roomId))) }, "Lift")) : null);
   };
   fill($("mod-player"), [
     el("div", { class: "wd-card" },
-      el("h2", { class: "wd-h" }, file.ember_id),
+      el("h3", { class: "wd-h" }, "Player file"),
+      el("div", { class: "name mod-id" }, file.ember_id),
       el("div", { class: "small" }, file.discord ? "Discord " + file.discord : "No Discord account connected"),
       el("div", { class: "small" }, steamLine(file.steam)),
-      ...standingLines(file.standing || {}).map((line) => el("p", {}, line)),
+      el("ul", { class: "standing" }, standingLines(file.standing || {}).map((line) => el("li", {}, line))),
       file.room
-        ? el("div", { class: "card-row mod-room" },
+        ? el("div", { class: "mod-row" },
           el("div", {},
             el("div", {}, "Open room: ", el("b", {}, file.room.name)),
             el("div", { class: "small" }, file.room.members + " in room · a case does not close it")),
-          el("div", { class: "mod-room-actions" }, closeButton(file.room)))
+          el("div", { class: "mod-row-actions" }, closeButton(file.room)))
         : null,
       ...(casesTakeEffect()
-        ? [el("div", { class: "wd-row" }, KINDS.map(([kind, label]) =>
+        ? [el("div", { class: "wd-row kinds" }, KINDS.map(([kind, label]) =>
           el("button", { type: "button", class: "wd-btn" + (kind === "ban" ? " danger" : ""), disabled: !canChange(),
             onclick: () => openCase(file.ember_id, kind, roomId) }, label))),
         el("p", { class: "small" }, MUTE_NOTE)]
         : [el("p", { class: "note" }, "Cases are off on this bridge: its public rooms let every player in. You can still close rooms.")])),
-    el("h3", { class: "wd-h" }, "Cases"),
+    el("h4", { class: "wd-h" }, "Cases"),
     // `fill` flattens one level: the rows go in as children, not as a list.
     ...((file.cases && file.cases.length)
       ? file.cases.map(caseRow)
@@ -321,7 +328,7 @@ function openCase(emberId, kind, roomId) {
   const text = el("textarea", { class: "wd-input", maxlength: "512", rows: "3", required: "" });
   const note = el("textarea", { class: "wd-input", maxlength: "512", rows: "3" });
   const fields = [
-    el("h2", { class: "wd-h" }, kindLabel + " " + emberId),
+    el("h2", { class: "wd-h mod-id", id: "mod-dialog-title" }, kindLabel + " " + emberId),
     el("label", { class: "wd-field" }, "Reason", code),
     el("label", { class: "wd-field" }, "Shown to the player", text),
     el("label", { class: "wd-field" }, "Note for moderators (optional)", note),
@@ -390,7 +397,7 @@ async function askReason(title, label, act) {
     });
   });
   fill(box, [
-    el("h2", { class: "wd-h" }, title),
+    el("h2", { class: "wd-h mod-id", id: "mod-dialog-title" }, title),
     el("label", { class: "wd-field" }, label, text),
     error,
     el("div", { class: "wd-row" }, el("button", { type: "button", class: "wd-btn", onclick: () => box.close() }, "Cancel"), confirm),

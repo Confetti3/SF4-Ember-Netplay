@@ -38,11 +38,20 @@ async function api(method, path, body, headers) {
   return data;
 }
 
+let toastTimer;
+
+/** Says what the desk just did (`good`) or could not do, over the top bar so
+ * it shows wherever the page is scrolled to. Good news leaves by itself; a
+ * failure stays until it is dismissed or the next thing is said, and is
+ * announced at once. */
 function toast(text, good) {
   const box = $("toast");
-  box.textContent = text;
+  clearTimeout(toastTimer);
+  fill(box, el("span", {}, text), el("button", { type: "button", class: "wd-btn quiet", onclick: () => toast("") }, "Dismiss"));
   box.className = good ? "toast good" : "toast";
+  box.setAttribute("role", good ? "status" : "alert");
   box.hidden = !text;
+  if (text && good) toastTimer = setTimeout(() => toast(""), 6000);
 }
 
 /** An error where the organizer is looking: at the top of the open step. */
@@ -60,9 +69,11 @@ function show(page) {
   for (const id of Object.keys(SECTION)) $(id).hidden = id !== page;
   $("sign-out").hidden = page === "signed-out" || (page === "mod-signed-out" && !desk.session);
   // The top bar leads to both sections from every page but the desk's own
-  // sign-in, which is where Tournaments would lead. Moderation shows only to
-  // a moderator (offerModeration).
+  // sign-in, which is where Tournaments would lead, and Moderation shows only
+  // to a moderator: every change of session is followed by a page shown.
   $("sections").hidden = page === "signed-out";
+  offerModeration();
+  document.title = SECTION[page] === "moderation" ? "Moderation · Ember" : "Tournament desk · Ember";
   for (const section of ["tournaments", "moderation"]) {
     if (SECTION[page] === section) $(section + "-open").setAttribute("aria-current", "page");
     else $(section + "-open").removeAttribute("aria-current");
@@ -230,6 +241,8 @@ function summary() {
 
 async function accounts() {
   desk.accounts = (await api("GET", "/web/accounts")).sites;
+  // A bridge with no bracket site gives the tournaments the whole width.
+  $("accounts").hidden = desk.accounts.length === 0;
   fill($("accounts"),
     ...desk.accounts.map((site) => {
       let state;
@@ -728,14 +741,14 @@ $("new-tournament").addEventListener("click", () => open(null));
 // On the desk the tournaments are a page of this document; from the
 // moderators' page the link loads the desk.
 $("tournaments-open").addEventListener("click", (e) => {
-  if (onModerationPage) return;
+  // A click that asks for a new tab or window is the browser's to answer.
+  if (onModerationPage || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   home().catch((error) => toast(error.message));
 });
 $("sign-out").addEventListener("click", async () => {
   await api("POST", "/web/sign-out").catch(() => {});
   desk.session = null;
-  offerModeration();
   if (onModerationPage) return startModeration();
   signedOut();
 });
@@ -758,7 +771,6 @@ async function start() {
     return location.replace(back);
   }
   desk.accounts = (await api("GET", "/web/accounts").catch(() => ({ sites: [] }))).sites;
-  offerModeration();
   home().catch((error) => toast(error.message));
 }
 
