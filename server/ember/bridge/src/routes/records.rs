@@ -12,7 +12,7 @@ use axum::{
     http::HeaderMap,
     response::Response,
 };
-use ember_protocol::{EmberId, game::Game};
+use ember_protocol::EmberId;
 use rusqlite::{Transaction, params};
 use serde::{Deserialize, Serialize};
 use serde_json::json;

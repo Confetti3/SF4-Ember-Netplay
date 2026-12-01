@@ -8,7 +8,10 @@
 //! whose Ember last said which game it is for (`friends::Classes::of`).
 use ember_protocol::game::Game;
 
-use crate::{AppState, error::Result};
+use crate::{
+    AppState,
+    error::{ApiFailure, Result},
+};
 
 /// The game this bridge's players play (`rooms.game`; USF4's without public
 /// rooms): the game of a request that names none, and the roster a saved
@@ -27,12 +30,14 @@ pub fn requested(state: &AppState, named: Option<Game>) -> Game {
     named.unwrap_or_else(|| of_bridge(state))
 }
 
-/// `requested` for a game named as open text, which must be a known game.
+/// `requested` for a game named as open text, which must be a known game:
+/// another is refused as every route has refused one ("game is not a known
+/// game.", which services read).
 pub fn named(state: &AppState, text: Option<&str>) -> Result<Game> {
-    Ok(match text {
-        Some(text) => Game::of(text)?,
-        None => of_bridge(state),
-    })
+    match text {
+        None => Ok(of_bridge(state)),
+        Some(text) => Game::of(text).map_err(|_| ApiFailure::invalid("game is not a known game.")),
+    }
 }
 
 /// A route's `?game=`. It is read as text and resolved with `named`, so a
