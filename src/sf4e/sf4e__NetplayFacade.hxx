@@ -5,6 +5,7 @@
 #include "../ui/ChatTranscript.hxx"
 #include "../common/MenuInputCapture.hxx"
 #include "../common/TrainingCallInput.hxx"
+#include "../common/TrainingPad.hxx"
 #include "../common/InstalledContent.hxx"
 #include "../common/FighterCatalog.hxx"
 #include "../common/StageCatalog.hxx"
@@ -108,7 +109,7 @@ namespace sf4e {
             ui::ControllerSample menuController;
             // Any pad row pressed this tick, or the gameplay pad's game-read buttons; never the keyboard (gamepads::PadHeld).
             bool padHeld = false;
-            // The gameplay pad's Training record and play buttons (sf4e__Pad.cxx).
+            // The gameplay pad's Training actions' buttons (sf4e__Pad.cxx).
             input::TrainingButtons trainingButtons;
             // Retain the detected brand to preview Automatic before autosave.
             gamepads::PromptBrand gameplayBrand, promptBrand;

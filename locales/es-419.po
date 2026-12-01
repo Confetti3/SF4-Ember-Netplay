@@ -7809,11 +7809,23 @@ msgstr "Selecciona y presiona el botón que inicia y detiene una grabación en P
 msgid "button_layout.training_play_detail"
 msgstr "Selecciona y presiona el botón que reproduce y detiene la ranura elegida en Práctica, como F8. En Práctica ese botón solo reproduce; en los combates conserva su ataque."
 
+msgid "button_layout.training_reset"
+msgstr "Reiniciar en Práctica"
+
+msgid "button_layout.training_save"
+msgstr "Guardar en Práctica"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Selecciona y presiona el botón que regresa a ambos luchadores a la posición guardada en Práctica, como un toque de View. En Práctica ese botón solo reinicia; en los combates conserva su ataque."
+
+msgid "button_layout.training_save_detail"
+msgstr "Selecciona y presiona el botón que guarda la posición en Práctica, como mantener View. En Práctica ese botón solo guarda; en los combates conserva su ataque."
+
 msgid "button_layout.training_clear"
 msgstr "Borrar botones de Práctica"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Desactiva los botones de grabar y reproducir de Práctica."
+msgstr "Desactiva los botones de grabar, reproducir, reiniciar y guardar de Práctica."
 
 msgid "button_layout.training_cleared"
 msgstr "Los botones de Práctica están desactivados."

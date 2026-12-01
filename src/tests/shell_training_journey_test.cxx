@@ -735,6 +735,20 @@ void TrainingJourneys() {
   Check(told("training.command_rejected",true),"A refused reset read as done");
   v.checkpoint=hadCheckpoint;
  }
+ // With View on the pad turned off, View's save and reset do nothing, and
+ // the Reset and Save buttons the player bound still act.
+ {
+  reach("pad-back");press(MenuInput::Left);commands.clear();
+  input::TrainingPadEvent save,reset;save.kind=input::TrainingPadEvent::Kind::Save;reset.kind=input::TrainingPadEvent::Kind::Reset;
+  save.generation=reset.generation=v.generation;input::TrainingControls shut;
+  ImGui::NewFrame();ApplyTrainingPadEvent(v,submit,shut,save,false);ApplyTrainingPadEvent(v,submit,shut,reset,false);ImGui::Render();
+  Check(commands.empty(),"View saved or reset with View on the pad off");
+  save.source=reset.source=input::TrainingPadEvent::Source::Bound;
+  ImGui::NewFrame();ApplyTrainingPadEvent(v,submit,shut,save,false);ApplyTrainingPadEvent(v,submit,shut,reset,false);ImGui::Render();
+  Check(commands.size()==3&&commands[1].action==training::Action::Save&&commands[2].action==training::Action::Restore,
+   "A bound Save or Reset button did nothing with View on the pad off");
+  reach("pad-back");press(MenuInput::Right);
+ }
  // The pad's chord on standby is Record, for its own battle.
  {
   commands.clear();const auto mode=v.mode;v.mode=training::Mode::Standby;input::TrainingControls shut;

@@ -430,15 +430,17 @@ void ApplyTrainingPadEvent(const training::View& view,const TrainingSubmit& subm
     if(!view.available||pad.generation!=view.generation) return;
     using Kind=input::TrainingPadEvent::Kind;
     LoadPractice();
+    // View on the pad (padBack) governs View alone; a button the player bound always acts.
+    const bool position=lab.padBack||pad.source==input::TrainingPadEvent::Source::Bound;
     switch(pad.kind) {
     case Kind::Save: {
-        if(!lab.padBack) break;
+        if(!position) break;
         Command place; place.action=Action::Place; place.generation=pad.generation; place.place[0]=pad.place[0]; place.place[1]=pad.place[1];
         if(submit) submit(place);
         SavePosition(view,submit);
         break;
     }
-    case Kind::Reset: if(lab.padBack) ResetPosition(view,submit); break;
+    case Kind::Reset: if(position) ResetPosition(view,submit); break;
     // Decided as each is applied, as the keys are: a press from before the controls opened or a call came does nothing.
     case Kind::Record: if(TrainingPressesAct(controls,called)) TrainingRecordPress(view,submit,{pad.epoch,true}); break;
     case Kind::Play: if(TrainingPressesAct(controls,called)) TrainingPlayPress(view,submit); break;

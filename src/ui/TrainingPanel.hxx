@@ -82,7 +82,7 @@ std::string TrainingKeyName(int fromF1);
 // DirectInput pad is in use), and the two as the chord that, on standby,
 // starts a recording (TrainingPadInput).
 gamepads::PositionNames TrainingPadNames();
-// The gameplay pad's own Record and Play buttons as the runtime resolves them
+// The gameplay pad's own Training buttons as the runtime resolves them
 // (masks and names; none for one that is off or does not work). The overlay
 // sets them each frame for the strip of hints.
 void SetTrainingPadButtons(const input::TrainingButtons& buttons);
