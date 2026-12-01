@@ -52,9 +52,9 @@ void Prove(const Key& key, bool helperReady) {
 		proofs.NoTicket();
 		return;
 	}
-	// The ticket is for the product's own game (internal::WithGame), whose ownership the bridge checks.
-	const nlohmann::json request = internal::WithGame({{"op", "steam_proof"}, {"bridge_id", key.bridge},
-		{"ticket", coordination::Encode(reinterpret_cast<const char*>(ticket.data()), ticket.size())}});
+	// The ticket names its own game (Steam's app), whose rooms the bridge then opens for it.
+	const nlohmann::json request = {{"op", "steam_proof"}, {"bridge_id", key.bridge},
+		{"ticket", coordination::Encode(reinterpret_cast<const char*>(ticket.data()), ticket.size())}};
 	// Before the send, which answers at once when the helper cannot take it.
 	proofs.Sending(key);
 	SendFlight(request, helperReady, [key](const session::TournamentAnswer& answer) { TakeProof(key, answer); });

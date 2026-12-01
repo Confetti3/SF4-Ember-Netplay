@@ -102,9 +102,9 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
         if(std::string(screen)=="data")Require(trainingRows.size()==11&&trainingRows[0].id=="data-shown"&&trainingRows[1].id=="data-fighters"&&trainingRows[2].id=="data-opacity"&&trainingRows[9].id=="oil-full"&&trainingRows[10].id=="ultra-music","Data panel page lost its switch, fighters, background, one of its parts, the oil switch or the Ultra music switch");
         // Without the game's music hook, Ultra music is greyed and does nothing.
         if(std::string(screen)=="data"){
-            SetUltraMusicAvailable(false);draw("training-data-no-ultra-music");
+            training.ultraMusicWorks=false;draw("training-data-no-ultra-music");
             Require(trainingRows.size()==11&&!trainingRows[10].enabled&&trainingRows[9].enabled,"Ultra music stayed live without the game's music hook");
-            SetUltraMusicAvailable(true);draw("training-data");
+            training.ultraMusicWorks=true;draw("training-data");
         }
         // The reply plays the slots that are on, so its page has no slot of its own.
         if(std::string(screen)=="reply")for(const auto& row:trainingRows)Require(row.id!="reply-slot","The reply page kept a slot of its own");

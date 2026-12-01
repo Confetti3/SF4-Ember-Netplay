@@ -20,6 +20,12 @@ void SetOverlayCursorOwnership(bool capture);
 // the clip the game put on it is released, so it can leave for another monitor.
 // Called each frame, as the game may clip it again.
 void ShowFreeCursor();
+struct PointerFrame;
+class OverlayPointer;
+// Inside the frame, on the drawing thread, once: the pointer for `frame`
+// (OverlayPointer, OverlayPresentation.hxx) with the mouse where ImGui has it,
+// then shown free, owned or given back, and hidden.
+void KeepOverlayPointer(OverlayPointer& pointer, const PointerFrame& frame);
 // Who the F10 key is for, published once a frame for the window procedure:
 // Ember's menu when it can open, the way back to the room in a room's
 // Training, else the game. Where it is Ember's the game never sees it; left

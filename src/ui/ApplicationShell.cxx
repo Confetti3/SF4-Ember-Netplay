@@ -526,14 +526,8 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
  else if(a.id=="country-search")countryPicker_.Search(a.text);
  // Training select's Hitboxes row is the game's choice, not a preference.
  else if(screen=="training"&&a.id=="training-hitboxes"){if(v.offersHitboxes&&(a.delta>0)!=v.hitboxesShown)ShowHitboxes(a.delta>0,submit);}
- // Settings' Background artwork row, likewise the game's choice where the
- // game keeps it (ShellView::offersMenuArtwork); otherwise it is the saved
- // preference (PlayerPreferences::menuArtwork), an on/off row below.
- else if(a.id=="menu-artwork"&&v.offersMenuArtwork){
-  if((a.delta>0)!=v.menuArtworkShown){if(!submit(ShowMenuArtwork{a.delta>0}))error_=loc::T("error.queue_failed");}
- }
- // Settings' Screen mode row, likewise: Left and Right step through the
- // choices and stop at the ends.
+ // Settings' Screen mode row, likewise the game's choice: Left and Right step
+ // through the choices and stop at the ends.
  else if(a.id=="screen-mode"){
   const int next=(std::max)(0,(std::min)(kScreenModes-1,v.screenMode+(a.delta>0?1:-1)));
   if(v.offersScreenMode&&next!=v.screenMode){if(!submit(SetScreenMode{next}))error_=loc::T("error.queue_failed");}
@@ -856,6 +850,9 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  // A fresh install opens on the welcome, once (ApplicationShell__FirstRun.cxx).
  if(!preferences_.welcomed&&!welcomeOffered_&&v.canEditPreferences&&v.session.room==RoomState::Idle&&nav.Screen()=="home"){welcomeOffered_=true;welcomeStep_=0;nav.Push("welcome");}
  const std::string screen=nav.Screen();std::string title=loc::T("shell.home_title");
+ // Y on Home opens the music settings, for the pad: F12 is a key a Steam Deck has not got. In a room Y is the
+ // room's, and a game without Ember's music player (ShellView::offersMusic) has none to open.
+ const bool musicShortcut=screen=="home"&&!inRoom&&v.offersMusic;
  // A table's options seat the player as the board does, so the ping a seat
  // carries stays measured there too (ROOM_PING_RULE.md).
  if(screen=="room-table")boardDrawn_=true;
@@ -921,9 +918,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
    menu_.exitName=opening?MenuScreenLabel(OpeningScreen(v)):loc::T("screen.game");
    menu_.backHint=loc::Tf("menu.return_to",menu_.exitName);
   }else menu_.backInert=true;
-  // Y opens the music controls, for the pad: F12 is a key a Steam Deck has not got. In a room Y is the room's.
-  // A game without Ember's music (SettingsFeatures::music) has none to open.
-  if(!inRoom&&v.settingsFeatures.music)menu_.shortcutHints=ShortcutHints({{MenuInput::Options,loc::T("home.music")}});
+  if(musicShortcut)menu_.shortcutHints=ShortcutHints({{MenuInput::Options,loc::T("home.music")}});
  }
  // The screen's panel dresses the menu last, over the defaults above.
  if(owner)owner->Dress(frame,menu_);
@@ -964,7 +959,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
   // A panel that takes a shortcut before the room's own (the Friends tab's More is reachable on a pad in a room).
   else if(owner&&owner->TakesShortcut(frame,a))owner->Shortcut(frame,a);
   // In a room its shortcuts work from every screen, before any panel's.
-  else if(screen=="home"&&!inRoom&&v.settingsFeatures.music&&a.delta==MenuInput::Options)submit(ShellAction{OpenMusicSettings{}});
+  else if(musicShortcut&&a.delta==MenuInput::Options)submit(ShellAction{OpenMusicSettings{}});
   else if(inRoom)RoomShortcut(a,v);
   else if(owner)owner->Shortcut(frame,a);
  }else if(a.kind==MenuAction::Chosen){

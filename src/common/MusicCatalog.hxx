@@ -12,10 +12,10 @@
 // C++11: PlayerPreferences.hxx includes it.
 namespace sf4e { namespace music {
 
-// A stage's track is its native stage id; a fighter's is FighterBase plus the
-// fighter's native id. None is -1. An own file's is -1 with its path from the
-// music folder, its parts joined by '/', in UTF-8: the same file has the same
-// id wherever the folder is.
+// A catalog track's id is a number the game's catalog gives it (SF4's: a
+// stage's native id, a fighter's 100 plus the fighter's). None is -1. An own
+// file's is -1 with its path from the music folder, its parts joined by '/',
+// in UTF-8: the same file has the same id wherever the folder is.
 struct TrackId {
     int value;
     std::string own;
@@ -26,7 +26,6 @@ struct TrackId {
     bool operator==(const TrackId& other) const { return value == other.value && own == other.own; }
     bool operator!=(const TrackId& other) const { return !(*this == other); }
 };
-const int FighterBase = 100;
 enum class TrackKind : unsigned char { Stage, Fighter };
 struct Track {
     TrackId id;
@@ -37,6 +36,9 @@ struct Track {
     const char* name;
     // The bank, relative to a layer of the game folder.
     std::string path;
+    // In the pool Endless lobby music rolls from at the menus (MenuList), as
+    // the game's own menu music picks its tracks.
+    bool menuPool;
 };
 
 // The game's tracks, stages' first, in the order the music player lists them.
@@ -72,14 +74,5 @@ inline TrackId SourceTrack(TrackKind kind, int source) {
 // A stock stage's track, or none.
 inline TrackId StageTrack(int stage) { return SourceTrack(TrackKind::Stage, stage); }
 inline TrackId FighterTrack(int fighter) { return SourceTrack(TrackKind::Fighter, fighter); }
-
-// The themes the game's online lobby plays (Dimps::GameEvents::Network::LobbySoundPlayer):
-// the native stages 1 to 21, the lobby's own count and deliberately not
-// selection::VersusStageCount, which also counts the Training stage and the
-// stages the game added later, and every fighter's.
-const int LobbyStageCount = 21;
-inline bool InLobbyPool(const Track& track) {
-    return track.kind == TrackKind::Fighter || (track.source >= 1 && track.source <= LobbyStageCount);
-}
 
 } }

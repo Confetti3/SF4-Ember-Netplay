@@ -57,8 +57,6 @@ struct Lab {
     // The pad's Back: a tap resets, a hold saves (TrainingPad.hxx). Off leaves
     // Back to the game, for a plink on a button that also sends Back.
     bool padBack=true;
-    // Whether the game's music hook is on (ultra_music::Available); off greys Ultra music.
-    bool ultraMusicAvailable=true;
     // The save or reset sent last, told only once the game says it was done.
     std::uint64_t position=0,positionGeneration=0; bool positionSave=false;
 } lab;
@@ -67,15 +65,16 @@ ember::TrainingFeatures features=ember::TrainingFeatures::All();
 TrainingExtraPages* extraPages=nullptr;
 // A page of the game's own, offered now.
 bool ExtraPage(const std::string& screen) { return extraPages&&extraPages->Offers(screen); }
-// Whether the lab's home list and tabs offer a page: the game's lab has it.
-bool PageOffered(const std::string& id) {
+// Whether the lab's home list and tabs offer a page: the game's lab has it,
+// and the Music tab where the overlay handed it the music player (`music`).
+bool PageOffered(const std::string& id,bool music) {
     if(id=="history") return features.inputHistory;
     if(id=="tools") return features.position;
     if(id=="data") return features.data;
     if(id=="dummy") return features.dummySettings&&ExtraPage(id);
     if(id=="combo-check") return features.comboCheck&&ExtraPage(id);
     if(id=="remote") return features.remote&&ExtraPage(id);
-    if(IsMusicScreen(id)) return features.music;
+    if(IsMusicScreen(id)) return music;
     return true;
 }
 // One sequence for every tracked command, so the panel's and the position
@@ -266,7 +265,6 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
     else extra();
 }
 }
-void SetUltraMusicAvailable(bool available) { lab.ultraMusicAvailable=available; }
 void SetTrainingDirectory(std::wstring directory) { if(lab.directory.empty()) lab.directory=std::move(directory); }
 void ApplyTrainingPadEvent(const training::View& view,const TrainingSubmit& submit,input::TrainingControls& controls,const input::TrainingPadEvent& pad,bool called) {
     if(!view.available||pad.generation!=view.generation) return;
@@ -449,13 +447,14 @@ void EndLabWindow() {
     ImGui::SetWindowFontScale(1);
     ImGui::End();ImGui::PopStyleVar(5);ImGui::PopStyleColor(2);
 }
-void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
+void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,const TrainingRoomStatus& room,const std::optional<PanelMusic>& music) {
     if(!view.available)return;
     if(BeginLabWindow(std::string(loc::T("training.controls"))+"###TrainingControls")) DrawTrainingPanel(view,submit,room,music);
     EndLabWindow();
 }
-void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
+void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,const TrainingRoomStatus& room,const std::optional<PanelMusic>& music) {
  using namespace training;if(!v.available)return;
+ const auto offered=[&](const std::string& id){return PageOffered(id,music.has_value());};
  auto& nav=trainingMenu.navigation;
  static std::uint64_t generation=0,pending=0;
  static bool returnAfter=false;
@@ -465,7 +464,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  lastFrame=ImGui::GetFrameCount();
  if(generation!=v.generation){generation=v.generation;nav.Home();nav.Cancel();pending=0;error.clear();}
  if(showRecordings){showRecordings=false;nav.Home();nav.Push("recording");offerOverwrite=true;ListRecordings();}
- if(showMusic){showMusic=false;nav.Home();if(PageOffered(MusicScreen))nav.Push(MusicScreen);}
+ if(showMusic){showMusic=false;nav.Home();if(offered(MusicScreen))nav.Push(MusicScreen);}
  TakePositionResult(v);
  bool accepted=false;
  if(pending&&v.acks.Find(pending,accepted)){
@@ -492,9 +491,9 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
    Row("combo-check",loc::T("training.combo_check"),loc::T("training.combo_check.detail")),
    Row(MusicScreen,loc::T("music.title"),loc::T("music.settings.detail")),
    Row("return",loc::T("training.close_controls"),loc::T("training.close_controls.detail"))};
-  if(PageOffered("remote"))rows.insert(rows.end()-1,Row("remote",loc::T("training.remote"),loc::T("training.remote.detail")));
+  if(offered("remote"))rows.insert(rows.end()-1,Row("remote",loc::T("training.remote"),loc::T("training.remote.detail")));
   if(room.InRoom())rows.insert(rows.end()-1,Row("back-to-room",loc::T("training.back_to_room"),loc::Tf("training.back_to_room.detail",room.room)));
-  rows.erase(std::remove_if(rows.begin(),rows.end(),[](const MenuEntry& row){return !PageOffered(row.id);}),rows.end());
+  rows.erase(std::remove_if(rows.begin(),rows.end(),[&](const MenuEntry& row){return !offered(row.id);}),rows.end());
  }else if(screen!="reply"&&ExtraPage(screen)){
   extraPages->Rows(v,screen,ready,rows);
  }else if(screen=="recording"){
@@ -531,8 +530,8 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   rows=ToolRows(v,screen);
    // The typed reply slots are laid out as the recording slots are.
    if(screen=="reply")for(auto& row:rows){row.wide=row.id.compare(0,11,"reply-slot-")!=0;row.height=compactSlots?30.f:0.f;}
-  }else if(IsMusicScreen(screen)){
-   rows=MusicRowsOf(music.view,screen);
+  }else if(IsMusicScreen(screen)&&music){
+   rows=MusicRowsOf(music->view,screen);
  }else if(screen=="frame-data"){
   LoadPractice();
   const auto onOff=[](bool on){return std::string(loc::T(on?"common.on":"common.off"));};
@@ -551,7 +550,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   for(const auto& part:HudParts)rows.push_back(Value(part.key,loc::T(part.label),loc::T(lab.meter.*part.shown?"common.on":"common.off"),loc::T("training.meter.hud_part.detail")));
   if(features.inputHistory)rows.push_back(Value("hud-inputs",loc::T("training.meter.hud_inputs"),loc::T(InputDisplayChoices[static_cast<int>(lab.meter.inputs)].label),loc::T("training.meter.hud_part.detail")));
   rows.push_back(Row("hitboxes",loc::T("training.hitboxes"),loc::T("training.hitboxes.detail")));
-  if(PageOffered("data"))rows.push_back(Row("data",loc::T("training.data"),loc::T("training.data.detail")));
+  if(offered("data"))rows.push_back(Row("data",loc::T("training.data"),loc::T("training.data.detail")));
  }else if(screen=="data"){
   LoadPractice();
   rows.push_back(Value("data-shown",loc::T("training.data"),loc::T(lab.meter.data?"common.on":"common.off"),loc::T("training.data.detail")));
@@ -559,7 +558,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   rows.push_back(Value("data-opacity",loc::T("training.data.opacity"),std::to_string(lab.meter.dataOpacity)+"%",loc::T("training.data.opacity.detail")));
   for(const auto& part:DataParts)rows.push_back(Value(part.key,loc::T(part.label),loc::T(lab.meter.*part.shown?"common.on":"common.off"),loc::T("training.data.part.detail")));
   rows.push_back(Value("oil-full",loc::T("training.data.oil_full"),loc::T(lab.meter.oilFull?"common.on":"common.off"),loc::T("training.data.oil_full.detail")));
-  rows.push_back(Value("ultra-music",loc::T("training.data.ultra_music"),loc::T(lab.meter.ultraMusic?"common.on":"common.off"),loc::T("training.data.ultra_music.detail"),lab.ultraMusicAvailable));
+  if(features.ultraMusic)rows.push_back(Value("ultra-music",loc::T("training.data.ultra_music"),loc::T(lab.meter.ultraMusic?"common.on":"common.off"),loc::T("training.data.ultra_music.detail"),v.ultraMusicWorks));
  }else if(screen=="hitboxes"){
   LoadPractice();
   rows.push_back(Value("hitboxes-shown",loc::T("training.hitboxes"),loc::T(lab.meter.hitboxes?"common.on":"common.off"),loc::T("training.hitboxes.detail")));
@@ -611,7 +610,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  trainingMenu.tabs={{"recording",loc::T("training.dummy_recording")},{"history",loc::T("training.input_history")},{"frame-data",loc::T("training.frame_data")},
   {"hud",loc::T("training.hud")},{"dummy",loc::T("training.dummy")},{"reply",loc::T("training.reply")},{"tools",loc::T("training.position")},
    {"combo-check",loc::T("training.combo_check")},{MusicScreen,loc::T("music.title")}};
-  trainingMenu.tabs.erase(std::remove_if(trainingMenu.tabs.begin(),trainingMenu.tabs.end(),[](const auto& tab){return !PageOffered(tab.first);}),trainingMenu.tabs.end());
+  trainingMenu.tabs.erase(std::remove_if(trainingMenu.tabs.begin(),trainingMenu.tabs.end(),[&](const auto& tab){return !offered(tab.first);}),trainingMenu.tabs.end());
  for(int i=0;i<static_cast<int>(trainingMenu.tabs.size());++i)if(trainingMenu.tabs[i].first==screen)trainingMenu.tab=i;
  if(trainingMenu.tab<0&&screen!="home")trainingMenu.tabs.clear();
  trainingMenu.listCard=extraPages?extraPages->ListCard(screen):GameMenu::ListCard{};
@@ -627,7 +626,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  // one replaces another, whatever is open on it (a reader).
  if(a.kind==MenuAction::Shortcut&&!a.id.empty()){if(a.id=="recording")ListRecordings();nav.Replace(a.id);return;}
  if(a.kind==MenuAction::Activate&&screen=="home"){if(a.id=="recording")ListRecordings();nav.Push(a.id);return;}
- if(IsMusicScreen(screen)){MusicAct(music.view,music.send,a,nav);return;}
+ if(IsMusicScreen(screen)&&music){MusicAct(music->view,music->send,a,nav);return;}
  if(screen=="recording"&&HandleRecordingLibrary(a,v,submit))return;
  if(screen=="tools"||screen=="reply"){HandleTools(a,v,submit,screen,error);return;}
  // A page of the game's own; a command it asks for is sent and followed as the lab's own are.
@@ -653,7 +652,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  if(screen=="hitboxes"&&a.kind==MenuAction::Adjust&&a.id=="hitboxes-shown"){lab.meter.hitboxes=a.delta>0;SavePractice();return;}
  if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-shown"){lab.meter.data=a.delta>0;SavePractice();return;}
  if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="oil-full"){lab.meter.oilFull=a.delta>0;SavePractice();return;}
- if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="ultra-music"&&lab.ultraMusicAvailable){lab.meter.ultraMusic=a.delta>0;SavePractice();return;}
+ if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="ultra-music"&&features.ultraMusic&&v.ultraMusicWorks){lab.meter.ultraMusic=a.delta>0;SavePractice();return;}
  if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-fighters"){Step(lab.meter.dataFighters,{0,1,2},a.delta);SavePractice();return;}
  if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-opacity"){Step(lab.meter.dataOpacity,{std::begin(DataOpacities),std::end(DataOpacities)},a.delta);SavePractice();return;}
  const auto turn=[&](const auto& parts){for(const auto& part:parts)if(a.id==part.key){lab.meter.*part.shown=a.delta>0;SavePractice();return true;}return false;};

@@ -103,7 +103,7 @@ std::vector<MenuEntry> Offered(std::vector<MenuEntry> rows, const ShellView& v) 
         {"controllers", f.padLayer}, {"capture", f.padLayer}, {"controls", f.padLayer}, {"game-buttons", f.padLayer}, {"game-reads-pads", f.padLayer},
         {"keyboard", f.keyboard},
         {"ready-sound", f.challengerCall}, {"ready-volume", f.challengerCall}, {"ready-test", f.challengerCall},
-        {"music-settings", f.music}, {"arrange-pictures", f.characterPictures}, {"shortcut-hint", f.shortcutHint},
+        {"music-settings", v.offersMusic}, {"arrange-pictures", f.characterPictures}, {"shortcut-hint", f.shortcutHint},
         {"match-frame-meter", v.offersFrameMeter}, {"share-steam", v.offersSteamProfile},
         // The name offset follows a game's own HUD position option; a game
         // without one (ember::BattleHud::nameOffset) leaves it nothing to follow.
@@ -318,16 +318,11 @@ public:
         return Value("tv", loc::T("settings.tv_mode"), s.preferences_.tvMode ? loc::T("common.on") : loc::T("common.off"), loc::T("settings.tv_mode_detail"), v.canEditPreferences);
     }
     // TV mode, and Background artwork: the game's own pictures behind the
-    // menu. A game that keeps that choice itself (ShellView::offersMenuArtwork)
-    // shows its own; otherwise it is a saved preference (PlayerPreferences::menuArtwork).
+    // menu, a saved preference (PlayerPreferences::menuArtwork) every game's
+    // backdrop reads.
     static Entries Look(Shell& s, const ShellView& v) {
-        Entries rows = {Tv(s, v)};
-        if (v.offersMenuArtwork)
-            rows.push_back(Value("menu-artwork", loc::T("settings.menu_artwork"), loc::T(v.menuArtworkShown ? "common.on" : "common.off"),
-                loc::T("settings.menu_artwork_detail")));
-        else
-            rows.push_back(OnOffValue(s.preferences_, "menu-artwork", loc::T("settings.menu_artwork"), loc::T("settings.menu_artwork_detail"),
-                v.canEditPreferences));
+        Entries rows = {Tv(s, v), OnOffValue(s.preferences_, "menu-artwork", loc::T("settings.menu_artwork"), loc::T("settings.menu_artwork_detail"),
+            v.canEditPreferences)};
         // A game's own Screen mode for its next start (ShellView::offersScreenMode).
         if (v.offersScreenMode) {
             const char* const names[kScreenModes] = {"settings.screen_mode_game", "settings.screen_mode_window", "player.borderless"};

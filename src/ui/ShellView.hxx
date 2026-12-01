@@ -228,11 +228,9 @@ struct ShellView {
     // Training select offers its Hitboxes row, which shows hitboxesShown, the
     // game's saved choice.
     bool offersHitboxes = false, hitboxesShown = false;
-    // The game draws its own artwork behind the menu (ui::SetMenuBackdropDrawer):
-    // Settings > Interface > Look offers its Background artwork row, which shows
-    // menuArtworkShown, the game's saved choice. The game fills both (FillView);
-    // SF4 Ember leaves the row out.
-    bool offersMenuArtwork = false, menuArtworkShown = false;
+    // The game has Ember's music player (Capabilities::music): Settings'
+    // Music settings row and Home's music shortcut (Y) open its settings.
+    bool offersMusic = false;
     // The game keeps a screen mode of its own that Ember can choose for the
     // next start: Settings > Interface > Look offers its Screen mode row,
     // which shows screenMode, the game's saved choice (kScreenModes). The

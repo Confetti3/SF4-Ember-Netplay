@@ -688,24 +688,17 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     const bool fight = layers.matchActive && focused && passive;
     const bool visible = focused && shown;
     pointerCapture = focused && !visible && hud.pointer;
-    // A Training table keeps its pointer for the F6 chip until a pad press.
+    // A Training table's match: it keeps its pointer for the F6 chip until a pad press.
     const bool table = frame->localFighter && snapshot.practiceMatch;
-    // A game this PC only watches has no pointer to keep out of the picture:
-    // the cursor stays shown and free, so it can leave for another monitor, and
-    // no pad press hides it either.
-    const bool watched = fight && snapshot.menuContext == sf4e::input::MenuContext::WatchedMatch;
-    // A fought game hides it when it starts (HiddenPointer) and a pad press hides it anywhere
-    // else Ember draws (PadPointer), shown again by the mouse moving.
-    static sf4e::ui::HiddenPointer fightPointer;
-    static sf4e::ui::PadPointer padPointer;
-    const ImVec2 mouse = ImGui::GetIO().MousePos;
-    const auto at = ImGui::IsMousePosValid(&mouse) ? std::optional<sf4e::ui::HiddenPointer::Point>({mouse.x, mouse.y}) : std::nullopt;
-    const bool fightHides = fightPointer.Hidden(fight && !table && !watched, at);
-    const bool padHides = padPointer.Hidden(focused && !watched && snapshot.padHeld, at);
-    const bool hideCursor = focused && (padHides || fightHides);
-    if (watched) sf4e::ui::ShowFreeCursor();
-    else sf4e::ui::SetOverlayCursorOwnership(visible || pointerCapture || hideCursor);
-    if (hideCursor) ImGui::SetMouseCursor(ImGuiMouseCursor_None);
+    // The pointer over the game (ui::OverlayPointer).
+    static sf4e::ui::OverlayPointer pointer;
+    sf4e::ui::PointerFrame pointerFrame;
+    using PointerGame = sf4e::ui::PointerFrame::Game;
+    pointerFrame.game = !layers.matchActive ? PointerGame::None :
+        snapshot.menuContext == sf4e::input::MenuContext::WatchedMatch ? PointerGame::Watched : table ? PointerGame::Table : PointerGame::Fought;
+    pointerFrame.focused = focused; pointerFrame.passive = passive; pointerFrame.padHeld = snapshot.padHeld;
+    pointerFrame.taken = visible || pointerCapture;
+    sf4e::ui::KeepOverlayPointer(pointer, pointerFrame);
     // This frame publishes the menu's part of the capture; the training controls' part is their own (CapturesInput).
     capture = focused && menuShown();
     s_menuPads.Publish(menuShown(), openRequest, panel.MusicSettings());

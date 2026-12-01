@@ -217,14 +217,10 @@ void fSystem::UpdateInputs() {
     // A fight this PC fights in: the chat chord (Back and a direction) sends a
     // quick line, and while Back is held the chord's buttons are its own.
     const bool fighting=sf4e::Game::Battle::System::ggpo&&sf4e::Game::Battle::System::LocalFighter();
-    static sf4e::input::QuickChatChord chatChord;
     const bool quickLive=fighting&&snapshot.preferences.fightChat.QuickLinesOn();
-    auto& fightChat=sf4e::overlay::FightChat();
-    fightChat.SetQuickLinesLive(quickLive);
     // Whether Ember holds the game's input, read once for the chord and the gate: a message box opening meanwhile is the next update's.
     const bool captured=sf4e::Overlay::CapturesMenuInput();
-    const auto chat=chatChord.Update(quickLive&&!captured,physical);
-    for(int slot=0;slot<sf4e::quickchat::Slots;++slot)if(chat.slots&(1u<<slot))fightChat.PostQuickLine(slot);
+    const auto chat=sf4e::overlay::FightChat().SamplePad(quickLive,captured,physical);
     const unsigned held=sf4e::input::NativeMenuHeld(this);
     static sf4e::input::MenuInputCapture capture;
     // Native Start is untouched while Ember is closed; an open overlay,

@@ -16,7 +16,8 @@
 // Play offline sends the game nowhere further.
 void TrainingSettingsAndHome() {
  using namespace sf4e;
- Harness h;h.Frame();
+ // A game with Ember's music player (Capabilities::music), as SF4 is.
+ Harness h;h.view.offersMusic=true;h.Frame();
  std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
  h.Choose("settings");
  Check(h.shell.Navigation().Screen()=="tab-player","Settings did not open on its Player tab");

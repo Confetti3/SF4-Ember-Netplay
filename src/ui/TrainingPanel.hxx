@@ -78,8 +78,10 @@ struct TrainingRemote { std::function<bool()> start; std::function<void()> stop;
 void SetTrainingRemote(TrainingRemote remote);
 // room: where the member waits in their room's Training; the panel then has a
 // row that goes back to it (TrainingBackToRoomPress).
-// music: the music player this frame, for the Music tab.
-void DrawTrainingPanel(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {}, const PanelMusic& music = {});
+// music: the music player this frame, for a game that has one
+// (game::Capabilities::music): the lab offers its Music tab only then.
+void DrawTrainingPanel(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {},
+    const std::optional<PanelMusic>& music = std::nullopt);
 // The lab's window, F6's and Music settings': centred, 820 by 600 at most and
 // never over 80% of the screen, the theme's panel with its accent as the
 // border, its type shrunk to fit; it holds the keyboard and the mouse. Draw
@@ -87,7 +89,8 @@ void DrawTrainingPanel(const training::View& view, const TrainingSubmit& submit,
 bool BeginLabWindow(const std::string& title);
 void EndLabWindow();
 // Shared by the live overlay and render tests; owns fixed geometry and input focus.
-void DrawTrainingFlyout(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {}, const PanelMusic& music = {});
+void DrawTrainingFlyout(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {},
+    const std::optional<PanelMusic>& music = std::nullopt);
 // F7 on a recorded slot: opens the controls under token on their recordings,
 // asking before the slot is overwritten. Refused (the focus period ended),
 // it changes nothing and leaves no request for a later opening.
@@ -111,8 +114,6 @@ void TrainingBackToRoomPress(const training::View& view,const TrainingSubmit& su
 // the saved recordings. Until this is set they live in memory only, which is
 // what the render tests want.
 void SetTrainingDirectory(std::wstring directory);
-// Whether the game's music hook is on; off greys the Data page's Ultra music row.
-void SetUltraMusicAvailable(bool available);
 // Music settings asked for in Training (CameraPanel.hxx: ShowMusicSettings):
 // the controls open on the Music tab (MusicPanel.hxx's pages). The overlay
 // opens them when TakeTrainingMusicOpen says so, under its focus period.

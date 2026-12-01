@@ -47,7 +47,7 @@ void RoomFaces() {
  {const auto seats=Fighters(Drawn(h));
   const auto has=[&](int fighter){return std::find(seats.begin(),seats.end(),fighter)!=seats.end();};
   Check(picks?(!has(8)&&!has(9)&&has(-1)):(has(8)&&has(9)),picks?"With picks only, an unpicked seat drew a main":"An unpicked seat did not show the main");}
- Check(SeatCaption(SeatLookOf(h.view,h.view.room.members[1]))==loc::T("room.fighter_not_shared"),"An unpicked seat was not captioned as not shared");
+ Check(SeatCaption(FaceOf(h.view,h.view.room.members[1],FacePlace::Seat))==loc::T("room.fighter_not_shared"),"An unpicked seat was not captioned as not shared");
  // Both pick: this PC's own pick before Ready shares it, the peer's as the room has it.
  h.view.selectedPick.fighter=0;h.view.selectedPick.costume=1;h.view.selectedPick.color=3;
  h.view.room.members[1].fighter=2;h.view.room.members[1].costume=2;h.view.room.members[1].color=4;

@@ -136,6 +136,7 @@ Capabilities Everything() {
     caps.steamProfile = true;
     caps.customContent = true;
     caps.frameMeter = true;
+    caps.music = true;
     caps.settingsFeatures = ember::SettingsFeatures::All();
     caps.trainingFeatures = ember::TrainingFeatures::All();
     return caps;

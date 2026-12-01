@@ -49,12 +49,15 @@ float RoomBoardFrame::HideButton(ImDrawList* d,const MenuEntry& e,ImVec2 corner)
  return w;
 }
 
-SeatLook SeatLookOf(const ShellView& v,const room::Member& m) {
- const bool own=m.id==v.room.localMember;
+SeatLook FaceOf(const ShellView& v,const room::Member& m,FacePlace place) {
+ const bool own=m.id==v.room.localMember,picks=ember::Product().branding.roomFacesArePicks;
+ const int main=own?v.preferences.mainFighter:m.mainFighter;
+ SeatLook look;
+ if(place==FacePlace::Row&&!picks){look.fighter=main;return look;}
  const int picked=own?v.selectedPick.fighter:m.fighter;
- SeatLook look;look.picked=picked>=0;
- // Unpicked, the main stands for them, or nobody (Branding::roomFacesArePicks).
- look.fighter=look.picked?picked:ember::Product().branding.roomFacesArePicks?-1:own?v.preferences.mainFighter:m.mainFighter;
+ look.picked=picked>=0;
+ // Unpicked, the main stands for them, or nobody where faces are picks.
+ look.fighter=look.picked?picked:picks?-1:main;
  look.random=own&&v.selectedRandom;
  if(!look.picked)return look;
  if(own){look.costume=v.selectedPick.costume;look.color=v.selectedPick.color;look.ultra=v.selectedPick.ultra;}

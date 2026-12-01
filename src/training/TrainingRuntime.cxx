@@ -28,6 +28,7 @@
 #include "../sf4e/sf4e__InputLag.hxx"
 #include "../sf4e/sf4e__Overlay.hxx"
 #include "../sf4e/sf4e__Pad.hxx"
+#include "../sf4e/sf4e__UltraMusic.hxx"
 #include <mutex>
 #include <random>
 #include <spdlog/spdlog.h>
@@ -900,6 +901,7 @@ void AfterUpdate(Native* system) {
         published = view; published.meter = meter.View(); published.boxes = std::move(boxes); published.data = std::move(data);
         published.watching = watching; published.replayInputs = replayInputs;
         if (published.available) published.dummy = ReadDummyState(published.dummy);
+        published.ultraMusicWorks = ultra_music::Available();
         published.exportId = exportId; published.exportedSlot = exportedSlot; published.exported = exported;
         published.leavingIn = leaving.Left(); published.leavingCall = leaving.Call();
         published.acks=acks;

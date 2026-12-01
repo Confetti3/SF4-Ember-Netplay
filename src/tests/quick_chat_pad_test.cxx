@@ -101,6 +101,19 @@ int main() {
         Check(!box.Open(), "A box a frame no longer offered stayed open");
     }
     {
+        // The pad's update as every game makes it (FightChatInput::SamplePad): live, the chord posts its line and the
+        // F keys follow; under Ember's capture it sends nothing and withholds nothing; not live, neither does.
+        constexpr unsigned long long F3 = 0x72;
+        FightChatInput chat;
+        Check(chat.SamplePad(true, false, Back).native == NativeChord && !chat.TakeQuickLines(), "Back alone did not hold the chord, or sent");
+        Check(chat.SamplePad(true, false, Back | Left).native == NativeChord && chat.TakeQuickLines() == (1u << 3), "Back and Left did not post slot 3");
+        Check(chat.TakeKey(WindowKeyDown, F3, 1, true) && chat.TakeQuickLines() == (1u << 2), "F3 did not follow the pad's live quick lines");
+        const auto captured = chat.SamplePad(true, true, Back | Up);
+        Check(captured.native == 0 && captured.slots == 0 && !chat.TakeQuickLines(), "The chord acted while Ember held the game's input");
+        const auto off = chat.SamplePad(false, false, 0);
+        Check(off.native == 0 && !chat.TakeKey(WindowKeyDown, F3, 1, true) && !chat.TakeQuickLines(), "F3 was taken with quick lines off");
+    }
+    {
         // The window's keys as fight chat takes them (FightChatInput::TakeKey): only while nothing of Ember's
         // holds the keys, F1 to F4 where quick lines are live, and Enter where the message box is offered.
         constexpr unsigned long long F2 = 0x71;

@@ -44,7 +44,7 @@ void DrawMemberRow(const MemberCardView& card,ImVec2 min,ImVec2 max) {
 }
 OtherCardView MemberOtherCard(const ShellView& view,const room::Member& member,FighterArt art) {
  const auto points=PointsOf(view,member);
- const auto look=SeatLookOf(view,member);
+ const auto look=FaceOf(view,member,FacePlace::Seat);
  const auto& c=v2::Colors();
  OtherCardView card;
  if(const auto* looked=CardOf(view,member)){

@@ -43,7 +43,7 @@ inline std::vector<TrackId> MissingFiles(const std::vector<TrackId>& mix, const 
 inline std::vector<TrackId> MenuList(const Choices& choices, const Installed& installed) {
     std::vector<TrackId> list;
     if (choices.menu == MenuMusic::Mix) { for (const auto& track : choices.mix) if (Has(installed, track)) list.push_back(track); }
-    else if (choices.menu == MenuMusic::Endless) { for (const auto& track : installed) if (Find(track) && InLobbyPool(*Find(track))) list.push_back(track); }
+    else if (choices.menu == MenuMusic::Endless) { for (const auto& track : installed) if (Find(track) && Find(track)->menuPool) list.push_back(track); }
     return list;
 }
 inline std::vector<TrackId> MatchList(const Choices& choices, const Installed& installed) {

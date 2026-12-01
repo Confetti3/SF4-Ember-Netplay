@@ -201,7 +201,7 @@ void SaveWhileHidden() {
   "The save went out again once Ember showed");
 }
 
-// A game without a feature (ShellView::settingsFeatures, offersSteamProfile;
+// A game without a feature (ShellView::settingsFeatures, offersSteamProfile, offersMusic;
 // SFV's adapter has none of them) is offered none of its rows: not on the
 // Player page or its panel, Profile, Room layout or a member's actions, and
 // Sounds and Help, left with no row, have no head on their tab. The pad walks
@@ -215,7 +215,7 @@ void RowsFollowTheGame() {
  const std::vector<const char*> screens = {"player", "tab-player/controls", "tab-player/profile", "tab-interface", "tab-interface/room-layout", "tab-access"};
  const auto offer = [](Harness& h, bool every) {
   h.view.settingsFeatures = every ? ember::SettingsFeatures::All() : ember::SettingsFeatures{};
-  h.view.offersSteamProfile = every; h.Frame();
+  h.view.offersSteamProfile = h.view.offersMusic = every; h.Frame();
  };
  {
   Harness h; h.Frame();
@@ -271,42 +271,8 @@ void RowsFollowTheGame() {
  offer(h, true);
  Check(controllersChoice(), "With a pad layer, a room's More did not offer the controllers");
 }
-// Look's Background artwork row is the game's where the game keeps that
-// choice itself (ShellView::offersMenuArtwork), else the saved preference
-// (MenuArtworkPreferenceRow): either way it follows TV mode. The game's shows
-// the game's choice, and Left and Right ask the game (no runtime command, no
-// saved preference); a press that changes nothing sends nothing, and the row
-// shows what the game says, not the press.
-void GameMenuArtworkRow() {
- using namespace sf4e;
- Harness h; h.Frame();
- Check(!ShellView{}.offersMenuArtwork && !h.view.offersMenuArtwork, "The game's Background artwork was offered by default");
- Drawn drawn;
- h.Screen("tab-interface/look");
- Check(drawn.rows.size() == 2 && drawn.rows[0].id == "tv" && drawn.rows[1].id == "menu-artwork" && drawn.Value("menu-artwork") == loc::T("common.on"),
-  "A game that keeps no choice of its own did not show the saved Background artwork");
- h.view.offersMenuArtwork = true; h.Frame();
- const auto* row = drawn.Row("menu-artwork");
- Check(drawn.rows.size() == 2 && drawn.rows[1].id == "menu-artwork" && row && row->label == loc::T("settings.menu_artwork") &&
-  row->value == loc::T("common.off") && row->detail == loc::T("settings.menu_artwork_detail"), "Look's Background artwork row is missing or out of place");
- h.view.menuArtworkShown = true; h.Frame();
- Check(drawn.Value("menu-artwork") == loc::T("common.on"), "The Background artwork row did not show the game's choice");
- const auto before = h.actions.size();
- h.FocusOn("menu-artwork");
- h.Press(MenuInput::Right);
- Check(h.actions.size() == before, "Right on Background artwork already shown asked again");
- h.Press(MenuInput::Left);
- Check(h.actions.size() == before + 1 && test::Is<ui::ShowMenuArtwork>(h.actions.back(), [](const ui::ShowMenuArtwork& a) { return !a.shown; }), "Left on Background artwork did not ask the game to hide it");
- h.Frame();
- Check(drawn.Value("menu-artwork") == loc::T("common.on"), "The Background artwork row changed before the game kept the choice");
- h.view.menuArtworkShown = false; h.Frame();
- h.Press(MenuInput::Right);
- Check(h.actions.size() == before + 2 && test::Is<ui::ShowMenuArtwork>(h.actions.back(), [](const ui::ShowMenuArtwork& a) { return a.shown; }), "Right on Background artwork did not ask the game to show it");
- h.view.offersMenuArtwork = false; h.Frame();
- Check(drawn.Value("menu-artwork") == loc::T("common.on"), "The Background artwork row kept the game's choice once the game no longer keeps one");
-}
 // Look's Screen mode row is the game's (ShellView::offersScreenMode), after
-// Background artwork, the game's or the saved one: SF4's Look has none. The row
+// Background artwork: SF4's Look has none. The row
 // shows the game's saved choice (Game's setting, Window, Borderless); Left and
 // Right step through the three and stop at the ends, ask the game with the
 // new number (no runtime command, no saved preference), and a press that
@@ -322,8 +288,6 @@ void ScreenModeRow() {
  const auto* row = drawn.Row("screen-mode");
  Check(drawn.rows.size() == 3 && drawn.rows[1].id == "menu-artwork" && drawn.rows[2].id == "screen-mode" && row && row->label == loc::T("settings.screen_mode") &&
   row->value == loc::T("settings.screen_mode_game") && row->detail == loc::T("settings.screen_mode_detail"), "Look's Screen mode row is missing or out of place");
- h.view.offersMenuArtwork = true; h.Frame();
- Check(drawn.rows.size() == 3 && drawn.rows[1].id == "menu-artwork" && drawn.rows[2].id == "screen-mode", "Screen mode did not follow Background artwork");
  h.view.screenMode = 1; h.Frame();
  Check(drawn.Value("screen-mode") == loc::T("settings.screen_mode_window"), "The Screen mode row did not show Window");
  h.view.screenMode = 2; h.Frame();
@@ -375,8 +339,8 @@ void InterfaceSizeBelowOne() {
  Check(!h.shell.Navigation().Choosing() && drawn.Value("scale") == "1.00x", "1.00x picked from the value panel at 0.75x is not the size shown");
 }
 // Look's Background artwork row is a saved on/off preference after TV mode,
-// on by default, where the game keeps no choice of its own (SF4's): Left
-// saves it off, Right on again, and the row shows the saved choice.
+// on by default, the one every game's backdrop reads: Left saves it off,
+// Right on again, and the row shows the saved choice.
 void MenuArtworkPreferenceRow() {
  using namespace sf4e;
  Harness h; h.Frame();
@@ -609,7 +573,6 @@ void SettingsJourneys() {
  PanelFromRailFocusesHead();
  SaveWhileHidden();
  RowsFollowTheGame();
- GameMenuArtworkRow();
  ScreenModeRow();
  InterfaceSizeBelowOne();
  MenuArtworkPreferenceRow();

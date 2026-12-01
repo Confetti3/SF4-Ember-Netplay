@@ -159,7 +159,7 @@ SeatNote BesideName(const ShellView& v,const room::Table& t,const room::Member& 
 // under the fighter (SeatNotes). The lines stand beside the picture, so a
 // player reads as one with their fighter: from its end on the first seat and
 // a stacked one, up to its start on a versus card's second seat. The picture is the fighter they picked,
-// else their main (SeatLookOf), on a cabinet's screen as an Arcade room shows
+// else their main (FaceOf), on a cabinet's screen as an Arcade room shows
 // its players (DrawSeatScreen), the screen filling the tile.
 void DrawSeat(const RoomBoardFrame& f,ImDrawList* d,const v2::Box& box,const v2::Box& tile,const room::Table& t,const room::Member& m,int side,bool versus,
               const TableCardType& type,bool marked,std::string& elided) {
@@ -173,7 +173,7 @@ void DrawSeat(const RoomBoardFrame& f,ImDrawList* d,const v2::Box& box,const v2:
  // As v2::Tag lays its one line out: the name's size or a chip's, whichever is taller.
  const float chipLine=v2::ChipFont()+8*s,tagLine=(std::max)(type.largeName?22*s:ImGui::GetFontSize(),chipLine);
  const float lineSize=type.fighter*s,lineGap=(type.largeName?6:type.notes?4:2)*s,noteSize=13*s,noteGap=4*s;
- const auto look=SeatLookOf(v,m);
+ const auto look=FaceOf(v,m,FacePlace::Seat);
  // The notes that fit beside the picture, and all the lines together centred on it.
  const auto notes=SeatNotes(v,t,m);
  std::size_t shown=(std::min)(notes.size(),static_cast<std::size_t>(type.notes));

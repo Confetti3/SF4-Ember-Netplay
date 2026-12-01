@@ -472,11 +472,11 @@ static void RoomBoardJourneys() {
  h.Frame();SetPortraitProbe({});
  Check(std::any_of(seats.begin(),seats.end(),[](const FighterPicture& p){return p.fighter==0&&p.art==FighterArt::Character&&p.costume==1&&p.color==3;}),
   "Your own seat did not show your pick's costume and colour before Ready");
- const auto ownLook=SeatLookOf(h.view,h.view.room.members[0]);
+ const auto ownLook=FaceOf(h.view,h.view.room.members[0],FacePlace::Seat);
  Check(SeatCaption(ownLook)==loc::Tf("room.seat_look",selection::FindFighter(0)->name,ShortCostumeLabel(h.view.selectedPick),UltraLabel(1)),
   "Your own seat's line did not name your pick's costume and Ultra");
  h.view.selectedRandom=true;
- Check(SeatCaption(SeatLookOf(h.view,h.view.room.members[0])).rfind(loc::Tf("selection.random_fighter",selection::FindFighter(0)->name),0)==0,
+ Check(SeatCaption(FaceOf(h.view,h.view.room.members[0],FacePlace::Seat)).rfind(loc::Tf("selection.random_fighter",selection::FindFighter(0)->name),0)==0,
   "Your own Random seat did not name the fighter it rolled");
  h.view.selectedRandom=false;h.view.selectedPick=selection::Pick{};
  h.view.room.tables[0].p1=h.view.room.tables[0].p2=0;

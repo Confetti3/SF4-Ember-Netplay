@@ -18,14 +18,19 @@
 
 namespace sf4e { namespace ui {
 
-// A seat's fighter as the board shows it (a table card's seat, a cabinet's
-// screen): the member's pick, else their main (`picked` false), or no fighter
-// (-1) where the product's room shows picks only (Branding::roomFacesArePicks),
-// with the costume, colour and Ultra they shared (-1 where not). This PC's own member
-// shows this PC's own pick, so it is right as it changes.
+// A member's fighter as the room shows it, with the costume, colour and Ultra
+// they shared (-1 where not). This PC's own member shows this PC's own pick,
+// so it is right as it changes.
 // random: the local player's own Random pick, named "Random · Ryu" at their seat.
 struct SeatLook { int fighter=-1, costume=-1, color=-1, ultra=-1; bool picked=false, random=false; };
-SeatLook SeatLookOf(const ShellView& v,const room::Member& m);
+// Where it shows: a seat on the board (a table card's seat, a cabinet's
+// screen, their card's fighter), or their row in the member list.
+enum class FacePlace { Seat, Row };
+// The one rule of a member's face (Branding::roomFacesArePicks). Where the
+// product's room faces are picks, both places show the pick, and no fighter
+// (-1) until one is shared. Otherwise a seat shows the pick, else the main
+// (`picked` false), and a row always the main: who they are.
+SeatLook FaceOf(const ShellView& v,const room::Member& m,FacePlace place);
 // Settings › Room layout › Pictures.
 FighterArt RoomFighterArt(const netplay::PlayerPreferences& preferences);
 FighterPicture SeatPicture(const SeatLook& look,FighterArt art);

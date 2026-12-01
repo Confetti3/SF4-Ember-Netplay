@@ -107,6 +107,12 @@ struct Capabilities {
     // page holds the same switch and its parts (TrainingPanel), and its
     // Training select stays as it was.
     bool hitboxes = false;
+    // Ember's music player over the game's own music (docs/design/MUSIC_PLAYER.md):
+    // Settings' Music settings row and Home's music shortcut (ShellView::offersMusic),
+    // and the Training lab's Music page, which the overlay hands the player
+    // (ui::DrawTrainingFlyout). The player itself is Adapter::music, and the
+    // tracks music::Tracks(); a game without it hands NoMusic and no tracks.
+    bool music = false;
     // The game features whose Settings rows only some games have
     // (SettingsFeatures.hxx): a game without one is not offered its rows.
     SettingsFeatures settingsFeatures;

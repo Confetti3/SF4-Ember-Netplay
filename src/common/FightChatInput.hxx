@@ -13,6 +13,19 @@ public:
     // game thread, as it decides the chord; the window's keys follow that
     // decision (TakeKey), and the shell applies only the room's rules.
     void SetQuickLinesLive(bool live) { live_ = live; }
+    // One update of the gameplay pad, on the game thread, as every game's pad
+    // read makes it: whether quick lines are live (`live`, which the window's
+    // keys then follow), the chord on the pad's `physical` buttons
+    // (PadKind.hxx) unless Ember holds the game's input (`captured`, read
+    // once for the update, so a message box opening meanwhile is the next
+    // update's), and the lines it chose posted. Returns the chord's sample,
+    // whose `native` the game withholds from the fight in its own way.
+    QuickChatSample SamplePad(bool live, bool captured, std::uint32_t physical) {
+        SetQuickLinesLive(live);
+        const QuickChatSample sample = chord_.Update(live && !captured, physical);
+        for (int slot = 0; slot < quickchat::Slots; ++slot) if (sample.slots & (1u << slot)) PostQuickLine(slot);
+        return sample;
+    }
     // The quick lines a fighter asked for, as one bit per slot (QuickChat.hxx;
     // bit n is slot n), from the pad's chord on the game thread and F1 to F4
     // on the window's thread, for the overlay's frame to send. A line is for
@@ -42,5 +55,7 @@ private:
     std::atomic<unsigned> pending_{0};
     std::atomic<bool> live_{false};
     FightCompose box_;
+    // The pad's chord, the game thread's alone (SamplePad).
+    QuickChatChord chord_;
 };
 } }

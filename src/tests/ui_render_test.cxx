@@ -769,7 +769,7 @@ int main(int argc, char** argv) {
             const selection::InstalledContent* selectorContent=nullptr;
             auto availability=[](int id){selection::Availability a;a.ready=true;a.personalActions=0x3ff;
                 for(int c=0;c<selection::CostumeCount(id);++c){a.costumes|=1u<<c;a.colors[c]=(1u<<selection::ColorCount(id,c))-1;}return a;};
-            training::View training;training.available=training.ready=training.checkpoint=true;training.generation=static_cast<unsigned>(size.w+size.dpi*100);
+            training::View training;training.available=training.ready=training.checkpoint=training.ultraMusicWorks=true;training.generation=static_cast<unsigned>(size.w+size.dpi*100);
             training.lengths[0]=120;training.lengths[2]=45;training.on[0]=true;training.playable=training.replyable=1u; // Slot 1 on, slot 3 off.
             training::FrameMeter meter;std::array<training::FighterSample,2> fighters;
             for(int f=0;f<120;++f){

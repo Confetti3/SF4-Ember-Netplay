@@ -1,4 +1,5 @@
 #include "Win32Input.hxx"
+#include "OverlayPresentation.hxx"
 #include <imgui.h>
 #include <imgui_impl_win32.h>
 IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
@@ -8,6 +9,14 @@ namespace sf4e { namespace ui {
 // the message thread, which may not be the drawing thread.
 void SetOverlayCursorOwnership(bool capture) { SetWin32CursorOwned(capture); }
 void ShowFreeCursor() { SetWin32CursorOwned(true); ClipCursor(nullptr); }
+void KeepOverlayPointer(OverlayPointer& pointer, const PointerFrame& frame) {
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const auto at = ImGui::IsMousePosValid(&mouse) ? std::optional<MovedPointer::Point>({mouse.x, mouse.y}) : std::nullopt;
+    const PointerChoice choice = pointer.Update(frame, at);
+    if (choice.free) ShowFreeCursor();
+    else SetOverlayCursorOwnership(choice.owned);
+    if (choice.hidden) ImGui::SetMouseCursor(ImGuiMouseCursor_None);
+}
 namespace {
 // The button-up that ends a press, or 0 when the message is not a button press.
 UINT ReleaseOf(UINT message) {

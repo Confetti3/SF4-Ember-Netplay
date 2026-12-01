@@ -49,17 +49,12 @@ public:
     // the view's hitboxesShown is the game's to fill (FillView). False when
     // it was not kept. A game without the viewer is never asked.
     virtual bool ShowHitboxes(bool) { return false; }
-    // Settings' Background artwork row (ShellView::offersMenuArtwork, which the
-    // game fills with menuArtworkShown in FillView): shows the game's artwork
-    // behind the menu, or not, and keeps the choice. False when it was not
-    // kept. A game that does not offer the row is never asked.
-    virtual bool ShowMenuArtwork(bool) { return false; }
     // Settings' Screen mode row (ShellView::offersScreenMode, which the game
     // fills with screenMode in FillView): keeps the choice, 0 Game's setting,
     // 1 Window, 2 Borderless, for the game's next start. False when it was
     // not kept. A game that does not offer the row is never asked.
     virtual bool SetScreenMode(int) { return false; }
-    // Settings' Music settings (SettingsFeatures::music): the game opens its
+    // Settings' Music settings (Capabilities::music): the game opens its
     // music player's settings over itself. False when it did not; a game
     // without a music player is never asked.
     virtual bool ShowMusicSettings() { return false; }

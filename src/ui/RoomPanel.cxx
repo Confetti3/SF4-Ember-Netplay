@@ -803,9 +803,9 @@ MemberCardView ApplicationShell::RoomMemberCard(const ShellView& v,const MenuEnt
  card.id=e.id;card.name=m->name;card.label=e.label;card.link=*tag.link;card.marks=tag.marks;card.latency=tag.ping;
  // The member list is the one tag that shows a supporter's heart, when it fits (the table cards and cabinets do not).
  card.marks.supporter=SupporterOf(v,*m);
- // Who they are, their main; or what they picked, as their seat shows it (Branding::roomFacesArePicks). With its points.
- if(!ember::Product().branding.roomFacesArePicks)card.fighter=m->id==v.room.localMember?v.preferences.mainFighter:m->mainFighter;
- else{const auto look=SeatLookOf(v,*m);card.fighter=look.fighter;card.costume=(std::max)(0,look.costume);card.color=(std::max)(0,look.color);}
+ // Who they are, or what they picked (FaceOf). With its points.
+ const auto look=FaceOf(v,*m,FacePlace::Row);
+ card.fighter=look.fighter;card.costume=(std::max)(0,look.costume);card.color=(std::max)(0,look.color);
  card.points=PointsOf(v,*m,card.fighter);
  const auto status=MemberStatusText(v.room,*m,false,true);
  const auto idle=IdleText(*m,v.roomElapsedMs);

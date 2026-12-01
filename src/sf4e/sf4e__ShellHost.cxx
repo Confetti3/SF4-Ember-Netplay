@@ -97,6 +97,7 @@ const char* ShellHost::Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf
     view.offersBannedStages = game::Game().caps.bannedStages;
     if (view.offersBannedStages) view.bannableStages = game::Game().state.BannableStages();
     view.offersHitboxes = game::Game().caps.hitboxes;
+    view.offersMusic = game::Game().caps.music;
     view.settingsFeatures = game::Game().caps.settingsFeatures;
     view.replayGameList = game::Game().caps.replayGameList; view.replayVideo = game::Game().caps.replayVideo;
     view.replayMeter = game::Game().caps.replayMeter; view.replayInputs = game::Game().caps.replayInputs;
@@ -188,15 +189,11 @@ const char* ShellHost::Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf
         // Settings' Music settings: the game opens them over itself, and a
         // game without the music player is never asked.
         if (std::holds_alternative<sf4e::ui::OpenMusicSettings>(action))
-            return game::Game().caps.settingsFeatures.music && game.ShowMusicSettings();
+            return game::Game().caps.music && game.ShowMusicSettings();
         // Training select's Hitboxes row: the game keeps the choice; nothing
         // is sent, and a game without the viewer is never asked.
         if (const auto* hitboxes = std::get_if<sf4e::ui::ShowHitboxes>(&action))
             return game::Game().caps.hitboxes && game.ShowHitboxes(hitboxes->shown);
-        // Settings' Background artwork row: the game keeps the choice; nothing
-        // is sent, and a game that does not offer the row is never asked.
-        if (const auto* artwork = std::get_if<sf4e::ui::ShowMenuArtwork>(&action))
-            return view.offersMenuArtwork && game.ShowMenuArtwork(artwork->shown);
         // Settings' Screen mode row: the game keeps the choice for its next
         // start; a game that does not offer the row is never asked.
         if (const auto* mode = std::get_if<sf4e::ui::SetScreenMode>(&action))

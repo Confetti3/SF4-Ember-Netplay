@@ -324,6 +324,37 @@ int main() {
         // A press with the pointer away: where it comes back is the start, a move from there shows it.
         CHECK(pointer.Hidden(true, std::nullopt) && pointer.Hidden(false, at(1, 1)) && !pointer.Hidden(false, at(30, 1)));
     }
+    {
+        // The pointer as every overlay keeps it (OverlayPointer).
+        using Game = sf4e::ui::PointerFrame::Game;
+        const auto at = [](float x, float y) { return std::optional<sf4e::ui::MovedPointer::Point>({x, y}); };
+        const auto frameOf = [](Game game, bool focused, bool passive, bool pad = false, bool taken = false) {
+            sf4e::ui::PointerFrame f; f.game = game; f.focused = focused; f.passive = passive; f.padHeld = pad; f.taken = taken; return f;
+        };
+        // A fought game with nothing over it hides it as it starts, owned; the mouse moving shows it, given back.
+        sf4e::ui::OverlayPointer fought;
+        auto choice = fought.Update(frameOf(Game::Fought, true, true), at(10, 10));
+        CHECK(choice.hidden && choice.owned && !choice.free);
+        choice = fought.Update(frameOf(Game::Fought, true, true), at(60, 10));
+        CHECK(!choice.hidden && !choice.owned && !choice.free);
+        // A game started under Ember's menu, or behind another window, keeps it until it is the game's again.
+        sf4e::ui::OverlayPointer covered;
+        CHECK(!covered.Update(frameOf(Game::Fought, true, false, false, true), at(10, 10)).hidden);
+        CHECK(covered.Update(frameOf(Game::Fought, true, true), at(10, 10)).hidden);
+        sf4e::ui::OverlayPointer away;
+        CHECK(!away.Update(frameOf(Game::Fought, false, true), at(10, 10)).owned);
+        // A Practice match's table keeps it; a pad press there hides it.
+        sf4e::ui::OverlayPointer table;
+        CHECK(!table.Update(frameOf(Game::Table, true, true), at(10, 10)).hidden);
+        CHECK(table.Update(frameOf(Game::Table, true, true, true), at(10, 10)).hidden);
+        // A watched game with nothing over it: free and shown, a pad press or all.
+        sf4e::ui::OverlayPointer watched;
+        choice = watched.Update(frameOf(Game::Watched, true, true, true), at(10, 10));
+        CHECK(choice.free && !choice.hidden && !choice.owned);
+        // Under Ember's menu it is the menu's like anywhere else, not free.
+        choice = watched.Update(frameOf(Game::Watched, true, false, false, true), at(10, 10));
+        CHECK(!choice.free && choice.owned);
+    }
     CheckHandoff();
     std::cout << "Safe-menu, focus, offline, loading, fight and rematch visibility passed\n";
 }

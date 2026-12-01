@@ -87,6 +87,51 @@ private:
     bool pad_ = false;
 };
 
+// The pointer over the game as every game's overlay keeps it, decided once a
+// frame on the drawing thread (Win32Input.hxx's KeepOverlayPointer applies it):
+// - a room game this PC fights, with the focus and nothing over it (no menu,
+//   training controls or pause: PassiveOverlayShown), hides it as it starts
+//   (HiddenPointer); a Practice match's table keeps it, for its F6 chip;
+// - a pad press hides it anywhere else Ember draws (PadPointer); keys never do;
+// - the mouse moving shows it again;
+// - a game this PC only watches, with the focus and nothing over it, keeps it
+//   shown and free, so it can leave for another monitor, and no press hides it.
+// Elsewhere Ember owns it while it takes it (`taken`) or hides it: the game's
+// own cursor handling would put the arrow back on every mouse move.
+struct PointerFrame {
+    // The room game on screen, as this PC is in it.
+    enum class Game { None, Fought, Table, Watched } game = Game::None;
+    bool focused = false;
+    // Nothing of Ember's nor the game's pause is over the game (PassiveOverlayShown).
+    bool passive = false;
+    // A pad's button is held (RuntimeSnapshot::padHeld).
+    bool padHeld = false;
+    // Ember takes the pointer this frame: its menu or training controls with
+    // the focus, or a part of its HUD under the pointer.
+    bool taken = false;
+};
+// What becomes of the pointer this frame: left free and shown, owned by Ember
+// (or given back to the game), and hidden.
+struct PointerChoice { bool free = false, owned = false, hidden = false; };
+class OverlayPointer {
+public:
+    PointerChoice Update(const PointerFrame& frame, std::optional<MovedPointer::Point> at) {
+        using Game = PointerFrame::Game;
+        const bool fight = frame.game != Game::None && frame.focused && frame.passive;
+        const bool watched = fight && frame.game == Game::Watched;
+        const bool fightHides = fight_.Hidden(fight && frame.game == Game::Fought, at);
+        const bool padHides = pad_.Hidden(frame.focused && !watched && frame.padHeld, at);
+        PointerChoice choice;
+        choice.hidden = frame.focused && (fightHides || padHides);
+        choice.free = watched;
+        choice.owned = !watched && (frame.taken || choice.hidden);
+        return choice;
+    }
+private:
+    HiddenPointer fight_;
+    PadPointer pad_;
+};
+
 // "F10 or Start" shows this long each time it applies again, such as when
 // Ember's menu closes, and fades out over its last half second.
 constexpr double ShortcutHintSeconds = 4, ShortcutHintFadeSeconds = .5;

@@ -295,7 +295,7 @@ void ApplicationShell::DrawArcadeBoard(const ShellView& v,const std::vector<Menu
   if(holder){
    const std::string streak=loc::Tf("room.streak",v.room.streaks[top]);
    const float sw=v2::ChipWidth(streak);
-   tag(*holder,ImVec2(x,banner.min.y+8*s),(std::max)(0.f,banner.max.x-26*s-sw-x),v2::TagSize::S,SeatCaption(SeatLookOf(v,*holder)));
+   tag(*holder,ImVec2(x,banner.min.y+8*s),(std::max)(0.f,banner.max.x-26*s-sw-x),v2::TagSize::S,SeatCaption(FaceOf(v,*holder,FacePlace::Seat)));
    v2::Chip(d,ImVec2(banner.max.x-14*s-sw,banner.min.y+12*s),streak,gold);
   }else v2::Text(d,ImVec2(x,banner.min.y+15*s),banner.max.x-14*s-x,loc::T("room.top_slot_none"),15*s,c.muted);
  }
@@ -372,8 +372,8 @@ void ApplicationShell::DrawArcadeBoard(const ShellView& v,const std::vector<Menu
   const auto* t=m&&m->table>=0?&v.room.tables[m->table]:nullptr;
   const bool paired=t&&t->p1&&t->p2,seated=m!=nullptr;const ImU32 pair=paired?PairColor(t->id):pending;
   const bool crowned=room::RulesOf(type).winnerStays&&v.room.topSlot==i;
-  // What the seated player picked, or their main (SeatLookOf).
-  const SeatLook look=m?SeatLookOf(v,*m):SeatLook{};
+  // What the seated player picked, or their main (FaceOf).
+  const SeatLook look=m?FaceOf(v,*m,FacePlace::Seat):SeatLook{};
   // Every cabinet glows: dim while free, brighter once someone sits there, in the
   // pair's colour while a pair plays; a little more under the pointer.
   const bool waiting=seated&&!paired;

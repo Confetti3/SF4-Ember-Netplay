@@ -505,6 +505,9 @@ struct View {
     BoxView boxes;
     // The Data panel's readings, while it is shown (ShowData).
     DataView data;
+    // The game's Ultra music switch works now (SF4: its sound hook is on);
+    // otherwise the Data page greys its row (TrainingFeatures::ultraMusic).
+    bool ultraMusicWorks = false;
     // Combo check's readings of the fight.
     combo_check::FightView check;
 };

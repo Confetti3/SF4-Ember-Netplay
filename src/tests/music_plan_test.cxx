@@ -22,7 +22,8 @@ void Menus() {
     CHECK(MenuList(c, all).empty() && MenuTrack(c, all, 7, TrackId()) == TrackId());
     c.menu = MenuMusic::Endless;
     const auto pool = MenuList(c, all);
-    CHECK(pool.size() == static_cast<std::size_t>(LobbyStageCount + sf4e::selection::FighterCount));
+    // SF4's pool (Sf4MusicCatalog.cxx): stages 1 to 21 and every fighter.
+    CHECK(pool.size() == static_cast<std::size_t>(21 + sf4e::selection::FighterCount));
     // A roll never repeats the track that played when another is there.
     for (std::uint32_t roll = 0; roll < 200; ++roll) CHECK(MenuTrack(c, all, roll, pool[roll % pool.size()]) != pool[roll % pool.size()]);
     // My mix plays only what this PC has, in the player's order; one track plays again and again.

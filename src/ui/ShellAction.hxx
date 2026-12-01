@@ -20,21 +20,18 @@ struct StartTraining {};
 // Training select's Hitboxes row: the game shows its boxes over Training, or
 // not, and keeps the choice (ShellGame::ShowHitboxes).
 struct ShowHitboxes { bool shown = false; };
-// Settings' Background artwork row: the game shows its artwork behind the
-// menu, or not, and keeps the choice (ShellGame::ShowMenuArtwork).
-struct ShowMenuArtwork { bool shown = false; };
 // Settings' Screen mode row: the game keeps the choice, 0 to kScreenModes - 1,
 // for its next start (ShellGame::SetScreenMode).
 struct SetScreenMode { int mode = 0; };
 // Settings' Music settings: the overlay opens them (CameraPanel.hxx's ShowMusicSettings).
 struct OpenMusicSettings {};
 
-using ShellAction = RuntimeRequestWith<SelectionStep, StartTraining, ShowHitboxes, ShowMenuArtwork, SetScreenMode, OpenMusicSettings>;
+using ShellAction = RuntimeRequestWith<SelectionStep, StartTraining, ShowHitboxes, SetScreenMode, OpenMusicSettings>;
 
 // The overlay's own steps: the alternatives ShellAction adds to RuntimeRequest.
 template <class Alternative>
 inline constexpr bool IsOverlayStep = std::is_same_v<Alternative, SelectionStep> || std::is_same_v<Alternative, StartTraining> ||
-    std::is_same_v<Alternative, ShowHitboxes> || std::is_same_v<Alternative, ShowMenuArtwork> || std::is_same_v<Alternative, SetScreenMode> ||
+    std::is_same_v<Alternative, ShowHitboxes> || std::is_same_v<Alternative, SetScreenMode> ||
     std::is_same_v<Alternative, OpenMusicSettings>;
 
 // The runtime's command an action is; none for the overlay's own steps.
