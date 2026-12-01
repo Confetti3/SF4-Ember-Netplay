@@ -10,17 +10,13 @@ use axum::{
     http::StatusCode,
     response::Response,
 };
-use ember_protocol::{
-    levels::{MAX_POINTS_BOARD, PointsBoard, PointsLine},
-    rooms::roster,
-};
+use ember_protocol::levels::{MAX_POINTS_BOARD, PointsBoard, PointsLine};
 use serde::Deserialize;
 
 use crate::{
     AppState, cards,
     error::{ApiFailure, Result},
     friends::Classes,
-    game::of_bridge,
     http::json_bytes,
     routes::rooms,
     secrets::Keys,
@@ -59,10 +55,10 @@ pub async fn boards(state: &AppState) -> Result<Arc<Boards>> {
         .db
         .read(move |tx| Snapshot::read(tx, &classes.game, &classes.developers, classes.shown, now))
         .await?;
-    let boards = Arc::new(Boards {
-        snapshot,
-        answers: (0..Board::COUNT).map(|_| OnceLock::new()).collect(),
-    });
+    let answers = (0..snapshot.board_count())
+        .map(|_| OnceLock::new())
+        .collect();
+    let boards = Arc::new(Boards { snapshot, answers });
     *cached = Some(Arc::clone(&boards));
     Ok(boards)
 }
@@ -117,20 +113,16 @@ pub async fn public_board(
     if !rooms::enabled(&state) {
         return Err(ApiFailure::not_found());
     }
-    let roster = roster(&of_bridge(&state));
-    let asked = asked.ok().and_then(|Query(asked)| {
-        let on_roster = asked.fighter.is_none_or(|fighter| fighter < roster);
-        Some((
-            Board::of(asked.fighter).filter(|_| on_roster)?,
-            asked.fighter,
-        ))
-    });
-    let Some((board, fighter)) = asked else {
-        return Err(ApiFailure::invalid(
+    let invalid = || {
+        ApiFailure::invalid(
             "fighter must be a fighter of the game, or left out for the account board",
-        ));
+        )
+    };
+    let Ok(Query(asked)) = asked else {
+        return Err(invalid());
     };
     let boards = boards(&state).await?;
-    let answer = boards.answer(&state.keys, board, fighter).to_vec();
+    let board = boards.snapshot.board(asked.fighter).ok_or_else(invalid)?;
+    let answer = boards.answer(&state.keys, board, asked.fighter).to_vec();
     Ok(json_bytes(StatusCode::OK, answer))
 }

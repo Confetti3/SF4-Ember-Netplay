@@ -12,7 +12,7 @@
 //! player's place on each come from the same moment.
 use std::collections::HashMap;
 
-use ember_protocol::levels::MAX_FIGHTERS;
+use ember_protocol::game::roster;
 use rusqlite::Transaction;
 use serde::Serialize;
 
@@ -27,30 +27,27 @@ use crate::error::Result;
 pub enum Board {
     /// The account's points (BP).
     Account,
-    /// One fighter's points (FP), 0 to `MAX_FIGHTERS` - 1; a game's roster
-    /// (`rooms::roster`) is the part of them it has.
+    /// One fighter's points (FP), 0 to the game's roster - 1.
     Fighter(u8),
 }
 
 impl Board {
-    /// How many boards there are.
-    pub const COUNT: usize = 1 + MAX_FIGHTERS as usize;
-
     /// The board of `fighter`, or the account's without one. None for a
-    /// fighter outside the roster.
-    pub fn of(fighter: Option<u8>) -> Option<Self> {
+    /// fighter outside a roster of `roster` fighters.
+    fn of(fighter: Option<u8>, roster: u8) -> Option<Self> {
         match fighter {
             None => Some(Self::Account),
-            Some(fighter) => (fighter < MAX_FIGHTERS).then_some(Self::Fighter(fighter)),
+            Some(fighter) => (fighter < roster).then_some(Self::Fighter(fighter)),
         }
     }
 
-    /// Every board: the account's, then the fighters' in order.
-    fn all() -> impl Iterator<Item = Self> {
-        std::iter::once(Self::Account).chain((0..MAX_FIGHTERS).map(Self::Fighter))
+    /// Every board of a roster of `roster` fighters: the account's, then the
+    /// fighters' in order.
+    fn all(roster: u8) -> impl Iterator<Item = Self> {
+        std::iter::once(Self::Account).chain((0..roster).map(Self::Fighter))
     }
 
-    /// The board's number, 0 to `COUNT` - 1, in the order of `all`.
+    /// The board's number in the order of `all`.
     pub fn slot(self) -> usize {
         match self {
             Self::Account => 0,
@@ -82,6 +79,8 @@ pub struct Places {
 /// Every board, read at once.
 pub struct Snapshot {
     read_at: u64,
+    /// The fighters the game has (`game::roster`): the boards there are.
+    roster: u8,
     players: Vec<Listed>,
     /// By `Board::slot`: each board's lines, the most points first, then by
     /// name.
@@ -91,7 +90,8 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
-    /// `game`'s boards as they stand at `now`. `classes_shown` is the bridge's
+    /// `game`'s boards as they stand at `now`: the account's and one for each
+    /// fighter of its roster, whose points count nowhere else. `classes_shown` is the bridge's
     /// `rooms.skill_badges`: while it is off no player has a class.
     pub fn read(
         tx: &Transaction<'_>,
@@ -104,7 +104,8 @@ impl Snapshot {
         if !classes_shown {
             players.iter_mut().for_each(|player| player.class = None);
         }
-        let mut boards: Vec<Vec<Line>> = (0..Board::COUNT).map(|_| Vec::new()).collect();
+        let roster = roster(game);
+        let mut boards: Vec<Vec<Line>> = Board::all(roster).map(|_| Vec::new()).collect();
         {
             let listed: HashMap<&str, usize> = players
                 .iter()
@@ -114,7 +115,7 @@ impl Snapshot {
             for counted in levels::all_points(tx)? {
                 let on = (
                     listed.get(counted.account.as_str()),
-                    Board::of(counted.fighter),
+                    Board::of(counted.fighter, roster),
                 );
                 if let (Some(player), Some(board)) = on {
                     boards[board.slot()].push(Line {
@@ -127,7 +128,7 @@ impl Snapshot {
             }
         }
         let mut places: HashMap<String, Places> = HashMap::new();
-        for board in Board::all() {
+        for board in Board::all(roster) {
             let lines = &mut boards[board.slot()];
             lines.sort_by(|one, other| {
                 let (one_player, other_player) = (&players[one.player], &players[other.player]);
@@ -160,6 +161,7 @@ impl Snapshot {
         }
         Ok(Self {
             read_at: now,
+            roster,
             players,
             boards,
             places,
@@ -169,6 +171,17 @@ impl Snapshot {
     /// When the boards were read, unix seconds.
     pub fn read_at(&self) -> u64 {
         self.read_at
+    }
+
+    /// The board of `fighter`, or the account's without one: None for a
+    /// fighter outside the game's roster.
+    pub fn board(&self, fighter: Option<u8>) -> Option<Board> {
+        Board::of(fighter, self.roster)
+    }
+
+    /// How many boards there are.
+    pub fn board_count(&self) -> usize {
+        1 + usize::from(self.roster)
     }
 
     /// Every line of `board`, in order.
