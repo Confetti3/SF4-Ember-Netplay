@@ -179,8 +179,9 @@ public:
     // The player skipped the launch offer.
     bool SkipUpdate(const launcher::InstallOffer& offer);
     // The player answered the launch offer with Later: the policy rests the
-    // question from now. False when it is not the offer held or another
-    // operation runs; nothing is lost then but the rest, so the next launch asks again.
+    // question from now. False, and logged with its reason, when it is not the
+    // offer held or another operation runs; nothing is lost then but the rest,
+    // so the next launch asks again.
     bool UpdateLater(const launcher::InstallOffer& offer);
     // The crash's report in a preview, sent only from it.
     bool PrepareCrashReport(const reports::CrashContext& crash);

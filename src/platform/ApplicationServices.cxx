@@ -87,7 +87,7 @@ void LogLaunchCheck(launcher::UpdateChannel channel, const launcher::UpdateCheck
     case Kind::Skipped: spdlog::info("Updates: the launch check on {} found {}, which the player skipped", on, update.latestVersion); break;
     case Kind::NotNewer: spdlog::info("Updates: the launch check on {} found nothing newer (latest {})", on, update.latestVersion); break;
     case Kind::StepBack: spdlog::info("Updates: the launch check on {} found only a step back to {}, which it never asks about", on, update.latestVersion); break;
-    case Kind::Unverifiable: spdlog::warn("Updates: the launch check on {} found {} but no package this PC can verify", on, update.latestVersion); break;
+    case Kind::Unverifiable: spdlog::warn("Updates: the launch check on {} found {} but no offer this PC can verify or hand to the Launcher", on, update.latestVersion); break;
     }
 }
 }
@@ -198,7 +198,9 @@ bool ApplicationServices::SkipUpdate(const launcher::InstallOffer& offer) {
 }
 bool ApplicationServices::UpdateLater(const launcher::InstallOffer& offer) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (stop_ || state_.pending || !state_.launchOffer || *state_.launchOffer != offer) return false;
+    const char* refused = stop_ ? "the game is closing" : state_.pending ? "another operation is running" :
+        !state_.launchOffer || *state_.launchOffer != offer ? "it is not the offer held" : nullptr;
+    if (refused) { spdlog::info("Updates: Later was not taken ({}); the next launch asks again", refused); return false; }
     return Start(ServiceAction::UpdateLater, {}, state_.channel);
 }
 bool ApplicationServices::PrepareCrashReport(const reports::CrashContext& crash) {

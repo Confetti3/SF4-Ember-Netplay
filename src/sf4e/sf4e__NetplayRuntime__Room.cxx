@@ -236,10 +236,7 @@ static DispatchOutcome Handle(commands::Service& command, bool helperReady, Atte
             return DispatchOutcome::Dropped;
         }
         // A Later the service cannot take now is no error: nothing is lost but the rest, and the next launch asks again.
-        if (command.service == platform::ServiceAction::UpdateLater) {
-            if (!runtime->services.UpdateLater(command.updateOffer)) spdlog::info("Updates: Later was not taken (another operation ran, or the offer changed); the next launch asks again");
-            return DispatchOutcome::Dropped;
-        }
+        if (command.service == platform::ServiceAction::UpdateLater) { runtime->services.UpdateLater(command.updateOffer); return DispatchOutcome::Dropped; }
         if (command.service == platform::ServiceAction::UpdateNow || command.service == platform::ServiceAction::SkipUpdate) {
             const bool accepted = command.service == platform::ServiceAction::UpdateNow ?
                 runtime->services.UpdateNow(command.updateOffer) : runtime->services.SkipUpdate(command.updateOffer);
