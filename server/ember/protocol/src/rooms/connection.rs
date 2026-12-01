@@ -54,7 +54,7 @@ impl ConnectionCreateRoom {
             area: None,
             own_delay: false,
             // A connection's rooms are SF4 Ember's.
-            game: super::DEFAULT_GAME.into(),
+            game: Some(crate::game::Game::Usf4),
         }
     }
 

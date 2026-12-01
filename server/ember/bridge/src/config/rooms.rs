@@ -1,5 +1,6 @@
 //! `rooms`: public rooms, listed by this bridge and hosted by a supervisor on
 //! this machine.
+use ember_protocol::game::Game;
 use serde::{Deserialize, Serialize};
 
 use super::{Accounts, PublicDoor};
@@ -39,8 +40,8 @@ pub struct Rooms {
     /// a saved main is checked against (`game::of_bridge`). `usf4` when
     /// absent; SFV Ember's own bridge sets `sfv` (server/sfv-bridge/upgrade.sh).
     /// Rooms of every game are listed and rated whatever it says.
-    #[serde(default = "ember_protocol::rooms::default_game")]
-    pub game: String,
+    #[serde(default)]
+    pub game: Game,
     /// What the door of a public room nobody's connection opened checks
     /// (`moderation::admit`). `null` lets every player in, for a bridge whose
     /// players' Ember builds cannot yet show the code of conduct or a
@@ -60,9 +61,6 @@ impl Rooms {
         }
         if !has_secrets {
             return Err("rooms needs integration_secrets for the supervisor secret".into());
-        }
-        if !ember_protocol::game::is_game(&self.game) {
-            return Err("rooms.game must be a game public rooms are for (usf4 or sfv)".into());
         }
         let takes_discord = matches!(
             self.door.and_then(PublicDoor::accounts),

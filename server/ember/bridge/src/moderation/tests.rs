@@ -1,6 +1,6 @@
 use ember_protocol::{
     api::ErrorCode,
-    game::DEFAULT_GAME,
+    game::Game,
     moderation::{ALREADY_LIFTED, CONDUCT_VERSION, Kind, OpenCase},
 };
 use rusqlite::{Transaction, params};
@@ -219,43 +219,43 @@ async fn only_the_current_code_of_conduct_is_accepted() {
 async fn the_door_asks_in_order() {
     with_db(|tx| {
         player(tx, "first", None);
-        admit(tx, "first", Door::Create, DEFAULT_GAME, None, NOW)?;
+        admit(tx, "first", Door::Create, Game::Usf4, None, NOW)?;
         let week = Some(PublicDoor::taking(Some(Accounts::Discord {
             min_age_days: 7,
         })));
-        let refused = |door| reason(admit(tx, "first", door, DEFAULT_GAME, week, NOW).unwrap_err());
+        let refused = |door| reason(admit(tx, "first", door, Game::Usf4, week, NOW).unwrap_err());
         assert_eq!(refused(Door::Join), "conduct_required");
         accept_conduct(tx, "first", CONDUCT_VERSION, NOW)?;
         assert_eq!(refused(Door::Join), "discord_required");
         // A bridge that connects no Discord account asks for none.
         let no_discord = Some(PublicDoor::taking(None));
-        admit(tx, "first", Door::Create, DEFAULT_GAME, no_discord, NOW)?;
+        admit(tx, "first", Door::Create, Game::Usf4, no_discord, NOW)?;
         // Made a day ago: a snowflake's time is its top bits, in ms since 2015.
         let new_discord = (((NOW - DAY) * 1000 - 1_420_070_400_000) << 22).to_string();
         link(tx, "first", &new_discord);
-        let too_new = admit(tx, "first", Door::Join, DEFAULT_GAME, week, NOW).unwrap_err();
+        let too_new = admit(tx, "first", Door::Join, Game::Usf4, week, NOW).unwrap_err();
         assert_eq!(too_new.details["allowed_at"], NOW + 6 * DAY);
         assert_eq!(reason(too_new), "discord_too_new");
         tx.execute("DELETE FROM discord_accounts", [])?;
         link(tx, "first", OLD_DISCORD);
         assert_eq!(
-            admit(tx, "first", Door::Create, DEFAULT_GAME, week, NOW)?,
+            admit(tx, "first", Door::Create, Game::Usf4, week, NOW)?,
             Entry::Heard
         );
         assert_eq!(
-            admit(tx, "first", Door::Join, DEFAULT_GAME, week, NOW)?,
+            admit(tx, "first", Door::Join, Game::Usf4, week, NOW)?,
             Entry::Heard
         );
         let mute = opened(tx, Kind::Mute, "first", Some(DAY));
         assert_eq!(
-            admit(tx, "first", Door::Join, DEFAULT_GAME, week, NOW)?,
+            admit(tx, "first", Door::Join, Game::Usf4, week, NOW)?,
             Entry::Silenced
         );
         assert_eq!(
-            admit(tx, "first", Door::Join, DEFAULT_GAME, None, NOW)?,
+            admit(tx, "first", Door::Join, Game::Usf4, None, NOW)?,
             Entry::Heard
         );
-        let muted = admit(tx, "first", Door::Create, DEFAULT_GAME, week, NOW).unwrap_err();
+        let muted = admit(tx, "first", Door::Create, Game::Usf4, week, NOW).unwrap_err();
         assert_eq!(muted.details["case"], mute);
         assert_eq!(muted.details["until"], NOW + DAY);
         assert_eq!(reason(muted), "sanctioned");
@@ -383,7 +383,7 @@ async fn each_door_takes_its_own_accounts() {
         for (accounts, answers) in doors {
             let door = Some(PublicDoor::taking(accounts));
             for ((ember_id, _, _), answer) in players.iter().zip(answers) {
-                let answered = match admit(tx, ember_id, Door::Join, DEFAULT_GAME, door, NOW) {
+                let answered = match admit(tx, ember_id, Door::Join, Game::Usf4, door, NOW) {
                     Ok(_) => String::new(),
                     Err(refused) => reason(refused),
                 };
@@ -414,10 +414,10 @@ async fn a_case_follows_the_steam_account_to_a_new_ember_id() {
         let week = Some(PublicDoor::taking(Some(Accounts::SteamOrDiscord {
             min_age_days: 7,
         })));
-        let refused = admit(tx, "second", Door::Join, DEFAULT_GAME, week, NOW).unwrap_err();
+        let refused = admit(tx, "second", Door::Join, Game::Usf4, week, NOW).unwrap_err();
         assert_eq!(refused.details["reason"], "conduct_required");
         accept_conduct(tx, "second", CONDUCT_VERSION, NOW)?;
-        let refused = admit(tx, "second", Door::Join, DEFAULT_GAME, week, NOW).unwrap_err();
+        let refused = admit(tx, "second", Door::Join, Game::Usf4, week, NOW).unwrap_err();
         assert_eq!(refused.details["case"], ban);
         assert_eq!(reason(refused), "sanctioned");
         // Another Steam account is clear of it.

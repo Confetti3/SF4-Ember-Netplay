@@ -10,6 +10,7 @@
 use std::sync::Arc;
 
 use ember_protocol::{
+    game::Game,
     Error as ProtocolError,
     api::ErrorCode,
     area::Area,
@@ -17,7 +18,7 @@ use ember_protocol::{
         ACCOUNT_REQUIRED, BANNED, CONDUCT_REQUIRED, CreateRoom, DISCORD_REQUIRED, DISCORD_TOO_NEW,
         INVALID_NAME, NAME_REFUSED, ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, ROOM_NOT_FOUND,
         ROOM_NOT_OPEN, RoomAdmission, RoomList, RoomSummary, SANCTIONED, STEAM_REQUIRED,
-        TicketRequest, UNSUPPORTED_BUILD, WARNING_PENDING, is_default_game, is_game,
+        TicketRequest, UNSUPPORTED_BUILD, WARNING_PENDING,
     },
 };
 use serde::Serialize;
@@ -108,40 +109,27 @@ fn build_query(build: &str) -> Result<String, Failure> {
     Ok(query)
 }
 
-/// A game the request names, which must be one the protocol knows. The
-/// ranking requests check theirs here too.
-pub(super) fn check_game(game: &str) -> Result<(), Failure> {
-    if is_game(game) {
-        Ok(())
-    } else {
-        Err(invalid_request())
-    }
-}
-
 /// `path` for `game`: as it was for SF4 Ember's, so its requests are what
 /// they always were, and with `?game=` for another game's. A game the
-/// protocol does not know is an invalid request. The ranking routes and the
 /// assignment list name their game this way.
-pub(super) fn game_path(path: &str, game: &str) -> Result<String, Failure> {
-    check_game(game)?;
-    Ok(if is_default_game(game) {
+pub(super) fn game_path(path: &str, game: Game) -> String {
+    if game.is_default() {
         path.to_owned()
     } else {
-        format!("{path}?game={game}")
-    })
+        format!("{path}?game={}", game.as_str())
+    }
 }
 
 /// The listing's path and query: the build, `detail=1` for what the room
 /// hosts reported, and the game when it is not SF4 Ember's, so an SF4
 /// listing asks what it always did. An older bridge ignores the parameters it
 /// does not know.
-fn list_path(build: &str, game: &str) -> Result<String, Failure> {
-    check_game(game)?;
+fn list_path(build: &str, game: Game) -> Result<String, Failure> {
     let build = build_query(build)?;
-    Ok(if is_default_game(game) {
+    Ok(if game.is_default() {
         format!("/v1/rooms?build_id={build}&detail=1")
     } else {
-        format!("/v1/rooms?build_id={build}&detail=1&game={game}")
+        format!("/v1/rooms?build_id={build}&detail=1&game={}", game.as_str())
     })
 }
 
@@ -160,7 +148,7 @@ fn to_json<T: serde::Serialize>(value: &T) -> Result<Value, Failure> {
 /// The open rooms of `build` and `game`, each checked, with the details their
 /// room hosts reported (`detail=1`; a bridge that does not know it leaves them
 /// out). One invalid summary, or one of another game, fails the whole listing.
-pub async fn list(shared: &Arc<Shared>, bridge_id: &str, build: &str, game: &str) -> Outcome {
+pub async fn list(shared: &Arc<Shared>, bridge_id: &str, build: &str, game: Game) -> Outcome {
     let path = list_path(build, game)?;
     let call = BridgeCall::new(Verb::Get, &path, &[200]).refusals(REFUSALS);
     let list: RoomList = client::request_as(shared, bridge_id, &call).await?;
@@ -182,7 +170,7 @@ pub async fn list(shared: &Arc<Shared>, bridge_id: &str, build: &str, game: &str
 fn ticket_request(
     endpoint_id: &str,
     build: &str,
-    game: &str,
+    game: Game,
     offered: play::Features,
 ) -> Result<TicketRequest, Failure> {
     let request = TicketRequest {
@@ -190,7 +178,7 @@ fn ticket_request(
         build_id: build.to_owned(),
         skill_badge: offered.ranking,
         developer_badge: offered.ranking,
-        game: game.to_owned(),
+        game: (!game.is_default()).then_some(game),
         card: offered.levels,
     };
     request.check().map_err(|_| invalid_request())?;
@@ -205,8 +193,8 @@ pub struct Room<'a> {
     pub own_delay: bool,
     /// Where the creator plays from; none while it is hidden or not set.
     pub area: Option<Area>,
-    /// The game the room is for (`rooms::GAMES`).
-    pub game: &'a str,
+    /// The game the room is for.
+    pub game: Game,
 }
 
 /// The create this helper sends for `room`, checked, to a bridge that offers
@@ -224,7 +212,7 @@ fn create_command(
         region: region.map(str::to_owned),
         area: room.area.filter(|_| offered.room_area),
         own_delay: room.own_delay,
-        game: room.game.to_owned(),
+        game: (!room.game.is_default()).then_some(room.game),
     };
     command.check().map_err(|error| match error {
         ProtocolError::InvalidField("name") => Failure::new(Code::InvalidName),
@@ -239,6 +227,7 @@ fn create_command(
 /// the supervisor, so a failed ticket needs no cleanup here.
 pub async fn create(shared: &Arc<Shared>, bridge_id: &str, room: Room<'_>) -> Outcome {
     let region = (shared.home_region)();
+    let game = room.game;
     // Checked before any bridge is looked up, so a bad name is always one.
     create_command(&room, region, &play::Features::default())?;
     // Nothing is opened that this helper could not then take a ticket for.
@@ -267,7 +256,7 @@ pub async fn create(shared: &Arc<Shared>, bridge_id: &str, room: Room<'_>) -> Ou
             let asked = room.name == command.name
                 && room.capacity == command.capacity
                 && room.build_id == command.build_id
-                && room.game == command.game;
+                && room.game == game;
             if room.check().is_err() || !asked {
                 return Err(invalid_response());
             }
@@ -293,11 +282,10 @@ pub async fn ticket(
     bridge_id: &str,
     room_id: &str,
     build: &str,
-    game: &str,
+    game: Game,
 ) -> Outcome {
     check_room_id(room_id)?;
     build_query(build)?;
-    check_game(game)?;
     admit(shared, bridge_id, room_id, build, game).await
 }
 
@@ -307,7 +295,7 @@ async fn admit(
     bridge_id: &str,
     room_id: &str,
     build: &str,
-    game: &str,
+    game: Game,
 ) -> Outcome {
     ticket_request(&shared.endpoint_id, build, game, play::Features::default())?;
     let path = format!("/v1/rooms/{room_id}/tickets");
@@ -356,7 +344,7 @@ async fn verify(
     admission: &RoomAdmission,
     room_id: &str,
     build: &str,
-    game: &str,
+    game: Game,
 ) -> Result<(), Failure> {
     admission.check().map_err(|_| invalid_response())?;
     let signed = &admission.ticket;
@@ -571,7 +559,7 @@ mod tests {
             build: "b1",
             own_delay: false,
             area: Some(Area::SouthAmerica),
-            game: "usf4",
+            game: Game::Usf4,
         };
         let sent = |offered: play::Features, region| {
             serde_json::to_value(create_command(&room, region, &offered).unwrap()).unwrap()
@@ -606,7 +594,7 @@ mod tests {
     fn a_ticket_asks_for_badges_only_from_a_bridge_that_offers_ranking() {
         let endpoint = "ab".repeat(32);
         let ask = |offered| {
-            serde_json::to_value(ticket_request(&endpoint, "b1", "usf4", offered).unwrap()).unwrap()
+            serde_json::to_value(ticket_request(&endpoint, "b1", Game::Usf4, offered).unwrap()).unwrap()
         };
         let older = ask(play::Features::default());
         assert_eq!(older, json!({ "endpoint_id": endpoint, "build_id": "b1" }));
@@ -623,7 +611,7 @@ mod tests {
     fn a_ticket_asks_for_a_card_token_only_from_a_bridge_that_lists_levels() {
         let endpoint = "ab".repeat(32);
         let ask = |offered| {
-            serde_json::to_value(ticket_request(&endpoint, "b1", "usf4", offered).unwrap()).unwrap()
+            serde_json::to_value(ticket_request(&endpoint, "b1", Game::Usf4, offered).unwrap()).unwrap()
         };
         let levels = ask(play::Features {
             levels: true,
@@ -677,14 +665,14 @@ mod tests {
     #[test]
     fn the_listing_asks_for_details() {
         assert_eq!(
-            list_path("build-1", "usf4").unwrap(),
+            list_path("build-1", Game::Usf4).unwrap(),
             "/v1/rooms?build_id=build-1&detail=1"
         );
         assert_eq!(
-            list_path("a b", "usf4").unwrap(),
+            list_path("a b", Game::Usf4).unwrap(),
             "/v1/rooms?build_id=a%20b&detail=1"
         );
-        assert!(list_path("", "usf4").is_err());
+        assert!(list_path("", Game::Usf4).is_err());
     }
 
     /// An SFV Ember build ID, which holds slashes.
@@ -695,20 +683,13 @@ mod tests {
         // SF4 Ember's own build ID, a SHA-256, asks exactly what it did.
         let sf4 = "0f".repeat(32);
         assert_eq!(
-            list_path(&sf4, "usf4").unwrap(),
+            list_path(&sf4, Game::Usf4).unwrap(),
             format!("/v1/rooms?build_id={sf4}&detail=1")
         );
         assert_eq!(
-            list_path(SFV_BUILD, "sfv").unwrap(),
+            list_path(SFV_BUILD, Game::Sfv).unwrap(),
             "/v1/rooms?build_id=sfv-ember%2F13173604%2F0.2%2F8dafe602f7615d90&detail=1&game=sfv"
         );
-        for game in ["", "sf6", "USF4", "sfv&x=1"] {
-            assert_eq!(
-                list_path(SFV_BUILD, game).unwrap_err().as_str(),
-                "invalid_request",
-                "{game}"
-            );
-        }
     }
 
     #[test]
@@ -717,7 +698,7 @@ mod tests {
         let Request::RoomList { game, .. } = &sf4 else {
             panic!("a listing");
         };
-        assert_eq!(game, "usf4");
+        assert_eq!(*game, Game::Usf4);
         // An explicit default is read and not written back.
         let explicit = request(
             json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b1", "game": "usf4" }),
@@ -733,23 +714,19 @@ mod tests {
         ] {
             assert_eq!(serde_json::to_value(request(value.clone())).unwrap(), value);
         }
-        // Only a string is a game; which strings are games is checked before
-        // any request is made.
+        // Only a string is a game, and only one of the protocol's: a request
+        // that names another is refused as it is read.
         let bad = json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b1", "game": 1 });
         assert!(serde_json::from_value::<Request>(bad).is_err());
-        assert_eq!(
-            ticket_request(&"ab".repeat(32), "b1", "sf6", play::Features::default())
-                .unwrap_err()
-                .as_str(),
-            "invalid_request"
-        );
+        let unknown = json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b1", "game": "sf6" });
+        assert!(serde_json::from_value::<Request>(unknown).is_err());
     }
 
     #[test]
     fn an_sfv_ticket_and_create_carry_the_game_and_sf4_ones_do_not() {
         let endpoint = "ab".repeat(32);
         let ask = |offered| {
-            serde_json::to_value(ticket_request(&endpoint, SFV_BUILD, "sfv", offered).unwrap())
+            serde_json::to_value(ticket_request(&endpoint, SFV_BUILD, Game::Sfv, offered).unwrap())
                 .unwrap()
         };
         assert_eq!(
@@ -775,11 +752,11 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(
-            sent("usf4"),
+            sent(Game::Usf4),
             r#"{"name":"Friendly matches","capacity":8,"build_id":"sfv-ember/13173604/0.2/8dafe602f7615d90","region":"euc1"}"#
         );
         assert_eq!(
-            sent("sfv"),
+            sent(Game::Sfv),
             r#"{"name":"Friendly matches","capacity":8,"build_id":"sfv-ember/13173604/0.2/8dafe602f7615d90","region":"euc1","game":"sfv"}"#
         );
     }

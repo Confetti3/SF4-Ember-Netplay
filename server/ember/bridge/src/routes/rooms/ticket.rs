@@ -18,6 +18,7 @@ use super::{Address, classes_shown, developers, load, moderated, public_door, re
 use crate::{
     AppState, cards,
     error::{ApiFailure, Result},
+    game::requested,
     http::{Body, GENERAL_BODY, json},
     moderation::{self, Door, Entry},
     routes::play::playing,
@@ -60,6 +61,7 @@ pub async fn ticket(
         game,
         card: wants_card,
     } = request;
+    let game = requested(&state, game);
     let show_badge = skill_badge && classes_shown(&state);
     let developers = developers(&state);
     let checks = public_door(&state)?;
@@ -77,12 +79,12 @@ pub async fn ticket(
                 return Err(refuse(ROOM_NOT_OPEN));
             }
             // A room is joined only from its own build of its own game.
-            if room.build_id != build_id || room.game != game {
+            if room.build_id != build_id || room.game != game.as_str() {
                 return Err(refuse(UNSUPPORTED_BUILD));
             }
             // A public room's door; a connection's rooms are its own.
             let entry = if room.public() {
-                moderation::admit(tx, ember_id.as_str(), Door::Join, &room.game, checks, now)?
+                moderation::admit(tx, ember_id.as_str(), Door::Join, game, checks, now)?
             } else {
                 Entry::Heard
             };
@@ -114,7 +116,7 @@ pub async fn ticket(
                     accounts: &developers,
                     shown: developer_badge,
                 };
-                skill::show(tx, &room.game, &ember_id, &developers, now)?
+                skill::show(tx, game.as_str(), &ember_id, &developers, now)?
             } else {
                 None
             };

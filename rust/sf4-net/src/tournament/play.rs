@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use ember_protocol::{
+    game::Game,
     api::{Capabilities, ErrorCode},
     challenge::Action,
     encoding::{Counter, is_prefixed_id, prefixed_id},
@@ -447,8 +448,8 @@ const ASSIGNMENTS_PATH: &str = "/v1/assignments";
 
 /// The player's matches of `game`. A bridge from before games ignores
 /// `?game=` and lists USF4's alone, which the game keeps only for SF4 Ember.
-pub async fn assignments(shared: &Arc<Shared>, bridge_id: &str, game: &str) -> Outcome {
-    let path = game_path(ASSIGNMENTS_PATH, game)?;
+pub async fn assignments(shared: &Arc<Shared>, bridge_id: &str, game: Game) -> Outcome {
+    let path = game_path(ASSIGNMENTS_PATH, game);
     let call = BridgeCall::new(Verb::Get, &path, &[200]);
     client::request(shared, bridge_id, &call).await.map(Some)
 }

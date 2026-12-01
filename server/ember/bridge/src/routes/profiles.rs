@@ -55,7 +55,7 @@ pub async fn save(
     let caller = Linked::admit(&state, &headers, Gate::Profiles, &SAVES).await?;
     let card: CardSave = body.parse()?;
     card.check()?;
-    check_main(&of_bridge(&state), card.main)?;
+    check_main(of_bridge(&state), card.main)?;
     cards::check_friend_code(&state, &card)?;
     state
         .db

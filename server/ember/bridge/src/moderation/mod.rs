@@ -11,6 +11,7 @@
 use ember_protocol::{
     api::ErrorCode,
     discord,
+    game::Game,
     moderation::{
         ALREADY_LIFTED, CONDUCT_VERSION, Case, CaseRecord, CasesFollow, Kind, Lifted,
         MAX_DURATION_SECS, MIN_DURATION_SECS, ModeratedRoom, OpenCase, PlayerFile, ReasonCode,
@@ -192,7 +193,7 @@ pub fn admit(
     tx: &Transaction<'_>,
     ember_id: &str,
     door: Door,
-    game: &str,
+    game: Game,
     checks: Option<PublicDoor>,
     now: u64,
 ) -> Result<Entry> {
@@ -245,7 +246,7 @@ pub fn admit(
 fn account(
     tx: &Transaction<'_>,
     ember_id: &str,
-    game: &str,
+    game: Game,
     accounts: Accounts,
     now: u64,
 ) -> Result<()> {

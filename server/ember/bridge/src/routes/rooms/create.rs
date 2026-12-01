@@ -5,6 +5,7 @@
 use ember_protocol::{
     EmberId, Error as ProtocolError,
     event::Kind,
+    game::Game,
     play::MAX_INVITATION,
     rooms::{
         CreateRoom, INVALID_NAME, LIMIT_NETWORK, LIMIT_OWN_ROOM, NAME_REFUSED, NOT_LINKED,
@@ -61,6 +62,7 @@ pub async fn open(
     state: &AppState,
     supervisor: &Supervisor<'_>,
     command: CreateRoom,
+    game: Game,
     creator: EmberId,
     owner: Owner,
 ) -> Result<Room> {
@@ -82,9 +84,11 @@ pub async fn open(
             owner.clone(),
             command.clone(),
         );
-        state
-            .db
-            .write(move |tx| reserve(tx, &room_id, &creator, &owner, &command, own_delay, now))
+        state.db.write(move |tx| {
+            reserve(
+                tx, &room_id, &creator, &owner, &command, game, own_delay, now,
+            )
+        })
     };
     if let Err(refused) = attempt().await {
         // The rooms in the way may have ended since the last poll: a room
@@ -121,7 +125,7 @@ pub async fn open(
             ticket_key: &state.keys.signing_key().to_b64u(),
             ticket_kid: &state.keys.signing_kid(),
             own_delay,
-            game: &command.game,
+            game,
         })
         .await;
     let created = match created {
@@ -185,6 +189,7 @@ fn reserve(
     creator: &EmberId,
     owner: &Owner,
     command: &CreateRoom,
+    game: Game,
     own_delay: bool,
     now: u64,
 ) -> Result<()> {
@@ -267,7 +272,7 @@ fn reserve(
             connection_id,
             command.region,
             own_delay,
-            command.game,
+            game.as_str(),
             command.area.map(|area| area.as_str())
         ],
     )?;

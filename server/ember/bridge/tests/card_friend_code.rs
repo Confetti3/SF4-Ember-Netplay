@@ -19,7 +19,7 @@ fn card_with_code() -> Json_ {
 
 #[tokio::test]
 async fn a_bridge_whose_friends_are_elsewhere_shows_the_code_a_player_saved() {
-    let world = World::start_for(false, false, "sfv").await;
+    let world = World::start_for(false, false, ember_protocol::game::Game::Sfv).await;
     assert!(offers(&world.bridge, CARD_FRIEND_CODE_FEATURE).await);
     assert!(!offers(&world.bridge, FRIENDS_FEATURE).await);
     let a = world.member(1, 1, "Player 1").await;

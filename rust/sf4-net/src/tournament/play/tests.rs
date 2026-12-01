@@ -19,7 +19,7 @@ fn an_assignment_list_names_a_game_other_than_sf4s() {
     let parsed: Request = serde_json::from_value(named).unwrap();
     assert_eq!(serde_json::to_value(&parsed).unwrap(), sf4);
     assert_eq!(
-        game_path(ASSIGNMENTS_PATH, "usf4").unwrap(),
+        game_path(ASSIGNMENTS_PATH, Game::Usf4),
         "/v1/assignments"
     );
     // SFV Ember's names its game, on the request and in the query.
@@ -27,14 +27,12 @@ fn an_assignment_list_names_a_game_other_than_sf4s() {
     let parsed: Request = serde_json::from_value(sfv.clone()).unwrap();
     assert_eq!(serde_json::to_value(&parsed).unwrap(), sfv);
     assert_eq!(
-        game_path(ASSIGNMENTS_PATH, "sfv").unwrap(),
+        game_path(ASSIGNMENTS_PATH, Game::Sfv),
         "/v1/assignments?game=sfv"
     );
     for unknown in ["sf6", "", "sfv&x=1"] {
-        assert_eq!(
-            game_path(ASSIGNMENTS_PATH, unknown).unwrap_err().as_str(),
-            "invalid_request"
-        );
+        let value = json!({ "op": "assignment_list", "bridge_id": "brg_x", "game": unknown });
+        assert!(serde_json::from_value::<Request>(value).is_err(), "{unknown}");
     }
 }
 

@@ -39,6 +39,7 @@ use std::{
 };
 
 use ember_protocol::{
+    game::Game,
     EmberId,
     area::Area,
     encoding::Counter,
@@ -149,11 +150,8 @@ pub enum Request {
     /// absent, so its request is what it always was.
     AssignmentList {
         bridge_id: String,
-        #[serde(
-            default = "ember_protocol::rooms::default_game",
-            skip_serializing_if = "ember_protocol::rooms::is_default_game"
-        )]
-        game: String,
+        #[serde(default, skip_serializing_if = "Game::is_default")]
+        game: Game,
     },
     /// The tournament desk on the bracket site the bridge names: the
     /// organizer's tournaments, or `event`'s sets, with `set`'s games.
@@ -204,11 +202,8 @@ pub enum Request {
         /// The game whose rooms are listed (`rooms::GAMES`): `usf4`, SF4
         /// Ember's, when absent. The same on `RoomCreate` and `RoomTicket`;
         /// a game the helper does not know is an invalid request.
-        #[serde(
-            default = "ember_protocol::rooms::default_game",
-            skip_serializing_if = "ember_protocol::rooms::is_default_game"
-        )]
-        game: String,
+        #[serde(default, skip_serializing_if = "Game::is_default")]
+        game: Game,
     },
     /// Opens a public room and takes its creator's ticket.
     RoomCreate {
@@ -224,22 +219,16 @@ pub enum Request {
         /// room's place. Absent while their area is hidden or not set.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         area: Option<Area>,
-        #[serde(
-            default = "ember_protocol::rooms::default_game",
-            skip_serializing_if = "ember_protocol::rooms::is_default_game"
-        )]
-        game: String,
+        #[serde(default, skip_serializing_if = "Game::is_default")]
+        game: Game,
     },
     /// The ticket and invitation for joining an open public room.
     RoomTicket {
         bridge_id: String,
         room_id: String,
         build: String,
-        #[serde(
-            default = "ember_protocol::rooms::default_game",
-            skip_serializing_if = "ember_protocol::rooms::is_default_game"
-        )]
-        game: String,
+        #[serde(default, skip_serializing_if = "Game::is_default")]
+        game: Game,
     },
     /// The player's cases in force on public rooms and the code of conduct
     /// they accepted.
@@ -275,39 +264,27 @@ pub enum Request {
     /// names none, as the room requests are.
     RankingStanding {
         bridge_id: String,
-        #[serde(
-            default = "ember_protocol::rooms::default_game",
-            skip_serializing_if = "ember_protocol::rooms::is_default_game"
-        )]
-        game: String,
+        #[serde(default, skip_serializing_if = "Game::is_default")]
+        game: Game,
     },
     /// Takes part in ranking or not, and how the board lists the player.
     RankingChoose {
         bridge_id: String,
         choice: RankingChoice,
-        #[serde(
-            default = "ember_protocol::rooms::default_game",
-            skip_serializing_if = "ember_protocol::rooms::is_default_game"
-        )]
-        game: String,
+        #[serde(default, skip_serializing_if = "Game::is_default")]
+        game: Game,
     },
     /// The board of classes.
     RankingBoard {
         bridge_id: String,
-        #[serde(
-            default = "ember_protocol::rooms::default_game",
-            skip_serializing_if = "ember_protocol::rooms::is_default_game"
-        )]
-        game: String,
+        #[serde(default, skip_serializing_if = "Game::is_default")]
+        game: Game,
     },
     /// The player's own rating details.
     RankingRating {
         bridge_id: String,
-        #[serde(
-            default = "ember_protocol::rooms::default_game",
-            skip_serializing_if = "ember_protocol::rooms::is_default_game"
-        )]
-        game: String,
+        #[serde(default, skip_serializing_if = "Game::is_default")]
+        game: Game,
     },
     /// The player's own fighter levels.
     PointsMe {
@@ -1246,7 +1223,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             sign_in::cancel(shared, &bridge_id, &discord::routes()).await
         }
         Request::AssignmentList { bridge_id, game } => {
-            play::assignments(shared, &bridge_id, &game).await
+            play::assignments(shared, &bridge_id, game).await
         }
         Request::DeskRead {
             bridge_id,
@@ -1276,7 +1253,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             bridge_id,
             build,
             game,
-        } => rooms::list(shared, &bridge_id, &build, &game).await,
+        } => rooms::list(shared, &bridge_id, &build, game).await,
         Request::RoomCreate {
             bridge_id,
             name,
@@ -1292,7 +1269,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
                 build: &build,
                 own_delay,
                 area,
-                game: &game,
+                game,
             };
             rooms::create(shared, &bridge_id, room).await
         }
@@ -1301,7 +1278,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             room_id,
             build,
             game,
-        } => rooms::ticket(shared, &bridge_id, &room_id, &build, &game).await,
+        } => rooms::ticket(shared, &bridge_id, &room_id, &build, game).await,
         Request::ModerationStanding { bridge_id } => {
             moderation::standing(shared, &bridge_id).await
         }
@@ -1318,18 +1295,18 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             steam_proof::prove(shared, &bridge_id, ticket).await
         }
         Request::RankingStanding { bridge_id, game } => {
-            ranking::standing(shared, &bridge_id, &game).await
+            ranking::standing(shared, &bridge_id, game).await
         }
         Request::RankingChoose {
             bridge_id,
             choice,
             game,
-        } => ranking::choose(shared, &bridge_id, choice, &game).await,
+        } => ranking::choose(shared, &bridge_id, choice, game).await,
         Request::RankingBoard { bridge_id, game } => {
-            ranking::board(shared, &bridge_id, &game).await
+            ranking::board(shared, &bridge_id, game).await
         }
         Request::RankingRating { bridge_id, game } => {
-            ranking::rating(shared, &bridge_id, &game).await
+            ranking::rating(shared, &bridge_id, game).await
         }
         Request::PointsMe { bridge_id } => levels::own(shared, &bridge_id).await,
         Request::PointsBoard { bridge_id, fighter } => {

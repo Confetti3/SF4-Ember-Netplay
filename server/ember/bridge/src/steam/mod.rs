@@ -8,7 +8,7 @@
 //! (`config::door::Accounts`), and the account, lapsed or not, is one of the
 //! identifiers a case lands on (`moderation`).
 use ember_protocol::{
-    game::info,
+    game::Game,
     steam::{Proof, SteamAccount, TICKET_REFUSED},
 };
 use rusqlite::{OptionalExtension, Transaction, params};
@@ -64,6 +64,10 @@ pub fn prove(
     let ownership = ticket::accept(&ticket, key, now).map_err(|_| refused())?;
     let steam_id = ownership.steam_id.to_string();
     moderation::carry(tx, ember_id, now)?;
+    // One row for each Ember ID, so a proof for another game's app replaces
+    // the first. A bridge's door serves its own game in deployment
+    // (`rooms.game`), so its players prove that game's app and the
+    // replacement is the same game's newer proof.
     tx.execute(
         "INSERT INTO steam_accounts (ember_id, steam_id, app, proven_at, expires_at)
          VALUES (?1, ?2, ?3, ?4, ?5)
@@ -91,14 +95,11 @@ pub fn account_of(tx: &Transaction<'_>, ember_id: &str) -> Result<Option<String>
 
 /// Whether `ember_id` holds a proof that has not lapsed at `now` and is for
 /// `game`'s Steam app: a proof for one game opens no other game's rooms.
-pub fn proved(tx: &Transaction<'_>, ember_id: &str, game: &str, now: u64) -> Result<bool> {
-    let Some(game) = info(game) else {
-        return Ok(false);
-    };
+pub fn proved(tx: &Transaction<'_>, ember_id: &str, game: Game, now: u64) -> Result<bool> {
     Ok(tx.query_row(
         "SELECT EXISTS (SELECT 1 FROM steam_accounts
                         WHERE ember_id = ?1 AND app = ?2 AND expires_at > ?3)",
-        params![ember_id, game.steam_app, now],
+        params![ember_id, game.info().steam_app, now],
         |row| row.get(0),
     )?)
 }

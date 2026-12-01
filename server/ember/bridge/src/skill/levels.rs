@@ -448,7 +448,7 @@ fn card_with(tx: &Transaction<'_>, account: &str, awards: bool) -> Result<Option
     let awards = if awards {
         award_counts(tx, account, &counted)?.shown(super::takes_part(
             tx,
-            ember_protocol::rooms::DEFAULT_GAME,
+            ember_protocol::game::Game::default().as_str(),
             account,
         )?)
     } else {

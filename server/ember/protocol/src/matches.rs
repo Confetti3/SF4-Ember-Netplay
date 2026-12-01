@@ -21,40 +21,7 @@ pub fn games_to_win_valid(games: u8) -> bool {
     (1..=MAX_GAMES_TO_WIN).contains(&games)
 }
 
-wire_enum! {
-    serde
-    /// The game an organised match, lobby or tournament is for: the games of
-    /// `rooms::GAMES`, by the same keys (a test keeps them equal). A command
-    /// names it as a string, so an unknown one is `game`'s `invalid_request`
-    /// as it always was; this is what the string is once checked.
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-    pub enum Game {
-        /// Ultra Street Fighter IV, SF4 Ember's: every command from before
-        /// games existed, and the game of a configuration that names none.
-        #[default]
-        Usf4 = "usf4",
-        /// Street Fighter V, SFV Ember's.
-        Sfv = "sfv",
-    }
-}
-
-impl Game {
-    /// The game a command names, or `game`'s `InvalidField`.
-    pub fn of(game: &str) -> Result<Self> {
-        Self::parse(game).ok_or(Error::InvalidField("game"))
-    }
-
-    /// The edition a set of this game must be played in, where the game has
-    /// editions: USF4's sets are Ultra only. SFV has one edition, so its
-    /// sets are asked none: their `edition_policy` may be left out, and is
-    /// not read when given.
-    pub fn edition_policy(self) -> Option<&'static str> {
-        match self {
-            Self::Usf4 => Some("ultra_only"),
-            Self::Sfv => None,
-        }
-    }
-}
+pub use crate::game::Game;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -66,7 +33,7 @@ pub struct Participant {
 
 /// Set rules. Only the named policies below exist in v1; anything else is
 /// `unsupported_rules`, never an approximation. `edition_policy` is the
-/// game's own (`Game::edition_policy`): required for USF4, and for a game
+/// game's own (`GameInfo::edition_policy`): required for USF4, and for a game
 /// without one optional and not read.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -91,7 +58,7 @@ impl Rules {
             games_to_win,
             draw_policy: "replay_no_score".into(),
             native_rules_profile: native_rules_profile.into(),
-            edition_policy: game.edition_policy().map(str::to_owned),
+            edition_policy: game.info().edition_policy.map(str::to_owned),
             character_policy: "unrestricted_between_games".into(),
             stage_policy: "p1_selects".into(),
             input_delay_policy: "ember_existing_ready_policy".into(),
@@ -101,7 +68,8 @@ impl Rules {
     /// The rules of a set of `game`.
     pub fn check(&self, game: Game) -> Result<()> {
         let edition_valid = game
-            .edition_policy()
+            .info()
+            .edition_policy
             .is_none_or(|policy| self.edition_policy.as_deref() == Some(policy));
         let valid = [
             (games_to_win_valid(self.games_to_win), "games_to_win"),
@@ -384,18 +352,6 @@ mod tests {
             crate::json::parse_as(wire.to_string().as_bytes(), crate::json::MAX_BODY)?;
         command.check()?;
         Ok(command)
-    }
-
-    #[test]
-    fn the_games_of_matches_are_the_games_of_rooms() {
-        assert_eq!(Game::ALL.map(Game::as_str), rooms::GAMES);
-        assert_eq!(Game::default().as_str(), rooms::DEFAULT_GAME);
-        for game in Game::ALL {
-            assert_eq!(Game::of(game.as_str()), Ok(game));
-        }
-        for other in ["", "USF4", "sf4", "sf6"] {
-            assert_eq!(Game::of(other), Err(Error::InvalidField("game")));
-        }
     }
 
     #[test]

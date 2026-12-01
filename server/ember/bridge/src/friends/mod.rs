@@ -71,7 +71,7 @@ impl Classes {
             developers: rooms::developers(state),
             game: caller
                 .and_then(|caller| state.friends.seen(caller))
-                .map_or_else(|| of_bridge(state), |seen| seen.game),
+                .map_or_else(|| of_bridge(state).as_str().to_owned(), |seen| seen.game),
         }
     }
 }

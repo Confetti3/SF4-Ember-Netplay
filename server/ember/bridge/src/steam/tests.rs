@@ -2,7 +2,7 @@
 //! (tests/fixtures/steam, made by make-steam-tickets.py), and once against a
 //! real ticket on a machine that has one.
 use ember_protocol::{
-    game::{DEFAULT_GAME, SFV, SFV_GAME, USF4},
+    game::Game,
     steam::{Proof, TICKET_REFUSED},
 };
 
@@ -43,7 +43,10 @@ fn a_signed_ticket_states_its_account_with_or_without_the_session_part() {
     for (ticket, number) in [(PLAYER1, 1), (PLAYER2, 2)] {
         assert_eq!(
             accept(&bytes(ticket), SteamKey::FIXTURES, MADE_AT),
-            Ok(statement(player_account(number), USF4.steam_app)),
+            Ok(statement(
+                player_account(number),
+                Game::Usf4.info().steam_app
+            )),
         );
     }
 }
@@ -55,7 +58,7 @@ async fn a_ticket_is_taken_for_any_games_app_and_opens_only_that_games_rooms() {
     let sfv = bytes(SFV_PLAYER);
     assert_eq!(
         accept(&sfv, SteamKey::FIXTURES, MADE_AT),
-        Ok(statement(player_account(5), SFV.steam_app)),
+        Ok(statement(player_account(5), Game::Sfv.info().steam_app)),
     );
     with_db(move |tx| {
         player(tx, "first", None);
@@ -69,10 +72,10 @@ async fn a_ticket_is_taken_for_any_games_app_and_opens_only_that_games_rooms() {
             MADE_AT,
         )?;
         // An SFV proof opens SFV's rooms and not USF4's, and the reverse.
-        assert!(proved(tx, "first", SFV_GAME, MADE_AT)?);
-        assert!(!proved(tx, "first", DEFAULT_GAME, MADE_AT)?);
-        assert!(proved(tx, "second", DEFAULT_GAME, MADE_AT)?);
-        assert!(!proved(tx, "second", SFV_GAME, MADE_AT)?);
+        assert!(proved(tx, "first", Game::Sfv, MADE_AT)?);
+        assert!(!proved(tx, "first", Game::Usf4, MADE_AT)?);
+        assert!(proved(tx, "second", Game::Usf4, MADE_AT)?);
+        assert!(!proved(tx, "second", Game::Sfv, MADE_AT)?);
         assert!(!proved(tx, "first", "sf6", MADE_AT)?);
         Ok(())
     })
@@ -149,7 +152,7 @@ fn a_bit_flipped_anywhere_signed_is_refused() {
             } else {
                 assert_eq!(
                     taken,
-                    Ok(statement(player_account(1), USF4.steam_app)),
+                    Ok(statement(player_account(1), Game::Usf4.info().steam_app)),
                     "byte {at}, bit {bit}"
                 );
             }
@@ -297,8 +300,8 @@ async fn a_proof_keeps_the_latest_account_and_lapses_at_its_expiry() {
             account_of(tx, "second")?,
             Some(player_account(1).to_string())
         );
-        assert!(proved(tx, "first", DEFAULT_GAME, EXPIRES_AT - 1)?);
-        assert!(!proved(tx, "first", DEFAULT_GAME, EXPIRES_AT)?);
+        assert!(proved(tx, "first", Game::Usf4, EXPIRES_AT - 1)?);
+        assert!(!proved(tx, "first", Game::Usf4, EXPIRES_AT)?);
         assert_eq!(
             account_of(tx, "first")?,
             Some(player_account(2).to_string())
@@ -348,7 +351,7 @@ fn a_real_ticket_verifies_with_steams_key() {
         .map_err(|refused| format!("{refused:?}"));
     let made_at = made_at.expect("the layout of STEAM_PROOF.md");
     let accepted = accept(&ticket, SteamKey::STEAM, made_at).map(|ownership| ownership.app);
-    assert_eq!(accepted, Ok(USF4.steam_app));
+    assert_eq!(accepted, Ok(Game::Usf4.info().steam_app));
     let mut flipped = ticket.clone();
     let last = flipped.len() - 1;
     flipped[last] ^= 1;

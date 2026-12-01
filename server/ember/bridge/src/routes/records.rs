@@ -12,7 +12,7 @@ use axum::{
     http::HeaderMap,
     response::Response,
 };
-use ember_protocol::EmberId;
+use ember_protocol::{EmberId, game::Game};
 use rusqlite::{Transaction, params};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -139,7 +139,7 @@ pub struct RecordQuery {
     /// The game whose matches are counted (`matches::Game`); USF4's when
     /// absent.
     #[serde(default)]
-    game: Option<String>,
+    game: Option<Game>,
 }
 
 /// `GET /v1/players/{ember_id}/record`: sets and games won and lost, and the
@@ -161,12 +161,12 @@ pub async fn record(
         return Err(ApiFailure::not_found());
     }
     let limit = query.limit.unwrap_or(DEFAULT_RECENT).min(MAX_RECENT);
-    let game = requested(&state, query.game.as_deref())?;
+    let game = requested(&state, query.game);
     let service = !matches!(viewer, Viewer::Player { .. });
     let body = state
         .db
         .read(move |tx| {
-            let rows = played(tx, &viewer, &ember_id, &game)?;
+            let rows = played(tx, &viewer, &ember_id, game.as_str())?;
             let mut sets = Tally::default();
             let (mut won, mut lost, mut drawn) = (0u32, 0u32, 0u32);
             let mut cancelled = 0u32;

@@ -29,7 +29,7 @@ fn rooms_from_before_games_existed_are_sf4_rooms() {
             row.get(0)
         })
         .unwrap();
-    assert_eq!(game, ember_protocol::rooms::DEFAULT_GAME);
+    assert_eq!(game, ember_protocol::game::Game::default().as_str());
 }
 
 #[test]

@@ -17,6 +17,7 @@ use crate::{
     AppState, cards,
     error::{ApiFailure, Result},
     friends::Classes,
+    game::of_bridge,
     http::json_bytes,
     routes::rooms,
     secrets::Keys,
@@ -51,9 +52,10 @@ pub async fn boards(state: &AppState) -> Result<Arc<Boards>> {
         return Ok(Arc::clone(boards));
     }
     let classes = Classes::of(state, None);
+    let game = of_bridge(state);
     let snapshot = state
         .db
-        .read(move |tx| Snapshot::read(tx, &classes.game, &classes.developers, classes.shown, now))
+        .read(move |tx| Snapshot::read(tx, game, &classes.developers, classes.shown, now))
         .await?;
     let answers = (0..snapshot.board_count())
         .map(|_| OnceLock::new())

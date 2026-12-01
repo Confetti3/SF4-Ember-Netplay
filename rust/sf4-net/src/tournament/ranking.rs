@@ -12,7 +12,7 @@ use super::{
     rooms::game_path,
 };
 use ember_protocol::{
-    rooms::is_default_game,
+    game::Game,
     skill::{
         BOARD_PATH, Board, CHOICE_TOO_SOON, NO_ACCOUNT, RATING_PATH, RankingChoice, RatingDetails,
         STANDING_PATH, Standing,
@@ -36,17 +36,17 @@ async fn path_for(
     shared: &Arc<Shared>,
     bridge_id: &str,
     path: &str,
-    game: &str,
+    game: Game,
 ) -> Result<String, Failure> {
-    let path = game_path(path, game)?;
-    if !is_default_game(game) {
+    let path = game_path(path, game);
+    if !game.is_default() {
         play::require(shared, bridge_id, Need::RankingGames).await?;
     }
     Ok(path)
 }
 
 /// The player's standing in `game` on `bridge_id`.
-pub async fn standing(shared: &Arc<Shared>, bridge_id: &str, game: &str) -> Outcome {
+pub async fn standing(shared: &Arc<Shared>, bridge_id: &str, game: Game) -> Outcome {
     let path = path_for(shared, bridge_id, STANDING_PATH, game).await?;
     let call = BridgeCall::new(Verb::Get, &path, &[200]).refusals(REFUSALS);
     let standing: Standing = client::request_as(shared, bridge_id, &call).await?;
@@ -59,7 +59,7 @@ pub async fn choose(
     shared: &Arc<Shared>,
     bridge_id: &str,
     choice: RankingChoice,
-    game: &str,
+    game: Game,
 ) -> Outcome {
     choice
         .check()
@@ -76,7 +76,7 @@ pub async fn choose(
 
 /// The player's own rating details in `game` on `bridge_id`: the numbers
 /// behind the class and the rules they follow.
-pub async fn rating(shared: &Arc<Shared>, bridge_id: &str, game: &str) -> Outcome {
+pub async fn rating(shared: &Arc<Shared>, bridge_id: &str, game: Game) -> Outcome {
     let path = path_for(shared, bridge_id, RATING_PATH, game).await?;
     let call = BridgeCall::new(Verb::Get, &path, &[200]).refusals(REFUSALS);
     let rating: RatingDetails = client::request_as(shared, bridge_id, &call).await?;
@@ -85,7 +85,7 @@ pub async fn rating(shared: &Arc<Shared>, bridge_id: &str, game: &str) -> Outcom
 }
 
 /// `game`'s board of classes on `bridge_id`.
-pub async fn board(shared: &Arc<Shared>, bridge_id: &str, game: &str) -> Outcome {
+pub async fn board(shared: &Arc<Shared>, bridge_id: &str, game: Game) -> Outcome {
     let path = path_for(shared, bridge_id, BOARD_PATH, game).await?;
     let call = BridgeCall::new(Verb::Get, &path, &[200]).refusals(REFUSALS);
     let board: Board = client::request_as(shared, bridge_id, &call).await?;
@@ -167,26 +167,23 @@ mod tests {
             json!({ "op": "ranking_board", "bridge_id": "brg_x" })
         );
         // The paths: SF4's exactly as before, another game's with its key,
-        // and a game the protocol does not know is refused before any call.
-        assert_eq!(game_path(STANDING_PATH, "usf4").unwrap(), "/v1/ranking/me");
-        assert_eq!(game_path(BOARD_PATH, "usf4").unwrap(), "/v1/ranking/board");
+        // and a game the protocol does not know is refused as the request is read.
+        assert_eq!(game_path(STANDING_PATH, Game::Usf4), "/v1/ranking/me");
+        assert_eq!(game_path(BOARD_PATH, Game::Usf4), "/v1/ranking/board");
         assert_eq!(
-            game_path(STANDING_PATH, "sfv").unwrap(),
+            game_path(STANDING_PATH, Game::Sfv),
             "/v1/ranking/me?game=sfv"
         );
         assert_eq!(
-            game_path(BOARD_PATH, "sfv").unwrap(),
+            game_path(BOARD_PATH, Game::Sfv),
             "/v1/ranking/board?game=sfv"
         );
         // Another game asks only a bridge that keeps rankings per game
         // (`Need::RankingGames`, play's tests); SF4's asks any bridge with
         // rankings, as before.
         for unknown in ["sf6", "", "SFV", "sfv&x=1"] {
-            assert_eq!(
-                game_path(BOARD_PATH, unknown).unwrap_err().as_str(),
-                "invalid_request",
-                "{unknown}"
-            );
+            let value = json!({ "op": "ranking_board", "bridge_id": "brg_x", "game": unknown });
+            assert!(serde_json::from_value::<Request>(value).is_err(), "{unknown}");
         }
     }
 

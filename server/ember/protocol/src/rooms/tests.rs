@@ -47,7 +47,7 @@ fn summary() -> RoomSummary {
         rotation: None,
         room_type: None,
         wired_only: false,
-        game: DEFAULT_GAME.into(),
+        game: Game::Usf4,
         classes: None,
         waiting: None,
     }
@@ -95,7 +95,7 @@ fn requests_and_summaries_are_bounded() {
         region: None,
         area: None,
         own_delay: false,
-        game: DEFAULT_GAME.into(),
+        game: None,
     };
     assert!(create.check().is_ok());
     for capacity in [0, 1, 17, 255] {
@@ -143,7 +143,7 @@ fn requests_and_summaries_are_bounded() {
         build_id: "build".into(),
         skill_badge: false,
         developer_badge: false,
-        game: DEFAULT_GAME.into(),
+        game: None,
         card: false,
     };
     assert!(request.check().is_ok());
@@ -393,7 +393,7 @@ fn a_request_and_a_ticket_without_a_card_are_what_they_were() {
         build_id: "build".into(),
         skill_badge: false,
         developer_badge: false,
-        game: DEFAULT_GAME.into(),
+        game: None,
         card: false,
     };
     assert_eq!(
@@ -491,16 +491,21 @@ const SFV_BUILD: &str = "sfv-ember/13173604/0.2/8dafe602f7615d90";
 fn an_sf4_room_says_nothing_of_its_game_on_the_wire() {
     let create: CreateRoom =
         json::parse_as(br#"{"name":"Room","capacity":8,"build_id":"build"}"#, 1024).unwrap();
-    assert_eq!(create.game, DEFAULT_GAME);
-    // An explicit default is read and not written back.
+    assert_eq!(create.game, None);
+    // An explicit game is read and written back: only a request that names
+    // none is the bridge's own.
     let explicit: CreateRoom = json::parse_as(
         br#"{"name":"Room","capacity":8,"build_id":"build","game":"usf4"}"#,
         1024,
     )
     .unwrap();
-    assert_eq!(explicit, create);
+    assert_eq!(explicit.game, Some(Game::Usf4));
     assert_eq!(
         serde_json::to_vec(&explicit).unwrap(),
+        br#"{"name":"Room","capacity":8,"build_id":"build","game":"usf4"}"#
+    );
+    assert_eq!(
+        serde_json::to_vec(&create).unwrap(),
         br#"{"name":"Room","capacity":8,"build_id":"build"}"#
     );
     let request = format!(
@@ -508,7 +513,7 @@ fn an_sf4_room_says_nothing_of_its_game_on_the_wire() {
         "a".repeat(64)
     );
     let parsed: TicketRequest = json::parse_as(request.as_bytes(), 1024).unwrap();
-    assert_eq!(parsed.game, DEFAULT_GAME);
+    assert_eq!(parsed.game, None);
     assert_eq!(serde_json::to_string(&parsed).unwrap(), request);
     let text = serde_json::to_string(&summary()).unwrap();
     assert!(!text.contains("game"), "{text}");
@@ -524,7 +529,7 @@ fn an_sfv_room_names_its_game_and_round_trips() {
         region: None,
         area: None,
         own_delay: false,
-        game: SFV_GAME.into(),
+        game: Some(Game::Sfv),
     };
     create.check().unwrap();
     let text = serde_json::to_string(&create).unwrap();
@@ -541,7 +546,7 @@ fn an_sfv_room_names_its_game_and_round_trips() {
         build_id: SFV_BUILD.into(),
         skill_badge: false,
         developer_badge: false,
-        game: SFV_GAME.into(),
+        game: Some(Game::Sfv),
         card: false,
     };
     request.check().unwrap();
@@ -553,7 +558,7 @@ fn an_sfv_room_names_its_game_and_round_trips() {
     );
     let room = RoomSummary {
         build_id: SFV_BUILD.into(),
-        game: SFV_GAME.into(),
+        game: Game::Sfv,
         ..detailed()
     };
     room.check().unwrap();
@@ -562,36 +567,34 @@ fn an_sfv_room_names_its_game_and_round_trips() {
     assert_eq!(serde_json::from_str::<RoomSummary>(&text).unwrap(), room);
 }
 
+/// A game Ember does not know fails where the message is read, in a create,
+/// a ticket request and a listing alike.
 #[test]
-fn an_unknown_game_is_refused() {
+fn an_unknown_game_is_refused_where_it_is_read() {
     for game in ["", "sf6", "USF4", "sfv/1"] {
-        let create = CreateRoom {
-            name: "Room".into(),
-            capacity: 8,
-            build_id: "build".into(),
-            region: None,
-            area: None,
-            own_delay: false,
-            game: game.into(),
-        };
-        assert_eq!(create.check(), Err(Error::InvalidField("game")), "{game}");
-        let request = TicketRequest {
-            endpoint_id: "c".repeat(64),
-            build_id: "build".into(),
-            skill_badge: false,
-            developer_badge: false,
-            game: game.into(),
-            card: false,
-        };
-        assert_eq!(request.check(), Err(Error::InvalidField("game")), "{game}");
-        let room = RoomSummary {
-            game: game.into(),
-            ..summary()
-        };
-        assert_eq!(room.check(), Err(Error::InvalidField("game")), "{game}");
+        let create =
+            format!(r#"{{"name":"Room","capacity":8,"build_id":"build","game":"{game}"}}"#);
+        assert!(
+            json::parse_as::<CreateRoom>(create.as_bytes(), 1024).is_err(),
+            "{game}"
+        );
+        let request = format!(
+            r#"{{"endpoint_id":"{}","build_id":"build","game":"{game}"}}"#,
+            "a".repeat(64)
+        );
+        assert!(
+            json::parse_as::<TicketRequest>(request.as_bytes(), 1024).is_err(),
+            "{game}"
+        );
+        let mut room = serde_json::to_value(summary()).unwrap();
+        room["game"] = game.into();
+        assert!(
+            serde_json::from_value::<RoomSummary>(room).is_err(),
+            "{game}"
+        );
     }
     // Only a string is a game.
-    for bad in [r#""game":1"#, r#""game":null"#, r#""game":["sfv"]"#] {
+    for bad in [r#""game":1"#, r#""game":["sfv"]"#] {
         let text = format!(r#"{{"name":"Room","capacity":8,"build_id":"build",{bad}}}"#);
         assert!(
             json::parse_as::<CreateRoom>(text.as_bytes(), 1024).is_err(),

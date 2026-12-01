@@ -72,12 +72,15 @@ pub async fn capabilities(State(state): State<AppState>) -> Response {
     if crate::steam::offered(&state) {
         features.push(ember_protocol::steam::FEATURE.into());
     }
-    if crate::friends::offered(&state) {
-        features.push(ember_protocol::friends::FRIENDS_FEATURE.into());
-        features.push(ember_protocol::friends::PRESENCE_V2_FEATURE.into());
-    }
-    if crate::cards::codes_shown(&state) {
-        features.push(ember_protocol::levels::CARD_FRIEND_CODE_FEATURE.into());
+    match crate::cards::Social::of(&state) {
+        crate::cards::Social::Friends => {
+            features.push(ember_protocol::friends::FRIENDS_FEATURE.into());
+            features.push(ember_protocol::friends::PRESENCE_V2_FEATURE.into());
+        }
+        crate::cards::Social::Codes => {
+            features.push(ember_protocol::levels::CARD_FRIEND_CODE_FEATURE.into());
+        }
+        crate::cards::Social::Neither => {}
     }
     // A connection's own settings say whether it may use these.
     features.push(ember_protocol::partner::LOOKUP_FEATURE.into());
@@ -86,7 +89,7 @@ pub async fn capabilities(State(state): State<AppState>) -> Response {
         api_version: API_VERSION.into(),
         event_version: "v1".into(),
         // Every game a match, lobby or tournament may name (migration 059).
-        games: ember_protocol::rooms::GAMES
+        games: ember_protocol::game::Game::NAMES
             .iter()
             .map(|game| (*game).to_owned())
             .collect(),

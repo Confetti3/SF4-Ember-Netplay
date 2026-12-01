@@ -12,7 +12,7 @@
 //! player's place on each come from the same moment.
 use std::collections::HashMap;
 
-use ember_protocol::game::roster;
+use ember_protocol::game::Game;
 use rusqlite::Transaction;
 use serde::Serialize;
 
@@ -95,16 +95,16 @@ impl Snapshot {
     /// `rooms.skill_badges`: while it is off no player has a class.
     pub fn read(
         tx: &Transaction<'_>,
-        game: &str,
+        game: Game,
         developers: &[String],
         classes_shown: bool,
         now: u64,
     ) -> Result<Self> {
-        let mut players = ranking::listed(tx, game, developers, now)?;
+        let mut players = ranking::listed(tx, game.as_str(), developers, now)?;
         if !classes_shown {
             players.iter_mut().for_each(|player| player.class = None);
         }
-        let roster = roster(game);
+        let roster = game.info().roster;
         let mut boards: Vec<Vec<Line>> = Board::all(roster).map(|_| Vec::new()).collect();
         {
             let listed: HashMap<&str, usize> = players

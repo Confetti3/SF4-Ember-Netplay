@@ -27,9 +27,10 @@ use ember_protocol::{
     SigningIdentity,
     encoding::Counter,
     event::{Event, Kind},
+    game::Game,
     lobby::Rotation,
     matches::MAX_GAMES_TO_WIN,
-    rooms::{CLOSED_BY_CONNECTION, ConnectionRoom, DEFAULT_GAME, ENDED, RoomState, RoomSummary},
+    rooms::{CLOSED_BY_CONNECTION, ConnectionRoom, ENDED, RoomState, RoomSummary},
     tournament::Format,
 };
 use serde::Serialize;
@@ -82,7 +83,7 @@ fn main() {
         room_type: Some(0),
         wired_only: true,
         // A connection's rooms are SF4 Ember's, so the SDK never meets `game`.
-        game: DEFAULT_GAME.into(),
+        game: Game::Usf4,
         classes: None,
         waiting: None,
     };

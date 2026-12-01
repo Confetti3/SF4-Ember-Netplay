@@ -32,7 +32,7 @@ pub mod ranking;
 
 use ember_protocol::{
     EmberId,
-    rooms::{DEFAULT_GAME, is_game, roster},
+    game::Game as RoomGame,
     skill::{SKILL_BANDS, SkillBadge},
 };
 use std::{
@@ -144,8 +144,8 @@ impl From<[u8; 2]> for Fighters {
 
 impl Fighters {
     /// Whether both fighters are in the roster of `game` (`rooms::roster`).
-    fn within(self, game: &str) -> bool {
-        let fighters = roster(game);
+    fn within(self, game: RoomGame) -> bool {
+        let fighters = game.info().roster;
         self.winner < fighters && self.loser < fighters
     }
 }
@@ -171,7 +171,7 @@ pub fn record_games(
             |row| row.get::<_, String>(0),
         )
         .optional()?
-        .filter(|game| is_game(game))
+        .and_then(|game| RoomGame::parse(&game))
     else {
         return Ok(());
     };
@@ -182,7 +182,7 @@ pub fn record_games(
         .filter_map(|game| Game::deserialize(game).ok())
         .filter(|game| {
             game.fighters
-                .is_none_or(|fighters| fighters.within(&rated_game))
+                .is_none_or(|fighters| fighters.within(rated_game))
         });
     for game in games {
         let first = tx.execute(
@@ -200,12 +200,12 @@ pub fn record_games(
         if winner == loser {
             continue;
         }
-        let full = played(tx, &rated_game, &winner, &loser, now)? <= FULL_REPEATS;
+        let full = played(tx, rated_game.as_str(), &winner, &loser, now)? <= FULL_REPEATS;
         if full {
             // One answer for the account's points and the fighter's, so the
             // two never disagree about a game.
             let won = levels::Played::Won {
-                bonus: levels::class_bonus(tx, &rated_game, &winner, &loser)?,
+                bonus: levels::class_bonus(tx, rated_game.as_str(), &winner, &loser)?,
             };
             levels::count_account(tx, &winner, won, now)?;
             levels::count_account(tx, &loser, levels::Played::Lost, now)?;
@@ -217,11 +217,11 @@ pub fn record_games(
             }
         }
         if game.moves_ratings()
-            && takes_part(tx, &rated_game, &winner)?
-            && takes_part(tx, &rated_game, &loser)?
+            && takes_part(tx, rated_game.as_str(), &winner)?
+            && takes_part(tx, rated_game.as_str(), &loser)?
         {
             let sitting = if full { 1.0 } else { REPEAT_WEIGHT };
-            rate(tx, &rated_game, &winner, &loser, sitting, now)?;
+            rate(tx, rated_game.as_str(), &winner, &loser, sitting, now)?;
         }
     }
     Ok(())
@@ -466,7 +466,7 @@ impl Standings {
                  (SELECT ranked FROM ranking_choices WHERE game = ?1 AND discord_user_id = ids.value),
                  (SELECT ranked FROM ranking_choices WHERE game = ?2 AND discord_user_id = ids.value),
                  1)",
-            &[&game, &DEFAULT_GAME],
+            &[&game, &RoomGame::default().as_str()],
             accounts,
             |row| row.get::<_, String>(0),
         )?
@@ -568,7 +568,7 @@ fn takes_part(tx: &Transaction<'_>, game: &str, account: &str) -> Result<bool> {
              (SELECT ranked FROM ranking_choices WHERE game = ?1 AND discord_user_id = ?3),
              (SELECT ranked FROM ranking_choices WHERE game = ?2 AND discord_user_id = ?3),
              1)",
-        params![game, DEFAULT_GAME, account],
+        params![game, RoomGame::default().as_str(), account],
         |row| row.get(0),
     )?)
 }

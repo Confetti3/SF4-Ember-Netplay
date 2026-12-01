@@ -158,7 +158,7 @@ pub async fn assignments(
     headers: HeaderMap,
 ) -> Result<Response> {
     let player = auth::player(&state, &headers).await?;
-    let game = requested(&state, query.game.as_deref())?;
+    let game = requested(&state, query.game);
     let config = state.config.clone();
     let listed_since = state.now().saturating_sub(EXPIRED_LISTED_SECS);
     let body = state
@@ -177,7 +177,7 @@ pub async fn assignments(
                      ORDER BY (m.state IN ('completed', 'cancelled', 'failed', 'expired')), m.updated_at DESC
                      LIMIT {ASSIGNMENTS_LISTED}"
                 ))?
-                .query_map(params![player.ember_id.as_str(), listed_since, game], |row| {
+                .query_map(params![player.ember_id.as_str(), listed_since, game.as_str()], |row| {
                     Ok((
                         row.get::<_, String>(0)?,
                         row.get::<_, String>(1)?,

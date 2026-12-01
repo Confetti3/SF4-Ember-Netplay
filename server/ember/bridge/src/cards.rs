@@ -17,7 +17,6 @@ use std::collections::HashMap;
 use ember_protocol::{
     friends::PairRecord,
     levels::{CardSave, PlayerCard, Relation, Style, Worn},
-    rooms::is_default_game,
     skill::{Listing, SkillBadge},
 };
 use rusqlite::{OptionalExtension, Row, Transaction, params};
@@ -57,14 +56,14 @@ pub fn open(keys: &Keys, token: &str, now: u64) -> Option<String> {
 /// shows. The one place the switch is read: discovery, the card save and the
 /// look-up all ask this.
 pub fn codes_shown(state: &AppState) -> bool {
-    rooms::enabled(state) && !friends::offered(state) && !is_default_game(&of_bridge(state))
+    rooms::enabled(state) && !friends::offered(state) && !of_bridge(state).is_default()
 }
 
 /// A save's friend code, which only a bridge whose cards show codes takes: a
 /// client names one only to a bridge that lists the capability, so one sent
 /// elsewhere is a client's mistake.
 pub fn check_friend_code(state: &AppState, card: &CardSave) -> Result<()> {
-    if card.friend_code.is_some() && !codes_shown(state) {
+    if card.friend_code.is_some() && !Social::of(state).codes() {
         return Err(ember_protocol::Error::InvalidField("friend_code").into());
     }
     Ok(())
@@ -339,8 +338,7 @@ impl Purpose {
 /// per purpose, the accessors that answer).
 pub struct Reader {
     caller: String,
-    friends_offered: bool,
-    codes_shown: bool,
+    social: Social,
     cards: HashMap<String, PlayerCard>,
     badges: HashMap<String, SkillBadge>,
     listings: HashMap<String, Stored>,
@@ -400,8 +398,7 @@ impl Reader {
         };
         Ok(Self {
             caller: viewer.caller.to_owned(),
-            friends_offered: viewer.social.friends(),
-            codes_shown: viewer.social.codes(),
+            social: viewer.social,
             cards,
             badges,
             listings,
@@ -422,7 +419,7 @@ impl Reader {
     pub fn card(&self, target: &str) -> Option<PlayerCard> {
         let relation = self.relation(target)?;
         let card = self.cards.get(target)?.clone();
-        let relation = if self.friends_offered {
+        let relation = if self.social.friends() {
             relation
         } else {
             Relation::None
@@ -434,7 +431,7 @@ impl Reader {
             ..card
         };
         if let Some(stored) = self.listings.get(target) {
-            card = describe(card, stored, self.codes_shown);
+            card = describe(card, stored, self.social.codes());
         }
         if self.caller != target {
             card.versus = self.record(target);

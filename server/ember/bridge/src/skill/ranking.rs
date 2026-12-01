@@ -14,7 +14,7 @@
 use ember_protocol::{
     EmberId,
     api::ErrorCode,
-    rooms::DEFAULT_GAME,
+    game::Game,
     skill::{
         Board, BoardEntry, CHOICE_TOO_SOON, Listing, NO_ACCOUNT, RankingChoice, SkillBadge,
         Standing,
@@ -46,10 +46,10 @@ impl Choice {
         if let Some(stored) = stored {
             return Ok(stored);
         }
-        let inherited = if game == DEFAULT_GAME {
+        let inherited = if game == Game::default().as_str() {
             None
         } else {
-            Self::stored(tx, DEFAULT_GAME, account)?
+            Self::stored(tx, Game::default().as_str(), account)?
         };
         Ok(Self {
             ranked: inherited.is_none_or(|usf4| usf4.ranked),
@@ -302,7 +302,7 @@ pub fn public_classes(
     developers: &[String],
     now: u64,
 ) -> Result<std::collections::HashMap<String, u8>> {
-    Ok(listed(tx, DEFAULT_GAME, developers, now)?
+    Ok(listed(tx, Game::default().as_str(), developers, now)?
         .into_iter()
         .filter_map(|player| Some((player.ember_id, player.class?.band)))
         .collect())

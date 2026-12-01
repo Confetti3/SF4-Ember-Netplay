@@ -82,18 +82,18 @@ impl World {
     /// A bridge whose `rooms.friends` switch is `friends` and whose
     /// `rooms.skill_badges` is `classes`.
     pub async fn start_with(friends: bool, classes: bool) -> Self {
-        Self::start_for(friends, classes, ember_protocol::rooms::DEFAULT_GAME).await
+        Self::start_for(friends, classes, ember_protocol::game::Game::default()).await
     }
 
     /// The same, for a bridge whose players play `game` (`rooms.game`).
-    pub async fn start_for(friends: bool, classes: bool, game: &str) -> Self {
+    pub async fn start_for(friends: bool, classes: bool, game: ember_protocol::game::Game) -> Self {
         Self::launch(friends, classes, game, None).await
     }
 
     /// A bridge that syncs `role` from the Discord API at `api_base` with the
     /// stand-in's bot token (`discord_guild`).
     pub async fn with_supporters(api_base: String, role: config::SupporterRole) -> Self {
-        let game = ember_protocol::rooms::DEFAULT_GAME;
+        let game = ember_protocol::game::Game::default();
         Self::launch(true, false, game, Some((api_base, role))).await
     }
 
@@ -113,7 +113,7 @@ impl World {
                 let rooms = config.rooms.as_mut().unwrap();
                 rooms.friends = friends;
                 rooms.skill_badges = classes;
-                rooms.game = game.into();
+                rooms.game = game;
                 let (api_base, supporters) = match supporters {
                     Some((api_base, role)) => (api_base, Some(role)),
                     None => ("http://127.0.0.1:9/api".into(), None),

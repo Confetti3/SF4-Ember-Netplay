@@ -40,11 +40,13 @@ pub async fn standing(
     headers: HeaderMap,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = requested(&state, query.game.as_deref())?;
+    let game = requested(&state, query.game);
     let (shown, developers) = (classes_shown(&state), developers(&state));
     let standing = state
         .db
-        .write(move |tx| ranking::standing(tx, &game, &player.ember_id, shown, &developers, now))
+        .write(move |tx| {
+            ranking::standing(tx, game.as_str(), &player.ember_id, shown, &developers, now)
+        })
         .await?;
     Ok(ok(&standing))
 }
@@ -57,14 +59,22 @@ pub async fn choose(
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = requested(&state, query.game.as_deref())?;
+    let game = requested(&state, query.game);
     let chosen: RankingChoice = body.parse()?;
     chosen.check()?;
     let (shown, developers) = (classes_shown(&state), developers(&state));
     let standing = state
         .db
         .write(move |tx| {
-            ranking::choose(tx, &game, &player.ember_id, chosen, shown, &developers, now)
+            ranking::choose(
+                tx,
+                game.as_str(),
+                &player.ember_id,
+                chosen,
+                shown,
+                &developers,
+                now,
+            )
         })
         .await?;
     Ok(ok(&standing))
@@ -78,7 +88,7 @@ pub async fn rating(
     headers: HeaderMap,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = requested(&state, query.game.as_deref())?;
+    let game = requested(&state, query.game);
     let shown = classes_shown(&state);
     let rating = state
         .db
@@ -90,7 +100,7 @@ pub async fn rating(
             let Some(account) = account(tx, &player.ember_id)? else {
                 return Ok(None);
             };
-            explain::own_rating(tx, &game, &account, now)
+            explain::own_rating(tx, game.as_str(), &account, now)
         })
         .await?;
     Ok(ok(&RatingDetails {
@@ -106,7 +116,7 @@ pub async fn board(
     headers: HeaderMap,
 ) -> Result<Response> {
     let (player, now) = admit(&state, &headers).await?;
-    let game = requested(&state, query.game.as_deref())?;
+    let game = requested(&state, query.game);
     if !classes_shown(&state) {
         return Ok(ok(&Board {
             players: Vec::new(),
@@ -118,7 +128,7 @@ pub async fn board(
         .read(move |tx| {
             ranking::board(
                 tx,
-                &game,
+                game.as_str(),
                 Some(&player.ember_id),
                 &developers,
                 now,
@@ -162,21 +172,23 @@ pub async fn public_board(
     if !rooms::enabled(&state) {
         return Err(ApiFailure::not_found());
     }
-    let game = requested(&state, query.game.as_deref())?;
+    let game = requested(&state, query.game);
     let now = state.now();
     let shown = classes_shown(&state);
     let mut cached = state.ranking_board.0.lock().await;
-    if let Some(board) = cached.get(&game).filter(|board| {
+    if let Some(board) = cached.get(game.as_str()).filter(|board| {
         board.shown == shown && now.saturating_sub(board.listed_at) < PUBLIC_BOARD_SECS
     }) {
         return Ok(ok(&**board));
     }
     let players = if shown {
         let developers = developers(&state);
-        let read = game.clone();
+        let read = game;
         state
             .db
-            .read(move |tx| ranking::board(tx, &read, None, &developers, now, MAX_PUBLIC_BOARD))
+            .read(move |tx| {
+                ranking::board(tx, read.as_str(), None, &developers, now, MAX_PUBLIC_BOARD)
+            })
             .await?
             .players
     } else {
@@ -187,7 +199,7 @@ pub async fn public_board(
         shown,
         players,
     });
-    cached.insert(game, Arc::clone(&board));
+    cached.insert(game.as_str().to_owned(), Arc::clone(&board));
     Ok(ok(&*board))
 }
 

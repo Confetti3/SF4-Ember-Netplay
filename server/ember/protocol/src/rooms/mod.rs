@@ -16,6 +16,7 @@ use crate::{
     Error, Result,
     area::Area,
     encoding::{is_false, is_single_line},
+    game::Game,
     matches::games_to_win_valid,
     play::{MAX_INVITATION, check_build, is_hex},
     relay,
@@ -119,10 +120,6 @@ pub const MAX_SILENCED: usize = 128;
 /// The most players a room lists as waiting (`RoomSummary::waiting`).
 pub const MAX_WAITING: usize = 8;
 const MAX_REGION: usize = 8;
-
-pub use crate::game::{
-    DEFAULT_GAME, GAMES, SFV_GAME, check_game, default_game, is_default_game, is_game, roster,
-};
 
 /// A room name: 1 to 64 bytes of single-line text with no control characters
 /// and no leading or trailing whitespace.
@@ -233,10 +230,10 @@ pub struct RoomSummary {
     /// host that predates it, or a room without the rule, says nothing.
     #[serde(default, skip_serializing_if = "is_false")]
     pub wired_only: bool,
-    /// The room's game (`GAMES`), fixed when it is created. Present only when
-    /// it is not `DEFAULT_GAME`, so an SF4 room is listed as it was before.
-    #[serde(default = "default_game", skip_serializing_if = "is_default_game")]
-    pub game: String,
+    /// The room's game, fixed when it is created. Present only when it is not
+    /// SF4's, so an SF4 room is listed as it was before.
+    #[serde(default, skip_serializing_if = "Game::is_default")]
+    pub game: Game,
     /// The members' classes, ascending: one band per member, 1 to
     /// `SKILL_BANDS`, or 0 for a member with none. Never in member order, so
     /// a room of several members does not say whose class is whose; a room of
@@ -332,7 +329,6 @@ impl RoomSummary {
         if !is_listed_code(&self.region) {
             return Err(Error::InvalidField("region"));
         }
-        check_game(&self.game)?;
         if self
             .area
             .as_deref()
@@ -377,11 +373,12 @@ pub struct CreateRoom {
     /// know the field refuses the request, which is never retried without it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub own_delay: bool,
-    /// The game the room is for (`GAMES`). Sent only when it is not
-    /// `DEFAULT_GAME`; a bridge that does not know the field refuses such a
-    /// request as invalid, so no room is made for the wrong game.
-    #[serde(default = "default_game", skip_serializing_if = "is_default_game")]
-    pub game: String,
+    /// The game the room is for. Left out, it is the bridge's own game, so a
+    /// client of SF4 Ember's bridge says nothing for SF4's. A bridge that does
+    /// not know the field refuses a request that names one as invalid, so no
+    /// room is made for the wrong game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game: Option<Game>,
 }
 
 impl CreateRoom {
@@ -396,7 +393,7 @@ impl CreateRoom {
         {
             return Err(Error::InvalidField("region"));
         }
-        check_game(&self.game)
+        Ok(())
     }
 }
 
@@ -415,10 +412,10 @@ pub struct TicketRequest {
     /// offers ranking, since an older one refuses the field.
     #[serde(default, skip_serializing_if = "is_false")]
     pub developer_badge: bool,
-    /// The joiner's game (`GAMES`); a room of another game refuses the ticket
-    /// as `unsupported_build`. Sent only when it is not `DEFAULT_GAME`.
-    #[serde(default = "default_game", skip_serializing_if = "is_default_game")]
-    pub game: String,
+    /// The joiner's game; a room of another game refuses the ticket as
+    /// `unsupported_build`. Left out, it is the bridge's own game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game: Option<Game>,
     /// The joiner's build shows other players' cards and wants a card token
     /// in the ticket (`RoomTicket::card`, `docs/design/FIGHTER_LEVELS.md`). A
     /// build sends it only to a bridge that lists `points`, since an older
@@ -432,8 +429,7 @@ impl TicketRequest {
         if !is_hex(&self.endpoint_id, 64) {
             return Err(Error::InvalidField("endpoint_id"));
         }
-        check_build(&self.build_id)?;
-        check_game(&self.game)
+        check_build(&self.build_id)
     }
 }
 

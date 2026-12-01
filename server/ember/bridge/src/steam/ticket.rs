@@ -3,7 +3,7 @@
 //! check and the bridge reads past, then the ownership ticket Steam signed and
 //! its signature. Every length must add up exactly, and nothing is read past
 //! the bytes given.
-use ember_protocol::{game::of_steam_app, steam::is_player_account};
+use ember_protocol::{game::Game, steam::is_player_account};
 
 use super::SteamKey;
 
@@ -53,7 +53,7 @@ pub fn accept(ticket: &[u8], key: SteamKey, now: u64) -> Result<Ownership, Refus
         return Err(Refused::Unsigned);
     }
     let ownership = read.ownership;
-    if of_steam_app(ownership.app).is_none() {
+    if Game::of_steam_app(ownership.app).is_none() {
         return Err(Refused::OtherApp);
     }
     if !is_player_account(ownership.steam_id) {
