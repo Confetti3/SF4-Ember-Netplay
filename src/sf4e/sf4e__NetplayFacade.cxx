@@ -106,6 +106,7 @@ namespace sf4e {
 		// plane itself, so the loss only tells the player.
 		if (wasLost || !IsControlPlaneLost()) return;
 		s_verificationLostAtFrame = GameBattle().VerificationHeldAt();
+		spdlog::warn("NetplayFacade: the room's control plane was lost at frame {}: {}", s_verificationLostAtFrame, reason ? reason : "");
 		// Only a live match has a connection to keep.
 		PushAlert(loc::T(IsRuntimeMatchLive() ? "runtime.room_recovering" : "runtime.room_control_recovering"),
 			NoticeSeverity::Warning);
