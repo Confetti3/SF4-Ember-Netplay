@@ -55,10 +55,7 @@ pub(super) fn nat_class(facts: NetFacts) -> &'static str {
 }
 
 /// The first net report of an endpoint arrives a few seconds after it binds.
-pub(super) fn summarize(
-    relay: Option<(&'static str, bool)>,
-    facts: Option<NetFacts>,
-) -> NetworkSummary {
+pub(super) fn summarize(relay: Option<(&'static str, bool)>, facts: Option<NetFacts>) -> NetworkSummary {
     let (relay, relay_connected) = relay.unwrap_or(("", false));
     match facts {
         None => NetworkSummary {
@@ -170,10 +167,7 @@ pub(super) fn join_error_reason(
 /// when no connection to the host ever opened. Without a connected home relay
 /// that is on this side; with one it is the host that could not be reached. A
 /// connection that opened and was then refused has no reason of its own.
-pub(super) fn join_failure_reason(
-    dial_failed: bool,
-    relay_connected: bool,
-) -> Option<&'static str> {
+pub(super) fn join_failure_reason(dial_failed: bool, relay_connected: bool) -> Option<&'static str> {
     match (dial_failed, relay_connected) {
         (false, _) => None,
         (true, false) => Some("relay_unreachable"),

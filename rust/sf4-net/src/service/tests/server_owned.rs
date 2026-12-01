@@ -1,9 +1,7 @@
 //! What a server-owned room changes in the actor: one voter, a host that is
 //! not a member, bare member records, a room that ends with its host, and the
 //! sixteenth control.
-use super::public_support::{
-    BUILD, host_state, identity, member_admission, public_host, ticket_for,
-};
+use super::public_support::{BUILD, host_state, identity, member_admission, public_host, ticket_for};
 use super::*;
 use crate::{
     public_room::{self, PublicRoom},
@@ -92,10 +90,7 @@ async fn the_host_stays_the_only_voter_as_sixteen_members_are_admitted() {
                 BTreeSet::from([recovery.incarnation]),
                 "{count} members"
             );
-            assert_eq!(
-                recovery.coordinator.store().applied_members().await.len(),
-                count + 1
-            );
+            assert_eq!(recovery.coordinator.store().applied_members().await.len(), count + 1);
             assert_eq!(actor.voters(), crate::service::seats::Voters::Host);
             learners.push(learner);
         }

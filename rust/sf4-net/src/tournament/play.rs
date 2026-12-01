@@ -11,14 +11,14 @@ use ember_protocol::{
     api::{Capabilities, ErrorCode},
     challenge::Action,
     encoding::{Counter, is_prefixed_id, prefixed_id},
-    friends::{FRIENDS_FEATURE, PRESENCE_V2_FEATURE},
-    levels::{CARD_FRIEND_CODE_FEATURE, CLASS_BONUS_FEATURE, POINTS_FEATURE, PROFILES_FEATURE},
-    moderation_people::FEATURE as REPORTS_FEATURE,
     play::{
         Binding, CLAIM_READY_FEATURE, CLAIM_UNCHANGED_FEATURE, Claim, ClaimAnswer, Observation,
         Permit, Prepare, PrepareAnswer, PublishRoom, SignedBinding, SignedPermit, TABLE,
         WATCH_FEATURE,
     },
+    friends::{FRIENDS_FEATURE, PRESENCE_V2_FEATURE},
+    levels::{CARD_FRIEND_CODE_FEATURE, CLASS_BONUS_FEATURE, POINTS_FEATURE, PROFILES_FEATURE},
+    moderation_people::FEATURE as REPORTS_FEATURE,
     report::Outcome as GameOutcome,
     rooms::AREA_FEATURE,
     skill::{RANKING_FEATURE, RANKING_GAMES_FEATURE},
@@ -242,8 +242,8 @@ pub(super) fn reread_if_malformed(shared: &Shared, bridge_id: &str, failure: Fai
     if !refused_as_malformed(&failure) {
         return failure;
     }
-    let forgotten =
-        client::approved(shared, bridge_id).and_then(|bridge| forget_features(shared, &bridge));
+    let forgotten = client::approved(shared, bridge_id)
+        .and_then(|bridge| forget_features(shared, &bridge));
     match forgotten {
         Ok(()) => failure,
         Err(other) => other,
@@ -517,8 +517,8 @@ pub async fn claim_match(
             .await
         })
         .await?;
-        let answer: ClaimAnswer =
-            serde_json::from_value(value).map_err(|_| Failure::new(Code::BridgeInvalidResponse))?;
+        let answer: ClaimAnswer = serde_json::from_value(value)
+            .map_err(|_| Failure::new(Code::BridgeInvalidResponse))?;
         present(shared, &bridge, match_id, answer, held.filter(|_| named)).await
     })
     .await

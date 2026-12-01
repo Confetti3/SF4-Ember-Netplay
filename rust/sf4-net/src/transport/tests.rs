@@ -536,9 +536,7 @@ async fn closed_ggpo_socket_with_peer_traffic_keeps_the_runtime_responsive() {
             self.0.store(true, Ordering::Relaxed);
         }
     }
-    let finished = Finished(std::sync::Arc::new(std::sync::atomic::AtomicBool::new(
-        false,
-    )));
+    let finished = Finished(std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)));
     let watchdog = finished.0.clone();
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(30));
@@ -662,10 +660,7 @@ async fn live_relays_answer_probes_and_carry_a_relay_only_connection() {
             report.captive_portal
         );
         assert_eq!(report.preferred_relay.as_ref(), Some(&relay), "{relay}");
-        assert!(
-            report.global_v4.is_some(),
-            "{relay}: no QUIC address discovery"
-        );
+        assert!(report.global_v4.is_some(), "{relay}: no QUIC address discovery");
         // A relay behind a proxy or a container network that rewrites the
         // packets' source would report that network's address to every
         // player instead of their own.
@@ -725,10 +720,8 @@ async fn active_relays_answer_any_id_with_every_relay() {
     assert_eq!(item.endpoint_id(), id);
     let relays: std::collections::BTreeSet<_> =
         item.endpoint_info().relay_urls().cloned().collect();
-    let active: std::collections::BTreeSet<_> = crate::invite::relay_map()
-        .urls::<Vec<_>>()
-        .into_iter()
-        .collect();
+    let active: std::collections::BTreeSet<_> =
+        crate::invite::relay_map().urls::<Vec<_>>().into_iter().collect();
     assert_eq!(relays, active);
     assert_eq!(item.endpoint_info().ip_addrs().count(), 0);
     assert!(items.next().await.is_none());
@@ -750,42 +743,24 @@ async fn live_a_dialer_without_n0_lookup_finds_a_peer_by_id() {
             .alpns(vec![ALPN.to_vec()])
     };
     let bare = filtered().bind().await.unwrap();
-    let a = filtered()
-        .address_lookup(ActiveRelays)
-        .bind()
-        .await
-        .unwrap();
+    let a = filtered().address_lookup(ActiveRelays).bind().await.unwrap();
     let b = filtered().bind().await.unwrap();
     timeout(Duration::from_secs(20), async {
         tokio::join!(bare.online(), a.online(), b.online());
     })
     .await
     .expect("online");
-    let failed = timeout(
-        Duration::from_secs(10),
-        bare.connect(EndpointAddr::new(b.id()), ALPN),
-    )
-    .await;
-    assert!(
-        matches!(failed, Ok(Err(_))),
-        "without ActiveRelays: {failed:?}"
-    );
+    let failed = timeout(Duration::from_secs(10), bare.connect(EndpointAddr::new(b.id()), ALPN)).await;
+    assert!(matches!(failed, Ok(Err(_))), "without ActiveRelays: {failed:?}");
     let accept = tokio::spawn({
         let b = b.clone();
         async move { b.accept().await.unwrap().await.map(|c| c.remote_id()) }
     });
-    let connection = timeout(
-        Duration::from_secs(20),
-        a.connect(EndpointAddr::new(b.id()), ALPN),
-    )
-    .await
-    .expect("dial timed out")
-    .expect("dial by id with ActiveRelays");
-    assert_eq!(connection.remote_id(), b.id());
-    let accepted = timeout(Duration::from_secs(5), accept)
+    let connection = timeout(Duration::from_secs(20), a.connect(EndpointAddr::new(b.id()), ALPN))
         .await
-        .unwrap()
-        .unwrap()
-        .unwrap();
+        .expect("dial timed out")
+        .expect("dial by id with ActiveRelays");
+    assert_eq!(connection.remote_id(), b.id());
+    let accepted = timeout(Duration::from_secs(5), accept).await.unwrap().unwrap().unwrap();
     assert_eq!(accepted, a.id());
 }

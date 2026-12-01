@@ -21,8 +21,10 @@ use crate::{
 mod deadline;
 mod departure;
 mod transfer;
-pub use crate::probe::{ProbeResult, recommended_delay, summarize_datagram_probe, summarize_probe};
 pub use deadline::{AUTHORITY_READ_CAP, AUTHORITY_READ_FLOOR, ReadDeadline};
+pub use crate::probe::{
+    ProbeResult, recommended_delay, summarize_datagram_probe, summarize_probe,
+};
 pub use transfer::{CheckpointTransfer, IncomingTransfer, hex_digest, parse_digest, sha256};
 
 pub const MAX_CHECKPOINT_BYTES: usize = crate::coordination::MAX_CHECKPOINT;
@@ -276,11 +278,7 @@ impl RecoverySession {
     }
 
     async fn validate_admission_history(&self, admission: &Admission) -> io::Result<()> {
-        let (members, history) = self
-            .coordinator
-            .store()
-            .applied_membership_provenance()
-            .await;
+        let (members, history) = self.coordinator.store().applied_membership_provenance().await;
         if history.contains(&admission.incarnation) && !members.contains(&admission.incarnation) {
             self.rpc.retire(admission.incarnation).await;
             return Err(io::Error::other("retired coordination incarnation"));
@@ -291,11 +289,7 @@ impl RecoverySession {
     pub async fn add_learner(&self, admission: &Admission) -> io::Result<()> {
         let _membership = self.coordinator.membership_operations.lock().await;
         self.validate_admission_history(admission).await?;
-        let (members, history) = self
-            .coordinator
-            .store()
-            .applied_membership_provenance()
-            .await;
+        let (members, history) = self.coordinator.store().applied_membership_provenance().await;
         let retired = history.difference(&members).count();
         if !history.contains(&admission.incarnation)
             && (history.len() >= crate::coordination::MAX_MEMBER_HISTORY
@@ -642,4 +636,5 @@ mod tests {
         assert_eq!(stable_voter_count(4), 3);
         assert_eq!(stable_voter_count(16), 5);
     }
+
 }

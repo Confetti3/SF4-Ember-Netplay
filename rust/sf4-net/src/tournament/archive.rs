@@ -127,8 +127,8 @@ pub async fn list(shared: &Arc<Shared>, bridge_id: &str, query: &Query) -> Outco
     if status != 200 {
         return Err(client::refused(status, &body, &REFUSALS));
     }
-    let page: Page =
-        serde_json::from_slice(&body).map_err(|_| Failure::new(Code::BridgeInvalidResponse))?;
+    let page: Page = serde_json::from_slice(&body)
+        .map_err(|_| Failure::new(Code::BridgeInvalidResponse))?;
     serde_json::to_value(page.bounded())
         .map(Some)
         .map_err(|_| Failure::new(Code::Internal))
@@ -224,11 +224,7 @@ mod tests {
         let first = json!({ "op": "archive_list", "bridge_id": "brg_x", "query": {} });
         let fetch = json!({ "op": "archive_fetch", "bridge_id": "brg_x",
             "url": "https://x.example/games/a.emberreplay", "path": "C:/w/a.emberreplay" });
-        for (value, op) in [
-            (list, "archive_list"),
-            (first, "archive_list"),
-            (fetch, "archive_fetch"),
-        ] {
+        for (value, op) in [(list, "archive_list"), (first, "archive_list"), (fetch, "archive_fetch")] {
             let parsed: Request = serde_json::from_value(value.clone()).expect("a request");
             assert_eq!(parsed.op(), op);
             assert_eq!(parsed.lane(), Lane::Bridge);
@@ -243,10 +239,7 @@ mod tests {
             json!({ "op": "archive_list", "bridge_id": "brg_x", "query": { "fighter": "Ryu" } }),
             json!({ "op": "archive_fetch", "bridge_id": "brg_x", "url": "u" }),
         ] {
-            assert!(
-                serde_json::from_value::<Request>(bad.clone()).is_err(),
-                "{bad}"
-            );
+            assert!(serde_json::from_value::<Request>(bad.clone()).is_err(), "{bad}");
         }
     }
 
@@ -288,10 +281,7 @@ mod tests {
             format!("https://archive.example/games/{DIGEST}.usf4replay"),
             format!("https://archive.example.evil.example/games/{DIGEST}.emberreplay"),
             "not an address".to_owned(),
-            format!(
-                "https://archive.example/{}/games/{DIGEST}.emberreplay",
-                "p".repeat(MAX_URL)
-            ),
+            format!("https://archive.example/{}/games/{DIGEST}.emberreplay", "p".repeat(MAX_URL)),
         ] {
             assert!(at(&bad).is_err(), "{bad}");
         }
@@ -312,8 +302,7 @@ mod tests {
 
     #[test]
     fn a_search_is_escaped_in_the_path() {
-        let query: Query =
-            serde_json::from_value(json!({ "q": "A&B =c+d/é #1", "name": "Ann" })).unwrap();
+        let query: Query = serde_json::from_value(json!({ "q": "A&B =c+d/é #1", "name": "Ann" })).unwrap();
         assert_eq!(
             target(PATH, &query.pairs()).unwrap(),
             "/v1/archive?name=Ann&q=A%26B+%3Dc%2Bd%2F%C3%A9+%231"
@@ -324,18 +313,12 @@ mod tests {
     #[test]
     fn a_bridge_without_an_archive_is_told_apart() {
         let missing = |status, body: &[u8]| client::refused(status, body, &REFUSALS);
-        assert!(matches!(
-            missing(404, b""),
-            Failure::Local(Code::ReplaysUnsupported)
-        ));
+        assert!(matches!(missing(404, b""), Failure::Local(Code::ReplaysUnsupported)));
         let not_found: Value = json!({ "error": {
             "code": "not_found", "message": "m", "retryable": false, "request_id": "req_1", "details": {},
         }});
         let body = serde_json::to_vec(&not_found).unwrap();
-        assert!(matches!(
-            missing(404, &body),
-            Failure::Local(Code::ReplaysUnsupported)
-        ));
+        assert!(matches!(missing(404, &body), Failure::Local(Code::ReplaysUnsupported)));
         assert_eq!(missing(429, b"").as_str(), "http_429");
     }
 }

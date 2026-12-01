@@ -313,13 +313,7 @@ impl Latency {
                     .iter()
                     .filter(|entry| entry.primary != primary)
                     .take(MAX_CONTROL_PEERS)
-                    .map(|entry| {
-                        unavailable(
-                            entry.member,
-                            entry.incarnation,
-                            LatencyUnavailable::RoomUnavailable,
-                        )
-                    })
+                    .map(|entry| unavailable(entry.member, entry.incarnation, LatencyUnavailable::RoomUnavailable))
                     .collect()
             });
         };
@@ -363,9 +357,7 @@ impl Latency {
                     .filter(|dial| dial.binding.incarnation == incarnation)
                     .and_then(|dial| dial.failure)
                 {
-                    Some(DialFailure::Refused) => {
-                        unavailable(member, incarnation, LatencyUnavailable::Refused)
-                    }
+                    Some(DialFailure::Refused) => unavailable(member, incarnation, LatencyUnavailable::Refused),
                     Some(DialFailure::Unreachable) => {
                         unavailable(member, incarnation, LatencyUnavailable::Unreachable)
                     }

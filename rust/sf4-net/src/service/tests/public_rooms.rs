@@ -366,12 +366,7 @@ async fn host_public_marks_the_room_server_owned_and_refuses_a_bad_key() {
         },
     };
     let host_public = |epoch, key: &str| host_public_in(epoch, key, [5; 16]);
-    assert!(
-        actor
-            .command_now(host_public(1, "not a key"))
-            .await
-            .unwrap()
-    );
+    assert!(actor.command_now(host_public(1, "not a key")).await.unwrap());
     assert!(matches!(
         events.recv().await.unwrap(),
         Event::Error { epoch: 1, request_id: 3, ref code, .. } if code == "invalid_request"
@@ -380,12 +375,7 @@ async fn host_public_marks_the_room_server_owned_and_refuses_a_bad_key() {
 
     // An all-zero room id is refused like a bad key, and the epoch is free.
     let key = identity(9).public_key().to_b64u();
-    assert!(
-        actor
-            .command_now(host_public_in(2, &key, [0; 16]))
-            .await
-            .unwrap()
-    );
+    assert!(actor.command_now(host_public_in(2, &key, [0; 16])).await.unwrap());
     assert!(matches!(
         events.recv().await.unwrap(),
         Event::Error { epoch: 2, request_id: 3, ref code, .. } if code == "invalid_request"
@@ -409,8 +399,7 @@ async fn host_public_marks_the_room_server_owned_and_refuses_a_bad_key() {
                     epoch: 4,
                     build: BUILD.into(),
                 },
-            })
-            .await
+            }).await
             .unwrap()
     );
     assert!(!actor.server_owned() && actor.opening);
@@ -436,8 +425,7 @@ async fn join_public_marks_the_room_server_owned_and_keeps_the_ticket() {
     };
     assert!(
         actor
-            .command_now(join_public(1, invite.encode().unwrap()))
-            .await
+            .command_now(join_public(1, invite.encode().unwrap())).await
             .unwrap()
     );
     assert!(actor.server_owned() && !actor.is_public_host());
@@ -447,12 +435,7 @@ async fn join_public_marks_the_room_server_owned_and_keeps_the_ticket() {
     assert!(!actor.server_owned() && actor.member_ticket().is_none());
 
     // A refused invitation clears the marker and names the epoch asked for.
-    assert!(
-        actor
-            .command_now(join_public(2, "sf4e3:bad".into()))
-            .await
-            .unwrap()
-    );
+    assert!(actor.command_now(join_public(2, "sf4e3:bad".into())).await.unwrap());
     assert!(matches!(
         events.recv().await.unwrap(),
         Event::Error { epoch: 2, request_id: 6, ref code, .. }
@@ -519,10 +502,9 @@ async fn the_coordination_endpoint_binds_the_given_port_or_hosting_fails() {
         .local_addr()
         .unwrap()
         .port();
-    let session =
-        crate::recovery::RecoverySession::host_in([5; 16], own.id(), false, Some(free), false)
-            .await
-            .unwrap();
+    let session = crate::recovery::RecoverySession::host_in([5; 16], own.id(), false, Some(free), false)
+        .await
+        .unwrap();
     // The port is held by the coordination endpoint now.
     assert!(std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, free)).is_err());
     session.stop().await;
@@ -658,15 +640,7 @@ fn the_public_commands_round_trip_and_keep_their_names() {
             bridge_id.as_str(),
             creator.as_str()
         ),
-        (
-            3,
-            "b",
-            [9; 16],
-            key.as_str(),
-            "k1",
-            BRIDGE,
-            account.as_str()
-        )
+        (3, "b", [9; 16], key.as_str(), "k1", BRIDGE, account.as_str())
     );
     let again = serde_json::to_string(&Command::HostPublic {
         epoch,
@@ -680,10 +654,7 @@ fn the_public_commands_round_trip_and_keep_their_names() {
     .unwrap();
     assert_eq!(again, host);
     // `creator` is required, and a creator that is no Ember ID is refused.
-    assert!(
-        serde_json::from_str::<Command>(&host.replace(&format!(r#","creator":"{account}""#), ""))
-            .is_err()
-    );
+    assert!(serde_json::from_str::<Command>(&host.replace(&format!(r#","creator":"{account}""#), "")).is_err());
 
     let ban = format!(r#"{{"type":"ban_account","epoch":3,"account":"{account}"}}"#);
     let Ok(Command::BanAccount {
@@ -748,9 +719,13 @@ fn the_public_commands_round_trip_and_keep_their_names() {
 async fn a_public_host_opens_its_room_under_the_id_it_was_asked_for() {
     let own = endpoint().await;
     let requested = [0x42; 16];
-    let invite =
-        crate::service::public::host_invite(own.id(), test_relay(), BUILD.into(), Some(requested))
-            .unwrap();
+    let invite = crate::service::public::host_invite(
+        own.id(),
+        test_relay(),
+        BUILD.into(),
+        Some(requested),
+    )
+    .unwrap();
     assert_eq!(invite.room(), requested);
     // A private host keeps generating its own, and the capability is random
     // either way.

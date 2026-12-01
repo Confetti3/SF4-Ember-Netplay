@@ -71,12 +71,7 @@ fn ownership_decides_who_may_lead_and_how_large_the_room_is() {
     }
     assert!(!member.serves(1, Method::Vote));
     // Nothing leads, or is asked to campaign at, a host.
-    for method in [
-        Method::Append,
-        Method::Snapshot,
-        Method::Vote,
-        Method::Elect,
-    ] {
+    for method in [Method::Append, Method::Snapshot, Method::Vote, Method::Elect] {
         assert!(!Ownership::Host.serves(2, method), "{method:?}");
     }
     for method in [Method::Authority, Method::Propose, Method::Remove] {
@@ -151,24 +146,9 @@ async fn only_a_server_owned_room_takes_a_membership_of_seventeen_nodes() {
     let member = node(&bus, 21, Ownership::Member { host: 1 }).await;
     // The same entry, from the same leader: sixteen nodes fit everywhere,
     // seventeen only where the host is not one of the members.
-    assert!(
-        private
-            .dispatch(1, Method::Append, &append(16))
-            .await
-            .is_ok()
-    );
-    assert!(
-        private
-            .dispatch(1, Method::Append, &append(17))
-            .await
-            .is_err()
-    );
-    assert!(
-        member
-            .dispatch(1, Method::Append, &append(17))
-            .await
-            .is_ok()
-    );
+    assert!(private.dispatch(1, Method::Append, &append(16)).await.is_ok());
+    assert!(private.dispatch(1, Method::Append, &append(17)).await.is_err());
+    assert!(member.dispatch(1, Method::Append, &append(17)).await.is_ok());
 
     // A snapshot's membership is bounded the same way.
     let snapshot = |nodes: u64| {
@@ -192,12 +172,7 @@ async fn only_a_server_owned_room_takes_a_membership_of_seventeen_nodes() {
             .await
             .is_err()
     );
-    assert!(
-        member
-            .dispatch(1, Method::Snapshot, &snapshot(17))
-            .await
-            .is_ok()
-    );
+    assert!(member.dispatch(1, Method::Snapshot, &snapshot(17)).await.is_ok());
 
     // The largest body of each kind still fits its transport bound with the
     // seventeenth node.
@@ -264,10 +239,7 @@ async fn a_member_takes_nothing_from_a_node_that_is_not_its_host() {
     // whose continued replication is asserted below. Stop replication to it
     // before changing its term, so its responses cannot affect that room.
     host.raft
-        .change_membership(
-            openraft::ChangeMembers::RemoveNodes(BTreeSet::from([3])),
-            false,
-        )
+        .change_membership(openraft::ChangeMembers::RemoveNodes(BTreeSet::from([3])), false)
         .await
         .unwrap();
 
@@ -330,18 +302,8 @@ async fn a_member_takes_nothing_from_a_node_that_is_not_its_host() {
             .is_ok()
     );
     // Even the host's own candidacy gets no vote.
-    assert!(
-        member
-            .dispatch(1, Method::Vote, &vote(term + 7))
-            .await
-            .is_err()
-    );
-    assert!(
-        control
-            .dispatch(1, Method::Vote, &vote(term + 7))
-            .await
-            .is_ok()
-    );
+    assert!(member.dispatch(1, Method::Vote, &vote(term + 7)).await.is_err());
+    assert!(control.dispatch(1, Method::Vote, &vote(term + 7)).await.is_ok());
 
     // None of it moved the member: same term, same leader, still replicating.
     assert_eq!(member.current_term(), term);

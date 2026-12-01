@@ -208,10 +208,7 @@ fn a_refusal_is_the_bridges_code_or_the_status_and_a_404_may_be_a_missing_route(
     let unknown = refusal(409, &body, &[]);
     assert!(matches!(&unknown, Failure::Bridge(Refusal::Status(409))));
     let known = refusal(403, &refusal_body("forbidden", None), &[]);
-    assert!(matches!(
-        &known,
-        Failure::Bridge(Refusal::Error(ErrorCode::Forbidden))
-    ));
+    assert!(matches!(&known, Failure::Bridge(Refusal::Error(ErrorCode::Forbidden))));
     let reasons = ["room_full"];
     let worded = refusal(409, &refusal_body("forbidden", Some("room_full")), &reasons);
     assert!(matches!(&worded, Failure::Bridge(refusal) if refusal.is_reason("room_full")));
@@ -233,17 +230,11 @@ fn a_refusal_is_the_bridges_code_or_the_status_and_a_404_may_be_a_missing_route(
     );
     assert!(matches!(named, Err(Failure::Bridge(refusal)) if refusal.is_reason("room_full")));
     let other = answer(403, &refusal_body("forbidden", None), &[200], &route);
-    assert!(matches!(
-        other,
-        Err(Failure::Bridge(Refusal::Error(ErrorCode::Forbidden)))
-    ));
+    assert!(matches!(other, Err(Failure::Bridge(Refusal::Error(ErrorCode::Forbidden)))));
     let plain = Refusals {
         reasons: &reasons,
         missing: None,
     };
     let not_found = answer(404, &refusal_body("not_found", None), &[200], &plain);
-    assert!(matches!(
-        not_found,
-        Err(Failure::Bridge(Refusal::Error(ErrorCode::NotFound)))
-    ));
+    assert!(matches!(not_found, Err(Failure::Bridge(Refusal::Error(ErrorCode::NotFound)))));
 }

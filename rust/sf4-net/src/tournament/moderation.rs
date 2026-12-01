@@ -33,9 +33,7 @@ const REPORT_REFUSALS: Refusals<'static> = Refusals {
 pub async fn standing(shared: &Arc<Shared>, bridge_id: &str) -> Outcome {
     let call = BridgeCall::new(Verb::Get, STANDING_PATH, &[200]).refusals(REFUSALS);
     let standing: Standing = client::request_as(shared, bridge_id, &call).await?;
-    standing
-        .check()
-        .map_err(|_| Failure::new(Code::BridgeInvalidResponse))?;
+    standing.check().map_err(|_| Failure::new(Code::BridgeInvalidResponse))?;
     serde_json::to_value(&standing)
         .map(Some)
         .map_err(|_| Failure::new(Code::Internal))
@@ -122,10 +120,7 @@ mod tests {
             json!({ "op": "player_report", "bridge_id": "brg_x", "extra": 1,
                 "report": { "room_id": ROOM, "card": "c1.x", "reason_code": "spam" } }),
         ] {
-            assert!(
-                serde_json::from_value::<Request>(bad.clone()).is_err(),
-                "{bad}"
-            );
+            assert!(serde_json::from_value::<Request>(bad.clone()).is_err(), "{bad}");
         }
     }
 
@@ -138,15 +133,9 @@ mod tests {
         let apart = refusal("forbidden", Some(NOT_TOGETHER));
         assert_eq!(reported(403, &apart).unwrap_err().as_str(), "not_together");
         let limited = refusal("rate_limited", None);
-        assert_eq!(
-            reported(429, &limited).unwrap_err().as_str(),
-            "rate_limited"
-        );
+        assert_eq!(reported(429, &limited).unwrap_err().as_str(), "rate_limited");
         let stale = refusal("invalid_request", None);
-        assert_eq!(
-            reported(400, &stale).unwrap_err().as_str(),
-            "invalid_request"
-        );
+        assert_eq!(reported(400, &stale).unwrap_err().as_str(), "invalid_request");
         let unknown = refusal("not_found", None);
         assert_eq!(
             reported(404, &unknown).unwrap_err().as_str(),
@@ -179,10 +168,7 @@ mod tests {
             )
             .unwrap()
         };
-        for bad in [
-            report_of("room", "c1.player_2"),
-            report_of(ROOM, "player_2"),
-        ] {
+        for bad in [report_of("room", "c1.player_2"), report_of(ROOM, "player_2")] {
             let refused = report(&shared, "brg_x", bad).await.unwrap_err();
             assert_eq!(refused.as_str(), "invalid_request");
         }

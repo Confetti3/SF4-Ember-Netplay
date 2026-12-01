@@ -308,19 +308,14 @@ async fn strangers_wrong_incarnations_old_incarnations_and_rowless_members_are_r
         .table(1, Duration::from_secs(10), |rows| !rows.is_empty())
         .await;
     assert!(
-        rows.iter().all(|row| row.state
-            == LatencyState::Unavailable {
-                reason: LatencyUnavailable::RoomUnavailable
-            }),
+        rows.iter()
+            .all(|row| row.state == LatencyState::Unavailable { reason: LatencyUnavailable::RoomUnavailable }),
         "{rows:?}"
     );
     nodes[0].watch(1, true).await;
     let rows = nodes[0]
         .table(1, Duration::from_secs(20), |rows| {
-            state_of(rows, 3)
-                == Some(LatencyState::Unavailable {
-                    reason: LatencyUnavailable::Refused,
-                })
+            state_of(rows, 3) == Some(LatencyState::Unavailable { reason: LatencyUnavailable::Refused })
         })
         .await;
     assert_eq!(
@@ -487,10 +482,7 @@ async fn departure_rejoin_a_match_and_leaving_the_room() {
     let rows = nodes[0]
         .table(1, Duration::from_secs(10), |rows| {
             state_of(rows, 2).is_some_and(is_value)
-                || state_of(rows, 2)
-                    == Some(LatencyState::Unavailable {
-                        reason: LatencyUnavailable::InMatch,
-                    })
+                || state_of(rows, 2) == Some(LatencyState::Unavailable { reason: LatencyUnavailable::InMatch })
         })
         .await;
     assert!(state_of(&rows, 3).is_some());

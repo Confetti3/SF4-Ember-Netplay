@@ -209,10 +209,7 @@ impl Actor {
     /// Close and forget every parked replacement control.
     pub(super) fn clear_parked_controls(&mut self) {
         for parked in std::mem::take(&mut self.parked_controls).into_values() {
-            parked
-                .channel
-                .connection
-                .close(1u32.into(), b"room unavailable");
+            parked.channel.connection.close(1u32.into(), b"room unavailable");
         }
     }
 
@@ -264,10 +261,7 @@ impl Actor {
         // own reservation nor the worker it replaces counted, and becomes a
         // member only here. Nothing is awaited between this and the install.
         if self.refuse_public_control(&parked.channel) {
-            parked
-                .channel
-                .connection
-                .close(1u32.into(), b"admission ended");
+            parked.channel.connection.close(1u32.into(), b"admission ended");
             // The replaced worker was announced and will not be replaced.
             if let Some(old) = replaced {
                 self.emit(Event::ControlClosed {
@@ -720,9 +714,7 @@ impl Actor {
         }
         if let Some(recovery) = &self.recovery
             && recovery
-                .coordinator
-                .store()
-                .applied_members()
+                .coordinator.store().applied_members()
                 .await
                 .contains(&recovery.incarnation)
         {

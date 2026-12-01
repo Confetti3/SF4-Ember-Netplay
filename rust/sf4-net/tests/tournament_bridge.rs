@@ -467,11 +467,7 @@ async fn play_a_set_through_two_helpers() {
         .as_secs() as u32;
     for n in [1u8, 2] {
         let path = dirs.0.join(format!("game-{n}.emberreplay"));
-        std::fs::write(
-            &path,
-            ember_protocol::replays::wrap(&[n; 64], now + u32::from(n)),
-        )
-        .unwrap();
+        std::fs::write(&path, ember_protocol::replays::wrap(&[n; 64], now + u32::from(n))).unwrap();
         for (worker, kept) in [(&mut host, true), (&mut guest, false)] {
             let (ok, reason, _, sent) = worker
                 .ask(json!({ "op": "replay_send", "bridge_id": bridge_id, "match_id": match_id, "revision": "1", "path": path }))
@@ -497,10 +493,7 @@ async fn play_a_set_through_two_helpers() {
     let (ok, reason, _, _) = host
         .ask(json!({ "op": "replay_archive", "path": dirs.0.join("game-1.emberreplay"), "sides": { "a": "Ann", "b": "Bob Ü", "side": 0, "country": "BE" } }))
         .await;
-    assert_eq!(
-        (ok, reason.as_deref()),
-        (false, Some("replays_unsupported"))
-    );
+    assert_eq!((ok, reason.as_deref()), (false, Some("replays_unsupported")));
     running.abort();
 }
 
@@ -542,10 +535,9 @@ fn submit(worker: &Worker, request_id: u64, request: Value) {
 async fn a_claim_sent_before_leaving_does_not_hold_the_match_again() {
     let dirs = dirs("leave");
     let (running, origin) = bridge(&dirs.0, Vec::new()).await;
-    let provider =
-        ember_bridge::issue_credential(&running.state, Some("mock-local"), None, "leave")
-            .await
-            .unwrap();
+    let provider = ember_bridge::issue_credential(&running.state, Some("mock-local"), None, "leave")
+        .await
+        .unwrap();
     let (host_endpoint, guest_endpoint) = ("a".repeat(64), "b".repeat(64));
     let host_dirs = Dirs(dirs.0.join("host"));
     let guest_dirs = Dirs(dirs.0.join("guest"));
@@ -583,12 +575,10 @@ async fn a_claim_sent_before_leaving_does_not_hold_the_match_again() {
     let (_, _, _, wait) = guest.ask(claim.clone()).await;
     assert_eq!(wait["role"], "wait");
     let (ok, reason, _, _) = host
-        .ask(
-            json!({ "op": "room_publish", "bridge_id": bridge_id, "match_id": match_id, "room": {
-                "room_id": "0123456789abcdef0123456789abcdef", "invitation": "sf4e3:test",
-                "lease_id": lease["lease_id"], "fence": lease["fence"], "replaces": null,
-            }}),
-        )
+        .ask(json!({ "op": "room_publish", "bridge_id": bridge_id, "match_id": match_id, "room": {
+            "room_id": "0123456789abcdef0123456789abcdef", "invitation": "sf4e3:test",
+            "lease_id": lease["lease_id"], "fence": lease["fence"], "replaces": null,
+        }}))
         .await;
     assert!(ok, "{reason:?}");
     let (_, _, _, joined) = guest.ask(claim.clone()).await;
@@ -598,11 +588,7 @@ async fn a_claim_sent_before_leaving_does_not_hold_the_match_again() {
     // every HTTP slot, so the guest's next claim waits behind them.
     let (silent, taken, task) = silent_origin().await;
     for id in 1..=4 {
-        submit(
-            &guest,
-            id,
-            json!({ "op": "bridge_inspect", "origin": silent }),
-        );
+        submit(&guest, id, json!({ "op": "bridge_inspect", "origin": silent }));
     }
     let started = tokio::time::Instant::now();
     while taken.load(std::sync::atomic::Ordering::SeqCst) < 4 {
@@ -613,11 +599,7 @@ async fn a_claim_sent_before_leaving_does_not_hold_the_match_again() {
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
     submit(&guest, 10, claim.clone());
-    submit(
-        &guest,
-        11,
-        json!({ "op": "match_leave", "match_id": match_id }),
-    );
+    submit(&guest, 11, json!({ "op": "match_leave", "match_id": match_id }));
     let (ok, reason, _, _) = guest.next_answer(11).await;
     assert!(ok, "{reason:?}");
     // The origin goes away, the slots free up, and the claim runs after the leave.

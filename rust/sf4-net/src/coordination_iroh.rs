@@ -303,10 +303,7 @@ impl IrohRpc {
         let (expired, admitted) = {
             let mut routes = self.routes.write().await;
             let expired = routes.sweep(Instant::now());
-            (
-                expired,
-                routes.admit(incarnation, address, primary, self.limit),
-            )
+            (expired, routes.admit(incarnation, address, primary, self.limit))
         };
         for id in expired {
             self.forget_dial(id);
@@ -320,10 +317,7 @@ impl IrohRpc {
     /// route is accepted only for the authority read in `serve`; vote,
     /// append, snapshot, and proposal RPCs remain fenced immediately.
     pub async fn retire(&self, incarnation: u64) {
-        self.routes
-            .write()
-            .await
-            .retire(incarnation, Instant::now());
+        self.routes.write().await.retire(incarnation, Instant::now());
     }
     pub async fn revoke(&self, incarnation: u64) {
         self.routes.write().await.revoke(incarnation);
@@ -434,8 +428,7 @@ impl IrohRpc {
             .map(|binding| binding.coordination.id.to_string())
             .ok_or_else(failure)?;
         let bytes =
-            <Self as RpcTransport>::call(self, target, expected, Method::Authority, vec![0])
-                .await?;
+            <Self as RpcTransport>::call(self, target, expected, Method::Authority, vec![0]).await?;
         serde_json::from_slice(&bytes).map_err(|_| failure())
     }
 

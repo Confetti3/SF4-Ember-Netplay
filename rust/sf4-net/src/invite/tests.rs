@@ -29,11 +29,7 @@ fn a_renewed_invitation_keeps_its_room_and_route() {
     assert!(Invite::parse_for_build(&original.encode().unwrap(), 3700, &build).is_err());
     assert!(Invite::parse_for_build(&renewed.encode().unwrap(), 3700, &build).is_ok());
     assert!(original.clone().renewed(3000, 0).is_err());
-    assert!(
-        original
-            .renewed(3000, MAX_INVITE_LIFETIME_SECS + 1)
-            .is_err()
-    );
+    assert!(original.renewed(3000, MAX_INVITE_LIFETIME_SECS + 1).is_err());
 }
 
 #[test]
@@ -41,12 +37,8 @@ fn a_reader_with_a_slower_clock_still_takes_a_fresh_week_long_invitation() {
     let id = iroh::SecretKey::generate().public();
     let relay = relay_map().urls::<Vec<_>>().remove(0);
     let issued = 1_000_000;
-    let fresh =
-        Invite::create(id, relay, "build".into(), issued, MAX_INVITE_LIFETIME_SECS).unwrap();
-    let renewed = fresh
-        .clone()
-        .renewed(issued + 100, MAX_INVITE_LIFETIME_SECS)
-        .unwrap();
+    let fresh = Invite::create(id, relay, "build".into(), issued, MAX_INVITE_LIFETIME_SECS).unwrap();
+    let renewed = fresh.clone().renewed(issued + 100, MAX_INVITE_LIFETIME_SECS).unwrap();
     for invite in [&fresh, &renewed] {
         for text in [invite.encode().unwrap(), invite.encode_discord().unwrap()] {
             // Two minutes and most of a day behind the issuer: still a
@@ -112,10 +104,7 @@ fn iroh_is_the_vendored_copy() {
         .split("[[package]]")
         .find(|package| package.lines().any(|line| line == r#"name = "iroh""#))
         .expect("iroh in Cargo.lock");
-    assert!(
-        !entry.lines().any(|line| line.starts_with("source")),
-        "{entry}"
-    );
+    assert!(!entry.lines().any(|line| line.starts_with("source")), "{entry}");
 }
 
 #[test]
@@ -144,10 +133,7 @@ fn relay_regions_are_stable_codes_and_never_a_url() {
     let active = relay_map().urls::<Vec<_>>();
     assert_eq!(active.len(), RELAYS.len());
     for index in 0..RELAYS.len() {
-        assert!(
-            RELAYS[index].active && active.contains(&pinned(index)),
-            "{index}"
-        );
+        assert!(RELAYS[index].active && active.contains(&pinned(index)), "{index}");
         assert_eq!(pinned_index(&pinned(index)), Some(index));
     }
     // Regions are the bridge's codes; names are unique and map back to one
@@ -220,7 +206,9 @@ fn discord_ticket_preserves_capability_and_host_checks_build_and_expiry() {
         for length in 0..token.len() {
             assert!(Invite::parse_for_build(&token[..length], 101, original.build()).is_err());
         }
-        assert!(Invite::parse_for_build(&(token.clone() + "A"), 101, original.build()).is_err());
+        assert!(
+            Invite::parse_for_build(&(token.clone() + "A"), 101, original.build()).is_err()
+        );
         assert!(Invite::parse_for_build(&token, 101, "").is_err());
         let mut bytes = URL_SAFE_NO_PAD.decode(&token[5..]).unwrap();
         bytes[34] = 255;
@@ -426,6 +414,7 @@ fn golden(recovery: bool) -> Invite {
     }
 }
 
+
 const GOLDEN_SF4E1: &str = concat!(
     "sf4e1:eyJ2ZXJzaW9uIjoxLCJlbmRwb2ludCI6ImVhNGE2YzYzZTI5YzUyMGFiZWY1NTA3YjEzMmVjNW",
     "Y5OTU0Nzc2YWViZWJlN2I5MjQyMWVlYTY5MTQ0NmQyMmMiLCJyZWxheSI6Imh0dHBzOi8vdXN3MS0xLn",
@@ -467,13 +456,7 @@ fn every_invitation_form_reads_and_writes_the_frozen_texts() {
     ];
     assert_eq!(
         written,
-        [
-            GOLDEN_SF4E1,
-            GOLDEN_SF4E2,
-            GOLDEN_SF4E3,
-            GOLDEN_EMD1,
-            GOLDEN_EMD2
-        ]
+        [GOLDEN_SF4E1, GOLDEN_SF4E2, GOLDEN_SF4E3, GOLDEN_EMD1, GOLDEN_EMD2]
     );
     let now = 999_000;
     let same = |a: &Invite, b: &Invite| {
@@ -499,18 +482,8 @@ fn every_invitation_form_reads_and_writes_the_frozen_texts() {
     ] {
         let read = Invite::parse_for_build(text, now, "golden-build").unwrap();
         assert!(same(&read, expected), "{text}");
-        assert!(same(
-            &Invite::parse_for_build(
-                &format!(
-                    " {text}
-"
-                ),
-                now,
-                "golden-build"
-            )
-            .unwrap(),
-            expected
-        ));
+        assert!(same(&Invite::parse_for_build(&format!(" {text}
+"), now, "golden-build").unwrap(), expected));
         if text.starts_with("sf4e") {
             assert!(same(&Invite::parse(text, now).unwrap(), expected), "{text}");
         } else {
@@ -524,40 +497,22 @@ fn every_invitation_form_reads_and_writes_the_frozen_texts() {
     // Refused, and why.
     for text in [GOLDEN_SF4E1, GOLDEN_SF4E2, GOLDEN_SF4E3] {
         assert!(Invite::parse_for_build(text, now, "other-build").is_err());
-        assert_eq!(
-            Invite::rejection_reason(text, now, "other-build"),
-            "other_build"
-        );
-        assert_eq!(
-            Invite::rejection_reason(text, now, "golden-build-longer"),
-            "malformed"
-        );
+        assert_eq!(Invite::rejection_reason(text, now, "other-build"), "other_build");
+        assert_eq!(Invite::rejection_reason(text, now, "golden-build-longer"), "malformed");
     }
     for text in written.iter() {
         assert!(Invite::parse_for_build(text, 1_000_000, "golden-build").is_err());
-        assert_eq!(
-            Invite::rejection_reason(text, 1_000_000, "golden-build"),
-            "expired"
-        );
+        assert_eq!(Invite::rejection_reason(text, 1_000_000, "golden-build"), "expired");
         assert!(Invite::parse(text, 1_000_000).is_err());
         for cut in [1, 4, 8] {
             let short = &text[..text.len() - cut];
-            assert!(
-                Invite::parse_for_build(short, now, "golden-build").is_err(),
-                "{short}"
-            );
+            assert!(Invite::parse_for_build(short, now, "golden-build").is_err(), "{short}");
         }
         let body = &text[text.find(':').unwrap() + 1..];
         for prefix in ["sf4e0:", "sf4e4:", "emd0:", "emd3:", "SF4E2:", ""] {
             let other = format!("{prefix}{body}");
-            assert!(
-                Invite::parse_for_build(&other, now, "golden-build").is_err(),
-                "{other}"
-            );
-            assert_eq!(
-                Invite::rejection_reason(&other, now, "golden-build"),
-                "malformed"
-            );
+            assert!(Invite::parse_for_build(&other, now, "golden-build").is_err(), "{other}");
+            assert_eq!(Invite::rejection_reason(&other, now, "golden-build"), "malformed");
         }
     }
     for text in [GOLDEN_EMD1, GOLDEN_EMD2] {
@@ -566,10 +521,7 @@ fn every_invitation_form_reads_and_writes_the_frozen_texts() {
     }
     // A text that would be accepted has no reason of its own.
     for text in written.iter() {
-        assert_eq!(
-            Invite::rejection_reason(text, now, "golden-build"),
-            "malformed"
-        );
+        assert_eq!(Invite::rejection_reason(text, now, "golden-build"), "malformed");
     }
     // Each cut of a compact text, at a whole Base64 group, names why.
     for (text, reason) in [
@@ -584,9 +536,6 @@ fn every_invitation_form_reads_and_writes_the_frozen_texts() {
     old.version = VERSION - 1;
     for text in [legacy(&old), old.encode().unwrap()] {
         assert!(Invite::parse_for_build(&text, now, "golden-build").is_err());
-        assert_eq!(
-            Invite::rejection_reason(&text, now, "golden-build"),
-            "old_version"
-        );
+        assert_eq!(Invite::rejection_reason(&text, now, "golden-build"), "old_version");
     }
 }

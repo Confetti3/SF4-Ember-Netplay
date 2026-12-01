@@ -525,10 +525,7 @@ mod tests {
                 "details": { "reason": reason, "cause": cause },
             }}))
             .unwrap();
-            assert_eq!(
-                reply(409, &body, 201).unwrap_err().as_str(),
-                "stale_revision"
-            );
+            assert_eq!(reply(409, &body, 201).unwrap_err().as_str(), "stale_revision");
         }
         // The reason wins over the status, so a missing room is not "no rooms".
         let body = refusal("not_found", Some(ROOM_NOT_FOUND));
@@ -654,11 +651,10 @@ mod tests {
     #[test]
     fn an_admission_says_whether_its_bridge_takes_reports() {
         let room_id = "0123456789abcdef0123456789abcdef";
-        let ember_id =
-            ember_protocol::SigningIdentity::from_seed(&zeroize::Zeroizing::new([4; 32]))
-                .unwrap()
-                .ember_id()
-                .to_string();
+        let ember_id = ember_protocol::SigningIdentity::from_seed(&zeroize::Zeroizing::new([4; 32]))
+            .unwrap()
+            .ember_id()
+            .to_string();
         let admission: RoomAdmission = serde_json::from_value(json!({
             "room": { "room_id": room_id, "name": "Friendly matches", "build_id": "b1", "members": 1,
                 "capacity": 4, "tables_playing": 0, "region": "use1", "created_at": 1 },
@@ -668,13 +664,7 @@ mod tests {
                 "issued_at": 1, "expires_at": 2 } },
         }))
         .unwrap();
-        let answer = |reports| {
-            to_json(&Admitted {
-                admission: &admission,
-                reports,
-            })
-            .unwrap()
-        };
+        let answer = |reports| to_json(&Admitted { admission: &admission, reports }).unwrap();
         let plain = answer(false);
         assert_eq!(plain, to_json(&admission).unwrap());
         let taken = answer(true);

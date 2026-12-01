@@ -42,18 +42,18 @@ mod store;
 mod view;
 mod wire;
 pub use entry::{AdminEntry, AuthorityClaim, Committed, ProbeReservation, Proposal, Receipt};
+pub use network::{Method, Network, Peer, RpcTransport};
+use network::*;
+pub use pair_bound::committed_probe_pair_bound;
+use pair_bound::*;
+pub use store::Store;
+use store::*;
+use wire::*;
 pub use latency_roster::{
     LatencyRoster, LatencyRow, RosterInvalid, committed_latency_roster, latency_roster_of,
 };
-use network::*;
-pub use network::{Method, Network, Peer, RpcTransport};
-pub use pair_bound::committed_probe_pair_bound;
-use pair_bound::*;
 pub use server_owned::Ownership;
-pub use store::Store;
-use store::*;
 pub use view::envelope_view;
-use wire::*;
 
 pub const MAX_CHECKPOINT: usize = 1024 * 1024;
 pub const MAX_MEMBERS: usize = 16;
@@ -423,11 +423,7 @@ impl Coordinator {
         // replication stream; every append carrying the entry takes these
         // bytes. Should it fail, the append encoder compresses it itself.
         if proposal.admin.is_none() && !proposal.checkpoint.is_empty() {
-            let _ = self
-                .network
-                .appends
-                .checkpoints
-                .compress(&proposal.checkpoint);
+            let _ = self.network.appends.checkpoints.compress(&proposal.checkpoint);
         }
         let response = self
             .raft

@@ -323,10 +323,7 @@ fn the_coordination_wire_is_versioned_bounded_and_verified() {
     // The checkpoint is not in the JSON header.
     let header_length = u32::from_le_bytes(body[1..5].try_into().unwrap()) as usize;
     let header: serde_json::Value = serde_json::from_slice(&body[5..5 + header_length]).unwrap();
-    assert_eq!(
-        header["entries"][0]["payload"]["Normal"]["checkpoint"],
-        json!("")
-    );
+    assert_eq!(header["entries"][0]["payload"]["Normal"]["checkpoint"], json!(""));
     let decoded = decode_append(&body).unwrap();
     let EntryPayload::Normal(proposal) = &decoded.entries[0].payload else {
         panic!("normal entry");
@@ -355,14 +352,10 @@ fn the_coordination_wire_is_versioned_bounded_and_verified() {
     // and it is refused all the same.
     let compressed = compress_checkpoint(&checkpoint).unwrap();
     let length = checkpoint.len() as u64;
-    assert_eq!(
-        &*inflate_checkpoint(&compressed, length).unwrap(),
-        checkpoint.as_str()
-    );
+    assert_eq!(&*inflate_checkpoint(&compressed, length).unwrap(), checkpoint.as_str());
     let untrailed = &compressed[..compressed.len() - 4];
     assert!(inflate_checkpoint(untrailed, length).is_err());
-    let mut cut_trailer =
-        encode_append(&append_request(6, ""), &CompressedCheckpoints::default()).unwrap();
+    let mut cut_trailer = encode_append(&append_request(6, ""), &CompressedCheckpoints::default()).unwrap();
     cut_trailer.truncate(cut_trailer.len() - 12);
     cut_trailer.extend_from_slice(&length.to_le_bytes());
     cut_trailer.extend_from_slice(&(untrailed.len() as u32).to_le_bytes());
@@ -673,10 +666,7 @@ impl RpcTransport for RecordingTransport {
         method: Method,
         body: Vec<u8>,
     ) -> Pin<Box<dyn Future<Output = io::Result<Vec<u8>>> + Send + '_>> {
-        self.bodies
-            .lock()
-            .unwrap()
-            .push((target, method.name(), body));
+        self.bodies.lock().unwrap().push((target, method.name(), body));
         Box::pin(async { Ok(serde_json::to_vec(&AppendEntriesResponse::<u64>::Success).unwrap()) })
     }
 }
@@ -891,15 +881,9 @@ async fn the_committed_revision_is_read_without_the_store_lock() {
     assert_eq!(node.committed_revision(), 1);
     let store = node.store();
     assert_eq!(store.apply_checkpoints(&["second".into()]).await, 1);
-    assert_eq!(
-        node.committed_revision(),
-        node.store().committed().await.revision()
-    );
+    assert_eq!(node.committed_revision(), node.store().committed().await.revision());
     store.install_checkpoint_snapshot("replaced").await;
-    assert_eq!(
-        node.committed_revision(),
-        node.store().committed().await.revision()
-    );
+    assert_eq!(node.committed_revision(), node.store().committed().await.revision());
     // Read while the store is locked.
     let guard = store.hold_lock().await;
     assert_eq!(node.committed_revision(), 2);
@@ -1029,14 +1013,8 @@ async fn commitment_deduplication_and_checkpoint_transfer() {
 #[tokio::test]
 async fn two_member_partition_never_commits_a_second_host() {
     let (bus, nodes) = cluster(2).await;
-    assert_eq!(
-        nodes[0].store().applied_voters().await,
-        BTreeSet::from([1, 2])
-    );
-    assert_eq!(
-        nodes[1].store().applied_voters().await,
-        BTreeSet::from([1, 2])
-    );
+    assert_eq!(nodes[0].store().applied_voters().await, BTreeSet::from([1, 2]));
+    assert_eq!(nodes[1].store().applied_voters().await, BTreeSet::from([1, 2]));
     assert!(
         nodes[0]
             .propose(proposal(&nodes[0], "initial", 0, "host one"))
@@ -1059,10 +1037,7 @@ async fn two_member_partition_never_commits_a_second_host() {
 #[tokio::test]
 async fn admitted_voter_can_commit_its_own_non_native_departure() {
     let (_, nodes) = cluster(2).await;
-    assert_eq!(
-        nodes[0].store().applied_voters().await,
-        BTreeSet::from([1, 2])
-    );
+    assert_eq!(nodes[0].store().applied_voters().await, BTreeSet::from([1, 2]));
     let response = nodes[0].dispatch(2, Method::Remove, &[0]).await.unwrap();
     assert_eq!(response, vec![1]);
     tokio::time::timeout(Duration::from_secs(5), async {
@@ -1114,10 +1089,7 @@ async fn coordination_only_learner_is_removed_before_departure_proof() {
     // A native Join rejection leaves the helper as an authenticated
     // learner. Its authenticated self-removal must use RemoveNodes,
     // rather than the voter-only replacement transition.
-    assert_eq!(
-        nodes[0].dispatch(3, Method::Remove, &[0]).await.unwrap(),
-        vec![1]
-    );
+    assert_eq!(nodes[0].dispatch(3, Method::Remove, &[0]).await.unwrap(), vec![1]);
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             if !nodes[0].store().applied_members().await.contains(&3) {
@@ -1260,10 +1232,7 @@ async fn a_singleton_handoff_elects_the_successor_and_replicates() {
     })
     .await
     .expect("successor never applied the singleton membership");
-    assert_eq!(
-        nodes[1].dispatch(1, Method::Elect, &[0]).await.unwrap(),
-        vec![1]
-    );
+    assert_eq!(nodes[1].dispatch(1, Method::Elect, &[0]).await.unwrap(), vec![1]);
     nodes[1]
         .raft
         .wait(Some(Duration::from_secs(5)))
@@ -1406,10 +1375,7 @@ async fn an_abandoned_joint_membership_is_finished_without_its_old_quorum() {
     })
     .await
     .expect("the abandoned joint configuration commits");
-    assert_eq!(
-        nodes[0].store().applied_joint_goal().await,
-        Some(goal.clone())
-    );
+    assert_eq!(nodes[0].store().applied_joint_goal().await, Some(goal.clone()));
     // Then the other two drop: the old half has lost its quorum, so a read
     // that needs both halves cannot finish it.
     bus.append_delay_ms.store(0, Ordering::Relaxed);

@@ -61,14 +61,8 @@ async fn a_repeated_coordination_state_is_bulk_and_waits_for_queue_room() {
         Duration::from_secs(30),
         async {
             let host = endpoint().await;
-            let seed = Invite::create(
-                host.id(),
-                test_relay(),
-                "test-build".into(),
-                now().unwrap(),
-                3600,
-            )
-            .unwrap();
+            let seed = Invite::create(host.id(), test_relay(), "test-build".into(), now().unwrap(), 3600)
+                .unwrap();
             let (events_tx, mut events) = mpsc::channel(LIFECYCLE_EVENT_RESERVE + 4);
             let mut actor = test_actor(host.clone(), events_tx);
             let (_invite, recovery) = led_host(&mut actor, seed).await;
@@ -86,10 +80,7 @@ async fn a_repeated_coordination_state_is_bulk_and_waits_for_queue_room() {
             }
             actor.republish_coordination_state().await.unwrap();
             complete_next(&mut actor).await;
-            assert!(
-                !actor.events.has_backlog(),
-                "a repeat waited as a lifecycle event"
-            );
+            assert!(!actor.events.has_backlog(), "a repeat waited as a lifecycle event");
             assert!(actor.coordination_deferred);
             // It is read again once the queue has room, not before.
             actor.pump_deferred_coordination_state().await.unwrap();
@@ -117,10 +108,7 @@ async fn a_raft_change_reads_the_coordination_state_at_once() {
             let mut fixture = learner_follower().await;
             let learner = fixture.learner.incarnation;
             // As a join installs it, with its watch on the Raft.
-            fixture
-                .follower
-                .install_recovery(fixture.learner.clone())
-                .await;
+            fixture.follower.install_recovery(fixture.learner.clone()).await;
             let changes = fixture.follower.raft_changes.clone();
             // The leader hands its vote to the follower, as a leaving host
             // does, and the follower sees the membership change.
@@ -130,9 +118,7 @@ async fn a_raft_change_reads_the_coordination_state_at_once() {
                 .promote_voters(BTreeSet::from([learner]))
                 .await
                 .unwrap();
-            while fixture.learner.coordinator.store().applied_voters().await
-                != BTreeSet::from([learner])
-            {
+            while fixture.learner.coordinator.store().applied_voters().await != BTreeSet::from([learner]) {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
             timeout(Duration::from_secs(5), changes.notified())
@@ -142,13 +128,7 @@ async fn a_raft_change_reads_the_coordination_state_at_once() {
             // A read of the old term is in flight when the follower is elected.
             follower.emit_coordination_state().await.unwrap();
             let stale = follower.pending_coordination_refresh.clone().unwrap();
-            fixture
-                .fixture
-                .recovery
-                .rpc
-                .request_election(learner)
-                .await
-                .unwrap();
+            fixture.fixture.recovery.rpc.request_election(learner).await.unwrap();
             while fixture.learner.coordinator.current_leader() != Some(learner) {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
