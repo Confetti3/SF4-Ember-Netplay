@@ -106,7 +106,7 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         ReplaysView replays;replays.lanes=std::make_shared<replaylane::Lanes>();
         auto& playback=replays.playback;playback.lanes=true;playback.cursor=60;
         ReplayHudFeed feed;ReplayHudView fed;
-        const auto fill=[&](takeover::Phase phase){playback.takeover=phase;fed={};feed.Fill(fed,replays,true,10);};
+        const auto fill=[&](takeover::Phase phase){playback.takeover=phase;fed={};feed.Fill(fed,replays,true,false,10);};
         fill(takeover::Phase::Off);
         Require(fed.lanes&&fed.stripAlpha==0,"The replay's own inputs did not show their lanes, or the strip showed with nothing pressed");
         fill(takeover::Phase::Playing);

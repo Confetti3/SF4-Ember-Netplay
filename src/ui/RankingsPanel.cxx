@@ -11,7 +11,7 @@
 #include "SignInSites.hxx"
 #include "Theme.hxx"
 #include "../common/Localization.hxx"
-#include "../common/FighterCatalog.hxx"
+#include "../common/GameCatalog.hxx"
 #include <algorithm>
 #include <cmath>
 
@@ -445,11 +445,7 @@ std::vector<MenuEntry> RankingsPanel::PointsRows(const ShellView& v) const {
         rows.push_back(std::move(row));
     };
     fighterRow(-1, loc::T("rankings.points_all"));
-    for (std::size_t i = 0; i < static_cast<std::size_t>(selection::FighterCount); ++i) {
-        const int fighter = selection::RosterDisplayOrder[i];
-        const auto* known = selection::FindFighter(fighter);
-        fighterRow(fighter, known ? std::string(known->name) : std::to_string(fighter));
-    }
+    for (const int fighter : ember::RosterOrder()) fighterRow(fighter, ember::Catalog().fighterName(fighter));
     if (!board) {
         const bool failed = status.bridge == bridge_ && !status.points.error.empty() && !status.points.loading;
         if (!failed) { rows.push_back(Card("rkp-loading", loc::T("rankings.loading_points"), {}, StateCardHeight)); return rows; }

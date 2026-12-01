@@ -321,6 +321,8 @@ static void DrawTrainingDummy(const sf4e::NetplayFacade::RuntimeSnapshot& snapsh
 // SF4's part of the shell's frame (ember::ShellGame): the player's pick, kept
 // here as the native pick type, and what the shell says of it.
 struct Sf4ShellGame final : ember::ShellGame {
+    // Settings' Music settings: the F12 panel's Music tab opens over the game.
+    bool ShowMusicSettings() override { sf4e::ui::ShowMusicSettings("Music settings"); return true; }
     void FillView(const RuntimeSnapshot& snapshot, sf4e::ui::ShellView& view) override {
         view.canReady = snapshot.atMainMenu && view.canReady && sf4e::selection::Available(sf4e::selection::FromNative(lobbyConditions),
             EditionSelectNow(snapshot), snapshot.fighterAvailability[lobbyConditions.charaID], snapshot.installedContent.get());
@@ -670,7 +672,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // The strip and the chip are timed on the process clock, as the hints below
     // are: ImGui's restarts with a device reset.
     static sf4e::ui::ReplayHudFeed replayHud;
-    replayHud.Fill(layers.replay, snapshot.replays, replayKeys, GetTickCount64() / 1000.0);
+    replayHud.Fill(layers.replay, snapshot.replays, replayKeys, sf4e::ui::CameraEditorShown(), GetTickCount64() / 1000.0);
     layers.match = matchStrip;
     // "F10 or Start" for its first seconds each time it applies again, on the
     // process clock for the same reason as watchingHint below.

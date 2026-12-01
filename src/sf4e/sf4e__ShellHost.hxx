@@ -59,6 +59,10 @@ public:
     // 1 Window, 2 Borderless, for the game's next start. False when it was
     // not kept. A game that does not offer the row is never asked.
     virtual bool SetScreenMode(int) { return false; }
+    // Settings' Music settings (SettingsFeatures::music): the game opens its
+    // music player's settings over itself. False when it did not; a game
+    // without a music player is never asked.
+    virtual bool ShowMusicSettings() { return false; }
 protected:
     ~ShellGame() = default;
 };

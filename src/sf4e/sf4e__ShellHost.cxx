@@ -6,7 +6,6 @@
 
 #include "sf4e__FightChat.hxx"
 #include "sf4e__GameAdapter.hxx"
-#include "../ui/CameraPanel.hxx"
 #include "../ui/WatchedPicture.hxx"
 
 namespace ember {
@@ -186,8 +185,10 @@ const char* ShellHost::Draw(const ShellGame::RuntimeSnapshot& snapshot, const sf
         // The Ultra (the board, the table page, the post-match prompt) and the
         // table page's Appearance edit the pick here; nothing is sent.
         if (const auto* step = std::get_if<sf4e::ui::SelectionStep>(&action)) return game.StepSelection(*step, snapshot);
-        // Settings' Music settings: the F12 panel's Music tab opens over the game.
-        if (std::holds_alternative<sf4e::ui::OpenMusicSettings>(action)) { sf4e::ui::ShowMusicSettings("Music settings"); return true; }
+        // Settings' Music settings: the game opens them over itself, and a
+        // game without the music player is never asked.
+        if (std::holds_alternative<sf4e::ui::OpenMusicSettings>(action))
+            return game::Game().caps.settingsFeatures.music && game.ShowMusicSettings();
         // Training select's Hitboxes row: the game keeps the choice; nothing
         // is sent, and a game without the viewer is never asked.
         if (const auto* hitboxes = std::get_if<sf4e::ui::ShowHitboxes>(&action))

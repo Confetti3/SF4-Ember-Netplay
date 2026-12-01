@@ -1,5 +1,4 @@
 #include "ReplayPlaybackHud.hxx"
-#include "CameraPanel.hxx"
 #include "GameMenu.hxx"
 #include "ReplaysView.hxx"
 #include "MenuGlyphs.hxx"
@@ -19,7 +18,7 @@
 
 // The replay controls' strip and input lanes (ReplayPlaybackHud.hxx).
 namespace sf4e { namespace ui {
-void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool keys, double now) {
+void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool keys, bool covered, double now) {
     const auto& playback = replays.playback;
     if (!keys) { takenAt_ = refusedAt_ = -1; }
     else {
@@ -36,7 +35,7 @@ void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool k
     view.inputsKnown = replays.lanes != nullptr;
     // A takeover's round that is over waits on the strip's Retry, so it stays.
     const bool held = playback.paused || playback.takeover == takeover::Phase::RoundOver;
-    view.stripAlpha = CameraEditorShown() ? 0.f : replaytransport::StripAlpha(held, playback.divisor, takenAt_ < 0 ? -1 : now - takenAt_);
+    view.stripAlpha = covered ? 0.f : replaytransport::StripAlpha(held, playback.divisor, takenAt_ < 0 ? -1 : now - takenAt_);
     view.unavailable = refusedAt_ >= 0 && now - refusedAt_ < replaytransport::kChipSeconds;
     view.lanes = keys && playback.lanes && replays.lanes && playback.FileInputs();
     std::uint32_t played = 0;

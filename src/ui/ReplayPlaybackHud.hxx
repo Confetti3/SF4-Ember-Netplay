@@ -58,7 +58,9 @@ struct ReplaysView;
 // on a clock that outlives ImGui's, which restarts with a device reset.
 class ReplayHudFeed {
 public:
-    void Fill(ReplayHudView& view, const ReplaysView& replays, bool keys, double now);
+    // `covered`: something of the game's own is drawn over the picture where the
+    // strip goes (SF4's camera editor), which hides the strip.
+    void Fill(ReplayHudView& view, const ReplaysView& replays, bool keys, bool covered, double now);
 private:
     std::uint32_t takenSeen_ = 0, refusedSeen_ = 0;
     double takenAt_ = -1, refusedAt_ = -1;
