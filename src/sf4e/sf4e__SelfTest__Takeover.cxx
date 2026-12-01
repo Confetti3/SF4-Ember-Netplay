@@ -43,6 +43,7 @@
 #include "sf4e__ReplayPlayback.hxx"
 #include "sf4e__ReplayStore.hxx"
 #include "sf4e__ReplayTakeover.hxx"
+#include "sf4e__ReplayTakeoverRecording.hxx"
 
 namespace sf4e { namespace selftest {
 namespace {
@@ -106,7 +107,7 @@ struct Run : Steps<Stage> {
 	bool begun = false;
 	int passTicks = 0, fight = 0;
 	Own own = Own::Nothing;
-	takeover::Recording recording;
+	replaytakeover::Recording recording;
 	std::map<Pass, Frames> frames;
 	Frame held;
 	int heldSame = 0;
@@ -134,7 +135,7 @@ void ReadRecording(int round) {
 	const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 	replayinputs::Match match;
 	if (replayinputs::Parse(bytes.data(), bytes.size(), match) && round < static_cast<int>(match.rounds.size()))
-		s_run.recording = takeover::Recording(match.rounds[static_cast<std::size_t>(round)]);
+		s_run.recording = replaytakeover::Recording(match.rounds[static_cast<std::size_t>(round)]);
 	spdlog::info("Takeover test: the file's round {} holds {} frames", round + 1, s_run.recording.Frames());
 }
 

@@ -36,12 +36,15 @@ So (`sf4e__ReplayTakeover.cxx`):
 
 The commands are the replay controls' own (`replaytransport::Command`). The keys send them (`overlay::SendReplayKeys`), and so does the pad (`ReplayPad`): its `Transport` mode while the replay plays, and its `Takeover` mode while the player has a fighter, which times Back with Training's own gesture (`TrainingPadGesture`: a tap resets, half a second held saves). `replaytransport::FateOf` decides each command at the cadence call, and `replaytransport::StepOf` turns a takeover's into its step there, in the phase it was taken in. The steps act before the next battle update, from `replayplayback::BeforeUpdate`, each only if it still applies (`takeover::Applies`): two takes in one batch take one fighter.
 
+The phases themselves are every game's: `takeover::Machine` takes, retries, goes back, cycles the other fighter and ends the round, over a game's `takeover::Port` (keep the moment, put it back, and what each phase asks of the game). SF4's port is the battle's save and load; entering Playing stops the recorder, entering Off gives the save back, and every phase maps the pads for itself. A save that does not load ends the takeover as well as the battle. SFV Ember runs the same machine over its own playback, with its seeker keeping the moment.
+
 ## Files
 
-- `common/ReplayTakeover.hxx`: the model. It covers phases, plans, steps, `Recording` and `OtherWord` (in SF4's pad word, or in any game's own word and direction bits).
+- `common/ReplayTakeover.hxx`: the model, every game's. It covers phases, plans, steps, `OtherWord` (in a game's own word and direction bits), and the `Machine` with its `Port`.
+- `sf4e/sf4e__ReplayTakeoverRecording.hxx`: SF4's replay format's part, `Recording` (a round's recorded inputs) and the pad word's directions.
 - `common/ReplayTransport.hxx`: the commands and their kinds, `StepOf`, the `Takeover` route, `FateOf`, `ReplayPad` and its `PadMode`, and the F6 to F8 keys.
 - `common/ReplayInputs.hxx`: `ReadStream` and `PadWord`, the record format both ways.
-- `sf4e/sf4e__ReplayTakeover.cxx`: the save, the recorder, the round's end and the words the battle reads.
+- `sf4e/sf4e__ReplayTakeover.cxx`: SF4's port (the save, the recorder, the pads' mapping) and the words the battle reads.
 - `sf4e/sf4e__Pad.cxx`: `ReadButtons` reads each side's first override (GGPO playback, then Training's, then the takeover's), else its native pad.
 - `ui/ReplayPlaybackHud.cxx`: the strip's takeover controls.
 

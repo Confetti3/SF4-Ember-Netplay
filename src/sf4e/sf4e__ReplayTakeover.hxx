@@ -6,7 +6,9 @@
 // (fSystem::ReadButtons): the player's own controller for the fighter taken,
 // and the recording or the dummy for the other. Retry loads the save and stops
 // the recorder again; Back to the replay loads it and leaves the recorder
-// playing. Everything here is the game thread's.
+// playing. The library's takeover::Machine moves the takeover through its
+// phases; this is SF4's side of it (its Port) and the words the battle reads.
+// Everything here is the game thread's.
 #include <cstdint>
 #include <optional>
 

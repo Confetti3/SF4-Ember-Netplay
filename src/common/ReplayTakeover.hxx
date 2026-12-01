@@ -3,17 +3,15 @@
 // of a replay the game plays and plays on from that moment, while the other
 // fighter follows the replay or stands in as a training dummy. A takeover
 // lasts until its round is over; Retry goes back to the moment it began, and
-// Back to the replay plays on from there as recorded. This is the model: its
-// phases, what the other fighter does, and a round's recording frame by frame.
-// The commands that drive it are the replay controls' (ReplayTransport.hxx:
-// StepOf); sf4e__ReplayTakeover runs it in the game (SFV Ember's
-// core/PlaybackTakeover over its own playback, with OtherWord in its own
-// direction bits); ReplayTakeoverTest covers it.
-#include <algorithm>
+// Back to the replay plays on from there as recorded. This is the model, every
+// game's: its phases, what the other fighter does and the word it reads, and
+// the machine that moves a takeover through its phases (Machine) over what a
+// game does for it (Port). The commands that drive it are the replay
+// controls' (ReplayTransport.hxx: StepOf). SF4's adapter runs it in the game
+// (sf4e__ReplayTakeover, over SF4's replay format:
+// sf4e__ReplayTakeoverRecording.hxx), and SFV Ember's playback over its own
+// (core/PlaybackTakeover); ReplayTakeoverTest covers it.
 #include <cstdint>
-#include <vector>
-
-#include "ReplayInputs.hxx"
 
 namespace sf4e { namespace takeover {
 
@@ -46,30 +44,7 @@ inline bool Applies(Step step, Phase phase) {
 	return false;
 }
 
-// One round's recorded inputs, frame by frame (ReplayInputs::ReadStream).
-class Recording {
-public:
-	Recording() = default;
-	explicit Recording(const replayinputs::Round& round) : runs_(round.runs) {
-		std::uint32_t start = 0;
-		for (const auto& run : runs_) { starts_.push_back(start); start += run.frames; }
-		frames_ = start;
-	}
-	std::uint32_t Frames() const { return frames_; }
-	// The recorded bits of `side` on `frame`; nothing past the round's end.
-	std::uint16_t At(int side, std::uint32_t frame) const {
-		if (frame >= frames_ || side < 0 || side > 1) return 0;
-		const auto at = std::upper_bound(starts_.begin(), starts_.end(), frame) - starts_.begin() - 1;
-		return runs_[static_cast<std::size_t>(at)].inputs[side];
-	}
-private:
-	std::vector<replayinputs::Run> runs_;
-	std::vector<std::uint32_t> starts_;
-	std::uint32_t frames_ = 0;
-};
-
-// A game's direction bits in the word its battle reads, the screen's: SF4's
-// are the pad word's (replayinputs' Left, Right and Down), another game's its own.
+// A game's direction bits in the word its battle reads, the screen's.
 struct DirectionBits { unsigned left = 0, right = 0, down = 0; };
 // The word the battle reads for the fighter the player did not take, in a
 // game's own bits: `followed`, the word the replay recorded for it, while it
@@ -86,18 +61,88 @@ inline unsigned OtherWord(Other other, unsigned followed, bool otherOnRight, con
 	return 0;
 }
 
-// What one battle frame of a takeover knows besides the plan: both sides'
-// recorded bits for the frame, and whether the other fighter stands to the
-// right of the player's.
-struct FrameFeed {
-	std::uint16_t recorded[2] = {0, 0};
-	bool otherOnRight = false;
+// What a game does for a takeover (Machine).
+class Port {
+public:
+	virtual ~Port() = default;
+	// Keep the moment the game stands at, for a takeover of `side` to begin
+	// there; false when none can begin now (outside the fight, nothing to
+	// follow, a state that would not keep), and the take is refused.
+	virtual bool Keep(int side) = 0;
+	// Put the kept moment back (Retry, Back to the replay); false when it
+	// could not be: the takeover is over, and the battle is the game's to deal
+	// with.
+	virtual bool PutBack() = 0;
+	// After each move (a take, a Retry, a Back, the round's end, a moment that
+	// could not be put back), the phase the takeover is in now, also when it
+	// was in it already (a Retry while playing): what the game does there.
+	virtual void Entered(Phase phase) = 0;
 };
-// SF4's: the other fighter's recorded bits as the pad word, in the pad word's
-// directions.
-inline unsigned OtherWord(const Plan& plan, const FrameFeed& feed) {
-	return OtherWord(plan.other, replayinputs::PadWord(feed.recorded[plan.side == 0 ? 1 : 0]), feed.otherOnRight,
-		{replayinputs::Left, replayinputs::Right, replayinputs::Down});
-}
+
+// A takeover's phase and plan, moved by the steps of its commands and by the
+// round's end, over a game's Port. Every game's takeover runs this one.
+class Machine {
+public:
+	// What a step did.
+	enum class Acted : std::uint8_t {
+		None,    // it no longer applies (Applies), or it changed the other fighter only
+		Took,    // a takeover began at the moment kept
+		PutBack, // the moment kept is back (Retry, Back to the replay)
+		Lost,    // the moment kept could not be put back: the takeover is over
+		Refused, // a take where none can begin now
+	};
+
+	Phase GetPhase() const { return phase_; }
+	// A player has a fighter: a takeover plays, or holds its round's end.
+	bool Taken() const { return phase_ != Phase::Off; }
+	const Plan& GetPlan() const { return plan_; }
+
+	// A step acts now, if it still applies in the phase it is acted on.
+	Acted Act(Step step, Port& port) {
+		if (!Applies(step, phase_)) return Acted::None;
+		switch (step) {
+		case Step::TakePlayer1:
+		case Step::TakePlayer2: {
+			const int side = step == Step::TakePlayer1 ? 0 : 1;
+			if (!port.Keep(side)) return Acted::Refused;
+			plan_.side = side;
+			Enter(Phase::Playing, port);
+			return Acted::Took;
+		}
+		case Step::Retry:
+		case Step::BackToReplay:
+			if (!port.PutBack()) {
+				Enter(Phase::Off, port);
+				return Acted::Lost;
+			}
+			Enter(step == Step::Retry ? Phase::Playing : Phase::Off, port);
+			return Acted::PutBack;
+		case Step::CycleOther:
+			plan_.other = NextOther(plan_.other);
+			return Acted::None;
+		}
+		return Acted::None;
+	}
+	// While a takeover plays, whether the battle still reads the players'
+	// inputs: once it does not (a knockout, the time) the round is over, and
+	// the battle holds there (RoundOver) until Retry or Back to the replay.
+	// True when it ends now.
+	bool EndRound(bool fight, Port& port) {
+		if (phase_ != Phase::Playing || fight) return false;
+		Enter(Phase::RoundOver, port);
+		return true;
+	}
+	// The battle or the playback ends: no takeover. The plan stays, and the
+	// port is not called: what the game gives back then is its own.
+	void End() { phase_ = Phase::Off; }
+
+private:
+	void Enter(Phase phase, Port& port) {
+		phase_ = phase;
+		port.Entered(phase);
+	}
+	Phase phase_ = Phase::Off;
+	Plan plan_;
+};
 
 } }

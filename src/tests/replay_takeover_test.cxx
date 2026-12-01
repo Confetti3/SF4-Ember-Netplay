@@ -1,16 +1,23 @@
-// Replay takeover's model (common/ReplayTakeover.hxx): a round's recording
-// read from the recorder's stream form, frame by frame, and what the battle
-// reads for the fighter the player did not take. The commands, their steps and
-// the pad's gestures are the replay controls' (ReplayTransportTest).
+// Replay takeover's model (common/ReplayTakeover.hxx): the machine every
+// game's takeover runs, over a port that says what it was asked; what the
+// battle reads for the fighter the player did not take, in SF4's pad word and
+// in another game's bits; and SF4's round recording read from the recorder's
+// stream form, frame by frame (sf4e__ReplayTakeoverRecording.hxx). The
+// commands, their steps and the pad's gestures are the replay controls'
+// (ReplayTransportTest).
 
 #include "../common/ReplayTakeover.hxx"
+#include "../sf4e/sf4e__ReplayTakeoverRecording.hxx"
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "test_support.hxx"
 
 using namespace sf4e::takeover;
+using sf4e::replaytakeover::Recording;
+using sf4e::replaytakeover::kPadDirections;
 namespace replayinputs = sf4e::replayinputs;
 
 namespace {
@@ -66,26 +73,14 @@ void TestRecording() {
 }
 
 void TestOtherWord() {
-	FrameFeed feed;
-	feed.recorded[0] = 0x101; feed.recorded[1] = 0x202;
-	Plan plan;
-	// Followed: the other fighter reads its recorded word, whichever side was taken.
-	plan.side = 0;
-	CHECK(OtherWord(plan, feed) == replayinputs::PadWord(0x202));
-	plan.side = 1;
-	CHECK(OtherWord(plan, feed) == replayinputs::PadWord(0x101));
-	// The dummy: still, or holding away from the player's fighter, low or not.
-	plan.side = 0; plan.other = Other::Stand;
-	CHECK(OtherWord(plan, feed) == 0);
-	plan.other = Other::Block;
-	feed.otherOnRight = true;
-	CHECK(OtherWord(plan, feed) == replayinputs::Right);
-	feed.otherOnRight = false;
-	CHECK(OtherWord(plan, feed) == replayinputs::Left);
-	plan.other = Other::LowBlock;
-	CHECK(OtherWord(plan, feed) == (replayinputs::Left | replayinputs::Down));
-	feed.otherOnRight = true;
-	CHECK(OtherWord(plan, feed) == (replayinputs::Right | replayinputs::Down));
+	// SF4's: followed, the other fighter reads its recorded bits as the pad word.
+	CHECK(OtherWord(Other::FollowReplay, replayinputs::PadWord(0x202), true, kPadDirections) == replayinputs::PadWord(0x202));
+	// The dummy: still, or holding away from the player's fighter, low or not, in the pad word's directions.
+	CHECK(OtherWord(Other::Stand, replayinputs::PadWord(0x202), true, kPadDirections) == 0);
+	CHECK(OtherWord(Other::Block, 0, true, kPadDirections) == replayinputs::Right);
+	CHECK(OtherWord(Other::Block, 0, false, kPadDirections) == replayinputs::Left);
+	CHECK(OtherWord(Other::LowBlock, 0, false, kPadDirections) == (replayinputs::Left | replayinputs::Down));
+	CHECK(OtherWord(Other::LowBlock, 0, true, kPadDirections) == (replayinputs::Right | replayinputs::Down));
 }
 
 void TestOtherWordInBits() {
@@ -96,6 +91,54 @@ void TestOtherWordInBits() {
 	CHECK(OtherWord(Other::LowBlock, 0, true, bits) == 0x90 && OtherWord(Other::LowBlock, 0, false, bits) == 0x50);
 }
 
+// A game's side of the machine that does what the test says and notes what it
+// was asked, in order.
+struct NotingPort final : Port {
+	bool keeps = true, putsBack = true;
+	std::string asked;
+	bool Keep(int side) override { asked += side == 0 ? "keep1 " : "keep2 "; return keeps; }
+	bool PutBack() override { asked += "putback "; return putsBack; }
+	void Entered(Phase phase) override { asked += phase == Phase::Off ? "off " : phase == Phase::Playing ? "playing " : "roundover "; }
+	std::string Take() { std::string taken; taken.swap(asked); return taken; }
+};
+
+void TestMachine() {
+	using Acted = Machine::Acted;
+	Machine machine;
+	NotingPort port;
+	// Nothing to retry or go back to before a take; the other fighter's choice is any phase's.
+	CHECK(machine.Act(Step::Retry, port) == Acted::None && machine.Act(Step::BackToReplay, port) == Acted::None && port.Take().empty());
+	CHECK(machine.Act(Step::CycleOther, port) == Acted::None && machine.GetPlan().other == Other::Stand && port.Take().empty());
+	// A take the game cannot keep is refused, and nothing moves.
+	port.keeps = false;
+	CHECK(machine.Act(Step::TakePlayer2, port) == Acted::Refused && port.Take() == "keep2 ");
+	CHECK(machine.GetPhase() == Phase::Off && !machine.Taken() && machine.GetPlan().side == 0);
+	// A take: the moment kept, the side taken, then playing. A second take finds the phase changed and takes nothing.
+	port.keeps = true;
+	CHECK(machine.Act(Step::TakePlayer2, port) == Acted::Took && port.Take() == "keep2 playing ");
+	CHECK(machine.GetPhase() == Phase::Playing && machine.Taken() && machine.GetPlan().side == 1);
+	CHECK(machine.Act(Step::TakePlayer1, port) == Acted::None && port.Take().empty() && machine.GetPlan().side == 1);
+	// The round goes on while the battle reads inputs, and ends, once, where it does not.
+	CHECK(!machine.EndRound(true, port) && port.Take().empty());
+	CHECK(machine.EndRound(false, port) && machine.GetPhase() == Phase::RoundOver && port.Take() == "roundover ");
+	CHECK(!machine.EndRound(false, port) && port.Take().empty());
+	// Retry: the moment back and playing, from the round's end and while playing alike.
+	CHECK(machine.Act(Step::Retry, port) == Acted::PutBack && port.Take() == "putback playing ");
+	CHECK(machine.Act(Step::Retry, port) == Acted::PutBack && port.Take() == "putback playing " && machine.GetPhase() == Phase::Playing);
+	// Back to the replay: the moment back, and no takeover.
+	CHECK(machine.Act(Step::BackToReplay, port) == Acted::PutBack && port.Take() == "putback off " && !machine.Taken());
+	// A moment that cannot be put back ends the takeover; that is no refusal.
+	CHECK(machine.Act(Step::TakePlayer1, port) == Acted::Took && port.Take() == "keep1 playing ");
+	port.putsBack = false;
+	CHECK(machine.Act(Step::BackToReplay, port) == Acted::Lost && port.Take() == "putback off " && !machine.Taken());
+	// The battle's end: no takeover, the port not called, the plan kept.
+	port.putsBack = true;
+	CHECK(machine.Act(Step::TakePlayer2, port) == Acted::Took && port.Take() == "keep2 playing ");
+	machine.End();
+	CHECK(machine.GetPhase() == Phase::Off && port.Take().empty() && machine.GetPlan().side == 1 && machine.GetPlan().other == Other::Stand);
+	CHECK(!machine.EndRound(false, port) && port.Take().empty());
+}
+
 }
 
 int main() {
@@ -104,5 +147,6 @@ int main() {
 	TestRecording();
 	TestOtherWord();
 	TestOtherWordInBits();
+	TestMachine();
 	return 0;
 }

@@ -106,7 +106,7 @@ void DrawTimeline(ImDrawList* d, const ReplayHudView& view, float alpha, ImVec2 
     d->AddCircleFilled(ImVec2(at01(k.position), y + h * .5f), 4 * s, Faded(c.text, alpha));
     d->AddText(ImGui::GetFont(), 11 * s, ImVec2(x1 + gap, y + h * .5f - 6 * s), Faded(c.muted, alpha), text.c_str());
 }
-const char* OtherWord(takeover::Other other) {
+const char* OtherLabelKey(takeover::Other other) {
     switch (other) {
     case takeover::Other::Stand: return "replays.takeover.other_stand";
     case takeover::Other::Block: return "replays.takeover.other_block";
@@ -148,7 +148,7 @@ std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
         controls.push_back({PadKeys({"LS", "RS"}) + "F6 F7", loc::T("replays.takeover.take"), false, !view.armed});
         // Up is the loop's where the D-pad seeks (ReplayPad), so Other is F8 alone there.
         const std::string otherKeys = view.seek.offered ? std::string("F8") : std::string(loc::T("pad_setup.step.up")) + " \xC2\xB7 F8";
-        controls.push_back({otherKeys, loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false});
+        controls.push_back({otherKeys, loc::T(OtherLabelKey(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false});
     }
     if (view.stopOffered) controls.push_back({PadKeys({"View"}) + "Esc", loc::T("room.stop_watching"), false, false});
     return controls;
@@ -161,7 +161,7 @@ std::vector<StripControl> TakeoverControls(const ReplayHudView& view) {
     return {
         {backName + " \xC2\xB7 F6", loc::T("replays.takeover.retry"), view.takeover == takeover::Phase::RoundOver, false},
         {loc::Tf("replays.takeover.hold", backName) + " \xC2\xB7 F7", loc::T("replays.takeover.back"), false, false},
-        {"F8", loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false}};
+        {"F8", loc::T(OtherLabelKey(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false}};
 }
 // The strip (the Playback board): a button per control, its pad and
 // keyboard keys over what it does, lit while that is on, then the place in
