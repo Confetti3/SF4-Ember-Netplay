@@ -142,7 +142,6 @@ function casesTakeEffect() {
 
 async function openModeration() {
   show("moderation");
-  $("brand-sub").textContent = "Moderation";
   $("moderation-site-only").hidden = canChange();
   $("moderation-ember-only").hidden = !(casesTakeEffect() && desk.session.cases_follow === "ember_id");
   await Promise.all([loadRooms(), loadLog(), loadReports()]);
@@ -191,7 +190,7 @@ async function loadRooms() {
         room.host_name ? el("div", { class: "small mod-id" }, room.creator) : null,
         el("div", { class: "small" }, room.members + " in room · opened " + ago(room.created_at, now))),
       el("div", { class: "mod-row-actions" },
-        el("button", { type: "button", class: "wd-btn", onclick: () => lookUp(room.creator, room.room_id) }, "Look up owner"),
+        el("button", { type: "button", class: "wd-btn", onclick: () => openFile(room.creator, room.room_id) }, "Look up owner"),
         el("button", { type: "button", class: "wd-btn", onclick: () => showRoomPlayers(room.room_id, room.name) }, "Players"),
         closeButton(room)));
   }) : [el("p", { class: "note" }, "No public rooms are open.")]);
@@ -217,17 +216,29 @@ function reveal(box) {
   box.focus({ preventScroll: true });
 }
 
+/** Shows the file of `emberId`, or that there is none, where the player's
+ * file goes; `roomId` is the room a case opened from it would name. Says
+ * whether it showed either: a failure is a message and changes nothing. */
 async function lookUp(emberId, roomId) {
   emberId = (emberId || "").trim();
-  if (!emberId) return;
+  if (!emberId) return false;
   $("mod-player-id").value = emberId;
   try {
     renderFile(await api("GET", "/v1/moderation/players/" + encodeURIComponent(emberId)), roomId);
   } catch (error) {
-    if (!error || error.status !== 404) return toast(errorText(error));
+    if (!error || error.status !== 404) {
+      toast(errorText(error));
+      return false;
+    }
     fill($("mod-player"), [el("p", { class: "note" }, "No player has that Ember ID.")]);
   }
-  reveal($("mod-player"));
+  return true;
+}
+
+/** A moderator asked for a player's file: it is shown and brought to them.
+ * A file shown again after a change made from it stays where it is. */
+async function openFile(emberId, roomId) {
+  if (await lookUp(emberId, roomId)) reveal($("mod-player"));
 }
 
 /** A player's Steam profile, from the Steam ID they proved. */
@@ -408,10 +419,10 @@ async function askReason(title, label, act) {
 function wireModeration() {
   $("moderation-open").addEventListener("click", openModeration);
   $("mod-refresh").addEventListener("click", () => Promise.all([loadRooms(), loadLog()]));
-  $("mod-player-form").addEventListener("submit", (e) => { e.preventDefault(); lookUp($("mod-player-id").value); });
+  $("mod-player-form").addEventListener("submit", (e) => { e.preventDefault(); openFile($("mod-player-id").value); });
 }
 
 // Node's test runner loads this file too (desk/test); a browser has no module.
 if (typeof module !== "undefined") {
-  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile, steamProfile, steamLine, span, logLine, alreadyLifted, liftCase, loadLog, MUTE_NOTE, reasonError };
+  module.exports = { KINDS, REASON_CODES, durationChoices, caseBody, caseStatus, ago, standingLines, errorText, openCase, renderFile, lookUp, openFile, steamProfile, steamLine, span, logLine, alreadyLifted, liftCase, loadLog, MUTE_NOTE, reasonError };
 }

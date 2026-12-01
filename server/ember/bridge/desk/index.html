@@ -26,7 +26,11 @@
     <button type="button" class="wd-btn quiet" id="sign-out" hidden>Sign out</button>
   </header>
 
-  <p class="toast" id="toast" role="status" hidden></p>
+  <div class="toast" id="toast">
+    <p role="status" id="toast-good"></p>
+    <p role="alert" id="toast-bad"></p>
+    <button type="button" class="wd-btn quiet" id="toast-dismiss">Dismiss</button>
+  </div>
 
   <main class="page" id="signed-out" hidden>
     <h1 class="wd-h">Tournament desk</h1>
@@ -121,7 +125,7 @@
     </div>
   </main>
 
-  <div class="wd-body" id="wizard" hidden>
+  <main class="wd-body" id="wizard" hidden>
     <nav class="wd-side" aria-label="Steps">
       <p class="wd-side-title">Set up</p>
       <p class="wd-now" id="step-now"></p>
@@ -132,7 +136,7 @@
       </section>
     </nav>
 
-    <main class="wd-main">
+    <div class="wd-main">
       <p class="code-error" id="step-error" role="alert" hidden></p>
 
       <section data-step="1" hidden>
@@ -203,8 +207,8 @@
         <button type="button" class="wd-btn" id="back">Back</button>
         <button type="button" class="wd-btn primary" id="next">Continue</button>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
 </div>
 <dialog class="decide" id="decide" aria-label="Games of the set"></dialog>
 <dialog class="decide" id="mod-dialog" aria-labelledby="mod-dialog-title"></dialog>

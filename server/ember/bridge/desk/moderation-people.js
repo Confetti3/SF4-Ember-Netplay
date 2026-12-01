@@ -1,5 +1,5 @@
 // The moderator panel's people: who a room admitted, players found by name,
-// and the reports players filed. Loaded after moderation.js, whose lookUp,
+// and the reports players filed. Loaded after moderation.js, whose openFile,
 // askReason, ago, errorText, steamLine and reveal it uses. See docs/design/MODERATION.md.
 "use strict";
 
@@ -47,7 +47,7 @@ function personRow(person, extra, roomId, buttons) {
       person.steam ? el("div", { class: "small mod-id" }, steamLine(person.steam)) : null,
       extra ? el("div", { class: "small" }, extra) : null),
     el("div", { class: "mod-row-actions" },
-      el("button", { type: "button", class: "wd-btn", onclick: () => lookUp(person.ember_id, roomId) }, "Look up"),
+      el("button", { type: "button", class: "wd-btn", onclick: () => openFile(person.ember_id, roomId) }, "Look up"),
       buttons || null));
 }
 

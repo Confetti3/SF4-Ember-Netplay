@@ -78,7 +78,7 @@ class FakeNode {
   click() { return Promise.all(this.clicks.map((handler) => handler())); }
   showModal() { this.open = true; }
   close() { this.open = false; }
-  scrollIntoView() {}
+  scrollIntoView() { this.revealed = (this.revealed || 0) + 1; }
   focus() {}
 }
 
@@ -233,6 +233,40 @@ test("the file offers Close room for the player's open room, and says what a mut
 
   mod.renderFile(FILE, null);
   assert.equal(button($("mod-player"), "Close room").length, 0);
+});
+
+test("a file a moderator asks for is brought to them; one shown again after a change, or not shown, is not", async () => {
+  let answer = () => Promise.resolve(FILE);
+  const { $ } = page(() => answer());
+  const file = $("mod-player");
+  await mod.openFile("emb1qxyz", null);
+  assert.equal(file.revealed, 1);
+  assert.match(text(file), /Player file/);
+  // A change made from the file shows it again where it is.
+  assert.equal(await mod.lookUp("emb1qxyz", null), true);
+  assert.equal(file.revealed, 1);
+  // No such player is an answer to bring; a failure is a message, and the file shown stays.
+  answer = () => Promise.reject(Object.assign(new Error("none"), { status: 404 }));
+  await mod.openFile("emb1qnone", null);
+  assert.equal(file.revealed, 2);
+  assert.match(text(file), /No player has that Ember ID/);
+  answer = () => Promise.reject(Object.assign(new Error("offline"), { status: 503 }));
+  await mod.openFile("emb1qxyz", null);
+  assert.equal(file.revealed, 2);
+  assert.match(text(file), /No player has that Ember ID/);
+  await mod.openFile("  ", null);
+  assert.equal(file.revealed, 2);
+});
+
+test("good news and a failure each go to their own live region, and one clears the other", () => {
+  const { $ } = page(() => new Promise(() => {}));
+  globalThis.document.getElementById = $;
+  sets.toast("Room closed.", true);
+  assert.deepEqual([$("toast-good").textContent, $("toast-bad").textContent, $("toast").className], ["Room closed.", "", "toast good"]);
+  sets.toast("Too many changes; wait a few minutes.");
+  assert.deepEqual([$("toast-good").textContent, $("toast-bad").textContent, $("toast").className], ["", "Too many changes; wait a few minutes.", "toast"]);
+  sets.toast("");
+  assert.deepEqual([$("toast-good").textContent, $("toast-bad").textContent], ["", ""]);
 });
 
 test("the reason limit is bytes, checked before anything is sent", async () => {

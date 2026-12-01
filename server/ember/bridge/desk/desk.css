@@ -56,9 +56,15 @@ a:hover { color: var(--ember-light); }
 /* What the desk just did or could not do: it stays in sight over the top bar
    wherever the page is scrolled to, until it is dismissed or, for good news,
    a few seconds have passed. */
-.toast { position: sticky; top: 8px; z-index: 3; margin: 12px 16px 0; padding: 8px 8px 8px 14px; border-radius: 4px; border: 1px solid #7a3a33; background: #3a2120; color: var(--error); display: flex; align-items: center; gap: 12px; }
-.toast > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast { position: sticky; top: 8px; z-index: 3; margin: 12px 16px 0; padding: 8px 8px 8px 14px; border-radius: 4px; border: 1px solid #7a3a33; background: #3a2120; color: var(--error); display: flex; align-items: center; }
+.toast > p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast > p:empty { flex: 0 0 0; }
+.toast > button { margin-left: 12px; }
 .toast.good { border-color: #3c5a3a; background: #22291f; color: var(--success); }
+/* With nothing to say it takes no room and shows nothing, but its two live
+   regions stay on the page, so the next thing said in one is announced. */
+.toast:not(:has(> p:not(:empty))) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+.toast:not(:has(> p:not(:empty))) > button { display: none; }
 .code-form { gap: 12px; }
 .code-show { margin: 0; font-size: 34px; font-weight: 600; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .pick-show { margin: 0; font-size: 64px; font-weight: 600; line-height: 1; color: var(--ember); font-variant-numeric: tabular-nums; }
@@ -106,8 +112,6 @@ button.wd-card:hover { border-color: var(--ember); }
 .mod-row > :first-child { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .mod-row-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .mod-id { overflow-wrap: anywhere; }
-/* The four kinds of case: two to a row on a phone, one row from there. */
-.kinds > * { flex: 1 1 120px; }
 .standing { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 /* Where a list's button puts its answer, clear of the top bar when scrolled to. */
 .mod-answer { scroll-margin-top: 140px; display: flex; flex-direction: column; gap: 10px; }
@@ -119,6 +123,8 @@ button.wd-card:hover { border-color: var(--ember); }
 .bad { color: var(--error); }
 .wd-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .wd-row > * { flex: 1 1 160px; }
+/* The four kinds of case: two to a row on a phone, one row from there. */
+.wd-row.kinds > * { flex: 1 1 120px; }
 .wd-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
 .wd-input { min-height: 48px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--button-border); background: var(--frame); color: var(--ivory); width: 100%; }
 .check { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }

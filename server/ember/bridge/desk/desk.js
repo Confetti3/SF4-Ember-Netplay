@@ -1,8 +1,9 @@
 // The web desk (docs/design/TOURNAMENT_DESK.md, 4a): an organizer signed in
 // with a linked site account sets up a tournament, step by step, through the
 // bridge's /web and /v1/organizer routes. Every change carries the session's
-// CSRF token. Nothing from the bridge is ever written as HTML. Set cards and
-// the bracket come from sets.js, loaded before this file.
+// CSRF token. Nothing from the bridge is ever written as HTML. Set cards, the
+// bracket and what the desk says of a change (toast) come from sets.js,
+// loaded before this file.
 "use strict";
 
 const STEPS = ["Details", "Service and rules", "Discord and sign-ups", "Ready", "Live"];
@@ -38,22 +39,6 @@ async function api(method, path, body, headers) {
   return data;
 }
 
-let toastTimer;
-
-/** Says what the desk just did (`good`) or could not do, over the top bar so
- * it shows wherever the page is scrolled to. Good news leaves by itself; a
- * failure stays until it is dismissed or the next thing is said, and is
- * announced at once. */
-function toast(text, good) {
-  const box = $("toast");
-  clearTimeout(toastTimer);
-  fill(box, el("span", {}, text), el("button", { type: "button", class: "wd-btn quiet", onclick: () => toast("") }, "Dismiss"));
-  box.className = good ? "toast good" : "toast";
-  box.setAttribute("role", good ? "status" : "alert");
-  box.hidden = !text;
-  if (text && good) toastTimer = setTimeout(() => toast(""), 6000);
-}
-
 /** An error where the organizer is looking: at the top of the open step. */
 function stepError(text) {
   const box = $("step-error");
@@ -73,7 +58,11 @@ function show(page) {
   // to a moderator: every change of session is followed by a page shown.
   $("sections").hidden = page === "signed-out";
   offerModeration();
-  document.title = SECTION[page] === "moderation" ? "Moderation · Ember" : "Tournament desk · Ember";
+  // The section's name under the brand and in the tab; a tournament's steps
+  // add its title to the first (go).
+  const name = SECTION[page] === "moderation" ? "Moderation" : "Tournament desk";
+  $("brand-sub").textContent = name;
+  document.title = name + " · Ember";
   for (const section of ["tournaments", "moderation"]) {
     if (SECTION[page] === section) $(section + "-open").setAttribute("aria-current", "page");
     else $(section + "-open").removeAttribute("aria-current");
@@ -169,7 +158,6 @@ async function signedOut() {
 
 async function home() {
   show("home");
-  $("brand-sub").textContent = "Tournament desk";
   accounts().catch((error) => toast(error.message));
   // An organizer not invited yet, on a bridge that takes organizers by
   // invitation, is told how to get in; a bridge without the route takes all.
