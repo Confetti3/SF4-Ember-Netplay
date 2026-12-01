@@ -183,14 +183,16 @@ pub fn cases_follow(config: &Config) -> Option<CasesFollow> {
     })
 }
 
-/// Lets `ember_id` through `door` of public rooms, or refuses them with the
-/// reason their client explains: the code of conduct first, then, where
-/// `checks` asks for an account, one it takes (`account`), then their cases.
+/// Lets `ember_id` through `door` of a public room of `game`, or refuses
+/// them with the reason their client explains: the code of conduct first,
+/// then, where `checks` asks for an account, one it takes (`account`, a Steam
+/// proof only for `game`'s own app), then their cases.
 /// Without `checks` everyone goes in, and is heard: cases do nothing there.
 pub fn admit(
     tx: &Transaction<'_>,
     ember_id: &str,
     door: Door,
+    game: &str,
     checks: Option<PublicDoor>,
     now: u64,
 ) -> Result<Entry> {
@@ -206,7 +208,7 @@ pub fn admit(
         .detail("version", CONDUCT_VERSION));
     }
     if let Some(accounts) = checks.accounts() {
-        account(tx, ember_id, accounts, now)?;
+        account(tx, ember_id, game, accounts, now)?;
     }
     let entry = if standing.silenced() {
         Entry::Silenced
@@ -237,14 +239,22 @@ pub fn admit(
     }
 }
 
-/// Lets in `ember_id` when they hold an account `accounts` takes, else
-/// refuses them as `accounts` says (`Accounts::none_held`).
-fn account(tx: &Transaction<'_>, ember_id: &str, accounts: Accounts, now: u64) -> Result<()> {
+/// Lets in `ember_id` to a room of `game` when they hold an account
+/// `accounts` takes, else refuses them as `accounts` says
+/// (`Accounts::none_held`).
+fn account(
+    tx: &Transaction<'_>,
+    ember_id: &str,
+    game: &str,
+    accounts: Accounts,
+    now: u64,
+) -> Result<()> {
     let held = match accounts {
-        Accounts::Steam => steam::proved(tx, ember_id, now)?,
+        Accounts::Steam => steam::proved(tx, ember_id, game, now)?,
         Accounts::Discord { min_age_days } => discord_aged(tx, ember_id, min_age_days, now)?,
         Accounts::SteamOrDiscord { min_age_days } => {
-            steam::proved(tx, ember_id, now)? || discord_aged(tx, ember_id, min_age_days, now)?
+            steam::proved(tx, ember_id, game, now)?
+                || discord_aged(tx, ember_id, min_age_days, now)?
         }
     };
     if held {

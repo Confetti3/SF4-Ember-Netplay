@@ -745,14 +745,15 @@ pub async fn create(
     match Caller::of(&state, &headers).await? {
         Caller::Player(player) => {
             let command: CreateRoom = body.parse()?;
-            let (ember_id, checks, now) = (
+            let (ember_id, game, checks, now) = (
                 player.ember_id.as_str().to_owned(),
+                command.game.clone(),
                 public_door(&state)?,
                 state.now(),
             );
             state
                 .db
-                .read(move |tx| moderation::admit(tx, &ember_id, Door::Create, checks, now))
+                .read(move |tx| moderation::admit(tx, &ember_id, Door::Create, &game, checks, now))
                 .await?;
             let room = open(
                 &state,

@@ -1,20 +1,13 @@
 //! `POST steam::PROOF_PATH`: the session player's Steam account, proved with
 //! the game's Steam ticket (docs/design/STEAM_PROOF.md, `crate::steam`).
-use axum::{
-    extract::{Query, State},
-    http::HeaderMap,
-    response::Response,
-};
+use axum::{extract::State, http::HeaderMap, response::Response};
 use ember_protocol::steam::Proof;
 
 use crate::{
     AppState,
     error::{ApiFailure, Result},
     http::{Body, GENERAL_BODY, ok},
-    routes::{
-        play::playing,
-        rooms::{GameQuery, listed_game},
-    },
+    routes::play::playing,
     steam,
 };
 
@@ -23,12 +16,11 @@ use crate::{
 const PROOFS_PER_WINDOW: usize = 10;
 const PROOF_WINDOW_SECS: u64 = 3600;
 
-/// Answers with the account kept (`steam::SteamAccount`). `?game=` names the
-/// game whose Steam app the ticket must be for, SF4's when absent. Not found
-/// where no door takes a Steam account (`steam::offered`).
+/// Answers with the account kept (`steam::SteamAccount`). The ticket names
+/// its own app, so the game it is for is the ticket's, never the caller's. Not
+/// found where no door takes a Steam account (`steam::offered`).
 pub async fn prove(
     State(state): State<AppState>,
-    Query(query): Query<GameQuery>,
     headers: HeaderMap,
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
@@ -40,7 +32,6 @@ pub async fn prove(
     if !steam::offered(&state) {
         return Err(ApiFailure::not_found());
     }
-    let game = listed_game(query.game.as_deref())?;
     let proof: Proof = body.parse()?;
     let now = state.now();
     state
@@ -55,7 +46,7 @@ pub async fn prove(
     let key = state.steam_key;
     let account = state
         .db
-        .write(move |tx| steam::prove(tx, key, &game, &ember_id, &proof, now))
+        .write(move |tx| steam::prove(tx, key, &ember_id, &proof, now))
         .await?;
     Ok(ok(&account))
 }

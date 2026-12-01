@@ -3,7 +3,7 @@
 //! check and the bridge reads past, then the ownership ticket Steam signed and
 //! its signature. Every length must add up exactly, and nothing is read past
 //! the bytes given.
-use ember_protocol::{rooms::steam_app, steam::is_player_account};
+use ember_protocol::{game::of_steam_app, steam::is_player_account};
 
 use super::SteamKey;
 
@@ -27,7 +27,7 @@ pub enum Refused {
     Malformed,
     /// The key did not sign it.
     Unsigned,
-    /// It is for another app than the game's (`rooms::steam_app`).
+    /// It is for the app of none of the games (`game::TABLE`).
     OtherApp,
     /// It names an account that is not a player's own.
     NotAPlayer,
@@ -44,14 +44,16 @@ const SESSION_HEADER_BYTES: u32 = 24;
 const SIGNATURE_BYTES: usize = 128;
 
 /// Takes `ticket` when `key` signed its ownership ticket for an account of a
-/// player that owns `game`'s Steam app, and the statement holds at `now`.
-pub fn accept(ticket: &[u8], key: SteamKey, game: &str, now: u64) -> Result<Ownership, Refused> {
+/// player that owns the Steam app of one of the games, and the statement
+/// holds at `now`. Which game's room it opens is the door's to say
+/// (`proved`).
+pub fn accept(ticket: &[u8], key: SteamKey, now: u64) -> Result<Ownership, Refused> {
     let read = read(ticket)?;
     if !key.signed(read.signed, read.signature) {
         return Err(Refused::Unsigned);
     }
     let ownership = read.ownership;
-    if ownership.app != steam_app(game) {
+    if of_steam_app(ownership.app).is_none() {
         return Err(Refused::OtherApp);
     }
     if !is_player_account(ownership.steam_id) {

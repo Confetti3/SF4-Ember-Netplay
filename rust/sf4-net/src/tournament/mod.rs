@@ -265,16 +265,10 @@ pub enum Request {
     /// The session player's Steam ticket for the game, as unpadded base64url
     /// (`steam::Proof::ticket`), for a bridge that takes one. Wiped when the
     /// request ends, and never logged: it names the account and its addresses.
-    /// The ticket is for `game`'s Steam app (`rooms::steam_app`), SF4 Ember's
-    /// when it names none, as the room requests are.
+    /// The ticket names its own game's Steam app, so no game is sent.
     SteamProof {
         bridge_id: String,
         ticket: Zeroizing<String>,
-        #[serde(
-            default = "ember_protocol::rooms::default_game",
-            skip_serializing_if = "ember_protocol::rooms::is_default_game"
-        )]
-        game: String,
     },
     /// The player's own class and choice to take part in ranking. Each
     /// ranking request is one game's (`rooms::GAMES`), SF4 Ember's when it
@@ -1320,11 +1314,9 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
         Request::PlayerReport { bridge_id, report } => {
             moderation::report(shared, &bridge_id, report).await
         }
-        Request::SteamProof {
-            bridge_id,
-            ticket,
-            game,
-        } => steam_proof::prove(shared, &bridge_id, ticket, &game).await,
+        Request::SteamProof { bridge_id, ticket } => {
+            steam_proof::prove(shared, &bridge_id, ticket).await
+        }
         Request::RankingStanding { bridge_id, game } => {
             ranking::standing(shared, &bridge_id, &game).await
         }

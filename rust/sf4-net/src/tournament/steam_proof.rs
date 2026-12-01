@@ -13,7 +13,6 @@ use super::{
     Code, Failure, Outcome, Shared,
     client::{self, Body, BridgeCall, Refusals, Verb},
     play::{self, Need},
-    rooms::game_path,
 };
 
 /// A ticket the bridge would not take is refused apart; anything else is the
@@ -45,13 +44,11 @@ impl Drop for Wiped {
 /// Hands the bridge the session player's Steam ticket, the game's text as the
 /// proof carries it, when the bridge lists the feature, and answers what it
 /// now holds. A ticket that is not one (`Proof::bytes`) never reaches a bridge.
-/// The bridge is told the ticket's game when it is not SF4 Ember's
-/// (`?game=`), and checks it against that game's Steam app.
+/// The ticket names its own app, which the bridge reads: no game is sent.
 pub async fn prove(
     shared: &Arc<Shared>,
     bridge_id: &str,
     mut ticket: Zeroizing<String>,
-    game: &str,
 ) -> Outcome {
     let proof = Wiped(Proof {
         ticket: std::mem::take(&mut *ticket),
@@ -62,7 +59,6 @@ pub async fn prove(
         .bytes()
         .map(Zeroizing::new)
         .map_err(|_| Failure::new(Code::InvalidRequest))?;
-    let path = game_path(PROOF_PATH, game)?;
     let bridge = client::approved(shared, bridge_id)?;
     // A capabilities read that fails fails the proof, which the game sends again later.
     let proved = if play::features(shared, &bridge, Need::Nothing)
@@ -71,7 +67,7 @@ pub async fn prove(
     {
         let body =
             Zeroizing::new(serde_json::to_vec(&proof.0).map_err(|_| Failure::new(Code::Internal))?);
-        let call = BridgeCall::new(Verb::Post, &path, &[200])
+        let call = BridgeCall::new(Verb::Post, PROOF_PATH, &[200])
             .body(Body::Json(&body))
             .refusals(REFUSALS);
         let account: SteamAccount = client::request_as(shared, bridge_id, &call).await?;
@@ -127,15 +123,9 @@ mod tests {
         assert_eq!(parsed.op(), "steam_proof");
         assert_eq!(parsed.lane(), Lane::Bridge);
         assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
-        // Another game's is named, and SF4's never is.
-        let sfv = json!({ "op": "steam_proof", "bridge_id": "brg_x", "ticket": SENT, "game": "sfv" });
-        let parsed: Request = serde_json::from_value(sfv.clone()).expect("a request");
-        assert_eq!(serde_json::to_value(&parsed).unwrap(), sfv);
-        let named = json!({ "op": "steam_proof", "bridge_id": "brg_x", "ticket": SENT, "game": "usf4" });
-        let parsed: Request = serde_json::from_value(named).expect("a request");
-        assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
         for bad in [
-            json!({ "op": "steam_proof", "bridge_id": "brg_x", "ticket": SENT, "game": 1 }),
+            // The ticket names its own game's app: no game is sent.
+            json!({ "op": "steam_proof", "bridge_id": "brg_x", "ticket": SENT, "game": "sfv" }),
             json!({ "op": "steam_proof", "bridge_id": "brg_x" }),
             json!({ "op": "steam_proof", "ticket": SENT }),
             json!({ "op": "steam_proof", "bridge_id": "brg_x", "ticket": 7 }),
@@ -162,11 +152,11 @@ mod tests {
         let longest = b64u(&[7; MAX_TICKET_BYTES]);
         let too_long = b64u(&[7; MAX_TICKET_BYTES + 1]);
         for bad in ["", "not base64!", "FAAAAKvN7w==", "FAAAAKvN7x", &too_long] {
-            let failure = prove(&shared, "brg_x", ticket(bad), "usf4").await.unwrap_err();
+            let failure = prove(&shared, "brg_x", ticket(bad)).await.unwrap_err();
             assert_eq!(failure.as_str(), "invalid_request", "{bad}");
         }
         for good in [SENT, &longest] {
-            let failure = prove(&shared, "brg_x", ticket(good), "usf4").await.unwrap_err();
+            let failure = prove(&shared, "brg_x", ticket(good)).await.unwrap_err();
             assert_eq!(failure.as_str(), "bridge_not_approved");
             assert!(!format!("{failure:?}").contains(SENT));
         }
@@ -221,7 +211,7 @@ mod tests {
             play::forget_features(&shared, &bridge).unwrap();
         };
         let answer = |status: u16, body: Vec<u8>| *route.answer.lock().unwrap() = (status, body);
-        let proved = || prove(&shared, &pin.bridge_id, ticket(SENT), "usf4");
+        let proved = || prove(&shared, &pin.bridge_id, ticket(SENT));
         let posted = || route.posted.lock().unwrap().len();
 
         assert_eq!(

@@ -7,7 +7,10 @@
 //! public rooms where the door takes a Steam account
 //! (`config::door::Accounts`), and the account, lapsed or not, is one of the
 //! identifiers a case lands on (`moderation`).
-use ember_protocol::steam::{Proof, SteamAccount, TICKET_REFUSED};
+use ember_protocol::{
+    game::info,
+    steam::{Proof, SteamAccount, TICKET_REFUSED},
+};
 use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::{
@@ -45,11 +48,10 @@ pub fn offered(state: &AppState) -> bool {
 /// again once the new one is kept (a case on either then holds both:
 /// `moderation::carry`). A ticket that is not taken is refused with
 /// `TICKET_REFUSED` alone: the caller is not told which check it failed. The
-/// ticket must be for `game`'s Steam app.
+/// ticket names its own app, which is kept: it opens only that game's rooms.
 pub fn prove(
     tx: &Transaction<'_>,
     key: SteamKey,
-    game: &str,
     ember_id: &str,
     proof: &Proof,
     now: u64,
@@ -59,7 +61,7 @@ pub fn prove(
             .detail("reason", TICKET_REFUSED)
     };
     let ticket = proof.bytes().map_err(|_| refused())?;
-    let ownership = ticket::accept(&ticket, key, game, now).map_err(|_| refused())?;
+    let ownership = ticket::accept(&ticket, key, now).map_err(|_| refused())?;
     let steam_id = ownership.steam_id.to_string();
     moderation::carry(tx, ember_id, now)?;
     tx.execute(
@@ -87,11 +89,16 @@ pub fn account_of(tx: &Transaction<'_>, ember_id: &str) -> Result<Option<String>
         .optional()?)
 }
 
-/// Whether `ember_id` holds a proof that has not lapsed at `now`.
-pub fn proved(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<bool> {
+/// Whether `ember_id` holds a proof that has not lapsed at `now` and is for
+/// `game`'s Steam app: a proof for one game opens no other game's rooms.
+pub fn proved(tx: &Transaction<'_>, ember_id: &str, game: &str, now: u64) -> Result<bool> {
+    let Some(game) = info(game) else {
+        return Ok(false);
+    };
     Ok(tx.query_row(
-        "SELECT EXISTS (SELECT 1 FROM steam_accounts WHERE ember_id = ?1 AND expires_at > ?2)",
-        params![ember_id, now],
+        "SELECT EXISTS (SELECT 1 FROM steam_accounts
+                        WHERE ember_id = ?1 AND app = ?2 AND expires_at > ?3)",
+        params![ember_id, game.steam_app, now],
         |row| row.get(0),
     )?)
 }

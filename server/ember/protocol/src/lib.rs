@@ -20,6 +20,7 @@ mod error;
 pub mod event;
 pub mod facts;
 pub mod friends;
+pub mod game;
 pub mod id;
 pub mod json;
 pub mod levels;

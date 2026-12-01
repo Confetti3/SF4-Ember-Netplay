@@ -23,12 +23,6 @@ pub const PROOF_PATH: &str = "/v1/steam/proof";
 /// by another key, for another app, lapsed, or not a player's own account.
 pub const TICKET_REFUSED: &str = "steam_ticket_refused";
 
-/// Ultra Street Fighter IV on Steam: the app a `usf4` player's ticket is for.
-/// Each game's app is `rooms::steam_app`.
-pub const USF4_APP: u32 = crate::rooms::USF4_STEAM_APP;
-/// Street Fighter V on Steam: the app an `sfv` player's ticket is for.
-pub const SFV_APP: u32 = crate::rooms::SFV_STEAM_APP;
-
 /// The longest ticket taken, in bytes. The session part is 52 bytes, the
 /// ownership part about 100 and six or more for each DLC the account owns,
 /// and its signature 128.

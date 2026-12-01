@@ -82,7 +82,7 @@ pub async fn ticket(
             }
             // A public room's door; a connection's rooms are its own.
             let entry = if room.public() {
-                moderation::admit(tx, ember_id.as_str(), Door::Join, checks, now)?
+                moderation::admit(tx, ember_id.as_str(), Door::Join, &room.game, checks, now)?
             } else {
                 Entry::Heard
             };

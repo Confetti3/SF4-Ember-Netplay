@@ -2,8 +2,8 @@
 //! (tests/fixtures/steam, made by make-steam-tickets.py), and once against a
 //! real ticket on a machine that has one.
 use ember_protocol::{
-    rooms::{DEFAULT_GAME, SFV_GAME},
-    steam::{Proof, SFV_APP, TICKET_REFUSED, USF4_APP},
+    game::{DEFAULT_GAME, SFV, SFV_GAME, USF4},
+    steam::{Proof, TICKET_REFUSED},
 };
 
 use ember_protocol::moderation::Kind;
@@ -42,35 +42,46 @@ fn statement(steam_id: u64, app: u32) -> Ownership {
 fn a_signed_ticket_states_its_account_with_or_without_the_session_part() {
     for (ticket, number) in [(PLAYER1, 1), (PLAYER2, 2)] {
         assert_eq!(
-            accept(&bytes(ticket), SteamKey::FIXTURES, DEFAULT_GAME, MADE_AT),
-            Ok(statement(player_account(number), USF4_APP)),
+            accept(&bytes(ticket), SteamKey::FIXTURES, MADE_AT),
+            Ok(statement(player_account(number), USF4.steam_app)),
         );
     }
 }
 
-/// A ticket is for its game's Steam app (`rooms::steam_app`): an SFV ticket is
-/// taken on the sfv game and refused on usf4, and USF4's the other way.
-#[test]
-fn a_ticket_is_taken_only_for_its_games_app() {
+/// A ticket names its own game's app and is taken for any game's; the door
+/// then opens only that game's rooms (`proved`).
+#[tokio::test]
+async fn a_ticket_is_taken_for_any_games_app_and_opens_only_that_games_rooms() {
     let sfv = bytes(SFV_PLAYER);
     assert_eq!(
-        accept(&sfv, SteamKey::FIXTURES, SFV_GAME, MADE_AT),
-        Ok(statement(player_account(5), SFV_APP)),
+        accept(&sfv, SteamKey::FIXTURES, MADE_AT),
+        Ok(statement(player_account(5), SFV.steam_app)),
     );
-    assert_eq!(
-        accept(&sfv, SteamKey::FIXTURES, DEFAULT_GAME, MADE_AT),
-        Err(Refused::OtherApp)
-    );
-    assert_eq!(
-        accept(&bytes(PLAYER1), SteamKey::FIXTURES, SFV_GAME, MADE_AT),
-        Err(Refused::OtherApp)
-    );
-    assert_eq!((USF4_APP, SFV_APP), (45760, 310950));
+    with_db(|tx| {
+        player(tx, "first", None);
+        player(tx, "second", None);
+        prove(tx, SteamKey::FIXTURES, "first", &Proof::of(&sfv), MADE_AT)?;
+        prove(
+            tx,
+            SteamKey::FIXTURES,
+            "second",
+            &Proof::of(&bytes(PLAYER1)),
+            MADE_AT,
+        )?;
+        // An SFV proof opens SFV's rooms and not USF4's, and the reverse.
+        assert!(proved(tx, "first", SFV_GAME, MADE_AT)?);
+        assert!(!proved(tx, "first", DEFAULT_GAME, MADE_AT)?);
+        assert!(proved(tx, "second", DEFAULT_GAME, MADE_AT)?);
+        assert!(!proved(tx, "second", SFV_GAME, MADE_AT)?);
+        assert!(!proved(tx, "first", "sf6", MADE_AT)?);
+        Ok(())
+    })
+    .await;
 }
 
 #[test]
 fn each_check_refuses_its_own_ticket() {
-    let at = |ticket: &str, key, now| accept(&bytes(ticket), key, DEFAULT_GAME, now);
+    let at = |ticket: &str, key, now| accept(&bytes(ticket), key, now);
     assert_eq!(
         at(PLAYER1, SteamKey::STEAM, MADE_AT),
         Err(Refused::Unsigned)
@@ -105,7 +116,7 @@ fn a_ticket_cut_short_or_run_long_is_malformed() {
         let ticket = bytes(fixture);
         for end in 0..ticket.len() {
             assert_eq!(
-                accept(&ticket[..end], SteamKey::FIXTURES, DEFAULT_GAME, MADE_AT),
+                accept(&ticket[..end], SteamKey::FIXTURES, MADE_AT),
                 Err(Refused::Malformed),
                 "{end} of {} bytes",
                 ticket.len()
@@ -114,7 +125,7 @@ fn a_ticket_cut_short_or_run_long_is_malformed() {
         let mut longer = ticket.clone();
         longer.push(0);
         assert_eq!(
-            accept(&longer, SteamKey::FIXTURES, DEFAULT_GAME, MADE_AT),
+            accept(&longer, SteamKey::FIXTURES, MADE_AT),
             Err(Refused::Malformed)
         );
     }
@@ -132,13 +143,13 @@ fn a_bit_flipped_anywhere_signed_is_refused() {
         for bit in 0..8 {
             let mut flipped = ticket.clone();
             flipped[at] ^= 1 << bit;
-            let taken = accept(&flipped, SteamKey::FIXTURES, DEFAULT_GAME, MADE_AT);
+            let taken = accept(&flipped, SteamKey::FIXTURES, MADE_AT);
             if at >= SESSION_BYTES || lengths.iter().any(|length| length.contains(&at)) {
                 assert!(taken.is_err(), "byte {at}, bit {bit}");
             } else {
                 assert_eq!(
                     taken,
-                    Ok(statement(player_account(1), USF4_APP)),
+                    Ok(statement(player_account(1), USF4.steam_app)),
                     "byte {at}, bit {bit}"
                 );
             }
@@ -211,7 +222,7 @@ async fn a_proof_carries_cases_in_force_both_ways() {
             MADE_AT,
         )?;
         let later = MADE_AT + 61;
-        prove(tx, SteamKey::FIXTURES, DEFAULT_GAME, "first", &ticket, later)?;
+        prove(tx, SteamKey::FIXTURES, "first", &ticket, later)?;
         // The account now holds the ban, not the timeout that had ended.
         let held: Vec<(u64, String)> = tx
             .prepare("SELECT sanction_id, kind FROM sanction_subjects WHERE kind = 'steam'")?
@@ -224,13 +235,12 @@ async fn a_proof_carries_cases_in_force_both_ways() {
         prove(
             tx,
             SteamKey::FIXTURES,
-            DEFAULT_GAME,
             "first",
             &Proof::of(&bytes(PLAYER2)),
             later,
         )?;
         player(tx, "second", None);
-        prove(tx, SteamKey::FIXTURES, DEFAULT_GAME, "second", &ticket, later)?;
+        prove(tx, SteamKey::FIXTURES, "second", &ticket, later)?;
         assert_eq!(standing(tx, "second", later)?.barred.unwrap().case, ban);
         // The Ember ID took the case on itself: it holds once the account goes.
         tx.execute("DELETE FROM steam_accounts WHERE ember_id = 'second'", [])?;
@@ -249,7 +259,7 @@ async fn moving_to_another_account_keeps_a_case_held_through_the_old_one() {
         let one = Proof::of(&bytes(PLAYER1));
         for ember_id in ["first", "second"] {
             player(tx, ember_id, None);
-            prove(tx, SteamKey::FIXTURES, DEFAULT_GAME, ember_id, &one, MADE_AT)?;
+            prove(tx, SteamKey::FIXTURES, ember_id, &one, MADE_AT)?;
         }
         let ban = open(tx, &case(Kind::Ban, "first", None), "moderator1", MADE_AT)?;
         let barred = |ember_id| {
@@ -257,7 +267,7 @@ async fn moving_to_another_account_keeps_a_case_held_through_the_old_one() {
         };
         assert_eq!(barred("second")?, Some(ban));
         let two = Proof::of(&bytes(PLAYER2));
-        prove(tx, SteamKey::FIXTURES, DEFAULT_GAME, "second", &two, MADE_AT)?;
+        prove(tx, SteamKey::FIXTURES, "second", &two, MADE_AT)?;
         assert_eq!(barred("second")?, Some(ban));
         Ok(())
     })
@@ -274,11 +284,11 @@ async fn a_proof_keeps_the_latest_account_and_lapses_at_its_expiry() {
         player(tx, "second", None);
         let one = Proof::of(&bytes(PLAYER1));
         let two = Proof::of(&bytes(PLAYER2));
-        let account = prove(tx, SteamKey::FIXTURES, DEFAULT_GAME, "first", &one, MADE_AT)?;
+        let account = prove(tx, SteamKey::FIXTURES, "first", &one, MADE_AT)?;
         assert_eq!(account.steam_id, player_account(1).to_string());
         assert_eq!(account.expires_at, EXPIRES_AT);
-        prove(tx, SteamKey::FIXTURES, DEFAULT_GAME, "second", &one, MADE_AT)?;
-        prove(tx, SteamKey::FIXTURES, DEFAULT_GAME, "first", &two, MADE_AT + 1)?;
+        prove(tx, SteamKey::FIXTURES, "second", &one, MADE_AT)?;
+        prove(tx, SteamKey::FIXTURES, "first", &two, MADE_AT + 1)?;
         assert_eq!(
             account_of(tx, "first")?,
             Some(player_account(2).to_string())
@@ -287,8 +297,8 @@ async fn a_proof_keeps_the_latest_account_and_lapses_at_its_expiry() {
             account_of(tx, "second")?,
             Some(player_account(1).to_string())
         );
-        assert!(proved(tx, "first", EXPIRES_AT - 1)?);
-        assert!(!proved(tx, "first", EXPIRES_AT)?);
+        assert!(proved(tx, "first", DEFAULT_GAME, EXPIRES_AT - 1)?);
+        assert!(!proved(tx, "first", DEFAULT_GAME, EXPIRES_AT)?);
         assert_eq!(
             account_of(tx, "first")?,
             Some(player_account(2).to_string())
@@ -311,12 +321,12 @@ async fn a_refused_proof_keeps_nothing_and_says_only_that() {
                 ticket: "not base64".into(),
             },
         ] {
-            let refused = prove(tx, SteamKey::FIXTURES, DEFAULT_GAME, "first", &proof, MADE_AT).unwrap_err();
+            let refused = prove(tx, SteamKey::FIXTURES, "first", &proof, MADE_AT).unwrap_err();
             assert_eq!(refused.details["reason"], TICKET_REFUSED);
             assert_eq!(refused.details.len(), 1);
         }
         let lapsed = Proof::of(&bytes(PLAYER1));
-        assert!(prove(tx, SteamKey::FIXTURES, DEFAULT_GAME, "first", &lapsed, NOW).is_err());
+        assert!(prove(tx, SteamKey::FIXTURES, "first", &lapsed, NOW).is_err());
         assert_eq!(account_of(tx, "first")?, None);
         Ok(())
     })
@@ -337,13 +347,13 @@ fn a_real_ticket_verifies_with_steams_key() {
         .map(|read| read.ownership.made_at)
         .map_err(|refused| format!("{refused:?}"));
     let made_at = made_at.expect("the layout of STEAM_PROOF.md");
-    let accepted = accept(&ticket, SteamKey::STEAM, DEFAULT_GAME, made_at).map(|ownership| ownership.app);
-    assert_eq!(accepted, Ok(USF4_APP));
+    let accepted = accept(&ticket, SteamKey::STEAM, made_at).map(|ownership| ownership.app);
+    assert_eq!(accepted, Ok(USF4.steam_app));
     let mut flipped = ticket.clone();
     let last = flipped.len() - 1;
     flipped[last] ^= 1;
     assert_eq!(
-        accept(&flipped, SteamKey::STEAM, DEFAULT_GAME, made_at),
+        accept(&flipped, SteamKey::STEAM, made_at),
         Err(Refused::Unsigned)
     );
 }

@@ -6,12 +6,12 @@ mod common;
 use common::{
     Bridge,
     moderation::{self, MODERATOR, member},
-    public_rooms::{self, create_room, reason},
+    public_rooms::{self, create_room, create_room_with, reason},
     steam::{
-        EXPIRES_AT, NOT_A_PLAYER, OTHER_APP, PLAYER1, PLAYER1_STEAM, PLAYER2, PLAYER2_STEAM, SFV_PLAYER,
-        bytes, door, prove, proved,
+        EXPIRES_AT, NOT_A_PLAYER, OTHER_APP, PLAYER1, PLAYER1_STEAM, PLAYER2, PLAYER2_STEAM,
+        SFV_PLAYER, bytes, door, prove, proved,
     },
-    supervisor::{enable, fake_supervisor, secrets},
+    supervisor::{BUILD, enable, fake_supervisor, secrets},
 };
 use ember_bridge::config::Accounts;
 use ember_protocol::{
@@ -90,29 +90,41 @@ async fn a_proof_is_taken_and_opens_the_door() {
     assert_eq!(stored(&bridge, &ember_id).await.unwrap().0, PLAYER2_STEAM);
 }
 
-// A ticket is for its game's Steam app: `?game=sfv` takes an SFV ticket and
-// refuses USF4's, and a proof that names no game is USF4's as it always was.
+// A ticket names its own game's app and opens only that game's rooms: an SFV
+// proof is no way into a USF4 room, and USF4's none into an SFV one.
 #[tokio::test]
-async fn a_ticket_is_for_the_app_of_the_game_asked() {
+async fn a_proof_opens_the_rooms_of_its_own_game_only() {
     let bridge = start(true).await;
-    let player = public_rooms::player(&bridge, 5).await;
-    let send = |path: &'static str, hex: &'static str| {
-        let proof = serde_json::to_value(Proof::of(&bytes(hex))).unwrap();
-        let (bridge, token) = (&bridge, player.token());
-        async move { bridge.post(token, path, proof).await }
-    };
-    let sfv_path = "/v1/steam/proof?game=sfv";
-    for (path, hex) in [(PROOF_PATH, SFV_PLAYER), (sfv_path, PLAYER1)] {
-        let (status, refused) = send(path, hex).await;
-        assert_eq!(status, StatusCode::BAD_REQUEST, "{path}: {refused}");
-        assert_eq!(reason(&refused), TICKET_REFUSED);
-    }
-    let (status, taken) = send(sfv_path, SFV_PLAYER).await;
-    assert_eq!(status, StatusCode::OK, "{taken}");
-    let ember_id = player.id().as_str().to_owned();
+    let sfv_player = public_rooms::player(&bridge, 5).await;
+    let usf4_player = public_rooms::player(&bridge, 6).await;
+    proved(&bridge, &sfv_player, SFV_PLAYER).await;
+    proved(&bridge, &usf4_player, PLAYER1).await;
+    let ember_id = sfv_player.id().as_str().to_owned();
     assert_eq!(stored(&bridge, &ember_id).await.unwrap().1, 310_950);
-    let (status, _) = send("/v1/steam/proof?game=sf6", SFV_PLAYER).await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let room =
+        |game: &str| json!({ "name": "Casuals", "capacity": 4, "build_id": BUILD, "game": game });
+    for (player, game, ip) in [
+        (&sfv_player, "usf4", "198.51.100.5"),
+        (&usf4_player, "sfv", "198.51.100.6"),
+    ] {
+        let (status, refused) = create_room_with(&bridge, player, ip, room(game)).await;
+        assert_eq!(
+            (status, reason(&refused)),
+            (StatusCode::FORBIDDEN, "steam_required"),
+            "{game}"
+        );
+    }
+    // Their own game's door is open: whatever else stops the create, it is not the door.
+    for (player, game, ip) in [
+        (&sfv_player, "sfv", "198.51.100.5"),
+        (&usf4_player, "usf4", "198.51.100.6"),
+    ] {
+        let (_, answer) = create_room_with(&bridge, player, ip, room(game)).await;
+        assert_ne!(
+            answer["error"]["details"]["reason"], "steam_required",
+            "{game}"
+        );
+    }
 }
 
 // Each ticket the bridge does not take is refused alike, saying only that,
