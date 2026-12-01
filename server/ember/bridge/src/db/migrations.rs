@@ -19,8 +19,10 @@
 //!
 //! Four numbers have meant other files than they mean now: 055, 067, and the
 //! shared library's own 067 and 068. A record of the file that was
-//! renumbered moves to its new number (`settle_unnamed_055`, `settle_067`,
-//! `settle_library_rosters`), so the file that kept the number still runs.
+//! renumbered moves to its new number (`settle_unnamed_055`,
+//! `settle_renumbered`), so the file that kept the number still runs. The
+//! move is one way: a bridge rolled back to before it refuses the settled
+//! database, so a rollback is the database backup taken before the deploy.
 //!
 //! On this line every read of a table that carries `game` is scoped by game,
 //! so a database may hold rows of every game in `rooms::GAMES` (SFV Ember's
@@ -159,7 +161,7 @@ pub(super) const MIGRATIONS: &[Migration] = migrations![
     // The shared library's own, after SF4 Ember's: every game's fighters
     // (SFV's 45th), and the friend code a card shows where friends are kept
     // on another bridge. They ran as 067 and 068 on SFV Ember's bridge, until
-    // SF4 Ember took those numbers (`settle_library_rosters`).
+    // SF4 Ember took those numbers (`RENUMBERED`).
     "072_fighter_rosters.sql",
     "073_card_friend_codes.sql",
 ];
@@ -173,8 +175,7 @@ pub(super) fn migrate(
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     record_table(&transaction)?;
     settle_unnamed_055(&transaction)?;
-    settle_067(&transaction)?;
-    settle_library_rosters(&transaction)?;
+    settle_renumbered(&transaction, migrations)?;
     check_records(&transaction, migrations)?;
     transaction.commit()?;
     for migration in migrations {
@@ -248,43 +249,40 @@ fn settle_unnamed_055(tx: &Transaction<'_>) -> Result<(), OpenError> {
     ))
 }
 
-/// Number 067 has meant two files. Nightly committed the quick-join columns as
-/// `067_room_quick_join.sql` while production had already run
-/// `067_archive_rounds.sql`, from the site's branch. The quick-join columns
-/// are 068 now, the same file byte for byte, and a database that recorded
-/// them as 67 (staging's, a developer's) has that record moved to 68, so the
-/// archive's rounds run as 67. A 67 recorded as anything else is left as it
-/// is, for `check_records` to take or refuse.
-fn settle_067(tx: &Transaction<'_>) -> rusqlite::Result<()> {
-    let quick_join = MIGRATIONS
-        .iter()
-        .find(|migration| migration.version == 68)
-        .expect("068 is listed");
-    tx.execute(
-        "UPDATE schema_migrations SET version = 68, name = ?1
-         WHERE version = 67 AND name = '067_room_quick_join.sql' AND checksum = ?2
-           AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version = 68)",
-        params![quick_join.name, quick_join.checksum()],
-    )?;
-    Ok(())
-}
+/// Files recorded under a number they no longer have, as (the old number,
+/// the old name, the number the same file has now):
+///
+/// * Number 067 has meant three files. Nightly committed the quick-join
+///   columns as `067_room_quick_join.sql` while production had already run
+///   `067_archive_rounds.sql`, from the site's branch. The quick-join columns
+///   are 068 now, the same file byte for byte, so a database that recorded
+///   them as 67 (staging's, a developer's) runs the archive's rounds as 67.
+/// * The shared library's two files were 067 and 068 on SFV Ember's bridge
+///   until SF4 Ember's own 067 to 071 came onto this line. They are 072 and
+///   073 now, the same files byte for byte, so 067 to 071 run on SFV's
+///   database as on one that never had them. 073 is listed before the
+///   quick-join file, whose 068 it frees.
+const RENUMBERED: [(i64, &str, i64); 3] = [
+    (68, "068_card_friend_codes.sql", 73),
+    (67, "067_fighter_rosters.sql", 72),
+    (67, "067_room_quick_join.sql", 68),
+];
 
-/// The shared library's two files were 067 and 068 on SFV Ember's bridge until
-/// SF4 Ember's own 067 to 071 came onto this line. They are 072 and 073 now,
-/// the same files byte for byte, and a database that recorded them under the
-/// old numbers has each record moved (matched by name and checksum, so no
-/// other file's record is touched), so 067 to 071 run as they do on a
-/// database that never had them. 073 moves first, then 072; a number already
-/// recorded is left for `check_records` to refuse.
-fn settle_library_rosters(tx: &Transaction<'_>) -> rusqlite::Result<()> {
-    for (old_version, old_name, version) in [
-        (68, "068_card_friend_codes.sql", 73),
-        (67, "067_fighter_rosters.sql", 72),
-    ] {
-        let file = MIGRATIONS
+/// Moves each record of `RENUMBERED` to the number its file has now, matched
+/// by name and checksum, so no other file's record is touched: a record of
+/// that name with other contents, or under a number already recorded, is left
+/// for `check_records` to take or refuse. Only a file `migrations` lists is
+/// moved to, since `check_records` reads the same list. The move is one way:
+/// a bridge rolled back to before it refuses the settled database, and a
+/// rollback is the database backup taken before the deploy.
+fn settle_renumbered(tx: &Transaction<'_>, migrations: &[Migration]) -> rusqlite::Result<()> {
+    for (old_version, old_name, version) in RENUMBERED {
+        let Some(file) = migrations
             .iter()
             .find(|migration| migration.version == version)
-            .expect("the library's files are listed");
+        else {
+            continue;
+        };
         tx.execute(
             "UPDATE schema_migrations SET version = ?1, name = ?2
              WHERE version = ?3 AND name = ?4 AND checksum = ?5
@@ -415,11 +413,11 @@ fn has_column(tx: &Transaction<'_>, table: &str, column: &str) -> rusqlite::Resu
 }
 
 #[cfg(test)]
-#[path = "migrations_library_tests.rs"]
-mod library_tests;
-#[cfg(test)]
 #[path = "migrations_ledger_tests.rs"]
 mod ledger_tests;
+#[cfg(test)]
+#[path = "migrations_library_tests.rs"]
+mod library_tests;
 #[cfg(test)]
 #[path = "migrations_tests.rs"]
 mod tests;

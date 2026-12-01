@@ -432,21 +432,31 @@ fn an_older_database_with_no_game_columns_is_not_refused_for_them() {
     assert_every_file_recorded(&connection);
 }
 
-/// This bridge's files up to 066, then `name` as 067 with the SQL of this
-/// bridge's `sql_of`: what a bridge of one of the two lines listed.
-fn line_with_067(name: &'static str, sql_of: i64) -> Vec<Migration> {
+/// This bridge's files up to 066, then each of `old` as a bridge that had it
+/// listed it: (the number it had, its name, the number its file has now),
+/// with the SQL of that file.
+fn line_with(old: &[(i64, &'static str, i64)]) -> Vec<Migration> {
     let mut line: Vec<Migration> = MIGRATIONS
         .iter()
         .copied()
         .take_while(|migration| migration.version <= 66)
         .collect();
-    line.push(Migration {
-        version: 67,
+    line.extend(old.iter().map(|&(version, name, now)| Migration {
+        version,
         name,
-        sql: file(sql_of).sql,
-    });
+        sql: file(now).sql,
+    }));
     line
 }
+
+/// The databases of `RENUMBERED`: Nightly's, which ran the quick-join
+/// columns as 067, and SFV Ember's, which ran the library's files as 067 and
+/// 068, or only the first of them.
+const ROSTERS: (i64, &str, i64) = (67, "067_fighter_rosters.sql", 72);
+const FRIEND_CODES: (i64, &str, i64) = (68, "068_card_friend_codes.sql", 73);
+const QUICK_JOIN: (i64, &str, i64) = (67, "067_room_quick_join.sql", 68);
+const RENUMBERED_DATABASES: [&[(i64, &str, i64)]; 3] =
+    [&[QUICK_JOIN], &[ROSTERS], &[ROSTERS, FRIEND_CODES]];
 
 fn column_count(connection: &Connection, table: &str, column: &str) -> i64 {
     connection
@@ -458,34 +468,51 @@ fn column_count(connection: &Connection, table: &str, column: &str) -> i64 {
         .unwrap()
 }
 
-/// Nightly's bridge ran the quick-join columns as 067 (staging did). This
-/// bridge moves that record to 068, where the file is now, and runs the
-/// archive's rounds as 067.
-#[test]
-fn a_database_whose_067_was_the_quick_join_columns_moves_it_to_068_and_runs_the_rounds() {
-    let mut connection = Connection::open_in_memory().unwrap();
-    migrate(
-        &mut connection,
-        &line_with_067("067_room_quick_join.sql", 68),
-    )
-    .unwrap();
-    assert_eq!(column_count(&connection, "rooms", "classes"), 1);
-    assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 0);
+/// A fighter index above USF4's 0 to 43 is stored once 072 has widened the
+/// check, and a card keeps a friend code once 073 has added its column.
+fn assert_library_files_ran(connection: &Connection) {
     connection
-        .execute(
-            "UPDATE schema_migrations SET applied_at = 1000 WHERE version = 67",
-            [],
+        .execute_batch(
+            "INSERT INTO fighter_levels (discord_user_id, fighter, games, wins, first_at, played_at)
+               VALUES ('100', 44, 1, 1, 1, 1);
+             INSERT INTO player_cards (discord_user_id, name, main_fighter, since, updated_at, friend_code)
+               VALUES ('100', 'Player 1', 44, 1, 1, 'ABCD');",
         )
         .unwrap();
-    migrate(&mut connection, MIGRATIONS).unwrap();
-    assert_every_file_recorded(&connection);
-    // 68 is when the columns came; 67 ran just now.
-    assert_eq!(applied_at(&connection, 68), 1000);
-    assert_ne!(applied_at(&connection, 67), 1000);
-    assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 1);
-    assert_eq!(column_count(&connection, "rooms", "classes"), 1);
-    migrate(&mut connection, MIGRATIONS).unwrap();
-    assert_every_file_recorded(&connection);
+}
+
+/// A database that recorded a renumbered file under its old number has the
+/// record moved to the number the file has now, and every other file from 067
+/// runs (the archive's rounds, the quick-join columns, 067 to 071, the
+/// library's two): the moved files are not run twice.
+#[test]
+fn a_renumbered_record_moves_to_its_new_number_and_the_files_below_it_run() {
+    for old in RENUMBERED_DATABASES {
+        let mut connection = Connection::open_in_memory().unwrap();
+        migrate(&mut connection, &line_with(old)).unwrap();
+        assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 0);
+        connection
+            .execute("UPDATE schema_migrations SET applied_at = 1000", [])
+            .unwrap();
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        assert_every_file_recorded(&connection);
+        let moved: Vec<i64> = old.iter().map(|&(_, _, now)| now).collect();
+        for migration in MIGRATIONS.iter().filter(|migration| migration.version >= 67) {
+            let version = migration.version;
+            assert_eq!(
+                applied_at(&connection, version) == 1000,
+                moved.contains(&version),
+                "{old:?}: {version}"
+            );
+        }
+        assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 1);
+        assert_eq!(column_count(&connection, "rooms", "classes"), 1);
+        assert!(has_table(&connection, "steam_accounts"));
+        assert_library_files_ran(&connection);
+        // The settled database opens again as it is.
+        migrate(&mut connection, MIGRATIONS).unwrap();
+        assert_every_file_recorded(&connection);
+    }
 }
 
 /// Production ran the archive's rounds as 067: its record stays, and the
@@ -495,7 +522,7 @@ fn a_database_whose_067_was_the_archive_rounds_runs_the_quick_join_columns_as_06
     let mut connection = Connection::open_in_memory().unwrap();
     migrate(
         &mut connection,
-        &line_with_067("067_archive_rounds.sql", 67),
+        &line_with(&[(67, "067_archive_rounds.sql", 67)]),
     )
     .unwrap();
     assert_eq!(column_count(&connection, "rooms", "classes"), 0);
@@ -512,64 +539,30 @@ fn a_database_whose_067_was_the_archive_rounds_runs_the_quick_join_columns_as_06
     assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 1);
 }
 
-/// Only the quick-join file as it shipped is moved: a 067 under its name
-/// with other contents is another line's, and is refused with nothing moved.
+/// Only a file as it shipped is moved: a record under its old name with other
+/// contents is another line's, and is refused with nothing moved.
 #[test]
-fn a_067_named_quick_join_with_other_contents_is_refused() {
-    let mut connection = Connection::open_in_memory().unwrap();
-    migrate(
-        &mut connection,
-        &line_with_067("067_room_quick_join.sql", 68),
-    )
-    .unwrap();
-    connection
-        .execute(
-            "UPDATE schema_migrations SET checksum = 'another' WHERE version = 67",
-            [],
-        )
-        .unwrap();
-    let text = refusal(migrate(&mut connection, MIGRATIONS));
-    assert!(
-        text.contains("067") && text.contains("067_room_quick_join.sql"),
-        "{text}"
-    );
-    let versions: Vec<i64> = records(&connection).iter().map(|r| r.0).collect();
-    assert_eq!(versions.last(), Some(&67));
-    assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 0);
-}
-
-/// This bridge's files up to 066, then the library's two as they ran on SFV
-/// Ember's bridge before SF4 Ember's 067 to 071 came onto this line.
-fn line_with_the_librarys_old_067_and_068() -> Vec<Migration> {
-    let mut line: Vec<Migration> = MIGRATIONS
-        .iter()
-        .copied()
-        .take_while(|migration| migration.version <= 66)
-        .collect();
-    line.push(Migration {
-        version: 67,
-        name: "067_fighter_rosters.sql",
-        sql: file(72).sql,
-    });
-    line.push(Migration {
-        version: 68,
-        name: "068_card_friend_codes.sql",
-        sql: file(73).sql,
-    });
-    line
-}
-
-/// A fighter index above USF4's 0 to 43 is stored once 072 has widened the
-/// check, and a card keeps a friend code once 073 has added its column.
-fn assert_library_files_ran(connection: &Connection) {
-    connection
-        .execute_batch(
-            "INSERT INTO fighter_levels (discord_user_id, fighter, games, wins, first_at, played_at)
-               VALUES ('100', 44, 1, 1, 1, 1);
-             INSERT INTO player_cards (discord_user_id, name, main_fighter, since, updated_at, friend_code)
-               VALUES ('100', 'Player 1', 44, 1, 1, 'ABCD');",
-        )
-        .unwrap();
+fn a_renumbered_name_with_other_contents_is_refused_and_nothing_moves() {
+    for old in RENUMBERED_DATABASES {
+        for &(version, name, _) in old {
+            let mut connection = Connection::open_in_memory().unwrap();
+            migrate(&mut connection, &line_with(old)).unwrap();
+            connection
+                .execute(
+                    "UPDATE schema_migrations SET checksum = 'another' WHERE version = ?1",
+                    [version],
+                )
+                .unwrap();
+            let before = records(&connection);
+            let text = refusal(migrate(&mut connection, MIGRATIONS));
+            assert!(
+                text.contains(&format!("{version:03}")) && text.contains(name),
+                "{text}"
+            );
+            assert_eq!(records(&connection), before, "{name}");
+            assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 0);
+        }
+    }
 }
 
 /// SF4 Ember's own database, at its 071: the library's two files run after
@@ -590,55 +583,16 @@ fn an_sf4_database_at_071_runs_the_librarys_files_as_072_and_073() {
     assert_library_files_ran(&connection);
 }
 
-/// SFV Ember's production database recorded the library's files as 067 and
-/// 068. Their records move to 072 and 073, so SF4 Ember's 067 to 071 run
-/// below them, and the library's two do not run twice.
+/// A settle moves a record only to a file the list it is given has, as
+/// `check_records` reads it: with 073 not listed, 068 is left as recorded.
 #[test]
-fn a_library_database_that_recorded_the_old_067_and_068_moves_them_and_runs_067_to_071() {
+fn a_record_is_not_moved_to_a_file_the_list_lacks() {
     let mut connection = Connection::open_in_memory().unwrap();
-    migrate(&mut connection, &line_with_the_librarys_old_067_and_068()).unwrap();
-    assert_eq!(column_count(&connection, "player_cards", "friend_code"), 1);
-    assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 0);
-    assert!(!has_table(&connection, "steam_accounts"));
-    connection
-        .execute("UPDATE schema_migrations SET applied_at = 1000", [])
-        .unwrap();
-    migrate(&mut connection, MIGRATIONS).unwrap();
-    assert_every_file_recorded(&connection);
-    // 072 and 073 are the records that moved; 067 to 071 ran just now.
-    assert_eq!(applied_at(&connection, 66), 1000);
-    assert_eq!(applied_at(&connection, 72), 1000);
-    assert_eq!(applied_at(&connection, 73), 1000);
-    for version in 67..=71 {
-        assert_ne!(applied_at(&connection, version), 1000, "{version}");
-    }
-    assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 1);
-    assert_eq!(column_count(&connection, "rooms", "classes"), 1);
-    assert_eq!(column_count(&connection, "player_cards", "friend_code"), 1);
-    assert!(has_table(&connection, "steam_accounts"));
-    assert_library_files_ran(&connection);
-    migrate(&mut connection, MIGRATIONS).unwrap();
-    assert_every_file_recorded(&connection);
-}
-
-/// Only the library's files as they shipped are moved: a 067 under its name
-/// with other contents is another line's, and is refused with nothing moved.
-#[test]
-fn a_067_named_fighter_rosters_with_other_contents_is_refused() {
-    let mut connection = Connection::open_in_memory().unwrap();
-    migrate(&mut connection, &line_with_the_librarys_old_067_and_068()).unwrap();
-    connection
-        .execute(
-            "UPDATE schema_migrations SET checksum = 'another' WHERE version = 67",
-            [],
-        )
-        .unwrap();
-    let text = refusal(migrate(&mut connection, MIGRATIONS));
-    assert!(
-        text.contains("067") && text.contains("067_fighter_rosters.sql"),
-        "{text}"
-    );
+    migrate(&mut connection, &line_with(&[ROSTERS, FRIEND_CODES])).unwrap();
+    let listed = &MIGRATIONS[..72];
+    let transaction = connection.transaction().unwrap();
+    settle_renumbered(&transaction, listed).unwrap();
+    transaction.commit().unwrap();
     let versions: Vec<i64> = records(&connection).iter().map(|r| r.0).collect();
-    assert_eq!(versions.last(), Some(&68));
-    assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 0);
+    assert_eq!(&versions[versions.len() - 2..], [68, 72]);
 }
