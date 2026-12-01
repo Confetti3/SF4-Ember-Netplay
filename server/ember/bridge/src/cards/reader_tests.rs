@@ -285,7 +285,7 @@ fn one_card(tx: &Transaction<'_>, viewer: &Viewer<'_>, target: &str) -> Result<O
     let Some(card) = levels::awarded_card(tx, target)? else {
         return Ok(None);
     };
-    let relation = if viewer.friends_offered {
+    let relation = if viewer.social.friends() {
         relation
     } else {
         Relation::None
@@ -308,7 +308,7 @@ fn one_card(tx: &Transaction<'_>, viewer: &Viewer<'_>, target: &str) -> Result<O
         ..card
     };
     if let Some(stored) = stored(tx, target)? {
-        card = describe(card, &stored, viewer.codes_shown);
+        card = describe(card, &stored, viewer.social.codes());
     }
     if viewer.caller != target {
         card.versus = store::record(tx, viewer.caller, target)?;
@@ -333,17 +333,17 @@ async fn a_card_read_with_many_is_the_card_read_alone() {
         let marked = Marked::of(&[&caller, &four, &five, NOBODY]);
         // Friends offered or not, cards showing codes (only with friends
         // off, `codes_shown`) or not, classes shown or not.
-        for (friends_offered, codes_shown, shown) in [
-            (true, false, true),
-            (false, false, true),
-            (true, false, false),
-            (false, true, true),
+        for (social, shown) in [
+            (Social::Friends, true),
+            (Social::Neither, true),
+            (Social::Friends, false),
+            (Social::Codes, true),
         ] {
+            let (friends_offered, codes_shown) = (social.friends(), social.codes());
             let classes = classes(shown);
             let viewer = Viewer {
                 caller: &caller,
-                friends_offered,
-                codes_shown,
+                social,
                 classes: &classes,
                 supporters: &marked,
                 now: NOW,
@@ -440,8 +440,7 @@ async fn look_up(
         let (caller, classes) = (caller(), classes(true));
         let viewer = Viewer {
             caller: &caller,
-            friends_offered: true,
-            codes_shown: false,
+            social: Social::Friends,
             classes: &classes,
             supporters: &Marked::default(),
             now: NOW,
@@ -498,8 +497,7 @@ async fn search(targets: usize) -> (SearchAnswer, usize) {
         let (caller, classes) = (caller(), classes(true));
         let viewer = Viewer {
             caller: &caller,
-            friends_offered: true,
-            codes_shown: false,
+            social: Social::Friends,
             classes: &classes,
             supporters: &Marked::default(),
             now: NOW,
@@ -540,8 +538,11 @@ async fn read_for(purpose: Purpose, codes_shown: bool, check: fn(&Reader)) {
         let (caller, classes) = (caller(), classes(true));
         let viewer = Viewer {
             caller: &caller,
-            friends_offered: !codes_shown,
-            codes_shown,
+            social: if codes_shown {
+                Social::Codes
+            } else {
+                Social::Friends
+            },
             classes: &classes,
             supporters: &Marked::default(),
             now: NOW,
@@ -630,18 +631,34 @@ async fn only_a_card_read_shows_a_friend_code_and_only_where_cards_show_codes() 
     read_for(Purpose::Card, true, |read| {
         let four = read.card(&account(4)).expect("a card");
         assert_eq!(four.friend_code, Some(code(4)));
-        assert!(read.card(&account(5)).expect("a card").friend_code.is_none());
+        assert!(
+            read.card(&account(5))
+                .expect("a card")
+                .friend_code
+                .is_none()
+        );
     })
     .await;
     read_for(Purpose::Card, false, |read| {
-        assert!(read.card(&account(4)).expect("a card").friend_code.is_none());
+        assert!(
+            read.card(&account(4))
+                .expect("a card")
+                .friend_code
+                .is_none()
+        );
     })
     .await;
     for purpose in [Purpose::Friends, Purpose::Hits, Purpose::Rivals] {
         read_for(purpose, true, |read| {
             let four = account(4);
-            assert!(read.card(&four).is_none_or(|card| card.friend_code.is_none()));
-            assert!(read.points(&four).is_none_or(|card| card.friend_code.is_none()));
+            assert!(
+                read.card(&four)
+                    .is_none_or(|card| card.friend_code.is_none())
+            );
+            assert!(
+                read.points(&four)
+                    .is_none_or(|card| card.friend_code.is_none())
+            );
         })
         .await;
     }

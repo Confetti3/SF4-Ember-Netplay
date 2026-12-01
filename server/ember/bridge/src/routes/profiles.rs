@@ -20,14 +20,13 @@ use rusqlite::Transaction;
 
 use crate::{
     AppState,
-    cards::{self, Purpose, Reader, Viewer},
+    cards::{self, CardView, Purpose, Reader, Viewer},
     error::Result,
-    friends::{self, Classes, store},
+    friends::store,
     game::{check_main, of_bridge},
     http::{Body, GENERAL_BODY, ok},
     routes::account::{Bucket, Gate, Linked},
     secrets::Keys,
-    supporters,
 };
 
 const SAVES: Bucket = Bucket {
@@ -76,21 +75,11 @@ pub async fn search(
     let search: CardSearch = body.parse()?;
     search.check()?;
     let keys = state.keys.clone();
-    let friends_offered = friends::offered(&state);
-    let codes_shown = cards::codes_shown(&state);
-    let classes = Classes::of(&state, Some(&caller.account));
-    let marked = supporters::marked(&state);
+    let view = CardView::of(&state, Some(&caller.account));
     let answer = state
         .db
         .read(move |tx| {
-            let viewer = Viewer {
-                caller: caller.account.as_str(),
-                friends_offered,
-                codes_shown,
-                classes: &classes,
-                supporters: &marked,
-                now: caller.now,
-            };
+            let viewer = view.viewer(caller.account.as_str(), caller.now);
             find(tx, &keys, &viewer, &search)
         })
         .await?;
@@ -109,7 +98,7 @@ pub(crate) fn find(
 ) -> Result<SearchAnswer> {
     let found = match (search.trimmed_name(), search.code.as_deref()) {
         (Some(name), _) => cards::find_by_name(tx, name, SCAN)?,
-        (None, Some(code)) if viewer.friends_offered => {
+        (None, Some(code)) if viewer.social.friends() => {
             match parse_friend_code(code)
                 .map(|code| store::account_of_code(tx, &code))
                 .transpose()?

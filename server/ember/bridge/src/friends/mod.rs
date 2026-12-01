@@ -277,8 +277,7 @@ pub fn state(
     // no friend code (`cards::codes_shown`).
     let viewer = cards::Viewer {
         caller,
-        friends_offered: true,
-        codes_shown: false,
+        social: cards::Social::Friends,
         classes,
         // A friends state carries no card, so marks nobody.
         supporters: &Marked::default(),

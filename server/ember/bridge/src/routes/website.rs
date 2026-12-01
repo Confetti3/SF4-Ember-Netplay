@@ -31,10 +31,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AppState, cards,
-    cards::{Purpose, Reader, Viewer},
+    cards::{CardView, Purpose, Reader, Viewer},
     config::Website,
     error::{ApiFailure, Result},
-    friends::{self, Classes},
     http::{Body, Cookies, GENERAL_BODY, cookie, cookie_is, ok},
     linking::Site,
     routes::{
@@ -47,7 +46,6 @@ use crate::{
     sealed::Sealed,
     secrets::Keys,
     skill::{boards::Places, explain, levels},
-    supporters,
     util::random,
 };
 
@@ -336,36 +334,23 @@ impl Browser {
 /// What every signed-in read needs of the bridge beyond the transaction.
 struct Reading {
     keys: Arc<Keys>,
-    classes: Classes,
-    friends_offered: bool,
-    codes_shown: bool,
+    view: CardView,
     boards: Arc<Boards>,
     now: u64,
-    supporters: supporters::Marked,
 }
 
 impl Reading {
     async fn of(state: &AppState, now: u64) -> Result<Self> {
         Ok(Self {
             keys: state.keys.clone(),
-            classes: Classes::of(state, None),
-            friends_offered: friends::offered(state),
-            codes_shown: cards::codes_shown(state),
-            supporters: supporters::marked(state),
+            view: CardView::of(state, None),
             boards: boards::boards(state).await?,
             now,
         })
     }
 
     fn viewer<'a>(&'a self, caller: &'a str) -> Viewer<'a> {
-        Viewer {
-            caller,
-            friends_offered: self.friends_offered,
-            codes_shown: self.codes_shown,
-            classes: &self.classes,
-            supporters: &self.supporters,
-            now: self.now,
-        }
+        self.view.viewer(caller, self.now)
     }
 
     /// `target`'s card as `caller` sees it, with their places on the boards.
@@ -428,15 +413,15 @@ async fn own(State(state): State<AppState>, headers: HeaderMap) -> Result<Respon
                 .ok_or_else(ApiFailure::unavailable)?;
             let link =
                 cards::issue(&reading.keys, &account, now).ok_or_else(ApiFailure::unavailable)?;
-            let rating = if reading.classes.shown {
-                explain::own_rating(tx, &reading.classes.game, &account, now)?
+            let rating = if reading.view.classes.shown {
+                explain::own_rating(tx, &reading.view.classes.game, &account, now)?
             } else {
                 None
             };
             Ok(Own {
                 card,
                 places,
-                points: levels::own_of(tx, &account, &reading.supporters, None)?,
+                points: levels::own_of(tx, &account, &reading.view.supporters, None)?,
                 link,
                 rating,
                 rules: &explain::RULES,

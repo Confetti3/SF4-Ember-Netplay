@@ -209,15 +209,82 @@ fn describe(card: PlayerCard, stored: &Stored, codes_shown: bool) -> PlayerCard 
     }
 }
 
+/// How a bridge's players keep their friends, which decides what a card
+/// shows of a friendship.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Social {
+    /// Friends are offered here: a card carries the caller's relation to its
+    /// player, and a friend code or friend names a card.
+    Friends,
+    /// Friends are kept on another bridge: a card carries the friend code
+    /// its player saved for that one (`codes_shown`).
+    Codes,
+    /// Neither.
+    Neither,
+}
+
+impl Social {
+    /// What this bridge does (`friends::offered`, `codes_shown`).
+    pub fn of(state: &AppState) -> Self {
+        if friends::offered(state) {
+            Self::Friends
+        } else if codes_shown(state) {
+            Self::Codes
+        } else {
+            Self::Neither
+        }
+    }
+
+    pub fn friends(self) -> bool {
+        self == Self::Friends
+    }
+
+    pub fn codes(self) -> bool {
+        self == Self::Codes
+    }
+}
+
+/// What a bridge settles of how cards are shown, the same for every route
+/// that shows one: how friends are kept, the classes shown and the
+/// supporters marked. Owned, so a route reads it once before its
+/// transaction and takes a `Viewer` of it there.
+pub struct CardView {
+    pub social: Social,
+    pub classes: Classes,
+    pub supporters: Marked,
+}
+
+impl CardView {
+    /// The bridge's own settings for `caller`, whose Ember may have said
+    /// which game it is for (`Classes::of`).
+    pub fn of(state: &AppState, caller: Option<&str>) -> Self {
+        Self {
+            social: Social::of(state),
+            classes: Classes::of(state, caller),
+            supporters: crate::supporters::marked(state),
+        }
+    }
+
+    /// The reader `caller` is, at `now`.
+    pub fn viewer<'a>(&'a self, caller: &'a str, now: u64) -> Viewer<'a> {
+        Viewer {
+            caller,
+            social: self.social,
+            classes: &self.classes,
+            supporters: &self.supporters,
+            now,
+        }
+    }
+}
+
 /// Who reads cards, and how the bridge shows them: the caller's Discord
-/// account, whether friends are offered, whether cards show friend codes
-/// (`codes_shown`), the classes, the supporters and the time. A block is
-/// between Discord accounts, so only a caller with one reads another player's
-/// card (`routes::levels::lookup`, docs/design/PROFILE.md, "Privacy").
+/// account, how friends are kept (`Social`), the classes, the supporters and
+/// the time. A block is between Discord accounts, so only a caller with one
+/// reads another player's card (`routes::levels::lookup`,
+/// docs/design/PROFILE.md, "Privacy").
 pub struct Viewer<'a> {
     pub caller: &'a str,
-    pub friends_offered: bool,
-    pub codes_shown: bool,
+    pub social: Social,
     pub classes: &'a Classes,
     /// Whom a card marks as an Ember supporter (`supporters::marked`).
     pub supporters: &'a Marked,
@@ -333,8 +400,8 @@ impl Reader {
         };
         Ok(Self {
             caller: viewer.caller.to_owned(),
-            friends_offered: viewer.friends_offered,
-            codes_shown: viewer.codes_shown,
+            friends_offered: viewer.social.friends(),
+            codes_shown: viewer.social.codes(),
             cards,
             badges,
             listings,

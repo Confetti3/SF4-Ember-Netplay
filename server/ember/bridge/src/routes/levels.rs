@@ -17,14 +17,13 @@ use rusqlite::Transaction;
 
 use crate::{
     AppState,
-    cards::{self, Purpose, Reader, Viewer},
+    cards::{self, CardView, Purpose, Reader, Viewer},
     error::Result,
-    friends::{self, Classes, store},
+    friends::store,
     http::{Body, GENERAL_BODY, ok},
     routes::account::{Bucket, Gate, PlayerAccount},
     secrets::Keys,
     skill::{self, levels},
-    supporters,
 };
 
 /// A player's own points. The game reads them at start, when the Profile
@@ -58,26 +57,16 @@ pub async fn own(State(state): State<AppState>, headers: HeaderMap) -> Result<Re
     let caller = PlayerAccount::admit(&state, &headers, Gate::Points, &OWN).await?;
     let now = caller.now;
     let keys = state.keys.clone();
-    let friends_offered = friends::offered(&state);
-    let codes_shown = cards::codes_shown(&state);
-    let classes = Classes::of(&state, caller.account.as_deref());
-    let marked = supporters::marked(&state);
+    let view = CardView::of(&state, caller.account.as_deref());
     let levels = state
         .db
         .read(move |tx| {
             let Some(account) = skill::account(tx, &caller.ember_id)? else {
                 return Ok(OwnLevels::NoAccount {});
             };
-            let viewer = Viewer {
-                caller: &account,
-                friends_offered,
-                codes_shown,
-                classes: &classes,
-                supporters: &marked,
-                now,
-            };
+            let viewer = view.viewer(&account, now);
             let rival = most_played(tx, &keys, &viewer, &account)?;
-            levels::own_of(tx, &account, &marked, rival)
+            levels::own_of(tx, &account, &view.supporters, rival)
         })
         .await?;
     Ok(ok(&levels))
@@ -149,21 +138,11 @@ pub async fn lookup(
         }));
     };
     let keys = state.keys.clone();
-    let friends_offered = friends::offered(&state);
-    let codes_shown = cards::codes_shown(&state);
-    let classes = Classes::of(&state, Some(&account));
-    let marked = supporters::marked(&state);
+    let view = CardView::of(&state, Some(&account));
     let answers = state
         .db
         .read(move |tx| {
-            let viewer = Viewer {
-                caller: &account,
-                friends_offered,
-                codes_shown,
-                classes: &classes,
-                supporters: &marked,
-                now,
-            };
+            let viewer = view.viewer(&account, now);
             answer(tx, &keys, &viewer, &lookup.cards)
         })
         .await?;
@@ -201,7 +180,7 @@ fn targets_of(
     viewer: &Viewer<'_>,
     selectors: &[CardSelector],
 ) -> Result<Vec<Option<String>>> {
-    let own = viewer.friends_offered.then_some(viewer.caller);
+    let own = viewer.social.friends().then_some(viewer.caller);
     let codes: Vec<Option<String>> = selectors
         .iter()
         .map(|selector| match selector {
