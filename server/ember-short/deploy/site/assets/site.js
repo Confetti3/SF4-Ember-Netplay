@@ -9,13 +9,14 @@
   // The Stable release a tournament match asks for. Both fighters need the
   // same build, so a match page names this one; bump it with each release,
   // as VERSIONS below names each room build.
-  var STABLE_VERSION = '1.7.0';
+  var STABLE_VERSION = '1.7.1';
 
   // Sidecar build IDs of the releases public rooms run, newest first. Add the
   // new one at the top at each release: the rooms page lists the first one's
   // rooms first and without a version chip. A room on a build not listed here
   // says "Other version".
   var VERSIONS = [
+    ['0271ecdc9f645466c4d54d5b7790fde0b946378a972bfb8fbbdd18eaf3ef2027', '1.7.1'],
     ['29a6320be01fdd5dd8debc1af41794ca95694e9018f791e5910967d7e7b5c836', '1.7.0'],
     ['c6ca5be0fe6dd798b981899711b505b88f8f453cdab7863ce89665243e851e5c', '1.6.5'],
     ['300e48bfd75cff8df58e6d28e5696091bb825f692f3e257539a02b478fc296a2', '1.6.4'],
