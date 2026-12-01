@@ -44,18 +44,17 @@ struct Room : Steps<Stage> {
 constexpr std::uint16_t kHostMaxPing = 150, kGuestMaxPing = 100;
 
 bool ChatOff() { return Requested() == Test::RoomChatOffGuest; }
-bool ChatKey() { return Requested() == Test::RoomChatKeyGuest; }
-bool Chat() { return Requested() == Test::RoomChatHost || Requested() == Test::RoomChatGuest || ChatKey() || ChatOff(); }
+bool Chat() { return Requested() == Test::RoomChatHost || Requested() == Test::RoomChatGuest || Requested() == Test::RoomChatKeyGuest || ChatOff(); }
 bool Game() { return Chat() || Requested() == Test::RoomGameHost || Requested() == Test::RoomGameGuest; }
 bool Host() { return Requested() == Test::RoomHost || Requested() == Test::RoomGameHost || Requested() == Test::RoomChatHost; }
 
 // This side's settings: the online tests' own, with Chat in matches and the message key as
 // its test has them, whatever this PC had saved.
 netplay::PlayerPreferences Preferences(const NetplayFacade::RuntimeSnapshot& now) {
-	using Chat = netplay::FightChatPreferences;
+	using Scope = netplay::FightChatPreferences::Scope;
 	auto preferences = online::TestPreferences(now, Host());
-	preferences.fightChat.scope = ChatOff() ? Chat::Scope::Off : Chat::Scope::MyTable;
-	preferences.fightChat.key = ChatKey() ? Chat::Key::T : Chat::Key::Enter;
+	preferences.fightChat.scope = ChatOff() ? Scope::Off : Scope::MyTable;
+	preferences.fightChat.key = RoomChatKey(Requested());
 	return preferences;
 }
 

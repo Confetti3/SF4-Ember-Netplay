@@ -135,7 +135,7 @@ Chat in matches is on.
 
 With `SF4E_SELFTEST_KEYS=real` in its environment a chat side presses no key
 itself. It asks its runner for each one in a log line (`SelfTest: KEYS tap
-Enter`, `SelfTest: KEYS type gg from the guest`) and gives it a few seconds;
+enter`, `SelfTest: KEYS type gg from the guest`) and gives it a few seconds;
 the runner presses them on a keyboard, so they reach the game as a player's
 do: through the window's real focus, its key messages and Raw Input. The
 window must really have the focus then. Such a side first has its line's

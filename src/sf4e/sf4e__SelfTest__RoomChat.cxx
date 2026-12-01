@@ -14,18 +14,19 @@
 // The room chat test's part over the live match (docs/design/FIGHT_CHAT.md):
 // each side writes to the other in the fight's message box.
 //
-// Who presses the keys is the run's choice. By default the test posts the
-// messages the game's window gets from a keyboard (WM_KEYDOWN, WM_CHAR and
-// WM_KEYUP, with the key's scan code) and, once, the one that says the window
-// has the focus: two copies of the game share a desktop here and the box is
-// offered only with the focus. That does not go through Raw Input or the
-// game's own pad input. With SF4E_SELFTEST_KEYS=real the test asks its
-// runner for each key instead, in a log line ("SelfTest: KEYS tap Enter",
+// Who presses the keys is the run's choice (Hands). By default the test posts
+// the messages the game's window gets from a keyboard (WM_KEYDOWN, WM_CHAR
+// and WM_KEYUP, with the key's scan code) and, once, the one that says the
+// window has the focus: two copies of the game share a desktop here and the
+// box is offered only with the focus. That does not go through Raw Input or
+// the game's own pad input. With SF4E_SELFTEST_KEYS=real the test asks its
+// runner for each key instead, in a log line ("SelfTest: KEYS tap enter",
 // "SelfTest: KEYS type <text>"), and the runner presses it on a keyboard
 // (the laptop's chat-run.sh, on a virtual one): the keys then reach the game
 // as a player's do, through the window's real focus, its key messages and
-// Raw Input, and the test also says what the game was given for this side's
-// fighter while they were pressed (NoteRoomChatInput).
+// Raw Input, the fighter is on the keyboard (sf4e__SelfTest__Room.cxx), and
+// the test also says what the game was given for the fighter while they were
+// pressed (NoteRoomChatInput).
 //
 // The host opens the box with its message key, types a line and sends it with
 // Enter. The guest has to find it in the room's chat and answers the same
@@ -33,9 +34,9 @@
 // again, types and closes it with Escape, which must send nothing; and opens
 // it once more and presses Enter alone, which must send the line Escape kept.
 //
-// The Key side is the guest with T as its message key (sf4e__SelfTest__Room.cxx
-// saves it before the room): T opens the box, and the line it sends must not
-// start with the letter that opened it.
+// The Key side is the guest with T as its message key (saved before the
+// room): T opens the box, and the line it sends must not start with the
+// letter that opened it.
 //
 // The Off side has Chat in matches off: its Enter is the game's, and no press
 // may open the box. It writes and reads nothing, so its host is the room game test's.
@@ -43,6 +44,7 @@ namespace sf4e { namespace selftest {
 namespace {
 
 using online::Now;
+using Key = netplay::FightChatPreferences::Key;
 
 constexpr const char* kHostLine = "gg from the host";
 constexpr const char* kGuestLine = "gg from the guest";
@@ -72,15 +74,14 @@ constexpr Pass kOffPasses[] = {
 // not offered: past the outbox's longest retry (ChatOutbox::MaximumRetrySeconds).
 constexpr int kQuietSeconds = 6;
 
-// A side's part: its passes, the key its box opens on and whether the box is
-// offered to it at all (where it is not, a pass only presses the key and the
-// box must stay closed), and the other side's line with when this side has
-// to have read it.
+// A side's part: its passes, its message key and whether the box is offered
+// to it at all (where it is not, a pass only presses the key and the box must
+// stay closed), and the other side's line with when this side has to have read it.
 enum class Reads { Nothing, BeforeWriting, AfterFirstPass };
 struct Part {
 	const Pass* passes;
 	std::size_t count;
-	WPARAM opens;
+	Key key;
 	bool offered;
 	Reads reads;
 	const char* theirs;
@@ -89,53 +90,71 @@ struct Part {
 // No part for a test that is not the room chat test's: its chat is done before it starts.
 Part PartOf(Test test) {
 	switch (test) {
-	case Test::RoomChatHost: return {kHostPasses, std::size(kHostPasses), VK_RETURN, true, Reads::AfterFirstPass, kGuestLine, "reply received"};
-	case Test::RoomChatGuest: return {kGuestPasses, std::size(kGuestPasses), VK_RETURN, true, Reads::BeforeWriting, kHostLine, "message received"};
-	case Test::RoomChatKeyGuest: return {kGuestPasses, std::size(kGuestPasses), 'T', true, Reads::BeforeWriting, kHostLine, "message received"};
-	case Test::RoomChatOffGuest: return {kOffPasses, std::size(kOffPasses), VK_RETURN, false, Reads::Nothing, nullptr, nullptr};
-	default: return {nullptr, 0, 0, false, Reads::Nothing, nullptr, nullptr};
+	case Test::RoomChatHost: return {kHostPasses, std::size(kHostPasses), Key::Enter, true, Reads::AfterFirstPass, kGuestLine, "reply received"};
+	case Test::RoomChatGuest: return {kGuestPasses, std::size(kGuestPasses), Key::Enter, true, Reads::BeforeWriting, kHostLine, "message received"};
+	case Test::RoomChatKeyGuest: return {kGuestPasses, std::size(kGuestPasses), Key::T, true, Reads::BeforeWriting, kHostLine, "message received"};
+	case Test::RoomChatOffGuest: return {kOffPasses, std::size(kOffPasses), Key::Enter, false, Reads::Nothing, nullptr, nullptr};
+	default: return {nullptr, 0, Key::Enter, false, Reads::Nothing, nullptr, nullptr};
 	}
 }
 
 // Await: the other side's line, the guest's before its first pass and the
-// host's after it. Control (real keys): the first line's letters typed with
-// the box closed, to learn which of them the game takes for buttons. Shown:
-// the first written box stands for a runner's picture (laptop-setup/linux/chat-run.sh).
+// host's after it. Control (a runner's keys only): the first line's letters
+// typed with the box closed, to learn which of them the game takes for
+// buttons. Shown: the first written box stands for a runner's picture
+// (laptop-setup/linux/chat-run.sh).
 enum class Stage { Settle, Await, Control, Open, Write, Shown, Close, Check, Done };
 struct Chat : Steps<Stage> {
 	std::size_t pass = 0;
-	// Real keys: the buttons the game was given for this side's fighter with
+	// A runner's keys: the buttons the game was given for this side's fighter with
 	// the box closed and with it open, and how many reads in a row it has been open.
 	unsigned closedInput = 0, openInput = 0;
 	int openReads = 0;
 } s_chat;
 
-// A wait in seconds: a key the runner presses takes it a second or two to read, press and release.
-int Wait(int seconds) { return RoomChatRealKeys() ? seconds * 3 : seconds; }
+void Post(UINT message, WPARAM w, LPARAM l) { PostMessageW(BackgroundPlay::GameWindow(), message, w, l); }
 
-const char* KeyName(WPARAM key) { return key == VK_RETURN ? "Enter" : key == VK_ESCAPE ? "Esc" : key == 'T' ? "T" : "?"; }
+// Who presses this side's keys, chosen once for the run: its runner, on a
+// keyboard, or the test itself, which posts the window's messages.
+struct Hands {
+	bool runner;
+	// The window that takes the keys has the focus: the runner's to see to with real keys, said to the window with posted ones.
+	void Focus() const { if (!runner) Post(WM_ACTIVATEAPP, TRUE, 0); }
+	// One press of `key`, which the runner knows by `word`. Posted, it is what the window gets from a keyboard:
+	// the key down, the character it types if it types one, and the key up, each with its scan code.
+	void Press(WPARAM key, const char* word) const {
+		if (runner) { spdlog::info("SelfTest: KEYS tap {}", word); return; }
+		const LPARAM scan = static_cast<LPARAM>(MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_VSC)) << 16;
+		Post(WM_KEYDOWN, key, scan | 1);
+		if (const UINT typed = MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_CHAR)) Post(WM_CHAR, typed >= 'A' && typed <= 'Z' ? typed + ('a' - 'A') : typed, scan | 1);
+		Post(WM_KEYUP, key, scan | 0xC0000001);
+	}
+	void Type(const std::string& text) const {
+		if (runner) { spdlog::info("SelfTest: KEYS type {}", text); return; }
+		for (const char letter : text) Post(WM_CHAR, static_cast<unsigned char>(letter), 1);
+	}
+	// A wait in seconds: a key the runner presses takes it a second or two to read, press and release.
+	int Wait(int seconds) const { return runner ? seconds * 3 : seconds; }
+	// How long a typed line takes to be in the field.
+	int TypingSeconds() const { return runner ? 7 : 1; }
+	// Whether the opening key is pressed on this tick of a box still closed. Posted, again every two seconds.
+	// A runner presses it once: its late second press would land in the open box, where Enter sends and T is typed.
+	bool OpensNow(const Chat& run) const { return runner ? run.waited == 1 : run.Every(2); }
+};
+const Hands& Keys() {
+	static const Hands hands{RoomChatRealKeys()};
+	return hands;
+}
+
+// A key the passes close a box with, as the runner knows it.
+const char* WordOf(WPARAM closes) { return closes == VK_ESCAPE ? "esc" : "enter"; }
 std::string Hex(unsigned bits) { char text[16]; std::snprintf(text, sizeof(text), "0x%X", bits); return text; }
 
-void Post(UINT message, WPARAM w, LPARAM l) { PostMessageW(BackgroundPlay::GameWindow(), message, w, l); }
-// One press of `key`. Posted, it is what the window gets from a keyboard: the
-// key down, the character it types if it types one, and the key up, each with its scan code.
-void Press(WPARAM key) {
-	if (RoomChatRealKeys()) { spdlog::info("SelfTest: KEYS tap {}", KeyName(key)); return; }
-	const LPARAM scan = static_cast<LPARAM>(MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_VSC)) << 16;
-	Post(WM_KEYDOWN, key, scan | 1);
-	if (const UINT typed = MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_CHAR)) Post(WM_CHAR, typed >= 'A' && typed <= 'Z' ? typed + ('a' - 'A') : typed, scan | 1);
-	Post(WM_KEYUP, key, scan | 0xC0000001);
-}
-void Type(const char* text) {
-	if (RoomChatRealKeys()) { spdlog::info("SelfTest: KEYS type {}", text); return; }
-	for (; *text; ++text) Post(WM_CHAR, static_cast<unsigned char>(*text), 1);
-}
-
-// The control's text: `line` without the letter of the key that opens the box, which typed with the box closed would open it.
-std::string ControlOf(const char* line, WPARAM opens) {
+// The control's text: `line` without the letter the message key types, which with the box closed would open it.
+std::string ControlOf(const char* line, const netplay::FightChatKeyRow& key) {
 	std::string control = line;
-	const char opener = opens >= 'A' && opens <= 'Z' ? static_cast<char>(opens + ('a' - 'A')) : '\0';
-	control.erase(std::remove(control.begin(), control.end(), opener), control.end());
+	const char typed = key.virtualKey >= 'A' && key.virtualKey <= 'Z' ? static_cast<char>(key.virtualKey + ('a' - 'A')) : ' ';
+	if (typed != ' ') control.erase(std::remove(control.begin(), control.end(), typed), control.end());
 	return control;
 }
 
@@ -154,7 +173,7 @@ void FailChat(const std::string& step, const std::string& detail) {
 	s_chat.Enter(Stage::Done);
 }
 
-// Real keys, once a typed line was sent: nothing the keyboard typed into the open box may have reached the fighter.
+// A runner's keys, once a typed line was sent: nothing the keyboard typed into the open box may have reached the fighter.
 void SayInputHeld() {
 	const std::string control = s_chat.closedInput ? "the same letters gave the game " + Hex(s_chat.closedInput) + " with the box closed" :
 		"none of the letters is a game button on this keyboard, so there was nothing to hold back";
@@ -165,7 +184,7 @@ void SayInputHeld() {
 void Passed(const Part& part, const Pass& pass) {
 	Say(true, pass.step, pass.sends ? pass.sends : "");
 	const bool first = s_chat.pass == 0;
-	if (first && RoomChatRealKeys() && pass.types) SayInputHeld();
+	if (first && Keys().runner && pass.types) SayInputHeld();
 	if (++s_chat.pass == part.count) s_chat.Enter(Stage::Done);
 	else s_chat.Enter(first && part.reads == Reads::AfterFirstPass ? Stage::Await : Stage::Open);
 }
@@ -177,9 +196,11 @@ bool RoomChatRealKeys() {
 	return real;
 }
 
+netplay::FightChatPreferences::Key RoomChatKey(Test test) { return PartOf(test).key; }
+
 void NoteRoomChatInput(unsigned mapped, unsigned raw) {
 	Chat& run = s_chat;
-	if (!RoomChatRealKeys() || run.stage == Stage::Settle || run.stage == Stage::Done) return;
+	if (!Keys().runner || run.stage == Stage::Settle || run.stage == Stage::Done) return;
 	// The game thread reads the pads a frame or two after the window's thread opened the box.
 	constexpr int kSettled = 4;
 	run.openReads = BoxOpen() ? run.openReads + 1 : 0;
@@ -195,14 +216,15 @@ bool TickRoomChat(Test test) {
 	const Part part = PartOf(test);
 	if (!part.count) return true;
 	const Pass& pass = part.passes[run.pass < part.count ? run.pass : part.count - 1];
-	const std::string opened = std::string("box opened by ") + KeyName(part.opens);
+	const Hands& keys = Keys();
+	const auto& opener = choices::RowOf(netplay::FightChatKeys, part.key);
+	const std::string opened = std::string("box opened by ") + opener.word;
 	switch (run.stage) {
 	case Stage::Settle:
 		// The round's opening first.
 		if (!run.Late(3)) break;
 		if (!BackgroundPlay::GameWindow()) { FailChat(opened, "the game has no window to press keys in"); break; }
-		// Real keys go to the window that has the focus, which is the runner's to see to.
-		if (!RoomChatRealKeys()) Post(WM_ACTIVATEAPP, TRUE, 0);
+		keys.Focus();
 		run.Enter(part.reads == Reads::BeforeWriting ? Stage::Await : Stage::Control);
 		break;
 	case Stage::Await:
@@ -210,28 +232,27 @@ bool TickRoomChat(Test test) {
 		else if (run.Late(60)) FailChat(part.received, "the other side's line never reached this room's chat");
 		break;
 	case Stage::Control:
-		if (!RoomChatRealKeys() || !part.offered || !pass.types) { run.Enter(Stage::Open); break; }
-		if (run.waited == 1) Type(ControlOf(pass.types, part.opens).c_str());
+		// Posted keys never reach the fighter, so only a runner's have a control to type.
+		if (!keys.runner || !part.offered || !pass.types) { run.Enter(Stage::Open); break; }
+		if (run.waited == 1) keys.Type(ControlOf(pass.types, opener));
 		if (BoxOpen()) FailChat(opened, "a letter that is not its key opened the box");
-		else if (run.Late(Wait(2))) run.Enter(Stage::Open);
+		else if (run.Late(keys.Wait(2))) run.Enter(Stage::Open);
 		break;
 	case Stage::Open:
 		if (!part.offered) {
 			if (BoxOpen()) FailChat(pass.step, "the box opened");
-			else if (run.Late(Wait(kQuietSeconds))) Passed(part, pass);
-			else if (run.Every(2)) Press(part.opens);
+			else if (run.Late(keys.Wait(kQuietSeconds))) Passed(part, pass);
+			else if (run.Every(2)) keys.Press(opener.virtualKey, opener.word);
 			break;
 		}
-		// The key again only while the box is still closed, and never from a runner, whose late
-		// second press would land in the open box: there Enter would send and T would be typed.
 		if (BoxOpen()) { if (run.pass == 0) Say(true, opened); run.Enter(Stage::Write); }
-		else if (RoomChatRealKeys() ? run.waited == 1 : run.Every(2)) Press(part.opens);
-		else if (run.Late(Wait(10))) FailChat(opened, "it never opened");
+		else if (keys.OpensNow(run)) keys.Press(opener.virtualKey, opener.word);
+		else if (run.Late(keys.Wait(10))) FailChat(opened, "it never opened");
 		break;
 	case Stage::Write:
 		// The field takes the keyboard a few frames after the box opens.
-		if (pass.types && run.waited == kSecond / 2) Type(pass.types);
-		if (run.Late(Wait(1) + (RoomChatRealKeys() ? 4 : 0))) run.Enter(run.pass == 0 ? Stage::Shown : Stage::Close);
+		if (pass.types && run.waited == kSecond / 2) keys.Type(pass.types);
+		if (run.Late(keys.TypingSeconds())) run.Enter(run.pass == 0 ? Stage::Shown : Stage::Close);
 		break;
 	case Stage::Shown:
 		if (run.waited == 1) Say(BoxOpen(), "chat box open", pass.types);
@@ -240,7 +261,7 @@ bool TickRoomChat(Test test) {
 	case Stage::Close:
 		// The key means what the pass says only in a box that is still open.
 		if (!BoxOpen()) { FailChat(pass.step, "the box closed before its key was pressed"); break; }
-		Press(pass.closes);
+		keys.Press(pass.closes, WordOf(pass.closes));
 		run.Enter(Stage::Check);
 		break;
 	case Stage::Check: {
@@ -249,11 +270,11 @@ bool TickRoomChat(Test test) {
 		if (pass.sends) {
 			// The room has the line exactly as it was typed, and the box is closed.
 			passed = !BoxOpen() && sent;
-			if (!passed && run.Late(Wait(10))) { FailChat(pass.step, BoxOpen() ? "Enter left the box open" : "the room's chat never had the line as it was typed"); break; }
+			if (!passed && run.Late(keys.Wait(10))) { FailChat(pass.step, BoxOpen() ? "Enter left the box open" : "the room's chat never had the line as it was typed"); break; }
 		} else {
 			if (sent) { FailChat(pass.step, "the line was sent"); break; }
-			if (run.Late(Wait(1)) && BoxOpen()) { FailChat(pass.step, "the box stayed open"); break; }
-			passed = run.Late(Wait(kQuietSeconds));
+			if (run.Late(keys.Wait(1)) && BoxOpen()) { FailChat(pass.step, "the box stayed open"); break; }
+			passed = run.Late(keys.Wait(kQuietSeconds));
 		}
 		if (passed) Passed(part, pass);
 		break;

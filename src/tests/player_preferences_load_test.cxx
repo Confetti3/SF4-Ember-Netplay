@@ -38,7 +38,7 @@ static void EveryPreferenceCompared() {
         {"country", [](PlayerPreferences& p) { p.country = decltype(p.country)::Hidden(); }},
         {"area", [](PlayerPreferences& p) { p.area = decltype(p.area)::Hidden(); }},
         {"fightChat scope", [](PlayerPreferences& p) { p.fightChat.scope = FightChatPreferences::Scope::Everyone; }},
-        {"fightChat key", [](PlayerPreferences& p) { p.fightChat.key = FightChatPreferences::Key::Tab; }},
+        {"fightChat key", [](PlayerPreferences& p) { p.fightChat.key = FightChatPreferences::Key::Y; }},
         {"fightChat quickLines", [](PlayerPreferences& p) { p.fightChat.quickLines = !p.fightChat.quickLines; }},
         {"cardDevice", [](PlayerPreferences& p) { p.cardDevice = 1; }},
         {"cardShowLink", [](PlayerPreferences& p) { p.cardShowLink = !p.cardShowLink; }},

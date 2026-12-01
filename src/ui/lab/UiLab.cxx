@@ -31,7 +31,7 @@
 //   post-match prompt's Add friend box says (--postmatch choose --points public --relation none)
 // --levels: fighter points in the game's digits, bands on pictures and meters
 //   (all of it shows in --size 3840x2160)
-// --hud 0|1: a fight's HUD with room chat's feed over it; --chatbox: the message box Enter opens there instead,
+// --hud 0|1: a fight's HUD with room chat's feed over it; --chatbox: the message box its key opens there instead,
 //   with the conversation, a member typing and a draft (keys type into it; --watching words it for a spectator)
 // --points public|private with --room or --arcade: every member's card as the bridge would have it, in a public room
 //   or a private one (which shows none). Akira keeps their points private and Riley has no card yet; FRaccie's

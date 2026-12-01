@@ -28,13 +28,17 @@ public:
     // A window message that reached the game's window while nothing of
     // Ember's held its keys: true when it is the box's (its key going down
     // where the box is offered), which the window's other readers then never
-    // see. A fresh press opens the box; a repeat of a key still held, as
-    // after the Enter that sent a message, only stays out of the game's window.
+    // see. A fresh press opens the box; a repeat of the key still held, as
+    // after an Enter that sent a message where Enter is the key, only stays
+    // out of the game's window. (With another key the sending Enter's repeats
+    // reach the window, which reads nothing from them: the game's keys are
+    // Raw Input's.) A press with no scan code, as some tools send, opens the
+    // box too but has no opening to follow: nothing told its messages apart.
     bool TakeKey(unsigned message, unsigned long long key, long long lParam) {
         const auto press = KeyDownOf(message, key, lParam);
         const unsigned offered = key_;
         if (!press.down || !offered || press.key != offered) return false;
-        if (press.fresh) { open_ = true; opener_ = ScanOf(lParam); }
+        if (press.fresh) { open_ = true; opener_ = ScanOf(lParam) ? ScanOf(lParam) : -1; }
         return true;
     }
     // Any window message, whoever holds the window's keys: true for what the

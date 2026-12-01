@@ -97,14 +97,14 @@ int SlotOf(const std::string& id) {
 }
 
 std::string FightChatKeyName(netplay::FightChatPreferences::Key key) {
-    const auto& row = netplay::KeyRowOf(key);
-    return row.nameKey ? loc::T(row.nameKey) : row.keycap;
+    const auto& row = choices::RowOf(netplay::FightChatKeys, key);
+    return row.translated ? loc::T(row.name) : row.name;
 }
 
 std::vector<MenuEntry> FightChatRows(const netplay::FightChatPreferences& chat, bool enabled) {
     const bool on = chat.scope != netplay::FightChatPreferences::Scope::Off;
-    std::vector<MenuEntry> rows{Value(ScopeRow, loc::T("settings.fight_chat"), loc::T(netplay::ScopeRowOf(chat.scope).key), loc::T("settings.fight_chat_detail"), enabled),
-        Value(KeyRow, loc::T("settings.fight_chat_key"), on ? FightChatKeyName(chat.key) : std::string(loc::T("common.off")), loc::T("settings.fight_chat_key_detail"), enabled && on),
+    std::vector<MenuEntry> rows{Value(ScopeRow, loc::T("settings.fight_chat"), loc::T(choices::RowOf(netplay::FightChatScopes, chat.scope).key), loc::T("settings.fight_chat_detail"), enabled),
+        Value(KeyRow, loc::T("settings.fight_chat_key"), FightChatKeyName(chat.KeyInEffect()), loc::T("settings.fight_chat_key_detail"), enabled && on),
         Value(QuickRow, loc::T("settings.quick_lines"), loc::T(chat.QuickLinesOn() ? "common.on" : "common.off"), loc::T("settings.quick_lines_detail"),
             enabled && on)};
     for (int slot = 0; slot < quickchat::Slots; ++slot)
@@ -114,8 +114,8 @@ std::vector<MenuEntry> FightChatRows(const netplay::FightChatPreferences& chat, 
 }
 
 bool AdjustFightChat(const std::string& id, int delta, netplay::FightChatPreferences& chat) {
-    if (id == ScopeRow) chat.scope = netplay::SteppedScope(chat.scope, delta);
-    else if (id == KeyRow) chat.key = netplay::SteppedKey(chat.key, delta);
+    if (id == ScopeRow) chat.scope = choices::Stepped(netplay::FightChatScopes, chat.scope, delta);
+    else if (id == KeyRow) chat.key = choices::Stepped(netplay::FightChatKeys, chat.key, delta);
     else if (id == QuickRow) chat.quickLines = delta > 0;
     else if (const int slot = SlotOf(id); slot >= 0) {
         const int at = static_cast<int>(chat.slots[slot]) - 1;

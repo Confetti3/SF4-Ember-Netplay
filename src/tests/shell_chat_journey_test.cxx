@@ -251,13 +251,18 @@ void FightChatFeedLogic(){
  Check(chat.key==Key::Enter&&ui::FightChatRows(chat,true)[KeyAt].value=="Enter"&&ui::AdjustFightChat("fight-chat-key",1,chat)&&chat.key==Key::T&&
   ui::FightChatRows(chat,true)[KeyAt].value=="T"&&ui::AdjustFightChat("fight-chat-key",-1,chat)&&ui::AdjustFightChat("fight-chat-key",-1,chat)&&chat.key==Key::None&&
   ui::FightChatRows(chat,true)[KeyAt].value==loc::T("common.off"),"The message key did not step round, or a row did not name its key");
- for(const auto& row:netplay::FightChatKeys)Check(netplay::SteppedKey(netplay::SteppedKey(row.key,1),-1)==row.key&&netplay::KeyRowOf(row.key).key==row.key&&
-  (row.key==Key::None)==!row.virtualKey&&!row.keycap!=!row.nameKey&&!ui::FightChatKeyName(row.key).empty(),"A message key did not step to its next and back, or its row is not its own or has no one name");
+ for(const auto& row:netplay::FightChatKeys)Check(choices::Stepped(netplay::FightChatKeys,choices::Stepped(netplay::FightChatKeys,row.value,1),-1)==row.value&&
+  choices::RowOf(netplay::FightChatKeys,row.value).value==row.value&&(row.value==Key::None)==!row.virtualKey&&!ui::FightChatKeyName(row.value).empty(),
+  "A message key did not step to its next and back, or its row is not its own or has no name");
+ // With Chat in matches Off no key is in effect, whatever the row was left at.
+ netplay::FightChatPreferences silent;silent.key=Key::T;silent.scope=Scope::Off;
+ Check(silent.KeyInEffect()==Key::None&&netplay::FightChatPreferences().KeyInEffect()==Key::Enter,"A message key was in effect with Chat in matches off");
  netplay::FightChatPreferences keyless;keyless.key=static_cast<Key>(9);
  Check(!keyless.Valid(),"A message key outside the table was valid");
  // The scope table steps each way round, and a scope or quick line outside its table is not valid.
- for(const auto& row:netplay::FightChatScopes)Check(netplay::SteppedScope(netplay::SteppedScope(row.scope,1),-1)==row.scope&&netplay::ScopeRowOf(row.scope).scope==row.scope,"A fight chat scope did not step to its next and back");
- Check(netplay::SteppedScope(Scope::MyTable,1)==Scope::Everyone&&netplay::SteppedScope(Scope::MyTable,-1)==Scope::Off,"Fight chat scopes did not step in the table's order");
+ for(const auto& row:netplay::FightChatScopes)Check(choices::Stepped(netplay::FightChatScopes,choices::Stepped(netplay::FightChatScopes,row.value,1),-1)==row.value&&
+  choices::RowOf(netplay::FightChatScopes,row.value).value==row.value,"A fight chat scope did not step to its next and back");
+ Check(choices::Stepped(netplay::FightChatScopes,Scope::MyTable,1)==Scope::Everyone&&choices::Stepped(netplay::FightChatScopes,Scope::MyTable,-1)==Scope::Off,"Fight chat scopes did not step in the table's order");
  netplay::FightChatPreferences odd;odd.scope=static_cast<Scope>(9);
  Check(!odd.Valid(),"A scope outside the table was valid");
  odd=netplay::FightChatPreferences();odd.slots[1]=static_cast<QuickLine>(99);
@@ -277,7 +282,7 @@ void FightChatBoxJourney(){
  // A hidden frame as the overlay runs it (sf4e::overlay::DrawFightChat): the box is offered and closed as the shell says.
  const auto hidden=[&](int count=1){for(int i=0;i<count;++i){h.imgui.Use();io.DeltaTime=1.f/60;ImGui::NewFrame();
   h.shell.Background(h.view,h.view.room,submit);seat.open=box.Open();
-  const FightChatTold told=h.shell.DrawFightChat(h.view,seat,submit);box.Follow(told.key,told.close);ImGui::Render();}};
+  const FightChatTold told=h.shell.DrawFightChat(h.view,seat,submit);box.Follow(told.opener,told.close);ImGui::Render();}};
  const auto key=[&](ImGuiKey k){io.AddKeyEvent(k,true);hidden();io.AddKeyEvent(k,false);hidden();};
  constexpr unsigned KeyDown=input::WindowKeyDown;constexpr unsigned long long Enter=0x0D;constexpr long long WasDown=1LL<<30;
  Check(!box.TakeKey(KeyDown,Enter,0)&&!box.Open(),"Enter opened a message box no frame had offered");

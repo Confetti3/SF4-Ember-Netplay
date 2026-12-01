@@ -93,7 +93,7 @@ std::string FightChatKeyName(netplay::FightChatPreferences::Key key);
 // Settings' fight chat rows: Chat in matches, Message key, Quick lines and the
 // line of each of the four quick slots. They sit with the room chat's own
 // settings, which a room leaves open. With Chat in matches Off the rows under
-// it read off and are not offered (FightChatPreferences::QuickLinesOn).
+// it read off and are not offered (FightChatPreferences::KeyInEffect, QuickLinesOn).
 std::vector<MenuEntry> FightChatRows(const netplay::FightChatPreferences& chat, bool enabled);
 // Left or Right on one of those rows; false for any other row.
 bool AdjustFightChat(const std::string& id, int delta, netplay::FightChatPreferences& chat);

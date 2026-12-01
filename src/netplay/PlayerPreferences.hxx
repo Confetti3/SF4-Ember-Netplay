@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 #include "../common/ButtonPrompts.hxx"
+#include "../common/ChoiceTable.hxx"
 #include "../common/Area.hxx"
 #include "../common/ButtonLayoutTypes.hxx"
 #include "../common/Country.hxx"
@@ -143,8 +144,10 @@ struct FightChatPreferences {
     Scope scope = Scope::MyTable;
     // The key that opens the message box over a fight, for a player whose
     // Enter is a game button. None: the feed shows and there is no box.
-    enum class Key { Enter, T, Y, Tab, None };
+    enum class Key { Enter, T, Y, None };
     Key key = Key::Enter;
+    // The key a fight opens the box on: none with Chat in matches Off, which is all of fight chat off.
+    Key KeyInEffect() const { return scope == Scope::Off ? Key::None : key; }
     // Back and a direction on the pad, or F1 to F4, send a quick line in a fight.
     bool quickLines = true;
     // Whether a fight takes the quick lines' buttons and keys: Off is all of
@@ -159,49 +162,33 @@ struct FightChatPreferences {
     bool operator!=(const FightChatPreferences& other) const { return !(*this == other); }
     bool Valid() const;
 };
-// Each scope with the word it is saved as and its catalog key, in the enum's
-// order, which is the order Right steps through them: a scope is its own index.
-struct FightChatScopeRow { FightChatPreferences::Scope scope; const char* word; const char* key; };
-constexpr int FightChatScopeCount = 3;
-constexpr FightChatScopeRow FightChatScopes[FightChatScopeCount] = {
+// Fight chat's two choices as tables (common/ChoiceTable.hxx), each row in its
+// enum's order, which is the order Right steps through them. Preferences only
+// ever hold a value of its table (Valid, and the saved file is read by word).
+// A scope: the word it is saved as and its catalog key.
+struct FightChatScopeRow { FightChatPreferences::Scope value; const char* word; const char* key; };
+constexpr FightChatScopeRow FightChatScopes[] = {
     {FightChatPreferences::Scope::MyTable, "table", "settings.fight_chat_table"},
     {FightChatPreferences::Scope::Everyone, "everyone", "settings.fight_chat_everyone"},
     {FightChatPreferences::Scope::Off, "off", "common.off"},
 };
-static_assert(static_cast<int>(FightChatScopes[0].scope) == 0 && static_cast<int>(FightChatScopes[1].scope) == 1 &&
-    static_cast<int>(FightChatScopes[2].scope) == 2, "the scope table is in Scope's order");
-// The row of a scope: preferences only ever hold one of the table's (Valid, and
-// the saved file is read by word).
-inline const FightChatScopeRow& ScopeRowOf(FightChatPreferences::Scope scope) { return FightChatScopes[static_cast<int>(scope)]; }
-// The row Right (delta above 0) or Left moves to from row `index` of a table of `count`, round it.
-constexpr int SteppedRow(int index, int count, int delta) { return (index + (delta > 0 ? 1 : count - 1)) % count; }
-// The scope Right or Left moves to from `scope`.
-inline FightChatPreferences::Scope SteppedScope(FightChatPreferences::Scope scope, int delta) {
-    return FightChatScopes[SteppedRow(static_cast<int>(scope), FightChatScopeCount, delta)].scope;
-}
-// Each message key with the word it is saved as, its name (the letter on its
-// keycap, the same in every language, or the catalog key of a name that is
-// not: one of the two) and its virtual key (none for None, which opens no
-// box), in the enum's order: a key is its own index.
-struct FightChatKeyRow { FightChatPreferences::Key key; const char* word; const char* keycap; const char* nameKey; unsigned virtualKey; };
-constexpr int FightChatKeyCount = 5;
-constexpr FightChatKeyRow FightChatKeys[FightChatKeyCount] = {
-    {FightChatPreferences::Key::Enter, "enter", nullptr, "key.enter", 0x0D},
-    {FightChatPreferences::Key::T, "t", "T", nullptr, 0x54},
-    {FightChatPreferences::Key::Y, "y", "Y", nullptr, 0x59},
-    {FightChatPreferences::Key::Tab, "tab", "Tab", nullptr, 0x09},
-    {FightChatPreferences::Key::None, "off", nullptr, "common.off", 0},
+static_assert(choices::InOrder(FightChatScopes), "the scope table is in Scope's order");
+// A message key: the word it is saved as, its name (the letter on its keycap,
+// the same in every language, or where `translated` a catalog key) and its
+// virtual key (none for None, which opens no box). Each choice types a letter
+// or sends: a key that moves the focus instead, as Tab does, would take the
+// field's when pressed again in the open box.
+struct FightChatKeyRow { FightChatPreferences::Key value; const char* word; const char* name; bool translated; unsigned virtualKey; };
+constexpr FightChatKeyRow FightChatKeys[] = {
+    {FightChatPreferences::Key::Enter, "enter", "key.enter", true, 0x0D},
+    {FightChatPreferences::Key::T, "t", "T", false, 0x54},
+    {FightChatPreferences::Key::Y, "y", "Y", false, 0x59},
+    {FightChatPreferences::Key::None, "off", "common.off", true, 0},
 };
-static_assert(static_cast<int>(FightChatKeys[0].key) == 0 && static_cast<int>(FightChatKeys[1].key) == 1 && static_cast<int>(FightChatKeys[2].key) == 2 &&
-    static_cast<int>(FightChatKeys[3].key) == 3 && static_cast<int>(FightChatKeys[4].key) == 4, "the key table is in Key's order");
-inline const FightChatKeyRow& KeyRowOf(FightChatPreferences::Key key) { return FightChatKeys[static_cast<int>(key)]; }
-inline FightChatPreferences::Key SteppedKey(FightChatPreferences::Key key, int delta) {
-    return FightChatKeys[SteppedRow(static_cast<int>(key), FightChatKeyCount, delta)].key;
-}
+static_assert(choices::InOrder(FightChatKeys), "the key table is in Key's order");
 inline bool FightChatPreferences::Valid() const {
     for (const QuickLine line : slots) if (!quickchat::FindRow(line)) return false;
-    return static_cast<int>(scope) >= 0 && static_cast<int>(scope) < FightChatScopeCount &&
-        static_cast<int>(key) >= 0 && static_cast<int>(key) < FightChatKeyCount;
+    return choices::Holds(FightChatScopes, scope) && choices::Holds(FightChatKeys, key);
 }
 
 struct PlayerPreferences {

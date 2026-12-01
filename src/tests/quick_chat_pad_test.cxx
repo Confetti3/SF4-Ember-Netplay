@@ -136,6 +136,9 @@ int main() {
         Check(chat.TakeKey(WindowKeyDown, T, Scan, true) && chat.Box().Open(), "T did not open the box again");
         chat.Box().Follow(T, true);
         Check(chat.TakeKey(WindowKeyDown, T, Scan, true) && chat.Box().Open(), "A press after a lost release did not open the box");
+        // A press with no scan code opens the box and has no opening to follow: a character with none is typing.
+        chat.Box().Follow(T, true);
+        Check(chat.TakeKey(WindowKeyDown, T, 1, true) && chat.Box().Open() && !chat.TakeKey(WindowChar, 'g', 1, false), "A key with no scan code took the typing after it");
         // The offer taken back ends the opening with it.
         chat.Box().Offer(0);
         Check(!chat.TakeKey(WindowChar, 't', Scan, false) && !chat.TakeKey(WindowKeyDown, T, Scan, true), "A box no longer offered still took its key");

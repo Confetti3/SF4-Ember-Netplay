@@ -30,7 +30,7 @@ struct FightChatSeat {
 // What fight chat tells the message box's owner each frame: the virtual key that opens the box now
 // (0: none does), and whether the open one closes.
 struct FightChatTold {
-    unsigned key = 0;
+    unsigned opener = 0;
     bool close = false;
 };
 

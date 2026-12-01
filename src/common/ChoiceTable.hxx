@@ -1,0 +1,31 @@
+#pragma once
+// A setting's choices as a table: one row for each value of its enum, in the
+// enum's order, so a value is its own index. A row has `value` and the `word`
+// it is saved as, and whatever else its readers show of it. The saved file,
+// the Settings row and the validity check then all read the one table.
+#include <cstddef>
+#include <string>
+
+namespace sf4e { namespace choices {
+// For a static_assert beside the table: its rows are in the enum's order.
+template <class Row, std::size_t N> constexpr bool InOrder(const Row (&rows)[N]) {
+    for (std::size_t i = 0; i < N; ++i) if (static_cast<std::size_t>(rows[i].value) != i) return false;
+    return true;
+}
+// Whether `value` is one of the table's: the only reader that takes an unchecked value.
+template <class Row, std::size_t N, class Value> constexpr bool Holds(const Row (&)[N], Value value) {
+    return static_cast<long long>(value) >= 0 && static_cast<std::size_t>(value) < N;
+}
+template <class Row, std::size_t N, class Value> constexpr const Row& RowOf(const Row (&rows)[N], Value value) {
+    return rows[static_cast<std::size_t>(value)];
+}
+// The value Right (delta above 0) or Left moves to from `value`, round the table.
+template <class Row, std::size_t N, class Value> constexpr Value Stepped(const Row (&rows)[N], Value value, int delta) {
+    return rows[(static_cast<std::size_t>(value) + (delta > 0 ? 1 : N - 1)) % N].value;
+}
+// The value saved as `word`, or `otherwise` for a word the table does not have.
+template <class Row, std::size_t N, class Value> Value FromWord(const Row (&rows)[N], const std::string& word, Value otherwise) {
+    for (const Row& row : rows) if (word == row.word) return row.value;
+    return otherwise;
+}
+} }

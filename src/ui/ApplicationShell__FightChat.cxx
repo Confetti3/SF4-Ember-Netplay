@@ -38,17 +38,17 @@ FightChatTold ApplicationShell::DrawFightChat(const ShellView& v, const FightCha
     const bool shown = seat.fighting && chat.scope != netplay::FightChatPreferences::Scope::Off;
     fightFeed_.Update(transcript_, shown, now);
     FightChatTold told;
-    // The message key opens the box where the fight shows chat with nothing over it, and the room has a box for this member.
-    const auto& key = netplay::KeyRowOf(chat.key);
-    if (shown && seat.clear && seat.focused && ChatTypable(v)) told.key = key.virtualKey;
+    // The message key in effect opens the box where the fight has nothing over it, and the room has a box for this member.
+    const auto key = chat.KeyInEffect();
+    if (seat.fighting && seat.clear && seat.focused && ChatTypable(v)) told.opener = choices::RowOf(netplay::FightChatKeys, key).virtualKey;
     // The audience is worked out only for a fight that shows chat.
     if (!shown || !seat.clear) return told;
     const FightChatAudience audience = AudienceOf(v.room, chat.scope);
     std::string typing = RoomTypingText(v.room, v.roomElapsedMs, [&](room::MemberId member) { return !muted_.count(member) && audience.Hears(member); });
-    if (!seat.open || !told.key) {
+    if (!seat.open || !told.opener) {
         FightChatFeedView feed = fightFeed_.View(transcript_, muted_, audience, preferences_.chatFilter, now);
         feed.typing = std::move(typing);
-        if (told.key) feed.prompt = loc::Tf("fightchat.prompt", FightChatKeyName(chat.key));
+        if (told.opener) feed.prompt = loc::Tf("fightchat.prompt", FightChatKeyName(key));
         DrawFightChatFeed(feed, seat.strip);
         return told;
     }
