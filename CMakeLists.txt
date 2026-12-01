@@ -92,7 +92,7 @@ add_library(sf4e_room_model STATIC ${SF4E_ROOMHOST_room_model})
 target_compile_features(sf4e_room_model PUBLIC cxx_std_14)
 target_link_libraries(sf4e_room_model PUBLIC nlohmann_json::nlohmann_json sf4e_selection "bcrypt")
 # The game's Steam client through steam_api.dll (profile overlay, remote storage).
-add_library(sf4e_steam STATIC "src/sf4e/sf4e__Steam.cxx")
+add_library(sf4e_steam STATIC "src/sf4e/sf4e__Steam.cxx" "src/common/SteamUser.cxx")
 target_compile_features(sf4e_steam PUBLIC cxx_std_11)
 target_link_libraries(sf4e_steam PUBLIC spdlog::spdlog)
 # Playing a bridge-run tournament match: a pure state machine the runtime ticks.
