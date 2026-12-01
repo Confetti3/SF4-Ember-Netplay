@@ -11,6 +11,7 @@
 
 #include <windows.h>
 #include <pathcch.h>
+#include <shellapi.h>
 #include <shlwapi.h>
 #include <strsafe.h>
 
