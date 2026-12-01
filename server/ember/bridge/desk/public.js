@@ -1,19 +1,12 @@
 // An event's public page, /t/{id}: what anyone following the tournament sees
 // on a phone. It reads GET /v1/public/events/{id} every fifteen seconds and
-// lets a signed-in player sign up while sign-ups are open. Set cards and
-// the bracket come from sets.js.
+// lets a signed-in player sign up while sign-ups are open. Set cards, the
+// bracket and what the page says of a sign-up (toast) come from sets.js.
 "use strict";
 
 const id = location.pathname.split("/").pop();
 const page = { tab: "Live", phase: null, event: null, session: null };
 const $ = (name) => document.getElementById(name);
-
-function toast(text, good) {
-  const box = $("toast");
-  box.textContent = text;
-  box.className = good ? "toast good" : "toast";
-  box.hidden = !text;
-}
 
 async function read() {
   const response = await fetch("/v1/public/events/" + encodeURIComponent(id), { credentials: "same-origin" });

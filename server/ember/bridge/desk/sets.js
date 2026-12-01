@@ -22,6 +22,28 @@ function fill(node, ...children) {
   node.replaceChildren(...children.flat().filter((child) => child != null && child !== false));
 }
 
+let toastTimer;
+
+/** Says what the page just did (`good`) or could not do, over the top bar so
+ * it shows wherever the page is scrolled to. Each has its own live region,
+ * on the page before it is filled, so a screen reader hears good news when it
+ * is free and a failure at once; Dismiss sits outside both. A failure stays
+ * until it is dismissed or the next thing is said. */
+function toast(text, good) {
+  clearTimeout(toastTimer);
+  document.getElementById("toast-good").textContent = good ? text : "";
+  document.getElementById("toast-bad").textContent = good ? "" : text;
+  document.getElementById("toast").className = good ? "toast good" : "toast";
+  if (text && good) toastTimer = setTimeout(expire, 6000);
+}
+
+/** Good news leaves after six seconds in which its page could be seen: one
+ * that says to come back from another tab waits for the reader to. */
+function expire() {
+  if (!document.hidden) return toast("");
+  document.addEventListener("visibilitychange", () => { toastTimer = setTimeout(expire, 6000); }, { once: true });
+}
+
 // The stages a longer set length can start from, widest first.
 const STAGES = [["top_32", "Top 32"], ["top_24", "Top 24"], ["top_16", "Top 16"], ["top_12", "Top 12"], ["top_8", "Top 8"],
   ["quarter_finals", "Quarter-finals"], ["top_6", "Top 6"], ["top_4", "Top 4"], ["semi_finals", "Semi-finals"], ["finals", "Finals"],
@@ -180,6 +202,7 @@ function dmText(set) {
 }
 
 // Node's test runner loads this file too (desk/test); a browser has no module.
+if (typeof module === "undefined") document.getElementById("toast-dismiss").addEventListener("click", () => toast(""));
 if (typeof module !== "undefined") {
-  module.exports = { el, fill, STAGES, stageName, TITLE_MAX, titleError, sortTiers, discordPost, stepErrorText, codeText, STATES, FILTERS, tally, players, dmText, roundName, bracketOf };
+  module.exports = { el, fill, toast, STAGES, stageName, TITLE_MAX, titleError, sortTiers, discordPost, stepErrorText, codeText, STATES, FILTERS, tally, players, dmText, roundName, bracketOf };
 }

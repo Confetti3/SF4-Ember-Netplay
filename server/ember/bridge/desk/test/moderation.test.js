@@ -78,6 +78,8 @@ class FakeNode {
   click() { return Promise.all(this.clicks.map((handler) => handler())); }
   showModal() { this.open = true; }
   close() { this.open = false; }
+  scrollIntoView() { this.revealed = (this.revealed || 0) + 1; }
+  focus() {}
 }
 
 /** The desk's page over `FakeNode`s, with the real `el` and `fill`: `$`
@@ -168,7 +170,7 @@ test("renderFile shows one row per case and offers Lift only for one in force", 
   mod.renderFile(FILE, null);
   const view = $("mod-player");
   assert.ok(view.children.every((child) => child instanceof FakeNode), JSON.stringify(view.children.filter((c) => typeof c === "string")));
-  const rows = view.children.filter((child) => child.attributes.class === "card-row");
+  const rows = view.children.filter((child) => child.attributes.class === "mod-row");
   assert.equal(rows.length, 2);
   assert.deepEqual(rows.map((row) => button(row, "Lift").length), [1, 0]);
   assert.match(text(rows[1]), /lifted by 175928847299117002/);
@@ -233,6 +235,40 @@ test("the file offers Close room for the player's open room, and says what a mut
   assert.equal(button($("mod-player"), "Close room").length, 0);
 });
 
+test("a file a moderator asks for is brought to them; one shown again after a change, or not shown, is not", async () => {
+  let answer = () => Promise.resolve(FILE);
+  const { $ } = page(() => answer());
+  const file = $("mod-player");
+  await mod.openFile("emb1qxyz", null);
+  assert.equal(file.revealed, 1);
+  assert.match(text(file), /Player file/);
+  // A change made from the file shows it again where it is.
+  assert.equal(await mod.lookUp("emb1qxyz", null), true);
+  assert.equal(file.revealed, 1);
+  // No such player is an answer to bring; a failure is a message, and the file shown stays.
+  answer = () => Promise.reject(Object.assign(new Error("none"), { status: 404 }));
+  await mod.openFile("emb1qnone", null);
+  assert.equal(file.revealed, 2);
+  assert.match(text(file), /No player has that Ember ID/);
+  answer = () => Promise.reject(Object.assign(new Error("offline"), { status: 503 }));
+  await mod.openFile("emb1qxyz", null);
+  assert.equal(file.revealed, 2);
+  assert.match(text(file), /No player has that Ember ID/);
+  await mod.openFile("  ", null);
+  assert.equal(file.revealed, 2);
+});
+
+test("good news and a failure each go to their own live region, and one clears the other", () => {
+  const { $ } = page(() => new Promise(() => {}));
+  globalThis.document.getElementById = $;
+  sets.toast("Room closed.", true);
+  assert.deepEqual([$("toast-good").textContent, $("toast-bad").textContent, $("toast").className], ["Room closed.", "", "toast good"]);
+  sets.toast("Too many changes; wait a few minutes.");
+  assert.deepEqual([$("toast-good").textContent, $("toast-bad").textContent, $("toast").className], ["", "Too many changes; wait a few minutes.", "toast"]);
+  sets.toast("");
+  assert.deepEqual([$("toast-good").textContent, $("toast-bad").textContent], ["", ""]);
+});
+
 test("the reason limit is bytes, checked before anything is sent", async () => {
   assert.equal(mod.reasonError("あ".repeat(170), "The reason"), "");
   assert.match(mod.reasonError("あ".repeat(171), "The reason"), /^The reason is too long/);
@@ -283,12 +319,12 @@ test("the log shows who, what, when and why, and Older adds the page before", as
     : { entries: [entry(3), entry(2)], next: 2 }));
   await mod.loadLog();
   const log = $("mod-log");
-  let rows = log.children.filter((child) => child.attributes.class === "card-row");
+  let rows = log.children.filter((child) => child.attributes.class === "mod-row");
   assert.equal(rows.length, 2);
   assert.match(text(rows[0]), /^175928847299117001 lifted ban #3 on emb1qxyzReason 3/);
   await button(log, "Older")[0].click();
   assert.equal(calls.at(-1)[1], "/v1/moderation/log?before=2");
-  rows = log.children.filter((child) => child.attributes.class === "card-row");
-  assert.deepEqual(rows.map((row) => text(row.children[1])), ["Reason 3", "Reason 2", "Reason 1"]);
+  rows = log.children.filter((child) => child.attributes.class === "mod-row");
+  assert.deepEqual(rows.map((row) => text(row.children[0].children[1])), ["Reason 3", "Reason 2", "Reason 1"]);
   assert.equal(button(log, "Older").length, 0);
 });

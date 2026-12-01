@@ -1,8 +1,9 @@
 // The web desk (docs/design/TOURNAMENT_DESK.md, 4a): an organizer signed in
 // with a linked site account sets up a tournament, step by step, through the
 // bridge's /web and /v1/organizer routes. Every change carries the session's
-// CSRF token. Nothing from the bridge is ever written as HTML. Set cards and
-// the bracket come from sets.js, loaded before this file.
+// CSRF token. Nothing from the bridge is ever written as HTML. Set cards, the
+// bracket and what the desk says of a change (toast) come from sets.js,
+// loaded before this file.
 "use strict";
 
 const STEPS = ["Details", "Service and rules", "Discord and sign-ups", "Ready", "Live"];
@@ -38,13 +39,6 @@ async function api(method, path, body, headers) {
   return data;
 }
 
-function toast(text, good) {
-  const box = $("toast");
-  box.textContent = text;
-  box.className = good ? "toast good" : "toast";
-  box.hidden = !text;
-}
-
 /** An error where the organizer is looking: at the top of the open step. */
 function stepError(text) {
   const box = $("step-error");
@@ -53,9 +47,26 @@ function stepError(text) {
   if (text) box.scrollIntoView({ block: "nearest" });
 }
 
+// Each page, and the section of the top bar it belongs to.
+const SECTION = { "signed-out": "tournaments", home: "tournaments", wizard: "tournaments", "mod-signed-out": "moderation", moderation: "moderation" };
+
 function show(page) {
-  for (const id of ["signed-out", "mod-signed-out", "home", "wizard", "moderation"]) $(id).hidden = id !== page;
+  for (const id of Object.keys(SECTION)) $(id).hidden = id !== page;
   $("sign-out").hidden = page === "signed-out" || (page === "mod-signed-out" && !desk.session);
+  // The top bar leads to both sections from every page but the desk's own
+  // sign-in, which is where Tournaments would lead, and Moderation shows only
+  // to a moderator: every change of session is followed by a page shown.
+  $("sections").hidden = page === "signed-out";
+  offerModeration();
+  // The section's name under the brand and in the tab; a tournament's steps
+  // add its title to the first (go).
+  const name = SECTION[page] === "moderation" ? "Moderation" : "Tournament desk";
+  $("brand-sub").textContent = name;
+  document.title = name + " · Ember";
+  for (const section of ["tournaments", "moderation"]) {
+    if (SECTION[page] === section) $(section + "-open").setAttribute("aria-current", "page");
+    else $(section + "-open").removeAttribute("aria-current");
+  }
 }
 
 function siteName(id) {
@@ -147,7 +158,6 @@ async function signedOut() {
 
 async function home() {
   show("home");
-  $("brand-sub").textContent = "Tournament desk";
   accounts().catch((error) => toast(error.message));
   // An organizer not invited yet, on a bridge that takes organizers by
   // invitation, is told how to get in; a bridge without the route takes all.
@@ -219,6 +229,8 @@ function summary() {
 
 async function accounts() {
   desk.accounts = (await api("GET", "/web/accounts")).sites;
+  // A bridge with no bracket site gives the tournaments the whole width.
+  $("accounts").hidden = desk.accounts.length === 0;
   fill($("accounts"),
     ...desk.accounts.map((site) => {
       let state;
@@ -714,10 +726,17 @@ $("next").addEventListener("click", async () => {
 
 $("back").addEventListener("click", () => (desk.step === 1 ? home().catch((error) => toast(error.message)) : go(desk.step - 1)));
 $("new-tournament").addEventListener("click", () => open(null));
+// On the desk the tournaments are a page of this document; from the
+// moderators' page the link loads the desk.
+$("tournaments-open").addEventListener("click", (e) => {
+  // A click that asks for a new tab or window is the browser's to answer.
+  if (onModerationPage || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  home().catch((error) => toast(error.message));
+});
 $("sign-out").addEventListener("click", async () => {
   await api("POST", "/web/sign-out").catch(() => {});
   desk.session = null;
-  $("moderation-open").hidden = true;
   if (onModerationPage) return startModeration();
   signedOut();
 });
@@ -740,7 +759,6 @@ async function start() {
     return location.replace(back);
   }
   desk.accounts = (await api("GET", "/web/accounts").catch(() => ({ sites: [] }))).sites;
-  offerModeration();
   home().catch((error) => toast(error.message));
 }
 

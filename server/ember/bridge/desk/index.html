@@ -19,13 +19,20 @@
       <span class="brand-name">EMBER</span>
       <span class="brand-sub" id="brand-sub">Tournament desk</span>
     </div>
-    <button type="button" class="wd-btn quiet" id="moderation-open" hidden>Moderation</button>
+    <nav class="wd-nav" id="sections" aria-label="Sections" hidden>
+      <a class="wd-btn quiet" id="tournaments-open" href="/desk">Tournaments</a>
+      <button type="button" class="wd-btn quiet" id="moderation-open" hidden>Moderation</button>
+    </nav>
     <button type="button" class="wd-btn quiet" id="sign-out" hidden>Sign out</button>
   </header>
 
-  <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+  <div class="toast" id="toast">
+    <p role="status" id="toast-good"></p>
+    <p role="alert" id="toast-bad"></p>
+    <button type="button" class="wd-btn quiet" id="toast-dismiss">Dismiss</button>
+  </div>
 
-  <section class="page" id="signed-out" hidden>
+  <main class="page" id="signed-out" hidden>
     <h1 class="wd-h">Tournament desk</h1>
     <div class="wd-card device" aria-labelledby="device-title">
       <h2 class="name" id="device-title">Sign in from Ember</h2>
@@ -51,9 +58,9 @@
       <p class="note">Sign in with an account you linked in Ember. This is limited: it can call players and decide games, but creating or readying a tournament needs the desk opened from Ember.</p>
       <div class="wd-grid" id="sign-in-sites"></div>
     </details>
-  </section>
+  </main>
 
-  <section class="page" id="home" hidden>
+  <main class="page" id="home" hidden>
     <div class="head-row">
       <h1 class="wd-h">Your tournaments</h1>
       <button type="button" class="wd-btn primary" id="new-tournament">New tournament</button>
@@ -70,22 +77,19 @@
         <div class="wd-grid" id="events"></div>
       </div>
     </div>
-  </section>
+  </main>
 
-  <section class="page" id="mod-signed-out" hidden>
+  <main class="page" id="mod-signed-out" hidden>
     <h1 class="wd-h">Moderation</h1>
     <div class="wd-card">
       <p class="note">For Ember's moderators. Sign in with the Discord account linked to your Ember ID; Ember checks your moderator role with Discord.</p>
       <a class="wd-btn primary" href="/web/sign-in/discord">Sign in with Discord</a>
       <p class="note" id="mod-not-moderator" hidden>This account is not one of Ember's moderators. Sign out and sign in with your moderator account.</p>
     </div>
-  </section>
+  </main>
 
-  <section class="page" id="moderation" hidden>
-    <div class="head-row">
-      <h1 class="wd-h">Moderation</h1>
-      <button type="button" class="wd-btn" id="moderation-back">Your tournaments</button>
-    </div>
+  <main class="page" id="moderation" hidden>
+    <h1 class="wd-h">Moderation</h1>
     <p class="note" id="moderation-ember-only" hidden>Cases here hold the Ember ID alone: public rooms on this bridge ask for no account, so a ban is easy to step around with a new Ember ID.</p>
     <p class="note" id="moderation-site-only" hidden>You can look, but changes need Discord sign-in on this bridge's /mod page or the desk opened from Ember.</p>
     <div class="wd-card">
@@ -94,7 +98,7 @@
         <button type="button" class="wd-btn" id="mod-refresh">Refresh</button>
       </div>
       <div id="mod-rooms"></div>
-      <div id="mod-room-players"></div>
+      <div class="mod-answer" id="mod-room-players" tabindex="-1"></div>
     </div>
     <div class="wd-card">
       <h2 class="wd-h">Reports</h2>
@@ -103,25 +107,25 @@
     </div>
     <div class="wd-card">
       <h2 class="wd-h">Player</h2>
-      <form class="wd-row" id="mod-find-form">
-        <label class="wd-field">Name, Steam ID, Discord ID or Ember ID<input class="wd-input" id="mod-find" autocomplete="off" spellcheck="false" maxlength="64"></label>
-        <button type="submit" class="wd-btn">Find</button>
+      <form class="wd-row find" id="mod-find-form">
+        <label class="wd-field">Find a player by name, Steam ID, Discord ID or Ember ID<input class="wd-input" id="mod-find" autocomplete="off" spellcheck="false" maxlength="64"></label>
+        <button type="submit" class="wd-btn primary">Find</button>
       </form>
       <div id="mod-found"></div>
-      <form class="wd-row" id="mod-player-form">
-        <label class="wd-field">Ember ID<input class="wd-input" id="mod-player-id" autocomplete="off" spellcheck="false"></label>
-        <button type="submit" class="wd-btn primary">Look up</button>
+      <form class="wd-row find" id="mod-player-form">
+        <label class="wd-field">Or open a file by its whole Ember ID<input class="wd-input" id="mod-player-id" autocomplete="off" spellcheck="false"></label>
+        <button type="submit" class="wd-btn">Look up</button>
       </form>
-      <div id="mod-player"></div>
+      <div class="mod-answer" id="mod-player" tabindex="-1"></div>
     </div>
     <div class="wd-card">
       <h2 class="wd-h">Log</h2>
       <p class="note">Who did what, to whom, when and why. A lifted case is not put back and a closed room does not reopen: open a new case instead.</p>
       <div id="mod-log"></div>
     </div>
-  </section>
+  </main>
 
-  <div class="wd-body" id="wizard" hidden>
+  <main class="wd-body" id="wizard" hidden>
     <nav class="wd-side" aria-label="Steps">
       <p class="wd-side-title">Set up</p>
       <p class="wd-now" id="step-now"></p>
@@ -132,7 +136,7 @@
       </section>
     </nav>
 
-    <main class="wd-main">
+    <div class="wd-main">
       <p class="code-error" id="step-error" role="alert" hidden></p>
 
       <section data-step="1" hidden>
@@ -157,7 +161,7 @@
 
       <section data-step="2" hidden>
         <h1 class="wd-h">Service and rules</h1>
-        <p class="note" id="no-service" hidden>Allow organizer access on start.gg or Challonge first: Your tournaments, at the top.</p>
+        <p class="note" id="no-service" hidden>Allow organizer access on start.gg or Challonge first, on the Your tournaments page (Tournaments, in the top bar).</p>
         <div class="wd-grid">
           <div class="stack">
             <fieldset class="wd-card" id="services"><legend>Bracket service</legend></fieldset>
@@ -203,10 +207,10 @@
         <button type="button" class="wd-btn" id="back">Back</button>
         <button type="button" class="wd-btn primary" id="next">Continue</button>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
 </div>
 <dialog class="decide" id="decide" aria-label="Games of the set"></dialog>
-<dialog class="decide" id="mod-dialog" aria-label="Moderation"></dialog>
+<dialog class="decide" id="mod-dialog" aria-labelledby="mod-dialog-title"></dialog>
 </body>
 </html>

@@ -44,7 +44,7 @@ a:hover { color: var(--ember-light); }
 :focus-visible { outline: 2px solid var(--ivory); outline-offset: 2px; }
 
 .wd { container-type: inline-size; min-height: 100vh; display: flex; flex-direction: column; }
-.wd-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--ink); z-index: 2; }
+.wd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--ink); z-index: 2; }
 .brand { display: flex; flex-direction: column; line-height: 1.1; flex: 1; min-width: 0; }
 .brand-name { font-size: 20px; font-weight: 600; letter-spacing: .04em; }
 .brand-sub { margin-top: 3px; color: var(--ember); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -53,8 +53,18 @@ a:hover { color: var(--ember-light); }
 .head-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .head-row .wd-h { flex: 1 1 220px; }
 .note { margin: 0; color: var(--muted); font-size: 15px; }
-.toast { margin: 12px 16px 0; padding: 12px 14px; border-radius: 4px; background: #3a2120; color: var(--error); }
-.toast.good { background: #22291f; color: var(--success); }
+/* What the desk just did or could not do: it stays in sight over the top bar
+   wherever the page is scrolled to, until it is dismissed or, for good news,
+   a few seconds have passed. */
+.toast { position: sticky; top: 8px; z-index: 3; margin: 12px 16px 0; padding: 8px 8px 8px 14px; border-radius: 4px; border: 1px solid #7a3a33; background: #3a2120; color: var(--error); display: flex; align-items: center; }
+.toast > p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast > p:empty { flex: 0 0 0; }
+.toast > button { margin-left: 12px; }
+.toast.good { border-color: #3c5a3a; background: #22291f; color: var(--success); }
+/* With nothing to say it takes no room and shows nothing, but its two live
+   regions stay on the page, so the next thing said in one is announced. */
+.toast:not(:has(> p:not(:empty))) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+.toast:not(:has(> p:not(:empty))) > button { display: none; }
 .code-form { gap: 12px; }
 .code-show { margin: 0; font-size: 34px; font-weight: 600; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .pick-show { margin: 0; font-size: 64px; font-weight: 600; line-height: 1; color: var(--ember); font-variant-numeric: tabular-nums; }
@@ -65,7 +75,7 @@ a:hover { color: var(--ember-light); }
 .code-input { font-size: 22px; letter-spacing: 0.2em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .code-error { margin: 0; padding: 10px 12px; border-radius: 4px; background: #3a2120; color: var(--error); font-size: 15px; }
 
-.wd-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); }
+.wd-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
 .wd-side { padding: 10px 16px 12px; border-bottom: 1px solid var(--line); }
 .wd-side-title { display: none; margin: 0 0 8px; font-size: 13px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
 .wd-now { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
@@ -81,6 +91,8 @@ a:hover { color: var(--ember-light); }
 .wd-main { padding: 16px 16px 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .wd-main > section { display: flex; flex-direction: column; gap: 16px; }
 .wd-h { margin: 0; font-size: clamp(20px, 4cqi, 30px); font-weight: 600; padding-bottom: 10px; background: linear-gradient(var(--ember), var(--ember)) 0 100% / 56px 3px no-repeat, linear-gradient(var(--border), var(--border)) 0 100% / 100% 1px no-repeat; }
+h2.wd-h { font-size: clamp(18px, 3cqi, 22px); }
+h3.wd-h, h4.wd-h { font-size: 17px; }
 .wd-grid { display: grid; gap: 12px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .wd-card > h2 { margin: 0; }
 .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -93,16 +105,26 @@ button.wd-card:hover { border-color: var(--ember); }
 .card-row { display: flex; align-items: center; gap: 12px; }
 .card-row > :first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .name { font-weight: 600; overflow-wrap: anywhere; }
-.mod-room { padding: 12px 0; border-top: 1px solid var(--line); }
-.mod-room:first-child { border-top: 0; }
+/* A row of a moderation list: what it is about, then its buttons, which go
+   under the words where the two do not fit side by side. */
+.mod-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.mod-row:first-child { border-top: 0; }
+.mod-row > :first-child { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.mod-row-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .mod-id { overflow-wrap: anywhere; }
-.mod-room-actions { display: flex; gap: 12px; flex: none; }
+.standing { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+/* Where a list's button puts its answer, clear of the top bar when scrolled to. */
+.mod-answer { scroll-margin-top: 140px; display: flex; flex-direction: column; gap: 10px; }
+.mod-answer:empty { display: none; }
+.mod-answer:focus { outline: 0; }
 .small { font-size: 14px; color: var(--muted); }
 .ok { color: var(--success); }
 .wait { color: var(--pending); }
 .bad { color: var(--error); }
 .wd-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .wd-row > * { flex: 1 1 160px; }
+/* The four kinds of case: two to a row on a phone, one row from there. */
+.wd-row.kinds > * { flex: 1 1 120px; }
 .wd-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
 .wd-input { min-height: 48px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--button-border); background: var(--frame); color: var(--ivory); width: 100%; }
 .check { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
@@ -110,8 +132,8 @@ button.wd-card:hover { border-color: var(--ember); }
 .choice { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px; background: var(--frame); border: 2px solid var(--border); border-radius: 4px; cursor: pointer; }
 .choice:has(input:checked) { background: var(--header); border-color: var(--ember); }
 .choice input { width: 20px; height: 20px; accent-color: var(--ember); flex: none; }
-.tier { align-items: end; }
-.tier .wd-btn { flex: 0 0 auto; }
+.tier, .find { align-items: end; }
+.tier .wd-btn, .find .wd-btn { flex: 0 0 auto; }
 .rule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
 .rule .wd-btn { grid-column: 1 / -1; }
 .post { width: 100%; padding: 14px; border-radius: 4px; border: 1px solid var(--border); background: var(--frame); color: #e6dccb; line-height: 1.6; resize: vertical; }
@@ -123,6 +145,14 @@ button.wd-card:hover { border-color: var(--ember); }
 .wd-btn.dashed { background: transparent; border-style: dashed; }
 .wd-btn.danger { border-color: #7a3a33; color: var(--error); align-self: flex-start; }
 .wd-btn.quiet { min-height: 44px; flex: none; }
+/* The top bar's sections: a row of their own on a phone, beside the brand from 640px. */
+.wd-nav { display: flex; flex-wrap: wrap; gap: 8px; order: 1; flex: 1 1 100%; }
+.wd-nav .wd-btn { flex: 1; }
+.wd-nav [aria-current] { border-color: var(--ember); color: var(--ember); }
+@container (min-width: 640px) {
+  .wd-nav { order: 0; flex: none; }
+  .wd-nav .wd-btn { flex: none; }
+}
 .wd-btn:disabled { opacity: .5; cursor: default; }
 .wd-bar { position: sticky; bottom: 0; margin: auto -16px 0; display: flex; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--frame); z-index: 2; }
 .wd-bar .wd-btn { min-height: 52px; flex: 1; }
@@ -179,7 +209,7 @@ button.wd-card:hover { border-color: var(--ember); }
   .wd-top { padding: 16px 32px; }
   .page { padding: 24px 32px; }
   .toast { margin: 16px 32px 0; }
-  .wd-body { grid-template-columns: 260px minmax(0, 1fr); }
+  .wd-body { grid-template-columns: 260px minmax(0, 1fr); grid-template-rows: auto; }
   .wd-side { padding: 24px 16px 24px 32px; border-bottom: 0; border-right: 1px solid var(--line); position: sticky; top: 73px; align-self: start; }
   .wd-side-title { display: block; }
   .wd-now { display: none; }
@@ -193,6 +223,7 @@ button.wd-card:hover { border-color: var(--ember); }
 @container (min-width: 900px) {
   .rounds { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
   .home-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+  .home-body:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
 }
 @container (min-width: 1200px) {
   .wd-body { grid-template-columns: 300px minmax(0, 1fr); }

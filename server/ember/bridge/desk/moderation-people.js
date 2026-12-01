@@ -1,6 +1,6 @@
 // The moderator panel's people: who a room admitted, players found by name,
-// and the reports players filed. Loaded after moderation.js, whose lookUp,
-// askReason, ago, errorText and steamLine it uses. See docs/design/MODERATION.md.
+// and the reports players filed. Loaded after moderation.js, whose openFile,
+// askReason, ago, errorText, steamLine and reveal it uses. See docs/design/MODERATION.md.
 "use strict";
 
 /** What a list calls a player: their card name, else their Discord name, else their Ember ID. */
@@ -40,14 +40,14 @@ function searchable(query) {
 
 /** One player in a list, with what the list adds and its buttons. */
 function personRow(person, extra, roomId, buttons) {
-  return el("div", { class: "card-row mod-room" },
+  return el("div", { class: "mod-row" },
     el("div", {},
       el("div", { class: "name" }, personName(person), person.in_force ? [" ", el("span", { class: "status bad" }, "case in force")] : null),
       personLines(person).map((line) => el("div", { class: "small mod-id" }, line)),
       person.steam ? el("div", { class: "small mod-id" }, steamLine(person.steam)) : null,
       extra ? el("div", { class: "small" }, extra) : null),
-    el("div", { class: "mod-room-actions" },
-      el("button", { type: "button", class: "wd-btn", onclick: () => lookUp(person.ember_id, roomId) }, "Look up"),
+    el("div", { class: "mod-row-actions" },
+      el("button", { type: "button", class: "wd-btn", onclick: () => openFile(person.ember_id, roomId) }, "Look up"),
       buttons || null));
 }
 
@@ -90,7 +90,7 @@ async function showRoomPlayers(roomId, roomName) {
       ? players.map((admitted) => personRow(admitted.player, "admitted " + ago(admitted.admitted_at, now), roomId))
       : [el("p", { class: "note" }, "The bridge no longer holds who was admitted to it.")]),
   ]);
-  box.scrollIntoView({ block: "nearest" });
+  reveal(box);
 }
 
 async function findPlayers(query) {
