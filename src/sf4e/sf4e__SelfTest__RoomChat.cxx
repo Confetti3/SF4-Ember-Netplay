@@ -108,13 +108,8 @@ struct Chat : Steps<Stage> {
 	int openReads = 0;
 } s_chat;
 
-// Whether the runner presses the keys (SF4E_SELFTEST_KEYS=real), read once.
-bool RealKeys() {
-	static const bool real = Environment(L"SF4E_SELFTEST_KEYS") == L"real";
-	return real;
-}
 // A wait in seconds: a key the runner presses takes it a second or two to read, press and release.
-int Wait(int seconds) { return RealKeys() ? seconds * 3 : seconds; }
+int Wait(int seconds) { return RoomChatRealKeys() ? seconds * 3 : seconds; }
 
 const char* KeyName(WPARAM key) { return key == VK_RETURN ? "Enter" : key == VK_ESCAPE ? "Esc" : key == 'T' ? "T" : "?"; }
 std::string Hex(unsigned bits) { char text[16]; std::snprintf(text, sizeof(text), "0x%X", bits); return text; }
@@ -123,14 +118,14 @@ void Post(UINT message, WPARAM w, LPARAM l) { PostMessageW(BackgroundPlay::GameW
 // One press of `key`. Posted, it is what the window gets from a keyboard: the
 // key down, the character it types if it types one, and the key up, each with its scan code.
 void Press(WPARAM key) {
-	if (RealKeys()) { spdlog::info("SelfTest: KEYS tap {}", KeyName(key)); return; }
+	if (RoomChatRealKeys()) { spdlog::info("SelfTest: KEYS tap {}", KeyName(key)); return; }
 	const LPARAM scan = static_cast<LPARAM>(MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_VSC)) << 16;
 	Post(WM_KEYDOWN, key, scan | 1);
 	if (const UINT typed = MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_CHAR)) Post(WM_CHAR, typed >= 'A' && typed <= 'Z' ? typed + ('a' - 'A') : typed, scan | 1);
 	Post(WM_KEYUP, key, scan | 0xC0000001);
 }
 void Type(const char* text) {
-	if (RealKeys()) { spdlog::info("SelfTest: KEYS type {}", text); return; }
+	if (RoomChatRealKeys()) { spdlog::info("SelfTest: KEYS type {}", text); return; }
 	for (; *text; ++text) Post(WM_CHAR, static_cast<unsigned char>(*text), 1);
 }
 
@@ -160,16 +155,21 @@ void SayInputHeld() {
 void Passed(const Part& part, const Pass& pass) {
 	Say(true, pass.step, pass.sends ? pass.sends : "");
 	const bool first = s_chat.pass == 0;
-	if (first && RealKeys() && pass.types) SayInputHeld();
+	if (first && RoomChatRealKeys() && pass.types) SayInputHeld();
 	if (++s_chat.pass == part.count) s_chat.Enter(Stage::Done);
 	else s_chat.Enter(first && part.reads == Reads::AfterFirstPass ? Stage::Await : Stage::Open);
 }
 
 }
 
+bool RoomChatRealKeys() {
+	static const bool real = Environment(L"SF4E_SELFTEST_KEYS") == L"real";
+	return real;
+}
+
 void NoteRoomChatInput(unsigned mapped, unsigned raw) {
 	Chat& run = s_chat;
-	if (!RealKeys() || run.stage == Stage::Settle || run.stage == Stage::Done) return;
+	if (!RoomChatRealKeys() || run.stage == Stage::Settle || run.stage == Stage::Done) return;
 	// The game thread reads the pads a frame or two after the window's thread opened the box.
 	constexpr int kSettled = 4;
 	run.openReads = BoxOpen() ? run.openReads + 1 : 0;
@@ -192,7 +192,7 @@ bool TickRoomChat(Test test) {
 		if (!run.Late(3)) break;
 		if (!BackgroundPlay::GameWindow()) { FailChat(opened, "the game has no window to press keys in"); break; }
 		// Real keys go to the window that has the focus, which is the runner's to see to.
-		if (!RealKeys()) Post(WM_ACTIVATEAPP, TRUE, 0);
+		if (!RoomChatRealKeys()) Post(WM_ACTIVATEAPP, TRUE, 0);
 		run.Enter(part.reads == Reads::BeforeWriting ? Stage::Await : Stage::Control);
 		break;
 	case Stage::Await:
@@ -200,7 +200,7 @@ bool TickRoomChat(Test test) {
 		else if (run.Late(60)) FailChat(part.received, "the other side's line never reached this room's chat");
 		break;
 	case Stage::Control:
-		if (!RealKeys() || !part.offered || !pass.types) { run.Enter(Stage::Open); break; }
+		if (!RoomChatRealKeys() || !part.offered || !pass.types) { run.Enter(Stage::Open); break; }
 		if (run.waited == 1) Type(pass.types);
 		if (BoxOpen()) FailChat(opened, "a letter opened the box");
 		else if (run.Late(Wait(2))) run.Enter(Stage::Open);
@@ -215,13 +215,13 @@ bool TickRoomChat(Test test) {
 		// The key again only while the box is still closed, and never from a runner, whose late
 		// second press would land in the open box: there Enter would send and T would be typed.
 		if (BoxOpen()) { if (run.pass == 0) Say(true, opened); run.Enter(Stage::Write); }
-		else if (RealKeys() ? run.waited == 1 : run.Every(2)) Press(part.opens);
+		else if (RoomChatRealKeys() ? run.waited == 1 : run.Every(2)) Press(part.opens);
 		else if (run.Late(Wait(10))) FailChat(opened, "it never opened");
 		break;
 	case Stage::Write:
 		// The field takes the keyboard a few frames after the box opens.
 		if (pass.types && run.waited == kSecond / 2) Type(pass.types);
-		if (run.Late(Wait(1) + (RealKeys() ? 4 : 0))) run.Enter(run.pass == 0 ? Stage::Shown : Stage::Close);
+		if (run.Late(Wait(1) + (RoomChatRealKeys() ? 4 : 0))) run.Enter(run.pass == 0 ? Stage::Shown : Stage::Close);
 		break;
 	case Stage::Shown:
 		if (run.waited == 1) Say(BoxOpen(), "chat box open", pass.types);

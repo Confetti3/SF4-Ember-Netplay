@@ -101,6 +101,12 @@ void TickRoom() {
 	switch (run.stage) {
 	case Stage::Setup: {
 		if (!online::SetupReady(run, *now)) break;
+		// Real keys are a keyboard player's: this side's fighter is on the keyboard, whatever controller this PC had saved.
+		if (Chat() && RoomChatRealKeys() && now->inputDevice.type != input::PadKeyboard) {
+			if (run.Every(3)) online::UseKeyboard(*now);
+			if (run.Late(15)) run.Fail("keyboard", "the fighter could not be put on the keyboard");
+			break;
+		}
 		auto preferences = Preferences(*now);
 		if (Host()) { commands::HostRoom host; host.generation = Generation(); host.preferences = std::move(preferences); NetplayFacade::SubmitRuntimeCommand(std::move(host)); }
 		else NetplayFacade::SubmitRuntimeCommand(commands::SavePreferences{Generation(), std::move(preferences)});
