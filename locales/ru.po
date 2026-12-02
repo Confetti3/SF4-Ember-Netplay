@@ -10253,31 +10253,31 @@ msgid "training.combo_check.record"
 msgstr "Ваше комбо"
 
 msgid "training.combo_check.record.detail"
-msgstr "Выберите, затем выполните комбо за игрока 1. Запись заканчивается через секунду после последнего нажатия и считает попавшие удары."
+msgstr "Выберите, выполните комбо за игрока 1 и отпустите всё на две секунды, чтобы его сохранить. Без сохранённой позиции Ember сначала сохранит, где вы стоите."
 
 msgid "training.combo_check.recording"
 msgstr "Запись"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Проверка комбо: выполните комбо за игрока 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Затем отпустите всё на {0} с, чтобы сохранить"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Запись: ударов {0}"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Держите нейтраль для сохранения: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Комбо сохранено: ударов {0}"
 
 msgid "training.combo_check.none"
 msgstr "Пока нет"
 
 msgid "training.combo_check.hits"
 msgstr "Ударов: {0}"
-
-msgid "training.combo_check.start_from"
-msgstr "Начало"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Где стоят оба бойца в начале попытки. Расстояние между ними остаётся как в записи."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Где вы стояли"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Центр"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Угол"
 
 msgid "training.combo_check.fighters"
 msgstr "Бойцы-манекены"
@@ -10325,7 +10325,7 @@ msgid "training.combo_check.start"
 msgstr "Начать проверку"
 
 msgid "training.combo_check.start.detail"
-msgstr "По очереди загружает каждого бойца как манекена и проигрывает на нём ваше комбо. Настройки манекена вернутся после проверки."
+msgstr "По очереди загружает каждого бойца как манекена и проигрывает на нём ваше комбо с сохранённой позиции. Чтобы проверить в углу, сохраните позицию там. Настройки манекена вернутся после проверки."
 
 msgid "training.combo_check.stop"
 msgstr "Остановить"

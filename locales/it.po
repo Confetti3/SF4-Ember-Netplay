@@ -10253,31 +10253,31 @@ msgid "training.combo_check.record"
 msgstr "La tua combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Seleziona, poi esegui la tua combo come giocatore 1. La registrazione termina un secondo dopo l'ultima pressione e conta i colpi andati a segno."
+msgstr "Seleziona, esegui la tua combo come giocatore 1 e lascia tutto per due secondi per tenerla. Senza una posizione salvata, Ember salva prima dove ti trovi."
 
 msgid "training.combo_check.recording"
 msgstr "Registrazione"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Prova combo: esegui la tua combo come giocatore 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Poi lascia tutto per {0} secondi per tenerla"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Registrazione: {0} colpi"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Resta neutro per tenerla: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo tenuta: {0} colpi"
 
 msgid "training.combo_check.none"
 msgstr "Nessuna"
 
 msgid "training.combo_check.hits"
 msgstr "{0} colpi"
-
-msgid "training.combo_check.start_from"
-msgstr "Partenza"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Dove stanno i due lottatori all'inizio di ogni prova. La distanza resta quella registrata."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Dove eri"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Centro"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Angolo"
 
 msgid "training.combo_check.fighters"
 msgstr "Lottatori manichino"
@@ -10325,7 +10325,7 @@ msgid "training.combo_check.start"
 msgstr "Avvia verifica"
 
 msgid "training.combo_check.start.detail"
-msgstr "Carica a turno ogni lottatore come manichino ed esegue la tua combo. Le impostazioni del manichino tornano alla fine."
+msgstr "Carica a turno ogni lottatore come manichino ed esegue la tua combo dalla posizione salvata. Per provarla all'angolo, salva lì la posizione. Le impostazioni del manichino tornano alla fine."
 
 msgid "training.combo_check.stop"
 msgstr "Ferma verifica"

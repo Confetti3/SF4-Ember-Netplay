@@ -239,6 +239,12 @@ one (a walk, two crouching jabs into a fireball). Combo check then plays it
 against Ryu, E. Honda and Dhalsim as the dummy, standing and crouching, each
 loaded in turn through Training's own character select, at Fast. Ryu, the
 fighter it was recorded on, has to take every hit; the others are reported.
+Before the check the test moves both fighters left of the middle and saves
+that position; every run, after each load too, has to start with the dummy
+where it was saved, and the last dummy's battle still has it saved. A check
+from a position saved in the corner then has to start with the dummy on the
+wall, and a saved combo played as the phone remote plays it
+(`ComboPlayCommands`) where the combo was saved.
 
 ## The export run
 

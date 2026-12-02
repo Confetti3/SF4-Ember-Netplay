@@ -201,6 +201,20 @@ namespace Dimps {
 						char* (*GetBoneLabelByID)(int idx);
 						// The locator a body part's strike box ends at, -1 past the last.
 						int (*GetLocatorPairEnd)(unsigned int part);
+						// What a round start rebuilds after it sets a fighter's position
+						// (Unit::cmdResetRound 0x563b80); each takes the actor, the two
+						// locator ones a mask too (-1: all).
+						void (*CopyBoneMatricesToLocators)(Actor* a, int mask);
+						void (*UpdateLocatorWorldPositions)(Actor* a, int mask);
+						void (*BuildWorldMatrix)(Actor* a);
+						void (*RebuildBodyBoxes)(Actor* a);
+						void (*LatchPreviousFrame)(Actor* a);
+						void (*LatchPrevHurtboxes)(Actor* a);
+						void (*LatchPrevPushboxes)(Actor* a);
+						// The box edges against the camera (+0x90) the screen clamp reads.
+						void (*UpdateScreenRelativeEdges)(Actor* a);
+						// Physics::resetMotion, on actor +0xE0: velocity and acceleration to 0.
+						void (__thiscall* ResetMotion)(void* physics);
 					} __staticMethods;
 
 					// A fighter's body boxes: where a strike lands, one a part of the
@@ -219,6 +233,10 @@ namespace Dimps {
 					static unsigned char* GetAttackBoxes(const void* object, unsigned list, unsigned& count);
 					// The juggle count the actor is under (actor +0x6C7C), -1 when not juggled.
 					static int GetJuggleCount(const Actor* a);
+					// Moves a fighter to x on the ground as a round start places it:
+					// no motion left, and the locators, boxes and previous frame it
+					// pushes and clamps by rebuilt, or the next frame puts it back.
+					static void PlaceAt(Actor* a, float x);
 					enum { BOXES_GUARD = 0, BOXES_HIT = 1, BOXES_THROW = 2 };
 					// In an attack box: the next box, and its state, BOX_LIVE while it can touch.
 					enum { BOX_NEXT = 0xA8, BOX_STATE = 0xAC, BOX_LIVE = 2 };

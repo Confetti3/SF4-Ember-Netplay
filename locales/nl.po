@@ -10253,31 +10253,31 @@ msgid "training.combo_check.record"
 msgstr "Je combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Kies dit en doe dan je combo als speler 1. De opname stopt een seconde na je laatste druk en telt de hits die raakten."
+msgstr "Kies dit, doe je combo als speler 1 en laat dan twee seconden alles los om hem te houden. Zonder opgeslagen positie slaat Ember eerst op waar je staat."
 
 msgid "training.combo_check.recording"
 msgstr "Opnemen"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Combo check: doe je combo als speler 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Laat dan {0} seconden alles los om hem te houden"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Opnemen: {0} hits"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Blijf neutraal om hem te houden: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo gehouden: {0} hits"
 
 msgid "training.combo_check.none"
 msgstr "Nog geen"
 
 msgid "training.combo_check.hits"
 msgstr "{0} hits"
-
-msgid "training.combo_check.start_from"
-msgstr "Begin vanaf"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Waar beide vechters staan als een poging begint. De afstand tussen hen blijft zoals je hem opnam."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Waar je stond"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Midden"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Hoek"
 
 msgid "training.combo_check.fighters"
 msgstr "Dummyvechters"
@@ -10325,7 +10325,7 @@ msgid "training.combo_check.start"
 msgstr "Check starten"
 
 msgid "training.combo_check.start.detail"
-msgstr "Laadt elke vechter om de beurt als dummy en speelt je combo erop. Je dummy-instellingen komen terug als de check klaar is."
+msgstr "Laadt elke vechter om de beurt als dummy en speelt je combo erop vanaf je opgeslagen positie. Wil je vanuit de hoek checken, sla je positie dan daar op. Je dummy-instellingen komen terug als de check klaar is."
 
 msgid "training.combo_check.stop"
 msgstr "Check stoppen"

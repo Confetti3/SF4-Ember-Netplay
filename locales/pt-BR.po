@@ -10253,31 +10253,31 @@ msgid "training.combo_check.record"
 msgstr "Seu combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Selecione e faça seu combo como jogador 1. A gravação termina um segundo depois do último botão e conta os golpes que acertaram."
+msgstr "Selecione, faça seu combo como jogador 1 e solte tudo por dois segundos para guardá-lo. Sem posição salva, o Ember primeiro salva onde você está."
 
 msgid "training.combo_check.recording"
 msgstr "Gravando"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Teste de combo: faça seu combo como jogador 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Depois solte tudo por {0} segundos para guardá-lo"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Gravando: {0} golpes"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Fique em neutro para guardar: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo guardado: {0} golpes"
 
 msgid "training.combo_check.none"
 msgstr "Nenhum"
 
 msgid "training.combo_check.hits"
 msgstr "{0} golpes"
-
-msgid "training.combo_check.start_from"
-msgstr "Começar em"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Onde os dois lutadores ficam no início de cada tentativa. A distância entre eles fica como você gravou."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Onde você estava"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Meio"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Canto"
 
 msgid "training.combo_check.fighters"
 msgstr "Lutadores boneco"
@@ -10325,7 +10325,7 @@ msgid "training.combo_check.start"
 msgstr "Iniciar"
 
 msgid "training.combo_check.start.detail"
-msgstr "Carrega cada lutador por vez como boneco e executa seu combo nele. Suas configurações do boneco voltam no fim."
+msgstr "Carrega cada lutador por vez como boneco e executa seu combo nele a partir da posição salva. Para testar no canto, salve sua posição lá. Suas configurações do boneco voltam no fim."
 
 msgid "training.combo_check.stop"
 msgstr "Parar"
