@@ -47,7 +47,8 @@ public:
         if (!armed_) return false;
         const bool pressed = (input.raw & FightButtons) != 0;
         if (combo_.frames.empty()) {
-            if (!pressed) { combo_.x[0] = x0; combo_.x[1] = x1; return false; }
+            combo_.x[0] = x0; combo_.x[1] = x1;
+            if (!pressed) return false;
         }
         combo_.frames.push_back({input.mapped, input.raw, 0, 0});
         if (pressed) { idle_ = 0; last_ = combo_.frames.size(); } else ++idle_;
