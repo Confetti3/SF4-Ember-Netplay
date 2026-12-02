@@ -6,7 +6,8 @@
 namespace Dimps { namespace Platform { struct D3D; } }
 
 // Exclusive fullscreen on a monitor wider than the game can fill (21:9,
-// 32:9; GameDisplayConfig.hxx: FullscreenFit). The device takes the monitor's
+// 32:9), or larger than the picture with Actual size on
+// (GameDisplayConfig.hxx: FullscreenFit). The device takes the monitor's
 // own mode, the game draws at its resolution into a render target of that
 // size, and each frame that picture is copied into its place on the screen
 // with black around it. The game never asks the device for its backbuffer:
@@ -15,6 +16,9 @@ namespace Dimps { namespace Platform { struct D3D; } }
 // display block's size, so swapping +0x184 moves all of its drawing, Ember's
 // overlay with it, into the picture.
 namespace sf4e { namespace fullscreenfit {
+	// The player's Actual size, read once at startup like Borderless: the
+	// picture keeps its own pixels on any monitor larger than it.
+	void Choose(bool actualSize);
 	// After the game builds its present parameters, at device creation and
 	// every Reset: in fullscreen where the picture does not fill the monitor,
 	// the backbuffer becomes the monitor's mode, without multisampling, and

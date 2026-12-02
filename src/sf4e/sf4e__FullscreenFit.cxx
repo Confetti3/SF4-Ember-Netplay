@@ -28,6 +28,7 @@ std::optional<Plan> plan;
 // The picture's render target while the game holds it in +0x184; the game
 // owns the reference.
 std::atomic<IDirect3DSurface9*> picture{nullptr};
+std::atomic<bool> actualSize{false};
 
 RECT RectOf(int x, int y, int width, int height) { return {x, y, x + width, y + height}; }
 
@@ -42,6 +43,10 @@ bool MonitorMode(Dimps::Platform::D3D* device, DEVMODEW& mode) {
 	mode.dmSize = sizeof(mode);
 	return EnumDisplaySettingsW(info.szDevice, ENUM_REGISTRY_SETTINGS, &mode) != FALSE;
 }
+}
+
+void Choose(bool chosen) {
+	actualSize.store(chosen);
 }
 
 void AfterPresentParameters(Dimps::Platform::D3D* device, D3DPRESENT_PARAMETERS& parameters) {
@@ -59,7 +64,7 @@ void AfterPresentParameters(Dimps::Platform::D3D* device, D3DPRESENT_PARAMETERS&
 	next.screenHeight = static_cast<int>(screen.dmPelsHeight);
 	next.multiSample = parameters.MultiSampleType;
 	next.onScreen = gameconfig::FullscreenFit(next.width, next.height, next.screenWidth, next.screenHeight,
-		false, next.multiSample != D3DMULTISAMPLE_NONE);
+		actualSize.load(), next.multiSample != D3DMULTISAMPLE_NONE);
 	if (!next.onScreen.Valid()) return;
 	next.format = parameters.BackBufferFormat;
 	next.depthFormat = parameters.AutoDepthStencilFormat;

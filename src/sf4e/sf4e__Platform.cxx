@@ -546,6 +546,7 @@ int fMain::Initialize(void* a, void* b, void* c) {
 int fMain::ApplyStartupParams(void* params) {
     const auto snapshot = sf4e::NetplayFacade::GetRuntimeSnapshotShared();
     sf4e::borderless::Choose(snapshot->preferences.borderless);
+    sf4e::fullscreenfit::Choose(snapshot->preferences.fullscreenActualSize);
     return s_display.renderingThread.ApplyThenStart(snapshot->preferences.fasterDisplay,
         *rMain::StartupRenderingThread(params),
         [&] { return (this->*rMain::privateMethods.ApplyStartupParams)(params); });

@@ -87,7 +87,7 @@ inline constexpr OnOffRow OnOffRows[] = {
     {"share-steam",&netplay::PlayerPreferences::shareSteamProfile,false},{"send-reports",&netplay::PlayerPreferences::sendProblemReports,false},
     {"background-play",&netplay::PlayerPreferences::backgroundPlay,false},{"lower-input-lag",&netplay::PlayerPreferences::lowerInputLag,false},
     {"lower-keyboard-lag",&netplay::PlayerPreferences::lowerKeyboardLag,false},{"faster-display",&netplay::PlayerPreferences::fasterDisplay,false},
-    {"borderless",&netplay::PlayerPreferences::borderless,false},{"chat-filter",&netplay::PlayerPreferences::chatFilter,false},{"game-reads-pads",&netplay::PlayerPreferences::controllerLayer,true},
+    {"borderless",&netplay::PlayerPreferences::borderless,false},{"actual-size",&netplay::PlayerPreferences::fullscreenActualSize,false},{"chat-filter",&netplay::PlayerPreferences::chatFilter,false},{"game-reads-pads",&netplay::PlayerPreferences::controllerLayer,true},
 };
 constexpr bool SavedOnOff(bool netplay::PlayerPreferences::* member) {
     for(const auto& p:netplay::BoolPreferences) if(p.member==member) return true;
