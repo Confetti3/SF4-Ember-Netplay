@@ -25,6 +25,7 @@
 #include "sf4e__Platform.hxx"
 #include "../training/RemoteServer.hxx"
 #include "sf4e__Borderless.hxx"
+#include "sf4e__FullscreenFit.hxx"
 #include "sf4e__StartupLog.hxx"
 #include "../platform/ModulePin.hxx"
 #include "sf4e__RenderStream.hxx"
@@ -80,11 +81,13 @@ void fD3D::Install() {
     void(fD3D:: * _fRunScene_Render)(rPlatform::CommandBuffer*) = &fD3D::RunScene_Render;
     int(fD3D:: * _fLimitFrame)(float) = &fD3D::LimitFrame;
     void(fD3D:: * _fBuildPresentParameters)() = &fD3D::BuildPresentParameters;
+    DWORD(fD3D:: * _fCreateDevice)() = &fD3D::CreateDevice;
     DetourAttach((PVOID*)&rD3D::privateMethods.Destroy, *(PVOID*)&_fDestroy);
     DetourAttach((PVOID*)&rD3D::privateMethods.Reset, *(PVOID*)&_fReset);
     DetourAttach((PVOID*)&rD3D::privateMethods.RunScene_Render, *(PVOID*)&_fRunScene_Render);
     DetourAttach((PVOID*)&rD3D::privateMethods.LimitFrame, *(PVOID*)&_fLimitFrame);
     DetourAttach((PVOID*)&rD3D::privateMethods.BuildPresentParameters, *(PVOID*)&_fBuildPresentParameters);
+    DetourAttach((PVOID*)&rD3D::privateMethods.CreateDevice, *(PVOID*)&_fCreateDevice);
 }
 
 namespace {
@@ -332,6 +335,13 @@ void fD3D::BuildPresentParameters() {
         parameters->PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
         LogVSyncForced();
     }
+    sf4e::fullscreenfit::AfterPresentParameters(this, *parameters);
+}
+
+DWORD fD3D::CreateDevice() {
+    const DWORD out = (this->*rD3D::privateMethods.CreateDevice)();
+    if (out == 0) sf4e::fullscreenfit::AfterDevice(this);
+    return out;
 }
 
 void fD3D::RunScene_Render(rPlatform::CommandBuffer* sceneCommandList) {
@@ -342,12 +352,14 @@ void fD3D::RunScene_Render(rPlatform::CommandBuffer* sceneCommandList) {
     // never reach the video (sf4e__Overlay.hxx: DrawOverlay).
     IDirect3DDevice9* const device = lpD3DDevice;
     Overlay::DrawOverlay([device] { sf4e::replaycapture::Frame(device); });
+    sf4e::fullscreenfit::Show(this);
 }
 
 void fD3D::Destroy() {
     sf4e::training::remote::Stop();  // its threads must be over before the process ends
     sf4e::replaycapture::Release();
     Overlay::FreeOverlay();
+    sf4e::fullscreenfit::BeforeRelease();
     (this->*rD3D::privateMethods.Destroy)();
 }
 
@@ -358,7 +370,10 @@ DWORD fD3D::Reset() {
     sf4e::crash::NoteMatchBoundary("device_reset_begin");
     sf4e::replaycapture::Release();
     Overlay::FreeOverlay();
+    sf4e::fullscreenfit::BeforeRelease();
     DWORD out = (this->*rD3D::privateMethods.Reset)();
+    // A failed Reset (0x7725B0) has released the targets and left +0x184 at 0.
+    if (out == 0) sf4e::fullscreenfit::AfterDevice(this);
     sf4e::crash::NoteMatchBoundary("device_reset_game");
     sf4e::replaycapture::Resume(lpD3DDevice);
     Overlay::InitializeOverlay(
