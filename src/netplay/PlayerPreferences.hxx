@@ -301,6 +301,11 @@ struct PlayerPreferences {
     // (sf4e__Borderless.hxx). Read at startup, like fasterDisplay. Only this
     // PC's picture changes.
     bool borderless = false;
+    // In exclusive fullscreen the game's picture keeps its own size, centred,
+    // with black around it, instead of filling the screen
+    // (sf4e__FullscreenFit.hxx). Read at startup, like borderless. Only this
+    // PC's picture changes.
+    bool fullscreenActualSize = false;
     gamepads::ButtonPrompts buttonPrompts = gamepads::ButtonPrompts::Automatic;
     bool controllerLayer = true;
     std::map<std::string, std::string> controllerMappings;

@@ -2037,6 +2037,12 @@ msgstr "无边框"
 msgid "player.borderless_detail"
 msgstr "游戏以无边框窗口填满屏幕，按屏幕原生分辨率以 16:9 绘制，在更宽或更高的屏幕上显示黑边。开启时，Alt+Enter 以及游戏自带的分辨率和全屏选项都不起作用；你在那里的选择会保留到关闭时使用。只影响这台电脑。更改将在下次启动游戏时生效。"
 
+msgid "player.actual_size"
+msgstr "实际大小"
+
+msgid "player.actual_size_detail"
+msgstr "全屏时，游戏画面按其分辨率的实际大小居中显示，周围为黑色，而不是拉伸到整个屏幕。想要更小的画面，请在游戏选项中选择更低的分辨率。无边框 不使用此设置。只影响这台电脑。更改在下次启动游戏时生效。"
+
 msgid "size.small"
 msgstr "小"
 

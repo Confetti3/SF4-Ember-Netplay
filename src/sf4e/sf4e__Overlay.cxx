@@ -12,6 +12,7 @@
 #include "sf4e__Pad.hxx"
 #include "sf4e__MenuBackdrop.hxx"
 #include "../common/MenuBackdropRules.hxx"
+#include "sf4e__FullscreenFit.hxx"
 #include "sf4e__UltraMusic.hxx"
 #include "sf4e.hxx"
 #include "../Dimps/Dimps__Selection.hxx"
@@ -212,21 +213,22 @@ void Overlay::InitializeOverlay(HWND hWnd, IDirect3DDevice9* lpDevice) {
 	// client area can differ (a window the screen clips, a borderless tool, a
 	// 16:10 desktop). Laying out in the window's size put the match HUD's names below the
 	// PLAYER labels, so lay out in the backbuffer's. Each Reset initializes the overlay again.
+	// Fullscreen with the picture placed on the screen (sf4e__FullscreenFit.hxx) lays out in that picture.
+	sf4e::ui::RenderArea area = sf4e::fullscreenfit::Current();
 	IDirect3DSurface9* backBuffer = nullptr; D3DSURFACE_DESC backBufferDesc{};
-	s_pictureScale = 1.f;
-	if (SUCCEEDED(lpDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer)) && backBuffer) {
-		if (SUCCEEDED(backBuffer->GetDesc(&backBufferDesc))) {
-			ImGui_ImplWin32_SetRenderSize(static_cast<float>(backBufferDesc.Width), static_cast<float>(backBufferDesc.Height));
-			s_pictureScale = backBufferDesc.Height / 1080.f;
-		}
+	if (area.size.x <= 0 && SUCCEEDED(lpDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer)) && backBuffer) {
+		if (SUCCEEDED(backBuffer->GetDesc(&backBufferDesc)))
+			area.size = ImVec2(static_cast<float>(backBufferDesc.Width), static_cast<float>(backBufferDesc.Height));
 		backBuffer->Release();
 	}
+	ImGui_ImplWin32_SetRenderSize(area);
+	s_pictureScale = area.size.y > 0 ? area.size.y / 1080.f : 1.f;
 	// Before the first build, so that build's atlas size is in the log too.
 	sf4e::ui::SetAtlasBuildLog([](const char* line) { spdlog::info("{}", line); });
 	sf4e::ui::SetLargestFreeRange([] { return static_cast<std::size_t>(sf4e::crash::LargestFreeRange()); });
 	sf4e::ui::ApplyTheme(OverlayScale());
 	RECT client{}; GetClientRect(hWnd, &client);
-	spdlog::info("Overlay: game draws at {}x{}, window client area {}x{}", backBufferDesc.Width, backBufferDesc.Height, client.right - client.left, client.bottom - client.top);
+	spdlog::info("Overlay: game draws at {}x{}, window client area {}x{}", area.size.x, area.size.y, client.right - client.left, client.bottom - client.top);
 	ImGui_ImplDX9_Init(lpDevice);
 	wchar_t gamePath[MAX_PATH] = {}, modulePath[MAX_PATH] = {};
 	HMODULE module = nullptr;

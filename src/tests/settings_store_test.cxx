@@ -221,6 +221,7 @@ static void BoolPreferenceRoundTrips(const Path& root) {
         {"matchFrameMeter", &PlayerPreferences::matchFrameMeter, false}, {"backgroundPlay", &PlayerPreferences::backgroundPlay, false},
         {"lowerInputLag", &PlayerPreferences::lowerInputLag, false}, {"lowerKeyboardLag", &PlayerPreferences::lowerKeyboardLag, false},
         {"fasterDisplay", &PlayerPreferences::fasterDisplay, true}, {"borderless", &PlayerPreferences::borderless, false},
+        {"fullscreenActualSize", &PlayerPreferences::fullscreenActualSize, false},
         {"controllerLayer", &PlayerPreferences::controllerLayer, true},
         {"recordWatched", &PlayerPreferences::recordWatched, true}, {"shareReplays", &PlayerPreferences::shareReplays, true}, {"discordPresence", &PlayerPreferences::discordPresence, true},
         {"exportNames", &PlayerPreferences::exportNames, true}, {"exportLine", &PlayerPreferences::exportLine, true}, {"exportSet", &PlayerPreferences::exportSet, true},

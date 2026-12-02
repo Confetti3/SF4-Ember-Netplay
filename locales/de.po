@@ -2037,6 +2037,12 @@ msgstr "Randlos"
 msgid "player.borderless_detail"
 msgstr "Das Spiel füllt den Bildschirm in einem Fenster ohne Rahmen, gerendert in der eigenen Auflösung des Bildschirms im Format 16:9, mit schwarzen Balken auf breiteren oder höheren Bildschirmen. Solange es an ist, bewirken Alt+Enter und die spieleigenen Optionen für Auflösung und Vollbild nichts; das Spiel behält deine Wahl dort für die Zeit, in der es aus ist. Betrifft nur diesen PC. Änderungen gelten ab dem nächsten Spielstart."
 
+msgid "player.actual_size"
+msgstr "Originalgröße"
+
+msgid "player.actual_size_detail"
+msgstr "Im Vollbild behält das Bild des Spiels die Größe seiner Auflösung, mittig mit Schwarz drumherum, statt über den ganzen Bildschirm gestreckt zu werden. Wähle in den Optionen des Spiels eine niedrigere Auflösung für ein kleineres Bild. Randlos ignoriert das. Es betrifft nur diesen PC. Änderungen gelten ab dem nächsten Spielstart."
+
 msgid "size.small"
 msgstr "Klein"
 
