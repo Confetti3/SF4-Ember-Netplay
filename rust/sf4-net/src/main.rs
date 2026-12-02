@@ -17,12 +17,8 @@ fn start() -> std::io::Result<()> {
     let name = args
         .next()
         .ok_or_else(|| std::io::Error::other("missing pipe name"))?;
-    let relay_only = match args.next().as_deref() {
-        None => false,
-        Some("--relay-only") => true,
-        _ => return Err(std::io::Error::other("invalid helper option")),
-    };
-    if args.next().is_some() || !ipc::valid_pipe_name(&name) {
+    let options = service::parse_pipe_args(args).map_err(std::io::Error::other)?;
+    if !ipc::valid_pipe_name(&name) {
         return Err(std::io::Error::other("invalid pipe name"));
     }
     let bootstrap = ipc::read_inherited_bootstrap()?;
@@ -34,8 +30,8 @@ fn start() -> std::io::Result<()> {
             let pipe = ipc::create_server(&name)?;
             let pipe = ipc::authenticate(pipe, &bootstrap).await?;
             drop(bootstrap);
-            let endpoint = transport::bind_endpoint_with_policy(relay_only).await?;
-            service::run(pipe, endpoint, relay_only).await
+            let endpoint = transport::bind_endpoint_with_policy(options.relay_only).await?;
+            service::run(pipe, endpoint, options).await
         })
 }
 

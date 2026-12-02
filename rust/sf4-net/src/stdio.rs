@@ -101,14 +101,14 @@ where
     R: AsyncRead + Unpin + Send + 'static,
     W: AsyncWrite + Unpin + Send + 'static,
 {
-    service::run_on_port(
-        tokio::io::join(input, output),
-        endpoint,
+    let options = service::ServiceOptions {
         relay_only,
         coordination_port,
-        OnEof::Shutdown,
-    )
-    .await
+        on_eof: OnEof::Shutdown,
+        // Room hosts run on servers that keep their own time.
+        clock: None,
+    };
+    service::run_with(tokio::io::join(input, output), endpoint, options).await
 }
 
 /// Process entry for `--stdio` (arguments after the program name). Returns the

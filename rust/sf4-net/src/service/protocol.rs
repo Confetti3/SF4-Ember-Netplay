@@ -374,6 +374,16 @@ pub enum Event {
         nat: String,
         captive_portal: bool,
     },
+    /// How fast this PC's clock ran against an Ember server's, sent once per
+    /// helper run (`clock.rs`). Like `NetworkReport` it belongs to the
+    /// endpoint and has no epoch. `drift_ppm` is negative for a slow clock;
+    /// `off` is set when the drift is large enough to spoil the opponent's
+    /// matches.
+    ClockReport {
+        drift_ppm: i32,
+        span_secs: u32,
+        off: bool,
+    },
     Hosted {
         epoch: u64,
         invitation: String,

@@ -237,7 +237,7 @@ pub fn loopback_service(base: &str) -> bool {
         && base.len() < 128
 }
 
-fn client() -> Option<&'static reqwest::Client> {
+pub(crate) fn client() -> Option<&'static reqwest::Client> {
     static CLIENT: OnceLock<Option<reqwest::Client>> = OnceLock::new();
     CLIENT
         .get_or_init(|| {

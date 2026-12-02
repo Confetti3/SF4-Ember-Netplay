@@ -806,6 +806,13 @@ NetworkSummary IrohRoom::ReadNetworkReport(const json& event) {
 	return report;
 }
 
+IrohRoom::ClockReport IrohRoom::ReadClockReport(const json& event) {
+	const bool off = event.at("off").get<bool>();
+	return {off, fmt::format("Clock check: this PC's clock ran {:+.2f}% against Ember's server over {} s{}",
+		event.at("drift_ppm").get<std::int32_t>() / 1e4, event.at("span_secs").get<std::uint32_t>(),
+		off ? "; every opponent gets heavy rollback until it is fixed (CPU or BIOS clock settings back to default)" : "")};
+}
+
 void IrohRoom::Poll() {
     diag::ScopedTimer timer(diag::OP_ROOM_POLL);
     // Stage whatever finished decoding since the last poll, before anything
@@ -870,6 +877,12 @@ void IrohRoom::Poll() {
 			if (type == "helper_stall") {
 				spdlog::warn("Helper: actor {} {} after {} ms", event.at("ended").get<bool>() ? "resumed from" : "stuck in",
 					event.at("stage").get<std::string>(), event.at("stalled_ms").get<std::uint64_t>());
+				continue;
+			}
+			if (type == "clock_report") {
+				// Endpoint-level, once per helper run, so it has no epoch.
+				const auto clock = ReadClockReport(event);
+				spdlog::log(clock.off ? spdlog::level::warn : spdlog::level::info, "{}", clock.line);
 				continue;
 			}
 			if (type == "stopped") {

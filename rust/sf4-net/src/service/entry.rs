@@ -1,24 +1,70 @@
 //! Process entry: pipe reader and writer tasks around one `Actor`.
 use super::*;
 
+/// What `sf4-net --pipe <name>` was started with: a helper started over a
+/// pipe by `HelperProcess` (the launcher, the Windows room host, the C++
+/// fixtures).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PipeOptions {
+    pub relay_only: bool,
+    /// Check this PC's clock against Ember's server (`clock.rs`). Only the
+    /// launcher sets it.
+    pub check_clock: bool,
+}
+
+/// Parses everything after the pipe name: `[--relay-only] [--check-clock]`,
+/// each at most once, like `stdio::parse_args`.
+pub fn parse_pipe_args<I: IntoIterator<Item = String>>(args: I) -> Result<PipeOptions, String> {
+    let mut options = PipeOptions::default();
+    for argument in args {
+        match argument.as_str() {
+            "--relay-only" if !options.relay_only => options.relay_only = true,
+            "--check-clock" if !options.check_clock => options.check_clock = true,
+            other => return Err(format!("unexpected argument {other:?}")),
+        }
+    }
+    Ok(options)
+}
+
+/// How a helper process runs its service.
+pub struct ServiceOptions {
+    pub relay_only: bool,
+    /// The exact UDP port the coordination endpoint binds when this process
+    /// hosts a room. Hosting fails if it cannot be bound.
+    pub coordination_port: Option<u16>,
+    /// What the end of the command input means.
+    pub on_eof: wire::OnEof,
+    /// The server to check this PC's clock against, if any (`clock.rs`).
+    pub clock: Option<String>,
+}
+
+/// A helper over a `HelperProcess` pipe.
 pub async fn run<S: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
     stream: S,
     endpoint: Endpoint,
-    relay_only: bool,
+    options: PipeOptions,
 ) -> io::Result<()> {
-    run_on_port(stream, endpoint, relay_only, None, wire::OnEof::LostIpc).await
+    let options = ServiceOptions {
+        relay_only: options.relay_only,
+        coordination_port: None,
+        on_eof: wire::OnEof::LostIpc,
+        clock: options.check_clock.then(crate::short_invite::service_base),
+    };
+    run_with(stream, endpoint, options).await
 }
 
-/// `run` with the exact UDP port the coordination endpoint binds when this
-/// process hosts a room, and what the end of the command input means.
-/// Hosting fails if the port cannot be bound.
-pub async fn run_on_port<S: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
+/// Runs the service over `stream` (commands in, events out).
+pub async fn run_with<S: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
     stream: S,
     endpoint: Endpoint,
-    relay_only: bool,
-    coordination_port: Option<u16>,
-    on_eof: wire::OnEof,
+    options: ServiceOptions,
 ) -> io::Result<()> {
+    let ServiceOptions {
+        relay_only,
+        coordination_port,
+        on_eof,
+        clock,
+    } = options;
     let (mut reader, mut writer) = tokio::io::split(stream);
     let (commands, receiver) = mpsc::channel(IPC_QUEUE_CAPACITY);
     let (events, mut outbound) = mpsc::channel::<Event>(IPC_QUEUE_CAPACITY);
@@ -113,12 +159,16 @@ pub async fn run_on_port<S: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
             let _ = writer_failed.send(true);
         }
     });
-    let _task_scope = TaskScope(vec![
+    let mut tasks = vec![
         tournament_task.abort_handle(),
         reader_task.abort_handle(),
         writer_abort,
         writer_watch.abort_handle(),
-    ]);
+    ];
+    if let Some(reference) = clock {
+        tasks.push(clock::spawn(events.clone(), reference).abort_handle());
+    }
+    let _task_scope = TaskScope(tasks);
     let mut actor = Actor {
         endpoint: endpoint.clone(),
         relay_only,
@@ -379,5 +429,28 @@ impl Drop for TaskScope {
         for task in &self.0 {
             task.abort();
         }
+    }
+}
+
+#[cfg(test)]
+mod pipe_args_tests {
+    use super::*;
+
+    fn args(list: &[&str]) -> Result<PipeOptions, String> {
+        parse_pipe_args(list.iter().map(|argument| argument.to_string()))
+    }
+
+    #[test]
+    fn pipe_arguments_are_strict() {
+        assert_eq!(args(&[]), Ok(PipeOptions::default()));
+        let both = PipeOptions {
+            relay_only: true,
+            check_clock: true,
+        };
+        assert_eq!(args(&["--relay-only", "--check-clock"]), Ok(both));
+        assert_eq!(args(&["--check-clock", "--relay-only"]), Ok(both));
+        assert!(args(&["--check-clock", "--check-clock"]).is_err());
+        assert!(args(&["--relay-only", "--relay-only"]).is_err());
+        assert!(args(&["--stdio"]).is_err());
     }
 }

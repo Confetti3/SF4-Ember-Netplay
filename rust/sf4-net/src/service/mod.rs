@@ -102,6 +102,7 @@ const MAX_RETIRED_INCARNATIONS: usize = crate::coordination::MAX_RETIRED_MEMBER_
 // preserve its IPC correlation without sharing the QUIC frame counter.
 const TRANSPORT_MESSAGE_ID_BASE: u64 = 2;
 mod checkpoints;
+mod clock;
 mod controls;
 mod departure;
 mod entry;
@@ -123,7 +124,10 @@ mod stall;
 mod tests;
 
 use entry::TaskScope;
-pub use entry::{decode_command, decode_event, encode_command, encode_event, run, run_on_port};
+pub use entry::{
+    PipeOptions, ServiceOptions, decode_command, decode_event, encode_command, encode_event,
+    parse_pipe_args, run, run_with,
+};
 use events::EventOutbox;
 use join::JoinVia;
 use probes::{selected_probe_route, serve_probe};
