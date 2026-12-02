@@ -3718,6 +3718,7 @@ dependencies = [
  "ember-short",
  "flate2",
  "getrandom 0.3.4",
+ "httpdate",
  "iroh",
  "n0-error",
  "n0-future",

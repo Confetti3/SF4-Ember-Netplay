@@ -368,7 +368,9 @@ HANDLE CreateSF4Process(
     wchar_t discordPath[32768] = {};
     if (sf4e::install::ResolveInstallFile(L"ember-discord.exe",discordPath,32768) &&
         discord.Start(discordPath,pi.dwProcessId)) p.discord=discord.Bootstrap();
-	if (helper.Start(helperPath, pi.dwProcessId)) {
+	sf4e::platform::HelperProcess::Options helperOptions;
+	helperOptions.checkClock = true;
+	if (helper.Start(helperPath, pi.dwProcessId, helperOptions)) {
 		p.helper = helper.Bootstrap();
 	}
 	else {

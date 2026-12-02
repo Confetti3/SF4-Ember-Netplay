@@ -81,10 +81,22 @@ int wmain(int argc, wchar_t** argv) {
         bool rejected=false;try{session::IrohRoom::ReadNetworkReport(report);}catch(const nlohmann::json::exception&){rejected=true;}
         CHECK(rejected);
     }
+    // A helper's clock report reads as one log line, a warning only when the clock is off.
+    {
+        nlohmann::json report={{"type","clock_report"},{"drift_ppm",-81120},{"span_secs",131},{"off",true}};
+        auto clock=session::IrohRoom::ReadClockReport(report);
+        CHECK(clock.off && clock.line.find("ran -8.11% against Ember's server over 131 s; every opponent")!=std::string::npos);
+        report["drift_ppm"]=1200;report["off"]=false;
+        clock=session::IrohRoom::ReadClockReport(report);
+        CHECK(!clock.off && clock.line.find("ran +0.12%")!=std::string::npos && clock.line.find("opponent")==std::string::npos);
+        report.erase("off");
+        bool rejected=false;try{session::IrohRoom::ReadClockReport(report);}catch(const nlohmann::json::exception&){rejected=true;}
+        CHECK(rejected);
+    }
 	WSADATA winsock; CHECK(WSAStartup(MAKEWORD(2, 2), &winsock) == 0);
 	platform::HelperProcess hostProcess, guestProcess;
-	CHECK(hostProcess.Start(argv[1], GetCurrentProcessId(), relayOnly));
-	CHECK(guestProcess.Start(argv[1], GetCurrentProcessId(), relayOnly));
+	CHECK(hostProcess.Start(argv[1], GetCurrentProcessId(), {relayOnly}));
+	CHECK(guestProcess.Start(argv[1], GetCurrentProcessId(), {relayOnly}));
 	platform::HelperClient hostHelper, guestHelper;
 	CHECK(hostHelper.Start(hostProcess.Bootstrap())); CHECK(guestHelper.Start(guestProcess.Bootstrap()));
 	auto host = std::make_shared<session::IrohRoom>(hostHelper);

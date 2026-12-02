@@ -152,7 +152,7 @@ int wmain(int argc, wchar_t** argv) {
 	ULONGLONG matchClockOffset = 0;
 	std::array<std::string, Count> names = {"Host", "Guest", "Spectator A", "Spectator B"};
 	for (std::size_t i = 0; i < Count; ++i) {
-		CHECK(processes[i].Start(argv[1], GetCurrentProcessId(), relayOnly));
+		CHECK(processes[i].Start(argv[1], GetCurrentProcessId(), {relayOnly}));
 		CHECK(helpers[i].Start(processes[i].Bootstrap()));
 		rooms[i] = std::make_shared<session::IrohRoom>(helpers[i]);
 		SessionClient::Callbacks callbacks = {};

@@ -538,8 +538,8 @@ struct NativeRun {
     std::string error;
 
     bool Start(const std::wstring& executable, bool relayOnly) {
-        if (!hostProcess.Start(executable, GetCurrentProcessId(), relayOnly) ||
-            !guestProcess.Start(executable, GetCurrentProcessId(), relayOnly)) {
+        if (!hostProcess.Start(executable, GetCurrentProcessId(), {relayOnly}) ||
+            !guestProcess.Start(executable, GetCurrentProcessId(), {relayOnly})) {
             error = "helper_process_start"; return false;
         }
         if (!host.Start(hostProcess.Bootstrap()) || !guest.Start(guestProcess.Bootstrap())) {

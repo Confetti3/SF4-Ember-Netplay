@@ -111,7 +111,7 @@ int wmain(int argc, wchar_t** argv) {
 	std::vector<std::string> names(Count);
 	for (std::size_t i = 0; i < Count; ++i) {
 		names[i] = "Member " + std::to_string(i + 1);
-		CHECK(processes[i].Start(argv[1], GetCurrentProcessId(), relay));
+		CHECK(processes[i].Start(argv[1], GetCurrentProcessId(), {relay}));
 		CHECK(helpers[i].Start(processes[i].Bootstrap()));
 		rooms[i] = std::make_shared<session::IrohRoom>(helpers[i]);
 		SessionClient::Callbacks callbacks = {};

@@ -18,6 +18,15 @@ struct HelperBootstrap {
 };
 
 #ifdef _WIN32
+// Declared outside the class: clang and GCC refuse a nested struct with
+// member initializers as a default argument inside its own class.
+struct HelperOptions {
+    bool relayOnly = false;
+    // Check this PC's clock against Ember's server (sf4-net
+    // service/clock.rs). Only the player's launcher asks.
+    bool checkClock = false;
+};
+
 // Launcher owns this for the full game lifetime, including when its temporary
 // UI closes. A Windows job ensures no orphan helper survives launcher exit.
 // Off Windows the helper is a stdio child of the room host (RoomHostHelperPosix.cxx).
@@ -28,7 +37,8 @@ public:
     HelperProcess(const HelperProcess&) = delete;
     HelperProcess& operator=(const HelperProcess&) = delete;
 
-    bool Start(const std::wstring& executable, DWORD gamePid, bool relayOnly = false);
+    using Options = HelperOptions;
+    bool Start(const std::wstring& executable, DWORD gamePid, Options options = {});
     bool IsRunning() const;
     void Stop(DWORD graceMs = 2000);
     const HelperBootstrap& Bootstrap() const { return bootstrap_; }

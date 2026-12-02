@@ -38,8 +38,8 @@ int wmain(int argc, wchar_t** argv) {
 		else CHECK(sf4e::test::ParseNetworkCaseOption(option));
 	}
 	platform::HelperProcess hostProcess, guestProcess;
-	CHECK(hostProcess.Start(argv[1], GetCurrentProcessId(), relayOnly));
-	CHECK(guestProcess.Start(argv[1], GetCurrentProcessId(), relayOnly));
+	CHECK(hostProcess.Start(argv[1], GetCurrentProcessId(), {relayOnly}));
+	CHECK(guestProcess.Start(argv[1], GetCurrentProcessId(), {relayOnly}));
 	platform::HelperClient hostHelper, guestHelper;
 	CHECK(hostHelper.Start(hostProcess.Bootstrap()));
 	CHECK(guestHelper.Start(guestProcess.Bootstrap()));

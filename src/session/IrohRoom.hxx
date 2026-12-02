@@ -165,6 +165,10 @@ public:
 	// Reads a helper network_report event. Only a region code and flags survive:
 	// a relay string that is not a code reads as "other".
 	static NetworkSummary ReadNetworkReport(const nlohmann::json& event);
+	// Reads a helper clock_report event (sf4-net service/clock.rs): the line
+	// the game logs, and whether the clock is off by enough to warn.
+	struct ClockReport { bool off = false; std::string line; };
+	static ClockReport ReadClockReport(const nlohmann::json& event);
 	// Where the last host or join attempt failed, when the helper said.
 	FailureStage Stage() const { return room_.failureStage; }
 	// The helper's label for that failure (`refused`, `timeout`, `host_unreachable`,

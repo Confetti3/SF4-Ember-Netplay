@@ -155,7 +155,7 @@ static void RunRecovery(const wchar_t* helperPath, bool relayOnly, std::size_t c
         CHECK(false);
     };
     for(std::size_t i=0;i<count;++i) {
-        CHECK(processes[i].Start(helperPath,GetCurrentProcessId(),relayOnly));
+        CHECK(processes[i].Start(helperPath,GetCurrentProcessId(),{relayOnly}));
         CHECK(helpers[i].Start(processes[i].Bootstrap()));
         peers[i].room=std::make_shared<session::IrohRoom>(helpers[i]);
         peers[i].name="Recovery "+std::to_string(i);
