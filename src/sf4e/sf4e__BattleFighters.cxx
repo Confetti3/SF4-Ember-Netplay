@@ -26,6 +26,16 @@ sf4e::training::FighterRoots sf4e::battle::ReadRoots(Dimps::Game::Battle::System
 	return roots;
 }
 
+bool sf4e::battle::PlaceFighters(Dimps::Game::Battle::System* system, const float (&x)[2]) {
+	using System = Dimps::Game::Battle::System;
+	const auto actors = ReadActors(system);
+	if (!actors[0] || !actors[1]) return false;
+	for (unsigned side = 0; side < 2; ++side) Actor::PlaceAt(actors[side], x[side]);
+	System::SetCameraX(system, training::CameraFor(x));
+	for (unsigned side = 0; side < 2; ++side) Actor::staticMethods.UpdateScreenRelativeEdges(actors[side]);
+	return true;
+}
+
 // The boxes and the camera as the game holds them now. Game thread, in a fight.
 sf4e::training::BoxView sf4e::battle::ReadBoxes(Dimps::Game::Battle::System* system) {
 	using namespace training;
