@@ -2037,6 +2037,12 @@ msgstr "Sem bordas"
 msgid "player.borderless_detail"
 msgstr "O jogo preenche a tela em uma janela sem moldura, desenhado na resolução própria da tela em 16:9, com faixas pretas em telas mais largas ou mais altas. Enquanto estiver ativado, Alt+Enter e as opções de resolução e tela cheia do próprio jogo não fazem nada; o jogo guarda sua escolha ali para quando estiver desativado. Afeta só este PC. As mudanças valem na próxima vez que o jogo iniciar."
 
+msgid "player.actual_size"
+msgstr "Tamanho real"
+
+msgid "player.actual_size_detail"
+msgstr "Em tela cheia, a imagem do jogo mantém o tamanho da sua resolução, centralizada com preto ao redor, em vez de ser esticada pela tela inteira. Escolha uma resolução menor nas opções do jogo para uma imagem menor. Sem bordas ignora isto. Afeta só este PC. As mudanças valem a partir da próxima vez que o jogo abrir."
+
 msgid "size.small"
 msgstr "Pequeno"
 
