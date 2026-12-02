@@ -5,6 +5,7 @@
 #include <array>
 
 #include "../training/FighterPlacement.hxx"
+#include "../training/HitBoxes.hxx"
 
 namespace Dimps { namespace Game { namespace Battle { struct System; namespace Chara { struct Actor; } } } }
 
@@ -14,4 +15,7 @@ std::array<Dimps::Game::Battle::Chara::Actor*, 2> ReadActors(Dimps::Game::Battle
 // Each fighter's root position (x, y, z) as the engine keeps it, null for one
 // not in the battle.
 training::FighterRoots ReadRoots(Dimps::Game::Battle::System* system);
+// The boxes the game tests this frame, the bones between body parts, and the
+// camera they are drawn with. Game thread, in a fight.
+training::BoxView ReadBoxes(Dimps::Game::Battle::System* system);
 } }
