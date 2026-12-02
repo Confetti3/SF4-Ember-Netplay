@@ -10268,31 +10268,31 @@ msgid "training.combo_check.record"
 msgstr "Deine Combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Auswählen, dann deine Combo als Spieler 1 ausführen. Die Aufnahme endet eine Sekunde nach deinem letzten Druck und zählt die Treffer, die landeten."
+msgstr "Auswählen, dann deine Combo als Spieler 1 ausführen und zwei Sekunden alles loslassen, um sie zu behalten. Ohne gespeicherte Position speichert Ember zuerst, wo du stehst."
 
 msgid "training.combo_check.recording"
 msgstr "Aufnahme"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Combo-Check: Führe deine Combo als Spieler 1 aus"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Dann {0} Sekunden alles loslassen, um sie zu behalten"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Aufnahme: {0} Treffer"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Neutral halten zum Behalten: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo behalten: {0} Treffer"
 
 msgid "training.combo_check.none"
 msgstr "Noch keine"
 
 msgid "training.combo_check.hits"
 msgstr "{0} Treffer"
-
-msgid "training.combo_check.start_from"
-msgstr "Start bei"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Wo beide Kämpfer zu Beginn eines Durchgangs stehen. Der Abstand bleibt wie aufgenommen."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Wo du standest"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Mitte"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Ecke"
 
 msgid "training.combo_check.fighters"
 msgstr "Dummy-Kämpfer"
@@ -10340,7 +10340,7 @@ msgid "training.combo_check.start"
 msgstr "Check starten"
 
 msgid "training.combo_check.start.detail"
-msgstr "Lädt jeden Kämpfer nacheinander als Dummy und spielt deine Combo gegen ihn. Deine Dummy-Einstellungen kommen nach dem Check zurück."
+msgstr "Lädt jeden Kämpfer nacheinander als Dummy und spielt deine Combo von deiner gespeicherten Position gegen ihn. Für einen Check aus der Ecke speichere deine Position dort. Deine Dummy-Einstellungen kommen nach dem Check zurück."
 
 msgid "training.combo_check.stop"
 msgstr "Check stoppen"

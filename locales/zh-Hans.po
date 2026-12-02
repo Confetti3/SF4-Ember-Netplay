@@ -10268,31 +10268,31 @@ msgid "training.combo_check.record"
 msgstr "你的连段"
 
 msgid "training.combo_check.record.detail"
-msgstr "选择后以1P打出你的连段。最后一次按键一秒后录制结束，并统计命中次数。"
+msgstr "选择后以1P打出你的连段，然后松开所有按键两秒即可保存。若没有保存的位置，Ember会先保存你当前的位置。"
 
 msgid "training.combo_check.recording"
 msgstr "录制中"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "连段检查：以1P打出你的连段"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "然后松开所有按键{0}秒即可保存"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "录制中：{0}连击"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "保持中立即可保存：{0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "连段已保存：{0}连击"
 
 msgid "training.combo_check.none"
 msgstr "暂无"
 
 msgid "training.combo_check.hits"
 msgstr "{0}连击"
-
-msgid "training.combo_check.start_from"
-msgstr "起始位置"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "每次开始时两名角色所站的位置。两者间距保持录制时的样子。"
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "录制时的位置"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "中间"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "版边"
 
 msgid "training.combo_check.fighters"
 msgstr "木桩角色"
@@ -10340,7 +10340,7 @@ msgid "training.combo_check.start"
 msgstr "开始检查"
 
 msgid "training.combo_check.start.detail"
-msgstr "依次载入每个角色作为木桩并播放你的连段。检查结束后木桩设置会恢复。"
+msgstr "依次载入每个角色作为木桩，并从保存的位置播放你的连段。若要在版边检查，请在版边保存位置。检查结束后木桩设置会恢复。"
 
 msgid "training.combo_check.stop"
 msgstr "停止检查"
