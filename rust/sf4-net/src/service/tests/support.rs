@@ -3,12 +3,11 @@
 use super::*;
 
 pub(in crate::service) async fn endpoint() -> Endpoint {
-    Endpoint::builder(presets::Minimal)
+    crate::transport::primary_builder(Endpoint::builder(presets::Minimal))
         .clear_ip_transports()
         .bind_addr((Ipv4Addr::LOCALHOST, 0))
         .unwrap()
         .portmapper_config(PortmapperConfig::Disabled)
-        .alpns(vec![CONTROL_ALPN.to_vec(), GAME_ALPN.to_vec()])
         .bind()
         .await
         .unwrap()
