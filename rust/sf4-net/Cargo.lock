@@ -1079,6 +1079,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
+ "libc",
  "rand 0.10.2",
  "sha2 0.10.9",
  "subtle",
@@ -3718,6 +3719,7 @@ dependencies = [
  "ember-short",
  "flate2",
  "getrandom 0.3.4",
+ "httpdate",
  "iroh",
  "n0-error",
  "n0-future",
