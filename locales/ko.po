@@ -10253,31 +10253,31 @@ msgid "training.combo_check.record"
 msgstr "내 콤보"
 
 msgid "training.combo_check.record.detail"
-msgstr "선택한 뒤 1P로 콤보를 넣으세요. 마지막 입력 1초 뒤 기록이 끝나고 들어간 히트 수를 셉니다."
+msgstr "선택한 뒤 1P로 콤보를 넣고 2초 동안 모두 떼면 저장됩니다. 저장된 위치가 없으면 Ember가 먼저 지금 위치를 저장합니다."
 
 msgid "training.combo_check.recording"
 msgstr "기록 중"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "콤보 체크: 1P로 콤보를 넣으세요"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "그다음 {0}초 동안 모두 떼면 저장됩니다"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "기록 중: {0}히트"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "뉴트럴을 유지하면 저장: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "콤보 저장: {0}히트"
 
 msgid "training.combo_check.none"
 msgstr "아직 없음"
 
 msgid "training.combo_check.hits"
 msgstr "{0}히트"
-
-msgid "training.combo_check.start_from"
-msgstr "시작 위치"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "각 회차가 시작될 때 두 캐릭터가 서는 위치. 간격은 기록한 그대로입니다."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "기록한 위치"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "중앙"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "구석"
 
 msgid "training.combo_check.fighters"
 msgstr "더미 캐릭터"
@@ -10325,7 +10325,7 @@ msgid "training.combo_check.start"
 msgstr "체크 시작"
 
 msgid "training.combo_check.start.detail"
-msgstr "각 캐릭터를 차례로 더미로 불러와 콤보를 재생합니다. 더미 설정은 체크가 끝나면 돌아옵니다."
+msgstr "각 캐릭터를 차례로 더미로 불러와 저장된 위치에서 콤보를 재생합니다. 구석에서 체크하려면 구석에서 위치를 저장하세요. 더미 설정은 체크가 끝나면 돌아옵니다."
 
 msgid "training.combo_check.stop"
 msgstr "체크 중지"

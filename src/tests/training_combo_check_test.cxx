@@ -49,18 +49,30 @@ int main() {
                 "Each fighter loads once: standing, then crouching");
             settings.standing = false;
             Require(PlanRuns(settings).size() == 2, "Crouching only is one run a fighter");
-            Combo combo; combo.x[0] = 2; combo.x[1] = 3;
-            float x[2];
-            StartAt(combo, Start::Middle, x);
-            Require(x[0] == -0.5f && x[1] == 0.5f, "The middle keeps the gap around x 0");
-            StartAt(combo, Start::Corner, x);
-            Require(x[1] == StageWall && x[0] == StageWall - 1, "The corner puts the dummy on the wall behind it");
-            combo.x[0] = 3; combo.x[1] = 2;
-            StartAt(combo, Start::Corner, x);
-            Require(x[1] == -StageWall && x[0] == 1 - StageWall, "and on the other wall when it stands on the left");
-            combo.x[0] = 2; combo.x[1] = 3;
-            StartAt(combo, Start::Recorded, x);
-            Require(x[0] == 2 && x[1] == 3, "Recorded keeps where they stood");
+            // The checkpoint keeps where both stood when it was saved, which is where every run starts.
+            Session session; session.SetPositions(6, 7.5f); session.SetCheckpoint(true); session.SetPositions(0, 1);
+            Require(session.GetView().saved[0] == 6 && session.GetView().saved[1] == 7.5f, "A saved position, a corner's too, was not kept");
+            session.SetCheckpoint(false);
+            Require(!session.GetView().checkpoint, "A failed save still counted as saved");
+        }
+        {
+            // The fight's prompt while a combo is recorded.
+            FightView view;
+            Require(RecordPrompt(view).kind == Prompt::None, "Nothing is shown while nothing is recorded");
+            view.recording = true;
+            Require(RecordPrompt(view).kind == Prompt::Begin, "Before the first press, what to do");
+            view.started = true; view.best = 4; view.idle = IdleShown - 1;
+            Require(RecordPrompt(view).kind == Prompt::Recording && RecordPrompt(view).hits == 4, "A short pause inside the combo still shows the hits");
+            view.idle = IdleShown;
+            Require(RecordPrompt(view).kind == Prompt::Keeping && RecordPrompt(view).seconds == 2, "Letting go counts down the seconds left");
+            view.idle = IdleStop - 1;
+            Require(RecordPrompt(view).seconds == 1, "down to the last one");
+            Require(IdleStop == 120, "Two seconds in neutral keep a combo");
+            view.recording = false; view.hits = 5; view.keptFor = 0;
+            Require(RecordPrompt(view).kind == Prompt::Kept && RecordPrompt(view).hits == 5, "The combo kept is shown as the recording ends");
+            view.keptFor = KeptShown;
+            Require(RecordPrompt(view).kind == Prompt::None, "and goes after a moment");
+            Require(RecordPrompt(FightView{}).kind == Prompt::None, "A fight with no recording yet shows nothing");
         }
         {
             Settings settings; settings.fighters = {5}; settings.crouching = false;

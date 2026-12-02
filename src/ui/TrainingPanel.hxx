@@ -120,6 +120,13 @@ unsigned TrainingCellColor(const training::MeterCell& cell, bool angled);
 // Over the battle while it is about to be taken away, with who called and go
 // now under the game's words when the call has them.
 void ChallengerBanner(const training::View& view, const ChallengerCall& call = {});
+// Top of Combo check's recording prompt as a fraction of the viewport height:
+// under the game's timer and Ember's room line.
+constexpr float TrainingPromptTop = .31f;
+// While Combo check records Player 1's combo: what to do, the hits so far and
+// the seconds of neutral left, then the combo kept (combo_check::RecordPrompt);
+// shown: nothing covers the fight. Passive.
+void ComboCheckPrompt(const training::View& view, bool shown);
 // Top of the room line as a fraction of the viewport height: under the game's
 // timer, round markers and name logos, which end about a quarter of the way down.
 constexpr float TrainingRoomStatusTop = .26f;

@@ -10,8 +10,12 @@
 // fight shows and carries out its steps with Training's own commands.
 namespace sf4e { namespace training { namespace combo_check {
 
-// Frames without a press, after the first one, that end a recording.
-constexpr int IdleStop = 60;
+// Frames without a press, after the first one, that end a recording: two
+// seconds in full neutral, so a pause inside a combo does not end it.
+constexpr int IdleStop = 120;
+// Frames of neutral before the fight shows the seconds left, and frames the
+// combo kept stays shown after (RecordPrompt).
+constexpr int IdleShown = 20, KeptShown = 120;
 
 // The hits on the dummy in one combo: a hit counts while the dummy is still
 // hit or blocking from the one before, and a combo ends when it is free.
@@ -41,6 +45,9 @@ class Recorder {
 public:
     void Begin() { *this = Recorder{}; armed_ = true; }
     bool Armed() const { return armed_; }
+    // Pressed since Begin, and the frames since the last press.
+    bool Started() const { return !combo_.frames.empty(); }
+    int Idle() const { return idle_; }
     // One simulated frame: Player 1's input for its facing, and where both stood before it.
     // True on the frame the recording ends.
     bool Feed(Input input, float x0, float x1, const HitTally& tally) {
@@ -73,12 +80,7 @@ private:
     std::size_t last_ = 0;
 };
 
-enum class Start { Recorded, Middle, Corner };
-// Where the stage's walls stop a fighter: the scroll limit (5, at 0xaa720c)
-// plus the screen's half width (2.5, at 0xaa7210), each side of x 0, as
-// clampToStageWalls (0x5436e0) holds them.
-constexpr float StageWall = 7.5f;
-struct Settings { std::vector<int> fighters; bool standing = true, crouching = true; Start start = Start::Recorded; bool fast = false; };
+struct Settings { std::vector<int> fighters; bool standing = true, crouching = true; bool fast = false; };
 
 // One run: a fighter as the dummy, standing or crouching, and what came of it.
 struct Run { int fighter = 0; bool crouching = false; bool done = false; int hits = 0; };
@@ -94,11 +96,13 @@ inline std::vector<Run> PlanRuns(const Settings& settings) {
 
 // What the runtime reads of the fight for Combo check, published each frame.
 // dummy: the dummy's fighter, -1 unknown. best: HitTally::Best. free: both
-// fighters free. recording: a Recorder is armed. comboId moves on with each
-// recording that ends (the combo itself: TrainingRuntime LastCombo).
+// fighters free. recording: a Recorder is armed; started: pressed since, and
+// idle the frames since the last press. comboId moves on with each recording
+// that ends (the combo itself: TrainingRuntime LastCombo), and keptFor counts
+// the frames since, up to KeptShown.
 struct FightView {
-    int dummy = -1, p1 = -1, best = 0;
-    bool free = false, recording = false;
+    int dummy = -1, p1 = -1, best = 0, idle = 0, keptFor = KeptShown;
+    bool free = false, recording = false, started = false;
     std::uint64_t comboId = 0;
     // The last combo's hits and frames as recorded; a check runs, and its runs so far.
     int hits = 0, frames = 0;
@@ -106,15 +110,23 @@ struct FightView {
     std::vector<Run> runs;
 };
 
-// Where both fighters start a run: as recorded, or with the same gap, each on
-// the side it had, around the stage's middle (x 0) or with the dummy on the
-// wall behind it.
-inline void StartAt(const Combo& combo, Start start, float (&x)[2]) {
-    const float gap = combo.x[1] - combo.x[0];
-    x[0] = combo.x[0]; x[1] = combo.x[1];
-    if (start == Start::Middle) { x[0] = -gap / 2; x[1] = gap / 2; }
-    if (start == Start::Corner) { x[1] = gap < 0 ? -StageWall : StageWall; x[0] = x[1] - gap; }
+// What the fight shows while Player 1's combo is recorded: what to do before
+// the first press, the hits so far, once Player 1 lets go the seconds of
+// neutral left, and for a moment after, the combo kept.
+struct Prompt { enum Kind { None, Begin, Recording, Keeping, Kept } kind = None; int hits = 0, seconds = 0; };
+inline Prompt RecordPrompt(const FightView& view) {
+    Prompt prompt;
+    if (!view.recording) {
+        if (view.keptFor < KeptShown) { prompt.kind = Prompt::Kept; prompt.hits = view.hits; }
+        return prompt;
+    }
+    prompt.hits = view.best;
+    if (!view.started) prompt.kind = Prompt::Begin;
+    else if (view.idle < IdleShown) prompt.kind = Prompt::Recording;
+    else { prompt.kind = Prompt::Keeping; prompt.seconds = (IdleStop - view.idle + 59) / 60; }
+    return prompt;
 }
+
 
 // What the runner reads of the fight on each poll.
 struct Seen {
@@ -142,7 +154,7 @@ constexpr int LoadPolls = 120;
 // the load the check itself asked for. The runs done stay to be read.
 class Runner {
 public:
-    void Begin(const Settings& settings, Combo combo) { *this = Runner{}; runs_ = PlanRuns(settings); combo_ = std::move(combo); start_ = settings.start; fast_ = settings.fast; }
+    void Begin(const Settings& settings, Combo combo) { *this = Runner{}; runs_ = PlanRuns(settings); combo_ = std::move(combo); fast_ = settings.fast; }
     bool Running() const { return next_ < runs_.size(); }
     // The run under way, done or not, counts for nothing.
     void Stop() { runs_.resize(next_); reloading_ = false; }
@@ -156,7 +168,6 @@ public:
     bool Fast() const { return fast_ && Running(); }
     const std::vector<Run>& Runs() const { return runs_; }
     const Combo& GetCombo() const { return combo_; }
-    Start GetStart() const { return start_; }
     Step Next(const Seen& seen) {
         if (!Running()) return {Do::Finished};
         Run& run = runs_[next_];
@@ -191,7 +202,6 @@ private:
     enum class State { Loading, Settling, Playing };
     std::vector<Run> runs_;
     Combo combo_;
-    Start start_ = Start::Recorded;
     bool fast_ = false;
     std::size_t next_ = 0;
     State state_ = State::Settling;

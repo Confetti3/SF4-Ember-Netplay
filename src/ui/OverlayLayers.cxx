@@ -7,6 +7,7 @@ namespace sf4e { namespace ui {
 TrainingHudInput DrawOverlayLayers(const OverlayLayersView& view, const training::View& training) {
     ChallengerBanner(training, view.challenger);
     bool passive = PassiveOverlayShown(view.shellVisible, view.trainingControlsOpen, view.nativePaused);
+    ComboCheckPrompt(training, passive && !view.challenger.called);
     TrainingHudInput hud;
     // Behind the HUD, and under the training controls too, so turning them on there shows them;
     // never over the game's pause menu, which the controls may be opened over.

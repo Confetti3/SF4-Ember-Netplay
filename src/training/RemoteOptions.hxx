@@ -149,7 +149,6 @@ inline const std::vector<Option>& Options() {
         };
         checkOption("checkStanding", "training.combo_check.stance.standing", OffOn(), &combo_check::Settings::standing);
         checkOption("checkCrouching", "training.combo_check.stance.crouching", OffOn(), &combo_check::Settings::crouching);
-        checkOption("checkStart", "training.combo_check.start_from", {{0, "training.combo_check.start_from.recorded", {}}, {1, "training.combo_check.start_from.middle", {}}, {2, "training.combo_check.start_from.corner", {}}}, &combo_check::Settings::start);
         checkOption("checkSpeed", "training.combo_check.speed", {{0, "training.combo_check.speed.normal", {}}, {1, "training.combo_check.speed.fast", {}}}, &combo_check::Settings::fast);
         return all;
     }();
