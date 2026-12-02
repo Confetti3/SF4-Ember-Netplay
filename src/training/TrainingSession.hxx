@@ -361,7 +361,7 @@ struct Command {
     std::vector<Input> frames; int side = 1;
     // DummyState: the settings to change.
     DummyState dummy;
-    // Place: where to put Player 1 and Player 2 (x), moved by the runtime (FighterPlacement.hxx).
+    // Place: where to put Player 1 and Player 2 (x), moved by battle::PlaceFighters (sf4e__BattleFighters.hxx).
     float place[2] = {0, 0};
     // DummyPlan: the whole plan, replacing the one before.
     DummyPlan plan;
@@ -581,7 +581,7 @@ public:
     }
     void SetCheckpoint(bool saved) { view_.checkpoint = saved; }
     // The fighters face each other, by where they stood after the last
-    // update, or where a Place moved them (FighterPlacement.hxx); level, they keep
+    // update, or where a Place moved them (battle::PlaceFighters); level, they keep
     // the sides they had. A slot plays, and is
     // recorded, for the facing the update's input was prepared with, so the
     // runtime sets the new positions after Commit.

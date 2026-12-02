@@ -191,9 +191,8 @@ std::uint64_t gapResets = 0;
 // holding, or not fed at all; logged once a stretch, at MeterUnfedLogUpdates.
 constexpr std::uint64_t MeterUnfedLogUpdates = 600;
 std::uint64_t unfedUpdates = 0, unfedNotReady = 0, unfedMultiFrame = 0;
-// The root position the engine keeps for each fighter, which a Place moves
-// (MoveFighters: only x, on the ground; add y and facing if they are ever
-// needed) and the session's facing is read from.
+// The root position the engine keeps for each fighter, which the session's
+// facing is read from (a Place: battle::PlaceFighters).
 using battle::ReadRoots;
 using battle::ReadBoxes;
 // Where the fighters stand (x) for the session, which turns what it plays by them.
@@ -364,7 +363,11 @@ static bool Dispatch(Native* system, const Command& command) {
         return false;
     }
     switch (command.action) {
-    case Action::Place: return MoveFighters(session, ReadRoots(system), command.place);
+    // Both fighters, or neither; the session is told at once, so the input of
+    // the update the Place came in already turns for them.
+    case Action::Place:
+        if (!battle::PlaceFighters(system, command.place)) return false;
+        session.SetPositions(command.place[0], command.place[1]); return true;
     case Action::DummyPlan: dummyPlan = command.plan; return true;
     case Action::ExportSlot:
         exportedSlot = session.GetView().selected; exported = session.Slot(exportedSlot); ++exportId; return true;
