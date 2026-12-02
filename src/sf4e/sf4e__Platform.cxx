@@ -24,6 +24,7 @@
 #include "BuildIdentity.hxx"
 #include "sf4e__Platform.hxx"
 #include "../training/RemoteServer.hxx"
+#include "../training/TrainingRuntime.hxx"
 #include "sf4e__Borderless.hxx"
 #include "sf4e__StartupLog.hxx"
 #include "../platform/ModulePin.hxx"
@@ -240,6 +241,11 @@ void fD3D::CancelFrameShift() {
 }
 
 int fD3D::LimitFrame(float frameDelta) {
+    // With the game's rendering thread on, a scene is replayed a pass after it was recorded, while the
+    // game thread simulates the next step, so the newest boxes were a frame ahead of the fighters. The
+    // thread is between two replays here: the game thread waited for this pass's replay to end before it
+    // presented (0x77CDFC) and starts the next only in the next pass (0x77CDDD).
+    sf4e::training::PicturePresented();
     sf4e::battleload::Tick();
     const unsigned long long previousExit = *rD3D::GetLastLimiterExit(this);
     // A fast export (sf4e__ReplayCapture.hxx: Fast) plays as fast as the
@@ -531,9 +537,12 @@ int fMain::Initialize(void* a, void* b, void* c) {
 int fMain::ApplyStartupParams(void* params) {
     const auto snapshot = sf4e::NetplayFacade::GetRuntimeSnapshotShared();
     sf4e::borderless::Choose(snapshot->preferences.borderless);
-    return s_display.renderingThread.ApplyThenStart(snapshot->preferences.fasterDisplay,
+    const int result = s_display.renderingThread.ApplyThenStart(snapshot->preferences.fasterDisplay,
         *rMain::StartupRenderingThread(params),
         [&] { return (this->*rMain::privateMethods.ApplyStartupParams)(params); });
+    // On its rendering thread the game replays a scene a pass after the step that recorded it.
+    sf4e::training::ReplayPicturesLate(s_display.renderingThread.RenderThread());
+    return result;
 }
 
 void fMain::Destroy() {
