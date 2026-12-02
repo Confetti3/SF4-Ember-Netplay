@@ -352,6 +352,19 @@ void KeepDummyCharged(Native* system);
 void FillOil(Native* system);
 void EndCheck();
 void EndRecording();
+// The checkpoint taken where the fighters stand, for a Save or for Combo
+// check, which plays from the saved position and saves one when none is.
+bool SaveCheckpoint() {
+    if (checkpoint.used) Battle::SaveState::Free(&checkpoint);
+    // A state the memento cannot represent is refused, not kept
+    // without its task functors (ledger A-001).
+    const bool saved = Battle::SaveState::Save(&checkpoint);
+    // The checkpoint is loaded long after: a voice that had ended by then must not come back with it.
+    if (saved) Battle::SaveState::ForgetFinishedSounds(&checkpoint);
+    session.SetCheckpoint(checkpoint.used);
+    spdlog::info("Training: position {}", saved ? "saved" : "not saved, the game's state could not be taken");
+    return saved;
+}
 static bool Dispatch(Native* system, const Command& command) {
     if (!session.Apply(command)) {
         // A position that was asked for and not saved or put back is the
@@ -371,17 +384,7 @@ static bool Dispatch(Native* system, const Command& command) {
     case Action::DummyPlan: dummyPlan = command.plan; return true;
     case Action::ExportSlot:
         exportedSlot = session.GetView().selected; exported = session.Slot(exportedSlot); ++exportId; return true;
-    case Action::Save: {
-        if (checkpoint.used) Battle::SaveState::Free(&checkpoint);
-        // A state the memento cannot represent is refused, not kept
-        // without its task functors (ledger A-001).
-        const bool saved = Battle::SaveState::Save(&checkpoint);
-        // The checkpoint is loaded long after: a voice that had ended by then must not come back with it.
-        if (saved) Battle::SaveState::ForgetFinishedSounds(&checkpoint);
-        session.SetCheckpoint(checkpoint.used);
-        spdlog::info("Training: position {}", saved ? "saved" : "not saved, the game's state could not be taken");
-        return saved;
-    }
+    case Action::Save: return SaveCheckpoint();
     case Action::Restore: {
         const bool restored = RestoreCheckpoint(system);
         playbackSeen = ReadFighters(system, false);
@@ -393,14 +396,21 @@ static bool Dispatch(Native* system, const Command& command) {
     case Action::ClearHistory: meter.Reset(); return true;
     case Action::LeaveToRoom: return leaving.LeaveNow();
     case Action::DummyState: WriteDummyState(command.dummy); return true;
-    case Action::ComboRecord: comboRecorder.Begin(); comboTally.Reset(); return true;
+    case Action::ComboRecord:
+        if (!session.GetView().checkpoint) SaveCheckpoint();
+        comboRecorder.Begin(); comboTally.Reset(); return true;
     case Action::ComboStart: {
         combo_check::Combo combo;
         { std::lock_guard<std::mutex> lock(mutex); combo = lastCombo; }
         if (combo.frames.empty() || command.check.fighters.empty()) return false;
+        // Every run starts from the saved position, else where the combo was
+        // recorded, saved on the first run: a check from the corner is one
+        // saved in the corner.
+        const View& view = session.GetView();
+        if (view.checkpoint) { combo.x[0] = view.saved[0]; combo.x[1] = view.saved[1]; }
         comboRunner.Begin(command.check, std::move(combo));
         comboKept = published.dummy;
-        spdlog::info("Training: Combo check, {} runs", comboRunner.Runs().size());
+        spdlog::info("Training: Combo check, {} runs from the {} position", comboRunner.Runs().size(), view.checkpoint ? "saved" : "recorded");
         return true;
     }
     // An interruption ends what Combo check does as it ends what the session does.
@@ -434,7 +444,7 @@ void KeepCombo() {
     combo_check::Combo combo = comboRecorder.Result();
     combo.fighter = comboView.p1;
     { std::lock_guard<std::mutex> lock(mutex); lastCombo = combo; }
-    ++comboView.comboId; comboView.hits = combo.hits; comboView.frames = static_cast<int>(combo.frames.size());
+    ++comboView.comboId; comboView.keptFor = 0; comboView.hits = combo.hits; comboView.frames = static_cast<int>(combo.frames.size());
     spdlog::info("Training: Combo check recorded {} frames, {} hits", combo.frames.size(), combo.hits);
 }
 void EndRecording() { if (comboRecorder.End(comboTally)) KeepCombo(); }
@@ -460,10 +470,13 @@ void StepCheck(Native* system) {
     // The dummy set and both placed before the frame the combo starts on.
     else if (step.what == combo_check::Do::Play) {
         Command dummy; dummy.action = Action::DummyState; dummy.generation = view.generation; dummy.dummy = CheckDummy(step.crouching);
-        Command place = dummy; place.action = Action::Place; combo_check::StartAt(comboRunner.GetCombo(), comboRunner.GetStart(), place.place);
+        Command place = dummy; place.action = Action::Place; place.place[0] = comboRunner.GetCombo().x[0]; place.place[1] = comboRunner.GetCombo().x[1];
         Command play = dummy; play.action = Action::ComboPlay; play.frames = comboRunner.GetCombo().frames;
         comboTally.Reset();
-        if (!Dispatch(system, dummy) || !Dispatch(system, place) || !Dispatch(system, play)) {
+        // A dummy loaded took the battle's save with it: saved again at the same place.
+        const bool placed = Dispatch(system, place);
+        if (placed && !session.GetView().checkpoint) SaveCheckpoint();
+        if (!placed || !Dispatch(system, dummy) || !Dispatch(system, play)) {
             spdlog::warn("Training: Combo check, fighter {} not started", step.fighter);
             comboRunner.NotStarted();
         }
@@ -876,7 +889,8 @@ void AfterUpdate(Native* system) {
     published.exportId = exportId; published.exportedSlot = exportedSlot; published.exported = exported;
     published.leavingIn = leaving.Left(); published.leavingCall = leaving.Call();
     published.acks=acks;
-    comboView.best = comboTally.Best(); comboView.recording = comboRecorder.Armed();
+    comboView.best = comboTally.Best(); comboView.recording = comboRecorder.Armed(); comboView.started = comboRecorder.Started(); comboView.idle = comboRecorder.Idle();
+    if (comboView.keptFor < combo_check::KeptShown) ++comboView.keptFor;
     comboView.running = comboRunner.Running(); comboView.runs = comboRunner.Runs();
     published.check = comboView;
 }
