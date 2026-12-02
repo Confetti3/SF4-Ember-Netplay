@@ -18,4 +18,8 @@ training::FighterRoots ReadRoots(Dimps::Game::Battle::System* system);
 // The boxes the game tests this frame, the bones between body parts, and the
 // camera they are drawn with. Game thread, in a fight.
 training::BoxView ReadBoxes(Dimps::Game::Battle::System* system);
+// Puts both fighters at x and the camera between them, as a round start
+// does; neither moves when either is not in the battle. Writing the root x
+// alone is undone by the next frame's push and screen clamp.
+bool PlaceFighters(Dimps::Game::Battle::System* system, const float (&x)[2]);
 } }

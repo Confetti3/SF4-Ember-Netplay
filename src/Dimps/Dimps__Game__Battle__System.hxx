@@ -207,6 +207,12 @@ namespace Dimps {
                 static int* GetBattleExitType(System* s) {
                     return (int*)((unsigned int)s + 0xe40);
                 }
+                // The camera's two targets and their previous frame's (+0x10, +0x20,
+                // +0x30, +0x40, each a vec4): set by updateCameraTargets (0x5e1460),
+                // and what the screen clamp keeps each fighter within 2.5 of.
+                static void SetCameraX(System* s, float x) {
+                    for (unsigned at = 0x10; at <= 0x40; at += 0x10) *(float*)((unsigned int)s + at) = x;
+                }
                 static int* GetFirstCharaToSimulate(System* s) {
                     return (int*)((unsigned int)s + 0xd74);
                 }
