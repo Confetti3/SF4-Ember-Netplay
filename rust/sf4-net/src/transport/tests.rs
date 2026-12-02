@@ -4,11 +4,10 @@ use std::{net::Ipv4Addr, sync::atomic::Ordering};
 use tokio::{net::UdpSocket, sync::watch};
 
 async fn local_endpoint() -> Endpoint {
-    Endpoint::builder(presets::Minimal)
+    primary_builder(Endpoint::builder(presets::Minimal))
         .clear_ip_transports()
         .bind_addr((Ipv4Addr::LOCALHOST, 0))
         .unwrap()
-        .alpns(vec![CONTROL_ALPN.to_vec(), GAME_ALPN.to_vec()])
         .portmapper_config(PortmapperConfig::Disabled)
         .bind()
         .await
@@ -414,6 +413,52 @@ async fn bridged_pair(game_a: GameConnection, game_b: GameConnection) -> Bridged
         a_task: tokio::spawn(bridge_a.run(stop_rx.clone())),
         b_task: tokio::spawn(bridge_b.run(stop_rx)),
     }
+}
+
+/// The game's datagrams must not wait behind older ones the path could not
+/// send yet. A burst queued while the connection cannot transmit (this
+/// single-threaded test does not yield between sends) stands in for a path
+/// that is slower than GGPO: only the newest datagrams that fit
+/// `DATAGRAM_SEND_BUFFER` are sent, never the backlog, and the last one
+/// arrives. With quinn's 1 MiB default all 1000 were delivered late.
+#[tokio::test]
+async fn game_datagrams_queued_faster_than_sent_keep_only_the_newest() {
+    timeout(Duration::from_secs(20), async {
+        let a = local_endpoint().await;
+        let b = local_endpoint().await;
+        let (game_a, game_b) = game_pair(&a, &b, 1).await;
+        let largest = game_a.connection.max_datagram_size().unwrap();
+        assert!(largest <= DATAGRAM_SEND_BUFFER, "{largest} would not fit");
+        assert_eq!(
+            game_a.connection.datagram_send_buffer_space(),
+            DATAGRAM_SEND_BUFFER
+        );
+        assert_eq!(
+            game_b.connection.datagram_send_buffer_space(),
+            DATAGRAM_SEND_BUFFER
+        );
+        const SIZE: usize = 100;
+        const SENT: u32 = 1000;
+        for sequence in 0..SENT {
+            let mut packet = vec![0u8; SIZE];
+            packet[..4].copy_from_slice(&sequence.to_le_bytes());
+            game_a.connection.send_datagram(packet.into()).unwrap();
+        }
+        let mut received = Vec::new();
+        while let Ok(Ok(packet)) =
+            timeout(Duration::from_millis(500), game_b.connection.read_datagram()).await
+        {
+            received.push(u32::from_le_bytes(packet[..4].try_into().unwrap()));
+        }
+        assert!(
+            received.len() <= DATAGRAM_SEND_BUFFER / SIZE,
+            "{} of {SENT} queued datagrams were delivered",
+            received.len()
+        );
+        assert_eq!(received.last(), Some(&(SENT - 1)));
+    })
+    .await
+    .unwrap();
 }
 
 #[tokio::test]
