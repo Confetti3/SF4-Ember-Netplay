@@ -38,7 +38,7 @@ int main() {
             Require(idle == IdleStop, "The recording ends IdleStop frames after the last press");
             Require(combo.frames.size() == 3 && combo.frames[0].raw == 0x10 && combo.frames[2].raw == 0x20, "The frames after the last press are dropped");
             Require(combo.frames[0].wait == 0 && combo.frames[0].offset == 0, "A frame is kept as pressed, without a playback's wait");
-            Require(combo.x[0] == -1.5f && combo.x[1] == 1, "The start is where both stood before the first press");
+            Require(combo.x[0] == -1 && combo.x[1] == 1, "The start is where both stood just before the first press");
             Require(combo.hits == 2, "The combo's hits are those it landed");
             Require(!recorder.Armed(), "An ended recording is not armed");
         }
@@ -105,6 +105,9 @@ int main() {
             Require(!recorder.End(tally), "An ended recording ends once");
             recorder.Begin(); recorder.Feed(Press(0), -1, 1, tally);
             Require(!recorder.End(tally) && !recorder.Armed(), "A recording with no press ends with no combo");
+            // Pressed from the first frame it is fed: still where both stood before it.
+            recorder.Begin(); recorder.Feed(Press(0x10), -1.5f, 1.5f, tally); recorder.Feed(Press(0x10), -1.4f, 1.5f, tally);
+            Require(recorder.End(tally) && recorder.Result().x[0] == -1.5f && recorder.Result().x[1] == 1.5f, "A recording pressed from its first frame lost where it began");
         }
         // The session and a runner, as the runtime joins them: a run's step
         // played (ComboPlay), and what the session shows read back each poll.
