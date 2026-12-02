@@ -98,6 +98,30 @@ inline Area Fit16By9(int width, int height) {
     return {(width - step * 16) / 2, (height - step * 9) / 2, step * 16, step * 9};
 }
 
+// Where the picture goes in exclusive fullscreen when the game does not fill
+// the monitor (sf4e__FullscreenFit.hxx). The game keeps only modes of shape
+// 1.25 to 1.8 (0x772040), so on a 21:9 or 32:9 monitor it switches to a 16:9
+// mode the screen then stretches. Instead the device takes the monitor's own
+// mode and the picture is drawn at the largest size of its own shape,
+// centred, with black beside it. With the player's Actual size the picture
+// keeps its own pixels, centred, on any monitor larger than it (1920x1080 on
+// a 2560x1440 one) instead of the screen scaling it up. A multisampled
+// picture is resolved by the copy, which cannot also scale it, so it keeps
+// its own pixels or is not placed. Empty where the game fills the monitor.
+inline Area FullscreenFit(int pictureWidth, int pictureHeight, int monitorWidth, int monitorHeight, bool actualSize, bool multisampled) {
+    if (pictureWidth <= 0 || pictureHeight <= 0 || monitorWidth <= 0 || monitorHeight <= 0) return {};
+    if (pictureWidth == monitorWidth && pictureHeight == monitorHeight) return {};
+    const bool fits = pictureWidth <= monitorWidth && pictureHeight <= monitorHeight;
+    const Area own{(monitorWidth - pictureWidth) / 2, (monitorHeight - pictureHeight) / 2, pictureWidth, pictureHeight};
+    if (actualSize && fits) return own;
+    if (monitorWidth * 5 <= monitorHeight * 9) return {};
+    // Wider than the picture's shape: full height, width in proportion.
+    const int width = static_cast<int>((static_cast<long long>(pictureWidth) * monitorHeight + pictureHeight / 2) / pictureHeight);
+    if (width > monitorWidth) return {};
+    if (multisampled && (width != pictureWidth || monitorHeight != pictureHeight)) return fits ? own : Area{};
+    return {(monitorWidth - width) / 2, 0, width, monitorHeight};
+}
+
 // The width, height and fullscreen flag of one of the game's display blocks
 // (read and written in sf4e__Borderless.cxx).
 struct DisplayMode {
