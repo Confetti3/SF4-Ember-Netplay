@@ -216,7 +216,7 @@ void Overlay::InitializeOverlay(HWND hWnd, IDirect3DDevice9* lpDevice) {
 	s_pictureScale = 1.f;
 	if (SUCCEEDED(lpDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer)) && backBuffer) {
 		if (SUCCEEDED(backBuffer->GetDesc(&backBufferDesc))) {
-			ImGui_ImplWin32_SetRenderSize(static_cast<float>(backBufferDesc.Width), static_cast<float>(backBufferDesc.Height));
+			ImGui_ImplWin32_SetRenderSize({ImVec2(static_cast<float>(backBufferDesc.Width), static_cast<float>(backBufferDesc.Height))});
 			s_pictureScale = backBufferDesc.Height / 1080.f;
 		}
 		backBuffer->Release();
