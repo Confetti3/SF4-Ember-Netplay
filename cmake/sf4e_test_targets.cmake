@@ -443,6 +443,7 @@ sf4e_add_unit_test(NAME UpdaterRun SOURCES src/tests/updater_run_test.cxx LIBS s
 add_test(NAME UpgradeRecoveryPowerShell COMMAND ${SF4E_WINDOWS_POWERSHELL} -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_SOURCE_DIR}/scripts/test-upgrade-recovery.ps1 -NativeFixture $<TARGET_FILE:PackageInstallerTest>)
 set_tests_properties(UpgradeRecoveryPowerShell PROPERTIES TIMEOUT 120)
 sf4e_test_locks(UpgradeRecoveryPowerShell ember_processes)
+add_test(NAME StreamHostWatchdog COMMAND ${SF4E_WINDOWS_POWERSHELL} -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_SOURCE_DIR}/scripts/test-stream-host.ps1)
 
 # The tests registered above with add_test, which carry no labels from a helper.
 sf4e_test_labels(LABELS unit TESTS Localization Countries AbortNotice PresentationSnapshot
@@ -455,7 +456,7 @@ sf4e_test_labels(LABELS ui TESTS UiRender ${SF4E_UI_RENDER_LOCALE_TESTS} UiRende
 foreach(test UiRender ${SF4E_UI_RENDER_LOCALE_TESTS} UiRenderAtlas UiRenderGallery)
     sf4e_test_locks(${test} d3d9_device)
 endforeach()
-sf4e_test_labels(LABELS script TESTS UpdaterDownloadValidation NetworkCompletion UpgradeRecoveryPowerShell)
+sf4e_test_labels(LABELS script TESTS UpdaterDownloadValidation NetworkCompletion UpgradeRecoveryPowerShell StreamHostWatchdog)
 
 # The publisher's PowerShell suites. They mock git, gh, ssh, scp and WSL and write only under TEMP, so
 # nothing here builds or publishes. A receipt with testsPassed proves they ran: Invoke-DefaultTests in

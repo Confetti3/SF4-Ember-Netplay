@@ -1,12 +1,18 @@
 # Ember Stream Host: keeps a PC that streams an Ember public room all day
 # running. It starts Ember with --host-public-room (Ember opens the room and
 # opens it again whenever it closes), restarts the game when the room is empty
-# and the game has run long or is low on memory, shows what the log says,
-# and packs the logs and crash dumps to send.
+# and the game has run long or is low on memory, and when a fight's load
+# hangs, patches SSFIV.exe to use 4 GB, shows what the log says, and packs
+# the logs and crash dumps to send.
 #
 # Ember writes this file, EmberStreamHost.cmd and the README to
 # %APPDATA%\sf4e\stream-host when Launcher.exe --write-stream-host runs; start
 # EmberStreamHost.cmd there. Windows PowerShell 5.1.
+#
+# -PatchLargeAddress <SSFIV.exe> -PatchResult <file>: only patches the exe and
+# writes what happened to the file. The panel starts itself that way, as
+# administrator, because the game lives under Program Files.
+param([string]$PatchLargeAddress, [string]$PatchResult)
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 # The title screen learns from a real Start which pad or keyboard plays, so
 # Enter is sent to the game's window the way scripts/run-selftest.ps1 does.
@@ -40,7 +46,53 @@ public static class EmberHostKeys {
 "@
 $ErrorActionPreference = 'Stop'
 
-$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$scriptPath = $MyInvocation.MyCommand.Path
+$here = Split-Path -Parent $scriptPath
+
+# ---- 4 GB for the game ----
+# SSFIV.exe is a 32-bit program without the Large Address Aware flag (0x20 in
+# the PE header's Characteristics), so Windows gives it 2 GB. A stream PC uses
+# that up in about a day, and then a fight's load never finishes. With the
+# flag a 64-bit Windows gives it 4 GB. The header checksum is computed again,
+# as the linker would.
+function Read-GameHeader([byte[]]$bytes) {
+    if ($bytes.Length -lt 0x40 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'not an exe' }
+    $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+    if ($pe -lt 0x40 -or $pe + 0x5C -gt $bytes.Length -or [BitConverter]::ToUInt32($bytes, $pe) -ne 0x4550) { throw 'not an exe' }
+    if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x14C -or [BitConverter]::ToUInt16($bytes, $pe + 24) -ne 0x10B) { throw 'not a 32-bit exe' }
+    @{ flags = $pe + 22; checksum = $pe + 88 }
+}
+function Test-LargeAddressAware([string]$exe) {
+    $stream = [IO.File]::Open($exe, 'Open', 'Read', 'ReadWrite')
+    try { $bytes = New-Object byte[] ([Math]::Min(4096, $stream.Length)); [void]$stream.Read($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+    $header = Read-GameHeader $bytes
+    [bool]([BitConverter]::ToUInt16($bytes, $header.flags) -band 0x20)
+}
+function Set-LargeAddressAware([string]$exe) {
+    $bytes = [IO.File]::ReadAllBytes($exe)
+    $header = Read-GameHeader $bytes
+    $flags = [BitConverter]::ToUInt16($bytes, $header.flags)
+    if ($flags -band 0x20) { return }
+    [BitConverter]::GetBytes([uint16]($flags -bor 0x20)).CopyTo($bytes, $header.flags)
+    if (-not ('EmberImageHelp' -as [type])) {
+        Add-Type -Namespace '' -Name EmberImageHelp -MemberDefinition '[DllImport("imagehlp.dll")] public static extern IntPtr CheckSumMappedFile(byte[] image, uint length, out uint header, out uint computed);'
+    }
+    $old = [uint32]0; $sum = [uint32]0
+    if ([EmberImageHelp]::CheckSumMappedFile($bytes, $bytes.Length, [ref]$old, [ref]$sum) -eq [IntPtr]::Zero) { throw 'checksum not computed' }
+    [BitConverter]::GetBytes($sum).CopyTo($bytes, $header.checksum)
+    # Written beside it and swapped in, so the exe is never half written; the
+    # first original is kept as SSFIV.exe.bak.
+    $new = "$exe.laa-new"
+    $backup = "$exe.bak"
+    if (Test-Path -LiteralPath $backup) { $backup = $null }
+    try { [IO.File]::WriteAllBytes($new, $bytes); [IO.File]::Replace($new, $exe, $backup) }
+    finally { Remove-Item -LiteralPath $new -ErrorAction SilentlyContinue }
+}
+if ($PatchLargeAddress) {
+    $result = try { Set-LargeAddressAware $PatchLargeAddress; 'ok' } catch { $_.Exception.Message }
+    Set-Content -LiteralPath $PatchResult -Value $result -Encoding UTF8
+    exit
+}
 $settingsPath = Join-Path $here 'EmberStreamHost.json'
 $logs = Join-Path $env:APPDATA 'sf4e\logs'
 $gameLog = Join-Path $logs 'sf4e.log'
@@ -66,11 +118,12 @@ $state = @{
     largestFree = $null; late = New-Object System.Collections.Generic.List[object]
     day = (Get-Date).Date; watched = 0; cancelled = 0; lastRestart = 'none'
     screen = ''; screenAt = $null; titleTaps = 0; atMenu = $false
+    loadStalled = $false; stallRestarts = New-Object System.Collections.Generic.List[datetime]; gameExe = $null
 }
 
 # ---- window ----
 $form = New-Object Windows.Forms.Form
-$form.Text = 'Ember Stream Host'; $form.Size = New-Object Drawing.Size(470, 552); $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false
+$form.Text = 'Ember Stream Host'; $form.Size = New-Object Drawing.Size(470, 582); $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false
 $font = New-Object Drawing.Font('Segoe UI', 10)
 $form.Font = $font
 $y = 10
@@ -108,6 +161,15 @@ $hoursBox.add_ValueChanged({ $settings.restartHours = [int]$hoursBox.Value; Save
 $memoryBox.add_ValueChanged({ $settings.memoryMB = [int]$memoryBox.Value; Save-Settings })
 $memoryCheck.add_CheckedChanged({ $settings.memoryRestart = $memoryCheck.Checked; Save-Settings })
 
+# Whether the game has 4 GB, and the button that gives it them.
+$laaLabel = New-Object Windows.Forms.Label
+$laaLabel.Location = New-Object Drawing.Point(12, ($y + 5)); $laaLabel.Size = New-Object Drawing.Size(330, 22)
+$form.Controls.Add($laaLabel)
+$laaButton = New-Object Windows.Forms.Button
+$laaButton.Location = New-Object Drawing.Point(342, $y); $laaButton.Size = New-Object Drawing.Size(98, 30); $laaButton.Text = 'Give 4 GB...'
+$form.Controls.Add($laaButton)
+$y += 30
+
 # Where Launcher.exe is: beside this script unless changed here.
 $folderLabel = New-Object Windows.Forms.Label
 $folderLabel.Location = New-Object Drawing.Point(12, ($y + 5)); $folderLabel.Size = New-Object Drawing.Size(330, 22); $folderLabel.AutoEllipsis = $true
@@ -128,7 +190,7 @@ foreach ($name in 'Restart now', 'Stop', 'Start', 'Send logs') {
 }
 $y += 40
 $history = New-Object Windows.Forms.ListBox
-$history.Location = New-Object Drawing.Point(12, $y); $history.Size = New-Object Drawing.Size(430, (502 - $y))
+$history.Location = New-Object Drawing.Point(12, $y); $history.Size = New-Object Drawing.Size(430, (532 - $y))
 $form.Controls.Add($history)
 
 function Say([string]$text) {
@@ -171,7 +233,7 @@ function Start-Ember([switch]$Ask) {
     }
     Start-Process -FilePath $launcher -ArgumentList '--host-public-room' -WorkingDirectory $settings.emberFolder
     $state.startedAt = Get-Date; $state.offset = 0L; $state.members = 0; $state.room = 'none'; $state.match = 'none'
-    $state.emptySince = $null; $state.largestFree = $null; $state.screen = ''; $state.titleTaps = 0; $state.atMenu = $false
+    $state.emptySince = $null; $state.largestFree = $null; $state.screen = ''; $state.titleTaps = 0; $state.atMenu = $false; $state.loadStalled = $false
     Say 'Ember started'
 }
 
@@ -217,13 +279,21 @@ function Read-Line([string]$line) {
     if ($now.Date -ne $state.day) { $state.day = $now.Date; $state.watched = 0; $state.cancelled = 0 }
     # Only today's lines count towards Today (the first read also sees older ones).
     $today = $line.StartsWith('[' + $now.ToString('yyyy-MM-dd'))
+    $at = $null
+    if ($line -match '^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)') { $at = [datetime]::ParseExact($Matches[1], 'yyyy-MM-dd HH:mm:ss', $null) }
+    # The first read can see the last run's log, before the game starts a new one.
+    $thisRun = $at -and $state.startedAt -and $at -ge $state.startedAt
     # With --host-public-room Ember logs each screen change, even with no room.
     if ($line -match 'Room: native screen (\S+) \(was .*, room (\S+), match (\S+)$') {
         $state.screen = $Matches[1]; $state.room = $Matches[2]; $state.match = $Matches[3]
-        $state.screenAt = [datetime]::ParseExact($line.Substring(1, 19), 'yyyy-MM-dd HH:mm:ss', $null)
-        # The first read can see the last run's log, before the game starts a new one.
-        if ($state.screen -eq 'MainMenu' -and $state.startedAt -and $state.screenAt -ge $state.startedAt) { $state.atMenu = $true }
+        $state.screenAt = $at
+        if ($state.screen -eq 'MainMenu' -and $thisRun) { $state.atMenu = $true }
     }
+    # Ember's load watch still sees no first frame of a fight 60 s into its
+    # load (it warns at 20 s, and says so if the frame comes). On the stream
+    # PCs seen, the game then stays on the loading screen, out of memory, and
+    # sits out every later game of the room.
+    elseif ($thisRun -and $line -match 'Process \[load_stall_60s\]') { $state.loadStalled = $true }
     elseif ($line -match 'Room: load over \d+ s members=(\d+)') { $state.members = [int]$Matches[1] }
     # The lines that say the room and match state, each from its one producer.
     elseif ($line -match 'Main menu: native menu \S+ \(room (\S+), match (\S+)\)$|Overlay: Ember menu \S+ \(.*\), room (\S+), match (\S+)$') {
@@ -236,17 +306,20 @@ function Read-Line([string]$line) {
         if (-not $today) { return }
         if ([int]$Matches[1] -le 2) { $state.watched++ } else { $state.cancelled++ }
     }
-    elseif ($line -match 'largest_free=(\d+)MB') { $state.largestFree = [int]$Matches[1] }
     elseif ($today -and $line -match 'Frame rate: .* (\d+) of \d+ frames late') {
-        $at = [datetime]::ParseExact($line.Substring(1, 19), 'yyyy-MM-dd HH:mm:ss', $null)
         $state.late.Add(@($at, [int]$Matches[1]))
     }
+    # Every Process line says it, the load stall's among them.
+    if ($thisRun -and $line -match 'largest_free=(\d+)MB') { $state.largestFree = [int]$Matches[1] }
 }
 
 # The room is empty when this PC is alone in it (it counts itself) or there
 # is no room, and no game is on.
 function Test-Empty { ($state.room -ne 'joined' -or $state.members -le 1) -and $state.match -in 'none', 'post-match' }
 
+# These restarts wait for an empty room: a restarted game opens a new public
+# room (ApplicationShell::UpdateHostedPublicRoom), so the players of the old
+# one would lose the stream.
 function Update-Rules {
     if (-not $state.wanted -or -not $state.startedAt) { return }
     if (-not (Test-Empty)) { $state.emptySince = $null; return }
@@ -257,10 +330,77 @@ function Update-Rules {
     elseif ($settings.memoryRestart -and $state.largestFree -and $state.largestFree -lt $settings.memoryMB) { Restart-Game ("empty, memory $($state.largestFree) MB") }
 }
 
+# A hung load packs the logs and restarts the game, though the room is not
+# empty: the stream is lost to that room either way. Three within 15 minutes,
+# and it only says so: a fault that every start meets would otherwise restart
+# the game over and over.
+function Test-LoadStall {
+    if (-not $state.loadStalled -or -not $state.wanted) { return }
+    $state.loadStalled = $false
+    $since = (Get-Date).AddMinutes(-15)
+    $state.stallRestarts.RemoveAll({ param($at) $at -lt $since }) | Out-Null
+    if ($state.stallRestarts.Count -ge 3) { Say 'a fight''s load hung; not restarting (3 times in 15 min already)'; return }
+    $state.stallRestarts.Add((Get-Date))
+    try {
+        $zip = Save-LogZip 'stuck'
+        Get-ChildItem (Split-Path $zip -Parent) -File -Filter 'ember-stuck-*.zip' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 5 | Remove-Item -ErrorAction SilentlyContinue
+    } catch { Say "packing the logs failed: $($_.Exception.Message)" }
+    Restart-Game 'a fight''s load hung'
+}
+
+# SSFIV.exe as the running game or the launcher's last start names it.
+function Find-GameExe {
+    if ($state.game) { try { $state.gameExe = $state.game.Path } catch {} }
+    if ($state.gameExe) { return $state.gameExe }
+    foreach ($log in @(Get-ChildItem $logs -File -Filter 'launcher*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)) {
+        $started = Select-String -LiteralPath $log.FullName -Pattern 'CreateSF4Process start exe=(.+?) gameDir=' | Select-Object -Last 1
+        if ($started) { $state.gameExe = $started.Matches[0].Groups[1].Value; return $state.gameExe }
+    }
+}
+
+function Show-LargeAddress {
+    $exe = Find-GameExe
+    $patched = if ($exe) { try { Test-LargeAddressAware $exe } catch { $null } }
+    $laaLabel.Text = if ($patched) { 'Game memory: 4 GB' } elseif ($null -eq $patched) { 'Game memory: SSFIV.exe not found yet' } else { 'Game memory: 2 GB (runs short in a day)' }
+    $laaButton.Enabled = $patched -eq $false
+}
+
+# Closes the game, patches SSFIV.exe as administrator (Windows asks) and
+# starts the game again.
+function Install-LargeAddress {
+    $exe = Find-GameExe
+    $ask = "Let the game use 4 GB instead of 2 GB?`n`nThe game closes, Windows asks for administrator rights to change $exe, the original is kept as SSFIV.exe.bak, and the game starts again. Steam's Verify integrity of game files puts the original back."
+    if ([Windows.Forms.MessageBox]::Show($form, $ask, 'Ember Stream Host', 'YesNo', 'Question') -ne 'Yes') { return }
+    # The window waits while Windows asks; the game starts again whatever
+    # happened.
+    $wanted = $state.wanted
+    $state.wanted = $false; $state.nextStartAt = $null
+    $result = Join-Path $env:TEMP ('ember-laa-' + [guid]::NewGuid() + '.txt')
+    try {
+        Stop-Game
+        $said = try {
+            Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$scriptPath`"", '-PatchLargeAddress', "`"$exe`"", '-PatchResult', "`"$result`""
+            if (Test-Path -LiteralPath $result) { (Get-Content -LiteralPath $result -Raw).Trim() } else { 'no answer' }
+        } catch { 'administrator rights were not given' }
+        Say $(if ($said -eq 'ok') { 'SSFIV.exe patched: the game has 4 GB' } else { "SSFIV.exe not patched: $said" })
+    } finally {
+        Remove-Item -LiteralPath $result -ErrorAction SilentlyContinue
+        $state.restarting = $false
+        $state.wanted = $wanted
+        if ($wanted -and -not (Find-Game)) { Start-Ember }
+        Show-LargeAddress
+    }
+}
+
 # A game that ended without being asked to starts again after 30 s; three in
 # a row within 10 minutes of starting, and the host gives up until Start.
 function Watch-Game {
-    if (-not $state.game) { $state.game = Find-Game; if ($state.game -and -not $state.startedAt) { $state.startedAt = $state.game.StartTime } }
+    if (-not $state.game) {
+        $state.game = Find-Game
+        if ($state.game -and -not $state.startedAt) { $state.startedAt = $state.game.StartTime }
+        # A new game run: SSFIV.exe may have been patched or put back since.
+        if ($state.game) { Show-LargeAddress }
+    }
     if ($state.game -and $state.game.HasExited -and -not $state.restarting) {
         $state.game = $null
         if (-not $state.wanted) { return }
@@ -333,11 +473,17 @@ function New-LogZip([string]$zip) {
     (Get-Item $zip).Length
 }
 
-# Packs the zip on the desktop and shows it in Explorer.
-function Send-Logs {
-    $zip = Join-Path ([Environment]::GetFolderPath('Desktop')) ('ember-logs-{0}-{1:yyyyMMdd-HHmm}.zip' -f $env:COMPUTERNAME, (Get-Date))
+# Packs ember-<kind>-<PC>-<time>.zip on the desktop and returns its path.
+function Save-LogZip([string]$kind) {
+    $zip = Join-Path ([Environment]::GetFolderPath('Desktop')) ('ember-{0}-{1}-{2:yyyyMMdd-HHmmss}.zip' -f $kind, $env:COMPUTERNAME, (Get-Date))
     $size = New-LogZip $zip
     Say ('logs packed: {0} ({1:N1} MB)' -f (Split-Path $zip -Leaf), ($size / 1MB))
+    $zip
+}
+
+# Packs the zip on the desktop and shows it in Explorer.
+function Send-Logs {
+    $zip = Save-LogZip 'logs'
     Start-Process explorer.exe -ArgumentList "/select,`"$zip`""
 }
 
@@ -345,6 +491,7 @@ $buttons['Restart now'].add_Click({ $state.wanted = $true; Restart-Game 'by hand
 $buttons['Stop'].add_Click({ $state.wanted = $false; $state.nextStartAt = $null; Say 'stopping the game'; Stop-Game })
 $buttons['Start'].add_Click({ $state.wanted = $true; $state.quickExits = 0; if (Find-Game) { Say 'the game is already running' } else { Start-Ember -Ask } })
 $folderButton.add_Click({ [void](Select-Launcher) })
+$laaButton.add_Click({ Guard { Install-LargeAddress } })
 $buttons['Send logs'].add_Click({ try { Send-Logs } catch { Say "packing the logs failed: $($_.Exception.Message)" } })
 
 # The log is read when Windows says it changed. Windows can hold that news
@@ -359,7 +506,9 @@ $watcher.SynchronizingObject = $form
 function Guard([scriptblock]$work) {
     try { & $work } catch { Say ("error: {0} (line {1})" -f $_.Exception.Message, $_.InvocationInfo.ScriptLineNumber) }
 }
-$onChange = { Guard { Read-Log; Update-Rules } }
+# A hung load is handled first, so its logs are packed before low memory
+# restarts the game.
+$onChange = { Guard { Read-Log; Test-LoadStall; Update-Rules } }
 $watcher.add_Changed($onChange); $watcher.add_Created($onChange)
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 2000
@@ -369,7 +518,7 @@ $timer.add_Tick({ Guard {
     # Until the main menu the log is read every tick: the title shows for ~10 s.
     if ($state.game -and -not $state.atMenu) { Read-Log }
     Pass-Title
-    if ((++$script:ticks % 15) -eq 0) { Read-Log; Update-Rules }
+    if ((++$script:ticks % 15) -eq 0) { Read-Log; Test-LoadStall; Update-Rules }
     Update-Labels
 } })
 
@@ -378,7 +527,7 @@ $form.add_Shown({
     $state.game = Find-Game
     if ($state.game) { $state.startedAt = $state.game.StartTime; Say 'Ember is already running; restarts need it started from here (--host-public-room)' }
     else { Start-Ember -Ask }
-    Read-Log; Update-Labels; $timer.Start()
+    Read-Log; Update-Labels; Show-LargeAddress; $timer.Start()
 })
 $form.add_FormClosed({ $timer.Stop(); $watcher.Dispose() })
 [void]$form.ShowDialog()
