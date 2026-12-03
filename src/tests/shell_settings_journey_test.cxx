@@ -563,6 +563,17 @@ void ClickedLetterScrollsToItsCountry() {
  Check(country && country->y0 >= list->InnerRect.Min.y - 1 && country->y1 <= list->InnerRect.Max.y + 1, "A clicked letter left its country out of view");
 }
 
+// A player who has not chosen a main (-1: a game whose players start with none) has Profile and the
+// main-character screen open without the catalog being asked for a fighter it does not have.
+void UnchosenMainOpensProfile() {
+ using namespace sf4e;
+ Harness h; h.view.preferences.mainFighter = -1; h.Frame();
+ h.Screen("profile");
+ Check(h.shell.Navigation().Screen() == "profile", "Profile did not open with no main chosen");
+ h.Choose("main-character");
+ Check(h.shell.Navigation().Screen() == "main-character", "The main-character screen did not open with no main chosen");
+}
+
 void SettingsJourneys() {
  ClickedLetterScrollsToItsCountry();
  TypedLetterScrollsAfterPointer();
@@ -577,4 +588,5 @@ void SettingsJourneys() {
  InterfaceSizeBelowOne();
  MenuArtworkPreferenceRow();
  EmberLinks();
+ UnchosenMainOpensProfile();
 }

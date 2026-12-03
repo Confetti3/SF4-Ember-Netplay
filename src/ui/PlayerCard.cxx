@@ -337,7 +337,7 @@ void DrawStripTile(const Ctx& c, v2::Box box, const player_card::StripTile& tile
     // The words under the picture start as far in as the picture does, clear of the focus frame's 2 px edge.
     const float edge = pad, wordsWidth = box.W() - 2 * edge;
     const float y = picture.max.y + 8 * s;
-    v2::Text(c.d, ImVec2(box.min.x + edge, y), wordsWidth, ember::Catalog().fighterName(tile.fighter), c.m.tileNameText * s, colors.text, HeadingFont());
+    v2::Text(c.d, ImVec2(box.min.x + edge, y), wordsWidth, ember::FighterNameOr(tile.fighter, loc::T("common.unavailable")), c.m.tileNameText * s, colors.text, HeadingFont());
     if (!tile.games.empty()) v2::TextShrunk(c.d, ImVec2(box.min.x + edge, y + c.m.tileNameText * s + 5 * s), wordsWidth, tile.games, c.m.tileGamesText * s, player_card::TextFloor * s, colors.muted);
     if (focused) v2::Focus(c.d, box.min, box.max);
 }

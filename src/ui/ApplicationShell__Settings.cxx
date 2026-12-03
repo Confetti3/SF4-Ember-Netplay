@@ -214,7 +214,8 @@ public:
     // The rows Profile and Edit card share.
     static MenuEntry NameRow(Shell& s, const ShellView& v) { return TextRow("name", loc::T("profile.player_name"), s.preferences_.displayName, 31, v.canEditPreferences); }
     static MenuEntry MainRow(Shell& s) {
-        const std::string name = ember::Catalog().fighterName(s.preferences_.mainFighter);
+        // A player who has not chosen a main (-1, as in a game that has no default) is not a fighter the catalog can name.
+        const std::string name = ember::FighterNameOr(s.preferences_.mainFighter, loc::T("common.not_set"));
         auto row = Row("main-character", loc::T("profile.main_character"), loc::Tf("profile.main_character_detail", name));
         row.value = name;
         return row;

@@ -415,7 +415,7 @@ std::vector<MenuEntry> CardRows(const FullCardView& v) {
     for (const auto& tile : v.strip) {
         // The frame's colour is also its word: "1986 points · Gold · 24 games".
         const std::string tier = tile.points ? std::string(kDot) + v2::TierName(v2::FrameTier(tile.tier)) : std::string();
-        auto row = Row(tile.row, ember::Catalog().fighterName(tile.fighter), loc::Tf("level.value", tile.points) + tier + (tile.games.empty() ? std::string() : kDot + tile.games));
+        auto row = Row(tile.row, ember::FighterNameOr(tile.fighter, loc::T("common.unavailable")), loc::Tf("level.value", tile.points) + tier + (tile.games.empty() ? std::string() : kDot + tile.games));
         row.hint = loc::T("profile.tab.fighters");
         rows.push_back(std::move(row));
     }

@@ -193,7 +193,7 @@ void ApplicationShell::UpdatePreferenceSave(const ShellView& v,const Submit& sub
   if(SamePreferences(v.preferences,savingPreferences_)&&v.settingsError.empty()){
    saveQueued_=false;retrySave_=false;preferencesDirty_=!SamePreferences(preferences_,savingPreferences_);
    if(profileSavePending_&&!preferencesDirty_){
-    profileSavePending_=false;error_.clear();ShowNotice(loc::Tf("notice.profile_saved",ember::Catalog().fighterName(v.preferences.mainFighter)),Tone::Success,clock_.Now()+3);
+    profileSavePending_=false;error_.clear();ShowNotice(loc::Tf("notice.profile_saved",ember::FighterNameOr(v.preferences.mainFighter,loc::T("common.not_set"))),Tone::Success,clock_.Now()+3);
     if(nav.Screen()=="main-character")nav.Return();
    }
   }else if(clock_.Now()>saveAt_+2){saveQueued_=false;retrySave_=false;FailSave();}
