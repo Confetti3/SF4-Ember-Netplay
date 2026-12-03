@@ -1,5 +1,5 @@
 # The runtime's sources (sf4e_runtime), relative to src/: the one list SF4
-# Ember's build and the x64 library build (cmake/ember-x64-probe) both read,
+# Ember's build and the library build (cmake/ember-library) both read,
 # so the two cannot drift. The runtime reaches its game only through
 # sf4e__GameAdapter.hxx and sf4e__RuntimeEvents.hxx.
 set(SF4E_RUNTIME_SOURCES

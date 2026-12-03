@@ -128,8 +128,8 @@ target_link_libraries(sf4e_settings PUBLIC nlohmann_json::nlohmann_json sf4e_loc
 
 # Ember's shell with SF4's screens beside it. SF4's pick labels and pictures
 # (Sf4SelectionLabels.cxx, Sf4SelectionArt.cxx) are the game's, defined once
-# per game, so whatever links the shell here has SF4's; the x64 library build
-# gives the runtime's test the fake game's (cmake/ember-x64-probe).
+# per game, so whatever links the shell here has SF4's; the library build
+# gives the runtime's test the fake game's (cmake/ember-library).
 add_library(sf4e_game_lettering STATIC src/common/GameLettering.cxx)
 target_compile_features(sf4e_game_lettering PUBLIC cxx_std_17)
 add_library(sf4e_ui STATIC

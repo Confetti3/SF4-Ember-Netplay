@@ -158,7 +158,8 @@ would cover all three.
 
 ## The SFV client
 
-`cmake/ember-x64-probe/CMakeLists.txt` (the library build SFV Ember adds;
+`cmake/ember-library/CMakeLists.txt` (the library build SFV Ember adds through
+`cmake/ember-x64-probe`;
 SF4's x86 build never reads it) now sets `SF4E_EMBER_SERVICE` from
 `EMBER_SERVICE`, default `https://sfv-bridge.embernetplay.link`, as a PUBLIC
 definition so every unit that includes `ui/IdentityPanel.hxx` sees the same
