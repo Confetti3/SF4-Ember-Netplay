@@ -11,7 +11,19 @@ and the game fresh without anyone at the PC.
 - Restarts the game when the room is empty (only this PC in it, no game on)
   for 10 minutes and the game has run longer than the hours set, or, if ticked,
   its memory is below the MB set. The game is a 32-bit program and runs short
-  of memory after a day or so.
+  of memory after a day or so; then a fight's load never finishes. These wait
+  for an empty room because a restarted game opens a new room.
+- Restarts it when Ember reports a fight's load still without a first frame
+  after 60 s (`Process [load_stall_60s]` in the log), even with players in
+  the room; it opens a new room then. It packs the logs first into
+  `ember-stuck-<PC>-<time>.zip` on the desktop (the five newest are kept).
+  After three in 15 minutes it only says so in the list.
+- **Give 4 GB...** lets the game use 4 GB instead of 2 GB, which keeps it far
+  from running short. It closes the game, asks for administrator rights,
+  sets the Large Address Aware flag in `SSFIV.exe` (the original is kept as
+  `SSFIV.exe.bak`) and starts the game again. Steam's **Verify integrity of
+  game files** puts the original back; the panel shows 2 GB again at the
+  game's next start.
 - Starts the game again if it closes or crashes, after 30 s. After three
   closes within 10 minutes of starting it stops and waits for **Start**.
 - Shows the room, today's games and cancelled games, memory left, late frames
