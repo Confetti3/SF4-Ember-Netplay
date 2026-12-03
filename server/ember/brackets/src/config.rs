@@ -131,7 +131,7 @@ pub struct Tournament {
     /// The service's https base URL (loopback http for local tests).
     #[serde(default)]
     pub api_base: Option<String>,
-    /// The game its matches are for (`usf4` or `sfv`); `usf4` when absent,
+    /// The game its matches are for (`usf4`, `sfv` or `sfxt`); `usf4` when absent,
     /// so a configuration from before games plays USF4 as it did.
     #[serde(default)]
     pub game: Game,
@@ -448,10 +448,11 @@ mod tests {
         assert_eq!(config.tournaments[0].key(), "http:spring-pools");
         assert_eq!(config.tournaments[0].rounds.rules[0].side, Side::Any);
         // A configuration from before games names none: its matches are
-        // USF4's. A tournament may name SFV, and nothing else.
+        // USF4's. A tournament may name SFV or SFxT, and nothing else.
         assert_eq!(config.tournaments[0].game, Game::Usf4);
         for (game, read) in [
             ("sfv", Some(Game::Sfv)),
+            ("sfxt", Some(Game::Sfxt)),
             ("usf4", Some(Game::Usf4)),
             ("sf6", None),
         ] {

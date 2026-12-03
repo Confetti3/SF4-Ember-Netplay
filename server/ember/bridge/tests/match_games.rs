@@ -51,11 +51,11 @@ fn game_of(listed: &[Value], match_id: &Value) -> Value {
 }
 
 #[tokio::test]
-async fn the_bridge_offers_both_games_and_checks_usf4_as_before() {
+async fn the_bridge_offers_every_game_and_checks_usf4_as_before() {
     let f = fixture(2).await;
     let (status, caps) = f.bridge.get(&f.provider, "/v1/capabilities").await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(caps["games"], json!(["usf4", "sfv"]));
+    assert_eq!(caps["games"], json!(["usf4", "sfv", "sfxt"]));
 
     // USF4's sets are Ultra only; another game, or none, is refused as before.
     for (game, edition) in [

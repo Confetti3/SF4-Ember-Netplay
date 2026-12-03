@@ -259,7 +259,7 @@ struct ProductIdentity {
 	// Links from a browser: urlScheme + "://join/...", "://room/open?..." and so on.
 	const char* urlScheme;
 	// The game a bridge's public rooms are for (docs/design/PUBLIC_ROOMS.md,
-	// "Games"): "usf4" for SF4 Ember, "sfv" for SFV Ember. A bridge lists,
+	// "Games"): "usf4" for SF4 Ember, "sfv" for SFV Ember, "sfxt" for SFxT Ember. A bridge lists,
 	// creates and admits a room of one game only, so one product's players
 	// never see or join the other's rooms. Requests name it only when it is
 	// not "usf4", which is what a request that names none means.
@@ -308,7 +308,7 @@ struct ProductIdentity {
 	// (netplay/AccountRoutes.hxx says which request goes where). Rooms,
 	// rankings, points, room members' cards and the player's own card stay on
 	// the game's own bridge. Null (SF4 Ember): the game's own bridge is both.
-	// A product's build sets it (SFV Ember's: cmake/ember-x64-probe
+	// A product's build sets it (SFV Ember's: cmake/ember-library
 	// EMBER_ACCOUNT_SERVICE), so a test build can name a staging or local one.
 	const char* accountService = nullptr;
 

@@ -11,11 +11,11 @@ pub const MAX_ROOMS_LIMIT: usize = 1024;
 /// Ports below this are never handed to a room host.
 pub const MIN_PORT: u16 = 1024;
 
-/// The games a room host build can be for: `usf4` (SF4 Ember) and `sfv` (SFV
-/// Ember). The same keys are `ember_protocol::game::Game::NAMES` (this crate does
+/// The games a room host build can be for: `usf4` (SF4 Ember), `sfv` (SFV
+/// Ember) and `sfxt` (SFxT Ember). The same keys are `ember_protocol::game::Game::NAMES` (this crate does
 /// not depend on ember-protocol); a test in `protocol.rs` checks them against
 /// it.
-pub const GAMES: [&str; 2] = [DEFAULT_GAME, "sfv"];
+pub const GAMES: [&str; 3] = [DEFAULT_GAME, "sfv", "sfxt"];
 /// The game of a build or a request that names none.
 pub const DEFAULT_GAME: &str = "usf4";
 

@@ -7,14 +7,15 @@
 
 namespace sf4e { namespace netplay {
 
-// The game's id on the wire: 1 to 16 characters of [a-z0-9] ("usf4", "sfv").
+// The game's id on the wire: 1 to 16 characters of [a-z0-9] ("usf4", "sfv", "sfxt").
 inline const char* GameId() { return ember::Product().roomGame; }
 
-// The game's short title for another player's presence ("USF4", "SFV", ...);
+// The game's short title for another player's presence ("USF4", "SFV", "SFxT", ...);
 // empty for an id this build does not know.
 inline const char* GameTitle(const std::string& id) {
 	if (id == "usf4") return "USF4";
 	if (id == "sfv") return "SFV";
+	if (id == "sfxt") return "SFxT";
 	if (id == "umvc3") return "UMVC3";
 	return "";
 }
