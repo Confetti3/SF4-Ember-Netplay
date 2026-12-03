@@ -403,6 +403,7 @@ void StressAtlas(Renderer& renderer, int iterations, unsigned seed) {
 #include "ui_render_button_layout.hxx"
 #include "ui_render_pad_setup.hxx"
 #include "ui_render_flags.hxx"
+#include "ui_render_team_seat.hxx"
 
 // The native art checks below run when a game folder or the packaged previews
 // are supplied. Each waits for its own assets to load; main runs them in this order.
@@ -700,6 +701,8 @@ int main(int argc, char** argv) {
         if(!headless) {
             LoadMenuArt(renderer, art);
         }
+        // Built with a catalog whose pick is a team (UiRenderTeam): the team seat's shots, and nothing of SF4's.
+        if(ember::Catalog().lineup)return ShootTeamSeats(renderer, art.get(), output);
         struct Size { int w, h; float dpi; };
         // English and the padded pseudo locale sweep every size. The
         // UiRenderLocales run sweeps each translation at the tightest, the

@@ -245,6 +245,15 @@ sf4e_add_unit_test(NAME ProductRulesOn SOURCES src/tests/product_rules_journey_t
     LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
 # SF4 Ember's mark, as sf4e_product embeds it (sf4e_embed_brand_mark).
 target_include_directories(ProductRulesOnTest PRIVATE "${CMAKE_BINARY_DIR}/generated/product")
+# A pick's lineup on screen (docs/design/TEAM_SEAT.md): TeamSeat under SF4's
+# catalog, whose pick is one fighter and whose seats, rows and captions are as
+# they were; TeamSeatOn under a catalog whose pick is a team of two
+# (team_seat_catalog.cxx, whose Catalog() links ahead of SF4's) and the
+# product whose room faces are picks, as SFxT Ember's are.
+sf4e_add_unit_test(NAME TeamSeat SOURCES src/tests/team_seat_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
+sf4e_add_unit_test(NAME TeamSeatOn SOURCES src/tests/team_seat_test.cxx src/tests/team_seat_catalog.cxx src/tests/product_rules_product.cxx
+    LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
+target_include_directories(TeamSeatOnTest PRIVATE "${CMAKE_BINARY_DIR}/generated/product")
 sf4e_add_unit_test(NAME IdentityJourney SOURCES src/tests/identity_journey_test.cxx src/tests/discord_connect_journey_test.cxx
     src/tests/builtin_service_journey_test.cxx src/tests/sign_in_site_journey_test.cxx
     LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)
@@ -355,6 +364,16 @@ set_tests_properties(UiRenderAtlas PROPERTIES TIMEOUT 300 ENVIRONMENT "SF4E_UI_R
 # checked. A folder in place of "-" keeps each page.
 add_test(NAME UiRenderGallery COMMAND UiRenderTest - "${CMAKE_BINARY_DIR}/no-game" "${CMAKE_SOURCE_DIR}/assets/selection")
 set_tests_properties(UiRenderGallery PROPERTIES TIMEOUT 600 ENVIRONMENT "SF4E_UI_RENDER_GALLERY=1;SF4E_UI_RENDER_QUICK=1")
+# The team seat's shots (ui_render_team_seat.hxx): the render check built with
+# the team catalog and that product, which shoots those and nothing else. A
+# folder in place of "-" keeps them.
+add_executable(UiRenderTeamTest "src/tests/ui_render_test.cxx" "src/tests/ui_render_match_hud.cxx" "src/tests/ui_render_overlay.cxx" "src/ui/lab/UiLabSocial.cxx"
+    "src/tests/team_seat_catalog.cxx" "src/tests/product_rules_product.cxx")
+target_compile_definitions(UiRenderTeamTest PRIVATE SF4E_TEST_ASSET_ROOT="${CMAKE_SOURCE_DIR}/assets/selection")
+target_include_directories(UiRenderTeamTest PRIVATE "${CMAKE_BINARY_DIR}/generated/product")
+target_link_libraries(UiRenderTeamTest PRIVATE sf4e_product sf4e_catalog sf4e_ui "d3d9" "dbghelp" "psapi")
+add_test(NAME UiRenderTeam COMMAND UiRenderTeamTest)
+set_tests_properties(UiRenderTeam PROPERTIES TIMEOUT 300)
 add_executable(SelectionArtTest src/tests/selection_art_test.cxx)
 target_compile_definitions(SelectionArtTest PRIVATE SF4E_TEST_ASSET_ROOT="${CMAKE_SOURCE_DIR}/assets/selection")
 target_link_libraries(SelectionArtTest PRIVATE sf4e_product sf4e_ui ZLIB::ZLIB "d3d9")
@@ -540,8 +559,8 @@ sf4e_test_labels(LABELS unit TESTS Localization Countries AbortNotice Presentati
 sf4e_test_labels(LABELS ggpo TESTS GgpoSpectatorCapacity GgpoSpectatorHandleControl GgpoSpectatorBacklog
     GgpoDelayRollbackZeroZero GgpoDelayRollbackZeroOne GgpoDelayRollbackFiveZero GgpoDelayRollbackCorruptRestore)
 sf4e_test_labels(LABELS room TESTS SessionRecoveryGate)
-sf4e_test_labels(LABELS ui TESTS UiRender ${SF4E_UI_RENDER_LOCALE_TESTS} UiRenderAtlas UiRenderGallery SelectionArt)
-foreach(test UiRender ${SF4E_UI_RENDER_LOCALE_TESTS} UiRenderAtlas UiRenderGallery)
+sf4e_test_labels(LABELS ui TESTS UiRender ${SF4E_UI_RENDER_LOCALE_TESTS} UiRenderAtlas UiRenderGallery UiRenderTeam SelectionArt)
+foreach(test UiRender ${SF4E_UI_RENDER_LOCALE_TESTS} UiRenderAtlas UiRenderGallery UiRenderTeam)
     sf4e_test_locks(${test} d3d9_device)
 endforeach()
 sf4e_test_labels(LABELS script TESTS UpdaterDownloadValidation NetworkCompletion UpgradeRecoveryPowerShell)
