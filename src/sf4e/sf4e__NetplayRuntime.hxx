@@ -125,6 +125,12 @@ inline wire::ConfirmedCharaConditions NativePick(const selection::Pick& pick) {
     selection::ToNative(pick, native);
     return native;
 }
+// Sends `chara` as the player's pick with the payload the game carries beside
+// it (GameState::SeatPayloadFor), asked now: the runtime's one way to share a
+// pick, so none leaves without the player's current payload.
+inline session::SendResult SharePick(SessionClient& client, const wire::ConfirmedCharaConditions& chara) {
+    return client.PreBattle_SetChara(chara, Game().state.SeatPayloadFor(selection::FromNative(chara)));
+}
 
 // The networking errors that stay until networking is back. They are kept as a
 // kind and a code, and their sentence is made from the catalog when it is

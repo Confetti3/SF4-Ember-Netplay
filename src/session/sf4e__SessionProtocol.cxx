@@ -36,8 +36,9 @@ namespace sf4e {
 			if (!settings.Valid() || lobby.roundTime.fractional != 0) return MatchProblem::Settings;
 			const auto& catalog = ember::Catalog();
 			if (!catalog.validStage(match.stageID)) return MatchProblem::Stage;
-			for (const auto& chara : match.chara)
-				if (!catalog.validPick(selection::FromNative(chara), lobby.editionSelect)) return MatchProblem::Fighter;
+			for (std::size_t seat = 0; seat < match.chara.size(); ++seat)
+				if (!ember::ValidSeatPick(selection::FromNative(match.chara[seat]), match.seatPayload[seat], lobby.editionSelect))
+					return MatchProblem::Fighter;
 			for (const auto delay : match.inputDelay)
 				if (delay > InputDelayWireCeiling) return MatchProblem::Delay;
 			return MatchProblem::None;
@@ -55,6 +56,7 @@ namespace sf4e {
 			rngSeed = 0xffffffff;
 			memset(chara.data(), 0, sizeof(sf4e::wire::ConfirmedCharaConditions) * 2);
 			chara[0].unc_edition = chara[1].unc_edition = 14; // USFIV default; edition 0 is not selectable.
+			seatPayload = {};
 			inputDelay[0] = inputDelay[1] = 2;
 			lowerInputLag = false;
 		}

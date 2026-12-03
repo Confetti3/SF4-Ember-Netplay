@@ -505,7 +505,7 @@ static DispatchOutcome Handle(commands::Ready& command, bool, Attempt attempt) {
 	auto& sender = RuntimeSession::netplay->client;
 	sender.SetSelectedDelay(ReadyDelay());
 	sender.SetSelectedLowerLag(runtime->preferences.lowerInputLag);
-	bool sent = sender.PreBattle_SetChara(NativePick(command.pick)) == session::SendResult::Queued;
+	bool sent = SharePick(sender, NativePick(command.pick)) == session::SendResult::Queued;
 	if (!sender._lobbyData.members.empty() && sender._lobbyData.members[0].connId == sender._cid) {
 		sent = sender.PreBattle_SetEnv(Game().state.Random()) == session::SendResult::Queued && sent;
 		sent = sender.PreBattle_SetStage(StageToSend(command, Game().state.Random())) == session::SendResult::Queued && sent;

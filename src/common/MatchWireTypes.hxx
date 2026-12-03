@@ -6,9 +6,14 @@
 // game fills the same fields from its own roster: charaID is its roster
 // index, costume and color its own, and the SF4-only fields stay 0
 // (EMBER_LIBRARY.md section 6: the wire keeps today's field names).
+// A seat's payload, which rides beside a pick (SeatPayload.hxx), has its
+// wire form here too.
 #include <nlohmann/json.hpp>
 
+#include "SeatPayload.hxx"
 #include "SelectionValue.hxx"
+
+#include <string>
 
 namespace sf4e { namespace wire {
 
@@ -55,3 +60,42 @@ inline void from_json(const nlohmann::json& j, ConfirmedCharaConditions& c) {
 }
 
 } } // namespace sf4e::wire
+
+namespace sf4e { namespace selection {
+
+// A seat's payload on the wire: its bytes as lowercase hex, two digits a byte.
+// Only a payload that is there is written (the messages that carry one leave
+// the key out when it is empty), so a game whose seats carry none sends what
+// it always sent.
+inline void to_json(nlohmann::json& j, const SeatPayload& payload) {
+	static const char digits[] = "0123456789abcdef";
+	std::string text;
+	for (const std::uint8_t byte : payload) {
+		text += digits[byte >> 4];
+		text += digits[byte & 15];
+	}
+	j = text;
+}
+
+// Anything but lowercase hex of at most MaxSeatPayloadBytes bytes is refused
+// whole, as ReadByte refuses a pick's field.
+inline void from_json(const nlohmann::json& j, SeatPayload& payload) {
+	const auto refuse = [&j]() {
+		throw nlohmann::json::out_of_range::create(406, "A seat payload must be lowercase hex of at most 32 bytes", &j);
+	};
+	if (!j.is_string()) refuse();
+	const std::string& text = j.get_ref<const std::string&>();
+	if (text.size() % 2 != 0 || text.size() > 2 * MaxSeatPayloadBytes) refuse();
+	const auto nibble = [&refuse](char digit) -> std::uint8_t {
+		if (digit >= '0' && digit <= '9') return static_cast<std::uint8_t>(digit - '0');
+		if (digit >= 'a' && digit <= 'f') return static_cast<std::uint8_t>(digit - 'a' + 10);
+		refuse();
+		return 0;
+	};
+	std::uint8_t bytes[MaxSeatPayloadBytes] = {};
+	for (std::size_t i = 0; i < text.size() / 2; ++i)
+		bytes[i] = static_cast<std::uint8_t>((nibble(text[2 * i]) << 4) | nibble(text[2 * i + 1]));
+	payload.Assign(bytes, text.size() / 2);
+}
+
+} } // namespace sf4e::selection

@@ -11,7 +11,6 @@
 #include <nlohmann/json.hpp>
 
 #include "../common/MatchWireTypes.hxx"
-#include "../common/SeatPayload.hxx"
 #include "../common/InputDelay.hxx"
 #include "../common/StageValue.hxx"
 #include "../common/LatencyRoute.hxx"
@@ -427,6 +426,8 @@ namespace sf4e {
 		inline void to_json(nlohmann::json& j, const MatchData& value) {
 			j = nlohmann::json{{"readyMessageNum", value.readyMessageNum}, {"chara", value.chara}, {"stageID", value.stageID},
 				{"rngSeed", value.rngSeed}, {"inputDelay", value.inputDelay}, {"lowerInputLag", value.lowerInputLag}};
+			// Only where a seat carries one, so a game whose seats carry none sends what it always sent.
+			if (!value.seatPayload[0].empty() || !value.seatPayload[1].empty()) j["seatPayload"] = value.seatPayload;
 		}
 		// Written by hand so the delays are checked as the sender wrote them: the
 		// generic reader narrows a number to eight bits first, which would turn
@@ -438,6 +439,13 @@ namespace sf4e {
 			value.stageID = j.value("stageID", defaults.stageID);
 			value.rngSeed = j.value("rngSeed", defaults.rngSeed);
 			value.lowerInputLag = j.value("lowerInputLag", defaults.lowerInputLag);
+			value.seatPayload = defaults.seatPayload;
+			const auto payload = j.find("seatPayload");
+			if (payload != j.end()) {
+				if (!payload->is_array() || payload->size() != 2)
+					throw nlohmann::json::out_of_range::create(406, "A match carries one seat payload a seat", &*payload);
+				for (std::size_t seat = 0; seat < 2; ++seat) payload->at(seat).get_to(value.seatPayload[seat]);
+			}
 			value.inputDelay = defaults.inputDelay;
 			const auto delay = j.find("inputDelay");
 			if (delay == j.end()) return;
@@ -505,7 +513,19 @@ namespace sf4e {
 			if (latency != j.end()) latency->get_to(value.latency);
 		}
 
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PreBattleSetChara, type, chara);
+		// Written by hand so that a sender whose seat carries no payload sends no key for it.
+		inline void to_json(nlohmann::json& j, const PreBattleSetChara& value) {
+			j = nlohmann::json{{"type", value.type}, {"chara", value.chara}};
+			if (!value.seatPayload.empty()) j["seatPayload"] = value.seatPayload;
+		}
+		inline void from_json(const nlohmann::json& j, PreBattleSetChara& value) {
+			PreBattleSetChara parsed;
+			j.at("type").get_to(parsed.type);
+			j.at("chara").get_to(parsed.chara);
+			const auto payload = j.find("seatPayload");
+			if (payload != j.end()) payload->get_to(parsed.seatPayload);
+			value = parsed;
+		}
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PreBattleSetEnv, type, rngSeed);
 		inline void to_json(nlohmann::json& j, const PreBattleSetStage& value) {
 			j = nlohmann::json{{"type", value.type}, {"stageID", value.stageID}};

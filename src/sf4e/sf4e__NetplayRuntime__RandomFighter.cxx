@@ -90,7 +90,7 @@ void TickRandomFighter() {
 	const auto now = GetTickCount64();
 	if (shownAtMs && now - shownAtMs < ShowAgainMs) return;
 	shownAtMs = now;
-	if (client.PreBattle_SetChara(Sent(from, from.lobby)) == session::SendResult::Queued)
+	if (SharePick(client, Sent(from, from.lobby)) == session::SendResult::Queued)
 		spdlog::info("Room: shows the Random roll, fighter {}", pick.Fighter());
 }
 

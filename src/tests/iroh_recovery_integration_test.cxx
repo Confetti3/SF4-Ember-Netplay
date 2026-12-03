@@ -501,8 +501,8 @@ static void RunRecovery(const wchar_t* helperPath, bool relayOnly, std::size_t c
                 peers[1].client->GetRoomSnapshot().members.size() == 3 &&
                 peers[2].client->GetRoomSnapshot().members.size() == 3;
         });
-        CHECK(peers[1].client->PreBattle_SetChara(RecoveryChara(2)) == session::SendResult::Queued);
-        CHECK(peers[2].client->PreBattle_SetChara(RecoveryChara(7)) == session::SendResult::Queued);
+        CHECK(peers[1].client->PreBattle_SetChara(RecoveryChara(2), {}) == session::SendResult::Queued);
+        CHECK(peers[2].client->PreBattle_SetChara(RecoveryChara(7), {}) == session::SendResult::Queued);
         wait([&]() {
             pump();
             return std::all_of(live.begin(),live.end(),[](test::IrohIntegrationPeer* peer) {

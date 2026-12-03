@@ -221,7 +221,7 @@ void Member::Act(Clock now) {
 			chara.charaID = static_cast<std::uint8_t>(fighterWanted);
 			chara.unc_edition = 14;
 			fighterSentAt = now;
-			if (s->peer.client->PreBattle_SetChara(chara) != session::SendResult::Queued) { ++room->st.fighterRefused; fighterWanted = -1; }
+			if (s->peer.client->PreBattle_SetChara(chara, {}) != session::SendResult::Queued) { ++room->st.fighterRefused; fighterWanted = -1; }
 		} else if (roll < 0.55) {
 			if (opponent && idle) room->StartFlow(Flow::Kind::Ready, static_cast<std::uint8_t>(place.table), this, opponent, now);
 		} else if (roll < 0.70) {

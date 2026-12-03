@@ -371,11 +371,13 @@ void SessionServer::HandleSetChara(session::Connection conn, const json& msg) {
 		spdlog::info("Server: table {} seat {} keeps the fighter it won with; refused fighter {}", tableId, side, request.chara.charaID);
 		return;
 	}
-	if (table.ready[side] || !ember::Catalog().validPick(pick, table.rules.editionSelect)) {
+	// A seat that is Ready keeps the pick and payload it readied with.
+	if (table.ready[side] || !ember::ValidSeatPick(pick, request.seatPayload, table.rules.editionSelect)) {
 		spdlog::info("Server: rejected unavailable or locked character selection from {}", conn);
 		return;
 	}
 	matchData.chara[side] = request.chara;
+	matchData.seatPayload[side] = request.seatPayload;
 	bool withdrew = false;
 	if (_roomAuthority->SetMemberChara(sender, {pick.fighter, pick.edition, pick.costume, pick.color, pick.ultra}, &withdrew)) {
 		if (withdrew) spdlog::info("Server: table {} seat {} changed fighter to {}; the other seat's Ready was taken back", tableId, side, request.chara.charaID);

@@ -154,7 +154,9 @@ namespace sf4e {
 		);
 
 		session::SendResult PreBattle_SetEnv(uint32_t rngSeed);
-		session::SendResult PreBattle_SetChara(const sf4e::wire::ConfirmedCharaConditions& chara);
+		// The player's pick and the payload beside it (GameCatalog::seatPayloadBytes),
+		// refused as InvalidPayload unless the game plays both (ember::ValidSeatPick).
+		session::SendResult PreBattle_SetChara(const sf4e::wire::ConfirmedCharaConditions& chara, const selection::SeatPayload& seatPayload);
 		session::SendResult PreBattle_SetStage(int32_t stageID);
 
 		session::SendResult Battle_Loaded();

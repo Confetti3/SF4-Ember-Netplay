@@ -443,11 +443,15 @@ static void TestWinWaitsForTheRematchAnswers() {
 	CHECK((Bits & 0x0FFFFFFFu) == 0);
 }
 
-// A game that goes on in place keeps the pick the battle loaded, so a Rematch
-// with another one (an Ultra changed on the prompt) leaves the battle and the
-// next game loads it.
+// A game that goes on in place keeps the pick and seat payload the battle
+// loaded, so a Rematch with another one (an Ultra changed on the prompt)
+// leaves the battle and the next game loads it.
 static void TestChangedPickLeavesTheBattle() {
 	using namespace sf4e::rematch;
+	const sf4e::selection::SeatPayload none;
+	const auto GoesOnInPlace = [&none](const sf4e::selection::Pick& played, const sf4e::selection::Pick& next) {
+		return sf4e::rematch::GoesOnInPlace(played, none, next, none);
+	};
 	sf4e::selection::Pick played;
 	played.fighter = 7; played.ultra = 0; played.costume = 2; played.color = 4;
 	CHECK(GoesOnInPlace(played, played));
@@ -462,6 +466,13 @@ static void TestChangedPickLeavesTheBattle() {
 	CHECK(!GoesOnInPlace(played, next));
 	next = played; next.fighter = 8;
 	CHECK(!GoesOnInPlace(played, next));
+	// The same pick with other colours (SFxT's payload) is another picture too.
+	const std::uint8_t colours[] = {3, 0, 63};
+	sf4e::selection::SeatPayload edited;
+	CHECK(edited.Assign(colours, sizeof(colours)));
+	CHECK(sf4e::rematch::GoesOnInPlace(played, edited, played, edited));
+	CHECK(!sf4e::rematch::GoesOnInPlace(played, none, played, edited));
+	CHECK(!sf4e::rematch::GoesOnInPlace(played, edited, played, none));
 }
 
 // A full room: sixteen at eight tables, nobody alone and no table free. New

@@ -431,8 +431,8 @@ int wmain(int argc, wchar_t** argv) {
 	// The pair reservation is bound to the committed native table, including
 	// both selected fighters and the exact table revision.  Exercise the same
 	// pre-battle path the game uses before asking the helper to reserve QUIC.
-	CHECK(clients[0]->PreBattle_SetChara(Chara(2)) == session::SendResult::Queued);
-	CHECK(clients[1]->PreBattle_SetChara(Chara(7)) == session::SendResult::Queued);
+	CHECK(clients[0]->PreBattle_SetChara(Chara(2), {}) == session::SendResult::Queued);
+	CHECK(clients[1]->PreBattle_SetChara(Chara(7), {}) == session::SendResult::Queued);
 	wait([&]() {
 		pump();
 		return std::all_of(clients.begin(), clients.end(), [](const std::unique_ptr<SessionClient>& client) {
