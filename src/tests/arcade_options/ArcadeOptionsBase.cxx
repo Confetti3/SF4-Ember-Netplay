@@ -278,6 +278,8 @@ void ApplicationShell::DrawArcadeBoard(const ShellView& v,const std::vector<Menu
  if(Chosen()!=Option::Base){
   const ImVec2 at=ImGui::GetCursorScreenPos();
   DrawOption(Chosen(),OptionFrame{v,rows,nav,action,v2::Box{at,ImVec2(at.x+size.x,at.y+size.y)},type,RoomFighterArt(preferences_),reveal});
+  // In the shell's own scroll (the floor taller than the board), the floor scrolls with the room's bar.
+  if(scrolled)LastFit().scrolls=true;
   ImGui::SetCursorScreenPos(at);ImGui::Dummy(size);
   return;
  }

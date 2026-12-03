@@ -89,20 +89,25 @@ ImU32 MatchTone(const Match& match);
 // the glass, the point at the side's outer end (FaceSquare); `stacked` puts the point over the partner instead.
 // A side that shared no pick shows two bare windows; a Random point a RANDOM band at its foot. Returns the face side.
 float DrawTeam(ImDrawList* d, const v2::Box& faces, const SeatLook& look, FighterArt art, ImU32 tone, float s, Facing facing, bool stacked = false);
-// The band a READY side shows at the foot of its faces.
-void ReadyBand(ImDrawList* d, const v2::Box& faces, float s);
-// A player's tag on a plate, `right` aligned to its right end; XS, their flag where it fits. Their streak beside it.
+// The band a READY side shows at the foot of its partner's face (DrawTeam's arrangement of `team`).
+void ReadyBand(ImDrawList* d, const v2::Box& team, float s, Facing facing, bool stacked = false);
+// A player's tag on a plate, `right` aligned to its right end; XS, their flag where it fits.
 void PlateTag(ImDrawList* d, const ShellView& v, const v2::Box& plate, const Side& side, bool right, float s);
-// King of the hill's top slot over the floor: the crown, the holder's team, their tag and streak. Returns its height.
-float DrawTopSlot(const OptionFrame& f, v2::Box& area);
+// King of the hill's top slot over the floor: the crown, the holder's team, their tag and streak. Drawn only where the
+// floor still has `need` under it; else the top slot is the gold cabinet alone. Returns the height it took.
+float DrawTopSlot(const OptionFrame& f, v2::Box& area, float need);
+// A side's streak, a crown (gold on the top slot) and the count, at `at` (its right end where `right`). Its width.
+float StreakMark(ImDrawList* d, ImVec2 at, float size, const Side& side, ImU32 ink, bool right, bool gold = true);
+// The score between a pair's sides, or VS before their first set.
+std::string ScoreOrVersus(const Match& match);
 constexpr float TopSlotBand = 52;
 // A box's row: registers it with the navigation and the pointer (PressEntry). True while hovered.
 bool PressBox(const OptionFrame& f, const MenuEntry* e, const v2::Box& b);
 const MenuEntry* RowOf(const OptionFrame& f, const std::string& id);
 // The row that stands for a match: its matchup, else its lone player's cabinet, else its first free cabinet.
 const MenuEntry* MatchRow(const OptionFrame& f, const Match& match);
-// The lines of words in a box's middle: `big` (the score) over `small`, centred.
-void MiddleWords(ImDrawList* d, const v2::Box& b, const std::string& big, ImU32 bigTone, const std::string& small, ImU32 smallTone, float s);
+// The lines of words in a box's middle: `big` (the score) over `below`, centred.
+void MiddleWords(ImDrawList* d, const v2::Box& b, const std::string& big, ImU32 bigTone, const std::string& below, ImU32 belowTone, float s);
 // The cabinet's frame for a box too squat for LayOutCabinet: a thin marquee, the bezel, a plate `plate` tall and the
 // panel, at fixed sizes.
 Cabinet LayOutSlim(v2::Box b, float s, float marquee, float plate, float panel);

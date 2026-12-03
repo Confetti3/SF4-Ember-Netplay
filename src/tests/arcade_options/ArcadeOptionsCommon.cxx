@@ -24,7 +24,7 @@ void Choose(Option option) { chosen = option; }
 Fit& LastFit() { return fit; }
 
 bool Match::Playing() const {
-    return Paired() && (t->phase == room::TablePhase::Playing || t->phase == room::TablePhase::Ready || t->phase == room::TablePhase::Paused);
+    return Paired() && (t->phase == room::TablePhase::Playing || t->phase == room::TablePhase::Paused);
 }
 
 std::vector<Match> Matches(const ShellView& v, room::RoomType type) {
@@ -61,10 +61,18 @@ int FocusedTable(const ShellView& v, const std::string& focus) {
     return -1;
 }
 
+std::string ScoreOrVersus(const Match& match) {
+    if (!match.Paired()) return {};
+    if (!match.Playing() && !match.t->score[0] && !match.t->score[1]) return "VS";
+    return SetScoreText(match.t->score);
+}
+
 std::string MatchWords(const Match& match) {
     if (match.Empty()) return loc::T("room.cabinet_free");
     if (!match.Paired()) return loc::T("room.arcade_waiting");
     if (match.Deciding()) return loc::T("room.rematch_ask");
+    // "Waiting for fighters" is the table card's; a marquee says it short.
+    if (match.t->phase == room::TablePhase::Waiting) return loc::T("room.arcade_waiting");
     return PhaseName(*match.t);
 }
 
@@ -90,7 +98,8 @@ float DrawTeam(ImDrawList* d, const v2::Box& faces, const SeatLook& look, Fighte
         const v2::Box inner = v2::Inset(sq, 1.5f * s, 1.5f * s);
         const int fighter = i < look.lineup.size ? look.lineup.fighters[i].fighter : -1;
         const SelectionImage image = fighter >= 0 ? GlassPicture(inner, PictureOf(look.lineup.fighters[i], art), s) : SelectionImage{};
-        if (image.texture) DrawCabinetFighter(d, inner, image, tone, -1, s, facing, false);
+        // Behind the fighter the tone a little toward the frame, so a lit glass does not tint the face.
+        if (image.texture) DrawCabinetFighter(d, inner, image, Mix(tone, c.frame, .35f), -1, s, facing, false);
         else {
             // Not shared: the bare window, a little of the tone in it.
             d->AddRectFilled(inner.min, inner.max, Mix(c.ink, tone, .08f), 2 * s);
@@ -111,8 +120,11 @@ float DrawTeam(ImDrawList* d, const v2::Box& faces, const SeatLook& look, Fighte
     return side;
 }
 
-void ReadyBand(ImDrawList* d, const v2::Box& faces, float s) {
+void ReadyBand(ImDrawList* d, const v2::Box& team, float s, Facing facing, bool stacked) {
     const auto& c = v2::Colors();
+    // On the partner's face, so the point keeps its own marks (a Random band).
+    const float side = stacked ? team.W() : team.H();
+    const v2::Box faces = stacked ? v2::Box{ImVec2(team.min.x, team.max.y - side), team.max} : FaceSquare(team, 1, 2, facing, s);
     const float band = (std::max)(12 * s, (std::min)(15 * s, faces.H() * .24f));
     const v2::Box foot{ImVec2(faces.min.x, faces.max.y - band), faces.max};
     d->AddRectFilled(foot.min, foot.max, v2::color::Alpha(c.ready, .92f), 2 * s);
@@ -121,34 +133,35 @@ void ReadyBand(ImDrawList* d, const v2::Box& faces, float s) {
 
 void PlateTag(ImDrawList* d, const ShellView& v, const v2::Box& plate, const Side& side, bool right, float s) {
     if (!side.m) return;
-    const auto& c = v2::Colors();
     v2::TagView g; g.name = side.m->name;
-    if (side.m->id == v.room.localMember) g.name += loc::T("room.suffix_you");
-    g.marks = {plate.W() >= 120 * s ? side.m->country : CountryCode(), {}};
-    float room = plate.W() - 6 * s;
-    std::string streak;
-    float streakWidth = 0;
-    const float font = ImGui::GetFontSize() * .85f;
-    if (side.streak > 0) {
-        streak = std::to_string(side.streak);
-        streakWidth = font + 2 * s + HeadingFont()->CalcTextSizeA(font, FLT_MAX, 0, streak.c_str()).x + 6 * s;
-        room -= streakWidth;
+    g.marks = {plate.W() >= 100 * s ? side.m->country : CountryCode(), {}};
+    const float room = plate.W() - 6 * s;
+    // This PC's own player says so where the plate has room for it.
+    if (side.m->id == v.room.localMember) {
+        v2::TagView you = g; you.name += loc::T("room.suffix_you");
+        if (v2::TagWidth(you, v2::TagSize::XS) <= room) g = you;
     }
     const float width = (std::min)(room, v2::TagWidth(g, v2::TagSize::XS));
-    const float y = plate.min.y + (plate.H() - ImGui::GetFontSize()) * .5f - 2 * s;
+    const float y = plate.min.y + (plate.H() - ImGui::GetFontSize() * .85f) * .5f - 1.5f * s;
     const float x = right ? plate.max.x - 3 * s - width : plate.min.x + 3 * s;
     v2::Tag(d, ImVec2(x, y), width, g, v2::TagSize::XS);
-    if (streakWidth > 0) {
-        const ImU32 tone = side.crowned ? v2::TierColor(v2::Tier::Gold).stripe : c.muted;
-        const float sx = right ? x - streakWidth : x + width + 6 * s;
-        const float ty = plate.min.y + (plate.H() - font) * .5f;
-        v2::Icon(d, v2::IconCount - 1, ImVec2(sx, ty), font, tone);
-        v2::Text(d, ImVec2(sx + font + 2 * s, ty), streakWidth, streak, font, tone, HeadingFont());
-    }
 }
 
-float DrawTopSlot(const OptionFrame& f, v2::Box& area) {
+float StreakMark(ImDrawList* d, ImVec2 at, float size, const Side& side, ImU32 ink, bool right, bool gold) {
+    if (side.streak <= 0) return 0;
+    const ImU32 tone = side.crowned && gold ? v2::TierColor(v2::Tier::Gold).stripe : ink;
+    const std::string count = std::to_string(side.streak);
+    const float cw = HeadingFont()->CalcTextSizeA(size, FLT_MAX, 0, count.c_str()).x, w = size + 2 + cw;
+    const float x = right ? at.x - w : at.x;
+    v2::Icon(d, v2::IconCount - 1, ImVec2(x, at.y), size, tone);
+    v2::Text(d, ImVec2(x + size + 2, at.y), cw + 2, count, size, tone, HeadingFont());
+    return w;
+}
+
+float DrawTopSlot(const OptionFrame& f, v2::Box& area, float need) {
     if (!room::RulesOf(f.type).winnerStays) return 0;
+    // Where the floor would lose its least faces under the banner, the top slot is the gold cabinet alone.
+    if (area.H() - (TopSlotBand + 8) * Scale() < need) return 0;
     const float s = Scale(); const auto& c = v2::Colors(); auto* d = ImGui::GetWindowDrawList();
     const ImU32 gold = v2::TierColor(v2::Tier::Gold).stripe;
     const v2::Box banner = v2::CutTop(area, TopSlotBand * s, 8 * s);
@@ -196,18 +209,18 @@ bool PressBox(const OptionFrame& f, const MenuEntry* e, const v2::Box& b) {
     return PressEntry(f.nav, f.rows, *e, b, f.action, f.reveal).hovered;
 }
 
-void MiddleWords(ImDrawList* d, const v2::Box& b, const std::string& big, ImU32 bigTone, const std::string& small, ImU32 smallTone, float s) {
+void MiddleWords(ImDrawList* d, const v2::Box& b, const std::string& big, ImU32 bigTone, const std::string& below, ImU32 belowTone, float s) {
     const float bs = big.empty() ? 0 : (std::min)(26 * s, (std::max)(15 * s, b.H() * .34f));
-    const float ss = small.empty() ? 0 : (std::min)(13 * s, (std::max)(10 * s, b.H() * .16f));
-    const float gap = !big.empty() && !small.empty() ? 3 * s : 0;
+    const float ss = below.empty() ? 0 : (std::min)(13 * s, (std::max)(10 * s, b.H() * .16f));
+    const float gap = !big.empty() && !below.empty() ? 3 * s : 0;
     float y = (b.min.y + b.max.y - bs - gap - ss) * .5f;
     if (!big.empty()) {
         const float w = HeadingFont()->CalcTextSizeA(bs, FLT_MAX, 0, big.c_str()).x;
-        const float size = w > b.W() ? bs * b.W() / w : bs;
+        const float size = w > b.W() - 2 * s ? std::floor(bs * (b.W() - 2 * s) / w) : bs;
         v2::Text(d, ImVec2(b.min.x, y + (bs - size) * .5f), b.W(), big, size, bigTone, HeadingFont(), true);
         y += bs + gap;
     }
-    if (!small.empty()) v2::Text(d, ImVec2(b.min.x, y), b.W(), small, ss, smallTone, nullptr, true);
+    if (!below.empty()) v2::Text(d, ImVec2(b.min.x, y), b.W(), below, ss, belowTone, nullptr, true);
 }
 
 Cabinet LayOutSlim(v2::Box b, float s, float marquee, float plate, float panel) {

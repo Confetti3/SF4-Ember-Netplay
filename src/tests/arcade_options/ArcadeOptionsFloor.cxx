@@ -17,45 +17,64 @@
 namespace sf4e { namespace ui { namespace arcade_proto {
 using namespace room_controls;
 namespace {
-constexpr float Gap = 8, Aisle = 14, Marquee = 14, Plate = 18, Panel = 13;
-// A cabinet's frame round its glass: the marquee, the plate, the panel and their gaps, the bezel, the kick.
-constexpr float FrameHeight = Marquee + Plate + 2 + Panel + 2 + 3 + 3 + 6;
-// A cabinet's glass's sides round the faces: the body's inset, the bezel, the glass.
-float FrameWidth(float w, float s) { return 2 * (std::max)(2 * s, w * .03f) + 4 * s + 6 * s + 4 * s; }
+constexpr float Gap = 8, Aisle = 10, Marquee = 12, Plate = 16, Panel = 10, Words = 13;
+// The team's faces in a cabinet's glass, over the line of the screen's words.
+float FaceIn(const v2::Box& glass, float s) {
+    return std::floor((std::min)((glass.W() - 4 * s - table_card::FaceBetween * s) / 2, glass.H() - 4 * s - Words * s));
+}
+// A cabinet's frame: its marquee, plate and panel at their least on a small cabinet, growing with a tall one.
+Cabinet LayOutFloor(const v2::Box& b, float s) {
+    const float h = b.H() / s;
+    return LayOutSlim(b, s, (std::max)(Marquee, std::floor(h * .08f)), (std::max)(Plate, std::floor(h * .1f)), (std::max)(Panel, std::floor(h * .07f)));
+}
+// A cabinet `w` wide and `h` tall's face.
+float FaceAt(float w, float h, float s) { return FaceIn(LayOutFloor({ImVec2(0, 0), ImVec2(w, h)}, s).screen, s); }
+// The height a cabinet `w` wide needs for faces of `face`.
+float HeightFor(float w, float face, float s) {
+    float h = face;
+    while (FaceAt(w, h, s) < face && h < 2000 * s) h += 1;
+    return h;
+}
 
 struct Floor { int perRow, rows; float w, h, face, need; };
-// The arrangement whose faces are largest, more to a row on a tie: eight, six or four to a row.
+// The most cabinets to a row (eight, six or four) whose faces are within 70 % of the largest any arrangement gives,
+// so a wide board stays rows of uprights rather than a grid of screens; the cabinets as wide as the row allows and no
+// taller than their faces need. A row whose cabinets cannot keep LeastFace across is not taken (four always is); one
+// that cannot keep it down keeps it and the floor scrolls.
 Floor Lay(float width, float height, float s) {
-    Floor best{};
+    Floor floors[3]{}; int count = 0; float largest = 0;
     for (const int per : {8, 6, 4}) {
         Floor f{per, (16 + per - 1) / per, 0, 0, 0, 0};
-        f.w = (width - (per - 1) * Gap * s) / per;
-        const float rowH = (height - (f.rows - 1) * Aisle * s) / f.rows;
-        const float byWidth = (f.w - FrameWidth(f.w, s) - table_card::FaceBetween * s) / 2;
-        const float byHeight = rowH - FrameHeight * s;
-        f.face = std::floor((std::min)(byWidth, byHeight));
-        // A cabinet no taller than its faces need, so a row stands as a row of uprights, not of posts.
-        f.h = (std::min)(rowH, f.face + FrameHeight * s + 30 * s);
-        if (f.face < LeastFace * s) { f.face = LeastFace * s; f.h = f.face + FrameHeight * s; f.w = (std::max)(f.w, 2 * f.face + table_card::FaceBetween * s + FrameWidth(f.w, s)); }
+        f.w = std::floor((width - (per - 1) * Gap * s) / per);
+        const float rowH = std::floor((height - (f.rows - 1) * Aisle * s) / f.rows);
+        const float across = FaceAt(f.w, 4000 * s, s);
+        if (across < LeastFace * s && per != 4) continue;
+        f.face = (std::min)(across, FaceAt(f.w, rowH, s));
+        if (f.face < LeastFace * s) f.face = (std::min)(across, LeastFace * s);
+        // Upright: as tall as wide where the row has the room, else as tall as the faces need.
+        f.h = (std::max)(HeightFor(f.w, f.face, s), (std::min)(rowH, f.w));
         f.need = f.rows * f.h + (f.rows - 1) * Aisle * s;
-        if (f.face > best.face + .5f || best.perRow == 0) best = f;
+        floors[count++] = f; largest = (std::max)(largest, f.face);
     }
-    return best;
+    for (int i = 0; i < count; ++i) if (floors[i].face >= largest * .65f) return floors[i];
+    return floors[count - 1];
 }
 }
 
 float FloorLeast(const ShellView& v, float) {
     const float s = Scale();
-    const float banner = room::RulesOf(v.room).winnerStays ? (TopSlotBand + 8) * s : 0;
+    const float banner = 0;
+    (void)v;
     // Three rows of six at the least face.
-    return banner + 12 * s + 3 * (LeastFace + FrameHeight) * s + 2 * Aisle * s;
+    return banner + 12 * s + 3 * HeightFor(120 * s, LeastFace * s, s) + 2 * Aisle * s;
 }
 
 void DrawFloor(const OptionFrame& f) {
     const float s = Scale(); const auto& c = v2::Colors(); auto* d = ImGui::GetWindowDrawList();
     const ImU32 pending = ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending)), gold = v2::TierColor(v2::Tier::Gold).stripe;
     v2::Box area = f.area;
-    DrawTopSlot(f, area);
+    const Floor whole = Lay(area.W() - 12 * s, area.H() - 12 * s, s);
+    DrawTopSlot(f, area, whole.need + 12 * s);
     v2::Box board = v2::Inset(area, 6 * s, 6 * s);
     const Floor floor = Lay(board.W(), board.H(), s);
     FloorScroll scroll;
@@ -86,12 +105,12 @@ void DrawFloor(const OptionFrame& f) {
         SeatLook look = m ? FaceOf(f.v, *m, FacePlace::Seat) : SeatLook{};
         if (m) look.random = m->id == f.v.room.localMember && f.v.selectedRandom;
         v2::Glow(d, b.min, b.max, paired ? pair : c.text, (picked ? .9f : paired ? .45f : waiting ? .3f : .08f) + (hovered ? .1f : 0), (picked ? 10 : 6) * s, 2 * s);
-        const Cabinet k = LayOutSlim(b, s, Marquee, Plate, Panel);
+        const Cabinet k = LayOutFloor(b, s);
         const ImU32 edge = crowned ? gold : paired ? pair : waiting ? v2::color::Alpha(pending, .55f) : c.border;
         const ImU32 glass = paired && !t->deciding ? pair : seated ? pending : c.muted;
         DrawCabinet(d, b, k, s, crowned ? gold : paired ? pair : waiting ? c.hover : c.button, glass, !seated ? .45f : 1.f, edge, seated, paired ? v2::color::Alpha(pair, .25f) : 0, -1);
         // The marquee: the number; in King of the hill the streak by its crown.
-        const float mh = k.marquee.H(), ms = (std::min)(13 * s, mh * .8f);
+        const float mh = k.marquee.H(), ms = (std::min)(16 * s, mh * .72f);
         const ImU32 ink = paired || crowned ? c.ink : waiting ? c.text : c.muted;
         v2::Text(d, ImVec2(k.marquee.min.x + 4 * s, k.marquee.min.y + (mh - ms) * .5f), k.marquee.W() * .45f, std::to_string(i + 1), ms, ink, HeadingFont());
         if (king && f.v.room.streaks[i]) {
@@ -111,22 +130,22 @@ void DrawFloor(const OptionFrame& f) {
             const auto* other = room::FindMember(f.v.room, side ? t->p1 : t->p2);
             first = loc::Tf("room.arcade_versus", other ? other->name : std::string());
             second = SetScoreText(t->score);
+            if (!t->score[0] && !t->score[1] && t->phase != room::TablePhase::Playing) second.clear();
             tone = pair;
         }
         if (m) {
-            const float face = (std::min)(std::floor((g.W() - 4 * s - table_card::FaceBetween * s) / 2), std::floor(g.H() - 4 * s));
+            const float face = FaceIn(g, s);
             const float tw = table_card::FacesWidth(face, 2, s);
-            const v2::Box faces{ImVec2(std::floor((g.min.x + g.max.x - tw) * .5f), g.min.y + 2 * s), ImVec2(std::floor((g.min.x + g.max.x - tw) * .5f) + tw, g.min.y + 2 * s + face)};
+            const float fx = std::floor((g.min.x + g.max.x - tw) * .5f);
+            const float fy = std::floor(g.min.y + (g.H() - face - Words * s) * .5f);
+            const v2::Box faces{ImVec2(fx, fy), ImVec2(fx + tw, fy + face)};
             DrawTeam(d, faces, look, f.art, glass, s, SeatFacing(paired, side));
-            if (t && t->ready[side] && t->phase == room::TablePhase::Waiting) ReadyBand(d, faces, s);
+            if (t && t->ready[side] && t->phase != room::TablePhase::Playing) ReadyBand(d, faces, s, SeatFacing(paired, side));
             LastFit().face = (std::min)(LastFit().face, face / s);
-            // The screen's words over a shade at its foot.
-            const float ws = (std::min)(12 * s, g.H() * .22f);
-            const float lines = second.empty() ? ws : 2 * ws + 1 * s;
-            const v2::Box shade{ImVec2(g.min.x, g.max.y - lines - 5 * s), g.max};
-            d->AddRectFilledMultiColor(ImVec2(shade.min.x, shade.min.y - 6 * s), shade.max, v2::color::Alpha(c.ink, 0), v2::color::Alpha(c.ink, 0), v2::color::Alpha(c.ink, .88f), v2::color::Alpha(c.ink, .88f));
-            v2::Text(d, ImVec2(g.min.x + 2 * s, shade.min.y + 2 * s), g.W() - 4 * s, first, ws, tone, HeadingFont(), true, !paired);
-            if (!second.empty()) v2::Text(d, ImVec2(g.min.x + 2 * s, shade.min.y + 3 * s + ws), g.W() - 4 * s, second, ws, pair, HeadingFont(), true);
+            // The screen's words on a line of their own under the team: who they play and the score.
+            const std::string line = second.empty() ? first : first + "  " + second;
+            const float ws = (std::min)(12 * s, Words * s - 2 * s);
+            v2::Text(d, ImVec2(g.min.x + 2 * s, faces.max.y + (Words * s - ws) * .5f), g.W() - 4 * s, line, ws, tone, HeadingFont(), true, !paired);
         } else {
             const float ws = (std::min)(13 * s, g.H() * .3f);
             v2::Text(d, ImVec2(g.min.x + 2 * s, (g.min.y + g.max.y - ws) * .5f), g.W() - 4 * s, first, ws, tone, HeadingFont(), true);
