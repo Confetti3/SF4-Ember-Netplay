@@ -374,6 +374,16 @@ target_include_directories(UiRenderTeamTest PRIVATE "${CMAKE_BINARY_DIR}/generat
 target_link_libraries(UiRenderTeamTest PRIVATE sf4e_product sf4e_catalog sf4e_ui "d3d9" "dbghelp" "psapi")
 add_test(NAME UiRenderTeam COMMAND UiRenderTeamTest)
 set_tests_properties(UiRenderTeam PROPERTIES TIMEOUT 300)
+# PROTOTYPE, never a test and never built by default: the Arcade board options for team games
+# (src/tests/arcade_options/ArcadeOptions.hxx), the render check built with an SFxT-like product and team catalog whose
+# Arcade board is drawn by the option chosen. Shots for the maintainer's choice only; no goldens.
+add_executable(UiRenderArcadeOptionsTest EXCLUDE_FROM_ALL "src/tests/ui_render_test.cxx" "src/tests/ui_render_match_hud.cxx" "src/tests/ui_render_overlay.cxx" "src/ui/lab/UiLabSocial.cxx"
+    "src/tests/arcade_options/ArcadeOptionsBase.cxx" "src/tests/arcade_options/ArcadeOptionsCommon.cxx" "src/tests/arcade_options/ArcadeOptionsVersus.cxx"
+    "src/tests/arcade_options/ArcadeOptionsFloor.cxx" "src/tests/arcade_options/ArcadeOptionsUnits.cxx"
+    "src/tests/arcade_options/arcade_options_catalog.cxx" "src/tests/arcade_options/arcade_options_product.cxx")
+target_compile_definitions(UiRenderArcadeOptionsTest PRIVATE SF4E_TEST_ASSET_ROOT="${CMAKE_SOURCE_DIR}/assets/selection" SF4E_ARCADE_OPTIONS)
+target_include_directories(UiRenderArcadeOptionsTest PRIVATE "${CMAKE_BINARY_DIR}/generated/product")
+target_link_libraries(UiRenderArcadeOptionsTest PRIVATE sf4e_product sf4e_catalog sf4e_ui "d3d9" "dbghelp" "psapi")
 add_executable(SelectionArtTest src/tests/selection_art_test.cxx)
 target_compile_definitions(SelectionArtTest PRIVATE SF4E_TEST_ASSET_ROOT="${CMAKE_SOURCE_DIR}/assets/selection")
 target_link_libraries(SelectionArtTest PRIVATE sf4e_product sf4e_ui ZLIB::ZLIB "d3d9")
