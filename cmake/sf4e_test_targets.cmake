@@ -254,6 +254,10 @@ sf4e_add_unit_test(NAME TeamSeat SOURCES src/tests/team_seat_test.cxx LIBS sf4e_
 sf4e_add_unit_test(NAME TeamSeatOn SOURCES src/tests/team_seat_test.cxx src/tests/team_seat_catalog.cxx src/tests/product_rules_product.cxx
     LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
 target_include_directories(TeamSeatOnTest PRIVATE "${CMAKE_BINARY_DIR}/generated/product")
+# A seat's payload (docs/design/SEAT_PAYLOAD.md) under the team catalog, whose seats
+# carry SFxT's colours: its wire form, the authority's checks and every member's match data.
+sf4e_add_unit_test(NAME SeatPayload SOURCES src/tests/seat_payload_test.cxx src/tests/team_seat_catalog.cxx STD 17
+    LIBS Session sf4e Dimps "d3d9" TIMEOUT 60 LABELS room)
 sf4e_add_unit_test(NAME IdentityJourney SOURCES src/tests/identity_journey_test.cxx src/tests/discord_connect_journey_test.cxx
     src/tests/builtin_service_journey_test.cxx src/tests/sign_in_site_journey_test.cxx
     LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)

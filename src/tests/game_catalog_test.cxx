@@ -109,6 +109,12 @@ static void TestOwnershipAndFacts() {
 	CHECK(catalog.resolveStage(11, 0, pool, nullptr, someStages) == 11);
 	// So no SF4 room reads a member's list of missing stages as anything but none.
 	CHECK(!catalog.stagesCanBeMissing);
+	// SF4's pick is all its battle needs: its seats carry no payload, and an empty one is the only one it plays.
+	CHECK(catalog.seatPayloadBytes == 0 && catalog.validSeatPayload == nullptr);
+	selection::Pick ryu; ryu.fighter = 0;
+	const std::uint8_t byte = 0;
+	selection::SeatPayload one; CHECK(one.Assign(&byte, 1));
+	CHECK(ember::ValidSeatPick(ryu, selection::SeatPayload(), true) && !ember::ValidSeatPick(ryu, one, true));
 }
 
 int main() {

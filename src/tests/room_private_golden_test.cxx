@@ -456,6 +456,17 @@ std::vector<Fixture> ProtocolFixtures() {
 	protocol::PreBattleSetChara setChara;
 	setChara.chara = MakeChara(12, 2, 7, 1, 14);
 	add("protocol_prebattle_setchara", Json(setChara), Reread<protocol::PreBattleSetChara>());
+	// A game whose seats carry a payload (SFxT's colours, docs/design/SEAT_PAYLOAD.md). SF4's carry none, so the
+	// two fixtures above are its bytes.
+	const std::uint8_t colours[20] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63};
+	sf4e::selection::SeatPayload payload;
+	payload.Assign(colours, sizeof(colours));
+	protocol::PreBattleSetChara carried = setChara;
+	carried.seatPayload = payload;
+	add("protocol_prebattle_setchara_seat_payload", Json(carried), Reread<protocol::PreBattleSetChara>());
+	auto carryingMatch = FilledMatch();
+	carryingMatch.seatPayload[1] = payload;
+	add("protocol_match_data_seat_payload", Json(carryingMatch), Reread<protocol::MatchData>());
 	add("protocol_lobby_data_null", Json(protocol::LobbyData::NULL_LOBBY), Reread<protocol::LobbyData>());
 	add("protocol_lobby_data", Json(FilledLobby()), Reread<protocol::LobbyData>());
 	protocol::SessionDataUpdate update;
