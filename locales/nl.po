@@ -9430,6 +9430,9 @@ msgstr "Hoe de kamer elke vechter toont, aan de tafels, bij Leden en op de Arcad
 msgid "room.seat_look"
 msgstr "{0} · {1} · {2}"
 
+msgid "room.lineup_names"
+msgstr "{0} & {1}"
+
 msgid "settings.chat_filter"
 msgstr "Chatfilter"
 

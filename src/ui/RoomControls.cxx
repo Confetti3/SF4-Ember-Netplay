@@ -3,6 +3,7 @@
 #include "../session/MemberLatency.hxx"
 #include "../session/RoomQueries.hxx"
 #include "Theme.hxx"
+#include "Lineup.hxx"
 #include "SelectionLabels.hxx"
 #include "../common/GameCatalog.hxx"
 #include "MenuRows.hxx"
@@ -323,9 +324,10 @@ std::vector<MenuChoice> OwnPlaceChoices(const ShellView& v, const room::Table& t
 std::string ReadyWithText(const ShellView& v, const room::Table& t, int seat) {
     const auto* opponent = room::FindMember(v.room, seat == 0 ? t.p2 : seat == 1 ? t.p1 : 0);
     const bool against = opponent && ember::ValidFighter(opponent->fighter);
-    const char* opponentName = against ? ember::Catalog().fighterName(opponent->fighter) : "";
-    // A game with one Ultra choice has no Ultra to name.
-    if (ember::Catalog().ultraChoices <= 1)
+    // The opponent's whole pick: a team by both names.
+    const std::string opponentName = against ? LineupName(SharedLook(*opponent).lineup) : std::string();
+    // A game with one Ultra choice has no Ultra to name, and a team names its partner with its point (fighterName).
+    if (!NamesUltra(ember::LineupOf(v.selectedPick)))
         return against ? loc::Tf("room.ready.fighter_against", v.fighterName, opponentName) : loc::Tf("room.ready.fighter", v.fighterName);
     const auto ultra = UltraMove(v.selectedPick.fighter, v.selectedPick.ultra);
     return against ? loc::Tf("room.ready.with_against", v.fighterName, ultra, opponentName) :

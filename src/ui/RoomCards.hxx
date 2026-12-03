@@ -49,9 +49,10 @@ struct MemberCardView {
     // Their sets won and lost in the room ("2 W / 1 L"), none before the first:
     // after the status, and on the board's list only where it fits beside it.
     std::string record;
-    // The fighter the row shows: the member's main (-1: none shared), in the
-    // original outfit unless a caller names a costume and colour.
-    int fighter=-1,costume=0,color=0;
+    // The fighters the row shows (SeatLook::lineup): the member's main (-1:
+    // none shared) in the original outfit, or what they picked, a team's two
+    // faces side by side.
+    ember::Lineup lineup=ember::OneFighter(-1,0,0);
     // The main's points, drawn as a band across its face (PointsOf); none when the room shows none.
     std::optional<SeatPoints> points;
     // Settings › Room layout › Pictures. A main has no costume of its own, so
@@ -63,8 +64,9 @@ struct MemberCardView {
     // Left of the link mark.
     LatencyMark latency;
 };
-// A member as a list row in `min`-`max`: portrait, player tag, status
-// and link mark. The list draws the row's ground, focus and press.
+// A member as a list row in `min`-`max`: portrait (a team's two side by side,
+// DrawLineupPortraits), player tag, status and link mark. The list draws the
+// row's ground, focus and press.
 void DrawMemberRow(const MemberCardView& card,ImVec2 min,ImVec2 max);
 struct ShellView;
 struct OtherCardView;

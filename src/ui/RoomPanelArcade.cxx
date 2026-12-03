@@ -229,9 +229,9 @@ void DrawCabinet(ImDrawList* d,v2::Box b,const Cabinet& k,float s,ImU32 marqueeG
         ImVec2(ir,b.max.y)};
     d->AddPolyline(outline,static_cast<int>(sizeof outline/sizeof*outline),edge,0,(std::max)(1.f,1.5f*s));
 }
-}
-
-v2::Box DrawSeatScreen(ImDrawList* d,const v2::Box& b,const FighterPicture& picture,ImU32 tone,int ultra,float s,Facing facing) {
+// One fighter's screen filling `b` (DrawSeatScreen): the bezel, and the
+// picture on the glass, or the bare glass. Returns the glass.
+v2::Box PictureScreen(ImDrawList* d,const v2::Box& b,const FighterPicture& picture,ImU32 tone,int ultra,float s,Facing facing) {
     // The bezel a cabinet's screen has round its glass (LayOutCabinet).
     const float edge=(std::max)(2*s,b.W()*.035f);
     const v2::Box glass=v2::Inset(b,edge,edge);
@@ -240,6 +240,29 @@ v2::Box DrawSeatScreen(ImDrawList* d,const v2::Box& b,const FighterPicture& pict
     DrawGlass(d,b,glass,tone,1.f,pictured?-1:ultra,s);
     if(pictured)DrawCabinetFighter(d,glass,image,tone,ultra,s,facing,false);
     return glass;
+}
+// A team member's name on their `glass` where the art has no picture of them
+// (not one still loading): quiet, cut to the glass. The seat's line names the
+// team too.
+void NameOnGlass(ImDrawList* d,const v2::Box& glass,const FighterPicture& picture,float s) {
+    if(!ember::ValidFighter(picture.fighter)||!FighterImage(picture,glass.H()).missing)return;
+    const float size=(std::min)(13*s,glass.H()*.3f);
+    v2::Text(d,ImVec2(glass.min.x+2*s,(glass.min.y+glass.max.y-size)*.5f),glass.W()-4*s,ember::Catalog().fighterName(picture.fighter),size,v2::Colors().muted,ImGui::GetFont(),true);
+}
+}
+
+v2::Box DrawSeatScreen(ImDrawList* d,const v2::Box& b,const ember::Lineup& lineup,FighterArt art,ImU32 tone,int ultra,float s,Facing facing) {
+    if(lineup.size<2)return PictureScreen(d,b,PictureOf(lineup.fighters[0],art),tone,ultra,s,facing);
+    // A team: each fighter on a screen of their own, side by side (FaceSquare). The lead's glass carries what the seat
+    // marks on it (its points).
+    v2::Box lead;
+    for(int i=0;i<lineup.size;++i){
+        const FighterPicture picture=PictureOf(lineup.fighters[i],art);
+        const v2::Box glass=PictureScreen(d,FaceSquare(b,i,lineup.size,facing,s),picture,tone,i?-1:ultra,s,facing);
+        NameOnGlass(d,glass,picture,s);
+        if(i==0)lead=glass;
+    }
+    return lead;
 }
 
 float ApplicationShell::ArcadeBoardHeight(const ShellView& v,const std::vector<MenuEntry>& rows,float width) {
@@ -406,9 +429,11 @@ void ApplicationShell::DrawArcadeBoard(const ShellView& v,const std::vector<Menu
   // screen's words go to its foot, over a shade. Their Ultra, once it is
   // known (their pick shared, or your own), goes under the scanlines on top:
   // the picture's, or without one the bare glass's.
-  const SelectionImage picture=m?GlassPicture(screen,SeatPicture(look,art),s):SelectionImage{};
+  // A team's point stands for it on the glass; its words name the team (SeatCaption). The Arcade board for team games
+  // is a design of its own (TEAM_SEAT.md, "Open: ARCADE_TEAMS").
+  const SelectionImage picture=m?GlassPicture(screen,PictureOf(look.lineup.fighters[0],art),s):SelectionImage{};
   const bool pictured=picture.texture?true:false;
-  const int ultra=look.picked?look.ultra:-1;
+  const int ultra=look.picked&&NamesUltra(look.lineup)?look.ultra:-1;
   DrawCabinet(d,b,k,s,crowned?gold:paired?pair:waiting?c.hover:c.button,glass,!seated?.45f:1.f,edge,seated,paired?v2::color::Alpha(pair,.25f):0,
               pictured?-1:ultra);
   // The marquee: the number; in King of the hill the streak beside a crown,

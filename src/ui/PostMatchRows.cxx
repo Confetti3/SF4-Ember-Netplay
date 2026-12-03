@@ -1,6 +1,7 @@
 #include "PostMatchRows.hxx"
 #include "GameMenu.hxx"
 #include "LatencyMark.hxx"
+#include "Lineup.hxx"
 #include "MenuProbes.hxx"
 #include "PlayerCard.hxx"
 #include "RoomPoints.hxx"
@@ -16,14 +17,24 @@ namespace {
 // The fighter a player shows for the game: the one picked in the room, else their main.
 int FighterOf(const room::Member& member) { return member.fighter >= 0 ? member.fighter : member.mainFighter; }
 
-// The player's picture in `tile` with its tier line, or a bare frame without a fighter.
-void DrawPicture(const ShellView& v, ImDrawList* d, v2::Box tile, const room::Member* member) {
+// The fighters a player shows for the game: the pick they played in the room (a team whole), else their main, the lead in
+// the look the room has of it.
+ember::Lineup PlayedLineup(const room::Member* member) {
+    if (!member) return ember::OneFighter(-1, 0, 0);
+    ember::Lineup lineup = member->fighter >= 0 ? SharedLook(*member).lineup : ember::OneFighter(member->mainFighter, 0, 0);
+    lineup.fighters[0] = {FighterOf(*member), member->costume, member->color};
+    return lineup;
+}
+
+// The player's faces in `faces` (side by side, FaceSquare) with the lead's tier line, or a bare frame without a fighter.
+void DrawPicture(const ShellView& v, ImDrawList* d, v2::Box faces, const room::Member* member, const ember::Lineup& lineup) {
     const auto& c = v2::Colors();
-    const int fighter = member ? FighterOf(*member) : -1;
-    if (fighter < 0) { d->AddRectFilled(tile.min, tile.max, c.frame); return; }
-    const FighterPicture picture{fighter, v.preferences.roomCharacterPictures ? FighterArt::Character : FighterArt::Portrait, member->costume, member->color};
-    DrawCharacterPortrait(picture, tile.min, tile.max, c.frame);
-    if (const auto points = PointsOf(v, *member, fighter)) DrawFighterEdge(d, tile, points->points, points->tier);
+    const int fighter = lineup.fighters[0].fighter;
+    if (fighter < 0) { d->AddRectFilled(faces.min, faces.max, c.frame); return; }
+    const FighterArt art = v.preferences.roomCharacterPictures ? FighterArt::Character : FighterArt::Portrait;
+    DrawLineupPortraits(faces, lineup, art, c.frame, Scale());
+    if (const auto points = PointsOf(v, *member, fighter))
+        DrawFighterEdge(d, FaceSquare(faces, 0, lineup.size, Facing::Right, Scale()), points->points, points->tier);
 }
 }
 
@@ -45,10 +56,11 @@ std::optional<v2::Box> DrawPlayer(const ShellView& v, ImDrawList* d, v2::Box row
     d->AddRectFilled(row.min, row.max, c.ink, 4 * s);
     d->AddRect(row.min, row.max, c.border, 4 * s, 0, Hairline());
     const v2::Box button = ButtonBox(row);
-    // The picture, then the tag, then the answer chip right after the name.
-    const float side = row.H() - 16 * s;
-    const v2::Box tile{ImVec2(row.min.x + 8 * s, row.min.y + 8 * s), ImVec2(row.min.x + 8 * s + side, row.min.y + 8 * s + side)};
-    DrawPicture(v, d, tile, player.member);
+    // The picture (a team's faces side by side), then the tag, then the answer chip right after the name.
+    const ember::Lineup lineup = PlayedLineup(player.member);
+    const float side = row.H() - 16 * s, faces = table_card::FacesWidth(side, lineup.size, s);
+    const v2::Box tile{ImVec2(row.min.x + 8 * s, row.min.y + 8 * s), ImVec2(row.min.x + 8 * s + faces, row.min.y + 8 * s + side)};
+    DrawPicture(v, d, tile, player.member, lineup);
     const float x = tile.max.x + 14 * s, right = edge.Shown() ? button.min.x - 12 * s : row.max.x - 12 * s;
     const float chip = v2::ChipWidth(player.word), line = (std::max)(ImGui::GetFontSize(), v2::ChipFont() + 8 * s);
     const float top = row.min.y + (row.H() - line) * .5f;

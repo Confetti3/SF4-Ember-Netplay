@@ -9430,6 +9430,9 @@ msgstr "Jak místnost ukazuje bojovníky u stolů, v Členech a na automatech v 
 msgid "room.seat_look"
 msgstr "{0} · {1} · {2}"
 
+msgid "room.lineup_names"
+msgstr "{0} & {1}"
+
 msgid "settings.chat_filter"
 msgstr "Filtr chatu"
 

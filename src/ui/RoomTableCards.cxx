@@ -160,7 +160,8 @@ SeatNote BesideName(const ShellView& v,const room::Table& t,const room::Member& 
 // player reads as one with their fighter: from its end on the first seat and
 // a stacked one, up to its start on a versus card's second seat. The picture is the fighter they picked,
 // else their main (FaceOf), on a cabinet's screen as an Arcade room shows
-// its players (DrawSeatScreen), the screen filling the tile.
+// its players (DrawSeatScreen), the screen filling the tile; a team's two
+// fighters each on a screen of their own, side by side, the point outermost.
 void DrawSeat(const RoomBoardFrame& f,ImDrawList* d,const v2::Box& box,const v2::Box& tile,const room::Table& t,const room::Member& m,int side,bool versus,
               const TableCardType& type,bool marked,std::string& elided) {
  const auto& v=f.v;const float s=f.s,gap=table_card::FaceGap*s;const auto& c=v2::Colors();
@@ -186,8 +187,8 @@ void DrawSeat(const RoomBoardFrame& f,ImDrawList* d,const v2::Box& box,const v2:
  const float top=box.min.y+(std::max)(0.f,(box.H()-block(shown))*.5f);
  // One tone for every table: the accent while its game is played, quiet otherwise. The Ultra's mark only on a
  // screen with the room for it (a Medium card's and up); the fighter's line names it on every card.
- const bool marksUltra=look.picked&&tile.H()>=table_card::MediumSeat*s-.5f;
- const v2::Box glass=DrawSeatScreen(d,tile,SeatPicture(look,f.art),t.phase==room::TablePhase::Playing?c.accent:c.muted,marksUltra?look.ultra:-1,s,SeatFacing(versus,side));
+ const bool marksUltra=look.picked&&NamesUltra(look.lineup)&&tile.H()>=table_card::MediumSeat*s-.5f;
+ const v2::Box glass=DrawSeatScreen(d,tile,look.lineup,f.art,t.phase==room::TablePhase::Playing?c.accent:c.muted,marksUltra?look.ultra:-1,s,SeatFacing(versus,side));
  if(const auto points=PointsOf(v,m,look.fighter))v2::LevelBand(d,glass,points->points);
  if(marked)d->AddRect(ImVec2(tile.min.x-2*s,tile.min.y-2*s),ImVec2(tile.max.x+2*s,tile.max.y+2*s),ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending)),3*s,0,2*s);
  const auto tag=MemberTag(v,m);
@@ -347,7 +348,7 @@ TableFloor ShapeFloor(const RoomBoardFrame& f,const PlaceExit& place,float width
  }
  const float area=height-after;
  const auto shapeAt=[&](float w){
-  floor.width=w;floor.shape=ShapeTableCards(w,gridColumns,grid,f.s);floor.places=PlaceTableCards(floor.shape,contents,area);
+  floor.width=w;floor.shape=ShapeTableCards(w,gridColumns,grid,f.s,ember::LineupSize());floor.places=PlaceTableCards(floor.shape,contents,area);
   // Where the strips stand aside (the column is too short for them) each card's buttons are on its line.
   for(std::size_t i=0;i<floor.cards.size();++i)floor.cards[i].content.strip=contents[i].strip&&!floor.places.stripAside;
  };

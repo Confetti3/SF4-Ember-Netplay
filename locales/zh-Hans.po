@@ -9438,6 +9438,9 @@ msgstr "对战台、成员列表和街机机台中显示角色的方式。头像
 msgid "room.seat_look"
 msgstr "{0} · {1} · {2}"
 
+msgid "room.lineup_names"
+msgstr "{0} & {1}"
+
 msgid "settings.chat_filter"
 msgstr "聊天过滤"
 

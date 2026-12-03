@@ -9430,6 +9430,9 @@ msgstr "テーブル、メンバー、アーケードの筐体でのファイタ
 msgid "room.seat_look"
 msgstr "{0} · {1} · {2}"
 
+msgid "room.lineup_names"
+msgstr "{0} & {1}"
+
 msgid "settings.chat_filter"
 msgstr "チャットフィルター"
 

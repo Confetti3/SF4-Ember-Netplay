@@ -52,32 +52,25 @@ float RoomBoardFrame::HideButton(ImDrawList* d,const MenuEntry& e,ImVec2 corner)
 SeatLook FaceOf(const ShellView& v,const room::Member& m,FacePlace place) {
  const bool own=m.id==v.room.localMember,picks=ember::Product().branding.roomFacesArePicks;
  const int main=own?v.preferences.mainFighter:m.mainFighter;
- SeatLook look;
- if(place==FacePlace::Row&&!picks){look.fighter=main;return look;}
- const int picked=own?v.selectedPick.fighter:m.fighter;
- look.picked=picked>=0;
+ if(place==FacePlace::Row&&!picks)return StandIn(main);
+ SeatLook look=own?HeldLook(v.selectedPick):SharedLook(m);
  // Unpicked, the main stands for them, or nobody where faces are picks.
- look.fighter=look.picked?picked:picks?-1:main;
+ if(!look.picked)look=StandIn(picks?-1:main);
  look.random=own&&v.selectedRandom;
- if(!look.picked)return look;
- if(own){look.costume=v.selectedPick.costume;look.color=v.selectedPick.color;look.ultra=v.selectedPick.ultra;}
- else{look.costume=m.costume;look.color=m.color;look.ultra=m.ultra;}
  return look;
 }
 FighterArt RoomFighterArt(const netplay::PlayerPreferences& preferences) {
  return preferences.roomCharacterPictures?FighterArt::Character:FighterArt::Portrait;
 }
-FighterPicture SeatPicture(const SeatLook& look,FighterArt art) {
- return {look.fighter,art,(std::max)(0,look.costume),(std::max)(0,look.color)};
-}
 std::string SeatCaption(const SeatLook& look,bool brief) {
  if(!look.picked||!ember::ValidFighter(look.fighter))return loc::T("room.fighter_not_shared");
- const char* fighter=ember::Catalog().fighterName(look.fighter);
- const std::string name=look.random?loc::Tf("selection.random_fighter",fighter):std::string(fighter);
+ const std::string fighter=LineupName(look.lineup);
+ const std::string name=look.random?loc::Tf("selection.random_fighter",fighter):fighter;
  if(look.costume<0||look.ultra<0)return name;
  selection::Pick pick;pick.fighter=look.fighter;pick.costume=look.costume;pick.color=(std::max)(0,look.color);
- // A game whose fighters have one Ultra (the catalog's) names none.
- if(ember::Catalog().ultraChoices<=1)return name+" · "+ShortCostumeLabel(pick);
+ // No Ultra is named (NamesUltra) in a game whose fighters have one, nor for a team, whose partner is named with it;
+ // a narrow place keeps a team's names alone.
+ if(!NamesUltra(look.lineup))return brief&&look.lineup.size>1?name:name+" · "+ShortCostumeLabel(pick);
  return loc::Tf("room.seat_look",name,ShortCostumeLabel(pick),brief?ShortUltraLabel(look.ultra):UltraLabel(look.ultra));
 }
 

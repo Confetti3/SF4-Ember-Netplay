@@ -805,8 +805,8 @@ MemberCardView ApplicationShell::RoomMemberCard(const ShellView& v,const MenuEnt
  card.marks.supporter=SupporterOf(v,*m);
  // Who they are, or what they picked (FaceOf). With its points.
  const auto look=FaceOf(v,*m,FacePlace::Row);
- card.fighter=look.fighter;card.costume=(std::max)(0,look.costume);card.color=(std::max)(0,look.color);
- card.points=PointsOf(v,*m,card.fighter);
+ card.lineup=look.lineup;
+ card.points=PointsOf(v,*m,look.fighter);
  const auto status=MemberStatusText(v.room,*m,false,true);
  const auto idle=IdleText(*m,v.roomElapsedMs);
  card.status=idle.empty()?status:status+" \xC2\xB7 "+idle;

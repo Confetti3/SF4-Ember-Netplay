@@ -9,6 +9,7 @@
 // Every box that is a row goes through RoomBoardFrame::Press, so the pad
 // reaches exactly what the pointer can (V2_KIT.md, Moving on a board).
 #include "ApplicationShell.hxx"
+#include "Lineup.hxx"
 #include "RoomControls.hxx"
 #include "TableCardShape.hxx"
 #include "V2.hxx"
@@ -18,11 +19,6 @@
 
 namespace sf4e { namespace ui {
 
-// A member's fighter as the room shows it, with the costume, colour and Ultra
-// they shared (-1 where not). This PC's own member shows this PC's own pick,
-// so it is right as it changes.
-// random: the local player's own Random pick, named "Random · Ryu" at their seat.
-struct SeatLook { int fighter=-1, costume=-1, color=-1, ultra=-1; bool picked=false, random=false; };
 // Where it shows: a seat on the board (a table card's seat, a cabinet's
 // screen, their card's fighter), or their row in the member list.
 enum class FacePlace { Seat, Row };
@@ -33,22 +29,22 @@ enum class FacePlace { Seat, Row };
 SeatLook FaceOf(const ShellView& v,const room::Member& m,FacePlace place);
 // Settings › Room layout › Pictures.
 FighterArt RoomFighterArt(const netplay::PlayerPreferences& preferences);
-FighterPicture SeatPicture(const SeatLook& look,FighterArt art);
 // "Ryu · Original · Ultra I" (room.seat_look), the fighter alone while the
 // rest is not shared, or "Fighter not shared"; `brief` names the Ultra as
-// "U1", for a narrow place.
+// "U1", for a narrow place. A team (a lineup of two) is named whole, lead
+// first, with the lead's costume and no Ultra: "Ryu & Ken · Costume 1",
+// `brief` the names alone.
 std::string SeatCaption(const SeatLook& look,bool brief=false);
-// The way a seat's fighter faces: the art faces right, so player 1 keeps it and
-// a pair's player 2 (`side` 1) is mirrored to face them, as the game sides them.
-enum class Facing { Right, Left };
-inline Facing SeatFacing(bool paired,int side){return paired&&side==1?Facing::Left:Facing::Right;}
 // A cabinet's screen with no cabinet round it (RoomPanelArcade.cxx), for a
-// table card's seat: the bezel filling `b`, and on its glass `picture`
-// standing on its foot in front of the screen's `tone`, facing `facing`, the
-// player's Ultra (`ultra`, 0 to 2, else none) in its corner and the scanlines
-// over both, as an Arcade room's cabinets show their players. Bare glass while
-// the art has no image. Returns the glass.
-v2::Box DrawSeatScreen(ImDrawList* d,const v2::Box& b,const FighterPicture& picture,ImU32 tone,int ultra,float s,Facing facing);
+// table card's seat: the bezel filling `b`, and on its glass the fighter in
+// `art` standing on its foot in front of the screen's `tone`, facing `facing`,
+// the player's Ultra (`ultra`, 0 to 2, else none) in its corner and the
+// scanlines over both, as an Arcade room's cabinets show their players. Bare
+// glass while the art has no image. A team (`lineup` of two, `b` its
+// FacesWidth) is two such screens side by side in the seat's order
+// (FaceSquare, docs/design/TEAM_SEAT.md), each named on its glass where the
+// art has no picture of them. Returns the lead's glass.
+v2::Box DrawSeatScreen(ImDrawList* d,const v2::Box& b,const ember::Lineup& lineup,FighterArt art,ImU32 tone,int ultra,float s,Facing facing);
 
 // One frame of the board: its rows, the focus, the press being handled and
 // where a focused popout row's choices open.

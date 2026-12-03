@@ -9425,6 +9425,9 @@ msgstr "Cómo muestra la sala a cada luchador, en las mesas, en Miembros y en la
 msgid "room.seat_look"
 msgstr "{0} · {1} · {2}"
 
+msgid "room.lineup_names"
+msgstr "{0} & {1}"
+
 msgid "settings.chat_filter"
 msgstr "Filtro del chat"
 

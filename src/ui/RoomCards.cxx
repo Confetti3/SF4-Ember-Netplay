@@ -1,6 +1,7 @@
 #include "RoomCards.hxx"
 #include "V2.hxx"
 #include "GameMenu.hxx"
+#include "Lineup.hxx"
 #include "PlayerCard.hxx"
 #include "ProfilePanel.hxx"
 #include "RoomPanelBoard.hxx"
@@ -31,11 +32,12 @@ void FlushCardTip(std::string& elided) {
  elided.clear();
 }
 void DrawMemberRow(const MemberCardView& card,ImVec2 min,ImVec2 max) {
- const float s=Scale(),h=max.y-min.y,face=h-12*s;auto* d=ImGui::GetWindowDrawList();
- const v2::Box portrait{ImVec2(min.x+6*s,min.y+6*s),ImVec2(min.x+6*s+face,max.y-6*s)};
- DrawCharacterPortrait(FighterPicture{card.fighter,card.art,card.costume,card.color},portrait.min,portrait.max);
- if(card.points)v2::LevelBand(d,portrait,card.points->points);
- const float x=min.x+16*s+face,w=max.x-x-14*s;
+ // A team's faces side by side at the row's height, the words after them.
+ const float s=Scale(),h=max.y-min.y,face=h-12*s,faces=table_card::FacesWidth(face,card.lineup.size,s);auto* d=ImGui::GetWindowDrawList();
+ const v2::Box portrait{ImVec2(min.x+6*s,min.y+6*s),ImVec2(min.x+6*s+faces,max.y-6*s)};
+ DrawLineupPortraits(portrait,card.lineup,card.art,palette::Rgb(ember::ProductTheme().portrait),s);
+ if(card.points)v2::LevelBand(d,FaceSquare(portrait,0,card.lineup.size,Facing::Right,s),card.points->points);
+ const float x=min.x+16*s+faces,w=max.x-x-14*s;
  v2::TagView tag{card.label,{},{},card.marks,card.latency};tag.link=card.link;
  v2::Tag(d,ImVec2(x,min.y+5*s),w,tag,v2::TagSize::S);
  std::string elided;

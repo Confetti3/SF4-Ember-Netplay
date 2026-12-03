@@ -9430,6 +9430,9 @@ msgstr "Wie der Raum jeden Kämpfer zeigt: an den Tischen, bei den Mitgliedern u
 msgid "room.seat_look"
 msgstr "{0} · {1} · {2}"
 
+msgid "room.lineup_names"
+msgstr "{0} & {1}"
+
 msgid "settings.chat_filter"
 msgstr "Chatfilter"
 

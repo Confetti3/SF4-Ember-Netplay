@@ -9045,6 +9045,9 @@ msgstr "How the room shows each fighter, at the tables, in Members and on Arcade
 msgid "room.seat_look"
 msgstr "{0} · {1} · {2}"
 
+msgid "room.lineup_names"
+msgstr "{0} & {1}"
+
 msgid "settings.chat_filter"
 msgstr "Chat filter"
 

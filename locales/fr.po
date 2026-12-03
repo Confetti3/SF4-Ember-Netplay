@@ -9430,6 +9430,9 @@ msgstr "Comment le salon montre chaque combattant, aux tables, dans Membres et s
 msgid "room.seat_look"
 msgstr "{0} · {1} · {2}"
 
+msgid "room.lineup_names"
+msgstr "{0} & {1}"
+
 msgid "settings.chat_filter"
 msgstr "Filtre du chat"
 
