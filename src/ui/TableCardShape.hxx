@@ -69,8 +69,14 @@ constexpr float MediumSeat = 84;
 constexpr float RoomySeat = 124;
 // The tallest a card grows to fill the column: its pictures then 172 px.
 constexpr float Cap = 208;
-// The narrowest card that is a versus line.
-constexpr float VersusLeast = 2 * Pad + 2 * (Face + FaceGap + SeatTextLeast) + Middle;
+// Between the faces of a seat whose pick shows two fighters (a team: its
+// point and partner, ember::Lineup), and the width of a seat's `faces` square
+// pictures `side` tall side by side: one picture is its own side.
+constexpr float FaceBetween = 6;
+inline float FacesWidth(float side, int faces, float s) { return faces * side + (faces - 1) * FaceBetween * s; }
+// The narrowest card that is a versus line, its seats showing `faces` faces each.
+constexpr float VersusLeastFor(int faces) { return 2 * Pad + 2 * (faces * Face + (faces - 1) * FaceBetween + FaceGap + SeatTextLeast) + Middle; }
+constexpr float VersusLeast = VersusLeastFor(1);
 // The narrowest card whose quiet line holds its head and both seats.
 constexpr float QuietLineLeast = 2 * Pad + QuietHeadLeast + 2 * (Between + OfferLeast);
 }
@@ -111,11 +117,13 @@ inline TableCardType TypeOf(TableCardStep step) {
     return {22, 15, 17, 2, true};
 }
 
-// `columns` across, each card a versus line or not, a quiet line one line or two.
+// `columns` across, each card a versus line or not, a quiet line one line or
+// two; each seat's picture `faces` square faces side by side (a team's two).
 struct TableCardShape {
     int columns;
     bool versus, quietLine;
     float s;
+    int faces = 1;
     // The least a card takes as a whole card (Compact): its head, its seats at
     // their least, its banner and strip and its foot.
     float Least(const TableCardContent& card) const {
@@ -145,13 +153,14 @@ struct TableCardShape {
 
 // The cards of a floor `width` wide, as drawn (less the scroll's bar when it
 // shows one): one per line (Settings › Room layout › Tables), or
-// `gridColumns` across with `grid`.
-inline TableCardShape ShapeTableCards(float width, int gridColumns, bool grid, float s) {
+// `gridColumns` across with `grid`; each seat shows `faces` faces (a pick's
+// lineup: one, or a team's two), which widens the least versus card.
+inline TableCardShape ShapeTableCards(float width, int gridColumns, bool grid, float s, int faces = 1) {
     // Qualified: sf4e::ui has a Header of its own (Theme.hxx).
     namespace card = table_card;
     const int columns = grid ? (std::max)(1, gridColumns) : 1;
     const float cardWidth = (width - (columns - 1) * card::Between * s) / columns;
-    return {columns, cardWidth >= card::VersusLeast * s, cardWidth >= card::QuietLineLeast * s, s};
+    return {columns, cardWidth >= card::VersusLeastFor(faces) * s, cardWidth >= card::QuietLineLeast * s, s, faces};
 }
 
 // Where the cards stand down a floor `area` tall, in their order: each one's
@@ -252,13 +261,14 @@ inline TableCardPlaces PlaceTableCards(const TableCardShape& shape, const std::v
     return aside;
 }
 
-// A seat's picture, square: as tall as the seat's place (`height`) allows,
-// leaving the player's lines (a seat `width` wide, less the picture and its
-// gap) SeatTextLeast, but never under a Compact picture. A versus card's seat
-// and a stacked card's row share this one rule.
-inline float FaceSize(float width, float height, float s) {
+// A seat's face, square: as tall as the seat's place (`height`) allows,
+// leaving the player's lines (a seat `width` wide, less the picture, its
+// `faces` faces FaceBetween apart, and its gap) SeatTextLeast, but never under
+// a Compact picture. A versus card's seat and a stacked card's row share this
+// one rule.
+inline float FaceSize(float width, float height, float s, int faces = 1) {
     namespace card = table_card;
-    return (std::min)(height, (std::max)((std::min)(card::Face * s, height), width - (card::FaceGap + card::SeatTextLeast) * s));
+    return (std::min)(height, (std::max)((std::min)(card::Face * s, height), (width - (card::FaceGap + card::SeatTextLeast) * s - (faces - 1) * card::FaceBetween * s) / faces));
 }
 
 // Where the x of a Compact seat's tag line puts its name's tag and the note
@@ -295,8 +305,9 @@ struct TableCardInput {
     std::vector<float> buttons;
 };
 // The card's boxes: its step; its line; its two seats (a player's picture and
-// lines, a seat to take, or "Open seat"); each seat's picture, square, at its
-// outer end, as tall as the seat's place allows; its score's place (empty for
+// lines, a seat to take, or "Open seat"); each seat's picture at its outer
+// end, its faces square and as tall as the seat's place allows, the shape's
+// `faces` of them side by side; its score's place (empty for
 // none); its buttons' press boxes, left to right: on its line between its
 // words and its line's end, never over its lead, the line's whole height
 // (drawn HeadInset inside it), as wide as they want or sharing what is left;
@@ -366,18 +377,23 @@ inline TableCardLayout LayOutTableCard(const TableCardShape& shape, const TableC
         at.seats[0] = {left, top, left + half, top + body};
         at.seats[1] = {right - half, top, right, top + body};
         if (in.score > 0) at.score = {at.seats[0].x1, top, at.seats[1].x0, top + body};
-        // As tall as the body, leaving each player's lines their least; never under a Compact picture.
-        const float face = FaceSize(half, body, s);
+        // As tall as the body, leaving each player's lines their least; never under a Compact picture. The faces take at
+        // most half the seat, as a stacked seat's do the card's: one face never reaches it (it is at most the cap's
+        // 172 where the lines leave it more), a team's pair would, and leave its words only their least.
+        const float face = (std::min)(FaceSize(half, body, s, shape.faces), (half * .5f - (shape.faces - 1) * card::FaceBetween * s) / shape.faces);
+        const float wide = card::FacesWidth(face, shape.faces, s);
         const float faceTop = top + (body - face) * .5f;
-        at.faces[0] = {left, faceTop, left + face, faceTop + face};
-        at.faces[1] = {right - face, faceTop, right, faceTop + face};
+        at.faces[0] = {left, faceTop, left + wide, faceTop + face};
+        at.faces[1] = {right - wide, faceTop, right, faceTop + face};
     } else {
         // Its picture beside the lines, at most half the card, leaving them their least as a versus card does.
-        const float row = (std::max)(0.f, (body - card::SeatRowGap * s) * .5f), face = (std::min)(FaceSize(inner, row, s), inner * .5f);
+        const float row = (std::max)(0.f, (body - card::SeatRowGap * s) * .5f);
+        const float face = (std::min)(FaceSize(inner, row, s, shape.faces), (inner * .5f - (shape.faces - 1) * card::FaceBetween * s) / shape.faces);
+        const float wide = card::FacesWidth(face, shape.faces, s);
         for (std::size_t side = 0; side < 2; ++side) {
             const float y = top + side * (row + card::SeatRowGap * s);
             at.seats[side] = {left, y, right, y + row};
-            at.faces[side] = {left, y + (row - face) * .5f, left + face, y + (row + face) * .5f};
+            at.faces[side] = {left, y + (row - face) * .5f, left + wide, y + (row + face) * .5f};
         }
         if (in.score > 0) at.score = {right - in.score, at.head.y0, right, at.head.y1};
     }
