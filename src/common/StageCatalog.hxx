@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "RandomPool.hxx"
 
 namespace sf4e { namespace selection {
 constexpr int VersusStageCount = 28;
@@ -33,33 +34,6 @@ constexpr int RandomStageId = 255;
 bool IsRandomStage(std::int64_t id);
 // A valid stage id or RandomStageId stays; anything else becomes 0.
 int NormalizeStageChoice(std::int64_t id);
-// The Random stage pool: the stages Random may land on, the game's and the custom stages installed here alike, kept
-// as the stages taken out (any number of them, by id, saved as one list). A local choice like Random itself: P1
-// applies it when resolving. At least one of the game's stages always stays in: taking out the last is refused, and
-// a saved list that takes them all out puts them all back. A custom stage taken out stays out while it isn't
-// installed, so installing it again keeps the choice.
-class RandomPool {
-public:
-    RandomPool() {}
-    // From a saved list of the stages taken out: anything that isn't a valid stage id is dropped.
-    explicit RandomPool(const std::vector<std::int64_t>& excluded);
-    // A valid stage not taken out (whether a custom one is installed is the caller's to say).
-    bool Contains(int id) const;
-    // Whether Toggle would change the stage: false for an invalid id, and for the last game stage left in.
-    bool CanToggle(int id) const;
-    // Takes a stage out, or puts it back. False (nothing changed) where CanToggle is false.
-    bool Toggle(int id);
-    // The stages Random may land on: the game's not taken out, then the installed custom stages not taken out.
-    std::vector<int> Stages(const std::vector<int>& installedCustoms) const;
-    int Count(const std::vector<int>& installedCustoms) const { return static_cast<int>(Stages(installedCustoms).size()); }
-    // The stages taken out, ascending: what is saved.
-    const std::vector<int>& Excluded() const { return excluded_; }
-    bool operator==(const RandomPool& other) const { return excluded_ == other.excluded_; }
-    bool operator!=(const RandomPool& other) const { return !(*this == other); }
-private:
-    int StockIn() const;
-    std::vector<int> excluded_;
-};
 // Random becomes the stage picked by roll among the pool's stages (the custom ones installed here among them); any
 // other choice is normalized.
 int ResolveStage(int choice, std::uint32_t roll, const RandomPool& pool = RandomPool(), const std::vector<int>& installedCustoms = std::vector<int>());

@@ -12,7 +12,7 @@
 #include "../common/MusicRequest.hxx"
 #include "../common/SelectionPick.hxx"
 #include "../common/ReplayRequest.hxx"
-#include "../common/StageCatalog.hxx"
+#include "../common/RandomPool.hxx"
 #include "../common/SteamId.hxx"
 #include "../common/TrainingEntry.hxx"
 #include "../common/UpdateChannel.hxx"
