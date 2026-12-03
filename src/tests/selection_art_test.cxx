@@ -51,16 +51,20 @@ std::string PlainDds(std::uint32_t side, std::uint32_t margin = 0) {
     Put32(dds, 92, 0xff0000); Put32(dds, 96, 0xff00); Put32(dds, 100, 0xff); Put32(dds, 104, 0xff000000); Put32(dds, 108, 0x1000);
     return dds;
 }
-// An EMZ like the game's: one EMB entry `name` holding `dds`, in stored
-// deflate blocks (a stored block holds at most 65535 bytes, so a 256x256
-// sheet takes several).
-std::string Archive(const std::string& name, const std::string& dds) {
+// An EMB archive of one entry `name` holding `dds`, not compressed: the form
+// of a game's archive that ships already expanded.
+std::string PlainArchive(const std::string& name, const std::string& dds) {
     std::string emb(64, '\0');
     std::memcpy(&emb[0], "#EMB", 4);
     Put32(emb, 12, 1); Put32(emb, 24, 32); Put32(emb, 28, 40);
     Put32(emb, 32, 64 - 32); Put32(emb, 36, static_cast<std::uint32_t>(dds.size()));
     Put32(emb, 40, 44); std::memcpy(&emb[44], name.c_str(), name.size() + 1);
-    emb += dds;
+    return emb + dds;
+}
+// An EMZ like the game's: the EMB in stored deflate blocks (a stored block
+// holds at most 65535 bytes, so a 256x256 sheet takes several).
+std::string Archive(const std::string& name, const std::string& dds) {
+    const std::string emb = PlainArchive(name, dds);
     std::string emz(16, '\0');
     std::memcpy(&emz[0], "#EMZ", 4);
     Put32(emz, 8, static_cast<std::uint32_t>(emb.size())); Put32(emz, 12, 16);
@@ -274,6 +278,25 @@ int main() {
             CHECK(letters.texture && !letters.missing && letters.width == sf4e::game_lettering::SheetWidth && lettering && lettering->Covers("FP") && lettering->Covers("BP"));
         }
         CHECK(logged.size() == 5);
+    }
+    {
+        // The class emblems' archive uncompressed, as a game may ship an archive
+        // under the same name, loads like the EMZ: the file's first bytes say
+        // what it is. One whose table runs past its end is refused, retried,
+        // then reported once, and never read past the buffer.
+        std::vector<std::string> lines;
+        SelectionArt art(sf4e::ui::D3D9TextureUploader(device), game.wstring(), assets.wstring(), [&](const std::string& line) { lines.push_back(line); });
+        const fs::path ranking = game / L"resource" / L"ui" / L"network_mode" / L"Ranking.emz";
+        Write(ranking, PlainArchive("class_B.dds", PlainDds(32)));
+        const auto plain = Settle(art, [&] { return art.RankingEmblem("class_B.dds"); }, 2000);
+        CHECK(plain.texture && !plain.missing && plain.width == 32 && plain.height == 32);
+        CHECK(lines.empty());
+        std::string hostile = PlainArchive("class_C.dds", PlainDds(32));
+        Put32(hostile, 24, 0xfffffff0u);
+        Write(ranking, hostile);
+        const auto refused = Settle(art, [&] { return art.RankingEmblem("class_C.dds"); }, 4000);
+        CHECK(refused.missing && !refused.texture);
+        CHECK(lines.size() == 1 && lines[0].find("class_C.dds") != std::string::npos);
     }
     {
         // An Ultra mark far larger than the game's 32-pixel icons is refused

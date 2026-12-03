@@ -142,7 +142,7 @@ private:
     // The candidate files, the first usable one decoded. Listed only when a
     // decode is queued: screens request every visible image on every frame.
     using Files = std::function<std::vector<std::wstring>()>;
-    // The picture cached as `key`, decoded to at most `side` pixels. An EMZ
+    // The picture cached as `key`, decoded to at most `side` pixels. An EMZ or EMB
     // archive candidate yields its image named `archiveEntry`, or with none
     // its first.
     // Two overloads, not a default Policy: a nested type with default member

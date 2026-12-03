@@ -82,7 +82,10 @@ std::vector<unsigned char> EmbImage(const std::vector<unsigned char>& emb, const
 // archive, read by its first entry, never takes its place.
 struct Archive { std::wstring path; std::vector<unsigned char> emb; };
 // `opened` tells a missing file apart from one that exists but is unusable. An
-// EMZ archive yields its image named `entry` (EmbImage).
+// archive yields its image named `entry` (EmbImage). The game's files are told
+// apart by their first bytes, not by their names: a ".emz" is an EMZ (a 16-byte
+// header and a raw deflate stream holding an EMB) in most games, but an EMB
+// already expanded (SFxT's faces archive) in others, and read as it is.
 std::vector<unsigned char> ReadImage(const std::wstring& path, bool& opened, const std::string& entry, Archive& archive) {
     const bool named = !entry.empty();
     if (named && !archive.emb.empty() && archive.path == path) { opened = true; return EmbImage(archive.emb, entry); }
@@ -90,19 +93,23 @@ std::vector<unsigned char> ReadImage(const std::wstring& path, bool& opened, con
     opened = read.status != durable::ReadStatus::Missing && read.status != durable::ReadStatus::CannotOpen;
     if (read.status != durable::ReadStatus::Read) return {};
     std::vector<unsigned char> bytes(std::move(read.bytes));
+    std::vector<unsigned char> expanded;
     if (bytes.size() >= 16 && std::memcmp(bytes.data(), "#EMZ", 4) == 0) {
         const auto size = U32(bytes, 8), start = U32(bytes, 12);
         if (!size || size > MaximumFileBytes || start < 16 || start >= bytes.size()) return {};
         // The archive kept goes before another is expanded in its place.
         if (named) archive = {};
-        std::vector<unsigned char> expanded;
         if (!zinflate::InflateBounded(bytes.data() + start, bytes.size() - start, zinflate::Format::Raw, size, expanded, size)) return {};
-        // Asymmetric fighters also have sel_chara_rev.dds for the other side.
-        if (!named) return EmbImage(expanded, entry);
-        archive.path = path; archive.emb = std::move(expanded);
-        return EmbImage(archive.emb, entry);
+    } else if (bytes.size() >= 4 && std::memcmp(bytes.data(), "#EMB", 4) == 0) {
+        if (named) archive = {};
+        expanded = std::move(bytes);
+    } else {
+        return bytes;
     }
-    return bytes;
+    // Asymmetric fighters also have sel_chara_rev.dds for the other side.
+    if (!named) return EmbImage(expanded, entry);
+    archive.path = path; archive.emb = std::move(expanded);
+    return EmbImage(archive.emb, entry);
 }
 // Windows' DDS codec reads only block-compressed images. The game's class
 // emblems (Ranking.emz) are plain 32-bit BGRA, so those pixels are taken as
