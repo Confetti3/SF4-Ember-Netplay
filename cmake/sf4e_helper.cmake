@@ -23,10 +23,6 @@ if(WIN32)
         find_program(SF4E_CARGO_EXECUTABLE cargo REQUIRED)
         set(SF4E_HELPER_SOURCE "${CMAKE_SOURCE_DIR}/rust/sf4-net")
         set(SF4E_HELPER_EXECUTABLE "${CMAKE_BINARY_DIR}/sf4-net.exe")
-        # rust/vendor holds crates the helper patches in (rust/vendor/README.md).
-        file(GLOB_RECURSE SF4E_HELPER_RUST_SOURCES CONFIGURE_DEPENDS "${SF4E_HELPER_SOURCE}/src/*.rs"
-            "${CMAKE_SOURCE_DIR}/server/ember/protocol/src/*.rs"
-            "${CMAKE_SOURCE_DIR}/rust/vendor/*.rs" "${CMAKE_SOURCE_DIR}/rust/vendor/*/Cargo.toml")
         set(SF4E_HELPER_FEATURE_LIST "")
         if(SF4E_STAGING_BRIDGE)
             list(APPEND SF4E_HELPER_FEATURE_LIST staging-bridge)
@@ -41,26 +37,10 @@ if(WIN32)
             list(JOIN SF4E_HELPER_FEATURE_LIST "," SF4E_HELPER_FEATURE_NAMES)
             set(SF4E_HELPER_FEATURES --features ${SF4E_HELPER_FEATURE_NAMES})
         endif()
-        # The helper is rebuilt only when something it depends on changes, so
-        # the features are written to a file it depends on, rewritten only
-        # when they change: switching the option rebuilds it.
-        set(SF4E_HELPER_FEATURES_FILE "${CMAKE_BINARY_DIR}/sf4-net-features.txt")
-        file(CONFIGURE OUTPUT "${SF4E_HELPER_FEATURES_FILE}" CONTENT "${SF4E_HELPER_FEATURES}\n")
-        add_custom_command(OUTPUT "${SF4E_HELPER_EXECUTABLE}"
-            COMMAND ${CMAKE_COMMAND} -E env "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/rust-target"
-                "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS=-C target-feature=+crt-static"
-                "${SF4E_CARGO_EXECUTABLE}" build --locked --release --target x86_64-pc-windows-msvc ${SF4E_HELPER_FEATURES}
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "${CMAKE_BINARY_DIR}/rust-target/x86_64-pc-windows-msvc/release/sf4-net.exe"
-                "${SF4E_HELPER_EXECUTABLE}"
-            WORKING_DIRECTORY "${SF4E_HELPER_SOURCE}"
-            DEPENDS ${SF4E_HELPER_RUST_SOURCES} "${SF4E_HELPER_SOURCE}/Cargo.toml"
-                "${SF4E_HELPER_SOURCE}/Cargo.lock" "${SF4E_HELPER_SOURCE}/rust-toolchain.toml"
-                "${CMAKE_SOURCE_DIR}/server/ember/protocol/Cargo.toml"
-                "${SF4E_HELPER_SOURCE}/build.rs" "${SF4E_HELPER_SOURCE}/resource.rc" "${CMAKE_SOURCE_DIR}/src/ui/ember.ico"
-                "${SF4E_HELPER_FEATURES_FILE}"
-            VERBATIM COMMENT "Build the pinned x64 Iroh helper")
-        add_custom_target(IrohHelper ALL DEPENDS "${SF4E_HELPER_EXECUTABLE}")
+        # The build itself is the library's, as a game outside this repository calls it.
+        include("${CMAKE_CURRENT_LIST_DIR}/ember_iroh_helper.cmake")
+        ember_add_iroh_helper(IrohHelper OUTPUT "${SF4E_HELPER_EXECUTABLE}" WORK_DIR "${CMAKE_BINARY_DIR}"
+            FEATURES ${SF4E_HELPER_FEATURE_LIST})
         install(PROGRAMS "${SF4E_HELPER_EXECUTABLE}" DESTINATION ".")
         if(BUILD_TESTING)
             add_executable(HelperProcessTest "${CMAKE_SOURCE_DIR}/src/tests/helper_process_test.cxx")

@@ -14,6 +14,8 @@
 #   ember_launcher      launcher.cxx and the recovery window (Launcher.exe's code)
 #   ember_updater       updater.cxx (Updater.exe's code)
 #   ember_runtime_test  the runtime's test under the fake game (tests/fake_*.cxx)
+# The x64 helper (sf4-net.exe) is not a target here: a game includes
+# cmake/ember_iroh_helper.cmake and calls ember_add_iroh_helper (see that file).
 # It takes the architecture of the project that adds it. Before adding it, the
 # game sets EMBER_APP_VERSION (required), and EMBER_SERVICE, EMBER_ACCOUNT_SERVICE
 # and EMBER_PACKAGE_INVENTORY as its product needs; afterwards EMBER_ACCOUNT_ORIGIN
