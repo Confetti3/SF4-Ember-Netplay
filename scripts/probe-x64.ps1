@@ -49,5 +49,5 @@ if ($LASTEXITCODE) { throw "configure failed ($LASTEXITCODE)" }
 & $cmake --build $BuildDir -- -k 0
 if ($LASTEXITCODE) { throw "build failed ($LASTEXITCODE)" }
 # The runtime under the fake game, as SFV Ember builds it.
-& (Join-Path $BuildDir 'ember_runtime_x64_test.exe')
+& (Join-Path $BuildDir 'ember_runtime_test.exe')
 if ($LASTEXITCODE) { throw "runtime test failed ($LASTEXITCODE)" }
