@@ -17,11 +17,12 @@
 //
 // C++11 and no game header: the Linux room host compiles it with g++ alone.
 
+#include "SelectionPick.hxx"
+
 #include <cstdint>
 #include <vector>
 
 namespace sf4e { namespace selection {
-struct Pick;
 struct Availability;
 struct InstalledContent;
 class RandomPool;
@@ -33,6 +34,23 @@ namespace ember {
 // charaID), and 255 stands for none (the room host's NoFighter), so a game
 // has at most 255 fighters. Per-fighter tables are this size.
 constexpr int MaxFighters = 255;
+
+// The fighters a pick shows (docs/design/TEAM_SEAT.md), its lead first: the
+// one fighter of a game whose pick is one (SF4, SFV), or a team's point and
+// partner (SFxT). A fighter not shared is -1, a costume or colour not known 0.
+// Plain aggregates, so C++11 code reads them.
+constexpr int MaxLineup = 2;
+struct LineupFighter {
+	int fighter, costume, color;
+};
+struct Lineup {
+	LineupFighter fighters[MaxLineup];
+	int size;
+};
+// A lineup of one fighter, as a pick of one fighter shows it.
+constexpr Lineup OneFighter(int fighter, int costume, int color) {
+	return {{{fighter, costume, color}, {-1, 0, 0}}, 1};
+}
 
 struct GameCatalog {
 	// Fighters are numbered 0 to fighterCount - 1, the game's own ids; at
@@ -105,6 +123,12 @@ struct GameCatalog {
 	// in SF4, a member's list of missing stages reads as none wherever it
 	// arrives (room::MissingStagesFrom), so no room ever holds one.
 	bool stagesCanBeMissing;
+	// The fighters a pick shows, for a game whose pick is more than one
+	// fighter (SFxT's team: the point, then the partner). A game declares its
+	// lineup's size here, the same for every pick it is given. Null for a pick
+	// of one fighter (SF4, SFV): its fighter in its costume and colour.
+	// Pictures and names only: no rule, room or message reads it.
+	Lineup (*lineup)(const sf4e::selection::Pick& pick);
 };
 
 // A catalog the shared code can use: a roster that fits MaxFighters,
@@ -133,6 +157,14 @@ struct RosterView {
 inline RosterView RosterOrder() { return {Catalog().rosterOrder, Catalog().rosterOrder + Catalog().fighterCount}; }
 // A player's main: one of the fighters, or -1 before they choose one (ember::UnsetMain).
 inline bool ValidMain(std::int64_t id) { return id == -1 || ValidFighter(id); }
+
+// The fighters `pick` shows (GameCatalog::lineup): its own fighter alone
+// where the game's pick is one.
+inline Lineup LineupOf(const sf4e::selection::Pick& pick) {
+	return Catalog().lineup ? Catalog().lineup(pick) : OneFighter(pick.fighter, pick.costume, pick.color);
+}
+// How many fighters every pick of this game shows (GameCatalog::lineup).
+inline int LineupSize() { return LineupOf(sf4e::selection::Pick()).size; }
 
 // The fighter's name, or `fallback` for an id the catalog does not have.
 inline const char* FighterNameOr(int fighter, const char* fallback) {
