@@ -9,6 +9,8 @@
 #   ember_neutral       the neutral set (a static library)
 #   ember_runtime       the runtime, which reaches its game through sf4e__GameAdapter.hxx
 #   ember_sdl_pads      the SDL pad source, for the mod that reads pads
+#   ember_d3d9_art      the Direct3D 9 picture uploader (ui/SelectionArtD3D9), for a
+#                       Direct3D 9 game that draws Ember's shell in its own process
 #   ember_launcher      launcher.cxx and the recovery window (Launcher.exe's code)
 #   ember_updater       updater.cxx (Updater.exe's code)
 #   ember_runtime_test  the runtime's test under the fake game (tests/fake_*.cxx)
@@ -121,7 +123,16 @@ set(EMBER_SF4_SIDE
 # library below, not the neutral one, so the game's own code never links
 # Direct3D 9.
 set(EMBER_LAUNCHER_UI
-    ui/RecoverySurface.cxx ui/RecoverySurface.hxx ui/RecoveryController.cxx
+    ui/RecoverySurface.cxx ui/RecoverySurface.hxx ui/RecoveryController.cxx)
+
+# SelectionArt's Direct3D 9 uploader. It is a library of its own, not part of the
+# neutral set: SFV draws on Direct3D 11 and has no use for it, and a Direct3D 9
+# game (Street Fighter X Tekken) that draws the shell in its own process, as
+# SF4 Ember does through its own build, links it from here. It calls the device
+# through its COM interface only, so it needs no import library, and the
+# launcher's recovery window takes it from here too. SelectionArt.hxx names
+# ImGui's types, so the game that links it finds imgui itself, as for the others.
+set(EMBER_D3D9_ART
     ui/SelectionArtD3D9.cxx ui/SelectionArtD3D9.hxx)
 
 # The controller layers' SDL pad source: built into its own library below,
@@ -134,7 +145,7 @@ set(EMBER_NOT_FOR_WINDOWS
     platform/HelperClientPosix.cxx)
 
 # A file named in a list but gone from the tree is a stale entry: stop.
-foreach(_file IN LISTS EMBER_SF4_SIDE EMBER_NOT_FOR_WINDOWS EMBER_LAUNCHER_UI EMBER_SDL)
+foreach(_file IN LISTS EMBER_SF4_SIDE EMBER_NOT_FOR_WINDOWS EMBER_LAUNCHER_UI EMBER_D3D9_ART EMBER_SDL)
     if(NOT EXISTS "${EMBER_SOURCE_ROOT}/${_file}")
         message(FATAL_ERROR "ember-library: '${_file}' is listed but is not in src/")
     endif()
@@ -157,7 +168,7 @@ function(ember_library_units files out_var)
 endfunction()
 
 set(_ember_neutral "${_ember_files}")
-list(REMOVE_ITEM _ember_neutral ${EMBER_SF4_SIDE} ${EMBER_NOT_FOR_WINDOWS} ${EMBER_LAUNCHER_UI} ${EMBER_SDL})
+list(REMOVE_ITEM _ember_neutral ${EMBER_SF4_SIDE} ${EMBER_NOT_FOR_WINDOWS} ${EMBER_LAUNCHER_UI} ${EMBER_D3D9_ART} ${EMBER_SDL})
 ember_library_units("${_ember_neutral}" _ember_neutral_units)
 list(LENGTH _ember_neutral_units _neutral_count)
 message(STATUS "ember-library: ${_neutral_count} neutral units")
@@ -205,6 +216,11 @@ find_package(SDL3 CONFIG REQUIRED)
 ember_library_units("${EMBER_SDL}" _ember_sdl_units)
 add_library(ember_sdl_pads STATIC ${_ember_sdl_units})
 target_link_libraries(ember_sdl_pads PUBLIC ember_neutral SDL3::SDL3-static)
+
+# The Direct3D 9 picture uploader, for a game that draws on Direct3D 9.
+ember_library_units("${EMBER_D3D9_ART}" _ember_d3d9_art_units)
+add_library(ember_d3d9_art STATIC ${_ember_d3d9_art_units})
+target_link_libraries(ember_d3d9_art PUBLIC ember_neutral imgui::imgui)
 
 # The product's package inventory (common/PackageInventory.hxx): a game that
 # ships its own package names its file before it adds this folder; without
@@ -297,7 +313,7 @@ add_library(ember_launcher STATIC "${EMBER_SOURCE_ROOT}/launcher/launcher.cxx" $
 target_compile_definitions(ember_launcher PRIVATE UNICODE _UNICODE)
 target_include_directories(ember_launcher PRIVATE "${EMBER_SOURCE_ROOT}/common" "${EMBER_SOURCE_ROOT}/launcher"
     "${CMAKE_CURRENT_BINARY_DIR}/generated" "${CMAKE_CURRENT_BINARY_DIR}/generated/identity")
-target_link_libraries(ember_launcher PUBLIC ember_neutral
+target_link_libraries(ember_launcher PUBLIC ember_neutral ember_d3d9_art
     CLI11::CLI11 fmt::fmt imgui::imgui nlohmann_json::nlohmann_json spdlog::spdlog ZLIB::ZLIB
     d3d9 dinput8 dxguid shlwapi pathcch version dbghelp bcrypt shell32 ole32 oleaut32 user32 gdi32 ws2_32
     winhttp iphlpapi winmm windowscodecs comctl32
@@ -322,7 +338,7 @@ target_link_libraries(ember_updater PUBLIC ember_neutral nlohmann_json::nlohmann
 # a sub-aggregate, a statement indented as if it were inside the line above,
 # and && mixed with || without parentheses.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    foreach(_target ember_neutral ember_runtime ember_sdl_pads ember_launcher ember_updater ember_runtime_test)
+    foreach(_target ember_neutral ember_runtime ember_sdl_pads ember_d3d9_art ember_launcher ember_updater ember_runtime_test)
         target_compile_options(${_target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:-Wno-missing-field-initializers;-Wno-sign-compare;-Wno-unused-but-set-variable;-Wno-unused-private-field;-Wno-unused-function;-Wno-reorder-ctor;-Wno-range-loop-construct;-Wno-missing-braces;-Wno-misleading-indentation;-Wno-logical-op-parentheses>")
     endforeach()
 endif()
