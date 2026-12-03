@@ -11,6 +11,7 @@
 #include <nlohmann/json.hpp>
 
 #include "../common/MatchWireTypes.hxx"
+#include "../common/SeatPayload.hxx"
 #include "../common/InputDelay.hxx"
 #include "../common/StageValue.hxx"
 #include "../common/LatencyRoute.hxx"
@@ -100,6 +101,10 @@ namespace sf4e {
 
 			std::array<int64_t, 2> readyMessageNum = {{ -1, -1 }};
 			std::array<sf4e::wire::ConfirmedCharaConditions, 2> chara;
+			// Each seat's payload, as its member sent it beside chara (the
+			// game's own bytes, GameCatalog::seatPayloadBytes; empty in SF4 and
+			// SFV). A game's battle reads its fighters' looks from both.
+			std::array<selection::SeatPayload, 2> seatPayload;
 			int64_t stageID;
 			std::uint32_t rngSeed;
 			std::array<std::uint8_t, 2> inputDelay = {{ 2, 2 }};
@@ -309,6 +314,8 @@ namespace sf4e {
 		struct PreBattleSetChara {
 			MessageType type = MT_PREBATTLE_SETCHARA;
 			sf4e::wire::ConfirmedCharaConditions chara;
+			// The sender's payload beside the pick (MatchData::seatPayload).
+			selection::SeatPayload seatPayload;
 		};
 
 		struct PreBattleSetStage {

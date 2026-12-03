@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "../common/ControllerView.hxx"
+#include "../common/SeatPayload.hxx"
 #include "../common/SelectionPick.hxx"
 #include "../common/SettingsFeatures.hxx"
 #include "../common/TrainingFeatures.hxx"
@@ -149,6 +150,14 @@ public:
     // What the player has unlocked of a fighter. Only the game's own code reads
     // it: its catalog's fighterLocked and availablePick, and its select screen.
     virtual sf4e::selection::Availability FighterAvailability(int fighter) const = 0;
+    // The payload the room carries beside the player's pick `pick`
+    // (docs/design/SEAT_PAYLOAD.md): the game's own bytes, exactly its
+    // catalog's seatPayloadBytes, from what the player has now (SFxT: the
+    // custom colours the pick names, from the save). Asked each time the
+    // runtime sends the player's pick (a Ready, a Random roll shown) and over
+    // the WIN for a Rematch, so a change made while seated and not Ready goes
+    // with the next Ready. A game whose catalog declares none returns none.
+    virtual sf4e::selection::SeatPayload SeatPayloadFor(const sf4e::selection::Pick& /*pick*/) const { return {}; }
     // The valid stage ids of this build that this copy cannot load, sorted
     // and unique: none for a game whose installs never differ (SF4's). Fixed
     // for the process's life. The room carries them with this member

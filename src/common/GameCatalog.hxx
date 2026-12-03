@@ -17,8 +17,10 @@
 //
 // C++11 and no game header: the Linux room host compiles it with g++ alone.
 
+#include "SeatPayload.hxx"
 #include "SelectionPick.hxx"
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -129,6 +131,15 @@ struct GameCatalog {
 	// of one fighter (SF4, SFV): its fighter in its costume and colour.
 	// Pictures and names only: no rule, room or message reads it.
 	Lineup (*lineup)(const sf4e::selection::Pick& pick);
+	// The bytes every seat's pick carries beside it (SeatPayload.hxx,
+	// docs/design/SEAT_PAYLOAD.md): exactly this many, at most
+	// MaxSeatPayloadBytes, the same for every pick. 0 for a game whose pick
+	// is all its battle needs (SF4, SFV): its seats carry none, and nothing
+	// new is on the wire.
+	int seatPayloadBytes;
+	// The game's rule for the payload beside `pick` from the network, asked
+	// once its size is right (ValidSeatPick). Null where seatPayloadBytes is 0.
+	bool (*validSeatPayload)(const sf4e::selection::Pick& pick, const sf4e::selection::SeatPayload& payload);
 };
 
 // A catalog the shared code can use: a roster that fits MaxFighters,
@@ -141,7 +152,9 @@ constexpr bool Usable(const GameCatalog& catalog) {
 		catalog.fighterLocked != nullptr && catalog.availablePick != nullptr && catalog.normalizePick != nullptr &&
 		catalog.resolveStage != nullptr && catalog.fighterName != nullptr && catalog.costumeCount != nullptr &&
 		catalog.rosterOrder != nullptr && catalog.roundCounts != nullptr && catalog.roundCountChoices > 0 &&
-		catalog.roundTimes != nullptr && catalog.roundTimeChoices > 0;
+		catalog.roundTimes != nullptr && catalog.roundTimeChoices > 0 && catalog.seatPayloadBytes >= 0 &&
+		catalog.seatPayloadBytes <= static_cast<int>(sf4e::selection::MaxSeatPayloadBytes) &&
+		(catalog.seatPayloadBytes == 0 || catalog.validSeatPayload != nullptr);
 }
 
 const GameCatalog& Catalog();
@@ -165,6 +178,18 @@ inline Lineup LineupOf(const sf4e::selection::Pick& pick) {
 }
 // How many fighters every pick of this game shows (GameCatalog::lineup).
 inline int LineupSize() { return LineupOf(sf4e::selection::Pick()).size; }
+
+// Whether a seat's pick from the network, and the payload beside it, are ones
+// the game plays (editionSelect is the room's rule): the game's pick rule, the
+// payload's size the catalog's, and the game's payload rule where it has one.
+// The one check at every boundary a pick crosses: the member's send, the
+// room's authority and each participant's entry into the match.
+inline bool ValidSeatPick(const sf4e::selection::Pick& pick, const sf4e::selection::SeatPayload& payload, bool editionSelect) {
+	const GameCatalog& catalog = Catalog();
+	if (!catalog.validPick(pick, editionSelect)) return false;
+	if (payload.size() != static_cast<std::size_t>(catalog.seatPayloadBytes)) return false;
+	return catalog.seatPayloadBytes == 0 || catalog.validSeatPayload(pick, payload);
+}
 
 // The fighter's name, or `fallback` for an id the catalog does not have.
 inline const char* FighterNameOr(int fighter, const char* fallback) {
