@@ -8,6 +8,8 @@
 //   team-members    the Members screen's rows
 //   team-parts      the seat screen at each table card step (48, 84, 124 and 172 px), facing right and left, a lineup of
 //                   one beside each and a point alone; Members rows (a team, a point alone, one fighter); post-match rows
+//   team-arcade...  the Arcade and King of the hill units floor (ui_render_arcade_units.hxx), and at 1280x720 the room
+//                   in each translation (team-arcade-<tag>)
 // at 1280x720, 1600x900 and 1920x1080, each written as <output><shot>-<width>x<height>.bmp. SF4E_TEAM_FACES names a
 // selection folder to draw the fighters from instead of SF4's packaged one (the maintainer's look at SFxT's own faces:
 // a folder of them under SF4's codes, its brand, input and flags beside it).
@@ -129,7 +131,30 @@ int ShootTeamSeats(Renderer& renderer, sf4e::ui::SelectionArt* art, const std::s
         view.preferences.roomTableGrid = true; page("room", "team-room-grid"); view.preferences.roomTableGrid = false;
         page("room-members", "team-members");
         // The parts at the size they all fit.
-        if (size.w >= 1920) { parts = true; shoot("team-parts"); }
+        if (size.w >= 1920) { parts = true; shoot("team-parts"); parts = false; }
+        const auto frames = [&](int count) {
+            for (int i = 0; i < count; ++i) {
+                if (art) art->Pump();
+                renderer.NewFrame(); ImGui::NewFrame();
+                shell.Draw(view, &open, [](ShellAction) { return true; }, [] {});
+                CheckStacks(); ImGui::Render(); renderer.Draw();
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+        };
+        const auto capture = [&](const std::string& shot) {
+            if (!output.empty()) renderer.Capture(output + shot + "-" + std::to_string(size.w) + "x" + std::to_string(size.h) + ".bmp", size.w, size.h);
+        };
+        ShootArcadeUnits(shell, view, size.w, frames, capture);
+        // The units' words in every translation, at the tightest size: team-arcade-<tag>.
+        if (size.w == 1280) {
+            for (int i = 1; i < static_cast<int>(loc::Locale::Count); ++i) {
+                loc::SetActive(static_cast<loc::Locale>(i));
+                if (ApplyTheme(size.dpi)) renderer.Invalidate();
+                ArcadeUnitsRoom(view, false); shell.Navigation().Home(); shell.Navigation().Push("room"); frames(30);
+                capture(std::string("team-arcade-") + loc::Tag(static_cast<loc::Locale>(i)));
+            }
+            loc::SetActive(loc::Locale{});
+        }
         renderer.Shutdown(); ImGui::DestroyContext();
     }
     if (faces) SetMenuArt(nullptr);
