@@ -58,6 +58,7 @@ fn direct(
         disputes,
         results_url: results_url.map(str::to_owned),
         rooms: None,
+        seating: Default::default(),
     }
 }
 

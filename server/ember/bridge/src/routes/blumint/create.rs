@@ -21,9 +21,11 @@ use serde_json::{Value, json};
 use super::{BluMintBody, BluMintRefusal, CREATE_BODY, MATCHES_PATH, connection, keys, parse};
 use crate::{
     AppState,
+    config::Seating,
     ctx::Ctx,
     error::ApiFailure,
     http::{Body, idempotency_key},
+    linking::seat,
     routes::{
         idempotency::idempotent,
         ledger::{NewMatch, busy, insert_match},
@@ -254,7 +256,12 @@ fn insert(
     set: &Set,
     digest: &str,
 ) -> std::result::Result<String, BluMintRefusal> {
-    let roster = seats(tx, connection_id, &set.players)?;
+    let (_, connection) = ctx
+        .config
+        .connection(connection_id)
+        .ok_or_else(ApiFailure::unavailable)
+        .map_err(BluMintRefusal::classify)?;
+    let roster = seats(tx, connection_id, connection.seating, ctx.now, &set.players)?;
     insert_match(
         tx,
         ctx,
@@ -275,32 +282,36 @@ fn insert(
     .map_err(BluMintRefusal::classify)
 }
 
-/// The two players as the participants they are linked as on the connection,
-/// once neither is in another match there. Every id the bridge cannot match is
-/// named, as BluMint sent it: the ids of a seat with no Ember ID among them and
-/// any Ember ID with no current link, so BluMint can tell each player and ask
-/// again under the key; then every player still playing, so BluMint holds the
-/// match until both are free.
+/// The two players as the participants they are seated as on the connection
+/// (`participant`), once neither is in another match there. Every id the
+/// bridge cannot match is named, as BluMint sent it: the ids of a seat with no
+/// Ember ID among them and any Ember ID it cannot seat, so BluMint can tell
+/// each player and ask again under the key; then every player still playing,
+/// so BluMint holds the match until both are free.
 fn seats(
     tx: &Transaction<'_>,
     connection_id: &str,
+    seating: Seating,
+    now: u64,
     players: &[Seat; 2],
 ) -> std::result::Result<Vec<Participant>, BluMintRefusal> {
     let mut roster = Vec::new();
     let mut unmatched: Vec<String> = Vec::new();
     for (slot, seat) in players.iter().enumerate() {
         let ids = match seat {
-            Seat::Ember(ember_id) => match participant(tx, connection_id, ember_id)? {
-                Some(participant_id) => {
-                    roster.push(Participant {
-                        participant_id,
-                        ember_id: ember_id.clone(),
-                        slot: slot as u8,
-                    });
-                    continue;
+            Seat::Ember(ember_id) => {
+                match participant(tx, connection_id, seating, ember_id, now)? {
+                    Some(participant_id) => {
+                        roster.push(Participant {
+                            participant_id,
+                            ember_id: ember_id.clone(),
+                            slot: slot as u8,
+                        });
+                        continue;
+                    }
+                    None => vec![ember_id.as_str().to_owned()],
                 }
-                None => vec![ember_id.as_str().to_owned()],
-            },
+            }
             Seat::Unmatched(ids) => ids.clone(),
         };
         for id in ids {
@@ -324,17 +335,29 @@ fn seats(
     Ok(roster)
 }
 
-/// The participant an Ember ID is linked as on the connection, if it is.
+/// The participant an Ember ID is seated as: the one it is linked as on the
+/// connection, or, on a connection that seats by claim, the one the player's
+/// first claim will link (`linking::seat`).
 fn participant(
     tx: &Transaction<'_>,
     connection_id: &str,
+    seating: Seating,
     ember_id: &EmberId,
-) -> rusqlite::Result<Option<String>> {
-    tx.query_row(
-        "SELECT a.participant_id FROM links l JOIN external_accounts a ON a.id = l.account_id
-         WHERE l.ember_id = ?1 AND l.connection_id = ?2 AND l.revoked_at IS NULL",
-        params![ember_id.as_str(), connection_id],
-        |row| row.get(0),
-    )
-    .optional()
+    now: u64,
+) -> std::result::Result<Option<String>, BluMintRefusal> {
+    let linked = tx
+        .query_row(
+            "SELECT a.participant_id FROM links l JOIN external_accounts a ON a.id = l.account_id
+             WHERE l.ember_id = ?1 AND l.connection_id = ?2 AND l.revoked_at IS NULL",
+            params![ember_id.as_str(), connection_id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    match (linked, seating) {
+        (Some(participant_id), _) => Ok(Some(participant_id)),
+        (None, Seating::Linked) => Ok(None),
+        (None, Seating::ByClaim) => {
+            seat::participant(tx, connection_id, ember_id, now).map_err(BluMintRefusal::classify)
+        }
+    }
 }
