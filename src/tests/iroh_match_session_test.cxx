@@ -2,6 +2,7 @@
 #include "iroh_test_room.hxx"
 #include "../session/IrohMatchSession.hxx"
 #include "../session/sf4e__SessionClient.hxx"
+#include <algorithm>
 #include <iostream>
 #include <memory>
 
@@ -276,40 +277,67 @@ void TestSpectatorStreamSourceClosed() {
 	std::cout << "TestSpectatorStreamSourceClosed passed\n";
 }
 
+// P1 of a four-member roster (P2, then spectators s1 and s2) under a grant
+// that offers optional spectators. P1 listens on every link.
+struct HostFixture {
+	platform::HelperClient helper;
+	std::shared_ptr<FakeIrohRoom> room = std::make_shared<FakeIrohRoom>(helper);
+	SessionClient::Callbacks callbacks{};
+	std::string name = "Host";
+	SessionClient client{callbacks, "build", 30000, name};
+	ULONGLONG now = 1000;
+	IrohMatchSession session{client, room, [this] { return now; }};
+	MockClient* transport = nullptr;
+	std::vector<protocol::ConnectionID> roster;
+	std::array<std::string, 4> peers{"", std::string(64, 'B'), std::string(64, 'C'), std::string(64, 'D')};
+
+	HostFixture() {
+		transport = new MockClient();
+		CHECK(client.Connect(std::unique_ptr<session::ClientTransport>(transport), false) == 0);
+		client.RequireMatchAuthorization();
+		transport->state = session::ConnectionState::Connected;
+		CHECK(client.Step() == 0);
+		protocol::SessionHelloResp hello; hello.cid = {"room", "p1"};
+		transport->Push(json(hello));
+		CHECK(client.Step() == 0);
+		std::array<std::uint8_t, 16> id{}; id[15] = 1;
+		room->roomId = id;
+		room->localIdentity = std::string(64, 'L');
+		roster = {client._cid, {"room", "p2"}, {"room", "s1"}, {"room", "s2"}};
+		client._lobbyData.members.resize(roster.size());
+		for (std::size_t slot = 0; slot < roster.size(); ++slot) client._lobbyData.members[slot].connId = roster[slot];
+	}
+
+	json Grant(std::uint64_t generation) const {
+		auto grant = GameGrant(*room, generation, roster, 0);
+		std::array<std::uint8_t, 32> capability{}; capability[0] = 7;
+		grant["links"] = json::array();
+		for (std::size_t slot = 1; slot < roster.size(); ++slot)
+			grant["links"].push_back({{"slot", slot}, {"peer", peers[slot]}, {"capability", capability}, {"dial", false}});
+		grant["spectators_optional"] = true;
+		return grant;
+	}
+
+	// The game_ready messages this session has sent.
+	std::vector<json> Readies() const {
+		std::vector<json> readies;
+		for (const auto& sent : transport->sent) if (sent.value("type", std::string()) == "game_ready") readies.push_back(sent);
+		return readies;
+	}
+};
+
 // (8) P1 of a four-member roster ends a spectator's link when its GGPO drops
 // that spectator. Only a spectator slot of a started match, only once; a
 // refused command, a full helper queue or the room's game_peer_end for the
 // same slot leaves the room and the fight running.
 void TestHostEndsDroppedSpectatorLink() {
-	platform::HelperClient helper;
-	auto room = std::make_shared<FakeIrohRoom>(helper);
-	SessionClient::Callbacks callbacks{};
-	std::string name = "Host";
-	SessionClient client{callbacks, "build", 30000, name};
-	ULONGLONG now = 1000;
-	IrohMatchSession session{client, room, [&now] { return now; }};
-	auto* transport = new MockClient();
-	CHECK(client.Connect(std::unique_ptr<session::ClientTransport>(transport), false) == 0);
-	client.RequireMatchAuthorization();
-	transport->state = session::ConnectionState::Connected;
-	CHECK(client.Step() == 0);
-	protocol::SessionHelloResp hello; hello.cid = {"room", "p1"};
-	transport->Push(json(hello));
-	CHECK(client.Step() == 0);
-	std::array<std::uint8_t, 16> id{}; id[15] = 1;
-	room->roomId = id;
-	room->localIdentity = std::string(64, 'L');
-	const std::vector<protocol::ConnectionID> roster{client._cid, {"room", "p2"}, {"room", "s1"}, {"room", "s2"}};
-	client._lobbyData.members.resize(roster.size());
-	for (std::size_t slot = 0; slot < roster.size(); ++slot) client._lobbyData.members[slot].connId = roster[slot];
-	const std::array<std::string, 4> peers{"", std::string(64, 'B'), std::string(64, 'C'), std::string(64, 'D')};
-	auto grant = GameGrant(*room, 5, roster, 0);
-	std::array<std::uint8_t, 32> capability{}; capability[0] = 7;
-	grant["links"] = json::array();
-	for (std::size_t slot = 1; slot < roster.size(); ++slot)
-		grant["links"].push_back({{"slot", slot}, {"peer", peers[slot]}, {"capability", capability}, {"dial", false}});
-	grant["spectators_optional"] = true;
-	transport->Push(grant);
+	HostFixture f;
+	auto& room = f.room;
+	auto& client = f.client;
+	auto& session = f.session;
+	auto* transport = f.transport;
+	const auto& peers = f.peers;
+	transport->Push(f.Grant(5));
 	CHECK(client.Step() == 0);
 	CHECK(session.Tick());
 	CHECK(session.GetPhase() == Phase::Preparing);
@@ -414,6 +442,83 @@ void TestStartIsBounded() {
 	}
 	std::cout << "TestStartIsBounded passed\n";
 }
+
+// (10) P1, offered optional spectators, reports game_ready once its fighter
+// link is up and either every spectator link is up or SpectatorGraceMs has
+// passed since the fighter link came up. A spectator whose link is still not
+// up then is dropped for this generation and left out of the reported slots;
+// one that comes up within the grace is kept.
+void TestSpectatorGrace() {
+	for (const bool upInTime : {false, true}) {
+		HostFixture f;
+		f.transport->Push(f.Grant(5));
+		CHECK(f.client.Step() == 0);
+		CHECK(f.session.Tick());
+		f.room->LinkUp(5);
+		CHECK(f.session.Tick());
+		CHECK(f.session.GetPhase() == Phase::Prepared);
+		// s2's link (slot 3) is still waiting when the fighters are told to connect.
+		f.room->SetLink(f.peers[3], session::IrohRoom::GameState::Waiting);
+		f.transport->Push(GameConnect(5));
+		CHECK(f.client.Step() == 0);
+		CHECK(f.session.Tick());
+		CHECK(f.session.GetPhase() == Phase::Connecting);
+		CHECK(f.Readies().empty());
+		f.now += IrohMatchSession::SpectatorGraceMs - 1;
+		CHECK(f.session.Tick());
+		CHECK(f.Readies().empty() && f.room->endPeerCalls.empty());
+		if (upInTime) f.room->SetLink(f.peers[3], session::IrohRoom::GameState::Ready);
+		f.now += 1;
+		CHECK(f.session.Tick());
+		CHECK(f.session.GetPhase() == Phase::Connecting);
+		const auto readies = f.Readies();
+		CHECK(readies.size() == 1);
+		CHECK(readies[0].at("generation") == 5);
+		CHECK(readies[0].at("slots") == (upInTime ? json::array({2, 3}) : json::array({2})));
+		CHECK(f.room->endPeerCalls == (upInTime ? std::vector<std::string>{} : std::vector<std::string>{f.peers[3]}));
+		// Reported once: later Ticks send nothing more.
+		f.now += IrohMatchSession::SpectatorGraceMs;
+		CHECK(f.session.Tick());
+		CHECK(f.Readies().size() == 1);
+	}
+	std::cout << "TestSpectatorGrace passed\n";
+}
+
+// (11) The authority sends game_prepare and game_connect again to a member
+// whose room control came back (MatchAuthority::Reconnected). A repeat for the
+// generation this session already holds changes nothing: no second dial, no
+// second game_prepared, and the connect window is not renewed.
+void TestRepeatedSetupStepIsHarmless() {
+	Fixture f(1);
+	const auto sentOf = [&](const char* type) {
+		return std::count_if(f.transport->sent.begin(), f.transport->sent.end(),
+			[&](const json& sent) { return sent.value("type", std::string()) == type; });
+	};
+	f.transport->Push(f.Grant(5));
+	f.transport->Push(f.Grant(5));
+	CHECK(f.client.Step() == 0);
+	CHECK(f.session.Tick());
+	CHECK(f.session.GetPhase() == Phase::Prepared);
+	CHECK(sentOf("game_prepared") == 1);
+	f.transport->Push(GameConnect(5));
+	CHECK(f.client.Step() == 0);
+	CHECK(f.session.Tick());
+	CHECK(f.session.GetPhase() == Phase::Connecting);
+	CHECK(f.room->prepareCalls.size() == 1);
+	f.now += 20000;
+	f.transport->Push(f.Grant(5));
+	f.transport->Push(GameConnect(5));
+	CHECK(f.client.Step() == 0);
+	CHECK(f.session.Tick());
+	CHECK(f.session.GetPhase() == Phase::Connecting && f.session.Generation() == 5);
+	CHECK(f.room->prepareCalls.size() == 1);
+	CHECK(sentOf("game_prepared") == 1);
+	// The window the first game_connect opened still ends 30 s after it.
+	f.now += 10001;
+	CHECK(!f.session.Tick());
+	CHECK(f.session.Error() == "match_setup_timeout");
+	std::cout << "TestRepeatedSetupStepIsHarmless passed\n";
+}
 }
 int main() {
 	TestEarlyConnectSameTick();
@@ -425,6 +530,8 @@ int main() {
 	TestSpectatorStreamSourceClosed();
 	TestHostEndsDroppedSpectatorLink();
 	TestStartIsBounded();
+	TestSpectatorGrace();
+	TestRepeatedSetupStepIsHarmless();
 	std::cout << "Iroh match session tests passed\n";
 	return 0;
 }
