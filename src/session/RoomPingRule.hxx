@@ -27,7 +27,7 @@ inline std::vector<MemberId> PingOpponents(const Snapshot& room, MemberId member
 		for (const auto holder : room.cabinets) add(holder);
 	} else if (table < TablesInPlay(room)) {
 		const auto& at = room.tables[table];
-		add(at.p1); add(at.p2);
+		for (const auto seated : SeatedMembers(at)) add(seated);
 		for (const auto queued : at.queue) add(queued);
 	}
 	return opponents;
@@ -40,7 +40,7 @@ inline bool InGame(const Snapshot& room, MemberId member) {
 	if (!member) return false;
 	for (std::size_t index = 0; index < TablesInPlay(room); ++index) {
 		const auto& table = room.tables[index];
-		if (GameUnderWay(table) && (table.p1 == member || table.p2 == member ||
+		if (GameUnderWay(table) && (SeatedAt(table, member) ||
 			std::find(table.spectators.begin(), table.spectators.end(), member) != table.spectators.end())) return true;
 	}
 	return false;

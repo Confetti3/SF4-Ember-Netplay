@@ -60,15 +60,15 @@ public:
         int seat = 0;
         const Table* at = LocalTable(room, seat);
         if (!at) return true;
-        const MemberId opponent = seat ? at->p1 : at->p2;
-        return (!opponent || ArcadeAwaitsNew(*at)) && !at->ready[seat] && (at->phase == TablePhase::Idle || at->phase == TablePhase::Waiting);
+        const MemberId opponent = Seat(*at, seat ^ 1).member;
+        return (!opponent || ArcadeAwaitsNew(*at)) && !Seat(*at, seat).ready && (at->phase == TablePhase::Idle || at->phase == TablePhase::Waiting);
     }
     Step Update(const Snapshot& room, const Input& in, std::uint64_t nowMs) {
         int seat = 0;
         const Table* at = LocalTable(room, seat);
-        const MemberId opponent = at ? (seat ? at->p1 : at->p2) : 0;
+        const MemberId opponent = at ? Seat(*at, seat ^ 1).member : 0;
         const bool open = at && (at->phase == TablePhase::Idle || at->phase == TablePhase::Waiting);
-        const bool waiting = opponent && open && !at->ready[seat] && !ArcadeAwaitsNew(*at);
+        const bool waiting = opponent && open && !Seat(*at, seat).ready && !ArcadeAwaitsNew(*at);
         if (state_ != State::Idle && (!waiting || at->id != table_ || opponent != opponent_ || room.roomEpoch != roomEpoch_)) Reset();
         if (!waiting) return Step::None;
         // Once the player has been back at the main menu, the cap ends the
@@ -129,8 +129,10 @@ private:
     // The table the local player fights at, and which of its seats is theirs.
     static const Table* LocalTable(const Snapshot& room, int& seat) {
         if (!room.localMember) return nullptr;
-        for (const auto& table : room.tables)
-            if (table.p1 == room.localMember || table.p2 == room.localMember) { seat = table.p2 == room.localMember; return &table; }
+        for (const auto& table : room.tables) {
+            seat = SeatOfMember(table, room.localMember);
+            if (seat >= 0) return &table;
+        }
         return nullptr;
     }
     State state_ = State::Idle;

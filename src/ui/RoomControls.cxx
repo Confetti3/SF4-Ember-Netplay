@@ -42,7 +42,7 @@ std::string ReadyBlocker(const ShellView& v, const room::Table& t) {
     if (t.phase == TablePhase::Paused) return loc::T("room.result_unresolved.detail");
     if (t.phase == TablePhase::Ready) return loc::T("room.both_ready");
     if (t.phase == TablePhase::Playing && !finishedGame) return loc::T("room.match_in_progress.detail");
-    if (!t.p1 || !t.p2) return loc::T("room.waiting_other_seat");
+    if (!room::SeatsFilled(t)) return loc::T("room.waiting_other_seat");
     if (!v.controllerReady) return loc::T("room.controller_required");
     return v.selectionError;
 }
@@ -327,7 +327,7 @@ std::vector<MenuChoice> OwnPlaceChoices(const ShellView& v, const room::Table& t
     return choices;
 }
 std::string ReadyWithText(const ShellView& v, const room::Table& t, int seat) {
-    const auto* opponent = room::FindMember(v.room, seat == 0 ? t.p2 : seat == 1 ? t.p1 : 0);
+    const auto* opponent = seat >= 0 && seat < room::SeatCount(t) ? room::FindMember(v.room, room::Seat(t, seat ^ 1).member) : nullptr;
     const bool against = opponent && ember::ValidFighter(opponent->fighter);
     // The opponent's whole pick: a team by both names.
     const std::string opponentName = against ? LineupName(SharedLook(*opponent).lineup) : std::string();

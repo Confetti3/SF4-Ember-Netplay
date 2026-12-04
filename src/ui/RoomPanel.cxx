@@ -152,7 +152,8 @@ void TableCardRows(std::vector<MenuEntry>& rows,const ShellView& v,const MenuNav
  const auto* local=Member(s,s.localMember);
  for(std::size_t i=0;i<room::TablesInPlay(s);++i){
   const auto& table=s.tables[i];
-  const auto occupied=(table.p1?1:0)+(table.p2?1:0);
+  const auto seatedHere=room::SeatedMembers(table);
+  const auto occupied=static_cast<int>(std::count_if(seatedHere.begin(),seatedHere.end(),[](room::MemberId id){return id!=0;}));
   std::string detail=loc::Tf("room.table_detail",SeatName(s,table.p1),SeatName(s,table.p2),PhaseName(table),
    table.queue.size(),table.spectators.size()+table.watchingNext.size(),local?StatusName(local->status):loc::T("room.connecting"))+"\n"+RoomRulesText(v,table);
   rows.push_back(Row("table-"+std::to_string(table.id),loc::Tf("room.table_occupancy",table.id+1,occupied),detail));

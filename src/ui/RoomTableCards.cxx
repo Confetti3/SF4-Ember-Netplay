@@ -376,7 +376,7 @@ TableFloor ShapeFloor(const RoomBoardFrame& f,const PlaceExit& place,float width
   const bool own=place.table==static_cast<int>(t.id);
   // Quiet: nobody at the table, and nothing on offer but its seats.
   const bool seatsOnly=std::all_of(e.segments.begin(),e.segments.end(),[&](const MenuChoice& offer){return SeatOf(offer,t)>=0;});
-  const bool quiet=!t.p1&&!t.p2&&t.queue.empty()&&t.spectators.empty()&&t.watchingNext.empty()&&!own&&seatsOnly;
+  const bool quiet=room::TableEmpty(t)&&!own&&seatsOnly;
   TableFloor::Card card{&e,&t,{quiet,false},quiet?TableBanner{}:DescribeTableBanner(f.v,t),own};
   card.content.banner=!card.banner.text.empty();
   // A card's buttons stand in a strip at its foot, under the seats: your own
