@@ -60,7 +60,10 @@ void TeamRoom(sf4e::ui::ShellView& view) {
 enum class PairState { Empty, Half, Ready, Match };
 void PairRoom(sf4e::ui::ShellView& view, PairState state) {
     using namespace sf4e;
+    view.room.members.clear();
     TeamRoom(view);
+    // Two tables: a room of four singles tables that became one of pairs (SetTeams halves them).
+    view.room.tableCount = 2;
     view.room.host=view.room.localMember=5;
     for(auto& m:view.room.members)m.host=m.id==5;
     view.room.teams=room::Teams::Pairs;

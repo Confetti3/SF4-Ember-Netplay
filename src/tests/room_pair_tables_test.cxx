@@ -85,6 +85,13 @@ void TestOffered() {
 		auto grow = room.Make(ActionKind::SetTableCount);
 		grow.tableCount = static_cast<std::uint8_t>(TableCount);
 		CHECK(room.authority.Apply(room.members[0], grow).reason == RejectReason::InvalidCapacity);
+		// Back to singles: twice the tables again.
+		CHECK(room.SetTeams(Teams::Singles).accepted && room.View().tableCount == TableCount);
+		// Four singles tables are two of pairs.
+		grow = room.Make(ActionKind::SetTableCount);
+		grow.tableCount = 4;
+		CHECK(room.authority.Apply(room.members[0], grow).accepted);
+		CHECK(room.SetTeams(Teams::Pairs).accepted && room.View().tableCount == 2);
 		CHECK(room.SetTeams(Teams::Singles).accepted);
 		grow = room.Make(ActionKind::SetTableCount);
 		grow.tableCount = static_cast<std::uint8_t>(TableCount);

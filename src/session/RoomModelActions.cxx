@@ -271,16 +271,19 @@ Result RoomAuthority::ApplySetRules(MemberId member, const Action& action, Table
 }
 
 // The room becomes one of pairs only where pairs are offered (PairsOffered),
-// with no game under way and nobody watching (Watchable), and with no more
-// tables than such a room may have (TableLimit): the tables past it go, when
-// nobody is at them. It becomes one of singles again only once every partner
-// seat is empty, so nobody loses a seat. Every table plays the new rule; a
-// table of pairs seats its queue in the seats it gained, and starts a new set.
+// with no game under way and nobody watching (Watchable); it keeps half its
+// tables (TableLimit bounds them), the ones it gives up empty. It becomes one
+// of singles again only once every partner seat is empty, so nobody loses a
+// seat, with twice the tables. Every table plays the new rule; a table of
+// pairs seats its queue in the seats it gained, and starts a new set.
 Result RoomAuthority::ApplySetTeams(MemberId member, const Action& action) {
 	if (!IsHost(member)) return Reject(RejectReason::NotHost);
 	if (action.teams == snapshot_.teams) return Accept();
 	if (action.teams == Teams::Pairs && !PairsOffered(snapshot_)) return Reject(RejectReason::Unauthorized);
-	const auto inPlay = (std::min)(static_cast<std::size_t>(snapshot_.tableCount), TableLimitFor(action.teams));
+	// A table of pairs takes two tables' room on the board: a room of pairs keeps half its tables (at least one), and
+	// one of singles again twice as many, so the board is never taller than the room's singles board.
+	const std::size_t count = snapshot_.tableCount;
+	const auto inPlay = action.teams == Teams::Pairs ? (std::min)((count + 1) / 2, TableLimitFor(Teams::Pairs)) : (std::min)(2 * count, TableCount);
 	for (std::size_t i = 0; i < TableCount; ++i) {
 		const Table& table = snapshot_.tables[i];
 		if (GameUnderWay(table)) return Reject(RejectReason::WrongPhase);
