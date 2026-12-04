@@ -539,9 +539,11 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
      t.rules.format==room::SetFormat::Unlimited||room::RulesOf(s).cabinets?loc::T("rules.set_length.detail"):RotationDetail(t.rules.rotation)));
     if(room::RulesOf(s).keeperOption)rows.push_back(ReadOnlyValue("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),
      loc::T(t.rules.winnerKeepsFighter?"common.on":"common.off"),loc::T("rules.winner_keeps_fighter.detail")));
+    if(t.rules.teams==room::Teams::Pairs)rows.push_back(ReadOnlyValue("teams",loc::T("rules.teams"),loc::T("rules.teams.pairs"),loc::T("rules.teams.detail")));
     return;
    }
    RuleRows(rows,tableRules_,host&&!active,!host?reason.c_str():loc::T(active?"room.rules.finish_game":"room.rules.apply_note"),s.practice);
+   if(room::PairsOffered(s))rows.push_back(TeamsRow(tableRules_.teams,host&&!active,!host?reason.c_str():loc::T("room.rules.finish_game")));
    if(rulesDirty_)rows.push_back(Row("apply-rules",loc::T("room.apply_rules"),loc::T("room.apply_rules.detail"),host&&!active));
    // A name changes nothing at the table, so it is taken during a game too.
    rows.push_back(TextRow("table-name",loc::T("room.table_name"),t.name,room::MaximumTableNameBytes,host));

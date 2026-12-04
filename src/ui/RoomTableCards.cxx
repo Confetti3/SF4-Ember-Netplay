@@ -18,10 +18,11 @@
 namespace sf4e { namespace ui {
 using namespace room_controls;
 namespace {
-// An offer that is a seat: it is drawn as that seat, not on the card's line.
-int SeatOf(const MenuChoice& offer) {
+// An offer that is a seat drawn as that seat (a side's lead), not on the card's line: P1 or P2 of a singles table. A
+// table of pairs draws each side as its two players (DrawPairSide), so all four of its seats are offered on the strip.
+int SeatOf(const MenuChoice& offer,const room::Table& t) {
  const auto* option=FindSeatOption(offer.id);
- return option?option->seat:-1;
+ return option&&room::SeatCount(t)==2?option->seat:-1;
 }
 
 // A card's buttons, in the strip at its foot (on its line where the strips
@@ -37,7 +38,7 @@ CardButtons CardButtonsOf(const RoomBoardFrame& f,const TableFloor::Card& card,c
  if(f.nav.Choosing()&&f.nav.DialogId()==e.id&&!e.choices.empty())return {CardButtons::Kind::Question,e.choices};
  if(card.own)return {CardButtons::Kind::Place,OwnPlaceChoices(f.v,*card.t,place)};
  CardButtons offers;
- for(const auto& offer:e.segments)if(SeatOf(offer)<0)offers.choices.push_back(offer);
+ for(const auto& offer:e.segments)if(SeatOf(offer,*card.t)<0)offers.choices.push_back(offer);
  return offers;
 }
 
@@ -223,6 +224,41 @@ void DrawSeat(const RoomBoardFrame& f,ImDrawList* d,const v2::Box& box,const v2:
  }
 }
 
+// A side of a table of pairs in `box`: its two players' fighters as one team on the seat's screens in `tile` (the
+// lead's outermost, as a team's point is: DrawSeatScreen), and beside them each player's tag on a line of its own, the
+// lead's over the partner's, with Ready on its inner side while that player is ready. A seat nobody holds is a bare
+// glass and "Open seat" in muted words; its offer is on the card's strip.
+void DrawPairSide(const RoomBoardFrame& f,ImDrawList* d,const v2::Box& box,const v2::Box& tile,const room::Table& t,int side,bool versus,
+                  const TableCardType& type,std::string& elided) {
+ const auto& v=f.v;const float s=f.s,gap=table_card::FaceGap*s;const auto& c=v2::Colors();
+ const bool mirrored=versus&&side==1;
+ const float left=mirrored?box.min.x:tile.max.x+gap,right=mirrored?tile.min.x-gap:box.max.x,room=(std::max)(0.f,right-left);
+ const room::Member* players[2]={room::FindMember(v.room,room::Seat(t,side).member),room::FindMember(v.room,room::Seat(t,side+2).member)};
+ // Each player's own fighter: their pick's point.
+ ember::Lineup lineup{{{-1,0,0},{-1,0,0}},2};
+ for(int i=0;i<2;++i)if(players[i])lineup.fighters[i]=FaceOf(v,*players[i],FacePlace::Seat).lineup.fighters[0];
+ DrawSeatScreen(d,tile,lineup,f.art,t.phase==room::TablePhase::Playing?c.accent:c.muted,-1,s,SeatFacing(versus,side));
+ const v2::TagSize tagSize=type.largeName?v2::TagSize::M:v2::TagSize::S;
+ const float chipLine=v2::ChipFont()+8*s,tagLine=(std::max)(type.largeName?22*s:ImGui::GetFontSize(),chipLine),lineGap=6*s;
+ float y=box.min.y+(std::max)(0.f,(box.H()-2*tagLine-lineGap)*.5f);
+ const bool between=t.phase==room::TablePhase::Waiting||t.phase==room::TablePhase::Ready;
+ for(int i=0;i<2;++i,y+=tagLine+lineGap){
+  const bool ready=players[i]&&room::Seat(t,side+2*i).ready&&between;
+  const std::string readyWord=ready?loc::T("room.status.ready"):"";
+  const float chip=ready?v2::ChipWidth(readyWord)+8*s:0;
+  if(!players[i]){
+   const std::string open=loc::T("room.open_seat");
+   const float width=(std::min)(room,ImGui::GetFont()->CalcTextSizeA(13*s,FLT_MAX,0,open.c_str()).x);
+   DrawCardText(elided,ImVec2(mirrored?right-width:left,y+(tagLine-13*s)*.5f),room,open,13*s,c.muted);
+   continue;
+  }
+  const auto tag=MemberTag(v,*players[i]);
+  const float tagWidth=(std::min)(room-chip,v2::TagWidth(tag,tagSize)),x=mirrored?right-tagWidth-chip:left;
+  v2::Tag(d,ImVec2(mirrored?x+chip:x,y),tagWidth,tag,tagSize);
+  if(ready)v2::Chip(d,ImVec2(mirrored?x:x+tagWidth+8*s,y+(tagLine-chipLine)*.5f),readyWord,palette::Ready);
+ }
+}
+
 // A card's line: TABLE n and its state at its start, then its name and what
 // differs from the room, each centred on the line whatever its height.
 void DrawCardLine(const RoomBoardFrame& f,ImDrawList* d,const room::Table& t,const CardWords& w,const TableCardLayout& at,std::string& elided) {
@@ -265,11 +301,15 @@ void DrawCard(const RoomBoardFrame& f,ImDrawList* d,const TableFloor& floor,cons
  for(int side=0;side<2;++side){
   const auto seat=box(at.seats[static_cast<std::size_t>(side)]);
   if(seat.max.x<=seat.min.x)continue;
+  if(room::SeatCount(t)==4){
+   DrawPairSide(f,d,seat,box(at.faces[static_cast<std::size_t>(side)]),t,side,floor.shape.versus,type,elided);
+   continue;
+  }
   if(const auto* m=room::FindMember(v.room,side?t.p2:t.p1)){
    DrawSeat(f,d,seat,box(at.faces[static_cast<std::size_t>(side)]),t,*m,side,floor.shape.versus,type,card.banner.seat==side,elided);
    continue;
   }
-  const auto offered=std::find_if(seats.begin(),seats.end(),[&](const std::pair<const MenuChoice*,v2::Box>& o){return SeatOf(*o.first)==side;});
+  const auto offered=std::find_if(seats.begin(),seats.end(),[&](const std::pair<const MenuChoice*,v2::Box>& o){return SeatOf(*o.first,t)==side;});
   if(offered==seats.end()){
    DrawCardText(elided,ImVec2(seat.min.x,(seat.min.y+seat.max.y-offerSize)*.5f),seat.W(),loc::T("room.open_seat"),offerSize,c.muted,true);
    continue;
@@ -335,7 +375,7 @@ TableFloor ShapeFloor(const RoomBoardFrame& f,const PlaceExit& place,float width
   const auto& t=f.v.room.tables[*index];
   const bool own=place.table==static_cast<int>(t.id);
   // Quiet: nobody at the table, and nothing on offer but its seats.
-  const bool seatsOnly=std::all_of(e.segments.begin(),e.segments.end(),[](const MenuChoice& offer){return SeatOf(offer)>=0;});
+  const bool seatsOnly=std::all_of(e.segments.begin(),e.segments.end(),[&](const MenuChoice& offer){return SeatOf(offer,t)>=0;});
   const bool quiet=!t.p1&&!t.p2&&t.queue.empty()&&t.spectators.empty()&&t.watchingNext.empty()&&!own&&seatsOnly;
   TableFloor::Card card{&e,&t,{quiet,false},quiet?TableBanner{}:DescribeTableBanner(f.v,t),own};
   card.content.banner=!card.banner.text.empty();
@@ -394,7 +434,7 @@ void DrawTableCards(const RoomBoardFrame& f,const v2::Box& tables,const TableFlo
   // The offers that are seats, each in its seat's box.
   std::vector<std::pair<const MenuChoice*,v2::Box>> seats;
   for(const auto& offer:e.segments)
-   if(const int side=SeatOf(offer);side>=0&&layout.seats[static_cast<std::size_t>(side)].x1>layout.seats[static_cast<std::size_t>(side)].x0){
+   if(const int side=SeatOf(offer,*card.t);side>=0&&layout.seats[static_cast<std::size_t>(side)].x1>layout.seats[static_cast<std::size_t>(side)].x0){
     const auto& r=layout.seats[static_cast<std::size_t>(side)];
     seats.push_back({&offer,v2::Box{ImVec2(r.x0,r.y0),ImVec2(r.x1,r.y1)}});
    }

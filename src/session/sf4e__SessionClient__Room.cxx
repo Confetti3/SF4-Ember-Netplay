@@ -55,6 +55,8 @@ static const char* RoomRejectText(sf4e::room::RejectReason reason) {
 	case RejectReason::WiredOnly: return "room.reject.wired_only";
 	case RejectReason::PingOverLimit: return "room.reject.ping_over";
 	case RejectReason::Silenced: return "room.reject.silenced";
+	case RejectReason::PairNotAllowed: return "room.reject.pair_not_allowed";
+	case RejectReason::NotWatchable: return "room.reject.not_watchable";
 	case RejectReason::DuplicateResult: return "";
 	default: return "room.reject.other";
 	}

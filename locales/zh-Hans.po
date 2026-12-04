@@ -4326,6 +4326,12 @@ msgstr "作为P1对战"
 msgid "room.take_p2_seat"
 msgstr "作为P2对战"
 
+msgid "room.take_p1_partner_seat"
+msgstr "与P1组队"
+
+msgid "room.take_p2_partner_seat"
+msgstr "与P2组队"
+
 msgid "room.lock_spectating"
 msgstr "锁定观战"
 
@@ -4854,6 +4860,12 @@ msgid "room.reject.ping_over"
 msgstr "你与该席位玩家之间的网络延迟超过了此房间的最大网络延迟。"
 msgid "room.reject.silenced"
 msgstr "您无法在公开房间聊天：管理员已限制您的账号。"
+
+msgid "room.reject.pair_not_allowed"
+msgstr "你的队友已在使用该角色。请选择其他角色。"
+
+msgid "room.reject.not_watchable"
+msgstr "双人对战台无法观战。"
 
 msgid "room.reject.other"
 msgstr "房间拒绝了此操作。"
@@ -5838,6 +5850,18 @@ msgstr "对局房间已关闭。"
 
 msgid "rules.set_length"
 msgstr "每组局数"
+
+msgid "rules.teams"
+msgstr "组队"
+
+msgid "rules.teams.singles"
+msgstr "单人"
+
+msgid "rules.teams.pairs"
+msgstr "双人"
+
+msgid "rules.teams.detail"
+msgstr "双人：每方两名玩家，各自使用本方组队中的一名角色。双人对战台无法观战。"
 
 msgid "rules.set_length.none"
 msgstr "不限局数"

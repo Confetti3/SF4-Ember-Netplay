@@ -4318,6 +4318,12 @@ msgstr "Jugar como P1"
 msgid "room.take_p2_seat"
 msgstr "Jugar como P2"
 
+msgid "room.take_p1_partner_seat"
+msgstr "Jugar con P1"
+
+msgid "room.take_p2_partner_seat"
+msgstr "Jugar con P2"
+
 msgid "room.lock_spectating"
 msgstr "Fijar para ver"
 
@@ -4846,6 +4852,12 @@ msgid "room.reject.ping_over"
 msgstr "Tu ping con un jugador de ese asiento supera el ping máximo de esta sala."
 msgid "room.reject.silenced"
 msgstr "No puedes chatear en salas públicas: un moderador ha restringido tu cuenta."
+
+msgid "room.reject.pair_not_allowed"
+msgstr "Tu compañero ya usa ese luchador. Elige otro."
+
+msgid "room.reject.not_watchable"
+msgstr "Nadie puede ver una mesa de parejas."
 
 msgid "room.reject.other"
 msgstr "La sala rechazó esa acción."
@@ -5830,6 +5842,18 @@ msgstr "La sala de la partida se ha cerrado."
 
 msgid "rules.set_length"
 msgstr "Duración del set"
+
+msgid "rules.teams"
+msgstr "Equipos"
+
+msgid "rules.teams.singles"
+msgstr "Individual"
+
+msgid "rules.teams.pairs"
+msgstr "Parejas"
+
+msgid "rules.teams.detail"
+msgstr "Parejas: dos jugadores por lado, cada uno con un luchador del equipo de su lado. Nadie puede ver una mesa de parejas."
 
 msgid "rules.set_length.none"
 msgstr "Sin duración"

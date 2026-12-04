@@ -4326,6 +4326,12 @@ msgstr "P1로 대전"
 msgid "room.take_p2_seat"
 msgstr "P2로 대전"
 
+msgid "room.take_p1_partner_seat"
+msgstr "P1과 함께"
+
+msgid "room.take_p2_partner_seat"
+msgstr "P2와 함께"
+
 msgid "room.lock_spectating"
 msgstr "관전 확정"
 
@@ -4854,6 +4860,12 @@ msgid "room.reject.ping_over"
 msgstr "그 자리 플레이어와의 핑이 이 방의 최대 핑을 넘습니다."
 msgid "room.reject.silenced"
 msgstr "공개 방에서는 채팅할 수 없습니다. 관리자가 귀하의 계정을 제한했습니다."
+
+msgid "room.reject.pair_not_allowed"
+msgstr "파트너가 이미 그 캐릭터를 사용합니다. 다른 캐릭터를 고르세요."
+
+msgid "room.reject.not_watchable"
+msgstr "페어 테이블은 관전할 수 없습니다."
 
 msgid "room.reject.other"
 msgstr "방에서 이 작업을 거부했습니다."
@@ -5838,6 +5850,18 @@ msgstr "경기 방이 닫혔습니다."
 
 msgid "rules.set_length"
 msgstr "세트 길이"
+
+msgid "rules.teams"
+msgstr "팀"
+
+msgid "rules.teams.singles"
+msgstr "싱글"
+
+msgid "rules.teams.pairs"
+msgstr "페어"
+
+msgid "rules.teams.detail"
+msgstr "페어: 한쪽에 두 명이 각자 팀의 캐릭터 한 명을 사용합니다. 페어 테이블은 관전할 수 없습니다."
 
 msgid "rules.set_length.none"
 msgstr "세트 없음"

@@ -25,6 +25,9 @@ const char* ChangeBlockerKey(room::SeatHold hold) {
 constexpr SeatOption SeatOptionList[] = {
     {"sit-p1", room::ActionKind::Queue, 0, "room.take_p1_seat", "room.take_p1_seat"},
     {"sit-p2", room::ActionKind::Queue, 1, "room.take_p2_seat", "room.take_p2_seat"},
+    // A table of pairs' partner seats (room::TableSeats): beside P1, beside P2.
+    {"sit-p3", room::ActionKind::Queue, 2, "room.take_p1_partner_seat", "room.take_p1_partner_seat"},
+    {"sit-p4", room::ActionKind::Queue, 3, "room.take_p2_partner_seat", "room.take_p2_partner_seat"},
     {"queue", room::ActionKind::Queue, -1, "room.join_queue", "room.join_queue"},
     {"watch", room::ActionKind::Watch, -1, "room.choice.watch", "room.watch_next"},
     {"unwatch", room::ActionKind::Unwatch, -1, "room.choice.unwatch", "room.stop_watching"},
@@ -165,11 +168,12 @@ const SeatOption* FindSeatOption(const std::string& id) {
 std::vector<MenuChoice> SeatChoices(const ShellView& v, const room::Table& t) {
     const auto& s = v.room;
     if (s.tournament.Active() || !room::FindMember(s, s.localMember) || room::PlaceOf(s, s.localMember).kind != room::Place::Kind::None) return {};
+    static const char* const seatIds[] = {"sit-p1", "sit-p2", "sit-p3", "sit-p4"};
     std::vector<const char*> ids;
-    for (int seat = 0; seat < 2; ++seat) if (room::SeatOpenNow(t, seat)) ids.push_back(seat ? "sit-p2" : "sit-p1");
+    for (int seat = 0; seat < room::SeatCount(t); ++seat) if (room::SeatOpenNow(t, seat)) ids.push_back(seatIds[seat]);
     if (ids.empty()) ids.push_back("queue");
-    // Anyone at the table is someone to watch.
-    if (t.p1 || t.p2) ids.push_back(room::WatchesByChoice(t, s.localMember) ? "unwatch" : "watch");
+    // Anyone at the table is someone to watch, where anyone may watch.
+    if ((t.p1 || t.p2) && room::Watchable(t)) ids.push_back(room::WatchesByChoice(t, s.localMember) ? "unwatch" : "watch");
     std::vector<MenuChoice> offers;
     for (const char* id : ids) {
         const auto* option = FindSeatOption(id);
