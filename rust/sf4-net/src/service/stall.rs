@@ -223,6 +223,7 @@ impl Actor {
         // found the queue busy is not counted as sent.
         let summary = network::network_summary(&self.endpoint);
         if reported_network.as_ref() != Some(&summary) && self.emit_bulk(summary.clone().into()) {
+            crate::helper_log!("network {summary:?}");
             *reported_network = Some(summary);
         }
         // While a room is open, not only during a match: a report that

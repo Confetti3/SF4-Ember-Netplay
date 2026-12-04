@@ -10,7 +10,8 @@ use ember_protocol::{EmberId, rooms::RoomTicket};
 use iroh::{
     Endpoint, EndpointAddr, EndpointId, RelayMode,
     endpoint::{
-        Builder, Connection, ConnectionError, PortmapperConfig, RecvStream, SendStream, presets,
+        Builder, Connection, ConnectionError, PortmapperConfig, QuicTransportConfig, RecvStream,
+        SendStream, presets,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -23,9 +24,12 @@ use crate::{
 };
 
 pub mod fixed_port;
+mod direct_path;
 mod os_dns;
 mod with_proof;
 pub(crate) use with_proof::{accept_control_with, connect_public_on_proof};
+pub use direct_path::LinkRole;
+pub(crate) use direct_path::{PathWait, SettledGame, settle};
 
 pub const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 /// A prepared listener precedes the separately committed game-connect phase.
@@ -127,7 +131,32 @@ impl iroh::address_lookup::AddressLookup for ActiveRelays {
 }
 
 fn production_builder() -> Builder {
-    endpoint_builder().alpns(vec![CONTROL_ALPN.to_vec(), GAME_ALPN.to_vec()])
+    primary_builder(endpoint_builder())
+}
+
+/// The primary endpoint's ALPNs and transport limits on top of `builder`.
+/// Tests bind their local endpoints through this too.
+pub(crate) fn primary_builder(builder: Builder) -> Builder {
+    builder
+        .alpns(vec![CONTROL_ALPN.to_vec(), GAME_ALPN.to_vec()])
+        .transport_config(primary_transport())
+}
+
+/// Bytes of datagrams a connection may hold unsent. Quinn's default is 1 MiB:
+/// when the path cannot keep up, as a lossy relay could not on 2026-12-02,
+/// GGPO packets waited there for seconds and the game's ping grew to 13 s.
+/// Each GGPO packet repeats every unacknowledged input, so an old one is worth
+/// nothing once a newer one is queued; a full buffer drops the oldest. It
+/// holds a few packets and must fit the largest datagram, or sending fails:
+/// datagrams stay under the 1452-byte path MTU bound.
+pub(crate) const DATAGRAM_SEND_BUFFER: usize = 2048;
+
+/// Only gameplay and probe connections (GAME_ALPN) send datagrams; control
+/// uses streams, which this does not touch. Everything else is iroh's default.
+fn primary_transport() -> QuicTransportConfig {
+    QuicTransportConfig::builder()
+        .datagram_send_buffer_size(DATAGRAM_SEND_BUFFER)
+        .build()
 }
 
 /// Binds the primary endpoint's IPv4 socket on exactly this UDP port, with no
@@ -692,17 +721,22 @@ impl GameConnection {
     pub fn max_packet(&self) -> usize {
         self.authorization.max_packet
     }
-    /// A connection the peer already closed keeps the peer's reason, which
-    /// closing it again would replace with our own.
     pub fn close(&self) {
-        if self.connection.close_reason().is_none() {
-            self.connection.close(0u32.into(), b"match ended");
-        }
+        end_game(&self.connection);
     }
 }
 impl Drop for GameConnection {
     fn drop(&mut self) {
         self.close();
+    }
+}
+
+/// Closes a game connection at its game's end. A connection the peer already
+/// closed keeps the peer's reason, which closing it again would replace with
+/// our own.
+pub(crate) fn end_game(connection: &Connection) {
+    if connection.close_reason().is_none() {
+        connection.close(0u32.into(), b"match ended");
     }
 }
 

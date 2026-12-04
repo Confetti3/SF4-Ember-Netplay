@@ -385,7 +385,7 @@ void TestWatchThenQueue() {
 	for (const auto fighter : {p1, p2}) CHECK(act(fighter, 1, room::ActionKind::Ready).accepted);
 	CHECK(authority.BeginMatch(1, p1, p2).accepted);
 	subscription.Stop();
-	CHECK(subscription.Table().empty() && subscription.Known().at(distant).ms == 140);
+	CHECK(subscription.Table().empty() && subscription.Known().at(distant).ms == 140 && subscription.Known().at(distant).relay);
 	view = open(1);
 	const json unavailable{{"state", "unavailable"}, {"reason", "room_unavailable"}};
 	CHECK(subscription.Read(Table(1, kRoom, view, json::array({row(distant, unavailable), row(p1, unavailable), row(p2, unavailable)})), 1, kRoom));
@@ -416,7 +416,7 @@ void TestWatchThenQueue() {
 	// A table that no longer lists a member, or lists another incarnation of
 	// them, drops their kept figure.
 	CHECK(subscription.Read(Table(2, kRoom, view, json::array({row(distant, {{"state", "value"}, {"rtt_ms", 60}, {"route", "direct"}})})), 2, kRoom));
-	CHECK(subscription.Known().at(distant).ms == 60);
+	CHECK(subscription.Known().at(distant).ms == 60 && !subscription.Known().at(distant).relay);
 	auto other = row(distant, unavailable);
 	other["incarnation"] = incarnationOf(distant) + 1;
 	CHECK(subscription.Read(Table(2, kRoom, view, json::array({other})), 2, kRoom) && subscription.Known().empty());

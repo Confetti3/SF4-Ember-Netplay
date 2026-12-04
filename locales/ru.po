@@ -3535,7 +3535,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Связь в матче потеряна."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Соперник отключился. Матч окончен."
+msgstr "Соперник отключился. Этот бой не засчитывается."
 
 msgid "runtime.leaving_spectator"
 msgstr "Выход из режима зрителя."
@@ -3550,7 +3550,7 @@ msgid "runtime.returning_room"
 msgstr "Возвращение в лобби."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Бой в этой ячейке отменён. Вернитесь в лобби, чтобы снова нажать «Готов»."
+msgstr "Бой отменён. Он не засчитывается: его переиграют, когда оба бойца снова нажмут «Готов»."
 
 msgid "runtime.match_start_timeout"
 msgstr "Бой не начался в течение минуты и отменён для обоих игроков. Снова нажмите «Готов» в лобби."
@@ -3767,6 +3767,9 @@ msgstr " Просмотр завершится."
 
 msgid "room.leave.host"
 msgstr " Другой участник станет ведущим."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} против {1}\n{2}\nОчередь: {3} / Зрители: {4}\nВы: {5}"
@@ -5526,6 +5529,9 @@ msgstr "В лобби матча"
 msgid "tournament.state.waiting_opponent"
 msgstr "Ожидание соперника"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Ожидание турнирного сервиса"
 
@@ -5534,6 +5540,9 @@ msgstr "Матч завершён"
 
 msgid "tournament.state.failed"
 msgstr "Остановлено"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Прекратить игру"
@@ -5568,6 +5577,12 @@ msgstr "Открывает лобби этого матча или входит 
 msgid "tournament.organizer_detail"
 msgstr "Результаты этого матча вносит организатор. Он не играется через Ember."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "Турнир готовит этот матч, или идёт один из его боёв. «Играть» появится здесь, когда матч будет готов для вас."
+
 msgid "tournament.finished_detail"
 msgstr "Этот матч окончен."
 
@@ -5596,7 +5611,7 @@ msgid "tournament.done_notice"
 msgstr "Турнирный матч завершён."
 
 msgid "tournament.connection_lost_notice"
-msgstr "Связь с соперником потеряна. Ожидание, пока турнир назначит новый матч."
+msgstr "Связь с соперником потеряна. Если турнир назначит матч снова, он появится в разделе «Турнирные матчи». Если ничего не появится, проверьте сайт турнира."
 
 msgid "tournament.stopped_notice"
 msgstr "Турнирный матч остановлен. {0}"
@@ -5626,7 +5641,10 @@ msgid "tournament.link_opened"
 msgstr "Сайт турнира открыл ваш матч. Ember войдёт в его лобби, как только сможет."
 
 msgid "tournament.assigned_notice"
-msgstr "Для вас готов турнирный матч. Откройте «Учётная запись Ember», затем «Турнирные матчи»."
+msgstr "Ваш турнирный матч готов."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Пришла ссылка на турнирный матч. Выйдите из своего лобби и сыграйте его в разделе «Турнирные матчи»."
@@ -5863,7 +5881,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Проверено на пути матча: напрямую, {0} ms, разброс {1} ms."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Проверено на пути матча: через ретранслятор, {0} ms, разброс {1} ms."
+msgstr "Проверено через ретранслятор: {0} ms, разброс {1} ms. Если игра подключится напрямую, будет быстрее."
 
 msgid "room.latency.tip.measuring"
 msgstr "Измерение пинга..."

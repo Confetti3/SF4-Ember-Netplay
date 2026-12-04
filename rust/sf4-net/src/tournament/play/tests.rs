@@ -331,7 +331,7 @@ async fn an_unchanged_answer_is_the_binding_the_claim_named() {
         .unwrap()
         .enable(crate::identity::Protection::Passphrase("a test passphrase"))
         .unwrap();
-    let me = client::current_id(&shared).unwrap();
+    let me = client::current_id(&shared).await.unwrap();
     let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let origin = format!("http://{}", closed.local_addr().unwrap());
     drop(closed);

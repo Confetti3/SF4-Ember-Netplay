@@ -3535,7 +3535,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Kampfverbindung verloren."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Gegner getrennt. Kampf beendet."
+msgstr "Gegner getrennt. Dieser Kampf zählt nicht."
 
 msgid "runtime.leaving_spectator"
 msgstr "Zuschauen beendet."
@@ -3550,7 +3550,7 @@ msgid "runtime.returning_room"
 msgstr "Zurück zum Raum."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Das Spiel an diesem Tisch wurde abgebrochen. Zurück zum Raum und erneut Bereit drücken."
+msgstr "Kampf abgebrochen. Er zählt nicht: Er wird wiederholt, sobald beide Kämpfer erneut Bereit drücken."
 
 msgid "runtime.match_start_timeout"
 msgstr "Das Spiel ist nicht innerhalb einer Minute gestartet und wurde für beide Spieler abgebrochen. Im Raum erneut Bereit drücken."
@@ -3767,6 +3767,9 @@ msgstr " Ihre Zuschaueransicht endet."
 
 msgid "room.leave.host"
 msgstr " Ein anderes Mitglied wird Host."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nWarteschlange: {3} / Zuschauer: {4}\nSie: {5}"
@@ -5526,6 +5529,9 @@ msgstr "Im Raum des Spiels"
 msgid "tournament.state.waiting_opponent"
 msgstr "Warten auf Ihren Gegner"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Warten auf den Turnierdienst"
 
@@ -5534,6 +5540,9 @@ msgstr "Spiel beendet"
 
 msgid "tournament.state.failed"
 msgstr "Angehalten"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Nicht mehr spielen"
@@ -5568,6 +5577,12 @@ msgstr "Öffnet den Raum dieses Spiels oder tritt ihm bei. Das Ergebnis jedes Ka
 msgid "tournament.organizer_detail"
 msgstr "Die Ergebnisse dieses Spiels trägt der Veranstalter ein. Es wird nicht über Ember gespielt."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "Das Turnier setzt dieses Spiel gerade an, oder einer seiner Kämpfe läuft. Spielen erscheint hier, sobald es für Sie bereit ist."
+
 msgid "tournament.finished_detail"
 msgstr "Dieses Spiel ist vorbei."
 
@@ -5596,7 +5611,7 @@ msgid "tournament.done_notice"
 msgstr "Turnierspiel beendet."
 
 msgid "tournament.connection_lost_notice"
-msgstr "Die Verbindung zu Ihrem Gegner wurde unterbrochen. Es wird gewartet, bis das Turnier ein neues Spiel ansetzt."
+msgstr "Die Verbindung zu Ihrem Gegner wurde unterbrochen. Setzt das Turnier das Spiel erneut an, erscheint es unter Turnierspiele. Kommt nichts, sehen Sie auf der Turnierseite nach."
 
 msgid "tournament.stopped_notice"
 msgstr "Turnierspiel angehalten. {0}"
@@ -5626,7 +5641,10 @@ msgid "tournament.link_opened"
 msgstr "Die Turnierseite hat Ihr Spiel geöffnet. Ember betritt seinen Raum, sobald es geht."
 
 msgid "tournament.assigned_notice"
-msgstr "Ein Turnierspiel ist für Sie bereit. Öffnen Sie Ember ID, dann Turnierspiele."
+msgstr "Ihr Turnierspiel ist bereit."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Ein Turnier-Spiel-Link ist angekommen. Verlassen Sie Ihren Raum und spielen Sie es unter Turnierspiele."
@@ -5863,7 +5881,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Auf dem Weg des Spiels geprüft: direkt, {0} ms, {1} ms Schwankung."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Auf dem Weg des Spiels geprüft: über Relay, {0} ms, {1} ms Schwankung."
+msgstr "Über ein Relay geprüft: {0} ms, {1} ms Schwankung. Verbindet sich das Spiel direkt, ist es schneller."
 
 msgid "room.latency.tip.measuring"
 msgstr "Ping wird gemessen..."

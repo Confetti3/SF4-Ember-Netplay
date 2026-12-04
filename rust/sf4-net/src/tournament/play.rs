@@ -276,7 +276,7 @@ async fn accept_binding(
         }
     };
     let binding = &signed.binding;
-    let me = client::current_id(shared)?;
+    let me = client::current_id(shared).await?;
     let slot = binding.slot_of(&shared.endpoint_id);
     let mine = slot.is_some_and(|slot| binding.fighters[usize::from(slot)].ember_id == me);
     if binding.bridge_id != bridge.bridge_id
@@ -667,10 +667,7 @@ pub async fn report_game(
         helper_instance_id: shared.instance_id.clone(),
     };
     let signed = {
-        let identity = shared
-            .identity
-            .try_lock()
-            .map_err(|_| Failure::new(Code::IdentityBusy))?;
+        let identity = client::identity(shared).await?;
         let signer = identity
             .signer()
             .ok_or_else(|| Failure::new(Code::IdentityUnavailable))?;

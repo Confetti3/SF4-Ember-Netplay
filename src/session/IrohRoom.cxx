@@ -17,6 +17,15 @@
 namespace sf4e { namespace session {
 using nlohmann::json;
 
+// The figure the room card shows for the opponent and Auto readies with:
+// logged once as each check ends, so a field log tells a check made on the
+// relay from a direct one.
+static void LogFinishedProbe(const IrohRoom::ProbeSnapshot& probe) {
+	spdlog::info("Connection check: request={} status={} route={} p50={} ms p95={} ms jitter={} ms samples={} lost={} recommended={}",
+		probe.request, probe.status, probe.route, probe.p50RttUs / 1000, probe.p95RttUs / 1000, probe.jitterUs / 1000,
+		probe.samples, probe.lost, probe.recommended);
+}
+
 bool SameQueuedRoomRetry(const Message& queued, const Message& incoming) {
 	if (queued.connection != incoming.connection || queued.payload != incoming.payload) return false;
 	if (incoming.tag.classified) {
@@ -167,7 +176,7 @@ const IrohRoom::GameSnapshot* IrohRoom::FindGame(const std::string& peer) const 
 
 bool IrohRoom::PrepareGame(const std::string& peer, std::uint64_t generation,
 	const std::array<std::uint8_t, 32>& capability, std::uint16_t localPort,
-	std::size_t maxPacket, bool dial) {
+	std::size_t maxPacket, bool dial, GameRole role) {
 	if (room_.state != State::Ready || !IsEndpointIdentity(peer) || peer == localIdentity_ ||
 		generation <= room_.closedGeneration || generation > static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)()) ||
 		localPort == 0 || maxPacket == 0 || maxPacket > MaximumUdpPayload ||
@@ -185,7 +194,8 @@ bool IrohRoom::PrepareGame(const std::string& peer, std::uint64_t generation,
 	}
 	if (!Command(DumpJson(json{{"type", "prepare_game"}, {"epoch", epoch_}, {"peer", peer}, {"room", room_.id},
 		{"generation", generation}, {"capability", capability}, {"local_port", localPort},
-		{"max_packet", maxPacket}, {"dial", dial}}))) return false;
+		{"max_packet", maxPacket}, {"dial", dial},
+		{"role", role == GameRole::Spectator ? "spectator" : "fighter"}}))) return false;
 	GameSnapshot snapshot; snapshot.state = GameState::Preparing; snapshot.generation = generation; snapshot.maxPacket = maxPacket;
 	room_.games[peer] = snapshot;
 	return true;
@@ -552,6 +562,7 @@ bool IrohRoom::ConsumeCoordinationEvent(const json& event, const std::string& ty
         const int recommendation=event.at("recommended_delay");
         room_.probe.recommended=(room_.probe.status=="complete" || room_.probe.status=="ready") && room_.probe.samples>=expected*4/5 &&
             room_.probe.samples<=expected && room_.probe.samples+room_.probe.lost==expected && recommendation>=RecommendedInputDelayMinimum && recommendation<=InputDelayWireCeiling ? (std::min)(recommendation,MaximumInputDelay) : -1;
+        LogFinishedProbe(room_.probe);
         return true;
     }
     return true;
@@ -811,7 +822,7 @@ void IrohRoom::Poll() {
     // Stage whatever finished decoding since the last poll, before anything
     // below looks at the staging queue. Never waits.
     CompleteCommittedCheckpoints();
-    if(room_.probe.status=="checking" && GetTickCount64()>=room_.probe.deadlineMs) { room_.probe.status="timed_out";room_.probe.recommended=-1; }
+    if(room_.probe.status=="checking" && GetTickCount64()>=room_.probe.deadlineMs) { room_.probe.status="timed_out";room_.probe.recommended=-1; LogFinishedProbe(room_.probe); }
     PruneRetiredPeers();
     ExpireDepartedPeers();
 	if (helper_.State() == platform::HelperState::Failed || helper_.State() == platform::HelperState::Stopped) {
@@ -844,7 +855,7 @@ void IrohRoom::Poll() {
 		}
 		CloseAllGames();
 		departure_.roomCommandQueued = false; departure_.pending = false; departure_.deadline = 0;
-		room_.state = State::Idle; room_.peers.clear(); room_.closed.clear();
+		room_.state = State::Idle; room_.peers.clear(); room_.closed.clear(); room_.reconnected.clear();
 		room_.error = "The room did not confirm your departure. You have left locally.";
 		return;
 	}
@@ -911,7 +922,7 @@ void IrohRoom::Poll() {
 			if (type == "room_closed") {
 				departure_.roomCommandQueued = false; departure_.pending = false; departure_.deadline = 0;
 				CloseAllGames();
-				room_.state = State::Idle; room_.peers.clear(); room_.closed.clear(); continue;
+				room_.state = State::Idle; room_.peers.clear(); room_.closed.clear(); room_.reconnected.clear(); continue;
 			}
 			if (type == "helper_load") {
 				helperLoad_.samples++;

@@ -514,6 +514,16 @@ struct Charter {
 	std::uint16_t maxPingMs = 0;
 };
 
+// The room a fighter hosts for a tournament match: Classic, and each fighter
+// at their own input delay, as in a room made on Create. Under Shared the
+// fighter with the better connection would play at the other's delay, and a
+// tournament's players choose theirs with care.
+inline Charter TournamentCharter() {
+	Charter charter;
+	charter.delayPolicy = DelayPolicy::Own;
+	return charter;
+}
+
 struct Snapshot {
 	std::uint32_t protocolVersion = ProtocolVersion;
 	std::uint64_t roomEpoch = 0;

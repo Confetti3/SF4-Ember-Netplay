@@ -3535,7 +3535,7 @@ msgid "runtime.match_connection_lost"
 msgstr "A conexão da partida foi perdida."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Oponente desconectado. A partida terminou."
+msgstr "Oponente desconectado. Este jogo não conta."
 
 msgid "runtime.leaving_spectator"
 msgstr "Saindo da visualização de espectador."
@@ -3550,7 +3550,7 @@ msgid "runtime.returning_room"
 msgstr "Voltando à sala."
 
 msgid "runtime.table_game_cancelled"
-msgstr "O jogo desta mesa foi cancelado. Volte à sala e marque Pronto novamente."
+msgstr "Jogo cancelado. Ele não conta: será jogado de novo quando os dois lutadores marcarem Pronto novamente."
 
 msgid "runtime.match_start_timeout"
 msgstr "O jogo não começou em um minuto, então foi cancelado para os dois jogadores. Marque Pronto novamente na sala."
@@ -3767,6 +3767,9 @@ msgstr " Sua visualização de espectador termina."
 
 msgid "room.leave.host"
 msgstr " Outro membro se torna anfitrião."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nFila: {3} / Assistindo: {4}\nVocê: {5}"
@@ -5526,6 +5529,9 @@ msgstr "Na sala da partida"
 msgid "tournament.state.waiting_opponent"
 msgstr "Aguardando seu oponente"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Aguardando o serviço de torneios"
 
@@ -5534,6 +5540,9 @@ msgstr "Partida concluída"
 
 msgid "tournament.state.failed"
 msgstr "Interrompida"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Parar de jogar"
@@ -5568,6 +5577,12 @@ msgstr "Abre a sala desta partida ou entra nela. O resultado de cada jogo vai so
 msgid "tournament.organizer_detail"
 msgstr "O organizador registra os resultados desta partida. Ela não é jogada pelo Ember."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "O torneio está preparando esta partida, ou um jogo dela está em andamento. Jogar aparece aqui quando ela estiver pronta para você."
+
 msgid "tournament.finished_detail"
 msgstr "Esta partida terminou."
 
@@ -5596,7 +5611,7 @@ msgid "tournament.done_notice"
 msgstr "Partida do torneio concluída."
 
 msgid "tournament.connection_lost_notice"
-msgstr "A conexão com seu oponente foi perdida. Aguardando o torneio preparar uma nova partida."
+msgstr "A conexão com seu oponente foi perdida. Se o torneio preparar a partida de novo, ela aparece em Partidas do torneio. Se nada chegar, confira o site do torneio."
 
 msgid "tournament.stopped_notice"
 msgstr "Partida do torneio interrompida. {0}"
@@ -5626,7 +5641,10 @@ msgid "tournament.link_opened"
 msgstr "O site do torneio abriu sua partida. O Ember entra na sala dela assim que puder."
 
 msgid "tournament.assigned_notice"
-msgstr "Uma partida do torneio está pronta para você. Abra Ember ID e depois Partidas do torneio."
+msgstr "Sua partida do torneio está pronta."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Chegou um link de partida do torneio. Saia da sua sala e jogue em Partidas do torneio."
@@ -5863,7 +5881,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Verificado no caminho da partida: direto, {0} ms, {1} ms de variação."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Verificado no caminho da partida: via servidor, {0} ms, {1} ms de variação."
+msgstr "Verificado via servidor de retransmissão: {0} ms, {1} ms de variação. Se o jogo se conectar diretamente, será mais rápido."
 
 msgid "room.latency.tip.measuring"
 msgstr "Medindo o ping..."

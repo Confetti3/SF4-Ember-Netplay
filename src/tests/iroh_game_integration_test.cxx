@@ -121,15 +121,16 @@ int wmain(int argc, wchar_t** argv) {
 	const auto hostId = host->LocalIdentity(), guestId = guest->LocalIdentity();
 	CHECK(hostId.size() == 64 && guestId.size() == 64 && hostId != guestId);
 	using GameState = session::IrohRoom::GameState;
+	constexpr auto fighter = session::IrohRoom::GameRole::Fighter;
 	for (std::uint64_t generation = 1; generation <= 3; ++generation) {
 		LocalUdp hostUdp, guestUdp;
 		std::array<std::uint8_t, 32> capability;
 		CHECK(BCryptGenRandom(nullptr, capability.data(), static_cast<ULONG>(capability.size()), BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0);
-		CHECK(!host->PrepareGame(hostId, generation, capability, hostUdp.port, 1024, false));
-		CHECK(!host->PrepareGame(guestId, generation, {}, hostUdp.port, 1024, false));
-		CHECK(host->PrepareGame(guestId, generation, capability, hostUdp.port, 1024, false));
-		CHECK(!host->PrepareGame(guestId, generation, capability, hostUdp.port, 1024, false));
-		CHECK(guest->PrepareGame(hostId, generation, capability, guestUdp.port, 1024, true));
+		CHECK(!host->PrepareGame(hostId, generation, capability, hostUdp.port, 1024, false, fighter));
+		CHECK(!host->PrepareGame(guestId, generation, {}, hostUdp.port, 1024, false, fighter));
+		CHECK(host->PrepareGame(guestId, generation, capability, hostUdp.port, 1024, false, fighter));
+		CHECK(!host->PrepareGame(guestId, generation, capability, hostUdp.port, 1024, false, fighter));
+		CHECK(guest->PrepareGame(hostId, generation, capability, guestUdp.port, 1024, true, fighter));
 		SecureZeroMemory(capability.data(), capability.size());
 		wait([&]() { return host->Game(guestId).state == GameState::Ready && guest->Game(hostId).state == GameState::Ready; });
 		CHECK(!host->Game(guestId).route.empty() && !guest->Game(hostId).route.empty());
@@ -161,7 +162,7 @@ int wmain(int argc, wchar_t** argv) {
 		CHECK(host->Game(guestId).virtualPort == 0 && guest->Game(hostId).virtualPort == 0);
 		wait([&]() { return host->Game(guestId).state == GameState::Closed && guest->Game(hostId).state == GameState::Closed; });
 		capability.fill(1);
-		CHECK(!host->PrepareGame(guestId, generation, capability, hostUdp.port, 1024, false));
+		CHECK(!host->PrepareGame(guestId, generation, capability, hostUdp.port, 1024, false, fighter));
 	}
 	host->Leave(); guest->Leave();
 	wait([&]() { return host->GetState() == session::IrohRoom::State::Idle && guest->GetState() == session::IrohRoom::State::Idle; });

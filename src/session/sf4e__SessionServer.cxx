@@ -164,6 +164,10 @@ int SessionServer::Step()
 	if (!polled) {
 		return -1;
 	}
+	// No proposal is pending here (Step returned above), so a re-send below
+	// can be journaled.
+	std::vector<session::Connection> reconnected;
+	_transport->TakeReconnected(reconnected);
 	// Verification (battle_hash / battle_snapshot) never mutates room state.
 	// Forward it to the other table participants straight away, before any
 	// recovery candidate exists: journaling it used to turn every 30 frames of
@@ -190,6 +194,12 @@ int SessionServer::Step()
 	if (_recovery.Enabled())
 		messages.erase(std::remove_if(messages.begin(), messages.end(),
 			[&](const session::Message& message) { return IsStaleMatchAck(message); }), messages.end());
+	// A member whose control came back may have missed its match setup step.
+	// Re-sending one journals it, which opens the recovery candidate; a
+	// reconnect with nothing to re-send builds no checkpoint.
+	for (const auto connection : reconnected)
+		for (auto& authority : _roomMatchAuthorities)
+			if (authority && !authority->Reconnected(connection, MatchSender())) _transportFailed = true;
 	if (_recovery.Enabled()) {
 		// Polling only transfers the bounded inbox; it does not mutate native
 		// session state. Capture the baseline before processing actual work,

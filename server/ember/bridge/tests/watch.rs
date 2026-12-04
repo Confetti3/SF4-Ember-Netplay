@@ -6,8 +6,8 @@ mod common;
 use common::{
     blumint, code,
     play::{
-        BUILD, ROOM, Table, act, bound, bound_as, claim_as, descriptor, endpoint, permit, prepare,
-        publish, report,
+        BUILD, ROOM, Table, act, bound, bound_as, claim_as, claim_with, descriptor, endpoint,
+        permit, prepare, publish, report,
     },
     watch::*,
 };
@@ -131,7 +131,23 @@ async fn a_watcher_waits_for_the_room_and_for_both_fighters() {
     claim_as(&f, &f.b, &f.id, &endpoint(&f.b), BUILD, true).await;
     let binding = binding_for(&f, &f.id, &f.b).await;
     assert_eq!(watchers(&binding), [player3.id().as_str()]);
-    let answer = admitted(&f, &f.id, &player3).await;
+    // The host has not claimed since the binding named the watcher, so its
+    // room would turn the watcher away as not admitted: the watcher waits,
+    // asking again soon, until both fighters hold that binding.
+    let (status, early) = ask(&f, &f.id, &player3).await;
+    assert_eq!(status, StatusCode::OK, "{early}");
+    assert_eq!(
+        (early["state"].as_str(), early["reason"].as_str(), early["retry_after"].as_u64()),
+        (Some("waiting"), Some("not_bound"), Some(3)),
+        "{early}"
+    );
+    claim_as(&f, &f.a, &f.id, &endpoint(&f.a), BUILD, true).await;
+    let (status, answer) = ask(&f, &f.id, &player3).await;
+    assert_eq!(
+        (status, answer["state"].as_str()),
+        (StatusCode::OK, Some("room")),
+        "{answer}"
+    );
     assert_eq!(
         (answer["room_id"].as_str(), answer["invitation"].as_str()),
         (Some(ROOM), Some(format!("sf4e3:{ROOM}").as_str()))
@@ -139,6 +155,74 @@ async fn a_watcher_waits_for_the_room_and_for_both_fighters() {
     assert!(
         answer.get("binding").is_none(),
         "a watcher is given no binding: {answer}"
+    );
+
+    // A second watcher moves the binding on. It waits for the fighters to
+    // hold the binding that names it; the first, which they already let in,
+    // is still answered with the room.
+    let player4 = viewer(&f.bridge, 41).await;
+    add_staff(&f, &player4).await;
+    assert_eq!(waiting(&f, &f.id, &player4).await, "not_bound");
+    let (status, still) = ask(&f, &f.id, &player3).await;
+    assert_eq!(
+        (status, still["state"].as_str()),
+        (StatusCode::OK, Some("room")),
+        "{still}"
+    );
+    fighters_hold(&f, &f.id).await;
+    let (status, second) = ask(&f, &f.id, &player4).await;
+    assert_eq!(
+        (status, second["state"].as_str()),
+        (StatusCode::OK, Some("room")),
+        "{second}"
+    );
+}
+
+// A claim the bridge answers Unchanged (the fighter said it holds the current
+// binding) counts as holding it, as a claim answered with the binding does.
+#[tokio::test]
+async fn a_fighter_answered_unchanged_holds_the_binding_for_a_watcher() {
+    let f = fixture().await;
+    bound_as(&f, &f.id, true).await;
+    let player3 = viewer(&f.bridge, 40).await;
+    add_staff(&f, &player3).await;
+    assert_eq!(waiting(&f, &f.id, &player3).await, "not_bound");
+    let mut binding = json!(null);
+    for fighter in [&f.a, &f.b] {
+        binding = binding_for(&f, &f.id, fighter).await;
+        assert_eq!(watchers(&binding), [player3.id().as_str()]);
+    }
+    // Both hold it: reset what the bridge noted, then let each claim name the
+    // binding it holds and be answered Unchanged.
+    let held = serde_json::from_value::<ember_protocol::play::Binding>(binding)
+        .unwrap()
+        .digest()
+        .unwrap();
+    let id = f.id.clone();
+    f.bridge
+        .state()
+        .db
+        .write(move |tx| {
+            tx.execute("UPDATE match_claims SET held_revision = 0 WHERE match_id = ?1", [&id])?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    assert_eq!(waiting(&f, &f.id, &player3).await, "not_bound");
+    for fighter in [&f.a, &f.b] {
+        let command = json!({ "endpoint_id": endpoint(fighter), "build_id": BUILD, "watch": true, "held_binding": held });
+        let (status, answer) = claim_with(&f, fighter, &f.id, command).await;
+        assert_eq!(
+            (status, answer["role"].as_str()),
+            (StatusCode::OK, Some("unchanged")),
+            "{answer}"
+        );
+    }
+    let (status, answer) = ask(&f, &f.id, &player3).await;
+    assert_eq!(
+        (status, answer["state"].as_str()),
+        (StatusCode::OK, Some("room")),
+        "{answer}"
     );
 }
 
@@ -177,8 +261,10 @@ async fn watchers_coming_and_going_never_fail_a_prepare() {
     let (start, fighters_start, _) = room_row(&f.bridge, &f.id).await;
     const CYCLES: u8 = 20;
     for cycle in 0..CYCLES {
-        // Each cycle's challenges would pass a fighter's limit of 30 a minute.
-        if cycle == CYCLES / 2 {
+        // Each fighter signs three challenges a cycle (prepare, the claim
+        // that holds the watcher's binding, report): five cycles a minute
+        // stay under a fighter's limit of 30.
+        if cycle > 0 && cycle % 5 == 0 {
             f.bridge.clock.advance(61);
         }
         let player = &crowd[cycle as usize % crowd.len()];
@@ -447,12 +533,7 @@ async fn a_watcher_must_run_the_fighters_build() {
         (status, code(&refused)),
         (StatusCode::UNPROCESSABLE_ENTITY, "incompatible_build")
     );
-    let (status, back) = ask_from(&f, &f.id, &player3, &endpoint(&player3), "build-2").await;
-    assert_eq!(
-        (status, back["state"].as_str()),
-        (StatusCode::OK, Some("room")),
-        "{back}"
-    );
+    placed(&f, &f.id, &player3, &endpoint(&player3), "build-2", [&f.a, &f.b]).await;
 }
 
 #[tokio::test]
@@ -606,8 +687,7 @@ async fn two_watchers_asking_for_one_endpoint_get_one_place() {
     add_staff(&f, &second).await;
 
     // Staff beats a link holder.
-    let (_, answer) = ask_from(&f, &f.id, &holder, &shared, BUILD).await;
-    assert_eq!(answer["state"], "room");
+    placed(&f, &f.id, &holder, &shared, BUILD, [&f.a, &f.b]).await;
     f.bridge.clock.advance(1);
     ask_from(&f, &f.id, &first, &shared, BUILD).await;
     assert_eq!(
@@ -622,8 +702,7 @@ async fn two_watchers_asking_for_one_endpoint_get_one_place() {
 
     // Between equals the later arrival wins, and polling does not swap them.
     f.bridge.clock.advance(1);
-    let (_, answer) = ask_from(&f, &f.id, &second, &shared, BUILD).await;
-    assert_eq!(answer["state"], "room");
+    placed(&f, &f.id, &second, &shared, BUILD, [&f.a, &f.b]).await;
     let settled = revision(&binding_for(&f, &f.id, &f.a).await);
     for who in [&first, &second, &first, &second] {
         ask_from(&f, &f.id, who, &shared, BUILD).await;

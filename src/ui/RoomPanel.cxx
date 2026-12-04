@@ -250,6 +250,25 @@ void ChatPanelRows(std::vector<MenuEntry>& rows,unsigned unread,bool shown,bool 
  if(unread)rows.back().value=std::to_string(unread);
  rows.push_back(Row("room-hide-chat",loc::T("room.v2.hide_chat"),loc::T("room.v2.hide_detail"),open));
 }
+// Who sets the rules a table's read-only rows show: its host, an Arcade room
+// (when it was created, for every table), or the tournament bound to it. At an
+// Arcade cabinet and a tournament's table nobody rotates in, so their set has a
+// length only.
+struct TableRulesSource {
+ enum class Kind{Host,Arcade,Tournament} kind;
+ static TableRulesSource Of(const room::Snapshot& s,bool boundTable){
+  return {boundTable?Kind::Tournament:room::RulesOf(s).rulesFixed?Kind::Arcade:Kind::Host};
+ }
+ const char* Detail()const{
+  switch(kind){
+  case Kind::Tournament:return loc::T("room.rules.tournament");
+  case Kind::Arcade:return loc::T("room.rules.arcade");
+  case Kind::Host:break;
+  }
+  return loc::T("room.rules.host_only");
+ }
+ bool SetLengthOnly()const{return kind!=Kind::Host;}
+};
 }
 bool ApplicationShell::SendRoom(room::Action action, const ShellView& view, const Submit& submit) {
     // Button disabled state is a rendering affordance; keyboard/controller
@@ -567,9 +586,11 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     std::string summary=loc::Tf(s.practice?"room.rules_summary_practice":"room.rules_summary",static_cast<int>(t.rules.roundCount),static_cast<int>(room::MatchRoundTime(s,t)),
      loc::T(t.rules.editionSelect?"common.on":"common.off"));
     if(s.delayPolicy==room::DelayPolicy::Own)summary=loc::Tf("room.rules_summary_own_delay",summary);
-    rows.push_back(ReadOnlyValue("rules",loc::T("room.table_rules"),summary,loc::T(boundTable?"room.rules.tournament":room::RulesOf(s).rulesFixed?"room.rules.arcade":"room.rules.host_only")));
-    rows.push_back(ReadOnlyValue("set-rules",loc::T("room.table_set"),room::RulesOf(s).cabinets?SetLengthText(t.rules.format):SetSummaryText(t.rules),
-     t.rules.format==room::SetFormat::Unlimited||room::RulesOf(s).cabinets?loc::T("rules.set_length.detail"):RotationDetail(t.rules.rotation)));
+    const auto source=TableRulesSource::Of(s,boundTable);
+    rows.push_back(ReadOnlyValue("rules",loc::T("room.table_rules"),summary,source.Detail()));
+    const bool lengthOnly=source.SetLengthOnly();
+    rows.push_back(ReadOnlyValue("set-rules",loc::T("room.table_set"),lengthOnly?SetLengthText(t.rules.format):SetSummaryText(t.rules),
+     lengthOnly||t.rules.format==room::SetFormat::Unlimited?loc::T("rules.set_length.detail"):RotationDetail(t.rules.rotation)));
     if(room::RulesOf(s).keeperOption)rows.push_back(ReadOnlyValue("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),
      loc::T(t.rules.winnerKeepsFighter?"common.on":"common.off"),loc::T("rules.winner_keeps_fighter.detail")));
     return;

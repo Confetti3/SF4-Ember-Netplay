@@ -174,10 +174,10 @@ enum Completion {
     MemberControl(u64, u64, io::Result<ControlChannel>),
     Reconnect(u64, EndpointId, io::Result<ControlChannel>),
     /// A dialed gameplay link.
-    Game(u64, EndpointId, u64, io::Result<GameConnection>),
+    Game(u64, EndpointId, u64, io::Result<transport::SettledGame>),
     /// A connection a listener accepted, keyed by that connection's stable
     /// id. Its failure only ends this candidate, never the slot.
-    GameCandidate(u64, EndpointId, u64, usize, io::Result<GameConnection>),
+    GameCandidate(u64, EndpointId, u64, usize, io::Result<transport::SettledGame>),
     BridgeEnded(u64, EndpointId, u64, Option<crate::bridge::Failure>),
     CheckpointProposal(
         CheckpointProposalKey,
@@ -541,7 +541,7 @@ impl Actor {
         self.opening = false;
         self.controls.clear();
         self.clear_parked_controls();
-        self.games.clear();
+        self.end_games("by the room's close");
         self.tasks.abort_all();
         self.closed_generation = 0;
         self.admissions.clear();
@@ -715,8 +715,9 @@ impl Actor {
                 local_port,
                 max_packet,
                 dial,
+                role,
             } => self.prepare_game(
-                id, epoch, peer, room, generation, capability, local_port, max_packet, dial,
+                id, epoch, peer, room, generation, capability, local_port, max_packet, dial, role,
             )?,
             Command::EndMatch { epoch, generation } => self.end_match(id, epoch, generation)?,
             Command::EndPeer {

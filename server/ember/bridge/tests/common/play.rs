@@ -94,7 +94,7 @@ pub async fn claim_ready(
     .await
 }
 
-async fn claim_with(
+pub async fn claim_with(
     f: &impl Table,
     player: &Player,
     id: &str,

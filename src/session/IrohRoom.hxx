@@ -37,6 +37,10 @@ public:
 	// their own generation, but no new match coordination is admitted.
 	enum class State { Idle, Hosting, Joining, Ready, Degraded, Closing, Failed };
 	enum class GameState { Preparing, Waiting, Ready, Closing, Closed };
+	// A game link's part in its match. A spectator's link holds no seat, so
+	// the helper starts it at once instead of waiting for a direct path: P1
+	// starts the game without a spectator whose link is late.
+	enum class GameRole { Fighter, Spectator };
 	// Bound on waiting for a departure to be confirmed before the room is
 	// released locally. Generous for a normal confirm, short enough not to
 	// read as a hang behind the "Leaving room..." status.
@@ -211,7 +215,7 @@ public:
 	// These methods do not infer permission from a transport connection.
 	virtual bool PrepareGame(const std::string& peer, std::uint64_t generation,
 		const std::array<std::uint8_t, 32>& capability, std::uint16_t localPort,
-		std::size_t maxPacket, bool dial);
+		std::size_t maxPacket, bool dial, GameRole role);
 	// Remove one authorized gameplay edge without ending the generation's other
 	// links. This is used when the room authority retires a spectator.
 	virtual bool EndPeer(const std::string& peer, std::uint64_t generation);
@@ -450,6 +454,9 @@ private:
 		std::deque<Message> serverMessages;
 		ClientEffectQueue clientEffects;
 		std::vector<Connection> closed;
+		// Peers whose control connected again for the same session, once each,
+		// for the server's TakeReconnected.
+		std::vector<Connection> reconnected;
 		// The server queue's payload bytes; the client queue keeps its own.
 		std::size_t serverBytes = 0;
 		CoordinationSnapshot coordination;

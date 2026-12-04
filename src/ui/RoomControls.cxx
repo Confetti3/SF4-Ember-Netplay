@@ -154,6 +154,8 @@ std::string LeaveRoomDetail(const ShellView& v) {
     } else if (place.kind == room::Place::Kind::Queue) detail += loc::T("room.leave.queue");
     if (v.watchedGame.Active()) detail += loc::T("room.leave.watching");
     if (local && local->id == room::ActingHost(v.room) && v.room.members.size() > 1) detail += loc::T("room.leave.host");
+    // Leaving by hand stops the tournament match played in this room (the runtime's LeaveRoom).
+    if (netplay::tournament::PlayUnderWay(v.tournament.phase)) detail += loc::T("room.leave.tournament");
     return detail;
 }
 const SeatOption* FindSeatOption(const std::string& id) {

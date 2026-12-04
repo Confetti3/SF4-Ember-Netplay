@@ -19,6 +19,16 @@ namespace sf4e { namespace netplay { namespace tournament {
 // by itself before it is left all the same.
 constexpr std::uint64_t FinalBattleHoldMs = 60000;
 
+// How a follower paces its opens, and how long one counts as its own.
+struct OpenTimings {
+	// How long after a join or host is sent before another may be, once
+	// nothing is opening (an open that landed elsewhere, failed, or never came).
+	std::uint64_t retryMs;
+	// How long a join or host still opening counts as this follower's: a room
+	// that opens later than that is someone else's.
+	std::uint64_t ownMs;
+};
+
 // Answers after which asking the bridge about the match again cannot help: it
 // is over (stale_revision), gone, or not one this game can take part in.
 inline bool BridgeGaveUp(const std::string& code) {
@@ -43,15 +53,13 @@ struct RoomView {
 
 class MatchRoomFollower {
 public:
-	// `retryMs`: how long a join or host may take before it is tried again, and
-	// how long an open still opening counts as this follower's.
-	explicit MatchRoomFollower(std::uint64_t retryMs) : retryMs_(retryMs) {}
+	explicit MatchRoomFollower(OpenTimings timings) : timings_(timings) {}
 
 	// The room the bridge names. True when it is another than before: that one
 	// is joined afresh.
 	bool Aim(const std::string& roomId, const std::string& invitation) {
 		const bool changed = target_ != roomId;
-		if (changed) { target_ = roomId; requested_ = false; failedJoins_ = 0; }
+		if (changed) { target_ = roomId; openDueMs_ = 0; failedJoins_ = 0; }
 		invitation_ = invitation;
 		return changed;
 	}
@@ -59,7 +67,8 @@ public:
 	void Forget() {
 		target_.clear();
 		invitation_.clear();
-		requested_ = leaving_ = openUnderWay_ = false;
+		leaving_ = openUnderWay_ = false;
+		openDueMs_ = 0;
 		failedJoins_ = 0;
 	}
 	bool Aimed() const { return !target_.empty(); }
@@ -68,6 +77,11 @@ public:
 	unsigned FailedJoins() const { return failedJoins_; }
 	const std::string& Invitation() const { return invitation_; }
 	bool InTarget(const RoomView& room) const { return room.joined && Aimed() && room.roomId == target_; }
+	// A join of the named room is under way.
+	bool JoiningTarget() const { return openUnderWay_ && !hosting_ && Aimed() && joining_ == target_; }
+	// The join under way was turned away: the next goes `delayMs` from now,
+	// whatever the retry pace says.
+	void RetryIn(std::uint64_t nowMs, std::uint64_t delayMs) { openDueMs_ = nowMs + delayMs; }
 
 	// First on every tick: notes the room its own host landed in, and says
 	// whether a Leave is due now (after Release, or Hold once the battle closed).
@@ -99,7 +113,8 @@ public:
 		if (room.joined && !Holds(nowMs, room)) return Step::Foreign;
 		if (!Aimed()) return Step::None;
 		if (InTarget(room)) {
-			requested_ = leaving_ = false;
+			leaving_ = false;
+			openDueMs_ = 0;
 			failedJoins_ = 0;
 			return Step::InTarget;
 		}
@@ -137,28 +152,28 @@ private:
 	bool Holds(std::uint64_t nowMs, const RoomView& room) const {
 		if (room.joined) return std::find(ownRooms_.begin(), ownRooms_.end(), room.roomId) != ownRooms_.end();
 		// An open that failed is not under way: the room that opens next is someone else's.
-		return room.opening && openUnderWay_ && nowMs - openedAtMs_ < retryMs_;
+		return room.opening && openUnderWay_ && nowMs - openedAtMs_ < timings_.ownMs;
 	}
-	bool OpenDue(std::uint64_t nowMs, const RoomView& room) const {
-		return !room.opening && (!requested_ || nowMs - openedAtMs_ >= retryMs_);
-	}
+	bool OpenDue(std::uint64_t nowMs, const RoomView& room) const { return !room.opening && nowMs >= openDueMs_; }
 	void Opened(std::uint64_t nowMs, bool hosting) {
-		requested_ = openUnderWay_ = true;
+		openUnderWay_ = true;
 		hosting_ = hosting;
 		openedAtMs_ = nowMs;
+		openDueMs_ = nowMs + timings_.retryMs;
 	}
 	void Own(const std::string& roomId) {
 		if (std::find(ownRooms_.begin(), ownRooms_.end(), roomId) == ownRooms_.end()) ownRooms_.push_back(roomId);
 	}
 
-	std::uint64_t retryMs_;
+	OpenTimings timings_;
 	// The room the bridge names for the match, and its invitation.
 	std::string target_, invitation_;
-	// A join or host (hosting_) was sent at openedAtMs_ (paces the retry); one is
-	// under way until the first tick that shows nothing opening, so a failed
-	// open's successor is never taken for it; a Leave of a room no longer named is out.
-	bool requested_ = false, openUnderWay_ = false, hosting_ = false, leaving_ = false;
-	std::uint64_t openedAtMs_ = 0;
+	// A join or host (hosting_) was sent at openedAtMs_; one is under way until
+	// the first tick that shows nothing opening, so a failed open's successor is
+	// never taken for it; a Leave of a room no longer named is out. The next
+	// open may go from openDueMs_ (0: at once).
+	bool openUnderWay_ = false, hosting_ = false, leaving_ = false;
+	std::uint64_t openedAtMs_ = 0, openDueMs_ = 0;
 	unsigned failedJoins_ = 0;
 	// The room the last join asked for: its failure counts only while it is still the target.
 	std::string joining_;
