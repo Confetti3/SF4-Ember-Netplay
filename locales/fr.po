@@ -4645,6 +4645,8 @@ msgstr "Impossible de lire les préférences d'interface ; réglages par défaut
 msgid "runtime.room_defaults_invalid"
 msgstr "Les réglages par défaut du salon sont invalides. Les paramètres d'origine ont été conservés."
 
+msgid "runtime.ember_starting"
+msgstr "Ember démarre…"
 msgid "runtime.network_start_failed"
 msgstr "Réseau indisponible. Jeu hors ligne possible."
 

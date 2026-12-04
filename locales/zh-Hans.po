@@ -4653,6 +4653,8 @@ msgstr "无法读取界面偏好，正在使用默认设置。"
 msgid "runtime.room_defaults_invalid"
 msgstr "已保存的房间默认设置无效，原设置已保留。"
 
+msgid "runtime.ember_starting"
+msgstr "Ember 正在启动…"
 msgid "runtime.network_start_failed"
 msgstr "网络无法启动，仍可离线游玩。"
 

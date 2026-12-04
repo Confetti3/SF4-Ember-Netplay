@@ -4643,6 +4643,8 @@ msgstr "As preferências da interface não puderam ser lidas; os padrões estão
 msgid "runtime.room_defaults_invalid"
 msgstr "Os padrões salvos da sala são inválidos. As configurações originais foram preservadas."
 
+msgid "runtime.ember_starting"
+msgstr "O Ember está iniciando…"
 msgid "runtime.network_start_failed"
 msgstr "A rede não pôde iniciar. O modo offline está disponível."
 

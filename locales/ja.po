@@ -4645,6 +4645,8 @@ msgstr "表示設定を読み取れません。初期設定を使用します。
 msgid "runtime.room_defaults_invalid"
 msgstr "保存済みのルーム初期設定が無効です。元の設定は保持されます。"
 
+msgid "runtime.ember_starting"
+msgstr "Ember を起動しています…"
 msgid "runtime.network_start_failed"
 msgstr "通信を開始できませんでした。オフラインでは遊べます。"
 

@@ -4645,6 +4645,8 @@ msgstr "Не удалось прочитать настройки интерфе
 msgid "runtime.room_defaults_invalid"
 msgstr "Сохранённые параметры лобби недопустимы. Исходные настройки сохранены."
 
+msgid "runtime.ember_starting"
+msgstr "Ember запускается…"
 msgid "runtime.network_start_failed"
 msgstr "Не удалось запустить сеть. Игра без сети доступна."
 

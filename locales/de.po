@@ -4645,6 +4645,8 @@ msgstr "Oberflächeneinstellungen konnten nicht gelesen werden; Vorgaben werden 
 msgid "runtime.room_defaults_invalid"
 msgstr "Gespeicherte Raumvorgaben sind ungültig. Die ursprünglichen Einstellungen blieben erhalten."
 
+msgid "runtime.ember_starting"
+msgstr "Ember wird gestartet…"
 msgid "runtime.network_start_failed"
 msgstr "Netzwerk konnte nicht starten. Offline-Spiel ist verfügbar."
 

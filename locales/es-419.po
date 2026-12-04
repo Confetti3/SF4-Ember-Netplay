@@ -4643,6 +4643,8 @@ msgstr "No se pudieron leer las preferencias de interfaz; se usan los valores pr
 msgid "runtime.room_defaults_invalid"
 msgstr "Los valores guardados de la sala no son válidos. La configuración original fue conservada."
 
+msgid "runtime.ember_starting"
+msgstr "Ember se está iniciando…"
 msgid "runtime.network_start_failed"
 msgstr "La red no pudo iniciar. El modo sin conexión está disponible."
 

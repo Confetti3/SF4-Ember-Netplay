@@ -4645,6 +4645,8 @@ msgstr "Impossibile leggere le preferenze dell'interfaccia; uso dei valori prede
 msgid "runtime.room_defaults_invalid"
 msgstr "Impostazioni salvate della sala non valide. Le impostazioni originali sono state conservate."
 
+msgid "runtime.ember_starting"
+msgstr "Ember si sta avviando…"
 msgid "runtime.network_start_failed"
 msgstr "Impossibile avviare la rete. Il gioco offline è disponibile."
 

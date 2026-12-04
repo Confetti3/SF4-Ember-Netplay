@@ -4645,6 +4645,8 @@ msgstr "Nie udało się odczytać ustawień interfejsu; używane są domyślne."
 msgid "runtime.room_defaults_invalid"
 msgstr "Zapisane ustawienia domyślne pokoju są nieprawidłowe. Oryginalne ustawienia zostały zachowane."
 
+msgid "runtime.ember_starting"
+msgstr "Ember się uruchamia…"
 msgid "runtime.network_start_failed"
 msgstr "Nie udało się uruchomić sieci. Gra offline jest dostępna."
 

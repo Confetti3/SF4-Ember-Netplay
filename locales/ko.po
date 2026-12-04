@@ -4653,6 +4653,8 @@ msgstr "화면 설정을 읽지 못해 기본값을 사용합니다."
 msgid "runtime.room_defaults_invalid"
 msgstr "저장된 방 기본 설정이 잘못되었습니다. 원래 설정은 보존됩니다."
 
+msgid "runtime.ember_starting"
+msgstr "Ember를 시작하는 중…"
 msgid "runtime.network_start_failed"
 msgstr "네트워크를 시작하지 못했습니다. 오프라인 플레이는 가능합니다."
 
