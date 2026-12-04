@@ -810,7 +810,7 @@ fn the_maintenance_and_upload_statements_search_their_indexes() {
             "game_reports_match",
         ),
     ] {
-        let plan = query_plan(&connection.transaction().unwrap(), sql).unwrap();
+        let plan = crate::db::query_plan(&connection.transaction().unwrap(), sql).unwrap();
         assert!(
             plan.iter().any(|step| step.contains(index))
                 && !plan.iter().any(|step| step.starts_with("SCAN")),
