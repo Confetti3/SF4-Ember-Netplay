@@ -46,6 +46,17 @@ test("watch policy: staff, link holders and denials decide who is named in the b
       const binding: Binding = answer.binding.binding;
       return (binding.watchers ?? []).map((watcher) => watcher.ember_id);
     };
+    // A watcher the binding names is sent to the room once both fighters hold
+    // that binding: until then its ask answers waiting, not_bound.
+    const placedIn = async (watcher: TestPlayer): Promise<void> => {
+      let answer = await watcher.watchMatch(id);
+      if (answer.state === "waiting" && answer.reason === "not_bound") {
+        await named(host!);
+        await named(guest!);
+        answer = await watcher.watchMatch(id);
+      }
+      if (answer.state !== "room") throw new Error(`not placed: ${JSON.stringify(answer)}`);
+    };
     assert.deepEqual(await named(guest!), []);
 
     // A match is closed to watchers until its organizer opens it.
@@ -62,8 +73,7 @@ test("watch policy: staff, link holders and denials decide who is named in the b
     // Staff are named in the fighters' binding, and the watcher gets the room.
     const staff = await organizer.addWatchStaff(bridge.connection, caster!.emberId);
     assert.equal(staff.ember_id, caster!.emberId);
-    const placed = await caster!.watchMatch(id);
-    if (placed.state !== "room") throw new Error(`not placed: ${JSON.stringify(placed)}`);
+    await placedIn(caster!);
     assert.deepEqual(await named(guest!), [caster!.emberId]);
     const view = await provider.matchWatchers(id);
     assert.equal(view.link_holders, false);
@@ -72,7 +82,7 @@ test("watch policy: staff, link holders and denials decide who is named in the b
     // Anyone with the match link, while the organizer allows it.
     assert.equal((await refusal(viewer!.watchMatch(id))).details.reason, "not_allowed");
     assert.equal((await organizer.setWatchLinkHolders(bridge.connection, true)).link_holders, true);
-    assert.equal((await viewer!.watchMatch(id)).state, "room");
+    await placedIn(viewer!);
     assert.deepEqual((await named(host!)).sort(), [caster!.emberId, viewer!.emberId].sort());
     await organizer.setWatchLinkHolders(bridge.connection, false);
     assert.deepEqual(await named(host!), [caster!.emberId]);
@@ -84,7 +94,7 @@ test("watch policy: staff, link holders and denials decide who is named in the b
     assert.equal((await refusal(caster!.watchMatch(id))).details.reason, "revoked");
     assert.deepEqual((await organizer.matchWatchers(id)).denied, [caster!.emberId]);
     await organizer.clearWatchDenial(id, caster!.emberId);
-    assert.equal((await caster!.watchMatch(id)).state, "room");
+    await placedIn(caster!);
 
     // A fighter whose Ember does not say it reads watchers gets none named.
     assert.deepEqual(await named(host!), [caster!.emberId]);
