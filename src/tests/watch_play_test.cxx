@@ -56,7 +56,7 @@ static void TestAsking() {
 	EXPECT(play.GetPhase() == WatchPhase::Asking && play.BridgeId() == "brg_1" && play.MatchId() == "emt_1");
 	EXPECT(Count(Tick(play, 100), Kind::Watch) == 1);
 	// Nothing more while the answer is out.
-	EXPECT(Tick(play, 100 + 60000).empty());
+	EXPECT(Tick(play, 100 + WatchAnswerTimeoutMs - 1).empty());
 	play.OnReply(Waiting("not_bound"), 200);
 	EXPECT(play.GetPhase() == WatchPhase::Waiting && !play.Full());
 	EXPECT(Tick(play, 200 + WatchIntervalMs - 1).empty());
@@ -76,6 +76,20 @@ static void TestAsking() {
 	Tick(quick, 0);
 	quick.OnReply(Waiting("no_room", 1), 100);
 	EXPECT(Tick(quick, 1099).empty() && Count(Tick(quick, 1100), Kind::Watch) == 1);
+}
+
+// An ask whose answer never comes is sent again once it has been out
+// WatchAnswerTimeoutMs, so a lost answer does not end the asking (the bridge
+// would drop the watcher), and the asking goes on from the new answer.
+static void TestUnansweredAskIsSentAgain() {
+	WatchPlay play;
+	play.Start("brg_1", "emt_1", 0);
+	EXPECT(Count(Tick(play, 0), Kind::Watch) == 1);
+	EXPECT(Tick(play, WatchAnswerTimeoutMs - 1).empty());
+	EXPECT(Count(Tick(play, WatchAnswerTimeoutMs), Kind::Watch) == 1);
+	EXPECT(Tick(play, WatchAnswerTimeoutMs + 1).empty());
+	play.OnReply(Waiting("not_bound", 2000), WatchAnswerTimeoutMs + 100);
+	EXPECT(Count(Tick(play, WatchAnswerTimeoutMs + 2100), Kind::Watch) == 1);
 }
 
 // A room answer is joined once, as an observer would: with its invitation, not
@@ -455,6 +469,7 @@ static void TestHandOpenedRoomsAreRefused() {
 
 int main() {
 	TestAsking();
+	TestUnansweredAskIsSentAgain();
 	TestJoiningTheRoom();
 	TestJoinIsRetried();
 	TestFollowsAReplacedRoom();
