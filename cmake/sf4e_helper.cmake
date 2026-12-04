@@ -65,6 +65,8 @@ if(WIN32)
         if(BUILD_TESTING)
             add_executable(HelperProcessTest "${CMAKE_SOURCE_DIR}/src/tests/helper_process_test.cxx")
             target_link_libraries(HelperProcessTest PRIVATE sf4e_helper_platform user32)
+            # It reads the log folders it hands the helper (std::filesystem).
+            target_compile_features(HelperProcessTest PRIVATE cxx_std_17)
             add_dependencies(HelperProcessTest IrohHelper)
             add_test(NAME HelperProcess COMMAND HelperProcessTest "${SF4E_HELPER_EXECUTABLE}")
             set_tests_properties(HelperProcess PROPERTIES TIMEOUT 90)
