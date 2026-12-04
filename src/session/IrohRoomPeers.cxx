@@ -111,6 +111,8 @@ std::map<Connection, IrohRoom::Peer>::iterator IrohRoom::ErasePeer(std::map<Conn
 		if (message->connection == peer->first) { room_.serverBytes -= message->payload.size(); message = room_.serverMessages.erase(message); }
 		else ++message;
 	}
+	auto& reconnected = room_.reconnected;
+	reconnected.erase(std::remove(reconnected.begin(), reconnected.end(), peer->first), reconnected.end());
 	return room_.peers.erase(peer);
 }
 
@@ -182,6 +184,10 @@ bool IrohRoom::HandleConnected(const json& event) {
 	if (known != room_.peers.end() || (!localIdentity_.empty() && identity == localIdentity_)) {
 		if (known != room_.peers.end()) {
 			ControlOpened(known->second, control); // Its control is back.
+			// What the server sent it meanwhile was dropped (ServerAdapter::Send).
+			auto& reconnected = room_.reconnected;
+			if (std::find(reconnected.begin(), reconnected.end(), known->first) == reconnected.end())
+				reconnected.push_back(known->first);
 			auto admission = ReadAdmission(event);
 			if (!admission.account.empty()) known->second.admission = std::move(admission);
 		}

@@ -16,6 +16,8 @@ class MockTransport final : public sf4e::session::ServerTransport {
 public:
 	std::vector<sf4e::session::Message> incoming;
 	std::vector<sf4e::session::Connection> disconnected;
+	// Connections whose control came back, taken on the next Step.
+	std::vector<sf4e::session::Connection> reconnected;
 	std::vector<std::pair<sf4e::session::Connection, nlohmann::json>> outgoing;
 	bool writable = true;
 	bool closed = false;
@@ -49,6 +51,7 @@ public:
 		outgoing.emplace_back(connection, nlohmann::json::parse(payload));
 		return true;
 	}
+	void TakeReconnected(std::vector<sf4e::session::Connection>& taken) override { taken.swap(reconnected); }
 	void Close() override { closed = true; }
 	void Push(sf4e::session::Connection connection, nlohmann::json payload, std::int64_t id = 2) {
 		incoming.push_back({connection, id, payload.dump(), ""});

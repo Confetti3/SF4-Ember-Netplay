@@ -28,6 +28,9 @@ public:
 	// up to SpectatorPolicy::SyncDeadlineMs more for its spectators, so a
 	// healthy start stays well inside a minute while no stall lasts longer.
 	static constexpr ULONGLONG StartTimeoutMs = 60000;
+	// How long P1, offered optional spectators, holds its game_ready for
+	// spectator links once its fighter link is up.
+	static constexpr ULONGLONG SpectatorGraceMs = 1500;
 	// The game's GGPO session for this generation reached RUNNING: the start is over.
 	void GameRunning() { gameRunning_ = true; }
 	void End();
@@ -145,9 +148,9 @@ private:
 	// message is the whole acknowledgement; type and generation identify it.
 	struct PendingAck { std::string type; std::uint64_t generation = 0; nlohmann::json message; };
 	// Set when the authority's grant offers it. P1 then starts once its fighter
-	// link is up and either every spectator link is up or the grace has passed;
-	// a spectator link that is late or fails is dropped for this generation.
-	static constexpr ULONGLONG SpectatorGraceMs = 1500;
+	// link is up and either every spectator link is up or SpectatorGraceMs has
+	// passed; a spectator link that is late or fails is dropped for this
+	// generation.
 	bool spectatorsOptional_ = false;
 	ULONGLONG fighterReadyAt_ = 0;
 	// A fighter closes its link when it processes the committed game_end, which

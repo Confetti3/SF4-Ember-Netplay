@@ -83,6 +83,7 @@ bool MatchAuthority::RestorePortableCheckpoint(const json& value, const Rebind& 
         spectatorsOptional_ = value.value("spectators_optional", false);
         startReported_ = value.value("start_reported", false);
         startSpectators_ = std::move(startSpectators);
+        KeepGrantsNamedByDigest();
         return true;
     } catch (const std::exception&) { return false; }
 }
@@ -130,8 +131,13 @@ bool MatchAuthority::RestoreCheckpoint(const json& value) {
         spectatorsOptional_ = value.value("spectators_optional", false);
         startReported_ = value.value("start_reported", false);
         startSpectators_ = std::move(startSpectators);
+        KeepGrantsNamedByDigest();
         return true;
     } catch (const std::exception&) { return false; }
+}
+
+void MatchAuthority::KeepGrantsNamedByDigest() {
+	if (!grants_.empty() && (phase_ != Phase::Preparing || PayloadDigest(json(grants_)) != capabilityDigest_)) grants_.clear();
 }
 
 json MatchAuthority::LocalCheckpoint(const json& portable, const Rebind& rebind) {
@@ -226,8 +232,8 @@ bool MatchAuthority::BeginAtGeneration(const std::vector<Participant>& participa
 		for (volatile std::uint8_t* p = capability.data(); p != capability.data() + capability.size(); ++p) *p = 0;
 #endif
 	}
-	// The grant JSON is still local memory and is discarded after the send
-	// boundary. Only its digest is retained in replicated authority state.
+	// The grant JSON stays local memory until the fighters are told to connect.
+	// Only its digest is retained in replicated authority state.
 	capabilityDigest_ = PayloadDigest(json(grants));
 	phase_ = Phase::Preparing;
 	for (std::size_t slot = 0; slot < participants.size(); ++slot) {
@@ -239,6 +245,7 @@ bool MatchAuthority::BeginAtGeneration(const std::vector<Participant>& participa
 			return false;
 		}
 	}
+	grants_ = std::move(grants);
 	return true;
 }
 
@@ -306,6 +313,7 @@ bool MatchAuthority::TryAdvance(const Send& send) {
 	};
 	if (phase_ == Phase::Preparing) {
 		phase_ = Phase::Connecting;
+		grants_.clear();
 		// A spectator still preparing keeps this and connects once it is ready.
 		return sendLive(json{{"type", "game_connect"}, {"generation", generation_}});
 	}
@@ -341,6 +349,7 @@ void MatchAuthority::Reset() {
 	participants_.clear();
 	departed_.clear();
 	capabilityDigest_.clear();
+	grants_.clear();
 	spectatorsOptional_ = startReported_ = false;
 	startSpectators_.clear();
 }
@@ -447,6 +456,17 @@ bool MatchAuthority::MemberDeparted(Connection connection, const Send& send) {
 		return true;
 	}
 	return End(send);
+}
+
+bool MatchAuthority::Reconnected(Connection connection, const Send& send) const {
+	if (!IsLiveParticipant(connection) || acknowledgments_.count(connection)) return true;
+	if (phase_ == Phase::Connecting) return send(connection, json{{"type", "game_connect"}, {"generation", generation_}});
+	if (phase_ != Phase::Preparing) return true;
+	const auto participant = std::find_if(participants_.begin(), participants_.end(),
+		[&](const Participant& value) { return value.connection == connection; });
+	const auto slot = static_cast<std::size_t>(std::distance(participants_.begin(), participant));
+	// An authority restored from a checkpoint holds no grants to repeat.
+	return slot >= grants_.size() || send(connection, grants_[slot]);
 }
 
 std::vector<Connection> MatchAuthority::LiveParticipants() const {

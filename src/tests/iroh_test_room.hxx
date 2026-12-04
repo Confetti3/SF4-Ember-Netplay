@@ -69,6 +69,8 @@ public:
 	void LinkUp(std::uint64_t generation) {
 		for (auto& snapshot : snapshots_) if (snapshot.second.generation == generation) snapshot.second.state = GameState::Ready;
 	}
+	// The link to `peer` alone moves to `state`.
+	void SetLink(const std::string& peer, GameState state) { snapshots_[peer].state = state; }
 private:
 	CoordinationSnapshot coordination_;
 	std::map<std::string, GameSnapshot> snapshots_;
