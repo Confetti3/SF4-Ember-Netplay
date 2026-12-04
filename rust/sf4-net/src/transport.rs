@@ -722,17 +722,22 @@ impl GameConnection {
     pub fn max_packet(&self) -> usize {
         self.authorization.max_packet
     }
-    /// A connection the peer already closed keeps the peer's reason, which
-    /// closing it again would replace with our own.
     pub fn close(&self) {
-        if self.connection.close_reason().is_none() {
-            self.connection.close(0u32.into(), b"match ended");
-        }
+        end_game(&self.connection);
     }
 }
 impl Drop for GameConnection {
     fn drop(&mut self) {
         self.close();
+    }
+}
+
+/// Closes a game connection at its game's end. A connection the peer already
+/// closed keeps the peer's reason, which closing it again would replace with
+/// our own.
+pub(crate) fn end_game(connection: &Connection) {
+    if connection.close_reason().is_none() {
+        connection.close(0u32.into(), b"match ended");
     }
 }
 

@@ -51,23 +51,25 @@ impl GameSlot {
             .unwrap_or_else(|| "unavailable".into())
     }
 
-    /// The helper log's line for a linked slot's end, whichever way it ends:
-    /// why, its route, the connection's close and the bridge's counters. A slot
+    /// Ends a linked slot's game, whichever way it ends: closes its connection
+    /// unless its bridge already has (dropping the slot would, a moment later,
+    /// when its aborted task drops the bridge), then writes the helper log's
+    /// line with why, its route, that close and the bridge's counters. A slot
     /// that never linked has no bridge and no line; its `GameClosed` says why.
-    pub(super) fn log_end(&self, peer: EndpointId, why: std::fmt::Arguments<'_>) {
-        let Some(stats) = &self.stats else {
+    pub(super) fn end_link(&self, peer: EndpointId, why: std::fmt::Arguments<'_>) {
+        let (Some(stats), Some(connection)) = (&self.stats, &self.route_connection) else {
             return;
         };
-        let close = self
-            .route_connection
-            .as_ref()
-            .and_then(Connection::close_reason)
+        // A closed connection has no selected path left to name.
+        let route = self.route();
+        transport::end_game(connection);
+        let close = connection
+            .close_reason()
             .map_or_else(|| "none".into(), |error| error.to_string());
         crate::helper_log!(
-            "{}: ended {why} route={} close={close} sent={} received={} send_pressure={} \
+            "{}: ended {why} route={route} close={close} sent={} received={} send_pressure={} \
              local_drops={} rejected={}",
             tag(peer, self.auth.key.generation),
-            self.route(),
             stats.sent_packets.load(Ordering::Relaxed),
             stats.received_packets.load(Ordering::Relaxed),
             stats.congestion_events.load(Ordering::Relaxed),
@@ -413,7 +415,7 @@ impl Actor {
                 .is_some_and(|slot| slot.auth.key.generation == generation)
             && let Some(slot) = self.games.remove(&peer)
         {
-            slot.log_end(peer, format_args!("failure={failure:?}"));
+            slot.end_link(peer, format_args!("failure={failure:?}"));
             let route = slot.route();
             if let Some(stats) = slot.stats.as_ref() {
                 self.emit(statistics_event(
@@ -572,7 +574,7 @@ impl Actor {
     /// Every slot closes with the room, which emits no `GameClosed` for them.
     pub(super) fn end_games(&mut self, why: &str) {
         for (peer, slot) in std::mem::take(&mut self.games) {
-            slot.log_end(peer, format_args!("{why}"));
+            slot.end_link(peer, format_args!("{why}"));
         }
     }
 
@@ -592,7 +594,7 @@ impl Actor {
         self.closed_generation = self.closed_generation.max(generation);
         let slots = std::mem::take(&mut self.games);
         for (peer, slot) in slots {
-            slot.log_end(peer, format_args!("by the match's end"));
+            slot.end_link(peer, format_args!("by the match's end"));
             if let Some((connection, task)) = self.pending_game_admissions.remove(&peer) {
                 connection.close(0u32.into(), b"match ended during admission");
                 task.abort();
@@ -635,7 +637,7 @@ impl Actor {
         }
         let slot = self.games.remove(&peer);
         if let Some(slot) = &slot {
-            slot.log_end(peer, format_args!("by the peer's end"));
+            slot.end_link(peer, format_args!("by the peer's end"));
         }
         if let Some((connection, task)) = self.pending_game_admissions.remove(&peer) {
             connection.close(0u32.into(), b"peer ended during admission");

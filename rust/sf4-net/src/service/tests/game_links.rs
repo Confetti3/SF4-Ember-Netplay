@@ -755,7 +755,8 @@ async fn actor_admits_full_sixteen_member_room_and_fifteen_game_links() {
 
 /// sf4-net.log names every linked game's end, not only a bridge's: a guest's
 /// helper ends its game on the match's end, the peer's end or the room's close,
-/// and its bridge never reports.
+/// and its bridge never reports. The line names the connection's close, which
+/// the helper makes before it writes the line.
 #[tokio::test]
 async fn the_helper_log_names_how_a_linked_game_ended() {
     phase(
@@ -792,6 +793,10 @@ async fn the_helper_log_names_how_a_linked_game_ended() {
                 "{lines:?}"
             );
             assert!(lines[0].contains(" sent="), "{lines:?}");
+            // The line names the close the link ended with, and the path it
+            // had until then.
+            assert!(!lines[0].contains("close=none"), "{lines:?}");
+            assert!(lines[0].contains("route=direct "), "{lines:?}");
             dialer.end_match().await;
 
             form_game_link(
@@ -821,6 +826,7 @@ async fn the_helper_log_names_how_a_linked_game_ended() {
                 lines[0].contains("ended by the peer's end route="),
                 "{lines:?}"
             );
+            assert!(!lines[0].contains("close=none"), "{lines:?}");
             listener.generation += 1;
             dialer.end_match().await;
 
@@ -850,6 +856,7 @@ async fn the_helper_log_names_how_a_linked_game_ended() {
                 lines[0].contains("ended by the room's close route="),
                 "{lines:?}"
             );
+            assert!(!lines[0].contains("close=none"), "{lines:?}");
             listener_endpoint.close().await;
             dialer_endpoint.close().await;
         },
