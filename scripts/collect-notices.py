@@ -24,7 +24,8 @@ native = args.native
 for name in native:
     license_path = installed / triplet / 'share' / name / 'copyright'
     sections.append(f'\n=== {name} (vcpkg) ===\n' + license_path.read_text(encoding='utf-8'))
-cargo = Path(os.environ.get('CARGO_HOME', str(Path.home() / '.cargo'))) / 'bin' / 'cargo.exe'
+# The cargo of the cargo home in use (CARGO_HOME, else the default), on Windows or on a Linux build PC.
+cargo = Path(os.environ.get('CARGO_HOME', str(Path.home() / '.cargo'))) / 'bin' / ('cargo.exe' if os.name == 'nt' else 'cargo')
 metadata = json.loads(subprocess.check_output([str(cargo), 'metadata', '--locked', '--format-version', '1',
     '--filter-platform', 'x86_64-pc-windows-msvc'], cwd=repo/'rust/sf4-net'))
 nodes = {node['id']: node for node in metadata['resolve']['nodes']}
