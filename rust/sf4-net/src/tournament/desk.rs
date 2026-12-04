@@ -47,7 +47,7 @@ struct SessionCreated {
 
 /// A session on the bridge's bracket site, from the cache or a new proof.
 async fn session(shared: &Arc<Shared>, bridge_id: &str) -> Result<SiteSession, Failure> {
-    let ember_id = client::current_id(shared)?;
+    let ember_id = client::current_id(shared).await?;
     if let Some(session) = shared.client.site_session(bridge_id, &ember_id) {
         return Ok(session);
     }

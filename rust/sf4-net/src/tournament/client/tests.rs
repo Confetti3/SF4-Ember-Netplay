@@ -191,3 +191,33 @@ fn a_refusal_is_the_bridges_code_or_the_status_and_a_404_may_be_a_missing_route(
     let not_found = answer(404, &refusal_body("not_found", None), &[200], &plain);
     assert!(matches!(not_found, Err(Failure::Bridge(Refusal::Error(ErrorCode::NotFound)))));
 }
+
+
+// Bridge jobs run side by side. One that reads the ID or signs while another
+// job holds the identity waits that hold out; only a hold past IDENTITY_WAIT,
+// as a key operation's, makes it identity_busy.
+#[tokio::test]
+async fn a_job_waits_out_another_jobs_hold_on_the_identity() {
+    let dir = std::env::temp_dir().join(format!("sf4-net-identity-wait-{}", std::process::id()));
+    let shared = crate::tournament::test_support::shared_pinning(&dir, &[]);
+    let hold = |for_how_long: Duration| {
+        let holder = shared.clone();
+        let (taken, held) = std::sync::mpsc::channel();
+        let thread = std::thread::spawn(move || {
+            let _identity = holder.identity.lock().unwrap();
+            taken.send(()).unwrap();
+            std::thread::sleep(for_how_long);
+        });
+        held.recv().unwrap();
+        thread
+    };
+
+    let brief = hold(Duration::from_millis(20));
+    assert!(identity(&shared).await.is_ok());
+    brief.join().unwrap();
+
+    let key_work = hold(IDENTITY_WAIT + Duration::from_millis(250));
+    assert!(matches!(identity(&shared).await, Err(Failure::Local(Code::IdentityBusy))));
+    key_work.join().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}

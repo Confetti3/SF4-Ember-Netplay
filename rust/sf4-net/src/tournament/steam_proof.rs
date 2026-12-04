@@ -201,7 +201,7 @@ mod tests {
             .enable(Protection::Passphrase("a test passphrase"))
             .unwrap();
         let bridge = client::approved(&shared, &pin.bridge_id).unwrap();
-        let ember_id = client::current_id(&shared).unwrap();
+        let ember_id = client::current_id(&shared).await.unwrap();
         shared.client.keep_session(&bridge, ember_id, "token");
         let set = |value| {
             mode.store(value, Ordering::SeqCst);

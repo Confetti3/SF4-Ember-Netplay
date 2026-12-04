@@ -306,7 +306,7 @@ async fn verify(
     let ticket = signed
         .verify(&key, &signed.kid)
         .map_err(|_| Failure::new(Code::UntrustedSignature))?;
-    let me = client::current_id(shared)?;
+    let me = client::current_id(shared).await?;
     let room = &admission.room;
     if ticket.bridge_id != bridge.bridge_id
         || ticket.endpoint_id != shared.endpoint_id
