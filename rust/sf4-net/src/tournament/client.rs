@@ -633,9 +633,8 @@ const IDENTITY_POLL: Duration = Duration::from_millis(2);
 
 /// The identity, for reading its ID or signing. Waiting on the lock would tie
 /// up a runtime thread behind a key operation, so it is tried, and tried
-/// again until `IDENTITY_WAIT`: before 1.7.2 a single try made two jobs that
-/// signed at the same moment fail one of them (a match result report then
-/// waited 5 s, and held the next game's prepare).
+/// again until `IDENTITY_WAIT`: a single try would fail one of two jobs that
+/// sign at the same moment.
 pub(super) async fn identity(shared: &Shared) -> Result<MutexGuard<'_, Identity>, Failure> {
     let deadline = tokio::time::Instant::now() + IDENTITY_WAIT;
     loop {

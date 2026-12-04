@@ -192,7 +192,6 @@ fn a_refusal_is_the_bridges_code_or_the_status_and_a_404_may_be_a_missing_route(
     assert!(matches!(not_found, Err(Failure::Bridge(Refusal::Error(ErrorCode::NotFound)))));
 }
 
-
 // Bridge jobs run side by side. One that reads the ID or signs while another
 // job holds the identity waits that hold out; only a hold past IDENTITY_WAIT,
 // as a key operation's, makes it identity_busy.

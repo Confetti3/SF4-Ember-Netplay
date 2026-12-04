@@ -44,16 +44,20 @@ bool IrohMatchSession::Fail(const char* error) {
 		// What this side was waiting on, and each link's last state: a setup
 		// that ran out names the side whose link never came up, and why this
 		// one waited (a parked game_connect, an unsent game_ready, a paused room).
-		spdlog::warn("Match session failed: slot={} ready_sent={} pending_connect={} pending_start={} paused={} queued_acks={}",
+		spdlog::warn("Match session failed: slot={} ready_sent={} pending_connect={} pending_start={} deadline_suspended={} queued_acks={}",
 			slot_, readySent_, pendingConnect_, pendingStart_, deadlineSuspended_, pendingAcks_.size());
-		if (room_) for (const auto& link : links_) {
-			const auto& game = GameOf(*room_, link.peer);
-			spdlog::warn("Match session failed: link peer={} slot={} dial={} state={} generation={} route={} error='{}'",
-				link.peer.substr(0, 8), link.slot, link.dial, static_cast<int>(game.state), game.generation,
-				RouteLabel(ClassifyRoute(game.route)), game.error);
-		}
+		LogLinks("Match session failed");
 	}
 	error_ = lastFailure_ = error; phase_ = Phase::Failed; return false;
+}
+void IrohMatchSession::LogLinks(const char* stage) const {
+	if (!room_) return;
+	for (const auto& link : links_) {
+		const auto& game = GameOf(*room_, link.peer);
+		spdlog::warn("{}: link peer={} slot={} dial={} state={} generation={} route={} sent={} received={} error='{}'",
+			stage, link.peer.substr(0, 8), link.slot, link.dial, static_cast<int>(game.state), game.generation,
+			RouteLabel(ClassifyRoute(game.route)), game.sentPackets, game.receivedPackets, game.error);
+	}
 }
 bool IrohMatchSession::Acknowledge(const char* type, json extra) {
 	if (!type || generation_ == 0) return Fail("match_control_send_failed");
@@ -466,12 +470,7 @@ bool IrohMatchSession::Tick(bool ggpoOwnsSocket) {
 			roomEndReceived_ = true;
 			// Name every link's last known state and the helper's load, so a
 			// field log shows which close never arrived (F-008).
-			for (const auto& link : links_) {
-				const auto& game = GameOf(*room_, link.peer);
-				spdlog::warn("Match teardown: link peer={} slot={} state={} generation={} route={} sent={} received={}",
-					link.peer.substr(0, 8), link.slot, static_cast<int>(game.state), game.generation,
-					RouteLabel(ClassifyRoute(game.route)), game.sentPackets, game.receivedPackets);
-			}
+			LogLinks("Match teardown");
 			if (room_) {
 				const auto& load = room_->HelperLoad();
 				spdlog::warn("Match teardown: helper load samples={} actor_lag_max_us={} actor_body_max_us={} event_queue_free_min={} last_event={} last_event_age_ms={}",

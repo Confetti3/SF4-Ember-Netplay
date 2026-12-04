@@ -112,6 +112,9 @@ private:
 	bool Acknowledge(const char* type, nlohmann::json extra = nlohmann::json::object());
 	bool FlushPendingAcks();
 	bool Fail(const char* error);
+	// Each link's peer, state, generation, route, packets and error, one line
+	// each under `stage`, so a field log shows which link a failure waited on.
+	void LogLinks(const char* stage) const;
 	void ClearLinks();
 	ULONGLONG Now() const;
 	SessionClient& client_;
