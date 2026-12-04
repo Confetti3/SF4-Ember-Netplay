@@ -26,6 +26,15 @@ struct Attributes {
 };
 }
 
+std::wstring HelperCommandLine(const std::wstring& executable, const std::wstring& pipe, bool relayOnly,
+    const std::wstring& logDirectory) {
+    std::wstring command = L"\"" + executable + L"\" --pipe \"" + pipe + L"\"";
+    if (relayOnly) command += L" --relay-only";
+    if (!logDirectory.empty() && logDirectory.find(L'"') == std::wstring::npos && logDirectory.back() != L'\\')
+        command += L" --log-dir \"" + logDirectory + L"\"";
+    return command;
+}
+
 HelperProcess::~HelperProcess() { Stop(0); }
 
 bool HelperProcess::Start(const std::wstring& executable, DWORD gamePid, bool relayOnly,
@@ -75,12 +84,7 @@ bool HelperProcess::Start(const std::wstring& executable, DWORD gamePid, bool re
     startup.StartupInfo.hStdError = nullOutput.value;
     startup.lpAttributeList = attributes.list;
     PROCESS_INFORMATION child = {};
-    std::wstring command = L"\"" + executable + L"\" --pipe \"" + name + L"\"";
-    if (relayOnly) command += L" --relay-only";
-    // A quote, or a backslash before the closing quote, would change how the
-    // helper splits its command line; such a folder gets no helper log.
-    if (!logDirectory.empty() && logDirectory.find(L'"') == std::wstring::npos && logDirectory.back() != L'\\')
-        command += L" --log-dir \"" + logDirectory + L"\"";
+    const std::wstring command = HelperCommandLine(executable, name, relayOnly, logDirectory);
     std::vector<wchar_t> mutableCommand(command.begin(), command.end());
     mutableCommand.push_back(0);
     if (!CreateProcessW(executable.c_str(), mutableCommand.data(), nullptr, nullptr, TRUE,

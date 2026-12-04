@@ -1,6 +1,9 @@
 #include "../platform/HelperClient.hxx"
 #include <cstdio>
 #include <cwchar>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <thread>
 #include "test_support.hxx"
@@ -292,10 +295,55 @@ static void FakePipeCases() {
     }
 }
 
+// The command line names the log folder only when the helper can read it back
+// as one argument (sf4-net's launch.rs).
+static void CommandLineCases() {
+    const std::wstring executable = L"C:\\Ember\\sf4-net.exe", pipe = L"\\\\.\\pipe\\sf4-net-00";
+    const std::wstring plain = L"\"C:\\Ember\\sf4-net.exe\" --pipe \"\\\\.\\pipe\\sf4-net-00\"";
+    const std::wstring logs = L"C:\\Users\\Player 1\\AppData\\Roaming\\sf4e\\logs";
+    EXPECT(HelperCommandLine(executable, pipe, false, {}) == plain);
+    EXPECT(HelperCommandLine(executable, pipe, true, {}) == plain + L" --relay-only");
+    EXPECT(HelperCommandLine(executable, pipe, false, logs) == plain + L" --log-dir \"" + logs + L"\"");
+    EXPECT(HelperCommandLine(executable, pipe, true, logs) == plain + L" --relay-only --log-dir \"" + logs + L"\"");
+    EXPECT(HelperCommandLine(executable, pipe, false, L"C:\\a\"b") == plain);
+    EXPECT(HelperCommandLine(executable, pipe, false, logs + L"\\") == plain);
+}
+
+// The helper writes sf4-net.log to the folder it is given, and says there
+// that it started.
+static void LogFolderCase(const std::wstring& executable) {
+    wchar_t temp[MAX_PATH] = {};
+    const DWORD length = GetTempPathW(MAX_PATH, temp);
+    EXPECT_WITH_WIN32(length > 0 && length < MAX_PATH);
+    const std::filesystem::path folder = std::filesystem::path(temp) /
+        (L"sf4-net-log-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+    std::error_code error;
+    EXPECT(std::filesystem::create_directory(folder, error));
+    {
+        HelperProcess helper;
+        EXPECT_WITH_WIN32(helper.Start(executable, GetCurrentProcessId(), false, folder.wstring()));
+        HelperClient client;
+        EXPECT_WITH_WIN32(client.Start(helper.Bootstrap()));
+        EXPECT_WITH_WIN32(WaitConnected(client));
+        EXPECT_WITH_WIN32(client.Send("{\"type\":\"shutdown\"}"));
+        EXPECT_WITH_WIN32(WaitMessage(client, "\"type\":\"stopped\""));
+        client.Stop(); helper.Stop();
+    }
+    std::string text;
+    {
+        std::ifstream file(folder / L"sf4-net.log", std::ios::binary);
+        text.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    }
+    EXPECT_MSG(text.find(" started relay_only=false") != std::string::npos, "sf4-net.log: %s", text.c_str());
+    std::filesystem::remove_all(folder, error);
+}
+
 int wmain(int argc, wchar_t** argv) {
     if (argc != 2) { return 2; }
     const std::wstring executable(argv[1]);
     FakePipeCases();
+    CommandLineCases();
+    LogFolderCase(executable);
     {
         HelperProcess helper;
         EXPECT_WITH_WIN32(helper.Start(executable, GetCurrentProcessId()));
