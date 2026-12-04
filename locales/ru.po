@@ -6804,6 +6804,15 @@ msgstr "Место в очереди: {0}"
 msgid "room.cabinet_free"
 msgstr "ВСТАВЬТЕ МОНЕТУ"
 
+msgid "room.arcade_line"
+msgstr "В очереди"
+
+msgid "room.arcade_line_detail"
+msgstr "Все, кто ждёт ячейку, первый впереди. После каждого поединка победитель играет с первым в очереди."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "Сесть здесь: {0} попросил нового соперника, и вы играете с ним в этой ячейке."
+
 msgid "room.type.king"
 msgstr "Царь горы"
 

@@ -6812,6 +6812,15 @@ msgstr "排队位置：{0}"
 msgid "room.cabinet_free"
 msgstr "请投币"
 
+msgid "room.arcade_line"
+msgstr "排队"
+
+msgid "room.arcade_line_detail"
+msgstr "等待对战席的玩家，按先后排列。每组结束后，胜者与排在最前的玩家对战。"
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "坐在这里：{0} 想换对手，你将在这个对战席与其对战。"
+
 msgid "room.type.king"
 msgstr "擂台赛"
 

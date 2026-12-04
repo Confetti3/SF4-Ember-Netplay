@@ -6804,6 +6804,15 @@ msgstr "Puesto en la cola: {0}"
 msgid "room.cabinet_free"
 msgstr "INSERTE MONEDA"
 
+msgid "room.arcade_line"
+msgstr "En la cola"
+
+msgid "room.arcade_line_detail"
+msgstr "Quienes esperan una mesa, el primero delante. Al terminar cada set, su ganador juega contra el primero de la cola."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "Siéntate aquí: {0} ha pedido un nuevo rival, así que juegas contra esa persona en esta mesa."
+
 msgid "room.type.king"
 msgstr "Rey de la colina"
 

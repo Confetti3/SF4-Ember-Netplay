@@ -1,6 +1,7 @@
 #pragma once
 // An Arcade or King of the hill room's floor (ARCADE_CABINET_MODE.md) in the layout its game's pick calls for
-// (ArcadeFloorOf): sixteen one-player cabinets where a pick is one fighter (RoomPanelArcade.cxx). Each layout owns its rows,
+// (ArcadeFloorOf): sixteen one-player cabinets where a pick is one fighter (RoomPanelArcade.cxx), a head-to-head unit
+// per match where it is a team (RoomPanelArcadeUnits.cxx, docs/design/ARCADE_TEAMS.md). Each layout owns its rows,
 // how they are drawn and what a press on them asks for; the board, the room's controls and the shell reach it only
 // through this, and neither layout knows the other.
 #include "MenuNavigation.hxx"
@@ -54,10 +55,13 @@ public:
     virtual int NumberedCabinet(const room::Snapshot& s, room::MemberId member) const = 0;
 };
 const ArcadeFloor& CabinetFloor();
+const ArcadeFloor& UnitFloor();
 
-// The floor of a room that seats by cabinet, null for any other. The one place the layout is chosen.
+// The floor of a room that seats by cabinet, null for any other: the units where the game's pick shows a team
+// (ember::LineupSize), the cabinets where it shows one fighter. The one place the layout is chosen.
 inline const ArcadeFloor* ArcadeFloorOf(const room::Snapshot& s) {
-    return room::RulesOf(s).cabinets ? &CabinetFloor() : nullptr;
+    if (!room::RulesOf(s).cabinets) return nullptr;
+    return ember::LineupSize() > 1 ? &UnitFloor() : &CabinetFloor();
 }
 
 } }

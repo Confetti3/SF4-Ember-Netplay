@@ -6804,6 +6804,15 @@ msgstr "Plaats in de rij: {0}"
 msgid "room.cabinet_free"
 msgstr "WERP MUNT IN"
 
+msgid "room.arcade_line"
+msgstr "In de rij"
+
+msgid "room.arcade_line_detail"
+msgstr "Wie op een tafel wacht, de eerste vooraan. Na elke set speelt de winnaar tegen wie vooraan in de rij staat."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "Ga hier zitten: {0} vroeg om een nieuwe tegenstander, dus je speelt aan deze tafel tegen hem."
+
 msgid "room.type.king"
 msgstr "Koning van de heuvel"
 

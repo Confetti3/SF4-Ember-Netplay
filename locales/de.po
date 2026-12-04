@@ -6804,6 +6804,15 @@ msgstr "Platz in der Schlange: {0}"
 msgid "room.cabinet_free"
 msgstr "MÜNZE EINWERFEN"
 
+msgid "room.arcade_line"
+msgstr "In der Schlange"
+
+msgid "room.arcade_line_detail"
+msgstr "Alle, die auf einen Tisch warten, der Erste vorn. Nach jedem Satz spielt der Sieger gegen den Ersten in der Schlange."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "Hier hinsetzen: {0} wollte einen neuen Gegner, also spielst du an diesem Tisch gegen ihn."
+
 msgid "room.type.king"
 msgstr "King of the Hill"
 

@@ -1,7 +1,8 @@
 // The cabinets floor of an Arcade or King of the hill room (ArcadeFloor.hxx) for a game whose pick is one fighter
 // (Arcade.dc.html): sixteen cabinets in two rows, each pair in its own colour and linked by a line wherever its two
 // cabinets stand; King of the hill the same under its top slot. Every cabinet is its row, and under them a row per
-// pair says who plays whom. A Classic room keeps its table cards (RoomPanelTables.cxx).
+// pair says who plays whom. A team game's floor is its units (RoomPanelArcadeUnits.cxx); a Classic room keeps its
+// table cards (RoomPanelTables.cxx).
 #include "ArcadeFloor.hxx"
 #include "ArcadeParts.hxx"
 #include "RoomPanelBoard.hxx"

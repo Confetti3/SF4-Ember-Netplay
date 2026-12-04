@@ -6804,6 +6804,15 @@ msgstr "待ち順: {0}"
 msgid "room.cabinet_free"
 msgstr "コイン投入"
 
+msgid "room.arcade_line"
+msgstr "待ち順"
+
+msgid "room.arcade_line_detail"
+msgstr "対戦席を待っている人、前から順に。セットが終わるたびに、その勝者がいちばん前の人と対戦します。"
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "ここに座る：{0} が新しい相手を求めたので、この対戦席で対戦します。"
+
 msgid "room.type.king"
 msgstr "キング・オブ・ザ・ヒル"
 

@@ -6804,6 +6804,15 @@ msgstr "Pořadí ve frontě: {0}"
 msgid "room.cabinet_free"
 msgstr "VHOĎ MINCI"
 
+msgid "room.arcade_line"
+msgstr "Ve frontě"
+
+msgid "room.arcade_line_detail"
+msgstr "Všichni, kdo čekají na stůl, od prvního. Po každém setu hraje vítěz s tím, kdo je ve frontě první."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "Sedněte si sem: {0} chce nového soupeře, takže hrajete s ním u tohoto stolu."
+
 msgid "room.type.king"
 msgstr "Král kopce"
 

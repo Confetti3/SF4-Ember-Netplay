@@ -6415,6 +6415,15 @@ msgstr "Place in line: {0}"
 msgid "room.cabinet_free"
 msgstr "INSERT COIN"
 
+msgid "room.arcade_line"
+msgstr "In line"
+
+msgid "room.arcade_line_detail"
+msgstr "Everyone waiting for a table, front first. As each set ends, its winner plays whoever is first in line."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "Sit here: {0} asked for a new opponent, so you play them at this table."
+
 msgid "room.type.king"
 msgstr "King of the hill"
 

@@ -6799,6 +6799,15 @@ msgstr "Posição na fila: {0}"
 msgid "room.cabinet_free"
 msgstr "INSIRA FICHA"
 
+msgid "room.arcade_line"
+msgstr "Na fila"
+
+msgid "room.arcade_line_detail"
+msgstr "Quem espera uma mesa, o primeiro na frente. Ao fim de cada set, o vencedor joga contra o primeiro da fila."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "Sente aqui: {0} pediu um novo adversário, então você joga contra essa pessoa nesta mesa."
+
 msgid "room.type.king"
 msgstr "Rei da colina"
 

@@ -124,7 +124,7 @@ void ApplicationShell::RoomShortcut(const MenuAction& a,const ShellView& v) {
   }
  }else if(a.delta==MenuInput::Options){
   // The focused table on the board, otherwise the member's own.
-  const bool onTable=nav.Screen()=="room"&&(HasPrefix(nav.Focus(),"table-")||HasPrefix(nav.Focus(),"cabinet-"));
+  const bool onTable=nav.Screen()=="room"&&(HasPrefix(nav.Focus(),"table-")||HasPrefix(nav.Focus(),"cabinet-")||HasPrefix(nav.Focus(),"match-"));
   OpenTableOptions(v,onTable?selectedTable_:OptionsTable(v,selectedTable_));
   return;
  }

@@ -6804,6 +6804,15 @@ msgstr "Posto in coda: {0}"
 msgid "room.cabinet_free"
 msgstr "INSERISCI GETTONE"
 
+msgid "room.arcade_line"
+msgstr "In coda"
+
+msgid "room.arcade_line_detail"
+msgstr "Chi aspetta un tavolo, il primo in testa. A ogni set concluso, il vincitore gioca contro il primo in coda."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "Siediti qui: {0} ha chiesto un nuovo avversario, quindi giochi contro di lui a questo tavolo."
+
 msgid "room.type.king"
 msgstr "Re della collina"
 
