@@ -26,7 +26,8 @@ The row says which it is:
 | `62 ms` | Measured on a direct path (a private room). It predicts the match. | Input delay bands |
 | `Relay ~80 ms` (`~80 ms` where the row is narrow) | Measured through a relay. A direct match is usually faster. | Neutral |
 | `...` | No value yet. | Neutral |
-| `Direct 9 ms` / `Relay 84 ms` | The connection check's median on the match's own path. | Input delay bands |
+| `Direct 9 ms` | The connection check's median on the match's own direct path. | Input delay bands |
+| `Relay 84 ms` | The connection check's median through a relay. The game may still connect directly. | Neutral |
 
 The bands are the input delay bands (under 80 ms, under 150 ms, above), so only
 figures that predict the match use them. The tip on the chip explains the
@@ -36,8 +37,13 @@ figure; a checked figure also gives its jitter.
 
 "Check connection" and Auto input delay run a five second probe on the game
 path between two players. While that result counts, the row of that opponent
-shows its median and route instead of the relay figure, and its tip reads
-"Checked on the match's path: {route}, {median} ms, {jitter} ms jitter."
+shows its median and route instead of its own figure. A direct check's tip
+reads "Checked on the match's path: direct, {median} ms, {jitter} ms jitter."
+A relayed check reads "Relay 84 ms" at every width, in the neutral colour, and
+never replaces a figure measured directly: Auto's check runs a second after the
+table seats both fighters, often before the direct path opens, so its relay
+figure is not the game's. Its tip reads "Checked through a relay: {median} ms,
+{jitter} ms jitter. If the game connects directly, it will be faster."
 
 The result counts for the player seated across from the local player, while the
 check is finished with a recommendation and was made at the table's current

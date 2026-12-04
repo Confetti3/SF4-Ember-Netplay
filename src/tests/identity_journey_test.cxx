@@ -2,6 +2,7 @@
 // match links, a tournament room and room links from the browser. Connect
 // Discord and the onboarding journeys are in discord_connect_journey_test.cxx.
 #include "identity_journey_support.hxx"
+#include "../ui/RoomControls.hxx"
 namespace {
 // The Ember ID screens: what each request carries, that one is in flight at a
 // time, that passphrases open empty and masked, and that answers and refusals
@@ -99,6 +100,7 @@ void IdentityJourneys() {
   Check(h.row("tm-play:emt_1")->enabled,"A match with no expiry cannot be played");
   // Running, awaiting reports, in review, or a state Ember does not know: the bridge's
   // state stands, with no Play, and past the match's time too, which the bridge holds it beyond.
+  // One in review says its organizer is checking a result.
   std::vector<netplay::tournament::Assignment> busy;
   for(const char* state:{"running","awaiting_reports","needs_review","created"})
    for(const std::uint64_t expires:{std::uint64_t(0),std::uint64_t(4000)}){
@@ -108,8 +110,9 @@ void IdentityJourneys() {
   for(const auto& m:busy){
    const auto* row=h.row(("tm-play:"+m.matchId).c_str());
    Check(row&&row->info&&!row->enabled,"A match running or in review can be played");
-   Check(row->value==loc::Tf("tournament.score",1u,2u,3)&&row->detail.find(loc::T("tournament.state.waiting_permit"))!=std::string::npos,
-    "A match running or in review does not show its score and that it waits for the service");
+   const char* waits=m.state=="needs_review"?"tournament.review_detail":"tournament.state.waiting_permit";
+   Check(row->value==loc::Tf("tournament.score",1u,2u,3)&&row->detail.find(loc::T(waits))!=std::string::npos,
+    "A match running or in review does not show its score and what it waits for");
    Check(row->detail.find(loc::T("tournament.expired_detail"))==std::string::npos,"A match the bridge holds past its time is labelled Expired");
   }
   t.list.items={playable,organizer};h.view.unixNow=0;h.Frame();
@@ -253,8 +256,9 @@ void RestartWatch(){
  Check(h.status==loc::T("tournament.connection_lost_notice"),"A match ended for a lost connection was announced as complete");
  Check(reads()==before+1,"The matches were not read when the match ended for a lost connection");
  h.Screen("tournament-matches");for(int i=0;i<6;++i)h.answer();
- Check(h.row("tm-current")&&h.row("tm-current")->value==loc::T("tournament.connection_lost_notice"),
-  "The matches screen does not say the connection was lost");
+ Check(h.row("tm-current")&&h.row("tm-current")->value==loc::T("tournament.state.connection_lost")&&
+  h.row("tm-current")->detail==loc::T("tournament.connection_lost_notice"),
+  "The matches screen does not say the connection was lost, and what comes next");
  const auto onScreen=reads();h.Frame(0,6,1.f);
  Check(reads()>onScreen,"The matches screen was not read again within seconds");
  netplay::tournament::Assignment next;next.matchId="emt_2";next.state="ready";next.profile="ember-room-v1";next.gamesToWin=2;
@@ -282,10 +286,16 @@ void TournamentRoom(){
  Check(h.has("ready")&&!h.has("unqueue")&&!h.has("rounds")&&h.has("rules"),"A tournament table offers seat or rules changes");
  h.view.tournament.phase=netplay::tournament::Phase::InRoom;h.view.tournament.waitingForPermit=true;h.Frame(0,2);
  Check(h.status==loc::T("tournament.state.waiting_permit"),"A tournament table does not say it waits for the service");
+ // Waiting for the other fighter says who to tell if they never come.
+ h.view.tournament.waitingForPermit=false;h.view.tournament.waitingForOpponent=true;h.Frame(0,2);
+ Check(h.status==loc::T("tournament.waiting_opponent_status"),"A tournament table does not say what to do while the opponent is away");
+ // Leave room says it stops the match while one is played, and only then.
+ Check(room_controls::LeaveRoomDetail(h.view).find(loc::T("room.leave.tournament"))!=std::string::npos,"Leave room does not say it stops the match");
  // On the board: the room says it is a tournament match, offers no
  // invitation, and B on the fighter's own seat does not try to leave it.
  h.view.tournament=netplay::tournament::Status{};h.Screen("room");h.Frame(0,2);
  Check(h.status==loc::Tf("room.tournament_status",2)&&!h.has("invite"),"A tournament room reads like a casual one");
+ Check(room_controls::LeaveRoomDetail(h.view).find(loc::T("room.leave.tournament"))==std::string::npos,"Leave room says it stops a match nobody plays");
  const auto sent=h.actions.size();h.FocusOn("table-0");h.Press(MenuInput::Back);
  for(std::size_t i=sent;i<h.actions.size();++i)
   Check(!RoomActionIs(h.actions[i],room::ActionKind::Unqueue),"B on a tournament seat tried to leave it");

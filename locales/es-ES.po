@@ -3768,6 +3768,9 @@ msgstr " Termina tu vista de espectador."
 msgid "room.leave.host"
 msgstr " Otro miembro será el anfitrión."
 
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
+
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nCola: {3} / Espectadores: {4}\nTú: {5}"
 
@@ -5526,6 +5529,9 @@ msgstr "En la sala de la partida"
 msgid "tournament.state.waiting_opponent"
 msgstr "Esperando a tu oponente"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Esperando al servicio de torneos"
 
@@ -5534,6 +5540,9 @@ msgstr "Partida terminada"
 
 msgid "tournament.state.failed"
 msgstr "Detenida"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Dejar de jugar"
@@ -5567,6 +5576,9 @@ msgstr "Abre la sala de esta partida o se une a ella. El resultado de cada comba
 
 msgid "tournament.organizer_detail"
 msgstr "El organizador introduce los resultados de esta partida. No se juega con Ember."
+
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
 
 msgid "tournament.finished_detail"
 msgstr "Esta partida ha terminado."
@@ -5627,6 +5639,9 @@ msgstr "La web del torneo ha abierto tu partida. Ember entra en su sala en cuant
 
 msgid "tournament.assigned_notice"
 msgstr "Tienes una partida del torneo lista. Abre Ember ID y luego Partidas del torneo."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Ha llegado un enlace de partida del torneo. Sal de tu sala y juégala desde Partidas del torneo."

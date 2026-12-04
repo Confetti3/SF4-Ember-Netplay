@@ -1,7 +1,8 @@
 // What a room card shows for a member's ping (MEMBER_LATENCY.md, "What the
 // member list shows"): a figure measured through a relay says so and takes no
 // band colour, a direct one is plain and banded, the connection check's figure
-// on the match's path wins while it counts, and nothing is shown for ourselves,
+// on the match's path wins while it counts (a relayed one never over a direct
+// figure, and always as a neutral "Relay"), and nothing is shown for ourselves,
 // for another incarnation of the member, or without a route or a room.
 #include "../ui/LatencyMark.hxx"
 #include "../common/Localization.hxx"
@@ -68,12 +69,21 @@ int main() {
 	mark = entry(State::Value, 84, Reason::None, true);
 	CHECK(mark.text == "9 ms" && mark.routed == "Direct 9 ms" && mark.color == ui::LatencyBandColor(9));
 	CHECK(mark.tip == "Checked on the match's path: direct, 9 ms, 1 ms jitter.");
-	checked = ui::CheckedPing{true, 84, 6};
+	// A relayed check says so at every width, in the neutral colour: the game may still connect directly.
+	checked = ui::CheckedPing{true, 184, 6};
 	mark = entry(State::Measuring);
-	CHECK(mark.routed == "Relay 84 ms" && mark.color == ui::LatencyBandColor(84) && mark.color != neutral);
-	CHECK(mark.tip == "Checked on the match's path: relayed, 84 ms, 6 ms jitter.");
-	// It stands even while the member's own entry is unavailable.
-	CHECK(entry(State::Unavailable, 0, Reason::InMatch).routed == "Relay 84 ms");
+	CHECK(mark.text == "Relay 184 ms" && mark.routed.empty() && mark.color == neutral);
+	CHECK(mark.tip == "Checked through a relay: 184 ms, 6 ms jitter. If the game connects directly, it will be faster.");
+	CHECK(ui::DecidePing(nullptr, checked).kind == Kind::CheckedRelay && !ui::DecidePing(nullptr, checked).banded);
+	// It stands while the member's own entry is unavailable, or itself relayed.
+	CHECK(entry(State::Unavailable, 0, Reason::InMatch).text == "Relay 184 ms");
+	CHECK(entry(State::Value, 84, Reason::None, true).text == "Relay 184 ms");
+	// It never replaces a direct figure (the field case: an early check before the direct path opened).
+	mark = entry(State::Value, 62);
+	CHECK(mark.text == "62 ms" && mark.color == ui::LatencyBandColor(62) && mark.tip == "Estimated ping: about 62 ms.");
+	// A direct check still replaces a direct figure.
+	checked = ui::CheckedPing{false, 9, 1};
+	CHECK(entry(State::Value, 62).routed == "Direct 9 ms");
 
 	// The check lapsed: the row is the member's own figure again.
 	checked.reset();
