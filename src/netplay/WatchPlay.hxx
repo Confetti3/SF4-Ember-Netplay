@@ -26,6 +26,20 @@ constexpr std::uint64_t WatchIntervalMs = 10000;
 // How soon a failed ask is tried again.
 constexpr std::uint64_t WatchRetryMs = 5000;
 
+// The bridge drops a watcher it has not heard from in this long (its rewatch
+// LIVE_SECS), and the helper gives up on one bridge request after this long.
+constexpr std::uint64_t BridgeWatcherLiveMs = 60000;
+constexpr std::uint64_t HelperRequestMs = 15000;
+// How long the runtime waits for an ask's answer (the ask's BridgeFlights
+// give-up) before the ask counts as failed and goes again WatchRetryMs later.
+// An answer lost on its way to the game would otherwise end the asking. The
+// bridge last heard the ask before the lost one, at most WatchIntervalMs
+// earlier; the new ask must reach it inside its live window. An answer slower
+// than this (a helper renewing its session) is dropped, and the ask sent
+// again does the same work.
+constexpr std::uint64_t WatchAskGiveUpMs = 25000;
+static_assert(WatchIntervalMs + WatchAskGiveUpMs + WatchRetryMs + HelperRequestMs < BridgeWatcherLiveMs,
+	"a lost answer must not cost the watcher its place on the bridge");
 // The answer to an ask: the match's room to join, or a wait with the
 // bridge's reason (no_room, not_bound or full).
 struct WatchReply {
