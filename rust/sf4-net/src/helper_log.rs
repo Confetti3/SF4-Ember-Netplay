@@ -36,12 +36,14 @@ pub fn active() -> bool {
 }
 
 /// One line, stamped with the local time, as the game's log, and this
-/// process's id.
+/// process's id. A message can carry text a peer chose (a connection's close
+/// reason), so it stays on its one line (`one_line`).
 pub fn write(message: fmt::Arguments) {
+    let message = one_line(&message.to_string());
     #[cfg(test)]
     CAPTURED.with_borrow_mut(|lines| {
         if let Some(lines) = lines {
-            lines.push(message.to_string());
+            lines.push(message.clone());
         }
     });
     let Some(log) = LOG.get() else {
@@ -51,6 +53,21 @@ pub fn write(message: fmt::Arguments) {
     if let Ok(mut log) = log.lock() {
         log.write(&line);
     }
+}
+
+/// `text` with every control character, and the Unicode line and paragraph
+/// separators, escaped (`\n`, `\u{1b}`): nothing in it can start a line of
+/// its own or rewrite one on a terminal.
+fn one_line(text: &str) -> String {
+    let mut line = String::with_capacity(text.len());
+    for character in text.chars() {
+        if character.is_control() || matches!(character, '\u{2028}' | '\u{2029}') {
+            line.extend(character.escape_default());
+        } else {
+            line.push(character);
+        }
+    }
+    line
 }
 
 #[cfg(test)]
@@ -319,6 +336,17 @@ mod tests {
             fs::metadata(directory.join(FILE)).unwrap().len()
         );
         fs::remove_dir_all(&directory).unwrap();
+    }
+
+    #[test]
+    fn a_line_keeps_text_a_peer_chose_on_that_line() {
+        let log = Capture::start();
+        let reason = "closed by peer: x\r\n[0] next\u{1b}[2J\u{2028}é";
+        crate::helper_log!("close={reason}");
+        assert_eq!(
+            log.lines(),
+            [r"close=closed by peer: x\r\n[0] next\u{1b}[2J\u{2028}é"]
+        );
     }
 
     #[test]
