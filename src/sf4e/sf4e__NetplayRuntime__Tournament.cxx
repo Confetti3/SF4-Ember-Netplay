@@ -140,8 +140,9 @@ void Execute(const Output& output, std::uint64_t nowMs) {
 		SendRequest(output, nowMs);
 		break;
 	case Output::Kind::Host: {
-		// A Classic room, with the player's own preferences saved as it opens.
-		commands::HostRoom host; host.preferences = runtime->preferences;
+		// The match's room (room::TournamentCharter), with the player's own
+		// preferences saved as it opens.
+		commands::HostRoom host; host.preferences = runtime->preferences; host.charter = room::TournamentCharter();
 		RoomCommand(std::move(host), "opening the match's room");
 		break;
 	}
