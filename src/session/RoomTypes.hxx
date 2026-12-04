@@ -250,9 +250,14 @@ enum class RejectReason : std::uint8_t {
 	// rooms (IsSpeech). The bridge says which accounts; the room host's
 	// server refuses them (SessionServer::SetSilencedAccounts).
 	Silenced,
+	// A Ready that would field one fighter twice on a side of a table of pairs
+	// (GameCatalog::validPair against the partner's Ready pick).
+	PairNotAllowed,
+	// A table of pairs has no spectators in this version (docs/design/PAIR_TABLES.md).
+	NotWatchable,
 };
 // The last reason, the wire's upper bound: a reason appended after it moves this too.
-constexpr RejectReason LastRejectReason = RejectReason::Silenced;
+constexpr RejectReason LastRejectReason = RejectReason::NotWatchable;
 
 // What a member brings to the room when it joins.
 struct MemberProfile {
@@ -474,6 +479,20 @@ struct SetRecord {
 	MemberId Loser() const { return winnerSeat == 0 ? p2 : p1; }
 };
 
+// A table of pairs' seats 2 and 3 (Rules::teams Pairs): each side's partner,
+// beside the side's lead in p1 (side 0) and p2 (side 1). Index s is side s,
+// table seat 2 + s. Each holds what a lead's seat holds; read through
+// TableSeats.hxx, which numbers all four. Empty at every singles table.
+struct PartnerSeats {
+	std::array<MemberId, 2> member = {};
+	std::array<bool, 2> ready = {};
+	std::array<std::uint8_t, 2> inputDelay = {{2, 2}};
+	std::array<bool, 2> lowerLag = {};
+	bool operator==(const PartnerSeats& o) const {
+		return member == o.member && ready == o.ready && inputDelay == o.inputDelay && lowerLag == o.lowerLag;
+	}
+};
+
 struct Table {
 	std::uint8_t id = 0;
 	Rules rules;
@@ -482,8 +501,10 @@ struct Table {
 	TablePhase phase = TablePhase::Idle;
 	std::uint64_t revision = 0;
 	std::uint64_t matchGeneration = 0;
+	// The two sides' leads (P1 and P2); at a table of pairs also `partners`.
 	MemberId p1 = 0;
 	MemberId p2 = 0;
+	PartnerSeats partners;
 	std::vector<MemberId> queue;
 	std::vector<MemberId> spectators;
 	std::vector<MemberId> watchingNext;

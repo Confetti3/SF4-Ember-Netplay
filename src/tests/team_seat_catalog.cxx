@@ -4,7 +4,8 @@
 // product_rules_product.cxx's Product() links ahead of SF4 Ember's. Only what the screens read is the team's: a pick is
 // valid whenever both fighters exist and differ, and nothing about it is normalised. Its seats carry SFxT's payload
 // (docs/design/SEAT_PAYLOAD.md): ten palette ids for each of the two fighters, each 0 to 63 (PaletteIds), for
-// SeatPayloadTest.
+// SeatPayloadTest. It plays tables of pairs, two players a side, a side never on one fighter twice
+// (docs/design/PAIR_TABLES.md), for RoomPairTablesTest.
 
 #include "../common/GameCatalog.hxx"
 #include "../common/FighterCatalog.hxx"
@@ -26,6 +27,9 @@ bool PaletteIds(const Pick&, const sf4e::selection::SeatPayload& payload) {
 	for (const std::uint8_t id : payload) if (id > 63) return false;
 	return true;
 }
+
+// A side of a table of pairs fields two different fighters (each player's point).
+bool DifferentPoints(const Pick& lead, const Pick& partner) { return lead.fighter != partner.fighter; }
 
 // The point, then the partner; a partner that is not another fighter of the roster is none (-1).
 ember::Lineup Team(const Pick& pick) {
@@ -60,6 +64,7 @@ constexpr ember::GameCatalog Teams = {
 	// Ten palette ids for each of the two fighters.
 	20,
 	&PaletteIds,
+	&DifferentPoints,
 };
 static_assert(ember::Usable(Teams), "The team catalog must fit the shared code's limits");
 }

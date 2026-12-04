@@ -498,7 +498,7 @@ void DispatchFriends(const commands::FriendAnswerVisit& command) {
 void NoteOpponent(const room::Snapshot& snapshot, int table, int seat) {
 	if (!runtime->room || !runtime->room->ServerOwned() || table < 0 || table >= static_cast<int>(room::TableCount) || (seat != 0 && seat != 1)) return;
 	const auto& at = snapshot.tables[static_cast<std::size_t>(table)];
-	const auto* opponent = room::FindMember(snapshot, seat == 0 ? at.p2 : at.p1);
+	const auto* opponent = room::FindMember(snapshot, room::Seat(at, seat ^ 1).member);
 	if (!opponent || !opponent->card.Present()) return;
 	netplay::profiles::Recent entry;
 	entry.card = opponent->card.ToString();

@@ -60,7 +60,7 @@ void RoomAuthority::RememberTerminalAck(const TerminalReceipt& receipt, const Te
 }
 
 bool RoomAuthority::StoreTerminalReceipt(std::uint8_t table, const Table& value, MatchResult result) {
-	if (!value.p1 || !value.p2 || !value.matchGeneration) return true;
+	if (!SeatsFilled(value) || !value.matchGeneration) return true;
 	for (const auto& prior : terminalReceipts_)
 		if (prior.table == table && prior.generation == value.matchGeneration) return prior.result == result;
 	for (auto it = terminalReceipts_.begin(); it != terminalReceipts_.end();) {
@@ -93,11 +93,13 @@ bool RoomAuthority::StoreTerminalReceipt(std::uint8_t table, const Table& value,
 	if (!activeMatchRecipients_[table].empty() && activeMatchRecipients_[table].front().member) {
 		for (const auto& recipient : activeMatchRecipients_[table]) addRecipient(recipient.member);
 	} else {
-		addRecipient(value.p1); addRecipient(value.p2);
+		for (const auto fighter : SeatedMembers(value)) addRecipient(fighter);
 		for (const auto spectator : value.spectators) addRecipient(spectator);
 	}
-	if (receipt.recipients.size() < 2) return false;
-	receipt.fighters = {receipt.recipients[0].member, receipt.recipients[1].member};
+	// The fighters come first in either list, in seat order.
+	const auto fighters = static_cast<std::size_t>(SeatCount(value));
+	if (receipt.recipients.size() < fighters) return false;
+	for (std::size_t slot = 0; slot < fighters; ++slot) receipt.fighters.push_back(receipt.recipients[slot].member);
 	receipt.acknowledged = std::all_of(receipt.recipients.begin(), receipt.recipients.end(),
 		[](const TerminalRecipient& recipient) { return recipient.acknowledged; });
 	terminalReceipts_.push_back(std::move(receipt));
@@ -156,8 +158,7 @@ bool RoomAuthority::FightersOutstanding(const TerminalReceipt& receipt) {
 	// it out of that generation instead.
 	return !receipt.acknowledged &&
 		std::any_of(receipt.recipients.begin(), receipt.recipients.end(), [&](const TerminalRecipient& recipient) {
-			return !recipient.acknowledged &&
-				(recipient.member == receipt.fighters[0] || recipient.member == receipt.fighters[1]);
+			return !recipient.acknowledged && receipt.Fought(recipient.member);
 		});
 }
 
@@ -176,7 +177,9 @@ std::vector<MemberId> RoomAuthority::MatchRoster(std::uint8_t table) const {
 std::vector<MemberId> RoomAuthority::LiveMatchRoster(std::uint8_t table) const {
 	const auto roster = MatchRoster(table);
 	const Table* current = FindTable(table);
-	if (!current || roster.size() < 2 || roster[0] != current->p1 || roster[1] != current->p2) return {};
+	if (!current) return {};
+	const auto fighters = SeatedMembers(*current);
+	if (roster.size() < fighters.size() || !std::equal(fighters.begin(), fighters.end(), roster.begin())) return {};
 	return roster;
 }
 

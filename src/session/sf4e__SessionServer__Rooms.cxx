@@ -120,7 +120,9 @@ bool SessionServer::IsRoomTableParticipant(session::Connection connection, std::
 bool SessionServer::IsRoomTableFighter(session::Connection connection, std::uint8_t tableId) const {
 	if (!IsRoomTableParticipant(connection, tableId)) return false;
 	const auto* authority = RoomMatchAuthority(tableId);
-	return connection && (authority->Fighter(0) == connection || authority->Fighter(1) == connection);
+	if (!connection) return false;
+	for (std::size_t slot = 0; slot < authority->Fighters(); ++slot) if (authority->Fighter(slot) == connection) return true;
+	return false;
 }
 
 void SessionServer::SendRoomTable(std::uint8_t tableId, const json& message) {
@@ -137,8 +139,13 @@ void SessionServer::ArriveAtRoomBarrier(session::Connection connection, bool loa
 		if (!authority || authority->GetPhase() != session::MatchAuthority::Phase::Started ||
 			!IsRoomTableParticipant(connection, tableId)) continue;
 		auto& arrived = loadBarrier ? _roomBattleLoaded[tableId] : _roomPunchReady[tableId];
-		const auto first = authority->Fighter(0), second = authority->Fighter(1);
-		const auto fightersHere = [&] { return first && second && arrived.count(first) && arrived.count(second); };
+		const auto fightersHere = [&] {
+			for (std::size_t slot = 0; slot < authority->Fighters(); ++slot) {
+				const auto fighter = authority->Fighter(slot);
+				if (!fighter || !arrived.count(fighter)) return false;
+			}
+			return true;
+		};
 		const bool open = fightersHere();
 		arrived.insert(connection);
 		if (open) Respond(connection, release);
@@ -154,8 +161,7 @@ bool SessionServer::BeginAuthorizedTable(std::uint8_t tableId, std::uint64_t gen
 	if (!authority) return false;
 	const auto& snapshot = _roomAuthority->SnapshotView();
 	const auto& table = snapshot.tables[tableId];
-	if (table.phase != room::TablePhase::Playing || table.matchGeneration != generation ||
-		table.p1 == 0 || table.p2 == 0) return false;
+	if (table.phase != room::TablePhase::Playing || table.matchGeneration != generation || !room::SeatsFilled(table)) return false;
 	const auto findMember = [&](room::MemberId id) -> const room::Member* {
 		for (const auto& member : snapshot.members) if (member.id == id) return &member;
 		return nullptr;
@@ -176,10 +182,11 @@ bool SessionServer::BeginAuthorizedTable(std::uint8_t tableId, std::uint64_t gen
 		participants.push_back({connection, cid->second});
 		return true;
 	};
-	// The roster RoomAuthority froze for this generation: the fighters, then
-	// every spectator not still retiring an earlier generation.
+	// The roster RoomAuthority froze for this generation: the fighters in seat
+	// order, then every spectator not still retiring an earlier generation.
+	const auto fighters = static_cast<std::size_t>(room::SeatCount(table));
 	const auto roster = _roomAuthority->LiveMatchRoster(tableId);
-	if (roster.size() < 2) return false;
+	if (roster.size() < fighters) return false;
 	for (const auto member : roster) if (!add(member)) return false;
 	// Send the immutable native projection before any prepare grant. Clients
 	// freeze their legacy game buffers when that grant arrives.
@@ -187,7 +194,7 @@ bool SessionServer::BeginAuthorizedTable(std::uint8_t tableId, std::uint64_t gen
 	// The native barriers belong to this generation alone.
 	_roomBattleLoaded[tableId].clear();
 	_roomPunchReady[tableId].clear();
-	return authority->BeginAtGeneration(participants, generation, MatchSender());
+	return authority->BeginAtGeneration(participants, generation, MatchSender(), fighters);
 }
 
 std::vector<room::Event> SessionServer::StartReadyTables(const std::vector<room::Event>& events) {
@@ -247,7 +254,7 @@ void SessionServer::AdvanceCustomRoom(std::uint64_t nowMs) {
 		BeginRecoveryCandidate();
 		if (!_recoveryCandidateReady) return;
 	}
-	const auto seated = SeatedPairsOf(_roomAuthority->SnapshotView());
+	const auto seated = SeatedFightersOf(_roomAuthority->SnapshotView());
 	auto events = _roomAuthority->AdvanceTime(nowMs);
 	ForgetReseatedMatchData(seated);
 	// An expired spectator hold reports its table ready here.
@@ -287,14 +294,14 @@ std::uint64_t SessionServer::NextRoomDueMs(std::uint64_t nowMs) const {
 	return _roomAuthority ? _roomAuthority->NextDueMs(nowMs) : (std::numeric_limits<std::uint64_t>::max)();
 }
 
-SessionServer::SeatedPairs SessionServer::SeatedPairsOf(const room::Snapshot& snapshot) {
-	SeatedPairs pairs;
-	for (std::size_t i = 0; i < room::TableCount; ++i) pairs[i] = {snapshot.tables[i].p1, snapshot.tables[i].p2};
-	return pairs;
+SessionServer::SeatedFighters SessionServer::SeatedFightersOf(const room::Snapshot& snapshot) {
+	SeatedFighters seated;
+	for (std::size_t i = 0; i < room::TableCount; ++i) seated[i] = room::SeatedMembers(snapshot.tables[i]);
+	return seated;
 }
 
-void SessionServer::ForgetReseatedMatchData(const SeatedPairs& before) {
-	const auto now = SeatedPairsOf(_roomAuthority->SnapshotView());
+void SessionServer::ForgetReseatedMatchData(const SeatedFighters& before) {
+	const auto now = SeatedFightersOf(_roomAuthority->SnapshotView());
 	for (std::uint8_t table = 0; table < room::TableCount; ++table)
 		if (now[table] != before[table]) _roomMatchData[table].Clear();
 }
@@ -335,7 +342,7 @@ void SessionServer::ProjectRoomTable(session::Connection connection, std::uint8_
 		}
 		return {roomMember.connection.host, roomMember.connection.user};
 	};
-	for (const auto id : {table.p1, table.p2}) {
+	for (const auto id : room::SeatedMembers(table)) {
 		if (!id) {
 			update.lobbyData.members.push_back(SessionProtocol::MemberData{});
 			continue;
@@ -353,7 +360,7 @@ void SessionServer::ProjectRoomTable(session::Connection connection, std::uint8_
 	// retiring the previous generation, which AcceptGrant would reject.
 	const auto live = _roomAuthority->LiveMatchRoster(tableId);
 	const std::vector<room::MemberId> spectators = live.empty()
-		? table.spectators : std::vector<room::MemberId>(live.begin() + 2, live.end());
+		? table.spectators : std::vector<room::MemberId>(live.begin() + room::SeatCount(table), live.end());
 	for (const auto id : spectators) {
 		const auto* roomMember = dataFor(id);
 		if (!roomMember) continue;
@@ -370,6 +377,11 @@ void SessionServer::ProjectRoomTable(session::Connection connection, std::uint8_
 	// chose at Ready. Neither needs a protocol change.
 	update.matchData.inputDelay[0] = room::SeatMatchDelay(snapshot, table, 0);
 	update.matchData.inputDelay[1] = room::SeatMatchDelay(snapshot, table, 1);
+	// A table of pairs' match carries its partners (their picks as they sent them), a singles table's none.
+	if (room::SeatCount(table) == 4) {
+		if (!update.matchData.partners) update.matchData.partners.emplace();
+		for (int side = 0; side < 2; ++side) (*update.matchData.partners)[side].inputDelay = room::SeatMatchDelay(snapshot, table, 2 + side);
+	} else update.matchData.partners.reset();
 	update.matchData.lowerInputLag = room::MatchLowerLag(table);
 	update.authorityTerm = _recovery.Authority().term;
 	update.authorityRevision = _recovery.Authority().revision;
@@ -392,12 +404,11 @@ std::uint8_t SessionServer::RoomTableFor(session::Connection connection) const {
 	return selected == roomSelectedTables.end() || selected->second >= room::TableCount ? 0 : selected->second;
 }
 
-int SessionServer::RoomSideFor(session::Connection connection, std::uint8_t tableId) const {
+int SessionServer::RoomSeatFor(session::Connection connection, std::uint8_t tableId) const {
 	if (!_roomAuthority || tableId >= room::TableCount) return -1;
 	const auto roomMember = roomMembers.find(connection);
 	if (roomMember == roomMembers.end()) return -1;
-	const auto& table = _roomAuthority->SnapshotView().tables[tableId];
-	return table.p1 == roomMember->second ? 0 : table.p2 == roomMember->second ? 1 : -1;
+	return room::SeatOfMember(_roomAuthority->SnapshotView().tables[tableId], roomMember->second);
 }
 
 SessionServer::ChatVersion SessionServer::CurrentChatVersion() const {

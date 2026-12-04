@@ -143,9 +143,8 @@ static const ShownRoom& ShownRoomOf(const SessionClient& client) {
 		for (const auto& member : built->members) {
 			netplay::MemberView view(member.name);
 			view.role = member.seat >= 0 ? netplay::MemberRole::Player : netplay::MemberRole::Spectator;
-			view.ready = member.seat >= 0 && member.seat < 2 && member.table >= 0 &&
-				member.table < static_cast<std::int8_t>(room::TableCount) &&
-				built->tables[member.table].ready[member.seat];
+			const auto* table = room::SeatTable(*built, member);
+			view.ready = table && room::Seat(*table, member.seat).ready;
 			members->push_back(std::move(view));
 		}
 		shownRoom.members = std::move(members);
@@ -190,18 +189,17 @@ static void FillRoomView(RuntimeSnapshot& snapshot) {
 			if (!client.RoomError().empty()) snapshot.helperError = RoomErrorText(client.RoomError());
 		}
 		if (current.roomEpoch) {
-			const bool seated = localMember && localMember->table >= 0 && localMember->table < room::TableCount &&
-				localMember->seat >= 0 && localMember->seat < 2;
-			const auto* table = seated ? &current.tables[localMember->table] : nullptr;
+			const auto* table = localMember ? room::SeatTable(current, *localMember) : nullptr;
             if (table) {
                 snapshot.lobbySettings.editionSelect = table->rules.editionSelect;
                 snapshot.lobbySettings.roundCount = table->rules.roundCount;
                 snapshot.lobbySettings.roundTime = table->rules.roundTime;
                 snapshot.autoDelayMeasured=runtime->preferences.autoInputDelay && AutoDelayMeasured();
-                const int otherSeat=localMember->seat ? 0 : 1;
-                snapshot.opponentDelay=table->ready[otherSeat] ? table->inputDelay[otherSeat] : -1;
+                // The seat across (P1's is P2's; a partner's the other side's partner).
+                const auto across=room::Seat(*table, localMember->seat ^ 1);
+                snapshot.opponentDelay=across.ready ? across.inputDelay : -1;
                 if (runtime->room && RuntimeSession::server) {
-                    const auto opponent=localMember->seat ? table->p1 : table->p2;
+                    const auto opponent=across.member;
                     const auto peer=RuntimeSession::server->PeerIdentity(opponent);
                     const auto& probe=runtime->room->Probe();
                     if (!peer.empty() && probe.peer==peer &&
@@ -343,7 +341,7 @@ input::MenuContext MenuContextNow(bool atMainMenu) {
             const auto place = room::PlaceOf(room, room.localMember);
             // The Readies that started the game just played stand until its match ends.
             const auto phase = place.kind == room::Place::Kind::Seat ? room.tables[place.table].phase : room::TablePhase::Idle;
-            readied = place.kind == room::Place::Kind::Seat && room.tables[place.table].ready[place.seat] &&
+            readied = place.kind == room::Place::Kind::Seat && room::Seat(room.tables[place.table], place.seat).ready &&
                 phase != room::TablePhase::Playing && phase != room::TablePhase::Paused &&
                 room::SeatOpponent(room, static_cast<std::uint8_t>(place.table), room.localMember);
         }
@@ -513,7 +511,7 @@ RuntimeGates ComputeGates(const netplay::Snapshot& state, bool atMainMenu, bool 
 			if (local != room.members.end()) localMember = &*local;
 			gates.localSlot = localMember ? localMember->seat : -1;
 		}
-		const bool seatSlot = gates.localSlot >= 0 && gates.localSlot < 2;
+		const bool seatSlot = room::LocalFightingSeat(room, gates.localSlot);
 		const bool matchCanReady = runtime->match && (runtime->match->GetPhase() == session::IrohMatchSession::Phase::Idle ||
 			(runtime->match->GetPhase() == session::IrohMatchSession::Phase::Ending && state.match == netplay::MatchState::PostMatch));
 		gates.canEditSelection = atMainMenu && state.room == netplay::RoomState::Joined && seatSlot && between &&
@@ -531,11 +529,10 @@ RuntimeGates ComputeGates(const netplay::Snapshot& state, bool atMainMenu, bool 
 			// the player menu gated before any action is attempted; an unrelated
 			// chat or projection response must not clear this durable backlog.
 			gates.canEditLobby = gates.canEditLobby && !room.localTerminalPending;
-			const bool seated = localMember && localMember->table >= 0 && localMember->table < room::TableCount &&
-				localMember->seat >= 0 && localMember->seat < 2;
-			const auto* table = seated ? &room.tables[localMember->table] : nullptr;
+			const auto* table = localMember ? room::SeatTable(room, *localMember) : nullptr;
+			const bool seated = table != nullptr;
 			const bool tableWaiting = table && table->phase == room::TablePhase::Waiting;
-			const bool tableReady = tableWaiting && table->p1 && table->p2 && !table->ready[localMember->seat];
+			const bool tableReady = tableWaiting && room::SeatsFilled(*table) && !room::Seat(*table, localMember->seat).ready;
 			const bool healthyControl = state.control == netplay::Health::Healthy &&
 				(!state.coordinated || state.authorityWritable);
 			if (table) {
@@ -545,7 +542,7 @@ RuntimeGates ComputeGates(const netplay::Snapshot& state, bool atMainMenu, bool 
 					!healthyControl || state.readyPending;
 				gates.canProbe = !gates.delayLocked && table->p1 && table->p2;
 				if (runtime->room && RuntimeSession::server) {
-					const auto opponent = localMember->seat ? table->p1 : table->p2;
+					const auto opponent = room::Seat(*table, localMember->seat ^ 1).member;
 					const auto peer = RuntimeSession::server->PeerIdentity(opponent);
 					const auto& probe = runtime->room->Probe();
 					if (!peer.empty() && probe.peer == peer &&
@@ -570,7 +567,7 @@ RuntimeGates ComputeGates(const netplay::Snapshot& state, bool atMainMenu, bool 
 	}
 	// Over the WIN, the prompt asks a seated fighter who has not answered:
 	// nothing of the next game has gone, so its Ultra is still theirs to change.
-	gates.canChangeUltra = gates.canEditSelection || (attached && gates.localSlot >= 0 && gates.localSlot < 2 &&
+	gates.canChangeUltra = gates.canEditSelection || (attached && room::LocalFightingSeat(room, gates.localSlot) &&
 		internal::PostMatchPromptDue() && !runtime->readyIntent.Active() && !runtime->teardown.pendingAbort &&
 		RuntimeSession::netplay->client._outstandingReadyRequestNumber == -1);
 	gates.canChangeController = Game().caps.gameplayDeviceChoice && gates.canEditSelection && !runtime->readyIntent.Parked() &&

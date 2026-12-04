@@ -452,8 +452,9 @@ static DispatchOutcome Handle(commands::Ready& command, bool, Attempt attempt) {
 	const auto roomState = runtime->controller.GetSnapshot().room;
 	// A set that ended while the press waited can rotate this player into the
 	// queue. The seat is gone, so the press quietly ends with it.
-	if (attempt == Attempt::Retry && roomState == netplay::RoomState::Joined &&
-		(gates.localSlot < 0 || gates.localSlot > 1)) {
+	const room::Snapshot* shownRoom = RuntimeSession::netplay ? &RuntimeSession::netplay->client.GetRoomSnapshot() : nullptr;
+	const bool fighting = shownRoom && room::LocalFightingSeat(*shownRoom, gates.localSlot);
+	if (attempt == Attempt::Retry && roomState == netplay::RoomState::Joined && !fighting) {
 		runtime->readyIntent.Clear();
 		return DispatchOutcome::Dropped;
 	}
@@ -465,7 +466,7 @@ static DispatchOutcome Handle(commands::Ready& command, bool, Attempt attempt) {
 	auto* client = RuntimeSession::netplay ? &RuntimeSession::netplay->client : nullptr;
 	const bool inFlight = runtime->readyIntent.Parked() || runtime->controller.GetSnapshot().readyPending ||
 		(client && (client->_outstandingReadyRequestNumber != -1 ||
-			(gates.localSlot >= 0 && gates.localSlot < 2 && client->LocalSelectionLocked(gates.localSlot))));
+			(fighting && client->LocalSelectionLocked(gates.localSlot))));
 	if (inFlight) return DispatchOutcome::Dropped;
 	const char* refusal = nullptr;
 	const auto& catalog = ember::Catalog();
@@ -636,7 +637,7 @@ static void ObserveReadyCommit() {
 	const auto place = room::PlaceOf(room, room.localMember);
 	if (place.kind != room::Place::Kind::Seat) return;
 	const auto& table = room.tables[place.table];
-	if (table.ready[place.seat] || table.phase != room::TablePhase::Waiting) runtime->readyIntent.Commit();
+	if (room::Seat(table, place.seat).ready || table.phase != room::TablePhase::Waiting) runtime->readyIntent.Commit();
 }
 
 // Retries a parked command through the same dispatch as a fresh press. The

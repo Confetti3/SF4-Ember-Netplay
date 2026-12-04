@@ -173,6 +173,9 @@ namespace sf4e {
 		// Desync v2: remote hash checkpoints received before this client
 		// simulated (or aged) the same frame. Bounded; see Step().
 		std::map<int, SessionProtocol::BattleHashV2> pendingRemoteHashes;
+		// At a table of pairs, the other fighters' hashes by sender (the room stamps each with its fighter slot,
+		// "fromSlot"): each sender's are compared on their own, as pendingRemoteHashes holds a match of two's.
+		std::map<int, std::map<int, SessionProtocol::BattleHashV2>> pendingSlotHashes;
 		SessionProtocol::ConnectionID _cid;
 
 		// True when this client occupies one of the two player slots of the

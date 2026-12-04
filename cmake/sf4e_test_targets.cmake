@@ -258,6 +258,10 @@ target_include_directories(TeamSeatOnTest PRIVATE "${CMAKE_BINARY_DIR}/generated
 # carry SFxT's colours: its wire form, the authority's checks and every member's match data.
 sf4e_add_unit_test(NAME SeatPayload SOURCES src/tests/seat_payload_test.cxx src/tests/team_seat_catalog.cxx STD 17
     LIBS Session sf4e Dimps "d3d9" TIMEOUT 60 LABELS room)
+# Tables of pairs (docs/design/PAIR_TABLES.md) under the team catalog, whose game plays them: the room's seats, Ready
+# for four and the pair rule, the result and the leave, the wire, and four fighters through the session server.
+sf4e_add_unit_test(NAME RoomPairTables SOURCES src/tests/room_pair_tables_test.cxx src/tests/team_seat_catalog.cxx STD 17
+    LIBS Session sf4e Dimps "d3d9" TIMEOUT 60 LABELS room)
 # The units floor of a team game's Arcade and King of the hill rooms (docs/design/ARCADE_TEAMS.md), under the
 # team catalog and the product whose room faces are picks, as TeamSeatOn: where Sit down is offered against the
 # room authority's own seating, the rows and presses, and the board as drawn.

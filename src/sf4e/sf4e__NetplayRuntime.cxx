@@ -36,7 +36,7 @@ void ResetMatchEntry() {
 // match, so a caller that means "the local fighter" still needs its own null
 // check rather than the negation of this.
 bool LocalIsSpectator() {
-	return runtime && runtime->match && runtime->match->LocalSlot() >= 2;
+	return runtime && runtime->match && runtime->match->LocalSpectating();
 }
 
 // The entry stays for as long as GGPO does: the session cannot take another

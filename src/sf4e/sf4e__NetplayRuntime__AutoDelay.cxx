@@ -14,7 +14,7 @@ std::string CurrentProbePeer(std::uint64_t& revision, int* tableIndex) {
     const auto local=std::find_if(snapshot.members.begin(),snapshot.members.end(),[&](const room::Member& member){return member.id==snapshot.localMember;});
     if (local==snapshot.members.end() || local->table<0 || local->table>=room::TableCount || local->seat<0 || local->seat>1) return {};
     const auto& table=snapshot.tables[local->table];
-    const auto opponent=local->seat==0 ? table.p2 : table.p1;
+    const auto opponent=room::Seat(table, local->seat ^ 1).member;
     auto peer=RuntimeSession::server->PeerIdentity(opponent);
     if (peer.empty()) return {};
     revision=table.revision;

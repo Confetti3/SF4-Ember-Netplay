@@ -140,6 +140,12 @@ struct GameCatalog {
 	// The game's rule for the payload beside `pick` from the network, asked
 	// once its size is right (ValidSeatPick). Null where seatPayloadBytes is 0.
 	bool (*validSeatPayload)(const sf4e::selection::Pick& pick, const sf4e::selection::SeatPayload& payload);
+	// Whether the game plays tables of pairs, two players a side, each one
+	// fighter of their side's team (docs/design/PAIR_TABLES.md), and the
+	// fighters a side may field: the lead's pick and the partner's (SFxT: two
+	// different fighters). Null for a game that plays one player a side (SF4,
+	// SFV): no room offers it pairs, and nothing new is on the wire.
+	bool (*validPair)(const sf4e::selection::Pick& lead, const sf4e::selection::Pick& partner);
 };
 
 // A catalog the shared code can use: a roster that fits MaxFighters,

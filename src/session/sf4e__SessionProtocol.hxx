@@ -4,6 +4,7 @@
 #include <string>
 #include <utility>
 #include <array>
+#include <optional>
 
 
 #include <cstdint>
@@ -89,6 +90,14 @@ namespace sf4e {
 			static const LobbyData NULL_LOBBY;
 		};
 
+		// A table of pairs' partner seat in its match (docs/design/PAIR_TABLES.md): the pick its member sent, the
+		// payload beside it, and the delay it plays at, as chara, seatPayload and inputDelay hold them for the leads.
+		struct PartnerSeat {
+			sf4e::wire::ConfirmedCharaConditions chara = {};
+			selection::SeatPayload seatPayload;
+			std::uint8_t inputDelay = 2;
+		};
+
 		struct MatchData {
 			// The stageID of a match P1 has sent no stage for.
 			static constexpr int64_t NoStage = -1;
@@ -109,6 +118,15 @@ namespace sf4e {
 			std::array<std::uint8_t, 2> inputDelay = {{ 2, 2 }};
 			// A room's match plays with Lower input lag (room::MatchLowerLag).
 			bool lowerInputLag = false;
+			// A table of pairs' match: each side's partner, side 0 first (fighters 3 and 4 of the match, after P1
+			// and P2). None in a match of two, every SF4 and SFV match: its wire form has no key for it.
+			std::optional<std::array<PartnerSeat, 2>> partners;
+			// How many fighters the match plays: 2, or 4 with partners.
+			std::size_t Fighters() const { return partners ? 4 : 2; }
+			// Fighter `slot`'s pick and payload (0 and 1: the leads, 2 and 3: the partners).
+			const sf4e::wire::ConfirmedCharaConditions& CharaOf(std::size_t slot) const { return slot < 2 ? chara[slot] : (*partners)[slot - 2].chara; }
+			const selection::SeatPayload& PayloadOf(std::size_t slot) const { return slot < 2 ? seatPayload[slot] : (*partners)[slot - 2].seatPayload; }
+			std::uint8_t DelayOf(std::size_t slot) const { return slot < 2 ? inputDelay[slot] : (*partners)[slot - 2].inputDelay; }
 		};
 
 		// What the game could not take in a room's match: its round count or
@@ -423,11 +441,35 @@ namespace sf4e {
 		// added (e.g. trainingMode) deserializes with that field's default
 		// instead of throwing on the missing key.
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(LobbyData, id, editionSelect, roundCount, roundTime, trainingMode, members);
+		// A match input delay as the sender wrote it: the generic reader narrows a number to eight bits first,
+		// which would turn 257 into 1.
+		inline std::uint8_t ReadMatchDelay(const nlohmann::json& item) {
+			if (!item.is_number_integer()) throw std::invalid_argument("match input delay");
+			const bool inRange = item.is_number_unsigned()
+				? item.get<std::uint64_t>() <= static_cast<std::uint64_t>(InputDelayWireCeiling)
+				: item.get<std::int64_t>() >= 0 && item.get<std::int64_t>() <= InputDelayWireCeiling;
+			if (!inRange) throw std::out_of_range("match input delay");
+			return static_cast<std::uint8_t>(item.get<std::int64_t>());
+		}
+		inline void to_json(nlohmann::json& j, const PartnerSeat& value) {
+			j = nlohmann::json{{"chara", value.chara}, {"inputDelay", value.inputDelay}};
+			if (!value.seatPayload.empty()) j["seatPayload"] = value.seatPayload;
+		}
+		inline void from_json(const nlohmann::json& j, PartnerSeat& value) {
+			PartnerSeat parsed;
+			j.at("chara").get_to(parsed.chara);
+			parsed.inputDelay = ReadMatchDelay(j.at("inputDelay"));
+			const auto payload = j.find("seatPayload");
+			if (payload != j.end()) payload->get_to(parsed.seatPayload);
+			value = parsed;
+		}
 		inline void to_json(nlohmann::json& j, const MatchData& value) {
 			j = nlohmann::json{{"readyMessageNum", value.readyMessageNum}, {"chara", value.chara}, {"stageID", value.stageID},
 				{"rngSeed", value.rngSeed}, {"inputDelay", value.inputDelay}, {"lowerInputLag", value.lowerInputLag}};
 			// Only where a seat carries one, so a game whose seats carry none sends what it always sent.
 			if (!value.seatPayload[0].empty() || !value.seatPayload[1].empty()) j["seatPayload"] = value.seatPayload;
+			// Only a table of pairs' match has partners.
+			if (value.partners) j["partners"] = *value.partners;
 		}
 		// Written by hand so the delays are checked as the sender wrote them: the
 		// generic reader narrows a number to eight bits first, which would turn
@@ -446,19 +488,19 @@ namespace sf4e {
 					throw nlohmann::json::out_of_range::create(406, "A match carries one seat payload a seat", &*payload);
 				for (std::size_t seat = 0; seat < 2; ++seat) payload->at(seat).get_to(value.seatPayload[seat]);
 			}
+			value.partners.reset();
+			const auto partners = j.find("partners");
+			if (partners != j.end()) {
+				if (!partners->is_array() || partners->size() != 2)
+					throw nlohmann::json::out_of_range::create(406, "A match of pairs has one partner a side", &*partners);
+				value.partners.emplace();
+				for (std::size_t side = 0; side < 2; ++side) partners->at(side).get_to((*value.partners)[side]);
+			}
 			value.inputDelay = defaults.inputDelay;
 			const auto delay = j.find("inputDelay");
 			if (delay == j.end()) return;
 			if (!delay->is_array() || delay->size() != 2) throw std::invalid_argument("match input delay");
-			for (std::size_t seat = 0; seat < 2; ++seat) {
-				const auto& item = delay->at(seat);
-				if (!item.is_number_integer()) throw std::invalid_argument("match input delay");
-				const bool inRange = item.is_number_unsigned()
-					? item.get<std::uint64_t>() <= static_cast<std::uint64_t>(InputDelayWireCeiling)
-					: item.get<std::int64_t>() >= 0 && item.get<std::int64_t>() <= InputDelayWireCeiling;
-				if (!inRange) throw std::out_of_range("match input delay");
-				value.inputDelay[seat] = static_cast<std::uint8_t>(item.get<std::int64_t>());
-			}
+			for (std::size_t seat = 0; seat < 2; ++seat) value.inputDelay[seat] = ReadMatchDelay(delay->at(seat));
 		}
 
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SessionHelloMsg, type, cid, authenticatedEndpoint, incarnation, admission);

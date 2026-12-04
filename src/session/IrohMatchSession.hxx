@@ -62,6 +62,8 @@ public:
 	std::size_t LocalSlot() const { return slot_; }
 	// How many of the roster's slots, from the first, are fighters (the grant's; 2 unless a table of pairs plays).
 	std::size_t Fighters() const { return fighters_; }
+	// This PC watches the match: its slot is past the fighters'.
+	bool LocalSpectating() const { return SpectatorSlot(slot_); }
 	// The peer identity a fighter's match is played against, from the grant
 	// that started it. It outlives the link, which closes when the match ends.
 	// Empty for a spectator, and until a grant is taken.
