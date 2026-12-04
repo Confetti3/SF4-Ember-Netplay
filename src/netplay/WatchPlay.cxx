@@ -136,4 +136,13 @@ void WatchPlay::OnRoomEnded(WatchRoomEnd end, std::uint64_t nowMs) {
 	if (end == WatchRoomEnd::Closed) Say(WatchNotice::RoomClosed);
 }
 
+bool WatchPlay::OnJoinFailed(WatchJoinFailure failure, std::uint64_t nowMs) {
+	// The bridge names a room only once both fighters hold the binding that
+	// names this watcher, but the room may apply it a moment later. Any other
+	// failure, or a join that was not this watch's, is the player's to see.
+	if (!Active() || failure != WatchJoinFailure::NotAdmitted || !room_.JoiningTarget()) return false;
+	room_.RetryIn(nowMs, WatchNotAdmittedRetryMs);
+	return true;
+}
+
 } } }

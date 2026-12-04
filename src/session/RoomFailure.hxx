@@ -52,6 +52,15 @@ inline const char* FailureReasonLabel(const std::string& code, const std::string
 	return "";
 }
 
+// A join the room's helper turned away once the connection opened, closing it
+// without an answer (`not admitted`, as a tournament room does a watcher its
+// binding does not name yet): the joining helper reports a join_failed with no
+// reason. `reasonLabel` is FailureReasonLabel's, so a reason this build does
+// not know reads the same way.
+inline bool JoinNotAdmitted(const std::string& code, const std::string& reasonLabel) {
+	return code == "join_failed" && reasonLabel.empty();
+}
+
 // Untranslated names for logs.
 inline const char* FailureStageLabel(FailureStage stage) {
 	switch (stage) {

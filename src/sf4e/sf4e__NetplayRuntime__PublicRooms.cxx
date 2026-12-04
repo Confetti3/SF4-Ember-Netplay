@@ -167,8 +167,8 @@ std::uint64_t SendBridgeRequest(const json& request) {
 	return runtime->room && runtime->room->SendTournament(text, &id) ? id : 0;
 }
 
-std::uint64_t SendFlight(const json& request, bool helperReady, netplay::BridgeFlights::Handler handler) {
-	return runtime->flights.Begin(helperReady ? SendBridgeRequest(request) : 0, std::move(handler), GetTickCount64());
+std::uint64_t SendFlight(const json& request, bool helperReady, netplay::BridgeFlights::Handler handler, std::uint64_t giveUpMs) {
+	return runtime->flights.Begin(helperReady ? SendBridgeRequest(request) : 0, std::move(handler), GetTickCount64(), giveUpMs);
 }
 
 void DispatchPublicRooms(const Command& command, bool helperReady) {
