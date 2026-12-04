@@ -5541,6 +5541,9 @@ msgstr "Матч завершён"
 msgid "tournament.state.failed"
 msgstr "Остановлено"
 
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
+
 msgid "tournament.stop"
 msgstr "Прекратить игру"
 
@@ -5573,6 +5576,9 @@ msgstr "Открывает лобби этого матча или входит 
 
 msgid "tournament.organizer_detail"
 msgstr "Результаты этого матча вносит организатор. Он не играется через Ember."
+
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
 
 msgid "tournament.finished_detail"
 msgstr "Этот матч окончен."

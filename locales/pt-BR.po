@@ -5541,6 +5541,9 @@ msgstr "Partida concluída"
 msgid "tournament.state.failed"
 msgstr "Interrompida"
 
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
+
 msgid "tournament.stop"
 msgstr "Parar de jogar"
 
@@ -5573,6 +5576,9 @@ msgstr "Abre a sala desta partida ou entra nela. O resultado de cada jogo vai so
 
 msgid "tournament.organizer_detail"
 msgstr "O organizador registra os resultados desta partida. Ela não é jogada pelo Ember."
+
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
 
 msgid "tournament.finished_detail"
 msgstr "Esta partida terminou."

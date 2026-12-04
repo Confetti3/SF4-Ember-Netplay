@@ -5541,6 +5541,9 @@ msgstr "对局已完成"
 msgid "tournament.state.failed"
 msgstr "已停止"
 
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
+
 msgid "tournament.stop"
 msgstr "停止进行"
 
@@ -5573,6 +5576,9 @@ msgstr "打开或加入此对局的房间。每局结果会自动发送给赛事
 
 msgid "tournament.organizer_detail"
 msgstr "此对局的结果由主办方录入，不通过 Ember 进行。"
+
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
 
 msgid "tournament.finished_detail"
 msgstr "此对局已结束。"

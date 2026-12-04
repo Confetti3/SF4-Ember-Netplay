@@ -5541,6 +5541,9 @@ msgstr "Match terminé"
 msgid "tournament.state.failed"
 msgstr "Arrêté"
 
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
+
 msgid "tournament.stop"
 msgstr "Arrêter de jouer"
 
@@ -5573,6 +5576,9 @@ msgstr "Ouvre ou rejoint le salon de ce match. Le résultat de chaque combat est
 
 msgid "tournament.organizer_detail"
 msgstr "L'organisateur saisit les résultats de ce match. Il ne se joue pas via Ember."
+
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
 
 msgid "tournament.finished_detail"
 msgstr "Ce match est terminé."

@@ -5541,6 +5541,9 @@ msgstr "Zápas dokončen"
 msgid "tournament.state.failed"
 msgstr "Zastaveno"
 
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
+
 msgid "tournament.stop"
 msgstr "Přestat hrát"
 
@@ -5573,6 +5576,9 @@ msgstr "Otevře místnost tohoto zápasu nebo se do ní připojí. Výsledek ka�
 
 msgid "tournament.organizer_detail"
 msgstr "Výsledky tohoto zápasu zadává organizátor. Nehraje se přes Ember."
+
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
 
 msgid "tournament.finished_detail"
 msgstr "Tento zápas skončil."

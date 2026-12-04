@@ -5541,6 +5541,9 @@ msgstr "試合終了"
 msgid "tournament.state.failed"
 msgstr "停止しました"
 
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
+
 msgid "tournament.stop"
 msgstr "プレイをやめる"
 
@@ -5573,6 +5576,9 @@ msgstr "この試合のルームを開くか、参加します。各対戦の結
 
 msgid "tournament.organizer_detail"
 msgstr "この試合の結果は主催者が入力します。Emberではプレイしません。"
+
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
 
 msgid "tournament.finished_detail"
 msgstr "この試合は終了しました。"

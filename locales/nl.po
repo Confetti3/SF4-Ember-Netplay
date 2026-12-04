@@ -5541,6 +5541,9 @@ msgstr "Wedstrijd voltooid"
 msgid "tournament.state.failed"
 msgstr "Gestopt"
 
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
+
 msgid "tournament.stop"
 msgstr "Stoppen met spelen"
 
@@ -5573,6 +5576,9 @@ msgstr "Opent of betreedt de kamer van deze wedstrijd. De uitslag van elk gevech
 
 msgid "tournament.organizer_detail"
 msgstr "De organisator voert de uitslagen van deze wedstrijd in. Hij wordt niet via Ember gespeeld."
+
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
 
 msgid "tournament.finished_detail"
 msgstr "Deze wedstrijd is voorbij."

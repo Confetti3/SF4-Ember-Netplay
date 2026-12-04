@@ -31,10 +31,18 @@ std::string PlayState(const netplay::tournament::Status& t) {
         return t.waitingForPermit ? loc::T("tournament.state.waiting_permit") :
             t.waitingForOpponent ? loc::T("tournament.state.waiting_opponent") : loc::T("tournament.state.in_room");
     case Phase::Finished:
-        return loc::T(t.reason == netplay::tournament::ConnectionLostReason ? "tournament.connection_lost_notice" : "tournament.state.finished");
+        return loc::T(t.reason == netplay::tournament::ConnectionLostReason ? "tournament.state.connection_lost" : "tournament.state.finished");
     case Phase::Failed: return loc::T("tournament.state.failed");
     default: return {};
     }
+}
+// What the Current match row says under its state: why it stopped, what a lost
+// connection leaves to the tournament, or how its games are played.
+std::string PlayDetail(const netplay::tournament::Status& t) {
+    using netplay::tournament::Phase;
+    if (t.phase == Phase::Failed) return IdentityPanel::TournamentFailure(t.reason);
+    if (t.phase == Phase::Finished && t.reason == netplay::tournament::ConnectionLostReason) return loc::T("tournament.connection_lost_notice");
+    return loc::T("tournament.current_detail");
 }
 }
 
@@ -161,9 +169,7 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
     const auto& t = v.tournament;
     const bool playing = Playing(t);
     if (!t.matchId.empty() && t.phase != netplay::tournament::Phase::Idle) {
-        const bool failed = t.phase == netplay::tournament::Phase::Failed;
-        rows.push_back(InfoRow("tm-current", loc::T("tournament.current"), PlayState(t),
-            failed ? TournamentFailure(t.reason) : std::string(loc::T("tournament.current_detail"))));
+        rows.push_back(InfoRow("tm-current", loc::T("tournament.current"), PlayState(t), PlayDetail(t)));
         if (playing) rows.push_back(ConfirmRow("tm-stop", loc::T("tournament.stop"), loc::T("tournament.stop_detail")));
     }
     AppendWatchState(v, rows);
@@ -188,11 +194,12 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
                 match.opponentFingerprint.empty() ? std::string("?") : match.opponentFingerprint, match.slot + 1);
             detail += "\n\n";
             // Expired by the bridge's word, or by this PC's clock while it waits for its players; a
-            // match running or in review keeps the bridge's state and has no Play until it waits again.
+            // match in review says so; one running keeps the bridge's state and has no Play until it waits again.
             const bool expired = match.ExpiredBy(v.unixNow);
             const bool playable = match.Playable(v.unixNow);
             detail += expired ? loc::T("tournament.expired_detail") : match.Finished() ? loc::T("tournament.finished_detail") :
-                !match.PlayedInEmber() ? loc::T("tournament.organizer_detail") : !playable ? loc::T("tournament.state.waiting_permit") :
+                !match.PlayedInEmber() ? loc::T("tournament.organizer_detail") : match.InReview() ? loc::T("tournament.review_detail") :
+                !playable ? loc::T("tournament.state.waiting_permit") :
                 free ? loc::T("tournament.play_detail") : loc::T("tournament.leave_room_detail");
             // A match the player can play now reads as the button it is: Play, with its round.
             const bool canPlay = playable && free;

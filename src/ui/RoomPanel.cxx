@@ -568,8 +568,10 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
      loc::T(t.rules.editionSelect?"common.on":"common.off"));
     if(s.delayPolicy==room::DelayPolicy::Own)summary=loc::Tf("room.rules_summary_own_delay",summary);
     rows.push_back(ReadOnlyValue("rules",loc::T("room.table_rules"),summary,loc::T(boundTable?"room.rules.tournament":room::RulesOf(s).rulesFixed?"room.rules.arcade":"room.rules.host_only")));
-    rows.push_back(ReadOnlyValue("set-rules",loc::T("room.table_set"),room::RulesOf(s).cabinets?SetLengthText(t.rules.format):SetSummaryText(t.rules),
-     t.rules.format==room::SetFormat::Unlimited||room::RulesOf(s).cabinets?loc::T("rules.set_length.detail"):RotationDetail(t.rules.rotation)));
+    // A set at an Arcade cabinet or a tournament's table has a length only: nobody rotates in.
+    const bool lengthOnly=room::RulesOf(s).cabinets||boundTable;
+    rows.push_back(ReadOnlyValue("set-rules",loc::T("room.table_set"),lengthOnly?SetLengthText(t.rules.format):SetSummaryText(t.rules),
+     boundTable?loc::T("room.rules.tournament"):t.rules.format==room::SetFormat::Unlimited||lengthOnly?loc::T("rules.set_length.detail"):RotationDetail(t.rules.rotation)));
     if(room::RulesOf(s).keeperOption)rows.push_back(ReadOnlyValue("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),
      loc::T(t.rules.winnerKeepsFighter?"common.on":"common.off"),loc::T("rules.winner_keeps_fighter.detail")));
     return;

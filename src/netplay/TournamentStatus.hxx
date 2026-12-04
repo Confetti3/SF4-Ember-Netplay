@@ -33,6 +33,8 @@ struct Assignment {
 	// nobody played it in time.
 	bool Finished() const { return state == "completed" || state == "cancelled" || state == "failed" || Expired(); }
 	bool Expired() const { return state == "expired"; }
+	// Its organizer is checking a result (the bridge's needs_review).
+	bool InReview() const { return state == "needs_review"; }
 	// Past its expiry by `unixNow`, this PC's clock (0 when unknown, never past).
 	bool Lapsed(std::uint64_t unixNow) const { return expiresAt != 0 && unixNow > expiresAt + ExpirySkewSeconds; }
 	// A player can go and play it now: its players are being gathered, its room

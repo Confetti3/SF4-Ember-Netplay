@@ -5541,6 +5541,9 @@ msgstr "경기 완료"
 msgid "tournament.state.failed"
 msgstr "중지됨"
 
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
+
 msgid "tournament.stop"
 msgstr "플레이 그만하기"
 
@@ -5573,6 +5576,9 @@ msgstr "이 경기의 방을 열거나 참가합니다. 각 대전의 결과는 
 
 msgid "tournament.organizer_detail"
 msgstr "이 경기의 결과는 주최자가 입력합니다. Ember로 플레이하지 않습니다."
+
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
 
 msgid "tournament.finished_detail"
 msgstr "이 경기는 끝났습니다."
