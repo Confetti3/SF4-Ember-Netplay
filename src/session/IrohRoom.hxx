@@ -450,6 +450,9 @@ private:
 		std::deque<Message> serverMessages;
 		ClientEffectQueue clientEffects;
 		std::vector<Connection> closed;
+		// Peers whose control connected again for the same session, once each,
+		// for the server's TakeReconnected.
+		std::vector<Connection> reconnected;
 		// The server queue's payload bytes; the client queue keeps its own.
 		std::size_t serverBytes = 0;
 		CoordinationSnapshot coordination;

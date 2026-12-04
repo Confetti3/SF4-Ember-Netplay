@@ -206,7 +206,8 @@ void SessionServer::JournalEffect(session::Connection client, const json& payloa
 	const bool publicReplay = type == "room_snapshot" || type == "room_result" || type == "room_event" ||
 		type == "data_update" || type == "game_start" || type == "game_end" || type == "game_peer_end";
 	// game_connect remains a private native transition. Pair capabilities and
-	// connection setup are never replayed from a replicated payload.
+	// connection setup are never replayed from a replicated payload; a member
+	// whose control comes back gets them from MatchAuthority::Reconnected.
 	envelope.privatePayload = !publicReplay || session::ContainsCapabilityField(payload);
 	envelope.chat = type == "room_snapshot" && session::CarriesRoomChat(payload);
 	if (!envelope.privatePayload && retainPublicReplay) envelope.publicPayload = payload;

@@ -844,7 +844,7 @@ void IrohRoom::Poll() {
 		}
 		CloseAllGames();
 		departure_.roomCommandQueued = false; departure_.pending = false; departure_.deadline = 0;
-		room_.state = State::Idle; room_.peers.clear(); room_.closed.clear();
+		room_.state = State::Idle; room_.peers.clear(); room_.closed.clear(); room_.reconnected.clear();
 		room_.error = "The room did not confirm your departure. You have left locally.";
 		return;
 	}
@@ -911,7 +911,7 @@ void IrohRoom::Poll() {
 			if (type == "room_closed") {
 				departure_.roomCommandQueued = false; departure_.pending = false; departure_.deadline = 0;
 				CloseAllGames();
-				room_.state = State::Idle; room_.peers.clear(); room_.closed.clear(); continue;
+				room_.state = State::Idle; room_.peers.clear(); room_.closed.clear(); room_.reconnected.clear(); continue;
 			}
 			if (type == "helper_load") {
 				helperLoad_.samples++;
