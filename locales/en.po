@@ -5472,7 +5472,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Checked on the match's path: direct, {0} ms, {1} ms jitter."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Checked on the match's path: relayed, {0} ms, {1} ms jitter."
+msgstr "Checked through a relay: {0} ms, {1} ms jitter. If the game connects directly, it will be faster."
 
 msgid "room.latency.tip.measuring"
 msgstr "Measuring ping..."

@@ -4,7 +4,9 @@
 // ("Relay ~80 ms", in the neutral colour, since a relay is not the match's
 // path), measured directly ("62 ms"), or the connection check's figure on the
 // match's own path ("Direct 9 ms"). The last two are in the input delay bands'
-// colours (under 80 ms, under 150 ms, above), as they predict the match.
+// colours (under 80 ms, under 150 ms, above), as they predict the match. A
+// check that went through a relay always reads "Relay 184 ms", neutral, since
+// the game may still connect directly.
 // "..." while it is measured, and only a tip when it is unavailable.
 // MemberTag puts it on a room member's player tag with the rest of what the
 // room knows of them.
@@ -43,11 +45,16 @@ struct PingDecision {
 
 // `latency` is the helper's entry for this member's incarnation, none without
 // one; `checked` the connection check's result for them, none when there is
-// none or it lapsed. A check is the match's path itself, so it wins.
+// none or it lapsed. A check is the match's path itself, so it wins, except a
+// relayed check against a member measured directly: Auto's check runs a second
+// after the table seats both fighters, often before the direct path opens, so
+// its relay figure would hide the better one.
 inline PingDecision DecidePing(const session::MemberLatency* latency, const std::optional<CheckedPing>& checked) {
 	using Kind = PingDecision::Kind;
 	using Reason = session::MemberLatency::Reason;
-	if (checked && checked->medianMs) return {checked->relay ? Kind::CheckedRelay : Kind::CheckedDirect, checked->medianMs, checked->jitterMs, true};
+	const bool measuredDirect = latency && latency->state == session::MemberLatency::State::Value && latency->rttMs && !latency->relay;
+	if (checked && checked->medianMs && !(checked->relay && measuredDirect))
+		return {checked->relay ? Kind::CheckedRelay : Kind::CheckedDirect, checked->medianMs, checked->jitterMs, !checked->relay};
 	if (!latency) return {};
 	switch (latency->state) {
 	case session::MemberLatency::State::Value:
@@ -85,8 +92,8 @@ inline LatencyMark MarkOf(const PingDecision& decision) {
 		mark.tip = loc::Tf("room.latency.tip.value", ms);
 		break;
 	case Kind::CheckedRelay:
-		mark.text = loc::Tf("room.latency.value", ms);
-		mark.routed = loc::Tf("room.latency.relay", ms);
+		// The route is the point of this figure, so it is never dropped for width.
+		mark.text = loc::Tf("room.latency.relay", ms);
 		mark.tip = loc::Tf("room.latency.tip.checked_relay", ms, decision.jitterMs);
 		break;
 	case Kind::CheckedDirect:
