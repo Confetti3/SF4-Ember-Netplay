@@ -1,4 +1,5 @@
 #include "MatchAuthority.hxx"
+#include "MatchTopology.hxx"
 #ifdef _WIN32
 #include <windows.h>
 #include <bcrypt.h>
@@ -11,17 +12,6 @@
 namespace sf4e { namespace session {
 using nlohmann::json;
 
-namespace {
-// A checkpoint's fighter count: absent is a 1v1's two; otherwise 2 to room::MaxFighterSeats, and no more than a started
-// generation's participants. Zero when it is none of those.
-std::size_t FightersIn(const json& value, std::size_t participants, long long phase) {
-    const json count = value.value("fighters", json(room::FighterCount));
-    if (!count.is_number_unsigned()) return 0;
-    const auto fighters = count.get<std::uint64_t>();
-    if (fighters < room::FighterCount || fighters > room::MaxFighterSeats || (phase != 0 && fighters > participants)) return 0;
-    return static_cast<std::size_t>(fighters);
-}
-} // namespace
 
 json MatchAuthority::Checkpoint() const {
     json participants = json::array();
@@ -34,8 +24,7 @@ json MatchAuthority::Checkpoint() const {
         {"acknowledgments", acknowledgments_}, {"departed", departed_},
         {"cap_digest", capabilityDigest_}, {"spectators_optional", spectatorsOptional_},
         {"start_reported", startReported_}, {"start_spectators", startSpectators_}};
-    // Written only for a match of more than two fighters, so a 1v1's checkpoint is as it always was.
-    if (fighters_ != room::FighterCount) checkpoint["fighters"] = fighters_;
+    match_topology::WriteFighters(checkpoint, fighters_);
     return checkpoint;
 }
 
@@ -56,7 +45,7 @@ json MatchAuthority::PortableCheckpoint() const {
         {"acknowledgments", endpoints(acknowledgments_)}, {"departed", endpoints(departed_)},
         {"cap_digest", capabilityDigest_}, {"spectators_optional", spectatorsOptional_},
         {"start_reported", startReported_}, {"start_spectators", endpoints(startSpectators_)}};
-    if (fighters_ != room::FighterCount) checkpoint["fighters"] = fighters_;
+    match_topology::WriteFighters(checkpoint, fighters_);
     return checkpoint;
 }
 
@@ -96,9 +85,10 @@ bool MatchAuthority::RestorePortableCheckpoint(const json& value, const Rebind& 
             (value.contains("start_spectators") && !readSet("start_spectators", startSpectators))) return false;
         const auto digest = value.value("cap_digest", std::string());
         if (!digest.empty() && !recovery_detail::IsSha256(digest)) return false;
-        const std::size_t fighters = FightersIn(value, participants.size(), phase);
+        // An idle authority keeps no roster: its count is the default it wrote.
+        const auto fighters = match_topology::ReadFighters(value, phase != 0 ? participants.size() : room::MaxFighterSeats);
         if (!fighters) return false;
-        fighters_ = fighters;
+        fighters_ = *fighters;
         phase_ = static_cast<Phase>(phase); generation_ = generation; participants_ = std::move(participants);
         acknowledgments_ = std::move(acknowledgments); departed_ = std::move(departed); capabilityDigest_ = digest;
         spectatorsOptional_ = value.value("spectators_optional", false);
@@ -145,9 +135,10 @@ bool MatchAuthority::RestoreCheckpoint(const json& value) {
             (value.contains("start_spectators") && !readSet("start_spectators", startSpectators))) return false;
         const auto digest = value.value("cap_digest", std::string());
         if (!digest.empty() && !recovery_detail::IsSha256(digest)) return false;
-        const std::size_t fighters = FightersIn(value, participants.size(), phase);
+        // An idle authority keeps no roster: its count is the default it wrote.
+        const auto fighters = match_topology::ReadFighters(value, phase != 0 ? participants.size() : room::MaxFighterSeats);
         if (!fighters) return false;
-        fighters_ = fighters;
+        fighters_ = *fighters;
         phase_ = static_cast<Phase>(phase); generation_ = generation;
         participants_ = std::move(participants); acknowledgments_ = std::move(acknowledgments); departed_ = std::move(departed);
         capabilityDigest_ = digest;
@@ -228,16 +219,10 @@ bool MatchAuthority::BeginAtGeneration(const std::vector<Participant>& participa
 			// An offer that spectators need not hold back the fighters. It takes
 			// effect only once P1 echoes it; see Acknowledge.
 			{"spectators_optional", true}});
-		// Only a match of more than two fighters says how many: a 1v1's grant is as it always was.
-		if (fighters != room::FighterCount) grants.back()["fighters"] = fighters;
+		match_topology::WriteFighters(grants.back(), fighters);
 	}
-	// The edges: every pair of fighters (the lower slot waits, the higher one dials), then P1 to each spectator: P1 owns
-	// the spectator stream, matching the existing StartSpectating path. With two fighters that is P1 to every other
-	// participant in slot order, as before. Each edge has a unique capability shared only with its two endpoints.
-	std::vector<std::pair<std::size_t, std::size_t>> edges;
-	for (std::size_t low = 0; low < fighters; ++low)
-		for (std::size_t high = low + 1; high < fighters; ++high) edges.emplace_back(low, high);
-	for (std::size_t spectator = fighters; spectator < participants.size(); ++spectator) edges.emplace_back(0, spectator);
+	// Each edge (match_topology::Edges) has a unique capability shared only with its two endpoints.
+	const std::vector<match_topology::Edge> edges = match_topology::Edges(fighters, participants.size());
 	for (const auto& [waits, dials] : edges) {
 		std::array<std::uint8_t, 32> capability;
 #ifdef _WIN32
@@ -307,7 +292,7 @@ bool MatchAuthority::Acknowledge(Connection connection, const json& message, con
 		// Spectators that left before P1 adopted the generation (MemberDeparted).
 		// Only now can P1 absorb their peer end, and only if it takes optional
 		// spectators; otherwise it needs every participant.
-		for (std::size_t slot = fighters_; slot < participants_.size(); ++slot) {
+		for (std::size_t slot = fighters_; slot < participants_.size(); ++slot) { // the spectators
 			if (!departed_.count(participants_[slot].connection)) continue;
 			if (!spectatorsOptional_) return End(send);
 			sent = send(connection, json{{"type", "game_peer_end"}, {"generation", generation_}, {"slot", slot}}) && sent;
@@ -347,7 +332,7 @@ bool MatchAuthority::TryAdvance(const Send& send) {
 	if (spectatorsOptional_) {
 		// A spectator whose link to P1 did not come up sits this generation
 		// out. P1 has already dropped that link and will not add it to GGPO.
-		for (std::size_t slot = fighters_; slot < participants_.size(); ++slot) {
+		for (std::size_t slot = fighters_; slot < participants_.size(); ++slot) { // the spectators
 			const auto connection = participants_[slot].connection;
 			if (departed_.count(connection) || startSpectators_.count(connection)) continue;
 			departed_.insert(connection);
@@ -467,7 +452,7 @@ bool MatchAuthority::MemberDeparted(Connection connection, const Send& send) {
 	// started. Their departure must not tear down the two fighter sessions.
 	// Preserve the original slot in the frozen roster and tell P1 to remove
 	// only that link so future capabilities cannot be re-used for the peer.
-	if (slot >= fighters_ && (phase_ == Phase::Started || spectatorsOptional_)) {
+	if (match_topology::SpectatorSlot(slot, fighters_) && (phase_ == Phase::Started || spectatorsOptional_)) {
 		// Before the start this also retires the spectator from the barrier,
 		// which may now be met.
 		acknowledgments_.erase(connection);
@@ -477,7 +462,7 @@ bool MatchAuthority::MemberDeparted(Connection connection, const Send& send) {
 	}
 	// P1 drops a peer end for a generation it has not adopted yet, so a spectator
 	// that leaves before P1's game_prepared waits: Acknowledge tells P1 then.
-	if (slot >= fighters_ && phase_ == Phase::Preparing && !Acked(0)) {
+	if (match_topology::SpectatorSlot(slot, fighters_) && phase_ == Phase::Preparing && !Acked(0)) {
 		acknowledgments_.erase(connection);
 		return true;
 	}

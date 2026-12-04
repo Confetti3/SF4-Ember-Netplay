@@ -6,6 +6,7 @@
 #include "sf4e__SessionClient.hxx"
 #include "MatchAuthority.hxx"
 #include "MatchTeardownTiming.hxx"
+#include "MatchTopology.hxx"
 
 namespace sf4e { namespace session {
 
@@ -125,7 +126,7 @@ private:
 	bool failPortReservation_ = false;
 	std::size_t slot_ = 0;
 	std::size_t fighters_ = room::FighterCount;
-	bool SpectatorSlot(std::size_t slot) const { return slot >= fighters_; }
+	bool SpectatorSlot(std::size_t slot) const { return match_topology::SpectatorSlot(slot, fighters_); }
 	std::vector<SessionProtocol::ConnectionID> roster_;
 	std::vector<Link> links_;
 	std::string error_, lastFailure_, opponentPeer_;

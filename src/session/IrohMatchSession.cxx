@@ -195,31 +195,26 @@ bool IrohMatchSession::AcceptGrant(const json& message) {
 	// spectators for its selected table.
 	if (roster.size() != client_._lobbyData.members.size()) return Fail("invalid_match_roster");
 	for (std::size_t i = 0; i < roster.size(); ++i) if (!(roster[i] == client_._lobbyData.members[i].connId)) return Fail("stale_match_roster");
-	// The fighters are the roster's first slots (2, or a table of pairs' 4): each is linked to every other fighter, and P1
-	// also to each spectator; a spectator to P1 alone (MatchAuthority::Begin).
-	const auto fighterCount = message.value("fighters", json(room::FighterCount));
-	if (!fighterCount.is_number_unsigned() || fighterCount.get<std::size_t>() < room::FighterCount ||
-		fighterCount.get<std::size_t>() > room::MaxFighterSeats || fighterCount.get<std::size_t>() > roster.size()) return Fail("invalid_match_roster");
-	const std::size_t fighters = fighterCount.get<std::size_t>();
-	const bool fighter = slot < fighters;
-	const std::size_t expectedLinks = !fighter ? 1 : fighters - 1 + (slot == 0 ? roster.size() - fighters : 0);
+	// The grant's links must be exactly this slot's ends of the roster's links (match_topology: the fighters each to each,
+	// P1 to each spectator), each to a distinct peer with a real capability.
+	const auto fighters = match_topology::ReadFighters(message, roster.size());
+	if (!fighters) return Fail("invalid_match_roster");
 	const auto& edges = message.at("links");
-	if (!edges.is_array() || edges.size() != expectedLinks) return Fail("invalid_match_links");
+	const std::vector<match_topology::End> expected = match_topology::EndsOf(slot, *fighters, roster.size());
+	if (!edges.is_array() || edges.size() != expected.size()) return Fail("invalid_match_links");
 	ClearLinks();
-	std::set<std::size_t> slots;
+	std::vector<match_topology::End> ends;
 	std::set<std::string> peers;
 	for (const auto& edge : edges) {
 		Link link{edge.at("slot").get<std::size_t>(), edge.at("peer").get<std::string>(),
 			edge.at("capability").get<std::array<std::uint8_t, 32>>(), edge.at("dial").get<bool>()};
-		// A fighter's links go to the other fighters (the higher slot dials) and, for P1, to the spectators; a spectator's
-		// one link goes to P1, which it dials.
-		const bool edgeAllowed = fighter ? (link.slot < fighters || slot == 0) : link.slot == 0;
-		if (link.slot >= roster.size() || link.slot == slot || !edgeAllowed ||
-			link.dial != (link.slot < slot) || !slots.insert(link.slot).second || !peers.insert(link.peer).second ||
-			link.peer == room_->LocalIdentity() || link.peer.size() != 64 ||
+		if (!peers.insert(link.peer).second || link.peer == room_->LocalIdentity() || link.peer.size() != 64 ||
 			std::all_of(link.capability.begin(), link.capability.end(), [](std::uint8_t b) { return b == 0; })) return Fail("invalid_match_link");
+		ends.push_back({link.slot, link.dial});
 		links_.push_back(std::move(link));
 	}
+	std::sort(ends.begin(), ends.end());
+	if (ends != expected) return Fail("invalid_match_link");
 	// A reservation from a generation that never reached GGPO is still open.
 	ReleasePortToGgpo();
 	if (failPortReservation_) return Fail("local_port_unavailable");
@@ -230,9 +225,9 @@ bool IrohMatchSession::AcceptGrant(const json& message) {
 	int size = sizeof(address);
 	if (getsockname(reservedPort_, reinterpret_cast<sockaddr*>(&address), &size) != 0) return Fail("local_port_unavailable");
 	client_._ggpoPort = ntohs(address.sin_port);
-	generation_ = generation; slot_ = slot; fighters_ = fighters; roster_ = std::move(roster);
+	generation_ = generation; slot_ = slot; fighters_ = *fighters; roster_ = std::move(roster);
 	// The fighter across: P1 and P2 face each other, and at a table of pairs each partner faces the other (slots 2 and 3).
-	const auto opponent = std::find_if(links_.begin(), links_.end(), [&](const Link& link) { return fighter && link.slot == (slot ^ 1u); });
+	const auto opponent = std::find_if(links_.begin(), links_.end(), [&](const Link& link) { return !match_topology::SpectatorSlot(slot, fighters_) && link.slot == (slot ^ 1u); });
 	opponentPeer_ = opponent == links_.end() ? std::string() : opponent->peer;
 	pendingGrantTerm_ = room_ ? room_->Coordination().term : 0;
 	readySent_ = mappingsPrepared_ = endSent_ = false;
