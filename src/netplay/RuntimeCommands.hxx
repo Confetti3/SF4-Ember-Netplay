@@ -78,9 +78,12 @@ inline const char* CloseCauseName(CloseCause cause) {
 }
 // What the player is told of a room that closed for `cause`.
 inline netplay::RoomEnd RoomEndOf(CloseCause cause) {
-    if (cause == CloseCause::Removed) return netplay::RoomEnd::Removed;
-    if (cause == CloseCause::RoomClosed) return netplay::RoomEnd::Closed;
-    return netplay::RoomEnd::Left;
+    switch (cause) {
+    case CloseCause::Removed: return netplay::RoomEnd::Removed;
+    case CloseCause::RoomClosed: return netplay::RoomEnd::Closed;
+    case CloseCause::RoomUnreachable: return netplay::RoomEnd::Unreachable;
+    default: return netplay::RoomEnd::Left;
+    }
 }
 
 // An identity or bridge request. Endpoint-level: no room generation applies.

@@ -534,8 +534,8 @@ static void ObserveCoordination() {
 }
 
 // The room is over for this player: say so, leave, and tear the session down.
-static void EndClosedRoom(const char* text, commands::CloseCause cause) {
-	if (!EndWatchedRoom(netplay::tournament::WatchRoomEnd::Closed)) runtime->error=loc::T(text);
+static void EndClosedRoom(commands::CloseCause cause) {
+	if (!EndWatchedRoom(netplay::tournament::WatchRoomEnd::Closed)) runtime->error=loc::T(netplay::RoomEndNotice(commands::RoomEndOf(cause)));
 	LeaveRoomNow(cause);
 }
 
@@ -593,17 +593,17 @@ static void SettleRoomState(bool helperReady) {
 		// The helper gave up on a server-owned room's host (room_closed after its
 		// grace): nothing replaces that host, so the room is over for this player.
 		// The helper cannot tell a closed room from a host it lost, so the words say both.
-		if (runtime->room->ServerOwned() && runtime->room->GetState() == session::IrohRoom::State::Idle) EndClosedRoom("runtime.room_unreachable", commands::CloseCause::RoomUnreachable);
+		if (runtime->room->ServerOwned() && runtime->room->GetState() == session::IrohRoom::State::Idle) EndClosedRoom(commands::CloseCause::RoomUnreachable);
 		else Apply(netplay::EventKind::ControlLost, loc::T("runtime.room_connection_lost"));
 	}
 	state = runtime->controller.GetSnapshot();
 	if (state.room == netplay::RoomState::Joined && runtime->attached && RuntimeSession::netplay &&
-		RuntimeSession::netplay->client.GetRoomSnapshot().closed) EndClosedRoom("runtime.room_closed", commands::CloseCause::RoomClosed);
+		RuntimeSession::netplay->client.GetRoomSnapshot().closed) EndClosedRoom(commands::CloseCause::RoomClosed);
 	state = runtime->controller.GetSnapshot();
 	if (state.room == netplay::RoomState::Joined && runtime->attached && RuntimeSession::netplay &&
 		RuntimeSession::netplay->client.GetRoomSnapshot().roomEpoch &&
 		!RuntimeSession::netplay->client.GetRoomSnapshot().localMember) {
-        if (!EndWatchedRoom(netplay::tournament::WatchRoomEnd::Removed)) runtime->error=loc::T("runtime.removed_from_room");
+        if (!EndWatchedRoom(netplay::tournament::WatchRoomEnd::Removed)) runtime->error=loc::T(netplay::RoomEndNotice(netplay::RoomEnd::Removed));
         LeaveRoomNow(commands::CloseCause::Removed);
     }
 	state = runtime->controller.GetSnapshot();

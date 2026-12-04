@@ -304,7 +304,7 @@ void V2AuditJourneys() {
  // Ember was shown then or away (a game's own screen) until long after.
  for(const bool away:{false,true}){
   using sf4e::netplay::RoomEnd;
-  const std::pair<RoomEnd,const char*> ends[]={{RoomEnd::Left,"notice.left_room"},{RoomEnd::Removed,"runtime.removed_from_room"},{RoomEnd::Closed,"runtime.room_closed"}};
+  const std::pair<RoomEnd,const char*> ends[]={{RoomEnd::Left,"notice.left_room"},{RoomEnd::Removed,"runtime.removed_from_room"},{RoomEnd::Closed,"runtime.room_closed"},{RoomEnd::Unreachable,"runtime.room_unreachable"}};
   for(const auto& [end,said]:ends){
    Harness h;h.view.session.room=sf4e::netplay::RoomState::Joined;h.Frame(0,2);
    const auto hidden=[&]{ImGui::GetIO().DeltaTime=1.f/60;ImGui::NewFrame();

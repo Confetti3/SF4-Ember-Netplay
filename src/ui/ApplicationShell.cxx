@@ -152,8 +152,8 @@ void ApplicationShell::UpdateRoomTransitions(const ShellView& v) {
   // Said as the shell sees the room go, which may be long after (its shell away
   // in a game's own screen), so from how the room ended, not the runtime's
   // notice of it.
-  const char* said=v.roomEnd==RoomEnd::Removed?"runtime.removed_from_room":v.roomEnd==RoomEnd::Closed?"runtime.room_closed":"notice.left_room";
-  Say(previousRoomState_==RoomState::Opening?"":loc::T(said),v.roomEnd==RoomEnd::Removed?Tone::Error:Tone::Neutral,3,ToastKind::Room);
+  const bool fault=v.roomEnd==RoomEnd::Removed||v.roomEnd==RoomEnd::Unreachable;
+  Say(previousRoomState_==RoomState::Opening?"":loc::T(RoomEndNotice(v.roomEnd)),fault?Tone::Error:Tone::Neutral,3,ToastKind::Room);
  }
  // The room screen opens only once the committed room snapshot has the local
  // member in it. Before that the player stays where they pressed Create or

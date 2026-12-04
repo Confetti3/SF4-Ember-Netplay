@@ -55,9 +55,21 @@ struct Event {
 enum class Fault { None, ControlRecovering, CatchingUp };
 
 // How the last room this PC was in ended, as the player is told it when the
-// shell next shows: they left it (or the runtime ended it for a reason the
-// runtime's own notice says), the room removed them, or the room was closed.
-enum class RoomEnd : std::uint8_t { Left, Removed, Closed };
+// shell next shows: they left it (or it ended for a reason of the runtime's
+// own, a replacement or a shutdown), the room removed them, the room was
+// closed, or it could no longer be reached.
+enum class RoomEnd : std::uint8_t { Left, Removed, Closed, Unreachable };
+// The one line each end is told with (a catalog key): the runtime's notice
+// as the room goes and the shell's whenever it sees it gone.
+inline const char* RoomEndNotice(RoomEnd end) {
+    switch (end) {
+    case RoomEnd::Removed: return "runtime.removed_from_room";
+    case RoomEnd::Closed: return "runtime.room_closed";
+    case RoomEnd::Unreachable: return "runtime.room_unreachable";
+    case RoomEnd::Left: break;
+    }
+    return "notice.left_room";
+}
 
 struct Snapshot {
     Generation generation;
