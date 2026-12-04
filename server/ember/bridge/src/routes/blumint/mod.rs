@@ -30,18 +30,19 @@ mod create;
 pub mod keys;
 pub mod liveness;
 mod refusal;
+mod register;
 mod report;
 
 use std::collections::BTreeMap;
 
 use axum::{extract::State, http::HeaderMap, response::Response};
 use ember_protocol::EmberId;
-use rusqlite::params;
 use serde_json::{Value, json};
 
 pub use close::{close, end_unkeyed};
 pub use create::create;
 pub use refusal::BluMintRefusal;
+pub use register::{Callbacks, register};
 pub use report::{progress, status, status_report, submission, unopened_status};
 
 use crate::{
@@ -51,7 +52,6 @@ use crate::{
     error::{ApiFailure, Result},
     http::{Body, GENERAL_BODY, ok},
     linking::{Ask, find_and_link},
-    routes::policy,
 };
 
 /// The three callbacks BluMint calls, as `register` tells BluMint them.
@@ -139,110 +139,4 @@ pub async fn lookup(
         })
         .await?;
     Ok(ok(&json!({ "discord": found })))
-}
-
-/// The label of the credential BluMint calls the bridge with.
-const CALLBACK_LABEL: &str = "BluMint callbacks";
-
-/// Tells BluMint where this bridge's three endpoints are, with a new provider
-/// credential for BluMint to call them with. The credential goes straight to
-/// BluMint and is never shown. BluMint keeps one credential per route, so
-/// once every route has the new one, the ones earlier registrations handed
-/// over are revoked. A registration that fails partway revokes nothing,
-/// since BluMint may hold either credential on each route.
-///
-/// The create URL goes last: registering it turns on automatic lobbies for
-/// every tournament of the game (BluMint's "Register your callbacks"), so the
-/// lookup and close it depends on are registered, and a failure before it
-/// leaves lobbies off.
-pub async fn register(state: &AppState, connection_id: &str) -> std::result::Result<(), String> {
-    let Some((_, connection)) = state
-        .config
-        .connection(connection_id)
-        .filter(|(_, c)| c.kind == BLUMINT && c.enabled)
-    else {
-        return Err(format!(
-            "{connection_id} is not an enabled blumint connection"
-        ));
-    };
-    let key = state
-        .integrations
-        .api_keys
-        .get(connection_id)
-        .ok_or_else(|| {
-            format!("no BluMint API key for {connection_id} in the integration secrets")
-        })?;
-    // The connection's record decides, as it does for result posts, checked
-    // again before each call so a connection disabled meanwhile stops them.
-    let disabled = || format!("{connection_id} is disabled");
-    if !policy::stored_enabled(state, connection_id).await {
-        return Err(disabled());
-    }
-    let (credential, token) =
-        crate::issue_identified_credential(state, Some(connection_id), None, CALLBACK_LABEL)
-            .await
-            .map_err(|_| "could not issue the callback credential".to_owned())?;
-    let authentication = json!({
-        "config": { "location": "header", "key": "Authorization", "valuePrefix": "Bearer " },
-        "secret": token,
-    });
-    let origin = &state.config.origin;
-    let client = state.http.client().map_err(|error| error.to_string())?;
-    let partway = |error: String| {
-        format!(
-            "{error}; the earlier callback credentials and the new one, {credential}, stay valid until a registration succeeds"
-        )
-    };
-    for (path, field, ours) in [
-        (
-            "/tournaments/setLookupPlayer",
-            "lookupPlayerUrl",
-            LOOKUP_PATH,
-        ),
-        ("/tournaments/match/setClose", "closeMatchUrl", CLOSE_PATH),
-        (
-            "/tournaments/match/setCreate",
-            "createMatchUrl",
-            MATCHES_PATH,
-        ),
-    ] {
-        if !policy::stored_enabled(state, connection_id).await {
-            return Err(partway(disabled()));
-        }
-        let body = json!({ field: format!("{origin}{ours}"), "authentication": authentication });
-        let response = client
-            .post(format!("{}{path}", api_base(connection)))
-            .header("x-api-key", key.as_str())
-            .header("content-type", "application/json")
-            .body(body.to_string())
-            .send()
-            .await
-            .map_err(|error| partway(format!("{path}: {error}")))?;
-        if !response.status().is_success() {
-            return Err(partway(format!(
-                "{path}: BluMint answered {}",
-                response.status()
-            )));
-        }
-    }
-    let (connection_id, now) = (connection_id.to_owned(), state.now());
-    state
-        .db
-        .write(move |tx| {
-            let superseded = tx
-                .prepare(
-                    "SELECT id FROM service_credentials
-                     WHERE connection_id = ?1 AND role = 'provider' AND label = ?2 AND id != ?3 AND revoked_at IS NULL",
-                )?
-                .query_map(params![connection_id, CALLBACK_LABEL, credential], |row| {
-                    row.get::<_, String>(0)
-                })?
-                .collect::<rusqlite::Result<Vec<_>>>()?;
-            for id in superseded {
-                crate::revoke_in(tx, &id, now)?;
-            }
-            Ok(())
-        })
-        .await
-        .map_err(|_| "registered, but could not revoke the earlier callback credentials".to_owned())
 }

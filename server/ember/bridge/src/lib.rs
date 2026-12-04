@@ -43,7 +43,9 @@ use tokio::{net::TcpListener, task::JoinHandle};
 
 pub use config::Config;
 pub use db::{Db, OpenError};
-pub use routes::blumint::liveness::LEASE_SECS as PRESENCE_LEASE_SECS;
+pub use routes::blumint::{
+    Callbacks as BluMintCallbacks, liveness::LEASE_SECS as PRESENCE_LEASE_SECS,
+};
 /// Tournament Mode's invitations, for the operator's commands.
 pub use routes::organizer::invites::{
     add as add_organizer, list as list_organizers, make as make_invites, remove as remove_organizer,
@@ -257,9 +259,13 @@ pub async fn deliver_results(state: &AppState) {
 
 /// Tells BluMint where the connection's endpoints are (`routes::blumint`).
 /// The command line runs it without `start`, so it sets up TLS itself.
-pub async fn register_blumint(state: &AppState, connection_id: &str) -> Result<(), String> {
+pub async fn register_blumint(
+    state: &AppState,
+    connection_id: &str,
+    callbacks: &BluMintCallbacks,
+) -> Result<Vec<String>, String> {
     install_crypto_provider();
-    routes::blumint::register(state, connection_id).await
+    routes::blumint::register(state, connection_id, callbacks).await
 }
 
 /// Records configured tenants and connections. Connections removed from the
