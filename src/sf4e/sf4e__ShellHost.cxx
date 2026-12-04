@@ -41,6 +41,7 @@ bool ShellHost::Submit(sf4e::RuntimeRequest request, ShellGame& game) {
 
 void ShellHost::FillBackground(sf4e::ui::ShellView& view, const ShellGame::RuntimeSnapshot& snapshot) {
     view.session = snapshot.session;
+    view.roomEnd = snapshot.roomEnd;
     roomCarry_.Lend(view, snapshot.room);
     if (snapshot.roomReceivedMs) view.roomElapsedMs = GetTickCount64() - snapshot.roomReceivedMs;
     view.roomNotices = snapshot.roomNotices;

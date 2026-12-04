@@ -589,6 +589,7 @@ RuntimeGates CurrentGates() {
 PostPublishState Publish() {
 	RuntimeSnapshot snapshot;
 	snapshot.session = runtime->controller.GetSnapshot();
+	snapshot.roomEnd = runtime->roomEnd;
 	snapshot.helperReady = runtime->helper && runtime->helper->State() == platform::HelperState::Connected;
     snapshot.network = snapshot.helperReady ? netplay::NetworkAvailability::Ready :
         runtime->helper && runtime->helper->State() == platform::HelperState::Connecting ? netplay::NetworkAvailability::Starting : netplay::NetworkAvailability::Unavailable;

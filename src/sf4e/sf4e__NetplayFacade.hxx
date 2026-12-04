@@ -133,6 +133,9 @@ namespace sf4e {
             // reads it, and nothing else, for what it offers.
             std::vector<std::int64_t> unavailableStages;
 			netplay::Snapshot session;
+			// How the last room ended, which the shell says when it sees the room go, however
+			// long after (the runtime's notice of it may have expired by then).
+			netplay::RoomEnd roomEnd = netplay::RoomEnd::Left;
 			// A match is being prepared, fought or watched: the one rule for "not during a match" (the phone's
 			// Needs::NoMatch answers it at once, and the game thread asks it again before it acts).
 			bool InMatch() const { return session.match != netplay::MatchState::None || foughtGame.Active() || watchedGame.Active(); }

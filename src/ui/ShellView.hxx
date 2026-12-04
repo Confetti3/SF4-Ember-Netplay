@@ -69,6 +69,9 @@ struct ShellView {
     bool controllerAvailable = false, controllerFocus = false, controllerBack = false;
     bool controllerUnavailable = false;
     netplay::Snapshot session;
+    // How the last room ended (RuntimeSnapshot::roomEnd): what the shell says
+    // as it sees the room go.
+    netplay::RoomEnd roomEnd = netplay::RoomEnd::Left;
     room::Snapshot room;
     // How long ago `room` was stamped, in ms (RuntimeSnapshot::roomReceivedMs to
     // now; 0 without a stamp). Idle times and start holds count on from the

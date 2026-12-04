@@ -96,6 +96,7 @@ void CloseRoom(commands::CloseCause cause) {
 		runtime->match ? runtime->match->Error() : std::string(), runtime->match ? static_cast<int>(runtime->match->GetPhase()) : -1,
 		LocalIsSpectator(), Game().battle.Live(), abandon, runtime->leave.leaveAcknowledged,
 		runtime->room && runtime->room->Coordination().writable, runtime->room && runtime->room->Coordination().leaderLocal);
+    runtime->roomEnd=commands::RoomEndOf(cause);
     runtime->recovery=session::RoomRecoveryRuntime{};
     runtime->recoveryProgress=session::RecoveryProgress{};
     runtime->observedAuthorityTerm=0;

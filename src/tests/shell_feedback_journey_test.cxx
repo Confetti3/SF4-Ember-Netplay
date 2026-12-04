@@ -300,6 +300,23 @@ void V2AuditJourneys() {
   const auto row=std::find_if(rows.begin(),rows.end(),[](const MenuEntry& e){return e.id=="news";});
   Check(row!=rows.end()&&row->detail==loc::T("discord.invitation_notice"),"A toast said while Ember was hidden is not in Notifications");
  }
+ // The room going is said as it ended: left, removed or closed, whether
+ // Ember was shown then or away (a game's own screen) until long after.
+ for(const bool away:{false,true}){
+  using sf4e::netplay::RoomEnd;
+  const std::pair<RoomEnd,const char*> ends[]={{RoomEnd::Left,"notice.left_room"},{RoomEnd::Removed,"runtime.removed_from_room"},{RoomEnd::Closed,"runtime.room_closed"}};
+  for(const auto& [end,said]:ends){
+   Harness h;h.view.session.room=sf4e::netplay::RoomState::Joined;h.Frame(0,2);
+   const auto hidden=[&]{ImGui::GetIO().DeltaTime=1.f/60;ImGui::NewFrame();
+    h.shell.Background(h.view,h.view.room,[&](ShellAction a){h.actions.push_back(a);return h.accept;});ImGui::Render();};
+   h.view.session.room=sf4e::netplay::RoomState::Idle;h.view.roomEnd=end;
+   if(away)for(int i=0;i<120;++i)hidden();
+   std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r){rows=r;});
+   h.Frame(0,2);SetMenuEntriesProbe({});
+   const auto row=std::find_if(rows.begin(),rows.end(),[](const MenuEntry& e){return e.id=="news";});
+   Check(row!=rows.end()&&row->detail==loc::T(said),"The room's end was not said as it ended");
+  }
+ }
  // A card with buttons stays 8 s over the menus, however briefly the status
  // line keeps its notice, and is gone after.
  {

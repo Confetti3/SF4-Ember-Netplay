@@ -57,6 +57,8 @@ std::vector<std::string> RemovedLines() {
 	facade::TickRuntime();
 	auto& sinks = spdlog::default_logger()->sinks();
 	sinks.erase(std::remove(sinks.begin(), sinks.end(), sink), sinks.end());
+	// Kept for the shell, which may see the room go long after (RuntimeSnapshot::roomEnd).
+	CHECK(r.runtime->roomEnd == netplay::RoomEnd::Removed);
 	return sink->last_formatted();
 }
 bool Says(const std::vector<std::string>& lines, const std::string& text) {
@@ -68,6 +70,11 @@ int main() {
 	CHECK_MSG(Says(LeaveLines(commands::CloseCause::Menu), "Room: leave asked cause=menu"), "%s", "a Leave room row's leave is not named");
 	CHECK_MSG(Says(LeaveLines(commands::CloseCause::FriendVisit), "Room: leave asked cause=friend_visit"), "%s", "a friend visit's leave is not named");
 	CHECK_MSG(Says(RemovedLines(), "Room: closing cause=removed "), "%s", "a removal from the room is not named in the closing line");
+	// What the shell says of each: a removal, a closed room, and every other end as the player's own leave.
+	CHECK_MSG(commands::RoomEndOf(commands::CloseCause::Removed) == netplay::RoomEnd::Removed, "%s", "a removal is not told as one");
+	CHECK_MSG(commands::RoomEndOf(commands::CloseCause::RoomClosed) == netplay::RoomEnd::Closed, "%s", "a closed room is not told as one");
+	for (const auto cause : {commands::CloseCause::Menu, commands::CloseCause::LeaveSettled, commands::CloseCause::Discord, commands::CloseCause::RoomUnreachable})
+		CHECK_MSG(commands::RoomEndOf(cause) == netplay::RoomEnd::Left, "%s", "a leave is not told as the player's own");
 	std::cout << "Room close cause tests passed\n";
 	return 0;
 }

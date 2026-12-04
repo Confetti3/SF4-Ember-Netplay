@@ -449,6 +449,8 @@ struct Runtime {
 	// A crash in a Windows speech engine turned menu speech off at this start: the menu says so once.
 	bool speechCrashedOff = false;
 	std::string error;
+	// How the last room ended (CloseRoom), until another one does.
+	netplay::RoomEnd roomEnd = netplay::RoomEnd::Left;
 	// Whether this run has read the player's saved settings, and what they were.
 	// It settles once (StartHelper reads, TickRuntime waits on a read that failed):
 	// the preferences are never saved over settings that were not read

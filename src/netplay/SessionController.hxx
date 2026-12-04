@@ -54,6 +54,11 @@ struct Event {
 // says it in the player's language; `error` carries only text a caller supplied.
 enum class Fault { None, ControlRecovering, CatchingUp };
 
+// How the last room this PC was in ended, as the player is told it when the
+// shell next shows: they left it (or the runtime ended it for a reason the
+// runtime's own notice says), the room removed them, or the room was closed.
+enum class RoomEnd : std::uint8_t { Left, Removed, Closed };
+
 struct Snapshot {
     Generation generation;
     Page page = Page::Home;
