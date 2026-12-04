@@ -67,11 +67,9 @@ std::vector<WatchOutput> WatchPlay::Tick(std::uint64_t nowMs, const RoomView& ro
 	pending_.clear();
 	if (room_.Tick(nowMs, room)) out.push_back(Make(WatchOutput::Kind::Leave));
 	if (!Active()) return out;
-	if (pollInFlight_ && nowMs >= pollSentMs_ + WatchAnswerTimeoutMs) pollInFlight_ = false;
 	if (!pollInFlight_ && nowMs >= nextPollMs_) {
 		out.push_back(Make(WatchOutput::Kind::Watch));
 		pollInFlight_ = polled_ = true;
-		pollSentMs_ = nowMs;
 	}
 	Follow(nowMs, room, out);
 	return out;

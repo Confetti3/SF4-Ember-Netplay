@@ -31,11 +31,11 @@ pub(super) use rewatch::{Named, named};
 
 use self::{
     access::{Admission, WatchPolicy},
-    rewatch::{fighter_claims, live_after, on_fighters_build},
+    rewatch::{fighter_claims, held_by_both, live_after, on_fighters_build},
 };
 use super::{
     finished, playing, rebind,
-    room::{claims, held_by_both, invitation, room},
+    room::{claims, invitation, room},
     roster_of, with_rules,
 };
 use crate::{
@@ -49,8 +49,9 @@ use crate::{
 /// A watcher asks again this often to stay a watcher.
 const RETRY_SECS: u64 = 10;
 /// How soon a watcher named in the binding asks again while the fighters do
-/// not hold that binding yet: each claims every 10 s.
-const BOUND_RETRY_SECS: u64 = 2;
+/// not hold that binding yet: each claims every 10 s. 20 asks a minute stay
+/// under `RATE`.
+const BOUND_RETRY_SECS: u64 = 3;
 /// Watch calls one Ember ID may make per window.
 const RATE: Rate = Rate {
     scope: Cow::Borrowed("match-watch"),
@@ -143,18 +144,17 @@ fn watch(
         Named::Set { watchers, .. } if watchers.iter().all(|w| w.ember_id != *ember_id) => {
             waiting(WaitReason::Full)
         }
-        Named::Set { .. } => {
-            let current = room(tx, match_id)?;
-            // The room admits this watcher once its leader fighter has bound
-            // a binding that names it, which comes with a fighter's claim.
-            // Sent there sooner, it would be turned away as not admitted.
-            if !held_by_both(&claimed, current.binding_revision) {
-                return Ok(WatchAnswer::Waiting {
-                    retry_after: BOUND_RETRY_SECS,
-                    reason: WaitReason::NotBound,
-                });
+        // Named, but sent to the room only once the fighters can let it in.
+        Named::Set { .. }
+            if !held_by_both(tx, match_id, &fighter_claims(&game, &claimed), ember_id)? =>
+        {
+            WatchAnswer::Waiting {
+                retry_after: BOUND_RETRY_SECS,
+                reason: WaitReason::NotBound,
             }
-            let (room_id, invitation) = invitation(ctx, &current)?;
+        }
+        Named::Set { .. } => {
+            let (room_id, invitation) = invitation(ctx, &room(tx, match_id)?)?;
             WatchAnswer::Room {
                 room_id,
                 invitation,

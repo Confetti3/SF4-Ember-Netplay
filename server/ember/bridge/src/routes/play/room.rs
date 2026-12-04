@@ -101,13 +101,6 @@ pub(super) fn hold(
     Ok(())
 }
 
-/// Both fighters hold a binding at `revision` or later. The room learns its
-/// watchers only from the binding its leader fighter holds, and either may
-/// lead.
-pub(super) fn held_by_both(claimed: &[ClaimRow], revision: u64) -> bool {
-    claimed.len() == 2 && claimed.iter().all(|claim| claim.held_revision >= revision)
-}
-
 #[derive(Default)]
 pub(super) struct Room {
     pub lease_id: Option<String>,
@@ -184,8 +177,9 @@ pub(super) fn endpoints(fighter: &PlayedMatch, claimed: &[ClaimRow]) -> Option<[
 /// the room is published and both have claimed, and the `watchers`. A change
 /// of the fighters' endpoints moves both `binding_revision` and
 /// `fighters_revision` (prepares are checked against the latter); a change of
-/// watchers alone moves only `binding_revision`. Returns whether the
-/// fighters' endpoints changed.
+/// watchers alone moves only `binding_revision`. Each watcher this binding
+/// names that the last did not (`match_watchers.named_revision`) is noted as
+/// named at the new revision. Returns whether the fighters' endpoints changed.
 pub(super) fn bind(
     tx: &Transaction<'_>,
     match_id: &str,
@@ -214,6 +208,19 @@ pub(super) fn bind(
             match_id
         ],
     )?;
+    for watcher in watchers
+        .iter()
+        .filter(|watcher| !current.bound_watchers.contains(watcher))
+    {
+        tx.execute(
+            "UPDATE match_watchers SET named_revision = ?1 WHERE match_id = ?2 AND ember_id = ?3",
+            rusqlite::params![
+                current.binding_revision + 1,
+                match_id,
+                watcher.ember_id.as_str()
+            ],
+        )?;
+    }
     Ok(fighters_moved)
 }
 

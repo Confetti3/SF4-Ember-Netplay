@@ -25,11 +25,6 @@ namespace sf4e { namespace netplay { namespace tournament {
 constexpr std::uint64_t WatchIntervalMs = 10000;
 // How soon a failed ask is tried again.
 constexpr std::uint64_t WatchRetryMs = 5000;
-// How long an ask may go unanswered before it is sent again. The helper
-// answers every ask within its 15 s request timeout and a session's opening;
-// an answer lost on the way to the game would otherwise stop the asking for
-// good, and the bridge drops a watcher that stops asking.
-constexpr std::uint64_t WatchAnswerTimeoutMs = 45000;
 
 // The answer to an ask: the match's room to join, or a wait with the
 // bridge's reason (no_room, not_bound or full).
@@ -112,8 +107,6 @@ private:
 	// The watcher has been in the match's room at some point.
 	bool wasWatching_ = false;
 	std::uint64_t nextPollMs_ = 0;
-	// When the ask now out was sent.
-	std::uint64_t pollSentMs_ = 0;
 	// The room the bridge names for the match, joining it, and leaving it once
 	// the watch ends (after the last battle of a finished match).
 	MatchRoomFollower room_{WatchIntervalMs};

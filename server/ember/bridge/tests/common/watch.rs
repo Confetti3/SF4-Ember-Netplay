@@ -7,7 +7,7 @@ use serde_json::{Value as Json, json};
 
 use super::{
     Bridge, Player,
-    play::{BUILD, Table, act, bridge_key, claim_as, create_match, endpoint},
+    play::{BUILD, Table, act, bridge_key, claim_as, claim_with, create_match, endpoint},
 };
 
 /// Two fighters of one bridge, wherever the bridge is kept.
@@ -152,11 +152,33 @@ pub async fn leave(f: &impl Table, id: &str, who: &Player) -> (StatusCode, Json)
     .await
 }
 
-/// Both fighters claim again, so each holds the current binding. A named
-/// watcher is sent to the room only once they do.
+/// Both fighters claim again, each exactly as it last did (endpoint, build,
+/// Ready, watch), so each holds the current binding and nothing else changes.
+/// A named watcher is sent to the room only once they do.
 pub async fn fighters_hold(f: &impl Table, id: &str) {
     for fighter in [f.a(), f.b()] {
-        let (status, answer) = claim_as(f, fighter, id, &endpoint(fighter), BUILD, true).await;
+        let (match_id, ember_id) = (id.to_owned(), fighter.id().as_str().to_owned());
+        let (endpoint_id, build_id, ready, watch): (String, String, bool, bool) = f
+            .bridge()
+            .state()
+            .db
+            .read(move |tx| {
+                Ok(tx.query_row(
+                    "SELECT endpoint_id, build_id, ready, watch FROM match_claims WHERE match_id = ?1 AND ember_id = ?2",
+                    [&match_id, &ember_id],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                )?)
+            })
+            .await
+            .unwrap();
+        let mut command = json!({ "endpoint_id": endpoint_id, "build_id": build_id });
+        if ready {
+            command["ready"] = json!(true);
+        }
+        if watch {
+            command["watch"] = json!(true);
+        }
+        let (status, answer) = claim_with(f, fighter, id, command).await;
         assert_eq!(status, StatusCode::OK, "{answer}");
     }
 }
