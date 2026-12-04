@@ -789,3 +789,38 @@ fn cases_opened_before_steam_accounts_keep_their_subjects() {
     assert!(without_rowid);
     assert!(has_table(&connection, "steam_accounts"));
 }
+
+// Migration 073: the statements every maintenance pass and every set replay
+// upload run each search an index of their own; none walks its table while
+// the one connection is held.
+#[test]
+fn the_maintenance_and_upload_statements_search_their_indexes() {
+    let mut connection = Connection::open_in_memory().unwrap();
+    connection
+        .pragma_update(None, "foreign_keys", "ON")
+        .unwrap();
+    migrate(&mut connection, MIGRATIONS).unwrap();
+    for (sql, index) in [
+        ("DELETE FROM auth_challenges WHERE expires_at <= ?1", "auth_challenges_expiry"),
+        ("DELETE FROM sessions WHERE expires_at <= ?1", "sessions_expiry"),
+        ("DELETE FROM browser_sessions WHERE expires_at <= ?1", "browser_sessions_expiry"),
+        ("DELETE FROM idempotency_records WHERE created_at <= ?1", "idempotency_records_age"),
+        (
+            "SELECT attempt_id, MAX(received_at) FROM game_reports WHERE match_id = ?1 GROUP BY attempt_id",
+            "game_reports_match",
+        ),
+    ] {
+        let plan: Vec<String> = connection
+            .prepare(&format!("EXPLAIN QUERY PLAN {sql}"))
+            .unwrap()
+            .query_map([rusqlite::types::Null], |row| row.get(3))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert!(
+            plan.iter().any(|step| step.contains(index))
+                && !plan.iter().any(|step| step.starts_with("SCAN")),
+            "{sql}: {plan:?}"
+        );
+    }
+}

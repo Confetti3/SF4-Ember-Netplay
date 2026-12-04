@@ -9,7 +9,7 @@
 use std::{
     cell::Cell,
     path::Path,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, PoisonError},
 };
 
 use rusqlite::{Connection, Row, ToSql, Transaction, TransactionBehavior, params_from_iter};
@@ -131,10 +131,14 @@ impl Db {
     {
         let db = self.0.clone();
         tokio::task::spawn_blocking(move || {
+            // A `work` that panicked poisoned the lock; its transaction rolled
+            // back as it unwound, so the connection is sound. Refusing it
+            // would fail every later request while the process stays up, and
+            // systemd would never restart it.
             let mut connection = db
                 .connection
                 .lock()
-                .map_err(|_| ApiFailure::unavailable())?;
+                .unwrap_or_else(PoisonError::into_inner);
             let transaction = connection
                 .transaction_with_behavior(behavior)
                 .map_err(ApiFailure::from)?;
