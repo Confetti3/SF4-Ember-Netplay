@@ -3768,6 +3768,9 @@ msgstr " Sua visualização de espectador termina."
 msgid "room.leave.host"
 msgstr " Outro membro se torna anfitrião."
 
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
+
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nFila: {3} / Assistindo: {4}\nVocê: {5}"
 
@@ -5526,6 +5529,9 @@ msgstr "Na sala da partida"
 msgid "tournament.state.waiting_opponent"
 msgstr "Aguardando seu oponente"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Aguardando o serviço de torneios"
 
@@ -5627,6 +5633,9 @@ msgstr "O site do torneio abriu sua partida. O Ember entra na sala dela assim qu
 
 msgid "tournament.assigned_notice"
 msgstr "Uma partida do torneio está pronta para você. Abra Ember ID e depois Partidas do torneio."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Chegou um link de partida do torneio. Saia da sua sala e jogue em Partidas do torneio."

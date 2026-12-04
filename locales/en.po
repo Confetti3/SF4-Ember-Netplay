@@ -3687,6 +3687,8 @@ msgid "room.leave.watching"
 msgstr " Your spectator view ends."
 msgid "room.leave.host"
 msgstr " Another member becomes host."
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nQueue: {3} / Watching: {4}\nYou: {5}"
 msgid "room.connecting"
@@ -5135,6 +5137,9 @@ msgstr "In the match room"
 msgid "tournament.state.waiting_opponent"
 msgstr "Waiting for your opponent"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Waiting for the tournament to allow the next game"
 
@@ -5235,7 +5240,10 @@ msgid "tournament.link_opened"
 msgstr "The tournament site opened your match. Ember joins its room as soon as it can."
 
 msgid "tournament.assigned_notice"
-msgstr "A tournament match is ready for you. Open Ember ID, then Tournament matches."
+msgstr "Your tournament match is ready."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "A tournament match link arrived. Leave your room, then play it from Tournament matches."

@@ -3768,6 +3768,9 @@ msgstr " 您的观战画面将结束。"
 msgid "room.leave.host"
 msgstr " 另一名成员将成为房主。"
 
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
+
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\n队列：{3}／观战：{4}\n您：{5}"
 
@@ -5526,6 +5529,9 @@ msgstr "在对局房间中"
 msgid "tournament.state.waiting_opponent"
 msgstr "正在等待对手"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "正在等待赛事服务"
 
@@ -5627,6 +5633,9 @@ msgstr "赛事网站打开了你的对局。Ember 会尽快进入对局房间。
 
 msgid "tournament.assigned_notice"
 msgstr "有一场赛事对局已为你准备好。请打开“Ember ID”，再打开“赛事对局”。"
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "收到一个赛事对局链接。请先离开当前房间，再从赛事对局中进行。"

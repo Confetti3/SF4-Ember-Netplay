@@ -3768,6 +3768,9 @@ msgstr " 観戦は終了します。"
 msgid "room.leave.host"
 msgstr " 別のメンバーがホストになります。"
 
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
+
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\n順番待ち：{3} / 観戦：{4}\nあなた：{5}"
 
@@ -5526,6 +5529,9 @@ msgstr "試合のルームにいます"
 msgid "tournament.state.waiting_opponent"
 msgstr "対戦相手を待っています"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "大会サービスを待っています"
 
@@ -5627,6 +5633,9 @@ msgstr "大会サイトがあなたの試合を開きました。準備ができ
 
 msgid "tournament.assigned_notice"
 msgstr "大会の試合の準備ができました。「Ember ID」、「大会の試合」の順に開いてください。"
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "大会の試合リンクが届きました。今のルームから退出し、大会の試合からプレイしてください。"

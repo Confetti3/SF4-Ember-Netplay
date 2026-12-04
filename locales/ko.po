@@ -3768,6 +3768,9 @@ msgstr " 관전이 종료됩니다."
 msgid "room.leave.host"
 msgstr " 다른 참가자가 방장이 됩니다."
 
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
+
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\n대기열: {3} / 관전: {4}\n나: {5}"
 
@@ -5526,6 +5529,9 @@ msgstr "경기 방에 있음"
 msgid "tournament.state.waiting_opponent"
 msgstr "상대를 기다리는 중"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "대회 서비스를 기다리는 중"
 
@@ -5627,6 +5633,9 @@ msgstr "대회 사이트가 경기를 열었습니다. 준비되는 대로 Ember
 
 msgid "tournament.assigned_notice"
 msgstr "대회 경기가 준비되었습니다. Ember ID를 연 다음 대회 경기를 여세요."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "대회 경기 링크가 도착했습니다. 지금 방에서 나간 다음 대회 경기에서 플레이하세요."

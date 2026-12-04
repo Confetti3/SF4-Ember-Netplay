@@ -3768,6 +3768,9 @@ msgstr " Widok widza się zakończy."
 msgid "room.leave.host"
 msgstr " Inny uczestnik zostanie hostem."
 
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
+
 msgid "room.table_detail"
 msgstr "{0} kontra {1}\n{2}\nKolejka: {3} / Widzowie: {4}\nTy: {5}"
 
@@ -5526,6 +5529,9 @@ msgstr "W pokoju meczu"
 msgid "tournament.state.waiting_opponent"
 msgstr "Czekanie na przeciwnika"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Czekanie na serwis turniejowy"
 
@@ -5627,6 +5633,9 @@ msgstr "Strona turnieju otworzyła twój mecz. Ember dołączy do jego pokoju, g
 
 msgid "tournament.assigned_notice"
 msgstr "Mecz turniejowy czeka na Ciebie. Otwórz Ember ID, a potem Mecze turniejowe."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Przyszedł link meczu turniejowego. Opuść swój pokój, a potem zagraj go z sekcji Mecze turniejowe."

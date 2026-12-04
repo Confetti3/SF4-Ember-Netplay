@@ -341,11 +341,11 @@ std::pair<std::string,Tone> ApplicationShell::UpdateStatus(const ShellView& v,co
    status=deadline.text;statusTone=Tone::Pending;
   }
  }
- // A tournament room says what its next game waits for: the other fighter,
- // or the tournament service's go-ahead.
+ // A tournament room says what its next game waits for: the other fighter
+ // (and who to tell if they never come), or the tournament's go-ahead.
  if((screen=="room"||screen=="room-table")&&v.room.tournament.Active()){
   if(v.tournament.waitingForPermit){status=loc::T("tournament.state.waiting_permit");statusTone=Tone::Pending;}
-  else if(v.tournament.waitingForOpponent){status=loc::T("tournament.state.waiting_opponent");statusTone=Tone::Pending;}
+  else if(v.tournament.waitingForOpponent){status=loc::T("tournament.waiting_opponent_status");statusTone=Tone::Pending;}
  }
  if(clock_.Now()>=noticeUntil_)notice_.clear();
  if(error_!=lastError_){lastError_=error_;errorSince_=clock_.Now();errorScreen_=screen;}
@@ -711,7 +711,9 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   if(v.tournament.phase==Phase::Finished&&v.tournament.reason==netplay::tournament::ConnectionLostReason){
    Say(loc::T("tournament.connection_lost_notice"),Tone::Pending,30,ToastKind::Match);
   }
-  else if(v.tournament.phase==Phase::Finished)Say(loc::T("tournament.done_notice"),Tone::Success,12,ToastKind::Match);
+  // Finished is also the bridge's word for a match its organizer closed, with
+  // or without a game: the result is the site's to say, so the tone is neutral.
+  else if(v.tournament.phase==Phase::Finished)Say(loc::T("tournament.done_notice"),Tone::Neutral,12,ToastKind::Match);
   else if(v.tournament.phase==Phase::Failed){
    // A version that differs from the opponent's is the one stop the player
    // can fix: the toast offers the update check (Help & about).
@@ -745,10 +747,14 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   }else{notice_=loc::T("tournament.link_waiting");noticeTone_=Tone::Pending;}
   noticeUntil_=now+15;
  }
- // A match newly assigned is announced outside a room, so the player never
- // has to go looking for it.
- if(v.session.room==RoomState::Idle&&identity_.TakeAssigned(v)){
-  Say(loc::T("tournament.assigned_notice"),Tone::Success,15,ToastKind::Match,{{loc::T("toast.open"),"tournament-matches",""},{loc::T("updates.launch_later")}});
+ // A match newly assigned is announced once, wherever the player is, so they
+ // never have to go looking for it: in a room, with the step Play needs first.
+ // While a match is played it waits, as its room is not one to leave; it is
+ // told once that match ends. Over a battle the card is not drawn (Toasts).
+ if(!netplay::tournament::PlayUnderWay(v.tournament.phase)&&identity_.TakeAssigned(v)){
+  const bool idle=v.session.room==RoomState::Idle;
+  Say(loc::T(idle?"tournament.assigned_notice":"tournament.assigned_in_room"),Tone::Success,15,ToastKind::Match,
+   {{loc::T("toast.open"),"tournament-matches",""},{loc::T("updates.launch_later")}});
  }
  // A Discord connect link opens Connect Discord for its service, where the
  // player decides. In a room it waits until the room closes.

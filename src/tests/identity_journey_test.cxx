@@ -2,6 +2,7 @@
 // match links, a tournament room and room links from the browser. Connect
 // Discord and the onboarding journeys are in discord_connect_journey_test.cxx.
 #include "identity_journey_support.hxx"
+#include "../ui/RoomControls.hxx"
 namespace {
 // The Ember ID screens: what each request carries, that one is in flight at a
 // time, that passphrases open empty and masked, and that answers and refusals
@@ -282,10 +283,16 @@ void TournamentRoom(){
  Check(h.has("ready")&&!h.has("unqueue")&&!h.has("rounds")&&h.has("rules"),"A tournament table offers seat or rules changes");
  h.view.tournament.phase=netplay::tournament::Phase::InRoom;h.view.tournament.waitingForPermit=true;h.Frame(0,2);
  Check(h.status==loc::T("tournament.state.waiting_permit"),"A tournament table does not say it waits for the service");
+ // Waiting for the other fighter says who to tell if they never come.
+ h.view.tournament.waitingForPermit=false;h.view.tournament.waitingForOpponent=true;h.Frame(0,2);
+ Check(h.status==loc::T("tournament.waiting_opponent_status"),"A tournament table does not say what to do while the opponent is away");
+ // Leave room says it stops the match while one is played, and only then.
+ Check(room_controls::LeaveRoomDetail(h.view).find(loc::T("room.leave.tournament"))!=std::string::npos,"Leave room does not say it stops the match");
  // On the board: the room says it is a tournament match, offers no
  // invitation, and B on the fighter's own seat does not try to leave it.
  h.view.tournament=netplay::tournament::Status{};h.Screen("room");h.Frame(0,2);
  Check(h.status==loc::Tf("room.tournament_status",2)&&!h.has("invite"),"A tournament room reads like a casual one");
+ Check(room_controls::LeaveRoomDetail(h.view).find(loc::T("room.leave.tournament"))==std::string::npos,"Leave room says it stops a match nobody plays");
  const auto sent=h.actions.size();h.FocusOn("table-0");h.Press(MenuInput::Back);
  for(std::size_t i=sent;i<h.actions.size();++i)
   Check(!RoomActionIs(h.actions[i],room::ActionKind::Unqueue),"B on a tournament seat tried to leave it");

@@ -3768,6 +3768,9 @@ msgstr " Váš pohled diváka skončí."
 msgid "room.leave.host"
 msgstr " Hostitelem se stane jiný člen."
 
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
+
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nFronta: {3} / Sleduje: {4}\nVy: {5}"
 
@@ -5526,6 +5529,9 @@ msgstr "V místnosti zápasu"
 msgid "tournament.state.waiting_opponent"
 msgstr "Čekání na soupeře"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Čekání na turnajovou službu"
 
@@ -5627,6 +5633,9 @@ msgstr "Stránka turnaje otevřela váš zápas. Ember se připojí do jeho mís
 
 msgid "tournament.assigned_notice"
 msgstr "Máte připravený turnajový zápas. Otevřete Ember ID a pak Turnajové zápasy."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Přišel odkaz na turnajový zápas. Opusťte svou místnost a hrajte ho z části Turnajové zápasy."
