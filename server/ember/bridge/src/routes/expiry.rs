@@ -20,8 +20,9 @@ use crate::{
 /// Matches expired in one pass; the rest wait for the next.
 const EXPIRE_BATCH: i64 = 50;
 /// The open matches past their deadline, read off migration 073's index of
-/// open matches alone: `matches_expiry` also holds every match that ever
-/// expired, and the sweep runs every 10 s holding the database.
+/// open matches alone (the sweep runs every 10 s holding the database). Its
+/// state list is the index's own: a different one makes SQLite refuse the
+/// statement, which `the_sweep_reads_only_open_matches` catches.
 const STALE: &str = "SELECT m.id FROM matches m INDEXED BY matches_expiring
      WHERE m.expires_at IS NOT NULL AND m.expires_at <= ?1
        AND m.state NOT IN ('completed', 'cancelled', 'failed', 'expired', 'needs_review')

@@ -9,7 +9,7 @@
 use std::{
     cell::Cell,
     path::Path,
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex},
 };
 
 use rusqlite::{Connection, Row, ToSql, Transaction, TransactionBehavior, params_from_iter};
@@ -131,14 +131,20 @@ impl Db {
     {
         let db = self.0.clone();
         tokio::task::spawn_blocking(move || {
-            // A `work` that panicked poisoned the lock; its transaction rolled
-            // back as it unwound, so the connection is sound. Refusing it
-            // would fail every later request while the process stays up, and
-            // systemd would never restart it.
-            let mut connection = db
-                .connection
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
+            // A `work` that panicked poisoned the lock. Refusing it would fail
+            // every later request while the process stays up, and systemd
+            // would never restart it. Its transaction rolled back as it
+            // unwound; should that rollback have failed, the connection is
+            // still inside it and is rolled back here, and a connection that
+            // cannot be is given up so systemd starts the bridge afresh.
+            let mut connection = db.connection.lock().unwrap_or_else(|poisoned| {
+                db.connection.clear_poison();
+                let connection = poisoned.into_inner();
+                if !connection.is_autocommit() && connection.execute_batch("ROLLBACK").is_err() {
+                    std::process::abort();
+                }
+                connection
+            });
             let transaction = connection
                 .transaction_with_behavior(behavior)
                 .map_err(ApiFailure::from)?;

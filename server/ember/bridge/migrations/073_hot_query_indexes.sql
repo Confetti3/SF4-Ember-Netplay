@@ -8,10 +8,13 @@
 CREATE INDEX game_reports_match ON game_reports (match_id, attempt_id, received_at);
 
 -- expire_stale (routes/expiry.rs): matches still open past their expiry.
--- matches_expiry holds every match that ever expired, ended ones too, and an
--- expiry is never cleared when a match ends.
+-- matches_expiry (015) held every match that ever expired, ended ones too, and
+-- an expiry is never cleared when a match ends. Nothing else reads it.
+-- expire_stale names this index (INDEXED BY), so its state list must stay the
+-- same as the one here: expiry.rs's plan test fails when they differ.
 CREATE INDEX matches_expiring ON matches (expires_at)
     WHERE expires_at IS NOT NULL AND state NOT IN ('completed', 'cancelled', 'failed', 'expired', 'needs_review');
+DROP INDEX matches_expiry;
 
 -- reports::expire: permitted games whose reports are late. attempts_open
 -- (state IN ('permitted', 'review')) is not one SQLite takes for state = ?.
