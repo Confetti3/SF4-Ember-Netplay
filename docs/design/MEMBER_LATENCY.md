@@ -40,10 +40,15 @@ path between two players. While that result counts, the row of that opponent
 shows its median and route instead of its own figure. A direct check's tip
 reads "Checked on the match's path: direct, {median} ms, {jitter} ms jitter."
 A relayed check reads "Relay 84 ms" at every width, in the neutral colour, and
-never replaces a figure measured directly: Auto's check runs a second after the
-table seats both fighters, often before the direct path opens, so its relay
-figure is not the game's. Its tip reads "Checked through a relay: {median} ms,
-{jitter} ms jitter. If the game connects directly, it will be faster."
+is never shown for a member whose last figure was measured directly: Auto's
+check runs a second after the table seats both fighters, often before the
+direct path opens, so its relay figure is not the game's. The last figure is
+the helper's value now, or else the last value it measured to that incarnation
+of the member (`session::LastPingOf`, with its route), kept while the helper
+measures again, while the board is closed and during a game; the row then shows
+what its own entry says (`...`, nothing, or the in-match tip), never the relay
+figure. Its tip reads "Checked through a relay: {median} ms, {jitter} ms
+jitter. If the game connects directly, it will be faster."
 
 The result counts for the player seated across from the local player, while the
 check is finished with a recommendation and was made at the table's current

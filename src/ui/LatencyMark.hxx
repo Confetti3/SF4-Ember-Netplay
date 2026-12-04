@@ -44,16 +44,19 @@ struct PingDecision {
 };
 
 // `latency` is the helper's entry for this member's incarnation, none without
-// one; `checked` the connection check's result for them, none when there is
-// none or it lapsed. A check is the match's path itself, so it wins, except a
-// relayed check against a member measured directly: Auto's check runs a second
-// after the table seats both fighters, often before the direct path opens, so
-// its relay figure would hide the better one.
-inline PingDecision DecidePing(const session::MemberLatency* latency, const std::optional<CheckedPing>& checked) {
+// one; `last` the last figure measured to that incarnation (session::LastPingOf),
+// kept while the board is closed or the helper measures nobody; `checked` the
+// connection check's result for them, none when there is none or it lapsed. A
+// check is the match's path itself, so it wins, except a relayed check against
+// a member last measured directly: Auto's check runs a second after the table
+// seats both fighters, often before the direct path opens, so its relay figure
+// would hide the better one, during the game too.
+inline PingDecision DecidePing(const session::MemberLatency* latency, const std::optional<session::KnownPing>& last,
+	const std::optional<CheckedPing>& checked) {
 	using Kind = PingDecision::Kind;
 	using Reason = session::MemberLatency::Reason;
-	const bool measuredDirect = latency && latency->state == session::MemberLatency::State::Value && latency->rttMs && !latency->relay;
-	if (checked && checked->medianMs && !(checked->relay && measuredDirect))
+	const bool lastDirect = last && !last->relay;
+	if (checked && checked->medianMs && !(checked->relay && lastDirect))
 		return {checked->relay ? Kind::CheckedRelay : Kind::CheckedDirect, checked->medianMs, checked->jitterMs, !checked->relay};
 	if (!latency) return {};
 	switch (latency->state) {
@@ -126,10 +129,10 @@ inline std::optional<CheckedPing> CheckedPingOf(const ShellView& view, room::Mem
 
 // Nothing for ourselves, for an entry measured for another incarnation of the
 // member, or when the member has no route or the room no authority.
-inline LatencyMark LatencyMarkFor(const session::MemberLatencyTable& table, const room::Member& member, room::MemberId local,
-	const std::optional<CheckedPing>& checked) {
+inline LatencyMark LatencyMarkFor(const session::MemberLatencyTable& table, const session::KnownPings& known, const room::Member& member,
+	room::MemberId local, const std::optional<CheckedPing>& checked) {
 	if (member.id == local) return {};
-	return MarkOf(DecidePing(session::CurrentLatency(table, member), checked));
+	return MarkOf(DecidePing(session::CurrentLatency(table, member), session::LastPingOf(table, known, member), checked));
 }
 
 // A room member's player tag wherever the room draws one: name, flag and
@@ -137,7 +140,7 @@ inline LatencyMark LatencyMarkFor(const session::MemberLatencyTable& table, cons
 inline v2::TagView MemberTag(const ShellView& view, const room::Member& member) {
 	v2::TagView tag;
 	tag.name = member.name; tag.marks = {member.country, member.badge};
-	tag.ping = LatencyMarkFor(view.memberLatency, member, view.room.localMember, CheckedPingOf(view, member.id));
+	tag.ping = LatencyMarkFor(view.memberLatency, view.knownPings, member, view.room.localMember, CheckedPingOf(view, member.id));
 	tag.link = member.link;
 	return tag;
 }

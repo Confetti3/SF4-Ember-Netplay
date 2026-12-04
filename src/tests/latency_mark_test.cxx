@@ -1,8 +1,8 @@
 // What a room card shows for a member's ping (MEMBER_LATENCY.md, "What the
 // member list shows"): a figure measured through a relay says so and takes no
 // band colour, a direct one is plain and banded, the connection check's figure
-// on the match's path wins while it counts (a relayed one never over a direct
-// figure, and always as a neutral "Relay"), and nothing is shown for ourselves,
+// on the match's path wins while it counts (a relayed one never over a member
+// last measured directly, and always as a neutral "Relay"), and nothing is shown for ourselves,
 // for another incarnation of the member, or without a route or a room.
 #include "../ui/LatencyMark.hxx"
 #include "../common/Localization.hxx"
@@ -23,11 +23,15 @@ int main() {
 	loc::SetActive(loc::Locale::En);
 	room::Member member; member.id = 2; member.incarnation = 22;
 	session::MemberLatencyTable table;
+	session::KnownPings known;
 	std::optional<ui::CheckedPing> checked;
+	// The helper's entry for member 2, kept as the subscription keeps it: a value
+	// is the last figure known, any other entry leaves the one measured before.
 	const auto entry = [&](State state, unsigned rtt = 0, Reason reason = Reason::None, bool relay = false) {
 		session::MemberLatency latency; latency.incarnation = 22; latency.state = state; latency.rttMs = rtt; latency.reason = reason; latency.relay = relay;
 		table[2] = latency;
-		return ui::LatencyMarkFor(table, member, 1, checked);
+		if (state == State::Value && rtt) known[2] = {22, static_cast<std::uint16_t>(rtt), relay};
+		return ui::LatencyMarkFor(table, known, member, 1, checked);
 	};
 	const ImU32 neutral = ui::LatencyMark().color;
 
@@ -74,13 +78,26 @@ int main() {
 	mark = entry(State::Measuring);
 	CHECK(mark.text == "Relay 184 ms" && mark.routed.empty() && mark.color == neutral);
 	CHECK(mark.tip == "Checked through a relay: 184 ms, 6 ms jitter. If the game connects directly, it will be faster.");
-	CHECK(ui::DecidePing(nullptr, checked).kind == Kind::CheckedRelay && !ui::DecidePing(nullptr, checked).banded);
-	// It stands while the member's own entry is unavailable, or itself relayed.
+	CHECK(ui::DecidePing(nullptr, std::nullopt, checked).kind == Kind::CheckedRelay && !ui::DecidePing(nullptr, std::nullopt, checked).banded);
+	// It stands while the member's own entry is unavailable, when it was last measured through a relay too.
 	CHECK(entry(State::Unavailable, 0, Reason::InMatch).text == "Relay 184 ms");
 	CHECK(entry(State::Value, 84, Reason::None, true).text == "Relay 184 ms");
 	// It never replaces a direct figure (the field case: an early check before the direct path opened).
 	mark = entry(State::Value, 62);
 	CHECK(mark.text == "62 ms" && mark.color == ui::LatencyBandColor(62) && mark.tip == "Estimated ping: about 62 ms.");
+	// Nor once that figure is only the last one known: the helper measuring again,
+	// the board reopened with no entry yet, or the game under way.
+	CHECK(entry(State::Measuring).text == "...");
+	table.erase(2);
+	CHECK(ui::LatencyMarkFor(table, known, member, 1, checked).text.empty());
+	mark = entry(State::Unavailable, 0, Reason::RoomUnavailable);
+	CHECK(mark.text.empty() && mark.tip.empty());
+	mark = entry(State::Unavailable, 0, Reason::InMatch);
+	CHECK(mark.text.empty() && mark.tip == "Ping paused while this member plays.");
+	// The last figure of another incarnation of the member does not count.
+	known[2].incarnation = 21;
+	CHECK(entry(State::Unavailable, 0, Reason::InMatch).text == "Relay 184 ms");
+	known.clear();
 	// A direct check still replaces a direct figure.
 	checked = ui::CheckedPing{false, 9, 1};
 	CHECK(entry(State::Value, 62).routed == "Direct 9 ms");
@@ -93,17 +110,17 @@ int main() {
 	// Another incarnation of the member, ourselves, or no entry: no mark.
 	entry(State::Value, 62);
 	member.incarnation = 23;
-	mark = ui::LatencyMarkFor(table, member, 1, checked);
+	mark = ui::LatencyMarkFor(table, known, member, 1, checked);
 	CHECK(mark.text.empty() && mark.tip.empty());
 	member.incarnation = 22;
-	CHECK(!ui::LatencyMarkFor(table, member, 1, checked).text.empty());
-	CHECK(ui::LatencyMarkFor(table, member, 2, checked).text.empty());
+	CHECK(!ui::LatencyMarkFor(table, known, member, 1, checked).text.empty());
+	CHECK(ui::LatencyMarkFor(table, known, member, 2, checked).text.empty());
 	table.clear();
-	CHECK(ui::LatencyMarkFor(table, member, 1, checked).text.empty());
+	CHECK(ui::LatencyMarkFor(table, known, member, 1, checked).text.empty());
 	// Without an entry a check still counts; for ourselves nothing does.
-	CHECK(ui::LatencyMarkFor(table, member, 1, ui::CheckedPing{false, 9, 1}).routed == "Direct 9 ms");
-	CHECK(ui::LatencyMarkFor(table, member, 2, ui::CheckedPing{false, 9, 1}).text.empty());
-	CHECK(ui::DecidePing(nullptr, std::nullopt).kind == Kind::None);
+	CHECK(ui::LatencyMarkFor(table, known, member, 1, ui::CheckedPing{false, 9, 1}).routed == "Direct 9 ms");
+	CHECK(ui::LatencyMarkFor(table, known, member, 2, ui::CheckedPing{false, 9, 1}).text.empty());
+	CHECK(ui::DecidePing(nullptr, std::nullopt, std::nullopt).kind == Kind::None);
 
 	// The check's figure for a member: only the opponent across the seat, while the check is finished and measured.
 	ui::ShellView view;
