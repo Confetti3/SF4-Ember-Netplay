@@ -78,6 +78,7 @@ impl Db {
         connection.pragma_update(None, "synchronous", "FULL")?;
         connection.pragma_update(None, "foreign_keys", "ON")?;
         connection.busy_timeout(std::time::Duration::from_secs(5))?;
+        connection.pragma_update(None, "cache_size", -PAGE_CACHE_KIB)?;
         connection.set_prepared_statement_cache_capacity(STATEMENT_CACHE);
         let mut db = connection;
         migrations::migrate(&mut db, migrations::MIGRATIONS)?;
@@ -177,6 +178,23 @@ pub fn select_in<T>(
         .collect::<rusqlite::Result<_>>()?;
     Ok(rows)
 }
+
+/// The plan SQLite makes for `sql`, one step a row, with every parameter
+/// NULL: the plan does not depend on the values bound.
+#[cfg(test)]
+pub(crate) fn query_plan(tx: &Transaction<'_>, sql: &str) -> rusqlite::Result<Vec<String>> {
+    let mut explain = tx.prepare(&format!("EXPLAIN QUERY PLAN {sql}"))?;
+    let nulls = vec![rusqlite::types::Null; explain.parameter_count()];
+    explain
+        .query_map(params_from_iter(nulls), |row| row.get(3))?
+        .collect()
+}
+
+/// The pages the one connection keeps in memory, in KiB. SQLite's default
+/// is 2 MiB, and the archive's games and keys alone run to hundreds of
+/// MiB, so nearly every read went back to the operating system for its
+/// pages while every other request waited on the connection.
+const PAGE_CACHE_KIB: i64 = 64 * 1024;
 
 /// Statements the bridge keeps prepared on its one connection
 /// (`prepare_cached`): the set reads and the hot per-player ones, with room
