@@ -93,6 +93,10 @@ static void TestFailureStageFromReason() {
 	CHECK(FailureStageFromHelper("invalid_or_incompatible_invitation", "malformed") == FailureStage::InviteMalformed);
 	CHECK(FailureStageFromHelper("invalid_or_incompatible_invitation", "own_room") == FailureStage::InviteOwnRoom);
 	CHECK(FailureStageFromHelper("join_failed", "own_room") == FailureStage::Unknown);
+	// A join_failed with no stage is a connection the room turned away; a named stage, or another code, is not.
+	CHECK(sf4e::session::JoinNotAdmitted("join_failed", ""));
+	CHECK(!sf4e::session::JoinNotAdmitted("join_failed", "host_unreachable") && !sf4e::session::JoinNotAdmitted("join_failed", "control_lost"));
+	CHECK(!sf4e::session::JoinNotAdmitted("host_unavailable", "") && !sf4e::session::JoinNotAdmitted("helper_room_error", ""));
 	CHECK(std::string(FailureStageLabel(FailureStage::InviteOwnRoom)) == "invite_own_room");
 	// A short link the link service could not open, or has no room for.
 	CHECK(FailureStageFromHelper("invalid_or_incompatible_invitation", "short_unavailable") == FailureStage::ShortUnavailable);

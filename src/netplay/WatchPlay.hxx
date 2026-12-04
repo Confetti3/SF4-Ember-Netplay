@@ -19,12 +19,17 @@
 // the real call and feeds every answer back.
 namespace sf4e { namespace netplay { namespace tournament {
 
-// How often a watcher asks the bridge, and how long it waits before joining a
-// room again after a refused join or a handshake closed `not admitted` (the
-// bind that names it has not landed yet).
+// How often a watcher asks the bridge.
 constexpr std::uint64_t WatchIntervalMs = 10000;
 // How soon a failed ask is tried again.
 constexpr std::uint64_t WatchRetryMs = 5000;
+// How long after a join of the match's room another may go (one that failed,
+// or never came), and how long one still opening counts as the watch's.
+constexpr std::uint64_t WatchJoinRetryMs = 10000;
+constexpr std::uint64_t WatchJoinOwnMs = 10000;
+// How soon a join the room did not admit goes again: the binding that names
+// the watcher had not reached the room yet (OnJoinFailed).
+constexpr std::uint64_t WatchNotAdmittedRetryMs = 2000;
 
 // The bridge drops a watcher it has not heard from in this long (its rewatch
 // LIVE_SECS), and the helper gives up on one bridge request after this long.
@@ -40,6 +45,7 @@ constexpr std::uint64_t HelperRequestMs = 15000;
 constexpr std::uint64_t WatchAskGiveUpMs = 25000;
 static_assert(WatchIntervalMs + WatchAskGiveUpMs + WatchRetryMs + HelperRequestMs < BridgeWatcherLiveMs,
 	"a lost answer must not cost the watcher its place on the bridge");
+
 // The answer to an ask: the match's room to join, or a wait with the
 // bridge's reason (no_room, not_bound or full).
 struct WatchReply {
@@ -66,6 +72,12 @@ inline bool WatchUnderWay(WatchPhase phase) {
 	return phase == WatchPhase::Asking || phase == WatchPhase::Waiting || phase == WatchPhase::Joining ||
 		phase == WatchPhase::Watching;
 }
+
+// How a join of the match's room failed, as the runtime read the helper's report.
+enum class WatchJoinFailure : std::uint8_t {
+	NotAdmitted,  // the room's helper turned the connection away (session::JoinNotAdmitted)
+	Other,        // any other failure, told to the player as for any join
+};
 
 // Why a watcher stopped being in a room it had joined, said to the player once.
 enum class WatchNotice : std::uint8_t { None, Finished, Removed, RoomClosed };
@@ -94,6 +106,11 @@ public:
 	// The room this game had joined ended for it. It asks the bridge at once
 	// what to do next.
 	void OnRoomEnded(WatchRoomEnd end, std::uint64_t nowMs);
+	// A join failed. True when it was this watch's join of the match's room and
+	// the room did not admit it: the watch joins again WatchNotAdmittedRetryMs
+	// from now, and the player is told nothing. False leaves the failure the
+	// runtime's to tell.
+	bool OnJoinFailed(WatchJoinFailure failure, std::uint64_t nowMs);
 
 	WatchPhase GetPhase() const { return phase_; }
 	bool Active() const { return WatchUnderWay(phase_); }
@@ -123,7 +140,7 @@ private:
 	std::uint64_t nextPollMs_ = 0;
 	// The room the bridge names for the match, joining it, and leaving it once
 	// the watch ends (after the last battle of a finished match).
-	MatchRoomFollower room_{WatchIntervalMs};
+	MatchRoomFollower room_{OpenTimings{WatchJoinRetryMs, WatchJoinOwnMs}};
 	WatchNotice notice_ = WatchNotice::None;
 	std::uint64_t noticeSequence_ = 0;
 };

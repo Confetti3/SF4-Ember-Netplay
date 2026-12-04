@@ -532,6 +532,9 @@ netplay::DispatchOutcome DispatchTournamentRoomCommand(RuntimeRequest command);
 // A joined room ended for the player. True when watching a match took it as
 // its own news (a notice, then a fresh ask), so the generic error is not shown.
 bool EndWatchedRoom(netplay::tournament::WatchRoomEnd end);
+// The join under way failed. True when it was watching a match's join and the
+// watch tries it again by itself (WatchPlay::OnJoinFailed), so no error is shown.
+bool RetryWatchedJoin();
 // The delay a Ready sends: the chosen one, or Auto's.
 int ReadyDelay();
 // Auto has a recommendation measured against the seated opponent.

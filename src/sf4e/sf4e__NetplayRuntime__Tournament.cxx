@@ -584,5 +584,15 @@ bool EndWatchedRoom(netplay::tournament::WatchRoomEnd end) {
 	runtime->watch.OnRoomEnded(end, GetTickCount64());
 	return true;
 }
+
+bool RetryWatchedJoin() {
+	using netplay::tournament::WatchJoinFailure;
+	const auto& room = runtime->room;
+	const auto failure = room && session::JoinNotAdmitted(room->Error(), room->FailureReason()) ? WatchJoinFailure::NotAdmitted : WatchJoinFailure::Other;
+	if (!runtime->watch.OnJoinFailed(failure, GetTickCount64())) return false;
+	spdlog::info("Watch: the match's room did not admit this watcher yet; joining again in {} ms",
+		netplay::tournament::WatchNotAdmittedRetryMs);
+	return true;
+}
 } // namespace internal
 } } // namespace sf4e::NetplayFacade
