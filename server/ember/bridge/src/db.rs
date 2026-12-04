@@ -178,6 +178,17 @@ pub fn select_in<T>(
     Ok(rows)
 }
 
+/// The plan SQLite makes for `sql`, one step a row, with every parameter
+/// NULL: the plan does not depend on the values bound.
+#[cfg(test)]
+pub(crate) fn query_plan(tx: &Transaction<'_>, sql: &str) -> rusqlite::Result<Vec<String>> {
+    let mut explain = tx.prepare(&format!("EXPLAIN QUERY PLAN {sql}"))?;
+    let nulls = vec![rusqlite::types::Null; explain.parameter_count()];
+    explain
+        .query_map(params_from_iter(nulls), |row| row.get(3))?
+        .collect()
+}
+
 /// Statements the bridge keeps prepared on its one connection
 /// (`prepare_cached`): the set reads and the hot per-player ones, with room
 /// to spare, so a busy route never pushes another's out.
