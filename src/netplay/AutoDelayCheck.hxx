@@ -91,13 +91,8 @@ public:
     // for again while attempts remain.
     // Each result counts once, when it first shows: the room keeps the last
     // one, and re-reading it every tick would undo what a later game measured.
-    // Returns true on the first tick a finished check of this opponent shows,
-    // with or without a recommendation, so the caller logs each result once.
-    bool Observe(const std::string& peer, std::uint64_t request, const std::string& status, int recommended, std::uint64_t nowMs) {
-        const bool mine = !opponent_.empty() && peer == opponent_ && request >= firstRequest_;
-        const bool shown = mine && status != "checking" && request > shownRequest_;
-        if (shown) shownRequest_ = request;
-        if (mine && request > checkedRequest_ && recommended >= 0) {
+    void Observe(const std::string& peer, std::uint64_t request, const std::string& status, int recommended, std::uint64_t nowMs) {
+        if (!opponent_.empty() && peer == opponent_ && request >= firstRequest_ && request > checkedRequest_ && recommended >= 0) {
             recommended_ = recommended;
             checkedRequest_ = request;
         }
@@ -105,7 +100,6 @@ public:
             asked_ = false;
             if (recommended_ < 0) askAtMs_ = nowMs + RetryMs;
         }
-        return shown;
     }
     // A game just played: its ping over the whole game says more about the
     // link than the five second check did, so Auto follows it, up and down,
@@ -152,8 +146,6 @@ private:
     std::uint64_t firstRequest_ = 1;
     // The newest check result taken, by request number (they only grow).
     std::uint64_t checkedRequest_ = 0;
-    // The newest finished check Observe has reported.
-    std::uint64_t shownRequest_ = 0;
     std::uint64_t revision_ = 0;
     std::uint64_t settledFromMs_ = 0;
     std::uint64_t leftAtMs_ = 0;

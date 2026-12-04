@@ -282,24 +282,8 @@ static void Games() {
     CHECK(chosen.Played(true, Game("a", polls, 300, 300)) && chosen.Delay("a") == sf4e::AutoInputDelayMaximum);
 }
 
-// Each finished check of the seated opponent is reported once, the first tick
-// it shows, recommendation or not; one still running, another peer's, or one
-// from before the opponent sat is not.
-static void ResultsReportedOnce() {
-    AutoDelayCheck check;
-    check.Seat("a", 40, 5, 1000);
-    CHECK(!check.Observe("a", 5, "checking", -1, 2000));
-    CHECK(!check.Observe("b", 5, "complete", 2, 2000));
-    CHECK(!check.Observe("a", 4, "complete", 2, 2000));
-    CHECK(check.Observe("a", 5, "failed", -1, 2100));
-    CHECK(!check.Observe("a", 5, "failed", -1, 2200));
-    CHECK(check.Observe("a", 6, "complete", 3, 4000));
-    CHECK(!check.Observe("a", 6, "complete", 3, 4100) && check.Measured("a"));
-}
-
 int main() {
     Schedule();
-    ResultsReportedOnce();
     RetryOnce();
     HoldIsBounded();
     RevisionMoves();

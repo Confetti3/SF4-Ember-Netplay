@@ -17,6 +17,15 @@
 namespace sf4e { namespace session {
 using nlohmann::json;
 
+// The figure the room card shows for the opponent and Auto readies with:
+// logged once as each check ends, so a field log tells a check made on the
+// relay from a direct one.
+static void LogFinishedProbe(const IrohRoom::ProbeSnapshot& probe) {
+	spdlog::info("Connection check: request={} status={} route={} p50={} ms p95={} ms jitter={} ms samples={} lost={} recommended={}",
+		probe.request, probe.status, probe.route, probe.p50RttUs / 1000, probe.p95RttUs / 1000, probe.jitterUs / 1000,
+		probe.samples, probe.lost, probe.recommended);
+}
+
 bool SameQueuedRoomRetry(const Message& queued, const Message& incoming) {
 	if (queued.connection != incoming.connection || queued.payload != incoming.payload) return false;
 	if (incoming.tag.classified) {
@@ -552,6 +561,7 @@ bool IrohRoom::ConsumeCoordinationEvent(const json& event, const std::string& ty
         const int recommendation=event.at("recommended_delay");
         room_.probe.recommended=(room_.probe.status=="complete" || room_.probe.status=="ready") && room_.probe.samples>=expected*4/5 &&
             room_.probe.samples<=expected && room_.probe.samples+room_.probe.lost==expected && recommendation>=RecommendedInputDelayMinimum && recommendation<=InputDelayWireCeiling ? (std::min)(recommendation,MaximumInputDelay) : -1;
+        LogFinishedProbe(room_.probe);
         return true;
     }
     return true;
@@ -811,7 +821,7 @@ void IrohRoom::Poll() {
     // Stage whatever finished decoding since the last poll, before anything
     // below looks at the staging queue. Never waits.
     CompleteCommittedCheckpoints();
-    if(room_.probe.status=="checking" && GetTickCount64()>=room_.probe.deadlineMs) { room_.probe.status="timed_out";room_.probe.recommended=-1; }
+    if(room_.probe.status=="checking" && GetTickCount64()>=room_.probe.deadlineMs) { room_.probe.status="timed_out";room_.probe.recommended=-1; LogFinishedProbe(room_.probe); }
     PruneRetiredPeers();
     ExpireDepartedPeers();
 	if (helper_.State() == platform::HelperState::Failed || helper_.State() == platform::HelperState::Stopped) {

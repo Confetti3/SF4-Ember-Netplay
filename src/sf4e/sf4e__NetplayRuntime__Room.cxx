@@ -745,12 +745,7 @@ void TickAutoDelay(bool helperReady) {
     check.Seat(peer,revision,runtime->nextProbeRequest,now);
     if(peer.empty()) return;
     const auto& probe=runtime->room->Probe();
-    // The figure the room card shows for the opponent and Auto readies with:
-    // logged, so a field log tells a check made on the relay from a direct one.
-    if(check.Observe(probe.peer,probe.request,probe.status,probe.recommended,now))
-        spdlog::info("Auto delay: connection check request={} status={} route={} p50={} ms p95={} ms jitter={} ms samples={} lost={} recommended={}",
-            probe.request,probe.status,probe.route,probe.p50RttUs/1000,probe.p95RttUs/1000,probe.jitterUs/1000,
-            probe.samples,probe.lost,probe.recommended);
+    check.Observe(probe.peer,probe.request,probe.status,probe.recommended,now);
     if(!helperReady || !runtime->preferences.autoInputDelay || !check.Due(now) || probe.status=="checking" ||
         !CurrentGates().canProbe || !AutoCheckClear(peer,tableIndex)) return;
     const auto request=runtime->nextProbeRequest;
