@@ -46,7 +46,9 @@ public:
 	// instructions, so this sends again, live from the authority's own state,
 	// the step it may still be waiting on: its grant while Preparing, or
 	// game_connect while Connecting. Nothing once it has acknowledged that
-	// step. A client ignores a repeat for a generation it already holds.
+	// step. A client ignores a repeat for a generation it already holds. A
+	// spectator that missed its grant before the fighters moved on gets only a
+	// game_connect it cannot use, and sits that generation out.
 	bool Reconnected(Connection connection, const Send& send) const;
 	// A participant stays in the native roster after its control member leaves
 	// or switches tables, until the generation ends: a Started spectator keeps

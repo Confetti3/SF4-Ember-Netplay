@@ -87,6 +87,7 @@ void WatchPlay::Follow(std::uint64_t nowMs, const RoomView& room, std::vector<Wa
 	case Step::InTarget:
 		phase_ = WatchPhase::Watching;
 		wasWatching_ = true;
+		quietRetries_ = 0;
 		break;
 	case Step::Join: {
 		auto join = Make(WatchOutput::Kind::Join);
@@ -141,6 +142,8 @@ bool WatchPlay::OnJoinFailed(WatchJoinFailure failure, std::uint64_t nowMs) {
 	// names this watcher, but the room may apply it a moment later. Any other
 	// failure, or a join that was not this watch's, is the player's to see.
 	if (!Active() || failure != WatchJoinFailure::NotAdmitted || !room_.JoiningTarget()) return false;
+	if (quietRetries_ >= WatchQuietRetries) return false;
+	++quietRetries_;
 	room_.RetryIn(nowMs, WatchNotAdmittedRetryMs);
 	return true;
 }

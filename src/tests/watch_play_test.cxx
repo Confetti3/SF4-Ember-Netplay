@@ -140,6 +140,25 @@ static void TestNotAdmittedJoinIsRetriedSoon() {
 	EXPECT(!play.OnJoinFailed(WatchJoinFailure::NotAdmitted, 1200 + WatchNotAdmittedRetryMs + 1));
 }
 
+// A room that keeps turning the watcher away is the player's to hear about
+// after WatchQuietRetries quiet joins in a row.
+static void TestQuietRetriesAreCapped() {
+	WatchPlay play;
+	play.Start("brg_1", "emt_1", 0);
+	Tick(play, 0);
+	play.OnReply(Room(RoomA), 10);
+	std::uint64_t at = 1000;
+	EXPECT(Count(Tick(play, at), Kind::Join) == 1);
+	for (int retry = 0; retry < WatchQuietRetries; ++retry) {
+		Tick(play, at + 100, Opening());
+		EXPECT(play.OnJoinFailed(WatchJoinFailure::NotAdmitted, at + 200));
+		at += 200 + WatchNotAdmittedRetryMs;
+		EXPECT(Count(Tick(play, at), Kind::Join) == 1);
+	}
+	Tick(play, at + 100, Opening());
+	EXPECT(!play.OnJoinFailed(WatchJoinFailure::NotAdmitted, at + 200));
+}
+
 // A replaced room: the watcher leaves the old one and joins the new one.
 static void TestFollowsAReplacedRoom() {
 	WatchPlay play;
@@ -481,6 +500,7 @@ int main() {
 	TestJoiningTheRoom();
 	TestJoinIsRetried();
 	TestNotAdmittedJoinIsRetriedSoon();
+	TestQuietRetriesAreCapped();
 	TestFollowsAReplacedRoom();
 	TestKickedAsksAtOnce();
 	TestRoomClosed();

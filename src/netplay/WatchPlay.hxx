@@ -30,6 +30,9 @@ constexpr std::uint64_t WatchJoinOwnMs = 10000;
 // How soon a join the room did not admit goes again: the binding that names
 // the watcher had not reached the room yet (OnJoinFailed).
 constexpr std::uint64_t WatchNotAdmittedRetryMs = 2000;
+// How many such quiet joins in a row before the refusal is the player's to
+// see: one the room keeps refusing is not a binding on its way.
+constexpr int WatchQuietRetries = 3;
 
 // The bridge drops a watcher it has not heard from in this long (its rewatch
 // LIVE_SECS), and the helper gives up on one bridge request after this long.
@@ -108,8 +111,8 @@ public:
 	void OnRoomEnded(WatchRoomEnd end, std::uint64_t nowMs);
 	// A join failed. True when it was this watch's join of the match's room and
 	// the room did not admit it: the watch joins again WatchNotAdmittedRetryMs
-	// from now, and the player is told nothing. False leaves the failure the
-	// runtime's to tell.
+	// from now, and the player is told nothing, up to WatchQuietRetries in a
+	// row. False leaves the failure the runtime's to tell.
 	bool OnJoinFailed(WatchJoinFailure failure, std::uint64_t nowMs);
 
 	WatchPhase GetPhase() const { return phase_; }
@@ -137,6 +140,8 @@ private:
 	bool pollInFlight_ = false, polled_ = false, full_ = false;
 	// The watcher has been in the match's room at some point.
 	bool wasWatching_ = false;
+	// Quiet joins again since the watcher was last in the match's room.
+	int quietRetries_ = 0;
 	std::uint64_t nextPollMs_ = 0;
 	// The room the bridge names for the match, joining it, and leaving it once
 	// the watch ends (after the last battle of a finished match).
