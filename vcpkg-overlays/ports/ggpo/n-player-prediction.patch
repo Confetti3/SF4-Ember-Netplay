@@ -1,0 +1,25 @@
+diff --git a/src/lib/ggpo/input_queue.cpp b/src/lib/ggpo/input_queue.cpp
+--- a/src/lib/ggpo/input_queue.cpp
++++ b/src/lib/ggpo/input_queue.cpp
+@@ -90,6 +90,21 @@ InputQueue::ResetPrediction(int frame)
+ {
+    ASSERT(_first_incorrect_frame == GameInput::NullFrame || frame <= _first_incorrect_frame);
+ 
++   /*
++    * With more than one remote queue, another queue's misprediction can roll
++    * the game back to `frame` while this queue still waits for inputs it
++    * predicted before `frame`.  Those frames are not replayed, so forgetting
++    * that they were predicted would let their real inputs arrive uncompared,
++    * and a wrong guess would never be corrected.  Keep predicting: the replay
++    * from `frame` gets the same guess it was played with, and the real inputs
++    * are compared with it as they come.  With one remote queue (two players)
++    * the queue that rolled back is the only one predicting, past `frame`.
++    */
++   if (_prediction.frame != GameInput::NullFrame && _prediction.frame < frame) {
++      Log("keeping the prediction from frame %d across a rollback to frame %d.\n", _prediction.frame, frame);
++      return;
++   }
++
+    Log("resetting all prediction errors back to frame %d.\n", frame);
+ 
+    /*
