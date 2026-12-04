@@ -565,7 +565,7 @@ impl Actor {
         self.opening = false;
         self.controls.clear();
         self.clear_parked_controls();
-        self.games.clear();
+        self.end_games("by leaving the room");
         self.tasks.abort_all();
         self.admissions.clear();
         self.admission_order.clear();

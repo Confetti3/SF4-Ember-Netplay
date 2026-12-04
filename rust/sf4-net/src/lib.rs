@@ -3,8 +3,10 @@ pub mod bridge;
 pub mod control;
 pub mod coordination;
 pub mod coordination_iroh;
+pub mod helper_log;
 pub mod identity;
 pub mod invite;
+pub mod launch;
 #[cfg(windows)]
 pub mod ipc;
 pub mod probe;

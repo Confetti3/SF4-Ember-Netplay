@@ -442,18 +442,21 @@ const char* ReportChannel(updates::UpdateChannel channel) {
 Report Collect(const std::filesystem::path& directory, Metadata meta, const CrashContext& crash, const std::function<bool()>& cancelled,
     const Account& account, const std::function<void(const std::filesystem::path&)>& afterRead) {
     Report report; report.meta=std::move(meta);
-    // A crash report carries the crash record only when this crash wrote it:
-    // an older one would name another crash, and the tracker would group it there.
-    bool attachCrashRecord=true;
     // A report about one run carries only what that run wrote: the launcher
-    // began the run at crash.started, so a log last written before it belongs
-    // to an earlier run and would be read as this one's.
+    // began the run at crash.started, so a log of the run (the game's, its
+    // crash record, the network helper's) last written before it belongs to
+    // an earlier run and would be read as this one's. A crash record of
+    // another crash would also make the tracker group the report there. The
+    // launcher's own log spans runs.
     const bool aboutRun=report.meta.kind=="crash"||report.meta.kind=="start_failure";
+    const auto fromEarlierRun=[&](const char* name) {
+        if (!aboutRun||name==std::string_view("launcher.log")) return false;
+        std::error_code ec; const auto written=std::filesystem::last_write_time(directory/name,ec);
+        return ec||written<crash.started;
+    };
     if (aboutRun) {
         report.meta.exitCode=crash.exitCode; report.meta.exceptionCode=crash.exceptionCode; report.meta.crashAddress=crash.address;
-        std::error_code ec;
-        attachCrashRecord=std::filesystem::last_write_time(directory/L"sf4e-crash.log",ec)>=crash.started&&!ec;
-        if (attachCrashRecord) {
+        if (!fromEarlierRun("sf4e-crash.log")) {
             std::ifstream file(directory/L"sf4e-crash.log",std::ios::binary); std::array<char,2048> bytes{};
             file.read(bytes.data(),static_cast<std::streamsize>(bytes.size()));
             const std::string header(bytes.data(),static_cast<std::size_t>(file.gcount()));
@@ -467,16 +470,13 @@ Report Collect(const std::filesystem::path& directory, Metadata meta, const Cras
     }
     for (const char* name:{"sf4e.log","launcher.log","sf4e-crash.log","sf4-net.log"}) {
         if (cancelled&&cancelled()) throw std::runtime_error("cancelled");
-        if (!attachCrashRecord&&name==std::string_view("sf4e-crash.log")) continue;
         std::error_code ec; if (!std::filesystem::is_regular_file(directory/name,ec)||ec) {
             if (aboutRun&&name==std::string_view("sf4e.log")) report.meta.gameLog="absent";
             continue;
         }
-        if (aboutRun&&name==std::string_view("sf4e.log")) {
-            const auto written=std::filesystem::last_write_time(directory/name,ec);
-            if (ec||written<crash.started) { report.meta.gameLog="earlier_session"; continue; }
-            report.meta.gameLog="this_session";
-        }
+        const bool earlier=fromEarlierRun(name);
+        if (aboutRun&&name==std::string_view("sf4e.log")) report.meta.gameLog=earlier?"earlier_session":"this_session";
+        if (earlier) continue;
         // launcher.log leaves room for the report header (ReportHeader).
         const auto tail=ReadTail(directory/name,name==std::string_view("launcher.log")?LogLimit-HeaderLimit:LogLimit);
         if (afterRead) afterRead(directory/name);

@@ -1,5 +1,6 @@
 //! Bounded, unordered gameplay-datagram measurements. Reliable streams only
 //! negotiate the measurement and retire its reader before GGPO takes ownership.
+use crate::invite::Route;
 use iroh::endpoint::{Connection, RecvStream, SendStream};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeSet, io, time::Duration};
@@ -149,7 +150,7 @@ pub async fn measure(
     // Only the datagram exchange is measured, so only a route seen at one of its
     // packets can taint a sample. The connection is not consulted again after
     // the last packet except to report where it ended up.
-    let mut watch = RouteWatch::new(route(connection));
+    let mut watch = RouteWatch::new(Route::selected(connection).to_string());
     let mut ticker = tokio::time::interval(INTERVAL);
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut timestamps = vec![None; expected as usize];
@@ -175,7 +176,7 @@ pub async fn measure(
                 connection.send_datagram(packet.into()).map_err(|_|failed())?;
                 timestamps[(sequence-1) as usize]=Some(timestamp);
                 metrics.sent+=1;
-                watch.packet(route(connection));
+                watch.packet(Route::selected(connection).to_string());
             },
             incoming=connection.read_datagram()=> {
                 let packet=incoming.map_err(|_|failed())?;
@@ -185,14 +186,14 @@ pub async fn measure(
                 let timestamp=number(&packet,40);
                 if timestamps[(sequence-1) as usize]!=Some(timestamp) || !received.insert(sequence) { continue; }
                 samples.push((started.elapsed().as_micros() as u64).saturating_sub(timestamp));
-                watch.packet(route(connection));
+                watch.packet(Route::selected(connection).to_string());
                 // Keep the same duration for loss-free and impaired runs.
             }
         }
     }
     // Read before the stream ends: the peer closes a finished probe connection
     // as soon as it has answered, and a closed connection has no selected path.
-    let final_route = watch.reported(route(connection));
+    let final_route = watch.reported(Route::selected(connection).to_string());
     // FIN is independent of datagram loss, so even 100% loss terminates cleanly.
     send.finish().map_err(|_| failed())?;
     let mut end = [0; 1];
@@ -270,15 +271,6 @@ pub async fn respond(
             }
         }
     }
-}
-
-/// The selected path as it may leave the helper (`invite::public_route`): a
-/// class and a relay name, never an address.
-pub fn route(connection: &Connection) -> String {
-    let paths = connection.paths();
-    let selected = paths.iter().find(|p| p.is_selected());
-    let remote = selected.as_ref().map(|p| p.remote_addr());
-    crate::invite::public_route(remote)
 }
 
 /// The sample at `percent` of the sorted, non-empty `sorted`: the index

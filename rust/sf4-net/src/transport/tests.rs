@@ -1,5 +1,6 @@
 use super::*;
-use crate::bridge::Bridge;
+use crate::{bridge::Bridge, invite::Route};
+use direct_path::{DIRECT_PATH_WAIT, PathStart};
 use std::{net::Ipv4Addr, sync::atomic::Ordering};
 use tokio::{net::UdpSocket, sync::watch};
 
@@ -50,6 +51,15 @@ async fn game_pair(
     b: &Endpoint,
     generation: u64,
 ) -> (GameConnection, GameConnection) {
+    game_pair_at(a, b, address(b), generation).await
+}
+
+async fn game_pair_at(
+    a: &Endpoint,
+    b: &Endpoint,
+    target: EndpointAddr,
+    generation: u64,
+) -> (GameConnection, GameConnection) {
     let key = MatchKey {
         room: [13; 16],
         generation,
@@ -64,7 +74,7 @@ async fn game_pair(
         peer: a.id(),
         ..a_auth.clone()
     };
-    let (client, server) = tokio::join!(connect_game(a, address(b), a_auth), async {
+    let (client, server) = tokio::join!(connect_game(a, target, a_auth), async {
         let connection = b.accept().await.unwrap().await.unwrap();
         accept_game(connection, b_auth).await
     });
@@ -456,6 +466,93 @@ async fn game_datagrams_queued_faster_than_sent_keep_only_the_newest() {
             received.len()
         );
         assert_eq!(received.last(), Some(&(SENT - 1)));
+    })
+    .await
+    .unwrap();
+}
+
+/// A fighter link of an endpoint with an IP transport waits for a direct
+/// path, and a direct loopback pair ends that wait at once. A spectator link
+/// never waits. A closed connection has no path to wait for.
+#[tokio::test]
+async fn a_direct_game_connection_starts_without_waiting() {
+    timeout(Duration::from_secs(20), async {
+        let a = local_endpoint().await;
+        let b = local_endpoint().await;
+        assert_eq!(
+            PathWait::for_link(LinkRole::Fighter, &a),
+            PathWait::ForDirect
+        );
+        assert_eq!(PathWait::for_link(LinkRole::Spectator, &a), PathWait::Skip);
+        let started = Instant::now();
+        let (game_a, game_b) = game_pair(&a, &b, 1).await;
+        let (settled_a, settled_b) = tokio::join!(
+            settle(game_a, PathWait::ForDirect),
+            settle(game_b, PathWait::ForDirect)
+        );
+        assert!(started.elapsed() < Duration::from_secs(1));
+        for start in [settled_a.start, settled_b.start] {
+            assert!(
+                matches!(start, PathStart::Waited { first: Route::Direct { .. }, waited }
+                    if waited < Duration::from_secs(1)),
+                "{start:?}"
+            );
+        }
+        settled_a.game.close();
+        let started = Instant::now();
+        let connection = &settled_a.game.connection;
+        assert!(!direct_path::wait_for_direct(connection, DIRECT_PATH_WAIT).await);
+        assert!(started.elapsed() < Duration::from_secs(1));
+    })
+    .await
+    .unwrap();
+}
+
+/// Two endpoints with no IP transport can only meet on the relay, so the
+/// helper's links between them never wait (`PathWait::for_link`). A link made
+/// to wait waits out `DIRECT_PATH_WAIT` and starts there; one that skips the
+/// wait starts there at once.
+#[tokio::test]
+async fn a_relayed_game_connection_waits_only_until_the_bound() {
+    use iroh::{test_utils::run_relay_server, tls::CaTlsConfig};
+    timeout(Duration::from_secs(30), async {
+        let (relay_map, relay_url, _relay) = run_relay_server().await.unwrap();
+        let bind = || async {
+            primary_builder(Endpoint::builder(presets::Minimal))
+                .relay_mode(RelayMode::Custom(relay_map.clone()))
+                .ca_tls_config(CaTlsConfig::insecure_skip_verify())
+                .clear_ip_transports()
+                .bind()
+                .await
+                .unwrap()
+        };
+        let (a, b) = (bind().await, bind().await);
+        assert_eq!(PathWait::for_link(LinkRole::Fighter, &a), PathWait::Skip);
+        b.online().await;
+        let target = EndpointAddr::new(b.id()).with_relay_url(relay_url);
+        let (game_a, game_b) = game_pair_at(&a, &b, target, 1).await;
+        let started = Instant::now();
+        let (waited, (skipped, skipped_after)) =
+            tokio::join!(settle(game_a, PathWait::ForDirect), async {
+                (settle(game_b, PathWait::Skip).await, started.elapsed())
+            });
+        assert!(
+            skipped_after < Duration::from_millis(500),
+            "{skipped_after:?}"
+        );
+        let start = skipped.start;
+        assert!(
+            matches!(start, PathStart::AtOnce(Route::Relay(_))),
+            "{start:?}"
+        );
+        let start = waited.start;
+        assert!(
+            matches!(start, PathStart::Waited { first: Route::Relay(_), waited }
+                if waited >= DIRECT_PATH_WAIT && waited < DIRECT_PATH_WAIT * 2),
+            "{start:?}"
+        );
+        let now = Route::selected(&waited.game.connection);
+        assert!(matches!(now, Route::Relay(_)), "{now:?}");
     })
     .await
     .unwrap();

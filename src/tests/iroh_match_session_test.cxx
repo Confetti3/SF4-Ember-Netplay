@@ -89,6 +89,8 @@ void TestEarlyConnectSameTick() {
 	CHECK(f.room->prepareCalls.size() == 1);
 	CHECK(f.room->prepareCalls[0].dial);
 	CHECK(f.room->prepareCalls[0].peer == f.p1);
+	// A spectator's one link, to P1, is a spectator link.
+	CHECK(f.room->prepareCalls[0].role == FakeIrohRoom::GameRole::Spectator);
 	std::cout << "TestEarlyConnectSameTick passed\n";
 }
 
@@ -212,6 +214,8 @@ void TestFighterMissingRoomEndIsBounded() {
 	CHECK(f.session.GetPhase() == Phase::Connecting);
 	CHECK(f.session.Live());
 	CHECK(f.session.LocalSlot() == 1);
+	// P2's one link, to P1, is the fighters' link.
+	CHECK(f.room->prepareCalls.size() == 1 && f.room->prepareCalls[0].role == FakeIrohRoom::GameRole::Fighter);
 	f.session.End();
 	f.room->AbandonMatch(5);
 	CHECK(f.session.Tick());
@@ -341,6 +345,11 @@ void TestHostEndsDroppedSpectatorLink() {
 	CHECK(client.Step() == 0);
 	CHECK(session.Tick());
 	CHECK(session.GetPhase() == Phase::Preparing);
+	// P1 listens for P2 on the fighters' link and for each spectator on a
+	// spectator link.
+	CHECK(room->prepareCalls.size() == 3);
+	for (const auto& call : room->prepareCalls)
+		CHECK(call.role == (call.peer == peers[1] ? FakeIrohRoom::GameRole::Fighter : FakeIrohRoom::GameRole::Spectator));
 	CHECK(!session.EndSpectatorStream(2)); // not started yet
 	room->LinkUp(5);
 	CHECK(session.Tick());

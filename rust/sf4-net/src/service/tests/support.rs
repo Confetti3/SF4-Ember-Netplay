@@ -324,6 +324,7 @@ impl GameSide {
                     local_port: self.socket.local_addr().unwrap().port(),
                     max_packet: 1024,
                     dial,
+                    role: crate::transport::LinkRole::Fighter,
                 },
             })
             .await

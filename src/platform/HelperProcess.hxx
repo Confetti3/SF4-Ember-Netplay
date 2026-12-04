@@ -18,6 +18,13 @@ struct HelperBootstrap {
 };
 
 #ifdef _WIN32
+// The helper's command line, which sf4-net's launch.rs parses: the pipe, then
+// --relay-only and --log-dir when asked. A log folder the helper could not
+// read back as one argument (a quote in it, or a backslash before the closing
+// quote) is left out, and the helper runs without its log.
+std::wstring HelperCommandLine(const std::wstring& executable, const std::wstring& pipe, bool relayOnly,
+    const std::wstring& logDirectory);
+
 // Launcher owns this for the full game lifetime, including when its temporary
 // UI closes. A Windows job ensures no orphan helper survives launcher exit.
 // Off Windows the helper is a stdio child of the room host (RoomHostHelperPosix.cxx).
@@ -28,7 +35,9 @@ public:
     HelperProcess(const HelperProcess&) = delete;
     HelperProcess& operator=(const HelperProcess&) = delete;
 
-    bool Start(const std::wstring& executable, DWORD gamePid, bool relayOnly = false);
+    // logDirectory: the folder the helper writes sf4-net.log to; empty for none.
+    bool Start(const std::wstring& executable, DWORD gamePid, bool relayOnly = false,
+        const std::wstring& logDirectory = {});
     bool IsRunning() const;
     void Stop(DWORD graceMs = 2000);
     const HelperBootstrap& Bootstrap() const { return bootstrap_; }

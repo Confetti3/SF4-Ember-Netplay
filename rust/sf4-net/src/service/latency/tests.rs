@@ -338,7 +338,18 @@ pub(super) fn prepare_game(actor: &mut Actor, peer: EndpointId) {
     // What `Command::PrepareGame` runs.
     let epoch = actor.epoch;
     actor
-        .prepare_game(7_000, epoch, peer, ROOM, 1, [7; 32], 41_000, 1200, false)
+        .prepare_game(
+            7_000,
+            epoch,
+            peer,
+            ROOM,
+            1,
+            [7; 32],
+            41_000,
+            1200,
+            false,
+            crate::transport::LinkRole::Fighter,
+        )
         .expect("prepare game");
     assert!(!actor.games.is_empty(), "the game slot is held at once");
 }
