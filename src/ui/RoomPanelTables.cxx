@@ -58,6 +58,9 @@ SeatLook FaceOf(const ShellView& v,const room::Member& m,FacePlace place) {
  // Unpicked, the main stands for them, or nobody where faces are picks.
  if(!look.picked)look=StandIn(picks?-1:main);
  look.random=own&&v.selectedRandom;
+ // At a table of pairs a player plays one fighter, their pick's point (docs/design/PAIR_TABLES.md): their face is it alone.
+ const room::Table* seat=room::SeatTable(v.room,m);
+ if(seat&&room::SeatCount(*seat)==4){const auto point=look.lineup.fighters[0];look.lineup=ember::OneFighter(point.fighter,point.costume,point.color);}
  return look;
 }
 FighterArt RoomFighterArt(const netplay::PlayerPreferences& preferences) {
