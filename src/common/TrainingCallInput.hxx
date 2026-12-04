@@ -73,6 +73,29 @@ private:
     std::vector<Request> requests_;
 };
 
+// Go now's View on the call, for a game whose host reads the pad itself
+// (SF4's is TrainingPadInput's gesture): a fresh View the gate takes is the
+// call's alone, and stays the call's until it is released, so the game never
+// sees it (on Xbox pads View is a game button too: SFxT's Training resets the
+// position with it). A View already held when the call came is not go now.
+class GoNowPad {
+public:
+    // One read of the pad. view: View is down now; offered: this read is in a
+    // place go now can be (the game's Training); free: as GoNowGate::Press.
+    // True while the game must not see this read's View.
+    bool Take(bool view, GoNowGate& gate, bool offered, bool free) {
+        if (!view) { held_ = taken_ = false; return false; }
+        if (held_) return taken_;
+        held_ = true;
+        taken_ = offered && gate.Press(GoNowGate::Source::Pad, free);
+        return taken_;
+    }
+    // Taken, and not yet released.
+    bool Holds() const { return taken_; }
+private:
+    bool held_ = false, taken_ = false;
+};
+
 // The Training battle as the game thread sees it now: running in Training
 // and not leaving, and its generation.
 struct CallBattle { bool running = false; std::uint64_t generation = 0; };

@@ -1,6 +1,7 @@
 // A player waiting in Training while in a room: when they are called out,
 // the time they get to ready, and what gives the seat up.
 #include "../session/TrainingCall.hxx"
+#include "../training/CallFollower.hxx"
 #include "../training/TrainingSession.hxx"
 
 #include <cstdio>
@@ -337,6 +338,62 @@ int main() {
 				EXPECT(!countdown.LeaveNow() && countdown.Left() == 120 && countdown.Call() == called.call);
 			}
 		}
+	}
+	{
+		// A game's own Training followed for the call (CallFollower): a battle
+		// opens, a call counts 120 frames that wait for steps at the last, the
+		// battle is told to leave once and is then no longer available; a
+		// refused leave stays refused; F10 is taken once and not under a count.
+		using sf4e::training::CallControl;
+		using sf4e::training::CallFollower;
+		CallFollower follower;
+		int asked = 0;
+		const auto take = [&] { ++asked; return true; };
+		auto events = follower.Frame({true, 5, true}, CallControl{}, take);
+		EXPECT(events.opened && events.battle == 5 && follower.Now().available && follower.Now().generation == 5 && !follower.Now().paused);
+		CallControl call; call.call = 9; call.generation = 5;
+		events = follower.Frame({true, 5, true}, call, take);
+		EXPECT(events.counting && events.call == 9 && follower.Now().leavingIn == 119 && follower.Now().leavingCall == 9);
+		EXPECT(!follower.ReturnToRoom());
+		for (int frame = 0; frame < 118; ++frame) follower.Frame({true, 5, true}, call, take);
+		EXPECT(follower.Now().leavingIn == 1 && asked == 0);
+		events = follower.Frame({true, 5, false}, call, take);
+		EXPECT(!events.told && follower.Now().paused && follower.Now().leavingIn == 1 && asked == 0);
+		events = follower.Frame({true, 5, true}, call, take);
+		EXPECT(events.told && asked == 1 && !follower.Now().available);
+		follower.Frame({true, 5, true}, call, take);
+		EXPECT(asked == 1);
+		events = follower.Frame({false, 0, false}, CallControl{}, take);
+		EXPECT(events.closed && events.closedLeaving && events.battle == 5 && !follower.Now().available && follower.Now().generation == 0);
+		// Another battle: go now cuts the count, then F10 is refused while it leaves.
+		follower.Frame({true, 6, true}, CallControl{}, take);
+		EXPECT(follower.ReturnToRoom() && !follower.ReturnToRoom());
+		events = follower.Frame({true, 6, true}, CallControl{}, [] { return false; });
+		EXPECT(events.refused && !events.told && follower.Now().available);
+		events = follower.Frame({true, 7, true}, CallControl{}, take);
+		EXPECT(events.opened && events.battle == 7 && follower.Now().leavingIn == 0);
+		call.generation = 7; call.call = 10; call.hurry = true;
+		events = follower.Frame({true, 7, true}, call, take);
+		EXPECT(events.counting && events.told && asked == 2);
+	}
+	{
+		// Go now's View (GoNowPad): taken fresh while a call is offered and kept
+		// from the game until released; one held before the call is not go now.
+		using sf4e::input::CallIdentity;
+		using sf4e::input::GoNowGate;
+		using sf4e::input::GoNowPad;
+		GoNowGate gate; GoNowPad pad;
+		CallIdentity call; call.opponent = 3; call.serial = 1; call.generation = 4;
+		EXPECT(!pad.Take(true, gate, true, true));
+		gate.Offer(call);
+		EXPECT(!pad.Take(true, gate, true, true) && !pad.Holds());
+		EXPECT(!pad.Take(false, gate, true, true));
+		EXPECT(pad.Take(true, gate, true, true) && pad.Holds() && pad.Take(true, gate, true, true));
+		EXPECT(gate.Take().size() == 1);
+		EXPECT(!pad.Take(false, gate, true, true) && !pad.Holds());
+		EXPECT(!pad.Take(true, gate, true, false) && gate.Take().empty());
+		pad.Take(false, gate, true, true);
+		EXPECT(!pad.Take(true, gate, false, true) && gate.Take().empty());
 	}
 	if (TEST_FAILURES()) { std::printf("%d failures\n", TEST_FAILURES()); return 1; }
 	std::printf("Training call rules passed.\n");
