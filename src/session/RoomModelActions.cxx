@@ -28,7 +28,7 @@ Result RoomAuthority::ApplySetCapacity(MemberId member, const Action& action) {
 Result RoomAuthority::ApplySetTableCount(MemberId member, const Action& action) {
 	if (!IsHost(member)) return Reject(RejectReason::NotHost);
 	if (!TableCountChangeable(snapshot_)) return Reject(RejectReason::Unauthorized);
-	if (action.tableCount < 1 || action.tableCount > TableCount) return Reject(RejectReason::InvalidCapacity);
+	if (action.tableCount < 1 || action.tableCount > TableLimit(snapshot_)) return Reject(RejectReason::InvalidCapacity);
 	if (!TableCountAllowed(snapshot_, action.tableCount)) return Reject(RejectReason::WrongPhase);
 	for (const auto& receipt : terminalReceipts_) {
 		if (receipt.table < action.tableCount || receipt.table >= TablesInPlay(snapshot_) || receipt.acknowledged) continue;
@@ -262,25 +262,44 @@ Result RoomAuthority::ApplySetRules(MemberId member, const Action& action, Table
 	if (RulesOf(snapshot_).rulesFixed) return Reject(RejectReason::Unauthorized);
 	if (!CanEditRules(member)) return Reject(RejectReason::NotHost);
 	if (GameUnderWay(*table) || !action.rules.Valid()) return Reject(RejectReason::InvalidRules);
-	const bool teamsChanged = action.rules.teams != table->rules.teams;
-	if (teamsChanged && !TeamsChangeable(*table, action.rules.teams)) return Reject(RejectReason::InvalidRules);
-	// A different set length, rotation or teams starts a new set. Round count,
-	// time and edition apply from the next game and keep the score.
-	const bool newSet = action.rules.format != table->rules.format || action.rules.rotation != table->rules.rotation || teamsChanged;
+	// A different set length or rotation starts a new set. Round count, time and
+	// edition apply from the next game and keep the score.
+	const bool newSet = action.rules.format != table->rules.format || action.rules.rotation != table->rules.rotation;
 	table->rules = action.rules;
 	if (newSet) { table->streakHolder = 0; table->streak = 0; }
-	ResetTable(*table, newSet);
-	// A table that became one of pairs seats its queue in the two seats it gained.
-	if (teamsChanged) { SeatQueued(*table); NormalizeTableMembers(*table); }
-	return Accept();
+	ResetTable(*table, newSet); return Accept();
 }
 
-// A table becomes one of pairs only where the room offers them (PairsOffered)
-// and nobody watches it (Watchable), and one of singles again only once its
-// partner seats are empty, so nobody loses a seat to the change.
-bool RoomAuthority::TeamsChangeable(const Table& table, Teams teams) const {
-	if (teams == Teams::Singles) return PartnerSeatsEmpty(table);
-	return PairsOffered(snapshot_) && table.spectators.empty() && table.watchingNext.empty();
+// The room becomes one of pairs only where pairs are offered (PairsOffered),
+// with no game under way and nobody watching (Watchable), and with no more
+// tables than such a room may have (TableLimit): the tables past it go, when
+// nobody is at them. It becomes one of singles again only once every partner
+// seat is empty, so nobody loses a seat. Every table plays the new rule; a
+// table of pairs seats its queue in the seats it gained, and starts a new set.
+Result RoomAuthority::ApplySetTeams(MemberId member, const Action& action) {
+	if (!IsHost(member)) return Reject(RejectReason::NotHost);
+	if (action.teams == snapshot_.teams) return Accept();
+	if (action.teams == Teams::Pairs && !PairsOffered(snapshot_)) return Reject(RejectReason::Unauthorized);
+	const auto inPlay = (std::min)(static_cast<std::size_t>(snapshot_.tableCount), TableLimitFor(action.teams));
+	for (std::size_t i = 0; i < TableCount; ++i) {
+		const Table& table = snapshot_.tables[i];
+		if (GameUnderWay(table)) return Reject(RejectReason::WrongPhase);
+		if (action.teams == Teams::Singles ? !PartnerSeatsEmpty(table) :
+			!table.spectators.empty() || !table.watchingNext.empty() || (i >= inPlay && !TableEmpty(table)))
+			return Reject(RejectReason::InvalidRules);
+	}
+	snapshot_.teams = action.teams;
+	snapshot_.tableCount = static_cast<std::uint8_t>(inPlay);
+	for (auto& table : snapshot_.tables) {
+		ClearReadiness(table);
+		table.teams = action.teams;
+		table.streakHolder = 0; table.streak = 0;
+		ResetTable(table, true);
+		SeatQueued(table);
+		NormalizeTableMembers(table);
+	}
+	TouchRoom();
+	return Accept();
 }
 
 Result RoomAuthority::ApplyQueue(MemberId member, const Action& action, Table* table) {
@@ -592,7 +611,7 @@ Result RoomAuthority::ApplyAction(MemberId member, const Action& action) {
 	if (snapshot_.closed && action.kind != ActionKind::Leave) return Reject(RejectReason::Closed);
 	if (action.roomEpoch != snapshot_.roomEpoch) return Reject(RejectReason::StaleRoom);
 	const bool roomAction = action.kind == ActionKind::SetCapacity || action.kind == ActionKind::SetTableCount || action.kind == ActionKind::Lock ||
-		action.kind == ActionKind::SetWiredOnly || action.kind == ActionKind::SetMaxPing || action.kind == ActionKind::SetFriendsHidden || action.kind == ActionKind::SetTinyFighters || action.kind == ActionKind::SetSkipScenes || action.kind == ActionKind::SetBannedStages || action.kind == ActionKind::Kick || action.kind == ActionKind::Close || action.kind == ActionKind::Rename ||
+		action.kind == ActionKind::SetWiredOnly || action.kind == ActionKind::SetMaxPing || action.kind == ActionKind::SetFriendsHidden || action.kind == ActionKind::SetTinyFighters || action.kind == ActionKind::SetSkipScenes || action.kind == ActionKind::SetBannedStages || action.kind == ActionKind::SetTeams || action.kind == ActionKind::Kick || action.kind == ActionKind::Close || action.kind == ActionKind::Rename ||
 		action.kind == ActionKind::TransferHost;
 	if (roomAction && action.revision != snapshot_.revision) return Reject(RejectReason::StaleRoom);
 	const bool generationScopedUnwatch = action.kind == ActionKind::Unwatch && action.matchGeneration != 0;
@@ -640,6 +659,7 @@ Result RoomAuthority::ApplyAction(MemberId member, const Action& action) {
 	if (action.kind == ActionKind::SetFriendsHidden) return ApplySetFriendsHidden(member, action);
 	if (action.kind == ActionKind::SetTinyFighters) return ApplySetTinyFighters(member, action);
 	if (action.kind == ActionKind::SetSkipScenes) return ApplySetSkipScenes(member, action);
+	if (action.kind == ActionKind::SetTeams) return ApplySetTeams(member, action);
 	if (action.kind == ActionKind::SetBannedStages) return ApplySetBannedStages(member, action);
 	// The bound fighters keep their seats; nobody is kicked from a match room.
 	if (action.kind == ActionKind::Kick && snapshot_.tournament.Active()) return Reject(RejectReason::Unauthorized);

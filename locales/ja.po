@@ -4324,6 +4324,9 @@ msgstr "P1と組む"
 msgid "room.take_p2_partner_seat"
 msgstr "P2と組む"
 
+msgid "room.sit_here"
+msgstr "ここに座る"
+
 msgid "room.lock_spectating"
 msgstr "観戦を確定"
 

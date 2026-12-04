@@ -51,11 +51,10 @@ struct Room {
 		return action;
 	}
 	Result Act(std::size_t who, ActionKind kind) { return authority.Apply(members[who], Make(kind)); }
-	Result SetTeams(Teams teams) {
-		auto action = Make(ActionKind::SetRules);
-		action.rules = At().rules;
-		action.rules.teams = teams;
-		return authority.Apply(members[0], action);
+	Result SetTeams(Teams teams, std::size_t who = 0) {
+		auto action = Make(ActionKind::SetTeams);
+		action.teams = teams;
+		return authority.Apply(members[who], action);
 	}
 	// Members 0..3 sit at a table of pairs: seats 0, 1, 2, 3 in that order.
 	void SeatFour() {
@@ -71,11 +70,29 @@ void TestOffered() {
 	{
 		Room room;
 		CHECK(PairsOffered(room.View()));
-		auto refused = room.Make(ActionKind::SetRules);
-		refused.rules.teams = Teams::Pairs;
-		CHECK(room.authority.Apply(room.members[1], refused).reason == RejectReason::NotHost);
-		CHECK(room.SetTeams(Teams::Pairs).accepted && room.At().rules.teams == Teams::Pairs && SeatCount(room.At()) == 4);
+		CHECK(room.SetTeams(Teams::Pairs, 1).reason == RejectReason::NotHost);
+		CHECK(room.SetTeams(Teams::Pairs).accepted && room.View().teams == Teams::Pairs && SeatCount(room.At()) == 4);
+		CHECK(room.View().tables[3].teams == Teams::Pairs);
 		CHECK(room.SetTeams(Teams::Singles).accepted && SeatCount(room.At()) == 2);
+	}
+	{
+		// A room of pairs has half the tables: eight becomes four when the tables past four are empty, and the
+		// room never grows past four while it plays pairs.
+		Charter eight; eight.tableCount = 8;
+		Room room(5, eight);
+		CHECK(TableLimit(room.View()) == TableCount);
+		CHECK(room.SetTeams(Teams::Pairs).accepted && room.View().tableCount == TableCount / 2 && TableLimit(room.View()) == TableCount / 2);
+		auto grow = room.Make(ActionKind::SetTableCount);
+		grow.tableCount = static_cast<std::uint8_t>(TableCount);
+		CHECK(room.authority.Apply(room.members[0], grow).reason == RejectReason::InvalidCapacity);
+		CHECK(room.SetTeams(Teams::Singles).accepted);
+		grow = room.Make(ActionKind::SetTableCount);
+		grow.tableCount = static_cast<std::uint8_t>(TableCount);
+		CHECK(room.authority.Apply(room.members[0], grow).accepted && room.View().tableCount == TableCount);
+		// Someone at a table past the limit keeps the room singles.
+		auto sit = room.Make(ActionKind::Queue); sit.table = 6; sit.tableRevision = room.View().tables[6].revision;
+		CHECK(room.authority.Apply(room.members[2], sit).accepted);
+		CHECK(room.SetTeams(Teams::Pairs).reason == RejectReason::InvalidRules);
 	}
 	{
 		// An Arcade room seats by cabinet: no pairs.
@@ -181,7 +198,7 @@ void TestWire() {
 		Room room;
 		const nlohmann::json snapshot = room.View();
 		const auto& table = snapshot.at("tables").at(0);
-		CHECK(!table.contains("partners") && !table.at("rules").contains("teams"));
+		CHECK(!table.contains("partners") && !table.contains("teams") && !snapshot.contains("teams"));
 		CHECK(!nlohmann::json(SessionProtocol::MatchData()).contains("partners"));
 	}
 	Room room;
@@ -189,9 +206,14 @@ void TestWire() {
 	for (std::size_t i = 0; i < 4; ++i) { room.Pick(i, static_cast<int>(i) + 1); CHECK(room.Act(i, ActionKind::Ready).accepted); }
 	CHECK(room.authority.BeginMatch(0, room.At().p1, room.At().p2, MatchStage::Unsent()).accepted);
 	const nlohmann::json snapshot = room.View();
-	CHECK(snapshot.at("tables").at(0).at("rules").at("teams") == 1);
+	CHECK(snapshot.at("teams") == 1 && snapshot.at("tables").at(0).at("teams") == 1);
 	const auto read = snapshot.get<Snapshot>();
-	CHECK(read.tables[0].partners == room.At().partners && read.tables[0].rules.teams == Teams::Pairs);
+	CHECK(read.tables[0].partners == room.At().partners && read.tables[0].teams == Teams::Pairs && read.teams == Teams::Pairs);
+	auto mixed = snapshot;
+	mixed["tables"][1].erase("teams"); mixed["tables"][1].erase("partners"); // a singles table in a room of pairs
+	bool refusedMixed = false;
+	try { (void)mixed.get<Snapshot>(); } catch (const std::exception&) { refusedMixed = true; }
+	CHECK(refusedMixed);
 	auto bad = snapshot;
 	bad["tables"][0]["partners"]["members"] = nlohmann::json::array({room.members[0], 0}); // a lead twice
 	bool threw = false;
@@ -248,7 +270,7 @@ void TestThroughTheServer() {
 		protocol::RoomActionMessage message;
 		message.action.kind = kind; message.action.roomEpoch = snapshot->roomEpoch; message.action.revision = snapshot->revision;
 		message.action.tableRevision = snapshot->tables[0].revision; message.action.actionId = ++actionId;
-		message.action.rules = snapshot->tables[0].rules; message.action.rules.teams = teams;
+		message.action.rules = snapshot->tables[0].rules; message.action.teams = teams;
 		transport->Push(connection, json(message)); step();
 	};
 	for (session::Connection connection = 1; connection <= 4; ++connection) {
@@ -261,8 +283,8 @@ void TestThroughTheServer() {
 	const auto host = server.RoomSnapshot()->host;
 	session::Connection hostConnection = 0;
 	for (const auto& [connection, member] : server.roomMembers) if (member == host) hostConnection = connection;
-	act(hostConnection, ActionKind::SetRules, Teams::Pairs);
-	CHECK(server.RoomSnapshot()->tables[0].rules.teams == Teams::Pairs);
+	act(hostConnection, ActionKind::SetTeams, Teams::Pairs);
+	CHECK(server.RoomSnapshot()->teams == Teams::Pairs && server.RoomSnapshot()->tables[0].teams == Teams::Pairs);
 	for (session::Connection connection = 1; connection <= 4; ++connection) act(connection, ActionKind::Queue);
 	const auto& table = server.RoomSnapshot()->tables[0];
 	CHECK(SeatsFilled(table));

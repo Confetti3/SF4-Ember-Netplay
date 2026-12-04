@@ -25,11 +25,12 @@ enum class DelayPolicy : std::uint8_t { Shared = 0, Own };
 enum class RoomType : std::uint8_t { Classic = 0, Arcade, King };
 inline bool ValidRoomType(long long type) { return type >= 0 && type <= static_cast<int>(RoomType::King); }
 
-// Who plays a table's games (docs/design/PAIR_TABLES.md). Singles: one player
-// a side, every table of SF4 and SFV. Pairs: two a side, each player one
-// fighter of their side's team; only in a game that plays them
-// (GameCatalog::validPair) and only in a private Classic room (PairsOffered).
-// The number is the wire's ("teams", written only for Pairs).
+// Who plays a room's games (docs/design/PAIR_TABLES.md): a rule of the whole
+// room (room::Snapshot::teams), set by its host (SetTeams). Singles: one player
+// a side, every room of SF4 and SFV. Pairs: two a side, each player one
+// fighter of their side's team, at half as many tables (TableLimit); only in a
+// game that plays them (GameCatalog::validPair) and only in a private Classic
+// room (PairsOffered). The number is the wire's ("teams", only for Pairs).
 enum class Teams : std::uint8_t { Singles = 0, Pairs };
 enum class RotationMode : std::uint8_t { WinnerStays = 0, LoserStays, BothRotate };
 // Whether a Classic table's rotation keeps a set's winner (won) or loser
@@ -83,20 +84,17 @@ struct Rules {
     // set's winner stays with the fighter they won with and may change only
     // the Ultra and the look (room::KeepsFighter). Off reads as before.
     bool winnerKeepsFighter = false;
-    // One player a side or two (Teams); what the room allows is its own
-    // rule (PairsOffered), so Valid() only bounds the value.
-    Teams teams = Teams::Singles;
     // The one test of a set of rules, for the room that applies them, the
     // wire and saved room defaults that read them, and the settings that
     // write them.
     bool Valid() const {
         return ValidSetFormat(static_cast<int>(format)) && rotation <= RotationMode::BothRotate &&
-            ValidRoundCount(roundCount) && ValidRoundTime(roundTime) && teams <= Teams::Pairs;
+            ValidRoundCount(roundCount) && ValidRoundTime(roundTime);
     }
     bool operator==(const Rules& rhs) const {
         return format == rhs.format && rotation == rhs.rotation && editionSelect == rhs.editionSelect &&
             roundCount == rhs.roundCount && roundTime == rhs.roundTime && instantRematch == rhs.instantRematch &&
-            winnerKeepsFighter == rhs.winnerKeepsFighter && teams == rhs.teams;
+            winnerKeepsFighter == rhs.winnerKeepsFighter;
     }
 };
 // A public room's tables start at first to 2, winner stays, so its queue

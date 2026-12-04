@@ -10,7 +10,7 @@
 
 namespace sf4e { namespace room {
 
-inline int SeatCount(const Table& table) { return table.rules.teams == Teams::Pairs ? 4 : 2; }
+inline int SeatCount(const Table& table) { return table.teams == Teams::Pairs ? 4 : 2; }
 // The side seat `seat` plays: 0 starts on the left.
 inline int SideOfSeat(int seat) { return seat % 2; }
 // The other seat of `seat`'s side at a table of pairs: a lead's partner, a partner's lead.

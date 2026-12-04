@@ -26,8 +26,6 @@ RoomAuthority::RoomAuthority(std::string name, std::uint8_t capacity, std::uint6
 	snapshot_.capacity = InRange<std::uint8_t>(capacity, 2, static_cast<std::uint8_t>(MaximumMembers))
 		? capacity : static_cast<std::uint8_t>(MaximumMembers);
 	if (!defaults.Valid()) defaults = Rules();
-	// A table becomes one of pairs only by its host's Table options (ApplySetRules, TeamsChangeable).
-	defaults.teams = Teams::Singles;
 	for (std::size_t i = 0; i < TableCount; ++i) { snapshot_.tables[i].id = static_cast<std::uint8_t>(i); snapshot_.tables[i].rules = defaults; }
 }
 
@@ -58,6 +56,7 @@ Snapshot RoomAuthority::SnapshotFor(MemberId member, bool withChat) const {
 		result.friendsHidden = snapshot_.friendsHidden;
 		result.type = snapshot_.type;
 		result.tableCount = snapshot_.tableCount;
+		result.teams = snapshot_.teams;
 		result.cabinets = snapshot_.cabinets;
 		result.streaks = snapshot_.streaks;
 		result.topSlot = snapshot_.topSlot;

@@ -118,29 +118,44 @@ inline TableCardType TypeOf(TableCardStep step) {
 }
 
 // `columns` across, each card a versus line or not, a quiet line one line or
-// two; each seat's picture `faces` square faces side by side (a team's two).
+// two; each seat's picture `faces` square faces side by side (a team's two);
+// `seatRows` players a side (2 in a room of pairs, docs/design/PAIR_TABLES.md:
+// a card as tall as two, each player a row of their own with their own face).
 struct TableCardShape {
     int columns;
     bool versus, quietLine;
     float s;
     int faces = 1;
+    int seatRows = 1;
+    // The rows a card's seats stand in: a side's players on a versus card, every player down a stacked one.
+    int Rows() const { return versus ? seatRows : 2 * seatRows; }
+    // The seats' height for rows `row` tall each, with the gaps between them.
+    float SeatsFor(float row) const { return Rows() * row + (Rows() - 1) * table_card::SeatRowGap * s; }
+    // The seats at their least (one player a side: as it always was, to the bit), and at the cap's pictures.
+    float LeastSeats() const {
+        namespace c = table_card;
+        if (seatRows == 1) return (versus ? c::Face : 2 * c::SeatRow + c::SeatRowGap) * s;
+        return versus ? SeatsFor(c::Face * s) : SeatsFor(c::SeatRow * s);
+    }
+    float CapSeats() const { return versus ? SeatsFor((table_card::Cap - table_card::Head - table_card::Foot) * s) : SeatsFor((table_card::Cap - table_card::Head - table_card::Foot - table_card::SeatRowGap) * s * .5f); }
     // The least a card takes as a whole card (Compact): its head, its seats at
     // their least, its banner and strip and its foot.
     float Least(const TableCardContent& card) const {
         namespace c = table_card;
-        const float seats = versus ? c::Face : 2 * c::SeatRow + c::SeatRowGap;
-        return (c::Head + seats + card.Under() + c::Foot) * s;
+        return LeastSeats() + (c::Head + card.Under() + c::Foot) * s;
     }
     // A quiet card's line: one line, or its head over its seats where the card is too narrow.
     float Line() const {
         namespace c = table_card;
         return (quietLine ? c::Quiet : c::Head + c::QuietButton + c::Foot) * s;
     }
-    // The height of one seat's place in a card `height` tall: a versus card's body, a stacked card's row.
+    // The height of one seat's place in a card `height` tall: a versus card's body (a row of it in a room of pairs), a
+    // stacked card's row.
     float SeatHeight(const TableCardContent& card, float height) const {
         namespace c = table_card;
         const float body = height - (c::Head + c::Foot + card.Under()) * s;
-        return versus ? body : (body - c::SeatRowGap * s) * .5f;
+        if (seatRows == 1) return versus ? body : (body - c::SeatRowGap * s) * .5f;
+        return (body - (Rows() - 1) * c::SeatRowGap * s) / Rows();
     }
     // The step of a card `height` tall: a quiet card shorter than a whole card is its line.
     TableCardStep StepOf(const TableCardContent& card, float height) const {
@@ -155,12 +170,12 @@ struct TableCardShape {
 // shows one): one per line (Settings › Room layout › Tables), or
 // `gridColumns` across with `grid`; each seat shows `faces` faces (a pick's
 // lineup: one, or a team's two), which widens the least versus card.
-inline TableCardShape ShapeTableCards(float width, int gridColumns, bool grid, float s, int faces = 1) {
+inline TableCardShape ShapeTableCards(float width, int gridColumns, bool grid, float s, int faces = 1, int seatRows = 1) {
     // Qualified: sf4e::ui has a Header of its own (Theme.hxx).
     namespace card = table_card;
     const int columns = grid ? (std::max)(1, gridColumns) : 1;
     const float cardWidth = (width - (columns - 1) * card::Between * s) / columns;
-    return {columns, cardWidth >= card::VersusLeastFor(faces) * s, cardWidth >= card::QuietLineLeast * s, s, faces};
+    return {columns, cardWidth >= card::VersusLeastFor(faces) * s, cardWidth >= card::QuietLineLeast * s, s, faces, seatRows};
 }
 
 // Where the cards stand down a floor `area` tall, in their order: each one's
@@ -211,7 +226,7 @@ inline TableCardPlaces FillTableCards(const TableCardShape& shape, const std::ve
     places.leastHeight = lines.second;
     places.leastRow = *std::max_element(lines.first.begin(), lines.first.end());
     // What each row keeps whatever its height, and whether it is a busy table's.
-    const float s = shape.s, leastSeats = (shape.versus ? card::Face : 2 * card::SeatRow + card::SeatRowGap) * s, capSeats = (card::Cap - card::Head - card::Foot) * s;
+    const float s = shape.s, leastSeats = shape.LeastSeats(), capSeats = shape.seatRows == 1 ? (card::Cap - card::Head - card::Foot) * s : shape.CapSeats();
     std::vector<float> fixed(rows, 0.f);
     std::vector<bool> busy(rows, false);
     for (std::size_t i = 0; i < cards.size(); ++i) {
@@ -321,6 +336,9 @@ struct TableCardLayout {
     TableCardStep step = TableCardStep::Compact;
     MenuRect head;
     std::array<MenuRect, 2> seats, faces;
+    // In a room of pairs, each player's row by table seat (room::TableSeats: the leads, then the partners): on a versus
+    // card a side's two players one over the other in its seat's place, on a stacked card every player down the card.
+    std::array<MenuRect, 4> players;
     MenuRect score, words, banner, strip;
     std::vector<MenuRect> buttons;
 };
@@ -372,7 +390,20 @@ inline TableCardLayout LayOutTableCard(const TableCardShape& shape, const TableC
         answers(left, top, body);
         return at;
     }
-    if (shape.versus) {
+    if (shape.seatRows > 1) {
+        // A room of pairs: each player a row of their own, the lead's over the partner's (TableSeats' order).
+        const float row = (std::max)(0.f, (body - (shape.Rows() - 1) * card::SeatRowGap * s) / shape.Rows());
+        const float middle = shape.versus ? (std::max)(card::Middle * s, in.score + 4 * card::Space * s) : 0, half = (inner - middle) * .5f;
+        for (std::size_t seat = 0; seat < 4; ++seat) {
+            const std::size_t side = seat % 2, rank = shape.versus ? seat / 2 : side * 2 + seat / 2;
+            const float x0 = shape.versus && side ? right - half : left, x1 = shape.versus ? x0 + half : right;
+            const float y = top + rank * (row + card::SeatRowGap * s);
+            at.players[seat] = {x0, y, x1, y + row};
+        }
+        at.seats[0] = {left, top, shape.versus ? left + half : right, top + body};
+        at.seats[1] = {shape.versus ? right - half : left, top, right, top + body};
+        if (in.score > 0) at.score = shape.versus ? MenuRect{left + half, top, right - half, top + body} : MenuRect{right - in.score, at.head.y0, right, at.head.y1};
+    } else if (shape.versus) {
         const float middle = (std::max)(card::Middle * s, in.score + 4 * card::Space * s), half = (inner - middle) * .5f;
         at.seats[0] = {left, top, left + half, top + body};
         at.seats[1] = {right - half, top, right, top + body};

@@ -348,8 +348,6 @@ void to_json(nlohmann::json& json, const Rules& value) {
 	json = nlohmann::json{{"format", static_cast<int>(value.format)}, {"rotation", static_cast<int>(value.rotation)}, {"edition_select", value.editionSelect}, {"round_count", value.roundCount}, {"round_time", value.roundTime}, {"instant_rematch", value.instantRematch}};
 	// Only on is written, so rules without the option keep their wire form.
 	if (value.winnerKeepsFighter) json["winner_keeps_fighter"] = true;
-	// Only a table of pairs writes its teams, so every singles table keeps its form.
-	if (value.teams != Teams::Singles) json["teams"] = static_cast<int>(value.teams);
 }
 void from_json(const nlohmann::json& json, Rules& value) {
 	const auto format = ReadInt(json, "format", 0, MaxSetLength);
@@ -366,7 +364,7 @@ void from_json(const nlohmann::json& json, Rules& value) {
 	const auto keeps = json.find("winner_keeps_fighter");
 	if (keeps != json.end() && !keeps->is_boolean()) throw std::invalid_argument("room winner keeps fighter field");
 	value.winnerKeepsFighter = keeps != json.end() && keeps->get<bool>();
-	value.teams = json.contains("teams") ? static_cast<Teams>(ReadInt(json, "teams", 0, static_cast<int>(Teams::Pairs))) : Teams::Singles;
+
 	// "training" and "time_before_practice", from the per-table Practice match
 	// the room's own flag replaced, are not read.
 	if (!value.Valid()) throw std::invalid_argument("room rules");
@@ -484,10 +482,12 @@ void to_json(nlohmann::json& json, const Table& value) { json = nlohmann::json{{
 	// Rules::winnerKeepsFighter's keeper, only while there is one.
 	if (value.keeper) { json["keeper"] = value.keeper; json["kept_fighter"] = value.keptFighter; json["kept_edition"] = value.keptEdition; }
 	if (value.lowerLag[0] || value.lowerLag[1]) json["lower_lag"] = {value.lowerLag[0], value.lowerLag[1]};
-	// Only a table of pairs has partner seats, so every singles table keeps its form.
-	if (value.rules.teams == Teams::Pairs)
+	// Only a table of pairs has teams and partner seats, so every singles table keeps its form.
+	if (value.teams == Teams::Pairs) {
+		json["teams"] = static_cast<int>(value.teams);
 		json["partners"] = {{"members", value.partners.member}, {"ready", value.partners.ready},
 			{"input_delay", value.partners.inputDelay}, {"lower_lag", value.partners.lowerLag}};
+	}
 	// Only in a held table's sent snapshot; older readers skip the key.
 	if (value.holdRemainingMs) json["hold_ms"] = value.holdRemainingMs;
 	if (value.readyRemainingMs) json["ready_ms"] = value.readyRemainingMs;
@@ -505,7 +505,8 @@ void from_json(const nlohmann::json& json, Table& value) {
 	value.phase = static_cast<TablePhase>(ReadInt(json, "phase", 0, static_cast<int>(TablePhase::Closed)));
 	value.revision = ReadU64(json, "revision"); value.matchGeneration = ReadU64(json, "match_generation");
 	value.p1 = ReadU64(json, "p1"); value.p2 = ReadU64(json, "p2");
-	value.partners = value.rules.teams == Teams::Pairs ? ReadPartnerSeats(json.at("partners")) : PartnerSeats();
+	value.teams = ReadTeams(json);
+	value.partners = value.teams == Teams::Pairs ? ReadPartnerSeats(json.at("partners")) : PartnerSeats();
 	std::set<MemberId> fighters;
 	for (const auto fighter : SeatedMembers(value))
 		if (fighter && !fighters.insert(fighter).second) throw std::invalid_argument("room duplicate fighter");
@@ -673,6 +674,8 @@ void to_json(nlohmann::json& json, const Snapshot& value) { json = nlohmann::jso
 	// Only a count other than the type's default is written: a room at it
 	// reads as it did before there was a choice.
 	if (value.tableCount != DefaultTableCount(value.type)) json["table_count"] = value.tableCount;
+	// Only a room of pairs writes its Teams, so every other room keeps its form.
+	if (value.teams != Teams::Singles) json["teams"] = static_cast<int>(value.teams);
 }
 void from_json(const nlohmann::json& json, Snapshot& value) {
 	value.protocolVersion = static_cast<std::uint32_t>(ReadInt(json, "protocol_version", 0, 100));
@@ -791,6 +794,10 @@ void from_json(const nlohmann::json& json, Snapshot& value) {
 	value.tournament = json.contains("tournament") ? json.at("tournament").get<TournamentBinding>() : TournamentBinding();
 	if (!PracticeKindValid(value)) throw std::invalid_argument("room practice kind");
 	if (!ArcadeKindValid(value)) throw std::invalid_argument("room arcade kind");
+	// Every table plays the room's Teams, and a room of pairs has at most its limit of tables.
+	value.teams = ReadTeams(json);
+	for (const auto& table : value.tables) if (table.teams != value.teams) throw std::invalid_argument("room teams");
+	if (value.tableCount > TableLimit(value)) throw std::invalid_argument("room table count");
 	for (const auto id : value.cabinets) if (id && !memberIds.count(id)) throw std::invalid_argument("room cabinet member");
 	if (value.host && !memberIds.count(value.host)) throw std::invalid_argument("room host member"); if (value.localMember && !memberIds.count(value.localMember)) throw std::invalid_argument("room local member");
 	// Older owners kept a departed member's chat. Drop those lines rather than
@@ -801,11 +808,13 @@ void from_json(const nlohmann::json& json, Snapshot& value) {
 void to_json(nlohmann::json& json, const Action& value) { json = nlohmann::json{{"kind", static_cast<int>(value.kind)}, {"protocol_version", value.protocolVersion}, {"room_epoch", value.roomEpoch}, {"revision", value.revision}, {"table_revision", value.tableRevision}, {"action_id", value.actionId}, {"table", value.table}, {"seat", value.seat}, {"target", value.target}, {"rules", value.rules}, {"capacity", value.capacity}, {"locked", value.kind == ActionKind::SetTraining ? value.inTraining : value.kind == ActionKind::Typing ? value.typing : value.locked}, {"result", static_cast<int>(value.result)}, {"match_generation", value.matchGeneration}, {"input_delay", value.inputDelay}, {"text", value.text}, {"keep_watching", value.keepWatching}}; if (value.startWindowMs) json["start_window_ms"] = value.startWindowMs; if (value.lowerLag) json["lower_lag"] = true; if (value.quick != QuickLine::None) json["quick"] = static_cast<int>(value.quick); if (value.game) json["game"] = value.game; if (value.continued) json["continued"] = true; if (value.roomType != RoomType::Classic) json["room_type"] = static_cast<int>(value.roomType); if (value.tableCount) json["table_count"] = value.tableCount; if (value.wiredOnly) json["wired_only"] = true; if (value.friendsHidden) json["friends_hidden"] = true; if (value.postMatch != PostMatchWord::None) json["post_match"] = static_cast<int>(value.postMatch);
 	if (value.tinyFighters) json["tiny_fighters"] = true; if (!value.skipScenes) json["skip_scenes"] = false; if (!value.bannedStages.empty()) json["banned_stages"] = value.bannedStages;
 	if (value.maxPingMs) json["max_ping_ms"] = value.maxPingMs;
+	if (value.teams != Teams::Singles) json["teams"] = static_cast<int>(value.teams);
 	if (!value.pings.empty()) json["pings"] = PingFiguresJson(value.pings);
 }
   void from_json(const nlohmann::json& json, Action& value) { value.kind = static_cast<ActionKind>(ReadInt(json, "kind", 0, static_cast<int>(LastActionKind))); value.protocolVersion = static_cast<std::uint32_t>(ReadInt(json, "protocol_version", 0, 100)); value.roomEpoch = ReadU64(json, "room_epoch"); value.revision = ReadU64(json, "revision"); value.tableRevision = ReadU64(json, "table_revision"); value.actionId = ReadU64(json, "action_id"); value.table = static_cast<std::uint8_t>(ReadInt(json, "table", 0, static_cast<int>(TableCount - 1))); value.seat = static_cast<std::int8_t>(ReadInt(json, "seat", -1, static_cast<int>(MaxFighterSeats) - 1)); value.target = ReadU64(json, "target"); json.at("rules").get_to(value.rules); value.capacity = static_cast<std::uint8_t>(ReadInt(json, "capacity", 0, static_cast<int>(MaximumMembers))); if (!json.at("locked").is_boolean()) throw std::invalid_argument("room lock field"); (value.kind == ActionKind::SetTraining ? value.inTraining : value.kind == ActionKind::Typing ? value.typing : value.locked) = json.at("locked").get<bool>(); value.result = static_cast<MatchResult>(ReadInt(json, "result", 0, static_cast<int>(MatchResult::Abort))); value.matchGeneration = ReadU64(json, "match_generation"); value.inputDelay = static_cast<std::uint8_t>(json.contains("input_delay") ? ReadInt(json, "input_delay", 0, InputDelayWireCeiling) : 2); value.text = ReadText(json, "text", MaximumChatBytes); value.quick = RequireQuickLine(json); if (json.contains("keep_watching") && !json.at("keep_watching").is_boolean()) throw std::invalid_argument("room keep watching field"); value.keepWatching = json.contains("keep_watching") ? json.at("keep_watching").get<bool>() : false; value.startWindowMs = json.contains("start_window_ms") ? ReadU64(json, "start_window_ms") : 0; if (json.contains("lower_lag") && !json.at("lower_lag").is_boolean()) throw std::invalid_argument("room lower lag field"); value.lowerLag = json.contains("lower_lag") && json.at("lower_lag").get<bool>(); value.game = json.contains("game") ? static_cast<std::uint32_t>(ReadInt(json, "game", 0, static_cast<int>(MaximumGameInBattle))) : 0; if (json.contains("continued") && !json.at("continued").is_boolean()) throw std::invalid_argument("room continued field"); value.continued = json.contains("continued") && json.at("continued").get<bool>(); value.roomType = json.contains("room_type") ? static_cast<RoomType>(ReadInt(json, "room_type", static_cast<int>(RoomType::Arcade), static_cast<int>(RoomType::King))) : RoomType::Classic; value.tableCount = static_cast<std::uint8_t>(json.contains("table_count") ? ReadInt(json, "table_count", 1, static_cast<int>(TableCount)) : 0); if (json.contains("wired_only") && !json.at("wired_only").is_boolean()) throw std::invalid_argument("room wired only field"); value.wiredOnly = json.contains("wired_only") && json.at("wired_only").get<bool>(); if (json.contains("friends_hidden") && !json.at("friends_hidden").is_boolean()) throw std::invalid_argument("room friends hidden field"); value.friendsHidden = json.contains("friends_hidden") && json.at("friends_hidden").get<bool>(); value.postMatch = json.contains("post_match") ? static_cast<PostMatchWord>(ReadInt(json, "post_match", 0, static_cast<int>(LastPostMatchWord))) : PostMatchWord::None;
 	if (json.contains("tiny_fighters") && !json.at("tiny_fighters").is_boolean()) throw std::invalid_argument("room tiny fighters field"); value.tinyFighters = json.contains("tiny_fighters") && json.at("tiny_fighters").get<bool>(); if (json.contains("skip_scenes") && !json.at("skip_scenes").is_boolean()) throw std::invalid_argument("room skip scenes field"); value.skipScenes = !json.contains("skip_scenes") || json.at("skip_scenes").get<bool>(); value.bannedStages = json.contains("banned_stages") ? BannedStagesFrom(json.at("banned_stages")) : std::vector<std::int64_t>();
 	value.maxPingMs = ReadMaxPing(json);
+	value.teams = ReadTeams(json);
 	value.pings = ReadPingFigures(json);
 }
   void to_json(nlohmann::json& json, const Event& value) { json = nlohmann::json{{"kind", static_cast<int>(value.kind)}, {"table", value.table}, {"match_generation", value.matchGeneration}, {"member", value.member}, {"result", static_cast<int>(value.result)}, {"terminal_replay", value.terminalReplay}}; }

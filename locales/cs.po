@@ -4324,6 +4324,9 @@ msgstr "Hrát s P1"
 msgid "room.take_p2_partner_seat"
 msgstr "Hrát s P2"
 
+msgid "room.sit_here"
+msgstr "Sednout sem"
+
 msgid "room.lock_spectating"
 msgstr "Zamknout sledování"
 

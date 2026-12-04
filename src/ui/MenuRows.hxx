@@ -196,11 +196,11 @@ inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool 
     if(ember::Catalog().rematchInPlace) rows.push_back(Value("instant-rematch",loc::T("rules.instant_rematch"),loc::T(rules.instantRematch?"common.on":"common.off"),
         enabled?loc::T("rules.instant_rematch.detail"):reason,enabled));
 }
-// A table's Teams (room::Rules::teams): one player a side, or two (a table of pairs), where the room offers pairs
-// (room::PairsOffered).
-inline MenuEntry TeamsRow(room::Teams teams,bool enabled,const char* reason) {
-    return Value("teams",loc::T("rules.teams"),loc::T(teams==room::Teams::Pairs?"rules.teams.pairs":"rules.teams.singles"),
-        enabled?loc::T("rules.teams.detail"):reason,enabled);
+// The room's Teams (room::Snapshot::teams): one player a side, or two at every table (a room of pairs), where the
+// room offers pairs (room::PairsOffered). The host's row in Room settings (id "room-teams").
+inline MenuEntry TeamsRow(room::Teams teams,bool enabled) {
+    return Value("room-teams",loc::T("rules.teams"),loc::T(teams==room::Teams::Pairs?"rules.teams.pairs":"rules.teams.singles"),
+        loc::T("rules.teams.detail"),enabled);
 }
 // An Arcade or King of the hill room's option: the set's winner keeps their
 // fighter (room::Rules::winnerKeepsFighter).
@@ -291,7 +291,7 @@ inline bool AdjustRule(room::Rules& rules,const MenuAction& a) {
     else if(a.id=="rotation"&&rules.format!=room::SetFormat::Unlimited) Step(rules.rotation,{0,1,2},a.delta);
     else if(a.id=="instant-rematch") rules.instantRematch=a.delta>0;
     else if(a.id=="winner-keeps-fighter") rules.winnerKeepsFighter=a.delta>0;
-    else if(a.id=="teams") rules.teams=a.delta>0?room::Teams::Pairs:room::Teams::Singles;
+
     else return false;
     return true;
 }

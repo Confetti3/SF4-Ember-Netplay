@@ -201,8 +201,7 @@ private:
 	Result ApplyNameTable(MemberId member, const Action& action, Table* table);
 	Result ApplyAcknowledgeTerminal(MemberId member, const Action& action);
 	Result ApplySetRules(MemberId member, const Action& action, Table* table);
-	// Whether `table` may become a table of `teams` now (ApplySetRules).
-	bool TeamsChangeable(const Table& table, Teams teams) const;
+	Result ApplySetTeams(MemberId member, const Action& action);
 	// Whether the pair `seat`'s side would field is one the game allows (PairAllowed).
 	bool SidePairAllowed(const Table& table, int seat) const;
 	Result ApplyQueue(MemberId member, const Action& action, Table* table);

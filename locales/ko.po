@@ -4332,6 +4332,9 @@ msgstr "P1과 함께"
 msgid "room.take_p2_partner_seat"
 msgstr "P2와 함께"
 
+msgid "room.sit_here"
+msgstr "여기에 앉기"
+
 msgid "room.lock_spectating"
 msgstr "관전 확정"
 

@@ -4332,6 +4332,9 @@ msgstr "与P1组队"
 msgid "room.take_p2_partner_seat"
 msgstr "与P2组队"
 
+msgid "room.sit_here"
+msgstr "坐这里"
+
 msgid "room.lock_spectating"
 msgstr "锁定观战"
 

@@ -358,7 +358,7 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
  }
  if(a.id=="mute"){if(muted_.count(selectedMember_))muted_.erase(selectedMember_);else muted_.insert(selectedMember_);return;}
  if(a.id=="room-capacity"){roomCapacity_=(std::max)(2,(std::min)(16,roomCapacity_+a.delta));return;}
- if(a.id=="room-tables"){roomTableCount_=(std::max)(1,(std::min)(static_cast<int>(TableCount),roomTableCount_+a.delta));return;}
+ if(a.id=="room-tables"){roomTableCount_=(std::max)(1,(std::min)(static_cast<int>(room::TableLimit(v.room)),roomTableCount_+a.delta));return;}
  if(AdjustRule(tableRules_,a)){rulesDirty_=!(tableRules_==v.room.tables[selectedTable_].rules);return;}
  Action request;request.table=static_cast<std::uint8_t>(selectedTable_);
  if(a.id=="queue")request.kind=ActionKind::Queue;
@@ -403,6 +403,13 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
    const bool on=a.kind==MenuAction::Adjust?a.delta>0:!v.room.tinyFighters;
    if(on==v.room.tinyFighters)return;
    request.kind=ActionKind::SetTinyFighters;request.tinyFighters=on;
+  }
+  else if(a.id=="room-teams"){
+   // Left is Singles and Right Pairs; Select turns it the other way.
+   const auto teams=a.kind==MenuAction::Adjust?(a.delta>0?room::Teams::Pairs:room::Teams::Singles):
+    v.room.teams==room::Teams::Pairs?room::Teams::Singles:room::Teams::Pairs;
+   if(teams==v.room.teams)return;
+   request.kind=ActionKind::SetTeams;request.teams=teams;
   }
   else if(a.id=="room-skip-scenes"){
    // Left is off and Right on; Select turns it the other way.

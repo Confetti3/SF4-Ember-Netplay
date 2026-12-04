@@ -94,6 +94,11 @@ inline void ValidateMemberIds(const std::vector<MemberId>& ids) {
 	for (const auto id : ids) if (id == 0 || !seen.insert(id).second) throw std::invalid_argument("room duplicate member");
 }
 
+// A room's or table's Teams ("teams", written only for Pairs): Singles when absent.
+inline Teams ReadTeams(const nlohmann::json& json) {
+	return json.contains("teams") ? static_cast<Teams>(ReadInt(json, "teams", 0, static_cast<int>(Teams::Pairs))) : Teams::Singles;
+}
+
 // A table of pairs' partner seats as Table's JSON writes them: each list two long, each delay one a room can record.
 inline PartnerSeats ReadPartnerSeats(const nlohmann::json& json) {
 	if (!json.is_object()) throw std::invalid_argument("room partners");

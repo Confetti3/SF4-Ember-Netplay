@@ -4324,6 +4324,9 @@ msgstr "Mit P1 spielen"
 msgid "room.take_p2_partner_seat"
 msgstr "Mit P2 spielen"
 
+msgid "room.sit_here"
+msgstr "Hier Platz nehmen"
+
 msgid "room.lock_spectating"
 msgstr "Zuschauen festlegen"
 

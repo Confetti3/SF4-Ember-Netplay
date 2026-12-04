@@ -327,12 +327,16 @@ inline bool LocalFightingSeat(const Snapshot& room, int seat) {
 	return member && member->seat == seat && SeatTable(room, *member);
 }
 
-// Whether the host may make a table one of pairs (Rules::teams Pairs, docs/design/PAIR_TABLES.md): the game plays
+// Whether the host may make the room one of pairs (Snapshot::teams Pairs, docs/design/PAIR_TABLES.md): the game plays
 // them (GameCatalog::validPair), and the room is a private Classic one: its tables seat from their own queues, and no
 // tournament or room host decides who sits where.
 inline bool PairsOffered(const Snapshot& room) {
 	return ember::Catalog().validPair && !room.serverOwned && !room.tournament.Active() && !RulesOf(room).cabinets;
 }
+// The most tables the room may have: every one of a room of singles, half as many in a room of pairs, whose tables
+// seat four and take the room of two on the board. The room model's one rule for it (SetTableCount, SetTeams).
+inline std::size_t TableLimitFor(Teams teams) { return teams == Teams::Pairs ? TableCount / 2 : TableCount; }
+inline std::size_t TableLimit(const Snapshot& room) { return TableLimitFor(room.teams); }
 // Whether a side of a table of pairs may field these two picks: the game's own rule (two of one fighter never, in SFxT).
 inline bool PairAllowed(const selection::Pick& lead, const selection::Pick& partner) {
 	return !ember::Catalog().validPair || ember::Catalog().validPair(lead, partner);
@@ -404,7 +408,7 @@ inline int ArcadeLinePlace(const Snapshot& room, MemberId member) {
 // TableCount in a room whose count can change, as long as each table it takes
 // away is empty.
 inline bool TableCountAllowed(const Snapshot& room, std::size_t count) {
-	if (!TableCountChangeable(room) || count < 1 || count > TableCount) return false;
+	if (!TableCountChangeable(room) || count < 1 || count > TableLimit(room)) return false;
 	for (std::size_t i = count; i < TablesInPlay(room); ++i) if (!TableEmpty(room.tables[i])) return false;
 	return true;
 }

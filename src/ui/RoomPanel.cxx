@@ -540,11 +540,11 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
      t.rules.format==room::SetFormat::Unlimited||room::RulesOf(s).cabinets?loc::T("rules.set_length.detail"):RotationDetail(t.rules.rotation)));
     if(room::RulesOf(s).keeperOption)rows.push_back(ReadOnlyValue("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),
      loc::T(t.rules.winnerKeepsFighter?"common.on":"common.off"),loc::T("rules.winner_keeps_fighter.detail")));
-    if(t.rules.teams==room::Teams::Pairs)rows.push_back(ReadOnlyValue("teams",loc::T("rules.teams"),loc::T("rules.teams.pairs"),loc::T("rules.teams.detail")));
+
     return;
    }
    RuleRows(rows,tableRules_,host&&!active,!host?reason.c_str():loc::T(active?"room.rules.finish_game":"room.rules.apply_note"),s.practice);
-   if(room::PairsOffered(s))rows.push_back(TeamsRow(tableRules_.teams,host&&!active,!host?reason.c_str():loc::T("room.rules.finish_game")));
+
    if(rulesDirty_)rows.push_back(Row("apply-rules",loc::T("room.apply_rules"),loc::T("room.apply_rules.detail"),host&&!active));
    // A name changes nothing at the table, so it is taken during a game too.
    rows.push_back(TextRow("table-name",loc::T("room.table_name"),t.name,room::MaximumTableNameBytes,host));
@@ -733,7 +733,9 @@ void ApplicationShell::RoomAdminRows(std::vector<MenuEntry>& rows,const RoomScre
   // a tournament room keeps the tables it opened with.
   const bool tables=TableCountChangeable(s);
   if(tables)rows.push_back(Value("room-tables",loc::T("room.tables"),std::to_string(roomTableCount_),
-   loc::Tf("room.tables.detail",static_cast<int>(TableCount)),host));
+   loc::Tf("room.tables.detail",static_cast<int>(TableLimit(s))),host));
+  // Who plays the room's games, where the game and the room offer pairs; a room of pairs is shown its rule.
+  if(room::PairsOffered(s)||s.teams==room::Teams::Pairs)rows.push_back(TeamsRow(s.teams,host&&room::PairsOffered(s)));
   rows.push_back(Value("lock",loc::T("room.admission"),loc::T(s.locked?"room.locked":"room.open"),loc::T("room.admission.detail"),host));
   rows.push_back(WiredOnlyRow("room-wired-only",s.wiredOnly,std::string(loc::T("room.wired_only.detail"))+"\n"+loc::T("room.wired_only.settings_detail"),host));
   rows.push_back(MaxPingRow("room-max-ping",s.maxPingMs,std::string(loc::T("room.max_ping.detail"))+"\n"+loc::T("room.max_ping.settings_detail"),host));
@@ -747,7 +749,7 @@ void ApplicationShell::RoomAdminRows(std::vector<MenuEntry>& rows,const RoomScre
   if(!s.serverOwned&&!s.tournament.Active())rows.push_back(PrivacyRow("room-privacy",s.friendsHidden,loc::T("room.privacy.settings_detail"),host));
   rows.push_back(Row("apply-name",loc::T("room.apply_name"),loc::T("room.apply_name.detail"),host&&roomName_[0]));
   rows.push_back(Row("apply-capacity",loc::T("room.apply_capacity"),loc::T("room.apply_capacity.detail"),host&&roomCapacity_>=static_cast<int>(s.members.size())));
-  if(tables)rows.push_back(Row("apply-tables",loc::T("room.apply_tables"),loc::Tf("room.tables.detail",static_cast<int>(TableCount)),
+  if(tables)rows.push_back(Row("apply-tables",loc::T("room.apply_tables"),loc::Tf("room.tables.detail",static_cast<int>(TableLimit(s))),
    host&&roomTableCount_!=static_cast<int>(TablesInPlay(s))&&TableCountAllowed(s,static_cast<std::size_t>(roomTableCount_))));
   // Kept on this PC for Create › Template; anyone may keep the room they are in.
   rows.push_back(TextRow("save-template",loc::T("room.save_template"),"",32));
