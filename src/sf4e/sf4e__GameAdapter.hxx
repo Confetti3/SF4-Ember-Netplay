@@ -156,7 +156,8 @@ public:
     // custom colours the pick names, from the save). Asked each time the
     // runtime sends the player's pick (a Ready, a Random roll shown) and over
     // the WIN for a Rematch, so a change made while seated and not Ready goes
-    // with the next Ready. A game whose catalog declares none returns none.
+    // with the next Ready. Kept cheap: while a Rematch waits over the WIN it is
+    // asked every frame. A game whose catalog declares none returns none.
     virtual sf4e::selection::SeatPayload SeatPayloadFor(const sf4e::selection::Pick& /*pick*/) const { return {}; }
     // The valid stage ids of this build that this copy cannot load, sorted
     // and unique: none for a game whose installs never differ (SF4's). Fixed
