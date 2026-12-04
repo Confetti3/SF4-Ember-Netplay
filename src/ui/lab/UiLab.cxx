@@ -48,7 +48,7 @@
 // --supporter: Ember's supporter heart on the player's own card (--profile played, --screen card; needs an account's
 //   points) and on member 4's (--points public with --room: the member list, the member's Panel and their page)
 // --seats watch|none with --room: FRaccie watches table 2's game, or has no place in the Classic room
-// UiLab.exe [--size WxH] [--scale 1.25] [--levels] [--room] [--arcade classic|arcade|king] [--seats empty|alone|duo|apart|rematch|full] [--postmatch choose|you|they|left] [--public] [--points public|private] [--supporter] [--rankings] [--profile state] [--friends state] [--find state] [--relation word] [--playback] [--caption] [--pip] [--picture 0|1|2] [--hide members|chat|both] [--hud 0|1] [--training] [--update] [--screen id] [--keys down,down,enter,click:x:y] [--shot file.bmp]
+// UiLab.exe [--size WxH] [--scale 1.25] [--levels] [--room] [--arcade classic|arcade|king] [--seats empty|alone|duo|apart|rematch|full] [--postmatch choose|you|they|left] [--public] [--points public|private] [--supporter] [--rankings] [--profile state] [--friends state] [--find state] [--relation word] [--playback] [--caption] [--pip] [--picture 0|1|2] [--hide members|chat|both] [--hud 0|1] [--training] [--meter] [--update] [--screen id] [--keys down,down,enter,click:x:y] [--shot file.bmp]
 //   With --shot it plays --keys (one per 6 frames), saves the picture and exits.
 // --trace trace.txt (with --shot): writes the screen and the focused row before the first key and after each one,
 //   so a walk's presses can be counted without reading the pictures
@@ -176,6 +176,35 @@ void DrawLabBackdrop() {
     ui::DrawMenuBackdrop();
     ImGui::End();
 }
+// --meter: the Training HUD over the art (the frame meter and the lab's key strip, the library's, as SFV Ember and SFxT
+// Ember draw them over their Training) after one exchange as SFxT's Training measured it (run t21, 2026-12-04): Player 2's
+// crouching medium kick (6 startup, 5 active, 16 recovery) blocked by Player 1, who never attacks; the lab's pages as
+// both games offer them (input history, the classic meter's inputs, the guard pose), the meter's options as saved.
+training::View MeterLabView() {
+    using training::ActorStatus;
+    training::FrameMeter meter;
+    training::FighterSample stand;
+    stand.valid = true; stand.status = ActorStatus::Stand; stand.action = 0; stand.posture = 0; stand.timeScale = 1;
+    stand.basicActionInhibited = false; stand.untilActionable = training::UntimedFrames;
+    training::FighterSample kick = stand;
+    kick.status = ActorStatus::Skill; kick.action = 272; kick.posture = 1; kick.basicActionInhibited = true; kick.commandMove = 1;
+    kick.firstActiveFrame = 6; kick.lastActiveFrame = 11; kick.totalFrames = 27; kick.boundaryProvenance = training::BoundaryProvenance::BacActionHeader;
+    training::FighterSample guard = stand;
+    guard.status = ActorStatus::DamageGuard; guard.posture = 1; guard.basicActionInhibited = true;
+    int tick = 0;
+    const auto step = [&](const training::FighterSample& p1, const training::FighterSample& p2) { meter.Observe(++tick, {{p1, p2}}); };
+    for (int i = 0; i < 12; ++i) step(stand, stand);
+    for (int frame = 0; frame < 27; ++frame) {
+        kick.actionFrame = static_cast<float>(frame);
+        kick.hits = frame < 6 ? bac::HitPhase::Before : frame < 11 ? bac::HitPhase::Out : bac::HitPhase::Done;
+        step(frame >= 6 && frame < 24 ? guard : stand, kick);
+    }
+    for (int i = 0; i < 30; ++i) step(stand, stand);
+    training::View view;
+    view.available = view.ready = true; view.generation = 1;
+    view.meter = meter.View();
+    return view;
+}
 // --levels: points as the game draws them (FIGHTER_LEVELS.md, Drawing points), wrapping across the window: the
 // numbers 0, 7, 86, 412, 1986 and 12840 and 999999 as `<number> FP` and `<number> BP` at 24, 48 and 96 px (the digits'
 // height), each row ending with a gain of +16 in the gold digits; the same once more with no art, as when the game's
@@ -251,7 +280,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     // --hud with --watching: a spectator's HUD; --faint: an unsettled class;
     // --playback with --classes: a replay that noted its players' classes
     bool watching = false, faint = false, classes = false, chatBox = false;
-    bool trainingPanel = false, update = false, publicLab = false, rankings = false, playback = false, caption = false, toasts = false, levels = false;  // --toasts: three notices, one a frame  // --update: Home offers a Nightly update
+    bool trainingPanel = false, meterLab = false, update = false, publicLab = false, rankings = false, playback = false, caption = false, toasts = false, levels = false;  // --toasts: three notices, one a frame  // --update: Home offers a Nightly update
     // --training: the training controls over the art  // --hud <layout>: the match HUD (0 Ember strip, 1 split) over the art instead of the menus
     for (std::size_t i = 0; i < args.size(); ++i) {
         const bool more = i + 1 < args.size();
@@ -269,6 +298,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         else if (args[i] == "--seats" && more) seats = args[++i];
         else if (args[i] == "--hud" && more) hud = std::atoi(args[++i].c_str());
         else if (args[i] == "--training") trainingPanel = true;
+        else if (args[i] == "--meter") meterLab = true;
         else if (args[i] == "--public") publicLab = true;
         else if (args[i] == "--moderation" && more) moderationState = args[++i];
         else if (args[i] == "--rankings") rankings = true;
@@ -516,6 +546,14 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         view.watchedPicture = pip && view.preferences.pictureMode != netplay::PictureOff ? art.MenuBackdrop().texture : ImTextureID{};
         if (!recovery.empty()) {
             ui::DrawRecoveryMenu(recoveryMenu, recoveryState, recovery == "launch" ? loc::T("launcher.recovery_opened") : "", recovery != "launch", ui::Tone::Error, true);
+        } else if (meterLab) {
+            static const training::View lab = MeterLabView();
+            ember::TrainingFeatures features;
+            features.inputHistory = features.classicInputs = features.proximityGuard = true;
+            ui::SetTrainingFeatures(features);
+            ui::DrawTrainingHud(lab, false, false);
+            // After the HUD: a window that never comes to the front is put behind those made before it.
+            DrawLabBackdrop();
         } else if (trainingPanel) {
             DrawLabBackdrop();
             // A Training battle with two recordings, as the render test's.
