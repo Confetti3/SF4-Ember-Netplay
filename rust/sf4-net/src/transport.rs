@@ -24,9 +24,11 @@ use crate::{
 };
 
 pub mod fixed_port;
+mod direct_path;
 mod os_dns;
 mod with_proof;
 pub(crate) use with_proof::{accept_control_with, connect_public_on_proof};
+pub(crate) use direct_path::DirectWait;
 
 pub const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 /// A prepared listener precedes the separately committed game-connect phase.
@@ -713,6 +715,8 @@ impl GameAuthorization {
 pub struct GameConnection {
     pub(crate) connection: Connection,
     pub(crate) authorization: GameAuthorization,
+    /// Set once the handshake's last step (`direct_path::settle`) ran.
+    pub(crate) path: Option<DirectWait>,
 }
 impl GameConnection {
     pub fn max_packet(&self) -> usize {
@@ -758,7 +762,7 @@ pub async fn connect_game(
             return Err(dial_timed_out(attempts, &last));
         };
         match result {
-            Ok(game) => return Ok(watched(game)),
+            Ok(game) => return Ok(direct_path::settle(game).await),
             Err(error) => {
                 last = match connection.as_ref().and_then(Connection::close_reason) {
                     Some(reason) => format!("{error} (closed: {reason})"),
@@ -824,6 +828,7 @@ async fn connect_game_once(
         Ok(GameConnection {
             connection,
             authorization: auth,
+            path: None,
         })
     }
     .await;
@@ -968,19 +973,11 @@ pub async fn accept_game_stream_with_until(
         Ok(GameConnection {
             connection,
             authorization: auth,
+            path: None,
         })
     })
     .await?;
-    Ok(watched(game))
-}
-
-/// The last step of a game handshake: log the connection's path events from
-/// here on.
-fn watched(game: GameConnection) -> GameConnection {
-    let auth = &game.authorization;
-    let tag = crate::helper_log::game_tag(auth.peer, auth.key.generation);
-    crate::helper_log::watch_paths(&game.connection, tag);
-    game
+    Ok(direct_path::settle(game).await)
 }
 
 #[cfg(test)]

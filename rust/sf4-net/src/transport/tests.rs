@@ -1,5 +1,6 @@
 use super::*;
-use crate::bridge::Bridge;
+use crate::{bridge::Bridge, invite::Route};
+use direct_path::DIRECT_PATH_WAIT;
 use std::{net::Ipv4Addr, sync::atomic::Ordering};
 use tokio::{net::UdpSocket, sync::watch};
 
@@ -50,6 +51,15 @@ async fn game_pair(
     b: &Endpoint,
     generation: u64,
 ) -> (GameConnection, GameConnection) {
+    game_pair_at(a, b, address(b), generation).await
+}
+
+async fn game_pair_at(
+    a: &Endpoint,
+    b: &Endpoint,
+    target: EndpointAddr,
+    generation: u64,
+) -> (GameConnection, GameConnection) {
     let key = MatchKey {
         room: [13; 16],
         generation,
@@ -64,7 +74,7 @@ async fn game_pair(
         peer: a.id(),
         ..a_auth.clone()
     };
-    let (client, server) = tokio::join!(connect_game(a, address(b), a_auth), async {
+    let (client, server) = tokio::join!(connect_game(a, target, a_auth), async {
         let connection = b.accept().await.unwrap().await.unwrap();
         accept_game(connection, b_auth).await
     });
@@ -456,6 +466,66 @@ async fn game_datagrams_queued_faster_than_sent_keep_only_the_newest() {
             received.len()
         );
         assert_eq!(received.last(), Some(&(SENT - 1)));
+    })
+    .await
+    .unwrap();
+}
+
+/// Both handshakes end by settling the path: a direct loopback pair is ready
+/// at once.
+#[tokio::test]
+async fn a_direct_game_connection_starts_without_waiting() {
+    timeout(Duration::from_secs(20), async {
+        let a = local_endpoint().await;
+        let b = local_endpoint().await;
+        let started = Instant::now();
+        let (game_a, game_b) = game_pair(&a, &b, 1).await;
+        assert!(started.elapsed() < Duration::from_secs(1));
+        for game in [&game_a, &game_b] {
+            let path = game.path.expect("the handshake settles the path");
+            assert!(matches!(path.first, Route::Direct { .. }), "{path:?}");
+            assert!(path.waited < Duration::from_secs(1), "{path:?}");
+        }
+        game_a.close();
+        // A closed connection has no path to wait for.
+        let started = Instant::now();
+        assert!(!direct_path::wait_for_direct(&game_a.connection, DIRECT_PATH_WAIT).await);
+        assert!(started.elapsed() < Duration::from_secs(1));
+    })
+    .await
+    .unwrap();
+}
+
+/// Two endpoints with no IP transport can only meet on the relay: both
+/// handshakes wait out `DIRECT_PATH_WAIT` and the game starts there.
+#[tokio::test]
+async fn a_relayed_game_connection_waits_only_until_the_bound() {
+    use iroh::{test_utils::run_relay_server, tls::CaTlsConfig};
+    timeout(Duration::from_secs(30), async {
+        let (relay_map, relay_url, _relay) = run_relay_server().await.unwrap();
+        let bind = || async {
+            primary_builder(Endpoint::builder(presets::Minimal))
+                .relay_mode(RelayMode::Custom(relay_map.clone()))
+                .ca_tls_config(CaTlsConfig::insecure_skip_verify())
+                .clear_ip_transports()
+                .bind()
+                .await
+                .unwrap()
+        };
+        let (a, b) = (bind().await, bind().await);
+        b.online().await;
+        let target = EndpointAddr::new(b.id()).with_relay_url(relay_url);
+        let (game_a, game_b) = game_pair_at(&a, &b, target, 1).await;
+        for game in [&game_a, &game_b] {
+            let path = game.path.expect("the handshake settles the path");
+            assert!(matches!(path.first, Route::Relay(_)), "{path:?}");
+            let now = Route::selected(&game.connection);
+            assert!(matches!(now, Route::Relay(_)), "{now:?}");
+            assert!(
+                path.waited >= DIRECT_PATH_WAIT && path.waited < DIRECT_PATH_WAIT * 2,
+                "{path:?}"
+            );
+        }
     })
     .await
     .unwrap();

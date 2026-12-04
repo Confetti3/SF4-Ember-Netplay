@@ -295,17 +295,18 @@ impl Actor {
         let bridge = match result {
             Ok(game) => {
                 let route = selected_probe_route(&game.connection);
+                let path = game.path;
                 let fixed_port =
                     transport::fixed_port::selected_path_uses_fixed_port(&game.connection);
                 let route_connection = game.connection.clone();
                 Bridge::bind(game, SocketAddr::from((Ipv4Addr::LOCALHOST, local_port)))
                     .await
-                    .map(|bridge| (bridge, route, fixed_port, route_connection))
+                    .map(|bridge| (bridge, route, path, fixed_port, route_connection))
             }
             Err(error) => Err(error),
         };
         match bridge {
-            Ok((bridge, route, fixed_port, route_connection)) => {
+            Ok((bridge, route, path, fixed_port, route_connection)) => {
                 let virtual_port = bridge.local_addr()?.port();
                 // `valid` proved the slot; `&mut self` is held across the bind.
                 let Some(slot) = self.games.get_mut(&peer) else {
@@ -319,6 +320,15 @@ impl Actor {
                     let failure = bridge.run(stop).await.err();
                     Completion::BridgeEnded(epoch, peer, generation, failure)
                 }));
+                // sf4e.log logs game_ready itself; only the wait is the helper's own.
+                if let Some(path) = path {
+                    crate::helper_log!(
+                        "{}: ready after a {} ms wait for a direct path, first path {}",
+                        tag(peer, generation),
+                        path.waited.as_millis(),
+                        path.first.detail()
+                    );
+                }
                 self.emit(Event::GameReady {
                     epoch,
                     peer,
