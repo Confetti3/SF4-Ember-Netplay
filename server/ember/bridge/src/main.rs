@@ -1,7 +1,8 @@
 //! `ember-bridge init <dir>`, `serve <config>`,
 //! `credential <config> provider <connection> <label>` or
 //! `credential <config> organizer <tenant> <label>`, `credentials <config>`
-//! `revoke <config> <credential-id>`, `blumint-register <config> <connection>`
+//! `revoke <config> <credential-id>`,
+//! `blumint-register <config> <connection> [lookup|close|create ...]`
 //! and `apply-tenants <config> <out>`.
 use std::{
     io::{Read, Write},
@@ -43,13 +44,20 @@ fn main() -> ExitCode {
         )),
         ["credentials", path] => runtime.block_on(credentials(PathBuf::from(path))),
         ["revoke", path, id] => runtime.block_on(revoke(PathBuf::from(path), id)),
-        ["blumint-register", path, connection] => runtime.block_on(async {
+        ["blumint-register", path, connection, names @ ..] => runtime.block_on(async {
+            // ember-bridge blumint-register <bridge.json> <connection> [lookup|close|create ...]
+            let callbacks = ember_bridge::BluMintCallbacks::parse(names)?;
             let state = open(Path::new(path))?;
             ember_bridge::sync_config(&state)
                 .await
                 .map_err(|error| error.message.to_string())?;
-            ember_bridge::register_blumint(&state, connection).await?;
-            println!("BluMint now calls this bridge for {connection}.");
+            let kept = ember_bridge::register_blumint(&state, connection, &callbacks).await?;
+            println!("BluMint now calls this bridge for {connection}: {callbacks}.");
+            for id in kept {
+                println!(
+                    "Earlier callback credential {id} stays valid for the callbacks not registered here; revoke it once BluMint calls them elsewhere."
+                );
+            }
             Ok(())
         }),
         ["invite", path, rest @ ..] if rest.len() <= 2 => runtime.block_on(async {
@@ -127,7 +135,7 @@ const USAGE: &str = "usage:
   ember-bridge credential <bridge.json> organizer <tenant-id> <label>
   ember-bridge credentials <bridge.json>
   ember-bridge revoke <bridge.json> <credential-id>
-  ember-bridge blumint-register <bridge.json> <connection-id>
+  ember-bridge blumint-register <bridge.json> <connection-id> [lookup|close|create ...]
   ember-bridge invite <bridge.json> [count] [note]
   ember-bridge organizers <bridge.json>
   ember-bridge organizer-add <bridge.json> <ember-id> [note]
