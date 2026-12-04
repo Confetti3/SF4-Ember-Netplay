@@ -16,6 +16,7 @@ pub(crate) mod code;
 pub mod grants;
 mod intent;
 mod revoke;
+pub mod seat;
 pub mod sign_ins;
 mod site;
 

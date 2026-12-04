@@ -41,6 +41,7 @@ use crate::{
     delivery::status,
     error::{ApiFailure, Result},
     http::{Body, PROOF_BODY, json as respond},
+    linking::seat,
     routes::{
         expiry,
         ledger::{Match, Participant, bump, load, match_event, participants},
@@ -216,6 +217,21 @@ fn claim(
 ) -> Result<Result<ClaimAnswer>> {
     let fighter = fighter(tx, match_id, ember_id)?;
     finished(&fighter.found)?;
+    // A signed claim is the fighter's consent: a seat a platform took by
+    // claim links them on its connection now (`linking::seat`).
+    let seated = fighter
+        .roster
+        .iter()
+        .find(|p| p.ember_id == *ember_id)
+        .ok_or_else(ApiFailure::not_found)?;
+    seat::confirm(
+        tx,
+        ctx,
+        &fighter.found.tenant_id,
+        &fighter.found.connection_id,
+        &seated.participant_id,
+        ember_id,
+    )?;
     let other = claims(tx, match_id)?
         .into_iter()
         .find(|claim| claim.ember_id != *ember_id);

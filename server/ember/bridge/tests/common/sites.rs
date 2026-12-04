@@ -29,6 +29,7 @@ pub fn direct(id: &str, discord_lookup: bool, lookup_sites: &[&str]) -> config::
         disputes: None,
         results_url: None,
         rooms: None,
+        seating: Default::default(),
     }
 }
 

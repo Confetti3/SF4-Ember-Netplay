@@ -336,7 +336,7 @@ fn a_new_database_runs_the_librarys_files_then_the_1_6_files() {
     assert_eq!(
         &versions[55..],
         &[
-            56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73
+            56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74
         ]
     );
     assert!(has_table(&connection, "fighter_levels"));
@@ -554,4 +554,60 @@ fn a_067_named_quick_join_with_other_contents_is_refused() {
     let versions: Vec<i64> = records(&connection).iter().map(|r| r.0).collect();
     assert_eq!(versions.last(), Some(&67));
     assert_eq!(column_count(&connection, "archive_games", "rounds_a"), 0);
+}
+
+#[test]
+fn links_keep_their_rows_and_take_claims_after_074() {
+    let mut connection = Connection::open_in_memory().unwrap();
+    let to_073: Vec<Migration> = MIGRATIONS
+        .iter()
+        .copied()
+        .filter(|m| m.version <= 73)
+        .collect();
+    migrate(&mut connection, &to_073).unwrap();
+    // The rows stand alone: nothing they reference is the migration's.
+    connection
+        .pragma_update(None, "foreign_keys", "OFF")
+        .unwrap();
+    let insert = |id: &str, via: &str, revoked: Option<i64>| {
+        format!(
+            "INSERT INTO links (id, account_id, connection_id, ember_id, approved_via, claim_id, consented_at, approved_at, revoked_at)
+             VALUES ('{id}', 'ext_{id}', 'conn', 'emb_{id}', '{via}', 'evidence', 1, 2, {})",
+            revoked.map_or("NULL".to_owned(), |at| at.to_string())
+        )
+    };
+    connection
+        .execute_batch(&insert("a", "discord", None))
+        .unwrap();
+    connection
+        .execute_batch(&insert("b", "site", Some(3)))
+        .unwrap();
+    assert!(
+        connection
+            .execute_batch(&insert("c", "claim", None))
+            .is_err()
+    );
+
+    migrate(&mut connection, MIGRATIONS).unwrap();
+    let kept: Vec<(String, String, Option<i64>)> = connection
+        .prepare("SELECT id, approved_via, revoked_at FROM links ORDER BY id")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    assert_eq!(
+        kept,
+        vec![
+            ("a".to_owned(), "discord".to_owned(), None),
+            ("b".to_owned(), "site".to_owned(), Some(3)),
+        ]
+    );
+    connection
+        .execute_batch(&insert("c", "claim", None))
+        .unwrap();
+    // The partial unique indexes came back with the table.
+    let mut again = insert("d", "claim", None);
+    again = again.replace("'ext_d'", "'ext_c'");
+    assert!(connection.execute_batch(&again).is_err());
 }
