@@ -336,18 +336,21 @@ foreach ($branch in @($null, '', 'Release', 'release-candidate')) {
 Assert-EmberStableBranch 'release' 'Stable publication'
 Write-Output 'PASS a fallback-designated checkout off the release branch reads as stable but its receipt and branch are refused for Stable'
 
-# Entering the compiler environment is once per process: a process that already holds the same installation and
-# target architecture returns at once (the path below has no vcvarsall.bat, so running it would throw), while another
-# architecture or installation still runs it.
-$vcSaved = @{VSINSTALLDIR=$env:VSINSTALLDIR;VSCMD_ARG_TGT_ARCH=$env:VSCMD_ARG_TGT_ARCH}
+# Entering the compiler environment is once per process: a process that already holds the 64-bit tools for x86 of the
+# same installation returns at once (the path below has no vcvarsall.bat, so running it would throw), while the 32-bit
+# tools, another target or another installation still run it.
+$vcSaved = @{VSINSTALLDIR=$env:VSINSTALLDIR;VSCMD_ARG_HOST_ARCH=$env:VSCMD_ARG_HOST_ARCH;VSCMD_ARG_TGT_ARCH=$env:VSCMD_ARG_TGT_ARCH}
 try {
     $vcRoot = Join-Path $fixture 'vs'
     $env:VSINSTALLDIR = "$vcRoot\"
+    $env:VSCMD_ARG_HOST_ARCH = 'x64'
     $env:VSCMD_ARG_TGT_ARCH = 'x86'
     Enter-EmberVcEnvironment $vcRoot
-    Enter-EmberVcEnvironment ($vcRoot.ToUpperInvariant() + '\') 'x86'
-    foreach ($case in @(@($vcRoot, 'x64'), @((Join-Path $fixture 'other-vs'), 'x86'))) {
-        try { Enter-EmberVcEnvironment $case[0] $case[1] 2>$null; throw 'Unexpected skip' }
+    Enter-EmberVcEnvironment ($vcRoot.ToUpperInvariant() + '\')
+    foreach ($case in @(@($vcRoot, 'x86', 'x86'), @($vcRoot, 'x64', 'x64'), @((Join-Path $fixture 'other-vs'), 'x64', 'x86'))) {
+        $env:VSCMD_ARG_HOST_ARCH = $case[1]
+        $env:VSCMD_ARG_TGT_ARCH = $case[2]
+        try { Enter-EmberVcEnvironment $case[0] 2>$null; throw 'Unexpected skip' }
         catch { if ($_.Exception.Message -ne 'Compiler environment failed') { throw } }
     }
     $env:VSINSTALLDIR = $null
@@ -355,9 +358,21 @@ try {
     catch { if ($_.Exception.Message -ne 'Compiler environment failed') { throw } }
 } finally {
     $env:VSINSTALLDIR = $vcSaved.VSINSTALLDIR
+    $env:VSCMD_ARG_HOST_ARCH = $vcSaved.VSCMD_ARG_HOST_ARCH
     $env:VSCMD_ARG_TGT_ARCH = $vcSaved.VSCMD_ARG_TGT_ARCH
 }
 Write-Output 'PASS the compiler environment is entered once per installation and architecture'
+# A build folder configured with the 32-bit linker is refused; the 64-bit one and an unconfigured folder pass.
+$toolchainBuild = Join-Path $fixture 'toolchain-build'
+New-Item -ItemType Directory -Path $toolchainBuild | Out-Null
+Assert-CMakeToolchain $toolchainBuild
+$msvcBin = 'CMAKE_LINKER:FILEPATH=C:/Program Files/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.50.35717/bin'
+[IO.File]::WriteAllText((Join-Path $toolchainBuild 'CMakeCache.txt'), "$msvcBin/Hostx64/x86/link.exe")
+Assert-CMakeToolchain $toolchainBuild
+[IO.File]::WriteAllText((Join-Path $toolchainBuild 'CMakeCache.txt'), "$msvcBin/Hostx86/x86/link.exe")
+try { Assert-CMakeToolchain $toolchainBuild; throw 'Unexpected acceptance' }
+catch { if ($_.Exception.Message -notlike '*configured with the 32-bit compiler tools*') { throw } }
+Write-Output 'PASS a build folder configured with the 32-bit linker is refused'
 # The receipt names what the default test run leaves out; build-current.ps1 and run-package-tests.ps1 share this string.
 if ($EmberExcludedTestLabel -cne 'network' -or $EmberExcludedTests -cne 'label network') { throw 'The default test exclusions changed; the build receipt and docs name them' }
 Write-Output 'PASS the default test exclusions are the ones the receipt names'
