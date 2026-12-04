@@ -6804,6 +6804,15 @@ msgstr "Miejsce w kolejce: {0}"
 msgid "room.cabinet_free"
 msgstr "WRZUĆ MONETĘ"
 
+msgid "room.arcade_line"
+msgstr "W kolejce"
+
+msgid "room.arcade_line_detail"
+msgstr "Wszyscy czekający na stół, od pierwszego. Po każdym secie zwycięzca gra z pierwszym w kolejce."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "Usiądź tutaj: {0} poprosił o nowego przeciwnika, więc grasz z nim przy tym stole."
+
 msgid "room.type.king"
 msgstr "Król wzgórza"
 

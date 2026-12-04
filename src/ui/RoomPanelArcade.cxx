@@ -1,13 +1,17 @@
-// The room board of an Arcade or King of the hill room (Snapshot::type,
-// Arcade.dc.html): sixteen cabinets in two rows, each pair in its own colour
-// and linked by a line wherever its two cabinets stand; King of the hill the
-// same under its top slot. Every cabinet is its row. A Classic room keeps its
+// The cabinets floor of an Arcade or King of the hill room (ArcadeFloor.hxx) for a game whose pick is one fighter
+// (Arcade.dc.html): sixteen cabinets in two rows, each pair in its own colour and linked by a line wherever its two
+// cabinets stand; King of the hill the same under its top slot. Every cabinet is its row, and under them a row per
+// pair says who plays whom. A team game's floor is its units (RoomPanelArcadeUnits.cxx); a Classic room keeps its
 // table cards (RoomPanelTables.cxx).
+#include "ArcadeFloor.hxx"
+#include "ArcadeParts.hxx"
 #include "RoomPanelBoard.hxx"
 #include "GameMenu.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
 #include "LatencyMark.hxx"
+#include "MenuRows.hxx"
+#include "RoomCards.hxx"
 #include "RoomControls.hxx"
 #include "RowId.hxx"
 #include "SelectionLabels.hxx"
@@ -46,11 +50,6 @@ std::size_t MatchupCount(const std::vector<MenuEntry>& rows){
 // least height however narrow they are; the rows scroll across past that.
 float CabinetCell(float width,float s){return (std::max)(LeastCabinet*s*.75f,(width-7*CabinetGap*s)/8);}
 bool RowsScrollAcross(float width,float s){return 8*CabinetCell(width,s)+7*CabinetGap*s>width+.5f;}
-// `a` toward `b` by `t` (0 to 1): the shades of a part between two of the palette's roles.
-ImU32 Mix(ImU32 a,ImU32 b,float t) {
-    const ImVec4 x=ImGui::ColorConvertU32ToFloat4(a),y=ImGui::ColorConvertU32ToFloat4(b);
-    return ImGui::ColorConvertFloat4ToU32(ImVec4(x.x+(y.x-x.x)*t,x.y+(y.y-x.y)*t,x.z+(y.z-x.z)*t,x.w+(y.w-x.w)*t));
-}
 
 // A cabinet drawn as an upright seen from the front: the lit marquee and the
 // control panel stand a little proud of the body, as on a real cabinet, so
@@ -76,78 +75,6 @@ Cabinet LayOutCabinet(v2::Box b,float s) {
     k.bezel=v2::Inset(body,(std::max)(1*s,w*.025f),0);
     k.screen=v2::Inset(k.bezel,(std::max)(2*s,w*.035f),(std::max)(2*s,w*.035f));
     return k;
-}
-// Glass taller than this shows scanlines; on a smaller screen they would not read as such.
-constexpr float ScanlinedGlass=40;
-// A screen's scanlines across `lines`, 3 px apart from its top, in the ink at `alpha`.
-void GlassScanlines(ImDrawList* d,const v2::Box& lines,float alpha,float s) {
-    const ImU32 ink=v2::color::Alpha(v2::Colors().ink,alpha);
-    for(float y=lines.min.y;y<lines.max.y;y+=3*s)d->AddLine(ImVec2(lines.min.x,y),ImVec2(lines.max.x,y),ink,(std::max)(1.f,.75f*s));
-}
-// SF4's widest badge (UltraBadge's I, II and W), whose room the glass rule
-// was made for: measuring against it leaves SF4's three badges with no extra
-// width, so they keep that rule bit for bit.
-constexpr const char* kWidestSf4Badge="W";
-// The seated player's Ultra (below the catalog's ultraChoices, else none):
-// the game's mark (SF4's I, II or W; SFV's loadout, as "II/I") in the
-// top-right corner of the cabinet's `screen`, as on the Ultra cards, about a
-// quarter of the glass tall. A glass too small to hold it beside the screen's
-// words shows none: 2.5 marks' heights wide, the room SF4's widest badge
-// (kWidestSf4Badge) was given, and a wider badge (SFV's "II/II") asks for its
-// extra width on top, so SF4's three keep exactly that rule. Drawn before the
-// screen's scanlines, so they run on over it, as over the fighter, and it
-// reads as shown on the screen.
-void DrawScreenUltra(ImDrawList* d,const v2::Box& screen,int ultra,float s) {
-    // A game whose fighters have one Ultra (the catalog's) marks none.
-    if(ultra<0||ultra>=ember::Catalog().ultraChoices||ember::Catalog().ultraChoices<=1)return;
-    const float tall=std::floor((std::min)(56*s,(std::max)(14*s,screen.H()*.24f)));
-    const float wider=(std::max)(0.f,UltraBadgeWidth(tall,UltraBadge(ultra))-UltraBadgeWidth(tall,kWidestSf4Badge));
-    if(screen.H()<tall*2.2f||screen.W()<tall*2.5f+wider)return;
-    DrawUltraMark(d,ImVec2(std::floor(screen.max.x-3*s),std::floor(screen.min.y+3*s)),tall,ultra);
-}
-// The image of `picture` for a cabinet's glass; none while the art has no
-// image for it, or on a glass too small for one.
-SelectionImage GlassPicture(const v2::Box& glass,const FighterPicture& picture,float s) {
-    if(glass.H()<24*s)return {};
-    ReportFighterPicture(picture,glass.min,glass.max);
-    const auto image=FighterImage(picture,glass.H());
-    return image.texture&&image.width>0&&image.height>0?image:SelectionImage{};
-}
-// `image` on the cabinet's glass, as big as the glass holds, standing on its
-// foot, in front of the screen's own colour (a pair's, so each pair's screens
-// read apart), then the player's Ultra, the scanlines over both and a shade at
-// its foot for the screen's words (`words`: a screen that says nothing keeps
-// the fighter's feet in the light).
-// `facing` Left mirrors the fighter (the art faces right).
-void DrawCabinetFighter(ImDrawList* d,const v2::Box& glass,const SelectionImage& image,ImU32 tone,int ultra,float s,Facing facing,bool words=true) {
-    const v2::Box g=v2::Inset(glass,1.5f*s,1.5f*s);
-    d->AddRectFilledMultiColor(g.min,g.max,v2::color::Alpha(tone,.55f),v2::color::Alpha(tone,.55f),v2::color::Alpha(tone,.2f),v2::color::Alpha(tone,.2f));
-    const float factor=(std::min)(g.W()/image.width,g.H()/image.height),w=image.width*factor,h=image.height*factor;
-    const float x=(g.min.x+g.max.x-w)*.5f;
-    const bool left=facing==Facing::Left;
-    const ImVec2 uv0=left?ImVec2(image.uvMax.x,image.uvMin.y):image.uvMin,uv1=left?ImVec2(image.uvMin.x,image.uvMax.y):image.uvMax;
-    d->AddImage(image.texture,ImVec2(x,g.max.y-h),ImVec2(x+w,g.max.y),uv0,uv1);
-    DrawScreenUltra(d,glass,ultra,s);
-    // On the lines of the bare glass under it (DrawCabinet), a little fainter.
-    if(g.H()>ScanlinedGlass*s)GlassScanlines(d,v2::Box{ImVec2(g.min.x,g.min.y+.5f*s),g.max},.22f,s);
-    const auto& c=v2::Colors();
-    const float shade=g.min.y+g.H()*.45f;
-    if(words)d->AddRectFilledMultiColor(ImVec2(g.min.x,shade),g.max,v2::color::Alpha(c.ink,0),v2::color::Alpha(c.ink,0),v2::color::Alpha(c.ink,.85f),v2::color::Alpha(c.ink,.85f));
-}
-// A screen: its `bezel` and in it the glass `g`, glowing from the top in
-// `glow`, with scanlines over it where it is tall enough for them to read as
-// such; on bare glass the player's Ultra (`ultra`, DrawScreenUltra) under them.
-void DrawGlass(ImDrawList* d,const v2::Box& bezel,const v2::Box& g,ImU32 glow,float glowStrength,int ultra,float s) {
-    const auto& c=v2::Colors();
-    d->AddRectFilled(bezel.min,bezel.max,c.ink,3*s);
-    d->AddRectFilled(g.min,g.max,Mix(c.ink,glow,.05f*glowStrength),4*s);
-    const v2::Box shine=v2::Inset(g,1.5f*s,1.5f*s);
-    d->AddRectFilledMultiColor(shine.min,shine.max,v2::color::Alpha(glow,.2f*glowStrength),v2::color::Alpha(glow,.2f*glowStrength),
-                               v2::color::Alpha(glow,.04f*glowStrength),v2::color::Alpha(glow,.04f*glowStrength));
-    DrawScreenUltra(d,g,ultra,s);
-    if(g.H()>ScanlinedGlass*s)GlassScanlines(d,v2::Inset(g,2*s,2*s),.35f,s);
-    d->AddRect(g.min,g.max,v2::color::Alpha(glow,.18f*glowStrength+.08f),4*s,0,s);
-    d->AddLine(ImVec2(g.min.x+4*s,g.min.y+2*s),ImVec2(g.min.x+g.W()*.4f,g.min.y+2*s),v2::color::Alpha(c.text,.12f),s);
 }
 // The cabinet's shell and its fixed parts: body, marquee ground, bezel and
 // glass glowing in `glow`, control panel with its stick and six buttons, coin
@@ -229,55 +156,110 @@ void DrawCabinet(ImDrawList* d,v2::Box b,const Cabinet& k,float s,ImU32 marqueeG
         ImVec2(ir,b.max.y)};
     d->AddPolyline(outline,static_cast<int>(sizeof outline/sizeof*outline),edge,0,(std::max)(1.f,1.5f*s));
 }
-// One fighter's screen filling `b` (DrawSeatScreen): the bezel, and the
-// picture on the glass, or the bare glass. Returns the glass.
-v2::Box PictureScreen(ImDrawList* d,const v2::Box& b,const FighterPicture& picture,ImU32 tone,int ultra,float s,Facing facing) {
-    // The bezel a cabinet's screen has round its glass (LayOutCabinet).
-    const float edge=(std::max)(2*s,b.W()*.035f);
-    const v2::Box glass=v2::Inset(b,edge,edge);
-    const SelectionImage image=GlassPicture(glass,picture,s);
-    const bool pictured=image.texture?true:false;
-    DrawGlass(d,b,glass,tone,1.f,pictured?-1:ultra,s);
-    if(pictured)DrawCabinetFighter(d,glass,image,tone,ultra,s,facing,false);
-    return glass;
-}
-// A team member's name on their `glass` where the art has no picture of them
-// (not one still loading): quiet, cut to the glass. The seat's line names the
-// team too.
-void NameOnGlass(ImDrawList* d,const v2::Box& glass,const FighterPicture& picture,float s) {
-    if(!ember::ValidFighter(picture.fighter)||!FighterImage(picture,glass.H()).missing)return;
-    const float size=(std::min)(13*s,glass.H()*.3f);
-    v2::Text(d,ImVec2(glass.min.x+2*s,(glass.min.y+glass.max.y-size)*.5f),glass.W()-4*s,ember::Catalog().fighterName(picture.fighter),size,v2::Colors().muted,ImGui::GetFont(),true);
-}
+
+// Select on a free cabinet sits there (or moves there between games), on your own it readies, or after a set asks
+// Rematch or New opponent; on anyone else's it opens their table. Under the cabinets, who plays whom: a row per
+// pair, its two cabinets and its score. A opens that pair's table options, to look or to watch.
+class CabinetLayout final : public ArcadeFloor {
+public:
+ void Rows(std::vector<MenuEntry>& rows,const ShellView& v,bool mutableRoom,int leaveAsk) const override;
+ float LeastHeight(const ShellView& v,const std::vector<MenuEntry>& rows,float width) const override;
+ void Draw(const RoomBoardFrame& f,ImVec2 size,bool scrolled) const override;
+ std::optional<FloorPress> Pressed(const ShellView& v,const MenuAction& a) const override;
+ int TableOf(const room::Snapshot& s,const std::string& id) const override {
+  // A cabinet's table is its player's, whoever they play.
+  const auto cabinet=RowKey<std::size_t>(id,"cabinet-");
+  if(!cabinet||*cabinet>=room::CabinetCount)return -1;
+  const auto* m=room::FindMember(s,s.cabinets[*cabinet]);
+  return m?m->table:-1;
+ }
+ std::string OwnRow(const room::Snapshot& s) const override {
+  const int cabinet=room::CabinetOf(s,s.localMember);
+  return cabinet<0?std::string():"cabinet-"+std::to_string(cabinet);
+ }
+ std::string OpeningRow(const room::Snapshot& s,const std::vector<MenuEntry>& rows) const override {
+  // The first free cabinet the member may sit at.
+  for(std::size_t c=0;c<room::CabinetCount;++c)
+   if(!s.cabinets[c]){const auto id="cabinet-"+std::to_string(c);const auto row=std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});if(row!=rows.end()&&row->enabled)return id;}
+  return {};
+ }
+ int NumberedCabinet(const room::Snapshot& s,room::MemberId member) const override {return room::CabinetOf(s,member);}
+};
+
+void CabinetLayout::Rows(std::vector<MenuEntry>& rows,const ShellView& v,bool mutableRoom,int leaveAsk) const {
+ using room::Place;
+ const auto& s=v.room;
+ const auto mine=room::PlaceOf(s,s.localMember);
+ const int ownCabinet=room::CabinetOf(s,s.localMember);
+ for(std::size_t c=0;c<room::CabinetCount;++c){
+  const auto* m=room::FindMember(s,s.cabinets[c]);
+  rows.push_back(Row("cabinet-"+std::to_string(c),loc::Tf("room.cabinet_row",c+1,m?m->name:std::string(loc::T("room.cabinet_open"))),
+   m?CabinetState(s,c):loc::T(ownCabinet>=0?"room.arcade_move_detail":"room.arcade_sit_detail")));
+  auto& row=rows.back();row.detailText=DetailText::Name;
+  if(!m){
+   const bool between=ownCabinet>=0?mine.table<0||!room::GameUnderWay(s.tables[mine.table]):mine.kind==Place::Kind::None;
+   row.hint=loc::T("room.arcade_sit");row.enabled=between&&mutableRoom;
+   if(auto fence=SeatFence(v,room::ActionKind::Queue,c%room::TableCount);!fence.empty()){row.enabled=false;row.detail=std::move(fence);}
+   continue;
+  }
+  // What a table card's banner says about this seat leads, as on the cabinet's screen.
+  if(m->table>=0)if(const auto banner=DescribeTableBanner(v,s.tables[m->table]);!banner.text.empty()&&(banner.seat<0||banner.seat==m->seat))
+   row.detail=banner.text+"\n"+row.detail;
+  if(static_cast<int>(c)!=ownCabinet||mine.kind!=Place::Kind::Seat)continue;
+  const auto& table=s.tables[mine.table];
+  if(table.deciding){
+   // The pair's two answers, as the bar and the post-match prompt offer them.
+   const auto answer=DescribeArcadeChoice(v,static_cast<std::size_t>(mine.table),mine.seat);
+   row.choices={{"rematch",loc::T("room.rematch"),answer.rematchDetail},
+    {"new-opponent",loc::T("room.new_opponent"),answer.newOpponentDetail}};
+   row.choices[0].enabled=answer.rematchOpen;
+   row.choices[1].enabled=answer.newOpponentOpen;
+   continue;
+  }
+  OwnSeatRow(row,v,table,mine.seat,leaveAsk==mine.table);
+ }
+ for(std::size_t i=0;i<s.tables.size();++i){
+  const auto& table=s.tables[i];
+  if(!table.p1||!table.p2)continue;
+  rows.push_back(Row("matchup-"+std::to_string(i),loc::Tf("room.matchup",SeatName(s,table.p1),SeatName(s,table.p2)),
+   loc::Tf("room.matchup_detail",room::CabinetOf(s,table.p1)+1,room::CabinetOf(s,table.p2)+1)));
+  rows.back().value=SetScoreText(table.score);rows.back().hint=loc::T("room.table_options");rows.back().userText=true;
+ }
 }
 
-v2::Box DrawSeatScreen(ImDrawList* d,const v2::Box& b,const ember::Lineup& lineup,FighterArt art,ImU32 tone,int ultra,float s,Facing facing) {
-    if(lineup.size<2)return PictureScreen(d,b,PictureOf(lineup.fighters[0],art),tone,ultra,s,facing);
-    // A team: each fighter on a screen of their own, side by side (FaceSquare). The lead's glass carries what the seat
-    // marks on it (its points).
-    v2::Box lead;
-    for(int i=0;i<lineup.size;++i){
-        const FighterPicture picture=PictureOf(lineup.fighters[i],art);
-        const v2::Box glass=PictureScreen(d,FaceSquare(b,i,lineup.size,facing,s),picture,tone,i?-1:ultra,s,facing);
-        NameOnGlass(d,glass,picture,s);
-        if(i==0)lead=glass;
-    }
-    return lead;
+std::optional<FloorPress> CabinetLayout::Pressed(const ShellView& v,const MenuAction& a) const {
+ using Kind=FloorPress::Kind;
+ // A matchup under the cabinets opens its pair's table options.
+ if(const auto table=RowKey<int>(a.id,"matchup-");table&&*table<static_cast<int>(v.room.tables.size()))
+  return a.kind==MenuAction::Chosen?FloorPress{}:FloorPress{Kind::Options,*table};
+ const auto index=RowKey<std::size_t>(a.id,"cabinet-");
+ if(!index||*index>=room::CabinetCount)return std::nullopt;
+ // A cabinet's choice is the row it stands for; Leave seat answers its question.
+ if(a.kind==MenuAction::Chosen){
+  if(a.text==TableAsk::LeaveSeat)return FloorPress{Kind::LeaveSeat};
+  return a.text=="stay"?FloorPress{}:FloorPress{Kind::Answer,-1,0,a.text};
+ }
+ // A free cabinet: the Queue that names it.
+ const auto* m=room::FindMember(v.room,v.room.cabinets[*index]);
+ if(!m)return FloorPress{Kind::Sit,-1,*index};
+ if(m->table<0)return FloorPress{};
+ return FloorPress{m->id==v.room.localMember?Kind::Ready:Kind::Options,m->table};
 }
 
-float ApplicationShell::ArcadeBoardHeight(const ShellView& v,const std::vector<MenuEntry>& rows,float width) {
+float CabinetLayout::LeastHeight(const ShellView& v,const std::vector<MenuEntry>& rows,float width) const {
  const float s=Scale(),strip=MatchupStripHeight(MatchupCount(rows),s);
- // As DrawArcadeBoard lays it out: the banner, the matchups, the focus margin
+ // As Draw lays it out: the banner, the matchups, the focus margin
  // round the rows, and a scrollbar under rows that scroll across.
  return (room::RulesOf(v.room).winnerStays?(TopSlotHeight+8)*s:0)+(strip>0?strip+8*s:0)+12*s+
   2*LeastCabinet*s*CabinetReach+Aisle*s+(RowsScrollAcross(width-12*s,s)?ImGui::GetStyle().ScrollbarSize:0);
 }
 
-void ApplicationShell::DrawArcadeBoard(const ShellView& v,const std::vector<MenuEntry>& rows,MenuNavigation& nav,MenuAction& action,ImVec2 size,
-                                       room::RoomType type,bool scrolled,bool reveal) {
+void CabinetLayout::Draw(const RoomBoardFrame& f,ImVec2 size,bool scrolled) const {
+ const ShellView& v=f.v;const auto& rows=f.rows;MenuNavigation& nav=f.nav;MenuAction& action=f.action;
+ const room::RoomType type=v.room.type;
  const float s=Scale();const auto& c=v2::Colors();auto* d=ImGui::GetWindowDrawList();
  const auto focus=nav.Focus();
- const bool focusMoved=reveal;
+ const bool focusMoved=f.focusChanged;
  const ImVec2 origin=ImGui::GetCursorScreenPos();
  const v2::Box area{origin,ImVec2(origin.x+size.x,origin.y+size.y)};
  const ImU32 pending=ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending)),gold=v2::TierColor(v2::Tier::Gold).stripe;
@@ -304,7 +286,7 @@ void ApplicationShell::DrawArcadeBoard(const ShellView& v,const std::vector<Menu
   if(size==v2::TagSize::XS){g.ping={};g.link.reset();}
   return v2::Tag(d,at,width,g,size);
  };
- const FighterArt art=RoomFighterArt(preferences_);
+ const FighterArt art=f.art;
  v2::Box board=area;
  if(room::RulesOf(type).winnerStays){
   // The top slot: the longest current streak, its holder and the streak.
@@ -390,7 +372,7 @@ void ApplicationShell::DrawArcadeBoard(const ShellView& v,const std::vector<Menu
   // A cabinet scrolls into view when the focus moves to it, so the wheel
   // scrolls the rows between moves.
   const bool hovered=press(*e,spot,scrolls),focused=e->id==focus;
-  if(focused&&nav.Choosing())menu_.bodyChoices={spot,area};
+  if(focused&&nav.Choosing())f.choices={spot,area};
   const auto* m=room::FindMember(v.room,v.room.cabinets[i]);
   const auto* t=m&&m->table>=0?&v.room.tables[m->table]:nullptr;
   const bool paired=t&&t->p1&&t->p2,seated=m!=nullptr;const ImU32 pair=paired?PairColor(t->id):pending;
@@ -429,8 +411,6 @@ void ApplicationShell::DrawArcadeBoard(const ShellView& v,const std::vector<Menu
   // screen's words go to its foot, over a shade. Their Ultra, once it is
   // known (their pick shared, or your own), goes under the scanlines on top:
   // the picture's, or without one the bare glass's.
-  // A team's point stands for it on the glass; its words name the team (SeatCaption). The Arcade board for team games
-  // is a design of its own (TEAM_SEAT.md, "Open: ARCADE_TEAMS").
   const SelectionImage picture=m?GlassPicture(screen,PictureOf(look.lineup.fighters[0],art),s):SelectionImage{};
   const bool pictured=picture.texture?true:false;
   const int ultra=look.picked&&NamesUltra(look.lineup)?look.ultra:-1;
@@ -483,6 +463,12 @@ void ApplicationShell::DrawArcadeBoard(const ShellView& v,const std::vector<Menu
  // The scroll holding the board brings the row the focus arrived on into view.
  if(scrolled&&arrivedAt)ImGui::SetScrollFromPosY(*arrivedAt-ImGui::GetWindowPos().y,.5f);
  ImGui::SetCursorScreenPos(origin);ImGui::Dummy(size);
+}
+}
+
+const ArcadeFloor& CabinetFloor() {
+ static const CabinetLayout layout;
+ return layout;
 }
 
 } }

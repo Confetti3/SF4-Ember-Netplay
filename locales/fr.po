@@ -6804,6 +6804,15 @@ msgstr "Place dans la file : {0}"
 msgid "room.cabinet_free"
 msgstr "INSÉREZ UNE PIÈCE"
 
+msgid "room.arcade_line"
+msgstr "Dans la file"
+
+msgid "room.arcade_line_detail"
+msgstr "Ceux qui attendent une table, le premier en tête. À la fin de chaque set, son vainqueur affronte le premier de la file."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "Asseyez-vous ici : {0} a demandé un nouvel adversaire, vous l'affrontez à cette table."
+
 msgid "room.type.king"
 msgstr "Roi de la colline"
 

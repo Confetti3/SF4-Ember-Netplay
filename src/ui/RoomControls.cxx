@@ -1,4 +1,5 @@
 #include "RoomControls.hxx"
+#include "ArcadeFloor.hxx"
 #include "RoomFeedback.hxx"
 #include "../session/MemberLatency.hxx"
 #include "../session/RoomQueries.hxx"
@@ -207,7 +208,7 @@ PlaceExit ExitFromPlace(const ShellView& v) {
     if (place.kind == room::Place::Kind::Seat) {
         const auto& t = v.room.tables[place.table];
         exit.table = place.table; exit.seat = true; exit.label = loc::T("room.leave_seat");
-        if (room::RulesOf(v.room).cabinets) exit.row = "cabinet-" + std::to_string(room::CabinetOf(v.room, v.room.localMember));
+        if (const auto* floor = ArcadeFloorOf(v.room)) exit.row = floor->OwnRow(v.room);
         const auto hold = room::LeavingSeatHold(t, place.seat, GameLive(v), PostMatch(v));
         if (hold == room::SeatHold::None) { exit.allowed = true; exit.cost = room::CostOfLeavingSeat(t); }
         else if (hold == room::SeatHold::UnreadyFirst) {
@@ -223,7 +224,7 @@ PlaceExit ExitFromPlace(const ShellView& v) {
         // Standing up from the cabinet, which Unqueue names as Queue does.
         const int cabinet = room::CabinetOf(v.room, v.room.localMember);
         exit.table = cabinet % static_cast<int>(room::TableCount); exit.allowed = true; exit.label = loc::T("room.leave_seat");
-        exit.row = "cabinet-" + std::to_string(cabinet);
+        exit.row = ArcadeFloorOf(v.room)->OwnRow(v.room);
     }
     return exit;
 }

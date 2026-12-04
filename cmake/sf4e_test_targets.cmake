@@ -258,6 +258,12 @@ target_include_directories(TeamSeatOnTest PRIVATE "${CMAKE_BINARY_DIR}/generated
 # carry SFxT's colours: its wire form, the authority's checks and every member's match data.
 sf4e_add_unit_test(NAME SeatPayload SOURCES src/tests/seat_payload_test.cxx src/tests/team_seat_catalog.cxx STD 17
     LIBS Session sf4e Dimps "d3d9" TIMEOUT 60 LABELS room)
+# The units floor of a team game's Arcade and King of the hill rooms (docs/design/ARCADE_TEAMS.md), under the
+# team catalog and the product whose room faces are picks, as TeamSeatOn: where Sit down is offered against the
+# room authority's own seating, the rows and presses, and the board as drawn.
+sf4e_add_unit_test(NAME RoomArcadeUnits SOURCES src/tests/room_arcade_units_test.cxx src/tests/team_seat_catalog.cxx src/tests/product_rules_product.cxx
+    LIBS sf4e_room_model sf4e_ui Dimps TIMEOUT 120 LABELS ui room)
+target_include_directories(RoomArcadeUnitsTest PRIVATE "${CMAKE_BINARY_DIR}/generated/product")
 sf4e_add_unit_test(NAME IdentityJourney SOURCES src/tests/identity_journey_test.cxx src/tests/discord_connect_journey_test.cxx
     src/tests/builtin_service_journey_test.cxx src/tests/sign_in_site_journey_test.cxx
     LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)

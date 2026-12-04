@@ -3,9 +3,10 @@
 // (either side of the tables on a 32:9 screen, RoomPanelColumn.cxx); on a
 // narrow screen one of the three at a time, under tabs that follow the focus.
 // A Classic room's floor is its table cards (RoomTableCards.cxx); an Arcade
-// or King of the hill room's is its cabinets (RoomPanelArcade.cxx). Here: the
+// or King of the hill room's is its cabinets or units (ArcadeFloor.hxx). Here: the
 // board's layout, the tables' heading, the action bar and the focused row's
 // line. The rows are built in RoomPanel.cxx (RoomBoardRows).
+#include "ArcadeFloor.hxx"
 #include "RoomPanelBoard.hxx"
 #include "Theme.hxx"
 #include "RoomCards.hxx"
@@ -198,9 +199,8 @@ void ApplicationShell::DrawRoomBoard(const ShellView& v,const std::vector<MenuEn
  const unsigned unread=transcript_.Unread(muted_);
  const auto origin=ImGui::GetCursorScreenPos();
  if(const auto table=RowKey<int>(focus,"table-");table&&*table<static_cast<int>(v.room.tables.size()))selectedTable_=*table;
- // A cabinet's table is its player's, whoever they play.
- if(const auto cabinet=RowKey<std::size_t>(focus,"cabinet-");cabinet&&*cabinet<room::CabinetCount)
-  if(const auto* m=room::FindMember(v.room,v.room.cabinets[*cabinet]);m&&m->table>=0)selectedTable_=m->table;
+ const auto* arcade=ArcadeFloorOf(v.room);
+ if(const int table=arcade?arcade->TableOf(v.room,focus):-1;table>=0)selectedTable_=table;
  // B on your own table's card leaves your place there, cancels a start held
  // for a locked-in spectator, or says why a seat cannot be left yet; anywhere
  // else on the board it is the ordinary Back, so Home stays reachable without
@@ -262,7 +262,7 @@ void ApplicationShell::DrawRoomBoard(const ShellView& v,const std::vector<MenuEn
   // The bar stays along the bottom while the floor fits over it and the
   // focused row's line: a row of cards, or an Arcade room's whole floor. On a
   // shorter board it follows the floor in its scroll.
-  const float floorHeight=room::RulesOf(v.room).cabinets?ArcadeBoardHeight(v,rows,tables.W()):cardHeight;
+  const float floorHeight=arcade?arcade->LeastHeight(v,rows,tables.W()):cardHeight;
   const bool follows=tables.H()-bar.Height(tables.W())-38*s<floorHeight;
   // A board that starts or stops scrolling, changes size, or whose cards grow
   // or shrink (a banner, a pair sitting down) can leave the focused row out
@@ -282,15 +282,15 @@ void ApplicationShell::DrawRoomBoard(const ShellView& v,const std::vector<MenuEn
    const ImVec2 at(pic.min.x+(pic.W()-pw)*.5f,pic.min.y),to(at.x+pw,pic.max.y);
    showPicture(at,to);
   }
-  if(room::RulesOf(v.room).cabinets){
+  if(arcade){
    ImGui::SetCursorScreenPos(tables.min);
-   if(!follows)DrawArcadeBoard(v,rows,nav,action,ImVec2(tables.W(),tables.H()),v.room.type,false,f.focusChanged);
+   if(!follows)arcade->Draw(f,ImVec2(tables.W(),tables.H()),false);
    else{
     // The floor at its least height in a scroll of its own, the bar after it, as DrawTableCards does.
     ImGui::BeginChild("Arcade floor",ImVec2(tables.W(),tables.H()),0,ImGuiWindowFlags_NoNavInputs);
     const ImVec2 start=ImGui::GetCursorScreenPos();
-    const float width=ImGui::GetContentRegionAvail().x,boardHeight=ArcadeBoardHeight(v,rows,width);
-    DrawArcadeBoard(v,rows,nav,action,ImVec2(width,boardHeight),v.room.type,true,f.focusChanged);
+    const float width=ImGui::GetContentRegionAvail().x,boardHeight=arcade->LeastHeight(v,rows,width);
+    arcade->Draw(f,ImVec2(width,boardHeight),true);
     bar.Draw(ImGui::GetWindowDrawList(),ImVec2(start.x,start.y+boardHeight+12*s),width,tables);
     ImGui::SetCursorScreenPos(start);ImGui::Dummy(ImVec2(width,boardHeight+12*s+bar.Height(width)));
     ImGui::EndChild();

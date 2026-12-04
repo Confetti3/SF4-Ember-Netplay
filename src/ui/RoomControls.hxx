@@ -60,7 +60,7 @@ std::string TableCountsText(const room::Table& t);
 // Back.
 struct PlaceExit {
     int table = -1;
-    // The board row that is the place: its table, or an Arcade room's cabinet.
+    // The board row that is the place: its table card, or its place on an Arcade room's floor (ArcadeFloor::OwnRow).
     std::string row;
     bool seat = false;
     bool allowed = false;

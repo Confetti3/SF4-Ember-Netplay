@@ -403,6 +403,7 @@ void StressAtlas(Renderer& renderer, int iterations, unsigned seed) {
 #include "ui_render_button_layout.hxx"
 #include "ui_render_pad_setup.hxx"
 #include "ui_render_flags.hxx"
+#include "ui_render_arcade_units.hxx"
 #include "ui_render_team_seat.hxx"
 
 // The native art checks below run when a game folder or the packaged previews

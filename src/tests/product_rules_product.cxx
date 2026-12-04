@@ -1,6 +1,7 @@
 // SF4 Ember's identity with the shell's product rules on
-// (Branding::roomFacesArePicks and answersFromInput) and ranks of its own
-// (Branding::rankingClasses), for ProductRulesOn. Its Product() links ahead
+// (Branding::roomFacesArePicks and answersFromInput), ranks of its own
+// (Branding::rankingClasses) and clean screens (PictureShapes::screen), for
+// ProductRulesOn, TeamSeatOn, RoomArcadeUnits and UiRenderTeam. Its Product() links ahead
 // of SF4 Ember's (sf4e_product), as another product's does in the UI lab.
 
 #include "../common/ProductIdentity.hxx"
@@ -19,6 +20,8 @@ constexpr ember::RankingClass Ranks[ember::RankingClassCount] = {
 // The game names band 3 itself; band 4's name has not come yet (empty); the
 // rest it never names.
 const char* GameRankName(int band) { return band == 3 ? "Game rank 3" : band == 4 ? "" : nullptr; }
+// The packaged pictures' shapes, shown on clean screens, as SFxT Ember's illustrated portraits are.
+constexpr ember::PictureShapes Illustrated = {224.f, 352.f, false, ember::ScreenTreatment::Clean};
 
 constexpr ember::ProductIdentity RulesOn = {
 	{
@@ -38,6 +41,8 @@ constexpr ember::ProductIdentity RulesOn = {
 		true,
 		// Back to room and Character select wait 2 s over the WIN.
 		2.0,
+		false,
+		&Illustrated,
 	},
 	L"sf4e-product-rules-test",
 	false,

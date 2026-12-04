@@ -6812,6 +6812,15 @@ msgstr "대기 순서: {0}"
 msgid "room.cabinet_free"
 msgstr "코인을 넣으세요"
 
+msgid "room.arcade_line"
+msgstr "대기 순서"
+
+msgid "room.arcade_line_detail"
+msgstr "테이블을 기다리는 사람, 앞사람부터. 세트가 끝날 때마다 승자가 맨 앞 사람과 대전합니다."
+
+msgid "room.arcade_sit_asker_detail"
+msgstr "여기에 앉기: {0} 님이 새 상대를 원해서 이 테이블에서 대전합니다."
+
 msgid "room.type.king"
 msgstr "킹 오브 더 힐"
 

@@ -117,9 +117,16 @@ struct RankingClass {
 	const char* msgid;
 };
 
+// How a screen shows a fighter's picture (a table seat's glass, a cabinet's, an
+// Arcade unit's: ui/ArcadeParts.cxx). Scanlined lays the arcade monitor's lines
+// over the glass, picture and all (USF4's and SFV's rendered art). Clean leaves
+// the glass without them, for art that is already an illustration (SFxT's ink
+// and brush portraits), where lines over it read as noise.
+enum class ScreenTreatment : unsigned char { Scanlined, Clean };
+
 // What a product's fighter pictures are (ui::SelectionArt's Character and
 // Portrait), which a frame that shows one takes its proportions from (the
-// player's card, PlayerCard.cxx).
+// player's card, PlayerCard.cxx), and how a screen shows them.
 struct PictureShapes {
 	// The box every figure is fitted into at its own proportions, in its
 	// picture's pixels. Ember's packaged cutouts fit the figure inside a 16 px
@@ -133,6 +140,7 @@ struct PictureShapes {
 	// Off, it is a picture of the fighter (USF4's select-screen portrait),
 	// which fits its frame as a figure does.
 	bool portraitIsFace;
+	ScreenTreatment screen = ScreenTreatment::Scanlined;
 };
 // The packaged cutouts, and a portrait that is a picture of the fighter.
 constexpr PictureShapes PackagedPictures = {224.f, 352.f, false};
