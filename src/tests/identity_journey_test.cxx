@@ -284,6 +284,12 @@ void TournamentRoom(){
  h.view.room.tournament.matchId="emt_6f1c0d2a-6a9c-4f30-9c5e-0d8f4f0b9a12";h.view.room.tournament.gamesToWin=2;
  h.Frame();
  Check(h.has("ready")&&!h.has("unqueue")&&!h.has("rounds")&&h.has("rules"),"A tournament table offers seat or rules changes");
+ // Its set has a length only, as its two fighters play it all: no rotation, and the
+ // tournament is named once, on the rules row.
+ h.view.room.tables[0].rules.format=room::SetFormat::Ft2;h.view.room.tables[0].rules.rotation=room::RotationMode::WinnerStays;h.Frame();
+ Check(h.row("set-rules")&&h.row("set-rules")->value==loc::Tf("rules.set_length.first_to",2)&&
+  h.row("set-rules")->detail==loc::T("rules.set_length.detail")&&h.row("rules")->detail==loc::T("room.rules.tournament"),
+  "A tournament table's set shows a rotation, or names the tournament twice");
  h.view.tournament.phase=netplay::tournament::Phase::InRoom;h.view.tournament.waitingForPermit=true;h.Frame(0,2);
  Check(h.status==loc::T("tournament.state.waiting_permit"),"A tournament table does not say it waits for the service");
  // Waiting for the other fighter says who to tell if they never come.
