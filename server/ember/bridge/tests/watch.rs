@@ -261,8 +261,10 @@ async fn watchers_coming_and_going_never_fail_a_prepare() {
     let (start, fighters_start, _) = room_row(&f.bridge, &f.id).await;
     const CYCLES: u8 = 20;
     for cycle in 0..CYCLES {
-        // Each cycle's challenges would pass a fighter's limit of 30 a minute.
-        if cycle == CYCLES / 2 {
+        // Each fighter signs three challenges a cycle (prepare, the claim
+        // that holds the watcher's binding, report): five cycles a minute
+        // stay under a fighter's limit of 30.
+        if cycle > 0 && cycle % 5 == 0 {
             f.bridge.clock.advance(61);
         }
         let player = &crowd[cycle as usize % crowd.len()];
@@ -531,12 +533,7 @@ async fn a_watcher_must_run_the_fighters_build() {
         (status, code(&refused)),
         (StatusCode::UNPROCESSABLE_ENTITY, "incompatible_build")
     );
-    let (status, back) = ask_from(&f, &f.id, &player3, &endpoint(&player3), "build-2").await;
-    assert_eq!(
-        (status, back["state"].as_str()),
-        (StatusCode::OK, Some("room")),
-        "{back}"
-    );
+    placed(&f, &f.id, &player3, &endpoint(&player3), "build-2", [&f.a, &f.b]).await;
 }
 
 #[tokio::test]
@@ -690,8 +687,7 @@ async fn two_watchers_asking_for_one_endpoint_get_one_place() {
     add_staff(&f, &second).await;
 
     // Staff beats a link holder.
-    let (_, answer) = ask_from(&f, &f.id, &holder, &shared, BUILD).await;
-    assert_eq!(answer["state"], "room");
+    placed(&f, &f.id, &holder, &shared, BUILD, [&f.a, &f.b]).await;
     f.bridge.clock.advance(1);
     ask_from(&f, &f.id, &first, &shared, BUILD).await;
     assert_eq!(
@@ -706,8 +702,7 @@ async fn two_watchers_asking_for_one_endpoint_get_one_place() {
 
     // Between equals the later arrival wins, and polling does not swap them.
     f.bridge.clock.advance(1);
-    let (_, answer) = ask_from(&f, &f.id, &second, &shared, BUILD).await;
-    assert_eq!(answer["state"], "room");
+    placed(&f, &f.id, &second, &shared, BUILD, [&f.a, &f.b]).await;
     let settled = revision(&binding_for(&f, &f.id, &f.a).await);
     for who in [&first, &second, &first, &second] {
         ask_from(&f, &f.id, who, &shared, BUILD).await;

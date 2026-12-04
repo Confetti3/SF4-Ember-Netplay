@@ -260,7 +260,7 @@ async fn a_reassigned_fighters_old_claim_does_not_turn_a_watcher_away() {
         })
         .await
         .unwrap();
-    admitted(&f, &f.id, &watcher).await;
+    placed(&f, &f.id, &watcher, &endpoint(&watcher), BUILD, [&f.a, &newcomer]).await;
     let named = watchers(&binding_for(&f, &f.id, &f.a).await);
     assert_eq!(named, [watcher.id().as_str()]);
 }

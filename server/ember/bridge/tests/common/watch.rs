@@ -156,7 +156,13 @@ pub async fn leave(f: &impl Table, id: &str, who: &Player) -> (StatusCode, Json)
 /// Ready, watch), so each holds the current binding and nothing else changes.
 /// A named watcher is sent to the room only once they do.
 pub async fn fighters_hold(f: &impl Table, id: &str) {
-    for fighter in [f.a(), f.b()] {
+    seated_hold(f, id, [f.a(), f.b()]).await;
+}
+
+/// `fighters_hold` for the two players seated now, when a slot was given to
+/// someone other than the table's own `a` and `b`.
+pub async fn seated_hold(f: &impl Table, id: &str, fighters: [&Player; 2]) {
+    for fighter in fighters {
         let (match_id, ember_id) = (id.to_owned(), fighter.id().as_str().to_owned());
         let (endpoint_id, build_id, ready, watch): (String, String, bool, bool) = f
             .bridge()
@@ -186,10 +192,23 @@ pub async fn fighters_hold(f: &impl Table, id: &str) {
 /// A watcher placed in the room: its ask answers `room`, once the fighters
 /// hold the binding that names it.
 pub async fn admitted(f: &impl Table, id: &str, who: &Player) -> Json {
-    let (mut status, mut answer) = ask(f, id, who).await;
+    placed(f, id, who, &endpoint(who), BUILD, [f.a(), f.b()]).await
+}
+
+/// `admitted` for a watcher asking from `endpoint` on `build`, with
+/// `fighters` the two players seated now.
+pub async fn placed(
+    f: &impl Table,
+    id: &str,
+    who: &Player,
+    endpoint: &str,
+    build: &str,
+    fighters: [&Player; 2],
+) -> Json {
+    let (mut status, mut answer) = ask_from(f, id, who, endpoint, build).await;
     if answer["state"] == "waiting" && answer["reason"] == "not_bound" {
-        fighters_hold(f, id).await;
-        (status, answer) = ask(f, id, who).await;
+        seated_hold(f, id, fighters).await;
+        (status, answer) = ask_from(f, id, who, endpoint, build).await;
     }
     assert_eq!(
         (status, answer["state"].as_str()),
