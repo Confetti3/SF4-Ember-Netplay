@@ -5,6 +5,7 @@
 #include "GameMenu.hxx"
 #include "SelectionLabels.hxx"
 #include "../common/GameCatalog.hxx"
+#include "../common/ProductIdentity.hxx"
 #include <algorithm>
 #include <cmath>
 
@@ -12,8 +13,10 @@ namespace sf4e { namespace ui {
 namespace {
 // Glass taller than this shows scanlines; on a smaller screen they would not read as such.
 constexpr float ScanlinedGlass=40;
-// A screen's scanlines across `lines`, 3 px apart from its top, in the ink at `alpha`.
+// A screen's scanlines across `lines`, 3 px apart from its top, in the ink at `alpha`; none on a product whose
+// pictures are already illustrations (ScreenTreatment::Clean), the one place a screen asks.
 void GlassScanlines(ImDrawList* d,const v2::Box& lines,float alpha,float s) {
+    if(ember::ProductPictures().screen==ember::ScreenTreatment::Clean)return;
     const ImU32 ink=v2::color::Alpha(v2::Colors().ink,alpha);
     for(float y=lines.min.y;y<lines.max.y;y+=3*s)d->AddLine(ImVec2(lines.min.x,y),ImVec2(lines.max.x,y),ink,(std::max)(1.f,.75f*s));
 }

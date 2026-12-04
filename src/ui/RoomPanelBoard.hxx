@@ -44,8 +44,9 @@ room_controls::ReadyControl OwnSeatRow(MenuEntry& row, const ShellView& v, const
 // A cabinet's screen with no cabinet round it (ArcadeParts.cxx), for a
 // table card's seat: the bezel filling `b`, and on its glass the fighter in
 // `art` standing on its foot in front of the screen's `tone`, facing `facing`,
-// the player's Ultra (`ultra`, 0 to 2, else none) in its corner and the
-// scanlines over both, as an Arcade room's cabinets show their players. Bare
+// the player's Ultra (`ultra`, 0 to 2, else none) in its corner and, on a
+// product whose screens have them (ember::ScreenTreatment), the scanlines
+// over both, as an Arcade room's cabinets show their players. Bare
 // glass while the art has no image. A team (`lineup` of two, `b` its
 // FacesWidth) is two such screens side by side in the seat's order
 // (FaceSquare, docs/design/TEAM_SEAT.md), each named on its glass where the
