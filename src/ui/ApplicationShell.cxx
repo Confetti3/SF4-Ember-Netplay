@@ -748,12 +748,13 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   noticeUntil_=now+15;
  }
  // A match newly assigned is announced once, wherever the player is, so they
- // never have to go looking for it: in a room, with the step Play needs first.
- // While a match is played it waits, as its room is not one to leave; it is
- // told once that match ends. Over a battle the card is not drawn (Toasts).
+ // never have to go looking for it: in a room they must leave first, with that
+ // step (IdentityPanel::RoomForPlayOf). While a match is played it waits, as
+ // its room is not one to leave; it is told once that match ends, as Ember
+ // leaves that room by itself. Over a battle the card is not drawn (Toasts).
  if(!netplay::tournament::PlayUnderWay(v.tournament.phase)&&identity_.TakeAssigned(v)){
-  const bool idle=v.session.room==RoomState::Idle;
-  Say(loc::T(idle?"tournament.assigned_notice":"tournament.assigned_in_room"),Tone::Success,15,ToastKind::Match,
+  const bool leaveFirst=IdentityPanel::RoomForPlayOf(v)==IdentityPanel::RoomForPlay::LeaveFirst;
+  Say(loc::T(leaveFirst?"tournament.assigned_in_room":"tournament.assigned_notice"),Tone::Success,15,ToastKind::Match,
    {{loc::T("toast.open"),"tournament-matches",""},{loc::T("updates.launch_later")}});
  }
  // A Discord connect link opens Connect Discord for its service, where the

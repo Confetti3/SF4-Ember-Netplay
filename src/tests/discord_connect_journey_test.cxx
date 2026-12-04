@@ -521,6 +521,15 @@ void HomeGuides(){
  Check(h.status!=loc::T("tournament.assigned_in_room"),"A match assigned in a room was announced twice");
  h.view.session.room=netplay::RoomState::Idle;h.Frame(0,3);
  Check(h.status!=loc::T("tournament.assigned_notice"),"A match told in a room was told again on leaving it");
+ // One assigned while a match is played waits for it to end; then Ember leaves
+ // that match's room by itself, so the toast does not ask the player to.
+ h.view.session.room=netplay::RoomState::Joined;h.view.room.tournament.matchId="emt_0";
+ t.matchId="emt_0";t.phase=netplay::tournament::Phase::InRoom;h.Frame(0,2);
+ {auto third=match;third.matchId="emt_3";t.list.items={match,third};h.Frame(0,2);}
+ Check(h.status!=loc::T("tournament.assigned_in_room")&&h.status!=loc::T("tournament.assigned_notice"),"A match assigned during a match was told over it");
+ t.phase=netplay::tournament::Phase::Finished;h.Frame(0,2);
+ Check(h.status==loc::T("tournament.assigned_notice"),"A match assigned during a match was not told after it, or asked to leave a room Ember leaves");
+ t.phase=netplay::tournament::Phase::Idle;t.matchId.clear();h.view.room.tournament={};h.view.session.room=netplay::RoomState::Idle;
  t.list.items={match};
  h.Screen("home");
  // Read again a minute later.

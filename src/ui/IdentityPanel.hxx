@@ -53,8 +53,15 @@ public:
     // A service the player does not trust, or a match not in their list, is
     // said instead.
     void OpenMatch(const std::string& bridge, const std::string& match, bool playNow = false, std::uint64_t linkSequence = 0);
-    // Whether a match link arriving now may play its match by itself: no room,
-    // no game, and no tournament match played or watched (OpenMatch's playNow).
+    // Where the player stands for playing a match from the list: free (no room,
+    // and no tournament match played or watched); in a room Ember leaves by
+    // itself (one closing, or the room of the match that just ended, which
+    // TournamentPlay holds until its last battle closes); or in a room they
+    // must leave first (any other, the room of a match under way included).
+    enum class RoomForPlay { Free, LeftByItself, LeaveFirst };
+    static RoomForPlay RoomForPlayOf(const ShellView& v);
+    // Whether a match link arriving now may play its match by itself: free
+    // (RoomForPlayOf) and in no game (OpenMatch's playNow).
     static bool LinkMayPlay(const ShellView& v);
     // A tournament site asked the player to connect Discord on `bridge`: the
     // Connect Discord screen shows that service, from wherever the player is

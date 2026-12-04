@@ -57,8 +57,18 @@ void IdentityPanel::OpenMatch(const std::string& bridge, const std::string& matc
     IdentityRequest list; list.op = IdentityOp::BridgeList; Queue(std::move(list));
 }
 
+IdentityPanel::RoomForPlay IdentityPanel::RoomForPlayOf(const ShellView& v) {
+    using netplay::tournament::Phase;
+    const auto& t = v.tournament;
+    if (t.MatchRoomActive()) return RoomForPlay::LeaveFirst;
+    if (v.session.room == netplay::RoomState::Idle) return RoomForPlay::Free;
+    const bool endedMatchRoom = (t.phase == Phase::Finished || t.phase == Phase::Failed) && !t.matchId.empty() &&
+        v.room.tournament.matchId == t.matchId;
+    return v.session.room == netplay::RoomState::Closing || endedMatchRoom ? RoomForPlay::LeftByItself : RoomForPlay::LeaveFirst;
+}
+
 bool IdentityPanel::LinkMayPlay(const ShellView& v) {
-    return v.session.room == netplay::RoomState::Idle && v.session.match == netplay::MatchState::None && !v.tournament.MatchRoomActive();
+    return RoomForPlayOf(v) == RoomForPlay::Free && v.session.match == netplay::MatchState::None;
 }
 
 int IdentityPanel::ReadyMatches(const ShellView& v) const {
@@ -98,7 +108,7 @@ void IdentityPanel::CheckOpenedMatch(const netplay::tournament::AssignmentList& 
 
 bool IdentityPanel::CanPlay(const ShellView& v, const std::string& id) const {
     const auto& t = v.tournament;
-    if (t.list.bridge != bridge_ || v.session.room != netplay::RoomState::Idle || t.MatchRoomActive()) return false;
+    if (t.list.bridge != bridge_ || RoomForPlayOf(v) != RoomForPlay::Free) return false;
     return std::any_of(t.list.items.begin(), t.list.items.end(),
         [&](const netplay::tournament::Assignment& match) { return match.matchId == id && match.Playable(v.unixNow); });
 }
@@ -185,7 +195,7 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
     }
     rows.push_back(ServiceRow(v, *bridge));
     if (t.list.bridge == bridge_) {
-        const bool free = v.session.room == netplay::RoomState::Idle && !t.MatchRoomActive();
+        const bool free = RoomForPlayOf(v) == RoomForPlay::Free;
         for (const auto& match : t.list.items) {
             const bool slotKnown = match.slot == 0 || match.slot == 1;
             const auto own = slotKnown ? match.wins[static_cast<std::size_t>(match.slot)] : 0u;
