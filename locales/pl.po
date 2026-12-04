@@ -3535,7 +3535,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Utracono połączenie walki."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Przeciwnik się rozłączył. Walka zakończona."
+msgstr "Przeciwnik się rozłączył. Ta walka się nie liczy."
 
 msgid "runtime.leaving_spectator"
 msgstr "Opuszczanie widoku widza."
@@ -3550,7 +3550,7 @@ msgid "runtime.returning_room"
 msgstr "Powrót do pokoju."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Walka przy tym stole została anulowana. Wróć do pokoju i ponownie zgłoś gotowość."
+msgstr "Walka anulowana. Nie liczy się: zostanie powtórzona, gdy obaj zawodnicy ponownie zgłoszą gotowość."
 
 msgid "runtime.match_start_timeout"
 msgstr "Walka nie rozpoczęła się w ciągu minuty, więc została anulowana dla obu graczy. Zgłoś gotowość ponownie w pokoju."
@@ -5608,7 +5608,7 @@ msgid "tournament.done_notice"
 msgstr "Mecz turniejowy zakończony."
 
 msgid "tournament.connection_lost_notice"
-msgstr "Utracono połączenie z przeciwnikiem. Czekanie, aż turniej przygotuje nowy mecz."
+msgstr "Utracono połączenie z przeciwnikiem. Jeśli turniej ponownie przygotuje mecz, pojawi się on w sekcji Mecze turniejowe. Jeśli nic się nie pojawi, sprawdź stronę turnieju."
 
 msgid "tournament.stopped_notice"
 msgstr "Mecz turniejowy zatrzymany. {0}"
@@ -5638,7 +5638,7 @@ msgid "tournament.link_opened"
 msgstr "Strona turnieju otworzyła twój mecz. Ember dołączy do jego pokoju, gdy tylko będzie mógł."
 
 msgid "tournament.assigned_notice"
-msgstr "Mecz turniejowy czeka na Ciebie. Otwórz Ember ID, a potem Mecze turniejowe."
+msgstr "Twój mecz turniejowy jest gotowy."
 
 msgid "tournament.assigned_in_room"
 msgstr "Your tournament match is ready. Leave this room to play it."
@@ -5878,7 +5878,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Sprawdzono na trasie meczu: bezpośrednio, {0} ms, wahania {1} ms."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Sprawdzono na trasie meczu: przez serwer, {0} ms, wahania {1} ms."
+msgstr "Sprawdzono przez serwer pośredniczący: {0} ms, wahania {1} ms. Jeśli gra połączy się bezpośrednio, będzie szybsza."
 
 msgid "room.latency.tip.measuring"
 msgstr "Mierzenie pingu..."

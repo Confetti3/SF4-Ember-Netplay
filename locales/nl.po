@@ -3535,7 +3535,7 @@ msgid "runtime.match_connection_lost"
 msgstr "De matchverbinding is verbroken."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Tegenstander is offline gegaan. De match is voorbij."
+msgstr "Tegenstander is offline gegaan. Deze partij telt niet."
 
 msgid "runtime.leaving_spectator"
 msgstr "Toeschouwersbeeld verlaten."
@@ -3550,7 +3550,7 @@ msgid "runtime.returning_room"
 msgstr "Terug naar de kamer."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Partij geannuleerd. Ga terug naar de kamer en meld je weer klaar."
+msgstr "Partij geannuleerd. Hij telt niet: hij wordt opnieuw gespeeld zodra beide vechters zich weer klaar melden."
 
 msgid "runtime.match_start_timeout"
 msgstr "De partij is niet binnen een minuut begonnen en is voor beide spelers geannuleerd. Meld je in de kamer weer klaar."
@@ -5608,7 +5608,7 @@ msgid "tournament.done_notice"
 msgstr "Toernooiwedstrijd voltooid."
 
 msgid "tournament.connection_lost_notice"
-msgstr "De verbinding met je tegenstander is verbroken. Wachten tot het toernooi een nieuwe wedstrijd klaarzet."
+msgstr "De verbinding met je tegenstander is verbroken. Als het toernooi de wedstrijd opnieuw klaarzet, verschijnt hij onder Toernooiwedstrijden. Komt er niets, kijk dan op de toernooisite."
 
 msgid "tournament.stopped_notice"
 msgstr "Toernooiwedstrijd gestopt. {0}"
@@ -5638,7 +5638,7 @@ msgid "tournament.link_opened"
 msgstr "De toernooisite heeft je wedstrijd geopend. Ember gaat naar de kamer zodra het kan."
 
 msgid "tournament.assigned_notice"
-msgstr "Er staat een toernooiwedstrijd voor je klaar. Open Ember ID en dan Toernooiwedstrijden."
+msgstr "Je toernooiwedstrijd staat klaar."
 
 msgid "tournament.assigned_in_room"
 msgstr "Your tournament match is ready. Leave this room to play it."
@@ -5878,7 +5878,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Gecontroleerd op het pad van de match: direct, {0} ms, {1} ms variatie."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Gecontroleerd op het pad van de match: via relais, {0} ms, {1} ms variatie."
+msgstr "Gecontroleerd via een relais: {0} ms, {1} ms variatie. Als de partij direct verbindt, is hij sneller."
 
 msgid "room.latency.tip.measuring"
 msgstr "Ping meten..."

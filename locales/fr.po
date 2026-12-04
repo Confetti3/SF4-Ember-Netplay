@@ -3535,7 +3535,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Connexion du combat perdue."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Adversaire déconnecté. Le combat est terminé."
+msgstr "Adversaire déconnecté. Ce combat ne compte pas."
 
 msgid "runtime.leaving_spectator"
 msgstr "Sortie du mode spectateur."
@@ -3550,7 +3550,7 @@ msgid "runtime.returning_room"
 msgstr "Retour au salon."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Combat de cette table annulé. Retournez au salon pour repasser à Prêt."
+msgstr "Combat annulé. Il ne compte pas : il sera rejoué quand les deux combattants repasseront à Prêt."
 
 msgid "runtime.match_start_timeout"
 msgstr "Le combat n'a pas démarré en une minute : il est annulé pour les deux joueurs. Repassez à Prêt dans le salon."
@@ -5608,7 +5608,7 @@ msgid "tournament.done_notice"
 msgstr "Match du tournoi terminé."
 
 msgid "tournament.connection_lost_notice"
-msgstr "La connexion avec votre adversaire a été perdue. En attente d'un nouveau match préparé par le tournoi."
+msgstr "La connexion avec votre adversaire a été perdue. Si le tournoi prépare à nouveau le match, il apparaît dans Matchs du tournoi. Sinon, consultez le site du tournoi."
 
 msgid "tournament.stopped_notice"
 msgstr "Match du tournoi arrêté. {0}"
@@ -5638,7 +5638,7 @@ msgid "tournament.link_opened"
 msgstr "Le site du tournoi a ouvert votre match. Ember rejoint son salon dès que possible."
 
 msgid "tournament.assigned_notice"
-msgstr "Un match du tournoi vous attend. Ouvrez Ember ID, puis Matchs du tournoi."
+msgstr "Votre match du tournoi est prêt."
 
 msgid "tournament.assigned_in_room"
 msgstr "Your tournament match is ready. Leave this room to play it."
@@ -5878,7 +5878,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Vérifié sur le trajet du match : direct, {0} ms, {1} ms de variation."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Vérifié sur le trajet du match : via relais, {0} ms, {1} ms de variation."
+msgstr "Vérifié via un relais : {0} ms, {1} ms de variation. Si le combat se connecte en direct, il sera plus rapide."
 
 msgid "room.latency.tip.measuring"
 msgstr "Mesure du ping..."

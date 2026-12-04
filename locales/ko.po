@@ -3535,7 +3535,7 @@ msgid "runtime.match_connection_lost"
 msgstr "대전 연결이 끊겼습니다."
 
 msgid "runtime.opponent_disconnected"
-msgstr "상대의 연결이 끊겼습니다. 대전이 종료되었습니다."
+msgstr "상대의 연결이 끊겼습니다. 이 대전은 무효입니다."
 
 msgid "runtime.leaving_spectator"
 msgstr "관전을 종료하는 중입니다."
@@ -3550,7 +3550,7 @@ msgid "runtime.returning_room"
 msgstr "방으로 돌아가는 중입니다."
 
 msgid "runtime.table_game_cancelled"
-msgstr "이 테이블의 대전이 취소되었습니다. 방으로 돌아가 다시 준비하세요."
+msgstr "대전이 취소되었습니다. 이 대전은 무효이며, 두 선수가 다시 준비하면 다시 진행됩니다."
 
 msgid "runtime.match_start_timeout"
 msgstr "1분 안에 대전이 시작되지 않아 두 플레이어 모두 취소되었습니다. 방에서 다시 준비하세요."
@@ -5608,7 +5608,7 @@ msgid "tournament.done_notice"
 msgstr "대회 경기가 끝났습니다."
 
 msgid "tournament.connection_lost_notice"
-msgstr "상대와의 연결이 끊겼습니다. 대회가 새 경기를 준비하기를 기다리는 중입니다."
+msgstr "상대와의 연결이 끊겼습니다. 대회가 경기를 다시 준비하면 대회 경기에 표시됩니다. 아무것도 오지 않으면 대회 사이트를 확인하세요."
 
 msgid "tournament.stopped_notice"
 msgstr "대회 경기가 중지되었습니다. {0}"
@@ -5638,7 +5638,7 @@ msgid "tournament.link_opened"
 msgstr "대회 사이트가 경기를 열었습니다. 준비되는 대로 Ember가 경기 방에 들어갑니다."
 
 msgid "tournament.assigned_notice"
-msgstr "대회 경기가 준비되었습니다. Ember ID를 연 다음 대회 경기를 여세요."
+msgstr "대회 경기가 준비되었습니다."
 
 msgid "tournament.assigned_in_room"
 msgstr "Your tournament match is ready. Leave this room to play it."
@@ -5878,7 +5878,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "대전 경로에서 확인: 직접, {0} ms, 변동 {1} ms."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "대전 경로에서 확인: 중계, {0} ms, 변동 {1} ms."
+msgstr "중계를 거쳐 확인: {0} ms, 변동 {1} ms. 대전이 직접 연결되면 더 빨라집니다."
 
 msgid "room.latency.tip.measuring"
 msgstr "핑 측정 중..."

@@ -3535,7 +3535,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Связь в матче потеряна."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Соперник отключился. Матч окончен."
+msgstr "Соперник отключился. Этот бой не засчитывается."
 
 msgid "runtime.leaving_spectator"
 msgstr "Выход из режима зрителя."
@@ -3550,7 +3550,7 @@ msgid "runtime.returning_room"
 msgstr "Возвращение в лобби."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Бой в этой ячейке отменён. Вернитесь в лобби, чтобы снова нажать «Готов»."
+msgstr "Бой отменён. Он не засчитывается: его переиграют, когда оба бойца снова нажмут «Готов»."
 
 msgid "runtime.match_start_timeout"
 msgstr "Бой не начался в течение минуты и отменён для обоих игроков. Снова нажмите «Готов» в лобби."
@@ -5608,7 +5608,7 @@ msgid "tournament.done_notice"
 msgstr "Турнирный матч завершён."
 
 msgid "tournament.connection_lost_notice"
-msgstr "Связь с соперником потеряна. Ожидание, пока турнир назначит новый матч."
+msgstr "Связь с соперником потеряна. Если турнир назначит матч снова, он появится в разделе «Турнирные матчи». Если ничего не появится, проверьте сайт турнира."
 
 msgid "tournament.stopped_notice"
 msgstr "Турнирный матч остановлен. {0}"
@@ -5638,7 +5638,7 @@ msgid "tournament.link_opened"
 msgstr "Сайт турнира открыл ваш матч. Ember войдёт в его лобби, как только сможет."
 
 msgid "tournament.assigned_notice"
-msgstr "Для вас готов турнирный матч. Откройте «Учётная запись Ember», затем «Турнирные матчи»."
+msgstr "Ваш турнирный матч готов."
 
 msgid "tournament.assigned_in_room"
 msgstr "Your tournament match is ready. Leave this room to play it."
@@ -5878,7 +5878,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Проверено на пути матча: напрямую, {0} ms, разброс {1} ms."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Проверено на пути матча: через ретранслятор, {0} ms, разброс {1} ms."
+msgstr "Проверено через ретранслятор: {0} ms, разброс {1} ms. Если игра подключится напрямую, будет быстрее."
 
 msgid "room.latency.tip.measuring"
 msgstr "Измерение пинга..."

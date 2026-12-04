@@ -3535,7 +3535,7 @@ msgid "runtime.match_connection_lost"
 msgstr "A conexão da partida foi perdida."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Oponente desconectado. A partida terminou."
+msgstr "Oponente desconectado. Este jogo não conta."
 
 msgid "runtime.leaving_spectator"
 msgstr "Saindo da visualização de espectador."
@@ -3550,7 +3550,7 @@ msgid "runtime.returning_room"
 msgstr "Voltando à sala."
 
 msgid "runtime.table_game_cancelled"
-msgstr "O jogo desta mesa foi cancelado. Volte à sala e marque Pronto novamente."
+msgstr "Jogo cancelado. Ele não conta: será jogado de novo quando os dois lutadores marcarem Pronto novamente."
 
 msgid "runtime.match_start_timeout"
 msgstr "O jogo não começou em um minuto, então foi cancelado para os dois jogadores. Marque Pronto novamente na sala."
@@ -5608,7 +5608,7 @@ msgid "tournament.done_notice"
 msgstr "Partida do torneio concluída."
 
 msgid "tournament.connection_lost_notice"
-msgstr "A conexão com seu oponente foi perdida. Aguardando o torneio preparar uma nova partida."
+msgstr "A conexão com seu oponente foi perdida. Se o torneio preparar a partida de novo, ela aparece em Partidas do torneio. Se nada chegar, confira o site do torneio."
 
 msgid "tournament.stopped_notice"
 msgstr "Partida do torneio interrompida. {0}"
@@ -5638,7 +5638,7 @@ msgid "tournament.link_opened"
 msgstr "O site do torneio abriu sua partida. O Ember entra na sala dela assim que puder."
 
 msgid "tournament.assigned_notice"
-msgstr "Uma partida do torneio está pronta para você. Abra Ember ID e depois Partidas do torneio."
+msgstr "Sua partida do torneio está pronta."
 
 msgid "tournament.assigned_in_room"
 msgstr "Your tournament match is ready. Leave this room to play it."
@@ -5878,7 +5878,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Verificado no caminho da partida: direto, {0} ms, {1} ms de variação."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Verificado no caminho da partida: via servidor, {0} ms, {1} ms de variação."
+msgstr "Verificado via servidor de retransmissão: {0} ms, {1} ms de variação. Se o jogo se conectar diretamente, será mais rápido."
 
 msgid "room.latency.tip.measuring"
 msgstr "Medindo o ping..."

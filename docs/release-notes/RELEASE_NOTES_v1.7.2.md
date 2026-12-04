@@ -21,7 +21,7 @@ Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [
 - **A slow relay no longer puts a game seconds behind.** Game packets that cannot leave at once no longer queue up behind it. At most 2 KiB waits, and older packets are dropped.
 - **A match that becomes ready while you are in a room is announced** there, with how to play it: leave the room. Before, it was only announced once you were back on Home.
 - **Plain words for what happened:**
-  - A game that drops or never starts says it ends with no result and doesn't count, and that readying again replays it.
+  - A game that drops, never starts or is cancelled says it doesn't count, and that readying again replays it.
   - Waiting for your opponent says to tell your organizer if they don't come.
   - The end of a match says the final score is on the tournament site. A match the organizer closed is no longer called "complete" in the success colour.
   - Leave room says that it stops your tournament match.

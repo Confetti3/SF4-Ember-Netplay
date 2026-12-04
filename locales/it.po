@@ -3535,7 +3535,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Connessione alla partita persa."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Avversario scollegato. Partita terminata."
+msgstr "Avversario scollegato. Questa partita non conta."
 
 msgid "runtime.leaving_spectator"
 msgstr "Uscita vista spettatore."
@@ -3550,7 +3550,7 @@ msgid "runtime.returning_room"
 msgstr "Ritorno alla sala."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Partita al tavolo annullata. Torna alla sala per selezionare Pronto."
+msgstr "Partita annullata. Non conta: si rigioca quando entrambi i lottatori selezionano di nuovo Pronto."
 
 msgid "runtime.match_start_timeout"
 msgstr "La partita non è iniziata entro un minuto ed è stata annullata per entrambi i giocatori. Seleziona di nuovo Pronto nella sala."
@@ -5608,7 +5608,7 @@ msgid "tournament.done_notice"
 msgstr "Partita del torneo conclusa."
 
 msgid "tournament.connection_lost_notice"
-msgstr "La connessione con l'avversario è stata persa. In attesa che il torneo prepari una nuova partita."
+msgstr "La connessione con l'avversario è stata persa. Se il torneo prepara di nuovo la partita, compare in Partite del torneo. Se non arriva nulla, controlla il sito del torneo."
 
 msgid "tournament.stopped_notice"
 msgstr "Partita del torneo interrotta. {0}"
@@ -5638,7 +5638,7 @@ msgid "tournament.link_opened"
 msgstr "Il sito del torneo ha aperto la tua partita. Ember entra nella sua sala appena può."
 
 msgid "tournament.assigned_notice"
-msgstr "Una partita del torneo è pronta per te. Apri Ember ID, poi Partite del torneo."
+msgstr "La tua partita del torneo è pronta."
 
 msgid "tournament.assigned_in_room"
 msgstr "Your tournament match is ready. Leave this room to play it."
@@ -5878,7 +5878,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Verificato sul percorso della partita: diretta, {0} ms, {1} ms di variazione."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Verificato sul percorso della partita: tramite relay, {0} ms, {1} ms di variazione."
+msgstr "Verificato tramite un relay: {0} ms, {1} ms di variazione. Se la partita si collega direttamente, sarà più veloce."
 
 msgid "room.latency.tip.measuring"
 msgstr "Misurazione del ping..."
