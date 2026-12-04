@@ -848,11 +848,11 @@ static void TestMatchRoomsPlayEachFightersOwnDelay() {
 		action.inputDelay = delay;
 		EXPECT(authority.Apply(member, action).accepted);
 	};
-	ready(a, 2); ready(b, 6);
+	ready(a, 2); ready(b, 5);
 	const auto& room = authority.SnapshotView();
 	const auto& table = room.tables[0];
 	EXPECT(room.delayPolicy == DelayPolicy::Own);
-	EXPECT(SeatMatchDelay(room, table, 0) == 2 && SeatMatchDelay(room, table, 1) == 6);
+	EXPECT(SeatMatchDelay(room, table, 0) == 2 && SeatMatchDelay(room, table, 1) == 5);
 }
 
 int main() {
