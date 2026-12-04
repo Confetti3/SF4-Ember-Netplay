@@ -481,7 +481,7 @@ static DispatchOutcome Handle(commands::Ready& command, bool, Attempt attempt) {
 		refusal = loc::T("runtime.ready.selection_unavailable");
 	// Only P1's stage travels, so only P1's is judged against the table.
 	else if (const char* stage = gates.localSlot == 0 ? StageReadyRefusal(command) : nullptr) refusal = stage;
-	else if (roomState != netplay::RoomState::Joined || gates.localSlot < 0 || gates.localSlot > 1)
+	else if (roomState != netplay::RoomState::Joined || !fighting)
 		refusal = loc::T("runtime.ready.take_seat");
 	if (refusal) { FailReady(refusal); return DispatchOutcome::Dropped; }
 	// A parked Rematch may drain after the session left PostMatch; the
@@ -844,8 +844,8 @@ void ResolvePendingIntents(bool helperReady) {
 	// before its gate or budget is consulted.
 	if (runtime->readyIntent.Parked()) {
 		const auto localSlot = CurrentGates().localSlot;
-		if (runtime->controller.GetSnapshot().room == netplay::RoomState::Joined &&
-			(localSlot < 0 || localSlot > 1)) runtime->readyIntent.Clear();
+		if (runtime->controller.GetSnapshot().room == netplay::RoomState::Joined && RuntimeSession::netplay &&
+			!room::LocalFightingSeat(RuntimeSession::netplay->client.GetRoomSnapshot(), localSlot)) runtime->readyIntent.Clear();
 	}
 	// A match recovery pauses a room action's budget; it restarts once the
 	// recovery resolves, which is when the action can be submitted (H-006).
