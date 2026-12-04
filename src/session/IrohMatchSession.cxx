@@ -195,16 +195,27 @@ bool IrohMatchSession::AcceptGrant(const json& message) {
 	// spectators for its selected table.
 	if (roster.size() != client_._lobbyData.members.size()) return Fail("invalid_match_roster");
 	for (std::size_t i = 0; i < roster.size(); ++i) if (!(roster[i] == client_._lobbyData.members[i].connId)) return Fail("stale_match_roster");
+	// The fighters are the roster's first slots (2, or a table of pairs' 4): each is linked to every other fighter, and P1
+	// also to each spectator; a spectator to P1 alone (MatchAuthority::Begin).
+	const auto fighterCount = message.value("fighters", json(room::FighterCount));
+	if (!fighterCount.is_number_unsigned() || fighterCount.get<std::size_t>() < room::FighterCount ||
+		fighterCount.get<std::size_t>() > room::MaxFighterSeats || fighterCount.get<std::size_t>() > roster.size()) return Fail("invalid_match_roster");
+	const std::size_t fighters = fighterCount.get<std::size_t>();
+	const bool fighter = slot < fighters;
+	const std::size_t expectedLinks = !fighter ? 1 : fighters - 1 + (slot == 0 ? roster.size() - fighters : 0);
 	const auto& edges = message.at("links");
-	if (!edges.is_array() || edges.size() != (slot == 0 ? roster.size() - 1 : 1)) return Fail("invalid_match_links");
+	if (!edges.is_array() || edges.size() != expectedLinks) return Fail("invalid_match_links");
 	ClearLinks();
 	std::set<std::size_t> slots;
 	std::set<std::string> peers;
 	for (const auto& edge : edges) {
 		Link link{edge.at("slot").get<std::size_t>(), edge.at("peer").get<std::string>(),
 			edge.at("capability").get<std::array<std::uint8_t, 32>>(), edge.at("dial").get<bool>()};
-		if (link.slot >= roster.size() || link.slot == slot || (slot != 0 && link.slot != 0) ||
-			link.dial != (slot != 0) || !slots.insert(link.slot).second || !peers.insert(link.peer).second ||
+		// A fighter's links go to the other fighters (the higher slot dials) and, for P1, to the spectators; a spectator's
+		// one link goes to P1, which it dials.
+		const bool edgeAllowed = fighter ? (link.slot < fighters || slot == 0) : link.slot == 0;
+		if (link.slot >= roster.size() || link.slot == slot || !edgeAllowed ||
+			link.dial != (link.slot < slot) || !slots.insert(link.slot).second || !peers.insert(link.peer).second ||
 			link.peer == room_->LocalIdentity() || link.peer.size() != 64 ||
 			std::all_of(link.capability.begin(), link.capability.end(), [](std::uint8_t b) { return b == 0; })) return Fail("invalid_match_link");
 		links_.push_back(std::move(link));
@@ -219,8 +230,9 @@ bool IrohMatchSession::AcceptGrant(const json& message) {
 	int size = sizeof(address);
 	if (getsockname(reservedPort_, reinterpret_cast<sockaddr*>(&address), &size) != 0) return Fail("local_port_unavailable");
 	client_._ggpoPort = ntohs(address.sin_port);
-	generation_ = generation; slot_ = slot; roster_ = std::move(roster);
-	const auto opponent = std::find_if(links_.begin(), links_.end(), [&](const Link& link) { return slot < 2 && link.slot == 1 - slot; });
+	generation_ = generation; slot_ = slot; fighters_ = fighters; roster_ = std::move(roster);
+	// The fighter across: P1 and P2 face each other, and at a table of pairs each partner faces the other (slots 2 and 3).
+	const auto opponent = std::find_if(links_.begin(), links_.end(), [&](const Link& link) { return fighter && link.slot == (slot ^ 1u); });
 	opponentPeer_ = opponent == links_.end() ? std::string() : opponent->peer;
 	pendingGrantTerm_ = room_ ? room_->Coordination().term : 0;
 	readySent_ = mappingsPrepared_ = endSent_ = false;
@@ -355,7 +367,7 @@ bool IrohMatchSession::Tick(bool ggpoOwnsSocket) {
 				// a non-P1 recipient is an authority/protocol mismatch. Before the
 				// native session is Started, the fixed GGPO roster cannot shrink;
 				// fail setup so the authority can issue a fresh reduced grant.
-				if (slot_ != 0 || peerSlot < 2 || peerSlot >= roster_.size()) return Fail("invalid_match_peer_end");
+				if (slot_ != 0 || !SpectatorSlot(peerSlot) || peerSlot >= roster_.size()) return Fail("invalid_match_peer_end");
 				// Without the authority's optional-spectator offer a pre-start
 				// peer end cannot be absorbed: the older authority still waits
 				// for that spectator.
@@ -428,7 +440,7 @@ bool IrohMatchSession::Tick(bool ggpoOwnsSocket) {
 		// on it. With every helper edge closed the port is safe, so a fighter's
 		// missing game_end fails after a bounded wait through the ordinary
 		// recoverable abort, which stays in the room.
-		const bool spectator = slot_ >= 2;
+		const bool spectator = SpectatorSlot(slot_);
 		if (!spectator && closed && !roomEndReceived_) {
 			teardown_.ArmRoomEnd(now);
 			if (teardown_.RoomEndTimedOut(now)) return Fail("match_room_end_timeout");
@@ -500,7 +512,7 @@ bool IrohMatchSession::Tick(bool ggpoOwnsSocket) {
 		for (auto link = links_.begin(); link != links_.end();) {
 			const auto state = GameOf(*room_, link->peer).state;
 			const bool closed = state == IrohRoom::GameState::Closed || state == IrohRoom::GameState::Closing;
-			if (closed && optionalSpectators && link->slot >= 2) {
+			if (closed && optionalSpectators && SpectatorSlot(link->slot)) {
 				// Started: through the pending ends, on the next Tick's flush.
 				if (phase_ == Phase::Started) { QueueSpectatorEnd(link->slot); ++link; continue; }
 				if (!DropSpectatorLink(link)) return false;
@@ -513,7 +525,7 @@ bool IrohMatchSession::Tick(bool ggpoOwnsSocket) {
                 return Fail(failure.empty()?"gameplay_connection_lost":failure.c_str());
             }
 			const bool up = state == IrohRoom::GameState::Ready;
-			if (slot_ == 0 && link->slot >= 2) spectatorsReady = spectatorsReady && up;
+			if (slot_ == 0 && SpectatorSlot(link->slot)) spectatorsReady = spectatorsReady && up;
 			else fighterReady = fighterReady && up;
 			++link;
 		}
@@ -531,14 +543,14 @@ bool IrohMatchSession::ReportReady(ULONGLONG now, bool spectatorsReady) {
 			if (now - fighterReadyAt_ < SpectatorGraceMs) return true;
 			// Late spectators sit this generation out.
 			for (auto link = links_.begin(); link != links_.end();) {
-				if (link->slot >= 2 && GameOf(*room_, link->peer).state != IrohRoom::GameState::Ready) {
+				if (SpectatorSlot(link->slot) && GameOf(*room_, link->peer).state != IrohRoom::GameState::Ready) {
 					if (!DropSpectatorLink(link)) return false;
 				} else ++link;
 			}
 		}
 		// P1 owns the spectator links, so it reports which of them came up.
 		json slots = json::array();
-		for (const auto& link : links_) if (link.slot >= 2) slots.push_back(link.slot);
+		for (const auto& link : links_) if (SpectatorSlot(link.slot)) slots.push_back(link.slot);
 		extra["slots"] = std::move(slots);
 	} else if (!spectatorsReady) return true;
 	if (!Acknowledge("game_ready", std::move(extra))) return false;
@@ -554,7 +566,7 @@ bool IrohMatchSession::DropSpectatorLink(std::vector<Link>::iterator& link) {
 }
 
 bool IrohMatchSession::EndSpectatorStream(std::size_t slot) {
-	if (slot_ != 0 || slot < 2 || phase_ != Phase::Started || !room_) return false;
+	if (slot_ != 0 || !SpectatorSlot(slot) || phase_ != Phase::Started || !room_) return false;
 	const bool live = std::any_of(links_.begin(), links_.end(), [&](const Link& link) { return link.slot == slot; });
 	if (!live) return false;
 	QueueSpectatorEnd(slot);
@@ -588,7 +600,7 @@ void IrohMatchSession::FlushSpectatorEnds() {
 }
 
 bool IrohMatchSession::StreamSourceClosed() const {
-	if (slot_ < 2 || !room_) return false;
+	if (!SpectatorSlot(slot_) || !room_) return false;
 	return std::any_of(links_.begin(), links_.end(), [&](const Link& link) {
 		if (link.slot != 0) return false;
 		const auto& game = GameOf(*room_, link.peer);

@@ -59,6 +59,8 @@ public:
 	// Test seam: port reservations fail, as a socket error would.
 	void FailPortReservationForTest(bool fail) { failPortReservation_ = fail; }
 	std::size_t LocalSlot() const { return slot_; }
+	// How many of the roster's slots, from the first, are fighters (the grant's; 2 unless a table of pairs plays).
+	std::size_t Fighters() const { return fighters_; }
 	// The peer identity a fighter's match is played against, from the grant
 	// that started it. It outlives the link, which closes when the match ends.
 	// Empty for a spectator, and until a grant is taken.
@@ -122,6 +124,8 @@ private:
 	std::uint64_t generation_ = 0, attempted_ = 0;
 	bool failPortReservation_ = false;
 	std::size_t slot_ = 0;
+	std::size_t fighters_ = room::FighterCount;
+	bool SpectatorSlot(std::size_t slot) const { return slot >= fighters_; }
 	std::vector<SessionProtocol::ConnectionID> roster_;
 	std::vector<Link> links_;
 	std::string error_, lastFailure_, opponentPeer_;

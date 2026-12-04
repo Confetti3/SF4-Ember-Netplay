@@ -22,8 +22,12 @@ public:
 	using Send = std::function<bool(Connection, const nlohmann::json&)>;
 	enum class Phase { Idle, Preparing, Connecting, Started };
 	MatchAuthority(std::array<std::uint8_t, 16> room, Identity identity) : room_(room), identity_(std::move(identity)) {}
-	bool Begin(const std::vector<Participant>& participants, const Send& send);
-	bool BeginAtGeneration(const std::vector<Participant>& participants, std::uint64_t generation, const Send& send);
+	// `fighters`: how many of the participants, from the first, play (2: a 1v1; up to room::MaxFighterSeats at a table of
+	// pairs, docs/design/PAIR_TABLES.md); the rest are spectators. Fighters are linked each to each (a full mesh, the lower
+	// slot waiting for the higher one's dial), spectators each to P1, who owns the spectator stream.
+	bool Begin(const std::vector<Participant>& participants, const Send& send, std::size_t fighters = room::FighterCount);
+	bool BeginAtGeneration(const std::vector<Participant>& participants, std::uint64_t generation, const Send& send,
+		std::size_t fighters = room::FighterCount);
 	bool Acknowledge(Connection connection, const nlohmann::json& message, const Send& send);
 	// Whether Acknowledge would act on this message. Stale acknowledgements,
 	// such as a spectator's game_ready after the fighters started, are dropped
@@ -51,8 +55,10 @@ public:
 	// order, minus any that left or were left out of the start. Empty when Idle.
 	std::vector<Connection> LiveParticipants() const;
 	bool IsLiveParticipant(Connection connection) const;
-	// The fighter in seat 0 or 1, or 0 when that seat left or the seat is not one.
+	// The fighter in that seat (0 .. Fighters() - 1), or 0 when that seat left or the seat is not one.
 	Connection Fighter(std::size_t seat) const;
+	// How many of the generation's participants play (Begin's `fighters`).
+	std::size_t Fighters() const { return fighters_; }
 	Phase GetPhase() const { return phase_; }
 	std::uint64_t Generation() const { return generation_; }
 	nlohmann::json Checkpoint() const;
@@ -71,7 +77,7 @@ public:
 private:
 	bool Broadcast(const nlohmann::json& message, const Send& send);
 	// Advances Preparing/Connecting once the barrier is met. With optional
-	// spectators the barrier is the two fighters; otherwise every participant.
+	// spectators the barrier is the fighters; otherwise every participant.
 	bool TryAdvance(const Send& send);
 	bool Acked(std::size_t slot) const;
 	// Back to Idle with no generation state. The generation counter is kept.
@@ -81,6 +87,7 @@ private:
 	Phase phase_ = Phase::Idle;
 	std::uint64_t generation_ = 0;
 	std::vector<Participant> participants_;
+	std::size_t fighters_ = room::FighterCount;
 	std::set<Connection> acknowledgments_;
 	std::set<Connection> departed_;
 	// Offered in every grant and enabled when P1 echoes it in game_prepared,

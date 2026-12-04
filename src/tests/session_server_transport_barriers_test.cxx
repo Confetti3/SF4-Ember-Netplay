@@ -127,6 +127,95 @@ static void TestOptionalSpectatorBarrier() {
 	}
 }
 
+// A table of pairs (docs/design/PAIR_TABLES.md): four fighters linked each to each, the lower slot waiting for the
+// higher one's dial, P1 also linked to the spectator; all four fighters gate the start; any fighter leaving ends the
+// generation; the count survives a checkpoint. A 1v1's grant names no count.
+static void TestFourFighterMesh() {
+	std::array<std::uint8_t, 16> room = {};
+	room[0] = 7;
+	const auto identity = [](session::Connection connection) {
+		std::string value(64, '0');
+		value[63] = "0123456789abcdef"[static_cast<std::size_t>(connection) & 15];
+		return value;
+	};
+	const std::vector<session::MatchAuthority::Participant> participants = {
+		{1, {"relay", "a1"}}, {2, {"relay", "b1"}}, {3, {"relay", "a2"}}, {4, {"relay", "b2"}}, {5, {"relay", "s1"}}};
+	std::vector<std::pair<session::Connection, json>> sent;
+	const session::MatchAuthority::Send send = [&](session::Connection connection, const json& message) {
+		sent.emplace_back(connection, message); return true;
+	};
+	const auto ack = [](const char* type, json extra = json::object()) {
+		extra["type"] = type; extra["generation"] = 3; return extra;
+	};
+	const auto grantOf = [&](session::Connection connection) {
+		for (const auto& item : sent) if (item.first == connection && item.second.at("type") == "game_prepare") return item.second;
+		return json();
+	};
+	using Phase = session::MatchAuthority::Phase;
+	{
+		session::MatchAuthority authority(room, identity);
+		CHECK(!authority.BeginAtGeneration(participants, 3, send, 5)); // more fighters than a match has seats
+		CHECK(!authority.BeginAtGeneration({participants.begin(), participants.begin() + 3}, 3, send, 4));
+		CHECK(authority.BeginAtGeneration(participants, 3, send, 4));
+		CHECK(authority.Fighters() == 4);
+		const std::size_t expected[] = {4, 3, 3, 3, 1};
+		for (std::size_t slot = 0; slot < participants.size(); ++slot) {
+			const json grant = grantOf(participants[slot].connection);
+			CHECK(grant.at("fighters") == 4);
+			CHECK(grant.at("links").size() == expected[slot]);
+			std::set<std::size_t> linked;
+			for (const auto& link : grant.at("links")) {
+				const std::size_t other = link.at("slot");
+				CHECK(link.at("dial") == (other < slot));
+				CHECK(slot < 4 ? (other < 4 || slot == 0) : other == 0);
+				linked.insert(other);
+			}
+			CHECK(linked.size() == expected[slot]);
+		}
+		// Each edge's two ends hold the same capability.
+		// Slot 1's second edge is to slot 2, and slot 2's second to slot 1: one edge, one capability.
+		CHECK(grantOf(2).at("links")[1].at("slot") == 2 && grantOf(3).at("links")[1].at("slot") == 1);
+		CHECK(grantOf(2).at("links")[1].at("capability") == grantOf(3).at("links")[1].at("capability"));
+		CHECK(authority.Acknowledge(1, ack("game_prepared", {{"spectators_optional", true}}), send));
+		CHECK(authority.Acknowledge(2, ack("game_prepared"), send));
+		CHECK(authority.Acknowledge(3, ack("game_prepared"), send));
+		CHECK(authority.GetPhase() == Phase::Preparing); // the fourth fighter has not prepared
+		CHECK(authority.Acknowledge(4, ack("game_prepared"), send));
+		CHECK(authority.GetPhase() == Phase::Connecting);
+		for (session::Connection connection : {2, 3, 4}) CHECK(authority.Acknowledge(connection, ack("game_ready"), send));
+		CHECK(authority.Acknowledge(1, ack("game_ready", {{"slots", json::array({4})}}), send));
+		CHECK(authority.GetPhase() == Phase::Started);
+		CHECK(authority.Fighter(2) == 3 && authority.Fighter(3) == 4 && authority.Fighter(4) == 0);
+		const json portable = authority.PortableCheckpoint();
+		CHECK(portable.at("fighters") == 4);
+		session::MatchAuthority successor(room, identity);
+		CHECK(successor.RestorePortableCheckpoint(portable, [&](const protocol::ConnectionID& member) {
+			for (const auto& participant : participants) if (participant.member == member) return participant.connection;
+			return session::Connection(0);
+		}));
+		CHECK(successor.Fighters() == 4 && successor.PortableCheckpoint() == portable);
+		// The spectator leaving leaves the fighters playing; a partner leaving ends the generation for all four.
+		CHECK(successor.MemberDeparted(5, send));
+		CHECK(successor.GetPhase() == Phase::Started);
+		CHECK(successor.MemberDeparted(4, send));
+		CHECK(successor.GetPhase() == Phase::Idle);
+	}
+	sent.clear();
+	{
+		session::MatchAuthority authority(room, identity);
+		CHECK(authority.BeginAtGeneration(participants, 3, send, 4));
+		CHECK(authority.MemberDeparted(3, send)); // a fighter before the start: the setup ends
+		CHECK(authority.GetPhase() == Phase::Idle && authority.Fighters() == 2);
+	}
+	sent.clear();
+	{
+		session::MatchAuthority authority(room, identity);
+		CHECK(authority.BeginAtGeneration({participants.begin(), participants.begin() + 3}, 3, send));
+		for (const auto& item : sent) CHECK(!item.second.contains("fighters"));
+		CHECK(!authority.PortableCheckpoint().contains("fighters"));
+	}
+}
+
 // A spectator still retiring the last generation is left out of the next
 // grant. Every native projection of that generation must leave it out too,
 // or the fighters' AcceptGrant rejects the rematch as invalid_match_roster.
@@ -404,6 +493,7 @@ static void TestUnsentRelaysDropped() {
 
 int main() {
 	TestOptionalSpectatorBarrier();
+	TestFourFighterMesh();
 	TestRetiringSpectatorProjection();
 	TestRoomBattleBarrier();
 	TestSpectatorLeavesBeforeP1Prepared();

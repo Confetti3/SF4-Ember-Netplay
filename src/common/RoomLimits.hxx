@@ -15,6 +15,9 @@ constexpr std::size_t CabinetCount = 2 * TableCount;
 // A table's own name ("Beginners"), beside its number.
 constexpr std::size_t MaximumTableNameBytes = 24;
 constexpr std::size_t FighterCount = 2;
+// The most fighters one match plays: a table of pairs seats two a side (docs/design/PAIR_TABLES.md), as many as GGPO
+// has players.
+constexpr std::size_t MaxFighterSeats = 4;
 constexpr std::size_t MaxSpectators = MaxMembers - FighterCount;
 constexpr std::size_t MaxMatchParticipants = FighterCount + MaxSpectators;
 } }

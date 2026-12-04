@@ -11,17 +11,32 @@
 namespace sf4e { namespace session {
 using nlohmann::json;
 
+namespace {
+// A checkpoint's fighter count: absent is a 1v1's two; otherwise 2 to room::MaxFighterSeats, and no more than a started
+// generation's participants. Zero when it is none of those.
+std::size_t FightersIn(const json& value, std::size_t participants, long long phase) {
+    const json count = value.value("fighters", json(room::FighterCount));
+    if (!count.is_number_unsigned()) return 0;
+    const auto fighters = count.get<std::uint64_t>();
+    if (fighters < room::FighterCount || fighters > room::MaxFighterSeats || (phase != 0 && fighters > participants)) return 0;
+    return static_cast<std::size_t>(fighters);
+}
+} // namespace
+
 json MatchAuthority::Checkpoint() const {
     json participants = json::array();
     for (const auto& participant : participants_)
         participants.push_back({{"connection", participant.connection}, {"member", participant.member}});
     // Existing pair capabilities belong to the endpoint helpers, not to the
     // replicated authority. Recovery must never generate replacements for them.
-    return {{"version", 1}, {"room", room_}, {"phase", static_cast<int>(phase_)},
+    json checkpoint = {{"version", 1}, {"room", room_}, {"phase", static_cast<int>(phase_)},
         {"generation", generation_}, {"participants", participants},
         {"acknowledgments", acknowledgments_}, {"departed", departed_},
         {"cap_digest", capabilityDigest_}, {"spectators_optional", spectatorsOptional_},
         {"start_reported", startReported_}, {"start_spectators", startSpectators_}};
+    // Written only for a match of more than two fighters, so a 1v1's checkpoint is as it always was.
+    if (fighters_ != room::FighterCount) checkpoint["fighters"] = fighters_;
+    return checkpoint;
 }
 
 json MatchAuthority::PortableCheckpoint() const {
@@ -36,11 +51,13 @@ json MatchAuthority::PortableCheckpoint() const {
         }
         return rows;
     };
-    return {{"version", 1}, {"room", room_}, {"phase", static_cast<int>(phase_)},
+    json checkpoint = {{"version", 1}, {"room", room_}, {"phase", static_cast<int>(phase_)},
         {"generation", generation_}, {"participants", participants},
         {"acknowledgments", endpoints(acknowledgments_)}, {"departed", endpoints(departed_)},
         {"cap_digest", capabilityDigest_}, {"spectators_optional", spectatorsOptional_},
         {"start_reported", startReported_}, {"start_spectators", endpoints(startSpectators_)}};
+    if (fighters_ != room::FighterCount) checkpoint["fighters"] = fighters_;
+    return checkpoint;
 }
 
 bool MatchAuthority::RestorePortableCheckpoint(const json& value, const Rebind& rebind) {
@@ -79,6 +96,9 @@ bool MatchAuthority::RestorePortableCheckpoint(const json& value, const Rebind& 
             (value.contains("start_spectators") && !readSet("start_spectators", startSpectators))) return false;
         const auto digest = value.value("cap_digest", std::string());
         if (!digest.empty() && !recovery_detail::IsSha256(digest)) return false;
+        const std::size_t fighters = FightersIn(value, participants.size(), phase);
+        if (!fighters) return false;
+        fighters_ = fighters;
         phase_ = static_cast<Phase>(phase); generation_ = generation; participants_ = std::move(participants);
         acknowledgments_ = std::move(acknowledgments); departed_ = std::move(departed); capabilityDigest_ = digest;
         spectatorsOptional_ = value.value("spectators_optional", false);
@@ -125,6 +145,9 @@ bool MatchAuthority::RestoreCheckpoint(const json& value) {
             (value.contains("start_spectators") && !readSet("start_spectators", startSpectators))) return false;
         const auto digest = value.value("cap_digest", std::string());
         if (!digest.empty() && !recovery_detail::IsSha256(digest)) return false;
+        const std::size_t fighters = FightersIn(value, participants.size(), phase);
+        if (!fighters) return false;
+        fighters_ = fighters;
         phase_ = static_cast<Phase>(phase); generation_ = generation;
         participants_ = std::move(participants); acknowledgments_ = std::move(acknowledgments); departed_ = std::move(departed);
         capabilityDigest_ = digest;
@@ -166,14 +189,14 @@ bool MatchAuthority::Broadcast(const json& message, const Send& send) {
 	return sent;
 }
 
-bool MatchAuthority::Begin(const std::vector<Participant>& participants, const Send& send) {
+bool MatchAuthority::Begin(const std::vector<Participant>& participants, const Send& send, std::size_t fighters) {
 	if (generation_ == (std::numeric_limits<std::uint64_t>::max)()) return false;
-	return BeginAtGeneration(participants, generation_ + 1, send);
+	return BeginAtGeneration(participants, generation_ + 1, send, fighters);
 }
 
 bool MatchAuthority::BeginAtGeneration(const std::vector<Participant>& participants,
-	std::uint64_t generation, const Send& send) {
-	if (phase_ != Phase::Idle || participants.size() < 2 ||
+	std::uint64_t generation, const Send& send, std::size_t fighters) {
+	if (phase_ != Phase::Idle || fighters < room::FighterCount || fighters > room::MaxFighterSeats || participants.size() < fighters ||
 		participants.size() > room::MaxMatchParticipants || generation == 0 ||
 		generation <= generation_ ||
 		generation > static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)()) ||
@@ -190,6 +213,7 @@ bool MatchAuthority::BeginAtGeneration(const std::vector<Participant>& participa
 	}
 	generation_ = generation;
 	participants_ = participants;
+	fighters_ = fighters;
 	acknowledgments_.clear();
 	departed_.clear();
 	spectatorsOptional_ = startReported_ = false;
@@ -204,10 +228,17 @@ bool MatchAuthority::BeginAtGeneration(const std::vector<Participant>& participa
 			// An offer that spectators need not hold back the fighters. It takes
 			// effect only once P1 echoes it; see Acknowledge.
 			{"spectators_optional", true}});
+		// Only a match of more than two fighters says how many: a 1v1's grant is as it always was.
+		if (fighters != room::FighterCount) grants.back()["fighters"] = fighters;
 	}
-	// P1 owns the spectator stream, matching the existing StartSpectating path.
-	// Each edge has a unique capability shared only with its two endpoints.
-	for (std::size_t peer = 1; peer < participants.size(); ++peer) {
+	// The edges: every pair of fighters (the lower slot waits, the higher one dials), then P1 to each spectator: P1 owns
+	// the spectator stream, matching the existing StartSpectating path. With two fighters that is P1 to every other
+	// participant in slot order, as before. Each edge has a unique capability shared only with its two endpoints.
+	std::vector<std::pair<std::size_t, std::size_t>> edges;
+	for (std::size_t low = 0; low < fighters; ++low)
+		for (std::size_t high = low + 1; high < fighters; ++high) edges.emplace_back(low, high);
+	for (std::size_t spectator = fighters; spectator < participants.size(); ++spectator) edges.emplace_back(0, spectator);
+	for (const auto& [waits, dials] : edges) {
 		std::array<std::uint8_t, 32> capability;
 #ifdef _WIN32
 		if (BCryptGenRandom(nullptr, capability.data(), static_cast<ULONG>(capability.size()), BCRYPT_USE_SYSTEM_PREFERRED_RNG) != 0) {
@@ -218,8 +249,8 @@ bool MatchAuthority::BeginAtGeneration(const std::vector<Participant>& participa
 			phase_ = Phase::Idle; return false;
 		}
 #endif
-		grants[0]["links"].push_back(json{{"slot", peer}, {"peer", endpoints[peer]}, {"capability", capability}, {"dial", false}});
-		grants[peer]["links"].push_back(json{{"slot", 0}, {"peer", endpoints[0]}, {"capability", capability}, {"dial", true}});
+		grants[waits]["links"].push_back(json{{"slot", dials}, {"peer", endpoints[dials]}, {"capability", capability}, {"dial", false}});
+		grants[dials]["links"].push_back(json{{"slot", waits}, {"peer", endpoints[waits]}, {"capability", capability}, {"dial", true}});
 #ifdef _WIN32
 		SecureZeroMemory(capability.data(), capability.size());
 #else
@@ -263,7 +294,7 @@ bool MatchAuthority::Acknowledge(Connection connection, const json& message, con
 		if (!slots.is_array()) return true;
 		std::set<Connection> ready;
 		for (const auto& value : slots) {
-			if (!value.is_number_integer() || value.get<long long>() < 2) return true;
+			if (!value.is_number_integer() || value.get<long long>() < static_cast<long long>(fighters_)) return true;
 			const auto slot = value.get<std::size_t>();
 			if (slot >= participants_.size()) return true;
 			if (!departed_.count(participants_[slot].connection)) ready.insert(participants_[slot].connection);
@@ -276,7 +307,7 @@ bool MatchAuthority::Acknowledge(Connection connection, const json& message, con
 		// Spectators that left before P1 adopted the generation (MemberDeparted).
 		// Only now can P1 absorb their peer end, and only if it takes optional
 		// spectators; otherwise it needs every participant.
-		for (std::size_t slot = 2; slot < participants_.size(); ++slot) {
+		for (std::size_t slot = fighters_; slot < participants_.size(); ++slot) {
 			if (!departed_.count(participants_[slot].connection)) continue;
 			if (!spectatorsOptional_) return End(send);
 			sent = send(connection, json{{"type", "game_peer_end"}, {"generation", generation_}, {"slot", slot}}) && sent;
@@ -293,7 +324,9 @@ bool MatchAuthority::Acked(std::size_t slot) const {
 bool MatchAuthority::TryAdvance(const Send& send) {
 	if (phase_ != Phase::Preparing && phase_ != Phase::Connecting) return true;
 	if (spectatorsOptional_) {
-		if (!Acked(0) || !Acked(1) || (phase_ == Phase::Connecting && !startReported_)) return true;
+		for (std::size_t seat = 0; seat < fighters_; ++seat)
+			if (!Acked(seat)) return true;
+		if (phase_ == Phase::Connecting && !startReported_) return true;
 	} else {
 		for (const auto& participant : participants_)
 			if (!acknowledgments_.count(participant.connection) && !departed_.count(participant.connection)) return true;
@@ -314,7 +347,7 @@ bool MatchAuthority::TryAdvance(const Send& send) {
 	if (spectatorsOptional_) {
 		// A spectator whose link to P1 did not come up sits this generation
 		// out. P1 has already dropped that link and will not add it to GGPO.
-		for (std::size_t slot = 2; slot < participants_.size(); ++slot) {
+		for (std::size_t slot = fighters_; slot < participants_.size(); ++slot) {
 			const auto connection = participants_[slot].connection;
 			if (departed_.count(connection) || startSpectators_.count(connection)) continue;
 			departed_.insert(connection);
@@ -338,6 +371,7 @@ void MatchAuthority::CancelPreparation() {
 
 void MatchAuthority::Reset() {
 	phase_ = Phase::Idle;
+	fighters_ = room::FighterCount;
 	acknowledgments_.clear();
 	participants_.clear();
 	departed_.clear();
@@ -433,7 +467,7 @@ bool MatchAuthority::MemberDeparted(Connection connection, const Send& send) {
 	// started. Their departure must not tear down the two fighter sessions.
 	// Preserve the original slot in the frozen roster and tell P1 to remove
 	// only that link so future capabilities cannot be re-used for the peer.
-	if (slot >= 2 && (phase_ == Phase::Started || spectatorsOptional_)) {
+	if (slot >= fighters_ && (phase_ == Phase::Started || spectatorsOptional_)) {
 		// Before the start this also retires the spectator from the barrier,
 		// which may now be met.
 		acknowledgments_.erase(connection);
@@ -443,7 +477,7 @@ bool MatchAuthority::MemberDeparted(Connection connection, const Send& send) {
 	}
 	// P1 drops a peer end for a generation it has not adopted yet, so a spectator
 	// that leaves before P1's game_prepared waits: Acknowledge tells P1 then.
-	if (slot >= 2 && phase_ == Phase::Preparing && !Acked(0)) {
+	if (slot >= fighters_ && phase_ == Phase::Preparing && !Acked(0)) {
 		acknowledgments_.erase(connection);
 		return true;
 	}
@@ -464,7 +498,7 @@ bool MatchAuthority::IsLiveParticipant(Connection connection) const {
 }
 
 Connection MatchAuthority::Fighter(std::size_t seat) const {
-	if (phase_ == Phase::Idle || seat > 1 || seat >= participants_.size() || departed_.count(participants_[seat].connection)) return 0;
+	if (phase_ == Phase::Idle || seat >= fighters_ || seat >= participants_.size() || departed_.count(participants_[seat].connection)) return 0;
 	return participants_[seat].connection;
 }
 
