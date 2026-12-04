@@ -758,7 +758,7 @@ pub async fn connect_game(
             return Err(dial_timed_out(attempts, &last));
         };
         match result {
-            Ok(game) => return Ok(game),
+            Ok(game) => return Ok(watched(game)),
             Err(error) => {
                 last = match connection.as_ref().and_then(Connection::close_reason) {
                     Some(reason) => format!("{error} (closed: {reason})"),
@@ -948,7 +948,7 @@ pub async fn accept_game_stream_with_until(
     mut recv: RecvStream,
     deadline: Instant,
 ) -> io::Result<GameConnection> {
-    guarded(connection.clone(), deadline, failed, async {
+    let game = guarded(connection.clone(), deadline, failed, async {
         let proof: GameProof = read_handshake(&mut recv).await?;
         auth.validate(&connection, &proof)?;
         send_handshake(&mut send, &auth.proof()).await?;
@@ -970,7 +970,17 @@ pub async fn accept_game_stream_with_until(
             authorization: auth,
         })
     })
-    .await
+    .await?;
+    Ok(watched(game))
+}
+
+/// The last step of a game handshake: log the connection's path events from
+/// here on.
+fn watched(game: GameConnection) -> GameConnection {
+    let auth = &game.authorization;
+    let tag = crate::helper_log::game_tag(auth.peer, auth.key.generation);
+    crate::helper_log::watch_paths(&game.connection, tag);
+    game
 }
 
 #[cfg(test)]

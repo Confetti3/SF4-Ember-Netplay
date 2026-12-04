@@ -9,21 +9,21 @@ fn main() {
 
 #[cfg(windows)]
 fn start() -> std::io::Result<()> {
-    use sf4_net::{ipc, service, transport};
-    let mut args = std::env::args().skip(1);
-    if args.next().as_deref() != Some("--pipe") {
-        return Err(std::io::Error::other("supervised startup required"));
-    }
-    let name = args
-        .next()
-        .ok_or_else(|| std::io::Error::other("missing pipe name"))?;
-    let relay_only = match args.next().as_deref() {
-        None => false,
-        Some("--relay-only") => true,
-        _ => return Err(std::io::Error::other("invalid helper option")),
-    };
-    if args.next().is_some() || !ipc::valid_pipe_name(&name) {
+    use sf4_net::{helper_log, ipc, launch, service, transport};
+    let launch = launch::parse(std::env::args_os().skip(1))
+        .ok_or_else(|| std::io::Error::other("supervised startup required"))?;
+    if !ipc::valid_pipe_name(&launch.pipe) {
         return Err(std::io::Error::other("invalid pipe name"));
+    }
+    let (name, relay_only) = (launch.pipe, launch.relay_only);
+    // The helper runs without its log rather than not at all.
+    if let Some(folder) = &launch.log_dir
+        && helper_log::start(folder).is_ok()
+    {
+        sf4_net::helper_log!(
+            "sf4-net {} started relay_only={relay_only}",
+            env!("CARGO_PKG_VERSION")
+        );
     }
     let bootstrap = ipc::read_inherited_bootstrap()?;
     tokio::runtime::Builder::new_multi_thread()

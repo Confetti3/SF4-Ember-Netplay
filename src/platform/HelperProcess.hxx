@@ -28,7 +28,9 @@ public:
     HelperProcess(const HelperProcess&) = delete;
     HelperProcess& operator=(const HelperProcess&) = delete;
 
-    bool Start(const std::wstring& executable, DWORD gamePid, bool relayOnly = false);
+    // logDirectory: the folder the helper writes sf4-net.log to; empty for none.
+    bool Start(const std::wstring& executable, DWORD gamePid, bool relayOnly = false,
+        const std::wstring& logDirectory = {});
     bool IsRunning() const;
     void Stop(DWORD graceMs = 2000);
     const HelperBootstrap& Bootstrap() const { return bootstrap_; }

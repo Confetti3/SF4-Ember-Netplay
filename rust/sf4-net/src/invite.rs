@@ -121,15 +121,83 @@ pub fn relay_for_region(code: &str) -> Option<RelayUrl> {
     }
 }
 
-/// The route a selected path reports outside the helper: `direct` for an IP
-/// path, `relay:<name>` for a relay path (the code of `relay_name`), and
-/// `unavailable` when no path is selected. It never carries an address, a port
-/// or a relay URL, so no event, log or export built from it can either.
+/// A path's kind, never its address, port or relay URL, so no event, log or
+/// export built from it can carry one.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Route {
+    /// An IP path: its family and which kind of network it is on (`scope`).
+    Direct { ipv6: bool, scope: &'static str },
+    /// A relay path, by `relay_name`.
+    Relay(&'static str),
+    /// No path selected.
+    Unavailable,
+}
+
+impl Route {
+    pub fn of(remote: Option<&TransportAddr>) -> Self {
+        match remote {
+            Some(TransportAddr::Ip(address)) => Self::Direct {
+                ipv6: address.is_ipv6(),
+                scope: scope(address.ip()),
+            },
+            Some(TransportAddr::Relay(relay)) => Self::Relay(relay_name(relay)),
+            _ => Self::Unavailable,
+        }
+    }
+
+    /// The kind of `connection`'s selected path.
+    pub fn selected(connection: &iroh::endpoint::Connection) -> Self {
+        let paths = connection.paths();
+        let selected = paths.iter().find(|p| p.is_selected());
+        Self::of(selected.as_ref().map(|p| p.remote_addr()))
+    }
+
+    /// The helper log's form, with a direct path's family and network:
+    /// "direct ipv4 lan", "relay:eu".
+    pub fn detail(&self) -> String {
+        match self {
+            Self::Direct { ipv6, scope } => {
+                format!("direct {} {scope}", if *ipv6 { "ipv6" } else { "ipv4" })
+            }
+            other => other.to_string(),
+        }
+    }
+}
+
+/// The form that leaves the helper: `direct`, `relay:<name>` or `unavailable`.
+impl std::fmt::Display for Route {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Direct { .. } => f.write_str("direct"),
+            Self::Relay(name) => write!(f, "relay:{name}"),
+            Self::Unavailable => f.write_str("unavailable"),
+        }
+    }
+}
+
+/// The route a selected path reports outside the helper (`Route`'s `Display`).
 pub fn public_route(remote: Option<&TransportAddr>) -> String {
-    match remote {
-        Some(TransportAddr::Ip(_)) => "direct".into(),
-        Some(TransportAddr::Relay(relay)) => format!("relay:{}", relay_name(relay)),
-        _ => "unavailable".into(),
+    Route::of(remote).to_string()
+}
+
+/// Which kind of network an address is on.
+pub(crate) fn scope(address: std::net::IpAddr) -> &'static str {
+    use std::net::IpAddr;
+    let address = match address {
+        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(IpAddr::V6(v6), IpAddr::V4),
+        v4 => v4,
+    };
+    match address {
+        IpAddr::V4(v4) if v4.is_loopback() => "loopback",
+        IpAddr::V4(v4) if v4.is_private() => "lan",
+        IpAddr::V4(v4) if v4.is_link_local() => "link",
+        // RFC 6598 shared address space, which carrier-grade NAT uses.
+        IpAddr::V4(v4) if v4.octets()[0] == 100 && (v4.octets()[1] & 0xc0) == 64 => "cgnat",
+        IpAddr::V4(_) => "public",
+        IpAddr::V6(v6) if v6.is_loopback() => "loopback",
+        IpAddr::V6(v6) if v6.is_unique_local() => "lan",
+        IpAddr::V6(v6) if v6.is_unicast_link_local() => "link",
+        IpAddr::V6(_) => "public",
     }
 }
 

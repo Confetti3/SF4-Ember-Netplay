@@ -28,7 +28,8 @@ struct Attributes {
 
 HelperProcess::~HelperProcess() { Stop(0); }
 
-bool HelperProcess::Start(const std::wstring& executable, DWORD gamePid, bool relayOnly) {
+bool HelperProcess::Start(const std::wstring& executable, DWORD gamePid, bool relayOnly,
+    const std::wstring& logDirectory) {
     if (process_ || gamePid == 0 || executable.empty() || executable.find(L'"') != std::wstring::npos) {
         error_ = ERROR_INVALID_PARAMETER; return false;
     }
@@ -76,6 +77,10 @@ bool HelperProcess::Start(const std::wstring& executable, DWORD gamePid, bool re
     PROCESS_INFORMATION child = {};
     std::wstring command = L"\"" + executable + L"\" --pipe \"" + name + L"\"";
     if (relayOnly) command += L" --relay-only";
+    // A quote, or a backslash before the closing quote, would change how the
+    // helper splits its command line; such a folder gets no helper log.
+    if (!logDirectory.empty() && logDirectory.find(L'"') == std::wstring::npos && logDirectory.back() != L'\\')
+        command += L" --log-dir \"" + logDirectory + L"\"";
     std::vector<wchar_t> mutableCommand(command.begin(), command.end());
     mutableCommand.push_back(0);
     if (!CreateProcessW(executable.c_str(), mutableCommand.data(), nullptr, nullptr, TRUE,

@@ -1,5 +1,6 @@
 //! Gameplay links: incoming connections, stream classification, bridges and their end.
 use super::*;
+use crate::helper_log::game_tag as tag;
 
 pub(super) struct GameSlot {
     pub(super) auth: GameAuthorization,
@@ -374,6 +375,23 @@ impl Actor {
                 .as_ref()
                 .map(selected_probe_route)
                 .unwrap_or_else(|| "unavailable".into());
+            let close = slot
+                .route_connection
+                .as_ref()
+                .and_then(Connection::close_reason)
+                .map_or_else(|| "none".into(), |error| error.to_string());
+            crate::helper_log!(
+                "{}: ended failure={failure:?} route={route} close={close}{}",
+                tag(peer, generation),
+                slot.stats.as_ref().map_or_else(String::new, |stats| format!(
+                    " sent={} received={} send_pressure={} local_drops={} rejected={}",
+                    stats.sent_packets.load(Ordering::Relaxed),
+                    stats.received_packets.load(Ordering::Relaxed),
+                    stats.congestion_events.load(Ordering::Relaxed),
+                    stats.local_drops.load(Ordering::Relaxed),
+                    stats.rejected_packets.load(Ordering::Relaxed),
+                ))
+            );
             if let Some(stats) = slot.stats.as_ref() {
                 self.emit(statistics_event(
                     epoch,
