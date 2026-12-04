@@ -59,7 +59,17 @@ registration that fails before it leaves lobbies off. BluMint calls them with
 `Authorization: Bearer <credential the bridge issued>`. Once all three calls
 succeed, the bridge revokes the callback credential any earlier registration
 handed over; a registration that fails partway revokes nothing, and running
-it again finishes the change. There is nothing for
+it again finishes the change.
+
+A platform that runs its own bridge for its matches names the callbacks to
+register there: `ember-bridge blumint-register <bridge.json> <connection>
+close create` on its own bridge, while lookup stays registered by the bridge
+its players link Discord on. Its connection sets `"seating": "by_claim"`, so
+its matches seat the Ember IDs that lookup returned with no link on its own
+bridge; each player's first claim on a match links them there. Registering
+only some callbacks revokes nothing, since BluMint may still call the others
+with an earlier credential: the command prints those credentials' IDs, for
+`ember-bridge revoke` once BluMint calls the others elsewhere. There is nothing for
 BluMint to configure for those callbacks. Reports use BluMint's API key, sent
 as `x-api-key`; it is separate from the callback credential.
 

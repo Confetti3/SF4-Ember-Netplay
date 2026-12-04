@@ -113,9 +113,13 @@ async fn a_registration_that_fails_before_the_create_url_leaves_lobbies_off() {
         .answers
         .extend([(200, None), (404, None)]);
     assert!(
-        ember_bridge::register_blumint(f.bridge.state(), CONNECTION)
-            .await
-            .is_err()
+        ember_bridge::register_blumint(
+            f.bridge.state(),
+            CONNECTION,
+            &ember_bridge::BluMintCallbacks::all()
+        )
+        .await
+        .is_err()
     );
     let paths: Vec<String> = f
         .blumint
