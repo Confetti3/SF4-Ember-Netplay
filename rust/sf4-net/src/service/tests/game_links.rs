@@ -36,6 +36,7 @@ async fn incomplete_game_marker_does_not_block_actor_commands() {
             expires: tokio::time::Instant::now() + Duration::from_secs(60),
             candidate: None,
             diagnostics: GameDiagnostics::default(),
+            path_wait: crate::transport::PathWait::ForDirect,
         },
     );
     actor.probe_peers.insert(remote.id());
@@ -361,6 +362,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -436,6 +438,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -465,6 +468,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -486,6 +490,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -659,6 +664,7 @@ async fn actor_admits_full_sixteen_member_room_and_fifteen_game_links() {
                             local_port: local_ports[index],
                             max_packet: 1024,
                             dial: false,
+                            role: crate::transport::LinkRole::Fighter,
                         },
                     })
                     .await
@@ -695,6 +701,7 @@ async fn actor_admits_full_sixteen_member_room_and_fifteen_game_links() {
                         local_port: local_ports[0],
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await

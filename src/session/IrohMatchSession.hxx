@@ -153,6 +153,7 @@ private:
 	static constexpr ULONGLONG PeerCloseGraceMs = 2000;
 	ULONGLONG fighterClosedAt_ = 0;
 	bool DropSpectatorLink(std::vector<Link>::iterator& link);
+	IrohRoom::GameRole RoleOf(const Link& link) const;
 	// Spectator slots of a started match whose link end the helper has not
 	// taken yet, for this generation only: P1's own drops (EndSpectatorStream)
 	// and the room's game_peer_end share them, so neither fails the room on a

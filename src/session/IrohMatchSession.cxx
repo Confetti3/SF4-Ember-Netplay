@@ -83,7 +83,7 @@ bool IrohMatchSession::StartConnecting() {
     if (phase_ != Phase::Prepared || !ControlReadyForSetup()) return false;
     for (const auto& link : links_) if (link.dial) {
         if (!room_->PrepareGame(link.peer, generation_, link.capability, client_._ggpoPort,
-            GgpoMaximumPacket, true)) return Fail("match_connection_failed");
+            GgpoMaximumPacket, true, RoleOf(link))) return Fail("match_connection_failed");
         mappingsPrepared_ = true;
     }
     phase_ = Phase::Connecting;
@@ -236,7 +236,8 @@ bool IrohMatchSession::AcceptGrant(const json& message) {
 	deadlineRemaining_ = 30000;
 	phase_ = Phase::Preparing; deadline_ = Now() + deadlineRemaining_;
 	for (const auto& link : links_) if (!link.dial) {
-		if (!room_->PrepareGame(link.peer, generation_, link.capability, client_._ggpoPort, GgpoMaximumPacket, false)) return Fail("match_listener_failed");
+		if (!room_->PrepareGame(link.peer, generation_, link.capability, client_._ggpoPort, GgpoMaximumPacket, false,
+			RoleOf(link))) return Fail("match_listener_failed");
 		mappingsPrepared_ = true;
 	}
 	return true;
@@ -544,6 +545,12 @@ bool IrohMatchSession::ReportReady(ULONGLONG now, bool spectatorsReady) {
 	if (!Acknowledge("game_ready", std::move(extra))) return false;
 	readySent_ = true;
 	return true;
+}
+
+// P1 links every other slot and every other slot links only P1, so a link is
+// a spectator's when either of its ends is a spectator slot (2 and up).
+IrohRoom::GameRole IrohMatchSession::RoleOf(const Link& link) const {
+	return link.slot >= 2 || slot_ >= 2 ? IrohRoom::GameRole::Spectator : IrohRoom::GameRole::Fighter;
 }
 
 bool IrohMatchSession::DropSpectatorLink(std::vector<Link>::iterator& link) {

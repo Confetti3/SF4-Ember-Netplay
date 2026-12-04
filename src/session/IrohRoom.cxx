@@ -167,7 +167,7 @@ const IrohRoom::GameSnapshot* IrohRoom::FindGame(const std::string& peer) const 
 
 bool IrohRoom::PrepareGame(const std::string& peer, std::uint64_t generation,
 	const std::array<std::uint8_t, 32>& capability, std::uint16_t localPort,
-	std::size_t maxPacket, bool dial) {
+	std::size_t maxPacket, bool dial, GameRole role) {
 	if (room_.state != State::Ready || !IsEndpointIdentity(peer) || peer == localIdentity_ ||
 		generation <= room_.closedGeneration || generation > static_cast<std::uint64_t>((std::numeric_limits<std::int64_t>::max)()) ||
 		localPort == 0 || maxPacket == 0 || maxPacket > MaximumUdpPayload ||
@@ -185,7 +185,8 @@ bool IrohRoom::PrepareGame(const std::string& peer, std::uint64_t generation,
 	}
 	if (!Command(DumpJson(json{{"type", "prepare_game"}, {"epoch", epoch_}, {"peer", peer}, {"room", room_.id},
 		{"generation", generation}, {"capability", capability}, {"local_port", localPort},
-		{"max_packet", maxPacket}, {"dial", dial}}))) return false;
+		{"max_packet", maxPacket}, {"dial", dial},
+		{"role", role == GameRole::Spectator ? "spectator" : "fighter"}}))) return false;
 	GameSnapshot snapshot; snapshot.state = GameState::Preparing; snapshot.generation = generation; snapshot.maxPacket = maxPacket;
 	room_.games[peer] = snapshot;
 	return true;

@@ -15,6 +15,17 @@ pub(super) struct GameSlot {
     /// counts, and one that arrives after it was retired is ignored.
     pub(super) candidate: Option<usize>,
     pub(super) diagnostics: GameDiagnostics,
+    /// Whether the link, once its handshake ends, holds its game for a
+    /// direct path (`transport::settle`).
+    pub(super) path_wait: transport::PathWait,
+}
+
+/// A finished handshake's game link, settled before it counts.
+async fn settled(
+    handshake: io::Result<GameConnection>,
+    wait: transport::PathWait,
+) -> io::Result<transport::SettledGame> {
+    Ok(transport::settle(handshake?, wait).await)
 }
 
 /// What a gameplay slot saw before it linked. It is reported with the slot's
@@ -286,17 +297,14 @@ impl Actor {
                     slot.candidate = Some(candidate);
                     let auth = slot.auth.clone();
                     let generation = auth.key.generation;
+                    let path_wait = slot.path_wait;
                     slot.task = Some(self.tasks.spawn(async move {
-                        Completion::GameCandidate(
-                            epoch,
-                            peer,
-                            generation,
-                            candidate,
-                            transport::accept_game_stream_with_until(
-                                connection, auth, send, recv, deadline,
-                            )
-                            .await,
+                        let handshake = transport::accept_game_stream_with_until(
+                            connection, auth, send, recv, deadline,
                         )
+                        .await;
+                        let result = settled(handshake, path_wait).await;
+                        Completion::GameCandidate(epoch, peer, generation, candidate, result)
                     }));
                 } else {
                     connection.close(1u32.into(), b"gameplay not authorized");
@@ -316,7 +324,7 @@ impl Actor {
         epoch: u64,
         peer: EndpointId,
         generation: u64,
-        result: io::Result<GameConnection>,
+        result: io::Result<transport::SettledGame>,
     ) -> io::Result<()> {
         let valid = epoch == self.epoch
             && self
@@ -328,20 +336,19 @@ impl Actor {
         } // GameConnection drop closes stale results.
         let local_port = self.games[&peer].local_port;
         let bridge = match result {
-            Ok(game) => {
+            Ok(transport::SettledGame { game, start }) => {
                 let route = selected_probe_route(&game.connection);
-                let path = game.path;
                 let fixed_port =
                     transport::fixed_port::selected_path_uses_fixed_port(&game.connection);
                 let route_connection = game.connection.clone();
                 Bridge::bind(game, SocketAddr::from((Ipv4Addr::LOCALHOST, local_port)))
                     .await
-                    .map(|bridge| (bridge, route, path, fixed_port, route_connection))
+                    .map(|bridge| (bridge, route, start, fixed_port, route_connection))
             }
             Err(error) => Err(error),
         };
         match bridge {
-            Ok((bridge, route, path, fixed_port, route_connection)) => {
+            Ok((bridge, route, start, fixed_port, route_connection)) => {
                 let virtual_port = bridge.local_addr()?.port();
                 // `valid` proved the slot; `&mut self` is held across the bind.
                 let Some(slot) = self.games.get_mut(&peer) else {
@@ -355,15 +362,9 @@ impl Actor {
                     let failure = bridge.run(stop).await.err();
                     Completion::BridgeEnded(epoch, peer, generation, failure)
                 }));
-                // sf4e.log logs game_ready itself; only the wait is the helper's own.
-                if let Some(path) = path {
-                    crate::helper_log!(
-                        "{}: ready after a {} ms wait for a direct path, first path {}",
-                        tag(peer, generation),
-                        path.waited.as_millis(),
-                        path.first.detail()
-                    );
-                }
+                // sf4e.log logs game_ready itself; how its path started is
+                // the helper's own.
+                crate::helper_log!("{}: ready {start}", tag(peer, generation));
                 self.emit(Event::GameReady {
                     epoch,
                     peer,
@@ -465,7 +466,7 @@ impl Actor {
         peer: EndpointId,
         generation: u64,
         candidate: usize,
-        result: io::Result<GameConnection>,
+        result: io::Result<transport::SettledGame>,
     ) -> io::Result<()> {
         let Some(slot) = self.games.get_mut(&peer).filter(|slot| {
             epoch == self.epoch
@@ -506,6 +507,7 @@ impl Actor {
         local_port: u16,
         max_packet: usize,
         dial: bool,
+        role: transport::LinkRole,
     ) -> io::Result<()> {
         if !self.matches(epoch)
             || self.room != Some(room)
@@ -546,6 +548,7 @@ impl Actor {
             expires: tokio::time::Instant::now() + transport::PREPARED_GAME_TIMEOUT,
             candidate: None,
             diagnostics: GameDiagnostics::default(),
+            path_wait: transport::PathWait::for_link(role, &self.endpoint),
         };
         if dial {
             let endpoint = self.endpoint.clone();
@@ -555,8 +558,10 @@ impl Actor {
                 .filter(|a| a.id == peer)
                 .cloned()
                 .unwrap_or_else(|| EndpointAddr::new(peer));
+            let path_wait = slot.path_wait;
             slot.task = Some(self.tasks.spawn(async move {
-                let result = transport::connect_game(&endpoint, address, auth).await;
+                let handshake = transport::connect_game(&endpoint, address, auth).await;
+                let result = settled(handshake, path_wait).await;
                 Completion::Game(epoch, peer, generation, result)
             }));
         }
