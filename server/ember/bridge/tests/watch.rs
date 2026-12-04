@@ -131,6 +131,17 @@ async fn a_watcher_waits_for_the_room_and_for_both_fighters() {
     claim_as(&f, &f.b, &f.id, &endpoint(&f.b), BUILD, true).await;
     let binding = binding_for(&f, &f.id, &f.b).await;
     assert_eq!(watchers(&binding), [player3.id().as_str()]);
+    // The host has not claimed since the binding named the watcher, so its
+    // room would turn the watcher away as not admitted: the watcher waits,
+    // asking again soon, until both fighters hold that binding.
+    let (status, early) = ask(&f, &f.id, &player3).await;
+    assert_eq!(status, StatusCode::OK, "{early}");
+    assert_eq!(
+        (early["state"].as_str(), early["reason"].as_str(), early["retry_after"].as_u64()),
+        (Some("waiting"), Some("not_bound"), Some(2)),
+        "{early}"
+    );
+    claim_as(&f, &f.a, &f.id, &endpoint(&f.a), BUILD, true).await;
     let answer = admitted(&f, &f.id, &player3).await;
     assert_eq!(
         (answer["room_id"].as_str(), answer["invitation"].as_str()),

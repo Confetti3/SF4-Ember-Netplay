@@ -35,7 +35,7 @@ use self::{
 };
 use super::{
     finished, playing, rebind,
-    room::{claims, invitation, room},
+    room::{claims, held_by_both, invitation, room},
     roster_of, with_rules,
 };
 use crate::{
@@ -48,6 +48,9 @@ use crate::{
 
 /// A watcher asks again this often to stay a watcher.
 const RETRY_SECS: u64 = 10;
+/// How soon a watcher named in the binding asks again while the fighters do
+/// not hold that binding yet: each claims every 10 s.
+const BOUND_RETRY_SECS: u64 = 2;
 /// Watch calls one Ember ID may make per window.
 const RATE: Rate = Rate {
     scope: Cow::Borrowed("match-watch"),
@@ -141,7 +144,17 @@ fn watch(
             waiting(WaitReason::Full)
         }
         Named::Set { .. } => {
-            let (room_id, invitation) = invitation(ctx, &room(tx, match_id)?)?;
+            let current = room(tx, match_id)?;
+            // The room admits this watcher once its leader fighter has bound
+            // a binding that names it, which comes with a fighter's claim.
+            // Sent there sooner, it would be turned away as not admitted.
+            if !held_by_both(&claimed, current.binding_revision) {
+                return Ok(WatchAnswer::Waiting {
+                    retry_after: BOUND_RETRY_SECS,
+                    reason: WaitReason::NotBound,
+                });
+            }
+            let (room_id, invitation) = invitation(ctx, &current)?;
             WatchAnswer::Room {
                 room_id,
                 invitation,

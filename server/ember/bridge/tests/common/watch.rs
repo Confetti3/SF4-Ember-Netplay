@@ -152,9 +152,23 @@ pub async fn leave(f: &impl Table, id: &str, who: &Player) -> (StatusCode, Json)
     .await
 }
 
-/// A watcher placed in the room: its ask answers `room`.
+/// Both fighters claim again, so each holds the current binding. A named
+/// watcher is sent to the room only once they do.
+pub async fn fighters_hold(f: &impl Table, id: &str) {
+    for fighter in [f.a(), f.b()] {
+        let (status, answer) = claim_as(f, fighter, id, &endpoint(fighter), BUILD, true).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+    }
+}
+
+/// A watcher placed in the room: its ask answers `room`, once the fighters
+/// hold the binding that names it.
 pub async fn admitted(f: &impl Table, id: &str, who: &Player) -> Json {
-    let (status, answer) = ask(f, id, who).await;
+    let (mut status, mut answer) = ask(f, id, who).await;
+    if answer["state"] == "waiting" && answer["reason"] == "not_bound" {
+        fighters_hold(f, id).await;
+        (status, answer) = ask(f, id, who).await;
+    }
     assert_eq!(
         (status, answer["state"].as_str()),
         (StatusCode::OK, Some("room")),
