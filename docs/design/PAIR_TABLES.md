@@ -4,6 +4,9 @@ SFxT Ember's 2v2: two sides of two players, each player one fighter of their sid
 the game offers and the staging, is SFxT's `docs/design/EMBER_2V2.md` (branch `ember/2v2`); this file is the library's
 part of it: what is generic, what is built, and what SF4 and SFV see (nothing).
 
+Why it is in the library: seats, Ready, match data and the match authority's grant are the library's, and a feature that
+needs a seat per human cannot live in a game's adapter. Every rule is opt-in through the game's catalog.
+
 ## Built
 
 **A match of up to four fighters** (`session/MatchAuthority`, `session/IrohMatchSession`). `MatchAuthority::Begin`
@@ -11,23 +14,49 @@ takes how many of its participants, from the first, play: 2 (every match so far)
 The grant links the fighters each to each, the lower slot waiting for the higher slot's dial (`dial`), with a
 capability per edge as before; spectators stay linked to P1, who owns the spectator stream. With optional spectators
 the start waits for every fighter; a fighter that leaves ends the generation; the count is part of both checkpoints.
-`IrohMatchSession` checks a grant against that shape (a fighter's links: the other fighters, and P1's also the
-spectators; a spectator's: P1) and names the fighter across (`OpponentPeer`: slot ^ 1, so P1 faces P2 and each partner
-the other). The helper (`rust/sf4-net`) needs nothing: a game slot per peer, dialed or waited for, all on the one
-local GGPO port, is what it already does for P1 and its spectators.
+`IrohMatchSession` checks a grant against that shape and names the fighter across (`OpponentPeer`: slot ^ 1).
 
-**What SF4 and SFV see.** A 1v1 grant, its links in the same order with the same random draws, its checkpoints: the
-count is written only when it is not two (`fighters`), so every byte is as before.
-`session_server_transport_barriers_test` `TestFourFighterMesh` pins the mesh, the barrier, the departure and the
-checkpoint.
+**The room model** (`common/RoomRules.hxx`, `session/TableSeats.hxx`, `session/RoomModel*.cxx`).
 
-## Not built yet (the room model, the UI)
+- `Rules::teams`: `Singles` (the default, every table of SF4 and SFV) or `Pairs`, written on the wire only for Pairs.
+  The host sets it in Table options where `PairsOffered`: the game's catalog has `validPair` (null for SF4 and SFV),
+  and the room is a private Classic one (no room host, tournament or cabinets). Back to Singles only with the partner
+  seats empty; to Pairs only with nobody watching. A room's default rules and an Arcade room's rules are singles.
+- `Table::partners` (`PartnerSeats`): seats 2 and 3, each side's partner beside its lead (P1, P2). `TableSeats.hxx`
+  numbers the four (`SeatCount`, `Seat`, `SeatAt`, `SeatOfMember`, `SeatedMembers`, `SeatsFilled`, `AllSeatsReady`,
+  `OthersReady`); seat s plays side s % 2 and is player s of its match (lead 0, lead 1, partner 0, partner 1). Every rule
+  that walks a table's seats reads it, so a singles table runs the code it always ran. A member's `seat` is 0 to 3.
+- Seating fills the seats in order from the queue; a Queue may name seat 2 or 3. Ready for four; the Ready that would
+  field one fighter twice on a side is refused (`PairNotAllowed`, the members' shown picks through `validPair`); a
+  fighter change takes back every other seat's Ready; the Ready timeout runs for the one seat every other waits for.
+- Nobody watches a table of pairs (`Watchable`, `NotWatchable`): GGPO's spectator input record holds two players.
+- A result scores the sides; every member of a side counts the set; a table of pairs does not rotate.
+- A member leaving mid-game ends it for all four with no result; the terminal receipt names the four fighters.
 
-- `room::Rules::teams` (Singles, Pairs), offered only where `GameCatalog::pairs` says the game plays them, in Classic
-  rooms; seats 2 and 3 of a pair table (each side's partner) beside P1 and P2 (each side's lead), through one query
-  layer (`TableSeats`) that every new rule reads; Ready for four; the side's pair rule (`GameCatalog::validPair`);
-  `MatchData::partners` (written only for a pair match); `RejectReason::PairNotAllowed`, `NotWatchable` (appended).
-- `SessionServer` beginning a pair match with `fighters = 4` and the participants in the order lead 0, lead 1, partner
-  0, partner 1.
-- The desync check with three remote fighters: each relayed `battle_hash` keyed by its sender's fighter slot.
-- The table card of a pair table: each side's lineup from its two members' picks (the team seat's two faces).
+**The protocol and the session server.** `MatchData::partners` (each side's partner's pick, payload and delay; key
+written only for a pair match), `Fighters()`, `CharaOf`/`PayloadOf`/`DelayOf` by slot; `FindMatchProblem` judges the
+partners and each side's pair. The server keeps each seat's pick, projects the four fighters in seat order, begins the
+grant with four fighters, holds the load and punch barriers for every fighter, and stamps a fighter's checkpoint hash
+with its slot (`fromSlot`, pair matches only) for the three others; the client keeps each sender's hashes apart
+(`pendingSlotHashes`) and steps the game's verifier over each.
+
+**The runtime and the shell.** The runtime's seat checks read seats 0 to 3 (`SeatTable`, `LocalFightingSeat`); a
+spectator is a slot past the fighters (`IrohMatchSession::LocalSpectating`); a partner's record counts its side's
+result. The shell: Table options' Teams row; Play with P1 / Play with P2 for the partner seats; a side of a table of
+pairs on its card as the team seat's two equal faces (each player's own fighter, the lead outermost) with each player's
+tag and Ready on a line of its own (`DrawPairSide`); every seat of such a table offered on the card's strip; the
+reasons in all fourteen catalogs.
+
+**What SF4 and SFV see.** Nothing: their catalogs have no `validPair`, so no table of theirs is ever one of pairs, no
+new key is written, and their 1v1 grants, checkpoints and projections are byte-identical (`RoomPrivateGolden`).
+
+Tests: `RoomPairTablesTest` (team catalog: offered, seats and Ready, the pair rule, result and sets, the leave, the
+wire, four fighters through the session server, the client's hash buffers), `session_server_transport_barriers_test`
+`TestFourFighterMesh`, and every room and session test unchanged.
+
+## Not built (later)
+
+- Spectators at a table of pairs (a GGPO input record for four), pairs in Arcade and King rooms, public tables of pairs
+  (a room host rebuilt with SFxT's host catalog).
+- The table's seat state as one array of seats (`p1`/`p2` and `PartnerSeats` folded together): the review's
+  recommended end state; today `TableSeats.hxx` is the one reader.
