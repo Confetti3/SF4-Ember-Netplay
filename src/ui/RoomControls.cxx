@@ -169,8 +169,14 @@ std::vector<MenuChoice> SeatChoices(const ShellView& v, const room::Table& t) {
     const auto& s = v.room;
     if (s.tournament.Active() || !room::FindMember(s, s.localMember) || room::PlaceOf(s, s.localMember).kind != room::Place::Kind::None) return {};
     static const char* const seatIds[] = {"sit-p1", "sit-p2", "sit-p3", "sit-p4"};
+    // The order the pad and the keys walk them: P1, P2; at a table of pairs each side's lead then its partner, the left
+    // side first (seats 0, 2, 1, 3).
+    static const int pairOrder[] = {0, 2, 1, 3};
     std::vector<const char*> ids;
-    for (int seat = 0; seat < room::SeatCount(t); ++seat) if (room::SeatOpenNow(t, seat)) ids.push_back(seatIds[seat]);
+    for (int k = 0; k < room::SeatCount(t); ++k) {
+        const int seat = room::SeatCount(t) == 4 ? pairOrder[k] : k;
+        if (room::SeatOpenNow(t, seat)) ids.push_back(seatIds[seat]);
+    }
     if (ids.empty()) ids.push_back("queue");
     // Anyone at the table is someone to watch, where anyone may watch.
     if ((t.p1 || t.p2) && room::Watchable(t)) ids.push_back(room::WatchesByChoice(t, s.localMember) ? "unwatch" : "watch");
