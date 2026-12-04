@@ -125,20 +125,44 @@ pub fn relay_for_region(code: &str) -> Option<RelayUrl> {
 /// export built from it can carry one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Route {
-    /// An IP path: its family and which kind of network it is on (`scope`).
-    Direct { ipv6: bool, scope: &'static str },
+    /// An IP path, by its family and the kind of network it is on.
+    Direct {
+        family: IpFamily,
+        scope: NetworkScope,
+    },
     /// A relay path, by `relay_name`.
     Relay(&'static str),
     /// No path selected.
     Unavailable,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum IpFamily {
+    V4,
+    V6,
+}
+
+/// Which kind of network an address is on.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NetworkScope {
+    Loopback,
+    Lan,
+    Link,
+    /// RFC 6598 shared address space, which carrier-grade NAT uses.
+    Cgnat,
+    Public,
+}
+
 impl Route {
     pub fn of(remote: Option<&TransportAddr>) -> Self {
         match remote {
             Some(TransportAddr::Ip(address)) => Self::Direct {
-                ipv6: address.is_ipv6(),
-                scope: scope(address.ip()),
+                family: if address.is_ipv6() {
+                    IpFamily::V6
+                } else {
+                    IpFamily::V4
+                },
+                scope: NetworkScope::of(address.ip()),
             },
             Some(TransportAddr::Relay(relay)) => Self::Relay(relay_name(relay)),
             _ => Self::Unavailable,
@@ -156,17 +180,15 @@ impl Route {
     /// "direct ipv4 lan", "relay:eu".
     pub fn detail(&self) -> String {
         match self {
-            Self::Direct { ipv6, scope } => {
-                format!("direct {} {scope}", if *ipv6 { "ipv6" } else { "ipv4" })
-            }
+            Self::Direct { family, scope } => format!("direct {family} {scope}"),
             other => other.to_string(),
         }
     }
 }
 
 /// The form that leaves the helper: `direct`, `relay:<name>` or `unavailable`.
-impl std::fmt::Display for Route {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Display for Route {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Direct { .. } => f.write_str("direct"),
             Self::Relay(name) => write!(f, "relay:{name}"),
@@ -175,30 +197,52 @@ impl std::fmt::Display for Route {
     }
 }
 
+impl fmt::Display for IpFamily {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::V4 => "ipv4",
+            Self::V6 => "ipv6",
+        })
+    }
+}
+
+impl NetworkScope {
+    /// An IPv4-mapped IPv6 address is on its IPv4 address's network.
+    pub fn of(address: std::net::IpAddr) -> Self {
+        use std::net::IpAddr;
+        let address = match address {
+            IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(IpAddr::V6(v6), IpAddr::V4),
+            v4 => v4,
+        };
+        match address {
+            IpAddr::V4(v4) if v4.is_loopback() => Self::Loopback,
+            IpAddr::V4(v4) if v4.is_private() => Self::Lan,
+            IpAddr::V4(v4) if v4.is_link_local() => Self::Link,
+            IpAddr::V4(v4) if v4.octets()[0] == 100 && (v4.octets()[1] & 0xc0) == 64 => Self::Cgnat,
+            IpAddr::V4(_) => Self::Public,
+            IpAddr::V6(v6) if v6.is_loopback() => Self::Loopback,
+            IpAddr::V6(v6) if v6.is_unique_local() => Self::Lan,
+            IpAddr::V6(v6) if v6.is_unicast_link_local() => Self::Link,
+            IpAddr::V6(_) => Self::Public,
+        }
+    }
+}
+
+impl fmt::Display for NetworkScope {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Loopback => "loopback",
+            Self::Lan => "lan",
+            Self::Link => "link",
+            Self::Cgnat => "cgnat",
+            Self::Public => "public",
+        })
+    }
+}
+
 /// The route a selected path reports outside the helper (`Route`'s `Display`).
 pub fn public_route(remote: Option<&TransportAddr>) -> String {
     Route::of(remote).to_string()
-}
-
-/// Which kind of network an address is on.
-pub(crate) fn scope(address: std::net::IpAddr) -> &'static str {
-    use std::net::IpAddr;
-    let address = match address {
-        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(IpAddr::V6(v6), IpAddr::V4),
-        v4 => v4,
-    };
-    match address {
-        IpAddr::V4(v4) if v4.is_loopback() => "loopback",
-        IpAddr::V4(v4) if v4.is_private() => "lan",
-        IpAddr::V4(v4) if v4.is_link_local() => "link",
-        // RFC 6598 shared address space, which carrier-grade NAT uses.
-        IpAddr::V4(v4) if v4.octets()[0] == 100 && (v4.octets()[1] & 0xc0) == 64 => "cgnat",
-        IpAddr::V4(_) => "public",
-        IpAddr::V6(v6) if v6.is_loopback() => "loopback",
-        IpAddr::V6(v6) if v6.is_unique_local() => "lan",
-        IpAddr::V6(v6) if v6.is_unicast_link_local() => "link",
-        IpAddr::V6(_) => "public",
-    }
 }
 
 #[derive(Clone, Serialize, Deserialize)]

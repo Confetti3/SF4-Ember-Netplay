@@ -194,13 +194,14 @@ fn the_log_names_a_direct_path_by_family_and_network() {
         Route::of(Some(&relay)).detail(),
         format!("relay:{}", RELAYS[0].name)
     );
-    let scope_of = |addr: &str| scope(addr.parse().unwrap());
-    assert_eq!(scope_of("100.72.1.1"), "cgnat");
-    assert_eq!(scope_of("100.128.1.1"), "public");
-    assert_eq!(scope_of("169.254.1.1"), "link");
-    assert_eq!(scope_of("fd00::1"), "lan");
-    assert_eq!(scope_of("fe80::1"), "link");
-    assert_eq!(scope_of("::ffff:10.0.0.1"), "lan");
+    let scope_of = |addr: &str| NetworkScope::of(addr.parse().unwrap());
+    assert_eq!(scope_of("100.72.1.1"), NetworkScope::Cgnat);
+    assert_eq!(scope_of("100.128.1.1"), NetworkScope::Public);
+    assert_eq!(scope_of("169.254.1.1"), NetworkScope::Link);
+    assert_eq!(scope_of("fd00::1"), NetworkScope::Lan);
+    assert_eq!(scope_of("fe80::1"), NetworkScope::Link);
+    assert_eq!(scope_of("::ffff:10.0.0.1"), NetworkScope::Lan);
+    assert_eq!(detail("127.0.0.1:1"), "direct ipv4 loopback");
 }
 
 #[test]
