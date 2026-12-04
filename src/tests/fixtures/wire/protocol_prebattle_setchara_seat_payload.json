@@ -1,0 +1,15 @@
+{
+  "chara": {
+    "_unused": 0,
+    "charaID": 12,
+    "color": 7,
+    "costume": 2,
+    "handicap": 0,
+    "personalAction": 3,
+    "ultraCombo": 1,
+    "unc_edition": 14,
+    "winQuote": 4
+  },
+  "seatPayload": "00010203040506070809363738393a3b3c3d3e3f",
+  "type": "prebattle_setchara"
+}
