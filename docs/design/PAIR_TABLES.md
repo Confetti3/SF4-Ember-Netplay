@@ -18,10 +18,13 @@ the start waits for every fighter; a fighter that leaves ends the generation; th
 
 **The room model** (`common/RoomRules.hxx`, `session/TableSeats.hxx`, `session/RoomModel*.cxx`).
 
-- `Rules::teams`: `Singles` (the default, every table of SF4 and SFV) or `Pairs`, written on the wire only for Pairs.
-  The host sets it in Table options where `PairsOffered`: the game's catalog has `validPair` (null for SF4 and SFV),
-  and the room is a private Classic one (no room host, tournament or cabinets). Back to Singles only with the partner
-  seats empty; to Pairs only with nobody watching. A room's default rules and an Arcade room's rules are singles.
+- `Snapshot::teams`: `Singles` (the default, every room of SF4 and SFV) or `Pairs`, the room's rule, written on the wire
+  only for Pairs; every table plays it (`Table::teams`). The host sets it in Room settings (`SetTeams`) where
+  `PairsOffered`: the game's catalog has `validPair` (null for SF4 and SFV), and the room is a private Classic one.
+  Kate (12-04): a table of four takes two tables' room, so a room of pairs has half the table limit (`TableLimit`, the
+  one rule `SetTableCount` and `SetTeams` read: 4 where singles allows 8) and the switch halves the room's tables (4
+  become 2; back to singles doubles them). To pairs only with no game under way, nobody watching and the tables it
+  gives up empty; back to singles only with every partner seat empty.
 - `Table::partners` (`PartnerSeats`): seats 2 and 3, each side's partner beside its lead (P1, P2). `TableSeats.hxx`
   numbers the four (`SeatCount`, `Seat`, `SeatAt`, `SeatOfMember`, `SeatedMembers`, `SeatsFilled`, `AllSeatsReady`,
   `OthersReady`); seat s plays side s % 2 and is player s of its match (lead 0, lead 1, partner 0, partner 1). Every rule
@@ -42,10 +45,10 @@ with its slot (`fromSlot`, pair matches only) for the three others; the client k
 
 **The runtime and the shell.** The runtime's seat checks read seats 0 to 3 (`SeatTable`, `LocalFightingSeat`); a
 spectator is a slot past the fighters (`IrohMatchSession::LocalSpectating`); a partner's record counts its side's
-result. The shell: Table options' Teams row; Play with P1 / Play with P2 for the partner seats; a side of a table of
-pairs on its card as the team seat's two equal faces (each player's own fighter, the lead outermost) with each player's
-tag and Ready on a line of its own (`DrawPairSide`); every seat of such a table offered on the card's strip; the
-reasons in all fourteen catalogs.
+result. The shell: Room settings' Teams row; a table of pairs two tables tall (`TableCardShape::seatRows`,
+`TableCardLayout::players`), each player a row with their own face and lines (the singles seat's `DrawSeat`), the sides
+facing across the score, an open place one Sit here (walked lead then partner, left side first); every member of a room
+of pairs shows their one fighter (`FaceOf`); the reasons and words in all fourteen catalogs.
 
 **What SF4 and SFV see.** Nothing: their catalogs have no `validPair`, so no table of theirs is ever one of pairs, no
 new key is written, and their 1v1 grants, checkpoints and projections are byte-identical (`RoomPrivateGolden`).
