@@ -1,6 +1,7 @@
 // What the room board's rows and shortcuts do when chosen: the board draws
 // them (RoomPanel.cxx), this sends them on.
 #include "ApplicationShell.hxx"
+#include "ArcadeFloor.hxx"
 #include "MenuRows.hxx"
 #include "PlayerOpening.hxx"
 #include "RoomControls.hxx"
@@ -22,8 +23,8 @@ constexpr double SamePressSeconds=.5,OfferResendSeconds=2;
 bool Has(const std::vector<MenuEntry>& rows,const std::string& id){
  return !id.empty()&&std::any_of(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});
 }
-// Where a step to `area` lands when it remembers nothing there: your own table
-// card or cabinet on the floor, Ready on the bar, the first member, the message
+// Where a step to `area` lands when it remembers nothing there: your own place
+// on the floor (a table card, a cabinet, a unit), Ready on the bar, the first member, the message
 // box; else the area's first row. Empty for an area with no rows.
 std::string AreaStart(const ShellView& v,const std::vector<MenuEntry>& rows,BoardArea area){
  const auto& s=v.room;
@@ -32,8 +33,8 @@ std::string AreaStart(const ShellView& v,const std::vector<MenuEntry>& rows,Boar
  // A panel's Hide is a corner button, not where its area starts.
  for(const auto& e:rows)if(BoardAreaOf(e.id)==area&&!HasPrefix(e.id,"room-hide-")){first=e.id;break;}
  if(area==BoardArea::Floor&&mine.kind!=room::Place::Kind::None){
-  const int cabinet=room::RulesOf(s).cabinets?room::CabinetOf(s,s.localMember):-1;
-  const std::string own=cabinet>=0?"cabinet-"+std::to_string(cabinet):"table-"+std::to_string(mine.table);
+  const auto* floor=ArcadeFloorOf(s);
+  const std::string own=floor?floor->OwnRow(s):"table-"+std::to_string(mine.table);
   if(Has(rows,own))return own;
  }
  if(area==BoardArea::Bar&&Has(rows,"ready"))return "ready";
@@ -81,7 +82,7 @@ void ApplicationShell::SettleRoomBoard(const ShellView& v,std::vector<MenuEntry>
  NoteRoomArea(nav.Focus());
  // A room joined opens its board on what the player most likely does next:
  // Ready (Rematch after a set) in a seat, the table they queue at, the bar
- // while watching, else the first table or cabinet with a free seat. Not the last room's row, and not
+ // while watching, else where the member would sit on the floor. Not the last room's row, and not
  // over End practice or Stop watching, which the board opened on over a fight.
  const auto& s=v.room;
  if(!s.roomEpoch||rows.empty()||(roomFocusGeneration_==v.session.generation.room&&roomFocusEpoch_==s.roomEpoch))return;
@@ -93,10 +94,8 @@ void ApplicationShell::SettleRoomBoard(const ShellView& v,std::vector<MenuEntry>
  // Watching, the bar: Stop watching while the game shows, else Table options
  // (a Big picture covers the table cards).
  if(to.empty()&&room::WatchedTable(s,s.localMember)>=0)to=Has(rows,"stop-watching")?"stop-watching":"options";
- if(to.empty()&&room::RulesOf(s).cabinets){
-  for(std::size_t c=0;c<room::CabinetCount&&to.empty();++c)
-   if(!s.cabinets[c]){const auto id="cabinet-"+std::to_string(c);const auto row=std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});if(row!=rows.end()&&row->enabled)to=id;}
- }else if(to.empty()){
+ if(const auto* floor=ArcadeFloorOf(s);to.empty()&&floor)to=floor->OpeningRow(s,rows);
+ else if(to.empty()){
   for(std::size_t t=0;t<room::TablesInPlay(s)&&to.empty();++t)
    if((!s.tables[t].p1||!s.tables[t].p2)&&Has(rows,"table-"+std::to_string(s.tables[t].id)))to="table-"+std::to_string(s.tables[t].id);
  }
@@ -125,7 +124,7 @@ void ApplicationShell::RoomShortcut(const MenuAction& a,const ShellView& v) {
   }
  }else if(a.delta==MenuInput::Options){
   // The focused table on the board, otherwise the member's own.
-  const bool onTable=nav.Screen()=="room"&&(nav.Focus().compare(0,6,"table-")==0||nav.Focus().compare(0,8,"cabinet-")==0);
+  const bool onTable=nav.Screen()=="room"&&(HasPrefix(nav.Focus(),"table-")||HasPrefix(nav.Focus(),"cabinet-"));
   OpenTableOptions(v,onTable?selectedTable_:OptionsTable(v,selectedTable_));
   return;
  }
@@ -199,9 +198,18 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
   if(!SendRoom(std::move(request),v,submit)&&error_.empty())error_=loc::T("room.action_rejected");
   return;
  }
- // A cabinet's choice is the row it stands for; Leave seat answers its question.
- if(a.kind==MenuAction::Chosen&&RowKey(a.id,"cabinet-")){
-  if(a.text==TableAsk::LeaveSeat)LeavePlace(v,submit);else if(a.text!="stay")RoomAction({MenuAction::Activate,a.text},v,submit);
+ // A press on an Arcade or King of the hill room's floor, as its layout reads it.
+ if(const auto* floor=ArcadeFloorOf(v.room))if(const auto press=floor->Pressed(v,a)){
+  using Kind=FloorPress::Kind;
+  switch(press->kind){
+  case Kind::Nothing:break;
+  case Kind::Sit:if(!SendRoom(room::CabinetQueueAction(press->cabinet),v,submit)&&error_.empty())error_=loc::T("room.action_rejected");break;
+  case Kind::Ready:selectedTable_=press->table;ToggleReady(v,submit);break;
+  case Kind::Options:selectedTable_=press->table;OpenTableOptions(v,press->table);break;
+  case Kind::Answer:RoomAction({MenuAction::Activate,press->answer},v,submit);break;
+  case Kind::LeaveSeat:LeavePlace(v,submit);break;
+  case Kind::Leave:RoomAction({MenuAction::Activate,OwnPlace::Leave},v,submit);break;
+  }
   return;
  }
  // A table card's offer, exactly as the player saw it lit, or the answer to
@@ -245,21 +253,6 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
   else if(error_.empty())error_=loc::T("room.action_rejected");
   return;
  }
- if(const auto index=RowKey<std::size_t>(a.id,"cabinet-");index&&*index<room::CabinetCount){
-  // A free cabinet: the Queue that names it.
-  const auto cabinet=*index;
-  const auto* m=room::FindMember(v.room,v.room.cabinets[cabinet]);
-  if(!m){
-   if(!SendRoom(room::CabinetQueueAction(cabinet),v,submit)&&error_.empty())error_=loc::T("room.action_rejected");
-   return;
-  }
-  if(m->table<0)return;
-  selectedTable_=m->table;
-  if(m->id==v.room.localMember)ToggleReady(v,submit);else OpenTableOptions(v,selectedTable_);
-  return;
- }
- // A matchup under the cabinets opens its pair's table options.
- if(const auto table=RowKey<int>(a.id,"matchup-");table&&*table<static_cast<int>(v.room.tables.size())){OpenTableOptions(v,*table);return;}
  if(const auto table=RowKey<int>(a.id,"table-");table&&*table<static_cast<int>(v.room.tables.size())){
   selectedTable_=*table;
   // An A that follows an offer just sent here is that press again: the seat it

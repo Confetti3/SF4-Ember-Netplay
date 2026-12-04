@@ -2,8 +2,8 @@
 // The room board's parts (Room.dc.html), drawn by ApplicationShell::DrawRoomBoard
 // in RoomPanelTables.cxx: the tables' heading, the room's action bar and the
 // focused row's line (RoomPanelTables.cxx), a Classic room's table cards
-// (RoomTableCards.cxx), an Arcade room's cabinets in their place
-// (RoomPanelArcade.cxx), and the Members over Chat column with the layout
+// (RoomTableCards.cxx), an Arcade room's floor in their place
+// (ArcadeFloor.hxx), and the Members over Chat column with the layout
 // that sizes it (RoomPanelColumn.cxx: ApplicationShell::DrawRoomMembersPanel,
 // DrawRoomChatPanel). The rows are built in RoomPanel.cxx.
 // Every box that is a row goes through RoomBoardFrame::Press, so the pad
@@ -35,7 +35,13 @@ FighterArt RoomFighterArt(const netplay::PlayerPreferences& preferences);
 // first, with the lead's costume and no Ultra: "Ryu & Ken · Costume 1",
 // `brief` the names alone.
 std::string SeatCaption(const SeatLook& look,bool brief=false);
-// A cabinet's screen with no cabinet round it (RoomPanelArcade.cxx), for a
+// The name a seat shows for `id`: the member's, or that they left, or an open seat (0).
+const char* SeatName(const room::Snapshot& s, room::MemberId id);
+// Your own seat's row on the board, a table card, a cabinet or a unit: A readies or unreadies (when neither can be
+// sent the row still names the state, but has no action to offer), and a leave that gives something up asks first,
+// on this row (`asked`: Leave seat asked it here).
+room_controls::ReadyControl OwnSeatRow(MenuEntry& row, const ShellView& v, const room::Table& table, int seat, bool asked);
+// A cabinet's screen with no cabinet round it (ArcadeParts.cxx), for a
 // table card's seat: the bezel filling `b`, and on its glass the fighter in
 // `art` standing on its foot in front of the screen's `tone`, facing `facing`,
 // the player's Ultra (`ultra`, 0 to 2, else none) in its corner and the

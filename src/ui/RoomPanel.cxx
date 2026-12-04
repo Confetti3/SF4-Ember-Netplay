@@ -1,9 +1,11 @@
 // The room's rows, one builder per room screen (RoomEntries): the board's,
-// in the order the board draws them, the table's options, the members, one
-// member, the chat and the room's settings; and what sends their presses to
-// the room (SendRoom). The board is drawn from these rows in
-// RoomPanelTables.cxx, RoomPanelColumn.cxx and RoomPanelArcade.cxx.
+// in the order the board draws them (an Arcade room's floor builds its own,
+// ArcadeFloor.hxx), the table's options, the members, one member, the chat
+// and the room's settings; and what sends their presses to the room
+// (SendRoom). The board is drawn from these rows in RoomPanelTables.cxx,
+// RoomPanelColumn.cxx and the floor's.
 #include "ApplicationShell.hxx"
+#include "ArcadeFloor.hxx"
 #include "Theme.hxx"
 #include "MenuRows.hxx"
 #include "RoomFeedback.hxx"
@@ -23,13 +25,21 @@
 
 namespace sf4e { namespace ui {
 using namespace room_controls;
+const char* SeatName(const room::Snapshot& snapshot, room::MemberId id) {
+    const auto* member = room::FindMember(snapshot, id);
+    return member ? member->name.c_str() : loc::T(id ? "room.member_left" : "room.open_seat");
+}
+ReadyControl OwnSeatRow(MenuEntry& row,const ShellView& v,const room::Table& table,int seat,bool asked){
+ const auto control=DescribeReady(v,table,seat);
+ row.hint=control.label;row.info=control.kind==ReadyControl::None;
+ if(const auto cost=room::CostOfLeavingSeat(table);asked&&cost)row.choices={
+  {"stay",loc::T("common.cancel"),loc::T("room.leave_seat.keep")},
+  {TableAsk::LeaveSeat,loc::T("room.leave_seat"),LeavingCostText(cost,table)}};
+ return control;
+}
 namespace {
 const room::Member* Member(const room::Snapshot& snapshot, room::MemberId id) {
     return room::FindMember(snapshot, id);
-}
-const char* Name(const room::Snapshot& snapshot, room::MemberId id) {
-    const auto* member = Member(snapshot, id);
-    return member ? member->name.c_str() : loc::T(id ? "room.member_left" : "room.open_seat");
 }
 // A member's relation as the popout's choice and the page's row show it: Add friend or Accept request to act on,
 // the other states only to say (PROFILE.md, "In a public room").
@@ -74,7 +84,8 @@ std::string MemberStatusText(const room::Snapshot& s, const room::Member& m, boo
     if (room::IsWatcher(s, m.id)) return loc::Tf(muted ? "room.member_status_muted" : "room.member_status", WatcherTag(s, m));
     const bool host = m.id == room::ActingHost(s);
     if (board) {
-        const int cabinet = room::RulesOf(s).cabinets ? room::CabinetOf(s, m.id) : -1;
+        const auto* floor = ArcadeFloorOf(s);
+        const int cabinet = floor ? floor->NumberedCabinet(s, m.id) : -1;
         const char* key = cabinet >= 0 ? (host ? "room.board_status_host_cabinet" : "room.board_status_cabinet") :
             m.table >= 0 ? (host ? "room.board_status_host_slot" : "room.board_status_slot") : (host ? "room.board_status_host" : "room.board_status");
         return loc::Tf(key, StatusName(m.status), cabinet >= 0 ? cabinet + 1 : m.table + 1) + (m.spectatorLocked ? loc::T("room.suffix_locked_in") : "");
@@ -113,63 +124,6 @@ MenuEntry UltraRow(const ShellView& v){
  return Row("room-ultra",v.ultraName.empty()?loc::T("selection.ultra_combo"):UltraLabel(v.selectedPick.ultra),
   canChange?v.ultraName+"\n"+loc::T(v.ultraSteps?"room.ultra.detail":"room.ultra.single"):SelectionBlocker(v),canChange&&v.ultraSteps);
 }
-// Your own seat's row on the board, a cabinet or a table card: A readies or
-// unreadies (when neither can be sent the row still names the state, but has
-// no action to offer), and a leave that gives something up asks first, on
-// this row (`asked`: Leave seat asked it here).
-ReadyControl OwnSeatRow(MenuEntry& row,const ShellView& v,const room::Table& table,int seat,bool asked){
- const auto control=DescribeReady(v,table,seat);
- row.hint=control.label;row.info=control.kind==ReadyControl::None;
- if(const auto cost=room::CostOfLeavingSeat(table);asked&&cost)row.choices={
-  {"stay",loc::T("common.cancel"),loc::T("room.leave_seat.keep")},
-  {TableAsk::LeaveSeat,loc::T("room.leave_seat"),LeavingCostText(cost,table)}};
- return control;
-}
-// An Arcade room's floor: its sixteen cabinets. Select on a free one sits
-// there (or moves there between games), on your own it readies, or after a
-// set asks Rematch or New opponent; on anyone else's it opens their table.
-// Under the cabinets, who plays whom: a row per pair, its two cabinets and
-// its score. A opens that pair's table options, to look or to watch.
-void CabinetRows(std::vector<MenuEntry>& rows,const ShellView& v,bool mutableRoom,int leaveAsk){
- using room::Place;
- const auto& s=v.room;
- const auto mine=room::PlaceOf(s,s.localMember);
- const int ownCabinet=room::CabinetOf(s,s.localMember);
- for(std::size_t c=0;c<room::CabinetCount;++c){
-  const auto* m=Member(s,s.cabinets[c]);
-  rows.push_back(Row("cabinet-"+std::to_string(c),loc::Tf("room.cabinet_row",c+1,m?m->name:std::string(loc::T("room.cabinet_open"))),
-   m?CabinetState(s,c):loc::T(ownCabinet>=0?"room.arcade_move_detail":"room.arcade_sit_detail")));
-  auto& row=rows.back();row.detailText=DetailText::Name;
-  if(!m){
-   const bool between=ownCabinet>=0?mine.table<0||!room::GameUnderWay(s.tables[mine.table]):mine.kind==Place::Kind::None;
-   row.hint=loc::T("room.arcade_sit");row.enabled=between&&mutableRoom;
-   if(auto fence=SeatFence(v,room::ActionKind::Queue,c%room::TableCount);!fence.empty()){row.enabled=false;row.detail=std::move(fence);}
-   continue;
-  }
-  // What a table card's banner says about this seat leads, as on the cabinet's screen.
-  if(m->table>=0)if(const auto banner=DescribeTableBanner(v,s.tables[m->table]);!banner.text.empty()&&(banner.seat<0||banner.seat==m->seat))
-   row.detail=banner.text+"\n"+row.detail;
-  if(static_cast<int>(c)!=ownCabinet||mine.kind!=Place::Kind::Seat)continue;
-  const auto& table=s.tables[mine.table];
-  if(table.deciding){
-   // The pair's two answers, as the bar and the post-match prompt offer them.
-   const auto answer=DescribeArcadeChoice(v,static_cast<std::size_t>(mine.table),mine.seat);
-   row.choices={{"rematch",loc::T("room.rematch"),answer.rematchDetail},
-    {"new-opponent",loc::T("room.new_opponent"),answer.newOpponentDetail}};
-   row.choices[0].enabled=answer.rematchOpen;
-   row.choices[1].enabled=answer.newOpponentOpen;
-   continue;
-  }
-  OwnSeatRow(row,v,table,mine.seat,leaveAsk==mine.table);
- }
- for(std::size_t i=0;i<s.tables.size();++i){
-  const auto& table=s.tables[i];
-  if(!table.p1||!table.p2)continue;
-  rows.push_back(Row("matchup-"+std::to_string(i),loc::Tf("room.matchup",Name(s,table.p1),Name(s,table.p2)),
-   loc::Tf("room.matchup_detail",room::CabinetOf(s,table.p1)+1,room::CabinetOf(s,table.p2)+1)));
-  rows.back().value=SetScoreText(table.score);rows.back().hint=loc::T("room.table_options");rows.back().userText=true;
- }
-}
 // A card's places, which the navigation lights in turn: speech says the lit
 // one as the row's value, and the hint bar names what A does: `idle` while
 // none is lit, the lit one's label, nothing while the room refuses it.
@@ -199,7 +153,7 @@ void TableCardRows(std::vector<MenuEntry>& rows,const ShellView& v,const MenuNav
  for(std::size_t i=0;i<room::TablesInPlay(s);++i){
   const auto& table=s.tables[i];
   const auto occupied=(table.p1?1:0)+(table.p2?1:0);
-  std::string detail=loc::Tf("room.table_detail",Name(s,table.p1),Name(s,table.p2),PhaseName(table),
+  std::string detail=loc::Tf("room.table_detail",SeatName(s,table.p1),SeatName(s,table.p2),PhaseName(table),
    table.queue.size(),table.spectators.size()+table.watchingNext.size(),local?StatusName(local->status):loc::T("room.connecting"))+"\n"+RoomRulesText(v,table);
   rows.push_back(Row("table-"+std::to_string(table.id),loc::Tf("room.table_occupancy",table.id+1,occupied),detail));
   auto& row=rows.back();row.detailText=DetailText::Name;row.key=table.id;
@@ -433,7 +387,7 @@ void ApplicationShell::RoomBoardRows(std::vector<MenuEntry>& rows,const RoomScre
  // The board's rows in the order it draws them: the floor, the Members
  // panel, the Chat panel, the picture's Hide, then the action bar (Room.dc.html).
  if(s.roomEpoch){
-  if(room::RulesOf(s).cabinets)CabinetRows(rows,v,c.mutableRoom,tableAsk_.Leaving());else TableCardRows(rows,v,nav,tableAsk_);
+  if(const auto* floor=ArcadeFloorOf(s))floor->Rows(rows,v,c.mutableRoom,tableAsk_.Leaving());else TableCardRows(rows,v,nav,tableAsk_);
   MembersPanelRows(rows,s,preferences_.roomShowMembers,v.CanEditRoomSettings());
   ChatPanelRows(rows,transcript_.Unread(muted_),preferences_.roomShowChat,v.CanEditRoomSettings());
  }else rows.push_back(Row("room-status",loc::T("room.connection_status"),loc::T(v.session.room==netplay::RoomState::Opening?"room.opening":"room.waiting_state"),false));
@@ -445,8 +399,8 @@ void ApplicationShell::RoomBoardRows(std::vector<MenuEntry>& rows,const RoomScre
   const auto ready=ReadyButtonOf(DescribeReady(v,s.tables[c.place.table],c.place.seat));
   rows.push_back(Row("ready",ready.label,ready.detail,ready.enabled));
   // An Arcade pair deciding after a set: Ready is its Rematch, and New
-  // opponent stands beside it, the cabinet's two choices (CabinetRows) on the
-  // bar, so neither needs the player to find their own cabinet.
+  // opponent stands beside it, the two choices of its own place on the floor on the
+  // bar, so neither needs the player to find their own cabinet or unit.
   if(s.tables[c.place.table].deciding){
    const auto answer=DescribeArcadeChoice(v,static_cast<std::size_t>(c.place.table),c.place.seat);
    rows.push_back(Row("new-opponent",loc::T("room.new_opponent"),answer.newOpponentDetail,answer.newOpponentOpen));
@@ -541,7 +495,8 @@ void ApplicationShell::RoomBoardRows(std::vector<MenuEntry>& rows,const RoomScre
  // an Arcade player leaves; answered, cancelled, or no longer offered by the
  // row (the watched game ended), it is dropped.
  if(s.roomEpoch&&tableAsk_.table>=0){
-  const auto asked=tableAsk_.Leaving()>=0&&room::RulesOf(s).cabinets?"cabinet-"+std::to_string(room::CabinetOf(s,s.localMember)):"table-"+std::to_string(tableAsk_.table);
+  const auto* floor=ArcadeFloorOf(s);
+  const auto asked=tableAsk_.Leaving()>=0&&floor?floor->OwnRow(s):"table-"+std::to_string(tableAsk_.table);
   if(!tableAsk_.asked){if(nav.Ask(asked,rows))tableAsk_.asked=true;else tableAsk_={};}
   else if(!nav.Choosing())tableAsk_={};
  }
