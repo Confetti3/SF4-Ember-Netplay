@@ -473,7 +473,8 @@ void RoomAuthority::RemoveFromTable(MemberId member, bool preserveSpectator) {
 		bool changed = false;
 		bool queueChanged = false;
 		bool spectatorsChanged = false;
-		if (const int seat = SeatOfMember(table, member); seat >= 0) {
+		const int seat = SeatOfMember(table, member);
+		if (seat >= 0) {
 			const SeatRef left = SeatAt(table, seat);
 			left.member = 0; left.ready = false; changed = true;
 		}

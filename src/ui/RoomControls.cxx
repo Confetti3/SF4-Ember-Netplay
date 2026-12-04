@@ -271,10 +271,10 @@ ReadyControl DescribeReady(const ShellView& v, const room::Table& t, int seat) {
     using room::TablePhase;
     ReadyControl control;
     // A Ready the runtime still holds is taken back the same way.
-    if (seat >= 0 && seat < 2 && (room::ReadyCancellable(t, seat) || v.readyPress == netplay::ReadyPress::Held)) {
+    if (seat >= 0 && seat < room::SeatCount(t) && (room::ReadyCancellable(t, seat) || v.readyPress == netplay::ReadyPress::Held)) {
         control.label = loc::T("room.unready");
         control.detail = t.spectatorHold ? HoldText(v, t) + " " + loc::T("room.hold.cancel_detail") :
-            std::string(loc::T(t.ready[seat] ? "room.ready.cancel_detail" : "room.ready.locking"));
+            std::string(loc::T(room::Seat(t, seat).ready ? "room.ready.cancel_detail" : "room.ready.locking"));
         if (RoomActionsAvailable(v)) control.kind = ReadyControl::Unready;
         else control.refusal = RoomWaitReason(v);
         return control;
@@ -368,20 +368,20 @@ std::string HoldStatus(const ShellView& v, const room::Table& t) {
 }
 ReadyDeadline DescribeReadyDeadline(const ShellView& v, const room::Table& t) {
     ReadyDeadline deadline;
-    if (v.room.closed || !t.p1 || !t.p2 || (t.phase != room::TablePhase::Idle && t.phase != room::TablePhase::Waiting)) return deadline;
+    if (v.room.closed || !room::SeatsFilled(t) || (t.phase != room::TablePhase::Idle && t.phase != room::TablePhase::Waiting)) return deadline;
     const auto readyMs = RoomRemainingMs(t.readyRemainingMs, v.roomElapsedMs);
-    if (t.phase == room::TablePhase::Waiting && t.ready[0] != t.ready[1] && readyMs && readyMs <= 30000) {
-        deadline.seat = t.ready[0] ? 1 : 0;
-        deadline.seconds = (readyMs + 999) / 1000;
-    }
+    // The room's clock runs for the one seat every other waits for (RoomAuthority::WaitingForReady).
+    if (t.phase == room::TablePhase::Waiting && readyMs && readyMs <= 30000)
+        for (int seat = 0; seat < room::SeatCount(t); ++seat)
+            if (!room::Seat(t, seat).ready && room::OthersReady(t, seat)) { deadline.seat = seat; deadline.seconds = (readyMs + 999) / 1000; }
     const auto place = room::PlaceOf(v.room, v.room.localMember);
     const auto window = static_cast<unsigned>((std::max)(v.trainingReadySeconds, 0));
-    if (window && place.kind == room::Place::Kind::Seat && place.table == static_cast<int>(t.id) && !t.ready[place.seat] &&
+    if (window && place.kind == room::Place::Kind::Seat && place.table == static_cast<int>(t.id) && !room::Seat(t, place.seat).ready &&
         (!deadline.seconds || window < deadline.seconds)) {
         deadline.seat = place.seat; deadline.seconds = window; deadline.training = true;
     }
     if (!deadline.seconds) return deadline;
-    const auto member = deadline.seat ? t.p2 : t.p1;
+    const auto member = room::Seat(t, deadline.seat).member;
     const auto* fighter = room::FindMember(v.room, member);
     deadline.text = deadline.training ? TrainingReadyText(static_cast<int>(deadline.seconds)) :
         member == v.room.localMember ? loc::Tf("room.ready_timeout.you", deadline.seconds) :
@@ -400,10 +400,10 @@ TableBanner DescribeTableBanner(const ShellView& v, const room::Table& t) {
     // A fighter waiting in Training is being called back to an opponent who
     // sat down (TrainingCall's rule): everyone at the table can see why the
     // game has not started. The trainee is not told about themselves.
-    if (t.p1 && t.p2 && (t.phase == room::TablePhase::Idle || t.phase == room::TablePhase::Waiting)) {
-        for (int seat = 0; seat < 2; ++seat) {
-            const auto* trainee = room::FindMember(v.room, seat ? t.p2 : t.p1);
-            if (!trainee || !trainee->training || t.ready[seat] || trainee->id == v.room.localMember) continue;
+    if (room::SeatsFilled(t) && (t.phase == room::TablePhase::Idle || t.phase == room::TablePhase::Waiting)) {
+        for (int seat = 0; seat < room::SeatCount(t); ++seat) {
+            const auto* trainee = room::FindMember(v.room, room::Seat(t, seat).member);
+            if (!trainee || !trainee->training || room::Seat(t, seat).ready || trainee->id == v.room.localMember) continue;
             banner.text = loc::Tf("room.training_call.calling", trainee->name);
             banner.seat = seat;
             return banner;

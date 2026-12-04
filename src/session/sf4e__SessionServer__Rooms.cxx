@@ -378,10 +378,9 @@ void SessionServer::ProjectRoomTable(session::Connection connection, std::uint8_
 	update.matchData.inputDelay[0] = room::SeatMatchDelay(snapshot, table, 0);
 	update.matchData.inputDelay[1] = room::SeatMatchDelay(snapshot, table, 1);
 	// A table of pairs' match carries its partners (their picks as they sent them), a singles table's none.
-	if (room::SeatCount(table) == 4) {
-		if (!update.matchData.partners) update.matchData.partners.emplace();
-		for (int side = 0; side < 2; ++side) (*update.matchData.partners)[side].inputDelay = room::SeatMatchDelay(snapshot, table, 2 + side);
-	} else update.matchData.partners.reset();
+	update.matchData.partners.resize(room::SeatCount(table) - 2);
+	for (std::size_t side = 0; side < update.matchData.partners.size(); ++side)
+		update.matchData.partners[side].inputDelay = room::SeatMatchDelay(snapshot, table, 2 + static_cast<int>(side));
 	update.matchData.lowerInputLag = room::MatchLowerLag(table);
 	update.authorityTerm = _recovery.Authority().term;
 	update.authorityRevision = _recovery.Authority().revision;

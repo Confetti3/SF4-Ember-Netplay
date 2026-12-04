@@ -205,9 +205,9 @@ void TestWire() {
 	CHECK(afterLeave.RestoreCheckpoint(room.authority.Checkpoint()));
 	// Match data's partners: written for a pair match only, read back whole.
 	SessionProtocol::MatchData match;
-	match.partners.emplace();
-	(*match.partners)[1].chara.charaID = 9;
-	(*match.partners)[1].inputDelay = 4;
+	match.partners.resize(2);
+	match.partners[1].chara.charaID = 9;
+	match.partners[1].inputDelay = 4;
 	const nlohmann::json written = match;
 	const auto back = written.get<SessionProtocol::MatchData>();
 	CHECK(back.Fighters() == 4 && back.CharaOf(3).charaID == 9 && back.DelayOf(3) == 4);
@@ -276,12 +276,10 @@ void TestThroughTheServer() {
 		transport->Push(connection, json(pick)); step();
 	}
 	const auto& match = server._roomMatchData[0];
-	CHECK(match.partners && (*match.partners)[0].chara.charaID == 3 && (*match.partners)[1].seatPayload == Colours(40));
+	CHECK(match.Fighters() == 4 && match.partners[0].chara.charaID == 3 && match.partners[1].seatPayload == Colours(40));
 	transport->outgoing.clear();
 	for (session::Connection connection = 1; connection <= 4; ++connection) act(connection, ActionKind::Ready);
 	CHECK(table.phase == TablePhase::Playing);
-	const auto* authority = server.RoomMatchAuthority(0);
-	CHECK(authority && authority->Fighters() == 4);
 	for (session::Connection connection = 1; connection <= 4; ++connection) {
 		json grant, update;
 		for (const auto& sent : transport->outgoing) if (sent.first == connection) {
@@ -304,7 +302,9 @@ void TestThroughTheServer() {
 	for (session::Connection connection = 2; connection <= 4; ++connection) ack(connection, "game_prepared");
 	for (session::Connection connection = 2; connection <= 4; ++connection) ack(connection, "game_ready");
 	ack(1, "game_ready", {{"slots", json::array()}});
-	CHECK(authority->GetPhase() == session::MatchAuthority::Phase::Started);
+	for (session::Connection connection = 1; connection <= 4; ++connection)
+		CHECK(std::any_of(transport->outgoing.begin(), transport->outgoing.end(), [&](const std::pair<session::Connection, json>& sent) {
+			return sent.first == connection && sent.second.at("type") == "game_start"; }));
 	transport->outgoing.clear();
 	protocol::BattleHashV2 hash;
 	hash.frameIdx = 30; hash.overall = 0xabc; hash.fromPlayer = true;

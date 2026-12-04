@@ -4,7 +4,6 @@
 #include <string>
 #include <utility>
 #include <array>
-#include <optional>
 
 
 #include <cstdint>
@@ -119,14 +118,15 @@ namespace sf4e {
 			// A room's match plays with Lower input lag (room::MatchLowerLag).
 			bool lowerInputLag = false;
 			// A table of pairs' match: each side's partner, side 0 first (fighters 3 and 4 of the match, after P1
-			// and P2). None in a match of two, every SF4 and SFV match: its wire form has no key for it.
-			std::optional<std::array<PartnerSeat, 2>> partners;
+			// and P2): two entries, or none in a match of two (every SF4 and SFV match), whose wire form has no key
+			// for them.
+			std::vector<PartnerSeat> partners;
 			// How many fighters the match plays: 2, or 4 with partners.
-			std::size_t Fighters() const { return partners ? 4 : 2; }
-			// Fighter `slot`'s pick and payload (0 and 1: the leads, 2 and 3: the partners).
-			const sf4e::wire::ConfirmedCharaConditions& CharaOf(std::size_t slot) const { return slot < 2 ? chara[slot] : (*partners)[slot - 2].chara; }
-			const selection::SeatPayload& PayloadOf(std::size_t slot) const { return slot < 2 ? seatPayload[slot] : (*partners)[slot - 2].seatPayload; }
-			std::uint8_t DelayOf(std::size_t slot) const { return slot < 2 ? inputDelay[slot] : (*partners)[slot - 2].inputDelay; }
+			std::size_t Fighters() const { return 2 + partners.size(); }
+			// Fighter `slot`'s pick, payload and delay (0 and 1: the leads, 2 and 3: the partners).
+			const sf4e::wire::ConfirmedCharaConditions& CharaOf(std::size_t slot) const { return slot < 2 ? chara[slot] : partners[slot - 2].chara; }
+			const selection::SeatPayload& PayloadOf(std::size_t slot) const { return slot < 2 ? seatPayload[slot] : partners[slot - 2].seatPayload; }
+			std::uint8_t DelayOf(std::size_t slot) const { return slot < 2 ? inputDelay[slot] : partners[slot - 2].inputDelay; }
 		};
 
 		// What the game could not take in a room's match: its round count or
@@ -469,7 +469,7 @@ namespace sf4e {
 			// Only where a seat carries one, so a game whose seats carry none sends what it always sent.
 			if (!value.seatPayload[0].empty() || !value.seatPayload[1].empty()) j["seatPayload"] = value.seatPayload;
 			// Only a table of pairs' match has partners.
-			if (value.partners) j["partners"] = *value.partners;
+			if (!value.partners.empty()) j["partners"] = value.partners;
 		}
 		// Written by hand so the delays are checked as the sender wrote them: the
 		// generic reader narrows a number to eight bits first, which would turn
@@ -488,13 +488,13 @@ namespace sf4e {
 					throw nlohmann::json::out_of_range::create(406, "A match carries one seat payload a seat", &*payload);
 				for (std::size_t seat = 0; seat < 2; ++seat) payload->at(seat).get_to(value.seatPayload[seat]);
 			}
-			value.partners.reset();
+			value.partners.clear();
 			const auto partners = j.find("partners");
 			if (partners != j.end()) {
 				if (!partners->is_array() || partners->size() != 2)
 					throw nlohmann::json::out_of_range::create(406, "A match of pairs has one partner a side", &*partners);
-				value.partners.emplace();
-				for (std::size_t side = 0; side < 2; ++side) partners->at(side).get_to((*value.partners)[side]);
+				value.partners.resize(2);
+				for (std::size_t side = 0; side < 2; ++side) partners->at(side).get_to(value.partners[side]);
 			}
 			value.inputDelay = defaults.inputDelay;
 			const auto delay = j.find("inputDelay");

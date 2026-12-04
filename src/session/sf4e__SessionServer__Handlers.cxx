@@ -380,9 +380,9 @@ void SessionServer::HandleSetChara(session::Connection conn, const json& msg) {
 		matchData.chara[seat] = request.chara;
 		matchData.seatPayload[seat] = request.seatPayload;
 	} else {
-		if (!matchData.partners) matchData.partners.emplace();
-		(*matchData.partners)[seat - 2].chara = request.chara;
-		(*matchData.partners)[seat - 2].seatPayload = request.seatPayload;
+		matchData.partners.resize(2);
+		matchData.partners[seat - 2].chara = request.chara;
+		matchData.partners[seat - 2].seatPayload = request.seatPayload;
 	}
 	bool withdrew = false;
 	if (_roomAuthority->SetMemberChara(held.member, {pick.fighter, pick.edition, pick.costume, pick.color, pick.ultra}, &withdrew)) {

@@ -75,7 +75,7 @@ const char* ButtonGlyph(const std::string& id) {
 // A seat's Ready for the next game. The room clears the Readies that started
 // this one only when its match ends, after the WIN of a game that may go on in place.
 bool Readied(const room::Table& t, int seat, std::uint64_t generation) {
-    return seat >= 0 && ResultIn(t, generation) && t.ready[seat];
+    return seat >= 0 && seat < room::SeatCount(t) && ResultIn(t, generation) && room::Seat(t, seat).ready;
 }
 }
 

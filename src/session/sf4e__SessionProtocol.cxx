@@ -41,7 +41,7 @@ namespace sf4e {
 				if (!ember::ValidSeatPick(selection::FromNative(match.CharaOf(slot)), match.PayloadOf(slot), lobby.editionSelect))
 					return MatchProblem::Fighter;
 			// Each side's pair (lead, slot side; partner, slot side + 2) is one the game fields.
-			if (match.partners)
+			if (match.Fighters() == 4)
 				for (std::size_t side = 0; side < 2; ++side)
 					if (!room::PairAllowed(selection::FromNative(match.CharaOf(side)), selection::FromNative(match.CharaOf(side + 2))))
 						return MatchProblem::Fighter;
@@ -65,7 +65,7 @@ namespace sf4e {
 			seatPayload = {};
 			inputDelay[0] = inputDelay[1] = 2;
 			lowerInputLag = false;
-			partners.reset();
+			partners.clear();
 		}
 
 		void MatchData::ClearReady() {
