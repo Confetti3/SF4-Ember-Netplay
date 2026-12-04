@@ -67,9 +67,8 @@ lineup of two (`count < 2` returns the given box, `DrawSeatScreen` draws one scr
 one and adds nothing), so SF4 and SFV render byte-identically (the UI render shots, below). A lineup of two draws both
 faces where a pick is drawn on the Classic board and in the lists: a table seat, a Members row, a post-match row. A
 player who has shared no pick is one bare glass ("Fighter not shared"), as before: there is no team to show. An Arcade
-or King of the hill cabinet keeps one fighter on its glass, the point, and its screen's words name the team ("Ryu &
-Ken" while no score shows): sixteen small cabinets have no room for a pair, and the Arcade board for team games is a
-design of its own (Open Questions, ARCADE_TEAMS).
+or King of the hill room of a team game has a board of its own, a head-to-head unit per match that draws each team
+with this seat's screens (docs/design/ARCADE_TEAMS.md); the one-player cabinets are SF4's and SFV's alone.
 
 **The seat's size.** A face stays square and as tall as the seat's place allows; the seat's picture is the lineup's
 faces side by side, `FaceBetween` (6·s, the card's own `Between`) apart: `FacesWidth = n x face + (n - 1) x 6`. The
@@ -221,7 +220,7 @@ The arrangement is owned in one place per placement: `FaceSquare` (the order and
 | One fighter | SF4, SFV; a player with no pick; a main standing in | the seat screen or portrait as it always was |
 | Team, versus card | a table seat on a card at least 740 wide | two equal screens side by side at the seat's outer end, the point outermost, the right seat mirrored |
 | Team, stacked card | a narrower card, or Room layout's Grid | two equal screens at the row's start, [point][partner], the words after them |
-| Team, cabinet screen | an Arcade or King of the hill cabinet, until ARCADE_TEAMS | the point on the glass as one fighter is drawn, the team named in the screen's words |
+| Team, Arcade unit | an Arcade or King of the hill match (ARCADE_TEAMS.md) | two equal screens each side of the score, the point outermost, the right side mirrored, as a versus card's seats |
 | Team, flat portrait | Members row, post-match row | two equal portraits at the row's height, 6 apart, the words after them |
 
 #### States
@@ -276,6 +275,6 @@ The arrangement is owned in one place per placement: `FaceSquare` (the order and
    points line is that fighter's. Alternative: both faces in the card's hero.
 2. **Should "Opponent changed to Ryu" also fire when only the partner changes?** Recommended default: no (it is the
    runtime's fighter check, not a picture); the seat shows the new partner at once.
-3. **Open: ARCADE_TEAMS.** The Arcade and King of the hill board (sixteen cabinets, one player's fighter on each glass)
-   needs its own design for team games rather than a pair squeezed onto a cabinet's screen. Until then a team's cabinet
-   shows its point and names the team in words; SF4's and SFV's boards are not touched by either.
+3. **Resolved: ARCADE_TEAMS.** The Arcade and King of the hill board of a team game is a head-to-head unit per match,
+   two across and down by table, each team drawn with this seat's screens (docs/design/ARCADE_TEAMS.md, as built).
+   SF4's and SFV's sixteen cabinets are not touched.

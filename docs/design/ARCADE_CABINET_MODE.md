@@ -103,9 +103,13 @@ or King of the hill. Any type can be private or public.
   sends SetRoomType with the type, the rules of all tables and how many
   play (netplay::CreatedRules). An emptied public room goes back to Classic
   at the default four tables. Older room hosts play at all eight.
-- RoomPanelArcade.cxx draws the board from the V2 kit; the rows are
-  cabinet-N in RoomPanel.cxx. Every cabinet and matchup goes through
-  PressEntry, so MenuNavigation moves between them by their boxes.
+- The board's floor is an ArcadeFloor (ArcadeFloor.hxx), chosen in one
+  place by what the game's pick shows (ember::LineupSize): one fighter,
+  RoomPanelArcade.cxx's sixteen cabinets (rows cabinet-N and matchup-N);
+  a team, the head-to-head units of docs/design/ARCADE_TEAMS.md (rows
+  match-N and arcade-line). Each layout builds its rows, draws them and
+  says what a press asks for; every box goes through PressEntry, so
+  MenuNavigation moves between them by their boxes.
 - Rules::winnerKeepsFighter carries option 8 (written only when on);
   room::KeepsFighter is the one test, and the overlay passes it to
   FighterSelector. Member::setsWon and setsLost count in CompleteSet.
