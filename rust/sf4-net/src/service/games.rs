@@ -42,6 +42,39 @@ impl GameSlot {
             .is_none()
             .then(|| format!("{cause}: {}", self.diagnostics.describe(self.waiting)))
     }
+
+    /// The route the slot's game connection carries, as its events name it.
+    fn route(&self) -> String {
+        self.route_connection
+            .as_ref()
+            .map(selected_probe_route)
+            .unwrap_or_else(|| "unavailable".into())
+    }
+
+    /// The helper log's line for a linked slot's end, whichever way it ends:
+    /// why, its route, the connection's close and the bridge's counters. A slot
+    /// that never linked has no bridge and no line; its `GameClosed` says why.
+    pub(super) fn log_end(&self, peer: EndpointId, why: std::fmt::Arguments<'_>) {
+        let Some(stats) = &self.stats else {
+            return;
+        };
+        let close = self
+            .route_connection
+            .as_ref()
+            .and_then(Connection::close_reason)
+            .map_or_else(|| "none".into(), |error| error.to_string());
+        crate::helper_log!(
+            "{}: ended {why} route={} close={close} sent={} received={} send_pressure={} \
+             local_drops={} rejected={}",
+            tag(peer, self.auth.key.generation),
+            self.route(),
+            stats.sent_packets.load(Ordering::Relaxed),
+            stats.received_packets.load(Ordering::Relaxed),
+            stats.congestion_events.load(Ordering::Relaxed),
+            stats.local_drops.load(Ordering::Relaxed),
+            stats.rejected_packets.load(Ordering::Relaxed),
+        );
+    }
 }
 
 impl Drop for GameSlot {
@@ -380,28 +413,8 @@ impl Actor {
                 .is_some_and(|slot| slot.auth.key.generation == generation)
             && let Some(slot) = self.games.remove(&peer)
         {
-            let route = slot
-                .route_connection
-                .as_ref()
-                .map(selected_probe_route)
-                .unwrap_or_else(|| "unavailable".into());
-            let close = slot
-                .route_connection
-                .as_ref()
-                .and_then(Connection::close_reason)
-                .map_or_else(|| "none".into(), |error| error.to_string());
-            crate::helper_log!(
-                "{}: ended failure={failure:?} route={route} close={close}{}",
-                tag(peer, generation),
-                slot.stats.as_ref().map_or_else(String::new, |stats| format!(
-                    " sent={} received={} send_pressure={} local_drops={} rejected={}",
-                    stats.sent_packets.load(Ordering::Relaxed),
-                    stats.received_packets.load(Ordering::Relaxed),
-                    stats.congestion_events.load(Ordering::Relaxed),
-                    stats.local_drops.load(Ordering::Relaxed),
-                    stats.rejected_packets.load(Ordering::Relaxed),
-                ))
-            );
+            slot.log_end(peer, format_args!("failure={failure:?}"));
+            let route = slot.route();
             if let Some(stats) = slot.stats.as_ref() {
                 self.emit(statistics_event(
                     epoch,
@@ -556,6 +569,13 @@ impl Actor {
         Ok(())
     }
 
+    /// Every slot closes with the room, which emits no `GameClosed` for them.
+    pub(super) fn end_games(&mut self, why: &str) {
+        for (peer, slot) in std::mem::take(&mut self.games) {
+            slot.log_end(peer, format_args!("{why}"));
+        }
+    }
+
     /// `Command::EndMatch`: every slot of `generation` closes.
     pub(super) fn end_match(&mut self, id: u64, epoch: u64, generation: u64) -> io::Result<()> {
         if !self.matches(epoch)
@@ -572,6 +592,7 @@ impl Actor {
         self.closed_generation = self.closed_generation.max(generation);
         let slots = std::mem::take(&mut self.games);
         for (peer, slot) in slots {
+            slot.log_end(peer, format_args!("by the match's end"));
             if let Some((connection, task)) = self.pending_game_admissions.remove(&peer) {
                 connection.close(0u32.into(), b"match ended during admission");
                 task.abort();
@@ -613,6 +634,9 @@ impl Actor {
             return Ok(());
         }
         let slot = self.games.remove(&peer);
+        if let Some(slot) = &slot {
+            slot.log_end(peer, format_args!("by the peer's end"));
+        }
         if let Some((connection, task)) = self.pending_game_admissions.remove(&peer) {
             connection.close(0u32.into(), b"peer ended during admission");
             task.abort();

@@ -38,12 +38,47 @@ pub fn active() -> bool {
 /// One line, stamped with the local time, as the game's log, and this
 /// process's id.
 pub fn write(message: fmt::Arguments) {
+    #[cfg(test)]
+    CAPTURED.with_borrow_mut(|lines| {
+        if let Some(lines) = lines {
+            lines.push(message.to_string());
+        }
+    });
     let Some(log) = LOG.get() else {
         return;
     };
     let line = format!("[{}] [{}] {message}\n", local_time(), std::process::id());
     if let Ok(mut log) = log.lock() {
         log.write(&line);
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    static CAPTURED: std::cell::RefCell<Option<Vec<String>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Tests: the lines written on this thread while it lives. A test's runtime
+/// runs the actors it spawns on its own thread, so their lines are seen too.
+#[cfg(test)]
+pub(crate) struct Capture;
+
+#[cfg(test)]
+impl Capture {
+    pub(crate) fn start() -> Self {
+        CAPTURED.set(Some(Vec::new()));
+        Self
+    }
+
+    pub(crate) fn lines(&self) -> Vec<String> {
+        CAPTURED.with_borrow(|lines| lines.clone().unwrap_or_default())
+    }
+}
+
+#[cfg(test)]
+impl Drop for Capture {
+    fn drop(&mut self) {
+        CAPTURED.set(None);
     }
 }
 

@@ -753,6 +753,110 @@ async fn actor_admits_full_sixteen_member_room_and_fifteen_game_links() {
     .await;
 }
 
+/// sf4-net.log names every linked game's end, not only a bridge's: a guest's
+/// helper ends its game on the match's end, the peer's end or the room's close,
+/// and its bridge never reports.
+#[tokio::test]
+async fn the_helper_log_names_how_a_linked_game_ended() {
+    phase(
+        "the_helper_log_names_how_a_linked_game_ended",
+        Duration::from_secs(30),
+        async {
+            let log = crate::helper_log::Capture::start();
+            let (listener_endpoint, dialer_endpoint) = (endpoint().await, endpoint().await);
+            let room = [82; 16];
+            let mut listener = GameSide::start(&listener_endpoint, room, &dialer_endpoint).await;
+            let mut dialer = GameSide::start(&dialer_endpoint, room, &listener_endpoint).await;
+            let ended = |generation: u64| {
+                let tag = crate::helper_log::game_tag(dialer_endpoint.id(), generation);
+                log.lines()
+                    .into_iter()
+                    .filter(|line| line.starts_with(&format!("{tag}: ended")))
+                    .collect::<Vec<_>>()
+            };
+
+            form_game_link(
+                &mut listener,
+                &mut dialer,
+                room,
+                &listener_endpoint,
+                &dialer_endpoint,
+            )
+            .await;
+            listener.end_match().await;
+            let _ = next(&mut listener.events, "game_closed").await;
+            let lines = ended(1);
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            assert!(
+                lines[0].contains("ended by the match's end route="),
+                "{lines:?}"
+            );
+            assert!(lines[0].contains(" sent="), "{lines:?}");
+            dialer.end_match().await;
+
+            form_game_link(
+                &mut listener,
+                &mut dialer,
+                room,
+                &listener_endpoint,
+                &dialer_endpoint,
+            )
+            .await;
+            listener
+                .commands
+                .send(Request {
+                    id: 3,
+                    command: Command::EndPeer {
+                        epoch: 1,
+                        peer: dialer_endpoint.id(),
+                        generation: 2,
+                    },
+                })
+                .await
+                .unwrap();
+            let _ = next(&mut listener.events, "game_closed").await;
+            let lines = ended(2);
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            assert!(
+                lines[0].contains("ended by the peer's end route="),
+                "{lines:?}"
+            );
+            listener.generation += 1;
+            dialer.end_match().await;
+
+            form_game_link(
+                &mut listener,
+                &mut dialer,
+                room,
+                &listener_endpoint,
+                &dialer_endpoint,
+            )
+            .await;
+            listener
+                .commands
+                .send(Request {
+                    id: 4,
+                    command: Command::Leave {
+                        epoch: 1,
+                        abandon: false,
+                    },
+                })
+                .await
+                .unwrap();
+            let _ = next(&mut listener.events, "room_closed").await;
+            let lines = ended(3);
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            assert!(
+                lines[0].contains("ended by the room's close route="),
+                "{lines:?}"
+            );
+            listener_endpoint.close().await;
+            dialer_endpoint.close().await;
+        },
+    )
+    .await;
+}
+
 /// Both helpers prepare the current generation, the listener first so the dial
 /// finds it, and datagrams must cross the link that forms.
 async fn form_game_link(
