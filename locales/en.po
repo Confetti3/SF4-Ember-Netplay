@@ -5188,6 +5188,9 @@ msgstr "The organizer enters the results for this match. It is not played throug
 msgid "tournament.review_detail"
 msgstr "The organizer is checking a result. Nothing to do here for now."
 
+msgid "tournament.busy_detail"
+msgstr "The tournament is setting this match up, or a game of it is under way. Play shows here when it is ready for you."
+
 msgid "tournament.finished_detail"
 msgstr "This match is over."
 

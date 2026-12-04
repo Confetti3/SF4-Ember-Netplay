@@ -44,6 +44,18 @@ std::string PlayDetail(const netplay::tournament::Status& t) {
     if (t.phase == Phase::Finished && t.reason == netplay::tournament::ConnectionLostReason) return loc::T("tournament.connection_lost_notice");
     return loc::T("tournament.current_detail");
 }
+// What a match row says under its opponent: expired, by the bridge's word or by
+// this PC's clock while it waits for its players; over; entered by its organizer;
+// in review; set up or under way, which keeps the bridge's state and has no Play
+// until it waits again; or how it is played, once the player is `free`.
+std::string RowDetail(const netplay::tournament::Assignment& match, std::uint64_t unixNow, bool free) {
+    if (match.ExpiredBy(unixNow)) return loc::T("tournament.expired_detail");
+    if (match.Finished()) return loc::T("tournament.finished_detail");
+    if (!match.PlayedInEmber()) return loc::T("tournament.organizer_detail");
+    if (match.InReview()) return loc::T("tournament.review_detail");
+    if (!match.Playable(unixNow)) return loc::T("tournament.busy_detail");
+    return loc::T(free ? "tournament.play_detail" : "tournament.leave_room_detail");
+}
 }
 
 void IdentityPanel::OpenMatch(const std::string& bridge, const std::string& match, bool playNow, std::uint64_t linkSequence) {
@@ -202,15 +214,9 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
             const auto other = slotKnown ? match.wins[static_cast<std::size_t>(1 - match.slot)] : 0u;
             std::string detail = loc::Tf("tournament.row_detail",
                 match.opponentFingerprint.empty() ? std::string("?") : match.opponentFingerprint, match.slot + 1);
-            detail += "\n\n";
-            // Expired by the bridge's word, or by this PC's clock while it waits for its players; a
-            // match in review says so; one running keeps the bridge's state and has no Play until it waits again.
+            detail += "\n\n" + RowDetail(match, v.unixNow, free);
             const bool expired = match.ExpiredBy(v.unixNow);
             const bool playable = match.Playable(v.unixNow);
-            detail += expired ? loc::T("tournament.expired_detail") : match.Finished() ? loc::T("tournament.finished_detail") :
-                !match.PlayedInEmber() ? loc::T("tournament.organizer_detail") : match.InReview() ? loc::T("tournament.review_detail") :
-                !playable ? loc::T("tournament.state.waiting_permit") :
-                free ? loc::T("tournament.play_detail") : loc::T("tournament.leave_room_detail");
             // A match the player can play now reads as the button it is: Play, with its round.
             const bool canPlay = playable && free;
             const std::string label = canPlay ? (match.roundLabel.empty() ? std::string(loc::T("tournament.play")) : loc::Tf("tournament.play_round", match.roundLabel)) :

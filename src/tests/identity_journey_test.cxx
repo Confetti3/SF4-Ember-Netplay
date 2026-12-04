@@ -100,7 +100,7 @@ void IdentityJourneys() {
   Check(h.row("tm-play:emt_1")->enabled,"A match with no expiry cannot be played");
   // Running, awaiting reports, in review, or a state Ember does not know: the bridge's
   // state stands, with no Play, and past the match's time too, which the bridge holds it beyond.
-  // One in review says its organizer is checking a result.
+  // One in review says its organizer is checking a result; the others that it is set up or under way.
   std::vector<netplay::tournament::Assignment> busy;
   for(const char* state:{"running","awaiting_reports","needs_review","created"})
    for(const std::uint64_t expires:{std::uint64_t(0),std::uint64_t(4000)}){
@@ -110,7 +110,7 @@ void IdentityJourneys() {
   for(const auto& m:busy){
    const auto* row=h.row(("tm-play:"+m.matchId).c_str());
    Check(row&&row->info&&!row->enabled,"A match running or in review can be played");
-   const char* waits=m.state=="needs_review"?"tournament.review_detail":"tournament.state.waiting_permit";
+   const char* waits=m.state=="needs_review"?"tournament.review_detail":"tournament.busy_detail";
    Check(row->value==loc::Tf("tournament.score",1u,2u,3)&&row->detail.find(loc::T(waits))!=std::string::npos,
     "A match running or in review does not show its score and what it waits for");
    Check(row->detail.find(loc::T("tournament.expired_detail"))==std::string::npos,"A match the bridge holds past its time is labelled Expired");

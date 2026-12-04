@@ -5580,6 +5580,9 @@ msgstr "이 경기의 결과는 주최자가 입력합니다. Ember로 플레이
 msgid "tournament.review_detail"
 msgstr "The organizer is checking a result. Nothing to do here for now."
 
+msgid "tournament.busy_detail"
+msgstr "대회가 이 경기를 준비 중이거나 경기의 대전이 진행 중입니다. 준비되면 여기에 플레이가 표시됩니다."
+
 msgid "tournament.finished_detail"
 msgstr "이 경기는 끝났습니다."
 
