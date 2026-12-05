@@ -14,7 +14,7 @@ void ApplicationShell::UpdateHostedPublicRoom(const ShellView& v,double now) {
  if(!v.hostPublicRoom||now<hostRoomAt_||v.session.room!=RoomState::Idle||v.session.match!=MatchState::None||!v.canOpenRoom||MenuBusy())return;
  // Public rooms asks for the Ember ID's services, and shows the wait and its answer.
  if(menu_.navigation.Screen()!="public-rooms"){ShowRoomLink();return;}
- if(publicRooms_.Busy()||identity_.UsableBridge(v).empty())return;
+ if(publicRooms_.Busy()||identity_.RoomService(v).empty())return;
  hostRoomAt_=now+30;
  // As Host on Create would, after the template it was made from.
  const auto& templates=preferences_.roomTemplates;

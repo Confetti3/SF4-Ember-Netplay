@@ -231,7 +231,7 @@ void CreateJourney(){
  // Without a trusted service Create cannot send, and says why.
  h.view.identity.bridges.clear();h.Screen("home");h.Screen("create");j.answerIdentityUntilIdle();
  Check(j.row("host")&&!j.row("host")->enabled&&j.row("host")->detail==loc::T("public.create_needs_id"),"Create public room was offered without an Ember ID");
- h.view.identity.bridges={{"brg_1","https://bridge.example","Example"}};
+ h.view.identity.bridges={{"brg_1",SF4E_EMBER_SERVICE,"Ember"}};
  // Private again: the rules return and Create hosts as before.
  h.Screen("home");h.Screen("create");j.answerIdentityUntilIdle();
  h.FocusOn("visibility");h.Press(MenuInput::Left);

@@ -27,7 +27,7 @@ void ShootPublicRooms(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
     auto& id=view.identity;
     // Keep the answered request id, or the panel waits on Checking forever.
     id=netplay::IdentityView{};id.requestId=view.identityRequest;id.known=true;id.state="ready";id.fingerprint="j25zrhe6-pmdhvlja";
-    id.emberId="emb1_j25zrhe6yjirrt6lgivzsqfrlszk3sqwxwoa6k2xtkugpmdhvlja";id.bridges={{"brg_00000000-0000-4000-8000-000000000001","https://bridge.example","Example"}};
+    id.emberId="emb1_j25zrhe6yjirrt6lgivzsqfrlszk3sqwxwoa6k2xtkugpmdhvlja";id.bridges={{"brg_00000000-0000-4000-8000-000000000001",SF4E_EMBER_SERVICE,"Ember"}};
     view.netReport.reported=true;view.netReport.relay="use1";view.automaticArea=Area::NaEast;
     auto& publicRooms=view.publicRooms;publicRooms=netplay::publicrooms::Status{};
     const std::string service=id.bridges[0].id;
@@ -133,7 +133,7 @@ void ShootPublicRooms(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
     }
     // The Ember ID has not answered yet.
     id.known=false;visit();draw(nullptr,0,4);draw("public-rooms-checking");id.known=true;
-    id.state="ready";id.bridges={{"brg_00000000-0000-4000-8000-000000000001","https://bridge.example","Example"}};
+    id.state="ready";id.bridges={{"brg_00000000-0000-4000-8000-000000000001",SF4E_EMBER_SERVICE,"Ember"}};
     id.emberId="emb1_j25zrhe6yjirrt6lgivzsqfrlszk3sqwxwoa6k2xtkugpmdhvlja";id.fingerprint="j25zrhe6-pmdhvlja";
     {
         // Inside a public room joined from the list, More… offers the room's link to copy.

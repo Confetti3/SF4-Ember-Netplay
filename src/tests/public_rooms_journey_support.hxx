@@ -23,7 +23,7 @@ struct Journey {
  explicit Journey(bool trusted=true){
   auto& id=h.view.identity;id.known=true;id.state=trusted?"ready":"disabled";
   if(trusted){id.emberId="emb1_j25zrhe6yjirrt6lgivzsqfrlszk3sqwxwoa6k2xtkugpmdhvlja";id.fingerprint="j25zrhe6-pmdhvlja";
-   id.bridges={{"brg_1","https://bridge.example","Example"}};}
+   id.bridges={{"brg_1",SF4E_EMBER_SERVICE,"Ember"}};}
   SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r){rows=r;});SetMenuStatusProbe([&](const char* s,Tone){status=s;});
   SetMenuCardProbe([&](const char* id,ImVec2,ImVec2){cards.insert(id);});
   h.Frame();

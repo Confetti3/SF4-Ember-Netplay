@@ -71,7 +71,7 @@ public:
             return PublicRoomsPanel::AreaRows(shell.preferences_.roomFilter, PublicRoomsPanel::FilterContextOf(f.view));
         }
         title = loc::T("screen.public_rooms");
-        const std::string bridge = shell.identity_.UsableBridge(f.view);
+        const std::string bridge = shell.identity_.RoomService(f.view);
         return shell.publicRooms_.Rows(f.view, bridge, shell.identity_.Waiting(), shell.identity_.PublicSetup(), PublicListWidth(),
             shell.preferences_.roomFilter, shell.identity_.Discord(f.view).state == netplay::DiscordLink::State::None);
     }
