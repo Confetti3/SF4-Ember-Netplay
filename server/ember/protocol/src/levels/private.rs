@@ -135,7 +135,7 @@ mod tests {
 
     #[test]
     fn a_report_outside_its_limits_is_refused() {
-        let refused = |change: fn(&mut PrivateGameReport), field: &str| {
+        let refused = |change: fn(&mut PrivateGameReport), field: &'static str| {
             let mut bad = report();
             change(&mut bad);
             assert_eq!(bad.check(), Err(Error::InvalidField(field)), "{field}");
