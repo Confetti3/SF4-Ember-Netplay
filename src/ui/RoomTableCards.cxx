@@ -192,11 +192,11 @@ void DrawSeat(const RoomBoardFrame& f,ImDrawList* d,const v2::Box& box,const v2:
                                           marksUltra?look.ultra:-1,s,SeatFacing(versus,side));
  const auto points=PointsOf(v,m,look.fighter);
  const float band=points?v2::LevelBand(d,glasses.Lead(),points->points):0;
- // The game's marks on the player's own screens (ShellView::ownSeatMarks), over the points band: another player's
- // pick is not held here.
- if(m.id==v.room.localMember&&look.picked)
-  for(int i=0;i<glasses.size&&i<static_cast<int>(v.ownSeatMarks.size());++i)
-   DrawGlassMarks(d,glasses.glass[static_cast<std::size_t>(i)],v.ownSeatMarks[static_cast<std::size_t>(i)],i?0:band,s);
+ // The game's marks on the seat's screens (ShellView::seatMarks), over the points band.
+ const auto marks=v.seatMarks.find(m.id);
+ if(look.picked&&marks!=v.seatMarks.end())
+  for(int i=0;i<glasses.size&&i<static_cast<int>(marks->second.size());++i)
+   DrawGlassMarks(d,glasses.glass[static_cast<std::size_t>(i)],marks->second[static_cast<std::size_t>(i)],i?0:band,s);
  if(marked)d->AddRect(ImVec2(tile.min.x-2*s,tile.min.y-2*s),ImVec2(tile.max.x+2*s,tile.max.y+2*s),ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending)),3*s,0,2*s);
  const auto tag=MemberTag(v,m);
  // A Compact card's streak, else their idle time, stands beside the name where it fits; a taller card's are notes.

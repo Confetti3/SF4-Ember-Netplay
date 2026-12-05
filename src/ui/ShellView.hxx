@@ -199,9 +199,10 @@ struct ShellView {
     // Ultra: Select opens fighter select on them (SelectionStart::Options) and its detail is fighterOptionsName.
     // Empty: no button (SF4, SFV).
     std::string fighterOptionsButton;
-    // What a game marks on this PC's own seat screens on a table card, a row of pictures per fighter of its lineup (lead
-    // first), along the foot of each fighter's glass (DrawGlassMarks: SFxT's gem icons). Empty: no marks (SF4, SFV).
-    SeatMarks ownSeatMarks;
+    // What a game marks on each seat's screens on a table card, by member: a row of pictures per fighter of the lineup
+    // the seat shows (lead first), along the foot of each fighter's glass (DrawGlassMarks: SFxT's gem icons, read from
+    // this PC's own pick and from each other member's room::Member::seatPayload). Empty: no marks (SF4, SFV).
+    std::map<room::MemberId, SeatMarks> seatMarks;
     std::string selectionLockReason;
     // A Ready press in flight, and the last failure with a sequence that
     // changes per occurrence.

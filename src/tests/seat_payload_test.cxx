@@ -11,7 +11,8 @@
 //     authority, which refuses a wrong one and keeps a Ready seat's; a change
 //     made while not Ready reaches every member and takes back no Ready; and
 //     at the match's start each participant, fighters and spectator, reads
-//     both seats' payloads intact from the match data a game's battle reads.
+//     both seats' payloads intact from the match data a game's battle reads;
+//     the room keeps each on its member as well, for every member's board.
 #include "session_server_transport_support.hxx"
 #include "session_client_mock.hxx"
 #include "../common/GameCatalog.hxx"
@@ -205,6 +206,16 @@ void TestRoomCarriesEachSeatsPayload() {
 		const json* update = LastDataUpdate(*transport, member);
 		CHECK(update && Receive(*update).match.seatPayload[1] == Colours(40));
 	}
+	// The room keeps it on the member too, for every member's board (Member::seatPayload), and its snapshot carries it;
+	// a member's payload of the wrong size or not hex reads as none.
+	const auto* shared = room::FindMember(*server.RoomSnapshot(), server.roomMembers.at(p2));
+	CHECK(shared && shared->seatPayload == Colours(40));
+	CHECK(json(*shared).get<room::Member>().seatPayload == Colours(40));
+	json malformed = json(*shared);
+	malformed["seat_payload"] = json(Payload(std::vector<std::uint8_t>(19, 1)));
+	CHECK(malformed.get<room::Member>().seatPayload.empty());
+	malformed["seat_payload"] = "XYZ";
+	CHECK(malformed.get<room::Member>().seatPayload.empty());
 	// P1 is Ready: their payload is the one P2 sees at the start, whatever they send.
 	share(p1, Team(1, 2), Colours(7));
 	CHECK(match.seatPayload[0] == Colours(0));

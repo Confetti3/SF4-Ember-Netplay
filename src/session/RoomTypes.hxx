@@ -13,6 +13,8 @@
 #include <vector>
 
 #include <nlohmann/json_fwd.hpp>
+
+#include "../common/SeatPayload.hxx"
 #include "../common/QuickChat.hxx"
 
 #include "../common/InputDelay.hxx"
@@ -332,6 +334,9 @@ struct ConnectionRef {
 // fields after it). In this order, so {fighter} or {fighter, edition} reads.
 struct Chara {
 	int fighter = -1, edition = -1, costume = -1, color = -1, ultra = -1;
+	// The game's bytes beside the pick, as the seat's check passed them (GameCatalog::seatPayloadBytes; none in SF4 and
+	// SFV).
+	selection::SeatPayload payload;
 };
 
 // The longest idle time a snapshot reports (a week); longer reads the same.
@@ -355,6 +360,9 @@ struct Member {
     int fighter = -1;
     int edition = -1;
     int costume = -1, color = -1, ultra = -1;
+    // The game's bytes beside that pick (Chara::payload: SFxT's colours and gems), so every member's board can show
+    // what the seat carries. None until shared, and always none in SF4 and SFV.
+    selection::SeatPayload seatPayload;
     // Profile identity, independent from the fighter chosen for this table.
     int mainFighter = -1;
     NetworkLink link = NetworkLink::Unknown;

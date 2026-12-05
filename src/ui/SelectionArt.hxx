@@ -15,7 +15,7 @@ struct SelectionImage {
     ImVec2 uvMin = ImVec2(0, 0), uvMax = ImVec2(1, 1);
     bool missing = false;
 };
-// A row of pictures per fighter of a seat's lineup, lead first (ShellView::ownSeatMarks).
+// A row of pictures per fighter of a seat's lineup, lead first (ShellView::seatMarks).
 using SeatMarks = std::vector<std::vector<SelectionImage>>;
 
 // Makes the renderer's textures for SelectionArt, on Pump's thread. Pixels
