@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+namespace sf4e { namespace movie_frames { struct Still; } }
+
 namespace sf4e { namespace ui {
 struct SelectionImage {
     ImTextureID texture = 0;
@@ -105,23 +107,21 @@ public:
     // game lacks a file or it is not as measured.
     PointDigitSheet PointDigits();
     GameLetterSheet GameLetters();
-    // The game's own painted still behind the menu (sf4e__MenuBackdrop.hxx;
-    // SF4's: `all_bg` in player_data.emz), at most BackdropSide wide and kept
-    // as the backdrop's frames are (ReleaseBackdrop).
-    SelectionImage BackdropStill();
 
     // Ember's own pictures.
     // Ember's developer mark (assets/input/mark_developer.png), shown in place
     // of a class; wider than tall.
     SelectionImage DeveloperMark();
     SelectionImage MenuBackdrop();
-    // The menu backdrop's pictures (sf4e__MenuBackdrop.hxx), at most
-    // BackdropSide wide: the game's still (BackdropStill), and a movie frame
-    // Ember's launcher decoded into `file` (MovieFrameMailbox.hxx), kept under
-    // `key`. Each is kept until ReleaseBackdrop, never let go for the art's
-    // memory budget, so the backdrop alone decides how many are alive (two at most).
+    // The menu backdrop's pictures (ui/MenuBackdrop.hxx), at most
+    // BackdropSide wide, kept under `key`: one of the game's painted stills
+    // (movie_frames::Still, read from the game's folder; the image is its
+    // painted part, between uvMin and uvMax), and a movie frame Ember's
+    // launcher decoded into `file` (MovieFrameMailbox.hxx). Each is kept
+    // until ReleaseBackdrop, never let go for the art's memory budget, so the
+    // backdrop alone decides how many are alive (two at most).
     static constexpr int BackdropSide = 1280;
-    static constexpr const char* BackdropStillKey = "backdrop/still";
+    SelectionImage BackdropStill(const std::string& key, const movie_frames::Still& still);
     SelectionImage BackdropFrame(const std::string& key, const std::wstring& file);
     // Lets the picture kept under `key` go now, its texture included; one
     // still decoding is dropped when it arrives.

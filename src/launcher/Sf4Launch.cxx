@@ -41,6 +41,7 @@
 #include "../platform/HelperPipe.hxx"
 #include "../platform/HelperProcess.hxx"
 #include "../platform/LocaleWindows.hxx"
+#include "../common/Sf4MovieFrames.hxx"
 #include "../platform/MovieFrameService.hxx"
 #include "../platform/ReplayFiles.hxx"
 #include "../platform/ReplayPath.hxx"
@@ -308,7 +309,7 @@ HANDLE StartGame(const StartRequest& request, StartFailure& failure, StartWatch&
     const char* dlls[] = {request.moduleAnsi.c_str()};
     HANDLE game = CreateSF4Process(payload,run->helper,run->discord,helperPath.wstring(),directory.data(),executable.data(),1,dlls,*request.dumps,failure.error,watch);
     // Without the mailbox the game's menu shows its other pictures.
-    if (game && !run->movieFrames.Start(GetProcessId(game), request.gameDirectory, [](const std::string& line) { spdlog::info("{}", line); }))
+    if (game && !run->movieFrames.Start(GetProcessId(game), request.gameDirectory, sf4e::movie_frames::Sf4Catalog().frames, [](const std::string& line) { spdlog::info("{}", line); }))
         spdlog::warn("Movie frames: no mailbox for the game (Win32 {}); its menu shows its other pictures", GetLastError());
     return game;
 }

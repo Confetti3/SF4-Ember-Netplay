@@ -19,6 +19,9 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <vector>
+
+#include "../common/MovieFrames.hxx"
 
 namespace sf4e { namespace platform { namespace movie_frames {
 
@@ -35,8 +38,9 @@ Decoded DecodeFrame(const std::wstring& movie, std::uint32_t ms, const std::wstr
 
 // One game's service: the mailbox named for its process id, served on a
 // thread of its own, below normal priority, until Stop or destruction.
-// Each request names a frame of movie_frames::Curated(), else it is
-// refused (Failed); one already in the cache folder is Ready at once.
+// Each request names a frame of the game's list (its Catalog's frames),
+// else it is refused (Failed); one already in the cache folder is Ready at
+// once.
 class MovieFrameService {
 public:
     using Logger = std::function<void(const std::string&)>;
@@ -45,10 +49,11 @@ public:
     MovieFrameService& operator=(const MovieFrameService&) = delete;
     ~MovieFrameService() { Stop(); }
     // False (and nothing runs) when the mailbox could not be made; the game
-    // then shows its other pictures. `mailbox` is for tests: empty takes the
-    // game's own name (MailboxName); `cache` likewise (CacheFolder).
-    bool Start(DWORD gamePid, std::wstring gameFolder, Logger log, std::wstring mailbox = std::wstring(),
-        std::wstring cache = std::wstring());
+    // then shows its other pictures. `frames` is the game's list, its paths
+    // under `gameFolder`. `mailbox` is for tests: empty takes the game's own
+    // name (MailboxName); `cache` likewise (CacheFolder).
+    bool Start(DWORD gamePid, std::wstring gameFolder, std::vector<sf4e::movie_frames::Frame> frames, Logger log,
+        std::wstring mailbox = std::wstring(), std::wstring cache = std::wstring());
     // Ends the thread; a decode under way stops at its next sample. One
     // that does not end within 5 s is left to the process's exit.
     void Stop();

@@ -2,11 +2,13 @@
 #include "../common/ProductIdentity.hxx"
 #include "../common/BoundedRead.hxx"
 #include "../common/Inflate.hxx"
+#include "../common/MovieFrames.hxx"
 #include "../platform/Utf8.hxx"
 #include <windows.h>
 #include <wincodec.h>
 #include <wrl/client.h>
 #include <algorithm>
+#include <cmath>
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
@@ -410,8 +412,22 @@ std::vector<std::wstring> SelectionArt::PackagedFiles(const std::string& key) co
 SelectionImage SelectionArt::MenuBackdrop() {
     return Request("ember-menu-background",[&]{ return std::vector<std::wstring>{assetRoot_+L"/../"+ember::Product().branding.menuBackdrop}; },2048);
 }
-// BackdropStill is the game's own picture, defined with its other pictures
-// (SF4's: Sf4SelectionArt.cxx).
+SelectionImage SelectionArt::BackdropStill(const std::string& key, const movie_frames::Still& still) {
+    // The game's painted picture, read at run time and never repackaged; the
+    // largest a game has (SF4's all_bg) is 2048 wide. Its names are the
+    // catalog's, checked ASCII (movie_frames::CatalogValid).
+    Policy painted; painted.pinned = true; painted.maxSide = 2048;
+    const std::string archive = still.archive;
+    SelectionImage image = Request(key, [&] {
+        return std::vector<std::wstring>{gameRoot_ + L"/" + std::wstring(archive.begin(), archive.end())};
+    }, BackdropSide, painted, still.entry);
+    if (!image.texture) return image;
+    // Only the painted part: what is drawn, and the size it is fitted by.
+    image.uvMax = ImVec2(still.paintedWidth, still.paintedHeight);
+    image.width = (std::max)(1, static_cast<int>(std::lround(image.width * still.paintedWidth)));
+    image.height = (std::max)(1, static_cast<int>(std::lround(image.height * still.paintedHeight)));
+    return image;
+}
 SelectionImage SelectionArt::BackdropFrame(const std::string& key, const std::wstring& file) {
     // The launcher's JPEG; one larger than any movie frame is not one of them.
     Policy frame; frame.pinned = true; frame.maxSide = 4096;

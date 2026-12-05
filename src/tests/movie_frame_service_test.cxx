@@ -6,7 +6,7 @@
 // and one whose movie is missing as failed. With the game's folder in
 // SF4E_GAME_DIR it also decodes a listed frame into a JPEG; without it, or
 // without Media Foundation, that part is skipped.
-#include "../common/MovieFrames.hxx"
+#include "../common/Sf4MovieFrames.hxx"
 #include "../platform/MovieFrameMailbox.hxx"
 #include "../platform/MovieFrameService.hxx"
 
@@ -85,19 +85,20 @@ void Service(const std::filesystem::path& root) {
     const std::wstring name = TestName(L"service");
     std::vector<std::string> lines;
     mailbox::MovieFrameService service;
-    CHECK(service.Start(GetCurrentProcessId(), game.wstring(), [&](const std::string& line) { lines.push_back(line); }, name, cache.wstring()));
+    const auto& list = frames::Sf4Catalog().frames;
+    CHECK(service.Start(GetCurrentProcessId(), game.wstring(), list, [&](const std::string& line) { lines.push_back(line); }, name, cache.wstring()));
     {
         mailbox::MovieFrameClient client;
         CHECK(client.Open(name));
         // Not on the list: an ending, or a listed movie at another time.
         EXPECT(AnswerOf(client, client.Ask("movie/ending/RYU.wmv", 27000)) == mailbox::Answer::Failed);
-        EXPECT(AnswerOf(client, client.Ask(frames::Curated()[0].movie, frames::Curated()[0].ms + 1)) == mailbox::Answer::Failed);
+        EXPECT(AnswerOf(client, client.Ask(list[0].movie, list[0].ms + 1)) == mailbox::Answer::Failed);
         // Already in the cache: Ready, nothing decoded.
-        const auto& cached = frames::Curated()[1];
+        const auto& cached = list[1];
         { std::ofstream(cache / frames::FileName(cached), std::ios::binary) << "jpeg"; }
         EXPECT(AnswerOf(client, client.Ask(cached.movie, cached.ms)) == mailbox::Answer::Ready);
         // Its movie missing: this frame failed (or no frame decodes at all here).
-        const auto& missing = frames::Curated()[2];
+        const auto& missing = list[2];
         const mailbox::Answer answer = AnswerOf(client, client.Ask(missing.movie, missing.ms));
         EXPECT(answer == mailbox::Answer::Failed || answer == mailbox::Answer::Unavailable);
         EXPECT(!std::filesystem::exists(cache / frames::FileName(missing)));
@@ -115,11 +116,11 @@ void Decode(const std::filesystem::path& root) {
     const std::filesystem::path cache = root / L"decoded";
     const std::wstring name = TestName(L"decode");
     mailbox::MovieFrameService service;
-    CHECK(service.Start(GetCurrentProcessId(), std::filesystem::path(folder).wstring(), [](const std::string& line) { std::cout << line << "\n"; },
+    CHECK(service.Start(GetCurrentProcessId(), std::filesystem::path(folder).wstring(), frames::Sf4Catalog().frames, [](const std::string& line) { std::cout << line << "\n"; },
         name, cache.wstring()));
     mailbox::MovieFrameClient client;
     CHECK(client.Open(name));
-    const auto& frame = frames::Curated()[0];
+    const auto& frame = frames::Sf4Catalog().frames[0];
     const mailbox::Answer answer = AnswerOf(client, client.Ask(frame.movie, frame.ms), 60);
     if (answer == mailbox::Answer::Unavailable) { std::cout << "Media Foundation cannot decode the movies here: decode skipped\n"; return; }
     EXPECT(answer == mailbox::Answer::Ready);

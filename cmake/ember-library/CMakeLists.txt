@@ -112,11 +112,11 @@ set(EMBER_SF4_SIDE
     # SF4's engine facts: Cody's knife, the video export's sound clock, the
     # battle's render command buffer and its merged stream's check.
     common/CodyKnife.hxx common/ExportSoundClock.hxx common/BattleBufferEdit.hxx common/RenderStreamCheck.hxx
-    # The menu backdrop's stills from SF4's own story movies, which SF4's
-    # launch steps decode beside the game (Sf4Launch.cxx). The backdrop's
-    # rules (MenuBackdropRules) are neutral.
-    common/MovieFrames.cxx common/MovieFrames.hxx platform/MovieFrameMailbox.hxx
-    platform/MovieFrameService.cxx platform/MovieFrameService.hxx
+    # SF4's menu backdrop pictures. The backdrop itself (ui/MenuBackdrop), its
+    # rules, the catalog every game names its pictures in and the launcher's
+    # frame decoder are neutral: a game's launcher that starts the decoder
+    # links Media Foundation, delay-loaded, as ember_launcher does below.
+    common/Sf4MovieFrames.cxx common/Sf4MovieFrames.hxx
     # The UI lab runs the shell on Direct3D 9 with SF4's selector and Training
     # panel (section 7); SFV gets a Direct3D 11 lab of its own.
     ui/lab/UiLab.cxx)
