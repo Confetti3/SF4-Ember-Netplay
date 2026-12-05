@@ -180,6 +180,13 @@ inline std::string SetSummaryText(const room::Rules& rules) {
     if(rules.format==room::SetFormat::Unlimited) return SetLengthText(rules.format);
     return loc::Tf("rules.set_summary",SetLengthText(rules.format),RotationText(rules.rotation));
 }
+// The rule the game defines (ember::GameCatalog::gameRule), in its own words.
+inline const char* GameRuleChoiceName(const ember::GameRule& game,std::uint8_t choice) {
+    return game.choices[choice<game.choiceCount?choice:0];
+}
+inline MenuEntry GameRuleRow(const ember::GameRule& game,std::uint8_t choice,bool enabled,const char* reason) {
+    return Value("game-rule",game.name,GameRuleChoiceName(game,choice),enabled?game.detail:reason,enabled);
+}
 // A Practice room's games always take the longest round time
 // (room::MatchRoundTime), so its rules have no round time row. A game
 // without editions has no Edition select row, and one with no prompt over
@@ -195,6 +202,7 @@ inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool 
         !rotates?loc::T("rules.rotation.needs_set"):enabled?RotationDetail(rules.rotation):reason,enabled&&rotates));
     if(ember::Catalog().rematchInPlace) rows.push_back(Value("instant-rematch",loc::T("rules.instant_rematch"),loc::T(rules.instantRematch?"common.on":"common.off"),
         enabled?loc::T("rules.instant_rematch.detail"):reason,enabled));
+    if(const ember::GameRule* game=ember::Catalog().gameRule) rows.push_back(GameRuleRow(*game,rules.gameRule,enabled,reason));
 }
 // An Arcade or King of the hill room's option: the set's winner keeps their
 // fighter (room::Rules::winnerKeepsFighter).
@@ -285,6 +293,11 @@ inline bool AdjustRule(room::Rules& rules,const MenuAction& a) {
     else if(a.id=="rotation"&&rules.format!=room::SetFormat::Unlimited) Step(rules.rotation,{0,1,2},a.delta);
     else if(a.id=="instant-rematch") rules.instantRematch=a.delta>0;
     else if(a.id=="winner-keeps-fighter") rules.winnerKeepsFighter=a.delta>0;
+    else if(a.id=="game-rule"&&ember::Catalog().gameRule) {
+        std::vector<int> choices;
+        for(int n=0;n<ember::Catalog().gameRule->choiceCount;++n) choices.push_back(n);
+        Step(rules.gameRule,choices,a.delta);
+    }
     else return false;
     return true;
 }

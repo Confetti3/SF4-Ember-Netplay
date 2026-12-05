@@ -7,6 +7,7 @@
 // Other rooms never reach this code.
 #include "RoomModel.hxx"
 #include "RoomQueries.hxx"
+#include "../common/GameCatalog.hxx"
 
 #include <algorithm>
 
@@ -299,7 +300,7 @@ Result RoomAuthority::ApplyRematch(MemberId member, const Action& action, Table*
 Result RoomAuthority::ApplySetRoomType(MemberId member, const Action& action) {
 	if (!snapshot_.serverOwned || !IsHost(member) || snapshot_.type != RoomType::Classic || snapshot_.members.size() != 1 ||
 		action.roomType == RoomType::Classic || !ValidRoomType(static_cast<int>(action.roomType))) return Reject(RejectReason::Unauthorized);
-	if (!action.rules.Valid() || action.tableCount < 1 || action.tableCount > TableCount) return Reject(RejectReason::InvalidRules);
+	if (!ember::PlayableRules(action.rules) || action.tableCount < 1 || action.tableCount > TableCount) return Reject(RejectReason::InvalidRules);
 	for (const auto& table : snapshot_.tables)
 		if (!ArcadeEmpty(table) || !table.queue.empty()) return Reject(RejectReason::WrongPhase);
 	snapshot_.type = action.roomType;

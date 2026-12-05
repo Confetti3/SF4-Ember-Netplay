@@ -114,7 +114,7 @@ static void TestOwnershipAndFacts() {
 	selection::Pick ryu; ryu.fighter = 0;
 	const std::uint8_t byte = 0;
 	selection::SeatPayload one; CHECK(one.Assign(&byte, 1));
-	CHECK(ember::ValidSeatPick(ryu, selection::SeatPayload(), true) && !ember::ValidSeatPick(ryu, one, true));
+	CHECK(ember::ValidSeatPick(ryu, selection::SeatPayload(), true, 0) && !ember::ValidSeatPick(ryu, one, true, 0));
 }
 
 int main() {

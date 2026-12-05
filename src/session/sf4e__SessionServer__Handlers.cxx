@@ -372,7 +372,7 @@ void SessionServer::HandleSetChara(session::Connection conn, const json& msg) {
 		return;
 	}
 	// A seat that is Ready keeps the pick and payload it readied with.
-	if (table.ready[side] || !ember::ValidSeatPick(pick, request.seatPayload, table.rules.editionSelect)) {
+	if (table.ready[side] || !ember::ValidSeatPick(pick, request.seatPayload, table.rules.editionSelect, table.rules.gameRule)) {
 		spdlog::info("Server: rejected unavailable or locked character selection from {}", conn);
 		return;
 	}

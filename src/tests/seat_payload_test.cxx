@@ -104,15 +104,24 @@ void TestEmptyPayloadsWriteNothing() {
 void TestCatalogRule() {
 	CHECK(ember::Usable(ember::Catalog()) && ember::Catalog().seatPayloadBytes == 20);
 	const auto team = selection::FromNative(Team(1, 2));
-	CHECK(ember::ValidSeatPick(team, Colours(0), false));
-	CHECK(ember::ValidSeatPick(team, Colours(44), false)); // ids up to 63, wrapping
-	CHECK(!ember::ValidSeatPick(team, SeatPayload(), false));
-	CHECK(!ember::ValidSeatPick(team, Payload(std::vector<std::uint8_t>(19, 0)), false));
-	CHECK(!ember::ValidSeatPick(team, Payload(std::vector<std::uint8_t>(21, 0)), false));
+	CHECK(ember::ValidSeatPick(team, Colours(0), false, 0));
+	CHECK(ember::ValidSeatPick(team, Colours(44), false, 0)); // ids up to 63, wrapping
+	CHECK(!ember::ValidSeatPick(team, SeatPayload(), false, 0));
+	CHECK(!ember::ValidSeatPick(team, Payload(std::vector<std::uint8_t>(19, 0)), false, 0));
+	CHECK(!ember::ValidSeatPick(team, Payload(std::vector<std::uint8_t>(21, 0)), false, 0));
 	std::vector<std::uint8_t> ids(20, 0); ids[19] = 64;
-	CHECK(!ember::ValidSeatPick(team, Payload(ids), false));
+	CHECK(!ember::ValidSeatPick(team, Payload(ids), false, 0));
 	// The pick's own rule still holds: a team of one fighter twice is no team.
-	CHECK(!ember::ValidSeatPick(selection::FromNative(Team(2, 2)), Colours(0), false));
+	CHECK(!ember::ValidSeatPick(selection::FromNative(Team(2, 2)), Colours(0), false, 0));
+	// The table's game rule reaches the game's payload rule, and only the game's own choices are a rule.
+	const SeatPayload plain = Payload(std::vector<std::uint8_t>(20, 0));
+	CHECK(ember::ValidSeatPick(team, plain, false, 1) && !ember::ValidSeatPick(team, Colours(9), false, 1));
+	CHECK(!ember::ValidSeatPick(team, plain, false, 2));
+	sf4e::room::Rules rules;
+	rules.gameRule = 1;
+	CHECK(ember::PlayableRules(rules));
+	rules.gameRule = 2;
+	CHECK(rules.Valid() && !ember::PlayableRules(rules));
 	// A catalog that declares a size must judge it; one that declares none needs no rule.
 	ember::GameCatalog catalog = ember::Catalog();
 	catalog.validSeatPayload = nullptr;

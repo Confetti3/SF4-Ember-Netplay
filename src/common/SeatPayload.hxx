@@ -17,10 +17,10 @@
 
 namespace sf4e { namespace selection {
 
-// The most bytes a seat's payload holds. SFxT's colours take 20; the rest is
-// room for another game's small record (SFV's cosmetics, say) without a new
-// limit. Bounded so that a payload stays a small part of the message that
-// carries it: at most 64 hex characters a seat.
+// The most bytes a seat's payload holds: SFxT's record (20 bytes of colours
+// and 12 of gems) fills it; another game's small record (SFV's cosmetics,
+// say) fits without a new limit. Bounded so that a payload stays a small part
+// of the message that carries it: at most 64 hex characters a seat.
 constexpr std::size_t MaxSeatPayloadBytes = 32;
 
 // At most MaxSeatPayloadBytes bytes, held by value. Empty by default.

@@ -439,7 +439,7 @@ session::SendResult SessionClient::PreBattle_SetEnv(uint32_t rngSeed)
 
 session::SendResult SessionClient::PreBattle_SetChara(const sf4e::wire::ConfirmedCharaConditions& chara, const selection::SeatPayload& seatPayload)
 {
-	if (!ember::ValidSeatPick(sf4e::selection::FromNative(chara), seatPayload, _lobbyData.editionSelect)) return session::SendResult::InvalidPayload;
+	if (!ember::ValidSeatPick(sf4e::selection::FromNative(chara), seatPayload, _lobbyData.editionSelect, _lobbyData.gameRule)) return session::SendResult::InvalidPayload;
 	SessionProtocol::PreBattleSetChara msg;
 	msg.chara = chara;
 	msg.seatPayload = seatPayload;

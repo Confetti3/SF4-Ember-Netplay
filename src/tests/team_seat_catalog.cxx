@@ -4,7 +4,7 @@
 // product_rules_product.cxx's Product() links ahead of SF4 Ember's. Only what the screens read is the team's: a pick is
 // valid whenever both fighters exist and differ, and nothing about it is normalised. Its seats carry SFxT's payload
 // (docs/design/SEAT_PAYLOAD.md): ten palette ids for each of the two fighters, each 0 to 63 (PaletteIds), for
-// SeatPayloadTest.
+// SeatPayloadTest, and a table rule of its own as SFxT's gems are (Plain: under its second choice every id is 0).
 
 #include "../common/GameCatalog.hxx"
 #include "../common/FighterCatalog.hxx"
@@ -21,11 +21,13 @@ bool Owned(const Pick& pick, bool, const sf4e::selection::Availability&, const s
 bool Unchanged(Pick&, bool, const sf4e::selection::Availability*, const sf4e::selection::InstalledContent*) { return false; }
 int StageAsChosen(int choice, std::uint32_t, const sf4e::selection::RandomPool&, const sf4e::selection::InstalledContent*, const std::vector<std::int64_t>&) { return choice; }
 const char* FighterName(int fighter) { return sf4e::selection::FindFighter(fighter)->name; }
-// Every byte one of the game's 64 palette entries.
-bool PaletteIds(const Pick&, const sf4e::selection::SeatPayload& payload) {
-	for (const std::uint8_t id : payload) if (id > 63) return false;
+// Every byte one of the game's 64 palette entries, and 0 under the Plain rule.
+bool PaletteIds(const Pick&, const sf4e::selection::SeatPayload& payload, std::uint8_t gameRule) {
+	for (const std::uint8_t id : payload) if (id > (gameRule == 1 ? 0 : 63)) return false;
 	return true;
 }
+constexpr const char* PlainChoices[] = {"Any colours", "Plain"};
+constexpr ember::GameRule Plain = {"Colours", "Plain tables play the default colours.", PlainChoices, 2};
 
 // The point, then the partner; a partner that is not another fighter of the roster is none (-1).
 ember::Lineup Team(const Pick& pick) {
@@ -60,6 +62,7 @@ constexpr ember::GameCatalog Teams = {
 	// Ten palette ids for each of the two fighters.
 	20,
 	&PaletteIds,
+	&Plain,
 };
 static_assert(ember::Usable(Teams), "The team catalog must fit the shared code's limits");
 }

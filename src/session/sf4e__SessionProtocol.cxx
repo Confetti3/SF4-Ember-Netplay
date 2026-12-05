@@ -37,7 +37,7 @@ namespace sf4e {
 			const auto& catalog = ember::Catalog();
 			if (!catalog.validStage(match.stageID)) return MatchProblem::Stage;
 			for (std::size_t seat = 0; seat < match.chara.size(); ++seat)
-				if (!ember::ValidSeatPick(selection::FromNative(match.chara[seat]), match.seatPayload[seat], lobby.editionSelect))
+				if (!ember::ValidSeatPick(selection::FromNative(match.chara[seat]), match.seatPayload[seat], lobby.editionSelect, lobby.gameRule))
 					return MatchProblem::Fighter;
 			for (const auto delay : match.inputDelay)
 				if (delay > InputDelayWireCeiling) return MatchProblem::Delay;
