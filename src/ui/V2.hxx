@@ -4,6 +4,7 @@
 // reads or changes navigation.
 #include "NameMarks.hxx"
 #include "RoomCards.hxx"
+#include "SelectionArt.hxx"
 #include "../common/NetworkLink.hxx"
 #include <imgui.h>
 #include <algorithm>
@@ -228,8 +229,10 @@ inline float HintBarHeight(bool compact, float scale) { return (compact ? 48 : 5
 inline float HintBarGap(bool flyout, float scale) { return (flyout ? 8 : 16) * scale; }
 // Horizontal tabs under the header; the current one is filled and underlined,
 // the device's tab buttons at the ends step them, wrapping (StepTab).
+// A tab with a picture in `pictures` (by the tabs' order; a missing or empty one
+// is none) shows it before its label, the label's colour kept.
 // Returns the tab the pointer pressed, or -1. Moving between tabs is the screen's.
-int Tabs(const std::vector<std::string>& labels, int current);
+int Tabs(const std::vector<std::string>& labels, int current, const std::vector<SelectionImage>& pictures = {});
 
 // A small 16:9 screen with the spots something can sit in (centres, 0 to 1 of
 // the screen), the thing drawn as an Ember block of `block` (also 0 to 1) at

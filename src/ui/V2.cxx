@@ -610,8 +610,18 @@ bool Header(const char* title, const char* eyebrow, const std::vector<HeaderChip
     return pressed;
 }
 
-int Tabs(const std::vector<std::string>& labels, int current) {
-    const float s = Scale(), height = 44 * s, pad = 16 * s;
+int Tabs(const std::vector<std::string>& labels, int current, const std::vector<SelectionImage>& pictures) {
+    const float s = Scale(), height = 44 * s, pad = 16 * s, side = 26 * s, after = 8 * s;
+    // The picture a tab shows, or null; and the tab's width with it.
+    const auto pictureOf = [&](int i) -> const SelectionImage* {
+        const auto at = static_cast<std::size_t>(i);
+        return at < pictures.size() && pictures[at].texture && pictures[at].height > 0 ? &pictures[at] : nullptr;
+    };
+    const auto widthOf = [&](int i) {
+        const SelectionImage* picture = pictureOf(i);
+        return ImGui::CalcTextSize(labels[static_cast<std::size_t>(i)].c_str()).x + 2 * pad
+            + (picture ? side * picture->width / picture->height + after : 0);
+    };
     const auto origin = ImGui::GetCursorScreenPos();
     const float full = ImGui::GetContentRegionAvail().x;
     auto* draw = ImGui::GetWindowDrawList();
@@ -640,13 +650,13 @@ int Tabs(const std::vector<std::string>& labels, int current) {
     // A strip wider than the screen slides so the current tab stays in view.
     float end = 0, total = 0;
     for (int i = 0; i < static_cast<int>(labels.size()); ++i) {
-        total += ImGui::CalcTextSize(labels[i].c_str()).x + 2 * pad;
+        total += widthOf(i);
         if (i == current) end = total;
     }
     float x = start.x - (std::max)(0.f, (std::min)(end - width + pad, total - width));
     draw->PushClipRect(start, ImVec2(start.x + width, start.y + height + s), true);
     for (int i = 0; i < static_cast<int>(labels.size()); ++i) {
-        const float w = ImGui::CalcTextSize(labels[i].c_str()).x + 2 * pad;
+        const float w = widthOf(i);
         // A tab that does not fit whole stays out instead of showing a cut word; the cap steps to it.
         if (x < start.x - s || x + w > start.x + width + s) { x += w; continue; }
         ImGui::SetCursorScreenPos(ImVec2(x, start.y));
@@ -658,7 +668,13 @@ int Tabs(const std::vector<std::string>& labels, int current) {
             draw->AddRectFilled(ImVec2(x, start.y), ImVec2(x + w, start.y + height), Colors().header);
             draw->AddRectFilled(ImVec2(x, start.y + height - 3 * s), ImVec2(x + w, start.y + height), Colors().accent);
         } else if (ImGui::IsItemHovered()) draw->AddRectFilled(ImVec2(x, start.y), ImVec2(x + w, start.y + height), Colors().hover);
-        draw->AddText(ImVec2(x + pad, start.y + (height - ImGui::GetFontSize()) * .5f), selected ? Colors().text : Colors().muted, labels[i].c_str());
+        float textX = x + pad;
+        if (const SelectionImage* picture = pictureOf(i)) {
+            const float across = side * picture->width / picture->height, top = start.y + std::floor((height - side) * .5f);
+            draw->AddImage(picture->texture, ImVec2(textX, top), ImVec2(textX + across, top + side), picture->uvMin, picture->uvMax);
+            textX += across + after;
+        }
+        draw->AddText(ImVec2(textX, start.y + (height - ImGui::GetFontSize()) * .5f), selected ? Colors().text : Colors().muted, labels[i].c_str());
         x += w;
     }
     draw->PopClipRect();

@@ -359,7 +359,7 @@ void GameMenu::DrawHeader(Frame& f, v2::Box& content, bool narrow) {
         for (const auto& t : tabs) labels.push_back(t.second);
         const ImVec2 strip = ImGui::GetCursorScreenPos();
         const float stripWidth = ImGui::GetContentRegionAvail().x;
-        const int hit = v2::Tabs(labels, tab);
+        const int hit = v2::Tabs(labels, tab, tabPictures);
         // The strip as the probes find it, its step marks at its ends.
         ReportMenuCard("tabs", strip, ImVec2(strip.x + stripWidth, ImGui::GetCursorScreenPos().y));
         if (hit >= 0 && hit != tab && !f.modalAtStart) f.action = {MenuAction::Shortcut, tabs[hit].first};

@@ -59,8 +59,8 @@ struct SeatGlasses {
 };
 SeatGlasses DrawSeatScreen(ImDrawList* d,const v2::Box& b,const ember::Lineup& lineup,FighterArt art,ImU32 tone,int ultra,float s,Facing facing);
 // A row of a game's marks (ShellView::seatMarks) along the foot of `glass`, `lift` above it (clear of the points
-// band), each a sixth of the glass tall (8 to 14 px) at its own width, on a strip of the ink so they read over the
-// fighter. A glass with no room for them shows none.
+// band), each a quarter of the glass tall (up to 22 px; smaller where a third of the glass over the band or its width
+// holds less; none under 8) at its own width, on a strip of the ink so they read over the fighter. A glass with no room for them shows none.
 void DrawGlassMarks(ImDrawList* d,const v2::Box& glass,const std::vector<SelectionImage>& marks,float lift,float s);
 
 // One frame of the board: its rows, the focus, the press being handled and

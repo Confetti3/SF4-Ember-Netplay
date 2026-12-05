@@ -68,11 +68,15 @@ ImU32 Mix(ImU32 a,ImU32 b,float t) {
     return ImGui::ColorConvertFloat4ToU32(ImVec4(x.x+(y.x-x.x)*t,x.y+(y.y-x.y)*t,x.z+(y.z-x.z)*t,x.w+(y.w-x.w)*t));
 }
 void DrawGlassMarks(ImDrawList* d,const v2::Box& glass,const std::vector<SelectionImage>& marks,float lift,float s) {
-    const float tall=std::floor((std::min)(14*s,(std::max)(8*s,glass.H()/6))),gap=2*s;
-    if(marks.empty()||glass.H()-lift<tall*3)return;
-    float width=0;
-    for(const SelectionImage& mark:marks)if(mark.texture&&mark.height>0)width+=tall*mark.width/mark.height+gap;
-    if(width<=0||width>glass.W()-6*s)return;
+    // A quarter of the glass tall, up to 22, kept to a third of the glass over the band and to the glass's width: a
+    // small glass draws them smaller, and one with room for less than 8 none.
+    float across=0;int drawn=0;
+    for(const SelectionImage& mark:marks)if(mark.texture&&mark.height>0){across+=static_cast<float>(mark.width)/mark.height;++drawn;}
+    if(drawn==0)return;
+    const float gap=2*s,fits=(glass.W()-6*s-gap*static_cast<float>(drawn))/across;
+    const float tall=std::floor((std::min)({22*s,glass.H()/4,(glass.H()-lift)/3,fits}));
+    if(tall<8*s)return;
+    const float width=tall*across+gap*static_cast<float>(drawn);
     float x=glass.min.x+3*s;
     const float y=glass.max.y-lift-3*s-tall;
     d->AddRectFilled(ImVec2(x-2*s,y-2*s),ImVec2(x+width,y+tall+2*s),v2::color::Alpha(v2::Colors().ink,.7f),2*s);
