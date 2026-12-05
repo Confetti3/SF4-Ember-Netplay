@@ -47,22 +47,10 @@ Report Prepare(const Preparation& input, const Account& account, const std::func
     if (!install::ResolveInstallFile(ember::Product().gameModule, sidecar, MAX_PATH)) throw std::runtime_error("Sidecar missing");
     meta.buildId = launcher::Sha256Hex(sidecar);
     if (meta.buildId.size() != 64) throw std::runtime_error("Sidecar hash");
-    OSVERSIONINFOW version{}; version.dwOSVersionInfoSize = sizeof(version);
-    const auto rtl = reinterpret_cast<LONG (WINAPI*)(OSVERSIONINFOW*)>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetVersion"));
-    meta.windowsVersion = rtl && rtl(&version) == 0 ? "Windows " + std::to_string(version.dwMajorVersion) + "." +
-        std::to_string(version.dwMinorVersion) + " build " + std::to_string(version.dwBuildNumber) : "Windows (version unavailable)";
+    meta.windowsVersion = WindowsVersion();
     const auto settings = netplay::SettingsStore::DefaultDirectory();
     if (settings.empty()) throw std::runtime_error("settings directory");
     return Collect(std::filesystem::path(settings) / L"logs", std::move(meta), input.crash.value_or(CrashContext{}), cancelled, account);
-}
-std::string Boundary() {
-    GUID guid{};
-    if (FAILED(CoCreateGuid(&guid))) throw std::runtime_error("report boundary");
-    wchar_t wide[40] = {}; StringFromGUID2(guid, wide, 40);
-    std::string boundary = "EmberReport";
-    for (const wchar_t c : wide) if ((c >= L'0' && c <= L'9') || (c >= L'A' && c <= L'F') || (c >= L'a' && c <= L'f'))
-        boundary += static_cast<char>(c);
-    return boundary;
 }
 std::uint64_t RetrySeconds(const std::string& header) {
     std::uint64_t seconds = 600;
@@ -84,17 +72,6 @@ std::uint64_t RetrySeconds(const std::string& header) {
 bool SamePreview(const WorkflowState& state, const Submission& input) {
     return state.preview && input.preview == state.preview && !state.delivered &&
         state.phase != Phase::Preparing && std::chrono::steady_clock::now() >= state.retryAt;
-}
-bool ValidId(const std::string& id) {
-    return id.size() == 32 && std::all_of(id.begin(), id.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
-}
-// A short code from the intake's answer, so nothing else from it is kept.
-std::string ReasonCode(const std::string& body) {
-    const auto answer = nlohmann::json::parse(body, nullptr, false);
-    const auto reason = answer.is_object() && answer.contains("reason") && answer["reason"].is_string() ? answer["reason"].get<std::string>() : std::string();
-    if (reason.empty() || reason.size() > 40 || !std::all_of(reason.begin(), reason.end(), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; })) return {};
-    return reason;
 }
 // How one upload ended. A complete answer (the intake's 202, PostReport) is
 // Received. Otherwise a cancel comes first, then a 429. Once a status line
@@ -127,7 +104,7 @@ Outcome Upload(const Multipart& multipart, WorkflowState& state, Record& record,
         const auto answer = nlohmann::json::parse(uploaded.body, nullptr, false);
         const auto id = answer.is_object() && answer.contains("id") && answer["id"].is_string() ? answer["id"].get<std::string>() : std::string();
         record.status = Status::Received; state.delivered = true;
-        if (ValidId(id)) {
+        if (ValidReportId(id)) {
             state.id = record.id = id; state.phase = Phase::Sent; state.message = loc::Tf("reports.sent", id);
         } else { state.phase = Phase::Failed; state.message = loc::T("reports.invalid_response"); record.reason = "no_id"; }
         break;
@@ -151,7 +128,7 @@ Outcome Upload(const Multipart& multipart, WorkflowState& state, Record& record,
     case Outcome::BodyRefused: case Outcome::Refused:
         state.phase = Phase::Failed;
         state.message = loc::T(uploaded.request.statusCode == 503 ? "reports.unavailable" : "reports.failed");
-        record.status = Status::Refused; record.reason = ReasonCode(uploaded.body);
+        record.status = Status::Refused; record.reason = IntakeReason(uploaded.body);
         if (record.reason.empty()) record.reason = "http_" + std::to_string(uploaded.request.statusCode);
         break;
     case Outcome::TimedOut: case Outcome::NoConnection:
@@ -176,7 +153,7 @@ std::optional<Outgoing> Build(const Report& report, Submission submission) {
     for (bool dump = submission.includeDump && !report.minidump.empty();; dump = false) {
         Outgoing outgoing; std::string error;
         outgoing.dump = submission.includeDump = dump;
-        if (BuildMultipart(report, submission, Boundary(), outgoing.multipart, error)) return outgoing;
+        if (BuildMultipart(report, submission, ReportBoundary(), outgoing.multipart, error)) return outgoing;
         if (!dump) return std::nullopt;
     }
 }
@@ -322,6 +299,21 @@ WorkflowState ReportWorkflow::Execute(const Operation& operation, WorkflowState 
         else { state.phase = Phase::Failed; state.message = loc::T("services.operation_failed"); }
     }
     return state;
+}
+std::string ReportBoundary() {
+    GUID guid{};
+    if (FAILED(CoCreateGuid(&guid))) throw std::runtime_error("report boundary");
+    wchar_t wide[40] = {}; StringFromGUID2(guid, wide, 40);
+    std::string boundary = "EmberReport";
+    for (const wchar_t c : wide) if ((c >= L'0' && c <= L'9') || (c >= L'A' && c <= L'F') || (c >= L'a' && c <= L'f'))
+        boundary += static_cast<char>(c);
+    return boundary;
+}
+std::string WindowsVersion() {
+    OSVERSIONINFOW version{}; version.dwOSVersionInfoSize = sizeof(version);
+    const auto rtl = reinterpret_cast<LONG (WINAPI*)(OSVERSIONINFOW*)>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetVersion"));
+    return rtl && rtl(&version) == 0 ? "Windows " + std::to_string(version.dwMajorVersion) + "." +
+        std::to_string(version.dwMinorVersion) + " build " + std::to_string(version.dwBuildNumber) : "Windows (version unavailable)";
 }
 std::optional<bool> ReportsOn(const std::wstring& settingsDirectory) {
     const auto saved = LoadSettings(settingsDirectory, {}, std::chrono::milliseconds(3000));

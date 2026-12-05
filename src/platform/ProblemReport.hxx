@@ -66,6 +66,10 @@ struct Account { std::vector<std::string> names; };
 std::string RedactLine(std::string_view line, const Account& account = {});
 std::string Utf8Tail(std::string_view bytes, std::size_t limit = LogLimit);
 std::size_t CharacterCount(std::string_view text);
+// The intake's answer: a report id is 32 lowercase hex digits; IntakeReason is a refusal's short code (a-z, 0-9 and '_',
+// at most 40), the one part of an answer that is kept, or empty when the answer has none.
+bool ValidReportId(const std::string& id);
+std::string IntakeReason(const std::string& body);
 nlohmann::json MetaJson(const Metadata& meta, const std::string& comment);
 // The first line of launcher.log in a report about one run of the game, with
 // the facts the metadata has no field for:
