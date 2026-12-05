@@ -794,6 +794,16 @@ int main() try {
         focus("room-ultra"); press(MenuInput::Select);
         Check(shell.Navigation().Screen() == "selection" && EmbeddedReturnContext().openOn == SelectionStart::Ultras,
             "Select on the board's Ultra did not open the Ultra cards");
+        // A game's own fighter options (SFxT's gems) are a bar button beside the Ultra that opens fighter select on them.
+        view.fighterOptionsButton = "Gems"; view.fighterOptionsName = "Attack & Pandora";
+        shell.Navigation().Home(); shell.Navigation().Push("room"); targets.clear(); frame(); frame();
+        const auto& options = row("room-fighter-options");
+        Check(options.enabled && options.label == "Gems" && options.detail == "Attack & Pandora",
+            "The game's fighter options are not a bar button that names them");
+        focus("room-fighter-options"); press(MenuInput::Select);
+        Check(shell.Navigation().Screen() == "selection" && EmbeddedReturnContext().openOn == SelectionStart::Options,
+            "Select on the game's fighter options did not open fighter select on them");
+        view.fighterOptionsButton.clear(); view.fighterOptionsName.clear();
         shell.Navigation().Home(); shell.Navigation().Push("room"); frame();
         focus("table-0"); frame();
         view.opponentChangedFighter = 5; ++view.opponentChangeSequence; ++view.room.revision; frame(); frame();

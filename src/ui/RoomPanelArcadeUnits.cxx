@@ -225,7 +225,7 @@ void DrawTeam(ImDrawList* d, const ShellView& v, const v2::Box& faces, const Sid
     const auto& c = v2::Colors();
     const ember::Lineup bare{{{-1, 0, 0}, {-1, 0, 0}}, 2};
     const bool picked = side.look.picked && side.look.lineup.size > 1;
-    const v2::Box point = DrawSeatScreen(d, faces, picked ? side.look.lineup : bare, art, tone, -1, s, facing);
+    const v2::Box point = DrawSeatScreen(d, faces, picked ? side.look.lineup : bare, art, tone, -1, s, facing).Lead();
     // The partner's glass, inset in its screen as the point's is.
     const float edge = point.min.y - faces.min.y;
     const v2::Box partner = v2::Inset(FaceSquare(faces, 1, 2, facing, s), edge, edge);

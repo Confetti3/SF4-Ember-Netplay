@@ -13,6 +13,7 @@
 #include "RoomControls.hxx"
 #include "TableCardShape.hxx"
 #include "V2.hxx"
+#include <array>
 #include <functional>
 #include <string>
 #include <vector>
@@ -50,8 +51,17 @@ room_controls::ReadyControl OwnSeatRow(MenuEntry& row, const ShellView& v, const
 // glass while the art has no image. A team (`lineup` of two, `b` its
 // FacesWidth) is two such screens side by side in the seat's order
 // (FaceSquare, docs/design/TEAM_SEAT.md), each named on its glass where the
-// art has no picture of them. Returns the lead's glass.
-v2::Box DrawSeatScreen(ImDrawList* d,const v2::Box& b,const ember::Lineup& lineup,FighterArt art,ImU32 tone,int ultra,float s,Facing facing);
+// art has no picture of them. Returns each fighter's glass, in the lineup's order, for what the seat draws on them.
+struct SeatGlasses {
+    std::array<v2::Box,ember::MaxLineup> glass{};
+    int size=0;
+    const v2::Box& Lead() const { return glass[0]; }
+};
+SeatGlasses DrawSeatScreen(ImDrawList* d,const v2::Box& b,const ember::Lineup& lineup,FighterArt art,ImU32 tone,int ultra,float s,Facing facing);
+// A row of a game's marks (ShellView::ownSeatMarks) along the foot of `glass`, `lift` above it (clear of the points
+// band), each a sixth of the glass tall (8 to 14 px) at its own width, on a strip of the ink so they read over the
+// fighter. A glass with no room for them shows none.
+void DrawGlassMarks(ImDrawList* d,const v2::Box& glass,const std::vector<SelectionImage>& marks,float lift,float s);
 
 // One frame of the board: its rows, the focus, the press being handled and
 // where a focused popout row's choices open.
