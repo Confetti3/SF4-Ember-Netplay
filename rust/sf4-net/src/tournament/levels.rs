@@ -251,8 +251,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_private_game_report_has_the_games_shape_and_is_checked_before_it_is_sent() {
-        let report = json!({ "room": "0123456789abcdef0123456789abcdef", "epoch": 1, "table": 0,
-            "generation": 4, "game": 0, "seat": 1, "winner": 0, "fighters": [3, 7] });
+        let report = json!({ "game": "sfxt", "room": "0123456789abcdef0123456789abcdef", "epoch": 1,
+            "table": 0, "generation": 4, "number": 0, "seat": 1, "winner": 0, "fighters": [3, 7] });
         let value = json!({ "op": "private_game", "bridge_id": "brg_x", "report": report });
         let parsed: Request = serde_json::from_value(value.clone()).expect("a request");
         assert_eq!(parsed.op(), "private_game");

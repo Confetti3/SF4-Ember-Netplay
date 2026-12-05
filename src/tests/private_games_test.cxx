@@ -39,37 +39,37 @@ room::Snapshot Room() {
 }
 
 void AWonGameOfAPrivateRoomIsReportedAsBothPlayersShareIt() {
-	const auto game = PrivateGameOf(Capture(room::MatchResult::P2Win, 0), Room());
+	const auto game = PrivateGameOf(Capture(room::MatchResult::P2Win, 0), Room(), "sfxt");
 	CHECK(game.has_value());
-	CHECK(game->ToJson() == nlohmann::json({{"room", "101112131415161718191a1b1c1d1e1f"}, {"epoch", 3}, {"table", 1},
-		{"generation", 7}, {"game", 2}, {"seat", 0}, {"winner", 1}, {"fighters", {12, 30}}}));
+	CHECK(game->ToJson() == nlohmann::json({{"game", "sfxt"}, {"room", "101112131415161718191a1b1c1d1e1f"}, {"epoch", 3},
+		{"table", 1}, {"generation", 7}, {"number", 2}, {"seat", 0}, {"winner", 1}, {"fighters", {12, 30}}}));
 	// The other player's is the same game from the other seat.
-	const auto theirs = PrivateGameOf(Capture(room::MatchResult::P2Win, 1), Room());
+	const auto theirs = PrivateGameOf(Capture(room::MatchResult::P2Win, 1), Room(), "sfxt");
 	CHECK(theirs && theirs->ToJson()["seat"] == 1 && theirs->ToJson()["winner"] == 1);
 	// A fighter the room does not know leaves both out.
 	auto unknown = Room();
 	unknown.members[1].fighter = -1;
-	CHECK(!PrivateGameOf(Capture(room::MatchResult::P1Win, 1), unknown)->ToJson().contains("fighters"));
+	CHECK(!PrivateGameOf(Capture(room::MatchResult::P1Win, 1), unknown, "sfxt")->ToJson().contains("fighters"));
 }
 
 void OnlyAPrivateRoomsWinPlayedHereIsReported() {
-	CHECK(!PrivateGameOf(Capture(room::MatchResult::Draw, 0), Room()));
-	CHECK(!PrivateGameOf(Capture(room::MatchResult::Abort, 0), Room()));
-	CHECK(!PrivateGameOf(Capture(room::MatchResult::Cancel, 0), Room()));
-	CHECK(!PrivateGameOf(Capture(room::MatchResult::P1Win, 2), Room())); // a spectator's
+	CHECK(!PrivateGameOf(Capture(room::MatchResult::Draw, 0), Room(), "sfxt"));
+	CHECK(!PrivateGameOf(Capture(room::MatchResult::Abort, 0), Room(), "sfxt"));
+	CHECK(!PrivateGameOf(Capture(room::MatchResult::Cancel, 0), Room(), "sfxt"));
+	CHECK(!PrivateGameOf(Capture(room::MatchResult::P1Win, 2), Room(), "sfxt")); // a spectator's
 	auto hosted = Room();
 	hosted.serverOwned = true; // a public room's host reports its games
-	CHECK(!PrivateGameOf(Capture(room::MatchResult::P1Win, 0), hosted));
+	CHECK(!PrivateGameOf(Capture(room::MatchResult::P1Win, 0), hosted, "sfxt"));
 	auto practice = Room();
 	practice.practice = true;
-	CHECK(!PrivateGameOf(Capture(room::MatchResult::P1Win, 0), practice));
+	CHECK(!PrivateGameOf(Capture(room::MatchResult::P1Win, 0), practice, "sfxt"));
 	auto noRoom = Capture(room::MatchResult::P1Win, 0);
 	noRoom.roomId = {};
-	CHECK(!PrivateGameOf(noRoom, Room()));
+	CHECK(!PrivateGameOf(noRoom, Room(), "sfxt"));
 }
 
 PrivateGame Game(std::uint64_t generation) {
-	auto game = *PrivateGameOf(Capture(room::MatchResult::P1Win, 0), Room());
+	auto game = *PrivateGameOf(Capture(room::MatchResult::P1Win, 0), Room(), "sfxt");
 	game.generation = generation;
 	return game;
 }

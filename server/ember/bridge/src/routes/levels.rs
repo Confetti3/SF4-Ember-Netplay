@@ -75,8 +75,8 @@ pub async fn private_game(
     let report: PrivateGameReport = body.parse()?;
     report.check()?;
     let game = crate::game::of_bridge(&state);
-    if !private_games::fighters_within(&report, game) {
-        return Err(ApiFailure::invalid("fighters are not the game's."));
+    if !private_games::fits(&report, game) {
+        return Err(ApiFailure::invalid("the game or its fighters are not this bridge's."));
     }
     let PlayerAccount {
         ember_id,

@@ -7,7 +7,7 @@
 //! only to such a bridge, and an older one answers 404.
 use serde::{Deserialize, Serialize};
 
-use crate::{Error, Result, levels::MAX_FIGHTERS, play::is_hex};
+use crate::{Error, Result, game::Game, levels::MAX_FIGHTERS, play::is_hex};
 
 /// The capability of a bridge that counts private rooms' games.
 pub const PRIVATE_GAMES_FEATURE: &str = "points_private_games";
@@ -22,10 +22,15 @@ pub const MAX_PRIVATE_GAME: u32 = 1000;
 /// One player's report of a game they played in a private room, 1v1. The
 /// game is named by what both players' rooms share: the room's random
 /// identity, its epoch, the table, the table's set and the game of that set.
-/// Seats are 0 (player 1) and 1 (player 2).
+/// Seats are 0 (player 1) and 1 (player 2). It names the reporter's game too:
+/// a bridge counts only its own game's (an SFxT game sent to SF4's bridge is
+/// refused, not counted as USF4's).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PrivateGameReport {
+    /// The game the room played; left out for USF4 (`Game::is_default`).
+    #[serde(default, skip_serializing_if = "Game::is_default")]
+    pub game: Game,
     /// The room's random identity, 32 lowercase hex digits.
     pub room: String,
     pub epoch: u64,
@@ -33,7 +38,7 @@ pub struct PrivateGameReport {
     pub generation: u64,
     /// The games before this one in its battle (0 for the first).
     #[serde(default)]
-    pub game: u32,
+    pub number: u32,
     /// The seat the reporter played.
     pub seat: u8,
     /// The seat that won.
@@ -54,8 +59,8 @@ impl PrivateGameReport {
         if self.generation == 0 {
             return Err(Error::InvalidField("generation"));
         }
-        if self.game > MAX_PRIVATE_GAME {
-            return Err(Error::InvalidField("game"));
+        if self.number > MAX_PRIVATE_GAME {
+            return Err(Error::InvalidField("number"));
         }
         if self.seat > 1 {
             return Err(Error::InvalidField("seat"));
@@ -95,11 +100,12 @@ mod tests {
 
     fn report() -> PrivateGameReport {
         PrivateGameReport {
+            game: Game::Sfxt,
             room: "0123456789abcdef0123456789abcdef".into(),
             epoch: 3,
             table: 0,
             generation: 7,
-            game: 0,
+            number: 0,
             seat: 0,
             winner: 1,
             fighters: Some([4, 12]),
@@ -111,12 +117,20 @@ mod tests {
         let text = serde_json::to_string(&report()).unwrap();
         assert_eq!(
             text,
-            r#"{"room":"0123456789abcdef0123456789abcdef","epoch":3,"table":0,"generation":7,"game":0,"seat":0,"winner":1,"fighters":[4,12]}"#
+            r#"{"game":"sfxt","room":"0123456789abcdef0123456789abcdef","epoch":3,"table":0,"generation":7,"number":0,"seat":0,"winner":1,"fighters":[4,12]}"#
         );
         assert_eq!(serde_json::from_str::<PrivateGameReport>(&text).unwrap(), report());
         assert!(report().check().is_ok());
-        let unknown = text.replace("\"game\"", "\"extra\":1,\"game\"");
+        let unknown = text.replace("\"number\"", "\"extra\":1,\"number\"");
         assert!(serde_json::from_str::<PrivateGameReport>(&unknown).is_err());
+        // USF4's reports leave the game out, as every message does.
+        let usf4 = PrivateGameReport {
+            game: Game::Usf4,
+            ..report()
+        };
+        let text = serde_json::to_string(&usf4).unwrap();
+        assert!(text.starts_with(r#"{"room":"#), "{text}");
+        assert_eq!(serde_json::from_str::<PrivateGameReport>(&text).unwrap(), usf4);
     }
 
     #[test]
@@ -130,7 +144,7 @@ mod tests {
         refused(|r| { r.room.pop(); }, "room");
         refused(|r| r.table = 8, "table");
         refused(|r| r.generation = 0, "generation");
-        refused(|r| r.game = MAX_PRIVATE_GAME + 1, "game");
+        refused(|r| r.number = MAX_PRIVATE_GAME + 1, "number");
         refused(|r| r.seat = 2, "seat");
         refused(|r| r.winner = 2, "winner");
         refused(|r| r.fighters = Some([0, MAX_FIGHTERS]), "fighters");

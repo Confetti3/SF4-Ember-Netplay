@@ -1,7 +1,4 @@
 #pragma once
-#ifndef SF4E_EMBER_SERVICE
-#define SF4E_EMBER_SERVICE "https://bridge.embernetplay.link"
-#endif
 #include "ShellAction.hxx"
 #include "MenuNavigation.hxx"
 #include "MatchAnnouncements.hxx"
@@ -10,6 +7,7 @@
 #include "../netplay/DiscordLink.hxx"
 #include "../netplay/IdentityRequest.hxx"
 #include "../netplay/IdentityView.hxx"
+#include "../netplay/OwnService.hxx"
 #include "../netplay/TournamentStatus.hxx"
 #include <nlohmann/json_fwd.hpp>
 #include <optional>
@@ -41,7 +39,7 @@ public:
     // build may name another (CMake SF4E_EMBER_SERVICE), such as the
     // tournament desk's nightly bridge; SFV Ember's build names its own
     // bridge (cmake/ember-library EMBER_SERVICE).
-    static constexpr const char* EmberService = SF4E_EMBER_SERVICE;
+    static constexpr const char* EmberService = netplay::OwnServiceOrigin;
     static bool Owns(const std::string& screen);
     // Why a tournament match stopped, from its stable code, in words.
     static std::string TournamentFailure(const std::string& code);

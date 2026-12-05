@@ -462,9 +462,14 @@ sends its report when the room confirms the game's result as a win
 reports nothing), the room is a private one and no Practice room, and the
 result is P1 or P2 (a draw, a cancel or an abort earns nothing). A report names
 the game by what both players' rooms share (the room's random 128-bit
-identity, its epoch, the table, the set's generation and the game of that set),
-the reporter's seat, the winning seat, and player 1's and player 2's fighters
-when the room knew both.
+identity, its epoch, the table, the set's generation and the game's number in
+that set), the reporter's seat, the winning seat, and player 1's and player 2's
+fighters when the room knew both. It also names the product's game (`usf4`,
+`sfv`, `sfxt`), and goes to the product's own service only
+(`netplay/OwnService.hxx`): a PC's Ember ID trusts every product's service the
+player used, and an SFxT game must never land on SF4's bridge. A bridge refuses
+a report of another game than its own (400), so even a misrouted report is
+never counted as its game.
 
 **Agreement** (`skill::private_games`, migration 075). The first report waits
 up to 15 minutes. The second closes the game, counted or not: it counts when

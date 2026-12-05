@@ -330,7 +330,7 @@ struct Runtime {
     netplay::profiles::RecentList recentOpponents;
     // The player's own fighter levels: the read in flight and the last answer.
     netplay::levels::Requests levels;
-    // This PC's private rooms' games, each reported once to the service levels are read from.
+    // This PC's private rooms' games, each reported once to the product's own service.
     netplay::levels::PrivateReports privateGames;
     // Other players' cards in a public room: the look-up in flight and the answers.
     netplay::levels::Cards cards;

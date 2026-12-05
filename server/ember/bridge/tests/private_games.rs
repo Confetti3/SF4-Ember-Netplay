@@ -190,12 +190,18 @@ async fn a_bridge_that_does_not_count_them_has_no_route() {
 }
 
 #[tokio::test]
-async fn a_report_needs_an_account_and_the_games_fighters() {
+async fn a_report_needs_an_account_and_the_bridges_game_and_fighters() {
     let (bridge, _fake, first, _second) = two_players().await;
     let (status, body) = send(&bridge, &first, report(1, 0, 0, Some([3, 200]))).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
     // USF4's roster is 44 fighters: 44 is not one of them.
     let (status, body) = send(&bridge, &first, report(1, 0, 0, Some([3, 44]))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    // This bridge counts USF4's games: another game's report is refused, not
+    // counted as USF4's.
+    let mut sfxt = report(1, 0, 0, None);
+    sfxt["game"] = json!("sfxt");
+    let (status, body) = send(&bridge, &first, sfxt).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
     let stranger = player(&bridge, 4).await;
     let (status, body) = send(&bridge, &stranger, report(1, 0, 0, None)).await;

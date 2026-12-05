@@ -2,7 +2,7 @@
 -- each player's report of a game they played, kept until the other player's
 -- arrives. A game is named by what both players' rooms share: the room's
 -- random identity, its epoch, the table, the set (generation) and the game of
--- that set; a row per reporting Ember ID. `closed` is set on both rows when
+-- that set (number); a row per reporting Ember ID. `closed` is set on both rows when
 -- the second report settles the game, counted or not, so a report sent again
 -- or a third one cannot open it again while the rows are kept
 -- (`skill::private_games`). `fighter_p1` and `fighter_p2` are both NULL when
@@ -13,7 +13,7 @@ CREATE TABLE private_game_reports (
     epoch INTEGER NOT NULL,
     table_id INTEGER NOT NULL,
     generation INTEGER NOT NULL,
-    game INTEGER NOT NULL,
+    number INTEGER NOT NULL,
     ember_id TEXT NOT NULL,
     account TEXT NOT NULL,
     seat INTEGER NOT NULL,
@@ -22,6 +22,6 @@ CREATE TABLE private_game_reports (
     fighter_p2 INTEGER,
     reported_at INTEGER NOT NULL,
     closed INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (room, epoch, table_id, generation, game, ember_id)
+    PRIMARY KEY (room, epoch, table_id, generation, number, ember_id)
 );
 CREATE INDEX private_game_reports_by_time ON private_game_reports (closed, reported_at);

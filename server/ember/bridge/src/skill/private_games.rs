@@ -2,7 +2,7 @@
 //! room host reports them, so each of a game's two players does, and the game
 //! counts only when the second report agrees with the first. Agreeing means:
 //! the same game (`PrivateGameReport`'s room, epoch, table, generation and
-//! game), two Ember IDs on two Discord accounts, opposite seats, the same
+//! number), two Ember IDs on two Discord accounts, opposite seats, the same
 //! winning seat and the same fighters. Then the game earns points as a public
 //! one does (`count_points`: the account's and the fighters', the class
 //! bonus), within the pair's sitting, which public games share
@@ -48,8 +48,8 @@ impl Stored {
 }
 
 /// Takes `report` from `reporter`, whose Discord account is `account`, on a
-/// bridge whose game is `game`, at `now`. The fighters must be `game`'s
-/// (checked by the caller with `fighters_within`).
+/// bridge whose game is `game`, at `now`. The report must be of `game`, with
+/// `game`'s fighters (checked by the caller with `fits`).
 pub fn report(
     tx: &Transaction<'_>,
     game: RoomGame,
@@ -71,11 +71,11 @@ pub fn report(
         report.epoch,
         report.table,
         report.generation,
-        report.game
+        report.number
     ];
     let closed: bool = tx.query_row(
         "SELECT EXISTS (SELECT 1 FROM private_game_reports
-         WHERE room = ?1 AND epoch = ?2 AND table_id = ?3 AND generation = ?4 AND game = ?5 AND closed = 1)",
+         WHERE room = ?1 AND epoch = ?2 AND table_id = ?3 AND generation = ?4 AND number = ?5 AND closed = 1)",
         key,
         |row| row.get(0),
     )?;
@@ -91,7 +91,7 @@ pub fn report(
     let other = tx
         .query_row(
             "SELECT ember_id, account, seat, winner, fighter_p1, fighter_p2 FROM private_game_reports
-             WHERE room = ?1 AND epoch = ?2 AND table_id = ?3 AND generation = ?4 AND game = ?5",
+             WHERE room = ?1 AND epoch = ?2 AND table_id = ?3 AND generation = ?4 AND number = ?5",
             key,
             |row| {
                 let ember_id: String = row.get(0)?;
@@ -122,7 +122,7 @@ pub fn report(
     store(tx, reporter, report, account, true, now)?;
     tx.execute(
         "UPDATE private_game_reports SET closed = 1
-         WHERE room = ?1 AND epoch = ?2 AND table_id = ?3 AND generation = ?4 AND game = ?5",
+         WHERE room = ?1 AND epoch = ?2 AND table_id = ?3 AND generation = ?4 AND number = ?5",
         key,
     )?;
     if !mine.agrees(&other) {
@@ -147,15 +147,16 @@ pub fn report(
     Ok(PrivateGameAnswer::Counted {})
 }
 
-/// Whether the report's fighters, if any, are in `game`'s roster.
-pub fn fighters_within(report: &PrivateGameReport, game: RoomGame) -> bool {
-    report.fighters.is_none_or(|[p1, p2]| {
-        Fighters {
-            winner: p1,
-            loser: p2,
-        }
-        .within(game)
-    })
+/// Whether the report is of `game`, with fighters, if any, of its roster.
+pub fn fits(report: &PrivateGameReport, game: RoomGame) -> bool {
+    report.game == game
+        && report.fighters.is_none_or(|[p1, p2]| {
+            Fighters {
+                winner: p1,
+                loser: p2,
+            }
+            .within(game)
+        })
 }
 
 fn store(
@@ -169,7 +170,7 @@ fn store(
     let [p1, p2] = report.fighters.map_or([None, None], |[p1, p2]| [Some(p1), Some(p2)]);
     tx.execute(
         "INSERT INTO private_game_reports
-             (room, epoch, table_id, generation, game, ember_id, account, seat, winner,
+             (room, epoch, table_id, generation, number, ember_id, account, seat, winner,
               fighter_p1, fighter_p2, reported_at, closed)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
@@ -177,7 +178,7 @@ fn store(
             report.epoch,
             report.table,
             report.generation,
-            report.game,
+            report.number,
             reporter.as_str(),
             account,
             report.seat,
