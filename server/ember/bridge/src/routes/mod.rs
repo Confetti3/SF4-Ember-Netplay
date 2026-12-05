@@ -198,6 +198,10 @@ pub fn router(state: AppState) -> Router {
         )
         .route(ember_protocol::levels::POINTS_PATH, get(levels::own))
         .route(ember_protocol::levels::LOOKUP_PATH, post(levels::lookup))
+        .route(
+            ember_protocol::levels::PRIVATE_GAMES_PATH,
+            post(levels::private_game),
+        )
         .route(ember_protocol::levels::CARDS_ME_PATH, put(profiles::save))
         .route(ember_protocol::levels::SEARCH_PATH, post(profiles::search))
         // tests/friends.rs scans every answer of these and the level routes

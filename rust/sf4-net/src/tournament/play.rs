@@ -18,7 +18,10 @@ use ember_protocol::{
         WATCH_FEATURE,
     },
     friends::{FRIENDS_FEATURE, PRESENCE_V2_FEATURE},
-    levels::{CARD_FRIEND_CODE_FEATURE, CLASS_BONUS_FEATURE, POINTS_FEATURE, PROFILES_FEATURE},
+    levels::{
+        CARD_FRIEND_CODE_FEATURE, CLASS_BONUS_FEATURE, POINTS_FEATURE, PRIVATE_GAMES_FEATURE,
+        PROFILES_FEATURE,
+    },
     moderation_people::FEATURE as REPORTS_FEATURE,
     report::Outcome as GameOutcome,
     rooms::AREA_FEATURE,
@@ -92,6 +95,9 @@ pub(super) struct Features {
     pub card_friend_code: bool,
     /// It reads a claim's `held_binding` and may answer it `Unchanged`.
     pub unchanged: bool,
+    /// It counts private rooms' games from both players' reports
+    /// (`levels::PRIVATE_GAMES_FEATURE`).
+    pub private_games: bool,
     /// It reads a room create's `area` and lists it (`rooms::AREA_FEATURE`).
     pub room_area: bool,
     /// It takes players' reports of each other
@@ -120,6 +126,7 @@ impl Features {
             profiles: lists(PROFILES_FEATURE),
             card_friend_code: lists(CARD_FRIEND_CODE_FEATURE),
             unchanged: lists(CLAIM_UNCHANGED_FEATURE),
+            private_games: lists(PRIVATE_GAMES_FEATURE),
             room_area: lists(AREA_FEATURE),
             reports: lists(REPORTS_FEATURE),
             steam_proof: lists(STEAM_PROOF_FEATURE),
@@ -145,6 +152,8 @@ pub(super) enum Need {
     Friends,
     /// The profile routes and selectors.
     Profiles,
+    /// The private game reports.
+    PrivateGames,
 }
 
 impl Need {
@@ -157,6 +166,7 @@ impl Need {
             Self::Levels => offered.levels,
             Self::Friends => offered.friends,
             Self::Profiles => offered.profiles,
+            Self::PrivateGames => offered.private_games,
         }
     }
 
@@ -168,7 +178,7 @@ impl Need {
             // Another game's ranking, from a bridge that keeps SF4's alone:
             // the game words it as a bridge without rankings.
             Self::RankingGames => Code::RankingUnavailable,
-            Self::Levels => Code::LevelsUnavailable,
+            Self::Levels | Self::PrivateGames => Code::LevelsUnavailable,
             Self::Friends => Code::FriendsUnavailable,
             Self::Profiles => Code::ProfilesUnavailable,
         }

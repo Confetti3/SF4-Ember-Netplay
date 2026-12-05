@@ -117,6 +117,18 @@ pub fn classes_shown(state: &AppState) -> bool {
         .is_some_and(|rooms| rooms.skill_badges)
 }
 
+/// Whether private rooms' games earn points (`rooms.private_room_points`;
+/// `skill::private_games`): only where public rooms are on, since the points
+/// live with them.
+pub fn private_games_counted(state: &AppState) -> bool {
+    enabled(state)
+        && state
+            .config
+            .rooms
+            .as_ref()
+            .is_some_and(|rooms| rooms.private_room_points)
+}
+
 /// The Discord accounts of Ember's developers (`rooms.developers`).
 pub fn developers(state: &AppState) -> Vec<String> {
     state

@@ -42,6 +42,11 @@ pub struct Rooms {
     /// Rooms of every game are listed and rated whatever it says.
     #[serde(default)]
     pub game: Game,
+    /// Games of private rooms earn points (FP and BP, never a rating) when
+    /// both players report the same game (`skill::private_games`;
+    /// docs/design/FIGHTER_LEVELS.md, "Private rooms"). Off when absent.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub private_room_points: bool,
     /// What the door of a public room nobody's connection opened checks
     /// (`moderation::admit`). `null` lets every player in, for a bridge whose
     /// players' Ember builds cannot yet show the code of conduct or a

@@ -164,6 +164,9 @@ pub(super) const MIGRATIONS: &[Migration] = migrations![
     // SF4 Ember took those numbers (`RENUMBERED`).
     "072_fighter_rosters.sql",
     "073_card_friend_codes.sql",
+    // Numbered past SF4 Ember's own 074 (074_claimed_seats.sql), which this
+    // line does not carry yet, so the two lines never give one number two files.
+    "075_private_game_reports.sql",
 ];
 
 /// Checks what the database recorded against `migrations`, then applies each

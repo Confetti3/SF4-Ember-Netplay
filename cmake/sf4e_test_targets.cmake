@@ -102,6 +102,7 @@ sf4e_add_unit_test(NAME PublicRoomFilter SOURCES "src/tests/public_room_filter_t
 sf4e_add_unit_test(NAME QuickJoinFit SOURCES "src/tests/quick_join_fit_test.cxx" LIBS sf4e_room_model STD 17 LABELS room)
 sf4e_add_unit_test(NAME RankingRequests SOURCES "src/tests/ranking_requests_test.cxx" STD 17)
 sf4e_add_unit_test(NAME LevelRequests SOURCES "src/tests/level_requests_test.cxx" STD 17)
+sf4e_add_unit_test(NAME PrivateGames SOURCES "src/tests/private_games_test.cxx" LIBS sf4e_room_model nlohmann_json::nlohmann_json STD 17 LABELS room)
 sf4e_add_unit_test(NAME Awards SOURCES "src/tests/awards_test.cxx" STD 17)
 sf4e_add_unit_test(NAME CardRequests SOURCES "src/tests/card_requests_test.cxx" STD 17)
 sf4e_add_unit_test(NAME ArchiveRequests SOURCES "src/tests/archive_requests_test.cxx" "src/session/TournamentAnswers.cxx" "src/session/ArchiveAnswers.cxx"

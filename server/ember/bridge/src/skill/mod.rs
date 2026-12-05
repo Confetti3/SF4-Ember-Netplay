@@ -28,6 +28,7 @@ pub mod boards;
 pub mod explain;
 mod glicko;
 pub mod levels;
+pub mod private_games;
 pub mod ranking;
 
 use ember_protocol::{
@@ -200,21 +201,12 @@ pub fn record_games(
         if winner == loser {
             continue;
         }
-        let full = played(tx, rated_game.as_str(), &winner, &loser, now)? <= FULL_REPEATS;
+        record_pair(tx, &winner, &loser, now)?;
+        let full = sitting_game(tx, rated_game.as_str(), &winner, &loser, now)? <= FULL_REPEATS;
         if full {
-            // One answer for the account's points and the fighter's, so the
-            // two never disagree about a game.
-            let won = levels::Played::Won {
-                bonus: levels::class_bonus(tx, rated_game.as_str(), &winner, &loser)?,
-            };
-            levels::count_account(tx, &winner, won, now)?;
-            levels::count_account(tx, &loser, levels::Played::Lost, now)?;
+            count_points(tx, rated_game.as_str(), &winner, &loser, game.fighters, now)?;
             levels::count_streak(tx, &winner, true)?;
             levels::count_streak(tx, &loser, false)?;
-            if let Some(fighters) = game.fighters {
-                levels::count(tx, &winner, fighters.winner, won, now)?;
-                levels::count(tx, &loser, fighters.loser, levels::Played::Lost, now)?;
-            }
         }
         if game.moves_ratings()
             && takes_part(tx, rated_game.as_str(), &winner)?
@@ -344,17 +336,43 @@ fn clear_gap_weight(winner: Rating, loser: Rating) -> f64 {
     lopsided_weight(lowest - highest)
 }
 
-/// Counts a game `winner` won against `loser` in the pair's record and in
-/// their current sitting in `game`, and answers how many games that sitting
-/// has had with this one. Sittings that have ended, in any game, are
-/// forgotten; records are kept.
-fn played(tx: &Transaction<'_>, game: &str, winner: &str, loser: &str, now: u64) -> Result<u32> {
-    let first_won = winner < loser;
-    let (first, second) = if first_won {
-        (winner, loser)
-    } else {
-        (loser, winner)
+/// The points of a game `winner` won against `loser` in `game`, within their
+/// sitting's full games: each account's, and each fighter's when the game
+/// named them. One answer to the class bonus for the account's points and the
+/// fighter's, so the two never disagree about a game.
+fn count_points(
+    tx: &Transaction<'_>,
+    game: &str,
+    winner: &str,
+    loser: &str,
+    fighters: Option<Fighters>,
+    now: u64,
+) -> Result<()> {
+    let won = levels::Played::Won {
+        bonus: levels::class_bonus(tx, game, winner, loser)?,
     };
+    levels::count_account(tx, winner, won, now)?;
+    levels::count_account(tx, loser, levels::Played::Lost, now)?;
+    if let Some(fighters) = fighters {
+        levels::count(tx, winner, fighters.winner, won, now)?;
+        levels::count(tx, loser, fighters.loser, levels::Played::Lost, now)?;
+    }
+    Ok(())
+}
+
+/// The pair's two accounts, lower first, and whether `winner` is the first.
+fn pair<'a>(winner: &'a str, loser: &'a str) -> (&'a str, &'a str, bool) {
+    if winner < loser {
+        (winner, loser, true)
+    } else {
+        (loser, winner, false)
+    }
+}
+
+/// Counts a game `winner` won against `loser` in the pair's record, which
+/// is kept.
+fn record_pair(tx: &Transaction<'_>, winner: &str, loser: &str, now: u64) -> Result<()> {
+    let (first, second, first_won) = pair(winner, loser);
     tx.execute(
         "INSERT INTO pair_records (first, second, first_wins, second_wins, played_at)
          VALUES (?1, ?2, ?3, ?4, ?5)
@@ -368,6 +386,14 @@ fn played(tx: &Transaction<'_>, game: &str, winner: &str, loser: &str, now: u64)
             now
         ],
     )?;
+    Ok(())
+}
+
+/// Counts a game between `winner` and `loser` in their current sitting in
+/// `game`, and answers how many games that sitting has had with this one.
+/// Sittings that have ended, in any game, are forgotten.
+fn sitting_game(tx: &Transaction<'_>, game: &str, winner: &str, loser: &str, now: u64) -> Result<u32> {
+    let (first, second, _) = pair(winner, loser);
     let ended = now.saturating_sub(SITTING_SECS);
     // Each game prunes its own sittings: a game played in one leaves the
     // others' rows as they are until that game is played again.

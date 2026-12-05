@@ -54,6 +54,9 @@ pub enum Gate {
     /// Friends: where friends are offered (`friends::offered`), with a
     /// Discord account.
     Friends,
+    /// Private rooms' game reports: where they are counted
+    /// (`rooms::private_games_counted`), with a Discord account.
+    PrivateGames,
 }
 
 impl Gate {
@@ -61,6 +64,7 @@ impl Gate {
         match self {
             Self::Points | Self::Profiles => rooms::enabled(state),
             Self::Friends => friends::offered(state),
+            Self::PrivateGames => rooms::private_games_counted(state),
         }
     }
 
@@ -76,6 +80,11 @@ impl Gate {
             Self::Points | Self::Profiles => ApiFailure::new(
                 ErrorCode::Forbidden,
                 "Connect a Discord account to have a card.",
+            )
+            .detail("reason", NO_ACCOUNT),
+            Self::PrivateGames => ApiFailure::new(
+                ErrorCode::Forbidden,
+                "Connect a Discord account to earn points.",
             )
             .detail("reason", NO_ACCOUNT),
         }

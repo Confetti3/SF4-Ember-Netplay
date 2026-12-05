@@ -25,7 +25,9 @@ Where points show and how the card is laid out is `PLAYER_CARD.md`.
 
 - A game counts when a public room host reports it won (the games that move a
   rating today, `RoomAuthority::RecordWonGame`), both fighters' Discord
-  accounts are known and differ, and the host reported both fighters.
+  accounts are known and differ, and the host reported both fighters. On a
+  bridge that turns them on, a private room's game also counts, for points
+  alone, when both its players report it alike (Private rooms).
 - The winner's fighter gains a game and a win, the loser's fighter a game.
   Every counted game is 1 point for each player, winner and loser alike.
 - **The class bonus.** The winner earns 1 more point only when the loser's
@@ -445,6 +447,75 @@ counted `games`, `wins` and `best_streak` exactly, the `peak_class`, and the
 when there is something to say, and a bridge that does not list `profiles`
 writes none of the selectors' answers or those fields.
 
+## Private rooms
+
+Decided 2026-12-05: a bridge may count private rooms' games for points, FP and
+BP only. Rating, class, ranking boards, the pair's record and the award
+counters stay public rooms' alone. Nothing a player sees changes except the
+points.
+
+**Who vouches.** No room host sees a private room, so each of a game's two
+players reports it, and the bridge counts it only when both reports agree; the
+host's report alone, or either player's, counts nothing. Each player's game
+sends its report when the room confirms the game's result as a win
+(`netplay/PrivateGames.hxx`, `PrivateGameOf`): this PC played it (a spectator
+reports nothing), the room is a private one and no Practice room, and the
+result is P1 or P2 (a draw, a cancel or an abort earns nothing). A report names
+the game by what both players' rooms share (the room's random 128-bit
+identity, its epoch, the table, the set's generation and the game of that set),
+the reporter's seat, the winning seat, and player 1's and player 2's fighters
+when the room knew both.
+
+**Agreement** (`skill::private_games`, migration 075). The first report waits
+up to 15 minutes. The second closes the game, counted or not: it counts when
+it comes from another Ember ID on another Discord account, from the other
+seat, with the same winning seat and the same fighters. Then the winner and
+the loser earn points exactly as in a public game (`count_points`: 1 each, the
+winner's class bonus, each fighter's when both were named), inside the pair's
+sitting, which public and private games share: past 8 games between the two
+accounts in one sitting a game earns nothing, wherever it was played. Reports
+that disagree count nothing, and a report sent again or a third one finds the
+game closed (closed games are kept two days). Both players need a Discord
+account on the bridge, as points belong to one.
+
+**1v1 only.** A table seats one player a side, so every reported game is 1v1.
+A 2v2 game (two players a side on two machines, which SFxT plans and no game
+plays yet) counts nothing: it must not be reported until this section says how.
+
+**What it does not stop.** A private room's members know its identity, so a
+member with a modified game could report a game they watched as if they sat in
+it; the real player's report then finds the game closed. The room does not
+tell its members each other's Ember IDs, so the bridge cannot check who sat
+where. The cost is bounded as public games' is: points are a grind value, and
+the sitting cap holds a pair to 8 games in three hours. Naming both players'
+Ember IDs in the report (shared through the room's member profile) would close
+it.
+
+**Wire.** `POST /v1/points/private-games` with a `PrivateGameReport`
+(`ember_protocol::levels`), answered `{"outcome": "waiting" | "counted" |
+"disagreed" | "closed"}`; the helper's `private_game` op sends it only to a
+bridge that lists `points_private_games`. A bridge that does not count them
+answers 404, a caller without a Discord account 403 (`no_account`).
+
+**The setting.** `rooms.private_room_points` in `bridge.json`, off when absent.
+SFxT Ember's own bridge has it on (`server/sfxt-bridge`). The client half is in
+every product's build already and reports only to a bridge that lists the
+feature, so turning it on anywhere is configuration alone.
+
+### Turning it on for usf4 and sfv
+
+1. Deploy a bridge build that has migration 075 (`075_private_game_reports.sql`)
+   to the instance: SF4 Ember's production `ember-bridge`, or SFV Ember's
+   `ember-bridge-sfv`, with its usual setup or upgrade script.
+2. Add `"private_room_points": true` to the instance's `rooms` block: in its
+   tenants file (`tenants.json`, `tenants.sfv.json`), which the setup lays over
+   `bridge.json`, then run the setup again (it restarts the bridge). Check
+   `rooms.door` afterwards, as after any change to the `rooms` block.
+3. Check `GET /v1/capabilities` lists `points_private_games`.
+
+Players' builds need nothing: the next private game each plays reports itself.
+Turning it off is the same key set to `false`; points already counted stay.
+
 ## Who sees what
 
 - Your own points: always, to you.
@@ -604,6 +675,6 @@ without changing anything that slice stored.
 | Are the tier thresholds right? | Shipped 0, 200, 700, 1,500 and 2,500; lowered on 2026-11-28 to 0, 50, 200, 500 and 1,000 (account 0, 100, 400, 1,200, 3,000) because nearly every player was still Ash. Read real `games` and `wins` again and retune. | None: only the bridge knows them, stored data is games, wins and the wins without a bonus. |
 | Should a player who does not take part in ranking count as without a class for the bonus? | No: the stored class is read as it is. Counting them as without a class would give a strong player the bonus on every win just for stepping out of ranking. A new account has no class for its first games either way. | One condition in `levels::class_bonus`; points already counted stay. |
 | Points in the match HUD? | No for 1.6.0: the HUD has no room, and the class is the skill mark there. | A HUD layout change and a settings row. |
-| Points in private rooms? | No: no authority vouches for anything there. | Would need a private host attestation, a new trust path. |
+| Points in private rooms? | Yes where a bridge turns them on (decided 2026-12-05, Private rooms): both players' reports must agree, FP and BP only. On for SFxT's bridge; SF4's and SFV's keep them off until Kate says otherwise. | Configuration: `rooms.private_room_points`. |
 | Points on embernetplay.link? | Yes, since the site's player cards: a board for the account's points and one for each fighter's, and each player's card (`SITE_PLAYER_CARDS.md`). | None: the routes read what is stored. |
 | Count games of a tournament's bound room? | The same games as the rating, whatever `RecordWonGame` counts. | None. |
