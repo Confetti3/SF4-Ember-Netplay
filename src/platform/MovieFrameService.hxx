@@ -50,7 +50,7 @@ public:
     ~MovieFrameService() { Stop(); }
     // False (and nothing runs) when the mailbox could not be made; the game
     // then shows its other pictures. `frames` is the game's list, its paths
-    // under `gameFolder`. `mailbox` is for tests: empty takes the game's own
+    // under `gameFolder`. `mailbox` is for tests: empty takes the product's own
     // name (MailboxName); `cache` likewise (CacheFolder).
     bool Start(DWORD gamePid, std::wstring gameFolder, std::vector<sf4e::movie_frames::Frame> frames, Logger log,
         std::wstring mailbox = std::wstring(), std::wstring cache = std::wstring());

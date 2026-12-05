@@ -3,7 +3,8 @@
 // game's end to the launcher's and its answer back, a stale answer never
 // reaches a newer request, the service refuses a frame that is not on the
 // list (an ending among them), answers a frame already in the cache at once
-// and one whose movie is missing as failed. With the game's folder in
+// and one whose movie is missing as failed; SF4 Ember keeps its mailbox and
+// cache names. With the game's folder in
 // SF4E_GAME_DIR it also decodes a listed frame into a JPEG; without it, or
 // without Media Foundation, that part is skipped.
 #include "../common/Sf4MovieFrames.hxx"
@@ -41,6 +42,14 @@ mailbox::Answer AnswerOf(mailbox::MovieFrameClient& client, std::uint32_t reques
         if (answer != mailbox::Answer::None || GetTickCount64() > until) return answer;
         Sleep(10);
     }
+}
+
+// SF4 Ember's names, as every release before the catalog moved to the product had them.
+void Names() {
+    EXPECT(mailbox::MailboxName(42) == L"Local\\SF4EmberMovieFrame-42");
+    const std::wstring cache = mailbox::CacheFolder();
+    const std::wstring tail = L"\\sf4e\\backdrop-frames-1";
+    EXPECT(cache.size() > tail.size() && cache.compare(cache.size() - tail.size(), tail.size(), tail) == 0);
 }
 
 void Mailbox() {
@@ -142,6 +151,7 @@ int main() {
     std::error_code error;
     std::filesystem::remove_all(root, error);
     std::filesystem::create_directories(root);
+    Names();
     Mailbox();
     Service(root);
     Decode(root);
