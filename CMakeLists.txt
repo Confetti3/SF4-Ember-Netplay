@@ -274,7 +274,6 @@ add_library(sf4e STATIC
     "src/training/RemoteHud.cxx"
     "src/training/TrainingCapture.cxx"
     "src/sf4e/sf4e__OverlayPrefs.hxx"
-    "src/sf4e/sf4e__OverlayMatchStrip.cxx"
     "src/sf4e/sf4e__OverlayKeys.cxx"
     "src/sf4e/sf4e__OverlayPrefs.cxx"
     "src/sf4e/sf4e__OverlayRandomFighter.hxx"

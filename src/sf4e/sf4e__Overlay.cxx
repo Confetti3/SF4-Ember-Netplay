@@ -1,11 +1,11 @@
 #include "sf4e__Overlay.hxx"
 #include "sf4e__OverlayKeys.hxx"
-#include "sf4e__OverlayMatchStrip.hxx"
 #include "sf4e__OverlayPrefs.hxx"
 #include "sf4e__OverlayRandomFighter.hxx"
 #include "sf4e__WatchedPicture.hxx"
 #include "sf4e__CrashDiagnostics.hxx"
 #include "sf4e__NetplayFacade.hxx"
+#include "sf4e__MatchStrip.hxx"
 #include "sf4e__SelfTest.hxx"
 #include "sf4e__GameEvents.hxx"
 #include "sf4e__ReplayPlayback.hxx"
@@ -527,7 +527,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     chatSeat.fighting = frame->ggpoSessionActive; chatSeat.fighter = frame->localFighter; chatSeat.focused = focused;
     chatSeat.open = sf4e::overlay::FightChat().Box().Open();
     chatSeat.clear = sf4e::ui::PassiveOverlayShown(menuShown(), s_trainingControls.Open(), sf4e::battlePause.Paused());
-    const auto matchStrip = chatSeat.fighting ? sf4e::overlay::MatchStripOf(status, snapshot.preferences) : sf4e::ui::MatchStripView();
+    const auto matchStrip = chatSeat.fighting ? sf4e::MatchStripOf(status, snapshot.preferences) : sf4e::ui::MatchStripView();
     if (chatSeat.fighting && snapshot.preferences.showMatchHud) chatSeat.strip = sf4e::ui::MatchStripGeometry(matchStrip).panel;
     if (presentation.Visible()) {
         const sf4e::ui::ApplicationShell::DrawSelection developer =

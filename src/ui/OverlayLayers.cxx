@@ -39,17 +39,7 @@ TrainingHudInput DrawOverlayLayers(const OverlayLayersView& view, const training
     if (view.matchActive) {
         DrawControllerWarning(view.controllerWarning);
         if (passive && training.watching) DrawMatchMeter(training);
-        const auto& match = view.match;
-        if (passive && view.showMatchHud) DrawMatchStrip(match);
-        else if (passive || (match.noticeSeverity >= 2 && !match.notice.empty()) ||
-            match.predictionStalled || (match.connectionWarning && match.disconnectCountdownMs >= 0)) {
-            // An open window suppresses telemetry, but a stalled or ending
-            // fight still explains itself using the strip's own state line.
-            const auto line = MatchStripStateLine(match);
-            const int severity = match.noticeSeverity >= 2 ? 2 :
-                (match.connectionWarning || match.predictionStalled) ? 1 : match.noticeSeverity;
-            DrawMatchNotice(line, severity);
-        }
+        DrawMatchLayer(view.match, passive, view.showMatchHud);
     }
     return hud;
 }

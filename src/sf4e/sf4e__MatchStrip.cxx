@@ -1,6 +1,6 @@
-#include "sf4e__OverlayMatchStrip.hxx"
+#include "sf4e__MatchStrip.hxx"
 
-namespace sf4e { namespace overlay {
+namespace sf4e {
 ui::MatchStripView MatchStripOf(const NetplayStatus& status, const netplay::PlayerPreferences& preferences) {
     ui::MatchStripView strip;
     for (int side = 0; side < 2; ++side) {
@@ -19,4 +19,4 @@ ui::MatchStripView MatchStripOf(const NetplayStatus& status, const netplay::Play
     strip.disconnectCountdownMs = status.disconnectCountdownMs;
     return strip;
 }
-} }
+}

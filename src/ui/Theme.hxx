@@ -208,6 +208,12 @@ struct MatchTelemetryCell { std::string label, value, reserve; };
 std::array<MatchTelemetryCell, 3> MatchTelemetryCells(const MatchStripView& view);
 // A notice without the telemetry strip (match HUD hidden by the player).
 void DrawMatchNotice(const std::string& message, int severity);
+// The match's part of a game's overlay over its fight, for every game alike: the
+// strip while nothing of Ember's is drawn over the fight (`passive`) and the player
+// shows the match HUD (`showStrip`); else only the strip's state line, as a notice.
+// An open window suppresses the telemetry, but a stalled or ending fight still
+// explains itself.
+void DrawMatchLayer(const MatchStripView& match, bool passive, bool showStrip);
 // Exposed for the render harness: Small/Standard/Large must not collapse.
 float MatchStripScale(const MatchStripView& view);
 void DrawMatchStripPreview(const MatchStripView& view);

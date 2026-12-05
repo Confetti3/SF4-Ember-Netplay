@@ -488,6 +488,14 @@ void DrawMatchStrip(const MatchStripView& view) {
     PaintMatchStrip(view,draw,placed.spot.pos,placed.w,placed.s);
     DrawStateLine(view,draw,placed.spot.pos.x,placed.w,placed.spot.stateTop,placed.s);
 }
+void DrawMatchLayer(const MatchStripView& match,bool passive,bool showStrip) {
+    if(passive&&showStrip){DrawMatchStrip(match);return;}
+    const bool ending=(match.noticeSeverity>=2&&!match.notice.empty())||match.predictionStalled||
+        (match.connectionWarning&&match.disconnectCountdownMs>=0);
+    if(!passive&&!ending)return;
+    const int severity=match.noticeSeverity>=2?2:(match.connectionWarning||match.predictionStalled)?1:match.noticeSeverity;
+    DrawMatchNotice(MatchStripStateLine(match),severity);
+}
 ExportCaptionView ExportCaptionViewOf(const replay::Caption& caption, int nameOffset) {
     ExportCaptionView shown;
     for (int side = 0; side < 2 && caption.names; ++side) {

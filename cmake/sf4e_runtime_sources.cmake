@@ -25,6 +25,8 @@ set(SF4E_RUNTIME_SOURCES
     sf4e/sf4e__NetplayRuntime__Stages.cxx
     sf4e/sf4e__NetplayRuntime__Status.cxx
     sf4e/sf4e__NetplayPresentation.cxx
+    sf4e/sf4e__MatchStrip.hxx
+    sf4e/sf4e__MatchStrip.cxx
     sf4e/sf4e__RuntimeBridge.hxx
     sf4e/sf4e__RuntimeBridge.cxx
     sf4e/sf4e__RuntimeSession.hxx
