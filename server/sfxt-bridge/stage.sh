@@ -11,7 +11,8 @@
 # `-p ember-rooms` in server/ember and server/ember-rooms, sf4-net with
 # `cargo build --profile server --locked` in rust/sf4-net, and the room host
 # with SFxT Ember's `scripts/build-room-host-linux.sh <this checkout>` at
-# <SFxT commit>, which prints the build family it serves.
+# <SFxT commit>, which writes the build family it serves beside it
+# (<sfxte-room-host>.family).
 # The folder holds:
 #   setup.sh                the phases
 #   ember-bridge            the binary ember-bridge-sfxt runs
@@ -23,11 +24,12 @@
 #                           units, nginx templates, tenants.sfxt.json), copied
 #                           into ~/ember-bridge-sfxt by the bridge phase
 #   room-build/             sfxte-room-host, sf4-net and BUILD_FAMILY
-#                           ("sfxt/<version>/", asked of the room host itself)
+#                           ("sfxt/<version>/", from <sfxte-room-host>.family
+#                           and confirmed by the room host itself)
 #   DEPLOY_COMMIT           the library and SFxT commits
 #   SHA256SUMS              every file above; setup.sh refuses a folder that differs
 set -euo pipefail
-[ $# -eq 6 ] || { sed -n '2,29p' "$0"; exit 2; }
+[ $# -eq 6 ] || { sed -n '2,30p' "$0"; exit 2; }
 BRIDGE=$1 SUPERVISOR=$2 HOST=$3 HELPER=$4 SFXT_COMMIT=$5 OUT=$6
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 for f in "$BRIDGE" "$SUPERVISOR" "$HOST" "$HELPER"; do
@@ -36,16 +38,17 @@ done
 [[ "$SFXT_COMMIT" =~ ^[0-9a-f]{7,40}$ ]] || { echo "$SFXT_COMMIT is not a commit." >&2; exit 1; }
 [ ! -e "$OUT" ] || { echo "$OUT exists; give a new folder." >&2; exit 1; }
 
-# The family the room host serves: it refuses every other build id, so of
-# the "sfxt/<version>/" texts in it, the one it takes is asked of it (the
-# catalog check comes before the helper).
+# The family the room host serves, from the file its build wrote beside it
+# (<sfxte-room-host>.family), confirmed by the host itself: it takes an id of
+# that family as far as starting the helper (its catalog check comes first, so
+# with no helper it closes "helper_unavailable") and refuses another version's.
+read -r VERSION < "$HOST.family" || { echo "No $HOST.family: build the room host with scripts/build-room-host-linux.sh." >&2; exit 1; }
+[[ "$VERSION" =~ ^sfxt/[0-9A-Za-z.+-]+/$ ]] || { echo "$HOST.family names no build family: $VERSION" >&2; exit 1; }
 LINE='{"room_id":"0123456789abcdef0123456789abcdef","name":"check","capacity":2,"build_id":"%s","bridge_id":"brg_check","ticket_key":"key","ticket_kid":"kid","helper":"/nonexistent","game":"sfxt"}'
-VERSION=
-for candidate in $(grep -aoE 'sfxt/[0-9A-Za-z.+-]+/' "$HOST" | sort -u); do
-    REASON=$(printf "$LINE\n" "${candidate}0000000000000000" | timeout 10 "$HOST" 2>/dev/null | grep -o '"reason":"[a-z_]*"' | head -1 || true)
-    if [ "$REASON" = '"reason":"helper_unavailable"' ]; then VERSION=$candidate; break; fi
-done
-[ -n "$VERSION" ] || { echo "The room host serves no build family found in it." >&2; exit 1; }
+answer() { printf "$LINE\n" "$1" | timeout 10 "$HOST" 2>/dev/null | grep -o '"reason":"[a-z_]*"' | head -1 || true; }
+[ "$(answer "${VERSION}0000000000000000")" = '"reason":"helper_unavailable"' ] &&
+    [ "$(answer "sfxt/0.0.0-check/0000000000000000")" = '"reason":"other_build"' ] ||
+    { echo "The room host does not serve $VERSION alone." >&2; exit 1; }
 
 mkdir -p "$OUT/bridge-deploy/nginx" "$OUT/room-build"
 cp "$REPO/server/sfxt-bridge/setup.sh" "$OUT/"
