@@ -10,7 +10,8 @@
 #include "sf4e__GameEvents.hxx"
 #include "sf4e__ReplayPlayback.hxx"
 #include "sf4e__Pad.hxx"
-#include "sf4e__MenuBackdrop.hxx"
+#include "../common/Sf4MovieFrames.hxx"
+#include "../ui/MenuBackdrop.hxx"
 #include "../common/MenuBackdropRules.hxx"
 #include "sf4e__UltraMusic.hxx"
 #include "sf4e.hxx"
@@ -257,8 +258,8 @@ void Overlay::InitializeOverlay(HWND hWnd, IDirect3DDevice9* lpDevice) {
 		moduleFile.substr(0, moduleFile.find_last_of(L"\\/")) + L"/assets/selection",
 		[](const std::string& line) { spdlog::warn("{}", line); }));
     sf4e::ui::SetMenuArt(s_selectionArt.get());
-    // The game's own pictures behind the menu (sf4e__MenuBackdrop.hxx), loaded through the art above.
-    sf4e::menu_backdrop::Install();
+    // The game's own pictures behind the menu (ui/MenuBackdrop.hxx), loaded through the art above.
+    sf4e::menu_backdrop::Install(sf4e::movie_frames::Sf4Catalog());
     shell.SetChatLog([](const std::string& line) { spdlog::info("{}", line); });
 	fMainMenu::OnModeSelectedOverride = OnMainMenuModeSelected;
 
@@ -511,7 +512,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
             sf4e::OverlayPrefs::ToConfirmed(lobbyConditions, lobby);
     }
     sf4e::overlay::FollowRandomFighter(snapshot, s_prefs, lobbyConditions, lobbyMenuCharaID, pickEditionSelect);
-    // The game's own pictures behind the menu's pages (sf4e__MenuBackdrop.hxx): only
+    // The game's own pictures behind the menu's pages (ui/MenuBackdrop.hxx): only
     // with the menu over the game's main menu and nothing played, watched or replayed.
     {
         sf4e::backdrop::Surface surface;

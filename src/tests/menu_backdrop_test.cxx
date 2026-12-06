@@ -3,11 +3,12 @@
 // with no picture twice in a row, loads one at a time, skips a picture that
 // does not load, never keeps more than two alive and lets everything go when
 // reset; each page gets its scrim and a picture covers any screen at its own
-// shape; the fallback order (frames, then the still alone, then Ember's own
-// art); and the curated list holds prologue and opening frames only, never
-// an ending.
+// shape; the fallback order (frames, then the stills alone, then Ember's own
+// art); a catalog's rules, and SF4's catalog holds prologue and opening
+// frames only, never an ending.
 #include "../common/MenuBackdropRules.hxx"
 #include "../common/MovieFrames.hxx"
+#include "../common/Sf4MovieFrames.hxx"
 
 #include <algorithm>
 #include <cmath>
@@ -29,7 +30,7 @@ constexpr double kFrame = 1.0 / 60;
 
 bool Near(double a, double b, double within) { return std::fabs(a - b) <= within; }
 
-// The loader and the drawer around a cycle, as sf4e__MenuBackdrop runs
+// The loader and the drawer around a cycle, as ui/MenuBackdrop runs
 // them: each frame a wanted picture loads at once (or fails where `fails`
 // says), the clock moves a frame, and what the cycle lets go is let go.
 // Every frame checks that no more than two pictures are alive, on the
@@ -232,7 +233,7 @@ void WatchClocks() {
     EXPECT(!watch.DrawnLastFrame());
 }
 
-// The fallback order: the still and the frames, then the still alone, then
+// The fallback order: the stills and the frames, then the stills alone, then
 // nothing (Ember's own art).
 void FallbackOrder() {
     const Timing quick{2, 0.2, 0.1, 0.1};
@@ -245,49 +246,66 @@ void FallbackOrder() {
     frames::SourceHealth none;
     none.Unavailable();
     EXPECT(none.GivenUp());
-    // Every listed frame in the cycle with the still.
-    Run run(frames::EntryCount(), 31, quick);
-    EXPECT(run.cycle.Entries() == 1 + static_cast<int>(frames::Curated().size()));
-    EXPECT(frames::FrameOf(frames::kStillEntry) == -1 && frames::FrameOf(1) == 0 && frames::FrameOf(frames::EntryCount()) == -1);
+    // SF4's catalog: its one still is entry 0, as it always was, and every
+    // listed frame follows it.
+    const frames::Catalog& sf4 = frames::Sf4Catalog();
+    constexpr int kStill = 0;
+    Run run(frames::EntryCount(sf4), 31, quick);
+    EXPECT(run.cycle.Entries() == 1 + static_cast<int>(sf4.frames.size()));
+    EXPECT(frames::StillOf(sf4, kStill) == 0 && frames::FrameOf(sf4, kStill) == -1 && frames::StillOf(sf4, 1) == -1);
+    EXPECT(frames::FrameOf(sf4, 1) == 0 && frames::FrameOf(sf4, frames::EntryCount(sf4)) == -1 && frames::StillOf(sf4, -1) == -1);
     run.Until([&] { return run.shown.size() >= 3; }, 600);
     // Given up: no frame is wanted again, the still comes round and stays.
-    frames::DropFrames(run.cycle);
+    frames::DropFrames(sf4, run.cycle);
     const std::size_t asked = run.asked.size();
-    run.Until([&] { return run.cycle.Current() == frames::kStillEntry; }, 600);
+    run.Until([&] { return run.cycle.Current() == kStill; }, 600);
     run.For(120);
-    EXPECT(run.cycle.Current() == frames::kStillEntry && !run.cycle.Exhausted());
-    for (std::size_t i = asked; i < run.asked.size(); ++i) EXPECT(run.asked[i] == frames::kStillEntry);
+    EXPECT(run.cycle.Current() == kStill && !run.cycle.Exhausted());
+    for (std::size_t i = asked; i < run.asked.size(); ++i) EXPECT(run.asked[i] == kStill);
     // The still failing too: exhausted, so Ember's own art shows.
-    Run bare(frames::EntryCount(), 37, quick);
-    frames::DropFrames(bare.cycle);
-    bare.fails = [](int entry) { return entry == frames::kStillEntry; };
+    Run bare(frames::EntryCount(sf4), 37, quick);
+    frames::DropFrames(sf4, bare.cycle);
+    bare.fails = [](int entry) { return entry == kStill; };
     bare.For(5);
     EXPECT(bare.cycle.Exhausted() && bare.cycle.Shown().Empty() && !bare.cycle.Wanted().has_value());
-    EXPECT(std::count(bare.asked.begin(), bare.asked.end(), frames::kStillEntry) == 1 && bare.asked.size() == 1);
+    EXPECT(std::count(bare.asked.begin(), bare.asked.end(), kStill) == 1 && bare.asked.size() == 1);
+    // Several stills (Street Fighter X Tekken's stage paintings): with the
+    // frames given up they take turns, and only they are asked for.
+    const frames::Catalog painted{{{"a/one.emz", "bg.dds"}, {"a/two.emz", "bg.dds"}, {"a/three.emz", "bg.dds"}},
+        {{"movie/prologue/RYU.wmv", 1000}, {"movie/prologue/KEN.wmv", 1000}}};
+    EXPECT(frames::StillOf(painted, 2) == 2 && frames::FrameOf(painted, 3) == 0 && frames::FrameOf(painted, 4) == 1);
+    Run stills(frames::EntryCount(painted), 41, quick);
+    frames::DropFrames(painted, stills.cycle);
+    stills.Until([&] { return stills.shown.size() >= 6; }, 3000);
+    EXPECT(stills.shown.size() >= 6 && !stills.cycle.Exhausted());
+    for (const int entry : stills.asked) EXPECT_MSG(frames::StillOf(painted, entry) >= 0, "%d", entry);
 }
 
 // Kate's rule: prologue and opening movies only, never an ending.
 void CuratedList() {
-    const auto& list = frames::Curated();
+    const auto& list = frames::Sf4Catalog().frames;
     std::string why;
-    EXPECT_MSG(frames::ListValid(list, why), "%s", why.c_str());
-    EXPECT(list.size() >= 40 && list.size() <= 80);
+    EXPECT_MSG(frames::CatalogValid(frames::Sf4Catalog(), why), "%s", why.c_str());
+    EXPECT(frames::Sf4Catalog().stills.size() == 1 && list.size() == 59);
     std::set<std::string> names;
     for (const auto& frame : list) {
         const std::string movie = frame.movie;
         EXPECT_MSG(movie.find("ending") == std::string::npos && movie.find("credit") == std::string::npos, "%s", frame.movie);
         EXPECT(frames::KindOf(movie) != frames::MovieKind::Other);
-        EXPECT(frames::Find(movie, frame.ms) >= 0 && frames::Curated()[static_cast<std::size_t>(frames::Find(movie, frame.ms))].ms == frame.ms);
+        EXPECT(frames::Find(list, movie, frame.ms) >= 0 && list[static_cast<std::size_t>(frames::Find(list, movie, frame.ms))].ms == frame.ms);
         names.insert(frames::FileName(frame));
     }
     EXPECT(names.size() == list.size()); // one cache file each
-    EXPECT(frames::Find("movie/ending/RYU.wmv", 27000) < 0 && frames::Find("movie/prologue/RYU.wmv", 1) < 0);
+    EXPECT(frames::Find(list, "movie/ending/RYU.wmv", 27000) < 0 && frames::Find(list, "movie/prologue/RYU.wmv", 1) < 0);
     // What a movie is, by its folder.
     EXPECT(frames::KindOf("movie/prologue/RYU.wmv") == frames::MovieKind::Prologue);
     EXPECT(frames::KindOf("dlc/04_ae2/movie/prologue/DCP.wmv") == frames::MovieKind::Prologue);
     EXPECT(frames::KindOf("movie/opening/opening_r.wmv") == frames::MovieKind::Opening);
     EXPECT(frames::KindOf("dlc/04_ae2/movie/opening/opening.wmv") == frames::MovieKind::Opening);
+    EXPECT(frames::KindOf("stream/CMN/movie/prologue/xpl_29a.wmv") == frames::MovieKind::Prologue);
+    EXPECT(frames::KindOf("stream/CMN/movie/opening/xop_01.wmv") == frames::MovieKind::Opening);
     for (const char* refused : {"movie/ending/RYU.wmv", "dlc/03_character/movie/ending/YUN.wmv", "movie/credit/ending.wmv",
+             "stream/CMN/movie/ending/xed_01.wmv", "stream/movie/prologue/xpl_01.wmv", "other/CMN/movie/prologue/xpl_01.wmv",
              "movie/nvidia/TheWay_1280x800.wmv", "movie/prologue/../ending/RYU.wmv", "movie/prologue/RYU.mp4", "/movie/prologue/RYU.wmv",
              "movie//prologue/RYU.wmv", "C:/movie/prologue/RYU.wmv", "movie/prologue/RYU.wmv/x", "dlc/x/y/movie/prologue/RYU.wmv", ""})
         EXPECT_MSG(frames::KindOf(refused) == frames::MovieKind::Other, "%s", refused);
@@ -295,6 +313,18 @@ void CuratedList() {
     EXPECT(!frames::ListValid({{"movie/prologue/RYU.wmv", 1000}, {"movie/ending/RYU.wmv", 1000}}, why));
     EXPECT(!frames::ListValid({{"movie/prologue/RYU.wmv", 1000}, {"movie/prologue/RYU.wmv", 1000}}, why));
     EXPECT(!frames::ListValid({{"movie/prologue/RYU.wmv", 600001}}, why) && !frames::ListValid({}, why));
+    // A catalog needs a still, each a picture in an archive under the game's
+    // folder, painted over a share of it, and frames that keep the list's rules.
+    const std::vector<frames::Frame> one = {{"movie/prologue/RYU.wmv", 1000}};
+    EXPECT(frames::CatalogValid({{{"resource/bg/ANT.emz", "stage_bg.dds", 1.f, 0.9375f}}, one}, why));
+    EXPECT(!frames::CatalogValid({{}, one}, why));
+    for (const frames::Still& refused : {frames::Still{"resource/bg/ANT.zip", "stage_bg.dds"}, frames::Still{"../bg/ANT.emz", "stage_bg.dds"},
+             frames::Still{"C:/bg/ANT.emz", "stage_bg.dds"}, frames::Still{"resource/bg/ANT.emz", "stage_bg.png"},
+             frames::Still{"resource/bg/ANT.emz", "sub/stage_bg.dds"}, frames::Still{"resource/bg/ANT.emz", "stage_bg.dds", 0.f, 1.f},
+             frames::Still{"resource/bg/ANT.emz", "stage_bg.dds", 1.f, 1.5f}})
+        EXPECT_MSG(!frames::CatalogValid({{refused}, one}, why), "%s %s", refused.archive, refused.entry);
+    EXPECT(!frames::CatalogValid({{{"a/b.emz", "c.dds"}, {"a/b.emz", "c.dds"}}, one}, why));
+    EXPECT(!frames::CatalogValid({{{"a/b.emz", "c.dds"}}, {{"stream/CMN/movie/ending/xed_01.wmv", 1000}}}, why));
     EXPECT(frames::FileName({"movie/prologue/RYU.wmv", 18000}) == "movie_prologue_RYU_18000.jpg");
     EXPECT(frames::FileName({"dlc/04_ae2/movie/opening/opening.wmv", 12800}) == "dlc_04_ae2_movie_opening_opening_12800.jpg");
     // Decoded frames fit 1280x720 at their own shape.

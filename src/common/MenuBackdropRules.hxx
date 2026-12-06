@@ -2,7 +2,7 @@
 
 // The rules of the menu's artwork backdrop, with no game, no Direct3D and no
 // ImGui, so the tests check all of them. Ported from SFV Ember's
-// SfvBackdropRules (its art set aside: SF4's pictures are MovieFrames.hxx):
+// SfvBackdropRules (its art set aside: a game's pictures are MovieFrames.hxx):
 // - where it may be drawn: the shell shown over the game's main menu, with no
 //   game played, watched or replayed;
 // - the cycle: a shuffled order with no picture twice in a row, a picture
@@ -12,7 +12,7 @@
 // - the scrim each page gets: light and left-heavy behind a narrow column
 //   (Home), heavier and even behind a dense page;
 // - the cover fit of a picture to the screen.
-// sf4e__MenuBackdrop runs them: it loads through SelectionArt and draws
+// ui/MenuBackdrop runs them: it loads through SelectionArt and draws
 // behind the shell's pages (ui::SetMenuBackdropDrawer).
 
 #include <cstdint>

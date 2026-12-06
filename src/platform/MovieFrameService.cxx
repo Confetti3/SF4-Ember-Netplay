@@ -212,6 +212,7 @@ Decoded DecodeFrame(const std::wstring& movie, std::uint32_t ms, const std::wstr
 // reach into a service that is gone.
 struct MovieFrameService::Shared {
     std::wstring gameFolder, cache;
+    std::vector<frames::Frame> frames;
     Logger log;
     HANDLE stop = nullptr;
     std::atomic<bool> cancel{false};
@@ -237,13 +238,13 @@ void Serve(MovieFrameService::Shared& shared) {
         std::uint32_t request = 0, ms = 0;
         std::string movie;
         if (!shared.host.Take(request, movie, ms)) continue;
-        const int index = frames::Find(movie, ms);
+        const int index = frames::Find(shared.frames, movie, ms);
         if (index < 0) {
             shared.host.Reply(request, Answer::Failed);
             shared.Log("Movie frames: refused a request for a frame not on the list");
             continue;
         }
-        const std::string name = frames::FileName(frames::Curated()[static_cast<std::size_t>(index)]);
+        const std::string name = frames::FileName(shared.frames[static_cast<std::size_t>(index)]);
         if (!unavailable && !folderMade) {
             std::error_code error;
             if (!shared.cache.empty()) std::filesystem::create_directories(shared.cache, error);
@@ -291,10 +292,12 @@ void Serve(MovieFrameService::Shared& shared) {
 
 } // namespace
 
-bool MovieFrameService::Start(DWORD gamePid, std::wstring gameFolder, Logger log, std::wstring mailbox, std::wstring cache) {
+bool MovieFrameService::Start(DWORD gamePid, std::wstring gameFolder, std::vector<frames::Frame> frames, Logger log, std::wstring mailbox,
+    std::wstring cache) {
     Stop();
     auto shared = std::make_shared<Shared>();
     shared->gameFolder = std::move(gameFolder);
+    shared->frames = std::move(frames);
     shared->cache = cache.empty() ? CacheFolder() : std::move(cache);
     shared->log = std::move(log);
     shared->stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);

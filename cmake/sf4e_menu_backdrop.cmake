@@ -1,12 +1,12 @@
-# The menu backdrop (src/sf4e/sf4e__MenuBackdrop.hxx). Its rules and the
-# movie frames' list are pure, for the game, the launcher and the tests. The
+# The menu backdrop (src/ui/MenuBackdrop.hxx). Its rules, the catalog's and
+# SF4's catalog are pure, for the game, the launcher and the tests. The
 # launcher's frame decoder (src/platform/MovieFrameService.hxx) is the only
 # part that takes Media Foundation, delay-loaded as the video export's
 # encoder is: N editions without the Media Feature Pack and Wine may lack
 # it, and the launcher must still load there. Nothing here decodes video in
 # the game.
 add_library(sf4e_menu_backdrop_rules STATIC "src/common/MenuBackdropRules.cxx" "src/common/MenuBackdropRules.hxx"
-    "src/common/MovieFrames.cxx" "src/common/MovieFrames.hxx")
+    "src/common/MovieFrames.cxx" "src/common/MovieFrames.hxx" "src/common/Sf4MovieFrames.cxx" "src/common/Sf4MovieFrames.hxx")
 target_compile_features(sf4e_menu_backdrop_rules PUBLIC cxx_std_17)
 add_library(sf4e_movie_frame_service STATIC "src/platform/MovieFrameService.cxx" "src/platform/MovieFrameService.hxx"
     "src/platform/MovieFrameMailbox.hxx")

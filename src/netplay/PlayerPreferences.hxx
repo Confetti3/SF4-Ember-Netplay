@@ -216,7 +216,7 @@ struct PlayerPreferences {
     // TV mode (Settings > Interface): a quarter larger, inside a 5% safe area.
     bool tvMode = false;
     // Background artwork (Settings > Interface > Look): the game's own
-    // pictures behind Ember's full-window menus (sf4e__MenuBackdrop.hxx).
+    // pictures behind Ember's full-window menus (ui/MenuBackdrop.hxx).
     // Off keeps Ember's own background.
     bool menuArtwork = true;
     // The first-run welcome (speech, language, controller) was shown or

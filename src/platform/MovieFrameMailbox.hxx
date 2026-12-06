@@ -7,9 +7,10 @@
 // address space the game runs short of (MENU_BACKDROP_DESIGN).
 // The launcher creates, for each game it starts, a small named section, an
 // auto-reset event and a mutex in this session's Local namespace, named by
-// the game's process id. The game opens them the first time the backdrop
-// wants a frame that is not in the cache yet; a game started without Ember's
-// launcher finds none and shows its other pictures. One request at a time:
+// the product (its objectStem) and the game's process id. The game opens
+// them the first time the backdrop wants a frame that is not in the cache
+// yet; a game started without Ember's launcher finds none and shows its
+// other pictures. One request at a time:
 // the game writes the frame's movie and time and raises the request number,
 // then reads the answer for that number on later frames without waiting. The
 // launcher refuses a name another process created first, so all three it
@@ -26,9 +27,12 @@
 #include <cstring>
 #include <string>
 
+#include "../common/ProductIdentity.hxx"
+
 namespace sf4e { namespace platform { namespace movie_frames {
 
-inline std::wstring MailboxName(DWORD gamePid) { return L"Local\\SF4EmberMovieFrame-" + std::to_wstring(gamePid); }
+// "Local\\SF4EmberMovieFrame-<pid>" for SF4 Ember, "Local\\SFxTEmberMovieFrame-<pid>" for SFxT Ember.
+inline std::wstring MailboxName(DWORD gamePid) { return ember::KernelObjectName((L"MovieFrame-" + std::to_wstring(gamePid)).c_str()); }
 inline std::wstring MailboxEventName(const std::wstring& name) { return name + L"Ready"; }
 inline std::wstring MailboxLockName(const std::wstring& name) { return name + L"Lock"; }
 inline bool MailboxLocked(DWORD wait) { return wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED; }
@@ -49,7 +53,8 @@ struct Slot {
     char movie[128];
 };
 
-// %LOCALAPPDATA%\sf4e\backdrop-frames-1: the decoded frames, kept from one
+// %LOCALAPPDATA%\<the product's appDataFolder>\backdrop-frames-1 (sf4e for
+// SF4 Ember, SFxTEmber for SFxT Ember): the decoded frames, kept from one
 // session to the next so a later one reads files. A cache: deleting it costs
 // a decode. Empty when Windows does not say where Local AppData is.
 inline std::wstring CacheFolder() {
@@ -58,7 +63,7 @@ inline std::wstring CacheFolder() {
         if (local) CoTaskMemFree(local);
         return std::wstring();
     }
-    std::wstring folder = std::wstring(local) + L"\\sf4e\\backdrop-frames-1";
+    std::wstring folder = std::wstring(local) + L"\\" + ember::Product().appDataFolder + L"\\backdrop-frames-1";
     CoTaskMemFree(local);
     return folder;
 }
