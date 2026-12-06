@@ -29,26 +29,100 @@ pub fn is_default_game(game: &str) -> bool {
     game == DEFAULT_GAME
 }
 
-/// The build that runs rooms of build `id`: the one keyed by `id` itself,
-/// else the one keyed by the longest prefix of `id` that ends in `/`. Such a
-/// key names a family of builds one room host serves, for a release whose
-/// build ids vary with each player's installed game (SFxT Ember's
-/// `sfxt/<version>/<hash>`: the hash covers the game's data and the player's
-/// settings, docs/design/PUBLIC_ROOMS.md in SFxT Ember). A room is still made
-/// for its creator's exact id, and players join only rooms of their own.
-pub fn build_for<'a>(builds: &'a BTreeMap<String, Build>, id: &str) -> Option<&'a Build> {
-    builds.get(id).or_else(|| {
-        builds
+/// The room host builds the supervisor runs, by the build ids they serve.
+///
+/// A build serves one id (SF4 Ember's sidecar build hash, SFV Ember's
+/// `sfv-ember/...` id). A family's build serves every id `<family>/<fingerprint>`
+/// whose fingerprint holds no `/`: a release whose build ids vary with each
+/// player's installed game (SFxT Ember's `sfxt/<version>/<hash>`, family
+/// `sfxt/<version>`: the hash covers the game's data and the player's settings,
+/// docs/design/PUBLIC_ROOMS.md in SFxT Ember). A room is still made for its
+/// creator's exact id, and players join only rooms of their own.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Builds {
+    pub exact: BTreeMap<String, Build>,
+    pub families: BTreeMap<String, Build>,
+}
+
+impl Builds {
+    /// The build that runs rooms of build `id`: the one for `id` itself, else
+    /// its family's.
+    pub fn for_id(&self, id: &str) -> Option<&Build> {
+        self.exact.get(id).or_else(|| {
+            let (family, fingerprint) = id.rsplit_once('/')?;
+            if fingerprint.is_empty() {
+                return None;
+            }
+            self.families.get(family)
+        })
+    }
+
+    /// Every build by the name an operator reads, sorted: an id as itself, a
+    /// family as the id prefix it serves (`<family>/`, the form `GET /limits`
+    /// lists and the SFxT kit's setup.sh looks for).
+    pub fn listed(&self) -> BTreeMap<String, &Build> {
+        let ids = self.exact.iter().map(|(id, build)| (id.clone(), build));
+        let families = self
+            .families
             .iter()
-            .filter(|(key, _)| key.ends_with('/') && id.len() > key.len() && id.starts_with(key.as_str()))
-            .max_by_key(|(key, _)| key.len())
-            .map(|(_, build)| build)
-    })
+            .map(|(family, build)| (format!("{family}/"), build));
+        ids.chain(families).collect()
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        for (id, build) in &self.exact {
+            if id.is_empty() || id.len() > 128 || !id.bytes().all(|byte| byte.is_ascii_graphic()) {
+                return Err("every build id must be 1 to 128 printable characters".to_owned());
+            }
+            build.validate(id)?;
+        }
+        for (family, build) in &self.families {
+            if family.is_empty()
+                || family.len() > 127
+                || family.ends_with('/')
+                || !family.bytes().all(|byte| byte.is_ascii_graphic())
+            {
+                return Err(
+                    "every build family must be 1 to 127 printable characters, named without a trailing /"
+                        .to_owned(),
+                );
+            }
+            build.validate(family)?;
+        }
+        Ok(())
+    }
+
+    /// The `builds` and `families` of a configuration file. A `builds` key
+    /// ending in `/` is a family written the way configurations were before
+    /// `families` existed (`sfxt/<version>/`, as the SFxT kit's setup.sh
+    /// writes it): it is read as the family without its slash, here alone.
+    fn read(
+        builds: BTreeMap<String, Build>,
+        families: BTreeMap<String, Build>,
+    ) -> Result<Self, String> {
+        let mut read = Self {
+            exact: BTreeMap::new(),
+            families,
+        };
+        for (key, build) in builds {
+            match key.strip_suffix('/') {
+                Some(family) => {
+                    if read.families.insert(family.to_owned(), build).is_some() {
+                        return Err(format!("build family {family} is written twice"));
+                    }
+                }
+                None => {
+                    read.exact.insert(key, build);
+                }
+            }
+        }
+        Ok(read)
+    }
 }
 
 /// A room host build the supervisor can run. Each client release needs room
-/// hosts built from the same commit, keyed by its sidecar build hash, or by a
-/// prefix ending in `/` for a family of build ids (`build_for`).
+/// hosts built from the same commit, for its sidecar build hash or for its
+/// family of build ids (`Builds`).
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Build {
@@ -62,26 +136,74 @@ pub struct Build {
     pub game: String,
 }
 
+impl Build {
+    fn validate(&self, name: &str) -> Result<(), String> {
+        if self.room_host.is_empty() || self.helper.is_empty() {
+            return Err(format!("build {name} needs room_host and helper paths"));
+        }
+        if !GAMES.contains(&self.game.as_str()) {
+            return Err(format!(
+                "build {name} has game {:?}; a game is one of {}",
+                self.game,
+                GAMES.join(", ")
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "ConfigFile")]
 pub struct Config {
-    #[serde(default = "default_bind")]
     pub bind: String,
     /// File holding the bearer secret shared with the bridge.
     pub secret_file: String,
-    #[serde(default = "default_max_rooms")]
     pub max_rooms: usize,
     /// Inclusive UDP port range handed out to room hosts, lowest first.
-    #[serde(default = "default_port_range")]
     pub port_range: [u16; 2],
     /// Seconds a room may sit at zero members before it is closed.
-    #[serde(default = "default_empty_close_secs")]
     pub empty_close_secs: u64,
     /// Seconds a draining supervisor waits for rooms to end on their own.
-    #[serde(default = "default_drain_secs")]
     pub drain_secs: u64,
+    pub builds: Builds,
+}
+
+/// The configuration file as written: `builds` by id, `families` by family
+/// name (`Builds`).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ConfigFile {
+    #[serde(default = "default_bind")]
+    bind: String,
+    secret_file: String,
+    #[serde(default = "default_max_rooms")]
+    max_rooms: usize,
+    #[serde(default = "default_port_range")]
+    port_range: [u16; 2],
+    #[serde(default = "default_empty_close_secs")]
+    empty_close_secs: u64,
+    #[serde(default = "default_drain_secs")]
+    drain_secs: u64,
     #[serde(default)]
-    pub builds: BTreeMap<String, Build>,
+    builds: BTreeMap<String, Build>,
+    #[serde(default)]
+    families: BTreeMap<String, Build>,
+}
+
+impl TryFrom<ConfigFile> for Config {
+    type Error = String;
+
+    fn try_from(file: ConfigFile) -> Result<Self, String> {
+        Ok(Self {
+            bind: file.bind,
+            secret_file: file.secret_file,
+            max_rooms: file.max_rooms,
+            port_range: file.port_range,
+            empty_close_secs: file.empty_close_secs,
+            drain_secs: file.drain_secs,
+            builds: Builds::read(file.builds, file.families)?,
+        })
+    }
 }
 
 fn default_bind() -> String {
@@ -143,22 +265,7 @@ impl Config {
         if self.empty_close_secs == 0 {
             return Err("empty_close_secs must be at least 1".to_owned());
         }
-        for (id, build) in &self.builds {
-            if id.is_empty() || id.len() > 128 || !id.bytes().all(|byte| byte.is_ascii_graphic()) {
-                return Err("every build id must be 1 to 128 printable characters".to_owned());
-            }
-            if build.room_host.is_empty() || build.helper.is_empty() {
-                return Err(format!("build {id} needs room_host and helper paths"));
-            }
-            if !GAMES.contains(&build.game.as_str()) {
-                return Err(format!(
-                    "build {id} has game {:?}; a game is one of {}",
-                    build.game,
-                    GAMES.join(", ")
-                ));
-            }
-        }
-        Ok(())
+        self.builds.validate()
     }
 }
 
@@ -259,7 +366,7 @@ mod tests {
         assert_eq!(parsed.port_range, [45800, 45899]);
         assert_eq!(parsed.empty_close_secs, 120);
         assert_eq!(parsed.drain_secs, 600);
-        assert!(parsed.builds.is_empty());
+        assert_eq!(parsed.builds, Builds::default());
         assert!(Settings::new(parsed, SECRET).is_ok());
     }
 
@@ -295,6 +402,11 @@ mod tests {
             r#""empty_close_secs": 0"#,
             r#""builds": { "": { "room_host": "a", "helper": "b" } }"#,
             r#""builds": { "x": { "room_host": "", "helper": "b" } }"#,
+            r#""builds": { "/": { "room_host": "a", "helper": "b" } }"#,
+            r#""families": { "": { "room_host": "a", "helper": "b" } }"#,
+            r#""families": { "sfxt/1/": { "room_host": "a", "helper": "b", "game": "sfxt" } }"#,
+            r#""families": { "sfxt/1": { "room_host": "a", "helper": "", "game": "sfxt" } }"#,
+            r#""families": { "sfxt/1": { "room_host": "a", "helper": "b", "game": "sf6" } }"#,
         ] {
             let parsed = config(&format!(r#"{{ "secret_file": "s", {fragment} }}"#));
             assert!(Settings::new(parsed, SECRET).is_err(), "{fragment}");
@@ -328,33 +440,88 @@ mod tests {
                 "explicit": { "room_host": "e", "helper": "f", "game": "usf4" } } }"#,
         );
         assert!(Settings::new(parsed.clone(), SECRET).is_ok());
-        assert_eq!(parsed.builds["build-1"].game, "usf4");
-        assert_eq!(parsed.builds["explicit"].game, "usf4");
+        assert_eq!(parsed.builds.exact["build-1"].game, "usf4");
+        assert_eq!(parsed.builds.exact["explicit"].game, "usf4");
         // An SFV Ember build id holds slashes, which a build id may.
         assert_eq!(
-            parsed.builds["sfv-ember/13173604/0.2/8dafe602f7615d90"].game,
+            parsed.builds.exact["sfv-ember/13173604/0.2/8dafe602f7615d90"].game,
             "sfv"
         );
     }
 
     #[test]
-    fn a_key_ending_in_a_slash_serves_the_builds_under_it() {
+    fn a_family_serves_the_ids_one_fingerprint_under_it() {
         let parsed = config(
             r#"{ "secret_file": "s", "builds": {
-                "sfxt/1.0.0-beta.17/": { "room_host": "release", "helper": "h", "game": "sfxt" },
                 "sfxt/1.0.0-beta.17/00000000000000aa": { "room_host": "exact", "helper": "h", "game": "sfxt" },
-                "sfxt/": { "room_host": "any", "helper": "h", "game": "sfxt" },
-                "build-1": { "room_host": "sf4", "helper": "h" } } }"#,
+                "build-1": { "room_host": "sf4", "helper": "h" } },
+              "families": {
+                "sfxt/1.0.0-beta.17": { "room_host": "release", "helper": "h", "game": "sfxt" },
+                "sfxt": { "room_host": "bare", "helper": "h", "game": "sfxt" } } }"#,
         );
         assert!(Settings::new(parsed.clone(), SECRET).is_ok());
-        let host = |id: &str| build_for(&parsed.builds, id).map(|build| build.room_host.as_str());
+        let host = |id: &str| {
+            parsed
+                .builds
+                .for_id(id)
+                .map(|build| build.room_host.as_str())
+        };
         assert_eq!(host("sfxt/1.0.0-beta.17/0123456789abcdef"), Some("release"));
-        // An exact key first, then the longest prefix.
+        // An id's own build first, then its family's.
         assert_eq!(host("sfxt/1.0.0-beta.17/00000000000000aa"), Some("exact"));
-        assert_eq!(host("sfxt/1.0.0-beta.16/0123456789abcdef"), Some("any"));
-        // A key without the slash matches only itself.
+        // A family is the id up to its last slash: no shorter prefix, no empty fingerprint.
+        assert_eq!(host("sfxt/1.0.0-beta.16/0123456789abcdef"), None);
+        assert_eq!(host("sfxt/1.0.0-beta.17/"), None);
+        assert_eq!(host("sfxt/0123456789abcdef"), Some("bare"));
         assert_eq!(host("build-12"), None);
         assert_eq!(host("build-1"), Some("sf4"));
+        assert_eq!(
+            parsed
+                .builds
+                .listed()
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            [
+                "build-1",
+                "sfxt/",
+                "sfxt/1.0.0-beta.17/",
+                "sfxt/1.0.0-beta.17/00000000000000aa"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_builds_key_ending_in_a_slash_is_still_read_as_a_family() {
+        // As the SFxT kit's setup.sh writes it.
+        let parsed = config(
+            r#"{ "secret_file": "s", "builds": {
+                "sfxt/1.0.0-beta.17/": { "room_host": "release", "helper": "h", "game": "sfxt" } } }"#,
+        );
+        assert!(Settings::new(parsed.clone(), SECRET).is_ok());
+        assert!(parsed.builds.exact.is_empty());
+        assert_eq!(
+            parsed.builds.families["sfxt/1.0.0-beta.17"].room_host,
+            "release"
+        );
+        assert_eq!(
+            parsed
+                .builds
+                .listed()
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            ["sfxt/1.0.0-beta.17/"]
+        );
+        // Written both ways, the family is refused.
+        assert!(
+            serde_json::from_str::<Config>(
+                r#"{ "secret_file": "s",
+                  "builds": { "sfxt/1/": { "room_host": "a", "helper": "b", "game": "sfxt" } },
+                  "families": { "sfxt/1": { "room_host": "a", "helper": "b", "game": "sfxt" } } }"#
+            )
+            .is_err()
+        );
     }
 
     #[test]

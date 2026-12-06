@@ -42,7 +42,7 @@ pub mod protocol;
 pub mod supervisor;
 
 pub use api::router;
-pub use config::{Build, Config, Settings, Tuning};
+pub use config::{Build, Builds, Config, Settings, Tuning};
 pub use supervisor::{CreateError, Hosted, LimitsView, Reloaded, RoomInfo, Supervisor};
 
 /// Serves the API on `listener`. When `signal` completes the supervisor

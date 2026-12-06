@@ -418,9 +418,9 @@ async fn a_reload_changes_the_limits_and_leaves_running_rooms_alone() {
     // More rooms, a new build and one gone; the drain time only after a restart.
     let mut config = harness.supervisor.settings().config.clone();
     config.max_rooms = 3;
-    config.builds.remove("missing");
-    let b1 = config.builds["b1"].clone();
-    config.builds.insert("b2".to_owned(), b1);
+    config.builds.exact.remove("missing");
+    let b1 = config.builds.exact["b1"].clone();
+    config.builds.exact.insert("b2".to_owned(), b1);
     config.drain_secs = 5;
     let reloaded = harness.supervisor.reload(&config).unwrap();
     assert_eq!(
@@ -822,7 +822,7 @@ const SFV_BUILD: &str = "sfv-ember/13173604/0.2/8dafe602f7615d90";
 /// A harness that also runs `SFV_BUILD`, configured for SFV Ember.
 fn sfv_harness() -> Harness {
     harness(|config, _| {
-        config.builds.insert(
+        config.builds.exact.insert(
             SFV_BUILD.to_owned(),
             Build {
                 room_host: FAKE.to_owned(),
@@ -910,7 +910,7 @@ async fn the_limits_name_the_game_of_a_build_that_is_not_for_sf4() {
     // A configuration with an unknown game does not validate, on a reload as
     // at start.
     let mut config = harness.supervisor.settings().config.clone();
-    config.builds.get_mut("b1").unwrap().game = "sf6".to_owned();
+    config.builds.exact.get_mut("b1").unwrap().game = "sf6".to_owned();
     assert!(harness.supervisor.reload(&config).is_err());
     assert!(Settings::new(config, SECRET.as_bytes()).is_err());
     let (_, limits) = harness.call(Method::GET, "/limits", None).await;

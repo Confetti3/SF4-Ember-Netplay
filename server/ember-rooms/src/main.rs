@@ -48,7 +48,7 @@ async fn serve(settings: Settings, path: PathBuf) -> Result<(), String> {
     let hangup = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::hangup())
         .map_err(|error| format!("cannot handle SIGHUP: {error}"))?;
     let address = settings.config.bind_address()?;
-    for (id, build) in &settings.config.builds {
+    for (id, build) in settings.config.builds.listed() {
         for path in [&build.room_host, &build.helper] {
             if !Path::new(path).exists() {
                 eprintln!("ember-rooms: build {id}: {path} does not exist");

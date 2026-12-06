@@ -13,7 +13,7 @@ use axum::{
     body::Body,
     http::{Method, Request, StatusCode},
 };
-use ember_rooms::{Build, Config, Settings, Supervisor, Tuning, router};
+use ember_rooms::{Build, Builds, Config, Settings, Supervisor, Tuning, router};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -51,7 +51,10 @@ pub fn harness(adjust: impl FnOnce(&mut Config, &mut Tuning)) -> Harness {
         port_range: [45800, 45809],
         empty_close_secs: 120,
         drain_secs: 600,
-        builds,
+        builds: Builds {
+            exact: builds,
+            families: BTreeMap::new(),
+        },
     };
     let mut tuning = Tuning::from_config(&config);
     tuning.hosted_timeout = Duration::from_secs(10);

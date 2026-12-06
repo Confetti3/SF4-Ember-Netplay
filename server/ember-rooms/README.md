@@ -25,6 +25,13 @@ ember-rooms <config.json>
       "helper": "/usr/local/lib/ember-rooms/<build_id>/sf4-net",
       "game": "usf4"
     }
+  },
+  "families": {
+    "<family>": {
+      "room_host": "/usr/local/lib/ember-rooms/<folder>/sfxte-room-host",
+      "helper": "/usr/local/lib/ember-rooms/<folder>/sf4-net",
+      "game": "sfxt"
+    }
   }
 }
 ```
@@ -42,6 +49,16 @@ SFV Ember's do (`sfv-ember/13173604/0.2/8dafe602f7615d90`). `deploy/setup.sh`
 does not handle either yet: it stages a build only from a folder whose name
 has no slash, and it writes each staged build's entry as `room_host` and
 `helper` alone, which drops a `game` set by hand.
+
+A family's build serves every build id `<family>/<fingerprint>` whose
+fingerprint holds no slash, for a release whose ids vary with each player's
+installed game: SFxT Ember's ids are `sfxt/<version>/<hash>`, its family
+`sfxt/<version>`. A build of the id itself comes first. A family is named
+without a trailing slash, in 1 to 127 printable ASCII characters. A `builds`
+key that ends in a slash (`sfxt/<version>/`, as `server/sfxt-bridge/setup.sh`
+writes it) is still read as that family; written both ways, the family is an
+error. `GET /limits` lists a family in `builds` as the prefix it serves,
+`<family>/`.
 
 ## HTTP
 

@@ -20,7 +20,7 @@ use tokio::{
 };
 
 use crate::{
-    config::{Build, Config, Settings, Tuning, is_default_game},
+    config::{Builds, Config, Settings, Tuning, is_default_game},
     protocol::{
         ChildConfig, ChildMessage, CreateRoom, LineReader, MAX_ROOM_BANS, ReadError, Silenced,
         parse_line,
@@ -91,7 +91,7 @@ impl PartialEq for RoomInfo {
 pub struct LimitsView {
     pub max_rooms: usize,
     pub port_range: [u16; 2],
-    /// Build ids, sorted.
+    /// Build ids and families, sorted, as `Builds::listed` names them.
     pub builds: Vec<String>,
     /// The game of each build that is not for `config::DEFAULT_GAME`, by
     /// build id. Left out when every build is, so the answer is what it was
@@ -151,7 +151,7 @@ struct Room {
 struct Limits {
     max_rooms: usize,
     port_range: [u16; 2],
-    builds: BTreeMap<String, Build>,
+    builds: Builds,
 }
 
 impl Limits {
@@ -267,7 +267,10 @@ impl Supervisor {
             if inner.draining {
                 return Err(CreateError::RoomLimit);
             }
-            let build = crate::config::build_for(&inner.limits.builds, &request.build_id)
+            let build = inner
+                .limits
+                .builds
+                .for_id(&request.build_id)
                 .cloned()
                 .ok_or(CreateError::UnsupportedBuild)?;
             // A build hosts rooms of its own game only.
@@ -324,16 +327,15 @@ impl Supervisor {
     pub fn limits(&self) -> LimitsView {
         let inner = self.lock();
         let started = &self.shared.settings.config;
+        let listed = inner.limits.builds.listed();
         LimitsView {
             max_rooms: inner.limits.max_rooms,
             port_range: inner.limits.port_range,
-            builds: inner.limits.builds.keys().cloned().collect(),
-            build_games: inner
-                .limits
-                .builds
+            builds: listed.keys().cloned().collect(),
+            build_games: listed
                 .iter()
                 .filter(|(_, build)| !is_default_game(&build.game))
-                .map(|(id, build)| (id.clone(), build.game.clone()))
+                .map(|(name, build)| (name.clone(), build.game.clone()))
                 .collect(),
             rooms: inner.rooms.len(),
             reloads: inner.reloads,
@@ -387,8 +389,9 @@ impl Supervisor {
                 old.port_range[0], old.port_range[1], config.port_range[0], config.port_range[1]
             ));
         }
-        for (id, build) in &config.builds {
-            match old.builds.get(id) {
+        let (before, after) = (old.builds.listed(), config.builds.listed());
+        for (id, build) in &after {
+            match before.get(id) {
                 None => reloaded.applied.push(format!("build {id} added")),
                 Some(previous) if previous != build => {
                     reloaded.applied.push(format!("build {id} updated"))
@@ -396,11 +399,7 @@ impl Supervisor {
                 Some(_) => {}
             }
         }
-        for id in old
-            .builds
-            .keys()
-            .filter(|id| !config.builds.contains_key(*id))
-        {
+        for id in before.keys().filter(|id| !after.contains_key(*id)) {
             reloaded
                 .applied
                 .push(format!("build {id} removed (its running rooms continue)"));
