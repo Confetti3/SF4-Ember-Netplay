@@ -70,6 +70,13 @@ inline PreferencesRead ReadPlayerPreferences(const nlohmann::json& saved, Player
         const int pictureMode = saved.contains("pictureMode") && saved["pictureMode"].is_number_integer() ? saved["pictureMode"].get<int>() : PictureSmall;
         preferences.pictureMode = pictureMode >= PictureSmall && pictureMode <= PictureOff ? pictureMode : PictureSmall;
     });
+    Isolated(failed, [&] {
+        // Before backdropMode there was the bool menuArtwork, on by default: on reads as the new default (Static, then
+        // gallery), off as Static, Ember's own art as off showed it.
+        const int was = saved.contains("menuArtwork") && saved["menuArtwork"] == false ? backdrop::ModeStatic : backdrop::ModeStaticThenGallery;
+        const int mode = saved.contains("backdropMode") && saved["backdropMode"].is_number_integer() ? saved["backdropMode"].get<int>() : was;
+        preferences.backdropMode = mode >= backdrop::ModeStatic && mode <= backdrop::ModeGallery ? mode : was;
+    });
     const auto text = [&](const char* key) { return saved.contains(key) && saved[key].is_string() ? saved[key].get<std::string>() : std::string(); };
     Isolated(failed, [&] { preferences.wornTitle = text("wornTitle"); preferences.wornIcon = text("wornIcon"); });
     Isolated(failed, [&] { for (int part = 0; part < GameThemePartCount; ++part) preferences.gameThemes[part] = text(GameThemeKeys[part]); });

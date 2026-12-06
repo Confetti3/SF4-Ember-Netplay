@@ -12,10 +12,12 @@
 //
 // - Where: only with the menu shown over the game's main menu, and no game
 //   played, watched or replayed (backdrop::Allowed); never over a fight,
-//   Training, a watched game, a replay or the post-match prompt. Elsewhere,
-//   with the setting off (Settings > Interface > Look > Background artwork,
-//   PlayerPreferences::menuArtwork), or before the first picture has loaded,
-//   Ember's own art shows as it always did.
+//   Training, a watched game, a replay or the post-match prompt. When: by
+//   Settings > Interface > Look > Background artwork
+//   (PlayerPreferences::backdropMode, backdrop::GalleryGate): never with
+//   Static, from the second page the menu shows with Static, then gallery,
+//   from the start with Gallery. Elsewhere, before then, or before the first
+//   picture has loaded, Ember's own art shows as it always did.
 // - Loading, one picture at a time and only while the backdrop was drawn in
 //   the last second: a still through SelectionArt, which reads the game's
 //   archive on its worker; a movie frame from Ember's cache folder, which
@@ -25,7 +27,7 @@
 // - Memory: at most two pictures alive (1280 pixels wide at most, 3.7 MB
 //   each in the managed pool), the one faded out let go at once, both let
 //   go 5 s after the backdrop was last drawn, and everything when the
-//   setting is turned off. The textures are SelectionArt's, which a device
+//   setting is turned to Static. The textures are SelectionArt's, which a device
 //   Reset frees with the overlay (ArtGone); the cycle then starts over with
 //   the new art, from the cached files.
 // - Fallback, never an error the player sees: a picture that fails is
@@ -47,10 +49,11 @@ namespace sf4e { namespace menu_backdrop {
 // per session (the first catalog stays).
 void Install(const movie_frames::Catalog& catalog);
 // The overlay's thread, each frame before the shell draws: where the menu
-// is (backdrop::Allowed), whether the player wants the backdrop, the shell's
-// screen (its scrim) and the art the pictures load through. Lets go of what
-// is no longer shown and moves the load under way on.
-void Frame(const backdrop::Surface& surface, bool wanted, const std::string& screen, ui::SelectionArt* art);
+// is (backdrop::Allowed), Background artwork's choice (`mode`,
+// common/BackdropMode.hxx), the shell's screen (the gallery's start and its
+// scrim) and the art the pictures load through. Lets go of what is no
+// longer shown and moves the load under way on.
+void Frame(const backdrop::Surface& surface, int mode, const std::string& screen, ui::SelectionArt* art);
 // The overlay is freed with its art (a device Reset, the game closing):
 // every picture went with the art's textures; the cycle starts over.
 void ArtGone();

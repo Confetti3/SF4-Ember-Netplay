@@ -9154,7 +9154,16 @@ msgid "settings.menu_artwork"
 msgstr "Achtergrondafbeeldingen"
 
 msgid "settings.menu_artwork_detail"
-msgstr "Toont de eigen illustraties van de game achter het menu van Ember, ongeveer elke halve minuut een nieuwe. Uit houdt de eigen achtergrond van Ember."
+msgstr "Statisch houdt de eigen achtergrond van Ember. Statisch, dan galerij houdt die op de eerste pagina en toont vanaf de volgende pagina de afbeeldingen van het spel zelf, ongeveer elke halve minuut een nieuwe. Galerij toont de afbeeldingen van het spel vanaf het begin."
+
+msgid "settings.menu_artwork_static"
+msgstr "Statisch"
+
+msgid "settings.menu_artwork_static_gallery"
+msgstr "Statisch, dan galerij"
+
+msgid "settings.menu_artwork_gallery"
+msgstr "Galerij"
 
 msgid "settings.screen_mode"
 msgstr "Schermmodus"

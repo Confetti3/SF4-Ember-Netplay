@@ -9154,7 +9154,16 @@ msgid "settings.menu_artwork"
 msgstr "Illustrations en fond"
 
 msgid "settings.menu_artwork_detail"
-msgstr "Affiche les illustrations du jeu derrière le menu d'Ember, une nouvelle environ toutes les trente secondes. Désactivé, Ember garde son propre fond."
+msgstr "Statique garde le fond d'Ember. Statique, puis galerie le garde sur la première page et affiche les illustrations du jeu à partir de la page suivante, une nouvelle image environ toutes les trente secondes. Galerie affiche les illustrations du jeu dès le départ."
+
+msgid "settings.menu_artwork_static"
+msgstr "Statique"
+
+msgid "settings.menu_artwork_static_gallery"
+msgstr "Statique, puis galerie"
+
+msgid "settings.menu_artwork_gallery"
+msgstr "Galerie"
 
 msgid "settings.screen_mode"
 msgstr "Mode d'affichage"

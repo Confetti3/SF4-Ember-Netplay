@@ -9154,7 +9154,16 @@ msgid "settings.menu_artwork"
 msgstr "Grafiki w tle"
 
 msgid "settings.menu_artwork_detail"
-msgstr "Pokazuje własne grafiki gry za menu Ember, nową mniej więcej co pół minuty. Wyłączenie zostawia własne tło Ember."
+msgstr "Statyczne zostawia własne tło Embera. Statyczne, potem galeria zostawia je na pierwszej stronie i od następnej strony pokazuje grafiki z gry, nową mniej więcej co pół minuty. Galeria pokazuje grafiki z gry od początku."
+
+msgid "settings.menu_artwork_static"
+msgstr "Statyczne"
+
+msgid "settings.menu_artwork_static_gallery"
+msgstr "Statyczne, potem galeria"
+
+msgid "settings.menu_artwork_gallery"
+msgstr "Galeria"
 
 msgid "settings.screen_mode"
 msgstr "Tryb ekranu"

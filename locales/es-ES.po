@@ -9154,7 +9154,16 @@ msgid "settings.menu_artwork"
 msgstr "Ilustraciones de fondo"
 
 msgid "settings.menu_artwork_detail"
-msgstr "Muestra las ilustraciones del propio juego detrás del menú de Ember, una nueva cada medio minuto aproximadamente. Desactivado deja el fondo propio de Ember."
+msgstr "Estático mantiene el fondo propio de Ember. Estático, luego galería lo mantiene en la primera página y muestra las ilustraciones del propio juego a partir de la página siguiente, una imagen nueva cada medio minuto más o menos. Galería muestra las ilustraciones del juego desde el principio."
+
+msgid "settings.menu_artwork_static"
+msgstr "Estático"
+
+msgid "settings.menu_artwork_static_gallery"
+msgstr "Estático, luego galería"
+
+msgid "settings.menu_artwork_gallery"
+msgstr "Galería"
 
 msgid "settings.screen_mode"
 msgstr "Modo de pantalla"

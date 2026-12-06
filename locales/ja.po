@@ -9154,7 +9154,16 @@ msgid "settings.menu_artwork"
 msgstr "背景イラスト"
 
 msgid "settings.menu_artwork_detail"
-msgstr "Emberのメニューの背景にゲーム本編のイラストを表示し、約30秒ごとに切り替えます。オフにするとEmber独自の背景のままになります。"
+msgstr "固定はEmber本来の背景のままにします。固定のあとギャラリーは最初のページでは背景をそのままにし、次のページからゲーム自体のイラストを約30秒ごとに切り替えて表示します。ギャラリーは最初からゲームのイラストを表示します。"
+
+msgid "settings.menu_artwork_static"
+msgstr "固定"
+
+msgid "settings.menu_artwork_static_gallery"
+msgstr "固定のあとギャラリー"
+
+msgid "settings.menu_artwork_gallery"
+msgstr "ギャラリー"
 
 msgid "settings.screen_mode"
 msgstr "画面モード"

@@ -1,5 +1,7 @@
 #include "MenuBackdropRules.hxx"
 
+#include "BackdropMode.hxx"
+
 #include <algorithm>
 #include <initializer_list>
 
@@ -15,6 +17,16 @@ float Clamp01(float value) {
 
 bool Allowed(const Surface& surface) {
     return surface.shellShown && surface.mainMenu && !surface.fighting && !surface.watching && !surface.replaying;
+}
+
+void GalleryGate::Shown(std::string_view screen) {
+    if (screen.empty() || moved_) return;
+    if (first_.empty()) first_ = screen;
+    else if (screen != first_) moved_ = true;
+}
+
+bool GalleryGate::Wanted(int mode) const {
+    return mode == ModeGallery || (mode == ModeStaticThenGallery && moved_);
 }
 
 PageKind PageKindOf(std::string_view screen) {

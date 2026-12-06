@@ -115,5 +115,16 @@ int main() {
         CHECK(value.mainFighter == 7);
         CHECK(value.interfaceScale == defaults.interfaceScale);
     }
+    // Background artwork: the old on/off menuArtwork reads as Static when off and as the default when on; a saved
+    // backdropMode outvotes it, and one out of range keeps what the old switch says.
+    {
+        const auto mode = [](const Json& saved) { PlayerPreferences value; ReadPlayerPreferences(saved, value); return value.backdropMode; };
+        CHECK(mode(Json::object()) == sf4e::backdrop::ModeStaticThenGallery);
+        CHECK(mode({{"menuArtwork", true}}) == sf4e::backdrop::ModeStaticThenGallery);
+        CHECK(mode({{"menuArtwork", false}}) == sf4e::backdrop::ModeStatic);
+        CHECK(mode({{"menuArtwork", false}, {"backdropMode", sf4e::backdrop::ModeGallery}}) == sf4e::backdrop::ModeGallery);
+        CHECK(mode({{"menuArtwork", false}, {"backdropMode", 7}}) == sf4e::backdrop::ModeStatic);
+        CHECK(mode({{"backdropMode", "gallery"}}) == sf4e::backdrop::ModeStaticThenGallery);
+    }
     return 0;
 }
