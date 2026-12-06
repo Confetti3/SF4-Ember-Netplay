@@ -41,7 +41,9 @@ enum class Ask : std::uint8_t {
 	MemberCard,      // a card by a room member's token, a recent opponent's or a rival's
 	RoomTicket,      // a public room's ticket, a friend's visit included
 	OwnCard,         // the player's own card saved
-	OwnPoints,       // the player's own points
+	OwnPoints,       // the player's own points, and the levels read with them
+	Rankings,        // the rankings: a board, a listing, the player's own row
+	Archive,         // the public archive of the game's sets and replays
 	PublicRooms,     // the public rooms list, a room made from it, and its tickets
 	PrivateGame,     // a private room's game, reported for points (PrivateGames.hxx)
 };
@@ -52,7 +54,7 @@ constexpr Service ServiceOf(Ask ask) {
 	case Ask::FriendCard: case Ask::RequestCard: case Ask::CodeCard: case Ask::CodeSearch:
 		return Service::Account;
 	case Ask::NameSearch: case Ask::MemberCard: case Ask::RoomTicket: case Ask::OwnCard: case Ask::OwnPoints:
-	case Ask::PublicRooms: case Ask::PrivateGame:
+	case Ask::Rankings: case Ask::Archive: case Ask::PublicRooms: case Ask::PrivateGame:
 		return Service::Game;
 	}
 	return Service::Game;

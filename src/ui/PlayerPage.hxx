@@ -196,7 +196,7 @@ public:
     void Open(const netplay::profiles::Key& key, const netplay::profiles::Known& known, MenuNavigation& navigation);
     // Every frame: ProfileOpen once there is a service (again for Try again), ProfileClose when the page is left, the sets'
     // listing while a Sets tab is on show, the pick list or a tab the state does not have, and the focus on the first
-    // settled card. `bridge` is the usable service, empty without one; `ownName` and `ownCountry` are the player's own as
+    // settled card. `bridge` is the game's service (IdentityPanel::ServiceFor), empty without one; `ownName` and `ownCountry` are the player's own as
     // others see them: the name the own Sets tab lists by, and what tells the player's own name from another's.
     void Update(const ShellView& view, const std::string& screen, MenuNavigation& navigation, const FriendsPanel& friends, const std::string& bridge,
         const std::string& ownName, const CountryCode& ownCountry, const Submit& submit);

@@ -62,7 +62,7 @@ public:
     static std::string EntryValue(const ShellView& view, const std::string& bridge);
     // Every frame: asks for what entering a screen or pressing Options wants, sends
     // the listing and the player's choice, and takes their answers. `bridge` is
-    // the usable service, empty without one; `own` is OwnListing.
+    // the game's service (IdentityPanel::ServiceFor), empty without one; `own` is OwnListing.
     void Update(const ShellView& view, const std::string& screen, const std::string& bridge,
                 const netplay::rankings::Listing& own, const Submit& submit);
     // `identityPending` says the Ember ID is still being asked about.

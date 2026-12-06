@@ -180,7 +180,8 @@ void ApplicationShell::UpdatePublicBridge(const ShellView& v,const std::string& 
  const bool needed=PublicRoomsPanel::Owns(screen)||RankingsPanel::Owns(screen)||screen==ArchiveTab::Screen||(screen=="create"&&preferences_.roomPublic);
  if(!needed){publicBridgeAsked_=false;return;}
  if(publicBridgeAsked_)return;
- if(identity_.UsableBridge(v).empty()){
+ // Every game's ask there resolves alike (netplay::GameServiceFor: only private games differ), so public rooms' stands for them.
+ if(identity_.ServiceFor(v,netplay::Ask::PublicRooms).empty()){
   if(identity_.Waiting())return;
   identity_.Probe();
  }

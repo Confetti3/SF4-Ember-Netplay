@@ -40,7 +40,7 @@ public:
     // `sets`: the Sets tab is there (ShellView::offersArchive).
     static void Dress(GameMenu& menu, const std::string& screen, const std::string& name, bool sets);
     // Every frame: the levels read on opening and at start, and the Card tab's card built once for the frame (the rows and
-    // the drawing both read it). `bridge` is the usable service, empty without one; `readable` false where no read of the
+    // the drawing both read it). `bridge` is the game's service (IdentityPanel::ServiceFor), empty without one; `readable` false where no read of the
     // points will be sent (IdentityPanel::NoPointsService), so the card reads player_card::LevelsShown's answer that the
     // service counts none.
     void Update(const ShellView& view, const netplay::PlayerPreferences& preferences, const std::string& screen, const std::string& bridge, bool readable,

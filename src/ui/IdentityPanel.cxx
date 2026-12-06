@@ -168,7 +168,7 @@ bool IdentityPanel::NoPointsService(const ShellView& v) const {
     const auto& id = v.identity;
     if (!id.known) return false;
     if (id.state == "disabled" || id.state == "unavailable") return true;
-    return id.state == "ready" && servicesKnown_ && (id.emberId.empty() || UsableBridge(v).empty());
+    return id.state == "ready" && servicesKnown_ && (id.emberId.empty() || ServiceFor(v, netplay::Ask::OwnPoints).empty());
 }
 
 const char* IdentityPanel::AccountService() {

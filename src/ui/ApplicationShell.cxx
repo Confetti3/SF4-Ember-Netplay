@@ -696,7 +696,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  if(!v.discordPending&&nav.Screen()=="discord-invitation")nav.Return();
  // A replay link takes the menu to its question only with no room: in a room the menu is the room's, and the link waits until it is left.
  replays_.Update(v,preferences_,nav,submit);
- archive_.Update(v,nav.Screen(),identity_.UsableBridge(v),nav.Focus(),submit);
+ archive_.Update(v,nav.Screen(),identity_.ServiceFor(v,netplay::Ask::Archive),nav.Focus(),submit);
  if(v.inputCapture!=input::Capture::Idle&&nav.Screen()!="assignment")nav.Push("assignment");
  if(v.inputCapture==input::Capture::Idle&&nav.Screen()=="assignment")nav.Return();
  identity_.Update(v,nav.Screen(),submit,now);
@@ -707,13 +707,13 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  {std::string screen;if(publicRooms_.TakeScreen(screen))nav.Push(screen);}
  // A gate screen still open after the gate was dropped (the shell hidden) has nothing left to show.
  if(ModerationGate::Owns(nav.Screen())&&!publicRooms_.Gate().Showing())nav.Return();
- rankings_.Update(v,nav.Screen(),identity_.UsableBridge(v),RankingsPanel::OwnListing(preferences_,v.automaticCountry),submit);
+ rankings_.Update(v,nav.Screen(),identity_.ServiceFor(v,netplay::Ask::Rankings),RankingsPanel::OwnListing(preferences_,v.automaticCountry),submit);
  // Friends first: a Join or Watch question that ends over a card returns to it here, so the card panels build for the screen this frame shows.
  // Friends live on the product's account bridge (the game's own unless it has one apart), named to the runtime first.
  identity_.NameAccountService(v,submit);
  friends_.Update(v,nav,identity_.AccountBridge(v),submit);
- profile_.Update(v,preferences_,nav.Screen(),identity_.UsableBridge(v),!identity_.NoPointsService(v),submit);
- player_.Update(v,nav.Screen(),nav,friends_,identity_.UsableBridge(v),preferences_.displayName,ShownCountry(preferences_.country,v.automaticCountry),submit);
+ profile_.Update(v,preferences_,nav.Screen(),identity_.ServiceFor(v,netplay::Ask::OwnPoints),!identity_.NoPointsService(v),submit);
+ player_.Update(v,nav.Screen(),nav,friends_,identity_.ServiceFor(v,netplay::Ask::MemberCard),preferences_.displayName,ShownCountry(preferences_.country,v.automaticCountry),submit);
  UpdateAwardNotices(v);
  friends_.Publish(v,nav.Screen(),notices_,now);
  // What an action from a room or the Friends tab came to: said again if Ember hides it before it is read.

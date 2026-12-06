@@ -19,14 +19,14 @@ using namespace sf4e::netplay;
 
 namespace {
 constexpr Ask AllAsks[] = {Ask::FriendsSync, Ask::FriendsAction, Ask::FriendCard, Ask::RequestCard, Ask::CodeCard,
-	Ask::CodeSearch, Ask::NameSearch, Ask::MemberCard, Ask::RoomTicket, Ask::OwnCard, Ask::OwnPoints, Ask::PublicRooms,
-	Ask::PrivateGame};
+	Ask::CodeSearch, Ask::NameSearch, Ask::MemberCard, Ask::RoomTicket, Ask::OwnCard, Ask::OwnPoints, Ask::Rankings,
+	Ask::Archive, Ask::PublicRooms, Ask::PrivateGame};
 
 void EachKindHasItsService() {
 	for (const Ask ask : {Ask::FriendsSync, Ask::FriendsAction, Ask::FriendCard, Ask::RequestCard, Ask::CodeCard, Ask::CodeSearch})
 		EXPECT(ServiceOf(ask) == Service::Account);
-	for (const Ask ask : {Ask::NameSearch, Ask::MemberCard, Ask::RoomTicket, Ask::OwnCard, Ask::OwnPoints, Ask::PublicRooms,
-			 Ask::PrivateGame})
+	for (const Ask ask : {Ask::NameSearch, Ask::MemberCard, Ask::RoomTicket, Ask::OwnCard, Ask::OwnPoints, Ask::Rankings,
+			 Ask::Archive, Ask::PublicRooms, Ask::PrivateGame})
 		EXPECT(ServiceOf(ask) == Service::Game);
 }
 
@@ -48,6 +48,22 @@ void TheGameServiceFollowsTheProductRule() {
 	}
 	EXPECT(!Served(GameService::Selected, Ask::PrivateGame));
 	EXPECT(GameServiceFor(GameService::Selected, Ask::PrivateGame, both).empty());
+}
+
+// What the shell's pages read (ui ApplicationShell: the rankings and the Online entry's value, the archive, the
+// player's own levels and points, other players' cards) and the public-service probe all ask the rule: under Own only
+// the product's own service, also while the selected one is usable and the own one is not trusted yet; under Selected
+// the selected service exactly, as UsableBridge gave them before.
+void TheShellsReadsFollowTheRule() {
+	using ember::GameService;
+	for (const Ask ask : {Ask::Rankings, Ask::Archive, Ask::OwnPoints, Ask::MemberCard, Ask::PublicRooms}) {
+		EXPECT(ServiceOf(ask) == Service::Game);
+		EXPECT(GameServiceFor(GameService::Own, ask, GameServices{"brg_selected", "brg_own"}) == "brg_own");
+		EXPECT(GameServiceFor(GameService::Own, ask, GameServices{"brg_selected", ""}).empty());
+		EXPECT(GameServiceFor(GameService::Selected, ask, GameServices{"brg_selected", "brg_own"}) == "brg_selected");
+		EXPECT(GameServiceFor(GameService::Selected, ask, GameServices{"brg_selected", ""}) == "brg_selected");
+		EXPECT(GameServiceFor(GameService::Selected, ask, GameServices{"", "brg_own"}).empty());
+	}
 }
 
 void TwoBridgesSplitTheKinds() {
@@ -193,6 +209,7 @@ void APublicRoomTheAccountBridgeCannotList() {
 int main() {
 	EachKindHasItsService();
 	TheGameServiceFollowsTheProductRule();
+	TheShellsReadsFollowTheRule();
 	TwoBridgesSplitTheKinds();
 	OneBridgeTakesEverything();
 	ProfilesAskTheBridgeOfTheirKey();

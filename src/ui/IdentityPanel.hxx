@@ -64,8 +64,9 @@ public:
     // shows it.
     void OpenDiscord(const std::string& bridge, bool automatic = false);
     // The service the Ember ID screens have selected, when the ID is ready and
-    // the service is one the player trusts; empty otherwise. Rankings, cards
-    // and the archive use it. A product's account service apart from its
+    // the service is one the player trusts; empty otherwise. The game's pages
+    // (rankings, cards, levels, the archive, public rooms) ask ServiceFor,
+    // which is it under the Selected rule. A product's account service apart from its
     // game's own (AccountService) is never it: Ember's own stands for it while
     // it is selected.
     std::string UsableBridge(const ShellView& view) const;

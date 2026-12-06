@@ -52,7 +52,7 @@ public:
             Row("friends", loc::T("home.friends"), loc::T("online.friends_detail")),
             Row("identity", loc::T("screen.identity"), s.identity_.EntryDetail(v)),
             Row("rankings", loc::T("screen.rankings"), loc::T("rankings.entry_detail"))};
-        rows.back().value = RankingsPanel::EntryValue(v, s.identity_.UsableBridge(v));
+        rows.back().value = RankingsPanel::EntryValue(v, s.identity_.ServiceFor(v, netplay::Ask::Rankings));
         // Where this PC connects and how its network treats a direct path, for information only.
         auto relay = Row("relay", loc::T("network.relay"), loc::T("network.relay_detail"));
         relay.info = true;
