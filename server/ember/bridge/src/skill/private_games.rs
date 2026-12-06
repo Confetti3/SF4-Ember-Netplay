@@ -18,7 +18,7 @@ use ember_protocol::{
     game::Game as RoomGame,
     levels::{PrivateGameAnswer, PrivateGameReport},
 };
-use rusqlite::{OptionalExtension, Transaction, params};
+use rusqlite::{OptionalExtension, ToSql, Transaction, params};
 
 use super::{FULL_REPEATS, Fighters, count_points, sitting_game};
 use crate::error::Result;
@@ -29,12 +29,68 @@ pub const WAITING_SECS: u64 = 15 * 60;
 /// How long a closed game's reports are kept.
 pub const CLOSED_SECS: u64 = 2 * 24 * 60 * 60;
 
-/// One stored report, as it decides agreement.
+/// The game a report is of: the five columns that key its rows in
+/// `private_game_reports` (with the reporter's Ember ID).
+struct GameKey<'a>(&'a PrivateGameReport);
+
+impl GameKey<'_> {
+    /// The rows of this game, with `params` as ?1 to ?5.
+    const WHERE: &'static str =
+        "room = ?1 AND epoch = ?2 AND table_id = ?3 AND generation = ?4 AND number = ?5";
+
+    fn params(&self) -> [&dyn ToSql; 5] {
+        let report = self.0;
+        [
+            &report.room,
+            &report.epoch,
+            &report.table,
+            &report.generation,
+            &report.number,
+        ]
+    }
+}
+
+/// Player 1's and player 2's fighters, in that order, as a report names them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct PlayerFighters {
+    p1: u8,
+    p2: u8,
+}
+
+impl PlayerFighters {
+    fn of(report: &PrivateGameReport) -> Option<Self> {
+        report.fighters.map(|[p1, p2]| Self { p1, p2 })
+    }
+
+    /// Whether both are in the roster of `game`.
+    fn within(self, game: RoomGame) -> bool {
+        let roster = game.info().roster;
+        self.p1 < roster && self.p2 < roster
+    }
+
+    /// The winner's and the loser's, when seat `winner` won.
+    fn by_result(self, winner: u8) -> Fighters {
+        if winner == 0 {
+            Fighters {
+                winner: self.p1,
+                loser: self.p2,
+            }
+        } else {
+            Fighters {
+                winner: self.p2,
+                loser: self.p1,
+            }
+        }
+    }
+}
+
+/// One player's report, as it decides agreement.
 struct Stored {
+    ember_id: String,
     account: String,
     seat: u8,
     winner: u8,
-    fighters: Option<[u8; 2]>,
+    fighters: Option<PlayerFighters>,
 }
 
 impl Stored {
@@ -44,6 +100,58 @@ impl Stored {
             && self.seat != other.seat
             && self.winner == other.winner
             && self.fighters == other.fighters
+    }
+}
+
+/// Where a game stands, read from its rows.
+enum Reports {
+    /// No player has reported it.
+    Unreported,
+    /// One player's report waits for the other's.
+    Open(Stored),
+    /// Both reported: counted, capped or disagreed. Its rows only keep it
+    /// from opening again.
+    Closed,
+}
+
+impl Reports {
+    /// A game has at most one open row: the second report is stored closed
+    /// and closes the first in the same transaction (`settle`), so a closed
+    /// row, if any, decides.
+    fn load(tx: &Transaction<'_>, key: &GameKey<'_>) -> Result<Self> {
+        let row = tx
+            .query_row(
+                &format!(
+                    "SELECT closed, ember_id, account, seat, winner, fighter_p1, fighter_p2
+                     FROM private_game_reports WHERE {} ORDER BY closed DESC LIMIT 1",
+                    GameKey::WHERE
+                ),
+                &key.params()[..],
+                |row| {
+                    let closed: bool = row.get(0)?;
+                    let fighters =
+                        match (row.get::<_, Option<u8>>(5)?, row.get::<_, Option<u8>>(6)?) {
+                            (Some(p1), Some(p2)) => Some(PlayerFighters { p1, p2 }),
+                            _ => None,
+                        };
+                    Ok((
+                        closed,
+                        Stored {
+                            ember_id: row.get(1)?,
+                            account: row.get(2)?,
+                            seat: row.get(3)?,
+                            winner: row.get(4)?,
+                            fighters,
+                        },
+                    ))
+                },
+            )
+            .optional()?;
+        Ok(match row {
+            None => Self::Unreported,
+            Some((true, _)) => Self::Closed,
+            Some((false, first)) => Self::Open(first),
+        })
     }
 }
 
@@ -66,109 +174,80 @@ pub fn report(
             now.saturating_sub(CLOSED_SECS)
         ],
     )?;
-    let key = params![
-        report.room,
-        report.epoch,
-        report.table,
-        report.generation,
-        report.number
-    ];
-    let closed: bool = tx.query_row(
-        "SELECT EXISTS (SELECT 1 FROM private_game_reports
-         WHERE room = ?1 AND epoch = ?2 AND table_id = ?3 AND generation = ?4 AND number = ?5 AND closed = 1)",
-        key,
-        |row| row.get(0),
-    )?;
-    if closed {
-        return Ok(PrivateGameAnswer::Closed {});
-    }
+    let key = GameKey(report);
     let mine = Stored {
+        ember_id: reporter.as_str().to_owned(),
         account: account.to_owned(),
         seat: report.seat,
         winner: report.winner,
-        fighters: report.fighters,
+        fighters: PlayerFighters::of(report),
     };
-    let other = tx
-        .query_row(
-            "SELECT ember_id, account, seat, winner, fighter_p1, fighter_p2 FROM private_game_reports
-             WHERE room = ?1 AND epoch = ?2 AND table_id = ?3 AND generation = ?4 AND number = ?5",
-            key,
-            |row| {
-                let ember_id: String = row.get(0)?;
-                let fighters = match (row.get::<_, Option<u8>>(4)?, row.get::<_, Option<u8>>(5)?) {
-                    (Some(p1), Some(p2)) => Some([p1, p2]),
-                    _ => None,
-                };
-                Ok((
-                    ember_id,
-                    Stored {
-                        account: row.get(1)?,
-                        seat: row.get(2)?,
-                        winner: row.get(3)?,
-                        fighters,
-                    },
-                ))
-            },
-        )
-        .optional()?;
-    let Some((other_id, other)) = other else {
-        store(tx, reporter, report, account, false, now)?;
-        return Ok(PrivateGameAnswer::Waiting {});
-    };
-    // The reporter's own report again, before the other's came.
-    if other_id == reporter.as_str() {
-        return Ok(PrivateGameAnswer::Waiting {});
+    match Reports::load(tx, &key)? {
+        Reports::Closed => Ok(PrivateGameAnswer::Closed {}),
+        Reports::Unreported => {
+            store(tx, &key, &mine, false, now)?;
+            Ok(PrivateGameAnswer::Waiting {})
+        }
+        // The reporter's own report again, before the other's came.
+        Reports::Open(first) if first.ember_id == mine.ember_id => {
+            Ok(PrivateGameAnswer::Waiting {})
+        }
+        Reports::Open(first) => settle(tx, game, &key, &mine, &first, now),
     }
-    store(tx, reporter, report, account, true, now)?;
+}
+
+/// The second report, `mine`, against the waiting `first`: the game closes,
+/// and counts if they agree and the pair's sitting has room.
+fn settle(
+    tx: &Transaction<'_>,
+    game: RoomGame,
+    key: &GameKey<'_>,
+    mine: &Stored,
+    first: &Stored,
+    now: u64,
+) -> Result<PrivateGameAnswer> {
+    store(tx, key, mine, true, now)?;
     tx.execute(
-        "UPDATE private_game_reports SET closed = 1
-         WHERE room = ?1 AND epoch = ?2 AND table_id = ?3 AND generation = ?4 AND number = ?5",
-        key,
+        &format!(
+            "UPDATE private_game_reports SET closed = 1 WHERE {}",
+            GameKey::WHERE
+        ),
+        &key.params()[..],
     )?;
-    if !mine.agrees(&other) {
+    if !mine.agrees(first) {
         return Ok(PrivateGameAnswer::Disagreed {});
     }
     let (winner, loser) = if mine.seat == mine.winner {
-        (&mine.account, &other.account)
+        (&mine.account, &first.account)
     } else {
-        (&other.account, &mine.account)
+        (&first.account, &mine.account)
     };
-    // Fighters in player order, turned to the winner's and the loser's.
-    let fighters = mine.fighters.map(|[p1, p2]| {
-        let (won, lost) = if mine.winner == 0 { (p1, p2) } else { (p2, p1) };
-        Fighters {
-            winner: won,
-            loser: lost,
-        }
-    });
     if sitting_game(tx, game.as_str(), winner, loser, now)? > FULL_REPEATS {
         return Ok(PrivateGameAnswer::Capped {});
     }
+    let fighters = mine
+        .fighters
+        .map(|fighters| fighters.by_result(mine.winner));
     count_points(tx, game.as_str(), winner, loser, fighters, now)?;
     Ok(PrivateGameAnswer::Counted {})
 }
 
 /// Whether the report is of `game`, with fighters, if any, of its roster.
 pub fn fits(report: &PrivateGameReport, game: RoomGame) -> bool {
-    report.game == game
-        && report.fighters.is_none_or(|[p1, p2]| {
-            Fighters {
-                winner: p1,
-                loser: p2,
-            }
-            .within(game)
-        })
+    report.game == game && PlayerFighters::of(report).is_none_or(|fighters| fighters.within(game))
 }
 
 fn store(
     tx: &Transaction<'_>,
-    reporter: &EmberId,
-    report: &PrivateGameReport,
-    account: &str,
+    key: &GameKey<'_>,
+    stored: &Stored,
     closed: bool,
     now: u64,
 ) -> Result<()> {
-    let [p1, p2] = report.fighters.map_or([None, None], |[p1, p2]| [Some(p1), Some(p2)]);
+    let [p1, p2] = stored.fighters.map_or([None, None], |fighters| {
+        [Some(fighters.p1), Some(fighters.p2)]
+    });
+    let report = key.0;
     tx.execute(
         "INSERT INTO private_game_reports
              (room, epoch, table_id, generation, number, ember_id, account, seat, winner,
@@ -180,10 +259,10 @@ fn store(
             report.table,
             report.generation,
             report.number,
-            reporter.as_str(),
-            account,
-            report.seat,
-            report.winner,
+            stored.ember_id,
+            stored.account,
+            stored.seat,
+            stored.winner,
             p1,
             p2,
             now,
