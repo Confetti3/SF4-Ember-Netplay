@@ -10,6 +10,7 @@
 #include <vector>
 #include <nlohmann/json.hpp>
 #include "../common/UpdateChannel.hxx"
+#include "../common/sf4e__NetUtil.hxx"
 
 namespace sf4e { namespace reports {
 constexpr std::size_t LogLimit = 192 * 1024;
@@ -70,6 +71,17 @@ std::size_t CharacterCount(std::string_view text);
 // at most 40), the one part of an answer that is kept, or empty when the answer has none.
 bool ValidReportId(const std::string& id);
 std::string IntakeReason(const std::string& body);
+// How one upload ended, read from the intake's answer by the one reader every sender uses (the report workflow, the desync
+// courier). A complete answer (the intake's 202, PostReport) is Received. Otherwise a cancel comes first, then a 429. Once a
+// status line exists the exchange had written the whole request, dump included, so the status decides whatever then timed
+// out: a 202 whose answer did not arrive whole is Incomplete (the intake stored the report and only the receipt was lost),
+// a 408 or 413 is BodyRefused (the dump may be the cause), and any other status is Refused. Only a transfer that never got
+// a status line is TimedOut, or NoConnection when it did not time out either.
+enum class IntakeResult { Received, Cancelled, RateLimited, TimedOut, Incomplete, BodyRefused, Refused, NoConnection };
+// `cancelled`: the sender's own cancel, which ends the upload like the answer's.
+IntakeResult ClassifyAnswer(const HttpResponse& answer, bool cancelled);
+// The report id in a complete answer's body, or empty when it holds no valid one.
+std::string ReceiptId(const std::string& body);
 nlohmann::json MetaJson(const Metadata& meta, const std::string& comment);
 // The first line of launcher.log in a report about one run of the game, with
 // the facts the metadata has no field for:

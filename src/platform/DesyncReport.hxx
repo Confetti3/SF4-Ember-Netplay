@@ -63,7 +63,8 @@ std::optional<Spooled> ParseSpool(std::string_view text);
 enum class Verdict {
 	Delivered,  // the intake has it: the file goes
 	WithoutLog, // the intake does not take the product's log yet: send it once more without the log
-	Later,      // no answer, a rate limit or a busy intake: the file stays for a later try
+	Later,      // no answer (a timeout, no connection, a cancel): the file stays for a later try, and the send counts
+	Busy,       // the intake answered that it cannot take it now (408, 429, 5xx): the file stays, the send does not count
 	Refused,    // the intake refused the report itself: the file goes
 };
 struct Outcome {

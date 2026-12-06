@@ -11,7 +11,8 @@
 //     are shared with crashes'), with the game log's tail redacted of the player's names;
 //   - uploaded with the product's game log (ProductIdentity::gameLog); an intake that does not take that log yet gets the report once more without
 //     it; delivered or refused, the file goes; with no answer, a rate limit or a busy intake it stays, tried at most
-//     kTriesPerRun times in one launcher's life.
+//     kTriesPerRun times in one launcher's life. A busy intake's answer gives the day's slot back (Release); no answer
+//     keeps it, as the upload may have reached the intake.
 // Nothing here can stall the launcher: Settle waits at most its budget, and the destructor cancels an upload under way
 // and joins the thread.
 

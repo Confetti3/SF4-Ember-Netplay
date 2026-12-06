@@ -571,6 +571,21 @@ std::optional<std::vector<Record>> ParseSent(std::string_view text) {
 bool ValidReportId(const std::string& id) {
     return id.size() == 32 && std::all_of(id.begin(), id.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
 }
+IntakeResult ClassifyAnswer(const HttpResponse& answer, bool cancelled) {
+    const int status = answer.request.statusCode;
+    if (answer.request.ok) return IntakeResult::Received;
+    if (answer.cancelled || cancelled) return IntakeResult::Cancelled;
+    if (status == 429) return IntakeResult::RateLimited;
+    if (status == 202) return IntakeResult::Incomplete;
+    if (status == 408 || status == 413) return IntakeResult::BodyRefused;
+    if (status > 0) return IntakeResult::Refused;
+    return answer.request.error == HttpErrorKind::Timeout ? IntakeResult::TimedOut : IntakeResult::NoConnection;
+}
+std::string ReceiptId(const std::string& body) {
+    const auto answer = nlohmann::json::parse(body, nullptr, false);
+    const auto id = answer.is_object() && answer.contains("id") && answer["id"].is_string() ? answer["id"].get<std::string>() : std::string();
+    return ValidReportId(id) ? id : std::string();
+}
 std::string IntakeReason(const std::string& body) {
     const auto answer = nlohmann::json::parse(body, nullptr, false);
     const auto reason = answer.is_object() && answer.contains("reason") && answer["reason"].is_string() ? answer["reason"].get<std::string>() : std::string();

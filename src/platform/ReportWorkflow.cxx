@@ -73,68 +73,48 @@ bool SamePreview(const WorkflowState& state, const Submission& input) {
     return state.preview && input.preview == state.preview && !state.delivered &&
         state.phase != Phase::Preparing && std::chrono::steady_clock::now() >= state.retryAt;
 }
-// How one upload ended. A complete answer (the intake's 202, PostReport) is
-// Received. Otherwise a cancel comes first, then a 429. Once a status line
-// exists the exchange had written the whole request, dump included, so the
-// status decides whatever then timed out: a 202 whose answer did not arrive
-// whole is Incomplete (the intake stored the report and only the receipt was
-// lost), a 408 or 413 is BodyRefused (the dump may be the cause), and any other
-// status is Refused. Only a transfer that never got a status line is TimedOut,
-// or NoConnection when it did not time out either.
-enum class Outcome { Received, Cancelled, RateLimited, TimedOut, Incomplete, BodyRefused, Refused, NoConnection };
-Outcome Classify(const HttpResponse& answer, bool cancelled) {
-    const int status = answer.request.statusCode;
-    if (answer.request.ok) return Outcome::Received;
-    if (answer.cancelled || cancelled) return Outcome::Cancelled;
-    if (status == 429) return Outcome::RateLimited;
-    if (status == 202) return Outcome::Incomplete;
-    if (status == 408 || status == 413) return Outcome::BodyRefused;
-    if (status > 0) return Outcome::Refused;
-    return answer.request.error == HttpErrorKind::Timeout ? Outcome::TimedOut : Outcome::NoConnection;
-}
 // Sends `multipart` once, reads the answer into the state and the record and
 // returns how it ended.
-Outcome Upload(const Multipart& multipart, WorkflowState& state, Record& record, const std::function<bool()>& cancelled,
+IntakeResult Upload(const Multipart& multipart, WorkflowState& state, Record& record, const std::function<bool()>& cancelled,
     const WorkflowDependencies& dependencies) {
     const auto uploaded = dependencies.upload ? dependencies.upload(multipart, cancelled) :
         HttpPostReport(ReportIntakeHost, multipart.contentType, multipart.body, cancelled);
-    const auto outcome = Classify(uploaded, cancelled && cancelled());
+    const auto outcome = ClassifyAnswer(uploaded, cancelled && cancelled());
     switch (outcome) {
-    case Outcome::Received: {
-        const auto answer = nlohmann::json::parse(uploaded.body, nullptr, false);
-        const auto id = answer.is_object() && answer.contains("id") && answer["id"].is_string() ? answer["id"].get<std::string>() : std::string();
+    case IntakeResult::Received: {
+        const auto id = ReceiptId(uploaded.body);
         record.status = Status::Received; state.delivered = true;
-        if (ValidReportId(id)) {
+        if (!id.empty()) {
             state.id = record.id = id; state.phase = Phase::Sent; state.message = loc::Tf("reports.sent", id);
         } else { state.phase = Phase::Failed; state.message = loc::T("reports.invalid_response"); record.reason = "no_id"; }
         break;
     }
-    case Outcome::Incomplete:
+    case IntakeResult::Incomplete:
         // The intake holds the report; only its receipt is missing, which the player is told.
         state.phase = Phase::Failed; state.message = loc::T("reports.invalid_response");
         record.status = Status::Received; record.reason = "incomplete"; state.delivered = true;
         break;
-    case Outcome::Cancelled:
+    case IntakeResult::Cancelled:
         state.phase = Phase::Cancelled; state.message = loc::T("reports.cancelled");
         record.status = Status::NotSent; record.reason = "cancelled";
         break;
-    case Outcome::RateLimited: {
+    case IntakeResult::RateLimited: {
         const auto seconds = RetrySeconds(uploaded.retryAfter);
         state.phase = Phase::Retry; state.retryAt = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
         state.message = loc::Tf("reports.rate_limited", seconds);
         record.status = Status::Refused; record.reason = "rate_limit";
         break;
     }
-    case Outcome::BodyRefused: case Outcome::Refused:
+    case IntakeResult::BodyRefused: case IntakeResult::Refused:
         state.phase = Phase::Failed;
         state.message = loc::T(uploaded.request.statusCode == 503 ? "reports.unavailable" : "reports.failed");
         record.status = Status::Refused; record.reason = IntakeReason(uploaded.body);
         if (record.reason.empty()) record.reason = "http_" + std::to_string(uploaded.request.statusCode);
         break;
-    case Outcome::TimedOut: case Outcome::NoConnection:
+    case IntakeResult::TimedOut: case IntakeResult::NoConnection:
         state.phase = Phase::Failed; state.message = loc::T("reports.failed");
         record.status = Status::NotSent;
-        record.reason = outcome == Outcome::TimedOut ? "timeout" : "no_connection";
+        record.reason = outcome == IntakeResult::TimedOut ? "timeout" : "no_connection";
         break;
     }
     return outcome;
@@ -144,7 +124,7 @@ Outcome Upload(const Multipart& multipart, WorkflowState& state, Record& record,
 // dump the same report may still get through. Nothing else is the dump: with
 // any other status the intake had read the whole request, and an Incomplete
 // 202 means it already holds the report.
-bool DumpInTheWay(Outcome outcome) { return outcome == Outcome::TimedOut || outcome == Outcome::BodyRefused; }
+bool DumpInTheWay(IntakeResult outcome) { return outcome == IntakeResult::TimedOut || outcome == IntakeResult::BodyRefused; }
 // A report as it goes: with the small dump when the submission asks for it and
 // the report has one, or without it when the dump alone stops the build (its
 // bytes may hold the boundary). Nothing when it cannot be built at all.

@@ -33,8 +33,8 @@ std::string Redacted(const std::string& tail, const Account& account)
 Status StatusOf(const Outcome& outcome)
 {
 	if (outcome.verdict == Verdict::Delivered) return Status::Received;
-	const bool unanswered = outcome.reason == "timeout" || outcome.reason == "no_connection" || outcome.reason == "cancelled" ||
-		outcome.reason == "invalid";
+	// No answer at all, or a busy one: not sent; only a real refusal is Refused.
+	const bool unanswered = outcome.verdict == Verdict::Later || outcome.verdict == Verdict::Busy || outcome.reason == "invalid";
 	return unanswered ? Status::NotSent : Status::Refused;
 }
 
@@ -239,7 +239,9 @@ bool DesyncCourier::Deliver(const std::filesystem::path& path, std::int64_t now)
 	record.id = outcome.id;
 	record.reason = outcome.reason;
 	record.status = StatusOf(outcome);
-	if (!history.Complete(record)) setup_.log(name + "the record of sent reports was not updated");
+	// A busy intake took nothing: the reservation goes back, so the retries do not use the day's slots up.
+	const bool recorded = outcome.verdict == Verdict::Busy ? history.Release(record) : history.Complete(record);
+	if (!recorded) setup_.log(name + "the record of sent reports was not updated");
 	switch (outcome.verdict) {
 	case Verdict::Delivered:
 		return settle("received as " + (outcome.id.empty() ? std::string("(no id)") : outcome.id) + (withLog ? "" : ", without its log") +
@@ -248,6 +250,7 @@ bool DesyncCourier::Deliver(const std::filesystem::path& path, std::int64_t now)
 	case Verdict::WithoutLog:
 		return settle("refused (" + outcome.reason + "); deleted");
 	case Verdict::Later:
+	case Verdict::Busy:
 		break;
 	}
 	setup_.log(name + "not sent (" + outcome.reason + "); it waits");

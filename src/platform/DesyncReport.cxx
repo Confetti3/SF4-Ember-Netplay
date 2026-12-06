@@ -133,38 +133,37 @@ Outcome Judge(const sf4e::HttpResponse& answer, bool withLog)
 {
 	Outcome outcome;
 	const int status = answer.request.statusCode;
-	if (answer.request.ok) {
-		const nlohmann::json body = nlohmann::json::parse(answer.body, nullptr, false);
-		const std::string id =
-			body.is_object() && body.contains("id") && body["id"].is_string() ? body["id"].get<std::string>() : std::string();
+	switch (ClassifyAnswer(answer, false)) {
+	case IntakeResult::Received:
 		outcome.verdict = Verdict::Delivered;
-		if (ValidReportId(id)) {
-			outcome.id = id;
-		} else {
-			outcome.reason = "no_id";
-		}
+		outcome.id = ReceiptId(answer.body);
+		if (outcome.id.empty()) outcome.reason = "no_id";
 		return outcome;
-	}
-	if (answer.cancelled) {
-		outcome.reason = "cancelled";
-		return outcome;
-	}
-	// A 202 whose receipt broke off: the intake stored the report.
-	if (status == 202) {
+	case IntakeResult::Incomplete:
+		// A 202 whose receipt broke off: the intake stored the report.
 		outcome.verdict = Verdict::Delivered;
 		outcome.reason = "incomplete";
 		return outcome;
-	}
-	if (status == 0) {
-		outcome.reason = answer.request.error == sf4e::HttpErrorKind::Timeout ? "timeout" : "no_connection";
+	case IntakeResult::Cancelled:
+		outcome.reason = "cancelled";
 		return outcome;
+	case IntakeResult::TimedOut:
+		outcome.reason = "timeout";
+		return outcome;
+	case IntakeResult::NoConnection:
+		outcome.reason = "no_connection";
+		return outcome;
+	case IntakeResult::RateLimited:
+	case IntakeResult::BodyRefused:
+	case IntakeResult::Refused:
+		break;
 	}
 	outcome.reason = IntakeReason(answer.body);
 	if (outcome.reason.empty()) outcome.reason = "http_" + std::to_string(status);
 	if (status == 400 && withLog && outcome.reason == "unknown_log_filename") {
 		outcome.verdict = Verdict::WithoutLog;
 	} else if (status == 408 || status == 429 || status >= 500) {
-		outcome.verdict = Verdict::Later;
+		outcome.verdict = Verdict::Busy;
 	} else {
 		outcome.verdict = Verdict::Refused;
 	}

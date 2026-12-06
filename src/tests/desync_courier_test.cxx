@@ -1,7 +1,7 @@
 // A desync's report (platform/DesyncReport, DesyncSpool, DesyncCourier, ReportsDefault): the title and the report's
 // log, the spool file's round trip and its folder's limit, then the courier against a local intake over real HTTP
 // (the loopback seam of HttpPostReport): a waiting report is picked up, sent with its log, redacted, and deleted once
-// the intake has it; a busy intake keeps it for a later try, at most kTriesPerRun in one courier's life; an intake that
+// the intake has it; a busy intake keeps it for a later try and gives the day's slot back, at most kTriesPerRun tries in one courier's life; an intake that
 // does not take the log gets it again without; a file too large, too old or not a report is deleted unsent, as is any
 // report while Send problem reports is off. Last, the product's one-time default turns reports on once only.
 
@@ -211,7 +211,16 @@ void TheIntakesAnswers()
 	CHECK(Judge(answer, false).verdict == Verdict::Refused);
 	answer.request.statusCode = 503;
 	answer.body.clear();
-	CHECK(Judge(answer, true).verdict == Verdict::Later && Judge(answer, true).reason == "http_503");
+	CHECK(Judge(answer, true).verdict == Verdict::Busy && Judge(answer, true).reason == "http_503");
+	answer.request.statusCode = 429;
+	CHECK(Judge(answer, true).verdict == Verdict::Busy && Judge(answer, true).reason == "http_429");
+	answer.request.statusCode = 413;
+	CHECK(Judge(answer, true).verdict == Verdict::Refused && Judge(answer, true).reason == "http_413");
+	answer.request.statusCode = 403;
+	answer.body = "{\"reason\":\"banned\"}";
+	CHECK(Judge(answer, true).verdict == Verdict::Refused && Judge(answer, true).reason == "banned");
+	answer.request.statusCode = 503;
+	answer.body.clear();
 	answer.request.statusCode = 0;
 	answer.request.error = sf4e::HttpErrorKind::Timeout;
 	CHECK(Judge(answer, true).verdict == Verdict::Later && Judge(answer, true).reason == "timeout");
@@ -256,11 +265,52 @@ void ABusyIntakeKeepsItForLater()
 		for (int pass = 0; pass < DesyncCourier::kTriesPerRun + 2; ++pass) courier.Pass(kNow + pass);
 		CHECK(intake.Requests().size() == static_cast<std::size_t>(DesyncCourier::kTriesPerRun));
 		CHECK(Waiting(SpoolFolder(settings.wstring())).size() == 1);
+		// A busy intake spent none of the day's slots.
+		const History history = ReportHistory(settings / "sent-reports.json").Load();
+		CHECK(history.readable && history.sent.empty());
 	}
 	DesyncCourier next(Setup(settings, intake, lines));
 	next.Pass(kNow + 10);
 	CHECK(intake.Requests().size() == static_cast<std::size_t>(DesyncCourier::kTriesPerRun) + 1);
 	CHECK(Waiting(SpoolFolder(settings.wstring())).empty());
+}
+
+// A busy answer is "try later": the report waits, the day's slot is given back, and the retry that is accepted uses one.
+void ABusyAnswerThenAcceptedUsesOneSlot()
+{
+	const fs::path settings = Folder("busy-then-accepted");
+	CHECK(TurnReportsOn(settings.wstring()));
+	Spool(settings, Report(kNow), L"1");
+	FakeIntake intake;
+	intake.Answer(503, "{\"reason\":\"busy\"}");
+	std::vector<std::string> lines;
+	DesyncCourier courier(Setup(settings, intake, lines));
+	courier.Pass(kNow);
+	CHECK(ReportHistory(settings / "sent-reports.json").Load().sent.empty());
+	courier.Pass(kNow + 1);
+	CHECK(intake.Requests().size() == 2);
+	CHECK(Waiting(SpoolFolder(settings.wstring())).empty());
+	const History history = ReportHistory(settings / "sent-reports.json").Load();
+	CHECK(history.readable && history.sent.size() == 1 && history.sent[0].status == Status::Received);
+}
+
+// A real refusal is final: the file goes, there is no second request, and the send counts.
+void ARefusalIsFinal()
+{
+	const fs::path settings = Folder("refused");
+	CHECK(TurnReportsOn(settings.wstring()));
+	Spool(settings, Report(kNow), L"1");
+	FakeIntake intake;
+	intake.Answer(403, "{\"reason\":\"banned\"}");
+	std::vector<std::string> lines;
+	DesyncCourier courier(Setup(settings, intake, lines));
+	courier.Pass(kNow);
+	courier.Pass(kNow + 1);
+	CHECK(intake.Requests().size() == 1);
+	CHECK(Waiting(SpoolFolder(settings.wstring())).empty());
+	const History history = ReportHistory(settings / "sent-reports.json").Load();
+	CHECK(history.readable && history.sent.size() == 1 && history.sent[0].status == Status::Refused &&
+		history.sent[0].reason == "banned");
 }
 
 // An intake that does not take the product's log yet gets the report once more, without it.
@@ -360,6 +410,8 @@ int main()
 	TheIntakesAnswers();
 	AReportIsSentAndDeleted();
 	ABusyIntakeKeepsItForLater();
+	ABusyAnswerThenAcceptedUsesOneSlot();
+	ARefusalIsFinal();
 	AnIntakeWithoutTheLogGetsTheCommentAlone();
 	WhatIsNeverSentIsDeleted();
 	SettleSendsWhatTheGameJustWrote();
