@@ -450,17 +450,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     // tournament service asking the player to connect Discord.
     // A replay link names an archived replay to play (common/ReplayLink.hxx).
     const auto link = sf4e::launch_link::Parse(joinUri, [](const std::string& uri) { return ember::launch::ResolveReplayLink(uri); });
-    const std::string& joinCode = link.room;
-    const auto& matchLink = link.match;
-    const auto& publicRoomLink = link.publicRoom;
-    const std::string& connectBridge = link.connectBridge;
-    const std::string& replayLink = link.replayFile;
-    if (!joinCode.empty()) spdlog::info("Started with a room link");
-    else if (matchLink.Valid()) spdlog::info("Started with a link to tournament match {}", matchLink.matchId);
-    else if (publicRoomLink.Valid()) spdlog::info("Started with a public room link");
-    else if (!connectBridge.empty()) spdlog::info("Started with a link to connect Discord on service {}", connectBridge);
-    else if (!replayLink.empty()) spdlog::info("Started with a link to a replay");
-    else if (!joinUri.empty()) spdlog::info("Ignored a link that is not an Ember room, tournament match, public room, Discord connect or replay link");
+    struct Started {
+        bool named;
+        void operator()(std::monostate) const {
+            if (named) spdlog::info("Ignored a link that is not an Ember room, tournament match, public room, Discord connect or replay link");
+        }
+        void operator()(const sf4e::launch_link::Room&) const { spdlog::info("Started with a room link"); }
+        void operator()(const sf4e::tournament_link::MatchLink& match) const { spdlog::info("Started with a link to tournament match {}", match.matchId); }
+        void operator()(const sf4e::tournament_link::RoomLink&) const { spdlog::info("Started with a public room link"); }
+        void operator()(const sf4e::launch_link::Connect& connect) const { spdlog::info("Started with a link to connect Discord on service {}", connect.bridge); }
+        void operator()(const sf4e::launch_link::Replay&) const { spdlog::info("Started with a link to a replay"); }
+    };
+    std::visit(Started{!joinUri.empty()}, link);
     sf4e::WipeText(joinUri);
     sf4e::platform::LauncherInstance instance;
     std::wstring chosenDirectory;

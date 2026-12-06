@@ -308,6 +308,8 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__StartupLog.cxx"
     "src/platform/AwayAlert.hxx"
     "src/platform/AwayAlert.cxx"
+    "src/platform/LaunchLink.hxx"
+    "src/platform/LaunchLink.cxx"
     "src/sf4e/sf4e__BattleLoad.hxx"
     "src/sf4e/sf4e__BattleLoad.cxx"
     "src/sf4e/sf4e__InputLag.hxx"
