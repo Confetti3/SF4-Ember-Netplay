@@ -400,14 +400,6 @@ namespace launcher {
 		return (CompareVersions(*target, *current) < 0) == goBack;
 	}
 
-	UpdateChannel ResolveUpdateChannel(std::optional<UpdateChannel> saved, const char* installed) {
-		if (saved) return *saved;
-		const auto version = ParseVersion(installed);
-		const auto kind = version ? ClassifyReleaseKind(*version) : ReleaseKind::Stable;
-		for (const auto& info : kUpdateChannels) if (info.kind == kind) return info.channel;
-		return UpdateChannel::Stable;
-	}
-
 	// The whole release list request, however slowly GitHub answers, and the
 	// most of it that is read.
 	static constexpr std::chrono::seconds UpdateCheckBudget{15};

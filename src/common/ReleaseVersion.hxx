@@ -48,4 +48,13 @@ inline ReleaseKind ClassifyReleaseKind(const Version& version) {
 	if (!version.prerelease) return ReleaseKind::Stable;
 	return version.word == "nightly" ? ReleaseKind::Nightly : ReleaseKind::Beta;
 }
+// The channel a build reads: the player's saved choice, else the kind of the
+// installed version (Stable when it does not parse).
+inline UpdateChannel ResolveUpdateChannel(std::optional<UpdateChannel> saved, const char* installed) {
+	if (saved) return *saved;
+	const auto version = ParseVersion(installed);
+	const auto kind = version ? ClassifyReleaseKind(*version) : ReleaseKind::Stable;
+	for (const auto& info : kUpdateChannels) if (info.kind == kind) return info.channel;
+	return UpdateChannel::Stable;
+}
 } }

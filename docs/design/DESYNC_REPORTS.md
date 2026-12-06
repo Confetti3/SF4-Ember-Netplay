@@ -18,9 +18,12 @@ small changes to files SF4 builds are refactors with no change in behaviour, pro
 (`ProblemReportTest`, `ApplicationServicesTest`): the intake's answer is read once, by `ProblemReport`'s
 `ReadIntakeAnswer` (result, status, report id, the record's reason), and `SettleRecord` settles the record of sent
 reports from it, for the report workflow and the desync courier alike; each then decides only what the answer means to
-it (the workflow: what the player is shown; the courier: `VerdictOf`, what becomes of the file). `ReportBoundary` and
-`WindowsVersion` left `ReportWorkflow.cxx`'s anonymous namespace, so the desync courier uses the same code instead of
-copies.
+it (the workflow: what the player is shown; the courier: `VerdictOf`, what becomes of the file). What a report reads
+from the PC and the settings (`ReportBoundary`, `WindowsVersion`, `CollectIdentity`, `ReportsOn`, `TurnReportsOn`) is
+`ReportFacts`, its own file, moved unchanged out of `ReportWorkflow.cxx`: the courier and `ReportsDefault` use the
+same code as the workflow, and a launcher that links them does not link the workflow, which prepares reports from the
+install's files (install paths, the package hash). SF4 builds `ReportFacts.cxx` in `sf4e_app_services` beside
+`ReportWorkflow.cxx`, and `ReportWorkflow.hxx` includes its header, so SF4's callers are unchanged.
 
 ## The parts
 
@@ -30,6 +33,7 @@ copies.
 | `DesyncSpool` | The spool folder (`<settings>\desync-reports\*.desync.json`), its limit of 8, the atomic write. |
 | `DesyncCourier` | The launcher's thread that sends the waiting files (see its header for the rules). |
 | `ReportsDefault` | `TurnReportsOnOnce`: a product that sends problem reports by default turns the setting on once. |
+| `ReportFacts` | The Send problem reports setting, the names redaction removes, the Windows version, the boundary. |
 
 | Each product | What it supplies |
 |---|---|

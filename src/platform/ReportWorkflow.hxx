@@ -1,6 +1,7 @@
 #pragma once
 #include "ProblemReport.hxx"
 #include "ReportHistory.hxx"
+#include "ReportFacts.hxx"
 #include "../common/sf4e__NetUtil.hxx"
 #include <chrono>
 #include <filesystem>
@@ -46,11 +47,6 @@ struct AutomaticCrash {
     updates::UpdateChannel channel = updates::UpdateChannel::Stable;
 };
 using Operation = std::variant<Preparation, Submission, AutomaticCrash>;
-// What redaction needs to know about the player, or that it could not be read.
-struct Identity {
-    bool ok = false;
-    Account account;
-};
 // Dependencies also let offline tests drive the complete production workflow.
 struct WorkflowDependencies {
     std::function<Identity(const std::function<bool()>&)> identity;
@@ -73,19 +69,4 @@ public:
     static WorkflowState Execute(const Operation& operation, WorkflowState state,
         const std::function<bool()>& cancelled, const WorkflowDependencies& dependencies = {});
 };
-// A multipart boundary no report is likely to hold ("EmberReport" and a GUID's digits); throws when no GUID can be made.
-std::string ReportBoundary();
-// "Windows <major>.<minor> build <n>" as the report's metadata names this PC's Windows.
-std::string WindowsVersion();
-// Send problem reports (netplay/BoolPreferences.hxx) as saved in
-// `settingsDirectory`, or nothing when the settings cannot be read;
-// TurnReportsOn saves it on, as Always send asks.
-std::optional<bool> ReportsOn(const std::wstring& settingsDirectory);
-bool TurnReportsOn(const std::wstring& settingsDirectory);
-// The player name from the settings in `settingsDirectory` and the Windows
-// account. Settings busy in another process are tried again until `wait` is
-// spent; anything still unread fails the whole identity, so a report is
-// never prepared without the names it must remove.
-Identity CollectIdentity(const std::wstring& settingsDirectory, const std::function<bool()>& cancelled,
-    std::chrono::milliseconds wait = std::chrono::milliseconds(3000));
 } }
