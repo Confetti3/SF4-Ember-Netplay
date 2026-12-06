@@ -12,6 +12,8 @@ pub const META_BYTES: usize = 16 * 1024;
 // helper's `HELPER_LOG`. The crash log is the product's crash record, which
 // names a dumpless crash's module.
 pub struct ProductLogs {
+    // The `product` tag its events carry.
+    pub product: &'static str,
     pub game: &'static str,
     pub launcher: &'static str,
     pub crash: &'static str,
@@ -23,16 +25,19 @@ impl ProductLogs {
 }
 pub const HELPER_LOG: &str = "sf4-net.log";
 pub const SF4_LOGS: ProductLogs = ProductLogs {
+    product: "sf4",
     game: "sf4e.log",
     launcher: "launcher.log",
     crash: "sf4e-crash.log",
 };
 pub const SFV_LOGS: ProductLogs = ProductLogs {
+    product: "sfv",
     game: "sfv_ember.log",
     launcher: "launcher.log",
     crash: "sfv_ember-crash.log",
 };
 pub const SFXT_LOGS: ProductLogs = ProductLogs {
+    product: "sfxt",
     game: "sfxt.log",
     launcher: "sfxt-launcher.log",
     crash: "sfxt-crash.log",
@@ -131,6 +136,22 @@ pub struct Report {
     pub meta: Meta,
     pub logs: BTreeMap<String, String>,
     pub minidump: Option<Vec<u8>>,
+}
+impl Report {
+    // The product whose logs the report carries. A game or crash log names it;
+    // a launcher log alone does only when one product writes that name (SF4 and
+    // SFV both write `launcher.log`), and the helper's log never does.
+    pub fn product(&self) -> Option<&'static ProductLogs> {
+        let carries = |name: &str| self.logs.contains_key(name);
+        PRODUCTS
+            .iter()
+            .find(|p| carries(p.game) || carries(p.crash))
+            .or_else(|| {
+                let mut named = PRODUCTS.iter().filter(|p| carries(p.launcher));
+                let only = named.next()?;
+                named.next().is_none().then_some(only)
+            })
+    }
 }
 
 pub type Error = (StatusCode, Refusal);

@@ -1,6 +1,6 @@
 use crate::{
     header::{self, Header},
-    intake::{Channel, Kind, Meta, PRODUCTS, Report, hex},
+    intake::{Channel, Kind, Meta, Report, hex},
     store::ReportId,
     symbolicate::{Frame, Walk, exception_name},
 };
@@ -13,6 +13,15 @@ use std::{
 };
 
 pub const EVENT_BYTES: usize = 900 * 1024;
+// The products' own modules, lower case: SF4's and SFV's first, then SFxT's (its launcher and sidecar).
+const IN_APP_MODULES: [&str; 6] = [
+    "launcher.exe",
+    "sidecar.dll",
+    "updater.exe",
+    "sf4-net.exe",
+    "sfxt-ember-launcher.exe",
+    "sfxtsidecar.dll",
+];
 
 // Sentry event fields. Each struct declares its keys in sorted order, the
 // order serde_json writes for maps, so the stored JSON keeps one layout.
@@ -72,6 +81,7 @@ struct Tags<'a> {
     kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     phase: Option<&'a str>,
+    product: &'static str,
     windows_version: &'a str,
 }
 #[derive(Serialize)]
@@ -119,8 +129,7 @@ fn frame(f: &Frame) -> StackFrame<'_> {
             || Cow::Owned(format!("{}+0x{:x}", f.module, f.offset)),
             Cow::Borrowed,
         ),
-        in_app: ["launcher.exe", "sidecar.dll", "updater.exe", "sf4-net.exe"]
-            .contains(&f.module.to_ascii_lowercase().as_str()),
+        in_app: IN_APP_MODULES.contains(&f.module.to_ascii_lowercase().as_str()),
         instruction_addr: format!("0x{:x}", f.instruction),
         lineno: f.line,
         package: &f.module,
@@ -158,13 +167,11 @@ pub fn tail(text: &str, bytes: usize) -> &str {
 
 // Without a dump the stack is only the crash address, which moves with each
 // load of a DLL, so one fault opened a new issue per run. The game's crash
-// log (each product's, `ProductLogs::crash`) names it as `address=0x... module=Name+0x...`. Only the newest line for
+// log (the report's product's, `ProductLogs::crash`) names it as `address=0x... module=Name+0x...`. Only the newest line for
 // this report's address counts: the log keeps earlier runs, and when that line
 // names no module an older crash at the same address must not stand in for it.
 fn logged_module(report: &Report, address: u64) -> Option<(String, u64)> {
-    let log = PRODUCTS
-        .iter()
-        .find_map(|product| report.logs.get(product.crash))?;
+    let log = report.logs.get(report.product()?.crash)?;
     let logged_address = |line: &str| {
         let (_, rest) = line.split_once("address=")?;
         hex(rest.split(' ').next()?, 16)
@@ -362,6 +369,7 @@ pub fn build(id: &ReportId, report: &Report, walk: &Walk, dump_path: Option<&str
                 "problem"
             },
             phase: header.phase.as_deref(),
+            product: report.product().map_or("unknown", |p| p.product),
             windows_version: &m.windows_version,
         },
         threads: Values { values: Vec::new() },

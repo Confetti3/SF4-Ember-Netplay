@@ -463,6 +463,55 @@ fn auxiliary_threads_fill_the_budget_exactly_in_order() {
 }
 
 #[test]
+fn events_are_tagged_with_the_product_whose_logs_the_report_carries() {
+    let tag = |names: &[&str]| {
+        let mut report = report();
+        for name in names {
+            report.logs.insert((*name).into(), "kind=exit
+".into());
+        }
+        let bytes = event::build(&id(&"d".repeat(32)), &report, &Walk::default(), None);
+        let event: Value = serde_json::from_slice(&bytes).unwrap();
+        event["tags"]["product"].clone()
+    };
+    assert_eq!(tag(&["sf4e.log"]), "sf4");
+    assert_eq!(tag(&["launcher.log", "sf4e-crash.log", "sf4-net.log"]), "sf4");
+    assert_eq!(tag(&["launcher.log", "sfv_ember.log"]), "sfv");
+    assert_eq!(tag(&["sfv_ember-crash.log"]), "sfv");
+    assert_eq!(tag(&["sfxt.log"]), "sfxt");
+    assert_eq!(tag(&["sfxt-launcher.log"]), "sfxt");
+    assert_eq!(tag(&["sfxt-launcher.log", "sfxt-crash.log", "sf4-net.log"]), "sfxt");
+    // SF4 and SFV both write launcher.log, and the helper's log is shared:
+    // neither names a product.
+    assert_eq!(tag(&["launcher.log"]), "unknown");
+    assert_eq!(tag(&["launcher.log", "sf4-net.log"]), "unknown");
+    assert_eq!(tag(&[]), "unknown");
+}
+
+#[test]
+fn sfxt_dumpless_crash_takes_its_module_from_sfxt_crash_log() {
+    let mut report = report();
+    report.meta.crash_address = Some("0x6CAB16B4".into());
+    report.logs.insert(
+        "sfxt-crash.log".into(),
+        "[2026-12-05 19:10:27.199] code=0xC0000005 (access violation) address=0x6CAB16B4 module=SfxtSidecar.dll+0x1716B4 thread=328
+"
+            .into(),
+    );
+    let bytes = event::build(&id(&"c".repeat(32)), &report, &Walk::default(), None);
+    let event: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(event["tags"]["product"], "sfxt");
+    assert_eq!(
+        event["fingerprint"],
+        json!(["{{ default }}", "SfxtSidecar.dll+0x1716b4"])
+    );
+    let frame = &event["exception"]["values"][0]["stacktrace"]["frames"][0];
+    assert_eq!(frame["package"], "SfxtSidecar.dll");
+    assert_eq!(frame["instruction_addr"], "0x6cab16b4");
+    assert_eq!(frame["in_app"], true);
+}
+
+#[test]
 fn dumpless_crash_takes_its_module_from_the_crash_log() {
     let fingerprint = |report: &intake::Report| {
         let event: Value = serde_json::from_slice(&event::build(
