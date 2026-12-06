@@ -2068,6 +2068,9 @@ msgstr "Borderless"
 msgid "player.borderless_detail"
 msgstr "The game fills the screen in a window without a frame, drawn at the screen's own resolution in 16:9, with black bars on a wider or taller screen. While it is on, Alt+Enter and the game's own resolution and fullscreen options do nothing; the game keeps your choice there for when it is off. It only affects this PC. Changes apply the next time the game starts."
 
+msgid "player.borderless_detail_window"
+msgstr "The game fills the screen in a window without a frame, over the monitor it is on, instead of exclusive full screen. Minimising it or clicking another window no longer loses the picture, and the game keeps its own resolution. It only affects this PC. Changes apply the next time the game starts."
+
 
 
 msgid "size.small"

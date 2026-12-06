@@ -2064,6 +2064,9 @@ msgstr "Sans bordure"
 msgid "player.borderless_detail"
 msgstr "Le jeu remplit l'écran dans une fenêtre sans cadre, rendu à la résolution propre de l'écran en 16:9, avec des bandes noires sur un écran plus large ou plus haut. Tant que c'est activé, Alt+Entrée et les options de résolution et de plein écran du jeu ne font rien ; le jeu garde votre choix pour quand ce sera désactivé. Cela ne concerne que ce PC. Les changements s'appliquent au prochain lancement du jeu."
 
+msgid "player.borderless_detail_window"
+msgstr "Le jeu remplit l'écran dans une fenêtre sans cadre, sur le moniteur où il se trouve, au lieu du plein écran exclusif. Le réduire ou cliquer dans une autre fenêtre ne fait plus perdre l'image, et le jeu garde sa propre résolution. Cela ne concerne que ce PC. Les changements s'appliquent au prochain lancement du jeu."
+
 msgid "size.small"
 msgstr "Petit"
 

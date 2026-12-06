@@ -2064,6 +2064,9 @@ msgstr "Bez ramki"
 msgid "player.borderless_detail"
 msgstr "Gra wypełnia ekran w oknie bez ramki, rysowana w natywnej rozdzielczości ekranu w proporcjach 16:9, z czarnymi pasami na szerszym lub wyższym ekranie. Gdy to jest włączone, Alt+Enter oraz własne opcje rozdzielczości i pełnego ekranu w grze nic nie robią; gra zachowuje tam twój wybór na czas, gdy będzie wyłączone. Dotyczy tylko tego komputera. Zmiany zadziałają przy następnym uruchomieniu gry."
 
+msgid "player.borderless_detail_window"
+msgstr "Gra wypełnia ekran w oknie bez ramki, na monitorze, na którym się znajduje, zamiast w wyłącznym trybie pełnoekranowym. Zminimalizowanie jej lub kliknięcie innego okna nie powoduje już utraty obrazu, a gra zachowuje własną rozdzielczość. Wpływa tylko na ten komputer. Zmiany działają przy następnym uruchomieniu gry."
+
 msgid "size.small"
 msgstr "Mały"
 

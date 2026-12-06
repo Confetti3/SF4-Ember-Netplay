@@ -2064,6 +2064,9 @@ msgstr "Sin bordes"
 msgid "player.borderless_detail"
 msgstr "El juego llena la pantalla en una ventana sin marco, dibujado a la resolución propia de la pantalla en 16:9, con barras negras en pantallas más anchas o más altas. Mientras esté activado, Alt+Enter y las opciones de resolución y pantalla completa del propio juego no hacen nada; el juego guarda tu elección ahí para cuando esté desactivado. Solo afecta a esta PC. Los cambios se aplican la próxima vez que inicies el juego."
 
+msgid "player.borderless_detail_window"
+msgstr "El juego llena la pantalla en una ventana sin marco, sobre el monitor en el que está, en lugar de pantalla completa exclusiva. Minimizarlo o hacer clic en otra ventana ya no hace perder la imagen, y el juego mantiene su propia resolución. Solo afecta a este PC. Los cambios se aplican la próxima vez que se inicie el juego."
+
 msgid "size.small"
 msgstr "Pequeño"
 

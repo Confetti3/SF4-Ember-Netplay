@@ -2064,6 +2064,9 @@ msgstr "Randloos"
 msgid "player.borderless_detail"
 msgstr "Het spel vult het scherm in een venster zonder rand, getekend op de eigen resolutie van het scherm in 16:9, met zwarte balken op een breder of hoger scherm. Zolang dit aan staat, doen Alt+Enter en de eigen resolutie- en volledig-schermopties van het spel niets; het spel bewaart je keuze daar voor wanneer dit uit staat. Het geldt alleen voor deze pc. Wijzigingen gelden vanaf de volgende keer dat het spel start."
 
+msgid "player.borderless_detail_window"
+msgstr "Het spel vult het scherm in een venster zonder rand, over de monitor waarop het staat, in plaats van exclusief volledig scherm. Minimaliseren of op een ander venster klikken laat het beeld niet meer verdwijnen, en het spel houdt zijn eigen resolutie. Het beïnvloedt alleen deze pc. Wijzigingen gelden bij de volgende start van het spel."
+
 msgid "size.small"
 msgstr "Klein"
 

@@ -2064,6 +2064,9 @@ msgstr "Bez okraje"
 msgid "player.borderless_detail"
 msgstr "Hra vyplní obrazovku v okně bez rámečku, vykreslená v nativním rozlišení obrazovky v poměru 16:9, s černými pruhy na širší nebo vyšší obrazovce. Když je zapnuto, Alt+Enter ani vlastní volby rozlišení a celé obrazovky ve hře nic nedělají; hra si tam vaši volbu ponechá na dobu, kdy bude vypnuto. Týká se jen tohoto PC. Změny se projeví při dalším spuštění hry."
 
+msgid "player.borderless_detail_window"
+msgstr "Hra vyplní obrazovku v okně bez rámečku, na monitoru, na kterém běží, místo výhradního režimu celé obrazovky. Minimalizace nebo kliknutí do jiného okna už obraz neztratí a hra si zachová své rozlišení. Ovlivní jen tento počítač. Změny platí při příštím spuštění hry."
+
 msgid "size.small"
 msgstr "Malé"
 
