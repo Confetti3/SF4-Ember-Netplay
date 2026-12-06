@@ -397,23 +397,27 @@ static bool ParkedRematchChangesPick() {
         press->pick,Game().state.SeatPayloadFor(press->pick));
 }
 
+// Over a WIN the battle may go on from, the prompt's answer travels with
+// the inputs (common/RematchInput.hxx): a Rematch pressed there, waiting as
+// the parked Ready, or the fighter still being asked, which holds the WIN
+// for them. A Random pick's rematch leaves the battle, so the next game
+// plays a new roll, and nothing is held for it; so does a Rematch with a
+// changed pick, once pressed, so the next game loads it.
+unsigned LocalRematchPromptBits(bool due) {
+    if (!runtime || !runtime->attached || !RuntimeSession::netplay) return 0;
+    due = due && internal::PostMatchPromptDue() && !internal::RandomFighterChosen() && !ParkedRematchChangesPick();
+    const ULONGLONG now = GetTickCount64();
+    if (!due) runtime->promptDueSinceMs = 0;
+    else if (!runtime->promptDueSinceMs) runtime->promptDueSinceMs = now;
+    return rematch::LocalBits(due, runtime->readyIntent.Active(), now - runtime->promptDueSinceMs);
+}
+
 bool ReadRuntimeMatchInput(int side,unsigned& mapped,unsigned& raw) {
     mapped=raw=0;
     if(!runtime||!runtime->attached)return false;
     const bool valid=side==runtime->matchBinding.matchInputSide&&Game().input.ReadAssignedInput(runtime->matchBinding.matchInput,side,mapped,raw);
     runtime->matchBinding.matchInputFault=!valid;
-    // Over a WIN the battle may go on from, the prompt's answer travels with
-    // the inputs (common/RematchInput.hxx): a Rematch pressed there, waiting as
-    // the parked Ready, or the fighter still being asked, which holds the WIN
-    // for them. A Random pick's rematch leaves the battle, so the next game
-    // plays a new roll, and nothing is held for it; so does a Rematch with a
-    // changed pick, once pressed, so the next game loads it.
-    const bool due=Game().battle.ResultHeld()&&internal::PostMatchPromptDue()&&!internal::RandomFighterChosen()&&
-        !ParkedRematchChangesPick();
-    const ULONGLONG now=GetTickCount64();
-    if(!due)runtime->promptDueSinceMs=0;
-    else if(!runtime->promptDueSinceMs)runtime->promptDueSinceMs=now;
-    if(valid)raw|=rematch::LocalBits(due,runtime->readyIntent.Active(),now-runtime->promptDueSinceMs);
+    if(valid)raw|=LocalRematchPromptBits(Game().battle.ResultHeld());
     // The tournament self-test plays its own fighter; nothing without SF4E_SELFTEST.
     Game().services.SelfTestInput(side,mapped,raw);
     return valid;

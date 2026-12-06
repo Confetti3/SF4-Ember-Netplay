@@ -66,6 +66,12 @@ namespace sf4e {
         // This player's prompt over the WIN, carried to the other game in the
         // raw input (rematch::LocalBits); never shown to the game.
         bool ReadRuntimeMatchInput(int side,unsigned& mapped,unsigned& raw);
+        // The same prompt for a game whose pad path is its own (SFxT's PadIo
+        // reads the controller, not the library's input): the bits this
+        // fighter's frame carries over the WIN, Rematch chosen or still being
+        // asked for the prompt's time; 0 otherwise. `due` is the WIN being
+        // held for the prompt (the battle's ResultHeld and ResultScreenShown).
+        unsigned LocalRematchPromptBits(bool due);
 		void ReleaseRuntimePortToGgpo();
 		// The room link the battle reports to: whether the runtime holds one
 		// (RuntimeSession), and the battle's load, which the room answers with
