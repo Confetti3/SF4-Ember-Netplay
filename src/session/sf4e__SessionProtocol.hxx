@@ -85,6 +85,8 @@ namespace sf4e {
 			// A room table's games are Practice matches (room::Snapshot::practice).
 			bool trainingMode = false;
 			std::vector<MemberData> members;
+			// The table's game rule (room::Rules::gameRule).
+			std::uint8_t gameRule = 0;
 
 			static const LobbyData NULL_LOBBY;
 		};
@@ -419,10 +421,25 @@ namespace sf4e {
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(LobbyID, host, key);
 
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MemberData, connId, name, ip, port, flags, roomMember, authenticatedEndpoint, incarnation, latency);
-		// WITH_DEFAULT so a LobbyData from a peer built before a field was
-		// added (e.g. trainingMode) deserializes with that field's default
+		// Read with defaults so a LobbyData from a peer built before a field
+		// was added (e.g. trainingMode) deserializes with that field's default
 		// instead of throwing on the missing key.
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(LobbyData, id, editionSelect, roundCount, roundTime, trainingMode, members);
+		inline void to_json(nlohmann::json& j, const LobbyData& value) {
+			j = nlohmann::json{{"id", value.id}, {"editionSelect", value.editionSelect}, {"roundCount", value.roundCount},
+				{"roundTime", value.roundTime}, {"trainingMode", value.trainingMode}, {"members", value.members}};
+			// Only for a rule other than the default, so a game that defines none (SF4, SFV) sends what it always sent.
+			if (value.gameRule != 0) j["gameRule"] = value.gameRule;
+		}
+		inline void from_json(const nlohmann::json& j, LobbyData& value) {
+			const LobbyData defaults;
+			value.id = j.value("id", defaults.id);
+			value.editionSelect = j.value("editionSelect", defaults.editionSelect);
+			value.roundCount = j.value("roundCount", defaults.roundCount);
+			value.roundTime = j.value("roundTime", defaults.roundTime);
+			value.trainingMode = j.value("trainingMode", defaults.trainingMode);
+			value.members = j.value("members", defaults.members);
+			value.gameRule = j.value("gameRule", defaults.gameRule);
+		}
 		inline void to_json(nlohmann::json& j, const MatchData& value) {
 			j = nlohmann::json{{"readyMessageNum", value.readyMessageNum}, {"chara", value.chara}, {"stageID", value.stageID},
 				{"rngSeed", value.rngSeed}, {"inputDelay", value.inputDelay}, {"lowerInputLag", value.lowerInputLag}};

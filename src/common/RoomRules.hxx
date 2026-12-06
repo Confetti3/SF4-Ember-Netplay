@@ -64,6 +64,11 @@ inline std::uint16_t StepMaxPing(long long ms, int delta, bool wrap) {
         (index + delta < 0 ? 0 : index + delta >= MaxPingChoiceCount ? MaxPingChoiceCount - 1 : index + delta);
     return MaxPingChoices[next];
 }
+// A rule the game itself defines (GameCatalog::gameRule): a number below
+// MaxGameRuleChoices, whose meaning and names are the game's. 0 is the game's
+// default, and every room of a game that defines none (SF4, SFV) keeps 0.
+constexpr int MaxGameRuleChoices = 8;
+inline bool ValidGameRule(long long rule) { return rule >= 0 && rule < MaxGameRuleChoices; }
 struct Rules {
     SetFormat format = SetFormat::Unlimited;
     RotationMode rotation = RotationMode::WinnerStays;
@@ -77,17 +82,19 @@ struct Rules {
     // set's winner stays with the fighter they won with and may change only
     // the Ultra and the look (room::KeepsFighter). Off reads as before.
     bool winnerKeepsFighter = false;
+    // The game's own rule (ValidGameRule; SFxT: its gem rule, ember/SfxtGems.hxx).
+    std::uint8_t gameRule = 0;
     // The one test of a set of rules, for the room that applies them, the
     // wire and saved room defaults that read them, and the settings that
     // write them.
     bool Valid() const {
         return ValidSetFormat(static_cast<int>(format)) && rotation <= RotationMode::BothRotate &&
-            ValidRoundCount(roundCount) && ValidRoundTime(roundTime);
+            ValidRoundCount(roundCount) && ValidRoundTime(roundTime) && ValidGameRule(gameRule);
     }
     bool operator==(const Rules& rhs) const {
         return format == rhs.format && rotation == rhs.rotation && editionSelect == rhs.editionSelect &&
             roundCount == rhs.roundCount && roundTime == rhs.roundTime && instantRematch == rhs.instantRematch &&
-            winnerKeepsFighter == rhs.winnerKeepsFighter;
+            winnerKeepsFighter == rhs.winnerKeepsFighter && gameRule == rhs.gameRule;
     }
 };
 // A public room's tables start at first to 2, winner stays, so its queue

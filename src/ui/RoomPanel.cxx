@@ -93,10 +93,15 @@ std::string MemberStatusText(const room::Snapshot& s, const room::Member& m, boo
     return loc::Tf(host ? (muted ? "room.member_status_host_muted" : "room.member_status_host") : (muted ? "room.member_status_muted" : "room.member_status"),
         StatusName(m.status));
 }
+// Whether this player may change their pick now: the rows that change it are enabled, else they say why not
+// (SelectionBlocker).
+bool CanChangePick(const ShellView& v){
+ return RoomActionsAvailable(v)&&v.canEditSelection&&!v.room.localTerminalPending;
+}
 // The same local pick is editable before and after taking a seat. Select
 // opens its page; Left and Right step only the Ultra and color in place.
 void SelectionRows(std::vector<MenuEntry>& rows,const ShellView& v) {
- const bool canChange=RoomActionsAvailable(v)&&v.canEditSelection&&!v.room.localTerminalPending;
+ const bool canChange=CanChangePick(v);
  // A winner who keeps the fighter still opens the page, for the Ultra and the look.
  const bool keeps=room::KeepsFighter(v.room,v.room.localMember);
  rows.push_back(Row("selection",loc::T("selection.fighter"),canChange?
@@ -120,9 +125,16 @@ void SelectionRows(std::vector<MenuEntry>& rows,const ShellView& v) {
 // bar still walks with them. The button says only which Ultra ("Ultra I"),
 // so a seated player's bar stays narrow; its detail and the cards name it.
 MenuEntry UltraRow(const ShellView& v){
- const bool canChange=RoomActionsAvailable(v)&&v.canEditSelection&&!v.room.localTerminalPending;
+ const bool canChange=CanChangePick(v);
  return Row("room-ultra",v.ultraName.empty()?loc::T("selection.ultra_combo"):UltraLabel(v.selectedPick.ultra),
   canChange?v.ultraName+"\n"+loc::T(v.ultraSteps?"room.ultra.detail":"room.ultra.single"):SelectionBlocker(v),canChange&&v.ultraSteps);
+}
+// A game's own fighter options on the bar, beside the Ultra (ShellView::fighterOptionsButton: SFxT's gem sets): Select
+// opens fighter select on them and the choice, or Back, comes back here (RoomAction), as the Ultra's cards do. Its
+// detail says what they are now.
+MenuEntry FighterOptionsButton(const ShellView& v){
+ const bool canChange=CanChangePick(v);
+ return Row("room-fighter-options",v.fighterOptionsButton,canChange?v.fighterOptionsName:SelectionBlocker(v),canChange);
 }
 // A card's places, which the navigation lights in turn: speech says the lit
 // one as the row's value, and the hint bar names what A does: `idle` while
@@ -363,7 +375,8 @@ std::vector<MenuEntry> ApplicationShell::RoomEntries(const ShellView& v) {
   row.popout=true;
  }
  if(!active) {
-  for(auto& row:rows)if(row.id=="selection"||row.id=="ultra"||row.id=="room-ultra"||row.id=="appearance"||row.id=="stage"||row.id=="fighter-options"||row.id=="check-connection"||
+  for(auto& row:rows)if(row.id=="selection"||row.id=="ultra"||row.id=="room-ultra"||row.id=="appearance"||row.id=="stage"||row.id=="fighter-options"||
+   row.id=="room-fighter-options"||row.id=="check-connection"||
    row.id=="input-delay"||row.id=="queue"||row.id=="watch") {
     // Per table: a cached explanation never shows on another table's row.
     const auto key=screen+"/"+std::to_string(selectedTable_)+"/"+row.id;
@@ -412,6 +425,7 @@ void ApplicationShell::RoomBoardRows(std::vector<MenuEntry>& rows,const RoomScre
    // press opens its choice with the new matchup on the card above.
    if(opponentChangeSeen_!=v.opponentChangeSequence&&v.opponentChangedFighter>=0&&rows.back().enabled)nav.Focus("room-ultra",rows);
   }
+  if(!v.fighterOptionsButton.empty())rows.push_back(FighterOptionsButton(v));
  }
  opponentChangeSeen_=v.opponentChangeSequence;
  if(s.roomEpoch){
@@ -539,6 +553,7 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
      t.rules.format==room::SetFormat::Unlimited||room::RulesOf(s).cabinets?loc::T("rules.set_length.detail"):RotationDetail(t.rules.rotation)));
     if(room::RulesOf(s).keeperOption)rows.push_back(ReadOnlyValue("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),
      loc::T(t.rules.winnerKeepsFighter?"common.on":"common.off"),loc::T("rules.winner_keeps_fighter.detail")));
+    if(const ember::GameRule* game=ember::Catalog().gameRule)rows.push_back(ReadOnlyValue("game-rule",game->name,GameRuleChoiceName(*game,t.rules.gameRule),game->detail));
     return;
    }
    RuleRows(rows,tableRules_,host&&!active,!host?reason.c_str():loc::T(active?"room.rules.finish_game":"room.rules.apply_note"),s.practice);

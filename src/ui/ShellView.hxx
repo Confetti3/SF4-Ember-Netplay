@@ -3,6 +3,7 @@
 // runtime and the player, built by the caller (sf4e__Overlay.cxx, the lab).
 #include <imgui.h>
 #include "RoomCards.hxx"
+#include "SelectionArt.hxx"
 #include "../common/GameCatalog.hxx"
 #include "../common/InputDelay.hxx"
 #include "../common/ReplayInputDetails.hxx"
@@ -194,6 +195,14 @@ struct ShellView {
     // win quote) where the game says its fighters have none.
     std::string fighterName, ultraName, appearanceName, fighterOptionsName, stageName;
     bool ultraSteps = false, colorSteps = false, fighterOptions = true;
+    // A game's own button on the room's action bar for its fighter options, by name (SFxT's "Gems"), beside the
+    // Ultra: Select opens fighter select on them (SelectionStart::Options) and its detail is fighterOptionsName.
+    // Empty: no button (SF4, SFV).
+    std::string fighterOptionsButton;
+    // What a game marks on each seat's screens on a table card, by member: a row of pictures per fighter of the lineup
+    // the seat shows (lead first), along the foot of each fighter's glass (DrawGlassMarks: SFxT's gem icons, read from
+    // this PC's own pick and from each other member's room::Member::seatPayload). Empty: no marks (SF4, SFV).
+    std::map<room::MemberId, SeatMarks> seatMarks;
     std::string selectionLockReason;
     // A Ready press in flight, and the last failure with a sequence that
     // changes per occurrence.

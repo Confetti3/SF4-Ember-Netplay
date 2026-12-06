@@ -287,6 +287,8 @@ public:
     // the one shown. Pressing one, or LB/RB (Page Up/Down) to a neighbour, returns a
     // Shortcut whose id names it; the owner switches. Empty for none.
     std::vector<std::pair<std::string,std::string>> tabs;
+    // A picture before each tab's label, by the tabs' order (v2::Tabs); empty for none.
+    std::vector<SelectionImage> tabPictures;
     // The words over the title (where the screen sits, as "ONLINE PLAY · HOST") and the
     // chips at the header's right end. Empty for none.
     std::string eyebrow;

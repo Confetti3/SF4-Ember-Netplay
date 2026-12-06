@@ -1,6 +1,7 @@
 // Room model rules: RoomAuthority::Apply and one method per action kind.
 #include "RoomModel.hxx"
 #include "RoomModelDetail.hxx"
+#include "../common/GameCatalog.hxx"
 
 namespace sf4e { namespace room {
 using namespace detail;
@@ -261,7 +262,7 @@ Result RoomAuthority::ApplySetRules(MemberId member, const Action& action, Table
 	// An Arcade room's rules are the room's, chosen when it was created.
 	if (RulesOf(snapshot_).rulesFixed) return Reject(RejectReason::Unauthorized);
 	if (!CanEditRules(member)) return Reject(RejectReason::NotHost);
-	if (GameUnderWay(*table) || !action.rules.Valid()) return Reject(RejectReason::InvalidRules);
+	if (GameUnderWay(*table) || !ember::PlayableRules(action.rules)) return Reject(RejectReason::InvalidRules);
 	// A different set length or rotation starts a new set. Round count, time and
 	// edition apply from the next game and keep the score.
 	const bool newSet = action.rules.format != table->rules.format || action.rules.rotation != table->rules.rotation;

@@ -320,6 +320,7 @@ void SessionServer::ProjectRoomTable(session::Connection connection, std::uint8_
 	// One native lobby per room; the table's pair and rules fill it in.
 	update.lobbyData.id = {_identity, "1"};
 	update.lobbyData.editionSelect = table.rules.editionSelect;
+	update.lobbyData.gameRule = table.rules.gameRule;
 	update.lobbyData.roundCount = table.rules.roundCount;
 	update.lobbyData.roundTime.integral = room::MatchRoundTime(snapshot, table);
 	update.lobbyData.roundTime.fractional = 0;

@@ -25,7 +25,7 @@ RoomAuthority::RoomAuthority(std::string name, std::uint8_t capacity, std::uint6
 		? std::move(name) : std::string("Private room");
 	snapshot_.capacity = InRange<std::uint8_t>(capacity, 2, static_cast<std::uint8_t>(MaximumMembers))
 		? capacity : static_cast<std::uint8_t>(MaximumMembers);
-	if (!defaults.Valid()) defaults = Rules();
+	if (!ember::PlayableRules(defaults)) defaults = Rules();
 	for (std::size_t i = 0; i < TableCount; ++i) { snapshot_.tables[i].id = static_cast<std::uint8_t>(i); snapshot_.tables[i].rules = defaults; }
 }
 
@@ -123,8 +123,8 @@ bool RoomAuthority::SetMemberChara(MemberId member,const Chara& chara,bool* with
     const auto shown=[](int v,int limit){return v>=0&&v<limit?v:-1;};
     const auto& catalog=ember::Catalog();
     const int costume=shown(chara.costume,catalog.costumeLimit),color=shown(chara.color,catalog.colorLimit),ultra=shown(chara.ultra,catalog.ultraChoices);
-    const bool restyled=value->costume!=costume||value->color!=color||value->ultra!=ultra;
-    value->costume=costume;value->color=color;value->ultra=ultra;
+    const bool restyled=value->costume!=costume||value->color!=color||value->ultra!=ultra||value->seatPayload!=chara.payload;
+    value->costume=costume;value->color=color;value->ultra=ultra;value->seatPayload=chara.payload;
     if(value->fighter==fighter){if(restyled)TouchRoom();return restyled;}
     const int before=ShownFighter(*value);
     value->fighter=fighter;

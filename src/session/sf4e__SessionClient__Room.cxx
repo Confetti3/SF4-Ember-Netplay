@@ -233,6 +233,7 @@ void SessionClient::ProjectSelectedRoomTable() {
 	const auto& table = _roomSnapshot.tables[_selectedRoomTable];
 	_lobbyData.members.clear();
 	_lobbyData.editionSelect = table.rules.editionSelect;
+	_lobbyData.gameRule = table.rules.gameRule;
 	_lobbyData.roundCount = table.rules.roundCount;
 	_lobbyData.roundTime.integral = room::MatchRoundTime(_roomSnapshot, table);
 	_lobbyData.roundTime.fractional = 0;

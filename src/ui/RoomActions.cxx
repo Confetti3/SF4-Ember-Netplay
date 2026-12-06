@@ -318,7 +318,7 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
    }else if(SelectionBlocker(v).empty()){selectionFresh_=true;selectionOpenOn_=ultra?SelectionStart::Ultras:SelectionStart::Costumes;nav.Push("selection");}
    return;
   }
-  if(a.id=="stage"||a.id=="fighter-options"){
+  if(a.id=="stage"||a.id=="fighter-options"||a.id=="room-fighter-options"){
    if(a.kind==MenuAction::Activate&&SelectionBlocker(v).empty()){selectionFresh_=true;selectionOpenOn_=a.id=="stage"?SelectionStart::Stage:SelectionStart::Options;nav.Push("selection");}
    return;
   }

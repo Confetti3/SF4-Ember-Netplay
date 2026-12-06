@@ -3,6 +3,7 @@
 #include "RoomModelDetail.hxx"
 #include "../common/GameCatalog.hxx"
 #include "../common/JsonDump.hxx"
+#include "../common/MatchWireTypes.hxx"
 #include "../common/SkillBadgeJson.hxx"
 
 namespace sf4e { namespace room {
@@ -345,6 +346,8 @@ void to_json(nlohmann::json& json, const Rules& value) {
 	json = nlohmann::json{{"format", static_cast<int>(value.format)}, {"rotation", static_cast<int>(value.rotation)}, {"edition_select", value.editionSelect}, {"round_count", value.roundCount}, {"round_time", value.roundTime}, {"instant_rematch", value.instantRematch}};
 	// Only on is written, so rules without the option keep their wire form.
 	if (value.winnerKeepsFighter) json["winner_keeps_fighter"] = true;
+	// Only a game's own rule other than its default, likewise (SF4 and SFV have none).
+	if (value.gameRule != 0) json["game_rule"] = value.gameRule;
 }
 void from_json(const nlohmann::json& json, Rules& value) {
 	const auto format = ReadInt(json, "format", 0, MaxSetLength);
@@ -361,6 +364,7 @@ void from_json(const nlohmann::json& json, Rules& value) {
 	const auto keeps = json.find("winner_keeps_fighter");
 	if (keeps != json.end() && !keeps->is_boolean()) throw std::invalid_argument("room winner keeps fighter field");
 	value.winnerKeepsFighter = keeps != json.end() && keeps->get<bool>();
+	value.gameRule = json.contains("game_rule") ? static_cast<std::uint8_t>(ReadInt(json, "game_rule", 0, MaxGameRuleChoices - 1)) : 0;
 	// "training" and "time_before_practice", from the per-table Practice match
 	// the room's own flag replaced, are not read.
 	if (!value.Valid()) throw std::invalid_argument("room rules");
@@ -413,6 +417,8 @@ void to_json(nlohmann::json& json, const Member& value) { json = nlohmann::json{
     if (value.costume >= 0) json["costume"] = value.costume;
     if (value.color >= 0) json["color"] = value.color;
     if (value.ultra >= 0) json["ultra"] = value.ultra;
+    // Only a game that carries a payload beside its pick writes the key, so SF4's and SFV's rooms keep their form.
+    if (!value.seatPayload.empty()) json["seat_payload"] = value.seatPayload;
     if (value.setsLost) json["sets_lost"] = value.setsLost;
     // Only a member who showed the room a profile has the key; older readers skip it.
     if (value.steamId.Present()) json["steam_id"] = value.steamId.ToString();
@@ -422,6 +428,14 @@ void to_json(nlohmann::json& json, const Member& value) { json = nlohmann::json{
     if (value.card.Present()) json["card"] = value.card.ToString();
     // Only a member whose copy lacks stages has the key, so SF4's rooms keep their form.
     if (!value.missingStages.empty()) json["missing_stages"] = value.missingStages; }
+// A member's payload (Member::seatPayload): hex of the game's size, else none, as a malformed card reads.
+static selection::SeatPayload ReadSeatPayload(const nlohmann::json& json, const ember::GameCatalog& catalog) {
+    selection::SeatPayload payload;
+    if (!json.contains("seat_payload")) return payload;
+    try { json.at("seat_payload").get_to(payload); }
+    catch (const nlohmann::json::exception&) { return {}; }
+    return payload.size() == static_cast<std::size_t>(catalog.seatPayloadBytes) ? payload : selection::SeatPayload{};
+}
 void from_json(const nlohmann::json& json, Member& value) {
 	value.id = ReadU64(json, "id"); if (!value.id) throw std::invalid_argument("room member id");
 	value.name = ReadText(json, "name", 32, false); json.at("connection").get_to(value.connection);
@@ -454,6 +468,7 @@ void from_json(const nlohmann::json& json, Member& value) {
     value.costume = json.contains("costume") ? ReadInt(json, "costume", -1, catalog.costumeLimit - 1) : -1;
     value.color = json.contains("color") ? ReadInt(json, "color", -1, catalog.colorLimit - 1) : -1;
     value.ultra = json.contains("ultra") ? ReadInt(json, "ultra", -1, catalog.ultraChoices - 1) : -1;
+    value.seatPayload = ReadSeatPayload(json, catalog);
     value.setsLost = static_cast<std::uint16_t>(json.contains("sets_lost") ? ReadInt(json, "sets_lost", 0, UINT16_MAX) : 0);
     value.link = json.contains("link") ? NetworkLinkFromWire(json.at("link").get<long long>()) : NetworkLink::Unknown;
     value.nat = json.contains("nat") ? NatClassFromWire(json.at("nat").get<long long>()) : NatClass::Unknown;

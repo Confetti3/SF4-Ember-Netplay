@@ -15,6 +15,7 @@ inline nlohmann::json TableRulesJson(const room::Rules& rules) {
         {"editionSelect", rules.editionSelect}, {"roundCount", rules.roundCount}, {"roundTime", rules.roundTime},
         {"instantRematch", rules.instantRematch}};
     if (rules.winnerKeepsFighter) json["winnerKeepsFighter"] = true;
+    if (rules.gameRule != 0) json["gameRule"] = rules.gameRule;
     return json;
 }
 // A saved delay policy: Shared only when the player chose it; Own when chosen
@@ -67,7 +68,7 @@ inline nlohmann::json RoomPreferences(const PlayerPreferences& value) {
 // "training" and "timeBeforePractice", saved while Practice match was a table
 // rule, are left unread, so defaults saved with them still load.
 inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules) {
-    for (const char* key : {"format", "rotation", "roundCount", "roundTime"})
+    for (const char* key : {"format", "rotation", "roundCount", "roundTime", "gameRule"})
         if (object.contains(key) && !object[key].is_number_integer()) return false;
     for (const char* key : {"editionSelect", "instantRematch", "winnerKeepsFighter"})
         if (object.contains(key) && !object[key].is_boolean()) return false;
@@ -77,14 +78,16 @@ inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules) {
     };
     // The bounds only keep the casts exact; Valid says what a table offers.
     // A missing key keeps the value read over.
-    std::int64_t format = 0, rotation = 0, rounds = 0, time = 0;
+    std::int64_t format = 0, rotation = 0, rounds = 0, time = 0, gameRule = 0;
     if (!number("format", static_cast<std::int64_t>(rules.format), UINT8_MAX, format) ||
         !number("rotation", static_cast<std::int64_t>(rules.rotation), UINT8_MAX, rotation) ||
-        !number("roundCount", rules.roundCount, UINT8_MAX, rounds) || !number("roundTime", rules.roundTime, UINT16_MAX, time)) return false;
+        !number("roundCount", rules.roundCount, UINT8_MAX, rounds) || !number("roundTime", rules.roundTime, UINT16_MAX, time) ||
+        !number("gameRule", rules.gameRule, UINT8_MAX, gameRule)) return false;
     rules.format = static_cast<room::SetFormat>(format);
     rules.rotation = static_cast<room::RotationMode>(rotation);
     rules.roundCount = static_cast<std::uint8_t>(rounds);
     rules.roundTime = static_cast<std::uint16_t>(time);
+    rules.gameRule = static_cast<std::uint8_t>(gameRule);
     rules.editionSelect = object.value("editionSelect", rules.editionSelect);
     rules.instantRematch = object.value("instantRematch", rules.instantRematch);
     rules.winnerKeepsFighter = object.value("winnerKeepsFighter", rules.winnerKeepsFighter);

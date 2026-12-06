@@ -372,14 +372,14 @@ void SessionServer::HandleSetChara(session::Connection conn, const json& msg) {
 		return;
 	}
 	// A seat that is Ready keeps the pick and payload it readied with.
-	if (table.ready[side] || !ember::ValidSeatPick(pick, request.seatPayload, table.rules.editionSelect)) {
+	if (table.ready[side] || !ember::ValidSeatPick(pick, request.seatPayload, table.rules.editionSelect, table.rules.gameRule)) {
 		spdlog::info("Server: rejected unavailable or locked character selection from {}", conn);
 		return;
 	}
 	matchData.chara[side] = request.chara;
 	matchData.seatPayload[side] = request.seatPayload;
 	bool withdrew = false;
-	if (_roomAuthority->SetMemberChara(sender, {pick.fighter, pick.edition, pick.costume, pick.color, pick.ultra}, &withdrew)) {
+	if (_roomAuthority->SetMemberChara(sender, {pick.fighter, pick.edition, pick.costume, pick.color, pick.ultra, request.seatPayload}, &withdrew)) {
 		if (withdrew) spdlog::info("Server: table {} seat {} changed fighter to {}; the other seat's Ready was taken back", tableId, side, request.chara.charaID);
 		BroadcastRoomState({});
 	}
