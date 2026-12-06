@@ -1,7 +1,4 @@
 #pragma once
-#ifndef SF4E_EMBER_SERVICE
-#define SF4E_EMBER_SERVICE "https://bridge.embernetplay.link"
-#endif
 #include "ShellAction.hxx"
 #include "MenuNavigation.hxx"
 #include "MatchAnnouncements.hxx"
@@ -10,6 +7,7 @@
 #include "../netplay/DiscordLink.hxx"
 #include "../netplay/IdentityRequest.hxx"
 #include "../netplay/IdentityView.hxx"
+#include "../netplay/OwnService.hxx"
 #include "../netplay/TournamentStatus.hxx"
 #include <nlohmann/json_fwd.hpp>
 #include <optional>
@@ -41,7 +39,7 @@ public:
     // build may name another (CMake SF4E_EMBER_SERVICE), such as the
     // tournament desk's nightly bridge; SFV Ember's build names its own
     // bridge (cmake/ember-library EMBER_SERVICE).
-    static constexpr const char* EmberService = SF4E_EMBER_SERVICE;
+    static constexpr const char* EmberService = netplay::OwnServiceOrigin;
     static bool Owns(const std::string& screen);
     // Why a tournament match stopped, from its stable code, in words.
     static std::string TournamentFailure(const std::string& code);
@@ -66,10 +64,17 @@ public:
     // shows it.
     void OpenDiscord(const std::string& bridge, bool automatic = false);
     // The service the Ember ID screens have selected, when the ID is ready and
-    // the service is one the player trusts; empty otherwise. Public rooms use it.
-    // A product's account service apart from its game's own (AccountService)
-    // is never it: Ember's own stands for it while it is selected.
+    // the service is one the player trusts; empty otherwise. Rankings, cards
+    // and the archive use it. A product's account service apart from its
+    // game's own (AccountService) is never it: Ember's own stands for it while
+    // it is selected.
     std::string UsableBridge(const ShellView& view) const;
+    // The service public rooms are on. A product with ProductIdentity::roomsOnOwnServiceOnly: the product's own
+    // (EmberService), when the ID is ready and the player trusts it; empty otherwise, and public rooms offer their
+    // setup, which trusts it. Never another service the player keeps: a bridge hosts one game's rooms, and the
+    // helper's services are shared by every Ember product, so another product's would refuse this game's room as a
+    // request it cannot read. Any other product (SF4 Ember, SFV Ember): UsableBridge, exactly.
+    std::string RoomService(const ShellView& view) const;
     // No read of the player's own points will be sent: the Ember ID's state is known and it is turned off or unusable,
     // or it is ready and its services are listed with none usable. False while either is still on its way.
     bool NoPointsService(const ShellView& view) const;

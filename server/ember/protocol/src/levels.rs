@@ -39,6 +39,8 @@ pub const POINTS_BOARD_PATH: &str = "/v1/points/board/public";
 
 mod board;
 pub use board::*;
+mod private;
+pub use private::*;
 /// The capability of a bridge whose points follow the class bonus: a win
 /// earns its second point only against the same class or a higher one, so
 /// points can be fewer than games plus wins. A build that reads such points

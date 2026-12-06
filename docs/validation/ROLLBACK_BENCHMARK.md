@@ -50,7 +50,7 @@ python scripts/netplay-rollback-benchmark.py analyze benchmark-results/matches.c
 
 
 
-Optional env: `SF4E_BROKER_URL`, `SF4E_VPS_HOST`, `SF4E_PACKAGE_DIR`.
+Required env: `SF4E_BROKER_URL` (the broker origin) and `SF4E_VPS_HOST` (the VPS address to probe). Optional: `SF4E_PACKAGE_DIR`.
 
 
 

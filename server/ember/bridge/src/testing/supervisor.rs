@@ -255,6 +255,7 @@ pub fn enable(config: &mut Config, url: String) {
         friends: false,
         developers: Vec::new(),
         game: ember_protocol::game::Game::default(),
+        private_room_points: false,
         door: Some(config::PublicDoor::taking(None)),
     });
     config.integration_secrets = Some("unused-in-tests.json".into());

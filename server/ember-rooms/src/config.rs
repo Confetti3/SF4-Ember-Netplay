@@ -29,8 +29,26 @@ pub fn is_default_game(game: &str) -> bool {
     game == DEFAULT_GAME
 }
 
+/// The build that runs rooms of build `id`: the one keyed by `id` itself,
+/// else the one keyed by the longest prefix of `id` that ends in `/`. Such a
+/// key names a family of builds one room host serves, for a release whose
+/// build ids vary with each player's installed game (SFxT Ember's
+/// `sfxt/<version>/<hash>`: the hash covers the game's data and the player's
+/// settings, docs/design/PUBLIC_ROOMS.md in SFxT Ember). A room is still made
+/// for its creator's exact id, and players join only rooms of their own.
+pub fn build_for<'a>(builds: &'a BTreeMap<String, Build>, id: &str) -> Option<&'a Build> {
+    builds.get(id).or_else(|| {
+        builds
+            .iter()
+            .filter(|(key, _)| key.ends_with('/') && id.len() > key.len() && id.starts_with(key.as_str()))
+            .max_by_key(|(key, _)| key.len())
+            .map(|(_, build)| build)
+    })
+}
+
 /// A room host build the supervisor can run. Each client release needs room
-/// hosts built from the same commit, keyed by its sidecar build hash.
+/// hosts built from the same commit, keyed by its sidecar build hash, or by a
+/// prefix ending in `/` for a family of build ids (`build_for`).
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Build {
@@ -317,6 +335,26 @@ mod tests {
             parsed.builds["sfv-ember/13173604/0.2/8dafe602f7615d90"].game,
             "sfv"
         );
+    }
+
+    #[test]
+    fn a_key_ending_in_a_slash_serves_the_builds_under_it() {
+        let parsed = config(
+            r#"{ "secret_file": "s", "builds": {
+                "sfxt/1.0.0-beta.17/": { "room_host": "release", "helper": "h", "game": "sfxt" },
+                "sfxt/1.0.0-beta.17/00000000000000aa": { "room_host": "exact", "helper": "h", "game": "sfxt" },
+                "sfxt/": { "room_host": "any", "helper": "h", "game": "sfxt" },
+                "build-1": { "room_host": "sf4", "helper": "h" } } }"#,
+        );
+        assert!(Settings::new(parsed.clone(), SECRET).is_ok());
+        let host = |id: &str| build_for(&parsed.builds, id).map(|build| build.room_host.as_str());
+        assert_eq!(host("sfxt/1.0.0-beta.17/0123456789abcdef"), Some("release"));
+        // An exact key first, then the longest prefix.
+        assert_eq!(host("sfxt/1.0.0-beta.17/00000000000000aa"), Some("exact"));
+        assert_eq!(host("sfxt/1.0.0-beta.16/0123456789abcdef"), Some("any"));
+        // A key without the slash matches only itself.
+        assert_eq!(host("build-12"), None);
+        assert_eq!(host("build-1"), Some("sf4"));
     }
 
     #[test]

@@ -195,7 +195,7 @@ bool IsTournamentPlayOp(const std::string& op) {
 		op == "room_list" || op == "room_create" || op == "room_ticket" ||
 		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" || op == "player_report" || op == "steam_proof" ||
 		op == "ranking_standing" || op == "ranking_choose" || op == "ranking_board" || op == "points_board" || op == "ranking_rating" ||
-		op == "points_me" || op == "cards_lookup" || op == "cards_search" || op == "card_save" || op == "friends_sync" || op == "friends_act" ||
+		op == "points_me" || op == "private_game" || op == "cards_lookup" || op == "cards_search" || op == "card_save" || op == "friends_sync" || op == "friends_act" ||
 		op == "replay_send" || op == "replay_archive" || op == "replay_pack" || op == "archive_list" || op == "archive_fetch";
 }
 

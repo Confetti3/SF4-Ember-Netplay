@@ -49,7 +49,7 @@ preflight.cmd
 
 ## Casual netplay (Simple mode — default)
 
-The launcher defaults to **Simple mode** and relay room codes (`SF4-XXXX`). Broker **`https://74-208-200-95.nip.io`** is preconfigured (VPS session + GGPO UDP relay — no host port forward).
+The launcher defaults to **Simple mode** and relay room codes (`SF4-XXXX`). Broker **`https://<broker-host>`** is preconfigured (VPS session + GGPO UDP relay — no host port forward).
 
 | Host | Joiner |
 |------|--------|
@@ -131,8 +131,8 @@ Full checklist: [SMOKE_TEST.md](SMOKE_TEST.md). Player guide: [USER_NETPLAY.md](
 | Launcher fails to start (Qt) | Install [VC++ x86](https://aka.ms/vs/17/release/vc_redist.x86.exe); run `preflight.cmd` |
 | Double-click does nothing | Run `Launcher.exe --console` from a terminal in the package folder |
 | “Version mismatch” on join | Same zip on both PCs |
-| Can't get a room code | Broker reachable? `curl https://74-208-200-95.nip.io/v1/health` |
-| Joiner stuck / "Cannot reach relay" | Host must **Start game** first. Check broker: `curl https://74-208-200-95.nip.io/v1/health` (should show `"forceVpsRelay":true`). |
+| Can't get a room code | Broker reachable? `curl https://<broker-host>/v1/health` |
+| Joiner stuck / "Cannot reach relay" | Host must **Start game** first. Check broker: `curl https://<broker-host>/v1/health` (should show `"forceVpsRelay":true`). |
 | In-game "Still connecting" (VPS relay) | Open provider inbound UDP **23456–23505** (and GGPO **24456–24505**) — not just ufw. Run `scripts\relay-diag.ps1`; create a **new** room after firewall fix. |
 | Direct IP join fails | Both use **Advanced** → **Direct IP**. Joiner pastes `public.ip:port` (not SF4-XXXX). Host forwards **session port** TCP+UDP. Delete `%APPDATA%\\sf4e\\config.json` if mode keeps resetting to Relay. |
 | In-app update "Download failed" | Use **Open release page** in launcher, or download zip manually once. Log: `%TEMP%\sf4-netplay-update.log`. Test: `powershell -File scripts\test-updater-download.ps1` |

@@ -11,19 +11,21 @@ use std::collections::HashMap;
 
 use ember_protocol::{
     friends::parse_friend_code,
-    levels::{CardAnswers, CardLookup, CardSelector, OwnLevels, Relation, RivalCard},
+    levels::{
+        CardAnswers, CardLookup, CardSelector, OwnLevels, PrivateGameReport, Relation, RivalCard,
+    },
 };
 use rusqlite::Transaction;
 
 use crate::{
     AppState,
     cards::{self, CardView, Purpose, Reader, Viewer},
-    error::Result,
+    error::{ApiFailure, Result},
     friends::store,
     http::{Body, GENERAL_BODY, ok},
-    routes::account::{Bucket, Gate, PlayerAccount},
+    routes::account::{Bucket, Gate, Linked, PlayerAccount},
     secrets::Keys,
-    skill::{self, levels},
+    skill::{self, levels, private_games},
 };
 
 /// A player's own points. The game reads them at start, when the Profile
@@ -48,6 +50,44 @@ const LOOKUPS: Bucket = Bucket {
     uses: 120,
     window: 10 * 60,
 };
+
+/// Private rooms' game reports. Each of a game's players sends one as it
+/// ends, and a game takes a few minutes at the least: 60 in ten minutes is
+/// far more than anyone plays, and room for a report sent again.
+const PRIVATE_GAMES: Bucket = Bucket {
+    name: "points-private-games",
+    uses: 60,
+    window: 10 * 60,
+};
+
+/// `POST /v1/points/private-games`: one player's report of a game they played
+/// in a private room (`skill::private_games`), answered with what became of
+/// it. Only where the bridge counts them (`rooms.private_room_points`): any
+/// other answers 404, as one from before them does. Points belong to a Discord
+/// account, so a caller without one is refused.
+pub async fn private_game(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Body<GENERAL_BODY>,
+) -> Result<Response> {
+    let caller = Linked::admit(&state, &headers, Gate::PrivateGames, &PRIVATE_GAMES).await?;
+    let report: PrivateGameReport = body.parse()?;
+    report.check()?;
+    let game = crate::game::of_bridge(&state);
+    if !private_games::fits(&report, game) {
+        return Err(ApiFailure::invalid("the game or its fighters are not this bridge's."));
+    }
+    let Linked {
+        ember_id,
+        account,
+        now,
+    } = caller;
+    let answer = state
+        .db
+        .write(move |tx| private_games::report(tx, game, &ember_id, &account, &report, now))
+        .await?;
+    Ok(ok(&answer))
+}
 
 /// `GET /v1/points/me`: the points as they are earned, however the build
 /// asks (with the class bonus query or without), the most played opponent and

@@ -725,6 +725,7 @@ void DrainRoomEvents() {
 						event.result == room::MatchResult::P2Win;
 					const bool profileMatch = countedResult && capture &&
 						resultTerminal == netplay::MatchResultOutbox::TerminalResult::Confirmed;
+					if (profileMatch) NotePrivateGame(*capture, RuntimeSession::netplay->client.GetRoomSnapshot(), GetTickCount64());
 					// Profile persistence is completed by the poll below, which
 					// waits for the writer to report the revision on disk.
 					if (profileMatch) runtime->teardown.terminalOutcomeConsumed = false;

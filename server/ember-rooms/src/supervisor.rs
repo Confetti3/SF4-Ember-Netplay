@@ -267,10 +267,7 @@ impl Supervisor {
             if inner.draining {
                 return Err(CreateError::RoomLimit);
             }
-            let build = inner
-                .limits
-                .builds
-                .get(&request.build_id)
+            let build = crate::config::build_for(&inner.limits.builds, &request.build_id)
                 .cloned()
                 .ok_or(CreateError::UnsupportedBuild)?;
             // A build hosts rooms of its own game only.

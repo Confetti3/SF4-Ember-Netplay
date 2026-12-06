@@ -19,8 +19,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BROKER = os.environ.get("SF4E_BROKER_URL", "https://74-208-200-95.nip.io")
-HOST = os.environ.get("SF4E_VPS_HOST", "74.208.200.95")
+def required_env(name):
+    value = os.environ.get(name)
+    if not value:
+        sys.exit(f"{name} is not set: name the broker (SF4E_BROKER_URL) and the VPS host (SF4E_VPS_HOST) to measure.")
+    return value
+
+
+BROKER = required_env("SF4E_BROKER_URL")
+HOST = required_env("SF4E_VPS_HOST")
 PACKAGE_DIR = Path(os.environ.get("SF4E_PACKAGE_DIR", ROOT / "msvc-out" / "relwithdebinfo"))
 RESULTS_DIR = ROOT / "benchmark-results"
 CRITICAL_PROBES = ("Broker health", "GGPO port", "Transport regression")

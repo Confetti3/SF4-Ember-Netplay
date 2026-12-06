@@ -206,13 +206,13 @@ See **[docs/guides/TROUBLESHOOTING.md](../guides/TROUBLESHOOTING.md)** for the f
 
 | Setting | How |
 |---------|-----|
-| Broker URL | Advanced → **Room broker URL**, or `set SF4E_BROKER_URL=https://74-208-200-95.nip.io` |
+| Broker URL | Advanced → **Room broker URL**, or `set SF4E_BROKER_URL=https://<broker-host>` |
 | Developer overlay | `Launcher.exe --dev-overlay` or `set SF4E_NETPLAY_DEV=1` (full Eva/Event/Battle debug menus) |
 | Offline (no netplay) | **Offline** on the launcher home screen |
 | Reset launcher settings | Delete or edit `%APPDATA%\sf4e\config.json` |
 | Reset overlay picks | Delete `%APPDATA%\sf4e\overlay_prefs.json` (character, stage, delay, etc.) |
 
-Default broker: `https://74-208-200-95.nip.io` (HTTPS via Caddy; no host port forward in Simple mode).
+Default broker: `https://<broker-host>` (HTTPS via Caddy; no host port forward in Simple mode).
 
 ## For developers
 

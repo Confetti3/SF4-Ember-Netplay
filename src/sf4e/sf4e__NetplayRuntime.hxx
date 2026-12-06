@@ -48,6 +48,7 @@
 #include "../netplay/ProfileRequests.hxx"
 #include "../netplay/ProfileWire.hxx"
 #include "../netplay/LevelRequests.hxx"
+#include "../netplay/PrivateGames.hxx"
 #include "../netplay/RankingRequests.hxx"
 #include "../netplay/TournamentStatus.hxx"
 #include "../netplay/SettingsStore.hxx"
@@ -329,6 +330,8 @@ struct Runtime {
     netplay::profiles::RecentList recentOpponents;
     // The player's own fighter levels: the read in flight and the last answer.
     netplay::levels::Requests levels;
+    // This PC's private rooms' games, each reported once to the product's own service.
+    netplay::levels::PrivateReports privateGames;
     // Other players' cards in a public room: the look-up in flight and the answers.
     netplay::levels::Cards cards;
     // A product with an account bridge of its own (ember::SeparateAccount): that bridge as the interface last named it
@@ -692,8 +695,10 @@ void DispatchArchive(const commands::ArchiveWatch& command, bool helperReady);
 // Fighter levels (sf4e__NetplayRuntime__Levels.cxx): the player's own, read on
 // the menu's ask, once at start and after a set this PC fought. Answers come back through flights.
 void DispatchLevels(const netplay::tournament::Command& command, bool helperReady);
-// Notes sets that ended, and starts the reads that are due.
+// Notes sets that ended, and starts the reads that are due; sends the private rooms' game reports that are due.
 void TickLevels(bool helperReady, std::uint64_t nowMs);
+// A game of this PC's that its room confirmed: a private room's is reported for points (netplay/PrivateGames.hxx).
+void NotePrivateGame(const netplay::MatchResultCapture& capture, const room::Snapshot& snapshot, std::uint64_t nowMs);
 // Other players' cards (same file): the public room's members' tokens are
 // looked up when one joins, and a set's two fighters' 8 s after it ends.
 void TickCards(bool helperReady, std::uint64_t nowMs);

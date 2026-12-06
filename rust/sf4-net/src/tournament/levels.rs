@@ -23,7 +23,8 @@ use ember_protocol::{
     levels::{
         CARDS_ME_PATH, CLASS_BONUS_POINTS_PATH, CardAnswers, CardLookup, CardSave, CardSearch,
         CardSelector, LOOKUP_PATH, MAX_FIGHTERS, OwnLevels, POINTS_BOARD_PATH, POINTS_PATH,
-        PointsBoard, SEARCH_PATH, SearchAnswer,
+        PRIVATE_GAMES_PATH, PointsBoard, PrivateGameAnswer, PrivateGameReport, SEARCH_PATH,
+        SearchAnswer,
     },
     skill::NO_ACCOUNT,
 };
@@ -166,6 +167,27 @@ pub async fn search(
     to_json(&answer)
 }
 
+/// The player's report of a private room's game (FIGHTER_LEVELS.md,
+/// "Private rooms"), to a bridge that counts them (`Need::PrivateGames`); any
+/// other is `points_unavailable` and is never sent it. The bridge counts the
+/// game once the other player's report agrees; its answer says which.
+pub async fn private_game(
+    shared: &Arc<Shared>,
+    bridge_id: &str,
+    report: PrivateGameReport,
+) -> Outcome {
+    report
+        .check()
+        .map_err(|_| Failure::new(Code::InvalidRequest))?;
+    play::require(shared, bridge_id, Need::PrivateGames).await?;
+    let body = serde_json::to_vec(&report).map_err(|_| Failure::new(Code::Internal))?;
+    let call = BridgeCall::new(Verb::Post, PRIVATE_GAMES_PATH, &[200])
+        .body(Body::Json(&body))
+        .refusals(PROFILE_REFUSALS);
+    let answer: PrivateGameAnswer = client::request_as(shared, bridge_id, &call).await?;
+    to_json(&answer)
+}
+
 fn invalid_response() -> Failure {
     Failure::new(Code::BridgeInvalidResponse)
 }
@@ -225,6 +247,31 @@ mod tests {
                 "{bad}"
             );
         }
+    }
+
+    #[tokio::test]
+    async fn a_private_game_report_has_the_games_shape_and_is_checked_before_it_is_sent() {
+        let report = json!({ "game": "sfxt", "room": "0123456789abcdef0123456789abcdef", "epoch": 1,
+            "table": 0, "generation": 4, "number": 0, "seat": 1, "winner": 0, "fighters": [3, 7] });
+        let value = json!({ "op": "private_game", "bridge_id": "brg_x", "report": report });
+        let parsed: Request = serde_json::from_value(value.clone()).expect("a request");
+        assert_eq!(parsed.op(), "private_game");
+        assert_eq!(parsed.lane(), Lane::Bridge);
+        assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
+        let mut extra = value.clone();
+        extra["report"]["extra"] = json!(1);
+        assert!(serde_json::from_value::<Request>(extra).is_err());
+
+        let dir = std::env::temp_dir().join(format!("sf4-net-private-{}", std::process::id()));
+        let shared = shared_pinning(&dir, &[]);
+        let mut seat = serde_json::from_value::<PrivateGameReport>(report).unwrap();
+        seat.seat = 2;
+        let refused = private_game(&shared, "brg_never_approved", seat.clone()).await;
+        assert_eq!(refused.unwrap_err().as_str(), "invalid_request");
+        seat.seat = 0;
+        let unapproved = private_game(&shared, "brg_never_approved", seat).await;
+        assert_eq!(unapproved.unwrap_err().as_str(), "bridge_not_approved");
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     // A look-up the bridge would refuse is refused before any bridge is asked.
