@@ -66,13 +66,13 @@ void SendCards(netplay::levels::Cards& cards, bool helperReady, std::uint64_t no
 	internal::SendFlight(request, helperReady, [&cards, flight](const session::TournamentAnswer& answer) { TakeCards(cards, flight, answer); });
 }
 
-// Sends the private rooms' game report that is due, to the product's own service (netplay/OwnService.hxx); they wait
-// while the Ember ID trusts none. The bridge counts the game once the other player's report agrees
-// (netplay/PrivateGames.hxx).
+// Sends the private rooms' game report that is due, to the service private games go to (netplay::GameServiceFor: the
+// product's own); they wait while the Ember ID trusts none. The bridge counts the game once the other player's report
+// agrees (netplay/PrivateGames.hxx).
 void SendPrivateGames(bool helperReady, std::uint64_t nowMs) {
-	const auto* own = runtime->room ? netplay::OwnService(runtime->room->Identity()) : nullptr;
-	if (!helperReady || !own) return;
-	const std::string bridge = own->id;
+	if (!helperReady || !runtime->room || runtime->privateGames.Empty()) return;
+	const std::string bridge = netplay::GameServiceFor(netplay::Ask::PrivateGame, runtime->room->Identity(), runtime->levels.Bridge());
+	if (bridge.empty()) return;
 	auto due = runtime->privateGames.TakeDue(nowMs);
 	if (!due) return;
 	const auto flight = due->first;
@@ -167,6 +167,8 @@ void TickCards(bool helperReady, std::uint64_t nowMs) {
 }
 
 void NotePrivateGame(const netplay::MatchResultCapture& capture, const room::Snapshot& snapshot, std::uint64_t nowMs) {
+	// A product whose rule has no service for private games (SF4 Ember, SFV Ember) keeps none.
+	if (!netplay::Served(ember::Product().gameService, netplay::Ask::PrivateGame)) return;
 	if (auto game = netplay::levels::PrivateGameOf(capture, snapshot, ember::Product().roomGame))
 		runtime->privateGames.Add(std::move(*game), nowMs);
 }

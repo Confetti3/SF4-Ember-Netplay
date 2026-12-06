@@ -55,10 +55,8 @@ void IdentityPanel::OpenDiscordAccount(const ShellView& v, MenuNavigation& navig
 }
 
 const netplay::IdentityBridge* IdentityPanel::EmberBridge(const ShellView& v) const { return FindOrigin(v, EmberService); }
-std::string IdentityPanel::RoomService(const ShellView& v) const {
-    if (!ember::Product().roomsOnOwnServiceOnly) return UsableBridge(v);
-    const auto* ember = v.identity.state == "ready" ? EmberBridge(v) : nullptr;
-    return ember ? ember->id : std::string();
+std::string IdentityPanel::ServiceFor(const ShellView& v, netplay::Ask ask) const {
+    return netplay::GameServiceFor(ask, v.identity, UsableBridge(v));
 }
 
 const netplay::IdentityBridge* IdentityPanel::ConnectTarget(const ShellView& v) const {

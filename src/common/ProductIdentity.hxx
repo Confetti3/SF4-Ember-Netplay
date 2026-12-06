@@ -124,6 +124,13 @@ struct RankingClass {
 // and brush portraits), where lines over it read as noise.
 enum class ScreenTreatment : unsigned char { Scanlined, Clean };
 
+// Which of the player's services the game's own requests go to (ProductIdentity::gameService; the one decision is
+// netplay/AccountRoutes.hxx GameServiceFor). Selected: the service the Ember ID screens have selected, when the player
+// trusts it (SF4 Ember, SFV Ember). Own: the product's own service alone, the one its build names
+// (netplay/OwnService.hxx), never another product's the player also trusts; its private rooms' games are reported
+// there for points.
+enum class GameService : unsigned char { Selected, Own };
+
 // What a product's fighter pictures are (ui::SelectionArt's Character and
 // Portrait), which a frame that shows one takes its proportions from (the
 // player's card, PlayerCard.cxx), and how a screen shows them.
@@ -325,11 +332,10 @@ struct ProductIdentity {
 	// shell draws no link button and lists no link row (platform/Links.hxx).
 	const Link* links = nullptr;
 
-	// Public rooms are asked of the product's own service alone (netplay/OwnService.hxx), never of another service the
-	// player has selected. False (SF4 Ember, SFV Ember): they are asked of the service the Ember ID screens have selected,
-	// as before. True (SFxT Ember): the helper's services are shared with SF4 Ember, whose bridge refuses another game's
-	// rooms, so the selected service may not be this product's. See IdentityPanel::RoomService.
-	bool roomsOnOwnServiceOnly = false;
+	// Where the game's own requests go (GameService). Selected (SF4 Ember, SFV Ember): the selected service, as they
+	// always went. Own (SFxT Ember): the helper's services are shared with SF4 Ember, whose bridge refuses another game's
+	// rooms, so the selected service may not be this product's.
+	GameService gameService = GameService::Selected;
 };
 
 const ProductIdentity& Product();

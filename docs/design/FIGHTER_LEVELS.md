@@ -466,8 +466,12 @@ identity, its epoch, the table, the set's generation and the game's number in
 that set), the reporter's seat, the winning seat, and player 1's and player 2's
 fighters when the room knew both. It also names the product's game (`usf4`,
 `sfv`, `sfxt`), and goes to the product's own service only
-(`netplay/OwnService.hxx`): a PC's Ember ID trusts every product's service the
-player used, and an SFxT game must never land on SF4's bridge. A bridge refuses
+(`netplay/AccountRoutes.hxx` `GameServiceFor`, `Ask::PrivateGame`): a PC's
+Ember ID trusts every product's service the player used, and an SFxT game must
+never land on SF4's bridge. Only a product on the Own rule
+(`ProductIdentity::gameService`, SFxT Ember) reports them; SF4 Ember and SFV
+Ember, on the Selected rule, report none (two players' selected services may
+differ, so their reports could never meet). A bridge refuses
 a report of another game than its own (400), so even a misrouted report is
 never counted as its game.
 

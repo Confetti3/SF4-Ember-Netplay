@@ -13,9 +13,13 @@
 //
 // This table is the one place the split is decided; the runtime asks it for
 // every request it sends. A product without an account bridge of its own has
-// one bridge for both, and every kind goes there as it always has.
+// one bridge for both, and every kind goes there as it always has. Which
+// service is the game's is decided here too (GameServiceFor), by the product's
+// rule (ember::GameService).
 //
 // C++17, no Windows headers: tested on its own (account_routes_test.cxx).
+#include "../common/ProductIdentity.hxx"
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -38,6 +42,8 @@ enum class Ask : std::uint8_t {
 	RoomTicket,      // a public room's ticket, a friend's visit included
 	OwnCard,         // the player's own card saved
 	OwnPoints,       // the player's own points
+	PublicRooms,     // the public rooms list, a room made from it, and its tickets
+	PrivateGame,     // a private room's game, reported for points (PrivateGames.hxx)
 };
 
 constexpr Service ServiceOf(Ask ask) {
@@ -46,6 +52,7 @@ constexpr Service ServiceOf(Ask ask) {
 	case Ask::FriendCard: case Ask::RequestCard: case Ask::CodeCard: case Ask::CodeSearch:
 		return Service::Account;
 	case Ask::NameSearch: case Ask::MemberCard: case Ask::RoomTicket: case Ask::OwnCard: case Ask::OwnPoints:
+	case Ask::PublicRooms: case Ask::PrivateGame:
 		return Service::Game;
 	}
 	return Service::Game;
@@ -61,6 +68,28 @@ struct Bridges {
 	// Two kinds share a request only when they go to the same bridge.
 	bool Together(Ask a, Ask b) const { return Of(a) == Of(b); }
 };
+
+// The two services the game's requests may go to, each a trusted service's id or empty: `selected`, the one the Ember
+// ID screens have selected while it is usable (ui IdentityPanel::UsableBridge), and `own`, the product's own while the
+// Ember ID is ready and trusts it (OwnService.hxx).
+struct GameServices {
+	std::string selected, own;
+};
+
+// Whether a product whose rule is `rule` has a service for the game's `ask` at all (one may still be untrusted now).
+// Only private games differ: their points need both players' reports on one bridge, which only the product's own
+// service guarantees; under the Selected rule two players' selected services may differ, so such a product reports none.
+constexpr bool Served(ember::GameService rule, Ask ask) {
+	return rule == ember::GameService::Own || ask != Ask::PrivateGame;
+}
+
+// The one decision of which service a request the game's bridge holds (ServiceOf: Game) goes to, for every product:
+// the selected service under the Selected rule (SF4 Ember, SFV Ember: as they always did), the product's own alone under
+// the Own rule (SFxT Ember). Empty: none now (not trusted yet, or not Served).
+inline std::string GameServiceFor(ember::GameService rule, Ask ask, const GameServices& services) {
+	if (!Served(rule, ask)) return std::string();
+	return rule == ember::GameService::Own ? services.own : services.selected;
+}
 
 // Where a player stands with one bridge Connect Discord connects: trusted, and a Discord account known connected there.
 struct ServiceLink {

@@ -10,7 +10,8 @@
 // - It names the game by what both players' rooms share (the room's random identity, epoch, table, set and the game's
 //   number in the set), this PC's seat, the winning seat and both fighters when the room knew them, and the product's
 //   game (ProductIdentity's roomGame), so a bridge of another game refuses it instead of counting it as its own.
-// - It goes to the product's own service (netplay/OwnService.hxx), never another product's the player also trusts.
+// - It goes where netplay::GameServiceFor sends Ask::PrivateGame: the product's own service alone, never another
+//   product's the player also trusts. A product on the Selected rule (SF4 Ember, SFV Ember) reports none.
 // - One report is in flight at a time. A report the bridge could not be reached for is tried again RetryMs later, up to
 //   Attempts in all; any other answer ends it. Reports wait for a service to send them to, and one older than
 //   KeptMs is dropped: the bridge stops waiting for the other player's after 15 minutes.

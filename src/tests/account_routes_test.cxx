@@ -19,13 +19,35 @@ using namespace sf4e::netplay;
 
 namespace {
 constexpr Ask AllAsks[] = {Ask::FriendsSync, Ask::FriendsAction, Ask::FriendCard, Ask::RequestCard, Ask::CodeCard,
-	Ask::CodeSearch, Ask::NameSearch, Ask::MemberCard, Ask::RoomTicket, Ask::OwnCard, Ask::OwnPoints};
+	Ask::CodeSearch, Ask::NameSearch, Ask::MemberCard, Ask::RoomTicket, Ask::OwnCard, Ask::OwnPoints, Ask::PublicRooms,
+	Ask::PrivateGame};
 
 void EachKindHasItsService() {
 	for (const Ask ask : {Ask::FriendsSync, Ask::FriendsAction, Ask::FriendCard, Ask::RequestCard, Ask::CodeCard, Ask::CodeSearch})
 		EXPECT(ServiceOf(ask) == Service::Account);
-	for (const Ask ask : {Ask::NameSearch, Ask::MemberCard, Ask::RoomTicket, Ask::OwnCard, Ask::OwnPoints})
+	for (const Ask ask : {Ask::NameSearch, Ask::MemberCard, Ask::RoomTicket, Ask::OwnCard, Ask::OwnPoints, Ask::PublicRooms,
+			 Ask::PrivateGame})
 		EXPECT(ServiceOf(ask) == Service::Game);
+}
+
+// The game's service by the product's rule (GameServiceFor). Selected (SF4 Ember, SFV Ember): every game kind goes to
+// the selected service exactly as it is given, and private games go nowhere. Own (SFxT Ember): every game kind goes to
+// the product's own service alone, never the selected one, and waits while it is not trusted.
+void TheGameServiceFollowsTheProductRule() {
+	using ember::GameService;
+	const GameServices both{"brg_selected", "brg_own"};
+	for (const Ask ask : AllAsks) {
+		if (ServiceOf(ask) != Service::Game) continue;
+		EXPECT(GameServiceFor(GameService::Own, ask, both) == "brg_own");
+		EXPECT(GameServiceFor(GameService::Own, ask, GameServices{"brg_selected", ""}).empty());
+		EXPECT(Served(GameService::Own, ask));
+		if (ask == Ask::PrivateGame) continue;
+		EXPECT(GameServiceFor(GameService::Selected, ask, both) == "brg_selected");
+		EXPECT(GameServiceFor(GameService::Selected, ask, GameServices{"", "brg_own"}).empty());
+		EXPECT(Served(GameService::Selected, ask));
+	}
+	EXPECT(!Served(GameService::Selected, Ask::PrivateGame));
+	EXPECT(GameServiceFor(GameService::Selected, Ask::PrivateGame, both).empty());
 }
 
 void TwoBridgesSplitTheKinds() {
@@ -170,6 +192,7 @@ void APublicRoomTheAccountBridgeCannotList() {
 
 int main() {
 	EachKindHasItsService();
+	TheGameServiceFollowsTheProductRule();
 	TwoBridgesSplitTheKinds();
 	OneBridgeTakesEverything();
 	ProfilesAskTheBridgeOfTheirKey();

@@ -23,7 +23,7 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
  // A public room is made by the service with the public default rules; the
  // ones chosen here follow once the creator is in it as host (netplay::CreatedRules).
  const bool publicRoom=screen=="create"&&preferences_.roomPublic;
- const std::string bridge=publicRoom?identity_.RoomService(v):std::string();
+ const std::string bridge=publicRoom?identity_.ServiceFor(v,netplay::Ask::PublicRooms):std::string();
  // A saved template sets the rows below; they can still be changed after.
  const auto& templates=preferences_.roomTemplates;
  if(screen=="create"&&!templates.empty()){

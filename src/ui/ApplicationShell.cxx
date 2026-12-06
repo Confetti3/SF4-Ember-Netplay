@@ -700,7 +700,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  if(v.inputCapture!=input::Capture::Idle&&nav.Screen()!="assignment")nav.Push("assignment");
  if(v.inputCapture==input::Capture::Idle&&nav.Screen()=="assignment")nav.Return();
  identity_.Update(v,nav.Screen(),submit,now);
- publicRooms_.Update(v,nav.Screen(),identity_.RoomService(v),identity_.Waiting(),submit,now);
+ publicRooms_.Update(v,nav.Screen(),identity_.ServiceFor(v,netplay::Ask::PublicRooms),identity_.Waiting(),submit,now);
  UpdatePublicBridge(v,nav.Screen());
  {std::string said;if(publicRooms_.TakeSaid(said)){ShowNotice(said,Tone::Error,now+6);}}
  // A refusal at moderation's door opens the code of conduct or the case behind it.

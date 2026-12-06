@@ -697,7 +697,8 @@ void DispatchArchive(const commands::ArchiveWatch& command, bool helperReady);
 void DispatchLevels(const netplay::tournament::Command& command, bool helperReady);
 // Notes sets that ended, and starts the reads that are due; sends the private rooms' game reports that are due.
 void TickLevels(bool helperReady, std::uint64_t nowMs);
-// A game of this PC's that its room confirmed: a private room's is reported for points (netplay/PrivateGames.hxx).
+// A game of this PC's that its room confirmed: a private room's is reported for points (netplay/PrivateGames.hxx), by a
+// product whose rule has a service for them (netplay::Served).
 void NotePrivateGame(const netplay::MatchResultCapture& capture, const room::Snapshot& snapshot, std::uint64_t nowMs);
 // Other players' cards (same file): the public room's members' tokens are
 // looked up when one joins, and a set's two fighters' 8 s after it ends.
