@@ -7079,6 +7079,12 @@ msgstr "Toglie il contrassegno. Il replay resta nell'archivio."
 msgid "replays.kept"
 msgstr "Conservato"
 
+msgid "replays.ended_early"
+msgstr "Terminato prima"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "Apre in Esplora file la cartella che contiene questo replay. Si interrompe prima della fine dell'incontro: invialo con la tua segnalazione del problema."
+
 msgid "export.title"
 msgstr "Esporta video"
 

@@ -289,7 +289,7 @@ MenuEntry ReplaysPanel::ReplayRow(const ShellView& v,const platform::replays::Ar
  row.userText=true;for(const auto& name:replay.names)NoteUserText(name);
  const auto known=[&](int side){return ember::ValidFighter(replay.fighters[side])?replay.fighters[side]:-1;};
  row.fighter1=known(0);row.fighter2=known(1);
- row.value=ReplayTagsText(replay.provenance==replayfiles::Provenance::Spectated,replay.watched,replay.video,replay.kept);
+ row.value=ReplayTagsText(replay);
  // The score leads the value; the replay's own account of the match leads the detail.
  if(const auto& summary=replay.summary){
   const std::string score=ScoreText(*summary);
@@ -306,7 +306,8 @@ MenuEntry ReplaysPanel::ReplayRow(const ShellView& v,const platform::replays::Ar
  if(v.replayVideo)row.choices.push_back(NeedsMenu("export",loc::T("replays.export_gpu"),loc::T("replays.export_gpu_detail"),idle,r.ready));
  if(v.replayInputs)row.choices.push_back({"inputs",loc::T("replays.inputs"),loc::T("replays.inputs_detail")});
  row.choices.push_back({"keep",loc::T(replay.kept?"replays.unkeep":"replays.keep"),loc::T(replay.kept?"replays.unkeep_detail":"replays.keep_detail")});
- row.choices.push_back({"show-folder",loc::T("replays.show_folder"),loc::T("replays.show_folder_detail"),!v.services.pending});
+ // A replay that ended early is what a crash report wants beside it: its folder is where the player picks it up.
+ row.choices.push_back({"show-folder",loc::T("replays.show_folder"),loc::T(replay.endedEarly?"replays.show_folder_ended_early_detail":"replays.show_folder_detail"),!v.services.pending});
  // A player's sets are found in the public archive, which only a game whose bridge keeps one has (ShellView::offersArchive).
  if(v.offersArchive)for(auto& find:FindChoices(replay.names))row.choices.push_back(std::move(find));
  for(auto& card:CardChoices(replay.names))row.choices.push_back(std::move(card));
@@ -583,7 +584,7 @@ bool ReplaysPanel::DrawCard(const ShellView& v,const MenuEntry& e,ImVec2 min,ImV
  const float dateWidth=ImGui::CalcTextSize(r->label.c_str()).x;
  d->AddText(ImVec2(right-dateWidth,min.y+(max.y-min.y-ImGui::GetFontSize())*.5f),c.muted,r->label.c_str());
  right-=dateWidth+14*s;
- const std::string tags=set?std::string():ReplayTagsText(r->provenance==replayfiles::Provenance::Spectated,r->watched,r->video,r->kept);
+ const std::string tags=set?std::string():ReplayTagsText(*r);
  if(!tags.empty()){right-=v2::ChipWidth(tags);v2::Chip(d,ImVec2(right,min.y+(max.y-min.y-ImGui::GetFontSize()*.78f-8*s)*.5f),tags,c.muted);right-=14*s;}
  // The players and the score between them (a set's by match); the fighters and how it went go under them.
  std::string score=r->summary?ScoreText(*r->summary):std::string();

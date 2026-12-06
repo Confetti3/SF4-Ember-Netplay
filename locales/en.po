@@ -6690,6 +6690,12 @@ msgstr "Takes the mark off. The replay stays in the archive."
 msgid "replays.kept"
 msgstr "Kept"
 
+msgid "replays.ended_early"
+msgstr "Ended early"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "Opens the folder that holds this replay in Explorer. It stops before its match ended: send it with your problem report."
+
 msgid "export.title"
 msgstr "Export video"
 

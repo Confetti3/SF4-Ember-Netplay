@@ -7079,6 +7079,12 @@ msgstr "Nimmt die Markierung weg. Das Replay bleibt im Archiv."
 msgid "replays.kept"
 msgstr "Behalten"
 
+msgid "replays.ended_early"
+msgstr "Vorzeitig beendet"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "Öffnet den Ordner mit diesem Replay im Explorer. Es endet vor dem Ende des Matches: Senden Sie es mit Ihrem Problembericht."
+
 msgid "export.title"
 msgstr "Video exportieren"
 

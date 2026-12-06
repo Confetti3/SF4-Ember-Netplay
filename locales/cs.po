@@ -7079,6 +7079,12 @@ msgstr "Odebere označení. Záznam zůstane v archivu."
 msgid "replays.kept"
 msgstr "Ponechán"
 
+msgid "replays.ended_early"
+msgstr "Skončil předčasně"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "Otevře v Průzkumníku složku, ve které je tento záznam. Končí dřív než zápas: pošlete ho s hlášením problému."
+
 msgid "export.title"
 msgstr "Exportovat video"
 

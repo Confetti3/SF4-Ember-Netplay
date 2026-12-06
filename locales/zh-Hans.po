@@ -7087,6 +7087,12 @@ msgstr "去掉标记。回放仍保留在存档中。"
 msgid "replays.kept"
 msgstr "已保留"
 
+msgid "replays.ended_early"
+msgstr "提前结束"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "在资源管理器中打开存放此录像的文件夹。此录像在对局结束前中断：请随问题报告一起发送。"
+
 msgid "export.title"
 msgstr "导出视频"
 

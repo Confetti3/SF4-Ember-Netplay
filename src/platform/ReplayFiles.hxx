@@ -170,7 +170,10 @@ std::size_t ImportReplayFile(const std::filesystem::path& file);
 // it was played with Watch now before, sent whether its set's bridge or the
 // replay archive has it, or refused it for good, and setClosed whether its
 // set's bridge refused it for a closed set: done for the set only. kept is
-// the player's own mark on it (MarkKept).
+// the player's own mark on it (MarkKept). endedEarly: the file stops before
+// its match ended (the game or the PC stopped while it was written); only a
+// game that writes its replay as the match is played can leave one (SFxT
+// Ember), so SF4's and SFV's archives, saved when a match ends, never set it.
 struct ArchivedReplay {
 	std::filesystem::path path;
 	std::string label;
@@ -182,6 +185,7 @@ struct ArchivedReplay {
 	SkillBadge classes[2];
 	replayfiles::Provenance provenance = replayfiles::Provenance::Unknown;
 	bool watched = false, sent = false, setClosed = false, kept = false;
+	bool endedEarly = false;
 	// The tournament set it was a game of, or none.
 	replayfiles::SetTag set;
 	// An exported video (<name>.mp4) is beside it.

@@ -7079,6 +7079,12 @@ msgstr "Снимает отметку. Реплей остаётся в архи
 msgid "replays.kept"
 msgstr "Сохранён"
 
+msgid "replays.ended_early"
+msgstr "Прерван"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "Открывает в Проводнике папку с этим реплеем. Он обрывается до конца матча: отправьте его вместе с отчётом о проблеме."
+
 msgid "export.title"
 msgstr "Экспорт видео"
 

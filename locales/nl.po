@@ -7079,6 +7079,12 @@ msgstr "Haalt de markering weg. De replay blijft in het archief."
 msgid "replays.kept"
 msgstr "Bewaard"
 
+msgid "replays.ended_early"
+msgstr "Vroeg gestopt"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "Opent de map met deze replay in Verkenner. Hij stopt voor het einde van de match: stuur hem mee met je probleemrapport."
+
 msgid "export.title"
 msgstr "Video exporteren"
 

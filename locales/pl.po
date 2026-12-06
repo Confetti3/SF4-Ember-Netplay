@@ -7079,6 +7079,12 @@ msgstr "Usuwa oznaczenie. Replay zostaje w archiwum."
 msgid "replays.kept"
 msgstr "Zachowany"
 
+msgid "replays.ended_early"
+msgstr "Przerwany"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "Otwiera w Eksploratorze folder z tą powtórką. Kończy się przed końcem meczu: wyślij ją ze zgłoszeniem problemu."
+
 msgid "export.title"
 msgstr "Eksportuj wideo"
 

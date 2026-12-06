@@ -7079,6 +7079,12 @@ msgstr "Quita la marca. La repetición sigue en el archivo."
 msgid "replays.kept"
 msgstr "Guardado"
 
+msgid "replays.ended_early"
+msgstr "Terminó antes"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "Abre en el Explorador la carpeta que contiene esta repetición. Se corta antes del final de la partida: envíala con tu informe del problema."
+
 msgid "export.title"
 msgstr "Exportar vídeo"
 

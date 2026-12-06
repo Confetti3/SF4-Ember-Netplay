@@ -7079,6 +7079,12 @@ msgstr "印を外します。リプレイはアーカイブに残ります。"
 msgid "replays.kept"
 msgstr "キープ済み"
 
+msgid "replays.ended_early"
+msgstr "途中で終了"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "このリプレイがあるフォルダーをエクスプローラーで開きます。対戦の途中で終わっています。問題レポートと一緒に送ってください。"
+
 msgid "export.title"
 msgstr "動画を書き出す"
 

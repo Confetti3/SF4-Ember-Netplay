@@ -7087,6 +7087,12 @@ msgstr "표시를 지웁니다. 리플레이는 보관소에 남습니다."
 msgid "replays.kept"
 msgstr "보관됨"
 
+msgid "replays.ended_early"
+msgstr "중간에 끝남"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "이 리플레이가 있는 폴더를 탐색기에서 엽니다. 경기가 끝나기 전에 멈춘 리플레이입니다. 문제 보고서와 함께 보내 주세요."
+
 msgid "export.title"
 msgstr "동영상 내보내기"
 

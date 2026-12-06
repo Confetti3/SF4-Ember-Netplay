@@ -18,15 +18,29 @@ int main() {
 	using namespace sf4e::ui;
 	using replay::ExportStage;
 
-	// Spectated: this PC only watched the match live. Seen: its replay was played with Watch now.
-	Check(ReplayTagsText(false, false, false, false).empty(), "A replay with nothing to say was tagged");
-	Check(ReplayTagsText(true, false, false, false) == loc::T("replays.spectated"), "A spectated match was not tagged Spectated");
-	Check(ReplayTagsText(false, true, false, false) == loc::T("replays.seen"), "A replay played back was not tagged Seen");
-	Check(ReplayTagsText(true, true, false, false) == loc::T("replays.spectated_seen"), "Spectated and seen were not one tag");
-	Check(ReplayTagsText(false, false, true, false) == loc::T("replays.video"), "An exported replay was not tagged Video");
-	Check(ReplayTagsText(true, true, true, false) == std::string(loc::T("replays.spectated_seen")) + ", " + loc::T("replays.video"), "Video did not follow the other tags");
-	Check(ReplayTagsText(false, false, false, true) == loc::T("replays.kept"), "A kept replay was not tagged Kept");
-	Check(ReplayTagsText(false, true, true, true) == std::string(loc::T("replays.seen")) + ", " + loc::T("replays.video") + ", " + loc::T("replays.kept"), "Kept did not come last");
+	// Spectated: this PC only watched the match live. Seen: its replay was played with Watch now. Ended early: its file
+	// stops before the match ended.
+	{
+		const auto tags = [](bool spectated, bool seen, bool video, bool kept, bool endedEarly = false) {
+			platform::replays::ArchivedReplay replay;
+			replay.provenance = spectated ? replayfiles::Provenance::Spectated : replayfiles::Provenance::Played;
+			replay.watched = seen; replay.video = video; replay.kept = kept; replay.endedEarly = endedEarly;
+			return ReplayTagsText(replay);
+		};
+		Check(tags(false, false, false, false).empty(), "A replay with nothing to say was tagged");
+		Check(tags(true, false, false, false) == loc::T("replays.spectated"), "A spectated match was not tagged Spectated");
+		Check(tags(false, true, false, false) == loc::T("replays.seen"), "A replay played back was not tagged Seen");
+		Check(tags(true, true, false, false) == loc::T("replays.spectated_seen"), "Spectated and seen were not one tag");
+		Check(tags(false, false, true, false) == loc::T("replays.video"), "An exported replay was not tagged Video");
+		Check(tags(true, true, true, false) == std::string(loc::T("replays.spectated_seen")) + ", " + loc::T("replays.video"), "Video did not follow the other tags");
+		Check(tags(false, false, false, true) == loc::T("replays.kept"), "A kept replay was not tagged Kept");
+		Check(tags(false, true, true, true) == std::string(loc::T("replays.seen")) + ", " + loc::T("replays.video") + ", " + loc::T("replays.kept"), "Kept did not come last");
+		Check(tags(false, false, false, false, true) == loc::T("replays.ended_early"), "A replay that ended early was not tagged Ended early");
+		Check(tags(false, true, false, true, true) == std::string(loc::T("replays.seen")) + ", " + loc::T("replays.ended_early") + ", " + loc::T("replays.kept"),
+			"Ended early did not follow Seen and come before Kept");
+		Check(std::string(loc::T("replays.ended_early")) == "Ended early", "The English tag is not Ended early");
+		Check(!platform::replays::ArchivedReplay{}.endedEarly, "An archived replay is marked ended early unless its game says so");
+	}
 	Check(std::string(loc::T("replays.spectated")) == "Spectated" && std::string(loc::T("replays.seen")) == "Seen" &&
 		std::string(loc::T("replays.spectated_seen")) == "Spectated, seen", "The English tags are not Spectated and Seen");
 

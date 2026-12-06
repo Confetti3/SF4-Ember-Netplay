@@ -7074,6 +7074,12 @@ msgstr "Remove a marca. O replay fica no arquivo."
 msgid "replays.kept"
 msgstr "Guardado"
 
+msgid "replays.ended_early"
+msgstr "Terminou antes"
+
+msgid "replays.show_folder_ended_early_detail"
+msgstr "Abre no Explorador a pasta que contém este replay. Ele para antes do fim da partida: envie-o com o seu relatório do problema."
+
 msgid "export.title"
 msgstr "Exportar vídeo"
 

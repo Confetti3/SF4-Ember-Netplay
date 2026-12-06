@@ -97,12 +97,15 @@ inline bool ReplayBefore(const platform::replays::ArchivedReplay& a,const platfo
 }
 // What Ember knows of a replay, after its score: Spectated when this PC only
 // watched the match live, Seen once its replay was played with Watch now,
-// Video once it was exported, Kept while the player keeps it.
-inline std::string ReplayTagsText(bool spectated,bool seen,bool video,bool kept) {
+// Ended early when its file stops before the match ended, Video once it was
+// exported, Kept while the player keeps it.
+inline std::string ReplayTagsText(const platform::replays::ArchivedReplay& r) {
+ const bool spectated=r.provenance==replayfiles::Provenance::Spectated,seen=r.watched;
  std::string tags=spectated&&seen?loc::T("replays.spectated_seen"):spectated?loc::T("replays.spectated"):seen?loc::T("replays.seen"):"";
  const auto add=[&](const char* key){tags=tags.empty()?std::string(loc::T(key)):tags+", "+loc::T(key);};
- if(video)add("replays.video");
- if(kept)add("replays.kept");
+ if(r.endedEarly)add("replays.ended_early");
+ if(r.video)add("replays.video");
+ if(r.kept)add("replays.kept");
  return tags;
 }
 // A running export against its replay: the fighting recorded so far and the
