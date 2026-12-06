@@ -55,6 +55,7 @@ backdrop::DrawWatch s_watch;
 std::uint64_t s_presented = 0;
 ui::SelectionArt* s_art = nullptr;
 bool s_allowed = false, s_wanted = true;
+backdrop::GalleryGate s_gallery;
 std::string s_screen;
 int s_advancedFrame = -1;
 std::optional<Load> s_load;
@@ -253,7 +254,7 @@ void Picture(ImDrawList* draw, const ui::SelectionImage& picture, ImVec2 min, Im
 
 // Inside a page's DrawMenuBackdrop: the pictures shown and the page's scrim
 // over the whole screen; false (Ember's own art) while the menu does not
-// allow it, the setting is off or nothing has loaded yet.
+// allow it, the game's pictures are not wanted or nothing has loaded yet.
 bool Draw(ImDrawList* draw, ImVec2 min, ImVec2 max) {
     std::lock_guard<std::mutex> lock(s_mutex);
     if (!s_allowed || !s_wanted || !s_art || s_cycle.Exhausted()) return false;
@@ -305,7 +306,7 @@ void Install(const movie_frames::Catalog& catalog) {
     spdlog::info("Menu backdrop: the game's pictures, {} painted and {} movie frames", catalog.stills.size(), catalog.frames.size());
 }
 
-void Frame(const backdrop::Surface& surface, bool wanted, const std::string& screen, ui::SelectionArt* art) {
+void Frame(const backdrop::Surface& surface, int mode, const std::string& screen, ui::SelectionArt* art) {
     std::lock_guard<std::mutex> lock(s_mutex);
     if (!s_catalog) return;
     s_watch.Presented(++s_presented, Seconds());
@@ -318,8 +319,11 @@ void Frame(const backdrop::Surface& surface, bool wanted, const std::string& scr
     // main menu flickers (it drops for a frame or two in menu transitions):
     // that would queue the same read again.
     if (!art || !surface.shellShown || surface.fighting || surface.watching || surface.replaying) AbandonLoad();
-    // Turned off: everything goes at once, and Ember's own art shows.
-    if (!wanted && s_wanted) LetGo("Background artwork turned off");
+    if (surface.shellShown) s_gallery.Shown(screen);
+    const bool wanted = s_gallery.Wanted(mode);
+    // Static, or Static, then gallery set while it waits for the second
+    // page: everything goes at once, and Ember's own art shows.
+    if (!wanted && s_wanted) LetGo("Background artwork set to Static");
     s_wanted = wanted;
     // Not drawn for a while (the menu closed, a fight): both pictures go, and
     // the next fades in from Ember's own art when the backdrop is back.

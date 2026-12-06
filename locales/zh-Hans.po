@@ -9162,7 +9162,16 @@ msgid "settings.menu_artwork"
 msgstr "背景插画"
 
 msgid "settings.menu_artwork_detail"
-msgstr "在 Ember 菜单后方显示游戏自带的插画，约每半分钟更换一张。关闭后保持 Ember 自带的背景。"
+msgstr "静态保留 Ember 自己的背景。先静态后图库在第一页保留背景，从下一页起显示游戏自己的插画，大约每半分钟换一张。图库从一开始就显示游戏的插画。"
+
+msgid "settings.menu_artwork_static"
+msgstr "静态"
+
+msgid "settings.menu_artwork_static_gallery"
+msgstr "先静态后图库"
+
+msgid "settings.menu_artwork_gallery"
+msgstr "图库"
 
 msgid "settings.screen_mode"
 msgstr "屏幕模式"

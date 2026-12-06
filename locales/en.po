@@ -8769,7 +8769,16 @@ msgid "settings.menu_artwork"
 msgstr "Background artwork"
 
 msgid "settings.menu_artwork_detail"
-msgstr "Shows the game's own artwork behind Ember's menu, a new picture about every half minute. Off keeps Ember's own background."
+msgstr "Static keeps Ember's own background. Static, then gallery keeps it on the first page and shows the game's own artwork from the next page on, a new picture about every half minute. Gallery shows the game's artwork from the start."
+
+msgid "settings.menu_artwork_static"
+msgstr "Static"
+
+msgid "settings.menu_artwork_static_gallery"
+msgstr "Static, then gallery"
+
+msgid "settings.menu_artwork_gallery"
+msgstr "Gallery"
 
 msgid "settings.screen_mode"
 msgstr "Screen mode"

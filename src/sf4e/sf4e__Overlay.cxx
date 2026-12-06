@@ -521,7 +521,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         surface.fighting = sf4e::netplay::Fighting(snapshot.session.match) || frame->ggpoSessionActive;
         surface.watching = snapshot.watchedGame.Active();
         surface.replaying = snapshot.replays.playback.playback || exporting;
-        sf4e::menu_backdrop::Frame(surface, snapshot.preferences.menuArtwork, shell.Navigation().Screen(), s_selectionArt.get());
+        sf4e::menu_backdrop::Frame(surface, snapshot.preferences.backdropMode, shell.Navigation().Screen(), s_selectionArt.get());
     }
     // Where fight chat finds the fight this frame (FightChatBox.hxx), keeping off the strip's panel the layers draw below.
     sf4e::ui::FightChatSeat chatSeat;

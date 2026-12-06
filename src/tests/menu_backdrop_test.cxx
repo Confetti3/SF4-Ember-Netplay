@@ -1,11 +1,13 @@
 // The menu backdrop's rules (MenuBackdropRules, MovieFrames), checked without
-// the game: where it may be drawn; the cycle holds, cross-fades, shuffles
+// the game: where it may be drawn; when Background artwork's choice wants the
+// game's pictures; the cycle holds, cross-fades, shuffles
 // with no picture twice in a row, loads one at a time, skips a picture that
 // does not load, never keeps more than two alive and lets everything go when
 // reset; each page gets its scrim and a picture covers any screen at its own
 // shape; the fallback order (frames, then the stills alone, then Ember's own
 // art); a catalog's rules, and SF4's catalog holds prologue and opening
 // frames only, never an ending.
+#include "../common/BackdropMode.hxx"
 #include "../common/MenuBackdropRules.hxx"
 #include "../common/MovieFrames.hxx"
 #include "../common/Sf4MovieFrames.hxx"
@@ -85,6 +87,26 @@ void Gates() {
     Surface watching = menu; watching.watching = true;
     Surface replaying = menu; replaying.replaying = true;
     for (const Surface& refused : {hidden, away, fighting, watching, replaying}) EXPECT(!Allowed(refused));
+}
+
+// Static never, Gallery from the start; Static, then gallery once a second
+// page is shown (no page yet is no page), and for good after that, back on
+// the first page too. A choice changed later follows the pages already seen.
+void GalleryStarts() {
+    GalleryGate gate;
+    EXPECT(gate.Wanted(ModeGallery));
+    EXPECT(!gate.Wanted(ModeStatic) && !gate.Wanted(ModeStaticThenGallery));
+    gate.Shown("");
+    gate.Shown("home");
+    gate.Shown("home");
+    EXPECT(!gate.Wanted(ModeStaticThenGallery));
+    gate.Shown("");
+    EXPECT(!gate.Wanted(ModeStaticThenGallery));
+    gate.Shown("online");
+    EXPECT(gate.Wanted(ModeStaticThenGallery) && gate.Wanted(ModeGallery));
+    EXPECT(!gate.Wanted(ModeStatic));
+    gate.Shown("home");
+    EXPECT(gate.Wanted(ModeStaticThenGallery));
 }
 
 void HoldAndCrossFade() {
@@ -339,6 +361,7 @@ void CuratedList() {
 
 int main() {
     Gates();
+    GalleryStarts();
     HoldAndCrossFade();
     OneLoadAfterTheFadeSettles();
     ShuffledNeverTwiceInARow();

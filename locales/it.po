@@ -9154,7 +9154,16 @@ msgid "settings.menu_artwork"
 msgstr "Illustrazioni di sfondo"
 
 msgid "settings.menu_artwork_detail"
-msgstr "Mostra le illustrazioni del gioco dietro il menu di Ember, una nuova circa ogni mezzo minuto. Disattivato lascia lo sfondo di Ember."
+msgstr "Statico mantiene lo sfondo di Ember. Statico, poi galleria lo mantiene sulla prima pagina e mostra le illustrazioni del gioco dalla pagina successiva, una nuova immagine ogni mezzo minuto circa. Galleria mostra le illustrazioni del gioco fin dall'inizio."
+
+msgid "settings.menu_artwork_static"
+msgstr "Statico"
+
+msgid "settings.menu_artwork_static_gallery"
+msgstr "Statico, poi galleria"
+
+msgid "settings.menu_artwork_gallery"
+msgstr "Galleria"
 
 msgid "settings.screen_mode"
 msgstr "Modalità schermo"

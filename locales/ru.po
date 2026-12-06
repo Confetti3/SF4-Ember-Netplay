@@ -9154,7 +9154,16 @@ msgid "settings.menu_artwork"
 msgstr "Иллюстрации на фоне"
 
 msgid "settings.menu_artwork_detail"
-msgstr "Показывает иллюстрации самой игры за меню Ember, новую примерно каждые полминуты. Если выключено, остаётся собственный фон Ember."
+msgstr "Статичный оставляет собственный фон Ember. Статичный, затем галерея оставляет его на первой странице и со следующей страницы показывает изображения из самой игры, новое примерно каждые полминуты. Галерея показывает изображения из игры с самого начала."
+
+msgid "settings.menu_artwork_static"
+msgstr "Статичный"
+
+msgid "settings.menu_artwork_static_gallery"
+msgstr "Статичный, затем галерея"
+
+msgid "settings.menu_artwork_gallery"
+msgstr "Галерея"
 
 msgid "settings.screen_mode"
 msgstr "Режим экрана"

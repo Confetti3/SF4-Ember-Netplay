@@ -9162,7 +9162,16 @@ msgid "settings.menu_artwork"
 msgstr "배경 일러스트"
 
 msgid "settings.menu_artwork_detail"
-msgstr "Ember 메뉴 뒤에 게임의 일러스트를 표시하며, 약 30초마다 다른 그림으로 바뀝니다. 끄면 Ember 자체 배경이 유지됩니다."
+msgstr "고정은 Ember 고유의 배경을 유지합니다. 고정 후 갤러리는 첫 페이지에서는 배경을 유지하고 다음 페이지부터 게임 자체의 일러스트를 약 30초마다 바꾸어 보여 줍니다. 갤러리는 처음부터 게임의 일러스트를 보여 줍니다."
+
+msgid "settings.menu_artwork_static"
+msgstr "고정"
+
+msgid "settings.menu_artwork_static_gallery"
+msgstr "고정 후 갤러리"
+
+msgid "settings.menu_artwork_gallery"
+msgstr "갤러리"
 
 msgid "settings.screen_mode"
 msgstr "화면 모드"

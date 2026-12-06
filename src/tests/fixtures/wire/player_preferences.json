@@ -22,6 +22,7 @@
     "area": "auto",
     "autoDelayStyle": 1,
     "autoInputDelay": false,
+    "backdropMode": 1,
     "backgroundPlay": true,
     "borderless": true,
     "buttonLayouts": [
@@ -102,7 +103,6 @@
     "matchHudNameOffset": -12,
     "matchHudRaised": true,
     "matchHudSize": 2,
-    "menuArtwork": true,
     "pictureMode": 1,
     "pictureSpot": 7,
     "quickJoinAnyClass": false,

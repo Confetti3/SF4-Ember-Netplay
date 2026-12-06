@@ -5,6 +5,8 @@
 // SfvBackdropRules (its art set aside: a game's pictures are MovieFrames.hxx):
 // - where it may be drawn: the shell shown over the game's main menu, with no
 //   game played, watched or replayed;
+// - when the game's pictures are wanted, by Background artwork's choice
+//   (BackdropMode.hxx): never, from the start, or from the second page on;
 // - the cycle: a shuffled order with no picture twice in a row, a picture
 //   held for a while and then cross-faded into the next, one load at a time,
 //   a picture that does not load skipped for the session, and the clock
@@ -18,6 +20,7 @@
 #include <cstdint>
 #include <optional>
 #include <random>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -37,6 +40,24 @@ struct Surface {
     bool replaying = false; // a replay plays back or is exported
 };
 bool Allowed(const Surface& surface);
+
+// --- When the game's pictures are wanted ---
+
+// Background artwork's choice (`mode`, BackdropMode.hxx) against the pages
+// the shell has shown this session: Static never wants the game's pictures
+// and Gallery always does; Static, then gallery wants them once the shell has
+// shown a page other than the one it opened on, and from then on for the
+// rest of the session, back on that first page too. Not thread-safe.
+class GalleryGate {
+public:
+    // Each frame the shell is shown: its screen (none is no page yet).
+    void Shown(std::string_view screen);
+    bool Wanted(int mode) const;
+
+private:
+    std::string first_;
+    bool moved_ = false;
+};
 
 // --- The page's scrim ---
 
