@@ -137,10 +137,13 @@ set(EMBER_LAUNCHER_UI
 set(EMBER_D3D9_ART
     ui/SelectionArtD3D9.cxx ui/SelectionArtD3D9.hxx)
 
-# The controller layers' SDL pad source: built into its own library below,
-# which only a game's mod links, so nothing else of the library needs SDL.
+# The controller layers' SDL pad source and the XInput layer's thread
+# (common/XInputLayerThread; its slots, common/XInputLayer, are neutral):
+# built into their own library below, which only a game's mod links, so
+# nothing else of the library needs SDL.
 set(EMBER_SDL
-    common/SdlPadSource.cxx common/SdlPadSource.hxx)
+    common/SdlPadSource.cxx common/SdlPadSource.hxx
+    common/XInputLayerThread.cxx common/XInputLayerThread.hxx)
 
 set(EMBER_NOT_FOR_WINDOWS
     # The Linux room host's helper client; Windows builds HelperClient.cxx.
@@ -213,7 +216,8 @@ set_property(SOURCE
 target_link_libraries(ember_neutral PRIVATE
     fmt::fmt ggpo::GGPO imgui::imgui nlohmann_json::nlohmann_json spdlog::spdlog ZLIB::ZLIB)
 # The SDL pad source (common/SdlPadSource), with SDL linked statically as in
-# SF4 Ember's build: SFV Ember's controller layer links it.
+# SF4 Ember's build: SFV Ember's controller layer links it, and SFxT Ember's
+# links the XInput layer's thread from here too.
 find_package(SDL3 CONFIG REQUIRED)
 ember_library_units("${EMBER_SDL}" _ember_sdl_units)
 add_library(ember_sdl_pads STATIC ${_ember_sdl_units})
