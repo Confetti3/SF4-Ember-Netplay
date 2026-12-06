@@ -9,8 +9,8 @@ pub const DUMP_BYTES: usize = 4 * 1024 * 1024;
 pub const META_BYTES: usize = 16 * 1024;
 // The logs a report may carry, as each product's launcher names them (the
 // library's ProductIdentity: gameLog, launcherLog, crashLog, and the helper's
-// log): SF4 Ember's, then SFV Ember's. A report carries at most four, any of
-// these, each once.
+// log): SF4 Ember's, SFV Ember's, then SFxT Ember's. A report carries at most
+// four, any of these, each once.
 pub const LOG_NAMES: [&str; 4] = ["sf4e.log", "launcher.log", "sf4e-crash.log", "sf4-net.log"];
 pub const SFV_LOG_NAMES: [&str; 4] = [
     "sfv_ember.log",
@@ -18,10 +18,16 @@ pub const SFV_LOG_NAMES: [&str; 4] = [
     "sfv_ember-crash.log",
     "sf4-net.log",
 ];
+pub const SFXT_LOG_NAMES: [&str; 4] = [
+    "sfxt.log",
+    "sfxt-launcher.log",
+    "sfxt-crash.log",
+    "sf4-net.log",
+];
 // Each product's crash record, which names a dumpless crash's module.
-pub const CRASH_LOGS: [&str; 2] = ["sf4e-crash.log", "sfv_ember-crash.log"];
+pub const CRASH_LOGS: [&str; 3] = ["sf4e-crash.log", "sfv_ember-crash.log", "sfxt-crash.log"];
 pub fn allowed_log(name: &str) -> bool {
-    LOG_NAMES.contains(&name) || SFV_LOG_NAMES.contains(&name)
+    LOG_NAMES.contains(&name) || SFV_LOG_NAMES.contains(&name) || SFXT_LOG_NAMES.contains(&name)
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]

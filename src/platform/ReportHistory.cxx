@@ -87,6 +87,20 @@ bool ReportHistory::Complete(const Record& outcome, History* history) {
     if (history) history->sent = std::move(next);
     return true;
 }
+bool ReportHistory::Release(const Record& reservation, History* history) {
+    if (path_.empty() || reservation.attempt.empty()) { if (history) *history = Read(path_); return false; }
+    HistoryLock lock(path_, lockWait_);
+    auto current = Read(path_);
+    if (history) *history = current;
+    if (!lock.Held() || !current.readable) return false;
+    auto next = current.sent;
+    const auto found = std::remove_if(next.begin(), next.end(), [&](const Record& r) { return r.attempt == reservation.attempt; });
+    if (found == next.end()) return true;
+    next.erase(found, next.end());
+    if (!publish_(path_, SentJson(next))) return false;
+    if (history) history->sent = std::move(next);
+    return true;
+}
 std::filesystem::path SentReportsPath() {
     const auto directory = netplay::SettingsStore::DefaultDirectory();
     return directory.empty() ? std::filesystem::path() : std::filesystem::path(directory) / L"sent-reports.json";

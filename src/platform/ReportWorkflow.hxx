@@ -73,6 +73,10 @@ public:
     static WorkflowState Execute(const Operation& operation, WorkflowState state,
         const std::function<bool()>& cancelled, const WorkflowDependencies& dependencies = {});
 };
+// A multipart boundary no report is likely to hold ("EmberReport" and a GUID's digits); throws when no GUID can be made.
+std::string ReportBoundary();
+// "Windows <major>.<minor> build <n>" as the report's metadata names this PC's Windows.
+std::string WindowsVersion();
 // Send problem reports (netplay/BoolPreferences.hxx) as saved in
 // `settingsDirectory`, or nothing when the settings cannot be read;
 // TurnReportsOn saves it on, as Always send asks.

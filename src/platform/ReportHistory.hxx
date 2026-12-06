@@ -43,6 +43,9 @@ public:
     // Replaces the reservation with how the send went. False when the record
     // could not be changed, which leaves the reservation counted.
     bool Complete(const Record& outcome, History* history = nullptr);
+    // Takes back a reservation whose upload the intake answered as busy: nothing reached it, so the send is not counted
+    // against the day. True when it is gone (or was never there); false when the record could not be changed.
+    bool Release(const Record& reservation, History* history = nullptr);
     const std::filesystem::path& Path() const { return path_; }
 private:
     std::filesystem::path path_;

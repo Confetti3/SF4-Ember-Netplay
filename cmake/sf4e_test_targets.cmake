@@ -213,6 +213,12 @@ sf4e_add_unit_test(NAME UiPreferencesStore SOURCES "src/tests/ui_preferences_sto
 sf4e_add_unit_test(NAME RecordingFileStore SOURCES "src/tests/recording_file_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 
 sf4e_add_unit_test(NAME ProblemReport SOURCES "src/tests/problem_report_test.cxx" LIBS sf4e_problem_report TIMEOUT 30)
+# A desync's report (docs/design/DESYNC_REPORTS.md): the spool, the courier against a loopback intake and the products'
+# reports-on default. The files are the library's, which SFV Ember and SFxT Ember build; SF4 Ember's own build compiles
+# them for this test alone.
+sf4e_add_unit_test(NAME DesyncCourier SOURCES "src/tests/desync_courier_test.cxx" "src/platform/DesyncReport.cxx"
+    "src/platform/DesyncSpool.cxx" "src/platform/DesyncCourier.cxx" "src/platform/ReportsDefault.cxx"
+    LIBS sf4e_app_services sf4e_common sf4e_settings ws2_32 TIMEOUT 60)
 
 # The scenario fragments' non-template parts compile on their own; the
 # scenarios still run in the order ui_render_test.cxx calls them.

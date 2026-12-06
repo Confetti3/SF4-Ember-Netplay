@@ -110,12 +110,13 @@ async fn multipart_accepts_all_allowlisted_logs_and_optional_dump() {
     }
 }
 
-#[tokio::test]
-async fn sfv_ember_reports_carry_its_own_logs() {
+// Each product's reports carry its own four logs (SFV Ember's, SFxT Ember's).
+// `near`: names close to the product's own, which are still refused.
+async fn product_reports_carry_their_own_logs(names: [&str; 4], game_log: &str, crash_log: &str, near: [&str; 3]) {
     let temp = Temp::new();
     let state = app(&temp).await;
     let mut input = vec![meta_part()];
-    for name in intake::SFV_LOG_NAMES {
+    for name in names {
         input.push(("log", Some(name), b"desync: checkpoint 2580".to_vec()));
     }
     let response = router(state.clone())
@@ -134,22 +135,44 @@ async fn sfv_ember_reports_carry_its_own_logs() {
     let event: Value = serde_json::from_slice(&stored).unwrap();
     let logs = event["extra"]["logs"].as_object().unwrap();
     assert_eq!(logs.len(), 4);
-    assert_eq!(logs["sfv_ember.log"], "desync: checkpoint 2580");
-    assert!(logs.contains_key("sfv_ember-crash.log"));
+    assert_eq!(logs[game_log], "desync: checkpoint 2580");
+    assert!(logs.contains_key(crash_log));
     // Still four at most, whichever product's names they are.
     let mut fifth = vec![meta_part()];
-    for name in intake::SFV_LOG_NAMES {
+    for name in names {
         fifth.push(("log", Some(name), vec![]));
     }
     fifth.push(("log", Some("sf4e.log"), vec![]));
     assert_eq!(validate(parts(fifth)).await, StatusCode::BAD_REQUEST);
     // Only the products' own names: a near miss is still refused.
-    for name in ["sfv_ember.txt", "sfv-ember.log", "../sfv_ember.log"] {
+    for name in near {
         assert_eq!(
             validate(parts(vec![meta_part(), ("log", Some(name), vec![])])).await,
             StatusCode::BAD_REQUEST
         );
     }
+}
+
+#[tokio::test]
+async fn sfv_ember_reports_carry_its_own_logs() {
+    product_reports_carry_their_own_logs(
+        intake::SFV_LOG_NAMES,
+        "sfv_ember.log",
+        "sfv_ember-crash.log",
+        ["sfv_ember.txt", "sfv-ember.log", "../sfv_ember.log"],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn sfxt_ember_reports_carry_its_own_logs() {
+    product_reports_carry_their_own_logs(
+        intake::SFXT_LOG_NAMES,
+        "sfxt.log",
+        "sfxt-crash.log",
+        ["sfxt.txt", "sfxt_launcher.log", "../sfxt.log"],
+    )
+    .await;
 }
 
 #[tokio::test]
