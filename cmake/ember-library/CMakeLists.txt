@@ -55,7 +55,7 @@ file(GLOB_RECURSE _ember_files CONFIGURE_DEPENDS RELATIVE "${EMBER_SOURCE_ROOT}"
     "${EMBER_SOURCE_ROOT}/common/*" "${EMBER_SOURCE_ROOT}/netplay/*" "${EMBER_SOURCE_ROOT}/platform/*"
     "${EMBER_SOURCE_ROOT}/session/*" "${EMBER_SOURCE_ROOT}/ui/*" "${EMBER_SOURCE_ROOT}/launcher/update/*")
 list(APPEND _ember_files
-    launcher/RunningGameFocus.hxx launcher/GameLocator.cxx launcher/GameLocator.hxx launcher/LaunchSteps.hxx
+    launcher/RunningGameFocus.hxx launcher/WindowForward.hxx launcher/GameLocator.cxx launcher/GameLocator.hxx launcher/LaunchSteps.hxx
     launcher/netplay/netplay_persist.cxx launcher/netplay/netplay_persist.hxx
     discord/BridgeServer.hxx discord/Presence.hxx discord/Ticket.hxx
     training/FrameMeter.hxx training/HitBoxes.hxx training/MoveInputs.hxx training/PracticeSettings.hxx

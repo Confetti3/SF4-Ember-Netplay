@@ -9,12 +9,12 @@
 #include <spdlog/spdlog.h>
 
 #include "../platform/GameWindowSection.hxx"
+#include "WindowForward.hxx"
 
 namespace sf4e {
 namespace launcher {
 
-// The browser that took the click started this process, which is why Windows
-// lets it change the foreground window. When it does not, the taskbar button flashes.
+// The window the game published, brought forward (BringForward).
 inline void FocusRunningGame() {
 	platform::GameWindowRecord game;
 	if (!platform::ReadGameWindow(game)) {
@@ -28,22 +28,10 @@ inline void FocusRunningGame() {
 		spdlog::info("The published game window is gone; nothing to bring forward");
 		return;
 	}
-	AllowSetForegroundWindow(game.pid);
-	if (IsIconic(window)) {
-		// What the taskbar sends to a minimized window. The game restores
-		// itself from its device reset as it does after an alt-tab. The wait
-		// is bounded: a game that does not answer must not hold the launcher.
-		DWORD_PTR ignored = 0;
-		SendMessageTimeoutW(window, WM_SYSCOMMAND, SC_RESTORE, 0, SMTO_ABORTIFHUNG, 1000, &ignored);
-	}
-	SetForegroundWindow(window);
-	if (GetForegroundWindow() == window) {
+	if (BringForward(window, game.pid) == Forward::InFront)
 		spdlog::info("Brought the running game's window forward");
-		return;
-	}
-	FLASHWINFO flash{ sizeof(flash), window, FLASHW_ALL | FLASHW_TIMERNOFG, 0, 0 };
-	FlashWindowEx(&flash);
-	spdlog::info("Windows kept another window in front; flashed the running game's taskbar button");
+	else
+		spdlog::info("Windows kept another window in front; flashed the running game's taskbar button");
 }
 
 } // namespace launcher
