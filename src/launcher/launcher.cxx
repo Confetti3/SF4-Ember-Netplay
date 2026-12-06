@@ -23,6 +23,8 @@
 #include "../platform/Elevation.hxx"
 #include "../platform/HelperPipe.hxx"
 #include "../platform/LauncherInstance.hxx"
+#include "../platform/LaunchLink.hxx"
+#include "../platform/LinkScheme.hxx"
 #include "../platform/Utf8.hxx"
 #include "../platform/VideoLinkServe.hxx"
 #include "../platform/WineBuiltin.hxx"
@@ -381,34 +383,6 @@ bool ShowRecovery(std::string message, std::wstring& gameDirectory, bool updates
 		[](const std::string& line) { spdlog::warn("{}", line); }, tone, canStart, crash, offer);
 }
 
-// Lets the /j page on embernetplay.link hand a room link to Ember through
-// ember://join/<code>. Per user (HKCU), no elevation; written only when the
-// command does not already name this Launcher.exe. A wrong or missing entry
-// costs nothing: the page always offers the link to copy and paste instead.
-static void RegisterJoinScheme() {
-    wchar_t executable[MAX_PATH] = {};
-    const DWORD length = GetModuleFileNameW(nullptr, executable, MAX_PATH);
-    if (!length || length >= MAX_PATH) return;
-    const std::wstring command = L"\"" + std::wstring(executable) + L"\" --join-link \"%1\"";
-    const std::wstring schemeKey = L"Software\\Classes\\" + sf4e::platform::Utf8ToWide(ember::Product().urlScheme);
-    const std::wstring commandKey = schemeKey + L"\\shell\\open\\command";
-    wchar_t current[2 * MAX_PATH] = {};
-    DWORD size = sizeof(current);
-    if (RegGetValueW(HKEY_CURRENT_USER, commandKey.c_str(), nullptr, RRF_RT_REG_SZ, nullptr, current, &size) == ERROR_SUCCESS &&
-        command == current) return;
-    const auto set = [](const std::wstring& key, const wchar_t* name, const std::wstring& value) {
-        return RegSetKeyValueW(HKEY_CURRENT_USER, key.c_str(), name, REG_SZ, value.c_str(),
-            static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS;
-    };
-    const bool registered =
-        set(schemeKey, nullptr, L"URL:" + sf4e::platform::Utf8ToWide(ember::Product().branding.productName) + L" room link") &&
-        set(schemeKey, L"URL Protocol", L"") &&
-        set(schemeKey + L"\\DefaultIcon", nullptr, L"\"" + std::wstring(executable) + L"\",0") &&
-        set(commandKey, nullptr, command);
-    if (registered) spdlog::info("Registered the {}: room link handler", ember::Product().urlScheme);
-    else spdlog::warn("Could not register the {}: room link handler", ember::Product().urlScheme);
-}
-
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     sf4e::install::ConfigureDllSearch();
     auto languagePreference = sf4e::platform::LoadLanguagePreference();
@@ -474,16 +448,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     // The link is a room's short code, never logged, a tournament match, a
     // public room of a service (its IDs are not logged either), or a
     // tournament service asking the player to connect Discord.
-    const std::string joinCode = joinUri.empty() ? std::string() : sf4e::join_link::ParseUri(joinUri);
-    const auto matchLink = joinUri.empty() || !joinCode.empty() ? sf4e::tournament_link::MatchLink() :
-        sf4e::tournament_link::ParseLink(joinUri);
-    const auto publicRoomLink = joinUri.empty() || !joinCode.empty() || matchLink.Valid() ? sf4e::tournament_link::RoomLink() :
-        sf4e::tournament_link::ParseRoomLink(joinUri);
-    const std::string connectBridge = joinUri.empty() || !joinCode.empty() || matchLink.Valid() || publicRoomLink.Valid() ? std::string() :
-        sf4e::tournament_link::ParseConnectLink(joinUri);
     // A replay link names an archived replay to play (common/ReplayLink.hxx).
-    const std::string replayLink = joinUri.empty() || !joinCode.empty() || matchLink.Valid() || publicRoomLink.Valid() || !connectBridge.empty() ? std::string() :
-        ember::launch::ResolveReplayLink(joinUri);
+    const auto link = sf4e::launch_link::Parse(joinUri, [](const std::string& uri) { return ember::launch::ResolveReplayLink(uri); });
+    const std::string& joinCode = link.room;
+    const auto& matchLink = link.match;
+    const auto& publicRoomLink = link.publicRoom;
+    const std::string& connectBridge = link.connectBridge;
+    const std::string& replayLink = link.replayFile;
     if (!joinCode.empty()) spdlog::info("Started with a room link");
     else if (matchLink.Valid()) spdlog::info("Started with a link to tournament match {}", matchLink.matchId);
     else if (publicRoomLink.Valid()) spdlog::info("Started with a public room link");
@@ -512,13 +483,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         // A public room link asks for a ticket for that room only when the
         // player is free. A connect link opens the Connect Discord screen,
         // where the player decides. A replay link is played from the main menu.
-        const char* handedOver = nullptr;
-        if (!joinCode.empty() && sf4e::platform::DeliverJoinLink(joinCode)) handedOver = "room link";
-        else if (matchLink.Valid() && sf4e::platform::DeliverMatchLink(matchLink)) handedOver = "tournament match link";
-        else if (publicRoomLink.Valid() && sf4e::platform::DeliverPublicRoomLink(publicRoomLink)) handedOver = "public room link";
-        else if (!connectBridge.empty() && sf4e::platform::DeliverConnectLink(connectBridge)) handedOver = "Discord connect link";
-        else if (!replayLink.empty() && sf4e::platform::DeliverReplayLink(replayLink)) handedOver = "replay link";
-        if (handedOver) {
+        if (const char* handedOver = sf4e::platform::DeliverLaunchLink(link)) {
             spdlog::info("Handed the {} to the running game", handedOver);
             // The player started this from a browser, which is still in front of the game.
             sf4e::launcher::FocusRunningGame();
@@ -531,7 +496,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         if (!discordLaunch) ShowLauncherMessage("launcher.already_running", MB_OK | MB_ICONINFORMATION);
         return 0;
     }
-    RegisterJoinScheme();
+    sf4e::platform::RegisterJoinScheme();
     // An update interrupted mid-install must be restored before the game runs
     // on a half-replaced install. The Updater restarts the Launcher after.
     switch (sf4e::launcher::StartPendingUpdateRecovery(GetCurrentProcessId())) {
@@ -552,20 +517,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     ember::launch::Prepare(settings, showConsole);
     SetEnvironmentVariableW(L"SF4E_START_OFFLINE", offline ? L"1" : nullptr);
     SetEnvironmentVariableW(L"SF4E_HOST_PUBLIC_ROOM", hostPublicRoom ? L"1" : nullptr);
-    // The game reads the room link once at start and clears it (NetplayRuntime).
-    SetEnvironmentVariableW(L"SF4E_JOIN_LINK", joinCode.empty() ? nullptr : sf4e::platform::Utf8ToWide(joinCode.c_str()).c_str());
-    // A match link likewise, as "<bridge id> <match id>".
-    SetEnvironmentVariableW(L"SF4E_MATCH_LINK", !matchLink.Valid() ? nullptr :
-        sf4e::platform::Utf8ToWide((matchLink.bridgeId + " " + matchLink.matchId).c_str()).c_str());
-    // A public room link likewise, as "<bridge id> <room id>".
-    SetEnvironmentVariableW(L"SF4E_PUBLIC_ROOM_LINK", !publicRoomLink.Valid() ? nullptr :
-        sf4e::platform::Utf8ToWide((publicRoomLink.bridgeId + " " + publicRoomLink.roomId).c_str()).c_str());
-    // A connect link as the service's ID.
-    SetEnvironmentVariableW(L"SF4E_CONNECT_LINK", connectBridge.empty() ? nullptr :
-        sf4e::platform::Utf8ToWide(connectBridge.c_str()).c_str());
-    // A replay link as the file's path.
-    SetEnvironmentVariableW(L"SF4E_REPLAY_LINK", replayLink.empty() ? nullptr :
-        sf4e::platform::Utf8ToWide(replayLink.c_str()).c_str());
+    // The game reads the link once at start and clears it (NetplayRuntime).
+    sf4e::platform::PassLaunchLink(link);
     // A folder picked in recovery on an earlier launch comes before the search.
     sf4e::launcher::RememberedFolder remembered{sf4e::platform::Utf8ToWide(settings.gameDirectory.c_str())};
     const auto exists = [](const std::wstring& path) { return PathFileExistsW(path.c_str()) != FALSE; };

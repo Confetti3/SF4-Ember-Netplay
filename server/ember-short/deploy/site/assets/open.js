@@ -1,5 +1,5 @@
 // needs: site
-// Opens an Ember link: a room invitation (/j#CODE), a tournament match
+// Opens an Ember link: a room invitation (/j#CODE, /v#CODE for SFV Ember, /x#CODE for SFxT Ember), a tournament match
 // (/m#BRIDGE/MATCH), a public room of a service (/r#BRIDGE/ROOM), or, at
 // /start, tells a player new to Ember how to get it
 // and connect Discord for tournament sites. A site that names its service
@@ -82,16 +82,28 @@
   }
 
   // A room link: the code from the fragment, or from a path someone typed.
-  // /j is an SF4 Ember room's link and /v an SFV Ember room's: the same code,
-  // opened in the Ember that made it.
+  // /j is an SF4 Ember room's link, /v an SFV Ember room's and /x an SFxT
+  // Ember room's: the same code, opened in the Ember that made it.
   function room(path, fragment) {
-    var page = /^\/v(\/|$)/.test(path) ? '/v' : /^\/j(\/|$)/.test(path) ? '/j' : null;
+    var page = /^\/v(\/|$)/.test(path) ? '/v' : /^\/x(\/|$)/.test(path) ? '/x' : /^\/j(\/|$)/.test(path) ? '/j' : null;
     if (!page) return null;
     var typed = path.slice(page.length).replace(/^\//, '');
     var code = parseCode(fragment) || parseCode(typed);
     if (!code) return null;
     // A code typed into the path moves into the fragment, out of later requests.
     if (typed && history.replaceState) history.replaceState(null, '', page + '#' + code);
+    if (page === '/x') return {
+      title: 'Join an SFxT Ember room',
+      lead: 'Someone invited you to an SFxT Ember room.',
+      game: 'sfxt',
+      code: code,
+      ember: 'ember-sfxt://join/' + code,
+      link: 'https://embernetplay.link/x#' + code,
+      after: 'SFxT Ember joins the room. Your browser may ask first whether to open SFxT Ember.',
+      steps: ['Start SFxT Ember.', 'Choose <strong>Online play</strong>, then <strong>Join room</strong>.',
+        'Choose <strong>Paste invitation</strong>, then <strong>Join room</strong>.'],
+      lasts: 'The link works while the room is open. If it stops working, ask the host for a new one.'
+    };
     if (page === '/v') return {
       title: 'Join an SFV Ember room',
       lead: 'Someone invited you to an SFV Ember room.',
@@ -305,14 +317,15 @@
   // Shows what found offers, and returns what to do once it shows: open a
   // match by itself, or nothing.
   function draw(found, path) {
-    var sfv = found.game === 'sfv';
+    // A game other than SF4's has its own Ember: none of SF4 Ember's notes or download is its.
+    var sfv = found.game === 'sfv' || found.game === 'sfxt';
     document.getElementById('lead').textContent = found.lead;
     if (found.phone) document.getElementById('phone').textContent = found.phone;
     document.getElementById('page').hidden = false;
     // Public rooms, matches and Connect Discord open only in Ember 1.1.0 or
     // newer, and those of the staging bridge only in Nightly. None of that,
     // nor SF4 Ember's download, is SFV Ember's.
-    document.getElementById('version').hidden = path.indexOf('/j') === 0 || path.indexOf('/v') === 0 || sfv;
+    document.getElementById('version').hidden = path.indexOf('/j') === 0 || path.indexOf('/v') === 0 || path.indexOf('/x') === 0 || sfv;
     document.getElementById('not-opened-download').hidden = sfv;
     if (found.bridge === STAGING_BRIDGE) {
       document.getElementById('version').textContent = NIGHTLY_NOTE;
@@ -479,8 +492,8 @@
   var leftPage = false;
   var recording = false;
   function opened() {
-    // SFV Ember's link says nothing of SF4 Ember's handler.
-    var flagged = !current || current.game !== 'sfv';
+    // SFV Ember's and SFxT Ember's links say nothing of SF4 Ember's handler.
+    var flagged = !current || (current.game !== 'sfv' && current.game !== 'sfxt');
     leftPage = false;
     recording = flagged;
     clearTimeout(openTimer);
