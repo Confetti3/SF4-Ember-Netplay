@@ -26,11 +26,10 @@ MatchResultCapture Capture(room::MatchResult result, unsigned slot) {
 // A private room whose table 1 seats members 4 (player 1, fighter 12) and 5 (player 2, fighter 30).
 room::Snapshot Room() {
 	room::Snapshot snapshot;
-	room::Table table;
+	room::Table& table = snapshot.tables[1];
 	table.id = 1;
 	table.p1 = 4;
 	table.p2 = 5;
-	snapshot.tables.push_back(table);
 	room::Member p1, p2;
 	p1.id = 4; p1.fighter = 12;
 	p2.id = 5; p2.fighter = 30;

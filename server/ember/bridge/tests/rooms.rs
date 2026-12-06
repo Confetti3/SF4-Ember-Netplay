@@ -70,6 +70,7 @@ async fn the_supervisor_must_be_a_loopback_address() {
             friends: false,
             developers: Vec::new(),
             game: ember_protocol::game::Game::Usf4,
+            private_room_points: false,
             door: None,
         });
         assert!(config.validate().is_err(), "{refused}");
@@ -85,6 +86,7 @@ async fn the_supervisor_must_be_a_loopback_address() {
             friends: false,
             developers: Vec::new(),
             game: ember_protocol::game::Game::Usf4,
+            private_room_points: false,
             door: None,
         });
         assert!(config.validate().is_ok(), "{accepted}");
