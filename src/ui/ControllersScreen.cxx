@@ -95,7 +95,7 @@ std::optional<ControllerRequest> ControllerAction(const MenuAction& action, cons
 }
 std::vector<MenuEntry> PlayerControllerRows(const netplay::PlayerPreferences& p, const std::string& controller,
     int deviceType, PromptBrand brand, const std::vector<PadView>& pads, bool pending, bool canChange, bool canEdit, bool idle, Layer layer,
-    const ember::SettingsFeatures& features) {
+    const char* borderlessDetail) {
     NoteUserText(controller.c_str());
     const auto count = std::count_if(pads.begin(), pads.end(), [](const PadView& pad) { return pad.state != RowState::Absent; });
     auto controllers = Row("controllers", loc::T("player.controllers"), loc::Tf("player.controllers_detail", controller));
@@ -124,7 +124,7 @@ std::vector<MenuEntry> PlayerControllerRows(const netplay::PlayerPreferences& p,
         OnOffValue(p, "lower-input-lag", loc::T("player.lower_input_lag"), loc::T("player.lower_input_lag_detail"), canEdit),
         OnOffValue(p, "lower-keyboard-lag", loc::T("player.lower_keyboard_lag"), loc::T("player.lower_keyboard_lag_detail"), canEdit),
         OnOffValue(p, "faster-display", loc::T("player.faster_display"), loc::T("player.faster_display_detail"), canEdit),
-        OnOffValue(p, "borderless", loc::T("player.borderless"), loc::T(features.borderlessDetail), canEdit),
+        OnOffValue(p, "borderless", loc::T("player.borderless"), loc::T(borderlessDetail), canEdit),
         OnOffValue(p, "game-reads-pads", loc::T("player.game_reads"), gameDetail, canEdit)};
 }
 namespace {

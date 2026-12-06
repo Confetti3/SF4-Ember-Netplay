@@ -13,7 +13,7 @@ void ShootButtonLayout(sf4e::ui::ApplicationShell& shell, sf4e::ui::ShellView& v
     view.pads = {pad}; view.padLayer = Layer::Active; view.atMainMenu = view.canEditPreferences = true;
     view.inputDevice.type = input::PadXInput; view.gameplayBrand = view.promptBrand = pad.brand;
     view.preferences.buttonLayouts.clear();
-    const auto open = [&] { page("player"); draw(); shell.Navigation().Focus("controls", PlayerControllerRows(view.preferences, pad.name, input::PadXInput, pad.brand, view.pads, false, true, true, true)); draw(nullptr, MenuInput::Select, 1); draw(); };
+    const auto open = [&] { page("player"); draw(); shell.Navigation().Focus("controls", PlayerControllerRows(view.preferences, pad.name, input::PadXInput, pad.brand, view.pads, false, true, true, true, gamepads::Layer::Active, "player.borderless_detail")); draw(nullptr, MenuInput::Select, 1); draw(); };
     const auto focus = [&](const char* id) { draw(); const auto& target = view.pads[0]; shell.Navigation().Focus(id, ButtonLayoutRows(target, true)); draw(); };
     open();
     view.pads[0].brand = view.gameplayBrand = {Brand::Xbox}; view.pads[0].picture = "controller_xboxseries"; view.pads[0].name = "Xbox Series controller";

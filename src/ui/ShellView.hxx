@@ -251,6 +251,10 @@ struct ShellView {
     bool offersScreenMode = false;
     int screenMode = 0;
     ember::SettingsFeatures settingsFeatures = ember::SettingsFeatures::All();
+    // The Player page's Borderless row's detail (a locale key): each game's own words for the window Ember makes of its
+    // full screen (SF4's 16:9 size with bars beside it, SFxT's own resolution over its monitor). The game fills it
+    // (FillView); SF4 Ember leaves it, its own words being the default.
+    const char* borderlessDetail = "player.borderless_detail";
     // What the Replays screen offers of a replay beyond watching, keeping and
     // showing it (the adapter's replay capabilities): the game's own replay
     // list, a video, the frame meter, and its inputs and stats.

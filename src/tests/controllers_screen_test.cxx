@@ -56,14 +56,14 @@ static void Rows() {
     CHECK(off.size() == 2 && off[0].id == "pads-game" && off[1].id == "pads-none");
     CHECK(ControllerRows(Layer::Failed, {pad}, true, true)[0].id == "pads-unavailable");
     CHECK(LayerPending(false, true) && LayerPending(true, false) && !LayerPending(true, true) && !LayerPending(false, false));
-    auto player = PlayerControllerRows({}, "DualSense", input::PadXInput, {Brand::PlayStation}, pads, true, true, true, true);
+    auto player = PlayerControllerRows({}, "DualSense", input::PadXInput, {Brand::PlayStation}, pads, true, true, true, true, Layer::Active, "player.borderless_detail");
     const char* ids[] = {"name", "controllers", "capture", "keyboard", "button-prompts", "controls", "game-buttons", "background-play", "lower-input-lag", "lower-keyboard-lag", "faster-display", "borderless", "game-reads-pads"};
     CHECK(player.size() == std::size(ids));
     for (unsigned i = 0; i < player.size(); ++i) CHECK(player[i].id == ids[i]);
     CHECK(player[1].value == "7 connected" && !player[1].adjustable && player[1].detailText == DetailText::Name && player[2].detailText == DetailText::Name);
     CHECK(player[4].value == "Automatic" && player[4].detail.find("\nShowing PlayStation buttons.") != std::string::npos);
     CHECK(player.back().value == "Off" && player.back().detail.find("\n\nRestart the game to apply this.") != std::string::npos);
-    const auto locked = PlayerControllerRows({}, "Pad", input::PadKeyboard, {}, {}, true, false, false, false);
+    const auto locked = PlayerControllerRows({}, "Pad", input::PadKeyboard, {}, {}, true, false, false, false, Layer::Active, "player.borderless_detail");
     CHECK(locked[1].enabled && !locked[2].enabled && !locked[4].enabled && !locked[5].enabled);
     CHECK(!locked.back().enabled && locked.back().detail == loc::T("settings.leave_room_to_edit"));
     CHECK(locked[4].detail == loc::T("settings.leave_room_to_edit"));
@@ -78,7 +78,7 @@ static void Rows() {
 static void LayoutEntryStates() {
     auto pad = View(1, RowState::Recognised, 0); pad.gameplay = true; pad.brand = {Brand::PlayStation, PlayStationArt::PS5};
     const auto player = [&](int device, Layer layer) {
-        return PlayerControllerRows({}, pad.name, device, pad.brand, {pad}, false, false, false, false, layer)[5];
+        return PlayerControllerRows({}, pad.name, device, pad.brand, {pad}, false, false, false, false, layer, "player.borderless_detail")[5];
     };
     auto row = player(input::PadXInput, Layer::Active);
     CHECK(row.enabled && row.value == loc::T("button_layout.game_layout") && row.detail == loc::Tf("player.button_layout_detail", pad.name));

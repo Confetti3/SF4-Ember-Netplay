@@ -198,7 +198,7 @@ public:
     static Entries Controls(Shell& s, const ShellView& v) {
         return PlayerControllerRows(s.preferences_, v.controller, v.inputDevice.type, v.gameplayBrand, v.pads,
             gamepads::LayerPending(s.preferences_.controllerLayer, v.runningControllerLayer), v.canChangeController, v.canEditPreferences,
-            v.session.room == netplay::RoomState::Idle, v.padLayer, v.settingsFeatures);
+            v.session.room == netplay::RoomState::Idle, v.padLayer, v.borderlessDetail);
     }
     static Entries ControllerList(Shell&, const ShellView& v) { return ControllerRows(v.padLayer, v.pads, v.canChangeController, v.canEditPreferences); }
     // The flag beside the player's name, where Select opens the country picker, and the

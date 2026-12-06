@@ -2065,7 +2065,7 @@ msgid "player.borderless_detail"
 msgstr "Il gioco riempie lo schermo in una finestra senza cornice, disegnato alla risoluzione dello schermo in 16:9, con bande nere su schermi più larghi o più alti. Finché è attivo, Alt+Invio e le opzioni di risoluzione e schermo intero del gioco non fanno nulla; il gioco conserva la tua scelta per quando sarà disattivato. Riguarda solo questo PC. Le modifiche si applicano al prossimo avvio del gioco."
 
 msgid "player.borderless_detail_window"
-msgstr "Il gioco riempie lo schermo in una finestra senza cornice, sul monitor in cui si trova, invece che a schermo intero esclusivo. Ridurlo a icona o fare clic su un'altra finestra non fa più perdere l'immagine, e il gioco mantiene la propria risoluzione. Influisce solo su questo PC. Le modifiche si applicano al prossimo avvio del gioco."
+msgstr "Il gioco riempie lo schermo in una finestra senza cornice, sul monitor in cui si trova, invece che a schermo intero esclusivo. Ridurlo a icona o fare clic su un'altra finestra non fa più perdere l'immagine, e il gioco mantiene la propria risoluzione. Prende ancora il focus come un gioco a schermo intero. Influisce solo su questo PC. Le modifiche si applicano al prossimo avvio del gioco."
 
 msgid "size.small"
 msgstr "Piccola"

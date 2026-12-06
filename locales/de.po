@@ -2065,7 +2065,7 @@ msgid "player.borderless_detail"
 msgstr "Das Spiel füllt den Bildschirm in einem Fenster ohne Rahmen, gerendert in der eigenen Auflösung des Bildschirms im Format 16:9, mit schwarzen Balken auf breiteren oder höheren Bildschirmen. Solange es an ist, bewirken Alt+Enter und die spieleigenen Optionen für Auflösung und Vollbild nichts; das Spiel behält deine Wahl dort für die Zeit, in der es aus ist. Betrifft nur diesen PC. Änderungen gelten ab dem nächsten Spielstart."
 
 msgid "player.borderless_detail_window"
-msgstr "Das Spiel füllt den Bildschirm in einem Fenster ohne Rahmen über dem Monitor, auf dem es läuft, statt im exklusiven Vollbild. Minimieren oder ein Klick in ein anderes Fenster lassen das Bild nicht mehr verloren gehen, und das Spiel behält seine eigene Auflösung. Betrifft nur diesen PC. Änderungen gelten beim nächsten Spielstart."
+msgstr "Das Spiel füllt den Bildschirm in einem Fenster ohne Rahmen über dem Monitor, auf dem es läuft, statt im exklusiven Vollbild. Minimieren oder ein Klick in ein anderes Fenster lassen das Bild nicht mehr verloren gehen, und das Spiel behält seine eigene Auflösung. Es nimmt den Fokus weiterhin wie ein Vollbildspiel an sich. Betrifft nur diesen PC. Änderungen gelten beim nächsten Spielstart."
 
 msgid "size.small"
 msgstr "Klein"
