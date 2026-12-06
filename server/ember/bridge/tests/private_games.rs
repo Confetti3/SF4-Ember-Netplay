@@ -12,6 +12,7 @@ use common::{
     supervisor::{Supervisor, enable, fake_supervisor, secrets},
 };
 use ember_protocol::levels::{PRIVATE_GAMES_FEATURE, PRIVATE_GAMES_PATH};
+use ember_protocol::skill::NO_ACCOUNT;
 use reqwest::StatusCode;
 use serde_json::{Value as Json_, json};
 
@@ -134,8 +135,9 @@ async fn one_report_alone_counts_nothing() {
 async fn two_ember_ids_of_one_account_count_nothing() {
     let (bridge, _fake, first, _second) = two_players().await;
     let third = player(&bridge, 3).await;
-    connect_discord(&bridge, "100", &third).await;
     assert_eq!(outcome(&bridge, &first, report(1, 0, 0, None)).await, "waiting");
+    // Account 100 signs in again from a third Ember ID, which takes it over.
+    common::seed::move_discord(bridge.state(), "100", third.id().as_str()).await;
     assert_eq!(outcome(&bridge, &third, report(1, 1, 0, None)).await, "disagreed");
     assert_eq!(account_points(&bridge, "100").await, None);
 }
@@ -209,5 +211,5 @@ async fn a_report_needs_an_account_and_the_bridges_game_and_fighters() {
     let (status, body) = send(&bridge, &stranger, report(1, 0, 0, None)).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
     // The refusal names its reason.
-    assert_eq!(body["error"]["details"]["reason"], "no_account", "{body}");
+    assert_eq!(body["error"]["details"]["reason"], NO_ACCOUNT, "{body}");
 }

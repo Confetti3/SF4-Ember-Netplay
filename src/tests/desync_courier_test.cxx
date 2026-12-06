@@ -10,6 +10,7 @@
 
 #include "../platform/DesyncCourier.hxx"
 #include "../platform/ReportsDefault.hxx"
+#include "../netplay/SettingsStore.hxx"
 
 #include "../common/ProductIdentity.hxx"
 
