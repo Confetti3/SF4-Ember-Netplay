@@ -59,7 +59,7 @@ glibc 2.43 at most (the VPS's).
 
 ## Origin, DNS, TLS and the reverse proxy (Kate's steps)
 
-1. DNS: an A record `sfv-bridge.embernetplay.link` → 74.208.200.95 (it does not
+1. DNS: an A record `sfv-bridge.embernetplay.link` → the VPS address (it does not
    resolve today). Everything else can be installed before it resolves; the
    scripts check through nginx with `--resolve`.
 2. TLS: nothing to do. `/etc/ssl/certs/embernetplay.link.fullchain.pem` is

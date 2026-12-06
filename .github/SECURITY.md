@@ -44,7 +44,7 @@ We aim to acknowledge within **7 days** and provide a fix or mitigation plan wit
 
 This is an **experimental unofficial port** for casual friends-only netplay — **not production-ready software**:
 
-- Official VPS broker uses **HTTPS** (`https://74-208-200-95.nip.io`); custom broker URLs may still be HTTP (requires `SF4E_ALLOW_HTTP_BROKER=1` on the client)
+- Official VPS broker uses **HTTPS** (`https://<broker-host>`); custom broker URLs may still be HTTP (requires `SF4E_ALLOW_HTTP_BROKER=1` on the client)
 - Room broker has **no room authentication** (friends-only codes)
 - Room codes are short; active rooms may be listed publicly
 - **Sidecar.dll hash** ensures matching builds between players; it is **not** anti-cheat or code signing

@@ -21,7 +21,7 @@ NOT public: 8787, 8788, 8789 (localhost only)
 
 ## Prerequisites
 
-1. **Domain name** with DNS A record pointing at your VPS (e.g. `netplay.example.com` → `74.208.200.95`).
+1. **Domain name** with DNS A record pointing at your VPS (e.g. `netplay.example.com` → `<your VPS address>`).
 2. Broker and dashboard deployed (`scripts/deploy-broker-vps.py`, `scripts/deploy-dashboard-vps.py`).
 3. Ports **80** and **443** reachable from the internet (for ACME and HTTPS).
 
