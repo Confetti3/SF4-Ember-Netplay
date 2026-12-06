@@ -431,7 +431,9 @@ sf4e_test_locks(PresentationSnapshot ember_runtime)
 # are SF4's, which sf4e_ui carries; the x64 library build links the fake
 # game's (fake_selection.cxx) in their place.
 add_executable(RuntimeCapabilitiesTest "src/tests/runtime_capabilities_test.cxx" "src/tests/fake_game.cxx"
-    "src/tests/fake_catalog.cxx" "src/tests/fake_session_verification.cxx")
+    "src/tests/fake_catalog.cxx" "src/tests/fake_session_verification.cxx"
+    # The launcher's link, which the runtime takes at its start; SF4 Ember compiles it into sf4e.
+    "src/platform/LaunchLink.cxx")
 target_compile_features(RuntimeCapabilitiesTest PRIVATE cxx_std_17)
 target_link_libraries(RuntimeCapabilitiesTest PRIVATE sf4e_product sf4e_runtime)
 add_test(NAME RuntimeCapabilities COMMAND RuntimeCapabilitiesTest)
