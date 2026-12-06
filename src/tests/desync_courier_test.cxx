@@ -199,31 +199,54 @@ void TheSpoolFile()
 
 void TheIntakesAnswers()
 {
+	// The one reader of an answer (ReadIntakeAnswer) and what the courier makes of it (VerdictOf).
+	const auto judged = [](const sf4e::HttpResponse& answer, bool withLog, Verdict verdict, IntakeResult result,
+							const std::string& reason) {
+		const Outcome outcome = Judge(answer, withLog);
+		return outcome.verdict == verdict && outcome.answer.result == result && outcome.answer.reason == reason;
+	};
 	sf4e::HttpResponse answer;
 	answer.request.ok = true;
 	answer.request.statusCode = 202;
 	answer.body = kAccepted;
-	CHECK(Judge(answer, true).verdict == Verdict::Delivered && Judge(answer, true).id.size() == 32);
+	CHECK(judged(answer, true, Verdict::Delivered, IntakeResult::Received, "") && Judge(answer, true).answer.id.size() == 32);
 	answer.request.ok = false;
 	answer.request.statusCode = 400;
 	answer.body = "{\"reason\":\"unknown_log_filename\"}";
-	CHECK(Judge(answer, true).verdict == Verdict::WithoutLog);
-	CHECK(Judge(answer, false).verdict == Verdict::Refused);
+	CHECK(judged(answer, true, Verdict::WithoutLog, IntakeResult::Refused, "unknown_log_filename"));
+	CHECK(judged(answer, false, Verdict::Refused, IntakeResult::Refused, "unknown_log_filename"));
 	answer.request.statusCode = 503;
 	answer.body.clear();
-	CHECK(Judge(answer, true).verdict == Verdict::Busy && Judge(answer, true).reason == "http_503");
+	CHECK(judged(answer, true, Verdict::Busy, IntakeResult::Unavailable, "http_503"));
 	answer.request.statusCode = 429;
-	CHECK(Judge(answer, true).verdict == Verdict::Busy && Judge(answer, true).reason == "http_429");
+	CHECK(judged(answer, true, Verdict::Busy, IntakeResult::RateLimited, "rate_limit"));
+	// 408 and 413 are the body refused, as the report workflow reads them: a desync report has no dump to leave out, so
+	// it is refused for good.
+	answer.request.statusCode = 408;
+	CHECK(judged(answer, true, Verdict::Refused, IntakeResult::BodyRefused, "http_408"));
 	answer.request.statusCode = 413;
-	CHECK(Judge(answer, true).verdict == Verdict::Refused && Judge(answer, true).reason == "http_413");
+	CHECK(judged(answer, true, Verdict::Refused, IntakeResult::BodyRefused, "http_413"));
 	answer.request.statusCode = 403;
 	answer.body = "{\"reason\":\"banned\"}";
-	CHECK(Judge(answer, true).verdict == Verdict::Refused && Judge(answer, true).reason == "banned");
-	answer.request.statusCode = 503;
+	CHECK(judged(answer, true, Verdict::Refused, IntakeResult::Refused, "banned"));
 	answer.body.clear();
 	answer.request.statusCode = 0;
 	answer.request.error = sf4e::HttpErrorKind::Timeout;
-	CHECK(Judge(answer, true).verdict == Verdict::Later && Judge(answer, true).reason == "timeout");
+	CHECK(judged(answer, true, Verdict::Later, IntakeResult::TimedOut, "timeout"));
+
+	// The record each answer settles, the same for both senders.
+	sf4e::reports::Record record;
+	SettleRecord(record, Judge(answer, true).answer);
+	CHECK(record.status == sf4e::reports::Status::NotSent && record.reason == "timeout" && record.id.empty());
+	answer.request.error = sf4e::HttpErrorKind::None;
+	answer.request.statusCode = 429;
+	SettleRecord(record, Judge(answer, true).answer);
+	CHECK(record.status == sf4e::reports::Status::Refused && record.reason == "rate_limit");
+	answer.request.ok = true;
+	answer.request.statusCode = 202;
+	answer.body = kAccepted;
+	SettleRecord(record, Judge(answer, true).answer);
+	CHECK(record.status == sf4e::reports::Status::Received && record.reason.empty() && record.id.size() == 32);
 }
 
 // A waiting report reaches the intake whole and redacted, and goes; the record of sent reports counts it.

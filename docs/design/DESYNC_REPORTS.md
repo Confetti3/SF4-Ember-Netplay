@@ -15,9 +15,12 @@ here; each product keeps only what its game knows.
 
 SF4 Ember is unchanged: its own build compiles the new files for their unit test only (`DesyncCourierTest`). The two
 small changes to files SF4 builds are refactors with no change in behaviour, proven by their existing tests
-(`ProblemReportTest`, `ApplicationServicesTest`): the intake's id and reason checks (`ValidReportId`, `IntakeReason`)
-moved from `ReportWorkflow.cxx` to `ProblemReport`, and `ReportBoundary` and `WindowsVersion` left
-`ReportWorkflow.cxx`'s anonymous namespace, so the desync courier uses the same code instead of copies.
+(`ProblemReportTest`, `ApplicationServicesTest`): the intake's answer is read once, by `ProblemReport`'s
+`ReadIntakeAnswer` (result, status, report id, the record's reason), and `SettleRecord` settles the record of sent
+reports from it, for the report workflow and the desync courier alike; each then decides only what the answer means to
+it (the workflow: what the player is shown; the courier: `VerdictOf`, what becomes of the file). `ReportBoundary` and
+`WindowsVersion` left `ReportWorkflow.cxx`'s anonymous namespace, so the desync courier uses the same code instead of
+copies.
 
 ## The parts
 

@@ -67,21 +67,6 @@ struct Account { std::vector<std::string> names; };
 std::string RedactLine(std::string_view line, const Account& account = {});
 std::string Utf8Tail(std::string_view bytes, std::size_t limit = LogLimit);
 std::size_t CharacterCount(std::string_view text);
-// The intake's answer: a report id is 32 lowercase hex digits; IntakeReason is a refusal's short code (a-z, 0-9 and '_',
-// at most 40), the one part of an answer that is kept, or empty when the answer has none.
-bool ValidReportId(const std::string& id);
-std::string IntakeReason(const std::string& body);
-// How one upload ended, read from the intake's answer by the one reader every sender uses (the report workflow, the desync
-// courier). A complete answer (the intake's 202, PostReport) is Received. Otherwise a cancel comes first, then a 429. Once a
-// status line exists the exchange had written the whole request, dump included, so the status decides whatever then timed
-// out: a 202 whose answer did not arrive whole is Incomplete (the intake stored the report and only the receipt was lost),
-// a 408 or 413 is BodyRefused (the dump may be the cause), and any other status is Refused. Only a transfer that never got
-// a status line is TimedOut, or NoConnection when it did not time out either.
-enum class IntakeResult { Received, Cancelled, RateLimited, TimedOut, Incomplete, BodyRefused, Refused, NoConnection };
-// `cancelled`: the sender's own cancel, which ends the upload like the answer's.
-IntakeResult ClassifyAnswer(const HttpResponse& answer, bool cancelled);
-// The report id in a complete answer's body, or empty when it holds no valid one.
-std::string ReceiptId(const std::string& body);
 nlohmann::json MetaJson(const Metadata& meta, const std::string& comment);
 // The first line of launcher.log in a report about one run of the game, with
 // the facts the metadata has no field for:
@@ -123,6 +108,31 @@ std::string SentJson(const std::vector<Record>& sent);
 // The record as this code writes it, or nothing when the text is anything
 // else: a damaged record is never read as a shorter one.
 std::optional<std::vector<Record>> ParseSent(std::string_view text);
+
+// How one upload ended. A complete answer (the intake's 202, PostReport) is Received. Otherwise a cancel comes first,
+// then a 429. Once a status line exists the exchange had written the whole request, dump included, so the status decides
+// whatever then timed out: a 202 whose answer did not arrive whole is Incomplete (the intake stored the report and only
+// the receipt was lost), a 408 or 413 is BodyRefused (the body, a dump if it had one, may be the cause), a 5xx is
+// Unavailable (the intake could not take it now) and any other status is Refused. Only a transfer that never got a
+// status line is TimedOut, or NoConnection when it did not time out either.
+enum class IntakeResult { Received, Cancelled, RateLimited, TimedOut, Incomplete, BodyRefused, Unavailable, Refused, NoConnection };
+// The intake's answer to one upload, read once by the one reader every sender uses (the report workflow, the desync
+// courier), which then decides only what the answer means to it.
+struct IntakeAnswer {
+    IntakeResult result = IntakeResult::NoConnection;
+    int status = 0;     // the HTTP status, 0 when no status line came
+    std::string id;     // the report id of a Received answer (32 lowercase hex digits), or empty when it held none
+    // The short code the record of sent reports keeps: empty for a Received answer with an id, "no_id" for one
+    // without, "incomplete", "cancelled", "rate_limit", "timeout" and "no_connection"; for a BodyRefused, Unavailable
+    // or Refused answer the intake's own (a-z, 0-9 and '_', at most 40), else "http_<status>".
+    std::string reason;
+    std::string retryAfter; // the answer's Retry-After header, as sent
+};
+// `cancelled`: the sender's own cancel, which ends the upload like the answer's.
+IntakeAnswer ReadIntakeAnswer(const HttpResponse& answer, bool cancelled);
+// `record`, the counted send, settled by `answer`: Received for Received and Incomplete (the intake holds it), Refused
+// for a rate limit, a body refused, an intake unavailable or a refusal, NotSent when no answer came; its reason and id.
+void SettleRecord(Record& record, const IntakeAnswer& answer);
 
 // With Send problem reports on, at most this many reports a day go without a
 // press, so a game that crashes at every start cannot keep sending. Every

@@ -10,6 +10,8 @@
 // Bugsink groups problems by the message's first line, so that line is a fixed title: the product, the kind of copy that
 // saw it, the build and the match, so both players' reports of one desync land in one issue.
 
+#include "ProblemReport.hxx"
+
 #include "../common/sf4e__NetUtil.hxx"
 
 #include <cstddef>
@@ -59,20 +61,22 @@ std::string SpoolJson(const Spooled& spooled);
 // that is not 64 hex digits, an empty or too long comment).
 std::optional<Spooled> ParseSpool(std::string_view text);
 
-// How one upload of a report ended, and what becomes of its file.
+// What one upload's answer (ReadIntakeAnswer, the reader every sender shares) means for a report's file.
 enum class Verdict {
-	Delivered,  // the intake has it: the file goes
-	WithoutLog, // the intake does not take the product's log yet: send it once more without the log
-	Later,      // no answer (a timeout, no connection, a cancel): the file stays for a later try, and the send counts
-	Busy,       // the intake answered that it cannot take it now (408, 429, 5xx): the file stays, the send does not count
-	Refused,    // the intake refused the report itself: the file goes
-};
-struct Outcome {
-	Verdict verdict = Verdict::Later;
-	std::string id;     // the intake's report id, when it gave a valid one
-	std::string reason; // a short code for the record of sent reports (a-z, 0-9, '_'), or empty
+	Delivered,  // Received or Incomplete: the intake has it: the file goes
+	WithoutLog, // refused as unknown_log_filename while it carried the log: the intake does not take the product's log
+	            // yet: send it once more without the log
+	Later,      // no answer (TimedOut, NoConnection, Cancelled): the file stays for a later try, and the send counts
+	Busy,       // RateLimited or Unavailable: the intake cannot take it now: the file stays, the send does not count
+	Refused,    // BodyRefused or Refused: the intake refused the report or its body: the file goes
 };
 // `withLog`: the upload carried the report's log.
-Outcome Judge(const sf4e::HttpResponse& answer, bool withLog);
+Verdict VerdictOf(const reports::IntakeAnswer& answer, bool withLog);
+// One upload: the intake's answer as read, which the record of sent reports takes (SettleRecord), and its verdict.
+struct Outcome {
+	Verdict verdict = Verdict::Later;
+	reports::IntakeAnswer answer;
+};
+Outcome Judge(const sf4e::HttpResponse& response, bool withLog);
 
 } // namespace sf4e::reports::desync

@@ -12,7 +12,9 @@
 //   - uploaded with the product's game log (ProductIdentity::gameLog); an intake that does not take that log yet gets the report once more without
 //     it; delivered or refused, the file goes; with no answer, a rate limit or a busy intake it stays, tried at most
 //     kTriesPerRun times in one launcher's life. A busy intake's answer gives the day's slot back (Release); no answer
-//     keeps it, as the upload may have reached the intake.
+//     keeps it, as the upload may have reached the intake. The answer is read once (ReadIntakeAnswer) and settles the
+//     record as the report workflow's does (SettleRecord); a report that cannot be built into an upload is deleted unsent,
+//     before any slot is taken.
 // Nothing here can stall the launcher: Settle waits at most its budget, and the destructor cancels an upload under way
 // and joins the thread.
 
@@ -77,7 +79,8 @@ private:
 	void Run();
 	// One report; false when it stays for a later try.
 	bool Deliver(const std::filesystem::path& path, std::int64_t now);
-	Outcome Send(const Report& report, const std::string& comment);
+	// One upload of a built report; `withLog`: it carries the report's log.
+	Outcome Send(const Multipart& multipart, bool withLog);
 	bool Cancelled() const { return cancelled_.load(); }
 
 	const CourierSetup setup_;

@@ -30,12 +30,21 @@ std::string Redacted(const std::string& tail, const Account& account)
 	return Utf8Tail(text, kLogBytes);
 }
 
-Status StatusOf(const Outcome& outcome)
+// `report` as one upload, or nothing when it cannot be built at all. A boundary that happens to occur in the report is
+// drawn again.
+std::optional<Multipart> Build(const Report& report, const std::string& comment)
 {
-	if (outcome.verdict == Verdict::Delivered) return Status::Received;
-	// No answer at all, or a busy one: not sent; only a real refusal is Refused.
-	const bool unanswered = outcome.verdict == Verdict::Later || outcome.verdict == Verdict::Busy || outcome.reason == "invalid";
-	return unanswered ? Status::NotSent : Status::Refused;
+	Submission submission;
+	submission.comment = comment;
+	submission.includeDump = false;
+	Multipart multipart;
+	std::string error;
+	try {
+		for (int i = 0; i < 3; ++i)
+			if (BuildMultipart(report, submission, ReportBoundary(), multipart, error)) return multipart;
+	} catch (const std::exception&) {
+	}
+	return std::nullopt;
 }
 
 // A report file held open by this process alone, deleted when it is settled.
@@ -219,6 +228,9 @@ bool DesyncCourier::Deliver(const std::filesystem::path& path, std::int64_t now)
 	report.meta.windowsVersion = WindowsVersion();
 	report.logs.push_back({logName_, ReportLog(spooled->comment, spooled->detail, tail, logName_)});
 
+	const std::optional<Multipart> full = Build(report, spooled->comment);
+	if (!full) return settle("cannot be built into an upload; deleted unsent");
+
 	ReportHistory history(setup_.sentReports);
 	reports::Record attempt;
 	attempt.kind = "problem";
@@ -228,52 +240,39 @@ bool DesyncCourier::Deliver(const std::filesystem::path& path, std::int64_t now)
 			"the record of sent reports cannot be changed") + "; it waits");
 		return false;
 	}
-	Outcome outcome = Send(report, spooled->comment);
+	Outcome outcome = Send(*full, true);
 	const bool withLog = outcome.verdict != Verdict::WithoutLog;
 	if (!withLog) {
-		setup_.log(name + "the intake does not take " + logName_ + " yet; sent again without it");
 		report.logs.clear();
-		outcome = Send(report, spooled->comment);
+		// Should the report without its log not build, the first answer stands: refused.
+		if (const std::optional<Multipart> bare = Build(report, spooled->comment)) {
+			setup_.log(name + "the intake does not take " + logName_ + " yet; sent again without it");
+			outcome = Send(*bare, false);
+		}
 	}
 	reports::Record record = attempt;
-	record.id = outcome.id;
-	record.reason = outcome.reason;
-	record.status = StatusOf(outcome);
+	SettleRecord(record, outcome.answer);
 	// A busy intake took nothing: the reservation goes back, so the retries do not use the day's slots up.
 	const bool recorded = outcome.verdict == Verdict::Busy ? history.Release(record) : history.Complete(record);
 	if (!recorded) setup_.log(name + "the record of sent reports was not updated");
 	switch (outcome.verdict) {
 	case Verdict::Delivered:
-		return settle("received as " + (outcome.id.empty() ? std::string("(no id)") : outcome.id) + (withLog ? "" : ", without its log") +
+		return settle("received as " + (outcome.answer.id.empty() ? std::string("(no id)") : outcome.answer.id) + (withLog ? "" : ", without its log") +
 			(spooled->watcher ? ", a watcher's" : ""));
 	case Verdict::Refused:
 	case Verdict::WithoutLog:
-		return settle("refused (" + outcome.reason + "); deleted");
+		return settle("refused (" + outcome.answer.reason + "); deleted");
 	case Verdict::Later:
 	case Verdict::Busy:
 		break;
 	}
-	setup_.log(name + "not sent (" + outcome.reason + "); it waits");
+	setup_.log(name + "not sent (" + outcome.answer.reason + "); it waits");
 	return false;
 }
 
-// One upload; Verdict::Refused with reason "invalid" when the report cannot be built at all.
-Outcome DesyncCourier::Send(const Report& report, const std::string& comment)
+Outcome DesyncCourier::Send(const Multipart& multipart, bool withLog)
 {
-	Submission submission;
-	submission.comment = comment;
-	submission.includeDump = false;
-	Multipart multipart;
-	std::string error;
-	bool built = false;
-	try {
-		// A boundary that happens to occur in the report is drawn again.
-		for (int i = 0; i < 3 && !built; ++i) built = BuildMultipart(report, submission, ReportBoundary(), multipart, error);
-	} catch (const std::exception&) {
-		built = false;
-	}
-	if (!built) return {Verdict::Refused, {}, "invalid"};
-	return Judge(setup_.upload(multipart, [this] { return Cancelled(); }), !report.logs.empty());
+	return Judge(setup_.upload(multipart, [this] { return Cancelled(); }), withLog);
 }
 
 } // namespace sf4e::reports::desync

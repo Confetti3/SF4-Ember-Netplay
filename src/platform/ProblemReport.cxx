@@ -568,30 +568,68 @@ std::optional<std::vector<Record>> ParseSent(std::string_view text) {
     }
     return sent;
 }
-bool ValidReportId(const std::string& id) {
-    return id.size() == 32 && std::all_of(id.begin(), id.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
-}
-IntakeResult ClassifyAnswer(const HttpResponse& answer, bool cancelled) {
+namespace {
+IntakeResult Classify(const HttpResponse& answer, bool cancelled) {
     const int status = answer.request.statusCode;
     if (answer.request.ok) return IntakeResult::Received;
     if (answer.cancelled || cancelled) return IntakeResult::Cancelled;
     if (status == 429) return IntakeResult::RateLimited;
     if (status == 202) return IntakeResult::Incomplete;
     if (status == 408 || status == 413) return IntakeResult::BodyRefused;
+    if (status >= 500) return IntakeResult::Unavailable;
     if (status > 0) return IntakeResult::Refused;
     return answer.request.error == HttpErrorKind::Timeout ? IntakeResult::TimedOut : IntakeResult::NoConnection;
 }
-std::string ReceiptId(const std::string& body) {
+// A string member of the answer's JSON body, or empty.
+std::string BodyText(const std::string& body, const char* key) {
     const auto answer = nlohmann::json::parse(body, nullptr, false);
-    const auto id = answer.is_object() && answer.contains("id") && answer["id"].is_string() ? answer["id"].get<std::string>() : std::string();
-    return ValidReportId(id) ? id : std::string();
+    return answer.is_object() && answer.contains(key) && answer[key].is_string() ? answer[key].get<std::string>() : std::string();
 }
+// The report id, 32 lowercase hex digits, or empty.
+std::string ReceiptId(const std::string& body) {
+    const auto id = BodyText(body, "id");
+    const bool valid = id.size() == 32 && std::all_of(id.begin(), id.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
+    return valid ? id : std::string();
+}
+// A refusal's short code (a-z, 0-9 and '_', at most 40), the one part of an answer that is kept, or empty.
 std::string IntakeReason(const std::string& body) {
-    const auto answer = nlohmann::json::parse(body, nullptr, false);
-    const auto reason = answer.is_object() && answer.contains("reason") && answer["reason"].is_string() ? answer["reason"].get<std::string>() : std::string();
+    const auto reason = BodyText(body, "reason");
     if (reason.empty() || reason.size() > 40 || !std::all_of(reason.begin(), reason.end(), [](char c) {
         return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; })) return {};
     return reason;
+}
+}
+IntakeAnswer ReadIntakeAnswer(const HttpResponse& response, bool cancelled) {
+    IntakeAnswer answer;
+    answer.result = Classify(response, cancelled);
+    answer.status = response.request.statusCode;
+    answer.retryAfter = response.retryAfter;
+    switch (answer.result) {
+    case IntakeResult::Received:
+        answer.id = ReceiptId(response.body);
+        if (answer.id.empty()) answer.reason = "no_id";
+        break;
+    case IntakeResult::Incomplete: answer.reason = "incomplete"; break;
+    case IntakeResult::Cancelled: answer.reason = "cancelled"; break;
+    case IntakeResult::RateLimited: answer.reason = "rate_limit"; break;
+    case IntakeResult::TimedOut: answer.reason = "timeout"; break;
+    case IntakeResult::NoConnection: answer.reason = "no_connection"; break;
+    case IntakeResult::BodyRefused: case IntakeResult::Unavailable: case IntakeResult::Refused:
+        answer.reason = IntakeReason(response.body);
+        if (answer.reason.empty()) answer.reason = "http_" + std::to_string(answer.status);
+        break;
+    }
+    return answer;
+}
+void SettleRecord(Record& record, const IntakeAnswer& answer) {
+    switch (answer.result) {
+    case IntakeResult::Received: case IntakeResult::Incomplete: record.status = Status::Received; break;
+    case IntakeResult::Cancelled: case IntakeResult::TimedOut: case IntakeResult::NoConnection: record.status = Status::NotSent; break;
+    case IntakeResult::RateLimited: case IntakeResult::BodyRefused: case IntakeResult::Unavailable: case IntakeResult::Refused:
+        record.status = Status::Refused; break;
+    }
+    record.id = answer.id;
+    record.reason = answer.reason;
 }
 bool AutomaticAllowed(const std::vector<Record>& sent, std::int64_t now) {
     const auto recent=std::count_if(sent.begin(),sent.end(),[&](const Record& r){return r.time>now-24*60*60;});

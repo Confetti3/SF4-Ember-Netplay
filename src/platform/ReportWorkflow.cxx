@@ -73,51 +73,42 @@ bool SamePreview(const WorkflowState& state, const Submission& input) {
     return state.preview && input.preview == state.preview && !state.delivered &&
         state.phase != Phase::Preparing && std::chrono::steady_clock::now() >= state.retryAt;
 }
-// Sends `multipart` once, reads the answer into the state and the record and
-// returns how it ended.
+// Sends `multipart` once, settles the record from the answer (SettleRecord), shows it in the state and returns how it ended.
 IntakeResult Upload(const Multipart& multipart, WorkflowState& state, Record& record, const std::function<bool()>& cancelled,
     const WorkflowDependencies& dependencies) {
     const auto uploaded = dependencies.upload ? dependencies.upload(multipart, cancelled) :
         HttpPostReport(ReportIntakeHost, multipart.contentType, multipart.body, cancelled);
-    const auto outcome = ClassifyAnswer(uploaded, cancelled && cancelled());
-    switch (outcome) {
-    case IntakeResult::Received: {
-        const auto id = ReceiptId(uploaded.body);
-        record.status = Status::Received; state.delivered = true;
-        if (!id.empty()) {
-            state.id = record.id = id; state.phase = Phase::Sent; state.message = loc::Tf("reports.sent", id);
-        } else { state.phase = Phase::Failed; state.message = loc::T("reports.invalid_response"); record.reason = "no_id"; }
+    const IntakeAnswer answer = ReadIntakeAnswer(uploaded, cancelled && cancelled());
+    SettleRecord(record, answer);
+    switch (answer.result) {
+    case IntakeResult::Received:
+        state.delivered = true;
+        if (!answer.id.empty()) {
+            state.id = answer.id; state.phase = Phase::Sent; state.message = loc::Tf("reports.sent", answer.id);
+        } else { state.phase = Phase::Failed; state.message = loc::T("reports.invalid_response"); }
         break;
-    }
     case IntakeResult::Incomplete:
         // The intake holds the report; only its receipt is missing, which the player is told.
-        state.phase = Phase::Failed; state.message = loc::T("reports.invalid_response");
-        record.status = Status::Received; record.reason = "incomplete"; state.delivered = true;
+        state.phase = Phase::Failed; state.message = loc::T("reports.invalid_response"); state.delivered = true;
         break;
     case IntakeResult::Cancelled:
         state.phase = Phase::Cancelled; state.message = loc::T("reports.cancelled");
-        record.status = Status::NotSent; record.reason = "cancelled";
         break;
     case IntakeResult::RateLimited: {
-        const auto seconds = RetrySeconds(uploaded.retryAfter);
+        const auto seconds = RetrySeconds(answer.retryAfter);
         state.phase = Phase::Retry; state.retryAt = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
         state.message = loc::Tf("reports.rate_limited", seconds);
-        record.status = Status::Refused; record.reason = "rate_limit";
         break;
     }
-    case IntakeResult::BodyRefused: case IntakeResult::Refused:
+    case IntakeResult::BodyRefused: case IntakeResult::Unavailable: case IntakeResult::Refused:
         state.phase = Phase::Failed;
-        state.message = loc::T(uploaded.request.statusCode == 503 ? "reports.unavailable" : "reports.failed");
-        record.status = Status::Refused; record.reason = IntakeReason(uploaded.body);
-        if (record.reason.empty()) record.reason = "http_" + std::to_string(uploaded.request.statusCode);
+        state.message = loc::T(answer.status == 503 ? "reports.unavailable" : "reports.failed");
         break;
     case IntakeResult::TimedOut: case IntakeResult::NoConnection:
         state.phase = Phase::Failed; state.message = loc::T("reports.failed");
-        record.status = Status::NotSent;
-        record.reason = outcome == IntakeResult::TimedOut ? "timeout" : "no_connection";
         break;
     }
-    return outcome;
+    return answer.result;
 }
 // The transfer ran out of time before any status line arrived, or the intake
 // ran out of time for the body (408) or found it too large (413): without the

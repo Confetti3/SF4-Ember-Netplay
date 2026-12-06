@@ -129,44 +129,32 @@ std::optional<Spooled> ParseSpool(std::string_view text)
 	return spooled;
 }
 
-Outcome Judge(const sf4e::HttpResponse& answer, bool withLog)
+Verdict VerdictOf(const IntakeAnswer& answer, bool withLog)
 {
-	Outcome outcome;
-	const int status = answer.request.statusCode;
-	switch (ClassifyAnswer(answer, false)) {
+	switch (answer.result) {
 	case IntakeResult::Received:
-		outcome.verdict = Verdict::Delivered;
-		outcome.id = ReceiptId(answer.body);
-		if (outcome.id.empty()) outcome.reason = "no_id";
-		return outcome;
 	case IntakeResult::Incomplete:
-		// A 202 whose receipt broke off: the intake stored the report.
-		outcome.verdict = Verdict::Delivered;
-		outcome.reason = "incomplete";
-		return outcome;
+		return Verdict::Delivered;
 	case IntakeResult::Cancelled:
-		outcome.reason = "cancelled";
-		return outcome;
 	case IntakeResult::TimedOut:
-		outcome.reason = "timeout";
-		return outcome;
 	case IntakeResult::NoConnection:
-		outcome.reason = "no_connection";
-		return outcome;
+		return Verdict::Later;
 	case IntakeResult::RateLimited:
-	case IntakeResult::BodyRefused:
+	case IntakeResult::Unavailable:
+		return Verdict::Busy;
 	case IntakeResult::Refused:
+		return withLog && answer.reason == "unknown_log_filename" ? Verdict::WithoutLog : Verdict::Refused;
+	case IntakeResult::BodyRefused:
 		break;
 	}
-	outcome.reason = IntakeReason(answer.body);
-	if (outcome.reason.empty()) outcome.reason = "http_" + std::to_string(status);
-	if (status == 400 && withLog && outcome.reason == "unknown_log_filename") {
-		outcome.verdict = Verdict::WithoutLog;
-	} else if (status == 408 || status == 429 || status >= 500) {
-		outcome.verdict = Verdict::Busy;
-	} else {
-		outcome.verdict = Verdict::Refused;
-	}
+	return Verdict::Refused;
+}
+
+Outcome Judge(const sf4e::HttpResponse& response, bool withLog)
+{
+	Outcome outcome;
+	outcome.answer = ReadIntakeAnswer(response, false);
+	outcome.verdict = VerdictOf(outcome.answer, withLog);
 	return outcome;
 }
 
