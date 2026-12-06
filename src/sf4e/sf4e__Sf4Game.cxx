@@ -17,7 +17,8 @@
 #include "../Dimps/Dimps__Selection.hxx"
 #include "../Dimps/Dimps__Sound.hxx"
 #include "sf4e.hxx"
-#include "sf4e__AwayAlert.hxx"
+#include "../platform/AwayAlert.hxx"
+#include "sf4e__BackgroundPlay.hxx"
 #include "sf4e__CustomContent.hxx"
 #include "sf4e__DirectInputFilter.hxx"
 #include "sf4e__GameEvents.hxx"
@@ -191,7 +192,7 @@ public:
     bool SteamOverlayAvailable() override { return sf4e::steam::OverlayAvailable(); }
     bool OpenSteamProfile(const sf4e::SteamId& id) override { return sf4e::steam::OpenProfileOverlay(id); }
     std::vector<std::uint8_t> SteamSessionTicket() override { return sf4e::steam::SessionTicket(); }
-    void AnnounceAway(bool sound, int volumePercent, const char* what) override { sf4e::AwayAlert::Announce(sound, volumePercent, what); }
+    void AnnounceAway(bool sound, int volumePercent, const char* what) override { sf4e::platform::AnnounceAway(sf4e::BackgroundPlay::GameWindow(), sound, volumePercent, what); }
     sf4e::selection::InstalledContentPtr InstalledContent() override { return sf4e::custom::Installed(); }
     unsigned long long LogLinesDropped() override { return sf4e::Platform::AsyncLogDropped(); }
     bool SelfTestRunning() override { return sf4e::selftest::Running(); }

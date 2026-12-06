@@ -9,7 +9,7 @@
 // itself there unless Play in the background is on, and its announcer only
 // speaks at the main menu, so the player would miss both. Ember then flashes
 // the window's taskbar button and plays a chime of its own through Windows,
-// never through the game's mixer (sf4e__AwayAlert.cxx). In front nothing
+// never through the game's mixer (platform/AwayAlert.cxx). In front nothing
 // changes.
 namespace sf4e { namespace away_alert {
 

@@ -623,7 +623,7 @@ static void SettleRoomState(bool helperReady) {
 // announcer says a challenger is here, unless the player turned it off. With
 // the window behind another or minimized, where the game may be muted and
 // its announcer does not speak outside the main menu, Ember's own alert
-// says it too (sf4e__AwayAlert.hxx).
+// says it too (platform/AwayAlert.hxx).
 static void CallOutOpponentReady() {
 	if (!runtime->attached || !RuntimeSession::netplay) { runtime->readyChime = {}; runtime->opponentFighterWatch = {}; return; }
 	const auto& room = RuntimeSession::netplay->client.GetRoomSnapshot();

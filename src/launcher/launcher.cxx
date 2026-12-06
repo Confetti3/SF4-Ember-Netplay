@@ -23,6 +23,7 @@
 #include "../platform/Elevation.hxx"
 #include "../platform/HelperPipe.hxx"
 #include "../platform/LauncherInstance.hxx"
+#include "../platform/LinkScheme.hxx"
 #include "../platform/Utf8.hxx"
 #include "../platform/VideoLinkServe.hxx"
 #include "../platform/WineBuiltin.hxx"
@@ -381,34 +382,6 @@ bool ShowRecovery(std::string message, std::wstring& gameDirectory, bool updates
 		[](const std::string& line) { spdlog::warn("{}", line); }, tone, canStart, crash, offer);
 }
 
-// Lets the /j page on embernetplay.link hand a room link to Ember through
-// ember://join/<code>. Per user (HKCU), no elevation; written only when the
-// command does not already name this Launcher.exe. A wrong or missing entry
-// costs nothing: the page always offers the link to copy and paste instead.
-static void RegisterJoinScheme() {
-    wchar_t executable[MAX_PATH] = {};
-    const DWORD length = GetModuleFileNameW(nullptr, executable, MAX_PATH);
-    if (!length || length >= MAX_PATH) return;
-    const std::wstring command = L"\"" + std::wstring(executable) + L"\" --join-link \"%1\"";
-    const std::wstring schemeKey = L"Software\\Classes\\" + sf4e::platform::Utf8ToWide(ember::Product().urlScheme);
-    const std::wstring commandKey = schemeKey + L"\\shell\\open\\command";
-    wchar_t current[2 * MAX_PATH] = {};
-    DWORD size = sizeof(current);
-    if (RegGetValueW(HKEY_CURRENT_USER, commandKey.c_str(), nullptr, RRF_RT_REG_SZ, nullptr, current, &size) == ERROR_SUCCESS &&
-        command == current) return;
-    const auto set = [](const std::wstring& key, const wchar_t* name, const std::wstring& value) {
-        return RegSetKeyValueW(HKEY_CURRENT_USER, key.c_str(), name, REG_SZ, value.c_str(),
-            static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS;
-    };
-    const bool registered =
-        set(schemeKey, nullptr, L"URL:" + sf4e::platform::Utf8ToWide(ember::Product().branding.productName) + L" room link") &&
-        set(schemeKey, L"URL Protocol", L"") &&
-        set(schemeKey + L"\\DefaultIcon", nullptr, L"\"" + std::wstring(executable) + L"\",0") &&
-        set(commandKey, nullptr, command);
-    if (registered) spdlog::info("Registered the {}: room link handler", ember::Product().urlScheme);
-    else spdlog::warn("Could not register the {}: room link handler", ember::Product().urlScheme);
-}
-
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     sf4e::install::ConfigureDllSearch();
     auto languagePreference = sf4e::platform::LoadLanguagePreference();
@@ -531,7 +504,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         if (!discordLaunch) ShowLauncherMessage("launcher.already_running", MB_OK | MB_ICONINFORMATION);
         return 0;
     }
-    RegisterJoinScheme();
+    sf4e::platform::RegisterJoinScheme();
     // An update interrupted mid-install must be restored before the game runs
     // on a half-replaced install. The Updater restarts the Launcher after.
     switch (sf4e::launcher::StartPendingUpdateRecovery(GetCurrentProcessId())) {
