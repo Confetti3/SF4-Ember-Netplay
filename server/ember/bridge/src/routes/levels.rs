@@ -23,7 +23,7 @@ use crate::{
     error::{ApiFailure, Result},
     friends::store,
     http::{Body, GENERAL_BODY, ok},
-    routes::account::{Bucket, Gate, PlayerAccount},
+    routes::account::{Bucket, Gate, Linked, PlayerAccount},
     secrets::Keys,
     skill::{self, levels, private_games},
 };
@@ -70,20 +70,18 @@ pub async fn private_game(
     headers: HeaderMap,
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
-    let caller =
-        PlayerAccount::admit(&state, &headers, Gate::PrivateGames, &PRIVATE_GAMES).await?;
+    let caller = Linked::admit(&state, &headers, Gate::PrivateGames, &PRIVATE_GAMES).await?;
     let report: PrivateGameReport = body.parse()?;
     report.check()?;
     let game = crate::game::of_bridge(&state);
     if !private_games::fits(&report, game) {
         return Err(ApiFailure::invalid("the game or its fighters are not this bridge's."));
     }
-    let PlayerAccount {
+    let Linked {
         ember_id,
         account,
         now,
     } = caller;
-    let account = account.expect("the gate admits a caller with an account");
     let answer = state
         .db
         .write(move |tx| private_games::report(tx, game, &ember_id, &account, &report, now))

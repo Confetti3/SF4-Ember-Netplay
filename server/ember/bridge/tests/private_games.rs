@@ -206,4 +206,6 @@ async fn a_report_needs_an_account_and_the_bridges_game_and_fighters() {
     let stranger = player(&bridge, 4).await;
     let (status, body) = send(&bridge, &stranger, report(1, 0, 0, None)).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    // The refusal names its reason.
+    assert_eq!(body["error"]["details"]["reason"], "no_account", "{body}");
 }
