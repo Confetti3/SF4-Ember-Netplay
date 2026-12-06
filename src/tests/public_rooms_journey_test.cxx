@@ -697,5 +697,17 @@ void RankedNoticeJourney(){
  h.Choose("pr-create");
  Check(!j.row("ranked-note"),"Create kept the line once a Discord account was linked");
 }
-int main(){try{ListJourney();RankedNoticeJourney();JoinJourney();CreateJourney();TemplateJourney();OwnDelayJourney();CreateWithRulesJourney();RestoredCreateJourney();AbandonedRequestJourney();AbandonedCreateJourney();RoomJourney();RoomLostJourney();RunPublicRoomsFilterJourneys();AutoRefreshJourney();CreateOpeningJourney();CurrentRoomJourney();QuickPickJourney();HostedRoomJourney();HostedLastRoomJourney();RunPublicRoomsSetupJourneys();RunPublicRoomsModerationJourneys();std::cout<<"Public rooms journeys passed.\n";return 0;}
+// SF4 Ember and SFV Ember ask public rooms of the service the Ember ID screens have selected, as they did before
+// ProductIdentity::roomsOnOwnServiceOnly: with another trusted service selected, the list is asked of it.
+void SelectedServiceJourney(){
+ Journey j;auto& h=j.h;
+ h.view.identity.bridges={{"brg_1",SF4E_EMBER_SERVICE,"Ember"},{"brg_2","https://tournaments.example","Other"}};
+ h.Screen("linked-accounts");j.answerIdentityUntilIdle();
+ h.FocusOn("id-bridge");h.Press(MenuInput::Select);h.Press(MenuInput::Right);h.Press(MenuInput::Select);
+ j.answerIdentityUntilIdle();
+ h.Screen("home");j.OpenList();
+ Check(!j.requests().empty()&&j.requests().back()->op==Op::RoomList&&j.requests().back()->bridgeId=="brg_2",
+  "A product without roomsOnOwnServiceOnly did not ask the selected service for the list");
+}
+int main(){try{ListJourney();SelectedServiceJourney();RankedNoticeJourney();JoinJourney();CreateJourney();TemplateJourney();OwnDelayJourney();CreateWithRulesJourney();RestoredCreateJourney();AbandonedRequestJourney();AbandonedCreateJourney();RoomJourney();RoomLostJourney();RunPublicRoomsFilterJourneys();AutoRefreshJourney();CreateOpeningJourney();CurrentRoomJourney();QuickPickJourney();HostedRoomJourney();HostedLastRoomJourney();RunPublicRoomsSetupJourneys();RunPublicRoomsModerationJourneys();std::cout<<"Public rooms journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

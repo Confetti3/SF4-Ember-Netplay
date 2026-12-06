@@ -69,12 +69,11 @@ public:
     // game's own (AccountService) is never it: Ember's own stands for it while
     // it is selected.
     std::string UsableBridge(const ShellView& view) const;
-    // The service public rooms are on: the product's own (EmberService), when
-    // the ID is ready and the player trusts it; empty otherwise, and public
-    // rooms offer their setup, which trusts it. Never another service the
-    // player keeps: a bridge hosts one game's rooms, and the helper's services
-    // are shared by every Ember product, so another product's would refuse
-    // this game's room as a request it cannot read.
+    // The service public rooms are on. A product with ProductIdentity::roomsOnOwnServiceOnly: the product's own
+    // (EmberService), when the ID is ready and the player trusts it; empty otherwise, and public rooms offer their
+    // setup, which trusts it. Never another service the player keeps: a bridge hosts one game's rooms, and the
+    // helper's services are shared by every Ember product, so another product's would refuse this game's room as a
+    // request it cannot read. Any other product (SF4 Ember, SFV Ember): UsableBridge, exactly.
     std::string RoomService(const ShellView& view) const;
     // No read of the player's own points will be sent: the Ember ID's state is known and it is turned off or unusable,
     // or it is ready and its services are listed with none usable. False while either is still on its way.

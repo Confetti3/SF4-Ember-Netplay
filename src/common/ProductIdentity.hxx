@@ -324,6 +324,12 @@ struct ProductIdentity {
 	// null. Null, or a table that names none, is a product with no links: the
 	// shell draws no link button and lists no link row (platform/Links.hxx).
 	const Link* links = nullptr;
+
+	// Public rooms are asked of the product's own service alone (netplay/OwnService.hxx), never of another service the
+	// player has selected. False (SF4 Ember, SFV Ember): they are asked of the service the Ember ID screens have selected,
+	// as before. True (SFxT Ember): the helper's services are shared with SF4 Ember, whose bridge refuses another game's
+	// rooms, so the selected service may not be this product's. See IdentityPanel::RoomService.
+	bool roomsOnOwnServiceOnly = false;
 };
 
 const ProductIdentity& Product();
