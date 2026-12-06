@@ -32,6 +32,7 @@ install's files (install paths, the package hash). SF4 builds `ReportFacts.cxx` 
 | `DesyncReport` | The title, the report's log, the spool file's JSON, how an intake answer is read. Pure. |
 | `DesyncSpool` | The spool folder (`<settings>\desync-reports\*.desync.json`), its limit of 8, the atomic write. |
 | `DesyncCourier` | The launcher's thread that sends the waiting files (see its header for the rules). |
+| `DesyncWriter` | The game's thread that writes a found desync down: the reports gate, the game module's hash for the build id, the game log's tail, `WriteSpool`. |
 | `ReportsDefault` | `TurnReportsOnOnce`: a product that sends problem reports by default turns the setting on once. |
 | `ReportFacts` | The Send problem reports setting, the names redaction removes, the Windows version, the boundary. |
 
@@ -41,13 +42,13 @@ install's files (install paths, the package hash). SF4 builds `ReportFacts.cxx` 
 | The match's id | Whatever pairs both players' reports: SFxT's is `<room epoch>-<table>-<generation>.<game>.<round>` |
 | The comment's body | Fighters, the checkpoint and its hashes, the session's numbers: what its game knows |
 | Detail lines | SFV: the checkpoint's region hashes. SFxT: none yet (its checkpoints exchange the overall hash only) |
-| The writer | Where the desync is found (the verifier), on a thread of its own, through `WriteSpool` |
+| The report it hands the writer | Where the desync is found (the verifier): who saw it, the match id, the comment (made once the build id is read), any detail lines; and once, its version, revision and game log (`WriterSetup`) |
 | The courier's start | Its launcher: `IntakeSetup(settings, channel, log)`, `DesyncCourier::Start`, `Settle` as the game ends |
 | Its marker | The launcher settings key that records the one-time default (`sfxtProblemReportsOnByDefault`) |
 
 The report's one log is the product's game log (`ProductIdentity::gameLog`), the only name the report checks allow
 besides the launcher's, crash record's and helper's. The intake takes each product's four names
-(`intake.rs`: `LOG_NAMES`, `SFV_LOG_NAMES`, `SFXT_LOG_NAMES`); until the intake that knows a product's names is
+(`intake.rs`: `PRODUCTS`, one `ProductLogs` line each); until the intake that knows a product's names is
 deployed, its reports arrive without the log (the courier sends them once more without it), comment only.
 
 ## The title
@@ -76,7 +77,8 @@ SFV keeps its own copy until its next release that takes library changes. Then:
 
 1. `src/ember/DesyncReport` keeps `Facts`, `Comment` and `RegionLines`, calls `desync::Title("SFV", ...)` and
    `FitComment`, and drops `Spooled`, `SpoolJson`, `ParseSpool`, `Record`, `TailLines` and `Judge` for the library's.
-2. `DesyncReporter::WriteDown` calls `desync::WriteSpool`; the region lines go in `Spooled::detail`.
+2. `DesyncReporter` keeps its gathering and hands `DesyncWriter::Submit` the report (the region lines as `Found::detail`);
+   its writer thread, build id hash and log tail go.
 3. `launcher/DesyncCourier` becomes `DesyncCourier(IntakeSetup(...))` with spdlog as its log.
 4. `launcher/ReportsDefault` becomes `TurnReportsOnOnce(settings, "sfvProblemReportsOnByDefault")`.
 

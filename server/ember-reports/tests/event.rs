@@ -384,7 +384,7 @@ fn event_order_thread_truncation_problem_and_size_cap() {
         status: WalkStatus::Ok,
         ..Walk::default()
     };
-    for name in intake::LOG_NAMES {
+    for name in intake::SF4_LOGS.names() {
         report
             .logs
             .insert(name.into(), "\0\u{1}\"\\界".repeat(20000));
@@ -405,7 +405,7 @@ fn event_order_thread_truncation_problem_and_size_cap() {
             .len(),
         64
     );
-    for name in intake::LOG_NAMES {
+    for name in intake::SF4_LOGS.names() {
         let tail = value["extra"]["logs"][name].as_str().unwrap();
         assert!(report.logs[name].ends_with(tail));
         assert!(tail.len() < report.logs[name].len());

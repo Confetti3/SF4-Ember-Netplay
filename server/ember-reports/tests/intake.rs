@@ -77,7 +77,7 @@ async fn multipart_accepts_all_allowlisted_logs_and_optional_dump() {
     let temp = Temp::new();
     let state = app(&temp).await;
     let mut input = vec![meta_part()];
-    for name in intake::LOG_NAMES {
+    for name in intake::SF4_LOGS.names() {
         input.push(("log", Some(name), "hello\n世界".as_bytes().to_vec()));
     }
     input.push(("minidump", Some("crash.dmp"), b"MDMPbroken".to_vec()));
@@ -156,7 +156,7 @@ async fn product_reports_carry_their_own_logs(names: [&str; 4], game_log: &str, 
 #[tokio::test]
 async fn sfv_ember_reports_carry_its_own_logs() {
     product_reports_carry_their_own_logs(
-        intake::SFV_LOG_NAMES,
+        intake::SFV_LOGS.names(),
         "sfv_ember.log",
         "sfv_ember-crash.log",
         ["sfv_ember.txt", "sfv-ember.log", "../sfv_ember.log"],
@@ -167,7 +167,7 @@ async fn sfv_ember_reports_carry_its_own_logs() {
 #[tokio::test]
 async fn sfxt_ember_reports_carry_its_own_logs() {
     product_reports_carry_their_own_logs(
-        intake::SFXT_LOG_NAMES,
+        intake::SFXT_LOGS.names(),
         "sfxt.log",
         "sfxt-crash.log",
         ["sfxt.txt", "sfxt_launcher.log", "../sfxt.log"],
@@ -180,7 +180,7 @@ async fn exact_part_and_body_boundaries_are_accepted() {
     let mut dump = vec![0; intake::DUMP_BYTES];
     dump[..4].copy_from_slice(b"MDMP");
     let mut input = vec![meta_part(), ("minidump", None, dump)];
-    for name in intake::LOG_NAMES {
+    for name in intake::SF4_LOGS.names() {
         input.push(("log", Some(name), vec![b'x'; intake::LOG_BYTES]));
     }
     let mut bytes = parts(input);
@@ -303,7 +303,7 @@ async fn multipart_rejects_unknown_missing_duplicate_and_invalid_parts() {
         bad
     );
     let mut fifth = vec![meta_part()];
-    for name in intake::LOG_NAMES {
+    for name in intake::SF4_LOGS.names() {
         fifth.push(("log", Some(name), vec![]));
     }
     fifth.push(("log", Some("sf4e.log"), vec![]));

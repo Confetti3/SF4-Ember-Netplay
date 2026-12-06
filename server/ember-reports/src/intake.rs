@@ -7,27 +7,43 @@ pub const BODY_BYTES: usize = 5 * 1024 * 1024;
 pub const LOG_BYTES: usize = 192 * 1024;
 pub const DUMP_BYTES: usize = 4 * 1024 * 1024;
 pub const META_BYTES: usize = 16 * 1024;
-// The logs a report may carry, as each product's launcher names them (the
-// library's ProductIdentity: gameLog, launcherLog, crashLog, and the helper's
-// log): SF4 Ember's, SFV Ember's, then SFxT Ember's. A report carries at most
-// four, any of these, each once.
-pub const LOG_NAMES: [&str; 4] = ["sf4e.log", "launcher.log", "sf4e-crash.log", "sf4-net.log"];
-pub const SFV_LOG_NAMES: [&str; 4] = [
-    "sfv_ember.log",
-    "launcher.log",
-    "sfv_ember-crash.log",
-    "sf4-net.log",
-];
-pub const SFXT_LOG_NAMES: [&str; 4] = [
-    "sfxt.log",
-    "sfxt-launcher.log",
-    "sfxt-crash.log",
-    "sf4-net.log",
-];
-// Each product's crash record, which names a dumpless crash's module.
-pub const CRASH_LOGS: [&str; 3] = ["sf4e-crash.log", "sfv_ember-crash.log", "sfxt-crash.log"];
+// The logs one product's reports carry, as its launcher names them (the
+// library's ProductIdentity: gameLog, launcherLog, crashLog), beside the
+// helper's `HELPER_LOG`. The crash log is the product's crash record, which
+// names a dumpless crash's module.
+pub struct ProductLogs {
+    pub game: &'static str,
+    pub launcher: &'static str,
+    pub crash: &'static str,
+}
+impl ProductLogs {
+    pub const fn names(&self) -> [&'static str; 4] {
+        [self.game, self.launcher, self.crash, HELPER_LOG]
+    }
+}
+pub const HELPER_LOG: &str = "sf4-net.log";
+pub const SF4_LOGS: ProductLogs = ProductLogs {
+    game: "sf4e.log",
+    launcher: "launcher.log",
+    crash: "sf4e-crash.log",
+};
+pub const SFV_LOGS: ProductLogs = ProductLogs {
+    game: "sfv_ember.log",
+    launcher: "launcher.log",
+    crash: "sfv_ember-crash.log",
+};
+pub const SFXT_LOGS: ProductLogs = ProductLogs {
+    game: "sfxt.log",
+    launcher: "sfxt-launcher.log",
+    crash: "sfxt-crash.log",
+};
+// Every product's, in this order. A report carries at most four logs, any of
+// these, each once.
+pub const PRODUCTS: [ProductLogs; 3] = [SF4_LOGS, SFV_LOGS, SFXT_LOGS];
 pub fn allowed_log(name: &str) -> bool {
-    LOG_NAMES.contains(&name) || SFV_LOG_NAMES.contains(&name) || SFXT_LOG_NAMES.contains(&name)
+    PRODUCTS
+        .iter()
+        .any(|product| product.names().contains(&name))
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
