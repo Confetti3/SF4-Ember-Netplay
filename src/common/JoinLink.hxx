@@ -74,7 +74,7 @@ inline std::string ParseUri(const std::string& text) {
 
 // The code in a pasted invitation short link, or "": the embernetplay.link
 // forms the helper reads (rust/sf4-net/src/short_invite.rs parse), each
-// product's page (/j SF4 Ember's, /v SFV Ember's: ProductIdentity::
+// product's page (/j SF4 Ember's, /v SFV Ember's, /x SFxT Ember's: ProductIdentity::
 // roomLinkPrefix) with `#` or `/` after it, with or without the scheme or
 // www., in any case, and with spaces and dashes inside the code, which the
 // helper skips. A bare code is not accepted: any 12-letter word is one, and a
@@ -97,7 +97,7 @@ inline std::string ParsePastedInvitation(const std::string& text) {
 	if (!strip("https://")) strip("http://");
 	strip("www.");
 	if (!strip("embernetplay.link")) return std::string();
-	if (!strip("/j") && !strip("/v")) return std::string();
+	if (!strip("/j") && !strip("/v") && !strip("/x")) return std::string();
 	if (!strip("#") && !strip("/#") && !strip("/")) return std::string();
 	while (!rest.empty() && rest[rest.size() - 1] == '/') rest.erase(rest.size() - 1);
 	return ReadCode(rest, true);
