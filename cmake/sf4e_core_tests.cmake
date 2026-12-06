@@ -56,6 +56,7 @@ sf4e_add_unit_test(NAME BattleStep SOURCES "src/tests/battle_step_test.cxx" STD 
 sf4e_add_unit_test(NAME HelperErrorScope SOURCES "src/tests/helper_error_scope_test.cxx" STD 11 TIMEOUT 15)
 sf4e_add_unit_test(NAME RecoveryProgress SOURCES "src/tests/recovery_progress_test.cxx" STD 17 TIMEOUT 15)
 sf4e_add_unit_test(NAME JoinLink SOURCES "src/tests/join_link_test.cxx" STD 11 TIMEOUT 15)
+sf4e_add_unit_test(NAME LaunchLink SOURCES "src/tests/launch_link_test.cxx" STD 11 TIMEOUT 15)
 # SF4 Ember's identity against the literals it replaced, at C++11 like the link
 # parsers that read it.
 sf4e_add_unit_test(NAME ProductIdentity SOURCES "src/tests/product_identity_test.cxx" STD 11 TIMEOUT 15)
