@@ -498,7 +498,8 @@ it.
 
 **Wire.** `POST /v1/points/private-games` with a `PrivateGameReport`
 (`ember_protocol::levels`), answered `{"outcome": "waiting" | "counted" |
-"disagreed" | "closed"}`; the helper's `private_game` op sends it only to a
+"capped" | "disagreed" | "closed"}` (`capped`: both reports agreed, but the
+pair's sitting was past its cap, so the game earned nothing); the helper's `private_game` op sends it only to a
 bridge that lists `points_private_games`. A bridge that does not count them
 answers 404, a caller without a Discord account 403 (`no_account`).
 

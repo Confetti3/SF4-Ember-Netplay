@@ -156,9 +156,11 @@ async fn the_sitting_cap_is_shared_with_public_games() {
     )
     .await;
     assert_eq!(account_points(&bridge, "100").await, Some((7, 7)));
-    for generation in [1, 2] {
+    // The game that earned points is counted; the one past the cap is
+    // answered as capped, not as counted.
+    for (generation, answer) in [(1, "counted"), (2, "capped")] {
         assert_eq!(outcome(&bridge, &first, report(generation, 0, 0, None)).await, "waiting");
-        assert_eq!(outcome(&bridge, &second, report(generation, 1, 0, None)).await, "counted");
+        assert_eq!(outcome(&bridge, &second, report(generation, 1, 0, None)).await, answer);
     }
     assert_eq!(account_points(&bridge, "100").await, Some((8, 8)));
     assert_eq!(account_points(&bridge, "200").await, Some((8, 0)));

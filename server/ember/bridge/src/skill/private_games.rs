@@ -6,7 +6,7 @@
 //! winning seat and the same fighters. Then the game earns points as a public
 //! one does (`count_points`: the account's and the fighters', the class
 //! bonus), within the pair's sitting, which public games share
-//! (`FULL_REPEATS`). Nothing else: no rating, no pair record, no award
+//! (`FULL_REPEATS`; past it the game is answered `Capped` and earns nothing). Nothing else: no rating, no pair record, no award
 //! counter. One report alone counts nothing, and two that disagree close the
 //! game uncounted.
 //!
@@ -141,9 +141,10 @@ pub fn report(
             loser: lost,
         }
     });
-    if sitting_game(tx, game.as_str(), winner, loser, now)? <= FULL_REPEATS {
-        count_points(tx, game.as_str(), winner, loser, fighters, now)?;
+    if sitting_game(tx, game.as_str(), winner, loser, now)? > FULL_REPEATS {
+        return Ok(PrivateGameAnswer::Capped {});
     }
+    count_points(tx, game.as_str(), winner, loser, fighters, now)?;
     Ok(PrivateGameAnswer::Counted {})
 }
 

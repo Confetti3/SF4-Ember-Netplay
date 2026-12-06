@@ -84,9 +84,11 @@ impl PrivateGameReport {
 pub enum PrivateGameAnswer {
     /// The first report of the game: it waits for the other player's.
     Waiting {},
-    /// Both reports agreed and the game was counted (within the pair's
-    /// sitting: past its cap a counted game earns nothing).
+    /// Both reports agreed and the game was counted: it earned points.
     Counted {},
+    /// Both reports agreed, but the pair's sitting was past its cap
+    /// (`FULL_REPEATS`): the game is closed and earned nothing.
+    Capped {},
     /// Both reports came and disagreed, or came from one account: nothing
     /// counts, and the game is closed.
     Disagreed {},
@@ -155,6 +157,7 @@ mod tests {
         for (answer, text) in [
             (PrivateGameAnswer::Waiting {}, r#"{"outcome":"waiting"}"#),
             (PrivateGameAnswer::Counted {}, r#"{"outcome":"counted"}"#),
+            (PrivateGameAnswer::Capped {}, r#"{"outcome":"capped"}"#),
             (PrivateGameAnswer::Disagreed {}, r#"{"outcome":"disagreed"}"#),
             (PrivateGameAnswer::Closed {}, r#"{"outcome":"closed"}"#),
         ] {
