@@ -22,8 +22,9 @@ function Assert-EmberSymbolLabel([string]$Channel, [string]$Label) {
     if ($Label -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$') { throw "Not a release label: $Label" }
 }
 
-function Get-EmberSymbolArchivePath([string]$OutDirectory, [string]$Label) {
-    Join-Path $OutDirectory "sf4-ember-netplay-$Label-symbols.zip"
+# $Product is the package's name stem: SF4's by default, `sfxt-ember` for SFxT Ember.
+function Get-EmberSymbolArchivePath([string]$OutDirectory, [string]$Label, [string]$Product = 'sf4-ember-netplay') {
+    Join-Path $OutDirectory "$Product-$Label-symbols.zip"
 }
 
 # The installer of a checkout, with the line endings it runs with on the server.
@@ -34,10 +35,12 @@ function Get-EmberSymbolInstaller([string]$SourceRoot) {
 # Writes the archive from the receipt's store and returns it as a pinned artifact (path, name, sha256). Every
 # entry's SHA-256 is taken from the bytes written, and the manifest records them with the channel, the label and
 # the whole build receipt. An archive is never replaced: one already there belongs to a release with this label.
-function Save-EmberSymbolArchive([string]$SourceRoot, [object]$Receipt, [string]$Channel, [string]$Label, [string]$OutDirectory) {
+# $Product and $Primary are the package's name stem and the receipt's main module (Assert-ReceiptSymbols); SF4's
+# are the defaults.
+function Save-EmberSymbolArchive([string]$SourceRoot, [object]$Receipt, [string]$Channel, [string]$Label, [string]$OutDirectory, [string]$Product = 'sf4-ember-netplay', [string]$Primary = 'Sidecar') {
     Assert-EmberSymbolLabel $Channel $Label
-    $store = Assert-ReceiptSymbols $Receipt
-    $path = Get-EmberSymbolArchivePath $OutDirectory $Label
+    $store = Assert-ReceiptSymbols $Receipt $Primary
+    $path = Get-EmberSymbolArchivePath $OutDirectory $Label $Product
     if (Test-Path -LiteralPath $path) { throw "Symbol archive already exists: $path" }
     $installer = Get-EmberSymbolInstaller $SourceRoot
     $partial = "$path.$([Guid]::NewGuid().ToString('N')).partial"

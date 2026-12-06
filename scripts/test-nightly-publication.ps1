@@ -837,6 +837,10 @@ try {
         Reset-Fake
         $archive = Save-EmberSymbolArchive $source $script:receipt 'nightly' '1.2.0-nightly20261008' $dist
         Reject { Save-EmberSymbolArchive $source $script:receipt 'nightly' '1.2.0-nightly20261008' $dist } '*Symbol archive already exists*'
+        # Another product's archive takes its own name stem, and needs its own main module in the receipt.
+        $productArchive = Save-EmberSymbolArchive $source $script:receipt 'stable' '1.0.0-beta.17' $dist 'sfxt-ember' 'Sidecar'
+        Check ($productArchive.name -ceq 'sfxt-ember-1.0.0-beta.17-symbols.zip' -and $productArchive.path -ceq (Get-EmberSymbolArchivePath $dist '1.0.0-beta.17' 'sfxt-ember')) 'A product archive did not take its name stem'
+        Reject { Save-EmberSymbolArchive $source $script:receipt 'stable' '1.0.0-beta.18' $dist 'sfxt-ember' 'SfxtSidecar' } '*has no SfxtSidecar symbols*'
         Reject { Publish-EmberSymbols $archive 'stable' '1.2.0-nightly20261008' $script:expectedInstaller } '*is for nightly 1.2.0-nightly20261008, not stable*'
         $zip = [IO.Compression.ZipFile]::Open($archive.path, 'Update')
         try {

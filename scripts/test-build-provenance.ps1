@@ -186,6 +186,16 @@ Remove-Item -LiteralPath (Join-Path $symbols.store 'zlib1.pdb') -Recurse
 Expect-SymbolFailure 'The symbol store no longer holds zlib1.pdb/*' { Assert-ReceiptSymbols ([pscustomobject]@{symbols=$symbols}) }
 Write-Output 'PASS a module without functions or not the staged binary stops the build, and a receipt without symbols is refused'
 
+# Another product names its own modules and main module to the same functions (SFxT Ember's scripts/symbols.ps1).
+$productSources = [ordered]@{'Launcher.exe'=(Join-Path $symbolBuild 'Launcher.exe');'GGPO.dll'=(Join-Path $vcpkgBin 'GGPO.dll')}
+$productStore = Join-Path $fixture 'product-symbols'
+$product = New-EmberSymbolStore $productStore $productSources $symbolBinaries $fakeDumpSyms
+$productModules = @('Launcher', 'GGPO' | ForEach-Object { "$_.pdb/0123456789ABCDEF0123456789ABCDEF1" })
+if (($product.modules -join ',') -cne ($productModules -join ',') -or $product.store -ne $productStore) { throw "Product symbols recorded wrongly: $($product | ConvertTo-Json)" }
+if ((Assert-ReceiptSymbols ([pscustomobject]@{symbols=$product}) 'Launcher') -ne $productStore) { throw 'The product receipt symbols were not accepted' }
+Expect-SymbolFailure 'The build receipt has no SfxtSidecar symbols; rebuild with its symbols step.' { Assert-ReceiptSymbols ([pscustomobject]@{symbols=$product}) 'SfxtSidecar' 'its symbols step' }
+Write-Output 'PASS another product records its own modules and names its own main module'
+
 # A fake CTest whose first run fails HelperRust; a rerun fails it again only when $failAgain says so, and a
 # first run leaves out the test $omit names. Its tests are the ones a receipt with testsPassed must show as run
 # (the $missing list of Invoke-DefaultTests): the helper and Ember Rust suites, the SDK and the publisher's suites.

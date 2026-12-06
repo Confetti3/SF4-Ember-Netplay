@@ -139,46 +139,50 @@ function Get-EmberDumpSyms {
     $runner
 }
 # Writes the store to <build>\symbols, replacing an earlier one, and returns what the receipt records: the
-# store, the tool's version and each module's <debug file>/<DEBUGID>. The version is checked before anything is
-# written. Each DLL is read from the copy beside its PDB, which must be the staged binary in $Binaries (the
-# receipt's) byte for byte: a staged copy has no PDB beside it, and dump_syms then writes exported names only.
-# A symbol file without functions means the PDB was not read, and stops the build. The tool's own console
-# output goes to the host, never into the recorded modules.
+# store, the tool's version and each module's <debug file>/<DEBUGID>. SF4's modules are Sidecar.dll and the vcpkg
+# DLLs it loads; another product names its own to New-EmberSymbolStore.
 function New-EmberSymbols([string]$BuildRoot, [object[]]$Binaries, [scriptblock]$DumpSyms) {
-    $generator = "$(& $DumpSyms '--version')".Trim()
-    Assert-EmberDumpSymsVersion $generator
     $vcpkg = Join-Path $BuildRoot 'dependencies/x86-windows-wchar-filenames/bin'
     $sources = [ordered]@{'Sidecar.dll'=(Join-Path $BuildRoot 'Sidecar.dll')}
     foreach ($name in 'GGPO.dll', 'spdlog.dll', 'fmt.dll', 'zlib1.dll') { $sources[$name] = Join-Path $vcpkg $name }
-    $store = Join-Path $BuildRoot 'symbols'
-    if (Test-Path -LiteralPath $store) { Remove-Item -LiteralPath $store -Recurse -Force }
-    New-Item -ItemType Directory -Path $store | Out-Null
-    $written = { @(Get-ChildItem -LiteralPath $store -Recurse -File -Filter '*.sym' | ForEach-Object FullName) }
-    $modules = foreach ($source in $sources.GetEnumerator()) {
+    New-EmberSymbolStore (Join-Path $BuildRoot 'symbols') $sources $Binaries $DumpSyms
+}
+# The store at $Store for $Sources (staged name -> the built copy, which has its PDB beside it). The version is
+# checked before anything is written. Each module is read from the copy beside its PDB, which must be the staged
+# binary in $Binaries (the receipt's) byte for byte: a staged copy has no PDB beside it, and dump_syms then writes
+# exported names only. A symbol file without functions means the PDB was not read, and stops the build. The
+# tool's own console output goes to the host, never into the recorded modules.
+function New-EmberSymbolStore([string]$Store, [System.Collections.IDictionary]$Sources, [object[]]$Binaries, [scriptblock]$DumpSyms) {
+    $generator = "$(& $DumpSyms '--version')".Trim()
+    Assert-EmberDumpSymsVersion $generator
+    if (Test-Path -LiteralPath $Store) { Remove-Item -LiteralPath $Store -Recurse -Force }
+    New-Item -ItemType Directory -Path $Store | Out-Null
+    $written = { @(Get-ChildItem -LiteralPath $Store -Recurse -File -Filter '*.sym' | ForEach-Object FullName) }
+    $modules = foreach ($source in $Sources.GetEnumerator()) {
         $staged = @($Binaries | Where-Object { $_.path -ceq $source.Key })
         if ($staged.Count -ne 1 -or (Get-FileHash -LiteralPath $source.Value).Hash -ne $staged[0].sha256) {
             throw "$($source.Value) is not the staged $($source.Key), so its symbols would not match the release."
         }
         $before = & $written
-        & $DumpSyms '-s' $store $source.Value | Out-Host
+        & $DumpSyms '-s' $Store $source.Value | Out-Host
         $made = @(& $written | Where-Object { $_ -notin $before })
         if ($made.Count -ne 1) { throw "dump_syms wrote no symbol file for $($source.Key)." }
         if (!(Select-String -LiteralPath $made[0] -Pattern '^FUNC ' -Quiet)) { throw "dump_syms wrote no functions for $($source.Key): its PDB was not read." }
         $id = Split-Path $made[0] -Parent
         "$(Split-Path (Split-Path $id -Parent) -Leaf)/$(Split-Path $id -Leaf)"
     }
-    [ordered]@{store=$store;generator=$generator;modules=@($modules)}
+    [ordered]@{store=$Store;generator=$generator;modules=@($modules)}
 }
-# A published build carries its symbols. Returns the store, refusing a receipt without Sidecar's symbols
-# (a build without -Symbols records none) or a store that lost a module since.
-function Assert-ReceiptSymbols([object]$Receipt) {
+# A published build carries its symbols. Returns the store, refusing a receipt without its main module's
+# symbols ($Primary: Sidecar for SF4; a build without -Symbols records none) or a store that lost a module since.
+function Assert-ReceiptSymbols([object]$Receipt, [string]$Primary = 'Sidecar', [string]$Rebuild = 'scripts/build-current.ps1 -Symbols') {
     $symbols = $Receipt.symbols
-    if (!$symbols -or !@($symbols.modules | Where-Object { $_ -like 'Sidecar.pdb/*' }).Count) {
-        throw 'The build receipt has no Sidecar symbols; rebuild with scripts/build-current.ps1 -Symbols.'
+    if (!$symbols -or !@($symbols.modules | Where-Object { $_ -like "$Primary.pdb/*" }).Count) {
+        throw "The build receipt has no $Primary symbols; rebuild with $Rebuild."
     }
     foreach ($module in $symbols.modules) {
         if (!(Test-Path -LiteralPath (Join-Path $symbols.store $module) -PathType Container)) {
-            throw "The symbol store no longer holds $module; rebuild with scripts/build-current.ps1 -Symbols."
+            throw "The symbol store no longer holds $module; rebuild with $Rebuild."
         }
     }
     return $symbols.store
