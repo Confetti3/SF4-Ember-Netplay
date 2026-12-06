@@ -403,9 +403,10 @@ static bool ParkedRematchChangesPick() {
 // for them. A Random pick's rematch leaves the battle, so the next game
 // plays a new roll, and nothing is held for it; so does a Rematch with a
 // changed pick, once pressed, so the next game loads it.
-unsigned LocalRematchPromptBits(bool due) {
+unsigned LocalRematchPromptBits() {
     if (!runtime || !runtime->attached || !RuntimeSession::netplay) return 0;
-    due = due && internal::PostMatchPromptDue() && !internal::RandomFighterChosen() && !ParkedRematchChangesPick();
+    const bool due = Game().battle.ResultHeld() && internal::PostMatchPromptDue() &&
+        !internal::RandomFighterChosen() && !ParkedRematchChangesPick();
     const ULONGLONG now = GetTickCount64();
     if (!due) runtime->promptDueSinceMs = 0;
     else if (!runtime->promptDueSinceMs) runtime->promptDueSinceMs = now;
@@ -417,7 +418,9 @@ bool ReadRuntimeMatchInput(int side,unsigned& mapped,unsigned& raw) {
     if(!runtime||!runtime->attached)return false;
     const bool valid=side==runtime->matchBinding.matchInputSide&&Game().input.ReadAssignedInput(runtime->matchBinding.matchInput,side,mapped,raw);
     runtime->matchBinding.matchInputFault=!valid;
-    if(valid)raw|=LocalRematchPromptBits(Game().battle.ResultHeld());
+    // The bits are this machine's own read; the prompt's clock goes on even while the read fails, as it always did.
+    const unsigned promptBits = LocalRematchPromptBits();
+    if(valid)raw|=promptBits;
     // The tournament self-test plays its own fighter; nothing without SF4E_SELFTEST.
     Game().services.SelfTestInput(side,mapped,raw);
     return valid;
