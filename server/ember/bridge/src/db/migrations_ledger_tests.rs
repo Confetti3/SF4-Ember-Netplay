@@ -337,7 +337,7 @@ fn a_new_database_runs_the_librarys_files_then_the_1_6_files() {
     assert_eq!(
         &versions[55..],
         &[
-            56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73
+            56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 75
         ]
     );
     assert!(has_table(&connection, "fighter_levels"));
@@ -346,6 +346,7 @@ fn a_new_database_runs_the_librarys_files_then_the_1_6_files() {
     assert!(has_table(&connection, "award_counters"));
     assert!(has_table(&connection, "player_cards"));
     assert!(has_table(&connection, "steam_accounts"));
+    assert!(has_table(&connection, "private_game_reports"));
 }
 
 #[test]
