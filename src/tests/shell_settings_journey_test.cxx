@@ -340,8 +340,8 @@ void InterfaceSizeBelowOne() {
 }
 // Look's Background artwork row after TV mode, the choice every game's
 // backdrop reads (PlayerPreferences::backdropMode): Static, then gallery by
-// default; Left saves Static and Right steps on to Gallery, the row showing
-// each saved choice.
+// default; its value panel lists the three choices from the one shown; Left
+// saves Static and Right steps on to Gallery, the row showing each saved choice.
 void MenuArtworkPreferenceRow() {
  using namespace sf4e;
  Harness h; h.Frame();
@@ -351,6 +351,8 @@ void MenuArtworkPreferenceRow() {
  const auto* row = drawn.Row("menu-artwork");
  Check(drawn.rows.size() == 2 && drawn.rows[0].id == "tv" && drawn.rows[1].id == "menu-artwork" && row && row->label == loc::T("settings.menu_artwork") &&
   row->value == loc::T("settings.menu_artwork_static_gallery") && row->detail == loc::T("settings.menu_artwork_detail"), "Look's Background artwork row is missing or out of place");
+ Check(row && row->choices.size() == 3 && row->choices[0].label == loc::T("settings.menu_artwork_static") &&
+  row->choices[2].label == loc::T("settings.menu_artwork_gallery") && row->chosen == "#1", "Background artwork's value panel does not list its three choices from the one shown");
  const auto step = [&](unsigned input, int mode, const char* shown, const char* failure) {
   h.Press(input); h.Frame(0, 45);
   Check(Is<commands::SavePreferences>(h.actions.back(), [mode](const commands::SavePreferences& s) { return s.preferences.backdropMode == mode; }), failure);

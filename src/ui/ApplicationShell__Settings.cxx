@@ -322,8 +322,7 @@ public:
     // pictures behind the menu, a saved preference
     // (PlayerPreferences::backdropMode) every game's backdrop reads.
     static Entries Look(Shell& s, const ShellView& v) {
-        const char* const backdrops[] = {"settings.menu_artwork_static", "settings.menu_artwork_static_gallery", "settings.menu_artwork_gallery"};
-        Entries rows = {Tv(s, v), Value("menu-artwork", loc::T("settings.menu_artwork"), loc::T(backdrops[s.preferences_.backdropMode]),
+        Entries rows = {Tv(s, v), Value("menu-artwork", loc::T("settings.menu_artwork"), loc::T(backdrop::ModeKeys[s.preferences_.backdropMode]),
             loc::T("settings.menu_artwork_detail"), v.canEditPreferences)};
         // A game's own Screen mode for its next start (ShellView::offersScreenMode).
         if (v.offersScreenMode) {

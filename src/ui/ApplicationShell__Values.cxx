@@ -5,6 +5,7 @@
 #include "ButtonPromptSetting.hxx"
 #include "MenuRows.hxx"
 #include "ReplaySummaryText.hxx"
+#include "../common/BackdropMode.hxx"
 #include "../common/Localization.hxx"
 #include <algorithm>
 
@@ -42,6 +43,7 @@ std::vector<std::string> ValueLabels(const std::string& id, const std::string& v
     if (id == "rf-show") for (const char* key : kReplayShowKeys) labels.push_back(loc::T(key));
     if (id == "rf-sort") for (const char* key : kReplaySortKeys) labels.push_back(loc::T(key));
     if (id == "rf-side") for (const char* key : kReplaySideKeys) labels.push_back(loc::T(key));
+    if (id == "menu-artwork") for (const char* key : backdrop::ModeKeys) labels.push_back(loc::T(key));
     return labels;
 }
 }
