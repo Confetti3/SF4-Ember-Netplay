@@ -183,8 +183,12 @@ inline std::string SetSummaryText(const room::Rules& rules) {
 inline const char* GameRuleChoiceName(const ember::GameRule& game,std::uint8_t choice) {
     return game.choices[choice<game.choiceCount?choice:0];
 }
+// The row carries the rule's choices, so it is stepped and chosen as a list
+// wherever it is shown, even when a choice reads like a switch (SFxT's "Off").
 inline MenuEntry GameRuleRow(const ember::GameRule& game,std::uint8_t choice,bool enabled,const char* reason) {
-    return Value("game-rule",game.name,GameRuleChoiceName(game,choice),enabled?game.detail:reason,enabled);
+    auto row=Value("game-rule",game.name,GameRuleChoiceName(game,choice),enabled?game.detail:reason,enabled);
+    OfferSteps(row,std::vector<std::string>(game.choices,game.choices+game.choiceCount));
+    return row;
 }
 // A Practice room's games always take the longest round time
 // (room::MatchRoundTime), so its rules have no round time row. A game

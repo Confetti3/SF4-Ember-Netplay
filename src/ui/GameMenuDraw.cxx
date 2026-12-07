@@ -132,7 +132,12 @@ void DrawCardContent(ImDrawList* d, const MenuEntry& e, v2::Box c, const MenuRow
 }
 }
 
-bool MenuValueIsToggle(const MenuEntry& e) { return e.adjustable && (e.value == loc::T("common.on") || e.value == loc::T("common.off")); }
+// A switch reads On or Off and steps between those two alone: a row that carries a longer list of choices (OfferSteps)
+// is a choice row even when its value is the word Off, as a game rule's last choice may be.
+bool MenuValueIsToggle(const MenuEntry& e) {
+    const bool onOff = e.value == loc::T("common.on") || e.value == loc::T("common.off");
+    return e.adjustable && onOff && e.choices.size() <= 2;
+}
 std::string MenuAdjustHint(const MenuEntry& e) {
     if (!MenuSteps(e) || !e.enabled || MenuValueIsToggle(e)) return {};
     return e.adjustHint.empty() ? std::string(loc::T("menu.adjust")) : e.adjustHint;
