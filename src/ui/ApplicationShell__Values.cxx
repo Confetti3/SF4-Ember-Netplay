@@ -43,7 +43,7 @@ std::vector<std::string> ValueLabels(const std::string& id, const std::string& v
     if (id == "rf-show") for (const char* key : kReplayShowKeys) labels.push_back(loc::T(key));
     if (id == "rf-sort") for (const char* key : kReplaySortKeys) labels.push_back(loc::T(key));
     if (id == "rf-side") for (const char* key : kReplaySideKeys) labels.push_back(loc::T(key));
-    if (id == "menu-artwork") for (const char* key : backdrop::ModeKeys) labels.push_back(loc::T(key));
+    if (id == "menu-artwork") for (const auto& mode : backdrop::Modes) labels.push_back(loc::T(mode.key));
     return labels;
 }
 }

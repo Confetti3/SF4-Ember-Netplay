@@ -36,6 +36,8 @@
 //   hold the screen; with the stills failing too, or a catalog that breaks
 //   its rules (CatalogValid), Ember's own art.
 
+#include "../common/BackdropMode.hxx"
+
 #include <string>
 
 namespace sf4e { namespace ui { class SelectionArt; } }
@@ -53,7 +55,7 @@ void Install(const movie_frames::Catalog& catalog);
 // common/BackdropMode.hxx), the shell's screen (the gallery's start and its
 // scrim) and the art the pictures load through. Lets go of what is no
 // longer shown and moves the load under way on.
-void Frame(const backdrop::Surface& surface, int mode, const std::string& screen, ui::SelectionArt* art);
+void Frame(const backdrop::Surface& surface, backdrop::Mode mode, const std::string& screen, ui::SelectionArt* art);
 // The overlay is freed with its art (a device Reset, the game closing):
 // every picture went with the art's textures; the cycle starts over.
 void ArtGone();

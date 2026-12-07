@@ -119,12 +119,12 @@ int main() {
     // backdropMode outvotes it, and one out of range keeps what the old switch says.
     {
         const auto mode = [](const Json& saved) { PlayerPreferences value; ReadPlayerPreferences(saved, value); return value.backdropMode; };
-        CHECK(mode(Json::object()) == sf4e::backdrop::ModeStaticThenGallery);
-        CHECK(mode({{"menuArtwork", true}}) == sf4e::backdrop::ModeStaticThenGallery);
-        CHECK(mode({{"menuArtwork", false}}) == sf4e::backdrop::ModeStatic);
-        CHECK(mode({{"menuArtwork", false}, {"backdropMode", sf4e::backdrop::ModeGallery}}) == sf4e::backdrop::ModeGallery);
-        CHECK(mode({{"menuArtwork", false}, {"backdropMode", 7}}) == sf4e::backdrop::ModeStatic);
-        CHECK(mode({{"backdropMode", "gallery"}}) == sf4e::backdrop::ModeStaticThenGallery);
+        CHECK(mode(Json::object()) == sf4e::backdrop::Mode::StaticThenGallery);
+        CHECK(mode({{"menuArtwork", true}}) == sf4e::backdrop::Mode::StaticThenGallery);
+        CHECK(mode({{"menuArtwork", false}}) == sf4e::backdrop::Mode::Static);
+        CHECK(mode({{"menuArtwork", false}, {"backdropMode", static_cast<int>(sf4e::backdrop::Mode::Gallery)}}) == sf4e::backdrop::Mode::Gallery);
+        CHECK(mode({{"menuArtwork", false}, {"backdropMode", 7}}) == sf4e::backdrop::Mode::Static);
+        CHECK(mode({{"backdropMode", "gallery"}}) == sf4e::backdrop::Mode::StaticThenGallery);
     }
     return 0;
 }

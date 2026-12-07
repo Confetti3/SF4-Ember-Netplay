@@ -17,6 +17,8 @@
 // ui/MenuBackdrop runs them: it loads through SelectionArt and draws
 // behind the shell's pages (ui::SetMenuBackdropDrawer).
 
+#include "BackdropMode.hxx"
+
 #include <cstdint>
 #include <optional>
 #include <random>
@@ -52,7 +54,7 @@ class GalleryGate {
 public:
     // Each frame the shell is shown: its screen (none is no page yet).
     void Shown(std::string_view screen);
-    bool Wanted(int mode) const;
+    bool Wanted(Mode mode) const;
 
 private:
     std::string first_;

@@ -341,28 +341,32 @@ void InterfaceSizeBelowOne() {
 // Look's Background artwork row after TV mode, the choice every game's
 // backdrop reads (PlayerPreferences::backdropMode): Static, then gallery by
 // default; its value panel lists the three choices from the one shown; Left
-// saves Static and Right steps on to Gallery, the row showing each saved choice.
+// saves Static and Right steps on to Gallery and round to Static, the row showing each saved choice.
 void MenuArtworkPreferenceRow() {
  using namespace sf4e;
  Harness h; h.Frame();
  Drawn drawn;
- Check(netplay::PlayerPreferences().backdropMode == backdrop::ModeStaticThenGallery, "Background artwork is not Static, then gallery by default");
+ Check(netplay::PlayerPreferences().backdropMode == backdrop::Mode::StaticThenGallery, "Background artwork is not Static, then gallery by default");
  h.Screen("tab-interface/look");
  const auto* row = drawn.Row("menu-artwork");
  Check(drawn.rows.size() == 2 && drawn.rows[0].id == "tv" && drawn.rows[1].id == "menu-artwork" && row && row->label == loc::T("settings.menu_artwork") &&
   row->value == loc::T("settings.menu_artwork_static_gallery") && row->detail == loc::T("settings.menu_artwork_detail"), "Look's Background artwork row is missing or out of place");
  Check(row && row->choices.size() == 3 && row->choices[0].label == loc::T("settings.menu_artwork_static") &&
   row->choices[2].label == loc::T("settings.menu_artwork_gallery") && row->chosen == "#1", "Background artwork's value panel does not list its three choices from the one shown");
- const auto step = [&](unsigned input, int mode, const char* shown, const char* failure) {
+ const auto step = [&](unsigned input, backdrop::Mode mode, const char* shown, const char* failure) {
   h.Press(input); h.Frame(0, 45);
   Check(Is<commands::SavePreferences>(h.actions.back(), [mode](const commands::SavePreferences& s) { return s.preferences.backdropMode == mode; }), failure);
   h.view.preferences = std::get<commands::SavePreferences>(h.actions.back()).preferences; h.Frame();
   Check(drawn.Value("menu-artwork") == loc::T(shown), failure);
  };
  h.FocusOn("menu-artwork");
- step(MenuInput::Left, backdrop::ModeStatic, "settings.menu_artwork_static", "Left on Background artwork did not save and show Static");
- step(MenuInput::Right, backdrop::ModeStaticThenGallery, "settings.menu_artwork_static_gallery", "Right on Static did not save and show Static, then gallery");
- step(MenuInput::Right, backdrop::ModeGallery, "settings.menu_artwork_gallery", "Right on Static, then gallery did not save and show Gallery");
+ step(MenuInput::Left, backdrop::Mode::Static, "settings.menu_artwork_static", "Left on Background artwork did not save and show Static");
+ step(MenuInput::Right, backdrop::Mode::StaticThenGallery, "settings.menu_artwork_static_gallery", "Right on Static did not save and show Static, then gallery");
+ step(MenuInput::Right, backdrop::Mode::Gallery, "settings.menu_artwork_gallery", "Right on Static, then gallery did not save and show Gallery");
+ step(MenuInput::Right, backdrop::Mode::Static, "settings.menu_artwork_static", "Right on Gallery did not go round to Static");
+ // A pick in the value panel is the steps to it, two from Static to Gallery.
+ Check(choices::Stepped(backdrop::Modes, backdrop::Mode::Static, 2) == backdrop::Mode::Gallery &&
+  choices::Stepped(backdrop::Modes, backdrop::Mode::Gallery, -2) == backdrop::Mode::Static, "Two steps on Background artwork did not reach the choice two away");
 }
 }
 // Each journey owns a Harness and with it the ImGui context, so they run one after another.

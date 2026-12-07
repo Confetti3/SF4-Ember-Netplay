@@ -9,13 +9,19 @@
 // - Gallery: the game's pictures from the start.
 // Kept apart from MenuBackdropRules.hxx, which needs C++17: the preferences
 // include this.
+#include "ChoiceTable.hxx"
 
 namespace sf4e { namespace backdrop {
 
-constexpr int ModeStatic = 0, ModeStaticThenGallery = 1, ModeGallery = 2;
-// The words for each choice, in its order: the row shows them and Select
-// offers them (ApplicationShell__Values).
-constexpr const char* ModeKeys[] = {"settings.menu_artwork_static", "settings.menu_artwork_static_gallery", "settings.menu_artwork_gallery"};
-static_assert(sizeof(ModeKeys) / sizeof(ModeKeys[0]) == ModeGallery + 1, "one word per choice");
+enum class Mode { Static, StaticThenGallery, Gallery };
+// Each choice and its words, in Mode's order (common/ChoiceTable.hxx), the order Right steps through them: the row
+// shows the words and Select offers them (ApplicationShell__Values). The saved file keeps a choice's index.
+struct ModeRow { Mode value; const char* key; };
+constexpr ModeRow Modes[] = {
+    {Mode::Static, "settings.menu_artwork_static"},
+    {Mode::StaticThenGallery, "settings.menu_artwork_static_gallery"},
+    {Mode::Gallery, "settings.menu_artwork_gallery"},
+};
+static_assert(choices::InOrder(Modes), "the table is in Mode's order");
 
 } }

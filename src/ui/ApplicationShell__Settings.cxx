@@ -322,7 +322,7 @@ public:
     // pictures behind the menu, a saved preference
     // (PlayerPreferences::backdropMode) every game's backdrop reads.
     static Entries Look(Shell& s, const ShellView& v) {
-        Entries rows = {Tv(s, v), Value("menu-artwork", loc::T("settings.menu_artwork"), loc::T(backdrop::ModeKeys[s.preferences_.backdropMode]),
+        Entries rows = {Tv(s, v), Value("menu-artwork", loc::T("settings.menu_artwork"), loc::T(choices::RowOf(backdrop::Modes, s.preferences_.backdropMode).key),
             loc::T("settings.menu_artwork_detail"), v.canEditPreferences)};
         // A game's own Screen mode for its next start (ShellView::offersScreenMode).
         if (v.offersScreenMode) {
@@ -776,7 +776,7 @@ bool ApplicationShell::AdjustSetting(netplay::PlayerPreferences& p, const MenuAc
     else if (id == "picture-corner") p.pictureSpot = p.pictureSpot / 4 * 4 + (p.pictureSpot % 4 + 4 + a.delta) % 4;
     else if (id == "picture-size") p.pictureSpot = p.pictureSpot % 4 + 4 * clamp(p.pictureSpot / 4 + a.delta, 0, 2);
     else if (id == "watched-picture" || id == "arrange-picture") p.pictureMode = clamp(p.pictureMode + a.delta, PictureSmall, PictureOff);
-    else if (id == "menu-artwork") p.backdropMode = clamp(p.backdropMode + a.delta, backdrop::ModeStatic, backdrop::ModeGallery);
+    else if (id == "menu-artwork") p.backdropMode = choices::Stepped(backdrop::Modes, p.backdropMode, a.delta);
     else if (id == "ready-volume") p.readySoundVolume = clamp(p.readySoundVolume + 10 * a.delta, 10, 100);
     // Stepped on the 0.05 grid, so a value reached by stepping down is exactly the one the range and the save check.
     else if (id == "scale") p.interfaceScale = (std::max)(MinInterfaceScale, (std::min)(MaxInterfaceScale, std::round((p.interfaceScale + InterfaceScaleStep * a.delta) / InterfaceScaleStep) * InterfaceScaleStep));

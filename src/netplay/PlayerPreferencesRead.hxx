@@ -73,9 +73,9 @@ inline PreferencesRead ReadPlayerPreferences(const nlohmann::json& saved, Player
     Isolated(failed, [&] {
         // Before backdropMode there was the bool menuArtwork, on by default: on reads as the new default (Static, then
         // gallery), off as Static, Ember's own art as off showed it.
-        const int was = saved.contains("menuArtwork") && saved["menuArtwork"] == false ? backdrop::ModeStatic : backdrop::ModeStaticThenGallery;
-        const int mode = saved.contains("backdropMode") && saved["backdropMode"].is_number_integer() ? saved["backdropMode"].get<int>() : was;
-        preferences.backdropMode = mode >= backdrop::ModeStatic && mode <= backdrop::ModeGallery ? mode : was;
+        const backdrop::Mode was = saved.contains("menuArtwork") && saved["menuArtwork"] == false ? backdrop::Mode::Static : backdrop::Mode::StaticThenGallery;
+        const int mode = saved.contains("backdropMode") && saved["backdropMode"].is_number_integer() ? saved["backdropMode"].get<int>() : static_cast<int>(was);
+        preferences.backdropMode = choices::Holds(backdrop::Modes, mode) ? static_cast<backdrop::Mode>(mode) : was;
     });
     const auto text = [&](const char* key) { return saved.contains(key) && saved[key].is_string() ? saved[key].get<std::string>() : std::string(); };
     Isolated(failed, [&] { preferences.wornTitle = text("wornTitle"); preferences.wornIcon = text("wornIcon"); });

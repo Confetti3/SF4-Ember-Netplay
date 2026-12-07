@@ -1,7 +1,5 @@
 #include "MenuBackdropRules.hxx"
 
-#include "BackdropMode.hxx"
-
 #include <algorithm>
 #include <initializer_list>
 
@@ -25,8 +23,8 @@ void GalleryGate::Shown(std::string_view screen) {
     else if (screen != first_) moved_ = true;
 }
 
-bool GalleryGate::Wanted(int mode) const {
-    return mode == ModeGallery || (mode == ModeStaticThenGallery && moved_);
+bool GalleryGate::Wanted(Mode mode) const {
+    return mode == Mode::Gallery || (mode == Mode::StaticThenGallery && moved_);
 }
 
 PageKind PageKindOf(std::string_view screen) {

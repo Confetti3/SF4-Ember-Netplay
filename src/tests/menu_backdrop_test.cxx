@@ -94,19 +94,19 @@ void Gates() {
 // the first page too. A choice changed later follows the pages already seen.
 void GalleryStarts() {
     GalleryGate gate;
-    EXPECT(gate.Wanted(ModeGallery));
-    EXPECT(!gate.Wanted(ModeStatic) && !gate.Wanted(ModeStaticThenGallery));
+    EXPECT(gate.Wanted(Mode::Gallery));
+    EXPECT(!gate.Wanted(Mode::Static) && !gate.Wanted(Mode::StaticThenGallery));
     gate.Shown("");
     gate.Shown("home");
     gate.Shown("home");
-    EXPECT(!gate.Wanted(ModeStaticThenGallery));
+    EXPECT(!gate.Wanted(Mode::StaticThenGallery));
     gate.Shown("");
-    EXPECT(!gate.Wanted(ModeStaticThenGallery));
+    EXPECT(!gate.Wanted(Mode::StaticThenGallery));
     gate.Shown("online");
-    EXPECT(gate.Wanted(ModeStaticThenGallery) && gate.Wanted(ModeGallery));
-    EXPECT(!gate.Wanted(ModeStatic));
+    EXPECT(gate.Wanted(Mode::StaticThenGallery) && gate.Wanted(Mode::Gallery));
+    EXPECT(!gate.Wanted(Mode::Static));
     gate.Shown("home");
-    EXPECT(gate.Wanted(ModeStaticThenGallery));
+    EXPECT(gate.Wanted(Mode::StaticThenGallery));
 }
 
 void HoldAndCrossFade() {

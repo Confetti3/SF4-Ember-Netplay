@@ -306,7 +306,7 @@ void Install(const movie_frames::Catalog& catalog) {
     spdlog::info("Menu backdrop: the game's pictures, {} painted and {} movie frames", catalog.stills.size(), catalog.frames.size());
 }
 
-void Frame(const backdrop::Surface& surface, int mode, const std::string& screen, ui::SelectionArt* art) {
+void Frame(const backdrop::Surface& surface, backdrop::Mode mode, const std::string& screen, ui::SelectionArt* art) {
     std::lock_guard<std::mutex> lock(s_mutex);
     if (!s_catalog) return;
     s_watch.Presented(++s_presented, Seconds());

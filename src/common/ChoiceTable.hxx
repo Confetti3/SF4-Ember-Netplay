@@ -19,9 +19,11 @@ template <class Row, std::size_t N, class Value> constexpr bool Holds(const Row 
 template <class Row, std::size_t N, class Value> constexpr const Row& RowOf(const Row (&rows)[N], Value value) {
     return rows[static_cast<std::size_t>(value)];
 }
-// The value Right (delta above 0) or Left moves to from `value`, round the table.
+// The value `delta` steps from `value` reach, round the table: Right is 1, Left -1, and a pick in the row's value
+// panel the steps to it (GameMenu::Finish), which may be more than one.
 template <class Row, std::size_t N, class Value> constexpr Value Stepped(const Row (&rows)[N], Value value, int delta) {
-    return rows[(static_cast<std::size_t>(value) + (delta > 0 ? 1 : N - 1)) % N].value;
+    const long long n = static_cast<long long>(N);
+    return rows[static_cast<std::size_t>(((static_cast<long long>(value) + delta) % n + n) % n)].value;
 }
 // The value saved as `word`, or `otherwise` for a word the table does not have.
 template <class Row, std::size_t N, class Value> Value FromWord(const Row (&rows)[N], const std::string& word, Value otherwise) {
