@@ -14,7 +14,7 @@ std::vector<MenuEntry> ApplicationShell::TrainingSelectRows(const ShellView& v,s
  start.hint=loc::T("training_select.start");
  std::vector<MenuEntry> rows={Row("training-fighter",loc::T("selection.fighter"),v.selectionSummary),Row("training-dummy",loc::T("training.dummy"),v.dummySummary),
   Row("training-stage",loc::T("selection.stage"),v.stageName)};
- if(v.offersHitboxes)rows.push_back(Value("training-hitboxes",loc::T("training.hitboxes"),loc::T(v.hitboxesShown?"common.on":"common.off"),loc::T("training_select.hitboxes_detail")));
+ if(v.offersHitboxes)rows.push_back(Switch("training-hitboxes",loc::T("training.hitboxes"),v.hitboxesShown,loc::T("training_select.hitboxes_detail")));
  rows.push_back(std::move(start));
  return rows;
 }

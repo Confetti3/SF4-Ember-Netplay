@@ -316,7 +316,7 @@ public:
         return Value(id, loc::T("settings.watched_picture"), loc::T(names[s.preferences_.pictureMode]), loc::T("settings.watched_picture_detail"), v.CanEditRoomSettings());
     }
     static MenuEntry Tv(Shell& s, const ShellView& v) {
-        return Value("tv", loc::T("settings.tv_mode"), s.preferences_.tvMode ? loc::T("common.on") : loc::T("common.off"), loc::T("settings.tv_mode_detail"), v.canEditPreferences);
+        return Switch("tv", loc::T("settings.tv_mode"), s.preferences_.tvMode, loc::T("settings.tv_mode_detail"), v.canEditPreferences);
     }
     // TV mode, and Background artwork: Ember's own art or the game's own
     // pictures behind the menu, a saved preference
@@ -403,8 +403,8 @@ public:
         Entries rows{Value("arrange-column", loc::T("settings.room_column"), std::to_string(column) + "%", loc::T("settings.room_column_detail"), open),
             Value("arrange-split", loc::T("settings.room_split"), std::to_string(split) + " / " + std::to_string(100 - split), loc::T("settings.room_split_detail"), open),
             Value("arrange-preset", loc::T("settings.room_preset"), loc::T(RoomPresetKeys[RoomPreset(column)]), loc::T("settings.room_preset_detail"), open),
-            Value("arrange-members", loc::T("room.members"), loc::T(p.roomShowMembers ? "common.on" : "common.off"), loc::T("settings.room_show_members_detail"), open),
-            Value("arrange-chat", loc::T("room.chat"), loc::T(p.roomShowChat ? "common.on" : "common.off"), loc::T("settings.room_show_chat_detail"), open),
+            Switch("arrange-members", loc::T("room.members"), p.roomShowMembers, loc::T("settings.room_show_members_detail"), open),
+            Switch("arrange-chat", loc::T("room.chat"), p.roomShowChat, loc::T("settings.room_show_chat_detail"), open),
             Value("arrange-tables", loc::T("settings.room_tables"), loc::T(p.roomTableGrid ? "settings.room_tables_grid" : "settings.room_tables_list"), loc::T("settings.room_tables_detail"), open),
             Value("arrange-pictures", loc::T("settings.room_pictures"), loc::T(p.roomCharacterPictures ? "settings.room_pictures_characters" : "settings.room_pictures_portraits"), loc::T("settings.room_pictures_detail"), open),
             OnOffValue(p, "chat-filter", loc::T("settings.chat_filter"), loc::T("settings.chat_filter_detail"), open)};
@@ -478,7 +478,7 @@ public:
             ChannelRow(v.services.channel, &s.channelPick_, v.services.pending),
             Row("updates", loc::T("updates.check"), outcome({ServiceAction::CheckUpdates, ServiceAction::InstallUpdate, ServiceAction::OpenRecovery}, loc::T("about.updates_detail")), !v.services.pending),
             // Saved on its own, as the language is: it is no room or fighter preference.
-            Value("launch-update-check", loc::T("settings.update_check"), s.launchCheck_ ? loc::T("common.on") : loc::T("common.off"),
+            Switch("launch-update-check", loc::T("settings.update_check"), s.launchCheck_,
                 s.launchCheckSaveError_.empty() ? std::string(loc::T("settings.update_check_detail")) : s.launchCheckSaveError_)};
         // Ember's links follow the report, in the table's order (Links.hxx), above the version.
         auto at = std::find_if(rows.begin(), rows.end(), [](const MenuEntry& e) { return e.id == "version"; });
@@ -557,7 +557,7 @@ public:
                 // A value that is not set ("-": no friend code yet) is left out, and a switch says what it switches: "Show activity: On".
                 if (row.info || row.value.empty() || row.value == "-" || values >= 3) continue;
                 ++values;
-                summary += (summary.empty() ? "" : " \xC2\xB7 ") + (row.value == loc::T("common.on") || row.value == loc::T("common.off") ? row.label + ": " + row.value : row.value);
+                summary += (summary.empty() ? "" : " \xC2\xB7 ") + (row.toggle ? row.label + ": " + row.value : row.value);
             }
             heads.push_back(Row(screen + "/" + b.panel->id, loc::T(b.panel->heading), names));
             heads.back().value = summary;

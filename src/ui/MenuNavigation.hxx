@@ -48,6 +48,9 @@ enum class SegmentKind { Value, Places };
 struct MenuEntry {
     std::string id, label, detail, value;
     bool enabled = true, adjustable = false, text = false, confirm = false;
+    // A switch (MenuRows' Switch): its value is On or Off, drawn as a switch, which Select and a click flip. Only the
+    // builder says so: a value that merely reads Off (a game rule's last choice, a key not set) is not one.
+    bool toggle = false;
     // Options make Select open a choice: Left/Right (or Up/Down) move along
     // them, Select returns Chosen with that option's id in text, Back cancels.
     // It opens on the option whose id is `chosen`, else the first. A value row

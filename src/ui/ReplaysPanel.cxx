@@ -189,19 +189,18 @@ std::vector<MenuEntry> ReplaysPanel::Rows(const ShellView& v,const std::string& 
   // Each part of the caption on or off, with its text; Generate sends it with the
   // export. A tab of Replays, it keeps their title; the eyebrow names the tab.
   title=loc::T("replays.title");
-  const auto onOff=[](bool on){return std::string(on?loc::T("common.on"):loc::T("common.off"));};
   const int one=1,two=2;
   for(const auto* text:{&caption_.name[0],&caption_.name[1],&caption_.text})NoteUserText(*text);
-  rows={Value("cap-names",loc::T("export.names"),onOff(caption_.names),loc::T("export.detail")),
+  rows={Switch("cap-names",loc::T("export.names"),caption_.names,loc::T("export.detail")),
    TextRow("cap-name1",loc::Tf("export.name",one),caption_.name[0],31,caption_.names),
    TextRow("cap-name2",loc::Tf("export.name",two),caption_.name[1],31,caption_.names),
-   Value("cap-line",loc::T("export.line"),onOff(caption_.line),loc::T("export.detail")),
+   Switch("cap-line",loc::T("export.line"),caption_.line,loc::T("export.detail")),
    TextRow("cap-text",loc::T("export.line_text"),caption_.text,60,caption_.line),
-   Value("cap-set",loc::T("export.set"),onOff(caption_.set),loc::T("export.set_detail")),
+   Switch("cap-set",loc::T("export.set"),caption_.set,loc::T("export.set_detail")),
    WinsRow("cap-set1",loc::Tf("export.set_wins",one),caption_.wins[0],caption_.set),
    WinsRow("cap-set2",loc::Tf("export.set_wins",two),caption_.wins[1],caption_.set),
-   Value("cap-mark",loc::T("export.mark"),onOff(caption_.mark),loc::T("export.detail")),
-   Value("cap-meter",loc::T("export.meter"),onOff(meter_),loc::T("export.meter_detail")),
+   Switch("cap-mark",loc::T("export.mark"),caption_.mark,loc::T("export.detail")),
+   Switch("cap-meter",loc::T("export.meter"),meter_,loc::T("export.meter_detail")),
    Row("cap-generate",loc::T("export.generate"),loc::T("export.generate_detail"),idle&&r.ready)};
  }else if(screen=="replay-sets"){
   // Sets, a card each: its players and score, and Select to pick one of its

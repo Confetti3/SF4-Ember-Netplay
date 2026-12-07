@@ -147,7 +147,7 @@ std::vector<MenuEntry> ButtonEditorRows(const PadView& pad, unsigned button, boo
     std::vector<MenuEntry> rows;
     for (unsigned i = 0; i < 6; ++i) {
         const auto& function = LayoutFunctions[i];
-        rows.push_back(Value(std::string("bit-") + function.id, loc::T(function.key), loc::T(pad.table[button] & function.mask ? "common.on" : "common.off"),
+        rows.push_back(Switch(std::string("bit-") + function.id, loc::T(function.key), pad.table[button] & function.mask,
             loc::Tf("button_layout.bit_detail", loc::T(function.key)), editable));
     }
     rows.push_back(Row("clear", loc::T("button_layout.clear"), loc::T("button_layout.clear_detail"), editable && pad.table[button] != 0));

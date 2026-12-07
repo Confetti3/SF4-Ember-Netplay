@@ -70,7 +70,7 @@ const PlayerCardView& MenuPlayerCard();
 // Home's news: the newest releases, a title and a "date · version" line each.
 struct MenuNewsItem { std::string title, meta; };
 void SetMenuNews(std::vector<MenuNewsItem> news);
-// Value rows (the Settings board): On and Off as a switch Select flips, a
+// Value rows (the Settings board): a switch (MenuEntry::toggle) Select flips, a
 // number between the arrows that step it, anything else its value and a
 // chevron, Select opening every choice in a popup. DrawMenuValue draws one
 // right-aligned in `box`.

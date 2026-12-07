@@ -32,9 +32,9 @@ std::string LookingName(std::size_t kind) {
     return chips.empty() ? std::string() : chips.front().text;
 }
 
-// A switch: On or Off, which Select flips (the row's hint says so) and Left and Right set.
-MenuEntry Switch(std::string id, std::string label, bool on, std::string detail, bool enabled) {
-    auto row = Value(std::move(id), std::move(label), loc::T(on ? "common.on" : "common.off"), std::move(detail), enabled);
+// A card switch (MenuRows Switch) whose Select flips it too (the row's hint says so), as Left and Right set it.
+MenuEntry CardSwitch(std::string id, std::string label, bool on, std::string detail, bool enabled) {
+    auto row = Switch(std::move(id), std::move(label), on, std::move(detail), enabled);
     row.opens = true;
     row.hint = loc::T("menu.change");
     return row;
@@ -193,13 +193,13 @@ std::vector<MenuEntry> PlayEntries(const Context& c) {
 
 MenuEntry SteamEntry(const Context& c) {
     // As Profile words it: the row keeps its own detail in a room.
-    return Switch(SteamRow, loc::T("profile.share_steam"), c.prefs.shareSteamProfile, loc::T("profile.share_steam_detail"), c.canEdit);
+    return CardSwitch(SteamRow, loc::T("profile.share_steam"), c.prefs.shareSteamProfile, loc::T("profile.share_steam_detail"), c.canEdit);
 }
 
 std::vector<MenuEntry> LookingEntries(const Context& c) {
     std::vector<MenuEntry> rows;
     for (std::size_t i = 0; i < pr::LookingKinds; ++i)
-        rows.push_back(Switch(LookingPrefix + std::to_string(i), LookingName(i), (c.prefs.cardLooking & pr::LookingBit[i]) != 0, Detail(c.canEdit, "card.looking_detail"), c.canEdit));
+        rows.push_back(CardSwitch(LookingPrefix + std::to_string(i), LookingName(i), (c.prefs.cardLooking & pr::LookingBit[i]) != 0, Detail(c.canEdit, "card.looking_detail"), c.canEdit));
     return rows;
 }
 
@@ -216,12 +216,12 @@ std::vector<MenuEntry> PinEntries(const Context& c) {
     // Nothing to choose from says so, on the one row there is.
     const std::string autoDetail = !c.canEdit ? std::string(loc::T("profile.leave_room_to_edit")) :
         reached.empty() ? std::string(loc::T("card.pins_nothing")) : std::string(loc::T("card.pins_auto_detail"));
-    rows.push_back(Switch(AutoPinsRow, loc::T("card.pins_auto_row"), automatic, autoDetail, c.canEdit && !reached.empty()));
+    rows.push_back(CardSwitch(AutoPinsRow, loc::T("card.pins_auto_row"), automatic, autoDetail, c.canEdit && !reached.empty()));
     const auto chosen = ReachedPins(c.prefs, counters);
     for (const aw::Family* family : reached) {
         const bool on = std::find(chosen.begin(), chosen.end(), family->id) != chosen.end();
         // While Automatic is on the list is shown and cannot be changed; it says so in its detail.
-        rows.push_back(Switch(std::string(PinPrefix) + family->id, loc::T(family->name), on,
+        rows.push_back(CardSwitch(std::string(PinPrefix) + family->id, loc::T(family->name), on,
             !c.canEdit ? std::string(loc::T("profile.leave_room_to_edit")) : automatic ? std::string(loc::T("card.pins_auto_detail")) : TitleOf(counters, *family),
             c.canEdit && !automatic));
     }

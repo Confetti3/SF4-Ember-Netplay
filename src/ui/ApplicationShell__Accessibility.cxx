@@ -16,15 +16,15 @@ std::vector<MenuEntry> ApplicationShell::AccessibilityRows(const ShellView& v) c
  const auto& speech=preferences_.speech;const bool speaking=v.canEditPreferences&&speech.enabled;
  const auto onOff=[](bool on){return std::string(on?loc::T("common.on"):loc::T("common.off"));};
  const auto voice=speech::NaturalVoice();
- std::vector<MenuEntry> rows={Value("speech",loc::T("speech.setting"),onOff(speech.enabled),loc::T("speech.setting_detail"),v.canEditPreferences),
+ std::vector<MenuEntry> rows={Switch("speech",loc::T("speech.setting"),speech.enabled,loc::T("speech.setting_detail"),v.canEditPreferences),
   Value("speech-rate",loc::T("speech.rate"),std::to_string(speech.rate),loc::T("speech.rate_detail"),speaking),
   Value("speech-volume",loc::T("speech.volume"),std::to_string(speech.volume)+"%",loc::T("speech.volume_detail"),speaking),
-  Value("speech-details",loc::T("speech.details"),onOff(speech.details),loc::T("speech.details_detail"),speaking),
-  Value("speech-hints",loc::T("speech.hints"),onOff(speech.hints),loc::T("speech.hints_detail"),speaking),
-  Value("speech-position",loc::T("speech.read_position"),onOff(speech.position),loc::T("speech.read_position_detail"),speaking),
+  Switch("speech-details",loc::T("speech.details"),speech.details,loc::T("speech.details_detail"),speaking),
+  Switch("speech-hints",loc::T("speech.hints"),speech.hints,loc::T("speech.hints_detail"),speaking),
+  Switch("speech-position",loc::T("speech.read_position"),speech.position,loc::T("speech.read_position_detail"),speaking),
   Value("speech-remind",loc::T("speech.remind"),speech.remind==netplay::SpeechPreferences::Auto?loc::T("speech.remind_auto"):onOff(speech.remind==netplay::SpeechPreferences::Always),loc::T("speech.remind_detail"),speaking),
-  Value("speech-tick",loc::T("speech.tick"),onOff(speech.tick),loc::T("speech.tick_detail"),speaking),
-  Value("speech-chime",loc::T("speech.chime"),onOff(speech.chime),loc::T("speech.chime_detail"),speaking),
+  Switch("speech-tick",loc::T("speech.tick"),speech.tick,loc::T("speech.tick_detail"),speaking),
+  Switch("speech-chime",loc::T("speech.chime"),speech.chime,loc::T("speech.chime_detail"),speaking),
   Value("speech-chime-volume",loc::T("speech.chime_volume"),std::to_string(speech.chimeVolume)+"%",loc::T("speech.chime_volume_detail"),speaking&&speech.chime),
   InfoRow("speech-voice",loc::T("speech.voice"),VoiceText(voice),loc::T("speech.voice_detail"))};
  // The language's voice pack, where the relay has one listed (under Proton): its size before the

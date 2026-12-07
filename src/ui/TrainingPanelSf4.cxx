@@ -186,7 +186,7 @@ private:
         auto detailed=[](MenuEntry e,const char* detail){e.detail=detail;return e;};
         const auto& slot=TrainingLabState().slots[slotAt_];
         std::vector<MenuEntry> rows{
-            Value("slot-on",loc::T("training.reply.slot_on"),loc::T(slot.on?"common.on":"common.off"),loc::T("training.reply.slot_on.detail"),!slot.moves.empty()),
+            Switch("slot-on",loc::T("training.reply.slot_on"),slot.on,loc::T("training.reply.slot_on.detail"),!slot.moves.empty()),
             Value("slot-weight",loc::T("training.reply.weight"),std::to_string(slot.weight),loc::T("training.reply.weight.detail")),
             detailed(TextRow("slot-moves",loc::T("training.reply.moves"),slot.moves,256),loc::T("training.reply.moves.detail")),
             Row("slot-clear",loc::T("training.reply.clear_slot"),loc::T("training.reply.clear_slot.detail"),!slot.moves.empty())};
@@ -269,12 +269,11 @@ private:
     }
     int Stance() const { return check_.standing&&check_.crouching?2:check_.crouching?1:0; }
     std::vector<MenuEntry> ComboCheckRows(const training::View& v,const std::string& screen,bool ready) const {
-        const auto onOff=[](bool on){return std::string(loc::T(on?"common.on":"common.off"));};
         std::vector<MenuEntry> rows;
         if(screen=="check-fighters") {
             rows.push_back(Row("check-all",loc::T("training.combo_check.all"),loc::T("training.combo_check.all.detail")));
             for(const int fighter:selection::RosterDisplayOrder)
-                rows.push_back(Value("check-f-"+std::to_string(fighter),FighterName(fighter),onOff(Checked(fighter)),loc::T("training.combo_check.fighters.detail")));
+                rows.push_back(Switch("check-f-"+std::to_string(fighter),FighterName(fighter),Checked(fighter),loc::T("training.combo_check.fighters.detail")));
             return rows;
         }
         const auto& c=v.check;

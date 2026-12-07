@@ -72,6 +72,10 @@ inline const MenuChoice* PrimaryChoice(const MenuEntry& row) {
 inline MenuEntry Value(std::string id,std::string label,std::string value,std::string detail,bool enabled=true) {
     auto e=Row(std::move(id),std::move(label),std::move(detail),enabled); e.value=std::move(value); e.adjustable=true; return e;
 }
+// A switch: On or Off (MenuEntry::toggle). Right turns it On and Left Off.
+inline MenuEntry Switch(std::string id,std::string label,bool on,std::string detail,bool enabled=true) {
+    auto e=Value(std::move(id),std::move(label),loc::T(on?"common.on":"common.off"),std::move(detail),enabled); e.toggle=true; return e;
+}
 // The saved on/off preferences (netplay::BoolPreferences) as menu rows: each
 // row's id and the preference it turns. Right turns a row On and Left Off.
 // "game-reads-pads" is On while the game reads the pads itself, which is with
@@ -105,7 +109,7 @@ inline const OnOffRow* FindOnOffRow(const char* id) {
 // An on/off row; `id` is one of OnOffRows.
 inline MenuEntry OnOffValue(const netplay::PlayerPreferences& p,const char* id,std::string label,std::string detail,bool enabled=true) {
     const OnOffRow& row=*FindOnOffRow(id);
-    return Value(id,std::move(label),loc::T(p.*row.member!=row.inverted?"common.on":"common.off"),std::move(detail),enabled);
+    return Switch(id,std::move(label),p.*row.member!=row.inverted,std::move(detail),enabled);
 }
 // Left or Right on an on/off row; false for any other row.
 inline bool AdjustOnOff(netplay::PlayerPreferences& p,const std::string& id,int delta) {
@@ -184,7 +188,7 @@ inline const char* GameRuleChoiceName(const ember::GameRule& game,std::uint8_t c
     return game.choices[choice<game.choiceCount?choice:0];
 }
 // The row carries the rule's choices, so it is stepped and chosen as a list
-// wherever it is shown, even when a choice reads like a switch (SFxT's "Off").
+// wherever it is shown.
 inline MenuEntry GameRuleRow(const ember::GameRule& game,std::uint8_t choice,bool enabled,const char* reason) {
     auto row=Value("game-rule",game.name,GameRuleChoiceName(game,choice),enabled?game.detail:reason,enabled);
     OfferSteps(row,std::vector<std::string>(game.choices,game.choices+game.choiceCount));
@@ -195,7 +199,7 @@ inline MenuEntry GameRuleRow(const ember::GameRule& game,std::uint8_t choice,boo
 // without editions has no Edition select row, and one with no prompt over
 // its result screen no Instant rematch row.
 inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool enabled,const char* reason,bool practice) {
-    if(ember::Catalog().editions) rows.push_back(Value("edition",loc::T("rules.edition_select"),rules.editionSelect?loc::T("common.on"):loc::T("common.off"),reason,enabled));
+    if(ember::Catalog().editions) rows.push_back(Switch("edition",loc::T("rules.edition_select"),rules.editionSelect,reason,enabled));
     rows.push_back(Value("rounds",loc::T("rules.rounds"),std::to_string(rules.roundCount),reason,enabled));
     if(!practice) rows.push_back(Value("time",loc::T("rules.round_time"),std::to_string(rules.roundTime),reason,enabled));
     rows.push_back(Value("set-length",loc::T("rules.set_length"),SetLengthText(rules.format),enabled?loc::T("rules.set_length.detail"):reason,enabled));
@@ -203,19 +207,19 @@ inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool 
     const bool rotates=rules.format!=room::SetFormat::Unlimited;
     rows.push_back(Value("rotation",loc::T("rules.rotation"),RotationText(rules.rotation),
         !rotates?loc::T("rules.rotation.needs_set"):enabled?RotationDetail(rules.rotation):reason,enabled&&rotates));
-    if(ember::Catalog().rematchInPlace) rows.push_back(Value("instant-rematch",loc::T("rules.instant_rematch"),loc::T(rules.instantRematch?"common.on":"common.off"),
+    if(ember::Catalog().rematchInPlace) rows.push_back(Switch("instant-rematch",loc::T("rules.instant_rematch"),rules.instantRematch,
         enabled?loc::T("rules.instant_rematch.detail"):reason,enabled));
     if(const ember::GameRule* game=ember::Catalog().gameRule) rows.push_back(GameRuleRow(*game,rules.gameRule,enabled,reason));
 }
 // An Arcade or King of the hill room's option: the set's winner keeps their
 // fighter (room::Rules::winnerKeepsFighter).
 inline MenuEntry WinnerKeepsFighterRow(bool on,bool enabled,const char* reason) {
-    return Value("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),loc::T(on?"common.on":"common.off"),
+    return Switch("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),on,
         enabled?loc::T("rules.winner_keeps_fighter.detail"):reason,enabled);
 }
 // Create's choice of a Practice room, fixed for the room's life (room::Snapshot::practice).
 inline MenuEntry PracticeRoomRow(bool on,bool enabled) {
-    return Value("practice-room",loc::T("room.practice"),loc::T(on?"common.on":"common.off"),
+    return Switch("practice-room",loc::T("room.practice"),on,
         loc::Tf("room.practice.detail",room::PracticeRoundTime),enabled);
 }
 // A room type's words, the text keys of each room::RoomType: its name (Classic,
@@ -245,18 +249,18 @@ inline MenuEntry DelayPolicyRow(room::DelayPolicy policy,bool enabled) {
 // choice, kept with the room defaults (id "wired-only"), and the host's in
 // Room settings (id "room-wired-only").
 inline MenuEntry WiredOnlyRow(const char* id,bool on,const std::string& detail,bool enabled) {
-    return Value(id,loc::T("room.wired_only"),loc::T(on?"common.on":"common.off"),detail,enabled);
+    return Switch(id,loc::T("room.wired_only"),on,detail,enabled);
 }
 // The room's Tiny fighters allowed rule (room::Snapshot::tinyFighters): Create's
 // choice for a private room (id "tiny-fighters") and the host's in Room
 // settings (id "room-tiny-fighters").
 inline MenuEntry TinyFightersRow(const char* id,bool on,const std::string& detail,bool enabled) {
-    return Value(id,loc::T("room.tiny_fighters"),loc::T(on?"common.on":"common.off"),detail,enabled);
+    return Switch(id,loc::T("room.tiny_fighters"),on,detail,enabled);
 }
 // The room's Skip winner scenes rule (room::Snapshot::skipScenes): the host's
 // in Room settings (id "room-skip-scenes"); every member sees it.
 inline MenuEntry SkipScenesRow(const char* id,bool on,const std::string& detail,bool enabled) {
-    return Value(id,loc::T("room.skip_scenes"),loc::T(on?"common.on":"common.off"),detail,enabled);
+    return Switch(id,loc::T("room.skip_scenes"),on,detail,enabled);
 }
 // The room's Banned stages rule (room::Snapshot::bannedStages): the row in Room
 // settings (id "room-banned-stages") that opens the page of stages, with how

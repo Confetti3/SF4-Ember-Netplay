@@ -194,8 +194,7 @@ void OfferTrainingValues(std::vector<MenuEntry>& rows) {
         else if(e.id=="hud-size"||e.id=="bar-height") for(const char* size:sizes) labels.push_back(loc::T(size));
         else if(e.id=="meter-position") for(const int at:MeterPositions) labels.push_back(std::to_string(at)+"%");
         else if(e.id=="hud-inputs") for(const auto& choice:InputDisplayChoices) labels.push_back(loc::T(choice.label));
-        // A row of any other name that reads On or Off is a switch; the rows above are named first because their Off or On is one of several.
-        else if(e.value==loc::T("common.on")||e.value==loc::T("common.off")) labels={loc::T("common.off"),loc::T("common.on")};
+        else if(e.toggle) labels={loc::T("common.off"),loc::T("common.on")};
         OfferSteps(e,labels);
     }
 }
@@ -215,7 +214,7 @@ std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& sc
         rows.push_back(Value("reply-timing",loc::T("training.reply.timing"),(lab.plan.timing>0?"+":"")+std::to_string(lab.plan.timing)+" f",loc::T("training.reply.timing.detail"),lab.plan.when!=0));
         rows.push_back(Value("reply-chance",loc::T("training.reply.chance"),std::to_string(lab.plan.chance)+"%",loc::T("training.reply.chance.detail"),lab.plan.when!=0));
         // Standing or crouching at random is the game's dummy setting, which the lab sets where it can.
-        if(features.dummySettings)rows.push_back(Value("reply-stance",loc::T("training.reply.vary_stance"),loc::T(lab.plan.varyStance?"common.on":"common.off"),loc::T("training.reply.vary_stance.detail")));
+        if(features.dummySettings)rows.push_back(Switch("reply-stance",loc::T("training.reply.vary_stance"),lab.plan.varyStance,loc::T("training.reply.vary_stance.detail")));
         if(features.typedReplies)rows.push_back(ConfirmRow("reply-clear",loc::T("training.reply.clear_all"),loc::T("training.reply.clear_all.detail"),std::any_of(lab.slots.begin(),lab.slots.end(),[](const auto& slot){return !slot.moves.empty();})));
         return rows;
     }
@@ -224,7 +223,7 @@ std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& sc
         Row("reset-pos",loc::T("training.position.reset"),loc::T("training.position.reset.detail"),view.ready&&view.checkpoint),
         Value("key-0",loc::T("training.key.reset"),KeyName(ResetKey),loc::T("training.key.detail")),
         Value("key-1",loc::T("training.key.save"),KeyName(SaveKey),loc::T("training.key.detail")),
-        Value("pad-back",loc::T("training.key.pad_back"),loc::T(lab.padBack?"common.on":"common.off"),loc::T("training.key.pad_back.detail"))};
+        Switch("pad-back",loc::T("training.key.pad_back"),lab.padBack,loc::T("training.key.pad_back.detail"))};
 }
 // The reply and position pages; what is not theirs goes to the game's own pages.
 void HandleTools(const MenuAction& a,const training::View& view,const TrainingSubmit& submit,const std::string& screen,std::string& error) {
@@ -505,7 +504,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
    rows.push_back(Value("slot-"+std::to_string(slot),loc::Tf(slot==v.selected?"training.slot_selected":"training.slot",slot+1),
     recorded?loc::T(v.on[slot]?"common.on":"common.off"):loc::T("training.slot.empty"),
     recorded?loc::Tf("training.slot.detail",v.lengths[slot]):loc::T("training.slot.empty_detail"),ready&&v.mode==Mode::Idle));
-   rows.back().adjustable=recorded;rows.back().opens=true;
+   rows.back().adjustable=recorded;rows.back().toggle=recorded;rows.back().opens=true;
   }
   // Left and Right choose the slot Record, Clear, Save and Mirror act on.
   auto record=Value("record",loc::T("training.record"),loc::Tf("training.slot",v.selected+1),
@@ -534,42 +533,41 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
    rows=MusicRowsOf(music->view,screen);
  }else if(screen=="frame-data"){
   LoadPractice();
-  const auto onOff=[](bool on){return std::string(loc::T(on?"common.on":"common.off"));};
   rows={Row("p1",loc::T("training.player_one"),TrainingFrameData(v.meter,0)),
         Row("p2",loc::T("training.player_two"),TrainingFrameData(v.meter,1)),
         Row("color-key",loc::T("training.color_key"),""),
         Value("meter-style",loc::T("training.meter.style"),loc::T(lab.meter.style==MeterStyle::Classic?"training.meter.style.classic":lab.meter.style==MeterStyle::Flat?"training.meter.style.flat":"training.meter.style.angled"),loc::T("training.meter.style.detail")),
         Value("frames-shown",loc::T("training.meter.frames_shown"),std::to_string(lab.meter.shown),loc::T("training.meter.frames_shown.detail")),
-        Value("hud-recovery",loc::T("training.meter.hud_recovery"),onOff(lab.meter.recovery),loc::T("training.meter.hud_recovery.detail")),
+        Switch("hud-recovery",loc::T("training.meter.hud_recovery"),lab.meter.recovery,loc::T("training.meter.hud_recovery.detail")),
         // The meter's own settings, on a page of their own.
         Row("meter-settings",loc::T("training.meter.settings"),loc::T("training.meter.settings.detail"))};
   rows[0].reading=rows[1].reading=rows[2].reading=true;
  }else if(screen=="hud"){
   LoadPractice();
   rows.push_back(Value("hud-size",loc::T("training.meter.hud_size"),loc::T(sizes[lab.meter.size]),loc::T("training.meter.hud_size.detail")));
-  for(const auto& part:HudParts)rows.push_back(Value(part.key,loc::T(part.label),loc::T(lab.meter.*part.shown?"common.on":"common.off"),loc::T("training.meter.hud_part.detail")));
+  for(const auto& part:HudParts)rows.push_back(Switch(part.key,loc::T(part.label),lab.meter.*part.shown,loc::T("training.meter.hud_part.detail")));
   if(features.inputHistory)rows.push_back(Value("hud-inputs",loc::T("training.meter.hud_inputs"),loc::T(InputDisplayChoices[static_cast<int>(lab.meter.inputs)].label),loc::T("training.meter.hud_part.detail")));
   rows.push_back(Row("hitboxes",loc::T("training.hitboxes"),loc::T("training.hitboxes.detail")));
   if(offered("data"))rows.push_back(Row("data",loc::T("training.data"),loc::T("training.data.detail")));
  }else if(screen=="data"){
   LoadPractice();
-  rows.push_back(Value("data-shown",loc::T("training.data"),loc::T(lab.meter.data?"common.on":"common.off"),loc::T("training.data.detail")));
+  rows.push_back(Switch("data-shown",loc::T("training.data"),lab.meter.data,loc::T("training.data.detail")));
   rows.push_back(Value("data-fighters",loc::T("training.data.fighters"),loc::T(DataFighterChoices[static_cast<int>(lab.meter.dataFighters)].label),loc::T("training.data.fighters.detail")));
   rows.push_back(Value("data-opacity",loc::T("training.data.opacity"),std::to_string(lab.meter.dataOpacity)+"%",loc::T("training.data.opacity.detail")));
-  for(const auto& part:DataParts)rows.push_back(Value(part.key,loc::T(part.label),loc::T(lab.meter.*part.shown?"common.on":"common.off"),loc::T("training.data.part.detail")));
-  rows.push_back(Value("oil-full",loc::T("training.data.oil_full"),loc::T(lab.meter.oilFull?"common.on":"common.off"),loc::T("training.data.oil_full.detail")));
-  if(features.ultraMusic)rows.push_back(Value("ultra-music",loc::T("training.data.ultra_music"),loc::T(lab.meter.ultraMusic?"common.on":"common.off"),loc::T("training.data.ultra_music.detail"),v.ultraMusicWorks));
+  for(const auto& part:DataParts)rows.push_back(Switch(part.key,loc::T(part.label),lab.meter.*part.shown,loc::T("training.data.part.detail")));
+  rows.push_back(Switch("oil-full",loc::T("training.data.oil_full"),lab.meter.oilFull,loc::T("training.data.oil_full.detail")));
+  if(features.ultraMusic)rows.push_back(Switch("ultra-music",loc::T("training.data.ultra_music"),lab.meter.ultraMusic,loc::T("training.data.ultra_music.detail"),v.ultraMusicWorks));
  }else if(screen=="hitboxes"){
   LoadPractice();
-  rows.push_back(Value("hitboxes-shown",loc::T("training.hitboxes"),loc::T(lab.meter.hitboxes?"common.on":"common.off"),loc::T("training.hitboxes.detail")));
-  for(const auto& part:HitboxParts)if(features.hitboxParts)rows.push_back(Value(part.key,loc::T(part.label),loc::T(lab.meter.*part.shown?"common.on":"common.off"),loc::T("training.hitboxes.part.detail")));
+  rows.push_back(Switch("hitboxes-shown",loc::T("training.hitboxes"),lab.meter.hitboxes,loc::T("training.hitboxes.detail")));
+  for(const auto& part:HitboxParts)if(features.hitboxParts)rows.push_back(Switch(part.key,loc::T(part.label),lab.meter.*part.shown,loc::T("training.hitboxes.part.detail")));
  }else if(screen=="meter-settings"){
   LoadPractice();
   rows={Value("meter-position",loc::T("training.meter.position"),std::to_string(lab.meter.position)+"%",loc::T("training.meter.position.detail")),
         Value("meter-history",loc::T("training.meter.history"),loc::Tf("training.meter.history_seconds",lab.meter.history/60),loc::T("training.meter.history.detail")),
         Value("meter-after-pause",loc::T("training.meter.after_pause"),loc::T(lab.meter.continuous?"training.meter.after_pause.continue":"training.meter.after_pause.start_over"),loc::T("training.meter.after_pause.detail")),
         Value("meter-scroll",loc::T("training.meter.scroll"),loc::T(lab.meter.smooth?"training.meter.scroll.smooth":"training.meter.scroll.pages"),loc::T("training.meter.scroll.detail"))};
-  if(features.proximityGuard)rows.push_back(Value("meter-proximity",loc::T("training.meter.proximity"),loc::T(lab.meter.proximityGuard?"common.on":"common.off"),loc::T("training.meter.proximity.detail")));
+  if(features.proximityGuard)rows.push_back(Switch("meter-proximity",loc::T("training.meter.proximity"),lab.meter.proximityGuard,loc::T("training.meter.proximity.detail")));
   if(lab.meter.style==MeterStyle::Classic)rows.push_back(Row("meter-classic",loc::T("training.meter.classic"),loc::T("training.meter.classic.detail")));
  }else if(screen=="meter-classic"){
   LoadPractice();
@@ -577,7 +575,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   static_assert(sizeof(ClassicBarHeights)/sizeof(*ClassicBarHeights)==HudSizes,"Each bar height needs a size name");
   const auto bar=std::find(std::begin(ClassicBarHeights),std::end(ClassicBarHeights),lab.meter.barHeight)-std::begin(ClassicBarHeights);
   rows.push_back(Value("bar-height",loc::T("training.meter.bar_height"),loc::T(sizes[bar]),loc::T("training.meter.bar_height.detail")));
-  for(const auto& part:ClassicParts)if(features.classicInputs||part.shown!=&MeterOptions::classicInputs)rows.push_back(Value(part.key,loc::T(part.label),loc::T(lab.meter.*part.shown?"common.on":"common.off"),loc::T("training.meter.hud_part.detail")));
+  for(const auto& part:ClassicParts)if(features.classicInputs||part.shown!=&MeterOptions::classicInputs)rows.push_back(Switch(part.key,loc::T(part.label),lab.meter.*part.shown,loc::T("training.meter.hud_part.detail")));
  }else{
   // The history is longer than the detail pane, so Select opens it in a reader.
   rows={Row("p1",loc::T("training.player_one"),loc::T("training.history.detail")),

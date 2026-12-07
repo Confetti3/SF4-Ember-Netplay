@@ -38,14 +38,14 @@ std::vector<MenuEntry> TrainingRemoteRows() {
  std::vector<MenuEntry> rows;
  if(!s_remote)return rows;
  const bool on=!s_remote->url().empty();
- rows.push_back(Value("remote-toggle",loc::T("training.remote"),loc::T(on?"common.on":"common.off"),loc::T("training.remote.detail")));
+ rows.push_back(Switch("remote-toggle",loc::T("training.remote"),on,loc::T("training.remote.detail")));
  if(on){
   rows.push_back(Row("remote-qr",loc::T("training.remote.qr"),loc::T("training.remote.qr.detail")));
   // Shown, not adjusted.
   rows.push_back(Value("remote-url",loc::T("training.remote.address"),s_remote->url(),loc::T("training.remote.address.detail")));
   rows.push_back(Value("remote-pin",loc::T("training.remote.pin"),s_remote->pin(),loc::T("training.remote.pin.detail")));
   rows.push_back(Row("remote-newpin",loc::T("training.remote.newpin"),loc::T("training.remote.newpin.detail")));
-  rows.push_back(Value("remote-hud",loc::T("training.remote.hud"),loc::T(s_remote->hudAllowed()?"common.on":"common.off"),loc::T("training.remote.hud.detail")));
+  rows.push_back(Switch("remote-hud",loc::T("training.remote.hud"),s_remote->hudAllowed(),loc::T("training.remote.hud.detail")));
   rows[2].adjustable=rows[3].adjustable=false;
  }
  return rows;
