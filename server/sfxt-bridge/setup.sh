@@ -240,7 +240,14 @@ phase_rooms() {
         systemctl reload "$ROOMS"
     fi
     for i in $(seq 1 15); do
-        if limits 2>/dev/null | python3 -c 'import json, sys; sys.exit(0 if sys.argv[1] in json.load(sys.stdin)["builds"] else 1)' "$family"; then
+        # Nothing to read while the supervisor restarts: that is a retry, not an error.
+        if limits 2>/dev/null | python3 -c '
+import json, sys
+try:
+    builds = json.load(sys.stdin)["builds"]
+except ValueError:
+    sys.exit(1)
+sys.exit(0 if sys.argv[1] in builds else 1)' "$family"; then
             supervisor_summary
             others_unchanged
             echo "Rooms done. Next (once): sudo bash $STAGE/setup.sh bridge"
@@ -393,7 +400,7 @@ print("SFxT listing:", len(d["rooms"]), "room(s), bridge", d["bridge_id"])' || e
 import json, sys
 features = json.load(sys.stdin)["features"]
 want = ("points_private_games", "moderation", "reports", "friends")
-print("capabilities:", ", ".join(f"{f} {'yes' if f in features else 'NO'}" for f in want))' || echo "capabilities: no answer" >&2
+print("capabilities:", ", ".join(f + (" yes" if f in features else " NO") for f in want))' || echo "capabilities: no answer" >&2
     if [ -n "$(integration "$STATE/integrations.json" discord_bot_token)" ]; then
         echo "bot token: stored, so the moderator and supporter roles are read"
     else
