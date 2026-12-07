@@ -65,6 +65,17 @@ int main() {
         }
     }
 
+    // A screen that opens says the chips beside its title, once: not again on a move.
+    {
+        MenuNarrator chips;
+        std::vector<MenuEntry> shown{{"watch", "Watch", "", ""}, {"folder", "Open folder", "", ""}};
+        SpokenFrame at{"Replays", &shown[0], 0, 2};
+        at.chips = {"Save watched, On", "3 new"};
+        CHECK(chips.Update(at, 0, speech).Text() == "Replays, Save watched, On, 3 new, Watch");
+        at.focus = &shown[1]; at.index = 1;
+        CHECK(chips.Update(at, 1, speech).Text() == "Open folder");
+    }
+
     // Descriptions by themselves, once, after the stop; hints with them when wanted.
     speech.details = speech.hints = true;
     frame.focus = &rows[0]; frame.index = 0;

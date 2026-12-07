@@ -382,6 +382,12 @@ void GameMenu::Narrate(const char* title,const std::vector<MenuEntry>& entries,c
     SpokenFrame frame{title,focus};
     frame.entries=&entries;
     frame.page=&pageWords;
+    // A chip joins its parts with a middle dot ("Save watched · On"), which a voice reads as a pause.
+    for(const auto& chip:headerChips){
+        std::string words=chip.text;
+        for(std::size_t dot;(dot=words.find(" \xC2\xB7 "))!=std::string::npos;)words.replace(dot,4,", ");
+        frame.chips.push_back(std::move(words));
+    }
     frame.notice=!notice_.empty()&&!noticeAsked_;
     for(const auto& noticeButton:noticeButtons_)frame.buttons.push_back(noticeButton.label);
     frame.accessKey=AccessibilityKeyName();
