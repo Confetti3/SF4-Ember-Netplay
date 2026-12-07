@@ -232,7 +232,6 @@ void NoteMenuDevice(unsigned padHeld){
     ApplyMenuGlyphs();
 }
 int MenuPromptDevice(){ return KeyboardPrompts()?input::PadKeyboard:menuDeviceType; }
-bool MenuKeyboardLast(){ return promptDevice.Keyboard(); }
 const char* MenuShortcutGlyph(unsigned press){ return MenuShortcutGlyph(press,MenuPromptDevice(),menuButtons); }
 std::optional<LegendHint> ShortcutHint(unsigned press,std::string label){
     if(const char* glyph=MenuShortcutGlyph(press))return LegendHint{glyph,std::move(label),press};

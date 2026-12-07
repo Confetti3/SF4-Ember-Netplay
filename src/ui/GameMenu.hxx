@@ -221,9 +221,6 @@ bool KeyboardPrompts();
 // still follow the device last used: a press of the pad's (padHeld, its
 // ControllerSample buttons), or a menu key or F-key.
 void NoteMenuDevice(unsigned padHeld);
-// Whether the last new menu press was the keyboard's (a menu key or typing), before the selected device's type is
-// considered. A pad press after it takes over; the prompt latch NoteMenuDevice and ReadMenuInput update.
-bool MenuKeyboardLast();
 // The device the prompts are drawn for: PadKeyboard, or the pad's type.
 int MenuPromptDevice();
 // An embedded screen (fighter select, the training flyout) hands its parent
