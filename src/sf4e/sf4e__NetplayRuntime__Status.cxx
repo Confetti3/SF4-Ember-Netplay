@@ -699,10 +699,17 @@ PostPublishState Publish() {
         auto& sample = snapshot.menuController;
         sample.deviceType = device.type;
         sample.deviceIndex = device.index;
-        sample.connected = read;
         // Asked whether or not the read worked, so the prompts stay right.
         sample.menu = MenuButtonsFor(sample.deviceType, sample.deviceIndex);
-        sample.buttons = sample.connected ? ui::ControllerButtons(held,sample.deviceType,physical,sample.menu) : 0;
+        sample.connected = read;
+        sample.buttons = read ? ui::ControllerButtons(held, device.type, physical, sample.menu) : 0;
+        // Beside the keyboard, the pad the game names (Input::PadBesideKeyboard), read as the pad it is.
+        const std::optional<input::Device> beside = device.type == input::PadKeyboard ? Game().input.PadBesideKeyboard() : std::optional<input::Device>();
+        unsigned padHeld = 0, padPhysical = 0;
+        if (beside && Game().input.ReadController(beside->type, beside->index, padHeld, &padPhysical)) {
+            sample.connected = true;
+            sample.buttons |= ui::ControllerButtons(padHeld, beside->type, padPhysical, MenuButtonsFor(beside->type, beside->index));
+        }
     }
     snapshot.padHeld = gamepads::PadHeld(runtime->pads, device.type, held | physical);
     snapshot.trainingButtons = TrainingButtonsFor(snapshot.inputDevice.type, snapshot.inputDevice.index);

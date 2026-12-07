@@ -309,9 +309,13 @@ public:
     virtual bool AssignToSide(const sf4e::input::Device& device, int side, bool fight) = 0;
     virtual void ReleaseFromSide(int side) = 0;
     virtual bool ReadAssignedInput(const sf4e::input::Device& device, int side, unsigned& mapped, unsigned& raw) = 0;
-    // A device's buttons as the game's menu reads them.
+    // A device's buttons as the game's menu reads them. The keyboard has none: its keys reach the menu as window messages.
     virtual bool ReadController(int deviceType, int deviceIndex, unsigned& held, unsigned* physical) = 0;
     virtual sf4e::input::MenuButtons MenuButtons(int deviceType, int deviceIndex) = 0;
+    // The pad Ember's menu also reads while the keyboard is the gameplay device, so a pad press takes the menu back where
+    // the device is not chosen again (only the main menu chooses it: CaptureMenuInput). None by default: a game whose
+    // player picks the device (Capabilities::gameplayDeviceChoice) has the menu follow that choice alone.
+    virtual std::optional<sf4e::input::Device> PadBesideKeyboard() { return std::nullopt; }
     // The controllers DirectInput reports, for the pad hints.
     virtual std::vector<sf4e::gamepads::NativeController> NativeControllers() = 0;
     // Ember's menu holds the pads now.
