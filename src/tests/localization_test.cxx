@@ -323,10 +323,12 @@ int main(int argc, char** argv) {
     // Texts only a game's own code shows: SFV's selection screen draws the Tiny
     // fighters Size row from the library's catalogs (EMBER_LIBRARY.md section 59),
     // its product names its project page, and its desync reporter tells a match
-    // the two copies' game data ended before frame 0. No literal of theirs is in
-    // this repository's sources.
+    // the two copies' game data ended before frame 0. SFxT's shell names its
+    // windowed Borderless detail and shows the notice while Ember starts. No
+    // literal of theirs is in this repository's sources.
     const std::set<std::string> shownByGames = {"selection.size", "selection.size.normal", "selection.size.tiny", "selection.stage_banned",
-        "about.project", "about.project_detail", "runtime.game_data_differs", "runtime.game_data_differs_fighter"};
+        "about.project", "about.project_detail", "runtime.game_data_differs", "runtime.game_data_differs_fighter",
+        "player.borderless_detail_window", "runtime.ember_starting"};
     for (const auto& entry : catalogs[0])
         CHECK(shownByGames.count(entry.first) || sources.find("\"" + entry.first + "\"") != std::string::npos);
 
