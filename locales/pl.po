@@ -1782,6 +1782,9 @@ msgstr "Nie udało się połączyć z usługą. Twoje punkty pojawią się, gdy 
 msgid "level.unreachable_other"
 msgstr "Nie udało się połączyć z Emberem. Punkty gracza pojawią się, gdy usługa wróci."
 
+msgid "level.other_game"
+msgstr "Punkty gracza widać na jego karcie, gdy spotkacie się w pokoju."
+
 msgid "card.counted_games"
 msgstr "Gry rankingowe"
 

@@ -1782,6 +1782,9 @@ msgstr "Der Dienst ist nicht erreichbar. Deine Punkte erscheinen, sobald er antw
 msgid "level.unreachable_other"
 msgstr "Ember ist nicht erreichbar. Die Punkte erscheinen, sobald die Verbindung wieder steht."
 
+msgid "level.other_game"
+msgstr "Die Punkte erscheinen auf der Spielerkarte, wenn ihr euch in einem Raum trefft."
+
 msgid "card.counted_games"
 msgstr "Gewertete Spiele"
 

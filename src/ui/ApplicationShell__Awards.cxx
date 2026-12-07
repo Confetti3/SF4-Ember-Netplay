@@ -33,6 +33,7 @@ const char* StateWords(CardLevels levels) {
     case CardLevels::NoAccount: return "awards.link_discord";
     case CardLevels::Unavailable: return "level.unavailable";
     case CardLevels::Unreachable: return "level.unreachable";
+    case CardLevels::OtherGame: return "level.other_game";
     case CardLevels::Counted: return nullptr;
     }
     return nullptr;

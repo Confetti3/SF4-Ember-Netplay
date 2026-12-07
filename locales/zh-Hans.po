@@ -1782,6 +1782,9 @@ msgstr "无法连接服务。服务响应后会显示你的积分。"
 msgid "level.unreachable_other"
 msgstr "无法连接 Ember。恢复后会显示对方的积分。"
 
+msgid "level.other_game"
+msgstr "在房间里相遇时，对方的积分会显示在名片上。"
+
 msgid "card.counted_games"
 msgstr "排位场数"
 

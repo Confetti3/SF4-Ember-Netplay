@@ -94,7 +94,15 @@ enum class Relation : std::uint8_t { None, Friend, Sent, Received, Blocked };
 // `profiles` adds (docs/design/PROFILE.md): each is empty, none, 0 or false when
 // the bridge did not say, so a card from an older bridge shows its points,
 // fighters and relation alone and a screen draws only what is there.
+//
+// Whose game the card's levels are. This: the game's own bridge answered, and the
+// points, fighters, class, awards and record are this game's. Other: an account
+// bridge apart from the game's answered (netplay/AccountFacts.hxx), whose levels
+// are another game's, so the card carries none and says who the player is only.
+enum class CardGame : std::uint8_t { This, Other };
+
 struct Card {
+	CardGame game = CardGame::This;
 	CardAccount account;
 	// The fighters played, ascending; empty when none is.
 	std::vector<CardFighter> fighters;

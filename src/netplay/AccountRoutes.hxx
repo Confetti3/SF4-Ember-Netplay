@@ -69,6 +69,10 @@ struct Bridges {
 	const std::string& Of(Ask ask) const { return Of(ServiceOf(ask)); }
 	// Two kinds share a request only when they go to the same bridge.
 	bool Together(Ask a, Ask b) const { return Of(a) == Of(b); }
+	// Whether what a bridge answers of a player's levels is this game's: only the game's own bridge's is. An account
+	// bridge apart serves another game, so its answers are kept to who a player is (AccountFacts.hxx).
+	bool OfGame(Service service) const { return Of(service) == game; }
+	bool OfGame(Ask ask) const { return OfGame(ServiceOf(ask)); }
 };
 
 // The two services the game's requests may go to, each a trusted service's id or empty: `selected`, the one the Ember

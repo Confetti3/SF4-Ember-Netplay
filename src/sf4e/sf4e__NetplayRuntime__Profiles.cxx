@@ -3,6 +3,7 @@
 // flights; netplay::profiles::Requests decides what each answer does, and the interface reads the result from the
 // published status. The player's own card is saved when it changed (netplay/CardBundle.hxx).
 #include "sf4e__NetplayRuntime.hxx"
+#include "../netplay/AccountFacts.hxx"
 #include "../session/TournamentAnswers.hxx"
 
 namespace sf4e { namespace NetplayFacade {
@@ -12,8 +13,9 @@ using nlohmann::json;
 std::string CurrentId() { return runtime->room ? runtime->room->Identity().emberId : std::string(); }
 namespace profiles = netplay::profiles;
 
-// A look-up's answer for the ticket it was made under: the one card, or nothing read.
-void TakeLookup(profiles::Requests::Ticket ticket, const session::TournamentAnswer& answer) {
+// A look-up's answer for the ticket it was made under, from a bridge that keeps `game`'s levels: the one card, or
+// nothing read.
+void TakeLookup(profiles::Requests::Ticket ticket, netplay::levels::CardGame game, const session::TournamentAnswer& answer) {
 	auto& requests = runtime->profiles;
 	const auto now = GetTickCount64();
 	if (!answer.ok) {
@@ -23,6 +25,7 @@ void TakeLookup(profiles::Requests::Ticket ticket, const session::TournamentAnsw
 		return;
 	}
 	auto decoded = session::DecodeCards(answer.data);
+	if (decoded) decoded = netplay::CardsFrom(game, std::move(*decoded));
 	profiles::Looked looked;
 	if (decoded && decoded->size() == 1) {
 		looked.read = true;
@@ -32,8 +35,9 @@ void TakeLookup(profiles::Requests::Ticket ticket, const session::TournamentAnsw
 	requests.FinishLookup(ticket, std::string(), looked, now);
 }
 
-// A search's answer for the ticket it was made under, for a name's profile or for Find a player.
-void TakeSearch(profiles::Requests::Ticket ticket, const session::TournamentAnswer& answer) {
+// A search's answer for the ticket it was made under, for a name's profile or for Find a player, from a bridge that
+// keeps `game`'s levels.
+void TakeSearch(profiles::Requests::Ticket ticket, netplay::levels::CardGame game, const session::TournamentAnswer& answer) {
 	auto& requests = runtime->profiles;
 	const auto now = GetTickCount64();
 	if (!answer.ok) {
@@ -42,21 +46,25 @@ void TakeSearch(profiles::Requests::Ticket ticket, const session::TournamentAnsw
 		requests.FinishSearch(ticket, failure, std::nullopt, now);
 		return;
 	}
-	requests.FinishSearch(ticket, std::string(), session::DecodeSearch(answer.data), now);
+	auto decoded = session::DecodeSearch(answer.data);
+	if (decoded && game == netplay::levels::CardGame::Other) decoded = netplay::AccountSearch(std::move(*decoded));
+	requests.FinishSearch(ticket, std::string(), std::move(decoded), now);
 }
 
 void SendAsk(const profiles::Requests::Ask& ask, bool helperReady) {
 	using Ask = profiles::Requests::Ask;
-	// The profiles' scope is the game's bridge; an ask that belongs on the account bridge goes there (AccountRoutes.hxx).
+	// The profiles' scope is the game's bridge; an ask that belongs on the account bridge goes there (AccountRoutes.hxx),
+	// whose answers are another game's (AccountFacts.hxx).
 	const auto bridges = internal::RuntimeBridges(runtime->profiles.Bridge());
 	const auto& bridge = bridges.Of(ask.service);
+	const auto game = bridges.OfGame(ask.service) ? netplay::levels::CardGame::This : netplay::levels::CardGame::Other;
 	const bool search = ask.kind == Ask::Kind::Search;
 	const json request = search ? profiles::SearchRequest(bridge, ask.value, ask.selector == profiles::Key::Kind::Code) :
 		profiles::LookupRequest(bridge, ask.selector, ask.value);
 	const auto ticket = ask.ticket;
-	const auto handler = [search, ticket](const session::TournamentAnswer& answer) {
-		if (search) TakeSearch(ticket, answer);
-		else TakeLookup(ticket, answer);
+	const auto handler = [search, ticket, game](const session::TournamentAnswer& answer) {
+		if (search) TakeSearch(ticket, game, answer);
+		else TakeLookup(ticket, game, answer);
 	};
 	if (!request.is_null() && !bridge.empty()) {
 		internal::SendFlight(request, helperReady, handler);

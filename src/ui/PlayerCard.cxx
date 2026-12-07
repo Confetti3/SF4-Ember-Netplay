@@ -94,6 +94,7 @@ const char* NoLevelWords(const PlayerCardView& card) {
     case CardLevels::NoAccount: return "level.no_account";
     case CardLevels::Unavailable: return "level.unavailable";
     case CardLevels::Unreachable: return "level.unreachable";
+    case CardLevels::OtherGame: return "level.other_game";
     case CardLevels::Counted: return card.facts.fightersPlayed ? nullptr : "level.none";
     }
     return nullptr;

@@ -9,6 +9,7 @@
 // and the player's own card are in sf4e__NetplayRuntime__Profiles.cxx.
 #include "sf4e__NetplayRuntime.hxx"
 #include "../common/ProductIdentity.hxx"
+#include "../netplay/AccountFacts.hxx"
 #include "../netplay/OwnService.hxx"
 #include "../session/TournamentAnswers.hxx"
 
@@ -44,26 +45,27 @@ void TakeLevels(std::uint64_t flight, const session::TournamentAnswer& answer) {
 	requests.Finish(flight, own ? std::string() : "bridge_invalid_response", std::move(own), now);
 }
 
-// The answer to the look-up of `cards` that went as `flight`.
-void TakeCards(netplay::levels::Cards& cards, std::uint64_t flight, const session::TournamentAnswer& answer) {
+// The answer to the look-up of `cards` that went as `flight`, from a bridge that keeps `game`'s levels.
+void TakeCards(netplay::levels::Cards& cards, netplay::levels::CardGame game, std::uint64_t flight, const session::TournamentAnswer& answer) {
 	if (!answer.ok) {
 		cards.Finish(flight, netplay::BridgeFlights::Reason(answer), std::nullopt);
 		return;
 	}
 	auto decoded = session::DecodeCards(answer.data);
+	if (decoded) decoded = netplay::CardsFrom(game, std::move(*decoded));
 	cards.Finish(flight, decoded ? std::string() : "bridge_invalid_response", std::move(decoded));
 }
 
 // Sends the look-up `cards` has due, to the bridge it is scoped to: a room member's token as a card, a friend id as a
-// friend. `TakeCards` gets the answer back to `cards`.
-void SendCards(netplay::levels::Cards& cards, bool helperReady, std::uint64_t nowMs) {
+// friend. `TakeCards` gets the answer back to `cards`, as `game`'s levels.
+void SendCards(netplay::levels::Cards& cards, netplay::levels::CardGame game, bool helperReady, std::uint64_t nowMs) {
 	const auto batch = cards.Take(nowMs);
 	if (batch.empty()) return;
 	json selectors = json::array();
 	for (const auto& key : batch) selectors.push_back({{netplay::levels::Cards::IsFriendKey(key) ? "friend" : "card", key}});
 	const json request = {{"op", "cards_lookup"}, {"bridge_id", cards.Bridge()}, {"cards", selectors}};
 	const auto flight = cards.Begin(batch, nowMs);
-	internal::SendFlight(request, helperReady, [&cards, flight](const session::TournamentAnswer& answer) { TakeCards(cards, flight, answer); });
+	internal::SendFlight(request, helperReady, [&cards, game, flight](const session::TournamentAnswer& answer) { TakeCards(cards, game, flight, answer); });
 }
 
 // Sends the private rooms' game report that is due, to the service private games go to (netplay::GameServiceFor: the
@@ -161,9 +163,10 @@ void TickCards(bool helperReady, std::uint64_t nowMs) {
 	// The account bridge's friends' cards have no room: its epoch stays 0, and only the friends wanted are kept.
 	runtime->friendCards.Observe(0, {}, {}, nowMs);
 	if (!helperReady) return;
-	// A card token names a room member; a friend id the friend the Friends tab has focused.
-	SendCards(cards, helperReady, nowMs);
-	SendCards(runtime->friendCards, helperReady, nowMs);
+	// A card token names a room member; a friend id the friend the Friends tab has focused. Friends' cards of their own
+	// are the account bridge's, apart from the game's: another game's levels (netplay/AccountFacts.hxx).
+	SendCards(cards, netplay::levels::CardGame::This, helperReady, nowMs);
+	SendCards(runtime->friendCards, netplay::levels::CardGame::Other, helperReady, nowMs);
 }
 
 void NotePrivateGame(const netplay::MatchResultCapture& capture, const room::Snapshot& snapshot, std::uint64_t nowMs) {

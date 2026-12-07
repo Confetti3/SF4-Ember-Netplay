@@ -1782,6 +1782,9 @@ msgstr "서비스에 연결할 수 없습니다. 응답하면 포인트가 표�
 msgid "level.unreachable_other"
 msgstr "Ember에 연결할 수 없습니다. 복구되면 상대의 포인트가 표시됩니다."
 
+msgid "level.other_game"
+msgstr "상대의 포인트는 방에서 만나면 카드에 표시됩니다."
+
 msgid "card.counted_games"
 msgstr "랭크 경기 수"
 

@@ -250,6 +250,7 @@ const char* LevelWordsOf(CardLevels levels, bool played, bool detailed) {
     case CardLevels::NoAccount: return "level.no_account";
     case CardLevels::Unavailable: return "level.unavailable";
     case CardLevels::Unreachable: return detailed ? "level.unreachable" : "level.unreachable_other";
+    case CardLevels::OtherGame: return "level.other_game";
     case CardLevels::Counted: return played || !detailed ? nullptr : "level.none";
     }
     return nullptr;
@@ -392,6 +393,7 @@ Subject CardSubject(const netplay::levels::Card& card, const profiles::Known& kn
     if (card.hasStyle) s.style = card.style;
     s.counters = aw::CountersOf(card);
     s.profiled = profiled;
+    s.levels = card.game == netplay::levels::CardGame::Other ? CardLevels::OtherGame : CardLevels::Counted;
     s.account.points = card.account.points;
     s.account.tier = card.account.tier;
     std::vector<netplay::levels::CardFighter> byPoints = card.fighters;
