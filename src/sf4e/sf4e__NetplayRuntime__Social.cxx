@@ -17,6 +17,7 @@
 #include "sf4e__NetplayRuntime.hxx"
 #include "../common/HexText.hxx"
 #include "../common/ProductIdentity.hxx"
+#include "../netplay/AccountFacts.hxx"
 #include "../netplay/FriendWire.hxx"
 #include "../session/SocialAnswers.hxx"
 #include "../platform/UiPreferencesStore.hxx"
@@ -183,7 +184,8 @@ struct Flight {
 };
 
 // An answer read: the state it brought, or why there is none (the helper's or the bridge's code, or
-// "bridge_invalid_response" for a state that does not read).
+// "bridge_invalid_response" for a state that does not read). A state from an account bridge apart from the game's keeps
+// who each friend is, not another game's levels (netplay/AccountFacts.hxx).
 struct AnswerRead {
 	std::string failure;
 	std::optional<friends::State> state;
@@ -192,6 +194,7 @@ AnswerRead ReadAnswer(const session::TournamentAnswer& answer) {
 	if (!answer.ok) return {netplay::BridgeFlights::Reason(answer), std::nullopt};
 	friends::State state;
 	if (!session::DecodeFriendsState(answer.data, state)) return {"bridge_invalid_response", std::nullopt};
+	if (!internal::RuntimeBridges(runtime->levels.Bridge()).OfGame(netplay::Ask::FriendsSync)) return {{}, netplay::AccountState(std::move(state))};
 	return {{}, std::move(state)};
 }
 

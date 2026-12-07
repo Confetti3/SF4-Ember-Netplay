@@ -766,6 +766,20 @@ one friend code serve both games (SFV Ember's `docs/design/beta10/friends.md`).
   it (`commands::AccountService`); the Ember ID panel trusts it once Ember's
   own is, and Connect Discord connects Discord on both, one after the other.
 - The sync names the game and sends no main (`friends::ListingFor`).
+- Each game shows only its own levels. The account bridge is another game's,
+  so the points, tiers, fighters, main, class, award counters and records it
+  keeps are that game's, and its fighter indices name that game's roster.
+  The runtime keeps only who a player is from its answers
+  (`netplay/AccountFacts.hxx`, where `AccountRoutes.hxx` `Bridges::OfGame`
+  says the answer is not the game's own bridge's): a friend keeps the
+  friendship, name, flag and presence; a card from a friend, request or code
+  keeps the name, flag, since, how they play, the supporter heart, the
+  relation and the friend code, and is marked `levels::CardGame::Other`, which
+  the card draws as "their points show on their card when you meet in a room"
+  (`CardLevels::OtherGame`); a search by code keeps no main and no class. A
+  received request keeps its games together, which says who is asking. Their
+  own game's levels show on the card a room member's token opens on the game's
+  bridge.
 - The account service lists only its own game's public rooms, so a friend in
   one of the product's own is not joined from the list
   (`Refusal::RoomElsewhere`); a private room's offer and an invite still lead

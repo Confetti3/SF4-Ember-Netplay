@@ -1782,6 +1782,9 @@ msgstr "No se pudo contactar con el servicio. Tus puntos aparecerán cuando resp
 msgid "level.unreachable_other"
 msgstr "No se pudo contactar con Ember. Sus puntos aparecerán cuando vuelva."
 
+msgid "level.other_game"
+msgstr "Sus puntos aparecen en su tarjeta cuando coinciden en una sala."
+
 msgid "card.counted_games"
 msgstr "Partidas con ranking"
 

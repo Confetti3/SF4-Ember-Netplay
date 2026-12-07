@@ -5,6 +5,7 @@
 #include "../ui/CountryFlag.hxx"
 #include "../ui/PlayerCard.hxx"
 #include "../common/Localization.hxx"
+#include "../netplay/AccountFacts.hxx"
 #include "../netplay/PlayerPreferencesJson.hxx"
 #include <cstdio>
 #include <memory>
@@ -452,6 +453,13 @@ void FullCard() {
     const auto old = pc::FullOf(pc::CardSubject(Another(), known, -1, false, false), pc::Size::Wide);
     Check(old.record.empty() && old.awards.total == 0 && old.plays.empty() && old.looking.empty() && old.rival.kind == pc::Rival::Kind::None && old.heroWord == loc::T("profile.main_badge"),
         "a card without profiles shows more than its points");
+    // A card from an account bridge apart (another game's levels, netplay/AccountFacts.hxx): no points, no strip, a dash
+    // for every count, and the words say where this game's show.
+    const auto elsewhere = pc::CardSubject(netplay::AccountCard(Another()), known, -1, false, true);
+    const auto other = pc::FullOf(elsewhere, pc::Size::Wide);
+    Check(elsewhere.levels == ui::CardLevels::OtherGame && !other.points.shown && other.strip.empty() && other.hero < 0 &&
+        std::string(other.levelWords) == "level.other_game" && other.record.size() == 4 && other.record[0].value == "-",
+        "a card from another game's bridge shows levels");
 
     // The own card: meters, games under a tile, a win rate, the most played opponent in its three states.
     Own own;

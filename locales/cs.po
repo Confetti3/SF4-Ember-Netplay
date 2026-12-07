@@ -1782,6 +1782,9 @@ msgstr "Službu se nepodařilo zastihnout. Vaše body se zobrazí, až odpoví."
 msgid "level.unreachable_other"
 msgstr "Ember se nepodařilo zastihnout. Body hráče se zobrazí, až bude zpět."
 
+msgid "level.other_game"
+msgstr "Body hráče se zobrazí na jeho kartě, když se potkáte v místnosti."
+
 msgid "card.counted_games"
 msgstr "Hodnocené zápasy"
 

@@ -1782,6 +1782,9 @@ msgstr "Não foi possível alcançar o serviço. Seus pontos aparecem quando ele
 msgid "level.unreachable_other"
 msgstr "Não foi possível alcançar o Ember. Os pontos aparecem quando ele voltar."
 
+msgid "level.other_game"
+msgstr "Os pontos do jogador aparecem no cartão dele quando vocês se encontram em uma sala."
+
 msgid "card.counted_games"
 msgstr "Partidas ranqueadas"
 

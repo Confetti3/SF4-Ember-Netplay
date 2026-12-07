@@ -40,6 +40,9 @@ enum class CardLevels {
     NoAccount, Unavailable,
     // The read failed and there is nothing from before: the points show when the service answers.
     Unreachable,
+    // Another player's card from an account bridge apart, whose levels are another game's (netplay::levels::CardGame):
+    // this game's show on their card in a room.
+    OtherGame,
     // Counted: `fighters` and the rest are filled.
     Counted,
 };

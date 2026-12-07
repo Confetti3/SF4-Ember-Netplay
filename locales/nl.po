@@ -1782,6 +1782,9 @@ msgstr "De dienst is niet bereikbaar. Je punten verschijnen zodra hij antwoordt.
 msgid "level.unreachable_other"
 msgstr "Ember is niet bereikbaar. Hun punten verschijnen zodra het weer werkt."
 
+msgid "level.other_game"
+msgstr "Hun punten staan op hun kaart wanneer jullie elkaar in een kamer treffen."
+
 msgid "card.counted_games"
 msgstr "Potjes met ranglijst"
 

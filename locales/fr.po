@@ -1782,6 +1782,9 @@ msgstr "Service injoignable. Vos points s’afficheront quand il répondra."
 msgid "level.unreachable_other"
 msgstr "Ember est injoignable. Ses points s’afficheront dès son retour."
 
+msgid "level.other_game"
+msgstr "Ses points s’affichent sur sa carte quand vous vous croisez dans un salon."
+
 msgid "card.counted_games"
 msgstr "Parties classées"
 

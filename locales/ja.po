@@ -1782,6 +1782,9 @@ msgstr "サービスに接続できません。応答するとポイントが表
 msgid "level.unreachable_other"
 msgstr "Emberに接続できません。復旧すると相手のポイントが表示されます。"
 
+msgid "level.other_game"
+msgstr "相手のポイントは、ルームで会ったときにカードに表示されます。"
+
 msgid "card.counted_games"
 msgstr "ランク試合数"
 

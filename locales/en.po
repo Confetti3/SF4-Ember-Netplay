@@ -1786,6 +1786,9 @@ msgstr "Could not reach the service. Your points show when it answers."
 msgid "level.unreachable_other"
 msgstr "Could not reach Ember. Their points show when it's back."
 
+msgid "level.other_game"
+msgstr "Their points show on their card when you meet in a room."
+
 msgid "card.counted_games"
 msgstr "Rated games"
 

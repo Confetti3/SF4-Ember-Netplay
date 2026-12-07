@@ -1782,6 +1782,9 @@ msgstr "Не удалось связаться с сервисом. Ваши о�
 msgid "level.unreachable_other"
 msgstr "Не удалось связаться с Ember. Очки игрока появятся, когда он снова заработает."
 
+msgid "level.other_game"
+msgstr "Очки игрока видны на его карточке, когда вы встречаетесь в лобби."
+
 msgid "card.counted_games"
 msgstr "Рейтинговые игры"
 
