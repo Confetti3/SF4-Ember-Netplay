@@ -57,6 +57,9 @@ void TrainingSettingsAndHome() {
  h.Screen("tab-interface/game-themes");
  Check(!rows.front().enabled&&!rows.back().enabled,"A part's theme was offered without any themes");
  h.view.gameThemes[netplay::GameThemeMainMenu]={"Neon","Blue"};h.Frame();
+ // Every part's value makes room for the widest theme of any part, so the arrows stand in one line.
+ Check(rows.front().widthWith&&rows.front().widthWith==rows.back().widthWith&&
+  std::find(rows.back().widthWith->begin(),rows.back().widthWith->end(),"Neon")!=rows.back().widthWith->end(),"The theme rows do not share one value width");
  Check(!rows.back().enabled,"The battle HUD theme was offered with themes that have only a main menu");
  Check(rows.front().choices.size()==3&&rows.front().choices[1].label=="Neon"&&rows.front().chosen=="#0","The menus theme's panel did not list the game's own and the themes");
  h.FocusOn("game-theme-main-menu");h.Press(MenuInput::Right);h.Frame(0,45);
