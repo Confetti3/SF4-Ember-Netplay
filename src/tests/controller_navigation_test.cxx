@@ -628,7 +628,7 @@ void TrainingPadOwnership(){
  chord.Update(back,race,at+=.02,TrainingCall::None,live,place);chord.Update(both,race,at+=.02,TrainingCall::None,live,place);
  const bool shellShown=frameSawOpen&&false;
  MenuInputCapture gate;
- Check(!frameSawOpen&&CapturesInput(shellShown,race,FightCompose())&&gate.Update(CapturesInput(shellShown,race,FightCompose())?PadHolder::Menu:PadHolder::None,0).capturing,"A frame's late publication released the input the chord took");
+ Check(!frameSawOpen&&CapturesInput(shellShown,race,FightCompose())&&gate.Update(PadHolderOf(CapturesInput(shellShown,race,FightCompose()),false),0).Capturing(),"A frame's late publication released the input the chord took");
 }
 // The controls' open state has one owner. Two chords before a frame open and
 // then close them, from either state; F6 and the controls' own Back act on

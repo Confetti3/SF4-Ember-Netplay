@@ -92,33 +92,45 @@ inline void WithholdNativeInputs(void* system, unsigned withheld = ~0u) {
 }
 // Who holds the pads from the game this update: Ember's menu (the overlay,
 // the training controls, a fight's message box), or nobody but the window
-// being behind another (BackgroundPlay::HidesFromGame). The menu wins when both do.
+// being behind another while the pads are polled for Ember's menu alone
+// (BackgroundPlay::HidesFromGame: where Start may open the menu, so in a
+// fight only a Practice match's). The menu wins when both do.
 enum class PadHolder { None, Menu, WindowBehind };
-// What Ember's menu keeps from the game this update: every button while it
-// captures the pads, else the buttons still held from that capture.
+inline PadHolder PadHolderOf(bool menu,bool windowBehind) {
+    if(menu) return PadHolder::Menu;
+    if(windowBehind) return PadHolder::WindowBehind;
+    return PadHolder::None;
+}
+// What the captures keep from the game this update: every button while one
+// holds the pads, else the buttons still held from the last ones to end.
 struct MenuGate {
-    bool capturing=false;
+    PadHolder holder=PadHolder::None;
+    // Kept from the game, all of them outside a fight.
     unsigned kept=0;
-    // Ember's menu held the capture `kept` is left from at least once; else
-    // only the window behind did, and a fight keeps none of it (GatePad).
-    bool keptForMenu=false;
-    unsigned Withheld() const { return capturing?~0u:kept; }
+    // Those of `kept` that a capture Ember's menu held left; the rest a capture
+    // by the window alone left, which a fight keeps none of (GatePad).
+    unsigned keptForMenu=0;
+    bool Capturing() const { return holder!=PadHolder::None; }
 };
-// Once the capture ends, the buttons held on the first update after it are the
-// menu's (the press that closed it among them), and each stays kept until it is
-// let go. A button pressed after that reaches the game at once, even while a kept
-// one is still down. In a fight a kept direction is the fighter's, and so is
-// everything a capture by the window alone left (GatePad).
+// Once a capture ends, the buttons held on the first update after it are kept
+// (the press that closed the menu among them), each until it is let go. A
+// button pressed after that reaches the game at once, even while a kept one is
+// still down. A capture by the window alone leaves what the menu's kept as the
+// menu's. In a fight a kept direction is the fighter's, and so is everything
+// only the window kept (GatePad).
 class MenuInputCapture {
 public:
     MenuGate Update(PadHolder holder,unsigned held) {
         MenuGate gate;
         if(holder!=PadHolder::None) {
             menuHeld_=(capturing_&&menuHeld_)||holder==PadHolder::Menu;
-            capturing_=true;gate.capturing=true;return gate;
+            capturing_=true;gate.holder=holder;return gate;
         }
-        if(capturing_){capturing_=false;kept_=held;keptForMenu_=menuHeld_;}
-        else kept_&=held;
+        if(capturing_) {
+            capturing_=false;kept_=held;
+            if(menuHeld_)keptForMenu_=held;
+        }
+        kept_&=held;keptForMenu_&=held;
         gate.kept=kept_;gate.keptForMenu=keptForMenu_;
         return gate;
     }
@@ -126,8 +138,7 @@ private:
     bool capturing_=false;
     // Ember's menu held the capture under way at least once.
     bool menuHeld_=false;
-    unsigned kept_=0;
-    bool keptForMenu_=false;
+    unsigned kept_=0,keptForMenu_=0;
 };
 // Which of the netplay log's counts (sf4e::Pad::WithheldUpdates) a pad update
 // in a fight this PC plays adds to: one at most, the window behind first.
@@ -143,8 +154,9 @@ struct PadGate {
 };
 // The menu's gate, plus the native buttons `gestureOwns` that a gesture holds
 // back from the game whether or not it did anything: Training's Start
-// (TrainingPad.hxx), never a fight's. `clearedBehind`: the update was emptied
-// because the window is behind (BackgroundPlay);
+// (TrainingPad.hxx), never a fight's. `clearedBehind`: the game's own gate
+// emptied the update because the window is behind (BackgroundPlay), which the
+// log counts as Focus, as it does a capture by the window alone;
 // `fighting`: a GGPO session this PC fights in, the only updates the log counts.
 // There the menu keeps no direction, whenever its capture ended: a player who
 // holds back or down-back from the load into the round blocks and charges from
@@ -156,12 +168,13 @@ struct PadGate {
 // through a moment behind another window still blocks.
 inline PadGate GatePad(const MenuGate& menu,unsigned gestureOwns,bool clearedBehind,bool fighting) {
     PadGate gate;
-    const unsigned kept=!fighting?menu.kept:menu.keptForMenu?menu.kept&~StallPresses::DirectionBits:0u;
-    gate.withheld=(menu.capturing?~0u:kept)|gestureOwns;
-    gate.blocked=menu.capturing;
+    unsigned kept=menu.kept;
+    if(fighting)kept=menu.keptForMenu&~StallPresses::DirectionBits;
+    gate.blocked=menu.Capturing();
+    gate.withheld=(gate.blocked?~0u:kept)|gestureOwns;
     if(!fighting)gate.counted=WithheldReason::None;
-    else if(clearedBehind)gate.counted=WithheldReason::Focus;
-    else if(menu.capturing)gate.counted=WithheldReason::Menu;
+    else if(clearedBehind||menu.holder==PadHolder::WindowBehind)gate.counted=WithheldReason::Focus;
+    else if(gate.blocked)gate.counted=WithheldReason::Menu;
     else if(kept)gate.counted=WithheldReason::Kept;
     return gate;
 }
