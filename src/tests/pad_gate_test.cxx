@@ -2,13 +2,14 @@
 // keeps once it ends, what one pad update gives the game (GatePad), and the
 // withheld runs a fight logs (WithheldRuns).
 #include "../common/MenuInputCapture.hxx"
+#include <string>
+#include <vector>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 static void Check(bool ok, const char* message) {
-    if (!ok) { std::fprintf(stderr, "FAIL: %s
-", message); std::exit(1); }
+    if (!ok) { std::fprintf(stderr, "FAIL: %s\n", message); std::exit(1); }
 }
 
 static void CaptureAndGate() {
@@ -57,15 +58,16 @@ static void CaptureAndGate() {
   const auto rest=GatePad(kept,0,false,true);
   Check(rest.withheld==0x10&&!rest.blocked&&rest.counted==WithheldReason::Kept,"A kept direction was withheld in a fight, or the kept button reached it");
   Check(GatePad(kept,0,false,false).withheld==0x12,"A direction kept outside a fight reached the game");
-  const MenuGate keptDirection{false,sf4e::input::NativeDirections};
+  const MenuGate keptDirection{false,sf4e::StallPresses::DirectionBits};
   const auto heldBack=GatePad(keptDirection,0,false,true);
   Check(!heldBack.withheld&&heldBack.counted==WithheldReason::None,"Directions held from the menu into a fight were withheld or counted");
-  // A gesture withholds only the buttons it owns, and counts as Gesture in a fight.
-  const auto gesture=GatePad(idle,sf4e::input::NativeStart,false,true);
-  Check(gesture.withheld==sf4e::input::NativeStart&&!gesture.blocked&&gesture.counted==WithheldReason::Gesture,"The gesture's Start reached the game, or was not counted");
-  Check(GatePad(idle,sf4e::input::NativeStart,false,false).counted==WithheldReason::None,"A gesture outside a fight was counted");
-  const auto both=GatePad(kept,sf4e::input::NativeStart,false,true);
-  Check(both.withheld==(0x10u|sf4e::input::NativeStart)&&both.counted==WithheldReason::Kept,"The gesture's Start and the kept buttons were not withheld together, or counted past the kept ones");
+  // Ember's menu closed over a fight with Up (0x1) and a button (0x20) held: the fighter has Up at once.
+  sf4e::input::MenuInputCapture overFight;overFight.Update(true,0x21);
+  const auto reopened=GatePad(overFight.Update(false,0x21),0,false,true);
+  Check(reopened.withheld==0x20&&reopened.counted==WithheldReason::Kept,"Up held as the menu closed over a fight waited for its release");
+  // Training's gesture withholds only the Start it owns, and no fight count.
+  const auto gesture=GatePad(idle,sf4e::input::NativeStart,false,false);
+  Check(gesture.withheld==sf4e::input::NativeStart&&!gesture.blocked&&gesture.counted==WithheldReason::None,"The gesture's Start reached the game, or was counted");
   // An update emptied behind another window counts once, as focus, even while the menu captures.
   Check(GatePad(capturing,0,true,true).counted==WithheldReason::Focus&&GatePad(kept,0,true,true).counted==WithheldReason::Focus,
    "An update behind another window counted twice, or not as focus");
@@ -79,23 +81,35 @@ static void WithheldRunsLog() {
     using sf4e::input::PadGate;using sf4e::input::WithheldReason;using sf4e::input::WithheldRuns;
     const PadGate free{},behind{0,false,WithheldReason::Focus},kept{0x10,false,WithheldReason::Kept},
         menu{~0u,true,WithheldReason::Menu};
+    const auto says=[](const std::vector<std::string>& lines,std::size_t i,const char* text){
+        return i<lines.size()&&lines[i].find(text)!=std::string::npos;
+    };
     WithheldRuns runs;
     // Nothing withheld is no run.
-    auto change=runs.Update(free);
-    Check(!change.began&&!change.ended,"A free update began or ended a run");
-    // The window behind: one run however long, with its length when it ends.
-    change=runs.Update(behind);
-    Check(change.began&&change.began->reason==WithheldReason::Focus&&change.began->bits==0&&!change.ended,"Focus did not begin a run");
-    for(int i=0;i<4;++i)Check(!runs.Update(behind).began,"A focus run began again while it lasted");
-    change=runs.Update(kept);
-    Check(change.ended&&change.ended->reason==WithheldReason::Focus&&change.ended->updates==5,"The focus run did not end with its length");
-    Check(change.began&&change.began->reason==WithheldReason::Kept&&change.began->bits==0x10,"A kept run did not begin with what it held");
-    change=runs.Update(free);
-    Check(change.ended&&change.ended->updates==1&&!change.began,"A kept run did not end when its buttons were let go");
-    // Ember's menu over the fight is the overlay's to log.
-    change=runs.Update(menu);
-    Check(!change.began&&!change.ended,"A menu run was logged here");
-    Check(!runs.Update(free).ended,"The end of a menu run was logged here");
+    Check(runs.Update(free,true).empty(),"A free update logged a run");
+    // The window behind: a line as it starts, and one with its length as it ends.
+    auto lines=runs.Update(behind,true);
+    Check(lines.size()==1&&says(lines,0,"went behind another"),"Focus did not log its start");
+    for(int i=0;i<4;++i)Check(runs.Update(behind,true).empty(),"A focus run logged again while it lasted");
+    lines=runs.Update(kept,true);
+    Check(lines.size()==1&&says(lines,0,"behind another for 5 frames")&&says(lines,0,"came to the front"),"The focus run did not end with its length");
+    // A kept run logs once, as it ends: its buttons, its length and why.
+    lines=runs.Update(free,true);
+    Check(lines.size()==1&&says(lines,0,"0x10")&&says(lines,0,"for 1 frames")&&says(lines,0,"let go"),"A let-go kept run did not say so");
+    runs.Update(kept,true);
+    lines=runs.Update(menu,true);
+    Check(lines.size()==1&&says(lines,0,"menu took the pads again"),"A kept run ended by the menu said it was let go");
+    Check(runs.Update(free,true).empty(),"Ember's menu over the fight was logged here: the overlay logs it");
+    runs.Update(kept,true);
+    lines=runs.Update(behind,true);
+    Check(lines.size()==2&&says(lines,0,"went behind another")&&says(lines,1,"so the pad is unread"),"A kept run ended by focus, then focus's start, were not logged in order");
+    // The fight's end ends either run, and the next fight starts clean.
+    lines=runs.Update(free,false);
+    Check(lines.size()==1&&says(lines,0,"the fight ended"),"A focus run did not end with the fight");
+    runs.Update(kept,true);
+    lines=runs.Update(free,false);
+    Check(lines.size()==1&&says(lines,0,"the fight ended"),"A kept run did not end with the fight");
+    Check(runs.Update(free,true).empty(),"A run carried into the next fight");
 }
 
 int main() {

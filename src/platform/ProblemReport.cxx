@@ -249,17 +249,14 @@ bool LabelBeforeValue(const std::string& text, std::size_t end) {
 }
 // A run the invitation parser reads as a code that is still a word of the log:
 // any twelve letters without U parse as one. A field label ("stallPresses=0")
-// is one, and so is a word with a lower case letter and no digit or dash
-// ("synchronized"): Ember writes codes upper case, ReadCode's canonical form.
+// is one, and so is a run of lower case letters alone ("synchronized") that no
+// '/', '#' or '=' leads: Ember writes codes upper case, ReadCode's canonical
+// form, and a code lower-cased in a pasted link or a field follows one of those.
 bool LogWord(const std::string& text, std::size_t begin, std::size_t end) {
     if (LabelBeforeValue(text,end)) return true;
-    bool lower=false;
-    for (std::size_t i=begin;i<end;++i) {
-        const unsigned char c=static_cast<unsigned char>(text[i]);
-        if (std::isdigit(c)||c=='-') return false;
-        lower=lower||std::islower(c);
-    }
-    return lower;
+    if (begin&&std::string_view("/#=").find(text[begin-1])!=std::string_view::npos) return false;
+    for (std::size_t i=begin;i<end;++i) if (!std::islower(static_cast<unsigned char>(text[i]))) return false;
+    return true;
 }
 }
 std::size_t CharacterCount(std::string_view text) {
