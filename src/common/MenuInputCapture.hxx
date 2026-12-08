@@ -114,7 +114,7 @@ private:
 // Which of the netplay log's counts (sf4e::Pad::WithheldUpdates) a pad update
 // in a fight this PC plays adds to: one at most, the window behind first, a gesture last.
 // Menu: Ember held every button, for its menu or a fight's message box (FightCompose.hxx).
-// Gesture: a gesture (Training's Start, a fight's chat chord) owned buttons.
+// Gesture: a gesture (Training's Start) owned buttons.
 enum class WithheldReason { None, Focus, Menu, Kept, Gesture };
 // What one pad update gives the game, and so a fight's GGPO input.
 struct PadGate {
@@ -126,8 +126,8 @@ struct PadGate {
 };
 // The menu's gate, plus the native buttons `gestureOwns` that a gesture holds
 // back from the game whether or not it did anything: Training's Start
-// (TrainingPad.hxx), and a fight's chat chord (QuickChatPad.hxx). `clearedBehind`: the
-// update was emptied because the window is behind (BackgroundPlay);
+// (TrainingPad.hxx). `clearedBehind`: the update was emptied because the
+// window is behind (BackgroundPlay);
 // `fighting`: a GGPO session this PC fights in, the only updates the log counts.
 inline PadGate GatePad(const MenuGate& menu,unsigned gestureOwns,bool clearedBehind,bool fighting) {
     PadGate gate;

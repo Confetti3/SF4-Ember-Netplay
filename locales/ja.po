@@ -9319,27 +9319,6 @@ msgstr "対戦中にメッセージ入力欄を開くキーです。Enterをゲ�
 msgid "key.enter"
 msgstr "Enter"
 
-msgid "settings.quick_lines"
-msgstr "クイックチャット"
-
-msgid "settings.quick_lines_detail"
-msgstr "対戦中に戻るを押しながら方向キーを押すか、F1〜F4を押すと、ルームにクイックチャットを送信します。戻るを押している間、キャラクターは動きません。"
-
-msgid "settings.quick_slot_up"
-msgstr "戻る + 上 (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "戻る + 右 (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "戻る + 下 (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "戻る + 左 (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "送信される内容です。左右で別のものを選べます。"
-
 msgid "fightchat.prompt"
 msgstr "{0}でチャット"
 

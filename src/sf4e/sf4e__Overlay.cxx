@@ -43,7 +43,6 @@
 #include "../platform/UiPreferencesStore.hxx"
 #include "sf4e__FightChat.hxx"
 #include "../common/InputOwners.hxx"
-#include "../common/QuickChatPad.hxx"
 #include <imgui.h>
 #include <imgui_impl_dx9.h>
 #include <imgui_impl_win32.h>
@@ -123,8 +122,8 @@ static rVsMode::ConfirmedCharaConditions trainingDummy = {0,0,0,0,0,0,0,0,14};
 // The window's keys and mouse are Ember's while one of the game input's three owners holds it (InputOwners.hxx):
 // the menu, shown with the focus (the pads: MenuPads, focus or not), the training controls, or a fight's
 // message box, which goes with the focus and the overlay.
-static bool CapturesInput() { return sf4e::input::CapturesInput(capture.load(), s_trainingControls, sf4e::overlay::FightChat().Box()); }
-bool Overlay::CapturesMenuInput() { return sf4e::input::CapturesInput(s_menuPads.Holds(), s_trainingControls, sf4e::overlay::FightChat().Box()); }
+static bool CapturesInput() { return sf4e::input::CapturesInput(capture.load(), s_trainingControls, sf4e::overlay::FightChat()); }
+bool Overlay::CapturesMenuInput() { return sf4e::input::CapturesInput(s_menuPads.Holds(), s_trainingControls, sf4e::overlay::FightChat()); }
 bool Overlay::HasInputFocus() { return focused.load(); }
 sf4e::ui::MenuPads& Overlay::MenuPads() { return s_menuPads; }
 sf4e::ui::OverlayLifecycle& Overlay::Lifecycle() { return s_lifecycle; }
@@ -350,13 +349,12 @@ static void FillBackgroundView(sf4e::ui::ShellView& view, const sf4e::NetplayFac
 
 // Hidden, the shell still takes identity answers, ends a cancelled Discord
 // sign-in on its service, keeps the room chat, follows the room, saves a
-// room's open settings, sends the quick lines asked for and draws fight chat.
-static void ConcealApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snapshot, unsigned quickLines, const sf4e::ui::FightChatSeat& seat) {
+// room's open settings and draws fight chat.
+static void ConcealApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snapshot, const sf4e::ui::FightChatSeat& seat) {
     sf4e::ui::ShellView view;
     FillBackgroundView(view, snapshot);
     const sf4e::ui::ApplicationShell::Submit submit = [](sf4e::ui::ShellAction action) { auto request = sf4e::ui::ForRuntime(std::move(action)); return request && SubmitToRuntime(std::move(*request)); };
     shell.Background(view, view.room, submit);
-    shell.SendQuickLines(quickLines, view, submit);
     sf4e::overlay::DrawFightChat(shell, view, seat, submit);
     s_roomCarry.Return(view);
 }
@@ -566,8 +564,6 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     const auto frame = sf4e::NetplayFacade::GetPresentationSnapshotShared();
     const auto& snapshot = *frame->runtime;
     const auto& status = frame->netplay;
-    // Quick lines asked for since the last frame: sent below while Ember is hidden, dropped while it is shown.
-    const unsigned quickLines = sf4e::overlay::FightChat().TakeQuickLines();
     // Whether the pick may change this frame, and the edition rule it plays by:
     // read once for the follow below and the save at the end of the frame.
     const bool pickEditable = snapshot.canEditSelection, pickEditionSelect = EditionSelectNow(snapshot);
@@ -695,12 +691,12 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // Where fight chat finds the fight this frame (FightChatBox.hxx), keeping off the strip's panel the layers draw below.
     sf4e::ui::FightChatSeat chatSeat;
     chatSeat.fighting = frame->ggpoSessionActive; chatSeat.fighter = frame->localFighter; chatSeat.focused = focused;
-    chatSeat.open = sf4e::overlay::FightChat().Box().Open();
+    chatSeat.open = sf4e::overlay::FightChat().Open();
     chatSeat.clear = sf4e::ui::PassiveOverlayShown(menuShown(), s_trainingControls.Open(), sf4e::battlePause.Paused());
     const auto matchStrip = chatSeat.fighting ? sf4e::overlay::MatchStripOf(status, snapshot.preferences) : sf4e::ui::MatchStripView();
     if (chatSeat.fighting && snapshot.preferences.showMatchHud) chatSeat.strip = sf4e::ui::MatchStripGeometry(matchStrip).panel;
     if (presentation.Visible()) DrawApplicationHome(snapshot, status, chatSeat);
-    else ConcealApplicationHome(snapshot, quickLines, chatSeat);
+    else ConcealApplicationHome(snapshot, chatSeat);
     if (!presentation.Visible() && assigning) {
         sf4e::NetplayFacade::SubmitRuntimeCommand(sf4e::commands::Input{snapshot.session.generation, sf4e::input::Action::Cancel});
     }
@@ -919,7 +915,7 @@ void Overlay::FreeOverlay() {
     // After any frame still drawing has ended, so nothing it publishes
     // outlives the teardown.
     sf4e::ui::OverlayLifecycle::Change change(s_lifecycle);
-    capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(0);
+    capture = false; pointerCapture = false; sf4e::overlay::FightChat().Offer(0);
     s_menuPads.Reset();
     trainingAvailable = false; replayPlayback = false; watchingStream = false;
     fMainMenu::bOverrideItemObserverState = -1;
@@ -961,7 +957,7 @@ LRESULT WINAPI Overlay::OverlayWindowFunc(HWND window, UINT message, WPARAM w, L
             const auto training = sf4e::training::ReadView();
             // Standby is dropped and a recording kept (TrainingCommands.hxx keeps a place for it).
             sf4e::training::Submit({sf4e::training::Action::Interrupt, training.generation});
-            capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(0);
+            capture = false; pointerCapture = false; sf4e::overlay::FightChat().Offer(0);
             activationClick.Reset();
             sf4e::ui::SetOverlayCursorOwnership(false);
             s_inputBridge.RequestClear();
@@ -981,7 +977,7 @@ LRESULT WINAPI Overlay::OverlayWindowFunc(HWND window, UINT message, WPARAM w, L
     // menu or the game sees it, for the call that stands now. Taken, it is
     // the call's alone; otherwise it goes on as any key does.
     if (s_goNowKey.Take(message, w, l, sf4e::input::TrainingGoNow(), focused && !CapturesInput() && !sf4e::battlePause.Paused())) return 1;
-    if (sf4e::overlay::FightChat().TakeKey(message, w, l, focused && !CapturesInput())) return 1;
+    if (sf4e::overlay::FightChat().TakeMessage(message, w, l, focused && !CapturesInput())) return 1;
     const auto handled = sf4e::ui::HandleOverlayMessage(window, message, w, l, CapturesInput(), s_f10, pointerCapture);
     return sf4e::overlay::KeepsKeyFromGame(message, w, l, {replayPlayback, watchingStream, trainingAvailable}) ? 1 : handled;
 }

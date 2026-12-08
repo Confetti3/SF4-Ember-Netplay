@@ -282,8 +282,6 @@ void NativeCapture() {
   // A gesture withholds only the buttons it owns, and counts as Gesture in a fight.
   const auto gesture=GatePad(idle,sf4e::input::NativeStart,false,true);
   Check(gesture.withheld==sf4e::input::NativeStart&&!gesture.blocked&&gesture.counted==WithheldReason::Gesture,"The gesture's Start reached the game, or was not counted");
-  const auto chord=GatePad(idle,0xF|0x2000,false,true);
-  Check(chord.withheld==(0xF|0x2000)&&!chord.blocked&&chord.counted==WithheldReason::Gesture,"The chat chord's buttons reached the game, or were not counted");
   Check(GatePad(idle,sf4e::input::NativeStart,false,false).counted==WithheldReason::None,"A gesture outside a fight was counted");
   const auto both=GatePad(kept,sf4e::input::NativeStart,false,true);
   Check(both.withheld==(0x12u|sf4e::input::NativeStart)&&both.counted==WithheldReason::Kept,"The gesture's Start and the kept buttons were not withheld together, or counted past the kept ones");

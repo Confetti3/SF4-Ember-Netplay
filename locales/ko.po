@@ -9319,27 +9319,6 @@ msgstr "대전 중에 메시지 입력란을 여는 키입니다. Enter를 게�
 msgid "key.enter"
 msgstr "Enter"
 
-msgid "settings.quick_lines"
-msgstr "빠른 채팅"
-
-msgid "settings.quick_lines_detail"
-msgstr "대전 중에 뒤로를 누른 채 방향을 누르거나 F1~F4를 누르면 방에 빠른 채팅을 보냅니다. 뒤로를 누르는 동안 캐릭터는 가만히 서 있습니다."
-
-msgid "settings.quick_slot_up"
-msgstr "뒤로 + 위 (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "뒤로 + 오른쪽 (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "뒤로 + 아래 (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "뒤로 + 왼쪽 (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "이 키로 보내는 문구입니다. 왼쪽과 오른쪽으로 다른 문구를 고릅니다."
-
 msgid "fightchat.prompt"
 msgstr "{0} 키를 눌러 채팅"
 

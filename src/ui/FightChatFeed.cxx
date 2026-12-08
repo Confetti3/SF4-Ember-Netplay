@@ -85,15 +85,7 @@ std::vector<FightChatEntry> RecentFightChat(const ChatTranscript& transcript, co
 }
 
 namespace {
-constexpr const char* ScopeRow = "fight-chat", *KeyRow = "fight-chat-key", *QuickRow = "quick-lines", *SlotRowPrefix = "quick-slot-";
-constexpr const char* SlotKeys[quickchat::Slots] = {"settings.quick_slot_up", "settings.quick_slot_right", "settings.quick_slot_down", "settings.quick_slot_left"};
-// The slot a row's id names, or -1.
-int SlotOf(const std::string& id) {
-    const std::string prefix = SlotRowPrefix;
-    if (id.compare(0, prefix.size(), prefix) != 0 || id.size() != prefix.size() + 1) return -1;
-    const int slot = id.back() - '0';
-    return slot >= 0 && slot < quickchat::Slots ? slot : -1;
-}
+constexpr const char* ScopeRow = "fight-chat", *KeyRow = "fight-chat-key";
 }
 
 std::string FightChatKeyName(netplay::FightChatPreferences::Key key) {
@@ -103,24 +95,14 @@ std::string FightChatKeyName(netplay::FightChatPreferences::Key key) {
 
 std::vector<MenuEntry> FightChatRows(const netplay::FightChatPreferences& chat, bool enabled) {
     const bool on = chat.scope != netplay::FightChatPreferences::Scope::Off;
-    std::vector<MenuEntry> rows{Value(ScopeRow, loc::T("settings.fight_chat"), loc::T(choices::RowOf(netplay::FightChatScopes, chat.scope).key), loc::T("settings.fight_chat_detail"), enabled),
-        Value(KeyRow, loc::T("settings.fight_chat_key"), FightChatKeyName(chat.KeyInEffect()), loc::T("settings.fight_chat_key_detail"), enabled && on),
-        Value(QuickRow, loc::T("settings.quick_lines"), loc::T(chat.QuickLinesOn() ? "common.on" : "common.off"), loc::T("settings.quick_lines_detail"),
-            enabled && on)};
-    for (int slot = 0; slot < quickchat::Slots; ++slot)
-        rows.push_back(Value(SlotRowPrefix + std::to_string(slot), loc::T(SlotKeys[slot]), loc::T(quickchat::RowOf(chat.slots[slot]).key),
-            loc::T("settings.quick_slot_detail"), enabled && chat.QuickLinesOn()));
-    return rows;
+    return {Value(ScopeRow, loc::T("settings.fight_chat"), loc::T(choices::RowOf(netplay::FightChatScopes, chat.scope).key), loc::T("settings.fight_chat_detail"), enabled),
+        Value(KeyRow, loc::T("settings.fight_chat_key"), FightChatKeyName(chat.KeyInEffect()), loc::T("settings.fight_chat_key_detail"), enabled && on)};
 }
 
 bool AdjustFightChat(const std::string& id, int delta, netplay::FightChatPreferences& chat) {
     if (id == ScopeRow) chat.scope = choices::Stepped(netplay::FightChatScopes, chat.scope, delta);
     else if (id == KeyRow) chat.key = choices::Stepped(netplay::FightChatKeys, chat.key, delta);
-    else if (id == QuickRow) chat.quickLines = delta > 0;
-    else if (const int slot = SlotOf(id); slot >= 0) {
-        const int at = static_cast<int>(chat.slots[slot]) - 1;
-        chat.slots[slot] = quickchat::Table[(at + (delta > 0 ? 1 : quickchat::Count - 1)) % quickchat::Count].line;
-    } else return false;
+    else return false;
     return true;
 }
 

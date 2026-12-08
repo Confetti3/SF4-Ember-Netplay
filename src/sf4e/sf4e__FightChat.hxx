@@ -1,7 +1,7 @@
 #pragma once
-// The game's one fight chat input (FightChatInput.hxx), and the overlay
+// The game's one fight chat message box (FightCompose.hxx), and the overlay
 // frame's part of fight chat.
-#include "../common/FightChatInput.hxx"
+#include "../common/FightCompose.hxx"
 #include "../ui/ShellAction.hxx"
 #include <functional>
 
@@ -12,7 +12,7 @@ struct FightChatSeat;
 } }
 
 namespace sf4e { namespace overlay {
-input::FightChatInput& FightChat();
+input::FightCompose& FightChat();
 // Every overlay frame, after the shell's own (Draw or Background), with the
 // view and submit that frame lent: the shell draws room chat over the fight
 // (ApplicationShell::DrawFightChat) at `seat`; the message box follows what

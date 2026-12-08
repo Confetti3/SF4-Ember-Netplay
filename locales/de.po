@@ -9319,27 +9319,6 @@ msgstr "Die Taste, die im Match das Nachrichtenfeld öffnet. Wähle eine andere,
 msgid "key.enter"
 msgstr "Enter"
 
-msgid "settings.quick_lines"
-msgstr "Schnellnachrichten"
-
-msgid "settings.quick_lines_detail"
-msgstr "Halte im Match Back gedrückt und drücke eine Richtung, oder drücke F1 bis F4, um eine Schnellnachricht an den Raum zu senden. Dein Kämpfer bleibt stehen, solange Back gehalten wird."
-
-msgid "settings.quick_slot_up"
-msgstr "Back + Oben (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Back + Rechts (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Back + Unten (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Back + Links (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "Die Nachricht, die dies sendet. Links und Rechts wählen eine andere."
-
 msgid "fightchat.prompt"
 msgstr "{0} drücken, um zu schreiben"
 

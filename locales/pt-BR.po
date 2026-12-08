@@ -9319,27 +9319,6 @@ msgstr "A tecla que abre a caixa de mensagem em uma partida. Escolha outra se En
 msgid "key.enter"
 msgstr "Enter"
 
-msgid "settings.quick_lines"
-msgstr "Frases rápidas"
-
-msgid "settings.quick_lines_detail"
-msgstr "Em uma partida, segure Voltar e aperte uma direção, ou aperte F1 a F4, para enviar uma frase rápida à sala. Seu lutador fica parado enquanto Voltar estiver pressionado."
-
-msgid "settings.quick_slot_up"
-msgstr "Voltar + Cima (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Voltar + Direita (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Voltar + Baixo (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Voltar + Esquerda (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "A frase que este atalho envia. Esquerda e Direita escolhem outra."
-
 msgid "fightchat.prompt"
 msgstr "Aperte {0} para escrever"
 
