@@ -95,7 +95,7 @@ static void WithheldRunsLog() {
     Check(lines.size()==1&&says(lines,0,"behind another for 5 frames")&&says(lines,0,"came to the front"),"The focus run did not end with its length");
     // A kept run logs once, as it ends: its buttons, its length and why.
     lines=runs.Update(free,true);
-    Check(lines.size()==1&&says(lines,0,"0x10")&&says(lines,0,"for 1 frames")&&says(lines,0,"let go"),"A let-go kept run did not say so");
+    Check(lines.size()==1&&says(lines,0,"0x10")&&says(lines,0,"for 1 frame,")&&says(lines,0,"let go"),"A let-go kept run did not say so");
     runs.Update(kept,true);
     lines=runs.Update(menu,true);
     Check(lines.size()==1&&says(lines,0,"menu took the pads again"),"A kept run ended by the menu said it was let go");

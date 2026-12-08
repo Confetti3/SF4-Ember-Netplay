@@ -163,13 +163,13 @@ public:
         if(reason==reason_){if(reason!=WithheldReason::None)++updates_;return lines;}
         char line[160];
         if(reason_==WithheldReason::Focus) {
-            std::snprintf(line,sizeof line,"Input: the game window was behind another for %u frames of the fight, until %s",
-                updates_,fighting?"it came to the front":"the fight ended");
+            std::snprintf(line,sizeof line,"Input: the game window was behind another for %u frame%s of the fight, until %s",
+                updates_,updates_==1?"":"s",fighting?"it came to the front":"the fight ended");
             lines.emplace_back(line);
         }
         else if(reason_==WithheldReason::Kept) {
-            std::snprintf(line,sizeof line,"Input: buttons 0x%x held from Ember's menu were kept from the fight for %u frames, until %s",
-                bits_,updates_,KeptEnd(reason,gate,fighting));
+            std::snprintf(line,sizeof line,"Input: buttons 0x%x held from Ember's menu were kept from the fight for %u frame%s, until %s",
+                bits_,updates_,updates_==1?"":"s",KeptEnd(reason,gate,fighting));
             lines.emplace_back(line);
         }
         reason_=reason;
