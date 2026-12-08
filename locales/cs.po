@@ -9319,27 +9319,6 @@ msgstr "Klávesa, která v zápase otevře pole pro zprávu. Zvolte jinou, pokud
 msgid "key.enter"
 msgstr "Enter"
 
-msgid "settings.quick_lines"
-msgstr "Rychlé hlášky"
-
-msgid "settings.quick_lines_detail"
-msgstr "V zápase podržte Zpět a stiskněte směr, nebo stiskněte F1 až F4, a pošlete místnosti rychlou hlášku. Dokud držíte Zpět, vaše postava stojí na místě."
-
-msgid "settings.quick_slot_up"
-msgstr "Zpět + Nahoru (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Zpět + Doprava (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Zpět + Dolů (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Zpět + Doleva (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "Hláška, kterou toto odešle. Vlevo a Vpravo vyberou jinou."
-
 msgid "fightchat.prompt"
 msgstr "Stiskněte {0} a pište"
 

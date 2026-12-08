@@ -228,24 +228,20 @@ void FightChatFeedLogic(){
  recent=ui::RecentFightChat(t,{6},ui::AudienceOf(s,Scope::MyTable),true);
  Check(recent.size()==3&&recent[0].text=="before the fight"&&recent[1].repeats==2&&recent[2].text=="thanks"&&recent[2].own,
   "The message box showed a muted member or one with no place at this player's table, or left out what was said before the fight");
- // Settings: the scope steps round, quick lines switch, and each slot steps through every line.
+ // Settings: the scope steps round.
  netplay::FightChatPreferences chat;
  Check(ui::AdjustFightChat("fight-chat",1,chat)&&chat.scope==Scope::Everyone&&ui::AdjustFightChat("fight-chat",1,chat)&&chat.scope==Scope::Off&&
   ui::AdjustFightChat("fight-chat",1,chat)&&chat.scope==Scope::MyTable&&ui::AdjustFightChat("fight-chat",-1,chat)&&chat.scope==Scope::Off,"Chat in matches did not step round");
- Check(ui::AdjustFightChat("quick-lines",-1,chat)&&!chat.quickLines,"Quick lines did not switch off");
- for(int i=0;i<quickchat::Count;++i)Check(ui::AdjustFightChat("quick-slot-2",1,chat),"A quick slot row was not taken");
- Check(chat.slots[2]==QuickLine::Sorry&&ui::AdjustFightChat("quick-slot-0",-1,chat)&&chat.slots[0]==QuickLine::CloseOne,"A quick slot did not step through every line");
- Check(!ui::AdjustFightChat("quick-slot-4",1,chat)&&!ui::AdjustFightChat("chat-filter",1,chat),"Another row was taken as fight chat's");
- // The rows: Chat in matches, Message key, Quick lines, then the four slots.
- enum{KeyAt=1,QuickAt=2,SlotAt=3};
- Check(ui::FightChatRows(chat,true)[SlotAt].enabled==chat.quickLines,"The quick slots are offered while quick lines are off");
- // Chat in matches Off is all of fight chat off: the message key and quick lines too, whatever their own rows were left at.
- chat.quickLines=true;
+ Check(!ui::AdjustFightChat("quick-lines",1,chat)&&!ui::AdjustFightChat("chat-filter",1,chat),"Another row was taken as fight chat's");
+ // The rows: Chat in matches, then Message key, and nothing else.
+ enum{KeyAt=1};
+ Check(ui::FightChatRows(chat,true).size()==2,"Fight chat offered a row past the message key");
+ // Chat in matches Off is all of fight chat off: the message key too, whatever its own row was left at.
  const auto offered=[&](int row){return ui::FightChatRows(chat,true)[row].enabled;};
- Check(chat.scope==Scope::Off&&!chat.QuickLinesOn()&&!offered(KeyAt)&&!offered(QuickAt)&&!offered(SlotAt)&&ui::FightChatRows(chat,true)[KeyAt].value==loc::T("common.off"),
-  "The message key or quick lines stayed on with Chat in matches off");
+ Check(chat.scope==Scope::Off&&!offered(KeyAt)&&ui::FightChatRows(chat,true)[KeyAt].value==loc::T("common.off"),
+  "The message key stayed on with Chat in matches off");
  chat.scope=Scope::MyTable;
- Check(chat.QuickLinesOn()&&offered(KeyAt)&&offered(QuickAt)&&offered(SlotAt),"The message key and quick lines did not come back with Chat in matches");
+ Check(offered(KeyAt),"The message key did not come back with Chat in matches");
  // The message key steps round its table, each shown by its keycap and None as Off.
  using Key=netplay::FightChatPreferences::Key;
  Check(chat.key==Key::Enter&&ui::FightChatRows(chat,true)[KeyAt].value=="Enter"&&ui::AdjustFightChat("fight-chat-key",1,chat)&&chat.key==Key::T&&
@@ -259,14 +255,13 @@ void FightChatFeedLogic(){
  Check(silent.KeyInEffect()==Key::None&&netplay::FightChatPreferences().KeyInEffect()==Key::Enter,"A message key was in effect with Chat in matches off");
  netplay::FightChatPreferences keyless;keyless.key=static_cast<Key>(9);
  Check(!keyless.Valid(),"A message key outside the table was valid");
- // The scope table steps each way round, and a scope or quick line outside its table is not valid.
+ // The scope table steps each way round, and a scope outside its table is not valid.
  for(const auto& row:netplay::FightChatScopes)Check(choices::Stepped(netplay::FightChatScopes,choices::Stepped(netplay::FightChatScopes,row.value,1),-1)==row.value&&
   choices::RowOf(netplay::FightChatScopes,row.value).value==row.value,"A fight chat scope did not step to its next and back");
  Check(choices::Stepped(netplay::FightChatScopes,Scope::MyTable,1)==Scope::Everyone&&choices::Stepped(netplay::FightChatScopes,Scope::MyTable,-1)==Scope::Off,"Fight chat scopes did not step in the table's order");
  netplay::FightChatPreferences odd;odd.scope=static_cast<Scope>(9);
  Check(!odd.Valid(),"A scope outside the table was valid");
- odd=netplay::FightChatPreferences();odd.slots[1]=static_cast<QuickLine>(99);
- Check(!odd.Valid()&&!quickchat::FindRow(odd.slots[1]),"A quick line outside the table was valid or had a row");
+ Check(!quickchat::FindRow(static_cast<QuickLine>(99))&&!quickchat::FindRow(QuickLine::None),"A quick line outside the table had a row");
 }
 // The message box over a fight (FightChatBox.hxx), on frames Ember is hidden: Enter's window message opens it where
 // the fight shows chat with nothing over it; what is typed is the Chat screen's draft and counts as typing; Enter
@@ -539,20 +534,6 @@ void ChatJourneys(){
  // A room fence that opens and closes every frame (a room updating over a slow link) leaves the box, the screen and the keys alone.
  sequence=0;JoinChatRoom(h,30);h.view.session.coordinated=true;h.view.session.authorityWritable=true;
  h.Screen("room");h.Frame();
- // Quick lines from the pad or the keys: each asked slot goes as its line, one a second.
- {
-  const std::size_t before=h.actions.size();
-  const auto send=[&](unsigned slots){h.shell.SendQuickLines(slots,h.view,[&](ShellAction a){h.actions.push_back(a);return h.accept;});};
-  const auto sentQuick=[&](QuickLine line){return Is<sf4e::commands::RoomAction>(h.actions.back(),[&](const sf4e::commands::RoomAction& sent){return sent.roomAction.quick==line;});};
-  send(0);
-  Check(h.actions.size()==before,"No quick line asked for sent one");
-  send((1u<<1)|(1u<<2));
-  Check(h.actions.size()==before+1&&sentQuick(QuickLine::OneMore)&&ChatSaid(h.actions.back(),"One more?"),"A quick line did not go as its id and its English text");
-  send(1u<<3);
-  Check(h.actions.size()==before+1,"A second quick line inside the second was sent");
-  h.Wait(1.5f);send(1u<<3);
-  Check(h.actions.size()==before+2&&sentQuick(QuickLine::Lag),"A quick line a second later was not sent");
- }
  h.Frame(MenuInput::Chat);
  const auto flip=[&]{h.view.session.authorityWritable=!h.view.session.authorityWritable;};
  // Send follows the draft alone, whatever the fence does.

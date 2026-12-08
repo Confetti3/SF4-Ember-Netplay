@@ -9319,27 +9319,6 @@ msgstr "对战中打开消息输入框的按键。如果 Enter 是你的游戏�
 msgid "key.enter"
 msgstr "Enter"
 
-msgid "settings.quick_lines"
-msgstr "快捷语"
-
-msgid "settings.quick_lines_detail"
-msgstr "对战中按住返回并按一个方向，或按 F1 到 F4，即可向房间发送快捷语。按住返回时你的角色会站着不动。"
-
-msgid "settings.quick_slot_up"
-msgstr "返回 + 上 (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "返回 + 右 (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "返回 + 下 (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "返回 + 左 (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "此按键发送的内容。按左或右可更换。"
-
 msgid "fightchat.prompt"
 msgstr "按 {0} 聊天"
 

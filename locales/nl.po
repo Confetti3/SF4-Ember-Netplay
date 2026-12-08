@@ -9319,27 +9319,6 @@ msgstr "De toets die in een potje het berichtvak opent. Kies een andere als Ente
 msgid "key.enter"
 msgstr "Enter"
 
-msgid "settings.quick_lines"
-msgstr "Snelle berichten"
-
-msgid "settings.quick_lines_detail"
-msgstr "Houd in een potje Terug ingedrukt en druk op een richting, of druk op F1 tot F4, om een snel bericht naar de kamer te sturen. Je vechter blijft stilstaan zolang Terug ingedrukt is."
-
-msgid "settings.quick_slot_up"
-msgstr "Terug + Omhoog (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Terug + Rechts (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Terug + Omlaag (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Terug + Links (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "Het bericht dat dit verstuurt. Links en Rechts kiezen een ander."
-
 msgid "fightchat.prompt"
 msgstr "Druk op {0} om te chatten"
 

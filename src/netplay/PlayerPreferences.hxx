@@ -12,7 +12,6 @@
 #include "../common/Country.hxx"
 #include "../common/FighterCatalog.hxx"
 #include "../common/InputDelay.hxx"
-#include "../common/QuickChat.hxx"
 #include "../common/MusicChoices.hxx"
 #include "../common/RoomRules.hxx"
 #include "ProfileRecord.hxx"
@@ -136,7 +135,7 @@ constexpr const char* GameThemeLabels[GameThemePartCount] = {
     "settings.game_theme_buttons", "settings.game_theme_menu_sounds", "settings.game_theme_battle_hud" };
 
 // Fight chat (docs/design/FIGHT_CHAT.md): which room chat shows over a fight this
-// PC plays or watches, and the quick lines a fighter sends from it.
+// PC plays or watches, and the key that opens the message box there.
 struct FightChatPreferences {
     // MyTable: what the members at this player's own table say (its fighters,
     // queue and watchers); Everyone: the whole room; Off: nothing over a fight.
@@ -148,17 +147,7 @@ struct FightChatPreferences {
     Key key = Key::Enter;
     // The key a fight opens the box on: none with Chat in matches Off, which is all of fight chat off.
     Key KeyInEffect() const { return scope == Scope::Off ? Key::None : key; }
-    // Back and a direction on the pad, or F1 to F4, send a quick line in a fight.
-    bool quickLines = true;
-    // Whether a fight takes the quick lines' buttons and keys: Off is all of
-    // fight chat off, so it leaves them to the game whatever quickLines says.
-    bool QuickLinesOn() const { return quickLines && scope != Scope::Off; }
-    // The line each slot sends: Up, Right, Down and Left with Back held (F1 to F4).
-    QuickLine slots[quickchat::Slots] = {QuickLine::GoodGame, QuickLine::OneMore, QuickLine::Sorry, QuickLine::Lag};
-    bool operator==(const FightChatPreferences& other) const {
-        for (int slot = 0; slot < quickchat::Slots; ++slot) if (slots[slot] != other.slots[slot]) return false;
-        return scope == other.scope && key == other.key && quickLines == other.quickLines;
-    }
+    bool operator==(const FightChatPreferences& other) const { return scope == other.scope && key == other.key; }
     bool operator!=(const FightChatPreferences& other) const { return !(*this == other); }
     bool Valid() const;
 };
@@ -187,7 +176,6 @@ constexpr FightChatKeyRow FightChatKeys[] = {
 };
 static_assert(choices::InOrder(FightChatKeys), "the key table is in Key's order");
 inline bool FightChatPreferences::Valid() const {
-    for (const QuickLine line : slots) if (!quickchat::FindRow(line)) return false;
     return choices::Holds(FightChatScopes, scope) && choices::Holds(FightChatKeys, key);
 }
 

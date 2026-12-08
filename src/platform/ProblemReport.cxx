@@ -247,6 +247,17 @@ bool ValueStartsAt(const std::string& text, std::size_t pos) {
 bool LabelBeforeValue(const std::string& text, std::size_t end) {
     return end<text.size()&&text[end]=='='&&ValueStartsAt(text,end+1);
 }
+// A run the invitation parser reads as a code that is still a word of the log:
+// any twelve letters without U parse as one. A field label ("stallPresses=0")
+// is one, and so is a run of lower case letters alone ("synchronized") that no
+// '/', '#' or '=' leads: Ember writes codes upper case, ReadCode's canonical
+// form, and a code lower-cased in a pasted link or a field follows one of those.
+bool LogWord(const std::string& text, std::size_t begin, std::size_t end) {
+    if (LabelBeforeValue(text,end)) return true;
+    if (begin&&std::string_view("/#=").find(text[begin-1])!=std::string_view::npos) return false;
+    for (std::size_t i=begin;i<end;++i) if (!std::islower(static_cast<unsigned char>(text[i]))) return false;
+    return true;
+}
 }
 std::size_t CharacterCount(std::string_view text) {
     std::size_t count=0; for (unsigned char c:text) if ((c&0xC0)!=0x80) ++count; return count;
@@ -336,10 +347,9 @@ std::string RedactLine(std::string_view line, const Account& account) {
     // dash placement. Never consume a substring of a longer word or identifier.
     static const std::regex codeToken(R"([A-Za-z0-9_-]+)");
     for(auto it=std::sregex_iterator(text.begin(),text.end(),codeToken);it!=std::sregex_iterator();++it) {
-        if(!join_link::ParseCode(it->str()).empty()) {
-            const auto begin=static_cast<std::size_t>(it->position());
-            spans.push_back({begin,begin+static_cast<std::size_t>(it->length()),"[invite]"});
-        }
+        const auto begin=static_cast<std::size_t>(it->position());
+        const auto end=begin+static_cast<std::size_t>(it->length());
+        if(!join_link::ParseCode(it->str()).empty()&&!LogWord(text,begin,end)) spans.push_back({begin,end,"[invite]"});
     }
     // Start at hex groups rather than swallowing a label such as "ip:".
     // Compressed addresses and full eight-group addresses are distinct from
