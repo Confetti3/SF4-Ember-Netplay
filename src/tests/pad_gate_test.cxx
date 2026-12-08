@@ -14,7 +14,7 @@ static void Check(bool ok, const char* message) {
 
 static void CaptureAndGate() {
  sf4e::input::MenuInputCapture capture;
- const auto withheld=[&](bool open,unsigned held){return capture.Update(open,held).Withheld();};
+ const auto withheld=[&](bool open,unsigned held){return capture.Update(open?sf4e::input::PadHolder::Menu:sf4e::input::PadHolder::None,held).Withheld();};
  Check(!withheld(false,16),"Native input suppressed while overlay hidden");
  Check(withheld(true,16)&&withheld(true,0),"Open overlay not suppressing native input");
  Check(withheld(false,16)&&withheld(false,16),"Closing leaked held input");
@@ -27,27 +27,27 @@ static void CaptureAndGate() {
   using sf4e::input::MenuInputCapture;
   constexpr unsigned direction=0x2,attack=0x10,other=0x40;
   MenuInputCapture gate;
-  const auto open=gate.Update(true,direction);
+  const auto open=gate.Update(sf4e::input::PadHolder::Menu,direction);
   Check(open.capturing&&open.Withheld()==~0u,"An open menu did not keep every button");
-  const auto closed=gate.Update(false,direction);
+  const auto closed=gate.Update(sf4e::input::PadHolder::None,direction);
   Check(!closed.capturing&&closed.kept==direction,"The direction held as the menu closed reached the game");
-  const unsigned kept=gate.Update(false,direction|attack).Withheld();
+  const unsigned kept=gate.Update(sf4e::input::PadHolder::None,direction|attack).Withheld();
   Check(kept==direction,"A press made after the menu closed was kept while a direction from the menu was held");
   unsigned char caches[0x100];std::memset(caches,0,sizeof(caches));
   const unsigned held=direction|attack;std::memcpy(caches+0x18,&held,4);
   sf4e::input::WithholdNativeInputs(caches,kept);
   Check(sf4e::input::NativeMenuHeld(caches)==attack,"The new press did not survive the menu's clear of the game's caches");
-  Check(gate.Update(false,direction|attack|other).kept==direction,"A second new press was kept");
-  Check(gate.Update(false,attack).kept==0&&gate.Update(false,attack|direction).kept==0,"The direction pressed again after its release was still kept");
+  Check(gate.Update(sf4e::input::PadHolder::None,direction|attack|other).kept==direction,"A second new press was kept");
+  Check(gate.Update(sf4e::input::PadHolder::None,attack).kept==0&&gate.Update(sf4e::input::PadHolder::None,attack|direction).kept==0,"The direction pressed again after its release was still kept");
   // The press that closed the menu, first seen held on the update after the capture, stays the menu's.
-  MenuInputCapture closing;closing.Update(true,0);
-  Check(closing.Update(false,attack).kept==attack&&closing.Update(false,attack).kept==attack&&closing.Update(false,0).kept==0,"The closing press leaked into the game");
+  MenuInputCapture closing;closing.Update(sf4e::input::PadHolder::Menu,0);
+  Check(closing.Update(sf4e::input::PadHolder::None,attack).kept==attack&&closing.Update(sf4e::input::PadHolder::None,attack).kept==attack&&closing.Update(sf4e::input::PadHolder::None,0).kept==0,"The closing press leaked into the game");
  }
  {
   // PadGateDecidesWhatTheGameGets: what one pad update gives the game, and so
   // a fight's GGPO input, and which netplay log count it adds to.
   using sf4e::input::GatePad;using sf4e::input::MenuGate;using sf4e::input::WithheldReason;
-  const MenuGate idle{},capturing{true,0},kept{false,0x12};
+  const MenuGate idle{},capturing{true,0},kept{false,0x12,true};
   const auto none=GatePad(idle,0,false,true);
   Check(!none.withheld&&!none.blocked&&none.counted==WithheldReason::None,"A free pad update withheld input");
   // The menu's capture takes every button, the Training gesture's Start among them.
@@ -58,13 +58,33 @@ static void CaptureAndGate() {
   const auto rest=GatePad(kept,0,false,true);
   Check(rest.withheld==0x10&&!rest.blocked&&rest.counted==WithheldReason::Kept,"A kept direction was withheld in a fight, or the kept button reached it");
   Check(GatePad(kept,0,false,false).withheld==0x12,"A direction kept outside a fight reached the game");
-  const MenuGate keptDirection{false,sf4e::StallPresses::DirectionBits};
+  const MenuGate keptDirection{false,sf4e::StallPresses::DirectionBits,true};
   const auto heldBack=GatePad(keptDirection,0,false,true);
   Check(!heldBack.withheld&&heldBack.counted==WithheldReason::None,"Directions held from the menu into a fight were withheld or counted");
   // Ember's menu closed over a fight with Up (0x1) and a button (0x20) held: the fighter has Up at once.
-  sf4e::input::MenuInputCapture overFight;overFight.Update(true,0x21);
-  const auto reopened=GatePad(overFight.Update(false,0x21),0,false,true);
+  sf4e::input::MenuInputCapture overFight;overFight.Update(sf4e::input::PadHolder::Menu,0x21);
+  const auto reopened=GatePad(overFight.Update(sf4e::input::PadHolder::None,0x21),0,false,true);
   Check(reopened.withheld==0x20&&reopened.counted==WithheldReason::Kept,"Up held as the menu closed over a fight waited for its release");
+  // A moment behind another window in a fight (a notification taking the focus):
+  // down-back (0x6) and LP (0x10) held through it reach the fighter on the next
+  // update, as in the game itself. Outside a fight they wait, as for the menu.
+  {
+   using sf4e::input::PadHolder;
+   sf4e::input::MenuInputCapture blip;blip.Update(PadHolder::WindowBehind,0x16);
+   const auto back=blip.Update(PadHolder::None,0x16);
+   Check(back.kept==0x16&&!back.keptForMenu,"The window's capture did not say it was the window's");
+   const auto fight=GatePad(back,0,false,true);
+   Check(!fight.withheld&&fight.counted==WithheldReason::None,"Inputs held through a moment behind another window waited in a fight");
+   Check(GatePad(back,0,false,false).withheld==0x16,"Inputs held behind another window reached a menu outside a fight");
+   // Ember's menu at any moment of the capture keeps its buttons, whichever came first.
+   sf4e::input::MenuInputCapture menuThenBehind;menuThenBehind.Update(PadHolder::Menu,0);menuThenBehind.Update(PadHolder::WindowBehind,0);
+   Check(GatePad(menuThenBehind.Update(PadHolder::None,0x16),0,false,true).withheld==0x10,"The menu's closing press was lost behind another window");
+   sf4e::input::MenuInputCapture behindThenMenu;behindThenMenu.Update(PadHolder::WindowBehind,0);behindThenMenu.Update(PadHolder::Menu,0);
+   Check(behindThenMenu.Update(PadHolder::None,0x10).keptForMenu,"A menu opened behind another window did not keep its closing press");
+   // The next capture starts afresh: the window alone after the menu keeps nothing.
+   menuThenBehind.Update(PadHolder::None,0);menuThenBehind.Update(PadHolder::WindowBehind,0);
+   Check(!menuThenBehind.Update(PadHolder::None,0x10).keptForMenu,"A menu from an earlier capture made the window's keep");
+  }
   // Training's gesture withholds only the Start it owns, and no fight count.
   const auto gesture=GatePad(idle,sf4e::input::NativeStart,false,false);
   Check(gesture.withheld==sf4e::input::NativeStart&&!gesture.blocked&&gesture.counted==WithheldReason::None,"The gesture's Start reached the game, or was counted");

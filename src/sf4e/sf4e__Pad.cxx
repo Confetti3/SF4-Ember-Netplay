@@ -225,7 +225,7 @@ void fSystem::UpdateInputs() {
     // the buttons still held from then wait for their release; a new press
     // goes to the game, to a fight's GGPO input and to the dummy in Training
     // at once (MenuInputCapture, GatePad).
-    const auto gate=sf4e::input::GatePad(capture.Update(captured||hidden,held),
+    const auto gate=sf4e::input::GatePad(capture.Update(captured?sf4e::input::PadHolder::Menu:hidden?sf4e::input::PadHolder::WindowBehind:sf4e::input::PadHolder::None,held),
         (ownedByGesture&sf4e::input::PhysicalStart)?sf4e::input::NativeStart:0u,clearedBehind,fighting);
     inputBlocked=gate.blocked;
     sf4e::input::WithholdNativeInputs(this,gate.withheld);
