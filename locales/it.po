@@ -9319,27 +9319,6 @@ msgstr "Il tasto che apre la casella del messaggio in un match. Scegline un altr
 msgid "key.enter"
 msgstr "Invio"
 
-msgid "settings.quick_lines"
-msgstr "Frasi rapide"
-
-msgid "settings.quick_lines_detail"
-msgstr "In un match, tieni premuto Back e premi una direzione, oppure premi da F1 a F4, per inviare una frase rapida alla sala. Il tuo combattente resta fermo mentre tieni premuto Back."
-
-msgid "settings.quick_slot_up"
-msgstr "Back + Su (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Back + Destra (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Back + Giù (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Back + Sinistra (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "La frase inviata da questo comando. Sinistra e Destra ne scelgono un'altra."
-
 msgid "fightchat.prompt"
 msgstr "Premi {0} per scrivere"
 

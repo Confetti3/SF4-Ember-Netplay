@@ -9319,27 +9319,6 @@ msgstr "Klawisz, który w meczu otwiera pole wiadomości. Wybierz inny, jeśli E
 msgid "key.enter"
 msgstr "Enter"
 
-msgid "settings.quick_lines"
-msgstr "Szybkie wiadomości"
-
-msgid "settings.quick_lines_detail"
-msgstr "W meczu przytrzymaj Powrót i naciśnij kierunek albo naciśnij F1–F4, aby wysłać do pokoju szybką wiadomość. Twój wojownik stoi w miejscu, dopóki trzymasz Powrót."
-
-msgid "settings.quick_slot_up"
-msgstr "Powrót + Góra (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Powrót + Prawo (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Powrót + Dół (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Powrót + Lewo (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "Wiadomość wysyłana tym skrótem. Lewo i Prawo wybierają inną."
-
 msgid "fightchat.prompt"
 msgstr "Naciśnij {0}, aby pisać"
 

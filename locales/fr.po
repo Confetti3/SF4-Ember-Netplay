@@ -9319,27 +9319,6 @@ msgstr "La touche qui ouvre la zone de message pendant un match. Choisissez-en u
 msgid "key.enter"
 msgstr "Entrée"
 
-msgid "settings.quick_lines"
-msgstr "Phrases rapides"
-
-msgid "settings.quick_lines_detail"
-msgstr "Pendant un match, maintenez Retour et appuyez sur une direction, ou appuyez sur F1 à F4, pour envoyer une phrase rapide au salon. Votre combattant reste immobile tant que Retour est maintenu."
-
-msgid "settings.quick_slot_up"
-msgstr "Retour + Haut (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Retour + Droite (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Retour + Bas (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Retour + Gauche (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "La phrase envoyée par ce raccourci. Gauche et Droite en choisissent une autre."
-
 msgid "fightchat.prompt"
 msgstr "Appuyez sur {0} pour écrire"
 

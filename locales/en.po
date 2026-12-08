@@ -8931,27 +8931,6 @@ msgstr "The key that opens the message box in a match. Pick another if Enter is 
 msgid "key.enter"
 msgstr "Enter"
 
-msgid "settings.quick_lines"
-msgstr "Quick lines"
-
-msgid "settings.quick_lines_detail"
-msgstr "In a match, hold Back and press a direction, or press F1 to F4, to send a quick line to the room. Your fighter stands still while Back is held."
-
-msgid "settings.quick_slot_up"
-msgstr "Back + Up (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Back + Right (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Back + Down (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Back + Left (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "The line this sends. Left and Right choose another."
-
 msgid "fightchat.prompt"
 msgstr "Press {0} to chat"
 

@@ -382,28 +382,26 @@ static void SpeechRoundTrips(const Path& root) {
 }
 
 // Fight chat is one object in the netplay section; a profile from before it loads the defaults, and a field
-// that is missing or unknown loads as its default alone, a slot included.
+// that is missing or unknown loads as its default alone. The quick lines' fields of 1.7.0 to 1.7.2 load as nothing
+// and are not written again.
 static void FightChatRoundTrips(const Path& root) {
     using namespace sf4e;
     using Scope=netplay::FightChatPreferences::Scope;
     const auto folder=root/L"fight-chat";
     CHECK(std::filesystem::create_directory(folder));
     SettingsStore store(folder.wstring()); std::string error;
-    netplay::PlayerPreferences prefs; prefs.fightChat.scope=Scope::Everyone; prefs.fightChat.quickLines=false;
-    prefs.fightChat.key=netplay::FightChatPreferences::Key::T;
-    prefs.fightChat.slots[1]=QuickLine::CloseOne; prefs.fightChat.slots[3]=QuickLine::Thanks; CHECK(prefs.Valid());
+    netplay::PlayerPreferences prefs; prefs.fightChat.scope=Scope::Everyone;
+    prefs.fightChat.key=netplay::FightChatPreferences::Key::T; CHECK(prefs.Valid());
     Json saved; netplay::WriteFightChatPreferences(prefs,saved);
     CHECK(store.SaveLauncher(saved,error));
-    CHECK(Json::parse(Read(folder/L"settings.json"))["netplay"]["fightChat"]["slots"][1]=="close_one");
-    CHECK(Json::parse(Read(folder/L"settings.json"))["netplay"]["fightChat"]["key"]=="t");
+    const Json written=Json::parse(Read(folder/L"settings.json"))["netplay"]["fightChat"];
+    CHECK(written["key"]=="t"&&written["scope"]=="everyone"&&!written.contains("quickLines")&&!written.contains("slots"));
     Json loaded; CHECK(store.LoadLauncher(loaded,error));
     CHECK(netplay::ReadFightChatPreferences(loaded)==prefs.fightChat);
     CHECK(netplay::ReadFightChatPreferences(Json::object())==netplay::FightChatPreferences());
-    const auto odd=netplay::ReadFightChatPreferences({{"fightChat",{{"scope","loud"},{"key","space"},{"quickLines",1},{"slots",{"gg","shout",7,"nice"}}}}});
-    netplay::FightChatPreferences expected; expected.slots[3]=QuickLine::Nice;
-    CHECK(odd==expected);
-    CHECK(netplay::ReadFightChatPreferences({{"fightChat",{{"slots",{"nice"}}}}})==netplay::FightChatPreferences());
-    netplay::PlayerPreferences invalid; invalid.fightChat.slots[0]=QuickLine::None; CHECK(!invalid.Valid());
+    CHECK(netplay::ReadFightChatPreferences({{"fightChat",{{"scope","loud"},{"key","space"}}}})==netplay::FightChatPreferences());
+    const auto old=netplay::ReadFightChatPreferences({{"fightChat",{{"scope","off"},{"key","y"},{"quickLines",false},{"slots",{"gg","lag","sorry","nice"}}}}});
+    CHECK(old.scope==Scope::Off&&old.key==netplay::FightChatPreferences::Key::Y);
     CHECK(netplay::ReadFightChatPreferences({{"fightChat",{{"key","off"}}}}).key==netplay::FightChatPreferences::Key::None);
     CHECK(netplay::ReadFightChatPreferences({{"fightChat",{{"key",7}}}}).key==netplay::FightChatPreferences::Key::Enter);
 }

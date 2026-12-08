@@ -200,10 +200,7 @@ public:
     bool NoticeError() const { return menu_.NoticeError(); }
     // What this client keeps of the room chat (for tests).
     const ChatTranscript& Transcript() const { return transcript_; }
-    // Fight chat (ApplicationShell__FightChat.cxx): the overlay's frame sends the quick lines the pad or the
-    // keys asked for since the last frame (bit n: slot n).
-    void SendQuickLines(unsigned slots, const ShellView& view, const Submit& submit);
-    // Every frame the overlay draws, Ember shown or hidden, after Draw or Background: room chat over the fight,
+    // Fight chat (ApplicationShell__FightChat.cxx). Every frame the overlay draws, Ember shown or hidden, after Draw or Background: room chat over the fight,
     // as the feed or, while the message box is open, as the box over the Chat screen's own draft, whose Enter
     // sends it. Says whether Enter may open the box now and whether the open one closes.
     FightChatTold DrawFightChat(const ShellView& view, const FightChatSeat& seat, const Submit& submit);
@@ -645,7 +642,6 @@ private:
     // The draft and what of it is on its way, for as long as the member is in the same open room.
     ChatOutbox outbox_;
     FightChatFeed fightFeed_;
-    double lastQuickLineAt_ = -1e9;
     // Chat availability changes go to the log at most once a second, with how many they cover.
     ChatGate chatGate_ = ChatGate::NotJoined, chatGateLogged_ = ChatGate::NotJoined;
     double chatGateLoggedAt_ = -1e9;
