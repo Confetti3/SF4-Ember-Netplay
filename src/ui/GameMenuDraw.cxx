@@ -199,6 +199,7 @@ float MenuValueWidth(const MenuEntry& e) {
     if (MenuValueIsToggle(e)) return 36 * Scale();
     float words = ImGui::CalcTextSize(ValueWord(e)).x;
     for (const auto& c : e.choices) words = (std::max)(words, ImGui::CalcTextSize(c.label.c_str()).x);
+    if (e.widthWith) for (const auto& word : *e.widthWith) words = (std::max)(words, ImGui::CalcTextSize(word.c_str()).x);
     return words + ValueFrame(e);
 }
 v2::Share FitMenuRow(const MenuEntry& e, float room, float gap, bool grows) {

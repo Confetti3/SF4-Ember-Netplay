@@ -32,6 +32,7 @@
 #include "../session/TrainingCall.hxx"
 #include <imgui.h>
 #include <algorithm>
+#include <memory>
 #include <cfloat>
 #include <cmath>
 #include <ctime>
@@ -368,6 +369,11 @@ public:
     static Entries GameThemeParts(Shell& s, const ShellView& v) {
         Entries rows;
         for (int part = 0; part < netplay::GameThemePartCount; ++part) rows.push_back(GameTheme(s, v, static_cast<netplay::GameThemePart>(part)));
+        // Each part lists its own themes, so each value would take its own width and the arrows would
+        // stand at a different place on every row. They all take the widest part's.
+        const auto words = std::make_shared<std::vector<std::string>>();
+        for (const auto& row : rows) for (const auto& choice : row.choices) words->push_back(choice.label);
+        for (auto& row : rows) row.widthWith = words;
         return rows;
     }
     static Entries MatchHud(Shell& s, const ShellView& v) {

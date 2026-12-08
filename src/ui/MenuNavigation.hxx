@@ -1,6 +1,7 @@
 #pragma once
 #include "../common/WipeText.hxx"
 #include "PressGate.hxx"
+#include <memory>
 #include <algorithm>
 #include <cstdint>
 #include <map>
@@ -61,6 +62,9 @@ struct MenuEntry {
     // may carry choices too; Left/Right still adjust it while the choice is closed.
     std::vector<MenuChoice> choices;
     std::string chosen;
+    // Words the value also makes room for, shared by rows that line up their
+    // values though each lists its own (the In-game themes' parts).
+    std::shared_ptr<const std::vector<std::string>> widthWith;
     // Focusable information with nothing to do: no Select in the legend.
     bool info = false;
     // Speech reads the value although Select neither steps nor lists it: the
