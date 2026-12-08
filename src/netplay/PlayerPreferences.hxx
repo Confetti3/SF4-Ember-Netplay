@@ -135,7 +135,7 @@ constexpr const char* GameThemeLabels[GameThemePartCount] = {
     "settings.game_theme_buttons", "settings.game_theme_menu_sounds", "settings.game_theme_battle_hud" };
 
 // Fight chat (docs/design/FIGHT_CHAT.md): which room chat shows over a fight this
-// PC plays or watches, and the quick lines a fighter sends from it.
+// PC plays or watches, and the key that opens the message box there.
 struct FightChatPreferences {
     // MyTable: what the members at this player's own table say (its fighters,
     // queue and watchers); Everyone: the whole room; Off: nothing over a fight.

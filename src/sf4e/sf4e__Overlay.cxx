@@ -324,7 +324,7 @@ static bool SubmitToRuntime(sf4e::RuntimeRequest request) {
 // What the shell reads on every frame, hidden or shown
 // (ApplicationShell::Background): the session, the room, the identity, a
 // watched or finished game, and the player's preferences with their save's
-// state, which fight chat and the quick lines read over a fight. No `can...`
+// state, which fight chat reads over a fight. No `can...`
 // gate is here: what those open is the shown menu's to do. The room is lent
 // (copied once per change, not per match frame; the caller gives it back) and
 // only its few notices (at most RoomNoticesKept) are copied. Idle times and
