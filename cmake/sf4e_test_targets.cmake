@@ -10,6 +10,7 @@ sf4e_add_unit_test(NAME RoomLoadWindow SOURCES "src/tests/room_load_window_test.
 sf4e_add_unit_test(NAME TrainingRemoteProtocol SOURCES "src/tests/training_remote_protocol_test.cxx" STD 17
     LIBS nlohmann_json::nlohmann_json LABELS training)
 sf4e_add_unit_test(NAME FightCompose SOURCES "src/tests/fight_compose_test.cxx" STD 17 TIMEOUT 15 LABELS ui)
+sf4e_add_unit_test(NAME PadGate SOURCES "src/tests/pad_gate_test.cxx" STD 17 TIMEOUT 15 LABELS ui)
 sf4e_add_unit_test(NAME HudLayout SOURCES "src/tests/hud_layout_test.cxx" STD 17 LIBS sf4e_hud_layout TIMEOUT 15 LABELS training)
 if(WIN32)
     sf4e_add_unit_test(NAME HudBundleCheck SOURCES "src/tests/hud_bundle_check_test.cxx"

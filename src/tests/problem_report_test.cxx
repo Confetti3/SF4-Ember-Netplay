@@ -36,6 +36,11 @@ void Redaction() {
     CHECK_OR_THROW(RedactLine("[::ffff:192.168.1.45]")=="[[ip]]");
     CHECK_OR_THROW(RedactLine("(7K3M-OX1R-T9PZ), 7K3M0XIRT9PZ!")=="([invite]), [invite]!");
     CHECK_OR_THROW(RedactLine("7K3M--OX1R-T9PZ")=="[invite]");
+    // Twelve letters without U parse as a code; the log's own words and labels stay.
+    CHECK_OR_THROW(RedactLine("withheld=0/0/0/0/0 stallPresses=0")=="withheld=0/0/0/0/0 stallPresses=0");
+    CHECK_OR_THROW(RedactLine("GGPO: synchronized with peer")=="GGPO: synchronized with peer");
+    CHECK_OR_THROW(RedactLine("code 7k3m0xirt9pz, SYNCHRONIZED")=="code [invite], [invite]");
+    CHECK_OR_THROW(RedactLine("code=7K3M-OX1R-T9PZ")=="code=[invite]");
     CHECK_OR_THROW(RedactLine("x7K3M0XIRT9PZy")=="x7K3M0XIRT9PZy");
     CHECK_OR_THROW(RedactLine("7K3M-OX1R-T9P")=="7K3M-OX1R-T9P");
     CHECK_OR_THROW(RedactLine("ip:fe80::")=="ip:[ip]");

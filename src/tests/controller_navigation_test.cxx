@@ -237,61 +237,6 @@ void NativeCapture() {
   Check(sf4e::input::FightKeepsMenuAway(true,context)==!sf4e::input::MenuOverFight(context)&&!sf4e::input::FightKeepsMenuAway(false,context),
    "A fight kept the menu away where it is shown over the fight, or let it in elsewhere");
  }
- sf4e::input::MenuInputCapture capture;
- const auto withheld=[&](bool open,unsigned held){return capture.Update(open,held).Withheld();};
- Check(!withheld(false,16),"Native input suppressed while overlay hidden");
- Check(withheld(true,16)&&withheld(true,0),"Open overlay not suppressing native input");
- Check(withheld(false,16)&&withheld(false,16),"Closing leaked held input");
- Check(!withheld(false,0)&&!withheld(false,16),"New gameplay press blocked after release");
- {
-  // A direction held from the menu into the fight stays the menu's until it
-  // is let go, but a button pressed beside it reaches the game (and so the
-  // GGPO input read from the game's caches) at once, not when every button is up.
-  using sf4e::input::MenuInputCapture;
-  constexpr unsigned direction=0x2,attack=0x10,other=0x40;
-  MenuInputCapture gate;
-  const auto open=gate.Update(true,direction);
-  Check(open.capturing&&open.Withheld()==~0u,"An open menu did not keep every button");
-  const auto closed=gate.Update(false,direction);
-  Check(!closed.capturing&&closed.kept==direction,"The direction held as the menu closed reached the game");
-  const unsigned kept=gate.Update(false,direction|attack).Withheld();
-  Check(kept==direction,"A press made after the menu closed was kept while a direction from the menu was held");
-  unsigned char caches[0x100];std::memset(caches,0,sizeof(caches));
-  const unsigned held=direction|attack;std::memcpy(caches+0x18,&held,4);
-  sf4e::input::WithholdNativeInputs(caches,kept);
-  Check(sf4e::input::NativeMenuHeld(caches)==attack,"The new press did not survive the menu's clear of the game's caches");
-  Check(gate.Update(false,direction|attack|other).kept==direction,"A second new press was kept");
-  Check(gate.Update(false,attack).kept==0&&gate.Update(false,attack|direction).kept==0,"The direction pressed again after its release was still kept");
-  // The press that closed the menu, first seen held on the update after the capture, stays the menu's.
-  MenuInputCapture closing;closing.Update(true,0);
-  Check(closing.Update(false,attack).kept==attack&&closing.Update(false,attack).kept==attack&&closing.Update(false,0).kept==0,"The closing press leaked into the game");
- }
- {
-  // PadGateDecidesWhatTheGameGets: what one pad update gives the game, and so
-  // a fight's GGPO input, and which netplay log count it adds to.
-  using sf4e::input::GatePad;using sf4e::input::MenuGate;using sf4e::input::WithheldReason;
-  const MenuGate idle{},capturing{true,0},kept{false,0x12};
-  const auto none=GatePad(idle,0,false,true);
-  Check(!none.withheld&&!none.blocked&&none.counted==WithheldReason::None,"A free pad update withheld input");
-  // The menu's capture takes every button, the Training gesture's Start among them.
-  const auto taken=GatePad(capturing,sf4e::input::NativeStart,false,true);
-  Check(taken.withheld==~0u&&taken.blocked&&taken.counted==WithheldReason::Menu,"A capture did not take every button");
-  // Kept buttons are withheld one by one; new presses are not blocked.
-  const auto rest=GatePad(kept,0,false,true);
-  Check(rest.withheld==0x12&&!rest.blocked&&rest.counted==WithheldReason::Kept,"Buttons kept after a capture were not withheld alone");
-  // A gesture withholds only the buttons it owns, and counts as Gesture in a fight.
-  const auto gesture=GatePad(idle,sf4e::input::NativeStart,false,true);
-  Check(gesture.withheld==sf4e::input::NativeStart&&!gesture.blocked&&gesture.counted==WithheldReason::Gesture,"The gesture's Start reached the game, or was not counted");
-  Check(GatePad(idle,sf4e::input::NativeStart,false,false).counted==WithheldReason::None,"A gesture outside a fight was counted");
-  const auto both=GatePad(kept,sf4e::input::NativeStart,false,true);
-  Check(both.withheld==(0x12u|sf4e::input::NativeStart)&&both.counted==WithheldReason::Kept,"The gesture's Start and the kept buttons were not withheld together, or counted past the kept ones");
-  // An update emptied behind another window counts once, as focus, even while the menu captures.
-  Check(GatePad(capturing,0,true,true).counted==WithheldReason::Focus&&GatePad(kept,0,true,true).counted==WithheldReason::Focus,
-   "An update behind another window counted twice, or not as focus");
-  // Only a fight this PC plays counts: a spectator's own menu sends nothing.
-  const auto watching=GatePad(capturing,0,true,false);
-  Check(watching.counted==WithheldReason::None&&watching.withheld==~0u&&watching.blocked,"A spectator's update was counted, or its capture let go");
- }
  ControllerNavigation adapter;ControllerSample device{3,2,true,16};
  adapter.Update(device,true,true,true);Check(adapter.Buttons()==0,"Held opening button activated");
  device.buttons=0;adapter.Update(device,true,true,true);

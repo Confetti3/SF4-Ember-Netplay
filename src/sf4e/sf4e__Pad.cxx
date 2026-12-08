@@ -236,6 +236,14 @@ void fSystem::UpdateInputs() {
     else if(gate.counted==Reason::Menu) ++withheld.menu;
     else if(gate.counted==Reason::Kept) ++withheld.kept;
     else if(gate.counted==Reason::Gesture) ++withheld.gesture;
+    // When those runs start and end, and what a kept one holds (WithheldRuns).
+    static sf4e::input::WithheldRuns runs;
+    const auto change=runs.Update(gate);
+    if(change.ended) spdlog::info(change.ended->reason==Reason::Focus
+        ?"Input: the game window is in front again after {} frames of the fight unread"
+        :"Input: the buttons held from Ember's menu were let go after {} frames of the fight",change.ended->updates);
+    if(change.began&&change.began->reason==Reason::Focus) spdlog::info("Input: the game window went behind another in a fight, so the pad is unread");
+    else if(change.began) spdlog::info("Input: buttons 0x{:x} held from Ember's menu wait for their release in a fight",change.began->bits);
 }
 
 unsigned int fSystem::ReadButtons(int pindex, bool raw) {

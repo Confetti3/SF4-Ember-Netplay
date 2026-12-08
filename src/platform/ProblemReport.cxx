@@ -247,6 +247,20 @@ bool ValueStartsAt(const std::string& text, std::size_t pos) {
 bool LabelBeforeValue(const std::string& text, std::size_t end) {
     return end<text.size()&&text[end]=='='&&ValueStartsAt(text,end+1);
 }
+// A run the invitation parser reads as a code that is still a word of the log:
+// any twelve letters without U parse as one. A field label ("stallPresses=0")
+// is one, and so is a word with a lower case letter and no digit or dash
+// ("synchronized"): Ember writes codes upper case, ReadCode's canonical form.
+bool LogWord(const std::string& text, std::size_t begin, std::size_t end) {
+    if (LabelBeforeValue(text,end)) return true;
+    bool lower=false;
+    for (std::size_t i=begin;i<end;++i) {
+        const unsigned char c=static_cast<unsigned char>(text[i]);
+        if (std::isdigit(c)||c=='-') return false;
+        lower=lower||std::islower(c);
+    }
+    return lower;
+}
 }
 std::size_t CharacterCount(std::string_view text) {
     std::size_t count=0; for (unsigned char c:text) if ((c&0xC0)!=0x80) ++count; return count;
@@ -336,10 +350,9 @@ std::string RedactLine(std::string_view line, const Account& account) {
     // dash placement. Never consume a substring of a longer word or identifier.
     static const std::regex codeToken(R"([A-Za-z0-9_-]+)");
     for(auto it=std::sregex_iterator(text.begin(),text.end(),codeToken);it!=std::sregex_iterator();++it) {
-        if(!join_link::ParseCode(it->str()).empty()) {
-            const auto begin=static_cast<std::size_t>(it->position());
-            spans.push_back({begin,begin+static_cast<std::size_t>(it->length()),"[invite]"});
-        }
+        const auto begin=static_cast<std::size_t>(it->position());
+        const auto end=begin+static_cast<std::size_t>(it->length());
+        if(!join_link::ParseCode(it->str()).empty()&&!LogWord(text,begin,end)) spans.push_back({begin,end,"[invite]"});
     }
     // Start at hex groups rather than swallowing a label such as "ip:".
     // Compressed addresses and full eight-group addresses are distinct from
