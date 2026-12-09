@@ -70,7 +70,7 @@ namespace sf4e {
 					st.spectators = static_cast<int>(table.spectators.size());
 					const bool decided = table.lastSet.generation != 0 && table.lastSet.generation == table.matchGeneration;
 					for (int side = 0; side < 2; ++side) liveScore[side] = decided ? table.lastSet.score[side] : table.score[side];
-					st.terms = {true, decided ? 0u : table.score[0] + table.score[1] + 1, table.rules.format, table.rules.roundCount,
+					st.terms = NetplayStatus::Terms{decided ? 0u : table.score[0] + table.score[1] + 1, table.rules.format, table.rules.roundCount,
 						room::MatchRoundTime(room, table), table.rules.gameRule};
 				}
 			const auto place = room::PlaceOf(room, room.localMember);

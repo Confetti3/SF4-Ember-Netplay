@@ -69,15 +69,15 @@ namespace sf4e {
         MatchSide matchSeats[MaxMatchSeats];
         SeatLink seatLinks[MaxMatchSeats];
         // The local member's table's terms, for the match HUD's team panel (MatchStripOf): its set length, rounds,
-        // round time and game rule, and the game of the set now (from 1; 0 once the set is decided). Unset outside a room.
+        // round time and game rule, and the game of the set now (from 1; 0 once the set is decided). None outside a room.
         struct Terms {
-            bool known = false;
             unsigned game = 0;
             room::SetFormat format = room::SetFormat::Unlimited;
             std::uint8_t roundCount = 0;
             std::uint16_t roundTime = 0;
             std::uint8_t gameRule = 0;
-        } terms;
+        };
+        std::optional<Terms> terms;
         // The pair's running win count from its room table; unset outside a room.
         bool hasMatchScore = false;
         std::uint32_t matchScore[2] = { 0, 0 };

@@ -9,13 +9,12 @@ namespace {
 // "Game 2 · First to 3 · Rounds 2, 99 s · Gems: Casual": the game of the set while it runs, the set's length, the
 // rounds and their time, and the game's own rule where it has one.
 std::string TermsOf(const NetplayStatus::Terms& terms) {
-    if (!terms.known) return {};
     std::vector<std::string> parts;
     if (terms.game) parts.push_back(loc::Tf("match.game_n", static_cast<int>(terms.game)));
     parts.push_back(ui::SetLengthText(terms.format));
     parts.push_back(loc::Tf("room.rules_summary_no_edition", static_cast<int>(terms.roundCount), static_cast<int>(terms.roundTime)));
     if (const ember::GameRule* game = ember::Catalog().gameRule)
-        parts.push_back(std::string(game->name) + ": " + ui::GameRuleChoiceName(*game, terms.gameRule));
+        parts.push_back(loc::Tf("room.v2.part_state", std::string(game->name), std::string(ui::GameRuleChoiceName(*game, terms.gameRule))));
     std::string line;
     for (const auto& part : parts) line += (line.empty() ? "" : " \xc2\xb7 ") + part;
     return line;
@@ -39,7 +38,7 @@ ui::MatchStripView MatchStripOf(const NetplayStatus& status, const netplay::Play
             strip.team[side].push_back({fighter.name, fighter.link, badge(fighter), link.pingMs, link.interrupted});
         }
     }
-    if (!strip.team[0].empty() || !strip.team[1].empty()) strip.terms = TermsOf(status.terms);
+    if ((!strip.team[0].empty() || !strip.team[1].empty()) && status.terms) strip.terms = TermsOf(*status.terms);
     if (status.hasMatchScore) strip.score = ui::SetScoreText(status.matchScore);
     strip.rollbackFrames = status.rollbackFrames;
     strip.pingMs = status.pingMs; strip.appliedDelay = status.appliedDelay;

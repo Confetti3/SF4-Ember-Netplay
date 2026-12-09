@@ -19,7 +19,7 @@ NetplayStatus Singles() {
 	status.matchSeats[0] = {"Player 1", NetworkLink::Wired};
 	status.matchSeats[1] = {"Player 2", NetworkLink::Wireless};
 	status.seatLinks[1] = {74, false};
-	status.terms = {true, 2, room::SetFormat::Ft2, 2, 99, 0};
+	status.terms = NetplayStatus::Terms{2, room::SetFormat::Ft2, 2, 99, 0};
 	return status;
 }
 
@@ -50,7 +50,7 @@ void TestPairsAreTheirFighters() {
 		loc::Tf("room.rules_summary_no_edition", 2, 99);
 	EXPECT_MSG(strip.terms.rfind(expected, 0) == 0, "%s", strip.terms.c_str());
 	// A decided set names no game of it.
-	status.terms.game = 0;
+	status.terms->game = 0;
 	EXPECT(MatchStripOf(status, netplay::PlayerPreferences{}).terms.rfind(ui::SetLengthText(room::SetFormat::Ft2), 0) == 0);
 }
 
