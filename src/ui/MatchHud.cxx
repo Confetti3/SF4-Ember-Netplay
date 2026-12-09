@@ -72,9 +72,10 @@ constexpr float MatchWidth=520.f;
 constexpr float MatchHeight=62.f;
 constexpr float MatchStateHeight=24.f;
 constexpr float SplitHeight=34.f,SplitLabel=13.f,SplitValue=18.f,SplitName=19.f;
-// A team's plates stack this far apart (720p game units), and the panel's terms take a row this tall under its cells,
-// in text between the labels' size and the values'.
-constexpr float TeamPlateGap=2.f,TermsRow=24.f,TermsText=15.f;
+// A team's plates stack this far apart (720p game units) and may run this wide, to the portraits of a game whose label
+// row has them beside it (SFxT's), where a side of one keeps the game's plate width; the panel's terms take a row this
+// tall under its cells, in text between the labels' size and the values'.
+constexpr float TeamPlateGap=2.f,TeamPlateWidth=288.f,TermsRow=24.f,TermsText=15.f;
 // Top center, in the game's 720p frame: the panel fills the band above the K.O. sign (which starts
 // at y 40) between the portraits, a small gap under the top of the image. Its state line goes
 // below the timer and the round markers instead of under the panel. Both follow the name offset,
@@ -247,8 +248,8 @@ struct Plate {
     float x0=0,y0=0,x1=0,y1=0,k=1,font=SplitName;bool right=false;
     // The class mark's height and the room it takes before the name, its gap included; 0 for none.
     float badgeSide=0,badgeSpace=0;
-    // A team fighter's own link beyond the glyph: their ping in its band's tone, or the unavailable mark in the error
-    // tone while their link is interrupted (their name fades too); empty and no room on a side of one.
+    // A team fighter's own link beyond the glyph: their ping in its band's tone, or "interrupted" in the error tone while
+    // their link is (their name fades too); nothing while their ping is not known yet, and no room on a side of one.
     std::string live;ImU32 liveColor=palette::Muted;float liveSpace=0;bool interrupted=false;
 };
 // A side's fighters: a team's, or the one names/links/badges hold.
@@ -267,9 +268,9 @@ Plate MakePlate(const MatchStripFighter& fighter,bool right,float edge,float y,f
     const float badge=BadgeWidth(p.badge,p.badgeSide,DiagnosticFont());
     p.badgeSpace=badge>0?badge+5*k:0;
     p.interrupted=fighter.interrupted;
-    p.live=fighter.interrupted?Unavailable:fighter.pingMs>=0?std::to_string(fighter.pingMs)+" ms":std::string();
+    p.live=fighter.interrupted?loc::T("match.link_interrupted"):fighter.pingMs>=0?std::to_string(fighter.pingMs)+" ms":std::string();
     p.liveColor=fighter.interrupted?ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Error)):fighter.pingMs>=0?PingColor(fighter.pingMs):palette::Muted;
-    p.liveSpace=p.live.empty()?0:TextWidth(SplitLabel*k,"999 ms")+6*k;
+    p.liveSpace=p.live.empty()?0:(std::max)(TextWidth(SplitLabel*k,"999 ms"),TextWidth(SplitLabel*k,p.live))+6*k;
     const float frame=21*k+6*k+p.font*.9f+p.badgeSpace+p.liveSpace; // rule and padding, gap, glyph, class mark, own link
     p.name=FitText(fighter.name,(std::max)(0.f,maxWidth-frame),p.font);
     const float w=(std::max)(minWidth,frame+TextWidth(p.font,p.name));
@@ -437,7 +438,8 @@ SplitPlaced PlaceSplitAround(const ember::BattleHud& hud,const MatchStripView& v
     for(int side=0;side<2;++side){
         const auto& b=hud.plate[side];
         const float height=(b.y1-b.y0)*gs,k=height/21.f*20.f/SplitName,width=(b.x1-b.x0)*gs;
-        out.plates[side]=SidePlates(view,side,frame.x0+(side?b.x1:b.x0)*gs,frame.y0+b.y0*gs,k,(std::max)(width,274*k),width,height,TeamPlateGap*gs);
+        const float maxWidth=HasTeams(view)?TeamPlateWidth*gs:(std::max)(width,274*k);
+        out.plates[side]=SidePlates(view,side,frame.x0+(side?b.x1:b.x0)*gs,frame.y0+b.y0*gs,k,maxWidth,width,height,TeamPlateGap*gs);
         if(hud.namesOnPlates)out.marks[side]=MakeMarks(view,side,hud.marks[side],frame);
     }
     out.marksOnly=hud.namesOnPlates&&!HasTeams(view);

@@ -2634,6 +2634,9 @@ msgstr "vs"
 msgid "match.game_n"
 msgstr "Spiel {0}"
 
+msgid "match.link_interrupted"
+msgstr "unterbrochen"
+
 msgid "match.ping"
 msgstr "Ping"
 

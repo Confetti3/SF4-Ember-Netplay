@@ -2634,6 +2634,9 @@ msgstr "vs"
 msgid "match.game_n"
 msgstr "{0}경기"
 
+msgid "match.link_interrupted"
+msgstr "중단됨"
+
 msgid "match.ping"
 msgstr "핑"
 

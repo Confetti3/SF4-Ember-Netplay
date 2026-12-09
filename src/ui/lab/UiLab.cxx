@@ -34,7 +34,8 @@
 //   (all of it shows in --size 3840x2160)
 // --hud 0|1: a fight's HUD with room chat's feed over it; --chatbox: the message box its key opens there instead,
 //   with the conversation, a member typing and a draft (keys type into it; --watching words it for a spectator);
-//   --team: a table of pairs' four fighters, --quiet: no chat over it, --ground RRGGBB: a flat colour in place of the art
+//   --team 0|1: a table of pairs' four fighters as Player 1's or Player 2's copy sees them, --quiet: no chat over it,
+//   --ground RRGGBB: a flat colour in place of the art
 // --points public|private with --room or --arcade: every member's card as the bridge would have it, in a public room
 //   or a private one (which shows none). Akira keeps their points private and Riley has no card yet; FRaccie's
 //   own points are --profile's (played). On a wide window --screen room-members --keys enter opens a member's popout, and a
@@ -286,9 +287,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     // --hud with --watching: a spectator's HUD; --faint: an unsettled class;
     // --playback with --classes: a replay that noted its players' classes
     bool watching = false, faint = false, classes = false, chatBox = false;
-    // --hud with --team: a table of pairs' match, the player's partner lagging and an opponent's link interrupted;
+    // --hud with --team <seat>: a table of pairs' match as the copy of seat 0 (Player 1) or 1 (Player 2) sees it, Player 3
+    // lagging and Player 4's link interrupted;
     // --quiet: no room chat over it
-    bool team = false, quiet = false;
+    int teamView = -1;
+    bool quiet = false;
     bool trainingPanel = false, meterLab = false, update = false, publicLab = false, rankings = false, playback = false, caption = false, toasts = false, levels = false;  // --toasts: three notices, one a frame  // --update: Home offers a Nightly update
     // --training: the training controls over the art  // --hud <layout>: the match HUD (0 Ember strip, 1 split) over the art instead of the menus
     for (std::size_t i = 0; i < args.size(); ++i) {
@@ -306,7 +309,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         else if (args[i] == "--arcade" && more) { ++i; arcade = static_cast<int>(args[i] == "king" ? room::RoomType::King : args[i] == "arcade" ? room::RoomType::Arcade : room::RoomType::Classic); }
         else if (args[i] == "--seats" && more) seats = args[++i];
         else if (args[i] == "--hud" && more) hud = std::atoi(args[++i].c_str());
-        else if (args[i] == "--team") team = true;
+        else if (args[i] == "--team" && more) teamView = std::atoi(args[++i].c_str());
         else if (args[i] == "--quiet") quiet = true;
         else if (args[i] == "--ground" && more) {
             const unsigned rgb = static_cast<unsigned>(std::strtoul(args[++i].c_str(), nullptr, 16));
@@ -623,11 +626,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             strip.pingMs = 96; strip.rollbackFrames = 2; strip.appliedDelay = 2; strip.layout = hud; strip.spectators = 3; strip.score = "2 - 1";
             // --watching: the same game as a spectator sees it, behind the stream and next in the queue.
             if (watching) { strip.spectator = true; strip.behindFrames = 12; strip.queuePosition = 1; strip.queueLength = 2; }
-            // --team: the four fighters, long names among them, each with their own link as Player 1's copy hears it.
-            if (team) {
-                strip.team[0] = {{"Player 1", NetworkLink::Wired, strip.badges[0], -1, false},
-                    {"Player 3 with a long name", NetworkLink::Wireless, SkillBadge::OfClass(5, true), 186, false}};
-                strip.team[1] = {{"Player 2", NetworkLink::Wireless, strip.badges[1], 74, false},
+            // --team: the four fighters, long names among them, each with their own link as that seat's copy hears it (its
+            // own fighter has no ping).
+            if (teamView >= 0) {
+                const bool first = teamView == 0;
+                strip.team[0] = {{"Player 1", NetworkLink::Wired, strip.badges[0], first ? -1 : 74, false},
+                    {"Player 3 with a long name", NetworkLink::Wireless, SkillBadge::OfClass(5, true), first ? 186 : 192, false}};
+                strip.team[1] = {{"Player 2", NetworkLink::Wireless, strip.badges[1], first ? 74 : -1, false},
                     {"Player 4 with a long name", NetworkLink::Unknown, SkillBadge(), -1, true}};
                 strip.pingMs = 186; strip.connectionWarning = true; strip.disconnectCountdownMs = 4400;
                 strip.terms = "Game 2 \xc2\xb7 First to 2 \xc2\xb7 Rounds 2, 99 s \xc2\xb7 Gems: Casual";
