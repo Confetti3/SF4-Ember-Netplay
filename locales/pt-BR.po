@@ -3823,7 +3823,9 @@ msgid "room.connecting"
 msgstr "Conectando"
 
 msgid "room.table_occupancy"
-msgstr "Mesa {0}   {1}/2"
+msgstr "Mesa {0}   {1}/{2}"
+msgid "room.pair_side"
+msgstr "{0} & {1}"
 
 msgid "room.member_you"
 msgstr "{0} / VOCÊ"

@@ -3823,7 +3823,9 @@ msgid "room.connecting"
 msgstr "接続中"
 
 msgid "room.table_occupancy"
-msgstr "対戦席{0}   {1}/2"
+msgstr "対戦席{0}   {1}/{2}"
+msgid "room.pair_side"
+msgstr "{0}・{1}"
 
 msgid "room.member_you"
 msgstr "{0} / あなた"

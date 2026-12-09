@@ -68,7 +68,7 @@ void UnitLayout::Rows(std::vector<MenuEntry>& rows, const ShellView& v, bool mut
     for (std::size_t i = 0; i < room::TablesInPlay(s); ++i) {
         const auto& table = s.tables[i];
         const int index = static_cast<int>(i);
-        rows.push_back(Row(UnitRow(index), loc::Tf("room.table_occupancy", i + 1, (table.p1 ? 1 : 0) + (table.p2 ? 1 : 0)), {}));
+        rows.push_back(Row(UnitRow(index), loc::Tf("room.table_occupancy", i + 1, (table.p1 ? 1 : 0) + (table.p2 ? 1 : 0), 2), {}));
         auto& row = rows.back(); row.detailText = DetailText::Name; row.key = table.id;
         if (table.p1 && table.p2) row.value = loc::Tf("room.matchup", SeatName(s, table.p1), SeatName(s, table.p2)) + (SetScoreText(table.score).empty() ? "" : "  " + SetScoreText(table.score));
         else if (table.p1 || table.p2) row.value = SeatName(s, table.p1 ? table.p1 : table.p2);

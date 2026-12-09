@@ -29,6 +29,12 @@ const char* SeatName(const room::Snapshot& snapshot, room::MemberId id) {
     const auto* member = room::FindMember(snapshot, id);
     return member ? member->name.c_str() : loc::T(id ? "room.member_left" : "room.open_seat");
 }
+// A side as the table list names it: its lead, and at a table of pairs its partner too.
+std::string SideName(const room::Snapshot& snapshot, const room::Table& table, int side) {
+    const char* lead = SeatName(snapshot, room::Seat(table, side).member);
+    if (room::SeatCount(table) == 2) return lead;
+    return loc::Tf("room.pair_side", lead, SeatName(snapshot, room::Seat(table, room::PairSeatOf(side)).member));
+}
 ReadyControl OwnSeatRow(MenuEntry& row,const ShellView& v,const room::Table& table,int seat,bool asked){
  const auto control=DescribeReady(v,table,seat);
  row.hint=control.label;row.info=control.kind==ReadyControl::None;
@@ -166,9 +172,9 @@ void TableCardRows(std::vector<MenuEntry>& rows,const ShellView& v,const MenuNav
   const auto& table=s.tables[i];
   const auto seatedHere=room::SeatedMembers(table);
   const auto occupied=static_cast<int>(std::count_if(seatedHere.begin(),seatedHere.end(),[](room::MemberId id){return id!=0;}));
-  std::string detail=loc::Tf("room.table_detail",SeatName(s,table.p1),SeatName(s,table.p2),PhaseName(table),
+  std::string detail=loc::Tf("room.table_detail",SideName(s,table,0),SideName(s,table,1),PhaseName(table),
    table.queue.size(),table.spectators.size()+table.watchingNext.size(),local?StatusName(local->status):loc::T("room.connecting"))+"\n"+RoomRulesText(v,table);
-  rows.push_back(Row("table-"+std::to_string(table.id),loc::Tf("room.table_occupancy",table.id+1,occupied),detail));
+  rows.push_back(Row("table-"+std::to_string(table.id),loc::Tf("room.table_occupancy",table.id+1,occupied,room::SeatCount(table)),detail));
   auto& row=rows.back();row.detailText=DetailText::Name;row.key=table.id;
   const bool ownTable=mine.table==static_cast<int>(table.id);
   if(auto offers=SeatChoices(v,table);!offers.empty()){
@@ -558,7 +564,6 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     return;
    }
    RuleRows(rows,tableRules_,host&&!active,!host?reason.c_str():loc::T(active?"room.rules.finish_game":"room.rules.apply_note"),s.practice);
-
    if(rulesDirty_)rows.push_back(Row("apply-rules",loc::T("room.apply_rules"),loc::T("room.apply_rules.detail"),host&&!active));
    // A name changes nothing at the table, so it is taken during a game too.
    rows.push_back(TextRow("table-name",loc::T("room.table_name"),t.name,room::MaximumTableNameBytes,host));
