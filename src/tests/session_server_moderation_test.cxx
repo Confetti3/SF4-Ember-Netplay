@@ -505,9 +505,9 @@ static void TestSilencedAccountsSayNothing() {
 	CHECK(answer(2, room::ActionKind::Chat).result.accepted && lines() == 3);
 	server.SetSilencedAccounts({});
 	CHECK(answer(3, room::ActionKind::Chat).result.accepted && lines() == 4);
-	// The reason travels: it is the wire's last.
+	// The reason travels: the wire reads it (it is not past the wire's last).
 	CHECK(json(refused.result).get<room::Result>().reason == room::RejectReason::Silenced);
-	CHECK(room::LastRejectReason == room::RejectReason::Silenced);
+	CHECK(static_cast<int>(room::RejectReason::Silenced) <= static_cast<int>(room::LastRejectReason));
 	CHECK(room::IsSpeech(room::ActionKind::Chat) && room::IsSpeech(room::ActionKind::Typing) && !room::IsSpeech(room::ActionKind::Rename));
 }
 
