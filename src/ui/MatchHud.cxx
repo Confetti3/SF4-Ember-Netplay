@@ -72,8 +72,9 @@ constexpr float MatchWidth=520.f;
 constexpr float MatchHeight=62.f;
 constexpr float MatchStateHeight=24.f;
 constexpr float SplitHeight=34.f,SplitLabel=13.f,SplitValue=18.f,SplitName=19.f;
-// A team's plates stack this far apart (720p game units), and the panel's terms take a row this tall under its cells.
-constexpr float TeamPlateGap=2.f,TermsRow=22.f;
+// A team's plates stack this far apart (720p game units), and the panel's terms take a row this tall under its cells,
+// in text between the labels' size and the values'.
+constexpr float TeamPlateGap=2.f,TermsRow=24.f,TermsText=15.f;
 // Top center, in the game's 720p frame: the panel fills the band above the K.O. sign (which starts
 // at y 40) between the portraits, a small gap under the top of the image. Its state line goes
 // below the timer and the round markers instead of under the panel. Both follow the name offset,
@@ -246,8 +247,8 @@ struct Plate {
     float x0=0,y0=0,x1=0,y1=0,k=1,font=SplitName;bool right=false;
     // The class mark's height and the room it takes before the name, its gap included; 0 for none.
     float badgeSide=0,badgeSpace=0;
-    // A team fighter's own link beyond the glyph: their ping in its band's tone, or the unavailable mark while their
-    // link is interrupted (the Ember rule then takes the error tone too); empty and no room on a side of one.
+    // A team fighter's own link beyond the glyph: their ping in its band's tone, or the unavailable mark in the error
+    // tone while their link is interrupted (their name fades too); empty and no room on a side of one.
     std::string live;ImU32 liveColor=palette::Muted;float liveSpace=0;bool interrupted=false;
 };
 // A side's fighters: a team's, or the one names/links/badges hold.
@@ -296,7 +297,7 @@ void DrawPlate(ImDrawList* draw,const Plate& p,bool withLink=true){
     draw->AddRect(ImVec2(p.x0,p.y0),ImVec2(p.x1,p.y1),v2::color::Alpha(v2::Colors().border,.8f),4*k);
     // The Ember rule on the outer edge, in line with the life bar's end.
     const float rule=p.right?p.x1-7*k:p.x0+4*k;
-    draw->AddRectFilled(ImVec2(rule,p.y0+4*k),ImVec2(rule+3*k,p.y1-4*k),p.interrupted?p.liveColor:palette::Ember,1.5f*k);
+    draw->AddRectFilled(ImVec2(rule,p.y0+4*k),ImVec2(rule+3*k,p.y1-4*k),palette::Ember,1.5f*k);
     // The name starts at the Ember rule and the glyph follows it, so a plate wider
     // than its name leaves the room on the inner side.
     const float nameWidth=TextWidth(p.font,p.name);
@@ -316,7 +317,8 @@ void DrawPlate(ImDrawList* draw,const Plate& p,bool withLink=true){
     auto* font=DiagnosticFont();
     const float textY=p.y0+(p.y1-p.y0-p.font)*.5f;
     draw->AddText(font,p.font,ImVec2(nameX+k,textY+k),IM_COL32(0,0,0,190),p.name.c_str());
-    draw->AddText(font,p.font,ImVec2(nameX,textY),palette::Ivory,p.name.c_str());
+    // A fighter whose link is interrupted fades to the labels' tone until it resumes or drops.
+    draw->AddText(font,p.font,ImVec2(nameX,textY),p.interrupted?palette::Muted:palette::Ivory,p.name.c_str());
 }
 struct Cell{std::string label,value;float width=0;ImU32 color=palette::Ivory;};
 // The cells' row is SplitHeight tall; a team's panel adds its terms' row under it.
@@ -341,8 +343,8 @@ Telemetry MakeTelemetry(const MatchStripView& view,float s,float maxWidth){
     t.w=total*shrink;
     if(view.terms.empty())return t;
     // The terms' row: the panel widens for them as far as it may, and the cells share the width.
-    t.terms=FitText(view.terms,maxWidth-20*s,SplitLabel*s);
-    const float wide=(std::min)(maxWidth,TextWidth(SplitLabel*s,t.terms)+20*s);
+    t.terms=FitText(view.terms,maxWidth-20*s,TermsText*s);
+    const float wide=(std::min)(maxWidth,TextWidth(TermsText*s,t.terms)+20*s);
     if(wide>t.w){for(auto& c:t.cells)c.width*=wide/t.w;t.w=wide;}
     t.h+=TermsRow*s;
     return t;
@@ -367,7 +369,7 @@ void DrawTelemetry(ImDrawList* draw,const Telemetry& t,ImVec2 p){
     if(t.terms.empty())return;
     // The terms under the cells, past a hairline, in the labels' muted tone.
     draw->AddLine(ImVec2(p.x+10*s,p.y+row),ImVec2(p.x+t.w-10*s,p.y+row),IM_COL32(88,76,65,140),1.f);
-    draw->AddText(font,SplitLabel*s,ImVec2(p.x+10*s,p.y+row+(TermsRow*s-SplitLabel*s)*.5f),palette::Muted,t.terms.c_str());
+    draw->AddText(font,TermsText*s,ImVec2(p.x+10*s,p.y+row+(TermsRow*s-TermsText*s)*.5f),palette::Muted,t.terms.c_str());
 }
 // The Ember strip: its width and scale, and where it and its state line sit.
 struct StripPlaced{float w=0,s=1;PanelSpot spot;bool panelBelow=false;};
