@@ -20,7 +20,14 @@ constexpr std::array<BoundActionRow, gamepads::BoundActionCount> BoundActionRows
     {"menu-back", "button_layout.menu_back", "button_layout.menu_back_detail"},
     {"training-record", "button_layout.training_record", "button_layout.training_record_detail"},
     {"training-play", "button_layout.training_play", "button_layout.training_play_detail"},
+    {"training-reset", "button_layout.training_reset", "button_layout.training_reset_detail"},
+    {"training-save", "button_layout.training_save", "button_layout.training_save_detail"},
     {"training-controls", "button_layout.training_controls", "button_layout.training_controls_detail"}}};
+// The Training buttons Clear Training buttons turns off: those off until bound.
+// The controls' button, automatic until chosen, has its own Off and Automatic rows.
+inline bool TrainingClears(unsigned action) {
+    return gamepads::InGroup(action, gamepads::BoundGroup::Training) && gamepads::BoundActions[action].unset == -1;
+}
 inline std::optional<gamepads::BoundAction> BoundActionOfRow(const std::string& id) {
     for (unsigned action = 0; action < gamepads::BoundActionCount; ++action) if (id == BoundActionRows[action].id) return static_cast<gamepads::BoundAction>(action);
     return {};

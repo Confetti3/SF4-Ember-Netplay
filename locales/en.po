@@ -7439,11 +7439,23 @@ msgstr "Select, then press the button that starts and stops a recording in Train
 msgid "button_layout.training_play_detail"
 msgstr "Select, then press the button that plays and stops the selected slot in Training, as F8 does. In Training that button only plays; in matches it keeps its attack."
 
+msgid "button_layout.training_reset"
+msgstr "Training reset"
+
+msgid "button_layout.training_save"
+msgstr "Training save"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Select, then press the button that puts both fighters back at the saved position in Training, as a tap of View does. In Training that button only resets; in matches it keeps its attack."
+
+msgid "button_layout.training_save_detail"
+msgstr "Select, then press the button that saves the position in Training, as holding View does. In Training that button only saves; in matches it keeps its attack."
+
 msgid "button_layout.training_clear"
 msgstr "Clear Training buttons"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Turns the Training record and play buttons off."
+msgstr "Turns the Training record, play, reset and save buttons off."
 
 msgid "button_layout.training_cleared"
 msgstr "Training buttons are off."

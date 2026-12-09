@@ -44,8 +44,9 @@ float Width(const Piece& piece, const Layout& layout) {
     }
 }
 // The groups in order of need, so what is left out for room is the least
-// needed: the controls, then the pad's Back or the keys that record and play,
-// then the position keys the player picked and F5. F7 and F8 read Stop while
+// needed: the controls, then the pad's Back, the pad's or the keys' record and
+// play, the pad's own reset and save buttons, then the position keys the
+// player picked and F5. F7 and F8 read Stop while
 // they record and play. A member waiting in a room's Training is told the way
 // back to it first among the keys, as nothing else on the screen says it.
 std::vector<Group> Groups(const training::View& view, bool shortcuts, const std::string& notice, int device, float unit, bool backToRoom) {
@@ -63,7 +64,8 @@ std::vector<Group> Groups(const training::View& view, bool shortcuts, const std:
         Group controls{{}, true};
         // A pad opens them with its controls button alone, when it has one
         // (R3 unless the player bound another or turned it off); else with the chord.
-        if (pad && padButtons.controls) controls.pieces = {{Piece::Button, padButtons.controlsName, 0}};
+        const auto& own = padButtons[gamepads::TrainingControlsButton];
+        if (pad && own.mask) controls.pieces = {{Piece::Button, own.name, 0}};
         else if (pad) controls.pieces = {{Piece::Button, back, 0}, {Piece::Plus, "+", 2 * unit}, {Piece::Button, names.start, 2 * unit}};
         else controls.pieces = {{Piece::Key, "F6", 0}};
         controls.pieces.push_back({Piece::Chip, loc::T("training.controls_chip"), Gap * unit});
@@ -73,14 +75,22 @@ std::vector<Group> Groups(const training::View& view, bool shortcuts, const std:
     if (!notice.empty()) { groups.push_back({{{Piece::Notice, notice, Between * unit}}, true}); return groups; }
     // A pad has no key for it: its controls panel has the row.
     if (backToRoom && !pad) hint(Piece::Key, "F10", loc::T("training.back_to_room"));
-    // The pad's Back is its one way to reset or save, so it is shortened to stay.
+    // The pad's Back resets and saves on every pad, so it is shortened to stay.
     if (pad) hint(Piece::Button, back, loc::T("training.pad_hint"), true);
-    const auto press = [&](std::uint32_t button, const std::string& name, int key, const char* label) {
-        if (pad && button) hint(Piece::Button, name, label);
-        else hint(Piece::Key, TrainingKeyName(key), label);
+    // The button the player bound to a Training action, on a pad; whether it drew one.
+    const auto padHint = [&](gamepads::BoundAction action, const char* label) {
+        const auto& button = padButtons[action];
+        if (!pad || !button.mask) return false;
+        hint(Piece::Button, button.name, label);
+        return true;
     };
-    press(padButtons.record, padButtons.recordName, TrainingRecordKey, loc::T(view.mode == training::Mode::Recording ? "training.stop" : "training.record"));
-    press(padButtons.play, padButtons.playName, TrainingPlayKey, loc::T(view.mode == training::Mode::Playback ? "training.stop" : "training.play"));
+    const char* record = loc::T(view.mode == training::Mode::Recording ? "training.stop" : "training.record");
+    const char* play = loc::T(view.mode == training::Mode::Playback ? "training.stop" : "training.play");
+    if (!padHint(gamepads::TrainingRecordButton, record)) hint(Piece::Key, TrainingKeyName(TrainingRecordKey), record);
+    if (!padHint(gamepads::TrainingPlayButton, play)) hint(Piece::Key, TrainingKeyName(TrainingPlayKey), play);
+    // Reset and save have no fixed key: the keys the player picked are listed below.
+    padHint(gamepads::TrainingResetButton, loc::T("training.hint.reset"));
+    padHint(gamepads::TrainingSaveButton, loc::T("training.hint.save"));
     if (!pad) {
         for (const auto& key : TrainingPositionKeys()) hint(Piece::Key, key.key, loc::T(key.label));
         hint(Piece::Key, "F5", loc::T("training.hide_hint"));

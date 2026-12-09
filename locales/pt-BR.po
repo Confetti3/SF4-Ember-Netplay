@@ -7827,11 +7827,23 @@ msgstr "Selecione e aperte o botão que inicia e encerra uma gravação no Trein
 msgid "button_layout.training_play_detail"
 msgstr "Selecione e aperte o botão que reproduz e para o slot escolhido no Treino, como F8. No Treino esse botão só reproduz; nas lutas ele mantém seu ataque."
 
+msgid "button_layout.training_reset"
+msgstr "Reiniciar no Treino"
+
+msgid "button_layout.training_save"
+msgstr "Salvar no Treino"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Selecione e aperte o botão que leva os dois lutadores de volta à posição salva no Treino, como um toque em View. No Treino esse botão só reinicia; nas lutas ele mantém seu ataque."
+
+msgid "button_layout.training_save_detail"
+msgstr "Selecione e aperte o botão que salva a posição no Treino, como segurar View. No Treino esse botão só salva; nas lutas ele mantém seu ataque."
+
 msgid "button_layout.training_clear"
 msgstr "Limpar botões do Treino"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Desativa os botões de gravar e reproduzir do Treino."
+msgstr "Desativa os botões de gravar, reproduzir, reiniciar e salvar do Treino."
 
 msgid "button_layout.training_cleared"
 msgstr "Os botões do Treino estão desativados."

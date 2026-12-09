@@ -7827,11 +7827,23 @@ msgstr "Sélectionnez, puis appuyez sur le bouton qui lance et arrête un enregi
 msgid "button_layout.training_play_detail"
 msgstr "Sélectionnez, puis appuyez sur le bouton qui rejoue et arrête l'emplacement choisi en Entraînement, comme F8. En Entraînement ce bouton ne fait que rejouer ; en combat il garde son attaque."
 
+msgid "button_layout.training_reset"
+msgstr "Réinitialiser (Entraînement)"
+
+msgid "button_layout.training_save"
+msgstr "Sauvegarder (Entraînement)"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Sélectionnez, puis appuyez sur le bouton qui remet les deux combattants à la position sauvegardée en Entraînement, comme un appui bref sur View. En Entraînement ce bouton ne fait que réinitialiser ; en combat il garde son attaque."
+
+msgid "button_layout.training_save_detail"
+msgstr "Sélectionnez, puis appuyez sur le bouton qui sauvegarde la position en Entraînement, comme un appui long sur View. En Entraînement ce bouton ne fait que sauvegarder ; en combat il garde son attaque."
+
 msgid "button_layout.training_clear"
 msgstr "Effacer les boutons d'Entraînement"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Désactive les boutons d'enregistrement et de lecture de l'Entraînement."
+msgstr "Désactive les boutons d'enregistrement, de lecture, de réinitialisation et de sauvegarde de l'Entraînement."
 
 msgid "button_layout.training_cleared"
 msgstr "Les boutons d'Entraînement sont désactivés."

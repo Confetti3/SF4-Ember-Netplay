@@ -7827,11 +7827,23 @@ msgstr "Auswählen, dann die Taste drücken, die im Training eine Aufnahme start
 msgid "button_layout.training_play_detail"
 msgstr "Auswählen, dann die Taste drücken, die im Training den gewählten Slot abspielt und stoppt, wie F8. Im Training spielt diese Taste nur ab; in Kämpfen behält sie ihren Angriff."
 
+msgid "button_layout.training_reset"
+msgstr "Training: Zurücksetzen"
+
+msgid "button_layout.training_save"
+msgstr "Training: Speichern"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Auswählen, dann die Taste drücken, die im Training beide Kämpfer an die gespeicherte Position zurücksetzt, wie ein Tippen auf View. Im Training setzt diese Taste nur zurück; in Kämpfen behält sie ihren Angriff."
+
+msgid "button_layout.training_save_detail"
+msgstr "Auswählen, dann die Taste drücken, die im Training die Position speichert, wie das Halten von View. Im Training speichert diese Taste nur; in Kämpfen behält sie ihren Angriff."
+
 msgid "button_layout.training_clear"
 msgstr "Trainingstasten löschen"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Schaltet die Tasten für Aufnahme und Wiedergabe im Training aus."
+msgstr "Schaltet die Tasten für Aufnahme, Wiedergabe, Zurücksetzen und Speichern im Training aus."
 
 msgid "button_layout.training_cleared"
 msgstr "Die Trainingstasten sind aus."

@@ -7827,11 +7827,23 @@ msgstr "选择后，按下在训练中开始和停止录制的按钮，作用与
 msgid "button_layout.training_play_detail"
 msgstr "选择后，按下在训练中播放和停止所选槽位的按钮，作用与 F8 相同。在训练中该按钮只负责播放；在对战中它保留原来的攻击。"
 
+msgid "button_layout.training_reset"
+msgstr "训练重置"
+
+msgid "button_layout.training_save"
+msgstr "训练保存"
+
+msgid "button_layout.training_reset_detail"
+msgstr "选择后，按下在训练中让双方角色回到已保存位置的按钮，作用与轻按 View 相同。在训练中该按钮只负责重置；在对战中它保留原来的攻击。"
+
+msgid "button_layout.training_save_detail"
+msgstr "选择后，按下在训练中保存位置的按钮，作用与按住 View 相同。在训练中该按钮只负责保存；在对战中它保留原来的攻击。"
+
 msgid "button_layout.training_clear"
 msgstr "清除训练按钮"
 
 msgid "button_layout.training_clear_detail"
-msgstr "关闭训练录制按钮和播放按钮。"
+msgstr "关闭训练录制、播放、重置和保存按钮。"
 
 msgid "button_layout.training_cleared"
 msgstr "训练按钮已关闭。"

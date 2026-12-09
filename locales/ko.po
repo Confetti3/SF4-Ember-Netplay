@@ -7827,11 +7827,23 @@ msgstr "선택한 다음 트레이닝에서 녹화를 시작하고 멈출 버튼
 msgid "button_layout.training_play_detail"
 msgstr "선택한 다음 트레이닝에서 고른 슬롯을 재생하고 멈출 버튼을 누르세요. F8과 같은 역할입니다. 트레이닝에서는 그 버튼이 재생만 하고, 대전에서는 공격을 그대로 유지합니다."
 
+msgid "button_layout.training_reset"
+msgstr "트레이닝 리셋"
+
+msgid "button_layout.training_save"
+msgstr "트레이닝 저장"
+
+msgid "button_layout.training_reset_detail"
+msgstr "선택한 다음 트레이닝에서 두 파이터를 저장한 위치로 되돌릴 버튼을 누르세요. View를 짧게 누르는 것과 같은 역할입니다. 트레이닝에서는 그 버튼이 리셋만 하고, 대전에서는 공격을 그대로 유지합니다."
+
+msgid "button_layout.training_save_detail"
+msgstr "선택한 다음 트레이닝에서 위치를 저장할 버튼을 누르세요. View를 길게 누르는 것과 같은 역할입니다. 트레이닝에서는 그 버튼이 저장만 하고, 대전에서는 공격을 그대로 유지합니다."
+
 msgid "button_layout.training_clear"
 msgstr "트레이닝 버튼 지우기"
 
 msgid "button_layout.training_clear_detail"
-msgstr "트레이닝 녹화 버튼과 재생 버튼을 끕니다."
+msgstr "트레이닝 녹화, 재생, 리셋, 저장 버튼을 끕니다."
 
 msgid "button_layout.training_cleared"
 msgstr "트레이닝 버튼이 꺼졌습니다."

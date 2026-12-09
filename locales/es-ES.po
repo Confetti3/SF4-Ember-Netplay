@@ -7827,11 +7827,23 @@ msgstr "Selecciona y pulsa el botón que inicia y detiene una grabación en Entr
 msgid "button_layout.training_play_detail"
 msgstr "Selecciona y pulsa el botón que reproduce y detiene la ranura elegida en Entrenamiento, como F8. En Entrenamiento ese botón solo reproduce; en los combates conserva su ataque."
 
+msgid "button_layout.training_reset"
+msgstr "Reiniciar en Entrenamiento"
+
+msgid "button_layout.training_save"
+msgstr "Guardar en Entrenamiento"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Selecciona y pulsa el botón que devuelve a ambos luchadores a la posición guardada en Entrenamiento, como un toque de View. En Entrenamiento ese botón solo reinicia; en los combates conserva su ataque."
+
+msgid "button_layout.training_save_detail"
+msgstr "Selecciona y pulsa el botón que guarda la posición en Entrenamiento, como mantener View. En Entrenamiento ese botón solo guarda; en los combates conserva su ataque."
+
 msgid "button_layout.training_clear"
 msgstr "Borrar botones de Entrenamiento"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Desactiva los botones de grabar y reproducir de Entrenamiento."
+msgstr "Desactiva los botones de grabar, reproducir, reiniciar y guardar de Entrenamiento."
 
 msgid "button_layout.training_cleared"
 msgstr "Los botones de Entrenamiento están desactivados."

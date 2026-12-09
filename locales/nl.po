@@ -7827,11 +7827,23 @@ msgstr "Selecteer en druk dan op de knop die in Training een opname start en sto
 msgid "button_layout.training_play_detail"
 msgstr "Selecteer en druk dan op de knop die in Training de gekozen slot afspeelt en stopt, zoals F8. In Training speelt die knop alleen af; in gevechten houdt hij zijn aanval."
 
+msgid "button_layout.training_reset"
+msgstr "Resetten (Training)"
+
+msgid "button_layout.training_save"
+msgstr "Opslaan (Training)"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Selecteer en druk dan op de knop die in Training beide vechters terugzet op de opgeslagen positie, zoals een tik op View. In Training reset die knop alleen; in gevechten houdt hij zijn aanval."
+
+msgid "button_layout.training_save_detail"
+msgstr "Selecteer en druk dan op de knop die in Training de positie opslaat, zoals View vasthouden. In Training slaat die knop alleen op; in gevechten houdt hij zijn aanval."
+
 msgid "button_layout.training_clear"
 msgstr "Trainingsknoppen wissen"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Zet de knoppen voor opnemen en afspelen in Training uit."
+msgstr "Zet de knoppen voor opnemen, afspelen, resetten en opslaan in Training uit."
 
 msgid "button_layout.training_cleared"
 msgstr "De trainingsknoppen staan uit."

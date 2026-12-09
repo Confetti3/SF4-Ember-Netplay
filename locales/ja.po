@@ -7827,11 +7827,23 @@ msgstr "選択してから、トレーニングで録画を開始・停止する
 msgid "button_layout.training_play_detail"
 msgstr "選択してから、トレーニングで選んだスロットを再生・停止するボタンを押してください。F8と同じ働きです。トレーニングではそのボタンは再生だけを行い、対戦では攻撃のままです。"
 
+msgid "button_layout.training_reset"
+msgstr "トレーニングリセット"
+
+msgid "button_layout.training_save"
+msgstr "トレーニング保存"
+
+msgid "button_layout.training_reset_detail"
+msgstr "選択してから、トレーニングで両方のファイターを保存した位置に戻すボタンを押してください。Viewを短く押すのと同じ働きです。トレーニングではそのボタンはリセットだけを行い、対戦では攻撃のままです。"
+
+msgid "button_layout.training_save_detail"
+msgstr "選択してから、トレーニングで位置を保存するボタンを押してください。Viewを長押しするのと同じ働きです。トレーニングではそのボタンは保存だけを行い、対戦では攻撃のままです。"
+
 msgid "button_layout.training_clear"
 msgstr "トレーニングのボタンを消す"
 
 msgid "button_layout.training_clear_detail"
-msgstr "トレーニングの録画ボタンと再生ボタンをオフにします。"
+msgstr "トレーニングの録画、再生、リセット、保存ボタンをオフにします。"
 
 msgid "button_layout.training_cleared"
 msgstr "トレーニングのボタンをオフにしました。"
