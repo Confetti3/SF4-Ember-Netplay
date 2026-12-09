@@ -3,6 +3,7 @@
 #include "../common/SelectionPick.hxx"
 #include "../common/GameCatalog.hxx"
 #include "../netplay/PlayerPreferences.hxx"
+#include "RoomQueries.hxx"
 
 namespace sf4e {
 	namespace SessionProtocol {
@@ -36,11 +37,16 @@ namespace sf4e {
 			if (!settings.Valid() || lobby.roundTime.fractional != 0) return MatchProblem::Settings;
 			const auto& catalog = ember::Catalog();
 			if (!catalog.validStage(match.stageID)) return MatchProblem::Stage;
-			for (std::size_t seat = 0; seat < match.chara.size(); ++seat)
-				if (!ember::ValidSeatPick(selection::FromNative(match.chara[seat]), match.seatPayload[seat], lobby.editionSelect, lobby.gameRule))
+			for (std::size_t slot = 0; slot < match.Fighters(); ++slot)
+				if (!ember::ValidSeatPick(selection::FromNative(match.CharaOf(slot)), match.PayloadOf(slot), lobby.editionSelect, lobby.gameRule))
 					return MatchProblem::Fighter;
-			for (const auto delay : match.inputDelay)
-				if (delay > InputDelayWireCeiling) return MatchProblem::Delay;
+			// Each side's pair (lead, slot side; partner, slot side + 2) is one the game fields.
+			if (match.Fighters() == 4)
+				for (std::size_t side = 0; side < 2; ++side)
+					if (!room::PairAllowed(selection::FromNative(match.CharaOf(side)), selection::FromNative(match.CharaOf(side + 2))))
+						return MatchProblem::Fighter;
+			for (std::size_t slot = 0; slot < match.Fighters(); ++slot)
+				if (match.DelayOf(slot) > InputDelayWireCeiling) return MatchProblem::Delay;
 			return MatchProblem::None;
 		}
 
@@ -59,6 +65,7 @@ namespace sf4e {
 			seatPayload = {};
 			inputDelay[0] = inputDelay[1] = 2;
 			lowerInputLag = false;
+			partners.clear();
 		}
 
 		void MatchData::ClearReady() {

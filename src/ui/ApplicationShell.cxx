@@ -316,7 +316,7 @@ std::pair<std::string,Tone> ApplicationShell::UpdateStatus(const ShellView& v,co
  if(screen=="room-table"){
   title=loc::Tf("room.table_setup_title",selectedTable_+1);
   const auto& table=v.room.tables[selectedTable_];
-  const bool seatedLocal=table.p1==v.room.localMember||table.p2==v.room.localMember;
+  const bool seatedLocal=room::SeatedAt(table,v.room.localMember);
   // A seated fighter's finished game is background bookkeeping: its stale
   // ready flags and pending result are not the next match's readiness.
   const bool finishedGame=seatedLocal&&table.phase==room::TablePhase::Playing&&v.session.match==MatchState::PostMatch;
@@ -326,9 +326,11 @@ std::pair<std::string,Tone> ApplicationShell::UpdateStatus(const ShellView& v,co
    const bool local=id==v.room.localMember;
    if(member!=v.room.members.end())NoteUserText(member->name);
    return (local?std::string(loc::T("room.you")):member==v.room.members.end()?std::string(loc::T("room.player")):member->name)+
-    (table.ready[side]&&!finishedGame?loc::T("room.ready_suffix"):local&&v.readyPress!=netplay::ReadyPress::None?loc::T("room.readying_suffix"):loc::T("room.not_ready_suffix"));
+    (room::Seat(table,side).ready&&!finishedGame?loc::T("room.ready_suffix"):local&&v.readyPress!=netplay::ReadyPress::None?loc::T("room.readying_suffix"):loc::T("room.not_ready_suffix"));
   };
   status=state(table.p1,0)+" | "+state(table.p2,1);
+  // A table of pairs: each side's partner after its lead.
+  if(room::SeatCount(table)==4)status=state(table.p1,0)+" & "+state(table.partners.member[0],2)+" | "+state(table.p2,1)+" & "+state(table.partners.member[1],3);
   // Table phases carry their own tone: an unresolved result is a problem
   // the player must act on, a pending result or preparation is a wait.
   if(table.phase==room::TablePhase::Paused){status=loc::T("room.result_unresolved_status");statusTone=Tone::Error;}
@@ -342,7 +344,7 @@ std::pair<std::string,Tone> ApplicationShell::UpdateStatus(const ShellView& v,co
   }
   else if(table.phase==room::TablePhase::Closed)status=loc::T("room.table_closed");
   const auto deadline=room_controls::DescribeReadyDeadline(v,table);
-  if(seatedLocal&&deadline.seconds&&(deadline.seat?table.p2:table.p1)==v.room.localMember){
+  if(seatedLocal&&deadline.seconds&&room::Seat(table,deadline.seat).member==v.room.localMember){
    status=deadline.text;statusTone=Tone::Pending;
   }
  }

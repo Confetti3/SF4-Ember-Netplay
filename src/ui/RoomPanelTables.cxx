@@ -58,6 +58,10 @@ SeatLook FaceOf(const ShellView& v,const room::Member& m,FacePlace place) {
  // Unpicked, the main stands for them, or nobody where faces are picks.
  if(!look.picked)look=StandIn(picks?-1:main);
  look.random=own&&v.selectedRandom;
+ // In a room of pairs every player plays one fighter, their pick's point (docs/design/PAIR_TABLES.md): their face is it
+ // alone wherever they are shown, and their pick's second part (an Ultra, or SFxT's partner) is not played, so nothing
+ // names it.
+ if(v.room.teams==room::Teams::Pairs){const auto point=look.lineup.fighters[0];look.lineup=ember::OneFighter(point.fighter,point.costume,point.color);look.ultra=-1;}
  return look;
 }
 FighterArt RoomFighterArt(const netplay::PlayerPreferences& preferences) {

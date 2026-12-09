@@ -4324,6 +4324,15 @@ msgstr "Играть за P1"
 msgid "room.take_p2_seat"
 msgstr "Играть за P2"
 
+msgid "room.take_p1_partner_seat"
+msgstr "Играть с P1"
+
+msgid "room.take_p2_partner_seat"
+msgstr "Играть с P2"
+
+msgid "room.sit_here"
+msgstr "Сесть сюда"
+
 msgid "room.lock_spectating"
 msgstr "Закрепиться зрителем"
 
@@ -4852,6 +4861,12 @@ msgid "room.reject.ping_over"
 msgstr "Ваш пинг до игрока на этом месте выше максимального пинга этой комнаты."
 msgid "room.reject.silenced"
 msgstr "Вы не можете чатать в открытых лобби: модератор ограничил ваш аккаунт."
+
+msgid "room.reject.pair_not_allowed"
+msgstr "Ваш напарник уже играет этим бойцом. Выберите другого."
+
+msgid "room.reject.not_watchable"
+msgstr "За столом пар нельзя наблюдать."
 
 msgid "room.reject.other"
 msgstr "Лобби отклонило это действие."
@@ -5836,6 +5851,18 @@ msgstr "Лобби матча закрыто."
 
 msgid "rules.set_length"
 msgstr "Длина поединка"
+
+msgid "rules.teams"
+msgstr "Команды"
+
+msgid "rules.teams.singles"
+msgstr "Одиночки"
+
+msgid "rules.teams.pairs"
+msgstr "Пары"
+
+msgid "rules.teams.detail"
+msgstr "Пары: по два игрока с каждой стороны, каждый играет одним бойцом команды своей стороны. За столом пар нельзя наблюдать."
 
 msgid "rules.set_length.none"
 msgstr "Без длины"

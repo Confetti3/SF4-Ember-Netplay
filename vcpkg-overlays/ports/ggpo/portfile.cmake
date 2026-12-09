@@ -22,6 +22,7 @@ vcpkg_from_github(
         "event-queue-size.patch"
         "bound-input-decoding.patch"
         "ignored-inputs.patch"
+        "n-player-prediction.patch"
         "send-errors.patch"
 )
 

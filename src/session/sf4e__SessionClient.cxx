@@ -48,7 +48,9 @@ const char* SessionClient::PublicJoinRejectionKey(ErrorType type, bool updateAva
 }
 
 bool SessionClient::IsLocalPlayer() const {
-	for (int i = 0; i < 2 && i < (int)_lobbyData.members.size(); i++) {
+	// The lobby lists the match's fighters first (two, or four at a table of pairs), then its spectators.
+	const auto fighters = static_cast<int>(_matchData.Fighters());
+	for (int i = 0; i < fighters && i < (int)_lobbyData.members.size(); i++) {
 		if (_lobbyData.members[i].connId == _cid) {
 			return true;
 		}
@@ -246,6 +248,7 @@ bool SessionClient::HandleDataUpdate(json& msg) {
 
 void SessionClient::ClearBattleVerification() {
 	pendingRemoteHashes.clear();
+	pendingSlotHashes.clear();
 	_verifier->Reset();
 }
 
@@ -277,11 +280,15 @@ bool SessionClient::HandleBattleHash(json& msg) {
 	}
 	// Always buffer; the game's check compares only once the LOCAL
 	// checkpoint is also confirmed (a local value inside the rollback window
-	// could still change).
-	if (pendingRemoteHashes.size() >= MAX_PENDING_REMOTE_HASHES) {
-		pendingRemoteHashes.erase(pendingRemoteHashes.begin());
+	// could still change). A hash the room stamped with its sender's slot (a
+	// table of pairs) goes to that sender's own buffer.
+	const auto slot = msg.find("fromSlot");
+	if (slot != msg.end() && (!slot->is_number_unsigned() || slot->get<std::uint64_t>() >= room::MaxFighterSeats)) return true;
+	auto& pending = slot == msg.end() ? pendingRemoteHashes : pendingSlotHashes[slot->get<int>()];
+	if (pending.size() >= MAX_PENDING_REMOTE_HASHES) {
+		pending.erase(pending.begin());
 	}
-	pendingRemoteHashes[m.frameIdx] = m;
+	pending[m.frameIdx] = m;
 	return true;
 }
 
@@ -370,7 +377,10 @@ int SessionClient::Step()
 		}
 	}
 
-	if (_snapshotsEnabled) _verifier->Step(*this, pendingRemoteHashes);
+	if (_snapshotsEnabled) {
+		_verifier->Step(*this, pendingRemoteHashes);
+		for (auto& sender : pendingSlotHashes) _verifier->Step(*this, sender.second);
+	}
 	TrySendPendingJoinRequest();
 	return 0;
 }

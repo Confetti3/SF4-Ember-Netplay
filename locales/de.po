@@ -4324,6 +4324,15 @@ msgstr "Als P1 spielen"
 msgid "room.take_p2_seat"
 msgstr "Als P2 spielen"
 
+msgid "room.take_p1_partner_seat"
+msgstr "Mit P1 spielen"
+
+msgid "room.take_p2_partner_seat"
+msgstr "Mit P2 spielen"
+
+msgid "room.sit_here"
+msgstr "Hier Platz nehmen"
+
 msgid "room.lock_spectating"
 msgstr "Zuschauen festlegen"
 
@@ -4852,6 +4861,12 @@ msgid "room.reject.ping_over"
 msgstr "Dein Ping zu einem Spieler an diesem Platz liegt über dem Max. Ping dieses Raums."
 msgid "room.reject.silenced"
 msgstr "Sie können in öffentlichen Räumen nicht chatten: Ein Moderator hat Ihr Konto eingeschränkt."
+
+msgid "room.reject.pair_not_allowed"
+msgstr "Dein Partner spielt bereits diesen Kämpfer. Wähle einen anderen."
+
+msgid "room.reject.not_watchable"
+msgstr "An einem Tisch mit Paaren kann niemand zuschauen."
 
 msgid "room.reject.other"
 msgstr "Der Raum hat diese Aktion abgelehnt."
@@ -5836,6 +5851,18 @@ msgstr "Der Raum des Spiels wurde geschlossen."
 
 msgid "rules.set_length"
 msgstr "Satzlänge"
+
+msgid "rules.teams"
+msgstr "Teams"
+
+msgid "rules.teams.singles"
+msgstr "Einzel"
+
+msgid "rules.teams.pairs"
+msgstr "Paare"
+
+msgid "rules.teams.detail"
+msgstr "Paare: zwei Spieler je Seite, jeder spielt einen Kämpfer des Teams seiner Seite. An einem Tisch mit Paaren schaut niemand zu."
 
 msgid "rules.set_length.none"
 msgstr "Keine Satzlänge"

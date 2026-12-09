@@ -102,8 +102,8 @@ room::RejectReason SessionServer::ServerRefusal(session::Connection conn, room::
 		// A table with no match data yet reads as the empty data it starts from.
 		const auto data = _roomMatchData.find(action.table);
 		const auto chara = data == _roomMatchData.end() ? SessionProtocol::MatchData().chara : data->second.chara;
-		const int side = RoomSideFor(conn, action.table);
-		if (side >= 0 && !_roomAuthority->FighterAllowed(member, chara[side].charaID, selection::FromNative(chara[side]).edition))
+		const int seat = RoomSeatFor(conn, action.table);
+		if (seat >= 0 && seat < 2 && !_roomAuthority->FighterAllowed(member, chara[seat].charaID, selection::FromNative(chara[seat]).edition))
 			return room::RejectReason::Unauthorized;
 	}
 	return room::RejectReason::None;
@@ -145,7 +145,7 @@ void SessionServer::HandleRoomAction(session::Connection conn, const json& msg, 
 			return 0;
 		};
 		const auto oldWasInTable = [&](const room::Table& table) {
-			return table.p1 == departedMember || table.p2 == departedMember ||
+			return room::SeatedAt(table, departedMember) ||
 				std::find(table.spectators.begin(), table.spectators.end(), departedMember) != table.spectators.end() ||
 				std::find(table.watchingNext.begin(), table.watchingNext.end(), departedMember) != table.watchingNext.end();
 		};
@@ -158,7 +158,7 @@ void SessionServer::HandleRoomAction(session::Connection conn, const json& msg, 
 			if (!departing || !authority->MemberDeparted(departing, MatchSender())) { _transportFailed = true; continue; }
 			// A pre-start link or a fighter departure aborts the room
 			// generation so the next grant is built from a fresh roster.
-			const bool fighter = oldTable.p1 == departedMember || oldTable.p2 == departedMember;
+			const bool fighter = room::SeatedAt(oldTable, departedMember);
 			if (fighter || authority->GetPhase() == session::MatchAuthority::Phase::Idle) {
 				const auto current = _roomAuthority->SnapshotView().tables[tableId];
 				if (current.phase == room::TablePhase::Playing || current.phase == room::TablePhase::Paused) {
@@ -247,7 +247,7 @@ void SessionServer::HandleRoomAction(session::Connection conn, const json& msg, 
 		ForgetRoomMember(leavingMember);
 	}
 	if (result.accepted) {
-		ForgetReseatedMatchData(SeatedPairsOf(priorSnapshot));
+		ForgetReseatedMatchData(SeatedFightersOf(priorSnapshot));
 		// An exact receipt/tombstone retry still commits its room_result so a
 		// lost reply can complete, but it did not change public room state.
 		// Leave a pre-existing dirty flag untouched and avoid another full
@@ -350,8 +350,8 @@ void SessionServer::HandleSetChara(session::Connection conn, const json& msg) {
 	if (tableId >= room::TableCount) return;
 	if (RoomMatchAuthority(tableId) && RoomMatchAuthority(tableId)->GetPhase() != session::MatchAuthority::Phase::Idle) return;
 	const auto table = _roomAuthority->SnapshotView().tables[tableId];
-	const int side = RoomSideFor(conn, tableId);
-	if (side == -1) {
+	const int seat = RoomSeatFor(conn, tableId);
+	if (seat == -1) {
 		spdlog::info("Server: sender {} tried to set chara, but is not playing", conn);
 		return;
 	}
@@ -365,22 +365,28 @@ void SessionServer::HandleSetChara(session::Connection conn, const json& msg) {
 		return;
 	}
 	auto& matchData = _roomMatchData[tableId];
-	const room::MemberId sender = side == 0 ? table.p1 : table.p2;
+	const room::SeatView held = room::Seat(table, seat);
 	const auto pick = selection::FromNative(request.chara);
-	if (!_roomAuthority->FighterAllowed(sender, pick.fighter, pick.edition)) {
-		spdlog::info("Server: table {} seat {} keeps the fighter it won with; refused fighter {}", tableId, side, request.chara.charaID);
+	if (!_roomAuthority->FighterAllowed(held.member, pick.fighter, pick.edition)) {
+		spdlog::info("Server: table {} seat {} keeps the fighter it won with; refused fighter {}", tableId, seat, request.chara.charaID);
 		return;
 	}
 	// A seat that is Ready keeps the pick and payload it readied with.
-	if (table.ready[side] || !ember::ValidSeatPick(pick, request.seatPayload, table.rules.editionSelect, table.rules.gameRule)) {
+	if (held.ready || !ember::ValidSeatPick(pick, request.seatPayload, table.rules.editionSelect, table.rules.gameRule)) {
 		spdlog::info("Server: rejected unavailable or locked character selection from {}", conn);
 		return;
 	}
-	matchData.chara[side] = request.chara;
-	matchData.seatPayload[side] = request.seatPayload;
+	if (seat < 2) {
+		matchData.chara[seat] = request.chara;
+		matchData.seatPayload[seat] = request.seatPayload;
+	} else {
+		matchData.partners.resize(2);
+		matchData.partners[seat - 2].chara = request.chara;
+		matchData.partners[seat - 2].seatPayload = request.seatPayload;
+	}
 	bool withdrew = false;
-	if (_roomAuthority->SetMemberChara(sender, {pick.fighter, pick.edition, pick.costume, pick.color, pick.ultra, request.seatPayload}, &withdrew)) {
-		if (withdrew) spdlog::info("Server: table {} seat {} changed fighter to {}; the other seat's Ready was taken back", tableId, side, request.chara.charaID);
+	if (_roomAuthority->SetMemberChara(held.member, {pick.fighter, pick.edition, pick.costume, pick.color, pick.ultra, request.seatPayload}, &withdrew)) {
+		if (withdrew) spdlog::info("Server: table {} seat {} changed fighter to {}; the other seats' Readys were taken back", tableId, seat, request.chara.charaID);
 		BroadcastRoomState({});
 	}
 	_dataDirty = true;
@@ -388,7 +394,7 @@ void SessionServer::HandleSetChara(session::Connection conn, const json& msg) {
 
 void SessionServer::HandleSetEnv(session::Connection conn, const json& msg) {
 	const std::uint8_t tableId = RoomTableFor(conn);
-	if (RoomSideFor(conn, tableId) != 0) {
+	if (RoomSeatFor(conn, tableId) != 0) {
 		spdlog::info("Server: sender {} tried to set env, but is not P1", conn);
 		return;
 	}
@@ -411,7 +417,7 @@ void SessionServer::HandleSetStage(session::Connection conn, const json& msg) {
 	if (RoomMatchAuthority(tableId) && RoomMatchAuthority(tableId)->GetPhase() != session::MatchAuthority::Phase::Idle) return;
 	// P1 submits the stage before its Ready message. P2 may already be ready.
 	if (_roomAuthority->SnapshotView().tables[tableId].ready[0]) return;
-	if (RoomSideFor(conn, tableId) != 0) {
+	if (RoomSeatFor(conn, tableId) != 0) {
 		spdlog::info("Server: sender {} tried to set stage, but is not P1", conn);
 		return;
 	}

@@ -4324,6 +4324,15 @@ msgstr "Jouer en P1"
 msgid "room.take_p2_seat"
 msgstr "Jouer en P2"
 
+msgid "room.take_p1_partner_seat"
+msgstr "Jouer avec P1"
+
+msgid "room.take_p2_partner_seat"
+msgstr "Jouer avec P2"
+
+msgid "room.sit_here"
+msgstr "S'asseoir ici"
+
 msgid "room.lock_spectating"
 msgstr "Verrouiller le visionnage"
 
@@ -4852,6 +4861,12 @@ msgid "room.reject.ping_over"
 msgstr "Votre ping vers un joueur à cette place dépasse le ping max. de ce salon."
 msgid "room.reject.silenced"
 msgstr "Vous ne pouvez pas discuter dans les salons publics : un modérateur a restreint votre compte."
+
+msgid "room.reject.pair_not_allowed"
+msgstr "Votre partenaire joue déjà ce combattant. Choisissez-en un autre."
+
+msgid "room.reject.not_watchable"
+msgstr "Personne ne peut regarder une table de duos."
 
 msgid "room.reject.other"
 msgstr "Le salon a refusé cette action."
@@ -5836,6 +5851,18 @@ msgstr "Le salon du match a été fermé."
 
 msgid "rules.set_length"
 msgstr "Longueur du set"
+
+msgid "rules.teams"
+msgstr "Équipes"
+
+msgid "rules.teams.singles"
+msgstr "Simple"
+
+msgid "rules.teams.pairs"
+msgstr "Duos"
+
+msgid "rules.teams.detail"
+msgstr "Duos : deux joueurs par côté, chacun joue un combattant de l'équipe de son côté. Personne ne regarde une table de duos."
 
 msgid "rules.set_length.none"
 msgstr "Pas de longueur"

@@ -55,6 +55,8 @@ static const char* RoomRejectText(sf4e::room::RejectReason reason) {
 	case RejectReason::WiredOnly: return "room.reject.wired_only";
 	case RejectReason::PingOverLimit: return "room.reject.ping_over";
 	case RejectReason::Silenced: return "room.reject.silenced";
+	case RejectReason::PairNotAllowed: return "room.reject.pair_not_allowed";
+	case RejectReason::NotWatchable: return "room.reject.not_watchable";
 	case RejectReason::DuplicateResult: return "";
 	default: return "room.reject.other";
 	}
@@ -184,13 +186,9 @@ bool SessionClient::TakeRoomEvent(room::Event& event) {
 
 bool SessionClient::LocalSelectionLocked(int slot) const {
 	if (_roomSnapshot.roomEpoch) {
-		const auto member = std::find_if(_roomSnapshot.members.begin(), _roomSnapshot.members.end(),
-			[&](const room::Member& value) { return value.id == _roomSnapshot.localMember; });
-		if (_roomSnapshot.closed || member == _roomSnapshot.members.end() || member->seat != slot ||
-			slot < 0 || slot >= 2 || member->table < 0 || member->table >= room::TableCount) return true;
-		const auto& table = _roomSnapshot.tables[member->table];
-		if ((slot == 0 ? table.p1 : table.p2) != member->id) return true;
-		return !room::SeatEditable(table, slot);
+		const auto* member = room::FindMember(_roomSnapshot, _roomSnapshot.localMember);
+		const auto* table = member && member->seat == slot ? room::SeatTable(_roomSnapshot, *member) : nullptr;
+		return _roomSnapshot.closed || !table || !room::SeatEditable(*table, slot);
 	}
 	return slot < 0 || slot >= 2 || _matchData.readyMessageNum[slot] != -1;
 }
@@ -238,7 +236,7 @@ void SessionClient::ProjectSelectedRoomTable() {
 	_lobbyData.roundTime.integral = room::MatchRoundTime(_roomSnapshot, table);
 	_lobbyData.roundTime.fractional = 0;
 	_lobbyData.trainingMode = _roomSnapshot.practice;
-	for (const auto id : {table.p1, table.p2}) {
+	for (const auto id : room::SeatedMembers(table)) {
 		if (!id) {
 			_lobbyData.members.push_back(SessionProtocol::MemberData{});
 			continue;

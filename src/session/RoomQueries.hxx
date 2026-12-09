@@ -1,6 +1,8 @@
 #pragma once
 // Queries on the room model's values that the UI and the session layer share.
 #include "RoomTypes.hxx"
+#include "TableSeats.hxx"
+#include "../common/GameCatalog.hxx"
 
 #include <iterator>
 
@@ -10,7 +12,7 @@ namespace sf4e { namespace room {
 // prepared, played or resolved at the table, and they have not readied. An
 // empty opposite seat (Idle) locks nothing.
 inline bool SeatEditable(const Table& table, int seat) {
-	return (table.phase == TablePhase::Idle || table.phase == TablePhase::Waiting) && !table.ready[seat];
+	return (table.phase == TablePhase::Idle || table.phase == TablePhase::Waiting) && !Seat(table, seat).ready;
 }
 
 // The bridge's permit for a bound table's reserved game has not reached both
@@ -23,7 +25,7 @@ inline bool PermitPending(const Table& table) {
 // A fighter who readied can still take it back: while the other seat is not
 // ready, or while the start is held for a locked-in spectator or a permit.
 inline bool ReadyCancellable(const Table& table, int seat) {
-	return table.ready[seat] && (table.phase == TablePhase::Waiting ||
+	return Seat(table, seat).ready && (table.phase == TablePhase::Waiting ||
 		(table.phase == TablePhase::Ready && (table.spectatorHold || PermitPending(table))));
 }
 
@@ -54,11 +56,12 @@ inline bool LinkMaySit(const Snapshot& room, NetworkLink link) {
 	return !room.wiredOnly || link != NetworkLink::Wireless;
 }
 
-// A named seat (0 or 1) that a Queue for exactly that seat would take now: the
-// table is between games, nobody is queued ahead and the seat is empty.
+// A named seat (one the table plays: 0 or 1, and 2 or 3 at a table of pairs)
+// that a Queue for exactly that seat would take now: the table is between
+// games, nobody is queued ahead and the seat is empty.
 inline bool SeatOpenNow(const Table& table, int seat) {
-	return (seat == 0 || seat == 1) && table.phase != TablePhase::Playing && table.phase != TablePhase::Paused &&
-		table.queue.empty() && !(seat == 0 ? table.p1 : table.p2);
+	return seat >= 0 && seat < SeatCount(table) && table.phase != TablePhase::Playing && table.phase != TablePhase::Paused &&
+		table.queue.empty() && !Seat(table, seat).member;
 }
 
 // What holds a fighter to the table while a game is live or being resolved.
@@ -114,16 +117,21 @@ inline LeavingCost CostOfLeavingSeat(const Table& table) {
 // first saw that game.
 constexpr unsigned StaleGameSeconds = 600;
 
-// Both fighters play at the higher of their Ready delays. A fighter's delay
+// Every fighter plays at the highest of their Ready delays. A fighter's delay
 // decides how much rollback the other side sees, so separate values gave the
 // lower-delay fighter an advantage. inputDelay keeps each fighter's own choice.
 inline int MatchDelay(int first, int second) { return first > second ? first : second; }
 inline std::uint8_t MatchDelay(const Table& table) {
-	return static_cast<std::uint8_t>(MatchDelay(table.inputDelay[0], table.inputDelay[1]));
+	int delay = 0;
+	for (int seat = 0; seat < SeatCount(table); ++seat) delay = MatchDelay(delay, Seat(table, seat).inputDelay);
+	return static_cast<std::uint8_t>(delay);
 }
 // Lower input lag changes how the battle plays, so every PC that plays or
-// watches a match must agree on it: it is on only when both fighters chose it.
-inline bool MatchLowerLag(const Table& table) { return table.lowerLag[0] && table.lowerLag[1]; }
+// watches a match must agree on it: it is on only when every fighter chose it.
+inline bool MatchLowerLag(const Table& table) {
+	for (int seat = 0; seat < SeatCount(table); ++seat) if (!Seat(table, seat).lowerLag) return false;
+	return true;
+}
 // A connection check names the seated pair at the table revision this PC's
 // room view shows. The helper reserves it only against its committed copy of
 // the room, so the check waits until that copy seats the same pair at the same
@@ -288,7 +296,7 @@ inline std::uint16_t MatchRoundTime(const Snapshot& room, const Table& table) {
 // The input delay `seat` of `table` plays its game at, from the delays captured
 // at Ready: the higher of the two in a Shared room, its own in an Own one.
 inline std::uint8_t SeatMatchDelay(const Snapshot& room, const Table& table, int seat) {
-	return room.delayPolicy == DelayPolicy::Own ? table.inputDelay[seat == 0 ? 0 : 1] : MatchDelay(table);
+	return room.delayPolicy == DelayPolicy::Own ? Seat(table, seat).inputDelay : MatchDelay(table);
 }
 // The delay a spectator's HUD shows for the game it watches, from the seat
 // delays that game's grant carries (SeatMatchDelay): the Shared one, or Own
@@ -306,13 +314,41 @@ inline const Member* FindMember(const Snapshot& snapshot, MemberId id) {
 	return found == snapshot.members.end() ? nullptr : &*found;
 }
 
+// The table `member` fights at from its seat (TableSeats.hxx), or null: queued, watching or nowhere.
+inline const Table* SeatTable(const Snapshot& room, const Member& member) {
+	if (member.table < 0 || member.table >= static_cast<int>(TableCount) || member.seat < 0) return nullptr;
+	const Table& table = room.tables[static_cast<std::size_t>(member.table)];
+	return member.seat < SeatCount(table) && Seat(table, member.seat).member == member.id ? &table : nullptr;
+}
+// Whether this PC's member fights from seat `seat` of its table. A legacy lobby (no room epoch) has P1 and P2 alone.
+inline bool LocalFightingSeat(const Snapshot& room, int seat) {
+	if (!room.roomEpoch) return seat == 0 || seat == 1;
+	const auto* member = FindMember(room, room.localMember);
+	return member && member->seat == seat && SeatTable(room, *member);
+}
+
+// Whether the host may make the room one of pairs (Snapshot::teams Pairs, docs/design/PAIR_TABLES.md): the game plays
+// them (GameCatalog::validPair), and the room is a private Classic one: its tables seat from their own queues, and no
+// tournament or room host decides who sits where.
+inline bool PairsOffered(const Snapshot& room) {
+	return ember::Catalog().validPair && !room.serverOwned && !room.tournament.Active() && !RulesOf(room).cabinets;
+}
+// The most tables the room may have: every one of a room of singles, half as many in a room of pairs, whose tables
+// seat four and take the room of two on the board. The room model's one rule for it (SetTableCount, SetTeams).
+inline std::size_t TableLimitFor(Teams teams) { return teams == Teams::Pairs ? TableCount / 2 : TableCount; }
+inline std::size_t TableLimit(const Snapshot& room) { return TableLimitFor(room.teams); }
+// Whether a side of a table of pairs may field these two picks: the game's own rule (two of one fighter never, in SFxT).
+inline bool PairAllowed(const selection::Pick& lead, const selection::Pick& partner) {
+	return !ember::Catalog().validPair || ember::Catalog().validPair(lead, partner);
+}
+
 // Whether the room takes a post-match answer from `member` now, as RoomAuthority::ApplyPostMatchAnswer judges it:
 // they are a fighter of the answer's table, and that table still plays the answer's match. A set's rotation that
 // unseated them, or a table gone on to another match, takes no answer.
 inline bool PostMatchTakes(const Snapshot& room, const Member& member, const PostMatchSaid& said) {
 	if (member.table < 0 || static_cast<std::size_t>(member.table) >= room.tables.size() || static_cast<std::uint8_t>(member.table) != said.table) return false;
 	const auto& table = room.tables[static_cast<std::size_t>(member.table)];
-	return (table.p1 == member.id || table.p2 == member.id) && table.matchGeneration == said.generation;
+	return SeatedAt(table, member.id) && table.matchGeneration == said.generation;
 }
 
 // PostMatchDue for this PC's own member of `room`: none is due once the room no longer takes the answer
@@ -350,7 +386,7 @@ struct Place {
 // Nobody sits, queues or watches at `table` and no game of it is under way or
 // waiting on its result: a Classic room's host may take it away (SetTableCount).
 inline bool TableEmpty(const Table& table) {
-	return !table.p1 && !table.p2 && table.queue.empty() && table.spectators.empty() && table.watchingNext.empty() &&
+	return !table.p1 && !table.p2 && PartnerSeatsEmpty(table) && table.queue.empty() && table.spectators.empty() && table.watchingNext.empty() &&
 		table.endingWatchers.empty() && table.phase != TablePhase::Playing && table.phase != TablePhase::Paused &&
 		!table.resultPending && !table.permitGeneration;
 }
@@ -372,7 +408,7 @@ inline int ArcadeLinePlace(const Snapshot& room, MemberId member) {
 // TableCount in a room whose count can change, as long as each table it takes
 // away is empty.
 inline bool TableCountAllowed(const Snapshot& room, std::size_t count) {
-	if (!TableCountChangeable(room) || count < 1 || count > TableCount) return false;
+	if (!TableCountChangeable(room) || count < 1 || count > TableLimit(room)) return false;
 	for (std::size_t i = count; i < TablesInPlay(room); ++i) if (!TableEmpty(room.tables[i])) return false;
 	return true;
 }
@@ -409,7 +445,7 @@ inline Place PlaceOf(const Snapshot& snapshot, MemberId id) {
 	Place place;
 	const auto* member = FindMember(snapshot, id);
 	if (!member) return place;
-	if (member->seat >= 0 && member->seat < 2 && member->table >= 0 && member->table < static_cast<int>(snapshot.tables.size())) {
+	if (member->seat >= 0 && member->seat < static_cast<int>(MaxFighterSeats) && member->table >= 0 && member->table < static_cast<int>(snapshot.tables.size())) {
 		place.kind = Place::Kind::Seat; place.table = member->table; place.seat = member->seat;
 		return place;
 	}
@@ -435,13 +471,15 @@ inline bool KeepsFighter(const Snapshot& room, MemberId member) {
 	return place.kind == Place::Kind::Seat && room.tables[place.table].keeper == member;
 }
 
-// The member in the other seat of `table` from `local`'s point of view, or
-// nullptr when `local` is not seated there or the seat is empty.
+// The member in the seat across from `local`'s at `table` (P1's is P2's; at a
+// table of pairs a partner's is the other side's partner), or nullptr when
+// `local` is not seated there or that seat is empty.
 inline const Member* SeatOpponent(const Snapshot& snapshot, std::uint8_t table, MemberId local) {
 	if (table >= snapshot.tables.size() || !local) return nullptr;
 	const Table& at = snapshot.tables[table];
-	if (at.p1 != local && at.p2 != local) return nullptr;
-	const MemberId other = at.p1 == local ? at.p2 : at.p1;
+	const int seat = SeatOfMember(at, local);
+	if (seat < 0) return nullptr;
+	const MemberId other = Seat(at, seat ^ 1).member;
 	return other ? FindMember(snapshot, other) : nullptr;
 }
 
@@ -453,6 +491,17 @@ inline const Member* SeatOpponent(const Snapshot& snapshot, std::uint8_t table, 
 // is asked to check their Ultra (OpponentFighterWatch).
 inline int ShownFighter(const Member& member) {
 	return member.fighter >= 0 ? member.fighter : member.mainFighter;
+}
+// The pick the room shows for a member (ShownFighter, and the look they shared;
+// a part not shared reads as 0), as a rule that judges picks reads it.
+inline selection::Pick ShownPick(const Member& member) {
+	selection::Pick pick;
+	pick.fighter = ShownFighter(member);
+	pick.costume = member.costume < 0 ? 0 : member.costume;
+	pick.color = member.color < 0 ? 0 : member.color;
+	pick.ultra = member.ultra < 0 ? 0 : member.ultra;
+	if (member.edition >= 0) pick.edition = member.edition;
+	return pick;
 }
 
 // True when a custom room's snapshot gives this client no seat: it stood up,
@@ -510,18 +559,18 @@ inline std::vector<std::int64_t> StageUnion(const std::vector<std::int64_t>& fir
 	std::set_union(first.begin(), first.end(), second.begin(), second.end(), std::back_inserter(both));
 	return both;
 }
-// The stages a seated fighter at the table cannot load: both seats'
+// The stages a seated fighter at the table cannot load: every seat's
 // missingStages (StageUnion; none for an empty seat). Every check of a
 // table's stage asks this or StagePlayableAt, and nothing else.
 inline std::vector<std::int64_t> TableMissingStages(const Snapshot& room, const Table& table) {
-	static const std::vector<std::int64_t> none;
-	const auto seat = [&](MemberId id) -> const std::vector<std::int64_t>& {
+	std::vector<std::int64_t> missing;
+	for (const auto id : SeatedMembers(table)) {
 		const auto* member = id ? FindMember(room, id) : nullptr;
-		return member ? member->missingStages : none;
-	};
-	return StageUnion(seat(table.p1), seat(table.p2));
+		if (member) missing = StageUnion(missing, member->missingStages);
+	}
+	return missing;
 }
-// Both seated fighters' copies can load the stage. Always true where no
+// Every seated fighter's copy can load the stage. Always true where no
 // member lacks a stage, as in every SF4 room.
 inline bool StagePlayableAt(const Snapshot& room, const Table& table, std::int64_t stage) {
 	const auto missing = TableMissingStages(room, table);
@@ -540,7 +589,7 @@ inline bool MemberHasStage(const Member& member, std::int64_t stage) {
 inline std::vector<std::int64_t> UnavailableStagesFor(const Snapshot& room, const std::vector<std::int64_t>& own) {
 	const auto* local = room.roomEpoch ? FindMember(room, room.localMember) : nullptr;
 	const bool seated = local && local->table >= 0 && local->table < static_cast<std::int8_t>(TableCount) &&
-		(local->seat == 0 || local->seat == 1);
+		local->seat >= 0 && local->seat < SeatCount(room.tables[local->table]);
 	return seated ? StageUnion(TableMissingStages(room, room.tables[local->table]), own) : own;
 }
 // The two seats of the game `generation` at `table`: the set's, once the room

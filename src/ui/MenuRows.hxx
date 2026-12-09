@@ -211,6 +211,12 @@ inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool 
         enabled?loc::T("rules.instant_rematch.detail"):reason,enabled));
     if(const ember::GameRule* game=ember::Catalog().gameRule) rows.push_back(GameRuleRow(*game,rules.gameRule,enabled,reason));
 }
+// The room's Teams (room::Snapshot::teams): one player a side, or two at every table (a room of pairs), where the
+// room offers pairs (room::PairsOffered). The host's row in Room settings (id "room-teams").
+inline MenuEntry TeamsRow(room::Teams teams,bool enabled) {
+    return Value("room-teams",loc::T("rules.teams"),loc::T(teams==room::Teams::Pairs?"rules.teams.pairs":"rules.teams.singles"),
+        loc::T("rules.teams.detail"),enabled);
+}
 // An Arcade or King of the hill room's option: the set's winner keeps their
 // fighter (room::Rules::winnerKeepsFighter).
 inline MenuEntry WinnerKeepsFighterRow(bool on,bool enabled,const char* reason) {

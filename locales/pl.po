@@ -4324,6 +4324,15 @@ msgstr "Graj jako P1"
 msgid "room.take_p2_seat"
 msgstr "Graj jako P2"
 
+msgid "room.take_p1_partner_seat"
+msgstr "Graj z P1"
+
+msgid "room.take_p2_partner_seat"
+msgstr "Graj z P2"
+
+msgid "room.sit_here"
+msgstr "Usiądź tutaj"
+
 msgid "room.lock_spectating"
 msgstr "Potwierdź oglądanie"
 
@@ -4852,6 +4861,12 @@ msgid "room.reject.ping_over"
 msgstr "Twój ping do gracza na tym miejscu przekracza maksymalny ping tego pokoju."
 msgid "room.reject.silenced"
 msgstr "Nie możesz czatować w pokojach publicznych: moderator ograniczył twoje konto."
+
+msgid "room.reject.pair_not_allowed"
+msgstr "Twój partner już gra tą postacią. Wybierz inną."
+
+msgid "room.reject.not_watchable"
+msgstr "Nikt nie może oglądać stołu par."
 
 msgid "room.reject.other"
 msgstr "Pokój odrzucił to działanie."
@@ -5836,6 +5851,18 @@ msgstr "Pokój meczu został zamknięty."
 
 msgid "rules.set_length"
 msgstr "Długość seta"
+
+msgid "rules.teams"
+msgstr "Drużyny"
+
+msgid "rules.teams.singles"
+msgstr "Pojedynczo"
+
+msgid "rules.teams.pairs"
+msgstr "Pary"
+
+msgid "rules.teams.detail"
+msgstr "Pary: dwóch graczy na stronę, każdy gra jedną postacią drużyny swojej strony. Nikt nie ogląda stołu par."
 
 msgid "rules.set_length.none"
 msgstr "Bez długości"

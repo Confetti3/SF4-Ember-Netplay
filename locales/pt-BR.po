@@ -4322,6 +4322,15 @@ msgstr "Jogar como P1"
 msgid "room.take_p2_seat"
 msgstr "Jogar como P2"
 
+msgid "room.take_p1_partner_seat"
+msgstr "Jogar com P1"
+
+msgid "room.take_p2_partner_seat"
+msgstr "Jogar com P2"
+
+msgid "room.sit_here"
+msgstr "Sentar aqui"
+
 msgid "room.lock_spectating"
 msgstr "Confirmar para assistir"
 
@@ -4850,6 +4859,12 @@ msgid "room.reject.ping_over"
 msgstr "Seu ping com um jogador nesse lugar está acima do ping máximo desta sala."
 msgid "room.reject.silenced"
 msgstr "Você não pode conversar em salas públicas: um moderador restringiu a sua conta."
+
+msgid "room.reject.pair_not_allowed"
+msgstr "Seu parceiro já usa esse lutador. Escolha outro."
+
+msgid "room.reject.not_watchable"
+msgstr "Ninguém pode assistir a uma mesa de duplas."
 
 msgid "room.reject.other"
 msgstr "A sala recusou essa ação."
@@ -5831,6 +5846,18 @@ msgstr "A sala da partida foi fechada."
 
 msgid "rules.set_length"
 msgstr "Duração do set"
+
+msgid "rules.teams"
+msgstr "Equipes"
+
+msgid "rules.teams.singles"
+msgstr "Individual"
+
+msgid "rules.teams.pairs"
+msgstr "Duplas"
+
+msgid "rules.teams.detail"
+msgstr "Duplas: dois jogadores por lado, cada um com um lutador da equipe do seu lado. Ninguém assiste a uma mesa de duplas."
 
 msgid "rules.set_length.none"
 msgstr "Sem duração"

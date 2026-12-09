@@ -71,10 +71,18 @@ void RoomAuthority::ResumeRecovery(std::uint64_t nowMs) {
     recoveryPaused_ = false;
 }
 
+// The one fighter every other seat waits for: the table's only seat not ready.
 MemberId RoomAuthority::WaitingForReady(const Table& table) const {
 	if (snapshot_.closed || BoundTable(table) || table.phase != TablePhase::Waiting ||
-		!table.p1 || !table.p2 || table.ready[0] == table.ready[1] || HasOutstandingTerminalReceipt(table.id)) return 0;
-	const auto member = table.ready[0] ? table.p2 : table.p1;
+		!SeatsFilled(table) || HasOutstandingTerminalReceipt(table.id)) return 0;
+	int waiting = -1;
+	for (int seat = 0; seat < SeatCount(table); ++seat) {
+		if (Seat(table, seat).ready) continue;
+		if (waiting >= 0) return 0;
+		waiting = seat;
+	}
+	if (waiting < 0) return 0;
+	const auto member = Seat(table, waiting).member;
 	return HasOutstandingTerminalReceiptForMember(member) ? 0 : member;
 }
 
@@ -158,7 +166,7 @@ std::vector<Event> RoomAuthority::AdvanceTime(std::uint64_t nowMs) {
 		ClearPermit(table);
 		table.spectatorHold = false;
 		startHeldSince_[table.id] = 0;
-		table.phase = table.p1 && table.p2 ? TablePhase::Waiting : TablePhase::Idle;
+		table.phase = SeatsFilled(table) ? TablePhase::Waiting : TablePhase::Idle;
 		Touch(table);
 		NormalizeTableMembers(table);
 		events.push_back(Event{Event::Kind::SnapshotChanged, table.id, 0, 0, MatchResult::Abort});

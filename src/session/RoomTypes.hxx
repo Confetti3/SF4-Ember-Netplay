@@ -180,9 +180,12 @@ enum class ActionKind : std::uint8_t {
 	// The host of a private room replaces the room's Banned stages rule
 	// (Action::bannedStages; empty bans none). Appended after 1.7.0's kinds, so none of SF4's moves.
 	SetBannedStages,
+	// The host of a private Classic room sets who plays its games (Action::teams,
+	// Snapshot::teams): Singles or Pairs. Appended so older authorities reject it.
+	SetTeams,
 };
 // The last kind, the wire's upper bound: a kind appended after it moves this too.
-constexpr ActionKind LastActionKind = ActionKind::SetBannedStages;
+constexpr ActionKind LastActionKind = ActionKind::SetTeams;
 
 // A presence word: a member's own state, said by the runtime and compared with
 // what the room's snapshot shows of the member, so a word that was lost or
@@ -252,9 +255,14 @@ enum class RejectReason : std::uint8_t {
 	// rooms (IsSpeech). The bridge says which accounts; the room host's
 	// server refuses them (SessionServer::SetSilencedAccounts).
 	Silenced,
+	// A Ready that would field one fighter twice on a side of a table of pairs
+	// (GameCatalog::validPair against the partner's Ready pick).
+	PairNotAllowed,
+	// A table of pairs has no spectators in this version (docs/design/PAIR_TABLES.md).
+	NotWatchable,
 };
 // The last reason, the wire's upper bound: a reason appended after it moves this too.
-constexpr RejectReason LastRejectReason = RejectReason::Silenced;
+constexpr RejectReason LastRejectReason = RejectReason::NotWatchable;
 
 // What a member brings to the room when it joins.
 struct MemberProfile {
@@ -482,6 +490,20 @@ struct SetRecord {
 	MemberId Loser() const { return winnerSeat == 0 ? p2 : p1; }
 };
 
+// A table of pairs' seats 2 and 3 (Rules::teams Pairs): each side's partner,
+// beside the side's lead in p1 (side 0) and p2 (side 1). Index s is side s,
+// table seat 2 + s. Each holds what a lead's seat holds; read through
+// TableSeats.hxx, which numbers all four. Empty at every singles table.
+struct PartnerSeats {
+	std::array<MemberId, 2> member = {};
+	std::array<bool, 2> ready = {};
+	std::array<std::uint8_t, 2> inputDelay = {{2, 2}};
+	std::array<bool, 2> lowerLag = {};
+	bool operator==(const PartnerSeats& o) const {
+		return member == o.member && ready == o.ready && inputDelay == o.inputDelay && lowerLag == o.lowerLag;
+	}
+};
+
 struct Table {
 	std::uint8_t id = 0;
 	Rules rules;
@@ -490,8 +512,13 @@ struct Table {
 	TablePhase phase = TablePhase::Idle;
 	std::uint64_t revision = 0;
 	std::uint64_t matchGeneration = 0;
+	// The room's Teams (Snapshot::teams), which every table of it plays: a
+	// table of pairs has four seats (TableSeats.hxx). Written only for Pairs.
+	Teams teams = Teams::Singles;
+	// The two sides' leads (P1 and P2); at a table of pairs also `partners`.
 	MemberId p1 = 0;
 	MemberId p2 = 0;
+	PartnerSeats partners;
 	std::vector<MemberId> queue;
 	std::vector<MemberId> spectators;
 	std::vector<MemberId> watchingNext;
@@ -664,6 +691,10 @@ struct Snapshot {
 	// Serialized only when not its type's DefaultTableCount, so a room at the
 	// default has the wire form it had before.
 	std::uint8_t tableCount = static_cast<std::uint8_t>(ClassicTableCount);
+	// Who plays the room's games (Teams, SetTeams): one player a side, or two at
+	// every table, which halves how many tables it may have (TableLimit).
+	// Serialized only when Pairs, so every other room keeps its form.
+	Teams teams = Teams::Singles;
 	// Who sits at each cabinet (0: free), the sets each has won in a row in
 	// King of the hill, and its top slot: the cabinet with the longest current
 	// streak, -1 for none, which keeps it until someone beats that streak or
@@ -765,6 +796,8 @@ struct Action {
 	bool friendsHidden = false;
 	// SetMaxPing: the limit, 0 for off. Written only when set.
 	std::uint16_t maxPingMs = 0;
+	// SetTeams: the room's Teams. Written only when Pairs.
+	Teams teams = Teams::Singles;
 	// Queue: the sender's measured ping to the room's members, measured ones
 	// only, at most one per member; the room weighs those the seat could pair
 	// them with (PingOpponents). Written only when there is one.

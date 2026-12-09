@@ -15,9 +15,9 @@ FightChatAudience AudienceOf(const room::Snapshot& room, netplay::FightChatPrefe
     };
     const room::MemberId own = room.localMember;
     for (const auto& table : room.tables) {
-        if (table.p1 != own && table.p2 != own && !has(table.queue, own) && !has(table.spectators, own) && !has(table.watchingNext, own)) continue;
+        if (!room::SeatedAt(table, own) && !has(table.queue, own) && !has(table.spectators, own) && !has(table.watchingNext, own)) continue;
         audience.everyone = false;
-        for (const room::MemberId member : {table.p1, table.p2}) if (member) audience.members.insert(member);
+        for (const room::MemberId member : room::SeatedMembers(table)) if (member) audience.members.insert(member);
         for (const auto* list : {&table.queue, &table.spectators, &table.watchingNext}) audience.members.insert(list->begin(), list->end());
         return audience;
     }

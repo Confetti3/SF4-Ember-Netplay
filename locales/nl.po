@@ -4324,6 +4324,15 @@ msgstr "Spelen als P1"
 msgid "room.take_p2_seat"
 msgstr "Spelen als P2"
 
+msgid "room.take_p1_partner_seat"
+msgstr "Spelen met P1"
+
+msgid "room.take_p2_partner_seat"
+msgstr "Spelen met P2"
+
+msgid "room.sit_here"
+msgstr "Hier zitten"
+
 msgid "room.lock_spectating"
 msgstr "Kijken vastleggen"
 
@@ -4852,6 +4861,12 @@ msgid "room.reject.ping_over"
 msgstr "Je ping naar een speler op die plek is hoger dan de max. ping van deze kamer."
 msgid "room.reject.silenced"
 msgstr "Je kunt niet chatten in openbare kamers: een moderator heeft je account beperkt."
+
+msgid "room.reject.pair_not_allowed"
+msgstr "Je partner speelt al met die vechter. Kies een andere."
+
+msgid "room.reject.not_watchable"
+msgstr "Niemand kan een tafel met duo's bekijken."
 
 msgid "room.reject.other"
 msgstr "De kamer heeft die actie geweigerd."
@@ -5836,6 +5851,18 @@ msgstr "De kamer van de wedstrijd is gesloten."
 
 msgid "rules.set_length"
 msgstr "Setlengte"
+
+msgid "rules.teams"
+msgstr "Teams"
+
+msgid "rules.teams.singles"
+msgstr "Enkel"
+
+msgid "rules.teams.pairs"
+msgstr "Duo's"
+
+msgid "rules.teams.detail"
+msgstr "Duo's: twee spelers per kant, elk speelt één vechter van het team van zijn kant. Niemand kijkt naar een tafel met duo's."
 
 msgid "rules.set_length.none"
 msgstr "Geen setlengte"

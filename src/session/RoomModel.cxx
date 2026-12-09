@@ -56,6 +56,7 @@ Snapshot RoomAuthority::SnapshotFor(MemberId member, bool withChat) const {
 		result.friendsHidden = snapshot_.friendsHidden;
 		result.type = snapshot_.type;
 		result.tableCount = snapshot_.tableCount;
+		result.teams = snapshot_.teams;
 		result.cabinets = snapshot_.cabinets;
 		result.streaks = snapshot_.streaks;
 		result.topSlot = snapshot_.topSlot;
@@ -129,20 +130,26 @@ bool RoomAuthority::SetMemberChara(MemberId member,const Chara& chara,bool* with
     const int before=ShownFighter(*value);
     value->fighter=fighter;
     Table* table=FindTable(static_cast<std::uint8_t>(value->table));
-    const bool seated=table&&(table->p1==member||table->p2==member);
-    // The fighter the board showed is the matchup the other player saw. A pick
+    const int seat=table?SeatOfMember(*table,member):-1;
+    // The fighter the board showed is the matchup the other players saw. A pick
     // that keeps it, or one where the board showed none, changes nothing. Any
     // other does, a first pick over a profile's main included: a Ready given
     // against the old fighter, ready already or still in flight under the old
-    // table revision, must not start the game.
-    if(before<0||before==fighter||!seated){TouchRoom();return true;}
-    const int seat=table->p1==member?0:1, other=1-seat;
-    auto* opponent=Find(other==0?table->p1:table->p2);
-    if(opponent&&!table->ready[seat]&&ReadyCancellable(*table,other)){
-        ReleaseReady(*table,other,*opponent);
-        SettleReadiness(*table,opponent->id);
-        if(withdrewOpponentReady)*withdrewOpponentReady=true;
-    } else Touch(*table);
+    // table revision, must not start the game. At a table of pairs that is
+    // every other seat's Ready: the opponents', and the partner's, whose side
+    // the pair rule judges (PairAllowed).
+    if(before<0||before==fighter||seat<0){TouchRoom();return true;}
+    std::vector<MemberId> released;
+    for(int other=0;other<SeatCount(*table);++other){
+        auto* holder=other==seat?nullptr:Find(Seat(*table,other).member);
+        if(!holder||Seat(*table,seat).ready||!ReadyCancellable(*table,other))continue;
+        ReleaseReady(*table,other,*holder);
+        released.push_back(holder->id);
+    }
+    if(released.empty()){Touch(*table);return true;}
+    SettleReadiness(*table,released.front());
+    for(const auto id:released)NormalizeMemberStatus(id);
+    if(withdrewOpponentReady)*withdrewOpponentReady=true;
     return true;
 }
 
@@ -182,14 +189,14 @@ bool RoomAuthority::IsHost(MemberId member) const { return member != 0 && member
 bool RoomAuthority::CanEditRules(MemberId member) const { return IsHost(member); }
 
 bool RoomAuthority::IsTableMember(const Table& table, MemberId member) const {
-	return table.p1 == member || table.p2 == member ||
+	return SeatedAt(table, member) ||
 	std::find(table.queue.begin(), table.queue.end(), member) != table.queue.end() ||
 	std::find(table.spectators.begin(), table.spectators.end(), member) != table.spectators.end() ||
 	std::find(table.watchingNext.begin(), table.watchingNext.end(), member) != table.watchingNext.end();
 }
 
 bool RoomAuthority::IsParticipant(const Table& table, MemberId member) const {
-	return table.p1 == member || table.p2 == member;
+	return SeatedAt(table, member);
 }
 
 Result RoomAuthority::Reject(RejectReason reason) {
@@ -299,11 +306,12 @@ void RoomAuthority::NormalizeMemberStatus(MemberId member) {
 	item->seat = -1;
 	for (std::size_t i = 0; i < TableCount; ++i) {
 		const Table& table = snapshot_.tables[i];
-		if (table.p1 == member || table.p2 == member) {
+		const int seat = SeatOfMember(table, member);
+		if (seat >= 0) {
 			item->table = static_cast<std::int8_t>(i);
-			item->seat = table.p1 == member ? 0 : 1;
+			item->seat = static_cast<std::int8_t>(seat);
 			item->status = table.phase == TablePhase::Playing ? MemberStatus::Playing :
-				(table.ready[item->seat] ? MemberStatus::Ready : MemberStatus::Seated);
+				(Seat(table, seat).ready ? MemberStatus::Ready : MemberStatus::Seated);
 			// A fighter in a game is not in Training, whatever they last said.
 			if (item->status == MemberStatus::Playing) item->training = false;
 			return;
@@ -334,7 +342,7 @@ void RoomAuthority::NormalizeMemberStatus(MemberId member) {
 // A phase change moves every watcher between Watching and Watching next, not
 // only the fighters.
 void RoomAuthority::NormalizeTableMembers(const Table& table) {
-	NormalizeMemberStatus(table.p1); NormalizeMemberStatus(table.p2);
+	for (const auto fighter : SeatedMembers(table)) NormalizeMemberStatus(fighter);
 	for (const auto spectator : table.spectators) NormalizeMemberStatus(spectator);
 	for (const auto watcher : table.watchingNext) NormalizeMemberStatus(watcher);
 }
@@ -351,7 +359,7 @@ RejectReason RoomAuthority::SeatRefusal(MemberId member, const Action& action) c
 }
 
 void RoomAuthority::FillVacancy(Table& table, int seat) {
-	if (seat < 0 || seat > 1 || (seat == 0 ? table.p1 != 0 : table.p2 != 0)) return;
+	if (seat < 0 || seat >= SeatCount(table) || Seat(table, seat).member != 0) return;
 	// A room for wired players passes over a member on Wi-Fi whose turn has
 	// come: only one queued before the rule came on can be there, since Queue
 	// refuses them now. They leave the queue as an Unqueue between games does,
@@ -366,7 +374,7 @@ void RoomAuthority::FillVacancy(Table& table, int seat) {
 	if (table.queue.empty()) return;
 	const MemberId member = table.queue.front();
 	table.queue.erase(table.queue.begin());
-	if (seat == 0) table.p1 = member; else table.p2 = member;
+	SeatAt(table, seat).member = member;
 	for (auto& other : snapshot_.tables) {
 		other.spectators.erase(std::remove(other.spectators.begin(), other.spectators.end(), member), other.spectators.end());
 		other.watchingNext.erase(std::remove(other.watchingNext.begin(), other.watchingNext.end(), member), other.watchingNext.end());
@@ -377,9 +385,8 @@ void RoomAuthority::FillVacancy(Table& table, int seat) {
 
 void RoomAuthority::SeatQueued(Table& table) {
 	if (table.phase == TablePhase::Playing || table.phase == TablePhase::Paused) return;
-	FillVacancy(table, 0);
-	FillVacancy(table, 1);
-	if (table.p1 != 0 && table.p2 != 0 && table.phase == TablePhase::Idle) table.phase = TablePhase::Waiting;
+	for (int seat = 0; seat < SeatCount(table); ++seat) FillVacancy(table, seat);
+	if (SeatsFilled(table) && table.phase == TablePhase::Idle) table.phase = TablePhase::Waiting;
 }
 
 void RoomAuthority::CompleteSet(Table& table, int winnerSeat) {
@@ -391,10 +398,11 @@ void RoomAuthority::CompleteSet(Table& table, int winnerSeat) {
 	table.lastSet.winnerSeat = static_cast<std::uint8_t>(winnerSeat);
 	const MemberId winner = table.lastSet.Winner();
 	const MemberId loser = table.lastSet.Loser();
-	// Each member's record in the room, as the boards show it.
+	// Each member's record in the room, as the boards show it: every fighter of
+	// the winning side won the set, every one of the other lost it.
 	const auto count = [](std::uint16_t& sets) { if (sets != UINT16_MAX) ++sets; };
-	if (auto* member = Find(winner)) count(member->setsWon);
-	if (auto* member = Find(loser)) count(member->setsLost);
+	for (int seat = 0; seat < SeatCount(table); ++seat)
+		if (auto* member = Find(Seat(table, seat).member)) count(SideOfSeat(seat) == winnerSeat ? member->setsWon : member->setsLost);
 	// Rules::winnerKeepsFighter: the winner keeps the fighter and edition they won with.
 	const Member* kept = RulesOf(snapshot_).keeperOption && table.rules.winnerKeepsFighter ? Find(winner) : nullptr;
 	table.keeper = kept && kept->fighter >= 0 ? winner : 0;
@@ -409,8 +417,10 @@ void RoomAuthority::CompleteSet(Table& table, int winnerSeat) {
 	table.score[0] = table.score[1] = 0;
 	if (RulesOf(snapshot_).cabinets) { ArcadeSetEnded(table, winner, loser); return; }
 	// A tournament set has no queue to rotate: the bridge decides what comes
-	// next, and the same two fighters stay seated by slot.
-	if (BoundTable(table)) return;
+	// next, and the same two fighters stay seated by slot. A table of pairs
+	// does not rotate either: its four stay until they stand up, and its queue
+	// fills a seat that opens (docs/design/PAIR_TABLES.md).
+	if (BoundTable(table) || SeatCount(table) != 2) return;
 	// The rotated fighters join the back of the queue, so an empty queue seats
 	// them again for a new set. Only members who queued themselves are ahead of
 	// them: nobody else is ever put in the queue.
@@ -432,14 +442,14 @@ void RoomAuthority::KeepStreak(Table& table) {
 }
 
 void RoomAuthority::ClearSeatReadiness(Table& table, int seat) {
-	table.ready[seat] = false;
-	table.lowerLag[seat] = false;
-	if (auto* fighter = Find(seat == 0 ? table.p1 : table.p2)) fighter->delayLocked = false;
+	const SeatRef held = SeatAt(table, seat);
+	held.ready = false;
+	held.lowerLag = false;
+	if (auto* fighter = Find(held.member)) fighter->delayLocked = false;
 }
 
 void RoomAuthority::ClearReadiness(Table& table) {
-	ClearSeatReadiness(table, 0);
-	ClearSeatReadiness(table, 1);
+	for (int seat = 0; seat < SeatCount(table); ++seat) ClearSeatReadiness(table, seat);
 }
 
 void RoomAuthority::CloseLiveGeneration(Table& table) {
@@ -464,8 +474,11 @@ void RoomAuthority::RemoveFromTable(MemberId member, bool preserveSpectator) {
 		bool changed = false;
 		bool queueChanged = false;
 		bool spectatorsChanged = false;
-		if (table.p1 == member) { table.p1 = 0; table.ready[0] = false; changed = true; }
-		if (table.p2 == member) { table.p2 = 0; table.ready[1] = false; changed = true; }
+		const int seat = SeatOfMember(table, member);
+		if (seat >= 0) {
+			const SeatRef left = SeatAt(table, seat);
+			left.member = 0; left.ready = false; changed = true;
+		}
 		if (table.keeper == member) { table.keeper = 0; table.keptFighter = table.keptEdition = -1; }
 		const auto oldQueueSize = table.queue.size();
 		table.queue.erase(std::remove(table.queue.begin(), table.queue.end(), member), table.queue.end());
@@ -514,10 +527,9 @@ void RoomAuthority::ResetTable(Table& table, bool clearScore) {
 	resultReporter_[table.id] = 0;
 	resultPendingSince_[table.id] = 0;
 	if (clearScore) table.score[0] = table.score[1] = 0;
-	table.phase = table.p1 != 0 && table.p2 != 0 ? TablePhase::Waiting : TablePhase::Idle;
+	table.phase = SeatsFilled(table) ? TablePhase::Waiting : TablePhase::Idle;
 	Touch(table);
-	NormalizeMemberStatus(table.p1);
-	NormalizeMemberStatus(table.p2);
+	NormalizeTableMembers(table);
 }
 
 Result RoomAuthority::Leave(MemberId member) {
@@ -528,8 +540,7 @@ Result RoomAuthority::Leave(MemberId member) {
 	// authority has already drained; the frozen receipt is then the durable
 	// game_end/replay source for every remaining recipient.
 	for (const auto& table : snapshot_.tables) {
-		if ((table.phase == TablePhase::Playing || table.phase == TablePhase::Paused) &&
-			(table.p1 == member || table.p2 == member)) {
+		if ((table.phase == TablePhase::Playing || table.phase == TablePhase::Paused) && SeatedAt(table, member)) {
 			bool alreadyStored = false;
 			for (const auto& receipt : terminalReceipts_)
 				if (receipt.table == table.id && receipt.generation == table.matchGeneration) { alreadyStored = true; break; }
@@ -550,8 +561,7 @@ Result RoomAuthority::Leave(MemberId member) {
 	// finished one, whose receipt holds the real result. Leaving from Ready only
 	// ends the start hold (ReleaseHeldStarts below).
 	for (const auto& table : snapshot_.tables) {
-		if ((table.p1 == member || table.p2 == member) &&
-			(table.phase == TablePhase::Playing || table.phase == TablePhase::Paused)) {
+		if (SeatedAt(table, member) && (table.phase == TablePhase::Playing || table.phase == TablePhase::Paused)) {
 			departureEvents.push_back(Event{Event::Kind::MatchEnded, table.id, table.matchGeneration, member, MatchResult::Abort, true});
 		}
 	}
@@ -588,7 +598,11 @@ Result RoomAuthority::Leave(MemberId member) {
 		snapshot_.closed = true;
 		snapshot_.locked = true;
 		snapshot_.host = 0;
-		for (auto& table : snapshot_.tables) { table.phase = TablePhase::Closed; table.ready[0] = table.ready[1] = false; Touch(table); }
+		for (auto& table : snapshot_.tables) {
+			table.phase = TablePhase::Closed;
+			for (int seat = 0; seat < SeatCount(table); ++seat) SeatAt(table, seat).ready = false;
+			Touch(table);
+		}
 		return Accept({Event{Event::Kind::RoomClosed, 0, 0, member, MatchResult::Abort}});
 	}
 	departureEvents.push_back(Event{Event::Kind::MemberRemoved, 0, 0, member, MatchResult::Abort});
@@ -599,7 +613,7 @@ Result RoomAuthority::Leave(MemberId member) {
 
 Result RoomAuthority::BeginMatch(std::uint8_t tableId, MemberId p1, MemberId p2, MatchStage stage) {
 	Table* table = FindTable(tableId);
-	if (!table || table->p1 != p1 || table->p2 != p2 || p1 == 0 || p2 == 0 ||
+	if (!table || table->p1 != p1 || table->p2 != p2 || !SeatsFilled(*table) ||
 		table->phase != TablePhase::Ready || table->spectatorHold || PermitPending(*table) || table->resultPending ||
 		HasOutstandingTerminalReceipt(tableId) ||
 		// A bound table begins only inside its permit's window, less the
@@ -641,12 +655,14 @@ Result RoomAuthority::BeginMatch(std::uint8_t tableId, MemberId p1, MemberId p2,
 			activeMatchRecipients_[tableId].push_back(std::move(recipient));
 		}
 	};
-	freezeRecipient(p1); freezeRecipient(p2);
+	// The fighters in seat order (TableSeats.hxx): each one's slot in the match.
+	for (const auto fighter : SeatedMembers(*table)) freezeRecipient(fighter);
 	// Queue members become spectators for this match at the grant boundary.
 	// This freezes the complete native roster before MatchAuthority emits its
-	// prepare message while retaining FIFO order for any overflow.
+	// prepare message while retaining FIFO order for any overflow. A table
+	// nobody may watch (Watchable) keeps its queue waiting for a seat.
 	for (const auto queued : table->queue) {
-		if (table->spectators.size() >= MaxSpectators) break;
+		if (!Watchable(*table) || table->spectators.size() >= MaxSpectators) break;
 		if (std::find(table->spectators.begin(), table->spectators.end(), queued) == table->spectators.end()) {
 			table->spectators.push_back(queued);
 			// Keep the queue entry. It remains the FIFO source for the next
@@ -705,7 +721,7 @@ Result RoomAuthority::EndMatch(std::uint8_t tableId, std::uint64_t generation, M
 	// unlocks their delays.
 	ClearReadiness(*table);
 	if (goal != 0 && winnerSeat >= 0 && table->score[winnerSeat] >= goal) CompleteSet(*table, winnerSeat);
-	table->phase = table->p1 != 0 && table->p2 != 0 ? TablePhase::Waiting : TablePhase::Idle;
+	table->phase = SeatsFilled(*table) ? TablePhase::Waiting : TablePhase::Idle;
 	table->resultPending = false;
 	resultReporter_[tableId] = 0;
 	resultPendingSince_[tableId] = 0;

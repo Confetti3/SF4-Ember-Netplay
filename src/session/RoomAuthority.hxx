@@ -201,6 +201,9 @@ private:
 	Result ApplyNameTable(MemberId member, const Action& action, Table* table);
 	Result ApplyAcknowledgeTerminal(MemberId member, const Action& action);
 	Result ApplySetRules(MemberId member, const Action& action, Table* table);
+	Result ApplySetTeams(MemberId member, const Action& action);
+	// Whether the pair `seat`'s side would field is one the game allows (PairAllowed).
+	bool SidePairAllowed(const Table& table, int seat) const;
 	Result ApplyQueue(MemberId member, const Action& action, Table* table);
 	Result ApplyUnqueue(MemberId member, Table* table);
 	Result ApplyWatch(MemberId member, Table* table);
@@ -349,8 +352,10 @@ private:
 		std::uint8_t table = 0;
 		std::uint64_t generation = 0;
 		MatchResult result = MatchResult::Abort;
-		std::array<MemberId, 2> fighters = {};
+		// The game's fighters in seat order: two, or four at a table of pairs.
+		std::vector<MemberId> fighters;
 		std::vector<TerminalRecipient> recipients;
+		bool Fought(MemberId member) const { return member && std::find(fighters.begin(), fighters.end(), member) != fighters.end(); }
 		bool acknowledged = false;
 		// When it was stored, held as the table deadlines are (ForEachTimer)
 		// while it is unacknowledged: TerminalReceiptTimeoutMs from then, the

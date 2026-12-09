@@ -8,6 +8,11 @@
 //   team-members    the Members screen's rows
 //   team-parts      the seat screen at each table card step (48, 84, 124 and 172 px), facing right and left, a lineup of
 //                   one beside each and a point alone; Members rows (a team, a point alone, one fighter); post-match rows
+//   pair-empty, pair-half, pair-ready, pair-match
+//                   a room of pairs (docs/design/PAIR_TABLES.md): its first table empty (four "Sit here"), half full
+//                   (P1 and P2's partner), all four Ready, and in a match; each table two tables tall, each player a row
+//                   of their own with their own face; pair-match-grid the same in Room layout's Grid
+//   pair-settings   Room settings with the room's Teams row
 //   team-arcade...  the Arcade and King of the hill units floor (ui_render_arcade_units.hxx), and at 1280x720 the room
 //                   in each translation (team-arcade-<tag>)
 // at 1280x720, 1600x900 and 1920x1080, each written as <output><shot>-<width>x<height>.bmp. SF4E_TEAM_FACES names a
@@ -48,6 +53,38 @@ void TeamRoom(sf4e::ui::ShellView& view) {
     // This PC's own pick is the view's.
     view.selectedPick=selection::Pick{};view.selectedPick.fighter=RoomTeams[0].point;view.selectedPick.ultra=RoomTeams[0].partner;
     view.fighterName=ember::Catalog().fighterName(RoomTeams[0].point);
+}
+
+// A room of pairs (Snapshot::teams, docs/design/PAIR_TABLES.md): its first table `state`, the others empty; members 1 and
+// 2 lead, 5 and 6 partner. This PC is member 5, the room's host: P1's partner where it sits, else standing.
+enum class PairState { Empty, Half, Ready, Match };
+void PairRoom(sf4e::ui::ShellView& view, PairState state) {
+    using namespace sf4e;
+    view.room.members.clear();
+    TeamRoom(view);
+    // Two tables: a room of four singles tables that became one of pairs (SetTeams halves them).
+    view.room.tableCount = 2;
+    view.room.host=view.room.localMember=5;
+    for(auto& m:view.room.members)m.host=m.id==5;
+    view.room.teams=room::Teams::Pairs;
+    for(auto& table:view.room.tables){table.teams=room::Teams::Pairs;table.p1=table.p2=0;table.phase=room::TablePhase::Idle;table.score[0]=table.score[1]=0;
+        table.ready[0]=table.ready[1]=false;}
+    auto& t=view.room.tables[0];
+    // Half: P1 and P2's partner, so each side has one open place.
+    if(state==PairState::Half){t.p1=1;t.partners.member={0,6};}
+    if(state==PairState::Ready||state==PairState::Match){t.p1=1;t.p2=2;t.partners.member={5,6};}
+    if(state==PairState::Ready){t.phase=room::TablePhase::Ready;t.ready[0]=t.ready[1]=true;t.partners.ready={true,true};}
+    if(state==PairState::Match){t.phase=room::TablePhase::Playing;t.score[0]=1;}
+    for(auto& m:view.room.members){
+        m.status=room::MemberStatus::Idle;m.table=-1;m.seat=-1;
+        const int seat=room::SeatOfMember(t,m.id);
+        if(seat<0)continue;
+        m.table=0;m.seat=static_cast<std::int8_t>(seat);
+        m.status=state==PairState::Match?room::MemberStatus::Playing:room::Seat(t,seat).ready?room::MemberStatus::Ready:room::MemberStatus::Seated;
+    }
+    view.localSlot=room::SeatOfMember(t,5);
+    view.selectedPick=selection::Pick{};view.selectedPick.fighter=RoomTeams[4].point;view.selectedPick.ultra=RoomTeams[4].partner;
+    view.fighterName=ember::Catalog().fighterName(RoomTeams[4].point);
 }
 
 // The parts on the shell's ground: the seat screen at each step, the Members rows, the post-match rows.
@@ -130,6 +167,17 @@ int ShootTeamSeats(Renderer& renderer, sf4e::ui::SelectionArt* art, const std::s
         page("room", "team-room");
         view.preferences.roomTableGrid = true; page("room", "team-room-grid"); view.preferences.roomTableGrid = false;
         page("room-members", "team-members");
+        struct PairShot { PairState state; const char* shot; };
+        for (const PairShot pair : {PairShot{PairState::Empty, "pair-empty"}, PairShot{PairState::Half, "pair-half"},
+                                    PairShot{PairState::Ready, "pair-ready"}, PairShot{PairState::Match, "pair-match"}}) {
+            PairRoom(view, pair.state); page("room", pair.shot);
+        }
+        view.preferences.roomTableGrid = true; page("room", "pair-match-grid"); view.preferences.roomTableGrid = false;
+        page("room-admin", "pair-settings");
+        view = ShellView();
+        view.controllerReady = view.canChangeController = view.canEditPreferences = view.canEditSelection = view.canOpenRoom = view.helperReady = true;
+        view.controller = "Assigned controller"; view.preferences.displayName = "player1";
+        TeamRoom(view);
         // The parts at the size they all fit.
         if (size.w >= 1920) { parts = true; shoot("team-parts"); parts = false; }
         const auto frames = [&](int count) {

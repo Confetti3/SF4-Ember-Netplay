@@ -170,17 +170,19 @@ int SessionServer::Step()
 	// a fight into a full checkpoint proposal that fenced the whole room.
 	// Delivery is best effort; a peer whose control socket is gone simply
 	// misses a frame, as it did when journaling skipped it. Verification is
-	// the two fighters' exchange, so only theirs is relayed.
+	// the fighters' exchange, so only theirs is relayed.
 	for (auto it = messages.begin(); it != messages.end();) {
 		if (!session::IsRoomVerificationMessage(*it)) { ++it; continue; }
 		const auto conn = it->connection;
 		const auto table = RoomTableFor(conn);
 		const bool live = cidMap.find(conn) != cidMap.end() && RoomMatchAuthority(table) &&
 			RoomMatchAuthority(table)->GetPhase() != session::MatchAuthority::Phase::Idle && IsRoomTableFighter(conn, table);
-		if (live && _transport)
+		if (live && _transport) {
+			const auto payload = StampedVerification(conn, table, it->payload);
 			for (const auto& client : clients)
 				if (client.conn != conn && IsRoomTableParticipant(client.conn, table))
-					_transport->Send(client.conn, it->payload);
+					_transport->Send(client.conn, payload);
+		}
 		it = messages.erase(it);
 	}
 	// A match acknowledgement its authority no longer expects changes nothing.
@@ -221,7 +223,7 @@ int SessionServer::Step()
 			// host is an ordinary player whose game ends like anyone else's.
 			if (departedMember && (priorSnapshot.host != departedMember || priorSnapshot.serverOwned)) {
 				const auto& oldTable = priorSnapshot.tables[table];
-				const bool fighter = oldTable.p1 == departedMember || oldTable.p2 == departedMember;
+				const bool fighter = room::SeatedAt(oldTable, departedMember);
 				const bool matchEnded = authority == nullptr || authority->GetPhase() == session::MatchAuthority::Phase::Idle;
 				if (matchEnded && (fighter || oldTable.spectators.end() != std::find(oldTable.spectators.begin(), oldTable.spectators.end(), departedMember)) &&
 					(oldTable.phase == room::TablePhase::Playing || oldTable.phase == room::TablePhase::Paused)) {
@@ -246,7 +248,7 @@ int SessionServer::Step()
 			// A departed locked-in spectator can release a held start.
 			const auto started = StartReadyTables(leave.events);
 			departureEvents.insert(departureEvents.end(), started.begin(), started.end());
-			ForgetReseatedMatchData(SeatedPairsOf(priorSnapshot));
+			ForgetReseatedMatchData(SeatedFightersOf(priorSnapshot));
 			BroadcastRoomState(departureEvents);
 		}
 		_departingConnections.erase(connection);
@@ -339,6 +341,20 @@ int SessionServer::Step()
 	PruneFrozenMembers();
 	if (_recovery.Enabled()) FinishRecoveryCandidate();
 	return _transportFailed ? -1 : 0;
+}
+
+std::string SessionServer::StampedVerification(session::Connection sender, std::uint8_t table, const std::string& payload) const {
+	const auto* authority = RoomMatchAuthority(table);
+	if (!authority || authority->Fighters() <= sf4e::room::FighterCount) return payload;
+	for (std::size_t slot = 0; slot < authority->Fighters(); ++slot) {
+		if (authority->Fighter(slot) != sender) continue;
+		try {
+			auto message = nlohmann::json::parse(payload);
+			message["fromSlot"] = slot;
+			return DumpJson(message);
+		} catch (const nlohmann::json::exception&) { return payload; }
+	}
+	return payload;
 }
 
 void SessionServer::Respond(session::Connection client, const nlohmann::json& msg, bool retainPublicReplay) {

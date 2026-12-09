@@ -218,8 +218,7 @@ void NotifyRuntimeMatchEnded() {
 	if (!snapshot.roomEpoch || !snapshot.localMember) return;
 	const auto member = std::find_if(snapshot.members.begin(), snapshot.members.end(),
 		[&](const room::Member& item) { return item.id == snapshot.localMember; });
-	if (member == snapshot.members.end() || member->seat < 0 || member->seat >= 2 ||
-		member->table < 0 || member->table >= static_cast<std::int8_t>(room::TableCount)) return;
+	if (member == snapshot.members.end() || !room::SeatTable(snapshot, *member)) return;
 	const auto table = static_cast<std::uint8_t>(member->table);
 	const auto generation = runtime->match->Generation();
 	// The retry loop in TickRuntime revalidates the table's generation and
@@ -287,7 +286,8 @@ void NotifyRuntimeMatchResult(room::MatchResult result, std::uint64_t captureFra
 	capture.roomEpoch = snapshot.roomEpoch;
 	capture.generation = generation;
 	capture.table = static_cast<std::uint8_t>(member->table);
-	capture.slot = static_cast<unsigned>(runtime->match->LocalSlot());
+	// The side this fighter plays (a partner's is its lead's): what its record counts as a win or a loss.
+	capture.slot = static_cast<unsigned>(room::SideOfSeat(static_cast<int>(runtime->match->LocalSlot())));
 	capture.result = result;
 	capture.captureFrame = captureFrame;
 	capture.confirmedFrame = confirmedFrame;
@@ -336,7 +336,7 @@ void NoteRuntimeMatchStart(const RuntimeMatchEndpoints& endpoints) {
 	const auto shown = GetRuntimeSnapshotShared();
 	const room::Snapshot* shownRoom = shown ? shown->room.get() : nullptr;
 	CaptureMatchSides(netplay->client._lobbyData.members, room.members, shownRoom ? &shownRoom->members : nullptr, netplay->matchSides);
-	netplay->spectating = endpoints.localSlot >= 2;
+	netplay->spectating = runtime->match->LocalSpectating();
 	LogMatchDelay(endpoints.localSlot);
 	netplay->watchedScore[0] = netplay->watchedScore[1] = 0;
 	const auto* table = room::LocalTable(room);

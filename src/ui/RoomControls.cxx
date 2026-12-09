@@ -25,6 +25,9 @@ const char* ChangeBlockerKey(room::SeatHold hold) {
 constexpr SeatOption SeatOptionList[] = {
     {"sit-p1", room::ActionKind::Queue, 0, "room.take_p1_seat", "room.take_p1_seat"},
     {"sit-p2", room::ActionKind::Queue, 1, "room.take_p2_seat", "room.take_p2_seat"},
+    // A table of pairs' partner seats (room::TableSeats): beside P1, beside P2.
+    {"sit-p3", room::ActionKind::Queue, 2, "room.take_p1_partner_seat", "room.take_p1_partner_seat"},
+    {"sit-p4", room::ActionKind::Queue, 3, "room.take_p2_partner_seat", "room.take_p2_partner_seat"},
     {"queue", room::ActionKind::Queue, -1, "room.join_queue", "room.join_queue"},
     {"watch", room::ActionKind::Watch, -1, "room.choice.watch", "room.watch_next"},
     {"unwatch", room::ActionKind::Unwatch, -1, "room.choice.unwatch", "room.stop_watching"},
@@ -39,7 +42,7 @@ std::string ReadyBlocker(const ShellView& v, const room::Table& t) {
     if (t.phase == TablePhase::Paused) return loc::T("room.result_unresolved.detail");
     if (t.phase == TablePhase::Ready) return loc::T("room.both_ready");
     if (t.phase == TablePhase::Playing && !finishedGame) return loc::T("room.match_in_progress.detail");
-    if (!t.p1 || !t.p2) return loc::T("room.waiting_other_seat");
+    if (!room::SeatsFilled(t)) return loc::T("room.waiting_other_seat");
     if (!v.controllerReady) return loc::T("room.controller_required");
     return v.selectionError;
 }
@@ -165,11 +168,18 @@ const SeatOption* FindSeatOption(const std::string& id) {
 std::vector<MenuChoice> SeatChoices(const ShellView& v, const room::Table& t) {
     const auto& s = v.room;
     if (s.tournament.Active() || !room::FindMember(s, s.localMember) || room::PlaceOf(s, s.localMember).kind != room::Place::Kind::None) return {};
+    static const char* const seatIds[] = {"sit-p1", "sit-p2", "sit-p3", "sit-p4"};
+    // The order the pad and the keys walk them: P1, P2; at a table of pairs each side's lead then its partner, the left
+    // side first (seats 0, 2, 1, 3).
+    static const int pairOrder[] = {0, 2, 1, 3};
     std::vector<const char*> ids;
-    for (int seat = 0; seat < 2; ++seat) if (room::SeatOpenNow(t, seat)) ids.push_back(seat ? "sit-p2" : "sit-p1");
+    for (int k = 0; k < room::SeatCount(t); ++k) {
+        const int seat = room::SeatCount(t) == 4 ? pairOrder[k] : k;
+        if (room::SeatOpenNow(t, seat)) ids.push_back(seatIds[seat]);
+    }
     if (ids.empty()) ids.push_back("queue");
-    // Anyone at the table is someone to watch.
-    if (t.p1 || t.p2) ids.push_back(room::WatchesByChoice(t, s.localMember) ? "unwatch" : "watch");
+    // Anyone at the table is someone to watch, where anyone may watch.
+    if ((t.p1 || t.p2) && room::Watchable(t)) ids.push_back(room::WatchesByChoice(t, s.localMember) ? "unwatch" : "watch");
     std::vector<MenuChoice> offers;
     for (const char* id : ids) {
         const auto* option = FindSeatOption(id);
@@ -271,10 +281,10 @@ ReadyControl DescribeReady(const ShellView& v, const room::Table& t, int seat) {
     using room::TablePhase;
     ReadyControl control;
     // A Ready the runtime still holds is taken back the same way.
-    if (seat >= 0 && seat < 2 && (room::ReadyCancellable(t, seat) || v.readyPress == netplay::ReadyPress::Held)) {
+    if (seat >= 0 && seat < room::SeatCount(t) && (room::ReadyCancellable(t, seat) || v.readyPress == netplay::ReadyPress::Held)) {
         control.label = loc::T("room.unready");
         control.detail = t.spectatorHold ? HoldText(v, t) + " " + loc::T("room.hold.cancel_detail") :
-            std::string(loc::T(t.ready[seat] ? "room.ready.cancel_detail" : "room.ready.locking"));
+            std::string(loc::T(room::Seat(t, seat).ready ? "room.ready.cancel_detail" : "room.ready.locking"));
         if (RoomActionsAvailable(v)) control.kind = ReadyControl::Unready;
         else control.refusal = RoomWaitReason(v);
         return control;
@@ -323,7 +333,7 @@ std::vector<MenuChoice> OwnPlaceChoices(const ShellView& v, const room::Table& t
     return choices;
 }
 std::string ReadyWithText(const ShellView& v, const room::Table& t, int seat) {
-    const auto* opponent = room::FindMember(v.room, seat == 0 ? t.p2 : seat == 1 ? t.p1 : 0);
+    const auto* opponent = seat >= 0 && seat < room::SeatCount(t) ? room::FindMember(v.room, room::Seat(t, seat ^ 1).member) : nullptr;
     const bool against = opponent && ember::ValidFighter(opponent->fighter);
     // The opponent's whole pick: a team by both names.
     const std::string opponentName = against ? LineupName(SharedLook(*opponent).lineup) : std::string();
@@ -368,20 +378,20 @@ std::string HoldStatus(const ShellView& v, const room::Table& t) {
 }
 ReadyDeadline DescribeReadyDeadline(const ShellView& v, const room::Table& t) {
     ReadyDeadline deadline;
-    if (v.room.closed || !t.p1 || !t.p2 || (t.phase != room::TablePhase::Idle && t.phase != room::TablePhase::Waiting)) return deadline;
+    if (v.room.closed || !room::SeatsFilled(t) || (t.phase != room::TablePhase::Idle && t.phase != room::TablePhase::Waiting)) return deadline;
     const auto readyMs = RoomRemainingMs(t.readyRemainingMs, v.roomElapsedMs);
-    if (t.phase == room::TablePhase::Waiting && t.ready[0] != t.ready[1] && readyMs && readyMs <= 30000) {
-        deadline.seat = t.ready[0] ? 1 : 0;
-        deadline.seconds = (readyMs + 999) / 1000;
-    }
+    // The room's clock runs for the one seat every other waits for (RoomAuthority::WaitingForReady).
+    if (t.phase == room::TablePhase::Waiting && readyMs && readyMs <= 30000)
+        for (int seat = 0; seat < room::SeatCount(t); ++seat)
+            if (!room::Seat(t, seat).ready && room::OthersReady(t, seat)) { deadline.seat = seat; deadline.seconds = (readyMs + 999) / 1000; }
     const auto place = room::PlaceOf(v.room, v.room.localMember);
     const auto window = static_cast<unsigned>((std::max)(v.trainingReadySeconds, 0));
-    if (window && place.kind == room::Place::Kind::Seat && place.table == static_cast<int>(t.id) && !t.ready[place.seat] &&
+    if (window && place.kind == room::Place::Kind::Seat && place.table == static_cast<int>(t.id) && !room::Seat(t, place.seat).ready &&
         (!deadline.seconds || window < deadline.seconds)) {
         deadline.seat = place.seat; deadline.seconds = window; deadline.training = true;
     }
     if (!deadline.seconds) return deadline;
-    const auto member = deadline.seat ? t.p2 : t.p1;
+    const auto member = room::Seat(t, deadline.seat).member;
     const auto* fighter = room::FindMember(v.room, member);
     deadline.text = deadline.training ? TrainingReadyText(static_cast<int>(deadline.seconds)) :
         member == v.room.localMember ? loc::Tf("room.ready_timeout.you", deadline.seconds) :
@@ -400,10 +410,10 @@ TableBanner DescribeTableBanner(const ShellView& v, const room::Table& t) {
     // A fighter waiting in Training is being called back to an opponent who
     // sat down (TrainingCall's rule): everyone at the table can see why the
     // game has not started. The trainee is not told about themselves.
-    if (t.p1 && t.p2 && (t.phase == room::TablePhase::Idle || t.phase == room::TablePhase::Waiting)) {
-        for (int seat = 0; seat < 2; ++seat) {
-            const auto* trainee = room::FindMember(v.room, seat ? t.p2 : t.p1);
-            if (!trainee || !trainee->training || t.ready[seat] || trainee->id == v.room.localMember) continue;
+    if (room::SeatsFilled(t) && (t.phase == room::TablePhase::Idle || t.phase == room::TablePhase::Waiting)) {
+        for (int seat = 0; seat < room::SeatCount(t); ++seat) {
+            const auto* trainee = room::FindMember(v.room, room::Seat(t, seat).member);
+            if (!trainee || !trainee->training || room::Seat(t, seat).ready || trainee->id == v.room.localMember) continue;
             banner.text = loc::Tf("room.training_call.calling", trainee->name);
             banner.seat = seat;
             return banner;

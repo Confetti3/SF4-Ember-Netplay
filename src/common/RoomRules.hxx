@@ -25,6 +25,13 @@ enum class DelayPolicy : std::uint8_t { Shared = 0, Own };
 enum class RoomType : std::uint8_t { Classic = 0, Arcade, King };
 inline bool ValidRoomType(long long type) { return type >= 0 && type <= static_cast<int>(RoomType::King); }
 
+// Who plays a room's games (docs/design/PAIR_TABLES.md): a rule of the whole
+// room (room::Snapshot::teams), set by its host (SetTeams). Singles: one player
+// a side, every room of SF4 and SFV. Pairs: two a side, each player one
+// fighter of their side's team, at half as many tables (TableLimit); only in a
+// game that plays them (GameCatalog::validPair) and only in a private Classic
+// room (PairsOffered). The number is the wire's ("teams", only for Pairs).
+enum class Teams : std::uint8_t { Singles = 0, Pairs };
 enum class RotationMode : std::uint8_t { WinnerStays = 0, LoserStays, BothRotate };
 // Whether a Classic table's rotation keeps a set's winner (won) or loser
 // seated after the set; the room moves the others to the back of the queue.

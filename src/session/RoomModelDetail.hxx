@@ -94,4 +94,34 @@ inline void ValidateMemberIds(const std::vector<MemberId>& ids) {
 	for (const auto id : ids) if (id == 0 || !seen.insert(id).second) throw std::invalid_argument("room duplicate member");
 }
 
+// A room's or table's Teams ("teams", written only for Pairs): Singles when absent.
+inline Teams ReadTeams(const nlohmann::json& json) {
+	return json.contains("teams") ? static_cast<Teams>(ReadInt(json, "teams", 0, static_cast<int>(Teams::Pairs))) : Teams::Singles;
+}
+
+// A table of pairs' partner seats as Table's JSON writes them: each list two long, each delay one a room can record.
+inline PartnerSeats ReadPartnerSeats(const nlohmann::json& json) {
+	if (!json.is_object()) throw std::invalid_argument("room partners");
+	const auto pairOf = [&](const char* key) -> const nlohmann::json& {
+		const auto& value = json.at(key);
+		if (!value.is_array() || value.size() != 2) throw std::invalid_argument("room partners");
+		return value;
+	};
+	PartnerSeats seats;
+	const auto& members = pairOf("members");
+	const auto& ready = pairOf("ready");
+	const auto& delay = pairOf("input_delay");
+	const auto& lowerLag = pairOf("lower_lag");
+	for (std::size_t side = 0; side < 2; ++side) {
+		if (!members.at(side).is_number_unsigned() || !ready.at(side).is_boolean() || !lowerLag.at(side).is_boolean() ||
+			!delay.at(side).is_number_unsigned() || delay.at(side).get<std::uint64_t>() > static_cast<std::uint64_t>(InputDelayWireCeiling))
+			throw std::invalid_argument("room partners");
+		seats.member[side] = members.at(side).get<MemberId>();
+		seats.ready[side] = ready.at(side).get<bool>();
+		seats.inputDelay[side] = static_cast<std::uint8_t>(delay.at(side).get<std::uint64_t>());
+		seats.lowerLag[side] = lowerLag.at(side).get<bool>();
+	}
+	return seats;
+}
+
 } } }

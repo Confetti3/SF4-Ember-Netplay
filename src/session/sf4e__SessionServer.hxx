@@ -60,6 +60,10 @@ namespace sf4e {
 		bool IsRoomTableParticipant(session::Connection connection, std::uint8_t table) const;
 		// One of the table's two fighters in its current match.
 		bool IsRoomTableFighter(session::Connection connection, std::uint8_t table) const;
+		// A fighter's verification message as the table's other participants get it: at a table of pairs stamped
+		// with the sender's fighter slot ("fromSlot"), so each receiver keys three senders' hashes apart; in a match
+		// of two exactly as it came.
+		std::string StampedVerification(session::Connection sender, std::uint8_t table, const std::string& payload) const;
 		// A connection reaching a table's native barrier for its live generation:
 		// the two fighters gate it, and the arrivals are reset with each grant. A
 		// participant that arrives after the fighters is released at once.
@@ -362,9 +366,10 @@ namespace sf4e {
 		// (fighters, stage, seed) belongs to the pair that chose it, so after a
 		// room action, a departure or a timer ForgetReseatedMatchData drops it
 		// from every table whose pair is no longer the one in `before`.
-		using SeatedPairs = std::array<std::array<room::MemberId, 2>, room::TableCount>;
-		static SeatedPairs SeatedPairsOf(const room::Snapshot& snapshot);
-		void ForgetReseatedMatchData(const SeatedPairs& before);
+		// Who sits in each table's seats (room::SeatedMembers): a table's match data belongs to them.
+		using SeatedFighters = std::array<std::vector<room::MemberId>, room::TableCount>;
+		static SeatedFighters SeatedFightersOf(const room::Snapshot& snapshot);
+		void ForgetReseatedMatchData(const SeatedFighters& before);
 		std::array<std::set<session::Connection>, room::TableCount> _roomBattleLoaded{};
 		std::array<std::set<session::Connection>, room::TableCount> _roomPunchReady{};
 
@@ -372,6 +377,7 @@ namespace sf4e {
 		void SendRoomProjection(session::Connection connection);
 		void ProjectRoomTable(session::Connection connection, std::uint8_t table);
 		std::uint8_t RoomTableFor(session::Connection connection) const;
-		int RoomSideFor(session::Connection connection, std::uint8_t table) const;
+		// The seat (room::TableSeats.hxx) the connection's member holds at the table, or -1.
+		int RoomSeatFor(session::Connection connection, std::uint8_t table) const;
 	};
 }

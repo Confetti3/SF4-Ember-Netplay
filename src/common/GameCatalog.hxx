@@ -157,6 +157,12 @@ struct GameCatalog {
 	// table's options offer; null for a game with none (SF4, SFV), whose
 	// tables keep 0.
 	const GameRule* gameRule;
+	// Whether the game plays tables of pairs, two players a side, each one
+	// fighter of their side's team (docs/design/PAIR_TABLES.md), and the
+	// fighters a side may field: the lead's pick and the partner's (SFxT: two
+	// different fighters). Null for a game that plays one player a side (SF4,
+	// SFV): no room offers it pairs, and nothing new is on the wire.
+	bool (*validPair)(const sf4e::selection::Pick& lead, const sf4e::selection::Pick& partner);
 };
 
 // A catalog the shared code can use: a roster that fits MaxFighters,

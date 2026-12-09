@@ -29,7 +29,7 @@ Result RoomAuthority::ApplySetCapacity(MemberId member, const Action& action) {
 Result RoomAuthority::ApplySetTableCount(MemberId member, const Action& action) {
 	if (!IsHost(member)) return Reject(RejectReason::NotHost);
 	if (!TableCountChangeable(snapshot_)) return Reject(RejectReason::Unauthorized);
-	if (action.tableCount < 1 || action.tableCount > TableCount) return Reject(RejectReason::InvalidCapacity);
+	if (action.tableCount < 1 || action.tableCount > TableLimit(snapshot_)) return Reject(RejectReason::InvalidCapacity);
 	if (!TableCountAllowed(snapshot_, action.tableCount)) return Reject(RejectReason::WrongPhase);
 	for (const auto& receipt : terminalReceipts_) {
 		if (receipt.table < action.tableCount || receipt.table >= TablesInPlay(snapshot_) || receipt.acknowledged) continue;
@@ -216,7 +216,7 @@ Result RoomAuthority::ApplyPostMatchAnswer(MemberId member, const Action& action
 	Member* item = Find(member);
 	if (!item) return Reject(RejectReason::UnknownMember);
 	const Table* table = FindTable(static_cast<std::uint8_t>(item->table >= 0 ? item->table : TableCount));
-	if (!table || (table->p1 != member && table->p2 != member)) return Reject(RejectReason::NotSeated);
+	if (!table || !SeatedAt(*table, member)) return Reject(RejectReason::NotSeated);
 	if (!action.matchGeneration || action.matchGeneration != table->matchGeneration) return Reject(RejectReason::WrongGeneration);
 	const auto game = action.postMatch == PostMatchWord::None ? 0 : action.game;
 	const auto generation = action.postMatch == PostMatchWord::None ? 0 : action.matchGeneration;
@@ -271,11 +271,46 @@ Result RoomAuthority::ApplySetRules(MemberId member, const Action& action, Table
 	ResetTable(*table, newSet); return Accept();
 }
 
+// The room becomes one of pairs only where pairs are offered (PairsOffered),
+// with no game under way and nobody watching (Watchable); it keeps half its
+// tables (TableLimit bounds them), the ones it gives up empty. It becomes one
+// of singles again only once every partner seat is empty, so nobody loses a
+// seat, with twice the tables. Every table plays the new rule; a table of
+// pairs seats its queue in the seats it gained, and starts a new set.
+Result RoomAuthority::ApplySetTeams(MemberId member, const Action& action) {
+	if (!IsHost(member)) return Reject(RejectReason::NotHost);
+	if (action.teams == snapshot_.teams) return Accept();
+	if (action.teams == Teams::Pairs && !PairsOffered(snapshot_)) return Reject(RejectReason::Unauthorized);
+	// A table of pairs takes two tables' room on the board: a room of pairs keeps half its tables (at least one), and
+	// one of singles again twice as many, so the board is never taller than the room's singles board.
+	const std::size_t count = snapshot_.tableCount;
+	const auto inPlay = action.teams == Teams::Pairs ? (std::min)((count + 1) / 2, TableLimitFor(Teams::Pairs)) : (std::min)(2 * count, TableCount);
+	for (std::size_t i = 0; i < TableCount; ++i) {
+		const Table& table = snapshot_.tables[i];
+		if (GameUnderWay(table)) return Reject(RejectReason::WrongPhase);
+		if (action.teams == Teams::Singles ? !PartnerSeatsEmpty(table) :
+			!table.spectators.empty() || !table.watchingNext.empty() || (i >= inPlay && !TableEmpty(table)))
+			return Reject(RejectReason::InvalidRules);
+	}
+	snapshot_.teams = action.teams;
+	snapshot_.tableCount = static_cast<std::uint8_t>(inPlay);
+	for (auto& table : snapshot_.tables) {
+		ClearReadiness(table);
+		table.teams = action.teams;
+		table.streakHolder = 0; table.streak = 0;
+		ResetTable(table, true);
+		SeatQueued(table);
+		NormalizeTableMembers(table);
+	}
+	TouchRoom();
+	return Accept();
+}
+
 Result RoomAuthority::ApplyQueue(MemberId member, const Action& action, Table* table) {
 	if (HasOutstandingTerminalReceiptForMember(member)) return Reject(RejectReason::TerminalLedgerFull);
-	const bool asked = action.seat == 0 || action.seat == 1;
+	const bool asked = action.seat >= 0;
 	for (const auto& other : snapshot_.tables) {
-		if (other.p1 == member || other.p2 == member) return Reject(RejectReason::AlreadySeated);
+		if (SeatedAt(other, member)) return Reject(RejectReason::AlreadySeated);
 		if (std::find(other.queue.begin(), other.queue.end(), member) != other.queue.end()) return Reject(RejectReason::AlreadyQueued);
 	}
 	const auto refused = SeatRefusal(member, action);
@@ -288,7 +323,7 @@ Result RoomAuthority::ApplyQueue(MemberId member, const Action& action, Table* t
 	table->queue.push_back(member);
 	if (asked) FillVacancy(*table, action.seat);
 	SeatQueued(*table); Touch(*table);
-	NormalizeMemberStatus(member); NormalizeMemberStatus(table->p1); NormalizeMemberStatus(table->p2);
+	NormalizeMemberStatus(member); NormalizeTableMembers(*table);
 	return Accept();
 }
 
@@ -315,10 +350,10 @@ Result RoomAuthority::ApplyUnqueue(MemberId member, Table* table) {
 	// leave a waiting table. Never mutate a frozen match: the match
 	// authority owns teardown and the result/abort action must win the
 	// race with a UI unseat request.
-	const int seat = table->p1 == member ? 0 : table->p2 == member ? 1 : -1;
+	const int seat = SeatOfMember(*table, member);
 	if (seat < 0) return Reject(RejectReason::NotQueued);
 	if (table->phase == TablePhase::Playing || table->phase == TablePhase::Paused) return Reject(RejectReason::WrongPhase);
-	if (seat == 0) table->p1 = 0; else table->p2 = 0;
+	SeatAt(*table, seat).member = 0;
 	if (auto* standing = Find(member)) standing->delayLocked = false;
 	ClearReadiness(*table);
 	table->score[0] = table->score[1] = 0;
@@ -328,8 +363,7 @@ Result RoomAuthority::ApplyUnqueue(MemberId member, Table* table) {
 	NormalizeMemberStatus(member);
 	SeatQueued(*table);
 	KeepStreak(*table);
-	NormalizeMemberStatus(table->p1);
-	NormalizeMemberStatus(table->p2);
+	NormalizeTableMembers(*table);
 	return Accept();
 }
 
@@ -343,9 +377,10 @@ Result RoomAuthority::ApplyWatch(MemberId member, Table* table) {
 		Touch(*table); NormalizeMemberStatus(member); return Accept();
 	}
 	if (IsTableMember(*table, member)) return Reject(RejectReason::AlreadySeated);
+	if (!Watchable(*table)) return Reject(RejectReason::NotWatchable);
 	for (const auto& other : snapshot_.tables) {
 		if (std::find(other.queue.begin(), other.queue.end(), member) != other.queue.end()) return Reject(RejectReason::AlreadyQueued);
-		if (other.p1 == member || other.p2 == member) return Reject(RejectReason::AlreadySeated);
+		if (SeatedAt(other, member)) return Reject(RejectReason::AlreadySeated);
 	}
 	if (table->spectators.size() + table->watchingNext.size() >= MaxSpectators) return Reject(RejectReason::WrongPhase);
 	StopWatching(member);
@@ -386,8 +421,7 @@ Result RoomAuthority::ApplyUnwatch(MemberId member, Table* table) {
 // next start.
 Result RoomAuthority::ApplyLeaveGame(MemberId member, Table* table) {
 	const auto roster = MatchRoster(table->id);
-	if (table->p1 == member || table->p2 == member ||
-		std::find(roster.begin(), roster.end(), member) == roster.end()) return Reject(RejectReason::NotWatching);
+	if (SeatedAt(*table, member) || std::find(roster.begin(), roster.end(), member) == roster.end()) return Reject(RejectReason::NotWatching);
 	auto* item = Find(member);
 	if (item && item->spectatorLocked) { item->spectatorLocked = false; Touch(*table); }
 	return Accept();
@@ -399,13 +433,17 @@ Result RoomAuthority::ApplyReadiness(MemberId member, const Action& action, Tabl
 	if (table->phase != TablePhase::Waiting && table->phase != TablePhase::Ready) return Reject(RejectReason::WrongPhase);
 	// An Arcade pair readies again only once both chose Rematch.
 	if (table->deciding) return Reject(RejectReason::WrongPhase);
-	const int seat = table->p1 == member ? 0 : 1;
+	const int seat = SeatOfMember(*table, member);
+	const SeatRef held = SeatAt(*table, seat);
 	if (action.inputDelay > InputDelayWireCeiling) return Reject(RejectReason::Unauthorized);
 	// What an earlier build could choose above the limit plays at the limit.
 	const auto delay = static_cast<std::uint8_t>((std::min)(static_cast<int>(action.inputDelay), MaximumInputDelay));
 	// Once Ready has captured a value, a second Ready cannot replace it.
 	// Unready is the explicit unlock operation.
-	if (action.kind == ActionKind::Ready && table->ready[seat]) return Reject(RejectReason::WrongPhase);
+	if (action.kind == ActionKind::Ready && held.ready) return Reject(RejectReason::WrongPhase);
+	// A side of a table of pairs never fields a pair the game refuses: the
+	// Ready that would complete it is refused, and its player picks again.
+	if (action.kind == ActionKind::Ready && SeatCount(*table) == 4 && !SidePairAllowed(*table, seat)) return Reject(RejectReason::PairNotAllowed);
 	// A bound table reserves a generation when both are ready; refuse before
 	// anything changes if none is left.
 	if (action.kind == ActionKind::Ready && BoundTable(*table) &&
@@ -417,15 +455,15 @@ Result RoomAuthority::ApplyReadiness(MemberId member, const Action& action, Tabl
 	// independent of the generic effect journal and therefore survives
 	// compaction.
 	if (action.kind == ActionKind::Ready && table->phase == TablePhase::Waiting &&
-		table->ready[seat == 0 ? 1 : 0] && HasOutstandingTerminalReceipt(table->id))
+		OthersReady(*table, seat) && HasOutstandingTerminalReceipt(table->id))
 		return Reject(RejectReason::TerminalLedgerFull);
 	if (action.kind == ActionKind::Ready) {
-		table->ready[seat] = true;
+		held.ready = true;
 		item->selectedDelay = delay;
 		item->frozenDelay = delay;
 		item->delayLocked = true;
-		table->inputDelay[seat] = delay;
-		table->lowerLag[seat] = action.lowerLag;
+		held.inputDelay = delay;
+		held.lowerLag = action.lowerLag;
 	} else {
 		ReleaseReady(*table, seat, *item);
 	}
@@ -434,11 +472,22 @@ Result RoomAuthority::ApplyReadiness(MemberId member, const Action& action, Tabl
 
 void RoomAuthority::ReleaseReady(Table& table, int seat, Member& item) {
 	ClearSeatReadiness(table, seat);
-	table.inputDelay[seat] = item.selectedDelay;
+	SeatAt(table, seat).inputDelay = item.selectedDelay;
+}
+
+// The pair `seat`'s side would field, with `seat`'s member's shown pick, is one
+// the game allows; true while the other seat of the side has not readied (its
+// own Ready is judged then).
+bool RoomAuthority::SidePairAllowed(const Table& table, int seat) const {
+	const SeatView pair = Seat(table, PairSeatOf(seat));
+	const Member* own = Find(Seat(table, seat).member);
+	const Member* other = Find(pair.member);
+	if (!pair.ready || !own || !other) return true;
+	return PairAllowed(ShownPick(*own), ShownPick(*other));
 }
 
 Result RoomAuthority::SettleReadiness(Table& table, MemberId member) {
-	table.phase = table.ready[0] && table.ready[1] ? TablePhase::Ready : TablePhase::Waiting;
+	table.phase = AllSeatsReady(table) ? TablePhase::Ready : TablePhase::Waiting;
 	// A locked-in spectator still retiring the last game gets a bounded wait
 	// before the start; ReleaseHeldStarts ends it.
 	table.spectatorHold = table.phase == TablePhase::Ready && LockedSpectatorReturning(table);
@@ -566,7 +615,7 @@ Result RoomAuthority::ApplyAction(MemberId member, const Action& action) {
 	if (snapshot_.closed && action.kind != ActionKind::Leave) return Reject(RejectReason::Closed);
 	if (action.roomEpoch != snapshot_.roomEpoch) return Reject(RejectReason::StaleRoom);
 	const bool roomAction = action.kind == ActionKind::SetCapacity || action.kind == ActionKind::SetTableCount || action.kind == ActionKind::Lock ||
-		action.kind == ActionKind::SetWiredOnly || action.kind == ActionKind::SetMaxPing || action.kind == ActionKind::SetFriendsHidden || action.kind == ActionKind::SetTinyFighters || action.kind == ActionKind::SetSkipScenes || action.kind == ActionKind::SetBannedStages || action.kind == ActionKind::Kick || action.kind == ActionKind::Close || action.kind == ActionKind::Rename ||
+		action.kind == ActionKind::SetWiredOnly || action.kind == ActionKind::SetMaxPing || action.kind == ActionKind::SetFriendsHidden || action.kind == ActionKind::SetTinyFighters || action.kind == ActionKind::SetSkipScenes || action.kind == ActionKind::SetBannedStages || action.kind == ActionKind::SetTeams || action.kind == ActionKind::Kick || action.kind == ActionKind::Close || action.kind == ActionKind::Rename ||
 		action.kind == ActionKind::TransferHost;
 	if (roomAction && action.revision != snapshot_.revision) return Reject(RejectReason::StaleRoom);
 	const bool generationScopedUnwatch = action.kind == ActionKind::Unwatch && action.matchGeneration != 0;
@@ -614,6 +663,7 @@ Result RoomAuthority::ApplyAction(MemberId member, const Action& action) {
 	if (action.kind == ActionKind::SetFriendsHidden) return ApplySetFriendsHidden(member, action);
 	if (action.kind == ActionKind::SetTinyFighters) return ApplySetTinyFighters(member, action);
 	if (action.kind == ActionKind::SetSkipScenes) return ApplySetSkipScenes(member, action);
+	if (action.kind == ActionKind::SetTeams) return ApplySetTeams(member, action);
 	if (action.kind == ActionKind::SetBannedStages) return ApplySetBannedStages(member, action);
 	// The bound fighters keep their seats; nobody is kicked from a match room.
 	if (action.kind == ActionKind::Kick && snapshot_.tournament.Active()) return Reject(RejectReason::Unauthorized);
@@ -645,7 +695,7 @@ Result RoomAuthority::ApplyAction(MemberId member, const Action& action) {
 		if (validResult) {
 			TerminalReceipt* receipt = nullptr;
 			for (auto& candidate : terminalReceipts_) {
-				const bool fighter = candidate.fighters[0] == member || candidate.fighters[1] == member;
+				const bool fighter = candidate.Fought(member);
 				const bool authorizedCancel = action.kind == ActionKind::CancelResult && IsHost(member);
 				if (candidate.table == action.table && candidate.generation == action.matchGeneration &&
 					candidate.result == expected && (fighter || authorizedCancel)) {

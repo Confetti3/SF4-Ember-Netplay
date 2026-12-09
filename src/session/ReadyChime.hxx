@@ -1,5 +1,6 @@
 #pragma once
 #include "RoomModel.hxx"
+#include "TableSeats.hxx"
 #include <cstdint>
 
 namespace sf4e { namespace room {
@@ -12,15 +13,17 @@ public:
     static constexpr std::uint64_t QuietMs = 4000;
     bool Update(const Snapshot& room, std::uint64_t nowMs) {
         const Table* at = nullptr;
-        int seat = 0;
+        int seat = -1;
         for (const auto& table : room.tables) {
             if (!room.localMember) break;
-            if (table.p1 == room.localMember || table.p2 == room.localMember) { at = &table; seat = table.p2 == room.localMember; break; }
+            seat = SeatOfMember(table, room.localMember);
+            if (seat >= 0) { at = &table; break; }
         }
-        const MemberId opponent = at ? (seat ? at->p1 : at->p2) : 0;
-        const bool ready = opponent && at->ready[1 - seat];
+        // The seat across, and the moment every other seat is ready: this player's Ready is the last one the table waits for.
+        const MemberId opponent = at ? Seat(*at, seat ^ 1).member : 0;
+        const bool ready = opponent && OthersReady(*at, seat);
         const bool fresh = ready && !(opponentReady_ && opponent == opponent_ && at->id == table_);
-        const bool ring = fresh && !at->ready[seat] && (!rangAtMs_ || nowMs - rangAtMs_ >= QuietMs);
+        const bool ring = fresh && !Seat(*at, seat).ready && (!rangAtMs_ || nowMs - rangAtMs_ >= QuietMs);
         opponent_ = opponent; table_ = at ? at->id : NoTable; opponentReady_ = ready;
         if (ring) rangAtMs_ = nowMs;
         return ring;
