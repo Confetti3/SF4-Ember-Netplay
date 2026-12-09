@@ -21,6 +21,7 @@ namespace sf4e {
 			int LimitFrame(float frameDelta);
 			int LimitPacedFrame(float frameDelta);
 			void BuildPresentParameters();
+			DWORD CreateDevice();
 
 			// Rift pacing hand-off with the game tick. The limiter runs after
 			// Present on the game thread (0x7716E0), whatever the game's

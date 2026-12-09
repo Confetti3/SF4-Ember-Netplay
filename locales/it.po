@@ -2037,6 +2037,12 @@ msgstr "Senza bordi"
 msgid "player.borderless_detail"
 msgstr "Il gioco riempie lo schermo in una finestra senza cornice, disegnato alla risoluzione dello schermo in 16:9, con bande nere su schermi più larghi o più alti. Finché è attivo, Alt+Invio e le opzioni di risoluzione e schermo intero del gioco non fanno nulla; il gioco conserva la tua scelta per quando sarà disattivato. Riguarda solo questo PC. Le modifiche si applicano al prossimo avvio del gioco."
 
+msgid "player.actual_size"
+msgstr "Dimensione reale"
+
+msgid "player.actual_size_detail"
+msgstr "A schermo intero l'immagine del gioco mantiene la dimensione della sua risoluzione, centrata con il nero intorno, invece di essere allungata su tutto lo schermo. Scegli una risoluzione più bassa nelle opzioni del gioco per un'immagine più piccola. Senza bordi lo ignora. Riguarda solo questo PC. Le modifiche valgono dal prossimo avvio del gioco."
+
 msgid "size.small"
 msgstr "Piccola"
 

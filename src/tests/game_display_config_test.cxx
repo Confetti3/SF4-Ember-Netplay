@@ -11,6 +11,7 @@ using sf4e::gameconfig::BorderlessOverride;
 using sf4e::gameconfig::DisplayConfigOverrides;
 using sf4e::gameconfig::DisplayMode;
 using sf4e::gameconfig::Fit16By9;
+using sf4e::gameconfig::FullscreenFit;
 
 // Main's display block in the tests: the config write puts modes here.
 struct FakeMain {
@@ -152,6 +153,51 @@ static void BorderlessAreaIsTheLargestWhole16By9() {
 	CHECK(!Fit16By9(15, 9).Valid() && !Fit16By9(0, 0).Valid());
 }
 
+// On a monitor wider than any mode the game lists, the picture takes the
+// largest size of its own shape, centred; the game fills any other monitor.
+static void FullscreenFitOnlyOnMonitorsTheGameCannotFill() {
+	const auto ultrawide = FullscreenFit(2560, 1440, 3440, 1440, false, false);
+	CHECK(ultrawide.x == 440 && ultrawide.y == 0 && ultrawide.width == 2560 && ultrawide.height == 1440);
+	const auto superUltrawide = FullscreenFit(2560, 1440, 5120, 1440, false, false);
+	CHECK(superUltrawide.x == 1280 && superUltrawide.width == 2560 && superUltrawide.height == 1440);
+	const auto smaller = FullscreenFit(1920, 1080, 5120, 1440, false, false);
+	CHECK(smaller.x == 1280 && smaller.y == 0 && smaller.width == 2560 && smaller.height == 1440);
+	const auto sixteenByTen = FullscreenFit(1920, 1200, 3440, 1440, false, false);
+	CHECK(sixteenByTen.x == 568 && sixteenByTen.y == 0 && sixteenByTen.width == 2304 && sixteenByTen.height == 1440);
+	const auto larger = FullscreenFit(3840, 2160, 3440, 1440, false, false);
+	CHECK(larger.x == 440 && larger.width == 2560 && larger.height == 1440);
+	CHECK(!FullscreenFit(1920, 1080, 1920, 1080, false, false).Valid());
+	CHECK(!FullscreenFit(1920, 1080, 1920, 1200, false, false).Valid());
+	CHECK(!FullscreenFit(1920, 1080, 2560, 1440, false, false).Valid());
+	CHECK(!FullscreenFit(1800, 1000, 1800, 1000, false, false).Valid());
+	CHECK(!FullscreenFit(0, 0, 3440, 1440, false, false).Valid());
+}
+
+// Actual size: the picture keeps its pixels on any monitor larger than it,
+// and a picture as large as the monitor fills it as before.
+static void ActualSizeKeepsThePictureSizeOnAnyLargerMonitor() {
+	const auto bordered = FullscreenFit(1920, 1080, 2560, 1440, true, false);
+	CHECK(bordered.x == 320 && bordered.y == 180 && bordered.width == 1920 && bordered.height == 1080);
+	const auto sixteenByTen = FullscreenFit(1920, 1080, 1920, 1200, true, false);
+	CHECK(sixteenByTen.x == 0 && sixteenByTen.y == 60 && sixteenByTen.height == 1080);
+	const auto ultrawide = FullscreenFit(1920, 1080, 5120, 1440, true, false);
+	CHECK(ultrawide.x == 1600 && ultrawide.y == 180 && ultrawide.width == 1920);
+	CHECK(!FullscreenFit(2560, 1440, 2560, 1440, true, false).Valid());
+	CHECK(!FullscreenFit(2560, 1440, 1920, 1080, true, false).Valid());
+}
+
+// A multisampled picture cannot be scaled by the copy that resolves it: it
+// keeps its own pixels where they fit, and is not placed where they do not.
+static void MultisampledPictureIsNeverScaled() {
+	const auto smaller = FullscreenFit(1920, 1080, 3440, 1440, false, true);
+	CHECK(smaller.x == 760 && smaller.y == 180 && smaller.width == 1920 && smaller.height == 1080);
+	const auto full = FullscreenFit(2560, 1440, 3440, 1440, false, true);
+	CHECK(full.x == 440 && full.y == 0 && full.width == 2560 && full.height == 1440);
+	CHECK(!FullscreenFit(3840, 2160, 3440, 1440, false, true).Valid());
+	const auto actual = FullscreenFit(1920, 1080, 2560, 1440, true, true);
+	CHECK(actual.x == 320 && actual.y == 180 && actual.width == 1920);
+}
+
 static bool Holds(const DisplayMode& mode, uint32_t width, uint32_t height, uint32_t fullScreen) {
 	return mode == DisplayMode{width, height, fullScreen};
 }
@@ -220,6 +266,9 @@ static void OneWriteGivesBothOverridesThePlayersValues() {
 
 int main() {
 	BorderlessAreaIsTheLargestWhole16By9();
+	FullscreenFitOnlyOnMonitorsTheGameCannotFill();
+	ActualSizeKeepsThePictureSizeOnAnyLargerMonitor();
+	MultisampledPictureIsNeverScaled();
 	BorderlessWritesThePlayersModeAsAsked();
 	BorderlessSavesAModeChosenInTheGamesOptions();
 	BorderlessRestoreHandsTheModeBack();

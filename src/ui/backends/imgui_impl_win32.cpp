@@ -117,8 +117,8 @@ struct ImGui_ImplWin32_Data
     std::atomic<ImGuiMouseCursor> LastMouseCursor;  // SF4 Ember: atomic, read by WM_SETCURSOR
     UINT32                      KeyboardCodePage;
     sf4e::ui::Win32InputBridge* InputBridge;        // SF4 Ember: see ImGui_ImplWin32_SetInputBridge
-    ImVec2                      RenderSize;         // SF4 Ember: see ImGui_ImplWin32_SetRenderSize
-    ImVec2                      MouseScale;         // SF4 Ember: client to display coordinates, this frame
+    sf4e::ui::RenderArea        Render;             // SF4 Ember: see ImGui_ImplWin32_SetRenderSize
+    sf4e::ui::MouseMap          Mouse;              // SF4 Ember: client to display coordinates, this frame
 
 #ifndef IMGUI_IMPL_WIN32_DISABLE_GAMEPAD
     bool                        HasGamepad;
@@ -128,7 +128,7 @@ struct ImGui_ImplWin32_Data
     PFN_XInputGetState          XInputGetState;
 #endif
 
-    ImGui_ImplWin32_Data() : hWnd(), MouseHwnd(), MouseTrackedArea(0), MouseButtonsDown(), Time(), TicksPerSecond(), LastMouseCursor(0), KeyboardCodePage(), InputBridge(), RenderSize(0, 0), MouseScale(1, 1) // SF4 Ember: no memset over atomics
+    ImGui_ImplWin32_Data() : hWnd(), MouseHwnd(), MouseTrackedArea(0), MouseButtonsDown(), Time(), TicksPerSecond(), LastMouseCursor(0), KeyboardCodePage(), InputBridge(), Render(), Mouse() // SF4 Ember: no memset over atomics
 #ifndef IMGUI_IMPL_WIN32_DISABLE_GAMEPAD
         , HasGamepad(), WantUpdateHasGamepad(), XInputDLL(), XInputGetCapabilities(), XInputGetState()
 #endif
@@ -154,7 +154,7 @@ static void ImGui_ImplWin32_Submit(ImGuiIO& io, const sf4e::ui::Win32Input& inpu
     ImGui_ImplWin32_Data* bd = (ImGui_ImplWin32_Data*)io.BackendPlatformUserData;
     // Through a bridge the drawing thread scales the mouse when it applies the input.
     sf4e::ui::Win32InputBridge* bridge = bd != nullptr ? bd->InputBridge : nullptr;
-    sf4e::ui::DeliverWin32Input(bridge, io, input, bridge == nullptr && bd != nullptr ? bd->MouseScale : ImVec2(1, 1));
+    sf4e::ui::DeliverWin32Input(bridge, io, input, bridge == nullptr && bd != nullptr ? bd->Mouse : sf4e::ui::MouseMap());
 }
 static void ImGui_ImplWin32_SubmitKeyEvent(ImGuiIO& io, ImGuiKey key, bool down, int native_keycode)
 {
@@ -335,7 +335,8 @@ static void ImGui_ImplWin32_UpdateMouseData(ImGuiIO& io)
         // (Optional) Set OS mouse position from Dear ImGui if requested (rarely used, only when io.ConfigNavMoveSetMousePos is enabled by user)
         if (io.WantSetMousePos)
         {
-            POINT pos = { (int)(io.MousePos.x / bd->MouseScale.x), (int)(io.MousePos.y / bd->MouseScale.y) };
+            const ImVec2 at = bd->Mouse.ToClient(io.MousePos.x, io.MousePos.y); // SF4 Ember: the picture's mouse map
+            POINT pos = { (int)at.x, (int)at.y };
             if (::ClientToScreen(bd->hWnd, &pos))
                 ::SetCursorPos(pos.x, pos.y);
         }
@@ -346,7 +347,7 @@ static void ImGui_ImplWin32_UpdateMouseData(ImGuiIO& io)
         {
             POINT pos;
             if (::GetCursorPos(&pos) && ::ScreenToClient(bd->hWnd, &pos))
-                io.AddMousePosEvent((float)pos.x * bd->MouseScale.x, (float)pos.y * bd->MouseScale.y);
+                bd->Mouse.AddPos(io, (float)pos.x, (float)pos.y); // SF4 Ember: the picture's mouse map
         }
     }
 }
@@ -419,15 +420,14 @@ void    ImGui_ImplWin32_NewFrame()
     RECT rect = { 0, 0, 0, 0 };
     ::GetClientRect(bd->hWnd, &rect);
     const ImVec2 client((float)(rect.right - rect.left), (float)(rect.bottom - rect.top));
-    // SF4 Ember: with a render size, ImGui lays out in the game's backbuffer pixels,
-    // which Present stretches over the client area, and the mouse is scaled to match.
-    const bool scaled = bd->RenderSize.x > 0 && bd->RenderSize.y > 0 && client.x > 0 && client.y > 0;
-    io.DisplaySize = scaled ? bd->RenderSize : client;
-    bd->MouseScale = scaled ? ImVec2(bd->RenderSize.x / client.x, bd->RenderSize.y / client.y) : ImVec2(1, 1);
+    // SF4 Ember: with a render size, ImGui lays out in the game's backbuffer pixels, which
+    // cover the client area or a centred part of it (RenderArea), and the mouse is mapped to match.
+    io.DisplaySize = bd->Render.DisplaySize(client);
+    bd->Mouse = bd->Render.Mouse(client);
 
     // SF4 Ember: the window procedure's input, in the order it arrived.
     if (bd->InputBridge != nullptr)
-        bd->InputBridge->ApplyTo(io, bd->MouseScale);
+        bd->InputBridge->ApplyTo(io, bd->Mouse);
 
     // Setup time step
     INT64 current_time = 0;
@@ -830,11 +830,11 @@ IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandlerEx(HWND hwnd, UINT msg, WPA
 
 // SF4 Ember: the size the game draws at, when it can differ from the window's
 // client area (zero: use the client area). The next NewFrame applies it.
-IMGUI_IMPL_API void ImGui_ImplWin32_SetRenderSize(float width, float height)
+IMGUI_IMPL_API void ImGui_ImplWin32_SetRenderSize(const sf4e::ui::RenderArea& area)
 {
     ImGui_ImplWin32_Data* bd = ImGui_ImplWin32_GetBackendData();
     if (bd != nullptr)
-        bd->RenderSize = ImVec2(width, height);
+        bd->Render = area;
 }
 
 // SF4 Ember: set right after ImGui_ImplWin32_Init (see Win32InputBridge.hxx).
