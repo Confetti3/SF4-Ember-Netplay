@@ -64,7 +64,20 @@ namespace sf4e {
 		// loss, join rejections), or empty.
 		char lastError[256] = { 0 };
 		NoticeSeverity lastErrorSeverity = NoticeSeverity::Info;
-        MatchSide matchSides[2];
+        // The match's fighters in seat order (CaptureMatchSeats): the leads, then a table of pairs' partners; and each
+        // one's own link as the game hears it (LinkSample::seats).
+        MatchSide matchSeats[MaxMatchSeats];
+        SeatLink seatLinks[MaxMatchSeats];
+        // The local member's table's terms, for the match HUD's team panel (MatchStripOf): its set length, rounds,
+        // round time and game rule, and the game of the set now (from 1; 0 once the set is decided). Unset outside a room.
+        struct Terms {
+            bool known = false;
+            unsigned game = 0;
+            room::SetFormat format = room::SetFormat::Unlimited;
+            std::uint8_t roundCount = 0;
+            std::uint16_t roundTime = 0;
+            std::uint8_t gameRule = 0;
+        } terms;
         // The pair's running win count from its room table; unset outside a room.
         bool hasMatchScore = false;
         std::uint32_t matchScore[2] = { 0, 0 };

@@ -2631,6 +2631,9 @@ msgstr "연결 불안정"
 msgid "match.versus_short"
 msgstr "vs"
 
+msgid "match.game_n"
+msgstr "{0}경기"
+
 msgid "match.ping"
 msgstr "핑"
 

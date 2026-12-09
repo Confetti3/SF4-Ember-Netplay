@@ -53,7 +53,10 @@ namespace sf4e {
 			st.inLobby = st.connected && !live;
 			st.inMatch = live;
 			st.inputDelay = RuntimeSession::netplay->delay;
-			for (int side = 0; side < 2; ++side) st.matchSides[side] = RuntimeSession::netplay->matchSides[side];
+			for (std::size_t seat = 0; seat < MaxMatchSeats; ++seat) {
+				st.matchSeats[seat] = RuntimeSession::netplay->matchSeats[seat];
+				st.seatLinks[seat] = link.seats[seat];
+			}
 			// Spectators carry their table too, so everyone watching sees the same count.
 			const auto& room = RuntimeSession::netplay->client.GetRoomSnapshot();
 			std::uint32_t liveScore[2] = { 0, 0 };
@@ -67,6 +70,8 @@ namespace sf4e {
 					st.spectators = static_cast<int>(table.spectators.size());
 					const bool decided = table.lastSet.generation != 0 && table.lastSet.generation == table.matchGeneration;
 					for (int side = 0; side < 2; ++side) liveScore[side] = decided ? table.lastSet.score[side] : table.score[side];
+					st.terms = {true, decided ? 0u : table.score[0] + table.score[1] + 1, table.rules.format, table.rules.roundCount,
+						room::MatchRoundTime(room, table), table.rules.gameRule};
 				}
 			const auto place = room::PlaceOf(room, room.localMember);
 			if (place.kind == room::Place::Kind::Queue) {

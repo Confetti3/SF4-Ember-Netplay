@@ -33,7 +33,8 @@
 // --levels: fighter points in the game's digits, bands on pictures and meters
 //   (all of it shows in --size 3840x2160)
 // --hud 0|1: a fight's HUD with room chat's feed over it; --chatbox: the message box its key opens there instead,
-//   with the conversation, a member typing and a draft (keys type into it; --watching words it for a spectator)
+//   with the conversation, a member typing and a draft (keys type into it; --watching words it for a spectator);
+//   --team: a table of pairs' four fighters, --quiet: no chat over it, --ground RRGGBB: a flat colour in place of the art
 // --points public|private with --room or --arcade: every member's card as the bridge would have it, in a public room
 //   or a private one (which shows none). Akira keeps their points private and Riley has no card yet; FRaccie's
 //   own points are --profile's (played). On a wide window --screen room-members --keys enter opens a member's popout, and a
@@ -87,6 +88,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <string>
@@ -169,11 +171,15 @@ unsigned KeyBit(const std::string& key) {
 // The menu art filling the window, standing in for the game behind a HUD or the
 // training controls. A window that never comes to the front is put behind those
 // made before it, so it is drawn after them.
+// --ground RRGGBB: one flat colour in place of the art, so a shot taken over black and over white gives the HUD's own
+// pixels and their coverage, to lay over a frame of the game.
+std::optional<ImU32> labGround;
 void DrawLabBackdrop() {
     const auto* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(vp->Pos); ImGui::SetNextWindowSize(vp->Size);
     ImGui::Begin("Lab game", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoBringToFrontOnFocus);
-    ui::DrawMenuBackdrop();
+    if (labGround) ImGui::GetWindowDrawList()->AddRectFilled(vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y), *labGround);
+    else ui::DrawMenuBackdrop();
     ImGui::End();
 }
 // --meter: the Training HUD over the art (the frame meter and the lab's key strip, the library's, as SFV Ember and SFxT
@@ -280,6 +286,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     // --hud with --watching: a spectator's HUD; --faint: an unsettled class;
     // --playback with --classes: a replay that noted its players' classes
     bool watching = false, faint = false, classes = false, chatBox = false;
+    // --hud with --team: a table of pairs' match, the player's partner lagging and an opponent's link interrupted;
+    // --quiet: no room chat over it
+    bool team = false, quiet = false;
     bool trainingPanel = false, meterLab = false, update = false, publicLab = false, rankings = false, playback = false, caption = false, toasts = false, levels = false;  // --toasts: three notices, one a frame  // --update: Home offers a Nightly update
     // --training: the training controls over the art  // --hud <layout>: the match HUD (0 Ember strip, 1 split) over the art instead of the menus
     for (std::size_t i = 0; i < args.size(); ++i) {
@@ -297,6 +306,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         else if (args[i] == "--arcade" && more) { ++i; arcade = static_cast<int>(args[i] == "king" ? room::RoomType::King : args[i] == "arcade" ? room::RoomType::Arcade : room::RoomType::Classic); }
         else if (args[i] == "--seats" && more) seats = args[++i];
         else if (args[i] == "--hud" && more) hud = std::atoi(args[++i].c_str());
+        else if (args[i] == "--team") team = true;
+        else if (args[i] == "--quiet") quiet = true;
+        else if (args[i] == "--ground" && more) {
+            const unsigned rgb = static_cast<unsigned>(std::strtoul(args[++i].c_str(), nullptr, 16));
+            labGround = IM_COL32((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff, 255);
+        }
         else if (args[i] == "--training") trainingPanel = true;
         else if (args[i] == "--meter") meterLab = true;
         else if (args[i] == "--public") publicLab = true;
@@ -608,6 +623,15 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             strip.pingMs = 96; strip.rollbackFrames = 2; strip.appliedDelay = 2; strip.layout = hud; strip.spectators = 3; strip.score = "2 - 1";
             // --watching: the same game as a spectator sees it, behind the stream and next in the queue.
             if (watching) { strip.spectator = true; strip.behindFrames = 12; strip.queuePosition = 1; strip.queueLength = 2; }
+            // --team: the four fighters, long names among them, each with their own link as Player 1's copy hears it.
+            if (team) {
+                strip.team[0] = {{"Player 1", NetworkLink::Wired, strip.badges[0], -1, false},
+                    {"Player 3 with a long name", NetworkLink::Wireless, SkillBadge::OfClass(5, true), 186, false}};
+                strip.team[1] = {{"Player 2", NetworkLink::Wireless, strip.badges[1], 74, false},
+                    {"Player 4 with a long name", NetworkLink::Unknown, SkillBadge(), -1, true}};
+                strip.pingMs = 186; strip.connectionWarning = true; strip.disconnectCountdownMs = 4400;
+                strip.terms = "Game 2 \xc2\xb7 First to 2 \xc2\xb7 Rounds 2, 99 s \xc2\xb7 Gems: Casual";
+            }
             // Room chat over the fight (FightChatBox.hxx): a folded repeat, a watcher's line and this player's own, fading,
             // with Player 2 writing; or the message box over the same conversation, which the lab's keys type into.
             ui::FightChatFeedView feed;
@@ -622,7 +646,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
                 box.typing = feed.typing;
                 box.note = loc::T(watching ? "fightchat.note_watching" : "fightchat.note");
                 ui::DrawFightChatBox(box, outbox, ImGui::GetTime(), ui::MatchStripGeometry(strip).panel);
-            } else ui::DrawFightChatFeed(feed, ui::MatchStripGeometry(strip).panel);
+            } else if (!quiet) ui::DrawFightChatFeed(feed, ui::MatchStripGeometry(strip).panel);
             ui::DrawMatchStrip(strip);
             if (toasts) shell.Background(view, view.room, submit);
         } else {

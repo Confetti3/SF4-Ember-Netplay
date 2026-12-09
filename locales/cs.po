@@ -2631,6 +2631,9 @@ msgstr "Nestabilní spojení"
 msgid "match.versus_short"
 msgstr "vs"
 
+msgid "match.game_n"
+msgstr "Hra {0}"
+
 msgid "match.ping"
 msgstr "Ping"
 

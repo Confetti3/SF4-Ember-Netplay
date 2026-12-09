@@ -1,4 +1,5 @@
 #include "sf4e__NetplayRuntime.hxx"
+#include "../session/TableSeats.hxx"
 
 namespace sf4e { namespace NetplayFacade {
 namespace {
@@ -329,17 +330,18 @@ void NoteRuntimeMatchStart(const RuntimeMatchEndpoints& endpoints) {
 	auto& netplay = RuntimeSession::netplay;
 	if (!netplay) return;
 	// Each fighter's name, link and class, for fighters and spectators alike
-	// (CaptureMatchSides). The class comes from the room as the runtime shows
-	// it (ShownRoomOf); the client's own snapshot keeps whatever a private
-	// room's host wrote.
+	// (CaptureMatchSeats): the table's seats, four at a table of pairs. The
+	// class comes from the room as the runtime shows it (ShownRoomOf); the
+	// client's own snapshot keeps whatever a private room's host wrote.
 	const auto& room = netplay->client.GetRoomSnapshot();
 	const auto shown = GetRuntimeSnapshotShared();
 	const room::Snapshot* shownRoom = shown ? shown->room.get() : nullptr;
-	CaptureMatchSides(netplay->client._lobbyData.members, room.members, shownRoom ? &shownRoom->members : nullptr, netplay->matchSides);
+	const auto* table = room::LocalTable(room);
+	const std::size_t seats = table ? static_cast<std::size_t>(room::SeatCount(*table)) : 2;
+	CaptureMatchSeats(netplay->client._lobbyData.members, seats, room.members, shownRoom ? &shownRoom->members : nullptr, netplay->matchSeats);
 	netplay->spectating = runtime->match->LocalSpectating();
 	LogMatchDelay(endpoints.localSlot);
 	netplay->watchedScore[0] = netplay->watchedScore[1] = 0;
-	const auto* table = room::LocalTable(room);
 	netplay->watchedScoreKnown = table != nullptr;
 	if (table)
 		for (int side = 0; side < 2; ++side) netplay->watchedScore[side] = table->score[side];

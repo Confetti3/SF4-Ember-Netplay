@@ -32,6 +32,7 @@
 #include "../common/TrainingFeatures.hxx"
 #include "../common/GamePing.hxx"
 #include "../common/InputDelay.hxx"
+#include "../common/MatchSide.hxx"
 #include "../common/MatchResult.hxx"
 #include "../common/MenuButtons.hxx"
 #include "../common/MusicPlan.hxx"
@@ -196,6 +197,9 @@ struct LinkSample {
     int spectatorBacklog = -1;
     // This PC plays a fighter in the session (not a spectator's stream).
     bool localFighter = false;
+    // Each fighter's own link, in the match's seat order (CaptureMatchSeats), where the game hears each one apart (a
+    // table of pairs' mesh); left as they are by a game whose one link is pingMs.
+    sf4e::SeatLink seats[sf4e::MaxMatchSeats];
 };
 
 // Why the game cannot take a room's match (Battle::Entry). The runtime words

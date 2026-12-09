@@ -2631,6 +2631,9 @@ msgstr "Connexion instable"
 msgid "match.versus_short"
 msgstr "vs"
 
+msgid "match.game_n"
+msgstr "Manche {0}"
+
 msgid "match.ping"
 msgstr "Ping"
 

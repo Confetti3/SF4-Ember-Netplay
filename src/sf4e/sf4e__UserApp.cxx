@@ -223,8 +223,8 @@ static RuntimeGgpoStart StartRuntimeGgpo(const char*& failure) {
             published->tournament.matchId == room.tournament.matchId)
             set = {published->tournament.bridgeId, room.tournament.matchId, room.tournament.bindingRevision};
         // The classes the HUD shows go with the names, so the replay shows them too.
-        const sf4e::SkillBadge classes[2] = {netplay->matchSides[0].badge, netplay->matchSides[1].badge};
-        sf4e::platform::replays::NoteMatchStart(netplay->matchSides[0].name, netplay->matchSides[1].name, netplay->spectating,
+        const sf4e::SkillBadge classes[2] = {netplay->matchSeats[0].badge, netplay->matchSeats[1].badge};
+        sf4e::platform::replays::NoteMatchStart(netplay->matchSeats[0].name, netplay->matchSeats[1].name, netplay->spectating,
             netplay->client._matchData.chara[0].charaID, netplay->client._matchData.chara[1].charaID,
             recordingEnabled, set, classes);
     }

@@ -31,7 +31,7 @@ struct RuntimeSession {
         uint8_t deviceType;
         uint8_t deviceIdx;
         uint8_t delay;
-        sf4e::MatchSide matchSides[2];
+        sf4e::MatchSide matchSeats[sf4e::MaxMatchSeats]; // CaptureMatchSeats
         // What a spectator's HUD shows: the table's score as the stream
         // started, plus each game the stream has shown ending in place
         // (see HudScore and CountWatchedGame).

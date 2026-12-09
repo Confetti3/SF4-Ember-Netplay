@@ -1,12 +1,45 @@
 #include "sf4e__MatchStrip.hxx"
 
+#include "../common/GameCatalog.hxx"
+#include "../common/Localization.hxx"
+#include "../ui/MenuRows.hxx"
+
 namespace sf4e {
+namespace {
+// "Game 2 · First to 3 · Rounds 2, 99 s · Gems: Casual": the game of the set while it runs, the set's length, the
+// rounds and their time, and the game's own rule where it has one.
+std::string TermsOf(const NetplayStatus::Terms& terms) {
+    if (!terms.known) return {};
+    std::vector<std::string> parts;
+    if (terms.game) parts.push_back(loc::Tf("match.game_n", static_cast<int>(terms.game)));
+    parts.push_back(ui::SetLengthText(terms.format));
+    parts.push_back(loc::Tf("room.rules_summary_no_edition", static_cast<int>(terms.roundCount), static_cast<int>(terms.roundTime)));
+    if (const ember::GameRule* game = ember::Catalog().gameRule)
+        parts.push_back(std::string(game->name) + ": " + ui::GameRuleChoiceName(*game, terms.gameRule));
+    std::string line;
+    for (const auto& part : parts) line += (line.empty() ? "" : " \xc2\xb7 ") + part;
+    return line;
+}
+}
+
 ui::MatchStripView MatchStripOf(const NetplayStatus& status, const netplay::PlayerPreferences& preferences) {
     ui::MatchStripView strip;
+    const auto badge = [&](const MatchSide& seat) { return preferences.classEmblems ? seat.badge : SkillBadge(); };
     for (int side = 0; side < 2; ++side) {
-        strip.names[side] = status.matchSides[side].name; strip.links[side] = status.matchSides[side].link;
-        strip.badges[side] = preferences.classEmblems ? status.matchSides[side].badge : SkillBadge();
+        const MatchSide& lead = status.matchSeats[side];
+        strip.names[side] = lead.name; strip.links[side] = lead.link; strip.badges[side] = badge(lead);
     }
+    // A table of pairs seats a partner a side (seats 2 and 3): such a side is its fighters, lead first, each with their
+    // own link.
+    for (std::size_t side = 0; side < 2; ++side) {
+        if (status.matchSeats[side + 2].name.empty()) continue;
+        for (const std::size_t seat : {side, side + 2}) {
+            const MatchSide& fighter = status.matchSeats[seat];
+            const SeatLink& link = status.seatLinks[seat];
+            strip.team[side].push_back({fighter.name, fighter.link, badge(fighter), link.pingMs, link.interrupted});
+        }
+    }
+    if (!strip.team[0].empty() || !strip.team[1].empty()) strip.terms = TermsOf(status.terms);
     if (status.hasMatchScore) strip.score = ui::SetScoreText(status.matchScore);
     strip.rollbackFrames = status.rollbackFrames;
     strip.pingMs = status.pingMs; strip.appliedDelay = status.appliedDelay;

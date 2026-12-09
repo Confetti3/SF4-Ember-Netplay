@@ -334,25 +334,31 @@ static void TestMatchSidesCarryBothClasses() {
 	for (auto& m : bare) m.badge = sf4e::SkillBadge();
 	const std::vector<Seat> fighters = {{"Player 1"}, {"Player 2"}};
 	const std::vector<Seat> watching = {{"Player 1"}, {"Player 2"}, {"Player 3"}};
-	sf4e::MatchSide fighter[2], spectator[2];
-	sf4e::CaptureMatchSides(fighters, room, &shown, fighter);
-	sf4e::CaptureMatchSides(watching, room, &shown, spectator);
+	sf4e::MatchSide fighter[sf4e::MaxMatchSeats], spectator[sf4e::MaxMatchSeats];
+	sf4e::CaptureMatchSeats(fighters, 2, room, &shown, fighter);
+	sf4e::CaptureMatchSeats(watching, 2, room, &shown, spectator);
 	EXPECT(fighter[0].name == "Player 1" && fighter[0].link == sf4e::NetworkLink::Wired && fighter[0].badge == a);
 	EXPECT(fighter[1].name == "Player 2" && fighter[1].link == sf4e::NetworkLink::Wireless && fighter[1].badge == aPlus);
 	for (int side = 0; side < 2; ++side)
 		EXPECT(spectator[side].name == fighter[side].name && spectator[side].link == fighter[side].link && spectator[side].badge == fighter[side].badge);
 	// Hidden or private: names and links stay, classes go; the client's own room is never read for one.
-	sf4e::CaptureMatchSides(fighters, room, &bare, fighter);
+	sf4e::CaptureMatchSeats(fighters, 2, room, &bare, fighter);
 	EXPECT(fighter[0].name == "Player 1" && fighter[0].link == sf4e::NetworkLink::Wired && !fighter[0].badge.Present() && !fighter[1].badge.Present());
-	sf4e::CaptureMatchSides(fighters, room, static_cast<const std::vector<Member>*>(nullptr), fighter);
+	sf4e::CaptureMatchSeats(fighters, 2, room, static_cast<const std::vector<Member>*>(nullptr), fighter);
 	EXPECT(fighter[1].name == "Player 2" && fighter[1].link == sf4e::NetworkLink::Wireless && !fighter[0].badge.Present() && !fighter[1].badge.Present());
 	// A previous match's sides are not kept: an empty seat, a name the room
 	// no longer has and a short roster each leave their side bare.
-	sf4e::CaptureMatchSides(std::vector<Seat>{{""}, {"Player 4"}}, room, &shown, fighter);
+	sf4e::CaptureMatchSeats(std::vector<Seat>{{""}, {"Player 4"}}, 2, room, &shown, fighter);
 	EXPECT(fighter[0].name.empty() && !fighter[0].badge.Present() && fighter[1].name == "Player 4" &&
 		fighter[1].link == sf4e::NetworkLink::Unknown && !fighter[1].badge.Present());
-	sf4e::CaptureMatchSides(std::vector<Seat>{{"Player 2"}}, room, &shown, fighter);
+	sf4e::CaptureMatchSeats(std::vector<Seat>{{"Player 2"}}, 2, room, &shown, fighter);
 	EXPECT(fighter[0].name == "Player 2" && fighter[0].badge == aPlus && fighter[1].name.empty() && !fighter[1].badge.Present());
+	// A singles match's spectator is never read as a partner; a table of pairs' four seats come before its spectators.
+	EXPECT(spectator[2].name.empty() && spectator[3].name.empty());
+	const std::vector<Seat> pairs = {{"Player 1"}, {"Player 2"}, {"Player 3"}, {""}, {"Player 4"}};
+	sf4e::CaptureMatchSeats(pairs, 4, room, &shown, fighter);
+	EXPECT(fighter[2].name == "Player 3" && fighter[2].link == sf4e::NetworkLink::Wired && fighter[2].badge == a);
+	EXPECT(fighter[3].name.empty() && fighter[1].name == "Player 2");
 }
 
 // Both fighters chose Rematch over the WIN, so one stream shows the whole set:

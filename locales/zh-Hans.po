@@ -2631,6 +2631,9 @@ msgstr "连接不稳定"
 msgid "match.versus_short"
 msgstr "vs"
 
+msgid "match.game_n"
+msgstr "第 {0} 局"
+
 msgid "match.ping"
 msgstr "网络延迟"
 

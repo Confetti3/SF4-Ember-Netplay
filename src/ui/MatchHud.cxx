@@ -47,11 +47,14 @@ std::array<MatchTelemetryCell,3> MatchTelemetryCells(const MatchStripView& view)
         {loc::T("match.rollback"),std::to_string(view.rollbackFrames)+"f","99f"},
         {loc::T("match.delay"),Frames(view.appliedDelay),"99f"}}};
 }
-// A telemetry value's colour: Ivory, but a fighter's ping takes its latency
-// band's tone (under 80 ms, under 150 ms, above), as the player tag does.
+// A ping's latency band's tone (under 80 ms, under 150 ms, above), as the player tag shows it.
+static ImU32 PingColor(int pingMs) {
+    return ImGui::ColorConvertFloat4ToU32(ToneColor(pingMs<80?Tone::Success:pingMs<150?Tone::Pending:Tone::Error));
+}
+// A telemetry value's colour: Ivory, but a fighter's ping takes its band's tone.
 static ImU32 CellColor(const MatchStripView& view,int cell,ImU32 color) {
     if(view.spectator||cell!=0||view.pingMs<0)return color;
-    return ImGui::ColorConvertFloat4ToU32(ToneColor(view.pingMs<80?Tone::Success:view.pingMs<150?Tone::Pending:Tone::Error));
+    return PingColor(view.pingMs);
 }
 void DrawMatchNotice(const std::string& message,int severity) {
     if(message.empty())return;
@@ -69,6 +72,8 @@ constexpr float MatchWidth=520.f;
 constexpr float MatchHeight=62.f;
 constexpr float MatchStateHeight=24.f;
 constexpr float SplitHeight=34.f,SplitLabel=13.f,SplitValue=18.f,SplitName=19.f;
+// A team's plates stack this far apart (720p game units), and the panel's terms take a row this tall under its cells.
+constexpr float TeamPlateGap=2.f,TermsRow=22.f;
 // Top center, in the game's 720p frame: the panel fills the band above the K.O. sign (which starts
 // at y 40) between the portraits, a small gap under the top of the image. Its state line goes
 // below the timer and the round markers instead of under the panel. Both follow the name offset,
@@ -234,27 +239,55 @@ void PaintMatchStrip(const MatchStripView& view, ImDrawList* draw, ImVec2 p, flo
 
 // The split layout: a name plate above each life bar and a small telemetry panel.
 // Same Ember language as the strip (Inter, the dark translucent panel, the link
-// glyphs, an Ember rule), only arranged around the game's own HUD.
+// glyphs, an Ember rule), only arranged around the game's own HUD. A team's
+// fighters each have a plate, stacked above the bar, its lead on top.
 struct Plate {
     std::string name;NetworkLink link=NetworkLink::Unknown;SkillBadge badge;
     float x0=0,y0=0,x1=0,y1=0,k=1,font=SplitName;bool right=false;
     // The class mark's height and the room it takes before the name, its gap included; 0 for none.
     float badgeSide=0,badgeSpace=0;
+    // A team fighter's own link beyond the glyph: their ping in its band's tone, or the unavailable mark while their
+    // link is interrupted (the Ember rule then takes the error tone too); empty and no room on a side of one.
+    std::string live;ImU32 liveColor=palette::Muted;float liveSpace=0;bool interrupted=false;
 };
+// A side's fighters: a team's, or the one names/links/badges hold.
+std::vector<MatchStripFighter> FightersOf(const MatchStripView& view,int side){
+    if(!view.team[side].empty())return view.team[side];
+    return {{view.names[side],view.links[side],view.badges[side]}};
+}
+bool HasTeams(const MatchStripView& view){return !view.team[0].empty()||!view.team[1].empty();}
 // `edge` is the plate's outer edge (its left side for P1, right for P2); the
 // link glyph always sits on the inner side of the name, and a long name is cut
 // to make room for it. The class mark leads the name from the Ember rule. The
 // plate is at least minWidth wide and spans y..y+height, whatever the name.
-Plate MakePlate(const MatchStripView& view,int side,float edge,float y,float k,float maxWidth,float minWidth,float height){
-    Plate p;p.right=side==1;p.k=k;p.font=SplitName*k;p.link=view.links[side];p.badge=view.badges[side];
+Plate MakePlate(const MatchStripFighter& fighter,bool right,float edge,float y,float k,float maxWidth,float minWidth,float height){
+    Plate p;p.right=right;p.k=k;p.font=SplitName*k;p.link=fighter.link;p.badge=fighter.badge;
     p.badgeSide=height*.78f;
     const float badge=BadgeWidth(p.badge,p.badgeSide,DiagnosticFont());
     p.badgeSpace=badge>0?badge+5*k:0;
-    const float frame=21*k+6*k+p.font*.9f+p.badgeSpace; // rule and padding, gap, glyph, class mark
-    p.name=FitText(view.names[side],(std::max)(0.f,maxWidth-frame),p.font);
+    p.interrupted=fighter.interrupted;
+    p.live=fighter.interrupted?Unavailable:fighter.pingMs>=0?std::to_string(fighter.pingMs)+" ms":std::string();
+    p.liveColor=fighter.interrupted?ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Error)):fighter.pingMs>=0?PingColor(fighter.pingMs):palette::Muted;
+    p.liveSpace=p.live.empty()?0:TextWidth(SplitLabel*k,"999 ms")+6*k;
+    const float frame=21*k+6*k+p.font*.9f+p.badgeSpace+p.liveSpace; // rule and padding, gap, glyph, class mark, own link
+    p.name=FitText(fighter.name,(std::max)(0.f,maxWidth-frame),p.font);
     const float w=(std::max)(minWidth,frame+TextWidth(p.font,p.name));
     p.x0=p.right?edge-w:edge;p.x1=p.x0+w;p.y0=y;p.y1=y+height;
     return p;
+}
+// A side's plates, top to bottom: the last on the game's PLAYER label at `y`, a team's others stacked above it `gap`
+// apart, all as wide as the widest so the side reads as one block.
+std::vector<Plate> SidePlates(const MatchStripView& view,int side,float edge,float y,float k,float maxWidth,float minWidth,float height,float gap){
+    const auto fighters=FightersOf(view,side);
+    std::vector<Plate> plates;
+    float widest=0;
+    for(std::size_t i=0;i<fighters.size();++i){
+        const float top=y-static_cast<float>(fighters.size()-1-i)*(height+gap);
+        plates.push_back(MakePlate(fighters[i],side==1,edge,top,k,maxWidth,minWidth,height));
+        widest=(std::max)(widest,plates.back().x1-plates.back().x0);
+    }
+    for(auto& p:plates)if(p.x1-p.x0<widest){if(p.right)p.x0=p.x1-widest;else p.x1=p.x0+widest;}
+    return plates;
 }
 void DrawPlate(ImDrawList* draw,const Plate& p,bool withLink=true){
     const float k=p.k,glyph=p.font*.9f,gap=6*k;
@@ -263,13 +296,18 @@ void DrawPlate(ImDrawList* draw,const Plate& p,bool withLink=true){
     draw->AddRect(ImVec2(p.x0,p.y0),ImVec2(p.x1,p.y1),v2::color::Alpha(v2::Colors().border,.8f),4*k);
     // The Ember rule on the outer edge, in line with the life bar's end.
     const float rule=p.right?p.x1-7*k:p.x0+4*k;
-    draw->AddRectFilled(ImVec2(rule,p.y0+4*k),ImVec2(rule+3*k,p.y1-4*k),palette::Ember,1.5f*k);
+    draw->AddRectFilled(ImVec2(rule,p.y0+4*k),ImVec2(rule+3*k,p.y1-4*k),p.interrupted?p.liveColor:palette::Ember,1.5f*k);
     // The name starts at the Ember rule and the glyph follows it, so a plate wider
     // than its name leaves the room on the inner side.
     const float nameWidth=TextWidth(p.font,p.name);
     const float nameX=p.right?p.x1-14*k-p.badgeSpace-nameWidth:p.x0+14*k+p.badgeSpace;
     const float glyphX=p.right?nameX-gap-glyph:nameX+nameWidth+gap;
     if(withLink)DrawNetworkLinkGlyph(draw,ImVec2(glyphX,p.y0+(p.y1-p.y0-glyph)*.5f),glyph,p.link);
+    if(!p.live.empty()){
+        const float size=SplitLabel*k,liveWidth=TextWidth(size,p.live);
+        const float liveX=p.right?glyphX-gap-liveWidth:glyphX+glyph+gap;
+        draw->AddText(DiagnosticFont(),size,ImVec2(liveX,p.y0+(p.y1-p.y0-size)*.5f),p.liveColor,p.live.c_str());
+    }
     if(p.badgeSpace>0){
         const float badgeX=p.right?p.x1-14*k-(p.badgeSpace-5*k):p.x0+14*k;
         DrawBadge(draw,ImVec2(badgeX,p.y0+(p.y1-p.y0-p.badgeSide)*.5f),p.badgeSide,DiagnosticFont(),p.badge);
@@ -281,7 +319,8 @@ void DrawPlate(ImDrawList* draw,const Plate& p,bool withLink=true){
     draw->AddText(font,p.font,ImVec2(nameX,textY),palette::Ivory,p.name.c_str());
 }
 struct Cell{std::string label,value;float width=0;ImU32 color=palette::Ivory;};
-struct Telemetry{std::vector<Cell> cells;float w=0,h=SplitHeight,s=1;};
+// The cells' row is SplitHeight tall; a team's panel adds its terms' row under it.
+struct Telemetry{std::vector<Cell> cells;std::string terms;float w=0,h=SplitHeight,s=1;};
 Telemetry MakeTelemetry(const MatchStripView& view,float s,float maxWidth){
     Telemetry t;t.s=s;t.h=SplitHeight*s;
     struct Spec{MatchTelemetryCell text;ImU32 color=palette::Ivory;};
@@ -300,25 +339,35 @@ Telemetry MakeTelemetry(const MatchStripView& view,float s,float maxWidth){
     const float shrink=total>maxWidth?maxWidth/total:1.f;
     for(auto& c:t.cells)c.width*=shrink;
     t.w=total*shrink;
+    if(view.terms.empty())return t;
+    // The terms' row: the panel widens for them as far as it may, and the cells share the width.
+    t.terms=FitText(view.terms,maxWidth-20*s,SplitLabel*s);
+    const float wide=(std::min)(maxWidth,TextWidth(SplitLabel*s,t.terms)+20*s);
+    if(wide>t.w){for(auto& c:t.cells)c.width*=wide/t.w;t.w=wide;}
+    t.h+=TermsRow*s;
     return t;
 }
 void DrawTelemetry(ImDrawList* draw,const Telemetry& t,ImVec2 p){
-    const float s=t.s;auto* font=DiagnosticFont();
+    const float s=t.s,row=SplitHeight*s;auto* font=DiagnosticFont();
     DrawPanelBox(draw,p,t.w,t.h,s);
     // A short Ember tab on the top edge marks the panel as Ember's.
     draw->AddRectFilled(ImVec2(p.x+10*s,p.y),ImVec2(p.x+34*s,p.y+2*s),palette::Ember);
     float x=p.x;int index=0;
     for(const auto& c:t.cells){
-        if(index>0)draw->AddLine(ImVec2(x,p.y+9*s),ImVec2(x,p.y+t.h-9*s),IM_COL32(88,76,65,140),1.f);
+        if(index>0)draw->AddLine(ImVec2(x,p.y+9*s),ImVec2(x,p.y+row-9*s),IM_COL32(88,76,65,140),1.f);
         float tx=x+10*s;
         const float label=c.label.empty()?0:TextWidth(SplitLabel*s,c.label)+6*s;
-        if(!c.label.empty())draw->AddText(font,SplitLabel*s,ImVec2(tx,p.y+(t.h-SplitLabel*s)*.5f+1.5f*s),palette::Muted,c.label.c_str());
+        if(!c.label.empty())draw->AddText(font,SplitLabel*s,ImVec2(tx,p.y+(row-SplitLabel*s)*.5f+1.5f*s),palette::Muted,c.label.c_str());
         const float room=c.width-20*s-label;
         const auto value=FitText(c.value,room,SplitValue*s);
-        if(MenuProbesActive())ReportMenuText(("hud-telemetry-split/"+std::to_string(index)).c_str(),SplitValue*s,t.h,label+TextWidth(SplitValue*s,c.value),c.width-20*s);
-        draw->AddText(font,SplitValue*s,ImVec2(tx+label,p.y+(t.h-SplitValue*s)*.5f),c.color,value.c_str());
+        if(MenuProbesActive())ReportMenuText(("hud-telemetry-split/"+std::to_string(index)).c_str(),SplitValue*s,row,label+TextWidth(SplitValue*s,c.value),c.width-20*s);
+        draw->AddText(font,SplitValue*s,ImVec2(tx+label,p.y+(row-SplitValue*s)*.5f),c.color,value.c_str());
         x+=c.width;++index;
     }
+    if(t.terms.empty())return;
+    // The terms under the cells, past a hairline, in the labels' muted tone.
+    draw->AddLine(ImVec2(p.x+10*s,p.y+row),ImVec2(p.x+t.w-10*s,p.y+row),IM_COL32(88,76,65,140),1.f);
+    draw->AddText(font,SplitLabel*s,ImVec2(p.x+10*s,p.y+row+(TermsRow*s-SplitLabel*s)*.5f),palette::Muted,t.terms.c_str());
 }
 // The Ember strip: its width and scale, and where it and its state line sit.
 struct StripPlaced{float w=0,s=1;PanelSpot spot;bool panelBelow=false;};
@@ -371,13 +420,14 @@ void DrawMarks(ImDrawList* draw,const Marks& m){
     draw->PopClipRect();
 }
 struct SplitPlaced {
-    Plate plates[2];Telemetry tel;PanelSpot spot;bool hasState=false,panelBelow=false;
+    // Each side's plates, top to bottom (SidePlates).
+    std::vector<Plate> plates[2];Telemetry tel;PanelSpot spot;bool hasState=false,panelBelow=false;
     // The game's own plates carry the names: only these are drawn beside them.
     bool marksOnly=false;Marks marks[2];
 };
 // The split layout around a game's own HUD (ember::BattleHud): Ember's plates over the game's,
-// or only the marks where the game writes the names itself, and the panel PlaceAroundGameHud
-// puts clear of that HUD.
+// or only the marks where the game writes the names itself (a side of one: the game names no
+// partner), and the panel PlaceAroundGameHud puts clear of that HUD.
 SplitPlaced PlaceSplitAround(const ember::BattleHud& hud,const MatchStripView& view,const Screen& screen){
     const auto frame=FrameOf(hud,screen);
     const float gs=frame.scale;
@@ -385,10 +435,10 @@ SplitPlaced PlaceSplitAround(const ember::BattleHud& hud,const MatchStripView& v
     for(int side=0;side<2;++side){
         const auto& b=hud.plate[side];
         const float height=(b.y1-b.y0)*gs,k=height/21.f*20.f/SplitName,width=(b.x1-b.x0)*gs;
-        out.plates[side]=MakePlate(view,side,frame.x0+(side?b.x1:b.x0)*gs,frame.y0+b.y0*gs,k,(std::max)(width,274*k),width,height);
+        out.plates[side]=SidePlates(view,side,frame.x0+(side?b.x1:b.x0)*gs,frame.y0+b.y0*gs,k,(std::max)(width,274*k),width,height,TeamPlateGap*gs);
         if(hud.namesOnPlates)out.marks[side]=MakeMarks(view,side,hud.marks[side],frame);
     }
-    out.marksOnly=hud.namesOnPlates;
+    out.marksOnly=hud.namesOnPlates&&!HasTeams(view);
     const float s=ViewportScale(screen.size.y)*SizeFactor(view);
     out.tel=MakeTelemetry(view,s,screen.size.x*.8f);
     out.spot=PlaceAroundGameHud(hud,view,screen,out.tel.w,out.tel.h,s);
@@ -396,7 +446,7 @@ SplitPlaced PlaceSplitAround(const ember::BattleHud& hud,const MatchStripView& v
     return out;
 }
 SplitPlaced PlaceSplit(const MatchStripView& view,const Screen& screen){
-    NoteUserText(view.names[0]);NoteUserText(view.names[1]);
+    for(int side=0;side<2;++side)for(const auto& fighter:FightersOf(view,side))NoteUserText(fighter.name);
     if(const auto* hud=GameHud())return PlaceSplitAround(*hud,view,screen);
     // The game keeps 16:9 inside the window: measure from its image so the names
     // stay beside the life bars on an ultrawide screen.
@@ -411,15 +461,15 @@ SplitPlaced PlaceSplit(const MatchStripView& view,const Screen& screen){
     // USF4's own HUD position option moves the label row; the player's name offset follows it.
     const float k=gs*20.f/SplitName;
     const float y=gy0+(74+view.nameOffset)*gs,height=21*gs,maxName=274*gs,minName=108*gs;
-    out.plates[0]=MakePlate(view,0,gx0+146*gs,y,k,maxName,minName,height);
-    out.plates[1]=MakePlate(view,1,gx0+1134*gs,y,k,maxName,minName,height);
+    out.plates[0]=SidePlates(view,0,gx0+146*gs,y,k,maxName,minName,height,TeamPlateGap*gs);
+    out.plates[1]=SidePlates(view,1,gx0+1134*gs,y,k,maxName,minName,height,TeamPlateGap*gs);
     // A top-anchored panel and its state line end above the plates. On a short screen
     // the band above them is too low for that at the usual scale, so the viewport term
     // shrinks until the Large footprint fits; the three sizes stay distinct. When names
     // moved up leave less than half the usual scale, the panel goes to the bottom corner
     // on its side instead, where it stays readable. Top center fits the band above the K.O.
     // sign the same way, and goes to Bottom center.
-    const float topLimit=y-4*gs,usual=ViewportScale(screen.size.y);
+    const float topLimit=(std::min)(out.plates[0].front().y0,out.plates[1].front().y0)-4*gs,usual=ViewportScale(screen.size.y);
     float viewport=usual;
     auto placed=view;
     if(view.anchor==TopCenter){
@@ -437,6 +487,9 @@ SplitPlaced PlaceSplit(const MatchStripView& view,const Screen& screen){
     out.hasState=!MatchStripStateLine(view).empty();
     return out;
 }
+// The split arrangement: the split layout, and a match with teams in either layout (the strip's one line names one
+// fighter a side).
+bool SplitArrangement(const MatchStripView& view){return view.layout==1||HasTeams(view);}
 }
 float MatchStripScale(const MatchStripView& view) { return MatchScale(view); }
 MatchStripBounds MatchStripGeometry(const MatchStripView& view){
@@ -460,7 +513,7 @@ void SetPanelBounds(MatchStripBounds& bounds,const PanelSpot& spot,float w,float
 MatchStripBounds MatchStripGeometry(const MatchStripView& view,ImVec2 screenPos,ImVec2 screenSize){
     MatchStripBounds bounds;
     const bool hasState=!MatchStripStateLine(view).empty();
-    if(view.layout!=1){
+    if(!SplitArrangement(view)){
         const auto placed=PlaceStrip(view,{screenPos,screenSize});
         SetPanelBounds(bounds,placed.spot,placed.w,MatchHeight*placed.s,placed.s,hasState,placed.panelBelow);
         return bounds;
@@ -469,17 +522,18 @@ MatchStripBounds MatchStripGeometry(const MatchStripView& view,ImVec2 screenPos,
     for(int side=0;side<2;++side){
         // Where the game writes the names itself, what is drawn for each is its marks.
         if(placed.marksOnly){const auto& m=placed.marks[side];bounds.names[side]={m.x0,m.y0,m.x1,m.y1,true};continue;}
-        const auto& p=placed.plates[side];bounds.names[side]={p.x0,p.y0,p.x1,p.y1,true};
+        const auto& top=placed.plates[side].front();const auto& bottom=placed.plates[side].back();
+        bounds.names[side]={top.x0,top.y0,top.x1,bottom.y1,true};
     }
     SetPanelBounds(bounds,placed.spot,placed.tel.w,placed.tel.h,placed.tel.s,placed.hasState,placed.panelBelow);
     return bounds;
 }
 void DrawMatchStrip(const MatchStripView& view) {
     auto* draw=ImGui::GetForegroundDrawList();
-    if(view.layout==1){
+    if(SplitArrangement(view)){
         const auto placed=PlaceSplit(view,MainScreen());
         if(placed.marksOnly)for(const auto& marks:placed.marks)DrawMarks(draw,marks);
-        else for(const auto& plate:placed.plates)DrawPlate(draw,plate);
+        else for(const auto& side:placed.plates)for(const auto& plate:side)DrawPlate(draw,plate);
         DrawTelemetry(draw,placed.tel,placed.spot.pos);
         DrawStateLine(view,draw,placed.spot.pos.x,placed.tel.w,placed.spot.stateTop,placed.tel.s);
         return;
@@ -521,7 +575,7 @@ SplitPlaced PlaceCaptionPlates(const ExportCaptionView& view,const Screen& scree
 std::array<MatchStripBox,2> ExportCaptionPlates(const ExportCaptionView& view,ImVec2 screenPos,ImVec2 screenSize){
     const auto placed=PlaceCaptionPlates(view,{screenPos,screenSize});
     std::array<MatchStripBox,2> boxes;
-    for(int side=0;side<2;++side){const auto& p=placed.plates[side];if(!p.name.empty())boxes[side]={p.x0,p.y0,p.x1,p.y1,true};}
+    for(int side=0;side<2;++side){const auto& p=placed.plates[side].back();if(!p.name.empty())boxes[side]={p.x0,p.y0,p.x1,p.y1,true};}
     return boxes;
 }
 void DrawExportCaption(const ExportCaptionView& view) {
@@ -538,7 +592,7 @@ void DrawExportCaption(const ExportCaptionView& view) {
     const float gs=(std::min)(screen.size.y/720.f,screen.size.x/1280.f);
     const float gx0=screen.pos.x+(screen.size.x-1280*gs)*.5f,gy0=screen.pos.y+(screen.size.y-720*gs)*.5f;
     const auto placed=PlaceCaptionPlates(view,screen);
-    for(const auto& plate:placed.plates)if(!plate.name.empty())DrawPlate(draw,plate,false);
+    for(const auto& side:placed.plates)if(!side.back().name.empty())DrawPlate(draw,side.back(),false);
     auto* font=DiagnosticFont();
     const auto boxed=[&](const std::string& text,float size,float x,float y,float padX,float height,ImU32 color){
         draw->AddRectFilled(ImVec2(x,y),ImVec2(x+TextWidth(size,text)+2*padX,y+height),palette::InkAt(235),4*gs);
@@ -575,7 +629,8 @@ void DrawMatchStripPreview(const MatchStripView& view) {
         NoteUserText(view.names[0]);NoteUserText(view.names[1]);
         auto* draw=ImGui::GetWindowDrawList();const float width=MatchWidth*s,k=.75f*s;
         const float plateHeight=(SplitName+8)*k;
-        const Plate plates[2]={MakePlate(view,0,p.x,p.y,k,width*.48f,0,plateHeight),MakePlate(view,1,p.x+width,p.y,k,width*.48f,0,plateHeight)};
+        const Plate plates[2]={MakePlate(FightersOf(view,0).front(),false,p.x,p.y,k,width*.48f,0,plateHeight),
+            MakePlate(FightersOf(view,1).front(),true,p.x+width,p.y,k,width*.48f,0,plateHeight)};
         for(const auto& plate:plates)DrawPlate(draw,plate);
         const auto tel=MakeTelemetry(view,s,width);
         const float top=plates[0].y1-p.y+8*s;

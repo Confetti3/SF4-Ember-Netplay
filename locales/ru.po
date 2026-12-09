@@ -2631,6 +2631,9 @@ msgstr "Нестабильная связь"
 msgid "match.versus_short"
 msgstr "vs"
 
+msgid "match.game_n"
+msgstr "Игра {0}"
+
 msgid "match.ping"
 msgstr "Пинг"
 

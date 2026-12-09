@@ -7,6 +7,17 @@
 #include "SkillBadge.hxx"
 
 namespace sf4e {
+// The most fighters a native match seats: a table of pairs' four (session/TableSeats.hxx). A singles match fills the
+// first two seats.
+constexpr std::size_t MaxMatchSeats = 4;
+
+// One fighter's own link as this copy hears it in a live match: the round trip to them, and whether the session
+// reports their link interrupted. -1 and false for this copy's own seat and where the game does not say.
+struct SeatLink {
+    int pingMs = -1;
+    bool interrupted = false;
+};
+
 // One fighter of a native match as the HUD shows it. Name, link and badge are
 // taken together when the match starts, so a room that has moved on (a new
 // pair at the table while a spectator still watches the old game) cannot put
@@ -20,22 +31,25 @@ struct MatchSide {
     SkillBadge badge;
 };
 
-// Both fighters of a native match as the HUD shows them, taken when it starts.
-// `lobby` is the match's native roster (members with a name): the two seats
-// first, then any spectators, so a fighter and a spectator of the same game
-// read the same two sides. A seat with no name is left empty. Room names are
-// unique, so the name finds each fighter's link in `room` (the client's own
-// room) and class in `shown` (the room as the runtime shows it, which keeps
-// a class only in a room joined as public and only while class emblems are
-// shown; null when there is none). The client's own room is never read for a
-// class: a private room's host writes it.
+// Every fighter of a native match as the HUD shows them, taken when it starts, in
+// seat order: the sides' leads (0 and 1), then at a table of pairs each side's
+// partner (2 and 3; seat s plays side s % 2). `lobby` is the match's native
+// roster (members with a name): its `seatCount` seats first, then any
+// spectators, so a fighter and a spectator of the same game read the same
+// seats; the seats past `seatCount` are left empty, as is a seat with no name.
+// Room names are unique, so the name finds each fighter's link in `room` (the
+// client's own room) and class in `shown` (the room as the runtime shows it,
+// which keeps a class only in a room joined as public and only while class
+// emblems are shown; null when there is none). The client's own room is never
+// read for a class: a private room's host writes it.
 template <class Lobby, class Members>
-void CaptureMatchSides(const Lobby& lobby, const Members& room, const Members* shown, MatchSide (&sides)[2]) {
+void CaptureMatchSeats(const Lobby& lobby, std::size_t seatCount, const Members& room, const Members* shown,
+    MatchSide (&seats)[MaxMatchSeats]) {
     auto seat = lobby.begin();
-    for (std::size_t side = 0; side < 2; ++side) {
-        auto& captured = sides[side];
+    for (std::size_t at = 0; at < MaxMatchSeats; ++at) {
+        auto& captured = seats[at];
         captured = MatchSide();
-        if (seat == lobby.end()) continue;
+        if (at >= seatCount || seat == lobby.end()) continue;
         captured.name = seat->name;
         ++seat;
         if (captured.name.empty()) continue;

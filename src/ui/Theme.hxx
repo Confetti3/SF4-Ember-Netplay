@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace sf4e { namespace ui {
 // ImGui's default Latin range stops before typographic punctuation. Keep the
@@ -147,6 +148,16 @@ void DrawNetworkLinkGlyph(ImDrawList* draw, ImVec2 min, float size, NetworkLink 
 // The same, in words ("Wired connection").
 const char* NetworkLinkName(NetworkLink link);
 
+// One fighter of a side of more than one (a table of pairs): their name, room link and class mark as names/links/badges
+// hold a lead's, and their own link as this copy hears it (SeatLink: -1 and false for this copy's own fighter).
+struct MatchStripFighter {
+    std::string name;
+    NetworkLink link = NetworkLink::Unknown;
+    SkillBadge badge;
+    int pingMs = -1;
+    bool interrupted = false;
+};
+
 // Presentation-only input. Neither this view nor its renderer accesses the game.
 struct MatchStripView {
     std::string names[2];
@@ -188,6 +199,12 @@ struct MatchStripView {
     int noticeSeverity = 0;
     bool connectionWarning = false, predictionStalled = false;
     int disconnectCountdownMs = -1;
+    // A side of more than one fighter (a table of pairs): its fighters, lead first. Empty for a side of one, which
+    // names/links/badges describe. With teams the names leave the panel for a plate per fighter at the top (in either
+    // layout: a side's names stack above its life bar), and the panel carries `terms` under its telemetry.
+    std::vector<MatchStripFighter> team[2];
+    // The match's terms as the team panel words them: "Game 2 · First to 3 · Rounds 2, 99 s · Gems: Casual".
+    std::string terms;
 };
 // The match HUD functions below, MatchStripGeometry and the label helpers are defined in MatchHud.cxx.
 void DrawMatchStrip(const MatchStripView& view);
