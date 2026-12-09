@@ -274,7 +274,7 @@ bool SessionClient::HandleBattleHash(json& msg) {
 	try {
 		msg.get_to(m);
 	}
-	catch (json::exception&) {
+	catch (const std::exception&) { // a json::exception, or std::out_of_range for parts out of bounds
 		spdlog::info("Client: could not deserialize v2 hash msg");
 		return true;
 	}

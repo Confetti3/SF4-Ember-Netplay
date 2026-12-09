@@ -488,6 +488,8 @@ std::vector<Fixture> ProtocolFixtures() {
 	hash.chara1 = 42;
 	hash.fromPlayer = true;
 	add("protocol_battle_hash", Json(hash), Reread<protocol::BattleHashV2>());
+	hash.parts = {0, 1, 0xFFFFFFFFu};
+	add("protocol_battle_hash_parts", Json(hash), Reread<protocol::BattleHashV2>());
 	protocol::SessionJoinRequest join;
 	join.sidecarHash = std::string(64, 'f');
 	join.username = "Player 1";

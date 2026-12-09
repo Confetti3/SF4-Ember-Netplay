@@ -336,12 +336,13 @@ void TestThroughTheServer() {
 			return sent.first == connection && sent.second.at("type") == "game_start"; }));
 	transport->outgoing.clear();
 	protocol::BattleHashV2 hash;
-	hash.frameIdx = 30; hash.overall = 0xabc; hash.fromPlayer = true;
+	hash.frameIdx = 30; hash.overall = 0xabc; hash.fromPlayer = true; hash.parts = {7, 8, 0xFFFFFFFFu};
 	transport->Push(4, json(hash)); step();
 	std::size_t relayed = 0;
 	for (const auto& sent : transport->outgoing) {
 		if (sent.second.at("type") != "battle_hash") continue;
 		CHECK(sent.first != 4 && sent.second.at("fromSlot") == 3);
+		CHECK(sent.second.get<protocol::BattleHashV2>().parts == hash.parts);
 		++relayed;
 	}
 	CHECK(relayed == 3);
@@ -366,9 +367,18 @@ void TestClientKeysHashesBySender() {
 	transport->Push(json(hash));
 	for (int slot : {1, 2}) { json stamped = hash; stamped["fromSlot"] = slot; stamped["overall"] = 10 + slot; transport->Push(stamped); }
 	json foreign = hash; foreign["fromSlot"] = 9; transport->Push(foreign);
+	// A sender's part sums come with its hash; a list out of bounds drops the message.
+	protocol::BattleHashV2 withParts = hash;
+	withParts.frameIdx = 90; withParts.parts = {1, 2, 3};
+	json stampedParts = withParts; stampedParts["fromSlot"] = 1; transport->Push(stampedParts);
+	json tooMany = hash; tooMany["frameIdx"] = 120; tooMany["parts"] = std::vector<std::uint32_t>(protocol::BattleHashV2::MaxParts + 1, 0);
+	transport->Push(tooMany);
+	json wide = hash; wide["frameIdx"] = 150; wide["parts"] = json::array({std::uint64_t{1} << 32}); transport->Push(wide);
 	CHECK(client.Step() == 0);
 	CHECK(client.pendingRemoteHashes.size() == 1 && client.pendingRemoteHashes.at(60).overall == 1);
+	CHECK(client.pendingRemoteHashes.at(60).parts.empty());
 	CHECK(client.pendingSlotHashes.size() == 2 && client.pendingSlotHashes.at(2).at(60).overall == 12);
+	CHECK(client.pendingSlotHashes.at(1).at(90).parts == withParts.parts);
 }
 }
 

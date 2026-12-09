@@ -399,6 +399,14 @@ namespace sf4e {
 			// True when the sender is one of the two players. Spectator
 			// hashes are diagnostics only and must never affect the fight.
 			bool fromPlayer = false;
+			// The sender's sum of each part its game's hash folds into
+			// `overall`, in that game's own fixed part order (SFxT:
+			// GameplayHash's parts), so a mismatch names the parts that
+			// differ from either side alone. Only a game that has them
+			// sends them: a message without any is byte for byte what it
+			// was before. Diagnostics only: `overall` alone decides.
+			static constexpr std::size_t MaxParts = 64;
+			std::vector<std::uint32_t> parts;
 		};
 
 		struct PunchReady {
@@ -619,7 +627,34 @@ namespace sf4e {
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(BattleSnapshot, type, snapshot);
 		// WITH_DEFAULT so fields added later deserialize with defaults
 		// instead of throwing when talking to an older same-hash dev build.
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(BattleHashV2, type, frameIdx, overall, flow, chara0, chara1, fromPlayer);
+		// Written by hand so `parts` goes out only when there are some, and
+		// comes in checked: at most MaxParts 32-bit sums, else
+		// std::out_of_range. A missing field keeps its default (an older
+		// same-hash dev build), as WITH_DEFAULT reads it.
+		inline void to_json(nlohmann::json& j, const BattleHashV2& value) {
+			j = nlohmann::json{{"type", value.type}, {"frameIdx", value.frameIdx}, {"overall", value.overall}, {"flow", value.flow},
+				{"chara0", value.chara0}, {"chara1", value.chara1}, {"fromPlayer", value.fromPlayer}};
+			if (!value.parts.empty()) j["parts"] = value.parts;
+		}
+		inline void from_json(const nlohmann::json& j, BattleHashV2& value) {
+			const BattleHashV2 defaults;
+			BattleHashV2 parsed;
+			parsed.type = j.value("type", defaults.type);
+			parsed.frameIdx = j.value("frameIdx", defaults.frameIdx);
+			parsed.overall = j.value("overall", defaults.overall);
+			parsed.flow = j.value("flow", defaults.flow);
+			parsed.chara0 = j.value("chara0", defaults.chara0);
+			parsed.chara1 = j.value("chara1", defaults.chara1);
+			parsed.fromPlayer = j.value("fromPlayer", defaults.fromPlayer);
+			if (const auto parts = j.find("parts"); parts != j.end()) {
+				if (!parts->is_array() || parts->size() > BattleHashV2::MaxParts) throw std::out_of_range("battle hash parts");
+				for (const nlohmann::json& part : *parts) {
+					if (!part.is_number_unsigned() || part.get<std::uint64_t>() > UINT32_MAX) throw std::out_of_range("battle hash part");
+					parsed.parts.push_back(part.get<std::uint32_t>());
+				}
+			}
+			value = std::move(parsed);
+		}
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(BattleLoaded, type);
 		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(BattleSynced, type);
 	}
