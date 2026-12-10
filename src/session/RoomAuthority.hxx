@@ -19,7 +19,7 @@ public:
 
 	// Marks a fresh room server-owned (see RoomModelServerOwned.cxx). False, and
 	// no change, once anyone has joined or the room has closed, or for a
-	// Practice room, which only a player creates.
+	// Practice room or a room of pairs, which only a player creates.
 	bool SetServerOwned();
 	bool ServerOwned() const { return snapshot_.serverOwned; }
 	// Accounts a kick removed for the room's life; empty unless server-owned.

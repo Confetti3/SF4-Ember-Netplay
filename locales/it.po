@@ -5864,13 +5864,19 @@ msgid "rules.teams"
 msgstr "Squadre"
 
 msgid "rules.teams.singles"
-msgstr "Singolo"
+msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "Coppie"
+msgstr "2v2"
 
 msgid "rules.teams.detail"
-msgstr "Coppie: due giocatori per lato, ognuno usa un lottatore della squadra del suo lato. Nessuno guarda un tavolo a coppie."
+msgstr "2v2: due giocatori per lato, ognuno usa un lottatore della squadra del suo lato. Nessuno guarda un tavolo a coppie."
+
+msgid "room.teams.private_classic"
+msgstr "Una stanza 2v2 è privata e classica."
+
+msgid "room.teams.makes_private_classic"
+msgstr "Scegliere 2v2 rende questa stanza privata e classica."
 
 msgid "rules.set_length.none"
 msgstr "Nessuna durata"

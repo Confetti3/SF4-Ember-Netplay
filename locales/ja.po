@@ -5864,13 +5864,19 @@ msgid "rules.teams"
 msgstr "チーム"
 
 msgid "rules.teams.singles"
-msgstr "シングル"
+msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "ペア"
+msgstr "2v2"
 
 msgid "rules.teams.detail"
-msgstr "ペア: 各サイド2人で、それぞれがチームのキャラクター1人を使います。ペアのテーブルは観戦できません。"
+msgstr "2v2: 各サイド2人で、それぞれがチームのキャラクター1人を使います。ペアのテーブルは観戦できません。"
+
+msgid "room.teams.private_classic"
+msgstr "2v2のルームはプライベートでクラシックです。"
+
+msgid "room.teams.makes_private_classic"
+msgstr "2v2を選ぶと、このルームはプライベートでクラシックになります。"
 
 msgid "rules.set_length.none"
 msgstr "セットなし"

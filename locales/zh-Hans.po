@@ -5872,13 +5872,19 @@ msgid "rules.teams"
 msgstr "组队"
 
 msgid "rules.teams.singles"
-msgstr "单人"
+msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "双人"
+msgstr "2v2"
 
 msgid "rules.teams.detail"
-msgstr "双人：每方两名玩家，各自使用本方组队中的一名角色。双人对战台无法观战。"
+msgstr "2v2：每方两名玩家，各自使用本方组队中的一名角色。双人对战台无法观战。"
+
+msgid "room.teams.private_classic"
+msgstr "2v2 房间是私人经典房间。"
+
+msgid "room.teams.makes_private_classic"
+msgstr "选择 2v2 会把此房间设为私人经典房间。"
 
 msgid "rules.set_length.none"
 msgstr "不限局数"

@@ -25,6 +25,10 @@ the start waits for every fighter; a fighter that leaves ends the generation; th
   one rule `SetTableCount` and `SetTeams` read: 4 where singles allows 8) and the switch halves the room's tables (4
   become 2; back to singles doubles them). To pairs only with no game under way, nobody watching and the tables it
   gives up empty; back to singles only with every partner seat empty.
+- Create (Kate, 12-09: nobody found the Room settings row): a room is created as one of pairs by `Charter::teams`
+  where `PairsOffered` holds (`PairsOfferedFor(type)`, and private); the authority's constructor sets every table's
+  teams and holds the tables to `TableLimit`. `CharterOf` keeps it for a replacement room; `SetServerOwned` refuses a
+  room of pairs. Nothing new on the wire.
 - `Table::partners` (`PartnerSeats`): seats 2 and 3, each side's partner beside its lead (P1, P2). `TableSeats.hxx`
   numbers the four (`SeatCount`, `Seat`, `SeatAt`, `SeatOfMember`, `SeatedMembers`, `SeatsFilled`, `AllSeatsReady`,
   `OthersReady`); seat s plays side s % 2 and is player s of its match (lead 0, lead 1, partner 0, partner 1). Every rule
@@ -45,7 +49,8 @@ with its slot (`fromSlot`, pair matches only) for the three others; the client k
 
 **The runtime and the shell.** The runtime's seat checks read seats 0 to 3 (`SeatTable`, `LocalFightingSeat`); a
 spectator is a slot past the fighters (`IrohMatchSession::LocalSpectating`); a partner's record counts its side's
-result. The shell: Room settings' Teams row; a table of pairs two tables tall (`TableCardShape::seatRows`,
+result. The shell: Create's Teams row (1v1 / 2v2) under Room type, which makes the room Classic and Private when 2v2 is
+chosen and says so, and Room settings' Teams row; a table of pairs two tables tall (`TableCardShape::seatRows`,
 `TableCardLayout::players`), each player a row with their own face and lines (the singles seat's `DrawSeat`), the sides
 facing across the score, an open place one Sit here (walked lead then partner, left side first); every member of a room
 of pairs shows their one fighter (`FaceOf`); the reasons and words in all fourteen catalogs.

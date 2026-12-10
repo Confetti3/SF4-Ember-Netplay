@@ -50,12 +50,16 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
  const bool privateCreate=screen=="create"&&!publicRoom&&ember::PlayableRoundTime(room::PracticeRoundTime),practice=privateCreate&&createPractice_;
  const room::TypeRules& typeRules=room::RulesOf(screen=="create"?createType_:room::RoomType::Classic);
  if(screen=="create")rows.push_back(RoomTypeRow(createType_,can));
+ // In a game that plays pairs: 1v1 or 2v2, beside the type it needs. The words say what 2v2 takes, and that choosing
+ // it here sets that (CreateAdjust) while this room could not be one.
+ if(screen=="create"&&room::PairsOfferedFor(room::RoomType::Classic))rows.push_back(TeamsRow("teams",CreateTeams(),
+  std::string(loc::T("rules.teams.detail"))+"\n"+loc::T(CreatePairsFit()?"room.teams.private_classic":"room.teams.makes_private_classic"),can));
  if(privateCreate)rows.push_back(PracticeRoomRow(practice,can));
  // A Classic room's tables, kept with the room defaults; an Arcade or King
  // of the hill room's chosen here each time. Private or public alike.
  if(screen=="create")rows.push_back(Value("tables",loc::T("room.tables"),
   std::to_string(CreateTableCount(createType_)),
-  loc::Tf(createType_!=room::RoomType::Classic?"room.tables_arcade_detail":"room.tables_detail",static_cast<int>(room::TableCount)),can));
+  loc::Tf(createType_!=room::RoomType::Classic?"room.tables_arcade_detail":"room.tables_detail",static_cast<int>(room::TableLimitFor(CreateTeams()))),can));
  rows.push_back(WiredOnlyRow("wired-only",preferences_.roomWiredOnly,loc::T("room.wired_only.detail"),can));
  rows.push_back(MaxPingRow("max-ping",preferences_.roomMaxPingMs,loc::T("room.max_ping.detail"),can));
  // Private rooms only, and only in a game that draws tiny fighters.
@@ -92,7 +96,7 @@ void ApplicationShell::CreateActivate(const MenuAction& a,const ShellView& v,con
   commands::HostRoom host;host.generation=v.session.generation;host.preferences=PreferencesToSend();
   host.charter.type=createType_;host.charter.delayPolicy=preferences_.roomDelayPolicy;
   host.charter.tableCount=static_cast<std::uint8_t>(CreateTableCount(createType_));host.charter.wiredOnly=preferences_.roomWiredOnly;host.charter.friendsHidden=preferences_.roomFriendsHidden;
-  host.charter.maxPingMs=static_cast<std::uint16_t>(preferences_.roomMaxPingMs);
+  host.charter.maxPingMs=static_cast<std::uint16_t>(preferences_.roomMaxPingMs);host.charter.teams=CreateTeams();
   // A Practice room only in a game that plays its round time (the Create row is shown on the same terms).
   host.charter.practice=createPractice_&&ember::PlayableRoundTime(room::PracticeRoundTime);
   // A private room only, in a game that draws tiny fighters (the Create row is shown on the same terms).
@@ -119,6 +123,16 @@ bool ApplicationShell::CreateAdjust(const MenuAction& a) {
  if(a.id=="tiny-fighters"){createTinyFighters_=a.delta>0;return true;}
  if(a.id=="room-type"){createType_=static_cast<room::RoomType>((std::max)(0,(std::min)(static_cast<int>(room::RoomType::King),static_cast<int>(createType_)+a.delta)));return true;}
  if(a.id=="tables"&&createType_!=room::RoomType::Classic){createArcadeTables_=(std::max)(1,(std::min)(static_cast<int>(room::TableCount),createArcadeTables_+a.delta));return true;}
+ // 2v2 is played in a private room of a type that offers it: choosing it makes Create's room Classic and Private
+ // (both rows show it). 1v1 changes nothing else.
+ if(a.id=="teams"){
+  createTeams_=a.delta>0?room::Teams::Pairs:room::Teams::Singles;
+  if(createTeams_==room::Teams::Pairs&&!CreatePairsFit()){
+   if(!room::PairsOfferedFor(createType_))createType_=room::RoomType::Classic;
+   if(preferences_.roomPublic){preferences_.roomPublic=false;preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
+  }
+  return true;
+ }
  if(a.id!="practice-room")return false;
  createPractice_=a.delta>0;
  return true;
@@ -190,7 +204,7 @@ void ApplicationShell::UpdatePublicBridge(const ShellView& v,const std::string& 
 
 // Create public room opens Create on Public, which stays the default until changed.
 void ApplicationShell::OpenCreate() {
- createPractice_=false;createTinyFighters_=false;createType_=room::RoomType::Classic;createArcadeTables_=static_cast<int>(room::TableCount);createTemplate_=-1;createTables_.reset();menu_.navigation.Push("create");
+ createPractice_=false;createTinyFighters_=false;createType_=room::RoomType::Classic;createTeams_=room::Teams::Singles;createArcadeTables_=static_cast<int>(room::TableCount);createTemplate_=-1;createTables_.reset();menu_.navigation.Push("create");
 }
 void ApplicationShell::OpenPublicCreate() {
  if(!preferences_.roomPublic){preferences_.roomPublic=true;preferencesDirty_=true;saveAt_=clock_.Now()+.45;}

@@ -5864,13 +5864,19 @@ msgid "rules.teams"
 msgstr "Teams"
 
 msgid "rules.teams.singles"
-msgstr "Enkel"
+msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "Duo's"
+msgstr "2v2"
 
 msgid "rules.teams.detail"
-msgstr "Duo's: twee spelers per kant, elk speelt één vechter van het team van zijn kant. Niemand kijkt naar een tafel met duo's."
+msgstr "2v2: twee spelers per kant, elk speelt één vechter van het team van zijn kant. Niemand kijkt naar een tafel met duo's."
+
+msgid "room.teams.private_classic"
+msgstr "Een 2v2-kamer is privé en klassiek."
+
+msgid "room.teams.makes_private_classic"
+msgstr "Met 2v2 wordt deze kamer privé en klassiek."
 
 msgid "rules.set_length.none"
 msgstr "Geen setlengte"

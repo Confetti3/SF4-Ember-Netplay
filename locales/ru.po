@@ -5864,13 +5864,19 @@ msgid "rules.teams"
 msgstr "Команды"
 
 msgid "rules.teams.singles"
-msgstr "Одиночки"
+msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "Пары"
+msgstr "2v2"
 
 msgid "rules.teams.detail"
-msgstr "Пары: по два игрока с каждой стороны, каждый играет одним бойцом команды своей стороны. За столом пар нельзя наблюдать."
+msgstr "2v2: по два игрока с каждой стороны, каждый играет одним бойцом команды своей стороны. За столом пар нельзя наблюдать."
+
+msgid "room.teams.private_classic"
+msgstr "Комната 2v2 закрытая и классическая."
+
+msgid "room.teams.makes_private_classic"
+msgstr "Выбор 2v2 делает эту комнату закрытой и классической."
 
 msgid "rules.set_length.none"
 msgstr "Без длины"

@@ -543,7 +543,8 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
   auto prior=preferences_;
   if(a.id=="name")preferences_.displayName=a.text;else if(a.id=="room-name")preferences_.roomName=a.text;
   else if(a.id=="capacity")preferences_.roomCapacity=(std::max)(2,(std::min)(16,preferences_.roomCapacity+a.delta));
-  else if(a.id=="tables")preferences_.roomTableCount=(std::max)(1,(std::min)(static_cast<int>(room::TableCount),preferences_.roomTableCount+a.delta));
+  // A Classic room's tables, up to its limit: a room of pairs' stops at its own (CreateTableCount), so no step goes unseen.
+  else if(a.id=="tables")preferences_.roomTableCount=(std::max)(1,(std::min)(static_cast<int>(room::TableLimitFor(CreateTeams())),CreateTableCount(room::RoomType::Classic)+a.delta));
   else if(a.id=="delay"){
    // Auto sits before the smallest delay. Choosing it keeps the number; leaving it starts at the smallest.
    const int next=StepInputDelay(preferences_.autoInputDelay,preferences_.inputDelay,a.delta);

@@ -261,6 +261,12 @@ sf4e_add_unit_test(NAME TeamSeat SOURCES src/tests/team_seat_test.cxx LIBS sf4e_
 sf4e_add_unit_test(NAME TeamSeatOn SOURCES src/tests/team_seat_test.cxx src/tests/team_seat_catalog.cxx src/tests/product_rules_product.cxx
     LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
 target_include_directories(TeamSeatOnTest PRIVATE "${CMAKE_BINARY_DIR}/generated/product")
+# Create's Teams row (create_teams_journey_test.cxx), built as TeamSeat is: under SF4's catalog, which plays no pairs
+# (no row), and under the team catalog, whose game plays them (1v1 / 2v2, and what 2v2 needs).
+sf4e_add_unit_test(NAME CreateTeams SOURCES src/tests/create_teams_journey_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
+sf4e_add_unit_test(NAME CreateTeamsOn SOURCES src/tests/create_teams_journey_test.cxx src/tests/team_seat_catalog.cxx src/tests/product_rules_product.cxx
+    LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
+target_include_directories(CreateTeamsOnTest PRIVATE "${CMAKE_BINARY_DIR}/generated/product")
 # A seat's payload (docs/design/SEAT_PAYLOAD.md) under the team catalog, whose seats
 # carry SFxT's colours: its wire form, the authority's checks and every member's match data.
 sf4e_add_unit_test(NAME SeatPayload SOURCES src/tests/seat_payload_test.cxx src/tests/team_seat_catalog.cxx STD 17

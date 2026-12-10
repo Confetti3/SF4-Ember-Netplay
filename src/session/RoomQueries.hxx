@@ -205,6 +205,7 @@ inline Charter CharterOf(const Snapshot& room) {
 	charter.skipScenes = room.skipScenes;
 	charter.bannedStages = room.bannedStages;
 	charter.maxPingMs = room.maxPingMs;
+	charter.teams = room.teams;
 	return charter;
 }
 // The tables a room's members can sit at, watch or set rules for; the others
@@ -327,11 +328,14 @@ inline bool LocalFightingSeat(const Snapshot& room, int seat) {
 	return member && member->seat == seat && SeatTable(room, *member);
 }
 
+// Whether a private room of `type` may be one of pairs: the game plays them (GameCatalog::validPair), and the type's
+// tables seat from their own queues (not cabinets). Create offers 2v2 on these terms, PairsOffered on the room's.
+inline bool PairsOfferedFor(RoomType type) { return ember::Catalog().validPair && !RulesOf(type).cabinets; }
 // Whether the host may make the room one of pairs (Snapshot::teams Pairs, docs/design/PAIR_TABLES.md): the game plays
 // them (GameCatalog::validPair), and the room is a private Classic one: its tables seat from their own queues, and no
 // tournament or room host decides who sits where.
 inline bool PairsOffered(const Snapshot& room) {
-	return ember::Catalog().validPair && !room.serverOwned && !room.tournament.Active() && !RulesOf(room).cabinets;
+	return PairsOfferedFor(room.type) && !room.serverOwned && !room.tournament.Active();
 }
 // The most tables the room may have: every one of a room of singles, half as many in a room of pairs, whose tables
 // seat four and take the room of two on the board. The room model's one rule for it (SetTableCount, SetTeams).

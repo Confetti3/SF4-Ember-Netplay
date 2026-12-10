@@ -1,6 +1,7 @@
 // Tables of pairs (docs/design/PAIR_TABLES.md) under the team catalog (team_seat_catalog.cxx), whose game plays them
 // and refuses a side of one fighter twice (validPair), as SFxT's does. Its Catalog() links ahead of SF4's.
 //
+//   - Create makes a private Classic room one of pairs from the start (Charter::teams), with half the tables at most.
 //   - The host makes a private Classic table one of pairs; a room that is not one (public, Arcade) and a watched table
 //     refuse it, and the table goes back to singles only with its partner seats empty.
 //   - Four seats, filled in order from the queue: the two leads (P1, P2), then each side's partner. Nobody watches.
@@ -114,6 +115,39 @@ void TestOffered() {
 		CHECK(room.SetTeams(Teams::Pairs).reason == RejectReason::InvalidRules);
 		CHECK(room.Act(4, ActionKind::Unwatch).accepted && room.SetTeams(Teams::Pairs).accepted);
 		CHECK(room.Act(4, ActionKind::Watch).reason == RejectReason::NotWatchable);
+	}
+}
+
+// Create's Teams: a room created as one of pairs (Charter::teams) seats four at every table from the start, with at
+// most a room of pairs' tables; one that does not offer pairs (Arcade) is created singles, a room of pairs is never
+// made public, and a room replacing it (CharterOf) is one of pairs again.
+void TestCreatedAsPairs() {
+	{
+		Charter pairs; pairs.teams = Teams::Pairs; pairs.tableCount = static_cast<std::uint8_t>(TableCount);
+		Room room(4, pairs);
+		CHECK(room.View().teams == Teams::Pairs && room.View().tableCount == TableCount / 2);
+		for (const auto& table : room.View().tables) CHECK(table.teams == Teams::Pairs);
+		for (std::size_t i = 0; i < 4; ++i) CHECK(room.Act(i, ActionKind::Queue).accepted);
+		CHECK(SeatCount(room.At()) == 4 && Seat(room.At(), 3).member == room.members[3]);
+		CHECK(CharterOf(room.View()).teams == Teams::Pairs);
+		RoomAuthority replacement("Pairs", 16, 4, Rules(), CharterOf(room.View()));
+		CHECK(replacement.SnapshotView().teams == Teams::Pairs && replacement.SnapshotView().tableCount == TableCount / 2);
+	}
+	{
+		// Two tables asked for are two tables of pairs.
+		Charter two; two.teams = Teams::Pairs; two.tableCount = 2;
+		Room room(1, two);
+		CHECK(room.View().teams == Teams::Pairs && room.View().tableCount == 2);
+	}
+	{
+		Charter arcade; arcade.type = RoomType::Arcade; arcade.teams = Teams::Pairs;
+		Room room(1, arcade);
+		CHECK(room.View().teams == Teams::Singles && room.View().tables[0].teams == Teams::Singles);
+	}
+	{
+		Charter pairs; pairs.teams = Teams::Pairs;
+		RoomAuthority fresh("Pairs", 16, 1, Rules(), pairs);
+		CHECK(!fresh.SetServerOwned() && !fresh.ServerOwned());
 	}
 }
 
@@ -385,6 +419,7 @@ void TestClientKeysHashesBySender() {
 int main() {
 	CHECK(ember::Catalog().validPair != nullptr);
 	TestOffered();
+	TestCreatedAsPairs();
 	TestSeatsAndReady();
 	TestResultAndSets();
 	TestLeaveMidGame();

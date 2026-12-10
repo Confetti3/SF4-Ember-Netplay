@@ -5470,13 +5470,19 @@ msgid "rules.teams"
 msgstr "Teams"
 
 msgid "rules.teams.singles"
-msgstr "Singles"
+msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "Pairs"
+msgstr "2v2"
 
 msgid "rules.teams.detail"
-msgstr "Pairs: two players a side, each playing one fighter of the side's team. Nobody watches a table of pairs."
+msgstr "2v2: two players a side, each playing one fighter of the side's team. Nobody watches a table of pairs."
+
+msgid "room.teams.private_classic"
+msgstr "A 2v2 room is private and Classic."
+
+msgid "room.teams.makes_private_classic"
+msgstr "Choosing 2v2 makes this room private and Classic."
 
 msgid "rules.set_length.none"
 msgstr "No set length"

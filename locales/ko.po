@@ -5872,13 +5872,19 @@ msgid "rules.teams"
 msgstr "팀"
 
 msgid "rules.teams.singles"
-msgstr "싱글"
+msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "페어"
+msgstr "2v2"
 
 msgid "rules.teams.detail"
-msgstr "페어: 한쪽에 두 명이 각자 팀의 캐릭터 한 명을 사용합니다. 페어 테이블은 관전할 수 없습니다."
+msgstr "2v2: 한쪽에 두 명이 각자 팀의 캐릭터 한 명을 사용합니다. 페어 테이블은 관전할 수 없습니다."
+
+msgid "room.teams.private_classic"
+msgstr "2v2 방은 비공개 클래식 방입니다."
+
+msgid "room.teams.makes_private_classic"
+msgstr "2v2를 선택하면 이 방은 비공개 클래식 방이 됩니다."
 
 msgid "rules.set_length.none"
 msgstr "세트 없음"

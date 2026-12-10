@@ -601,7 +601,8 @@ struct ChatMessage {
 // a private room's game rules tinyFighters, skipScenes and bannedStages
 // (SetTinyFighters, SetSkipScenes, SetBannedStages), which only a game that
 // offers them sets (Capabilities); maxPingMs is where any room's starts
-// (SetMaxPing).
+// (SetMaxPing); teams is where a room that offers pairs starts (SetTeams,
+// PairsOffered), any other room plays singles.
 struct Charter {
 	RoomType type = RoomType::Classic;
 	bool practice = false;
@@ -613,6 +614,7 @@ struct Charter {
 	bool skipScenes = true;
 	std::vector<std::int64_t> bannedStages;
 	std::uint16_t maxPingMs = 0;
+	Teams teams = Teams::Singles;
 };
 
 struct Snapshot {

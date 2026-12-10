@@ -5864,13 +5864,19 @@ msgid "rules.teams"
 msgstr "Týmy"
 
 msgid "rules.teams.singles"
-msgstr "Jednotlivci"
+msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "Dvojice"
+msgstr "2v2"
 
 msgid "rules.teams.detail"
-msgstr "Dvojice: dva hráči na každé straně, každý hraje za jednoho bojovníka týmu své strany. Stůl dvojic nikdo nesleduje."
+msgstr "2v2: dva hráči na každé straně, každý hraje za jednoho bojovníka týmu své strany. Stůl dvojic nikdo nesleduje."
+
+msgid "room.teams.private_classic"
+msgstr "Místnost 2v2 je soukromá a klasická."
+
+msgid "room.teams.makes_private_classic"
+msgstr "Volba 2v2 udělá tuto místnost soukromou a klasickou."
 
 msgid "rules.set_length.none"
 msgstr "Bez délky"

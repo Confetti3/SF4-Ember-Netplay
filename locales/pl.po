@@ -5864,13 +5864,19 @@ msgid "rules.teams"
 msgstr "Drużyny"
 
 msgid "rules.teams.singles"
-msgstr "Pojedynczo"
+msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "Pary"
+msgstr "2v2"
 
 msgid "rules.teams.detail"
-msgstr "Pary: dwóch graczy na stronę, każdy gra jedną postacią drużyny swojej strony. Nikt nie ogląda stołu par."
+msgstr "2v2: dwóch graczy na stronę, każdy gra jedną postacią drużyny swojej strony. Nikt nie ogląda stołu par."
+
+msgid "room.teams.private_classic"
+msgstr "Pokój 2v2 jest prywatny i klasyczny."
+
+msgid "room.teams.makes_private_classic"
+msgstr "Wybranie 2v2 zmienia ten pokój na prywatny i klasyczny."
 
 msgid "rules.set_length.none"
 msgstr "Bez długości"
