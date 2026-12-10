@@ -157,14 +157,15 @@ function Enter-EmberCrossEnvironment([object]$Tools, [string]$SourceRoot, [strin
     if (!$env:RUST_TEST_THREADS) { $env:RUST_TEST_THREADS = '6' }
 }
 
-# Runs vcvarsall once per process. vcvarsall prepends to PATH, INCLUDE and LIB each time it runs, so a second
-# entry would double them; when this process already holds the environment of the same installation and target
-# architecture (VSINSTALLDIR and VSCMD_ARG_TGT_ARCH, which vcvarsall sets), it returns at once.
-function Enter-EmberVcEnvironment([string]$VisualStudioPath, [string]$Architecture = 'x86') {
+# Runs vcvarsall x64_x86 once per process: the 64-bit compiler and linker building x86, because the 32-bit linker runs
+# out of address space on the test programs. vcvarsall prepends to PATH, INCLUDE and LIB each time it runs, so a second
+# entry would double them; when this process already holds that environment of the same installation (VSINSTALLDIR,
+# VSCMD_ARG_HOST_ARCH and VSCMD_ARG_TGT_ARCH, which vcvarsall sets), it returns at once.
+function Enter-EmberVcEnvironment([string]$VisualStudioPath) {
     $entered = $env:VSINSTALLDIR
-    if ($entered -and $env:VSCMD_ARG_TGT_ARCH -ceq $Architecture -and
+    if ($entered -and $env:VSCMD_ARG_HOST_ARCH -ceq 'x64' -and $env:VSCMD_ARG_TGT_ARCH -ceq 'x86' -and
         [IO.Path]::GetFullPath($entered).TrimEnd('\','/') -ieq [IO.Path]::GetFullPath($VisualStudioPath).TrimEnd('\','/')) { return }
-    $environment = & cmd.exe /d /s /c "`"$VisualStudioPath\VC\Auxiliary\Build\vcvarsall.bat`" $Architecture >nul && set"
+    $environment = & cmd.exe /d /s /c "`"$VisualStudioPath\VC\Auxiliary\Build\vcvarsall.bat`" x64_x86 >nul && set"
     if ($LASTEXITCODE) { throw 'Compiler environment failed' }
     foreach ($entry in $environment) { if ($entry -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process') } }
 }
