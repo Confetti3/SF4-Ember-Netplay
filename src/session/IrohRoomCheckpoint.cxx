@@ -222,16 +222,21 @@ bool IrohRoom::ActivateCommittedCheckpoint(const coordination::TransferIdentity&
     if (!BuildTerminalReplayEffects(replica_.committedCheckpoints.front(),identity,terminalEffects,activeTerminalKeys)) return false;
     // A reply or an event this member never had, which it was still to get
     // as a replay, would be lost without a word once the new journal no longer
-    // holds it, or holds only its envelope while no live copy is queued here to
-    // deliver it (Replaceable says what may go); the room fails once this
-    // activation is done.
+    // carries its replay copy while no copy of it is queued here to deliver it
+    // (a queued one is owed if its envelope goes, EvictedEffects; Replaceable
+    // says what may go); the room fails once this activation is done.
     const auto& journal=replica_.committedCheckpoints.front().effects;
     const auto lost=std::find_if(replica_.pendingPublicEffects.begin(),replica_.pendingPublicEffects.end(),[&](const EffectEnvelope& effect) {
-        if(replica_.deliveredEffects.count({effect.term,effect.sequence}) || Replaceable(effect,journal)) return false;
+        if(replica_.deliveredEffects.count({effect.term,effect.sequence}) || Replaceable(effect,journal) ||
+            room_.clientEffects.HoldsCopy(effect.term,effect.sequence)) return false;
         const auto kept=std::find(journal.begin(),journal.end(),effect);
-        return kept==journal.end() || (kept->publicPayload.is_null() && !room_.clientEffects.HoldsCopy(effect.term,effect.sequence));
+        return kept==journal.end() || kept->publicPayload.is_null();
     });
     const auto lostEffect=lost==replica_.pendingPublicEffects.end() ? std::optional<EffectEnvelope>() : std::optional<EffectEnvelope>(*lost);
+    // Before the journal and the delivered effects move on: what this PC is
+    // still owed of what the journal lets go.
+    const bool owedKept=replica_.evictedEffects.Activate(replica_.appliedEffects,journal,identity.revision,
+        replica_.committedCheckpoints.front().recipients,replica_.deliveredEffects);
     auto staged=std::move(replica_.committedCheckpoints.front());
     replica_.committedCheckpoints.pop_front();
     replica_.effectRecipients=std::move(staged.recipients);
@@ -286,6 +291,11 @@ bool IrohRoom::ActivateCommittedCheckpoint(const coordination::TransferIdentity&
     if(lostEffect) {
         spdlog::warn("Room: unreplayed effect gone from the applied journal type={} term={} revision={} sequence={} applied={}",
             lostEffect->type,lostEffect->term,lostEffect->revision,lostEffect->sequence,identity.revision);
+        Fail("room_effect_evicted");
+    }
+    if(!owedKept) {
+        spdlog::warn("Room: owed effects past their bound owed={} limit={} applied={}",
+            replica_.evictedEffects.Owed(),EvictedEffects::MaximumOwed,identity.revision);
         Fail("room_effect_evicted");
     }
     return true;
