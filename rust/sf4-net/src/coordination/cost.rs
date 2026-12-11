@@ -1,8 +1,10 @@
 //! What keeping a room's replicas in step costs this helper, in the helper
-//! log once a minute: entries its state machine applied, the bytes of Raft
-//! appends it sent and received, and the quorum reads that missed
+//! log once a minute: entries its state machine applied, the request bytes it
+//! sent and received for each coordination method (appends, heartbeats among
+//! them, snapshots, authority reads), and the quorum reads that missed
 //! `recovery::AUTHORITY_READ_TIMEOUT`, with the slowest read. A minute in
-//! which none of it happened writes nothing. The counters are the process's,
+//! which none of it happened writes nothing; a live room's heartbeats and
+//! authority reads give one line a minute. The counters are the process's,
 //! every room it takes part in together.
 use std::{
     sync::{
@@ -19,10 +21,19 @@ static COST: Cost = Cost::new();
 /// How often the cost is written.
 const EVERY: Duration = Duration::from_secs(60);
 
+/// Request bytes, one counter per method in `Method::ALL` order.
+type ByMethod<T> = [T; Method::ALL.len()];
+
+/// `method`'s place in a `ByMethod`: `Method::ALL` is in wire-byte order
+/// from 1.
+fn slot(method: Method) -> usize {
+    usize::from(method.byte()) - 1
+}
+
 struct Cost {
     applied: AtomicU64,
-    append_sent: AtomicU64,
-    append_received: AtomicU64,
+    sent: ByMethod<AtomicU64>,
+    received: ByMethod<AtomicU64>,
     reads: AtomicU64,
     read_misses: AtomicU64,
     slowest_read_ms: AtomicU64,
@@ -32,8 +43,8 @@ impl Cost {
     const fn new() -> Self {
         Self {
             applied: AtomicU64::new(0),
-            append_sent: AtomicU64::new(0),
-            append_received: AtomicU64::new(0),
+            sent: [const { AtomicU64::new(0) }; Method::ALL.len()],
+            received: [const { AtomicU64::new(0) }; Method::ALL.len()],
             reads: AtomicU64::new(0),
             read_misses: AtomicU64::new(0),
             slowest_read_ms: AtomicU64::new(0),
@@ -41,14 +52,15 @@ impl Cost {
     }
 
     /// The minute so far, and a new one started.
-    fn take(&self) -> Minute {
-        Minute {
-            applied: self.applied.swap(0, Ordering::Relaxed),
-            append_sent: self.append_sent.swap(0, Ordering::Relaxed),
-            append_received: self.append_received.swap(0, Ordering::Relaxed),
-            reads: self.reads.swap(0, Ordering::Relaxed),
-            read_misses: self.read_misses.swap(0, Ordering::Relaxed),
-            slowest_read_ms: self.slowest_read_ms.swap(0, Ordering::Relaxed),
+    fn take(&self) -> RoomMinute {
+        let take = |counter: &AtomicU64| counter.swap(0, Ordering::Relaxed);
+        RoomMinute {
+            applied: take(&self.applied),
+            sent: self.sent.each_ref().map(take),
+            received: self.received.each_ref().map(take),
+            reads: take(&self.reads),
+            read_misses: take(&self.read_misses),
+            slowest_read_ms: take(&self.slowest_read_ms),
         }
     }
 }
@@ -58,19 +70,14 @@ pub(crate) fn applied(entries: usize) {
     COST.applied.fetch_add(entries as u64, Ordering::Relaxed);
 }
 
-/// A request body of `bytes` this helper sent; only appends count.
+/// A request body of `bytes` this helper sent.
 pub(crate) fn sent(method: Method, bytes: usize) {
-    if method == Method::Append {
-        COST.append_sent.fetch_add(bytes as u64, Ordering::Relaxed);
-    }
+    COST.sent[slot(method)].fetch_add(bytes as u64, Ordering::Relaxed);
 }
 
-/// A request body of `bytes` this helper received; only appends count.
+/// A request body of `bytes` this helper received.
 pub(crate) fn received(method: Method, bytes: usize) {
-    if method == Method::Append {
-        COST.append_received
-            .fetch_add(bytes as u64, Ordering::Relaxed);
-    }
+    COST.received[slot(method)].fetch_add(bytes as u64, Ordering::Relaxed);
 }
 
 /// A quorum read that took `took` and answered (`true`) or missed its
@@ -107,30 +114,40 @@ pub(crate) fn log_each_minute() {
 
 /// One minute of the cost.
 #[derive(Debug, Default, PartialEq)]
-struct Minute {
+struct RoomMinute {
     applied: u64,
-    append_sent: u64,
-    append_received: u64,
+    sent: ByMethod<u64>,
+    received: ByMethod<u64>,
     reads: u64,
     read_misses: u64,
     slowest_read_ms: u64,
 }
 
-impl Minute {
-    /// Nothing when nothing replicated and no read missed: a room that is
-    /// only polled for its leader each second writes no line.
+/// The methods with bytes, `append:18432,snapshot:301120`, or `-`.
+fn bytes(by_method: &ByMethod<u64>) -> String {
+    let listed: Vec<String> = Method::ALL
+        .iter()
+        .zip(by_method)
+        .filter(|(_, bytes)| **bytes > 0)
+        .map(|(method, bytes)| format!("{}:{bytes}", method.name()))
+        .collect();
+    if listed.is_empty() {
+        "-".into()
+    } else {
+        listed.join(",")
+    }
+}
+
+impl RoomMinute {
+    /// Nothing when nothing at all happened in the minute.
     fn line(&self) -> Option<String> {
-        let quiet = self.applied == 0
-            && self.append_sent == 0
-            && self.append_received == 0
-            && self.read_misses == 0;
-        (!quiet).then(|| {
+        (*self != Self::default()).then(|| {
             format!(
-                "applied={} append_sent_bytes={} append_received_bytes={} \
+                "applied={} sent_bytes={} received_bytes={} \
                  quorum_reads={} quorum_read_misses={} slowest_read={}ms",
                 self.applied,
-                self.append_sent,
-                self.append_received,
+                bytes(&self.sent),
+                bytes(&self.received),
                 self.reads,
                 self.read_misses,
                 self.slowest_read_ms
@@ -144,49 +161,56 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_quiet_minute_writes_nothing() {
-        let polled = Minute {
-            reads: 60,
-            slowest_read_ms: 40,
-            ..Minute::default()
-        };
-        assert_eq!(polled.line(), None);
+    fn every_method_has_its_own_slot() {
+        for (index, method) in Method::ALL.into_iter().enumerate() {
+            assert_eq!(slot(method), index, "{}", method.name());
+            assert_eq!(Method::from_byte(method.byte()), Some(method));
+        }
     }
 
     #[test]
-    fn a_minute_with_replication_or_a_missed_read_is_written() {
-        let busy = Minute {
+    fn a_minute_with_nothing_writes_nothing() {
+        assert_eq!(RoomMinute::default().line(), None);
+    }
+
+    #[test]
+    fn a_minute_names_the_bytes_of_each_method() {
+        let mut busy = RoomMinute {
             applied: 12,
-            append_sent: 18_432,
-            append_received: 0,
             reads: 60,
             read_misses: 2,
             slowest_read_ms: 2001,
+            ..RoomMinute::default()
         };
+        busy.sent[slot(Method::Append)] = 18_432;
+        busy.sent[slot(Method::Snapshot)] = 301_120;
+        busy.received[slot(Method::Authority)] = 60;
         assert_eq!(
             busy.line().as_deref(),
             Some(
-                "applied=12 append_sent_bytes=18432 append_received_bytes=0 \
-                 quorum_reads=60 quorum_read_misses=2 slowest_read=2001ms"
+                "applied=12 sent_bytes=append:18432,snapshot:301120 \
+                 received_bytes=authority:60 quorum_reads=60 quorum_read_misses=2 \
+                 slowest_read=2001ms"
             )
         );
-        let missed_only = Minute {
-            reads: 60,
-            read_misses: 1,
-            slowest_read_ms: 2000,
-            ..Minute::default()
-        };
-        assert!(missed_only.line().is_some());
     }
 
     #[test]
     fn taking_a_minute_starts_the_next_from_zero() {
         let cost = Cost::new();
         cost.applied.fetch_add(3, Ordering::Relaxed);
+        cost.sent[slot(Method::Snapshot)].fetch_add(900, Ordering::Relaxed);
         cost.slowest_read_ms.fetch_max(70, Ordering::Relaxed);
         cost.slowest_read_ms.fetch_max(20, Ordering::Relaxed);
         let minute = cost.take();
-        assert_eq!((minute.applied, minute.slowest_read_ms), (3, 70));
-        assert_eq!(cost.take(), Minute::default());
+        assert_eq!(
+            (
+                minute.applied,
+                minute.sent[slot(Method::Snapshot)],
+                minute.slowest_read_ms
+            ),
+            (3, 900, 70)
+        );
+        assert_eq!(cost.take(), RoomMinute::default());
     }
 }
