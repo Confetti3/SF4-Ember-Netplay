@@ -573,7 +573,12 @@ static void ObserveCoordination() {
             if (runtime->controller.GetSnapshot().room==netplay::RoomState::Opening &&
                 runtime->room->GetState()==session::IrohRoom::State::Ready && !runtime->attached) AttachRoom();
             bool recovered=true;
-            if (UserApp::server) { diag::ScopedTimer timer(diag::OP_ROOM_RECOVERY_TICK); recovered=runtime->recovery.Tick(*UserApp::server,*runtime->room); }
+            if (UserApp::server) {
+                diag::ScopedTimer timer(diag::OP_ROOM_RECOVERY_TICK);
+                // A running fight (or a watched one) imports one room commit a frame.
+                const auto pace=Game::Battle::System::ggpo ? session::ImportPace::OnePerTick : session::ImportPace::AllStaged;
+                recovered=runtime->recovery.Tick(*UserApp::server,*runtime->room,pace);
+            }
             if (!recovered)
                 runtime->error=loc::T("runtime.recovery_state_failed");
             const auto& recoveryError=runtime->recovery.Error();

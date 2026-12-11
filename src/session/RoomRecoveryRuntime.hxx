@@ -4,21 +4,31 @@
 #include "../common/sf4e__RollbackDiagnostics.hxx"
 
 namespace sf4e { namespace session {
+// How many staged commits one Tick imports. Every member imports every commit
+// of the room on its game thread, so a burst of commits from other tables
+// would otherwise land in one frame of a fight. A member in a running fight
+// imports one a tick, which still outpaces a leader that commits at most once
+// a tick, unless IrohRoom::StagedCommitsUrgent says they all go now. The local
+// leader never waits: its own commits carry every member's effects and gate its
+// next proposal.
+enum class ImportPace { AllStaged, OnePerTick };
+
 // The production bridge is also used by helper integration tests. It never
 // constructs or replaces a gameplay session: only the private room replica
 // and its locally committed effects pass through this boundary.
 class RoomRecoveryRuntime {
 public:
-    bool Tick(SessionServer& server, IrohRoom& room) {
+    bool Tick(SessionServer& server, IrohRoom& room, ImportPace pace=ImportPace::AllStaged) {
         room.Poll();
         const auto authority=room.Coordination();
         if(!room.Epoch()) return true;
         bool deferredLocalCommit=false;
         IrohRoom::CommittedCheckpoint committed;
+        std::size_t imported=0;
         // Whether a commit predates this session is decided against the
         // helper's own incarnation, so commits wait at the head until the
         // helper has reported it.
-        while(authority.incarnation && room.TakeCommittedCheckpoint(committed)) {
+        while(authority.incarnation && TakesAnother(pace,imported,authority,room) && room.TakeCommittedCheckpoint(committed)) {
             try {
                 // IrohRoom decoded this commit, verified it against its transfer
                 // identity and compacted it when it arrived; repeating that here
@@ -78,6 +88,7 @@ public:
                         if(applied) { needsRebind_=true; }
                     }
                 }
+                ++imported;
                 if(!applied) throw std::runtime_error(matchingLocalCandidate ? std::string("local committed candidate rejected") :
                     "replicated checkpoint import of revision "+std::to_string(committed.identity.revision)+
                     " rejected: "+server.RestoreRefusal());
@@ -144,6 +155,10 @@ public:
         return !failed_ && !needsRebind_ && appliedRevision_==authority.revision;
     }
 private:
+    static bool TakesAnother(ImportPace pace, std::size_t imported, const IrohRoom::CoordinationSnapshot& authority,
+        const IrohRoom& room) {
+        return pace==ImportPace::AllStaged || imported==0 || authority.leaderLocal || room.StagedCommitsUrgent();
+    }
     static bool Rebind(SessionServer& server, const IrohRoom& room) {
         diag::ScopedTimer timer(diag::OP_ROOM_IMPORT_REBIND);
         const auto* snapshot=server.RoomSnapshot();
