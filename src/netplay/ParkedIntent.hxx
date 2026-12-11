@@ -93,6 +93,17 @@ private:
     Completion completion_;
 };
 
+// Whether a parked Ready's budget waits (ParkedIntent::Expired's pause): while
+// the battle whose WIN asks this PC's post-match prompt is still live. A
+// Rematch pressed over that WIN waits out the other fighters' answers and the
+// outro, which the room cannot shorten, so the budget (the room's time to
+// finish the match) starts once that battle is over: a 1v1 whose opponent
+// takes the prompt's time, or a table of pairs whose last fighter does, is not
+// a room that failed to finish. Any other live battle (one being watched, which
+// a Ready retires) keeps the budget running, so one that never ends is still
+// reported.
+inline bool ReadyBudgetWaits(bool battleLive, bool promptsWin) { return battleLive && promptsWin; }
+
 // A Ready belongs to the seat it was pressed from, at a full table. Ends one
 // that is parked or awaiting its commit once the room gives this client no
 // seat, or empties another seat of its table (a Rematch held through the WIN

@@ -866,10 +866,8 @@ void ResolvePendingIntents(bool helperReady) {
 		spdlog::info("Ready: dropped, its seat or another seat of its table is empty");
 	// A parked Ready or lobby edit that never gets its turn is reported, not
 	// forgotten: the player pressed it and GGPO was already retired for it.
-	// A Ready's turn cannot come while the battle runs (a Rematch parked over
-	// the WIN waits out the others' answers and the outro): its budget, the
-	// room's time to finish the match, starts once the battle is over.
-	if (runtime->readyIntent.Expired(now, Game().battle.Live())) FailReady(loc::T("runtime.ready.previous_match_timeout"));
+	if (runtime->readyIntent.Expired(now, netplay::ReadyBudgetWaits(Game().battle.Live(), internal::PostMatchPromptDue())))
+		FailReady(loc::T("runtime.ready.previous_match_timeout"));
 	if (runtime->lobbyEditIntent.Expired(now)) {
 		runtime->lobbyEditIntent.Clear();
 		runtime->error = loc::T("runtime.previous_match_close_timeout");

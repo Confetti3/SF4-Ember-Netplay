@@ -1,5 +1,6 @@
 #include "../netplay/ParkedIntent.hxx"
 
+#include <cstdint>
 #include <cstdio>
 #include "test_support.hxx"
 
@@ -63,6 +64,29 @@ static void TestPauseRestartsTheFullBudget() {
     EXPECT(intent.Expired(5900));
 }
 
+// A Rematch parked over the prompt's WIN: its budget waits while that battle
+// runs, however long the others take, and runs in full once it is over.
+static void TestReadyBudgetWaitsOutThePromptsBattle() {
+    Intent intent(35000, Intent::Completion::OnCommit);
+    intent.Arm(0, Current);
+    intent.Defer(9, Current, 0, Intent::Budget::Timed);
+    for (std::uint64_t now = 0; now <= 60000; now += 1000) EXPECT(!intent.Expired(now, ReadyBudgetWaits(true, true)));
+    EXPECT(!intent.Expired(94999, ReadyBudgetWaits(false, false)));
+    EXPECT(intent.Expired(95000, ReadyBudgetWaits(false, false)));
+}
+
+// Only that battle holds the budget: a battle being watched (live, no prompt)
+// or a prompt with its battle over lets it run.
+static void TestReadyBudgetRunsWithoutThePromptsBattle() {
+    EXPECT(ReadyBudgetWaits(true, true));
+    EXPECT(!ReadyBudgetWaits(true, false));
+    EXPECT(!ReadyBudgetWaits(false, true));
+    Intent watching(35000, Intent::Completion::OnCommit);
+    watching.Arm(0, Current);
+    EXPECT(!watching.Expired(34999, ReadyBudgetWaits(true, false)));
+    EXPECT(watching.Expired(35000, ReadyBudgetWaits(true, false)));
+}
+
 // Ready: armed at the press, parked behind the drain, sent, then committed.
 static void TestReadyAwaitsItsCommit() {
     Intent intent(20000, Intent::Completion::OnCommit);
@@ -103,6 +127,8 @@ int main() {
     TestNewerPressSupersedes();
     TestUntimedDeferralWaitsUntilATimedOne();
     TestPauseRestartsTheFullBudget();
+    TestReadyBudgetWaitsOutThePromptsBattle();
+    TestReadyBudgetRunsWithoutThePromptsBattle();
     TestReadyAwaitsItsCommit();
     TestWithdrawnReadyStillReportsAStall();
     TestStaleGenerationEndsTheIntent();
