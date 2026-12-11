@@ -11,11 +11,12 @@
 #include <memory>
 #include <vector>
 
+#include "../common/MementoGuards.hxx"
 #include "test_support.hxx"
 
 using namespace sf4e::gfx;
 
-struct Action { char pad[0x260]; };
+struct Action { char pad[ActionBytes]; };
 
 struct Pool {
     void* myData;
@@ -217,12 +218,78 @@ static void TestPackRefusesOtherCounts() {
     CHECK(InUseSlots(broken) == 0);
 }
 
+// The System memento's record and restore through one buffer, as the game
+// runs them: the live pool is counted (InUseSlots), the counts and the pool
+// state kept in the fixed part, the tail placed after it (PackedPair) and the
+// in-use actions packed into it. The restore has only the buffer: it reads
+// the counts back from it, places the same tail and unpacks into a churned
+// pool.
+struct TaskEntry { char pad[sf4e::memento::kTaskEntryBytes]; };
+using Tail = sf4e::memento::PackedPair<Saved, TaskEntry>;
+struct Fixed {
+    Tail tail;
+    PoolState pool;
+};
+
+static void TestOneMementoBuffer() {
+    const std::uint32_t max = 32;
+    const std::uint32_t taskCount = 5;
+    Storage s(max);
+    for (std::uint32_t i = 0; i < max; ++i) Fill(s.raw[i], i + 1);
+    // Allocation hands out raw[max-1] downward; freeing raw[max-2] leaves the
+    // in-use slots split.
+    for (int i = 0; i < 9; ++i) s.Allocate();
+    s.Release(&s.raw[max - 2]);
+
+    Tail counts;
+    counts.firstCount = InUseSlots(s.pool);
+    counts.secondCount = taskCount;
+    CHECK(counts.firstCount == 8);
+    const sf4e::memento::TailSlot slot{ counts.SlotBytesFor(sizeof(Fixed)), sizeof(Fixed) };
+    std::vector<std::uint8_t> memento(static_cast<std::size_t>(slot.bytes), 0);
+
+    Fixed* fixed = reinterpret_cast<Fixed*>(memento.data());
+    fixed->tail = counts;
+    CHECK(Capture(s.pool, fixed->pool));
+    sf4e::memento::Entries<Saved> actions{};
+    sf4e::memento::Entries<TaskEntry> tasks{};
+    CHECK(counts.Place(memento.data(), slot, actions, tasks));
+    const auto store = [](Action& action, Saved& saved) { saved.action = action; };
+    CHECK(PackInUse(fixed->pool, s.pool.raw, actions, store));
+    for (std::uint32_t i = 0; i < tasks.count; ++i) std::memset(tasks.data[i].pad, static_cast<int>(0x40 + i), sizeof(TaskEntry));
+    const Image atSave(s);
+
+    // The timeline after the save: churn the pool and every byte.
+    for (std::uint32_t i = 0; i < max; ++i) Fill(s.raw[i], 500 + i);
+    for (std::uint32_t i = 0; i < max; ++i) if (s.useIndex[i]) s.Release(&s.raw[i]);
+    for (int i = 0; i < 20; ++i) s.Allocate();
+
+    const Fixed* kept = reinterpret_cast<const Fixed*>(memento.data());
+    sf4e::memento::Entries<const Saved> readActions{};
+    sf4e::memento::Entries<const TaskEntry> readTasks{};
+    CHECK(kept->tail.Place(static_cast<const std::uint8_t*>(memento.data()), slot, readActions, readTasks));
+    CHECK(readActions.count == 8 && readTasks.count == taskCount);
+    CHECK(Fits(s.pool, kept->pool) && kept->pool.used == readActions.count);
+    Apply(s.pool, kept->pool);
+    const auto load = [](const Saved& saved, Action& action) { action = saved.action; };
+    UnpackInUse(kept->pool, s.pool.raw, readActions, load);
+
+    // The allocator state as saved, and every in-use slot byte for byte.
+    CHECK(s.pool.used == atSave.used && s.useIndex == atSave.useIndex);
+    for (std::uint32_t i = s.pool.used; i < max; ++i) CHECK(s.free[i] == atSave.free[i]);
+    for (std::uint32_t i = 0; i < max; ++i)
+        if (s.useIndex[i]) CHECK(std::memcmp(&s.raw[i], &atSave.raw[i], sizeof(Action)) == 0);
+    for (std::uint32_t i = 0; i < readTasks.count; ++i)
+        for (std::size_t b = 0; b < sizeof(TaskEntry); ++b) CHECK(readTasks.data[i].pad[b] == static_cast<char>(0x40 + i));
+}
+
 int main() {
     TestRollbackKeepsOneOwner();
     TestEdges();
     TestRejectsWithoutWriting();
     TestPackedMatchesSparse();
     TestPackRefusesOtherCounts();
+    TestOneMementoBuffer();
     std::cout << "GFx action pool passed\n";
     return 0;
 }

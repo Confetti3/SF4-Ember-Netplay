@@ -389,6 +389,9 @@ void fTask::RestoreFromAdditionalMemento(rTask* t, const AdditionalMemento& m) {
 }
 
 
+static_assert(sizeof(fTask::AdditionalMemento) == sf4e::memento::kTaskMementoBytes, "a task's memento, as tests and docs size it");
+static_assert(sizeof(fTaskCore::TaskEntry) == sf4e::memento::kTaskEntryBytes, "a task in the System memento, as tests and docs size it");
+
 std::uint32_t fTaskCore::LiveTasks(rTaskCore* c) {
 	std::uint32_t count = 0;
 	for (rTask* cursor = rTaskCore::GetTaskHead(c); cursor != nullptr && count < MAX_TASKS_PER_CORE; cursor = *rTask::GetNext(cursor))

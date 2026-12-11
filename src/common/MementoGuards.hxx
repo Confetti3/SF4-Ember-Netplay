@@ -208,4 +208,11 @@ inline Response RespondToFailure(bool restoring, unsigned restoreDepth, bool own
 
 inline bool ValidTaskCount(int count, int capacity) { return count >= 0 && count <= capacity; }
 
+// One task as the System memento keeps it: the task's own memento, 0x82
+// bytes (the 0x60-byte task, two 0x10-byte functor buffers and their two
+// flags, all byte-aligned), then 0x20 bytes of its private data (0x5DA300).
+// sf4e.cxx asserts both sizes against the real structs.
+constexpr std::size_t kTaskMementoBytes = 0x82;
+constexpr std::size_t kTaskEntryBytes = kTaskMementoBytes + 0x20;
+
 } }

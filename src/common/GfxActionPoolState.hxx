@@ -17,6 +17,9 @@ namespace sf4e { namespace gfx {
 // stack left a slot live that the stack would hand out again, giving one
 // action two owners; the stack and its count now travel with the flags.
 constexpr std::size_t MaxActions = 0x44c;
+// One IEmSpriteAction: the pool's slot stride (0x6EE9A0), and the bytes the
+// System memento keeps per in-use slot. sf4e__Platform.cxx asserts both.
+constexpr std::size_t ActionBytes = 0x260;
 
 struct PoolState {
     const void* raw;

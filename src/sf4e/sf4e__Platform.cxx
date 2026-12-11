@@ -369,7 +369,8 @@ DWORD fD3D::Reset() {
     return out;
 }
 
-static_assert(sizeof(Dimps::Eva::IEmSpriteAction) == 0x260, "the pool's slot stride (0x6EE9A0)");
+static_assert(sizeof(Dimps::Eva::IEmSpriteAction) == sf4e::gfx::ActionBytes, "the pool's slot stride (0x6EE9A0)");
+static_assert(sizeof(fGFxApp::ActionMemento) == sf4e::gfx::ActionBytes, "an action in the System memento, as tests and docs size it");
 static_assert(NUM_GFX_ACTIONS == sf4e::gfx::MaxActions, "memento slots");
 
 std::uint32_t fGFxApp::LiveActions(rGFxApp* a) {
