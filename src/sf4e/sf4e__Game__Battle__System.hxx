@@ -15,6 +15,7 @@
 #include "../common/NoticeSeverity.hxx"
 #include "../common/ConfirmedCheckpoint.hxx"
 #include "../common/MementoGuards.hxx"
+#include "../common/MementoTail.hxx"
 #include "../common/GgpoTimeline.hxx"
 #include "../common/MatchResult.hxx"
 #include "../common/MatchTelemetry.hxx"
@@ -39,6 +40,12 @@ namespace sf4e {
 
 			struct System : Dimps::Game::Battle::System
 			{
+				// The live GFx actions and update tasks, packed after the
+				// additional memento: the System memento is the engine's
+				// Memento, AdditionalMemento, then this tail, sized for the
+				// live battle when its key is initialized (GetMementoSize).
+				typedef sf4e::memento::PackedPair<Platform::GFxApp::ActionMemento, Eva::TaskCore::TaskEntry> MementoTail;
+
 				typedef struct AdditionalMemento {
 					int nFirstCharaToSimulate;
 					DWORD skipRelatedFlags_0xd8c;
@@ -52,6 +59,8 @@ namespace sf4e {
 					Hud::Notice::Player::AdditionalMemento playerNotices[2];
 					Platform::GFxApp::AdditionalMemento gfxApp;
 					Eva::TaskCore::AdditionalMemento updateCore;
+					// The counts the tail was laid out for.
+					MementoTail tail;
 				} AdditionalMemento;
 
 				struct PlayerConnectionInfo {

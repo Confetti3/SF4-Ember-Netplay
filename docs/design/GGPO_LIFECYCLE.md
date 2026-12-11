@@ -170,6 +170,29 @@ Notes:
   reinitialization would free the saved payload). Sound adapter metadata and
   pool state are copied into pointer-keyed maps; battle-flow globals and the
   `GameManager` block are memcpy'd (shallow, contains pointers).
+- The battle System's memento is the engine's `Memento`, Ember's
+  `AdditionalMemento`, then a tail holding only the live entries: one
+  `IEmSpriteAction` (0x260 bytes) per GFx action-pool slot in use, then one
+  task entry (0xA2 bytes: the task's 0x82-byte memento and 0x20 bytes of task
+  data) per listed update task. `RecordAllToInternalMementos` counts the live
+  entries once per save; `fSystem::GetMementoSize` sizes the slot from that
+  count when the key is initialized, and the record lays the tail out from the
+  same count (a `RecordPass`, active while `RecordAllToInternalMementos` runs;
+  outside it the size uses a live count and a System record is refused), so it
+  is 31,836 bytes plus the live entries instead of a fixed
+  866,528 bytes (which went past the heap's 512 KB direct-allocation threshold
+  on every save). The counts sit in `AdditionalMemento::tail`; record and
+  restore place the tail from them and check it against the key's slot
+  (`memento::SlotBytes`, `PackedPair::FitsIn`). A live key whose slot cannot
+  hold the count (legacy release, developer record) is initialized again
+  before the record.
+- Zeroing: `GameMementoKey::Initialize` (0x52FD40) mallocs the payload with the
+  CRT (0x8C46B6) and memsets all of it to zero (0x8C5A40) before any memento
+  constructor runs, so a freshly initialized payload, the engine's part and
+  Ember's alike, starts zeroed whatever its size. Every GGPO save takes that
+  path (`Save` empties the live keys). Only a record into a payload the key
+  already held (legacy release, developer record) zeroes Ember's part itself,
+  so the bytes the record skips match a fresh payload.
 - `SaveState::Load`: backs up all currently-tracked live keys into a temporary
   vector (fresh allocation per load), installs the source state's keys
   (`CopyIntoPlace` → `RestoreAllFromInternalMementos`), zeroes injected keys,

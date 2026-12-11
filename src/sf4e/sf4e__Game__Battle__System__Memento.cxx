@@ -16,6 +16,93 @@ static int NoticePlayers(rSystem* system, bool& failure) {
 
 static bool s_systemMementoLayoutValid = true;
 
+namespace {
+constexpr uint64_t kSystemMementoFixedBytes = sizeof(fSystem::Memento) + sizeof(fSystem::AdditionalMemento);
+static_assert(kSystemMementoFixedBytes % alignof(sf4e::Platform::GFxApp::ActionMemento) == 0 &&
+    kSystemMementoFixedBytes % alignof(sf4e::Eva::TaskCore::TaskEntry) == 0,
+    "the tail starts aligned for both of its arrays");
+// The tail entry sizes the tests and docs use (MementoTail.hxx, GfxActionPoolState.hxx).
+static_assert(sizeof(sf4e::Platform::GFxApp::ActionMemento) == sf4e::gfx::ActionBytes, "an action in the tail");
+static_assert(sizeof(sf4e::Eva::Task::AdditionalMemento) == sf4e::memento::kTaskMementoBytes, "a task's memento");
+static_assert(sizeof(sf4e::Eva::TaskCore::TaskEntry) == sf4e::memento::kTaskEntryBytes, "a task in the tail");
+
+// The tail the live battle needs now: one action per GFx pool slot in use and
+// one entry per update task. Reads the live game only, once per record pass
+// (RecordAllToInternalMementos). A GFx app or update core that does not
+// exist yet counts as empty.
+fSystem::MementoTail LiveTail(rSystem* system) {
+    Dimps::Platform::GFxApp* gfx = Dimps::Platform::GFxApp::staticMethods.GetSingleton();
+    Dimps::Eva::TaskCore* updateCore = (system->*rSystem::publicMethods.GetTaskCore)(rSystem::TCI_UPDATE);
+    fSystem::MementoTail tail;
+    tail.firstCount = gfx ? sf4e::Platform::GFxApp::LiveActions(gfx) : 0;
+    tail.secondCount = updateCore ? sf4e::Eva::TaskCore::LiveTasks(updateCore) : 0;
+    return tail;
+}
+
+// The slot of the battle's own key that starts at `m`: the fixed part, then
+// the tail. Zero bytes when `m` is not one of its slots.
+sf4e::memento::TailSlot BattleSlot(rSystem* system, const void* m) {
+    return { sf4e::memento::SlotBytes(*rSystem::GetMementoKey(system), m), kSystemMementoFixedBytes };
+}
+
+// One record pass over the battle's mementos, active for its lifetime.
+// RecordAllToInternalMementos opens it, and it counts the live battle once:
+// Initialize sizes the key's slot from that count (GetMementoSize), and the
+// record lays the tail out and packs the entries by it (RecordToMemento), so
+// the three cannot disagree. Nothing runs between the count and the record
+// but Initialize, all on the game thread; the GFx and task records still
+// refuse a live count that differs. Outside a pass the engine sizing the key
+// counts live, and a record is refused: it would have no count to lay out.
+class RecordPass {
+public:
+    explicit RecordPass(rSystem* system) : tail(LiveTail(system)), reusedPayload(Reuses(system, tail)), previous_(active_) {
+        active_ = this;
+    }
+    ~RecordPass() { active_ = previous_; }
+    static const RecordPass* Active() { return active_; }
+
+    const fSystem::MementoTail tail;
+    // The key already holds a payload whose slot fits the count, so the
+    // record goes into it. Otherwise the key is initialized again, and
+    // Initialize zeroes the new payload whole (0x8C5A40, before any
+    // constructor runs).
+    const bool reusedPayload;
+
+private:
+    RecordPass(const RecordPass&) = delete;
+    RecordPass& operator=(const RecordPass&) = delete;
+    static bool Reuses(rSystem* system, const fSystem::MementoTail& tail) {
+        const rKey* key = rSystem::GetMementoKey(system);
+        return key->mementoableObject && tail.FitsIn(BattleSlot(system, key->mementos));
+    }
+
+    const RecordPass* previous_;
+    static const RecordPass* active_;
+};
+const RecordPass* RecordPass::active_ = nullptr;
+
+void ReportRefused(const char* operation, uint64_t slot, uint64_t tailBytes) {
+    static unsigned noted = 0;
+    if (noted >= 8) return;
+    ++noted;
+    spdlog::error("System memento: {} refused, its slot of the battle's key holds {} bytes, not {:#x} plus a {}-byte tail",
+        operation, slot, kSystemMementoFixedBytes, tailBytes);
+}
+
+// Places `tail` after the fixed part of the memento slot `m` of the battle's
+// own key. The counts a restore places lie in that slot, so `tail` is read
+// only once the slot is known to hold the fixed part. False, logging why,
+// when `m` is not one of the key's slots or the slot cannot hold the tail.
+template <class Byte, class Actions, class Tasks>
+bool PlaceTail(rSystem* system, Byte* m, const fSystem::MementoTail& tail, const char* operation,
+    Actions& actions, Tasks& tasks) {
+    const sf4e::memento::TailSlot slot = BattleSlot(system, m);
+    if (slot.HoldsFixed() && tail.Place(m, slot, actions, tasks)) return true;
+    ReportRefused(operation, slot.bytes, slot.HoldsFixed() ? tail.Bytes() : 0);
+    return false;
+}
+}
+
 int fSystem::GetMementoSize() {
     const int native = (this->*rSystem::mementoableMethods.GetMementoSize)();
     s_systemMementoLayoutValid = native == static_cast<int>(sizeof(Memento));
@@ -31,9 +118,16 @@ int fSystem::GetMementoSize() {
             native, sizeof(Memento));
     } else if (s_systemMementoLayoutValid && !noted) {
         noted = true;
-        spdlog::info("System memento: {:#x} bytes plus {:#x} additional", native, sizeof(AdditionalMemento));
+        spdlog::info("System memento: {:#x} bytes plus {:#x} additional, then {:#x} per live GFx action and {:#x} per task",
+            native, sizeof(AdditionalMemento), sizeof(Platform::GFxApp::ActionMemento), sizeof(Eva::TaskCore::TaskEntry));
     }
-    return native + sizeof(AdditionalMemento);
+    // A pass sizes the slot for the count it records; the engine sizing the
+    // key anywhere else gets the live count.
+    const RecordPass* pass = RecordPass::Active();
+    const MementoTail tail = pass ? pass->tail : LiveTail(rSystem::FromMementoable(this));
+    const int size = static_cast<int>(tail.SlotBytesFor(native + sizeof(AdditionalMemento)));
+    if (diag::Enabled()) diag::G().systemMementoBytes.Update(static_cast<uint32_t>(size));
+    return size;
 }
 
 int fSystem::RecordToMemento(Memento* m, GameMementoKey::MementoID* id) {
@@ -43,6 +137,30 @@ int fSystem::RecordToMemento(Memento* m, GameMementoKey::MementoID* id) {
     }
     AdditionalMemento* additional = (AdditionalMemento*)((unsigned int)m + sizeof(Memento));
     rSystem* _this = rSystem::FromMementoable(this);
+    // Lay the tail out from the pass's count, the one the key's slot was
+    // sized for. Only RecordAllToInternalMementos records this key; without
+    // its pass there is no count to lay out.
+    const RecordPass* pass = RecordPass::Active();
+    if (!pass) {
+        static unsigned noted = 0;
+        if (noted++ < 8) spdlog::error("System memento: record refused outside RecordAllToInternalMementos, which counts the tail");
+        sf4e::Game::MementoFailure::record = true;
+        return 0;
+    }
+    const MementoTail tail = pass->tail;
+    sf4e::memento::Entries<Platform::GFxApp::ActionMemento> actions{};
+    sf4e::memento::Entries<Eva::TaskCore::TaskEntry> tasks{};
+    if (!PlaceTail(_this, (uint8_t*)m, tail, "record", actions, tasks)) {
+        sf4e::Game::MementoFailure::record = true;
+        return 0;
+    }
+    // Ember's part starts zeroed, as Initialize leaves a payload it allocates.
+    // A reused payload holds its last record instead; zeroing it keeps every
+    // byte the record skips (padding, unused task data, functor buffers left
+    // out) the same as in a fresh one.
+    if (pass->reusedPayload)
+        memset(additional, 0, static_cast<size_t>(tail.SlotBytesFor(kSystemMementoFixedBytes) - sizeof(Memento)));
+    additional->tail = tail;
     additional->nFirstCharaToSimulate = *rSystem::GetFirstCharaToSimulate(_this);
     additional->skipRelatedFlags_0xd8c = *rSystem::GetSkipRelatedFlags_0xd8c(_this);
     additional->simulationFlags = *rSystem::GetSimulationFlags(_this);
@@ -66,12 +184,14 @@ int fSystem::RecordToMemento(Memento* m, GameMementoKey::MementoID* id) {
 
     Platform::GFxApp::RecordToAdditionalMemento(
         Dimps::Platform::GFxApp::staticMethods.GetSingleton(),
-        additional->gfxApp
+        additional->gfxApp,
+        actions
     );
 
     Eva::TaskCore::RecordToAdditionalMemento(
         (_this->*rSystem::publicMethods.GetTaskCore)(System::TCI_UPDATE),
-        additional->updateCore
+        additional->updateCore,
+        tasks
     );
 
     return (this->*rSystem::mementoableMethods.RecordToMemento)(m, id);
@@ -84,6 +204,14 @@ int fSystem::RestoreFromMemento(Memento* m, GameMementoKey::MementoID* id) {
     }
     AdditionalMemento* additional = (AdditionalMemento*)((unsigned int)m + sizeof(Memento));
     rSystem* _this = rSystem::FromMementoable(this);
+    // Place the tail from the counts the record wrote, before anything live
+    // is written: a slot that cannot hold them restores nothing.
+    sf4e::memento::Entries<const Platform::GFxApp::ActionMemento> actions{};
+    sf4e::memento::Entries<const Eva::TaskCore::TaskEntry> tasks{};
+    if (!PlaceTail(_this, (const uint8_t*)m, additional->tail, "restore", actions, tasks)) {
+        sf4e::Game::MementoFailure::restore = true;
+        return 0;
+    }
     *rSystem::GetFirstCharaToSimulate(_this) = additional->nFirstCharaToSimulate;
     *rSystem::GetSkipRelatedFlags_0xd8c(_this) = additional->skipRelatedFlags_0xd8c;
     *rSystem::GetSimulationFlags(_this) = additional->simulationFlags;
@@ -108,11 +236,12 @@ int fSystem::RestoreFromMemento(Memento* m, GameMementoKey::MementoID* id) {
 
     Platform::GFxApp::RestoreFromAdditionalMemento(
         Dimps::Platform::GFxApp::staticMethods.GetSingleton(),
-        additional->gfxApp
+        additional->gfxApp,
+        actions
     );
 
     Dimps::Eva::TaskCore* updateCore = (_this->*rSystem::publicMethods.GetTaskCore)(System::TCI_UPDATE);
-    Eva::TaskCore::RestoreFromAdditionalMemento(updateCore, additional->updateCore);
+    Eva::TaskCore::RestoreFromAdditionalMemento(updateCore, additional->updateCore, tasks);
 
     // Now that the task core is restored, update all the handles.
     CameraUnit* cam = (CameraUnit*)(_this->*rSystem::publicMethods.GetUnitByIndex)(U_CAMERA);
@@ -220,6 +349,20 @@ const int kRestoreOps[MementoUnitTimer::GROUP_COUNT] = {
 };
 }
 
+// A unit whose restore is refused sets MementoFailure::restore, and the units
+// after it still restore: the engine's chain has no way to stop part way, and
+// a battle with some units restored is not playable either way. A System
+// memento refused by PlaceTail restores nothing of its own, so the characters
+// and the rest come back over a System left at the abandoned frame. That is
+// safe only because no battle plays on from a failed restore. CopyIntoPlace
+// is the only Ember path here: SaveState::Load reports the flag through its
+// [[nodiscard]] result, and every caller ends the battle on false (the GGPO
+// load callback aborts the match; replay snapshots, takeover, the training
+// checkpoint and the developer extended load leave the battle; the rollback
+// stress counts a divergence and replays nothing), and the legacy round-trip
+// release leaves the battle itself. A new caller must do the same. The
+// developer overlay's memento requests call this directly and keep the
+// engine's own behaviour (sf4e__Game.hxx).
 void fSystem::RestoreAllFromInternalMementos(rSystem* system, rKey::MementoID * id) {
     void* (rSystem:: * GetUnitByIndex)(unsigned int) = rSystem::publicMethods.GetUnitByIndex;
     CharaUnit* charaUnit = (CharaUnit*)(system->*GetUnitByIndex)(rSystem::U_CHARA);
@@ -306,8 +449,15 @@ void fSystem::RecordAllToInternalMementos(rSystem* system, GameMementoKey::Memen
     // The record initializes an empty key and writes into it without checking
     // the allocation, and allocate (0x52FD40) leaves the key empty when malloc
     // fails. So initialize it here, and fail the save when that failed.
+    // The pass counts the live battle once, and a key whose slot cannot hold
+    // that count is initialized again; Initialize releases the old payload
+    // first. Only a key that was not emptied by a save holds one: the legacy
+    // release leaves the live keys its scratch save's payloads, and the
+    // developer record writes into the live keys.
     rKey* key = rSystem::GetMementoKey(system);
-    if (!key->mementoableObject) reinterpret_cast<fKey*>(key)->Initialize(rSystem::ToMementoable(system), 1);
+    const RecordPass pass(system);
+    if (!pass.reusedPayload)
+        reinterpret_cast<fKey*>(key)->Initialize(rSystem::ToMementoable(system), 1);
     if (!key->metadata) {
         static unsigned noted = 0;
         if (noted++ < 8) {

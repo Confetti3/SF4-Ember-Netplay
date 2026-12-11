@@ -46,6 +46,25 @@ const char* ValidateDescriptor(const Key& key, uintptr_t baseVtable) {
     return nullptr;
 }
 
+// The bytes of the memento slot that starts at `m` in a key's buffer, laid
+// out the way Initialize (0x52FD40) allocates it: numMementos slots of one
+// size, then kMetadataBytes per slot. Zero when `m` does not start one of the
+// key's slots, so a memento sized at Initialize is bounded by its own key.
+template <class Key>
+uint64_t SlotBytes(const Key& key, const void* m) {
+    if (!key.mementos || !m || key.numMementos <= 0 || key.numMementos > kMaxMementos || key.sizeAllocated <= 0) return 0;
+    const uint64_t count = uint64_t(key.numMementos);
+    const uint64_t allocated = uint64_t(key.sizeAllocated);
+    if (allocated % count != 0 || allocated / count <= kMetadataBytes) return 0;
+    const uint64_t size = allocated / count - kMetadataBytes;
+    const uintptr_t buffer = reinterpret_cast<uintptr_t>(key.mementos);
+    const uintptr_t at = reinterpret_cast<uintptr_t>(m);
+    if (at < buffer) return 0;
+    const uint64_t offset = uint64_t(at - buffer);
+    if (offset % size != 0 || offset / size >= count) return 0;
+    return size;
+}
+
 // A record by id initializes its key only while mementoableObject is null,
 // then writes metadata[nextMementoIndex] (the battle system's, 0x5DAAB0).
 // Initialize and ClearKey never leave an object without metadata, yet 1.2.0
