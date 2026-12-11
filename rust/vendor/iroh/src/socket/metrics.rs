@@ -16,6 +16,9 @@ pub struct Metrics {
     pub send_ipv6: Counter,
     /// Number of bytes sent over the relay transport.
     pub send_relay: Counter,
+    /// Ember patch: number of relay datagrams dropped because the queue to
+    /// the relay actor, or the actor's queue to one relay, was full.
+    pub send_relay_dropped: Counter,
 
     /// Number of data bytes received over the relay transport.
     pub recv_data_relay: Counter,

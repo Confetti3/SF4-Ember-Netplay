@@ -152,6 +152,8 @@ struct Counts {
     holepunch: u64,
     /// Failed relay dials, every relay together.
     relay_dial_failures: u64,
+    /// Relay datagrams dropped because a relay queue was full.
+    relay_dropped: u64,
 }
 
 impl Counts {
@@ -159,6 +161,7 @@ impl Counts {
         Self {
             holepunch: metrics.holepunch_attempts.get(),
             relay_dial_failures: metrics.relay_conns_failed.get(),
+            relay_dropped: metrics.send_relay_dropped.get(),
         }
     }
 
@@ -170,6 +173,10 @@ impl Counts {
                 "relay_dial_failures",
                 self.relay_dial_failures
                     .saturating_sub(before.relay_dial_failures),
+            ),
+            (
+                "relay_dropped",
+                self.relay_dropped.saturating_sub(before.relay_dropped),
             ),
         ];
         let listed: Vec<String> = moved
@@ -235,6 +242,7 @@ mod tests {
         let before = Counts {
             holepunch: 4,
             relay_dial_failures: 1,
+            relay_dropped: 0,
         };
         assert_eq!(before.since(&before), None);
         let now = Counts {
@@ -245,10 +253,11 @@ mod tests {
         let now = Counts {
             holepunch: 5,
             relay_dial_failures: 3,
+            relay_dropped: 140,
         };
         assert_eq!(
             now.since(&before).as_deref(),
-            Some("holepunch=1 relay_dial_failures=2")
+            Some("holepunch=1 relay_dial_failures=2 relay_dropped=140")
         );
     }
 }

@@ -18,8 +18,9 @@ the MIT licence (the crate is MIT OR Apache-2.0). The crate ships only
 `LICENSE-APACHE` were added from the v1.1.0 tag of n0-computer/iroh. Modified
 by SF4 Ember Netplay, 2026-11-23, 2026-11-25 and 2026-12-11; every change is
 marked `Ember patch` in the files it touches (`src/net_report.rs`,
-`src/endpoint.rs`, `src/socket.rs` and `src/socket/transports/relay/actor.rs`
-so far).
+`src/endpoint.rs`, `src/socket.rs`, `src/socket/metrics.rs`,
+`src/socket/transports.rs`, `src/socket/transports/relay.rs` and
+`src/socket/transports/relay/actor.rs` so far).
 
 ### How iroh picks the home relay
 
@@ -77,13 +78,32 @@ before the home relay moves.
    lose one another, and removes it when it stops.
    `Endpoint::relay_statuses` returns it. The helper logs each relay going up
    or down from it. Nothing in iroh reads it.
+6. **A relay send drops instead of waiting** (2026-12-11). Upstream's
+   `RelaySender` waited for room in the 256-datagram channel to the relay
+   actor (`PollSender::poll_reserve`), and the relay actor, finding one
+   relay's 64-datagram queue full, stopped reading that channel until the
+   queue had room. iroh's `UdpSender` already turns a waiting send into a
+   drop for noq, so a QUIC connection's own driver never waited; but while
+   one relay connection was stuck, the datagrams for every other relay were
+   held behind it and then dropped at the full channel, and a
+   `RemoteStateActor` sending to all of a peer's paths (`send_datagram`)
+   waited with them, handling none of that peer's path events meanwhile.
+   Now `RelaySender::send` uses `try_send` and the relay actor drops a
+   datagram whose relay queue is full (`RelayActor::send_datagram`): either
+   way the datagram is counted in the new `send_relay_dropped` metric and
+   reported sent, as a full UDP socket buffer drops a packet, and QUIC
+   recovers it like any loss. Nothing waits, so no waker is needed; the
+   datagrams that go keep their order. The helper's per-minute endpoint
+   line reports the count.
 
 Tests: `test_full_report_keeps_preferred_relay_hysteresis`,
 `test_unmeasured_preferred_relay_is_left_on_the_second_report` and
 `test_stored_qad_conn_only_to_preferred_relay` in `src/net_report.rs`, and
 every test named `ember_patch_*` (so far
 `ember_patch_all_relays_watch_keeps_non_home_relays` in
-`src/socket/transports/relay/actor.rs`), run by the CTest test
+`src/socket/transports/relay/actor.rs` and
+`ember_patch_full_relay_channel_drops_instead_of_waiting` in
+`src/socket/transports/relay.rs`), run by the CTest test
 `IrohPatchRust`; `iroh_is_the_vendored_copy` in `sf4-net` fails if Cargo.lock
 stops using this copy. By hand, with the target directory outside the tree:
 
