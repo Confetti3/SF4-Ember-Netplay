@@ -298,6 +298,15 @@ static void TestStatusLineDetails() {
 	room::Snapshot wiredRoom;
 	wiredRoom.wiredOnly = true;
 	CHECK(roomhost::DetailsOf(wiredRoom).wiredOnly && !roomhost::DetailsOf(room::Snapshot()).wiredOnly);
+	// A room of pairs says so, and only that room; switching it changes the line.
+	auto pairsDetails = details;
+	pairsDetails.teams = room::Teams::Pairs;
+	const auto pairs = json::parse(roomhost::StatusLine({3, 1, "sf4e3:x", {}, pairsDetails})).at("details");
+	CHECK(pairs.at("pairs") == true && pairs.size() == bare.size() + 1 && !bare.contains("pairs"));
+	CHECK(!(pairsDetails == details));
+	room::Snapshot pairsRoom;
+	pairsRoom.teams = room::Teams::Pairs;
+	CHECK(roomhost::DetailsOf(pairsRoom).teams == room::Teams::Pairs && roomhost::DetailsOf(room::Snapshot()).teams == room::Teams::Singles);
 	// A room name that is not UTF-8 is replaced instead of throwing.
 	details.name = std::string("bad\xff");
 	CHECK(json::parse(roomhost::StatusLine({0, 0, "sf4e3:x", {}, details})).at("details").at("name").is_string());

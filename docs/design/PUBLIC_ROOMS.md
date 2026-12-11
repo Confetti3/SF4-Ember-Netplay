@@ -150,6 +150,13 @@ true, so a reader that predates it never sees it and an absent key is a room
 open to every connection. The client decodes it leniently with the other
 details: a value that is not a boolean is ignored.
 
+A detailed listing carries `pairs` for a room of pairs (2v2, a game whose
+catalog plays them: `docs/design/PAIR_TABLES.md`), written only when true in
+the same way: the room host reports `details.pairs`, the bridge keeps it in
+`rooms.pairs` (migration 076), and the room's host can switch it while the room
+is open. The creator makes a room one of pairs just after it opens, as with its
+type. The list shows it as a 2v2 chip; Quick join never picks such a room.
+
 The Public rooms list is filtered on the client, from the rooms the listing
 returns: by area (every area, Near me: the player's own area and the ones next
 to it, or any set of areas the player ticks; a room without an area shows only when no area is ticked), by

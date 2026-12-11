@@ -47,6 +47,7 @@ fn summary() -> RoomSummary {
         rotation: None,
         room_type: None,
         wired_only: false,
+        pairs: false,
         game: Game::Usf4,
         classes: None,
         waiting: None,
@@ -363,6 +364,24 @@ fn wired_only_is_sent_only_when_true_and_absent_means_false() {
     let without: RoomSummary =
         serde_json::from_str(&serde_json::to_string(&open).unwrap()).unwrap();
     assert!(!without.wired_only);
+}
+
+#[test]
+fn pairs_is_sent_only_for_a_room_of_pairs_and_absent_means_singles() {
+    let singles = summary();
+    assert!(!serde_json::to_string(&singles).unwrap().contains("pairs"));
+    let pairs = RoomSummary {
+        pairs: true,
+        ..detailed()
+    };
+    assert!(pairs.check().is_ok());
+    let text = serde_json::to_string(&pairs).unwrap();
+    assert!(text.contains("\"pairs\":true"));
+    let back: RoomSummary = serde_json::from_str(&text).unwrap();
+    assert_eq!(back, pairs);
+    let without: RoomSummary =
+        serde_json::from_str(&serde_json::to_string(&singles).unwrap()).unwrap();
+    assert!(!without.pairs);
 }
 
 #[test]

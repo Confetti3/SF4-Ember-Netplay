@@ -82,6 +82,8 @@ fn main() {
         rotation: Some(0),
         room_type: Some(0),
         wired_only: true,
+        // A connection's rooms are SF4 Ember's, which plays no pairs: `pairs` is never sent.
+        pairs: false,
         // A connection's rooms are SF4 Ember's, so the SDK never meets `game`.
         game: Game::Usf4,
         classes: None,

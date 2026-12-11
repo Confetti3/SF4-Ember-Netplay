@@ -30,11 +30,11 @@ Room Make(const char* id, Area area, unsigned members, unsigned capacity, std::v
 	return room;
 }
 
-// The rooms Quick join may ask for, in the list's order: joinable, not refused, and listed by the filter.
+// The rooms Quick join may ask for, in the list's order: joinable rooms of singles, not refused, and listed by the filter.
 std::vector<const Room*> Candidates(const std::vector<Room>& rooms, const RoomFilter& filter = {}, const std::set<std::string>& refused = {}) {
 	std::vector<const Room*> out;
 	for (const auto& room : rooms)
-		if (room.Joinable() && !refused.count(room.id) && Matches(filter, room, Seeking.home)) out.push_back(&room);
+		if (QuickJoinCandidate(room) && !refused.count(room.id) && Matches(filter, room, Seeking.home)) out.push_back(&room);
 	return out;
 }
 
@@ -128,6 +128,11 @@ void DesignCases() {
 	auto locked = Make("l", Area::NaEast, 2, 8, {{5, Area::NaEast}}, {}, room::RoomType::Arcade); locked.locked = true;
 	const std::vector<Room> typed{Make("c", Area::NaEast, 2, 8, {{5, Area::NaEast}}), Make("k", Area::EuropeWest, 2, 8, {{9, Area::EuropeWest}}, {}, room::RoomType::Arcade), locked};
 	EXPECT(Picked(typed, Seeking, arcade) == "k" && Picked(typed, Seeking, arcade, {"k"}) == "none");
+	// 13. A room of pairs is never Quick join's, however well it fits: the room of singles is picked, and with
+	// only the room of pairs listed, none.
+	auto pairs = Make("p", Area::NaEast, 2, 8, {{5, Area::NaEast}}); pairs.teams = room::Teams::Pairs;
+	EXPECT(!QuickJoinCandidate(pairs) && Picked({pairs, Make("s", Area::EuropeWest, 2, 8, {{9, Area::EuropeWest}})}) == "s");
+	EXPECT(Picked({pairs}) == "none");
 }
 
 void WidenedOnlyWhenClassesWereThere() {

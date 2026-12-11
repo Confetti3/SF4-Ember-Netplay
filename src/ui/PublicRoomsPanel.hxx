@@ -124,8 +124,9 @@ public:
     bool Shortcut(const MenuAction& action, const ShellView& view);
     // The screen shows a list that Options can refresh.
     bool Refreshable(const ShellView& view) const;
-    // The room Quick join would ask for: the one that fits `seeker` best (PickQuickJoin) among those with
-    // a free seat that were not refused this visit and `filter` lists. None when no room fits.
+    // The room Quick join would ask for: the one that fits `seeker` best (PickQuickJoin) among the rooms of
+    // singles with a free seat (QuickJoinCandidate) that were not refused this visit and `filter` lists. None
+    // when no room fits.
     std::optional<netplay::publicrooms::QuickJoinPick> QuickPick(const ShellView& view, const netplay::publicrooms::Seeker& seeker,
         const netplay::publicrooms::RoomFilter& filter) const;
     // Asks for a room's ticket, as pressing its row does, and says while it waits when Quick join's

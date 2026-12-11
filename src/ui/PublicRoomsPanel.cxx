@@ -470,7 +470,7 @@ std::optional<QuickJoinPick> PublicRoomsPanel::QuickPick(const ShellView& v, con
     if (v.publicRooms.bridge != bridge_) return std::nullopt;
     std::vector<const Room*> candidates;
     for (const Room* room : Sorted(this, v.publicRooms, seeker.home))
-        if (room->Joinable() && !refused_.count(room->id) && Matches(filter, *room, seeker.home)) candidates.push_back(room);
+        if (netplay::publicrooms::QuickJoinCandidate(*room) && !refused_.count(room->id) && Matches(filter, *room, seeker.home)) candidates.push_back(room);
     return netplay::publicrooms::PickQuickJoin(candidates, seeker);
 }
 

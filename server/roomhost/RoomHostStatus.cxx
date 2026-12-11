@@ -88,6 +88,7 @@ RoomDetails DetailsOf(const room::Snapshot& snapshot, ListedFaces faces) {
 	details.ownDelay = snapshot.delayPolicy == room::DelayPolicy::Own;
 	details.roomType = static_cast<int>(snapshot.type);
 	details.wiredOnly = snapshot.wiredOnly;
+	details.teams = snapshot.teams;
 	for (const auto& member : snapshot.members) details.classes.push_back(member.badge.ClassBand());
 	std::sort(details.classes.begin(), details.classes.end());
 	for (const room::MemberId id : room::WaitingAlone(snapshot)) {
@@ -106,6 +107,7 @@ std::string StatusLine(const Status& status) {
 	// Written only for the room that has it, so any other room's line is what it was.
 	if (details.ownDelay) detail["own_delay"] = true;
 	if (details.wiredOnly) detail["wired_only"] = true;
+	if (details.teams == room::Teams::Pairs) detail["pairs"] = true;
 	if (!details.classes.empty()) detail["classes"] = details.classes;
 	if (!details.waiting.empty()) {
 		auto& waiting = detail["waiting"] = nlohmann::json::array();

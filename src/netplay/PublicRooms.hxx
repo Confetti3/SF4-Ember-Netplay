@@ -48,6 +48,9 @@ struct Room {
 	// The room takes wired players only (an opt-in room rule). The bridge sends it
 	// only for such a room, so an absent key is a room open to every connection.
 	bool wiredOnly = false;
+	// Who plays its games (room::Snapshot::teams). The bridge sends it only for a room of
+	// pairs, so an absent key is a room of singles. Its host can switch it while it is open.
+	room::Teams teams = room::Teams::Singles;
 	// Each fighter plays at their own input delay (room::DelayPolicy::Own). The
 	// bridge sends it only for such a room, so an absent key is the shared delay.
 	// Part of the room itself, not a detail: it comes without detail=1.
@@ -55,7 +58,7 @@ struct Room {
 	// True when the bridge sent any of the details above or below.
 	bool hasDetails = false;
 	// Table 0's set length (0 unlimited, else first to 1 to 10) and rotation (0 winner
-	// stays, 1 loser stays, 2 both rotate); -1 when unknown.
+	// stays, 1 loser stays, 2 both rotate); -1 when unknown, and a room of pairs' rotation (which never rotates).
 	int setFormat = -1, rotation = -1;
 	// The room's type, when known: a room with details but no type is Classic (its
 	// room host predates types); none when the bridge sent no details or a type this

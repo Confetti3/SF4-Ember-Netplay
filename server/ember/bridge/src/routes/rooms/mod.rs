@@ -314,6 +314,9 @@ pub(crate) struct Room {
     /// Only players not on Wi-Fi take a seat, as the room host last reported
     /// (`details`); false until it has said.
     wired_only: bool,
+    /// The room is one of pairs, as the room host last reported (`details`);
+    /// false until it has said (migration 076).
+    pairs: bool,
     /// The game the room is for (`rooms::GAMES`), as its creator asked.
     game: String,
     /// Who is in the room as the room host last reported (`details`); each
@@ -324,7 +327,7 @@ pub(crate) struct Room {
 const COLUMNS: &str = "room_id, name, build_id, capacity, members, tables_playing, created_at, region, invitation_sealed,
     creator_ember_id, opened_at, closed_at, connection_id, host_name, fighters, locked, set_format, rotation,
     creator_region, own_delay, room_type, creator_in, wired_only, game, creator_area,
-    classes, waiting";
+    classes, waiting, pairs";
 
 fn room_of(row: &Row<'_>) -> rusqlite::Result<Room> {
     Ok(Room {
@@ -354,6 +357,7 @@ fn room_of(row: &Row<'_>) -> rusqlite::Result<Room> {
         game: row.get(23)?,
         creator_area: row.get(24)?,
         quick_join: QuickJoin::from_columns(row.get(25)?, row.get(26)?),
+        pairs: row.get(27)?,
     })
 }
 
@@ -412,6 +416,7 @@ impl Room {
             rotation: None,
             room_type: None,
             wired_only: false,
+            pairs: false,
             game,
             classes: None,
             waiting: None,
@@ -467,6 +472,7 @@ impl Room {
             rotation: self.rotation,
             room_type: self.room_type,
             wired_only: self.wired_only,
+            pairs: self.pairs,
             classes: quick_join.classes,
             waiting: quick_join.waiting,
             ..summary.clone()

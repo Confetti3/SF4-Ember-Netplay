@@ -1,8 +1,9 @@
 #pragma once
 // Quick join's choice among the rooms it may join (docs/design/QUICK_JOIN.md):
-// which one fits the player best, judged key by key. It orders and never rules a
-// room out, so Quick join still finds any open seat; with nothing new listed every
-// room ties and the pick is the list's own order (PublicRoomsPanel's Before).
+// which one fits the player best, judged key by key. Past a room of pairs
+// (QuickJoinCandidate) it orders and never rules a room out, so Quick join still
+// finds any open seat; with nothing new listed every room ties and the pick is the
+// list's own order (PublicRoomsPanel's Before).
 #include "PublicRooms.hxx"
 #include "Rankings.hxx"
 #include <algorithm>
@@ -81,6 +82,12 @@ inline QuickJoinFit FitOf(const Room& room, const Seeker& seeker) {
 		if (candidate.Better(best)) best = candidate;
 	}
 	return best;
+}
+
+// Whether Quick join may pick `room` at all: one the player could join, of singles. A room of pairs (2v2) is
+// another way to play, and its games count for nobody's rating or points: a player joins one only by choosing it.
+inline bool QuickJoinCandidate(const Room& room) {
+	return room.Joinable() && room.teams == room::Teams::Singles;
 }
 
 // Quick join's room, and whether it had to look past the player's class: the

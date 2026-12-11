@@ -167,6 +167,12 @@ static void TestRoomListDetails() {
 	CHECK(room({{"wired_only", true}}).wiredOnly && room({{"wired_only", true}}).hasDetails);
 	CHECK(!room({{"wired_only", false}}).wiredOnly && !room(json::object()).wiredOnly);
 	CHECK(!room({{"wired_only", "yes"}}).wiredOnly && !room({{"wired_only", 1}}).wiredOnly && !room({{"wired_only", "yes"}}).hasDetails);
+	// pairs: only a room of pairs sends it; a missing, false or mistyped key is a room of singles. A room of pairs
+	// never rotates, so its rotation is not read.
+	CHECK(room({{"pairs", true}}).teams == room::Teams::Pairs && room({{"pairs", true}}).hasDetails);
+	CHECK(room({{"pairs", false}}).teams == room::Teams::Singles && room(json::object()).teams == room::Teams::Singles);
+	CHECK(room({{"pairs", 1}}).teams == room::Teams::Singles && !room({{"pairs", 1}}).hasDetails);
+	CHECK(room({{"pairs", true}, {"rotation", 1u}}).rotation == -1 && room({{"rotation", 1u}}).rotation == 1);
 	// listed_at that is not a number is ignored.
 	const auto text = session::DecodeRoomList({{"listed_at", "soon"}, {"rooms", json::array({Row()})}});
 	CHECK(text && text->listedAt == 0);

@@ -96,11 +96,18 @@ void DecodeDetails(const json& view, Room& room) {
 		room.wiredOnly = found->get<bool>();
 		room.hasDetails = true;
 	}
+	// Sent only for a room of pairs; an absent key is a room of singles.
+	if (const auto found = view.find("pairs"); found != view.end() && found->is_boolean()) {
+		room.teams = found->get<bool>() ? room::Teams::Pairs : room::Teams::Singles;
+		room.hasDetails = true;
+	}
 	if (const auto found = view.find("set_format"); found != view.end() && found->is_number_unsigned()) {
 		const auto value = found->get<std::uint64_t>();
 		if (value <= static_cast<std::uint64_t>(room::MaxSetLength)) { room.setFormat = static_cast<int>(value); room.hasDetails = true; }
 	}
-	if (const auto found = view.find("rotation"); found != view.end() && found->is_number_unsigned() && found->get<std::uint64_t>() <= 2) {
+	// A room of pairs never rotates (room::CompleteSet), whatever its first table's rule says: its rotation is unknown.
+	if (const auto found = view.find("rotation"); room.teams == room::Teams::Singles && found != view.end() && found->is_number_unsigned() &&
+		found->get<std::uint64_t>() <= 2) {
 		room.rotation = static_cast<int>(found->get<std::uint64_t>());
 		room.hasDetails = true;
 	}

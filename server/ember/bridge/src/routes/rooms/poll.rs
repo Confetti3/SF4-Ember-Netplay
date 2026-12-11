@@ -354,6 +354,7 @@ fn with_report(before: &Room, report: Report, now: u64) -> Room {
         after.quick_join = details.quick_join;
         after.own_delay = details.own_delay;
         after.wired_only = details.wired_only;
+        after.pairs = details.pairs;
     }
     after.fit_to_members();
     after.set_format = details.set_format.or(before.set_format);
@@ -374,7 +375,7 @@ fn store(tx: &Transaction<'_>, room: &Room) -> Result<bool> {
         "UPDATE rooms SET name = ?2, capacity = ?3, members = ?4, tables_playing = ?5, locked = ?6,
              host_name = ?7, fighters = ?8, set_format = ?9, rotation = ?10, own_delay = ?11,
              invitation_sealed = ?12, opened_at = ?13, room_type = ?14,
-             creator_in = ?15, wired_only = ?16, classes = ?17, waiting = ?18
+             creator_in = ?15, wired_only = ?16, classes = ?17, waiting = ?18, pairs = ?19
          WHERE room_id = ?1 AND closed_at IS NULL AND invitation_sealed IS NOT NULL",
         params![
             room.room_id,
@@ -395,6 +396,7 @@ fn store(tx: &Transaction<'_>, room: &Room) -> Result<bool> {
             room.wired_only,
             room.quick_join.classes,
             room.quick_join.waiting_blob(),
+            room.pairs,
         ],
     )? == 1)
 }
@@ -432,6 +434,7 @@ mod tests {
             creator_in: Some(true),
             own_delay: true,
             wired_only: false,
+            pairs: false,
             game: "usf4".into(),
             quick_join: QuickJoin {
                 classes: Some(vec![2, 5]),
@@ -555,6 +558,21 @@ mod tests {
         assert!(!off.wired_only);
         // Without an object it stays as it was.
         assert!(with_report(&on, report(None, 1, true), 99).wired_only);
+    }
+
+    #[test]
+    fn a_room_of_pairs_lists_it_until_its_host_switches_it_back() {
+        let before = room();
+        let pairs = Details::from_value(&json!({ "pairs": true }), 2, 4);
+        let on = with_report(&before, report(Some(pairs), 1, true), 99);
+        assert!(on.pairs);
+        let off = with_report(
+            &on,
+            report(Some(Details::from_value(&json!({}), 2, 4)), 1, true),
+            99,
+        );
+        assert!(!off.pairs);
+        assert!(with_report(&on, report(None, 1, true), 99).pairs);
     }
 
     #[test]

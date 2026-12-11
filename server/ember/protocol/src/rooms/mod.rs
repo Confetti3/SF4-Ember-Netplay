@@ -230,6 +230,12 @@ pub struct RoomSummary {
     /// host that predates it, or a room without the rule, says nothing.
     #[serde(default, skip_serializing_if = "is_false")]
     pub wired_only: bool,
+    /// The room is one of pairs: two players a side at each table, nobody
+    /// watching, and no game counted for a rating or points. Its host can
+    /// switch it while the room is open. Present only when true: a room host
+    /// that predates it, or a room of singles, says nothing.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub pairs: bool,
     /// The room's game, fixed when it is created. Present only when it is not
     /// SF4's, so an SF4 room is listed as it was before.
     #[serde(default, skip_serializing_if = "Game::is_default")]

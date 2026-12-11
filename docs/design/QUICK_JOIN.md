@@ -50,7 +50,9 @@ public rooms a new client always meets a new room host.
 ## The choice
 
 `netplay/QuickJoinFit.hxx` is pure. Its candidates are the rooms the panel would let the
-player press (joinable, not refused this visit, listed by the saved filter) in the list's
+player press (joinable, not refused this visit, listed by the saved filter), less every room
+of pairs (`QuickJoinCandidate`: 2v2 is another way to play and its games are not rated, so a
+player joins one only by choosing it; `docs/design/PAIR_TABLES.md`), in the list's
 own order (`PublicRoomsPanel`'s `Before`: joinable, the player's area, its neighbours,
 free seats, members, age, id). Each room's fit is compared key by key, and the first of
 the best wins a tie:

@@ -243,6 +243,12 @@ void DrawRoomCard(const ShellView& v, const MenuEntry& e, PublicRoomsPanel::Card
             if (x + width <= limit) { Text(ImVec2(x, y3 + (face - size) * .5f), size, palette::Muted, more); x += width + 10 * s; }
         } else x += 4 * s;
     }
+    // A room of pairs says so first, narrow or not: it is another way to play.
+    if (room.teams == room::Teams::Pairs) {
+        const char* pairs = loc::T("rules.teams.pairs");
+        const float chip = ChipWidth(pairs, limit - x);
+        if (x + chip <= limit) { DrawChip(ImVec2(x, chipTop), pairs, palette::Muted, ChipDark, "pr-chip-pairs", chip); x += chip + 6 * s; }
+    }
     // A room without sets says nothing about them here; the preview does.
     if (!narrow && room.setFormat > 0) {
         const std::string set = SetLengthText(static_cast<room::SetFormat>(room.setFormat));
@@ -375,7 +381,8 @@ void DrawSetup(const MenuEntry& e, const PublicSetupView& setup, ImVec2 min, ImV
 }
 
 bool PublicRoomBare(const Room& room) {
-    return !room.hasDetails && room.fighters.empty() && room.setFormat < 0 && !room.locked && !Full(room) && room.playing == 0 && !room.ownDelay && !room.wiredOnly;
+    return !room.hasDetails && room.fighters.empty() && room.setFormat < 0 && !room.locked && !Full(room) && room.playing == 0 && !room.ownDelay && !room.wiredOnly &&
+        room.teams == room::Teams::Singles;
 }
 
 // An interface string on one line, shrunk to `width` and reported; returns the width it took.
@@ -492,7 +499,8 @@ void DrawPublicPreview(const ShellView& v, const PublicRoomsPanel& panel, const 
     int rowsCount = 0;
     const auto add = [&](float rowHeight) { height += rowHeight + 6 * s; ++rowsCount; };
     if (look) add(chipRow + 6 * s + detailHeight);
-    if (rules || room->ownDelay) add(chipRow);
+    const bool pairs = room->teams == room::Teams::Pairs;
+    if (rules || room->ownDelay || pairs) add(chipRow);
     if (open >= 0) add(line);
     if (rowsCount == 0) return;
     const auto at = ImGui::GetCursorScreenPos();
@@ -505,13 +513,14 @@ void DrawPublicPreview(const ShellView& v, const PublicRoomsPanel& panel, const 
         ReportMenuText("pr-preview-type-detail", detailHeight, detailHeight, inner, inner);
         y += v2::Paragraph(d, ImVec2(at.x + pad, y), inner, look->detail, detailSize, palette::Muted) + 6 * s;
     }
-    if (rules || room->ownDelay) {
+    if (rules || room->ownDelay || pairs) {
         const bool sets = rules && room->setFormat != 0;
         // The chip's text, not its edge, lines up with the lines under it.
         float x = at.x + pad - 7 * s;
+        if (pairs) x += DrawChip(ImVec2(x, y), loc::T("rules.teams.pairs"), palette::Muted, ChipDark, "pr-preview-pairs", inner) + 6 * s;
         if (rules) {
             const std::string set = SetLengthText(static_cast<room::SetFormat>(room->setFormat));
-            x += DrawChip(ImVec2(x, y), set.c_str(), sets ? palette::Ember : palette::Muted, ChipDark, "pr-preview-set", inner) + 6 * s;
+            x += DrawChip(ImVec2(x, y), set.c_str(), sets ? palette::Ember : palette::Muted, ChipDark, "pr-preview-set", at.x + space.x - pad - x) + 6 * s;
         }
         if (sets && room->rotation >= 0)
             x += DrawChip(ImVec2(x, y), RotationText(static_cast<room::RotationMode>(room->rotation)), palette::Muted, ChipDark, "pr-preview-rotation", at.x + space.x - pad - x) + 6 * s;

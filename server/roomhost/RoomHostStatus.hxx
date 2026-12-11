@@ -61,6 +61,9 @@ struct RoomDetails {
 	// Only players whose PC is not on Wi-Fi sit down (room::Snapshot::wiredOnly).
 	// The creator sets it just after the room opens, and the host can change it.
 	bool wiredOnly = false;
+	// Who plays its games (room::Snapshot::teams): a room of pairs seats two a side, and nobody watches it. The host
+	// switches it, so it can change while the room is open.
+	room::Teams teams = room::Teams::Singles;
 	// One class band per member (1 to SkillBadge::Classes, 0 for a member placing,
 	// a developer or one with none), ascending: not in member order, so a room of
 	// several members does not say whose class is whose. A room of one does (the
@@ -74,7 +77,7 @@ struct RoomDetails {
 		return name == other.name && hostName == other.hostName && capacity == other.capacity &&
 			locked == other.locked && fighters == other.fighters && setFormat == other.setFormat &&
 			rotation == other.rotation && ownDelay == other.ownDelay && roomType == other.roomType &&
-			creatorIn == other.creatorIn && wiredOnly == other.wiredOnly && classes == other.classes && waiting == other.waiting;
+			creatorIn == other.creatorIn && wiredOnly == other.wiredOnly && teams == other.teams && classes == other.classes && waiting == other.waiting;
 	}
 };
 constexpr int NoFighter = 255;
@@ -114,7 +117,7 @@ struct Status {
 //  "details":{"name":s,"capacity":n,"locked":b,"host_name":s (only with a
 //  moderator),"fighters":[n...],"set_format":n,"rotation":n,"room_type":n,"creator_in":b,"own_delay":true (only
 //  for a room whose fighters each play at their own input delay),"wired_only":true (only for a room for
-//  wired players),"classes":[n...] (only with a member),"waiting":[{"class":n,"area":s (only when
+//  wired players),"pairs":true (only for a room of pairs),"classes":[n...] (only with a member),"waiting":[{"class":n,"area":s (only when
 //  shown)}...] (only with a member waiting alone)},
 //  "games":[{"table":n,"generation":n,"winner":s,"loser":s,"game":n,"fighters":[n,n]}...]
 //  (only once the room has a won game, oldest first; "game" and "fighters" as

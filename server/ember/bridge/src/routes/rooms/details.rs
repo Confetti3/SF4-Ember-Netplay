@@ -51,6 +51,10 @@ pub struct Details {
     /// true` only for such a room and the room's host can turn it off, so a
     /// report without it reads as off and replaces what the row had.
     pub wired_only: bool,
+    /// The room is one of pairs. The host writes `pairs: true` only for such a
+    /// room and its host can switch it, so a report without it reads as a room
+    /// of singles and replaces what the row had.
+    pub pairs: bool,
 }
 
 fn small(value: &Value, limit: u64) -> Option<u8> {
@@ -253,6 +257,7 @@ impl Details {
             creator_in: value.get("creator_in").and_then(Value::as_bool),
             own_delay: value.get("own_delay").and_then(Value::as_bool) == Some(true),
             wired_only: value.get("wired_only").and_then(Value::as_bool) == Some(true),
+            pairs: value.get("pairs").and_then(Value::as_bool) == Some(true),
         }
     }
 }
@@ -267,7 +272,7 @@ mod tests {
     fn a_complete_report_is_read_whole() {
         let value = json!({ "name": "Late night", "capacity": 6, "locked": true,
             "host_name": "  Player 1 ", "fighters": [3, 255, 0], "set_format": 3, "rotation": 2,
-            "room_type": 2, "creator_in": false, "own_delay": true, "wired_only": true, "unknown": [1] });
+            "room_type": 2, "creator_in": false, "own_delay": true, "wired_only": true, "pairs": true, "unknown": [1] });
         assert_eq!(
             Details::from_value(&value, 3, 4),
             Details {
@@ -284,6 +289,7 @@ mod tests {
                 creator_in: Some(false),
                 own_delay: true,
                 wired_only: true,
+                pairs: true,
             }
         );
     }
@@ -317,6 +323,17 @@ mod tests {
         }
         assert!(!Details::from_value(&json!({}), 2, 4).wired_only);
         assert!(!Details::absent(2, 4).wired_only);
+    }
+
+    #[test]
+    fn a_report_says_pairs_only_by_saying_true() {
+        let pairs = |value: Value| Details::from_value(&json!({ "pairs": value }), 2, 4).pairs;
+        assert!(pairs(json!(true)));
+        for other in [json!(false), json!(null), json!(1), json!("true")] {
+            assert!(!pairs(other.clone()), "{other}");
+        }
+        assert!(!Details::from_value(&json!({}), 2, 4).pairs);
+        assert!(!Details::absent(2, 4).pairs);
     }
 
     #[test]

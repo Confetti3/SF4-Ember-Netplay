@@ -313,6 +313,7 @@ void TestTheLargestLineFitsTheSupervisorsLimits() {
 	details.roomType = static_cast<int>(room::RoomType::King);
 	details.creatorIn = true;
 	details.wiredOnly = true;
+	details.teams = room::Teams::Pairs;
 	// Quick join's facts at their largest: a two-digit class per member, and every waiting place with an area.
 	details.classes.assign(room::MaximumMembers, SkillBadge::Classes);
 	details.waiting.assign(room::MaximumWaiting, room::WaitingPlayer{SkillBadge::Classes, Area::SouthEastAsia});
