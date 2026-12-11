@@ -1,7 +1,10 @@
 //! The helper's own log, `sf4-net.log` in the folder the launcher and game log
 //! to. It records what the game's log cannot see: which paths a game
 //! connection opened, which one carried the game, and how a link ended. A
-//! helper keeps its file under `MAX_BYTES` by moving it to `PREVIOUS`. It
+//! helper keeps its file under `MAX_BYTES` by moving it to `PREVIOUS`. What a
+//! game connection's paths do is in `paths`, what an endpoint's relays and
+//! counters do in `endpoint`, and what keeping a room's replicas in step costs
+//! in `coordination::cost`. It
 //! names peers by their short id and paths by kind (`invite::Route`), never
 //! an address, a key, a ticket or an invitation. Nothing is written until
 //! `start` names a folder, which only the Windows helper does.
@@ -13,8 +16,11 @@ use std::{
     time::Duration,
 };
 
-use iroh::{EndpointId, TransportAddr, endpoint::Connection};
+use iroh::EndpointId;
 use tokio::time::Instant;
+
+pub mod endpoint;
+pub(crate) mod paths;
 
 pub const FILE: &str = "sf4-net.log";
 /// The file before the current one; each rotation replaces it.
@@ -232,66 +238,6 @@ impl Limit {
         self.used += 1;
         Some(std::mem::take(&mut self.suppressed))
     }
-}
-
-/// Path events of one game connection: at most this many lines a minute.
-const PATH_LINES_PER_MINUTE: u32 = 30;
-
-/// Logs `connection`'s path events (opened, selected, closed) until it
-/// closes: holepunching and every move between relay and direct during the
-/// game. Nothing is spawned without a log.
-pub(crate) fn watch_paths(connection: &Connection, tag: String) {
-    use iroh::endpoint::PathEvent;
-    fn detail(remote: &TransportAddr) -> String {
-        crate::invite::Route::of(Some(remote)).detail()
-    }
-    use n0_future::StreamExt;
-    if !active() {
-        return;
-    }
-    let mut events = connection.path_events();
-    let watched = connection.clone();
-    tokio::spawn(async move {
-        let mut limit = Limit::new(Duration::from_secs(60), PATH_LINES_PER_MINUTE);
-        while let Some(event) = events.next().await {
-            let line = match &event {
-                PathEvent::Opened { remote_addr, .. } => {
-                    format!("path opened {}", detail(remote_addr))
-                }
-                PathEvent::Selected {
-                    id, remote_addr, ..
-                } => {
-                    let rtt = watched
-                        .paths()
-                        .get(*id)
-                        .map_or(0, |path| path.rtt().as_millis());
-                    format!("path selected {} rtt={rtt}ms", detail(remote_addr))
-                }
-                PathEvent::Closed {
-                    remote_addr,
-                    last_stats,
-                    ..
-                } => format!(
-                    "path closed {} rtt={}ms lost={} congestion={} sent={} received={}",
-                    detail(remote_addr),
-                    last_stats.rtt.as_millis(),
-                    last_stats.lost_packets,
-                    last_stats.congestion_events,
-                    last_stats.udp_tx.datagrams,
-                    last_stats.udp_rx.datagrams
-                ),
-                PathEvent::Lagged { missed, .. } => format!("path events missed={missed}"),
-                _ => continue,
-            };
-            match limit.admit(Instant::now()) {
-                Some(0) => crate::helper_log!("{tag}: {line}"),
-                Some(left_out) => {
-                    crate::helper_log!("{tag}: {line} ({left_out} earlier path lines left out)")
-                }
-                None => {}
-            }
-        }
-    });
 }
 
 #[cfg(test)]

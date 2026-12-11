@@ -16,8 +16,10 @@ Source: `iroh-1.1.0.crate` from crates.io, sha256
 the MIT licence (the crate is MIT OR Apache-2.0). The crate ships only
 `LICENSE-BSD3` (for the parts derived from Tailscale), so `LICENSE-MIT` and
 `LICENSE-APACHE` were added from the v1.1.0 tag of n0-computer/iroh. Modified
-by SF4 Ember Netplay, 2026-11-23 and 2026-11-25; every change is marked
-`Ember patch` in `src/net_report.rs`.
+by SF4 Ember Netplay, 2026-11-23, 2026-11-25 and 2026-12-11; every change is
+marked `Ember patch` in the files it touches (`src/net_report.rs`,
+`src/endpoint.rs`, `src/socket.rs` and `src/socket/transports/relay/actor.rs`
+so far).
 
 ### How iroh picks the home relay
 
@@ -65,15 +67,28 @@ On a network that blocks UDP, HTTPS probes measure the relays instead. Every
 A relay that stopped working is therefore held for one report, 20 to 26 s,
 before the home relay moves.
 
+5. **Every relay's state can be watched** (2026-12-11).
+   `Endpoint::home_relay_status` reports the home relay only, so the helper
+   log could say nothing of the other relays an endpoint dials (a peer's
+   home relay, to reach that peer), which carry relay paths too.
+   `HomeRelayWatch` now also keeps the state of every relay that has an
+   `ActiveRelayActor` (`watch_all`): each actor writes its own entry where it
+   already wrote the home relay's, under a lock so two actors' updates do not
+   lose one another, and removes it when it stops.
+   `Endpoint::relay_statuses` returns it. The helper logs each relay going up
+   or down from it. Nothing in iroh reads it.
+
 Tests: `test_full_report_keeps_preferred_relay_hysteresis`,
 `test_unmeasured_preferred_relay_is_left_on_the_second_report` and
-`test_stored_qad_conn_only_to_preferred_relay` in `src/net_report.rs`, run by
-the CTest test `IrohPatchRust`; `iroh_is_the_vendored_copy` in `sf4-net`
-fails if Cargo.lock stops using this copy. By hand, with the target directory
-outside the tree:
+`test_stored_qad_conn_only_to_preferred_relay` in `src/net_report.rs`, and
+every test named `ember_patch_*` (so far
+`ember_patch_all_relays_watch_keeps_non_home_relays` in
+`src/socket/transports/relay/actor.rs`), run by the CTest test
+`IrohPatchRust`; `iroh_is_the_vendored_copy` in `sf4-net` fails if Cargo.lock
+stops using this copy. By hand, with the target directory outside the tree:
 
     cd rust/vendor/iroh
-    CARGO_TARGET_DIR=<outside the checkout> cargo test --locked --features test-utils --lib net_report
+    CARGO_TARGET_DIR=<outside the checkout> cargo test --locked --features test-utils --lib -- net_report ember_patch
 
 Dependabot ignores iroh (a bump would leave this patch unused), so it raises
 no iroh pull requests: check iroh's releases and security advisories by hand

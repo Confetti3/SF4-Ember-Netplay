@@ -33,6 +33,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use tokio::sync::{Mutex, watch};
 
+pub(crate) mod cost;
 mod entry;
 mod latency_roster;
 mod network;

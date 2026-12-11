@@ -105,7 +105,7 @@ pub async fn wait_for_direct(connection: &Connection, wait: Duration) -> bool {
 pub async fn settle(game: GameConnection, wait: PathWait) -> SettledGame {
     let auth = &game.authorization;
     let tag = crate::helper_log::game_tag(auth.peer, auth.key.generation);
-    crate::helper_log::watch_paths(&game.connection, tag);
+    crate::helper_log::paths::watch(&game.connection, tag);
     let first = Route::selected(&game.connection);
     let start = match wait {
         PathWait::Skip => PathStart::AtOnce(first),
