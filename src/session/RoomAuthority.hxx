@@ -59,7 +59,14 @@ public:
     // on failure. No transport handles or native game pointers are serialized.
     static constexpr std::size_t MaximumCheckpointBytes = 1024 * 1024;
     nlohmann::json Checkpoint() const;
+    // The checkpoint, with its size as DumpJson encodes it in `encodedBytes`
+    // (that size bounds it), for a caller that bounds a document holding it
+    // without encoding it again.
+    nlohmann::json MeasureCheckpoint(std::size_t& encodedBytes) const;
     bool RestoreCheckpoint(const nlohmann::json& checkpoint);
+    // The same for a caller that has measured `checkpoint` already:
+    // `encodedBytes` is DumpJson(checkpoint).size().
+    bool RestoreCheckpoint(const nlohmann::json& checkpoint, std::size_t encodedBytes);
     Result TransferHost(MemberId actor, MemberId successor);
 
 	// Used by the server's legacy-ready bridge after both table fighters are

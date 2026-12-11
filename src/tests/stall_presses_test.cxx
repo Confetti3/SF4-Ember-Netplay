@@ -86,6 +86,27 @@ int main() {
         CHECK(same(sent, Word{0, 0}));
         CHECK(latch.Accepted({0, 0}, sent) == 0);
     }
+    // A tap inside the stall and another button pressed on the frame that ends
+    // it would land together as a chord: the sample goes out as read.
+    {
+        StallPresses latch;
+        latch.Refused({LP, LP});
+        latch.Refused({0, 0});
+        const Word next{LK, LK};
+        const Word sent = latch.Send(next);
+        CHECK(same(sent, next));
+        CHECK(latch.Accepted(next, sent) == 0);
+    }
+    // A button held since before the stall is no new press: the tap still rides.
+    {
+        StallPresses latch;
+        latch.Accepted({MK, MK}, {MK, MK});
+        latch.Refused({MK | LP, MK | LP});
+        latch.Refused({MK, MK});
+        const Word sent = latch.Send({MK, MK});
+        CHECK(same(sent, Word{MK | LP, MK | LP}));
+        CHECK(latch.Accepted({MK, MK}, sent) == 1);
+    }
     // Directions are never latched: they could finish a motion never made.
     {
         StallPresses latch;

@@ -47,6 +47,10 @@ int main() {
     CHECK(RecommendedInputDelay(1000, 1000) == MaximumInputDelay && RecommendedInputDelay(1000000, 1000000) == MaximumInputDelay);
     CHECK(RecommendedInputDelay(80, 1000000) == MaximumInputDelay - 1);
     static_assert(InputDelayBand(80) == 1 && InputDelayBand(81) == 2 && RecommendedInputDelay(80, 221) == 3, "constant expressions");
+    // A game's ping gives back the frame GGPO's polling adds before it is banded.
+    static_assert(RecommendedInputDelayForGamePing(97, 97) == 1 && RecommendedInputDelayForGamePing(98, 98) == 2 &&
+        RecommendedInputDelayForGamePing(0, 0) == RecommendedInputDelayMinimum &&
+        RecommendedInputDelayForGamePing(97, 238) == 3, "game ping bands");
     // The delay row: Auto, then 0 to MaximumInputDelay, stopping at either end.
     CHECK(MinimumInputDelay == 0);
     CHECK(StepInputDelay(false, 2, -1) == 1 && StepInputDelay(false, 2, 1) == 3);

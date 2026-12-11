@@ -44,22 +44,29 @@ json SessionServer::Checkpoint() const {
 		members.push_back({{"connection", member.conn}, {"data", member.data}, {"flags", member.data.flags}});
 	for (const auto& authority : _roomMatchAuthorities)
 		authorities.push_back(authority ? authority->Checkpoint() : json(nullptr));
+	// The room is most of a checkpoint. It is encoded once, for its own bound
+	// and the whole checkpoint's.
+	std::size_t roomBytes = 0;
+	auto roomCheckpoint = _roomAuthority->MeasureCheckpoint(roomBytes);
 	json value = {{"version", 1}, {"identity", _identity}, {"build", _sidecarHash},
-		{"room", _roomAuthority->Checkpoint()}, {"members", members}, {"cids", cidMap},
+		{"room", std::move(roomCheckpoint)}, {"members", members}, {"cids", cidMap},
 		{"room_members", roomMembers}, {"selected_tables", roomSelectedTables},
 		{"peer_identities", roomPeerIdentities}, {"bans", roomBannedIdentities},
 		{"table_matches", _roomMatchData},
 		{"battle_loaded", _roomBattleLoaded}, {"punch_ready", _roomPunchReady}, {"dirty", _dataDirty},
 		{"authorized", _matchAuthorizationConfigured}, {"authorization_room", _matchAuthorizationRoom},
 		{"match_authorities", authorities}};
-	if (DumpJson(value).size() > room::RoomAuthority::MaximumCheckpointBytes)
+	if (DumpedObjectBytes(value, "room", roomBytes) > room::RoomAuthority::MaximumCheckpointBytes)
 		throw std::length_error("room checkpoint exceeds replication limit");
 	return value;
 }
 
 bool SessionServer::RestoreCheckpoint(const json& value) {
 	try {
-		if (DumpJson(value).size() > room::RoomAuthority::MaximumCheckpointBytes || value.at("version") != 1 ||
+		// The room is encoded once, for its own bound and the whole checkpoint's.
+		const auto roomEntry = value.find("room");
+		const auto roomBytes = roomEntry == value.end() ? 0 : DumpJson(*roomEntry).size();
+		if (DumpedObjectBytes(value, "room", roomBytes) > room::RoomAuthority::MaximumCheckpointBytes || value.at("version") != 1 ||
 			value.at("identity") != _identity || value.at("build") != _sidecarHash ||
 			value.at("authorized") != _matchAuthorizationConfigured ||
 			value.at("authorization_room").get<decltype(_matchAuthorizationRoom)>() != _matchAuthorizationRoom)
@@ -68,7 +75,7 @@ bool SessionServer::RestoreCheckpoint(const json& value) {
 		// replace live state, disconnect peers, or publish native match effects.
 		SessionServer candidate(_identity, _sidecarHash, nullptr);
 		candidate._roomAuthority.reset(new room::RoomAuthority("Recovering room"));
-		if (!candidate._roomAuthority->RestoreCheckpoint(value.at("room"))) return RefuseRestore("room");
+		if (!candidate._roomAuthority->RestoreCheckpoint(value.at("room"), roomBytes)) return RefuseRestore("room");
 		const auto& snapshot = candidate._roomAuthority->SnapshotView();
 		const auto readMap = [&](const char* key, auto& destination, std::size_t maximum) {
 			const auto& rows = value.at(key);
@@ -294,12 +301,14 @@ bool SessionServer::RestoreRecoveryState(const json& value,
 		for (const auto& effect : incomingHistory)
 			if (effect.term == 0 || effect.recipient == 0 || !session::recovery_detail::IsSha256(effect.payloadDigest))
 				return RefuseRestore("effect_journal");
-		// Everything but the recovery envelope. The journal is the bulk of a
-		// checkpoint and RestoreCheckpoint does not read it, so it is not copied.
+		// Everything but the recovery envelope, and but the members and match
+		// authorities, whose local form is built below. The journal is the bulk
+		// of a checkpoint and RestoreCheckpoint does not read it.
+		static const std::set<std::string> notCopied{"schema", "authority", "effect_journal", "incarnation",
+			"members", "match_authorities"};
 		json local = json::object();
 		for (auto field = value.begin(); field != value.end(); ++field)
-			if (field.key() != "schema" && field.key() != "authority" && field.key() != "effect_journal" && field.key() != "incarnation")
-				local[field.key()] = field.value();
+			if (!notCopied.count(field.key())) local[field.key()] = field.value();
 		json localMembers = json::array(), cids = json::array(), roomMemberRows = json::array(), selected = json::array();
 		std::map<room::MemberId, session::Connection> synthetic;
 		std::map<room::MemberId, SessionProtocol::ConnectionID> endpoints;

@@ -1,23 +1,21 @@
 use std::{
     io,
     num::NonZeroU16,
+    sync::Arc,
     task::{Context, Poll},
 };
 
 use bytes::Bytes;
 use iroh_base::{EndpointId, RelayUrl};
 use iroh_relay::protos::relay::Datagrams;
-use n0_future::{
-    ready,
-    task::{self, AbortOnDropHandle},
-};
+use n0_future::task::{self, AbortOnDropHandle};
 use n0_watcher::Watcher as _;
 use tokio::sync::mpsc;
-use tokio_util::sync::{CancellationToken, PollSender};
+use tokio_util::sync::CancellationToken;
 use tracing::{Instrument, error, info_span, warn};
 
 use super::{RecvInfo, Transmit};
-use crate::endpoint::RelayStatus;
+use crate::{endpoint::RelayStatus, socket::Metrics as SocketMetrics};
 
 mod actor;
 
@@ -39,6 +37,8 @@ pub(crate) struct RelayTransport {
     _actor_handle: AbortOnDropHandle<()>,
     my_relay: HomeRelayWatch,
     my_endpoint_id: EndpointId,
+    /// Ember patch: counts the datagrams a [`RelaySender`] drops.
+    metrics: Arc<SocketMetrics>,
 }
 
 impl std::fmt::Display for RelayTransport {
@@ -57,6 +57,7 @@ impl RelayTransport {
 
         let my_endpoint_id = config.secret_key.public();
         let my_relay = config.my_relay.clone();
+        let metrics = config.metrics.clone();
 
         let relay_actor = RelayActor::new(config, relay_datagram_recv_tx, cancel_token);
 
@@ -77,12 +78,14 @@ impl RelayTransport {
             _actor_handle: actor_handle,
             my_relay,
             my_endpoint_id,
+            metrics,
         }
     }
 
     pub(crate) fn create_sender(&self) -> RelaySender {
         RelaySender {
-            sender: PollSender::new(self.relay_datagram_send_channel.clone()),
+            sender: self.relay_datagram_send_channel.clone(),
+            metrics: self.metrics.clone(),
         }
     }
 
@@ -270,10 +273,20 @@ impl RelayNetworkChangeSender {
 
 /// Sender to send datagrams to the [`RelayActor`].
 ///
-/// This includes the waker coordination required to support [`noq::UdpSender::poll_send`].
+/// Ember patch: a send never waits. When the channel to the [`RelayActor`] is
+/// full the datagram is dropped, counted in `send_relay_dropped`, and reported
+/// sent, as a full UDP socket buffer would drop it: QUIC recovers it like any
+/// lost packet. Upstream waited for room (`PollSender::poll_reserve`), which
+/// iroh's `UdpSender` already turned into a drop for noq, but which held every
+/// other caller of [`TransportsSender::poll_send`] (a `RemoteStateActor`
+/// sending to all paths) until the relay drained. The datagrams that do go
+/// keep their order.
+///
+/// [`TransportsSender::poll_send`]: super::TransportsSender::poll_send
 #[derive(Debug, Clone)]
 pub(crate) struct RelaySender {
-    sender: PollSender<RelaySendItem>,
+    sender: mpsc::Sender<RelaySendItem>,
+    metrics: Arc<SocketMetrics>,
 }
 
 impl RelaySender {
@@ -281,33 +294,27 @@ impl RelaySender {
         true
     }
 
-    pub(super) fn poll_send(
-        &mut self,
-        cx: &mut Context,
+    pub(super) fn send(
+        &self,
         dest_url: RelayUrl,
         dest_endpoint: EndpointId,
         transmit: &Transmit<'_>,
-    ) -> Poll<io::Result<()>> {
-        match ready!(self.sender.poll_reserve(cx)) {
-            Ok(()) => {
-                let contents = datagrams_from_transmit(transmit);
-                let item = RelaySendItem {
-                    remote_endpoint: dest_endpoint,
-                    url: dest_url.clone(),
-                    datagrams: contents,
-                };
-                match self.sender.send_item(item) {
-                    Ok(()) => Poll::Ready(Ok(())),
-                    Err(_err) => Poll::Ready(Err(io::Error::new(
-                        io::ErrorKind::ConnectionReset,
-                        "channel to actor is closed",
-                    ))),
-                }
+    ) -> io::Result<()> {
+        let item = RelaySendItem {
+            remote_endpoint: dest_endpoint,
+            url: dest_url,
+            datagrams: datagrams_from_transmit(transmit),
+        };
+        match self.sender.try_send(item) {
+            Ok(()) => Ok(()),
+            Err(mpsc::error::TrySendError::Full(_)) => {
+                self.metrics.send_relay_dropped.inc();
+                Ok(())
             }
-            Err(_err) => Poll::Ready(Err(io::Error::new(
+            Err(mpsc::error::TrySendError::Closed(_)) => Err(io::Error::new(
                 io::ErrorKind::ConnectionReset,
                 "channel to actor is closed",
-            ))),
+            )),
         }
     }
 }
@@ -395,6 +402,47 @@ mod tests {
         {
             panic!("Timeout - not all messages between 0 and {capacity} received.");
         }
+    }
+
+    /// Ember patch: a full channel to the relay actor drops the datagram,
+    /// counts it and reports it sent at once; the datagrams that went keep
+    /// their order, and a closed channel is still an error.
+    #[test]
+    fn ember_patch_full_relay_channel_drops_instead_of_waiting() {
+        let (sender, mut receiver) = mpsc::channel(2);
+        let metrics = Arc::new(SocketMetrics::default());
+        let relay = RelaySender {
+            sender,
+            metrics: metrics.clone(),
+        };
+        let url = staging::default_na_east_relay().url;
+        let remote = SecretKey::from_bytes(&[5u8; 32]).public();
+        let send = |byte: u8| {
+            let contents = [byte];
+            let transmit = Transmit {
+                ecn: None,
+                contents: &contents,
+                segment_size: None,
+            };
+            relay.send(url.clone(), remote, &transmit)
+        };
+        for byte in 0..4 {
+            send(byte).expect("a full channel is not an error");
+        }
+        assert_eq!(metrics.send_relay_dropped.get(), 2);
+        let sent: Vec<Bytes> = std::iter::from_fn(|| receiver.try_recv().ok())
+            .map(|item| item.datagrams.contents)
+            .collect();
+        assert_eq!(sent, [Bytes::from_static(&[0]), Bytes::from_static(&[1])]);
+        // Room again: the next datagram goes.
+        send(4).unwrap();
+        assert_eq!(
+            receiver.try_recv().unwrap().datagrams.contents,
+            Bytes::from_static(&[4])
+        );
+        drop(receiver);
+        assert!(send(5).is_err());
+        assert_eq!(metrics.send_relay_dropped.get(), 2);
     }
 
     /// Builds a [`RelayTransport`] that never actually dials a relay (its home

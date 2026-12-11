@@ -13,6 +13,10 @@ void NoteSpectatorBacklog(int backlogFrames, int catchUpFrames) {
     s_window.spectator.CaughtUp(catchUpFrames);
 }
 
+void fSystem::NoteRoomWork(double ms) {
+    if (ggpo) s_window.roomWork.Add(ms);
+}
+
 // Applies development overrides for the pacing caps and resets the
 // controller for a new session. Called from StartGGPO/StartSpectating.
 void ResetPacerForSession() {

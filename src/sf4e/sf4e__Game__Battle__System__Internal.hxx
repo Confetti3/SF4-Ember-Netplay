@@ -33,6 +33,7 @@
 #include "../common/sf4e__GgpoAbortLatch.hxx"
 #include "../common/RollbackHud.hxx"
 #include "../common/StallPresses.hxx"
+#include "../common/TickCost.hxx"
 #include "../common/Localization.hxx"
 #include "../common/sf4e__StateHash.hxx"
 #include "../common/NativeMatchResult.hxx"
@@ -145,6 +146,8 @@ struct NetplayWindow {
     double slowedAtStart = 0.0, spedUpAtStart = 0.0;
     // A spectator's lag behind the host stream; see SpectatorCatchUp.
     sf4e::SpectatorBacklogWindow spectator;
+    // The room and control work of each frame of the session (fSystem::NoteRoomWork).
+    sf4e::TickCost roomWork;
 
     void Start(uint64_t now) {
         *this = {};
@@ -179,11 +182,11 @@ struct NetplayWindow {
             spdlog::info(
                 "Netplay [{:.0f}s]: ping={}..{} riftFrames={:.2f} maxAbsRift={:.2f} behind={}/{} rollbacks={} "
                 "resimFrames={} maxDepth={} stallTicks={} slowedMs={:.1f} spedUpMs={:.1f} timesyncEvents={} "
-                "withheld={}/{}/{}/{} stallPresses={}",
+                "withheld={}/{}/{}/{} stallPresses={} roomWork={:.1f}ms/{}",
                 (now - startMs) / 1000.0, pingMin, pingMax, p.riftFramesEma, maxAbsRift, localBehind, remoteBehind,
                 rollbacks, resimFrames, maxDepth, stallTicks, p.msSlowedTotal - slowedAtStart,
                 p.msSpedUpTotal - spedUpAtStart, p.recommendationsReceived - recsAtStart,
-                withheld.focus, withheld.menu, withheld.kept, inputFaults, stallPresses);
+                withheld.focus, withheld.menu, withheld.kept, inputFaults, stallPresses, roomWork.longestMs, roomWork.slow);
             if (fSystem::ggpo && !fSystem::LocalFighter()) {
                 spdlog::info("Spectator [{:.0f}s]: maxBacklog={} catchUpFrames={}",
                     (now - startMs) / 1000.0, spectator.maxBacklog, spectator.catchUpFrames);

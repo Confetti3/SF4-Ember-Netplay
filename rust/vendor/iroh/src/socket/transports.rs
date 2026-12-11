@@ -1210,20 +1210,14 @@ impl TransportsSender {
                 }
             },
             FourTuple::Relay { url, endpoint_id } => {
-                let mut has_valid_sender = false;
-                for sender in self
+                // Ember patch: a relay send never waits (`RelaySender::send`),
+                // so the first valid sender takes the transmit.
+                if let Some(sender) = self
                     .relay
-                    .iter_mut()
-                    .filter(|s| s.is_valid_send_addr(url, endpoint_id))
+                    .iter()
+                    .find(|s| s.is_valid_send_addr(url, endpoint_id))
                 {
-                    has_valid_sender = true;
-                    match sender.poll_send(cx, url.clone(), *endpoint_id, transmit) {
-                        Poll::Pending => {}
-                        Poll::Ready(res) => return Poll::Ready(res),
-                    }
-                }
-                if has_valid_sender {
-                    return Poll::Pending;
+                    return Poll::Ready(sender.send(url.clone(), *endpoint_id, transmit));
                 }
             }
             FourTuple::Custom { remote, local } => {

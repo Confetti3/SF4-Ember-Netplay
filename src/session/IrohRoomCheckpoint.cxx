@@ -141,6 +141,13 @@ bool IrohRoom::TakeCommittedCheckpoint(CommittedCheckpoint& checkpoint) {
     checkpoint.journal=&head.effects;
     return true;
 }
+bool IrohRoom::StagedCommitsUrgent() const {
+    return std::any_of(replica_.committedCheckpoints.begin(),replica_.committedCheckpoints.end(),[](const StagedCheckpoint& staged) {
+        return std::any_of(staged.proposal.effects.begin(),staged.proposal.effects.end(),[&](const EffectEnvelope& effect) {
+            return AddressedTo(staged.recipients,effect) && !SupersedableProjection(effect);
+        });
+    });
+}
 bool IrohRoom::BuildTerminalReplayEffects(const StagedCheckpoint& staged,
     const coordination::TransferIdentity& identity,
     std::vector<TerminalReplayEffect>& effects,
@@ -149,10 +156,13 @@ bool IrohRoom::BuildTerminalReplayEffects(const StagedCheckpoint& staged,
     activeKeys.clear();
     // Old checkpoints do not have the durable receipt ledger. They remain
     // valid and simply have no local terminal replay to synthesize.
+    // Read in place: the room is most of a checkpoint, and value() copies it.
+    // A staged proposal's checkpoint is an object (SessionProposal::Valid).
     const auto& checkpoint=staged.proposal.checkpoint;
-    const auto roomState=checkpoint.value("room",json::object());
-    if (!roomState.is_object() || !roomState.contains("terminal_receipts")) return true;
-    const auto receipts=roomState.at("terminal_receipts");
+    const auto roomEntry=checkpoint.find("room");
+    if (roomEntry==checkpoint.end() || !roomEntry->is_object() || !roomEntry->contains("terminal_receipts")) return true;
+    const auto& roomState=*roomEntry;
+    const auto& receipts=roomState.at("terminal_receipts");
     if (!receipts.is_array() || receipts.size()>64 || !room_.coordination.rebound ||
         identity.term==0 || identity.revision==0 || localIdentity_.empty()) return false;
     if (!checkpoint.contains("members")) return false;
@@ -187,7 +197,7 @@ bool IrohRoom::BuildTerminalReplayEffects(const StagedCheckpoint& staged,
         const auto table=receipt.at("table").get<std::uint64_t>();
         const auto generation=receipt.at("generation").get<std::uint64_t>();
         const auto result=receipt.at("result").get<int>();
-        const auto recipients=receipt.at("recipients");
+        const auto& recipients=receipt.at("recipients");
         if (table>=room::TableCount || !generation || result<0 || result>static_cast<int>(room::MatchResult::Abort) ||
             recipients.size()<2 || recipients.size()>room::MaximumMembers) return false;
         std::set<room::MemberId> seen;
@@ -222,16 +232,21 @@ bool IrohRoom::ActivateCommittedCheckpoint(const coordination::TransferIdentity&
     if (!BuildTerminalReplayEffects(replica_.committedCheckpoints.front(),identity,terminalEffects,activeTerminalKeys)) return false;
     // A reply or an event this member never had, which it was still to get
     // as a replay, would be lost without a word once the new journal no longer
-    // holds it, or holds only its envelope while no live copy is queued here to
-    // deliver it (Replaceable says what may go); the room fails once this
-    // activation is done.
+    // carries its replay copy while no copy of it is queued here to deliver it
+    // (a queued one is owed if its envelope goes, EvictedEffects; Replaceable
+    // says what may go); the room fails once this activation is done.
     const auto& journal=replica_.committedCheckpoints.front().effects;
     const auto lost=std::find_if(replica_.pendingPublicEffects.begin(),replica_.pendingPublicEffects.end(),[&](const EffectEnvelope& effect) {
-        if(replica_.deliveredEffects.count({effect.term,effect.sequence}) || Replaceable(effect,journal)) return false;
+        if(replica_.deliveredEffects.count({effect.term,effect.sequence}) || Replaceable(effect,journal) ||
+            room_.clientEffects.HoldsCopy(effect.term,effect.sequence)) return false;
         const auto kept=std::find(journal.begin(),journal.end(),effect);
-        return kept==journal.end() || (kept->publicPayload.is_null() && !room_.clientEffects.HoldsCopy(effect.term,effect.sequence));
+        return kept==journal.end() || kept->publicPayload.is_null();
     });
     const auto lostEffect=lost==replica_.pendingPublicEffects.end() ? std::optional<EffectEnvelope>() : std::optional<EffectEnvelope>(*lost);
+    // Before the journal and the delivered effects move on: what this PC is
+    // still owed of what the journal lets go.
+    const auto owedDropped=replica_.evictedEffects.Activate(replica_.appliedEffects,journal,identity.revision,
+        replica_.committedCheckpoints.front().recipients,replica_.deliveredEffects);
     auto staged=std::move(replica_.committedCheckpoints.front());
     replica_.committedCheckpoints.pop_front();
     replica_.effectRecipients=std::move(staged.recipients);
@@ -288,6 +303,8 @@ bool IrohRoom::ActivateCommittedCheckpoint(const coordination::TransferIdentity&
             lostEffect->type,lostEffect->term,lostEffect->revision,lostEffect->sequence,identity.revision);
         Fail("room_effect_evicted");
     }
+    if(owedDropped) spdlog::info("Room: oldest owed effects dropped dropped={} limit={} applied={}",
+        owedDropped,EvictedEffects::MaximumOwed,identity.revision);
     return true;
 }
 // The applied commit's replays: a receipt's terminal notifications, then the

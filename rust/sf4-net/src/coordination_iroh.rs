@@ -242,6 +242,8 @@ impl IrohRpc {
             None => builder,
         };
         let endpoint = builder.bind().await.map_err(|_| failure())?;
+        crate::helper_log::endpoint::watch(&endpoint, "room endpoint");
+        crate::coordination::cost::log_each_minute();
         // Binding only allocates the local socket. In relay-only mode an
         // immediately advertised address has no relay route yet, so a new
         // learner's first Raft RPC pays relay selection, registration, and
@@ -522,6 +524,7 @@ impl IrohRpc {
                                 let _peer_bytes = peer_bytes.acquire_many(size as u32).await.map_err(|_| failure())?;
                                 let _bytes = owner.body_budget.acquire_many(size as u32).await.map_err(|_| failure())?;
                                 let body = read_sized(&mut recv, size).await?;
+                                crate::coordination::cost::received(method, size);
                                 let response = coordinator.dispatch(source, method, &body).await?;
                                 write_body(&mut send, &response).await?;
                                 send.finish().map_err(|_| failure())?;
@@ -628,6 +631,7 @@ impl RpcTransport for IrohRpc {
                 send.write_u64(target).await?;
                 send.write_u8(method.byte()).await?;
                 write_body(&mut send, &body).await?;
+                crate::coordination::cost::sent(method, body.len());
                 send.finish().map_err(|_| failure())?;
                 // Every response is a small Raft reply, receipt or claim.
                 let result = read_body(&mut recv, MAX_RPC_RESPONSE).await;
