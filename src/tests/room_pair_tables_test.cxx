@@ -194,11 +194,11 @@ void TestPublicRoomOfPairs() {
 }
 
 // The creator's runtime sets what Create chose on the public room it is first into (netplay::CreatedRules): 2v2 goes
-// first, as SetTeams, which starts the tables at Tag; then each table the room keeps takes the chosen rules (Scramble
-// here), and last the two tables chosen. A room someone already watches cannot be made one of pairs: that is left to
-// the host, and nothing is sent.
+// first, as SetTeams, which starts the tables at Tag and leaves the room two of its four tables; then each of those
+// takes the chosen rules (Scramble here), and last the one table chosen. A room someone already watches cannot be made
+// one of pairs: that is left to the host, and nothing is sent.
 void TestCreatorMakesItPairs() {
-	Charter created; created.teams = Teams::Pairs; created.tableCount = 2;
+	Charter created; created.teams = Teams::Pairs; created.tableCount = 1;
 	Rules chosen = PublicRoomRules(); chosen.roundCount = 5;
 	const auto run = [&](Room& room, netplay::CreatedRules& rules) {
 		std::vector<Action> sent;
@@ -219,8 +219,8 @@ void TestCreatorMakesItPairs() {
 		rules.Start(netplay::TableSetup::Same(chosen), 1000, created);
 		const auto sent = run(room, rules);
 		CHECK(sent.size() >= 3 && sent.front().kind == ActionKind::SetTeams && sent.front().teams == Teams::Pairs);
-		CHECK(!sent.empty() && sent.back().kind == ActionKind::SetTableCount && sent.back().tableCount == 2);
-		CHECK(std::string(rules.Ended()) == "done" && room.View().teams == Teams::Pairs && room.View().tableCount == 2);
+		CHECK(!sent.empty() && sent.back().kind == ActionKind::SetTableCount && sent.back().tableCount == 1);
+		CHECK(std::string(rules.Ended()) == "done" && room.View().teams == Teams::Pairs && room.View().tableCount == 1);
 		CHECK(room.View().tables[0].rules == chosen && room.View().tables[1].rules == chosen);
 	}
 	{
