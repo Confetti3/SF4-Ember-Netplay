@@ -3,6 +3,8 @@
 // without the keys (every SF4 and SFV one) reads as 1v1 and Scramble, and the defaults' document gains no key, so it
 // saves byte for byte as it did; a value that is no Teams or pair play does not read.
 // (A missing table rule keeps the value it reads over, as every table rule does: a first load starts from Scramble.)
+// A template's Teams fits it: a public one plays singles, and only a template of pairs keeps Tag at its tables.
+// WithRoomTemplate copies every room setting of a template into the defaults.
 #include "../netplay/RoomPreferences.hxx"
 
 #include <cstdio>
@@ -63,6 +65,32 @@ int main() {
 	auto badTemplate = document;
 	badTemplate["roomDefaults"]["templates"][0]["teams"] = 3;
 	CHECK(netplay::ReadRoomPreferences(badTemplate, read) && read.roomTeams == room::Teams::Pairs && read.roomTemplates.empty());
+	// So is one of singles whose tables keep Tag.
+	auto tagSingles = document;
+	tagSingles["roomDefaults"]["templates"][0].erase("teams");
+	CHECK(!singles.Valid() && netplay::ReadRoomPreferences(tagSingles, read) && read.roomTemplates.empty());
+	// A public room plays singles.
+	auto publicPairs = saved;
+	publicPairs.isPublic = true;
+	publicPairs.tables = netplay::TableSetup::Same(defaults.tableRules);
+	CHECK(saved.Valid() && !publicPairs.Valid());
+
+	// Every room setting of a template reaches the defaults; its first table's rules are the defaults of its kind.
+	netplay::RoomTemplate every = saved;
+	every.capacity = 6; every.delayPolicy = room::DelayPolicy::Shared; every.wiredOnly = true; every.maxPingMs = 150; every.friendsHidden = true;
+	every.tables.rules[0].roundCount = 5;
+	CHECK(every.Valid());
+	const netplay::PlayerPreferences applied = netplay::WithRoomTemplate(defaults, every);
+	CHECK(applied.roomName == every.roomName && applied.roomCapacity == 6 && !applied.roomPublic &&
+		applied.roomDelayPolicy == room::DelayPolicy::Shared && applied.roomTableCount == 2 && applied.roomWiredOnly &&
+		applied.roomMaxPingMs == 150 && applied.roomFriendsHidden && applied.roomTeams == room::Teams::Pairs &&
+		applied.tableRules == every.tables.rules[0] && applied.publicTableRules == defaults.publicTableRules);
+	netplay::RoomTemplate publicRoom = single;
+	publicRoom.isPublic = true;
+	publicRoom.tables.rules[0].roundCount = 7;
+	const netplay::PlayerPreferences madePublic = netplay::WithRoomTemplate(applied, publicRoom);
+	CHECK(madePublic.roomPublic && madePublic.roomTeams == room::Teams::Singles && madePublic.publicTableRules.roundCount == 7 &&
+		madePublic.tableRules == every.tables.rules[0]);
 
 	if (TEST_FAILURES()) { std::printf("%d failures\n", TEST_FAILURES()); return 1; }
 	std::printf("Room defaults teams passed.\n");

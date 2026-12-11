@@ -4,13 +4,18 @@
 //
 //   - Create opens on 1v1; 2v2 is carried by Create room (HostRoom's charter) and kept with the room defaults, so
 //     Create opens on 2v2 again after, until 1v1 is chosen. Only 2v2 has the Pair play row (Scramble, or Tag), whose
-//     choice the room's table rules carry.
+//     choice the room's table rules carry; choosing 1v1 sets it back to Scramble.
+//   - Tag is a rule of a table of pairs (ember::PlayableRules): never at a table of singles, nowhere in a game that
+//     plays no pairs; a room opened singles from defaults that keep Tag plays Scramble.
+//   - Table options at a table of pairs: the host steps Pair play and Apply rules sends it; a guest reads it; a table
+//     of singles has no Pair play row.
 //   - 2v2 needs a private Classic room: choosing it from King of the hill and Public makes the room Classic and
 //     Private, and the row's words say so; another type or Public after shows 1v1, and the room opens singles.
 //   - A room of 2v2 has at most half the tables: the Tables row stops there and Create room asks for no more.
 #include "shell_journey_support.hxx"
 #include "../common/GameCatalog.hxx"
 #include "../common/Localization.hxx"
+#include "../session/RoomModel.hxx"
 #include <vector>
 
 namespace {
@@ -62,8 +67,64 @@ void ChooseTwoOnTwo() {
  c.Step("teams",MenuInput::Left);
  Check(c.Row("teams")->value==loc::T("rules.teams.singles")&&!c.Row("pair-play"),"1v1 still offered Pair play");
  Check(c.Host().teams==room::Teams::Singles,"A room created on 1v1 asked for pairs");
+ Check(std::get<commands::HostRoom>(c.h.actions.back()).preferences.tableRules.pairPlay==room::PairPlay::Scramble,"1v1 kept Tag in the room defaults");
  c.Open();
  Check(c.Row("teams")->value==loc::T("rules.teams.singles"),"1v1 was not kept when Create opened again");
+ c.Step("teams",MenuInput::Right);
+ Check(c.Row("pair-play")&&c.Row("pair-play")->value==loc::T("rules.pair_play.scramble"),"2v2 after 1v1 did not start at Scramble");
+}
+
+void TagOnlyAtATableOfPairs() {
+ room::Rules tag;tag.pairPlay=room::PairPlay::Tag;tag.roundCount=5;
+ Check(!ember::PlayableRules(tag,room::Teams::Singles),"A table of singles took Tag");
+ Check(ember::PlayableRules(tag,room::Teams::Pairs)==pairs,"Tag at a table of pairs did not follow whether the game plays pairs");
+ Check(room::RulesAt(tag,room::Teams::Pairs)==tag&&ember::PlayableRules(room::RulesAt(tag,room::Teams::Singles),room::Teams::Singles),"RulesAt did not make Tag a rule of pairs only");
+ room::Charter asked;asked.teams=room::Teams::Pairs;
+ const room::RoomAuthority made("Pairs",16,1,tag,asked);
+ const room::Table& table=made.SnapshotView().tables[0];
+ Check(table.teams==(pairs?room::Teams::Pairs:room::Teams::Singles)&&table.rules.roundCount==5&&
+  table.rules.pairPlay==(pairs?room::PairPlay::Tag:room::PairPlay::Scramble),"A room opened from Tag defaults did not play them as its tables can");
+}
+
+// The host (this PC, member 1) of a joined room of pairs, at its first table's page.
+struct PairTable {
+ Harness h;
+ std::vector<MenuEntry> rows;
+ PairTable(){
+  JoinedRoom(h,31);h.view.session.generation.room=1;h.view.session.control=netplay::Health::Healthy;
+  h.view.room.host=1;h.view.room.revision=3;h.view.room.teams=room::Teams::Pairs;
+  for(const std::uint64_t id:{1u,2u}){room::Member m;m.id=id;m.name="player"+std::to_string(id);h.view.room.members.push_back(m);}
+  for(auto& t:h.view.room.tables){t.teams=room::Teams::Pairs;t.revision=7;}
+  h.Frame();SetMenuEntriesProbe([this](const std::vector<MenuEntry>& shown){rows=shown;});h.Screen("room-table");
+ }
+ ~PairTable(){SetMenuEntriesProbe({});}
+ const MenuEntry* Row(const char* id) const {
+  const auto found=std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& r){return r.id==id;});
+  return found==rows.end()?nullptr:&*found;
+ }
+};
+
+void TableOptionsPairPlay() {
+ PairTable p;
+ const auto* play=p.Row("pair-play");
+ Check(play&&play->enabled&&play->value==loc::T("rules.pair_play.scramble"),"The host's Table options at a table of pairs did not offer Pair play");
+ p.h.FocusOn("pair-play");p.h.Press(MenuInput::Right);
+ Check(p.Row("pair-play")->value==loc::T("rules.pair_play.tag")&&p.Row("apply-rules"),"Pair play did not step to Tag waiting for Apply rules");
+ const auto before=p.h.actions.size();
+ p.h.Choose("apply-rules");
+ Check(p.h.actions.size()==before+1&&Is<commands::RoomAction>(p.h.actions.back()),"Apply rules sent nothing");
+ const auto& sent=std::get<commands::RoomAction>(p.h.actions.back()).roomAction;
+ Check(sent.kind==room::ActionKind::SetRules&&sent.rules.pairPlay==room::PairPlay::Tag,"Apply rules did not send Tag");
+ auto& table=p.h.view.room.tables[0];
+ table.rules=sent.rules;++table.revision;
+ // A guest reads the table's pair play.
+ p.h.view.room.host=2;p.h.Frame();
+ Check(p.Row("pair-play")&&!p.Row("pair-play")->enabled&&p.Row("pair-play")->value==loc::T("rules.pair_play.tag"),"A guest did not read the table's Tag");
+ // A table of singles has none.
+ p.h.view.room.host=1;p.h.view.room.teams=room::Teams::Singles;
+ for(auto& t:p.h.view.room.tables){t.teams=room::Teams::Singles;t.rules.pairPlay=room::PairPlay::Scramble;++t.revision;}
+ p.h.Frame();
+ Check(!p.Row("pair-play")&&p.Row("rounds"),"A table of singles offered Pair play");
 }
 
 void TwoOnTwoMakesPrivateClassic() {
@@ -98,8 +159,9 @@ void TablesStopAtTheLimit() {
 
 int main() {
  try {
+   TagOnlyAtATableOfPairs();
   if(!pairs)NoRowWithoutPairs();
-  else{ChooseTwoOnTwo();TwoOnTwoMakesPrivateClassic();TablesStopAtTheLimit();}
+  else{ChooseTwoOnTwo();TwoOnTwoMakesPrivateClassic();TablesStopAtTheLimit();TableOptionsPairPlay();}
   std::cout<<"Create teams ("<<(pairs?"pairs":"singles only")<<") passed.\n";
   return 0;
  } catch (const std::exception& e) {

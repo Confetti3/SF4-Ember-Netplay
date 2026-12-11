@@ -41,15 +41,21 @@ the start waits for every fighter; a fighter that leaves ends the generation; th
 - A member leaving mid-game ends it for all four with no result; the terminal receipt names the four fighters.
 - Pair play (Beta 22, Strawn and Kate on Discord 12-10): `Rules::pairPlay`, `Scramble` (the default: all four fighters
   on screen, what every pair table played before) or `Tag` (one fighter a side on screen, each player tagging their own
-  fighter in). A table rule like the gems rule: the host sets it in the table's rules (`SetRules`), `Rules::Valid`
-  bounds it, the rules' JSON writes `pair_play` only for Tag, and the session server copies it into the lobby data
-  (`LobbyData::pairPlay`, key `pairPlay` only for Tag) that the game launches from. The shell offers its row only at a
-  table of pairs (`PairPlayRow`, first of the rule rows; read-only for members who are not the host).
+  fighter in). A table rule like the gems rule: the host sets it in the table's rules (`SetRules`), `ValidPairPlay` is
+  the one range check every reader makes, the rules' JSON writes `pair_play` only for Tag, and the session server
+  copies it into the lobby data (`LobbyData::pairPlay`, key `pairPlay` only for Tag) that the game launches from. Tag is
+  a rule of a table of pairs only: `ember::PlayableRules(rules, teams)` takes it only at a table of pairs in a game
+  with `validPair` (so no table of singles and no SF4 or SFV table holds it), the room's authority applies that to its
+  defaults, `SetRules` and `SetRoomType`, and `RulesAt(rules, teams)` sets a table of singles back to Scramble: a room
+  created singles, and a room of pairs going back to singles (`SetTeams`). The shell offers its row only at a table of
+  pairs (`PairPlayRows`, first of the rule rows; read-only for members who are not the host).
 - Create keeps Teams (Beta 21 open item): `PlayerPreferences::roomTeams` and `RoomTemplate::teams` are a room default
   and a template's, written (`teams`) only for Pairs and read as Singles when missing, so every SF4 and SFV document
-  reads and saves as it did; a template whose Teams does not read is left out (`SavedTeams`). The table rules' pair play
-  is kept with them (`pairPlay` in the default and each template's table rules, Tag only). Create's 2v2 offer is still
-  `PairsOffered`: a game with no `validPair` shows 1v1 whatever the document holds.
+  reads and saves as it did; a template whose Teams does not read, a public one of pairs, or one of singles whose tables
+  keep Tag is left out (`SavedTeams`, `RoomTemplate::Valid`). The table rules' pair play is kept with them (`pairPlay`
+  in the default and each template's table rules, Tag only); choosing 1v1 on Create sets it back to Scramble.
+  `WithRoomTemplate` is the one copy of a template into the defaults. Create's 2v2 offer is still `PairsOffered`: a
+  game with no `validPair` shows 1v1 whatever the document holds.
 
 **The protocol and the session server.** `MatchData::partners` (each side's partner's pick, payload and delay; key
 written only for a pair match), `Fighters()`, `CharaOf`/`PayloadOf`/`DelayOf` by slot; `FindMatchProblem` judges the
@@ -71,7 +77,9 @@ new key is written, and their 1v1 grants, checkpoints and projections are byte-i
 
 Tests: `RoomPairTablesTest` (team catalog: offered, seats and Ready, the pair rule, result and sets, the leave, the
 wire, pair play on the wire and through the session server's lobby, four fighters through the session server, the
-client's hash buffers), `RoomDefaultsTeams` (Teams and pair play as room defaults and a template's), `session_server_transport_barriers_test`
+client's hash buffers, Tag refused at a table of singles and reset going back to singles), `RoomDefaultsTeams` (Teams and
+pair play as room defaults and a template's, `WithRoomTemplate`), `CreateTeams`/`CreateTeamsOn` (Create's Teams and
+Pair play, 1v1 resetting Tag, Tag under a catalog without pairs, Table options and Apply rules), `session_server_transport_barriers_test`
 `TestFourFighterMesh`, and every room and session test unchanged.
 
 ## Not built (later)

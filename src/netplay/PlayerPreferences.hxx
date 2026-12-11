@@ -69,12 +69,15 @@ struct RoomTemplate {
     int maxPingMs = 0;
     // Whether the room, a private one, is hidden from its members' friends (room::Snapshot::friendsHidden).
     bool friendsHidden = false;
-    // Who plays the room's games (room::Snapshot::teams), where the game and the room offer pairs.
+    // Who plays the room's games (room::Snapshot::teams), where the game and the room offer pairs: a private room's.
     room::Teams teams = room::Teams::Singles;
     TableSetup tables;
     bool Valid() const {
         if (name.empty() || name.size() > 32 || roomName.empty() || roomName.size() > 64 || capacity < 2 || capacity > static_cast<int>(room::MaxMembers) ||
-            (isPublic && practice) || tableCount < 1 || tableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(maxPingMs) || teams > room::Teams::Pairs || !tables.Valid()) return false;
+            (isPublic && practice) || tableCount < 1 || tableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(maxPingMs) ||
+            !room::ValidTeams(static_cast<int>(teams)) || (isPublic && teams == room::Teams::Pairs) || !tables.Valid()) return false;
+        // Its tables' rules are ones tables of its Teams hold (room::RulesAt: no pair play at a table of singles).
+        for (const room::Rules& rules : tables.rules) if (!(room::RulesAt(rules, teams) == rules)) return false;
         for (unsigned char c : name + roomName) if (c < 32 || c == 127) return false;
         return true;
     }
@@ -393,7 +396,7 @@ struct PlayerPreferences {
         if (matchHudSize < 0 || matchHudSize > 2 || matchHudAnchor < 0 || matchHudAnchor > MaxMatchHudAnchor || matchHudLayout < 0 || matchHudLayout > 1 || pictureSpot < 0 || pictureSpot > 11 || pictureMode < PictureSmall || pictureMode > PictureOff || !choices::Holds(backdrop::Modes, backdropMode) || roomColumn < MinRoomColumn || roomColumn > MaxRoomColumn || roomSplit < MinRoomSplit || roomSplit > MaxRoomSplit || matchHudNameOffset < -MaxMatchHudNameOffset || matchHudNameOffset > MaxMatchHudNameOffset || readySoundVolume < 10 || readySoundVolume > 100 || !(interfaceScale >= MinInterfaceScale && interfaceScale <= MaxInterfaceScale)) return "interface or match HUD setting";
         if (!lobby.Valid()) return "lobby settings";
         if (roomName.empty() || roomName.size() > 64 || roomCapacity < 2 || roomCapacity > static_cast<int>(room::MaxMembers) ||
-            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || roomTeams > room::Teams::Pairs || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32) return "room defaults";
+            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || !room::ValidTeams(static_cast<int>(roomTeams)) || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32) return "room defaults";
         for (unsigned char c : displayName) if (c < 32 || c == 127) return "display name characters";
         for (unsigned char c : roomName) if (c < 32 || c == 127) return "room name characters";
         if (cardDevice < 0 || cardDevice > 5 || (cardLooking & ~profiles::LookingBitsAll) != 0 || profiles::LookingCount(cardLooking) > profiles::MaxLooking ||
@@ -411,6 +414,24 @@ struct PlayerPreferences {
     }
     bool Valid() const { return InvalidPart().empty(); }
 };
+
+// `preferences` with a saved template's room settings as its room defaults (Create › Template): the one copy of a
+// template's fields into the defaults. Its first table's rules become the defaults of its kind (public or private);
+// all its tables' rules and names stay the template's (ApplicationShell::CreateTables). Saving a room as a template
+// (ApplicationShell::SaveRoomTemplate) is the way back.
+inline PlayerPreferences WithRoomTemplate(PlayerPreferences preferences, const RoomTemplate& saved) {
+    preferences.roomName = saved.roomName;
+    preferences.roomCapacity = saved.capacity;
+    preferences.roomPublic = saved.isPublic;
+    preferences.roomDelayPolicy = saved.delayPolicy;
+    preferences.roomTableCount = saved.tableCount;
+    preferences.roomWiredOnly = saved.wiredOnly;
+    preferences.roomMaxPingMs = saved.maxPingMs;
+    preferences.roomFriendsHidden = saved.friendsHidden;
+    preferences.roomTeams = saved.teams;
+    (saved.isPublic ? preferences.publicTableRules : preferences.tableRules) = saved.tables.rules[0];
+    return preferences;
+}
 
 // Share my replays' cutoff once `sharing` is taken over a cutoff of `since`
 // (0 while it was off): off clears it; on keeps the one it has, or starts one

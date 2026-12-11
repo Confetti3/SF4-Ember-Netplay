@@ -370,7 +370,7 @@ void from_json(const nlohmann::json& json, Rules& value) {
 	if (keeps != json.end() && !keeps->is_boolean()) throw std::invalid_argument("room winner keeps fighter field");
 	value.winnerKeepsFighter = keeps != json.end() && keeps->get<bool>();
 	value.gameRule = json.contains("game_rule") ? static_cast<std::uint8_t>(ReadInt(json, "game_rule", 0, MaxGameRuleChoices - 1)) : 0;
-	value.pairPlay = json.contains("pair_play") ? static_cast<PairPlay>(ReadInt(json, "pair_play", 0, static_cast<int>(PairPlay::Tag))) : PairPlay::Scramble;
+	value.pairPlay = ReadChoice(json, "pair_play", PairPlay::Scramble, ValidPairPlay);
 	// "training" and "time_before_practice", from the per-table Practice match
 	// the room's own flag replaced, are not read.
 	if (!value.Valid()) throw std::invalid_argument("room rules");

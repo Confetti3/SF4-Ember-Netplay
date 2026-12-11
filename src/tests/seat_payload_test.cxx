@@ -120,9 +120,9 @@ void TestCatalogRule() {
 	CHECK(!ember::ValidSeatPick(team, plain, false, 2));
 	sf4e::room::Rules rules;
 	rules.gameRule = 1;
-	CHECK(ember::PlayableRules(rules));
+	CHECK(ember::PlayableRules(rules, sf4e::room::Teams::Singles));
 	rules.gameRule = 2;
-	CHECK(rules.Valid() && !ember::PlayableRules(rules));
+	CHECK(rules.Valid() && !ember::PlayableRules(rules, sf4e::room::Teams::Singles));
 	// A catalog that declares a size must judge it; one that declares none needs no rule.
 	ember::GameCatalog catalog = ember::Catalog();
 	catalog.validSeatPayload = nullptr;

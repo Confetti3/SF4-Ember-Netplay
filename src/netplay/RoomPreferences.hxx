@@ -69,12 +69,22 @@ inline nlohmann::json RoomPreferences(const PlayerPreferences& value) {
     return json;
 }
 
+// A choice saved by its number under `key` only when it is not the default (`valid`: room::ValidTeams,
+// room::ValidPairPlay): `absent` when the key is missing, none when it holds no choice.
+template <class Choice>
+std::optional<Choice> SavedChoice(const nlohmann::json& saved, const char* key, Choice absent, bool (*valid)(long long)) {
+    const auto number = saved.find(key);
+    if (number == saved.end()) return absent;
+    if (!number->is_number_integer() || !valid(number->get<long long>())) return std::nullopt;
+    return static_cast<Choice>(number->get<long long>());
+}
+
 // One set of table rules from a roomDefaults object, over `rules`; false when
 // a value is the wrong type or the rules are not valid (room::Rules::Valid).
 // "training" and "timeBeforePractice", saved while Practice match was a table
 // rule, are left unread, so defaults saved with them still load.
 inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules) {
-    for (const char* key : {"format", "rotation", "roundCount", "roundTime", "gameRule", "pairPlay"})
+    for (const char* key : {"format", "rotation", "roundCount", "roundTime", "gameRule"})
         if (object.contains(key) && !object[key].is_number_integer()) return false;
     for (const char* key : {"editionSelect", "instantRematch", "winnerKeepsFighter"})
         if (object.contains(key) && !object[key].is_boolean()) return false;
@@ -84,18 +94,19 @@ inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules) {
     };
     // The bounds only keep the casts exact; Valid says what a table offers.
     // A missing key keeps the value read over.
-    std::int64_t format = 0, rotation = 0, rounds = 0, time = 0, gameRule = 0, pairPlay = 0;
+    std::int64_t format = 0, rotation = 0, rounds = 0, time = 0, gameRule = 0;
     if (!number("format", static_cast<std::int64_t>(rules.format), UINT8_MAX, format) ||
         !number("rotation", static_cast<std::int64_t>(rules.rotation), UINT8_MAX, rotation) ||
         !number("roundCount", rules.roundCount, UINT8_MAX, rounds) || !number("roundTime", rules.roundTime, UINT16_MAX, time) ||
-        !number("gameRule", rules.gameRule, UINT8_MAX, gameRule) ||
-        !number("pairPlay", static_cast<std::int64_t>(rules.pairPlay), UINT8_MAX, pairPlay)) return false;
+        !number("gameRule", rules.gameRule, UINT8_MAX, gameRule)) return false;
+    const auto pairPlay = SavedChoice(object, "pairPlay", rules.pairPlay, room::ValidPairPlay);
+    if (!pairPlay) return false;
     rules.format = static_cast<room::SetFormat>(format);
     rules.rotation = static_cast<room::RotationMode>(rotation);
     rules.roundCount = static_cast<std::uint8_t>(rounds);
     rules.roundTime = static_cast<std::uint16_t>(time);
     rules.gameRule = static_cast<std::uint8_t>(gameRule);
-    rules.pairPlay = static_cast<room::PairPlay>(pairPlay);
+    rules.pairPlay = *pairPlay;
     rules.editionSelect = object.value("editionSelect", rules.editionSelect);
     rules.instantRematch = object.value("instantRematch", rules.instantRematch);
     rules.winnerKeepsFighter = object.value("winnerKeepsFighter", rules.winnerKeepsFighter);
@@ -104,11 +115,7 @@ inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules) {
 
 // A saved Teams ("teams", only Pairs is written): Singles when the key is missing, none when it holds no Teams.
 inline std::optional<room::Teams> SavedTeams(const nlohmann::json& saved) {
-    const auto teams = saved.find("teams");
-    if (teams == saved.end()) return room::Teams::Singles;
-    if (!teams->is_number_integer() || teams->get<std::int64_t>() < 0 || teams->get<std::int64_t>() > static_cast<int>(room::Teams::Pairs))
-        return std::nullopt;
-    return static_cast<room::Teams>(teams->get<int>());
+    return SavedChoice(saved, "teams", room::Teams::Singles, room::ValidTeams);
 }
 
 // The saved templates; one that cannot be read whole is left out, so the

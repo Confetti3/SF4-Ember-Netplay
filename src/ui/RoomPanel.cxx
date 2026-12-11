@@ -561,10 +561,12 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     if(room::RulesOf(s).keeperOption)rows.push_back(ReadOnlyValue("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),
      loc::T(t.rules.winnerKeepsFighter?"common.on":"common.off"),loc::T("rules.winner_keeps_fighter.detail")));
     if(const ember::GameRule* game=ember::Catalog().gameRule)rows.push_back(ReadOnlyValue("game-rule",game->name,GameRuleChoiceName(*game,t.rules.gameRule),game->detail));
-    if(t.teams==room::Teams::Pairs)rows.push_back(ReadOnlyValue("pair-play",loc::T("rules.pair_play"),PairPlayName(t.rules.pairPlay),loc::T("rules.pair_play.detail")));
+    PairPlayRows(rows,t.teams,t.rules.pairPlay,false,loc::T("rules.pair_play.detail"));
     return;
    }
-   RuleRows(rows,tableRules_,host&&!active,!host?reason.c_str():loc::T(active?"room.rules.finish_game":"room.rules.apply_note"),s.practice,t.teams);
+   const char* why=!host?reason.c_str():loc::T(active?"room.rules.finish_game":"room.rules.apply_note");
+   PairPlayRows(rows,t.teams,tableRules_.pairPlay,host&&!active,why);
+   RuleRows(rows,tableRules_,host&&!active,why,s.practice);
    if(rulesDirty_)rows.push_back(Row("apply-rules",loc::T("room.apply_rules"),loc::T("room.apply_rules.detail"),host&&!active));
    // A name changes nothing at the table, so it is taken during a game too.
    rows.push_back(TextRow("table-name",loc::T("room.table_name"),t.name,room::MaximumTableNameBytes,host));

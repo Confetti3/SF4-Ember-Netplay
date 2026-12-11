@@ -160,6 +160,12 @@ template<typename T> inline void Step(T& value,const std::vector<int>& choices,i
     int index=it==choices.end()?0:static_cast<int>(it-choices.begin());
     value=static_cast<T>(choices[(std::max)(0,(std::min)(static_cast<int>(choices.size())-1,index+delta))]);
 }
+// The same over a value's own choices, in their order (room::PairPlays).
+template<typename T,std::size_t N> inline void Step(T& value,const T (&choices)[N],int delta) {
+    std::vector<int> numbers;
+    for(const T choice:choices) numbers.push_back(static_cast<int>(choice));
+    Step(value,numbers,delta);
+}
 // The same over names; a name not in the list steps from the first.
 inline void Step(std::string& value,const std::vector<std::string>& choices,int delta) {
     if(choices.empty()) return;
@@ -198,16 +204,17 @@ inline MenuEntry GameRuleRow(const ember::GameRule& game,std::uint8_t choice,boo
 inline const char* PairPlayName(room::PairPlay play) {
     return loc::T(play==room::PairPlay::Tag?"rules.pair_play.tag":"rules.pair_play.scramble");
 }
-inline MenuEntry PairPlayRow(room::PairPlay play,bool enabled,const char* reason) {
-    return Value("pair-play",loc::T("rules.pair_play"),PairPlayName(play),enabled?loc::T("rules.pair_play.detail"):reason,enabled);
+// The Pair play row, which only rules for a table of pairs have (`teams`): the host's to step (enabled; else `reason`
+// says why not), or shown to everyone else with its own detail as the reason.
+inline void PairPlayRows(std::vector<MenuEntry>& rows,room::Teams teams,room::PairPlay play,bool enabled,const char* reason) {
+    if(teams!=room::Teams::Pairs) return;
+    rows.push_back(Value("pair-play",loc::T("rules.pair_play"),PairPlayName(play),enabled?loc::T("rules.pair_play.detail"):reason,enabled));
 }
 // A Practice room's games always take the longest round time
 // (room::MatchRoundTime), so its rules have no round time row. A game
 // without editions has no Edition select row, and one with no prompt over
-// its result screen no Instant rematch row. Only rules for a table of pairs
-// (`teams`) have the Pair play row.
-inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool enabled,const char* reason,bool practice,room::Teams teams) {
-    if(teams==room::Teams::Pairs) rows.push_back(PairPlayRow(rules.pairPlay,enabled,reason));
+// its result screen no Instant rematch row.
+inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool enabled,const char* reason,bool practice) {
     if(ember::Catalog().editions) rows.push_back(Switch("edition",loc::T("rules.edition_select"),rules.editionSelect,reason,enabled));
     rows.push_back(Value("rounds",loc::T("rules.rounds"),std::to_string(rules.roundCount),reason,enabled));
     if(!practice) rows.push_back(Value("time",loc::T("rules.round_time"),std::to_string(rules.roundTime),reason,enabled));
@@ -314,7 +321,7 @@ inline bool AdjustRule(room::Rules& rules,const MenuAction& a) {
     else if(a.id=="rotation"&&rules.format!=room::SetFormat::Unlimited) Step(rules.rotation,{0,1,2},a.delta);
     else if(a.id=="instant-rematch") rules.instantRematch=a.delta>0;
     else if(a.id=="winner-keeps-fighter") rules.winnerKeepsFighter=a.delta>0;
-    else if(a.id=="pair-play") Step(rules.pairPlay,{0,1},a.delta);
+    else if(a.id=="pair-play") Step(rules.pairPlay,room::PairPlays,a.delta);
     else if(a.id=="game-rule"&&ember::Catalog().gameRule) {
         std::vector<int> choices;
         for(int n=0;n<ember::Catalog().gameRule->choiceCount;++n) choices.push_back(n);

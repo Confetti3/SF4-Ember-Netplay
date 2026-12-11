@@ -1,5 +1,6 @@
 #pragma once
 #include "RoomLimits.hxx"
+#include <cstddef>
 #include <cstdint>
 
 namespace sf4e { namespace room {
@@ -34,10 +35,23 @@ inline bool ValidRoomType(long long type) { return type >= 0 && type <= static_c
 enum class Teams : std::uint8_t { Singles = 0, Pairs };
 // How a table of pairs' two players a side share their team (Rules::pairPlay):
 // Scramble, all four fighters on screen at once; Tag, one fighter a side on
-// screen and each player tagging their own in. A table of singles never reads
-// it. The number is the wire's ("pair_play", only for Tag).
+// screen and each player tagging their own in. A table of singles plays
+// Scramble, the absence of one (RulesAt). The number is the wire's
+// ("pair_play", only for Tag).
 enum class PairPlay : std::uint8_t { Scramble = 0, Tag };
-inline bool ValidPairPlay(long long play) { return play >= 0 && play <= static_cast<int>(PairPlay::Tag); }
+// Every choice of each, in the order the settings step through them.
+constexpr Teams AllTeams[] = {Teams::Singles, Teams::Pairs};
+constexpr PairPlay PairPlays[] = {PairPlay::Scramble, PairPlay::Tag};
+// Whether `number` (the wire's and saved documents' number) names one of
+// `choices`: the one range check every reader makes before it casts it.
+// (C++14: the room model's targets build with it.)
+template <class Choice, std::size_t N>
+constexpr bool NumberedChoice(const Choice (&choices)[N], long long number) {
+    for (std::size_t i = 0; i < N; ++i) if (static_cast<long long>(choices[i]) == number) return true;
+    return false;
+}
+constexpr bool ValidTeams(long long number) { return NumberedChoice(AllTeams, number); }
+constexpr bool ValidPairPlay(long long number) { return NumberedChoice(PairPlays, number); }
 enum class RotationMode : std::uint8_t { WinnerStays = 0, LoserStays, BothRotate };
 // Whether a Classic table's rotation keeps a set's winner (won) or loser
 // seated after the set; the room moves the others to the back of the queue.
@@ -114,6 +128,13 @@ struct Rules {
             pairPlay == rhs.pairPlay;
     }
 };
+// The rules as a table of `teams` plays them: a table of singles has no pair
+// play, so its rules hold Scramble. What a room of pairs becoming one of
+// singles, and Create choosing 1v1, make of the rules they keep.
+inline Rules RulesAt(Rules rules, Teams teams) {
+    if (teams != Teams::Pairs) rules.pairPlay = PairPlay::Scramble;
+    return rules;
+}
 // A public room's tables start at first to 2, winner stays, so its queue
 // moves without the host finding Table options first.
 inline Rules PublicRoomRules() {

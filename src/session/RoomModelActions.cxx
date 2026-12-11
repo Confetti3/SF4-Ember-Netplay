@@ -262,7 +262,7 @@ Result RoomAuthority::ApplySetRules(MemberId member, const Action& action, Table
 	// An Arcade room's rules are the room's, chosen when it was created.
 	if (RulesOf(snapshot_).rulesFixed) return Reject(RejectReason::Unauthorized);
 	if (!CanEditRules(member)) return Reject(RejectReason::NotHost);
-	if (GameUnderWay(*table) || !ember::PlayableRules(action.rules)) return Reject(RejectReason::InvalidRules);
+	if (GameUnderWay(*table) || !ember::PlayableRules(action.rules, table->teams)) return Reject(RejectReason::InvalidRules);
 	// A different set length or rotation starts a new set. Round count, time and
 	// edition apply from the next game and keep the score.
 	const bool newSet = action.rules.format != table->rules.format || action.rules.rotation != table->rules.rotation;
@@ -275,8 +275,9 @@ Result RoomAuthority::ApplySetRules(MemberId member, const Action& action, Table
 // with no game under way and nobody watching (Watchable); it keeps half its
 // tables (TableLimit bounds them), the ones it gives up empty. It becomes one
 // of singles again only once every partner seat is empty, so nobody loses a
-// seat, with twice the tables. Every table plays the new rule; a table of
-// pairs seats its queue in the seats it gained, and starts a new set.
+// seat, with twice the tables. Every table plays the new rule (a table of
+// singles has no pair play: RulesAt); a table of pairs seats its queue in the
+// seats it gained, and starts a new set.
 Result RoomAuthority::ApplySetTeams(MemberId member, const Action& action) {
 	if (!IsHost(member)) return Reject(RejectReason::NotHost);
 	if (action.teams == snapshot_.teams) return Accept();
@@ -297,6 +298,7 @@ Result RoomAuthority::ApplySetTeams(MemberId member, const Action& action) {
 	for (auto& table : snapshot_.tables) {
 		ClearReadiness(table);
 		table.teams = action.teams;
+		table.rules = RulesAt(table.rules, action.teams);
 		table.streakHolder = 0; table.streak = 0;
 		ResetTable(table, true);
 		SeatQueued(table);

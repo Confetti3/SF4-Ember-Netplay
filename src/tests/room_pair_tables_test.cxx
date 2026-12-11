@@ -15,7 +15,9 @@
 //     partners and its lobby the table's pair play, and a fighter's checkpoint hash reaches the three others stamped
 //     with its slot.
 //   - Pair play (Rules::pairPlay, Scramble or Tag): rules and a lobby at the default write nothing new; Tag reads back
-//     as written, a number that is no pair play does not read.
+//     as written, a number that is no pair play does not read. Tag is a rule of a table of pairs only: a table of
+//     singles refuses it, a room created singles from rules that hold it plays Scramble, and a room of pairs going
+//     back to singles sets its tables back to Scramble.
 #include "session_server_transport_support.hxx"
 #include "session_client_mock.hxx"
 #include "../common/GameCatalog.hxx"
@@ -290,7 +292,9 @@ void TestPairPlayWire() {
 	CHECK(rules.pairPlay == PairPlay::Scramble && !nlohmann::json(rules).contains("pair_play"));
 	CHECK(!nlohmann::json(SessionProtocol::LobbyData()).contains("pairPlay"));
 	rules.pairPlay = PairPlay::Tag;
-	CHECK(rules.Valid() && ember::PlayableRules(rules));
+	CHECK(rules.Valid() && ember::PlayableRules(rules, Teams::Pairs) && !ember::PlayableRules(rules, Teams::Singles));
+	for (const long long number : {-1LL, 2LL, 255LL}) CHECK(!ValidPairPlay(number) && !ValidTeams(number));
+	CHECK(ValidPairPlay(0) && ValidPairPlay(1) && ValidTeams(0) && ValidTeams(1));
 	const nlohmann::json tag = rules;
 	CHECK(tag.at("pair_play") == 1 && tag.get<Rules>() == rules && !(tag.get<Rules>() == Rules()));
 	SessionProtocol::LobbyData lobby;
@@ -305,6 +309,33 @@ void TestPairPlayWire() {
 	try { (void)badRules.get<Rules>(); } catch (const std::exception&) { rulesThrew = true; }
 	try { (void)badLobby.get<SessionProtocol::LobbyData>(); } catch (const std::exception&) { lobbyThrew = true; }
 	CHECK(rulesThrew && lobbyThrew);
+}
+
+// Tag only at a table of pairs: the room's authority refuses it at a table of singles, takes it at a table of pairs,
+// and a room going back to singles keeps its tables' other rules with Scramble.
+void TestPairPlayNeedsPairs() {
+	const auto setRules = [](Room& room, PairPlay play) {
+		auto action = room.Make(ActionKind::SetRules);
+		action.rules = room.At().rules; action.rules.pairPlay = play; action.rules.roundCount = 5;
+		return room.authority.Apply(room.members[0], action);
+	};
+	Room room;
+	CHECK(setRules(room, PairPlay::Tag).reason == RejectReason::InvalidRules && room.At().rules.pairPlay == PairPlay::Scramble);
+	CHECK(room.SetTeams(Teams::Pairs).accepted && setRules(room, PairPlay::Tag).accepted && room.At().rules.pairPlay == PairPlay::Tag);
+	CHECK(room.SetTeams(Teams::Singles).accepted);
+	for (const auto& table : room.View().tables) CHECK(table.rules.pairPlay == PairPlay::Scramble);
+	CHECK(room.At().rules.roundCount == 5);
+	// Created from rules that hold Tag: a room of pairs plays it, one of singles (asked for, or an Arcade room that
+	// offers no pairs) plays Scramble with the rest of the rules.
+	Rules tag; tag.pairPlay = PairPlay::Tag; tag.roundCount = 5;
+	Charter pairs; pairs.teams = Teams::Pairs;
+	Charter arcade; arcade.type = RoomType::Arcade; arcade.teams = Teams::Pairs;
+	const RoomAuthority asPairs("Pairs", 16, 1, tag, pairs), asSingles("Singles", 16, 1, tag, Charter()), asArcade("Arcade", 16, 1, tag, arcade);
+	CHECK(asPairs.SnapshotView().tables[0].rules == tag);
+	for (const RoomAuthority* singles : {&asSingles, &asArcade}) {
+		const Rules& made = singles->SnapshotView().tables[0].rules;
+		CHECK(made.pairPlay == PairPlay::Scramble && made.roundCount == 5);
+	}
 }
 
 // A team pick of `point` with `partner`, as the wire carries it.
@@ -463,6 +494,7 @@ int main() {
 	TestLeaveMidGame();
 	TestWire();
 	TestPairPlayWire();
+	TestPairPlayNeedsPairs();
 	TestThroughTheServer();
 	TestClientKeysHashesBySender();
 	if (TEST_FAILURES()) { std::printf("%d failures\n", TEST_FAILURES()); return 1; }

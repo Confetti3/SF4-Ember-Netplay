@@ -67,11 +67,14 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
  // The defaults keep the choice for the private rooms created later, beside Wired players only.
  if(screen=="defaults")rows.push_back(PrivacyRow("privacy",preferences_.roomFriendsHidden,loc::T("room.privacy.detail"),can));
  rows.push_back(DelayPolicyRow(preferences_.roomDelayPolicy,can));
- RuleRows(rows,publicRoom?preferences_.publicTableRules:preferences_.tableRules,can,reason,practice,CreateTeams());
+ // Pair play with 2v2: Create's Teams, or on the defaults screen the saved one.
+ const room::Rules& rules=publicRoom?preferences_.publicTableRules:preferences_.tableRules;
+ PairPlayRows(rows,screen=="create"?CreateTeams():preferences_.roomTeams,rules.pairPlay,can,reason);
+ RuleRows(rows,rules,can,reason,practice);
  // An Arcade pair rematches after every set, so nobody stays or rotates; the
  // room may keep its winners on their fighters instead.
  if(typeRules.cabinets)rows.erase(std::find_if(rows.begin(),rows.end(),[](const MenuEntry& e){return e.id=="rotation";}));
- if(typeRules.keeperOption)rows.push_back(WinnerKeepsFighterRow((publicRoom?preferences_.publicTableRules:preferences_.tableRules).winnerKeepsFighter,can,reason));
+ if(typeRules.keeperOption)rows.push_back(WinnerKeepsFighterRow(rules.winnerKeepsFighter,can,reason));
  if(screen=="create"){rows.push_back(opening?ConfirmRow("cancel-open",loc::T("room.stop_creating_action"),loc::T("room.stop_creating"),true):
   Row("host",loc::T(publicRoom?"public.create":"online.create"),loc::T(!publicRoom?"room.create_requirements":bridge.empty()?"public.create_needs_id":"public.create_requirements"),
    can&&preferences_.Valid()&&!publicRooms_.Busy()&&(!publicRoom||!bridge.empty())));
@@ -105,8 +108,10 @@ void ApplicationShell::CreateActivate(const MenuAction& a,const ShellView& v,con
   // the room it opens sends every game back to the room. The saved defaults
   // keep the player's choice, so a save still reads back as sent.
   if(!ember::Catalog().rematchInPlace)host.preferences.tableRules.instantRematch=false;
-  // Opened from a template: the runtime sets its tables once the room is up.
-  if(createTables_)host.createdRules=CreateTables(preferences_.tableRules);
+  // Opened from a template: the runtime sets its tables once the room is up. A room Create opens as one of singles
+  // (another type, say, than the 2v2 the defaults keep) plays no pair play (room::RulesAt; the room makes its own
+  // defaults the same way, RoomAuthority).
+  if(createTables_)host.createdRules=CreateTables(room::RulesAt(preferences_.tableRules,host.charter.teams));
   // A room opened here is not the public one the panel joined.
   publicRooms_.ForgetCurrent();
   Send(std::move(host),submit);
@@ -124,14 +129,16 @@ bool ApplicationShell::CreateAdjust(const MenuAction& a) {
  if(a.id=="room-type"){createType_=static_cast<room::RoomType>((std::max)(0,(std::min)(static_cast<int>(room::RoomType::King),static_cast<int>(createType_)+a.delta)));return true;}
  if(a.id=="tables"&&createType_!=room::RoomType::Classic){createArcadeTables_=(std::max)(1,(std::min)(static_cast<int>(room::TableCount),createArcadeTables_+a.delta));return true;}
  // 2v2 is played in a private room of a type that offers it: choosing it makes Create's room Classic and Private
- // (both rows show it). 1v1 changes nothing else.
+ // (both rows show it). 1v1 sets the pair play back to Scramble.
  if(a.id=="teams"){
   const room::Teams teams=a.delta>0?room::Teams::Pairs:room::Teams::Singles;
   if(teams==room::Teams::Pairs&&!CreatePairsFit()){
    if(!room::PairsOfferedFor(createType_))createType_=room::RoomType::Classic;
    preferences_.roomPublic=false;
   }
-  preferences_.roomTeams=teams;preferencesDirty_=true;saveAt_=clock_.Now()+.45;
+  // 1v1 keeps no pair play (room::RulesAt): the defaults never hold a Tag no row shows.
+  preferences_.roomTeams=teams;preferences_.tableRules=room::RulesAt(preferences_.tableRules,teams);
+  preferencesDirty_=true;saveAt_=clock_.Now()+.45;
   return true;
  }
  if(a.id!="practice-room")return false;
@@ -143,9 +150,7 @@ void ApplicationShell::ApplyRoomTemplate(int index) {
  if(index<0||index>=static_cast<int>(preferences_.roomTemplates.size()))return;
  // A copy: preferences_ is replaced below.
  const auto saved=preferences_.roomTemplates[index];
- auto next=preferences_;
- next.roomName=saved.roomName;next.roomCapacity=saved.capacity;next.roomPublic=saved.isPublic;next.roomDelayPolicy=saved.delayPolicy;next.roomTableCount=saved.tableCount;next.roomWiredOnly=saved.wiredOnly;next.roomMaxPingMs=saved.maxPingMs;next.roomFriendsHidden=saved.friendsHidden;next.roomTeams=saved.teams;
- (saved.isPublic?next.publicTableRules:next.tableRules)=saved.tables.rules[0];
+ auto next=netplay::WithRoomTemplate(preferences_,saved);
  if(!next.Valid()){error_=loc::T("error.invalid_value");return;}
  preferences_=std::move(next);preferencesDirty_=true;saveAt_=clock_.Now()+.45;error_.clear();
  createTemplate_=index;createTables_=saved.tables;createPractice_=saved.practice;

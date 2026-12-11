@@ -211,10 +211,14 @@ inline bool GameRuleChoice(std::int64_t rule) {
 	return gameRule ? rule >= 0 && rule < gameRule->choiceCount : rule == 0;
 }
 
-// Table rules this game can play: valid rules (room::Rules::Valid) whose game
-// rule is one of the game's choices. The room's authority takes no others.
-inline bool PlayableRules(const sf4e::room::Rules& rules) {
-	return rules.Valid() && GameRuleChoice(rules.gameRule);
+// Table rules this game can play at a table of `teams`: valid rules
+// (room::Rules::Valid) whose game rule is one of the game's choices, and whose
+// pair play is Scramble unless the table is one of pairs in a game that plays
+// them (validPair): no table of singles, and no SF4 or SFV table, holds Tag.
+// The room's authority takes no others.
+inline bool PlayableRules(const sf4e::room::Rules& rules, sf4e::room::Teams teams) {
+	return rules.Valid() && GameRuleChoice(rules.gameRule) &&
+		(rules.pairPlay == sf4e::room::PairPlay::Scramble || (teams == sf4e::room::Teams::Pairs && Catalog().validPair));
 }
 
 // Whether a seat's pick from the network, and the payload beside it, are ones

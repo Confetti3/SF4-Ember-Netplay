@@ -469,7 +469,7 @@ namespace sf4e {
 			value.trainingMode = j.value("trainingMode", defaults.trainingMode);
 			value.members = j.value("members", defaults.members);
 			value.gameRule = j.value("gameRule", defaults.gameRule);
-			const int pairPlay = j.value("pairPlay", static_cast<int>(defaults.pairPlay));
+			const long long pairPlay = j.value("pairPlay", static_cast<long long>(defaults.pairPlay));
 			if (!room::ValidPairPlay(pairPlay)) throw std::invalid_argument("lobby pair play");
 			value.pairPlay = static_cast<room::PairPlay>(pairPlay);
 		}

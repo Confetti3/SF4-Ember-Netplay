@@ -25,11 +25,14 @@ RoomAuthority::RoomAuthority(std::string name, std::uint8_t capacity, std::uint6
 		? std::move(name) : std::string("Private room");
 	snapshot_.capacity = InRange<std::uint8_t>(capacity, 2, static_cast<std::uint8_t>(MaximumMembers))
 		? capacity : static_cast<std::uint8_t>(MaximumMembers);
-	if (!ember::PlayableRules(defaults)) defaults = Rules();
-	for (std::size_t i = 0; i < TableCount; ++i) { snapshot_.tables[i].id = static_cast<std::uint8_t>(i); snapshot_.tables[i].rules = defaults; }
 	// Created as a room of pairs (Create's Teams), where the room offers them: every table seats four, and the room
 	// has at most the tables a room of pairs may (TableLimit). Any other room plays singles.
-	if (charter.teams == Teams::Pairs && PairsOffered(snapshot_)) {
+	// A room of singles plays no pair play (RulesAt): Create's defaults may keep one for its 2v2.
+	const Teams teams = charter.teams == Teams::Pairs && PairsOffered(snapshot_) ? Teams::Pairs : Teams::Singles;
+	defaults = RulesAt(defaults, teams);
+	if (!ember::PlayableRules(defaults, teams)) defaults = Rules();
+	for (std::size_t i = 0; i < TableCount; ++i) { snapshot_.tables[i].id = static_cast<std::uint8_t>(i); snapshot_.tables[i].rules = defaults; }
+	if (teams == Teams::Pairs) {
 		snapshot_.teams = Teams::Pairs;
 		snapshot_.tableCount = (std::min)(snapshot_.tableCount, static_cast<std::uint8_t>(TableLimitFor(Teams::Pairs)));
 		for (auto& table : snapshot_.tables) table.teams = Teams::Pairs;
