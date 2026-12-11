@@ -96,6 +96,11 @@ int fSystem::RecordToMemento(Memento* m, GameMementoKey::MementoID* id) {
         sf4e::Game::MementoFailure::record = true;
         return 0;
     }
+    // Ember's part starts zeroed. At 866 KB the old fixed memento always got
+    // fresh zero pages from the system; a heap block holds whatever was there
+    // before, and a byte the record skips must still restore the same on
+    // both peers.
+    memset(additional, 0, sizeof(AdditionalMemento) + static_cast<size_t>(tail.Bytes()));
     additional->tail = tail;
     additional->nFirstCharaToSimulate = *rSystem::GetFirstCharaToSimulate(_this);
     additional->skipRelatedFlags_0xd8c = *rSystem::GetSkipRelatedFlags_0xd8c(_this);

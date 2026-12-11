@@ -180,7 +180,8 @@ Notes:
   in `AdditionalMemento::tail`; record and restore place the tail from them and
   check it against the key's slot (`memento::SlotBytes`). A live key still
   holding a smaller payload (legacy release, developer record) is initialized
-  again before the record.
+  again before the record. The record zeroes Ember's part first: the old
+  fixed memento always came from fresh zero pages, a heap block does not.
 - `SaveState::Load`: backs up all currently-tracked live keys into a temporary
   vector (fresh allocation per load), installs the source state's keys
   (`CopyIntoPlace` → `RestoreAllFromInternalMementos`), zeroes injected keys,
