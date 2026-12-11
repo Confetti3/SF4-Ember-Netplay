@@ -348,8 +348,9 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     const auto& p = *postMatch_;
     const auto& t = v.room.tables[p.table];
     const int mine = room::SeatOfMember(t, v.room.localMember);
-    // A 1v1's opponent; a table of pairs has three others and none of the
-    // cabinets' pair rules (it never rotates: room::TableSeats).
+    // A 1v1's opponent; a table of pairs has three others. The cabinets' pair
+    // rules below never meet a table of pairs: only a private Classic room
+    // has them (room::PairsOfferedFor).
     const bool single = p.others.size() == 1;
     const room::MemberId opponentId = single ? p.others.front().member : 0;
     const int theirs = single ? room::SeatOfMember(t, opponentId) : -1;
@@ -364,13 +365,13 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     // still on its way, as in an Unlimited game that may go on in place) has
     // the ordinary Rematch, as a Classic pair does.
     const bool cabinets = room::RulesOf(v.room).cabinets && !midSet;
-    const bool deciding = single && cabinets && t.deciding && mine >= 0 && theirs >= 0;
+    const bool deciding = cabinets && t.deciding && mine >= 0 && theirs >= 0;
     // Rematch and New opponent, and Y, follow the pair's answers as the
     // cabinet and the room's bar offer them (DescribeArcadeChoice).
     const auto answer = deciding ? room_controls::DescribeArcadeChoice(v, static_cast<std::size_t>(p.table), mine) : room_controls::ArcadeChoice{};
     const bool newOpponentOpen = answer.newOpponentOpen && !p.left;
     const bool opponentGone = room::CabinetOf(v.room, opponentId) < 0;
-    const bool rotates = single && cabinets && !deciding && (mine < 0 || (theirs < 0 && !opponentGone));
+    const bool rotates = cabinets && !deciding && (mine < 0 || (theirs < 0 && !opponentGone));
     // Chosen is a commitment to play on: Rematch, a Ready, or this PC's
     // press. Asking for a new opponent is an answer that Rematch can still
     // take back (RoomAuthority::ApplyRematch), so it is not.
