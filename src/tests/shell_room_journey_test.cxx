@@ -1454,7 +1454,8 @@ void PostMatchLiveAnswerJourney() {
  // The opponent's answer comes from one function, whichever way the room shows it.
  {
   room::Table at;room::Member their;sf4e::ui::PostMatchPrompt prompt;prompt.generation=5;prompt.game=1;
-  const auto answer=[&]{return sf4e::ui::TheirAnswer(at,1,false,&their,prompt);};
+  sf4e::ui::PostMatchOther said;
+  const auto answer=[&]{return sf4e::ui::TheirAnswer(at,1,false,&their,said,prompt);};
   Check(answer()==room::PostMatchWord::None,"An opponent who answered nothing was shown as having");
   their.postMatch=room::PostMatchWord::FighterSelect;their.postMatchGeneration=5;their.postMatchGame=1;
   Check(answer()==room::PostMatchWord::FighterSelect,"The word they told for this game was not their answer");
@@ -1467,8 +1468,13 @@ void PostMatchLiveAnswerJourney() {
   at.ready[1]=false;prompt.starting=true;
   Check(answer()==room::PostMatchWord::Rematch,"The next game starting was not their Rematch");
   prompt.starting=false;at.rematch[1]=true;
-  Check(sf4e::ui::TheirAnswer(at,1,true,&their,prompt)==room::PostMatchWord::Rematch&&answer()==room::PostMatchWord::FighterSelect,"An Arcade pair's Rematch counted outside a deciding pair");
-  Check(sf4e::ui::TheirAnswer(at,-1,true,nullptr,prompt)==room::PostMatchWord::None,"An opponent with no seat or record answered");
+  Check(sf4e::ui::TheirAnswer(at,1,true,&their,said,prompt)==room::PostMatchWord::Rematch&&answer()==room::PostMatchWord::FighterSelect,"An Arcade pair's Rematch counted outside a deciding pair");
+  Check(sf4e::ui::TheirAnswer(at,-1,true,nullptr,said,prompt)==room::PostMatchWord::None,"An opponent with no seat or record answered");
+  // The battle's input: their Rematch, and a decline over it, which ends the WIN.
+  at.rematch[1]=false;said.chose=true;
+  Check(answer()==room::PostMatchWord::Rematch,"The Rematch their battle input carried was not their answer");
+  said.declined=true;
+  Check(answer()==room::PostMatchWord::Back,"A decline over the WIN did not outweigh their Rematch");
  }
  // `words` ends here: a probe left installed would be written through by the next journey's first card text.
  SetMenuCardTextProbe({});

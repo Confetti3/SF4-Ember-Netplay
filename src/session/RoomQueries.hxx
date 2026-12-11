@@ -602,6 +602,13 @@ inline std::vector<std::int64_t> UnavailableStagesFor(const Snapshot& room, cons
 inline std::pair<MemberId, MemberId> GameSeats(const Table& table, std::uint64_t generation) {
 	return table.lastSet.generation == generation ? std::make_pair(table.lastSet.p1, table.lastSet.p2) : std::make_pair(table.p1, table.p2);
 }
+// Every fighter of that game, in seat order: GameSeats' two at a singles table; at a table of pairs, which never
+// rotates (docs/design/PAIR_TABLES.md), its four seats.
+inline std::vector<MemberId> GameFighters(const Table& table, std::uint64_t generation) {
+	if (SeatCount(table) > 2) return SeatedMembers(table);
+	const auto seats = GameSeats(table, generation);
+	return {seats.first, seats.second};
+}
 // Whether the set's rotation keeps `member` seated (RotationKeeps). Before the
 // room has the result, `result` names the winner.
 inline bool RotationKeepsMember(const Table& table, std::uint64_t generation, MatchResult result, MemberId member) {

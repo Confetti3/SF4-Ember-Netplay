@@ -1,5 +1,5 @@
 // The shell's product rules (Branding::roomFacesArePicks and with it
-// ember::UnsetMain, answersFromInput, rankingClasses), built twice: ProductRules under SF4 Ember's identity, where
+// ember::UnsetMain, answersFromInput, postMatchConfirmOnly, rankingClasses), built twice: ProductRules under SF4 Ember's identity, where
 // they are off and the shell is as it was, and ProductRulesOn under a product
 // that turns them on (product_rules_product.cxx). Each run checks the
 // behaviour its product's rules ask for.
@@ -8,6 +8,7 @@
 #include "../ui/MenuProbes.hxx"
 #include "../ui/NameMarks.hxx"
 #include "../ui/RoomPanelBoard.hxx"
+#include <map>
 #include <vector>
 
 namespace {
@@ -195,6 +196,61 @@ void ResultsRematch() {
 }
 }
 
+// The post-match prompt's single presses (Branding::postMatchConfirmOnly). Off,
+// B is Back to room and Y Character select at once; on (SFxT, whose pad's MK
+// is B), neither answers: a press made by habit after the KO stays in the
+// prompt, and the buttons' confirm still answers.
+void ConfirmOnly() {
+ const bool direct=!ember::Product().branding.postMatchConfirmOnly;
+ Harness h;SeatedPair(h,25);
+ auto& t=h.view.room.tables[0];
+ const auto win=[&](std::uint64_t generation){t.matchGeneration=generation;t.phase=room::TablePhase::Playing;h.Screen("room");
+  h.view.rematchChoices=h.view.rematchDeclines=0;h.view.matchResult=false;h.Frame();
+  h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,generation,room::MatchResult::P1Win};
+  h.view.matchResult=true;h.Frame();h.Wait(static_cast<float>(ember::Product().branding.leaveGuardSeconds));};
+ for(const unsigned press:{MenuInput::Back,MenuInput::Fighter}){
+  win(press==MenuInput::Back?5:6);
+  Check(h.shell.Navigation().Screen()=="post-match","The WIN's prompt did not open");
+  h.Press(press);
+  Check(h.shell.PostMatchLeft()==direct,direct?"B or Y did not answer the prompt at once":"B or Y answered a prompt that takes only its buttons' confirm");
+ }
+ // The button's confirm answers either way.
+ if(!direct){h.Choose("back");Check(h.shell.PostMatchLeft(),"Back to room's confirm did not answer the prompt");}
+}
+
+// A table of pairs (room::Teams::Pairs): every fighter gets the prompt, here a
+// partner (seat 2), with a row for each of the three others; the next game
+// starts only once all four chose Rematch.
+void PairPrompt() {
+ const bool fromInput=ember::Product().branding.answersFromInput;
+ Harness h;JoinedRoom(h,26);h.view.session.generation.room=1;h.view.session.control=netplay::Health::Healthy;
+ h.view.room.host=2;h.view.room.revision=3;
+ const char* names[]={"Local","Lead 1","Lead 2","Partner 2"};
+ const int seats[]={2,0,1,3};
+ for(int i=0;i<4;++i){room::Member m;m.id=static_cast<room::MemberId>(i+1);m.name=names[i];m.table=0;m.seat=static_cast<std::int8_t>(seats[i]);h.view.room.members.push_back(m);}
+ auto& t=h.view.room.tables[0];t.teams=room::Teams::Pairs;t.p1=2;t.p2=3;t.partners.member[0]=1;t.partners.member[1]=4;
+ t.revision=7;t.matchGeneration=5;t.phase=room::TablePhase::Playing;
+ std::map<std::string,std::string> words;SetMenuCardTextProbe([&](const std::string& id,const std::string& text){words[id]=text;});
+ h.Screen("room");
+ h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,5,room::MatchResult::P1Win};
+ h.view.matchResult=true;h.Frame();
+ const std::string choosing=loc::T("postmatch.state.choosing"),ready=loc::T("postmatch.state.ready");
+ Check(h.shell.Navigation().Screen()=="post-match","A partner's WIN did not open the prompt");
+ Check(words["pm-opponent"]==choosing&&words["pm-other-2"]==choosing&&words["pm-other-3"]==choosing,"The prompt did not show the three others choosing");
+ // Both leads (seats 0 and 1: bits 1 and 2) chose Rematch.
+ h.view.rematchChoices=1|2;h.Frame();
+ Check(words["pm-opponent"]==(fromInput?ready:choosing)&&words["pm-other-2"]==(fromInput?ready:choosing)&&words["pm-other-3"]==choosing,
+  "The leads' Rematch was not shown on their rows alone");
+ h.Choose("again");
+ Check(test::ReadyIs(h.actions.back(),true),"A partner's Rematch did not send the room's Ready");
+ h.view.rematchChoices=1|2|4;h.Frame();
+ Check(words["pm-title"]!=loc::T("postmatch.starting"),"The next game started before the last partner chose");
+ if(fromInput)Check(words["pm-title"]==loc::Tf("postmatch.waiting_for","Partner 2"),"The title did not name the fighter still choosing");
+ h.view.rematchChoices=1|2|4|8;h.Frame();
+ Check(words["pm-title"]==loc::T("postmatch.starting"),"All four chose Rematch and the next game did not start");
+ SetMenuCardTextProbe({});
+}
+
 // The classes' names: USF4's letters and crowns, or the product's own ranks
 // (Branding::rankingClasses), by the game's name or the catalog's.
 void ClassNames() {
@@ -247,6 +303,8 @@ int main() {
   MainFighter();
   OpponentAnswer();
   ResultsRematch();
+  ConfirmOnly();
+  PairPrompt();
   ClassNames();
   std::cout<<"Product rules ("<<(ember::Product().branding.roomFacesArePicks?"on":"off")<<") passed.\n";
   return 0;

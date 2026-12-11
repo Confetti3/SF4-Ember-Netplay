@@ -386,14 +386,17 @@ bool BindRuntimeInput(int localSlot) {
 
 // The Rematch parked over the WIN carries another pick or payload than the
 // battle loaded for this player (an Ultra changed on the prompt), so it cannot
-// go on in place (rematch::GoesOnInPlace).
+// go on in place (rematch::GoesOnInPlace). Any fighter of the match: a lead or,
+// at a table of pairs, a partner (MatchData::CharaOf).
 static bool ParkedRematchChangesPick() {
     const auto* parked=runtime->readyIntent.Parked();
     const auto* press=parked?std::get_if<commands::Ready>(parked):nullptr;
     const int side=runtime->matchBinding.matchInputSide;
-    if(!press||!RuntimeSession::netplay||side<0||side>1)return false;
+    if(!press||!RuntimeSession::netplay||side<0)return false;
     const auto& match=RuntimeSession::netplay->client._matchData;
-    return !rematch::GoesOnInPlace(selection::FromNative(match.chara[side]),match.seatPayload[side],
+    const auto fighter=static_cast<std::size_t>(side);
+    if(fighter>=match.Fighters())return false;
+    return !rematch::GoesOnInPlace(selection::FromNative(match.CharaOf(fighter)),match.PayloadOf(fighter),
         press->pick,Game().state.SeatPayloadFor(press->pick));
 }
 

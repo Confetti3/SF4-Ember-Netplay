@@ -208,6 +208,13 @@ struct Branding {
 	// The product's fighter pictures' shapes; none is PackagedPictures (SF4
 	// Ember's: its cutouts, and the game's select-screen portraits).
 	const PictureShapes* pictures = nullptr;
+	// The post-match prompt answers only through its buttons: the focused
+	// one's confirm. B (Back to room), Y (Character select) and Options (New
+	// opponent) answer nothing there, so an attack button the game's pad
+	// shares with one of them, pressed by habit after the KO, cannot leave the
+	// room or the next game. Off (SF4 Ember, SFV), each of those presses
+	// answers at once, as its glyph on the button shows.
+	bool postMatchConfirmOnly = false;
 };
 
 // A product's own text for a few msgids of one locale's shared catalog: a PO
