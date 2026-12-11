@@ -16,6 +16,8 @@ public:
 	SteamId() : value_(0) {}
 	bool Present() const { return value_ != 0; }
 	std::uint64_t Value() const { return value_; }
+	// The account number (bits 0-31), which names the account's userdata folder.
+	std::uint32_t AccountNumber() const { return static_cast<std::uint32_t>(value_); }
 	// The exact decimal text, which is also the part of a profile address.
 	std::string ToString() const { return std::to_string(value_); }
 
