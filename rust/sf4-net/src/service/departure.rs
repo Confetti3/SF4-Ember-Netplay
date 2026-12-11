@@ -112,11 +112,11 @@ impl Actor {
                 if coordination_only_learner {
                     let coordination_member_removed = timeout(LEAVE_STEP_TIMEOUT, async {
                         loop {
-                            if !recovery
-                                .coordinator.store().applied_members()
-                                .await
-                                .contains(&recovery.incarnation)
-                            {
+                            if learner_departure_settled(
+                                recovery.incarnation,
+                                &recovery.coordinator.store().applied_members().await,
+                                recovery.coordinator.current_leader(),
+                            ) {
                                 break true;
                             }
                             // OpenRaft may commit RemoveNodes on the leader
@@ -636,6 +636,22 @@ impl Actor {
             });
         }
     }
+}
+
+/// Whether a departing coordination-only learner `own` can stop waiting for
+/// its removal, from its own replica: its removal has applied, or it now
+/// leads the room. The second is a simultaneous Leave: the leader, leaving
+/// too, handed this learner its vote (a room of two keeps only the leader as
+/// a voter) and asked it to elect itself, so the removal it asked for will
+/// never come. It is the successor then; the end of its Leave keeps its
+/// route for the departure grace so the old leader can confirm the handoff,
+/// as a follower's Leave does when it becomes the successor.
+pub(super) fn learner_departure_settled(
+    own: u64,
+    applied_members: &BTreeSet<u64>,
+    leader: Option<u64>,
+) -> bool {
+    !applied_members.contains(&own) || leader == Some(own)
 }
 
 /// The voter a leaving leader hands authority to. A voter whose game is gone
