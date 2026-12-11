@@ -17,6 +17,7 @@ pub use noq::{
     AcceptUni,            // iroh::endpoint::Connection
     AckFrequencyConfig,   // iroh::endpoint::quic::QuicTransportConfig
     Closed,               // iroh::endpoint::WeakConnectionHandle
+    ClosedPath,           // iroh::endpoint::Path (Ember patch)
     ClosedStream,         // iroh::protocol::AcceptError, noq::RecvStream, noq::SendStream
     ConnectionError,      // iroh::endpoint::ConnectError
     ConnectionStats,      // iroh::endpoint::Connection

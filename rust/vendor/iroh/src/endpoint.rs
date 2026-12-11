@@ -101,7 +101,8 @@ pub use self::{
         RemoteEndpointIdError, RetryError, WeakConnectionHandle, ZeroRttStatus,
     },
     quic::{
-        AcceptBi, AcceptUni, AckFrequencyConfig, ApplicationClose, Chunk, Closed, ClosedStream,
+        AcceptBi, AcceptUni, AckFrequencyConfig, ApplicationClose, Chunk, Closed, ClosedPath,
+        ClosedStream,
         ConnectionClose, ConnectionError, ConnectionStats, Controller, ControllerFactory,
         ControllerMetrics, CryptoError, DecryptedInitial, Dir, ExportKeyingMaterialError,
         FrameStats, FrameType, HandshakeTokenKey, HeaderKey, IdleTimeout, IncomingAlpns, Keys,
@@ -1386,6 +1387,17 @@ impl Endpoint {
     /// [`Self::closed`].
     pub fn home_relay_status(&self) -> impl Watcher<Value = Vec<RelayStatus>> + use<> {
         self.inner.home_relay_status()
+    }
+
+    /// Ember patch: a [`Watcher`] over the connection status of every relay
+    /// this endpoint has a relay connection actor for, home or not.
+    ///
+    /// An entry appears when the endpoint first dials a relay and goes when
+    /// that relay's actor stops (an unused non-home relay after a minute).
+    /// Like every [`Watcher`], it yields only the latest value: a state that
+    /// lasted shorter than the reader's poll can be missed.
+    pub fn relay_statuses(&self) -> impl Watcher<Value = Vec<RelayStatus>> + use<> {
+        self.inner.relay_statuses()
     }
 
     /// Returns a [`Watcher`] for any net report runs from this [`Endpoint`].

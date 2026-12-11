@@ -46,7 +46,7 @@ use iroh_relay::{
 };
 use n0_error::{AnyError, e, stack_error};
 use n0_future::{
-    FuturesUnorderedBounded, MaybeFuture, SinkExt, StreamExt,
+    FuturesUnorderedBounded, SinkExt, StreamExt,
     task::{JoinError, JoinSet},
     time::{self, Duration, Instant, MissedTickBehavior},
 };
@@ -346,6 +346,8 @@ impl ActiveRelayActor {
                 backoff = Self::build_backoff();
             }
         }
+        // Ember patch: this relay has no actor any more.
+        self.my_relay.remove(&self.url);
         debug!("exiting");
     }
 
@@ -1012,15 +1014,24 @@ impl Eq for RelayConnectionState {}
 /// Each [`ActiveRelayActor`] updates only the status (via [`Self::set_status`]),
 /// which guards against stale writes: if another relay has become home since this actor
 /// was designated, the write is silently dropped.
+///
+/// Ember patch: it also publishes the state of every relay that has an
+/// [`ActiveRelayActor`], home or not (see [`Self::watch_all`]). Every actor
+/// writes its own entry; `all_writes` keeps two actors' read-modify-write
+/// updates from losing one another.
 #[derive(Debug, Clone)]
 pub(crate) struct HomeRelayWatch {
     inner: Watchable<Option<RelayStatus>>,
+    all: Watchable<Vec<RelayStatus>>,
+    all_writes: Arc<std::sync::Mutex<()>>,
 }
 
 impl Default for HomeRelayWatch {
     fn default() -> Self {
         Self {
             inner: Watchable::new(None),
+            all: Watchable::new(Vec::new()),
+            all_writes: Default::default(),
         }
     }
 }
@@ -1043,9 +1054,34 @@ impl HomeRelayWatch {
     /// updates the URL in the watchable *before* sending `SetHomeRelay(false)`, so by
     /// the time the old actor tries to write, the URL no longer matches.
     fn set_status(&self, url: &RelayUrl, state: RelayConnectionState) {
+        self.update_all(|all| match all.iter_mut().find(|status| status.url() == url) {
+            Some(status) => *status = RelayStatus::new(url.clone(), state.clone()),
+            None => all.push(RelayStatus::new(url.clone(), state.clone())),
+        });
         if self.inner.get().as_ref().map(RelayStatus::url) == Some(url) {
             let _ = self.inner.set(Some(RelayStatus::new(url.clone(), state)));
         }
+    }
+
+    /// Ember patch: drops `url` from [`Self::watch_all`] when its
+    /// [`ActiveRelayActor`] stops.
+    fn remove(&self, url: &RelayUrl) {
+        self.update_all(|all| all.retain(|status| status.url() != url));
+    }
+
+    fn update_all(&self, change: impl FnOnce(&mut Vec<RelayStatus>)) {
+        let _writing = self
+            .all_writes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut all = self.all.get();
+        change(&mut all);
+        let _ = self.all.set(all);
+    }
+
+    /// Ember patch: the state of every relay this endpoint has an actor for.
+    pub(crate) fn watch_all(&self) -> n0_watcher::Direct<Vec<RelayStatus>> {
+        self.all.watch()
     }
 
     fn get(&self) -> Option<RelayStatus> {
@@ -1077,10 +1113,6 @@ impl RelayActor {
         mut receiver: mpsc::Receiver<RelayActorMessage>,
         mut datagram_send_channel: mpsc::Receiver<RelaySendItem>,
     ) {
-        // When this future is present, it is sending pending datagrams to an
-        // ActiveRelayActor.  We can not process further datagrams during this time.
-        let mut datagram_send_fut = std::pin::pin!(MaybeFuture::None);
-
         loop {
             tokio::select! {
                 biased;
@@ -1100,22 +1132,13 @@ impl RelayActor {
                     let cancel_token = self.cancel_token.child_token();
                     cancel_token.run_until_cancelled(self.handle_msg(msg)).await;
                 }
-                // Only poll for new datagrams if we are not blocked on sending them.
-                item = datagram_send_channel.recv(), if datagram_send_fut.is_none() => {
+                item = datagram_send_channel.recv() => {
                     let Some(item) = item else {
                         debug!("Datagram send channel dropped, shutting down.");
                         break;
                     };
                     let token = self.cancel_token.child_token();
-                    if let Some(Some(fut)) = token.run_until_cancelled(
-                        self.try_send_datagram(item)
-                    ).await {
-                        datagram_send_fut.as_mut().set_future(fut);
-                    }
-                }
-                // Only poll this future if it is in use.
-                _ = &mut datagram_send_fut, if datagram_send_fut.is_some() => {
-                    datagram_send_fut.as_mut().set_none();
+                    token.run_until_cancelled(self.send_datagram(item)).await;
                 }
             }
         }
@@ -1143,33 +1166,25 @@ impl RelayActor {
         }
     }
 
-    /// Sends datagrams to the correct [`ActiveRelayActor`], or returns a future.
+    /// Sends datagrams to the correct [`ActiveRelayActor`].
     ///
-    /// If the datagram can not be sent immediately, because the destination channel is
-    /// full, a future is returned that will complete once the datagrams have been sent to
-    /// the [`ActiveRelayActor`].
-    async fn try_send_datagram(
-        &mut self,
-        item: RelaySendItem,
-    ) -> Option<impl Future<Output = ()> + use<>> {
+    /// Ember patch: when that actor's queue is full the datagrams are dropped
+    /// and counted in `send_relay_dropped`. Upstream waited for room, and while
+    /// it waited this actor read no datagrams for any relay: one stalled relay
+    /// connection held every other relay's datagrams until the channel in
+    /// front of this actor filled and dropped them too.
+    async fn send_datagram(&mut self, item: RelaySendItem) {
         let url = item.url.clone();
         let handle = self
             .active_relay_handle_for_endpoint(&item.url, &item.remote_endpoint)
             .await;
         match handle.datagrams_send_queue.try_send(item) {
-            Ok(()) => None,
+            Ok(()) => {}
             Err(mpsc::error::TrySendError::Closed(_)) => {
                 warn!(?url, "Dropped datagram(s): ActiveRelayActor closed.");
-                None
             }
-            Err(mpsc::error::TrySendError::Full(item)) => {
-                let sender = handle.datagrams_send_queue.clone();
-                let fut = async move {
-                    if sender.send(item).await.is_err() {
-                        warn!(?url, "Dropped datagram(s): ActiveRelayActor closed.");
-                    }
-                };
-                Some(fut)
+            Err(mpsc::error::TrySendError::Full(_)) => {
+                self.config.metrics.send_relay_dropped.inc();
             }
         }
     }
@@ -1967,6 +1982,46 @@ mod tests {
         assert_eq!(
             watch.get(),
             Some(RelayStatus::new(b, RelayConnectionState::Connected)),
+        );
+    }
+
+    /// Ember patch: every relay with an actor is published, home or not,
+    /// until its actor stops.
+    #[test]
+    fn ember_patch_all_relays_watch_keeps_non_home_relays() {
+        use n0_watcher::Watcher as _;
+
+        use super::{HomeRelayWatch, RelayConnectionState};
+        use crate::endpoint::RelayStatus;
+
+        let watch = HomeRelayWatch::default();
+        let mut all = watch.watch_all();
+        let home: RelayUrl = "https://home.example.com".parse().unwrap();
+        let other: RelayUrl = "https://other.example.com".parse().unwrap();
+
+        watch.set(home.clone(), RelayConnectionState::Connecting);
+        watch.set_status(&home, RelayConnectionState::Connected);
+        watch.set_status(&other, RelayConnectionState::Connecting);
+        watch.set_status(&other, RelayConnectionState::Connected);
+        assert_eq!(
+            all.get(),
+            vec![
+                RelayStatus::new(home.clone(), RelayConnectionState::Connected),
+                RelayStatus::new(other.clone(), RelayConnectionState::Connected),
+            ],
+        );
+        // The non-home relay's state never reaches the home relay's watch.
+        assert_eq!(
+            watch.get(),
+            Some(RelayStatus::new(home.clone(), RelayConnectionState::Connected)),
+        );
+
+        watch.set_status(&other, RelayConnectionState::Disconnected { last_error: None });
+        assert!(!all.get()[1].is_connected());
+        watch.remove(&other);
+        assert_eq!(
+            all.get(),
+            vec![RelayStatus::new(home, RelayConnectionState::Connected)],
         );
     }
 }

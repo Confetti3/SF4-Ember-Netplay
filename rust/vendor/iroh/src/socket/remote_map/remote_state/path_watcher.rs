@@ -494,6 +494,25 @@ impl<'conn> Path<'conn> {
     pub fn rtt(&self) -> Duration {
         self.stats().rtt
     }
+
+    /// Ember patch: sets this path's idle timeout and returns the previous
+    /// one, as [`noq::Path::set_max_idle_timeout`]. Each call starts the
+    /// timeout again from now.
+    pub fn set_max_idle_timeout(
+        &self,
+        timeout: Option<Duration>,
+    ) -> Result<Option<Duration>, noq::ClosedPath> {
+        self.data.upgrade(self.conn).set_max_idle_timeout(timeout)
+    }
+
+    /// Ember patch: sets this path's keep-alive interval and returns the
+    /// previous one, as [`noq::Path::set_keep_alive_interval`].
+    pub fn set_keep_alive_interval(
+        &self,
+        interval: Option<Duration>,
+    ) -> Result<Option<Duration>, noq::ClosedPath> {
+        self.data.upgrade(self.conn).set_keep_alive_interval(interval)
+    }
 }
 
 /// A stream of [`PathList`] snapshots for a connection.

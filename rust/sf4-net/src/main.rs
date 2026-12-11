@@ -35,6 +35,7 @@ fn start() -> std::io::Result<()> {
             let pipe = ipc::authenticate(pipe, &bootstrap).await?;
             drop(bootstrap);
             let endpoint = transport::bind_endpoint_with_policy(relay_only).await?;
+            helper_log::endpoint::watch(&endpoint, "endpoint");
             service::run(pipe, endpoint, relay_only).await
         })
 }

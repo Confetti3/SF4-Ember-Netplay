@@ -432,6 +432,7 @@ impl RecoverySession {
         // barrier against every follower's authenticated claim after an
         // election. Followers still verify the claim over their own admitted
         // coordination route and compare it with their locally applied state.
+        let read_started = tokio::time::Instant::now();
         let quorum = if leader_local {
             tokio::time::timeout(AUTHORITY_READ_TIMEOUT, self.coordinator.authority_claim())
                 .await
@@ -441,6 +442,7 @@ impl RecoverySession {
                 .await
                 .is_ok_and(|result| result.is_ok())
         };
+        crate::coordination::cost::quorum_read(read_started.elapsed(), quorum);
         let writable = quorum && metrics.current_leader.is_some();
         AuthorityState {
             term: metrics.current_term,

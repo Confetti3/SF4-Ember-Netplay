@@ -25,6 +25,7 @@ use crate::{
 
 pub mod fixed_port;
 mod direct_path;
+mod game_paths;
 mod os_dns;
 mod with_proof;
 pub(crate) use with_proof::{accept_control_with, connect_public_on_proof};

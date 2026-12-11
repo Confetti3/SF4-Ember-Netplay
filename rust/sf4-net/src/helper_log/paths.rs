@@ -1,0 +1,231 @@
+//! A game connection's paths in the helper log: each path that opens, carries
+//! the game or closes while the link lives, with what a closed path sent and
+//! received frame by frame, and once a minute what the path carrying the
+//! game sent, received and lost in that minute.
+use std::{collections::BTreeMap, time::Duration};
+
+use iroh::{
+    TransportAddr,
+    endpoint::{Connection, FrameStats, PathEvent, PathId, PathStats},
+};
+use n0_future::StreamExt;
+use tokio::time::{Instant, MissedTickBehavior};
+
+use super::Limit;
+
+/// Path events of one game connection: at most this many lines a minute.
+const PATH_LINES_PER_MINUTE: u32 = 30;
+/// How often the path carrying the game is sampled.
+const SAMPLE_EVERY: Duration = Duration::from_secs(60);
+
+/// Logs `connection`'s path events (opened, selected, closed) and a sample
+/// of its selected path each minute until it closes: holepunching and every
+/// move between relay and direct during the game. Nothing is spawned without
+/// a log.
+pub(crate) fn watch(connection: &Connection, tag: String) {
+    if !super::active() {
+        return;
+    }
+    let mut events = connection.path_events();
+    let watched = connection.clone();
+    tokio::spawn(async move {
+        let mut limit = Limit::new(Duration::from_secs(60), PATH_LINES_PER_MINUTE);
+        let mut sample = tokio::time::interval_at(Instant::now() + SAMPLE_EVERY, SAMPLE_EVERY);
+        sample.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        let mut minute = Minute::default();
+        loop {
+            tokio::select! {
+                event = events.next() => {
+                    let Some(event) = event else { break };
+                    let Some(line) = event_line(&watched, &event) else { continue };
+                    match limit.admit(Instant::now()) {
+                        Some(0) => crate::helper_log!("{tag}: {line}"),
+                        Some(left_out) => crate::helper_log!(
+                            "{tag}: {line} ({left_out} earlier path lines left out)"
+                        ),
+                        None => {}
+                    }
+                }
+                _ = sample.tick() => {
+                    if watched.close_reason().is_some() {
+                        break;
+                    }
+                    if let Some(line) = minute.sample(&watched) {
+                        crate::helper_log!("{tag}: {line}");
+                    }
+                }
+            }
+        }
+    });
+}
+
+fn route(remote: &TransportAddr) -> String {
+    crate::invite::Route::of(Some(remote)).detail()
+}
+
+fn event_line(connection: &Connection, event: &PathEvent) -> Option<String> {
+    Some(match event {
+        PathEvent::Opened { remote_addr, .. } => format!("path opened {}", route(remote_addr)),
+        PathEvent::Selected {
+            id, remote_addr, ..
+        } => {
+            let rtt = connection
+                .paths()
+                .get(*id)
+                .map_or(0, |path| path.rtt().as_millis());
+            format!("path selected {} rtt={rtt}ms", route(remote_addr))
+        }
+        PathEvent::Closed {
+            remote_addr,
+            last_stats,
+            ..
+        } => closed_line(&route(remote_addr), last_stats),
+        PathEvent::Lagged { missed, .. } => format!("path events missed={missed}"),
+        _ => return None,
+    })
+}
+
+/// A closed path's totals, with every frame kind it sent (`tx`) and
+/// received (`rx`) at least once.
+fn closed_line(route: &str, stats: &PathStats) -> String {
+    format!(
+        "path closed {route} rtt={}ms lost={} congestion={} sent={} received={} \
+         sent_bytes={} received_bytes={} tx={} rx={}",
+        stats.rtt.as_millis(),
+        stats.lost_packets,
+        stats.congestion_events,
+        stats.udp_tx.datagrams,
+        stats.udp_rx.datagrams,
+        stats.udp_tx.bytes,
+        stats.udp_rx.bytes,
+        frames(&stats.frame_tx),
+        frames(&stats.frame_rx),
+    )
+}
+
+/// The frame kinds that say what a path was used for: game data, acks,
+/// keep-alives, path validation and NAT traversal. Only the non-zero ones,
+/// `-` when there are none.
+fn frames(stats: &FrameStats) -> String {
+    let counts = [
+        ("datagram", stats.datagram),
+        ("stream", stats.stream),
+        ("acks", stats.acks),
+        ("path_acks", stats.path_acks),
+        ("immediate_ack", stats.immediate_ack),
+        ("ping", stats.ping),
+        ("path_challenge", stats.path_challenge),
+        ("path_response", stats.path_response),
+        ("observed_addr", stats.observed_addr),
+        ("add_address", stats.add_address),
+        ("reach_out", stats.reach_out),
+        ("remove_address", stats.remove_address),
+        ("path_abandon", stats.path_abandon),
+    ];
+    let listed: Vec<String> = counts
+        .iter()
+        .filter(|(_, count)| *count > 0)
+        .map(|(name, count)| format!("{name}:{count}"))
+        .collect();
+    if listed.is_empty() {
+        "-".into()
+    } else {
+        listed.join(",")
+    }
+}
+
+/// Each open path's counters at the last sample, so a sample can say what
+/// the selected path did since then.
+#[derive(Default)]
+struct Minute {
+    last: BTreeMap<PathId, PathStats>,
+}
+
+impl Minute {
+    /// The selected path's minute, or nothing while no path is selected.
+    fn sample(&mut self, connection: &Connection) -> Option<String> {
+        let paths = connection.paths();
+        let now: BTreeMap<PathId, PathStats> =
+            paths.iter().map(|path| (path.id(), path.stats())).collect();
+        let line = paths.iter().find(|path| path.is_selected()).map(|path| {
+            let before = self.last.get(&path.id()).copied().unwrap_or_default();
+            minute_line(&route(path.remote_addr()), &now[&path.id()], &before)
+        });
+        self.last = now;
+        line
+    }
+}
+
+/// What a path did between two samples of its counters. A path opened since
+/// the last sample counts from zero.
+fn minute_line(route: &str, now: &PathStats, before: &PathStats) -> String {
+    format!(
+        "minute {route} rtt={}ms sent={} sent_bytes={} received={} received_bytes={} lost={}",
+        now.rtt.as_millis(),
+        now.udp_tx.datagrams.saturating_sub(before.udp_tx.datagrams),
+        now.udp_tx.bytes.saturating_sub(before.udp_tx.bytes),
+        now.udp_rx.datagrams.saturating_sub(before.udp_rx.datagrams),
+        now.udp_rx.bytes.saturating_sub(before.udp_rx.bytes),
+        now.lost_packets.saturating_sub(before.lost_packets),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_closed_path_lists_only_the_frames_it_used() {
+        let mut stats = PathStats::default();
+        stats.rtt = Duration::from_millis(31);
+        stats.lost_packets = 4;
+        stats.congestion_events = 1;
+        stats.udp_tx.datagrams = 5210;
+        stats.udp_tx.bytes = 611_204;
+        stats.udp_rx.datagrams = 5188;
+        stats.udp_rx.bytes = 598_311;
+        stats.frame_tx.datagram = 5100;
+        stats.frame_tx.ping = 12;
+        stats.frame_tx.reach_out = 3;
+        stats.frame_rx.path_challenge = 2;
+        assert_eq!(
+            closed_line("direct v4 public", &stats),
+            "path closed direct v4 public rtt=31ms lost=4 congestion=1 sent=5210 \
+             received=5188 sent_bytes=611204 received_bytes=598311 \
+             tx=datagram:5100,ping:12,reach_out:3 rx=path_challenge:2"
+        );
+    }
+
+    #[test]
+    fn a_path_that_sent_no_frames_says_so() {
+        assert_eq!(frames(&PathStats::default().frame_tx), "-");
+    }
+
+    #[test]
+    fn a_minute_counts_only_what_happened_since_the_last_sample() {
+        let mut before = PathStats::default();
+        before.udp_tx.datagrams = 1000;
+        before.udp_tx.bytes = 90_000;
+        before.udp_rx.datagrams = 990;
+        before.udp_rx.bytes = 88_000;
+        before.lost_packets = 2;
+        let mut now = before;
+        now.rtt = Duration::from_millis(48);
+        now.udp_tx.datagrams = 4600;
+        now.udp_tx.bytes = 414_000;
+        now.udp_rx.datagrams = 4580;
+        now.udp_rx.bytes = 410_000;
+        now.lost_packets = 5;
+        assert_eq!(
+            minute_line("relay usw1", &now, &before),
+            "minute relay usw1 rtt=48ms sent=3600 sent_bytes=324000 received=3590 \
+             received_bytes=322000 lost=3"
+        );
+        // A path opened since the last sample counts from zero.
+        assert_eq!(
+            minute_line("relay usw1", &now, &PathStats::default()),
+            "minute relay usw1 rtt=48ms sent=4600 sent_bytes=414000 received=4580 \
+             received_bytes=410000 lost=5"
+        );
+    }
+}

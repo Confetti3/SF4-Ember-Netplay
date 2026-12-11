@@ -16,8 +16,13 @@ Source: `iroh-1.1.0.crate` from crates.io, sha256
 the MIT licence (the crate is MIT OR Apache-2.0). The crate ships only
 `LICENSE-BSD3` (for the parts derived from Tailscale), so `LICENSE-MIT` and
 `LICENSE-APACHE` were added from the v1.1.0 tag of n0-computer/iroh. Modified
-by SF4 Ember Netplay, 2026-11-23 and 2026-11-25; every change is marked
-`Ember patch` in `src/net_report.rs`.
+by SF4 Ember Netplay, 2026-11-23, 2026-11-25 and 2026-12-11; every change is
+marked `Ember patch` in the files it touches (`src/net_report.rs`,
+`src/endpoint.rs`, `src/endpoint/quic.rs`, `src/socket.rs`,
+`src/socket/metrics.rs`, `src/socket/remote_map/remote_state.rs`,
+`src/socket/remote_map/remote_state/path_watcher.rs`,
+`src/socket/transports.rs`, `src/socket/transports/relay.rs` and
+`src/socket/transports/relay/actor.rs` so far).
 
 ### How iroh picks the home relay
 
@@ -65,15 +70,73 @@ On a network that blocks UDP, HTTPS probes measure the relays instead. Every
 A relay that stopped working is therefore held for one report, 20 to 26 s,
 before the home relay moves.
 
+5. **Every relay's state can be watched** (2026-12-11).
+   `Endpoint::home_relay_status` reports the home relay only, so the helper
+   log could say nothing of the other relays an endpoint dials (a peer's
+   home relay, to reach that peer), which carry relay paths too.
+   `HomeRelayWatch` now also keeps the state of every relay that has an
+   `ActiveRelayActor` (`watch_all`): each actor writes its own entry where it
+   already wrote the home relay's, under a lock so two actors' updates do not
+   lose one another, and removes it when it stops.
+   `Endpoint::relay_statuses` returns it. The helper logs each relay going up
+   or down from it. Nothing in iroh reads it.
+6. **A relay send drops instead of waiting** (2026-12-11). Upstream's
+   `RelaySender` waited for room in the 256-datagram channel to the relay
+   actor (`PollSender::poll_reserve`), and the relay actor, finding one
+   relay's 64-datagram queue full, stopped reading that channel until the
+   queue had room. iroh's `UdpSender` already turns a waiting send into a
+   drop for noq, so a QUIC connection's own driver never waited; but while
+   one relay connection was stuck, the datagrams for every other relay were
+   held behind it and then dropped at the full channel, and a
+   `RemoteStateActor` sending to all of a peer's paths (`send_datagram`)
+   waited with them, handling none of that peer's path events meanwhile.
+   Now `RelaySender::send` uses `try_send` and the relay actor drops a
+   datagram whose relay queue is full (`RelayActor::send_datagram`): either
+   way the datagram is counted in the new `send_relay_dropped` metric and
+   reported sent, as a full UDP socket buffer drops a packet, and QUIC
+   recovers it like any loss. Nothing waits, so no waker is needed; the
+   datagrams that go keep their order. The helper's per-minute endpoint
+   line reports the count.
+7. **A path's timers can be set** (2026-12-11). iroh's `Path` gives a path's
+   statistics but not noq's per-path setters, and noq's `ClosedPath` was not
+   re-exported. `Path::set_max_idle_timeout` and
+   `Path::set_keep_alive_interval` now call noq's, and `ClosedPath` is
+   exported from `iroh::endpoint`. The helper uses them on game connections
+   only: their direct paths get a 3 s idle timeout and a 1 s keep-alive
+   (iroh's default 15 s outlasts GGPO's 8 s), relay paths and every other
+   connection keep iroh's settings. Nothing in iroh calls them.
+8. **Holepunching rounds keep a minimum gap** (2026-12-11). A field log
+   showed a game's direct path carrying 33 to 41 times the game's packets.
+   `trigger_holepunching` skips the 5 s `HOLEPUNCH_ATTEMPTS_INTERVAL` when
+   the remote advertises a candidate the last round did not have, but the
+   last round kept only the addresses it probed, and a round probes no IPv6
+   candidate from an IPv4 socket: a peer that advertised one looked new to
+   every trigger, and each trigger started a round (REACH_OUT frames and
+   probes to every candidate, cancelling the round before). The comparison
+   also held the advertised addresses as given against stored canonical
+   ones, so an IPv4-mapped candidate would have looked new too.
+   `last_holepunch` now keeps every advertised candidate, canonical on both
+   sides (`do_holepunching`), and new candidates start the next round no
+   sooner than `HOLEPUNCH_MIN_GAP` (1 s) after the last one, scheduled for
+   the end of the gap (`HolepunchAttempt::next_round`). The 100 ms retry
+   after `Multipath` or `NotEnoughAddresses` stays: those fail before a
+   round sends anything, and `holepunch_attempts` now counts only rounds
+   that started, so the helper's per-minute count is the rounds sent.
+
 Tests: `test_full_report_keeps_preferred_relay_hysteresis`,
 `test_unmeasured_preferred_relay_is_left_on_the_second_report` and
-`test_stored_qad_conn_only_to_preferred_relay` in `src/net_report.rs`, run by
-the CTest test `IrohPatchRust`; `iroh_is_the_vendored_copy` in `sf4-net`
-fails if Cargo.lock stops using this copy. By hand, with the target directory
-outside the tree:
+`test_stored_qad_conn_only_to_preferred_relay` in `src/net_report.rs`, and
+every test named `ember_patch_*` (so far
+`ember_patch_all_relays_watch_keeps_non_home_relays` in
+`src/socket/transports/relay/actor.rs` and
+`ember_patch_full_relay_channel_drops_instead_of_waiting` in
+`src/socket/transports/relay.rs`, and three in `src/socket/remote_map/remote_state.rs`
+on when the next holepunching round may start), run by the CTest test
+`IrohPatchRust`; `iroh_is_the_vendored_copy` in `sf4-net` fails if Cargo.lock
+stops using this copy. By hand, with the target directory outside the tree:
 
     cd rust/vendor/iroh
-    CARGO_TARGET_DIR=<outside the checkout> cargo test --locked --features test-utils --lib net_report
+    CARGO_TARGET_DIR=<outside the checkout> cargo test --locked --features test-utils --lib -- net_report ember_patch
 
 Dependabot ignores iroh (a bump would leave this patch unused), so it raises
 no iroh pull requests: check iroh's releases and security advisories by hand
