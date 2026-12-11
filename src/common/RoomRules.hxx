@@ -128,20 +128,24 @@ struct Rules {
             pairPlay == rhs.pairPlay;
     }
 };
+// The pair play a table of `teams` holds before anybody chose one: a table of
+// singles has none, so Scramble; a table of pairs starts at Tag, what pairs
+// play (players, 2026-12-11). The wire's absent pair play stays Scramble: only
+// a switch of Teams (RulesSwitchedTo) and saved room defaults without one
+// (netplay::ReadTableRules) start here.
+inline PairPlay StartingPairPlay(Teams teams) { return teams == Teams::Pairs ? PairPlay::Tag : PairPlay::Scramble; }
 // The rules as a table of `teams` plays them: a table of singles has no pair
-// play, so its rules hold Scramble.
+// play; a table of pairs keeps the one it has.
 inline Rules RulesAt(Rules rules, Teams teams) {
-    if (teams != Teams::Pairs) rules.pairPlay = PairPlay::Scramble;
+    if (teams != Teams::Pairs) rules.pairPlay = StartingPairPlay(teams);
     return rules;
 }
-// The rules a table keeps when its room's Teams changes to `teams`: a table of
-// singles has no pair play (RulesAt), and one that becomes a table of pairs
-// starts at Tag, what pairs play (players, 2026-12-11), as nobody chose its
-// pair play yet. The room's host switching it (SetTeams), and Create's Teams
-// or a template switching the room defaults (netplay::WithRoomTeams). The
-// wire's absent pair play stays Scramble: only these switches start at Tag.
+// The rules a table keeps when its room's Teams changes to `teams`: its pair
+// play starts over (StartingPairPlay), as nobody chose it for these teams yet.
+// The room's host switching it (SetTeams), and Create's Teams or a template
+// switching the room defaults (netplay::WithRoomTeams).
 inline Rules RulesSwitchedTo(Rules rules, Teams teams) {
-    rules.pairPlay = teams == Teams::Pairs ? PairPlay::Tag : PairPlay::Scramble;
+    rules.pairPlay = StartingPairPlay(teams);
     return rules;
 }
 // A public room's tables start at first to 2, winner stays, so its queue

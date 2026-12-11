@@ -11,6 +11,7 @@
 #include <cstring>
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 namespace sf4e { namespace ui {
 // Auto's style by name, and the delay row's line for Auto in that style.
@@ -229,12 +230,12 @@ inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool 
 }
 // A room's Teams (room::Snapshot::teams): one player a side (1v1), or two at every table (2v2, a room of pairs), where
 // the room offers pairs (room::PairsOffered). Create's row ("teams") and the host's in Room settings ("room-teams").
-// Its detail says what 2v2 is, then `needs` (what it takes of the room, when the row says), then that a 2v2 game is
-// not ranked (room::GameCounted).
-inline MenuEntry TeamsRow(const char* id,room::Teams teams,const char* needs,bool enabled) {
+// Its detail says what 2v2 is, then `needs` (what it takes of the room; Create's row says, so empty elsewhere), then
+// that a 2v2 game is not ranked (room::GameCounted).
+inline MenuEntry TeamsRow(const char* id,room::Teams teams,std::string_view needs,bool enabled) {
     std::string detail=loc::T("rules.teams.detail");
-    if(needs) detail+=std::string("\n")+needs;
-    detail+=std::string("\n")+loc::T("rules.teams.unrated");
+    if(!needs.empty()) detail.append("\n").append(needs);
+    detail.append("\n").append(loc::T("rules.teams.unrated"));
     return Value(id,loc::T("rules.teams"),loc::T(teams==room::Teams::Pairs?"rules.teams.pairs":"rules.teams.singles"),detail,enabled);
 }
 // An Arcade or King of the hill room's option: the set's winner keeps their

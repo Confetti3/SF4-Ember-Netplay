@@ -84,7 +84,7 @@ std::optional<Choice> SavedChoice(const nlohmann::json& saved, const char* key, 
 // One set of table rules of a room of `teams` from a roomDefaults object, over
 // `rules`; false when a value is the wrong type or the rules are not valid
 // (room::Rules::Valid). Without "pairPlay" the pair play is the one a table
-// switched to `teams` starts at (room::RulesSwitchedTo): Tag for a room of pairs,
+// of `teams` starts at (room::StartingPairPlay): Tag for a room of pairs,
 // whose player never chose one (TableRulesJson). "training" and
 // "timeBeforePractice", saved while Practice match was a table rule, are left
 // unread, so defaults saved with them still load.
@@ -104,7 +104,7 @@ inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules, roo
         !number("rotation", static_cast<std::int64_t>(rules.rotation), UINT8_MAX, rotation) ||
         !number("roundCount", rules.roundCount, UINT8_MAX, rounds) || !number("roundTime", rules.roundTime, UINT16_MAX, time) ||
         !number("gameRule", rules.gameRule, UINT8_MAX, gameRule)) return false;
-    const auto pairPlay = SavedChoice(object, "pairPlay", room::RulesSwitchedTo(rules, teams).pairPlay, room::ValidPairPlay);
+    const auto pairPlay = SavedChoice(object, "pairPlay", room::StartingPairPlay(teams), room::ValidPairPlay);
     if (!pairPlay) return false;
     rules.format = static_cast<room::SetFormat>(format);
     rules.rotation = static_cast<room::RotationMode>(rotation);

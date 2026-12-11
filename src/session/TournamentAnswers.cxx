@@ -105,9 +105,7 @@ void DecodeDetails(const json& view, Room& room) {
 		const auto value = found->get<std::uint64_t>();
 		if (value <= static_cast<std::uint64_t>(room::MaxSetLength)) { room.setFormat = static_cast<int>(value); room.hasDetails = true; }
 	}
-	// A room of pairs never rotates (room::CompleteSet), whatever its first table's rule says: its rotation is unknown.
-	if (const auto found = view.find("rotation"); room.teams == room::Teams::Singles && found != view.end() && found->is_number_unsigned() &&
-		found->get<std::uint64_t>() <= 2) {
+	if (const auto found = view.find("rotation"); found != view.end() && found->is_number_unsigned() && found->get<std::uint64_t>() <= 2) {
 		room.rotation = static_cast<int>(found->get<std::uint64_t>());
 		room.hasDetails = true;
 	}
@@ -138,6 +136,8 @@ void DecodeDetails(const json& view, Room& room) {
 		room.type = static_cast<room::RoomType>(found->get<std::uint64_t>());
 		room.hasDetails = true;
 	}
+	// A room of pairs never rotates (room::CompleteSet), whatever its first table's rule says: its rotation is unknown.
+	if (room.teams == room::Teams::Pairs) room.rotation = -1;
 }
 
 Room DecodeRoom(const json& view) {
