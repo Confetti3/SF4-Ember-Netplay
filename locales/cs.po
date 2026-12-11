@@ -10268,31 +10268,31 @@ msgid "training.combo_check.record"
 msgstr "Tvé kombo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Vyber a pak proveď kombo jako hráč 1. Nahrávání skončí sekundu po posledním stisku a spočítá zásahy, které dopadly."
+msgstr "Vyber a pak proveď kombo jako hráč 1 a na dvě sekundy pusť všechno, aby se uložilo. Bez uložené pozice Ember nejdřív uloží, kde stojíš."
 
 msgid "training.combo_check.recording"
 msgstr "Nahrávání"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Kontrola komba: proveď kombo jako hráč 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Pak na {0} s pusť všechno, aby se uložilo"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Nahrávání: {0} zásahů"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Drž neutrál pro uložení: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Kombo uloženo: {0} zásahů"
 
 msgid "training.combo_check.none"
 msgstr "Zatím žádné"
 
 msgid "training.combo_check.hits"
 msgstr "{0} zásahů"
-
-msgid "training.combo_check.start_from"
-msgstr "Začít od"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Kde oba bojovníci stojí na začátku pokusu. Vzdálenost mezi nimi zůstane jako v nahrávce."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Kde jsi stál"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Střed"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Roh"
 
 msgid "training.combo_check.fighters"
 msgstr "Bojovníci figuríny"
@@ -10340,7 +10340,7 @@ msgid "training.combo_check.start"
 msgstr "Spustit kontrolu"
 
 msgid "training.combo_check.start.detail"
-msgstr "Načte postupně každého bojovníka jako figurínu a přehraje na něm tvé kombo. Nastavení figuríny se po kontrole vrátí."
+msgstr "Načte postupně každého bojovníka jako figurínu a přehraje na něm tvé kombo z uložené pozice. Pro kontrolu z rohu ulož pozici v rohu. Nastavení figuríny se po kontrole vrátí."
 
 msgid "training.combo_check.stop"
 msgstr "Zastavit kontrolu"

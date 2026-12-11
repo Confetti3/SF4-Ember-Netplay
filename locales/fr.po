@@ -10268,31 +10268,31 @@ msgid "training.combo_check.record"
 msgstr "Ton combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Sélectionne, puis fais ton combo en joueur 1. L'enregistrement s'arrête une seconde après ta dernière pression et compte les coups qui ont touché."
+msgstr "Sélectionne, fais ton combo en joueur 1, puis lâche tout pendant deux secondes pour le garder. Sans position sauvegardée, Ember sauvegarde d'abord ta place."
 
 msgid "training.combo_check.recording"
 msgstr "Enregistrement"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Test de combo : fais ton combo en joueur 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Puis lâche tout pendant {0} secondes pour le garder"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Enregistrement : {0} coups"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Reste neutre pour le garder : {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo gardé : {0} coups"
 
 msgid "training.combo_check.none"
 msgstr "Aucun"
 
 msgid "training.combo_check.hits"
 msgstr "{0} coups"
-
-msgid "training.combo_check.start_from"
-msgstr "Départ"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Où se placent les deux personnages au début d'un essai. L'écart entre eux reste celui enregistré."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Où tu étais"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Milieu"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Coin"
 
 msgid "training.combo_check.fighters"
 msgstr "Mannequins"
@@ -10340,7 +10340,7 @@ msgid "training.combo_check.start"
 msgstr "Lancer la vérif."
 
 msgid "training.combo_check.start.detail"
-msgstr "Charge chaque personnage tour à tour en mannequin et joue ton combo dessus. Tes réglages du mannequin reviennent à la fin."
+msgstr "Charge chaque personnage tour à tour en mannequin et joue ton combo dessus depuis ta position sauvegardée. Pour tester dans le coin, sauvegarde ta position là. Tes réglages du mannequin reviennent à la fin."
 
 msgid "training.combo_check.stop"
 msgstr "Arrêter la vérif."

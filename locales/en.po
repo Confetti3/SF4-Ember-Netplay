@@ -9881,31 +9881,31 @@ msgid "training.combo_check.record"
 msgstr "Your combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Select, then do your combo as Player 1. The recording ends one second after your last press and counts the hits that landed."
+msgstr "Select, then do your combo as Player 1 and let go of everything for two seconds to keep it. With no saved position, Ember first saves where you stand."
 
 msgid "training.combo_check.recording"
 msgstr "Recording"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Combo check: do your combo as Player 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Then let go of everything for {0} seconds to keep it"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Recording: {0} hits"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Hold neutral to keep it: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo kept: {0} hits"
 
 msgid "training.combo_check.none"
 msgstr "None yet"
 
 msgid "training.combo_check.hits"
 msgstr "{0} hits"
-
-msgid "training.combo_check.start_from"
-msgstr "Start from"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Where both fighters stand when a run begins. The gap between them stays as you recorded it."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Where you stood"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Middle"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Corner"
 
 msgid "training.combo_check.fighters"
 msgstr "Dummy fighters"
@@ -9953,7 +9953,7 @@ msgid "training.combo_check.start"
 msgstr "Start check"
 
 msgid "training.combo_check.start.detail"
-msgstr "Loads each fighter in turn as the dummy and plays your combo on it. Your dummy settings come back when the check ends."
+msgstr "Loads each fighter in turn as the dummy and plays your combo on it from your saved position. To check from the corner, save your position there. Your dummy settings come back when the check ends."
 
 msgid "training.combo_check.stop"
 msgstr "Stop check"

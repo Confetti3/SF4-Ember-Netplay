@@ -1,20 +1,17 @@
 #pragma once
-#include "TrainingSession.hxx"
 #include <array>
 
-// Where the runtime moves the fighters in the game for a Place, apart from
-// the practice model so only the runtime and its test write native memory.
+// The fighters' roots and where a placement puts the camera, kept pure so the
+// facing test can check them (the placement itself: battle::PlaceFighters).
 namespace sf4e { namespace training {
 // The fighters' root positions as the game holds them ([0] is x), null
 // where a fighter is not there.
 using FighterRoots = std::array<float*, 2>;
-// A Place: both fighters to their x, or neither when either is not there,
-// and the session told where they stand at once, so the input of the update
-// the Place came in already turns for them.
-inline bool MoveFighters(Session& session, const FighterRoots& roots, const float (&x)[2]) {
-    if (!roots[0] || !roots[1]) return false;
-    roots[0][0] = x[0]; roots[1][0] = x[1];
-    session.SetPositions(x[0], x[1]);
-    return true;
+// How far the camera follows from the stage's middle (g_scrollHalfRange, 0xaa71f0).
+constexpr float CameraRange = 5.0f;
+// Where the camera goes for fighters placed at x: between them, as far as it follows.
+inline float CameraFor(const float (&x)[2]) {
+    const float middle = (x[0] + x[1]) / 2;
+    return middle < -CameraRange ? -CameraRange : middle > CameraRange ? CameraRange : middle;
 }
 } }

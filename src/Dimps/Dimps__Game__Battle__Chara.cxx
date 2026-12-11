@@ -118,4 +118,30 @@ void Actor::Locate(HMODULE peRoot) {
 	staticMethods.GetBoneLabelByID = (char* (*)(int))(peRootOffset + 0x163260);
 	staticMethods.GetLocatorPairEnd = (int (*)(unsigned int))(peRootOffset + 0x1632a0);
 	staticMethods.ResetAfterMemento = (void(*)(Actor*))(peRootOffset + 0x151800);
+	staticMethods.CopyBoneMatricesToLocators = (void(*)(Actor*, int))(peRootOffset + 0x153a60);
+	staticMethods.UpdateLocatorWorldPositions = (void(*)(Actor*, int))(peRootOffset + 0x1538b0);
+	staticMethods.BuildWorldMatrix = (void(*)(Actor*))(peRootOffset + 0x14f9c0);
+	staticMethods.RebuildBodyBoxes = (void(*)(Actor*))(peRootOffset + 0x15fd40);
+	staticMethods.LatchPreviousFrame = (void(*)(Actor*))(peRootOffset + 0x1537d0);
+	staticMethods.LatchPrevHurtboxes = (void(*)(Actor*))(peRootOffset + 0x150060);
+	staticMethods.LatchPrevPushboxes = (void(*)(Actor*))(peRootOffset + 0x1500b0);
+	staticMethods.UpdateScreenRelativeEdges = (void(*)(Actor*))(peRootOffset + 0x153b60);
+	staticMethods.ResetMotion = (void(__thiscall*)(void*))(peRootOffset + 0x12b530);
+}
+
+// Unit::cmdResetRound (0x563ca9..0x563cf5) after its setPosition, without
+// stepping the animation: the rebuild runs only when the actor's vf_29c says
+// it has a model, as there.
+void Actor::PlaceAt(Actor* a, float x) {
+	(a->*publicMethods.GetCurrentRootPosition)()[0] = x;
+	staticMethods.ResetMotion((unsigned char*)a + 0xe0);
+	typedef int(__thiscall* HasModel)(Actor*);
+	if (!(*(HasModel**)a)[0x29c / 4](a)) return;
+	staticMethods.CopyBoneMatricesToLocators(a, -1);
+	staticMethods.UpdateLocatorWorldPositions(a, -1);
+	staticMethods.BuildWorldMatrix(a);
+	staticMethods.RebuildBodyBoxes(a);
+	staticMethods.LatchPreviousFrame(a);
+	staticMethods.LatchPrevHurtboxes(a);
+	staticMethods.LatchPrevPushboxes(a);
 }

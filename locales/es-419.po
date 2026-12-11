@@ -10268,31 +10268,31 @@ msgid "training.combo_check.record"
 msgstr "Tu combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Selecciona y haz tu combo como jugador 1. La grabación termina un segundo después de tu último botón y cuenta los golpes que conectaron."
+msgstr "Selecciona, haz tu combo como jugador 1 y suelta todo durante dos segundos para guardarlo. Sin una posición guardada, Ember primero guarda donde estás."
 
 msgid "training.combo_check.recording"
 msgstr "Grabando"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Prueba de combo: haz tu combo como jugador 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Luego suelta todo durante {0} segundos para guardarlo"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Grabando: {0} golpes"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Mantén neutral para guardarlo: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo guardado: {0} golpes"
 
 msgid "training.combo_check.none"
 msgstr "Ninguno"
 
 msgid "training.combo_check.hits"
 msgstr "{0} golpes"
-
-msgid "training.combo_check.start_from"
-msgstr "Empezar desde"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Dónde están los dos peleadores al empezar cada intento. La distancia entre ellos queda como la grabaste."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Donde estabas"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Centro"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Esquina"
 
 msgid "training.combo_check.fighters"
 msgstr "Peleadores muñeco"
@@ -10340,7 +10340,7 @@ msgid "training.combo_check.start"
 msgstr "Empezar"
 
 msgid "training.combo_check.start.detail"
-msgstr "Carga cada peleador por turno como muñeco y ejecuta tu combo contra él. Tus ajustes del muñeco vuelven al terminar."
+msgstr "Carga cada peleador por turno como muñeco y ejecuta tu combo contra él desde tu posición guardada. Para probar desde la esquina, guarda tu posición ahí. Tus ajustes del muñeco vuelven al terminar."
 
 msgid "training.combo_check.stop"
 msgstr "Detener"
