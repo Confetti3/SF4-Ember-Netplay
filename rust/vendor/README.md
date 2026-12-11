@@ -19,7 +19,8 @@ the MIT licence (the crate is MIT OR Apache-2.0). The crate ships only
 by SF4 Ember Netplay, 2026-11-23, 2026-11-25 and 2026-12-11; every change is
 marked `Ember patch` in the files it touches (`src/net_report.rs`,
 `src/endpoint.rs`, `src/endpoint/quic.rs`, `src/socket.rs`,
-`src/socket/metrics.rs`, `src/socket/remote_map/remote_state/path_watcher.rs`,
+`src/socket/metrics.rs`, `src/socket/remote_map/remote_state.rs`,
+`src/socket/remote_map/remote_state/path_watcher.rs`,
 `src/socket/transports.rs`, `src/socket/transports/relay.rs` and
 `src/socket/transports/relay/actor.rs` so far).
 
@@ -104,6 +105,23 @@ before the home relay moves.
    only: their direct paths get a 3 s idle timeout and a 1 s keep-alive
    (iroh's default 15 s outlasts GGPO's 8 s), relay paths and every other
    connection keep iroh's settings. Nothing in iroh calls them.
+8. **Holepunching rounds keep a minimum gap** (2026-12-11). A field log
+   showed a game's direct path carrying 33 to 41 times the game's packets.
+   `trigger_holepunching` skips the 5 s `HOLEPUNCH_ATTEMPTS_INTERVAL` when
+   the remote advertises a candidate the last round did not have, but the
+   last round kept only the addresses it probed, and a round probes no IPv6
+   candidate from an IPv4 socket: a peer that advertised one looked new to
+   every trigger, and each trigger started a round (REACH_OUT frames and
+   probes to every candidate, cancelling the round before). The comparison
+   also held the advertised addresses as given against stored canonical
+   ones, so an IPv4-mapped candidate would have looked new too.
+   `last_holepunch` now keeps every advertised candidate, canonical on both
+   sides (`do_holepunching`), and new candidates start the next round no
+   sooner than `HOLEPUNCH_MIN_GAP` (1 s) after the last one, scheduled for
+   the end of the gap (`HolepunchAttempt::next_round`). The 100 ms retry
+   after `Multipath` or `NotEnoughAddresses` stays: those fail before a
+   round sends anything, and `holepunch_attempts` now counts only rounds
+   that started, so the helper's per-minute count is the rounds sent.
 
 Tests: `test_full_report_keeps_preferred_relay_hysteresis`,
 `test_unmeasured_preferred_relay_is_left_on_the_second_report` and
@@ -112,7 +130,8 @@ every test named `ember_patch_*` (so far
 `ember_patch_all_relays_watch_keeps_non_home_relays` in
 `src/socket/transports/relay/actor.rs` and
 `ember_patch_full_relay_channel_drops_instead_of_waiting` in
-`src/socket/transports/relay.rs`), run by the CTest test
+`src/socket/transports/relay.rs`, and three in `src/socket/remote_map/remote_state.rs`
+on when the next holepunching round may start), run by the CTest test
 `IrohPatchRust`; `iroh_is_the_vendored_copy` in `sf4-net` fails if Cargo.lock
 stops using this copy. By hand, with the target directory outside the tree:
 
