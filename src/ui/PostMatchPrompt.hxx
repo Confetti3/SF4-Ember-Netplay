@@ -18,13 +18,25 @@ namespace sf4e { namespace ui {
 // game is over and the room takes it: leave the seat, or open fighter select.
 enum class AfterPostMatch { None, LeaveSeat, FighterSelect };
 
+// Another fighter of the game the prompt follows: the opponent of a 1v1, or
+// each of the three others at a table of pairs (room::GameFighters), with their
+// answer as the battle's input carried it (Branding::answersFromInput), kept
+// for this prompt: the battle reads it only until it decides, and a decline
+// ends the WIN at once.
+struct PostMatchOther {
+    room::MemberId member = 0;
+    bool chose = false, declined = false;
+};
+
 // The prompt opened over the WIN screen (ShellView::matchResult). It keeps the
-// table and the opponent of the game it follows, and the generation of that
-// game: a new one at the table ends it, unless both fighters chose Rematch,
-// when it stays until that game is loading.
+// table and the other fighters of the game it follows, and the generation of
+// that game: a new one at the table ends it, unless every fighter chose
+// Rematch, when it stays until that game is loading.
 struct PostMatchPrompt {
     int table = -1;
-    room::MemberId opponent = 0;
+    // In seat order; the first is the opponent of a 1v1 (and of an Arcade or
+    // King pair, which are always 1v1).
+    std::vector<PostMatchOther> others;
     std::uint64_t generation = 0;
     // Its place in the battle (ShellView::gamesInPlace when it opened), which a
     // rematch in place leaves on the same generation.
@@ -57,10 +69,6 @@ struct PostMatchPrompt {
     // on). A pair that stayed and was parted later was parted by a New
     // opponent, not by the set's rotation, so no rotation words apply.
     bool setSeen = false, pairStayed = false;
-    // The opponent's answer as the battle's input carried it
-    // (Branding::answersFromInput), kept for this prompt: the battle reads
-    // it only until it decides, and a decline ends the WIN at once.
-    bool theyChose = false, theyDeclined = false;
     // On the room's results once the WIN is over (Branding::rematchOnResults):
     // the answers over the WIN no longer stand, the room's Readies do. shown:
     // the prompt has been put in front on the results screen.
@@ -71,12 +79,14 @@ struct PostMatchPrompt {
     std::uint64_t friendRefusals = 0;
 };
 
-// What the opponent has answered over this WIN, from the one place each way the
-// room shows it: the next game starting, their Ready, an Arcade pair's Rematch
-// (Rematch), or the word they told for this game (Rematch, Character select or
-// Back to room); None while they are still choosing. `theirs` is their seat, or
-// -1 when they have none.
-room::PostMatchWord TheirAnswer(const room::Table& table, int theirs, bool deciding, const room::Member* opponent, const PostMatchPrompt& prompt);
+// What another fighter has answered over this WIN, from the one place each way
+// the room shows it: the next game starting, their Ready, an Arcade pair's
+// Rematch (Rematch), the answer their battle input carried (`said`), or the word
+// they told for this game (Rematch, Character select or Back to room); None
+// while they are still choosing. `theirs` is their seat, or -1 when they have
+// none; `member` their room record, null when they are gone.
+room::PostMatchWord TheirAnswer(const room::Table& table, int theirs, bool deciding, const room::Member* member,
+    const PostMatchOther& said, const PostMatchPrompt& prompt);
 
 // The prompt's focused button last frame, where it stood in the panel's
 // content (not scrolled) and the panel's size: a change scrolls the button
@@ -89,33 +99,45 @@ struct PostMatchBarView {
     }
 };
 
+// Another fighter's row on the prompt: who, their seat (-1: gone from it), what
+// they answered (chose: Rematch; declined: Back to room over the WIN, while not
+// starting) and the words their chip says.
+struct PostMatchOtherRow {
+    const room::Member* member = nullptr;
+    int seat = -1;
+    bool chose = false, declined = false;
+    std::string word;
+};
+
 // What the prompt shows this frame (ApplicationShell::BuildPostMatch): its
-// title and eyebrow, the two fighters' answers, its rows (the buttons, then the
+// title and eyebrow, every fighter's answer, its rows (the buttons, then the
 // Ultra) and the rules they were built by. Not open without a prompt.
 struct PostMatchModel {
     bool open = false;
-    int mine = -1, theirs = -1;
-    bool chosen = false, theyChose = false, again = false, ultraOpen = false, newOpponentOpen = false;
-    // The opponent declined over the WIN (PostMatchPrompt::theyDeclined, while
-    // not starting): their row reads Back to room and the countdown stops.
-    bool theyDeclined = false;
+    int mine = -1;
+    bool chosen = false, again = false, ultraOpen = false, newOpponentOpen = false;
+    // Every other fighter chose Rematch; one of them declined over the WIN: the
+    // countdown stops.
+    bool theyChose = false, theyDeclined = false;
     // Over the WIN with this PC's Ready given: Back and Character select are not offered.
     bool committed = false;
     const room::Member* local = nullptr;
-    const room::Member* opponent = nullptr;
-    // The box at the opponent's right edge (PostMatchFriend.hxx); its row is among `rows` only while it can be pressed.
+    // The other fighters, in seat order: the opponent of a 1v1 alone.
+    std::vector<PostMatchOtherRow> others;
+    // The box at the opponent's right edge (PostMatchFriend.hxx), a 1v1's only; its row is among `rows` only while it
+    // can be pressed.
     post_match_friend::State addFriend;
-    std::string title, eyebrow, mineWord, theirWord;
+    std::string title, eyebrow, mineWord;
     std::vector<MenuEntry> rows;
     std::size_t buttons = 0;
 };
 
-// The prompt's body laid out `width` wide: the two players' rows, the Ultra
-// row under them, room for the longest detail, and the buttons' bar on as few
-// lines as their labels let it (each button's need). height is all of it, in
-// whole pixels.
+// The prompt's body laid out `width` wide: the `players`' rows (this PC's and
+// every other fighter's), the Ultra row under them, room for the longest
+// detail, and the buttons' bar on as few lines as their labels let it (each
+// button's need). height is all of it, in whole pixels.
 struct PostMatchBody { float width = 0; std::vector<float> needs; int lines = 1; float words = 0, barHeight = 0, height = 0; };
-PostMatchBody LayOutPostMatch(const std::vector<MenuEntry>& entries, std::size_t buttons, float width);
+PostMatchBody LayOutPostMatch(const std::vector<MenuEntry>& entries, std::size_t buttons, std::size_t players, float width);
 
 // The prompt's panel for a model: as tall as all its content and the menu's
 // frame around it (GameMenu::ChromeHeight), capped by the screen's height, in

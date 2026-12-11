@@ -1,5 +1,5 @@
 // SF4 Ember's identity with the shell's product rules on
-// (Branding::roomFacesArePicks and answersFromInput), ranks of its own
+// (Branding::roomFacesArePicks, answersFromInput and postMatchConfirmOnly), ranks of its own
 // (Branding::rankingClasses) and clean screens (PictureShapes::screen), for
 // ProductRulesOn, TeamSeatOn, RoomArcadeUnits and UiRenderTeam. Its Product() links ahead
 // of SF4 Ember's (sf4e_product), as another product's does in the UI lab.
@@ -43,6 +43,8 @@ constexpr ember::ProductIdentity RulesOn = {
 		2.0,
 		false,
 		&Illustrated,
+		// The post-match prompt answers only through its buttons' confirm.
+		true,
 	},
 	L"sf4e-product-rules-test",
 	false,

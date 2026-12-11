@@ -5974,6 +5974,9 @@ msgstr "Volgend potje"
 msgid "postmatch.again.detail"
 msgstr "Dezelfde vechters en regels. Het volgende potje start zodra jullie het allebei kiezen, zonder terug naar de room."
 
+msgid "postmatch.again.detail_all"
+msgstr "Dezelfde vechters en regels. Het volgende potje start zodra jullie het alle vier kiezen, zonder terug naar de room."
+
 msgid "postmatch.queue_waiting"
 msgstr "Geen rematch zolang er iemand in de wachtrij staat."
 

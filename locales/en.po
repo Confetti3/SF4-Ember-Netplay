@@ -5580,6 +5580,9 @@ msgstr "Next game"
 msgid "postmatch.again.detail"
 msgstr "Same fighters and rules. The next game starts as soon as both of you choose it, without going back to the room."
 
+msgid "postmatch.again.detail_all"
+msgstr "Same fighters and rules. The next game starts as soon as all four of you choose it, without going back to the room."
+
 msgid "postmatch.queue_waiting"
 msgstr "No rematch while someone waits in the queue."
 

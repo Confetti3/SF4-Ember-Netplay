@@ -9,6 +9,8 @@
 //     Ready. The game begins once all four are Ready, its roster the four in seat order.
 //   - A result scores the sides; each member of a side counts the set; nobody rotates.
 //   - A member leaving mid-game ends it for all four with no result; the three others stay seated, not Ready.
+//   - A lead's Ready (a Rematch held over the WIN) ends quietly once a partner seat empties: the room takes no Ready
+//     at a table short of a fighter, so it would only run out its budget and blame the previous match.
 //   - The wire: a singles table writes nothing new; a pair table's teams and partner seats, its match data's partners
 //     and a checkpoint's four-fighter receipt read back as written.
 //   - Through the session server: the grant links four fighters each to each, every fighter's match data carries the
@@ -22,6 +24,7 @@
 #include "session_client_mock.hxx"
 #include "../common/GameCatalog.hxx"
 #include "../common/StageCatalog.hxx"
+#include "../netplay/ParkedIntent.hxx"
 #include "../session/RoomModel.hxx"
 
 #include <vector>
@@ -236,6 +239,25 @@ void TestLeaveMidGame() {
 	CHECK(room.SetTeams(Teams::Singles).reason == RejectReason::InvalidRules);
 	for (std::size_t who : {4u, 3u}) CHECK(room.Act(who, ActionKind::Unqueue).accepted);
 	CHECK(PartnerSeatsEmpty(table) && room.SetTeams(Teams::Singles).accepted);
+}
+
+void TestPartnerLeavingEndsTheLeadsReady() {
+	using Intent = sf4e::netplay::ParkedIntent<int>;
+	const sf4e::netplay::Generation generation{1, 1};
+	Room room;
+	room.SeatFour();
+	const auto sent = [&] {
+		Intent ready(20000, Intent::Completion::OnCommit);
+		ready.Defer(1, generation, 0, Intent::Budget::Timed);
+		return ready;
+	};
+	auto ready = sent();
+	CHECK(!sf4e::netplay::DropReadyWithoutSeat(ready, room.authority.SnapshotFor(room.members[0])) && ready.Active());
+	// The other side's partner stands up: the lead's seat and the opponent's are still taken.
+	CHECK(room.Act(3, ActionKind::Unqueue).accepted);
+	CHECK(SeatOpponent(room.View(), 0, room.members[0]) != nullptr);
+	CHECK(sf4e::netplay::DropReadyWithoutSeat(ready, room.authority.SnapshotFor(room.members[0])) && !ready.Active());
+	CHECK(!ready.Expired(20000));
 }
 
 void TestWire() {
@@ -492,6 +514,7 @@ int main() {
 	TestSeatsAndReady();
 	TestResultAndSets();
 	TestLeaveMidGame();
+	TestPartnerLeavingEndsTheLeadsReady();
 	TestWire();
 	TestPairPlayWire();
 	TestPairPlayNeedsPairs();

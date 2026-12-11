@@ -5982,6 +5982,9 @@ msgstr "下一局"
 msgid "postmatch.again.detail"
 msgstr "角色和规则不变。双方都选择后立即开始下一局，不回到房间。"
 
+msgid "postmatch.again.detail_all"
+msgstr "角色和规则不变。四人都选择后立即开始下一局，不回到房间。"
+
 msgid "postmatch.queue_waiting"
 msgstr "有人在队列中等待时不能再战。"
 

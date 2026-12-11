@@ -5974,6 +5974,9 @@ msgstr "Siguiente partida"
 msgid "postmatch.again.detail"
 msgstr "Mismos luchadores y reglas. La siguiente partida empieza en cuanto los dos la elijáis, sin volver a la sala."
 
+msgid "postmatch.again.detail_all"
+msgstr "Mismos luchadores y reglas. La siguiente partida empieza en cuanto los cuatro la elijáis, sin volver a la sala."
+
 msgid "postmatch.queue_waiting"
 msgstr "No hay revancha mientras alguien espera en la cola."
 

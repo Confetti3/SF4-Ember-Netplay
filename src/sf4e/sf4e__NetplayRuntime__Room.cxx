@@ -857,15 +857,19 @@ void ResolvePendingIntents(bool helperReady) {
 			runtime->error = loc::T("runtime.room_catchup_timeout");
 		}
 	// A Ready ends without a notice once the room shows its seat is gone (the
-	// player stood up, or was removed) or the other seat empty. Left armed, it ran out its budget and
-	// blamed the previous match. Only the committed room decides this: a leave
+	// player stood up, or was removed) or another seat of its table empty (the
+	// opponent's, or at a table of pairs a partner's). Left armed, it ran out its
+	// budget and blamed the previous match. Only the committed room decides this: a leave
 	// the room refuses keeps the press.
 	if (runtime->attached && RuntimeSession::netplay &&
 		netplay::DropReadyWithoutSeat(runtime->readyIntent, RuntimeSession::netplay->client.GetRoomSnapshot()))
-		spdlog::info("Ready: dropped, its seat or the opponent's is empty");
+		spdlog::info("Ready: dropped, its seat or another seat of its table is empty");
 	// A parked Ready or lobby edit that never gets its turn is reported, not
 	// forgotten: the player pressed it and GGPO was already retired for it.
-	if (runtime->readyIntent.Expired(now)) FailReady(loc::T("runtime.ready.previous_match_timeout"));
+	// A Ready's turn cannot come while the battle runs (a Rematch parked over
+	// the WIN waits out the others' answers and the outro): its budget, the
+	// room's time to finish the match, starts once the battle is over.
+	if (runtime->readyIntent.Expired(now, Game().battle.Live())) FailReady(loc::T("runtime.ready.previous_match_timeout"));
 	if (runtime->lobbyEditIntent.Expired(now)) {
 		runtime->lobbyEditIntent.Clear();
 		runtime->error = loc::T("runtime.previous_match_close_timeout");
