@@ -96,7 +96,11 @@ before the home relay moves.
    reported sent, as a full UDP socket buffer drops a packet, and QUIC
    recovers it like any loss. Nothing waits, so no waker is needed; the
    datagrams that go keep their order. The helper's per-minute endpoint
-   line reports the count.
+   line reports the count. What a relay can buffer is now its 64-datagram
+   queue alone, where before about 320 could wait (the 256-datagram channel
+   filled behind it), and that queue is shared by every peer and connection
+   this endpoint reaches through that relay. If `relay_dropped` shows up in
+   normal play, raise the per-relay queue (`start_active_relay`).
 7. **A path's timers can be set** (2026-12-11). iroh's `Path` gives a path's
    statistics but not noq's per-path setters, and noq's `ClosedPath` was not
    re-exported. `Path::set_max_idle_timeout` and
@@ -117,8 +121,11 @@ before the home relay moves.
    ones, so an IPv4-mapped candidate would have looked new too.
    `last_holepunch` now keeps every advertised candidate, canonical on both
    sides (`do_holepunching`), and new candidates start the next round no
-   sooner than `HOLEPUNCH_MIN_GAP` (1 s) after the last one, scheduled for
-   the end of the gap (`HolepunchAttempt::next_round`). The 100 ms retry
+   sooner than `HOLEPUNCH_MIN_GAP` (300 ms) after the last one, scheduled
+   for the end of the gap (`HolepunchAttempt::next_round`): at most about
+   three rounds a second, and a candidate that arrives just after a round is
+   still probed well inside the helper's 2.5 s wait for a direct path. The
+   first round to a peer is not held. The 100 ms retry
    after `Multipath` or `NotEnoughAddresses` stays: those fail before a
    round sends anything, and `holepunch_attempts` now counts only rounds
    that started, so the helper's per-minute count is the rounds sent.

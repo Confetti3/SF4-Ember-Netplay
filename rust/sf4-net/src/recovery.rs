@@ -19,6 +19,7 @@ use crate::{
 };
 
 mod departure;
+pub(crate) mod quorum;
 mod transfer;
 pub use crate::probe::{
     ProbeResult, recommended_delay, summarize_datagram_probe, summarize_probe,
@@ -34,7 +35,8 @@ pub const PROBE_INTERVAL: Duration = Duration::from_millis(50);
 pub const PROBE_MIN_SAMPLES: u32 = 80;
 /// A quorum read only authorizes native writes while it is fresh. Timing out
 /// this read is therefore a safe negative result; it never says that a Raft
-/// write did or did not commit.
+/// write did or did not commit. One read that times out right after one that
+/// answered is excused (`quorum`).
 pub const AUTHORITY_READ_TIMEOUT: Duration = Duration::from_secs(2);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,6 +77,8 @@ pub struct RecoverySession {
     pub phase: RecoveryPhase,
     pub authority_digest: [u8; 32],
     serve_task: std::sync::Arc<tokio::sync::Mutex<Option<JoinHandle<()>>>>,
+    /// The last quorum read that answered, shared by every clone's `state`.
+    slow_read_grace: std::sync::Arc<std::sync::Mutex<quorum::SlowReadGrace>>,
 }
 
 impl RecoverySession {
@@ -138,6 +142,7 @@ impl RecoverySession {
             phase: RecoveryPhase::Starting,
             authority_digest: [0; 32],
             serve_task: std::sync::Arc::new(tokio::sync::Mutex::new(Some(serve_task))),
+            slow_read_grace: Default::default(),
         };
         session.wait_for_local_leader().await?;
         Ok(session)
@@ -211,6 +216,7 @@ impl RecoverySession {
             phase: RecoveryPhase::Learner,
             authority_digest: [0; 32],
             serve_task: std::sync::Arc::new(tokio::sync::Mutex::new(Some(serve_task))),
+            slow_read_grace: Default::default(),
         })
     }
 
@@ -432,17 +438,31 @@ impl RecoverySession {
         // barrier against every follower's authenticated claim after an
         // election. Followers still verify the claim over their own admitted
         // coordination route and compare it with their locally applied state.
+        let before = quorum::Standing {
+            term: metrics.current_term,
+            leader: metrics.current_leader,
+            revision,
+        };
         let read_started = tokio::time::Instant::now();
-        let quorum = if leader_local {
+        let read = if leader_local {
             tokio::time::timeout(AUTHORITY_READ_TIMEOUT, self.coordinator.authority_claim())
                 .await
-                .is_ok_and(|result| result.is_ok())
+                .map(|claim| claim.map(drop))
         } else {
-            tokio::time::timeout(AUTHORITY_READ_TIMEOUT, self.coordinator.read_barrier())
-                .await
-                .is_ok_and(|result| result.is_ok())
+            tokio::time::timeout(AUTHORITY_READ_TIMEOUT, self.coordinator.read_barrier()).await
         };
-        crate::coordination::cost::quorum_read(read_started.elapsed(), quorum);
+        let outcome = quorum::ReadOutcome::of(read);
+        crate::coordination::cost::quorum_read(read_started.elapsed(), outcome);
+        let after = quorum::Standing {
+            term: self.coordinator.current_term(),
+            leader: self.coordinator.current_leader(),
+            revision: self.coordinator.committed_revision(),
+        };
+        let quorum = self
+            .slow_read_grace
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .quorum(outcome, before, after, tokio::time::Instant::now());
         let writable = quorum && metrics.current_leader.is_some();
         AuthorityState {
             term: metrics.current_term,

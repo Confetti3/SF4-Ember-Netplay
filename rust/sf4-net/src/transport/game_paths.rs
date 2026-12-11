@@ -10,15 +10,17 @@ use std::{collections::BTreeSet, time::Duration};
 
 use iroh::{
     TransportAddr,
-    endpoint::{Connection, PathEvent, PathId},
+    endpoint::{Connection, PathEvent, PathId, WeakConnectionHandle},
 };
 use n0_future::StreamExt;
 
 /// A direct path with no packet for this long closes. noq never times a
 /// path out sooner than three probe timeouts, whatever this says.
 const DIRECT_IDLE_TIMEOUT: Duration = Duration::from_secs(3);
-/// A direct path that sent nothing for this long sends a ping, so the
-/// peer's acknowledgements keep a live path from timing out between frames.
+/// A direct path that received nothing for this long sends a ping, and the
+/// peer's acknowledgement keeps a live but quiet path from timing out. noq
+/// starts this timer at the path's next received packet, so a path already
+/// silent when the timers are set times out without a ping first.
 const DIRECT_KEEP_ALIVE: Duration = Duration::from_secs(1);
 
 /// The timers a game connection's path gets in place of iroh's.
@@ -38,12 +40,13 @@ fn timers(remote: &TransportAddr) -> Option<Timers> {
 
 /// Sets the game's timers on `connection`'s direct paths, those open now and
 /// those it opens later, until it closes. Each path is set once: setting the
-/// idle timeout again would restart it and keep a dying path alive.
+/// idle timeout again would restart it and keep a dying path alive. The task
+/// holds the connection weakly: it never keeps a dropped link open.
 pub(super) fn apply(connection: &Connection) {
     // Subscribed before the paths are read, so a path opened in between is
     // still seen (iroh's path watcher).
     let mut events = connection.path_events();
-    let watched = connection.clone();
+    let watched = connection.weak_handle();
     tokio::spawn(async move {
         let mut set = BTreeSet::new();
         set_new_paths(&watched, &mut set);
@@ -55,7 +58,10 @@ pub(super) fn apply(connection: &Connection) {
     });
 }
 
-fn set_new_paths(connection: &Connection, set: &mut BTreeSet<PathId>) {
+fn set_new_paths(watched: &WeakConnectionHandle, set: &mut BTreeSet<PathId>) {
+    let Some(connection) = watched.upgrade() else {
+        return;
+    };
     for path in connection.paths().iter() {
         let Some(timers) = timers(path.remote_addr()) else {
             continue;

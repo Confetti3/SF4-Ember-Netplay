@@ -6,7 +6,7 @@ use std::{collections::BTreeMap, time::Duration};
 
 use iroh::{
     TransportAddr,
-    endpoint::{Connection, FrameStats, PathEvent, PathId, PathStats},
+    endpoint::{Connection, FrameStats, PathEvent, PathId, PathStats, WeakConnectionHandle},
 };
 use n0_future::StreamExt;
 use tokio::time::{Instant, MissedTickBehavior};
@@ -21,18 +21,19 @@ const SAMPLE_EVERY: Duration = Duration::from_secs(60);
 /// Logs `connection`'s path events (opened, selected, closed) and a sample
 /// of its selected path each minute until it closes: holepunching and every
 /// move between relay and direct during the game. Nothing is spawned without
-/// a log.
+/// a log. The task holds the connection weakly: it never keeps a dropped
+/// link open, and the closed lines of its last paths still come through.
 pub(crate) fn watch(connection: &Connection, tag: String) {
     if !super::active() {
         return;
     }
     let mut events = connection.path_events();
-    let watched = connection.clone();
+    let watched = connection.weak_handle();
     tokio::spawn(async move {
         let mut limit = Limit::new(Duration::from_secs(60), PATH_LINES_PER_MINUTE);
         let mut sample = tokio::time::interval_at(Instant::now() + SAMPLE_EVERY, SAMPLE_EVERY);
         sample.set_missed_tick_behavior(MissedTickBehavior::Delay);
-        let mut minute = Minute::default();
+        let mut sampler = Sampler::default();
         loop {
             tokio::select! {
                 event = events.next() => {
@@ -47,10 +48,11 @@ pub(crate) fn watch(connection: &Connection, tag: String) {
                     }
                 }
                 _ = sample.tick() => {
-                    if watched.close_reason().is_some() {
+                    let Some(connection) = watched.upgrade() else { break };
+                    if connection.close_reason().is_some() {
                         break;
                     }
-                    if let Some(line) = minute.sample(&watched) {
+                    if let Some(line) = sampler.sample(&connection) {
                         crate::helper_log!("{tag}: {line}");
                     }
                 }
@@ -63,16 +65,18 @@ fn route(remote: &TransportAddr) -> String {
     crate::invite::Route::of(Some(remote)).detail()
 }
 
-fn event_line(connection: &Connection, event: &PathEvent) -> Option<String> {
+fn event_line(watched: &WeakConnectionHandle, event: &PathEvent) -> Option<String> {
     Some(match event {
         PathEvent::Opened { remote_addr, .. } => format!("path opened {}", route(remote_addr)),
         PathEvent::Selected {
             id, remote_addr, ..
         } => {
-            let rtt = connection
-                .paths()
-                .get(*id)
-                .map_or(0, |path| path.rtt().as_millis());
+            let rtt = watched.upgrade().map_or(0, |connection| {
+                connection
+                    .paths()
+                    .get(*id)
+                    .map_or(0, |path| path.rtt().as_millis())
+            });
             format!("path selected {} rtt={rtt}ms", route(remote_addr))
         }
         PathEvent::Closed {
@@ -137,11 +141,11 @@ fn frames(stats: &FrameStats) -> String {
 /// Each open path's counters at the last sample, so a sample can say what
 /// the selected path did since then.
 #[derive(Default)]
-struct Minute {
+struct Sampler {
     last: BTreeMap<PathId, PathStats>,
 }
 
-impl Minute {
+impl Sampler {
     /// The selected path's minute, or nothing while no path is selected.
     fn sample(&mut self, connection: &Connection) -> Option<String> {
         let paths = connection.paths();

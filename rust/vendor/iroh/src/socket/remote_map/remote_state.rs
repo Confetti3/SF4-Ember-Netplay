@@ -55,8 +55,10 @@ const HOLEPUNCH_ATTEMPTS_INTERVAL: Duration = Duration::from_secs(5);
 ///
 /// Each round sends REACH_OUT frames and probes to every candidate, and
 /// cancels the round before it. Candidates that change many times a second
-/// would otherwise start that many rounds.
-const HOLEPUNCH_MIN_GAP: Duration = Duration::from_secs(1);
+/// would otherwise start that many rounds. Short enough that a candidate
+/// arriving just after a round is still probed well inside the 2.5 s the
+/// helper waits for a direct path before a game starts.
+const HOLEPUNCH_MIN_GAP: Duration = Duration::from_millis(300);
 
 /// The latency at or under which we don't try to upgrade to a better path.
 const GOOD_ENOUGH_LATENCY: Duration = Duration::from_millis(10);
