@@ -46,16 +46,17 @@ json SessionServer::Checkpoint() const {
 		authorities.push_back(authority ? authority->Checkpoint() : json(nullptr));
 	// The room is most of a checkpoint. It is encoded once, for its own bound
 	// and the whole checkpoint's.
-	auto measuredRoom = _roomAuthority->MeasureCheckpoint();
+	std::size_t roomBytes = 0;
+	auto roomCheckpoint = _roomAuthority->MeasureCheckpoint(roomBytes);
 	json value = {{"version", 1}, {"identity", _identity}, {"build", _sidecarHash},
-		{"room", std::move(measuredRoom.value)}, {"members", members}, {"cids", cidMap},
+		{"room", std::move(roomCheckpoint)}, {"members", members}, {"cids", cidMap},
 		{"room_members", roomMembers}, {"selected_tables", roomSelectedTables},
 		{"peer_identities", roomPeerIdentities}, {"bans", roomBannedIdentities},
 		{"table_matches", _roomMatchData},
 		{"battle_loaded", _roomBattleLoaded}, {"punch_ready", _roomPunchReady}, {"dirty", _dataDirty},
 		{"authorized", _matchAuthorizationConfigured}, {"authorization_room", _matchAuthorizationRoom},
 		{"match_authorities", authorities}};
-	if (DumpedObjectBytes(value, "room", measuredRoom.encodedBytes) > room::RoomAuthority::MaximumCheckpointBytes)
+	if (DumpedObjectBytes(value, "room", roomBytes) > room::RoomAuthority::MaximumCheckpointBytes)
 		throw std::length_error("room checkpoint exceeds replication limit");
 	return value;
 }
