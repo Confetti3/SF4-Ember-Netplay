@@ -1,8 +1,10 @@
 //! What keeping a room's replicas in step costs this helper, in the helper
 //! log once a minute: entries its state machine applied, the request bytes it
 //! sent and received for each coordination method (appends, heartbeats among
-//! them, snapshots, authority reads), and the quorum reads that missed
-//! `recovery::AUTHORITY_READ_TIMEOUT`, with the slowest read. A minute in
+//! them, snapshots, authority reads), and the quorum reads, with those that
+//! failed, those that ran past `recovery::AUTHORITY_READ_TIMEOUT` (one of
+//! which right after an answer is excused, `recovery::quorum`) and the
+//! slowest. A minute in
 //! which none of it happened writes nothing; a live room's heartbeats and
 //! authority reads give one line a minute. The counters are the process's,
 //! every room it takes part in together.
@@ -15,6 +17,7 @@ use std::{
 };
 
 use super::Method;
+use crate::recovery::quorum::ReadOutcome;
 
 static COST: Cost = Cost::new();
 
@@ -35,7 +38,8 @@ struct Cost {
     sent: ByMethod<AtomicU64>,
     received: ByMethod<AtomicU64>,
     reads: AtomicU64,
-    read_misses: AtomicU64,
+    read_failures: AtomicU64,
+    read_timeouts: AtomicU64,
     slowest_read_ms: AtomicU64,
 }
 
@@ -46,7 +50,8 @@ impl Cost {
             sent: [const { AtomicU64::new(0) }; Method::ALL.len()],
             received: [const { AtomicU64::new(0) }; Method::ALL.len()],
             reads: AtomicU64::new(0),
-            read_misses: AtomicU64::new(0),
+            read_failures: AtomicU64::new(0),
+            read_timeouts: AtomicU64::new(0),
             slowest_read_ms: AtomicU64::new(0),
         }
     }
@@ -59,7 +64,8 @@ impl Cost {
             sent: self.sent.each_ref().map(take),
             received: self.received.each_ref().map(take),
             reads: take(&self.reads),
-            read_misses: take(&self.read_misses),
+            read_failures: take(&self.read_failures),
+            read_timeouts: take(&self.read_timeouts),
             slowest_read_ms: take(&self.slowest_read_ms),
         }
     }
@@ -80,12 +86,17 @@ pub(crate) fn received(method: Method, bytes: usize) {
     COST.received[slot(method)].fetch_add(bytes as u64, Ordering::Relaxed);
 }
 
-/// A quorum read that took `took` and answered (`true`) or missed its
-/// deadline or failed (`false`).
-pub(crate) fn quorum_read(took: Duration, answered: bool) {
+/// A quorum read that took `took` and ended `outcome`.
+pub(crate) fn quorum_read(took: Duration, outcome: ReadOutcome) {
     COST.reads.fetch_add(1, Ordering::Relaxed);
-    if !answered {
-        COST.read_misses.fetch_add(1, Ordering::Relaxed);
+    match outcome {
+        ReadOutcome::Answered => {}
+        ReadOutcome::Failed => {
+            COST.read_failures.fetch_add(1, Ordering::Relaxed);
+        }
+        ReadOutcome::TimedOut => {
+            COST.read_timeouts.fetch_add(1, Ordering::Relaxed);
+        }
     }
     let millis = u64::try_from(took.as_millis()).unwrap_or(u64::MAX);
     COST.slowest_read_ms.fetch_max(millis, Ordering::Relaxed);
@@ -119,7 +130,8 @@ struct RoomMinute {
     sent: ByMethod<u64>,
     received: ByMethod<u64>,
     reads: u64,
-    read_misses: u64,
+    read_failures: u64,
+    read_timeouts: u64,
     slowest_read_ms: u64,
 }
 
@@ -144,12 +156,13 @@ impl RoomMinute {
         (*self != Self::default()).then(|| {
             format!(
                 "applied={} sent_bytes={} received_bytes={} \
-                 quorum_reads={} quorum_read_misses={} slowest_read={}ms",
+                 quorum_reads={} failed={} timed_out={} slowest_read={}ms",
                 self.applied,
                 bytes(&self.sent),
                 bytes(&self.received),
                 self.reads,
-                self.read_misses,
+                self.read_failures,
+                self.read_timeouts,
                 self.slowest_read_ms
             )
         })
@@ -178,7 +191,8 @@ mod tests {
         let mut busy = RoomMinute {
             applied: 12,
             reads: 60,
-            read_misses: 2,
+            read_failures: 1,
+            read_timeouts: 2,
             slowest_read_ms: 2001,
             ..RoomMinute::default()
         };
@@ -189,7 +203,7 @@ mod tests {
             busy.line().as_deref(),
             Some(
                 "applied=12 sent_bytes=append:18432,snapshot:301120 \
-                 received_bytes=authority:60 quorum_reads=60 quorum_read_misses=2 \
+                 received_bytes=authority:60 quorum_reads=60 failed=1 timed_out=2 \
                  slowest_read=2001ms"
             )
         );
