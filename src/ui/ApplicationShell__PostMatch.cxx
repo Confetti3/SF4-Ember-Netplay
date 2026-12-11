@@ -69,6 +69,10 @@ std::vector<PostMatchOther> OthersOf(const std::vector<room::MemberId>& fighters
     }
     return fought ? others : std::vector<PostMatchOther>{};
 }
+// Every other fighter still holds a seat at `t`.
+bool OthersSeated(const room::Table& t, const std::vector<PostMatchOther>& others) {
+    return std::all_of(others.begin(), others.end(), [&](const PostMatchOther& o) { return room::SeatedAt(t, o.member); });
+}
 // The room has taken this game's result: the game is no longer live at its
 // generation (the table left Playing and Paused, or moved on to another game).
 bool ResultIn(const room::Table& t, std::uint64_t generation) {
@@ -199,9 +203,7 @@ void ApplicationShell::UpdatePostMatch(const ShellView& v, const room::Snapshot&
             promptedGeneration_ = lastFought_.generation;
             const auto& t = snapshot.tables[lastFought_.table];
             auto others = OthersOf(room::GameFighters(t, lastFought_.generation), snapshot.localMember);
-            const bool othersSeated = std::all_of(others.begin(), others.end(),
-                [&](const PostMatchOther& o) { return room::SeatedAt(t, o.member); });
-            if (!others.empty() && othersSeated && t.matchGeneration == lastFought_.generation &&
+            if (!others.empty() && OthersSeated(t, others) && t.matchGeneration == lastFought_.generation &&
                 lastFought_.result != room::MatchResult::Abort && room::SeatedAt(t, snapshot.localMember)) {
                 PostMatchPrompt prompt;
                 prompt.table = lastFought_.table; prompt.generation = lastFought_.generation; prompt.result = lastFought_.result;
@@ -227,7 +229,7 @@ void ApplicationShell::UpdatePostMatch(const ShellView& v, const room::Snapshot&
         // Each other fighter's seat (-1: gone from it), which is also their
         // machine's bit in the battle's input (GGPO's players in seat order).
         const auto seatOf = [&](const PostMatchOther& o) { return room::SeatOfMember(t, o.member); };
-        const bool othersSeated = std::all_of(p.others.begin(), p.others.end(), [&](const PostMatchOther& o) { return seatOf(o) >= 0; });
+        const bool othersSeated = OthersSeated(t, p.others);
         if (p.result == room::MatchResult::Abort && fought.generation == p.generation) p.result = fought.result;
         // The others' answers as soon as the battle's input carries them, kept:
         // the battle reads them only until it decides.
@@ -399,10 +401,9 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
             state(row.chose || theyAskedNew, row.seat >= 0, row.seat);
         others.push_back(std::move(row));
     }
-    const auto anyOther = [&](auto&& test) { return std::any_of(others.begin(), others.end(), test); };
-    const bool othersSeated = !anyOther([](const PostMatchOtherRow& o) { return o.seat < 0; });
-    const bool theyChose = !anyOther([](const PostMatchOtherRow& o) { return !o.chose; });
-    const bool theyDeclined = anyOther([](const PostMatchOtherRow& o) { return o.declined; });
+    const bool othersSeated = OthersSeated(t, p.others);
+    const bool theyChose = std::all_of(others.begin(), others.end(), [](const PostMatchOtherRow& o) { return o.chose; });
+    const bool theyDeclined = std::any_of(others.begin(), others.end(), [](const PostMatchOtherRow& o) { return o.declined; });
     const auto* opponent = single ? others.front().member : nullptr;
     const auto* local = room::FindMember(v.room, v.room.localMember);
     // The one the title names: whoever has left, else whoever is still choosing (a 1v1's opponent either way).

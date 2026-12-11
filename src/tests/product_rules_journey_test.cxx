@@ -231,8 +231,8 @@ void PairPrompt() {
  auto& t=h.view.room.tables[0];t.teams=room::Teams::Pairs;t.p1=2;t.p2=3;t.partners.member[0]=1;t.partners.member[1]=4;
  t.revision=7;t.matchGeneration=5;t.phase=room::TablePhase::Playing;
  std::map<std::string,std::string> words;SetMenuCardTextProbe([&](const std::string& id,const std::string& text){words[id]=text;});
- h.Screen("room");
- h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,5,room::MatchResult::P1Win};
+ h.Screen("room");h.Frame();
+ h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,5,room::MatchResult::P1Win};h.Frame();
  h.view.matchResult=true;h.Frame();
  const std::string choosing=loc::T("postmatch.state.choosing"),ready=loc::T("postmatch.state.ready");
  Check(h.shell.Navigation().Screen()=="post-match","A partner's WIN did not open the prompt");
