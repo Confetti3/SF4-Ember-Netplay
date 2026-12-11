@@ -857,12 +857,13 @@ void ResolvePendingIntents(bool helperReady) {
 			runtime->error = loc::T("runtime.room_catchup_timeout");
 		}
 	// A Ready ends without a notice once the room shows its seat is gone (the
-	// player stood up, or was removed) or the other seat empty. Left armed, it ran out its budget and
-	// blamed the previous match. Only the committed room decides this: a leave
+	// player stood up, or was removed) or another seat of its table empty (the
+	// opponent's, or at a table of pairs a partner's). Left armed, it ran out its
+	// budget and blamed the previous match. Only the committed room decides this: a leave
 	// the room refuses keeps the press.
 	if (runtime->attached && RuntimeSession::netplay &&
 		netplay::DropReadyWithoutSeat(runtime->readyIntent, RuntimeSession::netplay->client.GetRoomSnapshot()))
-		spdlog::info("Ready: dropped, its seat or the opponent's is empty");
+		spdlog::info("Ready: dropped, its seat or another seat of its table is empty");
 	// A parked Ready or lobby edit that never gets its turn is reported, not
 	// forgotten: the player pressed it and GGPO was already retired for it.
 	// A Ready's turn cannot come while the battle runs (a Rematch parked over
