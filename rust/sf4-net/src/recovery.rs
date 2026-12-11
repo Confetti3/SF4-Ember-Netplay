@@ -19,7 +19,7 @@ use crate::{
 };
 
 mod departure;
-pub(crate) mod quorum;
+mod quorum;
 mod transfer;
 pub use crate::probe::{
     ProbeResult, recommended_delay, summarize_datagram_probe, summarize_probe,
@@ -78,7 +78,7 @@ pub struct RecoverySession {
     pub authority_digest: [u8; 32],
     serve_task: std::sync::Arc<tokio::sync::Mutex<Option<JoinHandle<()>>>>,
     /// The last quorum read that answered, shared by every clone's `state`.
-    slow_read_grace: std::sync::Arc<std::sync::Mutex<quorum::SlowReadGrace>>,
+    slow_read_grace: std::sync::Arc<quorum::SlowReadGrace>,
 }
 
 impl RecoverySession {
@@ -416,18 +416,6 @@ impl RecoverySession {
     }
 
     pub async fn state(&self) -> AuthorityState {
-        let metrics = self.coordinator.raft().metrics().borrow().clone();
-        // Runs every second: the shared value hashes its checkpoint once.
-        let committed = self.coordinator.store().committed().await;
-        let (revision, digest) = (committed.revision(), committed.digest());
-        let leader_id = metrics.current_leader.unwrap_or_default();
-        let leader = metrics
-            .membership_config
-            .membership()
-            .get_node(&leader_id)
-            .map(|node| node.addr.clone())
-            .unwrap_or_default();
-        let leader_local = metrics.current_leader == Some(self.incarnation);
         // `writable` means the committed authority is healthy and this helper
         // has a current quorum proof. Native code still gates proposals and
         // control effects on `leader_local`; followers must be able to report
@@ -438,41 +426,39 @@ impl RecoverySession {
         // barrier against every follower's authenticated claim after an
         // election. Followers still verify the claim over their own admitted
         // coordination route and compare it with their locally applied state.
-        let before = quorum::Standing {
-            term: metrics.current_term,
-            leader: metrics.current_leader,
-            revision,
+        let read = async {
+            if self.coordinator.current_leader() == Some(self.incarnation) {
+                self.coordinator.authority_claim().await.map(drop)
+            } else {
+                self.coordinator.read_barrier().await
+            }
         };
-        let read_started = tokio::time::Instant::now();
-        let read = if leader_local {
-            tokio::time::timeout(AUTHORITY_READ_TIMEOUT, self.coordinator.authority_claim())
-                .await
-                .map(|claim| claim.map(drop))
-        } else {
-            tokio::time::timeout(AUTHORITY_READ_TIMEOUT, self.coordinator.read_barrier()).await
-        };
-        let outcome = quorum::ReadOutcome::of(read);
-        crate::coordination::cost::quorum_read(read_started.elapsed(), outcome);
-        let after = quorum::Standing {
-            term: self.coordinator.current_term(),
-            leader: self.coordinator.current_leader(),
-            revision: self.coordinator.committed_revision(),
-        };
-        let quorum = self
+        // The term, leader and `writable` reported are the room as it stands
+        // when the read ends, the moment the read is judged in (`quorum`).
+        let (writable, standing) = self
             .slow_read_grace
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .quorum(outcome, before, after, tokio::time::Instant::now());
-        let writable = quorum && metrics.current_leader.is_some();
+            .read(|| self.coordinator.standing(), read)
+            .await;
+        let metrics = self.coordinator.raft().metrics().borrow().clone();
+        // Runs every second: the shared value hashes its checkpoint once. The
+        // revision is reported with its digest, so both come from here; it is
+        // the judged revision or a later one.
+        let committed = self.coordinator.store().committed().await;
+        let leader = metrics
+            .membership_config
+            .membership()
+            .get_node(&standing.leader.unwrap_or_default())
+            .map(|node| node.addr.clone())
+            .unwrap_or_default();
         AuthorityState {
-            term: metrics.current_term,
-            revision,
+            term: standing.term,
+            revision: committed.revision(),
             incarnation: self.incarnation,
             leader,
             writable,
-            leader_local,
+            leader_local: standing.leader == Some(self.incarnation),
             phase: if writable { "writable" } else { "quorum_lost" }.into(),
-            applied_digest: hex_digest(&digest),
+            applied_digest: hex_digest(&committed.digest()),
             voter_count: metrics.membership_config.membership().voter_ids().count(),
             learner_count: metrics.membership_config.membership().learner_ids().count(),
         }
