@@ -92,16 +92,11 @@ corrections add up and overshoot under the 200-ms delay (policy test
 `SF4E_GGPO_INPUT_REPAIR` (on unless `0`) enables a quiet-input repair policy inside each GGPO
 endpoint. It regenerates the current pending input history with a fresh packet
 sequence and current ACK; it does not replay an old Iroh datagram. Ordinary
-input sends suppress extra repairs. A repair goes out each time 33 ms pass
-with nothing sent while the newest input is unacknowledged, for as long as that
-lasts. A game stalled at the prediction limit adds no input and sends none, so
-its repairs are the only input traffic and run at half the healthy 60 Hz rate
-at most; the period is the only bound. Duplicate/impossible ACKs change nothing.
-
-Until 2026-12-11 repairs backed off through 66/132/200 ms and stopped at four in
-any rolling second. After an outage long enough to stall the game, that left up
-to 200 ms between the link's return and the first packet across it; the fixed
-period leaves under 33 ms (`repair fallback fixture`).
+input sends suppress extra repairs. Repairs start after a 33-ms quiet period,
+back off through 66/132/200 ms, and add at most four packets in any rolling
+one-second window. Their byte bound is four times the existing admitted packet
+size, plus transport overhead. ACK progress can reset the backoff but cannot
+refill the rolling packet budget. Duplicate/impossible ACKs do neither.
 
 The shipping 200-ms fallback remains first in the poll path; repair cannot add
 a second send in that poll. The experiment excludes spectator send endpoints,

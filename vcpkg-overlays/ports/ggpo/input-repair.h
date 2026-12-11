@@ -6,43 +6,51 @@ namespace sf4e {
 namespace netplay {
 
 // Scheduling only: GGPO still owns input history, framing and acknowledgments.
-// While this PC's newest input is unacknowledged and it has sent nothing for
-// RetryMs, the host may send its pending input again. The host calls
-// OnInputSent for normal sends as well as repairs, so a healthy 60 Hz stream
-// never repairs. A stalled game adds no input and so sends none at all; its
-// repairs then go out at half the healthy rate at most. The period is the
-// only bound: a link that carries the healthy stream carries this. Times use
-// unsigned millisecond deltas, matching GGPO's wrapping timeGetTime clock
-// (not wall time).
+// The host calls OnInputSent for normal sends as well as repairs, so a healthy
+// 60 Hz stream needs no extra traffic. Times use unsigned millisecond deltas,
+// matching GGPO's wrapping timeGetTime clock (not wall time).
 class InputRepair {
 public:
-    // Two frames: a stalled game still polls once a frame.
-    static constexpr uint32_t RetryMs = 33;
-
     InputRepair()
-        : enabled_(false), newest_(-1), acknowledged_(-1), last_send_ms_(0), repairs_(0) {}
+        : enabled_(false), newest_(-1), acknowledged_(-1),
+          last_send_ms_(0), retry_ms_(33), history_{}, repairs_(0) {}
 
     void SetEnabled(bool enabled) { enabled_ = enabled; }
     uint32_t Repairs() const { return repairs_; }
 
     void OnInputSent(uint32_t now_ms, int newest_frame) {
-        if (newest_frame > newest_) newest_ = newest_frame;
+        if (newest_frame > newest_) {
+            newest_ = newest_frame;
+            retry_ms_ = 33;
+        }
         last_send_ms_ = now_ms;
     }
 
     void OnAck(int frame) {
-        // A stale or impossible ACK cannot invent progress.
-        if (frame > acknowledged_ && frame <= newest_) acknowledged_ = frame;
+        // A stale or impossible ACK cannot reset backoff or invent progress.
+        if (frame > acknowledged_ && frame <= newest_) {
+            acknowledged_ = frame;
+            retry_ms_ = 33;
+        }
     }
 
     bool TryRepair(uint32_t now_ms, bool transport_idle) {
         // Nothing sent yet means newest_ == acknowledged_ == -1.
         if (!enabled_ || !transport_idle || newest_ <= acknowledged_ ||
-            uint32_t(now_ms - last_send_ms_) < RetryMs) {
+            uint32_t(now_ms - last_send_ms_) < retry_ms_) {
             return false;
         }
+        // A rolling one-second window, not a resettable fixed bucket. Even
+        // advancing ACKs cannot refill this budget. Extra traffic is bounded
+        // to four packets times the existing admitted gameplay packet size.
+        uint32_t& oldest = history_[repairs_ % 4];
+        if (repairs_ >= 4 && uint32_t(now_ms - oldest) < 1000) {
+            return false;
+        }
+        oldest = now_ms;
         ++repairs_;
         last_send_ms_ = now_ms;
+        retry_ms_ = retry_ms_ < 100 ? retry_ms_ * 2 : 200;
         return true;
     }
 
@@ -51,6 +59,8 @@ private:
     int newest_;
     int acknowledged_;
     uint32_t last_send_ms_;
+    uint32_t retry_ms_;
+    uint32_t history_[4];
     uint32_t repairs_;
 };
 
