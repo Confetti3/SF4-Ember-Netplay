@@ -10,6 +10,7 @@
 #include "../common/NetworkRoute.hxx"
 #include "RoomFailure.hxx"
 #include "ClientEffectQueue.hxx"
+#include "EvictedEffects.hxx"
 #include "../common/RoomLimits.hxx"
 #include "Admission.hxx"
 #include "../netplay/IdentityView.hxx"
@@ -332,8 +333,9 @@ private:
     bool HandleHelperError(const nlohmann::json& event);
     void PumpCheckpoint();
     // What the client queue does with the message at its head: deliver it,
-    // park it there, or drop it. Missing: a committed effect the applied
-    // journal no longer holds; HeadGate drops it or fails the room.
+    // park it there, or drop it. Missing: a committed effect neither the
+    // applied journal nor the owed effects hold; HeadGate drops it or fails
+    // the room.
     enum class EffectVerdict { Deliver, Park, Drop, Missing };
     // Parses a message once, attaches the parsed payload as its body when it
     // delivers, and caches a parked effect's checked token on the message.
@@ -343,7 +345,8 @@ private:
     EffectVerdict CommitGate(const EffectEnvelope& token) const;
     // CommitGate for the token of the message at the head, with what only the
     // message says: who sent it, and whether a Missing effect is replaceable
-    // state (Drop) or would be lost without a word (the room fails by name).
+    // state or a late copy (Drop), or one this PC never had the envelope of
+    // and would lose without a word (the room fails by name, EvictedEffects).
     EffectVerdict HeadGate(const Message& message, const EffectEnvelope& token);
     // Recipient and duplicate checks, then rewrites the payload without its
     // token and attaches `payload` as the body.
@@ -491,6 +494,8 @@ private:
 		nlohmann::json pendingCommittedMarker;
 		std::vector<EffectEnvelope> appliedEffects;
 		std::set<std::pair<std::uint64_t, std::uint64_t>> deliveredEffects;
+		// What the applied journal let go: owed, late or lost (EvictedEffects.hxx).
+		EvictedEffects evictedEffects;
 		std::map<room::MemberId, room::ConnectionRef> effectRecipients;
 		std::uint64_t effectsRevision = 0;
 		std::uint64_t receivedRevision = 0;

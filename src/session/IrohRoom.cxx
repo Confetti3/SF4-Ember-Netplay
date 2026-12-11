@@ -569,12 +569,13 @@ bool IrohRoom::ConsumeCoordinationEvent(const json& event, const std::string& ty
 }
 
 IrohRoom::EffectVerdict IrohRoom::CommitGate(const EffectEnvelope& token) const {
-    // An effect in the activated journal is committed whatever its term.
-    // That is how a successor's replay reaches this client after a handoff:
-    // the replay keeps the term it was committed in, which by then is older
-    // than the coordination term.
+    // An effect in the activated journal, or owed here since it left it
+    // (EvictedEffects), is committed whatever its term. That is how a
+    // successor's replay reaches this client after a handoff: the replay keeps
+    // the term it was committed in, by then older than the coordination term.
     const bool activated=token.revision<=replica_.effectsRevision &&
-        std::find(replica_.appliedEffects.begin(),replica_.appliedEffects.end(),token)!=replica_.appliedEffects.end();
+        (std::find(replica_.appliedEffects.begin(),replica_.appliedEffects.end(),token)!=replica_.appliedEffects.end() ||
+         replica_.evictedEffects.Owes(token));
     if(activated) return EffectVerdict::Deliver;
     // An older term's effect that is not in the activated journal may
     // never commit; drop it rather than park it at the queue head. If it
@@ -587,7 +588,7 @@ IrohRoom::EffectVerdict IrohRoom::CommitGate(const EffectEnvelope& token) const 
     // the token deliverable or rejects the staged checkpoint; dropping it
     // here strands a valid native grant permanently.
     if(token.term>room_.coordination.term || token.revision>replica_.effectsRevision) return EffectVerdict::Park;
-    // This term's commit, applied, and gone from the journal it applied with.
+    // This term's commit, applied, gone from the journal and not owed here.
     return EffectVerdict::Missing;
 }
 
@@ -605,8 +606,15 @@ IrohRoom::EffectVerdict IrohRoom::HeadGate(const Message& message, const EffectE
     auto effect=token;
     effect.chat=message.tag.projection==RoomProjection::SnapshotWithChat;
     if(Replaceable(effect,replica_.appliedEffects) || !FromLeader(message.connection)) return EffectVerdict::Drop;
-    // A reply, an event, a grant or the chat would be lost without a word
-    // (SessionRecovery.hxx: GuaranteedEffectEnvelopes). Fail instead, so the
+    // A late copy: a journal applied here held its effect and nothing is owed
+    // of it, so it was delivered here already or was never this PC's.
+    if(replica_.evictedEffects.Journaled(token)) {
+        spdlog::info("Room: late copy of an effect gone from the applied journal dropped type={} term={} revision={} sequence={} applied={}",
+            token.type,token.term,token.revision,token.sequence,replica_.effectsRevision);
+        return EffectVerdict::Drop;
+    }
+    // Without its envelope here, a reply, an event, a grant or the chat would
+    // be lost without a word (GuaranteedEffectEnvelopes): fail instead, so the
     // player rejoins a room they can see whole.
     spdlog::warn("Room: committed effect gone from the applied journal type={} term={} revision={} sequence={} applied={}",
         token.type,token.term,token.revision,token.sequence,replica_.effectsRevision);
@@ -615,6 +623,8 @@ IrohRoom::EffectVerdict IrohRoom::HeadGate(const Message& message, const EffectE
 }
 
 IrohRoom::EffectVerdict IrohRoom::DeliverCommitted(Message& message, const EffectEnvelope& token, json& payload) {
+    // The first copy that gets here settles an owed effect, delivered or not.
+    replica_.evictedEffects.Settle(token);
     const auto recipient=replica_.effectRecipients.find(token.recipient);
     if(recipient==replica_.effectRecipients.end() || recipient->second.host!=token.endpoint.host ||
         recipient->second.user!=token.endpoint.user ||
