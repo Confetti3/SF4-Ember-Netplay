@@ -183,19 +183,18 @@ static void RepairOptInAndHealthyTraffic() {
     CHECK(r.Repairs() == 0);
 }
 
-static void RepairBackoffAndBudget() {
+static void RepairPeriod() {
     auto r = Repair();
     r.OnInputSent(0, 10);
-    const uint32_t times[] = {33, 99, 231, 431};
-    for (auto now : times) {
+    // Every period while the input stays unacknowledged, with no backoff and
+    // no budget beside the period.
+    for (uint32_t now = InputRepair::RetryMs; now <= 2000; now += InputRepair::RetryMs) {
         CHECK(!r.TryRepair(now - 1, true));
         CHECK(r.TryRepair(now, true));
         CHECK(!r.TryRepair(now, true));
         r.OnInputSent(now, 10); // Real host regenerates the same pending input.
     }
-    CHECK(!r.TryRepair(1032, true));
-    CHECK(r.TryRepair(1033, true));
-    CHECK(r.Repairs() == 5);
+    CHECK(r.Repairs() == 2000 / InputRepair::RetryMs);
 }
 
 static void RepairAcknowledgments() {
@@ -203,15 +202,13 @@ static void RepairAcknowledgments() {
     r.OnInputSent(0, 10);
     r.OnAck(11); // Impossible forward ACK cannot make pending input disappear.
     CHECK(r.TryRepair(33, true));
-    r.OnAck(5); // Genuine progress may shorten backoff.
-    CHECK(r.TryRepair(66, true));
-    r.OnAck(5); // Duplicate/stale ACKs must not reset that backoff.
+    r.OnAck(5); // Progress short of the newest input leaves it owed.
     r.OnAck(4);
-    CHECK(!r.TryRepair(99, true));
-    CHECK(r.TryRepair(132, true));
+    CHECK(r.TryRepair(66, true));
     r.OnAck(10); // GGPO retains the ACKed frame: it is not an unacked input.
     CHECK(!r.TryRepair(1000, true));
     r.OnInputSent(1000, 11);
+    CHECK(!r.TryRepair(1032, true));
     CHECK(r.TryRepair(1033, true));
 }
 
@@ -223,24 +220,27 @@ static void RepairBackpressureAndWrap() {
     CHECK(!r.TryRepair(start + 33, false));
     CHECK(r.Repairs() == 0);
     CHECK(r.TryRepair(start + 33, true));
-    CHECK(!r.TryRepair(start + 98, true));
-    CHECK(r.TryRepair(start + 99, true));
+    CHECK(!r.TryRepair(start + 65, true));
+    CHECK(r.TryRepair(start + 66, true));
 }
 
-static void RepairRollingBudgetUnderProgress() {
+// Whatever the inputs and ACKs do, two sends of any kind are never closer
+// than the period when one of them is a repair: at most half the 60 Hz stream.
+static void RepairRateBound() {
     auto r = Repair();
-    std::vector<uint32_t> sends;
+    uint32_t lastSend = 0;
     for (uint32_t now = 0; now < 10000; ++now) {
         if (now % 100 == 0) {
             r.OnInputSent(now, int(now / 100 + 1));
             r.OnAck(int(now / 100));
+            lastSend = now;
         }
-        if (r.TryRepair(now, true)) sends.push_back(now);
+        if (r.TryRepair(now, true)) {
+            CHECK(now - lastSend >= InputRepair::RetryMs);
+            lastSend = now;
+        }
     }
-    CHECK(!sends.empty());
-    for (size_t i = 4; i < sends.size(); ++i) {
-        CHECK(sends[i] - sends[i - 4] >= 1000);
-    }
+    CHECK(r.Repairs() == 10000 / 100 * 3);
 }
 
 // A scheduling fixture, not a network-performance benchmark. Incorporates
@@ -269,10 +269,16 @@ static uint32_t FirstDeliveredSend(bool experiment, uint32_t lossEndsMs) {
 
 static void RepairFallbackFixture() {
     CHECK(FirstDeliveredSend(false, 50) == 201);
-    CHECK(FirstDeliveredSend(true, 50) == 99);
+    CHECK(FirstDeliveredSend(true, 50) == 66);
     CHECK(FirstDeliveredSend(false, 100) == 201);
-    CHECK(FirstDeliveredSend(true, 100) == 201);
-    CHECK(FirstDeliveredSend(true, 1900) != 0);
+    CHECK(FirstDeliveredSend(true, 100) == 132);
+    // However long the link is gone, the first send it carries leaves within
+    // a period of its return; the fallback alone can take 200 ms.
+    for (uint32_t lossEnds = 1; lossEnds <= 2000; ++lossEnds) {
+        const uint32_t repaired = FirstDeliveredSend(true, lossEnds);
+        CHECK(repaired >= lossEnds && repaired < lossEnds + InputRepair::RetryMs);
+        CHECK(FirstDeliveredSend(false, lossEnds) <= lossEnds + 200);
+    }
 }
 
 int main() {
@@ -285,10 +291,10 @@ int main() {
         {"rift both sides converge", RiftBothSidesConverge},
         {"limiter shift", LimiterShift},
         {"repair opt-in/healthy", RepairOptInAndHealthyTraffic},
-        {"repair backoff/budget", RepairBackoffAndBudget},
+        {"repair period", RepairPeriod},
         {"repair acknowledgments", RepairAcknowledgments},
         {"repair backpressure/wrap", RepairBackpressureAndWrap},
-        {"repair rolling budget", RepairRollingBudgetUnderProgress},
+        {"repair rate bound", RepairRateBound},
         {"repair fallback fixture", RepairFallbackFixture},
     };
     for (const auto& test : tests) {
