@@ -36,22 +36,31 @@ fSystem::MementoTail LiveTail(rSystem* system) {
     return tail;
 }
 
-// The room after the fixed part in the memento slot `m` of the battle's own
-// key: false when `m` is not one of its slots or the slot is smaller than
-// the fixed part.
-bool TailRoom(rSystem* system, const void* m, uint64_t& room) {
-    const uint64_t slot = sf4e::memento::SlotBytes(*rSystem::GetMementoKey(system), m);
-    if (slot < kSystemMementoFixedBytes) return false;
-    room = slot - kSystemMementoFixedBytes;
-    return true;
-}
-
-void ReportTailRefused(const char* operation, const fSystem::MementoTail& tail) {
+void ReportRefused(const char* operation, uint64_t slot, uint64_t tailBytes) {
     static unsigned noted = 0;
     if (noted >= 8) return;
     ++noted;
-    spdlog::error("System memento: {} refused, the slot cannot hold {} GFx actions and {} tasks ({} bytes after {:#x})",
-        operation, tail.firstCount, tail.secondCount, tail.Bytes(), kSystemMementoFixedBytes);
+    spdlog::error("System memento: {} refused, its slot of the battle's key holds {} bytes, not {:#x} plus a {}-byte tail",
+        operation, slot, kSystemMementoFixedBytes, tailBytes);
+}
+
+// Places `tail` after the fixed part of the memento slot `m` of the battle's
+// own key. `tail` is read only once the slot is known to hold the fixed part,
+// since the counts a restore places lie in that slot. False, logging why, when
+// `m` is not one of the key's slots or the slot cannot hold the tail.
+template <class Byte, class Actions, class Tasks>
+bool PlaceTail(rSystem* system, Byte* m, const fSystem::MementoTail& tail, const char* operation,
+    Actions& actions, Tasks& tasks) {
+    const uint64_t slot = sf4e::memento::SlotBytes(*rSystem::GetMementoKey(system), m);
+    if (slot < kSystemMementoFixedBytes) {
+        ReportRefused(operation, slot, 0);
+        return false;
+    }
+    if (!tail.Place(m + kSystemMementoFixedBytes, slot - kSystemMementoFixedBytes, actions, tasks)) {
+        ReportRefused(operation, slot, tail.Bytes());
+        return false;
+    }
+    return true;
 }
 }
 
@@ -88,11 +97,9 @@ int fSystem::RecordToMemento(Memento* m, GameMementoKey::MementoID* id) {
     // Lay the tail out for the live battle; RecordAllToInternalMementos sized
     // the key's slot for it.
     const MementoTail tail = LiveTail(_this);
-    uint64_t room = 0;
     sf4e::memento::Entries<Platform::GFxApp::ActionMemento> actions{};
     sf4e::memento::Entries<Eva::TaskCore::TaskEntry> tasks{};
-    if (!TailRoom(_this, m, room) || !tail.Place((uint8_t*)m + kSystemMementoFixedBytes, room, actions, tasks)) {
-        ReportTailRefused("record", tail);
+    if (!PlaceTail(_this, (uint8_t*)m, tail, "record", actions, tasks)) {
         sf4e::Game::MementoFailure::record = true;
         return 0;
     }
@@ -147,12 +154,9 @@ int fSystem::RestoreFromMemento(Memento* m, GameMementoKey::MementoID* id) {
     rSystem* _this = rSystem::FromMementoable(this);
     // Place the tail from the counts the record wrote, before anything live
     // is written: a slot that cannot hold them restores nothing.
-    uint64_t room = 0;
     sf4e::memento::Entries<const Platform::GFxApp::ActionMemento> actions{};
     sf4e::memento::Entries<const Eva::TaskCore::TaskEntry> tasks{};
-    if (!TailRoom(_this, m, room) ||
-        !additional->tail.Place((const uint8_t*)m + kSystemMementoFixedBytes, room, actions, tasks)) {
-        ReportTailRefused("restore", additional->tail);
+    if (!PlaceTail(_this, (const uint8_t*)m, additional->tail, "restore", actions, tasks)) {
         sf4e::Game::MementoFailure::restore = true;
         return 0;
     }
