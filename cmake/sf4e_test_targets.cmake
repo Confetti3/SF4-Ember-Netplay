@@ -209,6 +209,7 @@ sf4e_add_unit_test(NAME MusicChoicesStore SOURCES "src/tests/music_choices_store
 # Each interface preference loads on its own: a wrong-typed value costs only its own setting.
 sf4e_add_unit_test(NAME PlayerPreferencesLoad SOURCES "src/tests/player_preferences_load_test.cxx" LIBS sf4e_settings TIMEOUT 15)
 sf4e_add_unit_test(NAME RoomDefaultsPing SOURCES "src/tests/room_defaults_ping_test.cxx" LIBS sf4e_settings STD 17 TIMEOUT 30)
+sf4e_add_unit_test(NAME RoomDefaultsTeams SOURCES "src/tests/room_defaults_teams_test.cxx" LIBS sf4e_settings STD 17 TIMEOUT 30)
 sf4e_add_unit_test(NAME PublicRoomFilterJson SOURCES "src/tests/public_room_filter_json_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 sf4e_add_unit_test(NAME UiPreferencesStore SOURCES "src/tests/ui_preferences_store_test.cxx" LIBS sf4e_settings)
 sf4e_add_unit_test(NAME RecordingFileStore SOURCES "src/tests/recording_file_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)

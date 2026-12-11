@@ -24,6 +24,7 @@ std::vector<std::string> ValueLabels(const MenuEntry& e) {
     if (id == "delay-policy") return Words({"room.delay_policy.shared", "room.delay_policy.own"});
     if (id == "room-type") for (const auto type : {room::RoomType::Classic, room::RoomType::Arcade, room::RoomType::King}) labels.push_back(RoomTypeName(type));
     if (id == "teams") return Words({"rules.teams.singles", "rules.teams.pairs"});
+    if (id == "pair-play") return Words({"rules.pair_play.scramble", "rules.pair_play.tag"});
     if (id == "visibility") return Words({"public.visibility.private", "public.visibility.public"});
     if (id == "privacy" || id == "room-privacy") return Words({"room.privacy.friends", "room.privacy.hidden"});
     if (id == "watched-picture" || id == "arrange-picture") return Words({"size.small", "size.large", "room.v2.picture_none"});

@@ -5872,6 +5872,18 @@ msgstr "2v2"
 msgid "rules.teams.detail"
 msgstr "2v2: twee spelers per kant, elk speelt één vechter van het team van zijn kant. Niemand kijkt naar een tafel met duo's."
 
+msgid "rules.pair_play"
+msgstr "2v2-spel"
+
+msgid "rules.pair_play.scramble"
+msgstr "Scramble"
+
+msgid "rules.pair_play.tag"
+msgstr "Tag"
+
+msgid "rules.pair_play.detail"
+msgstr "Scramble: alle vier vechters tegelijk in beeld. Tag: één vechter per kant in beeld, en elke speler wisselt zijn eigen vechter in."
+
 msgid "room.teams.private_classic"
 msgstr "Een 2v2-kamer is privé en klassiek."
 

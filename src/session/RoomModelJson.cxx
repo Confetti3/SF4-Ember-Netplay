@@ -351,6 +351,8 @@ void to_json(nlohmann::json& json, const Rules& value) {
 	if (value.winnerKeepsFighter) json["winner_keeps_fighter"] = true;
 	// Only a game's own rule other than its default, likewise (SF4 and SFV have none).
 	if (value.gameRule != 0) json["game_rule"] = value.gameRule;
+	// Only Tag, likewise (only a table of pairs plays it; SF4 and SFV have none).
+	if (value.pairPlay != PairPlay::Scramble) json["pair_play"] = static_cast<int>(value.pairPlay);
 }
 void from_json(const nlohmann::json& json, Rules& value) {
 	const auto format = ReadInt(json, "format", 0, MaxSetLength);
@@ -368,6 +370,7 @@ void from_json(const nlohmann::json& json, Rules& value) {
 	if (keeps != json.end() && !keeps->is_boolean()) throw std::invalid_argument("room winner keeps fighter field");
 	value.winnerKeepsFighter = keeps != json.end() && keeps->get<bool>();
 	value.gameRule = json.contains("game_rule") ? static_cast<std::uint8_t>(ReadInt(json, "game_rule", 0, MaxGameRuleChoices - 1)) : 0;
+	value.pairPlay = ReadChoice(json, "pair_play", PairPlay::Scramble, ValidPairPlay);
 	// "training" and "time_before_practice", from the per-table Practice match
 	// the room's own flag replaced, are not read.
 	if (!value.Valid()) throw std::invalid_argument("room rules");

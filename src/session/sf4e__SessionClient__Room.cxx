@@ -232,6 +232,7 @@ void SessionClient::ProjectSelectedRoomTable() {
 	_lobbyData.members.clear();
 	_lobbyData.editionSelect = table.rules.editionSelect;
 	_lobbyData.gameRule = table.rules.gameRule;
+	_lobbyData.pairPlay = table.rules.pairPlay;
 	_lobbyData.roundCount = table.rules.roundCount;
 	_lobbyData.roundTime.integral = room::MatchRoundTime(_roomSnapshot, table);
 	_lobbyData.roundTime.fractional = 0;

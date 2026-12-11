@@ -87,6 +87,8 @@ namespace sf4e {
 			std::vector<MemberData> members;
 			// The table's game rule (room::Rules::gameRule).
 			std::uint8_t gameRule = 0;
+			// How the table's pairs play (room::Rules::pairPlay); read only at a table of pairs.
+			room::PairPlay pairPlay = room::PairPlay::Scramble;
 
 			static const LobbyData NULL_LOBBY;
 		};
@@ -455,6 +457,8 @@ namespace sf4e {
 				{"roundTime", value.roundTime}, {"trainingMode", value.trainingMode}, {"members", value.members}};
 			// Only for a rule other than the default, so a game that defines none (SF4, SFV) sends what it always sent.
 			if (value.gameRule != 0) j["gameRule"] = value.gameRule;
+			// Only Tag, likewise: a game that plays no pairs sends what it always sent.
+			if (value.pairPlay != room::PairPlay::Scramble) j["pairPlay"] = static_cast<int>(value.pairPlay);
 		}
 		inline void from_json(const nlohmann::json& j, LobbyData& value) {
 			const LobbyData defaults;
@@ -465,6 +469,9 @@ namespace sf4e {
 			value.trainingMode = j.value("trainingMode", defaults.trainingMode);
 			value.members = j.value("members", defaults.members);
 			value.gameRule = j.value("gameRule", defaults.gameRule);
+			const long long pairPlay = j.value("pairPlay", static_cast<long long>(defaults.pairPlay));
+			if (!room::ValidPairPlay(pairPlay)) throw std::invalid_argument("lobby pair play");
+			value.pairPlay = static_cast<room::PairPlay>(pairPlay);
 		}
 		// A match input delay as the sender wrote it: the generic reader narrows a number to eight bits first,
 		// which would turn 257 into 1.

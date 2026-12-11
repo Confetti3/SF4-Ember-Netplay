@@ -94,10 +94,16 @@ inline void ValidateMemberIds(const std::vector<MemberId>& ids) {
 	for (const auto id : ids) if (id == 0 || !seen.insert(id).second) throw std::invalid_argument("room duplicate member");
 }
 
-// A room's or table's Teams ("teams", written only for Pairs): Singles when absent.
-inline Teams ReadTeams(const nlohmann::json& json) {
-	return json.contains("teams") ? static_cast<Teams>(ReadInt(json, "teams", 0, static_cast<int>(Teams::Pairs))) : Teams::Singles;
+// A choice written by its number under `key` only when it is not `absent` (`valid`: ValidTeams, ValidPairPlay):
+// `absent` without the key; a number that is no choice throws.
+template <class Choice> Choice ReadChoice(const nlohmann::json& json, const char* key, Choice absent, bool (*valid)(long long)) {
+	if (!json.contains(key)) return absent;
+	const int number = ReadInt(json, key, 0, UINT8_MAX);
+	if (!valid(number)) throw std::out_of_range("room choice field");
+	return static_cast<Choice>(number);
 }
+// A room's or table's Teams ("teams", written only for Pairs): Singles when absent.
+inline Teams ReadTeams(const nlohmann::json& json) { return ReadChoice(json, "teams", Teams::Singles, ValidTeams); }
 
 // A table of pairs' partner seats as Table's JSON writes them: each list two long, each delay one a room can record.
 inline PartnerSeats ReadPartnerSeats(const nlohmann::json& json) {
