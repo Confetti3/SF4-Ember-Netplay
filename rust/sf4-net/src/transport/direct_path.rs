@@ -100,9 +100,11 @@ pub async fn wait_for_direct(connection: &Connection, wait: Duration) -> bool {
     }
 }
 
-/// The step between a game handshake and its game: log `game`'s path events
-/// from here on and, as `wait` says, give it `DIRECT_PATH_WAIT` to go direct.
+/// The step between a game handshake and its game: give `game`'s direct
+/// paths the game's timers (`game_paths`), log its path events from here on
+/// and, as `wait` says, give it `DIRECT_PATH_WAIT` to go direct.
 pub async fn settle(game: GameConnection, wait: PathWait) -> SettledGame {
+    super::game_paths::apply(&game.connection);
     let auth = &game.authorization;
     let tag = crate::helper_log::game_tag(auth.peer, auth.key.generation);
     crate::helper_log::paths::watch(&game.connection, tag);

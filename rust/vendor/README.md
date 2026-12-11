@@ -18,7 +18,8 @@ the MIT licence (the crate is MIT OR Apache-2.0). The crate ships only
 `LICENSE-APACHE` were added from the v1.1.0 tag of n0-computer/iroh. Modified
 by SF4 Ember Netplay, 2026-11-23, 2026-11-25 and 2026-12-11; every change is
 marked `Ember patch` in the files it touches (`src/net_report.rs`,
-`src/endpoint.rs`, `src/socket.rs`, `src/socket/metrics.rs`,
+`src/endpoint.rs`, `src/endpoint/quic.rs`, `src/socket.rs`,
+`src/socket/metrics.rs`, `src/socket/remote_map/remote_state/path_watcher.rs`,
 `src/socket/transports.rs`, `src/socket/transports/relay.rs` and
 `src/socket/transports/relay/actor.rs` so far).
 
@@ -95,6 +96,14 @@ before the home relay moves.
    recovers it like any loss. Nothing waits, so no waker is needed; the
    datagrams that go keep their order. The helper's per-minute endpoint
    line reports the count.
+7. **A path's timers can be set** (2026-12-11). iroh's `Path` gives a path's
+   statistics but not noq's per-path setters, and noq's `ClosedPath` was not
+   re-exported. `Path::set_max_idle_timeout` and
+   `Path::set_keep_alive_interval` now call noq's, and `ClosedPath` is
+   exported from `iroh::endpoint`. The helper uses them on game connections
+   only: their direct paths get a 3 s idle timeout and a 1 s keep-alive
+   (iroh's default 15 s outlasts GGPO's 8 s), relay paths and every other
+   connection keep iroh's settings. Nothing in iroh calls them.
 
 Tests: `test_full_report_keeps_preferred_relay_hysteresis`,
 `test_unmeasured_preferred_relay_is_left_on_the_second_report` and
