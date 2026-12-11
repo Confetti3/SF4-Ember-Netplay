@@ -5991,6 +5991,12 @@ msgstr "有人在队列中等待时不能再战。"
 msgid "postmatch.room_unplaced"
 msgstr "在房间中但未参战：{0}"
 
+msgid "postmatch.room_unplaced.separator"
+msgstr "、"
+
+msgid "postmatch.room_unplaced.more"
+msgstr " +{0}"
+
 msgid "postmatch.not_seated"
 msgstr "你已不在这张桌子的席位上。"
 

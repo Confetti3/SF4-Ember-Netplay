@@ -125,7 +125,7 @@ void DrawTeamParts(const sf4e::ui::ShellView& view, float s) {
     y+=16*s;
     const post_match_rows::Player players[]={{"pm-you",&view.room.members[0],true,true,false,"Rematch"},{"pm-opponent",&view.room.members[1],false,true,false,"Choosing"}};
     for(const auto& player:players){
-        post_match_rows::DrawPlayer(view,d,{ImVec2(x,y),ImVec2(x+rowWidth+120*s,y+post_match_rows::RowHeight*s)},player,{});
+        post_match_rows::DrawPlayer(view,d,{ImVec2(x,y),ImVec2(x+rowWidth+120*s,y+post_match_rows::RowHeight*s)},player);
         y+=(post_match_rows::RowHeight+8)*s;
     }
     ImGui::End();

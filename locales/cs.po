@@ -5983,6 +5983,12 @@ msgstr "Žádná odveta, dokud někdo čeká ve frontě."
 msgid "postmatch.room_unplaced"
 msgstr "V místnosti, nehrají: {0}"
 
+msgid "postmatch.room_unplaced.separator"
+msgstr ", "
+
+msgid "postmatch.room_unplaced.more"
+msgstr " +{0}"
+
 msgid "postmatch.not_seated"
 msgstr "U tohoto stolu už nesedíš."
 

@@ -531,6 +531,9 @@ inline bool LocalLeftSeat(const Snapshot& snapshot) {
 inline std::uint32_t SetGoal(const Snapshot& room, const Table& table) {
 	return (std::max)(static_cast<std::uint32_t>(table.rules.format), RulesOf(room).setAlwaysEnds ? 1u : 0u);
 }
+// The set at `table` never ends (SetGoal 0): its pair plays on until one of
+// them leaves, so nobody waiting gets the seat by the set's rotation.
+inline bool SetNeverEnds(const Snapshot& room, const Table& table) { return SetGoal(room, table) == 0; }
 
 // Whether the game that just ended with `result` leaves the pair to fight on in
 // place, rather than ending the set for the room to rotate.

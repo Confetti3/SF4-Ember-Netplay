@@ -5983,6 +5983,12 @@ msgstr "Nie ma rewanżu, gdy ktoś czeka w kolejce."
 msgid "postmatch.room_unplaced"
 msgstr "W pokoju, nie grają: {0}"
 
+msgid "postmatch.room_unplaced.separator"
+msgstr ", "
+
+msgid "postmatch.room_unplaced.more"
+msgstr " +{0}"
+
 msgid "postmatch.not_seated"
 msgstr "Nie siedzisz już przy tym stole."
 

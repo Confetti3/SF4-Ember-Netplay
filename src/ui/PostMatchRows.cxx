@@ -50,8 +50,9 @@ v2::Box ButtonBox(v2::Box row) {
     return {ImVec2(row.max.x - width, row.min.y), row.max};
 }
 
-std::optional<v2::Box> DrawPlayer(const ShellView& v, ImDrawList* d, v2::Box row, const Player& player, post_match_friend::State edge) {
+std::optional<v2::Box> DrawPlayer(const ShellView& v, ImDrawList* d, v2::Box row, const Player& player) {
     const float s = Scale();
+    const post_match_friend::State edge = player.edge;
     const auto& c = v2::Colors();
     d->AddRectFilled(row.min, row.max, c.ink, 4 * s);
     d->AddRect(row.min, row.max, c.border, 4 * s, 0, Hairline());

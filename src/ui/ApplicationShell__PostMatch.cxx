@@ -53,9 +53,9 @@ std::string UnplacedText(const std::vector<const room::Member*>& unplaced) {
     std::string names;
     for (std::size_t i = 0; i < unplaced.size() && i < Named; ++i) {
         NoteUserText(unplaced[i]->name);
-        names += (i ? ", " : "") + unplaced[i]->name;
+        names += (i ? std::string(loc::T("postmatch.room_unplaced.separator")) : std::string()) + unplaced[i]->name;
     }
-    if (unplaced.size() > Named) names += " +" + std::to_string(unplaced.size() - Named);
+    if (unplaced.size() > Named) names += loc::Tf("postmatch.room_unplaced.more", unplaced.size() - Named);
     return loc::Tf("postmatch.room_unplaced", names);
 }
 // The prompt's time. The game's WIN waits as long for a fighter still asked,
@@ -69,6 +69,14 @@ using room_controls::ExitFromPlace;
 // The single presses that answer without the focus: B Back to room, Y
 // Character select, Options New opponent (none: Branding::postMatchConfirmOnly).
 bool DirectAnswers() { return !ember::Product().branding.postMatchConfirmOnly; }
+// The prompt's action as it answers: without direct answers, Back and those
+// shortcuts are no action at all, so only a button's confirm answers. The
+// presses that answer nothing (View's Add friend, the Ultra's step) stay.
+MenuAction ConfirmOnly(const MenuAction& raw) {
+    const bool direct = raw.kind == MenuAction::Back ||
+        (raw.kind == MenuAction::Shortcut && (raw.delta == MenuInput::Fighter || raw.delta == MenuInput::Options));
+    return direct && !DirectAnswers() ? MenuAction{} : raw;
+}
 // The other fighters of a game `local` fought, as the prompt keeps them; none
 // when `local` did not fight it or one of its seats is empty.
 std::vector<PostMatchOther> OthersOf(const std::vector<room::MemberId>& fighters, room::MemberId local) {
@@ -360,14 +368,9 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     const auto& p = *postMatch_;
     const auto& t = v.room.tables[p.table];
     const int mine = room::SeatOfMember(t, v.room.localMember);
-    // A 1v1's opponent; a table of pairs has three others. The cabinets' pair
-    // rules below never meet a table of pairs: only a private Classic room
-    // has them (room::PairsOfferedFor).
-    const bool single = p.others.size() == 1;
-    const room::MemberId opponentId = single ? p.others.front().member : 0;
-    const int theirs = single ? room::SeatOfMember(t, opponentId) : -1;
     const auto standing = room::StandingAfter(v.room, t, p.generation, p.result);
     const bool midSet = t.rules.format != room::SetFormat::Unlimited && !standing.over;
+    const bool othersSeated = OthersSeated(t, p.others);
     // An Arcade or King of the hill room after a set: the pair decides when
     // nobody waited alone but others sit at the cabinets; a King loser arrives
     // already asking for a new opponent. Once one of them has left the table
@@ -375,15 +378,19 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     // to choose (an opponent gone from the cabinets has left, as in a Classic
     // room). A pair still seated together (nobody else to play, or the result
     // still on its way, as in an Unlimited game that may go on in place) has
-    // the ordinary Rematch, as a Classic pair does.
+    // the ordinary Rematch, as a Classic pair does. Cabinets seat no table of
+    // pairs (only a private Classic room has them, room::PairsOfferedFor), so
+    // the others here are the opponent alone.
     const bool cabinets = room::RulesOf(v.room).cabinets && !midSet;
-    const bool deciding = cabinets && t.deciding && mine >= 0 && theirs >= 0;
+    const bool deciding = cabinets && t.deciding && mine >= 0 && othersSeated;
     // Rematch and New opponent, and Y, follow the pair's answers as the
     // cabinet and the room's bar offer them (DescribeArcadeChoice).
     const auto answer = deciding ? room_controls::DescribeArcadeChoice(v, static_cast<std::size_t>(p.table), mine) : room_controls::ArcadeChoice{};
     const bool newOpponentOpen = answer.newOpponentOpen && !p.left;
-    const bool opponentGone = room::CabinetOf(v.room, opponentId) < 0;
-    const bool rotates = cabinets && !deciding && (mine < 0 || (theirs < 0 && !opponentGone));
+    const bool othersMoved = std::any_of(p.others.begin(), p.others.end(), [&](const PostMatchOther& o) {
+        return !room::SeatedAt(t, o.member) && room::CabinetOf(v.room, o.member) >= 0;
+    });
+    const bool rotates = cabinets && !deciding && (mine < 0 || othersMoved);
     // Chosen is a commitment to play on: Rematch, a Ready, or this PC's
     // press. Asking for a new opponent is an answer that Rematch can still
     // take back (RoomAuthority::ApplyRematch), so it is not.
@@ -394,7 +401,7 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     // they are not offered and do not replace the answer shown. Once the game
     // is over they close the prompt as ever.
     const bool committed = readied && netplay::Fighting(v.session.match);
-    const bool askedNew = deciding && t.wantsNew[mine], theyAskedNew = deciding && t.wantsNew[theirs];
+    const bool askedNew = deciding && t.wantsNew[mine];
     const auto state = [&](bool answered, bool seated, int seat) {
         return std::string(loc::T(!seated ? "postmatch.state.left" : !answered ? "postmatch.state.choosing" :
             deciding ? room_controls::ArcadeAnswerKey(t, seat) : "postmatch.state.ready"));
@@ -402,22 +409,26 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     // Every other fighter's row: what they answered, wherever the room shows it
     // (TheirAnswer); a decline read from the battle's input ends the WIN at once.
     std::vector<PostMatchOtherRow> others;
-    for (const auto& other : p.others) {
+    for (std::size_t i = 0; i < p.others.size(); ++i) {
+        const auto& other = p.others[i];
         PostMatchOtherRow row;
+        row.probe = i == 0 ? std::string("pm-opponent") : "pm-other-" + std::to_string(i + 1);
         row.member = room::FindMember(v.room, other.member);
         row.seat = room::SeatOfMember(t, other.member);
+        row.askedNew = deciding && row.seat >= 0 && t.wantsNew[row.seat];
         const auto said = TheirAnswer(t, row.seat, deciding, row.member, other, p);
         row.chose = said == room::PostMatchWord::Rematch;
         row.declined = other.declined && !p.starting;
-        row.word = row.seat >= 0 && !row.chose && !theyAskedNew && said != room::PostMatchWord::None ?
+        row.word = row.seat >= 0 && !row.chose && !row.askedNew && said != room::PostMatchWord::None ?
             std::string(loc::T(said == room::PostMatchWord::FighterSelect ? "postmatch.character_select" : "postmatch.back")) :
-            state(row.chose || theyAskedNew, row.seat >= 0, row.seat);
+            state(row.chose || row.askedNew, row.seat >= 0, row.seat);
         others.push_back(std::move(row));
     }
-    const bool othersSeated = OthersSeated(t, p.others);
+    // Add friend, at the opponent's right edge (PostMatchFriend.hxx): a 1v1's alone, so the box and View ask one player.
+    if (others.size() == 1)
+        others.front().addFriend = post_match_friend::StateOf(post_match_friend::InputsOf(v, others.front().member, p.friendAsked && v.friends.refusals == p.friendRefusals));
     const bool theyChose = std::all_of(others.begin(), others.end(), [](const PostMatchOtherRow& o) { return o.chose; });
     const bool theyDeclined = std::any_of(others.begin(), others.end(), [](const PostMatchOtherRow& o) { return o.declined; });
-    const auto* opponent = single ? others.front().member : nullptr;
     const auto* local = room::FindMember(v.room, v.room.localMember);
     // The one the title names: whoever has left, else whoever is still choosing (a 1v1's opponent either way).
     const auto named = std::find_if(others.begin(), others.end(), [&](const PostMatchOtherRow& o) { return othersSeated ? !o.chose : o.seat < 0; });
@@ -460,7 +471,7 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
             return loc::Tf("room.arcade_vs", other->name);
         };
         if (!p.left) mineWord = whereNow(v.room.localMember);
-        others.front().word = whereNow(opponentId);
+        for (std::size_t i = 0; i < others.size(); ++i) others[i].word = whereNow(p.others[i].member);
     }
     // The buttons are the prompt's only rows: the answers there are now. A
     // deciding pair's Rematch and New opponent are the room's own choice (the
@@ -472,7 +483,7 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
         rows.push_back(Row("new-opponent", loc::T("room.new_opponent"), answer.newOpponentDetail, newOpponentOpen));
     } else if (!rotates)
         rows.push_back(Row("again", loc::T(midSet ? "postmatch.next_game" : "postmatch.rematch"),
-            again ? std::string(loc::T(single ? "postmatch.again.detail" : "postmatch.again.detail_all")) : refusal ? std::string(loc::T(refusal)) : loc::Tf("postmatch.opponent_left", name),
+            again ? std::string(loc::T(others.size() == 1 ? "postmatch.again.detail" : "postmatch.again.detail_all")) : refusal ? std::string(loc::T(refusal)) : loc::Tf("postmatch.opponent_left", name),
             again && !chosen));
     // After a rotation nothing is left to choose, so each button first says
     // what the room did: the winner plays whoever sits down next, the loser
@@ -486,10 +497,9 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     rows.push_back(Row("fighter", loc::T("postmatch.character_select"),
         rotation + loc::T(keeps ? "selection.winner_keeps_fighter" : "postmatch.character_select.detail"), !p.left && !committed && !p.leaveGuarded));
     rows.push_back(Row("back", loc::T("postmatch.back"), rotation + loc::T(room::KeepsSeatAfterGame(v.room, t, p.generation, p.result, v.room.localMember) ? "postmatch.back.keep_seat" : "room.leave_seat.keep"), !p.left && !committed && !p.leaveGuarded));
-    // Add friend, at a 1v1 opponent's right edge: a row of its own only while it can be pressed (PostMatchFriend.hxx).
-    const auto addFriend = single ? post_match_friend::StateOf(post_match_friend::InputsOf(v, opponent, p.friendAsked && v.friends.refusals == p.friendRefusals)) :
-        post_match_friend::State{};
-    if (auto row = post_match_friend::RowOf(addFriend, name)) rows.push_back(std::move(*row));
+    // A live Add friend box is a row of its own (PostMatchFriend.hxx).
+    for (const auto& o : others)
+        if (auto row = post_match_friend::RowOf(o.addFriend, o.member ? o.member->name : name)) rows.push_back(std::move(*row));
     // The Ultra is the one row after the buttons, so Left and Right step it
     // (a footer row, MenuGridCells) and the bar's own walk stays as it was.
     // It shows while it can change, and once Rematch has set it; where it
@@ -504,13 +514,14 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     model.mine = mine;
     model.chosen = chosen; model.committed = committed; model.theyChose = theyChose; model.theyDeclined = theyDeclined; model.again = again;
     model.ultraOpen = ultraOpen; model.newOpponentOpen = newOpponentOpen;
-    model.local = local; model.others = std::move(others); model.addFriend = addFriend;
+    model.local = local; model.others = std::move(others);
     model.title = std::move(title); model.mineWord = std::move(mineWord);
-    // The set's score counts the game just played, whether the room has it yet or not. With no set length there is
-    // no score to show, and the table plays on until someone leaves: the eyebrow names who is in the room with no
-    // seat or queue place, so the table sees that someone came to play (Discord 2026-12-10).
-    model.eyebrow = t.rules.format == room::SetFormat::Unlimited ? UnplacedText(room::UnplacedMembers(v.room)) :
-        SetLengthText(t.rules.format) + " \xC2\xB7 " + SetScoreText(standing.score);
+    // The set's score counts the game just played, whether the room has it yet or not. A set that never ends has no
+    // score to show, and its pair plays on until someone leaves: the eyebrow names who is in the room with no seat or
+    // queue place, so the table sees that someone came to play (Discord 2026-12-10). An Unlimited set that ends anyway
+    // (an Arcade or King room, room::SetGoal) rotates by itself, so it names nobody.
+    model.eyebrow = room::SetNeverEnds(v.room, t) ? UnplacedText(room::UnplacedMembers(v.room)) :
+        t.rules.format == room::SetFormat::Unlimited ? std::string() : SetLengthText(t.rules.format) + " \xC2\xB7 " + SetScoreText(standing.score);
     model.rows = std::move(rows);
     model.buttons = MenuGridCells(model.rows);
     return model;
@@ -526,7 +537,7 @@ PostMatchPanel PostMatchPanelFor(const PostMatchModel& model) {
     if (!model.open) { panel.size.y = (std::min)(cap, std::ceil(420 * s)); return panel; }
     // The body is the panel's width less the menu's side margins, and the menu
     // keeps its own frame around it (GameMenu::ChromeHeight).
-    panel.body = LayOutPostMatch(model.rows, model.buttons, 1 + model.others.size(), std::floor(panel.size.x - 2 * v2::SideMargin(panel.size.x, s)));
+    panel.body = LayOutPostMatch(model.rows, model.buttons, model.Players(), std::floor(panel.size.x - 2 * v2::SideMargin(panel.size.x, s)));
     const float tall = std::ceil(GameMenu::ChromeHeight(panel.size.x, !model.eyebrow.empty()) + panel.body.height);
     panel.fits = tall <= cap;
     panel.size.y = (std::min)(tall, cap);
@@ -537,9 +548,10 @@ PostMatchPanel PostMatchPanelFor(const PostMatchModel& model) {
 // logged and answered in words as that one is. The answer to the rematch, the countdown and the focus stay as they were; the
 // box turns to Request sent at once, and a refusal brings the button back (BuildPostMatch reads both from the prompt).
 void ApplicationShell::AddPostMatchFriend(const ShellView& v, const PostMatchModel& model, const Submit& submit) {
-    const auto* opponent = model.others.size() == 1 ? model.others.front().member : nullptr;
-    if (!postMatch_ || !model.addFriend.Live() || !opponent) return;
-    const bool accepts = model.addFriend.kind == post_match_friend::State::Kind::Accept;
+    const auto* asked = model.FriendToAsk();
+    if (!postMatch_ || !asked || !asked->member) return;
+    const auto* opponent = asked->member;
+    const bool accepts = asked->addFriend.kind == post_match_friend::State::Kind::Accept;
     if (!friends_.RequestMember(v, opponent->card.ToString(), opponent->name, accepts, submit)) return;
     postMatch_->friendAsked = true; postMatch_->friendRefusals = v.friends.refusals;
     // The button's row goes with its state: a focus left on it would land on whatever follows, so it goes back to the first button.
@@ -551,11 +563,12 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
     if (!model.open || !postMatch_) { menu_.navigation.Return(); return; }
     const auto p = *postMatch_;
     const int seconds = static_cast<int>(std::ceil((std::max)(0.0, p.until - now)));
+    // The hints name the presses that answer (ConfirmOnly lets none of the direct ones through without direct answers).
     const bool direct = DirectAnswers();
     std::vector<std::pair<unsigned, std::string>> shortcuts;
     if (direct && !model.committed) shortcuts.push_back({MenuInput::Fighter, loc::T("postmatch.character_select")});
     if (direct && model.newOpponentOpen) shortcuts.push_back({MenuInput::Options, loc::T("room.new_opponent")});
-    if (model.addFriend.Live()) shortcuts.push_back({MenuInput::Chat, loc::T(post_match_friend::LabelOf(model.addFriend.kind))});
+    if (const auto* asked = model.FriendToAsk()) shortcuts.push_back({MenuInput::Chat, loc::T(post_match_friend::LabelOf(asked->addFriend.kind))});
     menu_.shortcutHints = ShortcutHints(shortcuts);
     menu_.backHint = direct ? std::string(loc::T("postmatch.back")) : std::string(); menu_.exitName.clear(); menu_.ownsBack = true;
     // The fighters with their answers beside the countdown ring, the focused
@@ -593,17 +606,13 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
         }
         // The fighters' answers are pictures of the state, not rows: the title says them too.
         // A 1v1 opponent's row ends in the Add friend box (PostMatchRows.hxx); a live one is pressed below, with the buttons.
-        static constexpr const char* kOtherIds[] = {"pm-opponent", "pm-other-2", "pm-other-3"};
         std::vector<post_match_rows::Player> players = {{"pm-you", model.local, model.chosen, model.mine >= 0, p.left, model.mineWord}};
-        for (std::size_t i = 0; i < model.others.size() && i < std::size(kOtherIds); ++i) {
-            const auto& o = model.others[i];
-            players.push_back({kOtherIds[i], o.member, o.chose, o.seat >= 0, o.declined, o.word});
-        }
+        for (const auto& o : model.others) players.push_back({o.probe.c_str(), o.member, o.chose, o.seat >= 0, o.declined, o.word, o.addFriend});
         float y = at.y;
         std::optional<v2::Box> addFriend;
-        for (std::size_t i = 0; i < players.size(); ++i) {
+        for (const auto& player : players) {
             const v2::Box r{ImVec2(at.x, y), ImVec2(at.x + width - ring - 16 * s, y + playerHeight)};
-            if (const auto live = post_match_rows::DrawPlayer(v, d, r, players[i], i == 1 ? model.addFriend : post_match_friend::State{})) addFriend = live;
+            if (const auto live = post_match_rows::DrawPlayer(v, d, r, player)) addFriend = live;
             y += playerHeight + 8 * s;
         }
         // The Ultra for the next game, under the players' answers.
@@ -614,7 +623,7 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
         // the buttons stay put while the focus moves. The panel laid the body
         // out at its whole width; a capped panel's scroll bar takes some of
         // that, and the body is laid out again for what is left.
-        const PostMatchBody body = std::floor(width) == frame.panel.body.width ? frame.panel.body : LayOutPostMatch(entries, model.buttons, players.size(), width);
+        const PostMatchBody body = std::floor(width) == frame.panel.body.width ? frame.panel.body : LayOutPostMatch(entries, model.buttons, model.Players(), width);
         const auto focused = std::find_if(entries.begin(), entries.end(), [&](const MenuEntry& e) { return e.id == nav.Focus(); });
         if (focused != entries.end()) v2::Paragraph(d, ImVec2(at.x, y + 8 * s), width, focused->detail, 17 * s, c.muted);
         y += body.words + 24 * s;
@@ -660,7 +669,8 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
         ImGui::SetCursorScreenPos(ImVec2(at.x, y + barHeight)); ImGui::Dummy(ImVec2(width, 6 * s));
     };
     ReportMenuCardText("pm-title", model.title);
-    const auto a = menu_.Draw(model.title.c_str(), model.rows, "", {}, static_cast<int>(model.buttons), {}, board, false, 70, Tone::Pending);
+    ReportMenuCardText("pm-eyebrow", model.eyebrow);
+    const auto a = ConfirmOnly(menu_.Draw(model.title.c_str(), model.rows, "", {}, static_cast<int>(model.buttons), {}, board, false, 70, Tone::Pending));
     menu_.ownsBack = false; menu_.eyebrow.clear(); menu_.bodyContent = 0;
     AnswerDialog(submit);
     // Over the WIN the choice stays shown until the game is over (UpdatePostMatch).
@@ -673,12 +683,11 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
         postMatch_->pairRematch = false;
         postMatch_->left = true; postMatch_->after = after;
     };
-    // B and Y answer at once only with direct answers: elsewhere a habitual
-    // press after the KO (the SFxT pad's MK is B) answers nothing.
-    if (direct && a.kind == MenuAction::Back) leave(AfterPostMatch::None);
-    else if (direct && a.kind == MenuAction::Shortcut && a.delta == MenuInput::Fighter) leave(AfterPostMatch::FighterSelect);
+    // B and Y answer at once (with direct answers: ConfirmOnly).
+    if (a.kind == MenuAction::Back) leave(AfterPostMatch::None);
+    else if (a.kind == MenuAction::Shortcut && a.delta == MenuInput::Fighter) leave(AfterPostMatch::FighterSelect);
     // The room's Rematch or New opponent: the same answer as the cabinet's (RoomAction).
-    else if (direct && a.kind == MenuAction::Shortcut && a.delta == MenuInput::Options && model.newOpponentOpen) {
+    else if (a.kind == MenuAction::Shortcut && a.delta == MenuInput::Options && model.newOpponentOpen) {
         postMatch_->pairRematch = false; RoomAction({MenuAction::Activate, "new-opponent"}, v, submit);
     }
     // View asks the opponent to be friends from anywhere in the prompt, as pressing the box does.

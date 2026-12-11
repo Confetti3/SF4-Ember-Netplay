@@ -174,7 +174,7 @@ void PostMatch() {
  const post_match_rows::Player player{"pm-opponent",&h.view.room.members[1],false,true,false,"Choosing"};
  const auto drawn=Pictures([&]{
   h.imgui.Use();ImGui::NewFrame();ImGui::Begin("post-match rows");
-  post_match_rows::DrawPlayer(h.view,ImGui::GetWindowDrawList(),{ImVec2(0,0),ImVec2(600,post_match_rows::RowHeight)},player,{});
+  post_match_rows::DrawPlayer(h.view,ImGui::GetWindowDrawList(),{ImVec2(0,0),ImVec2(600,post_match_rows::RowHeight)},player);
   ImGui::End();ImGui::Render();
  });
  const auto* lead=Of(drawn,ChunLi);

@@ -99,14 +99,18 @@ struct PostMatchBarView {
     }
 };
 
-// Another fighter's row on the prompt: who, their seat (-1: gone from it), what
-// they answered (chose: Rematch; declined: Back to room over the WIN, while not
-// starting) and the words their chip says.
+// Another fighter's row on the prompt, the one model of them: the id its words
+// are probed under, who (null: gone from the room), their seat (-1: gone from
+// it), what they answered (chose: Rematch; declined: Back to room over the WIN,
+// while not starting; askedNew: a deciding pair's New opponent), the words
+// their chip says and the box at its right edge (a 1v1 opponent's Add friend).
 struct PostMatchOtherRow {
+    std::string probe;
     const room::Member* member = nullptr;
     int seat = -1;
-    bool chose = false, declined = false;
+    bool chose = false, declined = false, askedNew = false;
     std::string word;
+    post_match_friend::State addFriend;
 };
 
 // What the prompt shows this frame (ApplicationShell::BuildPostMatch): its
@@ -124,12 +128,18 @@ struct PostMatchModel {
     const room::Member* local = nullptr;
     // The other fighters, in seat order: the opponent of a 1v1 alone.
     std::vector<PostMatchOtherRow> others;
-    // The box at the opponent's right edge (PostMatchFriend.hxx), a 1v1's only; its row is among `rows` only while it
-    // can be pressed.
-    post_match_friend::State addFriend;
     std::string title, eyebrow, mineWord;
     std::vector<MenuEntry> rows;
     std::size_t buttons = 0;
+
+    // The players' rows: this PC's, then every other fighter's.
+    std::size_t Players() const { return 1 + others.size(); }
+    // The other fighter whose Add friend box can be pressed (its row is among `rows`), or null.
+    const PostMatchOtherRow* FriendToAsk() const {
+        for (const auto& o : others)
+            if (o.addFriend.Live()) return &o;
+        return nullptr;
+    }
 };
 
 // The prompt's body laid out `width` wide: the `players`' rows (this PC's and

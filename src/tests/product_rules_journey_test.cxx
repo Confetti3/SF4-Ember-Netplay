@@ -261,6 +261,27 @@ void PairPrompt() {
  SetMenuCardTextProbe({});SetMenuEntriesProbe({});
 }
 
+// The eyebrow over an Unlimited set: the members in the room with no place to
+// play from, two by name and the rest counted, only where the set never ends
+// (room::SetNeverEnds). An Arcade room ends every set and rotates (setAlwaysEnds),
+// so it names nobody.
+void UnplacedEyebrow() {
+ for(const auto type:{room::RoomType::Classic,room::RoomType::Arcade}){
+  Harness h;SeatedPair(h,27);h.view.room.type=type;
+  for(int i=0;i<4;++i){room::Member m;m.id=static_cast<room::MemberId>(3+i);m.name="Watcher "+std::to_string(i+1);h.view.room.members.push_back(m);}
+  auto& t=h.view.room.tables[0];t.rules.format=room::SetFormat::Unlimited;t.phase=room::TablePhase::Playing;
+  std::string eyebrow="unset";SetMenuCardTextProbe([&](const std::string& id,const std::string& text){if(id=="pm-eyebrow")eyebrow=text;});
+  h.Screen("room");h.Frame();
+  h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,5,room::MatchResult::P1Win};
+  h.view.matchResult=true;h.Frame();
+  SetMenuCardTextProbe({});
+  Check(h.shell.Navigation().Screen()=="post-match","The WIN's prompt did not open");
+  const std::string named="Watcher 1"+std::string(loc::T("postmatch.room_unplaced.separator"))+"Watcher 2"+loc::Tf("postmatch.room_unplaced.more",2);
+  if(type==room::RoomType::Classic)Check(eyebrow==loc::Tf("postmatch.room_unplaced",named),"A set that never ends did not name who has no place");
+  else Check(eyebrow.empty(),"An Arcade room's Unlimited set, which ends anyway, named members as not playing");
+ }
+}
+
 // The classes' names: USF4's letters and crowns, or the product's own ranks
 // (Branding::rankingClasses), by the game's name or the catalog's.
 void ClassNames() {
@@ -315,6 +336,7 @@ int main() {
   ResultsRematch();
   ConfirmOnly();
   PairPrompt();
+  UnplacedEyebrow();
   ClassNames();
   std::cout<<"Product rules ("<<(ember::Product().branding.roomFacesArePicks?"on":"off")<<") passed.\n";
   return 0;

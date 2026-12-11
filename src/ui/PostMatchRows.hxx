@@ -25,13 +25,15 @@ struct Player {
     // to Character select: the chip is muted, being no answer to wait on), and its words.
     bool ready = false, seated = false, left = false;
     std::string word;
+    // The box at the row's right edge: a 1v1 opponent's Add friend (PostMatchFriend.hxx), none on every other row.
+    post_match_friend::State edge;
 };
 
 // The box the Add friend button takes at the right edge of `row`.
 v2::Box ButtonBox(v2::Box row);
-// Draws `player`'s row in `row`. For the opponent `edge` is the box at the row's right edge: a flat state is drawn in it and
-// nothing is returned; a live one is left for the caller, which gets the box to draw and press.
-std::optional<v2::Box> DrawPlayer(const ShellView& view, ImDrawList* draw, v2::Box row, const Player& player, post_match_friend::State edge);
+// Draws `player`'s row in `row`. A flat edge box is drawn in it and nothing is returned; a live one is left for the caller,
+// which gets the box to draw and press.
+std::optional<v2::Box> DrawPlayer(const ShellView& view, ImDrawList* draw, v2::Box row, const Player& player);
 }
 
 } }

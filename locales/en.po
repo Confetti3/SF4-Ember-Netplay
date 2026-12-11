@@ -5589,6 +5589,12 @@ msgstr "No rematch while someone waits in the queue."
 msgid "postmatch.room_unplaced"
 msgstr "In the room, not playing: {0}"
 
+msgid "postmatch.room_unplaced.separator"
+msgstr ", "
+
+msgid "postmatch.room_unplaced.more"
+msgstr " +{0}"
+
 msgid "postmatch.not_seated"
 msgstr "You are no longer seated at this table."
 

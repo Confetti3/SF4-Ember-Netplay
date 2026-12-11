@@ -5983,6 +5983,12 @@ msgstr "Geen rematch zolang er iemand in de wachtrij staat."
 msgid "postmatch.room_unplaced"
 msgstr "In de kamer, speelt niet: {0}"
 
+msgid "postmatch.room_unplaced.separator"
+msgstr ", "
+
+msgid "postmatch.room_unplaced.more"
+msgstr " +{0}"
+
 msgid "postmatch.not_seated"
 msgstr "Je zit niet meer aan deze tafel."
 

@@ -5983,6 +5983,12 @@ msgstr "Keine Revanche, solange jemand in der Warteschlange wartet."
 msgid "postmatch.room_unplaced"
 msgstr "Im Raum, spielt nicht: {0}"
 
+msgid "postmatch.room_unplaced.separator"
+msgstr ", "
+
+msgid "postmatch.room_unplaced.more"
+msgstr " +{0}"
+
 msgid "postmatch.not_seated"
 msgstr "Du sitzt nicht mehr an diesem Tisch."
 

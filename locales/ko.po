@@ -5991,6 +5991,12 @@ msgstr "대기열에 누군가 있으면 재대전할 수 없습니다."
 msgid "postmatch.room_unplaced"
 msgstr "방에 있지만 플레이하지 않음: {0}"
 
+msgid "postmatch.room_unplaced.separator"
+msgstr ", "
+
+msgid "postmatch.room_unplaced.more"
+msgstr " +{0}"
+
 msgid "postmatch.not_seated"
 msgstr "이 테이블에 더 이상 앉아 있지 않습니다."
 
