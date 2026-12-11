@@ -180,7 +180,7 @@ enum class ActionKind : std::uint8_t {
 	// The host of a private room replaces the room's Banned stages rule
 	// (Action::bannedStages; empty bans none). Appended after 1.7.0's kinds, so none of SF4's moves.
 	SetBannedStages,
-	// The host of a private Classic room sets who plays its games (Action::teams,
+	// The host of a Classic room sets who plays its games (Action::teams,
 	// Snapshot::teams): Singles or Pairs. Appended so older authorities reject it.
 	SetTeams,
 };

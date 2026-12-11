@@ -74,5 +74,9 @@ inline bool PartnerSeatsEmpty(const Table& table) { return !table.partners.membe
 // for two (docs/design/EMBER_2V2.md 2.5), so a table of pairs has no spectators: Watch is refused there and its queue
 // waits for a seat instead of watching.
 inline bool Watchable(const Table& table) { return SeatCount(table) == 2; }
+// Whether a game won at the table counts at a bridge: a public room's rating, points and fighter levels
+// (RoomAuthority::RecordWonGame) and a private room's points (netplay::levels::PrivateGameOf). Each names one winner
+// and one loser, so a table of pairs' game, four players', counts for nobody rather than for its two leads alone.
+inline bool GameCounted(const Table& table) { return SeatCount(table) == 2; }
 
 } }

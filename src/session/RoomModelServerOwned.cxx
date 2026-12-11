@@ -22,7 +22,7 @@ bool ValidAccount(const std::string& account) {
 }
 
 bool RoomAuthority::SetServerOwned() {
-	if (snapshot_.closed || snapshot_.practice || snapshot_.teams == Teams::Pairs || !snapshot_.members.empty() || snapshot_.host != 0 || nextMemberId_ != 1) return false;
+	if (snapshot_.closed || snapshot_.practice || !snapshot_.members.empty() || snapshot_.host != 0 || nextMemberId_ != 1) return false;
 	snapshot_.serverOwned = true;
 	return true;
 }
@@ -76,14 +76,15 @@ void RoomAuthority::ForgetAccount(MemberId member) {
 }
 
 // A game won between two accounts, for the skill rating and the fighter levels;
-// draws, cancels and aborts never count. `game` is its place in its battle
+// draws, cancels and aborts never count, nor does a game of a table of pairs
+// (GameCounted). `game` is its place in its battle
 // (Action::game), so each game of a rematch played in place has a key of its
 // own at the bridge. Its fighters are the ones both members last shared
 // (SetMemberChara), when both did. The room host reports the newest on every
 // status and the bridge counts each once, so older ones can go: at most
 // MaximumWonGames, and only as many as every supervisor passes on.
 void RoomAuthority::RecordWonGame(std::uint8_t tableId, const Table& table, MatchResult result, std::uint32_t game) {
-	if (!snapshot_.serverOwned || (result != MatchResult::P1Win && result != MatchResult::P2Win)) return;
+	if (!snapshot_.serverOwned || !GameCounted(table) || (result != MatchResult::P1Win && result != MatchResult::P2Win)) return;
 	const auto p1 = memberAccounts_.find(table.p1), p2 = memberAccounts_.find(table.p2);
 	if (p1 == memberAccounts_.end() || p2 == memberAccounts_.end()) return;
 	const bool p1Won = result == MatchResult::P1Win;
@@ -103,12 +104,16 @@ void RoomAuthority::RecordWonGame(std::uint8_t tableId, const Table& table, Matc
 void RoomAuthority::ReopenEmptyRoom() {
 	snapshot_.host = 0;
 	snapshot_.locked = false;
-	// The next to open it chooses its type again, as with its rules.
+	// The next to open it chooses its type and Teams again, as with its rules: it
+	// reopens a Classic room of singles, and every seat of it is empty now.
 	snapshot_.type = RoomType::Classic; snapshot_.topSlot = -1;
 	snapshot_.cabinets = {}; snapshot_.streaks = {}; snapshot_.line.clear();
 	snapshot_.tableCount = DefaultTableCount(RoomType::Classic);
+	snapshot_.teams = Teams::Singles;
 	for (auto& table : snapshot_.tables)
-		if (!(table.rules == PublicRoomRules())) { table.rules = PublicRoomRules(); Touch(table); }
+		if (!(table.rules == PublicRoomRules()) || table.teams != Teams::Singles) {
+			table.rules = PublicRoomRules(); table.teams = Teams::Singles; table.partners = PartnerSeats(); Touch(table);
+		}
 }
 
 void RoomAuthority::SaveServerOwned(nlohmann::json& state) const {

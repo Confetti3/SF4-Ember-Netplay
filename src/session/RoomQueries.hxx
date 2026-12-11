@@ -328,14 +328,14 @@ inline bool LocalFightingSeat(const Snapshot& room, int seat) {
 	return member && member->seat == seat && SeatTable(room, *member);
 }
 
-// Whether a private room of `type` may be one of pairs: the game plays them (GameCatalog::validPair), and the type's
-// tables seat from their own queues (not cabinets). Create offers 2v2 on these terms, PairsOffered on the room's.
+// Whether a room of `type` may be one of pairs: the game plays them (GameCatalog::validPair), and the type's tables
+// seat from their own queues (not cabinets). Create offers 2v2 on these terms, PairsOffered on the room's.
 inline bool PairsOfferedFor(RoomType type) { return ember::Catalog().validPair && !RulesOf(type).cabinets; }
 // Whether the host may make the room one of pairs (Snapshot::teams Pairs, docs/design/PAIR_TABLES.md): the game plays
-// them (GameCatalog::validPair), and the room is a private Classic one: its tables seat from their own queues, and no
-// tournament or room host decides who sits where.
+// them (GameCatalog::validPair), and the room is a Classic one, private or public: its tables seat from their own
+// queues, and no tournament decides who sits where.
 inline bool PairsOffered(const Snapshot& room) {
-	return PairsOfferedFor(room.type) && !room.serverOwned && !room.tournament.Active();
+	return PairsOfferedFor(room.type) && !room.tournament.Active();
 }
 // The most tables the room may have: every one of a room of singles, half as many in a room of pairs, whose tables
 // seat four and take the room of two on the board. The room model's one rule for it (SetTableCount, SetTeams).
@@ -415,6 +415,30 @@ inline bool TableCountAllowed(const Snapshot& room, std::size_t count) {
 	if (!TableCountChangeable(room) || count < 1 || count > TableLimit(room)) return false;
 	for (std::size_t i = count; i < TablesInPlay(room); ++i) if (!TableEmpty(room.tables[i])) return false;
 	return true;
+}
+// The tables the room keeps when its Teams becomes `teams` (SetTeams): a table of pairs takes two tables' room on the
+// board, so a room of pairs keeps half its tables (at least one), and one of singles again twice as many: the board is
+// never taller than the room's singles board.
+inline std::size_t TablesAfterTeams(const Snapshot& room, Teams teams) {
+	const std::size_t count = room.tableCount;
+	return teams == Teams::Pairs ? (std::min)((count + 1) / 2, TableLimitFor(Teams::Pairs)) : (std::min)(2 * count, TableCount);
+}
+// Why the room's Teams may not become `teams` now, None when it may (RoomAuthority::ApplySetTeams): pairs only where
+// they are offered (PairsOffered); no game under way at any table; to pairs only with nobody watching (Watchable) and
+// the tables it gives up empty; to singles only with every partner seat empty, so nobody loses a seat. A public room's
+// creator asks it before sending Create's 2v2 (netplay::CreatedRules).
+inline RejectReason TeamsRefusal(const Snapshot& room, Teams teams) {
+	if (teams == room.teams) return RejectReason::None;
+	if (teams == Teams::Pairs && !PairsOffered(room)) return RejectReason::Unauthorized;
+	const std::size_t inPlay = TablesAfterTeams(room, teams);
+	for (std::size_t i = 0; i < TableCount; ++i) {
+		const Table& table = room.tables[i];
+		if (GameUnderWay(table)) return RejectReason::WrongPhase;
+		if (teams == Teams::Singles ? !PartnerSeatsEmpty(table) :
+			!table.spectators.empty() || !table.watchingNext.empty() || (i >= inPlay && !TableEmpty(table)))
+			return RejectReason::InvalidRules;
+	}
+	return RejectReason::None;
 }
 
 // The cabinet `member` sits at in an Arcade room, or -1.

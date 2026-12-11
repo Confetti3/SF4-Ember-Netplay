@@ -30,8 +30,8 @@ inline bool ValidRoomType(long long type) { return type >= 0 && type <= static_c
 // room (room::Snapshot::teams), set by its host (SetTeams). Singles: one player
 // a side, every room of SF4 and SFV. Pairs: two a side, each player one
 // fighter of their side's team, at half as many tables (TableLimit); only in a
-// game that plays them (GameCatalog::validPair) and only in a private Classic
-// room (PairsOffered). The number is the wire's ("teams", only for Pairs).
+// game that plays them (GameCatalog::validPair) and only in a Classic room,
+// private or public (PairsOffered). The number is the wire's ("teams", only for Pairs).
 enum class Teams : std::uint8_t { Singles = 0, Pairs };
 // How a table of pairs' two players a side share their team (Rules::pairPlay):
 // Scramble, all four fighters on screen at once; Tag, one fighter a side on
@@ -129,10 +129,19 @@ struct Rules {
     }
 };
 // The rules as a table of `teams` plays them: a table of singles has no pair
-// play, so its rules hold Scramble. What a room of pairs becoming one of
-// singles, and Create choosing 1v1, make of the rules they keep.
+// play, so its rules hold Scramble.
 inline Rules RulesAt(Rules rules, Teams teams) {
     if (teams != Teams::Pairs) rules.pairPlay = PairPlay::Scramble;
+    return rules;
+}
+// The rules a table keeps when its room's Teams changes to `teams`: a table of
+// singles has no pair play (RulesAt), and one that becomes a table of pairs
+// starts at Tag, what pairs play (players, 2026-12-11), as nobody chose its
+// pair play yet. The room's host switching it (SetTeams), and Create's Teams
+// or a template switching the room defaults (netplay::WithRoomTeams). The
+// wire's absent pair play stays Scramble: only these switches start at Tag.
+inline Rules RulesSwitchedTo(Rules rules, Teams teams) {
+    rules.pairPlay = teams == Teams::Pairs ? PairPlay::Tag : PairPlay::Scramble;
     return rules;
 }
 // A public room's tables start at first to 2, winner stays, so its queue

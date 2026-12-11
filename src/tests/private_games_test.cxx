@@ -62,6 +62,9 @@ void OnlyAPrivateRoomsWinPlayedHereIsReported() {
 	auto practice = Room();
 	practice.practice = true;
 	CHECK(!PrivateGameOf(Capture(room::MatchResult::P1Win, 0), practice, "sfxt"));
+	auto pairs = Room();
+	pairs.tables[1].teams = room::Teams::Pairs; // a table of pairs' game is four players', not its leads' 1v1
+	CHECK(!PrivateGameOf(Capture(room::MatchResult::P1Win, 0), pairs, "sfxt"));
 	auto noRoom = Capture(room::MatchResult::P1Win, 0);
 	noRoom.roomId = {};
 	CHECK(!PrivateGameOf(noRoom, Room(), "sfxt"));

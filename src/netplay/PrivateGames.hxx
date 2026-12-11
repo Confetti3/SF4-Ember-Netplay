@@ -6,7 +6,8 @@
 //
 // - A game is reported when this PC played it, in a private room that is no Practice room, and the room confirmed its
 //   result as a win (a draw, a cancel and an abort earn nothing; a spectator reports nothing). A public room's host
-//   reports its games itself. A table seats one player a side, so every reported game is 1v1.
+//   reports its games itself. A game of a table of pairs is not reported (room::GameCounted): a report names one
+//   winning seat of two, so every reported game is 1v1.
 // - It names the game by what both players' rooms share (the room's random identity, epoch, table, set and the game's
 //   number in the set), this PC's seat, the winning seat and both fighters when the room knew them, and the product's
 //   game (ProductIdentity's roomGame), so a bridge of another game refuses it instead of counting it as its own.
@@ -16,7 +17,7 @@
 //   Attempts in all; any other answer ends it. Reports wait for a service to send them to, and one older than
 //   KeptMs is dropped: the bridge stops waiting for the other player's after 15 minutes.
 #include "MatchResultOutbox.hxx"
-#include "../session/RoomTypes.hxx"
+#include "../session/TableSeats.hxx"
 
 #include <nlohmann/json.hpp>
 
@@ -57,8 +58,11 @@ struct PrivateGame {
 inline std::optional<PrivateGame> PrivateGameOf(const MatchResultCapture& capture, const room::Snapshot& snapshot,
 	const std::string& game) {
 	const bool won = capture.result == room::MatchResult::P1Win || capture.result == room::MatchResult::P2Win;
+	const room::Table* table = nullptr;
+	for (const auto& candidate : snapshot.tables)
+		if (candidate.id == capture.table) table = &candidate;
 	if (snapshot.serverOwned || snapshot.practice || !won || capture.slot > 1 || !HasRandomRoomId(capture.roomId) ||
-		!capture.generation)
+		!capture.generation || (table && !room::GameCounted(*table)))
 		return std::nullopt;
 	PrivateGame report;
 	report.game = game;
@@ -69,9 +73,6 @@ inline std::optional<PrivateGame> PrivateGameOf(const MatchResultCapture& captur
 	report.number = capture.game;
 	report.seat = capture.slot;
 	report.winner = capture.result == room::MatchResult::P1Win ? 0u : 1u;
-	const room::Table* table = nullptr;
-	for (const auto& candidate : snapshot.tables)
-		if (candidate.id == capture.table) table = &candidate;
 	const auto fighterOf = [&](room::MemberId id) {
 		for (const auto& member : snapshot.members)
 			if (member.id == id) return member.fighter;
