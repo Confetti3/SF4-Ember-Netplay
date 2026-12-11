@@ -44,22 +44,29 @@ json SessionServer::Checkpoint() const {
 		members.push_back({{"connection", member.conn}, {"data", member.data}, {"flags", member.data.flags}});
 	for (const auto& authority : _roomMatchAuthorities)
 		authorities.push_back(authority ? authority->Checkpoint() : json(nullptr));
+	// The room is most of a checkpoint. It is encoded once, for its own bound
+	// and the whole checkpoint's.
+	auto measuredRoom = _roomAuthority->MeasureCheckpoint();
 	json value = {{"version", 1}, {"identity", _identity}, {"build", _sidecarHash},
-		{"room", _roomAuthority->Checkpoint()}, {"members", members}, {"cids", cidMap},
+		{"room", std::move(measuredRoom.value)}, {"members", members}, {"cids", cidMap},
 		{"room_members", roomMembers}, {"selected_tables", roomSelectedTables},
 		{"peer_identities", roomPeerIdentities}, {"bans", roomBannedIdentities},
 		{"table_matches", _roomMatchData},
 		{"battle_loaded", _roomBattleLoaded}, {"punch_ready", _roomPunchReady}, {"dirty", _dataDirty},
 		{"authorized", _matchAuthorizationConfigured}, {"authorization_room", _matchAuthorizationRoom},
 		{"match_authorities", authorities}};
-	if (DumpJson(value).size() > room::RoomAuthority::MaximumCheckpointBytes)
+	if (DumpedObjectBytes(value, "room", measuredRoom.encodedBytes) > room::RoomAuthority::MaximumCheckpointBytes)
 		throw std::length_error("room checkpoint exceeds replication limit");
 	return value;
 }
 
 bool SessionServer::RestoreCheckpoint(const json& value) {
 	try {
-		if (DumpJson(value).size() > room::RoomAuthority::MaximumCheckpointBytes || value.at("version") != 1 ||
+		// The room is encoded once, for its own bound and the whole checkpoint's.
+		const auto roomEntry = value.find("room");
+		const auto roomBytes = roomEntry == value.end() ? 0 : DumpJson(*roomEntry).size();
+		const auto bytes = roomEntry == value.end() ? DumpJson(value).size() : DumpedObjectBytes(value, "room", roomBytes);
+		if (bytes > room::RoomAuthority::MaximumCheckpointBytes || value.at("version") != 1 ||
 			value.at("identity") != _identity || value.at("build") != _sidecarHash ||
 			value.at("authorized") != _matchAuthorizationConfigured ||
 			value.at("authorization_room").get<decltype(_matchAuthorizationRoom)>() != _matchAuthorizationRoom)
@@ -68,7 +75,7 @@ bool SessionServer::RestoreCheckpoint(const json& value) {
 		// replace live state, disconnect peers, or publish native match effects.
 		SessionServer candidate(_identity, _sidecarHash, nullptr);
 		candidate._roomAuthority.reset(new room::RoomAuthority("Recovering room"));
-		if (!candidate._roomAuthority->RestoreCheckpoint(value.at("room"))) return RefuseRestore("room");
+		if (!candidate._roomAuthority->RestoreCheckpoint(value.at("room"), roomBytes)) return RefuseRestore("room");
 		const auto& snapshot = candidate._roomAuthority->SnapshotView();
 		const auto readMap = [&](const char* key, auto& destination, std::size_t maximum) {
 			const auto& rows = value.at(key);

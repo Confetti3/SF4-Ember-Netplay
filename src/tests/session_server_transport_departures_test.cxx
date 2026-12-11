@@ -241,6 +241,25 @@ static void TestCustomRoomDepartures() {
 		CHECK(recovery.RestoreRefusal() == key);
 		CHECK(recovery.Checkpoint() == checkpoint);
 	}
+	// The size bound covers the whole checkpoint, whose room is measured once:
+	// a checkpoint of exactly the bound passes the header, one byte more is
+	// refused there and leaves the room as it was.
+	{
+		const json mixed{{"a\"b", 1}, {"room", {{"bad", "\xff"}, {"name", "\xc3\xa9"}}}, {"z", json::array({1, 2})}};
+		CHECK(sf4e::DumpedObjectBytes(mixed, "room", sf4e::DumpJson(mixed.at("room")).size()) == sf4e::DumpJson(mixed).size());
+		constexpr auto bound = room::RoomAuthority::MaximumCheckpointBytes;
+		auto padded = checkpoint;
+		padded["room"]["padding"] = "";
+		const auto base = sf4e::DumpJson(padded).size();
+		CHECK(base < bound);
+		padded["room"]["padding"] = std::string(bound - base, 'x');
+		CHECK(sf4e::DumpJson(padded).size() == bound);
+		recovery.RestoreCheckpoint(padded);
+		CHECK(recovery.RestoreRefusal() != "header");
+		padded["room"]["padding"] = std::string(bound - base + 1, 'x');
+		CHECK(!recovery.RestoreCheckpoint(padded) && recovery.RestoreRefusal() == "header");
+		CHECK(recovery.Checkpoint() == checkpoint);
+	}
 	// Duplicate native preparation acknowledgments after recovery cannot
 	// restart a generation which has already reached Started.
 	recoveryTransport->Push(2, json{{"type", "game_ready"}, {"generation", generation0}});
