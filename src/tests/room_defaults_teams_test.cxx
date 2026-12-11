@@ -1,10 +1,12 @@
 // Teams and the pairs' play as room defaults and a template's (netplay::RoomPreferences): Create keeps a room of pairs
-// and how its pairs play between rooms. Teams is written only for Pairs and the pair play only for Tag, so a document
-// without the keys (every SF4 and SFV one) reads as 1v1 and Scramble, and the defaults' document gains no key, so it
-// saves byte for byte as it did; a value that is no Teams or pair play does not read.
-// (A missing table rule keeps the value it reads over, as every table rule does: a first load starts from Scramble.)
-// A template's Teams fits it: a public one plays singles, and only a template of pairs keeps Tag at its tables.
-// WithRoomTemplate copies every room setting of a template into the defaults.
+// and how its pairs play between rooms. Teams is written only for Pairs, and a room of singles writes no pair play, so
+// a document without the keys (every SF4 and SFV one) reads as 1v1 and Scramble, and the defaults' document gains no
+// key, so it saves byte for byte as it did; a value that is no Teams or pair play does not read.
+// A room of pairs writes its pair play, Scramble too, so a Scramble chosen survives a restart; one saved without it
+// (before Tag was what pairs start at) reads as Tag, as a room switched to pairs starts (room::RulesSwitchedTo).
+// A template's Teams fits it: public or private, only a template of pairs keeps Tag at its tables.
+// WithRoomTeams switches the defaults' Teams and starts both sets of rules at its pair play; WithRoomTemplate copies
+// every room setting of a template into the defaults.
 #include "../netplay/RoomPreferences.hxx"
 
 #include <cstdio>
@@ -36,9 +38,28 @@ int main() {
 	const Json document{{"roomDefaults", netplay::RoomPreferences(pairs)}};
 	CHECK(document["roomDefaults"].at("teams") == 1 && document["roomDefaults"].at("pairPlay") == 1);
 	CHECK(document["roomDefaults"]["templates"][0].at("teams") == 1 && document["roomDefaults"]["templates"][0]["tables"][0].at("pairPlay") == 1);
+	// The public rules of a room of pairs, at Scramble, write it.
+	CHECK(document["roomDefaults"]["publicRules"].at("pairPlay") == 0);
 	netplay::PlayerPreferences read;
 	CHECK(netplay::ReadRoomPreferences(document, read) && read.roomTeams == room::Teams::Pairs &&
-		read.tableRules.pairPlay == room::PairPlay::Tag && read.roomTemplates.size() == 1 && read.roomTemplates[0] == saved);
+		read.tableRules.pairPlay == room::PairPlay::Tag && read.publicTableRules.pairPlay == room::PairPlay::Scramble &&
+		read.roomTemplates.size() == 1 && read.roomTemplates[0] == saved);
+	// A Scramble chosen at pairs is kept.
+	auto scramble = pairs;
+	scramble.tableRules.pairPlay = room::PairPlay::Scramble;
+	const Json scrambled{{"roomDefaults", netplay::RoomPreferences(scramble)}};
+	CHECK(scrambled["roomDefaults"].at("pairPlay") == 0);
+	CHECK(netplay::ReadRoomPreferences(scrambled, read) && read.tableRules.pairPlay == room::PairPlay::Scramble);
+	// Pairs saved before Tag was their start, without the pair play: Tag, at the defaults, the public rules and the
+	// template's tables.
+	auto older = scrambled;
+	older["roomDefaults"].erase("pairPlay");
+	older["roomDefaults"]["publicRules"].erase("pairPlay");
+	for (auto& table : older["roomDefaults"]["templates"][0]["tables"]) table.erase("pairPlay");
+	read = netplay::PlayerPreferences();
+	CHECK(netplay::ReadRoomPreferences(older, read) && read.roomTeams == room::Teams::Pairs && read.tableRules.pairPlay == room::PairPlay::Tag &&
+		read.publicTableRules.pairPlay == room::PairPlay::Tag && read.roomTemplates.size() == 1 &&
+		read.roomTemplates[0].tables.rules[0].pairPlay == room::PairPlay::Tag);
 	// A template that differs only in Teams is another template.
 	auto singles = saved;
 	singles.teams = room::Teams::Singles;
@@ -69,11 +90,22 @@ int main() {
 	auto tagSingles = document;
 	tagSingles["roomDefaults"]["templates"][0].erase("teams");
 	CHECK(!singles.Valid() && netplay::ReadRoomPreferences(tagSingles, read) && read.roomTemplates.empty());
-	// A public room plays singles.
+	// A public room plays pairs too.
 	auto publicPairs = saved;
 	publicPairs.isPublic = true;
 	publicPairs.tables = netplay::TableSetup::Same(defaults.tableRules);
-	CHECK(saved.Valid() && !publicPairs.Valid());
+	CHECK(saved.Valid() && publicPairs.Valid());
+
+	// Switching the defaults' Teams: pairs start at Tag, public rules too; a Scramble chosen after stays while they
+	// stay pairs; singles go back to Scramble.
+	auto switched = netplay::WithRoomTeams(defaults, room::Teams::Pairs);
+	CHECK(switched.roomTeams == room::Teams::Pairs && switched.tableRules.pairPlay == room::PairPlay::Tag &&
+		switched.publicTableRules.pairPlay == room::PairPlay::Tag);
+	switched.tableRules.pairPlay = room::PairPlay::Scramble;
+	CHECK(netplay::WithRoomTeams(switched, room::Teams::Pairs).tableRules.pairPlay == room::PairPlay::Scramble);
+	switched = netplay::WithRoomTeams(switched, room::Teams::Singles);
+	CHECK(switched.roomTeams == room::Teams::Singles && switched.tableRules == defaults.tableRules &&
+		switched.publicTableRules == defaults.publicTableRules);
 
 	// Every room setting of a template reaches the defaults; its first table's rules are the defaults of its kind.
 	netplay::RoomTemplate every = saved;
@@ -84,13 +116,14 @@ int main() {
 	CHECK(applied.roomName == every.roomName && applied.roomCapacity == 6 && !applied.roomPublic &&
 		applied.roomDelayPolicy == room::DelayPolicy::Shared && applied.roomTableCount == 2 && applied.roomWiredOnly &&
 		applied.roomMaxPingMs == 150 && applied.roomFriendsHidden && applied.roomTeams == room::Teams::Pairs &&
-		applied.tableRules == every.tables.rules[0] && applied.publicTableRules == defaults.publicTableRules);
+		applied.tableRules == every.tables.rules[0] &&
+		applied.publicTableRules == room::RulesSwitchedTo(defaults.publicTableRules, room::Teams::Pairs));
 	netplay::RoomTemplate publicRoom = single;
 	publicRoom.isPublic = true;
 	publicRoom.tables.rules[0].roundCount = 7;
 	const netplay::PlayerPreferences madePublic = netplay::WithRoomTemplate(applied, publicRoom);
 	CHECK(madePublic.roomPublic && madePublic.roomTeams == room::Teams::Singles && madePublic.publicTableRules.roundCount == 7 &&
-		madePublic.tableRules == every.tables.rules[0]);
+		madePublic.tableRules == room::RulesAt(every.tables.rules[0], room::Teams::Singles));
 
 	if (TEST_FAILURES()) { std::printf("%d failures\n", TEST_FAILURES()); return 1; }
 	std::printf("Room defaults teams passed.\n");

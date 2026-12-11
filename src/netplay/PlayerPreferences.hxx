@@ -69,13 +69,13 @@ struct RoomTemplate {
     int maxPingMs = 0;
     // Whether the room, a private one, is hidden from its members' friends (room::Snapshot::friendsHidden).
     bool friendsHidden = false;
-    // Who plays the room's games (room::Snapshot::teams), where the game and the room offer pairs: a private room's.
+    // Who plays the room's games (room::Snapshot::teams), where the game and the room offer pairs, public or private.
     room::Teams teams = room::Teams::Singles;
     TableSetup tables;
     bool Valid() const {
         if (name.empty() || name.size() > 32 || roomName.empty() || roomName.size() > 64 || capacity < 2 || capacity > static_cast<int>(room::MaxMembers) ||
             (isPublic && practice) || tableCount < 1 || tableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(maxPingMs) ||
-            !room::ValidTeams(static_cast<int>(teams)) || (isPublic && teams == room::Teams::Pairs) || !tables.Valid()) return false;
+            !room::ValidTeams(static_cast<int>(teams)) || !tables.Valid()) return false;
         // Its tables' rules are ones tables of its Teams hold (room::RulesAt: no pair play at a table of singles).
         for (const room::Rules& rules : tables.rules) if (!(room::RulesAt(rules, teams) == rules)) return false;
         for (unsigned char c : name + roomName) if (c < 32 || c == 127) return false;
@@ -360,8 +360,9 @@ struct PlayerPreferences {
     int roomMaxPingMs = 0;
     // Whether a private room created here is hidden from its members' friends instead of joinable by them (room::Snapshot::friendsHidden).
     bool roomFriendsHidden = false;
-    // Who plays a private Classic room created here (room::Snapshot::teams), in a game that plays pairs: Create opens
-    // 1v1 wherever the room could not be one of pairs (ApplicationShell::CreateTeams).
+    // Who plays a Classic room created here, public or private (room::Snapshot::teams), in a game that plays pairs:
+    // Create opens 1v1 wherever the room could not be one of pairs (ApplicationShell::CreateTeams). Changed only
+    // through WithRoomTeams, which keeps both sets of table rules to it.
     room::Teams roomTeams = room::Teams::Singles;
     room::Rules tableRules;
     // The rules a public room is created with. Its tables open at the public
@@ -415,11 +416,22 @@ struct PlayerPreferences {
     bool Valid() const { return InvalidPart().empty(); }
 };
 
+// `preferences` with `teams` as the room defaults' Teams: the one switch of it (Create's Teams, a template). Both sets
+// of table rules switch with it (room::RulesSwitchedTo): 1v1 keeps no pair play, and 2v2 newly chosen starts at Tag.
+inline PlayerPreferences WithRoomTeams(PlayerPreferences preferences, room::Teams teams) {
+    if (teams == preferences.roomTeams) return preferences;
+    preferences.roomTeams = teams;
+    preferences.tableRules = room::RulesSwitchedTo(preferences.tableRules, teams);
+    preferences.publicTableRules = room::RulesSwitchedTo(preferences.publicTableRules, teams);
+    return preferences;
+}
+
 // `preferences` with a saved template's room settings as its room defaults (Create › Template): the one copy of a
 // template's fields into the defaults. Its first table's rules become the defaults of its kind (public or private);
 // all its tables' rules and names stay the template's (ApplicationShell::CreateTables). Saving a room as a template
 // (ApplicationShell::SaveRoomTemplate) is the way back.
 inline PlayerPreferences WithRoomTemplate(PlayerPreferences preferences, const RoomTemplate& saved) {
+    preferences = WithRoomTeams(std::move(preferences), saved.teams);
     preferences.roomName = saved.roomName;
     preferences.roomCapacity = saved.capacity;
     preferences.roomPublic = saved.isPublic;
@@ -428,7 +440,6 @@ inline PlayerPreferences WithRoomTemplate(PlayerPreferences preferences, const R
     preferences.roomWiredOnly = saved.wiredOnly;
     preferences.roomMaxPingMs = saved.maxPingMs;
     preferences.roomFriendsHidden = saved.friendsHidden;
-    preferences.roomTeams = saved.teams;
     (saved.isPublic ? preferences.publicTableRules : preferences.tableRules) = saved.tables.rules[0];
     return preferences;
 }

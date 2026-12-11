@@ -10,15 +10,17 @@ namespace sf4e { namespace netplay {
 // battle preferences; decoding is transactional so malformed data stays intact.
 // A public room's rules are kept apart, under "publicRules"; missing, they are
 // the public default.
-// One set of table rules, whole: ReadTableRules reads it back.
-inline nlohmann::json TableRulesJson(const room::Rules& rules) {
+// One set of table rules, whole, of a room of `teams`: ReadTableRules reads it back.
+inline nlohmann::json TableRulesJson(const room::Rules& rules, room::Teams teams) {
     nlohmann::json json{{"format", static_cast<int>(rules.format)}, {"rotation", static_cast<int>(rules.rotation)},
         {"editionSelect", rules.editionSelect}, {"roundCount", rules.roundCount}, {"roundTime", rules.roundTime},
         {"instantRematch", rules.instantRematch}};
     if (rules.winnerKeepsFighter) json["winnerKeepsFighter"] = true;
     if (rules.gameRule != 0) json["gameRule"] = rules.gameRule;
-    // Only Tag is written; rules without the key read as Scramble.
-    if (rules.pairPlay != room::PairPlay::Scramble) json["pairPlay"] = static_cast<int>(rules.pairPlay);
+    // A room of pairs' pair play is always written, Scramble too: a room of pairs saved without it is one whose player
+    // never chose (a save from before Beta 23, when Scramble was the default), and reads as Tag (ReadTableRules). A room
+    // of singles has none to write, so its rules are written as they always were.
+    if (teams == room::Teams::Pairs || rules.pairPlay != room::PairPlay::Scramble) json["pairPlay"] = static_cast<int>(rules.pairPlay);
     return json;
 }
 // A saved delay policy: Shared only when the player chose it; Own when chosen
@@ -29,9 +31,9 @@ inline room::DelayPolicy DelayPolicyOr(const nlohmann::json& saved) {
 
 // The private room's rules sit beside the room's own fields, the public room's under "publicRules".
 inline nlohmann::json RoomPreferences(const PlayerPreferences& value) {
-    auto json = TableRulesJson(value.tableRules);
+    auto json = TableRulesJson(value.tableRules, value.roomTeams);
     json["name"] = value.roomName; json["capacity"] = value.roomCapacity; json["public"] = value.roomPublic;
-    json["publicRules"] = TableRulesJson(value.publicTableRules);
+    json["publicRules"] = TableRulesJson(value.publicTableRules, value.roomTeams);
     // Both are written. A document without the key, as every save before 1.5.3
     // that kept the old Shared default, reads as Own (DelayPolicyOr).
     json["delay"] = value.roomDelayPolicy == room::DelayPolicy::Own ? "own" : "shared";
@@ -53,7 +55,7 @@ inline nlohmann::json RoomPreferences(const PlayerPreferences& value) {
         for (const auto& saved : value.roomTemplates) {
             auto tables = nlohmann::json::array();
             for (std::size_t i = 0; i < room::TableCount; ++i) {
-                auto table = TableRulesJson(saved.tables.rules[i]);
+                auto table = TableRulesJson(saved.tables.rules[i], saved.teams);
                 if (!saved.tables.names[i].empty()) table["name"] = saved.tables.names[i];
                 tables.push_back(std::move(table));
             }
@@ -79,11 +81,14 @@ std::optional<Choice> SavedChoice(const nlohmann::json& saved, const char* key, 
     return static_cast<Choice>(number->get<long long>());
 }
 
-// One set of table rules from a roomDefaults object, over `rules`; false when
-// a value is the wrong type or the rules are not valid (room::Rules::Valid).
-// "training" and "timeBeforePractice", saved while Practice match was a table
-// rule, are left unread, so defaults saved with them still load.
-inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules) {
+// One set of table rules of a room of `teams` from a roomDefaults object, over
+// `rules`; false when a value is the wrong type or the rules are not valid
+// (room::Rules::Valid). Without "pairPlay" the pair play is the one a table
+// switched to `teams` starts at (room::RulesSwitchedTo): Tag for a room of pairs,
+// whose player never chose one (TableRulesJson). "training" and
+// "timeBeforePractice", saved while Practice match was a table rule, are left
+// unread, so defaults saved with them still load.
+inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules, room::Teams teams) {
     for (const char* key : {"format", "rotation", "roundCount", "roundTime", "gameRule"})
         if (object.contains(key) && !object[key].is_number_integer()) return false;
     for (const char* key : {"editionSelect", "instantRematch", "winnerKeepsFighter"})
@@ -99,7 +104,7 @@ inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules) {
         !number("rotation", static_cast<std::int64_t>(rules.rotation), UINT8_MAX, rotation) ||
         !number("roundCount", rules.roundCount, UINT8_MAX, rounds) || !number("roundTime", rules.roundTime, UINT16_MAX, time) ||
         !number("gameRule", rules.gameRule, UINT8_MAX, gameRule)) return false;
-    const auto pairPlay = SavedChoice(object, "pairPlay", rules.pairPlay, room::ValidPairPlay);
+    const auto pairPlay = SavedChoice(object, "pairPlay", room::RulesSwitchedTo(rules, teams).pairPlay, room::ValidPairPlay);
     if (!pairPlay) return false;
     rules.format = static_cast<room::SetFormat>(format);
     rules.rotation = static_cast<room::RotationMode>(rotation);
@@ -143,7 +148,7 @@ inline std::vector<RoomTemplate> ReadRoomTemplates(const nlohmann::json& default
             if (!tables.is_array() || tables.size() != room::TableCount) continue;
             bool read = true;
             for (std::size_t i = 0; i < room::TableCount && read; ++i) {
-                read = tables[i].is_object() && ReadTableRules(tables[i], saved.tables.rules[i]);
+                read = tables[i].is_object() && ReadTableRules(tables[i], saved.tables.rules[i], saved.teams);
                 if (read && tables[i].contains("name")) saved.tables.names[i] = tables[i].at("name").get<std::string>();
             }
             if (read && saved.Valid()) templates.push_back(std::move(saved));
@@ -198,9 +203,9 @@ inline bool ReadRoomPreferences(const nlohmann::json& document, PlayerPreference
         if (publicTables < 1 || publicTables > static_cast<std::int64_t>(room::TableCount)) return false;
         candidate.publicArcadeTables = static_cast<int>(publicTables);
         candidate.publicRoomTemplate = defaults.value("publicTemplate", std::string());
-        if (!ReadTableRules(defaults, candidate.tableRules)) return false;
-        if (defaults.contains("publicRules") &&
-            (!defaults["publicRules"].is_object() || !ReadTableRules(defaults["publicRules"], candidate.publicTableRules))) return false;
+        if (!ReadTableRules(defaults, candidate.tableRules, candidate.roomTeams)) return false;
+        if (defaults.contains("publicRules") && (!defaults["publicRules"].is_object() ||
+            !ReadTableRules(defaults["publicRules"], candidate.publicTableRules, candidate.roomTeams))) return false;
         candidate.roomTemplates = ReadRoomTemplates(defaults);
         if (!candidate.Valid()) return false;
         value = std::move(candidate);
