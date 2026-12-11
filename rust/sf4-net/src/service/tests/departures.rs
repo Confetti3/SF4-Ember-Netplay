@@ -16,19 +16,99 @@ fn leaving_leader_hands_off_to_a_reachable_voter() {
     assert_eq!(handoff_successor(&BTreeSet::from([10]), 10, |_| true), None);
 }
 
-#[test]
-fn a_leaving_learner_handed_the_vote_stops_waiting_for_its_removal() {
-    use super::departure::learner_departure_settled;
-    let members = BTreeSet::from([10, 20]);
-    // Still a member under the old leader: wait for the removal.
-    assert!(!learner_departure_settled(20, &members, Some(10)));
-    // Promoted by the leaving leader and electing itself: not yet settled.
-    assert!(!learner_departure_settled(20, &members, None));
-    // Its removal applied.
-    assert!(learner_departure_settled(20, &BTreeSet::from([10]), Some(10)));
-    // The leaving leader handed it the room: it is the successor, and the
-    // removal it asked for will never come.
-    assert!(learner_departure_settled(20, &members, Some(20)));
+/// Both members of a room leave at once: the leader hands its vote to a
+/// coordination-only learner whose own Leave has already read its role. The
+/// learner's removal step reports that it now leads, and its role read again
+/// is a leader's, with every other member still in the room, so the rest of
+/// its Leave hands the vote on or keeps it as any leaving leader does.
+#[tokio::test]
+async fn a_leaving_learner_handed_the_vote_leaves_as_the_leader() {
+    use super::departure::{leave_coordination_only, CoordinationOnlyLeave};
+    phase(
+        "a_leaving_learner_handed_the_vote_leaves_as_the_leader",
+        Duration::from_secs(90),
+        async {
+            for members in [2, 3] {
+                let host = endpoint().await;
+                let seed = Invite::create(
+                    host.id(),
+                    test_relay(),
+                    "test-build".into(),
+                    now().unwrap(),
+                    3600,
+                )
+                .unwrap();
+                let room = seed.room();
+                let (host_events, _host_events_rx) = mpsc::channel(IPC_QUEUE_CAPACITY);
+                let mut host_actor = test_actor(host.clone(), host_events);
+                host_actor.setup_host_recovery(seed).await.unwrap();
+                let leader = host_actor.recovery.clone().unwrap();
+                while leader.coordinator.current_leader() != Some(leader.incarnation) {
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+                let mut primaries = Vec::new();
+                let mut learners = Vec::new();
+                for _ in 1..members {
+                    let primary = endpoint().await;
+                    let learner = crate::recovery::RecoverySession::join(
+                        room,
+                        primary.id(),
+                        leader.incarnation,
+                        leader.coordination_address.clone(),
+                        false,
+                    )
+                    .await
+                    .unwrap();
+                    leader.add_learner(&learner.advertise().await).await.unwrap();
+                    primaries.push(primary);
+                    learners.push(learner);
+                }
+                let leaving = learners[0].clone();
+                let (events, _events_rx) = mpsc::channel(IPC_QUEUE_CAPACITY);
+                let mut actor = test_actor(primaries[0].clone(), events);
+                actor.epoch = 1;
+                actor.room = Some(room);
+                actor.recovery = Some(leaving.clone());
+                while leaving.coordinator.store().applied_members().await.len() != members {
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+                // Its Leave reads its role before the leader's handoff lands.
+                let stale = actor.leave_role(&leaving).await;
+                assert!(stale.coordination_only_departure);
+                assert!(!stale.voters.contains(&leaving.incarnation));
+
+                leader
+                    .promote_voters(BTreeSet::from([leaving.incarnation]))
+                    .await
+                    .unwrap();
+                let _ = leader.rpc.request_election(leaving.incarnation).await;
+                while leaving.coordinator.current_leader() != Some(leaving.incarnation) {
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+                // The removal it would ask for can never come.
+                assert_eq!(
+                    leave_coordination_only(&leaving, true, stale.state.term).await,
+                    CoordinationOnlyLeave::Promoted,
+                    "room of {members}"
+                );
+                let role = actor.leave_role(&leaving).await;
+                assert!(role.state.leader_local, "room of {members}");
+                assert!(!role.coordination_only_departure, "room of {members}");
+                assert_eq!(role.voters, BTreeSet::from([leaving.incarnation]));
+                assert_eq!(role.applied_members.len(), members);
+
+                for learner in &learners {
+                    learner.stop().await;
+                }
+                leader.stop().await;
+                host.close().await;
+                for primary in &primaries {
+                    primary.close().await;
+                }
+            }
+        },
+    )
+    .await;
 }
 
 #[tokio::test]

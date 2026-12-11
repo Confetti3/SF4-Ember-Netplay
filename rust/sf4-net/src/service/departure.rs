@@ -55,98 +55,46 @@ impl Actor {
             return Ok(Departure::Completed);
         }
         let mut notice_offered = false;
-        let retain_departure_authority = self.recovery.as_ref().is_some_and(|recovery| {
+        let mut retain_departure_authority = self.recovery.as_ref().is_some_and(|recovery| {
             recovery.coordinator.current_leader() == Some(recovery.incarnation)
         });
         if let Some(recovery) = self.recovery.clone() {
-            let state = recovery.state().await;
-            let voters = recovery.coordinator.store().applied_voters().await;
-            let applied_members = recovery.coordinator.store().applied_members().await;
-            let coordination_only_departure = self.hosted.is_none()
-                && self.committed_native_members.is_none()
-                && applied_members.contains(&recovery.incarnation)
-                && !state.leader_local;
-            let coordination_only_learner =
-                coordination_only_departure && !voters.contains(&recovery.incarnation);
-            if coordination_only_departure {
-                // The primary/native Join may be rejected after the helper
-                // has already been admitted to Raft. There is no native
-                // checkpoint roster to reconcile in that case, so ask the
-                // committed leader to remove this authenticated voter before
-                // running the normal successor proof below.
-                let (removed_or_promoted, committed_self_removal) =
-                    timeout(LEAVE_STEP_TIMEOUT, async {
-                        loop {
-                            if recovery.coordinator.current_leader().is_none()
-                                || recovery.coordinator.current_leader()
-                                    == Some(recovery.incarnation)
-                            {
-                                break (true, false);
-                            }
-                            if recovery.request_self_removal().await.is_ok() {
-                                // The leader's authenticated remove RPC does not
-                                // reply until both the voter transition and exact
-                                // RemoveNodes entry are committed. A removed
-                                // follower may never receive that final entry, so
-                                // this response is its durable exclusion proof.
-                                break (true, true);
-                            }
-                            tokio::time::sleep(LEAVE_POLL_INTERVAL).await;
+            let mut role = self.leave_role(&recovery).await;
+            if role.coordination_only_departure {
+                let learner = !role.voters.contains(&recovery.incarnation);
+                match leave_coordination_only(&recovery, learner, role.state.term).await {
+                    CoordinationOnlyLeave::Removed => {
+                        self.clear_room();
+                        self.emit(Event::RoomClosed { epoch })?;
+                        return Ok(Departure::Completed);
+                    }
+                    CoordinationOnlyLeave::Continue => {}
+                    CoordinationOnlyLeave::Promoted => {
+                        // The role read above is stale: this helper now leads.
+                        // It leaves as any leaving leader does, from the room
+                        // as it now stands: it hands the vote on to a member
+                        // still linked, or keeps it for the departure grace.
+                        role = self.leave_role(&recovery).await;
+                        if !role.state.leader_local {
+                            // Leadership moved on again before the read; the
+                            // native client retries the Leave from there.
+                            self.error(0, "leave_membership_unconfirmed")?;
+                            return Ok(Departure::Unconfirmed);
                         }
-                    })
-                    .await
-                    .unwrap_or((false, false));
-                if !removed_or_promoted {
-                    self.error(0, "leave_membership_failed")?;
-                    return Ok(Departure::Unconfirmed);
-                }
-                if committed_self_removal {
-                    self.clear_room();
-                    self.emit(Event::RoomClosed { epoch })?;
-                    return Ok(Departure::Completed);
-                }
-                // A learner does not participate in the successor election,
-                // but it must remain live until the explicit RemoveNodes
-                // entry has applied locally. Closing earlier leaves its old
-                // authenticated route active on lagging replicas.
-                if coordination_only_learner {
-                    let coordination_member_removed = timeout(LEAVE_STEP_TIMEOUT, async {
-                        loop {
-                            if learner_departure_settled(
-                                recovery.incarnation,
-                                &recovery.coordinator.store().applied_members().await,
-                                recovery.coordinator.current_leader(),
-                            ) {
-                                break true;
-                            }
-                            // OpenRaft may commit RemoveNodes on the leader
-                            // and stop replicating to the learner before the
-                            // departing process applies that final entry.
-                            // The authenticated leader claim includes its
-                            // complete applied membership, so it is the
-                            // equivalent committed exclusion proof for this
-                            // one-way departure route.
-                            if recovery
-                                .confirm_departure(
-                                    state.term,
-                                    recovery.coordinator.store().committed().await.revision(),
-                                )
-                                .await
-                                .is_ok()
-                            {
-                                break true;
-                            }
-                            tokio::time::sleep(LEAVE_POLL_INTERVAL).await;
-                        }
-                    })
-                    .await
-                    .unwrap_or(false);
-                    if !coordination_member_removed {
-                        self.error(0, "leave_membership_unconfirmed")?;
+                        retain_departure_authority = true;
+                    }
+                    CoordinationOnlyLeave::Failed(code) => {
+                        self.error(0, code)?;
                         return Ok(Departure::Unconfirmed);
                     }
                 }
             }
+            let LeaveRole {
+                state,
+                voters,
+                applied_members,
+                coordination_only_departure,
+            } = role;
             // A follower's departure is committed by the native room authority.
             // Announce it on the open controls so the leader retires this seat
             // now even when no native Leave was committed first; the vote below
@@ -638,20 +586,114 @@ impl Actor {
     }
 }
 
-/// Whether a departing coordination-only learner `own` can stop waiting for
-/// its removal, from its own replica: its removal has applied, or it now
-/// leads the room. The second is a simultaneous Leave: the leader, leaving
-/// too, handed this learner its vote (a room of two keeps only the leader as
-/// a voter) and asked it to elect itself, so the removal it asked for will
-/// never come. It is the successor then; the end of its Leave keeps its
-/// route for the departure grace so the old leader can confirm the handoff,
-/// as a follower's Leave does when it becomes the successor.
-pub(super) fn learner_departure_settled(
-    own: u64,
-    applied_members: &BTreeSet<u64>,
-    leader: Option<u64>,
-) -> bool {
-    !applied_members.contains(&own) || leader == Some(own)
+/// What a leaving helper is in its room, read from its own replica.
+pub(super) struct LeaveRole {
+    pub(super) state: crate::recovery::AuthorityState,
+    pub(super) voters: BTreeSet<u64>,
+    pub(super) applied_members: BTreeSet<u64>,
+    /// Admitted to coordination, but no native roster names it and it does
+    /// not lead: it asks the leader to remove it
+    /// (`leave_coordination_only`).
+    pub(super) coordination_only_departure: bool,
+}
+
+impl Actor {
+    pub(super) async fn leave_role(
+        &self,
+        recovery: &crate::recovery::RecoverySession,
+    ) -> LeaveRole {
+        let state = recovery.state().await;
+        let voters = recovery.coordinator.store().applied_voters().await;
+        let applied_members = recovery.coordinator.store().applied_members().await;
+        // The primary/native Join may be refused after the helper was
+        // admitted to Raft; there is then no native checkpoint roster to
+        // reconcile its departure through.
+        let coordination_only_departure = self.hosted.is_none()
+            && self.committed_native_members.is_none()
+            && applied_members.contains(&recovery.incarnation)
+            && !state.leader_local;
+        LeaveRole {
+            state,
+            voters,
+            applied_members,
+            coordination_only_departure,
+        }
+    }
+}
+
+/// How the coordination-only part of a Leave ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum CoordinationOnlyLeave {
+    /// The leader committed this helper's removal: the room can close.
+    Removed,
+    /// The rest of the Leave runs: a learner's removal has applied, or a
+    /// voter found no leader to ask and proves its exclusion there.
+    Continue,
+    /// This helper now leads the room, so the removal it asked for will
+    /// never come. Most often the leader left at the same moment and handed
+    /// it the vote (a room of two keeps only the leader as a voter), before
+    /// its removal request arrived.
+    Promoted,
+    /// No proof within the step; the code is reported, and the native
+    /// client retries the Leave.
+    Failed(&'static str),
+}
+
+/// Leave a room whose native roster never named this helper: ask the
+/// committed leader to remove it. A learner then stays live until the
+/// removal has applied locally, since closing earlier leaves its old
+/// authenticated route active on lagging replicas.
+pub(super) async fn leave_coordination_only(
+    recovery: &crate::recovery::RecoverySession,
+    learner: bool,
+    term: u64,
+) -> CoordinationOnlyLeave {
+    let own = recovery.incarnation;
+    let asked = timeout(LEAVE_STEP_TIMEOUT, async {
+        loop {
+            match recovery.coordinator.current_leader() {
+                None => break CoordinationOnlyLeave::Continue,
+                Some(leader) if leader == own => break CoordinationOnlyLeave::Promoted,
+                Some(_) => {}
+            }
+            if recovery.request_self_removal().await.is_ok() {
+                // The leader's authenticated remove RPC does not reply until
+                // both the voter transition and exact RemoveNodes entry are
+                // committed. A removed follower may never receive that final
+                // entry, so this response is its durable exclusion proof.
+                break CoordinationOnlyLeave::Removed;
+            }
+            tokio::time::sleep(LEAVE_POLL_INTERVAL).await;
+        }
+    })
+    .await
+    .unwrap_or(CoordinationOnlyLeave::Failed("leave_membership_failed"));
+    if asked != CoordinationOnlyLeave::Continue || !learner {
+        return asked;
+    }
+    timeout(LEAVE_STEP_TIMEOUT, async {
+        loop {
+            if !recovery.coordinator.store().applied_members().await.contains(&own) {
+                break CoordinationOnlyLeave::Continue;
+            }
+            if recovery.coordinator.current_leader() == Some(own) {
+                break CoordinationOnlyLeave::Promoted;
+            }
+            // OpenRaft may commit RemoveNodes on the leader and stop
+            // replicating to the learner before the departing process
+            // applies that final entry. The authenticated leader claim
+            // includes its complete applied membership, so it is the
+            // equivalent committed exclusion proof for this one-way
+            // departure route.
+            let revision = recovery.coordinator.store().committed().await.revision();
+            if recovery.confirm_departure(term, revision).await.is_ok() {
+                break CoordinationOnlyLeave::Continue;
+            }
+            tokio::time::sleep(LEAVE_POLL_INTERVAL).await;
+        }
+    })
+    .await
+    .unwrap_or(CoordinationOnlyLeave::Failed("leave_membership_unconfirmed"))
 }
 
 /// The voter a leaving leader hands authority to. A voter whose game is gone
