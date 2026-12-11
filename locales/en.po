@@ -1670,7 +1670,7 @@ msgid "friends.join_unavailable"
 msgstr "That room cannot be joined now."
 
 msgid "friends.add_needs_code"
-msgstr "This player does not share a friend code here. Ask them for it, then add them by friend code."
+msgstr "This player's card has no friend code: they have not connected friends in this game yet, or they appear offline. Ask them for their code, then add them by friend code."
 
 msgid "friends.block_from_list"
 msgstr "A player met here is blocked from their friend request or your friend list."
@@ -5571,6 +5571,9 @@ msgstr "Same fighters and rules. The next game starts as soon as both of you cho
 msgid "postmatch.queue_waiting"
 msgstr "No rematch while someone waits in the queue."
 
+msgid "postmatch.room_unplaced"
+msgstr "In the room, not playing: {0}"
+
 msgid "postmatch.not_seated"
 msgstr "You are no longer seated at this table."
 
@@ -6950,7 +6953,7 @@ msgid "reports.send_always"
 msgstr "Always send"
 
 msgid "reports.send_always_detail"
-msgstr "Send this report now and each later crash's report without asking, with the small dump when the crash wrote one. The dump holds raw memory from the game's threads and can contain private details that log redaction does not remove. At most {0} go without asking in 24 hours, and every report sent counts toward that. Turn this off in Settings > Problem reports."
+msgstr "Send this report now and each later crash's report without asking, with the small dump when the crash wrote one. The dump holds raw memory from the game's threads and can contain private details that log redaction does not remove. At most {0} go without asking in 24 hours, and every crash report sent counts toward that. Turn this off in Settings > Problem reports."
 
 msgid "reports.dump_included"
 msgstr "Crash dump: included."

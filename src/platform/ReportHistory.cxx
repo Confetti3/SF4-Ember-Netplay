@@ -62,7 +62,7 @@ Reservation ReportHistory::Reserve(Record& attempt, bool automatic, std::int64_t
     if (history) *history = current;
     if (!lock.Held()) return Reservation::Failed;
     if (!current.readable) return Reservation::Unreadable;
-    if (automatic && !AutomaticAllowed(current.sent, now)) return Reservation::LimitReached;
+    if (automatic && !AutomaticAllowed(current.sent, now, attempt.kind)) return Reservation::LimitReached;
     attempt.status = Status::Pending; attempt.time = now; attempt.automatic = automatic;
     attempt.attempt = AttemptCode();
     if (attempt.attempt.empty()) return Reservation::Failed;

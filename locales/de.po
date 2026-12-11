@@ -1666,7 +1666,7 @@ msgid "friends.join_unavailable"
 msgstr "Diesem Raum kann gerade nicht beigetreten werden."
 
 msgid "friends.add_needs_code"
-msgstr "Dieser Spieler teilt hier keinen Freundescode. Frag ihn danach und füge ihn dann per Freundescode hinzu."
+msgstr "Die Karte dieses Spielers hat keinen Freundescode: Er hat in diesem Spiel noch keine Freunde verbunden oder erscheint offline. Frag ihn nach seinem Code und füge ihn dann per Freundescode hinzu."
 
 msgid "friends.block_from_list"
 msgstr "Einen Spieler, dem du hier begegnet bist, blockierst du über seine Freundschaftsanfrage oder deine Freundesliste."
@@ -5965,6 +5965,9 @@ msgstr "Gleiche Kämpfer und Regeln. Das nächste Spiel startet, sobald ihr beid
 msgid "postmatch.queue_waiting"
 msgstr "Keine Revanche, solange jemand in der Warteschlange wartet."
 
+msgid "postmatch.room_unplaced"
+msgstr "Im Raum, spielt nicht: {0}"
+
 msgid "postmatch.not_seated"
 msgstr "Du sitzt nicht mehr an diesem Tisch."
 
@@ -7343,7 +7346,7 @@ msgid "reports.send_always"
 msgstr "Immer senden"
 
 msgid "reports.send_always_detail"
-msgstr "Sendet diesen Bericht und ab jetzt den Bericht jedes weiteren Absturzes ohne Nachfrage, mit dem kleinen Dump, wenn der Absturz einen geschrieben hat. Der Dump enthält rohen Speicher der Threads des Spiels und kann private Angaben enthalten, die anders als in den Logs nicht entfernt werden. Höchstens {0} gehen in 24 Stunden ohne Nachfrage raus, und jeder gesendete Bericht zählt mit. Abschalten unter Einstellungen, Problemberichte."
+msgstr "Sendet diesen Bericht und ab jetzt den Bericht jedes weiteren Absturzes ohne Nachfrage, mit dem kleinen Dump, wenn der Absturz einen geschrieben hat. Der Dump enthält rohen Speicher der Threads des Spiels und kann private Angaben enthalten, die anders als in den Logs nicht entfernt werden. Höchstens {0} gehen in 24 Stunden ohne Nachfrage raus, und jeder gesendete Absturzbericht zählt mit. Abschalten unter Einstellungen, Problemberichte."
 
 msgid "reports.dump_included"
 msgstr "Absturz-Dump: enthalten."

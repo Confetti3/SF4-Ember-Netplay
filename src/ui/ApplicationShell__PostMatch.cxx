@@ -38,6 +38,18 @@
 // answersFromInput) shows the opponent's Rematch, or their decline, from it.
 namespace sf4e { namespace ui {
 namespace {
+// "In the room, not playing: A, B +3" for the members with no seat or queue place; empty when there are none.
+std::string UnplacedText(const std::vector<const room::Member*>& unplaced) {
+    constexpr std::size_t Named = 2;
+    if (unplaced.empty()) return {};
+    std::string names;
+    for (std::size_t i = 0; i < unplaced.size() && i < Named; ++i) {
+        NoteUserText(unplaced[i]->name);
+        names += (i ? ", " : "") + unplaced[i]->name;
+    }
+    if (unplaced.size() > Named) names += " +" + std::to_string(unplaced.size() - Named);
+    return loc::Tf("postmatch.room_unplaced", names);
+}
 // The prompt's time. The game's WIN waits as long for a fighter still asked,
 // and a second more (rematch::AskingMs), so an answer in time always counts.
 constexpr double PostMatchSeconds = 10;
@@ -436,8 +448,11 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     model.ultraOpen = ultraOpen; model.newOpponentOpen = newOpponentOpen;
     model.local = local; model.opponent = opponent; model.addFriend = addFriend;
     model.title = std::move(title); model.mineWord = std::move(mineWord); model.theirWord = std::move(theirWord);
-    // The set's score counts the game just played, whether the room has it yet or not.
-    model.eyebrow = t.rules.format == room::SetFormat::Unlimited ? std::string() : SetLengthText(t.rules.format) + " \xC2\xB7 " + SetScoreText(standing.score);
+    // The set's score counts the game just played, whether the room has it yet or not. With no set length there is
+    // no score to show, and the pair plays on until one of them leaves: the eyebrow names who is in the room with no
+    // seat or queue place, so the pair sees that someone came to play (Discord 2026-12-10).
+    model.eyebrow = t.rules.format == room::SetFormat::Unlimited ? UnplacedText(room::UnplacedMembers(v.room)) :
+        SetLengthText(t.rules.format) + " \xC2\xB7 " + SetScoreText(standing.score);
     model.rows = std::move(rows);
     model.buttons = MenuGridCells(model.rows);
     return model;

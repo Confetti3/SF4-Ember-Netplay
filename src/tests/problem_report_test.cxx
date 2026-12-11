@@ -379,23 +379,30 @@ void Timestamps() {
     const auto largest=ParseSent(entry("9223372036854775807"));
     CHECK_OR_THROW(largest.has_value()&&largest->size()==1&&(*largest)[0].time==(std::numeric_limits<std::int64_t>::max)());
     std::vector<Record> future(3,(*largest)[0]);
-    CHECK_OR_THROW(!AutomaticAllowed(future,1'000'000));
+    CHECK_OR_THROW(!AutomaticAllowed(future,1'000'000,"crash"));
     CHECK_OR_THROW(!ParseSent(entry("18446744073709551615")).has_value()&&!ParseSent(entry("9223372036854775808")).has_value());
     CHECK_OR_THROW(ParseSent(entry("-5")).has_value());
 }
 void AutomaticCap() {
     const std::int64_t now=1'000'000;
     std::vector<Record> sent;
-    CHECK_OR_THROW(AutomaticAllowed(sent,now));
+    CHECK_OR_THROW(AutomaticAllowed(sent,now,"crash"));
     Record old; old.time=now-24*60*60;
     for(int i=0;i<10;++i) Append(sent,old);
-    CHECK_OR_THROW(AutomaticAllowed(sent,now));
+    CHECK_OR_THROW(AutomaticAllowed(sent,now,"crash"));
     Record recent; recent.time=now-60;
     Append(sent,recent); Append(sent,recent);
-    CHECK_OR_THROW(AutomaticAllowed(sent,now));
+    CHECK_OR_THROW(AutomaticAllowed(sent,now,"crash"));
     // A clock set back counts the report from "the future" too.
     Record ahead; ahead.time=now+3600; Append(sent,ahead);
-    CHECK_OR_THROW(!AutomaticAllowed(sent,now));
+    CHECK_OR_THROW(!AutomaticAllowed(sent,now,"crash"));
+    // Problem reports (desyncs) have their own budget: three crashes leave it whole, and it ends at its own size.
+    CHECK_OR_THROW(AutomaticAllowed(sent,now,"problem"));
+    Record problem; problem.kind="problem"; problem.time=now-60;
+    for(int i=0;i<AutomaticProblemsPerDay-1;++i) Append(sent,problem);
+    CHECK_OR_THROW(AutomaticAllowed(sent,now,"problem")&&!AutomaticAllowed(sent,now,"crash"));
+    Append(sent,problem);
+    CHECK_OR_THROW(!AutomaticAllowed(sent,now,"problem"));
 }
 void SubmissionDefaults() {
     // Every preview starts with the small dump on; the player can turn it off.

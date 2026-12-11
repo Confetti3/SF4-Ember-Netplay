@@ -1666,7 +1666,7 @@ msgid "friends.join_unavailable"
 msgstr "Nie można teraz dołączyć do tego pokoju."
 
 msgid "friends.add_needs_code"
-msgstr "Ten gracz nie udostępnia tu kodu znajomego. Poproś go o kod, a potem dodaj go za pomocą kodu znajomego."
+msgstr "Karta tego gracza nie ma kodu znajomego: nie połączył jeszcze znajomych w tej grze albo jest widoczny jako offline. Poproś go o kod, a potem dodaj go za pomocą kodu znajomego."
 
 msgid "friends.block_from_list"
 msgstr "Gracza spotkanego tutaj zablokujesz z poziomu jego zaproszenia do znajomych albo swojej listy znajomych."
@@ -5965,6 +5965,9 @@ msgstr "Te same postacie i zasady. Następna gra zaczyna się, gdy obaj ją wybi
 msgid "postmatch.queue_waiting"
 msgstr "Nie ma rewanżu, gdy ktoś czeka w kolejce."
 
+msgid "postmatch.room_unplaced"
+msgstr "W pokoju, nie grają: {0}"
+
 msgid "postmatch.not_seated"
 msgstr "Nie siedzisz już przy tym stole."
 
@@ -7343,7 +7346,7 @@ msgid "reports.send_always"
 msgstr "Zawsze wysyłaj"
 
 msgid "reports.send_always_detail"
-msgstr "Wysyła to zgłoszenie, a od teraz także zgłoszenie każdej kolejnej awarii bez pytania, z małym zrzutem, jeśli awaria go zapisała. Zrzut zawiera surową pamięć wątków gry i może zawierać prywatne dane, które w przeciwieństwie do logów nie są z niego usuwane. W ciągu 24 godzin bez pytania wyjdzie najwyżej {0}, a liczy się każde wysłane zgłoszenie. Wyłączysz to w: Ustawienia, Zgłoszenia problemów."
+msgstr "Wysyła to zgłoszenie, a od teraz także zgłoszenie każdej kolejnej awarii bez pytania, z małym zrzutem, jeśli awaria go zapisała. Zrzut zawiera surową pamięć wątków gry i może zawierać prywatne dane, które w przeciwieństwie do logów nie są z niego usuwane. W ciągu 24 godzin bez pytania wyjdzie najwyżej {0}, a liczy się każde wysłane zgłoszenie awarii. Wyłączysz to w: Ustawienia, Zgłoszenia problemów."
 
 msgid "reports.dump_included"
 msgstr "Zrzut awarii: dołączony."

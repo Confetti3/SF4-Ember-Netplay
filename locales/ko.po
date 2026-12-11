@@ -1666,7 +1666,7 @@ msgid "friends.join_unavailable"
 msgstr "그 방에는 지금 참가할 수 없습니다."
 
 msgid "friends.add_needs_code"
-msgstr "이 플레이어는 여기서 친구 코드를 공유하지 않습니다. 친구 코드를 물어본 뒤 친구 코드로 추가하세요."
+msgstr "이 플레이어의 카드에는 친구 코드가 없습니다. 아직 이 게임에서 친구를 연결하지 않았거나 오프라인으로 표시 중입니다. 코드를 물어본 뒤 친구 코드로 추가하세요."
 
 msgid "friends.block_from_list"
 msgstr "여기서 만난 플레이어는 그 플레이어의 친구 요청이나 내 친구 목록에서 차단할 수 있습니다."
@@ -5973,6 +5973,9 @@ msgstr "같은 캐릭터와 규칙. 두 사람 모두 고르면 방으로 돌아
 msgid "postmatch.queue_waiting"
 msgstr "대기열에 누군가 있으면 재대전할 수 없습니다."
 
+msgid "postmatch.room_unplaced"
+msgstr "방에 있지만 플레이하지 않음: {0}"
+
 msgid "postmatch.not_seated"
 msgstr "이 테이블에 더 이상 앉아 있지 않습니다."
 
@@ -7351,7 +7354,7 @@ msgid "reports.send_always"
 msgstr "항상 보내기"
 
 msgid "reports.send_always_detail"
-msgstr "이 보고서를 보내고, 이후 충돌의 보고서도 묻지 않고 보냅니다. 작은 덤프가 있으면 함께 보냅니다. 덤프에는 게임 스레드의 메모리가 그대로 들어 있으며, 로그와 달리 개인 정보가 제거되지 않습니다. 묻지 않고 보내는 보고서는 24시간에 최대 {0}건이며, 보낸 보고서는 모두 이 수에 포함됩니다. 설정의 문제 보고서에서 끌 수 있습니다."
+msgstr "이 보고서를 보내고, 이후 충돌의 보고서도 묻지 않고 보냅니다. 작은 덤프가 있으면 함께 보냅니다. 덤프에는 게임 스레드의 메모리가 그대로 들어 있으며, 로그와 달리 개인 정보가 제거되지 않습니다. 묻지 않고 보내는 보고서는 24시간에 최대 {0}건이며, 보낸 크래시 보고서는 모두 이 수에 포함됩니다. 설정의 문제 보고서에서 끌 수 있습니다."
 
 msgid "reports.dump_included"
 msgstr "크래시 덤프: 포함"

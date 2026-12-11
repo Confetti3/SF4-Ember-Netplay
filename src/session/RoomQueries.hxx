@@ -465,6 +465,16 @@ inline Place PlaceOf(const Snapshot& snapshot, MemberId id) {
 	return place;
 }
 
+// The members in the room with no place to play from: no seat, no place in a
+// table's queue or the line. With no set length a seated pair plays on until
+// one of them leaves, so these are the ones its post-match prompt names.
+inline std::vector<const Member*> UnplacedMembers(const Snapshot& snapshot) {
+	std::vector<const Member*> unplaced;
+	for (const auto& member : snapshot.members)
+		if (PlaceOf(snapshot, member.id).kind == Place::Kind::None) unplaced.push_back(&member);
+	return unplaced;
+}
+
 // In an Arcade or King of the hill room whose rules keep winners on their
 // fighters (Rules::winnerKeepsFighter), whether `member` is the keeper of
 // the table they sit at (Table::keeper): until they lose a set there or

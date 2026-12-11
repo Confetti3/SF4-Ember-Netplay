@@ -1666,7 +1666,7 @@ msgid "friends.join_unavailable"
 msgstr "Die kamer kan nu niet worden betreden."
 
 msgid "friends.add_needs_code"
-msgstr "Deze speler deelt hier geen vriendcode. Vraag erom en voeg diegene daarna toe met de vriendcode."
+msgstr "De kaart van deze speler heeft geen vriendcode: diegene heeft in dit spel nog geen vrienden gekoppeld, of verschijnt offline. Vraag om de code en voeg diegene daarna toe met de vriendcode."
 
 msgid "friends.block_from_list"
 msgstr "Een speler die je hier tegenkomt, blokkeer je via diens vriendschapsverzoek of je vriendenlijst."
@@ -5965,6 +5965,9 @@ msgstr "Dezelfde vechters en regels. Het volgende potje start zodra jullie het a
 msgid "postmatch.queue_waiting"
 msgstr "Geen rematch zolang er iemand in de wachtrij staat."
 
+msgid "postmatch.room_unplaced"
+msgstr "In de kamer, speelt niet: {0}"
+
 msgid "postmatch.not_seated"
 msgstr "Je zit niet meer aan deze tafel."
 
@@ -7343,7 +7346,7 @@ msgid "reports.send_always"
 msgstr "Altijd versturen"
 
 msgid "reports.send_always_detail"
-msgstr "Verstuurt dit rapport en vanaf nu het rapport van elke volgende crash zonder te vragen, met de kleine dump als de crash die heeft geschreven. De dump bevat ruw geheugen van de threads van het spel en kan privégegevens bevatten die, anders dan in de logs, niet worden verwijderd. Hoogstens {0} gaan er in 24 uur zonder vragen weg, en elk verstuurd rapport telt mee. Zet het uit in Instellingen, Probleemrapporten."
+msgstr "Verstuurt dit rapport en vanaf nu het rapport van elke volgende crash zonder te vragen, met de kleine dump als de crash die heeft geschreven. De dump bevat ruw geheugen van de threads van het spel en kan privégegevens bevatten die, anders dan in de logs, niet worden verwijderd. Hoogstens {0} gaan er in 24 uur zonder vragen weg, en elk verstuurd crashrapport telt mee. Zet het uit in Instellingen, Probleemrapporten."
 
 msgid "reports.dump_included"
 msgstr "Crashdump: inbegrepen."

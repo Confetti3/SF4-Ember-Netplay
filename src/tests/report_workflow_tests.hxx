@@ -370,7 +370,7 @@ inline void HistoryStore(const std::filesystem::path& root) {
         Record done = attempt; done.status = Status::Received; done.id = std::string(32, 'a'); done.time = now - 3 * 24 * 60 * 60;
         History completed; CHECK(again.Complete(done, &completed));
         CHECK(completed.sent.size() == 4 && completed.sent[0].status == Status::Received && completed.sent[0].time == now);
-        CHECK(!AutomaticAllowed(completed.sent, now));
+        CHECK(!AutomaticAllowed(completed.sent, now, "crash"));
     }
     for (const char* damage : {"", "not json", "{\"schema\":1,\"reports\":[3]}", "{\"schema\":2,\"reports\":[]}"}) {
         const auto path = root / L"damaged.json";

@@ -281,6 +281,17 @@ static void TestQueuePlaceCountsFromNext() {
 	EXPECT(PlaceOf(live.authority.SnapshotView(), live.a).position == 0);
 }
 
+// The post-match prompt of a game with no set length names the members with no
+// place to play from: the host and the watcher, never the seated pair or the queue.
+static void TestUnplacedMembersHaveNoPlace() {
+	LiveTable live;
+	std::vector<MemberId> unplaced;
+	for (const auto* member : UnplacedMembers(live.authority.SnapshotView())) unplaced.push_back(member->id);
+	EXPECT((unplaced == std::vector<MemberId>{live.host, live.w}));
+	EXPECT(live.Do(live.w, ActionKind::Queue).accepted);
+	EXPECT(UnplacedMembers(live.authority.SnapshotView()).size() == 1);
+}
+
 // A spectator's HUD keeps the score the watched game started with, however far
 // the room has moved on; a fighter's follows the table.
 static void TestHudScoreFollowsTheWatchedGame() {
@@ -542,6 +553,7 @@ int main() {
 	TestMatchSidesCarryBothClasses();
 	TestHudDelayFollowsTheWatchedGame();
 	TestQueuePlaceCountsFromNext();
+	TestUnplacedMembersHaveNoPlace();
 
 	if (TEST_FAILURES()) return 1;
 	std::puts("RoomLifecycle test passed");

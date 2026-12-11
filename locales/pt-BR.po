@@ -1666,7 +1666,7 @@ msgid "friends.join_unavailable"
 msgstr "Não é possível entrar nessa sala agora."
 
 msgid "friends.add_needs_code"
-msgstr "Este jogador não compartilha um código de amigo aqui. Peça o código a ele e depois adicione-o pelo código de amigo."
+msgstr "O cartão deste jogador não tem código de amigo: ele ainda não conectou amigos neste jogo ou aparece offline. Peça o código a ele e depois adicione-o pelo código de amigo."
 
 msgid "friends.block_from_list"
 msgstr "Para bloquear um jogador que você encontrou aqui, use o pedido de amizade dele ou a sua lista de amigos."
@@ -5960,6 +5960,9 @@ msgstr "Mesmos lutadores e regras. A próxima partida começa assim que os dois 
 msgid "postmatch.queue_waiting"
 msgstr "Sem revanche enquanto alguém espera na fila."
 
+msgid "postmatch.room_unplaced"
+msgstr "Na sala, sem jogar: {0}"
+
 msgid "postmatch.not_seated"
 msgstr "Você não está mais sentado nesta mesa."
 
@@ -7338,7 +7341,7 @@ msgid "reports.send_always"
 msgstr "Sempre enviar"
 
 msgid "reports.send_always_detail"
-msgstr "Envia este relatório e, a partir de agora, o relatório de cada falha seguinte sem perguntar, com o dump pequeno se a falha gerou um. O dump contém memória bruta das threads do jogo e pode conter dados privados que, ao contrário dos logs, não são removidos. No máximo {0} saem sem perguntar em 24 horas, e todo relatório enviado conta. Desligue em Configurações, Relatórios de problemas."
+msgstr "Envia este relatório e, a partir de agora, o relatório de cada falha seguinte sem perguntar, com o dump pequeno se a falha gerou um. O dump contém memória bruta das threads do jogo e pode conter dados privados que, ao contrário dos logs, não são removidos. No máximo {0} saem sem perguntar em 24 horas, e todo relatório de falha enviado conta. Desligue em Configurações, Relatórios de problemas."
 
 msgid "reports.dump_included"
 msgstr "Dump da falha: incluído."

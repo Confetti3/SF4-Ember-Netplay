@@ -1666,7 +1666,7 @@ msgid "friends.join_unavailable"
 msgstr "该房间目前无法加入。"
 
 msgid "friends.add_needs_code"
-msgstr "该玩家未在此分享好友码。请向对方索要，然后通过好友码添加。"
+msgstr "该玩家的名片上没有好友码：对方还未在本游戏中连接好友，或显示为离线。请向对方索要好友码，然后通过好友码添加。"
 
 msgid "friends.block_from_list"
 msgstr "在此遇到的玩家，可从其好友请求或你的好友列表中拉黑。"
@@ -5973,6 +5973,9 @@ msgstr "角色和规则不变。双方都选择后立即开始下一局，不回
 msgid "postmatch.queue_waiting"
 msgstr "有人在队列中等待时不能再战。"
 
+msgid "postmatch.room_unplaced"
+msgstr "在房间中但未参战：{0}"
+
 msgid "postmatch.not_seated"
 msgstr "你已不在这张桌子的席位上。"
 
@@ -7351,7 +7354,7 @@ msgid "reports.send_always"
 msgstr "始终发送"
 
 msgid "reports.send_always_detail"
-msgstr "发送此报告，并且以后每次崩溃的报告都不经询问直接发送，有小型转储时一并发送。转储含有游戏线程的原始内存，可能包含个人信息，且不会像日志那样去除。24 小时内未经询问最多发送 {0} 份，每份已发送的报告都计入其中。可在“设置”的“问题报告”中关闭。"
+msgstr "发送此报告，并且以后每次崩溃的报告都不经询问直接发送，有小型转储时一并发送。转储含有游戏线程的原始内存，可能包含个人信息，且不会像日志那样去除。24 小时内未经询问最多发送 {0} 份，每份已发送的崩溃报告都计入其中。可在“设置”的“问题报告”中关闭。"
 
 msgid "reports.dump_included"
 msgstr "崩溃转储：已包含。"
