@@ -170,6 +170,17 @@ Notes:
   reinitialization would free the saved payload). Sound adapter metadata and
   pool state are copied into pointer-keyed maps; battle-flow globals and the
   `GameManager` block are memcpy'd (shallow, contains pointers).
+- The battle System's memento is the engine's `Memento`, Ember's
+  `AdditionalMemento`, then a tail holding only the live entries: one
+  `IEmSpriteAction` (0x260 bytes) per GFx action-pool slot in use, then one
+  task entry (0xA2 bytes) per listed update task. `fSystem::GetMementoSize`
+  sizes it for the live counts when the key is initialized, so it is 31,836
+  bytes plus the live entries instead of a fixed 866,528 bytes (which went past
+  the heap's 512 KB direct-allocation threshold on every save). The counts sit
+  in `AdditionalMemento::tail`; record and restore place the tail from them and
+  check it against the key's slot (`memento::SlotBytes`). A live key still
+  holding a smaller payload (legacy release, developer record) is initialized
+  again before the record.
 - `SaveState::Load`: backs up all currently-tracked live keys into a temporary
   vector (fresh allocation per load), installs the source state's keys
   (`CopyIntoPlace` → `RestoreAllFromInternalMementos`), zeroes injected keys,

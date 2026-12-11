@@ -372,28 +372,41 @@ DWORD fD3D::Reset() {
 static_assert(sizeof(Dimps::Eva::IEmSpriteAction) == 0x260, "the pool's slot stride (0x6EE9A0)");
 static_assert(NUM_GFX_ACTIONS == sf4e::gfx::MaxActions, "memento slots");
 
-void fGFxApp::RecordToAdditionalMemento(rGFxApp* a, AdditionalMemento& m) {
+std::uint32_t fGFxApp::LiveActions(rGFxApp* a) {
+    return sf4e::gfx::InUseSlots(*rGFxApp::GetActionPool(a));
+}
+
+void fGFxApp::RecordToAdditionalMemento(rGFxApp* a, AdditionalMemento& m, sf4e::memento::Entries<ActionMemento> actions) {
     const auto* actionPool = rGFxApp::GetActionPool(a);
     if (!sf4e::gfx::Capture(*actionPool, m.pool)) {
         spdlog::error("GFx memento: action pool max={} used={} does not fit the memento", actionPool->max, actionPool->used);
         sf4e::Game::MementoFailure::record = true;
         return;
     }
-    for (std::uint32_t i = 0; i < m.pool.max; i++)
-        if (m.pool.inUse[i]) sf4e::Eva::IEmSpriteAction::RecordToAdditionalMemento(&actionPool->raw[i], m.actions[i]);
+    const auto record = [](Dimps::Eva::IEmSpriteAction& action, ActionMemento& saved) {
+        sf4e::Eva::IEmSpriteAction::RecordToAdditionalMemento(&action, saved);
+    };
+    if (!sf4e::gfx::PackInUse(m.pool, actionPool->raw, actions, record)) {
+        spdlog::error("GFx memento: the action pool's slots in use are not the {} the memento was sized for", actions.count);
+        sf4e::Game::MementoFailure::record = true;
+    }
 }
 
-void fGFxApp::RestoreFromAdditionalMemento(rGFxApp* a, const AdditionalMemento& m) {
+void fGFxApp::RestoreFromAdditionalMemento(rGFxApp* a, const AdditionalMemento& m, sf4e::memento::Entries<const ActionMemento> actions) {
     auto* actionPool = rGFxApp::GetActionPool(a);
-    if (!sf4e::gfx::Fits(*actionPool, m.pool)) {
-        spdlog::error("GFx memento: saved action pool (max={} used={}) does not fit the live one (max={} used={})",
-            m.pool.max, m.pool.used, actionPool->max, actionPool->used);
+    // Fits counts the slots in use as `used`, and the record kept one action
+    // for each of them.
+    if (!sf4e::gfx::Fits(*actionPool, m.pool) || actions.count != m.pool.used) {
+        spdlog::error("GFx memento: saved action pool (max={} used={} actions={}) does not fit the live one (max={} used={})",
+            m.pool.max, m.pool.used, actions.count, actionPool->max, actionPool->used);
         sf4e::Game::MementoFailure::restore = true;
         return;
     }
     sf4e::gfx::Apply(*actionPool, m.pool);
-    for (std::uint32_t i = 0; i < m.pool.max; i++)
-        if (m.pool.inUse[i]) sf4e::Eva::IEmSpriteAction::RestoreFromAdditionalMemento(&actionPool->raw[i], m.actions[i]);
+    const auto restore = [](const ActionMemento& saved, Dimps::Eva::IEmSpriteAction& action) {
+        sf4e::Eva::IEmSpriteAction::RestoreFromAdditionalMemento(&action, saved);
+    };
+    sf4e::gfx::UnpackInUse(m.pool, actionPool->raw, actions, restore);
 }
 
 void fMain::Install() {

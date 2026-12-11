@@ -4,7 +4,9 @@
 // and later two releases of it. The pool below follows SSFIV's allocate
 // (0x6EE9A0) and release (0x6ED610) exactly.
 #include "../common/GfxActionPoolState.hxx"
+#include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include <vector>
@@ -112,10 +114,115 @@ static void TestRejectsWithoutWriting() {
     CHECK(s.free == freeBefore && s.useIndex == flagsBefore && s.pool.used == usedBefore);
 }
 
+// What the System memento keeps per in-use slot (IEmSpriteAction's memento).
+struct Saved { Action action; };
+
+static void Fill(Action& action, std::uint32_t seed) {
+    for (std::size_t i = 0; i < sizeof(action.pad); ++i) action.pad[i] = static_cast<char>(seed * 31 + i * 7);
+}
+
+// The whole live pool, bytes and allocator state, to compare two restores.
+struct Image {
+    std::vector<Action> raw;
+    std::vector<Action*> free;
+    std::vector<std::uint8_t> useIndex;
+    std::uint32_t used;
+    explicit Image(const Storage& s) : raw(s.raw), free(s.free), useIndex(s.useIndex), used(s.pool.used) {}
+    // Copies in place: the pool points into the storage's vectors.
+    void Into(Storage& s) const {
+        std::copy(raw.begin(), raw.end(), s.raw.begin());
+        std::copy(free.begin(), free.end(), s.free.begin());
+        std::copy(useIndex.begin(), useIndex.end(), s.useIndex.begin());
+        s.pool.used = used;
+    }
+    bool operator==(const Image& o) const {
+        return used == o.used && free == o.free && useIndex == o.useIndex &&
+            std::memcmp(raw.data(), o.raw.data(), raw.size() * sizeof(Action)) == 0;
+    }
+};
+
+// The memento before packing: one action per slot, written and read only for
+// the slots the state marks in use.
+struct SparseMemento {
+    PoolState pool;
+    Action actions[MaxActions];
+};
+
+// Packing keeps one action per in-use slot instead of one per slot. Restoring
+// from it must leave the live pool byte-identical to the sparse restore,
+// free slots included (neither writes them), at every live count.
+static void TestPackedMatchesSparse() {
+    for (std::uint32_t max : {16u, static_cast<std::uint32_t>(MaxActions)}) {
+        for (std::uint32_t live : {0u, 1u, 3u, max}) {
+            Storage s(max);
+            for (std::uint32_t i = 0; i < max; ++i) Fill(s.raw[i], i + 1);
+            for (std::uint32_t i = 0; i < live + 2 && i < max; ++i) s.Allocate();
+            // Release two from the middle so the in-use slots are not a prefix.
+            if (live + 2 <= max) { s.Release(&s.raw[max - 2]); s.Release(&s.raw[max - 1]); }
+            CHECK(s.pool.used == live);
+            CHECK(InUseSlots(s.pool) == live);
+
+            auto sparse = std::make_unique<SparseMemento>();
+            CHECK(Capture(s.pool, sparse->pool));
+            for (std::uint32_t i = 0; i < sparse->pool.max; ++i)
+                if (sparse->pool.inUse[i]) sparse->actions[i] = s.raw[i];
+
+            auto state = std::make_unique<PoolState>();
+            CHECK(Capture(s.pool, *state));
+            std::vector<Saved> packed(live);
+            const auto store = [](Action& action, Saved& saved) { saved.action = action; };
+            CHECK(PackInUse(*state, s.pool.raw, sf4e::memento::Entries<Saved>{packed.data(), live}, store));
+
+            // The timeline after the save: churn the pool and every byte.
+            for (std::uint32_t i = 0; i < max; ++i) Fill(s.raw[i], 1000 + i);
+            for (std::uint32_t i = 0; i < max; ++i) if (s.useIndex[i]) s.Release(&s.raw[i]);
+            for (std::uint32_t i = 0; i < max / 2; ++i) s.Allocate();
+            const Image mutated(s);
+
+            CHECK(Fits(s.pool, sparse->pool));
+            Apply(s.pool, sparse->pool);
+            for (std::uint32_t i = 0; i < sparse->pool.max; ++i)
+                if (sparse->pool.inUse[i]) s.raw[i] = sparse->actions[i];
+            const Image sparseRestored(s);
+
+            mutated.Into(s);
+            CHECK(Fits(s.pool, *state) && state->used == live);
+            Apply(s.pool, *state);
+            const auto load = [](const Saved& saved, Action& action) { action = saved.action; };
+            UnpackInUse(*state, s.pool.raw, sf4e::memento::Entries<const Saved>{packed.data(), live}, load);
+            CHECK(Image(s) == sparseRestored);
+        }
+    }
+}
+
+// A packed array sized for another count stores nothing.
+static void TestPackRefusesOtherCounts() {
+    Storage s(8);
+    for (std::uint32_t i = 0; i < 8; ++i) Fill(s.raw[i], i);
+    s.Allocate(); s.Allocate(); s.Allocate();
+    auto state = std::make_unique<PoolState>();
+    CHECK(Capture(s.pool, *state));
+    std::vector<Saved> packed(4);
+    for (auto& saved : packed) Fill(saved.action, 99);
+    const std::vector<Saved> before(packed);
+    std::uint32_t stores = 0;
+    const auto store = [&](Action& action, Saved& saved) { saved.action = action; ++stores; };
+    CHECK(!PackInUse(*state, s.pool.raw, sf4e::memento::Entries<Saved>{packed.data(), 2}, store));
+    CHECK(!PackInUse(*state, s.pool.raw, sf4e::memento::Entries<Saved>{packed.data(), 4}, store));
+    CHECK(stores == 0 && std::memcmp(packed.data(), before.data(), packed.size() * sizeof(Saved)) == 0);
+    CHECK(PackInUse(*state, s.pool.raw, sf4e::memento::Entries<Saved>{packed.data(), 3}, store) && stores == 3);
+    // A pool Capture refuses sizes nothing.
+    Pool broken = s.pool;
+    broken.useIndex = nullptr;
+    CHECK(InUseSlots(broken) == 0);
+}
+
 int main() {
     TestRollbackKeepsOneOwner();
     TestEdges();
     TestRejectsWithoutWriting();
+    TestPackedMatchesSparse();
+    TestPackRefusesOtherCounts();
     std::cout << "GFx action pool passed\n";
     return 0;
 }
