@@ -5872,6 +5872,9 @@ msgstr "2v2"
 msgid "rules.teams.detail"
 msgstr "2v2: по два игрока с каждой стороны, каждый играет одним бойцом команды своей стороны. За столом пар нельзя наблюдать."
 
+msgid "rules.teams.unrated"
+msgstr "Игра 2v2 не рейтинговая и не приносит очков."
+
 msgid "rules.pair_play"
 msgstr "Режим 2v2"
 
@@ -5884,11 +5887,11 @@ msgstr "Tag"
 msgid "rules.pair_play.detail"
 msgstr "Scramble: все четыре бойца на экране одновременно. Tag: по одному бойцу с каждой стороны, и каждый игрок сам выводит своего бойца."
 
-msgid "room.teams.private_classic"
-msgstr "Комната 2v2 закрытая и классическая."
+msgid "room.teams.classic"
+msgstr "Комната 2v2 классическая."
 
-msgid "room.teams.makes_private_classic"
-msgstr "Выбор 2v2 делает эту комнату закрытой и классической."
+msgid "room.teams.makes_classic"
+msgstr "Выбор 2v2 делает эту комнату классической."
 
 msgid "rules.set_length.none"
 msgstr "Без длины"

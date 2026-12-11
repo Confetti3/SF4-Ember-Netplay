@@ -5867,6 +5867,9 @@ msgstr "2v2"
 msgid "rules.teams.detail"
 msgstr "2v2: dos jugadores por lado, cada uno con un luchador del equipo de su lado. Nadie puede ver una mesa de parejas."
 
+msgid "rules.teams.unrated"
+msgstr "Una partida 2v2 no cuenta para el ranking ni da puntos."
+
 msgid "rules.pair_play"
 msgstr "Modo 2v2"
 
@@ -5879,11 +5882,11 @@ msgstr "Tag"
 msgid "rules.pair_play.detail"
 msgstr "Scramble: los cuatro luchadores en pantalla a la vez. Tag: un luchador por lado en pantalla, y cada jugador hace entrar a su propio luchador."
 
-msgid "room.teams.private_classic"
-msgstr "Una sala 2v2 es privada y clásica."
+msgid "room.teams.classic"
+msgstr "Una sala 2v2 es clásica."
 
-msgid "room.teams.makes_private_classic"
-msgstr "Elegir 2v2 hace que esta sala sea privada y clásica."
+msgid "room.teams.makes_classic"
+msgstr "Elegir 2v2 hace que esta sala sea clásica."
 
 msgid "rules.set_length.none"
 msgstr "Sin duración"

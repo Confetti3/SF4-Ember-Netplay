@@ -3,14 +3,16 @@
 // SFxT's does), where Create offers 1v1 and 2v2 beside the room's type.
 //
 //   - Create opens on 1v1; 2v2 is carried by Create room (HostRoom's charter) and kept with the room defaults, so
-//     Create opens on 2v2 again after, until 1v1 is chosen. Only 2v2 has the Pair play row (Scramble, or Tag), whose
-//     choice the room's table rules carry; choosing 1v1 sets it back to Scramble.
+//     Create opens on 2v2 again after, until 1v1 is chosen. Only 2v2 has the Pair play row (Tag, or Scramble), whose
+//     choice the room's table rules carry: choosing 2v2 starts it at Tag, a Scramble chosen after is kept, and
+//     choosing 1v1 sets it back to Scramble.
 //   - Tag is a rule of a table of pairs (ember::PlayableRules): never at a table of singles, nowhere in a game that
 //     plays no pairs; a room opened singles from defaults that keep Tag plays Scramble.
 //   - Table options at a table of pairs: the host steps Pair play and Apply rules sends it; a guest reads it; a table
 //     of singles has no Pair play row.
-//   - 2v2 needs a private Classic room: choosing it from King of the hill and Public makes the room Classic and
-//     Private, and the row's words say so; another type or Public after shows 1v1, and the room opens singles.
+//   - 2v2 needs a Classic room, public or private: choosing it from a public King of the hill room makes the room
+//     Classic and keeps it public, and the row's words say so and that its games are not ranked; another type after
+//     shows 1v1, and the room opens singles.
 //   - A room of 2v2 has at most half the tables: the Tables row stops there and Create room asks for no more.
 #include "shell_journey_support.hxx"
 #include "../common/GameCatalog.hxx"
@@ -49,7 +51,8 @@ void ChooseTwoOnTwo() {
  Check(teams&&teams->value==loc::T("rules.teams.singles"),"Create did not open on 1v1");
  // Right under Room type, in the Room panel.
  Check(teams==c.Row("room-type")+1,"Teams is not right under Room type");
- Check(teams->detail.find(loc::T("room.teams.private_classic"))!=std::string::npos,"Teams did not say a 2v2 room is private and Classic");
+ Check(teams->detail.find(loc::T("room.teams.classic"))!=std::string::npos,"Teams did not say a 2v2 room is Classic");
+ Check(teams->detail.find(loc::T("rules.teams.unrated"))!=std::string::npos,"Teams did not say a 2v2 game is not ranked");
  c.Step("teams",MenuInput::Right);
  Check(c.Row("teams")->value==loc::T("rules.teams.pairs"),"Teams did not turn to 2v2");
  const auto charter=c.Host();
@@ -58,12 +61,16 @@ void ChooseTwoOnTwo() {
  c.Open();
  Check(c.Row("teams")->value==loc::T("rules.teams.pairs"),"2v2 was not kept when Create opened again");
  const auto* play=c.Row("pair-play");
- Check(play&&play->value==loc::T("rules.pair_play.scramble"),"A room of pairs did not offer Pair play at Scramble");
- c.Step("pair-play",MenuInput::Right);
- Check(c.Row("pair-play")->value==loc::T("rules.pair_play.tag"),"Pair play did not turn to Tag");
+ Check(play&&play->value==loc::T("rules.pair_play.tag"),"A room of pairs did not offer Pair play at Tag");
+ // Scramble, chosen, is the room defaults' until 1v1.
+ c.Step("pair-play",MenuInput::Left);
+ Check(c.Row("pair-play")->value==loc::T("rules.pair_play.scramble"),"Pair play did not turn to Scramble");
  c.Host();
- Check(std::get<commands::HostRoom>(c.h.actions.back()).preferences.tableRules.pairPlay==room::PairPlay::Tag,"Create room's tables did not play Tag");
+ Check(std::get<commands::HostRoom>(c.h.actions.back()).preferences.tableRules.pairPlay==room::PairPlay::Scramble,"Create room's tables did not play Scramble");
  c.Open();
+ Check(c.Row("pair-play")&&c.Row("pair-play")->value==loc::T("rules.pair_play.scramble"),"A chosen Scramble was not kept");
+ c.Step("teams",MenuInput::Right);
+ Check(c.Row("pair-play")->value==loc::T("rules.pair_play.scramble"),"2v2 chosen again moved a chosen Scramble");
  c.Step("teams",MenuInput::Left);
  Check(c.Row("teams")->value==loc::T("rules.teams.singles")&&!c.Row("pair-play"),"1v1 still offered Pair play");
  Check(c.Host().teams==room::Teams::Singles,"A room created on 1v1 asked for pairs");
@@ -71,7 +78,7 @@ void ChooseTwoOnTwo() {
  c.Open();
  Check(c.Row("teams")->value==loc::T("rules.teams.singles"),"1v1 was not kept when Create opened again");
  c.Step("teams",MenuInput::Right);
- Check(c.Row("pair-play")&&c.Row("pair-play")->value==loc::T("rules.pair_play.scramble"),"2v2 after 1v1 did not start at Scramble");
+ Check(c.Row("pair-play")&&c.Row("pair-play")->value==loc::T("rules.pair_play.tag"),"2v2 after 1v1 did not start at Tag");
 }
 
 void TagOnlyAtATableOfPairs() {
@@ -127,17 +134,20 @@ void TableOptionsPairPlay() {
  Check(!p.Row("pair-play")&&p.Row("rounds"),"A table of singles offered Pair play");
 }
 
-void TwoOnTwoMakesPrivateClassic() {
+void TwoOnTwoMakesClassic() {
  Create c;
  c.Step("room-type",MenuInput::Right,2);
  c.Step("visibility",MenuInput::Right);
  Check(c.Row("room-type")->value==loc::T("room.type.king")&&c.Row("visibility")->value==loc::T("public.visibility.public"),"Create did not step to a public King of the hill room");
  Check(c.Row("teams")&&c.Row("teams")->value==loc::T("rules.teams.singles"),"A public King of the hill room did not show Teams at 1v1");
- Check(c.Row("teams")->detail.find(loc::T("room.teams.makes_private_classic"))!=std::string::npos,"Teams did not say choosing 2v2 makes the room private and Classic");
+ Check(c.Row("teams")->detail.find(loc::T("room.teams.makes_classic"))!=std::string::npos,"Teams did not say choosing 2v2 makes the room Classic");
  c.Step("teams",MenuInput::Right);
  Check(c.Row("teams")->value==loc::T("rules.teams.pairs")&&c.Row("room-type")->value==loc::T("room.type.classic")&&
-  c.Row("visibility")->value==loc::T("public.visibility.private"),"2v2 did not make the room private and Classic");
+  c.Row("visibility")->value==loc::T("public.visibility.public"),"2v2 did not make a public room Classic and keep it public");
+ // A public room's pair play starts at Tag too (the public room defaults switch with Teams).
+ Check(c.Row("pair-play")&&c.Row("pair-play")->value==loc::T("rules.pair_play.tag"),"A public room of pairs did not start at Tag");
  // Another type after it: 1v1, and the room opens singles.
+ c.Step("visibility",MenuInput::Left);
  c.Step("room-type",MenuInput::Right);
  Check(c.Row("teams")->value==loc::T("rules.teams.singles"),"An Arcade room still showed 2v2");
  const auto arcade=c.Host();
@@ -161,7 +171,7 @@ int main() {
  try {
    TagOnlyAtATableOfPairs();
   if(!pairs)NoRowWithoutPairs();
-  else{ChooseTwoOnTwo();TwoOnTwoMakesPrivateClassic();TablesStopAtTheLimit();TableOptionsPairPlay();}
+  else{ChooseTwoOnTwo();TwoOnTwoMakesClassic();TablesStopAtTheLimit();TableOptionsPairPlay();}
   std::cout<<"Create teams ("<<(pairs?"pairs":"singles only")<<") passed.\n";
   return 0;
  } catch (const std::exception& e) {

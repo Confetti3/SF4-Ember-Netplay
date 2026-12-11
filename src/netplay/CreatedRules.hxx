@@ -28,6 +28,13 @@ namespace sf4e { namespace netplay {
 // An Arcade room's type and rules (the first table's) go in one SetRoomType
 // instead, while the creator is alone in it; a room that shows the type is done.
 //
+// A room of pairs (Create's 2v2) is made one with one SetTeams once the type is
+// the room's, before anything else: a table's pair play needs a table of pairs.
+// A private room is created one (room::RoomAuthority), so there it is done. A
+// room that cannot take it yet (room::TeamsRefusal: someone already watches, or
+// sits at a table it gives up) is left to the host (teams_not_allowed), and a
+// host who switches it back has edited it.
+//
 // The seat rules chosen on Create, Wired players only and Max ping, go in one
 // SetWiredOnly and one SetMaxPing once the type is the room's and before the
 // tables, each until the room shows it. A Classic room's table count goes in
@@ -45,11 +52,11 @@ public:
     // An action with no answer by then is sent again.
     static constexpr std::uint64_t RetryMs = 1500;
 
-    // `charter`: the room as it was created; its type, its seat rules and how
-    // many tables it plays at are what is set here.
+    // `charter`: the room as it was created; its type, its Teams, its seat
+    // rules and how many tables it plays at are what is set here.
     void Start(const TableSetup& setup, std::uint64_t nowMs, const room::Charter& charter = room::Charter()) {
         *this = CreatedRules();
-        active_ = true; setup_ = setup; type_ = charter.type; tableCount_ = charter.tableCount; armedAtMs_ = nowMs;
+        active_ = true; setup_ = setup; type_ = charter.type; teams_ = charter.teams; tableCount_ = charter.tableCount; armedAtMs_ = nowMs;
         wiredOnly_ = charter.wiredOnly; maxPingMs_ = charter.maxPingMs;
     }
     void Cancel(const char* why) { if (active_) { active_ = false; ended_ = why; } }
@@ -63,6 +70,7 @@ public:
         if (action.kind == room::ActionKind::SetWiredOnly) wiredOnly_ = false;
         if (action.kind == room::ActionKind::SetMaxPing) maxPingMs_ = 0;
         if (action.kind == room::ActionKind::SetTableCount) { tableCount_ = action.tableCount; hostSetTableCount_ = true; }
+        if (action.kind == room::ActionKind::SetTeams) teams_ = action.teams;
     }
     // The committed room as this member sees it. True, with `action` filled
     // in, when a table's rules or name are to be sent now; `canSend` says the room
@@ -77,7 +85,6 @@ public:
             // Some other room, or someone else got in first and moderates it.
             if (room.host != room.localMember) { Cancel("not_host"); return false; }
             roomEpoch_ = room.roomEpoch; host_ = room.localMember; deadlineMs_ = nowMs + DeadlineMs;
-            for (const auto& table : room.tables) before_[table.id] = table.rules;
         }
         if (room.roomEpoch != roomEpoch_ || room.localMember != host_ || room.host != host_) { Cancel("room_changed"); return false; }
         if (nowMs >= deadlineMs_) { Cancel("deadline"); return false; }
@@ -89,6 +96,20 @@ public:
             action.roomType = type_;
             action.tableCount = tableCount_;
             return true;
+        }
+        if (room.teams != teams_) {
+            if (teamsShown_) { Cancel("edited"); return false; }
+            if (room::TeamsRefusal(room, teams_) != room::RejectReason::None) { Cancel("teams_not_allowed"); return false; }
+            if (!RoomRuleDue(room::ActionKind::SetTeams, canSend, nowMs)) return false;
+            action = ActionAt(room, room::ActionKind::SetTeams);
+            action.teams = teams_;
+            return true;
+        }
+        // The tables' rules once the room has its Teams (which switches their pair play: room::RulesSwitchedTo) are
+        // the ones the chosen rules are set over.
+        if (!teamsShown_) {
+            teamsShown_ = true;
+            for (const auto& table : room.tables) before_[table.id] = table.rules;
         }
         if (wiredOnly_ && room.wiredOnly) wiredOnly_ = false;
         if (maxPingMs_ && room.maxPingMs == maxPingMs_) maxPingMs_ = 0;
@@ -169,6 +190,10 @@ private:
     const char* ended_ = "";
     TableSetup setup_;
     room::RoomType type_ = room::RoomType::Classic;
+    // The room's Teams, and whether the room has shown it: a room that shows
+    // another after that was switched by its host.
+    room::Teams teams_ = room::Teams::Singles;
+    bool teamsShown_ = false;
     // How many tables the room plays at: an Arcade type's goes with its
     // SetRoomType, a Classic room's in a SetTableCount. The host's own
     // SetTableCount replaces the count chosen on Create.

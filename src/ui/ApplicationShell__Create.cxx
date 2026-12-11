@@ -50,10 +50,10 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
  const bool privateCreate=screen=="create"&&!publicRoom&&ember::PlayableRoundTime(room::PracticeRoundTime),practice=privateCreate&&createPractice_;
  const room::TypeRules& typeRules=room::RulesOf(screen=="create"?createType_:room::RoomType::Classic);
  if(screen=="create")rows.push_back(RoomTypeRow(createType_,can));
- // In a game that plays pairs: 1v1 or 2v2, beside the type it needs. The words say what 2v2 takes, and that choosing
- // it here sets that (CreateAdjust) while this room could not be one.
+ // In a game that plays pairs: 1v1 or 2v2, beside the type it needs. The words say what 2v2 takes, that choosing it
+ // here sets that (CreateAdjust) while this room could not be one, and that its games are not ranked (GameCounted).
  if(screen=="create"&&room::PairsOfferedFor(room::RoomType::Classic))rows.push_back(TeamsRow("teams",CreateTeams(),
-  std::string(loc::T("rules.teams.detail"))+"\n"+loc::T(CreatePairsFit()?"room.teams.private_classic":"room.teams.makes_private_classic"),can));
+  loc::T(CreatePairsFit()?"room.teams.classic":"room.teams.makes_classic"),can));
  if(privateCreate)rows.push_back(PracticeRoomRow(practice,can));
  // A Classic room's tables, kept with the room defaults; an Arcade or King
  // of the hill room's chosen here each time. Private or public alike.
@@ -128,16 +128,13 @@ bool ApplicationShell::CreateAdjust(const MenuAction& a) {
  if(a.id=="tiny-fighters"){createTinyFighters_=a.delta>0;return true;}
  if(a.id=="room-type"){createType_=static_cast<room::RoomType>((std::max)(0,(std::min)(static_cast<int>(room::RoomType::King),static_cast<int>(createType_)+a.delta)));return true;}
  if(a.id=="tables"&&createType_!=room::RoomType::Classic){createArcadeTables_=(std::max)(1,(std::min)(static_cast<int>(room::TableCount),createArcadeTables_+a.delta));return true;}
- // 2v2 is played in a private room of a type that offers it: choosing it makes Create's room Classic and Private
- // (both rows show it). 1v1 sets the pair play back to Scramble.
+ // 2v2 is played in a room of a type that offers it, public or private: choosing it makes Create's room Classic where
+ // its type does not (the Room type row shows it). The defaults switch with it (WithRoomTeams): 1v1 keeps no pair
+ // play, 2v2 newly chosen starts at Tag.
  if(a.id=="teams"){
   const room::Teams teams=a.delta>0?room::Teams::Pairs:room::Teams::Singles;
-  if(teams==room::Teams::Pairs&&!CreatePairsFit()){
-   if(!room::PairsOfferedFor(createType_))createType_=room::RoomType::Classic;
-   preferences_.roomPublic=false;
-  }
-  // 1v1 keeps no pair play (room::RulesAt): the defaults never hold a Tag no row shows.
-  preferences_.roomTeams=teams;preferences_.tableRules=room::RulesAt(preferences_.tableRules,teams);
+  if(teams==room::Teams::Pairs&&!CreatePairsFit())createType_=room::RoomType::Classic;
+  preferences_=netplay::WithRoomTeams(std::move(preferences_),teams);
   preferencesDirty_=true;saveAt_=clock_.Now()+.45;
   return true;
  }
@@ -170,10 +167,12 @@ void ApplicationShell::CreatePublicRoom(room::RoomType type) {
  if(preferences_.publicRoomType!=type||preferences_.publicRoomTemplate!=made||preferences_.publicArcadeTables!=createArcadeTables_){
   preferences_.publicRoomType=type;preferences_.publicRoomTemplate=made;preferences_.publicArcadeTables=createArcadeTables_;preferencesDirty_=true;saveAt_=clock_.Now()+.45;
  }
+ // A room of pairs is made one by its creator once in it (netplay::CreatedRules sends the Teams); one of singles plays
+ // no pair play (room::RulesAt), as a private room's do.
  room::Charter charter;
  charter.type=type;charter.delayPolicy=preferences_.roomDelayPolicy;charter.tableCount=static_cast<std::uint8_t>(CreateTableCount(type));
- charter.wiredOnly=preferences_.roomWiredOnly;charter.maxPingMs=static_cast<std::uint16_t>(preferences_.roomMaxPingMs);
- publicRooms_.Create(preferences_.roomName,preferences_.roomCapacity,CreateTables(preferences_.publicTableRules),charter);
+ charter.wiredOnly=preferences_.roomWiredOnly;charter.maxPingMs=static_cast<std::uint16_t>(preferences_.roomMaxPingMs);charter.teams=CreateTeams(type);
+ publicRooms_.Create(preferences_.roomName,preferences_.roomCapacity,CreateTables(room::RulesAt(preferences_.publicTableRules,charter.teams)),charter);
 }
 void ApplicationShell::SaveRoomTemplate(const room::Snapshot& room,const std::string& name) {
  netplay::RoomTemplate saved;

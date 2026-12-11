@@ -2,8 +2,10 @@
 // and refuses a side of one fighter twice (validPair), as SFxT's does. Its Catalog() links ahead of SF4's.
 //
 //   - Create makes a private Classic room one of pairs from the start (Charter::teams), with half the tables at most.
-//   - The host makes a private Classic table one of pairs; a room that is not one (public, Arcade) and a watched table
-//     refuse it, and the table goes back to singles only with its partner seats empty.
+//   - The host makes a Classic table one of pairs; an Arcade room and a watched table refuse it, and the table goes
+//     back to singles only with its partner seats empty.
+//   - A public room's moderator makes it one of pairs too; none of its pair games is rated (GameCounted), and it
+//     reopens a room of singles once the last member leaves.
 //   - Four seats, filled in order from the queue: the two leads (P1, P2), then each side's partner. Nobody watches.
 //   - A Ready that would field one fighter twice on a side is refused; a fighter change takes back every other seat's
 //     Ready. The game begins once all four are Ready, its roster the four in seat order.
@@ -18,31 +20,38 @@
 //     with its slot.
 //   - Pair play (Rules::pairPlay, Scramble or Tag): rules and a lobby at the default write nothing new; Tag reads back
 //     as written, a number that is no pair play does not read. Tag is a rule of a table of pairs only: a table of
-//     singles refuses it, a room created singles from rules that hold it plays Scramble, and a room of pairs going
-//     back to singles sets its tables back to Scramble.
+//     singles refuses it, a room created singles from rules that hold it plays Scramble, a room switched to pairs
+//     starts its tables at Tag, and a room of pairs going back to singles sets its tables back to Scramble.
+//   - A new public room's creator makes it one of pairs (netplay::CreatedRules): SetTeams first, then the rules chosen
+//     on Create at the tables it keeps; a room that cannot take it yet is left to the host.
 #include "session_server_transport_support.hxx"
 #include "session_client_mock.hxx"
 #include "../common/GameCatalog.hxx"
 #include "../common/StageCatalog.hxx"
+#include "../netplay/CreatedRules.hxx"
 #include "../netplay/ParkedIntent.hxx"
 #include "../session/RoomModel.hxx"
 
+#include <string>
 #include <vector>
 
 namespace {
 using namespace sf4e::room;
 
-// A private room of `members` members (the first is its host), every member wired.
+// A private room of `members` members (the first is its host), every member wired. `hosted`: a public room instead,
+// which a room host owns (SetServerOwned): each member joins with an account, and the first in moderates.
 struct Room {
 	RoomAuthority authority;
 	std::vector<MemberId> members;
 	std::uint64_t nextAction = 1;
 
-	explicit Room(std::size_t count = 5, Charter charter = Charter()) : authority("Pairs", 16, 3, Rules(), charter) {
+	explicit Room(std::size_t count = 5, Charter charter = Charter(), bool hosted = false) : authority("Pairs", 16, 3, Rules(), charter) {
 		authority.AdvanceTime(1000);
+		if (hosted) CHECK(authority.SetServerOwned());
 		for (std::size_t i = 0; i < count; ++i) {
 			MemberProfile profile;
 			profile.link = NetworkLink::Wired;
+			if (hosted) profile.admission.account = "emb1-player" + std::to_string(i + 1);
 			const auto joined = authority.Join("player" + std::to_string(i + 1), ConnectionRef{"host", std::to_string(i)}, i == 0, profile);
 			CHECK(joined.accepted);
 			members.push_back(joined.snapshot.members.back().id);
@@ -127,8 +136,8 @@ void TestOffered() {
 }
 
 // Create's Teams: a room created as one of pairs (Charter::teams) seats four at every table from the start, with at
-// most a room of pairs' tables; one that does not offer pairs (Arcade) is created singles, a room of pairs is never
-// made public, and a room replacing it (CharterOf) is one of pairs again.
+// most a room of pairs' tables; one that does not offer pairs (Arcade) is created singles, and a room replacing it
+// (CharterOf) is one of pairs again.
 void TestCreatedAsPairs() {
 	{
 		Charter pairs; pairs.teams = Teams::Pairs; pairs.tableCount = static_cast<std::uint8_t>(TableCount);
@@ -152,10 +161,74 @@ void TestCreatedAsPairs() {
 		Room room(1, arcade);
 		CHECK(room.View().teams == Teams::Singles && room.View().tables[0].teams == Teams::Singles);
 	}
+}
+
+// A public room: its room host creates it singles, and its moderator (the creator, whose runtime sends the SetTeams
+// Create chose: netplay::CreatedRules) makes it one of pairs. Its games play as a private room's, and none is kept for
+// the bridge's rating, points and levels, each one player's against another's: with the four's accounts known, a won
+// game would otherwise be its two leads'. The last member out reopens it a room of singles, as it reopens Classic.
+void TestPublicRoomOfPairs() {
+	Room room(4, Charter(), true);
+	CHECK(room.View().serverOwned && room.View().host == room.members[0] && PairsOffered(room.View()));
+	CHECK(room.SetTeams(Teams::Pairs, 1).reason == RejectReason::NotHost);
+	room.SeatFour();
+	CHECK(room.View().teams == Teams::Pairs && room.View().tableCount == ClassicTableCount / 2 && SeatCount(room.At()) == 4);
+	auto rules = room.At().rules; rules.format = SetFormat::Ft1;
+	auto setRules = room.Make(ActionKind::SetRules); setRules.rules = rules;
+	CHECK(room.authority.Apply(room.members[0], setRules).accepted);
+	for (std::size_t i = 0; i < 4; ++i) { room.Pick(i, static_cast<int>(i) + 1); CHECK(room.Act(i, ActionKind::Ready).accepted); }
+	const auto& table = room.At();
+	CHECK(room.authority.BeginMatch(0, table.p1, table.p2, MatchStage::Unsent()).accepted);
+	const auto generation = table.matchGeneration;
+	for (std::size_t who : {0u, 1u}) {
+		auto report = room.Make(ActionKind::RecordResult);
+		report.matchGeneration = generation; report.result = MatchResult::P1Win;
+		CHECK(room.authority.Apply(room.members[who], report).accepted);
+	}
+	CHECK(table.lastSet.generation == generation && room.M(2).setsWon == 1 && room.M(3).setsLost == 1);
+	CHECK(!GameCounted(table) && room.authority.WonGames().empty());
+	for (const MemberId member : room.members) CHECK(room.authority.Leave(member).accepted);
+	const auto& reopened = room.View();
+	CHECK(!reopened.closed && reopened.members.empty() && reopened.teams == Teams::Singles && reopened.tableCount == ClassicTableCount);
+	for (const auto& at : reopened.tables) CHECK(at.teams == Teams::Singles && at.rules == PublicRoomRules() && PartnerSeatsEmpty(at));
+}
+
+// The creator's runtime sets what Create chose on the public room it is first into (netplay::CreatedRules): 2v2 goes
+// first, as SetTeams, which starts the tables at Tag; then each table the room keeps takes the chosen rules (Scramble
+// here), and last the two tables chosen. A room someone already watches cannot be made one of pairs: that is left to
+// the host, and nothing is sent.
+void TestCreatorMakesItPairs() {
+	Charter created; created.teams = Teams::Pairs; created.tableCount = 2;
+	Rules chosen = PublicRoomRules(); chosen.roundCount = 5;
+	const auto run = [&](Room& room, netplay::CreatedRules& rules) {
+		std::vector<Action> sent;
+		for (std::uint64_t now = 1000; now < 6000 && rules.Active(); now += 16) {
+			Action action;
+			if (!rules.Next(room.authority.SnapshotFor(room.members[0]), true, now, action)) continue;
+			action.protocolVersion = ProtocolVersion; action.actionId = room.nextAction++;
+			rules.Sent(action, now);
+			CHECK(room.authority.Apply(room.members[0], action).accepted);
+			if (action.kind == ActionKind::SetTeams) for (const auto& table : room.View().tables) CHECK(table.rules.pairPlay == PairPlay::Tag);
+			sent.push_back(action);
+		}
+		return sent;
+	};
 	{
-		Charter pairs; pairs.teams = Teams::Pairs;
-		RoomAuthority fresh("Pairs", 16, 1, Rules(), pairs);
-		CHECK(!fresh.SetServerOwned() && !fresh.ServerOwned());
+		Room room(1, Charter(), true);
+		netplay::CreatedRules rules;
+		rules.Start(netplay::TableSetup::Same(chosen), 1000, created);
+		const auto sent = run(room, rules);
+		CHECK(sent.size() >= 3 && sent.front().kind == ActionKind::SetTeams && sent.front().teams == Teams::Pairs);
+		CHECK(!sent.empty() && sent.back().kind == ActionKind::SetTableCount && sent.back().tableCount == 2);
+		CHECK(std::string(rules.Ended()) == "done" && room.View().teams == Teams::Pairs && room.View().tableCount == 2);
+		CHECK(room.View().tables[0].rules == chosen && room.View().tables[1].rules == chosen);
+	}
+	{
+		Room room(2, Charter(), true);
+		CHECK(room.Act(1, ActionKind::Watch).accepted);
+		netplay::CreatedRules rules;
+		rules.Start(netplay::TableSetup::Same(chosen), 1000, created);
+		CHECK(run(room, rules).empty() && std::string(rules.Ended()) == "teams_not_allowed" && room.View().teams == Teams::Singles);
 	}
 }
 
@@ -343,7 +416,11 @@ void TestPairPlayNeedsPairs() {
 	};
 	Room room;
 	CHECK(setRules(room, PairPlay::Tag).reason == RejectReason::InvalidRules && room.At().rules.pairPlay == PairPlay::Scramble);
-	CHECK(room.SetTeams(Teams::Pairs).accepted && setRules(room, PairPlay::Tag).accepted && room.At().rules.pairPlay == PairPlay::Tag);
+	// Switched to pairs, every table starts at Tag (RulesSwitchedTo); the host may choose Scramble, and Tag again.
+	CHECK(room.SetTeams(Teams::Pairs).accepted);
+	for (const auto& table : room.View().tables) CHECK(table.rules.pairPlay == PairPlay::Tag);
+	CHECK(setRules(room, PairPlay::Scramble).accepted && room.At().rules.pairPlay == PairPlay::Scramble);
+	CHECK(setRules(room, PairPlay::Tag).accepted && room.At().rules.pairPlay == PairPlay::Tag);
 	CHECK(room.SetTeams(Teams::Singles).accepted);
 	for (const auto& table : room.View().tables) CHECK(table.rules.pairPlay == PairPlay::Scramble);
 	CHECK(room.At().rules.roundCount == 5);
@@ -511,6 +588,8 @@ int main() {
 	CHECK(ember::Catalog().validPair != nullptr);
 	TestOffered();
 	TestCreatedAsPairs();
+	TestPublicRoomOfPairs();
+	TestCreatorMakesItPairs();
 	TestSeatsAndReady();
 	TestResultAndSets();
 	TestLeaveMidGame();

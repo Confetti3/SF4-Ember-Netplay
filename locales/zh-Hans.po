@@ -5880,6 +5880,9 @@ msgstr "2v2"
 msgid "rules.teams.detail"
 msgstr "2v2：每方两名玩家，各自使用本方组队中的一名角色。双人对战台无法观战。"
 
+msgid "rules.teams.unrated"
+msgstr "2v2 对战不计排位，也不获得积分。"
+
 msgid "rules.pair_play"
 msgstr "2v2 玩法"
 
@@ -5892,11 +5895,11 @@ msgstr "换人"
 msgid "rules.pair_play.detail"
 msgstr "乱斗：四名角色同时在画面中。换人：每方一名角色在画面中，各玩家自己换上自己的角色。"
 
-msgid "room.teams.private_classic"
-msgstr "2v2 房间是私人经典房间。"
+msgid "room.teams.classic"
+msgstr "2v2 房间是经典房间。"
 
-msgid "room.teams.makes_private_classic"
-msgstr "选择 2v2 会把此房间设为私人经典房间。"
+msgid "room.teams.makes_classic"
+msgstr "选择 2v2 会把此房间设为经典房间。"
 
 msgid "rules.set_length.none"
 msgstr "不限局数"

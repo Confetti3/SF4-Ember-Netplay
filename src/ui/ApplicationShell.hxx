@@ -711,14 +711,16 @@ std::string memberAsk_;
     // changed; at one the winner stays. Not kept, like the type.
     int createArcadeTables_ = static_cast<int>(room::TableCount);
     // Create's Teams (1v1 or 2v2), in a game that plays pairs, kept with the room defaults (roomTeams). 2v2 holds only
-    // in a private room of a type that offers pairs (room::PairsOfferedFor): choosing it makes Create's room that
-    // (CreateAdjust), and choosing another type or Public after shows 1v1 again. CreateTeams is what the row shows and
-    // the room is opened with.
-    bool CreatePairsFit() const { return room::PairsOfferedFor(createType_) && !preferences_.roomPublic; }
-    room::Teams CreateTeams() const { return CreatePairsFit() ? preferences_.roomTeams : room::Teams::Singles; }
+    // in a room of a type that offers pairs (room::PairsOfferedFor), public or private: choosing it makes Create's room
+    // Classic (CreateAdjust), and choosing another type after shows 1v1 again. CreateTeams is what the row shows and
+    // the room is opened with; a room of `type`, Create's or a stream PC's last public one (CreatePublicRoom), opens
+    // with CreateTeams(type).
+    bool CreatePairsFit() const { return room::PairsOfferedFor(createType_); }
+    room::Teams CreateTeams(room::RoomType type) const { return room::PairsOfferedFor(type) ? preferences_.roomTeams : room::Teams::Singles; }
+    room::Teams CreateTeams() const { return CreateTeams(createType_); }
     // The table count Create opens a room of `type` with: a Classic room's saved count, at most a room of pairs' limit.
     int CreateTableCount(room::RoomType type) const {
-        return type != room::RoomType::Classic ? createArcadeTables_ : (std::min)(preferences_.roomTableCount, static_cast<int>(room::TableLimitFor(CreateTeams())));
+        return type != room::RoomType::Classic ? createArcadeTables_ : (std::min)(preferences_.roomTableCount, static_cast<int>(room::TableLimitFor(CreateTeams(type))));
     }
     bool preferencesDirty_ = false;
     bool publicBridgeAsked_ = false; // the public-room service was asked for in this stay on a screen that needs it

@@ -5880,6 +5880,9 @@ msgstr "2v2"
 msgid "rules.teams.detail"
 msgstr "2v2: 한쪽에 두 명이 각자 팀의 캐릭터 한 명을 사용합니다. 페어 테이블은 관전할 수 없습니다."
 
+msgid "rules.teams.unrated"
+msgstr "2v2 경기는 랭크 경기가 아니며 포인트도 쌓이지 않습니다."
+
 msgid "rules.pair_play"
 msgstr "2v2 방식"
 
@@ -5892,11 +5895,11 @@ msgstr "태그"
 msgid "rules.pair_play.detail"
 msgstr "스크램블: 네 캐릭터가 한꺼번에 화면에 나옵니다. 태그: 화면에는 한쪽에 한 명씩, 각 플레이어가 자기 캐릭터로 교대합니다."
 
-msgid "room.teams.private_classic"
-msgstr "2v2 방은 비공개 클래식 방입니다."
+msgid "room.teams.classic"
+msgstr "2v2 방은 클래식 방입니다."
 
-msgid "room.teams.makes_private_classic"
-msgstr "2v2를 선택하면 이 방은 비공개 클래식 방이 됩니다."
+msgid "room.teams.makes_classic"
+msgstr "2v2를 선택하면 이 방은 클래식 방이 됩니다."
 
 msgid "rules.set_length.none"
 msgstr "세트 없음"

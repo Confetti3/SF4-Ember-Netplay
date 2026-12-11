@@ -757,7 +757,7 @@ void ApplicationShell::RoomAdminRows(std::vector<MenuEntry>& rows,const RoomScre
   if(tables)rows.push_back(Value("room-tables",loc::T("room.tables"),std::to_string(roomTableCount_),
    loc::Tf("room.tables.detail",static_cast<int>(TableLimit(s))),host));
   // Who plays the room's games, where the game and the room offer pairs; a room of pairs is shown its rule.
-  if(room::PairsOffered(s)||s.teams==room::Teams::Pairs)rows.push_back(TeamsRow("room-teams",s.teams,loc::T("rules.teams.detail"),host&&room::PairsOffered(s)));
+  if(room::PairsOffered(s)||s.teams==room::Teams::Pairs)rows.push_back(TeamsRow("room-teams",s.teams,nullptr,host&&room::PairsOffered(s)));
   rows.push_back(Value("lock",loc::T("room.admission"),loc::T(s.locked?"room.locked":"room.open"),loc::T("room.admission.detail"),host));
   rows.push_back(WiredOnlyRow("room-wired-only",s.wiredOnly,std::string(loc::T("room.wired_only.detail"))+"\n"+loc::T("room.wired_only.settings_detail"),host));
   rows.push_back(MaxPingRow("room-max-ping",s.maxPingMs,std::string(loc::T("room.max_ping.detail"))+"\n"+loc::T("room.max_ping.settings_detail"),host));
