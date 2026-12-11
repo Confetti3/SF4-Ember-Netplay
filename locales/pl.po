@@ -5962,6 +5962,9 @@ msgstr "Następna gra"
 msgid "postmatch.again.detail"
 msgstr "Te same postacie i zasady. Następna gra zaczyna się, gdy obaj ją wybierzecie, bez powrotu do pokoju."
 
+msgid "postmatch.again.detail_all"
+msgstr "Te same postacie i zasady. Następna gra zaczyna się, gdy wszyscy czterej ją wybierzecie, bez powrotu do pokoju."
+
 msgid "postmatch.queue_waiting"
 msgstr "Nie ma rewanżu, gdy ktoś czeka w kolejce."
 

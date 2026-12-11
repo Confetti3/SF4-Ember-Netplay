@@ -5962,6 +5962,9 @@ msgstr "Další hra"
 msgid "postmatch.again.detail"
 msgstr "Stejní bojovníci a pravidla. Další hra začne, jakmile ji zvolíte oba, bez návratu do místnosti."
 
+msgid "postmatch.again.detail_all"
+msgstr "Stejní bojovníci a pravidla. Další hra začne, jakmile ji zvolíte všichni čtyři, bez návratu do místnosti."
+
 msgid "postmatch.queue_waiting"
 msgstr "Žádná odveta, dokud někdo čeká ve frontě."
 

@@ -5962,6 +5962,9 @@ msgstr "Partie suivante"
 msgid "postmatch.again.detail"
 msgstr "Mêmes combattants, mêmes règles. La partie suivante démarre dès que vous la choisissez tous les deux, sans repasser par le salon."
 
+msgid "postmatch.again.detail_all"
+msgstr "Mêmes combattants, mêmes règles. La partie suivante démarre dès que vous la choisissez tous les quatre, sans repasser par le salon."
+
 msgid "postmatch.queue_waiting"
 msgstr "Pas de revanche tant que quelqu'un attend dans la file."
 

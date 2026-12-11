@@ -5970,6 +5970,9 @@ msgstr "다음 게임"
 msgid "postmatch.again.detail"
 msgstr "같은 캐릭터와 규칙. 두 사람 모두 고르면 방으로 돌아가지 않고 바로 다음 게임이 시작됩니다."
 
+msgid "postmatch.again.detail_all"
+msgstr "같은 캐릭터와 규칙. 네 사람 모두 고르면 방으로 돌아가지 않고 바로 다음 게임이 시작됩니다."
+
 msgid "postmatch.queue_waiting"
 msgstr "대기열에 누군가 있으면 재대전할 수 없습니다."
 

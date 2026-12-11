@@ -460,7 +460,7 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
         rows.push_back(Row("new-opponent", loc::T("room.new_opponent"), answer.newOpponentDetail, newOpponentOpen));
     } else if (!rotates)
         rows.push_back(Row("again", loc::T(midSet ? "postmatch.next_game" : "postmatch.rematch"),
-            again ? std::string(loc::T("postmatch.again.detail")) : refusal ? std::string(loc::T(refusal)) : loc::Tf("postmatch.opponent_left", name),
+            again ? std::string(loc::T(single ? "postmatch.again.detail" : "postmatch.again.detail_all")) : refusal ? std::string(loc::T(refusal)) : loc::Tf("postmatch.opponent_left", name),
             again && !chosen));
     // After a rotation nothing is left to choose, so each button first says
     // what the room did: the winner plays whoever sits down next, the loser

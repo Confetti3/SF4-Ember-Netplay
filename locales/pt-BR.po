@@ -5957,6 +5957,9 @@ msgstr "Próxima partida"
 msgid "postmatch.again.detail"
 msgstr "Mesmos lutadores e regras. A próxima partida começa assim que os dois escolherem, sem voltar à sala."
 
+msgid "postmatch.again.detail_all"
+msgstr "Mesmos lutadores e regras. A próxima partida começa assim que os quatro escolherem, sem voltar à sala."
+
 msgid "postmatch.queue_waiting"
 msgstr "Sem revanche enquanto alguém espera na fila."
 

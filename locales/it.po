@@ -5962,6 +5962,9 @@ msgstr "Prossima partita"
 msgid "postmatch.again.detail"
 msgstr "Stessi lottatori e regole. La prossima partita inizia appena la scegliete entrambi, senza tornare alla stanza."
 
+msgid "postmatch.again.detail_all"
+msgstr "Stessi lottatori e regole. La prossima partita inizia appena la scegliete tutti e quattro, senza tornare alla stanza."
+
 msgid "postmatch.queue_waiting"
 msgstr "Niente rivincita finché qualcuno aspetta in coda."
 
