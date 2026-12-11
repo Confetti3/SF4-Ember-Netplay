@@ -16,9 +16,11 @@
 //! the term and the leader that answer proved, and the committed revision it
 //! proved or a later one. A read that came back with an error is never
 //! excused, nor is a second slow read in a row: either reports the quorum
-//! lost, as every miss did before. An answer holds only if the room it ends
-//! in is the room it began in, so the term, leader and `writable` reported
-//! always describe one moment that a read proved.
+//! lost, as every miss did before. An answer holds, and leaves a proof, only
+//! if the room it ends in is the room it began in, so the term, leader and
+//! `writable` reported always describe one moment that a read proved.
+//! `state()` awaits nothing after the read is judged, so that moment is also
+//! when the state is reported.
 //!
 //! What the read protects is unchanged. `writable` gates what this helper
 //! offers the native side; every Raft write still runs its own linearizable
@@ -81,8 +83,11 @@ impl SlowReadGrace {
         let mut proof = self.proof.lock().unwrap_or_else(|e| e.into_inner());
         match outcome {
             ReadOutcome::Answered => {
-                *proof = Some((started, before));
-                proves(before, after)
+                // An answer whose room moved under it proves nothing, and
+                // leaves nothing for a slow read to stand on.
+                let held = proves(before, after);
+                *proof = held.then_some((started, before));
+                held
             }
             ReadOutcome::Failed => {
                 *proof = None;
@@ -202,9 +207,13 @@ mod tests {
     #[test]
     fn an_answer_holds_only_in_the_room_it_began_in() {
         let start = Instant::now();
+        let slow = start + Duration::from_secs(3);
         for after in MOVED {
             let grace = SlowReadGrace::default();
             assert!(!grace.judge(ReadOutcome::Answered, ROOM, after, start, start), "{after:?}");
+            // Nor does it leave a proof of the room it began in: a slow read
+            // ending back there is not excused.
+            assert!(!grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, slow), "{after:?}");
         }
     }
 
@@ -273,6 +282,9 @@ mod tests {
                 Ok(())
             };
             assert_eq!(grace.read(|| room.standing(), read).await, (false, moved));
+            // The room goes back to where that answer began, and a slow read
+            // there finds no proof to stand on.
+            assert_eq!(hang(&grace, &room, Some(ROOM)).await, (false, ROOM));
         }
     }
 

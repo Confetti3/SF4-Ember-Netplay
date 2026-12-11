@@ -426,6 +426,13 @@ impl RecoverySession {
         // barrier against every follower's authenticated claim after an
         // election. Followers still verify the claim over their own admitted
         // coordination route and compare it with their locally applied state.
+        // Runs every second: the shared value hashes its checkpoint once. It
+        // is taken before the read because it waits for the store lock, which
+        // applying an entry holds; after the read it would delay the report
+        // past the moment the read was judged. The revision is reported with
+        // its digest, so both come from here: the judged revision or an
+        // earlier one.
+        let committed = self.coordinator.store().committed().await;
         let read = async {
             if self.coordinator.current_leader() == Some(self.incarnation) {
                 self.coordinator.authority_claim().await.map(drop)
@@ -435,15 +442,12 @@ impl RecoverySession {
         };
         // The term, leader and `writable` reported are the room as it stands
         // when the read ends, the moment the read is judged in (`quorum`).
+        // Nothing from here on awaits, so the report leaves at that moment.
         let (writable, standing) = self
             .slow_read_grace
             .read(|| self.coordinator.standing(), read)
             .await;
         let metrics = self.coordinator.raft().metrics().borrow().clone();
-        // Runs every second: the shared value hashes its checkpoint once. The
-        // revision is reported with its digest, so both come from here; it is
-        // the judged revision or a later one.
-        let committed = self.coordinator.store().committed().await;
         let leader = metrics
             .membership_config
             .membership()
