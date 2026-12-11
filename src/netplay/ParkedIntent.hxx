@@ -93,14 +93,14 @@ private:
     Completion completion_;
 };
 
-// A Ready belongs to the seat it was pressed from, facing an opponent. Ends
-// one that is parked or awaiting its commit once the room gives this client no
-// seat, or empties the other seat (a Rematch held through the WIN when the
-// opponent then left): the room takes no Ready there, so it would only run out
-// its budget. True if it did.
+// A Ready belongs to the seat it was pressed from, at a full table. Ends one
+// that is parked or awaiting its commit once the room gives this client no
+// seat, or empties another seat of its table (a Rematch held through the WIN
+// when the opponent, or at a table of pairs a partner, then left): the room
+// takes no Ready there, so it would only run out its budget. True if it did.
 template <typename Intent, typename RoomSnapshot> bool DropReadyWithoutSeat(Intent& ready, const RoomSnapshot& room) {
     if (!ready.Active() || !room.roomEpoch) return false;
-    if (!LocalLeftSeat(room) && SeatOpponent(room, static_cast<std::uint8_t>(PlaceOf(room, room.localMember).table), room.localMember)) return false;
+    if (!LocalLeftSeat(room) && SeatsFilled(room.tables[PlaceOf(room, room.localMember).table])) return false;
     ready.Clear();
     return true;
 }
