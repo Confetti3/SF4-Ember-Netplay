@@ -149,10 +149,13 @@ bool IrohRoom::BuildTerminalReplayEffects(const StagedCheckpoint& staged,
     activeKeys.clear();
     // Old checkpoints do not have the durable receipt ledger. They remain
     // valid and simply have no local terminal replay to synthesize.
+    // Read in place: the room is most of a checkpoint, and value() copies it.
+    // A staged proposal's checkpoint is an object (SessionProposal::Valid).
     const auto& checkpoint=staged.proposal.checkpoint;
-    const auto roomState=checkpoint.value("room",json::object());
-    if (!roomState.is_object() || !roomState.contains("terminal_receipts")) return true;
-    const auto receipts=roomState.at("terminal_receipts");
+    const auto roomEntry=checkpoint.find("room");
+    if (roomEntry==checkpoint.end() || !roomEntry->is_object() || !roomEntry->contains("terminal_receipts")) return true;
+    const auto& roomState=*roomEntry;
+    const auto& receipts=roomState.at("terminal_receipts");
     if (!receipts.is_array() || receipts.size()>64 || !room_.coordination.rebound ||
         identity.term==0 || identity.revision==0 || localIdentity_.empty()) return false;
     if (!checkpoint.contains("members")) return false;
@@ -187,7 +190,7 @@ bool IrohRoom::BuildTerminalReplayEffects(const StagedCheckpoint& staged,
         const auto table=receipt.at("table").get<std::uint64_t>();
         const auto generation=receipt.at("generation").get<std::uint64_t>();
         const auto result=receipt.at("result").get<int>();
-        const auto recipients=receipt.at("recipients");
+        const auto& recipients=receipt.at("recipients");
         if (table>=room::TableCount || !generation || result<0 || result>static_cast<int>(room::MatchResult::Abort) ||
             recipients.size()<2 || recipients.size()>room::MaximumMembers) return false;
         std::set<room::MemberId> seen;
