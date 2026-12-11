@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "../common/GfxActionPoolState.hxx"
-#include "../common/MementoGuards.hxx"
 #include "../common/MementoTail.hxx"
 #include "test_support.hxx"
 

@@ -89,6 +89,7 @@ struct SlotView {
 		if (size < kNativeFixedBytes + kTrailerBytes) return Reject(slot, "slot smaller than the fixed memento");
 		for (size_t i = 0; i < listedCount; i++) {
 			if (listed[i] != m) continue;
+			if (m != mementos + i * size) return Reject(slot, "memento is not at its slot");
 			slot.m = m;
 			slot.size = size;
 			slot.reject = nullptr;

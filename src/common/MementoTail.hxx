@@ -12,6 +12,15 @@ struct Entries {
     std::uint32_t count;
 };
 
+// The System memento's tail entries besides the GFx actions (one is
+// gfx::ActionBytes, the pool's stride): one task as the memento keeps it is
+// the task's own memento, 0x82 bytes (the 0x60-byte task, two 0x10-byte
+// functor buffers and their two flags, all byte-aligned), then 0x20 bytes of
+// its private data (0x5DA300). The game build asserts every tail entry size
+// against the real structs (sf4e__Game__Battle__System__Memento.cxx).
+constexpr std::uint64_t kTaskMementoBytes = 0x82;
+constexpr std::uint64_t kTaskEntryBytes = kTaskMementoBytes + 0x20;
+
 constexpr std::uint64_t AlignUp(std::uint64_t offset, std::uint64_t alignment) {
     return (offset + alignment - 1) / alignment * alignment;
 }

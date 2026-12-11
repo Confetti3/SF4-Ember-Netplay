@@ -177,7 +177,9 @@ Notes:
   data) per listed update task. `RecordAllToInternalMementos` counts the live
   entries once per save; `fSystem::GetMementoSize` sizes the slot from that
   count when the key is initialized, and the record lays the tail out from the
-  same count, so it is 31,836 bytes plus the live entries instead of a fixed
+  same count (a `RecordPass`, active while `RecordAllToInternalMementos` runs;
+  outside it the size uses a live count and a System record is refused), so it
+  is 31,836 bytes plus the live entries instead of a fixed
   866,528 bytes (which went past the heap's 512 KB direct-allocation threshold
   on every save). The counts sit in `AdditionalMemento::tail`; record and
   restore place the tail from them and check it against the key's slot

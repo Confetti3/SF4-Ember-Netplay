@@ -11,7 +11,6 @@
 #include <memory>
 #include <vector>
 
-#include "../common/MementoGuards.hxx"
 #include "test_support.hxx"
 
 using namespace sf4e::gfx;
