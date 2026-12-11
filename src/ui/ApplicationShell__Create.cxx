@@ -67,7 +67,7 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
  // The defaults keep the choice for the private rooms created later, beside Wired players only.
  if(screen=="defaults")rows.push_back(PrivacyRow("privacy",preferences_.roomFriendsHidden,loc::T("room.privacy.detail"),can));
  rows.push_back(DelayPolicyRow(preferences_.roomDelayPolicy,can));
- RuleRows(rows,publicRoom?preferences_.publicTableRules:preferences_.tableRules,can,reason,practice);
+ RuleRows(rows,publicRoom?preferences_.publicTableRules:preferences_.tableRules,can,reason,practice,CreateTeams());
  // An Arcade pair rematches after every set, so nobody stays or rotates; the
  // room may keep its winners on their fighters instead.
  if(typeRules.cabinets)rows.erase(std::find_if(rows.begin(),rows.end(),[](const MenuEntry& e){return e.id=="rotation";}));
@@ -126,11 +126,12 @@ bool ApplicationShell::CreateAdjust(const MenuAction& a) {
  // 2v2 is played in a private room of a type that offers it: choosing it makes Create's room Classic and Private
  // (both rows show it). 1v1 changes nothing else.
  if(a.id=="teams"){
-  createTeams_=a.delta>0?room::Teams::Pairs:room::Teams::Singles;
-  if(createTeams_==room::Teams::Pairs&&!CreatePairsFit()){
+  const room::Teams teams=a.delta>0?room::Teams::Pairs:room::Teams::Singles;
+  if(teams==room::Teams::Pairs&&!CreatePairsFit()){
    if(!room::PairsOfferedFor(createType_))createType_=room::RoomType::Classic;
-   if(preferences_.roomPublic){preferences_.roomPublic=false;preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
+   preferences_.roomPublic=false;
   }
+  preferences_.roomTeams=teams;preferencesDirty_=true;saveAt_=clock_.Now()+.45;
   return true;
  }
  if(a.id!="practice-room")return false;
@@ -143,7 +144,7 @@ void ApplicationShell::ApplyRoomTemplate(int index) {
  // A copy: preferences_ is replaced below.
  const auto saved=preferences_.roomTemplates[index];
  auto next=preferences_;
- next.roomName=saved.roomName;next.roomCapacity=saved.capacity;next.roomPublic=saved.isPublic;next.roomDelayPolicy=saved.delayPolicy;next.roomTableCount=saved.tableCount;next.roomWiredOnly=saved.wiredOnly;next.roomMaxPingMs=saved.maxPingMs;next.roomFriendsHidden=saved.friendsHidden;
+ next.roomName=saved.roomName;next.roomCapacity=saved.capacity;next.roomPublic=saved.isPublic;next.roomDelayPolicy=saved.delayPolicy;next.roomTableCount=saved.tableCount;next.roomWiredOnly=saved.wiredOnly;next.roomMaxPingMs=saved.maxPingMs;next.roomFriendsHidden=saved.friendsHidden;next.roomTeams=saved.teams;
  (saved.isPublic?next.publicTableRules:next.tableRules)=saved.tables.rules[0];
  if(!next.Valid()){error_=loc::T("error.invalid_value");return;}
  preferences_=std::move(next);preferencesDirty_=true;saveAt_=clock_.Now()+.45;error_.clear();
@@ -171,7 +172,7 @@ void ApplicationShell::CreatePublicRoom(room::RoomType type) {
 }
 void ApplicationShell::SaveRoomTemplate(const room::Snapshot& room,const std::string& name) {
  netplay::RoomTemplate saved;
- saved.name=CutUtf8(name,32);saved.roomName=room.name;saved.capacity=room.capacity;saved.isPublic=room.serverOwned;saved.practice=room.practice;saved.delayPolicy=room.delayPolicy;saved.wiredOnly=room.wiredOnly;saved.maxPingMs=room.maxPingMs;saved.friendsHidden=room.friendsHidden;
+ saved.name=CutUtf8(name,32);saved.roomName=room.name;saved.capacity=room.capacity;saved.isPublic=room.serverOwned;saved.practice=room.practice;saved.delayPolicy=room.delayPolicy;saved.wiredOnly=room.wiredOnly;saved.maxPingMs=room.maxPingMs;saved.friendsHidden=room.friendsHidden;saved.teams=room.teams;
  saved.tableCount=room.type!=room::RoomType::Classic?static_cast<int>(room::ClassicTableCount):static_cast<int>(room::TablesInPlay(room));
  for(const auto& table:room.tables)if(table.id<room::TableCount){saved.tables.rules[table.id]=table.rules;saved.tables.names[table.id]=table.name;}
  if(!saved.Valid()){error_=loc::T("error.invalid_value");return;}
@@ -204,7 +205,7 @@ void ApplicationShell::UpdatePublicBridge(const ShellView& v,const std::string& 
 
 // Create public room opens Create on Public, which stays the default until changed.
 void ApplicationShell::OpenCreate() {
- createPractice_=false;createTinyFighters_=false;createType_=room::RoomType::Classic;createTeams_=room::Teams::Singles;createArcadeTables_=static_cast<int>(room::TableCount);createTemplate_=-1;createTables_.reset();menu_.navigation.Push("create");
+ createPractice_=false;createTinyFighters_=false;createType_=room::RoomType::Classic;createArcadeTables_=static_cast<int>(room::TableCount);createTemplate_=-1;createTables_.reset();menu_.navigation.Push("create");
 }
 void ApplicationShell::OpenPublicCreate() {
  if(!preferences_.roomPublic){preferences_.roomPublic=true;preferencesDirty_=true;saveAt_=clock_.Now()+.45;}

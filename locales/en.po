@@ -5478,6 +5478,18 @@ msgstr "2v2"
 msgid "rules.teams.detail"
 msgstr "2v2: two players a side, each playing one fighter of the side's team. Nobody watches a table of pairs."
 
+msgid "rules.pair_play"
+msgstr "2v2 play"
+
+msgid "rules.pair_play.scramble"
+msgstr "Scramble"
+
+msgid "rules.pair_play.tag"
+msgstr "Tag"
+
+msgid "rules.pair_play.detail"
+msgstr "Scramble: all four fighters on screen at once. Tag: one fighter a side on screen, and each player tags their own fighter in."
+
 msgid "room.teams.private_classic"
 msgstr "A 2v2 room is private and Classic."
 

@@ -53,6 +53,7 @@ static void EveryPreferenceCompared() {
         {"roomWiredOnly", [](PlayerPreferences& p) { p.roomWiredOnly = !p.roomWiredOnly; }},
         {"roomMaxPingMs", [](PlayerPreferences& p) { p.roomMaxPingMs = 120; }},
         {"roomFriendsHidden", [](PlayerPreferences& p) { p.roomFriendsHidden = !p.roomFriendsHidden; }},
+        {"roomTeams", [](PlayerPreferences& p) { p.roomTeams = decltype(p.roomTeams)::Pairs; }},
         {"tableRules", [](PlayerPreferences& p) { p.tableRules.instantRematch = !p.tableRules.instantRematch; }},
         {"publicTableRules", [](PlayerPreferences& p) { p.publicTableRules.instantRematch = !p.publicTableRules.instantRematch; }},
         {"roomTemplates", [](PlayerPreferences& p) { RoomTemplate saved; saved.name = "Stream"; p.roomTemplates.push_back(saved); }},

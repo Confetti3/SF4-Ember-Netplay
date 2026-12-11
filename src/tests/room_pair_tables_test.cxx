@@ -12,7 +12,10 @@
 //   - The wire: a singles table writes nothing new; a pair table's teams and partner seats, its match data's partners
 //     and a checkpoint's four-fighter receipt read back as written.
 //   - Through the session server: the grant links four fighters each to each, every fighter's match data carries the
-//     partners, and a fighter's checkpoint hash reaches the three others stamped with its slot.
+//     partners and its lobby the table's pair play, and a fighter's checkpoint hash reaches the three others stamped
+//     with its slot.
+//   - Pair play (Rules::pairPlay, Scramble or Tag): rules and a lobby at the default write nothing new; Tag reads back
+//     as written, a number that is no pair play does not read.
 #include "session_server_transport_support.hxx"
 #include "session_client_mock.hxx"
 #include "../common/GameCatalog.hxx"
@@ -280,6 +283,30 @@ void TestWire() {
 	CHECK(threw);
 }
 
+// A table's pair play rides its rules and the lobby the session server fills from them; the default writes nothing, so
+// every SF4 and SFV table and lobby keeps its form.
+void TestPairPlayWire() {
+	Rules rules;
+	CHECK(rules.pairPlay == PairPlay::Scramble && !nlohmann::json(rules).contains("pair_play"));
+	CHECK(!nlohmann::json(SessionProtocol::LobbyData()).contains("pairPlay"));
+	rules.pairPlay = PairPlay::Tag;
+	CHECK(rules.Valid() && ember::PlayableRules(rules));
+	const nlohmann::json tag = rules;
+	CHECK(tag.at("pair_play") == 1 && tag.get<Rules>() == rules && !(tag.get<Rules>() == Rules()));
+	SessionProtocol::LobbyData lobby;
+	lobby.pairPlay = PairPlay::Tag;
+	const nlohmann::json written = lobby;
+	CHECK(written.at("pairPlay") == 1 && written.get<SessionProtocol::LobbyData>().pairPlay == PairPlay::Tag);
+	auto badRules = tag;
+	badRules["pair_play"] = 2;
+	auto badLobby = written;
+	badLobby["pairPlay"] = 2;
+	bool rulesThrew = false, lobbyThrew = false;
+	try { (void)badRules.get<Rules>(); } catch (const std::exception&) { rulesThrew = true; }
+	try { (void)badLobby.get<SessionProtocol::LobbyData>(); } catch (const std::exception&) { lobbyThrew = true; }
+	CHECK(rulesThrew && lobbyThrew);
+}
+
 // A team pick of `point` with `partner`, as the wire carries it.
 wire::ConfirmedCharaConditions TeamPick(int point, int partner) {
 	selection::Pick pick;
@@ -326,6 +353,16 @@ void TestThroughTheServer() {
 	for (const auto& [connection, member] : server.roomMembers) if (member == host) hostConnection = connection;
 	act(hostConnection, ActionKind::SetTeams, Teams::Pairs);
 	CHECK(server.RoomSnapshot()->teams == Teams::Pairs && server.RoomSnapshot()->tables[0].teams == Teams::Pairs);
+	{
+		// The host makes the table's pairs tag.
+		const auto* snapshot = server.RoomSnapshot();
+		protocol::RoomActionMessage message;
+		message.action.kind = ActionKind::SetRules; message.action.roomEpoch = snapshot->roomEpoch; message.action.revision = snapshot->revision;
+		message.action.tableRevision = snapshot->tables[0].revision; message.action.actionId = ++actionId;
+		message.action.rules = snapshot->tables[0].rules; message.action.rules.pairPlay = PairPlay::Tag;
+		transport->Push(hostConnection, json(message)); step();
+		CHECK(server.RoomSnapshot()->tables[0].rules.pairPlay == PairPlay::Tag);
+	}
 	for (session::Connection connection = 1; connection <= 4; ++connection) act(connection, ActionKind::Queue);
 	const auto& table = server.RoomSnapshot()->tables[0];
 	CHECK(SeatsFilled(table));
@@ -355,6 +392,7 @@ void TestThroughTheServer() {
 		CHECK(data.PayloadOf(3) == Colours(40) && data.DelayOf(2) == 2);
 		CHECK(protocol::FindMatchProblem(update.at("lobbyData").get<protocol::LobbyData>(), data) == protocol::MatchProblem::None);
 		CHECK(update.at("lobbyData").at("members").size() == 4);
+		CHECK(update.at("lobbyData").get<protocol::LobbyData>().pairPlay == PairPlay::Tag);
 	}
 	// Start the generation, then relay a checkpoint hash from the fourth fighter.
 	const auto generation = table.matchGeneration;
@@ -424,6 +462,7 @@ int main() {
 	TestResultAndSets();
 	TestLeaveMidGame();
 	TestWire();
+	TestPairPlayWire();
 	TestThroughTheServer();
 	TestClientKeysHashesBySender();
 	if (TEST_FAILURES()) { std::printf("%d failures\n", TEST_FAILURES()); return 1; }

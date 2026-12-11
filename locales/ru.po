@@ -5872,6 +5872,18 @@ msgstr "2v2"
 msgid "rules.teams.detail"
 msgstr "2v2: по два игрока с каждой стороны, каждый играет одним бойцом команды своей стороны. За столом пар нельзя наблюдать."
 
+msgid "rules.pair_play"
+msgstr "Режим 2v2"
+
+msgid "rules.pair_play.scramble"
+msgstr "Scramble"
+
+msgid "rules.pair_play.tag"
+msgstr "Tag"
+
+msgid "rules.pair_play.detail"
+msgstr "Scramble: все четыре бойца на экране одновременно. Tag: по одному бойцу с каждой стороны, и каждый игрок сам выводит своего бойца."
+
 msgid "room.teams.private_classic"
 msgstr "Комната 2v2 закрытая и классическая."
 

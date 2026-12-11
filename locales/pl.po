@@ -5872,6 +5872,18 @@ msgstr "2v2"
 msgid "rules.teams.detail"
 msgstr "2v2: dwóch graczy na stronę, każdy gra jedną postacią drużyny swojej strony. Nikt nie ogląda stołu par."
 
+msgid "rules.pair_play"
+msgstr "Tryb 2v2"
+
+msgid "rules.pair_play.scramble"
+msgstr "Scramble"
+
+msgid "rules.pair_play.tag"
+msgstr "Tag"
+
+msgid "rules.pair_play.detail"
+msgstr "Scramble: wszystkie cztery postacie naraz na ekranie. Tag: jedna postać na stronę na ekranie, a każdy gracz sam wprowadza swoją postać."
+
 msgid "room.teams.private_classic"
 msgstr "Pokój 2v2 jest prywatny i klasyczny."
 

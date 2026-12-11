@@ -328,6 +328,7 @@ void SessionServer::ProjectRoomTable(session::Connection connection, std::uint8_
 	update.lobbyData.id = {_identity, "1"};
 	update.lobbyData.editionSelect = table.rules.editionSelect;
 	update.lobbyData.gameRule = table.rules.gameRule;
+	update.lobbyData.pairPlay = table.rules.pairPlay;
 	update.lobbyData.roundCount = table.rules.roundCount;
 	update.lobbyData.roundTime.integral = room::MatchRoundTime(snapshot, table);
 	update.lobbyData.roundTime.fractional = 0;

@@ -32,6 +32,12 @@ inline bool ValidRoomType(long long type) { return type >= 0 && type <= static_c
 // game that plays them (GameCatalog::validPair) and only in a private Classic
 // room (PairsOffered). The number is the wire's ("teams", only for Pairs).
 enum class Teams : std::uint8_t { Singles = 0, Pairs };
+// How a table of pairs' two players a side share their team (Rules::pairPlay):
+// Scramble, all four fighters on screen at once; Tag, one fighter a side on
+// screen and each player tagging their own in. A table of singles never reads
+// it. The number is the wire's ("pair_play", only for Tag).
+enum class PairPlay : std::uint8_t { Scramble = 0, Tag };
+inline bool ValidPairPlay(long long play) { return play >= 0 && play <= static_cast<int>(PairPlay::Tag); }
 enum class RotationMode : std::uint8_t { WinnerStays = 0, LoserStays, BothRotate };
 // Whether a Classic table's rotation keeps a set's winner (won) or loser
 // seated after the set; the room moves the others to the back of the queue.
@@ -91,17 +97,21 @@ struct Rules {
     bool winnerKeepsFighter = false;
     // The game's own rule (ValidGameRule; SFxT: its gem rule, ember/SfxtGems.hxx).
     std::uint8_t gameRule = 0;
+    // How the table's pairs play (PairPlay), at a table of pairs.
+    PairPlay pairPlay = PairPlay::Scramble;
     // The one test of a set of rules, for the room that applies them, the
     // wire and saved room defaults that read them, and the settings that
     // write them.
     bool Valid() const {
         return ValidSetFormat(static_cast<int>(format)) && rotation <= RotationMode::BothRotate &&
-            ValidRoundCount(roundCount) && ValidRoundTime(roundTime) && ValidGameRule(gameRule);
+            ValidRoundCount(roundCount) && ValidRoundTime(roundTime) && ValidGameRule(gameRule) &&
+            ValidPairPlay(static_cast<int>(pairPlay));
     }
     bool operator==(const Rules& rhs) const {
         return format == rhs.format && rotation == rhs.rotation && editionSelect == rhs.editionSelect &&
             roundCount == rhs.roundCount && roundTime == rhs.roundTime && instantRematch == rhs.instantRematch &&
-            winnerKeepsFighter == rhs.winnerKeepsFighter && gameRule == rhs.gameRule;
+            winnerKeepsFighter == rhs.winnerKeepsFighter && gameRule == rhs.gameRule &&
+            pairPlay == rhs.pairPlay;
     }
 };
 // A public room's tables start at first to 2, winner stays, so its queue

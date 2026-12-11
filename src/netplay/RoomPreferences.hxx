@@ -1,6 +1,7 @@
 #pragma once
 #include "PlayerPreferences.hxx"
 #include <cstdint>
+#include <optional>
 #include <nlohmann/json.hpp>
 
 namespace sf4e { namespace netplay {
@@ -16,6 +17,8 @@ inline nlohmann::json TableRulesJson(const room::Rules& rules) {
         {"instantRematch", rules.instantRematch}};
     if (rules.winnerKeepsFighter) json["winnerKeepsFighter"] = true;
     if (rules.gameRule != 0) json["gameRule"] = rules.gameRule;
+    // Only Tag is written; rules without the key read as Scramble.
+    if (rules.pairPlay != room::PairPlay::Scramble) json["pairPlay"] = static_cast<int>(rules.pairPlay);
     return json;
 }
 // A saved delay policy: Shared only when the player chose it; Own when chosen
@@ -40,6 +43,8 @@ inline nlohmann::json RoomPreferences(const PlayerPreferences& value) {
     if (value.roomMaxPingMs) json["maxPingMs"] = value.roomMaxPingMs;
     // Only Hidden is written; a document without the key reads as Friends.
     if (value.roomFriendsHidden) json["friendsHidden"] = true;
+    // Only Pairs is written; a document without the key, as every SF4 and SFV one, reads as Singles.
+    if (value.roomTeams != room::Teams::Singles) json["teams"] = static_cast<int>(value.roomTeams);
     if (value.publicRoomType != room::RoomType::Classic) json["publicType"] = static_cast<int>(value.publicRoomType);
     if (value.publicArcadeTables != static_cast<int>(room::TableCount)) json["publicTables"] = value.publicArcadeTables;
     if (!value.publicRoomTemplate.empty()) json["publicTemplate"] = value.publicRoomTemplate;
@@ -58,6 +63,7 @@ inline nlohmann::json RoomPreferences(const PlayerPreferences& value) {
             if (saved.wiredOnly) templates.back()["wiredOnly"] = true;
             if (saved.maxPingMs) templates.back()["maxPingMs"] = saved.maxPingMs;
             if (saved.friendsHidden) templates.back()["friendsHidden"] = true;
+            if (saved.teams != room::Teams::Singles) templates.back()["teams"] = static_cast<int>(saved.teams);
         }
     }
     return json;
@@ -68,7 +74,7 @@ inline nlohmann::json RoomPreferences(const PlayerPreferences& value) {
 // "training" and "timeBeforePractice", saved while Practice match was a table
 // rule, are left unread, so defaults saved with them still load.
 inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules) {
-    for (const char* key : {"format", "rotation", "roundCount", "roundTime", "gameRule"})
+    for (const char* key : {"format", "rotation", "roundCount", "roundTime", "gameRule", "pairPlay"})
         if (object.contains(key) && !object[key].is_number_integer()) return false;
     for (const char* key : {"editionSelect", "instantRematch", "winnerKeepsFighter"})
         if (object.contains(key) && !object[key].is_boolean()) return false;
@@ -78,20 +84,31 @@ inline bool ReadTableRules(const nlohmann::json& object, room::Rules& rules) {
     };
     // The bounds only keep the casts exact; Valid says what a table offers.
     // A missing key keeps the value read over.
-    std::int64_t format = 0, rotation = 0, rounds = 0, time = 0, gameRule = 0;
+    std::int64_t format = 0, rotation = 0, rounds = 0, time = 0, gameRule = 0, pairPlay = 0;
     if (!number("format", static_cast<std::int64_t>(rules.format), UINT8_MAX, format) ||
         !number("rotation", static_cast<std::int64_t>(rules.rotation), UINT8_MAX, rotation) ||
         !number("roundCount", rules.roundCount, UINT8_MAX, rounds) || !number("roundTime", rules.roundTime, UINT16_MAX, time) ||
-        !number("gameRule", rules.gameRule, UINT8_MAX, gameRule)) return false;
+        !number("gameRule", rules.gameRule, UINT8_MAX, gameRule) ||
+        !number("pairPlay", static_cast<std::int64_t>(rules.pairPlay), UINT8_MAX, pairPlay)) return false;
     rules.format = static_cast<room::SetFormat>(format);
     rules.rotation = static_cast<room::RotationMode>(rotation);
     rules.roundCount = static_cast<std::uint8_t>(rounds);
     rules.roundTime = static_cast<std::uint16_t>(time);
     rules.gameRule = static_cast<std::uint8_t>(gameRule);
+    rules.pairPlay = static_cast<room::PairPlay>(pairPlay);
     rules.editionSelect = object.value("editionSelect", rules.editionSelect);
     rules.instantRematch = object.value("instantRematch", rules.instantRematch);
     rules.winnerKeepsFighter = object.value("winnerKeepsFighter", rules.winnerKeepsFighter);
     return rules.Valid();
+}
+
+// A saved Teams ("teams", only Pairs is written): Singles when the key is missing, none when it holds no Teams.
+inline std::optional<room::Teams> SavedTeams(const nlohmann::json& saved) {
+    const auto teams = saved.find("teams");
+    if (teams == saved.end()) return room::Teams::Singles;
+    if (!teams->is_number_integer() || teams->get<std::int64_t>() < 0 || teams->get<std::int64_t>() > static_cast<int>(room::Teams::Pairs))
+        return std::nullopt;
+    return static_cast<room::Teams>(teams->get<int>());
 }
 
 // The saved templates; one that cannot be read whole is left out, so the
@@ -112,6 +129,9 @@ inline std::vector<RoomTemplate> ReadRoomTemplates(const nlohmann::json& default
             saved.wiredOnly = item.value("wiredOnly", false);
             saved.maxPingMs = item.value("maxPingMs", 0);
             saved.friendsHidden = item.value("friendsHidden", false);
+            const auto teams = SavedTeams(item);
+            if (!teams) continue;
+            saved.teams = *teams;
             const auto& tables = item.at("tables");
             if (!tables.is_array() || tables.size() != room::TableCount) continue;
             bool read = true;
@@ -160,6 +180,9 @@ inline bool ReadRoomPreferences(const nlohmann::json& document, PlayerPreference
         if (!room::MaxPingValid(maxPing)) return false;
         candidate.roomMaxPingMs = static_cast<int>(maxPing);
         candidate.roomFriendsHidden = defaults.value("friendsHidden", false);
+        const auto teams = SavedTeams(defaults);
+        if (!teams) return false;
+        candidate.roomTeams = *teams;
         const auto publicType = defaults.value("publicType", static_cast<std::int64_t>(room::RoomType::Classic));
         if (!room::ValidRoomType(publicType)) return false;
         candidate.publicRoomType = static_cast<room::RoomType>(publicType);

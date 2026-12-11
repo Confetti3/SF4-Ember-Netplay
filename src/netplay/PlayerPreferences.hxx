@@ -69,17 +69,19 @@ struct RoomTemplate {
     int maxPingMs = 0;
     // Whether the room, a private one, is hidden from its members' friends (room::Snapshot::friendsHidden).
     bool friendsHidden = false;
+    // Who plays the room's games (room::Snapshot::teams), where the game and the room offer pairs.
+    room::Teams teams = room::Teams::Singles;
     TableSetup tables;
     bool Valid() const {
         if (name.empty() || name.size() > 32 || roomName.empty() || roomName.size() > 64 || capacity < 2 || capacity > static_cast<int>(room::MaxMembers) ||
-            (isPublic && practice) || tableCount < 1 || tableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(maxPingMs) || !tables.Valid()) return false;
+            (isPublic && practice) || tableCount < 1 || tableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(maxPingMs) || teams > room::Teams::Pairs || !tables.Valid()) return false;
         for (unsigned char c : name + roomName) if (c < 32 || c == 127) return false;
         return true;
     }
     bool operator==(const RoomTemplate& rhs) const {
         return name == rhs.name && roomName == rhs.roomName && capacity == rhs.capacity && isPublic == rhs.isPublic &&
             practice == rhs.practice && delayPolicy == rhs.delayPolicy && tableCount == rhs.tableCount && wiredOnly == rhs.wiredOnly &&
-            maxPingMs == rhs.maxPingMs && friendsHidden == rhs.friendsHidden && tables == rhs.tables;
+            maxPingMs == rhs.maxPingMs && friendsHidden == rhs.friendsHidden && teams == rhs.teams && tables == rhs.tables;
     }
 };
 constexpr std::size_t MaxRoomTemplates = 12;
@@ -355,6 +357,9 @@ struct PlayerPreferences {
     int roomMaxPingMs = 0;
     // Whether a private room created here is hidden from its members' friends instead of joinable by them (room::Snapshot::friendsHidden).
     bool roomFriendsHidden = false;
+    // Who plays a private Classic room created here (room::Snapshot::teams), in a game that plays pairs: Create opens
+    // 1v1 wherever the room could not be one of pairs (ApplicationShell::CreateTeams).
+    room::Teams roomTeams = room::Teams::Singles;
     room::Rules tableRules;
     // The rules a public room is created with. Its tables open at the public
     // default; the creator, once in as host, sets these.
@@ -388,7 +393,7 @@ struct PlayerPreferences {
         if (matchHudSize < 0 || matchHudSize > 2 || matchHudAnchor < 0 || matchHudAnchor > MaxMatchHudAnchor || matchHudLayout < 0 || matchHudLayout > 1 || pictureSpot < 0 || pictureSpot > 11 || pictureMode < PictureSmall || pictureMode > PictureOff || !choices::Holds(backdrop::Modes, backdropMode) || roomColumn < MinRoomColumn || roomColumn > MaxRoomColumn || roomSplit < MinRoomSplit || roomSplit > MaxRoomSplit || matchHudNameOffset < -MaxMatchHudNameOffset || matchHudNameOffset > MaxMatchHudNameOffset || readySoundVolume < 10 || readySoundVolume > 100 || !(interfaceScale >= MinInterfaceScale && interfaceScale <= MaxInterfaceScale)) return "interface or match HUD setting";
         if (!lobby.Valid()) return "lobby settings";
         if (roomName.empty() || roomName.size() > 64 || roomCapacity < 2 || roomCapacity > static_cast<int>(room::MaxMembers) ||
-            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32) return "room defaults";
+            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || roomTeams > room::Teams::Pairs || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32) return "room defaults";
         for (unsigned char c : displayName) if (c < 32 || c == 127) return "display name characters";
         for (unsigned char c : roomName) if (c < 32 || c == 127) return "room name characters";
         if (cardDevice < 0 || cardDevice > 5 || (cardLooking & ~profiles::LookingBitsAll) != 0 || profiles::LookingCount(cardLooking) > profiles::MaxLooking ||

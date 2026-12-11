@@ -39,6 +39,17 @@ the start waits for every fighter; a fighter that leaves ends the generation; th
 - Nobody watches a table of pairs (`Watchable`, `NotWatchable`): GGPO's spectator input record holds two players.
 - A result scores the sides; every member of a side counts the set; a table of pairs does not rotate.
 - A member leaving mid-game ends it for all four with no result; the terminal receipt names the four fighters.
+- Pair play (Beta 22, Strawn and Kate on Discord 12-10): `Rules::pairPlay`, `Scramble` (the default: all four fighters
+  on screen, what every pair table played before) or `Tag` (one fighter a side on screen, each player tagging their own
+  fighter in). A table rule like the gems rule: the host sets it in the table's rules (`SetRules`), `Rules::Valid`
+  bounds it, the rules' JSON writes `pair_play` only for Tag, and the session server copies it into the lobby data
+  (`LobbyData::pairPlay`, key `pairPlay` only for Tag) that the game launches from. The shell offers its row only at a
+  table of pairs (`PairPlayRow`, first of the rule rows; read-only for members who are not the host).
+- Create keeps Teams (Beta 21 open item): `PlayerPreferences::roomTeams` and `RoomTemplate::teams` are a room default
+  and a template's, written (`teams`) only for Pairs and read as Singles when missing, so every SF4 and SFV document
+  reads and saves as it did; a template whose Teams does not read is left out (`SavedTeams`). The table rules' pair play
+  is kept with them (`pairPlay` in the default and each template's table rules, Tag only). Create's 2v2 offer is still
+  `PairsOffered`: a game with no `validPair` shows 1v1 whatever the document holds.
 
 **The protocol and the session server.** `MatchData::partners` (each side's partner's pick, payload and delay; key
 written only for a pair match), `Fighters()`, `CharaOf`/`PayloadOf`/`DelayOf` by slot; `FindMatchProblem` judges the
@@ -59,7 +70,8 @@ of pairs shows their one fighter (`FaceOf`); the reasons and words in all fourte
 new key is written, and their 1v1 grants, checkpoints and projections are byte-identical (`RoomPrivateGolden`).
 
 Tests: `RoomPairTablesTest` (team catalog: offered, seats and Ready, the pair rule, result and sets, the leave, the
-wire, four fighters through the session server, the client's hash buffers), `session_server_transport_barriers_test`
+wire, pair play on the wire and through the session server's lobby, four fighters through the session server, the
+client's hash buffers), `RoomDefaultsTeams` (Teams and pair play as room defaults and a template's), `session_server_transport_barriers_test`
 `TestFourFighterMesh`, and every room and session test unchanged.
 
 ## Not built (later)

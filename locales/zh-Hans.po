@@ -5880,6 +5880,18 @@ msgstr "2v2"
 msgid "rules.teams.detail"
 msgstr "2v2：每方两名玩家，各自使用本方组队中的一名角色。双人对战台无法观战。"
 
+msgid "rules.pair_play"
+msgstr "2v2 玩法"
+
+msgid "rules.pair_play.scramble"
+msgstr "乱斗"
+
+msgid "rules.pair_play.tag"
+msgstr "换人"
+
+msgid "rules.pair_play.detail"
+msgstr "乱斗：四名角色同时在画面中。换人：每方一名角色在画面中，各玩家自己换上自己的角色。"
+
 msgid "room.teams.private_classic"
 msgstr "2v2 房间是私人经典房间。"
 

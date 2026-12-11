@@ -2,7 +2,9 @@
 // and every room it opens plays singles; CreateTeamsOn under a catalog that plays them (team_seat_catalog.cxx, as
 // SFxT's does), where Create offers 1v1 and 2v2 beside the room's type.
 //
-//   - Create opens on 1v1; 2v2 is carried by Create room (HostRoom's charter), and Create opens on 1v1 again after.
+//   - Create opens on 1v1; 2v2 is carried by Create room (HostRoom's charter) and kept with the room defaults, so
+//     Create opens on 2v2 again after, until 1v1 is chosen. Only 2v2 has the Pair play row (Scramble, or Tag), whose
+//     choice the room's table rules carry.
 //   - 2v2 needs a private Classic room: choosing it from King of the hill and Public makes the room Classic and
 //     Private, and the row's words say so; another type or Public after shows 1v1, and the room opens singles.
 //   - A room of 2v2 has at most half the tables: the Tables row stops there and Create room asks for no more.
@@ -49,8 +51,19 @@ void ChooseTwoOnTwo() {
  Check(charter.teams==room::Teams::Pairs&&charter.type==room::RoomType::Classic,"Create room did not ask for a Classic room of pairs");
  Check(charter.tableCount<=room::TableLimitFor(room::Teams::Pairs),"Create room asked for more tables than a room of pairs has");
  c.Open();
- Check(c.Row("teams")->value==loc::T("rules.teams.singles"),"2v2 was still chosen when Create opened again");
+ Check(c.Row("teams")->value==loc::T("rules.teams.pairs"),"2v2 was not kept when Create opened again");
+ const auto* play=c.Row("pair-play");
+ Check(play&&play->value==loc::T("rules.pair_play.scramble"),"A room of pairs did not offer Pair play at Scramble");
+ c.Step("pair-play",MenuInput::Right);
+ Check(c.Row("pair-play")->value==loc::T("rules.pair_play.tag"),"Pair play did not turn to Tag");
+ c.Host();
+ Check(std::get<commands::HostRoom>(c.h.actions.back()).preferences.tableRules.pairPlay==room::PairPlay::Tag,"Create room's tables did not play Tag");
+ c.Open();
+ c.Step("teams",MenuInput::Left);
+ Check(c.Row("teams")->value==loc::T("rules.teams.singles")&&!c.Row("pair-play"),"1v1 still offered Pair play");
  Check(c.Host().teams==room::Teams::Singles,"A room created on 1v1 asked for pairs");
+ c.Open();
+ Check(c.Row("teams")->value==loc::T("rules.teams.singles"),"1v1 was not kept when Create opened again");
 }
 
 void TwoOnTwoMakesPrivateClassic() {

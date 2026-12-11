@@ -710,12 +710,12 @@ std::string memberAsk_;
     // An Arcade or King of the hill room's tables on Create, all of them until
     // changed; at one the winner stays. Not kept, like the type.
     int createArcadeTables_ = static_cast<int>(room::TableCount);
-    // Create's Teams (1v1 or 2v2), in a game that plays pairs; not kept either. 2v2 holds only in a private room of a
-    // type that offers pairs (room::PairsOfferedFor): choosing it makes Create's room that (CreateAdjust), and choosing
-    // another type or Public after shows 1v1 again. CreateTeams is what the row shows and the room is opened with.
-    room::Teams createTeams_ = room::Teams::Singles;
+    // Create's Teams (1v1 or 2v2), in a game that plays pairs, kept with the room defaults (roomTeams). 2v2 holds only
+    // in a private room of a type that offers pairs (room::PairsOfferedFor): choosing it makes Create's room that
+    // (CreateAdjust), and choosing another type or Public after shows 1v1 again. CreateTeams is what the row shows and
+    // the room is opened with.
     bool CreatePairsFit() const { return room::PairsOfferedFor(createType_) && !preferences_.roomPublic; }
-    room::Teams CreateTeams() const { return CreatePairsFit() ? createTeams_ : room::Teams::Singles; }
+    room::Teams CreateTeams() const { return CreatePairsFit() ? preferences_.roomTeams : room::Teams::Singles; }
     // The table count Create opens a room of `type` with: a Classic room's saved count, at most a room of pairs' limit.
     int CreateTableCount(room::RoomType type) const {
         return type != room::RoomType::Classic ? createArcadeTables_ : (std::min)(preferences_.roomTableCount, static_cast<int>(room::TableLimitFor(CreateTeams())));

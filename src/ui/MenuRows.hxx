@@ -194,11 +194,20 @@ inline MenuEntry GameRuleRow(const ember::GameRule& game,std::uint8_t choice,boo
     OfferSteps(row,std::vector<std::string>(game.choices,game.choices+game.choiceCount));
     return row;
 }
+// How a table of pairs' players share their team (room::Rules::pairPlay): Scramble or Tag.
+inline const char* PairPlayName(room::PairPlay play) {
+    return loc::T(play==room::PairPlay::Tag?"rules.pair_play.tag":"rules.pair_play.scramble");
+}
+inline MenuEntry PairPlayRow(room::PairPlay play,bool enabled,const char* reason) {
+    return Value("pair-play",loc::T("rules.pair_play"),PairPlayName(play),enabled?loc::T("rules.pair_play.detail"):reason,enabled);
+}
 // A Practice room's games always take the longest round time
 // (room::MatchRoundTime), so its rules have no round time row. A game
 // without editions has no Edition select row, and one with no prompt over
-// its result screen no Instant rematch row.
-inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool enabled,const char* reason,bool practice) {
+// its result screen no Instant rematch row. Only rules for a table of pairs
+// (`teams`) have the Pair play row.
+inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool enabled,const char* reason,bool practice,room::Teams teams) {
+    if(teams==room::Teams::Pairs) rows.push_back(PairPlayRow(rules.pairPlay,enabled,reason));
     if(ember::Catalog().editions) rows.push_back(Switch("edition",loc::T("rules.edition_select"),rules.editionSelect,reason,enabled));
     rows.push_back(Value("rounds",loc::T("rules.rounds"),std::to_string(rules.roundCount),reason,enabled));
     if(!practice) rows.push_back(Value("time",loc::T("rules.round_time"),std::to_string(rules.roundTime),reason,enabled));
@@ -305,6 +314,7 @@ inline bool AdjustRule(room::Rules& rules,const MenuAction& a) {
     else if(a.id=="rotation"&&rules.format!=room::SetFormat::Unlimited) Step(rules.rotation,{0,1,2},a.delta);
     else if(a.id=="instant-rematch") rules.instantRematch=a.delta>0;
     else if(a.id=="winner-keeps-fighter") rules.winnerKeepsFighter=a.delta>0;
+    else if(a.id=="pair-play") Step(rules.pairPlay,{0,1},a.delta);
     else if(a.id=="game-rule"&&ember::Catalog().gameRule) {
         std::vector<int> choices;
         for(int n=0;n<ember::Catalog().gameRule->choiceCount;++n) choices.push_back(n);
