@@ -8,7 +8,12 @@
 namespace sf4e { namespace room {
 using namespace detail;
 
-RoomAuthority::MeasuredCheckpoint RoomAuthority::MeasureCheckpoint() const {
+nlohmann::json RoomAuthority::Checkpoint() const {
+    std::size_t encodedBytes = 0;
+    return MeasureCheckpoint(encodedBytes);
+}
+
+nlohmann::json RoomAuthority::MeasureCheckpoint(std::size_t& encodedBytes) const {
     using nlohmann::json;
     // A checkpoint is taken between actions, never halfway through Accept().
     if (activeActionMember_ || activeActionId_) throw std::logic_error("room action in progress");
@@ -86,9 +91,9 @@ RoomAuthority::MeasuredCheckpoint RoomAuthority::MeasureCheckpoint() const {
     if (!recoveryPaused_ && permits_.clockKnown && permitHeld) state["permit_clock"] = permits_.clockMs;
     if (startPending) state["start_window"] = std::move(startWindows);
     if (snapshot_.serverOwned) SaveServerOwned(state);
-    const auto encodedBytes = DumpJson(state).size();
+    encodedBytes = DumpJson(state).size();
     if (encodedBytes > MaximumCheckpointBytes) throw std::length_error("room checkpoint too large");
-    return {std::move(state), encodedBytes};
+    return state;
 }
 
 bool RoomAuthority::RestoreCheckpoint(const nlohmann::json& state) {
