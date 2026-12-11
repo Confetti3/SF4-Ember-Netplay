@@ -215,6 +215,10 @@ struct Branding {
 	// room or the next game. Off (SF4 Ember, SFV), each of those presses
 	// answers at once, as its glyph on the button shows.
 	bool postMatchConfirmOnly = false;
+	// Automatic problem (desync) reports a day, a budget of their own beside
+	// the crash reports' (platform::AutomaticBudget). 0 (SF4 Ember, SFV): they
+	// share the crash reports' budget.
+	int problemReportsPerDay = 0;
 };
 
 // A product's own text for a few msgids of one locale's shared catalog: a PO

@@ -7361,7 +7361,7 @@ msgid "reports.send_always"
 msgstr "Altijd versturen"
 
 msgid "reports.send_always_detail"
-msgstr "Verstuurt dit rapport en vanaf nu het rapport van elke volgende crash zonder te vragen, met de kleine dump als de crash die heeft geschreven. De dump bevat ruw geheugen van de threads van het spel en kan privégegevens bevatten die, anders dan in de logs, niet worden verwijderd. Hoogstens {0} gaan er in 24 uur zonder vragen weg, en elk verstuurd crashrapport telt mee. Zet het uit in Instellingen, Probleemrapporten."
+msgstr "Verstuurt dit rapport en vanaf nu het rapport van elke volgende crash zonder te vragen, met de kleine dump als de crash die heeft geschreven. De dump bevat ruw geheugen van de threads van het spel en kan privégegevens bevatten die, anders dan in de logs, niet worden verwijderd. Hoogstens {0} gaan er in 24 uur zonder vragen weg, en elk verstuurd rapport telt mee. Zet het uit in Instellingen, Probleemrapporten."
 
 msgid "reports.dump_included"
 msgstr "Crashdump: inbegrepen."

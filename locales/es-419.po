@@ -7356,7 +7356,7 @@ msgid "reports.send_always"
 msgstr "Enviar siempre"
 
 msgid "reports.send_always_detail"
-msgstr "Envía este reporte y, desde ahora, el de cada fallo siguiente sin preguntar, con el volcado pequeño si el fallo lo generó. El volcado contiene memoria sin procesar de los hilos del juego y puede incluir datos privados que, a diferencia de los registros, no se quitan. Como máximo {0} salen sin preguntar en 24 horas, y cada reporte de fallo enviado cuenta. Desactívalo en Ajustes, Reportes de problemas."
+msgstr "Envía este reporte y, desde ahora, el de cada fallo siguiente sin preguntar, con el volcado pequeño si el fallo lo generó. El volcado contiene memoria sin procesar de los hilos del juego y puede incluir datos privados que, a diferencia de los registros, no se quitan. Como máximo {0} salen sin preguntar en 24 horas, y cada reporte enviado cuenta. Desactívalo en Ajustes, Reportes de problemas."
 
 msgid "reports.dump_included"
 msgstr "Volcado del fallo: incluido."

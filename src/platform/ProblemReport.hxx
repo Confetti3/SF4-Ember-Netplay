@@ -134,14 +134,20 @@ IntakeAnswer ReadIntakeAnswer(const HttpResponse& answer, bool cancelled);
 // for a rate limit, a body refused, an intake unavailable or a refusal, NotSent when no answer came; its reason and id.
 void SettleRecord(Record& record, const IntakeAnswer& answer);
 
-// With Send problem reports on, at most this many crash reports a day go
-// without a press, so a game that crashes at every start cannot keep sending.
-// Problem reports (the desync courier's) have a budget of their own: a player
-// who plays all evening can meet several desyncs, and each one is evidence
-// (Beta 21 held five back). Every report of the kind sent in the last day
-// counts, pending ones too, and so does one dated after `now`.
+// With Send problem reports on, at most this many reports a day go without a
+// press, so a game that crashes at every start cannot keep sending.
 constexpr int AutomaticPerDay = 3;
-constexpr int AutomaticProblemsPerDay = 12;
-int AutomaticBudget(std::string_view kind);
-bool AutomaticAllowed(const std::vector<Record>& sent, std::int64_t now, std::string_view kind);
+// The two kinds a record of sent reports holds ("crash", "problem").
+enum class ReportKind { Crash, Problem };
+ReportKind KindOf(const Record& record);
+// A day's automatic reports. Problem reports (the desync courier's) share the
+// crash budget while `problems` is 0; above 0 they have a budget of their own,
+// and each kind counts only its own reports (Branding::problemReportsPerDay).
+struct AutomaticBudget {
+    int crashes = AutomaticPerDay;
+    int problems = 0;
+};
+// Every report the budget counts that was sent in the last day counts, pending
+// ones too, and so does one dated after `now`.
+bool AutomaticAllowed(const std::vector<Record>& sent, std::int64_t now, ReportKind kind, AutomaticBudget budget);
 } }

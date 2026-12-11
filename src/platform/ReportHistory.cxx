@@ -1,6 +1,7 @@
 #include "ReportHistory.hxx"
 #include "DurableFile.hxx"
 #include "../common/BoundedRead.hxx"
+#include "../common/ProductIdentity.hxx"
 #include "../netplay/SettingsStore.hxx"
 #include <windows.h>
 #include <bcrypt.h>
@@ -62,7 +63,8 @@ Reservation ReportHistory::Reserve(Record& attempt, bool automatic, std::int64_t
     if (history) *history = current;
     if (!lock.Held()) return Reservation::Failed;
     if (!current.readable) return Reservation::Unreadable;
-    if (automatic && !AutomaticAllowed(current.sent, now, attempt.kind)) return Reservation::LimitReached;
+    const AutomaticBudget budget{AutomaticPerDay, ember::Product().branding.problemReportsPerDay};
+    if (automatic && !AutomaticAllowed(current.sent, now, KindOf(attempt), budget)) return Reservation::LimitReached;
     attempt.status = Status::Pending; attempt.time = now; attempt.automatic = automatic;
     attempt.attempt = AttemptCode();
     if (attempt.attempt.empty()) return Reservation::Failed;

@@ -7361,7 +7361,7 @@ msgid "reports.send_always"
 msgstr "Odesílat vždy"
 
 msgid "reports.send_always_detail"
-msgstr "Odešle toto hlášení a od teď i hlášení každého dalšího pádu bez ptaní, s malým výpisem, pokud ho pád zapsal. Výpis obsahuje surovou paměť vláken hry a může obsahovat soukromé údaje, které se z něj na rozdíl od logů neodstraňují. Bez ptaní jich za 24 hodin odejde nejvýše {0} a počítá se každé odeslané hlášení o pádu. Vypnete to v: Nastavení, Hlášení problémů."
+msgstr "Odešle toto hlášení a od teď i hlášení každého dalšího pádu bez ptaní, s malým výpisem, pokud ho pád zapsal. Výpis obsahuje surovou paměť vláken hry a může obsahovat soukromé údaje, které se z něj na rozdíl od logů neodstraňují. Bez ptaní jich za 24 hodin odejde nejvýše {0} a počítá se každé odeslané hlášení. Vypnete to v: Nastavení, Hlášení problémů."
 
 msgid "reports.dump_included"
 msgstr "Výpis pádu: přiložen."

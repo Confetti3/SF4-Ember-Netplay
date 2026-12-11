@@ -7361,7 +7361,7 @@ msgid "reports.send_always"
 msgstr "Immer senden"
 
 msgid "reports.send_always_detail"
-msgstr "Sendet diesen Bericht und ab jetzt den Bericht jedes weiteren Absturzes ohne Nachfrage, mit dem kleinen Dump, wenn der Absturz einen geschrieben hat. Der Dump enthält rohen Speicher der Threads des Spiels und kann private Angaben enthalten, die anders als in den Logs nicht entfernt werden. Höchstens {0} gehen in 24 Stunden ohne Nachfrage raus, und jeder gesendete Absturzbericht zählt mit. Abschalten unter Einstellungen, Problemberichte."
+msgstr "Sendet diesen Bericht und ab jetzt den Bericht jedes weiteren Absturzes ohne Nachfrage, mit dem kleinen Dump, wenn der Absturz einen geschrieben hat. Der Dump enthält rohen Speicher der Threads des Spiels und kann private Angaben enthalten, die anders als in den Logs nicht entfernt werden. Höchstens {0} gehen in 24 Stunden ohne Nachfrage raus, und jeder gesendete Bericht zählt mit. Abschalten unter Einstellungen, Problemberichte."
 
 msgid "reports.dump_included"
 msgstr "Absturz-Dump: enthalten."

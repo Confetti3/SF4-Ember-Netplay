@@ -6968,7 +6968,7 @@ msgid "reports.send_always"
 msgstr "Always send"
 
 msgid "reports.send_always_detail"
-msgstr "Send this report now and each later crash's report without asking, with the small dump when the crash wrote one. The dump holds raw memory from the game's threads and can contain private details that log redaction does not remove. At most {0} go without asking in 24 hours, and every crash report sent counts toward that. Turn this off in Settings > Problem reports."
+msgstr "Send this report now and each later crash's report without asking, with the small dump when the crash wrote one. The dump holds raw memory from the game's threads and can contain private details that log redaction does not remove. At most {0} go without asking in 24 hours, and every report sent counts toward that. Turn this off in Settings > Problem reports."
 
 msgid "reports.dump_included"
 msgstr "Crash dump: included."

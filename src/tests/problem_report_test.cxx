@@ -379,30 +379,36 @@ void Timestamps() {
     const auto largest=ParseSent(entry("9223372036854775807"));
     CHECK_OR_THROW(largest.has_value()&&largest->size()==1&&(*largest)[0].time==(std::numeric_limits<std::int64_t>::max)());
     std::vector<Record> future(3,(*largest)[0]);
-    CHECK_OR_THROW(!AutomaticAllowed(future,1'000'000,"crash"));
+    CHECK_OR_THROW(!AutomaticAllowed(future,1'000'000,ReportKind::Crash,{}));
     CHECK_OR_THROW(!ParseSent(entry("18446744073709551615")).has_value()&&!ParseSent(entry("9223372036854775808")).has_value());
     CHECK_OR_THROW(ParseSent(entry("-5")).has_value());
 }
 void AutomaticCap() {
     const std::int64_t now=1'000'000;
     std::vector<Record> sent;
-    CHECK_OR_THROW(AutomaticAllowed(sent,now,"crash"));
+    CHECK_OR_THROW(AutomaticAllowed(sent,now,ReportKind::Crash,{}));
     Record old; old.time=now-24*60*60;
     for(int i=0;i<10;++i) Append(sent,old);
-    CHECK_OR_THROW(AutomaticAllowed(sent,now,"crash"));
+    CHECK_OR_THROW(AutomaticAllowed(sent,now,ReportKind::Crash,{}));
     Record recent; recent.time=now-60;
     Append(sent,recent); Append(sent,recent);
-    CHECK_OR_THROW(AutomaticAllowed(sent,now,"crash"));
+    CHECK_OR_THROW(AutomaticAllowed(sent,now,ReportKind::Crash,{}));
     // A clock set back counts the report from "the future" too.
     Record ahead; ahead.time=now+3600; Append(sent,ahead);
-    CHECK_OR_THROW(!AutomaticAllowed(sent,now,"crash"));
-    // Problem reports (desyncs) have their own budget: three crashes leave it whole, and it ends at its own size.
-    CHECK_OR_THROW(AutomaticAllowed(sent,now,"problem"));
+    CHECK_OR_THROW(!AutomaticAllowed(sent,now,ReportKind::Crash,{}));
+    // A shared budget (problems 0): the three crashes leave no problem report either.
+    CHECK_OR_THROW(!AutomaticAllowed(sent,now,ReportKind::Problem,{}));
+    // A budget of their own: three crashes leave it whole, and it ends at its own size.
+    const AutomaticBudget apart{AutomaticPerDay,12};
+    CHECK_OR_THROW(AutomaticAllowed(sent,now,ReportKind::Problem,apart));
     Record problem; problem.kind="problem"; problem.time=now-60;
-    for(int i=0;i<AutomaticProblemsPerDay-1;++i) Append(sent,problem);
-    CHECK_OR_THROW(AutomaticAllowed(sent,now,"problem")&&!AutomaticAllowed(sent,now,"crash"));
+    for(int i=0;i<11;++i) Append(sent,problem);
+    CHECK_OR_THROW(AutomaticAllowed(sent,now,ReportKind::Problem,apart)&&!AutomaticAllowed(sent,now,ReportKind::Crash,apart));
     Append(sent,problem);
-    CHECK_OR_THROW(!AutomaticAllowed(sent,now,"problem"));
+    CHECK_OR_THROW(!AutomaticAllowed(sent,now,ReportKind::Problem,apart));
+    // Problem reports alone never use up a crash budget of its own.
+    const std::vector<Record> problems(12,problem);
+    CHECK_OR_THROW(AutomaticAllowed(problems,now,ReportKind::Crash,apart)&&!AutomaticAllowed(problems,now,ReportKind::Crash,{}));
 }
 void SubmissionDefaults() {
     // Every preview starts with the small dump on; the player can turn it off.

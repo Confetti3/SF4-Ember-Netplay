@@ -7361,7 +7361,7 @@ msgid "reports.send_always"
 msgstr "Zawsze wysyłaj"
 
 msgid "reports.send_always_detail"
-msgstr "Wysyła to zgłoszenie, a od teraz także zgłoszenie każdej kolejnej awarii bez pytania, z małym zrzutem, jeśli awaria go zapisała. Zrzut zawiera surową pamięć wątków gry i może zawierać prywatne dane, które w przeciwieństwie do logów nie są z niego usuwane. W ciągu 24 godzin bez pytania wyjdzie najwyżej {0}, a liczy się każde wysłane zgłoszenie awarii. Wyłączysz to w: Ustawienia, Zgłoszenia problemów."
+msgstr "Wysyła to zgłoszenie, a od teraz także zgłoszenie każdej kolejnej awarii bez pytania, z małym zrzutem, jeśli awaria go zapisała. Zrzut zawiera surową pamięć wątków gry i może zawierać prywatne dane, które w przeciwieństwie do logów nie są z niego usuwane. W ciągu 24 godzin bez pytania wyjdzie najwyżej {0}, a liczy się każde wysłane zgłoszenie. Wyłączysz to w: Ustawienia, Zgłoszenia problemów."
 
 msgid "reports.dump_included"
 msgstr "Zrzut awarii: dołączony."

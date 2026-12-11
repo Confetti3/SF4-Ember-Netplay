@@ -7361,7 +7361,7 @@ msgid "reports.send_always"
 msgstr "Toujours envoyer"
 
 msgid "reports.send_always_detail"
-msgstr "Envoie ce rapport et, désormais, le rapport de chaque plantage suivant sans demander, avec le petit vidage si le plantage en a écrit un. Le vidage contient de la mémoire brute des threads du jeu et peut contenir des informations privées qui, contrairement aux journaux, ne sont pas retirées. {0} au plus partent sans demander en 24 heures, et chaque rapport de plantage envoyé compte. Désactivez-le dans Paramètres, Rapports de problèmes."
+msgstr "Envoie ce rapport et, désormais, le rapport de chaque plantage suivant sans demander, avec le petit vidage si le plantage en a écrit un. Le vidage contient de la mémoire brute des threads du jeu et peut contenir des informations privées qui, contrairement aux journaux, ne sont pas retirées. {0} au plus partent sans demander en 24 heures, et chaque rapport envoyé compte. Désactivez-le dans Paramètres, Rapports de problèmes."
 
 msgid "reports.dump_included"
 msgstr "Vidage : inclus."

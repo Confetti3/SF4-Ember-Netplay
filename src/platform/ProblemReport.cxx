@@ -631,9 +631,11 @@ void SettleRecord(Record& record, const IntakeAnswer& answer) {
     record.id = answer.id;
     record.reason = answer.reason;
 }
-int AutomaticBudget(std::string_view kind) { return kind=="problem" ? AutomaticProblemsPerDay : AutomaticPerDay; }
-bool AutomaticAllowed(const std::vector<Record>& sent, std::int64_t now, std::string_view kind) {
-    const auto recent=std::count_if(sent.begin(),sent.end(),[&](const Record& r){return r.kind==kind&&r.time>now-24*60*60;});
-    return recent<AutomaticBudget(kind);
+ReportKind KindOf(const Record& record) { return record.kind=="problem" ? ReportKind::Problem : ReportKind::Crash; }
+bool AutomaticAllowed(const std::vector<Record>& sent, std::int64_t now, ReportKind kind, AutomaticBudget budget) {
+    const bool apart=budget.problems>0;
+    const auto counted=[&](const Record& r){ return (!apart||KindOf(r)==kind)&&r.time>now-24*60*60; };
+    const auto recent=std::count_if(sent.begin(),sent.end(),counted);
+    return recent<(apart&&kind==ReportKind::Problem ? budget.problems : budget.crashes);
 }
 } }
