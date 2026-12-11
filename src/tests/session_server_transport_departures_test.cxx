@@ -242,11 +242,15 @@ static void TestCustomRoomDepartures() {
 		CHECK(recovery.Checkpoint() == checkpoint);
 	}
 	// The size bound covers the whole checkpoint, whose room is measured once:
-	// a checkpoint of exactly the bound passes the header, one byte more is
-	// refused there and leaves the room as it was.
+	// a checkpoint of exactly the bound restores (the room ignores a key it does
+	// not read), one byte more is refused at the header and leaves the room as
+	// it was.
 	{
 		const json mixed{{"a\"b", 1}, {"room", {{"bad", "\xff"}, {"name", "\xc3\xa9"}}}, {"z", json::array({1, 2})}};
 		CHECK(sf4e::DumpedObjectBytes(mixed, "room", sf4e::DumpJson(mixed.at("room")).size()) == sf4e::DumpJson(mixed).size());
+		CHECK(sf4e::DumpedObjectBytes(json::object(), "room", 7) == 2);
+		const json noRoom{{"a\"b", 1}};
+		CHECK(sf4e::DumpedObjectBytes(noRoom, "room", 99) == sf4e::DumpJson(noRoom).size());
 		constexpr auto bound = room::RoomAuthority::MaximumCheckpointBytes;
 		auto padded = checkpoint;
 		padded["room"]["padding"] = "";
@@ -254,8 +258,8 @@ static void TestCustomRoomDepartures() {
 		CHECK(base < bound);
 		padded["room"]["padding"] = std::string(bound - base, 'x');
 		CHECK(sf4e::DumpJson(padded).size() == bound);
-		recovery.RestoreCheckpoint(padded);
-		CHECK(recovery.RestoreRefusal() != "header");
+		CHECK(recovery.RestoreCheckpoint(padded));
+		CHECK(recovery.Checkpoint() == checkpoint);
 		padded["room"]["padding"] = std::string(bound - base + 1, 'x');
 		CHECK(!recovery.RestoreCheckpoint(padded) && recovery.RestoreRefusal() == "header");
 		CHECK(recovery.Checkpoint() == checkpoint);

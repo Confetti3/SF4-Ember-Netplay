@@ -204,10 +204,16 @@ public:
     std::size_t CommittedCheckpointsBehindHead() const {
         return replica_.committedCheckpoints.empty() ? 0 : replica_.committedCheckpoints.size() - 1;
     }
-    // Whether every staged commit is to be imported now, at any import pace:
-    // the commit stream waits behind a full stage, or a staged commit carries
-    // this PC something other than room state that the next commit replaces
-    // (a reply, an event, a match grant or end), which must not wait.
+    // Received commits staged or decoding at most; a commit marker that comes
+    // when this many are held is parked, and while it is parked the helper's
+    // next transfer is ignored until the helper times it out (15 s).
+    static constexpr std::size_t MaximumStagedCommits = 4;
+    bool StagingFull() const {
+        return replica_.committedCheckpoints.size() + replica_.decoding.size() >= MaximumStagedCommits;
+    }
+    // Whether a staged commit carries this PC something other than room state
+    // that the next commit replaces (a reply, an event, a match grant or end),
+    // which is not to wait behind the commits before it.
     bool StagedCommitsUrgent() const;
     virtual bool ReadyForMatch() const;
     bool ProposalInFlight() const { return !sender_.bytes.empty(); }

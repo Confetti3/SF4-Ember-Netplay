@@ -19,16 +19,17 @@ inline std::string DumpJson(const nlohmann::json& value) {
 	return value.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
-// DumpJson(object).size() for an object holding `key`, whose value is already
-// known to encode to `valueBytes`, without encoding that value again. An
-// object encodes as two braces, a comma between members, and for each member
-// its quoted key, a colon and its value.
+// DumpJson(object).size() when the value at `key` is already known to encode
+// to `valueBytes`, without copying or encoding that value again: the object is
+// encoded once with null in its place, and null's length is swapped for the
+// value's. Without `key` (or when `object` is not an object) it is
+// DumpJson(object).size() and `valueBytes` is not used.
 inline std::size_t DumpedObjectBytes(const nlohmann::json& object, const std::string& key, std::size_t valueBytes) {
-	std::size_t bytes = 2 + object.size() - 1;
+	if (object.find(key) == object.end()) return DumpJson(object).size();
+	nlohmann::json withNull = nlohmann::json::object();
 	for (auto member = object.begin(); member != object.end(); ++member)
-		bytes += DumpJson(nlohmann::json(member.key())).size() + 1 +
-			(member.key() == key ? valueBytes : DumpJson(member.value()).size());
-	return bytes;
+		withNull[member.key()] = member.key() == key ? nlohmann::json(nullptr) : member.value();
+	return DumpJson(withNull).size() - DumpJson(nlohmann::json(nullptr)).size() + valueBytes;
 }
 
 }
