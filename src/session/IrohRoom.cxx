@@ -608,14 +608,14 @@ IrohRoom::EffectVerdict IrohRoom::HeadGate(const Message& message, const EffectE
     if(Replaceable(effect,replica_.appliedEffects) || !FromLeader(message.connection)) return EffectVerdict::Drop;
     // A late copy: a journal applied here held its effect and nothing is owed
     // of it, so it was delivered here already or was never this PC's.
-    if(replica_.evictedEffects.Journaled(token)) {
+    if(replica_.evictedEffects.Late(token)) {
         spdlog::info("Room: late copy of an effect gone from the applied journal dropped type={} term={} revision={} sequence={} applied={}",
             token.type,token.term,token.revision,token.sequence,replica_.effectsRevision);
         return EffectVerdict::Drop;
     }
-    // Without its envelope here, a reply, an event, a grant or the chat would
-    // be lost without a word (GuaranteedEffectEnvelopes): fail instead, so the
-    // player rejoins a room they can see whole.
+    // No journal applied here held it: a reply, an event, a grant or the chat
+    // would be lost without a word (GuaranteedEffectEnvelopes). Fail instead,
+    // so the player rejoins a room they can see whole.
     spdlog::warn("Room: committed effect gone from the applied journal type={} term={} revision={} sequence={} applied={}",
         token.type,token.term,token.revision,token.sequence,replica_.effectsRevision);
     Fail("room_effect_evicted");
@@ -625,9 +625,7 @@ IrohRoom::EffectVerdict IrohRoom::HeadGate(const Message& message, const EffectE
 IrohRoom::EffectVerdict IrohRoom::DeliverCommitted(Message& message, const EffectEnvelope& token, json& payload) {
     // The first copy that gets here settles an owed effect, delivered or not.
     replica_.evictedEffects.Settle(token);
-    const auto recipient=replica_.effectRecipients.find(token.recipient);
-    if(recipient==replica_.effectRecipients.end() || recipient->second.host!=token.endpoint.host ||
-        recipient->second.user!=token.endpoint.user ||
+    if(!AddressedTo(replica_.effectRecipients,token) ||
         !replica_.deliveredEffects.insert({token.term,token.sequence}).second) return EffectVerdict::Drop;
     message.payload=DumpJson(payload);
     message.body=std::make_shared<json>(std::move(payload));

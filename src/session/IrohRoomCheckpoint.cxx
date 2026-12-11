@@ -235,7 +235,7 @@ bool IrohRoom::ActivateCommittedCheckpoint(const coordination::TransferIdentity&
     const auto lostEffect=lost==replica_.pendingPublicEffects.end() ? std::optional<EffectEnvelope>() : std::optional<EffectEnvelope>(*lost);
     // Before the journal and the delivered effects move on: what this PC is
     // still owed of what the journal lets go.
-    const bool owedKept=replica_.evictedEffects.Activate(replica_.appliedEffects,journal,identity.revision,
+    const auto owedDropped=replica_.evictedEffects.Activate(replica_.appliedEffects,journal,identity.revision,
         replica_.committedCheckpoints.front().recipients,replica_.deliveredEffects);
     auto staged=std::move(replica_.committedCheckpoints.front());
     replica_.committedCheckpoints.pop_front();
@@ -293,11 +293,8 @@ bool IrohRoom::ActivateCommittedCheckpoint(const coordination::TransferIdentity&
             lostEffect->type,lostEffect->term,lostEffect->revision,lostEffect->sequence,identity.revision);
         Fail("room_effect_evicted");
     }
-    if(!owedKept) {
-        spdlog::warn("Room: owed effects past their bound owed={} limit={} applied={}",
-            replica_.evictedEffects.Owed(),EvictedEffects::MaximumOwed,identity.revision);
-        Fail("room_effect_evicted");
-    }
+    if(owedDropped) spdlog::info("Room: oldest owed effects dropped dropped={} limit={} applied={}",
+        owedDropped,EvictedEffects::MaximumOwed,identity.revision);
     return true;
 }
 // The applied commit's replays: a receipt's terminal notifications, then the

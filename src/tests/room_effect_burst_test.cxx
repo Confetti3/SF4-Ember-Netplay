@@ -5,7 +5,8 @@
 // 16-member room still vouches for the effects a member waits on, an effect
 // it no longer holds fails the room by name, a live copy that comes after its
 // envelope left the journal is delivered once when it is owed and dropped
-// when the game has it, another peer's tokens decide nothing, a stream that
+// when the game has it, a checkpoint applied past skipped commits loses only
+// what its journal dropped, another peer's tokens decide nothing, a stream that
 // never applies still fails as it did, and the verification frames of a fight
 // never wait for a checkpoint.
 #include "parked_effect_room.hxx"
@@ -197,9 +198,10 @@ void TakeIn(ParkedEffectRoom& member) {
 // can come after its envelope has left the journal applied here. Commit 1
 // holds this member's effects as `first` says, and checkpoint 1 applies;
 // then 45 commits of six replies to other members each, more envelopes than
-// the journal keeps, push commit 1 out of it before checkpoint 46 applies. The
-// game takes what the room delivers as it comes when `polls`, and never
-// otherwise.
+// the journal keeps, push commit 1 out of it before checkpoint 46 applies, with
+// no checkpoint of commits 2 to 45 in between. Commit `eventAt`, when set, also
+// holds a room_event for this member. The game takes what the room delivers as
+// it comes when `polls`, and never otherwise.
 struct EvictedCommitOne {
 	ParkedEffectRoom member;
 	CommitStream leader{member};
@@ -208,14 +210,14 @@ struct EvictedCommitOne {
 	std::vector<session::Message> received;
 	bool gamePolls;
 
-	explicit EvictedCommitOne(const CommitSpec& first, bool polls = true) : gamePolls(polls) {
+	explicit EvictedCommitOne(const CommitSpec& first, bool polls = true, std::uint64_t eventAt = 0) : gamePolls(polls) {
 		leader.Commit(1, first);
 		Take();
 		leader.Checkpoint(1);
 		Apply(member, *replica, recovery, 1);
 		Take();
 		for (std::uint64_t revision = 2; revision <= 46; ++revision) {
-			CommitSpec busy; busy.others = 15; busy.replies = 6;
+			CommitSpec busy; busy.others = 15; busy.replies = 6; busy.event = revision == eventAt;
 			leader.Commit(revision, busy);
 			if (revision % 4 == 0) Take();
 		}
@@ -237,13 +239,13 @@ struct EvictedCommitOne {
 		member.SendLive(session::CommittedEffectWire(effect, effect.publicPayload.dump()));
 		Take();
 	}
-	// How many room messages of `type` the game was given for commit 1.
-	std::size_t DeliveredOfCommitOne(const char* type) const {
+	// How many room messages of `type` the game was given for commit `revision`.
+	std::size_t Delivered(const char* type, std::uint64_t revision) const {
 		std::size_t count = 0;
 		for (const auto& payload : RoomPayloads(received)) {
 			if (payload.value("type", std::string()) != type) continue;
 			const auto& body = payload.contains("snapshot") ? payload.at("snapshot") : payload;
-			if (body.at("marker") == 1) ++count;
+			if (body.at("marker") == revision) ++count;
 		}
 		return count;
 	}
@@ -426,7 +428,7 @@ static void TestLateReplyAfterReplayIsDropped() {
 	room.Take();
 	room.SendLate("room_result");
 	CHECK(room.member.room->GetState() == session::IrohRoom::State::Ready);
-	CHECK(Kinds(RoomPayloads(room.received)) == "rsdsd" && room.DeliveredOfCommitOne("room_result") == 1);
+	CHECK(Kinds(RoomPayloads(room.received)) == "rsdsd" && room.Delivered("room_result", 1) == 1);
 }
 
 // The same for the snapshot with the chat: no later snapshot carries the chat,
@@ -440,7 +442,7 @@ static void TestLateChatSnapshotAfterReplayIsDropped() {
 	room.Take();
 	room.SendLate("room_snapshot");
 	CHECK(room.member.room->GetState() == session::IrohRoom::State::Ready);
-	CHECK(Kinds(RoomPayloads(room.received)) == "sdsd" && room.DeliveredOfCommitOne("room_snapshot") == 1);
+	CHECK(Kinds(RoomPayloads(room.received)) == "sdsd" && room.Delivered("room_snapshot", 1) == 1);
 	ClientRoom client;
 	for (const auto& payload : RoomPayloads(room.received)) client.Apply(payload);
 	CHECK(client.chat == json::array({1}) && client.snapshot == 46);
@@ -460,7 +462,7 @@ static void TestLateGrantIsDeliveredOnce() {
 	CHECK(Kinds(RoomPayloads(room.received)) == "sdsdg");
 	room.SendLate("game_prepare");
 	CHECK(room.member.room->GetState() == session::IrohRoom::State::Ready);
-	CHECK(room.DeliveredOfCommitOne("game_prepare") == 1 && room.member.room->RecoveryState().clientQueueMessages == 0);
+	CHECK(room.Delivered("game_prepare", 1) == 1 && room.member.room->RecoveryState().clientQueueMessages == 0);
 }
 
 // Real loss still fails the room by name. The reply missed the control stream
@@ -473,6 +475,45 @@ static void TestLostReplyFailsTheRoom() {
 	room.recovery.Tick(*room.replica, *room.member.room);
 	CHECK(room.member.room->GetState() == session::IrohRoom::State::Failed);
 	CHECK(room.member.room->Error() == "room_effect_evicted" && room.received.empty());
+}
+
+// The reply's live copy is queued, so it waits for that copy rather than for a
+// replay; the game does not poll, and the journal lets the reply go while the
+// copy is still queued. The copy is owed, so nothing is lost: once the game
+// polls it has the reply once, and a later copy is a late one.
+static void TestQueuedCopyOutlivesItsEnvelope() {
+	CommitSpec first; first.reply = true;
+	EvictedCommitOne room(first, false);
+	room.Evicted("room_result");
+	Apply(room.member, *room.replica, room.recovery, 46);
+	CHECK(room.member.room->GetState() == session::IrohRoom::State::Ready && room.received.empty());
+	room.gamePolls = true;
+	room.Take();
+	CHECK(Kinds(RoomPayloads(room.received)) == "rsd");
+	room.SendLate("room_result");
+	CHECK(room.member.room->GetState() == session::IrohRoom::State::Ready);
+	CHECK(room.Delivered("room_result", 1) == 1 && Kinds(RoomPayloads(room.received)) == "rsd");
+}
+
+// Checkpoint 1 applies, then checkpoint 46: this member never applied a
+// checkpoint of commits 2 to 45. An event of commit 2 waits for its checkpoint,
+// and 46's journal no longer holds it: no journal applied here did, so it is
+// lost and the room fails by name. An event of commit 44, which 46's journal
+// holds, is delivered as before.
+static void TestSkippedCommitsLoseOnlyWhatTheJournalDropped() {
+	{
+		EvictedCommitOne room(CommitSpec{}, true, 2);
+		CHECK(!room.leader.Applies(46, room.leader.Mine(2, "room_event")));
+		Apply(room.member, *room.replica, room.recovery, 46);
+		PollUntilFailed(room.member, room.received);
+		CHECK(room.member.room->GetState() == session::IrohRoom::State::Failed);
+		CHECK(room.member.room->Error() == "room_effect_evicted" && room.Delivered("room_event", 2) == 0);
+	}
+	EvictedCommitOne room(CommitSpec{}, true, 44);
+	CHECK(room.leader.Applies(46, room.leader.Mine(44, "room_event")));
+	Apply(room.member, *room.replica, room.recovery, 46);
+	room.Take();
+	CHECK(room.member.room->GetState() == session::IrohRoom::State::Ready && room.Delivered("room_event", 44) == 1);
 }
 
 // An effect whose live copy was lost in a control gap is replayed once its
@@ -660,6 +701,8 @@ int main() {
 	TestLateChatSnapshotAfterReplayIsDropped();
 	TestLateGrantIsDeliveredOnce();
 	TestLostReplyFailsTheRoom();
+	TestQueuedCopyOutlivesItsEnvelope();
+	TestSkippedCommitsLoseOnlyWhatTheJournalDropped();
 	TestReplayPassesVerificationFrames();
 	TestShedReplayCopyFailsTheRoom();
 	TestOtherPeersTokensDecideNothing();

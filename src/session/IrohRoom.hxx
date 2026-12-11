@@ -496,7 +496,7 @@ private:
 		std::set<std::pair<std::uint64_t, std::uint64_t>> deliveredEffects;
 		// What the applied journal let go: owed, late or lost (EvictedEffects.hxx).
 		EvictedEffects evictedEffects;
-		std::map<room::MemberId, room::ConnectionRef> effectRecipients;
+		EffectRecipients effectRecipients;
 		std::uint64_t effectsRevision = 0;
 		std::uint64_t receivedRevision = 0;
 		std::deque<EffectEnvelope> pendingPublicEffects;
