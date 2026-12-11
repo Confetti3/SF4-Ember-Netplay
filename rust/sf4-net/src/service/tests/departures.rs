@@ -16,6 +16,21 @@ fn leaving_leader_hands_off_to_a_reachable_voter() {
     assert_eq!(handoff_successor(&BTreeSet::from([10]), 10, |_| true), None);
 }
 
+#[test]
+fn a_leaving_learner_handed_the_vote_stops_waiting_for_its_removal() {
+    use super::departure::learner_departure_settled;
+    let members = BTreeSet::from([10, 20]);
+    // Still a member under the old leader: wait for the removal.
+    assert!(!learner_departure_settled(20, &members, Some(10)));
+    // Promoted by the leaving leader and electing itself: not yet settled.
+    assert!(!learner_departure_settled(20, &members, None));
+    // Its removal applied.
+    assert!(learner_departure_settled(20, &BTreeSet::from([10]), Some(10)));
+    // The leaving leader handed it the room: it is the successor, and the
+    // removal it asked for will never come.
+    assert!(learner_departure_settled(20, &members, Some(20)));
+}
+
 #[tokio::test]
 async fn an_unconfirmed_departure_is_released_by_the_next_epoch() {
     phase(
