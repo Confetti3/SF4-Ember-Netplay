@@ -294,12 +294,14 @@ bool SessionServer::RestoreRecoveryState(const json& value,
 		for (const auto& effect : incomingHistory)
 			if (effect.term == 0 || effect.recipient == 0 || !session::recovery_detail::IsSha256(effect.payloadDigest))
 				return RefuseRestore("effect_journal");
-		// Everything but the recovery envelope. The journal is the bulk of a
-		// checkpoint and RestoreCheckpoint does not read it, so it is not copied.
+		// Everything but the recovery envelope, and but the members and match
+		// authorities, whose local form is built below. The journal is the bulk
+		// of a checkpoint and RestoreCheckpoint does not read it.
+		static const std::set<std::string> notCopied{"schema", "authority", "effect_journal", "incarnation",
+			"members", "match_authorities"};
 		json local = json::object();
 		for (auto field = value.begin(); field != value.end(); ++field)
-			if (field.key() != "schema" && field.key() != "authority" && field.key() != "effect_journal" && field.key() != "incarnation")
-				local[field.key()] = field.value();
+			if (!notCopied.count(field.key())) local[field.key()] = field.value();
 		json localMembers = json::array(), cids = json::array(), roomMemberRows = json::array(), selected = json::array();
 		std::map<room::MemberId, session::Connection> synthetic;
 		std::map<room::MemberId, SessionProtocol::ConnectionID> endpoints;
