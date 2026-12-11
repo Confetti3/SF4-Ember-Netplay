@@ -421,6 +421,9 @@ namespace sf4e {
 				static PacingTick StepPacing();
 				// Lifecycle reset of the pacer; drops any shift in flight.
 				static void ResetPacing();
+				// How long the room and control work of one frame took (NetplayFacade::TickRuntime),
+				// kept for the netplay log while a session runs: roomWork=longest/slow.
+				static void NoteRoomWork(double ms);
                 static sf4e::MatchTelemetry matchTelemetry;
                 static void PollMatchTelemetry();
                 static bool ggpo_advance_frame_callback(int);

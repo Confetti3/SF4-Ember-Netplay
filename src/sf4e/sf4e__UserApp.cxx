@@ -388,7 +388,9 @@ void fUserApp::Steam_PostUpdate() {
     const double outerTickStartMs = diagnosticsEnabled ? diag::NowMs() : 0.0;
     {
         diag::ScopedTimer runtimeTimer(diag::OP_RUNTIME_TICK);
+        const double startMs = diag::NowMs();
         sf4e::NetplayFacade::TickRuntime();
+        fSystem::NoteRoomWork(diag::NowMs() - startMs);
     }
 
 
