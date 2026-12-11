@@ -16,8 +16,7 @@ use std::{
     time::Duration,
 };
 
-use super::Method;
-use crate::recovery::quorum::ReadOutcome;
+use super::{Method, ReadOutcome};
 
 static COST: Cost = Cost::new();
 
