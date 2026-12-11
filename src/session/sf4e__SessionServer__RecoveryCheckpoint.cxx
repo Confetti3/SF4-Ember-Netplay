@@ -65,8 +65,7 @@ bool SessionServer::RestoreCheckpoint(const json& value) {
 		// The room is encoded once, for its own bound and the whole checkpoint's.
 		const auto roomEntry = value.find("room");
 		const auto roomBytes = roomEntry == value.end() ? 0 : DumpJson(*roomEntry).size();
-		const auto bytes = roomEntry == value.end() ? DumpJson(value).size() : DumpedObjectBytes(value, "room", roomBytes);
-		if (bytes > room::RoomAuthority::MaximumCheckpointBytes || value.at("version") != 1 ||
+		if (DumpedObjectBytes(value, "room", roomBytes) > room::RoomAuthority::MaximumCheckpointBytes || value.at("version") != 1 ||
 			value.at("identity") != _identity || value.at("build") != _sidecarHash ||
 			value.at("authorized") != _matchAuthorizationConfigured ||
 			value.at("authorization_room").get<decltype(_matchAuthorizationRoom)>() != _matchAuthorizationRoom)

@@ -7,10 +7,15 @@ namespace sf4e { namespace session {
 // How many staged commits one Tick imports. Every member imports every commit
 // of the room on its game thread, so a burst of commits from other tables
 // would otherwise land in one frame of a fight. A member in a running fight
-// imports one a tick, which still outpaces a leader that commits at most once
-// a tick, unless IrohRoom::StagedCommitsUrgent says they all go now. The local
-// leader never waits: its own commits carry every member's effects and gate its
-// next proposal.
+// imports one a tick, which keeps up with a leader that commits at most once a
+// tick. Every staged commit still goes in the same tick when:
+//  - the stage was full when the tick began (IrohRoom::StagingFull): a full
+//    stage parks the next commit marker, and a transfer the helper starts
+//    meanwhile is ignored until the helper's 15 s timeout;
+//  - a staged commit carries this PC more than room state
+//    (IrohRoom::StagedCommitsUrgent);
+//  - the local leader holds the room: its own commits carry every member's
+//    effects and gate its next proposal.
 enum class ImportPace { AllStaged, OnePerTick };
 
 // The production bridge is also used by helper integration tests. It never
@@ -25,10 +30,14 @@ public:
         bool deferredLocalCommit=false;
         IrohRoom::CommittedCheckpoint committed;
         std::size_t imported=0;
+        // Taken before the first import: the first activation consumes any
+        // parked marker and refills the stage from it.
+        const bool stageFull=room.StagingFull();
         // Whether a commit predates this session is decided against the
         // helper's own incarnation, so commits wait at the head until the
         // helper has reported it.
-        while(authority.incarnation && TakesAnother(pace,imported,authority,room) && room.TakeCommittedCheckpoint(committed)) {
+        while(authority.incarnation && TakesAnother(pace,imported,stageFull,authority,room) &&
+            room.TakeCommittedCheckpoint(committed)) {
             try {
                 // IrohRoom decoded this commit, verified it against its transfer
                 // identity and compacted it when it arrived; repeating that here
@@ -155,9 +164,10 @@ public:
         return !failed_ && !needsRebind_ && appliedRevision_==authority.revision;
     }
 private:
-    static bool TakesAnother(ImportPace pace, std::size_t imported, const IrohRoom::CoordinationSnapshot& authority,
-        const IrohRoom& room) {
-        return pace==ImportPace::AllStaged || imported==0 || authority.leaderLocal || room.StagedCommitsUrgent();
+    static bool TakesAnother(ImportPace pace, std::size_t imported, bool stageFull,
+        const IrohRoom::CoordinationSnapshot& authority, const IrohRoom& room) {
+        return pace==ImportPace::AllStaged || imported==0 || stageFull || authority.leaderLocal ||
+            room.StagedCommitsUrgent();
     }
     static bool Rebind(SessionServer& server, const IrohRoom& room) {
         diag::ScopedTimer timer(diag::OP_ROOM_IMPORT_REBIND);

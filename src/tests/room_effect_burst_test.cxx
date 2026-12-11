@@ -678,7 +678,9 @@ static void TestStuckStreamStillFails() {
 // Three commits staged at once, each with nothing for this member but its room
 // state: in a fight they are imported in order, one a tick; outside one, all in
 // one tick. A reply to this member's own action in the last one makes them all
-// go in one tick, in a fight too.
+// go in one tick, in a fight too, and so does a full stage: four staged, with
+// the fifth commit's marker parked behind them, all go in the fight's next
+// tick, and the fifth follows without the stream stalling.
 static void TestFightImportsOneCommitATick() {
 	for (const auto pace : {session::ImportPace::OnePerTick, session::ImportPace::AllStaged}) {
 		ParkedEffectRoom member;
@@ -711,6 +713,25 @@ static void TestFightImportsOneCommitATick() {
 	session::RoomRecoveryRuntime recovery;
 	CHECK(recovery.Tick(*replica, *member.room, session::ImportPace::OnePerTick));
 	CHECK(recovery.AppliedRevision() == 3 && recovery.Error().empty() && !member.room->CheckpointPending());
+
+	ParkedEffectRoom full;
+	CommitStream fullLeader{full};
+	for (std::uint64_t revision = 1; revision <= session::IrohRoom::MaximumStagedCommits + 1; ++revision) {
+		fullLeader.Commit(revision);
+		fullLeader.Checkpoint(revision);
+	}
+	StageAll(full, session::IrohRoom::MaximumStagedCommits);
+	CHECK(full.room->StagingFull() && !full.room->StagedCommitsUrgent());
+	const auto fullReplica = full.fixture.Replica();
+	session::RoomRecoveryRuntime fullRecovery;
+	CHECK(fullRecovery.Tick(*fullReplica, *full.room, session::ImportPace::OnePerTick));
+	CHECK(fullRecovery.AppliedRevision() >= session::IrohRoom::MaximumStagedCommits && fullRecovery.Error().empty());
+	for (int tick = 0; tick < 5000 && fullRecovery.AppliedRevision() < session::IrohRoom::MaximumStagedCommits + 1; ++tick) {
+		CHECK(fullRecovery.Tick(*fullReplica, *full.room, session::ImportPace::OnePerTick));
+		full.pipe.Drain();
+		Sleep(1);
+	}
+	CHECK(fullRecovery.AppliedRevision() == session::IrohRoom::MaximumStagedCommits + 1);
 }
 
 // The tag a committed effect is queued with: its token's place in the journal

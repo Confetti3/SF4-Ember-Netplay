@@ -541,7 +541,7 @@ bool IrohRoom::ConsumeCoordinationEvent(const json& event, const std::string& ty
         if (!replica_.checkpointReceiver.Complete() || !replica_.checkpointReceiver.Identity().Matches(event) ||
             event.at("digest")!=replica_.checkpointReceiver.Identity().digest) return true;
         if(replica_.checkpointReceiver.Identity().revision<=replica_.receivedRevision) {replica_.checkpointReceiver.Reset(); return true;}
-        if (replica_.committedCheckpoints.size()+replica_.decoding.size()>=4) {
+        if (StagingFull()) {
             if (replica_.pendingCommittedMarker.is_null()) replica_.pendingCommittedMarker=event;
             return true;
         }
