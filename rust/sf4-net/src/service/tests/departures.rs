@@ -8,19 +8,43 @@ fn leaving_leader_hands_off_to_a_reachable_voter() {
     let voters = BTreeSet::from([10, 20, 30]);
     // Voter 20 comes first by ID but its game is gone; handing it authority
     // could never commit and would strand the room without a quorum.
-    assert_eq!(handoff_successor(&voters, 10, |id| id == 30), Some(30));
+    assert_eq!(handoff_successor(&voters, 10, None, |id| id == 30), Some(30));
     // With every other voter reachable, voter order decides as before.
-    assert_eq!(handoff_successor(&voters, 10, |_| true), Some(20));
+    assert_eq!(handoff_successor(&voters, 10, None, |_| true), Some(20));
     // With none reachable, still name one so the leave can try and report.
-    assert_eq!(handoff_successor(&voters, 10, |_| false), Some(20));
-    assert_eq!(handoff_successor(&BTreeSet::from([10]), 10, |_| true), None);
+    assert_eq!(handoff_successor(&voters, 10, None, |_| false), Some(20));
+    assert_eq!(handoff_successor(&BTreeSet::from([10]), 10, None, |_| true), None);
+}
+
+/// Host 10 leaves and hands its vote to member 20, which is leaving too and
+/// now leads. Host 10's link still looks live to 20 for its whole Leave.
+#[test]
+fn a_member_handed_the_vote_never_hands_it_back() {
+    use super::departure::handoff_successor;
+    // A room of two: the host is the only other member, so no successor;
+    // member 20 keeps the vote for its departure grace.
+    let pair = BTreeSet::from([10, 20]);
+    assert_eq!(handoff_successor(&pair, 20, Some(10), |_| true), None);
+    // A room of three: the third member takes the vote, although the host
+    // has the lower id and a live link.
+    let three = BTreeSet::from([10, 20, 30]);
+    assert_eq!(handoff_successor(&three, 20, Some(10), |_| true), Some(30));
+    assert_eq!(handoff_successor(&three, 20, Some(10), |id| id == 10), Some(30));
+    // A third member that may not vote (a watcher in a match room) is not a
+    // candidate: the vote stays for the grace.
+    assert_eq!(handoff_successor(&pair, 20, Some(10), |id| id == 30), None);
+    // A leader leaving from the start hands to the lowest linked member.
+    assert_eq!(handoff_successor(&three, 20, None, |_| true), Some(10));
 }
 
 /// Both members of a room leave at once: the leader hands its vote to a
 /// coordination-only learner whose own Leave has already read its role. The
 /// learner's removal step reports that it now leads, and its role read again
 /// is a leader's, with every other member still in the room, so the rest of
-/// its Leave hands the vote on or keeps it as any leaving leader does.
+/// its Leave hands the vote on or keeps it as any leaving leader does. The
+/// room of three holds two plain learners; an open room of three normally
+/// has three voters, and there this is a voter handed the lone vote, on the
+/// same path.
 #[tokio::test]
 async fn a_leaving_learner_handed_the_vote_leaves_as_the_leader() {
     use super::departure::{leave_coordination_only, CoordinationOnlyLeave};
@@ -73,9 +97,12 @@ async fn a_leaving_learner_handed_the_vote_leaves_as_the_leader() {
                     tokio::time::sleep(Duration::from_millis(25)).await;
                 }
                 // Its Leave reads its role before the leader's handoff lands.
+                // The leader it names there is the one never handed the vote
+                // back (`a_member_handed_the_vote_never_hands_it_back`).
                 let stale = actor.leave_role(&leaving).await;
                 assert!(stale.coordination_only_departure);
                 assert!(!stale.voters.contains(&leaving.incarnation));
+                assert_eq!(stale.leader, Some(leader.incarnation));
 
                 leader
                     .promote_voters(BTreeSet::from([leaving.incarnation]))

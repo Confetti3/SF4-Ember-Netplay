@@ -1,6 +1,7 @@
 //! Leaving a room: graceful Leave, the departure grace that keeps the
 //! coordination route alive for the handoff, and abandon.
 use super::*;
+use crate::recovery::RecoverySession;
 
 /// Each proof a departing helper waits for (removal, promotion, successor
 /// confirmation) gets this long before Leave reports the step as failed.
@@ -60,6 +61,9 @@ impl Actor {
         });
         if let Some(recovery) = self.recovery.clone() {
             let mut role = self.leave_role(&recovery).await;
+            // The member that handed this helper the room's vote during this
+            // Leave; it is leaving too.
+            let mut handed_by = None;
             if role.coordination_only_departure {
                 let learner = !role.voters.contains(&recovery.incarnation);
                 match leave_coordination_only(&recovery, learner, role.state.term).await {
@@ -72,8 +76,9 @@ impl Actor {
                     CoordinationOnlyLeave::Promoted => {
                         // The role read above is stale: this helper now leads.
                         // It leaves as any leaving leader does, from the room
-                        // as it now stands: it hands the vote on to a member
-                        // still linked, or keeps it for the departure grace.
+                        // as it now stands, except that the vote never goes
+                        // back to the leader that handed it over.
+                        handed_by = role.leader;
                         role = self.leave_role(&recovery).await;
                         if !role.state.leader_local {
                             // Leadership moved on again before the read; the
@@ -94,6 +99,7 @@ impl Actor {
                 voters,
                 applied_members,
                 coordination_only_departure,
+                ..
             } = role;
             // A follower's departure is committed by the native room authority.
             // Announce it on the open controls so the leader retires this seat
@@ -143,9 +149,14 @@ impl Actor {
                     .filter(|id| may_vote.may_vote_member(&self.admissions, *id))
                     .collect()
             };
+            let successor = handoff_successor(&successors, recovery.incarnation, handed_by, |id| {
+                self.admissions.get(&id).is_some_and(|admission| {
+                    self.controls.contains_key(&admission.primary_endpoint)
+                })
+            });
             if may_vote.changes_voters()
                 && voters.contains(&recovery.incarnation)
-                && successors.iter().any(|id| *id != recovery.incarnation)
+                && successor.is_some()
             {
                 if state.leader_local {
                     // Hand authority to one successor. OpenRaft 0.9 voters
@@ -156,11 +167,6 @@ impl Actor {
                     // the stable voter count (spawn_membership_operation).
                     // OpenRaft commits joint old/new membership through the
                     // old quorum before the helper retires its route.
-                    let successor = handoff_successor(&successors, recovery.incarnation, |id| {
-                        self.admissions.get(&id).is_some_and(|admission| {
-                            self.controls.contains_key(&admission.primary_endpoint)
-                        })
-                    });
                     let successor_voters = successor.into_iter().collect::<BTreeSet<_>>();
                     let promoted = match timeout(
                         LEAVE_STEP_TIMEOUT,
@@ -324,7 +330,6 @@ impl Actor {
             // coordination-only learner path above has its own applied-member
             // exclusion proof; a native departure is confirmed by the
             // successor proof (or the already-established retirement grace).
-            // Do not turn an unused local flag into a second, weaker proof.
         }
         // A learner has no removal to wait for, so nothing above kept its
         // controls open long enough for the notice to leave the queue.
@@ -584,25 +589,12 @@ impl Actor {
             });
         }
     }
-}
 
-/// What a leaving helper is in its room, read from its own replica.
-pub(super) struct LeaveRole {
-    pub(super) state: crate::recovery::AuthorityState,
-    pub(super) voters: BTreeSet<u64>,
-    pub(super) applied_members: BTreeSet<u64>,
-    /// Admitted to coordination, but no native roster names it and it does
-    /// not lead: it asks the leader to remove it
-    /// (`leave_coordination_only`).
-    pub(super) coordination_only_departure: bool,
-}
-
-impl Actor {
-    pub(super) async fn leave_role(
-        &self,
-        recovery: &crate::recovery::RecoverySession,
-    ) -> LeaveRole {
+    /// Read what this helper is in its room, at the start of a Leave and
+    /// again once it finds it leads.
+    pub(super) async fn leave_role(&self, recovery: &RecoverySession) -> LeaveRole {
         let state = recovery.state().await;
+        let leader = recovery.coordinator.current_leader();
         let voters = recovery.coordinator.store().applied_voters().await;
         let applied_members = recovery.coordinator.store().applied_members().await;
         // The primary/native Join may be refused after the helper was
@@ -614,11 +606,25 @@ impl Actor {
             && !state.leader_local;
         LeaveRole {
             state,
+            leader,
             voters,
             applied_members,
             coordination_only_departure,
         }
     }
+}
+
+/// What a leaving helper is in its room, read from its own replica.
+pub(super) struct LeaveRole {
+    pub(super) state: AuthorityState,
+    /// The leader this replica follows when the role is read.
+    pub(super) leader: Option<u64>,
+    pub(super) voters: BTreeSet<u64>,
+    pub(super) applied_members: BTreeSet<u64>,
+    /// Admitted to coordination, but no native roster names it and it does
+    /// not lead: it asks the leader to remove it
+    /// (`leave_coordination_only`).
+    pub(super) coordination_only_departure: bool,
 }
 
 /// How the coordination-only part of a Leave ended.
@@ -644,7 +650,7 @@ pub(super) enum CoordinationOnlyLeave {
 /// removal has applied locally, since closing earlier leaves its old
 /// authenticated route active on lagging replicas.
 pub(super) async fn leave_coordination_only(
-    recovery: &crate::recovery::RecoverySession,
+    recovery: &RecoverySession,
     learner: bool,
     term: u64,
 ) -> CoordinationOnlyLeave {
@@ -696,16 +702,30 @@ pub(super) async fn leave_coordination_only(
     .unwrap_or(CoordinationOnlyLeave::Failed("leave_membership_unconfirmed"))
 }
 
-/// The voter a leaving leader hands authority to. A voter whose game is gone
-/// can never acknowledge the singleton membership, so the handoff would never
-/// commit and the survivors would be left without a quorum. Prefer a voter
-/// with a live control link, then fall back to voter order.
+/// The member a leaving leader hands authority to, from the `candidates`
+/// that may vote; None keeps the vote for the departure grace. A candidate
+/// whose game is gone can never acknowledge the singleton membership, so the
+/// handoff would never commit and the survivors would be left without a
+/// quorum: prefer one with a live control link, then fall back to member
+/// order.
+///
+/// `handed_by` is the leader that handed this helper the vote during its own
+/// Leave. It is leaving too, and its link still looks live for the whole
+/// Leave (the Leave holds the actor, so no link close is handled), so it is
+/// never a candidate: handing the vote back would leave the room on a helper
+/// in its grace, which commits nothing and stops when the grace ends.
 pub(super) fn handoff_successor(
-    voters: &BTreeSet<u64>,
+    candidates: &BTreeSet<u64>,
     own: u64,
+    handed_by: Option<u64>,
     reachable: impl Fn(u64) -> bool,
 ) -> Option<u64> {
-    let others = || voters.iter().copied().filter(|id| *id != own);
+    let others = || {
+        candidates
+            .iter()
+            .copied()
+            .filter(|id| *id != own && Some(*id) != handed_by)
+    };
     others()
         .find(|id| reachable(*id))
         .or_else(|| others().next())
