@@ -7,8 +7,9 @@
 // envelope left the journal is delivered once when it is owed and dropped
 // when the game has it, a checkpoint applied past skipped commits loses only
 // what its journal dropped, another peer's tokens decide nothing, a stream that
-// never applies still fails as it did, and the verification frames of a fight
-// never wait for a checkpoint.
+// never applies still fails as it did, the verification frames of a fight
+// never wait for a checkpoint, and a member in a fight imports a burst of
+// commits one a tick unless one carries it more than room state.
 #include "parked_effect_room.hxx"
 
 #include <set>
@@ -174,6 +175,17 @@ void Apply(ParkedEffectRoom& member, SessionServer& replica, session::RoomRecove
 	Stage(member, revision);
 	CHECK(recovery.Tick(replica, *member.room));
 	CHECK(recovery.AppliedRevision() == revision && recovery.Error().empty() && !member.room->CheckpointPending());
+}
+
+// Stages every checkpoint sent so far, `count` of them (two or more), and
+// imports none.
+void StageAll(ParkedEffectRoom& member, std::size_t count) {
+	for (int tick = 0; tick < 5000 && member.room->CommittedCheckpointsBehindHead() + 1 < count; ++tick) {
+		member.room->Poll();
+		member.pipe.Drain();
+		Sleep(1);
+	}
+	CHECK(member.room->CommittedCheckpointsBehindHead() + 1 == count);
 }
 
 // Polls the client until the room fails, for a test that expects it to.
@@ -663,6 +675,44 @@ static void TestStuckStreamStillFails() {
 	CHECK(received.empty());
 }
 
+// Three commits staged at once, each with nothing for this member but its room
+// state: in a fight they are imported in order, one a tick; outside one, all in
+// one tick. A reply to this member's own action in the last one makes them all
+// go in one tick, in a fight too.
+static void TestFightImportsOneCommitATick() {
+	for (const auto pace : {session::ImportPace::OnePerTick, session::ImportPace::AllStaged}) {
+		ParkedEffectRoom member;
+		CommitStream leader{member};
+		for (std::uint64_t revision = 1; revision <= 3; ++revision) {
+			leader.Commit(revision);
+			leader.Checkpoint(revision);
+		}
+		StageAll(member, 3);
+		CHECK(!member.room->StagedCommitsUrgent());
+		const auto replica = member.fixture.Replica();
+		session::RoomRecoveryRuntime recovery;
+		const std::uint64_t perTick = pace == session::ImportPace::OnePerTick ? 1 : 3;
+		for (std::uint64_t applied = perTick; applied <= 3; applied += perTick) {
+			CHECK(recovery.Tick(*replica, *member.room, pace));
+			CHECK(recovery.AppliedRevision() == applied && recovery.Error().empty());
+		}
+		CHECK(!member.room->CheckpointPending());
+	}
+	ParkedEffectRoom member;
+	CommitStream leader{member};
+	CommitSpec reply; reply.reply = true;
+	for (std::uint64_t revision = 1; revision <= 3; ++revision) {
+		leader.Commit(revision, revision == 3 ? reply : CommitSpec{});
+		leader.Checkpoint(revision);
+	}
+	StageAll(member, 3);
+	CHECK(member.room->StagedCommitsUrgent());
+	const auto replica = member.fixture.Replica();
+	session::RoomRecoveryRuntime recovery;
+	CHECK(recovery.Tick(*replica, *member.room, session::ImportPace::OnePerTick));
+	CHECK(recovery.AppliedRevision() == 3 && recovery.Error().empty() && !member.room->CheckpointPending());
+}
+
 // The tag a committed effect is queued with: its token's place in the journal
 // and, for room state, which kind it is. A token that does not read leaves the
 // message unmarked, for the gate to drop.
@@ -707,5 +757,6 @@ int main() {
 	TestShedReplayCopyFailsTheRoom();
 	TestOtherPeersTokensDecideNothing();
 	TestStuckStreamStillFails();
+	TestFightImportsOneCommitATick();
 	std::cout << "Room effect burst tests passed\n";
 }

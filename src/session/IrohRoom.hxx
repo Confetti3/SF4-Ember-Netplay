@@ -204,6 +204,11 @@ public:
     std::size_t CommittedCheckpointsBehindHead() const {
         return replica_.committedCheckpoints.empty() ? 0 : replica_.committedCheckpoints.size() - 1;
     }
+    // Whether every staged commit is to be imported now, at any import pace:
+    // the commit stream waits behind a full stage, or a staged commit carries
+    // this PC something other than room state that the next commit replaces
+    // (a reply, an event, a match grant or end), which must not wait.
+    bool StagedCommitsUrgent() const;
     virtual bool ReadyForMatch() const;
     bool ProposalInFlight() const { return !sender_.bytes.empty(); }
     // A received commit is being decoded on the worker thread, or is staged

@@ -141,6 +141,16 @@ bool IrohRoom::TakeCommittedCheckpoint(CommittedCheckpoint& checkpoint) {
     checkpoint.journal=&head.effects;
     return true;
 }
+bool IrohRoom::StagedCommitsUrgent() const {
+    // A parked marker means staging is full and the helper's next transfer is
+    // refused until a staged commit is activated.
+    if(!replica_.pendingCommittedMarker.is_null()) return true;
+    return std::any_of(replica_.committedCheckpoints.begin(),replica_.committedCheckpoints.end(),[](const StagedCheckpoint& staged) {
+        return std::any_of(staged.proposal.effects.begin(),staged.proposal.effects.end(),[&](const EffectEnvelope& effect) {
+            return AddressedTo(staged.recipients,effect) && !SupersedableProjection(effect);
+        });
+    });
+}
 bool IrohRoom::BuildTerminalReplayEffects(const StagedCheckpoint& staged,
     const coordination::TransferIdentity& identity,
     std::vector<TerminalReplayEffect>& effects,
