@@ -69,8 +69,12 @@ public:
     void Reset() { *this = {}; }
 
 private:
+    // The latched press goes out with the stick where it was and with no other
+    // button newly down in the sample: joined to one it would be a chord the
+    // player never made (LP inside the stall and LK after it is a throw).
     bool Carries(Word sampled) const {
-        return pending_.mapped && (sampled.mapped & DirectionBits) == stick_;
+        return pending_.mapped && (sampled.mapped & DirectionBits) == stick_ &&
+            !(sampled.mapped & AttackBits & ~sent_.mapped & ~pending_.mapped);
     }
 
     Word pending_, sent_;
