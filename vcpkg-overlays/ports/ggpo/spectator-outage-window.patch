@@ -1,0 +1,50 @@
+diff --git a/src/lib/ggpo/network/udp_proto.cpp b/src/lib/ggpo/network/udp_proto.cpp
+index c7956f6..ec02a03 100644
+--- a/src/lib/ggpo/network/udp_proto.cpp
++++ b/src/lib/ggpo/network/udp_proto.cpp
+@@ -200,6 +200,14 @@ UdpProtocol::SendPendingOutput()
+       ASSERT(last.frame == -1 || last.frame + 1 == msg->u.input.start_frame);
+       for (j = 0; j < _pending_output.size(); j++) {
+          GameInput &current = _pending_output.item(j);
++         /*
++          * A frame takes at most its raw bits and the flag before them. The
++          * frames that do not fit follow once these are acknowledged: every
++          * packet starts at the oldest pending frame.
++          */
++         if (offset + current.size * 8 + 1 >= MAX_COMPRESSED_BITS) {
++            break;
++         }
+          int frame_start_offset = offset;
+          int deltaSuccess = 1;
+          // Optimistically set the first bit, then attempt to compress
+diff --git a/src/lib/ggpo/network/udp_proto.h b/src/lib/ggpo/network/udp_proto.h
+index f961a00..0e9da4c 100644
+--- a/src/lib/ggpo/network/udp_proto.h
++++ b/src/lib/ggpo/network/udp_proto.h
+@@ -18,13 +18,20 @@
+ #include "input-repair.h"
+ 
+ /*
+- * One input packet carries at most the sender's whole pending output
+- * (PENDING_OUTPUT_SIZE - 1 frames), so the event queue holds a full window of
+- * inputs plus the control events one poll can add: at most 7 while syncing
+- * (Connected, up to 4 Synchronizing, Synchronized, Disconnected) and 3 when
+- * running (NetworkInterrupted, NetworkResumed, Disconnected).
++ * The pending output is the frames a peer has not acknowledged. A fighter's
++ * never passes the prediction window. A spectator's grows for as long as its
++ * link is silent, and the frames are resent when the link returns, so this is
++ * how long an outage a spectator can ride out: 1023 frames, about 17 s, the
++ * same span the spectator's own ring holds (SPECTATOR_FRAME_BUFFER_SIZE).
++ * Past it the endpoint is disconnected.
++ *
++ * One poll can deliver that whole window (SendPendingOutput fills each packet
++ * from its oldest frame), so the event queue holds it plus the control events
++ * one poll can add: at most 7 while syncing (Connected, up to 4 Synchronizing,
++ * Synchronized, Disconnected) and 3 when running (NetworkInterrupted,
++ * NetworkResumed, Disconnected).
+  */
+-#define PENDING_OUTPUT_SIZE      64
++#define PENDING_OUTPUT_SIZE      1024
+ #define EVENT_QUEUE_SIZE         (PENDING_OUTPUT_SIZE + 8)
+ 
+ class UdpProtocol : public IPollSink

@@ -97,9 +97,11 @@ int main() {
 		CHECK(policy.SyncOverdue(SpectatorPolicy::SyncDeadlineMs * 10).empty());
 	}
 	{
-		// Backlog: SlowSamples consecutive slow samples drop a spectator; a recovered
-		// sample resets the count. Samples happen once per interval, only
+		// Backlog: SlowSamples samples behind in a row without gaining, which
+		// span BehindToleranceMs, drop a spectator; a sample in which it has
+		// caught up resets the count. Samples happen once per interval, only
 		// once SyncDeadlineMs has passed since RUNNING.
+		CHECK(SpectatorPolicy::SlowSamples * SpectatorPolicy::SampleIntervalMs == SpectatorPolicy::BehindToleranceMs);
 		SpectatorPolicy policy;
 		policy.Start(0, {1000, 1001}, SpectatorPolicy::SyncDeadlineMs);
 		CHECK(!policy.SampleDue(5000)); // not running yet
@@ -134,54 +136,106 @@ int main() {
 		CHECK((policy.Handles() == std::vector<int>{1000}));
 	}
 	{
-		// The thresholds keep their floors up to the round trip that fills them,
-		// then follow it: a round trip of frames plus one sample of growth, or
-		// plus two for a drop at once.
+		// The threshold keeps its floor up to the round trip that fills it,
+		// then follows it: a round trip of frames plus one sample of growth.
 		CHECK(SpectatorPolicy::FramesPerSample == 12);
 		CHECK(SpectatorPolicy::InFlightFrames(-1) == 0); // not measured yet
 		CHECK(SpectatorPolicy::SlowFrames(0) == SpectatorPolicy::SlowQueueFrames);
-		CHECK(SpectatorPolicy::DropFrames(0) == SpectatorPolicy::DropQueueFrames);
 		CHECK(SpectatorPolicy::SlowFrames(215) == SpectatorPolicy::SlowQueueFrames);
-		CHECK(SpectatorPolicy::DropFrames(215) == SpectatorPolicy::DropQueueFrames);
 		CHECK(SpectatorPolicy::InFlightFrames(650) == 39);
 		CHECK(SpectatorPolicy::SlowFrames(650) == 51);
-		CHECK(SpectatorPolicy::DropFrames(650) == 63);
-		// A 650 ms spike keeps a healthy spectator 39 frames behind, which the
-		// floors alone would drop after SlowSamples samples.
+		// A 650 ms round trip keeps a healthy spectator 39 frames behind, which
+		// the floor alone would drop after SlowSamples samples.
 		SpectatorPolicy policy;
 		policy.Start(0, {1000}, SpectatorPolicy::SyncDeadlineMs);
 		policy.OnRunning(1);
 		for (int i = 0; i < SpectatorPolicy::SlowSamples * 4; ++i) CHECK(!policy.Sample(1000, 45, 650));
-		CHECK(!policy.Sample(1000, 62, 650));
-		CHECK(policy.Sample(1000, 63, 650));
 		policy.Start(0, {1000}, SpectatorPolicy::SyncDeadlineMs);
 		policy.OnRunning(1);
 		for (int i = 1; i < SpectatorPolicy::SlowSamples; ++i) CHECK(!policy.Sample(1000, 45, 215));
 		CHECK(policy.Sample(1000, 45, 215));
 	}
 	{
-		// A spectator that stops acknowledging at 60 frames per second after
-		// the window is dropped on the real sample cadence before GGPO's 63
-		// frame ring fills, from a near round trip and from Waldo's 215 ms.
-		for (const int pingMs : {0, 215}) {
+		// A spectator's link goes silent for `silentMs` of a 60 frames per
+		// second stream, on the real sample cadence. When it answers again
+		// each round trip acknowledges `packetFrames`: what P1 fits in one
+		// packet. Says whether P1 dropped it (when, and how far behind it
+		// was) or it caught up.
+		struct Outcome { bool dropped; bool caughtUp; std::uint64_t ms; int backlog; };
+		const auto outage = [](int pingMs, std::uint64_t silentMs, int packetFrames) -> Outcome {
 			SpectatorPolicy policy;
 			policy.Start(0, {1000}, SpectatorPolicy::SyncDeadlineMs);
 			policy.OnSynchronized(1000); policy.OnRunning(1000);
 			const auto stalledMs = 1000 + SpectatorPolicy::SyncDeadlineMs + 3000;
 			const int inFlight = SpectatorPolicy::InFlightFrames(pingMs);
-			int droppedAt = -1;
-			for (int frame = inFlight; frame < 63 && droppedAt < 0; ++frame)
-				if (policy.SampleDue(stalledMs + (frame - inFlight) * 1000ull / 60) && policy.Sample(1000, frame, pingMs))
-					droppedAt = frame;
-			CHECK(droppedAt > 0 && droppedAt <= 50);
+			const int roundTripFrames = std::max(1, (pingMs + 16) * 60 / 1000);
+			const int silentFrames = static_cast<int>(silentMs * 60 / 1000);
+			int backlog = inFlight;
+			bool caughtUp = false;
+			for (int frame = 0; frame < silentFrames + 60 * 60; ++frame) {
+				if (!caughtUp) ++backlog;
+				if (!caughtUp && frame >= silentFrames && (frame - silentFrames) % roundTripFrames == roundTripFrames - 1) {
+					backlog = std::max(inFlight, backlog - packetFrames);
+					caughtUp = backlog == inFlight;
+				}
+				const std::uint64_t ms = static_cast<std::uint64_t>(frame) * 1000 / 60;
+				if (policy.SampleDue(stalledMs + ms) && policy.Sample(1000, backlog, pingMs)) return Outcome{true, caughtUp, ms, backlog};
+			}
+			return Outcome{false, caughtUp, 0, backlog};
+		};
+		// The fewest frames one packet carries: 16 bytes a frame, every byte
+		// changed. Ordinary play fits hundreds.
+		const int FewestPacketFrames = 31;
+		for (const int pingMs : {0, 215, 400}) {
+			// A path that fails over to its relay is silent for about 3 s. The
+			// spectator is kept through that and through a silence a second
+			// short of the tolerance, however many round trips its backlog
+			// then takes to clear.
+			CHECK(outage(pingMs, 3000, FewestPacketFrames).caughtUp);
+			CHECK(outage(pingMs, SpectatorPolicy::BehindToleranceMs - 1000, FewestPacketFrames).caughtUp);
+			CHECK(outage(pingMs, SpectatorPolicy::BehindToleranceMs - 1000, 300).caughtUp);
+			// One that does not come back is dropped about when the tolerance
+			// is up, with its backlog far inside GGPO's 1,023-frame ring.
+			const auto gone = outage(pingMs, 60000, FewestPacketFrames);
+			CHECK(gone.dropped && gone.ms + SpectatorPolicy::SampleIntervalMs >= SpectatorPolicy::BehindToleranceMs);
+			CHECK(gone.dropped && gone.ms <= SpectatorPolicy::BehindToleranceMs + 1000);
+			CHECK(gone.dropped && gone.backlog >= 440 && gone.backlog < 600);
+		}
+		// One that comes back on a link that carries fewer frames a round trip
+		// than P1 sends in it never gains, and is dropped as if it had not:
+		// what counts is gaining, not answering.
+		const auto starved = outage(215, SpectatorPolicy::BehindToleranceMs - 1000, 11);
+		CHECK(starved.dropped && starved.ms <= SpectatorPolicy::BehindToleranceMs + 1000 && starved.backlog < 600);
+	}
+	{
+		// Between acknowledgements the backlog grows, and a round trip can
+		// span several samples. A spectator is gaining when each
+		// acknowledgement leaves it nearer than the one before, and is not
+		// dropped however long that takes; one whose acknowledgements leave it
+		// no nearer is.
+		for (const int ackedFrames : {20, 40}) {
+			SpectatorPolicy policy;
+			policy.Start(0, {1000}, SpectatorPolicy::SyncDeadlineMs);
+			policy.OnRunning(1);
+			int backlog = 400;
+			bool dropped = false;
+			for (int sample = 0; sample < SpectatorPolicy::SlowSamples * 3 && !dropped; ++sample) {
+				backlog += SpectatorPolicy::FramesPerSample;
+				if (sample % 3 == 2) backlog -= ackedFrames; // one acknowledgement in three samples: 36 frames sent
+				dropped = policy.Sample(1000, backlog, 0);
+			}
+			CHECK(dropped == (ackedFrames < 3 * SpectatorPolicy::FramesPerSample));
 		}
 	}
 	{
-		// A game-thread hitch that delays the poll still drops on one sample.
+		// A second outage starts its own count: two short ones do not add up.
 		SpectatorPolicy policy;
 		policy.Start(0, {1000}, SpectatorPolicy::SyncDeadlineMs);
 		policy.OnRunning(1);
-		CHECK(policy.Sample(1000, SpectatorPolicy::DropQueueFrames, 0));
+		for (int outage = 0; outage < 2; ++outage) {
+			for (int i = 1; i < SpectatorPolicy::SlowSamples; ++i) CHECK(!policy.Sample(1000, 12 * i + 32, 0));
+			CHECK(!policy.Sample(1000, 0, 0)); // caught up
+		}
 	}
 	{
 		// A spectator GGPO dropped on its own is forgotten.

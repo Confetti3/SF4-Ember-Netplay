@@ -22,6 +22,7 @@ vcpkg_from_github(
         "sync-retry-timer.patch"
         "event-queue-size.patch"
         "send-errors.patch"
+        "spectator-outage-window.patch"
 )
 
 # clang (the laptop's cross build) rejects the extra class qualification of this

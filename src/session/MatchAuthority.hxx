@@ -9,10 +9,13 @@
 namespace sf4e { namespace session {
 
 constexpr std::size_t GgpoInputBytes = 8;
-// Conservative full-queue bound from the pinned GGPO fork: a 32-byte input
-// prefix, 64 queued frames, two players in a spectator stream, and at most
-// one encoding flag plus the raw input bits per frame. The game asserts the
-// input layout below at compile time. Path admission checks this entire bound.
+// Conservative bound from the pinned GGPO fork: a 32-byte input prefix, 64
+// frames, two players in a spectator stream, and at most one encoding flag
+// plus the raw input bits per frame. GGPO fills a packet with at most 4,095
+// bits of frames (544 bytes with the prefix), however many are pending, so
+// every packet is inside it. Both ends of a link compare this value, so it
+// stays as it is. The game asserts the input layout below at compile time.
+// Path admission checks this entire bound.
 constexpr std::size_t GgpoMaximumPacket = 32 + (64 * (2 * GgpoInputBytes * 8 + 1) + 7) / 8;
 
 class MatchAuthority {

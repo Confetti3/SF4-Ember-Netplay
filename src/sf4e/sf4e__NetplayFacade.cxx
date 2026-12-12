@@ -201,8 +201,10 @@ namespace sf4e {
 		}
 		// The hold only has to deliver P1's last frames: a spectator plays out its
 		// backlog after P1's link closes (PollSpectatorExit). SpectatorPolicy drops
-		// any spectator with DropQueueFrames or more frames unacknowledged, so a
-		// live one has received everything well inside this bound.
+		// a spectator that stays behind for BehindToleranceMs without
+		// gaining, so one still attached is receiving. It has GGPO's ring of
+		// frames pending at most, 1,023. With no new frames GGPO resends a
+		// packet of them every 200 ms, 31 frames at the least: under 7 s.
 		s_spectatorDrainUntil = GetTickCount64() + 10000;
 		fSystem::drainingSpectators = true;
 		spdlog::info("NetplayFacade: deferring GGPO close for {} spectator streams", spectators);

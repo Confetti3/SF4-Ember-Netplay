@@ -5,6 +5,12 @@
 // GENERAL_FAILURE (-1), ending the view. The patch raises the ring to 1024
 // frames and reports the backlog through ggpo_get_spectator_backlog, so the
 // spectator can catch up.
+//
+// spectator-outage-window.patch: the same spectator then loses its link for
+// 500 frames of the fight, about 8 s. Upstream's host kept 63 unacknowledged
+// frames and dropped the spectator when they filled. The patch keeps 1,023 and
+// fills each packet from the oldest, so the spectator is still attached when
+// its link returns and receives every frame it missed, over several packets.
 #include <ggponet.h>
 #include <winsock2.h>
 #include <cstdio>
@@ -37,6 +43,8 @@ static unsigned short ReservePort() {
     closesocket(s);
     return ntohs(address.sin_port);
 }
+// Every frame differs from the last in several bits, so a frame costs its
+// whole raw size on the wire and a long backlog cannot fit one packet.
 static unsigned char InputFor(int side, int frame) { return static_cast<unsigned char>(frame * 7 + side * 101); }
 
 int main() {
@@ -67,8 +75,8 @@ int main() {
         CHECK(ggpo_add_player(side == 0 ? remote : host, &player, &unused) == GGPO_OK);
     }
     GGPOPlayer spectator = {}; spectator.size = sizeof(spectator); spectator.type = GGPO_PLAYERTYPE_SPECTATOR; spectator.player_num = 3;
-    strcpy_s(spectator.u.remote.ip_address, "127.0.0.1"); spectator.u.remote.port = ports[2]; GGPOPlayerHandle unused;
-    CHECK(ggpo_add_player(host, &spectator, &unused) == GGPO_OK);
+    strcpy_s(spectator.u.remote.ip_address, "127.0.0.1"); spectator.u.remote.port = ports[2]; GGPOPlayerHandle watcherHandle;
+    CHECK(ggpo_add_player(host, &spectator, &watcherHandle) == GGPO_OK);
     char hostAddress[] = "127.0.0.1";
     CHECK(ggpo_start_spectating(&watcher, &callbacks, "spectator-backlog", 2, 1, ports[2], hostAddress, ports[0]) == GGPO_OK);
 
@@ -79,19 +87,37 @@ int main() {
     CHECK(ggpo_get_spectator_backlog(host, &backlog) == GGPO_ERRORCODE_UNSUPPORTED);
     CHECK(ggpo_get_spectator_backlog(watcher, &backlog) == GGPO_OK && backlog == 0);
 
-    const auto pump = [&]() {
-        CHECK(ggpo_idle(host, 0) == GGPO_OK); CHECK(ggpo_idle(remote, 0) == GGPO_OK); CHECK(ggpo_idle(watcher, 0) == GGPO_OK);
+    // A spectator that is not polled neither receives nor acknowledges: to P1
+    // its link is down.
+    const auto pump = [&](bool watcherOnline) {
+        CHECK(ggpo_idle(host, 0) == GGPO_OK); CHECK(ggpo_idle(remote, 0) == GGPO_OK);
+        if (watcherOnline) CHECK(ggpo_idle(watcher, 0) == GGPO_OK);
     };
     auto deadline = GetTickCount64() + 5000;
-    while (running < 3 && GetTickCount64() < deadline) { pump(); Sleep(1); }
+    while (running < 3 && GetTickCount64() < deadline) { pump(true); Sleep(1); }
     CHECK(running == 3);
 
-    // The fighters play Frames frames. The spectator keeps polling the whole
-    // time (so it receives and acknowledges every frame, and P1 never drops
-    // it), but plays nothing until StallFrames have been confirmed: far past
-    // upstream's 64-frame ring.
-    const int Frames = 600, StallFrames = 400;
-    int played = 0, maxBacklog = 0, catchUpFrames = 0, lastBacklog = -1;
+    // The fighters play one frame and both confirm it.
+    const auto fight = [&](int frame, bool watcherOnline) {
+        unsigned char p1 = InputFor(0, frame), p2 = InputFor(1, frame);
+        CHECK(ggpo_add_local_input(host, handles[0], &p1, 1) == GGPO_OK);
+        CHECK(ggpo_add_local_input(remote, handles[1], &p2, 1) == GGPO_OK);
+        int confirmed = -1, remoteConfirmed = -1; const auto frameDeadline = GetTickCount64() + 1000;
+        do {
+            pump(watcherOnline);
+            CHECK(ggpo_get_last_confirmed_frame(host, &confirmed) == GGPO_OK);
+            CHECK(ggpo_get_last_confirmed_frame(remote, &remoteConfirmed) == GGPO_OK);
+            if (confirmed < frame || remoteConfirmed < frame) Sleep(1);
+        } while ((confirmed < frame || remoteConfirmed < frame) && GetTickCount64() < frameDeadline);
+        CHECK(confirmed == frame && remoteConfirmed == frame);
+        unsigned char inputs[2]; int disconnected = 0;
+        CHECK(ggpo_synchronize_input(host, inputs, sizeof(inputs), &disconnected) == GGPO_OK && disconnected == 0);
+        CHECK(ggpo_synchronize_input(remote, inputs, sizeof(inputs), &disconnected) == GGPO_OK && disconnected == 0);
+        CHECK(inputs[0] == p1 && inputs[1] == p2);
+        CHECK(ggpo_advance_frame(host) == GGPO_OK);
+        CHECK(ggpo_advance_frame(remote) == GGPO_OK);
+    };
+    int played = 0, catchUpFrames = 0;
     const auto playOne = [&]() -> bool {
         unsigned char inputs[2] = {}; int disconnected = 0;
         const auto result = ggpo_synchronize_input(watcher, inputs, sizeof(inputs), &disconnected);
@@ -103,35 +129,44 @@ int main() {
         ++played;
         return true;
     };
-    for (int frame = 0; frame < Frames; ++frame) {
-        unsigned char p1 = InputFor(0, frame), p2 = InputFor(1, frame);
-        CHECK(ggpo_add_local_input(host, handles[0], &p1, 1) == GGPO_OK);
-        CHECK(ggpo_add_local_input(remote, handles[1], &p2, 1) == GGPO_OK);
-        int confirmed = -1, remoteConfirmed = -1; deadline = GetTickCount64() + 1000;
-        do {
-            pump();
-            CHECK(ggpo_get_last_confirmed_frame(host, &confirmed) == GGPO_OK);
-            CHECK(ggpo_get_last_confirmed_frame(remote, &remoteConfirmed) == GGPO_OK);
-            if (confirmed < frame || remoteConfirmed < frame) Sleep(1);
-        } while ((confirmed < frame || remoteConfirmed < frame) && GetTickCount64() < deadline);
-        CHECK(confirmed == frame && remoteConfirmed == frame);
-        unsigned char inputs[2]; int disconnected = 0;
-        CHECK(ggpo_synchronize_input(host, inputs, sizeof(inputs), &disconnected) == GGPO_OK && disconnected == 0);
-        CHECK(ggpo_synchronize_input(remote, inputs, sizeof(inputs), &disconnected) == GGPO_OK && disconnected == 0);
-        CHECK(inputs[0] == p1 && inputs[1] == p2);
-        CHECK(ggpo_advance_frame(host) == GGPO_OK);
-        CHECK(ggpo_advance_frame(remote) == GGPO_OK);
-        // Once the stall is over the spectator runs one frame per tick plus
-        // the catch-up frames, exactly as fSystem::BattleUpdate does.
-        CHECK(ggpo_get_spectator_backlog(watcher, &backlog) == GGPO_OK);
-        CHECK(backlog >= 0 && backlog <= frame + 1 - played);
-        if (backlog > maxBacklog) maxBacklog = backlog;
-        if (frame >= StallFrames && playOne()) {
+    // The spectator's own tick: one frame plus the catch-up frames, exactly as
+    // fSystem::BattleUpdate does. Returns the backlog it leaves.
+    const auto watch = [&]() {
+        int left = -1;
+        if (playOne()) {
             CHECK(ggpo_get_spectator_backlog(watcher, &backlog) == GGPO_OK);
             const int extra = sf4e::SpectatorCatchUp::ExtraFrames(backlog);
             for (int i = 0; i < extra; ++i) { CHECK(playOne()); ++catchUpFrames; }
-            CHECK(ggpo_get_spectator_backlog(watcher, &lastBacklog) == GGPO_OK);
         }
+        CHECK(ggpo_get_spectator_backlog(watcher, &left) == GGPO_OK);
+        return left;
+    };
+    // Frames still in flight are delivered and the rest is played out.
+    const auto playOut = [&](int frames) {
+        deadline = GetTickCount64() + 3000;
+        while (played < frames && GetTickCount64() < deadline) { pump(true); if (!playOne()) Sleep(1); }
+        CHECK(played == frames);
+        CHECK(ggpo_get_spectator_backlog(watcher, &backlog) == GGPO_OK && backlog == 0);
+        CHECK(disconnects == 0);
+    };
+    const auto unacknowledged = [&]() {
+        GGPONetworkStats stats = {};
+        CHECK(ggpo_get_network_stats(host, watcherHandle, &stats) == GGPO_OK);
+        return stats.network.send_queue_len;
+    };
+
+    // The fighters play Frames frames. The spectator keeps polling the whole
+    // time (so it receives and acknowledges every frame, and P1 never drops
+    // it), but plays nothing until StallFrames have been confirmed: far past
+    // upstream's 64-frame ring.
+    const int Frames = 600, StallFrames = 400;
+    int maxBacklog = 0, lastBacklog = -1;
+    for (int frame = 0; frame < Frames; ++frame) {
+        fight(frame, true);
+        CHECK(ggpo_get_spectator_backlog(watcher, &backlog) == GGPO_OK);
+        CHECK(backlog >= 0 && backlog <= frame + 1 - played);
+        if (backlog > maxBacklog) maxBacklog = backlog;
+        if (frame >= StallFrames) lastBacklog = watch();
     }
     // The spectator was hundreds of frames behind and never lost a frame, and
     // the catch-up brought it back within its reserve while the fighters
@@ -139,12 +174,27 @@ int main() {
     CHECK(maxBacklog > 300);
     CHECK(catchUpFrames > 0);
     CHECK(lastBacklog >= 0 && lastBacklog <= sf4e::SpectatorCatchUp::ReserveFrames + 1);
-    // Frames still in flight are delivered and the rest is played out.
-    deadline = GetTickCount64() + 3000;
-    while (played < Frames && GetTickCount64() < deadline) { pump(); if (!playOne()) Sleep(1); }
-    CHECK(played == Frames);
-    CHECK(ggpo_get_spectator_backlog(watcher, &backlog) == GGPO_OK && backlog == 0);
+    playOut(Frames);
+
+    // The spectator's link goes down for OutageFrames of the fight. P1 keeps
+    // every frame it could not deliver, far past upstream's 63, and the
+    // spectator stays attached.
+    const int OutageFrames = 500, ReturnFrames = 100;
+    for (int frame = Frames; frame < Frames + OutageFrames; ++frame) fight(frame, false);
+    CHECK(unacknowledged() > OutageFrames - 16);
     CHECK(disconnects == 0);
+    // The link returns while the fight goes on. The frames arrive in order
+    // over several packets (playOne checks each one), P1's window empties, and
+    // the spectator catches up as it did above.
+    catchUpFrames = 0;
+    for (int frame = Frames + OutageFrames; frame < Frames + OutageFrames + ReturnFrames; ++frame) {
+        fight(frame, true);
+        watch();
+    }
+    CHECK(unacknowledged() < 16);
+    CHECK(catchUpFrames > 0);
+    const int Played = Frames + OutageFrames + ReturnFrames;
+    playOut(Played);
 
     // The backlog counts only frames GGPO has read from its socket. Here P1
     // sends its last frames and then closes, while the spectator is not
@@ -153,24 +203,8 @@ int main() {
     // tick's GGPO poll (NetplayFacade::PollSpectatorExit), not when P1's link
     // is first seen closed.
     const int TailFrames = 12;
-    for (int frame = Frames; frame < Frames + TailFrames; ++frame) {
-        unsigned char p1 = InputFor(0, frame), p2 = InputFor(1, frame);
-        CHECK(ggpo_add_local_input(host, handles[0], &p1, 1) == GGPO_OK);
-        CHECK(ggpo_add_local_input(remote, handles[1], &p2, 1) == GGPO_OK);
-        int confirmed = -1; deadline = GetTickCount64() + 1000;
-        do {
-            CHECK(ggpo_idle(host, 0) == GGPO_OK); CHECK(ggpo_idle(remote, 0) == GGPO_OK);
-            CHECK(ggpo_get_last_confirmed_frame(host, &confirmed) == GGPO_OK);
-            if (confirmed < frame) Sleep(1);
-        } while (confirmed < frame && GetTickCount64() < deadline);
-        CHECK(confirmed == frame);
-        unsigned char inputs[2]; int disconnected = 0;
-        CHECK(ggpo_synchronize_input(host, inputs, sizeof(inputs), &disconnected) == GGPO_OK);
-        CHECK(ggpo_synchronize_input(remote, inputs, sizeof(inputs), &disconnected) == GGPO_OK);
-        CHECK(ggpo_advance_frame(host) == GGPO_OK);
-        CHECK(ggpo_advance_frame(remote) == GGPO_OK);
-    }
-    CHECK(ggpo_idle(host, 0) == GGPO_OK);
+    for (int frame = Played; frame < Played + TailFrames; ++frame) fight(frame, false);
+    pump(false);
     CHECK(ggpo_close_session(host) == GGPO_OK);
     host = nullptr;
     Sleep(50);
@@ -178,7 +212,7 @@ int main() {
     CHECK(ggpo_idle(watcher, 0) == GGPO_OK);
     CHECK(ggpo_get_spectator_backlog(watcher, &backlog) == GGPO_OK && backlog == TailFrames);
     while (playOne()) {}
-    CHECK(played == Frames + TailFrames);
+    CHECK(played == Played + TailFrames);
     CHECK(ggpo_get_spectator_backlog(watcher, &backlog) == GGPO_OK && backlog == 0);
 
     CHECK(ggpo_close_session(watcher) == GGPO_OK);

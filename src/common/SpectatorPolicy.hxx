@@ -17,18 +17,30 @@
 //    At a tournament match's bound table the deadline is BoundSyncDeadlineMs,
 //    kept as its own constant so it can differ from SyncDeadlineMs.
 //  - backlog: send_queue_len is the spectator's count of unacknowledged
-//    frames. GGPO itself gives up at 63 (its pending-output ring). Sampling
+//    frames. P1 keeps them and resends them (GGPO's pending-output ring,
+//    about 17 s), and the spectator plays a late burst out faster
+//    (SpectatorCatchUp), so a spectator whose link goes quiet loses nothing
+//    as long as it comes back. It gets the time a fighter's link gets
+//    (BehindToleranceMs): a path that fails over to a relay, or a hitch on
+//    the spectator's PC, costs it a catch-up and not the game. Sampling
 //    starts SyncDeadlineMs after RUNNING: each end of a GGPO link
 //    synchronizes on its own, so a far spectator can still be finishing its
 //    end, acknowledging nothing, while P1 already streams. From then on a
-//    spectator at SlowFrames or more on SlowSamples consecutive samples,
-//    taken every SampleIntervalMs, is dropped. One sample at DropFrames drops
-//    at once: a peer that stops acknowledging gains FramesPerSample frames
-//    per sample, so waiting for a second could reach the ring. Both
-//    thresholds grow with the measured round trip, since a healthy spectator
-//    always has a round trip of frames unacknowledged, and never go below
-//    SlowQueueFrames and DropQueueFrames. Where they reach the ring, GGPO's
-//    own disconnect comes first.
+//    spectator sampled at SlowFrames or more SlowSamples times in a row
+//    without gaining is dropped: it is not coming back, and P1 stops
+//    resending to it. It gains when an acknowledgement leaves it nearer than
+//    the acknowledgement before did. P1 resends one packet of frames for
+//    each acknowledgement, so a long backlog takes several round trips to
+//    clear, and that time is the recovery, not the outage. Between two
+//    acknowledgements the backlog only grows, which is why samples are not
+//    compared with each other: a round trip can be longer than a sample.
+//    The threshold grows with the measured round trip, since a healthy
+//    spectator always has a round trip of frames unacknowledged, and never
+//    goes below SlowQueueFrames. A spectator that answers and stays
+//    behind, now a little nearer and now a little further, keeps
+//    restarting the count and is not dropped. That takes a link that
+//    carries the stream and nothing more; it loses no frame, and if its
+//    backlog grows GGPO disconnects it when the ring is full.
 
 #include <algorithm>
 #include <cstdint>
@@ -51,19 +63,20 @@ public:
 	static constexpr std::uint64_t SyncDeadlineFor(bool boundTable) { return boundTable ? BoundSyncDeadlineMs : SyncDeadlineMs; }
 	static constexpr std::uint64_t SampleIntervalMs = 200;
 	static constexpr int SlowQueueFrames = 32;
-	static constexpr int DropQueueFrames = 48;
-	// Five samples keep the one second a slow spectator always had to recover;
-	// DropFrames, not this count, is what protects the ring.
-	static constexpr int SlowSamples = 5;
+	// How long a spectator may be behind without gaining before P1 gives it
+	// up: the silence GGPO allows a fighter's link
+	// (GgpoDisconnectTolerance::TimeoutMs; fSystem checks this is no shorter).
+	// It was one second until 2026-12-12, shorter than a path's failover to
+	// its relay, which ended the view of that game.
+	static constexpr std::uint64_t BehindToleranceMs = 8000;
+	static constexpr int SlowSamples = static_cast<int>(BehindToleranceMs / SampleIntervalMs);
 	static constexpr int FramesPerSample = static_cast<int>(SampleIntervalMs * 60 / 1000);
 
 	// Frames a healthy spectator leaves unacknowledged: one round trip of the
 	// 60 frames per second stream. Zero until GGPO has measured the round trip.
 	static int InFlightFrames(int pingMs) { return pingMs > 0 ? pingMs * 60 / 1000 : 0; }
-	// The round trip plus one sample of growth kept up for SlowSamples, or
-	// plus two in a single sample.
+	// The round trip plus one sample of growth.
 	static int SlowFrames(int pingMs) { return std::max(SlowQueueFrames, InFlightFrames(pingMs) + FramesPerSample); }
-	static int DropFrames(int pingMs) { return std::max(DropQueueFrames, InFlightFrames(pingMs) + 2 * FramesPerSample); }
 
 	// A spectator client gives up a stream whose own GGPO link has not reached
 	// RUNNING this long after its session started. P1's session starts only
@@ -130,19 +143,27 @@ public:
 		for (const auto& entry : spectators_) handles.push_back(entry.first);
 		return handles;
 	}
-	// Returns true when this sample makes the spectator too slow to keep.
+	// Returns true when this sample makes the spectator too long behind to keep.
 	bool Sample(int handle, int sendQueueFrames, int pingMs) {
 		const auto found = spectators_.find(handle);
 		if (found == spectators_.end()) return false;
 		auto& state = found->second;
-		state.slowSamples = sendQueueFrames >= SlowFrames(pingMs) ? state.slowSamples + 1 : 0;
-		if (state.slowSamples < SlowSamples && sendQueueFrames < DropFrames(pingMs)) return false;
+		const bool gained = sendQueueFrames < state.acknowledgedFrames;
+		// Frames are sent at a steady rate, so the backlog is smaller than at
+		// the last sample only when an acknowledgement came in between.
+		if (sendQueueFrames < state.queueFrames) state.acknowledgedFrames = sendQueueFrames;
+		state.queueFrames = sendQueueFrames;
+		state.slowSamples = sendQueueFrames < SlowFrames(pingMs) || gained ? 0 : state.slowSamples + 1;
+		if (state.slowSamples < SlowSamples) return false;
 		spectators_.erase(found);
 		return true;
 	}
 
 private:
-	struct State { bool synchronized = false; int slowSamples = 0; };
+	// slowSamples: samples behind since the spectator last gained or caught
+	// up. queueFrames: the backlog at the last sample. acknowledgedFrames: the
+	// backlog at the last sample an acknowledgement had lowered.
+	struct State { bool synchronized = false; int slowSamples = 0; int queueFrames = 0; int acknowledgedFrames = 0; };
 	std::map<int, State> spectators_;
 	// Zero until a fighter synchronizes, and until RUNNING, in this session.
 	std::uint64_t fightersSyncedMs_ = 0, runningMs_ = 0, lastSampleMs_ = 0;

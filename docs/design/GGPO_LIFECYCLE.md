@@ -79,6 +79,16 @@ handle, and the disconnect callback for a fighter's peer or a spectator's host
 then aborts the match (deferred, as in any callback) instead of saying the
 other side left.
 
+`spectator-outage-window.patch` (port-version 20) lets a spectator ride out a
+link outage. The host keeps the frames a peer has not acknowledged and resends
+them from the oldest. Upstream kept 63, about a second, and then disconnected
+the spectator; a fighter's own count never passes the prediction window. The
+host now keeps 1,023 (about 17 s, the span the spectator's own ring holds), and
+fills each input packet up to its 4,096-bit limit instead of asserting when the
+pending frames need more, so a long backlog reaches the spectator over several
+packets. How long P1 lets a spectator stay behind is `SpectatorPolicy`'s
+`BehindToleranceMs`, the silence a fighter's link is allowed.
+
 ## Thread affinity
 
 **Everything below runs on the game's main thread.** There are no worker threads in
