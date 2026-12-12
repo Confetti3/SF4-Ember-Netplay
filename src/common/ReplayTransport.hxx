@@ -401,12 +401,17 @@ inline Observation ObserveUpdate(AdvanceGate& gate, int round, std::uint32_t cur
 // replayInputs, replaySeek, replayTakeover, replayMeter, replayStop),
 // published once with every View: the pad (PadBindings), the keys (KeepsKey
 // and the overlay's) and the strip all read this one answer.
+// Direct transport uses the extra seek buttons. A controls menu keeps the
+// classic pad layout and handles stop explicitly; the keyboard and timeline stay available.
+enum class Layout : std::uint8_t { Direct, Menu };
 struct Offer {
 	bool inputs = false;    // the input lanes: LT, F9
 	bool seek = false;      // the seeks: X and the D-pad, the comma, Left, Right, Home and L, and the strip's timeline
 	bool takeover = false;  // a fighter taken over (ReplayTakeover.hxx): L3, R3, F6 to F8
 	bool meter = false;     // the frame meter over the replay: F5
-	bool stop = false;      // Stop watching on View and Esc: the game has no pause menu of its own over its replays
+	bool stop = false;      // Stop watching is available
+	Layout layout = Layout::Direct;
+	constexpr bool DirectSeek() const { return seek && layout == Layout::Direct; }
 };
 
 // What a pad control needs the game to offer.
@@ -427,8 +432,8 @@ struct PadBinding {
 		case PadNeed::Nothing: return true;
 		case PadNeed::Inputs: return offer.inputs;
 		case PadNeed::Takeover: return offer.takeover;
-		case PadNeed::Seek: return offer.seek;
-		case PadNeed::TakeoverWithoutSeek: return offer.takeover && !offer.seek;
+		case PadNeed::Seek: return offer.DirectSeek();
+		case PadNeed::TakeoverWithoutSeek: return offer.takeover && !offer.DirectSeek();
 		}
 		return false;
 	}

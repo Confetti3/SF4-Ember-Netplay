@@ -105,10 +105,11 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     // the lanes, which show the file's inputs, hide while a takeover plays something else.
     {
         Require(!CameraEditorShown(),"The camera's video editor was still open before the replay feed's checks");
-        ReplaysView replays;replays.lanes=std::make_shared<replaylane::Lanes>();
-        auto& playback=replays.playback;playback.lanes=true;playback.cursor=60;
+        replaylane::Lanes lanes; replaytransport::View playback;
+        const ReplayHudSource source{playback,&lanes,false};
+        playback.lanes=true;playback.cursor=60;
         ReplayHudFeed feed;ReplayHudView fed;
-        const auto fill=[&](takeover::Phase phase){playback.takeover=phase;fed={};feed.Fill(fed,replays,true,false,10);};
+        const auto fill=[&](takeover::Phase phase){playback.takeover=phase;fed={};feed.Fill(fed,source,true,false,10);};
         fill(takeover::Phase::Off);
         Require(fed.lanes&&fed.stripAlpha==0,"The replay's own inputs did not show their lanes, or the strip showed with nothing pressed");
         fill(takeover::Phase::Playing);
@@ -116,11 +117,11 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         fill(takeover::Phase::RoundOver);
         Require(!fed.lanes&&fed.stripAlpha==1,"The strip did not stay up at a takeover's round end");
         // A new playback shows the strip as it starts, and a loop set keeps it up after that.
-        playback.takeover=takeover::Phase::Off;playback.session=1;fed={};feed.Fill(fed,replays,true,false,20);
+        playback.takeover=takeover::Phase::Off;playback.session=1;fed={};feed.Fill(fed,source,true,false,20);
         Require(fed.stripAlpha==1,"The strip did not show as a new playback started");
-        fed={};feed.Fill(fed,replays,true,false,40);
+        fed={};feed.Fill(fed,source,true,false,40);
         Require(fed.stripAlpha==0,"The strip stayed up with nothing pressed");
-        playback.seek.loop=replaytransport::LoopPhase::MarkedA;fed={};feed.Fill(fed,replays,true,false,41);
+        playback.seek.loop=replaytransport::LoopPhase::MarkedA;fed={};feed.Fill(fed,source,true,false,41);
         Require(fed.stripAlpha==1,"A loop set did not keep the strip up");
     }
     // The lanes: a few rows with presses and held buttons, both sides.

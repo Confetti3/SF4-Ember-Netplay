@@ -62,13 +62,14 @@ inline bool PlayedFrame(std::uint32_t cursor, std::uint32_t& frame) {
 
 // Up to `most` rows of a player's lane ending at `frame` of `round`, newest
 // first; the count. A frame past the round's end shows its last frame; a
-// round the replay does not have shows nothing.
-inline int Rows(const Lanes& lanes, int side, int round, std::uint32_t frame, Row* out, int most = kRows) {
+// round the replay does not have shows nothing. `first` clips a continuous stream to its playable interval.
+inline int Rows(const Lanes& lanes, int side, int round, std::uint32_t frame, Row* out, int most = kRows, std::uint32_t first = 0) {
 	if (side < 0 || side > 1 || round < 0 || static_cast<std::size_t>(round) >= lanes.rounds[side].size() || most <= 0) return 0;
 	const std::vector<Run>& runs = lanes.rounds[side][static_cast<std::size_t>(round)];
 	if (runs.empty()) return 0;
 	const std::uint32_t last = runs.back().start + runs.back().frames - 1;
 	if (frame > last) frame = last;
+	if (frame < first) return 0;
 	// The run holding the frame: the last that starts at or before it.
 	auto at = std::upper_bound(runs.begin(), runs.end(), frame, [](std::uint32_t f, const Run& run) { return f < run.start; });
 	std::size_t index = static_cast<std::size_t>(at - runs.begin()) - 1;
@@ -77,10 +78,11 @@ inline int Rows(const Lanes& lanes, int side, int round, std::uint32_t frame, Ro
 		const Run& run = runs[index];
 		Row row;
 		row.held = run.held;
-		row.pressed = static_cast<std::uint16_t>(run.held & kButtons & ~(index ? runs[index - 1].held : 0u));
-		row.frames = count ? run.frames : frame - run.start + 1;
+		row.pressed = static_cast<std::uint16_t>(run.held & kButtons & ~(index && run.start > first ? runs[index - 1].held : 0u));
+		const auto end = count ? run.start + run.frames : frame + 1;
+		row.frames = end - (std::max)(first, run.start);
 		out[count++] = row;
-		if (count == most || !index) break;
+		if (count == most || !index || run.start <= first) break;
 		--index;
 	}
 	return count;

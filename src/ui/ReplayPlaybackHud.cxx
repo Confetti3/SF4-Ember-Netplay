@@ -1,6 +1,5 @@
 #include "ReplayPlaybackHud.hxx"
 #include "GameMenu.hxx"
-#include "ReplaysView.hxx"
 #include "MenuGlyphs.hxx"
 #include "Theme.hxx"
 #include "TrainingHudLayout.hxx"
@@ -18,7 +17,7 @@
 
 // The replay controls' strip and input lanes (ReplayPlaybackHud.hxx).
 namespace sf4e { namespace ui {
-void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool keys, bool covered, double now) {
+void ReplayHudFeed::Fill(ReplayHudView& view, ReplayHudSource replays, bool keys, bool covered, double now) {
     const auto& playback = replays.playback;
     if (!keys) { takenAt_ = refusedAt_ = -1; }
     else {
@@ -45,7 +44,7 @@ void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool k
     std::uint32_t played = 0;
     if (view.lanes && replaylane::PlayedFrame(playback.cursor, played))
         for (int side = 0; side < 2; ++side)
-            view.rowCount[side] = replaylane::Rows(*replays.lanes, side, playback.round, played, view.rows[side]);
+            view.rowCount[side] = replaylane::Rows(*replays.lanes, side, replays.laneRound, played, view.rows[side], replaylane::kRows, replays.firstInput);
 }
 bool SendReplayKeys(const replaytransport::Offer& offer, const std::function<void(replaytransport::Command)>& send) {
     using replaytransport::Command;
@@ -102,9 +101,6 @@ void DrawDirection(ImDrawList* d, ImVec2 c, float r, unsigned held, ImU32 color,
     d->AddLine(tail, base, color, (std::max)(1.5f, r * .24f));
     d->AddTriangleFilled(tip, ImVec2(base.x - dy * r * .5f, base.y + dx * r * .5f), ImVec2(base.x + dy * r * .5f, base.y - dx * r * .5f), color);
 }
-std::string SpeedWord(int divisor) {
-    return loc::T(divisor == 4 ? "replays.controls.speed_quarter" : divisor == 2 ? "replays.controls.speed_half" : "replays.controls.speed_full");
-}
 // The loop chip: its name and what the marks say.
 std::string LoopLabel(const ReplayHudView& view) {
     const char* state = view.seek.loop == replaytransport::LoopPhase::Looping ? "A-B" : view.seek.loop == replaytransport::LoopPhase::MarkedA ? "A" : nullptr;
@@ -113,13 +109,34 @@ std::string LoopLabel(const ReplayHudView& view) {
 // The timeline: the track, what no seek reaches dimmed, the played part, the
 // loop's marks and span, and the position over the whole length beside it.
 void DrawTimeline(ImDrawList* d, const ReplayHudView& view, float alpha, ImVec2 from, float width, float s) {
-    const auto& c = v2::Colors();
     const auto& k = view.seek;
     char at[16], total[16];
     replaytransport::FormatClock(k.position, at); replaytransport::FormatClock(k.total, total);
     const std::string text = std::string(at) + " / " + total;
     const float textWidth = TextWidth(11 * s, text), gap = 10 * s;
     const float x0 = from.x, x1 = from.x + (std::max)(8 * s, width - textWidth - gap), y = from.y, h = 6 * s;
+    DrawReplayTrack(d, k, alpha, from, x1 - x0, s);
+    d->AddText(ImGui::GetFont(), 11 * s, ImVec2(x1 + gap, y + h * .5f - 6 * s), Faded(v2::Colors().muted, alpha), text.c_str());
+}
+} // namespace
+
+const char* ReplaySpeed(int divisor) {
+    return loc::T(divisor == 4 ? "replays.controls.speed_quarter" : divisor == 2 ? "replays.controls.speed_half" : "replays.controls.speed_full");
+}
+
+const char* ReplayOpponentKey(takeover::Other other) {
+    switch (other) {
+    case takeover::Other::Stand: return "replays.takeover.other_stand";
+    case takeover::Other::Block: return "replays.takeover.other_block";
+    case takeover::Other::LowBlock: return "replays.takeover.other_low";
+    case takeover::Other::FollowReplay: break;
+    }
+    return "replays.takeover.other_follow";
+}
+
+void DrawReplayTrack(ImDrawList* d, const replaytransport::SeekView& k, float alpha, ImVec2 from, float width, float s) {
+    const auto& c = v2::Colors();
+    const float x0 = from.x, x1 = from.x + width, y = from.y, h = 6 * s;
     const float length = static_cast<float>((std::max)(k.total, 1u));
     const auto at01 = [&](std::uint32_t frame) { return x0 + (x1 - x0) * (std::min)(1.f, static_cast<float>(frame) / length); };
     d->AddRectFilled(ImVec2(x0, y), ImVec2(x1, y + h), Faded(c.button, alpha), 2 * s);
@@ -133,17 +150,9 @@ void DrawTimeline(ImDrawList* d, const ReplayHudView& view, float alpha, ImVec2 
         if (k.loop == replaytransport::LoopPhase::Looping) d->AddRectFilled(ImVec2(at01(k.markB) - s, y - 3 * s), ImVec2(at01(k.markB) + s, y + h + 3 * s), Faded(c.text, alpha));
     }
     d->AddCircleFilled(ImVec2(at01(k.position), y + h * .5f), 4 * s, Faded(c.text, alpha));
-    d->AddText(ImGui::GetFont(), 11 * s, ImVec2(x1 + gap, y + h * .5f - 6 * s), Faded(c.muted, alpha), text.c_str());
 }
-const char* OtherLabelKey(takeover::Other other) {
-    switch (other) {
-    case takeover::Other::Stand: return "replays.takeover.other_stand";
-    case takeover::Other::Block: return "replays.takeover.other_block";
-    case takeover::Other::LowBlock: return "replays.takeover.other_low";
-    case takeover::Other::FollowReplay: break;
-    }
-    return "replays.takeover.other_follow";
-}
+
+namespace {
 // Pad buttons' names for the keys line, then the separator before the keyboard's; none for none.
 std::string PadKeys(const std::vector<const char*>& ids) {
     std::string keys;
@@ -176,10 +185,10 @@ std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
         {PadKeysFor(offer, {Command::TogglePause}) + "F1", loc::T(view.paused ? "replays.controls.play" : "replays.controls.pause"), !view.paused, false},
         {PadKeysFor(offer, {Command::Step}) + "F2", loc::T("replays.controls.step"), false, false},
         // The chosen speed, dimmed where the game's own pace runs (the knockout, the round's end).
-        {PadKeysFor(offer, {Command::CycleSpeed}) + "F3 F4", loc::T("replays.controls.speed") + std::string(" ") + SpeedWord(view.divisor), view.divisor != 1, !view.armed}};
+        {PadKeysFor(offer, {Command::CycleSpeed}) + "F3 F4", loc::T("replays.controls.speed") + std::string(" ") + ReplaySpeed(view.divisor), view.divisor != 1, !view.armed}};
     if (offer.inputs && view.inputsKnown) controls.push_back({PadKeysFor(offer, {Command::Inputs}) + "F9", loc::T("replays.controls.inputs") + onOff(view.lanes), view.lanes, false});
     if (offer.meter) controls.push_back({PadKeysFor(offer, {Command::Meter}) + "F5", loc::T("replays.controls.meter") + onOff(view.meter), view.meter, false});
-    if (offer.seek) {
+    if (offer.DirectSeek()) {
         // Dimmed outside the fight, like the speed: a seek needs the fight's frames.
         controls.push_back({PadKeysFor(offer, {Command::StepBack}) + ",", loc::T("replays.controls.step_back"), false, !view.armed});
         controls.push_back({PadKeysFor(offer, {Command::JumpBack, Command::JumpForward}) + "Left Right", loc::Tf("replays.controls.jump", 5), false, !view.armed});
@@ -188,9 +197,9 @@ std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
     }
     if (offer.takeover) {
         controls.push_back({PadKeysFor(offer, {Command::TakeoverPrimary, Command::TakeoverSecondary}) + "F6 F7", loc::T("replays.takeover.take"), false, !view.armed});
-        controls.push_back({PadKeysFor(offer, {Command::TakeoverOther}) + "F8", loc::T(OtherLabelKey(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false});
+        controls.push_back({PadKeysFor(offer, {Command::TakeoverOther}) + "F8", loc::T(ReplayOpponentKey(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false});
     }
-    if (offer.stop) controls.push_back({PadKeys({"View"}) + "Esc", loc::T("room.stop_watching"), false, false});
+    if (offer.stop && offer.layout == replaytransport::Layout::Direct) controls.push_back({PadKeys({"View"}) + "Esc", loc::T("room.stop_watching"), false, false});
     return controls;
 }
 // The strip's controls while the player has a fighter: every pad button but
@@ -201,7 +210,7 @@ std::vector<StripControl> TakeoverControls(const ReplayHudView& view) {
     return {
         {backName + " \xC2\xB7 F6", loc::T("replays.takeover.retry"), view.takeover == takeover::Phase::RoundOver, false},
         {loc::Tf("replays.takeover.hold", backName) + " \xC2\xB7 F7", loc::T("replays.takeover.back"), false, false},
-        {"F8", loc::T(OtherLabelKey(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false}};
+        {"F8", loc::T(ReplayOpponentKey(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false}};
 }
 // The strip (the Playback board): a button per control, its pad and
 // keyboard keys over what it does, lit while that is on, then the place in

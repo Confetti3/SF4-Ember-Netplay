@@ -676,7 +676,8 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // The strip and the chip are timed on the process clock, as the hints below
     // are: ImGui's restarts with a device reset.
     static sf4e::ui::ReplayHudFeed replayHud;
-    replayHud.Fill(layers.replay, snapshot.replays, replayKeys, sf4e::ui::CameraEditorShown(), GetTickCount64() / 1000.0);
+    replayHud.Fill(layers.replay, {playback, snapshot.replays.lanes.get(), snapshot.replays.meterShown},
+                   replayKeys, sf4e::ui::CameraEditorShown(), GetTickCount64() / 1000.0);
     layers.match = matchStrip;
     // "F10 or Start" for its first seconds each time it applies again, on the
     // process clock for the same reason as watchingHint below.

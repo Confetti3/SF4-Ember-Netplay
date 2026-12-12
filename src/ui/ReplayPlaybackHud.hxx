@@ -7,6 +7,9 @@
 #include "../common/ReplayTransport.hxx"
 #include "../common/ReplayTakeover.hxx"
 
+struct ImDrawList;
+struct ImVec2;
+
 namespace sf4e { namespace ui {
 // The passive HUD over a replay the game plays: the control strip at the
 // bottom centre and the two input lanes at the sides. Presentation only;
@@ -48,7 +51,17 @@ struct ReplayHudView {
     takeover::Phase takeover = takeover::Phase::Off;
     takeover::Plan plan;
 };
-struct ReplaysView;
+// A game with one continuous file can display a different round than its input stream.
+struct ReplayHudSource {
+    const replaytransport::View& playback;
+    const replaylane::Lanes* lanes;
+    bool meterShown;
+    int laneRound = playback.round;
+    std::uint32_t firstInput = 0;
+};
+const char* ReplaySpeed(int divisor);
+const char* ReplayOpponentKey(takeover::Other other);
+void DrawReplayTrack(ImDrawList* draw, const replaytransport::SeekView& seek, float alpha, ImVec2 from, float width, float scale);
 // Fills the view from the published controls each frame, timing the strip
 // (shown for a while after each control) and the "unavailable" chip (after
 // one pressed outside the fight) from the counts' changes. `now` is seconds
@@ -60,7 +73,7 @@ public:
     // `keys`: the replay's controls are the player's (a playback, not for a
     // video). `covered`: something of the game's own is drawn over the picture
     // where the strip goes (SF4's camera editor), which hides the strip.
-    void Fill(ReplayHudView& view, const ReplaysView& replays, bool keys, bool covered, double now);
+    void Fill(ReplayHudView& view, ReplayHudSource replays, bool keys, bool covered, double now);
 private:
     std::uint32_t sessionSeen_ = 0, takenSeen_ = 0, refusedSeen_ = 0;
     double takenAt_ = -1, refusedAt_ = -1;
