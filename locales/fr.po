@@ -7000,6 +7000,54 @@ msgstr "Recommencer"
 msgid "replays.controls.loop"
 msgstr "Boucle"
 
+msgid "replays.menu.title"
+msgstr "Commandes du replay"
+
+msgid "replays.menu.playback"
+msgstr "LECTURE"
+
+msgid "replays.menu.practice"
+msgstr "ANALYSE ET ENTRAÎNEMENT"
+
+msgid "replays.menu.frame"
+msgstr "1 image"
+
+msgid "replays.menu.back"
+msgstr "Reculer"
+
+msgid "replays.menu.forward"
+msgstr "Avancer"
+
+msgid "replays.menu.jump"
+msgstr "5 s"
+
+msgid "replays.menu.mark_a"
+msgstr "Placer A"
+
+msgid "replays.menu.mark_b"
+msgstr "Placer B"
+
+msgid "replays.menu.clear"
+msgstr "Effacer"
+
+msgid "replays.menu.p1"
+msgstr "Contrôler J1"
+
+msgid "replays.menu.p2"
+msgstr "Contrôler J2"
+
+msgid "replays.menu.resume"
+msgstr "Retour au replay"
+
+msgid "replays.menu.click"
+msgstr "Cliquez sur la barre pour vous déplacer"
+
+msgid "replays.menu.pad_legend"
+msgstr "Croix   Naviguer       {0}   Choisir       {1}   Retour"
+
+msgid "replays.menu.keys_legend"
+msgstr "Flèches   Naviguer       Entrée   Choisir       Échap   Retour"
+
 msgid "replays.takeover.take"
 msgstr "Prendre la main"
 

@@ -328,7 +328,11 @@ int main(int argc, char** argv) {
     // literal of theirs is in this repository's sources.
     const std::set<std::string> shownByGames = {"selection.size", "selection.size.normal", "selection.size.tiny", "selection.stage_banned",
         "about.project", "about.project_detail", "runtime.game_data_differs", "runtime.game_data_differs_fighter",
-        "player.borderless_detail_window", "runtime.ember_starting"};
+        "player.borderless_detail_window", "runtime.ember_starting",
+        "replays.menu.title", "replays.menu.playback", "replays.menu.practice", "replays.menu.frame",
+        "replays.menu.back", "replays.menu.forward", "replays.menu.jump", "replays.menu.mark_a",
+        "replays.menu.mark_b", "replays.menu.clear", "replays.menu.p1", "replays.menu.p2",
+        "replays.menu.resume", "replays.menu.click", "replays.menu.pad_legend", "replays.menu.keys_legend"};
     for (const auto& entry : catalogs[0])
         CHECK(shownByGames.count(entry.first) || sources.find("\"" + entry.first + "\"") != std::string::npos);
 

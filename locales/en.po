@@ -6606,6 +6606,54 @@ msgstr "Restart"
 msgid "replays.controls.loop"
 msgstr "Loop"
 
+msgid "replays.menu.title"
+msgstr "Replay controls"
+
+msgid "replays.menu.playback"
+msgstr "PLAYBACK"
+
+msgid "replays.menu.practice"
+msgstr "ANALYSIS & PRACTICE"
+
+msgid "replays.menu.frame"
+msgstr "1 frame"
+
+msgid "replays.menu.back"
+msgstr "Jump back"
+
+msgid "replays.menu.forward"
+msgstr "Jump forward"
+
+msgid "replays.menu.jump"
+msgstr "5 sec"
+
+msgid "replays.menu.mark_a"
+msgstr "Set A"
+
+msgid "replays.menu.mark_b"
+msgstr "Set B"
+
+msgid "replays.menu.clear"
+msgstr "Clear"
+
+msgid "replays.menu.p1"
+msgstr "Take over P1"
+
+msgid "replays.menu.p2"
+msgstr "Take over P2"
+
+msgid "replays.menu.resume"
+msgstr "Return to replay"
+
+msgid "replays.menu.click"
+msgstr "Click timeline to seek"
+
+msgid "replays.menu.pad_legend"
+msgstr "D-pad   Navigate       {0}   Select       {1}   Back"
+
+msgid "replays.menu.keys_legend"
+msgstr "Arrows   Navigate       Enter   Select       Esc   Back"
+
 msgid "replays.takeover.take"
 msgstr "Take over"
 

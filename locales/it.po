@@ -7000,6 +7000,54 @@ msgstr "Ricomincia"
 msgid "replays.controls.loop"
 msgstr "Ripeti"
 
+msgid "replays.menu.title"
+msgstr "Comandi replay"
+
+msgid "replays.menu.playback"
+msgstr "RIPRODUZIONE"
+
+msgid "replays.menu.practice"
+msgstr "ANALISI E PRATICA"
+
+msgid "replays.menu.frame"
+msgstr "1 fotogramma"
+
+msgid "replays.menu.back"
+msgstr "Indietro"
+
+msgid "replays.menu.forward"
+msgstr "Avanti"
+
+msgid "replays.menu.jump"
+msgstr "5 s"
+
+msgid "replays.menu.mark_a"
+msgstr "Imposta A"
+
+msgid "replays.menu.mark_b"
+msgstr "Imposta B"
+
+msgid "replays.menu.clear"
+msgstr "Cancella"
+
+msgid "replays.menu.p1"
+msgstr "Controlla G1"
+
+msgid "replays.menu.p2"
+msgstr "Controlla G2"
+
+msgid "replays.menu.resume"
+msgstr "Torna al replay"
+
+msgid "replays.menu.click"
+msgstr "Fai clic sulla barra per spostarti"
+
+msgid "replays.menu.pad_legend"
+msgstr "Croce   Naviga       {0}   Seleziona       {1}   Indietro"
+
+msgid "replays.menu.keys_legend"
+msgstr "Frecce   Naviga       Invio   Seleziona       Esc   Indietro"
+
 msgid "replays.takeover.take"
 msgstr "Prendi il controllo"
 

@@ -7000,6 +7000,54 @@ msgstr "Od začátku"
 msgid "replays.controls.loop"
 msgstr "Smyčka"
 
+msgid "replays.menu.title"
+msgstr "Ovládání záznamu"
+
+msgid "replays.menu.playback"
+msgstr "PŘEHRÁVÁNÍ"
+
+msgid "replays.menu.practice"
+msgstr "ROZBOR A TRÉNINK"
+
+msgid "replays.menu.frame"
+msgstr "1 snímek"
+
+msgid "replays.menu.back"
+msgstr "Skok zpět"
+
+msgid "replays.menu.forward"
+msgstr "Skok vpřed"
+
+msgid "replays.menu.jump"
+msgstr "5 s"
+
+msgid "replays.menu.mark_a"
+msgstr "Nastavit A"
+
+msgid "replays.menu.mark_b"
+msgstr "Nastavit B"
+
+msgid "replays.menu.clear"
+msgstr "Vymazat"
+
+msgid "replays.menu.p1"
+msgstr "Převzít H1"
+
+msgid "replays.menu.p2"
+msgstr "Převzít H2"
+
+msgid "replays.menu.resume"
+msgstr "Zpět k záznamu"
+
+msgid "replays.menu.click"
+msgstr "Kliknutím na osu přejdeš na dané místo"
+
+msgid "replays.menu.pad_legend"
+msgstr "D-pad   Pohyb       {0}   Vybrat       {1}   Zpět"
+
+msgid "replays.menu.keys_legend"
+msgstr "Šipky   Pohyb       Enter   Vybrat       Esc   Zpět"
+
 msgid "replays.takeover.take"
 msgstr "Převzít"
 

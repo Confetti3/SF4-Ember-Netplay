@@ -7000,6 +7000,54 @@ msgstr "Od nowa"
 msgid "replays.controls.loop"
 msgstr "Pętla"
 
+msgid "replays.menu.title"
+msgstr "Sterowanie powtórką"
+
+msgid "replays.menu.playback"
+msgstr "ODTWARZANIE"
+
+msgid "replays.menu.practice"
+msgstr "ANALIZA I TRENING"
+
+msgid "replays.menu.frame"
+msgstr "1 klatka"
+
+msgid "replays.menu.back"
+msgstr "Cofnij"
+
+msgid "replays.menu.forward"
+msgstr "Przewiń"
+
+msgid "replays.menu.jump"
+msgstr "5 s"
+
+msgid "replays.menu.mark_a"
+msgstr "Ustaw A"
+
+msgid "replays.menu.mark_b"
+msgstr "Ustaw B"
+
+msgid "replays.menu.clear"
+msgstr "Wyczyść"
+
+msgid "replays.menu.p1"
+msgstr "Przejmij G1"
+
+msgid "replays.menu.p2"
+msgstr "Przejmij G2"
+
+msgid "replays.menu.resume"
+msgstr "Wróć do powtórki"
+
+msgid "replays.menu.click"
+msgstr "Kliknij oś czasu, aby przeskoczyć"
+
+msgid "replays.menu.pad_legend"
+msgstr "Krzyżak   Nawigacja       {0}   Wybierz       {1}   Wstecz"
+
+msgid "replays.menu.keys_legend"
+msgstr "Strzałki   Nawigacja       Enter   Wybierz       Esc   Wstecz"
+
 msgid "replays.takeover.take"
 msgstr "Przejmij"
 

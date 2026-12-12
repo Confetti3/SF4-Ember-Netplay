@@ -7000,6 +7000,54 @@ msgstr "最初から"
 msgid "replays.controls.loop"
 msgstr "ループ"
 
+msgid "replays.menu.title"
+msgstr "リプレイ操作"
+
+msgid "replays.menu.playback"
+msgstr "再生"
+
+msgid "replays.menu.practice"
+msgstr "分析と練習"
+
+msgid "replays.menu.frame"
+msgstr "1フレーム"
+
+msgid "replays.menu.back"
+msgstr "戻る"
+
+msgid "replays.menu.forward"
+msgstr "進む"
+
+msgid "replays.menu.jump"
+msgstr "5秒"
+
+msgid "replays.menu.mark_a"
+msgstr "Aを設定"
+
+msgid "replays.menu.mark_b"
+msgstr "Bを設定"
+
+msgid "replays.menu.clear"
+msgstr "解除"
+
+msgid "replays.menu.p1"
+msgstr "1Pを操作"
+
+msgid "replays.menu.p2"
+msgstr "2Pを操作"
+
+msgid "replays.menu.resume"
+msgstr "リプレイに戻る"
+
+msgid "replays.menu.click"
+msgstr "タイムラインをクリックして移動"
+
+msgid "replays.menu.pad_legend"
+msgstr "方向キー   移動       {0}   決定       {1}   戻る"
+
+msgid "replays.menu.keys_legend"
+msgstr "矢印キー   移動       Enter   決定       Esc   戻る"
+
 msgid "replays.takeover.take"
 msgstr "操作を引き継ぐ"
 

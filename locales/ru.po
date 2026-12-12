@@ -7000,6 +7000,54 @@ msgstr "Заново"
 msgid "replays.controls.loop"
 msgstr "Повтор"
 
+msgid "replays.menu.title"
+msgstr "Управление повтором"
+
+msgid "replays.menu.playback"
+msgstr "ВОСПРОИЗВЕДЕНИЕ"
+
+msgid "replays.menu.practice"
+msgstr "АНАЛИЗ И ТРЕНИРОВКА"
+
+msgid "replays.menu.frame"
+msgstr "1 кадр"
+
+msgid "replays.menu.back"
+msgstr "Назад"
+
+msgid "replays.menu.forward"
+msgstr "Вперёд"
+
+msgid "replays.menu.jump"
+msgstr "5 с"
+
+msgid "replays.menu.mark_a"
+msgstr "Задать A"
+
+msgid "replays.menu.mark_b"
+msgstr "Задать B"
+
+msgid "replays.menu.clear"
+msgstr "Сбросить"
+
+msgid "replays.menu.p1"
+msgstr "Взять игрока 1"
+
+msgid "replays.menu.p2"
+msgstr "Взять игрока 2"
+
+msgid "replays.menu.resume"
+msgstr "Вернуться к повтору"
+
+msgid "replays.menu.click"
+msgstr "Щёлкните по шкале времени для перехода"
+
+msgid "replays.menu.pad_legend"
+msgstr "Крестовина   Переход       {0}   Выбрать       {1}   Назад"
+
+msgid "replays.menu.keys_legend"
+msgstr "Стрелки   Переход       Enter   Выбрать       Esc   Назад"
+
 msgid "replays.takeover.take"
 msgstr "Взять управление"
 

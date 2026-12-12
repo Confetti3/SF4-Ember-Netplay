@@ -6995,6 +6995,54 @@ msgstr "Reiniciar"
 msgid "replays.controls.loop"
 msgstr "Repetir"
 
+msgid "replays.menu.title"
+msgstr "Controles de repetición"
+
+msgid "replays.menu.playback"
+msgstr "REPRODUCCIÓN"
+
+msgid "replays.menu.practice"
+msgstr "ANÁLISIS Y PRÁCTICA"
+
+msgid "replays.menu.frame"
+msgstr "1 fotograma"
+
+msgid "replays.menu.back"
+msgstr "Retroceder"
+
+msgid "replays.menu.forward"
+msgstr "Avanzar"
+
+msgid "replays.menu.jump"
+msgstr "5 s"
+
+msgid "replays.menu.mark_a"
+msgstr "Fijar A"
+
+msgid "replays.menu.mark_b"
+msgstr "Fijar B"
+
+msgid "replays.menu.clear"
+msgstr "Borrar"
+
+msgid "replays.menu.p1"
+msgstr "Controlar J1"
+
+msgid "replays.menu.p2"
+msgstr "Controlar J2"
+
+msgid "replays.menu.resume"
+msgstr "Volver a la repetición"
+
+msgid "replays.menu.click"
+msgstr "Haz clic en la barra para saltar"
+
+msgid "replays.menu.pad_legend"
+msgstr "Pad direccional   Mover       {0}   Elegir       {1}   Volver"
+
+msgid "replays.menu.keys_legend"
+msgstr "Flechas   Mover       Enter   Elegir       Esc   Volver"
+
 msgid "replays.takeover.take"
 msgstr "Tomar el control"
 

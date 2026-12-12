@@ -7000,6 +7000,54 @@ msgstr "Neustart"
 msgid "replays.controls.loop"
 msgstr "Schleife"
 
+msgid "replays.menu.title"
+msgstr "Wiedergabesteuerung"
+
+msgid "replays.menu.playback"
+msgstr "WIEDERGABE"
+
+msgid "replays.menu.practice"
+msgstr "ANALYSE & TRAINING"
+
+msgid "replays.menu.frame"
+msgstr "1 Frame"
+
+msgid "replays.menu.back"
+msgstr "Zurückspringen"
+
+msgid "replays.menu.forward"
+msgstr "Vorspringen"
+
+msgid "replays.menu.jump"
+msgstr "5 Sek."
+
+msgid "replays.menu.mark_a"
+msgstr "A setzen"
+
+msgid "replays.menu.mark_b"
+msgstr "B setzen"
+
+msgid "replays.menu.clear"
+msgstr "Löschen"
+
+msgid "replays.menu.p1"
+msgstr "P1 übernehmen"
+
+msgid "replays.menu.p2"
+msgstr "P2 übernehmen"
+
+msgid "replays.menu.resume"
+msgstr "Zurück zum Replay"
+
+msgid "replays.menu.click"
+msgstr "Zum Springen auf die Zeitleiste klicken"
+
+msgid "replays.menu.pad_legend"
+msgstr "Steuerkreuz   Navigieren       {0}   Wählen       {1}   Zurück"
+
+msgid "replays.menu.keys_legend"
+msgstr "Pfeile   Navigieren       Enter   Wählen       Esc   Zurück"
+
 msgid "replays.takeover.take"
 msgstr "Übernehmen"
 

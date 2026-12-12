@@ -7008,6 +7008,54 @@ msgstr "从头开始"
 msgid "replays.controls.loop"
 msgstr "循环"
 
+msgid "replays.menu.title"
+msgstr "回放控制"
+
+msgid "replays.menu.playback"
+msgstr "播放"
+
+msgid "replays.menu.practice"
+msgstr "分析与练习"
+
+msgid "replays.menu.frame"
+msgstr "1 帧"
+
+msgid "replays.menu.back"
+msgstr "后退"
+
+msgid "replays.menu.forward"
+msgstr "快进"
+
+msgid "replays.menu.jump"
+msgstr "5 秒"
+
+msgid "replays.menu.mark_a"
+msgstr "设置 A"
+
+msgid "replays.menu.mark_b"
+msgstr "设置 B"
+
+msgid "replays.menu.clear"
+msgstr "清除"
+
+msgid "replays.menu.p1"
+msgstr "接管 1P"
+
+msgid "replays.menu.p2"
+msgstr "接管 2P"
+
+msgid "replays.menu.resume"
+msgstr "返回回放"
+
+msgid "replays.menu.click"
+msgstr "点击时间轴跳转"
+
+msgid "replays.menu.pad_legend"
+msgstr "方向键   移动       {0}   选择       {1}   返回"
+
+msgid "replays.menu.keys_legend"
+msgstr "方向键   移动       Enter   选择       Esc   返回"
+
 msgid "replays.takeover.take"
 msgstr "接管"
 

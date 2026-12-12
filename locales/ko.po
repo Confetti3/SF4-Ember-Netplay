@@ -7008,6 +7008,54 @@ msgstr "처음부터"
 msgid "replays.controls.loop"
 msgstr "반복"
 
+msgid "replays.menu.title"
+msgstr "리플레이 조작"
+
+msgid "replays.menu.playback"
+msgstr "재생"
+
+msgid "replays.menu.practice"
+msgstr "분석 및 연습"
+
+msgid "replays.menu.frame"
+msgstr "1프레임"
+
+msgid "replays.menu.back"
+msgstr "뒤로 이동"
+
+msgid "replays.menu.forward"
+msgstr "앞으로 이동"
+
+msgid "replays.menu.jump"
+msgstr "5초"
+
+msgid "replays.menu.mark_a"
+msgstr "A 설정"
+
+msgid "replays.menu.mark_b"
+msgstr "B 설정"
+
+msgid "replays.menu.clear"
+msgstr "해제"
+
+msgid "replays.menu.p1"
+msgstr "1P 조작"
+
+msgid "replays.menu.p2"
+msgstr "2P 조작"
+
+msgid "replays.menu.resume"
+msgstr "리플레이로 돌아가기"
+
+msgid "replays.menu.click"
+msgstr "타임라인을 클릭하여 이동"
+
+msgid "replays.menu.pad_legend"
+msgstr "방향 패드   이동       {0}   선택       {1}   뒤로"
+
+msgid "replays.menu.keys_legend"
+msgstr "화살표 키   이동       Enter   선택       Esc   뒤로"
+
 msgid "replays.takeover.take"
 msgstr "조작 넘겨받기"
 

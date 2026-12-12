@@ -7000,6 +7000,54 @@ msgstr "Opnieuw"
 msgid "replays.controls.loop"
 msgstr "Herhalen"
 
+msgid "replays.menu.title"
+msgstr "Replaybediening"
+
+msgid "replays.menu.playback"
+msgstr "AFSPELEN"
+
+msgid "replays.menu.practice"
+msgstr "ANALYSE EN TRAINING"
+
+msgid "replays.menu.frame"
+msgstr "1 frame"
+
+msgid "replays.menu.back"
+msgstr "Terugspringen"
+
+msgid "replays.menu.forward"
+msgstr "Vooruitspringen"
+
+msgid "replays.menu.jump"
+msgstr "5 sec."
+
+msgid "replays.menu.mark_a"
+msgstr "A instellen"
+
+msgid "replays.menu.mark_b"
+msgstr "B instellen"
+
+msgid "replays.menu.clear"
+msgstr "Wissen"
+
+msgid "replays.menu.p1"
+msgstr "P1 overnemen"
+
+msgid "replays.menu.p2"
+msgstr "P2 overnemen"
+
+msgid "replays.menu.resume"
+msgstr "Terug naar replay"
+
+msgid "replays.menu.click"
+msgstr "Klik op de tijdlijn om te springen"
+
+msgid "replays.menu.pad_legend"
+msgstr "D-pad   Navigeren       {0}   Kiezen       {1}   Terug"
+
+msgid "replays.menu.keys_legend"
+msgstr "Pijlen   Navigeren       Enter   Kiezen       Esc   Terug"
+
 msgid "replays.takeover.take"
 msgstr "Overnemen"
 
