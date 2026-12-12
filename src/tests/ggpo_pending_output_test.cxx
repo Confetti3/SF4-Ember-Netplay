@@ -1,9 +1,12 @@
 // A GGPO endpoint whose peer stops acking used to overflow the 64-entry
 // pending-output ring after 63 confirmed frames and assert (ring_buffer.h:39),
 // which killed the host mid-fight. The pending-output-disconnect port patch
-// turns that into the ordinary "endpoint disconnected" path. This test runs a
+// turns that into the ordinary "endpoint disconnected" path, and the
+// spectator-outage-window patch moves it to 1,023 frames. This test runs a
 // real two-player session plus a spectator that completes the sync handshake
 // and then never acks: the host must drop that spectator and keep fighting.
+// The inputs change every frame, so the frames it keeps for the spectator
+// outgrow one packet long before the ring fills.
 #include <ggponet.h>
 #include <winsock2.h>
 #include <cstdint>
@@ -12,6 +15,8 @@
 #include <cstring>
 
 #include "test_support.hxx"
+// PENDING_OUTPUT_SIZE - 1 in the port's udp_proto.h.
+static const int RingFrames = 1023;
 static int running = 0, spectatorDisconnects = 0, fighterDisconnects = 0;
 static bool __cdecl Begin(const char*) { return true; }
 static bool __cdecl Save(unsigned char** buffer, int* len, int* checksum, int frame) {
@@ -94,7 +99,7 @@ int main() {
     while (running < 2 && GetTickCount64() < deadline) { pump(); Sleep(1); }
     CHECK(running == 2); CHECK(syncReplies >= 5);
     int dropFrame = -1;
-    for (int frame = 0; frame < 150; ++frame) {
+    for (int frame = 0; frame < RingFrames + 150; ++frame) {
         unsigned char input = static_cast<unsigned char>(frame), inputs[2]; int disconnected = 0;
         CHECK(ggpo_add_local_input(host, handles[0], &input, 1) == GGPO_OK);
         CHECK(ggpo_add_local_input(remote, handles[1], &input, 1) == GGPO_OK);
@@ -117,7 +122,7 @@ int main() {
     // could fill and well before the fight ended, and must never touch a fighter.
     CHECK(spectatorDisconnects == 1);
     CHECK(fighterDisconnects == 0);
-    CHECK(dropFrame >= 60 && dropFrame < 100);
+    CHECK(dropFrame >= RingFrames - 3 && dropFrame < RingFrames + 40);
     CHECK(ggpo_close_session(host) == GGPO_OK);
     CHECK(ggpo_close_session(remote) == GGPO_OK);
     closesocket(spectator); WSACleanup();
