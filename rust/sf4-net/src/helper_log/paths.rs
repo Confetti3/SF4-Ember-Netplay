@@ -2,7 +2,7 @@
 //! the game or closes while the link lives, with what a closed path sent and
 //! received frame by frame, and once a minute what the path carrying the
 //! game sent, received and lost in that minute.
-use std::{collections::BTreeMap, time::Duration};
+use std::{collections::BTreeMap, fmt::Write, time::Duration};
 
 use iroh::{
     TransportAddr,
@@ -107,9 +107,7 @@ fn closed_line(route: &str, stats: &PathStats) -> String {
     )
 }
 
-/// The frame kinds that say what a path was used for: game data, acks,
-/// keep-alives, path validation and NAT traversal. Only the non-zero ones,
-/// `-` when there are none.
+/// All nonzero frame counts in one direction, `-` when there are none.
 fn frames(stats: &FrameStats) -> String {
     let counts = [
         ("datagram", stats.datagram),
@@ -125,17 +123,45 @@ fn frames(stats: &FrameStats) -> String {
         ("reach_out", stats.reach_out),
         ("remove_address", stats.remove_address),
         ("path_abandon", stats.path_abandon),
+        ("ack_frequency", stats.ack_frequency),
+        ("crypto", stats.crypto),
+        ("connection_close", stats.connection_close),
+        ("data_blocked", stats.data_blocked),
+        ("handshake_done", u64::from(stats.handshake_done)),
+        ("max_data", stats.max_data),
+        ("max_stream_data", stats.max_stream_data),
+        ("max_streams_bidi", stats.max_streams_bidi),
+        ("max_streams_uni", stats.max_streams_uni),
+        ("new_connection_id", stats.new_connection_id),
+        ("path_new_connection_id", stats.path_new_connection_id),
+        ("new_token", stats.new_token),
+        ("reset_stream", stats.reset_stream),
+        ("retire_connection_id", stats.retire_connection_id),
+        ("path_retire_connection_id", stats.path_retire_connection_id),
+        ("stream_data_blocked", stats.stream_data_blocked),
+        ("streams_blocked_bidi", stats.streams_blocked_bidi),
+        ("streams_blocked_uni", stats.streams_blocked_uni),
+        ("stop_sending", stats.stop_sending),
+        ("path_status_available", stats.path_status_available),
+        ("path_status_backup", stats.path_status_backup),
+        ("max_path_id", stats.max_path_id),
+        ("paths_blocked", stats.paths_blocked),
+        ("path_cids_blocked", stats.path_cids_blocked),
     ];
-    let listed: Vec<String> = counts
-        .iter()
-        .filter(|(_, count)| *count > 0)
-        .map(|(name, count)| format!("{name}:{count}"))
-        .collect();
-    if listed.is_empty() {
-        "-".into()
-    } else {
-        listed.join(",")
+    let mut out = String::new();
+    for (name, count) in counts {
+        if count == 0 {
+            continue;
+        }
+        if !out.is_empty() {
+            out.push(',');
+        }
+        write!(out, "{name}:{count}").expect("writing to a String");
     }
+    if out.is_empty() {
+        out.push('-');
+    }
+    out
 }
 
 /// Each open path's counters at the last sample, so a sample can say what
@@ -197,6 +223,21 @@ mod tests {
             "path closed direct v4 public rtt=31ms lost=4 congestion=1 sent=5210 \
              received=5188 sent_bytes=611204 received_bytes=598311 \
              tx=datagram:5100,ping:12,reach_out:3 rx=path_challenge:2"
+        );
+    }
+
+    #[test]
+    fn a_closed_path_lists_block_limits_asymmetrically() {
+        let mut stats = PathStats::default();
+        stats.frame_tx.paths_blocked = 3_000_000;
+        stats.frame_rx.path_cids_blocked = 7;
+        stats.frame_rx.max_path_id = 4;
+        stats.frame_rx.handshake_done = 1;
+        assert_eq!(
+            closed_line("relay usw1", &stats),
+            "path closed relay usw1 rtt=0ms lost=0 congestion=0 sent=0 received=0 \
+             sent_bytes=0 received_bytes=0 tx=paths_blocked:3000000 \
+             rx=handshake_done:1,max_path_id:4,path_cids_blocked:7"
         );
     }
 

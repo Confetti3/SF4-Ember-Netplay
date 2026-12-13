@@ -16,7 +16,7 @@ Source: `iroh-1.1.0.crate` from crates.io, sha256
 the MIT licence (the crate is MIT OR Apache-2.0). The crate ships only
 `LICENSE-BSD3` (for the parts derived from Tailscale), so `LICENSE-MIT` and
 `LICENSE-APACHE` were added from the v1.1.0 tag of n0-computer/iroh. Modified
-by SF4 Ember Netplay, 2026-11-23, 2026-11-25 and 2026-12-11; every change is
+by SF4 Ember Netplay, 2026-11-23, 2026-11-25, 2026-12-11 and 2026-12-13; every change is
 marked `Ember patch` in the files it touches (`src/net_report.rs`,
 `src/endpoint.rs`, `src/endpoint/quic.rs`, `src/socket.rs`,
 `src/socket/metrics.rs`, `src/socket/remote_map/remote_state.rs`,
@@ -129,6 +129,12 @@ before the home relay moves.
    after `Multipath` or `NotEnoughAddresses` stays: those fail before a
    round sends anything, and `holepunch_attempts` now counts only rounds
    that started, so the helper's per-minute count is the rounds sent.
+9. **Retry each blocked path once per remote per round** (2026-12-13).
+   A retry opens the path on every connection. If multiple connections
+   run out of path IDs or remote CIDs, queuing the path for each failure
+   multiplies work every round. `OpenPathRetries` deduplicates full tuples
+   (iroh#4551) and keeps the first 333 ms deadline. `path_open_no_ids` and
+   `path_open_no_cids` count blocked attempts by cause before deduplication.
 
 Tests: `test_full_report_keeps_preferred_relay_hysteresis`,
 `test_unmeasured_preferred_relay_is_left_on_the_second_report` and
@@ -137,8 +143,8 @@ every test named `ember_patch_*` (so far
 `ember_patch_all_relays_watch_keeps_non_home_relays` in
 `src/socket/transports/relay/actor.rs` and
 `ember_patch_full_relay_channel_drops_instead_of_waiting` in
-`src/socket/transports/relay.rs`, and three in `src/socket/remote_map/remote_state.rs`
-on when the next holepunching round may start), run by the CTest test
+`src/socket/transports/relay.rs`, and the holepunch and path retry tests in
+`src/socket/remote_map/remote_state.rs`), run by the CTest test
 `IrohPatchRust`; `iroh_is_the_vendored_copy` in `sf4-net` fails if Cargo.lock
 stops using this copy. By hand, with the target directory outside the tree:
 

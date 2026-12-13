@@ -150,6 +150,8 @@ impl Relays {
 struct Counts {
     /// NAT traversal rounds this endpoint started, every connection together.
     holepunch: u64,
+    path_open_no_ids: u64,
+    path_open_no_cids: u64,
     /// Failed relay dials, every relay together.
     relay_dial_failures: u64,
     /// Relay datagrams dropped because a relay queue was full.
@@ -160,6 +162,8 @@ impl Counts {
     fn of(metrics: &SocketMetrics) -> Self {
         Self {
             holepunch: metrics.holepunch_attempts.get(),
+            path_open_no_ids: metrics.path_open_no_ids.get(),
+            path_open_no_cids: metrics.path_open_no_cids.get(),
             relay_dial_failures: metrics.relay_conns_failed.get(),
             relay_dropped: metrics.send_relay_dropped.get(),
         }
@@ -169,6 +173,14 @@ impl Counts {
     fn since(&self, before: &Self) -> Option<String> {
         let moved = [
             ("holepunch", self.holepunch.saturating_sub(before.holepunch)),
+            (
+                "path_open_no_ids",
+                self.path_open_no_ids.saturating_sub(before.path_open_no_ids),
+            ),
+            (
+                "path_open_no_cids",
+                self.path_open_no_cids.saturating_sub(before.path_open_no_cids),
+            ),
             (
                 "relay_dial_failures",
                 self.relay_dial_failures
@@ -241,6 +253,8 @@ mod tests {
     fn a_minute_names_only_the_counters_that_moved() {
         let before = Counts {
             holepunch: 4,
+            path_open_no_ids: 2,
+            path_open_no_cids: 3,
             relay_dial_failures: 1,
             relay_dropped: 0,
         };
@@ -252,12 +266,14 @@ mod tests {
         assert_eq!(now.since(&before).as_deref(), Some("holepunch=57"));
         let now = Counts {
             holepunch: 5,
+            path_open_no_ids: 11,
+            path_open_no_cids: 5,
             relay_dial_failures: 3,
             relay_dropped: 140,
         };
         assert_eq!(
             now.since(&before).as_deref(),
-            Some("holepunch=1 relay_dial_failures=2 relay_dropped=140")
+            Some("holepunch=1 path_open_no_ids=9 path_open_no_cids=2 relay_dial_failures=2 relay_dropped=140")
         );
     }
 }

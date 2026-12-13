@@ -70,6 +70,10 @@ pub struct Metrics {
     /// This can be incremented multiple times for a single connection. Note that only the
     /// client-side of a connection will increment this counter.
     pub holepunch_attempts: Counter,
+    /// Ember patch: path opens blocked by the peer's maximum path ID.
+    pub path_open_no_ids: Counter,
+    /// Ember patch: path opens blocked by exhausted remote connection IDs.
+    pub path_open_no_cids: Counter,
     /// The number of network paths to peers that are direct.
     ///
     /// This can be incremented multiple times for a single connection.

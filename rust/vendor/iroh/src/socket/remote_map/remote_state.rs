@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeSet, VecDeque},
+    collections::BTreeSet,
     net::SocketAddr,
     pin::Pin,
     sync::Arc,
@@ -164,12 +164,8 @@ struct State {
     selected_path: Option<transports::FourTuple>,
     /// Time at which we should schedule the next holepunch attempt.
     scheduled_holepunch: Option<Instant>,
-    /// When to next attempt opening paths in [`Self::pending_open_paths`].
-    scheduled_open_path: Option<Instant>,
-    /// Paths which we still need to open.
-    ///
-    /// They failed to open because we did not have enough CIDs issued by the remote.
-    pending_open_paths: VecDeque<transports::FourTuple>,
+    /// Ember patch: paths waiting for connection IDs or path credit.
+    open_path_retries: OpenPathRetries,
 
     // Internal state - address lookup
     //
@@ -207,8 +203,7 @@ impl RemoteStateActor {
                 last_holepunch: None,
                 selected_path: Default::default(),
                 scheduled_holepunch: None,
-                scheduled_open_path: None,
-                pending_open_paths: VecDeque::new(),
+                open_path_retries: OpenPathRetries::default(),
                 address_lookup_stream: None,
                 path_selector,
             },
@@ -263,7 +258,7 @@ impl RemoteStateActor {
         n0_future::pin!(check_connections);
 
         loop {
-            let scheduled_path_open = match self.state.scheduled_open_path {
+            let scheduled_path_open = match self.state.open_path_retries.at {
                 Some(when) => MaybeFuture::Some(time::sleep_until(when)),
                 None => MaybeFuture::None,
             };
@@ -313,9 +308,7 @@ impl RemoteStateActor {
                 }
                 _ = &mut scheduled_path_open => {
                     trace!("triggering scheduled path_open");
-                    self.state.scheduled_open_path = None;
-                    let mut addrs = std::mem::take(&mut self.state.pending_open_paths);
-                    while let Some(addr) = addrs.pop_front() {
+                    for addr in self.state.open_path_retries.take_batch() {
                         self.open_path_on_all_conns(&addr);
                     }
                 }
@@ -1066,16 +1059,17 @@ impl State {
             }
             None => {
                 let ret = now_or_never(fut);
-                match ret {
-                    Some(Err(PathError::RemoteCidsExhausted))
-                    | Some(Err(PathError::MaxPathIdReached)) => {
-                        self.scheduled_open_path =
-                            Some(Instant::now() + Duration::from_millis(333));
-                        self.pending_open_paths.push_back(open_addr.clone());
-                        trace!(?open_addr, ?ret, "scheduling open_path");
+                let blocked = match ret {
+                    Some(Err(PathError::RemoteCidsExhausted)) => &self.metrics.path_open_no_cids,
+                    Some(Err(PathError::MaxPathIdReached)) => &self.metrics.path_open_no_ids,
+                    _ => {
+                        warn!(?ret, "Opening path failed");
+                        return;
                     }
-                    _ => warn!(?ret, "Opening path failed"),
-                }
+                };
+                blocked.inc();
+                self.open_path_retries.schedule(open_addr, Instant::now());
+                trace!(?open_addr, ?ret, "scheduling open_path");
             }
         }
     }
@@ -1196,6 +1190,30 @@ pub(crate) enum RemoteStateMessage {
     RemoteInfo(oneshot::Sender<RemoteInfo>),
     /// The network status has changed in some way
     NetworkChange { is_major: bool },
+}
+
+/// Ember patch: one batch per remote. A retry tries the address on every
+/// connection, including connections added since the previous round.
+#[derive(Default)]
+struct OpenPathRetries {
+    at: Option<Instant>,
+    addrs: Vec<transports::FourTuple>,
+}
+
+impl OpenPathRetries {
+    /// Clear the timer before any failed open can schedule the next round.
+    fn take_batch(&mut self) -> Vec<transports::FourTuple> {
+        std::mem::take(self).addrs
+    }
+
+    fn schedule(&mut self, addr: &transports::FourTuple, now: Instant) {
+        // Each blocked connection can ask for the same retry (iroh#4551).
+        // Preserve the first deadline even as more paths join this batch.
+        if !self.addrs.contains(addr) {
+            self.at.get_or_insert_with(|| now + Duration::from_millis(333));
+            self.addrs.push(addr.clone());
+        }
+    }
 }
 
 /// Information about a holepunch attempt.
@@ -1567,10 +1585,51 @@ async fn maybe_next<S: Stream + Unpin>(maybe_stream: Option<&mut S>) -> Option<O
     }
 }
 
-/// Ember patch: when the next holepunching round may start.
+/// Ember patch: path retries and holepunch scheduling.
 #[cfg(test)]
 mod ember_patch_tests {
     use super::*;
+
+    #[test]
+    fn ember_patch_blocked_connections_retry_each_path_once_per_round() {
+        let addr = transports::FourTuple::from_remote(transports::Addr::Ip(
+            "192.0.2.1:1000".parse().unwrap(),
+        ));
+        for connections in [1, 2] {
+            let mut retries = OpenPathRetries::default();
+            let mut now = Instant::now();
+            retries.schedule(&addr, now);
+            for _ in 0..8 {
+                now = retries.at.unwrap();
+                for path in retries.take_batch() {
+                    // All connections to this peer are still out of path IDs.
+                    for _ in 0..connections {
+                        retries.schedule(&path, now);
+                    }
+                }
+            }
+            assert_eq!(retries.addrs.len(), 1, "{connections} connections");
+        }
+    }
+
+    #[test]
+    fn ember_patch_pending_paths_keep_the_first_deadline_and_distinct_interfaces() {
+        let remote = "192.0.2.1:1000".parse().unwrap();
+        let path = |local| transports::FourTuple::Ip {
+            remote,
+            local: Some(local),
+        };
+        let a = path("192.0.2.2".parse().unwrap());
+        let b = path("192.0.2.3".parse().unwrap());
+        let mut retries = OpenPathRetries::default();
+        let now = Instant::now();
+        retries.schedule(&a, now);
+        let first = retries.at;
+        retries.schedule(&b, now + Duration::from_millis(100));
+        retries.schedule(&a, now + Duration::from_millis(200));
+        assert_eq!(retries.at, first);
+        assert_eq!(retries.addrs, [a, b]);
+    }
 
     fn addrs(list: &[&str]) -> BTreeSet<SocketAddr> {
         list.iter().map(|addr| addr.parse().unwrap()).collect()
