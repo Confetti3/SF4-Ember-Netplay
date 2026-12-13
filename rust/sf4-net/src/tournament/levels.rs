@@ -21,7 +21,8 @@ use ember_protocol::{
     levels::{
         CARDS_ME_PATH, CLASS_BONUS_POINTS_PATH, CardAnswers, CardLookup, CardSave, CardSearch,
         CardSelector, FIGHTERS, LOOKUP_PATH, OwnLevels, POINTS_BOARD_PATH, POINTS_PATH,
-        PointsBoard, SEARCH_PATH, SearchAnswer,
+        PRIVATE_GAMES_PATH, PointsBoard, PrivateGameAnswer, PrivateGameReport, SEARCH_PATH,
+        SearchAnswer,
     },
     skill::NO_ACCOUNT,
 };
@@ -36,10 +37,13 @@ const REFUSALS: Refusals<'static> = Refusals {
 /// no Discord account has no card. A 404 naming it is no bridge without the
 /// routes; any other is. A bridge that is asked too often answers
 /// `rate_limited`, which needs no table.
-const PROFILE_REASONS: [&str; 1] = [NO_ACCOUNT];
 const PROFILE_REFUSALS: Refusals<'static> = Refusals {
-    reasons: &PROFILE_REASONS,
+    reasons: &[NO_ACCOUNT],
     missing: Some(Code::ProfilesUnavailable),
+};
+const PRIVATE_GAME_REFUSALS: Refusals<'static> = Refusals {
+    reasons: &[NO_ACCOUNT],
+    missing: Some(Code::LevelsUnavailable),
 };
 
 /// The statuses a bridge saves a card with.
@@ -144,6 +148,22 @@ pub async fn search(
     to_json(&answer)
 }
 
+/// Only a bridge that explicitly supports dual reports gets a private game.
+pub async fn private_game(
+    shared: &Arc<Shared>,
+    bridge_id: &str,
+    report: PrivateGameReport,
+) -> Outcome {
+    report.check().map_err(|_| Failure::new(Code::InvalidRequest))?;
+    play::require(shared, bridge_id, Need::PrivateGames).await?;
+    let body = serde_json::to_vec(&report).map_err(|_| Failure::new(Code::Internal))?;
+    let call = BridgeCall::new(Verb::Post, PRIVATE_GAMES_PATH, &[200])
+        .body(Body::Json(&body))
+        .refusals(PRIVATE_GAME_REFUSALS);
+    let answer: PrivateGameAnswer = client::request_as(shared, bridge_id, &call).await?;
+    to_json(&answer)
+}
+
 fn invalid_response() -> Failure {
     Failure::new(Code::BridgeInvalidResponse)
 }
@@ -203,6 +223,28 @@ mod tests {
                 "{bad}"
             );
         }
+    }
+
+    #[tokio::test]
+    async fn a_private_game_is_checked_before_it_is_sent() {
+        let report = json!({ "room": "101112131415161718191a1b1c1d1e1f", "epoch": 3, "table": 1,
+            "generation": 7, "number": 2, "seat": 0, "winner": 1, "fighters": [12, 30] });
+        let value = json!({ "op": "private_game", "bridge_id": "brg_x", "report": report });
+        let parsed: Request = serde_json::from_value(value.clone()).expect("a request");
+        assert_eq!(parsed.op(), "private_game");
+        assert_eq!(parsed.lane(), Lane::Bridge);
+        assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
+
+        let dir = std::env::temp_dir().join(format!("sf4-net-private-{}", std::process::id()));
+        let shared = shared_pinning(&dir, &[]);
+        let mut seat = serde_json::from_value::<PrivateGameReport>(report).unwrap();
+        seat.seat = 2;
+        let refused = private_game(&shared, "brg_never_approved", seat.clone()).await;
+        assert_eq!(refused.unwrap_err().as_str(), "invalid_request");
+        seat.seat = 0;
+        let unapproved = private_game(&shared, "brg_never_approved", seat).await;
+        assert_eq!(unapproved.unwrap_err().as_str(), "bridge_not_approved");
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     // A look-up the bridge would refuse is refused before any bridge is asked.
@@ -284,6 +326,12 @@ mod tests {
     #[test]
     fn a_bridge_without_levels_is_told_apart() {
         assert_eq!(reply(404, b"").unwrap_err().as_str(), "points_unavailable");
+        assert_eq!(
+            client::answer(404, b"", &[200], &PRIVATE_GAME_REFUSALS)
+                .unwrap_err()
+                .as_str(),
+            "points_unavailable"
+        );
         let not_found = serde_json::to_vec(&json!({ "error": {
             "code": "not_found", "message": "m", "retryable": false,
             "request_id": "req_1", "details": {},

@@ -55,6 +55,7 @@
 #include "../netplay/ProfileRequests.hxx"
 #include "../netplay/ProfileWire.hxx"
 #include "../netplay/LevelRequests.hxx"
+#include "../netplay/PrivateGames.hxx"
 #include "../netplay/RankingRequests.hxx"
 #include "../netplay/TournamentStatus.hxx"
 #include "../netplay/SettingsStore.hxx"
@@ -325,6 +326,7 @@ struct Runtime {
     netplay::profiles::RecentList recentOpponents;
     // The player's own fighter levels: the read in flight and the last answer.
     netplay::levels::Requests levels;
+    netplay::levels::PrivateReports privateGames;
     // Other players' cards in a public room: the look-up in flight and the answers.
     netplay::levels::Cards cards;
     // The player's friends: the sync or action in flight and the last state, the

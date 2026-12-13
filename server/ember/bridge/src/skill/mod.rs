@@ -18,6 +18,7 @@ pub mod boards;
 pub mod explain;
 mod glicko;
 pub mod levels;
+pub mod private_games;
 pub mod ranking;
 
 use ember_protocol::{
@@ -172,20 +173,10 @@ pub fn record_games(
             continue;
         }
         let full = played(tx, &winner, &loser, now)? <= FULL_REPEATS;
+        count_points(tx, &winner, &loser, game.fighters, now)?;
         if full {
-            // One answer for the account's points and the fighter's, so the
-            // two never disagree about a game.
-            let won = levels::Played::Won {
-                bonus: levels::class_bonus(tx, &winner, &loser)?,
-            };
-            levels::count_account(tx, &winner, won, now)?;
-            levels::count_account(tx, &loser, levels::Played::Lost, now)?;
             levels::count_streak(tx, &winner, true)?;
             levels::count_streak(tx, &loser, false)?;
-            if let Some(fighters) = game.fighters {
-                levels::count(tx, &winner, fighters.winner, won, now)?;
-                levels::count(tx, &loser, fighters.loser, levels::Played::Lost, now)?;
-            }
         }
         if game.moves_ratings() && takes_part(tx, &winner)? && takes_part(tx, &loser)? {
             let sitting = if full { 1.0 } else { REPEAT_WEIGHT };
@@ -193,6 +184,38 @@ pub fn record_games(
         }
     }
     Ok(())
+}
+
+/// One shared points sitting, independent of public rating weights and
+/// streaks. Returns false if this game is past the cap.
+fn count_points(
+    tx: &Transaction<'_>,
+    winner: &str,
+    loser: &str,
+    fighters: Option<Fighters>,
+    now: u64,
+) -> Result<bool> {
+    tx.execute("DELETE FROM points_pairs WHERE played_at < ?1", [now.saturating_sub(SITTING_SECS)])?;
+    let games: u32 = tx.query_row(
+        "INSERT INTO points_pairs (first, second, games, played_at) VALUES (?1, ?2, 1, ?3)
+         ON CONFLICT (first, second) DO UPDATE SET games = games + 1, played_at = ?3
+         RETURNING games",
+        params![winner.min(loser), winner.max(loser), now],
+        |row| row.get(0),
+    )?;
+    if games > FULL_REPEATS {
+        return Ok(false);
+    }
+    let won = levels::Played::Won {
+        bonus: levels::class_bonus(tx, winner, loser)?,
+    };
+    levels::count_account(tx, winner, won, now)?;
+    levels::count_account(tx, loser, levels::Played::Lost, now)?;
+    if let Some(fighters) = fighters {
+        levels::count(tx, winner, fighters.winner, won, now)?;
+        levels::count(tx, loser, fighters.loser, levels::Played::Lost, now)?;
+    }
+    Ok(true)
 }
 
 /// `record_games` in a savepoint of its own inside the poll's transaction for

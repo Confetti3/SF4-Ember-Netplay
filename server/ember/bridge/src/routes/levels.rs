@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 use ember_protocol::{
     friends::parse_friend_code,
-    levels::{CardAnswers, CardLookup, CardSelector, OwnLevels, Relation, RivalCard},
+    levels::{CardAnswers, CardLookup, CardSelector, OwnLevels, PrivateGameReport, Relation, RivalCard},
 };
 use rusqlite::Transaction;
 
@@ -21,9 +21,9 @@ use crate::{
     error::Result,
     friends::{self, Classes, store},
     http::{Body, GENERAL_BODY, ok},
-    routes::account::{Bucket, Gate, PlayerAccount},
+    routes::account::{Bucket, Gate, Linked, PlayerAccount},
     secrets::Keys,
-    skill::{self, levels},
+    skill::{self, levels, private_games},
     supporters,
 };
 
@@ -49,6 +49,32 @@ const LOOKUPS: Bucket = Bucket {
     uses: 120,
     window: 10 * 60,
 };
+
+/// Separate from reads so reports and their retries cannot starve the profile.
+const PRIVATE_GAMES: Bucket = Bucket {
+    name: "points-private-games",
+    uses: 60,
+    window: 10 * 60,
+};
+
+/// `POST /v1/points/private-games`: only the authenticated caller supplies
+/// an identity; no room host can report on another account's behalf.
+pub async fn private_game(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Body<GENERAL_BODY>,
+) -> Result<Response> {
+    let caller = Linked::admit(&state, &headers, Gate::PrivateGames, &PRIVATE_GAMES).await?;
+    let report: PrivateGameReport = body.parse()?;
+    report.check()?;
+    let answer = state
+        .db
+        .write(move |tx| {
+            private_games::report(tx, &caller.ember_id, &caller.account, &report, caller.now)
+        })
+        .await?;
+    Ok(ok(&answer))
+}
 
 /// `GET /v1/points/me`: the points as they are earned, however the build
 /// asks (with the class bonus query or without), the most played opponent and

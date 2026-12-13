@@ -68,6 +68,7 @@ async fn the_supervisor_must_be_a_loopback_address() {
             supervisor_url: refused.into(),
             skill_badges: false,
             friends: false,
+            private_room_points: true,
             developers: Vec::new(),
             door: None,
         });
@@ -82,6 +83,7 @@ async fn the_supervisor_must_be_a_loopback_address() {
             supervisor_url: accepted.into(),
             skill_badges: false,
             friends: false,
+            private_room_points: true,
             developers: Vec::new(),
             door: None,
         });

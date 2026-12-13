@@ -214,7 +214,7 @@ pub struct Discord {
     pub moderation: Option<ModeratorRoles>,
 }
 
-fn friends_on() -> bool {
+fn default_on() -> bool {
     true
 }
 
@@ -237,8 +237,12 @@ pub struct Rooms {
     /// look-up's `friend` selector and a card's `relation`. On by default; an
     /// operator turns them off with `false`. They also need Discord sign-in,
     /// since a friend list belongs to a Discord account.
-    #[serde(default = "friends_on")]
+    #[serde(default = "default_on")]
     pub friends: bool,
+    /// Two signed-in players can earn FP and BP from matching private game
+    /// reports. Operators can disable reports without turning off public rooms.
+    #[serde(default = "default_on")]
+    pub private_room_points: bool,
     /// Discord user IDs of Ember's developers: their badge is the developer
     /// mark in place of a class, and they are not on the ranking board. Their
     /// games are rated as anyone's, so their opponents' ratings stay fair.

@@ -253,6 +253,7 @@ pub fn enable(config: &mut Config, url: String) {
         supervisor_url: url,
         skill_badges: false,
         friends: false,
+        private_room_points: true,
         developers: Vec::new(),
         door: Some(config::PublicDoor::taking(None)),
     });

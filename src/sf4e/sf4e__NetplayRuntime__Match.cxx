@@ -280,9 +280,11 @@ void NotifyRuntimeMatchResult(room::MatchResult result, std::uint64_t captureFra
 	capture.confirmedFrame = confirmedFrame;
 	capture.game = game;
 	capture.continued = continued;
-	if (runtime->resultOutbox.Capture(capture))
+	if (runtime->resultOutbox.Capture(capture)) {
+		runtime->privateGames.Capture(capture, snapshot, runtime->room->Identity().emberId, GetTickCount64());
 		spdlog::info("Match result: captured table={} generation={} game={} continued={} slot={} outcome={}",
 			capture.table, generation, game, continued, capture.slot, static_cast<int>(result));
+	}
 	if (!continued) return;
 	// The rematch both chose has started: their Rematch is spent, and the
 	// prompt waits for this game's WIN. The room never sends a game of a

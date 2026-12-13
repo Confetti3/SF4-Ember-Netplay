@@ -336,9 +336,11 @@ fn a_new_database_runs_the_librarys_files_then_the_1_6_files() {
     assert_eq!(
         &versions[55..],
         &[
-            56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74
+            56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75
         ]
     );
+    assert!(has_table(&connection, "private_game_reports"));
+    assert!(has_table(&connection, "points_pairs"));
     assert!(has_table(&connection, "fighter_levels"));
     assert!(has_table(&connection, "social_accounts"));
     assert!(has_table(&connection, "account_points"));

@@ -17,7 +17,7 @@ use ember_protocol::{
         WATCH_FEATURE,
     },
     friends::{FRIENDS_FEATURE, PRESENCE_V2_FEATURE},
-    levels::{CLASS_BONUS_FEATURE, POINTS_FEATURE, PROFILES_FEATURE},
+    levels::{CLASS_BONUS_FEATURE, POINTS_FEATURE, PRIVATE_GAMES_FEATURE, PROFILES_FEATURE},
     moderation_people::FEATURE as REPORTS_FEATURE,
     report::Outcome as GameOutcome,
     rooms::AREA_FEATURE,
@@ -83,6 +83,8 @@ pub(super) struct Features {
     pub profiles: bool,
     /// It reads a claim's `held_binding` and may answer it `Unchanged`.
     pub unchanged: bool,
+    /// The bridge counts matching private game reports.
+    pub private_games: bool,
     /// It reads a room create's `area` and lists it (`rooms::AREA_FEATURE`).
     pub room_area: bool,
     /// It takes players' reports of each other
@@ -109,6 +111,7 @@ impl Features {
             friends_presence_v2: lists(PRESENCE_V2_FEATURE),
             profiles: lists(PROFILES_FEATURE),
             unchanged: lists(CLAIM_UNCHANGED_FEATURE),
+            private_games: lists(PRIVATE_GAMES_FEATURE),
             room_area: lists(AREA_FEATURE),
             reports: lists(REPORTS_FEATURE),
             steam_proof: lists(STEAM_PROOF_FEATURE),
@@ -132,6 +135,8 @@ pub(super) enum Need {
     Friends,
     /// The profile routes and selectors.
     Profiles,
+    /// Both fighters' private game reports.
+    PrivateGames,
 }
 
 impl Need {
@@ -143,6 +148,7 @@ impl Need {
             Self::Levels => offered.levels,
             Self::Friends => offered.friends,
             Self::Profiles => offered.profiles,
+            Self::PrivateGames => offered.private_games,
         }
     }
 
@@ -151,7 +157,7 @@ impl Need {
         match self {
             Self::Nothing | Self::Ready => Code::Unsupported,
             Self::Watch => Code::WatchUnsupported,
-            Self::Levels => Code::LevelsUnavailable,
+            Self::Levels | Self::PrivateGames => Code::LevelsUnavailable,
             Self::Friends => Code::FriendsUnavailable,
             Self::Profiles => Code::ProfilesUnavailable,
         }
