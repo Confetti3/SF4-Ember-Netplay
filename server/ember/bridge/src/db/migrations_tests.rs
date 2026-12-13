@@ -801,10 +801,22 @@ fn the_maintenance_and_upload_statements_search_their_indexes() {
         .unwrap();
     migrate(&mut connection, MIGRATIONS).unwrap();
     for (sql, index) in [
-        ("DELETE FROM auth_challenges WHERE expires_at <= ?1", "auth_challenges_expiry"),
-        ("DELETE FROM sessions WHERE expires_at <= ?1", "sessions_expiry"),
-        ("DELETE FROM browser_sessions WHERE expires_at <= ?1", "browser_sessions_expiry"),
-        ("DELETE FROM idempotency_records WHERE created_at <= ?1", "idempotency_records_age"),
+        (
+            "DELETE FROM auth_challenges WHERE expires_at <= ?1",
+            "auth_challenges_expiry",
+        ),
+        (
+            "DELETE FROM sessions WHERE expires_at <= ?1",
+            "sessions_expiry",
+        ),
+        (
+            "DELETE FROM browser_sessions WHERE expires_at <= ?1",
+            "browser_sessions_expiry",
+        ),
+        (
+            "DELETE FROM idempotency_records WHERE created_at <= ?1",
+            "idempotency_records_age",
+        ),
         (
             "SELECT attempt_id, MAX(received_at) FROM game_reports WHERE match_id = ?1 GROUP BY attempt_id",
             "game_reports_match",
