@@ -148,7 +148,7 @@ int wmain(int argc, wchar_t** argv) {
 	std::array<GGPOSession*, Count> ggpo = {};
 	std::array<bool, Count> held{};
 	std::array<DiscardedControlStream, Count> discarded;
-	bool holdMatchTicks = false;
+	ULONGLONG heldAt = 0, roomPausedMs = 0;
 	ULONGLONG matchClockOffset = 0;
 	std::array<std::string, Count> names = {"Host", "Guest", "Spectator A", "Spectator B"};
 	for (std::size_t i = 0; i < Count; ++i) {
@@ -228,10 +228,11 @@ int wmain(int argc, wchar_t** argv) {
 		for (std::size_t i = 0; i < Count; ++i) if (!held[i]) {
 			activeRecovery.push_back(recovery[i]); activeClients.push_back(clientViews[i]);
 		}
-		CHECK(test::PumpIrohRecoveryPeers(activeRecovery));
+		const auto roomNow = (heldAt ? heldAt : GetTickCount64()) - roomPausedMs;
+		CHECK(test::PumpIrohRecoveryPeers(activeRecovery, roomNow));
 		CHECK(test::PumpIrohIntegrationClients(activeClients));
 		for (std::size_t i = 0; i < Count; ++i) {
-			if (held[i] || holdMatchTicks) continue;
+			if (held[i] || heldAt) continue;
 			if (!matches[i]->Tick(ggpo[i] != nullptr)) {
 				const auto& authority=rooms[i]->Coordination();
 				std::cerr << "match " << i << " " << matches[i]->Error()
@@ -579,7 +580,10 @@ int wmain(int argc, wchar_t** argv) {
 			// Keep every match coordinator from closing its mappings until the
 			// control-only fault is over, so lifecycle receipts are never lost.
 			held[1] = held[2] = true;
-			holdMatchTicks = true;
+			// Pause only the fixture's room clock with the match coordinators.
+			// This tests journal eviction, not the separate 15 s receipt expiry.
+			// Transport, helper and wait deadlines still run in real time.
+			heldAt = GetTickCount64();
 			const auto heldRevision = recoveryPeers[1].recovery.AppliedRevision();
 			std::uint64_t terminalTerm = 0, terminalSequence = 0;
 			std::array<std::set<std::string>, Count> originalTerminalTokens;
@@ -610,17 +614,16 @@ int wmain(int argc, wchar_t** argv) {
 				CHECK(terminalSequence && ends >= Count && outcomes >= Count);
 				CHECK(originalTerminalTokens[1].size() >= 2 && originalTerminalTokens[2].size() >= 2);
 			}
-			// Each rule edit produces actual committed snapshot/reply effects.
-			// Continue until the original terminal envelopes are outside the
-			// bounded journal; the dedicated unacknowledged receipt must survive.
-			std::uint64_t edits = 0;
-			for (; edits < 100; ++edits) {
+			// Snapshots can be superseded. Each accepted edit commits one
+			// ordered reply, so a full journal of edits forces the original
+			// envelopes out even when every replay payload is shed first.
+			constexpr auto edits = session::MaxEffectJournalEntries;
+			for (std::size_t edit = 0; edit < edits; ++edit) {
 				auto action = roomAction(*clients[0], room::ActionKind::SetRules);
 				action.table = 1;
 				action.rules = clients[0]->GetRoomSnapshot().tables[1].rules;
-				action.rules.roundTime = edits % 2 ? 60 : 99;
+				action.rules.roundTime = action.rules.roundTime == 99 ? 60 : 99;
 				waitRoomAction(*clients[0], action);
-				if ((edits + 1) % 20 == 0) std::cout << "Terminal fault committed " << edits + 1 << "/100 unrelated edits\n";
 			}
 			wait([&]() {
 				pump();
@@ -659,11 +662,12 @@ int wmain(int argc, wchar_t** argv) {
 			// Re-enable the real adapters and force one fresh complete checkpoint.
 			// The old control deliveries have been consumed by the fault sink.
 			held[1] = held[2] = false;
-			holdMatchTicks = false;
+			roomPausedMs += GetTickCount64() - heldAt;
+			heldAt = 0;
 			auto finalAction = roomAction(*clients[0], room::ActionKind::SetRules);
 			finalAction.table = 1;
 			finalAction.rules = clients[0]->GetRoomSnapshot().tables[1].rules;
-			finalAction.rules.roundTime = 99;
+			finalAction.rules.roundTime = finalAction.rules.roundTime == 99 ? 60 : 99;
 			finalAction.revision = clients[0]->GetRoomSnapshot().revision;
 			finalAction.tableRevision = clients[0]->GetRoomSnapshot().tables[1].revision;
 			CHECK(clients[0]->SendRoomAction(finalAction) == session::SendResult::Queued);
