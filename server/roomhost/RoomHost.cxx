@@ -129,8 +129,8 @@ public:
 		return polled;
 	}
 	bool PollRecoveryPrefix(std::vector<session::Message>& messages, std::vector<session::Connection>& closed,
-		std::size_t maximum, const BatchPredicate& batchable) override {
-		const bool polled = inner_->PollRecoveryPrefix(messages, closed, maximum, batchable);
+		std::size_t maximum, BatchPredicate sameBatch) override {
+		const bool polled = inner_->PollRecoveryPrefix(messages, closed, maximum, sameBatch);
 		Supply(messages);
 		return polled;
 	}

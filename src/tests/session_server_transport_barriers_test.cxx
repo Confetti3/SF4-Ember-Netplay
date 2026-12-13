@@ -519,7 +519,94 @@ static void TestReconnectedFighterIsToldAgain() {
 	}
 }
 
+// The second fighter is behind every viewer in both bursts. One proposal
+// must suffice for each phase, even with a full room.
+static void TestReplicatedSetupPrefix(int members, bool classified) {
+	ParticipantRoom fixture(SetupStage::Seated);
+	auto& server = fixture.server;
+	auto& transport = *fixture.transport;
+	for (int i = 5; i <= members; ++i) {
+		fixture.Join(i);
+		fixture.Act(i, room::ActionKind::Watch);
+	}
+	fixture.Act(1, room::ActionKind::Watch);
+	fixture.Act(2, room::ActionKind::Ready);
+	fixture.Act(3, room::ActionKind::Ready);
+	const auto generation = server.RoomSnapshot()->tables[0].matchGeneration;
+	CHECK(generation != 0);
+	server.SetAuthority(7, 0, true);
+	transport.outgoing.clear();
+
+	const auto burst = [&](const char* type, json p1) {
+		const auto push = [&](int connection, json payload = json::object()) {
+			payload["type"] = type; payload["generation"] = generation;
+			transport.Push(connection, payload);
+			if (classified) transport.incoming.back().tag = session::ClassifyRoomMessage(payload);
+		};
+		push(2, std::move(p1));
+		push(1);
+		for (int i = 4; i <= members; ++i) push(i);
+		push(3);
+	};
+	auto slots = json::array();
+	for (int slot = 2; slot < members; ++slot) slots.push_back(slot);
+	burst("game_prepared", {{"spectators_optional", true}});
+	burst("game_ready", {{"slots", std::move(slots)}});
+
+	std::uint64_t revision = 0;
+	for (const auto* effect : {"game_connect", "game_start"}) {
+		fixture.Step();
+		CHECK(transport.outgoing.empty());
+		CHECK(server.ProposeCheckpoint(revision + 1, 7, revision, nullptr));
+		const auto proposal = server.PendingProposal();
+		CHECK(proposal && transport.outgoing.empty());
+		CHECK(server.ApplyCommit(revision + 1, 7, revision + 1, proposal->checkpoint, proposal->effectsDigest));
+		++revision;
+		std::set<session::Connection> recipients;
+		for (const auto& sent : transport.outgoing) {
+			CHECK(sent.second.at("type") == effect && sent.second.at("generation") == generation);
+			CHECK(recipients.insert(sent.first).second);
+		}
+		for (int i = 1; i <= members; ++i) CHECK(recipients.count(i));
+		transport.outgoing.clear();
+	}
+	CHECK(transport.incoming.empty());
+}
+
+static void TestSetupReplyBoundaries() {
+	ParticipantRoom fixture(SetupStage::P1Prepared);
+	auto& transport = *fixture.transport;
+	transport.outgoing.clear();
+	fixture.server.SetAuthority(7, 0, true);
+	const auto generation = fixture.generation;
+	// Optional viewers trickling in over several ticks cannot advance the
+	// phase. Their replies must not fence the fighter behind a checkpoint.
+	for (int retry = 0; retry < 2; ++retry) {
+		fixture.Acknowledge(4, "game_prepared");
+		CHECK(!fixture.server.HasRecoveryCandidate() && transport.outgoing.empty());
+	}
+	// A different generation stops the prefix. The live reply stays queued.
+	transport.Push(3, {{"type", "game_prepared"}, {"generation", generation + 1}});
+	json live = {{"type", "game_prepared"}, {"generation", static_cast<std::int64_t>(generation)}};
+	transport.Push(3, live);
+	transport.incoming.back().tag = session::ClassifyRoomMessage(live);
+	fixture.Step();
+	CHECK(!fixture.server.HasRecoveryCandidate() && transport.incoming.size() == 1);
+	fixture.Step();
+	CHECK(fixture.server.ProposeCheckpoint(1, 7, 0, nullptr));
+	const auto proposal = fixture.server.PendingProposal();
+	CHECK(proposal && transport.outgoing.empty());
+	CHECK(fixture.server.ApplyCommit(1, 7, 1, proposal->checkpoint, proposal->effectsDigest));
+	CHECK(transport.Contains("game_connect"));
+	transport.outgoing.clear();
+	fixture.Acknowledge(4, "game_ready");
+	CHECK(!fixture.server.HasRecoveryCandidate() && transport.outgoing.empty());
+}
+
 int main() {
+	TestReplicatedSetupPrefix(4, false);
+	TestReplicatedSetupPrefix(room::MaximumMembers, true);
+	TestSetupReplyBoundaries();
 	TestOptionalSpectatorBarrier();
 	TestRetiringSpectatorProjection();
 	TestRoomBattleBarrier();

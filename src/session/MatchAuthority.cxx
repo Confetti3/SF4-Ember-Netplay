@@ -249,18 +249,17 @@ bool MatchAuthority::BeginAtGeneration(const std::vector<Participant>& participa
 	return true;
 }
 
-bool MatchAuthority::Expects(Connection connection, const json& message) const {
-	if (phase_ != Phase::Preparing && phase_ != Phase::Connecting) return false;
-	const auto type = message.value("type", std::string());
-	if (message.value("generation", std::uint64_t(0)) != generation_ ||
-		std::none_of(participants_.begin(), participants_.end(), [&](const Participant& p) { return p.connection == connection; })) return false;
-	if ((phase_ == Phase::Preparing && type != "game_prepared") ||
-		(phase_ == Phase::Connecting && type != "game_ready")) return false;
-	return !departed_.count(connection);
+bool MatchAuthority::Expects(Connection connection, const std::string& type, std::uint64_t generation) const {
+	if (generation != generation_ || (phase_ != Phase::Preparing && phase_ != Phase::Connecting)) return false;
+	if (type != (phase_ == Phase::Preparing ? "game_prepared" : "game_ready")) return false;
+	// Once P1 accepts optional spectators, only its slot list decides who
+	// starts. A reconnect may repeat a grant or connect; both are idempotent.
+	if (connection == Fighter(0) || connection == Fighter(1)) return connection != 0;
+	return !spectatorsOptional_ && !acknowledgments_.count(connection) && IsLiveParticipant(connection);
 }
 
 bool MatchAuthority::Acknowledge(Connection connection, const json& message, const Send& send) {
-	if (!Expects(connection, message)) return true;
+	if (!Expects(connection, message.value("type", std::string()), message.value("generation", std::uint64_t(0)))) return true;
 	const bool fromP1 = participants_.front().connection == connection;
 	if (fromP1 && phase_ == Phase::Preparing && message.value("spectators_optional", false)) spectatorsOptional_ = true;
 	if (fromP1 && phase_ == Phase::Connecting && spectatorsOptional_) {

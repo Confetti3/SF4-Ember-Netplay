@@ -21,32 +21,26 @@ class IrohRoom::ServerAdapter final : public ServerTransport {
 		const auto& coordination = room->room_.coordination;
 		return coordination.writable && coordination.leaderLocal && coordination.rebound;
 	}
-	// Takes the server's bound messages, at most `maximum`. With `batchable`
-	// (PollRecoveryPrefix) it stops at the end of the head's batch: the head
-	// alone unless it is batchable, then the batchable messages behind it.
+	// Recovery takes only the contiguous batch beginning at the queue head.
 	bool Drain(std::vector<Message>& messages, std::vector<Connection>& closed,
-		std::size_t maximum, const BatchPredicate* batchable) {
+		std::size_t maximum, BatchPredicate sameBatch) {
 		room->Poll();
 		if (room->epoch_ != epoch || room->room_.state == State::Failed || room->room_.state == State::Idle || room->room_.state == State::Closing) return false;
 		if (!Leading()) return true;
 		closed.swap(room->room_.closed);
 		const auto queued = room->room_.serverMessages.size();
-		bool prefixBatchable = false;
 		for (std::size_t examined = 0; examined < queued && messages.size() < maximum && !room->room_.serverMessages.empty(); ++examined) {
 			if (!room->PeerIncarnation(room->room_.serverMessages.front().connection)) {
 				// Preserve the batch boundary once an authenticated prefix has begun;
 				// the deferred binding remains ahead of every later intent.
-				if (batchable && !messages.empty()) break;
+				if (sameBatch && !messages.empty()) break;
 				auto deferred = std::move(room->room_.serverMessages.front()); room->room_.serverMessages.pop_front();
 				room->room_.serverMessages.push_back(std::move(deferred)); continue;
 			}
-			if (batchable) {
-				if (!messages.empty() && (!prefixBatchable || !(*batchable)(room->room_.serverMessages.front()))) break;
-				if (messages.empty()) prefixBatchable = (*batchable)(room->room_.serverMessages.front());
-			}
+			if (sameBatch && !messages.empty() &&
+				!sameBatch(TagOf(messages.front()), TagOf(room->room_.serverMessages.front()))) break;
 			room->room_.serverBytes -= room->room_.serverMessages.front().payload.size();
 			messages.push_back(std::move(room->room_.serverMessages.front())); room->room_.serverMessages.pop_front();
-			if (batchable && !prefixBatchable) break;
 		}
 		return true;
 	}
@@ -59,8 +53,8 @@ public:
 		return Drain(messages, closed, maximum, nullptr);
 	}
 	bool PollRecoveryPrefix(std::vector<Message>& messages, std::vector<Connection>& closed,
-		std::size_t maximum, const BatchPredicate& batchable) override {
-		return Drain(messages, closed, maximum, &batchable);
+		std::size_t maximum, BatchPredicate sameBatch) override {
+		return Drain(messages, closed, maximum, sameBatch);
 	}
 	bool Send(Connection connection, const std::string& payload) override {
 		if (room->epoch_ != epoch || room->room_.state != State::Ready) return false;
@@ -135,7 +129,7 @@ public:
                     committed=head.body->contains("_commit");
                 }
             } else {
-                const auto tag=TagOf(head);
+                const auto& tag=TagOf(head);
                 type=tag.type; committed=tag.committed;
             }
             if(type=="join_rej" || (type=="hello_resp" && committed))

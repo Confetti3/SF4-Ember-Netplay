@@ -14,6 +14,7 @@ Experimental unofficial rollback netplay for Ultra Street Fighter IV, based on [
 
 ### Connections and rooms
 
+- **Less waiting at Ready in busy rooms.** When several spectators answer at once, fighters no longer have to wait for a separate room update for each reply.
 - **Fewer repeated connection attempts.** When several connections to the same player are waiting for a route, Ember no longer queues more copies of the same retry each time it tries again.
 - **A late room update is less likely to drop you.** A repeated message that the room has already retired no longer ends a healthy session. Ember also spreads incoming room updates across frames during a fight.
 - **Spectators can ride out a brief interruption.** Once you're watching, Ember gives the stream up to eight seconds to recover if it stops making progress. This doesn't extend the wait for a spectator before a fight starts.

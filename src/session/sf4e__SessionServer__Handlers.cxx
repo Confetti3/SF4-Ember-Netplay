@@ -277,7 +277,8 @@ void SessionServer::HandleMatchAcknowledgement(session::Connection conn, const j
 		// (30 minutes), the bridge's maintenance moves the attempt to
 		// review; reports after that are kept as evidence rather than
 		// reconciled automatically.
-		if (authority->Expects(conn, msg) && _roomAuthority->NativeStartExpired(table, generation)) {
+		if (_roomAuthority->NativeStartExpired(table, generation) &&
+			authority->Expects(conn, msg.at("type").get_ref<const std::string&>(), generation)) {
 			if (!authority->End(MatchSender())) _transportFailed = true;
 			const auto ended = _roomAuthority->EndMatch(table, generation, room::MatchResult::Cancel);
 			if (!ended.accepted) { _transportFailed = true; return; }

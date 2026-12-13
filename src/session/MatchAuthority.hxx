@@ -31,7 +31,7 @@ public:
 	// Whether Acknowledge would act on this message. Stale acknowledgements,
 	// such as a spectator's game_ready after the fighters started, are dropped
 	// by the server before they open a recovery candidate.
-	bool Expects(Connection connection, const nlohmann::json& message) const;
+	bool Expects(Connection connection, const std::string& type, std::uint64_t generation) const;
 	bool End(const Send& send);
 	// Leadership loss invalidates only pre-start mappings. A Started session
 	// owns its capabilities and is intentionally left intact.

@@ -9,7 +9,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "../session/SessionTransport.hxx"
+#include "../session/RoomMessageTag.hxx"
 #include "test_support.hxx"
 
 class MockTransport final : public sf4e::session::ServerTransport {
@@ -35,11 +35,11 @@ public:
 	}
 	bool PollRecoveryPrefix(std::vector<sf4e::session::Message>& messages,
 		std::vector<sf4e::session::Connection>& departed, std::size_t maximum,
-		const BatchPredicate& batchable) override {
+		BatchPredicate sameBatch) override {
 		CHECK(maximum > 0);
 		std::size_t count = incoming.empty() ? 0 : 1;
-		if (count && batchable(incoming.front()))
-			while (count < incoming.size() && count < maximum && batchable(incoming[count])) ++count;
+		while (count < incoming.size() && count < maximum &&
+			sameBatch(TagOf(incoming.front()), TagOf(incoming[count]))) ++count;
 		messages.insert(messages.end(), std::make_move_iterator(incoming.begin()),
 			std::make_move_iterator(incoming.begin() + count));
 		incoming.erase(incoming.begin(), incoming.begin() + count);

@@ -103,21 +103,13 @@ int wmain(int argc, wchar_t** argv) {
 	const auto live = [&](std::size_t i) { return !(stallActive && i == stalled) && i < admitted; };
 	std::vector<platform::HelperProcess> processes(Count);
 	std::vector<platform::HelperClient> helpers(Count);
-	std::vector<std::shared_ptr<session::IrohRoom>> rooms(Count);
+	std::vector<std::shared_ptr<session::IrohRoom>> rooms;
+	rooms.reserve(Count);
 	std::vector<test::IrohServerPeer> recoveryPeers(Count);
 	std::vector<std::unique_ptr<SessionClient>> clients(Count);
 	std::vector<std::unique_ptr<session::IrohMatchSession>> matches(Count);
 	std::vector<GGPOSession*> ggpo(Count, nullptr);
 	std::vector<std::string> names(Count);
-	for (std::size_t i = 0; i < Count; ++i) {
-		names[i] = "Member " + std::to_string(i + 1);
-		CHECK(processes[i].Start(argv[1], GetCurrentProcessId(), relay));
-		CHECK(helpers[i].Start(processes[i].Bootstrap()));
-		rooms[i] = std::make_shared<session::IrohRoom>(helpers[i]);
-		SessionClient::Callbacks callbacks = {};
-		callbacks.OnError = [](SessionClient::ErrorType, SessionClient*, const SessionClient::Callbacks&) { CHECK(false); };
-		clients[i].reset(new SessionClient(callbacks, "authorized-match-test", 0, names[i]));
-	}
 	std::function<void()> serviceJoins;
 	std::function<void()> failureDump;
 	std::string phase="helper startup";
@@ -129,7 +121,7 @@ int wmain(int argc, wchar_t** argv) {
 		do { if (!sliced) for (auto& room : rooms) room->Poll(); if(serviceJoins) serviceJoins(); if (progress()) return; Sleep(2); } while (GetTickCount64() < deadline);
 		std::cerr << "Large room timeout during " << phase << '\n';
 		if (failureDump) failureDump();
-		for (std::size_t i = 0; i < Count; ++i) {
+		for (std::size_t i = 0; i < rooms.size(); ++i) {
 			const auto& authority=rooms[i]->Coordination();
 			const auto& view=clients[i]->GetRoomSnapshot();
 			const auto local=std::find_if(view.members.begin(),view.members.end(),[&](const room::Member& member) {
@@ -179,10 +171,6 @@ int wmain(int argc, wchar_t** argv) {
 		}
 		CHECK(false);
 	};
-	wait([&]() { return std::all_of(helpers.begin(), helpers.end(), [](const platform::HelperClient& helper) { return helper.State() == platform::HelperState::Connected; }); });
-	CHECK(rooms[0]->Host("authorized-match-test"));
-	wait([&]() { return rooms[0]->GetState() == session::IrohRoom::State::Ready; });
-	for (std::size_t i = 0; i < Count; ++i) recoveryPeers[i].room = rooms[i];
 	std::vector<test::IrohServerPeer*> joiningPeers;
 	std::vector<SessionClient*> joiningClients;
 	serviceJoins=[&]() {
@@ -198,12 +186,25 @@ int wmain(int argc, wchar_t** argv) {
 		CHECK(clients[i]->Connect(rooms[i]->Client(), false) == 0);
 		matches[i].reset(new session::IrohMatchSession(*clients[i], rooms[i]));
 	};
-	for (std::size_t i = 0; i < admitted; ++i) {
-		phase="admission " + std::to_string(i+1);
-		if (i) {
-			CHECK(rooms[i]->Join(rooms[0]->Invitation(), "authorized-match-test"));
-			wait([&]() { return rooms[i]->GetState() == session::IrohRoom::State::Ready; });
-		}
+	// Start each helper at admission. Launching all the guests before the
+	// invitation exists makes their relay registrations race the host's
+	// coordination endpoint on one machine. Keep the full roster for play.
+	for (std::size_t i = 0; i < Count; ++i) {
+		phase = "helper startup " + std::to_string(i+1);
+		CHECK(processes[i].Start(argv[1], GetCurrentProcessId(), relay));
+		CHECK(helpers[i].Start(processes[i].Bootstrap()));
+		rooms.push_back(std::make_shared<session::IrohRoom>(helpers[i]));
+		recoveryPeers[i].room = rooms[i];
+		names[i] = "Member " + std::to_string(i + 1);
+		SessionClient::Callbacks callbacks = {};
+		callbacks.OnError = [](SessionClient::ErrorType, SessionClient*, const SessionClient::Callbacks&) { CHECK(false); };
+		clients[i].reset(new SessionClient(callbacks, "authorized-match-test", 0, names[i]));
+		wait([&]() { return helpers[i].State() == platform::HelperState::Connected; });
+		if (i == joiner) break; // its helper is up, but it joins during game one
+		phase = "admission " + std::to_string(i+1);
+		if (i == 0) CHECK(rooms[i]->Host("authorized-match-test"));
+		else CHECK(rooms[i]->Join(rooms[0]->Invitation(), "authorized-match-test"));
+		wait([&]() { return rooms[i]->GetState() == session::IrohRoom::State::Ready; });
 		attach(i);
 		joiningPeers.push_back(&recoveryPeers[i]); joiningClients.push_back(clients[i].get());
 		wait([&]() {return std::all_of(joiningClients.begin(),joiningClients.end(),[&](const SessionClient* client) {
