@@ -128,11 +128,36 @@ void SessionServer::HandleRoomAction(session::Connection conn, const json& msg, 
 	const auto priorSnapshot = _roomAuthority->SnapshotCopy();
 	if (actionMessage.action.kind == room::ActionKind::Leave) CaptureFrozenMember(roomMember->second, priorSnapshot);
 	else if (actionMessage.action.kind == room::ActionKind::Kick) CaptureFrozenMember(actionMessage.action.target, priorSnapshot);
-	auto result = _roomAuthority->Apply(roomMember->second, actionMessage.action);
+	SessionProtocol::RoomResultMessage response;
+	response.actionId = actionMessage.action.actionId;
+	auto& result = response.result;
+	result = _roomAuthority->Apply(roomMember->second, actionMessage.action);
+	const bool acknowledgment = actionMessage.action.kind == room::ActionKind::AcknowledgeTerminal;
+	const bool receiptReplay = result.terminalReplay && _recovery.Enabled();
+	const auto reply = [&] {
+		result.snapshot = _roomAuthority->SnapshotFor(roomMember->second);
+		if (result.accepted) {
+			for (const auto& local : result.snapshot.members) {
+				if (local.id == roomMember->second && local.table >= 0 && local.table < static_cast<std::int8_t>(room::TableCount))
+					roomSelectedTables[conn] = static_cast<std::uint8_t>(local.table);
+			}
+		}
+		// The receipt or tombstone can answer these again. Commit the digest
+		// and deliver the full reply, but don't replicate another whole room.
+		Respond(conn, json(response), !acknowledgment && !receiptReplay);
+	};
+	// A retry needs its own committed reply, not another table-wide game_end,
+	// MatchEnded and projection burst. Replicas already replay both terminal
+	// notifications from the committed receipt for every member still owed.
+	// Non-replicated rooms rely on the explicit replay below.
+	// Even a retry can release a held start. Then the new revision and its
+	// MatchReady must still reach StartReadyTables and the normal broadcast.
+	const bool duplicateAck = acknowledgment && result.accepted && result.events.empty();
+	if ((duplicateAck || receiptReplay) && result.snapshot.revision == priorSnapshot.revision) {
+		reply();
+		return;
+	}
 	std::vector<room::Event> events = result.events;
-	const bool duplicateTerminalAcknowledgment = result.accepted &&
-		actionMessage.action.kind == room::ActionKind::AcknowledgeTerminal &&
-		result.snapshot.revision == priorSnapshot.revision && events.empty();
 	if (result.accepted && (actionMessage.action.kind == room::ActionKind::Leave ||
 		actionMessage.action.kind == room::ActionKind::Unwatch ||
 		actionMessage.action.kind == room::ActionKind::Watch || actionMessage.action.kind == room::ActionKind::Kick ||
@@ -218,27 +243,11 @@ void SessionServer::HandleRoomAction(session::Connection conn, const json& msg, 
 			ForgetRoomMember(event.member);
 		}
 	}
-	SessionProtocol::RoomResultMessage response;
-	response.result = result;
-	response.actionId = actionMessage.action.actionId;
-	response.result.snapshot = _roomAuthority->SnapshotFor(roomMember->second);
-	if (result.accepted) {
-		for (const auto& local : response.result.snapshot.members) {
-			if (local.id == roomMember->second && local.table >= 0 && local.table < static_cast<std::int8_t>(room::TableCount)) {
-				roomSelectedTables[conn] = static_cast<std::uint8_t>(local.table);
-			}
-		}
-	}
-	// ACK clients retain this exact action identity until an accepted
-	// response. Commit the full local reply and its stable digest, while
-	// leaving the optional successor replay copy out of the bounded journal;
-	// a successor answers the stable retry from the receipt/tombstone.
-	Respond(conn, json(response), actionMessage.action.kind != room::ActionKind::AcknowledgeTerminal);
+	reply();
 	// An acknowledgement for a generation the ledger does not hold
 	// means the client is acting on a stale MatchEnded. Send it the
 	// receipts it actually owes so it can acknowledge those instead.
-	if (!result.accepted && actionMessage.action.kind == room::ActionKind::AcknowledgeTerminal &&
-		result.reason == room::RejectReason::WrongGeneration)
+	if (!result.accepted && acknowledgment && result.reason == room::RejectReason::WrongGeneration)
 		ReplayPendingTerminalEvents(conn, roomMember->second);
 	if (result.accepted && actionMessage.action.kind == room::ActionKind::Leave) {
 		_serverOwnedLeftEmpty = _roomAuthority->ServerOwned() && _roomAuthority->SnapshotView().members.empty();
@@ -247,11 +256,7 @@ void SessionServer::HandleRoomAction(session::Connection conn, const json& msg, 
 	}
 	if (result.accepted) {
 		ForgetReseatedMatchData(SeatedPairsOf(priorSnapshot));
-		// An exact receipt/tombstone retry still commits its room_result so a
-		// lost reply can complete, but it did not change public room state.
-		// Leave a pre-existing dirty flag untouched and avoid another full
-		// snapshot/projection burst for every member.
-		if (!duplicateTerminalAcknowledgment) _dataDirty = true;
+		_dataDirty = true;
 		// Coalesce all room actions observed in this poll into one
 		// snapshot/projection burst. Each action still receives its own
 		// result, but 16-member rooms must not enqueue one full snapshot
