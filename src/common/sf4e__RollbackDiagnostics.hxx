@@ -223,8 +223,6 @@ struct RollbackDiagnostics {
 	Gauge criPlayerStateSize;
 	Gauge managerStateSize;
 	Gauge occupiedSaveSlots;
-	// Bytes of each System memento as its key is initialized (one per save).
-	Gauge systemMementoBytes;
 
 	double matchStartMs;
 	double lastPeriodicEmitMs;

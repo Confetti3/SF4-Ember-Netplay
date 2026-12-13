@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <random>
 #include <time.h>
 #include <windows.h>
@@ -389,14 +388,7 @@ void fTask::RestoreFromAdditionalMemento(rTask* t, const AdditionalMemento& m) {
 }
 
 
-std::uint32_t fTaskCore::LiveTasks(rTaskCore* c) {
-	std::uint32_t count = 0;
-	for (rTask* cursor = rTaskCore::GetTaskHead(c); cursor != nullptr && count < MAX_TASKS_PER_CORE; cursor = *rTask::GetNext(cursor))
-		count++;
-	return count;
-}
-
-void fTaskCore::RecordToAdditionalMemento(rTaskCore* c, AdditionalMemento& m, sf4e::memento::Entries<TaskEntry> tasks) {
+void fTaskCore::RecordToAdditionalMemento(rTaskCore* c, AdditionalMemento& m) {
 	size_t taskDataSize = *rTaskCore::GetTaskDataSize(c);
 	if (taskDataSize > sizeof(fTaskCore::TaskDataBuf)) {
 		spdlog::error("Rollback: task data size {} exceeds {}", taskDataSize, sizeof(fTaskCore::TaskDataBuf));
@@ -404,19 +396,16 @@ void fTaskCore::RecordToAdditionalMemento(rTaskCore* c, AdditionalMemento& m, sf
 		taskDataSize = sizeof(fTaskCore::TaskDataBuf);
 	}
 
-	// LiveTasks sized `tasks` for this list just before, capped at the
-	// core's capacity, so a longer list is one the memento cannot represent.
 	int i;
 	rTask* cursor;
 	for (cursor = rTaskCore::GetTaskHead(c), i = 0; cursor != nullptr; cursor = *rTask::GetNext(cursor), i++) {
-		if (static_cast<std::uint32_t>(i) >= tasks.count) {
-			spdlog::error("Rollback: task core holds more than {} tasks", tasks.count);
+		if (i >= MAX_TASKS_PER_CORE) {
+			spdlog::error("Rollback: task core holds more than {} tasks", MAX_TASKS_PER_CORE);
 			sf4e::Game::MementoFailure::record = true;
 			break;
 		}
-		TaskEntry& entry = tasks.data[i];
-		if (!fTask::RecordToAdditionalMemento(cursor, entry.task)) sf4e::Game::MementoFailure::record = true;
-		memcpy_s(&entry.data, sizeof(entry.data), *rTask::GetTaskData(cursor), taskDataSize);
+		if (!fTask::RecordToAdditionalMemento(cursor, m.tasks[i])) sf4e::Game::MementoFailure::record = true;
+		memcpy_s(&m.taskdata[i], sizeof(m.taskdata[i]), *rTask::GetTaskData(cursor), taskDataSize);
 	}
 	// Restore allocates numUsed tasks from the entries recorded here.
 	m.numUsed = (c->*rTaskCore::publicMethods.GetNumUsed)();
@@ -427,11 +416,9 @@ void fTaskCore::RecordToAdditionalMemento(rTaskCore* c, AdditionalMemento& m, sf
 	}
 }
 
-void fTaskCore::RestoreFromAdditionalMemento(rTaskCore* c, const AdditionalMemento& m, sf4e::memento::Entries<const TaskEntry> tasks) {
-	// The record keeps at most MAX_TASKS_PER_CORE entries, numUsed of them in use.
-	const int recorded = static_cast<int>((std::min)(tasks.count, static_cast<std::uint32_t>(MAX_TASKS_PER_CORE)));
-	if (!sf4e::memento::ValidTaskCount(m.numUsed, recorded)) {
-		spdlog::error("Rollback: restoring task count {} outside the {} tasks recorded", m.numUsed, recorded);
+void fTaskCore::RestoreFromAdditionalMemento(rTaskCore* c, const AdditionalMemento& m) {
+	if (!sf4e::memento::ValidTaskCount(m.numUsed, MAX_TASKS_PER_CORE)) {
+		spdlog::error("Rollback: restoring task count {} outside core capacity {}", m.numUsed, MAX_TASKS_PER_CORE);
 		sf4e::Game::MementoFailure::restore = true;
 		return;
 	}
@@ -457,10 +444,9 @@ void fTaskCore::RestoreFromAdditionalMemento(rTaskCore* c, const AdditionalMemen
 	int i;
 	for (i = 0; i < m.numUsed; i++) {
 		rTask* newTask = nullptr;
-		const TaskEntry& entry = tasks.data[i];
 		(c->*rTaskCore::publicMethods.AllocateNewTask)(
 			&newTask,
-			*rTask::GetPriority((rTask*)&entry.task.rawTask),
+			*rTask::GetPriority((rTask*)&m.tasks[i].rawTask),
 			0,
 			0
 		);
@@ -469,7 +455,7 @@ void fTaskCore::RestoreFromAdditionalMemento(rTaskCore* c, const AdditionalMemen
 			sf4e::Game::MementoFailure::restore = true;
 			return;
 		}
-		fTask::RestoreFromAdditionalMemento(newTask, entry.task);
-		memcpy_s(*rTask::GetTaskData(newTask), taskDataSize, &entry.data, taskDataSize);
+		fTask::RestoreFromAdditionalMemento(newTask, m.tasks[i]);
+		memcpy_s(*rTask::GetTaskData(newTask), taskDataSize, &m.taskdata[i], taskDataSize);
 	}
 }
