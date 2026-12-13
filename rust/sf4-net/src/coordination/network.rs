@@ -17,6 +17,17 @@ pub enum Method {
 }
 
 impl Method {
+    /// Every method, in wire-byte order.
+    pub const ALL: [Self; 7] = [
+        Self::Append,
+        Self::Vote,
+        Self::Snapshot,
+        Self::Authority,
+        Self::Propose,
+        Self::Elect,
+        Self::Remove,
+    ];
+
     /// The method a wire byte names, if any.
     pub fn from_byte(byte: u8) -> Option<Self> {
         Some(match byte {

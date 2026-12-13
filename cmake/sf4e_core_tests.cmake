@@ -58,6 +58,7 @@ sf4e_add_unit_test(NAME JoinLink SOURCES "src/tests/join_link_test.cxx" STD 11 T
 sf4e_add_unit_test(NAME RollbackAudit SOURCES "src/tests/rollback_audit_test.cxx" STD 14 TIMEOUT 15)
 sf4e_add_unit_test(NAME AfterimageMemento SOURCES "src/tests/afterimage_memento_test.cxx" STD 14 TIMEOUT 15)
 sf4e_add_unit_test(NAME MementoGuards SOURCES "src/tests/memento_guards_test.cxx" STD 14 TIMEOUT 15)
+sf4e_add_unit_test(NAME MementoTail SOURCES "src/tests/memento_tail_test.cxx" STD 14 TIMEOUT 15)
 sf4e_add_unit_test(NAME PacingController SOURCES "src/tests/pacing_controller_test.cxx" STD 11 TIMEOUT 15)
 # The cache the Discord SDK is unpacked into (cmake/sf4e_verified_unpack.cmake).
 add_test(NAME VerifiedUnpack COMMAND "${CMAKE_COMMAND}" "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}"
@@ -70,6 +71,7 @@ sf4e_add_unit_test(NAME InputDelay SOURCES "src/tests/input_delay_test.cxx" STD 
 sf4e_add_unit_test(NAME StallPresses SOURCES "src/tests/stall_presses_test.cxx" STD 17 TIMEOUT 15)
 sf4e_add_unit_test(NAME AutoDelayCheck SOURCES "src/tests/auto_delay_check_test.cxx" STD 11 TIMEOUT 15)
 sf4e_add_unit_test(NAME GamePing SOURCES "src/tests/game_ping_test.cxx" STD 11 TIMEOUT 15)
+sf4e_add_unit_test(NAME TickCost SOURCES "src/tests/tick_cost_test.cxx" STD 11 TIMEOUT 15)
 sf4e_add_unit_test(NAME ReplaySlots SOURCES "src/tests/replay_slots_test.cxx" STD 17 TIMEOUT 15 LABELS replay)
 # ReplayFiles links nlohmann_json, found later: registered in sf4e_test_targets.cmake.
 sf4e_add_unit_test(NAME ReplayArchiveIndex SOURCES "src/tests/replay_archive_index_test.cxx" STD 17

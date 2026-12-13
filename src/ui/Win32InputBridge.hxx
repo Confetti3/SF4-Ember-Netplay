@@ -20,9 +20,28 @@ struct Win32Input {
         return input;
     }
 };
-// `mouseScale` maps window client coordinates to ImGui's display coordinates
-// (they differ when the game draws at another size than its window).
-void ApplyWin32Input(ImGuiIO& io, const Win32Input& input, ImVec2 mouseScale = ImVec2(1, 1));
+// Maps window client coordinates to ImGui's display coordinates. They differ
+// when the game draws at another size than its window, or into part of it
+// (fullscreen with the picture placed on the screen): the picture starts at `offset`.
+struct MouseMap {
+    ImVec2 scale = ImVec2(1, 1), offset = ImVec2(0, 0);
+    ImVec2 ToDisplay(float x, float y) const { return ImVec2((x - offset.x) * scale.x, (y - offset.y) * scale.y); }
+    ImVec2 ToClient(float x, float y) const { return ImVec2(x / scale.x + offset.x, y / scale.y + offset.y); }
+    // A mouse position in client coordinates; -FLT_MAX (no mouse) stays that way.
+    void AddPos(ImGuiIO& io, float x, float y) const;
+};
+
+// What the game draws at, given to the backend (ImGui_ImplWin32_SetRenderSize):
+// its size, and the share of the client area left black on each side of a
+// centred picture. A zero size means the client area itself.
+struct RenderArea {
+    ImVec2 size = ImVec2(0, 0), margin = ImVec2(0, 0);
+    // ImGui lays out in the render size, and the mouse is mapped onto the
+    // part of the client area the picture covers.
+    ImVec2 DisplaySize(ImVec2 client) const;
+    MouseMap Mouse(ImVec2 client) const;
+};
+void ApplyWin32Input(ImGuiIO& io, const Win32Input& input, const MouseMap& mouse = MouseMap());
 
 // SF4 can deliver window messages on another thread than the one that draws.
 // Handed this bridge (ImGui_ImplWin32_SetInputBridge), the Win32 backend keeps
@@ -45,7 +64,7 @@ public:
     // queued after still applies.
     void RequestClear();
     // Drawing thread.
-    void ApplyTo(ImGuiIO& io, ImVec2 mouseScale = ImVec2(1, 1));
+    void ApplyTo(ImGuiIO& io, const MouseMap& mouse = MouseMap());
 private:
     std::mutex lock_;
     std::vector<Win32Input> queued_;
@@ -54,7 +73,7 @@ private:
 };
 // The backend's route for one event: into the bridge when it has one,
 // otherwise straight to io.
-void DeliverWin32Input(Win32InputBridge* bridge, ImGuiIO& io, const Win32Input& input, ImVec2 mouseScale = ImVec2(1, 1));
+void DeliverWin32Input(Win32InputBridge* bridge, ImGuiIO& io, const Win32Input& input, const MouseMap& mouse = MouseMap());
 
 // Whether the backend may set the OS cursor. Set from either thread, so it is
 // kept here rather than in io.ConfigFlags.

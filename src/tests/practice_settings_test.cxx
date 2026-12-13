@@ -225,6 +225,10 @@ int main() {
         MeterOptions oil; oil.oilFull = true;
         CHECK(!ReadMeterOptions(json::object()).oilFull && !ReadMeterOptions(json{{"oil_full", "yes"}}).oilFull &&
             ReadMeterOptions(json::parse(MeterOptionsJson(oil).dump())).oilFull);
+        // The Ultra music swap stays the game's unless it is saved as a literal false.
+        MeterOptions quiet; quiet.ultraMusic = false;
+        CHECK(ReadMeterOptions(json::object()).ultraMusic && ReadMeterOptions(json{{"ultra_music", "no"}}).ultraMusic &&
+            !ReadMeterOptions(json::parse(MeterOptionsJson(quiet).dump())).ultraMusic);
     }
     // No input display unless one is saved by name, and a round trip keeps each.
     for (const json& inputs : {json(), json("Stick"), json(1), json(true)}) CHECK(ReadMeterOptions(json{{"hud_inputs", inputs}}).inputs == InputDisplay::Off);

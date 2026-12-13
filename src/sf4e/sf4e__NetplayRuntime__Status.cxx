@@ -3,7 +3,7 @@
 #include "sf4e__ReplayPlayback.hxx"
 #include "sf4e__Gamepads.hxx"
 #include "sf4e__GameThemes.hxx"
-#include "sf4e__MenuMusic.hxx"
+#include "sf4e__Music.hxx"
 #include "../netplay/PublishCadence.hxx"
 #include "../netplay/LatencyBoard.hxx"
 #include "../common/HelperFailure.hxx"
@@ -629,7 +629,7 @@ PostPublishState Publish() {
     snapshot.promptBrand = gamepads::ResolvePrompts(runtime->preferences.buttonPrompts, snapshot.inputDevice.type, snapshot.gameplayBrand);
     snapshot.pads = runtime->pads; snapshot.padLayer = runtime->padLayer;
     snapshot.runningControllerLayer = runtime->runningControllerLayer;
-    snapshot.lobbyMusicAvailable = MenuMusic::Available();
+    snapshot.music = Music::Read();
     for (int part = 0; part < netplay::GameThemePartCount; ++part) {
         const auto themePart = static_cast<netplay::GameThemePart>(part);
         snapshot.gameThemes[part] = GameThemes::Names(themePart);
@@ -869,7 +869,7 @@ void PublishAndTickDiscordInvite() {
         // Another room replaces the one being watched, as Leave does.
         runtime->watch.Stop();
         const auto revision=runtime->discordInvite.Revision();
-        if (next==discord::Next::Leave) SubmitRuntimeCommand(commands::LeaveRoom{view.session.generation,revision});
+        if (next==discord::Next::Leave) SubmitRuntimeCommand(commands::LeaveRoom{view.session.generation,commands::CloseCause::Discord,revision});
         else {
             commands::JoinRoom join;
             join.generation=view.session.generation; join.invitation=runtime->discordInvite.Secret(); join.discordRevision=revision;

@@ -35,7 +35,8 @@ std::optional<std::string> UpdatePrompt::Resolve(const platform::ServiceSnapshot
     return std::nullopt;
 }
 
-UpdatePrompt::Answer UpdatePrompt::AnswerOf(NoticeResult result) {
+UpdatePrompt::Answer UpdatePrompt::AnswerOf(NoticeResult result, unsigned closed) const {
+    if (closed != notice_ || result == NoticeResult::None) return Answer::Withdrawn;
     return result == NoticeResult::UpdateNow ? Answer::UpdateNow : result == NoticeResult::SkipUpdate ? Answer::Skip : Answer::Later;
 }
 

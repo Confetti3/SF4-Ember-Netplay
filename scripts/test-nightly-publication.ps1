@@ -110,6 +110,7 @@ try {
         $script:gameRunning = $false
         $script:receipt = [pscustomobject]@{sourceFingerprint=$snapshot.fingerprint;baseRevision=$snapshot.revision;symbols=$symbolReceipt}
         $script:installedSymbols = @{}
+        $script:buildPc = $false
         if (Test-Path -LiteralPath $dist) { Remove-Item -LiteralPath $dist -Recurse }
         New-Item -ItemType Directory -Path $dist | Out-Null
     }
@@ -176,6 +177,8 @@ try {
             if ($operation -eq 'prepare') { return $folder }
             return
         }
+        # The -BuildHost build's copy, checkout and build on the build PC, which only Invoke-NightlyBuildPcBuild makes.
+        if ($Command -in @('ssh', 'scp') -and $script:buildPc) { return }
         if ($Command -in @('ssh', 'scp')) {
             if ($Command -eq 'ssh') {
                 Check ($Arguments[-1] -match '^bash -s -- (ember-rooms(?:-box)?) ([0-9a-f]{64}) [0-9a-f]{64} [0-9a-f]{64} ([0-9a-f]{32}) (prepare|commit|cleanup)$') 'Unexpected host staging command'
@@ -971,6 +974,28 @@ try {
             Check (!(Test-Ran 'git *') -and !(Test-Ran 'op *') -and !(Test-Ran 'gh *')) 'A Nightly channel without an Ember service reached git, gh or a build step'
         }
         Pass 'a Nightly channel that names no Ember service is refused before git, gh or a build step'
+        # -BuildHost: the host, -RemoteSource and the revision are checked before any remote call, and the build PC's
+        # checkout builds exactly the revision, whether its branch was behind or ahead.
+        Reset-Fake
+        $script:buildPc = $true
+        $revision = $snapshot.revision
+        $buildOnPc = { param($BuildHost, $RemoteSource, $Revision) Invoke-NightlyBuildPcBuild $fixture $BuildHost $RemoteSource $Revision $script:nightlyService }
+        foreach ($bad in @('relative/sf4-nightly', '/sf4-nightly', '/', '/mnt/games/../sf4-nightly', '/mnt/games/sf4 nightly', "/mnt/games/sf4-nightly';reboot;'")) {
+            Reject { & $buildOnPc 'laptop' $bad $revision } '*-RemoteSource must be an absolute Linux path inside a folder*'
+        }
+        Reject { & $buildOnPc 'laptop;reboot' '/mnt/games/sf4-publish/sf4-nightly' $revision } '*Invalid -BuildHost*'
+        Reject { & $buildOnPc 'laptop' '/mnt/games/sf4-publish/sf4-nightly' 'nightly' } '*full commit hash*'
+        Check ($script:commands.Count -eq 0) 'A refused -BuildHost build reached ssh or scp'
+        & $buildOnPc 'laptop' '/mnt/games/sf4-publish/sf4-nightly/' $revision | Out-Null
+        $copy, $sync, $build = $script:commands
+        Check ($copy.command -ceq 'scp' -and $copy.argv[-1] -ceq 'laptop:/mnt/games/sf4-publish/build-target.json') 'build-target.json did not go beside the checkout'
+        Check ($sync.command -ceq 'ssh' -and $sync.argv[-1] -clike "*git -C '/mnt/games/sf4-publish/sf4-nightly' status --porcelain --untracked-files=all*" -and
+            $sync.argv[-1] -clike "*&& git -C '/mnt/games/sf4-publish/sf4-nightly' checkout -q -B nightly $revision") 'The checkout was not checked clean and set to the revision'
+        Check ($sync.argv[-1] -notmatch 'merge') 'The checkout still fast-forwards a branch'
+        Check ($build.argv[-1] -clike "SF4_PUBLISH_CHECKOUT='sf4-nightly' * -EmberService '$($script:nightlyService)' && *" -and
+            $build.argv[-1] -clike "*'/mnt/games/sf4-publish/logs/nightly-$revision.log'") 'The build did not get its quoted checkout, service and log'
+        Check ((ConvertTo-NightlyShellWord "it's") -ceq "'it'\''s'") 'A quote was not escaped for the build PC''s shell'
+        Pass '-BuildHost refuses a bad host, path or revision before any ssh, and the build PC builds exactly the revision'
         # ---- Stable: the same release machine, bound to the Stable repository by its channel.
         $stableNotes = Join-Path $fixture 'RELEASE_NOTES_stable.md'
         Write-Fixture $stableNotes "Stable fixture notes`n"

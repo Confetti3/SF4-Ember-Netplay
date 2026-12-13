@@ -6,11 +6,17 @@ use std::{fs, path::Path, path::PathBuf};
 use ember_protocol::encoding::{OriginPolicy, check_origin, is_prefixed_id};
 use serde::{Deserialize, Serialize};
 
+pub use self::door::{Accounts, PublicDoor};
+pub use self::moderation::ModeratorRoles;
 pub use self::sites::SignInSite;
+pub use self::supporters::SupporterRole;
 use crate::linking::Site;
 
 mod deployed;
+mod door;
+pub mod moderation;
 pub mod sites;
+pub mod supporters;
 
 /// Provider kinds this build can serve. `direct` is a platform that calls
 /// the generic API itself with its provider credential; `mock` also gets the
@@ -194,6 +200,18 @@ pub struct Discord {
     /// Discord's API, replaced only by tests.
     #[serde(default = "discord_api")]
     pub api_base: String,
+    /// Ember's Discord server, which the app's bot has joined: where
+    /// `supporters` and `moderation` read their roles. Needed by either.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guild_id: Option<String>,
+    /// The role whose holders get the Ember Supporter mark, read with the
+    /// app's bot (`discord_bot_token`). Off when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supporters: Option<SupporterRole>,
+    /// The roles whose holders moderate public rooms, read with the app's
+    /// bot (`discord_bot_token`). No moderator when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moderation: Option<ModeratorRoles>,
 }
 
 fn friends_on() -> bool {
@@ -226,6 +244,13 @@ pub struct Rooms {
     /// games are rated as anyone's, so their opponents' ratings stay fair.
     #[serde(default)]
     pub developers: Vec<String>,
+    /// What the door of a public room nobody's connection opened checks
+    /// (`moderation::admit`). `null` lets every player in, for a bridge whose
+    /// players' Ember builds cannot yet show the code of conduct or a
+    /// moderator's case; moderators can then close rooms but open no cases.
+    /// Required either way (`door::stated`).
+    #[serde(deserialize_with = "door::stated")]
+    pub door: Option<PublicDoor>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -269,6 +294,9 @@ pub struct Connection {
     /// The connection may open public rooms for its linked players.
     #[serde(default)]
     pub rooms: Option<ConnectionRooms>,
+    /// Who the matches it creates may seat. Kind `blumint` only.
+    #[serde(default)]
+    pub seating: Seating,
 }
 
 fn enabled() -> bool {
@@ -300,6 +328,20 @@ impl Disputes {
             _ => None,
         }
     }
+}
+
+/// Who a BluMint match may seat.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Seating {
+    /// Only an Ember ID linked on the connection here; any other is named
+    /// back to the platform as unlinked, so it can ask the player to connect.
+    #[default]
+    Linked,
+    /// Any Ember ID the platform names, which it found on another bridge.
+    /// The seat holds the Ember ID alone until the player's first claim on
+    /// the match, which links them (`linking::seat`).
+    ByClaim,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -353,6 +395,12 @@ impl Connection {
         if self.is_blumint() && chosen {
             return Err(format!(
                 "{}: a blumint connection's lookup, disputes and results are fixed by its kind",
+                self.id
+            ));
+        }
+        if self.seating != Seating::Linked && !self.is_blumint() {
+            return Err(format!(
+                "{}: seating is a blumint connection's setting",
                 self.id
             ));
         }
@@ -508,6 +556,7 @@ impl Config {
                     disputes: None,
                     results_url: None,
                     rooms: None,
+                    seating: Seating::Linked,
                 }],
             }],
         }
@@ -545,6 +594,26 @@ impl Config {
             if self.integration_secrets.is_none() {
                 return Err("discord needs integration_secrets for its client secret".into());
             }
+            if discord
+                .guild_id
+                .as_deref()
+                .is_some_and(|guild| !ember_protocol::discord::is_user_id(guild))
+            {
+                return Err("discord.guild_id must be the server's numeric ID".into());
+            }
+            if (discord.supporters.is_some() || discord.moderation.is_some())
+                && discord.guild_id.is_none()
+            {
+                return Err(
+                    "discord.supporters and discord.moderation need discord.guild_id".into(),
+                );
+            }
+            if let Some(role) = &discord.supporters {
+                role.validate()?;
+            }
+            if let Some(roles) = &discord.moderation {
+                roles.validate()?;
+            }
         }
         for (index, site) in self.sign_in_sites.iter().enumerate() {
             site.validate(self.policy())?;
@@ -564,6 +633,18 @@ impl Config {
             }
             if self.integration_secrets.is_none() {
                 return Err("rooms needs integration_secrets for the supervisor secret".into());
+            }
+            let takes_discord = matches!(
+                rooms.door.and_then(PublicDoor::accounts),
+                Some(Accounts::Discord { .. } | Accounts::SteamOrDiscord { .. })
+            );
+            if takes_discord && self.discord.is_none() {
+                return Err(
+                    "rooms.door.discord_min_age_days needs discord; set it to null to \
+                            open public rooms without a Discord account (a Steam account \
+                            alone, or none with \"steam\": false)"
+                        .into(),
+                );
             }
         }
         if !(MIN_MATCH_EXPIRY_HOURS..=MAX_MATCH_EXPIRY_HOURS).contains(&self.match_expiry_hours) {
@@ -716,213 +797,5 @@ pub fn is_slug(text: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    /// The capabilities name the archive's listing: beside the bucket on the
-    /// host that serves it, whatever that host is.
-    #[test]
-    fn the_archive_names_where_it_lists_its_games() {
-        let archive = |bucket: &str, public_base: &str| Archive {
-            endpoint: "http://127.0.0.1:9400".into(),
-            bucket: bucket.into(),
-            region: default_region(),
-            access_key: "key".into(),
-            public_base: public_base.into(),
-        };
-        let staging = archive("replays", "https://bridge-staging.example/archive/replays");
-        assert_eq!(
-            staging.listing_url().as_deref(),
-            Some("https://bridge-staging.example/archive/v1/archive")
-        );
-        let own_site = archive("replays-live", "https://archive.example/replays-live");
-        assert_eq!(
-            own_site.listing_url().as_deref(),
-            Some("https://archive.example/v1/archive")
-        );
-        assert_eq!(
-            archive("other", "https://s3.example/replays").listing_url(),
-            None
-        );
-    }
-
-    /// Whether a configuration with one connection of `kind` and these extra
-    /// settings is accepted.
-    fn validated(
-        kind: &str,
-        extra: serde_json::Value,
-        loopback: bool,
-        allow_private_webhooks: bool,
-    ) -> Result<(), String> {
-        let mut connection = json!({
-            "id": "bm-partner", "kind": kind, "environment": "staging", "display_name": "BluMint",
-        });
-        connection
-            .as_object_mut()
-            .unwrap()
-            .extend(extra.as_object().unwrap().clone());
-        let config: Config = serde_json::from_value(json!({
-            "bridge_id": ember_protocol::encoding::prefixed_id("brg", [7; 16]),
-            "display_name": "Test bridge",
-            "origin": "https://bridge.example",
-            "listen": "127.0.0.1:0",
-            "database": "bridge.sqlite3",
-            "secrets": "secrets.json",
-            "allow_loopback_http": loopback,
-            "allow_private_webhooks": allow_private_webhooks,
-            "tenants": [{ "id": "bm", "name": "BluMint", "connections": [connection] }],
-        }))
-        .unwrap();
-        config.validate()
-    }
-
-    fn with_api_base(kind: &str, api_base: &str, loopback: bool) -> Result<(), String> {
-        validated(kind, json!({ "api_base": api_base }), loopback, false)
-    }
-
-    fn with_settings(kind: &str, settings: serde_json::Value) -> Result<(), String> {
-        validated(kind, settings, false, false)
-    }
-
-    /// A direct connection with this `results_url`.
-    fn with_results_url(url: &str, allow_private_webhooks: bool) -> Result<(), String> {
-        validated(
-            "direct",
-            json!({ "results_url": url }),
-            false,
-            allow_private_webhooks,
-        )
-    }
-
-    #[test]
-    fn a_connections_api_is_an_https_origin_and_api() {
-        assert!(with_api_base(BLUMINT, "https://staging.blumint.io/api", false).is_ok());
-        for refused in [
-            "http://staging.blumint.io/api",
-            "http://127.0.0.1:9000/api",
-            "https://staging.blumint.io/api/",
-            "https://staging.blumint.io/v2/api",
-            "https://user:pass@staging.blumint.io/api",
-            "https://staging.blumint.io/api?key=1",
-            "https://staging.blumint.io",
-        ] {
-            assert!(with_api_base(BLUMINT, refused, false).is_err(), "{refused}");
-        }
-        // Local tests may use loopback http, and nothing else.
-        assert!(with_api_base(BLUMINT, "http://127.0.0.1:9000/api", true).is_ok());
-        assert!(with_api_base(BLUMINT, "http://staging.blumint.io/api", true).is_err());
-        // A kind that calls no API takes none.
-        assert!(with_api_base("direct", "https://staging.blumint.io/api", false).is_err());
-    }
-
-    #[test]
-    fn blumints_lookup_disputes_and_results_are_fixed_by_its_kind() {
-        assert!(with_settings(BLUMINT, json!({})).is_ok());
-        for chosen in [
-            json!({ "discord_lookup": true }),
-            json!({ "lookup_sites": ["challonge"] }),
-            json!({ "disputes": "restart" }),
-            json!({ "disputes": "review" }),
-            json!({ "results_url": "https://bot.example/results" }),
-        ] {
-            assert!(with_settings(BLUMINT, chosen.clone()).is_err(), "{chosen}");
-        }
-        // A mock connection, for local testing, may set all of them.
-        let all = json!({
-            "discord_lookup": true, "disputes": "restart",
-            "results_url": "https://bot.example/results",
-            "rooms": { "max_open": 8 },
-        });
-        for kind in ["direct", "mock"] {
-            assert!(with_settings(kind, all.clone()).is_ok(), "{kind}");
-        }
-    }
-
-    #[test]
-    fn a_results_url_follows_the_rules_of_a_webhook_url() {
-        assert!(with_results_url("https://bot.example/ember/results", false).is_ok());
-        let too_long = format!("https://bot.example/{}", "a".repeat(2100));
-        for refused in [
-            "http://bot.example/results",
-            "https://user:secret@bot.example/results",
-            "https://bot.example:8443/results",
-            "https://bot.example/results#fragment",
-            "https://127.0.0.1/results",
-            "https://169.254.169.254/results",
-            "not a url",
-            too_long.as_str(),
-        ] {
-            assert!(with_results_url(refused, false).is_err(), "{refused}");
-        }
-        // Local receivers are for tests only; metadata addresses and
-        // credentials stay refused.
-        assert!(with_results_url("http://127.0.0.1:9000/results", true).is_ok());
-        assert!(with_results_url("https://bot.example:8443/results", true).is_ok());
-        assert!(with_results_url("http://169.254.169.254/results", true).is_err());
-        assert!(with_results_url("http://user:secret@127.0.0.1:9000/results", true).is_err());
-    }
-
-    #[test]
-    fn a_connection_looks_up_only_sites_the_bridge_has() {
-        let config = |lookup_sites: serde_json::Value| -> Result<(), String> {
-            let site: serde_json::Value = serde_json::from_slice(
-                &std::fs::read(concat!(
-                    env!("CARGO_MANIFEST_DIR"),
-                    "/deploy/sites/challonge.json"
-                ))
-                .unwrap(),
-            )
-            .unwrap();
-            let config: Config = serde_json::from_value(json!({
-                "bridge_id": ember_protocol::encoding::prefixed_id("brg", [7; 16]),
-                "display_name": "Test bridge", "origin": "https://bridge.example", "listen": "127.0.0.1:0",
-                "database": "bridge.sqlite3", "secrets": "secrets.json",
-                "integration_secrets": "integrations.json",
-                "sign_in_sites": [site],
-                "tenants": [{ "id": "t", "name": "T", "connections": [{
-                    "id": "bot", "kind": "direct", "environment": "staging", "display_name": "Bot",
-                    "lookup_sites": lookup_sites,
-                }] }],
-            }))
-            .unwrap();
-            config.validate()
-        };
-        assert!(config(json!(["challonge"])).is_ok());
-        assert!(config(json!(["startgg"])).is_err());
-    }
-
-    #[test]
-    fn replays_are_kept_at_least_thirty_days() {
-        let retention = |days: u64| {
-            let mut config: Config = serde_json::from_value(json!({
-                "bridge_id": ember_protocol::encoding::prefixed_id("brg", [7; 16]),
-                "display_name": "Test bridge", "origin": "https://bridge.example", "listen": "127.0.0.1:0",
-                "database": "bridge.sqlite3", "secrets": "secrets.json", "tenants": [],
-            }))
-            .unwrap();
-            assert!(config.replay_retention.is_none(), "kept forever by default");
-            config.replay_retention = Some(ReplayRetention { days, backup: None });
-            config.validate()
-        };
-        for accepted in [30, 365] {
-            assert!(retention(accepted).is_ok(), "{accepted}");
-        }
-        for refused in [0, 29] {
-            assert!(retention(refused).is_err(), "{refused}");
-        }
-    }
-
-    #[test]
-    fn a_connections_open_rooms_are_one_to_sixty_four() {
-        let rooms =
-            |max_open: u32| with_settings("direct", json!({ "rooms": { "max_open": max_open } }));
-        for accepted in [1, 8, 64] {
-            assert!(rooms(accepted).is_ok(), "{accepted}");
-        }
-        for refused in [0, 65] {
-            assert!(rooms(refused).is_err(), "{refused}");
-        }
-    }
-}
+#[path = "config_tests.rs"]
+mod tests;

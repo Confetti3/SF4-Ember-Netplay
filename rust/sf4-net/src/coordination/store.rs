@@ -495,6 +495,7 @@ impl RaftStorage<RoomTypes> for Store {
         }
         memory.observations = memory.observations.saturating_add(replaced);
         memory.publish_commit();
+        super::cost::applied(entries.len());
         Ok(receipts)
     }
     async fn get_snapshot_builder(&mut self) -> Self {

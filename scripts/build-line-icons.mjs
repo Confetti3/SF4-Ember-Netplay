@@ -63,6 +63,8 @@ const icons = [
   // Home's corner links: Twitter's bird, and the cup that stands for Ko-fi (the set has no Ko-fi logo).
   ['Twitter', ['brand-twitter']],
   ['Coffee', ['coffee']],
+  // The supporter mark on a player card.
+  ['Heart', ['heart']],
 ];
 
 // `d` checked against what LineIcons.cxx strokes and written back as its

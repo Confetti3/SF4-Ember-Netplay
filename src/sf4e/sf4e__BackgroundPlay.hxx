@@ -68,5 +68,9 @@ namespace sf4e {
 		bool HidesFromGame(const Policy& policy);
 		// The game's window, as the last pad update found it; null before.
 		HWND__* GameWindow();
+		// Whether the game's sound is heard now, by the frame's own checks (its
+		// window in front and not minimized, or kept by the policy). Any thread;
+		// true before the window is known.
+		bool SoundHeard();
 	}
 }

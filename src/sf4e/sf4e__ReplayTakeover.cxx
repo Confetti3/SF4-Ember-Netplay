@@ -7,13 +7,17 @@
 
 #include "../Dimps/Dimps__Game__Battle.hxx"
 #include "../Dimps/Dimps__Game__Battle__System.hxx"
+#include "../Dimps/Dimps__Pad.hxx"
+#include "../common/PadBindingRecords.hxx"
 #include "../common/ReplayRecorder.hxx"
 #include "sf4e__BattleFighters.hxx"
 #include "sf4e__Game__Battle__System.hxx"
 #include "sf4e__ReplayPlayback.hxx"
+#include "sf4e__SelfTest.hxx"
 
 namespace {
 using rSystem = Dimps::Game::Battle::System;
+using rPad = Dimps::Pad::System;
 using fSystem = sf4e::Game::Battle::System;
 namespace takeover = sf4e::takeover;
 using takeover::Phase;
@@ -35,6 +39,7 @@ struct Takeover {
 	std::uint32_t frame = 0;
 	unsigned otherWord = 0;
 	std::vector<Step> asked;
+	sf4e::gamepads::FightMappingLoan mapping;
 	Takeover() { save.stake = sf4e::memento::Stake::Optional; }
 } s_takeover;
 
@@ -59,6 +64,25 @@ bool ReadRound(const sf4e::replay::Recorder& recorder, takeover::Recording& out)
 	return true;
 }
 
+// The fighter taken is the player's as in a fight. While the takeover plays,
+// the game maps every pad and keyboard through its fight table, as it does in
+// a match; held at the round's end or over, the tables are the replay's again
+// (PadBindingRecords.hxx: FightMappingLoan). The game maps a replay for its
+// menus, so a button the player set to Focus attack or 3P pressed nothing.
+// The pad update read the tables before this frame's battle update, so the
+// frame a takeover begins on is still the menu table's.
+void MapForPhase() {
+	rPad* pad = rPad::staticMethods.GetSingleton ? rPad::staticMethods.GetSingleton() : nullptr;
+	if (!pad) return;
+	int& mapping = *rPad::GetActiveButtonMapping(pad);
+	if (s_takeover.phase == Phase::Playing) s_takeover.mapping.Hold(mapping);
+	else s_takeover.mapping.Return(mapping);
+}
+void Enter(Phase phase) {
+	s_takeover.phase = phase;
+	MapForPhase();
+}
+
 void GiveBack(bool engineAlive) {
 	if (!s_takeover.save.used) return;
 	if (engineAlive) fSystem::SaveState::Free(&s_takeover.save);
@@ -68,13 +92,13 @@ void GiveBack(bool engineAlive) {
 // The takeover ends: its save is given back and the replay is the recorder's again.
 void Finish(bool engineAlive) {
 	GiveBack(engineAlive);
-	s_takeover.phase = Phase::Off;
+	Enter(Phase::Off);
 }
 
 // The recorder stops playing, so what the battle reads is the takeover's from the next update.
 void Stop(sf4e::replay::Recorder& recorder) {
 	recorder.mode = sf4e::replay::RecorderStopped;
-	s_takeover.phase = Phase::Playing;
+	Enter(Phase::Playing);
 }
 
 // A save that does not load leaves the battle, as a replay's jump back does.
@@ -129,10 +153,11 @@ std::uint32_t sf4e::replaytakeover::BeforeUpdate(rSystem* system) {
 	if (s_takeover.phase != Phase::Playing) return refused;
 	// The knockout or the time running out ends the takeover's round; the cadence holds the battle there.
 	if (!(system->*rSystem::publicMethods.IsFight)()) {
-		s_takeover.phase = Phase::RoundOver;
+		Enter(Phase::RoundOver);
 		spdlog::info("Takeover: the round is over at frame {}", sf4e::replaytakeover::Cursor(*recorder, Simulated(system)));
 		return refused;
 	}
+	MapForPhase();
 	const int side = s_takeover.plan.side;
 	const std::uint32_t frame = sf4e::replaytakeover::Cursor(*recorder, Simulated(system));
 	takeover::FrameFeed feed;
@@ -144,11 +169,13 @@ std::uint32_t sf4e::replaytakeover::BeforeUpdate(rSystem* system) {
 	return refused;
 }
 
-sf4e::replaytakeover::Source sf4e::replaytakeover::SourceOf(int side, unsigned& word) {
-	if (s_takeover.phase == Phase::Off || side < 0 || side > 1) return Source::Native;
-	if (side == s_takeover.plan.side) return Source::Player;
-	word = s_takeover.otherWord;
-	return Source::Other;
+std::optional<sf4e::Pad::SideRead> sf4e::replaytakeover::ReadFor(int side, sf4e::Pad::System& pad) {
+	if (s_takeover.phase == Phase::Off || side < 0 || side > 1) return std::nullopt;
+	if (side != s_takeover.plan.side) return sf4e::Pad::SideRead{s_takeover.otherWord, s_takeover.otherWord};
+	// Both words on every read, mapped first: NativeButtons keeps a menu capture for each.
+	sf4e::Pad::SideRead player{pad.NativeButtons(0, false), pad.NativeButtons(0, true)};
+	sf4e::selftest::MatchInput(side, player.mapped, player.raw);
+	return player;
 }
 
 sf4e::takeover::Phase sf4e::replaytakeover::GetPhase() { return s_takeover.phase; }

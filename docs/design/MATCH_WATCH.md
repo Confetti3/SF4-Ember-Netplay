@@ -312,7 +312,7 @@ No. A player session is enough.
   (`src/sf4e/sf4e__UserApp.cxx:207-240`, `src/session/MatchAuthority.cxx:199-221`).
   - GGPO withholds RUNNING until every spectator synchronizes, for up to
     `SyncDeadlineMs` (5 s). After that, `SpectatorPolicy` drops slow
-    spectators (`src/common/SpectatorPolicy.hxx:7-28, 96-101`).
+    spectators (`src/common/SpectatorPolicy.hxx:7-42, 122-160`).
   - Limits: `MaxSpectators = 14` (`src/common/RoomLimits.hxx:10`) and
     `MAX_GAME_LINKS = 15` (`rust/sf4-net/src/service/mod.rs:44`).
   - A spectator added during a game waits in `watchingNext`, and moves into
@@ -1093,7 +1093,7 @@ What each watcher costs:
 - **P1 (GGPO host):**
   - one QUIC game link and one 60 Hz input stream;
   - GGPO waits for every spectator's sync before RUNNING, for up to 5 s
-    (`SpectatorPolicy.hxx:7-15, 96-101`).
+    (`SpectatorPolicy.hxx:7-18, 122-128`).
 - **The coordination leader** (either fighter):
   - it replicates every committed checkpoint append to each watcher, as a
     learner;

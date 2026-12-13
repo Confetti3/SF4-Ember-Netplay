@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "Moderation.hxx"
 #include "SessionController.hxx"
 #include "TournamentPlay.hxx"
 #include "WatchPlay.hxx"
@@ -32,6 +33,8 @@ struct Assignment {
 	// nobody played it in time.
 	bool Finished() const { return state == "completed" || state == "cancelled" || state == "failed" || Expired(); }
 	bool Expired() const { return state == "expired"; }
+	// Its organizer is checking a result (the bridge's needs_review).
+	bool InReview() const { return state == "needs_review"; }
 	// Past its expiry by `unixNow`, this PC's clock (0 when unknown, never past).
 	bool Lapsed(std::uint64_t unixNow) const { return expiresAt != 0 && unixNow > expiresAt + ExpirySkewSeconds; }
 	// A player can go and play it now: its players are being gathered, its room
@@ -58,6 +61,10 @@ struct Command {
 	enum class Op : std::uint8_t {
 		None, Refresh, Play, Stop, RoomList, RoomCreate, RoomTicket, Watch,
 		RankingStanding, RankingChoose, RankingBoard, PointsBoard, RankingRating, SavePack, LevelsMe,
+		// The public rooms panel's moderation requests (netplay/Moderation.hxx).
+		ModerationStanding, ConductAccept, WarningAcknowledge,
+		// A report of another member of the public room this PC is in (netplay/PlayerReports.hxx).
+		PlayerReport,
 	} op = Op::None;
 	std::string bridgeId, matchId;
 	// RoomCreate names and sizes the new room; RoomTicket names the room to join.
@@ -72,6 +79,12 @@ struct Command {
 	std::string listingName, listingCountry;
 	// PointsBoard: whose points board to read; -1 for the account board.
 	int fighter = -1;
+	// WarningAcknowledge: the case the player read.
+	std::uint64_t caseId = 0;
+	// PlayerReport: the room is roomId, the member is named by the card token
+	// their ticket carried, and why.
+	std::string card;
+	moderation::ReportReason reason = moderation::ReportReason::Other;
 	// The interface's identity for a public room or ranking choice request,
 	// increasing, chosen by its panel. The runtime carries it to the request's
 	// answer, and a newer one supersedes a create, ticket or choice in flight.
@@ -80,10 +93,10 @@ struct Command {
 	bool Valid() const {
 		return bridgeId.size() <= MaxField && matchId.size() <= MaxField && roomId.size() <= MaxField &&
 			roomName.size() <= 64 && capacity >= 0 && capacity <= 16 && listingName.size() <= 32 &&
-			listingCountry.size() <= 2;
+			listingCountry.size() <= 2 && card.size() <= MaxField;
 	}
 	std::size_t Bytes() const {
-		return bridgeId.size() + matchId.size() + roomName.size() + roomId.size() + listingName.size() + listingCountry.size();
+		return bridgeId.size() + matchId.size() + roomName.size() + roomId.size() + listingName.size() + listingCountry.size() + card.size();
 	}
 };
 

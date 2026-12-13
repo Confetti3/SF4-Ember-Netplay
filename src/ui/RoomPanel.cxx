@@ -250,6 +250,25 @@ void ChatPanelRows(std::vector<MenuEntry>& rows,unsigned unread,bool shown,bool 
  if(unread)rows.back().value=std::to_string(unread);
  rows.push_back(Row("room-hide-chat",loc::T("room.v2.hide_chat"),loc::T("room.v2.hide_detail"),open));
 }
+// Who sets the rules a table's read-only rows show: its host, an Arcade room
+// (when it was created, for every table), or the tournament bound to it. At an
+// Arcade cabinet and a tournament's table nobody rotates in, so their set has a
+// length only.
+struct TableRulesSource {
+ enum class Kind{Host,Arcade,Tournament} kind;
+ static TableRulesSource Of(const room::Snapshot& s,bool boundTable){
+  return {boundTable?Kind::Tournament:room::RulesOf(s).rulesFixed?Kind::Arcade:Kind::Host};
+ }
+ const char* Detail()const{
+  switch(kind){
+  case Kind::Tournament:return loc::T("room.rules.tournament");
+  case Kind::Arcade:return loc::T("room.rules.arcade");
+  case Kind::Host:break;
+  }
+  return loc::T("room.rules.host_only");
+ }
+ bool SetLengthOnly()const{return kind!=Kind::Host;}
+};
 }
 bool ApplicationShell::SendRoom(room::Action action, const ShellView& view, const Submit& submit) {
     // Button disabled state is a rendering affordance; keyboard/controller
@@ -333,7 +352,7 @@ struct ApplicationShell::RoomScreenRows {
 std::vector<MenuEntry> ApplicationShell::RoomEntries(const ShellView& v) {
  using namespace room;
  auto& nav=menu_.navigation; const auto& s=v.room;
- if(roomEpoch_!=s.roomEpoch){roomEpoch_=s.roomEpoch;chat_[0]=0;selectedTable_=0;rulesDirty_=false;tableAsk_={};offerSent_={};
+ if(roomEpoch_!=s.roomEpoch){roomEpoch_=s.roomEpoch;selectedTable_=0;rulesDirty_=false;tableAsk_={};offerSent_={};
   std::snprintf(roomName_,sizeof(roomName_),"%s",s.name.c_str());roomCapacity_=s.capacity;roomTableCount_=static_cast<int>(TablesInPlay(s));
   if(const auto* local=Member(s,s.localMember))if(local->table>=0&&local->table<static_cast<int>(s.tables.size()))selectedTable_=local->table;
  }
@@ -398,6 +417,8 @@ std::vector<MenuEntry> ApplicationShell::RoomEntries(const ShellView& v) {
   row.choices.push_back({"steam-profile",loc::T("room.steam_profile"),loc::T(m->steamId.Present()?"room.steam_profile.detail":"room.steam_profile.none"),m->steamId.Present()});
   if(!tournamentRoom)row.choices.push_back({"kick",loc::T("room.kick_member"),loc::Tf("room.kick_member.detail",m->name),host});
   row.choices.push_back({"transfer-host",loc::T("room.transfer_host"),loc::Tf("room.transfer_host.detail",m->name),host&&!room::IsWatcher(s,*id)});
+  // Report last, where a report can name the member (netplay::reports::TargetOf).
+  if(ReportTarget(v,*id))row.choices.push_back({"report-player",loc::T("report.action"),loc::T("report.action_detail")});
   row.popout=true;
  }
  if(!active) {
@@ -565,9 +586,11 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     std::string summary=loc::Tf(s.practice?"room.rules_summary_practice":"room.rules_summary",static_cast<int>(t.rules.roundCount),static_cast<int>(room::MatchRoundTime(s,t)),
      loc::T(t.rules.editionSelect?"common.on":"common.off"));
     if(s.delayPolicy==room::DelayPolicy::Own)summary=loc::Tf("room.rules_summary_own_delay",summary);
-    rows.push_back(ReadOnlyValue("rules",loc::T("room.table_rules"),summary,loc::T(boundTable?"room.rules.tournament":room::RulesOf(s).rulesFixed?"room.rules.arcade":"room.rules.host_only")));
-    rows.push_back(ReadOnlyValue("set-rules",loc::T("room.table_set"),room::RulesOf(s).cabinets?SetLengthText(t.rules.format):SetSummaryText(t.rules),
-     t.rules.format==room::SetFormat::Unlimited||room::RulesOf(s).cabinets?loc::T("rules.set_length.detail"):RotationDetail(t.rules.rotation)));
+    const auto source=TableRulesSource::Of(s,boundTable);
+    rows.push_back(ReadOnlyValue("rules",loc::T("room.table_rules"),summary,source.Detail()));
+    const bool lengthOnly=source.SetLengthOnly();
+    rows.push_back(ReadOnlyValue("set-rules",loc::T("room.table_set"),lengthOnly?SetLengthText(t.rules.format):SetSummaryText(t.rules),
+     lengthOnly||t.rules.format==room::SetFormat::Unlimited?loc::T("rules.set_length.detail"):RotationDetail(t.rules.rotation)));
     if(room::RulesOf(s).keeperOption)rows.push_back(ReadOnlyValue("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),
      loc::T(t.rules.winnerKeepsFighter?"common.on":"common.off"),loc::T("rules.winner_keeps_fighter.detail")));
     return;
@@ -723,6 +746,7 @@ void ApplicationShell::RoomMemberRows(std::vector<MenuEntry>& rows,const RoomScr
    // Block is on this page only, for a member whose card the bridge returned.
    if(relate&&points.relation!=netplay::levels::Relation::Blocked)
     rows.push_back(ConfirmRow("friend-block",loc::T("friends.block"),loc::T("friends.block_detail")));
+   if(m&&ReportTarget(c.v,m->id))rows.push_back(Row("report-player",loc::T("report.action"),loc::T("report.action_detail")));
 }
 void ApplicationShell::RoomChatRows(std::vector<MenuEntry>& rows,const RoomScreenRows& c) {
  using namespace room;
@@ -731,10 +755,10 @@ void ApplicationShell::RoomChatRows(std::vector<MenuEntry>& rows,const RoomScree
   // sends what the box holds, and not again while that same text is on its way. An empty box is a text
   // row instead, so Select opens the keyboard to write in it, the pad's on-screen one included, and its
   // Done sends (RoomAction).
-  const bool draft=HasChatText(chat_);
+  const bool draft=outbox_.HasDraft();
   rows.push_back(Row("compose",loc::T("room.compose_message"),loc::T("chat.detail"),
-   ChatTypable(v)&&(!draft||(!queuedChat_&&!(ChatInFlight(clock_.Now())&&pendingChat_->text==chat_)))));
-  rows.back().value=chat_;
+   ChatTypable(v)&&(!draft||!outbox_.DraftHeld(clock_.Now()))));
+  rows.back().value=outbox_.Draft();
   if(draft)rows.back().hint=loc::T("chat.send");else{rows.back().text=true;rows.back().textLimit=room::MaximumChatBytes;}
 }
 void ApplicationShell::RoomAdminRows(std::vector<MenuEntry>& rows,const RoomScreenRows& c) {
@@ -767,6 +791,8 @@ MemberCardView ApplicationShell::RoomMemberCard(const ShellView& v,const MenuEnt
  const auto* m=id?Member(v.room,*id):nullptr;if(!m)return card;
  const auto tag=MemberTag(v,*m);
  card.id=e.id;card.name=m->name;card.label=e.label;card.link=*tag.link;card.marks=tag.marks;card.latency=tag.ping;
+ // The member list is the one tag that shows a supporter's heart, when it fits (the table cards and cabinets do not).
+ card.marks.supporter=SupporterOf(v,*m);
  card.mainFighter=m->id==v.room.localMember?v.preferences.mainFighter:m->mainFighter;
  card.points=PointsOf(v,*m,card.mainFighter);
  const auto status=MemberStatusText(v.room,*m,false,true);

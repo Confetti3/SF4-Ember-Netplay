@@ -321,10 +321,29 @@ void TrainingButtonRows() {
         "The Training controls button did not turn Off");
     h.Choose("training-controls-auto"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
     Check(LastLayout(h).bound[TrainingControlsButton] == BoundAuto && has("training-controls-off") && !has("training-controls-auto"), "The Training controls button did not return to automatic");
+    // Reset and Save join the Training group: Play's LS is refused, free buttons bind.
+    press("training-reset", "LS");
+    Check(LastLayout(h).bound[TrainingResetButton] == -1 && tone == Tone::Error, "Reset took the Play button");
+    press("training-reset", "LB"); press("training-save", "Y");
+    Check(LastLayout(h).bound[TrainingResetButton] == 4 && LastLayout(h).bound[TrainingSaveButton] == 3 && row("training-reset").value != loc::T("common.off"),
+        "Reset and Save did not bind their buttons");
     h.Choose("training-clear"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
     Check(training(LastLayout(h).bound) == std::make_pair(-1, -1) && row("training-record").value == loc::T("common.off") && !has("training-clear"), "Clear did not turn both Off");
+    Check(LastLayout(h).bound[TrainingResetButton] == -1 && LastLayout(h).bound[TrainingSaveButton] == -1, "Clear left Reset or Save on");
     Check(LastLayout(h).bound[TrainingControlsButton] == BoundAuto, "Clear changed the Training controls button");
     SetMenuEntriesProbe({}); SetMenuStatusProbe({});
 }
 }
-void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); }
+// Preferences that cannot be sent end in Save failed, never in Saving... for good.
+void InvalidPreferencesSaveFailed() {
+    Harness h; h.view.preferences.displayName.clear(); Prepare(h);
+    std::string status; Tone tone = Tone::Neutral; SetMenuStatusProbe([&](const char* text, Tone t) { status = text; tone = t; });
+    h.Choose("training-record"); h.view.pads[0].held = {"RS"}; h.Frame(); h.view.pads[0].held.clear(); h.Frame();
+    h.Wait(.5f); h.Frame(0, 1, 3.f);
+    Check(std::none_of(h.actions.begin(), h.actions.end(), [](const ShellAction& a) { return Is<commands::SavePreferences>(a); }), "Invalid preferences were sent");
+    // As a save the runtime never confirms ends: the failure text replaces the status line, in the error tone.
+    Check(status == loc::T("error.settings_not_saved") && tone == Tone::Error, "Invalid preferences did not end in Save failed");
+    Check(PadLogHas(h.actions.back(), "settings not saved: invalid display name length"), "The invalid check was not logged");
+    SetMenuStatusProbe({});
+}
+void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); InvalidPreferencesSaveFailed(); }

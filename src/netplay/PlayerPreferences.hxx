@@ -1,15 +1,18 @@
 #pragma once
 #include <array>
+#include <cstdio>
 #include <string>
 #include <map>
+#include <utility>
 #include <vector>
 #include "../common/ButtonPrompts.hxx"
+#include "../common/ChoiceTable.hxx"
 #include "../common/Area.hxx"
 #include "../common/ButtonLayoutTypes.hxx"
 #include "../common/Country.hxx"
 #include "../common/FighterCatalog.hxx"
 #include "../common/InputDelay.hxx"
-#include "../common/QuickChat.hxx"
+#include "../common/MusicChoices.hxx"
 #include "../common/RoomRules.hxx"
 #include "ProfileRecord.hxx"
 #include "Profiles.hxx"
@@ -132,45 +135,48 @@ constexpr const char* GameThemeLabels[GameThemePartCount] = {
     "settings.game_theme_buttons", "settings.game_theme_menu_sounds", "settings.game_theme_battle_hud" };
 
 // Fight chat (docs/design/FIGHT_CHAT.md): which room chat shows over a fight this
-// PC plays or watches, and the quick lines a fighter sends from it.
+// PC plays or watches, and the key that opens the message box there.
 struct FightChatPreferences {
     // MyTable: what the members at this player's own table say (its fighters,
     // queue and watchers); Everyone: the whole room; Off: nothing over a fight.
     enum class Scope { MyTable, Everyone, Off };
     Scope scope = Scope::MyTable;
-    // Back and a direction on the pad, or F1 to F4, send a quick line in a fight.
-    bool quickLines = true;
-    // The line each slot sends: Up, Right, Down and Left with Back held (F1 to F4).
-    QuickLine slots[quickchat::Slots] = {QuickLine::GoodGame, QuickLine::OneMore, QuickLine::Sorry, QuickLine::Lag};
-    bool operator==(const FightChatPreferences& other) const {
-        for (int slot = 0; slot < quickchat::Slots; ++slot) if (slots[slot] != other.slots[slot]) return false;
-        return scope == other.scope && quickLines == other.quickLines;
-    }
+    // The key that opens the message box over a fight, for a player whose
+    // Enter is a game button. None: the feed shows and there is no box.
+    enum class Key { Enter, T, Y, None };
+    Key key = Key::Enter;
+    // The key a fight opens the box on: none with Chat in matches Off, which is all of fight chat off.
+    Key KeyInEffect() const { return scope == Scope::Off ? Key::None : key; }
+    bool operator==(const FightChatPreferences& other) const { return scope == other.scope && key == other.key; }
     bool operator!=(const FightChatPreferences& other) const { return !(*this == other); }
     bool Valid() const;
 };
-// Each scope with the word it is saved as and its catalog key, in the enum's
-// order, which is the order Right steps through them: a scope is its own index.
-struct FightChatScopeRow { FightChatPreferences::Scope scope; const char* word; const char* key; };
-constexpr int FightChatScopeCount = 3;
-constexpr FightChatScopeRow FightChatScopes[FightChatScopeCount] = {
+// Fight chat's two choices as tables (common/ChoiceTable.hxx), each row in its
+// enum's order, which is the order Right steps through them. Preferences only
+// ever hold a value of its table (Valid, and the saved file is read by word).
+// A scope: the word it is saved as and its catalog key.
+struct FightChatScopeRow { FightChatPreferences::Scope value; const char* word; const char* key; };
+constexpr FightChatScopeRow FightChatScopes[] = {
     {FightChatPreferences::Scope::MyTable, "table", "settings.fight_chat_table"},
     {FightChatPreferences::Scope::Everyone, "everyone", "settings.fight_chat_everyone"},
     {FightChatPreferences::Scope::Off, "off", "common.off"},
 };
-static_assert(static_cast<int>(FightChatScopes[0].scope) == 0 && static_cast<int>(FightChatScopes[1].scope) == 1 &&
-    static_cast<int>(FightChatScopes[2].scope) == 2, "the scope table is in Scope's order");
-// The row of a scope: preferences only ever hold one of the table's (Valid, and
-// the saved file is read by word).
-inline const FightChatScopeRow& ScopeRowOf(FightChatPreferences::Scope scope) { return FightChatScopes[static_cast<int>(scope)]; }
-// The scope Right (delta above 0) or Left moves to from `scope`, round the table.
-inline FightChatPreferences::Scope SteppedScope(FightChatPreferences::Scope scope, int delta) {
-    const int step = delta > 0 ? 1 : FightChatScopeCount - 1;
-    return FightChatScopes[(static_cast<int>(scope) + step) % FightChatScopeCount].scope;
-}
+static_assert(choices::InOrder(FightChatScopes), "the scope table is in Scope's order");
+// A message key: the word it is saved as, its name (the letter on its keycap,
+// the same in every language, or where `translated` a catalog key) and its
+// virtual key (none for None, which opens no box). Each choice types a letter
+// or sends: a key that moves the focus instead, as Tab does, would take the
+// field's when pressed again in the open box.
+struct FightChatKeyRow { FightChatPreferences::Key value; const char* word; const char* name; bool translated; unsigned virtualKey; };
+constexpr FightChatKeyRow FightChatKeys[] = {
+    {FightChatPreferences::Key::Enter, "enter", "key.enter", true, 0x0D},
+    {FightChatPreferences::Key::T, "t", "T", false, 0x54},
+    {FightChatPreferences::Key::Y, "y", "Y", false, 0x59},
+    {FightChatPreferences::Key::None, "off", "common.off", true, 0},
+};
+static_assert(choices::InOrder(FightChatKeys), "the key table is in Key's order");
 inline bool FightChatPreferences::Valid() const {
-    for (const QuickLine line : slots) if (!quickchat::FindRow(line)) return false;
-    return static_cast<int>(scope) >= 0 && static_cast<int>(scope) < FightChatScopeCount;
+    return choices::Holds(FightChatScopes, scope) && choices::Holds(FightChatKeys, key);
 }
 
 struct PlayerPreferences {
@@ -258,9 +264,10 @@ struct PlayerPreferences {
     // The game's sound and the pads keep working while another window, such
     // as OBS, is in front (sf4e__BackgroundPlay.cxx).
     bool backgroundPlay = false;
-    // The main menu plays a stage or character theme, another one after every
-    // match, instead of its own track (sf4e__MenuMusic.cxx).
-    bool endlessLobbyMusic = true;
+    // The music player's choices (docs/design/MUSIC_PLAYER.md). Only the
+    // music player changes them (commands::Music), so a save of the other
+    // settings keeps them (AcceptedPreferences).
+    music::Choices music;
     // The theme each part loads its files from (sf4e__GameThemes.cxx), by
     // GameThemePart: a folder in <game>\ember\themes, or empty for the game's own.
     std::array<std::string, GameThemePartCount> gameThemes;
@@ -282,6 +289,11 @@ struct PlayerPreferences {
     // (sf4e__Borderless.hxx). Read at startup, like fasterDisplay. Only this
     // PC's picture changes.
     bool borderless = false;
+    // In exclusive fullscreen the game's picture keeps its own size, centred,
+    // with black around it, instead of filling the screen
+    // (sf4e__FullscreenFit.hxx). Read at startup, like borderless. Only this
+    // PC's picture changes.
+    bool fullscreenActualSize = false;
     gamepads::ButtonPrompts buttonPrompts = gamepads::ButtonPrompts::Automatic;
     bool controllerLayer = true;
     std::map<std::string, std::string> controllerMappings;
@@ -370,22 +382,41 @@ struct PlayerPreferences {
     room::RoomType publicRoomType = room::RoomType::Classic;
     int publicArcadeTables = static_cast<int>(room::TableCount);
     std::string publicRoomTemplate;
-    bool Valid() const {
-        if (roomTemplates.size() > MaxRoomTemplates || !std::all_of(roomTemplates.begin(), roomTemplates.end(), [](const RoomTemplate& saved) { return saved.Valid(); })) return false;
-        if (buttonLayouts.size() > 32 || !std::all_of(buttonLayouts.begin(), buttonLayouts.end(), [](const gamepads::StoredLayout& layout) { return gamepads::ValidLayout(layout.buttons) && gamepads::ValidBoundButtons(layout.bound) && gamepads::ValidExtraCopies(layout.extras); })) return false;
-        if (!gamepads::Valid(buttonPrompts) || displayName.empty() || displayName.size() >= 32 || mainFighter<0 || mainFighter>=selection::FighterCount || inputDelay < MinimumInputDelay || inputDelay > MaximumInputDelay || autoDelayStyle < 0 || autoDelayStyle >= AutoDelayStyles ||
-            matchHudSize < 0 || matchHudSize > 2 || matchHudAnchor < 0 || matchHudAnchor > MaxMatchHudAnchor || matchHudLayout < 0 || matchHudLayout > 1 || pictureSpot < 0 || pictureSpot > 11 || pictureMode < PictureSmall || pictureMode > PictureOff || roomColumn < MinRoomColumn || roomColumn > MaxRoomColumn || roomSplit < MinRoomSplit || roomSplit > MaxRoomSplit || matchHudNameOffset < -MaxMatchHudNameOffset || matchHudNameOffset > MaxMatchHudNameOffset || readySoundVolume < 10 || readySoundVolume > 100 || !(interfaceScale >= MinInterfaceScale && interfaceScale <= MaxInterfaceScale) ||
-            !lobby.Valid() ||
-            roomName.empty() || roomName.size() > 64 || roomCapacity < 2 || roomCapacity > static_cast<int>(room::MaxMembers) ||
-            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32) return false;
-        for (unsigned char c : displayName) if (c < 32 || c == 127) return false;
-        for (unsigned char c : roomName) if (c < 32 || c == 127) return false;
+    static std::string HexOf(std::uint32_t value) { char text[9]; std::snprintf(text, sizeof text, "%X", static_cast<unsigned>(value)); return text; }
+    // The first check that fails, named for the log; empty when every one passes.
+    std::string InvalidPart() const {
+        if (roomTemplates.size() > MaxRoomTemplates || !std::all_of(roomTemplates.begin(), roomTemplates.end(), [](const RoomTemplate& saved) { return saved.Valid(); })) return "room templates";
+        if (buttonLayouts.size() > 32) return "button layouts: more than 32";
+        for (std::size_t i = 0; i < buttonLayouts.size(); ++i) {
+            const auto& layout = buttonLayouts[i];
+            const auto bad = gamepads::ForeignButton(layout.buttons);
+            if (bad != layout.buttons.size()) return "button layout " + std::to_string(i) + ": button " + std::to_string(bad) + " holds mask 0x" + HexOf(layout.buttons[bad]);
+            if (!gamepads::ValidBoundButtons(layout.bound)) return "button layout " + std::to_string(i) + ": bound buttons";
+            if (!gamepads::ValidExtraCopies(layout.extras)) return "button layout " + std::to_string(i) + ": extra copies";
+        }
+        if (!gamepads::Valid(buttonPrompts)) return "button prompts";
+        if (displayName.empty() || displayName.size() >= 32) return "display name length";
+        if (mainFighter<0 || mainFighter>=selection::FighterCount || inputDelay < MinimumInputDelay || inputDelay > MaximumInputDelay || autoDelayStyle < 0 || autoDelayStyle >= AutoDelayStyles) return "main fighter or delay";
+        if (matchHudSize < 0 || matchHudSize > 2 || matchHudAnchor < 0 || matchHudAnchor > MaxMatchHudAnchor || matchHudLayout < 0 || matchHudLayout > 1 || pictureSpot < 0 || pictureSpot > 11 || pictureMode < PictureSmall || pictureMode > PictureOff || roomColumn < MinRoomColumn || roomColumn > MaxRoomColumn || roomSplit < MinRoomSplit || roomSplit > MaxRoomSplit || matchHudNameOffset < -MaxMatchHudNameOffset || matchHudNameOffset > MaxMatchHudNameOffset || readySoundVolume < 10 || readySoundVolume > 100 || !(interfaceScale >= MinInterfaceScale && interfaceScale <= MaxInterfaceScale)) return "interface or match HUD setting";
+        if (!lobby.Valid()) return "lobby settings";
+        if (roomName.empty() || roomName.size() > 64 || roomCapacity < 2 || roomCapacity > static_cast<int>(room::MaxMembers) ||
+            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32) return "room defaults";
+        for (unsigned char c : displayName) if (c < 32 || c == 127) return "display name characters";
+        for (unsigned char c : roomName) if (c < 32 || c == 127) return "room name characters";
         if (cardDevice < 0 || cardDevice > 5 || (cardLooking & ~profiles::LookingBitsAll) != 0 || profiles::LookingCount(cardLooking) > profiles::MaxLooking ||
-            cardPins.size() > profiles::MaxPins) return false;
+            cardPins.size() > profiles::MaxPins) return "player card";
         for (std::size_t i = 0; i < cardPins.size(); ++i)
-            if (!profiles::FamilyIdShaped(cardPins[i]) || std::find(cardPins.begin(), cardPins.begin() + i, cardPins[i]) != cardPins.begin() + i) return false;
-        return country.Valid() && area.Valid() && speech.Valid() && fightChat.Valid() && roomFilter.Valid() && tableRules.Valid() && publicTableRules.Valid();
+            if (!profiles::FamilyIdShaped(cardPins[i]) || std::find(cardPins.begin(), cardPins.begin() + i, cardPins[i]) != cardPins.begin() + i) return "player card pins";
+        if (!country.Valid()) return "country";
+        if (!area.Valid()) return "area";
+        if (!speech.Valid()) return "speech";
+        if (!fightChat.Valid()) return "fight chat";
+        if (!music.Valid()) return "music";
+        if (!roomFilter.Valid()) return "room filter";
+        if (!tableRules.Valid() || !publicTableRules.Valid()) return "table rules";
+        return {};
     }
+    bool Valid() const { return InvalidPart().empty(); }
 };
 
 // Share my replays' cutoff once `sharing` is taken over a cutoff of `since`
@@ -396,13 +427,23 @@ inline std::uint64_t ShareReplaysSince(bool sharing, std::uint64_t since, std::u
     return !sharing ? 0 : since ? since : now;
 }
 
+// `edited` with `current`'s parts that only the game thread changes: the match
+// record, the music choices and the sharing cutoff.
+inline PlayerPreferences WithGameThreadParts(PlayerPreferences edited, const PlayerPreferences& current) {
+    edited.record = current.record;
+    edited.music = current.music;
+    edited.shareReplaysSince = current.shareReplaysSince;
+    return edited;
+}
+
 // The player's edited preferences as the game thread takes them over
-// `current`, in one step: the match record stays the game thread's, and the
-// sharing cutoff follows Share my replays, never the edited copy's.
+// `current`, in one step: the match record and the music choices stay the
+// game thread's, and the sharing cutoff follows Share my replays, never the
+// edited copy's.
 inline PlayerPreferences AcceptedPreferences(const PlayerPreferences& current, PlayerPreferences wanted, std::uint64_t now) {
-    wanted.record = current.record;
-    wanted.shareReplaysSince = ShareReplaysSince(wanted.shareReplays, current.shareReplays ? current.shareReplaysSince : 0, now);
-    return wanted;
+    PlayerPreferences accepted = WithGameThreadParts(std::move(wanted), current);
+    accepted.shareReplaysSince = ShareReplaysSince(accepted.shareReplays, current.shareReplays ? current.shareReplaysSince : 0, now);
+    return accepted;
 }
 
 } }

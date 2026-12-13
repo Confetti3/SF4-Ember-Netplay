@@ -430,11 +430,7 @@ async fn pages_list_what_looking_at_every_game_would() {
 async fn a_page_walks_the_index_in_order() {
     let db = archive().await;
     db.read(|tx| {
-        let mut explain = tx.prepare(&format!("EXPLAIN QUERY PLAN {}", by_one_key()))?;
-        let nulls = vec![rusqlite::types::Null; explain.parameter_count()];
-        let plan: Vec<String> = explain
-            .query_map(rusqlite::params_from_iter(nulls), |row| row.get(3))?
-            .collect::<rusqlite::Result<_>>()?;
+        let plan = crate::db::query_plan(tx, &by_one_key())?;
         assert_eq!(plan.len(), 2, "{plan:?}");
         assert!(
             plan[0].starts_with("SEARCH k USING PRIMARY KEY (key=?"),

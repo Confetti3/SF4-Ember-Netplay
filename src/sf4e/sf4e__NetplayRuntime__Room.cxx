@@ -4,7 +4,6 @@
 #include "../platform/ReplayPath.hxx"
 #include "../platform/Utf8.hxx"
 #include "sf4e__GameEvents.hxx"
-#include "sf4e__MenuMusic.hxx"
 #include "sf4e__GameThemes.hxx"
 #include "sf4e__ReplayStore.hxx"
 #include "sf4e__Steam.hxx"
@@ -190,6 +189,9 @@ static DispatchOutcome Handle(commands::RoomSettings& command, bool, Attempt) {
 	if (!Current(command.generation)) return DispatchOutcome::Dropped;
     SaveRoomSettings(command.preferences); return DispatchOutcome::Dropped;
 }
+static DispatchOutcome Handle(commands::Music& command, bool, Attempt) {
+	HandleMusicRequest(command.music); return DispatchOutcome::Dropped;
+}
 static DispatchOutcome Handle(commands::Input& command, bool, Attempt) {
 	if (!Current(command.generation)) return DispatchOutcome::Dropped;
     if (command.inputAction == input::Action::BeginCapture || command.inputAction == input::Action::UseKeyboard) runtime->setupAdoption.reset();
@@ -233,6 +235,8 @@ static DispatchOutcome Handle(commands::Service& command, bool helperReady, Atte
             if (!runtime->services.SwitchUpdateChannel(command.updateChannel)) runtime->error = loc::T("runtime.operation_busy");
             return DispatchOutcome::Dropped;
         }
+        // A Later the service cannot take now is no error: nothing is lost but the rest, and the next launch asks again.
+        if (command.service == platform::ServiceAction::UpdateLater) { runtime->services.UpdateLater(command.updateOffer); return DispatchOutcome::Dropped; }
         if (command.service == platform::ServiceAction::UpdateNow || command.service == platform::ServiceAction::SkipUpdate) {
             const bool accepted = command.service == platform::ServiceAction::UpdateNow ?
                 runtime->services.UpdateNow(command.updateOffer) : runtime->services.SkipUpdate(command.updateOffer);
@@ -387,12 +391,13 @@ static DispatchOutcome Handle(commands::LeaveRoom& command, bool, Attempt attemp
 	}
 	const auto decision = Decide(netplay::CommandKind::LeaveRoom, command.generation);
 	if (!decision.accepted) return Refused(decision);
+	spdlog::info("Room: leave asked cause={}", commands::CloseCauseName(command.cause));
 	if (command.discordRevision) runtime->discordInvite.LeaveQueued();
 	if (runtime->attached && UserApp::netplay &&
 		UserApp::netplay->client.GetRoomSnapshot().localMember) {
 		runtime->leave.leaveRequested = true;
 		CancelLocalMatch(GgpoEnd::Retire("leave_room"));
-	} else CloseRoom();
+	} else CloseRoom(command.cause);
 	return DispatchOutcome::Dispatched;
 }
 static DispatchOutcome Handle(commands::ReplaceRoom& command, bool, Attempt) {
@@ -424,7 +429,6 @@ static DispatchOutcome Handle(commands::SavePreferences& command, bool, Attempt)
 	if (OverlayPrefs::SavePlayerPreferences(command.preferences)) {
 		runtime->EditPreferences() = command.preferences;
 		Gamepads::SetLayouts(runtime->preferences.buttonLayouts);
-		MenuMusic::Use(runtime->preferences.endlessLobbyMusic);
 		GameThemes::Use(runtime->preferences.gameThemes);
 		runtime->displayName = command.preferences.displayName;
 		runtime->error.clear();

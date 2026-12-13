@@ -1,9 +1,11 @@
 #pragma once
+#include "../common/MusicPlan.hxx"
 #include "../ui/ControllerNavigation.hxx"
 #include "../ui/ReplaysView.hxx"
 #include "../ui/ChatTranscript.hxx"
 #include "../common/MenuInputCapture.hxx"
 #include "../common/TrainingCallInput.hxx"
+#include "../common/TrainingPad.hxx"
 #include "../common/InstalledContent.hxx"
 #include "../common/FighterCatalog.hxx"
 #include "../common/StageCatalog.hxx"
@@ -107,15 +109,15 @@ namespace sf4e {
             ui::ControllerSample menuController;
             // Any pad row pressed this tick, or the gameplay pad's game-read buttons; never the keyboard (gamepads::PadHeld).
             bool padHeld = false;
-            // The gameplay pad's Training record and play buttons (sf4e__Pad.cxx).
+            // The gameplay pad's Training actions' buttons (sf4e__Pad.cxx).
             input::TrainingButtons trainingButtons;
             // Retain the detected brand to preview Automatic before autosave.
             gamepads::PromptBrand gameplayBrand, promptBrand;
             gamepads::SetupSnapshot padSetup;
             gamepads::Layer padLayer = gamepads::Layer::Failed;
             bool padLayerPending = false, runningControllerLayer = true;
-            // The menu music entry is the supported one (MenuMusic::Available).
-            bool lobbyMusicAvailable = false;
+            // What the music player plays and can do (Music::Read).
+            music::Status music;
             // The themes with each part found as the game started (GameThemes::Names).
             std::array<std::vector<std::string>, netplay::GameThemePartCount> gameThemes;
             // What is known about some of them (GameThemes::Note), by name.

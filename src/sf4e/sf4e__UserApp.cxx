@@ -232,7 +232,7 @@ static RuntimeGgpoStart StartRuntimeGgpo(const char*& failure) {
             }
         }
         sf4e::NetplayFacade::ReleaseRuntimePortToGgpo();
-        if (netplay->client.IsCustomRoom()) {
+        if (room.roomEpoch) {
             const auto committedDelay=netplay->client._matchData.inputDelay[endpoints.localSlot];
             if (committedDelay>sf4e::InputDelayWireCeiling) return RuntimeGgpoStart::Failed;
             netplay->delay=committedDelay;
@@ -388,7 +388,9 @@ void fUserApp::Steam_PostUpdate() {
     const double outerTickStartMs = diagnosticsEnabled ? diag::NowMs() : 0.0;
     {
         diag::ScopedTimer runtimeTimer(diag::OP_RUNTIME_TICK);
+        const double startMs = diag::NowMs();
         sf4e::NetplayFacade::TickRuntime();
+        fSystem::NoteRoomWork(diag::NowMs() - startMs);
     }
 
 

@@ -298,9 +298,11 @@ const KEEPS: &str = "g.state = 'stored'
     AND (:name IS NULL OR g.name_a = :name OR g.name_b = :name)
     AND (:top IS NULL OR MAX(COALESCE(g.class_a, 0), COALESCE(g.class_b, 0)) = :top)";
 
+/// The rounds are listed once read: a copy's claim on a game the backfill has
+/// not read yet waits for the stored copy's (`rounds::claim`).
 const COLUMNS: &str = "g.digest, g.crc, g.saved_at, g.size, g.fighter_a, g.fighter_b, g.name_a, g.name_b,
     g.country_a, g.country_b, g.match_id, g.event_title, g.round_label, g.phase, g.class_a, g.class_b,
-    g.rounds_a, g.rounds_b";
+    IIF(g.rounds_read_at IS NULL, NULL, g.rounds_a), IIF(g.rounds_read_at IS NULL, NULL, g.rounds_b)";
 
 fn listed_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Listed> {
     Ok(Listed {

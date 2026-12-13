@@ -837,6 +837,9 @@ msgstr "Repeticiones"
 msgid "home.replays_detail"
 msgstr "Tus partidas guardadas. Míralas, añádelas al juego o consulta sus entradas."
 
+msgid "home.music"
+msgstr "Música"
+
 msgid "replays.title"
 msgstr "Repeticiones"
 
@@ -2034,6 +2037,12 @@ msgstr "Sin bordes"
 msgid "player.borderless_detail"
 msgstr "El juego llena la pantalla en una ventana sin marco, dibujado a la resolución propia de la pantalla en 16:9, con barras negras en pantallas más anchas o más altas. Mientras esté activado, Alt+Intro y las opciones de resolución y pantalla completa del propio juego no hacen nada; el juego guarda tu elección ahí para cuando esté desactivado. Solo afecta a este PC. Los cambios se aplican la próxima vez que inicies el juego."
 
+msgid "player.actual_size"
+msgstr "Tamaño real"
+
+msgid "player.actual_size_detail"
+msgstr "En pantalla completa, la imagen del juego mantiene el tamaño de su resolución, centrada y con negro alrededor, en lugar de estirarse por toda la pantalla. Elige una resolución más baja en las opciones del juego para una imagen más pequeña. Sin bordes lo ignora. Solo afecta a este PC. Los cambios se aplican la próxima vez que se inicie el juego."
+
 msgid "size.small"
 msgstr "Pequeño"
 
@@ -2133,11 +2142,197 @@ msgstr "Probar aviso"
 msgid "settings.ready_sound_test_detail"
 msgstr "Reproduce el aviso una vez con este volumen."
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "Música"
+
+msgid "music.close"
+msgstr "Cerrar el reproductor de música"
+
+msgid "music.settings"
+msgstr "Ajustes de música"
+
+msgid "music.settings.detail"
+msgstr "Música del menú y de la partida, la Biblioteca, Mi mezcla y la carpeta de música."
+
+msgid "music.now_playing"
+msgstr "Sonando ahora"
+
+msgid "music.game_track"
+msgstr "La música del propio juego"
+
+msgid "music.fighter_theme"
+msgstr "Tema de {0}"
+
+msgid "music.now_playing.menu"
+msgstr "En los menús y en las salas, solo en este PC."
+
+msgid "music.now_playing.battle"
+msgstr "En este combate, solo en este PC."
+
+msgid "music.now_playing.elsewhere"
+msgstr "La pista de los menús: suena cuando el menú principal vuelve a empezar su música."
+
+msgid "music.previous"
+msgstr "Pista anterior"
+
+msgid "music.next"
+msgstr "Pista siguiente"
+
+msgid "music.previous_short"
+msgstr "Anterior"
+
+msgid "music.next_short"
+msgstr "Siguiente"
+
+msgid "music.step.menu"
+msgstr "Cambia la música del menú ahora. Tras la próxima partida, la opción Música del menú vuelve a elegir."
+
+msgid "music.step.battle"
+msgstr "Elige la pista del próximo combate. La música de este combate sigue."
+
+msgid "music.step.live"
+msgstr "Cambia la música de este combate ahora."
+
+msgid "music.pause"
+msgstr "Pausar"
+
+msgid "music.resume"
+msgstr "Reanudar"
+
+msgid "music.pause.detail"
+msgstr "Pausa la música donde está. Un nuevo asalto o una nueva pantalla puede volver a empezarla."
+
+msgid "music.up_next"
+msgstr "A continuación"
+
+msgid "music.up_next.detail"
+msgstr "El próximo combate suena primero con esta pista."
+
+msgid "music.volume"
+msgstr "Volumen de la música"
+
+msgid "music.volume.detail"
+msgstr "El volumen de música del propio juego, el mismo ajuste que en sus Opciones > Sonido. Izquierda y Derecha lo cambian."
+
+msgid "music.match"
+msgstr "Música de la partida"
+
+msgid "music.match.detail"
+msgstr "Suena en cada combate en este PC: sin conexión, en línea y cuando miras. El otro jugador oye su propia elección, y la partida en sí nunca cambia."
+
+msgid "music.match.stage"
+msgstr "Tema del escenario"
+
+msgid "music.match.yours"
+msgstr "Tema de tu luchador"
+
+msgid "music.match.opponents"
+msgstr "Tema del rival"
+
+msgid "music.match.random"
+msgstr "Aleatoria"
+
+msgid "music.mix"
+msgstr "Mi mezcla"
+
+msgid "music.rematch"
+msgstr "Revancha"
+
+msgid "music.rematch.detail"
+msgstr "El próximo combate con los mismos luchadores en el mismo escenario, en este PC."
+
+msgid "music.rematch.new"
+msgstr "Pista nueva"
+
+msgid "music.rematch.same"
+msgstr "Misma pista"
+
+msgid "music.mods"
+msgstr "Música de mods de escenario"
+
+msgid "music.mods.detail"
+msgstr "Un mod de escenario que trae su propia música, en este PC."
+
+msgid "music.mods.mod"
+msgstr "La música del mod"
+
+msgid "music.mods.game"
+msgstr "La pista del juego"
+
+msgid "music.menu"
+msgstr "Música del menú"
+
+msgid "music.menu.detail"
+msgstr "En el menú principal y en las salas, en este PC. El cambio empieza en el menú principal."
+
+msgid "music.menu.game"
+msgstr "Pista del menú del juego"
+
+msgid "music.menu.endless"
 msgstr "Música de sala sin fin"
 
-msgid "settings.lobby_music_detail"
-msgstr "El menú principal reproduce el tema de una fase o un personaje al azar en lugar de su propia música, uno nuevo tras cada partida. Un cambio se aplica tras la siguiente partida."
+msgid "music.mix.count"
+msgstr "Pistas: {0}"
+
+msgid "music.mix.detail"
+msgstr "Tu propia lista de pistas, del juego y de tu carpeta, para la música de combate y la del menú. Ábrela para poner una pista a continuación o quitarla; la Biblioteca añade pistas."
+
+msgid "music.library"
+msgstr "Biblioteca"
+
+msgid "music.library.open"
+msgstr "Todas las pistas de este PC, del juego y de tu carpeta. Elige una para que suene a continuación o para añadirla a Mi mezcla."
+
+msgid "music.from_folder"
+msgstr "De tu carpeta de música. Ember la reproduce por su cuenta, así que la música de Ultra del juego no la sustituye."
+
+msgid "music.missing"
+msgstr "Falta"
+
+msgid "music.missing.detail"
+msgstr "Este archivo de Mi mezcla ya no está en tu carpeta de música, así que se omite. Selecciónalo para quitarlo."
+
+msgid "music.folder"
+msgstr "Carpeta de música"
+
+msgid "music.folder.detail"
+msgstr "MP3 encontrados: {0}. Selecciónala para elegir la carpeta desde la que Ember reproduce tus propios MP3, con sus subcarpetas."
+
+msgid "music.folder.open"
+msgstr "Abrir carpeta"
+
+msgid "music.folder.open.detail"
+msgstr "Abre tu carpeta de música en el Explorador, para añadir o quitar MP3."
+
+msgid "music.folder.rescan"
+msgstr "Buscar de nuevo"
+
+msgid "music.folder.rescan.detail"
+msgstr "Vuelve a leer tu carpeta de música, por los archivos añadidos o quitados desde entonces."
+
+msgid "music.folder_title"
+msgstr "Tu carpeta de música"
+
+msgid "music.library.detail"
+msgstr "Selecciona para añadir esta pista a Mi mezcla o quitarla, o para que suene a continuación."
+
+msgid "music.in_mix"
+msgstr "En Mi mezcla"
+
+msgid "music.not_in_mix"
+msgstr "Fuera de Mi mezcla"
+
+msgid "music.add"
+msgstr "Añadir a Mi mezcla"
+
+msgid "music.remove"
+msgstr "Quitar de Mi mezcla"
+
+msgid "music.play_next"
+msgstr "Sonar a continuación"
+
+msgid "music.unavailable"
+msgstr "Esta versión del juego no permite cambiarlo."
 
 msgid "settings.shortcut_hint"
 msgstr "Aviso del atajo del menú"
@@ -2218,7 +2413,7 @@ msgid "about.ember"
 msgstr "Acerca de Ember"
 
 msgid "about.ember_detail"
-msgstr "Mod no oficial de Ultra Street Fighter IV basado en sf4e de Anthony Danducci. Iroh / QUIC, GGPO, Dear ImGui y tipografía Inter. Versión: {0}"
+msgstr "Mod no oficial de Ultra Street Fighter IV basado en sf4e de Anthony Danducci.\nIroh / QUIC, GGPO, Dear ImGui y tipografía Inter.\nVersión: {0}"
 
 msgid "about.font_license"
 msgstr "Licencia fuente"
@@ -3346,7 +3541,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Se perdió la conexión de la partida."
 
 msgid "runtime.opponent_disconnected"
-msgstr "El oponente se desconectó. La partida terminó."
+msgstr "El oponente se desconectó. Esta partida no cuenta."
 
 msgid "runtime.leaving_spectator"
 msgstr "Saliendo de espectador."
@@ -3361,7 +3556,7 @@ msgid "runtime.returning_room"
 msgstr "Volviendo a la sala."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Se canceló la partida de esta mesa. Vuelve a la sala y marca Listo otra vez."
+msgstr "Partida cancelada. No cuenta: se vuelve a jugar cuando los dos luchadores marquen Listo otra vez."
 
 msgid "runtime.match_start_timeout"
 msgstr "La partida no empezó en un minuto, así que se canceló para los dos jugadores. Marca Listo otra vez en la sala."
@@ -3578,6 +3773,9 @@ msgstr " Termina tu vista de espectador."
 
 msgid "room.leave.host"
 msgstr " Otro miembro será el anfitrión."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nCola: {3} / Espectadores: {4}\nTú: {5}"
@@ -4560,6 +4758,8 @@ msgstr "Esta sala es para jugadores por cable. Tu PC está en Wi-Fi."
 
 msgid "room.reject.ping_over"
 msgstr "Tu ping con un jugador de ese asiento supera el ping máximo de esta sala."
+msgid "room.reject.silenced"
+msgstr "No puedes chatear en salas públicas: un moderador ha restringido tu cuenta."
 
 msgid "room.reject.other"
 msgstr "La sala rechazó esa acción."
@@ -5335,6 +5535,9 @@ msgstr "En la sala de la partida"
 msgid "tournament.state.waiting_opponent"
 msgstr "Esperando a tu oponente"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Esperando al servicio de torneos"
 
@@ -5343,6 +5546,9 @@ msgstr "Partida terminada"
 
 msgid "tournament.state.failed"
 msgstr "Detenida"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Dejar de jugar"
@@ -5377,6 +5583,12 @@ msgstr "Abre la sala de esta partida o se une a ella. El resultado de cada comba
 msgid "tournament.organizer_detail"
 msgstr "El organizador introduce los resultados de esta partida. No se juega con Ember."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "El torneo está preparando esta partida, o uno de sus combates está en curso. Jugar aparecerá aquí cuando esté lista para ti."
+
 msgid "tournament.finished_detail"
 msgstr "Esta partida ha terminado."
 
@@ -5405,7 +5617,7 @@ msgid "tournament.done_notice"
 msgstr "Partida del torneo terminada."
 
 msgid "tournament.connection_lost_notice"
-msgstr "Se perdió la conexión con tu rival. Esperando a que el torneo prepare una nueva partida."
+msgstr "Se perdió la conexión con tu rival. Si el torneo vuelve a preparar la partida, aparecerá en Partidas del torneo. Si no llega nada, consulta la web del torneo."
 
 msgid "tournament.stopped_notice"
 msgstr "Partida del torneo detenida. {0}"
@@ -5435,7 +5647,10 @@ msgid "tournament.link_opened"
 msgstr "La web del torneo ha abierto tu partida. Ember entra en su sala en cuanto pueda."
 
 msgid "tournament.assigned_notice"
-msgstr "Tienes una partida del torneo lista. Abre Ember ID y luego Partidas del torneo."
+msgstr "Tu partida del torneo está lista."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Ha llegado un enlace de partida del torneo. Sal de tu sala y juégala desde Partidas del torneo."
@@ -5672,7 +5887,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Comprobado en la ruta de la partida: directa, {0} ms, {1} ms de variación."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Comprobado en la ruta de la partida: por relé, {0} ms, {1} ms de variación."
+msgstr "Comprobado a través de un relé: {0} ms, {1} ms de variación. Si la partida se conecta directamente, será más rápida."
 
 msgid "room.latency.tip.measuring"
 msgstr "Midiendo el ping..."
@@ -5708,7 +5923,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Conecta Discord para partidas con ranking"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Las partidas cuentan para tu clase y tus puntos solo con una cuenta de Discord conectada. Aun así, puedes jugar sin ella."
+msgstr "Las salas públicas necesitan una cuenta de Discord conectada, y las partidas cuentan para tu clase y tus puntos solo con una."
 
 msgid "public.loading"
 msgstr "Cargando salas..."
@@ -6279,6 +6494,12 @@ msgstr "Aceite siempre lleno"
 
 msgid "training.data.oil_full.detail"
 msgstr "Hakan mantiene el máximo de aceite, como si acabara de usar Oil Shower. Solo en Entrenamiento."
+
+msgid "training.data.ultra_music"
+msgstr "Música Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "La música cambia a su pista Ultra mientras ambos Ultras están listos. Desactivado mantiene la música del escenario. Entrenamiento y partidas en salas de práctica."
 
 msgid "training.color_key"
 msgstr "Clave de colores"
@@ -7612,11 +7833,23 @@ msgstr "Selecciona y pulsa el botón que inicia y detiene una grabación en Entr
 msgid "button_layout.training_play_detail"
 msgstr "Selecciona y pulsa el botón que reproduce y detiene la ranura elegida en Entrenamiento, como F8. En Entrenamiento ese botón solo reproduce; en los combates conserva su ataque."
 
+msgid "button_layout.training_reset"
+msgstr "Reiniciar en Entrenamiento"
+
+msgid "button_layout.training_save"
+msgstr "Guardar en Entrenamiento"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Selecciona y pulsa el botón que devuelve a ambos luchadores a la posición guardada en Entrenamiento, como un toque de View. En Entrenamiento ese botón solo reinicia; en los combates conserva su ataque."
+
+msgid "button_layout.training_save_detail"
+msgstr "Selecciona y pulsa el botón que guarda la posición en Entrenamiento, como mantener View. En Entrenamiento ese botón solo guarda; en los combates conserva su ataque."
+
 msgid "button_layout.training_clear"
 msgstr "Borrar botones de Entrenamiento"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Desactiva los botones de grabar y reproducir de Entrenamiento."
+msgstr "Desactiva los botones de grabar, reproducir, reiniciar y guardar de Entrenamiento."
 
 msgid "button_layout.training_cleared"
 msgstr "Los botones de Entrenamiento están desactivados."
@@ -9095,26 +9328,23 @@ msgstr "Todos"
 msgid "settings.fight_chat_detail"
 msgstr "El chat de la sala se muestra unos segundos sobre una partida que juegas o miras: de los jugadores de tu mesa, de toda la sala o de nadie."
 
-msgid "settings.quick_lines"
-msgstr "Frases rápidas"
+msgid "settings.fight_chat_key"
+msgstr "Tecla de mensaje"
 
-msgid "settings.quick_lines_detail"
-msgstr "En una partida, mantén Atrás y pulsa una dirección, o pulsa F1 a F4, para enviar una frase rápida a la sala. Tu luchador se queda quieto mientras mantienes Atrás."
+msgid "settings.fight_chat_key_detail"
+msgstr "La tecla que abre el cuadro de mensaje en una partida. Elige otra si Enter es uno de tus botones de juego. Con «No», el chat sigue a la vista, sin cuadro para escribir."
 
-msgid "settings.quick_slot_up"
-msgstr "Atrás + Arriba (F1)"
+msgid "key.enter"
+msgstr "Enter"
 
-msgid "settings.quick_slot_right"
-msgstr "Atrás + Derecha (F2)"
+msgid "fightchat.prompt"
+msgstr "Pulsa {0} para escribir"
 
-msgid "settings.quick_slot_down"
-msgstr "Atrás + Abajo (F3)"
+msgid "fightchat.note"
+msgstr "Enter envía, Esc cierra. Tu luchador se queda quieto mientras escribes."
 
-msgid "settings.quick_slot_left"
-msgstr "Atrás + Izquierda (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "La frase que envía este atajo. Izquierda y Derecha eligen otra."
+msgid "fightchat.note_watching"
+msgstr "Enter envía, Esc cierra."
 
 msgid "room.v2.unread"
 msgstr "{0} sin leer"
@@ -10219,3 +10449,213 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Colaborador de Ember"
+
+msgid "card.about_supporter"
+msgstr "{0} · Colaborador de Ember"
+
+msgid "conduct.title"
+msgstr "Código de conducta"
+
+msgid "conduct.intro"
+msgstr "Antes de jugar en las salas públicas"
+
+msgid "conduct.intro_detail"
+msgstr "Las salas públicas son abiertas para todo el mundo. Para jugar en ellas, acepta el código de conducta de Ember. Cubre todo lo que escribes y muestras: chat, tu nombre y los nombres de las salas."
+
+msgid "conduct.respect"
+msgstr "Respeta a los demás jugadores"
+
+msgid "conduct.respect_detail"
+msgstr "Sin discurso de odio, insultos, acoso, amenazas ni contenido sexual. No elijas a nadie como objetivo por quién es."
+
+msgid "conduct.fair"
+msgstr "Juega con justicia"
+
+msgid "conduct.fair_detail"
+msgstr "Sin trampas, sin alterar Ember ni el juego, y sin abusar de los fallos para arruinar las partidas de otros jugadores."
+
+msgid "conduct.spam"
+msgstr "Mantenlo limpio"
+
+msgid "conduct.spam_detail"
+msgstr "Sin spam ni publicidad, y no finjas ser otro jugador ni un moderador."
+
+msgid "conduct.consequences"
+msgstr "Si lo incumples"
+
+msgid "conduct.consequences_detail"
+msgstr "Los moderadores de Ember actúan según lo que ven y lo que los jugadores denuncian. Según lo que ocurra:\n\nAdvertencia: lo lees y lo aceptas antes de tu próxima sala pública.\nSilencio: puedes seguir jugando, pero no puedes chatear ni crear salas.\nTiempo de espera: sin salas públicas durante un tiempo.\nProhibición: sin salas públicas.\n\nLos casos se aplican a las cuentas que conectaste, no solo a tu Ember ID."
+
+msgid "conduct.accept"
+msgstr "Aceptar"
+
+msgid "conduct.accept_detail"
+msgstr "Acepta el código de conducta y continúa. Solo te lo vuelven a pedir cuando cambie."
+
+msgid "conduct.later"
+msgstr "Ahora no"
+
+msgid "conduct.later_detail"
+msgstr "Las salas públicas permanecen cerradas hasta que lo aceptes. Las salas privadas no se ven afectadas."
+
+msgid "moderation.title"
+msgstr "Moderación"
+
+msgid "moderation.warning_title"
+msgstr "Advertencia de un moderador"
+
+msgid "moderation.mute_title"
+msgstr "Estás en silencio"
+
+msgid "moderation.timeout_title"
+msgstr "Tienes tiempo de espera"
+
+msgid "moderation.ban_title"
+msgstr "Estás prohibido de las salas públicas"
+
+msgid "moderation.reason"
+msgstr "Motivo del moderador"
+
+msgid "moderation.warning_detail"
+msgstr "Lee el motivo, luego acéptalo para jugar de nuevo en salas públicas. Volver a incumplir el código de conducta puede derivar en silencio, tiempo de espera o prohibición."
+
+msgid "moderation.mute_detail"
+msgstr "Puedes entrar en salas públicas y jugar, pero no puedes chatear ni crear salas."
+
+msgid "moderation.timeout_detail"
+msgstr "No puedes entrar ni crear salas públicas hasta que termine el tiempo de espera. Las salas privadas no se ven afectadas."
+
+msgid "moderation.ban_detail"
+msgstr "No puedes entrar ni crear salas públicas. Las salas privadas no se ven afectadas."
+
+msgid "moderation.ends"
+msgstr "Termina"
+
+msgid "moderation.ends_detail"
+msgstr "En la hora de tu PC."
+
+msgid "moderation.never_ends"
+msgstr "Sin final programado"
+
+msgid "moderation.appeal"
+msgstr "¿Crees que es incorrecto?"
+
+msgid "moderation.appeal_detail"
+msgstr "Pide a un moderador en el servidor de Discord de Ember que revise el caso."
+
+msgid "moderation.acknowledge"
+msgstr "Entiendo"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Acepta la advertencia y continúa hacia la sala."
+
+msgid "moderation.later_detail"
+msgstr "Sal sin aceptarla. Las salas públicas permanecen cerradas hasta que lo hagas."
+
+msgid "moderation.back_detail"
+msgstr "Volver a las salas públicas."
+
+msgid "moderation.reading"
+msgstr "Comprobando tu situación..."
+
+msgid "moderation.saving"
+msgstr "Guardando..."
+
+msgid "public.failure.conduct_required"
+msgstr "Acepta el código de conducta en Salas públicas primero."
+
+msgid "public.failure.warning_pending"
+msgstr "Una advertencia de un moderador te espera. Abre Salas públicas para leerla."
+
+msgid "public.failure.sanctioned"
+msgstr "Un caso de un moderador te mantiene fuera de las salas públicas. Abre Salas públicas para ver por qué."
+
+msgid "public.failure.discord_required"
+msgstr "Salas públicas necesitan una cuenta de Discord conectada. Conectar Discord en Ajustes > En línea > Discord primero."
+
+msgid "public.failure.discord_too_new"
+msgstr "Tu cuenta de Discord es demasiado nueva para salas públicas. Inténtalo de nuevo en unos días."
+
+msgid "public.failure.steam_required"
+msgstr "Las salas públicas necesitan tu cuenta de Steam. Inicia el juego desde Steam."
+
+msgid "public.failure.account_required"
+msgstr "Las salas públicas necesitan tu cuenta de Steam o una cuenta de Discord conectada. Inicia el juego desde Steam o conecta Discord en Ajustes > En línea > Discord."
+
+msgid "public.failure.name_refused"
+msgstr "Ese nombre de sala no está permitido. Elige otro."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Este servicio de salas aún no admite moderación."
+
+msgid "report.action"
+msgstr "Denunciar"
+
+msgid "report.action_detail"
+msgstr "Avisa a los moderadores de Ember sobre este jugador. La denuncia no muestra tu nombre."
+
+msgid "report.title"
+msgstr "Denunciar a {0}"
+
+msgid "report.reason.hate"
+msgstr "Discurso de odio"
+
+msgid "report.reason.harassment"
+msgstr "Acoso"
+
+msgid "report.reason.name"
+msgstr "Nombre ofensivo"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Trampas"
+
+msgid "report.reason.other"
+msgstr "Otra cosa"
+
+msgid "report.reason_detail"
+msgstr "Se te preguntará una vez más antes de enviarla."
+
+msgid "report.confirm.hate"
+msgstr "¿Denunciar a {0} por discurso de odio?"
+
+msgid "report.confirm.harassment"
+msgstr "¿Denunciar a {0} por acoso?"
+
+msgid "report.confirm.name"
+msgstr "¿Denunciar a {0} por un nombre ofensivo?"
+
+msgid "report.confirm.spam"
+msgstr "¿Denunciar a {0} por spam?"
+
+msgid "report.confirm.cheating"
+msgstr "¿Denunciar a {0} por trampas?"
+
+msgid "report.confirm.other"
+msgstr "¿Denunciar a {0} por otro motivo?"
+
+msgid "report.back_detail"
+msgstr "Volver a la página del jugador sin denunciar."
+
+msgid "report.sending"
+msgstr "Enviando la denuncia..."
+
+msgid "report.sent"
+msgstr "Denunciado. Los moderadores de Ember lo revisarán."
+
+msgid "report.already"
+msgstr "Ya denunciado."
+
+msgid "report.not_together"
+msgstr "Puedes denunciar a un jugador con el que hayas compartido una sala pública en las últimas dos horas."
+
+msgid "report.limited"
+msgstr "Ya has enviado hoy el máximo de denuncias permitido."
+
+msgid "report.failed"
+msgstr "No se ha podido enviar la denuncia. Inténtalo de nuevo más tarde."

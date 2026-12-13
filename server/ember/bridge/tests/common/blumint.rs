@@ -26,8 +26,8 @@ use zeroize::Zeroizing;
 
 use super::{Bridge, Player, play::Table, results, seed};
 
-pub const KATE: &str = "274220342558756145";
-pub const SAM: &str = "1725265127372152396";
+pub const PLAYER1: &str = "274220342558756145";
+pub const PLAYER2: &str = "1725265127372152396";
 pub const CONNECTION: &str = "blumint-test";
 /// A second BluMint connection in the same tenant, for a test that adds it
 /// (`second_connection`). BluMint has no key for it, so it is sent nothing.
@@ -128,8 +128,8 @@ pub struct Fixture {
     pub blumint: Shared,
     pub provider: String,
     pub organizer: String,
-    pub kate: Player,
-    pub sam: Player,
+    pub player1: Player,
+    pub player2: Player,
 }
 
 impl Table for Fixture {
@@ -138,11 +138,11 @@ impl Table for Fixture {
     }
 
     fn a(&self) -> &Player {
-        &self.kate
+        &self.player1
     }
 
     fn b(&self) -> &Player {
-        &self.sam
+        &self.player2
     }
 }
 
@@ -186,11 +186,14 @@ pub async fn fixture_adjusted(
     .await;
     let provider = bridge.provider(CONNECTION).await;
     let organizer = bridge.organizer("bm").await;
-    let (mut kate, mut sam) = (bridge.player(1), bridge.player(2));
-    bridge.open_session(&mut kate).await;
-    bridge.open_session(&mut sam).await;
+    let (mut player1, mut player2) = (bridge.player(1), bridge.player(2));
+    bridge.open_session(&mut player1).await;
+    bridge.open_session(&mut player2).await;
     // Both connected Discord (tests/discord.rs covers the sign-in itself).
-    for (user_id, name, player) in [(KATE, "kate", &kate), (SAM, "sam", &sam)] {
+    for (user_id, name, player) in [
+        (PLAYER1, "player1", &player1),
+        (PLAYER2, "player2", &player2),
+    ] {
         seed::link_discord(bridge.state(), user_id, player.id().as_str(), name).await;
     }
     Fixture {
@@ -198,8 +201,8 @@ pub async fn fixture_adjusted(
         blumint,
         provider,
         organizer,
-        kate,
-        sam,
+        player1,
+        player2,
     }
 }
 
@@ -242,10 +245,10 @@ pub fn team(name: &str, ember_id: impl serde::Serialize) -> Json {
     json!({ "name": name, "players": [ { "identities": [ { "inGameId": ember_id } ] } ] })
 }
 
-/// BluMint's request for a set of Kate against Sam, first to `games_to_win`.
+/// BluMint's request for a set of Player 1 against Player 2, first to `games_to_win`.
 pub fn request(f: &Fixture, games_to_win: u8) -> Json {
     json!({
-        "teams": [team("kate", f.kate.id()), team("sam", f.sam.id())],
+        "teams": [team("player1", f.player1.id()), team("player2", f.player2.id())],
         "spectators": [],
         "matchSettings": {},
         "series": { "gamesToWin": games_to_win },
@@ -342,7 +345,7 @@ pub fn untimed(mut status: Json) -> (Json, String) {
     (status, at)
 }
 
-/// The status report of the match's `revision`, with Kate's and Sam's
+/// The status report of the match's `revision`, with Player 1's and Player 2's
 /// presence.
 pub fn status(f: &Fixture, id: &str, revision: u64, status: &str, presence: [&str; 2]) -> Json {
     json!({
@@ -351,8 +354,8 @@ pub fn status(f: &Fixture, id: &str, revision: u64, status: &str, presence: [&st
         "revision": revision,
         "status": status,
         "players": [
-            { "inGameId": f.kate.id(), "status": presence[0] },
-            { "inGameId": f.sam.id(), "status": presence[1] },
+            { "inGameId": f.player1.id(), "status": presence[0] },
+            { "inGameId": f.player2.id(), "status": presence[1] },
         ],
     })
 }
@@ -431,11 +434,11 @@ async fn settle(f: &Fixture, id: &str) {
     .await;
 }
 
-/// Kate's and Sam's teams with their wins, as every report carries them.
+/// Player 1's and Player 2's teams with their wins, as every report carries them.
 pub fn teams(f: &Fixture, wins: [u8; 2]) -> Json {
     json!([
-        { "players": [ { "inGameId": f.kate.id() } ], "wins": wins[0] },
-        { "players": [ { "inGameId": f.sam.id() } ], "wins": wins[1] },
+        { "players": [ { "inGameId": f.player1.id() } ], "wins": wins[0] },
+        { "players": [ { "inGameId": f.player2.id() } ], "wins": wins[1] },
     ])
 }
 

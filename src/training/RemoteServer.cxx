@@ -10,6 +10,7 @@
 #include "GameFiles.hxx"
 #include "RemoteProtocol.hxx"
 #include "RemoteRequest.hxx"
+#include "RemoteMusic.hxx"
 #include "FrameDataTable.hxx"
 #include "TrainingRuntime.hxx"
 #include "../common/FighterCatalog.hxx"
@@ -195,6 +196,13 @@ Reply Frames(const std::string& query) {
     const auto frames = fighter.empty() ? FramesIndex(FrameData()) : FramesOf(FrameData(), fighter);
     return frames.is_null() ? TextReply(404, "no") : JsonReply(frames);
 }
+// The music player's state for the Music tab, and its requests to the runtime (RemoteMusic.hxx), wherever the
+// remote runs: the music is this PC's alone, so no match holds it back.
+Reply MusicOrder(const std::string& text) {
+    music::Request request; std::string error;
+    if (!ReadMusicOrder(nlohmann::json::parse(text, nullptr, false), request, error)) return JsonReply({{"ok", false}, {"error", error}}, 400);
+    return JsonReply({{"ok", NetplayFacade::SubmitRuntimeCommand(commands::Music{request})}});
+}
 const hud::Host& HudHost() {
     static const hud::Host host{ [] { return sf4e::GameThemes::Directory(); },
         [](const std::string& name, std::map<std::string, std::string> files) { sf4e::GameThemes::ApplyHud(name, std::move(files)); }, [] { sf4e::GameThemes::Restart(); } };
@@ -214,6 +222,8 @@ Reply Answer(const Resource& resource, const Head& head, const std::string& body
     case Endpoint::ComboImport: { std::string id, error; const bool ok = Combos().Import(body, id, error); return JsonReply({{"ok", ok}, {"id", id}, {"error", error}}, ok ? 200 : 400); }
     case Endpoint::ComboFile: return ComboFile(head.path.substr(std::strlen(resource.path)));
     case Endpoint::Frames: return Frames(head.query);
+    case Endpoint::Music: { const auto snapshot = NetplayFacade::GetRuntimeSnapshotShared(); return JsonReply(MusicJson(snapshot->music, snapshot->preferences.music)); }
+    case Endpoint::MusicOrder: return MusicOrder(body);
     case Endpoint::Stream: break;
     }
     return TextReply(404, "no");

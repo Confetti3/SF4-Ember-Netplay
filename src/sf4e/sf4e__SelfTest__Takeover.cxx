@@ -9,6 +9,8 @@
 //   Taken     Retry, P1 walking right then left: it has to differ.
 //   Retried   Retry, the same walk: equal to Taken, frame for frame.
 //   Recorded  Back to the replay: equal to Followed.
+//   Tables    while P1 is taken the game maps buttons through its fight
+//             tables; back in the replay its pad system is as it was before.
 //   Stand, Block, Low   P2 taken and still, P1 the dummy, one Retry apart:
 //             blocking walks P1 away, and a low block is another stance.
 //   RoundEnd  near the round's end P1 is taken again and played as recorded,
@@ -31,6 +33,8 @@
 
 #include "../Dimps/Dimps__Game__Battle__Chara.hxx"
 #include "../Dimps/Dimps__Game__Battle__System.hxx"
+#include "../Dimps/Dimps__Pad.hxx"
+#include "../common/PadBindingRecords.hxx"
 #include "../common/ReplayTakeover.hxx"
 #include "../platform/ReplayFiles.hxx"
 #include "../platform/Utf8.hxx"
@@ -65,6 +69,32 @@ struct Frame {
 };
 using Frames = std::map<std::uint32_t, Frame>;
 
+// The game's pad system as a takeover may touch it: the table it maps through
+// and, per side, the assignment and the device it names.
+struct PadState {
+	int mapping = -1, assigned[2] = {-2, -2}, device[2] = {-2, -2};
+	bool operator==(const PadState& o) const {
+		return mapping == o.mapping && assigned[0] == o.assigned[0] && assigned[1] == o.assigned[1] && device[0] == o.device[0] && device[1] == o.device[1];
+	}
+	std::string Text() const {
+		return "mapping " + std::to_string(mapping) + ", assigned " + std::to_string(assigned[0]) + "/" + std::to_string(assigned[1]) +
+			", device " + std::to_string(device[0]) + "/" + std::to_string(device[1]);
+	}
+};
+PadState ReadPad() {
+	using Pad = Dimps::Pad::System;
+	PadState state;
+	Pad* pad = Pad::staticMethods.GetSingleton ? Pad::staticMethods.GetSingleton() : nullptr;
+	if (!pad) return state;
+	state.mapping = *Pad::GetActiveButtonMapping(pad);
+	for (int side = 0; side < 2; ++side) {
+		Pad::PlayerEntry* entry = Pad::GetPlayerEntry(pad, side);
+		state.assigned[side] = *Pad::PlayerEntry::AssignedController(entry);
+		state.device[side] = *Pad::PlayerEntry::DeviceIndex(entry);
+	}
+	return state;
+}
+
 struct Run : Steps<Stage> {
 	std::wstring replay;
 	int tries = 0, ticks = 0;
@@ -80,6 +110,7 @@ struct Run : Steps<Stage> {
 	std::map<Pass, Frames> frames;
 	Frame held;
 	int heldSame = 0;
+	PadState padWatching, padTaken, padBack;
 } s_run;
 
 bool Read(Frame& frame) {
@@ -138,6 +169,9 @@ void Report() {
 	Say(block > stand, "the dummy blocks away from the player", "apart " + std::to_string(stand) + " standing, " + std::to_string(block) + " blocking");
 	const int low = Differing(f[Pass::Block], f[Pass::Low], common);
 	Say(low > 10, "the dummy's low block is another stance", std::to_string(low) + " of " + std::to_string(common) + " frames differ");
+	Say(s_run.padTaken.mapping == gamepads::FightMapping, "the fighter taken reads the fight button tables",
+		"watching: " + s_run.padWatching.Text() + "; taken: " + s_run.padTaken.Text());
+	Say(s_run.padBack == s_run.padWatching, "the replay's pad system is back as it was", "back: " + s_run.padBack.Text());
 }
 
 void Leave(const char* why) {
@@ -164,19 +198,21 @@ void Passes(const replaytransport::View& view) {
 		s.round = view.round;
 		ReadRecording(view.round);
 		s.base = view.cursor;
+		s.padWatching = ReadPad();
 		Next(Pass::Followed, Own::Recording, {Command::TakeoverPrimary});
 		return;
 	case Pass::Followed:
 		if (keep(Pass::Followed, Phase::Playing)) Next(Pass::Taken, Own::Walk, {Command::TakeoverPrimary});
 		break;
 	case Pass::Taken:
-		if (keep(Pass::Taken, Phase::Playing)) Next(Pass::Retried, Own::Walk, {Command::TakeoverPrimary});
+		if (keep(Pass::Taken, Phase::Playing)) { s.padTaken = ReadPad(); Next(Pass::Retried, Own::Walk, {Command::TakeoverPrimary}); }
 		break;
 	case Pass::Retried:
 		if (keep(Pass::Retried, Phase::Playing)) Next(Pass::Recorded, Own::Nothing, {Command::TakeoverSecondary});
 		break;
 	case Pass::Recorded:
 		if (!keep(Pass::Recorded, Phase::Off)) break;
+		s.padBack = ReadPad();
 		s.base = view.cursor;
 		Next(Pass::Stand, Own::Nothing, {Command::TakeoverOther, Command::TakeoverSecondary});
 		break;
@@ -207,6 +243,7 @@ void Passes(const replaytransport::View& view) {
 		s.heldSame += now == s.held && view.takeover == Phase::RoundOver;
 		if (s.passTicks < kHeld) break;
 		Say(s.heldSame == s.passTicks, "the battle holds at a takeover's round end", std::to_string(s.heldSame) + " of " + std::to_string(s.passTicks) + " ticks unchanged");
+		Say(ReadPad() == s.padWatching, "held at the round's end the pad system is the replay's", ReadPad().Text());
 		Next(Pass::Again, Own::Nothing, {Command::TakeoverPrimary});
 		break;
 	case Pass::Again:

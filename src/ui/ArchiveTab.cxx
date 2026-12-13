@@ -7,6 +7,7 @@
 #include "NameMarks.hxx"
 #include "PaneButton.hxx"
 #include "PublicRoomsPanel.hxx"
+#include "RowId.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
 #include "ArchiveFind.hxx"
@@ -16,8 +17,6 @@
 #include "../common/WatchCaption.hxx"
 #include <algorithm>
 #include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <iterator>
 
 namespace sf4e { namespace ui {
@@ -398,11 +397,11 @@ std::vector<MenuEntry> ArchiveTab::SetRows(const ShellView& v, bool idle, std::s
     return rows;
 }
 bool ArchiveTab::Activate(const MenuAction& a, const ShellView& v, const Submit& submit, MenuNavigation& nav, WatchQueue& queue, std::string& error) {
-    if (a.id == "archive-set-watch" || a.id.rfind(kGamePrefix, 0) == 0) {
-        // From the set's first game, or from the game picked; the ids are this tab's own, so the index parses.
+    if (a.id == "archive-set-watch" || HasPrefix(a.id, kGamePrefix)) {
+        // From the set's first game, or from the game picked.
         const Entry* entry = Find(setShown_);
-        const std::size_t from = a.id == "archive-set-watch" ? 0 : std::strtoul(a.id.c_str() + std::strlen(kGamePrefix), nullptr, 10);
-        if (entry && from < entry->games.size()) WatchFrom(*entry, from, v, submit, queue, error);
+        const auto from = a.id == "archive-set-watch" ? std::optional<std::size_t>(0) : RowKey<std::size_t>(a.id, kGamePrefix);
+        if (entry && from && *from < entry->games.size()) WatchFrom(*entry, *from, v, submit, queue, error);
         return true;
     }
     if (a.id == "archive-filters") { nav.Push(place_.filter); return true; }

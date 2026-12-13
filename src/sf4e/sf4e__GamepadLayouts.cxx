@@ -62,7 +62,7 @@ void Update(const Inventory& inventory) {
             Log(spdlog::level::info, fmt::format("Input: layout for guid {} matched '{}' id {} by guid only; path updated",
                 pad.identity.guid, pad.identity.name, pad.id));
         }
-        // In offline Training the buttons bound to record and play leave the fight (TrainingTable).
+        // In offline Training the Training actions' buttons leave the fight (TrainingTable).
         placements[pad.slot] = LayoutPlacement{pad.identity, training ? TrainingTable(layout.buttons, layout.bound) : layout.buttons, pad.id};
     }
     const auto writes = SlotWritePlan(owners, placements, occupied);
@@ -96,7 +96,7 @@ void Read(PadFrame& frame, const Inventory& inventory) {
     const auto match = FindLayout(layouts, frame.pad.identity, Connected(inventory));
     if (match.index) { frame.layout = layouts[*match.index].buttons; frame.bound = layouts[*match.index].bound; frame.extras = layouts[*match.index].extras; }
     frame.table = frame.layout.value_or(DefaultLayout);
-    if (frame.pad.slot >= 0) ReadSlot(Dimps::Pad::BindingRecords(), frame.pad.slot, frame.table);
+    if (frame.pad.slot >= 0) ReadFightSlot(Dimps::Pad::BindingRecords(), frame.pad.slot, frame.table);
 }
 void LendGameTables(GameTableUse use) {
     if (gameTables.Open(use, owners, Dimps::Pad::BindingRecords()) && use == GameTableUse::ButtonScreen)

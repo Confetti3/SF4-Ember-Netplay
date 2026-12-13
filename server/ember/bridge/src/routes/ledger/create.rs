@@ -16,6 +16,7 @@ use super::{busy, load, match_event, participants};
 use crate::{
     ctx::Ctx,
     error::{ApiFailure, Result},
+    linking::seat,
     routes::{expiry, policy},
 };
 
@@ -54,7 +55,8 @@ pub fn linked(
     )?)
 }
 
-/// Checks the roster against current links and other active matches, then
+/// Checks the roster against current links (or seats a claim will link,
+/// `linking::seat`) and other active matches, then
 /// records the match and its `match.created` event. Returns the new ID.
 pub fn insert_match(tx: &Transaction<'_>, ctx: &Ctx, new: &NewMatch<'_>) -> Result<String> {
     // Every creation path meets here, so the two fighters are told apart here.
@@ -65,12 +67,10 @@ pub fn insert_match(tx: &Transaction<'_>, ctx: &Ctx, new: &NewMatch<'_>) -> Resu
         ));
     }
     for participant in new.participants {
-        if !linked(
-            tx,
-            new.connection_id,
-            &participant.participant_id,
-            &participant.ember_id,
-        )? {
+        let (participant_id, ember_id) = (&participant.participant_id, &participant.ember_id);
+        if !linked(tx, new.connection_id, participant_id, ember_id)?
+            && !seat::pending(tx, ctx, new.connection_id, participant_id, ember_id)?
+        {
             return Err(ApiFailure::invalid(
                 "A participant is not currently linked to that Ember ID on this connection.",
             )

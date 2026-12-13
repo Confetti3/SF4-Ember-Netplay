@@ -46,10 +46,8 @@ void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool k
 namespace {
 constexpr ImGuiWindowFlags Passive = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoSavedSettings |
     ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBringToFrontOnFocus;
-// Sized to the game viewport like the training HUD, not to the menu's scale.
-float HudScale() { return (std::max)(1.f, (std::min)(1.5f, ImGui::GetMainViewport()->Size.y / 900.f)); }
 // The strip's height, and how far its bottom edge sits above the screen's
-// (the Playback board), in pixels at HudScale 1.
+// (the Playback board), in pixels at ReplayHudScale 1.
 constexpr float StripHeight = 68, StripLift = 64;
 ImU32 Faded(ImU32 color, float alpha) {
     const float a = static_cast<float>((color >> IM_COL32_A_SHIFT) & 0xFF) * alpha;
@@ -80,7 +78,6 @@ const char* OtherWord(takeover::Other other) {
     }
     return "replays.takeover.other_follow";
 }
-struct Control { std::string keys, label; bool lit; ImU32 ink; };
 // A pad button's name for the keys line, then the separator before the keyboard's.
 std::string PadKeys(std::initializer_list<const char*> ids) {
     std::string keys;
@@ -91,31 +88,29 @@ std::string PadKeys(std::initializer_list<const char*> ids) {
     return keys + " \xC2\xB7 ";
 }
 // The strip's controls while the replay plays: the transport's, then the takeover's.
-std::vector<Control> PlaybackControls(const ReplayHudView& view) {
-    const auto& c = v2::Colors();
+std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
     const auto onOff = [](bool on) { return std::string(" ") + loc::T(on ? "common.on" : "common.off"); };
-    std::vector<Control> controls{
-        {PadKeys({"RB"}) + "F1", loc::T(view.paused ? "replays.controls.play" : "replays.controls.pause"), !view.paused, c.text},
-        {PadKeys({"RT"}) + "F2", loc::T("replays.controls.step"), false, c.text},
+    std::vector<StripControl> controls{
+        {PadKeys({"RB"}) + "F1", loc::T(view.paused ? "replays.controls.play" : "replays.controls.pause"), !view.paused, false},
+        {PadKeys({"RT"}) + "F2", loc::T("replays.controls.step"), false, false},
         // The chosen speed, dimmed where the game's own pace runs (the knockout, the round's end).
-        {PadKeys({"LB"}) + "F3 F4", loc::T("replays.controls.speed") + std::string(" ") + SpeedWord(view.divisor), view.divisor != 1, view.armed ? c.text : c.muted}};
-    if (view.inputsKnown) controls.push_back({PadKeys({"LT"}) + "F9", loc::T("replays.controls.inputs") + onOff(view.lanes), view.lanes, c.text});
+        {PadKeys({"LB"}) + "F3 F4", loc::T("replays.controls.speed") + std::string(" ") + SpeedWord(view.divisor), view.divisor != 1, !view.armed}};
+    if (view.inputsKnown) controls.push_back({PadKeys({"LT"}) + "F9", loc::T("replays.controls.inputs") + onOff(view.lanes), view.lanes, false});
     // The pad has no meter button.
-    controls.push_back({"F5", loc::T("replays.controls.meter") + onOff(view.meter), view.meter, c.text});
-    controls.push_back({PadKeys({"LS", "RS"}) + "F6 F7", loc::T("replays.takeover.take"), false, view.armed ? c.text : c.muted});
-    controls.push_back({std::string(loc::T("pad_setup.step.up")) + " \xC2\xB7 F8", loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, c.text});
+    controls.push_back({"F5", loc::T("replays.controls.meter") + onOff(view.meter), view.meter, false});
+    controls.push_back({PadKeys({"LS", "RS"}) + "F6 F7", loc::T("replays.takeover.take"), false, !view.armed});
+    controls.push_back({std::string(loc::T("pad_setup.step.up")) + " \xC2\xB7 F8", loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false});
     return controls;
 }
 // The strip's controls while the player has a fighter: every pad button but
-// Back is the fighter's (ReplayTakeover.hxx: TakeoverPad).
-std::vector<Control> TakeoverControls(const ReplayHudView& view) {
-    const auto& c = v2::Colors();
+// Back is the fighter's (ReplayTransport.hxx: ReplayPad in PadMode::Takeover).
+std::vector<StripControl> TakeoverControls(const ReplayHudView& view) {
     const auto back = BrandGlyph("View", MenuPromptBrand(), MenuPromptNames());
     const std::string backName = *back.name ? back.name : "View";
     return {
-        {backName + " \xC2\xB7 F6", loc::T("replays.takeover.retry"), view.takeover == takeover::Phase::RoundOver, c.text},
-        {loc::Tf("replays.takeover.hold", backName) + " \xC2\xB7 F7", loc::T("replays.takeover.back"), false, c.text},
-        {"F8", loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, c.text}};
+        {backName + " \xC2\xB7 F6", loc::T("replays.takeover.retry"), view.takeover == takeover::Phase::RoundOver, false},
+        {loc::Tf("replays.takeover.hold", backName) + " \xC2\xB7 F7", loc::T("replays.takeover.back"), false, false},
+        {"F8", loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false}};
 }
 // The strip (the Playback board): a button per control, its pad and
 // keyboard keys over what it does, lit while that is on, then the place in
@@ -123,13 +118,13 @@ std::vector<Control> TakeoverControls(const ReplayHudView& view) {
 void DrawStrip(const ReplayHudView& view, float alpha, const std::string& place, float top) {
     const auto* vp = ImGui::GetMainViewport();
     const auto& c = v2::Colors();
-    const std::vector<Control> controls = view.takeover == takeover::Phase::Off ? PlaybackControls(view) : TakeoverControls(view);
+    const std::vector<StripControl> controls = StripControls(view);
     // The place changes every frame; the strip is measured on it with every digit as the widest, or it would
     // breathe in width (and shift, being centred) as the clock ticks.
     std::string stable = place;
     for (char& ch : stable) if (ch >= '0' && ch <= '9') ch = '8';
     // The board's sizes, shrunk to fit a narrow window.
-    float s = HudScale();
+    float s = ReplayHudScale();
     const auto measure = [&](float k) {
         float w = 16 * k + 20 * k + TextWidth(14 * k, stable);
         for (const auto& control : controls) w += (std::max)(92 * k, (std::max)(TextWidth(11 * k, control.keys), TextWidth(16 * k, control.label)) + 20 * k) + 6 * k;
@@ -158,7 +153,7 @@ void DrawStrip(const ReplayHudView& view, float alpha, const std::string& place,
             d->AddRect(ImVec2(x, top), ImVec2(x + w, bottom), Faded(control.lit ? c.accent : c.border, alpha), 4 * s, 0, (control.lit ? 2 : 1) * s);
             const float mid = x + w * .5f, cy = (top + bottom) * .5f;
             d->AddText(ImGui::GetFont(), 11 * s, ImVec2(mid - TextWidth(11 * s, control.keys) * .5f, cy - 13 * s), Faded(c.muted, alpha), control.keys.c_str());
-            d->AddText(ImGui::GetFont(), 16 * s, ImVec2(mid - TextWidth(16 * s, control.label) * .5f, cy - 1 * s), Faded(control.ink, alpha), control.label.c_str());
+            d->AddText(ImGui::GetFont(), 16 * s, ImVec2(mid - TextWidth(16 * s, control.label) * .5f, cy - 1 * s), Faded(control.dimmed ? c.muted : c.text, alpha), control.label.c_str());
             x += w + 6 * s;
         }
         d->AddText(ImGui::GetFont(), 14 * s, ImVec2(x + 10 * s, p.y + (height - 14 * s) * .5f), Faded(c.muted, alpha), place.c_str());
@@ -169,9 +164,15 @@ void DrawStrip(const ReplayHudView& view, float alpha, const std::string& place,
 }
 }
 
+float ReplayHudScale() { return (std::max)(1.f, (std::min)(1.5f, ImGui::GetMainViewport()->Size.y / 900.f)); }
+
+std::vector<StripControl> StripControls(const ReplayHudView& view) {
+    return view.takeover == takeover::Phase::Off ? PlaybackControls(view) : TakeoverControls(view);
+}
+
 void DrawReplayStrip(const ReplayHudView& view) {
     const auto* vp = ImGui::GetMainViewport();
-    const float s = HudScale(), height = StripHeight * s, bottom = vp->Pos.y + vp->Size.y;
+    const float s = ReplayHudScale(), height = StripHeight * s, bottom = vp->Pos.y + vp->Size.y;
     // At the bottom centre, as the board has it, unless the frame meter
     // reaches lower (a 720p window, or a meter the player moved down): then
     // just under the meter, but never past the screen's edge.

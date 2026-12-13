@@ -54,6 +54,31 @@ pub const ROOM_FULL: &str = "room_full";
 pub const BANNED: &str = "banned";
 /// A ticket asked for while the room's moderator has the room locked.
 pub const ROOM_LOCKED: &str = "room_locked";
+/// Moderation (`crate::moderation`): a ban or timeout keeps the player out of
+/// public rooms, a mute keeps them from creating one, and an unread warning
+/// holds them until they acknowledge it. The player's standing names the case.
+pub const SANCTIONED: &str = "sanctioned";
+pub const WARNING_PENDING: &str = "warning_pending";
+/// A public room needs a connected Discord account at least
+/// `rooms.door.discord_min_age_days` old; `details.allowed_at` says when a
+/// newer one may join.
+pub const DISCORD_REQUIRED: &str = "discord_required";
+pub const DISCORD_TOO_NEW: &str = "discord_too_new";
+/// A public room needs the player's Steam account proved (`steam::PROOF_PATH`)
+/// and takes no other account.
+pub const STEAM_REQUIRED: &str = "steam_required";
+/// A public room needs an account and the player has none it takes: a proved
+/// Steam account or a connected Discord account opens it. A Discord account
+/// too new for the door is `DISCORD_TOO_NEW`.
+pub const ACCOUNT_REQUIRED: &str = "account_required";
+/// A room name the word check refused (`moderation::words` on the bridge).
+pub const NAME_REFUSED: &str = "name_refused";
+/// The player has not accepted the code of conduct as it is now
+/// (`moderation::CONDUCT_VERSION`, in `details.version`).
+pub const CONDUCT_REQUIRED: &str = "conduct_required";
+/// Why a public room closed: a moderator closed it, with a note for
+/// moderators (`moderation::close_path`).
+pub const CLOSED_BY_MODERATOR: &str = "closed_by_moderator";
 
 /// How long a ticket is good for.
 pub const TICKET_SECS: u64 = 60;
@@ -86,6 +111,11 @@ pub const MAX_ROOM_TYPE: u8 = KING_ROOM;
 /// the helper (`sf4-net` `public_room`, which uses this constant); keep
 /// them equal.
 pub const MAX_ROOM_BANS: usize = 512;
+/// The most accounts a room's host is told are silenced
+/// (`Standing::silenced`). The same number is in `server/ember-rooms/src/
+/// protocol.rs` (`MAX_SILENCED`, a separate crate, whose test reads this
+/// line) and `server/roomhost/RoomHost.hxx` (`MaximumSilencedAccounts`).
+pub const MAX_SILENCED: usize = 128;
 /// The most players a room lists as waiting (`RoomSummary::waiting`).
 pub const MAX_WAITING: usize = 8;
 const MAX_REGION: usize = 8;
@@ -473,7 +503,7 @@ mod tests {
 
     fn detailed() -> RoomSummary {
         RoomSummary {
-            host_name: Some("Kate".into()),
+            host_name: Some("Player 1".into()),
             fighters: Some(vec![3, NO_FIGHTER, 0]),
             locked: Some(false),
             set_format: Some(3),
@@ -691,7 +721,7 @@ mod tests {
             (
                 "host_name",
                 RoomSummary {
-                    host_name: Some(" Kate".into()),
+                    host_name: Some(" Player 1".into()),
                     ..detailed()
                 },
             ),

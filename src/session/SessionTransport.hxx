@@ -85,6 +85,10 @@ public:
 		return Poll(messages, closed, 1);
 	}
 	virtual bool Send(Connection connection, const std::string& payload) = 0;
+	// Connections whose control link came back for the same session since the
+	// last call. Sends to them while it was down were dropped. A transport
+	// whose connections never come back has none.
+	virtual void TakeReconnected(std::vector<Connection>&) {}
 	virtual void Close() = 0;
 };
 

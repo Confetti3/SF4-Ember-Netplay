@@ -17,10 +17,11 @@ namespace sf4e {
 
 			void Destroy();
 			DWORD Reset();
-			void RunScene_Render(void* sceneCommandList);
+			void RunScene_Render(Dimps::Platform::CommandBuffer* sceneCommandList);
 			int LimitFrame(float frameDelta);
 			int LimitPacedFrame(float frameDelta);
 			void BuildPresentParameters();
+			DWORD CreateDevice();
 
 			// Rift pacing hand-off with the game tick. The limiter runs after
 			// Present on the game thread (0x7716E0), whatever the game's
@@ -35,16 +36,24 @@ namespace sf4e {
 
 		struct GFxApp : Dimps::Platform::GFxApp
 		{
+			using ActionMemento = sf4e::Eva::IEmSpriteAction::AdditionalMemento;
+
+			// The actions of the slots `pool` marks in use are kept beside it,
+			// packed in slot order (gfx::PackInUse), in the System memento's tail.
 			struct AdditionalMemento {
 				gfx::PoolState pool;
-				// Filled for the slots the pool state marks in use.
-				sf4e::Eva::IEmSpriteAction::AdditionalMemento actions[NUM_GFX_ACTIONS];
 			};
 
-			// A pool the memento cannot represent, or a saved pool that does not
-			// fit the live one, sets Game::MementoFailure (nothing is written then).
-			static void RecordToAdditionalMemento(Dimps::Platform::GFxApp* a, AdditionalMemento& m);
-			static void RestoreFromAdditionalMemento(Dimps::Platform::GFxApp* a, const AdditionalMemento& m);
+			// The actions a record keeps now: one per slot the live pool marks
+			// in use. The System memento is sized with it.
+			static std::uint32_t LiveActions(Dimps::Platform::GFxApp* a);
+			// A pool the memento cannot represent, `actions` not holding one
+			// entry per slot in use, or a saved pool that does not fit the live
+			// one, sets Game::MementoFailure (no action is written then).
+			static void RecordToAdditionalMemento(Dimps::Platform::GFxApp* a, AdditionalMemento& m,
+				memento::Entries<ActionMemento> actions);
+			static void RestoreFromAdditionalMemento(Dimps::Platform::GFxApp* a, const AdditionalMemento& m,
+				memento::Entries<const ActionMemento> actions);
 		};
 
 		struct Main : Dimps::Platform::Main

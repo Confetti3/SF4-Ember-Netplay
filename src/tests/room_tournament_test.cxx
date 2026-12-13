@@ -835,8 +835,29 @@ static void TestPracticeRoomsTakeNoBinding() {
 	EXPECT(match.BindTournament(Binding()).accepted && !match.SnapshotView().practice);
 }
 
+// A match room plays each fighter at their own Ready delay, never at the
+// higher of the two.
+static void TestMatchRoomsPlayEachFightersOwnDelay() {
+	RoomAuthority authority("Match", 8, 1, Rules(), TournamentCharter());
+	const MemberId a = JoinAs(authority, "A", EndpointA, true);
+	EXPECT(a && authority.BindTournament(Binding()).accepted);
+	const MemberId b = JoinAs(authority, "B", EndpointB);
+	EXPECT(b);
+	const auto ready = [&](MemberId member, std::uint8_t delay) {
+		auto action = TableAction(authority, member, 0, ActionKind::Ready);
+		action.inputDelay = delay;
+		EXPECT(authority.Apply(member, action).accepted);
+	};
+	ready(a, 2); ready(b, 5);
+	const auto& room = authority.SnapshotView();
+	const auto& table = room.tables[0];
+	EXPECT(room.delayPolicy == DelayPolicy::Own);
+	EXPECT(SeatMatchDelay(room, table, 0) == 2 && SeatMatchDelay(room, table, 1) == 5);
+}
+
 int main() {
 	TestFightersOnly();
+	TestMatchRoomsPlayEachFightersOwnDelay();
 	TestPermitGate();
 	TestPermitHoldEnds();
 	TestCheckpoint();

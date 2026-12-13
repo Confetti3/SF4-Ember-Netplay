@@ -473,12 +473,19 @@ void TestFreezeDumpedAndForgotten() {
 	DumpChannel channel;
 	channel.reportEnabled = true;
 	channel.exceptionCode = 0xC0000005u;
-	wchar_t self[MAX_PATH] = {}, command[MAX_PATH + 16] = {};
+	// The frozen copy signals once it is running: a dump taken while its loader still runs can fail.
+	wchar_t ready[64] = {};
+	swprintf_s(ready, L"Local\\sf4e-freeze-ready-%lu", GetCurrentProcessId());
+	const HANDLE readyEvent = CreateEventW(nullptr, TRUE, FALSE, ready);
+	CHECK(readyEvent != nullptr);
+	wchar_t self[MAX_PATH] = {}, command[2 * MAX_PATH] = {};
 	GetModuleFileNameW(nullptr, self, MAX_PATH);
-	swprintf_s(command, L"\"%s\" freeze", self);
+	swprintf_s(command, L"\"%s\" freeze %s", self, ready);
 	STARTUPINFOW startup = { sizeof(startup) };
 	PROCESS_INFORMATION process = {};
 	CHECK(CreateProcessW(self, command, nullptr, nullptr, FALSE, 0, nullptr, nullptr, &startup, &process));
+	CHECK(WaitForSingleObject(readyEvent, 30000) == WAIT_OBJECT_0);
+	CloseHandle(readyEvent);
 	CHECK(channel.ServeFreeze(process.hProcess, logs.c_str()));
 	ULONGLONG size = 0;
 	CHECK(channel.written[0] && !channel.exceptionCode && CountDumps(logs) == 2);
@@ -497,7 +504,11 @@ void TestFreezeDumpedAndForgotten() {
 
 int main(int argc, char** argv) {
 	if (argc == 7 && std::string(argv[1]) == "child") return RunChild(argv);
-	if (argc == 2 && std::string(argv[1]) == "freeze") Sleep(INFINITE);
+	if (argc == 3 && std::string(argv[1]) == "freeze") {
+		const HANDLE ready = OpenEventA(EVENT_MODIFY_STATE, FALSE, argv[2]);
+		CHECK(ready && SetEvent(ready));
+		Sleep(INFINITE);
+	}
 	if (argc == 2 && std::string(argv[1]) == "heap-check-settings") {
 		CHECK(SetEnvironmentVariableA("SF4E_HEAP_CHECK", nullptr));
 		CHECK(!HeapCheckEnabled());

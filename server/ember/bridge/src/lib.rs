@@ -15,17 +15,23 @@ mod db;
 mod delivery;
 mod error;
 mod events;
+#[cfg(test)]
+mod fixtures;
 mod friends;
+mod guild;
 mod http;
 pub mod integrations;
 mod linking;
 mod mock;
+mod moderation;
 mod rate;
 mod routes;
 mod s3;
 mod sealed;
 mod secrets;
 mod skill;
+mod steam;
+mod supporters;
 #[cfg(feature = "test-support")]
 pub mod testing;
 mod tournament;
@@ -37,7 +43,9 @@ use tokio::{net::TcpListener, task::JoinHandle};
 
 pub use config::Config;
 pub use db::{Db, OpenError};
-pub use routes::blumint::liveness::LEASE_SECS as PRESENCE_LEASE_SECS;
+pub use routes::blumint::{
+    Callbacks as BluMintCallbacks, liveness::LEASE_SECS as PRESENCE_LEASE_SECS,
+};
 /// Tournament Mode's invitations, for the operator's commands.
 pub use routes::organizer::invites::{
     add as add_organizer, list as list_organizers, make as make_invites, remove as remove_organizer,
@@ -62,8 +70,15 @@ pub struct AppState {
     friends: Arc<friends::presence::Live>,
     /// When maintenance last refreshed the archive's classes.
     archive_classes: Arc<archive::classes::Refreshed>,
+    /// The supporter role's holders, kept in memory only (`supporters`).
+    supporters: Arc<supporters::Supporters>,
+    /// Discord's recent answers on who moderates (`moderation::roles`).
+    moderators: Arc<moderation::roles::Recent>,
     /// The client shared by the calls to the bridge's configured services.
     http: util::Outbound,
+    /// The key a Steam ticket's signature is checked against: Steam's own,
+    /// which nothing configures (`steam::SteamKey`).
+    steam_key: steam::SteamKey,
 }
 
 impl AppState {
@@ -86,7 +101,20 @@ impl AppState {
             points_boards: Arc::new(routes::boards::Cache::default()),
             friends: Arc::new(friends::presence::Live::default()),
             archive_classes: Arc::new(archive::classes::Refreshed::default()),
+            supporters: Arc::new(supporters::Supporters::default()),
+            moderators: Arc::new(moderation::roles::Recent::default()),
             http: util::Outbound::default(),
+            steam_key: steam::SteamKey::STEAM,
+        }
+    }
+
+    /// This bridge, checking Steam tickets against the fixtures' key in place
+    /// of Steam's, so tests can sign their own (`testing`).
+    #[cfg(feature = "test-support")]
+    pub(crate) fn with_fixtures_steam_key(self) -> Self {
+        Self {
+            steam_key: steam::SteamKey::FIXTURES,
+            ..self
         }
     }
 
@@ -169,6 +197,11 @@ pub fn start(state: AppState, listener: TcpListener) -> std::io::Result<Running>
     if routes::rooms::enabled(&state) {
         workers.push(tokio::spawn(routes::rooms::poll_forever(state.clone())));
     }
+    moderation::roles::say_when_off(&state);
+    if supporters::on(&state) {
+        workers.push(tokio::spawn(supporters::sync_forever(state.clone())));
+    }
+    routes::website::report(&state);
     Ok(Running {
         address,
         state,
@@ -226,9 +259,13 @@ pub async fn deliver_results(state: &AppState) {
 
 /// Tells BluMint where the connection's endpoints are (`routes::blumint`).
 /// The command line runs it without `start`, so it sets up TLS itself.
-pub async fn register_blumint(state: &AppState, connection_id: &str) -> Result<(), String> {
+pub async fn register_blumint(
+    state: &AppState,
+    connection_id: &str,
+    callbacks: &BluMintCallbacks,
+) -> Result<Vec<String>, String> {
     install_crypto_provider();
-    routes::blumint::register(state, connection_id).await
+    routes::blumint::register(state, connection_id, callbacks).await
 }
 
 /// Records configured tenants and connections. Connections removed from the

@@ -17,14 +17,17 @@ struct SelectionStep {
 };
 // Training select's Start: the overlay hands the game both picks and the stage.
 struct StartTraining {};
+// Settings' Music settings: the overlay opens them (CameraPanel.hxx's ShowMusicSettings).
+struct OpenMusicSettings {};
 
-using ShellAction = RuntimeRequestWith<SelectionStep, StartTraining>;
+using ShellAction = RuntimeRequestWith<SelectionStep, StartTraining, OpenMusicSettings>;
 
 // The runtime's command an action is; none for the overlay's own steps.
 inline std::optional<RuntimeRequest> ForRuntime(ShellAction action) {
     return std::visit([](auto& alternative) -> std::optional<RuntimeRequest> {
         using Alternative = std::decay_t<decltype(alternative)>;
-        if constexpr (std::is_same_v<Alternative, SelectionStep> || std::is_same_v<Alternative, StartTraining>) return std::nullopt;
+        if constexpr (std::is_same_v<Alternative, SelectionStep> || std::is_same_v<Alternative, StartTraining> ||
+            std::is_same_v<Alternative, OpenMusicSettings>) return std::nullopt;
         else return RuntimeRequest(std::move(alternative));
     }, action);
 }

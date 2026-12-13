@@ -359,8 +359,7 @@ int wmain(int argc, wchar_t** argv) {
 			std::cout << "Rejoined the same room through the same Discord ticket after four departures" << std::endl;
 		}
 		// Custom-room actions are the only admission/readiness path once the
-		// client requires room authority. Legacy LobbyReady callbacks are not a
-		// substitute for a committed room action.
+		// client requires room authority.
 		waitAction(hostClient(), makeAction(hostClient(), room::ActionKind::Queue));
 		waitAction(guestClient(), makeAction(guestClient(), room::ActionKind::Queue));
         // An action reply can precede the other client's updated projection.

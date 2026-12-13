@@ -909,14 +909,11 @@ static void RoomBoardJourneys() {
  ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter,true);h.Frame();ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter,false);h.Frame();
  Check(h.actions.size()==count+1&&Is<commands::RoomAction>(h.actions.back(),[](const commands::RoomAction& sent){return sent.roomAction.kind==room::ActionKind::Chat&&sent.roomAction.text=="Hello";}),"Enter in the chat box did not send");
   h.view.session.control=netplay::Health::Lost;h.Screen("room");count=h.actions.size();h.Choose("table-2");Check(h.actions.size()==count,"Lost connection submitted Ready");
- h.view={};h.view.controllerReady=h.view.canEditPreferences=h.view.canOpenRoom=h.view.lobbyMusicAvailable=true;h.Frame();h.Screen("tab-interface/match-hud");h.FocusOn("hud");h.Press(MenuInput::Left);
+ h.view={};h.view.controllerReady=h.view.canEditPreferences=h.view.canOpenRoom=true;h.Frame();h.Screen("tab-interface/match-hud");h.FocusOn("hud");h.Press(MenuInput::Left);
  count=h.actions.size();h.Frame(0,20);Check(h.actions.size()==count,"Autosave not coalesced");
  h.Frame(0,20);Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.showMatchHud;}),"Autosave did not queue");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("player");h.FocusOn("background-play");h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.backgroundPlay;}),"Play in the background did not save");
- Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.endlessLobbyMusic;}),"Endless lobby music was not on by default");
- h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("tab-interface/sounds");h.FocusOn("lobby-music");h.Press(MenuInput::Left);h.Frame(0,45);
- Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.endlessLobbyMusic;}),"Turning off endless lobby music did not save");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("player");h.FocusOn("faster-display");h.Press(MenuInput::Left);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.fasterDisplay&&s.preferences.backgroundPlay;}),"Faster display did not save off");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("player");h.FocusOn("borderless");h.Press(MenuInput::Right);h.Frame(0,45);

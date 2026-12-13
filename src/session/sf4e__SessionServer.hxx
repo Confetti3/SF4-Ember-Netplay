@@ -68,6 +68,13 @@ namespace sf4e {
 		// One handler per message type, called from Step().
 		void HandleSessionHello(session::Connection conn, const nlohmann::json& msg, const session::Message& incoming);
 		void HandleRoomAction(session::Connection conn, const nlohmann::json& msg, std::vector<room::Event>& deferredRoomEvents);
+		// Why this server refuses a member's action before the room is asked,
+		// None when it does not: what the room cannot know. Speech from an
+		// account the bridge silenced (SetSilencedAccounts), and a table's
+		// keeper readying over a fighter other than the one they won with.
+		room::RejectReason ServerRefusal(session::Connection conn, room::MemberId member, const room::Action& action) const;
+		// Answers an action ServerRefusal refused.
+		void RefuseRoomAction(session::Connection conn, room::MemberId member, std::uint64_t actionId, room::RejectReason reason);
 		void HandleMatchAcknowledgement(session::Connection conn, const nlohmann::json& msg,
 			std::vector<room::Event>& events);
 		void HandleJoinRequest(session::Connection conn, const nlohmann::json& msg, const session::Message& incoming, SessionProtocol::ConnectionID cid);
@@ -111,6 +118,11 @@ namespace sf4e {
 			room::DelayPolicy delayPolicy = room::DelayPolicy::Shared);
 		// What the room's ticket admitted `connection` as; an empty account forgets it.
 		void SetConnectionAdmission(session::Connection connection, Admission admission);
+		// The accounts a server-owned room takes no speech from (room::IsSpeech,
+		// RejectReason::Silenced): the whole set as the embedding process last
+		// had it from the bridge, in place of the one before. The room does not
+		// decide it and no checkpoint carries it, so it holds through a recovery.
+		void SetSilencedAccounts(std::set<std::string> accounts) { _silencedAccounts = std::move(accounts); }
 		// What a server-owned room has done that leaves the process, as of the
 		// last committed state: the accounts banned and the games won between two
 		// accounts. A kick or a game still in an uncommitted recovery candidate is
@@ -252,6 +264,7 @@ namespace sf4e {
 		// for per connection. Local to this process and dropped when the
 		// connection closes.
 		std::map<session::Connection, Admission> _connectionAdmissions;
+		std::set<std::string> _silencedAccounts;
 		std::uint64_t _incarnation = 1;
 		session::SessionRecoveryGate _recovery;
 		mutable std::uint64_t _recoveryCheckpointBuilds = 0;

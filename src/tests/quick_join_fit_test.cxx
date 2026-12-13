@@ -63,6 +63,39 @@ void TheSeekersClass() {
 	auto out = standing; out.kind = netplay::rankings::Standing::Kind::OptedOut; EXPECT(SeekerBand(out) == 0);
 }
 
+// The badge a standing shows (Standing::ShownBadge), which the profile card, the board and Quick join
+// all go by: its own while the player takes part and the bridge shows classes, else none.
+void TheShownBadge() {
+	using Kind = netplay::rankings::Standing::Kind;
+	netplay::rankings::Standing standing;
+	standing.kind = Kind::Ranked; standing.classesShown = true; standing.badge = SkillBadge::OfClass(7, false);
+	EXPECT(standing.BadgeShown() && standing.ShownBadge() == SkillBadge::OfClass(7, false) && standing.ShownBand() == 7);
+	auto hidden = standing; hidden.classesShown = false;
+	EXPECT(!hidden.BadgeShown() && !hidden.ShownBadge().Present() && hidden.ShownBand() == 0);
+	// A mark that is not a class is shown as it is, and has no band.
+	auto placing = standing; placing.badge = SkillBadge::Placing();
+	EXPECT(placing.BadgeShown() && placing.ShownBadge() == SkillBadge::Placing() && placing.ShownBand() == 0);
+	auto developer = standing; developer.badge = SkillBadge::Developer();
+	EXPECT(developer.BadgeShown() && developer.ShownBadge() == SkillBadge::Developer() && developer.ShownBand() == 0);
+	for (const Kind kind : {Kind::NoAccount, Kind::OptedOut}) {
+		auto other = standing; other.kind = kind;
+		EXPECT(!other.BadgeShown() && !other.ShownBadge().Present() && other.ShownBand() == 0);
+	}
+}
+
+// The standing Quick join reads is the player's own on the service asked about, once it has loaded there.
+void TheOwnStanding() {
+	netplay::rankings::Status status;
+	status.bridge = "brg_1";
+	status.standing.value.kind = netplay::rankings::Standing::Kind::Ranked;
+	EXPECT(status.OwnStanding("brg_1") == nullptr);
+	status.standing.loaded = true;
+	EXPECT(status.OwnStanding("brg_1") == &status.standing.value);
+	EXPECT(status.OwnStanding("brg_2") == nullptr && status.OwnStanding("") == nullptr);
+	status.bridge.clear();
+	EXPECT(status.OwnStanding("") == nullptr);
+}
+
 void DesignCases() {
 	// 1. Nothing new listed: today's pick, the near room with the most free seats.
 	EXPECT(Picked({Make("n", Area::NaEast, 2, 8), Make("m", Area::NaEast, 5, 8), Make("x", Area::EuropeWest, 1, 8)}) == "n");
@@ -126,6 +159,8 @@ void WidenedOnlyWhenClassesWereThere() {
 int main() {
 	ClassesApart();
 	TheSeekersClass();
+	TheShownBadge();
+	TheOwnStanding();
 	DesignCases();
 	WidenedOnlyWhenClassesWereThere();
 	if (!TEST_FAILURES()) std::printf("Quick join fit tests passed\n");

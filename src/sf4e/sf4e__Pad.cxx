@@ -8,7 +8,6 @@
 #include "sf4e__InputLag.hxx"
 #include "sf4e__Game__Battle__System.hxx"
 #include "sf4e__Overlay.hxx"
-#include "sf4e__QuickLines.hxx"
 #include "sf4e__ReplayStore.hxx"
 #include "sf4e__ReplayTakeover.hxx"
 #include "sf4e__SelfTest.hxx"
@@ -16,7 +15,6 @@
 #include "../training/TrainingRuntime.hxx"
 #include "sf4e__NetplayFacade.hxx"
 #include "../common/TrainingPad.hxx"
-#include "../common/QuickChatPad.hxx"
 #include "../common/TrainingCallInput.hxx"
 #include "../common/BattlePause.hxx"
 #include "../common/MenuInputCapture.hxx"
@@ -191,7 +189,7 @@ void fSystem::UpdateInputs() {
         sf4e::input::PadOwner owner;owner.generation=place.generation;owner.epoch=focus.epoch;
         // The player's controls button (R3 unless bound) is the quick way to the
         // controls on an Xbox pad only: other pads have none (TrainingButtonsFor, TrainingPad.hxx).
-        const auto result=trainingPad.Update(physical,sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons.controls);
+        const auto result=trainingPad.Update(physical,sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask);
         const auto& events=result.events;
         ownedByGesture=events.owned;
         // View's go now is accepted, as the chord is, only under the focus
@@ -199,30 +197,26 @@ void fSystem::UpdateInputs() {
         if(events.goNow) spdlog::info("Training: go now on the pad was {}{}",
             sf4e::Overlay::TrainingControls().PressGoNow(result.owner.epoch,offeredCall,goNowGate,sf4e::input::GoNowGate::Source::Pad,free)?"taken":"not taken",
             focused?"":" behind another window");
-        // The player's own Record and Play buttons, beside the gesture, take the owner they go down under.
+        // The player's own Training buttons, beside the gesture, take the owner and place they go down under.
         const auto pressed=trainingButtons.Update(physical,snapshot.trainingButtons,sf4e::Overlay::TrainingControls().Open(),call,free);
         using Kind=sf4e::input::TrainingPadEvent::Kind;
-        const auto post=[](Kind kind,const sf4e::input::PadOwner& by,const float (&at)[2]) {
+        using Source=sf4e::input::TrainingPadEvent::Source;
+        const auto post=[](Kind kind,Source source,const sf4e::input::PadOwner& by,const float (&at)[2]) {
             sf4e::input::TrainingPadEvent event;
-            event.kind=kind;event.generation=by.generation;event.epoch=by.epoch;
+            event.kind=kind;event.source=source;event.generation=by.generation;event.epoch=by.epoch;
             event.place[0]=at[0];event.place[1]=at[1];
             sf4e::Overlay::PostTrainingPad(event);
         };
-        if(events.reset) post(Kind::Reset,result.owner,result.place);
-        if(events.save) post(Kind::Save,result.owner,result.place);
-        if(events.record) post(Kind::Record,result.owner,result.place);
-        if(pressed.record) post(Kind::Record,owner,place.x);
-        if(pressed.play) post(Kind::Play,owner,place.x);
+        if(events.reset) post(Kind::Reset,Source::View,result.owner,result.place);
+        if(events.save) post(Kind::Save,Source::View,result.owner,result.place);
+        if(events.record) post(Kind::Record,Source::View,result.owner,result.place);
+        for(const auto kind:pressed) post(kind,Source::Bound,owner,place.x);
     }
     ownerType=device.type;ownerIndex=device.index;
-    // A fight this PC fights in: the chat chord (Back and a direction) sends a
-    // quick line, and while Back is held the chord's buttons are its own.
+    // A fight this PC fights in: the only updates the withheld counts are kept for.
     const bool fighting=sf4e::Game::Battle::System::ggpo&&sf4e::Game::Battle::System::LocalFighter();
-    static sf4e::input::QuickChatChord chatChord;
-    const bool quickLive=fighting&&snapshot.preferences.fightChat.quickLines;
-    sf4e::overlay::SetQuickLinesLive(quickLive);
-    const auto chat=chatChord.Update(quickLive&&!sf4e::Overlay::CapturesMenuInput(),physical);
-    for(int slot=0;slot<sf4e::quickchat::Slots;++slot)if(chat.slots&(1u<<slot))sf4e::overlay::PostQuickLine(slot);
+    // Whether Ember holds the game's input, read once for the gate: a message box opening meanwhile is the next update's.
+    const bool captured=sf4e::Overlay::CapturesMenuInput();
     const unsigned held=sf4e::input::NativeMenuHeld(this);
     static sf4e::input::MenuInputCapture capture;
     // Native Start is untouched while Ember is closed; an open overlay,
@@ -231,8 +225,8 @@ void fSystem::UpdateInputs() {
     // the buttons still held from then wait for their release; a new press
     // goes to the game, to a fight's GGPO input and to the dummy in Training
     // at once (MenuInputCapture, GatePad).
-    const auto gate=sf4e::input::GatePad(capture.Update(sf4e::Overlay::CapturesMenuInput()||hidden,held),
-        ((ownedByGesture&sf4e::input::PhysicalStart)?sf4e::input::NativeStart:0u)|chat.native,clearedBehind,fighting);
+    const auto gate=sf4e::input::GatePad(capture.Update(sf4e::input::PadHolderOf(captured,hidden),held),
+        (ownedByGesture&sf4e::input::PhysicalStart)?sf4e::input::NativeStart:0u,clearedBehind,fighting);
     inputBlocked=gate.blocked;
     sf4e::input::WithholdNativeInputs(this,gate.withheld);
     // Counted for the netplay log window (Netplay [...] withheld=): these
@@ -241,32 +235,25 @@ void fSystem::UpdateInputs() {
     if(gate.counted==Reason::Focus) ++withheld.focus;
     else if(gate.counted==Reason::Menu) ++withheld.menu;
     else if(gate.counted==Reason::Kept) ++withheld.kept;
-    else if(gate.counted==Reason::Gesture) ++withheld.gesture;
+    // When the window behind and the buttons kept from the menu start and stop costing the fight input.
+    static sf4e::input::WithheldRuns runs;
+    for(const auto& line:runs.Update(gate,fighting)) spdlog::info("{}",line);
 }
 
 unsigned int fSystem::ReadButtons(int pindex, bool raw) {
+    const auto overridden = OverrideFor(pindex);
+    if (!overridden) return NativeButtons(pindex, raw);
+    return raw ? overridden->raw : overridden->mapped;
+}
+
+std::optional<fPad::SideRead> fSystem::OverrideFor(int pindex) {
     if (playbackFrame > -1 && pindex >= 0 && pindex < 2) {
         const Inputs& played = playbackData[playbackFrame][pindex];
-        return raw ? played.rawOn : played.mappedOn;
+        return fPad::SideRead{played.mappedOn, played.rawOn};
     }
     sf4e::training::Input trainingInput;
-    if (sf4e::training::ReadOverride(pindex, trainingInput)) return raw ? trainingInput.raw : trainingInput.mapped;
-    // A replay taken over (sf4e__ReplayTakeover.hxx): the fighter taken reads
-    // the player's own controller, player 1's, where Ember keeps the selected
-    // device outside a match (input::AssignToSide), the device whose Back the
-    // replay's pad controls read; read as a match reads it, so the self-test
-    // may play it (MatchInput). The other fighter reads the takeover's word.
-    unsigned other = 0;
-    switch (sf4e::replaytakeover::SourceOf(pindex, other)) {
-    case sf4e::replaytakeover::Source::Other: return other;
-    case sf4e::replaytakeover::Source::Player: {
-        unsigned mapped = NativeButtons(0, false), rawOn = NativeButtons(0, true);
-        sf4e::selftest::MatchInput(pindex, mapped, rawOn);
-        return raw ? rawOn : mapped;
-    }
-    case sf4e::replaytakeover::Source::Native: break;
-    }
-    return NativeButtons(pindex, raw);
+    if (sf4e::training::ReadOverride(pindex, trainingInput)) return fPad::SideRead{trainingInput.mapped, trainingInput.raw};
+    return sf4e::replaytakeover::ReadFor(pindex, *this);
 }
 
 unsigned int fSystem::NativeButtons(int pindex, bool raw) {

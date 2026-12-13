@@ -43,6 +43,7 @@
 #include "../netplay/WatchPlay.hxx"
 #include "../netplay/OwedAbort.hxx"
 #include "../netplay/PublicRooms.hxx"
+#include "../netplay/SteamProofs.hxx"
 #include "../netplay/BridgeFlights.hxx"
 #include "../netplay/CardRequests.hxx"
 #include "../netplay/FriendPresence.hxx"
@@ -79,7 +80,6 @@
 #include "../platform/ReplaySender.hxx"
 #include <algorithm>
 #include <deque>
-#include <map>
 #include <mutex>
 #include <optional>
 #include <variant>
@@ -260,17 +260,16 @@ struct Runtime {
     // became (0 when refused) and the catalog id of a refusal.
     std::uint64_t identityTicket=0, identityRequest=0;
     const char* identityRefusal="";
-    // The tournament match being played, its helper requests still awaiting
-    // an answer (by request id), and the assignment list's last refresh.
+    // The tournament match being played, and the assignment list's last refresh.
     netplay::tournament::TournamentPlay tournament;
     // The abort of this fighter's tournament game, owed to the bridge if the
     // room never ends it (SettleOwedAbort).
     netplay::tournament::OwedAbort owedAbort;
-    struct TournamentRequest { netplay::tournament::Output::Kind kind; std::uint64_t generation = 0; };
-    std::map<std::uint64_t, TournamentRequest> tournamentRequests;
-    // The tournament match being watched, and its helper requests awaiting an answer.
+    // The tournament match being watched.
     netplay::tournament::WatchPlay watch;
-    std::map<std::uint64_t, netplay::tournament::WatchOutput::Kind> watchRequests;
+    // Which Play and which Watch this is: the requests of each go as flights,
+    // and an answer sent for an earlier one is not this one's.
+    std::uint64_t playRun = 0, watchRun = 0;
     std::uint64_t assignmentRequest=0;
     netplay::tournament::AssignmentList assignmentList;
     // The replay being sent to a bridge or the replay archive (SendSetReplays).
@@ -283,15 +282,18 @@ struct Runtime {
     // What the last batch of imported replay files came to (the batch count itself is the queue's).
     struct ImportNotice { std::string text; bool error = false; } importNotice;
     // The bridge requests awaiting an answer, with what each does with it: the
-    // public rooms', friends', profiles', rankings', levels', cards' and the
-    // archive's (the tournament, watch and replay requests above keep their own
-    // bookkeeping).
+    // tournament play's and watch's, the public rooms', friends', profiles',
+    // rankings', levels', cards' and the archive's (the replay sends, set packs
+    // and assignment lists above keep their own bookkeeping).
     netplay::BridgeFlights flights;
     // The public room list and the last create or ticket request: the flight
     // of the create or ticket (0 when none), which a new one supersedes, and
     // what the interface sees.
     std::uint64_t admissionRequest=0;
     netplay::publicrooms::Status publicRooms;
+    // The Steam proof to each bridge this run, and the room requests waiting on
+    // one in flight (sf4e__NetplayRuntime__SteamProof.cxx).
+    netplay::steamproof::Proofs steamProofs;
     // Rankings: the requests in flight and what the interface sees.
     netplay::rankings::Requests rankings;
     // The public replay archive's browser: the page in flight and the listing so far.
@@ -499,7 +501,8 @@ bool AtMainMenu();
 void SetAtMainMenuForTest(std::optional<bool> value);
 // The post-match prompt's WIN (or DRAW) screen (sf4e__NetplayRuntime__Status.cxx).
 bool PostMatchPromptDue();
-void CloseRoom();
+void CloseRoom(commands::CloseCause cause);
+void LeaveRoomNow(commands::CloseCause cause);
 void Apply(netplay::EventKind kind, const std::string& error = {});
 bool CanEditLobby();
 bool CanBeginReplacement();
@@ -529,6 +532,9 @@ netplay::DispatchOutcome DispatchTournamentRoomCommand(RuntimeRequest command);
 // A joined room ended for the player. True when watching a match took it as
 // its own news (a notice, then a fresh ask), so the generic error is not shown.
 bool EndWatchedRoom(netplay::tournament::WatchRoomEnd end);
+// The join under way failed. True when it was watching a match's join and the
+// watch tries it again by itself (WatchPlay::OnJoinFailed), so no error is shown.
+bool RetryWatchedJoin();
 // The delay a Ready sends: the chosen one, or Auto's.
 int ReadyDelay();
 // Auto has a recommendation measured against the seated opponent.
@@ -615,13 +621,26 @@ netplay::tournament::Status TournamentStatus();
 std::uint64_t SendBridgeRequest(const nlohmann::json& request);
 // Sends one bridge request and has its answer go to `handler`, through
 // runtime->flights, which also ends it when the helper cannot take it or never
-// answers (netplay/BridgeFlights.hxx). `helperReady` false is "cannot take it".
-std::uint64_t SendFlight(const nlohmann::json& request, bool helperReady, netplay::BridgeFlights::Handler handler);
+// answers within `giveUpMs` (netplay/BridgeFlights.hxx). `helperReady` false is
+// "cannot take it".
+std::uint64_t SendFlight(const nlohmann::json& request, bool helperReady, netplay::BridgeFlights::Handler handler,
+	std::uint64_t giveUpMs = netplay::BridgeFlights::GiveUpMs);
+// The public room ops, and the moderation ops that keep their door (the code of
+// conduct, a warning to acknowledge, the standing behind a refusal).
 void DispatchPublicRooms(const netplay::tournament::Command& command, bool helperReady);
 // Asks for a public room's ticket exactly as its Join does. `done` is told how
 // it ended: the failure (the bridge's code, empty when none) and the admission.
 using AdmissionDone = std::function<void(const std::string& failure, std::optional<netplay::publicrooms::Admission> admission)>;
 void RequestTicket(const std::string& bridgeId, const std::string& roomId, bool helperReady, AdmissionDone done);
+
+// The Steam proof (sf4e__NetplayRuntime__SteamProof.cxx, netplay/SteamProofs.hxx).
+// Game thread. Sends the account's ticket to the bridge when it is due there.
+void ProveSteam(const std::string& bridgeId, bool helperReady);
+// ProveSteam, then `then` now, or once the bridge's proof in flight is answered.
+void AfterSteamProof(const std::string& bridgeId, bool helperReady, std::function<void()> then);
+// A room request to the bridge was refused with `failure`; the proof model
+// decides whether that calls for a new proof (steamproof::Proofs::RoomRefused).
+void NoteRoomRefusal(const std::string& bridgeId, const std::string& failure);
 
 // Rankings (sf4e__NetplayRuntime__Rankings.cxx), the same way: answers come back through flights.
 void DispatchRankings(const netplay::tournament::Command& command, bool helperReady);
@@ -685,12 +704,19 @@ std::string ControllerLabel(const input::Device& device);
 void CaptureMenuInput();
 void HandleControllerRequest(const gamepads::ControllerRequest& request);
 void SaveRoomSettings(const netplay::PlayerPreferences& from);
+// The music player's ask (commands::Music): its choices saved with the rest
+// of the preferences whatever a room holds, as they change only this PC's
+// sound, or a button for the game's music (sf4e__Music.cxx).
+void HandleMusicRequest(const music::Request& request);
+// The music player's tick, with the folder the folder picker returned saved as the own music folder.
+void TickMusic();
 bool CanChooseControllerNow();
 // The buttons that confirm and go back in Ember's menus for a device: the
 // binding of its pad's Ember layout (runtime->pads), else the game's own.
 input::MenuButtons MenuButtonsFor(int deviceType, int deviceIndex);
-// The buttons that record and play in Training for a device: those its pad's
-// Ember layout names, none for a pad without one.
+// The buttons of the Training actions for a device (record, play, reset,
+// save and the controls'): those its pad's Ember layout names, none for a pad
+// without one, and R3 for the controls on an Xbox pad the layer does not serve.
 input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex);
 
 // The published snapshot, errors and Discord (sf4e__NetplayRuntime__Status.cxx).

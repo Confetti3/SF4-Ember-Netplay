@@ -34,7 +34,7 @@ pub fn identified(tx: &Transaction<'_>, digest: &str, game: &str) -> Result<()> 
 
 /// Folds every game kept more than once, the first time no copy is left
 /// that is not known by `game`; after that, nothing.
-pub fn fold_kept_before(tx: &Transaction<'_>) -> Result<()> {
+pub fn fold_kept_before(tx: &Transaction<'_>, now: u64) -> Result<()> {
     let any = |query: &str| -> Result<bool> {
         Ok(tx.query_row(query, [], |_| Ok(())).optional()?.is_some())
     };
@@ -51,7 +51,7 @@ pub fn fold_kept_before(tx: &Transaction<'_>) -> Result<()> {
         .query_map([], |row| row.get::<_, String>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for game in kept_twice {
-        fold(tx, &game)?;
+        fold(tx, &game, now)?;
     }
     tx.execute("DELETE FROM archive_fold_owed", [])?;
     Ok(())
@@ -87,11 +87,11 @@ impl Copy {
 /// the bridge first, is kept, and every other online copy, in the order they
 /// came, gives it the sides it named by the rules a late copy names a side by
 /// (`name_side`, which names no side of a set's game) and leaves it no
-/// rounds when theirs disagree (`rounds::dispute`), then becomes a
+/// rounds when theirs disagree (`rounds::claim`), then becomes a
 /// `duplicate`. A set's copy takes in only the online copies its own
 /// players sent, never anyone else's, which stay games of their own. A set's
 /// copy is never removed.
-pub(super) fn fold(tx: &Transaction<'_>, game: &str) -> Result<()> {
+pub(super) fn fold(tx: &Transaction<'_>, game: &str, now: u64) -> Result<()> {
     let copies = tx
         .prepare(
             "SELECT digest, match_id, sent_by, sent_side, name_a, name_b, country_a, country_b,
@@ -130,7 +130,7 @@ pub(super) fn fold(tx: &Transaction<'_>, game: &str) -> Result<()> {
                 name_side(tx, &kept.digest, side, name, country, by)?;
             }
         }
-        rounds::dispute(tx, &kept.digest, copy.rounds)?;
+        rounds::claim(tx, &kept.digest, copy.rounds, rounds::Claimant::Copy, now)?;
         tx.execute(
             "UPDATE archive_games SET state = 'duplicate', replay = NULL WHERE digest = ?1",
             [&copy.digest],

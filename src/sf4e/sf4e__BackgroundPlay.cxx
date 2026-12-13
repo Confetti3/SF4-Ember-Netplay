@@ -152,6 +152,11 @@ void sf4e::BackgroundPlay::Activate() {
 
 HWND sf4e::BackgroundPlay::GameWindow() { return gameWindow.load(); }
 
+bool sf4e::BackgroundPlay::SoundHeard() {
+    const HWND window = gameWindow.load();
+    return !window || (SoundForeground() == window && !SoundIconic(window));
+}
+
 bool sf4e::BackgroundPlay::BeforePadUpdate(rPad::System* system, const Policy& policy) {
     const rMain::Win32_WindowData* const data = WindowData();
     const HWND window = data ? data->hWnd : nullptr;

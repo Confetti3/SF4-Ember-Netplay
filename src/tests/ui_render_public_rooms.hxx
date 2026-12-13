@@ -2,7 +2,10 @@
 // The Public rooms shots of ui_render_test.cxx. `draw` and `page` are the
 // test's own, `retheme` applies the theme again with the device objects
 // remade, and the flags are the ones the test's submit reads: answer room
-// tickets, hold identity requests, and the ticket of the last one held.
+// tickets, hold identity requests, and the ticket of the last one held; `door`
+// is moderation's, which the submit tells of each request while it is set
+// (ui_render_moderation.hxx).
+#include "ui_render_moderation.hxx"
 #include "ui_render_support.hxx"
 #include "../ui/ApplicationShell.hxx"
 #include <algorithm>
@@ -14,11 +17,12 @@ namespace {
 // Public rooms: the list (a room with a match on and its faces and rules, one named in
 // kanji, one with the longest name, a locked one, a full one, one of nine members, one in
 // another region, one from a bridge that sends no details), the focused card, joining,
-// opening, loading, the error, none, none under a filter, the setup cards, and the
-// room's link on the board of a public room joined from the list.
+// opening, the pages at moderation's door, loading, the error, none, none under a
+// filter, the setup cards, and the room's link on the board of a public room joined
+// from the list.
 template<class Draw,class Page,class Retheme>
 void ShootPublicRooms(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,const Draw& draw,const Page& page,const Retheme& retheme,
-    bool& answerTickets,bool& holdIdentity,const std::uint64_t& heldTicket){
+    bool& answerTickets,bool& holdIdentity,const std::uint64_t& heldTicket,std::optional<uilab::ModerationLab>& door){
     using namespace sf4e;using namespace sf4e::ui;
     auto& id=view.identity;
     // Keep the answered request id, or the panel waits on Checking forever.
@@ -72,6 +76,8 @@ void ShootPublicRooms(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
     draw(nullptr,MenuInput::Select,1);draw(nullptr,0,6);
     view.session.room=netplay::RoomState::Opening;draw(nullptr,0,3);draw("public-rooms-opening");
     view.session.room=netplay::RoomState::Idle;draw(nullptr,0,3);answerTickets=false;
+    // The door refuses a room for the code of conduct, then for a case of each kind.
+    ShootModeration(shell,view,draw,visit,door);
     // The service answered with a failure, then with no rooms.
     settleList({},"unavailable");visit();draw(nullptr,0,8);draw("public-rooms-error");
     settleList({});visit();draw(nullptr,0,8);draw("public-rooms-none");

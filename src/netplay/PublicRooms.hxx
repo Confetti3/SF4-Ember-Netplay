@@ -3,6 +3,7 @@
 #include "../common/Area.hxx"
 #include "../common/RoomRules.hxx"
 #include "../session/RoomTypes.hxx"
+#include "Moderation.hxx"
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -96,10 +97,12 @@ struct RoomList {
 
 // What creating or joining a room returns: the room, the room host's
 // invitation, and the signed ticket exactly as received (JSON text), which
-// join_public hands to the helper unchanged.
+// join_public hands to the helper unchanged. `reports`: the room's bridge
+// takes players' reports, which the helper says only when it does.
 struct Admission {
 	Room room;
 	std::string invitation, ticket;
+	bool reports = false;
 };
 
 struct Status {
@@ -125,6 +128,12 @@ struct Status {
 	std::uint64_t answered = 0;
 	std::string failure;
 	Admission admission;
+	// The answer to the moderation request last sent (the conduct, a warning,
+	// the standing behind a refusal), which the panel asks for on this door.
+	moderation::Answer moderation;
+	// The answer to the report of another player last sent, from a room's
+	// member page (reports::Reporter).
+	moderation::ReportAnswer report;
 };
 
 } } }

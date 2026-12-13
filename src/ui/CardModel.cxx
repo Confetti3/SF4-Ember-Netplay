@@ -254,6 +254,13 @@ std::string About(const Subject& s) {
     return {};
 }
 
+// The line about the player; a supporter's ends on "Ember supporter", which is how a card reads the heart out (it is only seen).
+std::string AboutWords(const Subject& s) {
+    const std::string about = About(s);
+    if (!s.supporter) return about;
+    return about.empty() ? std::string(loc::T("card.supporter")) : loc::Tf("card.about_supporter", about);
+}
+
 std::string RelationWords(const Subject& s) {
     using netplay::levels::Relation;
     switch (s.relation) {
@@ -273,7 +280,8 @@ FullCardView FullOf(const Subject& s, Size room) {
     v.name = s.name;
     v.country = s.country;
     v.badge = s.badge;
-    v.about = About(s);
+    v.supporter = s.supporter;
+    v.about = AboutWords(s);
     v.presenceMark = s.presenceMark;
     v.presence = s.presence;
     v.setRows = SetRowsOf(room);
@@ -350,6 +358,7 @@ Subject OwnSubject(const OwnInputs& in) {
     const auto& own = answer->value;
     s.levels = own.kind == netplay::levels::Own::Kind::NoAccount ? CardLevels::NoAccount : own.kind == netplay::levels::Own::Kind::Counted ? CardLevels::Counted : CardLevels::Unavailable;
     s.counters = aw::CountersOf(own, in.friends);
+    s.supporter = own.supporter;
     if (s.levels != CardLevels::Counted) return s;
     s.account = own.account;
     if (s.main >= 0) s.hero = own.fighters[s.main];
@@ -364,6 +373,7 @@ Subject CardSubject(const netplay::levels::Card& card, const profiles::Known& kn
     s.name = card.name.empty() ? known.name : card.name;
     s.country = card.country.Present() ? card.country : known.country;
     s.badge = card.badge == SkillBadge() ? known.badge : card.badge;
+    s.supporter = card.supporter;
     s.since = card.hasSince ? card.since : 0;
     s.main = card.hasMain ? card.main : -1;
     s.fighter = fighter >= 0 ? fighter : known.fighter >= 0 ? known.fighter : s.main;

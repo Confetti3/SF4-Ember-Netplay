@@ -24,7 +24,7 @@ namespace sf4e { namespace training { namespace remote {
 using Clock = std::chrono::steady_clock;
 enum class Method { Get, Post };
 // What answers a route: the server's own (RemoteServer.cxx), or one of the HUD editor's orders (RemoteHud.cxx).
-enum class Endpoint { Page, Options, State, Stream, Command, Camera, CameraOrder, Combos, ComboImport, ComboFile, Frames };
+enum class Endpoint { Page, Options, State, Stream, Command, Camera, CameraOrder, Combos, ComboImport, ComboFile, Frames, Music, MusicOrder };
 using Handler = std::variant<Endpoint, hud::Order>;
 // Where a request's PIN is: none asked (the page itself), the X-Pin header, or also the address (?pin=), since
 // an EventSource and a download link cannot set a header.
@@ -34,7 +34,7 @@ enum class PinFrom { None, Header, HeaderOrAddress };
 // watch), or the camera in use (Training, a watched replay, a shot rendering).
 enum class Needs { Nothing, NoMatch, Camera };
 // The bytes a request may bring: its head (the request line and headers) on every route, and each route's body.
-constexpr std::size_t HeadBytes = 8192, CommandBytes = 1024, CameraBytes = 16384, HudBytes = 64u << 10, HudImageBytes = 6u << 20;
+constexpr std::size_t HeadBytes = 8192, CommandBytes = 1024, CameraBytes = 16384, MusicBytes = 8192, HudBytes = 64u << 10, HudImageBytes = 6u << 20;
 // The bodies all requests under way may hold together: one HUD picture and the small ones beside it. With at
 // most 32 requests of an 8 KB head each, requests never hold more than about 8.3 MB.
 constexpr std::size_t BodiesHeld = 8u << 20;
@@ -55,6 +55,8 @@ inline const Resource* ResourceAt(Method method, const std::string& path) {
         {Method::Post, "/api/combos", false, ComboFileBytes, PinFrom::Header, Needs::Nothing, Endpoint::ComboImport},
         {Method::Get, "/api/combos/", true, 0, PinFrom::HeaderOrAddress, Needs::Nothing, Endpoint::ComboFile},
         {Method::Get, "/api/frames", false, 0, PinFrom::Header, Needs::Nothing, Endpoint::Frames},
+        {Method::Get, "/api/music", false, 0, PinFrom::Header, Needs::Nothing, Endpoint::Music},
+        {Method::Post, "/api/music", false, MusicBytes, PinFrom::Header, Needs::Nothing, Endpoint::MusicOrder},
         {Method::Get, "/api/hud/themes", false, 0, PinFrom::Header, Needs::Nothing, hud::Order::Themes},
         {Method::Get, "/api/hud/theme", false, 0, PinFrom::Header, Needs::Nothing, hud::Order::Theme},
         {Method::Get, "/api/hud/scene", false, 0, PinFrom::Header, Needs::Nothing, hud::Order::Scene},

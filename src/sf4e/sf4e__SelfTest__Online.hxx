@@ -57,4 +57,17 @@ bool SetupReady(Steps<Stage>& run, const NetplayFacade::RuntimeSnapshot& now) {
 	return true;
 }
 
-} } }
+}
+
+// The room chat test's part over the live match (sf4e__SelfTest__RoomChat.cxx),
+// every tick of it for the side `test` names: true once this side's is done.
+bool TickRoomChat(Test test);
+// Whether the room chat test's keys are pressed by its runner on a keyboard (SF4E_SELFTEST_KEYS=real), read once.
+bool RoomChatRealKeys();
+// The message key the room chat test's side `test` plays with (Enter for a test that is not one of its sides).
+netplay::FightChatPreferences::Key RoomChatKey(Test test);
+// What the game was given for this side's fighter, before the room test replaces it: the room chat
+// test's real keys note it, to say whether a key typed into the open box reached the fighter.
+void NoteRoomChatInput(unsigned mapped, unsigned raw);
+
+} }

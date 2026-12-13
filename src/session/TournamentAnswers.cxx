@@ -193,6 +193,7 @@ bool IsTournamentPlayOp(const std::string& op) {
 	return op == "match_claim" || op == "room_publish" || op == "game_prepare" || op == "game_report" ||
 		op == "match_leave" || op == "assignment_list" || op == "match_watch" || op == "match_unwatch" ||
 		op == "room_list" || op == "room_create" || op == "room_ticket" ||
+		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" || op == "player_report" || op == "steam_proof" ||
 		op == "ranking_standing" || op == "ranking_choose" || op == "ranking_board" || op == "points_board" || op == "ranking_rating" ||
 		op == "points_me" || op == "cards_lookup" || op == "cards_search" || op == "card_save" || op == "friends_sync" || op == "friends_act" ||
 		op == "replay_send" || op == "replay_archive" || op == "replay_pack" || op == "archive_list" || op == "archive_fetch";
@@ -533,10 +534,60 @@ std::optional<netplay::publicrooms::Admission> DecodeAdmission(const nlohmann::j
 		const auto& ticket = data.at("ticket");
 		if (!ticket.is_object()) return std::nullopt;
 		admission.ticket = ticket.dump();
+		// The helper's own member, only when the room's bridge takes reports; anything but true or false fails the answer.
+		if (const auto reports = data.find("reports"); reports != data.end()) admission.reports = reports->get<bool>();
 		if (admission.invitation.empty() || admission.ticket.size() > netplay::publicrooms::MaxTicketBytes) return std::nullopt;
 		return admission;
 	} catch (const std::exception&) {
 		return std::nullopt;
+	}
+}
+
+std::optional<netplay::moderation::Standing> DecodeModerationStanding(const nlohmann::json& data) {
+	using netplay::moderation::Case;
+	using netplay::moderation::Kind;
+	const auto decodeCase = [](const json& value) {
+		const auto& object = Object(value);
+		Case decoded;
+		decoded.id = Count(object, "case");
+		const auto kind = Text(object, "kind", 16);
+		if (kind == "warning") decoded.kind = Kind::Warning;
+		else if (kind == "mute") decoded.kind = Kind::Mute;
+		else if (kind == "timeout") decoded.kind = Kind::Timeout;
+		else if (kind == "ban") decoded.kind = Kind::Ban;
+		else throw std::invalid_argument("kind");
+		decoded.reason = Text(object, "reason", netplay::moderation::MaxReasonBytes);
+		decoded.until = OptionalCount(object, "until");
+		return decoded;
+	};
+	const auto field = [&](const json& object, const char* key) -> std::optional<Case> {
+		const auto found = object.find(key);
+		if (found == object.end()) return std::nullopt;
+		return decodeCase(*found);
+	};
+	try {
+		const auto& object = Object(data);
+		netplay::moderation::Standing standing;
+		standing.barred = field(object, "barred");
+		standing.warning = field(object, "warning");
+		standing.muted = field(object, "muted");
+		return standing;
+	} catch (const std::exception&) {
+		return std::nullopt;
+	}
+}
+
+netplay::steamproof::Ending SteamProofEnding(const TournamentAnswer& answer) {
+	using netplay::steamproof::End;
+	if (!answer.ok) return {answer.reason == netplay::steamproof::TicketRefused ? End::Refused : End::Failed};
+	try {
+		const auto& data = Object(answer.data);
+		const auto proof = Text(data, "proof", 16);
+		if (proof == "held") return {End::Held, Count(Object(data.at("account")), "expires_at")};
+		if (proof == "not_taken") return {End::NotTaken};
+		return {};
+	} catch (const std::exception&) {
+		return {};
 	}
 }
 

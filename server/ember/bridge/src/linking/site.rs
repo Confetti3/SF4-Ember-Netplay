@@ -168,7 +168,9 @@ impl Site {
     /// approved. The new row is fresh consent, since the withdrawals of the
     /// old one went with it. A configured site's account whose lookups
     /// name usernames is also stored under `username_key`, the form they
-    /// match; other accounts have none.
+    /// match; other accounts have none. A Discord account holds cases: every
+    /// case in force on the Ember ID's identifiers stays on it when its old
+    /// account goes, and lands on the new one (`carry_cases`).
     pub fn connect(
         &self,
         tx: &Transaction<'_>,
@@ -178,6 +180,7 @@ impl Site {
         username: &str,
         username_key: Option<&str>,
     ) -> Result<()> {
+        self.carry_cases(tx, ember_id, ctx.now)?;
         self.release(tx, ctx, ember_id, user_id)?;
         match self {
             Self::Discord => {
@@ -186,7 +189,7 @@ impl Site {
                 tx.execute(
                     "INSERT INTO discord_accounts (user_id, ember_id, username, connected_at) VALUES (?1, ?2, ?3, ?4)",
                     params![user_id, ember_id, username, ctx.now],
-                )?
+                )?;
             }
             Self::Configured(site) => {
                 // A site may let an account rename, and a name it gave up
@@ -202,10 +205,23 @@ impl Site {
                     "INSERT INTO site_accounts (site, user_id, ember_id, username, username_key, connected_at)
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                     params![site, user_id, ember_id, username, username_key, ctx.now],
-                )?
+                )?;
             }
-        };
-        Ok(())
+        }
+        self.carry_cases(tx, ember_id, ctx.now)
+    }
+
+    /// A Discord account is one of the identifiers a moderator's case holds
+    /// (`moderation::carry`): every case in force on any of `ember_id`'s now
+    /// lands on all of them. Run before the Ember ID's account changes, so a
+    /// case that held it only through the account stays on it, and after, so
+    /// the new account takes the cases on. A configured site's account holds
+    /// none.
+    fn carry_cases(&self, tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<()> {
+        match self {
+            Self::Discord => crate::moderation::carry(tx, ember_id, now),
+            Self::Configured(_) => Ok(()),
+        }
     }
 
     fn release(
@@ -236,12 +252,14 @@ impl Site {
 
     /// Disconnects the Ember ID's account, ending its sign-ins in flight
     /// (including one whose answer is still being checked with the site) and
-    /// the links its sign-in approved.
+    /// the links its sign-in approved. A case in force that held the Ember ID
+    /// through the account stays on it (`carry_cases`).
     pub fn disconnect(&self, tx: &Transaction<'_>, ctx: &Ctx, ember_id: &str) -> Result<()> {
         sign_ins::end(tx, self, ember_id)?;
         if *self == Self::Discord {
             crate::skill::board_moved();
         }
+        self.carry_cases(tx, ember_id, ctx.now)?;
         let (table, scope) = self.scope(ACCOUNTS);
         let removed: Option<String> = tx
             .query_row(
@@ -496,7 +514,8 @@ pub fn find_and_link(
 }
 
 /// The player (or the platform account's holder) removed `link_id`. If a
-/// sign-in approved it, the consent of every account the Ember ID has
+/// sign-in or a claim (`linking::seat`) approved it, the consent of every
+/// account the Ember ID has
 /// connected (Discord's and each site's) is withdrawn on that connection, so
 /// no other account links the player there again either. Each stays
 /// withdrawn until that account's row is replaced by a new sign-in; the
@@ -513,7 +532,7 @@ pub fn withdraw(tx: &Transaction<'_>, link_id: &str) -> Result<()> {
     let Some((approved_via, connection_id, ember_id)) = link else {
         return Ok(());
     };
-    if !matches!(approved_via.as_str(), "discord" | "site") {
+    if !matches!(approved_via.as_str(), "discord" | "site" | "claim") {
         return Ok(());
     }
     tx.execute(
@@ -528,3 +547,7 @@ pub fn withdraw(tx: &Transaction<'_>, link_id: &str) -> Result<()> {
     )?;
     sign_ins::end_everywhere(tx, &ember_id)
 }
+
+#[cfg(test)]
+#[path = "site_tests.rs"]
+mod tests;

@@ -238,7 +238,44 @@ static void TestUnrecordableKey() {
     CHECK(!holding.mementoableObject && !holding.mementos && !holding.numMementos);
 }
 
+// Slots laid out the way Initialize allocates them: `count` slots of `size`
+// bytes, then 12 bytes of metadata per slot.
+static void TestSlotBytes() {
+    constexpr uint64_t size = 40;
+    std::vector<uint8_t> buffer(2 * (size + mg::kMetadataBytes));
+    Key key;
+    key.mementoableObject = &key;
+    key.mementos = buffer.data();
+    key.numMementos = 2;
+    key.sizeAllocated = static_cast<int>(buffer.size());
+    CHECK(mg::SlotBytes(key, buffer.data()) == size);
+    CHECK(mg::SlotBytes(key, buffer.data() + size) == size);
+    CHECK(mg::SlotBytes(key, buffer.data() + 1) == 0);             // inside a slot
+    CHECK(mg::SlotBytes(key, buffer.data() + 2 * size) == 0);      // the metadata
+    Key shifted = key;
+    shifted.mementos = buffer.data() + 4;
+    CHECK(mg::SlotBytes(shifted, buffer.data()) == 0);             // before the buffer
+    CHECK(mg::SlotBytes(key, nullptr) == 0);
+    Key one = key;
+    one.numMementos = 1;
+    CHECK(mg::SlotBytes(one, buffer.data()) == 2 * size + mg::kMetadataBytes);
+    Key damaged = key;
+    damaged.sizeAllocated += 1;                                     // not whole slots
+    CHECK(mg::SlotBytes(damaged, buffer.data()) == 0);
+    damaged = key; damaged.numMementos = 0;
+    CHECK(mg::SlotBytes(damaged, buffer.data()) == 0);
+    damaged = key; damaged.numMementos = int(mg::kMaxMementos) + 1;
+    CHECK(mg::SlotBytes(damaged, buffer.data()) == 0);
+    damaged = key; damaged.mementos = nullptr;
+    CHECK(mg::SlotBytes(damaged, buffer.data()) == 0);
+    damaged = key; damaged.sizeAllocated = 2 * int(mg::kMetadataBytes); // no room past the metadata
+    CHECK(mg::SlotBytes(damaged, buffer.data()) == 0);
+    damaged = key; damaged.sizeAllocated = -2;
+    CHECK(mg::SlotBytes(damaged, buffer.data()) == 0);
+}
+
 int main() {
+    TestSlotBytes();
     TestOwnership();
     TestTable();
     TestDamagedRetirement();

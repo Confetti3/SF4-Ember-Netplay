@@ -22,6 +22,8 @@ getrandom = "0.3"
 hmac = "0.12"
 chacha20poly1305 = { version = "=0.10.1", default-features = false, features = ["alloc"] }
 reqwest = { version = "0.13.4", default-features = false, features = ["rustls-no-provider"] }
+# Steam tickets' RSA signatures (`steam`); the version rustls already uses.
+ring = { version = "=0.17.14", default-features = false, features = ["alloc"] }
 rusqlite = { version = "0.40.2", features = ["bundled", "fallible_uint"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }

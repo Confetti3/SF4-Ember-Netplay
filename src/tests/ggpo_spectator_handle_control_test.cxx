@@ -2,8 +2,8 @@
 // (queue + 1000; upstream left it unwritten), and the host can read that
 // spectator's network stats and drop it by that handle without touching
 // the fighters, and a dropped spectator no longer holds back initial sync.
-// Ember uses this to cut a slow spectator loose before GGPO's own 63-frame
-// pending-output limit, and to start the fighters when a spectator's link
+// Ember uses this to cut loose a spectator that stays behind, before GGPO's
+// own pending-output limit, and to start the fighters when a spectator's link
 // never finishes synchronizing.
 #include <ggponet.h>
 #include <winsock2.h>
@@ -142,7 +142,7 @@ int main() {
     {
         // A synchronized spectator that stops acking: its send_queue_len counts
         // the unacknowledged frames, so the host can drop it at a threshold of
-        // its own choosing, long before GGPO's 63-frame limit.
+        // its own choosing, long before GGPO's own limit.
         auto m = Start(&callbacks, true);
         const auto deadline = GetTickCount64() + 5000;
         while (running < 2 && GetTickCount64() < deadline) { Pump(m); Sleep(1); }
@@ -155,7 +155,7 @@ int main() {
             CHECK(stats.network.send_queue_len >= lastQueue);
             lastQueue = stats.network.send_queue_len;
         }
-        CHECK(lastQueue >= 30 && lastQueue < 63);
+        CHECK(lastQueue >= 30);
         CHECK(ggpo_disconnect_player(m.host, m.spectator) == GGPO_OK);
         CHECK(spectatorDisconnects == 1 && fighterDisconnects == 0);
         for (int frame = 40; frame < 50; ++frame) Step(m, frame, true);

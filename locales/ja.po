@@ -837,6 +837,9 @@ msgstr "リプレイ"
 msgid "home.replays_detail"
 msgstr "保存した対戦です。再生、ゲームへの追加、入力の確認ができます。"
 
+msgid "home.music"
+msgstr "音楽"
+
 msgid "replays.title"
 msgstr "リプレイ"
 
@@ -2034,6 +2037,12 @@ msgstr "ボーダーレス"
 msgid "player.borderless_detail"
 msgstr "ゲームが枠のないウィンドウで画面を埋め、画面本来の解像度の16:9で描画されます。横長や縦長の画面では黒帯が表示されます。オンの間は、Alt+Enterとゲーム本体の解像度・フルスクリーン設定は効きません。そこでの選択はオフにしたときのために保存されます。このPCだけに影響します。変更は次回ゲーム起動時に反映されます。"
 
+msgid "player.actual_size"
+msgstr "実寸表示"
+
+msgid "player.actual_size_detail"
+msgstr "フルスクリーンで、ゲームの画面を画面全体に引き伸ばさず、解像度どおりの大きさで中央に表示し、周りを黒にします。画面を小さくしたい場合は、ゲームのオプションで低い解像度を選んでください。ボーダーレスではこの設定は使われません。このPCだけに影響します。変更は次にゲームを起動したときに適用されます。"
+
 msgid "size.small"
 msgstr "小"
 
@@ -2133,11 +2142,197 @@ msgstr "アナウンスをテスト"
 msgid "settings.ready_sound_test_detail"
 msgstr "この音量で一度再生します。"
 
-msgid "settings.lobby_music"
-msgstr "エンドレスロビーBGM"
+msgid "music.title"
+msgstr "ミュージック"
 
-msgid "settings.lobby_music_detail"
-msgstr "メインメニューで専用BGMの代わりにランダムなステージBGMかキャラBGMを流し、対戦ごとに曲が変わります。変更は次の対戦後に反映されます。"
+msgid "music.close"
+msgstr "ミュージックプレイヤーを閉じる"
+
+msgid "music.settings"
+msgstr "音楽の設定"
+
+msgid "music.settings.detail"
+msgstr "メニュー曲とバトル曲、ライブラリ、マイミックス、音楽フォルダ。"
+
+msgid "music.now_playing"
+msgstr "再生中"
+
+msgid "music.game_track"
+msgstr "ゲーム本来の曲"
+
+msgid "music.fighter_theme"
+msgstr "{0}のテーマ"
+
+msgid "music.now_playing.menu"
+msgstr "メニューとルームで、このPCのみ。"
+
+msgid "music.now_playing.battle"
+msgstr "このバトルで、このPCのみ。"
+
+msgid "music.now_playing.elsewhere"
+msgstr "メニューの曲：メインメニューが曲を再開すると流れます。"
+
+msgid "music.previous"
+msgstr "前の曲"
+
+msgid "music.next"
+msgstr "次の曲"
+
+msgid "music.previous_short"
+msgstr "前へ"
+
+msgid "music.next_short"
+msgstr "次へ"
+
+msgid "music.step.menu"
+msgstr "メニューの曲をすぐに変えます。次の試合の後、メニュー曲の設定で再び選ばれます。"
+
+msgid "music.step.battle"
+msgstr "次のバトルの曲を選びます。このバトルの曲はそのままです。"
+
+msgid "music.step.live"
+msgstr "このバトルの曲をすぐに変えます。"
+
+msgid "music.pause"
+msgstr "一時停止"
+
+msgid "music.resume"
+msgstr "再開"
+
+msgid "music.pause.detail"
+msgstr "曲をその場で止めます。新しいラウンドや画面で再び流れることがあります。"
+
+msgid "music.up_next"
+msgstr "次に流れる曲"
+
+msgid "music.up_next.detail"
+msgstr "次のバトルで最初にこの曲が流れます。"
+
+msgid "music.volume"
+msgstr "音楽の音量"
+
+msgid "music.volume.detail"
+msgstr "ゲーム自体の音楽の音量で、ゲームのオプション > サウンドと同じ設定です。左右で変えられます。"
+
+msgid "music.match"
+msgstr "バトル曲"
+
+msgid "music.match.detail"
+msgstr "このPCのすべてのバトルで流れます：オフライン、オンライン、観戦中。相手は自分の選択を聞き、試合そのものは変わりません。"
+
+msgid "music.match.stage"
+msgstr "ステージのテーマ"
+
+msgid "music.match.yours"
+msgstr "自分のキャラのテーマ"
+
+msgid "music.match.opponents"
+msgstr "相手のキャラのテーマ"
+
+msgid "music.match.random"
+msgstr "ランダム"
+
+msgid "music.mix"
+msgstr "マイミックス"
+
+msgid "music.rematch"
+msgstr "再戦"
+
+msgid "music.rematch.detail"
+msgstr "同じキャラ、同じステージでの次のバトル（このPC）。"
+
+msgid "music.rematch.new"
+msgstr "新しい曲"
+
+msgid "music.rematch.same"
+msgstr "同じ曲"
+
+msgid "music.mods"
+msgstr "ステージMODの曲"
+
+msgid "music.mods.detail"
+msgstr "独自の曲を持つステージMOD（このPC）。"
+
+msgid "music.mods.mod"
+msgstr "MODの曲"
+
+msgid "music.mods.game"
+msgstr "ゲームの曲"
+
+msgid "music.menu"
+msgstr "メニュー曲"
+
+msgid "music.menu.detail"
+msgstr "メインメニューとルームで（このPC）。変更はメインメニューで始まります。"
+
+msgid "music.menu.game"
+msgstr "ゲームのメニュー曲"
+
+msgid "music.menu.endless"
+msgstr "エンドレスロビー曲"
+
+msgid "music.mix.count"
+msgstr "曲数：{0}"
+
+msgid "music.mix.detail"
+msgstr "ゲームの曲とフォルダの曲から作る自分のリスト。バトル曲とメニュー曲に使います。開くと曲を次に再生したり外したりできます。曲の追加はライブラリから。"
+
+msgid "music.library"
+msgstr "ライブラリ"
+
+msgid "music.library.open"
+msgstr "このPCにある全曲(ゲームの曲とフォルダの曲)。選ぶと次に再生するか、マイミックスに追加できます。"
+
+msgid "music.from_folder"
+msgstr "あなたの音楽フォルダの曲です。Ember が自分で再生するため、ゲームのウルトラ曲には切り替わりません。"
+
+msgid "music.missing"
+msgstr "見つかりません"
+
+msgid "music.missing.detail"
+msgstr "マイミックスのこのファイルは音楽フォルダにもうないため、飛ばされます。選ぶとリストから外せます。"
+
+msgid "music.folder"
+msgstr "音楽フォルダ"
+
+msgid "music.folder.detail"
+msgstr "見つかった MP3：{0}。選ぶと、Ember が自分の MP3 を再生するフォルダ（サブフォルダを含む）を選べます。"
+
+msgid "music.folder.open"
+msgstr "フォルダを開く"
+
+msgid "music.folder.open.detail"
+msgstr "音楽フォルダをエクスプローラーで開き、MP3 を追加・削除できます。"
+
+msgid "music.folder.rescan"
+msgstr "もう一度探す"
+
+msgid "music.folder.rescan.detail"
+msgstr "音楽フォルダを読み直し、その後に追加・削除されたファイルを反映します。"
+
+msgid "music.folder_title"
+msgstr "あなたの音楽フォルダ"
+
+msgid "music.library.detail"
+msgstr "選ぶとこの曲をマイミックスに追加・削除するか、次に流せます。"
+
+msgid "music.in_mix"
+msgstr "マイミックスにあり"
+
+msgid "music.not_in_mix"
+msgstr "マイミックスになし"
+
+msgid "music.add"
+msgstr "マイミックスに追加"
+
+msgid "music.remove"
+msgstr "マイミックスから削除"
+
+msgid "music.play_next"
+msgstr "次に流す"
+
+msgid "music.unavailable"
+msgstr "このゲームのバージョンでは変更できません。"
 
 msgid "settings.shortcut_hint"
 msgstr "メニューのショートカット表示"
@@ -2218,7 +2413,7 @@ msgid "about.ember"
 msgstr "Emberについて"
 
 msgid "about.ember_detail"
-msgstr "Anthony Danducciのsf4eを基にした非公式のUltra Street Fighter IV用MOD。Iroh / QUIC、GGPO、Dear ImGui、Interフォントを使用。ビルド：{0}"
+msgstr "Anthony Danducciのsf4eを基にした非公式のUltra Street Fighter IV用MOD。\nIroh / QUIC、GGPO、Dear ImGui、Interフォントを使用。\nビルド：{0}"
 
 msgid "about.font_license"
 msgstr "フォントのライセンス"
@@ -3346,7 +3541,7 @@ msgid "runtime.match_connection_lost"
 msgstr "対戦の接続が切れました。"
 
 msgid "runtime.opponent_disconnected"
-msgstr "対戦相手の接続が切れました。対戦は終了です。"
+msgstr "対戦相手の接続が切れました。この対戦はカウントされません。"
 
 msgid "runtime.leaving_spectator"
 msgstr "観戦を終了しています。"
@@ -3361,7 +3556,7 @@ msgid "runtime.returning_room"
 msgstr "ルームに戻っています。"
 
 msgid "runtime.table_game_cancelled"
-msgstr "この対戦席のゲームはキャンセルされました。ルームに戻って再度準備完了にしてください。"
+msgstr "対戦がキャンセルされました。この対戦はカウントされません。両者が再度準備完了にすると、やり直しになります。"
 
 msgid "runtime.match_start_timeout"
 msgstr "1分以内にゲームが始まらなかったため、両プレイヤーのゲームをキャンセルしました。ルームで再度準備完了にしてください。"
@@ -3578,6 +3773,9 @@ msgstr " 観戦は終了します。"
 
 msgid "room.leave.host"
 msgstr " 別のメンバーがホストになります。"
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\n順番待ち：{3} / 観戦：{4}\nあなた：{5}"
@@ -4560,6 +4758,8 @@ msgstr "このルームは有線プレイヤー専用です。お使いのPCはW
 
 msgid "room.reject.ping_over"
 msgstr "その席のプレイヤーとのPingが、このルームの最大Pingを超えています。"
+msgid "room.reject.silenced"
+msgstr "公開ルームではチャットできません。モデレーターがあなたのアカウントを制限しています。"
 
 msgid "room.reject.other"
 msgstr "ルームが操作を拒否しました。"
@@ -5335,6 +5535,9 @@ msgstr "試合のルームにいます"
 msgid "tournament.state.waiting_opponent"
 msgstr "対戦相手を待っています"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "大会サービスを待っています"
 
@@ -5343,6 +5546,9 @@ msgstr "試合終了"
 
 msgid "tournament.state.failed"
 msgstr "停止しました"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "プレイをやめる"
@@ -5377,6 +5583,12 @@ msgstr "この試合のルームを開くか、参加します。各対戦の結
 msgid "tournament.organizer_detail"
 msgstr "この試合の結果は主催者が入力します。Emberではプレイしません。"
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "大会がこの試合を準備中か、試合の対戦が進行中です。準備ができると、ここに「プレイ」が表示されます。"
+
 msgid "tournament.finished_detail"
 msgstr "この試合は終了しました。"
 
@@ -5405,7 +5617,7 @@ msgid "tournament.done_notice"
 msgstr "大会の試合が終了しました。"
 
 msgid "tournament.connection_lost_notice"
-msgstr "対戦相手との接続が切れました。大会が新しい試合を用意するのを待っています。"
+msgstr "対戦相手との接続が切れました。大会が試合を再び用意すると、「大会の試合」に表示されます。何も来ない場合は、大会サイトを確認してください。"
 
 msgid "tournament.stopped_notice"
 msgstr "大会の試合が停止しました。{0}"
@@ -5435,7 +5647,10 @@ msgid "tournament.link_opened"
 msgstr "大会サイトがあなたの試合を開きました。準備ができ次第、Emberがそのルームに参加します。"
 
 msgid "tournament.assigned_notice"
-msgstr "大会の試合の準備ができました。「Ember ID」、「大会の試合」の順に開いてください。"
+msgstr "大会の試合の準備ができました。"
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "大会の試合リンクが届きました。今のルームから退出し、大会の試合からプレイしてください。"
@@ -5672,7 +5887,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "対戦の経路で確認: 直接、{0} ms、変動{1} ms。"
 
 msgid "room.latency.tip.checked_relay"
-msgstr "対戦の経路で確認: 中継、{0} ms、変動{1} ms。"
+msgstr "中継経由で確認: {0} ms、変動{1} ms。対戦が直接接続されれば、より速くなります。"
 
 msgid "room.latency.tip.measuring"
 msgstr "Pingを測定中..."
@@ -5708,7 +5923,7 @@ msgid "public.ranked_needs_discord"
 msgstr "ランク試合にはDiscordの連携が必要です"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Discordアカウントを連携している場合のみ、試合がクラスとポイントに反映されます。連携しなくても遊べます。"
+msgstr "公開ルームにはDiscordアカウントの連携が必要で、試合はその連携があって初めてクラスとポイントに反映されます。"
 
 msgid "public.loading"
 msgstr "ルームを読み込み中..."
@@ -6279,6 +6494,12 @@ msgstr "オイル常に満タン"
 
 msgid "training.data.oil_full.detail"
 msgstr "ハカンのオイルを常に最大に保ちます（オイルシャワー直後と同じ）。トレーニングのみ。"
+
+msgid "training.data.ultra_music"
+msgstr "ウルトラ時の曲"
+
+msgid "training.data.ultra_music.detail"
+msgstr "両者のウルトラコンボが使えるとき、曲がウルトラ用に変わります。オフにするとステージの曲のままです。トレーニングと練習ルームの対戦。"
 
 msgid "training.color_key"
 msgstr "色の凡例"
@@ -7612,11 +7833,23 @@ msgstr "選択してから、トレーニングで録画を開始・停止する
 msgid "button_layout.training_play_detail"
 msgstr "選択してから、トレーニングで選んだスロットを再生・停止するボタンを押してください。F8と同じ働きです。トレーニングではそのボタンは再生だけを行い、対戦では攻撃のままです。"
 
+msgid "button_layout.training_reset"
+msgstr "トレーニングリセット"
+
+msgid "button_layout.training_save"
+msgstr "トレーニング保存"
+
+msgid "button_layout.training_reset_detail"
+msgstr "選択してから、トレーニングで両方のファイターを保存した位置に戻すボタンを押してください。Viewを短く押すのと同じ働きです。トレーニングではそのボタンはリセットだけを行い、対戦では攻撃のままです。"
+
+msgid "button_layout.training_save_detail"
+msgstr "選択してから、トレーニングで位置を保存するボタンを押してください。Viewを長押しするのと同じ働きです。トレーニングではそのボタンは保存だけを行い、対戦では攻撃のままです。"
+
 msgid "button_layout.training_clear"
 msgstr "トレーニングのボタンを消す"
 
 msgid "button_layout.training_clear_detail"
-msgstr "トレーニングの録画ボタンと再生ボタンをオフにします。"
+msgstr "トレーニングの録画、再生、リセット、保存ボタンをオフにします。"
 
 msgid "button_layout.training_cleared"
 msgstr "トレーニングのボタンをオフにしました。"
@@ -9095,26 +9328,23 @@ msgstr "全員"
 msgid "settings.fight_chat_detail"
 msgstr "ルームチャットを、自分が対戦中または観戦中の試合の上に数秒間表示します。自分の対戦席のプレイヤーのみ、ルーム全体、または表示なしから選べます。"
 
-msgid "settings.quick_lines"
-msgstr "クイックチャット"
+msgid "settings.fight_chat_key"
+msgstr "メッセージキー"
 
-msgid "settings.quick_lines_detail"
-msgstr "対戦中に戻るを押しながら方向キーを押すか、F1〜F4を押すと、ルームにクイックチャットを送信します。戻るを押している間、キャラクターは動きません。"
+msgid "settings.fight_chat_key_detail"
+msgstr "対戦中にメッセージ入力欄を開くキーです。Enterをゲームのボタンに割り当てている場合は、別のキーを選んでください。「オフ」ではチャットは表示されたまま、入力欄は開きません。"
 
-msgid "settings.quick_slot_up"
-msgstr "戻る + 上 (F1)"
+msgid "key.enter"
+msgstr "Enter"
 
-msgid "settings.quick_slot_right"
-msgstr "戻る + 右 (F2)"
+msgid "fightchat.prompt"
+msgstr "{0}でチャット"
 
-msgid "settings.quick_slot_down"
-msgstr "戻る + 下 (F3)"
+msgid "fightchat.note"
+msgstr "Enterで送信、Escで閉じます。入力中、キャラクターは動きません。"
 
-msgid "settings.quick_slot_left"
-msgstr "戻る + 左 (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "送信される内容です。左右で別のものを選べます。"
+msgid "fightchat.note_watching"
+msgstr "Enterで送信、Escで閉じます。"
 
 msgid "room.v2.unread"
 msgstr "未読 {0} 件"
@@ -10219,3 +10449,213 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "チェックイン"
+
+msgid "card.supporter"
+msgstr "Emberサポーター"
+
+msgid "card.about_supporter"
+msgstr "{0} · Emberサポーター"
+
+msgid "conduct.title"
+msgstr "行動規範"
+
+msgid "conduct.intro"
+msgstr "公開ルームで遊ぶ前に"
+
+msgid "conduct.intro_detail"
+msgstr "公開ルームは誰でも利用できます。そこで遊ぶにはEmberの行動規範を受け入れてください。チャット、あなたの名前、ルーム名など、あなたが書き、見せるすべてに適用されます。"
+
+msgid "conduct.respect"
+msgstr "他のプレイヤーを尊重する"
+
+msgid "conduct.respect_detail"
+msgstr "ヘイトスピーチ、差別的な言葉、嫌がらせ、脅迫、性的なコンテンツは禁止です。属性を理由に誰かを攻撃しないでください。"
+
+msgid "conduct.fair"
+msgstr "公正にプレイする"
+
+msgid "conduct.fair_detail"
+msgstr "不正行為は禁止で、Emberやゲームの改ざんも禁止です。他のプレイヤーのゲームを台無しにするためにバグを悪用しないでください。"
+
+msgid "conduct.spam"
+msgstr "清潔に保つ"
+
+msgid "conduct.spam_detail"
+msgstr "スパムや広告は禁止で、他のプレイヤーやモデレーターを装ってはいけません。"
+
+msgid "conduct.consequences"
+msgstr "違反した場合"
+
+msgid "conduct.consequences_detail"
+msgstr "Emberのモデレーターは、見たものとプレイヤーが報告したものに基づいて対応します。状況により次のようになります:\n\n警告: 次回の公開ルーム前に読み、確認してください。\nミュート: プレイはできますが、チャットもルーム作成もできません。\nタイムアウト: しばらく公開ルームは利用できません。\nBAN: 公開ルームは利用できません。\n\nこれらの措置は、あなたが連携したアカウントに適用されるもので、Ember IDだけではありません。"
+
+msgid "conduct.accept"
+msgstr "受け入れる"
+
+msgid "conduct.accept_detail"
+msgstr "行動規範を受け入れて続行してください。変更があった場合のみ、再度求められます。"
+
+msgid "conduct.later"
+msgstr "今はしない"
+
+msgid "conduct.later_detail"
+msgstr "受け入れるまで公開ルームは閉じたままです。プライベートルームは影響を受けません。"
+
+msgid "moderation.title"
+msgstr "モデレーション"
+
+msgid "moderation.warning_title"
+msgstr "モデレーターからの警告"
+
+msgid "moderation.mute_title"
+msgstr "ミュートされています"
+
+msgid "moderation.timeout_title"
+msgstr "タイムアウトされています"
+
+msgid "moderation.ban_title"
+msgstr "公開ルームからBANされています"
+
+msgid "moderation.reason"
+msgstr "モデレーターの理由"
+
+msgid "moderation.warning_detail"
+msgstr "理由を読み、確認してから公開ルームで再びプレイしてください。行動規範を再び違反するとミュート、タイムアウト、またはBANにつながる可能性があります。"
+
+msgid "moderation.mute_detail"
+msgstr "公開ルームに参加してプレイできますが、チャットもルーム作成もできません。"
+
+msgid "moderation.timeout_detail"
+msgstr "タイムアウトが終了するまで公開ルームに参加または作成することはできません。プライベートルームは影響を受けません。"
+
+msgid "moderation.ban_detail"
+msgstr "公開ルームに参加または作成することはできません。プライベートルームは影響を受けません。"
+
+msgid "moderation.ends"
+msgstr "終了"
+
+msgid "moderation.ends_detail"
+msgstr "あなたのPCの時間で。"
+
+msgid "moderation.never_ends"
+msgstr "終了が設定されていません"
+
+msgid "moderation.appeal"
+msgstr "これは間違っていると思いますか?"
+
+msgid "moderation.appeal_detail"
+msgstr "EmberのDiscordサーバーのモデレーターにケースの再検討を依頼してください。"
+
+msgid "moderation.acknowledge"
+msgstr "理解しました"
+
+msgid "moderation.acknowledge_detail"
+msgstr "警告を確認し、ルームに続行してください。"
+
+msgid "moderation.later_detail"
+msgstr "確認せずに離れます。確認するまで公開ルームは閉じたままです。"
+
+msgid "moderation.back_detail"
+msgstr "公開ルームに戻る。"
+
+msgid "moderation.reading"
+msgstr "状況を確認しています..."
+
+msgid "moderation.saving"
+msgstr "保存しています..."
+
+msgid "public.failure.conduct_required"
+msgstr "先に公開ルームで行動規範を受け入れてください。"
+
+msgid "public.failure.warning_pending"
+msgstr "モデレーターからの警告が待っています。読むには公開ルームを開いてください。"
+
+msgid "public.failure.sanctioned"
+msgstr "モデレーターの措置により公開ルームに入れません。理由は公開ルームで確認できます。"
+
+msgid "public.failure.discord_required"
+msgstr "公開ルームにはDiscordアカウントの連携が必要です。先に「設定 > オンライン > Discord」でDiscordを連携してください。"
+
+msgid "public.failure.discord_too_new"
+msgstr "あなたのDiscordアカウントは公開ルームには新しいすぎます。数日後に再試行してください。"
+
+msgid "public.failure.steam_required"
+msgstr "公開ルームにはSteamアカウントが必要です。Steamからゲームを起動してください。"
+
+msgid "public.failure.account_required"
+msgstr "公開ルームにはSteamアカウントか、連携済みのDiscordアカウントが必要です。Steamからゲームを起動するか、「設定 > オンライン > Discord」でDiscordを連携してください。"
+
+msgid "public.failure.name_refused"
+msgstr "そのルーム名は使用できません。別の名前を選んでください。"
+
+msgid "public.failure.moderation_unavailable"
+msgstr "このルームサービスはまだモデレーションに対応していません。"
+
+msgid "report.action"
+msgstr "報告"
+
+msgid "report.action_detail"
+msgstr "このプレイヤーをEmberのモデレーターに報告します。報告にはあなたの名前は表示されません。"
+
+msgid "report.title"
+msgstr "{0}を報告"
+
+msgid "report.reason.hate"
+msgstr "ヘイトスピーチ"
+
+msgid "report.reason.harassment"
+msgstr "嫌がらせ"
+
+msgid "report.reason.name"
+msgstr "不適切な名前"
+
+msgid "report.reason.spam"
+msgstr "スパム"
+
+msgid "report.reason.cheating"
+msgstr "不正行為"
+
+msgid "report.reason.other"
+msgstr "その他"
+
+msgid "report.reason_detail"
+msgstr "送信する前にもう一度確認します。"
+
+msgid "report.confirm.hate"
+msgstr "{0}をヘイトスピーチで報告しますか？"
+
+msgid "report.confirm.harassment"
+msgstr "{0}を嫌がらせで報告しますか？"
+
+msgid "report.confirm.name"
+msgstr "{0}を不適切な名前で報告しますか？"
+
+msgid "report.confirm.spam"
+msgstr "{0}をスパムで報告しますか？"
+
+msgid "report.confirm.cheating"
+msgstr "{0}を不正行為で報告しますか？"
+
+msgid "report.confirm.other"
+msgstr "{0}をその他の理由で報告しますか？"
+
+msgid "report.back_detail"
+msgstr "報告せずにプレイヤーのページに戻ります。"
+
+msgid "report.sending"
+msgstr "報告を送信しています..."
+
+msgid "report.sent"
+msgstr "報告しました。Emberのモデレーターが確認します。"
+
+msgid "report.already"
+msgstr "報告済みです。"
+
+msgid "report.not_together"
+msgstr "報告できるのは、過去2時間以内に同じ公開ルームにいたプレイヤーです。"
+
+msgid "report.limited"
+msgstr "今日送信できる報告の上限に達しました。"
+
+msgid "report.failed"
+msgstr "報告を送信できませんでした。しばらくしてから再試行してください。"

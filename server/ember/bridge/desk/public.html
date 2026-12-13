@@ -25,7 +25,11 @@
     </div>
   </header>
 
-  <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+  <div class="toast" id="toast">
+    <p role="status" id="toast-good"></p>
+    <p role="alert" id="toast-bad"></p>
+    <button type="button" class="wd-btn quiet" id="toast-dismiss">Dismiss</button>
+  </div>
 
   <main class="page">
     <h1 class="wd-h" id="title">{{title}}</h1>

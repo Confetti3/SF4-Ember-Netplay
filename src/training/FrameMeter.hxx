@@ -245,6 +245,9 @@ struct MeterOptions { MeterStyle style = MeterStyle::Angled; bool recovery = fal
     bool dataMove = true, dataPosition = true, dataState = true, dataGauges = true, dataJuggle = true, dataCharge = true;
     // Hakan's oil kept at its most (TrainingRuntime), set on the Data page.
     bool oilFull = false;
+    // The music's swap to its other track while both Ultras are ready, in
+    // Training (sf4e__UltraMusic); off keeps the stage's track. The Data page.
+    bool ultraMusic = true;
     // The bars slide a frame at a time, and a held meter steps back MeterSlideStep
     // frames a notch, instead of a page at a time.
     bool smooth = false;

@@ -223,3 +223,45 @@ async fn a_sets_copy_that_disagrees_with_a_folded_copy_has_no_rounds() {
     .await;
     assert_eq!(listed_game(&list, &set_copy)["rounds"], Json::Null);
 }
+
+/// A copy of a game kept before migration 067, whose rounds are not read
+/// yet, that names another winner than the stored copy does leaves the game
+/// no rounds: the backfill reads the stored copy afterwards and must not
+/// settle it as if nobody disagreed.
+#[tokio::test]
+async fn a_disagreeing_copy_of_a_game_kept_before_rounds_leaves_it_none() {
+    let f = fixture().await;
+    // From before they are kept, so no pass the bridge runs itself reads
+    // them before this test does.
+    f.refusing.store(true, Ordering::SeqCst);
+    let deciding = [[0, 0], [1, 0], [1, 1]];
+    let stored = scored(13, &deciding, Some(1), 1_800_000_000);
+    let honest = copy_from(&scored(13, &deciding, Some(0), 1_800_000_000), 1);
+    assert_eq!(Replay::parse(&stored).unwrap().rounds, Some([1, 2]));
+    assert_eq!(Replay::parse(&honest).unwrap().rounds, Some([2, 1]));
+    kept_before(&f, &stored, Some(&stored)).await;
+    assert_eq!(send(&f, &f.b, &honest, "").await, StatusCode::OK);
+    f.refusing.store(false, Ordering::SeqCst);
+    ember_bridge::read_archive_rounds(f.bridge.state()).await;
+    assert_eq!(count(&f, UNREAD, "").await, 0);
+    let list = listed(&f, "").await;
+    assert_eq!(listed_game(&list, &stored)["rounds"], Json::Null);
+}
+
+/// A copy that agrees with the stored copy of a game kept before migration
+/// 067 changes nothing: the game ends up with the rounds both say.
+#[tokio::test]
+async fn an_agreeing_copy_of_a_game_kept_before_rounds_leaves_them() {
+    let f = fixture().await;
+    f.refusing.store(true, Ordering::SeqCst);
+    let stored = scored(14, &[[0, 0], [1, 0]], None, 1_800_000_000);
+    let theirs = copy_from(&stored, 1);
+    assert_eq!(Replay::parse(&theirs).unwrap().rounds, Some([2, 0]));
+    kept_before(&f, &stored, Some(&stored)).await;
+    assert_eq!(send(&f, &f.b, &theirs, "").await, StatusCode::OK);
+    f.refusing.store(false, Ordering::SeqCst);
+    ember_bridge::read_archive_rounds(f.bridge.state()).await;
+    assert_eq!(count(&f, UNREAD, "").await, 0);
+    let list = listed(&f, "").await;
+    assert_eq!(listed_game(&list, &stored)["rounds"], json!([2, 0]));
+}

@@ -208,9 +208,9 @@ impl Caller {
     }
 }
 
-/// The organizer a read is for: the session player, or the one signed in
-/// to the web desk.
-async fn reader(state: &AppState, headers: &HeaderMap) -> Result<String> {
+/// Whom a read is for: the session player, or the one signed in to the web
+/// desk. Organizer and moderator reads both take either.
+pub(crate) async fn reader(state: &AppState, headers: &HeaderMap) -> Result<String> {
     if bearer(headers).is_none()
         && let Some(desk) = auth::desk(state, headers).await?
     {

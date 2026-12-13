@@ -152,7 +152,7 @@ void DrawPick(ImDrawList* d, const Pick& pick, ImVec2 min, ImVec2 max) {
     else d->AddRectFilled(picture.min, picture.max, c.frame);
     const float x = picture.max.x + 14 * s, room = max.x - x - 12 * s, size = 18 * s;
     NoteUserText(pick.name);
-    card_parts::DrawPlayerLine(d, x, min.y + 10 * s, room, size, size * 24.f / 22.f, std::string(), pick.name, pick.country, pick.badge);
+    card_parts::DrawPlayerLine(d, x, min.y + 10 * s, room, size, size * 24.f / 22.f, std::string(), pick.name, {pick.country, pick.badge});
     if (pick.detail.empty()) return;
     NoteUserText(pick.detail);
     v2::Text(d, ImVec2(x, min.y + 10 * s + size + 8 * s), room, pick.detail, 14 * s, c.muted);

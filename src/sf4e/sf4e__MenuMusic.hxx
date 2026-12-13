@@ -1,17 +1,11 @@
 #pragma once
 #include <cstdint>
 #include <cstring>
-#include <string>
-#include <vector>
-#include "../common/LobbyMusic.hxx"
 
-// Endless lobby music (Interface > Endless lobby music, on by default): the main menu
-// plays a stage or character theme of the game's lobby instead of looping its menu
-// track, and another one after every match. The menu reads its music's path from a
-// table entry each time it starts its music, so the entry is pointed at a theme, or
-// back at the game's own path. Nothing on disk changes, and nothing runs per frame.
-// Everything here runs on the game thread: Use at start-up and when the setting is
-// saved (NetplayRuntime), Pick as a battle closes (fSystem::CloseBattle).
+// The menus' music bank: the menu reads its path from a table entry each time
+// it loads its music (Dimps::Sound::LoadMenuBgm), so the entry is pointed at
+// one of the catalog's banks, or back at the game's own path. Nothing on disk
+// changes. The music player (sf4e__Music.cxx) points it, on the game thread.
 namespace sf4e {
 	namespace MenuMusic {
 		// The menu's table entry and what must be true of it before it is written.
@@ -25,31 +19,21 @@ namespace sf4e {
 		};
 
 		// The entry, checked once when it is made. An entry that is not the one this
-		// code knows is never written. Themes are fixed strings, one per roll, so the
-		// entry never points at text that is rewritten in place.
+		// code knows is never written.
 		class Entry {
 		public:
 			explicit Entry(const Target& target) : target_(target) {
 				unavailable_ = Check();
-				if (unavailable_) return;
-				original_ = *target_.entry;
-				for (unsigned roll = 0; roll < lobby_music::RollCount; ++roll) themes_.push_back(lobby_music::Path(roll));
+				if (!unavailable_) original_ = *target_.entry;
 			}
 			Entry(const Entry&) = delete;
 			Entry& operator=(const Entry&) = delete;
 			// Why the entry is left alone, or null when it is used.
 			const char* Unavailable() const { return unavailable_; }
-			// On: a theme for the roll. Off: the game's own pointer back. Asking for
-			// the state it is in changes nothing.
-			void Use(bool endless, unsigned roll) {
-				if (unavailable_ || endless == on_) return;
-				on_ = endless;
-				if (on_) Pick(roll);
-				else *target_.entry = original_;
-			}
-			// With the setting on, another theme.
-			void Pick(unsigned roll) {
-				if (!unavailable_ && on_) *target_.entry = themes_[roll % lobby_music::RollCount].c_str();
+			// Points the entry at `path`, which must outlive the game's use of it (a
+			// catalog track's path), or back at the game's own path with null.
+			void Point(const char* path) {
+				if (!unavailable_) *target_.entry = path ? path : original_;
 			}
 		private:
 			const char* Check() const {
@@ -64,15 +48,9 @@ namespace sf4e {
 			Target target_;
 			const char* unavailable_ = nullptr;
 			const char* original_ = nullptr;
-			bool on_ = false;
-			std::vector<std::string> themes_;
 		};
 
-		// The saved setting, applied (the first call checks the game's entry).
-		void Use(bool endless);
-		// As a battle closes: with the setting on, another theme.
-		void Pick();
-		// Whether the game's entry is the supported one, so the setting does something.
-		bool Available();
+		// The game's entry, checked the first time it is asked for.
+		Entry& Game();
 	}
 }

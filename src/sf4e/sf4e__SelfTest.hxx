@@ -11,7 +11,7 @@
 namespace sf4e { namespace ui { class MenuNavigation; } }
 namespace sf4e { namespace selftest {
 
-enum class Test { None, Training, RoomHost, RoomGuest, RoomGameHost, RoomGameGuest, RoomLayout, Replay, TournamentHost, TournamentGuest, Menu, ComboCheck, Export, Takeover };
+enum class Test { None, Training, RoomHost, RoomGuest, RoomGameHost, RoomGameGuest, RoomChatHost, RoomChatGuest, RoomChatKeyGuest, RoomChatOffGuest, RoomLayout, Replay, TournamentHost, TournamentGuest, Menu, ComboCheck, Export, Takeover, Steam };
 // The tests that play replays, so start only once the game's replay table is read.
 inline bool NeedsReplayTable(Test test) { return test == Test::Replay || test == Test::Export || test == Test::Takeover; }
 
@@ -23,6 +23,10 @@ inline Test Parse(const std::wstring& name) {
 	if (name == L"room-guest") return Test::RoomGuest;
 	if (name == L"room-game-host") return Test::RoomGameHost;
 	if (name == L"room-game-guest") return Test::RoomGameGuest;
+	if (name == L"room-chat-host") return Test::RoomChatHost;
+	if (name == L"room-chat-guest") return Test::RoomChatGuest;
+	if (name == L"room-chat-key-guest") return Test::RoomChatKeyGuest;
+	if (name == L"room-chat-off-guest") return Test::RoomChatOffGuest;
 	if (name == L"room-layout") return Test::RoomLayout;
 	if (name == L"replay") return Test::Replay;
 	if (name == L"tournament-host") return Test::TournamentHost;
@@ -31,6 +35,7 @@ inline Test Parse(const std::wstring& name) {
 	if (name == L"combo-check") return Test::ComboCheck;
 	if (name == L"export") return Test::Export;
 	if (name == L"takeover") return Test::Takeover;
+	if (name == L"steam") return Test::Steam;
 	return Test::None;
 }
 
@@ -134,6 +139,10 @@ void TickComboCheck();
 // The menu test (sf4e__SelfTest__Menu.cxx).
 bool StartMenu();
 void TickMenu(bool atMainMenu);
+
+// The Steam test (sf4e__SelfTest__Steam.cxx): the account and its ticket.
+bool StartSteam();
+void TickSteam();
 
 // The cells the meter draws for one side, by kind.
 struct Cells { int startup = 0, active = 0, recovery = 0; std::array<int, 3> invincible{}; };

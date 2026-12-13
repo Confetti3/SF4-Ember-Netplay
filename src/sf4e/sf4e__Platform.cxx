@@ -25,8 +25,10 @@
 #include "sf4e__Platform.hxx"
 #include "../training/RemoteServer.hxx"
 #include "sf4e__Borderless.hxx"
+#include "sf4e__FullscreenFit.hxx"
 #include "sf4e__StartupLog.hxx"
 #include "../platform/ModulePin.hxx"
+#include "sf4e__RenderStream.hxx"
 #include "sf4e__ReplayCapture.hxx"
 #include "sf4e__UserApp.hxx"
 #include "sf4e__Overlay.hxx"
@@ -76,14 +78,16 @@ void fPlatform::Install() {
 void fD3D::Install() {
     void (fD3D:: * _fDestroy)() = &fD3D::Destroy;
     DWORD(fD3D:: * _fReset)() = &fD3D::Reset;
-    void(fD3D:: * _fRunScene_Render)(void*) = &fD3D::RunScene_Render;
+    void(fD3D:: * _fRunScene_Render)(rPlatform::CommandBuffer*) = &fD3D::RunScene_Render;
     int(fD3D:: * _fLimitFrame)(float) = &fD3D::LimitFrame;
     void(fD3D:: * _fBuildPresentParameters)() = &fD3D::BuildPresentParameters;
+    DWORD(fD3D:: * _fCreateDevice)() = &fD3D::CreateDevice;
     DetourAttach((PVOID*)&rD3D::privateMethods.Destroy, *(PVOID*)&_fDestroy);
     DetourAttach((PVOID*)&rD3D::privateMethods.Reset, *(PVOID*)&_fReset);
     DetourAttach((PVOID*)&rD3D::privateMethods.RunScene_Render, *(PVOID*)&_fRunScene_Render);
     DetourAttach((PVOID*)&rD3D::privateMethods.LimitFrame, *(PVOID*)&_fLimitFrame);
     DetourAttach((PVOID*)&rD3D::privateMethods.BuildPresentParameters, *(PVOID*)&_fBuildPresentParameters);
+    DetourAttach((PVOID*)&rD3D::privateMethods.CreateDevice, *(PVOID*)&_fCreateDevice);
 }
 
 namespace {
@@ -331,22 +335,31 @@ void fD3D::BuildPresentParameters() {
         parameters->PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
         LogVSyncForced();
     }
+    sf4e::fullscreenfit::AfterPresentParameters(this, *parameters);
 }
 
-void fD3D::RunScene_Render(void* sceneCommandList) {
-    (this->*rD3D::privateMethods.RunScene_Render)(sceneCommandList);
+DWORD fD3D::CreateDevice() {
+    const DWORD out = (this->*rD3D::privateMethods.CreateDevice)();
+    if (out == 0) sf4e::fullscreenfit::AfterDevice(this);
+    return out;
+}
+
+void fD3D::RunScene_Render(rPlatform::CommandBuffer* sceneCommandList) {
+    if (sf4e::RenderStream::Check(sceneCommandList)) (this->*rD3D::privateMethods.RunScene_Render)(sceneCommandList);
     // An export is the game's picture with only the layers Ember draws for
     // its video, its caption and the frame meter: the overlay draws those,
     // the picture is taken, and then the rest of Ember, so its menu and HUD
     // never reach the video (sf4e__Overlay.hxx: DrawOverlay).
     IDirect3DDevice9* const device = lpD3DDevice;
     Overlay::DrawOverlay([device] { sf4e::replaycapture::Frame(device); });
+    sf4e::fullscreenfit::Show(this);
 }
 
 void fD3D::Destroy() {
     sf4e::training::remote::Stop();  // its threads must be over before the process ends
     sf4e::replaycapture::Release();
     Overlay::FreeOverlay();
+    sf4e::fullscreenfit::BeforeRelease();
     (this->*rD3D::privateMethods.Destroy)();
 }
 
@@ -357,7 +370,10 @@ DWORD fD3D::Reset() {
     sf4e::crash::NoteMatchBoundary("device_reset_begin");
     sf4e::replaycapture::Release();
     Overlay::FreeOverlay();
+    sf4e::fullscreenfit::BeforeRelease();
     DWORD out = (this->*rD3D::privateMethods.Reset)();
+    // A failed Reset (0x7725B0) has released the targets and left +0x184 at 0.
+    if (out == 0) sf4e::fullscreenfit::AfterDevice(this);
     sf4e::crash::NoteMatchBoundary("device_reset_game");
     sf4e::replaycapture::Resume(lpD3DDevice);
     Overlay::InitializeOverlay(
@@ -368,31 +384,44 @@ DWORD fD3D::Reset() {
     return out;
 }
 
-static_assert(sizeof(Dimps::Eva::IEmSpriteAction) == 0x260, "the pool's slot stride (0x6EE9A0)");
+static_assert(sizeof(Dimps::Eva::IEmSpriteAction) == sf4e::gfx::ActionBytes, "the pool's slot stride (0x6EE9A0)");
 static_assert(NUM_GFX_ACTIONS == sf4e::gfx::MaxActions, "memento slots");
 
-void fGFxApp::RecordToAdditionalMemento(rGFxApp* a, AdditionalMemento& m) {
+std::uint32_t fGFxApp::LiveActions(rGFxApp* a) {
+    return sf4e::gfx::InUseSlots(*rGFxApp::GetActionPool(a));
+}
+
+void fGFxApp::RecordToAdditionalMemento(rGFxApp* a, AdditionalMemento& m, sf4e::memento::Entries<ActionMemento> actions) {
     const auto* actionPool = rGFxApp::GetActionPool(a);
     if (!sf4e::gfx::Capture(*actionPool, m.pool)) {
         spdlog::error("GFx memento: action pool max={} used={} does not fit the memento", actionPool->max, actionPool->used);
         sf4e::Game::MementoFailure::record = true;
         return;
     }
-    for (std::uint32_t i = 0; i < m.pool.max; i++)
-        if (m.pool.inUse[i]) sf4e::Eva::IEmSpriteAction::RecordToAdditionalMemento(&actionPool->raw[i], m.actions[i]);
+    const auto record = [](Dimps::Eva::IEmSpriteAction& action, ActionMemento& saved) {
+        sf4e::Eva::IEmSpriteAction::RecordToAdditionalMemento(&action, saved);
+    };
+    if (!sf4e::gfx::PackInUse(m.pool, actionPool->raw, actions, record)) {
+        spdlog::error("GFx memento: the action pool's slots in use are not the {} the memento was sized for", actions.count);
+        sf4e::Game::MementoFailure::record = true;
+    }
 }
 
-void fGFxApp::RestoreFromAdditionalMemento(rGFxApp* a, const AdditionalMemento& m) {
+void fGFxApp::RestoreFromAdditionalMemento(rGFxApp* a, const AdditionalMemento& m, sf4e::memento::Entries<const ActionMemento> actions) {
     auto* actionPool = rGFxApp::GetActionPool(a);
-    if (!sf4e::gfx::Fits(*actionPool, m.pool)) {
-        spdlog::error("GFx memento: saved action pool (max={} used={}) does not fit the live one (max={} used={})",
-            m.pool.max, m.pool.used, actionPool->max, actionPool->used);
+    // Fits counts the slots in use as `used`, and the record kept one action
+    // for each of them.
+    if (!sf4e::gfx::Fits(*actionPool, m.pool) || actions.count != m.pool.used) {
+        spdlog::error("GFx memento: saved action pool (max={} used={} actions={}) does not fit the live one (max={} used={})",
+            m.pool.max, m.pool.used, actions.count, actionPool->max, actionPool->used);
         sf4e::Game::MementoFailure::restore = true;
         return;
     }
     sf4e::gfx::Apply(*actionPool, m.pool);
-    for (std::uint32_t i = 0; i < m.pool.max; i++)
-        if (m.pool.inUse[i]) sf4e::Eva::IEmSpriteAction::RestoreFromAdditionalMemento(&actionPool->raw[i], m.actions[i]);
+    const auto restore = [](const ActionMemento& saved, Dimps::Eva::IEmSpriteAction& action) {
+        sf4e::Eva::IEmSpriteAction::RestoreFromAdditionalMemento(&action, saved);
+    };
+    sf4e::gfx::UnpackInUse(m.pool, actionPool->raw, actions, restore);
 }
 
 void fMain::Install() {
@@ -530,6 +559,7 @@ int fMain::Initialize(void* a, void* b, void* c) {
 int fMain::ApplyStartupParams(void* params) {
     const auto snapshot = sf4e::NetplayFacade::GetRuntimeSnapshotShared();
     sf4e::borderless::Choose(snapshot->preferences.borderless);
+    sf4e::fullscreenfit::Choose(snapshot->preferences.fullscreenActualSize);
     return s_display.renderingThread.ApplyThenStart(snapshot->preferences.fasterDisplay,
         *rMain::StartupRenderingThread(params),
         [&] { return (this->*rMain::privateMethods.ApplyStartupParams)(params); });

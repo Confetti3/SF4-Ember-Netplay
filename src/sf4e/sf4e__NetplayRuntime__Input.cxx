@@ -1,4 +1,5 @@
 #include "sf4e__NetplayRuntime.hxx"
+#include "sf4e__Music.hxx"
 #include "../netplay/ControllerRestore.hxx"
 #include "../common/RematchInput.hxx"
 #include "sf4e__Gamepads.hxx"
@@ -200,16 +201,16 @@ input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
     using namespace gamepads;
     // An Xbox pad the layer does not serve keeps the controls on R3, as before the button could be bound.
     if (!pad) {
-        if (deviceType == input::PadXInput) { buttons.controls = input::xinput::RS; buttons.controlsName = "R3"; }
+        if (deviceType == input::PadXInput) buttons[TrainingControlsButton] = {input::xinput::RS, "R3"};
         return buttons;
     }
-    buttons.record = LayoutButtonMask(pad->bound[TrainingRecordButton], pad->has);
-    buttons.play = LayoutButtonMask(pad->bound[TrainingPlayButton], pad->has);
-    if (buttons.record) buttons.recordName = pad->buttonNames[pad->bound[TrainingRecordButton]];
-    if (buttons.play) buttons.playName = pad->buttonNames[pad->bound[TrainingPlayButton]];
-    const auto controls = ResolveBound(pad->bound, pad->table)[TrainingControlsButton];
-    buttons.controls = LayoutButtonMask(controls, pad->has);
-    if (buttons.controls) buttons.controlsName = pad->buttonNames[controls];
+    const auto bound = ResolveBound(pad->bound, pad->table);
+    for (unsigned action = 0; action < BoundActionCount; ++action) {
+        if (!InGroup(action, BoundGroup::Training)) continue;
+        auto& button = buttons[action];
+        button.mask = LayoutButtonMask(bound[action], pad->has);
+        if (button.mask) button.name = pad->buttonNames[bound[action]];
+    }
     return buttons;
 }
 
@@ -242,6 +243,46 @@ void SaveRoomSettings(const netplay::PlayerPreferences& from) {
     if (!OverlayPrefs::SavePlayerPreferences(preferences)) { runtime->error = loc::T("runtime.preferences_queue_failed"); return; }
     runtime->EditPreferences() = std::move(preferences);
     Gamepads::SetLayouts(runtime->preferences.buttonLayouts);
+}
+
+namespace {
+// The music choices saved, and the game side told. Only this file writes them.
+void SaveMusicChoices(const music::Choices& choices) {
+    if (!choices.Valid() || choices == runtime->preferences.music) return;
+    auto preferences = runtime->preferences;
+    preferences.music = choices;
+    if (!OverlayPrefs::SavePlayerPreferences(preferences)) { runtime->error = loc::T("runtime.preferences_queue_failed"); return; }
+    runtime->EditPreferences() = std::move(preferences);
+    Music::Use(runtime->preferences.music);
+}
+// A change is applied to the choices this PC holds now, so a stale sender
+// changes only what it asked for. The folder is not one of them: only the
+// folder picker's answer sets it (TickMusic).
+struct MusicHandler {
+    template <class Edit>
+    void operator()(const Edit& edit) const {
+        auto choices = runtime->preferences.music;
+        if (music::Apply(edit, choices)) SaveMusicChoices(choices);
+    }
+    // Refused in exclusive full screen or with a picker open: said as a refused replay picker is.
+    void operator()(music::PickFolder) const { if (!runtime->services.FolderPicker().Open(Music::Read().folder)) runtime->error = loc::T("runtime.operation_busy"); }
+    void operator()(music::Button button) const { Music::Press(button); }
+    void operator()(const music::PlayNext& next) const { Music::PlayNext(next); }
+    void operator()(const music::Volume& volume) const { Music::SetVolume(volume); }
+};
+}
+
+void HandleMusicRequest(const music::Request& request) { std::visit(MusicHandler{}, request); }
+
+void TickMusic() {
+    const auto picked = runtime->services.FolderPicker().Take();
+    if (!picked.empty()) {
+        auto choices = runtime->preferences.music;
+        choices.folder = picked.front();
+        SaveMusicChoices(choices);
+    }
+    // Online and watched battles keep their track: a change is the next battle's.
+    Music::Tick(AtMainMenu(), !Game::Battle::System::ggpo && !IsRuntimeMatchLive() && !IsRuntimeSpectator());
 }
 
 void HandleControllerRequest(const gamepads::ControllerRequest& request) {

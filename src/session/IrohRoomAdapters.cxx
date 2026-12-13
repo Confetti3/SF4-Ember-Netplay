@@ -16,6 +16,11 @@ using nlohmann::json;
 class IrohRoom::ServerAdapter final : public ServerTransport {
 	std::shared_ptr<IrohRoom> room;
 	std::uint64_t epoch;
+	// Only the committed, rebound leader's server takes what the room queued.
+	bool Leading() const {
+		const auto& coordination = room->room_.coordination;
+		return coordination.writable && coordination.leaderLocal && coordination.rebound;
+	}
 	// Takes the server's bound messages, at most `maximum`. With `batchable`
 	// (PollRecoveryPrefix) it stops at the end of the head's batch: the head
 	// alone unless it is batchable, then the batchable messages behind it.
@@ -23,7 +28,7 @@ class IrohRoom::ServerAdapter final : public ServerTransport {
 		std::size_t maximum, const BatchPredicate* batchable) {
 		room->Poll();
 		if (room->epoch_ != epoch || room->room_.state == State::Failed || room->room_.state == State::Idle || room->room_.state == State::Closing) return false;
-		if (!room->room_.coordination.writable || !room->room_.coordination.leaderLocal || !room->room_.coordination.rebound) return true;
+		if (!Leading()) return true;
 		closed.swap(room->room_.closed);
 		const auto queued = room->room_.serverMessages.size();
 		bool prefixBatchable = false;
@@ -72,6 +77,9 @@ public:
 			room->room_.serverLocalNextId == (std::numeric_limits<std::int64_t>::max)()) return false;
 		// Classified once here, for the queue and the local client.
 		return room->QueueEffect({1, room->room_.serverLocalNextId++, payload, "", ClassifyRoomMessage(payload)});
+	}
+	void TakeReconnected(std::vector<Connection>& reconnected) override {
+		if (room->epoch_ == epoch && Leading()) reconnected.swap(room->room_.reconnected);
 	}
 	void Close() override {
 		if (room->epoch_==epoch) room->room_.serverOpen=false;

@@ -3,7 +3,7 @@
 //! signing it, and keeps session tokens in memory only.
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, MutexGuard, TryLockError},
     time::Duration,
 };
 
@@ -21,6 +21,7 @@ use serde_json::{Value, json, value::RawValue};
 use zeroize::Zeroizing;
 
 use super::{Code, Failure, Locked, Outcome, Refusal, Shared, bridges::Approved};
+use crate::identity::Identity;
 
 pub(super) const MAX_RESPONSE: usize = 64 * 1024;
 const JSON: &str = "application/json";
@@ -131,6 +132,22 @@ impl Client {
             .filter(|session| session.origin == bridge.origin && &session.ember_id == ember_id)
             .filter(|session| session.expires_at > now() + SESSION_MARGIN_SECS)
             .map(|session| session.token.clone())
+    }
+
+    /// Holds `token` as a session `ember_id` opened on `bridge` for ten
+    /// minutes, for tests whose loopback bridge answers a session route but
+    /// not the sign-in before it.
+    #[cfg(test)]
+    pub(super) fn keep_session(&self, bridge: &Approved, ember_id: EmberId, token: &str) {
+        self.sessions.lock().unwrap().insert(
+            bridge.bridge_id.clone(),
+            Session {
+                token: Zeroizing::new(token.into()),
+                expires_at: now() + 600,
+                origin: bridge.origin.clone(),
+                ember_id,
+            },
+        );
     }
 
     /// Sends one JSON request and reads at most `MAX_RESPONSE` bytes back.
@@ -519,6 +536,20 @@ pub(super) async fn request_as<T: DeserializeOwned>(
     .await
 }
 
+/// `call` under a session on `bridge_id`, which the bridge answers with no
+/// body.
+pub(super) async fn request_empty(
+    shared: &Arc<Shared>,
+    bridge_id: &str,
+    call: &BridgeCall<'_>,
+) -> Result<(), Failure> {
+    with_session(shared, bridge_id, |bridge, token| async move {
+        let (status, body) = send(shared, &bridge, Some(&token), call).await?;
+        empty(status, &body, call.success, &call.refusals)
+    })
+    .await
+}
+
 /// The bridge's answer, as a failure code when it is not a success.
 pub(super) fn answer(
     status: u16,
@@ -547,6 +578,21 @@ pub(super) fn read<T: DeserializeOwned>(
             .map_err(|_| Failure::new(Code::BridgeInvalidResponse));
     }
     Err(refused(status, body, refusals))
+}
+
+/// Whether the bridge's answer is a success of a route answered with no
+/// body, else why not.
+pub(super) fn empty(
+    status: u16,
+    body: &[u8],
+    success: &[u16],
+    refusals: &Refusals<'_>,
+) -> Result<(), Failure> {
+    if success.contains(&status) {
+        Ok(())
+    } else {
+        Err(refused(status, body, refusals))
+    }
 }
 
 /// The failure for an answer that is not a success of its route.
@@ -578,9 +624,33 @@ pub(super) fn approved(shared: &Shared, bridge_id: &str) -> Result<Approved, Fai
         .ok_or_else(|| Failure::new(Code::BridgeNotApproved))
 }
 
-/// Requests a challenge for `command`, checks it, and signs it. The identity
-/// lock is only tried: a key operation in progress makes this `identity_busy`
-/// rather than blocking a runtime thread.
+/// How long a bridge job waits for the identity. Bridge jobs run side by side
+/// (`HTTP_CONCURRENCY`) and each holds the identity well under a millisecond
+/// to read its ID or sign, so this outlasts any of them; a key operation (an
+/// export or an unlock) holds it for seconds, and is `identity_busy`.
+const IDENTITY_WAIT: Duration = Duration::from_millis(250);
+const IDENTITY_POLL: Duration = Duration::from_millis(2);
+
+/// The identity, for reading its ID or signing. Waiting on the lock would tie
+/// up a runtime thread behind a key operation, so it is tried, and tried
+/// again until `IDENTITY_WAIT`: a single try would fail one of two jobs that
+/// sign at the same moment.
+pub(super) async fn identity(shared: &Shared) -> Result<MutexGuard<'_, Identity>, Failure> {
+    let deadline = tokio::time::Instant::now() + IDENTITY_WAIT;
+    loop {
+        match shared.identity.try_lock() {
+            Ok(identity) => return Ok(identity),
+            Err(TryLockError::Poisoned(_)) => return Err(Failure::new(Code::Internal)),
+            Err(TryLockError::WouldBlock) if tokio::time::Instant::now() >= deadline => {
+                return Err(Failure::new(Code::IdentityBusy));
+            }
+            Err(TryLockError::WouldBlock) => {}
+        }
+        tokio::time::sleep(IDENTITY_POLL).await;
+    }
+}
+
+/// Requests a challenge for `command`, checks it, and signs it.
 async fn prove(
     shared: &Shared,
     bridge: &Approved,
@@ -592,10 +662,7 @@ async fn prove(
 ) -> Result<Vec<u8>, Failure> {
     let command = json::to_value(command).map_err(|_| Failure::new(Code::Internal))?;
     let public_key = {
-        let identity = shared
-            .identity
-            .try_lock()
-            .map_err(|_| Failure::new(Code::IdentityBusy))?;
+        let identity = identity(shared).await?;
         identity
             .signer()
             .ok_or_else(|| Failure::new(Code::IdentityUnavailable))?
@@ -623,10 +690,7 @@ async fn prove(
     let challenge: Challenge = json::parse_as(&body, MAX_PROOF_BODY)
         .map_err(|_| Failure::new(Code::BridgeInvalidResponse))?;
     let proof = {
-        let identity = shared
-            .identity
-            .try_lock()
-            .map_err(|_| Failure::new(Code::IdentityBusy))?;
+        let identity = identity(shared).await?;
         let signer = identity
             .signer()
             .ok_or_else(|| Failure::new(Code::IdentityUnavailable))?;
@@ -657,12 +721,9 @@ struct SessionCreated {
 }
 
 /// The unlocked identity's ID, without waiting on key work.
-pub(super) fn current_id(shared: &Shared) -> Result<EmberId, Failure> {
-    let identity = shared
-        .identity
-        .try_lock()
-        .map_err(|_| Failure::new(Code::IdentityBusy))?;
-    identity
+pub(super) async fn current_id(shared: &Shared) -> Result<EmberId, Failure> {
+    identity(shared)
+        .await?
         .signer()
         .map(|signer| signer.ember_id().clone())
         .ok_or_else(|| Failure::new(Code::IdentityUnavailable))
@@ -670,7 +731,7 @@ pub(super) fn current_id(shared: &Shared) -> Result<EmberId, Failure> {
 
 async fn session(shared: &Arc<Shared>, bridge: &Approved) -> Result<Zeroizing<String>, Failure> {
     // A session opened by an identity the player has since replaced is never reused.
-    let ember_id = current_id(shared)?;
+    let ember_id = current_id(shared).await?;
     if let Some(token) = shared.client.cached(bridge, &ember_id) {
         return Ok(token);
     }

@@ -80,12 +80,13 @@ struct SlotView {
 		if (!m || !mementos) return Reject(slot, "null memento or buffer");
 		if (numMementos <= 0 || numMementos > kMaxMementos) return Reject(slot, "memento count out of range");
 		if (!listed || listedCount != uint64_t(numMementos)) return Reject(slot, "metadata does not match the memento count");
-		if (sizeAllocated <= 0 || sizeAllocated % numMementos != 0) return Reject(slot, "allocation is not whole slots");
-		if (!memento::ContainsBytes(reinterpret_cast<uintptr_t>(mementos), uint64_t(sizeAllocated),
-			reinterpret_cast<uintptr_t>(m), sizeof(uintptr_t))) return Reject(slot, "memento outside allocation");
-		const uint64_t perSlot = uint64_t(sizeAllocated / numMementos);
-		if (perSlot < kMetadataBytes + kNativeFixedBytes + kTrailerBytes) return Reject(slot, "slot smaller than the fixed memento");
-		const uint64_t size = perSlot - kMetadataBytes;
+		// The key's slot geometry is memento::SlotBytes's, shared with the
+		// System memento: whole slots, `m` at the start of one of them.
+		const struct { const uint8_t* mementos; int64_t numMementos; int64_t sizeAllocated; } key = {
+			mementos, numMementos, sizeAllocated };
+		const uint64_t size = memento::SlotBytes(key, m);
+		if (!size) return Reject(slot, "memento is not at a slot of its allocation");
+		if (size < kNativeFixedBytes + kTrailerBytes) return Reject(slot, "slot smaller than the fixed memento");
 		for (size_t i = 0; i < listedCount; i++) {
 			if (listed[i] != m) continue;
 			if (m != mementos + i * size) return Reject(slot, "memento is not at its slot");

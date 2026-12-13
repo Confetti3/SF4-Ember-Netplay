@@ -68,6 +68,19 @@ static void Persistence() {
     auto other = pad; other.path = "other-port"; CHECK(!FindLayout(port, pad, {other}).index);
     port.push_back(port[0]); CHECK(!FindLayout(port, pad, {pad}).index);
 }
+static void PositionButtons() {
+    // Reset and Save round-trip by name; a layout saved before they existed loads with both off.
+    unsigned rejected = 0;
+    const auto read = [&](const nlohmann::json& json) { return ReadLayouts(json, [&](unsigned, LayoutLoadError) { ++rejected; }); };
+    StoredLayout layout{Pad(1), DefaultLayout, 5};
+    layout.bound[TrainingResetButton] = 8; layout.bound[TrainingSaveButton] = 9;
+    auto json = nlohmann::json{{"buttonLayouts", LayoutsToJson({layout})}};
+    CHECK(json["buttonLayouts"][0]["trainingReset"] == 8 && json["buttonLayouts"][0]["trainingSave"] == 9);
+    CHECK(read(json) == std::vector<StoredLayout>{layout});
+    json["buttonLayouts"][0].erase("trainingReset"); json["buttonLayouts"][0].erase("trainingSave");
+    const auto old = read(json).at(0).bound;
+    CHECK(old[TrainingResetButton] == -1 && old[TrainingSaveButton] == -1 && old[TrainingControlsButton] == BoundAuto && rejected == 0);
+}
 static void ExtraButtons() {
     // A layout saved before extra buttons existed loads with every extra button off.
     unsigned rejected = 0;
@@ -209,6 +222,29 @@ static void TrainingButtons() {
     CHECK(TrainingTable(table, controlsOff) == table);
     auto chosenOnAttack = DefaultBoundButtons; chosenOnAttack[TrainingControlsButton] = 9;
     CHECK(TrainingTable(attackTable, chosenOnAttack)[9] == 0);
+    // Reset and Save leave the fight in Training as Record and Play do, and
+    // automatic gives way to either on R3.
+    auto position = DefaultBoundButtons; position[TrainingResetButton] = 4; position[TrainingSaveButton] = 9;
+    auto positionTable = DefaultLayout; positionTable[9] = 0;
+    auto withoutPosition = positionTable; withoutPosition[4] = 0;
+    CHECK(TrainingTable(positionTable, position) == withoutPosition && controlsOf(position, DefaultLayout) == -1);
+    // One Training group: Reset may not share a button with Play.
+    position[TrainingPlayButton] = 4; CHECK(!ValidBoundButtons(position));
+}
+// A bit outside the fight functions in the game's table: the layout starts without it, the restore copy keeps it.
+static void FightTableRead() {
+    alignas(std::uint32_t) std::array<unsigned char, PadBindingRecords::Stride * 6> memory;
+    memory.fill(0);
+    PadBindingRecords records(memory.data(), memory.data() + memory.size());
+    ButtonLayout game = DefaultLayout; game[0] |= 0x1000; game[9] = 0x1000;
+    CHECK(WriteSlot(records, 0, game) && !ValidLayout(game));
+    ButtonLayout read; CHECK(ReadFightSlot(records, 0, read));
+    CHECK(ValidLayout(read) && read[0] == DefaultLayout[0] && read[9] == 0 && read[1] == DefaultLayout[1]);
+    LayoutOwners owners; LayoutPlacements placements; std::array<bool, 4> occupied{};
+    placements[0] = LayoutPlacement{Pad(1), read}; occupied[0] = true;
+    CHECK(ApplySlotWrites(owners, placements, SlotWritePlan(owners, placements, occupied), records));
+    CHECK(owners[0]->gameCopy == game);
+    CHECK(RestoreGameLayouts(owners, records) && ReadSlot(records, 0, read) && read == game);
 }
 static void Writer() {
     alignas(std::uint32_t) std::array<unsigned char, PadBindingRecords::Stride * 6> memory;
@@ -332,4 +368,19 @@ static void Capture() {
     capture.Begin(0, {}); CHECK(capture.Left(0) == 1 && capture.Left(2.5) == .75 && capture.Left(12) == 0);
     CHECK(capture.Read(10, {}, AllLayoutButtons).cancelled == LayoutCancel::Timeout && capture.Left(10) == 0);
 }
-int main() { Model(); Persistence(); ExtraButtons(); TrainingButtons(); Writer(); Reload(); ReloadEqual(); Capture(); }
+// A fight Ember runs under the game's menu mapping borrows the fight tables
+// and gives back what it found, whatever changed the mapping meanwhile.
+static void MappingLoan() {
+    FightMappingLoan loan;
+    int mapping = MenuMapping;
+    loan.Return(mapping); CHECK(mapping == MenuMapping && !loan.Held());
+    loan.Hold(mapping); CHECK(mapping == FightMapping && loan.Held());
+    mapping = MenuMapping;  // the game put its menus' table back
+    loan.Hold(mapping); CHECK(mapping == FightMapping);
+    loan.Return(mapping); CHECK(mapping == MenuMapping && !loan.Held());
+    loan.Return(mapping); CHECK(mapping == MenuMapping);
+    // Found in a fight already: nothing changes either way.
+    mapping = FightMapping;
+    loan.Hold(mapping); loan.Return(mapping); CHECK(mapping == FightMapping && !loan.Held());
+}
+int main() { Model(); Persistence(); PositionButtons(); ExtraButtons(); TrainingButtons(); Writer(); FightTableRead(); Reload(); ReloadEqual(); Capture(); MappingLoan(); }

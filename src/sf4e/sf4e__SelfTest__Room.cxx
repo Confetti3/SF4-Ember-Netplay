@@ -16,6 +16,13 @@
 // attacks until the game ends by itself, and the host then leaves first. The
 // guest has to be left in the room as its host, with a room it can still
 // change, before it leaves too.
+//
+// The room chat test (room-chat-host, room-chat-guest) is the room game test
+// with a stage before the game is played: the two sides write to each other
+// in the fight's message box (sf4e__SelfTest__RoomChat.cxx) while both
+// fighters stand still. Its Key side (room-chat-key-guest) is the guest with T
+// as its message key. Its Off side (room-chat-off-guest, with room-game-host
+// as its host) has Chat in matches off, and Enter must not open the box.
 namespace sf4e { namespace selftest {
 namespace {
 
@@ -23,7 +30,7 @@ using online::Generation;
 using online::Now;
 
 // Done: the outcome is written (Finish).
-enum class Stage { Setup, Join, Opening, MaxPing, Seat, Ready, Playing, Ending, Recovery, Writable, Leaving, Done };
+enum class Stage { Setup, Join, Opening, MaxPing, Seat, Ready, Chat, Playing, Ending, Recovery, Writable, Leaving, Done };
 
 struct Room : Steps<Stage> {
 	std::wstring inviteFile;
@@ -36,8 +43,20 @@ struct Room : Steps<Stage> {
 // The limits the room game test sets: the host's before the seats, the guest's once the room is its own.
 constexpr std::uint16_t kHostMaxPing = 150, kGuestMaxPing = 100;
 
-bool Game() { return Requested() == Test::RoomGameHost || Requested() == Test::RoomGameGuest; }
-bool Host() { return Requested() == Test::RoomHost || Requested() == Test::RoomGameHost; }
+bool ChatOff() { return Requested() == Test::RoomChatOffGuest; }
+bool Chat() { return Requested() == Test::RoomChatHost || Requested() == Test::RoomChatGuest || Requested() == Test::RoomChatKeyGuest || ChatOff(); }
+bool Game() { return Chat() || Requested() == Test::RoomGameHost || Requested() == Test::RoomGameGuest; }
+bool Host() { return Requested() == Test::RoomHost || Requested() == Test::RoomGameHost || Requested() == Test::RoomChatHost; }
+
+// This side's settings: the online tests' own, with Chat in matches and the message key as
+// its test has them, whatever this PC had saved.
+netplay::PlayerPreferences Preferences(const NetplayFacade::RuntimeSnapshot& now) {
+	using Scope = netplay::FightChatPreferences::Scope;
+	auto preferences = online::TestPreferences(now, Host());
+	preferences.fightChat.scope = ChatOff() ? Scope::Off : Scope::MyTable;
+	preferences.fightChat.key = RoomChatKey(Requested());
+	return preferences;
+}
 
 commands::RoomAction Action(room::ActionKind kind) {
 	commands::RoomAction request;
@@ -81,7 +100,13 @@ void TickRoom() {
 	switch (run.stage) {
 	case Stage::Setup: {
 		if (!online::SetupReady(run, *now)) break;
-		auto preferences = online::TestPreferences(*now, Host());
+		// Real keys are a keyboard player's: this side's fighter is on the keyboard, whatever controller this PC had saved.
+		if (Chat() && RoomChatRealKeys() && now->inputDevice.type != input::PadKeyboard) {
+			if (run.Every(3)) online::UseKeyboard(*now);
+			if (run.Late(15)) run.Fail("keyboard", "the fighter could not be put on the keyboard");
+			break;
+		}
+		auto preferences = Preferences(*now);
 		if (Host()) { commands::HostRoom host; host.generation = Generation(); host.preferences = std::move(preferences); NetplayFacade::SubmitRuntimeCommand(std::move(host)); }
 		else NetplayFacade::SubmitRuntimeCommand(commands::SavePreferences{Generation(), std::move(preferences)});
 		run.Enter(Host() ? Stage::Opening : Stage::Join);
@@ -89,7 +114,7 @@ void TickRoom() {
 	}
 	case Stage::Join: {
 		// The guest's settings first, then the invitation from the other PC.
-		if (now->preferences.displayName != online::TestPreferences(*now, Host()).displayName) { if (run.Late(10)) run.Fail("room", "the guest's settings were not taken"); break; }
+		if (const auto wanted = Preferences(*now); now->preferences.displayName != wanted.displayName || now->preferences.fightChat != wanted.fightChat) { if (run.Late(10)) run.Fail("room", "the guest's settings were not taken"); break; }
 		const std::string invitation = online::ReadLine(run.inviteFile);
 		if (invitation.empty()) { if (run.Late(180)) run.Fail("room", "no invitation arrived from the host"); break; }
 		commands::JoinRoom request;
@@ -124,11 +149,17 @@ void TickRoom() {
 	case Stage::Ready: {
 		// Ready as Ryu on the first stage once both seats are filled, until the
 		// match is live: a Ready parked while the room settles is sent again.
-		if (now->session.match == netplay::MatchState::Playing) { Say(true, "match live"); run.Enter(Stage::Playing); break; }
+		if (now->session.match == netplay::MatchState::Playing) { Say(true, "match live"); run.Enter(Chat() ? Stage::Chat : Stage::Playing); break; }
 		if (run.Every(5)) online::ReadyAsRyu(*now, 0);
 		if (run.Late(120)) run.Fail("match", now->readyFailure.empty() ? "never went live" : now->readyFailure, Stage::Leaving);
 		break;
 	}
+	case Stage::Chat:
+		// The room chat test's sides write to each other over the live match, before it is played: a
+		// game that ends first (its round's clock) leaves the chat unfinished, which is a failure.
+		if (TickRoomChat(Requested())) run.Enter(Stage::Playing);
+		else if (!netplay::Fighting(now->session.match)) run.Fail("chat", "the game ended before this side had written and read", Stage::Leaving);
+		break;
 	case Stage::Playing:
 		// The room game test plays the game to its end (RoomMatchInput).
 		if (Game()) {
@@ -166,7 +197,7 @@ void TickRoom() {
 		break;
 	case Stage::Leaving:
 		if (now->session.room == netplay::RoomState::Idle) { Say(true, "left the room"); run.Enter(Stage::Done); Finish(); break; }
-		if (run.Every(3)) NetplayFacade::SubmitRuntimeCommand(commands::LeaveRoom{Generation()});
+		if (run.Every(3)) NetplayFacade::SubmitRuntimeCommand(commands::LeaveRoom{Generation(), commands::CloseCause::SelfTest});
 		if (run.Late(30)) run.Fail("leave", "the room never let go");
 		break;
 	case Stage::Done:
@@ -175,6 +206,7 @@ void TickRoom() {
 }
 
 void RoomMatchInput(int side, unsigned& mapped, unsigned& raw) {
+	if (Chat()) NoteRoomChatInput(mapped, raw);
 	// The guest's fighter stands still; the host's attacks while the game is played.
 	const bool attacks = Host() && s_room.stage == Stage::Playing;
 	mapped = raw = attacks ? AttackInput(s_room.frames++, side == 0) : 0u;

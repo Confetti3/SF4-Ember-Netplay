@@ -2,6 +2,7 @@
 // View models): which fighters the strip shows and in what order, the main's
 // progress and the facts, the states without points, and how far the next tier is.
 #include "../ui/CardSets.hxx"
+#include "../ui/CountryFlag.hxx"
 #include "../ui/PlayerCard.hxx"
 #include "../common/Localization.hxx"
 #include <cstdio>
@@ -409,6 +410,33 @@ void FullCard() {
     Check(std::string(empty.levelWords) == "level.loading", "the own card does not say your points while reading");
 }
 
+// Ember's supporter role is card data: it reaches the Full card (the heart, and the about line's last words) and the Panel from
+// another's card and from the own answer, and a card that does not say it shows no heart.
+void Supporter() {
+    netplay::profiles::Known known;
+    auto card = Another();
+    const auto plain = pc::FullOf(pc::CardSubject(card, known, -1, false, true), pc::Size::Wide);
+    Check(!plain.supporter && plain.about.empty() && !ui::PanelOf(pc::CardSubject(card, known, -1, false, true), ui::FighterArt::Portrait).supporter,
+        "a card that does not say it shows a supporter");
+    card.supporter = true;
+    const auto shown = pc::FullOf(pc::CardSubject(card, known, -1, false, true), pc::Size::Wide);
+    Check(shown.supporter && shown.about == loc::T("card.supporter"), "a supporter's card does not say so alone on its about line");
+    card.country = CountryCode::Parsed("FR");
+    const auto abroad = pc::FullOf(pc::CardSubject(card, known, -1, false, true), pc::Size::Wide);
+    Check(abroad.about == loc::Tf("card.about_supporter", ui::CountryName(card.country)), "a supporter's about line does not end on Ember supporter");
+    Check(ui::PanelOf(pc::CardSubject(card, known, -1, false, true), ui::FighterArt::Portrait).supporter, "the Panel does not carry the supporter");
+    // The player's own: from the answer, only once it is read.
+    Own own;
+    own.supporter = true;
+    auto answer = Counted(own);
+    pc::OwnInputs in;
+    in.levels = &answer; in.name = "Player 1";
+    Check(pc::FullOf(pc::OwnSubject(in), pc::Size::Wide).supporter && ui::PanelOf(pc::OwnSubject(in), ui::FighterArt::Portrait).supporter, "the own card does not carry the supporter");
+    const Answered<Own> unread{};
+    in.levels = &unread;
+    Check(!pc::OwnSubject(in).supporter, "the own card is a supporter before its answer is read");
+}
+
 // The rows the card's own parts are: the sets rows by size, All sets only where the service keeps sets.
 void CardRows() {
     pc::FullCardView view;
@@ -485,6 +513,7 @@ int main() {
     Families();
     Record();
     FullCard();
+    Supporter();
     CardRows();
     Sets();
     Groups();

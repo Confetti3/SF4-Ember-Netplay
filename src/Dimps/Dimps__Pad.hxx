@@ -86,6 +86,16 @@ namespace Dimps {
 			static int* GetUpdating(System* s) {
 				return (int*)((unsigned int)s + 0xf4);
 			}
+			// BUTTON_MAPPING_FIGHT or BUTTON_MAPPING_MENU: the table the next
+			// update maps both sides' buttons through (PadBindingRecords.hxx).
+			// SetActiveButtonMapping writes it, and for the menu table also
+			// clears both sides' assignments.
+			static int* GetActiveButtonMapping(System* s) {
+				return (int*)((unsigned int)s + 0x08);
+			}
+			static PlayerEntry* GetPlayerEntry(System* s, int side) {
+				return (PlayerEntry*)((unsigned int)s + 0x14 + side * sizeof(PlayerEntry));
+			}
 		};
 
 		struct System_RawInput {

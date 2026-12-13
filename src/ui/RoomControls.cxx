@@ -154,6 +154,8 @@ std::string LeaveRoomDetail(const ShellView& v) {
     } else if (place.kind == room::Place::Kind::Queue) detail += loc::T("room.leave.queue");
     if (v.watchedGame.Active()) detail += loc::T("room.leave.watching");
     if (local && local->id == room::ActingHost(v.room) && v.room.members.size() > 1) detail += loc::T("room.leave.host");
+    // Leaving by hand stops the tournament match played in this room (the runtime's LeaveRoom).
+    if (netplay::tournament::PlayUnderWay(v.tournament.phase)) detail += loc::T("room.leave.tournament");
     return detail;
 }
 const SeatOption* FindSeatOption(const std::string& id) {
@@ -430,9 +432,5 @@ int OptionsTable(const ShellView& v, int selected) {
     const auto place = room::PlaceOf(v.room, v.room.localMember);
     const bool own = place.kind == room::Place::Kind::Seat || place.kind == room::Place::Kind::Queue;
     return own && place.table >= 0 && place.table < static_cast<int>(v.room.tables.size()) ? place.table : selected;
-}
-bool HasChatText(const char* text) {
-    for (; *text; ++text) if (!std::isspace(static_cast<unsigned char>(*text))) return true;
-    return false;
 }
 } } }

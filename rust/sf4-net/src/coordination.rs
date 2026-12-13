@@ -33,6 +33,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use tokio::sync::{Mutex, watch};
 
+pub(crate) mod cost;
 mod entry;
 mod latency_roster;
 mod network;
@@ -112,6 +113,27 @@ pub fn is_proposal_busy(error: &io::Error) -> bool {
     error
         .get_ref()
         .is_some_and(|inner| inner.is::<ProposalBusy>())
+}
+
+/// How a quorum read (`read_barrier`, `authority_claim`) under a deadline
+/// ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReadOutcome {
+    Answered,
+    /// It came back with an error: the quorum, the leader or the proof is
+    /// gone, or the route to the leader failed.
+    Failed,
+    /// No answer before the deadline.
+    TimedOut,
+}
+
+/// The room as this node sees it at one moment, what a quorum read proves:
+/// the term and leader of one metrics read, and the committed revision.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Standing {
+    pub term: u64,
+    pub leader: Option<u64>,
+    pub revision: u64,
 }
 
 pub struct Coordinator {
@@ -273,6 +295,20 @@ impl Coordinator {
 
     pub fn current_leader(&self) -> Option<u64> {
         self.raft.metrics().borrow().current_leader
+    }
+
+    /// The room as this node sees it now.
+    pub fn standing(&self) -> Standing {
+        let (term, leader) = {
+            let metrics = self.raft.metrics();
+            let metrics = metrics.borrow();
+            (metrics.current_term, metrics.current_leader)
+        };
+        Standing {
+            term,
+            leader,
+            revision: self.committed_revision(),
+        }
     }
 
     /// Return a leader claim only after this node has established its own

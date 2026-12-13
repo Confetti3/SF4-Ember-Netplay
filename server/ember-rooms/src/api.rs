@@ -6,12 +6,12 @@ use axum::{
     http::{HeaderValue, StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
-    routing::{delete, get},
+    routing::{delete, get, put},
 };
 use serde_json::json;
 
 use crate::{
-    protocol::CreateRoom,
+    protocol::{CreateRoom, Silenced},
     supervisor::{CreateError, Supervisor},
 };
 
@@ -22,6 +22,7 @@ pub fn router(supervisor: Supervisor) -> Router {
     let authed = Router::new()
         .route("/rooms", get(list_rooms).post(create_room))
         .route("/rooms/{room_id}", delete(delete_room))
+        .route("/rooms/{room_id}/silenced", put(silence_room))
         .route("/limits", get(limits))
         .route_layer(middleware::from_fn_with_state(
             supervisor.clone(),
@@ -90,6 +91,22 @@ async fn list_rooms(State(supervisor): State<Supervisor>) -> Response {
 
 async fn limits(State(supervisor): State<Supervisor>) -> Response {
     no_store(Json(supervisor.limits()).into_response())
+}
+
+async fn silence_room(
+    State(supervisor): State<Supervisor>,
+    Path(room_id): Path<String>,
+    body: Bytes,
+) -> Response {
+    let silenced = match serde_json::from_slice::<Silenced>(&body) {
+        Ok(silenced) if silenced.is_valid() => silenced,
+        _ => return refusal(StatusCode::BAD_REQUEST, "invalid_request"),
+    };
+    if supervisor.silence(&room_id, &silenced) {
+        no_store(StatusCode::NO_CONTENT.into_response())
+    } else {
+        refusal(StatusCode::NOT_FOUND, "room_not_found")
+    }
 }
 
 async fn delete_room(

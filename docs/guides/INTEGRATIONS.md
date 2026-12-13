@@ -928,7 +928,11 @@ organizer can no longer void a game of the set. A closed match is sent nothing m
 blumint-register <bridge.json> <connection>` registers the three endpoints
 with BluMint, handing over a new provider credential that is never shown.
 Once all three are registered it revokes the callback credential an earlier
-registration handed over; one that fails partway leaves it in place.
+registration handed over; one that fails partway leaves it in place. Naming
+callbacks (`lookup`, `close`, `create`) registers only those and revokes
+nothing, for a platform whose lookup stays on another bridge; a connection
+with `"seating": "by_claim"` then seats the Ember IDs it names without a link
+here, and each player's first claim links them (`linking::seat`).
 `BLUMINT_QUICKSTART.md` is the guide for BluMint's side.
 
 A match BluMint asks for again from a score carries `starting_wins` in its

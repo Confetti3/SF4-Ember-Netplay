@@ -14,7 +14,6 @@
 namespace sf4e { namespace ui {
 namespace {
 using netplay::rankings::OwnRating;
-using netplay::rankings::Standing;
 
 // The panes Rankings draws, each with the answer it shows.
 struct StandingPane {};
@@ -172,8 +171,8 @@ void Abouts() {
 void Draw(const ShellView& v, const MenuEntry& e, StandingPane) {
     const float s = Scale(), emblem = 88 * s;
     const auto& st = v.rankings.standing;
-    const NameMarks marks{CountryCode(), st.value.badge};
-    if (st.loaded && st.value.kind == Standing::Kind::Ranked && st.value.classesShown && NameMarksWidth(marks, emblem) > 0) {
+    const NameMarks marks{CountryCode(), st.value.ShownBadge()};
+    if (st.loaded && NameMarksWidth(marks, emblem) > 0) {
         const ImVec2 at = ImGui::GetCursorScreenPos();
         DrawNameMarks(ImGui::GetWindowDrawList(), at.x, at.y, emblem, marks);
         Reserve(emblem + 12 * s);

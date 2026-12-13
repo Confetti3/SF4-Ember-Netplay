@@ -65,6 +65,14 @@ impl Duplicates {
     }
 }
 
+/// The copies due, read off migration 054's index of them alone. Left to
+/// itself the planner takes `state = ?` on another index as selective,
+/// though nearly every game is `stored`, and walks the whole archive on
+/// every pass of the queue, holding the database the while.
+const DUE: &str = "SELECT digest, attempts, state = 'duplicate' FROM archive_games INDEXED BY archive_games_unsettled
+     WHERE ((game IS NULL AND state = 'stored') OR state = 'duplicate') AND next_attempt_at <= ?1
+     ORDER BY next_attempt_at LIMIT ?2";
+
 impl Queue for Duplicates {
     type Item = Copy;
 
@@ -72,11 +80,7 @@ impl Queue for Duplicates {
 
     fn due(&self, tx: &Transaction<'_>, now: u64) -> Result<Vec<Leased<Copy>>> {
         Ok(tx
-            .prepare(
-                "SELECT digest, attempts, state = 'duplicate' FROM archive_games
-                 WHERE ((game IS NULL AND state = 'stored') OR state = 'duplicate') AND next_attempt_at <= ?1
-                 ORDER BY next_attempt_at LIMIT ?2",
-            )?
+            .prepare(DUE)?
             .query_map(params![now, BATCH], |row| {
                 let digest = row.get(0)?;
                 Ok(Leased {
@@ -137,5 +141,27 @@ impl Queue for Duplicates {
             params![next, error, digest, leased.attempt, leased.item.state()],
         )?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Db;
+
+    /// One search of the queue's own index, in its order: never a walk of
+    /// every stored game, never a sort.
+    #[tokio::test]
+    async fn the_queue_reads_only_the_copies_it_owes() {
+        let db = Db::open(std::path::Path::new(":memory:")).unwrap();
+        let plan = db
+            .read(|tx| Ok(crate::db::query_plan(tx, DUE)?))
+            .await
+            .unwrap();
+        assert_eq!(
+            plan,
+            ["SEARCH archive_games USING INDEX archive_games_unsettled (next_attempt_at<?)"],
+            "{plan:?}"
+        );
     }
 }

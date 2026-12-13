@@ -3,6 +3,7 @@
 #include "Theme.hxx"
 #include "GameMenu.hxx"
 #include "MenuGlyphs.hxx"
+#include "NameLine.hxx"
 #include <cctype>
 #include <cfloat>
 #include <cmath>
@@ -721,15 +722,18 @@ float Tag(ImDrawList* draw, ImVec2 at, float width, const TagView& tag, TagSize 
     const bool twoLines = size == TagSize::M && !(tag.title.empty() && tag.status.empty());
     const float titleWidth = tag.title.empty() || twoLines ? 0 : TextWidth(tag.title, font) + gap;
     const float statusWidth = tag.status.empty() ? 0 : ChipWidth(tag.status) + gap;
-    const bool status = !tag.status.empty() && (twoLines || nameWidth + titleWidth + statusWidth <= nameRoom);
-    const bool title = !tag.title.empty() && (twoLines || nameWidth + titleWidth + (status ? statusWidth : 0) <= nameRoom);
+    // The supporter's heart follows the name and is the first part to give way (name_line::LayTagLine).
+    const float emblem = EmblemSide(nameSize), heartWidth = tag.marks.supporter ? SupporterWidth(emblem) + gap : 0;
+    const auto span = name_line::LayTagLine(nameWidth, nameRoom, titleWidth, statusWidth, heartWidth, !tag.title.empty(), !tag.status.empty(), twoLines);
+    const bool status = span.status, title = span.title;
     const float middle = at.y + (line - nameSize) * .5f;
     float x = at.x + DrawNameMarks(draw, at.x, middle, nameSize, tag.marks).width;
-    const float nameMax = nameRoom - (!twoLines && title ? titleWidth : 0) - (!twoLines && status ? statusWidth : 0);
+    const float nameMax = span.nameMax;
     NoteUserText(tag.name);
     const std::string name = Fit(tag.name, (std::max)(0.f, nameMax), nameSize, nameFont, false);
     draw->AddText(nameFont, nameSize, ImVec2(x, middle), Colors().text, name.c_str());
     x += TextWidth(name, nameSize, nameFont) + gap;
+    if (span.heart) x += DrawSupporter(draw, ImVec2(x, middle + (nameSize - emblem) * .5f), emblem) + gap;
     if (!ping.empty()) {
         const ImVec2 chipAt(at.x + right - pingWidth, at.y + (line - chipHeight) * .5f);
         Chip(draw, chipAt, ping, tag.ping.color);
@@ -766,6 +770,7 @@ float TagWidth(const TagView& tag, TagSize size) {
     // its own order, and the float error must not leave the name a hair short
     // of its measure, which would cut it ("FRac...").
     return std::ceil(NameMarksWidth(tag.marks, nameSize) + TextWidth(tag.name, nameSize, nameFont) +
+        (tag.marks.supporter ? gap + SupporterWidth(EmblemSide(nameSize)) : 0) +
         (tag.title.empty() || twoLines ? 0 : gap + TextWidth(tag.title, font)) + (tag.status.empty() || twoLines ? 0 : gap + ChipWidth(tag.status)) +
         (ping.empty() ? 0 : gap + ChipWidth(ping)) + (tag.link ? gap + LinkGlyph() : 0));
 }

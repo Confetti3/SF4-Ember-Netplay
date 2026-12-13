@@ -36,6 +36,7 @@ async fn incomplete_game_marker_does_not_block_actor_commands() {
             expires: tokio::time::Instant::now() + Duration::from_secs(60),
             candidate: None,
             diagnostics: GameDiagnostics::default(),
+            path_wait: crate::transport::PathWait::ForDirect,
         },
     );
     actor.probe_peers.insert(remote.id());
@@ -361,6 +362,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -436,6 +438,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -465,6 +468,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -486,6 +490,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -659,6 +664,7 @@ async fn actor_admits_full_sixteen_member_room_and_fifteen_game_links() {
                             local_port: local_ports[index],
                             max_packet: 1024,
                             dial: false,
+                            role: crate::transport::LinkRole::Fighter,
                         },
                     })
                     .await
@@ -695,6 +701,7 @@ async fn actor_admits_full_sixteen_member_room_and_fifteen_game_links() {
                         local_port: local_ports[0],
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -748,6 +755,117 @@ async fn actor_admits_full_sixteen_member_room_and_fifteen_game_links() {
             for remote in remotes {
                 remote.close().await;
             }
+        },
+    )
+    .await;
+}
+
+/// sf4-net.log names every linked game's end, not only a bridge's: a guest's
+/// helper ends its game on the match's end, the peer's end or the room's close,
+/// and its bridge never reports. The line names the connection's close, which
+/// the helper makes before it writes the line.
+#[tokio::test]
+async fn the_helper_log_names_how_a_linked_game_ended() {
+    phase(
+        "the_helper_log_names_how_a_linked_game_ended",
+        Duration::from_secs(30),
+        async {
+            let log = crate::helper_log::Capture::start();
+            let (listener_endpoint, dialer_endpoint) = (endpoint().await, endpoint().await);
+            let room = [82; 16];
+            let mut listener = GameSide::start(&listener_endpoint, room, &dialer_endpoint).await;
+            let mut dialer = GameSide::start(&dialer_endpoint, room, &listener_endpoint).await;
+            let ended = |generation: u64| {
+                let tag = crate::helper_log::game_tag(dialer_endpoint.id(), generation);
+                log.lines()
+                    .into_iter()
+                    .filter(|line| line.starts_with(&format!("{tag}: ended")))
+                    .collect::<Vec<_>>()
+            };
+
+            form_game_link(
+                &mut listener,
+                &mut dialer,
+                room,
+                &listener_endpoint,
+                &dialer_endpoint,
+            )
+            .await;
+            listener.end_match().await;
+            let _ = next(&mut listener.events, "game_closed").await;
+            let lines = ended(1);
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            assert!(
+                lines[0].contains("ended by the match's end route="),
+                "{lines:?}"
+            );
+            assert!(lines[0].contains(" sent="), "{lines:?}");
+            // The line names the close the link ended with, and the path it
+            // had until then.
+            assert!(!lines[0].contains("close=none"), "{lines:?}");
+            assert!(lines[0].contains("route=direct "), "{lines:?}");
+            dialer.end_match().await;
+
+            form_game_link(
+                &mut listener,
+                &mut dialer,
+                room,
+                &listener_endpoint,
+                &dialer_endpoint,
+            )
+            .await;
+            listener
+                .commands
+                .send(Request {
+                    id: 3,
+                    command: Command::EndPeer {
+                        epoch: 1,
+                        peer: dialer_endpoint.id(),
+                        generation: 2,
+                    },
+                })
+                .await
+                .unwrap();
+            let _ = next(&mut listener.events, "game_closed").await;
+            let lines = ended(2);
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            assert!(
+                lines[0].contains("ended by the peer's end route="),
+                "{lines:?}"
+            );
+            assert!(!lines[0].contains("close=none"), "{lines:?}");
+            listener.generation += 1;
+            dialer.end_match().await;
+
+            form_game_link(
+                &mut listener,
+                &mut dialer,
+                room,
+                &listener_endpoint,
+                &dialer_endpoint,
+            )
+            .await;
+            listener
+                .commands
+                .send(Request {
+                    id: 4,
+                    command: Command::Leave {
+                        epoch: 1,
+                        abandon: false,
+                    },
+                })
+                .await
+                .unwrap();
+            let _ = next(&mut listener.events, "room_closed").await;
+            let lines = ended(3);
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            assert!(
+                lines[0].contains("ended by the room's close route="),
+                "{lines:?}"
+            );
+            assert!(!lines[0].contains("close=none"), "{lines:?}");
+            listener_endpoint.close().await;
+            dialer_endpoint.close().await;
         },
     )
     .await;

@@ -8,12 +8,13 @@ namespace {
 template<class Draw,class Page>
 void ShootMemberLatency(sf4e::ui::ShellView& view,const Draw& draw,const Page& page) {
     using State=sf4e::session::MemberLatency::State;
-    const auto ping=[&](sf4e::room::MemberId id,State state,unsigned rtt,const char* reason){
+    using Reason=sf4e::session::MemberLatency::Reason;
+    const auto ping=[&](sf4e::room::MemberId id,State state,unsigned rtt,Reason reason){
         sf4e::session::MemberLatency entry;entry.incarnation=1;entry.state=state;entry.rttMs=rtt;entry.reason=reason;
         view.memberLatency[id]=entry;
     };
-    ping(2,State::Value,42,"");ping(3,State::Value,118,"");ping(4,State::Value,236,"");
-    ping(5,State::Measuring,0,"");ping(6,State::Unavailable,0,"unreachable");
+    ping(2,State::Value,42,Reason::None);ping(3,State::Value,118,Reason::None);ping(4,State::Value,236,Reason::None);
+    ping(5,State::Measuring,0,Reason::None);ping(6,State::Unavailable,0,Reason::Unreachable);
     page("room");draw("room-latency");
 }
 }

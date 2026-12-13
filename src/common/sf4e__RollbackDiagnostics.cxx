@@ -475,7 +475,7 @@ size_t RollbackDiagnostics::FormatSummary(char* buf, size_t cap, const char* lab
 	// -- State sizes
 	Append(buf, cap, &used,
 		" state sizes (cur/max): trackedKeys=%u/%u keyVec=%u/%u keyCap=%u/%u "
-		"sndMgr=%u/%u sndAdpt=%u/%u criState=%u/%u mgrState=%u/%u slots=%u/%u\n",
+		"sndMgr=%u/%u sndAdpt=%u/%u criState=%u/%u mgrState=%u/%u slots=%u/%u sysMemento=%u/%u\n",
 		trackedKeys.current, trackedKeys.max,
 		saveKeyVectorSize.current, saveKeyVectorSize.max,
 		saveKeyVectorCapacity.current, saveKeyVectorCapacity.max,
@@ -483,7 +483,8 @@ size_t RollbackDiagnostics::FormatSummary(char* buf, size_t cap, const char* lab
 		soundAdapters.current, soundAdapters.max,
 		criPlayerStateSize.current, criPlayerStateSize.max,
 		managerStateSize.current, managerStateSize.max,
-		occupiedSaveSlots.current, occupiedSaveSlots.max);
+		occupiedSaveSlots.current, occupiedSaveSlots.max,
+		systemMementoBytes.current, systemMementoBytes.max);
 
 	return used;
 }

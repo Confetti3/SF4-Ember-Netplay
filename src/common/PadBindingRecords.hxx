@@ -23,4 +23,31 @@ private:
     unsigned char* begin_;
     unsigned char* end_;
 };
+
+// Which table the game's pad update (0x512180) maps a side's buttons through,
+// Pad::System+0x08, read once per update. A row of the game's button screen
+// that presses several buttons (Focus attack, Red Focus, 3P, 3K) is in the
+// fight table alone: the menu table holds one function per button.
+constexpr int FightMapping = 0, MenuMapping = 1;
+
+// A fight Ember runs where the game maps for its menus (a replay taken over)
+// borrows the fight tables for as long as it lasts, then puts back what it
+// found. Held on every update of that fight, so a mapping the game changed
+// meanwhile is the fight's again by the next one.
+class FightMappingLoan {
+public:
+    void Hold(int& mapping) {
+        if (!found_) { found_ = true; was_ = mapping; }
+        mapping = FightMapping;
+    }
+    void Return(int& mapping) {
+        if (!found_) return;
+        mapping = was_;
+        found_ = false;
+    }
+    bool Held() const { return found_; }
+private:
+    bool found_ = false;
+    int was_ = FightMapping;
+};
 } }

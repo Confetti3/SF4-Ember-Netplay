@@ -37,6 +37,12 @@ static RoomView Joined(const std::string& roomId) {
 	return view;
 }
 
+static RoomView Opening() {
+	RoomView view;
+	view.opening = true;
+	return view;
+}
+
 static std::size_t Count(const std::vector<WatchOutput>& outputs, Kind kind) {
 	std::size_t count = 0;
 	for (const auto& output : outputs) count += output.kind == kind;
@@ -97,18 +103,60 @@ static void TestJoiningTheRoom() {
 	EXPECT(Count(Tick(play, 9500 + WatchIntervalMs, Joined(RoomA)), Kind::Watch) == 1 && play.GetPhase() == WatchPhase::Watching);
 }
 
-// A join the room refused, or whose handshake closed because the bind that
-// names the watcher has not landed, is tried again after ten seconds.
+// A join that failed, or never came, is tried again WatchJoinRetryMs after it went.
 static void TestJoinIsRetried() {
 	WatchPlay play;
 	play.Start("brg_1", "emt_1", 0);
 	Tick(play, 0);
 	play.OnReply(Room(RoomA), 10);
 	EXPECT(Count(Tick(play, 1000), Kind::Join) == 1);
-	// Closed `not admitted`: not in a room, nothing opening.
-	EXPECT(Count(Tick(play, 1000 + WatchIntervalMs - 1), Kind::Join) == 0);
-	EXPECT(Count(Tick(play, 1000 + WatchIntervalMs), Kind::Join) == 1);
-	EXPECT(Count(Tick(play, 1000 + WatchIntervalMs + 1), Kind::Join) == 0);
+	// It failed: not in a room, nothing opening.
+	EXPECT(Count(Tick(play, 1000 + WatchJoinRetryMs - 1), Kind::Join) == 0);
+	EXPECT(Count(Tick(play, 1000 + WatchJoinRetryMs), Kind::Join) == 1);
+	EXPECT(Count(Tick(play, 1000 + WatchJoinRetryMs + 1), Kind::Join) == 0);
+}
+
+// A join of the match's room that the room did not admit (the binding naming
+// the watcher had not reached it) is the watch's: it goes again
+// WatchNotAdmittedRetryMs after the refusal, and the runtime tells the player
+// nothing. Another failure, or a refusal with no join of the watch's under
+// way, is the runtime's to tell.
+static void TestNotAdmittedJoinIsRetriedSoon() {
+	WatchPlay play;
+	play.Start("brg_1", "emt_1", 0);
+	Tick(play, 0);
+	EXPECT(!play.OnJoinFailed(WatchJoinFailure::NotAdmitted, 5));
+	play.OnReply(Room(RoomA), 10);
+	EXPECT(Count(Tick(play, 1000), Kind::Join) == 1);
+	Tick(play, 1100, Opening());
+	EXPECT(!play.OnJoinFailed(WatchJoinFailure::Other, 1200));
+	EXPECT(play.OnJoinFailed(WatchJoinFailure::NotAdmitted, 1200));
+	// The refused join's room closes; the next join waits out the short retry, not WatchJoinRetryMs.
+	EXPECT(Count(Tick(play, 1300, Opening()), Kind::Join) == 0);
+	EXPECT(Count(Tick(play, 1200 + WatchNotAdmittedRetryMs - 1), Kind::Join) == 0);
+	EXPECT(!play.OnJoinFailed(WatchJoinFailure::NotAdmitted, 1200 + WatchNotAdmittedRetryMs - 1));
+	EXPECT(Count(Tick(play, 1200 + WatchNotAdmittedRetryMs), Kind::Join) == 1 && play.GetPhase() == WatchPhase::Joining);
+	play.Stop();
+	EXPECT(!play.OnJoinFailed(WatchJoinFailure::NotAdmitted, 1200 + WatchNotAdmittedRetryMs + 1));
+}
+
+// A room that keeps turning the watcher away is the player's to hear about
+// after WatchQuietRetries quiet joins in a row.
+static void TestQuietRetriesAreCapped() {
+	WatchPlay play;
+	play.Start("brg_1", "emt_1", 0);
+	Tick(play, 0);
+	play.OnReply(Room(RoomA), 10);
+	std::uint64_t at = 1000;
+	EXPECT(Count(Tick(play, at), Kind::Join) == 1);
+	for (int retry = 0; retry < WatchQuietRetries; ++retry) {
+		Tick(play, at + 100, Opening());
+		EXPECT(play.OnJoinFailed(WatchJoinFailure::NotAdmitted, at + 200));
+		at += 200 + WatchNotAdmittedRetryMs;
+		EXPECT(Count(Tick(play, at), Kind::Join) == 1);
+	}
+	Tick(play, at + 100, Opening());
+	EXPECT(!play.OnJoinFailed(WatchJoinFailure::NotAdmitted, at + 200));
 }
 
 // A replaced room: the watcher leaves the old one and joins the new one.
@@ -319,12 +367,6 @@ static void TestRestart() {
 // taken for the match's room; the watch ends and says why.
 static const std::string HandRoom(32, 'c');
 
-static RoomView Opening() {
-	RoomView view;
-	view.opening = true;
-	return view;
-}
-
 static void TestNeverActsOnAForeignRoom() {
 	// The sequence that tore a hand-made room down: a watch waits (no room yet),
 	// the player hosts a room of their own, and the bridge then names the match's.
@@ -395,7 +437,7 @@ static void TestNeverActsOnAForeignRoom() {
 	stale.OnReply(Room(RoomA), 10);
 	Tick(stale, 20);
 	stale.Stop();
-	EXPECT(Count(Tick(stale, 20 + WatchIntervalMs, Opening()), Kind::Leave) == 0);
+	EXPECT(Count(Tick(stale, 20 + WatchJoinOwnMs, Opening()), Kind::Leave) == 0);
 	// A join that failed leaves nothing under way: the room that opens next (an accepted
 	// Discord invitation, drained the frame after the watch stopped) is not the watch's.
 	WatchPlay failed;
@@ -457,6 +499,8 @@ int main() {
 	TestAsking();
 	TestJoiningTheRoom();
 	TestJoinIsRetried();
+	TestNotAdmittedJoinIsRetriedSoon();
+	TestQuietRetriesAreCapped();
 	TestFollowsAReplacedRoom();
 	TestKickedAsksAtOnce();
 	TestRoomClosed();

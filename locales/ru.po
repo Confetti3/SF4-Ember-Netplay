@@ -837,6 +837,9 @@ msgstr "Записи"
 msgid "home.replays_detail"
 msgstr "Ваши сохранённые матчи. Смотрите их, добавляйте в игру или изучайте ввод."
 
+msgid "home.music"
+msgstr "Музыка"
+
 msgid "replays.title"
 msgstr "Записи"
 
@@ -2034,6 +2037,12 @@ msgstr "Без рамки"
 msgid "player.borderless_detail"
 msgstr "Игра заполняет экран в окне без рамки и рисуется в собственном разрешении экрана в формате 16:9, с чёрными полосами на более широком или высоком экране. Пока это включено, Alt+Enter и собственные настройки разрешения и полноэкранного режима в игре ничего не делают; игра сохраняет ваш выбор там на случай, когда это будет выключено. Влияет только на этот ПК. Изменения вступят в силу при следующем запуске игры."
 
+msgid "player.actual_size"
+msgstr "Реальный размер"
+
+msgid "player.actual_size_detail"
+msgstr "В полноэкранном режиме картинка игры сохраняет размер своего разрешения, по центру с чёрным вокруг, а не растягивается на весь экран. Чтобы картинка была меньше, выберите более низкое разрешение в настройках игры. Без рамки это не учитывает. Влияет только на этот ПК. Изменения применятся при следующем запуске игры."
+
 msgid "size.small"
 msgstr "Малый"
 
@@ -2133,11 +2142,197 @@ msgstr "Проверить объявление"
 msgid "settings.ready_sound_test_detail"
 msgstr "Один раз воспроизводит объявление с этой громкостью."
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "Музыка"
+
+msgid "music.close"
+msgstr "Закрыть музыкальный плеер"
+
+msgid "music.settings"
+msgstr "Настройки музыки"
+
+msgid "music.settings.detail"
+msgstr "Музыка меню и матча, Библиотека, Мой микс и папка с музыкой."
+
+msgid "music.now_playing"
+msgstr "Сейчас играет"
+
+msgid "music.game_track"
+msgstr "Собственная музыка игры"
+
+msgid "music.fighter_theme"
+msgstr "Тема: {0}"
+
+msgid "music.now_playing.menu"
+msgstr "В меню и в комнатах, только на этом ПК."
+
+msgid "music.now_playing.battle"
+msgstr "В этом бою, только на этом ПК."
+
+msgid "music.now_playing.elsewhere"
+msgstr "Трек меню: играет, когда главное меню снова запускает свою музыку."
+
+msgid "music.previous"
+msgstr "Предыдущий трек"
+
+msgid "music.next"
+msgstr "Следующий трек"
+
+msgid "music.previous_short"
+msgstr "Назад"
+
+msgid "music.next_short"
+msgstr "Далее"
+
+msgid "music.step.menu"
+msgstr "Меняет музыку меню сразу. После следующего матча выбор «Музыка меню» выбирает снова."
+
+msgid "music.step.battle"
+msgstr "Выбирает трек следующего боя. Музыка этого боя остаётся."
+
+msgid "music.step.live"
+msgstr "Меняет музыку этого боя сразу."
+
+msgid "music.pause"
+msgstr "Пауза"
+
+msgid "music.resume"
+msgstr "Продолжить"
+
+msgid "music.pause.detail"
+msgstr "Ставит музыку на паузу там, где она есть. Новый раунд или новый экран может запустить её снова."
+
+msgid "music.up_next"
+msgstr "Далее"
+
+msgid "music.up_next.detail"
+msgstr "Следующий бой сначала сыграет этот трек."
+
+msgid "music.volume"
+msgstr "Громкость музыки"
+
+msgid "music.volume.detail"
+msgstr "Громкость музыки самой игры, та же настройка, что в её Настройках > Звук. Меняется влево и вправо."
+
+msgid "music.match"
+msgstr "Музыка матча"
+
+msgid "music.match.detail"
+msgstr "Играет в каждом бою на этом ПК: офлайн, онлайн и при просмотре. Другой игрок слышит свой выбор, а сам матч никогда не меняется."
+
+msgid "music.match.stage"
+msgstr "Тема арены"
+
+msgid "music.match.yours"
+msgstr "Тема вашего бойца"
+
+msgid "music.match.opponents"
+msgstr "Тема соперника"
+
+msgid "music.match.random"
+msgstr "Случайно"
+
+msgid "music.mix"
+msgstr "Мой микс"
+
+msgid "music.rematch"
+msgstr "Реванш"
+
+msgid "music.rematch.detail"
+msgstr "Следующий бой тех же бойцов на той же арене, на этом ПК."
+
+msgid "music.rematch.new"
+msgstr "Новый трек"
+
+msgid "music.rematch.same"
+msgstr "Тот же трек"
+
+msgid "music.mods"
+msgstr "Музыка модов арен"
+
+msgid "music.mods.detail"
+msgstr "Мод арены со своей музыкой, на этом ПК."
+
+msgid "music.mods.mod"
+msgstr "Музыка мода"
+
+msgid "music.mods.game"
+msgstr "Трек игры"
+
+msgid "music.menu"
+msgstr "Музыка меню"
+
+msgid "music.menu.detail"
+msgstr "В главном меню и в комнатах, на этом ПК. Изменение начинается в главном меню."
+
+msgid "music.menu.game"
+msgstr "Трек меню игры"
+
+msgid "music.menu.endless"
 msgstr "Бесконечная музыка лобби"
 
-msgid "settings.lobby_music_detail"
-msgstr "В главном меню вместо его музыки играет случайная тема арены или бойца, после каждого матча новая. Изменение вступает в силу после следующего матча."
+msgid "music.mix.count"
+msgstr "Треков: {0}"
+
+msgid "music.mix.detail"
+msgstr "Ваш собственный список треков, из игры и из вашей папки, для музыки матча и музыки меню. Откройте его, чтобы трек играл следующим или чтобы убрать трек; добавляет треки Библиотека."
+
+msgid "music.library"
+msgstr "Библиотека"
+
+msgid "music.library.open"
+msgstr "Все треки на этом ПК, из игры и из вашей папки. Выберите трек, чтобы он играл следующим, или добавьте его в «Мой микс»."
+
+msgid "music.from_folder"
+msgstr "Из вашей папки с музыкой. Ember воспроизводит его сам, поэтому музыка Ultra из игры его не заменяет."
+
+msgid "music.missing"
+msgstr "Нет файла"
+
+msgid "music.missing.detail"
+msgstr "Этого файла из «Мой микс» больше нет в вашей папке с музыкой, поэтому он пропускается. Выберите его, чтобы убрать."
+
+msgid "music.folder"
+msgstr "Папка с музыкой"
+
+msgid "music.folder.detail"
+msgstr "Найдено MP3: {0}. Выберите, чтобы указать папку, из которой Ember воспроизводит ваши MP3, вместе с подпапками."
+
+msgid "music.folder.open"
+msgstr "Открыть папку"
+
+msgid "music.folder.open.detail"
+msgstr "Открывает вашу папку с музыкой в Проводнике, чтобы добавить или убрать MP3."
+
+msgid "music.folder.rescan"
+msgstr "Искать снова"
+
+msgid "music.folder.rescan.detail"
+msgstr "Заново читает вашу папку с музыкой, чтобы учесть файлы, добавленные или удалённые с тех пор."
+
+msgid "music.folder_title"
+msgstr "Ваша папка с музыкой"
+
+msgid "music.library.detail"
+msgstr "Выберите, чтобы добавить этот трек в «Мой микс» или убрать его, или сыграть его следующим."
+
+msgid "music.in_mix"
+msgstr "В «Моём миксе»"
+
+msgid "music.not_in_mix"
+msgstr "Не в «Моём миксе»"
+
+msgid "music.add"
+msgstr "Добавить в «Мой микс»"
+
+msgid "music.remove"
+msgstr "Убрать из «Моего микса»"
+
+msgid "music.play_next"
+msgstr "Сыграть следующим"
+
+msgid "music.unavailable"
+msgstr "Эта версия игры не позволяет это изменить."
 
 msgid "settings.shortcut_hint"
 msgstr "Подсказка клавиши меню"
@@ -2218,7 +2413,7 @@ msgid "about.ember"
 msgstr "Об Ember"
 
 msgid "about.ember_detail"
-msgstr "Неофициальный мод для Ultra Street Fighter IV на основе sf4e Энтони Дандуччи. Iroh / QUIC, GGPO, Dear ImGui и шрифт Inter. Сборка: {0}"
+msgstr "Неофициальный мод для Ultra Street Fighter IV на основе sf4e Энтони Дандуччи.\nIroh / QUIC, GGPO, Dear ImGui и шрифт Inter.\nСборка: {0}"
 
 msgid "about.font_license"
 msgstr "Лицензия шрифта"
@@ -3346,7 +3541,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Связь в матче потеряна."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Соперник отключился. Матч окончен."
+msgstr "Соперник отключился. Этот бой не засчитывается."
 
 msgid "runtime.leaving_spectator"
 msgstr "Выход из режима зрителя."
@@ -3361,7 +3556,7 @@ msgid "runtime.returning_room"
 msgstr "Возвращение в лобби."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Бой в этой ячейке отменён. Вернитесь в лобби, чтобы снова нажать «Готов»."
+msgstr "Бой отменён. Он не засчитывается: его переиграют, когда оба бойца снова нажмут «Готов»."
 
 msgid "runtime.match_start_timeout"
 msgstr "Бой не начался в течение минуты и отменён для обоих игроков. Снова нажмите «Готов» в лобби."
@@ -3578,6 +3773,9 @@ msgstr " Просмотр завершится."
 
 msgid "room.leave.host"
 msgstr " Другой участник станет ведущим."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} против {1}\n{2}\nОчередь: {3} / Зрители: {4}\nВы: {5}"
@@ -4560,6 +4758,8 @@ msgstr "Эта комната для игроков по кабелю. Ваш П
 
 msgid "room.reject.ping_over"
 msgstr "Ваш пинг до игрока на этом месте выше максимального пинга этой комнаты."
+msgid "room.reject.silenced"
+msgstr "Вы не можете чатать в открытых лобби: модератор ограничил ваш аккаунт."
 
 msgid "room.reject.other"
 msgstr "Лобби отклонило это действие."
@@ -5335,6 +5535,9 @@ msgstr "В лобби матча"
 msgid "tournament.state.waiting_opponent"
 msgstr "Ожидание соперника"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Ожидание турнирного сервиса"
 
@@ -5343,6 +5546,9 @@ msgstr "Матч завершён"
 
 msgid "tournament.state.failed"
 msgstr "Остановлено"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Прекратить игру"
@@ -5377,6 +5583,12 @@ msgstr "Открывает лобби этого матча или входит 
 msgid "tournament.organizer_detail"
 msgstr "Результаты этого матча вносит организатор. Он не играется через Ember."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "Турнир готовит этот матч, или идёт один из его боёв. «Играть» появится здесь, когда матч будет готов для вас."
+
 msgid "tournament.finished_detail"
 msgstr "Этот матч окончен."
 
@@ -5405,7 +5617,7 @@ msgid "tournament.done_notice"
 msgstr "Турнирный матч завершён."
 
 msgid "tournament.connection_lost_notice"
-msgstr "Связь с соперником потеряна. Ожидание, пока турнир назначит новый матч."
+msgstr "Связь с соперником потеряна. Если турнир назначит матч снова, он появится в разделе «Турнирные матчи». Если ничего не появится, проверьте сайт турнира."
 
 msgid "tournament.stopped_notice"
 msgstr "Турнирный матч остановлен. {0}"
@@ -5435,7 +5647,10 @@ msgid "tournament.link_opened"
 msgstr "Сайт турнира открыл ваш матч. Ember войдёт в его лобби, как только сможет."
 
 msgid "tournament.assigned_notice"
-msgstr "Для вас готов турнирный матч. Откройте «Учётная запись Ember», затем «Турнирные матчи»."
+msgstr "Ваш турнирный матч готов."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Пришла ссылка на турнирный матч. Выйдите из своего лобби и сыграйте его в разделе «Турнирные матчи»."
@@ -5672,7 +5887,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Проверено на пути матча: напрямую, {0} ms, разброс {1} ms."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Проверено на пути матча: через ретранслятор, {0} ms, разброс {1} ms."
+msgstr "Проверено через ретранслятор: {0} ms, разброс {1} ms. Если игра подключится напрямую, будет быстрее."
 
 msgid "room.latency.tip.measuring"
 msgstr "Измерение пинга..."
@@ -5708,7 +5923,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Подключите Discord для рейтинговых игр"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Игры идут в зачёт вашего класса и очков, только если подключён аккаунт Discord. Играть без него всё равно можно."
+msgstr "Открытые лобби требуют подключённого аккаунта Discord, и игры идут в зачёт вашего класса и очков только с ним."
 
 msgid "public.loading"
 msgstr "Загрузка лобби..."
@@ -6279,6 +6494,12 @@ msgstr "Масло всегда полное"
 
 msgid "training.data.oil_full.detail"
 msgstr "У Хакана всегда максимум масла, как будто он только что сделал Oil Shower. Только в тренировке."
+
+msgid "training.data.ultra_music"
+msgstr "Музыка Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "Музыка переключается на трек Ultra, пока оба Ultra готовы. Выкл. оставляет музыку арены. Тренировка и матчи в тренировочных лобби."
 
 msgid "training.color_key"
 msgstr "Обозначения цветов"
@@ -7612,11 +7833,23 @@ msgstr "Выберите, затем нажмите кнопку, которая
 msgid "button_layout.training_play_detail"
 msgstr "Выберите, затем нажмите кнопку, которая в тренировке запускает и останавливает выбранный слот, как F8. В тренировке эта кнопка только запускает; в боях она сохраняет свою атаку."
 
+msgid "button_layout.training_reset"
+msgstr "Сброс в тренировке"
+
+msgid "button_layout.training_save"
+msgstr "Сохранение в тренировке"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Выберите, затем нажмите кнопку, которая в тренировке возвращает обоих бойцов на сохранённую позицию, как короткое нажатие View. В тренировке эта кнопка только сбрасывает; в боях она сохраняет свою атаку."
+
+msgid "button_layout.training_save_detail"
+msgstr "Выберите, затем нажмите кнопку, которая в тренировке сохраняет позицию, как удержание View. В тренировке эта кнопка только сохраняет; в боях она сохраняет свою атаку."
+
 msgid "button_layout.training_clear"
 msgstr "Сбросить кнопки тренировки"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Отключает кнопки записи и пуска в тренировке."
+msgstr "Отключает кнопки записи, пуска, сброса и сохранения в тренировке."
 
 msgid "button_layout.training_cleared"
 msgstr "Кнопки тренировки отключены."
@@ -9095,26 +9328,23 @@ msgstr "Все"
 msgid "settings.fight_chat_detail"
 msgstr "Чат лобби на несколько секунд появляется поверх матча, который вы играете или смотрите: от игроков за вашим столом, от всего лобби или никакой."
 
-msgid "settings.quick_lines"
-msgstr "Быстрые фразы"
+msgid "settings.fight_chat_key"
+msgstr "Клавиша сообщения"
 
-msgid "settings.quick_lines_detail"
-msgstr "В матче удерживайте «Назад» и нажмите направление или нажмите F1–F4, чтобы отправить в лобби быструю фразу. Пока «Назад» удерживается, ваш боец стоит на месте."
+msgid "settings.fight_chat_key_detail"
+msgstr "Клавиша, которая в матче открывает поле сообщения. Выберите другую, если Enter — одна из ваших игровых кнопок. «Выкл.» оставляет чат на экране без поля для ввода."
 
-msgid "settings.quick_slot_up"
-msgstr "Назад + Вверх (F1)"
+msgid "key.enter"
+msgstr "Enter"
 
-msgid "settings.quick_slot_right"
-msgstr "Назад + Вправо (F2)"
+msgid "fightchat.prompt"
+msgstr "Нажмите {0}, чтобы написать"
 
-msgid "settings.quick_slot_down"
-msgstr "Назад + Вниз (F3)"
+msgid "fightchat.note"
+msgstr "Enter отправляет, Esc закрывает. Пока вы пишете, ваш боец стоит на месте."
 
-msgid "settings.quick_slot_left"
-msgstr "Назад + Влево (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "Фраза, которую отправляет эта комбинация. Влево и Вправо выбирают другую."
+msgid "fightchat.note_watching"
+msgstr "Enter отправляет, Esc закрывает."
 
 msgid "room.v2.unread"
 msgstr "Непрочитано: {0}"
@@ -10219,3 +10449,213 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Отметка о готовности"
+
+msgid "card.supporter"
+msgstr "Сторонник Ember"
+
+msgid "card.about_supporter"
+msgstr "{0} · Сторонник Ember"
+
+msgid "conduct.title"
+msgstr "Код поведения"
+
+msgid "conduct.intro"
+msgstr "Перед игрой в открытых лобби"
+
+msgid "conduct.intro_detail"
+msgstr "Открытые лобби открыты для всех. Чтобы в них играть, примите код поведения Ember. Он охватывает всё, что вы пишете и показываете: чат, ваше имя и названия лобби."
+
+msgid "conduct.respect"
+msgstr "Уважайте других игроков"
+
+msgid "conduct.respect_detail"
+msgstr "Никакой ненавистской речи, оскорблений, преследований, угроз или сексуального контента. Не подвергайте нападкам никого за то, кем он является."
+
+msgid "conduct.fair"
+msgstr "Играйте честно"
+
+msgid "conduct.fair_detail"
+msgstr "Никакого жульничества, никакого вмешательства в Ember или игру и никакого злоупотребления ошибками, чтобы испортить игры других игроков."
+
+msgid "conduct.spam"
+msgstr "Держите всё чистым"
+
+msgid "conduct.spam_detail"
+msgstr "Никакого спама или рекламы и не притворяйтесь другим игроком или модератором."
+
+msgid "conduct.consequences"
+msgstr "Если нарушите"
+
+msgid "conduct.consequences_detail"
+msgstr "Модераторы Ember действуют в соответствии с тем, что они видят, и с тем, что игроки сообщают. В зависимости от того, что произошло:\n\nПредупреждение: вы читаете его и подтверждаете перед следующим открытым лобби.\nМьют: играть можно, но нельзя чатать и создавать лобби.\nТаймаут: открытых лобби нет какое-то время.\nБан: никаких открытых лобби.\n\nДела касаются подключённых вами аккаунтов, а не только вашего Ember ID."
+
+msgid "conduct.accept"
+msgstr "Принять"
+
+msgid "conduct.accept_detail"
+msgstr "Примите код поведения и продолжайте. Вам снова задают вопрос только при его изменении."
+
+msgid "conduct.later"
+msgstr "Не сейчас"
+
+msgid "conduct.later_detail"
+msgstr "Открытые лобби остаются закрытыми, пока вы их не примете. Закрытые лобби не затронуты."
+
+msgid "moderation.title"
+msgstr "Модерация"
+
+msgid "moderation.warning_title"
+msgstr "Предупреждение от модератора"
+
+msgid "moderation.mute_title"
+msgstr "Вас мутнули"
+
+msgid "moderation.timeout_title"
+msgstr "Вы в таймауте"
+
+msgid "moderation.ban_title"
+msgstr "Вы забанены из открытых лобби"
+
+msgid "moderation.reason"
+msgstr "Причина модератора"
+
+msgid "moderation.warning_detail"
+msgstr "Прочитайте причину и подтвердите её, чтобы снова играть в открытых лобби. Повторное нарушение кода поведения может привести к мьюту, таймауту или бану."
+
+msgid "moderation.mute_detail"
+msgstr "Вы можете присоединиться к открытым лобби и играть, но не можете чатать или создавать лобби."
+
+msgid "moderation.timeout_detail"
+msgstr "Вы не можете присоединяться к открытым лобби или создавать их до окончания таймаута. Закрытые лобби не затронуты."
+
+msgid "moderation.ban_detail"
+msgstr "Вы не можете присоединяться к открытым лобби или создавать их. Закрытые лобби не затронуты."
+
+msgid "moderation.ends"
+msgstr "Заканчивается"
+
+msgid "moderation.ends_detail"
+msgstr "Время вашего ПК."
+
+msgid "moderation.never_ends"
+msgstr "Не задано окончание"
+
+msgid "moderation.appeal"
+msgstr "Думаете, это неправильно?"
+
+msgid "moderation.appeal_detail"
+msgstr "Попросите модератора на сервере Ember в Discord пересмотреть дело."
+
+msgid "moderation.acknowledge"
+msgstr "Я понимаю"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Подтвердите предупреждение и продолжите в лобби."
+
+msgid "moderation.later_detail"
+msgstr "Уход без подтверждения. Открытые лобби остаются закрытыми, пока вы этого не сделаете."
+
+msgid "moderation.back_detail"
+msgstr "Вернуться в открытые лобби."
+
+msgid "moderation.reading"
+msgstr "Проверяем ваш статус..."
+
+msgid "moderation.saving"
+msgstr "Сохранение..."
+
+msgid "public.failure.conduct_required"
+msgstr "Сначала примите код поведения в открытых лобби."
+
+msgid "public.failure.warning_pending"
+msgstr "Ждёт вас предупреждение от модератора. Откройте Открытые лобби, чтобы его прочитать."
+
+msgid "public.failure.sanctioned"
+msgstr "Дело от модератора держит вас вне открытых лобби. Откройте Открытые лобби, чтобы узнать почему."
+
+msgid "public.failure.discord_required"
+msgstr "Открытые лобби требуют подключённого аккаунта Discord. Сначала Подключить Discord в разделе «Настройки > Онлайн > Discord»."
+
+msgid "public.failure.discord_too_new"
+msgstr "Ваш аккаунт Discord слишком новый для открытых лобби. Попробуйте через несколько дней."
+
+msgid "public.failure.steam_required"
+msgstr "Открытые лобби требуют аккаунта Steam. Запустите игру через Steam."
+
+msgid "public.failure.account_required"
+msgstr "Открытые лобби требуют аккаунта Steam или подключённого аккаунта Discord. Запустите игру через Steam или подключите Discord в разделе «Настройки > Онлайн > Discord»."
+
+msgid "public.failure.name_refused"
+msgstr "Это название лобби не разрешено. Выберите другое."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Этот сервис лобби пока не поддерживает модерацию."
+
+msgid "report.action"
+msgstr "Пожаловаться"
+
+msgid "report.action_detail"
+msgstr "Сообщите модераторам Ember об этом игроке. Ваше имя в жалобе не показывается."
+
+msgid "report.title"
+msgstr "Жалоба на игрока {0}"
+
+msgid "report.reason.hate"
+msgstr "Разжигание ненависти"
+
+msgid "report.reason.harassment"
+msgstr "Преследование"
+
+msgid "report.reason.name"
+msgstr "Оскорбительное имя"
+
+msgid "report.reason.spam"
+msgstr "Спам"
+
+msgid "report.reason.cheating"
+msgstr "Жульничество"
+
+msgid "report.reason.other"
+msgstr "Другое"
+
+msgid "report.reason_detail"
+msgstr "Перед отправкой мы спросим ещё раз."
+
+msgid "report.confirm.hate"
+msgstr "Пожаловаться на игрока {0}? Причина: разжигание ненависти."
+
+msgid "report.confirm.harassment"
+msgstr "Пожаловаться на игрока {0}? Причина: преследование."
+
+msgid "report.confirm.name"
+msgstr "Пожаловаться на игрока {0}? Причина: оскорбительное имя."
+
+msgid "report.confirm.spam"
+msgstr "Пожаловаться на игрока {0}? Причина: спам."
+
+msgid "report.confirm.cheating"
+msgstr "Пожаловаться на игрока {0}? Причина: жульничество."
+
+msgid "report.confirm.other"
+msgstr "Пожаловаться на игрока {0}? Причина: другое."
+
+msgid "report.back_detail"
+msgstr "Вернуться на страницу игрока без жалобы."
+
+msgid "report.sending"
+msgstr "Отправка жалобы..."
+
+msgid "report.sent"
+msgstr "Жалоба отправлена. Модераторы Ember её рассмотрят."
+
+msgid "report.already"
+msgstr "Жалоба уже отправлена."
+
+msgid "report.not_together"
+msgstr "Пожаловаться можно на игрока, с которым вы были в открытом лобби в последние два часа."
+
+msgid "report.limited"
+msgstr "Сегодня вы отправили максимальное число жалоб."
+
+msgid "report.failed"
+msgstr "Не удалось отправить жалобу. Попробуйте позже."

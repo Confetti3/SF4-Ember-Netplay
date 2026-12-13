@@ -189,6 +189,13 @@ int main(int argc, char** argv) {
             CHECK(Placeholders(entry.second) == Placeholders(catalogs[i][entry.first]));
         }
     }
+    // The supporter's heart: its words are in every catalog (the same two keys, the about line keeping its {0} and ending on the heart's words).
+    CHECK(catalogs[0].at("card.supporter") == "Ember supporter" && catalogs[0].at("card.about_supporter") == "{0} \xC2\xB7 Ember supporter");
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& words = catalogs[i].at("card.supporter");
+        const auto& about = catalogs[i].at("card.about_supporter");
+        CHECK(!words.empty() && about.compare(0, 3, "{0}") == 0 && about.size() > words.size() && about.compare(about.size() - words.size(), words.size(), words) == 0);
+    }
     // Channel warnings and go-back offers have localized prose in every
     // non-English catalog. Product channel names may be shared across locales.
     for (std::size_t i = 1; i < count; ++i) {
@@ -241,6 +248,9 @@ int main(int argc, char** argv) {
             {"home.settings", {"room.controller_required", "room.reject.name_taken", "public.failure.name_taken"}, inflected},
             {"screen.public_rooms", {"runtime.public_room_connection_failed", "runtime.room_unreachable"}, inflected},
             {"screen.player", {"room.controller_required"}, inflected},
+            // Where Connect Discord is, as the door's two refusals that ask for it name it.
+            {"home.settings", {"public.failure.discord_required", "public.failure.account_required"}, inflected},
+            {"settings.tab.online", {"public.failure.discord_required", "public.failure.account_required"}, inflected},
             {"home.fighter_select", {"runtime.selection_unavailable", "runtime.ready.stage_unavailable",
                 "runtime.ready.fighter_unavailable"}, inflected},
             {"connection.check", {"room.apply_recommendation.check_first"}, {Locale::Pl, Locale::Cs, Locale::Ru, Locale::Fr, Locale::De}},

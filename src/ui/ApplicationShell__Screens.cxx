@@ -44,7 +44,7 @@ public:
         f.shell.identity_.Activate(a, f.view, f.shell.menu_.navigation);
         return true;
     }
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override {
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override {
         f.shell.identity_.Accept(a, f.view);
         return true;
     }
@@ -61,6 +61,7 @@ public:
     bool Owns(const std::string& screen) const override { return PublicRoomsPanel::Owns(screen); }
     std::vector<MenuEntry> Rows(const ScreenFrame& f, bool, std::string& title) const override {
         auto& shell = f.shell;
+        if (ModerationGate::Owns(f.screen)) return shell.publicRooms_.Gate().Rows(f.screen, title);
         if (f.screen == PublicRoomsPanel::FiltersScreen) {
             title = loc::T("public.filters");
             return PublicRoomsPanel::FilterRows(shell.preferences_.roomFilter, shell.preferences_.quickJoinAnyClass, PublicRoomsPanel::FilterContextOf(f.view));
@@ -91,7 +92,7 @@ public:
         return ChangeFilter(f, a) || shell.publicRooms_.Activate(a, nav);
     }
     // Left and Right on a filter row, as the preferences' own rows save.
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { return ChangeFilter(f, a); }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return ChangeFilter(f, a); }
     void Shortcut(const ScreenFrame& f, const MenuAction& a) const override { f.shell.publicRooms_.Shortcut(a, f.view); }
     // The toolbar, room cards and state cards are drawn by PublicRoomsCards. The
     // cards get the setup and each card's phase from the panels, not from the rows.
@@ -106,6 +107,14 @@ public:
     GameMenu::Detail Detail(const ScreenFrame& f) const override {
         ApplicationShell* shell = &f.shell; const ShellView* view = &f.view;
         return [shell, view](const std::string& id) { DrawPublicPreview(*view, shell->publicRooms_, id, shell->clock_.Now()); };
+    }
+    // The gate's screens are each a page to read over its actions (ModerationNotice.hxx).
+    GameMenu::Body Body(const ScreenFrame& f) const override {
+        if (!ModerationGate::Owns(f.screen)) return {};
+        ApplicationShell* shell = &f.shell; const std::string* screen = &f.screen;
+        return [shell, screen](const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, float height, const MenuVisualFeedback& feedback) {
+            DrawModerationNotice(shell->publicRooms_.Gate().Notice(*screen), rows, nav, action, height, feedback, shell->menu_.Held());
+        };
     }
     // The filter is a saved preference, so the filters page says how its save stands.
     bool ReportsSave(const std::string& screen) const override { return screen == PublicRoomsPanel::FiltersScreen || screen == PublicRoomsPanel::AreasScreen; }
@@ -136,6 +145,8 @@ public:
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
         const ShellView& v = f.view;
         menu.eyebrow = loc::T("online.eyebrow_browse");
+        // The gate's screens are the moderation's words alone, which speech reads from the page.
+        if (ModerationGate::Owns(f.screen)) { menu.pageWords = f.shell.publicRooms_.Gate().Notice(f.screen).Words(); return; }
         const Area home = PublicRoomsPanel::HomeArea(v);
         if (home != Area::None) menu.headerChips.push_back({loc::Tf("public.your_area", AreaName(home)), palette::Ready});
         else menu.headerChips.push_back({loc::T("public.area_unset"), v2::Colors().muted});
@@ -167,19 +178,19 @@ public:
     void Shortcut(const ScreenFrame& f, const MenuAction& a) const override { f.shell.rankings_.Shortcut(a); }
     // Your standing is a list of cards beside the detail pane; the two boards draw themselves as the site's.
     GameMenu::Card Card(const ScreenFrame& f, double) const override {
-        if (f.screen != RankingsPanel::Screen) return {};
+        if (DrawsBoard(f)) return {};
         const ShellView* view = &f.view;
         return [view](const MenuEntry& e, ImVec2 min, ImVec2 max) { return DrawRankingsRow(*view, e, min, max); };
     }
     GameMenu::Detail Detail(const ScreenFrame& f) const override {
-        if (!f.rows || f.screen != RankingsPanel::Screen) return {};
+        if (!f.rows || DrawsBoard(f)) return {};
         const ShellView* view = &f.view; const std::vector<MenuEntry>* rows = f.rows;
         return [view, rows](const std::string& id) {
             for (const auto& e : *rows) if (e.id == id) { DrawRankingsDetail(*view, e); return; }
         };
     }
     GameMenu::Body Body(const ScreenFrame& f) const override {
-        if (f.screen == RankingsPanel::Screen) return {};
+        if (!DrawsBoard(f)) return {};
         ApplicationShell* shell = &f.shell; const ShellView* view = &f.view; const std::string* screen = &f.screen;
         return [shell, view, screen](const std::vector<MenuEntry>& rows, MenuNavigation&, MenuAction& action, float, const MenuVisualFeedback&) {
             shell->rankings_.DrawBoard(*view, *screen, shell->menu_, rows, action);
@@ -189,16 +200,21 @@ public:
     // Your class and your rating take the pane as the site's Rating details page. In a board's page, Back
     // returns to its side list, and says so.
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
+        const auto& shown = ShownPage(f);
         menu.tabs.clear();
         for (const auto& page : RankingsPanel::Pages) menu.tabs.emplace_back(page.screen, MenuScreenName(page.screen));
-        menu.tab = RankingsPanel::PageOf(f.screen);
-        menu.customDetail = f.screen == RankingsPanel::Screen && RankingsDrawsDetail(f.view, menu.navigation.Focus());
+        menu.tab = static_cast<int>(&shown - RankingsPanel::Pages);
+        menu.customDetail = !shown.drawsBoard && RankingsDrawsDetail(f.view, menu.navigation.Focus());
         if (f.shell.rankings_.Refreshable()) menu.shortcutHints = ShortcutHints({{MenuInput::Options, loc::T("legend.refresh")}});
         if (RankingsPanel::ListFocused(f.screen, menu.navigation.Focus())) {
             menu.ownsBack = true;
-            menu.backHint = loc::T(f.screen == RankingsPanel::BoardScreen ? "rankings.classes" : "rankings.fighters");
+            menu.backHint = loc::T(shown.backHint);
         }
     }
+private:
+    // The page on show; the shell hands this panel only screens it owns.
+    static const RankingsPanel::PageRow& ShownPage(const ScreenFrame& f) { return *RankingsPanel::PageOf(f.screen); }
+    static bool DrawsBoard(const ScreenFrame& f) { return ShownPage(f).drawsBoard; }
 };
 
 // Profile: the player's Card and Fighters pages, under the strip Friends and
@@ -266,7 +282,7 @@ public:
         f.shell.OpenFriendsPlayer();
         return taken;
     }
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { return f.shell.friends_.Adjust(a); }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return f.shell.friends_.Adjust(a); }
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         const bool taken = f.shell.friends_.Choose(f.view, a, submit);
         f.shell.OpenFriendsPlayer();
@@ -309,7 +325,7 @@ public:
         auto& shell = f.shell;
         return shell.player_.Activate(f.view, a, HandsOf(f, submit));
     }
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { return f.shell.player_.Adjust(a); }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return f.shell.player_.Adjust(a); }
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         return f.shell.player_.Choose(f.view, a, HandsOf(f, submit));
     }
@@ -397,7 +413,7 @@ public:
     }
     // An export's on/off row is also kept as the player's choice for the next
     // export, when preferences can be saved here; otherwise it is this export's only.
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override {
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override {
         const auto saved = f.shell.replays_.Accept(a);
         if (saved && f.view.canEditPreferences && f.shell.preferences_.*saved != (a.delta > 0)) {
             f.shell.preferences_.*saved = a.delta > 0;
@@ -458,7 +474,7 @@ public:
     }
     void Status(const ScreenFrame& f, std::string& status, Tone& tone) const override { f.shell.archive_.Status(f.view, f.screen, status, tone); }
     bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override { return f.shell.archive_.Activate(a, f.view, submit, f.shell.menu_.navigation, f.shell.replays_.Queue(), f.shell.error_); }
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { return f.shell.archive_.Adjust(a); }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return f.shell.archive_.Adjust(a); }
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         // Player card on a set opens that player's profile.
         if (const auto opening = f.shell.archive_.PlayerOf(a)) { f.shell.OpenPlayer(opening->key, opening->known); return true; }
@@ -493,8 +509,8 @@ public:
 };
 
 const ScreenPanel* ApplicationShell::ScreenOf(const std::string& screen) {
-    // No two panels own a screen, so the order they are asked in decides nothing, except that a member's page is asked
-    // before the room's panel, which owns every screen whose name begins with "room".
+    // No two panels own a screen, so the order they are asked in decides nothing, except that a member's page and its
+    // Report page are asked before the room's panel, which owns every screen whose name begins with "room".
     static const PublicRoomsScreens publicRooms{};
     static const RankingsScreens rankings{};
     static const ProfileScreens profile{};
@@ -504,7 +520,7 @@ const ScreenPanel* ApplicationShell::ScreenOf(const std::string& screen) {
     static const PlayerScreens player{};
     static const IdentityScreens identity{};
     static const ScreenPanel* const owners[] = {&publicRooms, &rankings, &profile, &friends, &replays, &archive, &player, &identity, &SettingsOwner(), &OnlineOwner(),
-        &WelcomeOwner(), &NewsOwner(), &AwardsOwner(), &NotificationsOwner(), &RoomMemberOwner(), &RoomOwner()};
+        &WelcomeOwner(), &NewsOwner(), &AwardsOwner(), &NotificationsOwner(), &RoomReportOwner(), &RoomMemberOwner(), &RoomOwner()};
     for (const ScreenPanel* owner : owners)
         if (owner->Owns(screen)) return owner;
     return nullptr;

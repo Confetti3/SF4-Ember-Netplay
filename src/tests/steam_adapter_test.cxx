@@ -3,6 +3,7 @@
 
 #include <cstring>
 #include <string>
+#include <vector>
 
 // Stand-ins for the Steam client built the way Valve's headers declare it, so
 // the adapter's vtable positions and calling conventions are checked against
@@ -33,8 +34,25 @@ struct FakeUser {
 	WRONG(GetHSteamUser)
 	WRONG(BLoggedOn)
 	virtual FakeSteamId GetSteamID() { return FakeSteamId(id); }
-	WRONG(InitiateGameConnection)
+	WRONG(InitiateGameConnection) WRONG(TerminateGameConnection) WRONG(TrackAppUsageEvent) WRONG(GetUserDataFolder)
+	WRONG(StartVoiceRecording) WRONG(StopVoiceRecording) WRONG(GetAvailableVoice) WRONG(GetVoice) WRONG(DecompressVoice)
+	WRONG(GetVoiceOptimalSampleRate)
+	// Steam hands out handles from 1; 0 is "no ticket".
+	virtual unsigned GetAuthSessionTicket(void* out, int capacity, unsigned* length) {
+		capacityAsked = capacity;
+		if (ticket.empty()) return 0;
+		*length = static_cast<unsigned>(ticket.size());
+		if (static_cast<int>(ticket.size()) <= capacity) std::memcpy(out, ticket.data(), ticket.size());
+		return ++issued;
+	}
+	WRONG(BeginAuthSession) WRONG(EndAuthSession)
+	virtual void CancelAuthTicket(unsigned handle) { cancelled.push_back(handle); }
+	WRONG(UserHasLicenseForApp)
 	unsigned long long id = 0;
+	std::vector<unsigned char> ticket;
+	std::vector<unsigned> cancelled;
+	unsigned issued = 0;
+	int capacityAsked = 0;
 };
 
 struct FakeFriends {
@@ -134,6 +152,24 @@ void TestServedInterfaces() {
 	CHECK(g_wrongCall.empty());
 }
 
+void TestSessionTicket() {
+	World world;
+	const Steam steam(world.Handles());
+	// The bytes Steam wrote, at the length it said, and the ticket given back at once.
+	world.user.ticket = { 0x14, 0x00, 0x00, 0x00, 0xAB, 0xCD };
+	CHECK(steam.SessionTicket() == world.user.ticket);
+	CHECK(world.user.capacityAsked >= 4096);
+	CHECK(world.user.cancelled == std::vector<unsigned>{ 1 });
+	CHECK(steam.SessionTicket() == world.user.ticket && world.user.cancelled == (std::vector<unsigned>{ 1, 2 }));
+	// A ticket longer than the room asked for is none, and is still given back.
+	world.user.ticket.assign(static_cast<size_t>(world.user.capacityAsked) + 1, 0x55);
+	CHECK(steam.SessionTicket().empty() && world.user.cancelled.size() == 3);
+	// Steam gives no ticket: none, and nothing to give back.
+	world.user.ticket.clear();
+	CHECK(steam.SessionTicket().empty() && world.user.cancelled.size() == 3);
+	CHECK(g_wrongCall.empty());
+}
+
 void TestAccountThatIsNotAProfile() {
 	World world;
 	const Steam steam(world.Handles());
@@ -153,9 +189,12 @@ void TestMissingInterfaces() {
 	CHECK(!steam.OverlayAvailable());
 	CHECK(!steam.OpenProfileOverlay(SteamId::Parsed("76561200000000000")));
 	CHECK(steam.RemoteStorage() == nullptr);
+	world.user.ticket = { 1, 2, 3 };
+	CHECK(steam.SessionTicket().empty() && world.user.cancelled.empty());
 	// No client at all.
 	const Steam none{ClientHandles()};
 	CHECK(!none.LocalSteamId().Present() && !none.OverlayAvailable() && none.RemoteStorage() == nullptr);
+	CHECK(none.SessionTicket().empty());
 	CHECK(!none.OpenProfileOverlay(SteamId::Parsed("76561200000000000")));
 	// The overlay is not asked to open nobody.
 	World other;
@@ -194,12 +233,14 @@ void TestGameWithoutSteam() {
 	CHECK(!FindClient(handles));
 	CHECK(!LocalSteamId().Present() && !OverlayAvailable() && RemoteStorage() == nullptr);
 	CHECK(!OpenProfileOverlay(SteamId::Parsed("76561200000000000")));
+	CHECK(SessionTicket().empty());
 }
 
 }
 
 int main() {
 	TestServedInterfaces();
+	TestSessionTicket();
 	TestAccountThatIsNotAProfile();
 	TestMissingInterfaces();
 	TestFallbackChoice();

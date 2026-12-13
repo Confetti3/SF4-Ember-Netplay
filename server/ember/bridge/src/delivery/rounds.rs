@@ -20,7 +20,7 @@ use futures_util::StreamExt;
 use super::archive::read_back;
 use crate::{
     AppState,
-    archive::rounds::{self, Unread},
+    archive::rounds::{self, Claimant, Unread},
     s3::Bucket,
 };
 
@@ -96,7 +96,7 @@ pub async fn pass(state: &AppState, bucket: &Bucket, below: Option<&Unread>) -> 
             .db
             .write(move |tx| {
                 for (digest, rounds) in &read {
-                    rounds::read(tx, digest, *rounds, now)?;
+                    rounds::claim(tx, digest, *rounds, Claimant::Stored, now)?;
                 }
                 Ok(())
             })

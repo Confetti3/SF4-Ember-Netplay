@@ -1,24 +1,53 @@
 #pragma once
 #include <filesystem>
 #include <functional>
+#include <optional>
 
 #include "../common/ReplayTransport.hxx"
+#include "MusicPanel.hxx"
+#include "PanelViews.hxx"
 #include "ReplaysView.hxx"
 
-// The camera panel: a small floating window over Training and over a replay,
-// on F12, with the camera's hotkeys while it is open. It drives the same
-// camera::Phone() the phone's Camera tab does (training/CameraControl.hxx).
+// The F12 panel: over Training and over a replay a small floating window, the
+// camera with its hotkeys while it is open, which drives the same
+// camera::Phone() the phone's Camera tab does (training/CameraControl.hxx);
+// over a replay also the video editor; and in the same window the music
+// section (MusicPanel.hxx: DrawMusicSection), all it shows at the menus and
+// in rooms. Which views it offers is PanelViews.hxx's rule. F12 opens and
+// closes it, with Ember's menu shown or not: it takes the pointer and the
+// keyboard, never the pad.
 namespace sf4e { namespace ui {
-// Once per frame. `available`: Training or a replay is on; `focused`: the game window has the keyboard.
-// `views` is where the saved views are kept (read the first time).
+class OverlayPresentation;
 // During a replay the timeline is drawn under the picture: `replay` is the playback's controls (on: the replay is
 // playing under Ember's controls, not exporting), `send` carries a pause or step to them.
 struct ReplayBar { bool on = false; bool paused = false; int divisor = 1; bool lanes = false, lanesKnown = false, meter = false; std::function<void(replaytransport::Command)> send; };
-void DrawCameraPanel(bool available, bool focused, const std::filesystem::path& views, const ReplayBar& replay);
+// The panel this frame, decided once before anything reads the input: the views offered and the one shown, none
+// while it is shut or the game window does not have the keyboard. The view shown going shuts it (the editor gives
+// way to the camera). `training`: the Training lab runs, so Music settings is its F6 panel's Music tab.
+// `shell` is Ember's menu, which Music settings hides.
+struct PanelFrame {
+    PanelViews offered;
+    std::optional<PanelView> shown;
+    // Music settings shows in its own window (away from Training): it holds
+    // the pad, so the Training controls and the replay keys stay off.
+    bool settings = false;
+    bool MusicSettings() const { return settings; }
+};
+PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell);
+// Ember's menu (`shellVisible`) or Music settings' own window is shown: either one holds the pads and the keys
+// (the overlay's capture and MenuPads), and the Training controls and the replay keys stay off.
+inline bool MenuShown(bool shellVisible, const PanelFrame& panel) { return shellVisible || panel.MusicSettings(); }
+// Music settings, from the panel's button or the Settings row (ShellAction
+// OpenMusicSettings): the F6 panel's Music tab in Training
+// (AskTrainingMusic), else its own window. Ember's menu hides for it, and
+// comes back as that own window closes.
+void ShowMusicSettings(const char* why);
+// Draws the view `frame` shows; the saved camera views are kept in `views` (read the first time).
+void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views, const ReplayBar& replay, const PanelMusic& music = {});
 // The same from what the overlay holds: `replayOn` is a replay playing under Ember's controls, `send` carries
 // the timeline's pause or step to them; the saved views are kept in `directory`.
-void DrawCameraPanel(bool available, bool focused, const std::filesystem::path& directory, bool replayOn, const ReplaysView& replays,
-                     std::function<void(replaytransport::Command)> send);
+void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& directory, bool replayOn, const ReplaysView& replays,
+                     std::function<void(replaytransport::Command)> send, const PanelMusic& music = {});
 bool CameraPanelOpen();
 // The video editor is showing over a replay (the panel is open on its Editor view): it carries the replay controls
 // itself, so the replay controls' own strip stays hidden.

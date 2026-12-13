@@ -56,13 +56,13 @@ template<class Rejected> std::vector<StoredLayout> ReadLayouts(const nlohmann::j
         for (unsigned group = 0; group < static_cast<unsigned>(BoundGroup::Count); ++group) {
             auto candidate = DefaultBoundButtons;
             for (unsigned action = 0; action < BoundActionCount; ++action) {
-                if (BoundActions[action].group != static_cast<BoundGroup>(group)) continue;
+                if (!InGroup(action, static_cast<BoundGroup>(group))) continue;
                 const auto value = index(BoundActions[action]);
                 candidate[action] = BoundValueAllowed(action, value) ? static_cast<int>(value) : InvalidBound;
             }
             if (!ValidBoundGroup(candidate, static_cast<BoundGroup>(group))) continue;
             for (unsigned action = 0; action < BoundActionCount; ++action)
-                if (BoundActions[action].group == static_cast<BoundGroup>(group)) layout.bound[action] = candidate[action];
+                if (InGroup(action, static_cast<BoundGroup>(group))) layout.bound[action] = candidate[action];
         }
         // Missing or unusable extra button copies leave every extra button off; the layout still loads.
         const auto extras = entry.find("extraButtons");

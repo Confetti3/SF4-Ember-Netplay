@@ -240,6 +240,9 @@ fn a_bridge_offers_what_its_capabilities_list() {
     assert!(profiles.levels && profiles.profiles && !profiles.friends);
     assert!(!Features::of(&capabilities(&[POINTS_FEATURE])).profiles);
     assert!(Features::of(&capabilities(&[CLAIM_UNCHANGED_FEATURE])).unchanged);
+    // Reports are their own feature, listed beside rooms but not implied by them.
+    assert!(Features::of(&capabilities(&[ember_protocol::moderation_people::FEATURE])).reports);
+    assert!(!Features::of(&capabilities(&[ember_protocol::rooms::AREA_FEATURE])).reports);
     // Where the archive lists its games is a member of its own, not a feature.
     let mut named = capabilities(&["matches.play"]);
     named.archive = Some("https://archive.example/v1/archive".into());
@@ -328,7 +331,7 @@ async fn an_unchanged_answer_is_the_binding_the_claim_named() {
         .unwrap()
         .enable(crate::identity::Protection::Passphrase("a test passphrase"))
         .unwrap();
-    let me = client::current_id(&shared).unwrap();
+    let me = client::current_id(&shared).await.unwrap();
     let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let origin = format!("http://{}", closed.local_addr().unwrap());
     drop(closed);

@@ -71,7 +71,10 @@ Do not change these behaviors without regression testing (SessionInteractiveTest
   barrier. A terminal receipt holds its table only until both fighters
   acknowledge; a spectator still acknowledging sits the next generation out.
   On P1, `SpectatorPolicy` drops a spectator GGPO has not synchronized within
-  3 s, or one 32 or more frames unacknowledged on two consecutive samples.
+  5 s of the fighters, or one that stays 32 or more frames unacknowledged for
+  8 s without gaining, the silence a fighter's link is allowed. A shorter
+  outage costs the spectator a catch-up: P1 keeps the unacknowledged frames and
+  resends them.
 - Room checkpoint decoding runs on `CheckpointDecodeWorker`, the only room
   worker thread. It takes bytes and returns values; it never touches
   `SessionServer`, `RoomAuthority`, `IrohRoom` or GGPO, and commits are still

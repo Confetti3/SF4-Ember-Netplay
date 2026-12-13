@@ -103,14 +103,15 @@ public:
     }
     // A game just played: its ping over the whole game says more about the
     // link than the five second check did, so Auto follows it, up and down,
-    // until a check measures again. The ping does not depend on the delay
+    // until a check measures again. It is banded as a game's ping, which reads
+    // above the link (InputDelay.hxx). The ping does not depend on the delay
     // played, so following it cannot oscillate. A fighter on a chosen delay, a
     // game that reported too few pings, or one against anyone but the opponent
     // seated now leaves the recommendation as it was. Returns whether it was set.
     bool Played(bool automatic, const PlayedGame& game) {
         if (!automatic || game.opponent.empty() || game.opponent != opponent_ || game.ping.samples < GamePing::MinimumSamples)
             return false;
-        recommended_ = RecommendedInputDelay(game.ping.medianMs, game.ping.p95Ms);
+        recommended_ = RecommendedInputDelayForGamePing(game.ping.medianMs, game.ping.p95Ms);
         return true;
     }
     // Auto asked for a check under this request number.

@@ -19,18 +19,25 @@ void TrainingSettingsAndHome() {
  std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
  h.Choose("settings");
  Check(h.shell.Navigation().Screen()=="tab-player","Settings did not open on its Player tab");
- // The Interface tab's panels, each with its rows in order; endless lobby music is a sound.
+ // The Interface tab's panels, each with its rows in order. Sounds ends with the way to Music settings.
  const std::pair<const char*,std::vector<std::string>> interfacePanels[]={{"tab-interface/look",{"tv","menu-artwork"}},{"tab-interface/game-themes",{"game-theme-main-menu","game-theme-title","game-theme-chara-select","game-theme-stage-select","game-theme-versus","game-theme-pause-menu","game-theme-network","game-theme-edition-marks","game-theme-buttons","game-theme-menu-sounds","game-theme-battle-hud"}},
   {"tab-interface/match-hud",{"hud","hud-layout","hud-name-offset","hud-size","hud-position","hud-spacing"}},
-  {"tab-interface/room-layout",{"arrange-column","arrange-split","arrange-preset","arrange-members","arrange-chat","arrange-tables","arrange-pictures","chat-filter","fight-chat","quick-lines",
-   "quick-slot-0","quick-slot-1","quick-slot-2","quick-slot-3","arrange-picture","arrange-reset"}},
-  {"tab-interface/sounds",{"ready-sound","ready-volume","ready-test","lobby-music"}}};
+  {"tab-interface/room-layout",{"arrange-column","arrange-split","arrange-preset","arrange-members","arrange-chat","arrange-tables","arrange-pictures","chat-filter","fight-chat","fight-chat-key",
+   "arrange-picture","arrange-reset"}},
+  {"tab-interface/sounds",{"ready-sound","ready-volume","ready-test","music-settings"}}};
  for(const auto& [screen,ids]:interfacePanels){
   h.Screen(screen);
   Check(rows.size()==ids.size()&&std::equal(ids.begin(),ids.end(),rows.begin(),[](const std::string& id,const MenuEntry& row){return row.id==id;}),
    "An Interface panel's rows changed");
  }
- Check(!rows.back().enabled,"Endless lobby music was offered without the game's menu entry");
+ // Sounds ends with Music settings, which asks the overlay to open them (the F12 panel's Music settings).
+ h.Screen("tab-interface/sounds");
+ h.actions.clear();h.Choose("music-settings");
+ Check(!h.actions.empty()&&std::holds_alternative<ui::OpenMusicSettings>(h.actions.back()),"Music settings did not ask the overlay to open them");
+ // Y on Home opens them too, for the pad (F12 is a key a Steam Deck has not got).
+ h.shell.Navigation().Home();h.Frame();
+ h.actions.clear();h.Press(MenuInput::Options);
+ Check(!h.actions.empty()&&std::holds_alternative<ui::OpenMusicSettings>(h.actions.back()),"Y on Home did not ask the overlay to open the music settings");
  // The menus theme is off without themes. Right picks the first and saves it,
  // and its panel lists the game's own and the themes side by side.
  h.Screen("tab-interface/game-themes");
@@ -727,6 +734,20 @@ void TrainingJourneys() {
   v.acks.Note(commands[2].requestId,false);frame();
   Check(told("training.command_rejected",true),"A refused reset read as done");
   v.checkpoint=hadCheckpoint;
+ }
+ // With View on the pad turned off, View's save and reset do nothing, and
+ // the Reset and Save buttons the player bound still act.
+ {
+  reach("pad-back");press(MenuInput::Left);commands.clear();
+  input::TrainingPadEvent save,reset;save.kind=input::TrainingPadEvent::Kind::Save;reset.kind=input::TrainingPadEvent::Kind::Reset;
+  save.generation=reset.generation=v.generation;input::TrainingControls shut;
+  ImGui::NewFrame();ApplyTrainingPadEvent(v,submit,shut,save,false);ApplyTrainingPadEvent(v,submit,shut,reset,false);ImGui::Render();
+  Check(commands.empty(),"View saved or reset with View on the pad off");
+  save.source=reset.source=input::TrainingPadEvent::Source::Bound;
+  ImGui::NewFrame();ApplyTrainingPadEvent(v,submit,shut,save,false);ApplyTrainingPadEvent(v,submit,shut,reset,false);ImGui::Render();
+  Check(commands.size()==3&&commands[1].action==training::Action::Save&&commands[2].action==training::Action::Restore,
+   "A bound Save or Reset button did nothing with View on the pad off");
+  reach("pad-back");press(MenuInput::Right);
  }
  // The pad's chord on standby is Record, for its own battle.
  {

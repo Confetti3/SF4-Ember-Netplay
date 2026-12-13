@@ -8,21 +8,27 @@ UpdatePolicy::UpdatePolicy() {
     store_.saveSkipped = [](const std::string& tag) { std::string error; return SaveSkippedUpdate(tag, error); };
 }
 
-bool UpdatePolicy::ShouldCheck(std::uint64_t now) const {
+UpdatePolicy::Due UpdatePolicy::DueAt(std::uint64_t now) const {
     const auto saved = store_.load();
-    if (!saved.checkAtLaunch) return false;
-    return !saved.lastCheck || now < saved.lastCheck || now - saved.lastCheck >= CheckCooldownSeconds;
+    if (!saved.checkAtLaunch) return Due::TurnedOff;
+    const bool restOver = !saved.lastCheck || now < saved.lastCheck || now - saved.lastCheck >= CheckCooldownSeconds;
+    return restOver ? Due::Check : Due::Resting;
 }
 
-void UpdatePolicy::CheckFinished(bool reached, std::uint64_t now) {
-    if (reached) store_.saveLastCheck(now);
+UpdatePolicy::Finding UpdatePolicy::Finish(launcher::UpdateChannel channel, const launcher::UpdateCheckResult& result, std::uint64_t now) {
+    using Kind = Finding::Kind;
+    if (!result.ok) return {Kind::Failed, std::nullopt};
+    auto offer = launcher::OfferFrom(channel, result);
+    const Kind kind = !result.updateAvailable ? Kind::NotNewer : result.goesBack ? Kind::StepBack : !offer ? Kind::Unverifiable :
+        offer->tag == store_.load().skipped ? Kind::Skipped : Kind::Offer;
+    // An offer starts no cooldown: the player's answer does (Later), so one they never saw is found again next launch.
+    if (kind == Kind::Offer) return {kind, std::move(offer)};
+    store_.saveLastCheck(now);
+    return {kind, std::nullopt};
 }
 
-std::optional<launcher::InstallOffer> UpdatePolicy::Present(launcher::UpdateChannel channel, const launcher::UpdateCheckResult& result) const {
-    // The launch question never asks to go back.
-    auto offer = result.goesBack ? std::nullopt : launcher::OfferFrom(channel, result);
-    if (offer && offer->tag == store_.load().skipped) return std::nullopt;
-    return offer;
+bool UpdatePolicy::Later(std::uint64_t now) {
+    return store_.saveLastCheck(now);
 }
 
 bool UpdatePolicy::Skip(const std::string& tag) {

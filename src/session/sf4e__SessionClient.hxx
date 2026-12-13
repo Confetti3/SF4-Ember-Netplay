@@ -66,7 +66,6 @@ namespace sf4e {
 		static const char* PublicJoinRejectionKey(ErrorType type, bool updateAvailable = false);
 		void RequireMatchAuthorization() { _matchAuthorizationRequired = true; }
 		bool TakeGameplayMessage(nlohmann::json& message);
-		void SetGameplayGeneration(std::uint64_t generation) { _gameplayGeneration = generation; }
 		void NotifyAuthorizedReady() { if (_callbacks.OnReady) _callbacks.OnReady(this, _callbacks); }
 		const room::Snapshot& GetRoomSnapshot() const { return _roomSnapshot; }
 		// The one choice of how long a game's spectators have to synchronize: P1
@@ -117,7 +116,6 @@ namespace sf4e {
 		void SetProfileArea(Area area) { _profile.area = area; }
 		// The join watches a tournament match, which admits only its named watchers.
 		void SetProfileObserver(bool observer) { _profile.observer = observer; }
-		bool IsCustomRoom() const { return _customRoomsSeen; }
 		const std::string& RoomError() const { return _roomError; }
 		bool TakeRoomEvent(room::Event& event);
 		// Release the room-table projection after the native match owner has
@@ -187,7 +185,6 @@ namespace sf4e {
 		std::optional<ErrorType> _joinRejection;
 		std::uint64_t _joinRequestNextStep = 0;
 		bool _matchAuthorizationRequired = false;
-		std::uint64_t _gameplayGeneration = 0;
 		std::deque<nlohmann::json> _gameplayMessages;
 		std::deque<room::Event> _roomEvents;
 		struct PendingTerminalAck {
@@ -260,7 +257,6 @@ namespace sf4e {
         bool _selectedLowerLag=false;
 		bool _customRoomsRequired = false;
 		room::MemberProfile _profile;
-		bool _customRoomsSeen = false;
 		bool _projectionFrozen = false;
 		std::optional<SessionProtocol::SessionDataUpdate> _pendingRoomProjection;
 		std::optional<SessionProtocol::SessionDataUpdate> _queuedGrantProjection;

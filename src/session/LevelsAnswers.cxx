@@ -79,6 +79,12 @@ std::string ReadText(const json& object, const char* key, std::size_t maximum) {
 	return text.size() <= maximum ? text : std::string();
 }
 
+// A flag that is true only when the answer says `true`: absent, or of any other type, is false.
+bool ReadFlag(const json& object, const char* key) {
+	const auto found = object.find(key);
+	return found != object.end() && found->is_boolean() && found->get<bool>();
+}
+
 // "fr_" and the uuid, as friends ids are.
 bool IsFriendId(const std::string& id) { return id.size() == 39 && id.compare(0, 3, "fr_") == 0; }
 
@@ -92,6 +98,7 @@ void DecodeProfileFields(const json& object, netplay::levels::Card& card) {
 	if (const auto name = ReadText(object, "name", profiles::MaxNameBytes); profiles::NameShaped(name)) card.name = name;
 	card.country = ReadCountry(object);
 	card.badge = ReadSkillBadge(object);
+	card.supporter = ReadFlag(object, "supporter");
 	if (const auto fighter = object.find("main"); fighter != object.end() && fighter->is_number_unsigned() &&
 		fighter->get<std::uint64_t>() < static_cast<std::uint64_t>(selection::FighterCount)) {
 		card.hasMain = true;
@@ -200,6 +207,7 @@ std::optional<netplay::levels::Own> DecodeOwnLevels(const json& data) {
 		own.account = DecodeLevel(data.at("account"));
 		own.awards = DecodeAwardCounts(data.at("account"));
 		own.hasMostPlayed = DecodeMostPlayed(data, own.mostPlayed);
+		own.supporter = ReadFlag(data, "supporter");
 		const auto& rows = data.at("fighters");
 		if (!rows.is_array() || rows.size() > static_cast<std::size_t>(selection::FighterCount)) return std::nullopt;
 		// A fighter row that cannot be read, and a fighter listed again, is left out; the account's points stand.

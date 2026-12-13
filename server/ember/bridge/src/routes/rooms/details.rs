@@ -6,12 +6,13 @@
 use ember_protocol::{
     rooms::{
         FIGHTER_LIMIT, MAX_CAPACITY, MAX_ROOM_TYPE, MAX_ROTATION, MAX_WAITING, MIN_CAPACITY,
-        NO_FIGHTER, WaitingPlayer, check_host_name, check_room_name, is_listed_code,
-        set_format_valid,
+        NO_FIGHTER, WaitingPlayer, check_host_name, is_listed_code, set_format_valid,
     },
     skill::SKILL_BANDS,
 };
 use serde_json::Value;
+
+use crate::moderation::words;
 
 /// The usable part of one report's `details`. `None` is "not said, or not
 /// valid": it keeps what the row had, except where noted on the field.
@@ -205,7 +206,7 @@ impl Details {
         let name = value
             .get("name")
             .and_then(Value::as_str)
-            .filter(|name| check_room_name(name).is_ok())
+            .filter(|name| words::room_name_ok(name))
             .map(str::to_owned);
         let capacity = value
             .get("capacity")
@@ -265,7 +266,7 @@ mod tests {
     #[test]
     fn a_complete_report_is_read_whole() {
         let value = json!({ "name": "Late night", "capacity": 6, "locked": true,
-            "host_name": "  Kate ", "fighters": [3, 255, 0], "set_format": 3, "rotation": 2,
+            "host_name": "  Player 1 ", "fighters": [3, 255, 0], "set_format": 3, "rotation": 2,
             "room_type": 2, "creator_in": false, "own_delay": true, "wired_only": true, "unknown": [1] });
         assert_eq!(
             Details::from_value(&value, 3, 4),
@@ -273,7 +274,7 @@ mod tests {
                 name: Some("Late night".into()),
                 capacity: Some(6),
                 locked: Some(true),
-                host_name: Some("Kate".into()),
+                host_name: Some("Player 1".into()),
                 fighters: Some(vec![3, 255, 0]),
                 quick_join: QuickJoin::default(),
                 members: 3,

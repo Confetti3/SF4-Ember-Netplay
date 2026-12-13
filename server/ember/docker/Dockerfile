@@ -12,6 +12,8 @@ ARG RUST_VERSION=1.98
 FROM rust:${RUST_VERSION}-${DEBIAN_RELEASE} AS rust
 WORKDIR /src
 COPY server/ember server/ember
+# The chat filter's word lists, which the bridge embeds to check room names.
+COPY assets/chat-filter assets/chat-filter
 # The image's own toolchain: rust-toolchain.toml would have rustup fetch the
 # Windows target the client build needs.
 RUN export RUSTUP_TOOLCHAIN="$(rustup default | cut -d' ' -f1)" \

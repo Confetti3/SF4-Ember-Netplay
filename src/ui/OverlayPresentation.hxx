@@ -207,26 +207,28 @@ public:
         kind_ = Kind::None;
         return taken;
     }
-    void Publish(bool shown, const Taken& taken) {
+    // `anywhere`: what is shown is a window shown wherever the game is (Music
+    // settings' own window), so it holds the pads away from the menu's places too.
+    void Publish(bool shown, const Taken& taken, bool anywhere = false) {
         std::lock_guard<std::mutex> lock(mutex_);
-        shown_ = shown; answered_ = taken.through;
+        shown_ = shown; anywhere_ = shown && anywhere; answered_ = taken.through;
     }
     // The overlay is gone (a display reset): the opens waiting are dropped and
     // nothing is shown until a frame says so again.
     void Reset() {
         std::lock_guard<std::mutex> lock(mutex_);
-        kind_ = Kind::None; answered_ = posted_; shown_ = false;
+        kind_ = Kind::None; answered_ = posted_; shown_ = anywhere_ = false;
     }
     // Any thread: the menu holds the pads, and it takes them, which it also
     // does where Start opens it; they are then polled behind another window.
     bool Holds() const { std::lock_guard<std::mutex> lock(mutex_); return HoldsLocked(); }
     bool Takes() const { std::lock_guard<std::mutex> lock(mutex_); return HoldsLocked() || startOpens_; }
 private:
-    bool HoldsLocked() const { return away_ < OverlayPresentation::AwayFrames && (shown_ || posted_ != answered_); }
+    bool HoldsLocked() const { return anywhere_ || (away_ < OverlayPresentation::AwayFrames && (shown_ || posted_ != answered_)); }
     mutable std::mutex mutex_;
     Kind kind_ = Kind::None;
     std::uint32_t posted_ = 0, answered_ = 0;
-    bool shown_ = false, startOpens_ = false;
+    bool shown_ = false, anywhere_ = false, startOpens_ = false;
     // Updates away from where the menu can be shown. Until the first pad
     // update nothing reads the pads, and an open asked for then holds them as
     // at the main menu.

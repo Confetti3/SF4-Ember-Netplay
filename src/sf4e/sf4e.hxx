@@ -1,10 +1,12 @@
 #pragma once
 
+#include <cstdint>
 #include <random>
 #include <string>
 #include <windows.h>
 
 #include "../Dimps/Dimps__Eva.hxx"
+#include "../common/MementoTail.hxx"
 #include "../common/sf4e__NetplayConfig.hxx"
 #include "../platform/HelperProcess.hxx"
 
@@ -83,17 +85,28 @@ namespace sf4e {
 				char pad[0x20];
 			};
 
-			struct AdditionalMemento {
-				int numUsed;
-				Task::AdditionalMemento tasks[MAX_TASKS_PER_CORE];
-				TaskDataBuf taskdata[MAX_TASKS_PER_CORE];
+			// One listed task and its private data.
+			struct TaskEntry {
+				Task::AdditionalMemento task;
+				TaskDataBuf data;
 			};
 
-			// Records what fits and sets Game::MementoFailure::record when the
-			// core holds state the memento cannot represent; restore sets
-			// Game::MementoFailure::restore when it cannot rebuild a task.
-			static void RecordToAdditionalMemento(Dimps::Eva::TaskCore* c, AdditionalMemento& m);
-			static void RestoreFromAdditionalMemento(Dimps::Eva::TaskCore* c, const AdditionalMemento& m);
+			// The listed tasks are kept beside this, packed in list order, in
+			// the System memento's tail.
+			struct AdditionalMemento {
+				int numUsed;
+			};
+
+			// The tasks a record keeps now: the core's list, at most
+			// MAX_TASKS_PER_CORE. The System memento is sized with it.
+			static std::uint32_t LiveTasks(Dimps::Eva::TaskCore* c);
+			// Records what fits in `tasks` and sets Game::MementoFailure::record
+			// when the core holds state the memento cannot represent; restore
+			// sets Game::MementoFailure::restore when it cannot rebuild a task.
+			static void RecordToAdditionalMemento(Dimps::Eva::TaskCore* c, AdditionalMemento& m,
+				memento::Entries<TaskEntry> tasks);
+			static void RestoreFromAdditionalMemento(Dimps::Eva::TaskCore* c, const AdditionalMemento& m,
+				memento::Entries<const TaskEntry> tasks);
 		};
 	}
 }

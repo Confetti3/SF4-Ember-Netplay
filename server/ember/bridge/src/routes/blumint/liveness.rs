@@ -123,15 +123,7 @@ mod tests {
     async fn the_sweep_reads_open_matches_whatever_the_number_ended() {
         let db = Db::open(std::path::Path::new(":memory:")).unwrap();
         let plan = db
-            .read(|tx| {
-                Ok(tx
-                    .prepare(&format!("EXPLAIN QUERY PLAN {LAPSED}"))?
-                    .query_map(
-                        named_params! { ":lease": 0, ":now": 0, ":swept_at": 0 },
-                        |row| row.get::<_, String>(3),
-                    )?
-                    .collect::<rusqlite::Result<Vec<_>>>()?)
-            })
+            .read(|tx| Ok(crate::db::query_plan(tx, LAPSED)?))
             .await
             .unwrap();
         assert!(

@@ -71,6 +71,16 @@ constexpr int InputDelayBand(int rttMs) {
 constexpr int RecommendedInputDelay(int medianMs, int p95Ms) {
     return InputDelayBand(medianMs) > InputDelayBand(p95Ms) - 1 ? InputDelayBand(medianMs) : InputDelayBand(p95Ms) - 1;
 }
+// The recommendation for the pings GGPO reported over a game. GGPO's ping is
+// the round trip plus each side's wait for its next poll (ggponet.h: "+ 2 the
+// interval at which you call ggpo_idle"). Both games poll once a frame, so it
+// reads in whole frames (16, 33, 50, 66, 82 ms in players' logs) and one frame
+// above the link on average. The bands are the connection check's, which times
+// the link itself, so a game's ping gives that frame back before it is banded.
+constexpr int GamePingPollOvershootMs = 17;
+constexpr int RecommendedInputDelayForGamePing(int medianMs, int p95Ms) {
+    return RecommendedInputDelay(medianMs - GamePingPollOvershootMs, p95Ms - GamePingPollOvershootMs);
+}
 
 // Where a delay command carries a number, this asks for Auto. It is never
 // stored as a delay: preferences keep Auto in its own autoInputDelay flag.

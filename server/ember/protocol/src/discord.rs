@@ -23,6 +23,19 @@ pub fn is_user_id(text: &str) -> bool {
         && text.bytes().all(|byte| byte.is_ascii_digit())
 }
 
+/// Discord's epoch, the first second of 2015, in Unix milliseconds.
+const DISCORD_EPOCH_MS: u64 = 1_420_070_400_000;
+
+/// When the Discord account `user_id` was made (Unix seconds): a snowflake's
+/// top 42 bits are milliseconds since Discord's epoch.
+pub fn created_at(user_id: &str) -> Option<u64> {
+    if !is_user_id(user_id) {
+        return None;
+    }
+    let snowflake: u64 = user_id.parse().ok()?;
+    Some(((snowflake >> 22) + DISCORD_EPOCH_MS) / 1000)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -39,5 +52,12 @@ mod tests {
         ] {
             assert!(!is_user_id(text), "{text}");
         }
+    }
+
+    #[test]
+    fn an_account_is_as_old_as_its_snowflake_says() {
+        // Discord's own documented example: 2016-04-30 11:18:25.796 UTC.
+        assert_eq!(created_at("175928847299117063"), Some(1_462_015_105));
+        assert_eq!(created_at("Ember"), None);
     }
 }

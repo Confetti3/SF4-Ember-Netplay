@@ -837,6 +837,9 @@ msgstr "Replays"
 msgid "home.replays_detail"
 msgstr "Deine gespeicherten Kämpfe. Sieh sie an, füge sie dem Spiel hinzu oder lies ihre Eingaben."
 
+msgid "home.music"
+msgstr "Musik"
+
 msgid "replays.title"
 msgstr "Replays"
 
@@ -2034,6 +2037,12 @@ msgstr "Randlos"
 msgid "player.borderless_detail"
 msgstr "Das Spiel füllt den Bildschirm in einem Fenster ohne Rahmen, gerendert in der eigenen Auflösung des Bildschirms im Format 16:9, mit schwarzen Balken auf breiteren oder höheren Bildschirmen. Solange es an ist, bewirken Alt+Enter und die spieleigenen Optionen für Auflösung und Vollbild nichts; das Spiel behält deine Wahl dort für die Zeit, in der es aus ist. Betrifft nur diesen PC. Änderungen gelten ab dem nächsten Spielstart."
 
+msgid "player.actual_size"
+msgstr "Originalgröße"
+
+msgid "player.actual_size_detail"
+msgstr "Im Vollbild behält das Bild des Spiels die Größe seiner Auflösung, mittig mit Schwarz drumherum, statt über den ganzen Bildschirm gestreckt zu werden. Wähle in den Optionen des Spiels eine niedrigere Auflösung für ein kleineres Bild. Randlos ignoriert das. Es betrifft nur diesen PC. Änderungen gelten ab dem nächsten Spielstart."
+
 msgid "size.small"
 msgstr "Klein"
 
@@ -2133,11 +2142,197 @@ msgstr "Ansage testen"
 msgid "settings.ready_sound_test_detail"
 msgstr "Spielt die Ansage einmal in dieser Lautstärke ab."
 
-msgid "settings.lobby_music"
-msgstr "Endlose Lobby-Musik"
+msgid "music.title"
+msgstr "Musik"
 
-msgid "settings.lobby_music_detail"
-msgstr "Das Hauptmenü spielt statt seiner eigenen Musik das Thema einer zufälligen Stage oder eines zufälligen Charakters, nach jedem Kampf ein neues. Eine Änderung gilt nach dem nächsten Kampf."
+msgid "music.close"
+msgstr "Musikplayer schließen"
+
+msgid "music.settings"
+msgstr "Musikeinstellungen"
+
+msgid "music.settings.detail"
+msgstr "Menü- und Matchmusik, die Bibliothek, Mein Mix und der Musikordner."
+
+msgid "music.now_playing"
+msgstr "Läuft gerade"
+
+msgid "music.game_track"
+msgstr "Die Musik des Spiels"
+
+msgid "music.fighter_theme"
+msgstr "Thema von {0}"
+
+msgid "music.now_playing.menu"
+msgstr "In den Menüs und in Räumen, nur auf diesem PC."
+
+msgid "music.now_playing.battle"
+msgstr "In diesem Kampf, nur auf diesem PC."
+
+msgid "music.now_playing.elsewhere"
+msgstr "Der Titel der Menüs: Er läuft, wenn das Hauptmenü seine Musik neu startet."
+
+msgid "music.previous"
+msgstr "Vorheriger Titel"
+
+msgid "music.next"
+msgstr "Nächster Titel"
+
+msgid "music.previous_short"
+msgstr "Zurück"
+
+msgid "music.next_short"
+msgstr "Weiter"
+
+msgid "music.step.menu"
+msgstr "Wechselt die Menümusik sofort. Nach dem nächsten Match wählt die Option Menümusik neu."
+
+msgid "music.step.battle"
+msgstr "Wählt den Titel des nächsten Kampfs. Die Musik dieses Kampfs bleibt."
+
+msgid "music.step.live"
+msgstr "Wechselt die Musik dieses Kampfs sofort."
+
+msgid "music.pause"
+msgstr "Pause"
+
+msgid "music.resume"
+msgstr "Fortsetzen"
+
+msgid "music.pause.detail"
+msgstr "Hält die Musik an, wo sie ist. Eine neue Runde oder ein neuer Bildschirm kann sie wieder starten."
+
+msgid "music.up_next"
+msgstr "Als Nächstes"
+
+msgid "music.up_next.detail"
+msgstr "Der nächste Kampf spielt zuerst diesen Titel."
+
+msgid "music.volume"
+msgstr "Musiklautstärke"
+
+msgid "music.volume.detail"
+msgstr "Die Musiklautstärke des Spiels selbst, dieselbe Einstellung wie in seinen Optionen > Sound. Links und Rechts ändern sie."
+
+msgid "music.match"
+msgstr "Matchmusik"
+
+msgid "music.match.detail"
+msgstr "Läuft in jedem Kampf auf diesem PC: offline, online und beim Zuschauen. Der andere Spieler hört seine eigene Wahl, und das Match selbst ändert sich nie."
+
+msgid "music.match.stage"
+msgstr "Thema der Stage"
+
+msgid "music.match.yours"
+msgstr "Thema deines Kämpfers"
+
+msgid "music.match.opponents"
+msgstr "Thema des Gegners"
+
+msgid "music.match.random"
+msgstr "Zufällig"
+
+msgid "music.mix"
+msgstr "Mein Mix"
+
+msgid "music.rematch"
+msgstr "Revanche"
+
+msgid "music.rematch.detail"
+msgstr "Der nächste Kampf mit denselben Kämpfern auf derselben Stage, auf diesem PC."
+
+msgid "music.rematch.new"
+msgstr "Neuer Titel"
+
+msgid "music.rematch.same"
+msgstr "Gleicher Titel"
+
+msgid "music.mods"
+msgstr "Musik von Stage-Mods"
+
+msgid "music.mods.detail"
+msgstr "Ein Stage-Mod mit eigener Musik, auf diesem PC."
+
+msgid "music.mods.mod"
+msgstr "Die Musik des Mods"
+
+msgid "music.mods.game"
+msgstr "Der Titel des Spiels"
+
+msgid "music.menu"
+msgstr "Menümusik"
+
+msgid "music.menu.detail"
+msgstr "Im Hauptmenü und in Räumen, auf diesem PC. Eine Änderung beginnt im Hauptmenü."
+
+msgid "music.menu.game"
+msgstr "Menütitel des Spiels"
+
+msgid "music.menu.endless"
+msgstr "Endlose Lobbymusik"
+
+msgid "music.mix.count"
+msgstr "Titel: {0}"
+
+msgid "music.mix.detail"
+msgstr "Deine eigene Liste von Titeln, aus dem Spiel und aus deinem Ordner, für Matchmusik und Menümusik. Öffne sie, um einen Titel als Nächstes zu spielen oder zu entfernen; die Bibliothek fügt Titel hinzu."
+
+msgid "music.library"
+msgstr "Bibliothek"
+
+msgid "music.library.open"
+msgstr "Alle Titel auf diesem PC, aus dem Spiel und aus deinem Ordner. Wähle einen, um ihn als Nächstes zu spielen oder zu Mein Mix hinzuzufügen."
+
+msgid "music.from_folder"
+msgstr "Aus deinem Musikordner. Ember spielt ihn selbst ab, daher ersetzt die Ultra-Musik des Spiels ihn nicht."
+
+msgid "music.missing"
+msgstr "Fehlt"
+
+msgid "music.missing.detail"
+msgstr "Diese Datei aus Mein Mix ist nicht mehr in deinem Musikordner und wird übersprungen. Wähle sie, um sie zu entfernen."
+
+msgid "music.folder"
+msgstr "Musikordner"
+
+msgid "music.folder.detail"
+msgstr "Gefundene MP3s: {0}. Wähle ihn, um den Ordner zu wählen, aus dem Ember deine eigenen MP3s abspielt, Unterordner eingeschlossen."
+
+msgid "music.folder.open"
+msgstr "Ordner öffnen"
+
+msgid "music.folder.open.detail"
+msgstr "Öffnet deinen Musikordner im Explorer, um MP3s hinzuzufügen oder zu entfernen."
+
+msgid "music.folder.rescan"
+msgstr "Erneut suchen"
+
+msgid "music.folder.rescan.detail"
+msgstr "Liest deinen Musikordner neu ein, für seitdem hinzugefügte oder entfernte Dateien."
+
+msgid "music.folder_title"
+msgstr "Dein Musikordner"
+
+msgid "music.library.detail"
+msgstr "Wählen, um diesen Titel zu Mein Mix hinzuzufügen oder zu entfernen oder ihn als Nächstes zu spielen."
+
+msgid "music.in_mix"
+msgstr "In Mein Mix"
+
+msgid "music.not_in_mix"
+msgstr "Nicht in Mein Mix"
+
+msgid "music.add"
+msgstr "Zu Mein Mix hinzufügen"
+
+msgid "music.remove"
+msgstr "Aus Mein Mix entfernen"
+
+msgid "music.play_next"
+msgstr "Als Nächstes spielen"
+
+msgid "music.unavailable"
+msgstr "Diese Spielversion kann das nicht ändern."
 
 msgid "settings.shortcut_hint"
 msgstr "Hinweis zum Menükürzel"
@@ -2218,7 +2413,7 @@ msgid "about.ember"
 msgstr "Über Ember"
 
 msgid "about.ember_detail"
-msgstr "Inoffizielle Ultra Street Fighter IV-Mod auf Basis von sf4e von Anthony Danducci. Iroh / QUIC, GGPO, Dear ImGui und Inter-Schrift. Build: {0}"
+msgstr "Inoffizielle Ultra Street Fighter IV-Mod auf Basis von sf4e von Anthony Danducci.\nIroh / QUIC, GGPO, Dear ImGui und Inter-Schrift.\nBuild: {0}"
 
 msgid "about.font_license"
 msgstr "Schriftlizenz"
@@ -3346,7 +3541,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Kampfverbindung verloren."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Gegner getrennt. Kampf beendet."
+msgstr "Gegner getrennt. Dieser Kampf zählt nicht."
 
 msgid "runtime.leaving_spectator"
 msgstr "Zuschauen beendet."
@@ -3361,7 +3556,7 @@ msgid "runtime.returning_room"
 msgstr "Zurück zum Raum."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Das Spiel an diesem Tisch wurde abgebrochen. Zurück zum Raum und erneut Bereit drücken."
+msgstr "Kampf abgebrochen. Er zählt nicht: Er wird wiederholt, sobald beide Kämpfer erneut Bereit drücken."
 
 msgid "runtime.match_start_timeout"
 msgstr "Das Spiel ist nicht innerhalb einer Minute gestartet und wurde für beide Spieler abgebrochen. Im Raum erneut Bereit drücken."
@@ -3578,6 +3773,9 @@ msgstr " Ihre Zuschaueransicht endet."
 
 msgid "room.leave.host"
 msgstr " Ein anderes Mitglied wird Host."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nWarteschlange: {3} / Zuschauer: {4}\nSie: {5}"
@@ -4560,6 +4758,8 @@ msgstr "Dieser Raum ist für Spieler mit Kabel. Dein PC ist im WLAN."
 
 msgid "room.reject.ping_over"
 msgstr "Dein Ping zu einem Spieler an diesem Platz liegt über dem Max. Ping dieses Raums."
+msgid "room.reject.silenced"
+msgstr "Sie können in öffentlichen Räumen nicht chatten: Ein Moderator hat Ihr Konto eingeschränkt."
 
 msgid "room.reject.other"
 msgstr "Der Raum hat diese Aktion abgelehnt."
@@ -5335,6 +5535,9 @@ msgstr "Im Raum des Spiels"
 msgid "tournament.state.waiting_opponent"
 msgstr "Warten auf Ihren Gegner"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Warten auf den Turnierdienst"
 
@@ -5343,6 +5546,9 @@ msgstr "Spiel beendet"
 
 msgid "tournament.state.failed"
 msgstr "Angehalten"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Nicht mehr spielen"
@@ -5377,6 +5583,12 @@ msgstr "Öffnet den Raum dieses Spiels oder tritt ihm bei. Das Ergebnis jedes Ka
 msgid "tournament.organizer_detail"
 msgstr "Die Ergebnisse dieses Spiels trägt der Veranstalter ein. Es wird nicht über Ember gespielt."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "Das Turnier setzt dieses Spiel gerade an, oder einer seiner Kämpfe läuft. Spielen erscheint hier, sobald es für Sie bereit ist."
+
 msgid "tournament.finished_detail"
 msgstr "Dieses Spiel ist vorbei."
 
@@ -5405,7 +5617,7 @@ msgid "tournament.done_notice"
 msgstr "Turnierspiel beendet."
 
 msgid "tournament.connection_lost_notice"
-msgstr "Die Verbindung zu Ihrem Gegner wurde unterbrochen. Es wird gewartet, bis das Turnier ein neues Spiel ansetzt."
+msgstr "Die Verbindung zu Ihrem Gegner wurde unterbrochen. Setzt das Turnier das Spiel erneut an, erscheint es unter Turnierspiele. Kommt nichts, sehen Sie auf der Turnierseite nach."
 
 msgid "tournament.stopped_notice"
 msgstr "Turnierspiel angehalten. {0}"
@@ -5435,7 +5647,10 @@ msgid "tournament.link_opened"
 msgstr "Die Turnierseite hat Ihr Spiel geöffnet. Ember betritt seinen Raum, sobald es geht."
 
 msgid "tournament.assigned_notice"
-msgstr "Ein Turnierspiel ist für Sie bereit. Öffnen Sie Ember ID, dann Turnierspiele."
+msgstr "Ihr Turnierspiel ist bereit."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Ein Turnier-Spiel-Link ist angekommen. Verlassen Sie Ihren Raum und spielen Sie es unter Turnierspiele."
@@ -5672,7 +5887,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Auf dem Weg des Spiels geprüft: direkt, {0} ms, {1} ms Schwankung."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Auf dem Weg des Spiels geprüft: über Relay, {0} ms, {1} ms Schwankung."
+msgstr "Über ein Relay geprüft: {0} ms, {1} ms Schwankung. Verbindet sich das Spiel direkt, ist es schneller."
 
 msgid "room.latency.tip.measuring"
 msgstr "Ping wird gemessen..."
@@ -5708,7 +5923,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Discord verbinden für gewertete Spiele"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Spiele zählen für Ihre Klasse und Ihre Punkte nur mit verbundenem Discord-Konto. Ohne Konto können Sie trotzdem spielen."
+msgstr "Öffentliche Räume benötigen ein verbundenes Discord-Konto, und Spiele zählen für Ihre Klasse und Ihre Punkte nur mit einem solchen."
 
 msgid "public.loading"
 msgstr "Räume werden geladen..."
@@ -6279,6 +6494,12 @@ msgstr "Öl immer voll"
 
 msgid "training.data.oil_full.detail"
 msgstr "Hakan behält die größte Menge Öl, als hätte er gerade Oil Shower benutzt. Nur im Training."
+
+msgid "training.data.ultra_music"
+msgstr "Ultra-Musik"
+
+msgid "training.data.ultra_music.detail"
+msgstr "Die Musik wechselt zum Ultra-Stück, solange beide Ultras bereit sind. Aus behält die Musik der Stage. Training und Matches in Übungsräumen."
 
 msgid "training.color_key"
 msgstr "Farblegende"
@@ -7612,11 +7833,23 @@ msgstr "Auswählen, dann die Taste drücken, die im Training eine Aufnahme start
 msgid "button_layout.training_play_detail"
 msgstr "Auswählen, dann die Taste drücken, die im Training den gewählten Slot abspielt und stoppt, wie F8. Im Training spielt diese Taste nur ab; in Kämpfen behält sie ihren Angriff."
 
+msgid "button_layout.training_reset"
+msgstr "Training: Zurücksetzen"
+
+msgid "button_layout.training_save"
+msgstr "Training: Speichern"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Auswählen, dann die Taste drücken, die im Training beide Kämpfer an die gespeicherte Position zurücksetzt, wie ein Tippen auf View. Im Training setzt diese Taste nur zurück; in Kämpfen behält sie ihren Angriff."
+
+msgid "button_layout.training_save_detail"
+msgstr "Auswählen, dann die Taste drücken, die im Training die Position speichert, wie das Halten von View. Im Training speichert diese Taste nur; in Kämpfen behält sie ihren Angriff."
+
 msgid "button_layout.training_clear"
 msgstr "Trainingstasten löschen"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Schaltet die Tasten für Aufnahme und Wiedergabe im Training aus."
+msgstr "Schaltet die Tasten für Aufnahme, Wiedergabe, Zurücksetzen und Speichern im Training aus."
 
 msgid "button_layout.training_cleared"
 msgstr "Die Trainingstasten sind aus."
@@ -9095,26 +9328,23 @@ msgstr "Alle"
 msgid "settings.fight_chat_detail"
 msgstr "Der Raumchat erscheint einige Sekunden über einem Match, in dem du spielst oder zuschaust: von den Spielern an deinem Tisch, vom ganzen Raum oder gar nicht."
 
-msgid "settings.quick_lines"
-msgstr "Schnellnachrichten"
+msgid "settings.fight_chat_key"
+msgstr "Nachrichtentaste"
 
-msgid "settings.quick_lines_detail"
-msgstr "Halte im Match Back gedrückt und drücke eine Richtung, oder drücke F1 bis F4, um eine Schnellnachricht an den Raum zu senden. Dein Kämpfer bleibt stehen, solange Back gehalten wird."
+msgid "settings.fight_chat_key_detail"
+msgstr "Die Taste, die im Match das Nachrichtenfeld öffnet. Wähle eine andere, wenn Enter eine deiner Spieltasten ist. Mit „Aus“ bleibt der Chat sichtbar, aber ohne Feld zum Schreiben."
 
-msgid "settings.quick_slot_up"
-msgstr "Back + Oben (F1)"
+msgid "key.enter"
+msgstr "Enter"
 
-msgid "settings.quick_slot_right"
-msgstr "Back + Rechts (F2)"
+msgid "fightchat.prompt"
+msgstr "{0} drücken, um zu schreiben"
 
-msgid "settings.quick_slot_down"
-msgstr "Back + Unten (F3)"
+msgid "fightchat.note"
+msgstr "Enter sendet, Esc schließt. Dein Kämpfer bleibt stehen, solange du schreibst."
 
-msgid "settings.quick_slot_left"
-msgstr "Back + Links (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "Die Nachricht, die dies sendet. Links und Rechts wählen eine andere."
+msgid "fightchat.note_watching"
+msgstr "Enter sendet, Esc schließt."
 
 msgid "room.v2.unread"
 msgstr "{0} ungelesen"
@@ -10219,3 +10449,213 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Ember-Unterstützer"
+
+msgid "card.about_supporter"
+msgstr "{0} · Ember-Unterstützer"
+
+msgid "conduct.title"
+msgstr "Verhaltenskodex"
+
+msgid "conduct.intro"
+msgstr "Bevor Sie in öffentlichen Räumen spielen"
+
+msgid "conduct.intro_detail"
+msgstr "Öffentliche Räume sind für alle offen. Um darin zu spielen, akzeptieren Sie den Verhaltenskodex von Ember. Er gilt für alles, was Sie schreiben und zeigen: Chat, Ihren Namen und Raumnamen."
+
+msgid "conduct.respect"
+msgstr "Respektieren Sie andere Spieler"
+
+msgid "conduct.respect_detail"
+msgstr "Keine Hassrede, Schimpfwörter, Belästigung, Drohungen oder sexuelle Inhalte. Zielen Sie niemanden wegen dessen, wer er ist, an."
+
+msgid "conduct.fair"
+msgstr "Fair spielen"
+
+msgid "conduct.fair_detail"
+msgstr "Kein Betrug, keine Manipulation von Ember oder dem Spiel und keine Ausnutzung von Bugs, um anderen Spielern das Spiel zu ruinieren."
+
+msgid "conduct.spam"
+msgstr "Halten Sie es sauber"
+
+msgid "conduct.spam_detail"
+msgstr "Kein Spam oder Werbung, und stellen Sie sich nicht als einen anderen Spieler oder Moderator dar."
+
+msgid "conduct.consequences"
+msgstr "Wenn Sie ihn brechen"
+
+msgid "conduct.consequences_detail"
+msgstr "Die Moderatoren von Ember greifen auf Basis dessen ein, was sie sehen, und dessen, was Spieler melden. Je nach Vorfall:\n\nVerwarnung: Sie lesen sie und bestätigen sie vor Ihrem nächsten öffentlichen Raum.\nStummschaltung: Sie können noch spielen, aber Sie können weder chatten noch Räume erstellen.\nTimeout: keine öffentlichen Räume für eine Weile.\nSperre: keine öffentlichen Räume.\n\nFälle gelten für die Konten, die Sie verbunden haben, nicht nur für Ihre Ember ID."
+
+msgid "conduct.accept"
+msgstr "Akzeptieren"
+
+msgid "conduct.accept_detail"
+msgstr "Akzeptieren Sie den Verhaltenskodex und fahren Sie fort. Sie werden nur dann erneut gefragt, wenn er sich ändert."
+
+msgid "conduct.later"
+msgstr "Nicht jetzt"
+
+msgid "conduct.later_detail"
+msgstr "Öffentliche Räume bleiben geschlossen, bis Sie akzeptieren. Private Räume sind nicht betroffen."
+
+msgid "moderation.title"
+msgstr "Moderation"
+
+msgid "moderation.warning_title"
+msgstr "Verwarnung eines Moderators"
+
+msgid "moderation.mute_title"
+msgstr "Sie sind stummgeschaltet"
+
+msgid "moderation.timeout_title"
+msgstr "Sie sind in einem Timeout"
+
+msgid "moderation.ban_title"
+msgstr "Sie sind von öffentlichen Räumen gesperrt"
+
+msgid "moderation.reason"
+msgstr "Grund des Moderators"
+
+msgid "moderation.warning_detail"
+msgstr "Lesen Sie den Grund und bestätigen Sie ihn, um wieder in öffentlichen Räumen zu spielen. Ein erneuter Verstoß gegen den Verhaltenskodex kann zu einer Stummschaltung, einem Timeout oder einer Sperre führen."
+
+msgid "moderation.mute_detail"
+msgstr "Sie können öffentliche Räume betreten und spielen, aber Sie können weder chatten noch Räume erstellen."
+
+msgid "moderation.timeout_detail"
+msgstr "Sie können öffentliche Räume nicht betreten oder erstellen, bis der Timeout endet. Private Räume sind nicht betroffen."
+
+msgid "moderation.ban_detail"
+msgstr "Sie können öffentliche Räume nicht betreten oder erstellen. Private Räume sind nicht betroffen."
+
+msgid "moderation.ends"
+msgstr "Endet"
+
+msgid "moderation.ends_detail"
+msgstr "In der Zeit Ihres PCs."
+
+msgid "moderation.never_ends"
+msgstr "Kein Endezeitpunkt gesetzt"
+
+msgid "moderation.appeal"
+msgstr "Denken Sie, dass dies falsch ist?"
+
+msgid "moderation.appeal_detail"
+msgstr "Fragen Sie einen Moderator auf dem Discord-Server von Ember, den Fall zu prüfen."
+
+msgid "moderation.acknowledge"
+msgstr "Ich verstehe"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Bestätigen Sie die Verwarnung und fahren Sie zum Raum fort."
+
+msgid "moderation.later_detail"
+msgstr "Verlassen Sie ohne Bestätigung. Öffentliche Räume bleiben geschlossen, bis Sie es tun."
+
+msgid "moderation.back_detail"
+msgstr "Zurück zu öffentlichen Räumen."
+
+msgid "moderation.reading"
+msgstr "Ihren Status wird geprüft..."
+
+msgid "moderation.saving"
+msgstr "Speichern..."
+
+msgid "public.failure.conduct_required"
+msgstr "Akzeptieren Sie zuerst den Verhaltenskodex in Öffentlichen Räumen."
+
+msgid "public.failure.warning_pending"
+msgstr "Eine Verwarnung eines Moderators wartet auf Sie. Öffnen Sie Öffentliche Räume, um sie zu lesen."
+
+msgid "public.failure.sanctioned"
+msgstr "Ein Fall eines Moderators hält Sie von öffentlichen Räumen fern. Öffnen Sie Öffentliche Räume, um zu sehen, warum."
+
+msgid "public.failure.discord_required"
+msgstr "Öffentliche Räume benötigen ein verbundenes Discord-Konto. Discord verbinden in Einstellungen > Online > Discord zuerst."
+
+msgid "public.failure.discord_too_new"
+msgstr "Ihr Discord-Konto ist für öffentliche Räume noch zu neu. Versuchen Sie es in einigen Tagen erneut."
+
+msgid "public.failure.steam_required"
+msgstr "Öffentliche Räume benötigen Ihr Steam-Konto. Starten Sie das Spiel über Steam."
+
+msgid "public.failure.account_required"
+msgstr "Öffentliche Räume benötigen Ihr Steam-Konto oder ein verbundenes Discord-Konto. Starten Sie das Spiel über Steam oder verbinden Sie Discord unter Einstellungen > Online > Discord."
+
+msgid "public.failure.name_refused"
+msgstr "Dieser Raumname ist nicht erlaubt. Wählen Sie einen anderen."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Dieser Raumdienst unterstützt noch keine Moderation."
+
+msgid "report.action"
+msgstr "Melden"
+
+msgid "report.action_detail"
+msgstr "Die Moderatoren von Ember auf diesen Spieler hinweisen. Die Meldung zeigt Ihren Namen nicht."
+
+msgid "report.title"
+msgstr "{0} melden"
+
+msgid "report.reason.hate"
+msgstr "Hassrede"
+
+msgid "report.reason.harassment"
+msgstr "Belästigung"
+
+msgid "report.reason.name"
+msgstr "Anstößiger Name"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Betrug"
+
+msgid "report.reason.other"
+msgstr "Etwas anderes"
+
+msgid "report.reason_detail"
+msgstr "Vor dem Senden werden Sie noch einmal gefragt."
+
+msgid "report.confirm.hate"
+msgstr "{0} wegen Hassrede melden?"
+
+msgid "report.confirm.harassment"
+msgstr "{0} wegen Belästigung melden?"
+
+msgid "report.confirm.name"
+msgstr "{0} wegen eines anstößigen Namens melden?"
+
+msgid "report.confirm.spam"
+msgstr "{0} wegen Spam melden?"
+
+msgid "report.confirm.cheating"
+msgstr "{0} wegen Betrugs melden?"
+
+msgid "report.confirm.other"
+msgstr "{0} aus einem anderen Grund melden?"
+
+msgid "report.back_detail"
+msgstr "Ohne Meldung zur Seite des Spielers zurückkehren."
+
+msgid "report.sending"
+msgstr "Meldung wird gesendet..."
+
+msgid "report.sent"
+msgstr "Gemeldet. Die Moderatoren von Ember sehen sich das an."
+
+msgid "report.already"
+msgstr "Bereits gemeldet."
+
+msgid "report.not_together"
+msgstr "Sie können Spieler melden, mit denen Sie in den letzten zwei Stunden in einem öffentlichen Raum waren."
+
+msgid "report.limited"
+msgstr "Sie haben heute die höchste erlaubte Zahl an Meldungen gesendet."
+
+msgid "report.failed"
+msgstr "Die Meldung konnte nicht gesendet werden. Versuchen Sie es später erneut."

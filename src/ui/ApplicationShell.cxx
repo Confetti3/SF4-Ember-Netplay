@@ -129,7 +129,7 @@ bool ApplicationShell::SendJoin(const ShellView& view, const Submit& submit) {
     return true;
 }
 bool ApplicationShell::SendLeave(const ShellView& view, const Submit& submit) {
-    if (!Send(commands::LeaveRoom{view.session.generation}, submit)) return false;
+    if (!Send(commands::LeaveRoom{view.session.generation, commands::CloseCause::Menu}, submit)) return false;
     std::fill(std::begin(invitation_), std::end(invitation_), '\0');
     return true;
 }
@@ -184,6 +184,8 @@ bool ApplicationShell::UpdateRoomFeedback(const ShellView& v) {
  roomUpdateVisible_=healthyRoom&&clock_.Now()<roomUpdateUntil_;
  return healthyRoom;
 }
+// The shell's own save failures (not queued, not confirmed, invalid); a store error keeps its own reason.
+void ApplicationShell::FailSave() { saveFailed_=true;error_=loc::T("error.settings_not_saved"); }
 void ApplicationShell::UpdatePreferenceSave(const ShellView& v,const Submit& submit) {
  using namespace netplay; auto& nav=menu_.navigation;
  if(saveQueued_&&!v.settingsPending){
@@ -193,14 +195,21 @@ void ApplicationShell::UpdatePreferenceSave(const ShellView& v,const Submit& sub
     profileSavePending_=false;error_.clear();ShowNotice(loc::Tf("notice.profile_saved",selection::FindFighter(v.preferences.mainFighter)->name),Tone::Success,clock_.Now()+3);
     if(nav.Screen()=="main-character")nav.Return();
    }
-  }else if(clock_.Now()>saveAt_+2){saveQueued_=false;saveFailed_=true;retrySave_=false;error_=loc::T("error.settings_not_saved");}
+  }else if(clock_.Now()>saveAt_+2){saveQueued_=false;retrySave_=false;FailSave();}
  }
  if(!preferencesDirty_&&!saveQueued_&&!saveFailed_&&!v.settingsPending)preferences_=v.preferences;
  SyncLayoutPaths(v);
  if(!v.settingsError.empty()&&!retrySave_&&!saveQueued_)saveFailed_=true;
- if(preferencesDirty_&&!saveQueued_&&!saveFailed_&&!v.settingsPending&&MaySave(v,preferences_)&&preferences_.Valid()&&clock_.Now()>=saveAt_){
-  DropStaleAwards(v);
-  if(SavePreferences(v,submit)){saveQueued_=true;savingPreferences_=preferences_;saveAt_=clock_.Now();}else saveFailed_=true;
+ if(preferencesDirty_&&!saveQueued_&&!saveFailed_&&!v.settingsPending&&MaySave(v,preferences_)){
+  // Invalid preferences are never sent; this ends Saving... in Save failed.
+  if(const auto invalid=preferences_.InvalidPart();!invalid.empty()){
+   FailSave();
+   // The shell's only channel to the log is LayoutLog, so the line reads "Input: settings not saved: ...".
+   LayoutLog(v,submit,"settings not saved: invalid "+invalid);
+  }else if(clock_.Now()>=saveAt_){
+   DropStaleAwards(v);
+   if(SavePreferences(v,submit)){saveQueued_=true;savingPreferences_=preferences_;saveAt_=clock_.Now();}else FailSave();
+  }
  }
 }
 std::vector<MenuEntry> ApplicationShell::BuildRows(const ShellView& v,const std::string& screen,bool idle,bool opening,const DrawSelection& selection,const DrawSelection& developer,std::string& title) {
@@ -332,11 +341,11 @@ std::pair<std::string,Tone> ApplicationShell::UpdateStatus(const ShellView& v,co
    status=deadline.text;statusTone=Tone::Pending;
   }
  }
- // A tournament room says what its next game waits for: the other fighter,
- // or the tournament service's go-ahead.
+ // A tournament room says what its next game waits for: the other fighter
+ // (and who to tell if they never come), or the tournament's go-ahead.
  if((screen=="room"||screen=="room-table")&&v.room.tournament.Active()){
   if(v.tournament.waitingForPermit){status=loc::T("tournament.state.waiting_permit");statusTone=Tone::Pending;}
-  else if(v.tournament.waitingForOpponent){status=loc::T("tournament.state.waiting_opponent");statusTone=Tone::Pending;}
+  else if(v.tournament.waitingForOpponent){status=loc::T("tournament.waiting_opponent_status");statusTone=Tone::Pending;}
  }
  if(clock_.Now()>=noticeUntil_)notice_.clear();
  if(error_!=lastError_){lastError_=error_;errorSince_=clock_.Now();errorScreen_=screen;}
@@ -387,7 +396,7 @@ void ApplicationShell::PublishPlayerCard(const ShellView& v) {
  // What the player picked on the awards wall, while it is earned.
  if(const auto a=WornAward(v,preferences_.wornTitle)){tag.title=AwardTitle(a);tag.tier=v2::FrameTier(a.Current().tier);}
  if(const auto a=WornAward(v,preferences_.wornIcon)){tag.icon=a.family->icon;tag.iconTier=v2::FrameTier(a.Current().tier);}
- if(standing.loaded&&standing.value.kind==netplay::rankings::Standing::Kind::Ranked&&standing.value.classesShown)tag.marks.badge=standing.value.badge;
+ if(standing.loaded)tag.marks.badge=standing.value.ShownBadge();
  if(card.country.Present())tag.about=CountryName(card.country);
  if(tag.marks.badge.HasClass())tag.about+=(tag.about.empty()?"":" \xC2\xB7 ")+loc::Tf("class.tip",ClassName(tag.marks.badge.band));
  tag.facts={{loc::T("profile.main_badge"),selection::FindFighter(preferences_.mainFighter)->name}};
@@ -501,7 +510,7 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
  const ScreenPanel* owner=ScreenOf(screen);
  // The room's screens first, then the panel that owns the screen; what neither takes is the shell's.
  if(screen.compare(0,4,"room")==0)RoomAction(a,v,submit);
- else if(owner&&owner->Adjust(ScreenFrame{*this,v,screen},a)){}
+ else if(owner&&owner->Adjust(ScreenFrame{*this,v,screen},a,submit)){}
  else if(a.id=="invite-text")std::snprintf(invitation_,sizeof(invitation_),"%s",a.text.c_str());
  else if(a.id=="language")SetLanguage(std::string(loc::NextPreference(languagePreference_,a.delta)));
  else if(a.id=="launch-update-check")SetLaunchCheck(a.delta>0);
@@ -538,6 +547,7 @@ void ApplicationShell::AnswerDialog(const Submit& submit) {
  const NoticeResult result=menu_.TakeNoticeResult();
  switch(result){
  case NoticeResult::CreatePublicRoom:openPublicCreate_=true;break;
+ case NoticeResult::ReportPlayer:reports_.Confirm();break;
  case NoticeResult::HideGameSettings:{std::string diagnostic;platform::HideGameSettingsCardForever(diagnostic);break;}
  case NoticeResult::OpenButtonLayout:if(dialogContext_.pad)OpenButtonLayout(*dialogContext_.pad);break;
  case NoticeResult::LeaveButtonLayout:{
@@ -573,10 +583,11 @@ void ApplicationShell::Background(const ShellView& v,const room::Snapshot& room,
  const double now=clock_.Update(ImGui::GetTime());
  CancelLayoutCapture(v,submit);
  // The save goes on while Ember is hidden, as it does while it shows: any
- // edit left unsaved (a room's open settings, or any setting at an idle main
- // menu) goes out when its gate opens (MaySave), and the runtime's
- // acknowledgment is taken here too, so the profile's Saved notice and its
- // Return from the main-character screen are done when Ember shows again.
+ // edit left unsaved goes out when the gates `v` carries open (MaySave; the
+ // game's hidden frame carries a room's open settings' alone), and the
+ // runtime's acknowledgment is taken here too, so the profile's Saved notice
+ // and its Return from the main-character screen are done when Ember shows
+ // again. The preferences fight chat reads over a fight are taken here.
  UpdatePreferenceSave(v,submit);
  UpdatePadSetup(v,submit,false);
  // What the screens asked of the runtime while they showed is closed first: a hidden Ember must not keep the friends sync or a profile open through a match.
@@ -586,7 +597,9 @@ void ApplicationShell::Background(const ShellView& v,const room::Snapshot& room,
  // Following goes on while Ember is hidden: a streamer hides it to show the games.
  UpdateFollow(v,now,submit);
  // Not read: the player is not looking at Chat while Ember is hidden, whatever screen it was left on.
+ // A message held there goes out all the same.
  ObserveChat(v,room);
+ FlushChat(v,submit);
  identity_.Hidden(v,submit,now);
  // The game is on screen: notices go into Notifications without a card over
  // it, and a card the game covered before its time is owed a showing.
@@ -670,6 +683,10 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  publicRooms_.Update(v,nav.Screen(),identity_.UsableBridge(v),identity_.Waiting(),submit,now);
  UpdatePublicBridge(v,nav.Screen());
  {std::string said;if(publicRooms_.TakeSaid(said)){ShowNotice(said,Tone::Error,now+6);}}
+ // A refusal at moderation's door opens the code of conduct or the case behind it.
+ {std::string screen;if(publicRooms_.TakeScreen(screen))nav.Push(screen);}
+ // A gate screen still open after the gate was dropped (the shell hidden) has nothing left to show.
+ if(ModerationGate::Owns(nav.Screen())&&!publicRooms_.Gate().Showing())nav.Return();
  rankings_.Update(v,nav.Screen(),identity_.UsableBridge(v),RankingsPanel::OwnListing(preferences_,v.automaticCountry),submit);
  // Friends first: a Join or Watch question that ends over a card returns to it here, so the card panels build for the screen this frame shows.
  friends_.Update(v,nav,identity_.UsableBridge(v),submit);
@@ -679,6 +696,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  friends_.Publish(v,nav.Screen(),notices_,now);
  // What an action from a room or the Friends tab came to: said again if Ember hides it before it is read.
  {Notifications::Item said;if(friends_.TakeSaid(said.text,said.tone)){const double seconds=said.tone==Tone::Error?6:4;said.again=true;Tell(std::move(said),seconds);}}
+ UpdateReport(v,submit);
  // Over the post-match prompt a card's keys are the prompt's; on a free screen what was not seen is shown again.
  {const bool prompt=nav.Screen()=="post-match";notices_.Show(now,prompt,!prompt&&nav.Mode()==MenuNavigation::Modal::None);}
  {std::string said;if(rankings_.TakeSaid(said)){ShowNotice(said,Tone::Error,now+6);}}
@@ -693,7 +711,9 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   if(v.tournament.phase==Phase::Finished&&v.tournament.reason==netplay::tournament::ConnectionLostReason){
    Say(loc::T("tournament.connection_lost_notice"),Tone::Pending,30,ToastKind::Match);
   }
-  else if(v.tournament.phase==Phase::Finished)Say(loc::T("tournament.done_notice"),Tone::Success,12,ToastKind::Match);
+  // Finished is also the bridge's word for a match its organizer closed, with
+  // or without a game: the result is the site's to say, so the tone is neutral.
+  else if(v.tournament.phase==Phase::Finished)Say(loc::T("tournament.done_notice"),Tone::Neutral,12,ToastKind::Match);
   else if(v.tournament.phase==Phase::Failed){
    // A version that differs from the opponent's is the one stop the player
    // can fix: the toast offers the update check (Help & about).
@@ -727,10 +747,15 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   }else{notice_=loc::T("tournament.link_waiting");noticeTone_=Tone::Pending;}
   noticeUntil_=now+15;
  }
- // A match newly assigned is announced outside a room, so the player never
- // has to go looking for it.
- if(v.session.room==RoomState::Idle&&identity_.TakeAssigned(v)){
-  Say(loc::T("tournament.assigned_notice"),Tone::Success,15,ToastKind::Match,{{loc::T("toast.open"),"tournament-matches",""},{loc::T("updates.launch_later")}});
+ // A match newly assigned is announced once, wherever the player is, so they
+ // never have to go looking for it: in a room they must leave first, with that
+ // step (IdentityPanel::RoomForPlayOf). While a match is played it waits, as
+ // its room is not one to leave; it is told once that match ends, as Ember
+ // leaves that room by itself. Over a battle the card is not drawn (Toasts).
+ if(!netplay::tournament::PlayUnderWay(v.tournament.phase)&&identity_.TakeAssigned(v)){
+  const bool leaveFirst=IdentityPanel::RoomForPlayOf(v)==IdentityPanel::RoomForPlay::LeaveFirst;
+  Say(loc::T(leaveFirst?"tournament.assigned_in_room":"tournament.assigned_notice"),Tone::Success,15,ToastKind::Match,
+   {{loc::T("toast.open"),"tournament-matches",""},{loc::T("updates.launch_later")}});
  }
  // A Discord connect link opens Connect Discord for its service, where the
  // player decides. In a room it waits until the room closes.
@@ -781,7 +806,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  // Each screen sets its header (eyebrow, chips), tabs, bell, detail pane and
  // typing below, every frame; the screens drawn first (Button layout, Pad
  // setup) set their own.
- menu_.eyebrow.clear();menu_.headerChips.clear();menu_.headerLinks.clear();menu_.tabs.clear();menu_.tab=-1;menu_.statusLeads.clear();menu_.customDetail=false;menu_.typesText=false;
+ menu_.eyebrow.clear();menu_.headerChips.clear();menu_.headerLinks.clear();menu_.tabs.clear();menu_.tab=-1;menu_.statusLeads.clear();menu_.customDetail=false;menu_.typesText=false;menu_.pageWords.clear();
  if(DrawButtonLayout(v,submit)||DrawPadSetup(v,submit))return false;
  // The room board shows a Big picture in its tables' place instead (this frame's word, boardPicture_).
  if(v.watchedPicture&&!boardPicture_&&DrawWatchedPicture(v.watchedPicture,preferences_.pictureSpot,v.CanEditRoomSettings())){preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
@@ -874,6 +899,8 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
    menu_.exitName=opening?MenuScreenLabel(OpeningScreen(v)):loc::T("screen.game");
    menu_.backHint=loc::Tf("menu.return_to",menu_.exitName);
   }else menu_.backInert=true;
+  // Y opens the music controls, for the pad: F12 is a key a Steam Deck has not got. In a room Y is the room's.
+  if(!inRoom)menu_.shortcutHints=ShortcutHints({{MenuInput::Options,loc::T("home.music")}});
  }
  // The screen's panel dresses the menu last, over the defaults above.
  if(owner)owner->Dress(frame,menu_);
@@ -914,6 +941,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
   // A panel that takes a shortcut before the room's own (the Friends tab's More is reachable on a pad in a room).
   else if(owner&&owner->TakesShortcut(frame,a))owner->Shortcut(frame,a);
   // In a room its shortcuts work from every screen, before any panel's.
+  else if(screen=="home"&&!inRoom&&a.delta==MenuInput::Options)submit(ShellAction{OpenMusicSettings{}});
   else if(inRoom)RoomShortcut(a,v);
   else if(owner)owner->Shortcut(frame,a);
  }else if(a.kind==MenuAction::Chosen){

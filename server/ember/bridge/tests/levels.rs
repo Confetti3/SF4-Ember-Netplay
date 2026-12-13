@@ -23,7 +23,7 @@ async fn each_players_fighter_earns_points_from_a_game() {
     assert_eq!(
         own(&bridge, &first).await,
         json!({ "points": "counted", "fighters": [],
-            "account": { "points": 0, "games": 0, "wins": 0, "tier": 0, "floor": 0, "next": 500 } })
+            "account": { "points": 0, "games": 0, "wins": 0, "tier": 0, "floor": 0, "next": 100 } })
     );
     assert_eq!(
         own(&bridge, &unlinked).await,
@@ -40,16 +40,16 @@ async fn each_players_fighter_earns_points_from_a_game() {
     assert_eq!(
         own(&bridge, &first).await,
         json!({ "points": "counted",
-            "account": { "points": 2, "games": 1, "wins": 1, "tier": 0, "floor": 0, "next": 500 },
+            "account": { "points": 2, "games": 1, "wins": 1, "tier": 0, "floor": 0, "next": 100 },
             "fighters": [
-            { "fighter": 3, "points": 2, "games": 1, "wins": 1, "tier": 0, "floor": 0, "next": 200 }] })
+            { "fighter": 3, "points": 2, "games": 1, "wins": 1, "tier": 0, "floor": 0, "next": 50 }] })
     );
     assert_eq!(
         own(&bridge, &second).await,
         json!({ "points": "counted",
-            "account": { "points": 1, "games": 1, "wins": 0, "tier": 0, "floor": 0, "next": 500 },
+            "account": { "points": 1, "games": 1, "wins": 0, "tier": 0, "floor": 0, "next": 100 },
             "fighters": [
-            { "fighter": 7, "points": 1, "games": 1, "wins": 0, "tier": 0, "floor": 0, "next": 200 }] })
+            { "fighter": 7, "points": 1, "games": 1, "wins": 0, "tier": 0, "floor": 0, "next": 50 }] })
     );
     // The poll after reports the same game: it counted once.
     ember_bridge::poll_rooms(bridge.state()).await;
@@ -71,13 +71,13 @@ async fn each_players_fighter_earns_points_from_a_game() {
     assert_eq!(
         own(&bridge, &first).await["fighters"],
         json!([
-            { "fighter": 0, "points": 2, "games": 1, "wins": 1, "tier": 0, "floor": 0, "next": 200 },
-            { "fighter": 3, "points": 6, "games": 3, "wins": 3, "tier": 0, "floor": 0, "next": 200 }])
+            { "fighter": 0, "points": 2, "games": 1, "wins": 1, "tier": 0, "floor": 0, "next": 50 },
+            { "fighter": 3, "points": 6, "games": 3, "wins": 3, "tier": 0, "floor": 0, "next": 50 }])
     );
     // The account counts every game, the fighters each their own.
     assert_eq!(
         own(&bridge, &first).await["account"],
-        json!({ "points": 8, "games": 4, "wins": 4, "tier": 0, "floor": 0, "next": 500 })
+        json!({ "points": 8, "games": 4, "wins": 4, "tier": 0, "floor": 0, "next": 100 })
     );
     // A game with a fighter who has no Discord account counts for nobody.
     play(
@@ -234,7 +234,7 @@ async fn a_game_without_fighters_is_rated_and_earns_account_points_only() {
     assert_eq!(levels["fighters"], json!([]));
     assert_eq!(
         levels["account"],
-        json!({ "points": 2, "games": 1, "wins": 1, "tier": 0, "floor": 0, "next": 500 })
+        json!({ "points": 2, "games": 1, "wins": 1, "tier": 0, "floor": 0, "next": 100 })
     );
     assert_eq!(account_points(&bridge, "200").await, Some((1, 0)));
 
@@ -360,9 +360,9 @@ async fn a_player_who_does_not_take_part_earns_points_and_shows_them() {
     assert_eq!(
         own(&bridge, &second).await,
         json!({ "points": "counted",
-            "account": { "points": 1, "games": 1, "wins": 0, "tier": 0, "floor": 0, "next": 500 },
+            "account": { "points": 1, "games": 1, "wins": 0, "tier": 0, "floor": 0, "next": 100 },
             "fighters": [
-            { "fighter": 7, "points": 1, "games": 1, "wins": 0, "tier": 0, "floor": 0, "next": 200 }] })
+            { "fighter": 7, "points": 1, "games": 1, "wins": 0, "tier": 0, "floor": 0, "next": 50 }] })
     );
 
     // A card is public: others see the points of a player who does not take
@@ -431,17 +431,17 @@ async fn set_account_points(bridge: &Bridge, account: &'static str, games: u64, 
 async fn account_points_use_their_own_tier_thresholds() {
     let (bridge, _fake, room_id, first, second) = two_players().await;
     // (games, wins) -> (points, tier, floor, next), at and just under each
-    // threshold: 500, 2000, 5000 and 10000.
+    // threshold: 100, 400, 1200 and 3000.
     for (games, wins, tier, floor, next) in [
-        (300, 199, 0, 0, Some(500)),
-        (300, 200, 1, 500, Some(2000)),
-        (1000, 999, 1, 500, Some(2000)),
-        (1000, 1000, 2, 2000, Some(5000)),
-        (2500, 2499, 2, 2000, Some(5000)),
-        (2500, 2500, 3, 5000, Some(10_000)),
-        (5000, 4999, 3, 5000, Some(10_000)),
-        (5000, 5000, 4, 10_000, None),
-        (9000, 3000, 4, 10_000, None),
+        (60, 39, 0, 0, Some(100)),
+        (60, 40, 1, 100, Some(400)),
+        (200, 199, 1, 100, Some(400)),
+        (200, 200, 2, 400, Some(1200)),
+        (600, 599, 2, 400, Some(1200)),
+        (600, 600, 3, 1200, Some(3000)),
+        (1500, 1499, 3, 1200, Some(3000)),
+        (1500, 1500, 4, 3000, None),
+        (9000, 3000, 4, 3000, None),
     ] {
         set_account_points(&bridge, "100", games, wins).await;
         let points = games + wins;

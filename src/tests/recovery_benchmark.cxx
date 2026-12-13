@@ -1214,10 +1214,10 @@ json RunNativeGgpo(const Options& options) {
         const auto roomBytes = RoomBytes(run.room);
         const auto hostCommand = json{{"type", "prepare_game"}, {"epoch", run.epoch}, {"peer", run.guestId},
             {"room", roomBytes}, {"generation", 1}, {"capability", capability}, {"local_port", hostProxy.HelperPort()},
-            {"max_packet", 1024}, {"dial", false}};
+            {"max_packet", 1024}, {"dial", false}, {"role", "fighter"}};
         const auto guestCommand = json{{"type", "prepare_game"}, {"epoch", run.epoch}, {"peer", run.hostId},
             {"room", roomBytes}, {"generation", 1}, {"capability", capability}, {"local_port", guestProxy.HelperPort()},
-            {"max_packet", 1024}, {"dial", true}};
+            {"max_packet", 1024}, {"dial", true}, {"role", "fighter"}};
         if (!run.Send(run.host, hostCommand) || !run.Send(run.guest, guestCommand) ||
             !run.Wait([&] { return run.hostVirtual != 0 && run.guestVirtual != 0; }, options.timeoutMs)) {
             failure = run.error.empty() ? "game_mapping_timeout" : run.error; break;

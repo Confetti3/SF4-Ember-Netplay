@@ -238,6 +238,7 @@ play's Relay row ("Relay: Ember US (Kansas) · connected").
 - `POST /rooms` `{ room_id, name, capacity, build_id, creator, bridge_id, ticket_key, ticket_kid, own_delay? }` (`own_delay` only when true; the supervisor writes it on to the room host's configuration line the same way) → `{ invitation, region }` once the host reports `hosted`.
 - `GET /rooms` → `[{ room_id, members, capacity, tables_playing, invitation, banned: [ember_id], opened }]`, polled by the bridge. `members` is the latest count; `opened` is the supervisor's latch, set the first time a status with at least one member arrives and kept for the room's life. The bridge sets `rooms.opened_at` from `opened`, not from the count a poll happens to see, so a creator who joined and left between two polls still ends creator-only admission; it lists a room on the current count. A supervisor that omits the field is judged by the count.
 - `DELETE /rooms/{room_id}`.
+- `PUT /rooms/{room_id}/silenced` `{ accounts }`: the Ember IDs the room takes no chat from, the whole set each time. The supervisor writes it to the room host's stdin as `{ "type": "silenced", "accounts": [...] }` (MODERATION.md, "In the room").
 - `GET /health`.
 
 A room's `status` line and its `GET /rooms` entry also carry an optional

@@ -78,6 +78,36 @@ void SessionServer::HandleSessionHello(session::Connection conn, const json& msg
 	}
 }
 
+void SessionServer::RefuseRoomAction(session::Connection conn, room::MemberId member, std::uint64_t actionId, room::RejectReason reason) {
+	SessionProtocol::RoomResultMessage refused;
+	refused.result.accepted = false;
+	refused.result.reason = reason;
+	refused.actionId = actionId;
+	refused.result.snapshot = _roomAuthority->SnapshotFor(member);
+	Respond(conn, json(refused));
+}
+
+room::RejectReason SessionServer::ServerRefusal(session::Connection conn, room::MemberId member, const room::Action& action) const {
+	// Who is silenced is the bridge's word, not the room's.
+	if (room::IsSpeech(action.kind)) {
+		const auto admission = _connectionAdmissions.find(conn);
+		if (admission != _connectionAdmissions.end() && _silencedAccounts.count(admission->second.account)) return room::RejectReason::Silenced;
+	}
+	// A table's keeper readies only over the fighter and edition they won with,
+	// as the match data the game starts from holds them: a pick the host
+	// refused (HandleSetChara) or a pairing's cleared data would start them
+	// as someone else.
+	if (action.kind == room::ActionKind::Ready && action.table < room::TableCount) {
+		// A table with no match data yet reads as the empty data it starts from.
+		const auto data = _roomMatchData.find(action.table);
+		const auto chara = data == _roomMatchData.end() ? SessionProtocol::MatchData().chara : data->second.chara;
+		const int side = RoomSideFor(conn, action.table);
+		if (side >= 0 && !_roomAuthority->FighterAllowed(member, chara[side].charaID, selection::FromNative(chara[side]).edition))
+			return room::RejectReason::Unauthorized;
+	}
+	return room::RejectReason::None;
+}
+
 void SessionServer::HandleRoomAction(session::Connection conn, const json& msg, std::vector<room::Event>& deferredRoomEvents) {
 	SessionProtocol::RoomActionMessage actionMessage;
 	try { msg.get_to(actionMessage); }
@@ -90,26 +120,14 @@ void SessionServer::HandleRoomAction(session::Connection conn, const json& msg, 
 	}
 	const auto roomMember = roomMembers.find(conn);
 	if (roomMember == roomMembers.end()) return;
+	const auto refusal = ServerRefusal(conn, roomMember->second, actionMessage.action);
+	if (refusal != room::RejectReason::None) {
+		RefuseRoomAction(conn, roomMember->second, actionMessage.action.actionId, refusal);
+		return;
+	}
 	const auto priorSnapshot = _roomAuthority->SnapshotCopy();
 	if (actionMessage.action.kind == room::ActionKind::Leave) CaptureFrozenMember(roomMember->second, priorSnapshot);
 	else if (actionMessage.action.kind == room::ActionKind::Kick) CaptureFrozenMember(actionMessage.action.target, priorSnapshot);
-	// A table's keeper readies only over the fighter and edition they won with,
-	// as the match data the game starts from holds them: a pick the host
-	// refused (HandleSetChara) or a pairing's cleared data would start them
-	// as someone else.
-	if (actionMessage.action.kind == room::ActionKind::Ready && actionMessage.action.table < room::TableCount) {
-		const auto& chara = _roomMatchData[actionMessage.action.table].chara;
-		const int side = RoomSideFor(conn, actionMessage.action.table);
-		if (side >= 0 && !_roomAuthority->FighterAllowed(roomMember->second, chara[side].charaID, selection::FromNative(chara[side]).edition)) {
-			SessionProtocol::RoomResultMessage refused;
-			refused.result.accepted = false;
-			refused.result.reason = room::RejectReason::Unauthorized;
-			refused.actionId = actionMessage.action.actionId;
-			refused.result.snapshot = _roomAuthority->SnapshotFor(roomMember->second);
-			Respond(conn, json(refused));
-			return;
-		}
-	}
 	auto result = _roomAuthority->Apply(roomMember->second, actionMessage.action);
 	std::vector<room::Event> events = result.events;
 	const bool duplicateTerminalAcknowledgment = result.accepted &&

@@ -9,10 +9,13 @@
 namespace sf4e { namespace session {
 
 constexpr std::size_t GgpoInputBytes = 8;
-// Conservative full-queue bound from the pinned GGPO fork: a 32-byte input
-// prefix, 64 queued frames, two players in a spectator stream, and at most
-// one encoding flag plus the raw input bits per frame. The game asserts the
-// input layout below at compile time. Path admission checks this entire bound.
+// Conservative bound from the pinned GGPO fork: a 32-byte input prefix, 64
+// frames, two players in a spectator stream, and at most one encoding flag
+// plus the raw input bits per frame. GGPO fills a packet with at most 4,095
+// bits of frames (544 bytes with the prefix), however many are pending, so
+// every packet is inside it. Both ends of a link compare this value, so it
+// stays as it is. The game asserts the input layout below at compile time.
+// Path admission checks this entire bound.
 constexpr std::size_t GgpoMaximumPacket = 32 + (64 * (2 * GgpoInputBytes * 8 + 1) + 7) / 8;
 
 class MatchAuthority {
@@ -41,6 +44,15 @@ public:
 	bool RebindConnection(const SessionProtocol::ConnectionID& endpoint, Connection connection);
 	bool MemberDeparted(const Send& send);
 	bool MemberDeparted(Connection connection, const Send& send);
+	// The participant's control link came back after an outage. Sends to it
+	// meanwhile were dropped, and the journal never replays these private
+	// instructions, so this sends again, live from the authority's own state,
+	// the step it may still be waiting on: its grant while Preparing, or
+	// game_connect while Connecting. Nothing once it has acknowledged that
+	// step. A client ignores a repeat for a generation it already holds. A
+	// spectator that missed its grant before the fighters moved on gets only a
+	// game_connect it cannot use, and sits that generation out.
+	bool Reconnected(Connection connection, const Send& send) const;
 	// A participant stays in the native roster after its control member leaves
 	// or switches tables, until the generation ends: a Started spectator keeps
 	// its slot, and one that left before the start stays as departed. Resolve
@@ -76,6 +88,9 @@ private:
 	bool Acked(std::size_t slot) const;
 	// Back to Idle with no generation state. The generation counter is kept.
 	void Reset();
+	// After a restore, the grants stay only while the restored state is the
+	// same preparation: Preparing, under the digest of exactly these grants.
+	void KeepGrantsNamedByDigest();
 	std::array<std::uint8_t, 16> room_;
 	Identity identity_;
 	Phase phase_ = Phase::Idle;
@@ -93,6 +108,10 @@ private:
 	// enough to detect an accidental regeneration while keeping the secret
 	// material private to the two native endpoints.
 	std::string capabilityDigest_;
+	// Each slot's game_prepare, held in this process's memory only while
+	// Preparing, so Reconnected can repeat a grant unchanged rather than mint
+	// new capabilities. Never part of a checkpoint.
+	std::vector<nlohmann::json> grants_;
 };
 
 } }

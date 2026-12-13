@@ -122,16 +122,16 @@ bool boxesForTest = false, dataForTest = false;
 #endif
 // Where the lab runs: a Training battle (and the self-test's Versus battle,
 // in a self-test build), not while the battle is being left. The one rule for
-// the lab and its controls.
-bool LabBattle(Native* system) {
+// the lab and its controls; LabMode is its battle without the leaving check.
+bool LabMode(Native* system) {
     const int gameMode = (system->*Native::publicMethods.GetGameMode)();
 #ifdef SF4E_SELFTEST
-    const bool lab = gameMode == Dimps::Game::Battle::GAMEMODE_TRAINING || (versusForTest && gameMode == Dimps::Game::Battle::GAMEMODE_VERSUS);
+    return gameMode == Dimps::Game::Battle::GAMEMODE_TRAINING || (versusForTest && gameMode == Dimps::Game::Battle::GAMEMODE_VERSUS);
 #else
-    const bool lab = gameMode == Dimps::Game::Battle::GAMEMODE_TRAINING;
+    return gameMode == Dimps::Game::Battle::GAMEMODE_TRAINING;
 #endif
-    return lab && !(system->*Native::publicMethods.IsLeavingBattle)();
 }
+bool LabBattle(Native* system) { return LabMode(system) && !(system->*Native::publicMethods.IsLeavingBattle)(); }
 // Whether the fighters' boxes are read this frame: while Hitboxes is on, and
 // always in a self-test that checks them.
 bool BoxesWanted() {
@@ -925,6 +925,7 @@ void AfterUpdate(Native* system) {
 }
 void SetMatchPractice(bool enabled) { matchPractice = enabled; }
 bool MatchPracticeActive() { return matchPractice; }
+bool GaugesLikeTraining(Native* system) { return matchPractice || (system && LabMode(system)); }
 unsigned ClearReservedInputBits(unsigned raw) {
     return matchPractice ? raw & ~ReservedInputBits : raw;
 }

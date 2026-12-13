@@ -117,7 +117,7 @@ void MaxPingJourney() {
  h.view.memberLatency[2].state=session::MemberLatency::State::Measuring;h.Frame();
  Check(!row("queue")->enabled&&row("queue")->detail.find(loc::T("room.max_ping.measuring"))==0,"A ping still being measured did not wait");
  // Not measurable, as in a game: the seat is open, and it carries no figure.
- h.view.memberLatency[2].state=session::MemberLatency::State::Unavailable;h.view.memberLatency[2].reason="in_match";h.Frame();
+ h.view.memberLatency[2].state=session::MemberLatency::State::Unavailable;h.view.memberLatency[2].reason=session::MemberLatency::Reason::InMatch;h.Frame();
  Check(row("queue")->enabled,"A ping that cannot be measured kept the player out");
  h.FocusOn("queue");h.Press(MenuInput::Select);
  Check(Is<commands::RoomAction>(h.actions.back(),[](const commands::RoomAction& sent){
@@ -159,7 +159,7 @@ void MaxPingWatchingJourney() {
  // 140 ms it measured to Far before the game began is kept.
  for(const auto& member:s.members){
   if(member.id==s.localMember)continue;
-  session::MemberLatency none;none.incarnation=member.incarnation;none.state=session::MemberLatency::State::Unavailable;none.reason="room_unavailable";
+  session::MemberLatency none;none.incarnation=member.incarnation;none.state=session::MemberLatency::State::Unavailable;none.reason=session::MemberLatency::Reason::RoomUnavailable;
   h.view.memberLatency[member.id]=none;
  }
  h.view.knownPings[2]={s.members[1].incarnation,140};
@@ -186,7 +186,7 @@ void MaxPingWatchingJourney() {
   Check(!offers.empty()&&offers[0].id=="queue"&&offers[0].enabled,"A ping nobody can measure kept a watcher out of the watched table's queue");}
  // Stopped watching: the helper measures Far again, and the queue waits for that.
  h.view.watchedGame={};s.tables[1].spectators.clear();s.members[0].table=-1;s.members[0].status=room::MemberStatus::Idle;
- h.view.memberLatency[2].state=session::MemberLatency::State::Measuring;h.view.memberLatency[2].reason.clear();h.Frame();
+ h.view.memberLatency[2].state=session::MemberLatency::State::Measuring;h.view.memberLatency[2].reason=session::MemberLatency::Reason::None;h.Frame();
  Check(!row("queue")->enabled&&row("queue")->detail.find(loc::T("room.max_ping.measuring"))==0,"After watching, a ping being measured did not wait");
  SetMenuEntriesProbe({});
 }

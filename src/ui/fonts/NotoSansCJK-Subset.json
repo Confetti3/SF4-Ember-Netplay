@@ -4,9 +4,9 @@
   "fonts": {
     "NotoSansCJKjp-Subset.otf": {
       "sourceSha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
-      "sha256": "e625d833573223c4995ec2bb7c8aa3927d6df6b11291bd5842d295fde95f04e4",
-      "codepoints": 3590,
-      "bytes": 691440
+      "sha256": "bf213beb13feb92630da848b651e4b77f938fe91710f52dbc2f92b59da4a17aa",
+      "codepoints": 3591,
+      "bytes": 691524
     },
     "NotoSansCJKkr-Subset.otf": {
       "sourceSha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
@@ -16,9 +16,9 @@
     },
     "NotoSansCJKsc-Subset.otf": {
       "sourceSha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
-      "sha256": "68af91adb6df5798af277cb78251fc67ed89669e96fbc58ae8c87ad8435e289f",
-      "codepoints": 4541,
-      "bytes": 851648
+      "sha256": "e0d4bd05cebeb0c27d108174c806be19cc864b5903ca27078fcc87b889bf73ad",
+      "codepoints": 4542,
+      "bytes": 851728
     }
   }
 }

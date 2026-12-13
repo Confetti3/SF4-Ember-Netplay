@@ -455,7 +455,7 @@ mod tests {
 
     #[test]
     fn labels_are_masked() {
-        assert_eq!(mask("Kate"), "Ka***");
+        assert_eq!(mask("Player 1"), "Pl***");
         assert_eq!(mask("K"), "K");
         assert_eq!(mask("日本語"), "日本***");
     }

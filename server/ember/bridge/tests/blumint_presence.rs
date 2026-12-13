@@ -47,18 +47,18 @@ async fn a_status_follows_each_change_of_presence() {
     // Without a key only the test's own passes send, so each change is sent
     // before the next.
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     ember_bridge::deliver_results(&keyed).await;
     assert!(statuses(&f, &id).is_empty());
 
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
-    // Sam arrives while Kate is setting up the room, which moves nothing
+    // Player 2 arrives while Player 1 is setting up the room, which moves nothing
     // else about the match.
-    let (status_code, wait) = claim(&f, &f.sam, &id, &endpoint(&f.sam), BUILD).await;
+    let (status_code, wait) = claim(&f, &f.player2, &id, &endpoint(&f.player2), BUILD).await;
     assert_eq!(
         (status_code, wait["role"].as_str()),
         (StatusCode::OK, Some("wait"))
@@ -70,19 +70,19 @@ async fn a_status_follows_each_change_of_presence() {
     ember_bridge::deliver_results(&keyed).await;
     let first = permit(&f, &id, &binding, 1).await;
     ember_bridge::deliver_results(&keyed).await;
-    report(&f, &f.kate, &f.kate, &id, &first, 1, Outcome::Abort).await;
-    report(&f, &f.sam, &f.sam, &id, &first, 2, Outcome::Abort).await;
+    report(&f, &f.player1, &f.player1, &id, &first, 1, Outcome::Abort).await;
+    report(&f, &f.player2, &f.player2, &id, &first, 2, Outcome::Abort).await;
     ember_bridge::deliver_results(&keyed).await;
     let second = permit(&f, &id, &binding, 2).await;
     ember_bridge::deliver_results(&keyed).await;
-    report(&f, &f.kate, &f.kate, &id, &second, 3, Outcome::P1Win).await;
+    report(&f, &f.player1, &f.player1, &id, &second, 3, Outcome::P1Win).await;
     ember_bridge::deliver_results(&keyed).await;
-    report(&f, &f.sam, &f.sam, &id, &second, 4, Outcome::P1Win).await;
+    report(&f, &f.player2, &f.player2, &id, &second, 4, Outcome::P1Win).await;
     ember_bridge::deliver_results(&keyed).await;
     let third = permit(&f, &id, &binding, 3).await;
     ember_bridge::deliver_results(&keyed).await;
-    report(&f, &f.kate, &f.kate, &id, &third, 5, Outcome::P1Win).await;
-    let (_, decided) = report(&f, &f.sam, &f.sam, &id, &third, 6, Outcome::P1Win).await;
+    report(&f, &f.player1, &f.player1, &id, &third, 5, Outcome::P1Win).await;
+    let (_, decided) = report(&f, &f.player2, &f.player2, &id, &third, 6, Outcome::P1Win).await;
     assert_eq!(decided["attempt_state"], "accepted", "{decided}");
     ember_bridge::deliver_results(&keyed).await;
 
@@ -119,7 +119,7 @@ async fn a_status_follows_each_change_of_presence() {
 #[tokio::test]
 async fn a_player_reads_ready_once_their_ember_says_they_pressed_ready() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
@@ -128,12 +128,12 @@ async fn a_player_reads_ready_once_their_ember_says_they_pressed_ready() {
     let binding = bound(&f, &id).await;
     ember_bridge::deliver_results(&keyed).await;
     for (ready, who) in [
-        (true, &f.kate),
-        (true, &f.kate),
-        // Kate takes Ready back, or leaves her seat.
-        (false, &f.kate),
-        (true, &f.sam),
-        (true, &f.kate),
+        (true, &f.player1),
+        (true, &f.player1),
+        // Player 1 takes Ready back, or leaves her seat.
+        (false, &f.player1),
+        (true, &f.player2),
+        (true, &f.player1),
     ] {
         let (status_code, answer) = claim_ready(&f, who, &id, ready).await;
         assert_eq!(status_code, StatusCode::OK, "{answer}");
@@ -141,28 +141,28 @@ async fn a_player_reads_ready_once_their_ember_says_they_pressed_ready() {
     }
     let first = permit(&f, &id, &binding, 1).await;
     ember_bridge::deliver_results(&keyed).await;
-    report(&f, &f.kate, &f.kate, &id, &first, 1, Outcome::P1Win).await;
-    report(&f, &f.sam, &f.sam, &id, &first, 2, Outcome::P1Win).await;
+    report(&f, &f.player1, &f.player1, &id, &first, 1, Outcome::P1Win).await;
+    report(&f, &f.player2, &f.player2, &id, &first, 2, Outcome::P1Win).await;
     ember_bridge::deliver_results(&keyed).await;
     // The game's end clears both seats at the table, and each Ember says so.
     // An older Ember's claim between games still says nothing.
-    for who in [&f.kate, &f.sam] {
+    for who in [&f.player1, &f.player2] {
         claim_ready(&f, who, &id, false).await;
         ember_bridge::deliver_results(&keyed).await;
     }
-    claim(&f, &f.sam, &id, &endpoint(&f.sam), BUILD).await;
+    claim(&f, &f.player2, &id, &endpoint(&f.player2), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
-    // Both press Ready, and Sam takes it back once the game is permitted,
-    // which calls it off: both report it cancelled. Kate is still Ready.
-    for who in [&f.kate, &f.sam] {
+    // Both press Ready, and Player 2 takes it back once the game is permitted,
+    // which calls it off: both report it cancelled. Player 1 is still Ready.
+    for who in [&f.player1, &f.player2] {
         claim_ready(&f, who, &id, true).await;
         ember_bridge::deliver_results(&keyed).await;
     }
     let second = permit(&f, &id, &binding, 2).await;
-    claim_ready(&f, &f.sam, &id, false).await;
+    claim_ready(&f, &f.player2, &id, false).await;
     ember_bridge::deliver_results(&keyed).await;
-    report(&f, &f.kate, &f.kate, &id, &second, 3, Outcome::Cancel).await;
-    report(&f, &f.sam, &f.sam, &id, &second, 4, Outcome::Cancel).await;
+    report(&f, &f.player1, &f.player1, &id, &second, 3, Outcome::Cancel).await;
+    report(&f, &f.player2, &f.player2, &id, &second, 4, Outcome::Cancel).await;
     ember_bridge::deliver_results(&keyed).await;
     let (_, decided) = f
         .bridge
@@ -193,21 +193,21 @@ async fn a_player_reads_ready_once_their_ember_says_they_pressed_ready() {
 #[tokio::test]
 async fn a_ready_pressed_after_a_game_ended_outlasts_its_result() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     f.bridge.clock.freeze();
     let binding = bound(&f, &id).await;
-    for who in [&f.kate, &f.sam] {
+    for who in [&f.player1, &f.player2] {
         claim_ready(&f, who, &id, true).await;
     }
     let first = permit(&f, &id, &binding, 1).await;
     f.bridge.clock.advance(1);
-    report(&f, &f.kate, &f.kate, &id, &first, 1, Outcome::P1Win).await;
+    report(&f, &f.player1, &f.player1, &id, &first, 1, Outcome::P1Win).await;
     f.bridge.clock.advance(1);
-    claim_ready(&f, &f.kate, &id, true).await;
-    report(&f, &f.sam, &f.sam, &id, &first, 2, Outcome::P1Win).await;
+    claim_ready(&f, &f.player1, &id, true).await;
+    report(&f, &f.player2, &f.player2, &id, &first, 2, Outcome::P1Win).await;
     ember_bridge::deliver_results(&keyed).await;
     let sent = sent_statuses(&f, &id);
     let last = sent.last().unwrap();
@@ -231,7 +231,7 @@ async fn a_ready_pressed_after_a_game_ended_outlasts_its_result() {
 #[tokio::test]
 async fn a_status_is_sent_again_until_a_later_one_replaces_it() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
@@ -243,7 +243,7 @@ async fn a_status_is_sent_again_until_a_later_one_replaces_it() {
         .unwrap()
         .status_answers
         .push_back((503, None));
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
     assert_eq!(status_row(&f, &id).await, Some((1, "retrying".into())));
     f.bridge.clock.advance(2);
@@ -253,7 +253,7 @@ async fn a_status_is_sent_again_until_a_later_one_replaces_it() {
     assert_eq!(sent[0], sent[1]);
     assert_eq!(status_row(&f, &id).await, Some((1, "delivered".into())));
 
-    // Sam's arrival waits on BluMint, and the game starts meanwhile.
+    // Player 2's arrival waits on BluMint, and the game starts meanwhile.
     // A wait shorter than the claim lease, so both fighters stay present.
     f.blumint
         .lock()
@@ -290,7 +290,7 @@ async fn a_status_is_sent_again_until_a_later_one_replaces_it() {
 #[tokio::test]
 async fn a_status_on_a_match_blumint_does_not_know_is_not_sent_again() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
@@ -301,7 +301,7 @@ async fn a_status_on_a_match_blumint_does_not_know_is_not_sent_again() {
         .unwrap()
         .status_answers
         .push_back((404, None));
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
     assert_eq!(status_row(&f, &id).await, Some((1, "failed".into())));
     f.bridge.clock.advance(2);
@@ -354,25 +354,25 @@ async fn sweep(f: &Fixture, keyed: &AppState) {
 #[tokio::test]
 async fn a_player_whose_ember_stops_claiming_reads_as_absent() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     f.bridge.clock.freeze();
     let start = f.bridge.clock.now();
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
-    claim(&f, &f.sam, &id, &endpoint(&f.sam), BUILD).await;
+    claim(&f, &f.player2, &id, &endpoint(&f.player2), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
 
-    // Kate keeps claiming; Sam stops, and his claim lapses after its lease.
-    claiming_for(&f, &keyed, &f.kate, &id, LEASE - 1).await;
+    // Player 1 keeps claiming; Player 2 stops, and his claim lapses after its lease.
+    claiming_for(&f, &keyed, &f.player1, &id, LEASE - 1).await;
     assert_eq!(statuses(&f, &id).len(), 2);
     f.bridge.clock.advance(1);
     sweep(&f, &keyed).await;
-    // Sam comes back.
+    // Player 2 comes back.
     f.bridge.clock.advance(5);
-    claim(&f, &f.sam, &id, &endpoint(&f.sam), BUILD).await;
+    claim(&f, &f.player2, &id, &endpoint(&f.player2), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
     // Then both leave.
     f.bridge.clock.advance(LEASE + 1);
@@ -410,17 +410,17 @@ async fn a_player_whose_ember_stops_claiming_reads_as_absent() {
 #[tokio::test]
 async fn a_restart_does_not_read_a_connected_player_as_absent() {
     let mut f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     f.bridge.clock.freeze();
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
-    claim(&f, &f.sam, &id, &endpoint(&f.sam), BUILD).await;
+    claim(&f, &f.player2, &id, &endpoint(&f.player2), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
-    // Sam leaves; Kate stays.
-    claiming_for(&f, &keyed, &f.kate, &id, LEASE).await;
+    // Player 2 leaves; Player 1 stays.
+    claiming_for(&f, &keyed, &f.player1, &id, LEASE).await;
     f.bridge.clock.advance(1);
     sweep(&f, &keyed).await;
     assert_eq!(statuses(&f, &id).len(), 3);
@@ -432,7 +432,7 @@ async fn a_restart_does_not_read_a_connected_player_as_absent() {
     ember_bridge::maintain(f.bridge.state()).await;
     ember_bridge::deliver_results(&keyed).await;
     f.bridge.clock.advance(5);
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
 
     assert_eq!(
@@ -451,14 +451,14 @@ async fn a_restart_does_not_read_a_connected_player_as_absent() {
 #[tokio::test]
 async fn a_second_restart_within_a_lease_still_sees_both_players_leave() {
     let mut f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     f.bridge.clock.freeze();
     sweep(&f, &keyed).await;
     f.bridge.clock.advance(5);
-    for who in [&f.kate, &f.sam] {
+    for who in [&f.player1, &f.player2] {
         claim(&f, who, &id, &endpoint(who), BUILD).await;
         ember_bridge::deliver_results(&keyed).await;
     }
@@ -493,36 +493,36 @@ async fn a_second_restart_within_a_lease_still_sees_both_players_leave() {
 #[tokio::test]
 async fn a_claim_that_lapsed_before_a_stop_stays_lapsed_after_it() {
     let mut f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     f.bridge.clock.freeze();
-    for who in [&f.kate, &f.sam] {
+    for who in [&f.player1, &f.player2] {
         claim(&f, who, &id, &endpoint(who), BUILD).await;
         ember_bridge::deliver_results(&keyed).await;
     }
-    // Sam stops claiming. The last sweep runs before his claim lapses, and
-    // Kate's next claim, after it lapses, observes him absent.
+    // Player 2 stops claiming. The last sweep runs before his claim lapses, and
+    // Player 1's next claim, after it lapses, observes him absent.
     let mut waited = 0;
     while waited + 20 < LEASE - 5 {
         f.bridge.clock.advance(20);
         waited += 20;
-        claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+        claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     }
     f.bridge.clock.advance(LEASE - 5 - waited);
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     sweep(&f, &keyed).await;
     f.bridge.clock.advance(6);
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
-    // The bridge stops a few seconds later, and starts again within Kate's
+    // The bridge stops a few seconds later, and starts again within Player 1's
     // lease; she claims again.
     f.bridge.clock.advance(29);
     f.bridge.restart(Secrets::default()).await;
     let keyed = keyed_state(&f);
     f.bridge.clock.advance(5);
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
     f.bridge.clock.advance(5);
     sweep(&f, &keyed).await;
@@ -543,20 +543,20 @@ async fn a_claim_that_lapsed_before_a_stop_stays_lapsed_after_it() {
 #[tokio::test]
 async fn a_clock_stepped_back_does_not_read_connected_players_as_absent() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     f.bridge.clock.freeze();
     let start = f.bridge.clock.now();
-    for who in [&f.kate, &f.sam] {
+    for who in [&f.player1, &f.player2] {
         claim(&f, who, &id, &endpoint(who), BUILD).await;
         ember_bridge::deliver_results(&keyed).await;
     }
     f.bridge.clock.advance(3600);
     sweep(&f, &keyed).await;
     f.bridge.clock.advance(-3590);
-    for who in [&f.kate, &f.sam] {
+    for who in [&f.player1, &f.player2] {
         claim(&f, who, &id, &endpoint(who), BUILD).await;
         ember_bridge::deliver_results(&keyed).await;
     }
@@ -583,20 +583,20 @@ async fn a_clock_stepped_back_does_not_read_connected_players_as_absent() {
 #[tokio::test]
 async fn a_late_commit_does_not_bring_back_a_lapsed_player() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     f.bridge.clock.freeze();
     let start = f.bridge.clock.now();
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
-    claim(&f, &f.sam, &id, &endpoint(&f.sam), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
+    claim(&f, &f.player2, &id, &endpoint(&f.player2), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
-    // The pass that sees Sam lapse runs right after Kate's claim.
-    claiming_for(&f, &keyed, &f.kate, &id, LEASE).await;
-    // Kate's next claim read the clock a second before the pass did.
+    // The pass that sees Player 2 lapse runs right after Player 1's claim.
+    claiming_for(&f, &keyed, &f.player1, &id, LEASE).await;
+    // Player 1's next claim read the clock a second before the pass did.
     f.bridge.clock.advance(-1);
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     ember_bridge::deliver_results(&keyed).await;
 
     let (sent, times) = sent_statuses_at(&f, &id);
@@ -622,14 +622,14 @@ async fn a_late_commit_does_not_bring_back_a_lapsed_player() {
 #[tokio::test]
 async fn a_player_refused_for_their_build_reads_as_present() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
     f.bridge.clock.freeze();
     let start = f.bridge.clock.now();
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
-    let (status_code, refused) = claim(&f, &f.sam, &id, &endpoint(&f.sam), "build-2").await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
+    let (status_code, refused) = claim(&f, &f.player2, &id, &endpoint(&f.player2), "build-2").await;
     assert_eq!(
         (status_code, refused["error"]["code"].as_str()),
         (StatusCode::UNPROCESSABLE_ENTITY, Some("incompatible_build")),
@@ -638,17 +638,17 @@ async fn a_player_refused_for_their_build_reads_as_present() {
     ember_bridge::deliver_results(&keyed).await;
     let mut expected = vec![status(&f, &id, 2, "pending", [NOT_READY, NOT_READY])];
     assert_eq!(sent_statuses(&f, &id), expected);
-    claiming_for(&f, &keyed, &f.kate, &id, LEASE).await;
+    claiming_for(&f, &keyed, &f.player1, &id, LEASE).await;
     f.bridge.clock.advance(1);
     sweep(&f, &keyed).await;
     assert_eq!(sent_statuses(&f, &id), expected);
 
-    let (status_code, _) = claim(&f, &f.sam, &id, &endpoint(&f.sam), BUILD).await;
+    let (status_code, _) = claim(&f, &f.player2, &id, &endpoint(&f.player2), BUILD).await;
     assert_eq!(status_code, StatusCode::OK);
     ember_bridge::deliver_results(&keyed).await;
     assert_eq!(sent_statuses(&f, &id), expected);
-    // Sam then leaves.
-    claiming_for(&f, &keyed, &f.kate, &id, LEASE).await;
+    // Player 2 then leaves.
+    claiming_for(&f, &keyed, &f.player1, &id, LEASE).await;
     expected.push(status(&f, &id, 3, "pending", [NOT_READY, ABSENT]));
     let (sent, times) = sent_statuses_at(&f, &id);
     assert_eq!(sent, expected);
@@ -663,11 +663,11 @@ async fn a_player_refused_for_their_build_reads_as_present() {
 #[tokio::test]
 async fn no_status_is_sent_once_the_match_has_ended() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     let (_, created) = create(&f, "set-1", 2).await;
     let id = created["matchId"].as_str().unwrap().to_owned();
-    claim(&f, &f.kate, &id, &endpoint(&f.kate), BUILD).await;
+    claim(&f, &f.player1, &id, &endpoint(&f.player1), BUILD).await;
     cancel(&f, &id, "cancel-1").await;
     ember_bridge::deliver_results(&keyed).await;
     ember_bridge::deliver_results(&keyed).await;
@@ -685,7 +685,7 @@ async fn no_status_is_sent_once_the_match_has_ended() {
 #[tokio::test]
 async fn an_organizers_game_leaves_the_status_pending() {
     let f = fixture_with(Secrets::default(), config::DEFAULT_MATCH_EXPIRY_HOURS).await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let keyed = keyed_state(&f);
     for (key, game) in [("set-1", "game-1"), ("set-2", "game-2")] {
         let (_, created) = create(&f, key, 2).await;
@@ -722,7 +722,7 @@ async fn an_organizers_game_leaves_the_status_pending() {
 #[tokio::test]
 async fn a_report_is_settled_as_blumints_answer_to_it_says() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     // Each retry waits for the clock, so the test sees every attempt.
     f.bridge.clock.freeze();
     let mut set = 0;
@@ -780,7 +780,7 @@ async fn a_report_is_settled_as_blumints_answer_to_it_says() {
 #[tokio::test]
 async fn starting_wins_continue_the_set() {
     let f = fixture().await;
-    lookup(&f, json!({ "discord": [KATE, SAM] })).await;
+    lookup(&f, json!({ "discord": [PLAYER1, PLAYER2] })).await;
     let (status, created) = create_with(&f, "set-1", carried(&f, 2, [1, 0])).await;
     assert_eq!(status, StatusCode::OK, "{created}");
     let id = created["matchId"].as_str().unwrap().to_owned();
@@ -810,25 +810,25 @@ async fn starting_wins_continue_the_set() {
 
     // Each player's record counts both sets from their starting score, and
     // only the games played in them.
-    let (status, kate) = record(&f, &f.kate).await;
-    assert_eq!(status, StatusCode::OK, "{kate}");
-    assert_eq!(kate["sets"], json!({ "played": 2, "won": 2, "lost": 0 }));
-    assert_eq!(kate["games"], json!({ "won": 2, "lost": 1, "drawn": 0 }));
+    let (status, player1) = record(&f, &f.player1).await;
+    assert_eq!(status, StatusCode::OK, "{player1}");
+    assert_eq!(player1["sets"], json!({ "played": 2, "won": 2, "lost": 0 }));
+    assert_eq!(player1["games"], json!({ "won": 2, "lost": 1, "drawn": 0 }));
     assert_eq!(
         (
-            &kate["recent"][0]["result"],
-            &kate["recent"][0]["wins"],
-            &kate["recent"][0]["opponent_wins"]
+            &player1["recent"][0]["result"],
+            &player1["recent"][0]["wins"],
+            &player1["recent"][0]["opponent_wins"]
         ),
         (&json!("won"), &json!(2), &json!(0))
     );
-    let (_, sam) = record(&f, &f.sam).await;
-    assert_eq!(sam["sets"], json!({ "played": 2, "won": 0, "lost": 2 }));
+    let (_, player2) = record(&f, &f.player2).await;
+    assert_eq!(player2["sets"], json!({ "played": 2, "won": 0, "lost": 2 }));
     assert_eq!(
         (
-            &sam["recent"][0]["result"],
-            &sam["recent"][0]["wins"],
-            &sam["recent"][0]["opponent_wins"]
+            &player2["recent"][0]["result"],
+            &player2["recent"][0]["wins"],
+            &player2["recent"][0]["opponent_wins"]
         ),
         (&json!("lost"), &json!(0), &json!(2))
     );
@@ -884,8 +884,8 @@ async fn starting_wins_continue_the_set() {
     assert_eq!(binding["version"], 1);
     assert_eq!(binding["starting_wins"], json!([1, 0]));
     let game = permit(&f, &id, &binding, 1).await;
-    report(&f, &f.kate, &f.kate, &id, &game, 1, Outcome::P1Win).await;
-    report(&f, &f.sam, &f.sam, &id, &game, 2, Outcome::P1Win).await;
+    report(&f, &f.player1, &f.player1, &id, &game, 1, Outcome::P1Win).await;
+    report(&f, &f.player2, &f.player2, &id, &game, 2, Outcome::P1Win).await;
     assert_eq!(match_state(&f, &id).await, "completed");
 }
 

@@ -18,11 +18,6 @@ using netplay::rankings::Standing;
 
 float Measure(float size, const std::string& text) { return ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, text.c_str()).x; }
 
-// The badge the standing shows: none while classes are hidden or the player does not take part.
-SkillBadge Shown(const Standing& standing) {
-    return standing.kind == Standing::Kind::Ranked && standing.classesShown ? standing.badge : SkillBadge();
-}
-
 // Board as: its label, and at the right the name the board lists you by after
 // its flag. The label must fit, so the name takes only what it leaves.
 void DrawBoardAs(const MenuEntry& e, ImVec2 min, ImVec2 max, const NameMarks& marks) {
@@ -73,7 +68,7 @@ void DrawStanding(const MenuEntry& e, const Standing& standing, ImVec2 min, ImVe
     v2::TagView you;
     you.name = standing.listed ? standing.listing.name : card.name;
     you.marks.country = standing.listed ? standing.listing.country : card.country;
-    const SkillBadge badge = Shown(standing);
+    const SkillBadge badge = standing.ShownBadge();
     if (badge.HasClass()) d->AddRectFilled(min, ImVec2(min.x + 4 * s, max.y), v2::ClassTone(badge.band), 4 * s, ImDrawFlags_RoundCornersLeft);
     // The emblem gives a narrow card's words most of its width.
     const float pad = 20 * s, emblem = (std::min)(80 * s, (max.x - min.x) * .2f);

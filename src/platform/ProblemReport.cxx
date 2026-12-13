@@ -232,6 +232,32 @@ std::string ShortCodes(const std::string& text) {
     for (const char c:text) if (!((c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'||c==',')) return {};
     return text;
 }
+// Whether a value starts at pos. A quote, or a backslash and a quote, counts
+// only when a value follows it; a closing quote after base64 padding does not.
+bool ValueStartsAt(const std::string& text, std::size_t pos) {
+    if (pos>=text.size()) return false;
+    const char c=text[pos];
+    if (c=='"'||c=='\'') return ValueStartsAt(text,pos+1);
+    if (c=='\\') return pos+1<text.size()&&(text[pos+1]=='"'||text[pos+1]=='\'')&&ValueStartsAt(text,pos+2);
+    if (c=='.') return pos+1<text.size()&&std::isdigit(static_cast<unsigned char>(text[pos+1]));
+    return std::isalnum(static_cast<unsigned char>(c))||std::string_view("_-/[({").find(c)!=std::string_view::npos;
+}
+// A run that '=' and a value follow is a field label. Anything else after the
+// '=' is base64 padding, and the run stays masked.
+bool LabelBeforeValue(const std::string& text, std::size_t end) {
+    return end<text.size()&&text[end]=='='&&ValueStartsAt(text,end+1);
+}
+// A run the invitation parser reads as a code that is still a word of the log:
+// any twelve letters without U parse as one. A field label ("stallPresses=0")
+// is one, and so is a run of lower case letters alone ("synchronized") that no
+// '/', '#' or '=' leads: Ember writes codes upper case, ReadCode's canonical
+// form, and a code lower-cased in a pasted link or a field follows one of those.
+bool LogWord(const std::string& text, std::size_t begin, std::size_t end) {
+    if (LabelBeforeValue(text,end)) return true;
+    if (begin&&std::string_view("/#=").find(text[begin-1])!=std::string_view::npos) return false;
+    for (std::size_t i=begin;i<end;++i) if (!std::islower(static_cast<unsigned char>(text[i]))) return false;
+    return true;
+}
 }
 std::size_t CharacterCount(std::string_view text) {
     std::size_t count=0; for (unsigned char c:text) if ((c&0xC0)!=0x80) ++count; return count;
@@ -309,16 +335,21 @@ std::string RedactLine(std::string_view line, const Account& account) {
     // in any case, between any punctuation, and inside JSON strings.
     for(const auto& span:IdentitySpans(text,account)) spans.push_back({span.first,span.second,"<user>"});
     static const std::regex email(R"([A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9-]+(\.[A-Z0-9-]+)+)",std::regex::icase);
-    static const std::regex opaque(R"(\b[A-Za-z0-9_+/=-]{20,}\b)");
-    recognize(email,"[email]"); recognize(opaque,"[secret]");
+    static const std::regex opaque(R"(\b[A-Za-z0-9_+/-]{20,}\b)");
+    recognize(email,"[email]");
+    // A run that a '=' and a value follow is a field label, not a value.
+    for(auto it=std::sregex_iterator(text.begin(),text.end(),opaque);it!=std::sregex_iterator();++it) {
+        const auto begin=static_cast<std::size_t>(it->position());
+        const auto end=begin+static_cast<std::size_t>(it->length());
+        if(!LabelBeforeValue(text,end)) spans.push_back({begin,end,"[secret]"});
+    }
     // Use the invitation parser itself, including aliases, case and arbitrary
     // dash placement. Never consume a substring of a longer word or identifier.
     static const std::regex codeToken(R"([A-Za-z0-9_-]+)");
     for(auto it=std::sregex_iterator(text.begin(),text.end(),codeToken);it!=std::sregex_iterator();++it) {
-        if(!join_link::ParseCode(it->str()).empty()) {
-            const auto begin=static_cast<std::size_t>(it->position());
-            spans.push_back({begin,begin+static_cast<std::size_t>(it->length()),"[invite]"});
-        }
+        const auto begin=static_cast<std::size_t>(it->position());
+        const auto end=begin+static_cast<std::size_t>(it->length());
+        if(!join_link::ParseCode(it->str()).empty()&&!LogWord(text,begin,end)) spans.push_back({begin,end,"[invite]"});
     }
     // Start at hex groups rather than swallowing a label such as "ip:".
     // Compressed addresses and full eight-group addresses are distinct from
@@ -421,18 +452,21 @@ const char* ReportChannel(updates::UpdateChannel channel) {
 Report Collect(const std::filesystem::path& directory, Metadata meta, const CrashContext& crash, const std::function<bool()>& cancelled,
     const Account& account, const std::function<void(const std::filesystem::path&)>& afterRead) {
     Report report; report.meta=std::move(meta);
-    // A crash report carries the crash record only when this crash wrote it:
-    // an older one would name another crash, and the tracker would group it there.
-    bool attachCrashRecord=true;
     // A report about one run carries only what that run wrote: the launcher
-    // began the run at crash.started, so a log last written before it belongs
-    // to an earlier run and would be read as this one's.
+    // began the run at crash.started, so a log of the run (the game's, its
+    // crash record, the network helper's) last written before it belongs to
+    // an earlier run and would be read as this one's. A crash record of
+    // another crash would also make the tracker group the report there. The
+    // launcher's own log spans runs.
     const bool aboutRun=report.meta.kind=="crash"||report.meta.kind=="start_failure";
+    const auto fromEarlierRun=[&](const char* name) {
+        if (!aboutRun||name==std::string_view("launcher.log")) return false;
+        std::error_code ec; const auto written=std::filesystem::last_write_time(directory/name,ec);
+        return ec||written<crash.started;
+    };
     if (aboutRun) {
         report.meta.exitCode=crash.exitCode; report.meta.exceptionCode=crash.exceptionCode; report.meta.crashAddress=crash.address;
-        std::error_code ec;
-        attachCrashRecord=std::filesystem::last_write_time(directory/L"sf4e-crash.log",ec)>=crash.started&&!ec;
-        if (attachCrashRecord) {
+        if (!fromEarlierRun("sf4e-crash.log")) {
             std::ifstream file(directory/L"sf4e-crash.log",std::ios::binary); std::array<char,2048> bytes{};
             file.read(bytes.data(),static_cast<std::streamsize>(bytes.size()));
             const std::string header(bytes.data(),static_cast<std::size_t>(file.gcount()));
@@ -446,16 +480,13 @@ Report Collect(const std::filesystem::path& directory, Metadata meta, const Cras
     }
     for (const char* name:{"sf4e.log","launcher.log","sf4e-crash.log","sf4-net.log"}) {
         if (cancelled&&cancelled()) throw std::runtime_error("cancelled");
-        if (!attachCrashRecord&&name==std::string_view("sf4e-crash.log")) continue;
         std::error_code ec; if (!std::filesystem::is_regular_file(directory/name,ec)||ec) {
             if (aboutRun&&name==std::string_view("sf4e.log")) report.meta.gameLog="absent";
             continue;
         }
-        if (aboutRun&&name==std::string_view("sf4e.log")) {
-            const auto written=std::filesystem::last_write_time(directory/name,ec);
-            if (ec||written<crash.started) { report.meta.gameLog="earlier_session"; continue; }
-            report.meta.gameLog="this_session";
-        }
+        const bool earlier=fromEarlierRun(name);
+        if (aboutRun&&name==std::string_view("sf4e.log")) report.meta.gameLog=earlier?"earlier_session":"this_session";
+        if (earlier) continue;
         // launcher.log leaves room for the report header (ReportHeader).
         const auto tail=ReadTail(directory/name,name==std::string_view("launcher.log")?LogLimit-HeaderLimit:LogLimit);
         if (afterRead) afterRead(directory/name);

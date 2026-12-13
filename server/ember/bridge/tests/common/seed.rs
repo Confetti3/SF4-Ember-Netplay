@@ -30,6 +30,29 @@ pub async fn link_discord_at(
         .unwrap();
 }
 
+/// Writes a permanent ban a moderator opened on `ember_id` alone at second 1
+/// (tests/moderation.rs covers opening one).
+pub async fn ban(state: &AppState, ember_id: &str) {
+    let ember_id = ember_id.to_owned();
+    state
+        .db
+        .write(move |tx| {
+            tx.execute(
+                "INSERT INTO sanctions (kind, ember_id, reason_code, reason, issued_by, issued_at)
+                 VALUES ('ban', ?1, 'hate', 'Hateful room name', '175928847299117001', 1)",
+                [&ember_id],
+            )?;
+            tx.execute(
+                "INSERT INTO sanction_subjects (sanction_id, kind, value)
+                 VALUES (last_insert_rowid(), 'ember', ?1)",
+                [&ember_id],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+}
+
 /// Writes an account on the sign-in site `site`, connected at second 1. A
 /// row the database refuses, as a second account for the same user, is the
 /// error.
