@@ -137,7 +137,11 @@ async fn a_watcher_waits_for_the_room_and_for_both_fighters() {
     let (status, early) = ask(&f, &f.id, &player3).await;
     assert_eq!(status, StatusCode::OK, "{early}");
     assert_eq!(
-        (early["state"].as_str(), early["reason"].as_str(), early["retry_after"].as_u64()),
+        (
+            early["state"].as_str(),
+            early["reason"].as_str(),
+            early["retry_after"].as_u64()
+        ),
         (Some("waiting"), Some("not_bound"), Some(3)),
         "{early}"
     );
@@ -203,7 +207,10 @@ async fn a_fighter_answered_unchanged_holds_the_binding_for_a_watcher() {
         .state()
         .db
         .write(move |tx| {
-            tx.execute("UPDATE match_claims SET held_revision = 0 WHERE match_id = ?1", [&id])?;
+            tx.execute(
+                "UPDATE match_claims SET held_revision = 0 WHERE match_id = ?1",
+                [&id],
+            )?;
             Ok(())
         })
         .await
@@ -533,7 +540,15 @@ async fn a_watcher_must_run_the_fighters_build() {
         (status, code(&refused)),
         (StatusCode::UNPROCESSABLE_ENTITY, "incompatible_build")
     );
-    placed(&f, &f.id, &player3, &endpoint(&player3), "build-2", [&f.a, &f.b]).await;
+    placed(
+        &f,
+        &f.id,
+        &player3,
+        &endpoint(&player3),
+        "build-2",
+        [&f.a, &f.b],
+    )
+    .await;
 }
 
 #[tokio::test]
