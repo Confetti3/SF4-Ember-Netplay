@@ -145,6 +145,9 @@ mod tests {
             plan[0].starts_with("SEARCH m USING INDEX matches_expiring (expires_at"),
             "{plan:?}"
         );
-        assert!(!plan.iter().any(|step| step.starts_with("SCAN")), "{plan:?}");
+        assert!(
+            !plan.iter().any(|step| step.starts_with("SCAN")),
+            "{plan:?}"
+        );
     }
 }

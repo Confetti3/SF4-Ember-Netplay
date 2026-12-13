@@ -349,9 +349,13 @@ async fn a_disabled_connection_sends_nothing_until_enabled_again() {
     let issued = credentials().await;
     ember_bridge::deliver_results(&disabled).await;
     assert!(
-        ember_bridge::register_blumint(&disabled, CONNECTION, &ember_bridge::BluMintCallbacks::all())
-            .await
-            .is_err()
+        ember_bridge::register_blumint(
+            &disabled,
+            CONNECTION,
+            &ember_bridge::BluMintCallbacks::all()
+        )
+        .await
+        .is_err()
     );
     // A bridge still configured with it enabled finds it disabled when leasing
     // and when registering.
