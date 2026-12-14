@@ -111,6 +111,8 @@ void SessionClient::Disconnect() {
 	_roomSnapshotSequence = NextRoomSnapshotSequence();
 	_roomError.clear();
 	_nextRoomActionId = 1;
+	_lastRejectedActionId = 0;
+	_lastRejectedReason = room::RejectReason::None;
 	_resultRetry = {}; _finishRetry = {};
 	_pendingTerminalAcks.clear();
 	_sentRoomActions.clear();

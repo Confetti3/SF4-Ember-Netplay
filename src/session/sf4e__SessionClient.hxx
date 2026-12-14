@@ -185,16 +185,19 @@ namespace sf4e {
 		bool _connected = false;
 		std::unique_ptr<session::ClientTransport> _transport;
 		bool _helloPending = false;
-		// Polls aren't frames. Only a queued reliable request starts a reply
-		// wait; local backpressure doesn't consume or reset the backoff.
+		// Polls aren't frames. Only local backpressure merits a short retry;
+		// neither a missing reply nor a hard send error should flood the room.
 		struct RequestRetry {
 			std::uint64_t dueMs = 0;
 			std::uint64_t waitMs = 500;
 			void Sent(std::uint64_t now, session::SendResult result) {
 				constexpr std::uint64_t UnsentMs = 100, MaxWaitMs = 2000;
-				const bool queued = result == session::SendResult::Queued;
-				dueMs = now + (queued ? waitMs : UnsentMs);
-				if (queued) waitMs = (std::min)(waitMs * 2, MaxWaitMs);
+				if (result == session::SendResult::QueueFull || result == session::SendResult::NotConnected) {
+					dueMs = now + UnsentMs;
+					return;
+				}
+				dueMs = now + waitMs;
+				waitMs = (std::min)(waitMs * 2, MaxWaitMs);
 			}
 		};
 		std::optional<RequestRetry> _pendingJoin;
@@ -295,6 +298,7 @@ namespace sf4e {
 		void TrySendPendingJoinRequest();
 		// The admission the hello and the fallback join_req both carry.
 		SessionProtocol::SessionJoinRequest BuildJoinRequest() const;
+		void AdoptRoomSnapshot(room::Snapshot&& snapshot);
 		void ReconcileTerminalAcks();
 		void SettleTerminalAck(const ActionReply& reply);
 		// Step's retries of the pending terminal acknowledgements, one action

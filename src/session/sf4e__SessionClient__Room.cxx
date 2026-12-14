@@ -381,6 +381,9 @@ session::SendResult SessionClient::AcknowledgeTerminal(std::uint8_t table, std::
 bool SessionClient::TakeActionReply(ActionReply& reply) {
 	if (_actionReplies.empty()) return false;
 	reply=_actionReplies.front(); _actionReplies.pop_front();
+	// Unlike internal ACKs, these are retried by the caller. If a reply
+	// rolls off this queue before delivery, it still needs the retained
+	// payload to retry the same result instead of getting InvalidPayload.
 	if(reply.accepted || reply.reason==room::RejectReason::DuplicateResult) {
 		for(auto* retry:{&_resultRetry,&_finishRetry})
 			if(retry->actionId==reply.actionId) *retry={};
@@ -412,6 +415,15 @@ std::uint64_t SessionClient::NextRoomSnapshotSequence() {
 	return ++sequence;
 }
 
+void SessionClient::AdoptRoomSnapshot(room::Snapshot&& snapshot) {
+	_roomSnapshot = std::move(snapshot);
+	_roomSnapshotReceivedMs = _nowMs();
+	_roomSnapshotSequence = NextRoomSnapshotSequence();
+	if (_roomSnapshot.localMember != 0) _pendingJoin.reset();
+	ReconcileTerminalAcks();
+	ProjectSelectedRoomTable();
+}
+
 bool SessionClient::HandleRoomSnapshot(json& msg) {
 	SessionProtocol::RoomSnapshotMessage snapshot;
 	try { msg.get_to(snapshot); }
@@ -437,13 +449,8 @@ bool SessionClient::HandleRoomSnapshot(json& msg) {
 	// it belongs to is replaced on the next line.
 	if (snapshot.chatUnchanged && _roomSnapshot.roomEpoch && snapshot.snapshot.roomEpoch == _roomSnapshot.roomEpoch)
 		snapshot.snapshot.chat = std::move(_roomSnapshot.chat);
-	_roomSnapshot = std::move(snapshot.snapshot);
-	_roomSnapshotReceivedMs = _nowMs();
-	_roomSnapshotSequence = NextRoomSnapshotSequence();
-	if (_roomSnapshot.localMember != 0) _pendingJoin.reset();
-	ReconcileTerminalAcks();
 	_roomError.clear();
-	ProjectSelectedRoomTable();
+	AdoptRoomSnapshot(std::move(snapshot.snapshot));
 	if (_callbacks.OnRoomSnapshot) _callbacks.OnRoomSnapshot(this, _roomSnapshot, _callbacks);
 	return true;
 }
@@ -475,12 +482,7 @@ bool SessionClient::HandleRoomResult(json& msg) {
 		!(sent->kind == room::ActionKind::Unwatch && sent->generation) && !superseded;
 	if (result.result.snapshot.roomEpoch != 0 && (!_roomSnapshot.roomEpoch ||
         (result.result.snapshot.roomEpoch==_roomSnapshot.roomEpoch && result.result.snapshot.revision>=_roomSnapshot.revision))) {
-		_roomSnapshot = std::move(result.result.snapshot);
-		_roomSnapshotReceivedMs = _nowMs();
-		_roomSnapshotSequence = NextRoomSnapshotSequence();
-		if (_roomSnapshot.localMember != 0) _pendingJoin.reset();
-		ReconcileTerminalAcks();
-		ProjectSelectedRoomTable();
+		AdoptRoomSnapshot(std::move(result.result.snapshot));
 	}
 	// Ready pressed right after the player's own Unready (or vice versa)
 	// carries a table revision the authority has already moved past. The
