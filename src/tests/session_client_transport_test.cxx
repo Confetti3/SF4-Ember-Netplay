@@ -738,6 +738,7 @@ static void TestTerminalAckLifecycle() {
 	protocol::RoomSnapshotMessage roomMessage;
 	auto& roomSnapshot = roomMessage.snapshot;
 	roomSnapshot.roomEpoch = 1;
+	roomSnapshot.name = "Room";
 	roomSnapshot.revision = 1;
 	roomSnapshot.capacity = 2;
 	roomSnapshot.host = roomSnapshot.localMember = 1;
