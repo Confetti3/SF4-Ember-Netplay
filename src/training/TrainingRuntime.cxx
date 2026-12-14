@@ -14,9 +14,7 @@
 #include "TrainingCommands.hxx"
 #include <atomic>
 #include "../common/FighterCatalog.hxx"
-#include "../Dimps/Dimps__Game__Battle__Camera.hxx"
 #include "../Dimps/Dimps__Game__Battle__Command.hxx"
-#include "../Dimps/Dimps__Game__Battle__Effect.hxx"
 #include "../Dimps/Dimps__Game__Battle__System.hxx"
 #include "../Dimps/Dimps__Game__Battle__Training.hxx"
 #include "../Dimps/Dimps__Pad.hxx"
@@ -193,10 +191,10 @@ std::uint64_t gapResets = 0;
 // holding, or not fed at all; logged once a stretch, at MeterUnfedLogUpdates.
 constexpr std::uint64_t MeterUnfedLogUpdates = 600;
 std::uint64_t unfedUpdates = 0, unfedNotReady = 0, unfedMultiFrame = 0;
-// The root position the engine keeps for each fighter, which a Place moves
-// (MoveFighters: only x, on the ground; add y and facing if they are ever
-// needed) and the session's facing is read from.
+// The root position the engine keeps for each fighter, which the session's
+// facing is read from (a Place: battle::PlaceFighters).
 using battle::ReadRoots;
+using battle::ReadBoxes;
 // Where the fighters stand (x) for the session, which turns what it plays by them.
 void FollowPositions(Native* system) {
     const FighterRoots roots = ReadRoots(system);
@@ -354,6 +352,19 @@ void KeepDummyCharged(Native* system);
 void FillOil(Native* system);
 void EndCheck();
 void EndRecording();
+// The checkpoint taken where the fighters stand, for a Save or for Combo
+// check, which plays from the saved position and saves one when none is.
+bool SaveCheckpoint() {
+    if (checkpoint.used) Battle::SaveState::Free(&checkpoint);
+    // A state the memento cannot represent is refused, not kept
+    // without its task functors (ledger A-001).
+    const bool saved = Battle::SaveState::Save(&checkpoint);
+    // The checkpoint is loaded long after: a voice that had ended by then must not come back with it.
+    if (saved) Battle::SaveState::ForgetFinishedSounds(&checkpoint);
+    session.SetCheckpoint(checkpoint.used);
+    spdlog::info("Training: position {}", saved ? "saved" : "not saved, the game's state could not be taken");
+    return saved;
+}
 static bool Dispatch(Native* system, const Command& command) {
     if (!session.Apply(command)) {
         // A position that was asked for and not saved or put back is the
@@ -365,21 +376,15 @@ static bool Dispatch(Native* system, const Command& command) {
         return false;
     }
     switch (command.action) {
-    case Action::Place: return MoveFighters(session, ReadRoots(system), command.place);
+    // Both fighters, or neither; the session is told at once, so the input of
+    // the update the Place came in already turns for them.
+    case Action::Place:
+        if (!battle::PlaceFighters(system, command.place)) return false;
+        session.SetPositions(command.place[0], command.place[1]); return true;
     case Action::DummyPlan: dummyPlan = command.plan; return true;
     case Action::ExportSlot:
         exportedSlot = session.GetView().selected; exported = session.Slot(exportedSlot); ++exportId; return true;
-    case Action::Save: {
-        if (checkpoint.used) Battle::SaveState::Free(&checkpoint);
-        // A state the memento cannot represent is refused, not kept
-        // without its task functors (ledger A-001).
-        const bool saved = Battle::SaveState::Save(&checkpoint);
-        // The checkpoint is loaded long after: a voice that had ended by then must not come back with it.
-        if (saved) Battle::SaveState::ForgetFinishedSounds(&checkpoint);
-        session.SetCheckpoint(checkpoint.used);
-        spdlog::info("Training: position {}", saved ? "saved" : "not saved, the game's state could not be taken");
-        return saved;
-    }
+    case Action::Save: return SaveCheckpoint();
     case Action::Restore: {
         const bool restored = RestoreCheckpoint(system);
         playbackSeen = ReadFighters(system, false);
@@ -391,14 +396,21 @@ static bool Dispatch(Native* system, const Command& command) {
     case Action::ClearHistory: meter.Reset(); return true;
     case Action::LeaveToRoom: return leaving.LeaveNow();
     case Action::DummyState: WriteDummyState(command.dummy); return true;
-    case Action::ComboRecord: comboRecorder.Begin(); comboTally.Reset(); return true;
+    case Action::ComboRecord:
+        if (!session.GetView().checkpoint) SaveCheckpoint();
+        comboRecorder.Begin(); comboTally.Reset(); return true;
     case Action::ComboStart: {
         combo_check::Combo combo;
         { std::lock_guard<std::mutex> lock(mutex); combo = lastCombo; }
         if (combo.frames.empty() || command.check.fighters.empty()) return false;
+        // Every run starts from the saved position, else where the combo was
+        // recorded, saved on the first run: a check from the corner is one
+        // saved in the corner.
+        const View& view = session.GetView();
+        if (view.checkpoint) { combo.x[0] = view.saved[0]; combo.x[1] = view.saved[1]; }
         comboRunner.Begin(command.check, std::move(combo));
         comboKept = published.dummy;
-        spdlog::info("Training: Combo check, {} runs", comboRunner.Runs().size());
+        spdlog::info("Training: Combo check, {} runs from the {} position", comboRunner.Runs().size(), view.checkpoint ? "saved" : "recorded");
         return true;
     }
     // An interruption ends what Combo check does as it ends what the session does.
@@ -432,7 +444,7 @@ void KeepCombo() {
     combo_check::Combo combo = comboRecorder.Result();
     combo.fighter = comboView.p1;
     { std::lock_guard<std::mutex> lock(mutex); lastCombo = combo; }
-    ++comboView.comboId; comboView.hits = combo.hits; comboView.frames = static_cast<int>(combo.frames.size());
+    ++comboView.comboId; comboView.keptFor = 0; comboView.hits = combo.hits; comboView.frames = static_cast<int>(combo.frames.size());
     spdlog::info("Training: Combo check recorded {} frames, {} hits", combo.frames.size(), combo.hits);
 }
 void EndRecording() { if (comboRecorder.End(comboTally)) KeepCombo(); }
@@ -458,10 +470,13 @@ void StepCheck(Native* system) {
     // The dummy set and both placed before the frame the combo starts on.
     else if (step.what == combo_check::Do::Play) {
         Command dummy; dummy.action = Action::DummyState; dummy.generation = view.generation; dummy.dummy = CheckDummy(step.crouching);
-        Command place = dummy; place.action = Action::Place; combo_check::StartAt(comboRunner.GetCombo(), comboRunner.GetStart(), place.place);
+        Command place = dummy; place.action = Action::Place; place.place[0] = comboRunner.GetCombo().x[0]; place.place[1] = comboRunner.GetCombo().x[1];
         Command play = dummy; play.action = Action::ComboPlay; play.frames = comboRunner.GetCombo().frames;
         comboTally.Reset();
-        if (!Dispatch(system, dummy) || !Dispatch(system, place) || !Dispatch(system, play)) {
+        // A dummy loaded took the battle's save with it: saved again at the same place.
+        const bool placed = Dispatch(system, place);
+        if (placed && !session.GetView().checkpoint) SaveCheckpoint();
+        if (!placed || !Dispatch(system, dummy) || !Dispatch(system, play)) {
             spdlog::warn("Training: Combo check, fighter {} not started", step.fighter);
             comboRunner.NotStarted();
         }
@@ -759,51 +774,6 @@ DataView ReadData(Native* system, const std::array<FighterSample, 2>& samples) {
     if (data.valid) data.distance = std::fabs(data.fighters[1].x - data.fighters[0].x);
     return data;
 }
-// The boxes and the camera as the game holds them now. Game thread, in a fight.
-BoxView ReadBoxes(Native* system) {
-    using Actor = Dimps::Game::Battle::Chara::Actor;
-    using Unit = Dimps::Game::Battle::Chara::Unit;
-    using Camera = Dimps::Game::Battle::Camera::Unit;
-    using Effects = Dimps::Game::Battle::Effect::Unit;
-    BoxView result;
-    Unit* unit = (system->*Native::publicMethods.GetCharaUnit)();
-    Camera* camera = (Camera*)(system->*Native::publicMethods.GetUnitByIndex)(Native::U_CAMERA);
-    Effects* effects = (Effects*)(system->*Native::publicMethods.GetUnitByIndex)(Native::U_EFFECT);
-    if (!unit || !camera) return result;
-    std::memcpy(result.view, Camera::GetViewMatrix(camera), sizeof(result.view));
-    std::memcpy(result.projection, Camera::GetProjectionMatrix(camera), sizeof(result.projection));
-    Box box{};
-    for (unsigned side = 0; side < 2; ++side) {
-        Actor* actor = (unit->*Unit::publicMethods.GetActorByIndex)(side);
-        if (!actor) continue;
-        const auto add = [&](const unsigned char* record, BoxKind kind) { if (ReadBox(record, kind, box)) { box.side = static_cast<std::uint8_t>(side); result.boxes.push_back(box); } };
-        // The boxes the game tests this frame, as its masks say.
-        const unsigned strike = Actor::GetBodyMask(actor, Actor::BodyList::Strike), throwable = Actor::GetBodyMask(actor, Actor::BodyList::Throw);
-        for (unsigned part = 0; part < Actor::BODY_STRIKE_COUNT; ++part) {
-            if (strike >> part & 1) add(Actor::GetBodyBox(actor, Actor::BodyList::Strike, part), BoxKind::Hurt);
-            const int end = Actor::staticMethods.GetLocatorPairEnd(part);
-            // A part on one locator (the head, a hand) has no line to draw.
-            if (end < 0 || end == static_cast<int>(part)) continue;
-            const float* from = (actor->*Actor::publicMethods.GetCurrentBonePositionByID)(part);
-            const float* to = (actor->*Actor::publicMethods.GetCurrentBonePositionByID)(end);
-            if (from && to) result.bones.push_back({{from[0], to[0]}, {from[1], to[1]}, static_cast<std::uint8_t>(side)});
-        }
-        for (unsigned part = 0; part < Actor::BODY_THROW_COUNT; ++part)
-            if (throwable >> part & 1) add(Actor::GetBodyBox(actor, Actor::BodyList::Throw, part), BoxKind::Throwable);
-        const auto attack = [&](const void* from, unsigned list, BoxKind kind) {
-            unsigned count = 0;
-            const unsigned char* record = Actor::GetAttackBoxes(from, list, count);
-            // The chain can close on itself, so the count ends it.
-            for (unsigned n = 0; record && n < (std::min)(count, 32u); ++n, record = *(const unsigned char* const*)(record + Actor::BOX_NEXT))
-                if (record[Actor::BOX_STATE] == Actor::BOX_LIVE) add(record, kind);
-        };
-        attack(actor, Actor::BOXES_HIT, BoxKind::Hit);
-        attack(actor, Actor::BOXES_THROW, BoxKind::Throw);
-        if (const void* effect = effects ? Effects::GetFirstEffect(effects, side) : nullptr) attack(effect, Effects::BOXES_HIT, BoxKind::Hit);
-    }
-    result.valid = true;
-    return result;
-}
 void AfterUpdate(Native* system) {
     overriding = false;
     // The native integral field wraps at 16 bits. Count only one accepted
@@ -919,7 +889,8 @@ void AfterUpdate(Native* system) {
     published.exportId = exportId; published.exportedSlot = exportedSlot; published.exported = exported;
     published.leavingIn = leaving.Left(); published.leavingCall = leaving.Call();
     published.acks=acks;
-    comboView.best = comboTally.Best(); comboView.recording = comboRecorder.Armed();
+    comboView.best = comboTally.Best(); comboView.recording = comboRecorder.Armed(); comboView.started = comboRecorder.Started(); comboView.idle = comboRecorder.Idle();
+    if (comboView.keptFor < combo_check::KeptShown) ++comboView.keptFor;
     comboView.running = comboRunner.Running(); comboView.runs = comboRunner.Runs();
     published.check = comboView;
 }

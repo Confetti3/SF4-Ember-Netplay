@@ -10268,31 +10268,31 @@ msgid "training.combo_check.record"
 msgstr "あなたのコンボ"
 
 msgid "training.combo_check.record.detail"
-msgstr "選んでから1Pでコンボを入れてください。最後の入力から1秒で記録が終わり、当たったヒット数を数えます。"
+msgstr "選んでから1Pでコンボを入れ、2秒間すべて離すと保存されます。保存位置がない場合、Emberが今の位置を先に保存します。"
 
 msgid "training.combo_check.recording"
 msgstr "記録中"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "コンボチェック：1Pでコンボを入れてください"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "そのあと{0}秒間すべて離すと保存されます"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "記録中：{0}ヒット"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "ニュートラルで保存：{0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "コンボを保存：{0}ヒット"
 
 msgid "training.combo_check.none"
 msgstr "まだありません"
 
 msgid "training.combo_check.hits"
 msgstr "{0}ヒット"
-
-msgid "training.combo_check.start_from"
-msgstr "開始位置"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "各回の開始時に両キャラクターが立つ位置。間合いは記録したときのままです。"
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "記録した位置"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "中央"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "画面端"
 
 msgid "training.combo_check.fighters"
 msgstr "ダミーキャラクター"
@@ -10340,7 +10340,7 @@ msgid "training.combo_check.start"
 msgstr "チェック開始"
 
 msgid "training.combo_check.start.detail"
-msgstr "各キャラクターを順にダミーとして読み込み、コンボを再生します。ダミーの設定は終了後に元に戻ります。"
+msgstr "各キャラクターを順にダミーとして読み込み、保存位置からコンボを再生します。画面端で試すには、画面端で位置を保存してください。ダミーの設定は終了後に元に戻ります。"
 
 msgid "training.combo_check.stop"
 msgstr "チェック停止"

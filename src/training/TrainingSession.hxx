@@ -361,7 +361,7 @@ struct Command {
     std::vector<Input> frames; int side = 1;
     // DummyState: the settings to change.
     DummyState dummy;
-    // Place: where to put Player 1 and Player 2 (x), moved by the runtime (FighterPlacement.hxx).
+    // Place: where to put Player 1 and Player 2 (x), moved by battle::PlaceFighters (sf4e__BattleFighters.hxx).
     float place[2] = {0, 0};
     // DummyPlan: the whole plan, replacing the one before.
     DummyPlan plan;
@@ -464,8 +464,9 @@ struct View {
     // replay's, read from its file. A live match's inputs are never kept.
     bool replayInputs = false;
     std::uint64_t generation = 0;
-    // Where Player 1 and Player 2 stand (x), as the adapter reads them each frame.
-    float x[2] = {0, 0};
+    // Where Player 1 and Player 2 stand (x), as the adapter reads them each frame,
+    // and where they stood when the checkpoint was saved.
+    float x[2] = {0, 0}, saved[2] = {0, 0};
     // The battle has been told to leave for the main menu: a challenger is
     // waiting. Frames left before it goes, 0 when it was not.
     int leavingIn = 0;
@@ -579,9 +580,12 @@ public:
     void Observe(bool actionable, bool hit, int untilActionable = -1, bool replyDue = false, bool cancelOpen = false) {
         actionable_ = actionable; hit_ = hit_ || hit; untilActionable_ = untilActionable; replyDue_ = replyDue; cancelOpen_ = cancelOpen;
     }
-    void SetCheckpoint(bool saved) { view_.checkpoint = saved; }
+    void SetCheckpoint(bool saved) {
+        view_.checkpoint = saved;
+        if (saved) { view_.saved[0] = view_.x[0]; view_.saved[1] = view_.x[1]; }
+    }
     // The fighters face each other, by where they stood after the last
-    // update, or where a Place moved them (FighterPlacement.hxx); level, they keep
+    // update, or where a Place moved them (battle::PlaceFighters); level, they keep
     // the sides they had. A slot plays, and is
     // recorded, for the facing the update's input was prepared with, so the
     // runtime sets the new positions after Commit.
