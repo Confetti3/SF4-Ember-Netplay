@@ -289,6 +289,54 @@ impl Coordinator {
         Ok(())
     }
 
+    /// Removing a learner stops its replication immediately. Give connected
+    /// leavers a chance to receive the committed checkpoint that authenticates
+    /// their neutral Leave reply. Never make a learner part of the quorum:
+    /// a vanished guest cannot hold up retirement beyond this one shared bound.
+    pub(crate) async fn flush_departures(&self, learners: BTreeSet<u64>, term: u64) {
+        const LEAVE_DELIVERY_BUDGET: Duration = Duration::from_secs(2);
+        if learners.is_empty() {
+            return;
+        }
+        let Some(target) = self.store.applied_index().await else {
+            return;
+        };
+        let mut delivered = self.network.delivered.subscribe();
+        let caught_up = |progress: &BTreeMap<u64, u64>| {
+            learners.iter().all(|id| progress.get(id) >= Some(&target))
+        };
+        if caught_up(&delivered.borrow()) {
+            return;
+        }
+        let mut metrics = self.raft.metrics();
+        let flush = async {
+            if self.raft.trigger().heartbeat().await.is_err() {
+                return;
+            }
+            tokio::select! {
+                _ = delivered.wait_for(caught_up) => {}
+                _ = metrics.wait_for(|m| m.current_term != term || m.current_leader != Some(self.incarnation)) => {}
+            }
+        };
+        let _ = tokio::time::timeout(LEAVE_DELIVERY_BUDGET, flush).await;
+    }
+
+    /// Both self-removal and roster reconciliation hold the membership lock.
+    /// Prune from the applied set, including removals under a previous leader.
+    pub(crate) async fn remove_nodes_locked(&self, nodes: BTreeSet<u64>) -> io::Result<()> {
+        self.raft
+            .change_membership(ChangeMembers::RemoveNodes(nodes), false)
+            .await
+            .map_err(|_| io::Error::other("coordination learner removal failed"))?;
+        let members = self.store.applied_members().await;
+        self.network.delivered.send_if_modified(|progress| {
+            let before = progress.len();
+            progress.retain(|id, _| members.contains(id));
+            before != progress.len()
+        });
+        Ok(())
+    }
+
     pub fn current_term(&self) -> u64 {
         self.raft.metrics().borrow().current_term
     }
@@ -574,10 +622,7 @@ impl Coordinator {
                 // `retain=false` demotes a removed voter to a learner. Commit
                 // its exact node removal under the same operation lock before
                 // replying, so a delayed Admission observes durable absence.
-                self.raft
-                    .change_membership(ChangeMembers::RemoveNodes(BTreeSet::from([source])), false)
-                    .await
-                    .map_err(|_| bad())?;
+                self.remove_nodes_locked(BTreeSet::from([source])).await?;
                 Ok(vec![1])
             }
             Method::Append => {

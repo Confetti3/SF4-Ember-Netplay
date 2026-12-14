@@ -373,6 +373,15 @@ impl Actor {
                         .filter(|incarnation| !voters_after.contains(incarnation))
                         .copied()
                         .collect::<BTreeSet<_>>();
+                    recovery
+                        .coordinator
+                        .flush_departures(snapshot.connected_learners(&learner_removals), term)
+                        .await;
+                    if recovery.coordinator.current_term() != term
+                        || recovery.coordinator.current_leader() != Some(recovery.incarnation)
+                    {
+                        return Err(failed("obsolete membership operation"));
+                    }
                     recovery.remove_nodes(learner_removals).await?;
                     if snapshot.voters.changes_voters() {
                         restore_stable_voters(&recovery, &snapshot).await?;
@@ -742,6 +751,18 @@ impl MembershipSnapshot {
 
     fn may_vote(&self, id: u64) -> bool {
         self.voters.may_vote_member(&self.admissions, id)
+    }
+
+    fn connected_learners(&self, learners: &BTreeSet<u64>) -> BTreeSet<u64> {
+        learners
+            .iter()
+            .copied()
+            .filter(|id| {
+                self.admissions
+                    .get(id)
+                    .is_some_and(|a| self.reachable.contains(&a.primary_endpoint))
+            })
+            .collect()
     }
 }
 

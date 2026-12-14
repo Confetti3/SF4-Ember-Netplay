@@ -9,7 +9,7 @@
 use std::{collections::BTreeSet, io, time::Duration};
 
 use iroh::{EndpointAddr, EndpointId};
-use openraft::{BasicNode, ChangeMembers};
+use openraft::BasicNode;
 use serde::{Deserialize, Serialize};
 use tokio::task::JoinHandle;
 
@@ -398,12 +398,7 @@ impl RecoverySession {
             return Ok(());
         }
         let _membership = self.coordinator.membership_operations.lock().await;
-        self.coordinator
-            .raft()
-            .change_membership(ChangeMembers::RemoveNodes(nodes), false)
-            .await
-            .map_err(|_| io::Error::other("coordination learner removal failed"))?;
-        Ok(())
+        self.coordinator.remove_nodes_locked(nodes).await
     }
 
     pub async fn request_self_removal(&self) -> io::Result<()> {

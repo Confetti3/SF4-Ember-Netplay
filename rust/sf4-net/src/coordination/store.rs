@@ -252,6 +252,10 @@ impl Store {
         self.0.lock().await.observed.subscribe()
     }
 
+    pub(super) async fn applied_index(&self) -> Option<u64> {
+        self.0.lock().await.machine.applied.map(|id| id.index)
+    }
+
     /// The membership entry applied by the state machine.  OpenRaft's
     /// metrics expose the effective (possibly joint, merely appended)
     /// configuration; authority and retirement proofs must use this durable

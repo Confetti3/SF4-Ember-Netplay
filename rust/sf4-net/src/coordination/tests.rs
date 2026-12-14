@@ -1054,6 +1054,58 @@ async fn admitted_voter_can_commit_its_own_non_native_departure() {
 }
 
 #[tokio::test]
+async fn leaving_learner_receives_the_committed_checkpoint_before_retirement() {
+    let (bus, nodes) = cluster(1).await;
+    let leader = &nodes[0];
+    let learner = Arc::new(
+        Coordinator::new(
+            2,
+            Arc::new(TestNetwork {
+                source: 2,
+                bus: bus.clone(),
+            }),
+        )
+        .await
+        .unwrap(),
+    );
+    bus.peers.lock().await.insert(2, Arc::downgrade(&learner));
+    leader
+        .raft
+        .add_learner(2, BasicNode::new("2"), true)
+        .await
+        .unwrap();
+    // The host commits without waiting for its only learner. Its first
+    // append may carry the entry but still advertise the previous commit.
+    bus.append_delay_ms.store(80, Ordering::Relaxed);
+    leader
+        .propose(proposal(leader, "leave", 0, "neutral"))
+        .await
+        .unwrap();
+    assert_eq!(learner.committed_revision(), 0);
+    let leaving = BTreeSet::from([2]);
+    let term = leader.current_term();
+    leader.flush_departures(leaving.clone(), term).await;
+    // The guest can disconnect as soon as it has its reply. A second
+    // retirement pass must not wait on a now unreachable process.
+    bus.isolated.lock().await.insert(2);
+    tokio::time::timeout(
+        Duration::from_millis(100),
+        leader.flush_departures(leaving.clone(), term),
+    )
+    .await
+    .unwrap();
+    {
+        let _membership = leader.membership_operations.lock().await;
+        leader.remove_nodes_locked(leaving).await.unwrap();
+    }
+    assert!(!leader.network.delivered.borrow().contains_key(&2));
+    assert_eq!(learner.store().committed().await.revision(), 1);
+    assert!(!leader.store().applied_members().await.contains(&2));
+    learner.raft.shutdown().await.unwrap();
+    leader.raft.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn coordination_only_learner_is_removed_before_departure_proof() {
     let (bus, nodes) = cluster(2).await;
     let learner = Arc::new(
