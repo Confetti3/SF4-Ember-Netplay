@@ -20,7 +20,11 @@ $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'BuildEnvironment.ps1')
 $designatedBuild = Join-Path $repoRoot (Get-EmberBuildTarget $repoRoot).buildDirectory
-if (!$Harness) { $Harness = Join-Path $designatedBuild 'RecoveryBenchmark.exe' }
+if (!$Harness) {
+    & cmake --build $designatedBuild --target RecoveryBenchmark
+    if ($LASTEXITCODE) { throw 'Could not build RecoveryBenchmark.' }
+    $Harness = Join-Path $designatedBuild 'RecoveryBenchmark.exe'
+}
 if (!$CandidateHelper) { $CandidateHelper = Join-Path $designatedBuild 'sf4-net.exe' }
 if (-not $SkipNative -and $Frames -lt 240) {
     throw 'A comparative workload requires at least 240 frames. Run the harness directly for short diagnostic checks.'

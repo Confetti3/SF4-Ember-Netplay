@@ -16,7 +16,10 @@ upload_pair() {
     printf 'helper fixture' > "$incoming/sf4-net"
 }
 for root in ember-rooms ember-rooms-box; do
-    final="$fixture/$root/builds/$id"
+    case "$root" in
+        ember-rooms) final="$fixture/ember-rooms/builds/$id" ;;
+        ember-rooms-box) final="$fixture/ember-rooms-box/lib/builds/$id" ;;
+    esac
     incoming="$fixture/$root/.incoming-$id-$token"
     unrelated="$fixture/$root/.incoming-$id-00000000000000000000000000000002"
     mkdir -p "$unrelated"
