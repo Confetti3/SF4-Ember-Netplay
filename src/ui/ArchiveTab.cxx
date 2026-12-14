@@ -502,6 +502,10 @@ void ArchiveTab::WatchFrom(const Entry& entry, std::size_t from, const ShellView
 }
 
 bool ArchiveTab::Choose(const MenuAction& a, const ShellView& v, const Submit& submit, MenuNavigation& nav, WatchQueue& queue, ReplayPlaylist& playlist, std::string& error) {
+    if (a.text == "archive-playlist" && playlist.Running()) {
+        error = loc::T("replays.playlist_busy");
+        return true;
+    }
     if (HasPrefix(a.id, kGamePrefix)) {
         const Entry* entry = Find(setShown_);
         const auto at = RowKey<std::size_t>(a.id, kGamePrefix);

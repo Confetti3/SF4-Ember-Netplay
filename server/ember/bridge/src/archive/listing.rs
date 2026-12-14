@@ -22,7 +22,7 @@
 use ember_protocol::game::Game;
 use rusqlite::{OptionalExtension, ToSql, Transaction};
 
-use crate::error::Result;
+use crate::error::{ApiFailure, Result};
 
 /// The highest class, Grand Master.
 pub const TOP_BAND: u8 = 10;
@@ -152,7 +152,6 @@ pub struct Listed {
     /// The rounds each side won, when the replay says (`archive::rounds`),
     /// or the games each side won for an SFxT series.
     pub rounds: Option<[u8; 2]>,
-    pub product: Game,
 }
 
 /// One page of a listing: its games and where the next page starts.
@@ -305,8 +304,7 @@ const KEEPS: &str = "g.state = 'stored'
 /// not read yet waits for the stored copy's (`rounds::claim`).
 const COLUMNS: &str = "g.digest, g.crc, g.saved_at, g.size, g.fighter_a, g.fighter_b, g.name_a, g.name_b,
     g.country_a, g.country_b, g.match_id, g.event_title, g.round_label, g.phase, g.class_a, g.class_b,
-    IIF(g.rounds_read_at IS NULL, NULL, g.rounds_a), IIF(g.rounds_read_at IS NULL, NULL, g.rounds_b),
-    g.product";
+    IIF(g.rounds_read_at IS NULL, NULL, g.rounds_a), IIF(g.rounds_read_at IS NULL, NULL, g.rounds_b)";
 
 fn listed_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Listed> {
     Ok(Listed {
@@ -323,7 +321,6 @@ fn listed_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Listed> {
         phase: row.get(13)?,
         classes: [row.get(14)?, row.get(15)?],
         rounds: super::rounds::from_columns(row.get(16)?, row.get(17)?),
-        product: super::stored_product(row, 18)?,
     })
 }
 
@@ -365,6 +362,21 @@ fn driver<'a>(clauses: &'a [Sized], gathered: i64) -> (Driver<'a>, i64) {
         })
         .min_by_key(|(_, games)| *games)
         .unwrap_or((Driver::One("*"), i64::MAX))
+}
+
+/// The page, counts and choices share a single-product snapshot. Both index
+/// probes stop at the first foreign row, including rows outside the filter.
+pub fn require_product(tx: &Transaction<'_>, product: Game) -> Result<()> {
+    let foreign: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM archive_games WHERE product < ?1)
+             OR EXISTS(SELECT 1 FROM archive_games WHERE product > ?1)",
+        [product.as_str()],
+        |row| row.get(0),
+    )?;
+    if foreign {
+        return Err(ApiFailure::unavailable());
+    }
+    Ok(())
 }
 
 /// The stored games after `cursor` that `filter` keeps, in `order`: up to

@@ -122,6 +122,8 @@ fn signed_in_with_discord(tx: &Transaction<'_>, player: &EmberId) -> Result<()> 
 /// the archive's games, for the page's filters, and how many games the
 /// archive holds (`total`) and the filter keeps (`matching`, null when that
 /// would take reading too many games), all of them, not only this page's.
+/// One archive belongs to one product: a page holding a game of another
+/// product fails before it is sent, and its rows stay in the archive.
 /// Classes are the public rankings board's, as the archive's games carry
 /// them (`archive::classes`): none while the bridge hides classes, and the
 /// class order is then the newest. `name` keeps only the games a side's exact
@@ -165,6 +167,7 @@ pub async fn list(
     let listed = state
         .db
         .read(move |tx| {
+            listing::require_product(tx, product)?;
             let Page { games, next } = listing::page(tx, &filter, shown, order, &cursor, LIMITS)?;
             let (total, matching) = listing::counts(tx, &filter, shown, LIMITS)?;
             let mut sets = BTreeMap::new();
@@ -179,7 +182,7 @@ pub async fn list(
                     url: format!(
                         "{base}/games/{}.{}",
                         game.digest,
-                        crate::archive::extension(game.product)
+                        crate::archive::extension(product)
                     ),
                     classes: game.classes.map(|band| band.filter(|_| shown)),
                     digest: game.digest,

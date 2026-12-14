@@ -295,6 +295,14 @@ static void ReadingTheAnswer() {
 	// Not a listing at all.
 	EXPECT(!session::DecodeArchivePage(json::object()) && !session::DecodeArchivePage(json::array()) && !session::DecodeArchivePage({{"games", "none"}}));
 
+	// The page belongs to this product: a missing product is USF4's, and an
+	// unknown or another product's page is refused.
+	EXPECT(session::DecodeArchivePage({{"product", "usf4"}, {"games", json::array()}}).has_value());
+	EXPECT(!session::DecodeArchivePage({{"product", "sfxt"}, {"games", json::array()}}));
+	EXPECT(!session::DecodeArchivePage({{"product", "sfv"}, {"games", json::array()}}));
+	EXPECT(!session::DecodeArchivePage({{"product", 1}, {"games", json::array()}}));
+	EXPECT(!session::DecodeArchivePage({{"product", nullptr}, {"games", json::array()}}));
+
 	// A page holds at most 400 games, and its text is one short line.
 	json many = {{"games", json::array()}};
 	for (unsigned i = 0; i < 420; ++i) many["games"].push_back(GameJson(Digest(i)));

@@ -288,7 +288,7 @@ void Encoder::Impl::LogEncoder() {
 	attributes->GetUINT32(MF_TRANSFORM_ASYNC, &async);
 	const std::string narrow = WideToUtf8(name);
 	summary = fmt::format("{}x{} {} by '{}' ({}{}), holding up to {} pictures{}", width, height, width > 4096 || height > 2160 ? "HEVC" : "H.264", narrow, async ? "hardware" : "software",
-		card ? " on " + cardName : std::string(", Windows' choice"), holdLimit, fed ? ", fast, the sound made by the picture" : capture ? "" : ", no sound");
+		card ? " on " + cardName : std::string(", Windows' choice"), holdLimit, fed ? ", game mixer audio" : capture ? "" : ", no sound");
 	spdlog::info("Video: {}", summary);
 }
 

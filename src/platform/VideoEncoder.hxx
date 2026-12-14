@@ -36,7 +36,7 @@ public:
 	Encoder& operator=(const Encoder&) = delete;
 
 	// Opens the file and starts capturing the sound of the process soundPid.
-	// Width and height are even. fed: a fast export's file instead, whose
+	// Width and height are even. fed: a game-supplied mix instead, whose
 	// sound comes through Sound and whose pictures are stamped from the
 	// first, none dropped: Frame waits for the encoder.
 	bool Begin(const std::wstring& file, unsigned width, unsigned height, unsigned long soundPid, bool fed = false);

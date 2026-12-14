@@ -272,3 +272,54 @@ async fn malformed_private_early_ended_and_wrong_product_replays_are_refused() {
     assert!(games_held(&usf4).is_empty());
     assert!(games_held(&f).is_empty());
 }
+
+#[tokio::test]
+async fn a_page_holding_another_products_games_fails_instead_of_listing_them() {
+    let f = sfxt_fixture().await;
+    let file = sfxt_io::made_up_with(
+        &[(0, [2, 1])],
+        SAVED_AT,
+        [1, 25],
+        Some((0, ["Player 1", "Player 2"])),
+    );
+    let (_, digest) = sanitized(&file);
+    assert_eq!(
+        send_sfxt(&f, &f.a, &file, "a=Player1&b=&side=0&country=BE")
+            .await
+            .0,
+        StatusCode::CREATED
+    );
+    sfxt_listed(&f, 1).await;
+    // A row stored as another product fails the whole page before it is sent;
+    // the row stays in the archive rather than being purged.
+    sql(
+        &f,
+        "UPDATE archive_games SET product = 'usf4' WHERE digest = ?1",
+        vec![digest.clone()],
+    )
+    .await;
+    for path in ["/v1/archive", "/v1/archive?name=nobody"] {
+        let response = f
+            .bridge
+            .client
+            .get(f.bridge.url(path))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    }
+    let product: String = f
+        .bridge
+        .state()
+        .db
+        .read(move |tx| {
+            Ok(tx.query_row(
+                "SELECT product FROM archive_games WHERE digest = ?1",
+                [&digest],
+                |row| row.get(0),
+            )?)
+        })
+        .await
+        .unwrap();
+    assert_eq!(product, "usf4");
+}

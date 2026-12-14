@@ -75,9 +75,8 @@ int Serve(const std::wstring& link) {
 	const HANDLE game = OpenProcess(SYNCHRONIZE, FALSE, shared->game);
 	if (!game) { spdlog::warn("Video: the game is gone ({})", GetLastError()); return 2; }
 	video::Encoder encoder;
-	// A fast export brings its own sound; the speakers' is not the picture's.
-	const bool fast = shared->fast != 0;
-	const bool opened = encoder.Begin(shared->file, shared->width, shared->height, fast ? 0 : shared->game, fast);
+	const bool fed = shared->source != Sound::Process;
+	const bool opened = encoder.Begin(shared->file, shared->width, shared->height, fed ? 0 : shared->game, fed);
 	strncpy_s(shared->openedAs, encoder.Summary().c_str(), _TRUNCATE);
 	InterlockedExchange(&shared->opened, opened ? 1 : -1);
 	if (!opened) return 3;
@@ -86,11 +85,17 @@ int Serve(const std::wstring& link) {
 	for (bool gone = false; !gone;) {
 		gone = WaitForMultipleObjects(2, either, FALSE, 200) == WAIT_OBJECT_0 + 1 || shared->stop;
 		if (GetTickCount64() - noted >= 10000) { noted = GetTickCount64(); spdlog::info("Video: {} pictures taken of {} sent", shared->taken, shared->sent); }
-		for (; shared->taken != shared->sent; InterlockedIncrement(&shared->taken)) {
+		// Bound this turn to the pictures already queued. A producer keeping all
+		// slots full must not prevent the independent mixer drain below.
+		const LONG sent = shared->sent;
+		for (; shared->taken != sent; InterlockedIncrement(&shared->taken)) {
 			const BYTE* const slot = Slot(shared, shared->taken);
 			const LONG at = shared->taken % kSlots;
 			encoder.Frame(slot, shared->width, slot + shared->width * shared->height, shared->width, shared->times[at]);
-			if (fast) encoder.Sound(shared->sound[at], (std::min)(shared->soundFrames[at], kSoundPerSlot));
+			if (shared->source == Sound::Picture) encoder.Sound(shared->sound[at], (std::min)(shared->soundFrames[at], kSoundPerSlot));
+		}
+		if (shared->source == Sound::Mixer) {
+			MixerOf(shared).Drain([&](const float* stereo, unsigned frames) { encoder.Sound(stereo, frames); });
 		}
 	}
 	bool closed = encoder.End();

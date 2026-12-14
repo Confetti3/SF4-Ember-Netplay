@@ -101,7 +101,8 @@ void Frame(IDirect3DDevice9* device) {
 			// when fast), so the first picture and its sound start together.
 			const bool fastAsked = s_fastAsked && s_source.hold && s_source.render && s_source.release;
 			if (s_fastAsked && !fastAsked) spdlog::warn("Video: a fast export was asked, but nothing makes the game's sound by the picture; recording at the game's own speed");
-			s_sending = grab::Open(device, width, height) && link::Start(s_file, width, height, s_encoder, fastAsked);
+			const auto sound = fastAsked ? link::Sound::Picture : link::Sound::Process;
+			s_sending = grab::Open(device, width, height) && link::Start(s_file, width, height, s_encoder, sound);
 			if (!s_sending) { grab::Release(); s_wanted = false; s_state = State::Failed; return; }
 			const bool fast = fastAsked && s_source.hold();
 			if (fastAsked && !fast) {

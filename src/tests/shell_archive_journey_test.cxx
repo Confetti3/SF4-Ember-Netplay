@@ -453,6 +453,11 @@ void ArchivePlaylistJourney() {
  const auto firstId=watches[0]->watch.id;
  j.h.view.archiveFetch.fetching=game0.digest;j.h.Frame(0,2);
  Check(Watches(j).size()==1,"A download in flight did not hold the next archive playlist game");
+ j.h.Screen("replay-archive");
+ PickChoice(j,"archive:"+lone.digest,0); // Watch is disabled during a download, so Add is first.
+ j.h.Frame();
+ Check(j.status==loc::T("replays.playlist_busy"),"Adding an archive game during a run did not explain why the playlist is locked");
+ j.h.Screen("replay-playlist");
  j.h.view.replays.watchEnded=firstId;j.h.view.replays.watchOutcome=sf4e::replay::WatchOutcome::Finished;j.h.Frame();
  Check(Watches(j).size()==1,"A finished archive watch started the next while the download slot was busy");
  j.h.view.archiveFetch.fetching.clear();j.h.view.archiveFetch.fetched++;j.h.Frame();

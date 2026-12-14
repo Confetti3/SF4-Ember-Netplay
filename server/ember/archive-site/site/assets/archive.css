@@ -12,6 +12,7 @@ body[data-product="sfxt"] {
   --accent-wash: rgba(255, 102, 105, .08); --accent-wash-strong: rgba(255, 102, 105, .14);
   --well: #100f11; --chip: #393035; --count: #262125; --option: var(--panel);
   --row-alt: #19171a; --card-dim: #19171a; --placeholder: #a09197; --track: #393035;
+  --skeleton: #786a70; --face: #54464c; --grid: #393035; --tip: #2a2428;
   background-color: var(--ink);
 }
 [data-product="sfxt"] .sf4-help { display: none; }

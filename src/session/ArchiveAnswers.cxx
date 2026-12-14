@@ -4,8 +4,10 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <string_view>
 
 #include "../common/SkillBadge.hxx"
+#include "../netplay/GameIdentity.hxx"
 #include "AnswerReading.hxx"
 
 namespace sf4e { namespace session {
@@ -89,6 +91,16 @@ std::optional<netplay::archive::Listing> DecodeArchivePage(const json& data) {
 		netplay::archive::Listing page;
 		const auto& games = data.at("games");
 		if (!games.is_array()) return std::nullopt;
+		// A page belongs to one product: a missing product is USF4's (the
+		// bridge leaves its default out), and another or unknown product's
+		// page is refused.
+		const auto product = data.find("product");
+		std::string_view key = "usf4";
+		if (product != data.end()) {
+			if (!product->is_string()) return std::nullopt;
+			key = product->get_ref<const std::string&>();
+		}
+		if ((key != "usf4" && key != "sfxt") || key != netplay::GameId()) return std::nullopt;
 		// A game that cannot be fetched is left out; the page goes on without it.
 		for (const auto& entry : games) {
 			if (page.games.size() == limits::MaxGames) break;

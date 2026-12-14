@@ -286,7 +286,7 @@ int wmain(int argc, wchar_t** argv) {
 	// A fast export whose encoder never opens and never dies: Send gives up
 	// within its patience and fails the export instead of holding the game.
 	SetEnvironmentVariableW(L"SF4E_TEST_ENCODER_HANGS", L"1");
-	CHECK(link::Start(file.wstring(), width, height, self, true));
+	CHECK(link::Start(file.wstring(), width, height, self, link::Sound::Picture));
 	SetEnvironmentVariableW(L"SF4E_TEST_ENCODER_HANGS", nullptr);
 	const ULONGLONG sendStarted = GetTickCount64();
 	link::Send(luma.data(), pitch, chroma.data(), pitch);

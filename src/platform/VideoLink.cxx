@@ -31,7 +31,8 @@ constexpr ULONGLONG kSendPatienceMs = 10000;
 bool s_ended = false;
 // Temporary files that could not be removed yet, tried again on the next Start.
 std::vector<std::wstring> s_leftovers;
-// Fast: the sound for the next picture (SetSound).
+// A real-time mixer starts supplying audio once the encoder is open.
+LONGLONG s_mixerStart = 0;
 std::vector<float> s_pendingSound;
 
 // The one place a temporary file goes, once no process writes it: the encoder
@@ -68,7 +69,7 @@ void CopyRows(BYTE* to, const void* from, int pitch, unsigned width, unsigned ro
 
 namespace sf4e { namespace platform { namespace videolink {
 
-bool Start(const std::wstring& file, unsigned width, unsigned height, const std::wstring& encoder, bool fast) {
+bool Start(const std::wstring& file, unsigned width, unsigned height, const std::wstring& encoder, Sound sound) {
 	if (s_shared || file.size() >= 1024) return false;
 	std::vector<std::wstring> leftovers;
 	leftovers.swap(s_leftovers);
@@ -82,12 +83,14 @@ bool Start(const std::wstring& file, unsigned width, unsigned height, const std:
 	}
 	const std::wstring name = ember::Product().videoLinkPrefix + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount());
 	if (!ReserveTemporary(file, s_partial)) { s_partial.clear(); return false; }
-	const ULONGLONG size = sizeof(Shared) + static_cast<ULONGLONG>(width) * height * 3 / 2 * kSlots;
+	const ULONGLONG size = sizeof(Shared) + static_cast<ULONGLONG>(width) * height * 3 / 2 * kSlots
+		+ (sound == Sound::Mixer ? sizeof(MixerStream) : 0);
 	s_mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, static_cast<DWORD>(size >> 32), static_cast<DWORD>(size), name.c_str());
 	s_wake = CreateEventW(nullptr, FALSE, FALSE, WakeName(name).c_str());
 	s_shared = s_mapping ? static_cast<Shared*>(MapViewOfFile(s_mapping, FILE_MAP_ALL_ACCESS, 0, 0, 0)) : nullptr;
 	if (!s_shared || !s_wake) { spdlog::warn("Video: no shared memory for {}x{} ({})", width, height, GetLastError()); Close(); return false; }
-	s_shared->width = width; s_shared->height = height; s_shared->game = GetCurrentProcessId(); s_shared->fast = fast ? 1 : 0;
+	const bool fed = sound != Sound::Process;
+	s_shared->width = width; s_shared->height = height; s_shared->game = GetCurrentProcessId(); s_shared->source = sound;
 	s_pendingSound.clear();
 	wcscpy_s(s_shared->file, s_partial.c_str()); wcscpy_s(s_shared->final, file.c_str());
 	s_dropped = 0;
@@ -99,12 +102,14 @@ bool Start(const std::wstring& file, unsigned width, unsigned height, const std:
 	}
 	CloseHandle(process.hThread);
 	s_process = process.hProcess;
-	// Fast: the encoder opens before the game goes on, at most 15 seconds, so
-	// the first picture and its sound start together (sf4e__ExportSound.hxx).
-	for (int waited = 0; fast && s_shared->opened == 0 && waited < 1500; waited++)
+	// Open before the game feeds any sound, at most 15 seconds.
+	for (int waited = 0; fed && s_shared->opened == 0 && waited < 1500; waited++)
 		if (WaitForSingleObject(s_process, 10) != WAIT_TIMEOUT) break;
+	s_mixerStart = sound == Sound::Mixer ? video::Clock() : 0;
 	return true;
 }
+
+MixerStream& Mixer() { return MixerOf(s_shared); }
 
 void SetSound(const float* stereo, unsigned frames) {
 	s_pendingSound.assign(stereo, stereo + static_cast<size_t>((std::min)(frames, kSoundPerSlot)) * 2);
@@ -116,7 +121,7 @@ void Send(const void* luma, int lumaPitch, const void* chroma, int chromaPitch) 
 	// its process lives and the export has not been stopped, for at most
 	// kSendPatienceMs: an encoder that stalls fails the export, not the game.
 	const ULONGLONG waitStarted = GetTickCount64();
-	for (unsigned turn = 0; s_shared->fast && !s_shared->stop && s_shared->opened >= 0 &&
+	for (unsigned turn = 0; s_shared->source != Sound::Process && !s_shared->stop && s_shared->opened >= 0 &&
 		(s_shared->opened != 1 || s_shared->sent - s_shared->taken >= static_cast<LONG>(kSlots)); turn++) {
 		if (WaitForSingleObject(s_process, 0) != WAIT_TIMEOUT) break;
 		if (GetTickCount64() - waitStarted > kSendPatienceMs) {
@@ -130,7 +135,7 @@ void Send(const void* luma, int lumaPitch, const void* chroma, int chromaPitch) 
 	const LONG sent = s_shared->sent;
 	if (sent - s_shared->taken >= static_cast<LONG>(kSlots)) { s_dropped++; return; }
 	BYTE* const slot = Slot(s_shared, sent);
-	if (s_shared->fast) {
+	if (s_shared->source == Sound::Picture) {
 		const UINT32 frames = static_cast<UINT32>(s_pendingSound.size() / 2);
 		memcpy(s_shared->sound[sent % kSlots], s_pendingSound.data(), s_pendingSound.size() * sizeof(float));
 		s_shared->soundFrames[sent % kSlots] = frames;
@@ -138,8 +143,8 @@ void Send(const void* luma, int lumaPitch, const void* chroma, int chromaPitch) 
 	}
 	CopyRows(slot, luma, lumaPitch, s_shared->width, s_shared->height);
 	CopyRows(slot + s_shared->width * s_shared->height, chroma, chromaPitch, s_shared->width, s_shared->height / 2);
-	// Fast: stamped by its number, from the first (VideoEncoder.hxx: Begin).
-	s_shared->times[sent % kSlots] = s_shared->fast ? static_cast<LONGLONG>(sent) * 10000000 / 60 : video::Clock();
+	const bool byPicture = s_shared->source == Sound::Picture;
+	s_shared->times[sent % kSlots] = byPicture ? static_cast<LONGLONG>(sent) * 10000000 / 60 : video::Clock() - s_mixerStart;
 	InterlockedIncrement(&s_shared->sent);
 	SetEvent(s_wake);
 }

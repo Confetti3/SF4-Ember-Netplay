@@ -5,3 +5,4 @@
 -- the bridge's own game).
 ALTER TABLE archive_games ADD COLUMN product TEXT NOT NULL DEFAULT 'usf4'
     CHECK (product IN ('usf4', 'sfxt'));
+CREATE INDEX archive_games_product ON archive_games(product);

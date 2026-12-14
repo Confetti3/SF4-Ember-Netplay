@@ -800,16 +800,12 @@ bool ReplaysPanel::DrawCard(const ShellView& v,const MenuEntry& e,ImVec2 min,ImV
  if(!r)return false;
  auto* d=ImGui::GetWindowDrawList();const float s=Scale();const auto& c=v2::Colors();
  const bool set=e.id[0]=='s';
- // A playlist puts the date under the matchup, leaving the right edge for its position.
+ // Keep the right edge for the position or status. On narrow cards put the date
+ // under the matchup instead of crowding out both names.
  const bool playlist=e.id.compare(0,9,"playlist:")==0;
- float right=max.x-16*s;
- if(!playlist){
-  const float dateWidth=ImGui::CalcTextSize(r->label.c_str()).x;
-  d->AddText(ImVec2(right-dateWidth,min.y+(max.y-min.y-ImGui::GetFontSize())*.5f),c.muted,r->label.c_str());
-  right-=dateWidth+14*s;
- }
  const std::string tags=set?std::string():playlist?e.value:ReplayTagsText(*r);
- if(!tags.empty()){right-=v2::ChipWidth(tags);v2::Chip(d,ImVec2(right,min.y+(max.y-min.y-ImGui::GetFontSize()*.78f-8*s)*.5f),tags,c.muted);right-=14*s;}
+ const float dateWidth=playlist?0.f:ImGui::CalcTextSize(r->label.c_str()).x;
+ const float tagWidth=tags.empty()?0.f:v2::ChipWidth(tags)+14*s;
  // The players and the score between them (a set's by match); the fighters and how it went go under them.
  std::string score=r->summary?ScoreText(*r->summary):std::string();
  const Set* one=set?FindSet(sets_,e.id.substr(4)):nullptr;
@@ -821,6 +817,18 @@ bool ReplaysPanel::DrawCard(const ShellView& v,const MenuEntry& e,ImVec2 min,ImV
  const std::string a=ReplayPlayerName(r->names,0),b=ReplayPlayerName(r->names,1);
  const float aw=ImGui::CalcTextSize(a.c_str()).x,bw=ImGui::CalcTextSize(b.c_str()).x;
  const float scoreWidth=ImGui::CalcTextSize(score.c_str()).x;
+ ImGui::PopFont();
+ float right=max.x-16*s;
+ const bool dateBelow=playlist||(!set&&right-x<aw+bw+scoreWidth+38*s+dateWidth+tagWidth);
+ if(!dateBelow){
+  d->AddText(ImVec2(right-dateWidth,min.y+(max.y-min.y-ImGui::GetFontSize())*.5f),c.muted,r->label.c_str());
+  right-=dateWidth+14*s;
+ }
+ if(!tags.empty()){
+  right-=tagWidth;
+  v2::Chip(d,ImVec2(right+14*s,min.y+(max.y-min.y-ImGui::GetFontSize()*.78f-8*s)*.5f),tags,c.muted);
+ }
+ ImGui::PushFont(HeadingFont());
  float room=right-x-scoreWidth-24*s;
  // Spend only the space left after both names on portraits, never on just one side.
  if(room>=aw+bw+2*face+16*s&&ember::ValidFighter(r->fighters[0])&&ember::ValidFighter(r->fighters[1])){
@@ -843,7 +851,7 @@ bool ReplaysPanel::DrawCard(const ShellView& v,const MenuEntry& e,ImVec2 min,ImV
  // with its length; a set gives its game count, then game by game.
  std::string sub=HasPartners(*r)?FightersText(*r):r->summary?FightersUltraText(*r,r->summary->players):FightersText(*r),went;
  if(one)went=e.detail+" \xC2\xB7 "+SetScoresText(*one);
- else if(playlist){
+ else if(dateBelow){
   went=r->label;
   if(r->summary)went+=" \xC2\xB7 "+replayinputs::Clock(r->summary->frames);
  }else if(!set&&r->summary){went=ScoreChangesText(*r->summary);went+=(went.empty()?"":" \xC2\xB7 ")+replayinputs::Clock(r->summary->frames);}
