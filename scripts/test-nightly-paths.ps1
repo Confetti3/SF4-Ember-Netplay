@@ -50,42 +50,9 @@ try {
 }
 Write-Output 'PASS Nightly labels skip remote tags and all local outputs, preserve outputs'
 
-$cases = @(
-    @('C:\Users\Kate\Desktop\sf4\sf4-nightly\dist\nightly-room-hosts\1.2.0-nightly20261008\room-host-src.tgz',
-      '/mnt/c/Users/Kate/Desktop/sf4/sf4-nightly/dist/nightly-room-hosts/1.2.0-nightly20261008/room-host-src.tgz'),
-    @('D:\build dirs\room-host-src.tgz', '/mnt/d/build dirs/room-host-src.tgz'),
-    @('G:/mixed\paths/build-wsl.sh', '/mnt/g/mixed/paths/build-wsl.sh'),
-    @('c:\', '/mnt/c/'),
-    @('Z:\build\..\dist\.\hosts', '/mnt/z/dist/hosts'),
-    @('C:\Kate''s files\$HOME; & (literal) `tick\hosts', '/mnt/c/Kate''s files/$HOME; & (literal) `tick/hosts'),
-    @('C:\日本語\hosts', '/mnt/c/日本語/hosts')
-)
-foreach ($case in $cases) {
-    $actual = ConvertTo-NightlyWslPath $case[0]
-    if ($actual -cne $case[1]) { throw "Wrong WSL path: $actual; expected $($case[1])" }
-}
-foreach ($unsupported in @('', 'dist\hosts', 'C:dist\hosts', '\dist\hosts', '\\server\share\hosts', '\\?\C:\hosts', '/mnt/c/hosts')) {
-    try { ConvertTo-NightlyWslPath $unsupported | Out-Null; throw 'Unexpected path acceptance' }
-    catch { if ($_.Exception.Message -notlike 'Expected an absolute drive path for WSL Ubuntu:*') { throw } }
-}
-Write-Output 'PASS drive conversion, separators, spaces, shell metacharacters, Unicode and unsupported-path rejection'
-
-# Exercise the actual WSL call with a recorder instead of starting Ubuntu.
-$linuxScriptFile = ConvertTo-NightlyWslPath 'C:\Kate''s files\$HOME; & (literal) `tick\build-wsl.sh'
 $sourceRevision = '0123456789abcdef0123456789abcdef01234567'
-$linuxArchive = ConvertTo-NightlyWslPath 'C:\Kate''s files\$HOME; & (literal) `tick\room-host-src.tgz'
-$linuxArtifacts = ConvertTo-NightlyWslPath 'C:\Kate''s files\$HOME; & (literal) `tick\output dirs'
-function Invoke-NightlyCommand([string]$Command, [string[]]$Arguments, [string]$Failure) {
-    $expected = @('-d', 'Ubuntu', '-u', 'kate', '--exec', 'bash', '--',
-        $linuxScriptFile, $sourceRevision, $linuxArchive, $linuxArtifacts)
-    if ($Command -ne 'wsl' -or $Arguments.Count -ne $expected.Count) { throw 'Unexpected WSL invocation' }
-    for ($index = 0; $index -lt $expected.Count; $index++) {
-        if ($Arguments[$index] -cne $expected[$index]) { throw "WSL argv mismatch at $index" }
-    }
-}
-Invoke-NightlyLinuxBuild 'C:\Kate''s files\$HOME; & (literal) `tick\build-wsl.sh' $sourceRevision `
-    'C:\Kate''s files\$HOME; & (literal) `tick\room-host-src.tgz' 'C:\Kate''s files\$HOME; & (literal) `tick\output dirs'
-Write-Output 'PASS WSL invocation uses --exec and separate unchanged argv'
+$linuxArchive = "/mnt/games/operator's files/room-host-src.tgz"
+$linuxArtifacts = '/mnt/games/output dirs'
 
 # Finding Git's bash.exe from git.exe in either layout, and failing when there is none.
 . (Join-Path $PSScriptRoot 'BuildEnvironment.ps1')
@@ -122,7 +89,7 @@ if (!$BashPath) {
 }
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ("nightly paths ' " + [Guid]::NewGuid().ToString('N') + '.sh')
 try {
-    foreach ($name in @('build-nightly-room-hosts.sh', 'stage-nightly-room-hosts.sh', 'test-nightly-staging.sh')) {
+    foreach ($name in @('build-nightly-room-hosts.sh', 'stage-nightly-room-hosts.sh', 'test-nightly-staging.sh', 'release/build-laptop.sh', 'release/activate-bridge.sh')) {
         & $BashPath -n -- (Join-Path $PSScriptRoot $name)
         if ($LASTEXITCODE -ne 0) { throw "$name has invalid Bash syntax" }
     }

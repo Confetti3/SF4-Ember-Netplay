@@ -10,14 +10,34 @@ have been built this way since 0.1.2 (its `docs/release/PUBLISHING.md`, "The bui
 | --- | --- | --- |
 | Build, tests, staging, symbols | build PC | `scripts/build-current.ps1 -CompilerCache -Symbols` under `pwsh` on Linux |
 | Import, Windows-only tests | Windows PC | `scripts/import-build.ps1 -BuildHost <host> -RemoteSource <checkout>` (a few minutes, no compile) |
-| Package, installer, upload | Windows PC | `scripts/github-release.ps1` (Stable) or `publish-nightly.ps1` (Nightly), unchanged |
+| Package and installer | Windows PC | Stable and Nightly prepare the folder once |
+| Deploy | Windows PC | The prepared folder's `deploy.ps1` |
 
-`publish-nightly.ps1 -BuildHost laptop` does all three in one run. It sets the build PC's Nightly publish checkout
-(`/mnt/games/sf4-publish/sf4-nightly`, `-RemoteSource`, an absolute path inside a folder) to exactly the commit being
-published, which must be pushed; a checkout with local changes or untracked files is refused before the build. It
-copies the workspace's `build-target.json` beside that checkout and builds there with `-CompilerCache -Symbols`
-under `ram-lock`. It then imports the build and packages it here. The build log is
-`/mnt/games/sf4-publish/logs/nightly-<commit>.log`.
+From the designated checkout, with the game closed and the source committed, prepare Stable with
+`pwsh -File scripts/release-team-build.ps1` or Nightly with `pwsh -File scripts/publish-nightly.ps1`.
+Stable uses the CMake version unless given `-Tag vX.Y.Z-rc1` or a beta tag; supply `-NotesFile` for
+notes outside the default release-notes folder. The previous Stable ZIP and checksum are downloaded
+and checked against the published asset. Use `-PreviousVersion` to select a specific base.
+`-Quality` runs supplemental Linux validation. `-Network` explicitly runs the public network matrix
+including large rooms on the laptop. Neither is implied by a passing default gate.
+Use `-UpdateBridge` when deploying a bridge change: the selected instance gets a backup and a migration
+rehearsal against a copy before installation. Otherwise the bridge is checked but not replaced.
+
+The default build host is `laptop`. A local Git bundle supplies any missing commits without pushing
+publicly. The guarded job restores headless mode when done. Its log folder is printed before building.
+The output defaults to `D:\sf4-release\<label>`; use `-OutDir` for a different parent. Keep the checkout
+and prepared folder unchanged. The operator runs the printed command, for example:
+
+```powershell
+pwsh -File D:\sf4-release\1.7.5\deploy.ps1
+```
+
+Add `-Check` for read-only preflight. Type `yes` once to install rooms, upload symbols, push the
+source and publish the verified draft. SSH may prompt separately for sudo. A failed deployment
+resumes automatically from its saved step. `-From rooms`, `symbols`, `source`, `release` or
+`verify` can repeat a step but cannot bypass unfinished work. Nothing is posted to Discord.
+Never repackage to retry an upload. If preparation itself fails, inspect the partial folder and
+use a fresh output parent for a new attempt.
 
 ## The build PC
 

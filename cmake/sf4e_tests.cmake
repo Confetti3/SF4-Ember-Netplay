@@ -15,7 +15,9 @@
 #       driver reserves 32-bit address space for every texture size it is
 #       asked for, so two sweeps side by side run each other out of it.
 # Any other test's files, pipes and named objects carry a pid or random name.
-set(SF4E_TEST_LOCKS loopback_udp_ports ember_processes ember_runtime d3d9_device)
+#   bridge_target      builds or runs the bridge in rust-ember-target. Neither
+#       suite runs the player's sf4-net or uses its Windows process inventory.
+set(SF4E_TEST_LOCKS loopback_udp_ports ember_processes ember_runtime d3d9_device bridge_target)
 
 # Every test carries at least one label, so a retest can pick a family with
 # `ctest -L <label>` (or leave one out with -LE) instead of a name pattern. A

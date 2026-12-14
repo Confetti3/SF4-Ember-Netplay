@@ -14,6 +14,17 @@
 // share is VideoLinkProtocol.hxx.
 namespace sf4e { namespace platform { namespace videolink {
 
+// The per-export policy: the open poll count (10 ms waits), the send patience
+// in milliseconds, the close patience in milliseconds. Defaults are the
+// production values.
+struct Deadlines {
+	unsigned openPollCount = 1500;
+	unsigned long long sendMs = 10000;
+	unsigned long long closeMs = 30000;
+	constexpr bool SendExpired(unsigned long long elapsedMs) const { return elapsedMs > sendMs; }
+	constexpr bool CloseExpired(unsigned long long elapsedMs) const { return elapsedMs > closeMs; }
+};
+
 // Starts the encoder's process: encoder with --encode-video and the link's
 // name, by default the Launcher.exe of Ember's install. fast: for a game
 // that plays faster than it shows. Every picture is kept and stamped a
@@ -21,7 +32,7 @@ namespace sf4e { namespace platform { namespace videolink {
 // own speed however fast they came; Send waits for a free slot instead of
 // dropping one, which holds the game to the encoder's pace; and the sound is
 // what SetSound hands over with each picture, not the speakers'.
-bool Start(const std::wstring& file, unsigned width, unsigned height, const std::wstring& encoder = std::wstring(), bool fast = false);
+bool Start(const std::wstring& file, unsigned width, unsigned height, const std::wstring& encoder = std::wstring(), bool fast = false, const Deadlines& deadlines = Deadlines{});
 // Fast: the sound that goes with the next picture Send takes, 48 kHz stereo
 // float interleaved; at most kSoundPerSlot frames (VideoLinkProtocol.hxx).
 void SetSound(const float* stereo, unsigned frames);

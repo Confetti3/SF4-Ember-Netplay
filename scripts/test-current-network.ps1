@@ -33,9 +33,23 @@ if ($IncludeLargeRooms -or @($Cases | Where-Object { $_ -in 'four-tables','spect
     $plan += @{name='spectators';executable='CustomRoomGameTest';arguments=@('--single-table')}
 }
 if ($Cases.Count) { $plan = @($plan | Where-Object { $_.name -in $Cases }) }
+# The acceptance fixtures are opt-in. Build on the machine owning the Ninja tree,
+# never against the subset of files imported into Windows for packaging.
+if (Test-Path -LiteralPath (Join-Path $build 'CMakeCache.buildpc.txt')) {
+    throw 'Run network acceptance on the build PC before import (-Network).'
+}
+$helperArgument = $helper
+if ($IsLinux) {
+    $tools = Get-EmberCrossTools ''
+    Enter-EmberCrossEnvironment $tools $repo $build (Join-Path $build 'dependencies/x86-windows-wchar-filenames/bin')
+    $helperArgument = "Z:$helper"
+}
+$selected = @($plan.executable | Sort-Object -Unique)
+& cmake --build $build --target @selected
+if ($LASTEXITCODE) { throw "Could not build the selected fixtures: $($selected -join ', ')" }
 $receipt = [ordered]@{sourceRoot=$repo;branch=(& git -C $repo branch --show-current);
     commit=(& git -C $repo rev-parse HEAD);sourceFingerprint=(Get-SourceFingerprint $repo);
-    platform='windows';startedUtc=[DateTime]::UtcNow.ToString('o');components=@();
+    platform=$(if ($IsLinux) { 'linux/wine' } else { 'windows' });startedUtc=[DateTime]::UtcNow.ToString('o');components=@();
     evidence='Synthetic public-network transport and GGPO fixtures; no game launch or live gameplay acceptance'}
 foreach ($case in $plan) {
     foreach ($route in ($Routes | Select-Object -Unique)) {
@@ -52,7 +66,7 @@ $hashes | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $OutputD
 $results = @()
 foreach ($case in $plan) {
     foreach ($route in ($Routes | Select-Object -Unique)) {
-        $arguments = @($helper) + $case.arguments + "--network-case=$($case.name)"
+        $arguments = @($helperArgument) + $case.arguments + "--network-case=$($case.name)"
         if ($route -eq 'relay') { $arguments += '--relay-only' }
         $log = Join-Path $OutputDirectory ($case.name + '-' + $route + '.log')
         $started = [DateTime]::UtcNow
@@ -65,7 +79,9 @@ foreach ($case in $plan) {
         $nativeErrorPreference = $ErrorActionPreference
         try {
             $ErrorActionPreference = 'Continue'
-            & (Join-Path $build ($case.executable + '.exe')) @arguments *> $log
+            $exe = Join-Path $build ($case.executable + '.exe')
+            if ($IsLinux) { & $tools.Emulator $exe @arguments *> $log }
+            else { & $exe @arguments *> $log }
             $exitCode = $LASTEXITCODE
         } finally {
             $ErrorActionPreference = $nativeErrorPreference
