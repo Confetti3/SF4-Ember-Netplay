@@ -80,12 +80,17 @@ void Release() {
 	for (int plane = 0; plane < 2; plane++) { s_made.planes[plane].Reset(); s_made.read[plane].Reset(); s_made.shaders[plane].Reset(); }
 }
 
-bool Open(IDirect3DDevice9* device, unsigned& width, unsigned& height) {
+static Source s_source = Source::RenderTarget;
+
+bool Open(IDirect3DDevice9* device, unsigned& width, unsigned& height, Source source) {
 	Release();
+	s_source = source;
 	D3DSURFACE_DESC desc = {};
 	{
-		ComPtr<IDirect3DSurface9> target;
-		if (FAILED(device->GetRenderTarget(0, &target)) || FAILED(target->GetDesc(&desc))) return false;
+		ComPtr<IDirect3DSurface9> picture;
+		const auto hr = source == Source::BackBuffer ? device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &picture)
+		                                              : device->GetRenderTarget(0, &picture);
+		if (FAILED(hr) || FAILED(picture->GetDesc(&desc))) return false;
 	}
 	if (desc.Format != D3DFMT_X8R8G8B8 && desc.Format != D3DFMT_A8R8G8B8) { spdlog::warn("Frame grab: the render target's format {} is not BGRA", static_cast<int>(desc.Format)); return false; }
 	s_sourceWidth = desc.Width; s_sourceHeight = desc.Height; s_format = desc.Format;
@@ -98,9 +103,12 @@ bool Grab(IDirect3DDevice9* device, Sink sink) {
 	ComPtr<IDirect3DSurface9> target, copy, depth;
 	D3DSURFACE_DESC desc = {};
 	if (FAILED(device->GetRenderTarget(0, &target))) return false;
-	bool done = SUCCEEDED(target->GetDesc(&desc)) && desc.Width == s_sourceWidth && desc.Height == s_sourceHeight && Make(device) && SUCCEEDED(s_made.copy->GetSurfaceLevel(0, &copy)) &&
+	ComPtr<IDirect3DSurface9> back;
+	if (s_source == Source::BackBuffer && FAILED(device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back))) return false;
+	auto* picture = back ? back.Get() : target.Get();
+	bool done = SUCCEEDED(picture->GetDesc(&desc)) && desc.Width == s_sourceWidth && desc.Height == s_sourceHeight && Make(device) && SUCCEEDED(s_made.copy->GetSurfaceLevel(0, &copy)) &&
 		// Onto a texture the shaders can sample; this also resolves a multisampled target.
-		SUCCEEDED(device->StretchRect(target.Get(), nullptr, copy.Get(), nullptr, D3DTEXF_NONE));
+		SUCCEEDED(device->StretchRect(picture, nullptr, copy.Get(), nullptr, D3DTEXF_NONE));
 	if (done) {
 		s_made.state->Capture();
 		device->GetDepthStencilSurface(&depth);

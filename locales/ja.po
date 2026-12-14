@@ -1110,6 +1110,138 @@ msgstr "今はセットパックを保存できません。セットのサービ
 msgid "replays.set_import_failed"
 msgstr "このファイルは完全なリプレイでもセットパックでもないため、何も読み込まれませんでした。"
 
+msgid "replays.playlist_title"
+msgstr "プレイリスト"
+
+msgid "replays.playlist_summary_label"
+msgstr "前回の実行"
+
+msgid "replays.playlist_row"
+msgstr "プレイリスト ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "順番に視聴したり動画として書き出したりする試合の並びです。"
+
+msgid "replays.playlist_empty"
+msgstr "プレイリストは空です"
+
+msgid "replays.playlist_empty_detail"
+msgstr "リプレイ、セット、またはアーカイブから「プレイリストに追加」で試合を追加します。"
+
+msgid "replays.playlist_add"
+msgstr "プレイリストに追加"
+
+msgid "replays.playlist_add_detail"
+msgstr "この試合をプレイリスト画面に追加します。視聴や書き出しは追加した順に行われます。"
+
+msgid "replays.playlist_add_set_detail"
+msgstr "セットのすべての試合を、プレイした順でプレイリスト画面に追加します。"
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "この試合をプレイリスト画面に追加します。視聴または書き出し時にダウンロードされます。"
+
+msgid "replays.playlist_remove"
+msgstr "プレイリストから削除"
+
+msgid "replays.playlist_remove_detail"
+msgstr "この試合をプレイリスト画面から削除します。"
+
+msgid "replays.playlist_play"
+msgstr "すべて視聴"
+
+msgid "replays.playlist_play_detail"
+msgstr "各試合を順番に視聴します。利用できなくなった試合は一度だけ飛ばし、最後に結果をまとめて表示します。"
+
+msgid "replays.playlist_render_separate"
+msgstr "個別の MP4 を書き出す"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "試合ごとに 1 本ずつ順番に動画を書き出します。"
+
+msgid "replays.playlist_render_combined"
+msgstr "1 本の MP4 にまとめる"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "すべての試合を 1 本の動画に書き出します。失敗した場合はプレイリスト全体が残り、再試行できます。"
+
+msgid "replays.playlist_clear"
+msgstr "プレイリストを空にする"
+
+msgid "replays.playlist_clear_detail"
+msgstr "プレイリスト画面からすべての試合を削除します。"
+
+msgid "replays.playlist_stop"
+msgstr "プレイリストを停止"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "この試合の後でプレイリストを停止します。次の試合は始まりません。"
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "書き出しを中止してプレイリストを停止します。再試行は保存された選択から続きます。"
+
+msgid "replays.playlist_playing"
+msgstr "{1} 件中 {0} 件目を再生中"
+
+msgid "replays.playlist_rendering"
+msgstr "{1} 件中 {0} 件目を書き出し中"
+
+msgid "replays.playlist_combining"
+msgstr "{1} 本中 {0} 本目の動画を書き出し中"
+
+msgid "replays.playlist_running_detail"
+msgstr "プレイリストは終了するか停止されるまで実行されます。"
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "プレイリストを実行中です。この項目は終了後に変更できます。"
+
+msgid "replays.playlist_entry_detail"
+msgstr "この試合の移動や削除を選択します。"
+
+msgid "replays.playlist_move_up"
+msgstr "上へ移動"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "この試合を 1 つ前に移動します。"
+
+msgid "replays.playlist_move_down"
+msgstr "下へ移動"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "この試合を 1 つ後ろに移動します。"
+
+msgid "replays.playlist_position"
+msgstr "{1} 件中 {0} 件目"
+
+msgid "replays.playlist_unavailable"
+msgstr "利用不可"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "この試合はリプレイアーカイブにありません。プレイリスト実行時に飛ばされます。"
+
+msgid "replays.playlist_busy"
+msgstr "プレイリストの実行が終わるのを待つか、先に停止してください。"
+
+msgid "replays.playlist_watch_done"
+msgstr "プレイリスト終了: 視聴 {0} 件、スキップ {1} 件。"
+
+msgid "replays.playlist_watch_stopped"
+msgstr "プレイリスト停止: 視聴 {0} 件、スキップ {1} 件、残り {2} 件。"
+
+msgid "replays.playlist_render_done"
+msgstr "書き出し終了: 保存 {0} 件、スキップ {1} 件。"
+
+msgid "replays.playlist_render_stopped"
+msgstr "書き出し停止: 保存 {0} 件、残り {1} 件。"
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "{1} 本中 {0} 本目で書き出しを停止しました。再試行するとプレイリスト全体を書き出し直します。"
+
+msgid "replays.playlist_render_unavailable"
+msgstr "書き出し停止: 試合が利用できなくなりました。戻ってから再試行するか、削除してください。"
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "書き出し停止: 試合が利用できなくなりました。戻ってから再試行するか、削除してからプレイリスト全体を書き出し直してください。"
+
 msgid "settings.training_auto_ready"
 msgstr "トレーニングから呼ばれたら自動準備完了"
 

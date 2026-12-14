@@ -62,7 +62,7 @@
     # not passed on (an S3 request can override response headers with it).
     # rustfs answers 403 for a missing key because the policy allows no
     # listing; that reads as 404 here.
-    location ~ "^@PREFIX@/@BUCKET@/(?<@ZONE@_object>games/[0-9a-f]{64}\.emberreplay|sets/emt_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.emberpack)$" {
+    location ~ "^@PREFIX@/@BUCKET@/(?<@ZONE@_object>games/[0-9a-f]{64}\.(?:emberreplay|sfxtreplay)|sets/emt_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.emberpack)$" {
         if ($request_method !~ ^(GET|HEAD|OPTIONS)$) {
             add_header Allow "GET, HEAD, OPTIONS" always;
             return 405;

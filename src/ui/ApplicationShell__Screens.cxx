@@ -356,7 +356,7 @@ public:
 private:
     static PlayerPage::Hands HandsOf(const ScreenFrame& f, const Submit& submit) {
         auto& shell = f.shell;
-        return PlayerPage::Hands{shell.menu_.navigation, shell.friends_, shell.replays_.Queue(), submit, shell.error_};
+        return PlayerPage::Hands{shell.menu_.navigation, shell.friends_, shell.replays_.Queue(), shell.replays_.Playlist(), submit, shell.error_};
     }
 };
 
@@ -436,7 +436,7 @@ public:
         if (f.screen == "replay-filter")
             return FighterCard([](const std::string& id) { const auto fighter = ReplaysPanel::FilterFighter(id); return fighter ? *fighter : -1; },
                 [shell = &f.shell](int fighter) { return shell->replays_.Ticked(fighter); });
-        if (!Tabbed(f.screen)) return {};
+        if (!Tabbed(f.screen) && f.screen != "replay-playlist") return {};
         const ApplicationShell* shell = &f.shell; const ShellView* view = &f.view;
         return [shell, view](const MenuEntry& e, ImVec2 min, ImVec2 max) { return shell->replays_.DrawCard(*view, e, min, max); };
     }
@@ -478,7 +478,7 @@ public:
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         // Player card on a set opens that player's profile.
         if (const auto opening = f.shell.archive_.PlayerOf(a)) { f.shell.OpenPlayer(opening->key, opening->known); return true; }
-        return f.shell.archive_.Choose(a, f.view, submit, f.shell.menu_.navigation, f.shell.replays_.Queue(), f.shell.error_);
+        return f.shell.archive_.Choose(a, f.view, submit, f.shell.menu_.navigation, f.shell.replays_.Queue(), f.shell.replays_.Playlist(), f.shell.error_);
     }
     void Shortcut(const ScreenFrame& f, const MenuAction& a) const override { f.shell.archive_.Shortcut(a, f.view, f.screen, f.shell.menu_.navigation); }
     GameMenu::Card Card(const ScreenFrame& f, double) const override {

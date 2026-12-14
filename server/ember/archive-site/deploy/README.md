@@ -16,8 +16,9 @@ What runs where, for staging:
   has one way in. These locations are a snippet,
   `/etc/nginx/snippets/ember-bridge-staging-archive.conf`, which the bridge's
   site includes (`server/ember/bridge/deploy/nginx/bridge.conf.in`).
-- The public can fetch `/archive/replays/games/<64 hex>.emberreplay` and
-  `/archive/replays/sets/<match id>.emberpack` with GET, HEAD and OPTIONS. Any
+- The public can fetch `/archive/replays/games/<64 hex>.emberreplay` (SF4) and
+  `/archive/replays/games/<64 hex>.sfxtreplay` (SFxT), and a set's
+  `/archive/replays/sets/<match id>.emberpack`, with GET, HEAD and OPTIONS. Any
   other path is 404 and any other method is 405, so the bucket cannot be listed.
   The bucket policy says the same for rustfs itself (`bucket-policy.json.in`).
 
@@ -100,6 +101,60 @@ then run `~/ember-bridge-staging/setup.sh` to apply the tenants file. The
 bridge must already be a build that knows `archive_secret_key` (an older one
 refuses the secrets file).
 
+## SFxT's archive
+
+SFxT Ember's bridge (`~/ember-bridge-sfxt`, `tenants.sfxt.json`) can serve an
+archive of its own on the same rustfs: its own bucket `replays-sfxt`, its own
+page under `/archive/` on `https://sfxt-bridge.embernetplay.link`, and the
+archive's `"product": "sfxt"` setting (otherwise the bridge's `rooms.game`,
+which is `sfxt` there, also selects it). `tenants.sfxt.json` leaves the
+archive out by default so a deploy without the bucket secret still starts;
+add this block to opt in:
+
+    "archive": {
+      "endpoint": "http://127.0.0.1:9400",
+      "bucket": "replays-sfxt",
+      "access_key": "emberarchive",
+      "public_base": "https://sfxt-bridge.embernetplay.link/archive/replays-sfxt",
+      "product": "sfxt"
+    }
+
+On an installed SFxT bridge, store the bucket secret through SFxT's own
+operator folder first (the bridge refuses to start with an archive and no
+secret), then add the block to the staged/operator `tenants.sfxt.json` and run
+SFxT's bridge setup again:
+
+    sudo bash ~/ember-bridge-sfxt/set-integration-secret.sh archive /etc/rustfs-archive/rustfs.env
+
+Build the standalone page locally with `python scripts/site/make.py --sfxt-archive --out build/sfxt`.
+Stage `build/sfxt/archive-site` as `~/ember-archive-sfxt/site` instead of the SF4 page.
+Install with the SFxT bridge's own instance name, port and bucket (all on loopback):
+
+    HOST=sfxt-bridge.embernetplay.link PREFIX=/archive \
+      BRIDGE_NAME=ember-bridge-sfxt WEBROOT=/var/www/ember-archive-sfxt \
+      BRIDGE_PORT=47823 BUCKET=replays-sfxt \
+      sudo -E bash ~/ember-archive-sfxt/setup.sh ~/ember-archive-sfxt/rustfs
+
+The staging/production SF4 archives at `archive.embernetplay.link` and
+`bridge-staging.embernetplay.link/archive/` keep their existing URLs and
+buckets. SFxT recordings publish as `/archive/replays-sfxt/games/<digest>.sfxtreplay`
+and list through `/archive/v1/archive`; the helper strips the Session record
+before upload and verifies the local raw source digest, and the bridge
+independently accepts only a finished sanitized `.sfxtreplay` (no Session,
+private or unknown records) on an archive configured for SFxT. The helper
+downloads only from the archive host named by the bridge, and only to a
+matching `.sfxtreplay` path.
+
+### Optional private copy of older SFxT recordings
+
+Run `python3 replicate.py https://sfxt-bridge.embernetplay.link/archive/v1/archive MOUNT --days 30`
+from a dedicated tunnel-only network namespace on the storage machine. Use a mounted data volume for
+`MOUNT`, not the root disk. Give the process write access only to `MOUNT/sfxt-replays`. Allow outbound
+HTTPS to the VPS over the tunnel only; block other routes, including IPv6, if the tunnel drops. Test the
+route with the tunnel up and down before scheduling. No inbound port, DNS record, new public origin or
+storage credentials are needed. The job copies only public recordings, checks the digest and never
+replaces a damaged copy or removes the original. It is a replica, not a way to reclaim the VPS quota.
+
 ## Check it works
 
 setup.sh ends with checks. By hand, from anywhere:
@@ -108,6 +163,7 @@ setup.sh ends with checks. By hand, from anywhere:
     curl -sI https://bridge-staging.embernetplay.link/v1/archive                      # 404
     curl -sI https://bridge-staging.embernetplay.link/archive/replays/                # 404
     curl -sI -X POST https://bridge-staging.embernetplay.link/archive/replays/games/$(printf 0%.0s {1..64}).emberreplay   # 405
+    curl -sI https://sfxt-bridge.embernetplay.link/archive/replays-sfxt/games/$(printf 0%.0s {1..64}).sfxtreplay   # 404 (or 200 once stored)
     curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:9400/replays?list-type=2'   # on the VPS: 403
 
 Then open the page, pick a game and download it. The game's file name is its

@@ -156,7 +156,8 @@ pub struct Game {
     #[serde(default)]
     pub classes: [Option<u8>; 2],
     /// The rounds each side won, P1 first, when the replay says who won
-    /// (`replays::Replay::rounds`): the side with more won the game.
+    /// (`replays::Replay::rounds`), or the games each side won for an SFxT
+    /// series: the side with more won.
     #[serde(default)]
     pub rounds: Option<[u8; 2]>,
 }
@@ -181,6 +182,9 @@ pub struct Set {
 /// One page of the listing.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Page {
+    /// The archive's roster also applies when a filter returns an empty page.
+    #[serde(default, skip_serializing_if = "crate::game::Game::is_default")]
+    pub product: crate::game::Game,
     #[serde(default, deserialize_with = "whole_games")]
     pub games: Vec<Game>,
     #[serde(default)]
@@ -266,6 +270,7 @@ mod tests {
     #[test]
     fn a_page_serializes_to_the_shape_the_site_reads() {
         let page = Page {
+            product: crate::game::Game::Usf4,
             games: vec![game()],
             sets: BTreeMap::from([(
                 "emt_a".to_owned(),
@@ -364,6 +369,17 @@ mod tests {
             .collect();
         let page: Page = serde_json::from_value(json!({ "games": many })).unwrap();
         assert_eq!(page.games.len(), MAX_GAMES);
+    }
+
+    #[test]
+    fn an_empty_sfxt_listing_still_identifies_the_roster() {
+        let sfxt = Page {
+            product: crate::game::Game::Sfxt,
+            ..Page::default()
+        };
+        let written = serde_json::to_value(&sfxt).unwrap();
+        assert_eq!(written["product"], "sfxt");
+        assert_eq!(serde_json::from_value::<Page>(written).unwrap(), sfxt);
     }
 
     #[test]

@@ -1110,6 +1110,138 @@ msgstr "Сейчас нельзя сохранить пакет сета. Ember 
 msgid "replays.set_import_failed"
 msgstr "Этот файл не является полной записью или пакетом сета, поэтому ничего не импортировано."
 
+msgid "replays.playlist_title"
+msgstr "Плейлист"
+
+msgid "replays.playlist_summary_label"
+msgstr "Последний запуск"
+
+msgid "replays.playlist_row"
+msgstr "Плейлист ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "Упорядоченные матчи для просмотра по очереди или экспорта в видео."
+
+msgid "replays.playlist_empty"
+msgstr "Плейлист пуст"
+
+msgid "replays.playlist_empty_detail"
+msgstr "Добавляйте матчи из Реплеев, сета или Архива через Добавить в плейлист."
+
+msgid "replays.playlist_add"
+msgstr "Добавить в плейлист"
+
+msgid "replays.playlist_add_detail"
+msgstr "Добавляет этот матч на страницу Плейлист в порядке просмотра или экспорта матчей."
+
+msgid "replays.playlist_add_set_detail"
+msgstr "Добавляет все матчи сета на страницу Плейлист в порядке их игры."
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "Добавляет этот матч на страницу Плейлист; он скачивается при просмотре или экспорте."
+
+msgid "replays.playlist_remove"
+msgstr "Убрать из плейлиста"
+
+msgid "replays.playlist_remove_detail"
+msgstr "Убирает этот матч со страницы Плейлист."
+
+msgid "replays.playlist_play"
+msgstr "Смотреть все"
+
+msgid "replays.playlist_play_detail"
+msgstr "Смотрит каждый матч по порядку. Недоступные матчи пропускаются один раз, а серия завершается сводкой."
+
+msgid "replays.playlist_render_separate"
+msgstr "Экспорт отдельных MP4"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "Экспортирует по одному видео для каждого матча по порядку."
+
+msgid "replays.playlist_render_combined"
+msgstr "Экспорт одного MP4"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "Экспортирует все матчи в одно видео. При сбое экспорта весь плейлист сохраняется для повтора."
+
+msgid "replays.playlist_clear"
+msgstr "Очистить плейлист"
+
+msgid "replays.playlist_clear_detail"
+msgstr "Убирает все матчи со страницы Плейлист."
+
+msgid "replays.playlist_stop"
+msgstr "Остановить плейлист"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "Останавливает плейлист после этого матча; следующий не запустится."
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "Отменяет экспорт и останавливает плейлист. Повтор продолжит с сохранённого выбора."
+
+msgid "replays.playlist_playing"
+msgstr "Воспроизведение {0} из {1}"
+
+msgid "replays.playlist_rendering"
+msgstr "Экспорт {0} из {1}"
+
+msgid "replays.playlist_combining"
+msgstr "Экспорт видео {0} из {1}"
+
+msgid "replays.playlist_running_detail"
+msgstr "Плейлист работает, пока не завершится или не будет остановлен."
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "Плейлист выполняется; этот пункт можно будет изменить после его окончания."
+
+msgid "replays.playlist_entry_detail"
+msgstr "Выберите, чтобы переместить или убрать этот матч."
+
+msgid "replays.playlist_move_up"
+msgstr "Переместить вверх"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "Перемещает этот матч на одну позицию выше."
+
+msgid "replays.playlist_move_down"
+msgstr "Переместить вниз"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "Перемещает этот матч на одну позицию ниже."
+
+msgid "replays.playlist_position"
+msgstr "{0} из {1}"
+
+msgid "replays.playlist_unavailable"
+msgstr "Недоступно"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "Этого матча больше нет в архиве реплеев; он будет пропущен при работе плейлиста."
+
+msgid "replays.playlist_busy"
+msgstr "Дождитесь окончания плейлиста или сначала остановите его."
+
+msgid "replays.playlist_watch_done"
+msgstr "Плейлист завершён: просмотрено {0}, пропущено {1}."
+
+msgid "replays.playlist_watch_stopped"
+msgstr "Плейлист остановлен: просмотрено {0}, пропущено {1}, осталось {2}."
+
+msgid "replays.playlist_render_done"
+msgstr "Экспорт завершён: сохранено {0}, пропущено {1}."
+
+msgid "replays.playlist_render_stopped"
+msgstr "Экспорт остановлен: сохранено {0}, осталось {1}."
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "Экспорт остановлен после {0} из {1} видео. Повтор экспортирует весь плейлист заново."
+
+msgid "replays.playlist_render_unavailable"
+msgstr "Экспорт остановлен: матч больше недоступен. Повторите, когда он вернётся, или уберите его."
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "Экспорт остановлен: матч больше недоступен. Повторите, когда он вернётся, или уберите его перед повторным экспортом всего плейлиста."
+
 msgid "settings.training_auto_ready"
 msgstr "Готовность при вызове из тренировки"
 

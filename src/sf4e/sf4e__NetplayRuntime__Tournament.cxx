@@ -6,6 +6,7 @@
 #include "../session/TournamentAnswers.hxx"
 #include "../common/HexText.hxx"
 #include "../common/ProductIdentity.hxx"
+#include "../netplay/OwnService.hxx"
 #include "../platform/ReplaySets.hxx"
 #include "../platform/Utf8.hxx"
 
@@ -251,7 +252,7 @@ void SendSetReplays(bool helperReady, std::uint64_t nowMs) {
 		json sides{{"a", ""}, {"b", ""}};
 		if (next->names[0] != next->names[1])
 			for (std::uint8_t side = 0; side < 2; ++side)
-				if (next->names[side] == runtime->displayName) {
+				if ((!next->source || next->source->side == side) && next->names[side] == runtime->displayName) {
 					sides[side ? "b" : "a"] = next->names[side];
 					sides["side"] = side;
 					if (const auto country = ShownCountry(preferences.country, runtime->automaticCountry); country.Present())
@@ -262,7 +263,12 @@ void SendSetReplays(bool helperReady, std::uint64_t nowMs) {
 			ask["bridge_id"] = next->set.bridgeId;
 			ask["match_id"] = next->set.matchId;
 			ask["revision"] = std::to_string(next->set.revision);
+		} else if (ember::Product().gameService == ember::GameService::Own) {
+			const auto bridge = netplay::GameServiceFor(netplay::Ask::Archive, runtime->room->Identity(), {});
+			if (bridge.empty()) return;
+			ask["bridge_id"] = bridge;
 		}
+		if (next->source) ask["source_digest"] = next->source->digest;
 		text = ask.dump();
 	} catch (const json::exception&) { return; }
 	std::uint64_t id = 0;

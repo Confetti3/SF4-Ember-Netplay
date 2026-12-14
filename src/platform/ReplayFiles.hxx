@@ -179,6 +179,7 @@ struct ArchivedReplay {
 	std::string label;
 	std::uint64_t time = 0;
 	int fighters[2] = {-1, -1};
+	int partners[2] = {-1, -1};
 	std::string names[2];
 	// Each side's public room class when the match was played, as this PC's
 	// HUD showed it (ReplayNames::classes); none when it noted none.
@@ -186,6 +187,10 @@ struct ArchivedReplay {
 	replayfiles::Provenance provenance = replayfiles::Provenance::Unknown;
 	bool watched = false, sent = false, setClosed = false, kept = false;
 	bool endedEarly = false;
+	// A direct recording identifies the local side inside the file. The helper
+	// checks its exact bytes again before removing private session metadata.
+	struct RecordedSource { std::string digest; int side; };
+	std::optional<RecordedSource> source;
 	// The tournament set it was a game of, or none.
 	replayfiles::SetTag set;
 	// An exported video (<name>.mp4) is beside it.

@@ -1110,6 +1110,138 @@ msgstr "Das Set-Paket kann jetzt nicht gespeichert werden. Ember braucht eine Ve
 msgid "replays.set_import_failed"
 msgstr "Diese Datei ist weder ein vollständiges Replay noch ein vollständiges Set-Paket, daher wurde nichts importiert."
 
+msgid "replays.playlist_title"
+msgstr "Playlist"
+
+msgid "replays.playlist_summary_label"
+msgstr "Letzter Playlist-Lauf"
+
+msgid "replays.playlist_row"
+msgstr "Playlist ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "Geordnete Matches zum Nacheinander-Ansehen oder Exportieren als Videos."
+
+msgid "replays.playlist_empty"
+msgstr "Die Playlist ist leer"
+
+msgid "replays.playlist_empty_detail"
+msgstr "Füge Matches aus Replays, einem Set oder dem Archiv mit Zur Playlist hinzufügen hinzu."
+
+msgid "replays.playlist_add"
+msgstr "Zur Playlist hinzufügen"
+
+msgid "replays.playlist_add_detail"
+msgstr "Fügt dieses Match der Playlist-Seite hinzu, in der Reihenfolge, in der Matches angesehen oder exportiert werden."
+
+msgid "replays.playlist_add_set_detail"
+msgstr "Fügt alle Matches des Sets der Playlist-Seite hinzu, in der Reihenfolge, in der sie gespielt wurden."
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "Fügt dieses Match der Playlist-Seite hinzu; es wird beim Ansehen oder Exportieren heruntergeladen."
+
+msgid "replays.playlist_remove"
+msgstr "Aus Playlist entfernen"
+
+msgid "replays.playlist_remove_detail"
+msgstr "Nimmt dieses Match aus der Playlist-Seite."
+
+msgid "replays.playlist_play"
+msgstr "Alle ansehen"
+
+msgid "replays.playlist_play_detail"
+msgstr "Sieht sich jedes Match der Reihe nach an. Nicht mehr verfügbare Matches werden einmal übersprungen, und der Lauf endet mit einer Zusammenfassung."
+
+msgid "replays.playlist_render_separate"
+msgstr "Einzelne MP4s exportieren"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "Exportiert für jedes Match der Reihe nach ein Video."
+
+msgid "replays.playlist_render_combined"
+msgstr "Ein MP4 exportieren"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "Exportiert alle Matches in ein gemeinsames Video. Bei einem Fehlschlag bleibt die ganze Playlist für einen neuen Versuch erhalten."
+
+msgid "replays.playlist_clear"
+msgstr "Playlist leeren"
+
+msgid "replays.playlist_clear_detail"
+msgstr "Entfernt alle Matches aus der Playlist-Seite."
+
+msgid "replays.playlist_stop"
+msgstr "Playlist stoppen"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "Stoppt die Playlist nach diesem Match; ein weiteres Match wird nicht gestartet."
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "Bricht den Export ab und stoppt die Playlist. Ein neuer Versuch setzt bei der gespeicherten Auswahl an."
+
+msgid "replays.playlist_playing"
+msgstr "Spielt {0} von {1}"
+
+msgid "replays.playlist_rendering"
+msgstr "Exportiert {0} von {1}"
+
+msgid "replays.playlist_combining"
+msgstr "Exportiert Video {0} von {1}"
+
+msgid "replays.playlist_running_detail"
+msgstr "Die Playlist läuft, bis sie endet oder gestoppt wird."
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "Die Playlist läuft; dieser Eintrag kann danach wieder geändert werden."
+
+msgid "replays.playlist_entry_detail"
+msgstr "Select wählt Verschieben oder Entfernen dieses Matches."
+
+msgid "replays.playlist_move_up"
+msgstr "Nach oben"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "Verschiebt dieses Match um eine Stelle nach vorn."
+
+msgid "replays.playlist_move_down"
+msgstr "Nach unten"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "Verschiebt dieses Match um eine Stelle nach hinten."
+
+msgid "replays.playlist_position"
+msgstr "{0} von {1}"
+
+msgid "replays.playlist_unavailable"
+msgstr "Nicht verfügbar"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "Dieses Match ist nicht mehr im Replay-Archiv; es wird übersprungen, wenn die Playlist läuft."
+
+msgid "replays.playlist_busy"
+msgstr "Warte auf das Ende des Playlist-Laufs oder stoppe ihn zuerst."
+
+msgid "replays.playlist_watch_done"
+msgstr "Playlist beendet: {0} angesehen, {1} übersprungen."
+
+msgid "replays.playlist_watch_stopped"
+msgstr "Playlist gestoppt: {0} angesehen, {1} übersprungen, {2} übrig."
+
+msgid "replays.playlist_render_done"
+msgstr "Export beendet: {0} gespeichert, {1} übersprungen."
+
+msgid "replays.playlist_render_stopped"
+msgstr "Export gestoppt: {0} gespeichert, {1} übrig."
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "Export nach {0} von {1} Videos gestoppt. Ein neuer Versuch exportiert die ganze Playlist erneut."
+
+msgid "replays.playlist_render_unavailable"
+msgstr "Export gestoppt: Ein Match ist nicht mehr verfügbar. Versuche es erneut, wenn es wieder da ist, oder entferne es."
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "Export gestoppt: Ein Match ist nicht mehr verfügbar. Versuche es erneut, wenn es wieder da ist, oder entferne es vor dem erneuten Export der ganzen Playlist."
+
 msgid "settings.training_auto_ready"
 msgstr "Bei Ruf aus dem Training bereit melden"
 

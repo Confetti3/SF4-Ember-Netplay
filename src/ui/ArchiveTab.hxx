@@ -12,6 +12,7 @@
 #include "ArchiveSets.hxx"
 #include "GameMenu.hxx"
 #include "ShellAction.hxx"
+#include "ReplayPlaylist.hxx"
 #include "WatchQueue.hxx"
 #include "MenuNavigation.hxx"
 #include "PlayerOpening.hxx"
@@ -85,7 +86,7 @@ public:
     // An option chosen on a set's row: Watch now fills `queue` with the set's games and starts the first, and
     // Find this player's sets browses by that name. `error` is what the shell shows when a request could not be
     // queued. False when the row is not a set's.
-    bool Choose(const MenuAction& action, const ShellView& view, const Submit& submit, MenuNavigation& navigation, WatchQueue& queue, std::string& error);
+    bool Choose(const MenuAction& action, const ShellView& view, const Submit& submit, MenuNavigation& navigation, WatchQueue& queue, ReplayPlaylist& playlist, std::string& error);
     // The Filters shortcut and the Retry or Refresh shortcut (the hint bar's two).
     void Shortcut(const MenuAction& action, const ShellView& view, const std::string& screen, MenuNavigation& navigation);
     std::vector<LegendHint> Hints(const ShellView& view, const std::string& screen) const;

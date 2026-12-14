@@ -4,6 +4,18 @@
    flags.png, placed by archive.js from flags.json. */
 .total { margin-left: 6px; color: var(--muted); font-size: 0.5em; font-weight: 400; letter-spacing: 0; }
 .total:empty { display: none; }
+/* SFxT Ember's shell colours (SfxtProduct.cxx). */
+body[data-product="sfxt"] {
+  --ink: #141315; --panel: #211d20; --raised: #2a2428; --border: #4c363d; --hairline: #322a2e;
+  --ivory: #f6eff0; --muted: #c2b4b8; --meta: #b1a1a6; --ember: #ff6669; --ember-light: #ffaaaa;
+  --button: #342529; --button-border: #80404b; --button-hover: #49272d;
+  --accent-wash: rgba(255, 102, 105, .08); --accent-wash-strong: rgba(255, 102, 105, .14);
+  --well: #100f11; --chip: #393035; --count: #262125; --option: var(--panel);
+  --row-alt: #19171a; --card-dim: #19171a; --placeholder: #a09197; --track: #393035;
+  background-color: var(--ink);
+}
+[data-product="sfxt"] .sf4-help { display: none; }
+.opponent { padding: 3px 7px; border: 1px solid var(--button-border); border-radius: 4px; color: var(--muted); font-size: 0.8125rem; }
 .label { color: var(--meta); font-size: 0.8125rem; font-weight: 600; }
 main > section { display: flex; flex-direction: column; gap: 14px; }
 main > section + section { margin-top: 28px; }

@@ -12,7 +12,7 @@ Writes two folders under --out, each as its setup script installs it:
   archive-site/  the replay archive's page (server/ember/archive-site/site), which
                  server/ember/archive-site/deploy/setup.sh expects as its site/ folder.
 
-Every page is the one layout (server/ember-short/deploy/site/layout.html) around its own content.
+For the standalone SFxT archive use --sfxt-archive instead of frame data. This writes only archive-site/.
 What several pages hold alike is written once in site/parts/NAME.html, which a page names as {{NAME}}.
 Needs markdown-it-py and Pillow. test_site.py checks the result; preview.py serves it.
 """
@@ -106,13 +106,15 @@ def build_site(src, out, frame_folder, host):
     return files
 
 
-def build_archive(out, host):
+def build_archive(out, host, *, sfxt=False):
     """The replay archive's page into `out`: index.html and the one stylesheet and script its host serves."""
     if out.exists():
         shutil.rmtree(out)
-    layout = (SOURCE / "layout.html").read_text(encoding="utf-8")
+    layout = ARCHIVE_SOURCE / "sfxt.html" if sfxt else SOURCE / "layout.html"
     page = shell.source_page(ARCHIVE_SOURCE / "page.html", host)
-    write(out / page.file, shell.render(page, host, layout))
+    if sfxt:
+        page.description = ""  # The shared link preview advertises SF4 and its download.
+    write(out / page.file, shell.render(page, host, layout.read_text(encoding="utf-8")))
     # Its host serves only what its own setup installs, so the sheets the page needs go out as one:
     # the site's, the faces' places and the page's own.
     sheets = [(SOURCE / "assets/site.css").read_text(encoding="utf-8"), frames.faces_css(len(frames.roster())),
@@ -139,7 +141,11 @@ def main():
     data = parser.add_mutually_exclusive_group(required=True)
     data.add_argument("--frame-data", type=Path, help="a folder with the frame data pages (Frame-Data.md and one a fighter)")
     data.add_argument("--wiki-frame-data", action="store_true", help="take the frame data pages from the published wiki")
+    data.add_argument("--sfxt-archive", action="store_true", help="build just the standalone SFxT replay archive")
     args = parser.parse_args()
+    if args.sfxt_archive:
+        build_archive(args.out / "archive-site", ARCHIVE, sfxt=True)
+        return
     folder = wiki_frame_data(args.out) if args.wiki_frame_data else args.frame_data
     files = build(args.src, args.out, folder)
     print(f"{len(files)} files in {args.out / 'site'}; the archive page in {args.out / 'archive-site'}")

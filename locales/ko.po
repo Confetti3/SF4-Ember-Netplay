@@ -1110,6 +1110,138 @@ msgstr "지금은 세트 팩을 저장할 수 없습니다. 세트 서비스에 
 msgid "replays.set_import_failed"
 msgstr "이 파일은 완전한 리플레이나 세트 팩이 아니므로 아무것도 가져오지 않았습니다."
 
+msgid "replays.playlist_title"
+msgstr "재생 목록"
+
+msgid "replays.playlist_summary_label"
+msgstr "마지막 실행"
+
+msgid "replays.playlist_row"
+msgstr "재생 목록 ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "차례로 보거나 동영상으로 내보낼 경기를 순서대로 모은 목록입니다."
+
+msgid "replays.playlist_empty"
+msgstr "재생 목록이 비어 있습니다"
+
+msgid "replays.playlist_empty_detail"
+msgstr "리플레이, 세트 또는 아카이브에서 재생 목록에 추가로 경기를 추가하세요."
+
+msgid "replays.playlist_add"
+msgstr "재생 목록에 추가"
+
+msgid "replays.playlist_add_detail"
+msgstr "이 경기를 재생 목록 화면에 추가합니다. 보기와 내보내기는 경기가 추가된 순서대로 진행됩니다."
+
+msgid "replays.playlist_add_set_detail"
+msgstr "세트의 모든 경기를 플레이한 순서대로 재생 목록 화면에 추가합니다."
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "이 경기를 재생 목록 화면에 추가합니다. 보거나 내보낼 때 다운로드됩니다."
+
+msgid "replays.playlist_remove"
+msgstr "재생 목록에서 제거"
+
+msgid "replays.playlist_remove_detail"
+msgstr "이 경기를 재생 목록 화면에서 제거합니다."
+
+msgid "replays.playlist_play"
+msgstr "모두 보기"
+
+msgid "replays.playlist_play_detail"
+msgstr "각 경기를 순서대로 봅니다. 더 이상 이용할 수 없는 경기는 한 번 건너뛰며, 실행이 끝나면 요약을 보여 줍니다."
+
+msgid "replays.playlist_render_separate"
+msgstr "개별 MP4 내보내기"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "경기마다 동영상 하나를 순서대로 내보냅니다."
+
+msgid "replays.playlist_render_combined"
+msgstr "하나의 MP4로 내보내기"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "모든 경기를 하나의 동영상으로 내보냅니다. 내보내기에 실패하면 다시 시도할 수 있도록 재생 목록 전체가 남습니다."
+
+msgid "replays.playlist_clear"
+msgstr "재생 목록 비우기"
+
+msgid "replays.playlist_clear_detail"
+msgstr "재생 목록 화면에서 모든 경기를 제거합니다."
+
+msgid "replays.playlist_stop"
+msgstr "재생 목록 중지"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "이 경기 다음에 재생 목록을 중지합니다. 다음 경기는 시작하지 않습니다."
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "내보내기를 취소하고 재생 목록을 중지합니다. 다시 시도하면 저장된 선택에서 이어집니다."
+
+msgid "replays.playlist_playing"
+msgstr "{1}개 중 {0}개 재생 중"
+
+msgid "replays.playlist_rendering"
+msgstr "{1}개 중 {0}개 내보내는 중"
+
+msgid "replays.playlist_combining"
+msgstr "{1}개 중 {0}번째 동영상 내보내는 중"
+
+msgid "replays.playlist_running_detail"
+msgstr "재생 목록은 끝나거나 중지될 때까지 실행됩니다."
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "재생 목록이 실행 중입니다. 이 항목은 끝난 뒤에 변경할 수 있습니다."
+
+msgid "replays.playlist_entry_detail"
+msgstr "선택하여 이 경기를 이동하거나 제거합니다."
+
+msgid "replays.playlist_move_up"
+msgstr "위로 이동"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "이 경기를 한 칸 앞으로 옮깁니다."
+
+msgid "replays.playlist_move_down"
+msgstr "아래로 이동"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "이 경기를 한 칸 뒤로 옮깁니다."
+
+msgid "replays.playlist_position"
+msgstr "{1}개 중 {0}개"
+
+msgid "replays.playlist_unavailable"
+msgstr "사용할 수 없음"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "이 경기는 더 이상 리플레이 아카이브에 없습니다. 재생 목록을 실행하면 건너뜁니다."
+
+msgid "replays.playlist_busy"
+msgstr "재생 목록 실행이 끝나기를 기다리거나 먼저 중지하세요."
+
+msgid "replays.playlist_watch_done"
+msgstr "재생 목록 완료: 시청 {0}개, 건너뜀 {1}개."
+
+msgid "replays.playlist_watch_stopped"
+msgstr "재생 목록 중지: 시청 {0}개, 건너뜀 {1}개, 남음 {2}개."
+
+msgid "replays.playlist_render_done"
+msgstr "내보내기 완료: 저장 {0}개, 건너뜀 {1}개."
+
+msgid "replays.playlist_render_stopped"
+msgstr "내보내기 중지: 저장 {0}개, 남음 {1}개."
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "{1}개 중 {0}번째 동영상에서 내보내기를 중지했습니다. 다시 시도하면 재생 목록 전체를 다시 내보냅니다."
+
+msgid "replays.playlist_render_unavailable"
+msgstr "내보내기 중지: 경기를 더 이상 사용할 수 없습니다. 돌아온 뒤 다시 시도하거나 제거하세요."
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "내보내기 중지: 경기를 더 이상 사용할 수 없습니다. 돌아온 뒤 다시 시도하거나 제거한 다음 재생 목록 전체를 다시 내보내세요."
+
 msgid "settings.training_auto_ready"
 msgstr "트레이닝에서 호출되면 자동 준비"
 

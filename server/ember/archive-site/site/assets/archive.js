@@ -11,6 +11,12 @@ const FIGHTERS = ['Ryu', 'Ken', 'Chun-Li', 'E. Honda', 'Blanka', 'Zangief', 'Gui
   'Sagat', 'M. Bison', 'C. Viper', 'Rufus', 'El Fuerte', 'Abel', 'Seth', 'Akuma', 'Gouken', 'T. Hawk', 'Cammy',
   'Fei Long', 'Dee Jay', 'Sakura', 'Rose', 'Gen', 'Dan', 'Guy', 'Cody', 'Ibuki', 'Makoto', 'Dudley', 'Adon', 'Hakan',
   'Juri', 'Yun', 'Yang', 'Evil Ryu', 'Oni', 'Rolento', 'Elena', 'Poison', 'Hugo', 'Decapre'];
+// SFxT's roster, in Ember's roster numbering (SfxtRosterData.inc).
+const SFXT_FIGHTERS = ['Ryu', 'Ken', 'Chun-Li', 'Cammy', 'Guile', 'Abel', 'Dhalsim', 'Sagat', 'Rolento', 'Ibuki',
+  'Poison', 'Hugo', 'Rufus', 'Zangief', 'M. Bison', 'Juri', 'Akuma', 'Sakura', 'Blanka', 'Vega', 'Balrog', 'Guy',
+  'Cody', 'Elena', 'Dudley', 'Kazuya', 'Nina', 'Asuka', 'Lili', 'Heihachi', 'Kuma', 'Paul', 'Law', 'King', 'Marduk',
+  'Hwoarang', 'Steve', 'Bob', 'Julia', 'Jin', 'Xiaoyu', 'Ogre', 'Lars', 'Alisa', 'Yoshimitsu', 'Raven', 'Jack-X',
+  'Bryan', 'Christie', 'Lei', 'Mega Man', 'Pac-Man', 'Toro', 'Cole', 'Kuro'];
 // USF4's classes, band 1 to 10, and their colours, as the rankings page.
 const CLASSES = ['D', 'D+', 'C', 'C+', 'B', 'B+', 'A', 'A+', 'Master', 'Grand Master'];
 const TIERS = ['d', 'd', 'c', 'c', 'b', 'b', 'a', 'a', 'm', 'gm'];
@@ -24,7 +30,9 @@ const regionName = (() => {
   try { const names = new Intl.DisplayNames(undefined, { type: 'region' }); return (code) => names.of(code) || code; }
   catch { return (code) => code; }
 })();
-const fighterName = (id) => (id == null ? 'Unknown fighter' : FIGHTERS[id] || 'Unknown fighter');
+const product = document.body.dataset.product ?? 'usf4';
+const roster = product === 'sfxt' ? SFXT_FIGHTERS : FIGHTERS;
+const fighterName = (id) => (id == null ? 'Unknown fighter' : roster[id] || 'Unknown fighter');
 const day = (t) => new Date(t * 1000).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const clock = (t) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 const time = (t) => new Date(t * 1000).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -52,6 +60,9 @@ let askedAt = 0;
 
 // A fighter's face from faces.webp, placed and sized by the stylesheet (class f0 to f43).
 function face(id, extra = '') {
+  // SFxT has no portrait sheet here. Only the "opponents met" strip needs
+  // a separate label; every other row already carries the fighter's name.
+  if (product === 'sfxt') return extra === 'small' ? el('span', { className: 'opponent', textContent: fighterName(id) }) : null;
   const known = Number.isInteger(id) && id >= 0 && id < FIGHTERS.length;
   const node = el('span', { className: 'face ' + (known ? 'f' + id : 'none') + (extra ? ' ' + extra : '') });
   node.setAttribute('role', 'img');
@@ -245,6 +256,8 @@ async function load(append, auto = false) {
     if (!response.ok) throw new Error(response.status);
     const listed = await response.json();
     if (mine !== requested) return;
+    // Listings from before multi-game archives are always USF4.
+    if ((listed.product ?? 'usf4') !== product) throw new Error('Wrong replay archive');
     state.games = append ? state.games.concat(listed.games) : listed.games;
     Object.assign(state.sets, listed.sets);
     state.events = listed.events;
@@ -344,7 +357,7 @@ function renderFilters() {
       key === 'fighter' && value ? face(+state.filter.fighter) : null,
       el('span', { className: 'k', textContent: label }),
       el('b', { textContent: value || any }));
-    button.insertAdjacentHTML('beforeend', '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6 L8 11 L13 6" fill="none" stroke="#ff8738" stroke-width="2"/></svg>');
+    button.insertAdjacentHTML('beforeend', '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6 L8 11 L13 6" fill="none" stroke="var(--ember)" stroke-width="2"/></svg>');
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-label', label + ': ' + (value || any));
     button.addEventListener('click', () => pick(key, label, any));
@@ -517,7 +530,7 @@ function setSort(sort) { state.sort = sort || ''; refresh(); }
 function pick(key, label, any) {
   const choices = {
     event: [['online', 'Online matches'], ...state.events.map((title) => [title, title])],
-    fighter: FIGHTERS.map((name, id) => [String(id), name]).sort((a, b) => a[1].localeCompare(b[1])),
+    fighter: roster.map((name, id) => [String(id), name]).sort((a, b) => a[1].localeCompare(b[1])),
     country: state.countries.map((code) => [code, regionName(code)]).sort((a, b) => a[1].localeCompare(b[1])),
     round: Object.entries(ROUNDS),
     class: CLASSES.map((name, at) => [String(at + 1), name]).reverse(),
@@ -527,7 +540,7 @@ function pick(key, label, any) {
   dialog.style.setProperty('--w', tiles ? '980px' : key === 'event' ? '640px' : '720px');
   $('pick-title').textContent = tiles ? 'Fighter, played by either player' : key === 'class' ? 'Class, of either player (rankings today)' : label;
   const options = $('pick-options');
-  options.className = 'options' + (tiles ? ' tiles' : '');
+  options.className = 'options' + (tiles && product !== 'sfxt' ? ' tiles' : '');
   options.style.setProperty('--cell', tiles ? '100px' : key === 'event' ? '100%' : '170px');
   const current = chosen(key) ?? '';
   options.replaceChildren(...[['', any], ...choices].map(([value, text]) => {

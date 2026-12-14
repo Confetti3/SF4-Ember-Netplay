@@ -121,7 +121,7 @@ bool CardSets::Activate(const std::string& id, const ShellView& v, const Submit&
     }
     // The first game now; each next one from the Next game row on Replays.
     queue.Fill(std::move(games));
-    if (!submit(queue.Start(v))) error = loc::T("error.queue_failed");
+    if (!queue.StartNext(v, submit)) error = loc::T("error.queue_failed");
     return true;
 }
 

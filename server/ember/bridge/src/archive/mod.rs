@@ -15,12 +15,87 @@ pub mod sets;
 
 use ember_protocol::{
     EmberId,
-    replays::{Replay, Sides},
+    game::Game,
+    replays::{Replay, Sides, sfxt},
     rooms::{is_country, is_player_name},
 };
 use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::error::{ApiFailure, Result};
+
+/// The migration names legacy rows explicitly. Never guess a bucket key for
+/// a product this bridge cannot serve.
+pub fn stored_product(row: &rusqlite::Row<'_>, index: usize) -> rusqlite::Result<Game> {
+    match Game::parse(&row.get::<_, String>(index)?) {
+        Some(game @ (Game::Usf4 | Game::Sfxt)) => Ok(game),
+        _ => Err(rusqlite::Error::FromSqlConversionFailure(
+            index,
+            rusqlite::types::Type::Text,
+            "unknown replay archive product".into(),
+        )),
+    }
+}
+
+/// What the archive keeps of a parsed replay, whichever game it is.
+pub struct Facts {
+    pub digest: String,
+    pub game: String,
+    pub crc: String,
+    pub saved_at: i64,
+    pub fighters: [u8; 2],
+    pub rounds: Option<[u8; 2]>,
+    pub product: Game,
+}
+
+impl Facts {
+    fn from_sf4(replay: &Replay) -> Self {
+        Self {
+            digest: replay.digest_hex(),
+            game: replay.game_hex(),
+            crc: replay.crc_name(),
+            saved_at: i64::from(replay.saved_at),
+            fighters: replay.fighters,
+            rounds: replay.rounds,
+            product: Game::Usf4,
+        }
+    }
+
+    fn from_sfxt(replay: &sfxt::Replay) -> Self {
+        Self {
+            digest: replay.digest_hex(),
+            game: replay.game_hex(),
+            crc: String::new(),
+            saved_at: replay.saved_at,
+            fighters: replay.fighters,
+            rounds: replay.rounds,
+            product: Game::Sfxt,
+        }
+    }
+
+    /// `file` must be ready for public delivery exactly as received.
+    pub fn parse(product: Game, file: &[u8]) -> Option<Self> {
+        match product {
+            Game::Sfxt => Some(Self::from_sfxt(&sfxt::Replay::parse_published(file)?)),
+            Game::Usf4 => Some(Self::from_sf4(&Replay::parse(file)?)),
+            Game::Sfv => None,
+        }
+    }
+
+    pub fn upload_name(&self) -> &str {
+        match self.product {
+            Game::Sfxt => &self.digest,
+            _ => &self.crc,
+        }
+    }
+}
+
+/// The public extension and bucket key suffix of `product`'s replays.
+pub fn extension(product: Game) -> &'static str {
+    match product {
+        Game::Sfxt => sfxt::EXTENSION,
+        _ => "emberreplay",
+    }
+}
 
 /// Games one player may send in a day: far more than anyone plays.
 const SENT_PER_DAY: i64 = 3000;
@@ -85,11 +160,11 @@ pub fn admit(
     tx: &Transaction<'_>,
     now: u64,
     file: &[u8],
-    replay: &Replay,
+    replay: &Facts,
     sender: &EmberId,
     attribution: Attribution<'_>,
 ) -> Result<Admission> {
-    let (digest, game) = (replay.digest_hex(), replay.game_hex());
+    let (digest, game) = (replay.digest.clone(), replay.game.clone());
     let for_set = matches!(attribution, Attribution::Set(_));
     let held: Option<(String, String, Option<String>)> = tx
         .query_row(
@@ -124,8 +199,8 @@ pub fn admit(
     tx.execute(
         "INSERT INTO archive_games (digest, crc, saved_at, size, fighter_a, fighter_b, name_a, name_b, country_a, country_b,
             sent_side, match_id, event_title, round_label, phase, sent_by, charged, priority, replay, next_attempt_at, received_at, game,
-            rounds_a, rounds_b, rounds_read_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?20, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?19, ?21, ?22, ?23, ?19)
+            rounds_a, rounds_b, rounds_read_at, product)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?20, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?19, ?21, ?22, ?23, ?19, ?24)
          ON CONFLICT (digest) DO UPDATE SET
             name_a = excluded.name_a, name_b = excluded.name_b, country_a = excluded.country_a,
             country_b = excluded.country_b, sent_side = excluded.sent_side, match_id = excluded.match_id,
@@ -134,11 +209,12 @@ pub fn admit(
             replay = excluded.replay, received_at = excluded.received_at, named_by_a = NULL, named_by_b = NULL,
             state = 'pending', stored_at = NULL, last_error = NULL, first_attempt_at = NULL,
             next_attempt_at = MAX(archive_games.next_attempt_at, excluded.next_attempt_at),
-            rounds_a = excluded.rounds_a, rounds_b = excluded.rounds_b, rounds_read_at = excluded.rounds_read_at
+            rounds_a = excluded.rounds_a, rounds_b = excluded.rounds_b, rounds_read_at = excluded.rounds_read_at,
+            product = excluded.product
          WHERE archive_games.state = 'duplicate'",
         params![
             digest,
-            replay.crc_name(),
+            replay.crc,
             replay.saved_at,
             file.len(),
             replay.fighters[0],
@@ -159,7 +235,8 @@ pub fn admit(
             sent_side,
             game,
             rounds[0],
-            rounds[1]
+            rounds[1],
+            replay.product.as_str()
         ],
     )?;
     crate::db::queued();

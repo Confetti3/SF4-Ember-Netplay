@@ -355,9 +355,10 @@ void DrawTelemetry(ImDrawList* draw,const Telemetry& t,ImVec2 p){
     DrawPanelBox(draw,p,t.w,t.h,s);
     // A short Ember tab on the top edge marks the panel as Ember's.
     draw->AddRectFilled(ImVec2(p.x+10*s,p.y),ImVec2(p.x+34*s,p.y+2*s),palette::Ember);
+    const auto rule=palette::Rgb(ember::ProductTheme().rule,180);
     float x=p.x;int index=0;
     for(const auto& c:t.cells){
-        if(index>0)draw->AddLine(ImVec2(x,p.y+9*s),ImVec2(x,p.y+row-9*s),IM_COL32(88,76,65,140),1.f);
+        if(index>0)draw->AddLine(ImVec2(x,p.y+9*s),ImVec2(x,p.y+row-9*s),rule,1.f);
         float tx=x+10*s;
         const float label=c.label.empty()?0:TextWidth(SplitLabel*s,c.label)+6*s;
         if(!c.label.empty())draw->AddText(font,SplitLabel*s,ImVec2(tx,p.y+(row-SplitLabel*s)*.5f+1.5f*s),palette::Muted,c.label.c_str());
@@ -369,7 +370,7 @@ void DrawTelemetry(ImDrawList* draw,const Telemetry& t,ImVec2 p){
     }
     if(t.terms.empty())return;
     // The terms under the cells, past a hairline, in the labels' muted tone.
-    draw->AddLine(ImVec2(p.x+10*s,p.y+row),ImVec2(p.x+t.w-10*s,p.y+row),IM_COL32(88,76,65,140),1.f);
+    draw->AddLine(ImVec2(p.x+10*s,p.y+row),ImVec2(p.x+t.w-10*s,p.y+row),rule,1.f);
     draw->AddText(font,TermsText*s,ImVec2(p.x+10*s,p.y+row+(TermsRow*s-TermsText*s)*.5f),palette::Muted,t.terms.c_str());
 }
 // The Ember strip: its width and scale, and where it and its state line sit.

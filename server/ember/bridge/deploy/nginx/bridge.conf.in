@@ -103,6 +103,14 @@ server {
         proxy_pass http://127.0.0.1:@PORT@;
     }
 
+    # A recording can include several rematches. Only digest-addressed uploads
+    # need the larger replay limit; the bridge validates the product and file.
+    location ~ "^/v1/replays/[0-9a-f]{64}$" {
+        client_max_body_size 4m;
+        limit_req zone=ember_bridge burst=20 nodelay;
+        proxy_pass http://127.0.0.1:@PORT@;
+    }
+
     # The replay archive's listing is served only where its cache and limits
     # are (server/ember/archive-site/deploy): the archive's own site, or, for
     # an archive under /archive/ on this host, the snippet its setup.sh

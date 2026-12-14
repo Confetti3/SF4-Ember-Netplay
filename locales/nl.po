@@ -1110,6 +1110,138 @@ msgstr "Het setpakket kan nu niet bewaard worden. Ember heeft een verbinding met
 msgid "replays.set_import_failed"
 msgstr "Dat bestand is geen volledige replay of setpakket, dus er is niets geïmporteerd."
 
+msgid "replays.playlist_title"
+msgstr "Playlist"
+
+msgid "replays.playlist_summary_label"
+msgstr "Laatste playlistrun"
+
+msgid "replays.playlist_row"
+msgstr "Playlist ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "Geordende wedstrijden om na elkaar te bekijken of als video's te exporteren."
+
+msgid "replays.playlist_empty"
+msgstr "De playlist is leeg"
+
+msgid "replays.playlist_empty_detail"
+msgstr "Voeg wedstrijden toe uit Replays, een set of het Archief met Aan playlist toevoegen."
+
+msgid "replays.playlist_add"
+msgstr "Aan playlist toevoegen"
+
+msgid "replays.playlist_add_detail"
+msgstr "Voegt deze wedstrijd toe aan de pagina Playlist, in de volgorde waarin wedstrijden worden bekeken of geëxporteerd."
+
+msgid "replays.playlist_add_set_detail"
+msgstr "Voegt elke wedstrijd van de set toe aan de pagina Playlist, in de volgorde waarin ze zijn gespeeld."
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "Voegt deze wedstrijd toe aan de pagina Playlist; hij wordt gedownload bij bekijken of exporteren."
+
+msgid "replays.playlist_remove"
+msgstr "Uit playlist verwijderen"
+
+msgid "replays.playlist_remove_detail"
+msgstr "Haalt deze wedstrijd uit de pagina Playlist."
+
+msgid "replays.playlist_play"
+msgstr "Alles bekijken"
+
+msgid "replays.playlist_play_detail"
+msgstr "Bekijkt elke wedstrijd op volgorde. Wedstrijden die niet meer beschikbaar zijn, worden één keer overgeslagen en de reeks eindigt met een overzicht."
+
+msgid "replays.playlist_render_separate"
+msgstr "Losse MP4's exporteren"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "Exporteert voor elke wedstrijd op volgorde een video."
+
+msgid "replays.playlist_render_combined"
+msgstr "Eén MP4 exporteren"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "Exporteert elke wedstrijd naar één video. Bij een mislukte export blijft de hele playlist staan om het opnieuw te proberen."
+
+msgid "replays.playlist_clear"
+msgstr "Playlist wissen"
+
+msgid "replays.playlist_clear_detail"
+msgstr "Verwijdert elke wedstrijd uit de pagina Playlist."
+
+msgid "replays.playlist_stop"
+msgstr "Playlist stoppen"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "Stopt de playlist na deze wedstrijd; er wordt geen volgende gestart."
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "Annuleert de export en stopt de playlist. Opnieuw proberen gaat verder vanaf de bewaarde selectie."
+
+msgid "replays.playlist_playing"
+msgstr "Speelt {0} van {1}"
+
+msgid "replays.playlist_rendering"
+msgstr "Exporteert {0} van {1}"
+
+msgid "replays.playlist_combining"
+msgstr "Exporteert video {0} van {1}"
+
+msgid "replays.playlist_running_detail"
+msgstr "De playlist loopt tot hij klaar is of wordt gestopt."
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "De playlist loopt; dit item kan daarna weer worden aangepast."
+
+msgid "replays.playlist_entry_detail"
+msgstr "Selecteer om deze wedstrijd te verplaatsen of te verwijderen."
+
+msgid "replays.playlist_move_up"
+msgstr "Omhoog"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "Verplaatst deze wedstrijd één plaats naar voren."
+
+msgid "replays.playlist_move_down"
+msgstr "Omlaag"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "Verplaatst deze wedstrijd één plaats naar achteren."
+
+msgid "replays.playlist_position"
+msgstr "{0} van {1}"
+
+msgid "replays.playlist_unavailable"
+msgstr "Niet beschikbaar"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "Deze wedstrijd staat niet meer in het replayarchief; hij wordt overgeslagen wanneer de playlist loopt."
+
+msgid "replays.playlist_busy"
+msgstr "Wacht tot de playlist klaar is of stop hem eerst."
+
+msgid "replays.playlist_watch_done"
+msgstr "Playlist klaar: {0} bekeken, {1} overgeslagen."
+
+msgid "replays.playlist_watch_stopped"
+msgstr "Playlist gestopt: {0} bekeken, {1} overgeslagen, {2} over."
+
+msgid "replays.playlist_render_done"
+msgstr "Export klaar: {0} opgeslagen, {1} overgeslagen."
+
+msgid "replays.playlist_render_stopped"
+msgstr "Export gestopt: {0} opgeslagen, {1} over."
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "Export gestopt na {0} van {1} video's. Opnieuw proberen exporteert de hele playlist opnieuw."
+
+msgid "replays.playlist_render_unavailable"
+msgstr "Export gestopt: een wedstrijd is niet meer beschikbaar. Probeer het opnieuw als hij terug is of verwijder hem."
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "Export gestopt: een wedstrijd is niet meer beschikbaar. Probeer het opnieuw als hij terug is of verwijder hem voordat je de hele playlist opnieuw exporteert."
+
 msgid "settings.training_auto_ready"
 msgstr "Maak mij gereed bij oproep uit Training"
 

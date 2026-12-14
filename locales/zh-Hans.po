@@ -1110,6 +1110,138 @@ msgstr "现在无法保存对局包。Ember 需要连接到对局的服务。"
 msgid "replays.set_import_failed"
 msgstr "该文件不是完整的回放或对局包，因此未导入任何内容。"
 
+msgid "replays.playlist_title"
+msgstr "播放列表"
+
+msgid "replays.playlist_summary_label"
+msgstr "上次运行"
+
+msgid "replays.playlist_row"
+msgstr "播放列表 ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "按顺序观看或导出为视频的对局列表。"
+
+msgid "replays.playlist_empty"
+msgstr "播放列表为空"
+
+msgid "replays.playlist_empty_detail"
+msgstr "在回放、对局或存档中使用“添加到播放列表”来添加对局。"
+
+msgid "replays.playlist_add"
+msgstr "添加到播放列表"
+
+msgid "replays.playlist_add_detail"
+msgstr "将此对局添加到播放列表页面，按观看或导出的顺序排列。"
+
+msgid "replays.playlist_add_set_detail"
+msgstr "将该对局的所有对局按比赛顺序添加到播放列表页面。"
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "将此对局添加到播放列表页面；观看或导出时会自动下载。"
+
+msgid "replays.playlist_remove"
+msgstr "从播放列表移除"
+
+msgid "replays.playlist_remove_detail"
+msgstr "将此对局从播放列表页面移除。"
+
+msgid "replays.playlist_play"
+msgstr "播放全部"
+
+msgid "replays.playlist_play_detail"
+msgstr "按顺序观看每个对局。不再可用的对局会跳过一次，结束后显示摘要。"
+
+msgid "replays.playlist_render_separate"
+msgstr "分别导出 MP4"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "按顺序为每个对局导出一个视频。"
+
+msgid "replays.playlist_render_combined"
+msgstr "合并导出一个 MP4"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "将所有对局导出为一个视频。导出失败时会保留整个播放列表以便重试。"
+
+msgid "replays.playlist_clear"
+msgstr "清空播放列表"
+
+msgid "replays.playlist_clear_detail"
+msgstr "从播放列表页面移除所有对局。"
+
+msgid "replays.playlist_stop"
+msgstr "停止播放列表"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "在此对局后停止播放列表，不会开始下一个。"
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "取消导出并停止播放列表。重试时会从已保存的选择继续。"
+
+msgid "replays.playlist_playing"
+msgstr "正在播放第 {0} 个，共 {1} 个"
+
+msgid "replays.playlist_rendering"
+msgstr "正在导出第 {0} 个，共 {1} 个"
+
+msgid "replays.playlist_combining"
+msgstr "正在导出第 {0} 个视频，共 {1} 个"
+
+msgid "replays.playlist_running_detail"
+msgstr "播放列表会一直运行，直到完成或停止。"
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "播放列表正在运行；结束后可以再次更改此项。"
+
+msgid "replays.playlist_entry_detail"
+msgstr "选择以移动或移除此对局。"
+
+msgid "replays.playlist_move_up"
+msgstr "上移"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "将此对局向前移动一位。"
+
+msgid "replays.playlist_move_down"
+msgstr "下移"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "将此对局向后移动一位。"
+
+msgid "replays.playlist_position"
+msgstr "第 {0} 个，共 {1} 个"
+
+msgid "replays.playlist_unavailable"
+msgstr "不可用"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "此对局已不在回放存档中；运行播放列表时会跳过它。"
+
+msgid "replays.playlist_busy"
+msgstr "请等待播放列表运行结束，或先停止它。"
+
+msgid "replays.playlist_watch_done"
+msgstr "播放列表完成：观看 {0} 个，跳过 {1} 个。"
+
+msgid "replays.playlist_watch_stopped"
+msgstr "播放列表已停止：观看 {0} 个，跳过 {1} 个，剩余 {2} 个。"
+
+msgid "replays.playlist_render_done"
+msgstr "导出完成：保存 {0} 个，跳过 {1} 个。"
+
+msgid "replays.playlist_render_stopped"
+msgstr "导出已停止：保存 {0} 个，剩余 {1} 个。"
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "导出在第 {0} 个视频（共 {1} 个）时停止。重试将重新导出整个播放列表。"
+
+msgid "replays.playlist_render_unavailable"
+msgstr "导出已停止：有对局不再可用。请在其恢复后重试，或将其移除。"
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "导出已停止：有对局不再可用。请在其恢复后重试，或先将其移除再重新导出整个播放列表。"
+
 msgid "settings.training_auto_ready"
 msgstr "从训练被叫回时自动准备"
 

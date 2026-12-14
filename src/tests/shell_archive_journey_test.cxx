@@ -421,6 +421,106 @@ void StatesJourney() {
  Check(n.h.shell.Navigation().Screen()=="identity","Select on set up your Ember ID did not open it");
 }
 
+// Archive selections made into a playlist: a set row adds its games in order,
+// a set game row adds that one, and watch/render download through ArchiveWatch
+// with the awaited request id and combined batch.
+void ArchivePlaylistJourney() {
+ Journey j;
+ j.h.view.replays.playlist=true;
+ OpenArchive(j);
+ const auto game1=InSet(1800000300,"emt_a"),game0=InSet(1800000100,"emt_a"),lone=MakeGame(1800000600,"Player 7","Player 8",9,10);
+ Hear(j,{},ListedGames({lone,game1,game0}));
+ const auto* setRow=j.row("archive:emt_a");
+ Check(setRow&&ChoiceOf(*setRow,"archive-playlist")&&ChoiceOf(*setRow,"archive-playlist")->label==loc::T("replays.playlist_add"),
+  "An Archive set row did not offer Add to playlist when the feature is on");
+ PickChoice(j,"archive:emt_a",2);
+ Check(Watches(j).empty(),"Adding an archive set to the playlist started a download");
+ j.h.Screen("replays");
+ Check(j.row("replay-playlist")&&j.row("replay-playlist")->label==loc::Tf("replays.playlist_row",2),
+  "An archive set added to the playlist did not show its game count");
+ j.h.Choose("replay-playlist");
+ Check(j.h.shell.Navigation().Screen()=="replay-playlist","The Replays Playlist row did not open the playlist for archive entries");
+ const std::string first="playlist:archive:"+game0.digest,second="playlist:archive:"+game1.digest;
+ std::vector<std::string> ids;for(const auto& row:j.rows)if(row.id.compare(0,9,"playlist:")==0)ids.push_back(row.id);
+ Check(ids==std::vector<std::string>({first,second}),"The archive set's games were not added in the order they were played");
+ Check(j.row(first)&&j.row(first)->label.find("Player 1")!=std::string::npos,"An archive playlist entry lost its player names");
+ // Play all downloads and watches each game in order, one at a time.
+ j.h.Choose("playlist-play");
+ auto watches=Watches(j);
+ Check(watches.size()==1&&watches[0]->bridge=="brg_1"&&watches[0]->digest==game0.digest&&watches[0]->url==game0.url&&
+  watches[0]->watch.mode==sf4e::replay::Mode::Watch&&watches[0]->watch.path.empty()&&watches[0]->watch.id!=0,
+  "Play all did not ask to download and watch the first archive game with an awaited id");
+ const auto firstId=watches[0]->watch.id;
+ j.h.view.archiveFetch.fetching=game0.digest;j.h.Frame(0,2);
+ Check(Watches(j).size()==1,"A download in flight did not hold the next archive playlist game");
+ j.h.view.replays.watchEnded=firstId;j.h.view.replays.watchOutcome=sf4e::replay::WatchOutcome::Finished;j.h.Frame();
+ Check(Watches(j).size()==1,"A finished archive watch started the next while the download slot was busy");
+ j.h.view.archiveFetch.fetching.clear();j.h.view.archiveFetch.fetched++;j.h.Frame();
+ watches=Watches(j);
+ Check(watches.size()==2&&watches[1]->digest==game1.digest&&watches[1]->watch.mode==sf4e::replay::Mode::Watch&&
+  watches[1]->watch.id!=firstId,"Play all did not download and watch the second archive game");
+ const auto secondId=watches[1]->watch.id;
+ j.h.view.replays.watchEnded=secondId;j.h.view.replays.watchOutcome=sf4e::replay::WatchOutcome::Finished;j.h.Frame();
+ std::vector<MenuEntry> rows=j.rows;
+ Check(std::any_of(rows.begin(),rows.end(),[](const MenuEntry& r){return r.id=="playlist-summary"&&r.value==loc::Tf("replays.playlist_watch_done",2,0);}),
+  "Finishing the archive playlist did not show its done summary");
+ // A failed download (pre-launch rejection) skips once and ends with a summary.
+ j.h.Screen("replay-archive");j.h.Frame(0,2);
+ PickChoice(j,"archive:"+lone.digest,1);
+ j.h.Screen("replays");j.h.Choose("replay-playlist");j.h.Choose("playlist-play");
+ watches=Watches(j);
+ Check(watches.size()==3&&watches[2]->digest==lone.digest,"The lone archive game did not start watching");
+ j.h.view.replays.rejected=watches[2]->watch.id;j.h.Frame();
+ Check(std::any_of(j.rows.begin(),j.rows.end(),[](const MenuEntry& r){return r.id=="playlist-summary"&&r.value==loc::Tf("replays.playlist_watch_done",0,1);}),
+  "A failed archive download was not skipped once with a summary");
+
+ // A set's game rows offer Watch from here and Add to playlist when the feature is on.
+ Journey g;
+ g.h.view.replays.playlist=true;
+ OpenArchive(g);
+ const auto g2=InSet(1800000900,"emt_b"),g1=InSet(1800000800,"emt_b");
+ Hear(g,{},ListedGames({g2,g1}));
+ PickChoice(g,"archive:emt_b",0);
+ const auto* gameRow=g.row("archive-game:0");
+ Check(gameRow&&ChoiceOf(*gameRow,"archive-watch")&&ChoiceOf(*gameRow,"archive-playlist")&&gameRow->chosen=="archive-watch",
+  "An archive set's game row did not offer Watch from here and Add to playlist");
+ PickChoice(g,"archive-game:0",1);
+ g.h.Screen("replays");
+ Check(g.row("replay-playlist")&&g.row("replay-playlist")->label==loc::Tf("replays.playlist_row",1),
+  "Adding one archive set game to the playlist did not add one entry");
+ g.h.Screen("replay-archive-set");PickChoice(g,"archive-game:1",0);
+ const auto gameWatches=Watches(g);
+ Check(gameWatches.size()==1&&gameWatches[0]->digest==g2.digest&&gameWatches[0]->watch.mode==sf4e::replay::Mode::Watch,
+  "Choosing Watch from here on an archive set game did not download that game");
+
+ // Combined archive export shares a batch across downloads and restarts on a failed download.
+ Journey c;
+ c.h.view.replays.playlist=true;
+ OpenArchive(c);
+ const auto p2=MakeGame(1800001100,"Player 3","Player 4",2,3),p1=MakeGame(1800001000,"Player 4","Player 3",3,2);
+ Hear(c,{},ListedGames({p2,p1}));
+ PickChoice(c,"archive:"+p2.digest,2);
+ c.h.Screen("replays");c.h.Choose("replay-playlist");c.h.Choose("playlist-render-combined");
+ auto exports=Watches(c);
+ Check(exports.size()==1&&exports[0]->digest==p1.digest&&exports[0]->watch.mode==sf4e::replay::Mode::Export&&
+  exports[0]->watch.path.empty()&&exports[0]->watch.id!=0&&exports[0]->watch.batch.id!=0&&
+  exports[0]->watch.batch.index==0&&exports[0]->watch.batch.count==2&&exports[0]->watch.id!=exports[0]->watch.batch.id,
+  "Combined archive render did not download and export the first game with a shared batch id");
+ const auto firstBatch=exports[0]->watch.batch.id;const auto firstExport=exports[0]->watch.id;
+ c.h.view.replays.exportEnded=firstExport;c.h.view.replays.exportSaved=true;c.h.Frame();
+ exports=Watches(c);
+ Check(exports.size()==2&&exports[1]->digest==p2.digest&&exports[1]->watch.mode==sf4e::replay::Mode::Export&&
+  exports[1]->watch.batch.id==firstBatch&&exports[1]->watch.batch.index==1&&exports[1]->watch.batch.count==2,
+  "Combined archive render did not share the batch id with the second game");
+ c.h.view.replays.rejected=exports[1]->watch.id;c.h.Frame();
+ Check(std::any_of(c.rows.begin(),c.rows.end(),[](const MenuEntry& r){return r.id=="playlist-summary"&&r.value==loc::Tf("replays.playlist_render_combined_stopped",1,2);})&&
+  c.row("playlist:archive:"+p1.digest)&&c.row("playlist:archive:"+p2.digest),
+  "A failed archive download in a combined render did not keep the whole selection");
+ c.h.Choose("playlist-render-combined");
+ exports=Watches(c);
+ Check(exports.size()==3&&exports[2]->watch.batch.id!=firstBatch&&exports[2]->watch.batch.index==0&&
+  exports[2]->watch.batch.count==2,"Retrying a combined archive render did not use a new batch id from the first game");
+}
 // The tabs over Replays: the Archive after Sets, before Export video.
 void TabsJourney() {
  using namespace sf4e;
@@ -449,6 +549,7 @@ void TabsJourney() {
 }
 void ArchiveJourneys() {
  TabsJourney();
+ ArchivePlaylistJourney();
  StripJourney();
  PlayerCardJourney();
  ListingJourney();

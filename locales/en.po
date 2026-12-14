@@ -1114,6 +1114,138 @@ msgstr "The set pack cannot be saved now. Ember needs a connection to the set's 
 msgid "replays.set_import_failed"
 msgstr "That file is not a whole replay or set pack, so nothing was imported."
 
+msgid "replays.playlist_title"
+msgstr "Playlist"
+
+msgid "replays.playlist_summary_label"
+msgstr "Last playlist run"
+
+msgid "replays.playlist_row"
+msgstr "Playlist ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "Ordered matches to watch in turn or render as videos."
+
+msgid "replays.playlist_empty"
+msgstr "The playlist is empty"
+
+msgid "replays.playlist_empty_detail"
+msgstr "Add matches from Replays, a set, or the Archive with Add to playlist."
+
+msgid "replays.playlist_add"
+msgstr "Add to playlist"
+
+msgid "replays.playlist_add_detail"
+msgstr "Adds this match to the Playlist page, in the order matches are played or rendered."
+
+msgid "replays.playlist_add_set_detail"
+msgstr "Adds every match of the set to the Playlist page, in the order they were played."
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "Adds this match to the Playlist page; it is downloaded when watched or rendered."
+
+msgid "replays.playlist_remove"
+msgstr "Remove from playlist"
+
+msgid "replays.playlist_remove_detail"
+msgstr "Takes this match out of the Playlist page."
+
+msgid "replays.playlist_play"
+msgstr "Play all"
+
+msgid "replays.playlist_play_detail"
+msgstr "Play in order. Skip missing matches."
+
+msgid "replays.playlist_render_separate"
+msgstr "Render separate MP4s"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "Exports one video for each match in order."
+
+msgid "replays.playlist_render_combined"
+msgstr "Render one MP4"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "Join all matches into a single video."
+
+msgid "replays.playlist_clear"
+msgstr "Clear playlist"
+
+msgid "replays.playlist_clear_detail"
+msgstr "Removes every match from the Playlist page."
+
+msgid "replays.playlist_stop"
+msgstr "Stop playlist"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "Stops the playlist after this match; it will not start another."
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "Cancels the render and stops the playlist. Retry continues from the saved selection."
+
+msgid "replays.playlist_playing"
+msgstr "Playing {0} of {1}"
+
+msgid "replays.playlist_rendering"
+msgstr "Rendering {0} of {1}"
+
+msgid "replays.playlist_combining"
+msgstr "One MP4 · Match {0} of {1}"
+
+msgid "replays.playlist_running_detail"
+msgstr "The playlist runs until it finishes or is stopped."
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "The playlist is running; this entry can be changed again afterwards."
+
+msgid "replays.playlist_entry_detail"
+msgstr "Select to move or remove this match."
+
+msgid "replays.playlist_move_up"
+msgstr "Move up"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "Moves this match one place earlier."
+
+msgid "replays.playlist_move_down"
+msgstr "Move down"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "Moves this match one place later."
+
+msgid "replays.playlist_position"
+msgstr "{0} of {1}"
+
+msgid "replays.playlist_unavailable"
+msgstr "Unavailable"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "This match is no longer in the replay archive; it is skipped when the playlist runs."
+
+msgid "replays.playlist_busy"
+msgstr "Wait for the playlist run to finish, or stop it first."
+
+msgid "replays.playlist_watch_done"
+msgstr "Playlist finished: {0} watched, {1} skipped."
+
+msgid "replays.playlist_watch_stopped"
+msgstr "Playlist stopped: {0} watched, {1} skipped, {2} left."
+
+msgid "replays.playlist_render_done"
+msgstr "Rendering finished: {0} saved, {1} skipped."
+
+msgid "replays.playlist_render_stopped"
+msgstr "Rendering stopped: {0} saved, {1} left."
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "Rendering stopped after {0} of {1} videos. Retry renders the whole playlist again."
+
+msgid "replays.playlist_render_unavailable"
+msgstr "Rendering stopped: a match is no longer available. Retry after it returns, or remove it."
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "Rendering stopped: a match is no longer available. Retry after it returns, or remove it before rendering the whole playlist again."
+
 msgid "settings.training_auto_ready"
 msgstr "Auto-ready from Training"
 

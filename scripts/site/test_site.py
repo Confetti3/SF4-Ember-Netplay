@@ -177,6 +177,14 @@ with tempfile.TemporaryDirectory() as folder:
     assert ".site-header" in bundle and ".face.f43" in bundle and ".set-hero" in bundle
     assert not re.search(r"""url\(["']?/""", bundle), "the archive's sheet names a file from the host's root"
 
+    # Before the API answers (or if it never does), the archive must already be for the right game.
+    sfxt = out / "sfxt"
+    make.build_archive(sfxt, shell.ARCHIVE, sfxt=True)
+    standalone = (sfxt / "index.html").read_text(encoding="utf-8")
+    assert 'data-product="sfxt"' in standalone and "SFxT rollback netplay" in standalone
+    assert "SF4-Ember-Netplay" not in standalone and "https://embernetplay.link/rooms" not in standalone
+    assert "{{" not in standalone and 'data-product="sfxt"' not in page
+
     # The points and card pages: kept out of search results and every mark filled. Each script a page
     # runs comes after the scripts it needs, as its first line says ("// needs: site marks"); the 404 page
     # (no scripts allowed) and the archive's page run none of the site's.

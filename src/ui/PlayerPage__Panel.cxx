@@ -280,7 +280,7 @@ bool PlayerPage::Choose(const ShellView& v, const MenuAction& a, const Hands& h)
         Open(player->key, player->known, h.navigation);
         return true;
     }
-    return sets_.Choose(a, v, h.submit, h.navigation, h.queue, h.error);
+    return sets_.Choose(a, v, h.submit, h.navigation, h.queue, h.playlist, h.error);
 }
 
 bool PlayerPage::Adjust(const MenuAction& a) { return sets_.Adjust(a); }

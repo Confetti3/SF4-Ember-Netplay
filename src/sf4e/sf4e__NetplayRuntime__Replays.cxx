@@ -22,6 +22,7 @@ void RunReplayRequest(const replay::Request& request) {
         return;
     }
     if (request.mode == replay::Mode::Keep) { Game().replays.MarkKept(platform::Utf8ToWide(request.path.c_str()), request.keep); Game().replays.WantListing(); return; }
+    if (request.mode == replay::Mode::CancelExport) runtime->archiveFetch.Withdraw(request.id);
     Game().replays.Start(request, AtMainMenu(), NoRoom());
 }
 

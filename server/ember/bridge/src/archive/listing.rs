@@ -19,6 +19,7 @@
 //! segment the cursor names. A game whose class moves while someone pages
 //! through that order moves segment with it, so it can be listed twice or
 //! not at all on their pages; the newest order never moves.
+use ember_protocol::game::Game;
 use rusqlite::{OptionalExtension, ToSql, Transaction};
 
 use crate::error::Result;
@@ -148,8 +149,10 @@ pub struct Listed {
     pub round: Option<String>,
     pub phase: Option<String>,
     pub classes: [Option<u8>; 2],
-    /// The rounds each side won, when the replay says (`archive::rounds`).
+    /// The rounds each side won, when the replay says (`archive::rounds`),
+    /// or the games each side won for an SFxT series.
     pub rounds: Option<[u8; 2]>,
+    pub product: Game,
 }
 
 /// One page of a listing: its games and where the next page starts.
@@ -302,7 +305,8 @@ const KEEPS: &str = "g.state = 'stored'
 /// not read yet waits for the stored copy's (`rounds::claim`).
 const COLUMNS: &str = "g.digest, g.crc, g.saved_at, g.size, g.fighter_a, g.fighter_b, g.name_a, g.name_b,
     g.country_a, g.country_b, g.match_id, g.event_title, g.round_label, g.phase, g.class_a, g.class_b,
-    IIF(g.rounds_read_at IS NULL, NULL, g.rounds_a), IIF(g.rounds_read_at IS NULL, NULL, g.rounds_b)";
+    IIF(g.rounds_read_at IS NULL, NULL, g.rounds_a), IIF(g.rounds_read_at IS NULL, NULL, g.rounds_b),
+    g.product";
 
 fn listed_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Listed> {
     Ok(Listed {
@@ -319,6 +323,7 @@ fn listed_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Listed> {
         phase: row.get(13)?,
         classes: [row.get(14)?, row.get(15)?],
         rounds: super::rounds::from_columns(row.get(16)?, row.get(17)?),
+        product: super::stored_product(row, 18)?,
     })
 }
 

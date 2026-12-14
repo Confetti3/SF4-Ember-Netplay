@@ -67,9 +67,12 @@ void DispatchPage(const commands::ArchiveList& command, bool helperReady) {
 // The game is on disk, or why it is not. A game that is is played as the interface asked.
 void TakeGame(replay::Request watch, const std::string& path, const session::TournamentAnswer& answer) {
 	const std::string failure = !answer.ok ? BridgeFlights::Reason(answer) : std::string();
-	if (!failure.empty()) spdlog::info("Archive: the game was not downloaded: {}", failure);
-	runtime->archiveFetch.Finish(failure);
-	if (!failure.empty()) return;
+	if (!runtime->archiveFetch.Finish(failure)) return;
+	if (!failure.empty()) {
+		spdlog::info("Archive: the game was not downloaded: {}", failure);
+		if (watch.id) runtime->replayRejected = watch.id;
+		return;
+	}
 	watch.path = path;
 	internal::RunReplayRequest(watch);
 }
@@ -77,7 +80,10 @@ void TakeGame(replay::Request watch, const std::string& path, const session::Tou
 void DispatchWatch(const commands::ArchiveWatch& command, bool helperReady) {
 	const auto path = Game().replays.ArchiveWatchPath(command.digest);
 	// One download at a time across both browsers: they write the same files.
-	if (command.bridge.empty() || command.url.empty() || path.empty() || !runtime->archiveFetch.Begin(command.digest)) return;
+	if (command.bridge.empty() || command.url.empty() || path.empty() || !runtime->archiveFetch.Begin(command.digest, command.watch.id)) {
+		if (command.watch.id) runtime->replayRejected = command.watch.id;
+		return;
+	}
 	Game().replays.PruneArchiveWatching(path);
 	const std::string utf8 = platform::WideToUtf8(path.wstring());
 	const json request = {{"op", "archive_fetch"}, {"bridge_id", command.bridge}, {"url", command.url}, {"path", utf8}};

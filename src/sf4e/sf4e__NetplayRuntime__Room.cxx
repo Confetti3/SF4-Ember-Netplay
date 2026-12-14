@@ -151,8 +151,8 @@ static DispatchOutcome Handle(commands::PreviewSound& command, bool, Attempt) {
     return DispatchOutcome::Dropped;
 }
 static DispatchOutcome Handle(commands::Replay& command, bool, Attempt) {
-	if (!Current(command.generation)) return DispatchOutcome::Dropped;
-    RunReplayRequest(command.replay);
+    if (Current(command.generation)) RunReplayRequest(command.replay);
+    else if (command.replay.id) runtime->replayRejected = command.replay.id;
     return DispatchOutcome::Dropped;
 }
 static DispatchOutcome Handle(commands::ShortInvitation& command, bool, Attempt) {

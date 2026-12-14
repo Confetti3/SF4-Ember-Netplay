@@ -211,6 +211,7 @@ public:
         MenuNavigation& navigation;
         FriendsPanel& friends;
         WatchQueue& queue;
+        ReplayPlaylist& playlist;
         const Submit& submit;
         std::string& error;
     };

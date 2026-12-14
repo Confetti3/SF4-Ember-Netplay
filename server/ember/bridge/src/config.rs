@@ -165,6 +165,10 @@ pub struct Archive {
     pub access_key: String,
     /// Where anyone reads the bucket's files (`https://s3.example/replays`).
     pub public_base: String,
+    /// The game whose replays this archive takes: `usf4` or `sfxt`. Absent,
+    /// the bridge's own game (`rooms.game`, `usf4` without rooms).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub product: Option<ember_protocol::game::Game>,
 }
 
 impl Archive {
@@ -598,6 +602,14 @@ impl Config {
             {
                 return Err("archive.bucket must be an S3 bucket name".into());
             }
+            if let Some(product) = archive.product
+                && !matches!(
+                    product,
+                    ember_protocol::game::Game::Usf4 | ember_protocol::game::Game::Sfxt
+                )
+            {
+                return Err("archive.product must be usf4 or sfxt".into());
+            }
         }
         if let Some(website) = &self.website {
             check_origin(&website.origin, self.policy())
@@ -718,6 +730,7 @@ mod tests {
             region: default_region(),
             access_key: "key".into(),
             public_base: public_base.into(),
+            product: None,
         };
         let staging = archive("replays", "https://bridge-staging.example/archive/replays");
         assert_eq!(

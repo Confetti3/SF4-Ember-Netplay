@@ -1110,6 +1110,138 @@ msgstr "Il pacchetto del set non può essere salvato ora. Ember deve essere conn
 msgid "replays.set_import_failed"
 msgstr "Questo file non è un replay né un pacchetto di set completo, quindi non è stato importato nulla."
 
+msgid "replays.playlist_title"
+msgstr "Playlist"
+
+msgid "replays.playlist_summary_label"
+msgstr "Ultima esecuzione"
+
+msgid "replays.playlist_row"
+msgstr "Playlist ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "Incontri ordinati da guardare di seguito o esportare come video."
+
+msgid "replays.playlist_empty"
+msgstr "La playlist è vuota"
+
+msgid "replays.playlist_empty_detail"
+msgstr "Aggiungi incontri da Replay, da un set o dall'Archivio con Aggiungi alla playlist."
+
+msgid "replays.playlist_add"
+msgstr "Aggiungi alla playlist"
+
+msgid "replays.playlist_add_detail"
+msgstr "Aggiunge questo incontro alla pagina Playlist, nell'ordine in cui gli incontri vengono guardati o esportati."
+
+msgid "replays.playlist_add_set_detail"
+msgstr "Aggiunge tutti gli incontri del set alla pagina Playlist, nell'ordine in cui sono stati giocati."
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "Aggiunge questo incontro alla pagina Playlist; viene scaricato quando viene guardato o esportato."
+
+msgid "replays.playlist_remove"
+msgstr "Rimuovi dalla playlist"
+
+msgid "replays.playlist_remove_detail"
+msgstr "Toglie questo incontro dalla pagina Playlist."
+
+msgid "replays.playlist_play"
+msgstr "Guarda tutto"
+
+msgid "replays.playlist_play_detail"
+msgstr "Guarda ogni incontro in ordine. Gli incontri non più disponibili vengono saltati una volta e la sequenza termina con un riepilogo."
+
+msgid "replays.playlist_render_separate"
+msgstr "Esporta MP4 separati"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "Esporta un video per ogni incontro, in ordine."
+
+msgid "replays.playlist_render_combined"
+msgstr "Esporta un solo MP4"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "Esporta tutti gli incontri in un unico video. Se un'esportazione fallisce, conserva l'intera playlist per riprovare."
+
+msgid "replays.playlist_clear"
+msgstr "Svuota playlist"
+
+msgid "replays.playlist_clear_detail"
+msgstr "Rimuove tutti gli incontri dalla pagina Playlist."
+
+msgid "replays.playlist_stop"
+msgstr "Ferma playlist"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "Ferma la playlist dopo questo incontro; non ne avvierà un altro."
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "Annulla l'esportazione e ferma la playlist. Riprovare riparte dalla selezione salvata."
+
+msgid "replays.playlist_playing"
+msgstr "Riproduzione di {0} su {1}"
+
+msgid "replays.playlist_rendering"
+msgstr "Esportazione di {0} su {1}"
+
+msgid "replays.playlist_combining"
+msgstr "Esportazione del video {0} su {1}"
+
+msgid "replays.playlist_running_detail"
+msgstr "La playlist continua finché non termina o viene fermata."
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "La playlist è in esecuzione; questa voce potrà essere modificata in seguito."
+
+msgid "replays.playlist_entry_detail"
+msgstr "Seleziona per spostare o rimuovere questo incontro."
+
+msgid "replays.playlist_move_up"
+msgstr "Sposta su"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "Sposta questo incontro di una posizione indietro."
+
+msgid "replays.playlist_move_down"
+msgstr "Sposta giù"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "Sposta questo incontro di una posizione avanti."
+
+msgid "replays.playlist_position"
+msgstr "{0} di {1}"
+
+msgid "replays.playlist_unavailable"
+msgstr "Non disponibile"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "Questo incontro non è più nell'archivio dei replay; viene saltato quando la playlist viene eseguita."
+
+msgid "replays.playlist_busy"
+msgstr "Attendi la fine della playlist o fermala prima."
+
+msgid "replays.playlist_watch_done"
+msgstr "Playlist terminata: {0} guardati, {1} saltati."
+
+msgid "replays.playlist_watch_stopped"
+msgstr "Playlist fermata: {0} guardati, {1} saltati, {2} rimasti."
+
+msgid "replays.playlist_render_done"
+msgstr "Esportazione terminata: {0} salvati, {1} saltati."
+
+msgid "replays.playlist_render_stopped"
+msgstr "Esportazione fermata: {0} salvati, {1} rimasti."
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "Esportazione fermata dopo {0} di {1} video. Riprovare riesporta l'intera playlist."
+
+msgid "replays.playlist_render_unavailable"
+msgstr "Esportazione fermata: un incontro non è più disponibile. Riprova quando torna o rimuovilo."
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "Esportazione fermata: un incontro non è più disponibile. Riprova quando torna o rimuovilo prima di riesportare l'intera playlist."
+
 msgid "settings.training_auto_ready"
 msgstr "Pronto automatico dall'Allenamento"
 

@@ -18,6 +18,7 @@
 //! leaves it none, because the archive cannot tell which is true. That holds
 //! for a game not read yet too: the claim of a copy that arrives first is
 //! kept, unread, for the stored copy's own claim to meet.
+use ember_protocol::game::Game;
 use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::error::Result;
@@ -28,6 +29,7 @@ use crate::error::Result;
 pub struct Unread {
     pub saved_at: i64,
     pub digest: String,
+    pub product: Game,
 }
 
 /// The stored games whose rounds were never read, after `below` in the
@@ -40,7 +42,7 @@ pub fn unread(tx: &Transaction<'_>, below: Option<&Unread>, limit: i64) -> Resul
         .unzip();
     Ok(tx
         .prepare(
-            "SELECT saved_at, digest FROM archive_games INDEXED BY archive_games_rounds_unread
+            "SELECT saved_at, digest, product FROM archive_games INDEXED BY archive_games_rounds_unread
              WHERE rounds_read_at IS NULL AND state = 'stored'
                AND (?1 IS NULL OR (saved_at, digest) < (?1, ?2))
              ORDER BY saved_at DESC, digest DESC LIMIT ?3",
@@ -49,6 +51,7 @@ pub fn unread(tx: &Transaction<'_>, below: Option<&Unread>, limit: i64) -> Resul
             Ok(Unread {
                 saved_at: row.get(0)?,
                 digest: row.get(1)?,
+                product: super::stored_product(row, 2)?,
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?)

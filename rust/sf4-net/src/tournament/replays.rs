@@ -5,7 +5,7 @@
 //! failure.
 use std::{future::Future, sync::Arc, time::Duration};
 
-use ember_protocol::replays::{self, MAX_REPLAY, Sides};
+use ember_protocol::replays::{self, MAX_REPLAY, Sides, sfxt};
 use serde_json::json;
 
 use super::{
@@ -117,25 +117,73 @@ fn replay_put<'a>(target: &'a str, replay: &'a [u8]) -> BridgeCall<'a> {
         .limit(MAX_KEPT_ANSWER)
 }
 
+/// A finished `.sfxtreplay` at `path`, its sanitized published bytes (with
+/// the Session record and its names stripped), and the published digest its
+/// archive name is made of. The raw digest `source_digest` binds the local
+/// file actually read to the recording the game named: a replaced file is
+/// not sent.
+fn verify_sfxt(
+    path: &str,
+    source_digest: Option<&str>,
+) -> Result<(zeroize::Zeroizing<Vec<u8>>, String), Failure> {
+    let source = source_digest
+        .filter(|digest| sfxt::is_digest_hex(digest))
+        .ok_or_else(|| Failure::new(Code::InvalidRequest))?;
+    let raw = super::read_file(path, sfxt::MAX_FILE)?;
+    if sfxt::raw_digest_hex(&raw) != source {
+        return Err(Failure::new(Code::InvalidReplay));
+    }
+    let replay = sfxt::Replay::parse(&raw).ok_or_else(|| Failure::new(Code::InvalidReplay))?;
+    let digest = replay.digest_hex();
+    Ok((zeroize::Zeroizing::new(replay.published), digest))
+}
+
 /// Sends the replay at `path` to the archive of the first of the player's
 /// bridges that keeps one: their own approvals, then the built-ins they
 /// used. `bridge_id` names it; `kept` is false when it already had the game.
 /// None keeps one: a bridge that failed otherwise is the failure, so the game
 /// tries again later; else `discord_required` when one refused the player for
 /// not being signed in with Discord, so the game waits for that; else
-/// `replays_unsupported`, so the game stops sending. The
-/// worker cuts the whole of it off at the request's deadline (REPLAY_BUDGET),
-/// so no bridge is tried once that has passed.
-pub async fn archive(shared: &Arc<Shared>, path: &str, sides: &Sides) -> Outcome {
+/// `replays_unsupported`, so the game stops sending. An SFxT `.sfxtreplay`
+/// goes only to the named approved bridge, after its raw source digest is
+/// checked locally and its Session record stripped. The worker cuts the whole
+/// of it off at the request's deadline (REPLAY_BUDGET), so no bridge is tried
+/// once that has passed.
+pub async fn archive(
+    shared: &Arc<Shared>,
+    bridge_id: Option<&str>,
+    path: &str,
+    sides: &Sides,
+    source_digest: Option<&str>,
+) -> Outcome {
+    if path.ends_with(".sfxtreplay") {
+        let bridge_id = bridge_id.ok_or_else(|| Failure::new(Code::InvalidRequest))?;
+        let source = source_digest
+            .filter(|digest| sfxt::is_digest_hex(digest))
+            .ok_or_else(|| Failure::new(Code::InvalidRequest))?;
+        let (published, digest) = verify_sfxt(path, Some(source))?;
+        let target = target(&format!("/v1/replays/{digest}"), &sides.pairs())?;
+        let call = replay_put(&target, &published);
+        let status = put_to(shared, &call, bridge_id).await?;
+        return Ok(Some(
+            json!({ "kept": status == 201, "bridge_id": bridge_id }),
+        ));
+    }
+    if source_digest.is_some() {
+        return Err(Failure::new(Code::InvalidRequest));
+    }
     let (replay, crc) = read_replay(path)?;
-    let bridges: Vec<String> = shared
-        .bridges
-        .locked()?
-        .list()
-        .into_iter()
-        .filter(|listed| !listed.builtin || listed.active)
-        .map(|listed| listed.bridge.bridge_id)
-        .collect();
+    let bridges = match bridge_id {
+        Some(bridge_id) => vec![bridge_id.to_owned()],
+        None => shared
+            .bridges
+            .locked()?
+            .list()
+            .into_iter()
+            .filter(|listed| !listed.builtin || listed.active)
+            .map(|listed| listed.bridge.bridge_id)
+            .collect(),
+    };
     let target = target(&format!("/v1/replays/{crc}"), &sides.pairs())?;
     let call = replay_put(&target, &replay);
     let put = |bridge_id: String| {
@@ -208,7 +256,7 @@ pub async fn pack(shared: &Arc<Shared>, bridge_id: &str, match_id: &str, path: &
 mod tests {
     use super::{
         super::{Code, Failure, Refusal, Request, client, within},
-        REFUSALS, REPLAY_BUDGET, SET_REFUSALS, Sides, first_keeping,
+        REFUSALS, REPLAY_BUDGET, SET_REFUSALS, Sides, first_keeping, verify_sfxt,
     };
     use serde_json::json;
     use std::{sync::Mutex, time::Duration};
@@ -357,6 +405,22 @@ mod tests {
             (sides.a.as_deref(), sides.side, sides.country.as_deref()),
             (Some("Ann"), Some(1), Some("BE"))
         );
+        let source = "a".repeat(64);
+        let sfxt = json!({ "op": "replay_archive", "path": "C:/r.sfxtreplay",
+            "bridge_id": "brg_x", "source_digest": source.clone(),
+            "sides": { "a": "Ann", "b": "", "side": 0, "country": "BE" } });
+        let Ok(Request::ReplayArchive {
+            bridge_id,
+            source_digest,
+            path,
+            ..
+        }) = serde_json::from_value(sfxt)
+        else {
+            panic!("an SFxT replay_archive was not read");
+        };
+        assert_eq!(bridge_id.as_deref(), Some("brg_x"));
+        assert_eq!(source_digest.as_deref(), Some(source.as_str()));
+        assert_eq!(path, "C:/r.sfxtreplay");
         let set = json!({ "op": "replay_send", "bridge_id": "brg_x", "match_id": "emt_x", "revision": "4",
             "path": "C:/r.emberreplay", "sides": { "a": "Ann", "b": "Bob" } });
         assert!(matches!(
@@ -392,6 +456,56 @@ mod tests {
                 Some(query)
             );
         }
+    }
+
+    /// An SFxT file is checked against its raw source digest and its format
+    /// before anything is sent, and only its sanitized bytes are uploaded:
+    /// a replaced or damaged file or a missing or malformed digest is
+    /// refused.
+    #[test]
+    fn an_sfxt_replay_is_checked_and_sanitized_before_it_is_sent() {
+        let file = ember_protocol::replays::sfxt::made_up_with(
+            &[(0, [2, 1])],
+            1_700_000_000,
+            [1, 2],
+            Some((0, ["Player 1", "Player 2"])),
+        );
+        let source = ember_protocol::replays::sfxt::raw_digest_hex(&file);
+        let parsed = ember_protocol::replays::sfxt::Replay::parse(&file).unwrap();
+        let digest = parsed.digest_hex();
+        let path_buf =
+            std::env::temp_dir().join(format!("sfxt-archive-{}.sfxtreplay", std::process::id()));
+        let path = path_buf.to_str().unwrap();
+        std::fs::write(path, &file).unwrap();
+        let (published, named) = verify_sfxt(path, Some(&source)).unwrap();
+        assert_eq!(published.as_slice(), parsed.published.as_slice());
+        assert_ne!(published.as_slice(), file.as_slice());
+        assert!(
+            !published
+                .as_slice()
+                .windows(b"Player 1".len())
+                .any(|part| part == b"Player 1".as_slice())
+        );
+        assert_eq!(named, digest);
+        assert!(matches!(
+            verify_sfxt(path, None),
+            Err(Failure::Local(Code::InvalidRequest))
+        ));
+        assert!(matches!(
+            verify_sfxt(path, Some(&source.to_uppercase())),
+            Err(Failure::Local(Code::InvalidRequest))
+        ));
+        let other = ember_protocol::replays::sfxt::raw_digest_hex(b"other");
+        assert!(matches!(
+            verify_sfxt(path, Some(&other)),
+            Err(Failure::Local(Code::InvalidReplay))
+        ));
+        std::fs::write(path, b"not a replay").unwrap();
+        assert!(matches!(
+            verify_sfxt(path, Some(&source)),
+            Err(Failure::Local(Code::InvalidReplay))
+        ));
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]

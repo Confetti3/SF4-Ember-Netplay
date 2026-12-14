@@ -1,6 +1,7 @@
 #pragma once
 #include "ShellAction.hxx"
 #include "WatchQueue.hxx"
+#include "ReplayPlaylist.hxx"
 #include "MenuNavigation.hxx"
 #include "PlayerOpening.hxx"
 #include "ReplaysView.hxx"
@@ -33,7 +34,7 @@ enum class Tone;
 class ReplaysPanel {
 public:
     using Submit = std::function<bool(ShellAction)>;
-    static bool Owns(const std::string& screen) { return screen == "replays" || screen == "replay-filter" || screen == "replay-inputs" || screen == "replay-export" || screen == "replay-sets" || screen == "replay-set"; }
+    static bool Owns(const std::string& screen) { return screen == "replays" || screen == "replay-filter" || screen == "replay-inputs" || screen == "replay-export" || screen == "replay-sets" || screen == "replay-set" || screen == "replay-playlist"; }
     // Home, then the Replays screen: a replay link's question, and the way
     // back once the game's battle log returns to the main menu.
     static void Show(MenuNavigation& navigation) { navigation.Home(); navigation.Push("replays"); }
@@ -87,6 +88,10 @@ public:
     // The set being watched, a game at a time (the Next game row): a set on this PC, or one a panel of
     // the public archive filled, whose games are downloaded as they start.
     WatchQueue& Queue() { return queue_; }
+    // Advances an unattended playlist run while Ember is hidden during playback, so it keeps moving through transitions.
+    void AdvancePlayback(const ShellView& view, const netplay::PlayerPreferences& saved, const Submit& submit) { UpdatePlaylist(view, saved, submit); }
+    // The saved ordered playlist, apart from the ad hoc set/Next queue.
+    ReplayPlaylist& Playlist() { return playlist_; }
     // The replay file the Inputs and stats screen wants read, as its row named it.
     const std::string& InputsFile() const { return inputsFile_; }
     std::uint64_t InputsRevision() const { return inputsRevision_; }
@@ -95,7 +100,21 @@ private:
     MenuEntry ReplayRow(const ShellView& view, const platform::replays::ArchivedReplay& replay, bool idle) const;
     void Watch(const ShellView& view, const std::string& path, bool meter, const Submit& submit, std::string& error);
     void OpenExport(const ShellView& view, const netplay::PlayerPreferences& saved, const platform::replays::ArchivedReplay& replay);
+    // A replay's export caption from the player's saved choices, its set counted from the archive's sets.
+    void ExportCaption(const ShellView& view, const netplay::PlayerPreferences& saved, const platform::replays::ArchivedReplay& replay, replay::Caption& caption, bool& meter) const;
     void NextVideo(const ShellView& view, const netplay::PlayerPreferences& saved, MenuNavigation& nav);
+    // The saved playlist page: ordered entries, actions, progress and the last run's summary.
+    void PlaylistRows(const ShellView& view, std::vector<MenuEntry>& rows, bool idle) const;
+    bool PlaylistEntryAvailable(const ShellView& view, const QueuedGame& entry) const;
+    replay::Caption QueuedCaption(const ShellView& view, const netplay::PlayerPreferences& saved, const QueuedGame& entry, bool& meter) const;
+    // Every frame: consumes at most one completion, then submits at most one
+    // next playlist command; cancellation ids are submitted here too.
+    void UpdatePlaylist(const ShellView& view, const netplay::PlayerPreferences& saved, const Submit& submit);
+    void StartPlaylist(ReplayPlaylist::Run run, const ShellView& view, const netplay::PlayerPreferences& saved, const Submit& submit, std::string& error);
+    void StopPlaylist(const ShellView& view, const Submit& submit, std::string& error);
+    // Submits CancelExport for the playlist's pending current id or batch id.
+    bool CancelPlaylist(const ShellView& view, const Submit& submit, std::string* error = nullptr);
+    std::string PlaylistSummaryText() const;
     // The set's games from index `from` on.
     void QueueSet(const ShellView& view, const platform::replays::ArchivedSet& set, bool exporting, std::size_t from = 0);
     void StartNext(const ShellView& view, const Submit& submit, std::string& error);
@@ -144,7 +163,9 @@ private:
     // Only the end of the export sent counts, never another export's.
     enum class SetStep { Manual, Sent, Advance };
     SetStep setStep_ = SetStep::Manual;
-    std::uint64_t exports_ = 0, sentExport_ = 0;
+    std::uint64_t sentExport_ = 0;
+    // The saved ordered playlist and its unattended run, apart from queue_.
+    ReplayPlaylist playlist_;
     // The set whose games replay-set lists.
     std::string setShown_;
     // A set pack was last asked for here (Save set pack):

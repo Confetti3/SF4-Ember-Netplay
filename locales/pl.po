@@ -1110,6 +1110,138 @@ msgstr "Nie można teraz zapisać paczki setu. Ember potrzebuje połączenia z u
 msgid "replays.set_import_failed"
 msgstr "Ten plik nie jest pełną powtórką ani paczką setu, więc nic nie zaimportowano."
 
+msgid "replays.playlist_title"
+msgstr "Playlista"
+
+msgid "replays.playlist_summary_label"
+msgstr "Ostatnie uruchomienie"
+
+msgid "replays.playlist_row"
+msgstr "Playlista ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "Ułożone mecze do obejrzenia po kolei lub wyeksportowania jako wideo."
+
+msgid "replays.playlist_empty"
+msgstr "Playlista jest pusta"
+
+msgid "replays.playlist_empty_detail"
+msgstr "Dodaj mecze z Replayów, setu lub Archiwum przez Dodaj do playlisty."
+
+msgid "replays.playlist_add"
+msgstr "Dodaj do playlisty"
+
+msgid "replays.playlist_add_detail"
+msgstr "Dodaje ten mecz do strony Playlista, w kolejności oglądania lub eksportowania meczów."
+
+msgid "replays.playlist_add_set_detail"
+msgstr "Dodaje wszystkie mecze setu do strony Playlista, w kolejności ich rozegrania."
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "Dodaje ten mecz do strony Playlista; zostanie pobrany podczas oglądania lub eksportowania."
+
+msgid "replays.playlist_remove"
+msgstr "Usuń z playlisty"
+
+msgid "replays.playlist_remove_detail"
+msgstr "Usuwa ten mecz ze strony Playlista."
+
+msgid "replays.playlist_play"
+msgstr "Odtwórz wszystkie"
+
+msgid "replays.playlist_play_detail"
+msgstr "Odtwarza kolejno każdy mecz. Niedostępne mecze są pomijane jeden raz, a przebieg kończy się podsumowaniem."
+
+msgid "replays.playlist_render_separate"
+msgstr "Wyeksportuj osobne MP4"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "Eksportuje po jednym wideo dla każdego meczu, po kolei."
+
+msgid "replays.playlist_render_combined"
+msgstr "Wyeksportuj jedno MP4"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "Eksportuje wszystkie mecze do jednego widea. Nieudany eksport zachowuje całą playlistę do ponowienia."
+
+msgid "replays.playlist_clear"
+msgstr "Wyczyść playlistę"
+
+msgid "replays.playlist_clear_detail"
+msgstr "Usuwa wszystkie mecze ze strony Playlista."
+
+msgid "replays.playlist_stop"
+msgstr "Zatrzymaj playlistę"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "Zatrzymuje playlistę po tym meczu; następny nie zostanie uruchomiony."
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "Anuluje eksport i zatrzymuje playlistę. Ponowienie rozpocznie się od zapisanej listy."
+
+msgid "replays.playlist_playing"
+msgstr "Odtwarzanie {0} z {1}"
+
+msgid "replays.playlist_rendering"
+msgstr "Eksportowanie {0} z {1}"
+
+msgid "replays.playlist_combining"
+msgstr "Eksportowanie widea {0} z {1}"
+
+msgid "replays.playlist_running_detail"
+msgstr "Playlista działa, aż się zakończy lub zostanie zatrzymana."
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "Playlista jest w trakcie działania; ten wpis można zmienić później."
+
+msgid "replays.playlist_entry_detail"
+msgstr "Wybierz, aby przesunąć lub usunąć ten mecz."
+
+msgid "replays.playlist_move_up"
+msgstr "Przesuń w górę"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "Przesuwa ten mecz o jedno miejsce wcześniej."
+
+msgid "replays.playlist_move_down"
+msgstr "Przesuń w dół"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "Przesuwa ten mecz o jedno miejsce później."
+
+msgid "replays.playlist_position"
+msgstr "{0} z {1}"
+
+msgid "replays.playlist_unavailable"
+msgstr "Niedostępne"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "Tego meczu nie ma już w archiwum powtórek; zostanie pominięty podczas działania playlisty."
+
+msgid "replays.playlist_busy"
+msgstr "Poczekaj na zakończenie playlisty lub najpierw ją zatrzymaj."
+
+msgid "replays.playlist_watch_done"
+msgstr "Playlista zakończona: obejrzano {0}, pominięto {1}."
+
+msgid "replays.playlist_watch_stopped"
+msgstr "Playlista zatrzymana: obejrzano {0}, pominięto {1}, pozostało {2}."
+
+msgid "replays.playlist_render_done"
+msgstr "Eksport zakończony: zapisano {0}, pominięto {1}."
+
+msgid "replays.playlist_render_stopped"
+msgstr "Eksport zatrzymany: zapisano {0}, pozostało {1}."
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "Eksport zatrzymany po {0} z {1} wideo. Ponowienie wyeksportuje całą playlistę od nowa."
+
+msgid "replays.playlist_render_unavailable"
+msgstr "Eksport zatrzymany: mecz nie jest już dostępny. Ponów, gdy powróci, lub usuń go."
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "Eksport zatrzymany: mecz nie jest już dostępny. Ponów, gdy powróci, lub usuń go przed ponownym eksportem całej playlisty."
+
 msgid "settings.training_auto_ready"
 msgstr "Gotowość po wezwaniu z Treningu"
 

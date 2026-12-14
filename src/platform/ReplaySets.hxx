@@ -36,7 +36,8 @@ inline const ArchivedReplay* NextToSend(const std::vector<ArchivedReplay>& archi
 inline const ArchivedReplay* NextToArchive(const std::vector<ArchivedReplay>& archive, std::uint64_t since, const ReplaySender& sending = {}, std::uint64_t nowMs = 0) {
 	if (!since) return nullptr;
 	for (auto at = archive.rbegin(); at != archive.rend(); ++at)
-		if (!ForItsSet(*at) && PlayedHere(*at) && !at->sent && at->time >= since && at->path.extension() == L".emberreplay" && !sending.Aside(at->path, nowMs)) return &*at;
+		if (!ForItsSet(*at) && PlayedHere(*at) && !at->sent && !at->endedEarly && at->time >= since &&
+		    (at->source || at->path.extension() == L".emberreplay") && !sending.Aside(at->path, nowMs)) return &*at;
 	return nullptr;
 }
 

@@ -24,6 +24,9 @@ struct ReplaysView {
 	std::string notice;
 	bool noticeError = false;
 	std::uint64_t logOpens = 0, returns = 0;
+	bool playlist = false;
+	std::uint64_t watchEnded = 0, rejected = 0;
+	replay::WatchOutcome watchOutcome = replay::WatchOutcome::Finished;
 	std::string link;
 	// The caption of the export that is recording, to draw over the game.
 	replay::Caption caption;

@@ -611,8 +611,10 @@ void ApplicationShell::Background(const ShellView& v,const room::Snapshot& room,
  // runtime's acknowledgment is taken here too, so the profile's Saved notice
  // and its Return from the main-character screen are done when Ember shows
  // again. The preferences fight chat reads over a fight are taken here.
- UpdatePreferenceSave(v,submit);
+  UpdatePreferenceSave(v,submit);
  UpdatePadSetup(v,submit,false);
+ // An unattended playlist keeps moving while the game plays a match behind the hidden menu.
+ replays_.AdvancePlayback(v,preferences_,submit);
  // What the screens asked of the runtime while they showed is closed first: a hidden Ember must not keep the friends sync or a profile open through a match.
  friends_.Hide(v,submit);player_.Hide(submit);
  Conceal();hidden_=true;

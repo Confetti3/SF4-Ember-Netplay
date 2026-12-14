@@ -9,6 +9,7 @@
 //! the one before it.
 use std::sync::Arc;
 
+use ember_protocol::game::Game;
 use rusqlite::{ToSql, Transaction, params};
 
 use super::{
@@ -17,18 +18,24 @@ use super::{
 };
 use crate::{AppState, archive::duplicates::identified, error::Result, s3::Bucket};
 
-/// A copy waiting for the bucket, by its digest.
+/// A copy waiting for the bucket, by its digest and product.
 pub enum Copy {
     /// Stored, and not yet known by `game`.
-    Unread(String),
+    Unread { digest: String, product: Game },
     /// Folded into another copy of its game, its file still in the bucket.
-    Duplicate(String),
+    Duplicate { digest: String, product: Game },
 }
 
 impl Copy {
     fn digest(&self) -> &str {
         match self {
-            Self::Unread(digest) | Self::Duplicate(digest) => digest,
+            Self::Unread { digest, .. } | Self::Duplicate { digest, .. } => digest,
+        }
+    }
+
+    fn product(&self) -> Game {
+        match self {
+            Self::Unread { product, .. } | Self::Duplicate { product, .. } => *product,
         }
     }
 
@@ -37,8 +44,8 @@ impl Copy {
     /// row back since.
     fn state(&self) -> &'static str {
         match self {
-            Self::Unread(_) => "stored",
-            Self::Duplicate(_) => "duplicate",
+            Self::Unread { .. } => "stored",
+            Self::Duplicate { .. } => "duplicate",
         }
     }
 }
@@ -52,11 +59,12 @@ impl Duplicates {
         state: &AppState,
         secret: &str,
         digest: &str,
+        product: Game,
     ) -> std::result::Result<(), String> {
-        let replay = read_back(state, &self.0, secret, digest)
+        let replay = read_back(state, &self.0, secret, digest, product)
             .await?
-            .ok_or_else(|| format!("{}: not the replay it was stored as", key(digest)))?;
-        let (digest, game) = (digest.to_owned(), replay.game_hex());
+            .ok_or_else(|| format!("{}: not the replay it was stored as", key(digest, product)))?;
+        let (digest, game) = (digest.to_owned(), replay.game);
         state
             .db
             .write(move |tx| identified(tx, &digest, &game))
@@ -73,17 +81,18 @@ impl Queue for Duplicates {
     fn due(&self, tx: &Transaction<'_>, now: u64) -> Result<Vec<Leased<Copy>>> {
         Ok(tx
             .prepare(
-                "SELECT digest, attempts, state = 'duplicate' FROM archive_games
+                "SELECT digest, attempts, state = 'duplicate', product FROM archive_games
                  WHERE ((game IS NULL AND state = 'stored') OR state = 'duplicate') AND next_attempt_at <= ?1
                  ORDER BY next_attempt_at LIMIT ?2",
             )?
             .query_map(params![now, BATCH], |row| {
                 let digest = row.get(0)?;
+                let product = crate::archive::stored_product(row, 3)?;
                 Ok(Leased {
                     item: if row.get(2)? {
-                        Copy::Duplicate(digest)
+                        Copy::Duplicate { digest, product }
                     } else {
-                        Copy::Unread(digest)
+                        Copy::Unread { digest, product }
                     },
                     attempt: row.get::<_, u32>(1)? + 1,
                     // The first attempt was the upload's: these never give up.
@@ -94,9 +103,9 @@ impl Queue for Duplicates {
     }
 
     fn key(copy: &Copy) -> Vec<&dyn ToSql> {
-        match copy {
-            Copy::Unread(digest) | Copy::Duplicate(digest) => vec![digest],
-        }
+        vec![match copy {
+            Copy::Unread { digest, .. } | Copy::Duplicate { digest, .. } => digest,
+        }]
     }
 
     /// An unread copy is known only by the whole replay its digest names
@@ -107,8 +116,12 @@ impl Queue for Duplicates {
             return retry("no archive secret key".into());
         };
         let done = match copy {
-            Copy::Unread(digest) => self.read(state, secret, digest).await,
-            Copy::Duplicate(digest) => self.0.delete(secret, &key(digest), state.now()).await,
+            Copy::Unread { digest, .. } => self.read(state, secret, digest, copy.product()).await,
+            Copy::Duplicate { digest, .. } => {
+                self.0
+                    .delete(secret, &key(digest, copy.product()), state.now())
+                    .await
+            }
         };
         match done {
             Ok(()) => Outcome::Delivered,
@@ -121,7 +134,7 @@ impl Queue for Duplicates {
     fn record(&self, tx: &Transaction<'_>, leased: &Leased<Copy>, record: &Record) -> Result<()> {
         let (settled, next, error) = settled(record);
         let digest = leased.item.digest();
-        if settled && matches!(leased.item, Copy::Duplicate(_)) {
+        if settled && matches!(leased.item, Copy::Duplicate { .. }) {
             tx.execute(
                 "DELETE FROM archive_games WHERE digest = ?1 AND state = 'duplicate' AND attempts = ?2",
                 params![digest, leased.attempt],

@@ -64,20 +64,27 @@ async fn archive_of(shared: &Arc<Shared>, bridge: &Approved) -> Result<Archive, 
     let listing = offered
         .archive
         .unwrap_or_else(|| fallback_listing(&bridge.origin));
+    listing_address(&listing, offered.profiles)
+}
+
+fn listing_address(listing: &str, profiles: bool) -> Result<Archive, Failure> {
     let invalid = || Failure::new(Code::BridgeInvalidResponse);
-    let url = reqwest::Url::parse(&listing).map_err(|_| invalid())?;
+    let url = reqwest::Url::parse(listing).map_err(|_| invalid())?;
     let origin = url.origin().ascii_serialization();
-    if url.path() != PATH
+    // The archive runs on its own host or under /archive on the game's bridge.
+    if url.path().strip_prefix("/archive").unwrap_or(url.path()) != PATH
         || url.query().is_some()
+        || url.fragment().is_some()
         || !url.username().is_empty()
+        || url.password().is_some()
         || check_origin(&origin, client::POLICY).is_err()
     {
         return Err(invalid());
     }
     Ok(Archive {
         origin,
-        path: PATH.to_owned(),
-        profiles: offered.profiles,
+        path: url.path().to_owned(),
+        profiles,
     })
 }
 
@@ -134,10 +141,38 @@ pub async fn list(shared: &Arc<Shared>, bridge_id: &str, query: &Query) -> Outco
         .map_err(|_| Failure::new(Code::Internal))
 }
 
+/// Which product's replay a listed game's URL names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Format {
+    Ember,
+    Sfxt,
+}
+
+impl Format {
+    fn extension(self) -> &'static str {
+        match self {
+            Self::Ember => "emberreplay",
+            Self::Sfxt => replays::sfxt::EXTENSION,
+        }
+    }
+
+    fn limit(self) -> usize {
+        match self {
+            Self::Ember => MAX_REPLAY,
+            Self::Sfxt => replays::sfxt::MAX_FILE,
+        }
+    }
+}
+
+/// Whether `path` ends with the extension of `format`'s public file.
+fn matching_extension(path: &str, format: Format) -> bool {
+    path.ends_with(&format!(".{}", format.extension()))
+}
+
 /// The digest `url` names, when it is a game of the archive on `origin`: a
 /// plain address with no credentials, query or fragment, whose file is
-/// `games/<digest>.emberreplay`.
-fn game_digest(url: &str, origin: &str) -> Result<String, Failure> {
+/// `games/<digest>.emberreplay` or `games/<digest>.sfxtreplay`.
+fn game_digest(url: &str, origin: &str) -> Result<(String, Format), Failure> {
     let invalid = || Failure::new(Code::InvalidRequest);
     if url.len() > MAX_URL {
         return Err(invalid());
@@ -151,29 +186,36 @@ fn game_digest(url: &str, origin: &str) -> Result<String, Failure> {
     {
         return Err(invalid());
     }
-    parsed
-        .path()
-        .rsplit_once("/games/")
-        .and_then(|(_, file)| file.strip_suffix(".emberreplay"))
-        .filter(|digest| {
-            digest.len() == 64
-                && digest
-                    .bytes()
-                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-        })
-        .map(str::to_owned)
-        .ok_or_else(invalid)
+    let file = parsed.path().rsplit_once("/games/").map(|(_, file)| file);
+    file.and_then(|file| {
+        file.strip_suffix(".emberreplay")
+            .map(|digest| (digest, Format::Ember))
+            .or_else(|| {
+                file.strip_suffix(".sfxtreplay")
+                    .map(|digest| (digest, Format::Sfxt))
+            })
+    })
+    .filter(|(digest, _)| {
+        digest.len() == 64
+            && digest
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    })
+    .map(|(digest, format)| (digest.to_owned(), format))
+    .ok_or_else(invalid)
 }
 
 /// Writes the game at `url`, listed by the archive of `bridge_id`, to `path`
-/// (a `.emberreplay`), once it is whole and is the game its address names.
+/// (a `.emberreplay` or `.sfxtreplay` matching the URL), once it is whole and
+/// is the game its address names.
 pub async fn fetch(shared: &Arc<Shared>, bridge_id: &str, url: &str, path: &str) -> Outcome {
     let target = check_path(path)?.to_owned();
-    if !path.ends_with(".emberreplay") {
+    let bridge = client::approved(shared, bridge_id)?;
+    let (digest, format) = game_digest(url, &archive_of(shared, &bridge).await?.origin)?;
+    let extension = format.extension();
+    if !matching_extension(path, format) {
         return Err(Failure::new(Code::InvalidPath));
     }
-    let bridge = client::approved(shared, bridge_id)?;
-    let digest = game_digest(url, &archive_of(shared, &bridge).await?.origin)?;
     let (status, body) = shared
         .client
         .exchange(
@@ -182,23 +224,27 @@ pub async fn fetch(shared: &Arc<Shared>, bridge_id: &str, url: &str, path: &str)
             None,
             None,
             "application/octet-stream",
-            MAX_REPLAY,
+            format.limit(),
             Some(FETCH_TIMEOUT),
         )
         .await?;
     if status != 200 {
         return Err(client::refused(status, &body, &Refusals::NONE));
     }
-    let named = replays::Replay::parse(&body)
-        .map(|replay| replay.digest_hex())
-        .ok_or_else(|| Failure::new(Code::InvalidReplay))?;
+    let named = match format {
+        Format::Ember => replays::Replay::parse(&body).map(|replay| replay.digest_hex()),
+        Format::Sfxt => {
+            replays::sfxt::Replay::parse_published(&body).map(|replay| replay.digest_hex())
+        }
+    }
+    .ok_or_else(|| Failure::new(Code::InvalidReplay))?;
     if named != digest {
         return Err(Failure::new(Code::InvalidReplay));
     }
     // Written whole beside its name and then moved there, so the game never
     // reads half a file.
     tokio::task::spawn_blocking(move || {
-        let partial = target.with_extension("emberreplay.part");
+        let partial = target.with_extension(format!("{extension}.part"));
         std::fs::write(&partial, &body)?;
         std::fs::rename(&partial, &target)
     })
@@ -244,6 +290,25 @@ mod tests {
     }
 
     #[test]
+    fn a_fetch_path_matches_the_urls_product() {
+        assert!(matching_extension("C:/w/a.emberreplay", Format::Ember));
+        assert!(matching_extension("C:/w/a.sfxtreplay", Format::Sfxt));
+        assert!(!matching_extension("C:/w/a.sfxtreplay", Format::Ember));
+        assert!(!matching_extension("C:/w/a.emberreplay", Format::Sfxt));
+        assert!(!matching_extension("C:/w/a.sfxtreplay.part", Format::Sfxt));
+    }
+
+    #[test]
+    fn listing_preserves_the_proxy_prefix_but_not_arbitrary_routes() {
+        let host = "https://sfxt-bridge.embernetplay.link";
+        let address = listing_address(&fallback_listing(host), false).unwrap();
+        assert_eq!(address.origin, host);
+        assert_eq!(address.path, "/archive/v1/archive");
+        assert!(listing_address(&format!("{host}/other{PATH}"), false).is_err());
+        assert!(listing_address(&format!("{host}{PATH}?q=1"), false).is_err());
+    }
+
+    #[test]
     fn a_bridge_that_names_no_archive_is_read_where_the_deployments_list_it() {
         assert_eq!(
             fallback_listing("https://bridge-staging.embernetplay.link"),
@@ -263,25 +328,52 @@ mod tests {
     fn a_game_is_fetched_only_from_the_host_its_listing_is_on() {
         let origin = "https://archive.example";
         let at = |address: &str| game_digest(address, origin);
-        for good in [
-            format!("https://archive.example/replays-live/games/{DIGEST}.emberreplay"),
-            format!("https://archive.example/games/{DIGEST}.emberreplay"),
+        for (good, format) in [
+            (
+                format!("https://archive.example/replays-live/games/{DIGEST}.emberreplay"),
+                Format::Ember,
+            ),
+            (
+                format!("https://archive.example/games/{DIGEST}.emberreplay"),
+                Format::Ember,
+            ),
+            (
+                format!("https://archive.example/replays-live/games/{DIGEST}.sfxtreplay"),
+                Format::Sfxt,
+            ),
+            (
+                format!("https://archive.example/games/{DIGEST}.sfxtreplay"),
+                Format::Sfxt,
+            ),
         ] {
-            assert_eq!(at(&good).as_deref().ok(), Some(DIGEST), "{good}");
+            let (digest, kind) = at(&good).unwrap_or_else(|_| panic!("{good}"));
+            assert_eq!((digest.as_str(), kind), (DIGEST, format), "{good}");
         }
         for bad in [
             format!("https://elsewhere.example/games/{DIGEST}.emberreplay"),
+            format!("https://elsewhere.example/games/{DIGEST}.sfxtreplay"),
             format!("http://archive.example/games/{DIGEST}.emberreplay"),
+            format!("http://archive.example/games/{DIGEST}.sfxtreplay"),
             format!("https://archive.example:8443/games/{DIGEST}.emberreplay"),
             format!("https://user@archive.example/games/{DIGEST}.emberreplay"),
             format!("https://archive.example/games/{DIGEST}.emberreplay?x=1"),
             format!("https://archive.example/games/{DIGEST}.emberreplay#x"),
             format!("https://archive.example/sets/{DIGEST}.emberreplay"),
+            format!("https://archive.example/games/{DIGEST}.emberreplay.sfxtreplay"),
             "https://archive.example/games/short.emberreplay".to_owned(),
+            "https://archive.example/games/short.sfxtreplay".to_owned(),
             format!("https://archive.example/games/{DIGEST}.usf4replay"),
             format!("https://archive.example.evil.example/games/{DIGEST}.emberreplay"),
+            format!("https://archive.example.evil.example/games/{DIGEST}.sfxtreplay"),
             "not an address".to_owned(),
-            format!("https://archive.example/{}/games/{DIGEST}.emberreplay", "p".repeat(MAX_URL)),
+            format!(
+                "https://archive.example/{}/games/{DIGEST}.emberreplay",
+                "p".repeat(MAX_URL)
+            ),
+            format!(
+                "https://archive.example/{}/games/{DIGEST}.sfxtreplay",
+                "p".repeat(MAX_URL)
+            ),
         ] {
             assert!(at(&bad).is_err(), "{bad}");
         }

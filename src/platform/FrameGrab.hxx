@@ -10,11 +10,14 @@ struct IDirect3DDevice9;
 // makes a 4K picture affordable in time (the readback) and in memory.
 namespace sf4e { namespace platform { namespace grab {
 
-// The size Grab will hand over for the device's render target: its width
+// At Present the game's current target need not be the displayed picture.
+enum class Source { RenderTarget, BackBuffer };
+
+// The size Grab will hand over for the selected surface: its width
 // down to a multiple of four and its height to an even number. False when
 // the target is not 32-bit BGRA or the device made no shaders or surfaces.
-bool Open(IDirect3DDevice9* device, unsigned& width, unsigned& height);
-// The render target as it is now, to sink(luma, lumaPitch, chroma, chromaPitch).
+bool Open(IDirect3DDevice9* device, unsigned& width, unsigned& height, Source source = Source::RenderTarget);
+// The surface as it is now, to sink(luma, lumaPitch, chroma, chromaPitch).
 // The device's state is as before on return. False when the target's size is
 // no longer the one Open saw.
 typedef void (*Sink)(const void* luma, int lumaPitch, const void* chroma, int chromaPitch);

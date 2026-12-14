@@ -65,6 +65,12 @@ int main() {
 	if (FAILED(device->CreateRenderTarget(640, 360, D3DFMT_X8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &resized, nullptr))) { std::cerr << "No resized render target\n"; return 1; }
 	if (FAILED(device->SetRenderTarget(0, resized))) { std::cerr << "Could not resize the render target\n"; return 1; }
 	if (grab::Grab(device, Check)) { std::cerr << "A changed picture size was accepted\n"; s_failures++; }
+	// A game can present its full-size back buffer with another render target still bound.
+	if (!grab::Open(device, s_width, s_height, grab::Source::BackBuffer) || s_width != 1280 || s_height != 720 ||
+	    !grab::Grab(device, Check)) { std::cerr << "The back buffer was not captured\n"; return 1; }
+	IDirect3DSurface9* bound = nullptr;
+	if (FAILED(device->GetRenderTarget(0, &bound)) || bound != resized) { std::cerr << "Capture changed the game's target\n"; return 1; }
+	bound->Release();
 	device->SetRenderTarget(0, before);
 	resized->Release();
 	before->Release(); after->Release();

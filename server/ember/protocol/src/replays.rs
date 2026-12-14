@@ -3,6 +3,7 @@
 //! `.emberreplay` a player's game archived, as it is sent to the bridge,
 //! and the set's pack the bridge serves.
 mod score;
+pub mod sfxt;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -13,6 +14,13 @@ use sha2::{Digest, Sha256};
 pub const MAGIC: &[u8; 8] = b"EMBRPLY1";
 pub const HEAD: usize = 8 + RECORD + 2;
 pub const MAX_REPLAY: usize = HEAD + LARGEST_BODY;
+/// The largest body the archive's upload route accepts: SF4's export or an
+/// SFxT recording.
+pub const MAX_UPLOAD: usize = if sfxt::MAX_FILE > MAX_REPLAY {
+    sfxt::MAX_FILE
+} else {
+    MAX_REPLAY
+};
 /// A pack: `EMBRPAK1`, the header's length (u32, little-endian), the header
 /// as JSON, then each game's `.emberreplay` in the header's order.
 pub const PACK_MAGIC: &[u8; 8] = b"EMBRPAK1";

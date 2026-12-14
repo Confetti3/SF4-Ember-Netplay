@@ -11,7 +11,8 @@ use ember_protocol::{
     EmberId,
     api::ErrorCode,
     archive::{Game as ListedGame, Page as ListingPage, Query as ListingQuery, Set as ListedSet},
-    replays::{self, Replay, Sides},
+    game::Game,
+    replays::{self, Sides},
     rooms::MAX_HOST_NAME as MAX_NAME,
 };
 use rusqlite::{OptionalExtension, Transaction};
@@ -21,7 +22,7 @@ use std::collections::BTreeMap;
 use crate::{
     AppState,
     archive::{
-        self, Admission, Attribution,
+        self, Admission, Attribution, Facts,
         listing::{self, Cursor, Filter, LIMITS, Order, Page},
     },
     error::{ApiFailure, Result},
@@ -33,27 +34,34 @@ use crate::{
     },
 };
 
-/// `PUT /v1/replays/{crc}?a=&b=&side=&country=`: a player, with their play
-/// session, sends a game's `.emberreplay` for the archive. 201 when it is
-/// new, 200 when the archive already holds it. Off (404) without an archive.
-/// Only a player signed in with Discord shares their games (403
-/// `discord_required` otherwise, which every game takes as final for the
-/// file); a tournament set's games go through the set's own route.
+/// `PUT /v1/replays/{name}?a=&b=&side=&country=`: a player, with their play
+/// session, sends a game for the archive: an `.emberreplay` named by its CRC
+/// on an SF4 archive, or a sanitized, finished `.sfxtreplay` named by its
+/// published digest on an SFxT archive (no Session, private or unknown
+/// records). 201 when it is new, 200 when the archive already holds it. Off
+/// (404) without an archive. Only a player signed in with Discord shares
+/// their games (403 `discord_required` otherwise, which every game takes as
+/// final for the file); a tournament set's games go through the set's own
+/// route.
 pub async fn put(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(crc): Path<String>,
+    Path(name): Path<String>,
     Query(sides): Query<Sides>,
-    body: Body<{ replays::MAX_REPLAY }>,
+    body: Body<{ replays::MAX_UPLOAD }>,
 ) -> Result<Response> {
     if state.config.archive.is_none() {
         return Err(ApiFailure::not_found());
     }
+    let product = crate::game::archive_product(&state);
+    if product == Game::Sfv {
+        return Err(ApiFailure::not_found());
+    }
     let player = playing(&state, &headers).await?;
     let file = body.0;
-    let replay = Replay::parse(&file)
-        .filter(|replay| replay.crc_name() == crc)
-        .ok_or_else(|| ApiFailure::invalid("That is not a whole replay with this CRC."))?;
+    let replay = Facts::parse(product, &file)
+        .filter(|facts| facts.upload_name() == name)
+        .ok_or_else(|| invalid_replay(product))?;
     let now = state.now();
     let admitted = state
         .db
@@ -75,6 +83,14 @@ pub async fn put(
         Admission::Refused(refused) => return Err(refused.into()),
     };
     Ok(respond(status, &json!({})))
+}
+
+/// Why a replay body is not one the archive takes for `product`.
+fn invalid_replay(product: Game) -> ApiFailure {
+    ApiFailure::invalid(match product {
+        Game::Sfxt => "That is not a whole finished SFxT replay.",
+        _ => "That is not a whole replay with this CRC.",
+    })
 }
 
 /// Refuses a player with no Discord account (`discord_required`).
@@ -144,6 +160,7 @@ pub async fn list(
         name: query.name,
         class: query.class,
     };
+    let product = crate::game::archive_product(&state);
     let base = archive.public_base;
     let listed = state
         .db
@@ -159,7 +176,11 @@ pub async fn list(
             let games = games
                 .into_iter()
                 .map(|game| ListedGame {
-                    url: format!("{base}/games/{}.emberreplay", game.digest),
+                    url: format!(
+                        "{base}/games/{}.{}",
+                        game.digest,
+                        crate::archive::extension(game.product)
+                    ),
                     classes: game.classes.map(|band| band.filter(|_| shown)),
                     digest: game.digest,
                     crc: game.crc,
@@ -177,6 +198,7 @@ pub async fn list(
                 .collect();
             let (events, countries) = listing::choices(tx)?;
             Ok(ListingPage {
+                product,
                 games,
                 sets,
                 events,

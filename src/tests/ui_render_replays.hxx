@@ -132,5 +132,43 @@ void ShootReplays(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,co
     Require(rows[0].value==loc::T("export.cancelling")&&rows[1].id!="export-cancel","A cancelling export still offered Cancel");
     SetMenuEntriesProbe({});
     view.replays=ReplaysView{};
+    // The playlist page and SFxT partner rows, with long player names: the render probe checks the footer stays in reach.
+    {
+        using namespace sf4e;
+        view.replays=ReplaysView{};
+        view.replays.playlist=true;view.replays.ready=true;
+        auto longA=platform::replays::ArchivedReplay(),longB=longA;
+        longA.path="C:\\r\\pl1.sfxtreplay";longA.label="2026-11-10 20:00";longA.time=100;
+        longA.names[0]="Alexandria Montgomery-Wellington";longA.names[1]="Bartholomew Fitzwilliam-Smythe";
+        longA.fighters[0]=0;longA.fighters[1]=1;longA.partners[0]=2;longA.partners[1]=3;
+        longA.summary=replayinputs::Summary{};longA.summary->scored=true;longA.summary->score[0]=2;longA.summary->score[1]=1;longA.summary->frames=3600;
+        longA.summary->players[0]={0,1,2,-1,2,0};longA.summary->players[1]={1,0,1,-1,2,0};
+        longB.path="C:\\r\\pl2.sfxtreplay";longB.label="2026-11-10 20:05";longB.time=200;
+        longB.names[0]="Cassandra Featherstonehaugh";longB.names[1]="Demetrius Wolfeschlegelstein";
+        longB.fighters[0]=4;longB.fighters[1]=5;longB.partners[0]=6;longB.partners[1]=7;
+        longB.summary=longA.summary;
+        view.replays.archive=std::make_shared<const std::vector<platform::replays::ArchivedReplay>>(std::vector<platform::replays::ArchivedReplay>{longA,longB});
+        std::vector<MenuEntry> prows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& entries){prows=entries;});
+        shell.Navigation().Home();shell.Navigation().Push("replays");draw();
+        shell.Navigation().Focus("replay:C:\\r\\pl1.sfxtreplay",prows);draw("replays-sfxt-partners");
+        for(const char* path:{"C:\\r\\pl1.sfxtreplay","C:\\r\\pl2.sfxtreplay"}){
+            shell.Navigation().Focus(("replay:"+std::string(path)).c_str(),prows);draw();
+            draw(nullptr,MenuInput::Select,1);draw();
+            for(int i=0;i<4;++i){draw(nullptr,MenuInput::Right,1);draw();}
+            draw(nullptr,MenuInput::Select,1);draw();
+        }
+        shell.Navigation().Focus("replay-playlist",prows);draw();
+        draw(nullptr,MenuInput::Select,1);draw("replays-playlist");
+        shell.Navigation().Focus("playlist-play",prows);draw();
+        draw(nullptr,MenuInput::Select,1);draw("replays-playlist-running");
+        shell.Navigation().Focus("playlist-stop",prows);draw();
+        draw(nullptr,MenuInput::Select,1);draw();
+        draw(nullptr,MenuInput::Right,1);draw();
+        draw(nullptr,MenuInput::Select,1);draw();
+        shell.Navigation().Focus("playlist-render-combined",prows);draw();
+        draw(nullptr,MenuInput::Select,1);draw("replays-playlist-rendering");
+        SetMenuEntriesProbe({});
+        view.replays=ReplaysView{};
+    }
 }
 }

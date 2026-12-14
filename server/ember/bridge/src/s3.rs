@@ -244,6 +244,7 @@ mod tests {
             region: "us-east-1".into(),
             access_key: "AKIAIOSFODNN7EXAMPLE".into(),
             public_base: "https://s3.example/replays".into(),
+            product: None,
         })
         .unwrap()
     }

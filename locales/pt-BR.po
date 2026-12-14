@@ -1110,6 +1110,138 @@ msgstr "O pacote do set não pode ser salvo agora. O Ember precisa de conexão c
 msgid "replays.set_import_failed"
 msgstr "Esse arquivo não é um replay nem um pacote de set completo, então nada foi importado."
 
+msgid "replays.playlist_title"
+msgstr "Lista de reprodução"
+
+msgid "replays.playlist_summary_label"
+msgstr "Última execução"
+
+msgid "replays.playlist_row"
+msgstr "Lista ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "Partidas em ordem para assistir em sequência ou exportar como vídeos."
+
+msgid "replays.playlist_empty"
+msgstr "A lista de reprodução está vazia"
+
+msgid "replays.playlist_empty_detail"
+msgstr "Adicione partidas de Replays, de um set ou do Arquivo com Adicionar à lista de reprodução."
+
+msgid "replays.playlist_add"
+msgstr "Adicionar à lista de reprodução"
+
+msgid "replays.playlist_add_detail"
+msgstr "Adiciona esta partida à página Lista, na ordem em que as partidas são assistidas ou exportadas."
+
+msgid "replays.playlist_add_set_detail"
+msgstr "Adiciona todas as partidas do set à página Lista, na ordem em que foram jogadas."
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "Adiciona esta partida à página Lista; ela é baixada quando assistida ou exportada."
+
+msgid "replays.playlist_remove"
+msgstr "Remover da lista de reprodução"
+
+msgid "replays.playlist_remove_detail"
+msgstr "Tira esta partida da página Lista."
+
+msgid "replays.playlist_play"
+msgstr "Assistir tudo"
+
+msgid "replays.playlist_play_detail"
+msgstr "Assiste a cada partida em ordem. Partidas que não estão mais disponíveis são puladas uma vez e a execução termina com um resumo."
+
+msgid "replays.playlist_render_separate"
+msgstr "Exportar MP4s separados"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "Exporta um vídeo para cada partida, em ordem."
+
+msgid "replays.playlist_render_combined"
+msgstr "Exportar um único MP4"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "Exporta todas as partidas em um único vídeo. Se uma exportação falhar, mantém toda a lista para tentar novamente."
+
+msgid "replays.playlist_clear"
+msgstr "Limpar lista"
+
+msgid "replays.playlist_clear_detail"
+msgstr "Remove todas as partidas da página Lista."
+
+msgid "replays.playlist_stop"
+msgstr "Parar lista"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "Para a lista depois desta partida; nenhuma outra será iniciada."
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "Cancela a exportação e para a lista. Tentar novamente continua a partir da seleção salva."
+
+msgid "replays.playlist_playing"
+msgstr "Reproduzindo {0} de {1}"
+
+msgid "replays.playlist_rendering"
+msgstr "Exportando {0} de {1}"
+
+msgid "replays.playlist_combining"
+msgstr "Exportando vídeo {0} de {1}"
+
+msgid "replays.playlist_running_detail"
+msgstr "A lista segue até terminar ou ser parada."
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "A lista está em execução; esta entrada poderá ser alterada depois."
+
+msgid "replays.playlist_entry_detail"
+msgstr "Selecione para mover ou remover esta partida."
+
+msgid "replays.playlist_move_up"
+msgstr "Mover para cima"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "Move esta partida uma posição para cima."
+
+msgid "replays.playlist_move_down"
+msgstr "Mover para baixo"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "Move esta partida uma posição para baixo."
+
+msgid "replays.playlist_position"
+msgstr "{0} de {1}"
+
+msgid "replays.playlist_unavailable"
+msgstr "Indisponível"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "Esta partida não está mais no arquivo de replays; ela é pulada quando a lista é executada."
+
+msgid "replays.playlist_busy"
+msgstr "Espere a lista terminar ou pare-a primeiro."
+
+msgid "replays.playlist_watch_done"
+msgstr "Lista concluída: {0} assistidas, {1} puladas."
+
+msgid "replays.playlist_watch_stopped"
+msgstr "Lista parada: {0} assistidas, {1} puladas, {2} restantes."
+
+msgid "replays.playlist_render_done"
+msgstr "Exportação concluída: {0} salvos, {1} pulados."
+
+msgid "replays.playlist_render_stopped"
+msgstr "Exportação parada: {0} salvos, {1} restantes."
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "Exportação parada após {0} de {1} vídeos. Tentar novamente exporta toda a lista de novo."
+
+msgid "replays.playlist_render_unavailable"
+msgstr "Exportação parada: uma partida não está mais disponível. Tente de novo quando ela voltar ou remova-a."
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "Exportação parada: uma partida não está mais disponível. Tente de novo quando ela voltar ou remova-a antes de exportar toda a lista de novo."
+
 msgid "settings.training_auto_ready"
 msgstr "Ficar pronto ao ser chamado do Treino"
 

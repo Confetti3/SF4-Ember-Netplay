@@ -38,6 +38,7 @@ async fn a_folder_of_replays_through_the_archive() {
         region: "us-east-1".into(),
         access_key: var("SF4E_ARCHIVE_KEY"),
         public_base: "https://archive.invalid/replays".into(),
+        product: None,
     });
     let secrets = Secrets {
         archive_secret_key: Some(Zeroizing::new(var("SF4E_ARCHIVE_SECRET"))),

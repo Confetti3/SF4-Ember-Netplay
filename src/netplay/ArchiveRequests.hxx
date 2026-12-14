@@ -145,20 +145,29 @@ class Fetching {
 public:
 	const Fetch& Published() const { return fetch_; }
 	// A game's download, `digest`, handed to the helper. One at a time: false while another is on its way.
-	bool Begin(const std::string& digest) {
+	bool Begin(const std::string& digest, std::uint64_t id = 0) {
 		if (!fetch_.fetching.empty() || digest.empty()) return false;
+		request_ = id;
 		fetch_.fetching = digest;
 		fetch_.fetchError.clear();
 		return true;
 	}
-	// The download's end: the helper's code when it failed, empty when the game is on disk.
-	void Finish(const std::string& failure) {
+	// Stop withdraws playback, not the worker's ownership of the file.
+	void Withdraw(std::uint64_t id) {
+		if (id && request_ == id) request_.reset();
+	}
+	// True if the caller still wants this download's result.
+	bool Finish(const std::string& failure) {
+		const bool wanted = request_.has_value();
+		request_.reset();
 		fetch_.fetching.clear();
-		fetch_.fetchError = failure;
+		if (wanted) fetch_.fetchError = failure;
 		++fetch_.fetched;
+		return wanted;
 	}
 
 private:
+	std::optional<std::uint64_t> request_;
 	Fetch fetch_;
 };
 

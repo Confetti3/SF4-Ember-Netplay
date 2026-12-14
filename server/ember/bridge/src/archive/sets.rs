@@ -4,11 +4,11 @@
 //! `backfill` for the games sets kept before the archive was on, which no
 //! player's game sends again. Each game a set gains in the archive makes
 //! its pack due again (`delivery::packs`).
-use ember_protocol::{EmberId, replays::Replay, rooms::is_country};
+use ember_protocol::{EmberId, game::Game, rooms::is_country};
 use rusqlite::{Transaction, params};
 use serde_json::Value;
 
-use super::{Admission, Attribution, Refused, add_choices, admit};
+use super::{Admission, Attribution, Facts, Refused, add_choices, admit};
 use crate::{
     ctx::Ctx,
     error::Result,
@@ -159,10 +159,10 @@ pub fn keep(
         params![found.id, crc],
         |row| row.get(0),
     )?;
-    if let Some(replay) = Replay::parse(&file) {
+    if let Some(facts) = Facts::parse(Game::Usf4, &file) {
         let game = SetGame::of(tx, found, sender, country)?;
         if let Admission::Refused(refused) =
-            admit(tx, ctx.now, &file, &replay, sender, Attribution::Set(&game))?
+            admit(tx, ctx.now, &file, &facts, sender, Attribution::Set(&game))?
         {
             return Ok(Some(refused));
         }

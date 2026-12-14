@@ -50,6 +50,8 @@ struct Status {
 	std::string notice;
 	bool noticeError = false;
 	std::uint64_t logOpens = 0, returns = 0;
+	std::uint64_t watchEnded = 0;
+	replay::WatchOutcome watchOutcome = replay::WatchOutcome::Finished;
 	// The running export's caption, and whether it is to be drawn now
 	// (while the replay's battle records).
 	replay::Caption caption;

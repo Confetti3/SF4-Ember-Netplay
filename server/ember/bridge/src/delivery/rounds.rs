@@ -66,10 +66,10 @@ pub async fn pass(state: &AppState, bucket: &Bucket, below: Option<&Unread>) -> 
         .flatten();
     let attempts: Vec<_> = futures_util::stream::iter(unread)
         .map(|game| async move {
-            let read = read_back(state, bucket, secret, &game.digest).await;
+            let read = read_back(state, bucket, secret, &game.digest, game.product).await;
             (
                 game.digest,
-                read.map(|replay| replay.and_then(|replay| replay.rounds)),
+                read.map(|replay| replay.and_then(|facts| facts.rounds)),
             )
         })
         .buffer_unordered(READS_AT_ONCE)

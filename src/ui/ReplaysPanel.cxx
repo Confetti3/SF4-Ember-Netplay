@@ -73,16 +73,36 @@ std::string SetLabel(const Set& set){
 }
 // A fighter's name, or that it is not one Ember knows.
 std::string FighterName(const Replay& r,int side){return ui::FighterName(r.fighters[side]);}
-// The fighters' names, "Ryu vs Ken".
-std::string FightersText(const Replay& r){return loc::Tf("replays.fighters",FighterName(r,0),FighterName(r,1));}
-// The same with each one's Ultra: a card has room for them, the facts do not.
+// Whether the replay names partners (SFxT teams). SF4 rows have none and keep their Ultra/look text.
+bool HasPartners(const Replay& r){return r.partners[0]>=0||r.partners[1]>=0;}
+// A side's fighters: its point, with its partner when the game recorded a team.
+std::string SideFightersName(const Replay& r,int side){
+ const std::string point=FighterName(r,side);
+ return r.partners[side]>=0?loc::Tf("room.lineup_names",point,ui::FighterName(r.partners[side])):point;
+}
+// The fighters' names, "Ryu vs Ken", or the teams' "Ryu & Ken vs ...".
+std::string FightersText(const Replay& r){return loc::Tf("replays.fighters",SideFightersName(r,0),SideFightersName(r,1));}
+// The same with each one's Ultra: a card has room for them, the facts do not. A team game names its partner instead.
 std::string FightersUltraText(const Replay& r,const replayinputs::Player (&players)[2]){
+ if(HasPartners(r))return FightersText(r);
  const auto name=[&](int side){return players[side].ultra>=0?FighterName(r,side)+" ("+UltraLabel(players[side].ultra)+")":FighterName(r,side);};
  return loc::Tf("replays.fighters",name(0),name(1));
+}
+// The queue entry for a listed local replay, with its display snapshot.
+QueuedGame QueuedFromReplay(const ShellView& v,const Replay& replay){
+ QueuedGame queued;
+ queued.path=PathOf(replay);
+ queued.caption=WatchCaptionOf(v,queued.path);
+ queued.label=ReplayRowLabel(replay.label,replay.names,replay.fighters);
+ queued.date=replay.label;
+ for(int side=0;side<2;side++){queued.names[side]=replay.names[side];queued.fighters[side]=replay.fighters[side];queued.classes[side]=replay.classes[side];}
+ return queued;
 }
 // The replay a Replays row is of: "replay:<file>", or a set's last game, "set:<id>".
 const Replay* RowReplay(const ShellView& v,const std::vector<Set>& sets,const std::string& id){
  if(id.compare(0,7,"replay:")==0)return Find(v,id.substr(7));
+ constexpr std::string_view local="playlist:local:";
+ if(id.compare(0,local.size(),local)==0)return Find(v,id.substr(local.size()));
  if(id.compare(0,4,"set:")!=0)return nullptr;
  const Set* set=FindSet(sets,id.substr(4));
  return set?set->games.back():nullptr;
@@ -92,7 +112,7 @@ ReplaysPanel::Wants ReplaysPanel::Wanted(const std::string& screen) const {
  Wants wants;
  // The Archive tab sits in Replays' strip, whose Sets and Export video tabs come from this listing: it is read on the tab
  // too, so the strip is whole whichever tab was opened first (from a profile's Find this player's sets, say).
- wants.listing=screen=="replays"||screen=="replay-filter"||screen=="replay-sets"||screen=="replay-set"||ArchiveTab::Owns(screen);
+ wants.listing=screen=="replays"||screen=="replay-filter"||screen=="replay-sets"||screen=="replay-set"||screen=="replay-playlist"||ArchiveTab::Owns(screen);
  // Each entry owns a revision. WantDetail coalesces frames of that entry;
  // the worker rereads the bounded file before considering its content cache.
  if(screen=="replay-inputs"){wants.detail=true;wants.detailFile=inputsFile_;wants.detailRevision=inputsRevision_;}
@@ -117,14 +137,16 @@ void ReplaysPanel::Update(const ShellView& v,const netplay::PlayerPreferences& s
  // same caption parts, its set counted so far, once the game is back at its
  // menu. A game whose export was refused or whose video was not made stays at
  // the front for the Next video row to go on from.
- if(setStep_==SetStep::Sent&&v.replays.exportEnded==sentExport_){
-  if(v.replays.exportSaved&&queue_.Exporting()){queue_.Pop();setStep_=SetStep::Advance;}
+ if(setStep_==SetStep::Sent&&(v.replays.exportEnded==sentExport_||v.replays.rejected==sentExport_)){
+  const bool saved=v.replays.exportEnded==sentExport_&&v.replays.exportSaved;
+  if(saved&&queue_.Exporting()){queue_.PopFront();setStep_=SetStep::Advance;}
   else setStep_=SetStep::Manual;
  }
  if(setStep_==SetStep::Advance&&queue_.Exporting()&&v.replays.ready&&v.session.room==netplay::RoomState::Idle){
   setStep_=SetStep::Manual;
   if(const auto* shown=Find(v,queue_.Front().path)){OpenExport(v,saved,*shown);Generate(v,submit);}
  }
+ UpdatePlaylist(v,saved,submit);
 }
 // The Sort & filter and Search rows that head the Replays and Sets lists.
 void ReplaysPanel::FilterRows(std::vector<MenuEntry>& rows) const {
@@ -220,6 +242,7 @@ std::vector<MenuEntry> ReplaysPanel::Rows(const ShellView& v,const std::string& 
    // Only a set its bridge holds has a pack to ask for, and only a game that makes videos makes the set's.
    rows.back().choices={{"set-pick",loc::T("replays.pick_game"),loc::T("replays.pick_game_detail")},NeedsMenu("set-watch",loc::T("replays.watch_set"),loc::T("replays.watch_set_detail"),idle,r.ready)};
    if(v.replayVideo)rows.back().choices.push_back(NeedsMenu("set-export",loc::T("replays.export_set"),loc::T("replays.export_set_detail"),idle,true));
+   if(r.playlist)rows.back().choices.push_back({"set-playlist",loc::T("replays.playlist_add"),loc::T(!playlist_.Running()?"replays.playlist_add_set_detail":"replays.playlist_busy"),!playlist_.Running()});
    rows.back().choices.push_back({"set-pack",loc::T("replays.save_pack"),loc::T("replays.save_pack_detail"),!set.bridgeId.empty()});
    rows.back().chosen="set-pick";
   }
@@ -237,7 +260,10 @@ std::vector<MenuEntry> ReplaysPanel::Rows(const ShellView& v,const std::string& 
     if(row.chosen=="watch")row.chosen="set-from";
     rows.push_back(std::move(row));
    }
-  }
+   }
+ }else if(screen=="replay-playlist"){
+  title=loc::T("replays.playlist_title");
+  PlaylistRows(v,rows,idle);
  }else{
   title=loc::T("replays.title");
   // A running export comes first: how far it has got, and Cancel while
@@ -259,7 +285,7 @@ std::vector<MenuEntry> ReplaysPanel::Rows(const ShellView& v,const std::string& 
   }
   // Watch set plays a game at a time, and Export set videos sets one up at a
   // time: the next one is a press away when the last one ends.
-  if(!queue_.Empty())rows.push_back(Row("set-next",loc::Tf(queue_.Exporting()?"replays.next_video":"replays.next_game",queue_.Position(),queue_.Total()),
+  if(!queue_.Empty()&&!playlist_.Running())rows.push_back(Row("set-next",loc::Tf(queue_.Exporting()?"replays.next_video":"replays.next_game",queue_.Position(),queue_.Total()),
    loc::T(queue_.Exporting()?"replays.next_video_detail":"replays.watch_detail"),queue_.Exporting()?idle:idle&&queue_.Ready(v)));
   // Import replay is always here: a replay or set pack saved from a site or Discord goes in through the
   // file picker (or dropped on the game window), whatever is in the list. The picker is mouse and keyboard.
@@ -267,10 +293,13 @@ std::vector<MenuEntry> ReplaysPanel::Rows(const ShellView& v,const std::string& 
   // The game's own replay list, where it has one.
   if(v.replayGameList)rows.push_back(Row("replay-log",loc::T("replays.open_log"),loc::T(idle?"replays.open_log_detail":"replays.open_log_room"),idle&&r.ready));
   rows.push_back(Row("replay-folder",loc::T("replays.open_folder"),v.services.lastAction==platform::ServiceAction::OpenReplayFolder&&!v.services.message.empty()?v.services.message:loc::T("replays.open_folder_detail"),!v.services.pending));
-  if(!r.archive||r.archive->empty())rows.push_back(InfoRow("replay-none",loc::T("replays.empty"),"",loc::T("replays.empty_detail")));
-  else{
+  if(!r.archive||r.archive->empty()){
+   if(r.playlist)rows.push_back(Row("replay-playlist",loc::Tf("replays.playlist_row",playlist_.Size()),loc::T("replays.playlist_row_detail")));
+   rows.push_back(InfoRow("replay-none",loc::T("replays.empty"),"",loc::T("replays.empty_detail")));
+  }else{
    // Show and Search narrow the list (ReplayShown); with nothing left it says so.
    FilterRows(rows);
+   if(r.playlist)rows.push_back(Row("replay-playlist",loc::Tf("replays.playlist_row",playlist_.Size()),loc::T("replays.playlist_row_detail")));
    // A row is its file, not its place: the list is listed again while a row's choices are open.
    // A row is always open: reading its inputs needs nothing of the game. What does is each choice's own.
    const std::size_t before=rows.size();
@@ -294,7 +323,8 @@ MenuEntry ReplaysPanel::ReplayRow(const ShellView& v,const platform::replays::Ar
   const std::string score=ScoreText(*summary);
   if(!score.empty())row.value=row.value.empty()?score:score+" · "+row.value;
   std::string said=MatchText(*summary);
-  for(int side=0;side<2;side++)said+="\n"+ReplayPlayerName(replay.names,side)+": "+LookText(summary->players[side]);
+  for(int side=0;side<2;side++)said+="\n"+ReplayPlayerName(replay.names,side)+": "+
+   (replay.partners[side]>=0?SideFightersName(replay,side):LookText(summary->players[side]));
   row.detail=said+"\n\n"+row.detail;row.detailText=DetailText::Name;
  }
  // Select offers playback, adding to the Battle Log, exporting video, reading inputs, or its file in Explorer:
@@ -303,6 +333,12 @@ MenuEntry ReplaysPanel::ReplayRow(const ShellView& v,const platform::replays::Ar
  if(v.replayMeter)row.choices.push_back(NeedsMenu("watch-meter",loc::T("replays.watch_meter"),loc::T("replays.watch_meter_detail"),idle,r.ready));
  if(v.replayGameList)row.choices.push_back(NeedsMenu("add",loc::T("replays.add"),loc::T("replays.add_detail"),true,r.ready));
  if(v.replayVideo)row.choices.push_back(NeedsMenu("export",loc::T("replays.export_gpu"),loc::T("replays.export_gpu_detail"),idle,r.ready));
+ if(v.replays.playlist){
+  const bool queued=playlist_.Contains("local:"+PathOf(replay));
+  const bool free=!playlist_.Running();
+  row.choices.push_back({queued?"playlist-remove":"playlist-add",loc::T(queued?"replays.playlist_remove":"replays.playlist_add"),
+   loc::T(free?(queued?"replays.playlist_remove_detail":"replays.playlist_add_detail"):"replays.playlist_busy"),free});
+ }
  if(v.replayInputs)row.choices.push_back({"inputs",loc::T("replays.inputs"),loc::T("replays.inputs_detail")});
  row.choices.push_back({"keep",loc::T(replay.kept?"replays.unkeep":"replays.keep"),loc::T(replay.kept?"replays.unkeep_detail":"replays.keep_detail")});
  // A replay that ended early is what a crash report wants beside it: its folder is where the player picks it up.
@@ -352,22 +388,39 @@ void ReplaysPanel::InputsRows(const ShellView& v,std::vector<MenuEntry>& rows) c
 // last left it (`saved`): the games of its set (ReplaySets.hxx) before it, by
 // who won each. Names and set start off when Ember knows neither. The line
 // has no score: it is shown from the first frame, and would tell the winner.
-void ReplaysPanel::OpenExport(const ShellView&,const netplay::PlayerPreferences& saved,const platform::replays::ArchivedReplay& replay) {
- exportPath_=PathOf(replay);caption_=replay::Caption{};
- caption_.name[0]=replay.names[0];caption_.name[1]=replay.names[1];
+void ReplaysPanel::ExportCaption(const ShellView&,const netplay::PlayerPreferences& saved,const platform::replays::ArchivedReplay& replay,replay::Caption& caption,bool& meter) const {
+ caption=replay::Caption{};
+ caption.name[0]=replay.names[0];caption.name[1]=replay.names[1];
  const bool named=!replay.names[0].empty()&&!replay.names[1].empty();
- caption_.names=saved.exportNames&&named;
- caption_.text=ReplayLabel(replay.label,replay.names,replay.fighters).substr(0,10);
- caption_.line=saved.exportLine;caption_.mark=saved.exportMark;meter_=saved.exportMeter;
+ caption.names=saved.exportNames&&named;
+ caption.text=ReplayLabel(replay.label,replay.names,replay.fighters).substr(0,10);
+ caption.line=saved.exportLine;caption.mark=saved.exportMark;meter=saved.exportMeter;
  if(named)for(const auto& set:sets_){
   const auto at=std::find(set.games.begin(),set.games.end(),&replay);
   if(at==set.games.end())continue;
   const auto wins=Wins(set.games,static_cast<std::size_t>(at-set.games.begin()),replay.names[0]);
-  caption_.wins[0]=wins.first;caption_.wins[1]=wins.second;break;
+  caption.wins[0]=wins.first;caption.wins[1]=wins.second;break;
  }
- caption_.set=saved.exportSet&&caption_.wins[0]+caption_.wins[1]>0;
+ caption.set=saved.exportSet&&caption.wins[0]+caption.wins[1]>0;
  // The classes the replay noted go on the names' plates, as they do while it is watched.
- replay::SetCaptionClasses(caption_,replay.classes,saved.classEmblems);
+ replay::SetCaptionClasses(caption,replay.classes,saved.classEmblems);
+}
+void ReplaysPanel::OpenExport(const ShellView& v,const netplay::PlayerPreferences& saved,const platform::replays::ArchivedReplay& replay) {
+ exportPath_=PathOf(replay);
+ ExportCaption(v,saved,replay,caption_,meter_);
+}
+// The caption an unattended playlist render gives a queued entry.
+replay::Caption ReplaysPanel::QueuedCaption(const ShellView& v,const netplay::PlayerPreferences& saved,const QueuedGame& entry,bool& meter) const {
+ if(!entry.Archived())if(const auto* shown=Find(v,entry.path)){replay::Caption caption;ExportCaption(v,saved,*shown,caption,meter);return caption;}
+ replay::Caption caption;
+ caption.name[0]=entry.names[0];caption.name[1]=entry.names[1];
+ const bool named=!entry.names[0].empty()&&!entry.names[1].empty();
+ caption.names=saved.exportNames&&named;
+ caption.text=(entry.date.empty()?entry.label:entry.date).substr(0,10);
+ caption.line=saved.exportLine;caption.mark=saved.exportMark;meter=saved.exportMeter;
+ replay::SetCaptionClasses(caption,entry.classes,saved.classEmblems);
+ caption.set=false;
+ return caption;
 }
 // The set's next game's caption screen, its set score counted from the
 // games before it (OpenExport); Generate there makes its video.
@@ -377,12 +430,12 @@ void ReplaysPanel::NextVideo(const ShellView& v,const netplay::PlayerPreferences
 // A set's games queued to watch or, with `exporting`, to make videos of.
 void ReplaysPanel::QueueSet(const ShellView& v,const Set& set,bool exporting,std::size_t from) {
  std::vector<QueuedGame> games;
- for(const auto* game:set.games){QueuedGame queued;queued.path=PathOf(*game);queued.caption=WatchCaptionOf(v,queued.path);games.push_back(std::move(queued));}
+ for(const auto* game:set.games)games.push_back(QueuedFromReplay(v,*game));
  queue_.Fill(std::move(games),exporting,from);setStep_=SetStep::Manual;
 }
 // The front game of the queue starts, once the game takes a replay.
 void ReplaysPanel::StartNext(const ShellView& v,const Submit& submit,std::string& error) {
- if(queue_.Ready(v)&&!submit(queue_.Start(v)))error=loc::T("error.queue_failed");
+ if(!queue_.StartNext(v,submit))error=loc::T("error.queue_failed");
 }
 void ReplaysPanel::WatchSet(const ShellView& v,const Set& set,std::size_t from,const Submit& submit,std::string& error) {
  if(!v.replays.ready)return;
@@ -391,20 +444,166 @@ void ReplaysPanel::WatchSet(const ShellView& v,const Set& set,std::size_t from,c
 }
 void ReplaysPanel::Watch(const ShellView& v,const std::string& path,bool meter,const Submit& submit,std::string& error) {
  commands::Replay r;r.generation=v.session.generation;r.replay={replay::Mode::Watch,path,WatchCaptionOf(v,path)};r.replay.meter=meter;
- if(!submit(std::move(r)))error=loc::T("error.queue_failed");
+ const auto id=queue_.PeekId();r.replay.id=id;
+ if(!submit(std::move(r))){error=loc::T("error.queue_failed");return;}
+ queue_.CommitId(id);
 }
 // Sends the export set up: the replay, its caption and the frame meter row.
 bool ReplaysPanel::Generate(const ShellView& v,const Submit& submit) {
- commands::Replay r;r.generation=v.session.generation;r.replay={replay::Mode::Export,exportPath_,caption_};r.replay.meter=meter_;r.replay.id=exports_+1;
+ const auto id=queue_.PeekId();
+ commands::Replay r;r.generation=v.session.generation;r.replay={replay::Mode::Export,exportPath_,caption_};r.replay.meter=meter_;r.replay.id=id;
  if(!submit(std::move(r)))return false;
- ++exports_;
- // The queue's front, sent: the end of this export is what takes it out of the queue.
- if(queue_.Exporting()&&exportPath_==queue_.Front().path){setStep_=SetStep::Sent;sentExport_=exports_;}
+ queue_.CommitId(id);
+ // The queue's set front, sent: the end of this export is what takes it out of the queue.
+ if(queue_.Exporting()&&exportPath_==queue_.Front().path){setStep_=SetStep::Sent;sentExport_=id;}
  return true;
+}
+bool ReplaysPanel::PlaylistEntryAvailable(const ShellView& v,const QueuedGame& entry) const {
+ if(entry.Archived())return !entry.bridge.empty()&&!entry.url.empty()&&!entry.digest.empty();
+ return !v.replays.archive||Find(v,entry.path)!=nullptr;
+}
+// The Playlist page: progress, the last run's summary, the run/edit actions, and
+// the ordered selection with move and remove on each entry.
+void ReplaysPanel::PlaylistRows(const ShellView& v,std::vector<MenuEntry>& rows,bool idle) const {
+ const bool busy=playlist_.Running();
+ if(busy){
+  std::string label,value,detail=playlist_.CurrentLabel();
+  if(playlist_.Kind()==ReplayPlaylist::Run::Watch){
+   label=loc::Tf("replays.playlist_playing",(std::min)(playlist_.Total(),playlist_.Played()+playlist_.Skipped()+1),playlist_.Total());
+  }else if(playlist_.Kind()==ReplayPlaylist::Run::SeparateExport){
+   label=loc::Tf("replays.playlist_rendering",(std::min)(playlist_.Total(),playlist_.Played()+playlist_.Skipped()+1),playlist_.Total());
+   value=ExportStageText(v.replays.exportStage,v.replays.exportFrames,v.replays.exportTotal);
+  }else{
+   label=loc::Tf("replays.playlist_combining",(std::min)(playlist_.Total(),playlist_.Cursor()+1),playlist_.Total());
+   value=ExportStageText(v.replays.exportStage,v.replays.exportFrames,v.replays.exportTotal);
+  }
+  if(!detail.empty()){NoteUserText(detail);rows.push_back(InfoRow("playlist-progress",label,value,detail));rows.back().detailText=DetailText::Name;}
+  else rows.push_back(InfoRow("playlist-progress",label,value,loc::T("replays.playlist_running_detail")));
+  rows.push_back(ConfirmRow("playlist-stop",loc::T("replays.playlist_stop"),
+   loc::T(playlist_.Kind()==ReplayPlaylist::Run::Watch?"replays.playlist_stop_watch_detail":"replays.playlist_stop_render_detail")));
+ }else if(playlist_.Result()!=ReplayPlaylist::End::None){
+  const std::string summary=PlaylistSummaryText();
+  rows.push_back(InfoRow("playlist-summary",loc::T("replays.playlist_summary_label"),summary,summary));
+ }
+ if(!busy){
+  const char* blocked=!idle?"replays.open_log_room":!v.replays.ready?"replays.not_ready":playlist_.Empty()?"replays.playlist_empty":nullptr;
+  const auto command=[&](const char* id,const char* label,const char* detail){
+   rows.push_back(Row(id,loc::T(label),blocked?loc::T(blocked):loc::T(detail),blocked==nullptr));
+  };
+  command("playlist-play","replays.playlist_play","replays.playlist_play_detail");
+  if(v.replayVideo){
+   command("playlist-render-separate","replays.playlist_render_separate","replays.playlist_render_separate_detail");
+   command("playlist-render-combined","replays.playlist_render_combined","replays.playlist_render_combined_detail");
+  }
+  rows.push_back(Row("playlist-clear",loc::T("replays.playlist_clear"),loc::T("replays.playlist_clear_detail"),!playlist_.Empty()));
+ }
+ const std::size_t count=playlist_.Size();
+ if(!count)rows.push_back(InfoRow("playlist-empty",loc::T("replays.playlist_empty"),"",loc::T("replays.playlist_empty_detail")));
+ for(std::size_t i=0;i<count;i++){
+  const QueuedGame& game=playlist_.At(i);
+  const bool available=PlaylistEntryAvailable(v,game);
+  const std::string entryKey=game.Key();
+  const std::string key="playlist:"+entryKey;
+  const std::string label=game.label.empty()?entryKey:game.label;
+  MenuEntry row=Row(key,label,loc::T(!available?"replays.playlist_unavailable_detail":busy?"replays.playlist_entry_busy_detail":"replays.playlist_entry_detail"));
+  row.userText=true;for(const auto& name:game.names)NoteUserText(name);NoteUserText(label);
+  row.detailText=DetailText::Name;
+  const auto known=[&](int side){return ember::ValidFighter(game.fighters[side])?game.fighters[side]:-1;};
+  row.fighter1=known(0);row.fighter2=known(1);
+  row.value=available?loc::Tf("replays.playlist_position",i+1,count):std::string(loc::T("replays.playlist_unavailable"));
+  if(!game.Archived()&&available)row.height=kCardHeight;
+  if(busy)row.info=true;
+  else{
+   row.choices={{"playlist-move-up",loc::T("replays.playlist_move_up"),loc::T("replays.playlist_move_up_detail"),i>0},
+    {"playlist-move-down",loc::T("replays.playlist_move_down"),loc::T("replays.playlist_move_down_detail"),i+1<count},
+    {"playlist-remove",loc::T("replays.playlist_remove"),loc::T("replays.playlist_remove_detail"),true}};
+   row.chosen=i>0?"playlist-move-up":i+1<count?"playlist-move-down":"playlist-remove";
+  }
+  rows.push_back(std::move(row));
+ }
+}
+std::string ReplaysPanel::PlaylistSummaryText() const {
+ const auto kind=playlist_.Kind();
+ const auto result=playlist_.Result();
+ if(result==ReplayPlaylist::End::Refused)return loc::T("error.queue_failed");
+ if(result==ReplayPlaylist::End::Unavailable)return loc::T(kind==ReplayPlaylist::Run::CombinedExport?"replays.playlist_render_unavailable_combined":"replays.playlist_render_unavailable");
+ const bool watch=kind==ReplayPlaylist::Run::Watch;
+ if(result==ReplayPlaylist::End::Done)return watch?loc::Tf("replays.playlist_watch_done",playlist_.Played(),playlist_.Skipped()):
+  loc::Tf("replays.playlist_render_done",playlist_.Played(),playlist_.Skipped());
+ if(result==ReplayPlaylist::End::Stopped||result==ReplayPlaylist::End::Failed){
+  if(watch){
+   return loc::Tf("replays.playlist_watch_stopped",playlist_.Played(),playlist_.Skipped(),playlist_.Remaining());
+  }
+  if(kind==ReplayPlaylist::Run::CombinedExport)return loc::Tf("replays.playlist_render_combined_stopped",playlist_.Played(),playlist_.Total());
+  return loc::Tf("replays.playlist_render_stopped",playlist_.Played(),playlist_.Remaining());
+ }
+ return {};
+}
+bool ReplaysPanel::CancelPlaylist(const ShellView& v,const Submit& submit,std::string* error) {
+ const auto cancel=playlist_.PendingCancel();
+ if(!cancel.Needed())return true;
+ commands::Replay r;r.generation=v.session.generation;r.replay.mode=replay::Mode::CancelExport;
+ if(cancel.id)r.replay.id=cancel.id;else r.replay.batch.id=cancel.batchId;
+ if(!submit(std::move(r))){if(error)*error=loc::T("error.queue_failed");return false;}
+ playlist_.CancelSent();
+ return true;
+}
+void ReplaysPanel::StartPlaylist(ReplayPlaylist::Run run,const ShellView& v,const netplay::PlayerPreferences& saved,const Submit& submit,std::string& error) {
+ if(playlist_.Running()||playlist_.Empty())return;
+ if(v.session.room!=netplay::RoomState::Idle){error=loc::T("replays.open_log_room");return;}
+ if(!v.replays.ready){error=loc::T("replays.not_ready");return;}
+ playlist_.Start(run);
+ UpdatePlaylist(v,saved,submit);
+ if(playlist_.Result()==ReplayPlaylist::End::Refused)error=loc::T("error.queue_failed");
+}
+void ReplaysPanel::StopPlaylist(const ShellView& v,const Submit& submit,std::string& error) {
+ if(!playlist_.Running())return;
+ playlist_.Stop(!v.archiveFetch.fetching.empty());
+ CancelPlaylist(v,submit,&error);
+}
+void ReplaysPanel::UpdatePlaylist(const ShellView& v,const netplay::PlayerPreferences& saved,const Submit& submit) {
+ if(!playlist_.Running())return;
+ if(playlist_.PendingCancel().Needed()){CancelPlaylist(v,submit);return;}
+ playlist_.Consume(v);
+ const auto* entry=playlist_.Next([&](const QueuedGame& game){return PlaylistEntryAvailable(v,game);});
+ if(!entry){CancelPlaylist(v,submit);return;}
+ if(v.session.room!=netplay::RoomState::Idle||!v.replays.ready||!v.archiveFetch.fetching.empty()||
+    v.replays.exportStage!=replay::ExportStage::None)return;
+ replay::Request request;
+ request.id=queue_.PeekId();
+ if(playlist_.Kind()==ReplayPlaylist::Run::Watch){
+  request.mode=replay::Mode::Watch;
+  request.caption=entry->caption;
+ }else{
+  request.mode=replay::Mode::Export;
+  request.caption=QueuedCaption(v,saved,*entry,request.meter);
+  if(playlist_.Kind()==ReplayPlaylist::Run::CombinedExport){
+   request.batch.id=playlist_.BatchId()?playlist_.BatchId():request.id++;
+   request.batch.index=static_cast<std::uint32_t>(playlist_.Cursor());
+   request.batch.count=static_cast<std::uint32_t>(playlist_.Size());
+  }
+ }
+ const auto id=request.id,batch=request.batch.id;
+ if(submit(ReplayCommandFor(v,*entry,std::move(request)))){
+  queue_.CommitId(id);
+  playlist_.Accept(id,batch);
+ }else{
+  playlist_.Refuse();
+  CancelPlaylist(v,submit);
+ }
 }
 bool ReplaysPanel::Activate(const MenuAction& a,const ShellView& v,const netplay::PlayerPreferences& saved,MenuNavigation& nav,const Submit& submit,std::string& error) {
  // Any other request from these screens takes the status line back from Show in folder.
- if(a.id=="cap-generate"||a.id=="export-cancel"||a.id=="replay-log")folderAsked_=setAsked_=importAsked_=false;
+ if(a.id=="cap-generate"||a.id=="export-cancel"||a.id=="replay-log"||a.id.compare(0,9,"playlist-")==0)folderAsked_=setAsked_=importAsked_=false;
+ if(a.id=="replay-playlist"){nav.Push("replay-playlist");return true;}
+ if(a.id=="playlist-play"){StartPlaylist(ReplayPlaylist::Run::Watch,v,saved,submit,error);return true;}
+ if(a.id=="playlist-render-separate"){StartPlaylist(ReplayPlaylist::Run::SeparateExport,v,saved,submit,error);return true;}
+ if(a.id=="playlist-render-combined"){StartPlaylist(ReplayPlaylist::Run::CombinedExport,v,saved,submit,error);return true;}
+ if(a.id=="playlist-stop"){StopPlaylist(v,submit,error);return true;}
+ if(a.id=="playlist-clear"){
+  if(!playlist_.Running())playlist_.Clear();
+  return true;
+ }
  if(a.id=="set-watch-all"){
   if(const Set* set=FindSet(sets_,setShown_))WatchSet(v,*set,0,submit,error);
   return true;
@@ -420,6 +619,7 @@ bool ReplaysPanel::Activate(const MenuAction& a,const ShellView& v,const netplay
  }
  if(a.id=="export-cancel"){
   // Confirmed on the row. The game keeps no video of it; the notice says so once the encoder has gone.
+  if(playlist_.Running()&&playlist_.Kind()!=ReplayPlaylist::Run::Watch){StopPlaylist(v,submit,error);return true;}
   commands::Replay r;r.generation=v.session.generation;r.replay.mode=replay::Mode::CancelExport;
   if(!submit(std::move(r)))error=loc::T("error.queue_failed");
   return true;
@@ -460,13 +660,23 @@ bool netplay::PlayerPreferences::* ReplaysPanel::Accept(const MenuAction& a) {
  return nullptr;
 }
 void ReplaysPanel::Choose(const MenuAction& a,const ShellView& v,const netplay::PlayerPreferences& saved,MenuNavigation& nav,const Submit& submit,std::string& error) {
+ if(a.id.compare(0,9,"playlist:")==0){
+  const std::string key=a.id.substr(9);
+  if(a.text=="playlist-remove")playlist_.Remove(key);
+  else if(a.text=="playlist-move-up")playlist_.Move(key,-1);
+  else if(a.text=="playlist-move-down")playlist_.Move(key,1);
+  return;
+ }
  if(a.id=="replay-link"){
   folderAsked_=setAsked_=importAsked_=false;
   commands::Replay r;r.generation=v.session.generation;
-  if(a.text=="link-play")r.replay={replay::Mode::Watch,v.replays.link,WatchCaptionOf(v,v.replays.link)};
+  bool commit=false;
+  std::uint64_t id=0;
+  if(a.text=="link-play"){r.replay={replay::Mode::Watch,v.replays.link,WatchCaptionOf(v,v.replays.link)};id=queue_.PeekId();r.replay.id=id;commit=true;}
   else if(a.text=="link-import")r.replay={replay::Mode::Import,v.replays.link};
   else r.replay.mode=replay::Mode::DismissLink;
-  if(!submit(std::move(r)))error=loc::T("error.queue_failed");
+  if(!submit(std::move(r))){error=loc::T("error.queue_failed");return;}
+  if(commit)queue_.CommitId(id);
   return;
  }
  if(a.id.compare(0,4,"set:")==0){
@@ -483,6 +693,10 @@ void ReplaysPanel::Choose(const MenuAction& a,const ShellView& v,const netplay::
     // The first game's caption now; each next one from the Next video row on Replays.
     QueueSet(v,set,true);
     NextVideo(v,saved,nav);
+   }else if(a.text=="set-playlist"){
+    std::vector<QueuedGame> games;
+    for(const auto* game:set.games)games.push_back(QueuedFromReplay(v,*game));
+    playlist_.Add(games);
    }else if(a.text=="set-watch"){
     // The first game now; each next one from the Next game row on Replays, where the log comes back to.
     WatchSet(v,set,0,submit,error);
@@ -493,8 +707,16 @@ void ReplaysPanel::Choose(const MenuAction& a,const ShellView& v,const netplay::
  if(a.id.compare(0,7,"replay:")!=0)return;
  const std::string path=a.id.substr(7);
  folderAsked_=a.text=="show-folder";setAsked_=importAsked_=false;
- // Anything else asked of a replay ends a set being watched.
- queue_.Clear();setStep_=SetStep::Manual;
+ if(a.text=="playlist-add"){
+  if(const auto* shown=Find(v,path))playlist_.Add({QueuedFromReplay(v,*shown)});
+  return;
+ }
+ if(a.text=="playlist-remove"){playlist_.Remove("local:"+path);return;}
+ // Anything else asked of a replay ends the ad hoc set being watched; the
+ // saved playlist lives apart and survives Keep, Inputs and Show in folder.
+ if(a.text!="keep"&&a.text!="inputs"&&a.text!="show-folder"){
+  queue_.Clear();setStep_=SetStep::Manual;
+ }
  if(a.text=="show-folder"){
   // Explorer opens on the replay's own folder: the archive, or a usf4-replay-saver folder in it.
   commands::Service r;r.generation=v.session.generation;r.service=platform::ServiceAction::ShowReplayFile;r.servicePath=path;
@@ -578,39 +800,53 @@ bool ReplaysPanel::DrawCard(const ShellView& v,const MenuEntry& e,ImVec2 min,ImV
  if(!r)return false;
  auto* d=ImGui::GetWindowDrawList();const float s=Scale();const auto& c=v2::Colors();
  const bool set=e.id[0]=='s';
- // The right end: what Ember knows of it as a chip, and the date.
+ // A playlist puts the date under the matchup, leaving the right edge for its position.
+ const bool playlist=e.id.compare(0,9,"playlist:")==0;
  float right=max.x-16*s;
- const float dateWidth=ImGui::CalcTextSize(r->label.c_str()).x;
- d->AddText(ImVec2(right-dateWidth,min.y+(max.y-min.y-ImGui::GetFontSize())*.5f),c.muted,r->label.c_str());
- right-=dateWidth+14*s;
- const std::string tags=set?std::string():ReplayTagsText(*r);
+ if(!playlist){
+  const float dateWidth=ImGui::CalcTextSize(r->label.c_str()).x;
+  d->AddText(ImVec2(right-dateWidth,min.y+(max.y-min.y-ImGui::GetFontSize())*.5f),c.muted,r->label.c_str());
+  right-=dateWidth+14*s;
+ }
+ const std::string tags=set?std::string():playlist?e.value:ReplayTagsText(*r);
  if(!tags.empty()){right-=v2::ChipWidth(tags);v2::Chip(d,ImVec2(right,min.y+(max.y-min.y-ImGui::GetFontSize()*.78f-8*s)*.5f),tags,c.muted);right-=14*s;}
  // The players and the score between them (a set's by match); the fighters and how it went go under them.
  std::string score=r->summary?ScoreText(*r->summary):std::string();
  const Set* one=set?FindSet(sets_,e.id.substr(4)):nullptr;
  if(one){const auto wins=SetScore(*one);score=std::to_string(wins.first)+"-"+std::to_string(wins.second);}
- // The fighters' faces first, a set's the last game's.
- const float face=max.y-min.y-16*s;float x=min.x+16*s;
- for(int side=0;side<2;side++)if(ember::ValidFighter(r->fighters[side])){DrawCharacterPortrait(r->fighters[side],ImVec2(x,min.y+8*s),ImVec2(x+face,min.y+8*s+face),c.frame);x+=face+4*s;}
- if(x>min.x+16*s)x+=8*s;
- const float top=min.y+10*s;
+ if(score.empty())score="-";
+ const float top=min.y+10*s,face=max.y-min.y-16*s;
+ float x=min.x+16*s;
  ImGui::PushFont(HeadingFont());
  const std::string a=ReplayPlayerName(r->names,0),b=ReplayPlayerName(r->names,1);
- const float room=(right-x-ImGui::CalcTextSize(score.empty()?"-":score.c_str()).x-24*s)*.5f;
- const std::string fa=FitLabel(a,room),fb=FitLabel(b,room);
+ const float aw=ImGui::CalcTextSize(a.c_str()).x,bw=ImGui::CalcTextSize(b.c_str()).x;
+ const float scoreWidth=ImGui::CalcTextSize(score.c_str()).x;
+ float room=right-x-scoreWidth-24*s;
+ // Spend only the space left after both names on portraits, never on just one side.
+ if(room>=aw+bw+2*face+16*s&&ember::ValidFighter(r->fighters[0])&&ember::ValidFighter(r->fighters[1])){
+  for(int fighter:r->fighters){
+   DrawCharacterPortrait(fighter,ImVec2(x,min.y+8*s),ImVec2(x+face,min.y+8*s+face),c.frame);x+=face+4*s;
+  }
+  x+=8*s;
+  room-=2*face+16*s;
+ }
+ // Give a longer name any room its opponent does not need.
+ const std::string fa=FitLabel(a,room-(std::min)(room*.5f,bw)),fb=FitLabel(b,room-(std::min)(room*.5f,aw));
  for(const auto& name:r->names)NoteUserText(name);
  float at=x;
  d->AddText(ImVec2(at,top),c.text,fa.c_str());at+=ImGui::CalcTextSize(fa.c_str()).x+12*s;
- const std::string mid=score.empty()?"-":score;
- d->AddText(ImVec2(at,top),c.accent,mid.c_str());at+=ImGui::CalcTextSize(mid.c_str()).x+12*s;
+ d->AddText(ImVec2(at,top),c.accent,score.c_str());at+=scoreWidth+12*s;
  d->AddText(ImVec2(at,top),c.text,fb.c_str());
  const float below=top+ImGui::GetFontSize()+4*s;
  ImGui::PopFont();
  // Under the names: the fighters with their Ultras, then how it went. A match goes round by round
  // with its length; a set gives its game count, then game by game.
- std::string sub=r->summary?FightersUltraText(*r,r->summary->players):FightersText(*r),went;
+ std::string sub=HasPartners(*r)?FightersText(*r):r->summary?FightersUltraText(*r,r->summary->players):FightersText(*r),went;
  if(one)went=e.detail+" \xC2\xB7 "+SetScoresText(*one);
- else if(!set&&r->summary){went=ScoreChangesText(*r->summary);went+=(went.empty()?"":" \xC2\xB7 ")+replayinputs::Clock(r->summary->frames);}
+ else if(playlist){
+  went=r->label;
+  if(r->summary)went+=" \xC2\xB7 "+replayinputs::Clock(r->summary->frames);
+ }else if(!set&&r->summary){went=ScoreChangesText(*r->summary);went+=(went.empty()?"":" \xC2\xB7 ")+replayinputs::Clock(r->summary->frames);}
  d->AddText(ImVec2(x,below),c.text,FitLabel(sub,right-x).c_str());
  if(!went.empty())d->AddText(ImVec2(x,below+ImGui::GetFontSize()+3*s),c.muted,FitLabel(went,right-x).c_str());
  return true;

@@ -157,8 +157,14 @@ public:
     }
     // What Notifications holds: the cards, the tab and the waiting it counts.
     const Notifications& Notices() const { return notices_; }
-    // The game's battle log, opened from Replays, is back at the main menu: Replays again.
-    void ShowReplays() { ReplaysPanel::Show(menu_.navigation); }
+    // The game's battle log, opened from Replays, is back at the main menu: an active
+    // playlist returns to its progress/summary page, anything else to Replays.
+    void ShowReplays() {
+        if (replays_.Playlist().Running() || menu_.navigation.Screen() == "replay-playlist") {
+            menu_.navigation.Home();
+            menu_.navigation.Push("replay-playlist");
+        } else ReplaysPanel::Show(menu_.navigation);
+    }
     // The public archive's sets of one player, on Replays' Archive tab (ArchiveTab::OpenFor);
     // Back returns to the screen shown now.
     void OpenArchiveFor(const std::string& playerName) { archive_.OpenFor(playerName, menu_.navigation); }

@@ -673,7 +673,7 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
     const bool opening = choices.opening;
     const std::size_t count = e.choices.size(), across = e.popout ? 1 : grid.across, lines = (count + across - 1) / across;
     valuesAcross_ = across;
-    const float row = (e.popout ? 44 : 48) * s, inner = (e.popout ? 8 : 6) * s, foot = e.popout ? 0 : 30 * s;
+    const float minRow = (e.popout ? 44 : 48) * s, inner = (e.popout ? 8 : 6) * s, foot = e.popout ? 0 : 30 * s;
     // A value panel's head: its title (the row's label) and the count of its
     // choices, sharing the line as a row does (v2::ShareLine) in `room`.
     const std::string counted = loc::Tf("menu.choices_count", count);
@@ -684,8 +684,14 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
     const std::string keysLine = loc::Tf("menu.choices_keys", chosen == e.choices.end() ? e.value : chosen->label);
     const float keys = ImGui::CalcTextSize(keysLine.c_str()).x;
     const float panelWidth = (std::min)(list.W(), (std::max)({keys, across * grid.cell + (across - 1) * inner, titleWidth + countWidth + 24 * s}) + 24 * s);
-    const float headLine = !e.popout && head(panelWidth - 24 * s).under ? v2::UnderLine * s : 0;
-    const float height = lines * row + (lines - 1) * inner + 24 * s + (e.popout ? 22 : 38) * s + headLine + foot;
+    // A choice title can contain two full player names. Wrap above the count rather
+    // than squeezing both names into a fixed-height line.
+    const auto titleBlock = [&](ImDrawList* draw, ImVec2 pos, float room) {
+        const auto title = v2::Paragraph(draw, pos, room - 8 * s, e.label, 18 * s, v2::Colors().text, HeadingFont());
+        return head(room).under ? v2::UnderLine * s + title - 18 * s : 0.f;
+    };
+    const float headLine = e.popout ? 0.f : titleBlock(nullptr, {}, panelWidth - 24 * s);
+    const float height = lines * minRow + (lines - 1) * inner + 24 * s + (e.popout ? 22 : 38) * s + headLine + foot;
     if (e.popout) {
         // A popout opens where it was asked for: at the click, or beside the row for the pad
         // and keys, and turns back at the screen's edges.
@@ -720,9 +726,7 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
         const auto wp = ImGui::GetWindowPos();
         pd->AddRectFilled(wp, ImVec2(wp.x + 3 * s, wp.y + ImGui::GetWindowHeight()), col.accent);
         const float avail = ImGui::GetContentRegionAvail().x;
-        const v2::Share share = head(avail);
-        const float under = share.under ? v2::UnderLine * s : 0;
-        v2::Text(pd, ImVec2(at.x + 4 * s, at.y), avail - 8 * s - (share.under ? 0 : countWidth + 16 * s), e.label, 18 * s, col.text, HeadingFont());
+        const float under = titleBlock(pd, ImVec2(at.x + 4 * s, at.y), avail);
         pd->AddText(ImVec2(at.x + avail - countWidth - 4 * s, at.y + 2 * s + under), col.muted, counted.c_str());
         pd->AddLine(ImVec2(at.x, at.y + 28 * s + under), ImVec2(at.x + avail, at.y + 28 * s + under), col.border, Hairline());
         ImGui::Dummy(ImVec2(0, 30 * s + under));
@@ -735,6 +739,13 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
         const bool selected = i == navigation.ChoiceIndex(), current = option.id == e.chosen;
         if (i % across) ImGui::SameLine();
         const auto p = ImGui::GetCursorScreenPos();
+        // The grid drops to a single column before it runs out of room.
+        // In that column a long name can take a second line without moving a neighbour.
+        const float tick = current ? 22 * s : 0;
+        const float textWidth = cw - 24 * s - tick;
+        const float wrap = across == 1 ? textWidth : 0.f;
+        const float textHeight = ImGui::CalcTextSize(option.label.c_str(), nullptr, false, wrap).y;
+        const float row = (std::max)(minRow, textHeight + 16 * s);
         const v2::Box c{p, ImVec2(p.x + cw, p.y + row)};
         ImGui::PushID(static_cast<int>(i));
         const bool pressed = ImGui::InvisibleButton("##value", ImVec2(cw, row));
@@ -744,10 +755,11 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
         else if (hovered && pointerMoved) navigation.PointChoice(i);
         v2::CardGround(pd, c, selected, hovered, false);
         // The value in effect now is ticked, so the player sees where they start.
-        const float tick = current ? 22 * s : 0;
         if (current) pd->AddPolyline(std::array<ImVec2, 3>{ImVec2(p.x + 12 * s, p.y + row * .5f), ImVec2(p.x + 16 * s, p.y + row * .5f + 4 * s), ImVec2(p.x + 23 * s, p.y + row * .5f - 5 * s)}.data(), 3, col.accent, 0, 2.5f * s);
-        const std::string label = Fit(option.label, cw - 24 * s - tick, ImGui::GetFontSize(), ImGui::GetFont());
-        pd->AddText(ImVec2(p.x + 12 * s + tick, p.y + (row - ImGui::GetFontSize()) * .5f), !option.enabled ? col.muted : col.text, label.c_str());
+        const ImVec2 labelAt(p.x + 12 * s + tick, p.y + (row - textHeight) * .5f);
+        const auto ink = option.enabled ? col.text : col.muted;
+        if (across == 1) pd->AddText(ImGui::GetFont(), ImGui::GetFontSize(), labelAt, ink, option.label.c_str(), nullptr, wrap);
+        else v2::Text(pd, labelAt, textWidth, option.label, ImGui::GetFontSize(), ink, ImGui::GetFont());
         if (selected) v2::Focus(pd, c.min, c.max, false);
         if (selected && lastChoice_ != i) ScrollToFocus(navigation);
     }

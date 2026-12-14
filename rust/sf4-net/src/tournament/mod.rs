@@ -358,11 +358,16 @@ pub enum Request {
         sides: ember_protocol::replays::Sides,
     },
     /// Any other archived replay this player played, for the public replay
-    /// archive of the first of their bridges that keeps one.
+    /// archive of the first of their bridges that keeps one. An SFxT
+    /// `.sfxtreplay` names its own trusted bridge and the raw file's digest.
     ReplayArchive {
         path: String,
         #[serde(default)]
         sides: ember_protocol::replays::Sides,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        bridge_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        source_digest: Option<String>,
     },
     /// The set's pack, written to `path`.
     ReplayPack {
@@ -1361,7 +1366,21 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             path,
             sides,
         } => replays::send(shared, &bridge_id, &match_id, revision.0, &path, &sides).await,
-        Request::ReplayArchive { path, sides } => replays::archive(shared, &path, &sides).await,
+        Request::ReplayArchive {
+            path,
+            sides,
+            bridge_id,
+            source_digest,
+        } => {
+            replays::archive(
+                shared,
+                bridge_id.as_deref(),
+                &path,
+                &sides,
+                source_digest.as_deref(),
+            )
+            .await
+        }
         Request::ReplayPack {
             bridge_id,
             match_id,

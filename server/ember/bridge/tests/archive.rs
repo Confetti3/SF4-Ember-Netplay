@@ -7,6 +7,8 @@ mod common;
 mod duplicates;
 #[path = "archive/rounds.rs"]
 mod rounds;
+#[path = "archive/sfxt.rs"]
+mod sfxt;
 
 use std::sync::{
     Arc, Mutex,
@@ -136,6 +138,7 @@ async fn fixture_with(adjust: impl FnOnce(&mut ember_bridge::Config) + Send + 's
                 region: "us-east-1".into(),
                 access_key: "ember-test".into(),
                 public_base: "https://s3.example/replays".into(),
+                product: None,
             });
             // The sets these tests play are desk events' (the archive takes
             // no other set's games).

@@ -67,6 +67,7 @@ struct Capabilities {
     // stats (the Inputs row).
     bool replayGameList = false;
     bool replayVideo = false;
+    bool replayPlaylist = false; // Correlated watch completions and batch video export.
     bool replayMeter = false;
     bool replayInputs = false;
     // What the replay player offers beyond the transport while a replay plays

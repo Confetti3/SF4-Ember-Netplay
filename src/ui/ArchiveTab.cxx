@@ -116,6 +116,8 @@ MenuEntry EntryRow(const ShellView& v, const Entry& entry, bool idle, const std:
     if (several) row.choices.push_back({"archive-games", loc::T("replays.pick_game"), loc::T("replays.pick_game_detail")});
     row.choices.push_back(NeedsMenu("archive-watch", loc::T(several ? "replays.watch_set" : "replays.watch"), loc::T(several ? "replays.watch_set_detail" : "replays.watch_detail"),
         idle, v.replays.ready && v.archiveFetch.fetching.empty()));
+    if (v.replays.playlist) row.choices.push_back({"archive-playlist", loc::T("replays.playlist_add"),
+        loc::T(several ? "replays.playlist_add_set_detail" : "replays.playlist_add_archive_detail")});
     const std::string names[2] = {NameOf(entry, 0), NameOf(entry, 1)};
     if (profile) {
         // The players of the set other than the one listed: their cards replace the profile (PlayerPage).
@@ -384,7 +386,17 @@ std::vector<MenuEntry> ArchiveTab::SetRows(const ShellView& v, bool idle, std::s
     rows.push_back(ChoiceRow(NeedsMenu("archive-set-watch", loc::T("replays.watch_set"), loc::T("replays.watch_set_detail"), idle, ready)));
     for (std::size_t i = 0; i < entry->games.size(); ++i) {
         const Game& game = *entry->games[i];
-        auto row = ChoiceRow(NeedsMenu(kGamePrefix + std::to_string(i), loc::Tf("archive.game_n", i + 1), loc::T("replays.watch_from_detail"), idle, ready));
+        const std::string id = kGamePrefix + std::to_string(i);
+        const bool open = idle && ready;
+        const std::string reason = loc::T(idle ? "replays.not_ready" : "replays.open_log_room");
+        MenuEntry row = v.replays.playlist
+            ? Row(id, loc::Tf("archive.game_n", i + 1), open ? std::string(loc::T("replays.watch_from_detail")) : reason)
+            : ChoiceRow(NeedsMenu(id, loc::Tf("archive.game_n", i + 1), loc::T("replays.watch_from_detail"), idle, ready));
+        if (v.replays.playlist) {
+            row.choices = {{"archive-watch", loc::T("replays.watch_from"), open ? std::string(loc::T("replays.watch_from_detail")) : reason, open},
+                {"archive-playlist", loc::T("replays.playlist_add"), loc::T("replays.playlist_add_archive_detail"), true}};
+            row.chosen = open ? "archive-watch" : "archive-playlist";
+        }
         row.value = loc::Tf("replays.fighters", SideName(game, 0), SideName(game, 1));
         row.userText = true;
         row.detailText = DetailText::Name;
@@ -398,7 +410,7 @@ std::vector<MenuEntry> ArchiveTab::SetRows(const ShellView& v, bool idle, std::s
     return rows;
 }
 bool ArchiveTab::Activate(const MenuAction& a, const ShellView& v, const Submit& submit, MenuNavigation& nav, WatchQueue& queue, std::string& error) {
-    if (a.id == "archive-set-watch" || HasPrefix(a.id, kGamePrefix)) {
+    if (a.id == "archive-set-watch" || (HasPrefix(a.id, kGamePrefix) && !v.replays.playlist)) {
         // From the set's first game, or from the game picked.
         const Entry* entry = Find(setShown_);
         const auto from = a.id == "archive-set-watch" ? std::optional<std::size_t>(0) : RowKey<std::size_t>(a.id, kGamePrefix);
@@ -472,20 +484,41 @@ std::vector<QueuedGame> ArchiveTab::Games(const Entry& entry, const ShellView& v
         const std::string names[2] = {game->names[0], game->names[1]};
         const SkillBadge classes[2] = {BadgeOf(game->classes[0]), BadgeOf(game->classes[1])};
         queued.caption = replay::WatchCaption(names, classes, v.preferences.classEmblems);
+        queued.date = LocalTime(game->savedAt);
+        queued.label = queued.date + "  " + loc::Tf("replays.fighters", SideName(*game, 0), SideName(*game, 1));
+        for (int side = 0; side < 2; ++side) {
+            queued.names[side] = names[side];
+            queued.fighters[side] = game->fighters[side];
+            queued.classes[side] = classes[side];
+        }
         games.push_back(std::move(queued));
     }
     return games;
 }
-
 void ArchiveTab::WatchFrom(const Entry& entry, std::size_t from, const ShellView& v, const Submit& submit, WatchQueue& queue, std::string& error) const {
     if (!(v.replays.ready && v.archiveFetch.fetching.empty())) return;
     queue.Fill(Games(entry, v), false, from);
-    if (!submit(queue.Start(v))) error = loc::T("error.queue_failed");
+    if (!queue.StartNext(v, submit)) error = loc::T("error.queue_failed");
 }
 
-bool ArchiveTab::Choose(const MenuAction& a, const ShellView& v, const Submit& submit, MenuNavigation& nav, WatchQueue& queue, std::string& error) {
+bool ArchiveTab::Choose(const MenuAction& a, const ShellView& v, const Submit& submit, MenuNavigation& nav, WatchQueue& queue, ReplayPlaylist& playlist, std::string& error) {
+    if (HasPrefix(a.id, kGamePrefix)) {
+        const Entry* entry = Find(setShown_);
+        const auto at = RowKey<std::size_t>(a.id, kGamePrefix);
+        if (!entry || !at || *at >= entry->games.size()) return true;
+        if (a.text == "archive-watch") WatchFrom(*entry, *at, v, submit, queue, error);
+        else if (a.text == "archive-playlist" && v.replays.playlist) {
+            const auto games = Games(*entry, v);
+            if (*at < games.size()) playlist.Add({games[*at]});
+        }
+        return true;
+    }
     const Entry* entry = IsRow(a.id) ? Find(a.id.substr(std::string(RowPrefix).size())) : nullptr;
     if (!entry) return false;
+    if (a.text == "archive-playlist" && v.replays.playlist) {
+        playlist.Add(Games(*entry, v));
+        return true;
+    }
     if (a.text == "archive-games") {
         setShown_ = entry->id;
         nav.Push(place_.set);

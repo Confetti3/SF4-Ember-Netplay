@@ -171,7 +171,14 @@ static void GameDownloads() {
 	EXPECT(fetch.Published().fetching == Digest(3) && fetch.Published().fetched == 2);
 	fetch.Finish("");
 	EXPECT(fetch.Published().fetched == 3 && fetch.Published().fetchError.empty());
-	EXPECT(fetch.Begin(Digest(4)) && fetch.Published().fetchError.empty());
+	EXPECT(fetch.Begin(Digest(4), 11) && fetch.Published().fetchError.empty());
+	fetch.Withdraw(10);
+	EXPECT(fetch.Finish(""));
+	EXPECT(fetch.Begin(Digest(5), 12));
+	fetch.Withdraw(12);
+	EXPECT(!fetch.Begin(Digest(6), 13));
+	EXPECT(!fetch.Finish("") && fetch.Published().fetching.empty());
+	EXPECT(fetch.Begin(Digest(6), 13) && fetch.Finish(""));
 }
 
 // What the tab wants is asked of the runtime as it stands: the first page of its filter once, the next page once

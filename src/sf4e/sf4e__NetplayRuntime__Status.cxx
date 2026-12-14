@@ -654,6 +654,10 @@ PostPublishState Publish() {
 	snapshot.replays.ready = Game().caps.replays && snapshot.atMainMenu && replays.step == replaystore::Step::Idle && Game().replays.Ready();
 	snapshot.replays.notice = replays.notice; snapshot.replays.noticeError = replays.noticeError;
 	snapshot.replays.logOpens = replays.logOpens; snapshot.replays.returns = replays.returns;
+	snapshot.replays.playlist = Game().caps.replayPlaylist;
+	snapshot.replays.watchEnded = replays.watchEnded;
+	snapshot.replays.watchOutcome = replays.watchOutcome;
+	snapshot.replays.rejected = runtime->replayRejected;
 	snapshot.replays.link = runtime->replayLinkAsked;
 	snapshot.replays.captionShown = replays.captionShown;
 	Game().replays.TickPlayback(snapshot.inputDevice.type, snapshot.inputDevice.index, snapshot.inputDevice.connected);
@@ -662,7 +666,9 @@ PostPublishState Publish() {
 	if (snapshot.replays.playback.playback) snapshot.replays.lanes = Game().replays.PlaybackLanes();
 	snapshot.replays.exportStage = replays.exportStage; snapshot.replays.exportFrames = replays.exportFrames; snapshot.replays.exportTotal = replays.exportTotal;
 	snapshot.replays.exportEnded = replays.exportEnded; snapshot.replays.exportSaved = replays.exportSaved;
-	if (replays.captionShown) snapshot.replays.caption = replays.caption;
+	// The overlay caches the caption on session entry, before the first captured frame.
+	if (replays.captionShown || replays.exportStage == replay::ExportStage::Starting)
+		snapshot.replays.caption = replays.caption;
 	snapshot.replays.archive = Game().replays.LatestListing();
 	snapshot.replays.detail = Game().replays.LatestDetail();
 	snapshot.replays.setNotice = runtime->setNotice.text; snapshot.replays.setNoticeError = runtime->setNotice.error;

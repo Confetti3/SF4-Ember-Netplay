@@ -24,6 +24,17 @@ pub fn of_bridge(state: &AppState) -> Game {
         .map_or_else(Game::default, |rooms| rooms.game)
 }
 
+/// The game whose replay files the bridge's archive takes: its explicit
+/// `archive.product`, else its own game (`of_bridge`).
+pub fn archive_product(state: &AppState) -> Game {
+    state
+        .config
+        .archive
+        .as_ref()
+        .and_then(|archive| archive.product)
+        .unwrap_or_else(|| of_bridge(state))
+}
+
 /// The game a request is about: the one it names, else the bridge's own
 /// (`of_bridge`).
 pub fn requested(state: &AppState, named: Option<Game>) -> Game {

@@ -1,14 +1,17 @@
 #pragma once
-// A set's games still to start, one at a time: the one queue behind Replays'
-// Next game row, whether the set is on this PC (Sets) or in the public archive
-// (Archive). A game is a file to watch; an archive game is downloaded first,
-// by the command that starts it, which then watches the file. With
-// `exporting` the same games are made into videos instead (ReplaysPanel).
+// The ad hoc Next game / set export selection, its command builders, and the
+// one operation-id issuer shared with the saved playlist. A game is a file on
+// this PC, or an archive game downloaded first by the command that starts it.
+// The saved playlist lives apart in ReplayPlaylist so set, single and archive
+// watches never overwrite it. Ids are committed only when a submit accepts.
 #include "ShellAction.hxx"
 #include "ShellView.hxx"
 #include "../common/ReplayRequest.hxx"
+#include "../common/SkillBadge.hxx"
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,8 +24,34 @@ struct QueuedGame {
     std::string path, bridge, url, digest;
     // What Watch draws over it (replay::WatchCaption).
     replay::Caption caption;
+    // Playlist display snapshot: row label, date (export caption line),
+    // player names, fighters and classes.
+    std::string label, date;
+    std::string names[2];
+    int fighters[2] = {-1, -1};
+    SkillBadge classes[2];
     bool Archived() const { return !digest.empty(); }
+    // The entry's identity across listings: its local path or archive digest.
+    std::string Key() const { return Archived() ? "archive:" + digest : "local:" + path; }
 };
+
+inline bool QueuedKeyMatches(const QueuedGame& game, const std::string& key) {
+    if (game.Archived()) return key.size() == 8 + game.digest.size() && key.compare(0, 8, "archive:") == 0 && key.compare(8, std::string::npos, game.digest) == 0;
+    return key.size() == 6 + game.path.size() && key.compare(0, 6, "local:") == 0 && key.compare(6, std::string::npos, game.path) == 0;
+}
+inline ShellAction ReplayCommandFor(const ShellView& v, const QueuedGame& game, replay::Request request) {
+    if (!game.Archived()) {
+        commands::Replay command;
+        command.generation = v.session.generation;
+        request.path = game.path;
+        command.replay = std::move(request);
+        return command;
+    }
+    commands::ArchiveWatch command;
+    command.bridge = game.bridge; command.url = game.url; command.digest = game.digest;
+    command.watch = std::move(request);
+    return command;
+}
 
 class WatchQueue {
 public:
@@ -34,42 +63,39 @@ public:
         games_ = std::move(games);
         exporting_ = exporting;
     }
-    void Clear() { games_.clear(); }
+    void Clear() { games_.clear(); total_ = 0; exporting_ = false; }
     bool Empty() const { return games_.empty(); }
     // Whether the games are to be exported (and still some are).
     bool Exporting() const { return exporting_ && !games_.empty(); }
-    // Which game the front one is, of how many.
     std::size_t Position() const { return total_ - games_.size() + 1; }
     std::size_t Total() const { return total_; }
     const QueuedGame& Front() const { return games_.front(); }
-    void Pop() { games_.erase(games_.begin()); }
+    void PopFront() { games_.erase(games_.begin()); }
     // Whether the front game can start now: the game takes a replay, and an
     // archive game is not still being downloaded behind another.
     bool Ready(const ShellView& v) const { return !games_.empty() && v.replays.ready && (!Front().Archived() || v.archiveFetch.fetching.empty()); }
-    // The command that starts the front game, which then leaves the queue.
-    ShellAction Start(const ShellView& v) {
-        const QueuedGame game = std::move(games_.front());
-        games_.erase(games_.begin());
+    // The next operation id. CommitId only after a submit accepts the command.
+    std::uint64_t PeekId() const { return nextId_ + 1; }
+    void CommitId(std::uint64_t id) { if (id > nextId_) nextId_ = id; }
+    // Only a successful handoff consumes a game and its operation id.
+    bool StartNext(const ShellView& v, const std::function<bool(ShellAction)>& submit) {
+        if (!Ready(v)) return true;
         replay::Request watch;
         watch.mode = replay::Mode::Watch;
-        watch.caption = game.caption;
-        if (!game.Archived()) {
-            commands::Replay command;
-            command.generation = v.session.generation;
-            watch.path = game.path;
-            command.replay = std::move(watch);
-            return command;
-        }
-        commands::ArchiveWatch command;
-        command.bridge = game.bridge; command.url = game.url; command.digest = game.digest;
-        command.watch = std::move(watch);
-        return command;
+        watch.caption = Front().caption;
+        const auto id = PeekId();
+        watch.id = id;
+        if (!submit(ReplayCommandFor(v, Front(), std::move(watch)))) return false;
+        CommitId(id);
+        PopFront();
+        return true;
     }
 
 private:
     std::vector<QueuedGame> games_;
     std::size_t total_ = 0;
     bool exporting_ = false;
+    std::uint64_t nextId_ = 0;
 };
 
 } }

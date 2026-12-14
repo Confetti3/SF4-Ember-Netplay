@@ -279,6 +279,8 @@ struct Runtime {
     netplay::tournament::AssignmentList assignmentList;
     // The replay being sent to a bridge or the replay archive (SendSetReplays).
     platform::replays::ReplaySender replaySend;
+    // A request that failed before it reached the game's replay adapter.
+    std::uint64_t replayRejected = 0;
     // Save set pack's helper request (0 when none) and its file, and what the
     // Replays screen is told of the last pack saved or imported.
     std::uint64_t packRequest = 0;

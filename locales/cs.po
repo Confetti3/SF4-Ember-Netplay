@@ -1110,6 +1110,138 @@ msgstr "Balíček setu teď nejde uložit. Ember potřebuje spojení se službou
 msgid "replays.set_import_failed"
 msgstr "Tento soubor není celý záznam ani balíček setu, nic se neimportovalo."
 
+msgid "replays.playlist_title"
+msgstr "Playlist"
+
+msgid "replays.playlist_summary_label"
+msgstr "Poslední spuštění"
+
+msgid "replays.playlist_row"
+msgstr "Playlist ({0})"
+
+msgid "replays.playlist_row_detail"
+msgstr "Seřazené zápasy ke zhlédnutí po sobě nebo k exportu jako videa."
+
+msgid "replays.playlist_empty"
+msgstr "Playlist je prázdný"
+
+msgid "replays.playlist_empty_detail"
+msgstr "Přidejte zápasy ze Záznamů, setu nebo Archivu přes Přidat do playlistu."
+
+msgid "replays.playlist_add"
+msgstr "Přidat do playlistu"
+
+msgid "replays.playlist_add_detail"
+msgstr "Přidá tento zápas na stránku Playlist, v pořadí, ve kterém se zápasy sledují nebo exportují."
+
+msgid "replays.playlist_add_set_detail"
+msgstr "Přidá všechny zápasy setu na stránku Playlist, v pořadí, ve kterém se hrály."
+
+msgid "replays.playlist_add_archive_detail"
+msgstr "Přidá tento zápas na stránku Playlist; stáhne se při sledování nebo exportu."
+
+msgid "replays.playlist_remove"
+msgstr "Odebrat z playlistu"
+
+msgid "replays.playlist_remove_detail"
+msgstr "Odebere tento zápas ze stránky Playlist."
+
+msgid "replays.playlist_play"
+msgstr "Přehrát vše"
+
+msgid "replays.playlist_play_detail"
+msgstr "Přehrává každý zápas v pořadí. Zápasy, které už nejsou dostupné, se jednou přeskočí a běh skončí shrnutím."
+
+msgid "replays.playlist_render_separate"
+msgstr "Exportovat samostatné MP4"
+
+msgid "replays.playlist_render_separate_detail"
+msgstr "Exportuje jedno video pro každý zápas v pořadí."
+
+msgid "replays.playlist_render_combined"
+msgstr "Exportovat jedno MP4"
+
+msgid "replays.playlist_render_combined_detail"
+msgstr "Exportuje všechny zápasy do jednoho videa. Neúspěšný export ponechá celý playlist k dalšímu pokusu."
+
+msgid "replays.playlist_clear"
+msgstr "Vymazat playlist"
+
+msgid "replays.playlist_clear_detail"
+msgstr "Odebere všechny zápasy ze stránky Playlist."
+
+msgid "replays.playlist_stop"
+msgstr "Zastavit playlist"
+
+msgid "replays.playlist_stop_watch_detail"
+msgstr "Zastaví playlist po tomto zápasu; další už nespustí."
+
+msgid "replays.playlist_stop_render_detail"
+msgstr "Zruší export a zastaví playlist. Další pokus pokračuje od uloženého výběru."
+
+msgid "replays.playlist_playing"
+msgstr "Přehrávání {0} z {1}"
+
+msgid "replays.playlist_rendering"
+msgstr "Export {0} z {1}"
+
+msgid "replays.playlist_combining"
+msgstr "Export videa {0} z {1}"
+
+msgid "replays.playlist_running_detail"
+msgstr "Playlist běží, dokud neskončí nebo není zastaven."
+
+msgid "replays.playlist_entry_busy_detail"
+msgstr "Playlist právě běží; tuto položku bude možné upravit potom."
+
+msgid "replays.playlist_entry_detail"
+msgstr "Vyberte pro přesunutí nebo odebrání tohoto zápasu."
+
+msgid "replays.playlist_move_up"
+msgstr "Posunout nahoru"
+
+msgid "replays.playlist_move_up_detail"
+msgstr "Posune tento zápas o jedno místo dopředu."
+
+msgid "replays.playlist_move_down"
+msgstr "Posunout dolů"
+
+msgid "replays.playlist_move_down_detail"
+msgstr "Posune tento zápas o jedno místo dozadu."
+
+msgid "replays.playlist_position"
+msgstr "{0} z {1}"
+
+msgid "replays.playlist_unavailable"
+msgstr "Nedostupné"
+
+msgid "replays.playlist_unavailable_detail"
+msgstr "Tento zápas už není v archivu záznamů; při běhu playlistu se přeskočí."
+
+msgid "replays.playlist_busy"
+msgstr "Počkejte na dokončení playlistu, nebo ho nejdříve zastavte."
+
+msgid "replays.playlist_watch_done"
+msgstr "Playlist dokončen: zhlédnuto {0}, přeskočeno {1}."
+
+msgid "replays.playlist_watch_stopped"
+msgstr "Playlist zastaven: zhlédnuto {0}, přeskočeno {1}, zbývá {2}."
+
+msgid "replays.playlist_render_done"
+msgstr "Export dokončen: uloženo {0}, přeskočeno {1}."
+
+msgid "replays.playlist_render_stopped"
+msgstr "Export zastaven: uloženo {0}, zbývá {1}."
+
+msgid "replays.playlist_render_combined_stopped"
+msgstr "Export zastaven po {0} z {1} videí. Další pokus exportuje celý playlist znovu."
+
+msgid "replays.playlist_render_unavailable"
+msgstr "Export zastaven: zápas už není dostupný. Zkuste to znovu, až se vrátí, nebo ho odeberte."
+
+msgid "replays.playlist_render_unavailable_combined"
+msgstr "Export zastaven: zápas už není dostupný. Zkuste to znovu, až se vrátí, nebo ho před novým exportem celého playlistu odeberte."
+
 msgid "settings.training_auto_ready"
 msgstr "Připravit mě při výzvě z Tréninku"
 

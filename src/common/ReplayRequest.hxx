@@ -36,6 +36,14 @@ struct Caption {
 	bool Any() const { return names || line || set || mark; }
 };
 
+enum class WatchOutcome { Finished, Stopped, Failed };
+
+// Only combined exports share a batch. Each request still has its own completion id.
+struct Batch {
+	std::uint64_t id = 0;
+	std::uint32_t index = 0, count = 0;
+};
+
 struct Request {
 	Mode mode = Mode::None;
 	std::string path;
@@ -47,9 +55,9 @@ struct Request {
 	bool meter = false;
 	// With Keep: kept, or no longer.
 	bool keep = false;
-	// With Export: the sender's number for it (not 0), which the export's
-	// end is told with (sf4e__ReplayStore.hxx: Status).
+	// Nonzero for operations whose caller awaits this specific completion.
 	std::uint64_t id = 0;
+	Batch batch;
 };
 
 } }

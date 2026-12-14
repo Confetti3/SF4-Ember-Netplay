@@ -424,3 +424,311 @@ void ReplayJourneys() {
   InputsJourney(h,false);
   h.view.replays=ReplaysView{};h.Frame();}
 }
+namespace {
+std::vector<MenuEntry> RowsNow(Harness& h){
+ std::vector<MenuEntry> out;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& rows){out=rows;});h.Frame();SetMenuEntriesProbe({});return out;
+}
+const MenuEntry* FindRow(const std::vector<MenuEntry>& rows,const std::string& id){
+ for(const auto& row:rows)if(row.id==id)return &row;return nullptr;
+}
+const MenuChoice* FindChoice(const MenuEntry& row,const char* id){
+ for(const auto& choice:row.choices)if(choice.id==id)return &choice;return nullptr;
+}
+// Opens a row's choices and picks `choiceId` by stepping the highlighted option from its chosen one.
+void PickMenuChoice(Harness& h,const std::string& rowId,const char* choiceId){
+ const auto rows=RowsNow(h);
+ const auto* row=FindRow(rows,rowId);Check(row!=nullptr,"A row with choices was missing");
+ std::size_t from=0,to=0;
+ for(std::size_t i=0;i<row->choices.size();++i){
+  if(row->choices[i].id==row->chosen)from=i;
+  if(row->choices[i].id==choiceId)to=i;
+ }
+ Check(FindChoice(*row,choiceId)!=nullptr,"A row did not offer the expected choice");
+ h.Choose(rowId.c_str());
+ if(to>from)for(std::size_t i=from;i<to;++i)h.Press(MenuInput::Right);
+ else for(std::size_t i=to;i<from;++i)h.Press(MenuInput::Left);
+ h.Press(MenuInput::Select);
+}
+// Adds a local replay to the saved playlist from its Replays row action.
+void AddFromRow(Harness& h,const std::string& path){
+ h.Screen("replays");PickMenuChoice(h,"replay:"+path,"playlist-add");
+}
+std::vector<const commands::Replay*> ReplayCommands(const Harness& h){
+ std::vector<const commands::Replay*> out;
+ for(const auto& action:h.actions)if(const auto* replay=As<commands::Replay>(action))
+  if(replay->replay.mode==sf4e::replay::Mode::Watch||replay->replay.mode==sf4e::replay::Mode::Export)out.push_back(replay);
+ return out;
+}
+void ConfirmRow(Harness& h,const char* id){
+ h.FocusOn(id);h.Press(MenuInput::Select);h.Press(MenuInput::Right);h.Press(MenuInput::Select);
+}
+}
+// The saved ordered playlist: row actions add arbitrary matches across sets,
+// Keep/Inputs/filtering do not clear it, and the page moves, removes and clears entries.
+void PlaylistSelectionJourney(){
+ using namespace sf4e;Harness h;h.Frame();
+ h.view.replays.playlist=true;h.view.replays.ready=true;
+ auto a=Listed("C:\\r\\p1.emberreplay","2026-11-05 20:00"),b=Listed("C:\\r\\p2.emberreplay","2026-11-05 20:05"),c=Listed("C:\\r\\p3.emberreplay","2026-11-05 20:10");
+ a.names[0]="Alice";a.names[1]="Bob";a.fighters[0]=0;a.fighters[1]=1;a.time=100;
+ b.names[0]="Carol";b.names[1]="Dave";b.fighters[0]=2;b.fighters[1]=3;b.time=200;
+ c.names[0]="Alice";c.names[1]="Bob";c.fighters[0]=0;c.fighters[1]=1;c.time=300;
+ List(h,{a,b,c});h.Screen("replays");
+ auto rows=RowsNow(h);
+ const auto* row=FindRow(rows,"replay-playlist");
+ Check(row&&row->label==loc::Tf("replays.playlist_row",0)&&row->enabled,"The Playlist row near the filter was not listed with its count");
+ const auto* watchRow=FindRow(rows,"replay:"+std::string("C:\\r\\p1.emberreplay"));
+ Check(watchRow&&FindChoice(*watchRow,"playlist-add"),"A replay row did not offer Add to playlist when the feature is on");
+ AddFromRow(h,"C:\\r\\p1.emberreplay");
+ h.Screen("replays");PickMenuChoice(h,"replay:C:\\r\\p3.emberreplay","playlist-add");
+ h.Screen("replays");rows=RowsNow(h);
+ Check(FindRow(rows,"replay-playlist")->label==loc::Tf("replays.playlist_row",2),"The Playlist count did not follow two added matches");
+ Check(FindChoice(*FindRow(rows,"replay:C:\\r\\p1.emberreplay"),"playlist-remove")!=nullptr,"An added match did not offer Remove from playlist");
+ // Keep, Inputs and the filter leave the saved selection untouched.
+ h.Screen("replays");PickMenuChoice(h,"replay:C:\\r\\p1.emberreplay","keep");
+ h.Screen("replays");PickMenuChoice(h,"replay:C:\\r\\p1.emberreplay","inputs");
+ Check(h.shell.Navigation().Screen()=="replay-inputs","Inputs and stats did not open from the row");
+ h.Press(MenuInput::Back);h.Screen("replays");
+ h.Choose("replay-filter");h.FocusOn("rf-show");h.Press(MenuInput::Right);h.Press(MenuInput::Right);h.Press(MenuInput::Back);
+ rows=RowsNow(h);
+ Check(FindRow(rows,"replay-playlist")&&FindRow(rows,"replay-playlist")->label==loc::Tf("replays.playlist_row",2),"Keep, Inputs or the filter cleared or changed the playlist");
+ // The page lists the matches in order with move, remove and clear.
+ h.Screen("replays");h.Choose("replay-playlist");
+ Check(h.shell.Navigation().Screen()=="replay-playlist","The Playlist row did not open the Playlist page");
+ rows=RowsNow(h);
+ const std::string first="playlist:local:C:\\r\\p1.emberreplay",second="playlist:local:C:\\r\\p3.emberreplay";
+ std::vector<std::string> ids;for(const auto& entry:rows)if(entry.id.compare(0,9,"playlist:")==0)ids.push_back(entry.id);
+ Check(ids==std::vector<std::string>({first,second}),"The Playlist page did not list the saved matches in add order");
+ Check(FindRow(rows,first)->value==loc::Tf("replays.playlist_position",1,2)&&FindRow(rows,second)->value==loc::Tf("replays.playlist_position",2,2),
+  "The Playlist entries do not show their readable place counts");
+ Check(FindRow(rows,first)->choices.size()==3&&FindRow(rows,first)->chosen=="playlist-move-down"&&FindChoice(*FindRow(rows,first),"playlist-move-up")&&
+  !FindChoice(*FindRow(rows,first),"playlist-move-up")->enabled,"The first entry did not offer move down and remove with move up disabled");
+ PickMenuChoice(h,second,"playlist-move-up");
+ rows=RowsNow(h);
+ ids.clear();for(const auto& entry:rows)if(entry.id.compare(0,9,"playlist:")==0)ids.push_back(entry.id);
+ Check(ids==std::vector<std::string>({second,first}),"Move up did not reorder the Playlist");
+ PickMenuChoice(h,second,"playlist-remove");
+ rows=RowsNow(h);
+ Check(FindRow(rows,first)&&!FindRow(rows,second),"Remove did not take the entry out of the Playlist");
+ h.Choose("playlist-clear");
+ rows=RowsNow(h);
+ Check(FindRow(rows,"playlist-empty")&&FindRow(rows,"playlist:local:C:\\r\\p1.emberreplay")==nullptr,"Clear playlist did not empty the Playlist");
+ h.Screen("replays");rows=RowsNow(h);
+ Check(FindRow(rows,"replay-playlist")->label==loc::Tf("replays.playlist_row",0),"The Playlist count did not return to zero after Clear");
+ h.view.replays=ReplaysView{};
+}
+// Play all: unavailable entries are skipped once, launches await readiness and
+// matching ids, duplicate/stale completions are ignored, and Stop never autostarts again.
+void PlaylistWatchJourney(){
+ using namespace sf4e;Harness h;h.Frame();
+ h.view.replays.playlist=true;h.view.replays.ready=true;
+ auto a=Listed("C:\\r\\w1.emberreplay","2026-11-06 20:00"),b=Listed("C:\\r\\w2.emberreplay","2026-11-06 20:05"),c=Listed("C:\\r\\w3.emberreplay","2026-11-06 20:10");
+ a.names[0]="Alice";a.names[1]="Bob";a.fighters[0]=0;a.fighters[1]=1;a.time=100;
+ b.names[0]="Carol";b.names[1]="Dave";b.fighters[0]=2;b.fighters[1]=3;b.time=200;
+ c.names[0]="Eve";c.names[1]="Frank";c.fighters[0]=4;c.fighters[1]=5;c.time=300;
+ List(h,{a,b,c});
+ AddFromRow(h,"C:\\r\\w1.emberreplay");AddFromRow(h,"C:\\r\\w2.emberreplay");AddFromRow(h,"C:\\r\\w3.emberreplay");
+ List(h,{a,c}); // b is no longer available
+ h.Screen("replays");h.Choose("replay-playlist");
+ auto sent=h.actions.size();h.Choose("playlist-play");
+ auto commands=ReplayCommands(h);
+ Check(h.actions.size()==sent+1&&commands.size()==1&&commands[0]->replay.mode==replay::Mode::Watch&&commands[0]->replay.path=="C:\\r\\w1.emberreplay"&&commands[0]->replay.id!=0,
+  "Play all did not start the first available match with a nonzero id");
+ const auto firstId=commands[0]->replay.id;
+ auto rows=RowsNow(h);
+ Check(FindRow(rows,"playlist-progress")&&FindRow(rows,"playlist-stop"),"A running playlist did not show progress and Stop");
+ // Readiness after playback holds the next launch; the unavailable b is skipped once.
+ h.view.replays.ready=false;h.view.replays.watchEnded=firstId;h.view.replays.watchOutcome=replay::WatchOutcome::Finished;h.Frame();
+ Check(ReplayCommands(h).size()==1,"Play all started another match before the game was ready");
+ h.view.replays.watchEnded=firstId;h.Frame(); // duplicate completion
+ h.view.replays.ready=true;h.Frame();
+ commands=ReplayCommands(h);
+ Check(commands.size()==2&&commands[1]->replay.path=="C:\\r\\w3.emberreplay"&&commands[1]->replay.id!=firstId,
+  "Play all did not skip the unavailable match once and start the next");
+ const auto secondId=commands[1]->replay.id;
+ // A stale old completion must not complete the new watch.
+ h.view.replays.watchEnded=firstId;h.view.replays.watchOutcome=replay::WatchOutcome::Finished;h.Frame();
+ Check(ReplayCommands(h).size()==2,"A stale watch completion advanced the playlist");
+ h.view.replays.watchEnded=secondId;h.view.replays.watchOutcome=replay::WatchOutcome::Stopped;h.Frame();
+ rows=RowsNow(h);
+ Check(FindRow(rows,"playlist-summary")&&FindRow(rows,"playlist-summary")->value==loc::Tf("replays.playlist_watch_stopped",1,1,1),
+  "Stopping a watched entry did not end with the watched/skipped/left summary");
+ Check(FindRow(rows,"playlist-progress")==nullptr,"The playlist progress outlived a stopped run");
+ Check(FindRow(rows,"playlist:local:C:\\r\\w3.emberreplay")!=nullptr,"Stop discarded the unfinished match instead of leaving it ready to resume");
+ h.Frame(0,2);
+ Check(ReplayCommands(h).size()==2,"A stopped playlist started another match");
+
+ // Failed launches and pre-launch rejections skip once and end with a summary.
+ Harness k;k.Frame();k.view.replays.playlist=true;k.view.replays.ready=true;
+ auto d=Listed("C:\\r\\f1.emberreplay","2026-11-06 21:00"),e=Listed("C:\\r\\f2.emberreplay","2026-11-06 21:05");
+ List(k,{d,e});AddFromRow(k,"C:\\r\\f1.emberreplay");AddFromRow(k,"C:\\r\\f2.emberreplay");
+ k.Screen("replays");k.Choose("replay-playlist");
+ k.Choose("playlist-play");
+ commands=ReplayCommands(k);
+ Check(commands.size()==1&&commands[0]->replay.path=="C:\\r\\f1.emberreplay","The failed-launch playlist did not start its first match");
+ k.view.replays.watchEnded=commands[0]->replay.id;k.view.replays.watchOutcome=replay::WatchOutcome::Failed;k.Frame();
+ commands=ReplayCommands(k);
+ Check(commands.size()==2&&commands[1]->replay.path=="C:\\r\\f2.emberreplay","A failed watch launch was not skipped once");
+ k.view.replays.rejected=commands[1]->replay.id;k.Frame();
+ rows=RowsNow(k);
+ Check(FindRow(rows,"playlist-summary")&&FindRow(rows,"playlist-summary")->value==loc::Tf("replays.playlist_watch_done",0,2),
+  "Rejected launches did not end the playlist with the skip summary");
+ k.view.replays.rejected=commands[1]->replay.id;k.Frame();
+ Check(ReplayCommands(k).size()==2,"A duplicate rejection restarted a finished playlist");
+
+ // Stop while a watch is outstanding halts the run and never autostarts after it.
+ Harness s;s.Frame();s.view.replays.playlist=true;s.view.replays.ready=true;
+ auto x=Listed("C:\\r\\s1.emberreplay","2026-11-06 22:00"),y=Listed("C:\\r\\s2.emberreplay","2026-11-06 22:05");
+ List(s,{x,y});AddFromRow(s,"C:\\r\\s1.emberreplay");AddFromRow(s,"C:\\r\\s2.emberreplay");
+ s.Screen("replays");s.Choose("replay-playlist");s.Choose("playlist-play");
+ commands=ReplayCommands(s);const auto stoppedId=commands[0]->replay.id;
+ ConfirmRow(s,"playlist-stop");
+ rows=RowsNow(s);
+ Check(FindRow(rows,"playlist-summary")&&FindRow(rows,"playlist-summary")->value==loc::Tf("replays.playlist_watch_stopped",0,0,2),
+  "Stop did not halt the playlist with the remaining entries counted");
+ s.view.replays.watchEnded=stoppedId;s.view.replays.watchOutcome=replay::WatchOutcome::Finished;s.Frame(0,2);
+ Check(ReplayCommands(s).size()==1,"The playlist autostarted after Stop");
+
+ // A refused submit keeps the entry and does not consume its operation id.
+ Harness r;r.Frame();r.view.replays.playlist=true;r.view.replays.ready=true;
+ auto z=Listed("C:\\r\\q1.emberreplay","2026-11-06 23:00");List(r,{z});
+ AddFromRow(r,"C:\\r\\q1.emberreplay");r.Screen("replays");r.Choose("replay-playlist");
+ r.accept=false;const auto before=r.actions.size();r.Choose("playlist-play");
+ Check(ReplayCommands(r).size()==1,"The refused submit was not attempted");
+ r.accept=true;rows=RowsNow(r);
+ Check(FindRow(rows,"playlist:local:C:\\r\\q1.emberreplay")&&FindRow(rows,"playlist-summary")->value==loc::T("error.queue_failed"),
+  "A refused submit dropped the playlist entry or hid the failure");
+ r.Choose("playlist-play");
+ commands=ReplayCommands(r);
+ Check(commands.size()==2&&commands[1]->replay.path=="C:\\r\\q1.emberreplay"&&commands[1]->replay.id==commands[0]->replay.id,
+  "A refused submit consumed the operation id or changed the entry");
+ r.view.replays=ReplaysView{};r.Frame();
+}
+// Render separate and combined MP4s: failures retain the right items, combined
+// restarts from the first with a new batch id, and Stop/cancel aborts cleanup.
+void PlaylistRenderJourney(){
+ using namespace sf4e;Harness h;h.Frame();
+ h.view.replays.playlist=true;h.view.replays.ready=true;h.view.preferences.exportNames=true;h.view.preferences.exportLine=true;h.view.preferences.exportMark=true;
+ auto a=Listed("C:\\r\\e1.emberreplay","2026-11-07 20:00"),b=Listed("C:\\r\\e2.emberreplay","2026-11-07 20:05");
+ a.names[0]="Alice";a.names[1]="Bob";a.fighters[0]=0;a.fighters[1]=1;a.time=100;
+ b.names[0]="Carol";b.names[1]="Dave";b.fighters[0]=2;b.fighters[1]=3;b.time=200;
+ List(h,{a,b});AddFromRow(h,"C:\\r\\e1.emberreplay");AddFromRow(h,"C:\\r\\e2.emberreplay");
+ h.Screen("replays");h.Choose("replay-playlist");
+ // Separate: a failed export keeps the failed front for retry and stops.
+ h.Choose("playlist-render-separate");
+ auto commands=ReplayCommands(h);
+ Check(commands.size()==1&&commands[0]->replay.mode==replay::Mode::Export&&commands[0]->replay.path=="C:\\r\\e1.emberreplay"&&
+  commands[0]->replay.id!=0&&commands[0]->replay.batch.id==0,"Render separate MP4s did not export the first entry without a combined batch");
+ const auto firstId=commands[0]->replay.id;
+ h.view.replays.exportEnded=firstId;h.view.replays.exportSaved=false;h.Frame();
+ auto rows=RowsNow(h);
+ Check(FindRow(rows,"playlist-summary")&&FindRow(rows,"playlist-summary")->value==loc::Tf("replays.playlist_render_stopped",0,2)&&
+  FindRow(rows,"playlist:local:C:\\r\\e1.emberreplay"),"A failed separate export did not retain the failed item for retry");
+ h.Frame(0,2);
+ Check(ReplayCommands(h).size()==1,"A failed separate export kept rendering later entries");
+ h.Choose("playlist-render-separate");
+ commands=ReplayCommands(h);
+ Check(commands.size()==2&&commands[1]->replay.path=="C:\\r\\e1.emberreplay"&&commands[1]->replay.id!=firstId,
+  "Retrying a separate export did not resume at the failed entry with a new id");
+ const auto retryId=commands[1]->replay.id;
+ h.view.replays.exportEnded=retryId;h.view.replays.exportSaved=true;h.Frame();
+ commands=ReplayCommands(h);
+ Check(commands.size()==3&&commands[2]->replay.path=="C:\\r\\e2.emberreplay"&&commands[2]->replay.id!=retryId,
+  "A saved separate video did not advance to the next entry");
+ const auto secondId=commands[2]->replay.id;
+ h.view.replays.exportEnded=retryId;h.view.replays.exportSaved=true;h.Frame(); // duplicate old completion
+ Check(ReplayCommands(h).size()==3,"A duplicate export completion advanced a separate render");
+ h.view.replays.exportEnded=secondId;h.view.replays.exportSaved=true;h.Frame();
+ rows=RowsNow(h);
+ Check(FindRow(rows,"playlist-summary")&&FindRow(rows,"playlist-summary")->value==loc::Tf("replays.playlist_render_done",2,0)&&
+  FindRow(rows,"playlist-empty"),"Finishing separate renders did not clear the playlist with a done summary");
+
+ // Combined: one shared batch id, first selection kept on failure, new batch on retry,
+ // cancel aborts the run and leaves the selection.
+ Harness k;k.Frame();k.view.replays.playlist=true;k.view.replays.ready=true;
+ List(k,{a,b});AddFromRow(k,"C:\\r\\e1.emberreplay");AddFromRow(k,"C:\\r\\e2.emberreplay");
+ k.Screen("replays");k.Choose("replay-playlist");
+ k.Choose("playlist-render-combined");
+ commands=ReplayCommands(k);
+ Check(commands.size()==1&&commands[0]->replay.mode==replay::Mode::Export&&commands[0]->replay.path=="C:\\r\\e1.emberreplay"&&
+  commands[0]->replay.batch.id!=0&&commands[0]->replay.batch.index==0&&commands[0]->replay.batch.count==2&&
+  commands[0]->replay.id!=commands[0]->replay.batch.id,"Combined render did not send the first entry with a nonzero batch id and count");
+ const auto batch1=commands[0]->replay.batch.id;const auto combinedFirst=commands[0]->replay.id;
+ k.view.replays.exportEnded=combinedFirst;k.view.replays.exportSaved=true;k.Frame();
+ commands=ReplayCommands(k);
+ Check(commands.size()==2&&commands[1]->replay.path=="C:\\r\\e2.emberreplay"&&commands[1]->replay.batch.id==batch1&&
+  commands[1]->replay.batch.index==1&&commands[1]->replay.batch.count==2&&commands[1]->replay.id!=combinedFirst,
+  "Combined render did not share its batch id and advance the index");
+ const auto combinedSecond=commands[1]->replay.id;
+ k.view.replays.exportEnded=combinedFirst;k.view.replays.exportSaved=true;k.Frame(); // stale duplicate
+ Check(ReplayCommands(k).size()==2,"A stale combined completion emitted another clip");
+ k.view.replays.exportEnded=combinedSecond;k.view.replays.exportSaved=false;k.Frame();
+ rows=RowsNow(k);
+ Check(FindRow(rows,"playlist-summary")&&FindRow(rows,"playlist-summary")->value==loc::Tf("replays.playlist_render_combined_stopped",1,2),
+  "A failed combined clip did not stop with the combined summary");
+ Check(FindRow(rows,"playlist:local:C:\\r\\e1.emberreplay")&&FindRow(rows,"playlist:local:C:\\r\\e2.emberreplay"),
+  "A failed combined render dropped part of the selection");
+ k.Choose("playlist-render-combined");
+ commands=ReplayCommands(k);
+ Check(commands.size()==3&&commands[2]->replay.path=="C:\\r\\e1.emberreplay"&&commands[2]->replay.batch.id!=0&&
+  commands[2]->replay.batch.id!=batch1&&commands[2]->replay.batch.index==0&&commands[2]->replay.batch.count==2,
+  "Retrying a combined render did not restart from the first entry with a new batch id");
+ const auto batch2=commands[2]->replay.batch.id;const auto retryCombined=commands[2]->replay.id;
+ // Stop during a combined export sends CancelExport, resets the batch and ignores its stale end.
+ const auto beforeStop=k.actions.size();
+ k.accept=false;
+ ConfirmRow(k,"playlist-stop");
+ const auto cancelsThisExport=[&](const commands::Replay& r){
+  return r.replay.mode==replay::Mode::CancelExport&&r.replay.id==retryCombined&&r.replay.path.empty();
+ };
+ Check(k.actions.size()>beforeStop&&Is<commands::Replay>(k.actions.back(),cancelsThisExport),
+  "Stopping a combined render did not send CancelExport");
+ const auto refused=k.actions.size();
+ k.accept=true;k.Frame(0,2);
+ Check(k.actions.size()==refused+1&&Is<commands::Replay>(k.actions.back(),cancelsThisExport),
+  "A refused Stop must retain its id and be delivered exactly once after the command queue recovers");
+ rows=RowsNow(k);
+ Check(FindRow(rows,"playlist-summary")&&FindRow(rows,"playlist-summary")->value==loc::Tf("replays.playlist_render_combined_stopped",0,2),
+  "Stopping a combined render did not summarize the abort");
+ const auto afterStop=ReplayCommands(k).size();
+ k.view.replays.exportEnded=retryCombined;k.view.replays.exportSaved=true;k.Frame(0,2);
+ Check(ReplayCommands(k).size()==afterStop,"A cancelled combined render advanced or restarted on its stale completion");
+ k.Choose("playlist-render-combined");
+ commands=ReplayCommands(k);
+ Check(commands.size()==4&&commands[3]->replay.batch.id!=batch2&&commands[3]->replay.batch.index==0,
+  "Restarting a combined render after Stop did not use a new batch id");
+ // A successful combined batch clears the selection.
+ const auto finalBatch=commands[3]->replay.batch.id;const auto finalFirst=commands[3]->replay.id;
+ k.view.replays.exportEnded=finalFirst;k.view.replays.exportSaved=true;k.Frame();
+ commands=ReplayCommands(k);
+ Check(commands.size()==5&&commands[4]->replay.batch.id==finalBatch&&commands[4]->replay.batch.index==1,"The combined retry did not render its second clip");
+ k.view.replays.exportEnded=commands[4]->replay.id;k.view.replays.exportSaved=true;k.Frame();
+ rows=RowsNow(k);
+ Check(FindRow(rows,"playlist-empty")&&FindRow(rows,"playlist-summary")->value==loc::Tf("replays.playlist_render_done",2,0),
+  "A saved combined video did not consume the playlist with its summary");
+ k.view.replays=ReplaysView{};h.view.replays=ReplaysView{};
+}
+// SFxT rows name their teams from the recorded partner ids and never show
+// fabricated SF4 Ultra or appearance lines.
+void PartnerRowJourney(){
+ using namespace sf4e;Harness h;h.Frame();
+ auto r=Listed("C:\\r\\team.sfxtreplay","2026-11-08 20:00");r.names[0]="Player 1";r.names[1]="Player 2";
+ r.fighters[0]=0;r.fighters[1]=1;r.partners[0]=2;r.partners[1]=3;
+ r.summary=replayinputs::Summary{};r.summary->scored=true;r.summary->score[0]=2;r.summary->score[1]=1;r.summary->frames=3600;
+ r.summary->players[0]={0,1,2,-1,2,0};r.summary->players[1]={1,0,1,-1,2,0};
+ List(h,{r});h.view.replays.ready=true;h.Screen("replays");
+ std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});h.Frame();SetMenuEntriesProbe({});
+ const auto* row=FindRow(rows,"replay:C:\\r\\team.sfxtreplay");
+ Check(row!=nullptr,"The SFxT partner replay row was missing");
+ const std::string team0=loc::Tf("room.lineup_names",selection::FindFighter(0)->name,selection::FindFighter(2)->name);
+ const std::string team1=loc::Tf("room.lineup_names",selection::FindFighter(1)->name,selection::FindFighter(3)->name);
+ Check(row->detail.find(team0)!=std::string::npos&&row->detail.find(team1)!=std::string::npos,"SFxT detail did not name both teams from the partner ids");
+ Check(row->detail.find(loc::T("inputs.look_unknown"))==std::string::npos&&row->detail.find(UltraLabel(2))==std::string::npos,
+  "SFxT detail showed fabricated SF4 look or Ultra information");
+ h.view.replays=ReplaysView{};h.Frame();
+}
+void PlaylistJourneys(){
+ PlaylistSelectionJourney();
+ PlaylistWatchJourney();
+ PlaylistRenderJourney();
+ PartnerRowJourney();
+}
