@@ -83,22 +83,14 @@ SessionProtocol::SessionJoinRequest SessionClient::BuildJoinRequest() const {
 }
 
 void SessionClient::TrySendPendingJoinRequest() {
-	if (!_joinRequestPending || !_transport || !_connected || _stepCounter < _joinRequestNextStep) return;
+	if (!_pendingJoin) return;
+	const auto now = _nowMs();
+	if (now < _pendingJoin->dueMs) return;
 	json payload = BuildJoinRequest();
 	const auto sent = Send(payload, nullptr);
-	if (sent == session::SendResult::Queued) {
-		// Local queue acceptance is not authenticated admission.  Keep the
-		// request pending until a committed custom-room snapshot or a legacy data
-		// update proves this exact CID was admitted. A control send can fail after
-		// this enqueue during leader recovery, and the retry is idempotent at the
-		// server.
-		_joinRequestNextStep = _stepCounter + 8;
-		return;
-	}
-	// The CID response and the authenticated join request are separate
-	// reliable messages. A temporary degraded/rebinding transport must not
-	// consume the one-shot projection admission request.
-	_joinRequestNextStep = _stepCounter + ((sent == session::SendResult::NotConnected || sent == session::SendResult::QueueFull) ? 1 : 4);
+	// Only authenticated admission settles the request, not local enqueue.
+	_pendingJoin->Sent(now, sent);
+	if (sent == session::SendResult::Queued) return;
 	if (sent != session::SendResult::NotConnected && sent != session::SendResult::QueueFull) {
 		spdlog::warn("Client: join request send failed (result {})", static_cast<int>(sent));
 		_roomError = "runtime.room_request_failed";
@@ -106,6 +98,8 @@ void SessionClient::TrySendPendingJoinRequest() {
 }
 
 void SessionClient::PumpTerminalAcks() {
+	if (_pendingTerminalAcks.empty()) return;
+	const auto now = _nowMs();
 	// Every recipient acknowledges a durable terminal event through the same
 	// authenticated room action path. Reuse one action ID for the exact
 	// room/table/generation so arbitrary response latency cannot evict its proof.
@@ -114,18 +108,12 @@ void SessionClient::PumpTerminalAcks() {
 			pending = _pendingTerminalAcks.erase(pending);
 			continue;
 		}
-		if (!_roomSnapshot.roomEpoch || _stepCounter < pending->nextStep) {
+		if (!_roomSnapshot.roomEpoch || now < pending->retry.dueMs) {
 			++pending;
 			continue;
 		}
-		// A reliable send can be accepted by the local transport while its
-		// room-result reply is lost during leader recovery. Bound the in-flight
-		// wait and retry the same idempotent table/generation acknowledgement;
-		// otherwise the Application clears its local queue after the first send
-		// and the receipt can remain blocked forever.
 		if (!pending->actionId) {
 			if (_nextRoomActionId == (std::numeric_limits<std::uint64_t>::max)()) {
-				pending->nextStep = _stepCounter + 4;
 				++pending;
 				continue;
 			}
@@ -142,14 +130,10 @@ void SessionClient::PumpTerminalAcks() {
 		SessionProtocol::RoomActionMessage message;
 		message.action = acknowledgment;
 		json payload = message;
-		if (Send(payload, nullptr) == session::SendResult::Queued) {
-			RememberSentRoomAction(acknowledgment);
-			pending->nextStep = _stepCounter + 8;
-			++pending;
-		} else {
-			pending->nextStep = _stepCounter + 4;
-			++pending;
-		}
+		const auto sent = Send(payload, nullptr);
+		pending->retry.Sent(now, sent);
+		if (sent == session::SendResult::Queued) RememberSentRoomAction(acknowledgment);
+		++pending;
 	}
 }
 
@@ -383,39 +367,39 @@ session::SendResult SessionClient::AcknowledgeTerminal(std::uint8_t table, std::
 		[&](const room::Member& member) { return member.id == _roomSnapshot.localMember; });
 	if (!_roomSnapshot.localMember || local == _roomSnapshot.members.end() || !local->incarnation)
 		return session::SendResult::NotConnected;
-	const auto observed = _roomSnapshot.localTerminalPending &&
-		_roomSnapshot.localTerminalGenerations[table] == generation
-		? _roomSnapshot.revision : 0;
-	_pendingTerminalAcks.push_back({table, generation, _roomSnapshot.roomEpoch, _stepCounter + 1,
-		0, _roomSnapshot.localMember, local->incarnation, observed});
+	auto& ack = _pendingTerminalAcks.emplace_back();
+	ack.table = table;
+	ack.generation = generation;
+	ack.roomEpoch = _roomSnapshot.roomEpoch;
+	ack.member = _roomSnapshot.localMember;
+	ack.incarnation = local->incarnation;
+	if (_roomSnapshot.localTerminalPending && _roomSnapshot.localTerminalGenerations[table] == generation)
+		ack.observedPendingRevision = _roomSnapshot.revision;
 	return session::SendResult::Queued;
 }
 
-	bool SessionClient::TakeActionReply(ActionReply& reply) {
+bool SessionClient::TakeActionReply(ActionReply& reply) {
 	if (_actionReplies.empty()) return false;
 	reply=_actionReplies.front(); _actionReplies.pop_front();
 	if(reply.accepted || reply.reason==room::RejectReason::DuplicateResult) {
 		for(auto* retry:{&_resultRetry,&_finishRetry})
 			if(retry->actionId==reply.actionId) *retry={};
 	}
-	for (auto pending = _pendingTerminalAcks.begin(); pending != _pendingTerminalAcks.end();) {
-		if (pending->actionId != reply.actionId) { ++pending; continue; }
-		if (reply.accepted) pending = _pendingTerminalAcks.erase(pending);
-		else if (reply.reason == room::RejectReason::WrongGeneration && ++pending->rejections >= 3) {
-			// The authority no longer knows this generation (a stale
-			// MatchEnded from a table that had already moved on). Retrying
-			// forever only re-raised the same error every four steps.
-			spdlog::warn("Client: dropping terminal acknowledgement table={} generation={} after {} WrongGeneration replies",
-				pending->table, pending->generation, pending->rejections);
-			pending = _pendingTerminalAcks.erase(pending);
-		}
-		else {
-			pending->nextStep = _stepCounter + 4;
-			++pending;
-		}
-		break;
-	}
 	return true;
+}
+
+void SessionClient::SettleTerminalAck(const ActionReply& reply) {
+	// Settlement must not depend on when the caller drains the bounded reply
+	// queue. Rejections leave the queued request's retry deadline intact.
+	const auto pending = std::find_if(_pendingTerminalAcks.begin(), _pendingTerminalAcks.end(),
+		[&](const PendingTerminalAck& ack) { return ack.actionId == reply.actionId; });
+	if (pending == _pendingTerminalAcks.end()) return;
+	if (!reply.accepted) {
+		if (reply.reason != room::RejectReason::WrongGeneration || ++pending->rejections < 3) return;
+		spdlog::warn("Client: dropping terminal acknowledgement table={} generation={} after {} WrongGeneration replies",
+			pending->table, pending->generation, pending->rejections);
+	}
+	_pendingTerminalAcks.erase(pending);
 }
 
 SessionClient::~SessionClient()
@@ -454,9 +438,9 @@ bool SessionClient::HandleRoomSnapshot(json& msg) {
 	if (snapshot.chatUnchanged && _roomSnapshot.roomEpoch && snapshot.snapshot.roomEpoch == _roomSnapshot.roomEpoch)
 		snapshot.snapshot.chat = std::move(_roomSnapshot.chat);
 	_roomSnapshot = std::move(snapshot.snapshot);
-	_roomSnapshotReceivedMs = GetTickCount64();
+	_roomSnapshotReceivedMs = _nowMs();
 	_roomSnapshotSequence = NextRoomSnapshotSequence();
-	if (_roomSnapshot.localMember != 0) _joinRequestPending = false;
+	if (_roomSnapshot.localMember != 0) _pendingJoin.reset();
 	ReconcileTerminalAcks();
 	_roomError.clear();
 	ProjectSelectedRoomTable();
@@ -492,9 +476,9 @@ bool SessionClient::HandleRoomResult(json& msg) {
 	if (result.result.snapshot.roomEpoch != 0 && (!_roomSnapshot.roomEpoch ||
         (result.result.snapshot.roomEpoch==_roomSnapshot.roomEpoch && result.result.snapshot.revision>=_roomSnapshot.revision))) {
 		_roomSnapshot = std::move(result.result.snapshot);
-		_roomSnapshotReceivedMs = GetTickCount64();
+		_roomSnapshotReceivedMs = _nowMs();
 		_roomSnapshotSequence = NextRoomSnapshotSequence();
-		if (_roomSnapshot.localMember != 0) _joinRequestPending = false;
+		if (_roomSnapshot.localMember != 0) _pendingJoin.reset();
 		ReconcileTerminalAcks();
 		ProjectSelectedRoomTable();
 	}
@@ -544,6 +528,7 @@ bool SessionClient::HandleRoomResult(json& msg) {
 		reply.actionId = replyId; reply.accepted = result.result.accepted; reply.reason = result.result.reason;
 		if (sent != _sentRoomActions.end()) { reply.kind = sent->kind; reply.kindKnown = true; }
 		reply.superseded = superseded;
+		SettleTerminalAck(reply);
         _actionReplies.push_back(reply);
         if (!result.result.accepted) LogRejectedRoomAction(replyId, result.result.reason);
     }

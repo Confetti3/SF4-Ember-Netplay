@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <deque>
+#include <functional>
 #include <map>
 #include <optional>
 
@@ -40,11 +41,13 @@ namespace sf4e {
 			void (*OnRoomEvent)(SessionClient* const client, const room::Event& event, const Callbacks& callbacks);
 		};
 
+		using Clock = std::function<std::uint64_t()>;
 		SessionClient(
 			const Callbacks& callbacks,
 			std::string sidecarHash,
 			uint16_t ggpoPort,
-			std::string& name
+			std::string& name,
+			Clock clock = {}
 		);
 		~SessionClient();
 
@@ -72,7 +75,7 @@ namespace sf4e {
 		// waits this long for them, and a spectator away from the main menu gives
 		// up its entry after it. Shorter at a tournament match's bound table.
 		std::uint64_t SpectatorSyncDeadlineMs() const { return SpectatorPolicy::SyncDeadlineFor(_roomSnapshot.tournament.Active()); }
-		// GetTickCount64 when the room snapshot last arrived; members' idle
+		// Monotonic milliseconds when the room snapshot last arrived; members' idle
 		// times count on from it.
 		std::uint64_t RoomSnapshotReceivedMs() const { return _roomSnapshotReceivedMs; }
 		// Changes with every whole replacement of the room snapshot, the only way it
@@ -178,12 +181,24 @@ namespace sf4e {
 
 		// Connection related data
 		Callbacks _callbacks;
+		Clock _nowMs;
 		bool _connected = false;
 		std::unique_ptr<session::ClientTransport> _transport;
 		bool _helloPending = false;
-		bool _joinRequestPending = false;
+		// Polls aren't frames. Only a queued reliable request starts a reply
+		// wait; local backpressure doesn't consume or reset the backoff.
+		struct RequestRetry {
+			std::uint64_t dueMs = 0;
+			std::uint64_t waitMs = 500;
+			void Sent(std::uint64_t now, session::SendResult result) {
+				constexpr std::uint64_t UnsentMs = 100, MaxWaitMs = 2000;
+				const bool queued = result == session::SendResult::Queued;
+				dueMs = now + (queued ? waitMs : UnsentMs);
+				if (queued) waitMs = (std::min)(waitMs * 2, MaxWaitMs);
+			}
+		};
+		std::optional<RequestRetry> _pendingJoin;
 		std::optional<ErrorType> _joinRejection;
-		std::uint64_t _joinRequestNextStep = 0;
 		bool _matchAuthorizationRequired = false;
 		std::deque<nlohmann::json> _gameplayMessages;
 		std::deque<room::Event> _roomEvents;
@@ -191,7 +206,7 @@ namespace sf4e {
 			std::uint8_t table = 0;
 			std::uint64_t generation = 0;
 			std::uint64_t roomEpoch = 0;
-			std::uint64_t nextStep = 0;
+			RequestRetry retry;
 			std::uint64_t actionId = 0;
 			room::MemberId member = 0;
 			std::uint64_t incarnation = 0;
@@ -202,7 +217,6 @@ namespace sf4e {
 			unsigned rejections = 0;
 		};
 		std::deque<PendingTerminalAck> _pendingTerminalAcks;
-		std::uint64_t _stepCounter = 0;
 		room::Snapshot _roomSnapshot;
 		std::uint64_t _roomSnapshotReceivedMs = 0;
 		std::uint64_t _roomSnapshotSequence = 0;
@@ -282,6 +296,7 @@ namespace sf4e {
 		// The admission the hello and the fallback join_req both carry.
 		SessionProtocol::SessionJoinRequest BuildJoinRequest() const;
 		void ReconcileTerminalAcks();
+		void SettleTerminalAck(const ActionReply& reply);
 		// Step's retries of the pending terminal acknowledgements, one action
 		// ID per table and generation.
 		void PumpTerminalAcks();
