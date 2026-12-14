@@ -407,6 +407,54 @@ int wmain(int argc, wchar_t** argv) {
 		});
 	};
 	for (std::size_t i = 0; i < admitted; ++i) queueMember(i);
+	// A Ready changes its own table revision. Send one seat per table in
+	// parallel, then let the other seat use the committed revision. Waiting
+	// for the entire room after each individual press spent the first game's
+	// start deadline setting up unrelated tables before GGPO could run.
+	const auto readySeat = [&](std::size_t seat) {
+		struct Press { std::uint64_t id = 0; bool accepted = false; };
+		std::vector<Press> presses(tableCount);
+		const auto previousRevision = server.RoomSnapshot()->revision;
+		wait([&]() {
+			pump();
+			for (std::size_t table = 0; table < tableCount; ++table) {
+				auto& press = presses[table];
+				if (press.accepted) continue;
+				const auto index = table * perTable + seat;
+				auto& client = *clients[index];
+				if (!press.id) {
+					const auto& view = client.GetRoomSnapshot();
+					const auto& selected = view.tables[table];
+					CHECK(client.IsLocalPlayer() && view.localMember == (seat ? selected.p2 : selected.p1));
+					room::Action ready;
+					ready.kind = room::ActionKind::Ready;
+					ready.inputDelay = 2;
+					ready.roomEpoch = view.roomEpoch;
+					ready.revision = view.revision;
+					ready.table = static_cast<std::uint8_t>(table);
+					ready.tableRevision = selected.revision;
+					std::uint64_t id = 0;
+					const auto sent = client.SendRoomAction(ready, &id);
+					if (sent == session::SendResult::NotConnected || sent == session::SendResult::QueueFull) continue;
+					CHECK(sent == session::SendResult::Queued && id);
+					press.id = id;
+					std::cout << "Ready index=" << index << " table=" << table << " action=" << id << " tick=" << elapsed() << '\n';
+				}
+				SessionClient::ActionReply reply;
+				while (client.TakeActionReply(reply)) if (reply.actionId == press.id) {
+					std::cout << "Ready reply index=" << index << " action=" << reply.actionId
+						<< " accepted=" << reply.accepted << " reason=" << static_cast<int>(reply.reason)
+						<< " tick=" << elapsed() << '\n';
+					CHECK(reply.accepted);
+					press.accepted = true;
+				}
+			}
+			return std::all_of(presses.begin(), presses.end(), [](const Press& p) { return p.accepted; }) &&
+				server.RoomSnapshot()->revision > previousRevision && allViewsCurrent();
+		});
+		for (std::size_t table = 0; table < tableCount; ++table)
+			CHECK(clients[table * perTable + seat]->GetRoomSnapshot().tables[table].revision >= 1);
+	};
 	using Phase = session::IrohMatchSession::Phase;
 	auto initialTables = server.RoomSnapshot()->tables;
 	for (std::uint64_t cycle = 1; cycle <= rematchCycles; ++cycle) {
@@ -430,49 +478,8 @@ int wmain(int argc, wchar_t** argv) {
 			for (std::size_t i = 0; i < Count; ++i) if (!skip(i) && !predicate(*matches[i])) return false;
 			return true;
 		};
-		for (std::size_t readyIndex = 0; readyIndex < admitted; ++readyIndex) if (clients[readyIndex]->IsLocalPlayer()) {
-			auto& client = clients[readyIndex];
-			const auto previousRevision = server.RoomSnapshot()->revision;
-			std::uint64_t readyActionId = 0;
-			std::uint8_t readyTable = 0;
-			bool readySent = false;
-			bool readyAccepted = false;
-			wait([&]() {
-				pump();
-				if (!readySent) {
-					const auto& view = client->GetRoomSnapshot();
-					const auto member = std::find_if(view.members.begin(), view.members.end(), [&](const room::Member& item) {
-						return item.id == view.localMember;
-					});
-					CHECK(member != view.members.end() && member->table >= 0 && member->seat >= 0);
-					room::Action ready;
-					ready.kind = room::ActionKind::Ready;
-					ready.inputDelay = 2;
-					ready.roomEpoch = view.roomEpoch;
-					ready.revision = view.revision;
-					ready.table = static_cast<std::uint8_t>(member->table);
-					ready.tableRevision = view.tables[ready.table].revision;
-					const auto sent = client->SendRoomAction(ready, &readyActionId);
-					std::cout << "Ready index=" << readyIndex << " table=" << static_cast<unsigned>(ready.table)
-						<< " send=" << static_cast<int>(sent) << " action=" << readyActionId
-						<< " tick=" << elapsed() << '\n';
-					CHECK(sent == session::SendResult::Queued || sent == session::SendResult::NotConnected ||
-						sent == session::SendResult::QueueFull);
-					readySent = sent == session::SendResult::Queued;
-					readyTable = ready.table;
-				}
-				SessionClient::ActionReply reply;
-				while (client->TakeActionReply(reply)) if (reply.actionId == readyActionId) {
-					std::cout << "Ready reply index=" << readyIndex << " action=" << reply.actionId
-						<< " accepted=" << reply.accepted << " reason=" << static_cast<int>(reply.reason)
-						<< " tick=" << elapsed() << '\n';
-					CHECK(reply.accepted);
-					readyAccepted = reply.accepted;
-				}
-				return readySent && readyAccepted && server.RoomSnapshot()->revision > previousRevision && allViewsCurrent();
-			});
-			CHECK(client->GetRoomSnapshot().tables[readyTable].revision >= 1);
-		}
+		readySeat(0);
+		readySeat(1);
         // Preparation and connection each have their own native deadline.
         // A sixteen-client fixture must observe both phases rather than
         // spend one 45-second allowance across both replicated fan-outs.
@@ -845,6 +852,7 @@ int wmain(int argc, wchar_t** argv) {
 		if (diag::G().FormatSummary(diagnostics, sizeof(diagnostics), "room-perf")) std::cout << diagnostics << '\n';
 		if (!jsonPath.empty()) { std::ofstream file(jsonPath); file << report.dump(1); CHECK(file.good()); }
 	}
+	phase = "helper shutdown";
 	for (auto& match : matches) match.reset();
 	for (auto& client : clients) client->Disconnect();
 	server.Close();
