@@ -13,7 +13,7 @@ from pathlib import Path
 from markdown_it import MarkdownIt
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "wiki"))
-from check import anchor  # noqa: E402  GitHub's id for a heading, which links between guides are written for
+from build import anchor  # noqa: E402  GitHub's id for a heading, which links between guides are written for
 
 # The HTML a guide may write itself, and the attributes kept on it.
 TAGS = {"a", "b", "br", "code", "details", "div", "em", "i", "img", "kbd", "p", "span", "strong", "sub", "summary", "sup"}
