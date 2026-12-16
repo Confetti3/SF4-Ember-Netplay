@@ -3,13 +3,14 @@ file: open.html
 title: Open in Ember
 styles: link
 scripts: site open
+head-scripts: game
 body: narrow
 index: no
 -->
 <h1 id="title">Open in Ember</h1>
 <section id="page" hidden>
 <p class="lead" id="lead"></p>
-<p class="note" id="phone" hidden>Ember runs on the Windows or Linux PC you play Ultra Street Fighter IV on, so open this link on that PC.</p>
+<p class="note" id="phone" hidden>Ember runs on the PC you play on, so open this link on that PC.</p>
 <div class="panel rule" id="link" hidden>
 <p class="code" id="code" hidden></p>
 <p class="version" id="need" hidden></p>
@@ -20,19 +21,19 @@ index: no
 <p class="note" id="update-how" hidden></p>
 <p class="note" id="after"></p>
 <div id="not-opened" hidden>
-<p class="status" role="status">Didn't Ember open? It may not be set up on this PC yet.</p>
+<p class="status" role="status" id="not-opened-lead">Didn't Ember open? It may not be set up on this PC yet.</p>
 <div class="actions">
-<a class="button" id="not-opened-download" href="https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest" rel="noopener">Download SF4 Ember Netplay</a>
+<a class="button" id="not-opened-download" href="https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest" rel="noopener">Download Ember</a>
 </div>
-<p class="note">Unzip it anywhere, start <strong>Launcher.exe</strong> once, then choose <strong>Open in Ember</strong> again. On Linux or Steam Deck, copy the link below instead.</p>
+<p class="note" id="not-opened-how">Unzip it anywhere, start <strong>Launcher.exe</strong> once, then choose <strong>Open in Ember</strong> again. On Linux or Steam Deck, copy the link below instead.</p>
 </div>
 </div>
 
 <div class="panel" id="get">
 <h2 id="get-title">Don't have Ember yet?</h2>
-<ol>
-<li>You need Ultra Street Fighter IV on Steam, on Windows, or on Linux or Steam Deck through Proton.</li>
-<li><a id="download" href="https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest" rel="noopener">Download SF4 Ember Netplay</a>, unzip it anywhere and start <strong>Launcher.exe</strong> once.</li>
+<ol id="get-steps">
+<li id="requires"></li>
+<li><a id="download" rel="noopener">Download Ember</a>. <span id="install-step"></span></li>
 <li id="come-back">Come back to this page and choose <strong>Open in Ember</strong>.</li>
 </ol>
 <p class="note version" id="version" hidden>Public rooms and tournaments need Ember 1.1.0 or newer.</p>
@@ -64,6 +65,6 @@ index: no
 <section class="panel" id="missing" hidden>
 <p>This page opens Ember from a link, such as a room invitation
 (<code>embernetplay.link/j#K7QM-4XRT-9PZD</code>), a public room from a bot or site, or a tournament match from a tournament site.</p>
-<p>Ask for the link again, or <a href="/">read about SF4 Ember Netplay</a>.</p>
+<p>Ask for the link again, or <a href="/">read about Ember Netplay</a>.</p>
 </section>
 <noscript><div class="panel"><p>This page needs JavaScript to read the link. You can also paste the whole link into Ember: Online play, Join room, Paste invitation for a room; Online play, Public rooms, Paste room link for a public room; Online play, Ember ID, Tournament matches, Paste match link for a match.</p></div></noscript>

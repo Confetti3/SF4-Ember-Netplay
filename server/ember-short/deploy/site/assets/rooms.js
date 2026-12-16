@@ -1,4 +1,4 @@
-// needs: site marks
+// needs: site marks game
 // The public rooms page: lists the rooms the Ember bridge reports
 // (/rooms.json, nginx's proxy of the bridge's GET /v1/rooms/public) as cards
 // like Ember's own Public rooms screen, and refreshes while the tab is shown.
@@ -8,18 +8,19 @@
 //
 // The page lists one game's rooms at a time (the bridge's `game`, as the room
 // list in each game does): Ultra Street Fighter IV's from /rooms.json, Street
-// Fighter V's from /rooms-sfv.json, chosen by the Game buttons and kept in the
-// address as ?game=sfv, the page then in SFV Ember's look (assets/game.js).
-// An SFV room's fighters are SFV's own numbers, which the face sheet does not
-// draw, so its cards show none. Its Join opens SFV Ember's own link
-// (ember-sfv://room/open), and its Copy link is the same /r page, which knows
-// the room is SFV's from /rooms-sfv.json (open.js).
+// Fighter V's from /rooms-sfv.json and Street Fighter X Tekken's from
+// /rooms-sfxt.json, chosen by the Game buttons and kept in the address as
+// ?game=sfv or ?game=sfxt, the page then in that game's look (assets/game.js).
+// An SFV room's or SFxT room's fighters are that game's own numbers, which the
+// SF4 face sheet does not draw, so its cards show none. Its Join opens that
+// game's Ember link (ember-sfv:// or ember-sfxt://), and its Copy link is the
+// same /r page, which knows the room's game from its bridge's room list
+// (open.js).
 (function () {
   'use strict';
   var site = window.EmberSite;
   var REFRESH_MS = 15000;
   var marks = window.EmberMarks;
-  var FIGHTERS = marks.FIGHTERS;
   // Where a room's creator plays from, by the code a room carries as `area`, in
   // the order the filter lists them: Ember's own list (src/common/Area.hxx,
   // ember_protocol::area::Area, whose tests check this one against them).
@@ -39,11 +40,7 @@
     { code: 2, key: 'king', label: 'King of the hill', title: 'King of the hill', about: 'Arcade cabinets, and the winner stays on for the next challenger.' }
   ];
   var VERSIONS = site.VERSIONS;
-  // The games the page lists, by the bridge's key.
-  var GAMES = {
-    usf4: { key: 'usf4', list: '/rooms.json', faces: true, app: 'Ember', scheme: 'ember' },
-    sfv: { key: 'sfv', list: '/rooms-sfv.json', faces: false, app: 'SFV Ember', scheme: 'ember-sfv' }
-  };
+  var GAMES = window.EmberGame.games;
   var BRIDGE = /^brg_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   var ROOM = /^[0-9a-f]{32}$/;
 
@@ -56,7 +53,7 @@
   var openOnly = document.getElementById('open-only');
   var refreshButton = document.getElementById('refresh');
   var state = { rooms: null, bridge: '', listedAt: 0, skew: 0, key: null, areas: {}, type: '', failed: false,
-    game: /(?:^|[?&])game=sfv(?:&|$)/.test(location.search) ? GAMES.sfv : GAMES.usf4 };
+    game: window.EmberGame.current() };
   // What the cards on screen were drawn from: the body without listed_at, and
   // whether the "could not refresh" note was showing. A refresh that changes
   // neither only updates the ages, so the cards, and the focus on them, stay.
@@ -98,10 +95,11 @@
   function face(id) {
     var tile = el('span', 'face small');
     if (marks.isFighter(id)) {
+      var name = marks.FIGHTERS[id];
       tile.className += ' f' + id;
-      tile.title = FIGHTERS[id];
+      tile.title = name;
       tile.setAttribute('role', 'img');
-      tile.setAttribute('aria-label', FIGHTERS[id]);
+      tile.setAttribute('aria-label', name);
     } else {
       tile.className += ' none';
       tile.textContent = '?';
@@ -116,7 +114,7 @@
 
   function card(room) {
     var isFull = full(room), open = joinable(room);
-    var version = state.game.key === 'usf4' ? versionOf(room.build_id) : { label: null, rank: 0 };
+    var version = state.game.versions ? versionOf(room.build_id) : { label: null, rank: 0 };
     var type = typeOf(room);
     var node = el('article', 'room-card ' + type.key + (open ? '' : ' dimmed'));
     node.setAttribute('aria-label', room.name);
@@ -287,7 +285,7 @@
     var players = rooms.reduce(function (sum, room) { return sum + room.members; }, 0);
     // The bridge's order (unlocked first, most free seats first), newest Ember first.
     rooms = rooms.map(function (room, index) {
-      return { room: room, index: index, rank: state.game.key === 'usf4' ? versionOf(room.build_id).rank : 0 };
+      return { room: room, index: index, rank: state.game.versions ? versionOf(room.build_id).rank : 0 };
     })
       .sort(function (a, b) { return a.rank - b.rank || a.index - b.index; })
       .map(function (entry) { return entry.room; });
@@ -328,7 +326,7 @@
 
   // The shown game's look, words and links, and the switch's mark (game.js).
   function gameButtons() {
-    if (window.EmberGame) window.EmberGame.set(state.game.key);
+    window.EmberGame.set(state.game.key);
   }
 
   function load() {
@@ -384,8 +382,9 @@
     state.game = chosen;
     state.rooms = null; state.key = null; state.areas = {}; state.type = '';
     drawn.key = null;
-    if (history.replaceState) history.replaceState(null, '', chosen.key === 'usf4' ? location.pathname : '?game=' + chosen.key);
     gameButtons();
+    var query = window.EmberGame.query();
+    if (history.replaceState) history.replaceState(null, '', location.pathname + query);
     loading = false;
     load();
   });

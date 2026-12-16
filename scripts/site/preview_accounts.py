@@ -63,11 +63,11 @@ def named(entry):
                   fighters={f: (p, g, w) for f, p, g, w in entry["fighters"]}, awards=entry["awards"])
 
 
-def invented(at, handle, data):
+def invented(at, handle, data, roster):
     """The at-th invented player: fewer points down the list, a main and a second fighter, a class that
     is placing every eleventh and faint every seventh."""
     points, games, wins = counted(data["top"] - data["step"] * at)
-    main, second = (at * 7) % 42, (at * 7 + 5) % 42
+    main, second = (at * 7) % roster, (at * 7 - 1) % roster
     fighters = {main: counted(points * 6 // 10), second: counted(points * 3 // 10)}
     band = at % 11
     return Person(name=handle, country=data["countries"][at % len(data["countries"])], badge=(band, band > 0 and at % 7 != 0),
@@ -84,9 +84,9 @@ def frame(points, starts):
 class World:
     """Everyone as one session state has the signed-in player: their badge, and whether they are listed."""
 
-    def __init__(self, data, state):
+    def __init__(self, data, state, roster):
         self.data = data
-        people = [named(entry) for entry in data["players"]] + [invented(at, handle, data) for at, handle in enumerate(data["handles"])]
+        people = [named(entry) for entry in data["players"]] + [invented(at, handle, data, roster) for at, handle in enumerate(data["handles"])]
         badge = BADGES.get(state)
         you = next(person for person in people if person.name == data["you"])
         mine = {None: you, "out": replace(you, badge=None), "faint": replace(you, badge=(you.badge[0], False))}.get(badge, replace(you, badge=badge))
@@ -153,21 +153,27 @@ def error(code, message, **details):
 class Accounts:
     """The account routes of one preview server, whose session starts as `state`."""
 
-    def __init__(self, state, path=SAMPLES):
+    def __init__(self, state, path=SAMPLES, *, game='usf4'):
         self.data = json.loads(path.read_text(encoding="utf-8"))
+        self.fighters = {'usf4': FIGHTERS, 'sfxt': 55, 'sfv': 45}[game]
+        suffix = '' if game == 'usf4' else '-' + game
+        self.prefix = '/account' + suffix if game != 'sfv' else None
+        self.points = f'/points{suffix}.json'
+        self.page = '/me?game=' + game if suffix else '/me'
         self.state = state
         # What signing in signs in as: the state asked for, or a settled class.
         self.signed_in_as = state if state in SIGNED_IN else "signed_in"
 
     def world(self):
-        return World(self.data, self.state if self.state in SIGNED_IN else "signed_in")
+        return World(self.data, self.state if self.state in SIGNED_IN else "signed_in", self.fighters)
 
     def board(self, query):
         # As nginx passes it on (ember-short-locations.conf): only `fighter`, empty for the account board,
-        # 0 to 43 without a leading zero for a fighter's, refused otherwise.
+        # an ID in this game's roster without a leading zero for a fighter's, refused otherwise.
         fighter = parse_qs(query, keep_blank_values=True).get("fighter", [""])[0]
-        if fighter and not (fighter.isdigit() and str(int(fighter)) == fighter and int(fighter) < FIGHTERS):
-            return 400, error("invalid", "fighter must be 0 to 43, or left out for the account board")
+        if fighter and not (len(fighter) <= 2 and fighter.isascii() and fighter.isdigit() and
+                            str(int(fighter)) == fighter and int(fighter) < self.fighters):
+            return 400, error("invalid", f"fighter must be 0 to {self.fighters - 1}, or left out for the account board")
         fighter = int(fighter) if fighter else None
         world = self.world()
         lines = world.board(fighter)
@@ -223,22 +229,26 @@ class Accounts:
 
     def get(self, path, query):
         """(status, body, content type, other headers) for a GET of these routes, or None for another path."""
-        if path == "/points.json":
+        if path == self.points:
             return self.answer(*self.board(query))
-        if path == "/account/me.json":
+        if self.prefix is None:
+            return None
+        if path == self.prefix + "/me.json":
             return self.answer(*self.me())
-        if path == "/account/sign-in":
+        if path == self.prefix + "/sign-in":
             self.state = self.signed_in_as
-            return 302, b"", "text/plain", {"Location": "/me"}
+            return 302, b"", "text/plain", {"Location": self.page}
         return None
 
     def post(self, path, body, headers):
-        if path == "/account/sign-out":
-            if not self.own_page(headers):
-                return self.answer(403, error("forbidden", "Sign out from the site's own page."))
+        if self.prefix is None:
+            return None
+        if path in (self.prefix + '/sign-out', self.prefix + '/card.json') and not self.own_page(headers):
+            return self.answer(403, error('forbidden', "Use the site's own page."))
+        if path == self.prefix + "/sign-out":
             self.state = "signed_out"
             return 204, b"", "text/plain", {}
-        if path == "/account/card.json":
+        if path == self.prefix + "/card.json":
             return self.answer(*self.card(body))
         return None
 

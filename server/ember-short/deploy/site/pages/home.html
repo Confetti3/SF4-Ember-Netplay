@@ -1,14 +1,16 @@
 <!--
 file: index.html
 path: /
+nav: usf4
 title: SF4 Ember Netplay
 description: Rollback netplay rooms, public rooms, sets, a training lab and frame data for Ultra Street Fighter IV on Steam.
 styles: faces frames home
-scripts: site home
+scripts: game home
 body: home
 -->
 <section class="hero">
 <div class="hero-text">
+{{home_games}}
 <h1>Rollback netplay for Ultra Street Fighter IV</h1>
 <p class="lead">Ember adds rooms with rollback netplay, spectators and training tools to the Steam game. Make a room and send the link, or join a public room and play.</p>
 <div class="actions">
@@ -17,17 +19,10 @@ body: home
 </div>
 <p class="note">Free and open source. Runs on Windows, and on Linux or Steam Deck through Proton. You need Ultra Street Fighter IV on Steam.</p>
 </div>
-<figure class="hero-shot"><img src="/assets/shots/match.webp" width="1280" height="720" alt="Ryu and Ken in a match played in Ember, with each player's name and the set score over their health bar"></figure>
+<figure class="hero-shot"><a href="/assets/shots/match.webp" aria-label="View the full SF4 match screenshot"><img src="/assets/shots/match.webp" width="1280" height="720" alt="Ryu and Ken in a match played in Ember, with each player's name and the set score over their health bar"></a></figure>
 </section>
 
-<section class="live" id="live" aria-labelledby="live-title" hidden>
-<div class="live-head">
-<h2 id="live-title">Public rooms open now</h2>
-<p class="live-count" id="live-count" role="status"></p>
-<a href="/rooms">All public rooms</a>
-</div>
-<div class="live-rooms" id="live-rooms"></div>
-</section>
+{{live_rooms}}
 
 <section class="tour" aria-label="What Ember adds">
 <div class="tour-row">

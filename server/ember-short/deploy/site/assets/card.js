@@ -1,8 +1,8 @@
-// needs: site marks blocks
+// needs: site marks blocks game
 // A player's card as Ember's Profile draws it (docs/design/PLAYER_CARD.md),
 // for /me (the player's own, with the parts only they see) and /players
 // (anyone's): the hero with the main fighter's face in its frame, the name
-// line, the FP and BP lines with their board places, the counts behind the
+// line, the FP and account points lines with their board places, the counts behind the
 // awards, the record against the viewer and the fighters by points. It draws
 // answers.js's card model. Titles are left for later (SITE_PLAYER_CARDS.md).
 // Names are the players' own words, so they only ever go in as text.
@@ -14,7 +14,7 @@
   var el = site.el;
   var fact = blocks.fact, cell = blocks.cell, rowHead = blocks.rowHead, ownMark = blocks.ownMark;
   var FIGHTERS = marks.FIGHTERS, FRAMES = marks.FRAMES;
-  var BOARD = '/points';
+  var BOARD = '/points' + window.EmberGame.query();
 
   // "24 November", with the year when it is not this one: the day of a last game.
   function day(seconds) {
@@ -84,7 +84,9 @@
       none.appendChild(el('div', 'card-k', 'No points with ' + FIGHTERS[card.main] + ' yet'));
       lines.appendChild(none);
     }
-    lines.appendChild(pointsLine('Account', card.account.points, 'BP', card.account.tier, card.places.account, '#bp', 'BP'));
+    var accountPoints = window.EmberGame.current().accountPoints;
+    lines.appendChild(pointsLine('Account', card.account.points, accountPoints.unit, card.account.tier,
+      card.places.account, '#bp', accountPoints.unit));
     who.appendChild(lines);
     top.appendChild(who);
     panel.appendChild(top);
@@ -187,7 +189,7 @@
       return card.fighters[b].points - card.fighters[a].points || a - b;
     });
     if (!ids.length) {
-      panel.appendChild(el('p', 'note', 'No fighter played yet. Each starts earning points with its first rated public game.'));
+      panel.appendChild(el('p', 'note', 'No fighter played yet. Each starts earning points with its first counted game.'));
       return panel;
     }
     var columns = [['Fighter'], ['Points', 'num'], ['Frame'], ['Board place']];
@@ -208,7 +210,7 @@
       'card-fighters' + (own ? ' own' : '')));
     if (own) {
       var left = FIGHTERS.length - ids.length;
-      panel.appendChild(el('p', 'note card-after', (left ? site.plural(left, 'fighter', 'fighters') + ' not played yet. Each starts earning points with its first rated public game. ' : '') +
+      panel.appendChild(el('p', 'note card-after', (left ? site.plural(left, 'fighter', 'fighters') + ' not played yet. Each starts earning points with its first counted game. ' : '') +
         'Other players see your points and frames, never your games and wins with a fighter.'));
     }
     return panel;

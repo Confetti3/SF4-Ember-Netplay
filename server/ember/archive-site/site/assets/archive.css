@@ -76,7 +76,8 @@ main > section + section { margin-top: 28px; }
 .match:hover .ghost { border-color: var(--button-border); }
 
 /* One set. */
-#set-view .crumbs { align-items: center; margin: 24px 0 0; }
+#set-view .page-head { padding: 24px 0 0; margin: 0; border: 0; align-items: center; }
+#set-view .crumbs { align-items: center; margin: 0; }
 .set-hero { display: flex; flex-direction: column; gap: 14px; padding: 20px 18px; background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--ember); border-radius: 6px; }
 .set-hero .versus { pointer-events: auto; }
 .set-hero .face { width: 96px; height: 96px; border-radius: 6px; }

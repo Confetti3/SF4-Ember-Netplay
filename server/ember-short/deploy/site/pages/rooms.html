@@ -2,7 +2,7 @@
 file: rooms.html
 path: /rooms
 title: Public rooms
-description: The public rooms open right now in SF4 Ember Netplay, with a button to join each one in Ember.
+description: Find and join public rooms in SF4, SFxT and SFV Ember Netplay.
 nav: rooms
 styles: faces rooms
 scripts: site rooms
@@ -13,12 +13,10 @@ body: rooms-page
 <div>
 <h1>Public rooms</h1>
 <p class="lead" data-game-text="usf4">Rooms open to anyone with an Ember ID. Choose <strong>Join in Ember</strong> and Ember asks for a seat in that room.</p>
+<p class="lead" data-game-text="sfxt">Street Fighter X Tekken rooms open to anyone with an Ember ID. Choose <strong>Join in SFxT Ember</strong> to ask for a seat.</p>
 <p class="lead" data-game-text="sfv">Street Fighter V rooms open to anyone with an Ember ID. Choose <strong>Join in SFV Ember</strong> and SFV Ember asks for a seat in that room.</p>
 </div>
-<div class="game-switch" id="games" role="group" aria-label="Game" data-game-switch>
-<button type="button" data-game="usf4" aria-pressed="true" title="Ultra Street Fighter IV">SF4</button>
-<button type="button" data-game="sfv" aria-pressed="false" title="Street Fighter V">SFV</button>
-</div>
+{{games}}
 </div>
 
 <div class="room-toolbar" role="group" aria-label="Filter rooms">
@@ -43,6 +41,8 @@ body: rooms-page
 <section class="panel" id="help">
 <h2>Joining from this page</h2>
 <ol>
+<li data-game-text="sfxt">Install <a href="/sfxt#install">SFxT Ember</a> and start <strong>sfxt-ember-launcher.exe</strong> once. You need the same version as the room.</li>
+<li data-game-text="sfxt">Choose <strong>Join in SFxT Ember</strong> and allow your browser to open the game. Leave any current match or room first.</li>
 <li data-game-text="usf4">You need <a href="https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest" rel="noopener">SF4 Ember Netplay</a> 1.1.0 or newer and an Ember ID. Start <strong>Launcher.exe</strong> once so your browser knows how to open Ember.</li>
 <li data-game-text="usf4">Choose <strong>Join in Ember</strong> on a room. Your browser may ask first whether to open Ember.</li>
 <li data-game-text="usf4">Ember opens <strong>Public rooms</strong> and asks for a seat. If you are in a game or another room, it waits until you leave.</li>
@@ -50,10 +50,8 @@ body: rooms-page
 <li data-game-text="sfv">Choose <strong>Join in SFV Ember</strong> on a room. Your browser may ask first whether to open SFV Ember.</li>
 <li data-game-text="sfv">SFV Ember opens <strong>Public rooms</strong> and asks for a seat. If you are in a game or another room, it waits until you leave.</li>
 </ol>
-<p class="note" data-game-text="usf4">On Linux or Steam Deck, or if Ember does not open, choose <strong>Copy link</strong> and paste it in Ember under <strong>Online play</strong>, <strong>Public rooms</strong>, <strong>Paste room link</strong>.</p>
-<p class="note" data-game-text="sfv">On Linux or Steam Deck, or if SFV Ember does not open, choose <strong>Copy link</strong> and paste it in SFV Ember under <strong>Online play</strong>, <strong>Public rooms</strong>, <strong>Paste room link</strong>.</p>
+<p class="note">If the game does not open, choose <strong>Copy link</strong>. In the game, choose <strong>Online play</strong>, <strong>Public rooms</strong>, then <strong>Paste room link</strong>.</p>
 <p class="note"><strong>Classic</strong> rooms have tables with a queue. In an <strong>Arcade</strong> room everyone has a cabinet and plays whoever has waited longest; <strong>King of the hill</strong> is the same, and each set's winner stays on.</p>
-<p class="note" data-game-text="usf4">A room on another Ember version can only be joined from that version.</p>
-<p class="note" data-game-text="sfv">A room on another SFV Ember version can only be joined from that version.</p>
+<p class="note">You need the same version of Ember as the room.</p>
 </section>
 <noscript><div class="panel"><p>This page needs JavaScript to list the rooms. In Ember, choose <strong>Online play</strong>, then <strong>Public rooms</strong>, to see them there.</p></div></noscript>

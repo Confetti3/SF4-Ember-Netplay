@@ -1,14 +1,15 @@
-// needs: site marks account blocks filters answers session
+// needs: site marks account blocks filters answers session game
 // /points: the points boards (docs/design/SITE_PLAYER_CARDS.md): the account
-// board, Battle points (#bp, /points.json), and each fighter's, Fighter points
+// board, the account points board (#bp, /points.json), and each fighter's, Fighter points
 // (#fp=20, /points.json?fighter=20), with a fighter picker in the game's
 // character select order, the name, country and region filters of the class
-// board, and the signed-in player's own place (session.js). The view and the
-// filters are kept in the URL fragment so a view can be shared. #fp without a
-// fighter shows the signed-in player's main, or else the first fighter of the
-// roster's native order, Ryu. A board lists its first 500 players; this page
-// shows them 50 at a time. Names are the players' own words, so they only ever
-// go in as text.
+// board, and (where the game has an account) the signed-in player's own place
+// (session.js); SFV's boards are public only. The view and the filters are
+// kept in the URL fragment so a view can be shared. #fp without a fighter
+// shows the signed-in player's main, or else the first fighter of the roster's
+// native order, Ryu. A board lists its first 500 players; this page shows them
+// 50 at a time. Names are the players' own words, so they only ever go in as
+// text.
 (function () {
   'use strict';
   var site = window.EmberSite;
@@ -18,6 +19,10 @@
   var filters = window.EmberFilters;
   var answers = window.EmberAnswers;
   var sessions = window.EmberSession;
+  var game = window.EmberGame;
+  var hasAccount = !!game.current().account;
+  var rankName = game.current().key === 'sfv' ? 'League' : 'Class';
+  var boardPath = '/points' + game.query();
   var el = site.el;
   var FIGHTERS = marks.FIGHTERS;
   var PAGE = 50;
@@ -25,9 +30,9 @@
   var ACCOUNT = 'bp';
   // What a board that did not come says, by the kind of answer (account.js).
   var NOT_SHOWN = {
-    off: ['This service does not offer points boards right now.', 'Points come from public room games. In Ember, open Online play, Public rooms to play.'],
+    off: ['This service does not offer points boards right now.', 'In ' + game.current().app + ', open Online play, Public rooms to play.'],
     limited: ['Too many requests. Try again in a minute.', ''],
-    failed: ['The board is not available right now.', 'Try again in a minute, or look in Ember under Profile.']
+    failed: ['The board is not available right now.', 'Try again in a minute, or look in ' + game.current().app + ' under Profile.']
   };
 
   var viewLinks = { bp: document.getElementById('view-bp'), fp: document.getElementById('view-fp') };
@@ -62,13 +67,14 @@
 
   function isAccount() { return view.board === ACCOUNT; }
   function isFighterBoard() { return view.board !== ACCOUNT && view.board !== null; }
-  function unit() { return isAccount() ? 'BP' : 'FP'; }
-  function boardName() { return isAccount() ? 'Battle points' : isFighterBoard() ? FIGHTERS[view.board] : 'Fighter points'; }
+  function unit() { return isAccount() ? game.current().accountPoints.unit : 'FP'; }
+  function boardName() { return isAccount() ? game.current().accountPoints.board : isFighterBoard() ? FIGHTERS[view.board] : 'Fighter points'; }
 
   // The fighter #fp shows by itself: the one last chosen, the player's main,
   // or Ryu; null while the session that names the main is on its way.
   function defaultFighter() {
     if (lastFighter !== null) return lastFighter;
+    if (!hasAccount) return FALLBACK_FIGHTER;
     if (!session) return null;
     return session.state === 'signed_in' && session.card.main !== null ? session.card.main : FALLBACK_FIGHTER;
   }
@@ -92,7 +98,27 @@
   }
   function writeHash() {
     if (view.board === null || location.hash === hashOf()) return;
-    try { history.replaceState(null, '', location.pathname + hashOf()); } catch (error) { /* file: pages */ }
+    try { history.replaceState(null, '', boardPath + hashOf()); } catch (error) { /* file: pages */ }
+  }
+
+  // The game switch links move to the other game's points page; keep the
+  // board and filters, but never carry a numeric fighter ID to another roster.
+  var gameSwitch = document.getElementById('games');
+  function gameLinks() {
+    if (!gameSwitch) return;
+    for (var i = 0; i < gameSwitch.children.length; i++) {
+      var link = gameSwitch.children[i];
+      var chosen = link.getAttribute('data-game');
+      if (!chosen) continue;
+      var query = chosen === 'usf4' ? '' : '?game=' + chosen;
+      var hash = '';
+      if (view.board !== null) {
+        var set = filter.parts();
+        var board = isAccount() ? 'bp' : chosen === game.key() ? 'fp=' + view.board : 'fp';
+        hash = '#' + [board, set.q, set.country, set.region].filter(Boolean).join('&');
+      }
+      link.href = location.pathname + query + hash;
+    }
   }
 
   // A board is asked for once a visit; one that did not come is asked again
@@ -106,7 +132,7 @@
     }
     boards[key] = { phase: 'loading' };
     render();
-    var asked = account.ask(key === ACCOUNT ? '/points.json' : '/points.json?fighter=' + key, { cache: 'no-store', credentials: 'omit' })
+    var asked = account.ask(game.current().points + (key === ACCOUNT ? '' : '?fighter=' + key), { cache: 'no-store', credentials: 'omit' })
       .then(function (answer) {
         if (answer.kind !== 'ok') return { phase: answer.kind === 'off' || answer.kind === 'limited' ? answer.kind : 'failed' };
         var read = answers.board(answer.body, key === ACCOUNT ? null : key);
@@ -178,20 +204,21 @@
   // name, frame and points, or what stands in for them.
   function ownLine() {
     while (you.firstChild) you.removeChild(you.firstChild);
+    if (!hasAccount) { you.hidden = true; return; }
     var state = session ? session.state : 'loading';
     you.hidden = view.board === null || (state !== 'signed_out' && state !== 'no_account' && state !== 'signed_in');
     if (you.hidden) return;
     if (state === 'signed_out' || state === 'no_account') {
       var signedOut = state === 'signed_out';
       you.appendChild(el('span', 'note board-you-text', signedOut ? 'Connect Discord to see your own place on every board and to open player cards.' :
-        'Ember has not seen the Discord account you signed in with, so there is no place to show.'));
+        game.current().app + ' has not seen the Discord account you signed in with, so there is no place to show.'));
       var link = you.appendChild(el('a', 'button small', signedOut ? 'Connect Discord' : 'How to connect it'));
-      link.href = signedOut ? sessions.SIGN_IN : '/me';
+      link.href = signedOut ? sessions.SIGN_IN : '/me' + game.query();
       return;
     }
     var own = isAccount() ? session.own.account : session.own.fighters[view.board];
     if (!own) {
-      you.appendChild(el('span', 'note board-you-text', 'You have no points with ' + FIGHTERS[view.board] + ' yet. A fighter starts earning points with its first rated public game.'));
+      you.appendChild(el('span', 'note board-you-text', 'You have no points with ' + FIGHTERS[view.board] + ' yet. A fighter starts earning points with its first counted game.'));
       return;
     }
     var placed = isAccount() ? session.card.places.account : session.card.places.fighters[view.board];
@@ -207,8 +234,9 @@
   // and points. In a narrow window the frame's column goes and its dot stands
   // before the points (points.css).
   function line(player) {
-    var name = filter.name(player.card ? 'a' : 'span', 'board-name', player);
-    if (player.card) name.href = '/players#card=' + player.card;
+    var linked = player.card && hasAccount;
+    var name = filter.name(linked ? 'a' : 'span', 'board-name', player);
+    if (linked) name.href = marks.cardLink('card=' + player.card);
     return [blocks.cell(String(player.place), 'num board-place'), blocks.rowHead([marks.flag(player.country), name], 'board-who'),
       blocks.cell(player.band ? marks.classPill(player.band, true) : ''), blocks.cell(marks.frame(player.tier), 'board-frame'),
       blocks.cell([marks.frameDot(player.tier), document.createTextNode(marks.points(player.points, unit()))], 'num pts')];
@@ -237,6 +265,7 @@
 
   function render() {
     viewChips();
+    gameLinks();
     markPicker();
     var state = view.board === null ? { phase: 'loading' } : boards[view.board];
     board.setAttribute('aria-busy', String(state.phase === 'loading'));
@@ -260,7 +289,7 @@
     }
     if (!ready) {
       board.appendChild(message(isAccount() ? 'Nobody is on this board yet.' : 'Nobody has points with ' + FIGHTERS[view.board] + ' yet.',
-        'Players appear with their first rated public room game, once they take part in rankings.'));
+        'Players appear with their first counted game, once they take part in rankings.'));
       return;
     }
     filter.fill(state.players, passes);
@@ -271,7 +300,7 @@
       return;
     }
     board.appendChild(blocks.table(boardName() + ': players by points',
-      [['Place', 'num'], ['Player'], ['Class'], ['Frame', 'board-frame'], ['Points', 'num']],
+      [['Place', 'num'], ['Player'], [rankName], ['Frame', 'board-frame'], ['Points', 'num']],
       matching.slice(0, view.limit).map(line), 'board-table'));
     var left = matching.length - view.limit;
     moreBox.hidden = left <= 0;
@@ -316,7 +345,7 @@
     render();
   });
   shareButton.addEventListener('click', function () {
-    site.copy(status, location.origin + '/points' + hashOf(), 'Link to this view copied.', 'Copy failed. Copy the address from the address bar.');
+    site.copy(status, location.origin + boardPath + hashOf(), 'Link to this view copied.', 'Copy failed. Copy the address from the address bar.');
   });
   window.addEventListener('hashchange', function () {
     if (location.hash !== hashOf()) follow();
@@ -324,10 +353,12 @@
 
   fillPicker();
   follow();
-  sessions.session().then(function (answer) {
-    session = answer;
-    // #fp waited for the session to name the player's main.
-    if (view.board === null) follow();
-    else render();
-  });
+  if (hasAccount) {
+    sessions.session().then(function (answer) {
+      session = answer;
+      // #fp waited for the session to name the player's main.
+      if (view.board === null) follow();
+      else render();
+    });
+  }
 }());

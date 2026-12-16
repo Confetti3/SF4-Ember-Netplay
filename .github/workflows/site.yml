@@ -6,9 +6,9 @@ name: Site
 on:
   push:
     branches: [release, nightly]
-    paths: [README.md, docs/guides/**, docs/images/**, scripts/site/**, scripts/wiki/**, server/ember-short/deploy/site/**, server/ember/archive-site/site/**, src/common/FighterMetadata.inc, .github/workflows/site.yml]
+    paths: [README.md, docs/guides/**, docs/images/**, scripts/site/**, scripts/wiki/**, server/ember-short/deploy/**, server/ember/archive-site/site/**, src/common/FighterMetadata.inc, .github/workflows/site.yml]
   pull_request:
-    paths: [README.md, docs/guides/**, docs/images/**, scripts/site/**, scripts/wiki/**, server/ember-short/deploy/site/**, server/ember/archive-site/site/**, src/common/FighterMetadata.inc, .github/workflows/site.yml]
+    paths: [README.md, docs/guides/**, docs/images/**, scripts/site/**, scripts/wiki/**, server/ember-short/deploy/**, server/ember/archive-site/site/**, src/common/FighterMetadata.inc, .github/workflows/site.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,3 +34,6 @@ jobs:
           python3 -m pip install --quiet --user markdown-it-py==4.3.0 Pillow
           python3 scripts/wiki/test_wiki.py
           python3 scripts/site/test_site.py
+          node scripts/site/test_links.js
+          node scripts/site/test_card_games.js
+          python3 scripts/site/test_product_proxies.py

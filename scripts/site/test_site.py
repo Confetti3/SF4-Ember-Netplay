@@ -20,6 +20,7 @@ import preview
 import preview_accounts
 import prose
 import shell
+import site_routes
 from shell import ARCHIVE, MAIN, ROOT
 
 FRAME_INDEX = """![Frame data](images/banner-Frame-Data.svg)
@@ -104,7 +105,7 @@ with tempfile.TemporaryDirectory() as folder:
     # MANIFEST lists every file, and the pages nginx serves by name are there.
     assert files == (site / "MANIFEST").read_text(encoding="utf-8").split(), "MANIFEST is not the file list"
     assert all((site / file).is_file() for file in files)
-    needed = ["index.html", "rooms.html", "rankings.html", "points.html", "me.html", "players.html", "open.html", "404.html",
+    needed = ["index.html", "sfxt.html", "sfv.html", "rooms.html", "rankings.html", "points.html", "me.html", "players.html", "open.html", "404.html",
               "docs.html", "docs/install.html", "docs/troubleshooting.html", "frame-data.html", "frame-data/ryu.html",
               "frame-data/c-viper.html", "docs/search.json", "assets/site.css", "assets/faces.css", "favicon.ico"]
     assert not [file for file in needed if file not in files], [file for file in needed if file not in files]
@@ -118,14 +119,25 @@ with tempfile.TemporaryDirectory() as folder:
         assert not re.search(r"<script(?![^>]*\ssrc=)", text) and not re.search(r"<[^>]+\son\w+=", text), f"{file}: an inline script"
         assert "{{" not in text.split("<main", 1)[0], f"{file}: a mark the layout left"
         assert text.count("<header class=\"site-header\">") == 1 and text.count("</footer>") == 1, f"{file}: not one shell"
-        assert text.count('aria-current="page"') >= (0 if file in ("open.html", "404.html", "index.html") else 1), file
+        assert text.count('aria-current="page"') >= (0 if file in ("open.html", "404.html") else 1), file
+
+    for game in ('sfxt', 'sfv'):
+        home = pages[game + '.html']
+        assert f'href="/{game}" data-nav="{game}" aria-current="page"' in home and f'href="/{game}"' in pages['index.html']
+        assert f'<html lang="en" data-game="{game}">' in home and 'id="install"' in home and '{{' not in home
+        download = '/releases' if game == 'sfxt' else '/releases/latest'
+        assert f'href="{shell.PRODUCTS[game].repository}{download}"' in home and 'SF4-Ember-Netplay/releases/latest' not in home
+        assert f'src="/assets/{game}-battle.webp"' in home and f'href="/assets/{game}-battle.webp"' in home
+        for board in ('rooms', 'rankings'):
+            assert f'href="/{board}?game={game}"' in home
+            assert f'<button type="button" data-game="{game}"' in pages[board + '.html']
+    assert all(shell.SFXT.archive in pages[file] for file in ('sfxt.html', 'archive', 'rooms.html', 'rankings.html'))
 
     # Every link and file a page of the main site names from its root exists as nginx serves it: the
     # pages with a location of their own, the guides and frame data pages by the one location that
     # serves a path's own name with ".html", and every other file by its name.
     _, built = preview.site_rules()
-    served = {"/": "index.html", "/rooms": "rooms.html", "/rankings": "rankings.html", "/points": "points.html", "/me": "me.html",
-              "/players": "players.html", "/start": "open.html"}
+    served = {**preview.PAGES, "/start": "open.html"}
     made = [file for file in files if file.endswith(".html") and file not in served.values() and file != "404.html"]
     assert not [file for file in made if not built.match("/" + file.removesuffix(".html"))], "a page nginx has no location for"
     served |= {"/" + file.removesuffix(".html"): file for file in made}
@@ -135,7 +147,13 @@ with tempfile.TemporaryDirectory() as folder:
             continue
         for link in re.findall(r'(?:href|src)="(/[^"#?]*)', text):
             # The account routes are the bridge's, which nginx passes on: checked against it below.
-            assert link in served or link.startswith("/account/"), f"{file}: {link} is not on the site"
+            assert link in served or link.startswith(("/account/", "/account-sfxt/")), f"{file}: {link} is not on the site"
+        for url in re.findall(r'data-[a-z0-9]+-href="(/[^\"]+)"', text):
+            target, _, fragment = url.partition('#')
+            route = target.partition('?')[0]
+            assert route in served or site_routes.location(route), (file, url)
+            if fragment and route != '/points':
+                assert f'id="{fragment}"' in pages[served[route]], (file, url)
         for link, heading in re.findall(r'href="(/docs/[a-z0-9-]+)#([^"]+)"', text):
             assert f'id="{heading}"' in pages[served[link]], f"{file}: no heading #{heading} on {link}"
 
@@ -184,10 +202,18 @@ with tempfile.TemporaryDirectory() as folder:
         assert '<meta name="robots" content="noindex">' in pages[file], f"{file}: not kept out of search results"
         assert "{{" not in pages[file], f"{file}: a mark the build left"
     needs = {}
+    account_calls = set()
     for script in (shell.SOURCE / "assets").glob("*.js"):
-        first = script.read_text(encoding="utf-8").split("\n", 1)[0]
+        source = script.read_text(encoding="utf-8")
+        first = source.split("\n", 1)[0]
+        account_call = r'''game\.account\(['"]/([^'"]+)['"]\)'''
+        account_calls.update(re.findall(account_call, source))
+        public_source = re.sub(account_call, "", source)
+        for path in re.findall(r'''['"](/[^'"\s]+\.json)['"]''', public_source):
+            assert site_routes.location(path) or (site / path[1:]).is_file(), f"{script.name}: no route for {path}"
         assert first.startswith("// needs: "), f"{script.name}: the first line does not say what it needs"
         needs[script.stem] = [name for name in first.removeprefix("// needs: ").split() if name != "nothing"]
+    assert account_calls == set(site_routes.ACCOUNT_METHODS) - {"discord/callback"}, account_calls
     for file, text in pages.items():
         if file == "archive":
             continue
@@ -196,7 +222,12 @@ with tempfile.TemporaryDirectory() as folder:
             lacking = [need for need in needs[name] if need not in loaded[:at]]
             assert not lacking, f"{file}: {name}.js runs before {lacking}"
     assert "<script" not in pages["404.html"] and "account.js" not in pages["archive"]
-    assert 'href="/me" data-nav="me" aria-current="page"' in pages["me.html"], "the account link is not current on /me"
+    assert 'data-nav="me" aria-current="page"' in pages["me.html"], "the account link is not current on /me"
+    for path in ('me', 'players', 'points'):
+        page = pages[path + '.html']
+        assert f'href="/{path}?game=sfxt" data-game="sfxt"' in page and 'data-sfxt-href="/me?game=sfxt"' in page
+    assert 'data-sfxt-href="/account-sfxt/sign-in"' in pages['players.html']
+    assert 'data-sfxt-href="/points?game=sfxt#fp"' in pages['rankings.html']
     for file, ids in {"me.html": ["signed-out", "unknown-account", "check-again", "use-another", "sign-in-failed", "own-card", "rating-view",
                                   "rating-missing", "unavailable-title", "unavailable-note", "connect-title", "loading"],
                       "players.html": ["signed-out", "unknown-account", "check-again", "use-another", "connect-title", "player-card",
@@ -207,48 +238,47 @@ with tempfile.TemporaryDirectory() as folder:
     # points.html needs no stylesheet of the card or rooms pages.
     assert "card.css" not in pages["points.html"] and "rooms.css" not in pages["points.html"]
 
-# Every account route and JSON answer the site asks for or links to, in a script, a page or a part, has a
-# location in the site's nginx file: its own (location = PATH) or a prefix it falls under (location ^~
-# PREFIX). The account routes take only their own method, pass the session cookie and the client's
-# address, and are never cached.
-conf = preview.SITE_NGINX.read_text(encoding="utf-8")
-blocks = dict(re.findall(r"location (?:= |\^~ )(\S+) \{(.*?)\n\}", conf, re.S))
-sources = [path.read_text(encoding="utf-8") for folder in ("assets", "pages", "parts")
-           for path in (shell.SOURCE / folder).glob("*.js" if folder == "assets" else "*.html")]
-asked = set()
-for text in sources:
-    asked |= set(re.findall(r"""['"](?:\{\{site\}\})?(/(?:account/[\w/.-]+|[\w/-]+\.json))[?'"]""", text))
-assert {"/points.json", "/account/me.json", "/account/card.json", "/account/sign-out", "/account/sign-in"} <= asked, asked
-for path in asked:
-    assert path in blocks or any(path.startswith(prefix) for prefix in blocks if prefix.endswith("/")), f"nginx has no location for {path}"
-for path, method in {"/account/sign-in": "GET", "/account/discord/callback": "GET", "/account/sign-out": "POST",
-                     "/account/me.json": "GET", "/account/card.json": "POST", "/points.json": "GET"}.items():
-    block = blocks[path]
-    assert f"limit_except {method} " in block and "127.0.0.1:47820/v1/" in block and "X-Real-IP" in block, path
-    if path.startswith("/account/"):
-        assert 'Cache-Control "no-store"' in block and 'proxy_set_header Cookie ""' not in block, path
-assert "$ember_points_query" in blocks["/points.json"] and 'proxy_set_header Cookie ""' in blocks["/points.json"]
+# Both account prefixes must serve every call. test_product_proxies checks the upstream, cookie and caching rules.
+for route, method in site_routes.ACCOUNT_METHODS.items():
+    assert f"limit_except {method} " in site_routes.account_block(route), route
+for name in ("points", "points-sfxt", "points-sfv"):
+    board = site_routes.block(f"/{name}.json")
+    assert "limit_except GET " in board and "X-Real-IP" in board and 'proxy_set_header Cookie ""' in board, name
+    assert "$ember_board_query" in board, name
 zone = (preview.SITE_NGINX.parent / "ember-short-zone.conf").read_text(encoding="utf-8")
-assert "keys_zone=ember_points_cache" in zone and "zone=ember_account" in zone and "map $arg_fighter $ember_points_query" in zone
+assert "keys_zone=ember_points_cache" in zone and "zone=ember_account" in zone
+assert "map $arg_fighter $ember_points_query" in zone and "map $arg_fighter $ember_points_sfxt_query" in zone
+assert "map $uri $ember_product" in zone and "map $ember_product $ember_host" in zone
+assert "127.0.0.1:47823" in zone and "sfxt-bridge.embernetplay.link" in zone
 setup = (preview.SITE_NGINX.parents[1] / "setup.sh").read_text(encoding="utf-8")
 assert "/var/lib/nginx/ember-points" in setup, "setup.sh does not make the points boards' cache folder"
 
 # The preview's made-up answers in every session state go through the pages' own readers (check_samples.js
 # under node): a sample a page would refuse to draw fails here. The preview's routes answer as the
 # bridge does where a page tells the answers apart.
-samples = {}
-for state in preview_accounts.STATES:
-    accounts = preview_accounts.Accounts(state)
-    status, raw, _, _ = accounts.get("/account/me.json", "")
-    sample = {"me": json.loads(raw), "boards": {}, "cards": {}}
-    for fighter in [""] + [str(fighter) for fighter in range(preview_accounts.FIGHTERS)]:
-        sample["boards"][fighter] = json.loads(accounts.get("/points.json", f"fighter={fighter}")[1])
+same_site = {"Sec-Fetch-Site": "same-origin"}
+
+
+def sample_answers(state, game):
+    accounts = preview_accounts.Accounts(state, game=game)
+    sample = {"game": game, "boards": {}, "cards": {}}
+    for fighter in [""] + [str(fighter) for fighter in range(accounts.fighters)]:
+        sample["boards"][fighter] = json.loads(accounts.get(accounts.points, f"fighter={fighter}")[1])
+    if accounts.prefix is None:
+        assert accounts.get('/account-sfv/me.json', '') is None and accounts.post('/account-sfv/card.json', b'', same_site) is None
+        return sample
+    sample['me'] = json.loads(accounts.get(accounts.prefix + '/me.json', '')[1])
     if state in preview_accounts.SIGNED_IN:
         for asked_for in ({"name": "Player 2"}, {"name": "Mirror Match"}, {"name": "Nobody Here"}, {"card": "c1.preview-003"}):
-            status, raw, _, _ = accounts.post("/account/card.json", json.dumps(asked_for).encode(), {})
+            status, raw, _, _ = accounts.post(accounts.prefix + '/card.json', json.dumps(asked_for).encode(), same_site)
             assert status == 200, (state, asked_for, status)
             sample["cards"][json.dumps(asked_for)] = json.loads(raw)
-    samples[state] = sample
+    return sample
+
+
+samples = {state: sample_answers(state, 'usf4') for state in preview_accounts.STATES}
+samples.update({'sfxt-' + state: sample_answers(state, 'sfxt') for state in preview_accounts.STATES})
+samples['sfv'] = sample_answers('signed_out', 'sfv')
 with tempfile.TemporaryDirectory() as folder:
     written = Path(folder, "samples.json")
     written.write_text(json.dumps(samples), encoding="utf-8")
@@ -261,8 +291,15 @@ assert all("players" in samples[state]["cards"]['{"name": "Mirror Match"}'] for 
 assert samples["not_taking_part"]["me"]["places"]["fighters"] == [], "a player who stopped taking part is still on a board"
 assert any(len(board["players"]) > 50 for board in samples["signed_in"]["boards"].values()), "no board shows Show 50 more"
 signed_out = preview_accounts.Accounts("signed_out")
-assert signed_out.post("/account/card.json", b'{"name": "Player 2"}', {})[0] == 401
-assert json.loads(preview_accounts.Accounts("no_account").post("/account/card.json", b'{"name": "Player 2"}', {})[1])["error"]["details"] == {"reason": "no_ember_id"}
+cross = preview_accounts.Accounts("signed_out", game='sfxt')
+assert cross.get("/account-sfxt/sign-in", "")[3]["Location"] == "/me?game=sfxt"
+assert cross.get("/account-sfxt/me.json", "")[0] == 200 and cross.get("/account/me.json", "") is None
+assert cross.get("/points-sfxt.json", "fighter=54")[0] == 200 and cross.world().board(54)
+assert cross.get("/points-sfxt.json", "fighter=55")[0] == signed_out.get("/points.json", "fighter=44")[0] == 400
+assert signed_out.get("/account-sfxt/me.json", "") is None
+assert cross.post('/account-sfxt/card.json', b'{}', {})[0] == 403
+assert signed_out.post("/account/card.json", b'{"name": "Player 2"}', same_site)[0] == 401
+assert json.loads(preview_accounts.Accounts("no_account").post("/account/card.json", b'{"name": "Player 2"}', same_site)[1])["error"]["details"] == {"reason": "no_ember_id"}
 accounts = preview_accounts.Accounts("signed_in")
 assert accounts.get("/points.json", "fighter=44")[0] == 400 and accounts.get("/points.json", "fighter=07")[0] == 400
 assert accounts.post("/account/sign-out", b"", {"Origin": "null", "Host": "localhost:18733"})[0] == 403 and accounts.state == "signed_in"
