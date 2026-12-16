@@ -174,6 +174,109 @@ async fn a_board_shows_no_class_while_the_bridge_hides_them() {
     assert!(line.get("band").is_none(), "{line}");
 }
 
+#[tokio::test]
+async fn sfxt_sign_in_keeps_both_cookies_and_the_card_on_its_own_routes() {
+    let world = with_callback(true, "/account-sfxt/discord/callback", |config| {
+        config.rooms.as_mut().unwrap().game = ember_protocol::game::Game::Sfxt;
+    })
+    .await;
+    let one = listed(&world, 1, "Player 1", "US").await;
+    let two = listed(&world, 2, "Player 2", "JP").await;
+    counted(&world, &one, None, 10, 5).await;
+    counted(&world, &two, None, 4, 1).await;
+    let (state, kept) = start_on(&world, BROWSER, "/account-sfxt").await;
+    let succeeded = back(&world, &format!("code=good-1&state={state}"), Some(&kept)).await;
+    assert_eq!(
+        succeeded.headers()["location"],
+        format!("{SITE}/me?game=sfxt")
+    );
+    for name in [STATE, SESSION] {
+        let line = set_cookie_line(&succeeded, name).unwrap();
+        assert!(line.contains("; Path=/account-sfxt; HttpOnly; SameSite=Lax;"));
+    }
+    let session = set_cookie(&succeeded, SESSION).unwrap();
+    let me = own(&world, &session).await;
+    assert_eq!(
+        (&me["state"], &me["card"]["name"], &me["card"]["country"]),
+        (&json!("signed_in"), &json!("Player 1"), &json!("US"))
+    );
+    assert_eq!(me["places"], json!({ "account": 1, "fighters": [] }));
+    let other = card(&world, &session, json!({ "name": "Player 2" })).await;
+    assert_eq!(
+        (&other["card"]["name"], &other["card"]["country"]),
+        (&json!("Player 2"), &json!("JP"))
+    );
+    assert_eq!(other["places"], json!({ "account": 2, "fighters": [] }));
+
+    // Only the site's own pages may open a card or sign out. Another origin
+    // gets neither one, and a sign-out from the site expires the cookie on
+    // SFxT's own account path.
+    let card_elsewhere = post_with_headers(
+        &world,
+        CARD,
+        Some(&session),
+        &[("origin", "https://elsewhere.example")],
+        Some(json!({ "name": "Player 2" })),
+    )
+    .await;
+    assert_eq!(card_elsewhere.status(), StatusCode::FORBIDDEN);
+    let out_elsewhere = post_with_headers(
+        &world,
+        "/v1/website/sign-out",
+        Some(&session),
+        &[("origin", "https://elsewhere.example")],
+        None,
+    )
+    .await;
+    assert_eq!(out_elsewhere.status(), StatusCode::FORBIDDEN);
+    assert!(set_cookie(&out_elsewhere, SESSION).is_none());
+    let out = post_with_headers(
+        &world,
+        "/v1/website/sign-out",
+        Some(&session),
+        &[("origin", SITE)],
+        None,
+    )
+    .await;
+    assert_eq!(out.status(), StatusCode::NO_CONTENT);
+    assert!(
+        set_cookie_line(&out, SESSION)
+            .unwrap()
+            .starts_with("; Path=/account-sfxt; HttpOnly; SameSite=Lax; Max-Age=0")
+    );
+
+    let failed = back(&world, "error=access_denied", None).await;
+    assert_eq!(
+        failed.headers()["location"],
+        format!("{SITE}/me?game=sfxt#sign-in-failed")
+    );
+    assert!(set_cookie(&failed, SESSION).is_none());
+
+    // A game the website does not serve answers 404 on every route, with the
+    // website configured and supplied with everything it asks for.
+    let unsupported = with_callback(true, "/account/discord/callback", |config| {
+        config.rooms.as_mut().unwrap().game = ember_protocol::game::Game::Sfv;
+    })
+    .await;
+    for (method, path) in [
+        (Method::GET, "/v1/website/sign-in"),
+        (
+            Method::GET,
+            "/v1/website/discord/callback?code=good-1&state=x",
+        ),
+        (Method::POST, "/v1/website/sign-out"),
+        (Method::GET, ME),
+        (Method::POST, CARD),
+    ] {
+        let (status, _) = browse(&unsupported, method, path, None, None).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+    }
+    for path in ["/v1/website/sign-out", CARD] {
+        let response = post_with_headers(&unsupported, path, None, &[], None).await;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
+    }
+}
+
 // Only the browser that started a sign-in finishes it, and it ends in the
 // site's session cookie. Signing in connects nothing: an account no Ember ID
 // holds reads nothing until its player connects it in the game.
@@ -249,16 +352,6 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
     // own pages and from nowhere else: the browser says where a request is
     // from, and one that does not say sends the page's origin. A page whose
     // policy sends no referrer sends the origin as `null`.
-    let bridge = &world.bridge;
-    let sign_out = |headers: &'static [(&'static str, &'static str)]| {
-        let request = bridge.client.post(bridge.url("/v1/website/sign-out"));
-        headers
-            .iter()
-            .fold(request, |request, (name, value)| {
-                request.header(*name, *value)
-            })
-            .send()
-    };
     let refused: [&[(&str, &str)]; 5] = [
         &[],
         &[("origin", "https://elsewhere.example")],
@@ -266,23 +359,39 @@ async fn a_browser_signs_in_with_discord_on_the_site() {
         &[("sec-fetch-site", "cross-site"), ("origin", SITE)],
         &[("sec-fetch-site", "same-site"), ("origin", SITE)],
     ];
-    for headers in refused {
-        let refused = sign_out(headers).await.unwrap();
-        assert_eq!(refused.status(), StatusCode::FORBIDDEN, "{headers:?}");
-        assert!(set_cookie(&refused, SESSION).is_none());
-    }
     let allowed: [&[(&str, &str)]; 2] = [
         &[("sec-fetch-site", "same-origin"), ("origin", "null")],
         &[("origin", SITE)],
     ];
+    for headers in refused {
+        let refused = post_with_headers(&world, "/v1/website/sign-out", None, headers, None).await;
+        assert_eq!(refused.status(), StatusCode::FORBIDDEN, "{headers:?}");
+        assert!(set_cookie(&refused, SESSION).is_none());
+    }
     for headers in allowed {
-        let out = sign_out(headers).await.unwrap();
+        let out = post_with_headers(&world, "/v1/website/sign-out", None, headers, None).await;
         assert_eq!(out.status(), StatusCode::NO_CONTENT, "{headers:?}");
         assert!(
             set_cookie_line(&out, SESSION)
                 .unwrap()
                 .starts_with("; Path=/account; HttpOnly; SameSite=Lax; Max-Age=0")
         );
+    }
+
+    // Opening a card is held to the same rule: no origin, another origin,
+    // or cross-site / same-site claims are refused; the site's own headers
+    // pass.
+    let session = signed_in(&world, "good-1").await;
+    let asked = json!({ "card": world.token(&one) });
+    for headers in refused {
+        let refused =
+            post_with_headers(&world, CARD, Some(&session), headers, Some(asked.clone())).await;
+        assert_eq!(refused.status(), StatusCode::FORBIDDEN, "{headers:?}");
+    }
+    for headers in allowed {
+        let opened =
+            post_with_headers(&world, CARD, Some(&session), headers, Some(asked.clone())).await;
+        assert_eq!(opened.status(), StatusCode::OK, "{headers:?}");
     }
 }
 

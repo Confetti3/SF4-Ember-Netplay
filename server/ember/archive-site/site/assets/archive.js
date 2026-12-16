@@ -30,8 +30,8 @@ const regionName = (() => {
   try { const names = new Intl.DisplayNames(undefined, { type: 'region' }); return (code) => names.of(code) || code; }
   catch { return (code) => code; }
 })();
-const product = document.body.dataset.product ?? 'usf4';
-const roster = product === 'sfxt' ? SFXT_FIGHTERS : FIGHTERS;
+const game = document.documentElement.dataset.game ?? 'usf4';
+const roster = game === 'sfxt' ? SFXT_FIGHTERS : FIGHTERS;
 const fighterName = (id) => (id == null ? 'Unknown fighter' : roster[id] || 'Unknown fighter');
 const day = (t) => new Date(t * 1000).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const clock = (t) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -62,7 +62,7 @@ let askedAt = 0;
 function face(id, extra = '') {
   // SFxT has no portrait sheet here. Only the "opponents met" strip needs
   // a separate label; every other row already carries the fighter's name.
-  if (product === 'sfxt') return extra === 'small' ? el('span', { className: 'opponent', textContent: fighterName(id) }) : null;
+  if (game === 'sfxt') return extra === 'small' ? el('span', { className: 'opponent', textContent: fighterName(id) }) : null;
   const known = Number.isInteger(id) && id >= 0 && id < FIGHTERS.length;
   const node = el('span', { className: 'face ' + (known ? 'f' + id : 'none') + (extra ? ' ' + extra : '') });
   node.setAttribute('role', 'img');
@@ -257,7 +257,7 @@ async function load(append, auto = false) {
     const listed = await response.json();
     if (mine !== requested) return;
     // Listings from before multi-game archives are always USF4.
-    if ((listed.product ?? 'usf4') !== product) throw new Error('Wrong replay archive');
+    if ((listed.product ?? 'usf4') !== game) throw new Error('Wrong replay archive');
     state.games = append ? state.games.concat(listed.games) : listed.games;
     Object.assign(state.sets, listed.sets);
     state.events = listed.events;
@@ -540,7 +540,7 @@ function pick(key, label, any) {
   dialog.style.setProperty('--w', tiles ? '980px' : key === 'event' ? '640px' : '720px');
   $('pick-title').textContent = tiles ? 'Fighter, played by either player' : key === 'class' ? 'Class, of either player (rankings today)' : label;
   const options = $('pick-options');
-  options.className = 'options' + (tiles && product !== 'sfxt' ? ' tiles' : '');
+  options.className = 'options' + (tiles && game !== 'sfxt' ? ' tiles' : '');
   options.style.setProperty('--cell', tiles ? '100px' : key === 'event' ? '100%' : '170px');
   const current = chosen(key) ?? '';
   options.replaceChildren(...[['', any], ...choices].map(([value, text]) => {

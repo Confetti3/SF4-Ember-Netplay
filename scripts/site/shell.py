@@ -36,6 +36,11 @@ class Host:
 
 MAIN = Host(site="", assets="/assets", replays="https://archive.embernetplay.link/")
 ARCHIVE = Host(site="https://embernetplay.link", assets="assets", replays="./", favicon=False, bundle="archive")
+EMBLEMS = {
+    "usf4": "ember-emblem.png",
+    "sfxt": "sfxt-ember-mark.png",
+    "sfv": "sfv-ember-mark.png",
+}
 
 
 @dataclass
@@ -57,6 +62,11 @@ class Page:
     head_scripts: list[str] = field(default_factory=list)
     body: str = ""
     index: bool = True
+    game: str = "usf4"
+
+    def __post_init__(self):
+        if self.game not in EMBLEMS:
+            raise ValueError(f"{self.file}: unknown game {self.game!r}")
 
 
 def slug(name):
@@ -93,7 +103,7 @@ def source_page(path, host, **parts):
     page = Page(file=values.pop("file"), title=values.pop("title"), content=content,
                 description=values.pop("description", ""), path=values.pop("path", ""), nav=values.pop("nav", ""),
                 styles=names("styles"), scripts=names("scripts"), head_scripts=names("head-scripts"),
-                body=values.pop("body", ""), index=values.pop("index", "yes") == "yes")
+                body=values.pop("body", ""), index=values.pop("index", "yes") == "yes", game=values.pop("game", "usf4"))
     if values:
         raise ValueError(f"{path.name}: unknown front matter {sorted(values)}")
     return page
@@ -116,9 +126,9 @@ def render(page, host, layout):
         head += ['<meta property="og:image" content="https://embernetplay.link/assets/og.jpg">',
                  '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
                  '<meta name="twitter:card" content="summary_large_image">']
-    if host.favicon:
+    if host.favicon and page.game == "usf4":
         head.append('<link rel="icon" href="/favicon.ico" sizes="any">')
-    head.append(f'<link rel="icon" href="{asset("ember-emblem.png")}" type="image/png">')
+    head.append(f'<link rel="icon" href="{asset(EMBLEMS[page.game])}" type="image/png">')
     head += [f'<link rel="preload" href="{asset(f"fonts/inter-latin-{weight}.woff2")}" as="font" type="font/woff2" crossorigin>'
              for weight in (400, 600)]
     head += [f'<link rel="stylesheet" href="{asset(name + ".css")}">' for name in stylesheets(page, host)]

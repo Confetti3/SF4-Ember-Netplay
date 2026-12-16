@@ -1,26 +1,64 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-game="sfxt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#141315">
+<meta name="theme-color" content="#141312">
 <title>{{title}}</title>
 {{head}}
 </head>
-<body class="{{body}}" data-product="sfxt">
+<body class="{{body}}">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="site-header">
 <div class="site-bar">
-<a class="brand" href="{{replays}}" data-nav="replays" aria-label="SFxT Ember replays"><img src="{{assets}}/ember-emblem.png" width="36" height="36" alt=""><span class="brand-text"><span class="brand-name">EMBER</span><span class="brand-sub">SFxT rollback netplay</span></span></a>
+<a class="brand" href="{{site}}/sfxt"><img src="{{assets}}/sfxt-ember-mark.png" width="36" height="36" alt=""><span class="brand-text"><span class="brand-name">EMBER</span><span class="brand-sub">SFxT rollback netplay</span></span></a>
+<nav class="site-nav" aria-label="Site">
+<a href="{{site}}/rooms?game=sfxt" data-nav="rooms">Rooms</a>
+<a href="{{site}}/rankings?game=sfxt" data-nav="rankings">Rankings</a>
+<a href="{{replays}}" data-nav="replays">Replays</a>
+<a class="nav-guide" href="https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/blob/main/docs/PLAYER_README.txt">Player guide</a>
+</nav>
+<a class="site-account" href="{{site}}/me?game=sfxt" data-nav="me">Your card</a>
+<a class="button primary small site-get" href="https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/releases" rel="noopener">Download</a>
 </div>
 </header>
 <main id="main">
 {{content}}
 </main>
 <footer class="site-footer">
-<p>Ember is not affiliated with Capcom or Valve. Street Fighter and its characters belong to Capcom.</p>
+<div class="footer-columns">
+<div>
+<h2>Play</h2>
+<a href="{{site}}/rooms?game=sfxt">Public rooms</a>
+<a href="{{site}}/rankings?game=sfxt">Rankings</a>
+<a href="{{replays}}">Replays</a>
+<a href="https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/releases" rel="noopener">Download</a>
+</div>
+<div>
+<h2>Learn</h2>
+<a href="{{site}}/sfxt#install">Install</a>
+<a href="https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/blob/main/docs/PLAYER_README.txt">Player guide</a>
+<a href="{{site}}/">SF4 Ember</a>
+<a href="{{site}}/sfv">SFV Ember</a>
+</div>
+<div>
+<h2>Community</h2>
+<a href="https://discord.gg/uPNqF5A5uq" rel="noopener">Discord</a>
+<a href="{{site}}/docs/code-of-conduct">Code of conduct</a>
+<a href="https://x.com/kabiefox" rel="noopener">Twitter</a>
+<a href="https://ko-fi.com/confetti3" rel="noopener">Support Ember on Ko-fi</a>
+<a href="https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/issues" rel="noopener">Report a bug</a>
+</div>
+<div>
+<h2>Project</h2>
+<a href="https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay" rel="noopener">Source on GitHub</a>
+<a href="https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/releases" rel="noopener">Release notes</a>
+<a href="https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/blob/main/THIRD_PARTY_NOTICES.md" rel="noopener">Attribution</a>
+</div>
+</div>
+<p>Ember is an unofficial port of <a href="https://codeberg.org/adanducci/sf4e" rel="noopener">sf4e</a> by Anthony Danducci and contributors. It is not affiliated with Capcom, Bandai Namco or Valve. Street Fighter and Tekken belong to their respective owners.</p>
 <p>Text set in Inter by the Inter Project Authors, under the <a href="{{assets}}/fonts/OFL.txt">SIL Open Font License</a>. Flags from flag-icons by Panayiotis Lipiridis, under the <a href="{{assets}}/flags-LICENSE.txt">MIT License</a>.</p>
 </footer>
 </body>

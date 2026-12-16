@@ -7,6 +7,7 @@ link to a page or file the site lacks, the names the two setup scripts look for,
 nginx locations the pages ask for, and the preview's made-up answers through the pages' own readers
 (check_samples.js, which needs node).
 """
+import hashlib
 import json
 import re
 import shutil
@@ -170,20 +171,61 @@ with tempfile.TemporaryDirectory() as folder:
     assert '<link rel="stylesheet" href="assets/archive.css">' in page and 'href="/assets/' not in page and 'src="/assets/' not in page
     assert 'href="https://embernetplay.link/rooms"' in page and 'href="./" data-nav="replays" aria-current="page"' in page
     assert "/favicon.ico" not in page
+    sf4_switch = ('<nav class="game-switch" aria-label="Game"><a href="./" aria-current="page">SF4</a>'
+                  '<a href="https://sfxt-bridge.embernetplay.link/archive/">SFxT</a></nav>')
+    assert page.count('<div class="page-head">') == 2 and page.count(sf4_switch) == 2
+    assert "data-product" not in page and 'src="assets/ember-emblem.png"' in page
     for file, names in make.ARCHIVE_STAMPED.items():
         text = (archive / file).read_text(encoding="utf-8")
         assert all(name in text for name in names), (file, names)
     bundle = (archive / "assets/archive.css").read_text(encoding="utf-8")
+    script = (archive / "assets/archive.js").read_text(encoding="utf-8")
     assert ".site-header" in bundle and ".face.f43" in bundle and ".set-hero" in bundle
     assert not re.search(r"""url\(["']?/""", bundle), "the archive's sheet names a file from the host's root"
+    assert "data-product" not in bundle and "data-product" not in script and "dataset.product" not in script
 
     # Before the API answers (or if it never does), the archive must already be for the right game.
     sfxt = out / "sfxt"
     make.build_archive(sfxt, shell.ARCHIVE, sfxt=True)
     standalone = (sfxt / "index.html").read_text(encoding="utf-8")
-    assert 'data-product="sfxt"' in standalone and "SFxT rollback netplay" in standalone
-    assert "SF4-Ember-Netplay" not in standalone and "https://embernetplay.link/rooms" not in standalone
-    assert "{{" not in standalone and 'data-product="sfxt"' not in page
+    assert '<html lang="en" data-game="sfxt">' in standalone and "SFxT rollback netplay" in standalone
+    assert "SF4-Ember-Netplay" not in standalone and 'href="https://embernetplay.link/rooms"' not in standalone
+    for route in ("sfxt", "rooms?game=sfxt", "rankings?game=sfxt", "me?game=sfxt"):
+        assert f'href="https://embernetplay.link/{route}"' in standalone
+    sfxt_switch = ('<nav class="game-switch" aria-label="Game"><a href="https://archive.embernetplay.link/">SF4</a>'
+                   '<a href="./" aria-current="page">SFxT</a></nav>')
+    assert standalone.count('<div class="page-head">') == 2 and standalone.count(sfxt_switch) == 2
+    assert '<meta name="theme-color" content="#141312">' in standalone and "#141315" not in standalone
+    assert '<link rel="icon" href="assets/sfxt-ember-mark.png" type="image/png">' in standalone
+    assert '<a class="brand" href="https://embernetplay.link/sfxt"><img src="assets/sfxt-ember-mark.png"' in standalone
+    assert "ember-emblem.png" not in standalone
+    assert 'class="footer-columns"' in standalone and 'class="nav-guide"' in standalone
+    assert 'href="https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/releases"' in standalone
+    footer = standalone.split("<footer", 1)[1]
+    play_col, comm_col = footer.split("<h2>Play</h2>", 1)[1].split("</div>", 1)[0], footer.split("<h2>Community</h2>", 1)[1].split("</div>", 1)[0]
+    assert re.findall(r">([^<]+)</a>", play_col) == ["Public rooms", "Rankings", "Replays", "Download"], play_col
+    assert re.findall(r">([^<]+)</a>", comm_col) == ["Discord", "Code of conduct", "Twitter", "Support Ember on Ko-fi", "Report a bug"], comm_col
+    sfxt_sheet = (sfxt / 'assets/archive.css').read_text(encoding='utf-8')
+    assert '.game-switch :is([aria-pressed="true"], [aria-current="page"])' in sfxt_sheet and '--ember: #ff6969;' in sfxt_sheet
+    assert '#list-view .page-head { margin-bottom: 6px; }' in sfxt_sheet
+    assert '#set-view .page-head { padding: 24px 0 0; margin: 0; border: 0; align-items: center; }' in sfxt_sheet
+    assert 'html[data-game="sfxt"] .site-account > :not(.site-account-name) { display: none; }' in sfxt_sheet
+    assert '.game-switch button, .game-switch a,' in sfxt_sheet
+    assert 'html[data-game="sfv"] .game-switch :is(button, a) { text-transform: uppercase; }' in sfxt_sheet
+    assert "data-product" not in standalone and "{{" not in standalone and "{{" not in page
+    try:
+        shell.Page("x.html", "X", "", game="unknown")
+        raise AssertionError("an unknown page game was taken")
+    except ValueError:
+        pass
+
+    # The copied SFxT mark is the product's own file and its archive install borrows it.
+    mark = shell.SOURCE / "assets" / make.SFXT_MARK
+    assert mark.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert hashlib.sha256(mark.read_bytes()).hexdigest() == "da831194a82e4cfa9ba33414da3e72d413e294065f0e0d32fc103cd1f2e6e23f"
+    setup = (shell.ROOT / "server/ember/archive-site/deploy/setup.sh").read_text(encoding="utf-8")
+    borrowed = re.search(r'^BORROWED="([^"]*)"', setup, re.M).group(1).split()
+    assert make.SFXT_MARK in borrowed, "the archive install does not borrow the SFxT mark"
 
     # The points and card pages: kept out of search results and every mark filled. Each script a page
     # runs comes after the scripts it needs, as its first line says ("// needs: site marks"); the 404 page

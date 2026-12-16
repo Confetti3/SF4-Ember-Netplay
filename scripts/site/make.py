@@ -30,6 +30,9 @@ import shell
 from shell import ARCHIVE, MAIN, ROOT, SOURCE
 
 ARCHIVE_SOURCE = ROOT / "server/ember/archive-site/site"
+# The two replay archives: SF4's own host and SFxT's bridge.
+SFXT_REPLAYS = "https://sfxt-bridge.embernetplay.link/archive/"
+SFXT_MARK = shell.EMBLEMS["sfxt"]
 WIKI = "https://github.com/Confetti3/SF4-Ember-Netplay.wiki.git"
 # Screenshots the home page shows, by the name it serves them under (assets/shots/<name>.webp).
 SHOTS = {
@@ -111,8 +114,15 @@ def build_archive(out, host, *, sfxt=False):
     if out.exists():
         shutil.rmtree(out)
     layout = ARCHIVE_SOURCE / "sfxt.html" if sfxt else SOURCE / "layout.html"
-    page = shell.source_page(ARCHIVE_SOURCE / "page.html", host)
     if sfxt:
+        switch = (f'<nav class="game-switch" aria-label="Game"><a href="{MAIN.replays}">SF4</a>'
+                  f'<a href="{host.replays}" aria-current="page">SFxT</a></nav>')
+    else:
+        switch = (f'<nav class="game-switch" aria-label="Game"><a href="{host.replays}" aria-current="page">SF4</a>'
+                  f'<a href="{SFXT_REPLAYS}">SFxT</a></nav>')
+    page = shell.source_page(ARCHIVE_SOURCE / "page.html", host, game_switch=switch)
+    if sfxt:
+        page.game = "sfxt"
         page.description = ""  # The shared link preview advertises SF4 and its download.
     write(out / page.file, shell.render(page, host, layout.read_text(encoding="utf-8")))
     # Its host serves only what its own setup installs, so the sheets the page needs go out as one:

@@ -40,11 +40,19 @@ pub async fn start(classes: bool) -> World {
 
 /// `start`, with the configuration changed by `more`.
 pub async fn start_with(classes: bool, more: impl FnOnce(&mut config::Config)) -> World {
+    with_callback(classes, "/account/discord/callback", more).await
+}
+
+pub async fn with_callback(
+    classes: bool,
+    callback: &'static str,
+    more: impl FnOnce(&mut config::Config),
+) -> World {
     let discord = FakeSite::new(
         "/api/oauth2/token",
         "/api/users/@me",
         ("1546980049692135514", "test-secret"),
-        "/account/discord/callback",
+        callback,
         vec![
             ("good-1", Code::SignsIn((ACCOUNTS[0], "one"))),
             ("good-2", Code::SignsIn((ACCOUNTS[1], "two"))),
@@ -107,6 +115,10 @@ pub async fn start_request(world: &World, from: &str) -> reqwest::Response {
 /// Starts a sign-in from address `from`: the state Discord would hand back
 /// and the state cookie.
 pub async fn start_sign_in(world: &World, from: &str) -> (String, String) {
+    start_on(world, from, "/account").await
+}
+
+pub async fn start_on(world: &World, from: &str, path: &str) -> (String, String) {
     let started = start_request(world, from).await;
     assert_eq!(started.status(), StatusCode::SEE_OTHER);
     let location = url::Url::parse(started.headers()["location"].to_str().unwrap()).unwrap();
@@ -115,11 +127,13 @@ pub async fn start_sign_in(world: &World, from: &str) -> (String, String) {
     assert_eq!(query["scope"], "identify");
     assert_eq!(
         query["redirect_uri"],
-        format!("{SITE}/account/discord/callback")
+        format!("{SITE}{path}/discord/callback")
     );
     let kept = set_cookie_line(&started, STATE).unwrap();
     assert!(
-        kept.ends_with("; Path=/account; HttpOnly; SameSite=Lax; Max-Age=600; Secure"),
+        kept.ends_with(&format!(
+            "; Path={path}; HttpOnly; SameSite=Lax; Max-Age=600; Secure"
+        )),
         "{kept}"
     );
     assert_eq!(value_of(&kept), query["state"]);
@@ -166,7 +180,11 @@ pub async fn browse(
     body: Option<Json_>,
 ) -> (StatusCode, Json_) {
     let bridge = &world.bridge;
-    let mut request = bridge.client.request(method, bridge.url(path));
+    let mut request = bridge
+        .client
+        .request(method, bridge.url(path))
+        .header("origin", SITE)
+        .header("sec-fetch-site", "same-origin");
     if let Some(session) = session {
         request = request.header("cookie", format!("{SESSION}={session}"));
     }
@@ -194,4 +212,28 @@ pub async fn card(world: &World, session: &str, asked: Json_) -> Json_ {
     let (status, found) = browse(world, Method::POST, CARD, Some(session), Some(asked)).await;
     assert_eq!(status, StatusCode::OK, "{found}");
     found
+}
+
+/// A POST to `path` with exactly `headers` (plus the session cookie when
+/// given) and optional JSON `body`; unlike `browse`, it supplies none of the
+/// same-origin headers itself, so tests can choose where a request is from.
+pub async fn post_with_headers(
+    world: &World,
+    path: &str,
+    session: Option<&str>,
+    headers: &[(&str, &str)],
+    body: Option<Json_>,
+) -> reqwest::Response {
+    let bridge = &world.bridge;
+    let mut request = bridge.client.post(bridge.url(path));
+    if let Some(session) = session {
+        request = request.header("cookie", format!("{SESSION}={session}"));
+    }
+    for (name, value) in headers {
+        request = request.header(*name, *value);
+    }
+    if let Some(body) = body {
+        request = request.body(body.to_string());
+    }
+    request.send().await.unwrap()
 }

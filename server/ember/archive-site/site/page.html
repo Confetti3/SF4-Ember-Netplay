@@ -12,6 +12,7 @@ body: archive-page
 <h1>Replays <span class="total" id="total"></span></h1>
 <p class="lead">Games played on Ember, newest first, with who won. Download one and watch it in Ember: <strong>Replays</strong>, then <strong>Import</strong>.</p>
 </div>
+{{game_switch}}
 </div>
 
 <div class="toolbar">
@@ -33,7 +34,10 @@ body: archive-page
 </section>
 
 <section id="set-view" hidden>
+<div class="page-head">
 <nav aria-label="Breadcrumb" class="crumbs"><button type="button" class="link" id="back">‹ All replays</button><span id="set-event"></span></nav>
+{{game_switch}}
+</div>
 <div class="set-hero" id="set-hero"></div>
 <div class="actions" id="set-actions"></div>
 <h2 class="label">Games</h2>

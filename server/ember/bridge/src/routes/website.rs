@@ -1,8 +1,8 @@
 //! The website's signed-in routes (docs/design/SITE_PLAYER_CARDS.md): a
 //! browser signs in with Discord on embernetplay.link, and its session reads
 //! its player's own card, points, places and rating, and other players'
-//! cards. The site passes these routes on under `/account/`, so the cookies
-//! are the site's own.
+//! cards. The site passes these routes on under a separate path per game,
+//! so each bridge's cookies stay on that game's account routes.
 //!
 //! Signing in connects nothing: the session only names a Discord account,
 //! and what it reads belongs to that account because its player connected it
@@ -22,6 +22,7 @@ use axum::{
 };
 use ember_protocol::{
     api::ErrorCode,
+    game::Game,
     levels::{CardSearch, MAX_SEARCH, OwnLevels, PlayerCard, SearchHit, is_card_token},
     sign_in::SIGN_IN_SECS,
     skill::{OwnRating, Rules},
@@ -32,7 +33,6 @@ use serde::{Deserialize, Serialize};
 use crate::{
     AppState, cards,
     cards::{CardView, Purpose, Reader, Viewer},
-    config::Website,
     error::{ApiFailure, Result},
     http::{Body, Cookies, GENERAL_BODY, cookie, cookie_is, ok},
     linking::Site,
@@ -49,9 +49,16 @@ use crate::{
     util::random,
 };
 
-/// Where the site passes these routes on, and so where its cookies go: no
-/// other request to the site carries a session.
-const ACCOUNT_PATH: &str = "/account";
+/// One website origin, but separate sign-ins. All three addresses (the
+/// cookie path, callback and return page) follow the bridge, never a query.
+#[derive(Clone, Copy)]
+struct Website<'a> {
+    origin: &'a str,
+    sessions_from: u64,
+    account_path: &'static str,
+    card_page: &'static str,
+}
+
 /// The cookie that holds a session.
 const SESSION_COOKIE: &str = "ember_site";
 /// The cookie that ties a sign-in to the browser that started it.
@@ -92,24 +99,43 @@ pub fn routes(app: Router<AppState>) -> Router<AppState> {
 /// The website, where this bridge serves its signed-in pages: it is
 /// configured and the bridge lacks nothing it needs (`Missing`). Elsewhere
 /// every route here is 404.
-fn website(state: &AppState) -> Result<&Website> {
-    state
+fn website(state: &AppState) -> Result<Website<'_>> {
+    let config = state
         .config
         .website
         .as_ref()
         .filter(|_| Missing::on(state).is_none())
-        .ok_or_else(ApiFailure::not_found)
+        .ok_or_else(ApiFailure::not_found)?;
+    let (account_path, card_page) = match crate::game::of_bridge(state) {
+        Game::Usf4 => ("/account", "/me"),
+        Game::Sfxt => ("/account-sfxt", "/me?game=sfxt"),
+        Game::Sfv => return Err(ApiFailure::not_found()),
+    };
+    Ok(Website {
+        origin: &config.origin,
+        sessions_from: config.sessions_from,
+        account_path,
+        card_page,
+    })
 }
 
 /// Says once, at start, that a configured website is off and why: its routes
 /// answer 404 and nothing else would show it. The bridge starts either way.
 pub fn report(state: &AppState) {
-    if state.config.website.is_some()
-        && let Some(missing) = Missing::on(state)
-    {
+    if state.config.website.is_none() {
+        return;
+    }
+    if let Some(missing) = Missing::on(state) {
         eprintln!(
             "ember-bridge: website: off, the bridge has no {}; its routes answer 404",
             missing.what()
+        );
+    } else if website(state).is_err() {
+        // Configured and supplied with everything it asks for, but this
+        // bridge's game is not one the website serves.
+        eprintln!(
+            "ember-bridge: website: off, the website does not serve {}; its routes answer 404",
+            crate::game::of_bridge(state).as_str()
         );
     }
 }
@@ -154,17 +180,17 @@ impl Missing {
     }
 }
 
-impl Website {
+impl Website<'_> {
     /// Where Discord sends the browser back to: the site's own address for
     /// the callback, which the Discord application's redirect list holds.
     fn redirect_uri(&self) -> String {
-        format!("{}{ACCOUNT_PATH}/discord/callback", self.origin)
+        format!("{}{}/discord/callback", self.origin, self.account_path)
     }
 
     /// Sets one of the site's cookies; `max_age` 0 removes it.
     fn set_cookie(&self, response: &mut Response, name: &str, value: &str, max_age: u64) {
         let cookies = Cookies {
-            path: ACCOUNT_PATH,
+            path: self.account_path,
             secure: self.origin.starts_with("https://"),
         };
         cookies.set(response, name, value, max_age);
@@ -177,7 +203,7 @@ impl Website {
         let said = |name| headers.get(name).and_then(|value| value.to_str().ok());
         match said("sec-fetch-site") {
             Some(from) => from == "same-origin",
-            None => said(header::ORIGIN.as_str()) == Some(self.origin.as_str()),
+            None => said(header::ORIGIN.as_str()) == Some(self.origin),
         }
     }
 }
@@ -236,7 +262,8 @@ async fn callback(
     } else {
         "#sign-in-failed"
     };
-    let mut response = Redirect::to(&format!("{}/me{mark}", site.origin)).into_response();
+    let mut response =
+        Redirect::to(&format!("{}{}{mark}", site.origin, site.card_page)).into_response();
     site.set_cookie(&mut response, STATE_COOKIE, "", 0);
     if let Some(session) = session {
         let valid = Sealed::Session.valid_secs();
@@ -251,7 +278,7 @@ async fn callback(
 /// anyone can make the bridge ask Discord.
 async fn signed_in(
     state: &AppState,
-    site: &Website,
+    site: Website<'_>,
     headers: &HeaderMap,
     answer: &Answer,
     now: u64,
@@ -305,7 +332,7 @@ impl Browser {
     /// Ember ID holds its account.
     async fn admit(
         state: &AppState,
-        site: &Website,
+        site: Website<'_>,
         headers: &HeaderMap,
         bucket: &Bucket,
         now: u64,
@@ -475,6 +502,9 @@ async fn card(
     body: Body<GENERAL_BODY>,
 ) -> Result<Response> {
     let site = website(&state)?;
+    if !site.sent(&headers) {
+        return Err(ApiFailure::forbidden());
+    }
     let now = state.now();
     let caller = match Browser::admit(&state, site, &headers, &CARDS, now).await? {
         Browser::SignedOut => return Err(ApiFailure::unauthenticated()),
