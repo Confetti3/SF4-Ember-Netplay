@@ -31,7 +31,13 @@
 //! leader lease, `election_timeout_max` (12 s), after their leader last
 //! reached them, so no other leader can have been elected meanwhile. The
 //! proof is dated from the start of the read that answered, the earliest the
-//! leader's confirming round can have reached the voters. The grace follows the
+//! leader's confirming round can have reached the voters, except that the
+//! leader serves a claim it finished within the last 500 ms to every read
+//! (`authority_claim`'s coalescing), so the round behind an answer can be up to
+//! a read and those 500 ms older. That still leaves it far inside the earliest
+//! a rival can be elected: a voter that stops hearing from the leader waits
+//! out the lease and then its own election timeout (at least 22 s) before it
+//! stands. The grace follows the
 //! read's deadline (`ReadDeadline`) because a read after an answer may run
 //! its whole deadline: on the 2 s floor it is the 4 s it always was, and a
 //! slow route's longer deadline earns a longer grace, never past the cap.
