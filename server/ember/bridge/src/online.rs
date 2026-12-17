@@ -11,8 +11,9 @@ use sha2::Sha256;
 
 use crate::util::hex;
 
-// This branch predates the multi-game protocol. The account bridge also
-// receives Friends syncs from the other two games.
+// The count covers every product whose activity can reach the bridge, not
+// only the protocol's games: an assignments request can name SFxT, which has
+// no `ember_protocol::game::Game` variant here.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Game {
     Usf4,

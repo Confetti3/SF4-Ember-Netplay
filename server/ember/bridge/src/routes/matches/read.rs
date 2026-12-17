@@ -269,7 +269,10 @@ pub async fn assignments(
         })
         .await?;
     // Read-only sessions can list assignments but are not game heartbeats.
-    if player.scopes.iter().any(|s| s == crate::routes::play::SCOPE)
+    if player
+        .scopes
+        .iter()
+        .any(|s| s == crate::routes::play::SCOPE)
         && let Some(product) = crate::online::Game::named(&online_name)
     {
         state.playing(&player.ember_id, product);

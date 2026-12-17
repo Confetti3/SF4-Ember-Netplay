@@ -160,6 +160,10 @@ pub async fn ticket(
         ticket: signed,
     };
     admission.check().map_err(|_| ApiFailure::unavailable())?;
-    state.playing(&player.ember_id, crate::online::Game::Usf4);
+    // A ticket admits a player to a room of `game`, so that is the game
+    // their presence counts in: SFV's bridge must never count SFV as USF4.
+    if let Some(product) = crate::online::Game::named(game.as_str()) {
+        state.playing(&player.ember_id, product);
+    }
     Ok(json(StatusCode::CREATED, &admission))
 }
