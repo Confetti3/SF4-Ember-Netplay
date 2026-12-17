@@ -1,14 +1,16 @@
-<section class="online-strip" id="online" aria-labelledby="online-label" aria-busy="true" title="Active Ember IDs, not website visitors or public room seats; each ID counts once in the total.">
-<div class="online-row">
-<div class="online-head" role="status" aria-live="polite">
-<span class="online-label" id="online-label">Ember IDs online</span>
-<span class="online-total" id="online-total">Checking...</span>
-</div>
+<section class="online" id="online" aria-labelledby="online-label" aria-busy="true" title="Ember IDs active in the last few minutes, not website visitors or public room seats; an ID in two games counts once across Ember.">
+<h2 class="online-heading" id="online-label">Ember IDs online</h2>
+<p class="online-here" role="status" aria-live="polite">
+<span class="online-dot" aria-hidden="true"></span>
+<span class="online-count" id="online-here-usf4" data-game-text="usf4"></span><span class="online-count" id="online-here-sfxt" data-game-text="sfxt"></span><span class="online-count" id="online-here-sfv" data-game-text="sfv"></span>
+<span class="online-words" id="online-note">online in <span data-game-text="usf4">SF4 Ember</span><span data-game-text="sfxt">SFxT Ember</span><span data-game-text="sfv">SFV Ember</span></span>
+<span class="online-checking">Checking who is online…</span>
+<span class="online-off">Online count unavailable right now</span>
+</p>
 <dl class="online-games" id="online-games" hidden>
-<div class="online-game"><dt>SF4</dt><dd id="online-usf4"></dd></div>
-<div class="online-game"><dt>SFxT</dt><dd id="online-sfxt"></dd></div>
-<div class="online-game"><dt>SFV</dt><dd id="online-sfv"></dd></div>
+<div class="online-game" data-game-text="sfxt sfv"><dt>SF4</dt><dd id="online-usf4"></dd></div>
+<div class="online-game" data-game-text="usf4 sfv"><dt>SFxT</dt><dd id="online-sfxt"></dd></div>
+<div class="online-game" data-game-text="usf4 sfxt"><dt>SFV</dt><dd id="online-sfv"></dd></div>
+<div class="online-game online-all"><dt>All games</dt><dd id="online-total"></dd></div>
 </dl>
-</div>
-<p class="online-note" id="online-note">Active Ember IDs; each ID counts once in the total.</p>
 </section>
