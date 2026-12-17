@@ -109,6 +109,7 @@ fn a_shared_room_is_listed_exactly_as_before() {
     let list = RoomList {
         rooms: vec![room.clone(), detailed],
         listed_at: Some(1234),
+        other_builds: false,
     };
     assert!(!serde_json::to_string(&list).unwrap().contains("own_delay"));
     // An explicit false is read as the default and not written back.
@@ -123,6 +124,7 @@ fn an_older_reader_parses_a_shared_rooms_listing_and_admission() {
     let list = RoomList {
         rooms: vec![summary(false)],
         listed_at: Some(1234),
+        other_builds: false,
     };
     let text = serde_json::to_string(&list).unwrap();
     let old: OldRoomList = serde_json::from_str(&text).unwrap();

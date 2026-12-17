@@ -131,6 +131,7 @@ fn a_listing_carries_the_area_only_when_there_is_one_and_a_released_build_reads_
     let list = RoomList {
         rooms: vec![placed, plain],
         listed_at: Some(1000),
+        other_builds: false,
     };
     let released: ReleasedRoomList =
         serde_json::from_str(&serde_json::to_string(&list).unwrap()).unwrap();

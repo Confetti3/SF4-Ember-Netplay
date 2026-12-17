@@ -64,8 +64,9 @@ use crate::{
     events::{NewEvent, emit},
     game::{GameQuery, named, requested},
     http::{Body, GENERAL_BODY, json, ok},
-    moderation::{self, Door},
+    moderation::Door,
     routes::play::require_play,
+    steam_room,
     util::hex,
 };
 
@@ -244,7 +245,7 @@ impl Caller {
 }
 
 /// A refusal with its reason, which clients act on.
-fn refuse(reason: &'static str) -> ApiFailure {
+pub(crate) fn refuse(reason: &'static str) -> ApiFailure {
     let (code, message) = match reason {
         INVALID_NAME => (
             ErrorCode::InvalidRequest,
@@ -265,6 +266,10 @@ fn refuse(reason: &'static str) -> ApiFailure {
         ROOM_FULL => (ErrorCode::StaleRevision, "The room is full."),
         ROOM_LOCKED => (ErrorCode::StaleRevision, "The room is locked."),
         BANNED => (ErrorCode::Forbidden, "You were removed from this room."),
+        ember_protocol::rooms::DOOR_REFUSED => (
+            ErrorCode::Forbidden,
+            "Public rooms are not available right now.",
+        ),
         NOT_LINKED => (
             ErrorCode::Forbidden,
             "That player is not linked on this connection.",
@@ -554,6 +559,9 @@ pub struct ListQuery {
     /// 1 adds what the room hosts reported, and when the listing was made.
     #[serde(default)]
     detail: Option<u8>,
+    /// Report a build mismatch separately from no rooms at all.
+    #[serde(default)]
+    mismatch: Option<u8>,
     /// The game whose rooms a player's listing shows, read as
     /// `game::GameQuery`'s is (`named`): the bridge's game when absent. A
     /// connection's listing does not read it.
@@ -594,10 +602,19 @@ pub async fn list(
     let body = state
         .db
         .read(move |tx| match caller {
-            Caller::Player(_) => Ok(serde_json::to_value(RoomList {
-                rooms: player_rooms(tx, query.build_id.as_deref(), game, &listing)?,
-                listed_at: detailed.then_some(now),
-            })),
+            Caller::Player(_) => {
+                let rooms = player_rooms(tx, query.build_id.as_deref(), game, &listing)?;
+                let other_builds = rooms.is_empty() && query.mismatch == Some(1)
+                    && query.build_id.is_some() && tx.query_row(
+                        &format!("SELECT EXISTS (SELECT 1 FROM rooms WHERE {LISTABLE} AND game = ?1)"),
+                        [game.as_str()], |row| row.get::<_, bool>(0),
+                    )?;
+                Ok(serde_json::to_value(RoomList {
+                    rooms,
+                    listed_at: detailed.then_some(now),
+                    other_builds,
+                }))
+            }
             Caller::Connection { connection_id, .. } => {
                 let mut statement = tx.prepare(&format!(
                     "SELECT {COLUMNS} FROM rooms
@@ -646,6 +663,8 @@ impl Listing {
 
 /// The rooms a player's listing shows: open rooms of `game`, with at least
 /// one member, unlocked ones first and those with the most free seats first.
+const LISTABLE: &str = "closed_at IS NULL AND invitation_sealed IS NOT NULL AND members >= 1";
+
 fn player_rooms(
     tx: &Transaction<'_>,
     build_id: Option<&str>,
@@ -654,7 +673,7 @@ fn player_rooms(
 ) -> Result<Vec<RoomSummary>> {
     let mut statement = tx.prepare(&format!(
         "SELECT {COLUMNS} FROM rooms
-         WHERE closed_at IS NULL AND invitation_sealed IS NOT NULL AND members >= 1
+         WHERE {LISTABLE}
            AND (?1 IS NULL OR build_id = ?1) AND game = ?3
          ORDER BY COALESCE(locked, 0), capacity - members DESC, created_at, room_id LIMIT ?2"
     ))?;
@@ -712,16 +731,18 @@ pub async fn create(
     let supervisor = supervisor(&state)?;
     match Caller::of(&state, &headers).await? {
         Caller::Player(player) => {
-            let command: CreateRoom = body.parse()?;
+            let mut command: CreateRoom = body.parse()?;
+            let access = steam_room::Access::for_request(
+                &state,
+                command.game,
+                command.steam_room_key.take(),
+            )?;
             let game = requested(&state, command.game);
-            let (ember_id, checks, now) = (
-                player.ember_id.as_str().to_owned(),
-                public_door(&state)?,
-                state.now(),
-            );
-            state
+            let ember_id = player.ember_id.as_str().to_owned();
+            let now = state.now();
+            let (_, key) = state
                 .db
-                .read(move |tx| moderation::admit(tx, &ember_id, Door::Create, game, checks, now))
+                .read(move |tx| access.admit(tx, &ember_id, Door::Create, game, now))
                 .await?;
             let room = open(
                 &state,
@@ -730,6 +751,7 @@ pub async fn create(
                 game,
                 player.ember_id,
                 Owner::Address(address),
+                key,
             )
             .await?;
             Ok(json(StatusCode::CREATED, &room.summary()?))
@@ -748,7 +770,7 @@ pub async fn create(
             };
             let command = command.room();
             let game = requested(&state, command.game);
-            let room = open(&state, &supervisor, command, game, creator, owner).await?;
+            let room = open(&state, &supervisor, command, game, creator, owner, None).await?;
             Ok(json(StatusCode::CREATED, &room.view(&state.config)?))
         }
     }

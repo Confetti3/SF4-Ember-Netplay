@@ -25,7 +25,8 @@ pub(super) fn capabilities_json(features: &[&str]) -> Value {
 
 /// A bridge origin on loopback whose `/v1/capabilities` answers as `mode`
 /// says: 0 fails, 1 lists neither `ready` nor watching, 2 lists both, 3
-/// lists both and answering a claim's held binding, 4 lists the Steam proof.
+/// lists both and answering a claim's held binding, 4 lists the Steam proof,
+/// 5 lists both optional room fields.
 /// It answers every other path so, and counts each request.
 pub(super) async fn capabilities_server(mode: Arc<AtomicU8>) -> (String, Arc<AtomicUsize>) {
     bridge_server(mode, Arc::default()).await
@@ -102,6 +103,11 @@ pub(super) async fn bridge_server(
                     CLAIM_UNCHANGED_FEATURE,
                 ],
                 4 => &["matches.play", ember_protocol::steam::FEATURE],
+                5 => &[
+                    "matches.play",
+                    ember_protocol::rooms::STEAM_ROOM_FEATURE,
+                    ember_protocol::rooms::AREA_FEATURE,
+                ],
                 _ => {
                     let _ = socket
                         .write_all(b"HTTP/1.1 503 Service Unavailable\r\ncontent-length: 0\r\nconnection: close\r\n\r\n")

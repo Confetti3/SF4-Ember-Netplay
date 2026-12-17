@@ -28,6 +28,7 @@ fn a_wired_room_says_so_and_reads_back() {
     let list = RoomList {
         rooms: vec![room.clone()],
         listed_at: Some(1000),
+        other_builds: false,
     };
     let back: RoomList = serde_json::from_str(&serde_json::to_string(&list).unwrap()).unwrap();
     assert!(back.rooms[0].wired_only);

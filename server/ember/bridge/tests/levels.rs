@@ -256,6 +256,67 @@ async fn a_game_without_fighters_is_rated_and_earns_account_points_only() {
     assert_eq!(account_points(&bridge, "100").await, Some((1, 1)));
 }
 
+#[tokio::test]
+async fn only_valid_sfxt_teams_refresh_the_two_playing_ids() {
+    let (bridge, host, id, first, second) = two_players().await;
+    sql(&bridge, "UPDATE rooms SET game = 'sfxt'").await;
+    let directory = ember_bridge::testing::TempDir::new("ember-bridge-test-team-activity");
+    let state = bridge
+        .state()
+        .clone()
+        .with_online_directory(directory.to_path_buf(), &[1; 32]);
+    bridge.clock.advance(135);
+    host.lock().unwrap().revs = true;
+    common::supervisor::touch(&host, &id);
+    ember_bridge::poll_rooms(&state).await;
+    for (partner, expected) in [(55, 0), (54, 2)] {
+        bridge.clock.advance(5);
+        let mut result = game(1, 0, &first, &second, Some([3, 7]));
+        result["partners"] = json!([28, partner]);
+        host.lock().unwrap().rooms[0]["games"] = json!([result]);
+        common::supervisor::touch(&host, &id);
+        ember_bridge::poll_rooms(&state).await;
+        ember_bridge::maintain(&state).await;
+        let text = std::fs::read_to_string(directory.join("players")).unwrap();
+        assert_eq!(text.lines().count(), expected + 1);
+        assert!(text.lines().skip(1).all(|line| line.starts_with("sfxt ")));
+    }
+}
+
+#[tokio::test]
+async fn sfxt_counts_a_team_once_and_each_distinct_fighter_once() {
+    let (bridge, fake, room_id, first, second) = two_players().await;
+    let mut won = game(1, 0, &first, &second, Some([3, 7]));
+    won["partners"] = json!([28, 54]);
+    // No other game's room accepts team credit, even for in-range fighters.
+    let mut other = won.clone();
+    other["partners"] = json!([28, 4]);
+    play(&bridge, &fake, &room_id, vec![other]).await;
+    assert_eq!(account_points(&bridge, "100").await, None);
+    sql(&bridge, "UPDATE rooms SET game = 'sfxt'").await;
+    let mut reverse = game(1, 1, &second, &first, Some([7, 3]));
+    reverse["partners"] = json!([54, 28]);
+    let mut invalid = game(2, 0, &first, &second, Some([3, 7]));
+    invalid["partners"] = json!([28, 55]);
+    play(
+        &bridge,
+        &fake,
+        &room_id,
+        vec![won.clone(), reverse, won, invalid],
+    )
+    .await;
+    assert_eq!(account_points(&bridge, "100").await, Some((2, 1)));
+    assert_eq!(account_points(&bridge, "200").await, Some((2, 1)));
+    assert_eq!(fighters(&bridge, "100").await, vec![(3, 2, 1), (28, 2, 1)]);
+    assert_eq!(fighters(&bridge, "200").await, vec![(7, 2, 1), (54, 2, 1)]);
+    let mut repeated = game(3, 0, &first, &second, Some([3, 7]));
+    repeated["partners"] = json!([28, 7]);
+    play(&bridge, &fake, &room_id, vec![repeated]).await;
+    assert_eq!(fighters(&bridge, "100").await, vec![(3, 2, 1), (28, 2, 1)]);
+    assert_eq!(account_points(&bridge, "100").await, Some((2, 1)));
+    assert_eq!(account_points(&bridge, "200").await, Some((2, 1)));
+}
+
 /// SFV's roster has 45 fighters (`rooms::roster`): in an SFV room the 45th,
 /// index 44, is counted like any other fighter.
 #[tokio::test]

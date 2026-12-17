@@ -117,8 +117,8 @@ struct Game {
     /// game and from every game of a host from before 1.6.0.
     #[serde(default)]
     game: u32,
-    /// Absent from a host from before 1.6.0: the game then earns no level.
-    fighters: Option<Fighters>,
+    #[serde(flatten)]
+    picks: Picks,
 }
 
 impl Game {
@@ -127,27 +127,24 @@ impl Game {
     }
 }
 
-/// The fighters of a game, written `[winner, loser]`. Each must be a fighter
-/// of the room's game (`within`): a pair with a fighter outside that roster
-/// skips its game like any game the bridge cannot read.
-#[derive(Clone, Copy, Deserialize)]
-#[serde(from = "[u8; 2]")]
-struct Fighters {
-    winner: u8,
-    loser: u8,
+/// Each row is in the same order: winner/loser for a host, P1/P2 until
+/// both players agree on a private result. Older hosts name only the leads.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+struct Picks {
+    fighters: Option<[u8; 2]>,
+    partners: Option<[u8; 2]>,
 }
 
-impl From<[u8; 2]> for Fighters {
-    fn from([winner, loser]: [u8; 2]) -> Self {
-        Self { winner, loser }
-    }
-}
-
-impl Fighters {
-    /// Whether both fighters are in the roster of `game` (`rooms::roster`).
+impl Picks {
     fn within(self, game: RoomGame) -> bool {
-        let fighters = game.info().roster;
-        self.winner < fighters && self.loser < fighters
+        ember_protocol::levels::check_fighters(game, self.fighters, self.partners).is_ok()
+    }
+
+    fn for_player(self, side: usize) -> impl Iterator<Item = u8> {
+        self.fighters
+            .into_iter()
+            .chain(self.partners)
+            .map(move |pair| pair[side])
     }
 }
 
@@ -190,10 +187,7 @@ fn record_games(
         .into_iter()
         .flatten()
         .filter_map(|game| Game::deserialize(game).ok())
-        .filter(|game| {
-            game.fighters
-                .is_none_or(|fighters| fighters.within(rated_game))
-        });
+        .filter(|game| game.picks.within(rated_game));
     for game in games {
         let first = tx.execute(
             "INSERT OR IGNORE INTO rated_games (room_id, table_id, generation, game)
@@ -217,7 +211,7 @@ fn record_games(
         record_pair(tx, &winner, &loser, now)?;
         let full = sitting_game(tx, rated_game.as_str(), &winner, &loser, now)? <= FULL_REPEATS;
         if full {
-            count_points(tx, rated_game.as_str(), &winner, &loser, game.fighters, now)?;
+            count_points(tx, rated_game.as_str(), &winner, &loser, game.picks, now)?;
             levels::count_streak(tx, &winner, true)?;
             levels::count_streak(tx, &loser, false)?;
         }
@@ -358,17 +352,17 @@ fn count_points(
     game: &str,
     winner: &str,
     loser: &str,
-    fighters: Option<Fighters>,
+    picks: Picks,
     now: u64,
 ) -> Result<()> {
     let won = levels::Played::Won {
         bonus: levels::class_bonus(tx, game, winner, loser)?,
     };
-    levels::count_account(tx, winner, won, now)?;
-    levels::count_account(tx, loser, levels::Played::Lost, now)?;
-    if let Some(fighters) = fighters {
-        levels::count(tx, winner, fighters.winner, won, now)?;
-        levels::count(tx, loser, fighters.loser, levels::Played::Lost, now)?;
+    for (side, account, result) in [(0, winner, won), (1, loser, levels::Played::Lost)] {
+        levels::count_account(tx, account, result, now)?;
+        for fighter in picks.for_player(side) {
+            levels::count(tx, account, fighter, result, now)?;
+        }
     }
     Ok(())
 }
@@ -405,7 +399,13 @@ fn record_pair(tx: &Transaction<'_>, winner: &str, loser: &str, now: u64) -> Res
 /// Counts a game between `winner` and `loser` in their current sitting in
 /// `game`, and answers how many games that sitting has had with this one.
 /// Sittings that have ended, in any game, are forgotten.
-fn sitting_game(tx: &Transaction<'_>, game: &str, winner: &str, loser: &str, now: u64) -> Result<u32> {
+fn sitting_game(
+    tx: &Transaction<'_>,
+    game: &str,
+    winner: &str,
+    loser: &str,
+    now: u64,
+) -> Result<u32> {
     let (first, second, _) = pair(winner, loser);
     let ended = now.saturating_sub(SITTING_SECS);
     // Each game prunes its own sittings: a game played in one leaves the

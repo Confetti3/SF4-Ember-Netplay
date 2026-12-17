@@ -90,6 +90,27 @@ const HELD: &str = "SELECT j.sanction_id FROM sanction_subjects j
 /// Whether a sanction holds at `?2`, as a condition on `sanctions`.
 const IN_FORCE: &str = in_force!("?2");
 
+/// An earlier user of this room key may hold an active case through any
+/// of their own subjects. Test the hold without attaching a new subject.
+pub fn barred_by_room_key(
+    tx: &Transaction<'_>,
+    digest: &str,
+    now: u64,
+    entrant: &str,
+) -> Result<bool> {
+    let mut query = tx.prepare_cached(&format!(
+        "SELECT EXISTS (
+             SELECT 1 FROM steam_room_keys k
+             WHERE k.key_digest = ?1 AND k.ember_id <> ?3 AND EXISTS (
+                 SELECT 1 FROM sanction_subjects j
+                 WHERE (j.kind, j.value) IN ({subjects})
+                 AND j.sanction_id IN (
+                     SELECT id FROM sanctions WHERE kind IN ('ban', 'timeout') AND {IN_FORCE})))",
+        subjects = subjects_of!("k.ember_id"),
+    ))?;
+    Ok(query.query_row(params![digest, now, entrant], |row| row.get(0))?)
+}
+
 /// The cases in force on `ember_id` and its accounts at `now`.
 pub fn standing(tx: &Transaction<'_>, ember_id: &str, now: u64) -> Result<Standing> {
     let mut statement = tx.prepare_cached(&format!(

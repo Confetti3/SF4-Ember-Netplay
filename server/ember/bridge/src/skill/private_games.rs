@@ -3,7 +3,8 @@
 //! counts only when the second report agrees with the first. Agreeing means:
 //! the same game (`PrivateGameReport`'s room, epoch, table, generation and
 //! number), two Ember IDs on two Discord accounts, opposite seats, the same
-//! winning seat and the same fighters. Then the game earns points as a public
+//! winning seat and the same leads. Partners count only when both reports
+//! include them and agree. Then the game earns points as a public
 //! one does (`count_points`: the account's and the fighters', the class
 //! bonus), within the pair's sitting, which public games share
 //! (`FULL_REPEATS`; past it the game is answered `Capped` and earns nothing). Nothing else: no rating, no pair record, no award
@@ -20,7 +21,7 @@ use ember_protocol::{
 };
 use rusqlite::{OptionalExtension, ToSql, Transaction, params};
 
-use super::{FULL_REPEATS, Fighters, count_points, sitting_game};
+use super::{FULL_REPEATS, Picks, count_points, sitting_game};
 use crate::error::Result;
 
 /// How long a first report waits for the other player's. Both games send
@@ -50,37 +51,24 @@ impl GameKey<'_> {
     }
 }
 
-/// Player 1's and player 2's fighters, in that order, as a report names them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct PlayerFighters {
-    p1: u8,
-    p2: u8,
-}
-
-impl PlayerFighters {
-    fn of(report: &PrivateGameReport) -> Option<Self> {
-        report.fighters.map(|[p1, p2]| Self { p1, p2 })
+impl Picks {
+    fn of(report: &PrivateGameReport) -> Self {
+        Self {
+            fighters: report.fighters,
+            partners: report.partners,
+        }
     }
 
-    /// Whether both are in the roster of `game`.
-    fn within(self, game: RoomGame) -> bool {
-        let roster = game.info().roster;
-        self.p1 < roster && self.p2 < roster
-    }
-
-    /// The winner's and the loser's, when seat `winner` won.
-    fn by_result(self, winner: u8) -> Fighters {
-        if winner == 0 {
-            Fighters {
-                winner: self.p1,
-                loser: self.p2,
-            }
-        } else {
-            Fighters {
-                winner: self.p2,
-                loser: self.p1,
+    fn winner_first(mut self, winner: u8) -> Self {
+        if winner == 1 {
+            for pair in [&mut self.fighters, &mut self.partners]
+                .into_iter()
+                .flatten()
+            {
+                pair.swap(0, 1);
             }
         }
+        self
     }
 }
 
@@ -90,16 +78,28 @@ struct Stored {
     account: String,
     seat: u8,
     winner: u8,
-    fighters: Option<PlayerFighters>,
+    picks: Picks,
 }
 
 impl Stored {
-    /// Whether `other`, from another Ember ID, tells of the same game.
-    fn agrees(&self, other: &Self) -> bool {
-        self.account != other.account
-            && self.seat != other.seat
-            && self.winner == other.winner
-            && self.fighters == other.fighters
+    /// The picks confirmed by both players, independent of report order.
+    fn agreed_picks(&self, other: &Self) -> Option<Picks> {
+        if self.account == other.account
+            || self.seat == other.seat
+            || self.winner != other.winner
+            || self.picks.fighters != other.picks.fighters
+        {
+            return None;
+        }
+        let partners = match (self.picks.partners, other.picks.partners) {
+            (Some(a), Some(b)) if a != b => return None,
+            (Some(a), Some(_)) => Some(a),
+            _ => None, // A helper that did not negotiate partner reporting.
+        };
+        Some(Picks {
+            fighters: self.picks.fighters,
+            partners,
+        })
     }
 }
 
@@ -122,18 +122,17 @@ impl Reports {
         let row = tx
             .query_row(
                 &format!(
-                    "SELECT closed, ember_id, account, seat, winner, fighter_p1, fighter_p2
+                    "SELECT closed, ember_id, account, seat, winner, fighter_p1, fighter_p2, partner_p1, partner_p2
                      FROM private_game_reports WHERE {} ORDER BY closed DESC LIMIT 1",
                     GameKey::WHERE
                 ),
                 &key.params()[..],
                 |row| {
                     let closed: bool = row.get(0)?;
-                    let fighters =
-                        match (row.get::<_, Option<u8>>(5)?, row.get::<_, Option<u8>>(6)?) {
-                            (Some(p1), Some(p2)) => Some(PlayerFighters { p1, p2 }),
-                            _ => None,
-                        };
+                    let pair = |at: usize| -> rusqlite::Result<Option<[u8; 2]>> {
+                        let first: Option<u8> = row.get(at)?;
+                        Ok(first.zip(row.get(at + 1)?).map(|(p1, p2)| [p1, p2]))
+                    };
                     Ok((
                         closed,
                         Stored {
@@ -141,7 +140,7 @@ impl Reports {
                             account: row.get(2)?,
                             seat: row.get(3)?,
                             winner: row.get(4)?,
-                            fighters,
+                            picks: Picks { fighters: pair(5)?, partners: pair(7)? },
                         },
                     ))
                 },
@@ -180,7 +179,7 @@ pub fn report(
         account: account.to_owned(),
         seat: report.seat,
         winner: report.winner,
-        fighters: PlayerFighters::of(report),
+        picks: Picks::of(report),
     };
     match Reports::load(tx, &key)? {
         Reports::Closed => Ok(PrivateGameAnswer::Closed {}),
@@ -214,9 +213,9 @@ fn settle(
         ),
         &key.params()[..],
     )?;
-    if !mine.agrees(first) {
+    let Some(picks) = mine.agreed_picks(first) else {
         return Ok(PrivateGameAnswer::Disagreed {});
-    }
+    };
     let (winner, loser) = if mine.seat == mine.winner {
         (&mine.account, &first.account)
     } else {
@@ -225,16 +224,20 @@ fn settle(
     if sitting_game(tx, game.as_str(), winner, loser, now)? > FULL_REPEATS {
         return Ok(PrivateGameAnswer::Capped {});
     }
-    let fighters = mine
-        .fighters
-        .map(|fighters| fighters.by_result(mine.winner));
-    count_points(tx, game.as_str(), winner, loser, fighters, now)?;
+    count_points(
+        tx,
+        game.as_str(),
+        winner,
+        loser,
+        picks.winner_first(mine.winner),
+        now,
+    )?;
     Ok(PrivateGameAnswer::Counted {})
 }
 
 /// Whether the report is of `game`, with fighters, if any, of its roster.
 pub fn fits(report: &PrivateGameReport, game: RoomGame) -> bool {
-    report.game == game && PlayerFighters::of(report).is_none_or(|fighters| fighters.within(game))
+    report.game == game && Picks::of(report).within(game)
 }
 
 fn store(
@@ -244,15 +247,12 @@ fn store(
     closed: bool,
     now: u64,
 ) -> Result<()> {
-    let [p1, p2] = stored.fighters.map_or([None, None], |fighters| {
-        [Some(fighters.p1), Some(fighters.p2)]
-    });
     let report = key.0;
     tx.execute(
         "INSERT INTO private_game_reports
              (room, epoch, table_id, generation, number, ember_id, account, seat, winner,
-              fighter_p1, fighter_p2, reported_at, closed)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+              fighter_p1, fighter_p2, partner_p1, partner_p2, reported_at, closed)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![
             report.room,
             report.epoch,
@@ -263,8 +263,10 @@ fn store(
             stored.account,
             stored.seat,
             stored.winner,
-            p1,
-            p2,
+            stored.picks.fighters.map(|p| p[0]),
+            stored.picks.fighters.map(|p| p[1]),
+            stored.picks.partners.map(|p| p[0]),
+            stored.picks.partners.map(|p| p[1]),
             now,
             closed
         ],

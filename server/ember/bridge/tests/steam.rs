@@ -9,7 +9,7 @@ use common::{
     public_rooms::{self, create_room, create_room_with, reason},
     steam::{
         EXPIRES_AT, NOT_A_PLAYER, OTHER_APP, PLAYER1, PLAYER1_STEAM, PLAYER2, PLAYER2_STEAM,
-        SFV_PLAYER, bytes, door, prove, proved,
+        SFV_PLAYER, SFXT_PLAYER, bytes, door, prove, proved,
     },
     supervisor::{BUILD, enable, fake_supervisor, secrets},
 };
@@ -125,6 +125,32 @@ async fn a_proof_opens_the_rooms_of_its_own_game_only() {
             "{game}"
         );
     }
+}
+
+#[tokio::test]
+async fn sfxt_public_rooms_take_steam_proof_without_connecting_discord() {
+    let (bridge, _supervisor, _guild) = moderation::start_with(|config| {
+        config.rooms.as_mut().unwrap().game = ember_protocol::game::Game::Sfxt;
+        door(config, Some(Accounts::SteamOrDiscord { min_age_days: 7 }));
+    })
+    .await;
+    assert!(features(&bridge).await.contains(&FEATURE.to_owned()));
+    let player = public_rooms::player(&bridge, 6).await;
+    let room = json!({ "name": "Casuals", "capacity": 4, "build_id": BUILD, "game": "sfxt" });
+    let ip = "198.51.100.6";
+    proved(&bridge, &player, SFV_PLAYER).await;
+    let (status, refused) = create_room_with(&bridge, &player, ip, room.clone()).await;
+    assert_eq!(
+        (status, reason(&refused)),
+        (StatusCode::FORBIDDEN, "account_required")
+    );
+    proved(&bridge, &player, SFXT_PLAYER).await;
+    assert_eq!(
+        stored(&bridge, player.id().as_str()).await.unwrap().1,
+        209_120
+    );
+    let (status, made) = create_room_with(&bridge, &player, ip, room).await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
 }
 
 // Each ticket the bridge does not take is refused alike, saying only that,

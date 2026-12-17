@@ -97,6 +97,7 @@ fn requests_and_summaries_are_bounded() {
         area: None,
         own_delay: false,
         game: None,
+        steam_room_key: None,
     };
     assert!(create.check().is_ok());
     for capacity in [0, 1, 17, 255] {
@@ -146,6 +147,7 @@ fn requests_and_summaries_are_bounded() {
         developer_badge: false,
         game: None,
         card: false,
+        steam_room_key: None,
     };
     assert!(request.check().is_ok());
     let bad = TicketRequest {
@@ -228,6 +230,7 @@ fn the_detailed_shape_round_trips() {
     let list = RoomList {
         rooms: vec![room],
         listed_at: Some(1234),
+        other_builds: false,
     };
     let text = serde_json::to_string(&list).unwrap();
     assert!(text.ends_with(r#""listed_at":1234}"#), "{text}");
@@ -235,6 +238,28 @@ fn the_detailed_shape_round_trips() {
     // An answer read by clients ignores a field it does not know.
     let extra = text.replacen('{', r#"{"total":1,"#, 1);
     assert_eq!(serde_json::from_str::<RoomList>(&extra).unwrap(), list);
+}
+
+#[test]
+fn other_builds_is_sent_only_when_true_and_absent_means_none() {
+    let quiet = RoomList {
+        rooms: vec![],
+        listed_at: None,
+        other_builds: false,
+    };
+    let text = serde_json::to_string(&quiet).unwrap();
+    assert_eq!(text, r#"{"rooms":[]}"#);
+    let back: RoomList = serde_json::from_str(&text).unwrap();
+    assert!(!back.other_builds);
+    let other = RoomList {
+        rooms: vec![],
+        listed_at: Some(1234),
+        other_builds: true,
+    };
+    let text = serde_json::to_string(&other).unwrap();
+    assert_eq!(serde_json::to_value(&other).unwrap()["other_builds"], true);
+    let back: RoomList = serde_json::from_str(&text).unwrap();
+    assert_eq!(back, other);
 }
 
 #[test]
@@ -414,6 +439,7 @@ fn a_request_and_a_ticket_without_a_card_are_what_they_were() {
         developer_badge: false,
         game: None,
         card: false,
+        steam_room_key: None,
     };
     assert_eq!(
         serde_json::to_string(&request).unwrap(),
@@ -549,6 +575,7 @@ fn an_sfv_room_names_its_game_and_round_trips() {
         area: None,
         own_delay: false,
         game: Some(Game::Sfv),
+        steam_room_key: None,
     };
     create.check().unwrap();
     let text = serde_json::to_string(&create).unwrap();
@@ -567,6 +594,7 @@ fn an_sfv_room_names_its_game_and_round_trips() {
         developer_badge: false,
         game: Some(Game::Sfv),
         card: false,
+        steam_room_key: None,
     };
     request.check().unwrap();
     let text = serde_json::to_string(&request).unwrap();
@@ -620,4 +648,138 @@ fn an_unknown_game_is_refused_where_it_is_read() {
             "{bad}"
         );
     }
+}
+
+#[test]
+fn a_steam_room_key_is_sixty_four_lowercase_hex_digits_and_not_zero() {
+    assert_eq!(STEAM_ROOM_FEATURE, "rooms.sfxt_steam");
+    let text = "ab".repeat(32);
+    let key = SteamRoomKey::parse(&text).unwrap();
+    assert_eq!(key.as_str(), text);
+    let quoted = format!("\"{text}\"");
+    assert_eq!(serde_json::to_string(&key).unwrap(), quoted);
+    assert_eq!(serde_json::from_str::<SteamRoomKey>(&quoted).unwrap(), key);
+    // Leading zeroes are fine; a key of all zeroes is not.
+    assert!(SteamRoomKey::parse(&format!("{}1", "0".repeat(63))).is_ok());
+    for bad in [
+        String::new(),
+        "ab".repeat(31),
+        format!("{}1", "ab".repeat(32)),
+        "AB".repeat(32),
+        format!("g{}", "ab".repeat(31)),
+        "0".repeat(64),
+        format!(" {}", "a".repeat(63)),
+        "\u{e9}".repeat(32),
+    ] {
+        assert!(SteamRoomKey::parse(&bad).is_err(), "{bad}");
+        assert!(
+            serde_json::from_str::<SteamRoomKey>(&serde_json::to_string(&bad).unwrap()).is_err(),
+            "{bad}"
+        );
+    }
+    assert!(serde_json::from_str::<SteamRoomKey>("1").is_err());
+    let shown = format!("{key:?}");
+    assert!(!shown.contains(&text), "{shown}");
+    assert!(shown.contains("redacted"), "{shown}");
+}
+
+#[test]
+fn a_steam_room_key_belongs_only_to_an_explicit_sfxt_create_and_ticket() {
+    let key_text = "0123456789abcdef".repeat(4);
+    let key = SteamRoomKey::parse(&key_text).unwrap();
+    let create_text = format!(
+        r#"{{"name":"Room","capacity":8,"build_id":"build","game":"sfxt","steam_room_key":"{key_text}"}}"#
+    );
+    let create: CreateRoom = json::parse_as(create_text.as_bytes(), 1024).unwrap();
+    assert_eq!(create.steam_room_key.as_ref(), Some(&key));
+    assert!(create.check().is_ok());
+    assert_eq!(serde_json::to_string(&create).unwrap(), create_text);
+    // An SFxT request without a key is unchanged and accepted.
+    let without_text = r#"{"name":"Room","capacity":8,"build_id":"build","game":"sfxt"}"#;
+    let without: CreateRoom = json::parse_as(without_text.as_bytes(), 1024).unwrap();
+    assert_eq!(without.steam_room_key, None);
+    assert!(without.check().is_ok());
+    assert_eq!(serde_json::to_string(&without).unwrap(), without_text);
+    let request_text = format!(
+        r#"{{"endpoint_id":"{}","build_id":"build","game":"sfxt","steam_room_key":"{key_text}"}}"#,
+        "a".repeat(64)
+    );
+    let request: TicketRequest = json::parse_as(request_text.as_bytes(), 1024).unwrap();
+    assert_eq!(request.steam_room_key.as_ref(), Some(&key));
+    assert!(request.check().is_ok());
+    assert_eq!(serde_json::to_string(&request).unwrap(), request_text);
+    let plain_text = format!(
+        r#"{{"endpoint_id":"{}","build_id":"build","game":"sfxt"}}"#,
+        "a".repeat(64)
+    );
+    let plain: TicketRequest = json::parse_as(plain_text.as_bytes(), 1024).unwrap();
+    assert_eq!(plain.steam_room_key, None);
+    assert!(plain.check().is_ok());
+    assert_eq!(serde_json::to_string(&plain).unwrap(), plain_text);
+    // Any game other than an explicit SFxT, including a request that leaves
+    // the game to the bridge, refuses the key.
+    for game in [None, Some(Game::Usf4), Some(Game::Sfv)] {
+        let bad = CreateRoom {
+            game,
+            ..create.clone()
+        };
+        assert_eq!(bad.check(), Err(Error::InvalidField("steam_room_key")));
+        let bad = TicketRequest {
+            game,
+            ..request.clone()
+        };
+        assert_eq!(bad.check(), Err(Error::InvalidField("steam_room_key")));
+    }
+    // The shape is read as a request; the cross-field rule is in `check`.
+    let cross_game = format!(
+        r#"{{"name":"Room","capacity":8,"build_id":"build","game":"usf4","steam_room_key":"{key_text}"}}"#
+    );
+    let parsed: CreateRoom = json::parse_as(cross_game.as_bytes(), 1024).unwrap();
+    assert_eq!(parsed.check(), Err(Error::InvalidField("steam_room_key")));
+    // Malformed key text is refused where it is read.
+    for bad in ["AB".repeat(32), "0".repeat(64), "ab".repeat(31)] {
+        let create_bad = format!(
+            r#"{{"name":"Room","capacity":8,"build_id":"build","game":"sfxt","steam_room_key":"{bad}"}}"#
+        );
+        assert!(
+            json::parse_as::<CreateRoom>(create_bad.as_bytes(), 1024).is_err(),
+            "{bad}"
+        );
+        let ticket_bad = format!(
+            r#"{{"endpoint_id":"{}","build_id":"build","game":"sfxt","steam_room_key":"{bad}"}}"#,
+            "a".repeat(64)
+        );
+        assert!(
+            json::parse_as::<TicketRequest>(ticket_bad.as_bytes(), 1024).is_err(),
+            "{bad}"
+        );
+    }
+    // Printing a request does not print the key.
+    let shown = format!("{create:?}");
+    assert!(!shown.contains(&key_text), "{shown}");
+    assert!(shown.contains("redacted"), "{shown}");
+}
+
+#[test]
+fn a_connection_room_never_carries_a_steam_room_key() {
+    let connection = ConnectionCreateRoom {
+        name: "Room".into(),
+        capacity: 8,
+        build_id: "build".into(),
+        creator: RoomCreator {
+            participant_id: "p1".into(),
+            ember_id: key(1).ember_id().clone(),
+        },
+    };
+    connection.check().unwrap();
+    let room = connection.room();
+    assert_eq!(room.steam_room_key, None);
+    assert!(
+        !serde_json::to_string(&room)
+            .unwrap()
+            .contains("steam_room_key")
+    );
+    let mut value = serde_json::to_value(&connection).unwrap();
+    value["steam_room_key"] = serde_json::json!("ab".repeat(32));
+    assert!(serde_json::from_value::<ConnectionCreateRoom>(value).is_err());
 }

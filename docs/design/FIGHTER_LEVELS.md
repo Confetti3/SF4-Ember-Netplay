@@ -478,7 +478,7 @@ never counted as its game.
 **Agreement** (`skill::private_games`, migration 075). The first report waits
 up to 15 minutes. The second closes the game, counted or not: it counts when
 it comes from another Ember ID on another Discord account, from the other
-seat, with the same winning seat and the same fighters. Then the winner and
+seat, with the same winning seat and the same starting fighters. Then the winner and
 the loser earn points exactly as in a public game (`count_points`: 1 each, the
 winner's class bonus, each fighter's when both were named), inside the pair's
 sitting, which public and private games share: past 8 games between the two
@@ -487,9 +487,14 @@ that disagree count nothing, and a report sent again or a third one finds the
 game closed (closed games are kept two days). Both players need a Discord
 account on the bridge, as points belong to one.
 
-**1v1 only.** A table seats one player a side, so every reported game is 1v1.
-A 2v2 game (two players a side on two machines, which SFxT plans and no game
-plays yet) counts nothing: it must not be reported until this section says how.
+**SFxT 1v1 teams.** The optional `partners` pair follows `fighters` in the
+same order: winner first for a public host, seat order for private reports.
+The `points.sfxt_partners` capability and migration 079 let private games
+credit partners when both players name the same pair. Conflicting pairs
+disagree. If either helper sends no partners, only the agreed leads and
+accounts count, regardless of arrival order. A partner cannot be the lead on
+the same side. Each player earns AP once, not once per fighter. A 2v2, Tag
+2v1 or co-op training game is not a 1v1 and earns no points.
 
 **What it does not stop.** A private room's members know its identity, so a
 member with a modified game could report a game they watched as if they sat in

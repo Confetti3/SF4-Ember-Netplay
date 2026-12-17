@@ -18,10 +18,7 @@ fn an_assignment_list_names_a_game_other_than_sf4s() {
     let named = json!({ "op": "assignment_list", "bridge_id": "brg_x", "game": "usf4" });
     let parsed: Request = serde_json::from_value(named).unwrap();
     assert_eq!(serde_json::to_value(&parsed).unwrap(), sf4);
-    assert_eq!(
-        game_path(ASSIGNMENTS_PATH, Game::Usf4),
-        "/v1/assignments"
-    );
+    assert_eq!(game_path(ASSIGNMENTS_PATH, Game::Usf4), "/v1/assignments");
     // SFV Ember's names its game, on the request and in the query.
     let sfv = json!({ "op": "assignment_list", "bridge_id": "brg_x", "game": "sfv" });
     let parsed: Request = serde_json::from_value(sfv.clone()).unwrap();
@@ -32,7 +29,10 @@ fn an_assignment_list_names_a_game_other_than_sf4s() {
     );
     for unknown in ["sf6", "", "sfv&x=1"] {
         let value = json!({ "op": "assignment_list", "bridge_id": "brg_x", "game": unknown });
-        assert!(serde_json::from_value::<Request>(value).is_err(), "{unknown}");
+        assert!(
+            serde_json::from_value::<Request>(value).is_err(),
+            "{unknown}"
+        );
     }
 }
 
@@ -120,9 +120,8 @@ async fn a_ready_claim_asks_until_the_bridge_is_known_to_read_ready() {
             }
         }
     };
-    let claimed = |ready: bool, fails: bool| {
-        send_claim(&shared, &bridge, claim.clone(), ready, send(fails))
-    };
+    let claimed =
+        |ready: bool, fails: bool| send_claim(&shared, &bridge, claim.clone(), ready, send(fails));
     assert!(claimed(true, false).await.is_ok());
     assert!(claimed(true, true).await.is_err());
     assert_eq!(count(), 4);
@@ -284,6 +283,15 @@ fn a_bridge_offers_what_its_capabilities_list() {
     // Reports are their own feature, listed beside rooms but not implied by them.
     assert!(Features::of(&capabilities(&[ember_protocol::moderation_people::FEATURE])).reports);
     assert!(!Features::of(&capabilities(&[ember_protocol::rooms::AREA_FEATURE])).reports);
+    // The Steam room continuity key is its own feature too, not implied by the area.
+    assert!(Features::of(&capabilities(&[ember_protocol::rooms::STEAM_ROOM_FEATURE])).steam_room);
+    assert!(!Features::of(&capabilities(&[ember_protocol::rooms::AREA_FEATURE])).steam_room);
+    // Partner points are their own feature, listed beside private games but
+    // not implied by them.
+    assert!(
+        Features::of(&capabilities(&[PRIVATE_GAMES_FEATURE, PARTNER_POINTS_FEATURE])).partner_points
+    );
+    assert!(!Features::of(&capabilities(&[PRIVATE_GAMES_FEATURE])).partner_points);
     // Where the archive lists its games is a member of its own, not a feature.
     let mut named = capabilities(&["matches.play"]);
     named.archive = Some("https://archive.example/v1/archive".into());

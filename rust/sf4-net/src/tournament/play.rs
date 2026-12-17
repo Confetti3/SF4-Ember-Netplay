@@ -8,23 +8,23 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use ember_protocol::{
-    game::Game,
     api::{Capabilities, ErrorCode},
     challenge::Action,
     encoding::{Counter, is_prefixed_id, prefixed_id},
+    friends::{FRIENDS_FEATURE, PRESENCE_V2_FEATURE},
+    game::Game,
+    levels::{
+        CARD_FRIEND_CODE_FEATURE, CLASS_BONUS_FEATURE, PARTNER_POINTS_FEATURE, POINTS_FEATURE,
+        PRIVATE_GAMES_FEATURE, PROFILES_FEATURE,
+    },
+    moderation_people::FEATURE as REPORTS_FEATURE,
     play::{
         Binding, CLAIM_READY_FEATURE, CLAIM_UNCHANGED_FEATURE, Claim, ClaimAnswer, Observation,
         Permit, Prepare, PrepareAnswer, PublishRoom, SignedBinding, SignedPermit, TABLE,
         WATCH_FEATURE,
     },
-    friends::{FRIENDS_FEATURE, PRESENCE_V2_FEATURE},
-    levels::{
-        CARD_FRIEND_CODE_FEATURE, CLASS_BONUS_FEATURE, POINTS_FEATURE, PRIVATE_GAMES_FEATURE,
-        PROFILES_FEATURE,
-    },
-    moderation_people::FEATURE as REPORTS_FEATURE,
     report::Outcome as GameOutcome,
-    rooms::AREA_FEATURE,
+    rooms::{AREA_FEATURE, STEAM_ROOM_FEATURE},
     skill::{RANKING_FEATURE, RANKING_GAMES_FEATURE},
     steam::FEATURE as STEAM_PROOF_FEATURE,
 };
@@ -98,8 +98,13 @@ pub(super) struct Features {
     /// It counts private rooms' games from both players' reports
     /// (`levels::PRIVATE_GAMES_FEATURE`).
     pub private_games: bool,
+    /// Accepts the `partners` field of an SFxT private game.
+    pub partner_points: bool,
     /// It reads a room create's `area` and lists it (`rooms::AREA_FEATURE`).
     pub room_area: bool,
+    /// It reads a room create's or ticket request's `steam_room_key`
+    /// (`rooms::STEAM_ROOM_FEATURE`); an older one refuses the field.
+    pub steam_room: bool,
     /// It takes players' reports of each other
     /// (`moderation_people::FEATURE`).
     pub reports: bool,
@@ -127,7 +132,9 @@ impl Features {
             card_friend_code: lists(CARD_FRIEND_CODE_FEATURE),
             unchanged: lists(CLAIM_UNCHANGED_FEATURE),
             private_games: lists(PRIVATE_GAMES_FEATURE),
+            partner_points: lists(PARTNER_POINTS_FEATURE),
             room_area: lists(AREA_FEATURE),
+            steam_room: lists(STEAM_ROOM_FEATURE),
             reports: lists(REPORTS_FEATURE),
             steam_proof: lists(STEAM_PROOF_FEATURE),
             archive: capabilities.archive.clone(),
@@ -253,8 +260,8 @@ pub(super) fn reread_if_malformed(shared: &Shared, bridge_id: &str, failure: Fai
     if !refused_as_malformed(&failure) {
         return failure;
     }
-    let forgotten = client::approved(shared, bridge_id)
-        .and_then(|bridge| forget_features(shared, &bridge));
+    let forgotten =
+        client::approved(shared, bridge_id).and_then(|bridge| forget_features(shared, &bridge));
     match forgotten {
         Ok(()) => failure,
         Err(other) => other,
@@ -528,8 +535,8 @@ pub async fn claim_match(
             .await
         })
         .await?;
-        let answer: ClaimAnswer = serde_json::from_value(value)
-            .map_err(|_| Failure::new(Code::BridgeInvalidResponse))?;
+        let answer: ClaimAnswer =
+            serde_json::from_value(value).map_err(|_| Failure::new(Code::BridgeInvalidResponse))?;
         present(shared, &bridge, match_id, answer, held.filter(|_| named)).await
     })
     .await

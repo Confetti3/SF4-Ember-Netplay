@@ -14,7 +14,7 @@ use ember_protocol::{
 };
 use rusqlite::params;
 
-use super::{Address, classes_shown, developers, load, moderated, public_door, refuse, supervisor};
+use super::{Address, classes_shown, developers, load, moderated, refuse, supervisor};
 use crate::{
     AppState, cards,
     error::{ApiFailure, Result},
@@ -22,7 +22,7 @@ use crate::{
     http::{Body, GENERAL_BODY, json},
     moderation::{self, Door, Entry},
     routes::play::playing,
-    skill,
+    skill, steam_room,
 };
 
 /// Ticket requests one address may make per window.
@@ -60,11 +60,12 @@ pub async fn ticket(
         developer_badge,
         game,
         card: wants_card,
+        steam_room_key,
     } = request;
+    let access = steam_room::Access::for_request(&state, game, steam_room_key)?;
     let game = requested(&state, game);
     let show_badge = skill_badge && classes_shown(&state);
     let developers = developers(&state);
-    let checks = public_door(&state)?;
     // A write: showing a class remembers it (`skill::show`).
     let (room, sealed, badge, card_account, entry) = state
         .db
@@ -83,10 +84,10 @@ pub async fn ticket(
                 return Err(refuse(UNSUPPORTED_BUILD));
             }
             // A public room's door; a connection's rooms are its own.
-            let entry = if room.public() {
-                moderation::admit(tx, ember_id.as_str(), Door::Join, game, checks, now)?
+            let (entry, key_digest) = if room.public() {
+                access.admit(tx, ember_id.as_str(), Door::Join, game, now)?
             } else {
-                Entry::Heard
+                (Entry::Heard, None)
             };
             let banned: bool = tx.query_row(
                 "SELECT EXISTS (SELECT 1 FROM room_bans WHERE room_id = ?1 AND ember_id = ?2)",
@@ -125,6 +126,9 @@ pub async fn ticket(
             } else {
                 None
             };
+            if let Some(digest) = key_digest.as_deref() {
+                steam_room::remember(tx, ember_id.as_str(), digest)?;
+            }
             Ok((room, sealed, badge, card_account, entry))
         })
         .await?;

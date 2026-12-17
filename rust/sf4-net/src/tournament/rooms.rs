@@ -10,15 +10,15 @@
 use std::sync::Arc;
 
 use ember_protocol::{
-    game::Game,
     Error as ProtocolError,
     api::ErrorCode,
     area::Area,
+    game::Game,
     rooms::{
         ACCOUNT_REQUIRED, BANNED, CONDUCT_REQUIRED, CreateRoom, DISCORD_REQUIRED, DISCORD_TOO_NEW,
-        INVALID_NAME, NAME_REFUSED, ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED, ROOM_NOT_FOUND,
-        ROOM_NOT_OPEN, RoomAdmission, RoomList, RoomSummary, SANCTIONED, STEAM_REQUIRED,
-        TicketRequest, UNSUPPORTED_BUILD, WARNING_PENDING,
+        DOOR_REFUSED, INVALID_NAME, NAME_REFUSED, ROOM_FULL, ROOM_LIMIT, ROOM_LOCKED,
+        ROOM_NOT_FOUND, ROOM_NOT_OPEN, RoomAdmission, RoomList, RoomSummary, SANCTIONED,
+        STEAM_REQUIRED, SteamRoomKey, TicketRequest, UNSUPPORTED_BUILD, WARNING_PENDING,
     },
 };
 use serde::Serialize;
@@ -41,7 +41,7 @@ const ROOM_LIMIT_OWN_ROOM: &str = "room_limit_own_room";
 const ROOM_LIMIT_NETWORK: &str = "room_limit_network";
 /// Refusals of the room routes that the game acts on: the room's own, then
 /// the public rooms' door (docs/design/MODERATION.md).
-const REASONS: [&str; 18] = [
+const REASONS: [&str; 19] = [
     ROOM_LIMIT,
     ROOM_LIMIT_OWN_ROOM,
     ROOM_LIMIT_NETWORK,
@@ -51,6 +51,7 @@ const REASONS: [&str; 18] = [
     ROOM_NOT_OPEN,
     ROOM_FULL,
     BANNED,
+    DOOR_REFUSED,
     ROOM_LOCKED,
     CONDUCT_REQUIRED,
     DISCORD_REQUIRED,
@@ -86,6 +87,33 @@ fn create_failure(failure: Failure, own_delay: bool) -> Failure {
         }
         other => other,
     }
+}
+
+/// A downgraded bridge may reject an optional field, not the delay. Only
+/// blame own delay once every optional field sent is known to be supported.
+async fn refuse_create(
+    shared: &Arc<Shared>,
+    bridge_id: &str,
+    failure: Failure,
+    command: &CreateRoom,
+) -> Failure {
+    let attached = command.steam_room_key.is_some() || command.area.is_some();
+    if !attached {
+        return create_failure(failure, command.own_delay);
+    }
+    let failure = play::reread_if_malformed(shared, bridge_id, failure);
+    if !command.own_delay
+        || !matches!(&failure, Failure::Bridge(r) if r.is(ErrorCode::InvalidRequest))
+    {
+        return failure;
+    }
+    let confirmed = play::require(shared, bridge_id, play::Need::Nothing)
+        .await
+        .is_ok_and(|offered| {
+            (command.steam_room_key.is_none() || offered.steam_room)
+                && (command.area.is_none() || offered.room_area)
+        });
+    create_failure(failure, confirmed)
 }
 
 fn invalid_response() -> Failure {
@@ -128,6 +156,8 @@ fn list_path(build: &str, game: Game) -> Result<String, Failure> {
     let build = build_query(build)?;
     Ok(if game.is_default() {
         format!("/v1/rooms?build_id={build}&detail=1")
+    } else if game == Game::Sfxt {
+        format!("/v1/rooms?build_id={build}&detail=1&game=sfxt&mismatch=1")
     } else {
         format!("/v1/rooms?build_id={build}&detail=1&game={}", game.as_str())
     })
@@ -166,22 +196,29 @@ pub async fn list(shared: &Arc<Shared>, bridge_id: &str, build: &str, game: Game
 /// The ticket request this helper makes for `build` and `game`, checked. The
 /// class and the developer mark are asked for only from a bridge that offers
 /// ranking, and the card token only from one that offers levels: an older one
-/// refuses any of those fields.
+/// refuses any of those fields. The Steam room key goes only to a bridge that
+/// lists `STEAM_ROOM_FEATURE`, since an older one refuses that field too; it
+/// is still checked against the game before it is left out.
 fn ticket_request(
     endpoint_id: &str,
     build: &str,
     game: Game,
     offered: play::Features,
+    steam_room_key: Option<&SteamRoomKey>,
 ) -> Result<TicketRequest, Failure> {
-    let request = TicketRequest {
+    let mut request = TicketRequest {
         endpoint_id: endpoint_id.to_owned(),
         build_id: build.to_owned(),
         skill_badge: offered.ranking,
         developer_badge: offered.ranking,
         game: (!game.is_default()).then_some(game),
         card: offered.levels,
+        steam_room_key: steam_room_key.cloned(),
     };
     request.check().map_err(|_| invalid_request())?;
+    if !offered.steam_room {
+        request.steam_room_key = None;
+    }
     Ok(request)
 }
 
@@ -195,17 +232,22 @@ pub struct Room<'a> {
     pub area: Option<Area>,
     /// The game the room is for.
     pub game: Game,
+    /// The creator's local Steam account continuity key for an SFxT bridge
+    /// request; none when there is none.
+    pub steam_room_key: Option<&'a SteamRoomKey>,
 }
 
 /// The create this helper sends for `room`, checked, to a bridge that offers
 /// `offered`: `region` is this helper's home relay, and the area goes only to
-/// a bridge that reads it, since an older one refuses the field.
+/// a bridge that reads it, since an older one refuses the field. The Steam room
+/// key likewise goes only to a bridge that lists `STEAM_ROOM_FEATURE`, and is
+/// refused for a game other than SFxT before it is left out.
 fn create_command(
     room: &Room<'_>,
     region: Option<&str>,
     offered: &play::Features,
 ) -> Result<CreateRoom, Failure> {
-    let command = CreateRoom {
+    let mut command = CreateRoom {
         name: room.name.to_owned(),
         capacity: room.capacity,
         build_id: room.build.to_owned(),
@@ -213,11 +255,15 @@ fn create_command(
         area: room.area.filter(|_| offered.room_area),
         own_delay: room.own_delay,
         game: (!room.game.is_default()).then_some(room.game),
+        steam_room_key: room.steam_room_key.cloned(),
     };
     command.check().map_err(|error| match error {
         ProtocolError::InvalidField("name") => Failure::new(Code::InvalidName),
         _ => invalid_request(),
     })?;
+    if !offered.steam_room {
+        command.steam_room_key = None;
+    }
     Ok(command)
 }
 
@@ -236,6 +282,7 @@ pub async fn create(shared: &Arc<Shared>, bridge_id: &str, room: Room<'_>) -> Ou
         room.build,
         room.game,
         play::Features::default(),
+        room.steam_room_key,
     )?;
     // What the bridge offers, read once a run; a failed read asks as an
     // older build would, without the area.
@@ -244,36 +291,48 @@ pub async fn create(shared: &Arc<Shared>, bridge_id: &str, room: Room<'_>) -> Ou
         .await
         .unwrap_or_default();
     let command = create_command(&room, region, &offered)?;
-    let own_delay = command.own_delay;
     let body = serde_json::to_vec(&command).map_err(|_| Failure::new(Code::Internal))?;
     let call = BridgeCall::new(Verb::Post, "/v1/rooms", &[201])
         .body(Body::Json(&body))
         .refusals(REFUSALS)
         .timeout(client::CREATE_TIMEOUT);
-    let created: RoomSummary = client::request_as(shared, bridge_id, &call)
-        .await
-        .and_then(|room: RoomSummary| {
-            let asked = room.name == command.name
-                && room.capacity == command.capacity
-                && room.build_id == command.build_id
-                && room.game == game;
-            if room.check().is_err() || !asked {
-                return Err(invalid_response());
+    let created: RoomSummary =
+        match client::request_as(shared, bridge_id, &call)
+            .await
+            .and_then(|room: RoomSummary| {
+                let asked = room.name == command.name
+                    && room.capacity == command.capacity
+                    && room.build_id == command.build_id
+                    && room.game == game;
+                if room.check().is_err() || !asked {
+                    return Err(invalid_response());
+                }
+                // A room made without what was asked for is not entered.
+                if room.own_delay != command.own_delay {
+                    return Err(if command.own_delay {
+                        Failure::new(Code::OwnDelayUnsupported)
+                    } else {
+                        invalid_response()
+                    });
+                }
+                Ok(room)
+            }) {
+            Ok(room) => room,
+            Err(failure) => {
+                return Err(refuse_create(shared, bridge_id, failure, &command).await);
             }
-            // A room made without what was asked for is not entered.
-            if room.own_delay != command.own_delay {
-                return Err(if command.own_delay {
-                    Failure::new(Code::OwnDelayUnsupported)
-                } else {
-                    invalid_response()
-                });
-            }
-            Ok(room)
-        })
-        .map_err(|failure| create_failure(failure, own_delay))?;
+        };
     // A second session call, so a session that lapses between the two steps
     // renews without asking the bridge for another room.
-    admit(shared, bridge_id, &created.room_id, room.build, room.game).await
+    admit(
+        shared,
+        bridge_id,
+        &created.room_id,
+        room.build,
+        room.game,
+        room.steam_room_key,
+    )
+    .await
 }
 
 /// The ticket and invitation for an open room.
@@ -283,10 +342,11 @@ pub async fn ticket(
     room_id: &str,
     build: &str,
     game: Game,
+    steam_room_key: Option<&SteamRoomKey>,
 ) -> Outcome {
     check_room_id(room_id)?;
     build_query(build)?;
-    admit(shared, bridge_id, room_id, build, game).await
+    admit(shared, bridge_id, room_id, build, game, steam_room_key).await
 }
 
 /// Asks for the ticket and checks the admission before it is answered.
@@ -296,8 +356,15 @@ async fn admit(
     room_id: &str,
     build: &str,
     game: Game,
+    steam_room_key: Option<&SteamRoomKey>,
 ) -> Outcome {
-    ticket_request(&shared.endpoint_id, build, game, play::Features::default())?;
+    ticket_request(
+        &shared.endpoint_id,
+        build,
+        game,
+        play::Features::default(),
+        steam_room_key,
+    )?;
     let path = format!("/v1/rooms/{room_id}/tickets");
     let path = &path;
     client::with_session(shared, bridge_id, |bridge, token| async move {
@@ -307,13 +374,23 @@ async fn admit(
             .await
             .unwrap_or_default();
         let reports = offered.reports;
-        let request = ticket_request(&shared.endpoint_id, build, game, offered)?;
+        let request = ticket_request(&shared.endpoint_id, build, game, offered, steam_room_key)?;
+        // A refusal as malformed may be a bridge put back to one without the
+        // feature: what it offered is forgotten and read again for the next ticket.
+        let sent_key = request.steam_room_key.is_some();
         let body = serde_json::to_vec(&request).map_err(|_| Failure::new(Code::Internal))?;
         let call = BridgeCall::new(Verb::Post, path, &[201])
             .body(Body::Json(&body))
             .refusals(REFUSALS);
-        let admission: RoomAdmission =
-            client::fetch_as(shared, &bridge, Some(&token), &call).await?;
+        let admission: RoomAdmission = client::fetch_as(shared, &bridge, Some(&token), &call)
+            .await
+            .map_err(|failure| {
+                if sent_key {
+                    play::reread_if_malformed(shared, bridge_id, failure)
+                } else {
+                    failure
+                }
+            })?;
         verify(shared, &bridge, &admission, room_id, build, game).await?;
         Ok(Some(to_json(&Admitted {
             admission: &admission,
@@ -368,410 +445,4 @@ async fn verify(
 }
 
 #[cfg(test)]
-mod tests {
-    use ember_protocol::rooms::{LIMIT_NETWORK, LIMIT_OWN_ROOM};
-    use serde_json::json;
-
-    use super::*;
-    use crate::tournament::{Refusal, Request};
-
-    fn request(value: Value) -> Request {
-        serde_json::from_value(value).expect("a request")
-    }
-
-    fn reply(status: u16, body: &[u8], success: u16) -> Result<Value, Failure> {
-        client::answer(status, body, &[success], &REFUSALS)
-    }
-
-    #[test]
-    fn requests_have_the_shapes_the_game_sends() {
-        let list = json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b1" });
-        let create = json!({ "op": "room_create", "bridge_id": "brg_x", "name": "Friendly matches", "capacity": 8, "build": "b1" });
-        let own = json!({ "op": "room_create", "bridge_id": "brg_x", "name": "Friendly matches", "capacity": 8, "build": "b1", "own_delay": true });
-        let placed = json!({ "op": "room_create", "bridge_id": "brg_x", "name": "Friendly matches", "capacity": 8, "build": "b1", "area": "oce" });
-        let ticket = json!({ "op": "room_ticket", "bridge_id": "brg_x", "room_id": "0123456789abcdef0123456789abcdef", "build": "b1" });
-        for (value, op) in [
-            (list, "room_list"),
-            (create, "room_create"),
-            (own, "room_create"),
-            (placed, "room_create"),
-            (ticket, "room_ticket"),
-        ] {
-            let parsed = request(value.clone());
-            assert_eq!(parsed.op(), op);
-            assert_eq!(parsed.lane(), crate::tournament::Lane::Bridge);
-            assert_eq!(serde_json::to_value(&parsed).unwrap(), value);
-        }
-    }
-
-    #[test]
-    fn requests_refuse_missing_extra_and_mistyped_fields() {
-        let bad = [
-            json!({ "op": "room_list", "bridge_id": "brg_x" }),
-            json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b", "extra": 1 }),
-            json!({ "op": "room_create", "bridge_id": "brg_x", "name": "n", "capacity": 300, "build": "b" }),
-            json!({ "op": "room_create", "bridge_id": "brg_x", "name": "n", "capacity": "8", "build": "b" }),
-            json!({ "op": "room_create", "bridge_id": "brg_x", "name": "n", "build": "b" }),
-            json!({ "op": "room_create", "bridge_id": "brg_x", "name": "n", "capacity": 8, "build": "b", "own_delay": 1 }),
-            json!({ "op": "room_create", "bridge_id": "brg_x", "name": "n", "capacity": 8, "build": "b", "own_delay": "yes" }),
-            json!({ "op": "room_create", "bridge_id": "brg_x", "name": "n", "capacity": 8, "build": "b", "area": "use1" }),
-            json!({ "op": "room_create", "bridge_id": "brg_x", "name": "n", "capacity": 8, "build": "b", "area": "OCE" }),
-            json!({ "op": "room_ticket", "bridge_id": "brg_x", "build": "b" }),
-            json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b", "game": null }),
-            json!({ "op": "room_ticket", "bridge_id": "brg_x", "room_id": "0123456789abcdef0123456789abcdef", "build": "b", "game": true }),
-        ];
-        for value in bad {
-            assert!(
-                serde_json::from_value::<Request>(value.clone()).is_err(),
-                "{value}"
-            );
-        }
-    }
-
-    /// What an older bridge answers to a create with a field it does not know:
-    /// its own refusal of the body, as an invalid request.
-    fn old_bridge_refusal() -> Vec<u8> {
-        serde_json::to_vec(&json!({ "error": {
-            "code": "invalid_request", "message": "The request body is not valid.",
-            "retryable": false, "request_id": "req_1", "details": {},
-        }}))
-        .unwrap()
-    }
-
-    #[test]
-    fn a_create_for_each_players_own_delay_fails_visibly_on_a_bridge_that_does_not_know_it() {
-        let refused = reply(400, &old_bridge_refusal(), 201).unwrap_err();
-        assert_eq!(refused.as_str(), "invalid_request");
-        // Asked for the option, it is the option that is missing; it is never
-        // retried without it, so the player is told.
-        assert_eq!(
-            create_failure(refused, true).as_str(),
-            "own_delay_unsupported"
-        );
-        // The shared delay asked for nothing, so the refusal stays what it was.
-        let refused = reply(400, &old_bridge_refusal(), 201).unwrap_err();
-        assert_eq!(create_failure(refused, false).as_str(), "invalid_request");
-        // Every other failure keeps its own word, with or without the option.
-        for code in [
-            "room_limit",
-            "unsupported_build",
-            "invalid_name",
-            "unavailable",
-            "http_502",
-        ] {
-            assert_eq!(
-                create_failure(Failure::Bridge(Refusal::Reason(code.into())), true).as_str(),
-                code
-            );
-        }
-    }
-
-    #[test]
-    fn a_refusal_keeps_the_bridges_reason() {
-        let refusal = |code: &str, reason: Option<&str>| {
-            let details = reason.map_or(json!({}), |reason| json!({ "reason": reason }));
-            serde_json::to_vec(&json!({ "error": {
-                "code": code, "message": "m", "retryable": false, "request_id": "req_1", "details": details,
-            }}))
-            .unwrap()
-        };
-        assert_eq!(REASONS.len(), 18);
-        assert!(REASONS.contains(&"room_locked"));
-        assert!(REASONS.contains(&"steam_required") && REASONS.contains(&"account_required"));
-        for reason in REASONS {
-            let body = refusal("stale_revision", Some(reason));
-            assert_eq!(reply(409, &body, 201).unwrap_err().as_str(), reason);
-        }
-        // A room limit that names whose limit it is: the player's own room or
-        // their network's. A cause the game does not know leaves `room_limit`.
-        let caused = |cause: &str| {
-            serde_json::to_vec(&json!({ "error": {
-                "code": "stale_revision", "message": "m", "retryable": false, "request_id": "req_1",
-                "details": { "reason": ROOM_LIMIT, "cause": cause },
-            }}))
-            .unwrap()
-        };
-        for (cause, code) in [
-            (LIMIT_OWN_ROOM, "room_limit_own_room"),
-            (LIMIT_NETWORK, "room_limit_network"),
-            ("something_new", "room_limit"),
-        ] {
-            assert_eq!(reply(409, &caused(cause), 201).unwrap_err().as_str(), code);
-        }
-        // A cause on another reason is not read.
-        let body = serde_json::to_vec(&json!({ "error": {
-            "code": "stale_revision", "message": "m", "retryable": false, "request_id": "req_1",
-            "details": { "reason": ROOM_FULL, "cause": LIMIT_OWN_ROOM },
-        }}))
-        .unwrap();
-        assert_eq!(reply(409, &body, 201).unwrap_err().as_str(), "room_full");
-        // A reason the game does not know takes no cause, even when the two
-        // spell a known one: `room` and `full` are not `room_full`.
-        for (reason, cause) in [("room", "full"), ("room", "limit_network")] {
-            let body = serde_json::to_vec(&json!({ "error": {
-                "code": "stale_revision", "message": "m", "retryable": false, "request_id": "req_1",
-                "details": { "reason": reason, "cause": cause },
-            }}))
-            .unwrap();
-            assert_eq!(reply(409, &body, 201).unwrap_err().as_str(), "stale_revision");
-        }
-        // The reason wins over the status, so a missing room is not "no rooms".
-        let body = refusal("not_found", Some(ROOM_NOT_FOUND));
-        assert_eq!(
-            reply(404, &body, 201).unwrap_err().as_str(),
-            "room_not_found"
-        );
-        // A reason the game does not know falls back to the error code.
-        let body = refusal("forbidden", Some("something_new"));
-        assert_eq!(reply(403, &body, 201).unwrap_err().as_str(), "forbidden");
-        let body = refusal("rate_limited", None);
-        assert_eq!(reply(429, &body, 201).unwrap_err().as_str(), "rate_limited");
-        let body = refusal("unauthenticated", None);
-        assert_eq!(
-            reply(401, &body, 201).unwrap_err().as_str(),
-            "unauthenticated"
-        );
-        // A bridge without the feature answers 404 with no room reason, or
-        // with no JSON at all.
-        let body = refusal("not_found", None);
-        assert_eq!(
-            reply(404, &body, 200).unwrap_err().as_str(),
-            "rooms_unavailable"
-        );
-        assert_eq!(
-            reply(404, b"", 200).unwrap_err().as_str(),
-            "rooms_unavailable"
-        );
-        assert_eq!(reply(502, b"", 200).unwrap_err().as_str(), "http_502");
-        assert_eq!(
-            reply(200, b"{\"rooms\":[]}", 200).unwrap(),
-            json!({ "rooms": [] })
-        );
-        // Only the success status counts as success.
-        assert_eq!(reply(200, b"{}", 201).unwrap_err().as_str(), "http_200");
-    }
-
-    #[test]
-    fn a_create_carries_the_area_only_to_a_bridge_that_reads_it() {
-        let room = Room {
-            name: "Friendly matches",
-            capacity: 8,
-            build: "b1",
-            own_delay: false,
-            area: Some(Area::SouthAmerica),
-            game: Game::Usf4,
-        };
-        let sent = |offered: play::Features, region| {
-            serde_json::to_value(create_command(&room, region, &offered).unwrap()).unwrap()
-        };
-        let older = sent(play::Features::default(), Some("use1"));
-        assert_eq!(
-            older,
-            json!({ "name": "Friendly matches", "capacity": 8, "build_id": "b1", "region": "use1" })
-        );
-        let reads = play::Features {
-            room_area: true,
-            ..play::Features::default()
-        };
-        let placed = sent(reads.clone(), Some("use1"));
-        assert_eq!(
-            (&placed["area"], &placed["region"]),
-            (&json!("sam"), &json!("use1"))
-        );
-        // A hidden area, or no known relay, leaves its field out.
-        let hidden = Room { area: None, ..room };
-        let command = create_command(&hidden, None, &reads).unwrap();
-        assert_eq!((command.area, command.region), (None, None));
-        // The name is checked whatever the bridge offers.
-        let unnamed = Room { name: "", ..hidden };
-        assert_eq!(
-            create_command(&unnamed, None, &reads).unwrap_err().as_str(),
-            "invalid_name"
-        );
-    }
-
-    #[test]
-    fn a_ticket_asks_for_badges_only_from_a_bridge_that_offers_ranking() {
-        let endpoint = "ab".repeat(32);
-        let ask = |offered| {
-            serde_json::to_value(ticket_request(&endpoint, "b1", Game::Usf4, offered).unwrap()).unwrap()
-        };
-        let older = ask(play::Features::default());
-        assert_eq!(older, json!({ "endpoint_id": endpoint, "build_id": "b1" }));
-        let ranking = ask(play::Features {
-            ranking: true,
-            ..play::Features::default()
-        });
-        assert_eq!(ranking["skill_badge"], json!(true));
-        assert_eq!(ranking["developer_badge"], json!(true));
-        assert!(ranking.get("card").is_none());
-    }
-
-    #[test]
-    fn a_ticket_asks_for_a_card_token_only_from_a_bridge_that_lists_levels() {
-        let endpoint = "ab".repeat(32);
-        let ask = |offered| {
-            serde_json::to_value(ticket_request(&endpoint, "b1", Game::Usf4, offered).unwrap()).unwrap()
-        };
-        let levels = ask(play::Features {
-            levels: true,
-            ..play::Features::default()
-        });
-        assert_eq!(levels["card"], json!(true));
-        // The class and the mark are a different feature's fields.
-        assert!(levels.get("skill_badge").is_none() && levels.get("developer_badge").is_none());
-        let friends_only = ask(play::Features {
-            friends: true,
-            ..play::Features::default()
-        });
-        assert!(friends_only.get("card").is_none());
-        let both = ask(play::Features {
-            ranking: true,
-            levels: true,
-            ..play::Features::default()
-        });
-        assert_eq!(both["card"], json!(true));
-        assert_eq!(both["skill_badge"], json!(true));
-    }
-
-    // The game is told a room's bridge takes reports beside the admission,
-    // which is otherwise answered as the bridge sent it.
-    #[test]
-    fn an_admission_says_whether_its_bridge_takes_reports() {
-        let room_id = "0123456789abcdef0123456789abcdef";
-        let ember_id = ember_protocol::SigningIdentity::from_seed(&zeroize::Zeroizing::new([4; 32]))
-            .unwrap()
-            .ember_id()
-            .to_string();
-        let admission: RoomAdmission = serde_json::from_value(json!({
-            "room": { "room_id": room_id, "name": "Friendly matches", "build_id": "b1", "members": 1,
-                "capacity": 4, "tables_playing": 0, "region": "use1", "created_at": 1 },
-            "invitation": "sf4e3:x",
-            "ticket": { "kid": "k1", "signature": "s", "ticket": { "version": 1, "bridge_id": "brg_x",
-                "room_id": room_id, "ember_id": ember_id, "endpoint_id": "ab".repeat(32),
-                "issued_at": 1, "expires_at": 2 } },
-        }))
-        .unwrap();
-        let answer = |reports| to_json(&Admitted { admission: &admission, reports }).unwrap();
-        let plain = answer(false);
-        assert_eq!(plain, to_json(&admission).unwrap());
-        let taken = answer(true);
-        assert_eq!(taken["reports"], json!(true));
-        let mut without = taken.clone();
-        without.as_object_mut().unwrap().remove("reports");
-        assert_eq!(without, plain);
-    }
-
-    #[test]
-    fn the_listing_asks_for_details() {
-        assert_eq!(
-            list_path("build-1", Game::Usf4).unwrap(),
-            "/v1/rooms?build_id=build-1&detail=1"
-        );
-        assert_eq!(
-            list_path("a b", Game::Usf4).unwrap(),
-            "/v1/rooms?build_id=a%20b&detail=1"
-        );
-        assert!(list_path("", Game::Usf4).is_err());
-    }
-
-    /// An SFV Ember build ID, which holds slashes.
-    const SFV_BUILD: &str = "sfv-ember/13173604/0.2/8dafe602f7615d90";
-
-    #[test]
-    fn an_sfv_listing_names_its_game_and_an_sf4_one_does_not() {
-        // SF4 Ember's own build ID, a SHA-256, asks exactly what it did.
-        let sf4 = "0f".repeat(32);
-        assert_eq!(
-            list_path(&sf4, Game::Usf4).unwrap(),
-            format!("/v1/rooms?build_id={sf4}&detail=1")
-        );
-        assert_eq!(
-            list_path(SFV_BUILD, Game::Sfv).unwrap(),
-            "/v1/rooms?build_id=sfv-ember%2F13173604%2F0.2%2F8dafe602f7615d90&detail=1&game=sfv"
-        );
-    }
-
-    #[test]
-    fn requests_name_their_game_only_when_it_is_not_sf4() {
-        let sf4 = request(json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b1" }));
-        let Request::RoomList { game, .. } = &sf4 else {
-            panic!("a listing");
-        };
-        assert_eq!(*game, Game::Usf4);
-        // An explicit default is read and not written back.
-        let explicit = request(
-            json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b1", "game": "usf4" }),
-        );
-        assert_eq!(
-            serde_json::to_value(&explicit).unwrap(),
-            json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b1" })
-        );
-        for value in [
-            json!({ "op": "room_list", "bridge_id": "brg_x", "build": SFV_BUILD, "game": "sfv" }),
-            json!({ "op": "room_create", "bridge_id": "brg_x", "name": "Friendly matches", "capacity": 8, "build": SFV_BUILD, "game": "sfv" }),
-            json!({ "op": "room_ticket", "bridge_id": "brg_x", "room_id": "0123456789abcdef0123456789abcdef", "build": SFV_BUILD, "game": "sfv" }),
-        ] {
-            assert_eq!(serde_json::to_value(request(value.clone())).unwrap(), value);
-        }
-        // Only a string is a game, and only one of the protocol's: a request
-        // that names another is refused as it is read.
-        let bad = json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b1", "game": 1 });
-        assert!(serde_json::from_value::<Request>(bad).is_err());
-        let unknown = json!({ "op": "room_list", "bridge_id": "brg_x", "build": "b1", "game": "sf6" });
-        assert!(serde_json::from_value::<Request>(unknown).is_err());
-    }
-
-    #[test]
-    fn an_sfv_ticket_and_create_carry_the_game_and_sf4_ones_do_not() {
-        let endpoint = "ab".repeat(32);
-        let ask = |offered| {
-            serde_json::to_value(ticket_request(&endpoint, SFV_BUILD, Game::Sfv, offered).unwrap())
-                .unwrap()
-        };
-        assert_eq!(
-            ask(play::Features::default()),
-            json!({ "endpoint_id": endpoint, "build_id": SFV_BUILD, "game": "sfv" })
-        );
-        let ranking = ask(play::Features {
-            ranking: true,
-            ..play::Features::default()
-        });
-        assert_eq!(ranking["game"], "sfv");
-        let room = |game| Room {
-            name: "Friendly matches",
-            capacity: 8,
-            build: SFV_BUILD,
-            own_delay: false,
-            area: None,
-            game,
-        };
-        let sent = |game| {
-            let offered = play::Features::default();
-            serde_json::to_string(&create_command(&room(game), Some("euc1"), &offered).unwrap())
-                .unwrap()
-        };
-        assert_eq!(
-            sent(Game::Usf4),
-            r#"{"name":"Friendly matches","capacity":8,"build_id":"sfv-ember/13173604/0.2/8dafe602f7615d90","region":"euc1"}"#
-        );
-        assert_eq!(
-            sent(Game::Sfv),
-            r#"{"name":"Friendly matches","capacity":8,"build_id":"sfv-ember/13173604/0.2/8dafe602f7615d90","region":"euc1","game":"sfv"}"#
-        );
-    }
-
-    #[test]
-    fn builds_and_room_ids_are_checked_before_any_request() {
-        assert_eq!(build_query("build-1.2_x~").unwrap(), "build-1.2_x~");
-        assert_eq!(build_query("a b&c=d/e").unwrap(), "a%20b%26c%3Dd%2Fe");
-        for bad in ["", "caf\u{e9}", &"b".repeat(MAX_BUILD + 1)] {
-            assert_eq!(build_query(bad).unwrap_err().as_str(), "invalid_request");
-        }
-        assert!(build_query(&"b".repeat(MAX_BUILD)).is_ok());
-        assert!(check_room_id("0123456789abcdef0123456789abcdef").is_ok());
-        for bad in ["", "../v1/links", "0123456789ABCDEF0123456789ABCDEF", "abc"] {
-            assert!(check_room_id(bad).is_err(), "{bad}");
-        }
-    }
-}
+mod tests;

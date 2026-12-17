@@ -163,6 +163,18 @@ async fn a_listing_shows_one_games_rooms_and_sf4_when_it_names_none() {
     );
     let (sfv, sf4) = rooms(&bridge, &fake, &player1, &player2).await;
 
+    let mismatch = raw_listing(&bridge, &player3, "?game=sfv&build_id=other&mismatch=1").await;
+    assert!(ids(&mismatch).is_empty());
+    assert_eq!(mismatch["other_builds"], true);
+    for query in [
+        "?game=sfxt&build_id=other&mismatch=1",
+        "?game=sfv&build_id=other",
+        "?game=sfv&mismatch=1",
+    ] {
+        let body = raw_listing(&bridge, &player3, query).await;
+        assert!(body.get("other_builds").is_none(), "{query}: {body}");
+    }
+
     // An SF4 build's listing, as SF4 Ember asks for it, and every listing
     // that names no game: the SF4 room alone.
     for query in [

@@ -55,6 +55,8 @@ impl ConnectionCreateRoom {
             own_delay: false,
             // A connection's rooms are SF4 Ember's.
             game: Some(crate::game::Game::Usf4),
+            // A connection has no local game account, so no continuity key.
+            steam_room_key: None,
         }
     }
 

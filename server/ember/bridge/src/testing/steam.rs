@@ -8,6 +8,8 @@ pub const PLAYER1: &str = include_str!("../../tests/fixtures/steam/player1-sessi
 pub const PLAYER2: &str = include_str!("../../tests/fixtures/steam/player2-bare.hex");
 /// Account number 5's, the ownership ticket of a Street Fighter V player.
 pub const SFV_PLAYER: &str = include_str!("../../tests/fixtures/steam/sfv-player.hex");
+/// Account number 6's, for Street Fighter X Tekken.
+pub const SFXT_PLAYER: &str = include_str!("../../tests/fixtures/steam/sfxt-player.hex");
 /// Account number 3's, for another app than the game.
 pub const OTHER_APP: &str = include_str!("../../tests/fixtures/steam/other-app.hex");
 /// A game server's, which names no player.

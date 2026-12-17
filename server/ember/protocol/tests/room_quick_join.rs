@@ -70,6 +70,7 @@ fn classes_and_waiting_players_round_trip_and_a_released_build_still_reads_the_r
     let list = RoomList {
         rooms: vec![room, old()],
         listed_at: Some(1000),
+        other_builds: false,
     };
     let released: Vec<ReleasedRoomSummary> =
         serde_json::from_value(serde_json::to_value(&list).unwrap()["rooms"].take()).unwrap();

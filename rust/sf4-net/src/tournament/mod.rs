@@ -39,15 +39,16 @@ use std::{
 };
 
 use ember_protocol::{
-    game::Game,
     EmberId,
     area::Area,
     encoding::Counter,
     friends::{FriendAction, FriendsSync as FriendsSyncBody},
+    game::Game,
     levels::{CardSave, CardSelector, PrivateGameReport},
     moderation_people::Report,
     play::PublishRoom,
     report::Outcome as GameOutcome,
+    rooms::SteamRoomKey,
     skill::RankingChoice,
 };
 use serde::{Deserialize, Serialize};
@@ -221,6 +222,11 @@ pub enum Request {
         area: Option<Area>,
         #[serde(default, skip_serializing_if = "Game::is_default")]
         game: Game,
+        /// The game's local Steam account continuity key for an SFxT public
+        /// room; sent only to a bridge that offers `rooms::STEAM_ROOM_FEATURE`,
+        /// and refused unless `game` names SFxT.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        steam_room_key: Option<SteamRoomKey>,
     },
     /// The ticket and invitation for joining an open public room.
     RoomTicket {
@@ -229,6 +235,11 @@ pub enum Request {
         build: String,
         #[serde(default, skip_serializing_if = "Game::is_default")]
         game: Game,
+        /// The game's local Steam account continuity key for an SFxT public
+        /// room; sent only to a bridge that offers `rooms::STEAM_ROOM_FEATURE`,
+        /// and refused unless `game` names SFxT.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        steam_room_key: Option<SteamRoomKey>,
     },
     /// The player's cases in force on public rooms and the code of conduct
     /// they accepted.
@@ -997,7 +1008,9 @@ async fn respond(
     let status = status.and_then(|status| serde_json::to_value(status).ok());
     // Waits for queue room instead of dropping: answers are rare and the
     // native side must see each one.
-    let _ = events.send(answer_event(request_id, op, outcome, status)).await;
+    let _ = events
+        .send(answer_event(request_id, op, outcome, status))
+        .await;
 }
 
 /// The most a `tournament` event may weigh as JSON. An IPC frame holds at most
@@ -1273,6 +1286,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             own_delay,
             area,
             game,
+            steam_room_key,
         } => {
             let room = rooms::Room {
                 name: &name,
@@ -1281,6 +1295,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
                 own_delay,
                 area,
                 game,
+                steam_room_key: steam_room_key.as_ref(),
             };
             rooms::create(shared, &bridge_id, room).await
         }
@@ -1289,10 +1304,19 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             room_id,
             build,
             game,
-        } => rooms::ticket(shared, &bridge_id, &room_id, &build, game).await,
-        Request::ModerationStanding { bridge_id } => {
-            moderation::standing(shared, &bridge_id).await
+            steam_room_key,
+        } => {
+            rooms::ticket(
+                shared,
+                &bridge_id,
+                &room_id,
+                &build,
+                game,
+                steam_room_key.as_ref(),
+            )
+            .await
         }
+        Request::ModerationStanding { bridge_id } => moderation::standing(shared, &bridge_id).await,
         Request::ConductAccept { bridge_id, version } => {
             moderation::accept_conduct(shared, &bridge_id, version).await
         }
@@ -1313,9 +1337,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             choice,
             game,
         } => ranking::choose(shared, &bridge_id, choice, game).await,
-        Request::RankingBoard { bridge_id, game } => {
-            ranking::board(shared, &bridge_id, game).await
-        }
+        Request::RankingBoard { bridge_id, game } => ranking::board(shared, &bridge_id, game).await,
         Request::RankingRating { bridge_id, game } => {
             ranking::rating(shared, &bridge_id, game).await
         }
@@ -1323,7 +1345,9 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
         Request::PointsBoard { bridge_id, fighter } => {
             levels::points_board(shared, &bridge_id, fighter).await
         }
-        Request::CardsLookup { bridge_id, cards } => levels::lookup(shared, &bridge_id, cards).await,
+        Request::CardsLookup { bridge_id, cards } => {
+            levels::lookup(shared, &bridge_id, cards).await
+        }
         Request::PrivateGame { bridge_id, report } => {
             levels::private_game(shared, &bridge_id, report).await
         }
@@ -1670,7 +1694,14 @@ mod tests {
         let empty = size(&with(String::new()));
         let fitting = with("x".repeat(MAX_ANSWER_BYTES - empty));
         assert_eq!(size(&fitting), MAX_ANSWER_BYTES);
-        assert!(matches!(fitting, Event::Tournament { ok: true, data: Some(_), .. }));
+        assert!(matches!(
+            fitting,
+            Event::Tournament {
+                ok: true,
+                data: Some(_),
+                ..
+            }
+        ));
         for text in [
             "x".repeat(MAX_ANSWER_BYTES - empty + 1),
             "x".repeat(1024 * 1024),

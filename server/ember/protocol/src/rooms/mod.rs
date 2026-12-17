@@ -10,7 +10,9 @@
 //! the same canonical JSON and Ed25519 rules as bindings and permits. Only a
 //! room host verifies it, against the key the bridge gave the supervisor when
 //! the room was created.
-use serde::{Deserialize, Serialize};
+use std::fmt;
+
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
     Error, Result,
@@ -37,6 +39,11 @@ pub use ticket::{RoomTicket, SignedRoomTicket};
 /// since an older one refuses the field.
 pub const AREA_FEATURE: &str = "room_area";
 
+/// The capability of a bridge that reads a room create's or ticket request's
+/// `steam_room_key` for an SFxT room (`SteamRoomKey`). A build sends the key
+/// only to a bridge that lists it, since an older one refuses the field.
+pub const STEAM_ROOM_FEATURE: &str = "rooms.sfxt_steam";
+
 /// Refusal reasons of the room routes.
 pub const ROOM_LIMIT: &str = "room_limit";
 /// A `room_limit` refusal's `details.cause` when it is the player's limit,
@@ -53,6 +60,8 @@ pub const ROOM_NOT_FOUND: &str = "room_not_found";
 pub const ROOM_NOT_OPEN: &str = "room_not_open";
 pub const ROOM_FULL: &str = "room_full";
 pub const BANNED: &str = "banned";
+/// Public entry is unavailable, not a rejection by a particular room.
+pub const DOOR_REFUSED: &str = "door_refused";
 /// A ticket asked for while the room's moderator has the room locked.
 pub const ROOM_LOCKED: &str = "room_locked";
 /// Moderation (`crate::moderation`): a ban or timeout keeps the player out of
@@ -355,6 +364,62 @@ pub struct RoomList {
     /// each room by `listed_at - created_at`. Only with `detail=1`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub listed_at: Option<u64>,
+    /// No compatible room, but the game has open rooms on another build.
+    /// Only when requested. This grants no admission to those rooms.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub other_builds: bool,
+}
+
+/// A local player's Steam account continuity signal for SFxT public rooms
+/// (`STEAM_ROOM_FEATURE`): not an account proof and not a Steam ID. Exactly
+/// 64 lowercase hex digits, not all zero. Its `Debug` is redacted.
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub struct SteamRoomKey(String);
+
+impl SteamRoomKey {
+    /// `text` as a valid key: 64 lowercase hex digits, not all zero.
+    pub fn parse(text: &str) -> Result<Self> {
+        if is_hex(text, 64) && text.bytes().any(|byte| byte != b'0') {
+            Ok(Self(text.to_owned()))
+        } else {
+            Err(Error::InvalidField("steam_room_key"))
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Debug for SteamRoomKey {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("SteamRoomKey")
+            .field(&"<redacted>")
+            .finish()
+    }
+}
+
+impl Serialize for SteamRoomKey {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.0)
+    }
+}
+
+impl<'de> Deserialize<'de> for SteamRoomKey {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        Self::parse(&text).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Whether a Steam room key may go on a request for `game`: only an explicit
+/// SFxT request, never another game or one that leaves the game to the bridge.
+fn check_steam_room_key(key: Option<&SteamRoomKey>, game: Option<Game>) -> Result<()> {
+    if key.is_some() && game != Some(Game::Sfxt) {
+        return Err(Error::InvalidField("steam_room_key"));
+    }
+    Ok(())
 }
 
 /// `POST /v1/rooms`.
@@ -385,6 +450,12 @@ pub struct CreateRoom {
     /// room is made for the wrong game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub game: Option<Game>,
+    /// The creator's local Steam account continuity key for an SFxT room
+    /// (`SteamRoomKey`), sent only to a bridge that lists
+    /// `STEAM_ROOM_FEATURE`. Accepted only with `game` explicitly `Sfxt`;
+    /// absent when the game has none or the bridge is older.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steam_room_key: Option<SteamRoomKey>,
 }
 
 impl CreateRoom {
@@ -399,7 +470,7 @@ impl CreateRoom {
         {
             return Err(Error::InvalidField("region"));
         }
-        Ok(())
+        check_steam_room_key(self.steam_room_key.as_ref(), self.game)
     }
 }
 
@@ -428,6 +499,12 @@ pub struct TicketRequest {
     /// one refuses the field.
     #[serde(default, skip_serializing_if = "is_false")]
     pub card: bool,
+    /// The joiner's local Steam account continuity key for an SFxT room
+    /// (`SteamRoomKey`), sent only to a bridge that lists
+    /// `STEAM_ROOM_FEATURE`. Accepted only with `game` explicitly `Sfxt`;
+    /// absent when the game has none or the bridge is older.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steam_room_key: Option<SteamRoomKey>,
 }
 
 impl TicketRequest {
@@ -435,7 +512,8 @@ impl TicketRequest {
         if !is_hex(&self.endpoint_id, 64) {
             return Err(Error::InvalidField("endpoint_id"));
         }
-        check_build(&self.build_id)
+        check_build(&self.build_id)?;
+        check_steam_room_key(self.steam_room_key.as_ref(), self.game)
     }
 }
 

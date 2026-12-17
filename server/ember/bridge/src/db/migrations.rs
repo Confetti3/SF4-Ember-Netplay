@@ -170,6 +170,8 @@ pub(super) const MIGRATIONS: &[Migration] = migrations![
     // Also past SF4 Ember's 074, and free on every line.
     "076_room_pairs.sql",
     "077_archive_product.sql",
+    "078_steam_room_keys.sql",
+    "079_private_partners.sql",
 ];
 
 /// Checks what the database recorded against `migrations`, then applies each

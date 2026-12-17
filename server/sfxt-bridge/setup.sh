@@ -265,8 +265,8 @@ sys.exit(0 if sys.argv[1] in builds else 1)' "$family"; then
 # moderator roles (so every bridge has the same moderators and marks), and of
 # its rooms block the developers, the badges and the door's Discord age. Then
 # SFxT's own: its supervisor, its game, its friends on its own bridge,
-# private rooms' points on, and a door that asks for no Steam account (SFxT is
-# delisted; its players have no Steam copy). A SF4 door of null stays null.
+# private rooms' points on, and local Steam room keys alongside Discord.
+# Preserve the existing Discord age and leave a disabled door disabled.
 # Prints the file.
 sfxt_tenants() {
     python3 - "$STAGE/bridge-deploy/tenants.sfxt.json" "$SF4_STATE/bridge.json" "http://$ROOMS_BIND" <<'PY'
@@ -285,7 +285,7 @@ tenants["rooms"] = {
     "game": "sfxt",
     "friends": True,
     "private_room_points": True,
-    "door": None if door is None else {"discord_min_age_days": door.get("discord_min_age_days", 7), "steam": False},
+    "door": None if door is None else {"discord_min_age_days": door.get("discord_min_age_days", 7), "steam": True},
 }
 json.dump(tenants, sys.stdout, indent=2)
 print()
@@ -381,7 +381,9 @@ phase_bridge() {
     curl -fsS --resolve "$HOST:443:127.0.0.1" "https://$HOST/.well-known/ember-bridge.json" >/dev/null &&
         echo "nginx: https://$HOST answers" || fail "nginx does not serve https://$HOST"
     others_unchanged
-    echo "Bridge done. Kate's step: add https://$HOST/v1/discord/callback to the Discord application's OAuth2 redirects."
+    echo "Bridge done. Discord OAuth2 redirects for the game and website:"
+    echo "  https://$HOST/v1/discord/callback"
+    echo "  https://embernetplay.link/account-sfxt/discord/callback"
 }
 
 # What SFxT's bridge says of itself: its rooms block as installed, the
@@ -396,10 +398,26 @@ print("rooms block: game %s, door %s, friends %s, private_room_points %s, superv
 import json, sys
 d = json.load(sys.stdin)
 print("SFxT listing:", len(d["rooms"]), "room(s), bridge", d["bridge_id"])' || echo "SFxT listing: no answer" >&2
+    # Also used before upgrades and before the Discord secret is stored.
+    # Report each optional route independently; neither is a health gate.
+    if curl -fs "$LOCAL/v1/website/me" | python3 -c '
+import json, sys
+sys.exit(json.load(sys.stdin).get("state") != "signed_out")' 2>/dev/null; then
+        echo "website: signed out"
+    else
+        echo "website: sign-in off or no answer" >&2
+    fi
+    if curl -fs "$LOCAL/v1/points/board/public?fighter=54" | python3 -c '
+import json, sys
+sys.exit(not isinstance(json.load(sys.stdin).get("players"), list))' 2>/dev/null; then
+        echo "SFxT points board: available"
+    else
+        echo "SFxT points board: no answer for fighter 54" >&2
+    fi
     curl -fsS "$LOCAL/v1/capabilities" | python3 -c '
 import json, sys
 features = json.load(sys.stdin)["features"]
-want = ("points_private_games", "moderation", "reports", "friends")
+want = ("points_private_games", "points.sfxt_partners", "rooms.sfxt_steam", "moderation", "reports", "friends")
 print("capabilities:", ", ".join(f + (" yes" if f in features else " NO") for f in want))' || echo "capabilities: no answer" >&2
     if [ -n "$(integration "$STATE/integrations.json" discord_bot_token)" ]; then
         echo "bot token: stored, so the moderator and supporter roles are read"

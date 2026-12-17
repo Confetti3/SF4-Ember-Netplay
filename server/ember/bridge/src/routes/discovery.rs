@@ -71,9 +71,15 @@ pub async fn capabilities(State(state): State<AppState>) -> Response {
     }
     if crate::routes::rooms::private_games_counted(&state) {
         features.push(ember_protocol::levels::PRIVATE_GAMES_FEATURE.into());
+        if crate::game::of_bridge(&state) == ember_protocol::game::Game::Sfxt {
+            features.push(ember_protocol::levels::PARTNER_POINTS_FEATURE.into());
+        }
     }
     if crate::steam::offered(&state) {
         features.push(ember_protocol::steam::FEATURE.into());
+    }
+    if crate::steam_room::offered(&state) {
+        features.push(ember_protocol::rooms::STEAM_ROOM_FEATURE.into());
     }
     match crate::cards::Social::of(&state) {
         crate::cards::Social::Friends => {

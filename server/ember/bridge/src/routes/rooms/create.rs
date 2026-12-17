@@ -65,6 +65,7 @@ pub async fn open(
     game: Game,
     creator: EmberId,
     owner: Owner,
+    key_digest: Option<String>,
 ) -> Result<Room> {
     command.check().map_err(refusal)?;
     // The name is one line of the right length (`check`); the word rule
@@ -157,6 +158,9 @@ pub async fn open(
                 match room {
                     // The answer's own rules, before anyone is told of it.
                     Some(room) if room.summary().is_ok() => {
+                        if let Some(digest) = key_digest.as_deref() {
+                            crate::steam_room::remember(tx, creator.as_str(), digest)?;
+                        }
                         announce(tx, &config, now, Kind::RoomCreated, &room, None)?;
                         Ok(Some(room))
                     }

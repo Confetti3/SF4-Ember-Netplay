@@ -33,6 +33,7 @@ mod sealed;
 mod secrets;
 mod skill;
 mod steam;
+mod steam_room;
 mod supporters;
 #[cfg(feature = "test-support")]
 pub mod testing;

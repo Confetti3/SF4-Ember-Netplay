@@ -24,6 +24,7 @@ KEY = HERE / "test-key.pem"
 
 USF4_APP = 45760
 SFV_APP = 310950
+SFXT_APP = 209120
 OTHER_APP = 440
 # When every ticket was made, and when it lapses: 21 days later, as Steam's.
 MADE_AT = 1_900_000_000
@@ -106,6 +107,7 @@ def main():
         "player2-bare.hex": ticket(player(2), USF4_APP, licences=(21,), with_session=False),
         # A Street Fighter V player's ticket, for the app of the sfv game.
         "sfv-player.hex": ticket(player(5), SFV_APP, licences=(51,)),
+        "sfxt-player.hex": ticket(player(6), SFXT_APP, licences=(61,)),
         "other-app.hex": ticket(player(3), OTHER_APP, licences=(31,)),
         "not-a-player.hex": ticket(game_server(4), USF4_APP, licences=(41,)),
     }

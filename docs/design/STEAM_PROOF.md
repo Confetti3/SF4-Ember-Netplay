@@ -1,8 +1,20 @@
 # Steam proof
 
-A player's Steam account, known to the bridge without the player doing anything. It is the second account
-a bridge can hold for an Ember ID, beside Discord, and the one every player has: the game runs through Steam,
-also where Discord is blocked.
+A signed ticket is the second account a bridge can hold for an Ember ID, beside Discord, for games
+that run through Steam. SFxT's Community Fix has no such requirement.
+
+## SFxT public rooms without ownership
+
+The SFxT client uses a **local room key**, not a ticket. At create or join it checks the active Steam
+account and running client on Windows. It derives an opaque key from the account number, a random seed
+kept under the Windows user and the bridge ID. The helper sends `steam_room_key` only to a service
+advertising `rooms.sfxt_steam`. No Steam account number or profile goes with it. Missing or stale
+client state leaves the existing Discord path available. This does not authenticate a player to Steam,
+link a profile, grant account points or authorize a moderator.
+
+The signal lets a service recognize a new Ember ID on the same local account. It cannot establish
+identity across Windows profiles, and a modified client can supply a different key. Keep it separate
+from `steam_accounts` and from the account-to-account case transfer described below.
 
 ## What is proved
 
@@ -39,7 +51,7 @@ Layout, little-endian, after SteamKit's `steam3_appticket.hsl`:
 | signature | over the ownership ticket's `length` bytes | 128 |
 
 A ticket is taken only when every length adds up exactly, the signature verifies, the app is one of the
-games' (`game::Game::info`: USF4 45760, SFV 310950), the account is a player's own
+games' (`game::Game::info`: USF4 45760, SFV 310950, SFxT 209120), the account is a player's own
 (`steam::is_player_account`), and it has not expired. The ticket names its own app and the bridge keeps it
 with the account (`steam_accounts.app`); nothing in the request says which game it is for. The door of a
 public room then reads it (`steam::proved`): a proof opens only the rooms of the game whose app it is for, so
