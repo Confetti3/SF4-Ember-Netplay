@@ -22,6 +22,8 @@ struct MatchResultCapture {
     // followed by a rematch in place and leaves the match open.
     unsigned game = 0;
     bool continued = false;
+    // A terminal receipt may arrive after the table has changed its lineup.
+    bool scored = true;
 
     bool Valid() const;
     std::string ProfileKey() const;

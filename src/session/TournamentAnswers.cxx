@@ -354,6 +354,8 @@ std::optional<netplay::publicrooms::RoomList> DecodeRoomList(const nlohmann::jso
 		if (!rows.is_array() || rows.size() > netplay::publicrooms::MaxRooms) return std::nullopt;
 		netplay::publicrooms::RoomList list;
 		for (const auto& row : rows) list.rooms.push_back(DecodeRoom(row));
+		if (const auto other = data.find("other_builds"); list.rooms.empty() && other != data.end() && other->is_boolean())
+			list.otherBuilds = other->get<bool>();
 		// The bridge's clock, only from a bridge that sends details; an invalid one is ignored.
 		if (const auto found = data.find("listed_at"); found != data.end() && found->is_number_unsigned())
 			list.listedAt = found->get<std::uint64_t>();

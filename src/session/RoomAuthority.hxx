@@ -2,6 +2,8 @@
 // The room authority: the game-thread owner of one room's state.
 #include "RoomQueries.hxx"
 
+namespace sf4e { class SessionServer; }
+
 namespace sf4e { namespace room {
 
 class RoomAuthority {
@@ -184,6 +186,12 @@ public:
 	void SetMemberIncarnation(MemberId member, std::uint64_t incarnation);
 
 private:
+	friend class sf4e::SessionServer;
+	// The checkpoint and its exact DumpJson size, for SessionServer to bound
+	// the document that contains it without serializing the room twice.
+	nlohmann::json MeasureCheckpoint(std::size_t& encodedBytes) const;
+	// Restore with the size of this exact state, already measured by its holder.
+	bool RestoreMeasuredCheckpoint(const nlohmann::json& checkpoint, std::size_t encodedBytes);
 	// One rule per action kind, called from Apply() after its shared checks.
 	Result ApplyClose(MemberId member);
 	Result ApplySetCapacity(MemberId member, const Action& action);

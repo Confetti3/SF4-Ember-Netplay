@@ -21,6 +21,7 @@
 // player's lines beside it, and the score (or vs) in the middle; a narrower
 // card stacks the two seats, each picture beside its player's lines.
 #include "MenuNavigation.hxx"
+#include "../common/RoomRules.hxx"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -85,6 +86,9 @@ constexpr float QuietLineLeast = 2 * Pad + QuietHeadLeast + 2 * (Between + Offer
 // buttons (your own place's card, and a table that offers more than its seats). `Under` is what the last two take under the seats.
 struct TableCardContent {
     bool quiet = false, banner = false, strip = false;
+    // The table's typed layout (common/RoomRules.hxx): its seat count, sides
+    // and walk order. Shape, fill and LayOutTableCard all read this one value.
+    room::TableLayout layout = room::LayoutOf(room::Teams::Singles, room::PairPlay::Scramble);
     float Under() const {
         namespace c = table_card;
         return (banner ? c::Banner : 0) + (strip ? c::Between + c::Strip : 0);
@@ -118,31 +122,46 @@ inline TableCardType TypeOf(TableCardStep step) {
 }
 
 // `columns` across, each card a versus line or not, a quiet line one line or
-// two; each seat's picture `faces` square faces side by side (a team's two);
-// `seatRows` players a side (2 in a room of pairs, docs/design/PAIR_TABLES.md:
-// a card as tall as two, each player a row of their own with their own face).
+// two; each seat's picture `faces` square faces side by side (a team's two).
+// The rows a card needs come from its TableCardContent::layout.
 struct TableCardShape {
     int columns;
     bool versus, quietLine;
     float s;
     int faces = 1;
-    int seatRows = 1;
-    // The rows a card's seats stand in: a side's players on a versus card, every player down a stacked one.
-    int Rows() const { return versus ? seatRows : 2 * seatRows; }
-    // The seats' height for rows `row` tall each, with the gaps between them.
-    float SeatsFor(float row) const { return Rows() * row + (Rows() - 1) * table_card::SeatRowGap * s; }
-    // The seats at their least (one player a side: as it always was, to the bit), and at the cap's pictures.
-    float LeastSeats() const {
-        namespace c = table_card;
-        if (seatRows == 1) return (versus ? c::Face : 2 * c::SeatRow + c::SeatRowGap) * s;
-        return versus ? SeatsFor(c::Face * s) : SeatsFor(c::SeatRow * s);
+    // The rows a card's seats stand in: a side's players on a versus card,
+    // every player down a stacked one; both humans of Co-op are two stacked rows.
+    int Rows(const TableCardContent& card) const {
+        const auto& layout = card.layout;
+        if (layout.SameSide() || !versus) return (std::max)(1, layout.Seats());
+        int sides[2] = {0, 0};
+        for (int seat = 0; seat < layout.Seats(); ++seat) {
+            const int side = layout.Side(seat);
+            if (side >= 0 && side < 2) ++sides[side];
+        }
+        return (std::max)(1, (std::max)(sides[0], sides[1]));
     }
-    float CapSeats() const { return versus ? SeatsFor((table_card::Cap - table_card::Head - table_card::Foot) * s) : SeatsFor((table_card::Cap - table_card::Head - table_card::Foot - table_card::SeatRowGap) * s * .5f); }
+    // The seats' height for rows `row` tall each, with the gaps between them.
+    float SeatsFor(const TableCardContent& card, float row) const {
+        const int rows = Rows(card);
+        return rows * row + (rows - 1) * table_card::SeatRowGap * s;
+    }
+    // The seats at their least, and at the cap's pictures. A table of pairs is
+    // two singles cards tall whichever layout it plays; Co-op has only its two rows.
+    float LeastSeats(const TableCardContent& card) const {
+        return SeatsFor(card, versus ? table_card::Face * s : table_card::SeatRow * s);
+    }
+    float CapSeats(const TableCardContent& card) const {
+        const auto& layout = card.layout;
+        const float body = (table_card::Cap - table_card::Head - table_card::Foot) * s;
+        const bool singles = layout.IsSingles();
+        return singles ? body : 2 * body + table_card::SeatRowGap * s;
+    }
     // The least a card takes as a whole card (Compact): its head, its seats at
     // their least, its banner and strip and its foot.
     float Least(const TableCardContent& card) const {
         namespace c = table_card;
-        return LeastSeats() + (c::Head + card.Under() + c::Foot) * s;
+        return LeastSeats(card) + (c::Head + card.Under() + c::Foot) * s;
     }
     // A quiet card's line: one line, or its head over its seats where the card is too narrow.
     float Line() const {
@@ -154,8 +173,8 @@ struct TableCardShape {
     float SeatHeight(const TableCardContent& card, float height) const {
         namespace c = table_card;
         const float body = height - (c::Head + c::Foot + card.Under()) * s;
-        if (seatRows == 1) return versus ? body : (body - c::SeatRowGap * s) * .5f;
-        return (body - (Rows() - 1) * c::SeatRowGap * s) / Rows();
+        const int rows = Rows(card);
+        return (body - (rows - 1) * c::SeatRowGap * s) / rows;
     }
     // The step of a card `height` tall: a quiet card shorter than a whole card is its line.
     TableCardStep StepOf(const TableCardContent& card, float height) const {
@@ -170,12 +189,12 @@ struct TableCardShape {
 // shows one): one per line (Settings › Room layout › Tables), or
 // `gridColumns` across with `grid`; each seat shows `faces` faces (a pick's
 // lineup: one, or a team's two), which widens the least versus card.
-inline TableCardShape ShapeTableCards(float width, int gridColumns, bool grid, float s, int faces = 1, int seatRows = 1) {
+inline TableCardShape ShapeTableCards(float width, int gridColumns, bool grid, float s, int faces = 1) {
     // Qualified: sf4e::ui has a Header of its own (Theme.hxx).
     namespace card = table_card;
     const int columns = grid ? (std::max)(1, gridColumns) : 1;
     const float cardWidth = (width - (columns - 1) * card::Between * s) / columns;
-    return {columns, cardWidth >= card::VersusLeastFor(faces) * s, cardWidth >= card::QuietLineLeast * s, s, faces, seatRows};
+    return {columns, cardWidth >= card::VersusLeastFor(faces) * s, cardWidth >= card::QuietLineLeast * s, s, faces};
 }
 
 // Where the cards stand down a floor `area` tall, in their order: each one's
@@ -225,14 +244,23 @@ inline TableCardPlaces FillTableCards(const TableCardShape& shape, const std::ve
     const auto lines = stand([&](const TableCardContent& c) { return c.quiet ? shape.Line() : shape.Least(c); });
     places.leastHeight = lines.second;
     places.leastRow = *std::max_element(lines.first.begin(), lines.first.end());
-    // What each row keeps whatever its height, and whether it is a busy table's.
-    const float s = shape.s, leastSeats = shape.LeastSeats(), capSeats = shape.seatRows == 1 ? (card::Cap - card::Head - card::Foot) * s : shape.CapSeats();
-    std::vector<float> fixed(rows, 0.f);
+    // What each row keeps whatever its height, whether it is a busy table's,
+    // and the most and least seats its own layout(s) ask for.
+    const float s = shape.s;
+    std::vector<float> fixed(rows, 0.f), leastSeatsAt(rows, 0.f), capSeatsAt(rows, 0.f);
     std::vector<bool> busy(rows, false);
     for (std::size_t i = 0; i < cards.size(); ++i) {
         fixed[i / across] = (std::max)(fixed[i / across], (card::Head + card::Foot + cards[i].Under()) * s);
         if (!cards[i].quiet) busy[i / across] = true;
     }
+    for (std::size_t i = 0; i < cards.size(); ++i) {
+        const std::size_t r = i / across;
+        const float cardFixed = (card::Head + card::Foot + cards[i].Under()) * s;
+        leastSeatsAt[r] = (std::max)(leastSeatsAt[r], shape.Least(cards[i]) - fixed[r]);
+        capSeatsAt[r] = (std::max)(capSeatsAt[r], cardFixed + shape.CapSeats(cards[i]) - fixed[r]);
+    }
+    const float leastSeats = *std::max_element(leastSeatsAt.begin(), leastSeatsAt.end());
+    const float capSeats = *std::max_element(capSeatsAt.begin(), capSeatsAt.end());
     const std::size_t busyRows = static_cast<std::size_t>(std::count(busy.begin(), busy.end(), true)), quietRows = rows - busyRows;
     float kept = gaps;
     for (const float f : fixed) kept += f;
@@ -250,7 +278,10 @@ inline TableCardPlaces FillTableCards(const TableCardShape& shape, const std::ve
     else if ((left - quietRows * leastSeats) / busyRows >= leastSeats) { quietSeats = leastSeats; busySeats = (std::min)((left - quietRows * leastSeats) / busyRows, capSeats); }
     if ((busyRows && busySeats >= leastSeats) || (!busyRows && quietSeats >= leastSeats)) {
         // Whole pixels, but never under the row's own least, which a scaled card's is not.
-        for (std::size_t r = 0; r < rows; ++r) row.push_back((std::max)(std::floor(fixed[r] + (busy[r] ? busySeats : quietSeats)), least.first[r]));
+        for (std::size_t r = 0; r < rows; ++r) {
+            const float wanted = (std::max)(std::floor(fixed[r] + (busy[r] ? busySeats : quietSeats)), least.first[r]);
+            row.push_back((std::min)(wanted, fixed[r] + capSeatsAt[r]));
+        }
     } else row = least.second <= area ? least.first : lines.first;
     float y = 0;
     for (std::size_t r = 0; r < rows; ++r) {
@@ -318,6 +349,7 @@ struct TableCardInput {
     TableCardContent content;
     float lead = 0, words = 0, score = 0;
     std::vector<float> buttons;
+    // The table's typed layout is content.layout (common/RoomRules.hxx).
 };
 // The card's boxes: its step; its line; its two seats (a player's picture and
 // lines, a seat to take, or "Open seat"); each seat's picture at its outer
@@ -390,19 +422,47 @@ inline TableCardLayout LayOutTableCard(const TableCardShape& shape, const TableC
         answers(left, top, body);
         return at;
     }
-    if (shape.seatRows > 1) {
-        // A room of pairs: each player a row of their own, the lead's over the partner's (TableSeats' order).
-        const float row = (std::max)(0.f, (body - (shape.Rows() - 1) * card::SeatRowGap * s) / shape.Rows());
-        const float middle = shape.versus ? (std::max)(card::Middle * s, in.score + 4 * card::Space * s) : 0, half = (inner - middle) * .5f;
-        for (std::size_t seat = 0; seat < 4; ++seat) {
-            const std::size_t side = seat % 2, rank = shape.versus ? seat / 2 : side * 2 + seat / 2;
-            const float x0 = shape.versus && side ? right - half : left, x1 = shape.versus ? x0 + half : right;
-            const float y = top + rank * (row + card::SeatRowGap * s);
-            at.players[seat] = {x0, y, x1, y + row};
+    const auto& layout = in.content.layout;
+    const bool pairs = layout.IsTeam();
+    if (pairs && shape.versus && !layout.SameSide()) {
+        // A table of pairs: each side's players stack in its half; a solo owns
+        // the whole right half and no other seat is placed there.
+        const float middle = (std::max)(card::Middle * s, in.score + 4 * card::Space * s), half = (inner - middle) * .5f;
+        const float gap = card::SeatRowGap * s;
+        int rowsOnSide[2] = {0, 0}, placed[2] = {0, 0};
+        for (int atRow = 0; atRow < layout.Seats(); ++atRow) {
+            const int seat = layout.Walk(atRow);
+            const int side = seat < 0 ? -1 : layout.Side(seat);
+            if (side >= 0 && side < 2) ++rowsOnSide[side];
         }
-        at.seats[0] = {left, top, shape.versus ? left + half : right, top + body};
-        at.seats[1] = {shape.versus ? right - half : left, top, right, top + body};
-        if (in.score > 0) at.score = shape.versus ? MenuRect{left + half, top, right - half, top + body} : MenuRect{right - in.score, at.head.y0, right, at.head.y1};
+        for (int atRow = 0; atRow < layout.Seats(); ++atRow) {
+            const int seat = layout.Walk(atRow);
+            const int side = seat < 0 ? -1 : layout.Side(seat);
+            if (side < 0 || side >= 2) continue;
+            const float row = (std::max)(0.f, (body - (rowsOnSide[side] - 1) * gap) / rowsOnSide[side]);
+            const float x0 = side ? right - half : left;
+            const float y = top + placed[side] * (row + gap);
+            at.players[static_cast<std::size_t>(seat)] = {x0, y, x0 + half, y + row};
+            ++placed[side];
+        }
+        at.seats[0] = {left, top, left + half, top + body};
+        at.seats[1] = {right - half, top, right, top + body};
+        if (in.score > 0) at.score = {left + half, top, right - half, top + body};
+    } else if (pairs) {
+        // Every player a row of their own, in the layout's walk order. Co-op's
+        // both humans stand on side 0; no right side.
+        const int rows = layout.Seats();
+        const float gap = card::SeatRowGap * s;
+        const float row = (std::max)(0.f, (body - (rows - 1) * gap) / rows);
+        for (int atRow = 0; atRow < rows; ++atRow) {
+            const int seat = layout.Walk(atRow);
+            if (seat < 0) continue;
+            const float y = top + atRow * (row + gap);
+            at.players[static_cast<std::size_t>(seat)] = {left, y, right, y + row};
+        }
+        at.seats[0] = {left, top, right, top + body};
+        at.seats[1] = at.seats[0];
+        if (layout.Scored() && in.score > 0) at.score = {right - in.score, at.head.y0, right, at.head.y1};
     } else if (shape.versus) {
         const float middle = (std::max)(card::Middle * s, in.score + 4 * card::Space * s), half = (inner - middle) * .5f;
         at.seats[0] = {left, top, left + half, top + body};
@@ -430,7 +490,8 @@ inline TableCardLayout LayOutTableCard(const TableCardShape& shape, const TableC
     }
     // The head's buttons from its end leftwards, never over its lead: where
     // they do not all fit at their width they share the room, their labels cut.
-    const float end = in.score > 0 && !shape.versus ? at.score.x0 - card::Space * s : right, start = (std::min)(left + in.lead, end);
+    const bool headerScore = !shape.versus && at.score.x1 > at.score.x0;
+    const float end = headerScore ? at.score.x0 - card::Space * s : right, start = (std::min)(left + in.lead, end);
     // A card with a strip holds its buttons there, none on its line.
     const std::size_t count = in.content.strip ? 0 : in.buttons.size();
     float wanted = count ? (count - 1) * card::Between * s : 0;

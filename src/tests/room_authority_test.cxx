@@ -959,8 +959,9 @@ static void TestReadyDelayZero() {
 
 // Auto's connection check names the seated pair at the table revision this
 // PC sees, and waits until its committed copy of the room seats the same pair
-// at the same revision. A spectator watching moves the revision; a copy that
-// has not caught up with the seating, or has moved past it, is not yet clear.
+// at the same revision. The pair is what the checking member faces in the
+// table's layout: a spectator watching moves the revision; a copy that has not
+// caught up with the seating, or has moved past it, is not yet clear.
 static void TestProbePairCommitted() {
 	RoomAuthority authority("Probe", 4, 1);
 	Join(authority, 0, true);
@@ -969,17 +970,58 @@ static void TestProbePairCommitted() {
 	const MemberId watcher = Join(authority, 3);
 	EXPECT(authority.Apply(p1, TableAction(authority, p1, 0, ActionKind::Queue)).accepted);
 	const Table oneSeat = authority.SnapshotView().tables[0];
-	EXPECT(!ProbePairCommitted(oneSeat, oneSeat));
+	EXPECT(!ProbePairCommitted(oneSeat, oneSeat, p1));
 	EXPECT(authority.Apply(p2, TableAction(authority, p2, 0, ActionKind::Queue)).accepted);
 	const Table seated = authority.SnapshotView().tables[0];
-	EXPECT(ProbePairCommitted(seated, seated));
+	EXPECT(ProbePairCommitted(seated, seated, p1) && ProbePairCommitted(seated, seated, p2));
 	// The committed copy still shows the table before the second seat.
-	EXPECT(!ProbePairCommitted(seated, oneSeat));
+	EXPECT(!ProbePairCommitted(seated, oneSeat, p1));
 	EXPECT(authority.Apply(watcher, TableAction(authority, watcher, 0, ActionKind::Watch)).accepted);
 	const Table watched = authority.SnapshotView().tables[0];
 	EXPECT(watched.revision != seated.revision && watched.p1 == seated.p1 && watched.p2 == seated.p2);
 	// Same pair, another revision either way: the check waits for both to agree.
-	EXPECT(!ProbePairCommitted(seated, watched) && !ProbePairCommitted(watched, seated) && ProbePairCommitted(watched, watched));
+	EXPECT(!ProbePairCommitted(seated, watched, p1) && !ProbePairCommitted(watched, seated, p1) && ProbePairCommitted(watched, watched, p1));
+	// A member the table does not seat never checks.
+	EXPECT(!ProbePairCommitted(seated, seated, watcher));
+
+	// A pair table: the same check against the seat across (LayoutOf).
+	using sf4e::room::PairPlay;
+	const auto pairTable = [](PairPlay play) {
+		Table table;
+		table.teams = sf4e::room::Teams::Pairs;
+		table.rules.pairPlay = play;
+		table.revision = 7;
+		return table;
+	};
+	// DuoVsSolo: the partner at seat 2 checks the solo at seat 1, with the
+	// left point (seat 0) empty; the solo itself faces that empty seat.
+	Table duo = pairTable(PairPlay::DuoVsSolo);
+	duo.partners.member[0] = p1;
+	duo.p2 = p2;
+	EXPECT(ProbePairCommitted(duo, duo, p1) && !ProbePairCommitted(duo, duo, p2));
+	// A stale partner in the committed copy: not the seated pair any more.
+	Table stalePartner = duo;
+	stalePartner.partners.member[0] = watcher;
+	EXPECT(!ProbePairCommitted(duo, stalePartner, p1));
+	// The solo gone from the committed copy: nothing sits across.
+	Table soloGone = duo;
+	soloGone.p2 = 0;
+	EXPECT(!ProbePairCommitted(duo, soloGone, p1) && !ProbePairCommitted(soloGone, soloGone, p1));
+	// Another layout at the same seats is not the same table.
+	Table wrongLayout = duo;
+	wrongLayout.rules.pairPlay = PairPlay::Tag;
+	EXPECT(!ProbePairCommitted(duo, wrongLayout, p1));
+	for (auto play : {PairPlay::Tag, PairPlay::Scramble}) {
+		Table across = pairTable(play);
+		across.partners.member[0] = p1;
+		across.partners.member[1] = p2;
+		EXPECT(ProbePairCommitted(across, across, p1) && ProbePairCommitted(across, across, p2));
+	}
+	// Co-op Training: both seats are side 0, no seat across.
+	Table coop = pairTable(PairPlay::CoopTraining);
+	coop.p1 = p1;
+	coop.p2 = p2;
+	EXPECT(!ProbePairCommitted(coop, coop, p1) && !ProbePairCommitted(coop, coop, p2));
 }
 
 // The host names a table, during a game too; the name crosses the wire and a

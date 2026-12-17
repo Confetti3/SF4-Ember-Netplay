@@ -5605,31 +5605,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "Team play"
 
 msgid "rules.teams.detail"
-msgstr "2v2: two players a side, each playing one fighter of the side's team. Nobody watches a table of pairs."
+msgstr "Play with a partner. Choose the team mode at each table. Spectating is off."
 
 msgid "rules.teams.unrated"
-msgstr "A 2v2 game is not rated and earns no points."
+msgstr "Team games are not rated and earn no points."
 
 msgid "rules.pair_play"
-msgstr "2v2 play"
+msgstr "Team mode"
 
 msgid "rules.pair_play.scramble"
-msgstr "Scramble"
+msgstr "Scramble 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "Tag"
+msgstr "Tag 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "Tag 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "Two friends on the left pick one fighter each. The solo player on the right picks both fighters and tags between them."
+
+msgid "rules.pair_play.training"
+msgstr "Co-op training"
+
+msgid "rules.pair_play.training.detail"
+msgstr "Choose one fighter each and practise Cross Assault together against a stationary team. Your Cross Gauge refills automatically."
 
 msgid "rules.pair_play.detail"
 msgstr "Scramble: all four fighters on screen at once. Tag: one fighter a side on screen, and each player tags their own fighter in."
 
 msgid "room.teams.classic"
-msgstr "A 2v2 room is Classic."
+msgstr "Team play uses Classic rooms."
 
 msgid "room.teams.makes_classic"
-msgstr "Choosing 2v2 makes this room Classic."
+msgstr "Choosing team play makes this room Classic."
 
 msgid "rules.set_length.none"
 msgstr "No set length"
@@ -6110,6 +6122,9 @@ msgstr "Updating..."
 
 msgid "public.loading_card"
 msgstr "Looking for rooms..."
+
+msgid "public.other_builds"
+msgstr "Rooms are open, but none match your setup. Check that your Ember version and game files match the host's."
 
 msgid "public.none_all"
 msgstr "No open rooms right now. Create one and others can find it."

@@ -53,6 +53,10 @@ int main() {
     CHECK(RecommendedInputDelay(sf4, RoundTrip{80, 1000000}) == MaximumInputDelay - 1);
     static_assert(InputDelayBand(Sf4InputDelayBands, 80) == 1 && InputDelayBand(Sf4InputDelayBands, 81) == 2 &&
         RecommendedInputDelay(Sf4InputDelayBands, RoundTrip{80, 221}) == 3, "constant expressions");
+    static_assert(RecommendedInputDelayForGamePing(Sf4InputDelayBands, {97, 97}) == 1 &&
+        RecommendedInputDelayForGamePing(Sf4InputDelayBands, {98, 98}) == 2 &&
+        RecommendedInputDelayForGamePing(Sf4InputDelayBands, {0, 0}) == RecommendedInputDelayMinimum &&
+        RecommendedInputDelayForGamePing(Sf4InputDelayBands, {97, 238}) == 3, "game ping bands");
     // The check's microseconds read as the helper reads them: whole
     // milliseconds, half up, so the game's recommendation with SF4's bands is
     // the helper's own (recovery.rs: probe_delay_uses_player_bands and

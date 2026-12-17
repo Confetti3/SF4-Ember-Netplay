@@ -29,11 +29,21 @@ const char* SeatName(const room::Snapshot& snapshot, room::MemberId id) {
     const auto* member = room::FindMember(snapshot, id);
     return member ? member->name.c_str() : loc::T(id ? "room.member_left" : "room.open_seat");
 }
-// A side as the table list names it: its lead, and at a table of pairs its partner too.
+// A side as the table list names it: its seats in the layout's walk order,
+// joined when a side has more than one. Co-op has no right side; a solo owns
+// its side alone, with no phantom partner.
 std::string SideName(const room::Snapshot& snapshot, const room::Table& table, int side) {
-    const char* lead = SeatName(snapshot, room::Seat(table, side).member);
-    if (room::SeatCount(table) == 2) return lead;
-    return loc::Tf("room.pair_side", lead, SeatName(snapshot, room::Seat(table, room::PairSeatOf(side)).member));
+    const auto layout = room::LayoutOf(table);
+    if (layout.SameSide() && side == 1) return std::string(loc::T("training.dummy"));
+    std::string name;
+    for (int row = 0; row < layout.Seats(); ++row) {
+        const int seat = layout.Walk(row);
+        if (seat < 0 || layout.Side(seat) != side) continue;
+        const std::string member = SeatName(snapshot, room::Seat(table, seat).member);
+        if (name.empty()) name = member;
+        else name = loc::Tf("room.pair_side", name, member);
+    }
+    return name;
 }
 ReadyControl OwnSeatRow(MenuEntry& row,const ShellView& v,const room::Table& table,int seat,bool asked){
  const auto control=DescribeReady(v,table,seat);
@@ -561,7 +571,7 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     if(room::RulesOf(s).keeperOption)rows.push_back(ReadOnlyValue("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),
      loc::T(t.rules.winnerKeepsFighter?"common.on":"common.off"),loc::T("rules.winner_keeps_fighter.detail")));
     if(const ember::GameRule* game=ember::Catalog().gameRule)rows.push_back(ReadOnlyValue("game-rule",game->name,GameRuleChoiceName(*game,t.rules.gameRule),game->detail));
-    PairPlayRows(rows,t.teams,t.rules.pairPlay,false,loc::T("rules.pair_play.detail"));
+    PairPlayRows(rows,t.teams,t.rules.pairPlay,false,PairPlayDetail(t.rules.pairPlay));
     return;
    }
    const char* why=!host?reason.c_str():loc::T(active?"room.rules.finish_game":"room.rules.apply_note");
@@ -602,9 +612,10 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     const bool recommended=v.recommendedDelay>=0&&v.recommendedDelay<=MaximumInputDelay;
     const auto check=DescribeConnectionCheck(v);
     const bool opponentReady=v.opponentDelay>=0&&v.opponentDelay<=InputDelayWireCeiling;
+    const bool hasOpponent=room::HasOpponent(t,place.seat);
     std::string delayDetail=loc::Tf("room.input_delay.recommended",check.value);
     // An Own room plays each fighter at their own delay, so there is no match value to show.
-    if(t.p1&&t.p2)delayDetail+="\n"+(s.delayPolicy==room::DelayPolicy::Own?loc::Tf("room.input_delay.own",FramesText(selectedDelay)):loc::Tf("room.input_delay.match",opponentReady?
+    if(hasOpponent)delayDetail+="\n"+(s.delayPolicy==room::DelayPolicy::Own?loc::Tf("room.input_delay.own",FramesText(selectedDelay)):loc::Tf("room.input_delay.match",opponentReady?
      FramesText(room::MatchDelay(selectedDelay,v.opponentDelay)):loc::Tf(selectedDelay==1?"room.match_delay.at_least_one":"room.match_delay.at_least",selectedDelay)));
     if(!delayEditable)delayDetail+="\n"+(v.delayLocked?std::string(loc::T("room.selected_delay.locked")):reason);
     else{
@@ -618,7 +629,7 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     rows.back().opens=!autoDelay&&v.canApplyDelay&&recommended&&!check.checking;
     if(rows.back().opens)rows.back().hint=loc::T("room.apply_recommendation");
     rows.push_back(Row("check-connection",check.action,check.checking?check.detail:
-     !mutableRoom?reason:!t.p1||!t.p2?loc::T("room.check_connection.two_players"):
+     !mutableRoom?reason:!hasOpponent?loc::T("room.check_connection.two_players"):
      ready?loc::T("room.check_connection.unready"):
      !delayEditable?loc::T("room.check_connection.finish_match"):check.detail,
      v.canProbe&&delayEditable&&!check.checking));

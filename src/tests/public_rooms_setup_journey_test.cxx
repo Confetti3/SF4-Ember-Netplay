@@ -26,14 +26,22 @@ void NoIdentityJourney(){
   Check(k.row("pr-setup")&&k.requests().empty(),"An ID without a trusted service was offered the list");
  }
  {
-  // A locked ID, or one behind a passphrase, must be unlocked on its own screen first.
+  // An existing locked ID opens Unlock. Creation and recovery are different actions.
   Journey locked(false);locked.h.view.identity.state="locked";locked.OpenList();
   Check(locked.row("pr-setup-id")&&!locked.row("pr-setup-id")->confirm&&locked.row("pr-setup-id")->label==loc::T("public.setup_needs_id")&&
-   locked.row("pr-setup-id")->detail==loc::T("public.setup_needs_id_detail")&&!locked.row("pr-setup")&&locked.row("identity"),"A locked ID was offered the one-press setup");
+   locked.row("pr-setup-id")->detail==loc::T("public.setup_needs_id_detail")&&locked.row("pr-setup-id")->hint==loc::T("identity.unlock")&&!locked.row("pr-setup")&&locked.row("identity"),"A locked ID was offered the one-press setup");
   locked.h.Choose("pr-setup-id");Check(locked.h.shell.Navigation().Screen()=="identity","Unlock your Ember ID did not open the Ember ID screen");
+ }
+ {
+  Journey recovery(false);recovery.h.view.identity.state="recovery_required";recovery.OpenList();
+  const auto* row=recovery.row("pr-setup-id");
+  Check(row&&row->label==loc::T("identity.state.recovery")&&row->hint==loc::T("screen.identity")&&!recovery.row("pr-setup"),
+   "A missing key was offered Unlock or one-press setup instead of recovery");
  }
  Journey passphrase(false);passphrase.h.view.identity.passphraseRequired=true;passphrase.OpenList();
  Check(passphrase.row("pr-setup-id")&&!passphrase.row("pr-setup"),"A disabled ID with a passphrase was offered the one-press setup");
+ Check(passphrase.row("pr-setup-id")->label==loc::T("identity.enable")&&passphrase.row("pr-setup-id")->hint==loc::T("screen.identity"),
+  "An ID that does not yet exist was offered Unlock");
 }
 
 // The one-press setup: a confirmed press (Cancel is where the dialog starts) reads the

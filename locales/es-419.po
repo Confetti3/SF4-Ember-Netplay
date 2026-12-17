@@ -5994,31 +5994,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "Juego en equipo"
 
 msgid "rules.teams.detail"
-msgstr "2v2: dos jugadores por lado, cada uno con un luchador del equipo de su lado. Nadie puede ver una mesa de parejas."
+msgstr "Juega con un compañero. Elige el modo de equipo en cada mesa. No se permiten espectadores."
 
 msgid "rules.teams.unrated"
-msgstr "Una partida 2v2 no cuenta para el ranking ni da puntos."
+msgstr "Las partidas en equipo no cuentan para el ranking ni dan puntos."
 
 msgid "rules.pair_play"
-msgstr "Modo 2v2"
+msgstr "Modo de equipo"
 
 msgid "rules.pair_play.scramble"
-msgstr "Scramble"
+msgstr "Scramble 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "Tag"
+msgstr "Tag 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "Tag 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "A la izquierda, cada jugador elige un luchador. El jugador de la derecha elige a sus dos luchadores y alterna entre ellos."
+
+msgid "rules.pair_play.training"
+msgstr "Entrenamiento cooperativo"
+
+msgid "rules.pair_play.training.detail"
+msgstr "Elijan un luchador cada uno y practiquen Cross Assault juntos contra un equipo inmóvil. La barra de Cross se recarga automáticamente."
 
 msgid "rules.pair_play.detail"
 msgstr "Scramble: los cuatro luchadores en pantalla a la vez. Tag: un luchador por lado en pantalla, y cada jugador hace entrar a su propio luchador."
 
 msgid "room.teams.classic"
-msgstr "Una sala 2v2 es clásica."
+msgstr "Las partidas en equipo se juegan en salas clásicas."
 
 msgid "room.teams.makes_classic"
-msgstr "Elegir 2v2 hace que esta sala sea clásica."
+msgstr "Al elegir el juego en equipo, la sala pasa a ser clásica."
 
 msgid "rules.set_length.none"
 msgstr "Sin duración"
@@ -6499,6 +6511,9 @@ msgstr "Actualizando..."
 
 msgid "public.loading_card"
 msgstr "Buscando salas..."
+
+msgid "public.other_builds"
+msgstr "Hay salas abiertas, pero ninguna es compatible. Comprueba que tu versión de Ember y los archivos del juego coincidan con los del anfitrión."
 
 msgid "public.none_all"
 msgstr "No hay salas abiertas ahora. Crea una y otros jugadores podrán encontrarla."

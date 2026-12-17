@@ -80,6 +80,44 @@ int main() {
 		EXPECT(chime.Update(room, 5200));
 	}
 	{
+		// DuoVsSolo: the local partner in seat 2 is waited on by seats 0 and 1
+		// both Ready; hidden seat 3 is not a seat of the layout.
+		ReadyChime chime;
+		auto room = Seated(3, 1, 2);
+		auto& table = room.tables[1];
+		table.teams = Teams::Pairs; table.rules.pairPlay = PairPlay::DuoVsSolo;
+		table.phase = TablePhase::Waiting;
+		table.partners.member[0] = 3;
+		table.ready[0] = true; table.ready[1] = true;
+		EXPECT(chime.Update(room, 1000));
+		EXPECT(!chime.Update(room, 1100));
+		table.partners.ready[0] = true;
+		EXPECT(!chime.Update(room, 1200));
+		table.partners.ready[0] = false;
+		EXPECT(!chime.Update(room, 1300));
+		table.ready[0] = false;
+		EXPECT(!chime.Update(room, 1400));
+		table.ready[0] = true;
+		EXPECT(chime.Update(room, 5000));
+		EXPECT(!chime.Update(room, 5100));
+	}
+	{
+		// Co-op Training has no opponent seat, but both humans wait on each
+		// other: either seat rings when the other one is ready.
+		for (const int localSeat : {0, 1}) {
+			ReadyChime chime;
+			auto room = Seated(localSeat == 0 ? 1 : 2, 1, 2);
+			auto& table = room.tables[1];
+			table.teams = Teams::Pairs; table.rules.pairPlay = PairPlay::CoopTraining;
+			table.phase = TablePhase::Waiting;
+			table.ready[1 - localSeat] = true;
+			EXPECT(chime.Update(room, 1000));
+			EXPECT(!chime.Update(room, 1100));
+			table.ready[1 - localSeat] = false;
+			EXPECT(!chime.Update(room, 5000));
+		}
+	}
+	{
 		// The opponent shows a new fighter between games: said once, held
 		// until the local player readies.
 		OpponentFighterWatch watch;
@@ -142,6 +180,63 @@ int main() {
 		EXPECT(!readied.Update(early));
 		early.members[1].fighter = 9;
 		EXPECT(readied.Update(early) && readied.Pending() == -1);
+	}
+	{
+		// DuoVsSolo: the local partner in seat 2 watches the solo in seat 1
+		// (not hidden seat 3) and clears the notice when their own seat readies.
+		OpponentFighterWatch watch;
+		auto room = Seated(3, 1, 2);
+		auto& table = room.tables[1];
+		table.teams = Teams::Pairs; table.rules.pairPlay = PairPlay::DuoVsSolo;
+		table.phase = TablePhase::Waiting;
+		table.partners.member[0] = 3;
+		Member local; local.id = 3; local.fighter = 0;
+		Member solo; solo.id = 2; solo.fighter = 1;
+		room.members = {local, solo};
+		EXPECT(!watch.Update(room) && watch.Pending() == -1);
+		room.members[1].fighter = 4;
+		EXPECT(watch.Update(room) && watch.Pending() == 4);
+		EXPECT(!watch.Update(room) && watch.Pending() == 4);
+		table.partners.ready[0] = true;
+		EXPECT(!watch.Update(room) && watch.Pending() == -1);
+	}
+	{
+		// 2v2: a partner in seat 2 or 3 watches the partner across (seat 3 or
+		// 2), and their own partner Ready clears the notice.
+		for (const int localSeat : {2, 3}) {
+			OpponentFighterWatch watch;
+			auto room = Seated(static_cast<MemberId>(1 + localSeat), 1, 2);
+			auto& table = room.tables[1];
+			table.teams = Teams::Pairs; table.rules.pairPlay = PairPlay::Tag;
+			table.phase = TablePhase::Waiting;
+			table.partners.member[0] = 3; table.partners.member[1] = 4;
+			Member local; local.id = room.localMember; local.fighter = 0;
+			Member across; across.id = localSeat == 2 ? 4 : 3; across.fighter = 1;
+			room.members = {local, across};
+			EXPECT(!watch.Update(room) && watch.Pending() == -1);
+			room.members[1].fighter = 7;
+			EXPECT(watch.Update(room) && watch.Pending() == 7);
+			EXPECT(!watch.Update(room) && watch.Pending() == 7);
+			table.partners.ready[localSeat - 2] = true;
+			EXPECT(!watch.Update(room) && watch.Pending() == -1);
+		}
+	}
+	{
+		// Co-op Training has no opponent across: a teammate changing fighter is
+		// not a fighter-change notice, for either seat.
+		for (const int localSeat : {0, 1}) {
+			OpponentFighterWatch watch;
+			auto room = Seated(localSeat == 0 ? 1 : 2, 1, 2);
+			auto& table = room.tables[1];
+			table.teams = Teams::Pairs; table.rules.pairPlay = PairPlay::CoopTraining;
+			table.phase = TablePhase::Waiting;
+			Member local; local.id = room.localMember; local.fighter = 0;
+			Member mate; mate.id = localSeat == 0 ? 2 : 1; mate.fighter = 1;
+			room.members = {local, mate};
+			EXPECT(!watch.Update(room) && watch.Pending() == -1);
+			room.members[1].fighter = 5;
+			EXPECT(!watch.Update(room) && watch.Pending() == -1);
+		}
 	}
 	if (TEST_FAILURES() == 0) std::printf("ready chime: all checks passed\n");
 	return TEST_FAILURES() == 0 ? 0 : 1;

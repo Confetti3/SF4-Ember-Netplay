@@ -131,21 +131,19 @@ void OpponentAnswer() {
  Check(h.shell.Navigation().Screen()=="post-match"&&words["pm-opponent"]==(fromInput?back:choosing),"The decline over a chosen Rematch was not shown as it should be");
  const auto sent=h.actions.size();
  backInRoom();h.Frame();
- // On the results (Branding::rematchOnResults) it waits for the opponent's
- // Ready there, as SF4 Ember's prompt waits for it over the room.
- const bool onResults=ember::Product().branding.rematchOnResults;
- Check((h.shell.Navigation().Screen()=="post-match")==(!fromInput||onResults),
-  fromInput&&!onResults?"The prompt waited on over the room after the opponent's decline":"The prompt did not wait for the opponent's answer");
- if(onResults)Check(words["pm-opponent"]==choosing,"The opponent's decline over the WIN still stood on the results");
+ // A confirmed decline ends the wait. A Back shortcut can be taken back on the results.
+ const auto& rules=ember::Product().branding;
+ const bool retry=rules.rematchOnResults&&!rules.postMatchConfirmOnly;
+ Check((h.shell.Navigation().Screen()=="post-match")==(!fromInput||retry),
+  fromInput&&!retry?"The prompt waited on over the room after the opponent's decline":"The prompt did not wait for the opponent's answer");
+ if(retry)Check(words["pm-opponent"]==choosing,"The opponent's Back shortcut still stood on the results");
  Check(std::none_of(h.actions.begin()+static_cast<std::ptrdiff_t>(sent),h.actions.end(),[](const ShellAction& x){return test::Is<commands::RoomAction>(x,[](const commands::RoomAction& a){return a.roomAction.kind==room::ActionKind::Unqueue;});}),
   "A chosen Rematch gave up the seat");
  SetMenuCardTextProbe({});
 }
 
-// Rematch on the results (Branding::rematchOnResults). On: a Back pressed over
-// the WIN (a press meant to skip its scenes) is taken back once the room's
-// results show, with Rematch there and no seat given up; a game whose WIN
-// asked nothing asks on its results. Off: the prompt ends with the WIN.
+// A shortcut to skip the WIN can be taken back. Confirming the Back to room
+// row is deliberate. A game whose WIN asked nothing can ask on its results.
 void ResultsRematch() {
  const bool onResults=ember::Product().branding.rematchOnResults;
  Harness h;SeatedPair(h,23);
@@ -174,16 +172,28 @@ void ResultsRematch() {
  // The game's main menu comes back while the match still reads Playing, as SFV's does.
  h.view.matchResult=false;h.view.atMainMenu=true;h.Frame();
  backInRoom();
- Check((h.shell.Navigation().Screen()=="post-match")==onResults,
-  onResults?"Rematch did not come up on the results after a Back over the WIN":"SF4 Ember's prompt stayed after the WIN");
- if(onResults){
+ const bool retryBack=onResults&&!ember::Product().branding.postMatchConfirmOnly;
+ Check((h.shell.Navigation().Screen()=="post-match")==retryBack,
+  retryBack?"Rematch did not come up after a Back shortcut":"A confirmed Back to room asked again");
+ Check(!unqueued(sent),"An explicit Back to room gave up the seat");
+ if(retryBack){
   Check(!h.shell.PostMatchLeft()&&h.shell.Navigation().Focus()=="again","The results' prompt did not offer Rematch first");
   h.Wait(11);
   Check(h.shell.Navigation().Screen()!="post-match","The results' prompt did not end with its countdown");
   Check(!unqueued(sent),"A Back over the WIN taken back on the results gave up the seat");
  }
+ // A continuing prompt keeps its original ten seconds, not ten more on
+ // top of those the player already spent watching the WIN.
+ if(onResults&&ember::Product().branding.postMatchConfirmOnly){
+  h.Screen("room");++t.matchGeneration;t.phase=room::TablePhase::Playing;
+  fight();h.view.matchResult=true;h.Frame();h.Wait(6);
+  backInRoom();
+  Check(h.shell.Navigation().Screen()=="post-match","The question ended with the WIN");
+  h.Wait(5);
+  Check(h.shell.Navigation().Screen()!="post-match","The results restarted the WIN countdown");
+ }
  // A WIN that asked nothing: the game ends at once.
- h.Screen("room");t.matchGeneration=6;t.phase=room::TablePhase::Playing;
+ h.Screen("room");++t.matchGeneration;t.phase=room::TablePhase::Playing;
  fight();sent=h.actions.size();
  backInRoom();
  Check((h.shell.Navigation().Screen()=="post-match")==onResults,
@@ -194,7 +204,7 @@ void ResultsRematch() {
   Check(!unqueued(sent),"Rematch on the results gave up the seat");
  }
  // A cancelled game (no result) asks nothing.
- h.Screen("room");t.matchGeneration=7;t.phase=room::TablePhase::Playing;
+ h.Screen("room");++t.matchGeneration;t.phase=room::TablePhase::Playing;
  fight();h.view.foughtGame.result=room::MatchResult::Abort;h.Frame();
  backInRoom();
  Check(h.shell.Navigation().Screen()!="post-match","A cancelled game asked for a rematch");

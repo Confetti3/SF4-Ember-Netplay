@@ -1,4 +1,4 @@
-# Tables of pairs (2v2 with four humans)
+# Tables of pairs
 
 SFxT Ember's 2v2: two sides of two players, each player one fighter of their side's team. The whole design, with what
 the game offers and the staging, is SFxT's `docs/design/EMBER_2V2.md` (branch `ember/2v2`); this file is the library's
@@ -9,12 +9,19 @@ needs a seat per human cannot live in a game's adapter. Every rule is opt-in thr
 
 ## Built
 
+In addition to four-player Tag and Scramble, a private Classic table can seat three players for Tag 2v1
+(seats 0 and 2 together against seat 1) or two for Co-op training (both on the left). Use `SeatCount(table)`
+for the number of peers, `SideOfSeat(table, seat)` for the team and `TeammateSeat` for the partner, not
+arithmetic on the seat number. The game owns the dummy. There is no dummy room member, readiness, receipt
+or result credit. Training games do not rotate the table or advance a set. All team modes exclude spectators.
+
 **A match of up to four fighters** (`session/MatchAuthority`, `session/IrohMatchSession`). `MatchAuthority::Begin`
-takes how many of its participants, from the first, play: 2 (every match so far) or up to `room::MaxFighterSeats` (4).
+takes how many of its participants, from the first, play: 2 through `room::MaxFighterSeats` (4).
 The grant links the fighters each to each, the lower slot waiting for the higher slot's dial (`dial`), with a
 capability per edge as before; spectators stay linked to P1, who owns the spectator stream. With optional spectators
 the start waits for every fighter; a fighter that leaves ends the generation; the count is part of both checkpoints.
-`IrohMatchSession` checks a grant against that shape and names the fighter across (`OpponentPeer`: slot ^ 1).
+`IrohMatchSession` checks a grant against that shape. `OpponentPeer` follows the frozen table's layout:
+both left players face the solo in 2v1, and teammates in a drill have no opponent.
 
 **The room model** (`common/RoomRules.hxx`, `session/TableSeats.hxx`, `session/RoomModel*.cxx`).
 

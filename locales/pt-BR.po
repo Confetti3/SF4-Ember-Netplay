@@ -5994,31 +5994,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "Jogo em equipe"
 
 msgid "rules.teams.detail"
-msgstr "2v2: dois jogadores por lado, cada um com um lutador da equipe do seu lado. Ninguém assiste a uma mesa de duplas."
+msgstr "Jogue com um parceiro. Escolha o modo de equipe em cada mesa. Não há espectadores."
 
 msgid "rules.teams.unrated"
-msgstr "Uma partida 2v2 não é ranqueada e não dá pontos."
+msgstr "Partidas em equipe não são ranqueadas e não dão pontos."
 
 msgid "rules.pair_play"
-msgstr "Modo 2v2"
+msgstr "Modo de equipe"
 
 msgid "rules.pair_play.scramble"
-msgstr "Scramble"
+msgstr "Scramble 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "Tag"
+msgstr "Tag 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "Tag 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "À esquerda, cada jogador escolhe um lutador. À direita, um jogador escolhe os dois lutadores e alterna entre eles."
+
+msgid "rules.pair_play.training"
+msgstr "Treino cooperativo"
+
+msgid "rules.pair_play.training.detail"
+msgstr "Escolham um lutador cada um e pratiquem Cross Assault juntos contra uma equipe parada. A barra de Cross recarrega automaticamente."
 
 msgid "rules.pair_play.detail"
 msgstr "Scramble: os quatro lutadores na tela ao mesmo tempo. Tag: um lutador por lado na tela, e cada jogador coloca o próprio lutador em jogo."
 
 msgid "room.teams.classic"
-msgstr "Uma sala 2v2 é clássica."
+msgstr "O jogo em equipe usa salas clássicas."
 
 msgid "room.teams.makes_classic"
-msgstr "Escolher 2v2 torna esta sala clássica."
+msgstr "Escolher o jogo em equipe torna esta sala clássica."
 
 msgid "rules.set_length.none"
 msgstr "Sem duração"
@@ -6499,6 +6511,9 @@ msgstr "Atualizando..."
 
 msgid "public.loading_card"
 msgstr "Procurando salas..."
+
+msgid "public.other_builds"
+msgstr "Há salas abertas, mas nenhuma é compatível. Confira se a versão do Ember e os arquivos do jogo são os mesmos do anfitrião."
 
 msgid "public.none_all"
 msgstr "Nenhuma sala aberta agora. Crie uma e outros jogadores poderão encontrá-la."

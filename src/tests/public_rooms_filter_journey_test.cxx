@@ -92,9 +92,14 @@ void QuickJoinJourney(){
  // Leaving the screen ends the visit: the refused room is a candidate again.
  h.Screen("online");h.Choose("public-rooms");h.Frame(0,2);
  h.Choose("pr-quick");
- Check(tickets(j)==4&&lastTicketIs(j,"brg_1","n"),"A new visit did not forget the rooms that refused");
- j.Admit("banned");h.Choose("pr-quick");
- Check(lastTicketIs(j,"brg_1","m")&&tickets(j)==5,"A room that banned the player was asked for again");
+  Check(tickets(j)==4&&lastTicketIs(j,"brg_1","n"),"A new visit did not forget the rooms that refused");
+  // A door refusal is not a kick by this room. No automatic retry or standing lookup.
+  j.Admit("door_refused");h.Frame(0,3);
+  Check(tickets(j)==4,"Quick join tried another room after a door refusal");
+  h.Choose("pr-quick");
+  Check(tickets(j)==5&&lastTicketIs(j,"brg_1","n"),"A door refusal excluded a particular room");
+  j.Admit("banned");h.Choose("pr-quick");
+  Check(lastTicketIs(j,"brg_1","m")&&tickets(j)==6,"A room that banned the player was asked for again");
  // With nothing to join the notice's other button opens Create on Public.
  j.Admit("room_full");h.Choose("pr-quick");
  j.Admit("room_full");h.Choose("pr-quick");

@@ -155,7 +155,9 @@ void ApplicationShell::ApplyRoomTemplate(int index) {
 // The template's tables while the rows still show its rules; rules changed
 // on the rows since go to every table, and the template's names stay.
 netplay::TableSetup ApplicationShell::CreateTables(const room::Rules& rules) const {
- if(createTables_&&createTables_->rules[0]==rules)return *createTables_;
+ // The first table may match public defaults while another holds a private drill.
+ if(createTables_&&createTables_->rules[0]==rules&&(!preferences_.roomPublic||
+    std::none_of(createTables_->rules.begin(),createTables_->rules.end(),[](const room::Rules& r){return room::PrivatePairPlay(r.pairPlay);})))return *createTables_;
  auto tables=netplay::TableSetup::Same(rules);
  if(createTables_)tables.names=createTables_->names;
  return tables;

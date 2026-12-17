@@ -201,6 +201,7 @@ std::string PublicRoomsPanel::FailureText(const std::string& code) {
         {"room_limit_own_room", "public.failure.room_limit_own_room"}, {"room_limit_network", "public.failure.room_limit_network"},
         {"unsupported_build", "public.failure.unsupported_build"}, {"invalid_name", "public.failure.invalid_name"},
         {"rooms_unavailable", "public.failure.rooms_unavailable"},
+        {"door_refused", "public.failure.rooms_unavailable"},
         {"room_locked", "public.failure.room_locked"}, {"unavailable", "public.failure.unavailable"},
         {"own_delay_unsupported", "public.failure.own_delay_unsupported"},
         // The service is the room service here, not an address the player typed.
@@ -501,7 +502,14 @@ std::vector<MenuEntry> PublicRoomsPanel::Rows(const ShellView& v, const std::str
             const bool needsId = !running && (setup.step == PublicSetupStep::NeedsId || id.state == "locked" || id.state == "recovery_required" ||
                 (id.state == "disabled" && id.passphraseRequired));
             MenuEntry card;
-            if (needsId) card = Row("pr-setup-id", loc::T("public.setup_needs_id"), loc::T("public.setup_needs_id_detail"));
+            if (needsId) {
+                if (id.state == "disabled")
+                    card = Row("pr-setup-id", loc::T("identity.enable"), loc::T("identity.local_passphrase_detail"));
+                else if (id.state == "recovery_required")
+                    card = Row("pr-setup-id", loc::T("identity.state.recovery"), loc::T("identity.state.recovery_detail"));
+                else card = Row("pr-setup-id", loc::T("public.setup_needs_id"), loc::T("public.setup_needs_id_detail"));
+                card.hint = loc::T(id.state == "locked" ? "identity.unlock" : "screen.identity");
+            }
             else if (running) {
                 // Nothing to press while it works; the card says what it is doing.
                 card = ConfirmRow("pr-setup", loc::T("public.setup"), loc::T("public.setup_detail"), false);
@@ -561,7 +569,8 @@ std::vector<MenuEntry> PublicRoomsPanel::Rows(const ShellView& v, const std::str
             rows.push_back(Wide(Row("pr-error", FailureText(list.error), {}, !list.loading), 110));
             rows.back().hint = loc::T("public.try_again");
         } else {
-            rows.push_back(Wide(Row("pr-none", loc::T("public.none_all"), {}, free), 110));
+            const auto message = list.otherBuilds ? "public.other_builds" : "public.none_all";
+            rows.push_back(Wide(Row("pr-none", loc::T(message), {}, free), list.otherBuilds ? 150 : 110));
             rows.back().hint = loc::T("public.create_room");
         }
     }

@@ -374,7 +374,7 @@ void DrawSetup(const MenuEntry& e, const PublicSetupView& setup, ImVec2 min, ImV
     if (running) {
         DrawCardLine(ImVec2(min.x + pad, ctaY + (ctaHeight - 15 * s) * .5f), 15 * s, palette::Ivory, line, width, "pr-setup-step", ctaHeight);
         DrawBusyBar(min, max, now);
-    } else if (needsId) DrawAction(ImVec2(min.x + pad, ctaY), loc::T("identity.unlock"), ctaHeight, true, e.enabled, width, "pr-setup-id-action");
+    } else if (needsId) DrawAction(ImVec2(min.x + pad, ctaY), e.hint, ctaHeight, true, e.enabled, width, "pr-setup-id-action");
     else DrawAction(ImVec2(min.x + pad, ctaY), e.label, ctaHeight, true, e.enabled, width, "pr-setup-action");
     DrawFrame(min, max, focused);
 }

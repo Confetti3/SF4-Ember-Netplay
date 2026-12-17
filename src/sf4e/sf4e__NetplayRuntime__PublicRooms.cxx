@@ -40,6 +40,7 @@ void TakeList(const session::TournamentAnswer& answer) {
 	if (list) {
 		runtime->publicRooms.rooms = std::move(list->rooms);
 		runtime->publicRooms.listedAt = list->listedAt;
+		runtime->publicRooms.otherBuilds = list->otherBuilds;
 	}
 	FinishList(!answer.ok ? BridgeFlights::Reason(answer) : list ? std::string() : "bridge_invalid_response");
 }
@@ -47,7 +48,13 @@ void TakeList(const session::TournamentAnswer& answer) {
 // Asks for a room_create or room_ticket and decodes what comes back, however it ended: what both a
 // public room's Join and a friend's visit read (`failure` empty when `admission` is there). A refusal
 // is also the Steam proof's to read: the door may no longer find the account it held.
-std::uint64_t SendAdmission(const std::string& bridgeId, const json& request, bool helperReady, internal::AdmissionDone done) {
+std::uint64_t SendAdmission(const std::string& bridgeId, json request, bool helperReady, internal::AdmissionDone done) {
+	// Sample at admission, not when listing rooms. A changed Steam user or a
+	// client started since the last attempt takes effect without a restart.
+	if (helperReady) {
+		auto key = Game().services.SteamRoomKey(bridgeId);
+		if (!key.empty()) request["steam_room_key"] = std::move(key);
+	}
 	return internal::SendFlight(request, helperReady, [bridgeId, done = std::move(done)](const session::TournamentAnswer& answer) {
 		auto admission = answer.ok ? session::DecodeAdmission(answer.data) : std::nullopt;
 		if (!answer.ok) {
@@ -65,7 +72,10 @@ json TicketRequest(const std::string& bridgeId, const std::string& roomId) {
 void DispatchList(const Command& command, bool helperReady) {
 	auto& rooms = runtime->publicRooms;
 	if (command.bridgeId.empty() || rooms.loading) return;
-	if (rooms.bridge != command.bridgeId) rooms.rooms.clear();
+	if (rooms.bridge != command.bridgeId) {
+		rooms.rooms.clear();
+		rooms.otherBuilds = false;
+	}
 	rooms.bridge = command.bridgeId;
 	rooms.loading = true;
 	rooms.error.clear();
@@ -102,10 +112,10 @@ void DispatchAdmission(const Command& command, bool helperReady) {
 	if (const Area area = ShownArea(runtime->preferences.area, runtime->automaticArea); create && area != Area::None) request["area"] = AreaCode(area);
 	// The door reads the Steam proof, so the request waits for one in flight.
 	internal::AfterSteamProof(command.bridgeId, helperReady, [bridgeId = command.bridgeId, request = std::move(request), helperReady, create,
-		admitting = command.request] {
+		admitting = command.request]() mutable {
 		// A newer create or ticket took its place while it waited.
 		if (runtime->publicRooms.admitting != admitting) return;
-		runtime->admissionRequest = SendAdmission(bridgeId, request, helperReady, [](const std::string& failure, std::optional<netplay::publicrooms::Admission> admission) {
+		runtime->admissionRequest = SendAdmission(bridgeId, std::move(request), helperReady, [](const std::string& failure, std::optional<netplay::publicrooms::Admission> admission) {
 			FinishAdmission(failure, std::move(admission));
 		});
 		if (runtime->admissionRequest) spdlog::info("Public rooms: {} requested", create ? "create" : "ticket");
@@ -195,8 +205,8 @@ void DispatchPublicRooms(const Command& command, bool helperReady) {
 void RequestTicket(const std::string& bridgeId, const std::string& roomId, bool helperReady, AdmissionDone done) {
 	// Not the interface's one admission: a visit's ticket neither replaces it nor is replaced by it.
 	// It waits for a Steam proof in flight as a Join does.
-	AfterSteamProof(bridgeId, helperReady, [bridgeId, request = TicketRequest(bridgeId, roomId), helperReady, done = std::move(done)] {
-		SendAdmission(bridgeId, request, helperReady, done);
+	AfterSteamProof(bridgeId, helperReady, [bridgeId, roomId, helperReady, done = std::move(done)] {
+		SendAdmission(bridgeId, TicketRequest(bridgeId, roomId), helperReady, done);
 	});
 }
 } // namespace internal

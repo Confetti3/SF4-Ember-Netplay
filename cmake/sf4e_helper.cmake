@@ -45,6 +45,8 @@ if(WIN32)
         if(BUILD_TESTING)
             add_executable(HelperProcessTest "${CMAKE_SOURCE_DIR}/src/tests/helper_process_test.cxx")
             target_link_libraries(HelperProcessTest PRIVATE sf4e_product sf4e_helper_platform user32)
+            # It reads the log folders it hands the helper (std::filesystem).
+            target_compile_features(HelperProcessTest PRIVATE cxx_std_17)
             add_dependencies(HelperProcessTest IrohHelper)
             add_test(NAME HelperProcess COMMAND HelperProcessTest "${SF4E_HELPER_EXECUTABLE}")
             set_tests_properties(HelperProcess PROPERTIES TIMEOUT 90)
@@ -69,14 +71,15 @@ if(WIN32)
             set_tests_properties(HelperRust PROPERTIES TIMEOUT 1800 PROCESSORS ${SF4E_CARGO_TEST_JOBS})
             sf4e_test_locks(HelperRust loopback_udp_ports ember_processes)
             sf4e_test_labels(LABELS helper rust TESTS HelperRust)
-            # The vendored iroh's relay-choice tests, Ember's patch included
-            # (rust/vendor/README.md), on the toolchain the helper pins.
+            # The vendored iroh's relay-choice tests, Ember's patch included,
+            # and every test named `ember_patch_*` (rust/vendor/README.md), on
+            # the toolchain the helper pins.
             file(STRINGS "${SF4E_HELPER_SOURCE}/rust-toolchain.toml" SF4E_HELPER_CHANNEL REGEX "^channel *=")
             string(REGEX REPLACE "^channel *= *\"([^\"]+)\".*" "\\1" SF4E_HELPER_CHANNEL "${SF4E_HELPER_CHANNEL}")
             add_test(NAME IrohPatchRust
                 COMMAND ${CMAKE_COMMAND} -E env "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/rust-iroh-target"
                     "RUSTUP_TOOLCHAIN=${SF4E_HELPER_CHANNEL}"
-                    "${SF4E_CARGO_EXECUTABLE}" test --locked -j ${SF4E_CARGO_TEST_JOBS} --features test-utils --lib net_report
+                    "${SF4E_CARGO_EXECUTABLE}" test --locked -j ${SF4E_CARGO_TEST_JOBS} --features test-utils --lib -- net_report ember_patch
                 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/rust/vendor/iroh")
             set_tests_properties(IrohPatchRust PROPERTIES TIMEOUT 1800 PROCESSORS ${SF4E_CARGO_TEST_JOBS})
             sf4e_test_locks(IrohPatchRust loopback_udp_ports)

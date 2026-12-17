@@ -6007,31 +6007,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "팀 플레이"
 
 msgid "rules.teams.detail"
-msgstr "2v2: 한쪽에 두 명이 각자 팀의 캐릭터 한 명을 사용합니다. 페어 테이블은 관전할 수 없습니다."
+msgstr "친구와 팀을 이루고 테이블마다 팀 모드를 선택하세요. 관전할 수 없습니다."
 
 msgid "rules.teams.unrated"
-msgstr "2v2 경기는 랭크 경기가 아니며 포인트도 쌓이지 않습니다."
+msgstr "팀 경기는 랭크에 반영되지 않으며 포인트도 쌓이지 않습니다."
 
 msgid "rules.pair_play"
-msgstr "2v2 방식"
+msgstr "팀 모드"
 
 msgid "rules.pair_play.scramble"
-msgstr "스크램블"
+msgstr "스크램블 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "태그"
+msgstr "태그 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "태그 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "왼쪽 두 플레이어는 캐릭터를 한 명씩 고릅니다. 오른쪽 플레이어는 두 명을 모두 골라 교대하며 조작합니다."
+
+msgid "rules.pair_play.training"
+msgstr "협동 훈련"
+
+msgid "rules.pair_play.training.detail"
+msgstr "각자 캐릭터를 한 명씩 고르고 움직이지 않는 상대 팀을 상대로 크로스 어설트를 함께 연습하세요. 크로스 게이지가 자동으로 충전됩니다."
 
 msgid "rules.pair_play.detail"
 msgstr "스크램블: 네 캐릭터가 한꺼번에 화면에 나옵니다. 태그: 화면에는 한쪽에 한 명씩, 각 플레이어가 자기 캐릭터로 교대합니다."
 
 msgid "room.teams.classic"
-msgstr "2v2 방은 클래식 방입니다."
+msgstr "팀 플레이는 클래식 방에서 진행됩니다."
 
 msgid "room.teams.makes_classic"
-msgstr "2v2를 선택하면 이 방은 클래식 방이 됩니다."
+msgstr "팀 플레이를 선택하면 이 방은 클래식 방이 됩니다."
 
 msgid "rules.set_length.none"
 msgstr "세트 없음"
@@ -6512,6 +6524,9 @@ msgstr "업데이트 중..."
 
 msgid "public.loading_card"
 msgstr "방을 찾는 중..."
+
+msgid "public.other_builds"
+msgstr "열린 방은 있지만 호환되는 방이 없습니다. Ember 버전과 게임 파일이 방장과 같은지 확인하세요."
 
 msgid "public.none_all"
 msgstr "지금 열려 있는 방이 없습니다. 방을 만들면 다른 사람이 찾을 수 있습니다."

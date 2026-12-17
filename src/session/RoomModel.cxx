@@ -30,7 +30,7 @@ RoomAuthority::RoomAuthority(std::string name, std::uint8_t capacity, std::uint6
 	// A room of singles plays no pair play (RulesAt): Create's defaults may keep one for its 2v2.
 	const Teams teams = charter.teams == Teams::Pairs && PairsOffered(snapshot_) ? Teams::Pairs : Teams::Singles;
 	defaults = RulesAt(defaults, teams);
-	if (!ember::PlayableRules(defaults, teams)) defaults = Rules();
+	if (!RoomRulesPlayable(snapshot_, defaults, teams)) defaults = Rules();
 	for (std::size_t i = 0; i < TableCount; ++i) { snapshot_.tables[i].id = static_cast<std::uint8_t>(i); snapshot_.tables[i].rules = defaults; }
 	if (teams == Teams::Pairs) {
 		snapshot_.teams = Teams::Pairs;
@@ -400,6 +400,7 @@ void RoomAuthority::SeatQueued(Table& table) {
 }
 
 void RoomAuthority::CompleteSet(Table& table, int winnerSeat) {
+	if (TrainingTable(table)) return;
 	table.lastSet.generation = table.matchGeneration;
 	table.lastSet.p1 = table.p1;
 	table.lastSet.p2 = table.p2;
@@ -412,7 +413,7 @@ void RoomAuthority::CompleteSet(Table& table, int winnerSeat) {
 	// the winning side won the set, every one of the other lost it.
 	const auto count = [](std::uint16_t& sets) { if (sets != UINT16_MAX) ++sets; };
 	for (int seat = 0; seat < SeatCount(table); ++seat)
-		if (auto* member = Find(Seat(table, seat).member)) count(SideOfSeat(seat) == winnerSeat ? member->setsWon : member->setsLost);
+		if (auto* member = Find(Seat(table, seat).member)) count(SideOfSeat(table, seat) == winnerSeat ? member->setsWon : member->setsLost);
 	// Rules::winnerKeepsFighter: the winner keeps the fighter and edition they won with.
 	const Member* kept = RulesOf(snapshot_).keeperOption && table.rules.winnerKeepsFighter ? Find(winner) : nullptr;
 	table.keeper = kept && kept->fighter >= 0 ? winner : 0;
@@ -428,9 +429,9 @@ void RoomAuthority::CompleteSet(Table& table, int winnerSeat) {
 	if (RulesOf(snapshot_).cabinets) { ArcadeSetEnded(table, winner, loser); return; }
 	// A tournament set has no queue to rotate: the bridge decides what comes
 	// next, and the same two fighters stay seated by slot. A table of pairs
-	// does not rotate either: its four stay until they stand up, and its queue
+	// does not rotate either: its seats stay until they stand up, and its queue
 	// fills a seat that opens (docs/design/PAIR_TABLES.md).
-	if (BoundTable(table) || SeatCount(table) != 2) return;
+	if (BoundTable(table) || table.teams != Teams::Singles) return;
 	// The rotated fighters join the back of the queue, so an empty queue seats
 	// them again for a new set. Only members who queued themselves are ahead of
 	// them: nobody else is ever put in the queue.
@@ -714,9 +715,12 @@ Result RoomAuthority::EndMatch(std::uint8_t tableId, std::uint64_t generation, M
 	// ledger is backpressure, so a failed EndMatch must leave the live table
 	// untouched and retryable.
 	if (!StoreTerminalReceipt(tableId, *table, result)) return Reject(RejectReason::TerminalLedgerFull);
-	RecordWonGame(tableId, *table, result, game);
-	if (result == MatchResult::P1Win) ++table->score[0];
-	else if (result == MatchResult::P2Win) ++table->score[1];
+	const bool training = TrainingTable(*table);
+	if (!training) {
+		RecordWonGame(tableId, *table, result, game);
+		if (result == MatchResult::P1Win) ++table->score[0];
+		else if (result == MatchResult::P2Win) ++table->score[1];
+	}
 	const auto generationValue = table->matchGeneration;
 	CloseLiveGeneration(*table);
 	// A game that ends, started or not, needs no permit timer.
@@ -730,7 +734,7 @@ Result RoomAuthority::EndMatch(std::uint8_t tableId, std::uint64_t generation, M
 	// Clear readiness while the fighters who readied are still seated: it also
 	// unlocks their delays.
 	ClearReadiness(*table);
-	if (goal != 0 && winnerSeat >= 0 && table->score[winnerSeat] >= goal) CompleteSet(*table, winnerSeat);
+	if (!training && goal != 0 && winnerSeat >= 0 && table->score[winnerSeat] >= goal) CompleteSet(*table, winnerSeat);
 	table->phase = SeatsFilled(*table) ? TablePhase::Waiting : TablePhase::Idle;
 	table->resultPending = false;
 	resultReporter_[tableId] = 0;

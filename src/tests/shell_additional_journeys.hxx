@@ -23,6 +23,7 @@ void TrainingFromRoom();
 void PracticeRoomCreate();
 void DelayPolicyCreate();
 void DelayPolicyInRoom();
+void TableLayoutInRoom();
 void TableCountCreate();
 void WiredOnlyJourney();
 void MaxPingJourney();

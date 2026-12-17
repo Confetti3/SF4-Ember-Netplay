@@ -8,12 +8,321 @@ fn leaving_leader_hands_off_to_a_reachable_voter() {
     let voters = BTreeSet::from([10, 20, 30]);
     // Voter 20 comes first by ID but its game is gone; handing it authority
     // could never commit and would strand the room without a quorum.
-    assert_eq!(handoff_successor(&voters, 10, |id| id == 30), Some(30));
+    assert_eq!(
+        handoff_successor(&voters, 10, None, |id| id == 30),
+        Some(30)
+    );
     // With every other voter reachable, voter order decides as before.
-    assert_eq!(handoff_successor(&voters, 10, |_| true), Some(20));
+    assert_eq!(handoff_successor(&voters, 10, None, |_| true), Some(20));
     // With none reachable, still name one so the leave can try and report.
-    assert_eq!(handoff_successor(&voters, 10, |_| false), Some(20));
-    assert_eq!(handoff_successor(&BTreeSet::from([10]), 10, |_| true), None);
+    assert_eq!(handoff_successor(&voters, 10, None, |_| false), Some(20));
+    assert_eq!(
+        handoff_successor(&BTreeSet::from([10]), 10, None, |_| true),
+        None
+    );
+}
+
+/// Host 10 leaves and hands its vote to member 20, which is leaving too and
+/// now leads. Host 10's link still looks live to 20 for its whole Leave.
+#[test]
+fn a_member_handed_the_vote_never_hands_it_back() {
+    use super::departure::handoff_successor;
+    // A room of two: the host is the only other member, so no successor;
+    // member 20 keeps the vote for its departure grace.
+    let pair = BTreeSet::from([10, 20]);
+    assert_eq!(handoff_successor(&pair, 20, Some(10), |_| true), None);
+    // A room of three: the third member takes the vote, although the host
+    // has the lower id and a live link.
+    let three = BTreeSet::from([10, 20, 30]);
+    assert_eq!(handoff_successor(&three, 20, Some(10), |_| true), Some(30));
+    assert_eq!(
+        handoff_successor(&three, 20, Some(10), |id| id == 10),
+        Some(30)
+    );
+    // A third member that may not vote (a watcher in a match room) is not a
+    // candidate: the vote stays for the grace.
+    assert_eq!(handoff_successor(&pair, 20, Some(10), |id| id == 30), None);
+    // A leader leaving from the start hands to the lowest linked member.
+    assert_eq!(handoff_successor(&three, 20, None, |_| true), Some(10));
+}
+
+// Followers learn each other's coordination routes from the leader's
+// admissions. Unlike primary game controls, these bindings are not a star.
+async fn bind_siblings(members: &[crate::recovery::RecoverySession]) {
+    for member in members {
+        for other in members {
+            if member.incarnation != other.incarnation {
+                member.admit(&other.advertise().await).await.unwrap();
+            }
+        }
+    }
+}
+
+// The retired host is not a source of truth about the next election.
+// Both the new leader and the outgoing member must have applied the handoff.
+async fn check_successor(
+    leaving: &crate::recovery::RecoverySession,
+    survivor: &crate::recovery::RecoverySession,
+) {
+    let expected = BTreeSet::from([survivor.incarnation]);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let voters = survivor.coordinator.store().applied_voters().await;
+        let leader = survivor.coordinator.current_leader();
+        if voters == expected && leader == Some(survivor.incarnation) {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "survivor sees {leader:?}, voters {voters:?}, expected {expected:?}"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(leaving.coordinator.store().applied_voters().await, expected);
+}
+
+/// Both members of a room leave at once: the leader hands its vote to a
+/// coordination-only learner whose own Leave has already read its role. The
+/// learner's removal step reports that it now leads, and its role read again
+/// is a leader's, with every other member still in the room, so the rest of
+/// its Leave hands the vote on or keeps it as any leaving leader does. The
+/// room of three holds two plain learners; an open room of three normally
+/// has three voters, and there this is a voter handed the lone vote, on the
+/// same path.
+#[tokio::test]
+async fn a_leaving_learner_handed_the_vote_leaves_as_the_leader() {
+    use super::departure::{CloseAction, CoordinationOnlyLeave, leave_coordination_only};
+    phase(
+        "a_leaving_learner_handed_the_vote_leaves_as_the_leader",
+        Duration::from_secs(90),
+        async {
+            for members in [2, 3, 4] {
+                let host = endpoint().await;
+                let seed = Invite::create(
+                    host.id(),
+                    test_relay(),
+                    "test-build".into(),
+                    now().unwrap(),
+                    3600,
+                )
+                .unwrap();
+                let room = seed.room();
+                let (host_events, _host_events_rx) = mpsc::channel(IPC_QUEUE_CAPACITY);
+                let mut host_actor = test_actor(host.clone(), host_events);
+                host_actor.setup_host_recovery(seed).await.unwrap();
+                let leader = host_actor.recovery.clone().unwrap();
+                while leader.coordinator.current_leader() != Some(leader.incarnation) {
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+                let mut primaries = Vec::new();
+                let mut learners = Vec::new();
+                for _ in 1..members {
+                    let primary = endpoint().await;
+                    let learner = crate::recovery::RecoverySession::join(
+                        room,
+                        primary.id(),
+                        leader.incarnation,
+                        leader.coordination_address.clone(),
+                        false,
+                    )
+                    .await
+                    .unwrap();
+                    leader
+                        .add_learner(&learner.advertise().await)
+                        .await
+                        .unwrap();
+                    primaries.push(primary);
+                    learners.push(learner);
+                }
+                let leaving = learners[0].clone();
+                let (events, _events_rx) = mpsc::channel(IPC_QUEUE_CAPACITY);
+                let mut actor = test_actor(primaries[0].clone(), events);
+                actor.epoch = 1;
+                actor.room = Some(room);
+                actor.recovery = Some(leaving.clone());
+                while leaving.coordinator.store().applied_members().await.len() != members {
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+                // Its Leave reads its role before the leader's handoff lands.
+                // The leader it names there is the one never handed the vote
+                // back (`a_member_handed_the_vote_never_hands_it_back`).
+                let stale = actor.leave_role(&leaving).await;
+                assert!(stale.coordination_only_departure);
+                assert!(!stale.voters.contains(&leaving.incarnation));
+                assert_eq!(stale.leader, Some(leader.incarnation));
+
+                leader
+                    .promote_voters(BTreeSet::from([leaving.incarnation]))
+                    .await
+                    .unwrap();
+                let _ = leader.rpc.request_election(leaving.incarnation).await;
+                while leaving.coordinator.current_leader() != Some(leaving.incarnation) {
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+                // The removal it would ask for can never come.
+                assert_eq!(
+                    leave_coordination_only(&leaving, true, stale.state.term).await,
+                    CoordinationOnlyLeave::Promoted,
+                    "room of {members}"
+                );
+                let role = actor.leave_role(&leaving).await;
+                assert!(role.state.leader_local, "room of {members}");
+                assert!(!role.coordination_only_departure, "room of {members}");
+                assert_eq!(role.voters, BTreeSet::from([leaving.incarnation]));
+                assert_eq!(role.applied_members.len(), members);
+                // The promoted helper must leave as the leader. In a room of
+                // three or more the survivors take the sole vote even though
+                // this helper holds no control link to them; in a room of two
+                // there is nobody to hand it to and the vote stays for the
+                // departure grace.
+                assert!(actor.controls.is_empty());
+                if members == 2 {
+                    let close = actor.execute_leave(false).await.unwrap();
+                    assert!(matches!(close, CloseAction::Grace), "room of {members}");
+                    check_successor(&leaving, &leaving).await;
+                } else if members == 3 {
+                    // Raft can name the other guest before its authenticated
+                    // admission arrives. Keep the vote and retry that Leave.
+                    let sibling = learners[1].incarnation;
+                    assert!(!leaving.rpc.has_binding(sibling).await);
+                    assert!(matches!(
+                        actor.execute_leave(false).await,
+                        Err("leave_membership_unconfirmed")
+                    ));
+                    check_successor(&leaving, &leaving).await;
+                    bind_siblings(&learners).await;
+                    let close = actor.execute_leave(false).await.unwrap();
+                    assert!(matches!(close, CloseAction::Grace), "room of {members}");
+                    check_successor(&leaving, &learners[1]).await;
+                } else {
+                    // The first survivor by member id has no authenticated
+                    // route from the leaving helper; the bound higher one
+                    // must still be chosen instead of failing every retry.
+                    let mut survivors = [learners[1].clone(), learners[2].clone()];
+                    survivors.sort_by_key(|survivor| survivor.incarnation);
+                    let (unbound, bound) = (&survivors[0], &survivors[1]);
+                    assert!(unbound.incarnation < bound.incarnation);
+                    assert!(!leaving.rpc.has_binding(unbound.incarnation).await);
+                    assert!(!leaving.rpc.has_binding(bound.incarnation).await);
+                    leaving.admit(&bound.advertise().await).await.unwrap();
+                    bound.admit(&leaving.advertise().await).await.unwrap();
+                    assert!(leaving.rpc.has_binding(bound.incarnation).await);
+                    assert!(bound.rpc.has_binding(leaving.incarnation).await);
+                    let close = actor.execute_leave(false).await.unwrap();
+                    assert!(matches!(close, CloseAction::Grace), "room of {members}");
+                    check_successor(&leaving, bound).await;
+                }
+
+                for learner in &learners {
+                    learner.stop().await;
+                }
+                leader.stop().await;
+                host.close().await;
+                for primary in &primaries {
+                    primary.close().await;
+                }
+            }
+        },
+    )
+    .await;
+}
+
+/// A native follower leaving while the old leader hands it the room's only
+/// vote must still hand that vote on to the surviving third member, not treat
+/// its own promotion as confirmation of its departure. It holds no control
+/// link to the third member.
+#[tokio::test]
+async fn a_native_follower_promoted_while_leaving_hands_the_vote_to_the_third_member() {
+    use super::departure::CloseAction;
+    phase(
+        "a_native_follower_promoted_while_leaving_hands_the_vote_to_the_third_member",
+        Duration::from_secs(90),
+        async {
+            let host = endpoint().await;
+            let seed = Invite::create(
+                host.id(),
+                test_relay(),
+                "test-build".into(),
+                now().unwrap(),
+                3600,
+            )
+            .unwrap();
+            let room = seed.room();
+            let (host_events, _host_events_rx) = mpsc::channel(IPC_QUEUE_CAPACITY);
+            let mut host_actor = test_actor(host.clone(), host_events);
+            let _invite = host_actor.setup_host_recovery(seed).await.unwrap();
+            let leader = host_actor.recovery.clone().unwrap();
+            while leader.coordinator.current_leader() != Some(leader.incarnation) {
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+            let mut primaries = Vec::new();
+            let mut members = Vec::new();
+            for _ in 0..2 {
+                let primary = endpoint().await;
+                let member = crate::recovery::RecoverySession::join(
+                    room,
+                    primary.id(),
+                    leader.incarnation,
+                    leader.coordination_address.clone(),
+                    false,
+                )
+                .await
+                .unwrap();
+                leader.add_learner(&member.advertise().await).await.unwrap();
+                primaries.push(primary);
+                members.push(member);
+            }
+            bind_siblings(&members).await;
+            let leaving = members[0].clone();
+            let third = members[1].clone();
+            let voters =
+                BTreeSet::from([leader.incarnation, leaving.incarnation, third.incarnation]);
+            leader.promote_voters(voters.clone()).await.unwrap();
+            while leaving.coordinator.store().applied_voters().await != voters {
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+
+            let (events, _events_rx) = mpsc::channel(IPC_QUEUE_CAPACITY);
+            let mut actor = test_actor(primaries[0].clone(), events);
+            actor.epoch = 1;
+            actor.room = Some(room);
+            actor.recovery = Some(leaving.clone());
+            actor.committed_native_members = Some(BTreeMap::from([
+                (host.id(), leader.incarnation),
+                (primaries[0].id(), leaving.incarnation),
+                (primaries[1].id(), third.incarnation),
+            ]));
+            actor.remember_admission(leader.advertise().await);
+            actor.remember_admission(leaving.advertise().await);
+            actor.remember_admission(third.advertise().await);
+
+            // While the native follower waits for its own departure proof,
+            // the old leader hands it the room's sole vote. The follower must
+            // leave as that leader and reach the third member over
+            // coordination.
+            let promote = async {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                leader
+                    .promote_voters(BTreeSet::from([leaving.incarnation]))
+                    .await
+                    .unwrap();
+                let _ = leader.rpc.request_election(leaving.incarnation).await;
+            };
+            let (close, ()) = tokio::join!(actor.execute_leave(false), promote);
+            assert!(matches!(close.unwrap(), CloseAction::Grace));
+            check_successor(&leaving, &third).await;
+
+            for member in &members {
+                member.stop().await;
+            }
+            leader.stop().await;
+            host.close().await;
+            for primary in &primaries {
+                primary.close().await;
+            }
+        },
+    )
+    .await;
 }
 
 #[tokio::test]

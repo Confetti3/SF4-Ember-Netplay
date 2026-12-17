@@ -188,11 +188,10 @@ struct Branding {
 	// for the process's life, and any thread may ask. None for SF4 Ember.
 	const char* (*rankingClassName)(int band);
 	// The post-match prompt carries on to the room's results once the WIN is
-	// over: an answer it is still waiting for, a Back pressed over the WIN (a
-	// press left over from skipping its scenes) and a game whose WIN asked
-	// nothing all get Rematch on the results screen, with a fresh countdown
-	// (ApplicationShell__PostMatch.cxx). Off (SF4 Ember), the prompt ends with
-	// the WIN and the room is shown.
+	// over; a game whose WIN asked nothing asks there. With direct shortcuts
+	// a Back meant to skip a scene gets a fresh countdown. With confirm-only
+	// controls the same countdown continues and an explicit Back stays final.
+	// Off (SF4 Ember), the prompt ends with the WIN and the room is shown.
 	bool rematchOnResults = false;
 	// Over the WIN, Back to room and Character select count only this many
 	// seconds after the post-match prompt opens; Rematch counts at once. A

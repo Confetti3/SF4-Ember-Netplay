@@ -172,8 +172,7 @@ void TickCards(bool helperReady, std::uint64_t nowMs) {
 void NotePrivateGame(const netplay::MatchResultCapture& capture, const room::Snapshot& snapshot, std::uint64_t nowMs) {
 	// A product whose rule has no service for private games (SF4 Ember, SFV Ember) keeps none.
 	if (!netplay::Served(ember::Product().gameService, netplay::Ask::PrivateGame)) return;
-	if (auto game = netplay::levels::PrivateGameOf(capture, snapshot, ember::Product().roomGame))
-		runtime->privateGames.Add(std::move(*game), nowMs);
+	runtime->privateGames.Capture(capture, snapshot, ember::Product().roomGame, nowMs);
 }
 
 void DispatchCards(const commands::FriendCardWanted& command) {

@@ -10,6 +10,7 @@
 
 #include "../common/Localization.hxx"
 #include "../common/MatchNotice.hxx"
+#include "../session/TableSeats.hxx"
 #include "sf4e__GameAdapter.hxx"
 #include "sf4e__RuntimeBridge.hxx"
 #include "sf4e__RuntimeSession.hxx"
@@ -61,18 +62,34 @@ namespace sf4e {
 			const auto& room = RuntimeSession::netplay->client.GetRoomSnapshot();
 			std::uint32_t liveScore[2] = { 0, 0 };
 			bool liveScoreKnown = false;
+			bool scored = true;
+			const room::Table* localTable = nullptr;
+			const room::Member* localMember = nullptr;
 			for (const auto& m : room.members)
 				if (m.id == room.localMember && m.table >= 0 && m.table < static_cast<int>(room.tables.size())) {
-					liveScoreKnown = true;
-					// The game that ended a set leaves the table at 0-0 for the next
-					// one; its final score stays on screen until the next game begins.
 					const auto& table = room.tables[m.table];
+					localTable = &table;
+					localMember = &m;
 					st.spectators = static_cast<int>(table.spectators.size());
-					const bool decided = table.lastSet.generation != 0 && table.lastSet.generation == table.matchGeneration;
-					for (int side = 0; side < 2; ++side) liveScore[side] = decided ? table.lastSet.score[side] : table.score[side];
-					st.terms = NetplayStatus::Terms{decided ? 0u : table.score[0] + table.score[1] + 1, table.rules.format, table.rules.roundCount,
-						room::MatchRoundTime(room, table), table.rules.gameRule};
+					scored = room::LayoutOf(table).Scored();
+					// Co-op is practice against the dummy, not a scored set: no live score or set terms.
+					if (scored) {
+						liveScoreKnown = true;
+						// The game that ended a set leaves the table at 0-0 for the next
+						// one; its final score stays on screen until the next game begins.
+						const bool decided = table.lastSet.generation != 0 && table.lastSet.generation == table.matchGeneration;
+						for (int side = 0; side < 2; ++side) liveScore[side] = decided ? table.lastSet.score[side] : table.score[side];
+						st.terms = NetplayStatus::Terms{decided ? 0u : table.score[0] + table.score[1] + 1, table.rules.format, table.rules.roundCount,
+							room::MatchRoundTime(room, table), table.rules.gameRule};
+					}
 				}
+			// A co-op table's two humans share the left side. The HUD reads side 0 from indices 0 and 2, so move seat
+			// 1's human there and leave the right side empty: no teammate over the dummy, and both links stay theirs.
+			if (localTable && room::LayoutOf(*localTable).SameSide()) {
+				st.matchSeats[2] = st.matchSeats[1]; st.seatLinks[2] = st.seatLinks[1];
+				st.matchSeats[1] = MatchSide(); st.seatLinks[1] = SeatLink();
+				st.matchSeats[3] = MatchSide(); st.seatLinks[3] = SeatLink();
+			}
 			const auto place = room::PlaceOf(room, room.localMember);
 			if (place.kind == room::Place::Kind::Queue) {
 				st.queuePosition = place.position;
@@ -81,14 +98,28 @@ namespace sf4e {
 				st.queuePosition = place.position;
 				st.queueLength = static_cast<int>(room.line.size());
 			}
-			st.hasMatchScore = HudScore(live && RuntimeSession::netplay->spectating, RuntimeSession::netplay->watchedScoreKnown,
+			st.hasMatchScore = scored && HudScore(live && RuntimeSession::netplay->spectating, RuntimeSession::netplay->watchedScoreKnown,
 				RuntimeSession::netplay->watchedScore, liveScoreKnown, liveScore, st.matchScore);
 			st.rollbackFrames = battle.RecentRollbackFrames();
 
-			for (const auto& m : RuntimeSession::netplay->client._lobbyData.members) {
-				if (m.name != RuntimeSession::netplay->client._name) {
-					strncpy_s(st.opponentName, m.name.c_str(), _TRUNCATE);
-					break;
+			// A seated room player's opponent is the layout's opposite seat; co-op has none, so its teammate is
+			// not named as one. A waiting spectator keeps the lobby's first other name.
+			bool opponentKnown = false;
+			if (localMember && localTable && localMember->seat >= 0) {
+				opponentKnown = true;
+				const int opponentSeat = room::LayoutOf(*localTable).Opponent(localMember->seat);
+				if (opponentSeat >= 0) {
+					const auto opponentId = room::Seat(*localTable, opponentSeat).member;
+					if (const auto* opponent = room::FindMember(room, opponentId))
+						strncpy_s(st.opponentName, opponent->name.c_str(), _TRUNCATE);
+				}
+			}
+			if (!opponentKnown) {
+				for (const auto& m : RuntimeSession::netplay->client._lobbyData.members) {
+					if (m.name != RuntimeSession::netplay->client._name) {
+						strncpy_s(st.opponentName, m.name.c_str(), _TRUNCATE);
+						break;
+					}
 				}
 			}
 

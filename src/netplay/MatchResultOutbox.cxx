@@ -145,7 +145,7 @@ MatchResultOutbox::ProfileConsumption MatchResultOutbox::PrepareProfileConsumpti
     // receipt, and the bounded counters intentionally stop accepting results at
     // MaximumGames. Neither condition may retain the room's terminal receipt.
     const auto key = capture_.ProfileKey();
-    if (!profile.available) return ProfileConsumption::NoPersistenceRequired;
+    if (!capture_.scored || !profile.available) return ProfileConsumption::NoPersistenceRequired;
     if (std::find(profile.recent.begin(), profile.recent.end(), key) != profile.recent.end())
         return ProfileConsumption::PersistenceRequired;
     if (profile.wins >= ProfileRecord::MaximumGames || profile.losses >= ProfileRecord::MaximumGames ||

@@ -5999,31 +5999,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "Командная игра"
 
 msgid "rules.teams.detail"
-msgstr "2v2: по два игрока с каждой стороны, каждый играет одним бойцом команды своей стороны. За столом пар нельзя наблюдать."
+msgstr "Играйте с напарником. Выберите командный режим для каждого стола. Зрители отключены."
 
 msgid "rules.teams.unrated"
-msgstr "Игра 2v2 не рейтинговая и не приносит очков."
+msgstr "Командные игры не влияют на рейтинг и не приносят очков."
 
 msgid "rules.pair_play"
-msgstr "Режим 2v2"
+msgstr "Командный режим"
 
 msgid "rules.pair_play.scramble"
-msgstr "Scramble"
+msgstr "Scramble 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "Tag"
+msgstr "Tag 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "Tag 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "Два игрока слева выбирают по одному бойцу. Игрок справа выбирает обоих бойцов и переключается между ними."
+
+msgid "rules.pair_play.training"
+msgstr "Совместная тренировка"
+
+msgid "rules.pair_play.training.detail"
+msgstr "Выберите по одному бойцу и вместе отрабатывайте Cross Assault против неподвижной команды. Шкала Cross Gauge пополняется автоматически."
 
 msgid "rules.pair_play.detail"
 msgstr "Scramble: все четыре бойца на экране одновременно. Tag: по одному бойцу с каждой стороны, и каждый игрок сам выводит своего бойца."
 
 msgid "room.teams.classic"
-msgstr "Комната 2v2 классическая."
+msgstr "Командные игры проходят в классических комнатах."
 
 msgid "room.teams.makes_classic"
-msgstr "Выбор 2v2 делает эту комнату классической."
+msgstr "При выборе командной игры комната станет классической."
 
 msgid "rules.set_length.none"
 msgstr "Без длины"
@@ -6504,6 +6516,9 @@ msgstr "Обновление..."
 
 msgid "public.loading_card"
 msgstr "Поиск лобби..."
+
+msgid "public.other_builds"
+msgstr "Есть открытые лобби, но ни одно не подходит. Проверьте, совпадают ли ваша версия Ember и файлы игры с версией и файлами хоста."
 
 msgid "public.none_all"
 msgstr "Сейчас нет открытых лобби. Создайте своё, и другие смогут его найти."

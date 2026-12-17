@@ -142,7 +142,9 @@ public:
     // and the delay that recommends in the game's bands (-1 for none).
     AutoDelayBasis Basis(const std::string& opponent) const { return Measured(opponent) ? basis_ : Unmeasured(); }
     int Recommended(const std::string& opponent) const {
-        return Measured(opponent) ? RecommendedInputDelay(bands_, basis_.rtt) : -1;
+        if (!Measured(opponent)) return -1;
+        return basis_.source == AutoDelayBasis::Source::Game ? RecommendedInputDelayForGamePing(bands_, basis_.rtt) :
+            RecommendedInputDelay(bands_, basis_.rtt);
     }
     // The check is still to be asked for.
     bool Wanted(std::uint64_t nowMs) const {

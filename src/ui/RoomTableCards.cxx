@@ -25,7 +25,7 @@ int SeatOf(const MenuChoice& offer) {
 }
 // Where seat `seat` stands on a card laid out as `at`: a side's place, or in a room of pairs its player's row.
 MenuRect SeatPlace(const TableCardLayout& at,const room::Table& t,int seat) {
- return room::SeatCount(t)==4?at.players[static_cast<std::size_t>(seat)]:at.seats[static_cast<std::size_t>(seat)];
+ return t.teams==room::Teams::Pairs?at.players[static_cast<std::size_t>(seat)]:at.seats[static_cast<std::size_t>(seat)];
 }
 
 // A card's buttons, in the strip at its foot (on its line where the strips
@@ -61,8 +61,9 @@ CardWords CardWordsOf(const RoomBoardFrame& f,const TableCardShape& shape,const 
  const std::string rules=TableRulesText(v,t),counts=TableCountsText(t);
  w.differs=rules==TableRulesText(v,v.room.tables[0])?std::string():rules;
  if(!counts.empty())w.differs+=(w.differs.empty()?"":"  \xC2\xB7  ")+counts;
- // The set's score once both seats are taken, else vs; a quiet or closed table neither.
- if(!card.content.quiet&&t.phase!=room::TablePhase::Closed)w.score=t.p1&&t.p2?SetScoreText(t.score):"vs";
+ const auto layout=room::LayoutOf(t);
+ // The set's score once both seats are taken, else vs; a quiet or closed table neither. Co-op has no opponent to score against.
+ if(!card.content.quiet&&t.phase!=room::TablePhase::Closed&&layout.Scored())w.score=t.p1&&t.p2?SetScoreText(t.score):"vs";
  auto& in=w.input;
  in.card={b.min.x,b.min.y,b.max.x,b.max.y};in.content=card.content;
  in.lead=width(w.heading,14*s,HeadingFont())+c::Space*s+v2::ChipWidth(w.phase)+c::Space*s;
@@ -169,7 +170,7 @@ SeatNote BesideName(const ShellView& v,const room::Table& t,const room::Member& 
 void DrawSeat(const RoomBoardFrame& f,ImDrawList* d,const v2::Box& box,const v2::Box& tile,const room::Table& t,const room::Member& m,int seat,bool versus,
               const TableCardType& type,bool marked,std::string& elided) {
  const auto& v=f.v;const float s=f.s,gap=table_card::FaceGap*s;const auto& c=v2::Colors();
- const int side=room::SideOfSeat(seat);
+ const int side=room::SideOfSeat(t,seat);
  const bool mirrored=versus&&side==1;
  const float left=mirrored?box.min.x:tile.max.x+gap,right=mirrored?tile.min.x-gap:box.max.x,room=(std::max)(0.f,right-left);
  const auto widthOf=[](const std::string& value,float size){return ImGui::GetFont()->CalcTextSizeA(size,FLT_MAX,0,value.c_str()).x;};
@@ -237,11 +238,11 @@ void DrawSeat(const RoomBoardFrame& f,ImDrawList* d,const v2::Box& box,const v2:
 
 // A player's face in their row at a table of pairs: square, as tall as the row lets it be while their lines keep
 // their least, at the side's outer end (a versus card's second side mirrored).
-v2::Box PairFace(const v2::Box& row,int seat,bool versus,float s) {
- const float face=FaceSize(row.W(),row.H(),s),y=row.min.y+(row.H()-face)*.5f;
- const bool mirrored=versus&&room::SideOfSeat(seat)==1;
- const float x=mirrored?row.max.x-face:row.min.x;
- return {ImVec2(x,y),ImVec2(x+face,y+face)};
+v2::Box PairFace(const room::Table& t,const v2::Box& row,int seat,bool versus,float s,int faces) {
+ const float face=FaceSize(row.W(),row.H(),s,faces),wide=table_card::FacesWidth(face,faces,s),y=row.min.y+(row.H()-face)*.5f;
+ const bool mirrored=versus&&room::SideOfSeat(t,seat)==1;
+ const float x=mirrored?row.max.x-wide:row.min.x;
+ return {ImVec2(x,y),ImVec2(x+wide,y+face)};
 }
 
 // A card's line: TABLE n and its state at its start, then its name and what
@@ -284,13 +285,15 @@ void DrawCard(const RoomBoardFrame& f,ImDrawList* d,const TableFloor& floor,cons
  const std::string& lit=f.nav.Lit(e.id);
  const float offerSize=type.offer*s;
  // Every seat: its player, the offer to take it, or "Open seat". A room of pairs: each player a row of their own,
- // their own face and lines, an open place offered as "Sit here".
- const bool pairs=room::SeatCount(t)==4;
- for(int index=0;index<room::SeatCount(t);++index){
+ // their own face and lines, an open place offered as "Sit here". A DuoVsSolo solo owns a two-fighter lineup.
+ const auto layout=room::LayoutOf(t);
+ const bool pairs=layout.IsTeam();
+ for(int index=0;index<layout.Seats();++index){
   const auto seat=box(SeatPlace(at,t,index));
   if(seat.max.x<=seat.min.x)continue;
   if(const auto* m=room::FindMember(v.room,room::Seat(t,index).member)){
-   const v2::Box tile=pairs?PairFace(seat,index,floor.shape.versus,s):box(at.faces[static_cast<std::size_t>(index)]);
+   const int faces=layout.SoloSeat(index)?ember::LineupSize():1;
+   const v2::Box tile=pairs?PairFace(t,seat,index,floor.shape.versus,s,faces):box(at.faces[static_cast<std::size_t>(index)]);
    DrawSeat(f,d,seat,tile,t,*m,index,floor.shape.versus,type,card.banner.seat==index,elided);
    continue;
   }
@@ -362,9 +365,11 @@ TableFloor ShapeFloor(const RoomBoardFrame& f,const PlaceExit& place,float width
   const bool own=place.table==static_cast<int>(t.id);
   // Quiet: nobody at the table, and nothing on offer but its seats.
   const bool seatsOnly=std::all_of(e.segments.begin(),e.segments.end(),[](const MenuChoice& offer){return SeatOf(offer)>=0;});
-  // A table of pairs is never one line: its four places stand in its rows.
-  const bool quiet=room::TableEmpty(t)&&!own&&seatsOnly&&room::SeatCount(t)==2;
+  // A table of pairs is never one line: its places stand in its rows.
+  const auto layout=room::LayoutOf(t);
+  const bool quiet=room::TableEmpty(t)&&!own&&seatsOnly&&layout.IsSingles();
   TableFloor::Card card{&e,&t,{quiet,false},quiet?TableBanner{}:DescribeTableBanner(f.v,t),own};
+  card.content.layout=layout;
   card.content.banner=!card.banner.text.empty();
   // A card's buttons stand in a strip at its foot, under the seats: your own
   // place's, whatever they are asked or offer, and another table's offers that
@@ -373,11 +378,15 @@ TableFloor ShapeFloor(const RoomBoardFrame& f,const PlaceExit& place,float width
   contents.push_back(card.content);
   floor.cards.push_back(std::move(card));
  }
- const float area=height-after;
- const auto shapeAt=[&](float w){
-  // A room of pairs' cards are two tables tall, each player a row with their own one face.
+  const float area=height-after;
+  const auto shapeAt=[&](float w){
+  // A room of pairs' cards give each player their layout's rows; only a
+  // DuoVsSolo solo shows a two-fighter lineup.
   const bool pairs=f.v.room.teams==room::Teams::Pairs;
-  floor.width=w;floor.shape=ShapeTableCards(w,gridColumns,grid,f.s,pairs?1:ember::LineupSize(),pairs?2:1);floor.places=PlaceTableCards(floor.shape,contents,area);
+  bool duo=false;
+  if(pairs)for(std::size_t i=0;i<room::TablesInPlay(f.v.room);++i)if(room::LayoutOf(f.v.room.tables[i]).HasSoloSeat()){duo=true;break;}
+  floor.width=w;floor.shape=ShapeTableCards(w,gridColumns,grid,f.s,pairs?(duo?ember::LineupSize():1):ember::LineupSize());
+  floor.places=PlaceTableCards(floor.shape,contents,area);
   // Where the strips stand aside (the column is too short for them) each card's buttons are on its line.
   for(std::size_t i=0;i<floor.cards.size();++i)floor.cards[i].content.strip=contents[i].strip&&!floor.places.stripAside;
  };

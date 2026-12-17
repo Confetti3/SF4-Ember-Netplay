@@ -36,6 +36,7 @@ async fn incomplete_game_marker_does_not_block_actor_commands() {
             expires: tokio::time::Instant::now() + Duration::from_secs(60),
             candidate: None,
             diagnostics: GameDiagnostics::default(),
+            path_wait: crate::transport::PathWait::ForDirect,
         },
     );
     actor.probe_peers.insert(remote.id());
@@ -361,6 +362,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -436,6 +438,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -465,6 +468,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -486,6 +490,7 @@ async fn actor_routes_cpp_control_and_keeps_gameplay_alive_when_control_closes()
                         local_port: local_host.local_addr().unwrap().port(),
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -659,6 +664,7 @@ async fn actor_admits_full_sixteen_member_room_and_fifteen_game_links() {
                             local_port: local_ports[index],
                             max_packet: 1024,
                             dial: false,
+                            role: crate::transport::LinkRole::Fighter,
                         },
                     })
                     .await
@@ -695,6 +701,7 @@ async fn actor_admits_full_sixteen_member_room_and_fifteen_game_links() {
                         local_port: local_ports[0],
                         max_packet: 1024,
                         dial: false,
+                        role: crate::transport::LinkRole::Fighter,
                     },
                 })
                 .await
@@ -753,114 +760,4 @@ async fn actor_admits_full_sixteen_member_room_and_fifteen_game_links() {
     .await;
 }
 
-/// Both helpers prepare the current generation, the listener first so the dial
-/// finds it, and datagrams must cross the link that forms.
-async fn form_game_link(
-    listener: &mut GameSide,
-    dialer: &mut GameSide,
-    room: [u8; 16],
-    listener_endpoint: &Endpoint,
-    dialer_endpoint: &Endpoint,
-) {
-    let started = tokio::time::Instant::now();
-    listener.prepare(room, dialer_endpoint, 5, false).await;
-    dialer.prepare(room, listener_endpoint, 5, true).await;
-    let listener_port = listener.ready().await;
-    dialer.ready().await;
-    assert!(started.elapsed() < Duration::from_secs(5));
-    // The bridge relays what the local game socket sends to its virtual port.
-    let message = format!("link {}", listener.generation);
-    listener
-        .socket
-        .send_to(message.as_bytes(), (Ipv4Addr::LOCALHOST, listener_port))
-        .await
-        .unwrap();
-    let mut buffer = [0; 64];
-    let count = dialer.socket.recv(&mut buffer).await.unwrap();
-    assert_eq!(&buffer[..count], message.as_bytes());
-}
-
-/// The field bug: rematches failed after a connection check. A connection left
-/// over from a check stays open beside the games, and neither the first game
-/// nor the rematch depends on it.
-#[tokio::test]
-async fn a_stale_probe_connection_never_blocks_the_next_game() {
-    phase(
-        "a_stale_probe_connection_never_blocks_the_next_game",
-        Duration::from_secs(30),
-        async {
-            let (listener_endpoint, dialer_endpoint) = (endpoint().await, endpoint().await);
-            let room = [81; 16];
-            let (_dialer_end, _listener_end) =
-                game_connection_pair(&dialer_endpoint, &listener_endpoint).await;
-            let mut listener = GameSide::start(&listener_endpoint, room, &dialer_endpoint).await;
-            let mut dialer = GameSide::start(&dialer_endpoint, room, &listener_endpoint).await;
-            for _ in 0..2 {
-                form_game_link(
-                    &mut listener,
-                    &mut dialer,
-                    room,
-                    &listener_endpoint,
-                    &dialer_endpoint,
-                )
-                .await;
-                listener.end_match().await;
-                dialer.end_match().await;
-            }
-            listener_endpoint.close().await;
-            dialer_endpoint.close().await;
-        },
-    )
-    .await;
-}
-
-#[tokio::test]
-async fn failed_gameplay_link_reports_its_cause_and_what_the_listener_saw() {
-    phase(
-        "failed_gameplay_link_reports_its_cause_and_what_the_listener_saw",
-        Duration::from_secs(20),
-        async {
-            let (listener_endpoint, dialer_endpoint) = (endpoint().await, endpoint().await);
-            let room = [85; 16];
-            let mut listener = GameSide::start(&listener_endpoint, room, &dialer_endpoint).await;
-            let mut dialer = GameSide::start(&dialer_endpoint, room, &listener_endpoint).await;
-            // The two sides disagree on the capability, so no link can form.
-            listener.prepare(room, &dialer_endpoint, 5, false).await;
-            dialer.prepare(room, &listener_endpoint, 6, true).await;
-            let (peer, reason, closed) = dialer.failure().await;
-            assert_eq!(peer, Some(listener_endpoint.id()));
-            assert!(reason.contains("link failed"), "{reason}");
-            assert_eq!(closed.as_deref(), Some(reason.as_str()));
-            // The listener's rejected candidate does not end its slot, which keeps
-            // waiting for a valid dial until its window or the match ends.
-            listener
-                .commands
-                .send(Request {
-                    id: 2,
-                    command: Command::EndMatch {
-                        epoch: 1,
-                        generation: 1,
-                    },
-                })
-                .await
-                .unwrap();
-            let reason = loop {
-                match listener.events.recv().await.unwrap() {
-                    Event::GameClosed { peer, reason, .. } => {
-                        assert_eq!(peer, dialer_endpoint.id());
-                        break reason.unwrap_or_default();
-                    }
-                    Event::Error { code, .. } => panic!("listener reported {code}"),
-                    _ => (),
-                }
-            };
-            assert!(reason.contains("ended before gameplay link"), "{reason}");
-            assert!(reason.contains("waiting=true"), "{reason}");
-            assert!(reason.contains("refused_incoming="), "{reason}");
-            assert!(reason.contains("rejected_candidates=1"), "{reason}");
-            listener_endpoint.close().await;
-            dialer_endpoint.close().await;
-        },
-    )
-    .await;
-}
+mod live;

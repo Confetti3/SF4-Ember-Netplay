@@ -5999,31 +5999,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "Teamspel"
 
 msgid "rules.teams.detail"
-msgstr "2v2: twee spelers per kant, elk speelt één vechter van het team van zijn kant. Niemand kijkt naar een tafel met duo's."
+msgstr "Speel samen met een partner. Kies per tafel de teammodus. Toeschouwers zijn niet toegestaan."
 
 msgid "rules.teams.unrated"
-msgstr "Een 2v2-potje telt niet voor de ranglijst en levert geen punten op."
+msgstr "Teamwedstrijden tellen niet voor de ranglijst en leveren geen punten op."
 
 msgid "rules.pair_play"
-msgstr "2v2-spel"
+msgstr "Teammodus"
 
 msgid "rules.pair_play.scramble"
-msgstr "Scramble"
+msgstr "Scramble 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "Tag"
+msgstr "Tag 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "Tag 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "Links kiezen twee spelers elk één vechter. Rechts kiest één speler beide vechters en wisselt tussen de twee."
+
+msgid "rules.pair_play.training"
+msgstr "Samen trainen"
+
+msgid "rules.pair_play.training.detail"
+msgstr "Kies elk één vechter en oefen samen Cross Assault tegen een stilstaand team. De Cross Gauge vult zich automatisch aan."
 
 msgid "rules.pair_play.detail"
 msgstr "Scramble: alle vier vechters tegelijk in beeld. Tag: één vechter per kant in beeld, en elke speler wisselt zijn eigen vechter in."
 
 msgid "room.teams.classic"
-msgstr "Een 2v2-kamer is klassiek."
+msgstr "Teamspel vindt plaats in klassieke kamers."
 
 msgid "room.teams.makes_classic"
-msgstr "Met 2v2 wordt deze kamer klassiek."
+msgstr "Met teamspel wordt deze kamer klassiek."
 
 msgid "rules.set_length.none"
 msgstr "Geen setlengte"
@@ -6504,6 +6516,9 @@ msgstr "Bijwerken..."
 
 msgid "public.loading_card"
 msgstr "Kamers zoeken..."
+
+msgid "public.other_builds"
+msgstr "Geen van de open kamers is compatibel. Controleer of je Ember-versie en spelbestanden overeenkomen met die van de host."
 
 msgid "public.none_all"
 msgstr "Er zijn nu geen open kamers. Maak er een en anderen kunnen hem vinden."

@@ -134,12 +134,13 @@ public:
 		return polled;
 	}
 	bool PollRecoveryPrefix(std::vector<session::Message>& messages, std::vector<session::Connection>& closed,
-		std::size_t maximum, const BatchPredicate& batchable) override {
-		const bool polled = inner_->PollRecoveryPrefix(messages, closed, maximum, batchable);
+		std::size_t maximum, BatchPredicate sameBatch) override {
+		const bool polled = inner_->PollRecoveryPrefix(messages, closed, maximum, sameBatch);
 		Supply(messages);
 		return polled;
 	}
 	bool Send(session::Connection connection, const std::string& payload) override { return inner_->Send(connection, payload); }
+	void TakeReconnected(std::vector<session::Connection>& reconnected) override { inner_->TakeReconnected(reconnected); }
 	void Close() override { inner_->Close(); }
 
 private:

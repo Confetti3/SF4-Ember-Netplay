@@ -1,6 +1,7 @@
 #include "sf4e__NetplayRuntime.hxx"
 #include "../netplay/PublishCadence.hxx"
 #include "../netplay/LatencyBoard.hxx"
+#include "../session/TableSeats.hxx"
 #include "../common/HelperFailure.hxx"
 #include "../common/JoinLink.hxx"
 
@@ -195,10 +196,11 @@ static void FillRoomView(RuntimeSnapshot& snapshot) {
                 snapshot.lobbySettings.roundCount = table->rules.roundCount;
                 snapshot.lobbySettings.roundTime = table->rules.roundTime;
                 snapshot.autoDelayMeasured=runtime->preferences.autoInputDelay && AutoDelayMeasured();
-                // The seat across (P1's is P2's; a partner's the other side's partner).
-                const auto across=room::Seat(*table, localMember->seat ^ 1);
-                snapshot.opponentDelay=across.ready ? across.inputDelay : -1;
-                if (runtime->room && RuntimeSession::server) {
+                // The opposite seat this layout gives (none for co-op's dummy): a DuoVsSolo partner faces the solo.
+                const int opponentSeat = room::LayoutOf(*table).Opponent(localMember->seat);
+                const room::SeatView across = opponentSeat >= 0 ? room::Seat(*table, opponentSeat) : room::SeatView{};
+                snapshot.opponentDelay = opponentSeat >= 0 && across.ready ? across.inputDelay : -1;
+                if (opponentSeat >= 0 && runtime->room && RuntimeSession::server) {
                     const auto opponent=across.member;
                     const auto peer=RuntimeSession::server->PeerIdentity(opponent);
                     const auto& probe=runtime->room->Probe();
@@ -540,9 +542,10 @@ RuntimeGates ComputeGates(const netplay::Snapshot& state, bool atMainMenu, bool 
 				gates.selectedDelay = localMember->delayLocked ? localMember->frozenDelay : ReadyDelay();
 				gates.delayLocked = localMember->delayLocked || !room::SeatEditable(*table, localMember->seat) ||
 					!healthyControl || state.readyPending;
-				gates.canProbe = !gates.delayLocked && table->p1 && table->p2;
-				if (runtime->room && RuntimeSession::server) {
-					const auto opponent = room::Seat(*table, localMember->seat ^ 1).member;
+				const int opponentSeat = room::LayoutOf(*table).Opponent(localMember->seat);
+				gates.canProbe = !gates.delayLocked && room::HasOpponent(*table, localMember->seat);
+				if (runtime->room && RuntimeSession::server && opponentSeat >= 0) {
+					const auto opponent = room::Seat(*table, opponentSeat).member;
 					const auto peer = RuntimeSession::server->PeerIdentity(opponent);
 					const auto& probe = runtime->room->Probe();
 					if (!peer.empty() && probe.peer == peer &&

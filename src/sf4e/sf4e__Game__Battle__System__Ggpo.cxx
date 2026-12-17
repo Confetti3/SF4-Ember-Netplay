@@ -30,6 +30,8 @@ static const uint32_t kOrphanOverdueFrames = 300;
 sf4e::gate::AbortLatch s_abortLatch;
 
 sf4e::SpectatorPolicy s_spectatorPolicy;
+static_assert(sf4e::SpectatorPolicy::BehindToleranceMs >= sf4e::GgpoDisconnectTolerance::TimeoutMs,
+    "a spectator's link is given no less silence than a fighter's link");
 // GGPO alone would leave a dropped spectator waiting for a stream that never
 // comes, until its own StreamSyncTimeoutMs or, once it runs, the match end, so
 // P1 ends the dropped spectator's link too.

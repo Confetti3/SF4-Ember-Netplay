@@ -6,7 +6,7 @@
 // peer" event. This test runs a real spectator session against a fake host that
 // syncs, sends frame 0 and then skips to frame 5.
 // A second spectator session then gets what a host that drops it sends: its
-// whole 63-frame window with disconnect_requested set, in one packet.
+// whole 1,023-frame window with disconnect_requested set, in one packet.
 #include <ggponet.h>
 #include <winsock2.h>
 #include <cstdint>
@@ -61,9 +61,10 @@ static void ServeSync(SOCKET s, unsigned short spectatorPort) {
 // One Input message holding unchanged frames (delta bit 1, end bit 0 each).
 // Layout after the header: connect_status[4], start_frame u32, ack u32 whose low
 // bit is disconnect_requested, num_bits u16, input_size u8, bits.
-// 63 frames: PENDING_OUTPUT_SIZE - 1 in the event-queue-size port patch, the
-// most one input packet carries.
-static const int WindowFrames = 63;
+// 1,023 frames: PENDING_OUTPUT_SIZE - 1 in the port's udp_proto.h, the most a
+// host keeps for one peer. Unchanged frames take two bits each, so one packet
+// can carry them all, and the spectator's event queue has to hold them.
+static const int WindowFrames = 1023;
 static void SendInputFrames(SOCKET s, unsigned short spectatorPort, std::uint32_t startFrame, int frames = 1, bool disconnect = false) {
     unsigned char packet[5 + 16 + 4 + 4 + 2 + 1 + (WindowFrames * 2 + 7) / 8] = {}; const std::uint16_t seq = sequence++;
     std::memcpy(packet, &Magic, 2); std::memcpy(packet + 2, &seq, 2); packet[4] = 3;

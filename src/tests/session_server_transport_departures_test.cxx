@@ -241,6 +241,29 @@ static void TestCustomRoomDepartures() {
 		CHECK(recovery.RestoreRefusal() == key);
 		CHECK(recovery.Checkpoint() == checkpoint);
 	}
+	// The size bound covers the whole checkpoint, whose room is measured once:
+	// a checkpoint of exactly the bound restores (the room ignores a key it does
+	// not read), one byte more is refused at the header and leaves the room as
+	// it was.
+	{
+		const json mixed{{"a\"b", 1}, {"room", {{"bad", "\xff"}, {"name", "\xc3\xa9"}}}, {"z", json::array({1, 2})}};
+		CHECK(sf4e::DumpedObjectBytes(mixed, "room", sf4e::DumpJson(mixed.at("room")).size()) == sf4e::DumpJson(mixed).size());
+		CHECK(sf4e::DumpedObjectBytes(json::object(), "room", 7) == 2);
+		const json noRoom{{"a\"b", 1}};
+		CHECK(sf4e::DumpedObjectBytes(noRoom, "room", 99) == sf4e::DumpJson(noRoom).size());
+		constexpr auto bound = room::RoomAuthority::MaximumCheckpointBytes;
+		auto padded = checkpoint;
+		padded["room"]["padding"] = "";
+		const auto base = sf4e::DumpJson(padded).size();
+		CHECK(base < bound);
+		padded["room"]["padding"] = std::string(bound - base, 'x');
+		CHECK(sf4e::DumpJson(padded).size() == bound);
+		CHECK(recovery.RestoreCheckpoint(padded));
+		CHECK(recovery.Checkpoint() == checkpoint);
+		padded["room"]["padding"] = std::string(bound - base + 1, 'x');
+		CHECK(!recovery.RestoreCheckpoint(padded) && recovery.RestoreRefusal() == "header");
+		CHECK(recovery.Checkpoint() == checkpoint);
+	}
 	// Duplicate native preparation acknowledgments after recovery cannot
 	// restart a generation which has already reached Started.
 	recoveryTransport->Push(2, json{{"type", "game_ready"}, {"generation", generation0}});
@@ -738,6 +761,23 @@ static void TestArcadeKeeperReady() {
 	(void)b;
 }
 
+static void TestCheckpointByteMeasurement() {
+	using nlohmann::json;
+	const std::string escapedKey = "quote\" slash\\ newline\n \xc3\xa9";
+	json object = json::object();
+	object[escapedKey] = json{{"text", "\xff\xc3\xa9"}, {"number", 17}};
+	object[std::string("\xff", 1)] = json::array({"line\n", nullptr});
+	object["room"] = json{{"title", "\xe2\x98\x83"}, {"value", 2}};
+	object["tail"] = true;
+	CHECK(sf4e::DumpedObjectBytes(object, "room", sf4e::DumpJson(object.at("room")).size()) == sf4e::DumpJson(object).size());
+
+	const json absent{{escapedKey, "x"}};
+	CHECK(sf4e::DumpedObjectBytes(absent, "room", 123456) == sf4e::DumpJson(absent).size());
+	const json notObject = json::array({std::string("\xff", 1), 2});
+	CHECK(sf4e::DumpedObjectBytes(notObject, "room", 0) == sf4e::DumpJson(notObject).size());
+	CHECK(sf4e::DumpedObjectBytes(json::object(), "room", 123456) == 2);
+}
+
 int main() {
 	for (const auto stage : {SetupStage::Preparing, SetupStage::P1Prepared, SetupStage::FightersPrepared,
 		SetupStage::AllPrepared, SetupStage::Started})
@@ -746,6 +786,7 @@ int main() {
 	TestRejoinAfterPreStartDeparture();
 	TestServerOwnedRoom();
 	TestCustomRoomDepartures();
+	TestCheckpointByteMeasurement();
 	TestArcadeFighterFollowsSeat();
 	TestArcadeKeeperReady();
 	std::cout << "Session server mock transport departures tests passed\n";

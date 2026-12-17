@@ -395,6 +395,23 @@ int main() {
 		pad.Take(false, gate, true, true);
 		EXPECT(!pad.Take(true, gate, false, true) && gate.Take().empty());
 	}
+	{
+		// A 2v1 partner in seat 2 faces the solo in seat 1, not an empty seat
+		// 3; a co-op teammate is not an opponent to be called out by.
+		auto duo = Room(3, 1, 2);
+		duo.tables[1].teams = Teams::Pairs;
+		duo.tables[1].rules.pairPlay = PairPlay::DuoVsSolo;
+		duo.tables[1].partners.member[0] = 3;
+		EXPECT(!TrainingCall::MayTrain(duo));
+		TrainingCall duoCall;
+		EXPECT(duoCall.Update(duo, In(true, false), 1000) == Step::Call && duoCall.Called());
+		auto coop = Room(2, 1, 2);
+		coop.tables[1].teams = Teams::Pairs;
+		coop.tables[1].rules.pairPlay = PairPlay::CoopTraining;
+		EXPECT(TrainingCall::MayTrain(coop));
+		TrainingCall coopCall;
+		EXPECT(coopCall.Update(coop, In(true, false), 1000) == Step::None && !coopCall.Called());
+	}
 	if (TEST_FAILURES()) { std::printf("%d failures\n", TEST_FAILURES()); return 1; }
 	std::printf("Training call rules passed.\n");
 	return 0;

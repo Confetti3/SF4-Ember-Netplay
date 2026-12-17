@@ -5999,31 +5999,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "Týmová hra"
 
 msgid "rules.teams.detail"
-msgstr "2v2: dva hráči na každé straně, každý hraje za jednoho bojovníka týmu své strany. Stůl dvojic nikdo nesleduje."
+msgstr "Hraj s parťákem. Na každém stole si vyber týmový režim. Diváci nejsou povoleni."
 
 msgid "rules.teams.unrated"
-msgstr "Zápas 2v2 není hodnocený a nepřináší body."
+msgstr "Týmové zápasy nejsou hodnocené a nepřinášejí body."
 
 msgid "rules.pair_play"
-msgstr "Hra 2v2"
+msgstr "Týmový režim"
 
 msgid "rules.pair_play.scramble"
-msgstr "Scramble"
+msgstr "Scramble 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "Tag"
+msgstr "Tag 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "Tag 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "Dva hráči vlevo si vyberou po jednom bojovníkovi. Hráč vpravo si vybere oba své bojovníky a střídá je."
+
+msgid "rules.pair_play.training"
+msgstr "Společný trénink"
+
+msgid "rules.pair_play.training.detail"
+msgstr "Každý si vyberte jednoho bojovníka a společně procvičujte Cross Assault proti nehybnému týmu. Ukazatel Cross Gauge se automaticky doplňuje."
 
 msgid "rules.pair_play.detail"
 msgstr "Scramble: všichni čtyři bojovníci na obrazovce najednou. Tag: jeden bojovník za stranu na obrazovce a každý hráč střídá svého bojovníka sám."
 
 msgid "room.teams.classic"
-msgstr "Místnost 2v2 je klasická."
+msgstr "Týmová hra používá klasické místnosti."
 
 msgid "room.teams.makes_classic"
-msgstr "Volba 2v2 udělá tuto místnost klasickou."
+msgstr "Volbou týmové hry se místnost změní na klasickou."
 
 msgid "rules.set_length.none"
 msgstr "Bez délky"
@@ -6504,6 +6516,9 @@ msgstr "Aktualizace..."
 
 msgid "public.loading_card"
 msgstr "Hledání místností..."
+
+msgid "public.other_builds"
+msgstr "Žádná otevřená místnost neodpovídá vašemu nastavení. Porovnejte verzi Emberu a soubory hry s hostitelem."
 
 msgid "public.none_all"
 msgstr "Teď nejsou otevřené žádné místnosti. Vytvořte si vlastní a ostatní ji najdou."

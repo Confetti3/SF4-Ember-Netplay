@@ -3,6 +3,7 @@
 #include "RoomTypes.hxx"
 #include "TableSeats.hxx"
 #include "../common/GameCatalog.hxx"
+#include "../common/SkillBadge.hxx"
 
 #include <iterator>
 
@@ -135,10 +136,18 @@ inline bool MatchLowerLag(const Table& table) {
 // A connection check names the seated pair at the table revision this PC's
 // room view shows. The helper reserves it only against its committed copy of
 // the room, so the check waits until that copy seats the same pair at the same
-// revision (`committed` is the local server's view of the same table).
-inline bool ProbePairCommitted(const Table& seen, const Table& committed) {
-	return seen.p1 && seen.p2 && seen.revision == committed.revision &&
-		seen.p1 == committed.p1 && seen.p2 == committed.p2;
+// revision. Use the same opponent as CurrentProbePeer, including partner
+// seats. Co-op Training has no opponent.
+inline bool ProbePairCommitted(const Table& seen, const Table& committed, MemberId local) {
+	if (seen.revision != committed.revision || seen.teams != committed.teams ||
+		seen.rules.pairPlay != committed.rules.pairPlay) return false;
+	const int seat = SeatOfMember(seen, local);
+	if (seat < 0) return false;
+	const int opponentSeat = LayoutOf(seen).Opponent(seat);
+	if (opponentSeat < 0) return false;
+	const MemberId opponent = Seat(seen, opponentSeat).member;
+	return opponent && local != opponent &&
+		Seat(committed, seat).member == local && Seat(committed, opponentSeat).member == opponent;
 }
 
 // What a room type allows: the one place each of its rules is decided. Code
@@ -315,6 +324,25 @@ inline const Member* FindMember(const Snapshot& snapshot, MemberId id) {
 	return found == snapshot.members.end() ? nullptr : &*found;
 }
 
+// Points use the actual shared picks, never a profile main or a default
+// partner. Only the product knows whether a pick names a second fighter.
+inline ReportedPicks PointsPicks(const Member* first, const Member* second) {
+	if (!first || !second || !ember::ValidFighter(first->fighter) || !ember::ValidFighter(second->fighter)) return {};
+	ReportedPicks picks(first->fighter, second->fighter);
+	if (!ember::Catalog().lineup || first->ultra < 0 || second->ultra < 0) return picks;
+	const auto partner = [](const Member& member) {
+		selection::Pick pick;
+		pick.fighter = member.fighter;
+		pick.ultra = member.ultra;
+		const auto lineup = ember::LineupOf(pick);
+		return lineup.size == 2 ? lineup.fighters[1].fighter : -1;
+	};
+	const int a = partner(*first), b = partner(*second);
+	if (ember::ValidFighter(a) && ember::ValidFighter(b) && a != first->fighter && b != second->fighter)
+		picks.partners = {{a, b}};
+	return picks;
+}
+
 // The table `member` fights at from its seat (TableSeats.hxx), or null: queued, watching or nowhere.
 inline const Table* SeatTable(const Snapshot& room, const Member& member) {
 	if (member.table < 0 || member.table >= static_cast<int>(TableCount) || member.seat < 0) return nullptr;
@@ -336,6 +364,26 @@ inline bool PairsOfferedFor(RoomType type) { return ember::Catalog().validPair &
 // queues, and no tournament decides who sits where.
 inline bool PairsOffered(const Snapshot& room) {
 	return PairsOfferedFor(room.type) && !room.tournament.Active();
+}
+// The two private pair-play layouts (DuoVsSolo, CoopTraining) belong to a
+// private Classic room of pairs, never to a public or tournament room.
+inline bool PrivatePairPlayOffered(const Snapshot& room) {
+	return PairsOffered(room) && !room.serverOwned;
+}
+inline bool RoomRulesPlayable(const Snapshot& room, const Rules& rules, Teams teams) {
+	return ember::PlayableRules(rules, teams) &&
+		(!PrivatePairPlay(rules.pairPlay) || (teams == Teams::Pairs && PrivatePairPlayOffered(room)));
+}
+// Every table's rules and seats are legal for this room and its layout. In
+// particular a layout that has fewer seats leaves no occupied or Ready seat
+// outside SeatCount, and a table nobody can watch has no watchers.
+inline bool PairPlayKindValid(const Snapshot& room) {
+	for (const auto& table : room.tables) {
+		if (table.teams != room.teams || !RoomRulesPlayable(room, table.rules, table.teams) ||
+			!HiddenSeatsClear(table) ||
+			(!Watchable(table) && (!table.spectators.empty() || !table.watchingNext.empty()))) return false;
+	}
+	return true;
 }
 // The most tables the room may have: every one of a room of singles, half as many in a room of pairs, whose tables
 // seat four and take the room of two on the board. The room model's one rule for it (SetTableCount, SetTeams).
@@ -509,15 +557,18 @@ inline bool KeepsFighter(const Snapshot& room, MemberId member) {
 	return place.kind == Place::Kind::Seat && room.tables[place.table].keeper == member;
 }
 
-// The member in the seat across from `local`'s at `table` (P1's is P2's; at a
-// table of pairs a partner's is the other side's partner), or nullptr when
-// `local` is not seated there or that seat is empty.
+// The member in the seat across from `local`'s at `table`, or nullptr when
+// `local` is not seated there, that seat is empty, or the layout has no
+// opponent across (CoopTraining's dummy is not a seat). A DuoVsSolo solo has
+// the left point across, and both left seats face that solo.
 inline const Member* SeatOpponent(const Snapshot& snapshot, std::uint8_t table, MemberId local) {
 	if (table >= snapshot.tables.size() || !local) return nullptr;
 	const Table& at = snapshot.tables[table];
 	const int seat = SeatOfMember(at, local);
 	if (seat < 0) return nullptr;
-	const MemberId other = Seat(at, seat ^ 1).member;
+	const int otherSeat = LayoutOf(at).Opponent(seat);
+	if (otherSeat < 0) return nullptr;
+	const MemberId other = Seat(at, otherSeat).member;
 	return other ? FindMember(snapshot, other) : nullptr;
 }
 
@@ -553,6 +604,7 @@ inline bool LocalLeftSeat(const Snapshot& snapshot) {
 // room with no set length (the authority's rule in RoomAuthority::RecordResult).
 // 0 means the set never ends.
 inline std::uint32_t SetGoal(const Snapshot& room, const Table& table) {
+	if (!LayoutOf(table).Scored()) return 0;
 	return (std::max)(static_cast<std::uint32_t>(table.rules.format), RulesOf(room).setAlwaysEnds ? 1u : 0u);
 }
 // The set at `table` never ends (SetGoal 0): its pair plays on until one of
@@ -562,6 +614,7 @@ inline bool SetNeverEnds(const Snapshot& room, const Table& table) { return SetG
 // Whether the game that just ended with `result` leaves the pair to fight on in
 // place, rather than ending the set for the room to rotate.
 inline bool RematchInPlaceOffered(const Snapshot& room, const Table& table, MatchResult result) {
+	if (!LayoutOf(table).Scored()) return true;
 	const auto goal = SetGoal(room, table);
 	const int seat = result == MatchResult::P1Win ? 0 : result == MatchResult::P2Win ? 1 : -1;
 	return goal == 0 || seat < 0 || table.score[seat] + 1 < goal;
@@ -578,6 +631,7 @@ struct SetStanding {
 };
 inline SetStanding StandingAfter(const Snapshot& room, const Table& table, std::uint64_t generation, MatchResult result) {
 	SetStanding standing;
+	if (!LayoutOf(table).Scored()) return standing;
 	const bool ended = generation && table.lastSet.generation == generation;
 	const auto& score = ended ? table.lastSet.score : table.score;
 	standing.score[0] = score[0]; standing.score[1] = score[1];
@@ -639,10 +693,10 @@ inline std::vector<std::int64_t> UnavailableStagesFor(const Snapshot& room, cons
 inline std::pair<MemberId, MemberId> GameSeats(const Table& table, std::uint64_t generation) {
 	return table.lastSet.generation == generation ? std::make_pair(table.lastSet.p1, table.lastSet.p2) : std::make_pair(table.p1, table.p2);
 }
-// Every fighter of that game, in seat order: GameSeats' two at a singles table; at a table of pairs, which never
-// rotates (docs/design/PAIR_TABLES.md), its four seats.
+// Every fighter of that game, in seat order: GameSeats' two at a singles table;
+// at a table of pairs, which never rotates, its laid-out seats.
 inline std::vector<MemberId> GameFighters(const Table& table, std::uint64_t generation) {
-	if (SeatCount(table) > 2) return SeatedMembers(table);
+	if (table.teams == Teams::Pairs) return SeatedMembers(table);
 	const auto seats = GameSeats(table, generation);
 	return {seats.first, seats.second};
 }

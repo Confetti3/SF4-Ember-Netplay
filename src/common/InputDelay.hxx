@@ -91,6 +91,12 @@ constexpr int RecommendedInputDelay(InputDelayBands bands, RoundTrip rtt) {
     return InputDelayBand(bands, rtt.medianMs) > InputDelayBand(bands, rtt.p95Ms) - 1 ? InputDelayBand(bands, rtt.medianMs) :
         InputDelayBand(bands, rtt.p95Ms) - 1;
 }
+// GGPO's ping includes the wait for each end's next poll: at 60 Hz,
+// one frame in total on average. A connection check already times the link.
+constexpr int GamePingPollOvershootMs = 17;
+constexpr int RecommendedInputDelayForGamePing(InputDelayBands bands, RoundTrip ping) {
+    return RecommendedInputDelay(bands, RoundTrip{ping.medianMs - GamePingPollOvershootMs, ping.p95Ms - GamePingPollOvershootMs});
+}
 
 // Where a delay command carries a number, this asks for Auto. It is never
 // stored as a delay: preferences keep Auto in its own autoInputDelay flag.

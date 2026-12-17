@@ -62,9 +62,11 @@ SessionClient::SessionClient(
 	const Callbacks& callbacks,
 	std::string sidecarHash,
 	uint16_t ggpoPort,
-	std::string& name
+	std::string& name,
+	Clock clock
 ):
 	_callbacks(callbacks),
+	_nowMs(clock ? std::move(clock) : Clock(GetTickCount64)),
 	_sidecarHash(sidecarHash),
 	_name(name),
 	_ggpoPort(ggpoPort),
@@ -81,8 +83,6 @@ int SessionClient::Connect(std::unique_ptr<session::ClientTransport> transport,
 	_transport = std::move(transport);
 	_snapshotsEnabled = snapshotsEnabled;
 	_helloPending = sendHello;
-	_joinRequestPending = false;
-	_joinRequestNextStep = 0;
 	return _transport && _transport->State() != session::ConnectionState::Failed ? 0 : -1;
 }
 
@@ -95,18 +95,22 @@ void SessionClient::Disconnect() {
 	_transport.reset();
 	_connected = false;
 	_helloPending = false;
-	_joinRequestPending = false;
-	_joinRequestNextStep = 0;
+	_pendingJoin.reset();
 	_gameplayMessages.clear(); _matchAuthorizationRequired = false;
 	_lobbyData = SessionProtocol::LobbyData::NULL_LOBBY;
 	_matchData.Clear();
 	_cid = {};
 	_roomSnapshot = {};
+	_roomSnapshotReceivedMs = 0;
 	_roomSnapshotSequence = NextRoomSnapshotSequence();
 	_roomError.clear();
 	_nextRoomActionId = 1;
+	_lastRejectedActionId = 0;
+	_lastRejectedReason = room::RejectReason::None;
 	_resultRetry = {}; _finishRetry = {};
-    _actionReplies.clear();
+	_pendingTerminalAcks.clear();
+	_sentRoomActions.clear();
+	_actionReplies.clear();
 	_projectionFrozen = false;
 	_pendingRoomProjection.reset();
 	_queuedGrantProjection.reset();
@@ -114,7 +118,6 @@ void SessionClient::Disconnect() {
 	_appliedRoomProjectionGeneration = 0;
 	_selectedRoomTable = 0;
 	_outstandingReadyRequestNumber = -1;
-	_stepCounter = 0;
 	ClearBattleVerification();
 	_roomEvents.clear();
 }
@@ -173,16 +176,13 @@ bool SessionClient::HandleHelloResponse(json& msg) {
 	// retry loop here can enqueue duplicate full checkpoints while the
 	// accompanying room projection is still crossing a relay.
 	const bool bootstrapAdmitted = _customRoomsRequired && cidMsg.roomMember != 0;
-	_joinRequestPending = !bootstrapAdmitted;
-	if (_joinRequestPending) {
-		_joinRequestNextStep = _stepCounter;
-		TrySendPendingJoinRequest();
-	}
+	if (bootstrapAdmitted) _pendingJoin.reset();
+	else if (!_pendingJoin) _pendingJoin.emplace();
 	return true;
 }
 
 bool SessionClient::HandleJoinReject(json& msg) {
-	_joinRequestPending = false;
+	_pendingJoin.reset();
 	SessionProtocol::SessionJoinReject reject;
 	try {
 		msg.get_to(reject);
@@ -225,10 +225,10 @@ bool SessionClient::HandleDataUpdate(json& msg) {
 		spdlog::info("Client: could not deserialize response");
 		return true;
 	}
-	if (_joinRequestPending && !_customRoomsRequired &&
+	if (_pendingJoin && !_customRoomsRequired &&
 		std::any_of(update.lobbyData.members.begin(), update.lobbyData.members.end(),
 			[&](const SessionProtocol::MemberData& member) { return member.connId == _cid; }))
-		_joinRequestPending = false;
+		_pendingJoin.reset();
 	if (!_roomSnapshot.roomEpoch || !_projectionFrozen) {
 		_lobbyData = update.lobbyData;
 		_matchData = update.matchData;
@@ -315,8 +315,6 @@ int SessionClient::Step()
         if(sent!=session::SendResult::Queued) return -1;
 		_helloPending = false;
 	}
-	++_stepCounter;
-	PumpTerminalAcks();
 	for (const auto& message : incoming) {
 		json msg;
 		// A room transport hands over the payload it already parsed to
@@ -381,7 +379,9 @@ int SessionClient::Step()
 		_verifier->Step(*this, pendingRemoteHashes);
 		for (auto& sender : pendingSlotHashes) _verifier->Step(*this, sender.second);
 	}
+	// A reply or a projection in this poll can retire a request due now.
 	TrySendPendingJoinRequest();
+	PumpTerminalAcks();
 	return 0;
 }
 

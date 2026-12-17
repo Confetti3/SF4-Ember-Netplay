@@ -28,8 +28,8 @@ ui::MatchStripView MatchStripOf(const NetplayStatus& status, const netplay::Play
         const MatchSide& lead = status.matchSeats[side];
         strip.names[side] = lead.name; strip.links[side] = lead.link; strip.badges[side] = badge(lead);
     }
-    // A table of pairs seats a partner a side (seats 2 and 3): such a side is its fighters, lead first, each with their
-    // own link.
+    // A side with a partner (its own seat 2 or 3 in the HUD order NetplayStatus fills) is its fighters, lead first,
+    // each with their own link. Co-op's second human is at 2 and the right side stays empty; 2v1 is 0+2 against solo 1.
     for (std::size_t side = 0; side < 2; ++side) {
         if (status.matchSeats[side + 2].name.empty()) continue;
         for (const std::size_t seat : {side, side + 2}) {

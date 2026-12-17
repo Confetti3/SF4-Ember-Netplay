@@ -5999,31 +5999,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "Jeu en équipe"
 
 msgid "rules.teams.detail"
-msgstr "2v2 : deux joueurs par côté, chacun joue un combattant de l'équipe de son côté. Personne ne regarde une table de duos."
+msgstr "Jouez en duo. Choisissez le mode de jeu à chaque table. Les spectateurs sont désactivés."
 
 msgid "rules.teams.unrated"
-msgstr "Une partie 2v2 n'est pas classée et ne donne pas de points."
+msgstr "Les parties en équipe ne sont pas classées et ne rapportent pas de points."
 
 msgid "rules.pair_play"
-msgstr "Mode 2v2"
+msgstr "Mode en équipe"
 
 msgid "rules.pair_play.scramble"
-msgstr "Scramble"
+msgstr "Scramble 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "Tag"
+msgstr "Tag 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "Tag 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "À gauche, les deux joueurs choisissent chacun un combattant. À droite, le joueur choisit ses deux combattants et alterne entre eux."
+
+msgid "rules.pair_play.training"
+msgstr "Entraînement en duo"
+
+msgid "rules.pair_play.training.detail"
+msgstr "Choisissez chacun un combattant et entraînez-vous au Cross Assault face à une équipe immobile. La jauge de Cross se recharge automatiquement."
 
 msgid "rules.pair_play.detail"
 msgstr "Scramble : les quatre combattants à l'écran en même temps. Tag : un combattant par côté à l'écran, et chaque joueur fait entrer son propre combattant."
 
 msgid "room.teams.classic"
-msgstr "Un salon 2v2 est classique."
+msgstr "Le jeu en équipe se déroule dans les salons classiques."
 
 msgid "room.teams.makes_classic"
-msgstr "Choisir 2v2 rend ce salon classique."
+msgstr "Choisir le jeu en équipe transforme ce salon en salon classique."
 
 msgid "rules.set_length.none"
 msgstr "Pas de longueur"
@@ -6504,6 +6516,9 @@ msgstr "Actualisation..."
 
 msgid "public.loading_card"
 msgstr "Recherche de salons..."
+
+msgid "public.other_builds"
+msgstr "Aucun salon ouvert n’est compatible. Vérifiez que votre version d’Ember et les fichiers du jeu correspondent à ceux de l’hôte."
 
 msgid "public.none_all"
 msgstr "Aucun salon ouvert pour le moment. Créez-en un et les autres le trouveront."

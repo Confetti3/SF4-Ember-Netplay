@@ -125,7 +125,7 @@ namespace sf4e {
 			// and P2): two entries, or none in a match of two (every SF4 and SFV match), whose wire form has no key
 			// for them.
 			std::vector<PartnerSeat> partners;
-			// How many fighters the match plays: 2, or 4 with partners.
+			// Each additional human brings a partner record, left side first.
 			std::size_t Fighters() const { return 2 + partners.size(); }
 			// Fighter `slot`'s pick, payload and delay (0 and 1: the leads, 2 and 3: the partners).
 			const sf4e::wire::ConfirmedCharaConditions& CharaOf(std::size_t slot) const { return slot < 2 ? chara[slot] : partners[slot - 2].chara; }
@@ -523,10 +523,10 @@ namespace sf4e {
 			value.partners.clear();
 			const auto partners = j.find("partners");
 			if (partners != j.end()) {
-				if (!partners->is_array() || partners->size() != 2)
-					throw nlohmann::json::out_of_range::create(406, "A match of pairs has one partner a side", &*partners);
-				value.partners.resize(2);
-				for (std::size_t side = 0; side < 2; ++side) partners->at(side).get_to(value.partners[side]);
+				if (!partners->is_array() || partners->empty() || partners->size() > 2)
+					throw nlohmann::json::out_of_range::create(406, "A team match carries one or two partners", &*partners);
+				value.partners.resize(partners->size());
+				for (std::size_t side = 0; side < value.partners.size(); ++side) partners->at(side).get_to(value.partners[side]);
 			}
 			value.inputDelay = defaults.inputDelay;
 			const auto delay = j.find("inputDelay");

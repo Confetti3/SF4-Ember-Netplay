@@ -5999,31 +5999,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "チームプレイ"
 
 msgid "rules.teams.detail"
-msgstr "2v2: 各サイド2人で、それぞれがチームのキャラクター1人を使います。ペアのテーブルは観戦できません。"
+msgstr "仲間とチームを組み、テーブルごとにモードを選びます。観戦はできません。"
 
 msgid "rules.teams.unrated"
-msgstr "2v2の試合はランクつきではなく、ポイントもたまりません。"
+msgstr "チーム戦はランク対象外で、ポイントもたまりません。"
 
 msgid "rules.pair_play"
-msgstr "2v2のルール"
+msgstr "チームモード"
 
 msgid "rules.pair_play.scramble"
-msgstr "スクランブル"
+msgstr "スクランブル 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "タッグ"
+msgstr "タッグ 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "タッグ 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "左側の2人はそれぞれ1キャラクターを選びます。右側の1人は2キャラクターを選び、交代しながら操作します。"
+
+msgid "rules.pair_play.training"
+msgstr "協力トレーニング"
+
+msgid "rules.pair_play.training.detail"
+msgstr "1人ずつキャラクターを選び、動かない相手に2人でクロスアサルトを練習します。クロスゲージは自動で回復します。"
 
 msgid "rules.pair_play.detail"
 msgstr "スクランブル: 4人のキャラクターが同時に画面に出ます。タッグ: 画面には各サイド1人で、各プレイヤーが自分のキャラクターに交代します。"
 
 msgid "room.teams.classic"
-msgstr "2v2のルームはクラシックです。"
+msgstr "チームプレイではクラシックルームを使います。"
 
 msgid "room.teams.makes_classic"
-msgstr "2v2を選ぶと、このルームはクラシックになります。"
+msgstr "チームプレイを選ぶと、このルームはクラシックになります。"
 
 msgid "rules.set_length.none"
 msgstr "セットなし"
@@ -6504,6 +6516,9 @@ msgstr "更新中..."
 
 msgid "public.loading_card"
 msgstr "ルームを探しています..."
+
+msgid "public.other_builds"
+msgstr "開いているルームはありますが、互換性がありません。Ember のバージョンとゲームファイルがホストと同じか確認してください。"
 
 msgid "public.none_all"
 msgstr "現在、開いているルームはありません。ルームを作成すれば、ほかの人が見つけられます。"

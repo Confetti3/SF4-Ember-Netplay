@@ -260,6 +260,10 @@ Result RoomAuthority::BindTournament(const TournamentBinding& binding) {
 	// A tournament match is scored; a Practice room's games end only on time.
 	// An Arcade room seats whoever sits down, not the bound fighters.
 	if (snapshot_.practice || !RulesOf(snapshot_).tournamentBindable) return Reject(RejectReason::Unauthorized);
+	Snapshot bound = snapshot_;
+	bound.tournament = binding;
+	for (const auto& table : bound.tables)
+		if (!RoomRulesPlayable(bound, table.rules, table.teams)) return Reject(RejectReason::InvalidRules);
 	auto& current = snapshot_.tournament;
 	if (current.Active()) {
 		// A room plays one match; a newer binding for it replaces the old one.

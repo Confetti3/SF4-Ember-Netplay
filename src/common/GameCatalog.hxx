@@ -140,7 +140,7 @@ struct GameCatalog {
 	// fighter (SFxT's team: the point, then the partner). A game declares its
 	// lineup's size here, the same for every pick it is given. Null for a pick
 	// of one fighter (SF4, SFV): its fighter in its costume and colour.
-	// Pictures and names only: no rule, room or message reads it.
+	// The same lineup names the fighters credited for a confirmed 1v1 game.
 	Lineup (*lineup)(const sf4e::selection::Pick& pick);
 	// The bytes every seat's pick carries beside it (SeatPayload.hxx,
 	// docs/design/SEAT_PAYLOAD.md): exactly this many, at most

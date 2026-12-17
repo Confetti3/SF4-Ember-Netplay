@@ -263,19 +263,21 @@ void ApplicationShell::UpdatePostMatch(const ShellView& v, const room::Snapshot&
         }
         // The WIN over, the prompt goes on over the room's results
         // (Branding::rematchOnResults), so Rematch never needs the player to
-        // find their table and Ready: the answers over the WIN no longer
-        // stand (the opponent's Rematch stays as their Ready in the room), and
-        // a Back pressed over it, most often a press meant to skip its
-        // scenes, is taken back, the player having answered (no seat is left
-        // for it). Character select still goes to the fighter select.
+        // find their table and Ready. Only shortcut controls restart the
+        // question: confirmed decisions and their original deadline stand.
+        // A single Back shortcut can be a leftover press to skip a scene.
+        // With confirm-only controls, Back to room was a deliberate choice:
+        // honour it, just like Character select, without a second question.
         // The WIN is over on either sign, as the Back below reads it: the game
         // reaches its main menu a frame or more before the match is PostMatch.
         if (onResultsRule && !p.onResults && (!Fighting(v.session.match) || v.atMainMenu) && !p.starting) {
             p.onResults = true;
-            if (p.left && p.after == AfterPostMatch::None) { p.left = false; p.answered = true; }
-            if (!p.left) {
-                for (auto& o : p.others) o.chose = o.declined = false;
-                p.until = now + PostMatchSeconds;
+            if (DirectAnswers()) {
+                if (p.left && p.after == AfterPostMatch::None) { p.left = false; p.answered = true; }
+                if (!p.left) {
+                    for (auto& o : p.others) o.chose = o.declined = false;
+                    p.until = now + PostMatchSeconds;
+                }
             }
         }
         // A press made to skip the WIN's scenes lands on the prompt as it
@@ -285,8 +287,10 @@ void ApplicationShell::UpdatePostMatch(const ShellView& v, const room::Snapshot&
         // Put in front on the results screen once, as the room comes back.
         if (p.onResults && !p.resultsShown && !p.left && open) {
             p.resultsShown = true;
-            if (nav.Screen() != "post-match") nav.Push("post-match");
-            nav.Prefer("again");
+            if (nav.Screen() != "post-match") {
+                nav.Push("post-match");
+                nav.Prefer("again");
+            } else if (DirectAnswers()) nav.Prefer("again");
         }
         // The set's end as the room first shows it: the pair still together there
         // stayed (PostMatchPrompt::pairStayed); apart, the set's rotation moved them.

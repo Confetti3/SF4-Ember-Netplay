@@ -60,13 +60,15 @@ public:
         int seat = 0;
         const Table* at = LocalTable(room, seat);
         if (!at) return true;
-        const MemberId opponent = Seat(*at, seat ^ 1).member;
+        const int opponentSeat = LayoutOf(*at).Opponent(seat);
+        const MemberId opponent = opponentSeat >= 0 ? Seat(*at, opponentSeat).member : 0;
         return (!opponent || ArcadeAwaitsNew(*at)) && !Seat(*at, seat).ready && (at->phase == TablePhase::Idle || at->phase == TablePhase::Waiting);
     }
     Step Update(const Snapshot& room, const Input& in, std::uint64_t nowMs) {
         int seat = 0;
         const Table* at = LocalTable(room, seat);
-        const MemberId opponent = at ? Seat(*at, seat ^ 1).member : 0;
+        const int opponentSeat = at ? LayoutOf(*at).Opponent(seat) : -1;
+        const MemberId opponent = opponentSeat >= 0 ? Seat(*at, opponentSeat).member : 0;
         const bool open = at && (at->phase == TablePhase::Idle || at->phase == TablePhase::Waiting);
         const bool waiting = opponent && open && !Seat(*at, seat).ready && !ArcadeAwaitsNew(*at);
         if (state_ != State::Idle && (!waiting || at->id != table_ || opponent != opponent_ || room.roomEpoch != roomEpoch_)) Reset();

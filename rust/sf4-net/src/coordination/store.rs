@@ -252,6 +252,10 @@ impl Store {
         self.0.lock().await.observed.subscribe()
     }
 
+    pub(super) async fn applied_index(&self) -> Option<u64> {
+        self.0.lock().await.machine.applied.map(|id| id.index)
+    }
+
     /// The membership entry applied by the state machine.  OpenRaft's
     /// metrics expose the effective (possibly joint, merely appended)
     /// configuration; authority and retirement proofs must use this durable
@@ -299,6 +303,20 @@ impl Store {
                 .map(|(id, _)| *id)
                 .collect(),
             memory.machine.member_history.clone(),
+        )
+    }
+
+    /// The voters, all members and the node that wrote the applied membership
+    /// entry, read together under one state-machine lock. The writer is the
+    /// leader whose membership handed authority away: a helper promoted to
+    /// the room's only vote must not hand it back to that leader.
+    pub async fn applied_membership(&self) -> (BTreeSet<u64>, BTreeSet<u64>, Option<u64>) {
+        let memory = self.0.lock().await;
+        let membership = &memory.machine.membership;
+        (
+            membership.voter_ids().collect(),
+            membership.nodes().map(|(id, _)| *id).collect(),
+            membership.log_id().as_ref().map(|id| id.leader_id.node_id),
         )
     }
 
@@ -495,6 +513,7 @@ impl RaftStorage<RoomTypes> for Store {
         }
         memory.observations = memory.observations.saturating_add(replaced);
         memory.publish_commit();
+        super::cost::applied(entries.len());
         Ok(receipts)
     }
     async fn get_snapshot_builder(&mut self) -> Self {

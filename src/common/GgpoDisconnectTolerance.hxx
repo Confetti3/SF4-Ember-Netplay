@@ -16,9 +16,10 @@
 //  - openraft's 10-12 s election timeout; a term change leaves a started
 //    match alone.
 //
-// P1's spectator streams inherit the value, but SpectatorPolicy can drop a
-// spectator sooner. A spectator client's own link has no silence timeout:
-// GGPO's spectator backend rejects the setting.
+// P1's spectator streams inherit the value, and SpectatorPolicy gives a
+// spectator that still answers the same time to catch up. A spectator
+// client's own link has no silence timeout: GGPO's spectator backend rejects
+// the setting.
 
 #include <ggponet.h>
 

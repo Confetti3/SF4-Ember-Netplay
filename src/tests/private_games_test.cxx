@@ -108,9 +108,28 @@ void OldReportsAreDropped() {
 	reports.Add(Game(2), PrivateReports::KeptMs);
 	auto due = reports.TakeDue(PrivateReports::KeptMs + 1);
 	CHECK(due && due->second.generation == 2);
-	for (std::uint64_t generation = 3; generation < 3 + PrivateReports::Kept + 1; ++generation) reports.Add(Game(generation), 0);
-	reports.Finish(due->first, false, 0);
-	CHECK(reports.TakeDue(0)->second.generation == 4); // the oldest past Kept went
+	const auto now = PrivateReports::KeptMs + 2;
+	for (std::uint64_t generation = 3; generation < 3 + PrivateReports::Kept + 1; ++generation) reports.Add(Game(generation), now);
+	reports.Finish(due->first, false, now);
+	auto next = reports.TakeDue(now);
+	CHECK(next && next->second.generation == 4); // the oldest past Kept went
+}
+
+void ALateAnswerNeverConsumesTheNextGame() {
+	PrivateReports reports;
+	reports.Add(Game(1), 0);
+	const auto sent = reports.TakeDue(0);
+	CHECK(sent && !reports.Empty());
+	const auto now = PrivateReports::KeptMs + 1;
+	reports.Add(Game(2), now);
+	CHECK(!reports.TakeDue(now));
+	reports.Finish(sent->first, true, now);
+	const auto next = reports.TakeDue(now);
+	CHECK(next && next->second.generation == 2);
+	reports.Finish(sent->first, false, now);
+	CHECK(!reports.Empty());
+	reports.Finish(next->first, false, now);
+	CHECK(reports.Empty());
 }
 
 } // namespace
@@ -120,6 +139,7 @@ int main() {
 	OnlyAPrivateRoomsWinPlayedHereIsReported();
 	ReportsGoOneAtATimeAndAnUnreachableBridgeIsTriedAgain();
 	OldReportsAreDropped();
+	ALateAnswerNeverConsumesTheNextGame();
 	std::printf("private games tests passed\n");
 	return 0;
 }

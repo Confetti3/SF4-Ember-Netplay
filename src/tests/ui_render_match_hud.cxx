@@ -143,6 +143,14 @@ void CheckMatchHudBadges(){
     for(const auto& window:windows){
         const ImVec2 size(window[0],window[1]);
         const float gs=(std::min)(window[1]/720.f,window[0]/1280.f),gx0=(window[0]-1280*gs)*.5f;
+        // Both layouts cover the game's native player label, even over a dummy.
+        MatchStripView pair;
+        pair.team[0]={{"Player 1",sf4e::NetworkLink::Wired,{}},{"Player 2",sf4e::NetworkLink::Wireless,{}}};
+        const auto coop=MatchStripGeometry(pair,ImVec2(0,0),size);
+        Require(coop.names[0].valid&&coop.names[1].valid&&coop.names[0].y0<coop.names[1].y0,"Co-op exposed the native third-player label");
+        pair.names[1]="Player 3";
+        const auto duo=MatchStripGeometry(pair,ImVec2(0,0),size);
+        Require(duo.names[0].valid&&duo.names[1].valid&&duo.names[0].y0<duo.names[1].y0,"2v1 lost its solo plate or teammate");
         for(const char* name:{"P1","A name long enough to be cut short"}){
             MatchStripView plain;plain.names[0]=plain.names[1]=name;plain.layout=1;
             MatchStripView marked=plain;marked.badges[0]=marked.badges[1]=sf4e::SkillBadge::Placing();

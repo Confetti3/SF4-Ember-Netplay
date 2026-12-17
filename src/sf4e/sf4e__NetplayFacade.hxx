@@ -64,8 +64,10 @@ namespace sf4e {
 		// loss, join rejections), or empty.
 		char lastError[256] = { 0 };
 		NoticeSeverity lastErrorSeverity = NoticeSeverity::Info;
-        // The match's fighters in seat order (CaptureMatchSeats): the leads, then a table of pairs' partners; and each
-        // one's own link as the game hears it (LinkSample::seats).
+        // The match's HUD fighters in strip side order: side 0 leads at 0 and partners at 2, side 1 leads at 1 and
+        // partners at 3 (StatusOf places a room table's seats here). A co-op table's two humans share side 0 as 0 and
+        // 2 with the right side empty, and 2v1 leaves 0+2 against 1. Each one's own link as the game hears it
+        // (LinkSample::seats).
         MatchSide matchSeats[MaxMatchSeats];
         SeatLink seatLinks[MaxMatchSeats];
         // The local member's table's terms, for the match HUD's team panel (MatchStripOf): its set length, rounds,

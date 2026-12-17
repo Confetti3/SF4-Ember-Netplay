@@ -24,6 +24,7 @@ vcpkg_from_github(
         "ignored-inputs.patch"
         "n-player-prediction.patch"
         "send-errors.patch"
+        "spectator-outage-window.patch"
 )
 
 # clang (the laptop's cross build) rejects the extra class qualification of this

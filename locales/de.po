@@ -5999,31 +5999,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "Teamspiel"
 
 msgid "rules.teams.detail"
-msgstr "2v2: zwei Spieler je Seite, jeder spielt einen Kämpfer des Teams seiner Seite. An einem Tisch mit Paaren schaut niemand zu."
+msgstr "Spielt zu zweit im Team. Wählt den Teammodus für jeden Tisch. Zuschauen ist nicht möglich."
 
 msgid "rules.teams.unrated"
-msgstr "Ein 2v2-Spiel wird nicht gewertet und bringt keine Punkte."
+msgstr "Teamspiele werden nicht gewertet und bringen keine Punkte."
 
 msgid "rules.pair_play"
-msgstr "2v2-Modus"
+msgstr "Teammodus"
 
 msgid "rules.pair_play.scramble"
-msgstr "Scramble"
+msgstr "Scramble 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "Tag"
+msgstr "Tag 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "Tag 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "Links wählen zwei Spieler je einen Kämpfer. Rechts wählt ein Spieler beide Kämpfer und wechselt zwischen ihnen."
+
+msgid "rules.pair_play.training"
+msgstr "Koop-Training"
+
+msgid "rules.pair_play.training.detail"
+msgstr "Wählt je einen Kämpfer und übt gemeinsam Cross Assault gegen ein unbewegliches Team. Die Cross Gauge füllt sich automatisch wieder auf."
 
 msgid "rules.pair_play.detail"
 msgstr "Scramble: alle vier Kämpfer gleichzeitig im Bild. Tag: ein Kämpfer je Seite im Bild, und jeder Spieler wechselt seinen eigenen Kämpfer ein."
 
 msgid "room.teams.classic"
-msgstr "Ein 2v2-Raum ist klassisch."
+msgstr "Teamspiele finden in klassischen Räumen statt."
 
 msgid "room.teams.makes_classic"
-msgstr "Mit 2v2 wird dieser Raum klassisch."
+msgstr "Mit Teamspiel wird dieser Raum klassisch."
 
 msgid "rules.set_length.none"
 msgstr "Keine Satzlänge"
@@ -6504,6 +6516,9 @@ msgstr "Wird aktualisiert..."
 
 msgid "public.loading_card"
 msgstr "Räume werden gesucht..."
+
+msgid "public.other_builds"
+msgstr "Keiner der offenen Räume passt zu Ihrer Installation. Vergleichen Sie Ihre Ember-Version und Spieldateien mit denen des Gastgebers."
 
 msgid "public.none_all"
 msgstr "Gerade sind keine Räume offen. Erstellen Sie einen, dann können andere ihn finden."

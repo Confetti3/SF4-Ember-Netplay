@@ -242,6 +242,8 @@ impl IrohRpc {
             None => builder,
         };
         let endpoint = builder.bind().await.map_err(|_| failure())?;
+        crate::helper_log::endpoint::watch(&endpoint, "room endpoint");
+        crate::coordination::cost::log_each_minute();
         // Binding only allocates the local socket. In relay-only mode an
         // immediately advertised address has no relay route yet, so a new
         // learner's first Raft RPC pays relay selection, registration, and
@@ -303,7 +305,10 @@ impl IrohRpc {
         let (expired, admitted) = {
             let mut routes = self.routes.write().await;
             let expired = routes.sweep(Instant::now());
-            (expired, routes.admit(incarnation, address, primary, self.limit))
+            (
+                expired,
+                routes.admit(incarnation, address, primary, self.limit),
+            )
         };
         for id in expired {
             self.forget_dial(id);
@@ -317,7 +322,10 @@ impl IrohRpc {
     /// route is accepted only for the authority read in `serve`; vote,
     /// append, snapshot, and proposal RPCs remain fenced immediately.
     pub async fn retire(&self, incarnation: u64) {
-        self.routes.write().await.retire(incarnation, Instant::now());
+        self.routes
+            .write()
+            .await
+            .retire(incarnation, Instant::now());
     }
     pub async fn revoke(&self, incarnation: u64) {
         self.routes.write().await.revoke(incarnation);
@@ -428,7 +436,8 @@ impl IrohRpc {
             .map(|binding| binding.coordination.id.to_string())
             .ok_or_else(failure)?;
         let bytes =
-            <Self as RpcTransport>::call(self, target, expected, Method::Authority, vec![0]).await?;
+            <Self as RpcTransport>::call(self, target, expected, Method::Authority, vec![0])
+                .await?;
         serde_json::from_slice(&bytes).map_err(|_| failure())
     }
 
@@ -543,6 +552,7 @@ impl IrohRpc {
                                 let _peer_bytes = peer_bytes.acquire_many(size as u32).await.map_err(|_| failure())?;
                                 let _bytes = owner.body_budget.acquire_many(size as u32).await.map_err(|_| failure())?;
                                 let body = read_sized(&mut recv, size).await?;
+                                crate::coordination::cost::received(method, size);
                                 let response = coordinator.dispatch(source, method, &body).await?;
                                 write_body(&mut send, &response).await?;
                                 send.finish().map_err(|_| failure())?;
@@ -649,6 +659,7 @@ impl RpcTransport for IrohRpc {
                 send.write_u64(target).await?;
                 send.write_u8(method.byte()).await?;
                 write_body(&mut send, &body).await?;
+                crate::coordination::cost::sent(method, body.len());
                 send.finish().map_err(|_| failure())?;
                 // Every response is a small Raft reply, receipt or claim.
                 let result = read_body(&mut recv, MAX_RPC_RESPONSE).await;

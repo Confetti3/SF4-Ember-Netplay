@@ -110,6 +110,8 @@ static json Row(const std::string& id = Hex32) {
 // field by field, and never fails a row over a detail.
 static void TestRoomListDetails() {
 	using netplay::publicrooms::Room;
+	const auto other = session::DecodeRoomList({{"rooms", json::array()}, {"other_builds", true}});
+	CHECK(other && other->otherBuilds && other->rooms.empty());
 	const auto decode = [](json row, const json& extra = json::object()) {
 		for (auto it = extra.begin(); it != extra.end(); ++it) row[it.key()] = it.value();
 		return session::DecodeRoomList({{"rooms", json::array({row})}});

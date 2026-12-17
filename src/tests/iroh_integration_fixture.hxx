@@ -67,7 +67,7 @@ inline bool ConfigureIrohIntegrationPeer(IrohIntegrationPeer& peer,
     return true;
 }
 
-inline bool PumpIrohRecoveryPeers(const std::vector<IrohServerPeer*>& peers) {
+inline bool PumpIrohRecoveryPeers(const std::vector<IrohServerPeer*>& peers, ULONGLONG roomNow = GetTickCount64()) {
     // Poll the room and install the current committed authority before any
     // SessionServer::Step.  A passive server still steps so its transport and
     // recovery gate remain exercised on every helper-backed peer.
@@ -81,7 +81,7 @@ inline bool PumpIrohRecoveryPeers(const std::vector<IrohServerPeer*>& peers) {
         }
     }
     for (auto* peer : peers) {
-        peer->server->AdvanceCustomRoom(GetTickCount64());
+        peer->server->AdvanceCustomRoom(roomNow);
         if (peer->server->Step() != 0) {
             std::cerr << "Server step failed: room=" << static_cast<int>(peer->room->GetState())
                 << " revision=" << peer->room->Coordination().revision << " error=" << peer->room->Error() << '\n';

@@ -262,13 +262,22 @@ Result RoomAuthority::ApplySetRules(MemberId member, const Action& action, Table
 	// An Arcade room's rules are the room's, chosen when it was created.
 	if (RulesOf(snapshot_).rulesFixed) return Reject(RejectReason::Unauthorized);
 	if (!CanEditRules(member)) return Reject(RejectReason::NotHost);
-	if (GameUnderWay(*table) || !ember::PlayableRules(action.rules, table->teams)) return Reject(RejectReason::InvalidRules);
-	// A different set length or rotation starts a new set. Round count, time and
-	// edition apply from the next game and keep the score.
-	const bool newSet = action.rules.format != table->rules.format || action.rules.rotation != table->rules.rotation;
+	if (GameUnderWay(*table) || !RoomRulesPlayable(snapshot_, action.rules, table->teams)) return Reject(RejectReason::InvalidRules);
+	// Shrinking the layout may not hide a seated or Ready occupant.
+	const int oldSeats = SeatCount(*table);
+	const int newSeats = PlayersAt(table->teams, action.rules.pairPlay);
+	if (!HiddenSeatsClear(*table, newSeats)) return Reject(RejectReason::InvalidRules);
+	// A different set length, rotation or seat layout starts a new set. Round
+	// count, time and edition apply from the next game and keep the score.
+	const bool newSet = action.rules.format != table->rules.format || action.rules.rotation != table->rules.rotation ||
+		newSeats != oldSeats;
 	table->rules = action.rules;
+	ClearHiddenSeats(*table);
 	if (newSet) { table->streakHolder = 0; table->streak = 0; }
-	ResetTable(*table, newSet); return Accept();
+	ResetTable(*table, newSet);
+	SeatQueued(*table);
+	NormalizeTableMembers(*table);
+	return Accept();
 }
 
 // The room becomes one of pairs, or one of singles again, when TeamsRefusal
@@ -287,6 +296,7 @@ Result RoomAuthority::ApplySetTeams(MemberId member, const Action& action) {
 		ClearReadiness(table);
 		table.teams = action.teams;
 		table.rules = RulesSwitchedTo(table.rules, action.teams);
+		ClearHiddenSeats(table);
 		table.streakHolder = 0; table.streak = 0;
 		ResetTable(table, true);
 		SeatQueued(table);
@@ -433,7 +443,7 @@ Result RoomAuthority::ApplyReadiness(MemberId member, const Action& action, Tabl
 	if (action.kind == ActionKind::Ready && held.ready) return Reject(RejectReason::WrongPhase);
 	// A side of a table of pairs never fields a pair the game refuses: the
 	// Ready that would complete it is refused, and its player picks again.
-	if (action.kind == ActionKind::Ready && SeatCount(*table) == 4 && !SidePairAllowed(*table, seat)) return Reject(RejectReason::PairNotAllowed);
+	if (action.kind == ActionKind::Ready && !SidePairAllowed(*table, seat)) return Reject(RejectReason::PairNotAllowed);
 	// A bound table reserves a generation when both are ready; refuse before
 	// anything changes if none is left.
 	if (action.kind == ActionKind::Ready && BoundTable(*table) &&
@@ -469,7 +479,9 @@ void RoomAuthority::ReleaseReady(Table& table, int seat, Member& item) {
 // the game allows; true while the other seat of the side has not readied (its
 // own Ready is judged then).
 bool RoomAuthority::SidePairAllowed(const Table& table, int seat) const {
-	const SeatView pair = Seat(table, PairSeatOf(seat));
+	const int mate = TeammateSeat(table, seat);
+	if (mate < 0) return true;
+	const SeatView pair = Seat(table, mate);
 	const Member* own = Find(Seat(table, seat).member);
 	const Member* other = Find(pair.member);
 	if (!pair.ready || !own || !other) return true;
@@ -532,9 +544,11 @@ Result RoomAuthority::ApplyRecordResult(MemberId member, const Action& action, T
 	if (!action.continued || !pendingContinued_[id]) return EndMatch(id, table->matchGeneration, action.result, action.game);
 	// Both fighters went on to a rematch in the same battle: the game counts,
 	// and the match, its spectators and its stream go on.
-	RecordWonGame(id, *table, action.result, action.game);
-	if (action.result == MatchResult::P1Win) ++table->score[0];
-	else if (action.result == MatchResult::P2Win) ++table->score[1];
+	if (!TrainingTable(*table)) {
+		RecordWonGame(id, *table, action.result, action.game);
+		if (action.result == MatchResult::P1Win) ++table->score[0];
+		else if (action.result == MatchResult::P2Win) ++table->score[1];
+	}
 	gamesScored_[id] = action.game + 1;
 	table->resultPending = false;
 	resultReporter_[id] = 0;

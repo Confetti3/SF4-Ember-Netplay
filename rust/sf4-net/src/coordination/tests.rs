@@ -142,9 +142,10 @@ fn proposal(node: &Coordinator, request: &str, base: u64, data: &str) -> Proposa
     }
 }
 
-#[test]
-fn probe_binding_requires_committed_fighter_pair_and_exact_revision() {
-    let checkpoint = json!({
+/// A committed proposal with four authenticated room members (1..=4), each
+/// with its own incarnation, endpoint, and room row.
+fn probe_pair_checkpoint(tables: serde_json::Value) -> String {
+    json!({
         "version": 1,
         "request": 9,
         "term": 4,
@@ -153,7 +154,8 @@ fn probe_binding_requires_committed_fighter_pair_and_exact_revision() {
             "members": [
                 {"member": 1, "incarnation": 11, "data": {"authenticatedEndpoint": "source"}},
                 {"member": 2, "incarnation": 22, "data": {"authenticatedEndpoint": "target"}},
-                {"member": 3, "incarnation": 33, "data": {"authenticatedEndpoint": "spectator"}}
+                {"member": 3, "incarnation": 33, "data": {"authenticatedEndpoint": "spectator"}},
+                {"member": 4, "incarnation": 44, "data": {"authenticatedEndpoint": "fourth"}}
             ],
             "room": {
                 "version": 2,
@@ -161,23 +163,66 @@ fn probe_binding_requires_committed_fighter_pair_and_exact_revision() {
                     "members": [
                         {"id": 1, "fighter": 3},
                         {"id": 2, "fighter": 7},
-                        {"id": 3, "fighter": 12}
+                        {"id": 3, "fighter": 12},
+                        {"id": 4, "fighter": 16}
                     ],
-                    "tables": [
-                        {"revision": 42, "p1": 1, "p2": 2},
-                        {"revision": 43, "p1": 1, "p2": 3}
-                    ]
+                    "tables": tables
                 }
             }
         }
-    });
-    let encoded = checkpoint.to_string();
+    })
+    .to_string()
+}
+
+/// Whether fixture member `source` (1..=4) may probe `target` at `revision`
+/// through the public committed-checkpoint gate.
+fn probe_bound(checkpoint: &str, source: u64, target: u64, revision: u64) -> bool {
+    let member = |id: u64| match id {
+        1 => (11, "source"),
+        2 => (22, "target"),
+        3 => (33, "spectator"),
+        4 => (44, "fourth"),
+        _ => panic!("no fixture member {id}"),
+    };
+    let (source_incarnation, source_endpoint) = member(source);
+    let (target_incarnation, target_endpoint) = member(target);
+    committed_probe_pair_bound(
+        checkpoint,
+        source_incarnation,
+        target_incarnation,
+        source_endpoint,
+        target_endpoint,
+        revision,
+    )
+}
+
+/// Check all `4 * 4` ordered source/target combinations against the pair set
+/// a single committed table at revision 42 should accept.
+fn assert_probe_pairs(table: serde_json::Value, accepted: &[(u64, u64)]) {
+    let checkpoint = probe_pair_checkpoint(json!([table]));
+    for source in 1..=4 {
+        for target in 1..=4 {
+            assert_eq!(
+                probe_bound(&checkpoint, source, target, 42),
+                accepted.contains(&(source, target)),
+                "source {source}, target {target}, checkpoint {checkpoint}"
+            );
+        }
+    }
+}
+
+#[test]
+fn probe_binding_requires_committed_fighter_pair_and_exact_revision() {
+    let encoded = probe_pair_checkpoint(json!([
+        {"revision": 42, "p1": 1, "p2": 2},
+        {"revision": 43, "p1": 1, "p2": 3}
+    ]));
     assert!(committed_probe_pair_bound(
         &encoded, 11, 22, "source", "target", 42
     ));
     // The player UI offers a connection check before Ready publishes a
     // fighter selection. The authenticated occupied seats are sufficient.
-    let mut before_ready = checkpoint.clone();
+    let mut before_ready: serde_json::Value = serde_json::from_str(&encoded).unwrap();
     before_ready["checkpoint"]["room"]["snapshot"]["members"][0]["fighter"] = json!(-1);
     before_ready["checkpoint"]["room"]["snapshot"]["members"][1]["fighter"] = json!(-1);
     assert!(committed_probe_pair_bound(
@@ -210,6 +255,125 @@ fn probe_binding_requires_committed_fighter_pair_and_exact_revision() {
     assert!(!committed_probe_pair_bound(
         &encoded, 44, 22, "source", "target", 42
     ));
+}
+
+#[test]
+fn committed_probe_pair_bound_follows_the_committed_table_layout() {
+    // Legacy singles tables omit teams, pair_play and partners.
+    assert_probe_pairs(json!({"revision": 42, "p1": 1, "p2": 2}), &[(1, 2), (2, 1)]);
+    // Scramble is the absent pair_play; Tag has the same two opposing pairs.
+    for pair_play in [None, Some(0), Some(1)] {
+        let mut table = json!({
+            "revision": 42,
+            "teams": 1,
+            "p1": 1,
+            "p2": 2,
+            "partners": {"members": [3, 4]}
+        });
+        if let Some(pair_play) = pair_play {
+            table["rules"] = json!({"pair_play": pair_play});
+        }
+        assert_probe_pairs(table, &[(1, 2), (2, 1), (3, 4), (4, 3)]);
+    }
+    // DuoVsSolo: the lead and the solo, or the left partner and the solo.
+    assert_probe_pairs(
+        json!({
+            "revision": 42,
+            "teams": 1,
+            "rules": {"pair_play": 2},
+            "p1": 1,
+            "p2": 2,
+            "partners": {"members": [3, 0]}
+        }),
+        &[(1, 2), (2, 1), (3, 2), (2, 3)],
+    );
+    // With empty seat 0, the left partner and the solo still bind.
+    assert_probe_pairs(
+        json!({
+            "revision": 42,
+            "teams": 1,
+            "rules": {"pair_play": 2},
+            "p1": 0,
+            "p2": 2,
+            "partners": {"members": [3, 0]}
+        }),
+        &[(3, 2), (2, 3)],
+    );
+    // Co-op has no opposing seats, even between p1 and p2.
+    assert_probe_pairs(
+        json!({
+            "revision": 42,
+            "teams": 1,
+            "rules": {"pair_play": 3},
+            "p1": 1,
+            "p2": 2,
+            "partners": {"members": [3, 4]}
+        }),
+        &[],
+    );
+    // The revision must match the committed table for every layout.
+    let duo = probe_pair_checkpoint(json!([{
+        "revision": 42,
+        "teams": 1,
+        "rules": {"pair_play": 2},
+        "p1": 1,
+        "p2": 2,
+        "partners": {"members": [3, 0]}
+    }]));
+    assert!(!probe_bound(&duo, 3, 2, 43));
+    assert!(!probe_bound(&duo, 2, 3, 41));
+}
+
+#[test]
+fn committed_probe_pair_bound_rejects_malformed_or_ambiguous_tables() {
+    for table in [
+        json!({"revision": 42, "teams": 2, "p1": 1, "p2": 2}),
+        json!({"revision": 42, "teams": "1", "p1": 1, "p2": 2}),
+        json!({"revision": 42, "rules": {"pair_play": 4}, "p1": 1, "p2": 2}),
+        json!({"revision": 42, "rules": {"pair_play": "1"}, "p1": 1, "p2": 2}),
+        json!({"revision": 42, "rules": "Tag", "p1": 1, "p2": 2}),
+        json!({"revision": 42, "rules": {"pair_play": 1}, "p1": 1, "p2": 2}),
+        json!({"revision": 42, "teams": 1, "p1": 1, "p2": 2}),
+        json!({"revision": 42, "teams": 1, "p1": 1, "p2": 2, "partners": {"members": [3]}}),
+        json!({"revision": 42, "teams": 1, "p1": 1, "p2": 2, "partners": {"members": [3, 4, 5]}}),
+        json!({"revision": 42, "teams": 1, "p1": 1, "p2": 2, "partners": {"members": [3, "4"]}}),
+        json!({"revision": 42, "teams": 1, "p1": 1, "p2": 2, "partners": {"members": [3, -1]}}),
+        json!({
+            "revision": 42, "teams": 1, "rules": {"pair_play": 2},
+            "p1": 1, "p2": 2, "partners": {"members": [3, 4]}
+        }),
+        json!({"revision": 42, "p1": "1", "p2": 2}),
+        json!({"revision": 42, "p2": 2}),
+        json!({"p1": 1, "p2": 2}),
+        json!({"revision": "42", "p1": 1, "p2": 2}),
+        // A room member in two occupied seats invalidates the table.
+        json!({"revision": 42, "teams": 1, "p1": 1, "p2": 2, "partners": {"members": [3, 3]}}),
+        json!({"revision": 42, "teams": 1, "p1": 1, "p2": 2, "partners": {"members": [1, 4]}}),
+        json!({
+            "revision": 42, "teams": 1, "rules": {"pair_play": 2},
+            "p1": 1, "p2": 2, "partners": {"members": [1, 0]}
+        }),
+        // A zero seat cannot bind; only a non-zero opposing seat can.
+        json!({"revision": 42, "p1": 0, "p2": 2}),
+    ] {
+        assert_probe_pairs(table, &[]);
+    }
+    // Even a malformed room row for member id 0 cannot make an empty p1 bind.
+    let with_empty_lead = probe_pair_checkpoint(json!([{
+        "revision": 42,
+        "teams": 1,
+        "rules": {"pair_play": 2},
+        "p1": 0,
+        "p2": 2,
+        "partners": {"members": [3, 0]}
+    }]));
+    let mut zero_member: serde_json::Value = serde_json::from_str(&with_empty_lead).unwrap();
+    zero_member["checkpoint"]["members"][0]["member"] = json!(0);
+    zero_member["checkpoint"]["room"]["snapshot"]["members"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id": 0}));
+    assert!(!probe_bound(&zero_member.to_string(), 1, 2, 42));
 }
 
 /// A checkpoint of about `bytes` bytes shaped like a native one: JSON rows
@@ -1051,6 +1215,58 @@ async fn admitted_voter_can_commit_its_own_non_native_departure() {
     .await
     .unwrap();
     stop(nodes).await;
+}
+
+#[tokio::test]
+async fn leaving_learner_receives_the_committed_checkpoint_before_retirement() {
+    let (bus, nodes) = cluster(1).await;
+    let leader = &nodes[0];
+    let learner = Arc::new(
+        Coordinator::new(
+            2,
+            Arc::new(TestNetwork {
+                source: 2,
+                bus: bus.clone(),
+            }),
+        )
+        .await
+        .unwrap(),
+    );
+    bus.peers.lock().await.insert(2, Arc::downgrade(&learner));
+    leader
+        .raft
+        .add_learner(2, BasicNode::new("2"), true)
+        .await
+        .unwrap();
+    // The host commits without waiting for its only learner. Its first
+    // append may carry the entry but still advertise the previous commit.
+    bus.append_delay_ms.store(80, Ordering::Relaxed);
+    leader
+        .propose(proposal(leader, "leave", 0, "neutral"))
+        .await
+        .unwrap();
+    assert_eq!(learner.committed_revision(), 0);
+    let leaving = BTreeSet::from([2]);
+    let term = leader.current_term();
+    leader.flush_departures(leaving.clone(), term).await;
+    // The guest can disconnect as soon as it has its reply. A second
+    // retirement pass must not wait on a now unreachable process.
+    bus.isolated.lock().await.insert(2);
+    tokio::time::timeout(
+        Duration::from_millis(100),
+        leader.flush_departures(leaving.clone(), term),
+    )
+    .await
+    .unwrap();
+    {
+        let _membership = leader.membership_operations.lock().await;
+        leader.remove_nodes_locked(leaving).await.unwrap();
+    }
+    assert!(!leader.network.delivered.borrow().contains_key(&2));
+    assert_eq!(learner.store().committed().await.revision(), 1);
+    assert!(!leader.store().applied_members().await.contains(&2));
+    learner.raft.shutdown().await.unwrap();
+    leader.raft.shutdown().await.unwrap();
 }
 
 #[tokio::test]

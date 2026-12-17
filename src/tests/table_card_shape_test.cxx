@@ -14,6 +14,7 @@
 #include <cstdio>
 
 using namespace sf4e::ui;
+namespace room = sf4e::room;
 
 namespace {
 bool Near(float a, float b) { return std::fabs(a - b) < .01f; }
@@ -536,6 +537,77 @@ void TestOwnCardStrip() {
                     }
 }
 
+void TestThreeAndTwoSeatLayouts() {
+    namespace card = table_card;
+    const room::PairPlay plays[] = {room::PairPlay::Scramble, room::PairPlay::Tag, room::PairPlay::DuoVsSolo, room::PairPlay::CoopTraining};
+    const auto contentFor = [&](room::PairPlay play) {
+        TableCardContent content;
+        content.layout = room::LayoutOf(room::Teams::Pairs, play);
+        return content;
+    };
+    const auto check = [&](float width, const TableCardShape& shape, const TableCardContent& content, float height) {
+        const auto& layout = content.layout;
+        TableCardInput in;
+        in.content = content;
+        in.lead = 130;
+        in.words = 120;
+        in.score = 40;
+        in.card = {0, 0, width, height};
+        const auto at = LayOutTableCard(shape, in);
+        EXPECT_MSG((Width(at.score) > 0) == layout.Scored(), "width %.0f seats %d: the score box belongs only to a scored layout",
+            width, layout.Seats());
+        EXPECT_MSG(Inside(at.words, at.head), "width %.0f seats %d: the title is outside the header", width, layout.Seats());
+        if (!layout.Scored())
+            EXPECT_MSG(Near(at.words.x1, at.head.x1), "width %.0f: an unscored header reserved score space", width);
+        for (int seat = 0; seat < layout.Seats(); ++seat) {
+            const auto& box = at.players[seat];
+            EXPECT_MSG(Width(box) > 0 && Height(box) > 0, "width %.0f seats %d: seat %d has no player box", width, layout.Seats(), seat);
+            EXPECT_MSG(box.x0 >= card::Pad - .01f && box.x1 <= width - card::Pad + .01f &&
+                box.y0 >= at.head.y1 - .01f && box.y1 <= in.card.y1 - card::Foot + .01f,
+                "width %.0f seats %d: seat %d is outside the card body", width, layout.Seats(), seat);
+            EXPECT_MSG(Inside(box, shape.versus ? at.seats[layout.Side(seat)] : MenuRect{card::Pad, at.head.y1, width - card::Pad, in.card.y1 - card::Foot}),
+                "width %.0f seats %d: seat %d is not on its side", width, layout.Seats(), seat);
+            for (int other = seat + 1; other < layout.Seats(); ++other)
+                EXPECT_MSG(Apart(box, at.players[other]), "width %.0f seats %d: seats %d and %d overlap", width, layout.Seats(), seat, other);
+        }
+        for (int seat = layout.Seats(); seat < 4; ++seat)
+            EXPECT_MSG(Width(at.players[seat]) == 0 && Height(at.players[seat]) == 0, "width %.0f seats %d: phantom player %d", width, layout.Seats(), seat);
+        if (!shape.versus) {
+            for (int row = 0; row + 1 < layout.Seats(); ++row) {
+                const auto& first = at.players[layout.Walk(row)];
+                const auto& second = at.players[layout.Walk(row + 1)];
+                EXPECT_MSG(first.y1 <= second.y0 + .01f, "width %.0f seats %d: walk rows %d/%d overlap", width, layout.Seats(), row, row + 1);
+            }
+        }
+    };
+    for (const float width : {400.f, 760.f}) {
+        const auto shape = ShapeTableCards(width, 1, false, 1);
+        for (const auto play : plays) {
+            const auto content = contentFor(play);
+            check(width, shape, content, shape.Least(content));
+            check(width, shape, content, card::Head + card::Foot + shape.CapSeats(content));
+        }
+        const std::vector<TableCardContent> mixed = {contentFor(room::PairPlay::CoopTraining),
+            contentFor(room::PairPlay::DuoVsSolo), contentFor(room::PairPlay::Scramble)};
+        const float area = 3 * (card::Head + card::Foot + shape.CapSeats(mixed[0])) + 2 * card::Between;
+        const auto places = PlaceTableCards(shape, mixed, area);
+        EXPECT_MSG(!places.scrolls, "width %.0f: the mixed 2/3/4 layout room scrolls", width);
+        for (std::size_t i = 0; i < mixed.size(); ++i) {
+            EXPECT_MSG(places.heights[i] >= shape.Least(mixed[i]) - .01f, "width %.0f: mixed card %zu keeps less than its least", width, i);
+            check(width, shape, mixed[i], places.heights[i]);
+        }
+    }
+    const auto stacked = ShapeTableCards(400, 1, false, 1), wide = ShapeTableCards(760, 1, false, 1);
+    TableCardContent coop = contentFor(room::PairPlay::CoopTraining), duo = contentFor(room::PairPlay::DuoVsSolo),
+        scramble = contentFor(room::PairPlay::Scramble);
+    EXPECT(Near(stacked.Least(coop), card::Head + card::Foot + 2 * card::SeatRow + card::SeatRowGap));
+    EXPECT(Near(stacked.Least(duo), card::Head + card::Foot + 3 * card::SeatRow + 2 * card::SeatRowGap));
+    EXPECT(Near(stacked.Least(scramble), card::Head + card::Foot + 4 * card::SeatRow + 3 * card::SeatRowGap));
+    EXPECT(Near(wide.Least(coop), card::Head + card::Foot + 2 * card::Face + card::SeatRowGap));
+    EXPECT(Near(wide.Least(duo), card::Head + card::Foot + 2 * card::Face + card::SeatRowGap));
+    EXPECT(Near(wide.Least(scramble), card::Head + card::Foot + 2 * card::Face + card::SeatRowGap));
+}
+
 int main() {
     TestStackedCardKeepsItsText();
     TestSeatTagPlacesItsNote();
@@ -548,6 +620,7 @@ int main() {
     TestStepOfHeight();
     TestFill();
     TestLayOutNeverOverlaps();
+    TestThreeAndTwoSeatLayouts();
     if (TEST_FAILURES()) std::printf("%d failure(s)\n", TEST_FAILURES());
     else std::printf("TableCardShape tests passed\n");
     return TEST_EXIT_CODE();

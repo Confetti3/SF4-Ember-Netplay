@@ -201,15 +201,26 @@ inline MenuEntry GameRuleRow(const ember::GameRule& game,std::uint8_t choice,boo
     OfferSteps(row,std::vector<std::string>(game.choices,game.choices+game.choiceCount));
     return row;
 }
-// How a table of pairs' players share their team (room::Rules::pairPlay): Scramble or Tag.
+// The lineup is a table rule. One room can host different team sizes.
 inline const char* PairPlayName(room::PairPlay play) {
-    return loc::T(play==room::PairPlay::Tag?"rules.pair_play.tag":"rules.pair_play.scramble");
+    switch(play){
+    case room::PairPlay::Scramble:return loc::T("rules.pair_play.scramble");
+    case room::PairPlay::Tag:return loc::T("rules.pair_play.tag");
+    case room::PairPlay::DuoVsSolo:return loc::T("rules.pair_play.duo");
+    case room::PairPlay::CoopTraining:return loc::T("rules.pair_play.training");
+    }
+    return "";
+}
+inline const char* PairPlayDetail(room::PairPlay play) {
+    if(play==room::PairPlay::DuoVsSolo)return loc::T("rules.pair_play.duo.detail");
+    if(play==room::PairPlay::CoopTraining)return loc::T("rules.pair_play.training.detail");
+    return loc::T("rules.pair_play.detail");
 }
 // The Pair play row, which only rules for a table of pairs have (`teams`): the host's to step (enabled; else `reason`
 // says why not), or shown to everyone else with its own detail as the reason.
 inline void PairPlayRows(std::vector<MenuEntry>& rows,room::Teams teams,room::PairPlay play,bool enabled,const char* reason) {
     if(teams!=room::Teams::Pairs) return;
-    rows.push_back(Value("pair-play",loc::T("rules.pair_play"),PairPlayName(play),enabled?loc::T("rules.pair_play.detail"):reason,enabled));
+    rows.push_back(Value("pair-play",loc::T("rules.pair_play"),PairPlayName(play),enabled?PairPlayDetail(play):reason,enabled));
 }
 // A Practice room's games always take the longest round time
 // (room::MatchRoundTime), so its rules have no round time row. A game
@@ -314,7 +325,7 @@ inline MenuEntry MaxPingRow(const char* id,int ms,const std::string& detail,bool
 inline MenuEntry PrivacyRow(const char* id,bool hidden,const std::string& detail,bool enabled) {
     return Value(id,loc::T("room.privacy"),loc::T(hidden?"room.privacy.hidden":"room.privacy.friends"),detail,enabled);
 }
-inline bool AdjustRule(room::Rules& rules,const MenuAction& a) {
+inline bool AdjustRule(room::Rules& rules,const MenuAction& a,bool offerPrivateLayouts) {
     if(a.kind!=MenuAction::Adjust) return false;
     if(a.id=="edition") rules.editionSelect=a.delta>0;
     else if(a.id=="rounds") Step(rules.roundCount,PlayableRoundCounts(),a.delta);
@@ -327,7 +338,12 @@ inline bool AdjustRule(room::Rules& rules,const MenuAction& a) {
     else if(a.id=="rotation"&&rules.format!=room::SetFormat::Unlimited) Step(rules.rotation,{0,1,2},a.delta);
     else if(a.id=="instant-rematch") rules.instantRematch=a.delta>0;
     else if(a.id=="winner-keeps-fighter") rules.winnerKeepsFighter=a.delta>0;
-    else if(a.id=="pair-play") Step(rules.pairPlay,room::PairPlays,a.delta);
+    else if(a.id=="pair-play") {
+        std::vector<int> choices;
+        for(const auto play:room::PairPlays)
+            if(offerPrivateLayouts||!room::PrivatePairPlay(play))choices.push_back(static_cast<int>(play));
+        Step(rules.pairPlay,choices,a.delta);
+    }
     else if(a.id=="game-rule"&&ember::Catalog().gameRule) {
         std::vector<int> choices;
         for(int n=0;n<ember::Catalog().gameRule->choiceCount;++n) choices.push_back(n);

@@ -245,6 +245,7 @@ void PaintMatchStrip(const MatchStripView& view, ImDrawList* draw, ImVec2 p, flo
 // fighters each have a plate, stacked above the bar, its lead on top.
 struct Plate {
     std::string name;NetworkLink link=NetworkLink::Unknown;SkillBadge badge;
+    bool showLink=true;
     float x0=0,y0=0,x1=0,y1=0,k=1,font=SplitName;bool right=false;
     // The class mark's height and the room it takes before the name, its gap included; 0 for none.
     float badgeSide=0,badgeSpace=0;
@@ -280,12 +281,17 @@ Plate MakePlate(const MatchStripFighter& fighter,bool right,float edge,float y,f
 // A side's plates, top to bottom: the last on the game's PLAYER label at `y`, a team's others stacked above it `gap`
 // apart, all as wide as the widest so the side reads as one block.
 std::vector<Plate> SidePlates(const MatchStripView& view,int side,float edge,float y,float k,float maxWidth,float minWidth,float height,float gap){
-    const auto fighters=FightersOf(view,side);
+    auto fighters=FightersOf(view,side);
+    // The native HUD calls the practice dummy PLAYER 3. Cover that label as
+    // for a player, but don't suggest there's a third connection to check.
+    const bool dummy=HasTeams(view)&&view.team[side].empty()&&view.names[side].empty();
+    if(dummy)fighters.front().name=loc::T("training.dummy");
     std::vector<Plate> plates;
     float widest=0;
     for(std::size_t i=0;i<fighters.size();++i){
         const float top=y-static_cast<float>(fighters.size()-1-i)*(height+gap);
         plates.push_back(MakePlate(fighters[i],side==1,edge,top,k,maxWidth,minWidth,height));
+        plates.back().showLink=!dummy;
         widest=(std::max)(widest,plates.back().x1-plates.back().x0);
     }
     for(auto& p:plates)if(p.x1-p.x0<widest){if(p.right)p.x0=p.x1-widest;else p.x1=p.x0+widest;}
@@ -304,7 +310,7 @@ void DrawPlate(ImDrawList* draw,const Plate& p,bool withLink=true){
     const float nameWidth=TextWidth(p.font,p.name);
     const float nameX=p.right?p.x1-14*k-p.badgeSpace-nameWidth:p.x0+14*k+p.badgeSpace;
     const float glyphX=p.right?nameX-gap-glyph:nameX+nameWidth+gap;
-    if(withLink)DrawNetworkLinkGlyph(draw,ImVec2(glyphX,p.y0+(p.y1-p.y0-glyph)*.5f),glyph,p.link);
+    if(withLink&&p.showLink)DrawNetworkLinkGlyph(draw,ImVec2(glyphX,p.y0+(p.y1-p.y0-glyph)*.5f),glyph,p.link);
     if(!p.live.empty()){
         const float size=SplitLabel*k,liveWidth=TextWidth(size,p.live);
         const float liveX=p.right?glyphX-gap-liveWidth:glyphX+glyph+gap;

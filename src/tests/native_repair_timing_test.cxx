@@ -39,6 +39,17 @@ int main() {
     CHECK(teardown.SpectatorExitTimedOut(136000));
     teardown.ClearSpectatorExit();
     CHECK(!teardown.SpectatorExitTimedOut(136000));
+    // A deciding game can still be sending result scenes at 20 s. The game
+    // supplies an allowance once, not a sliding extension on every poll.
+    teardown.ArmSpectatorExit(200000, 30000);
+    CHECK(!teardown.SpectatorExitTimedOut(220000));
+    teardown.ArmSpectatorExit(220000, 30000);
+    CHECK(!teardown.SpectatorExitTimedOut(244999));
+    CHECK(teardown.SpectatorExitTimedOut(245000));
+    CHECK(!teardown.HelperTimedOut(245000, true));
+    teardown.ClearSpectatorExit();
+    teardown.ArmSpectatorExit(300000);
+    CHECK(teardown.SpectatorExitTimedOut(315000));
     // A clock near the end of its range saturates instead of wrapping early.
     MatchTeardownTiming late;
     late.ArmSpectatorExit((std::numeric_limits<std::uint64_t>::max)() - 1);

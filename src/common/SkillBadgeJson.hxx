@@ -46,7 +46,12 @@ inline CardToken ReadCardToken(const nlohmann::json& object) {
 	return found != object.end() && found->is_string() ? CardToken::Parsed(found->get<std::string>()) : CardToken();
 }
 
-// {"table":n,"generation":n,"winner":s,"loser":s,"game":n,"fighters":[n,n]},
+inline void WritePicks(nlohmann::json& json, const ReportedPicks& picks) {
+	if (picks.HasFighters()) json["fighters"] = picks.fighters;
+	if (picks.HasPartners()) json["partners"] = picks.partners;
+}
+
+// {"table":n,"generation":n,"winner":s,"loser":s,"game":n,"fighters":[n,n],"partners":[n,n]},
 // "game" only when not zero and "fighters" ([winner, loser]) only when both
 // are known, so a battle's first game from a room that knew no fighters is
 // what room hosts before 1.6.0 wrote, and a game from one of them reads.
@@ -55,7 +60,7 @@ inline CardToken ReadCardToken(const nlohmann::json& object) {
 inline void to_json(nlohmann::json& json, const WonGame& game) {
 	json = {{"table", game.table}, {"generation", game.generation}, {"winner", game.winner}, {"loser", game.loser}};
 	if (game.game) json["game"] = game.game;
-	if (game.HasFighters()) json["fighters"] = {game.fighters[0], game.fighters[1]};
+	WritePicks(json, game.picks);
 }
 inline void from_json(const nlohmann::json& json, WonGame& game) {
 	const auto& table = json.at("table");
@@ -72,15 +77,24 @@ inline void from_json(const nlohmann::json& json, WonGame& game) {
 	const auto place = json.find("game");
 	if (place != json.end() && (!place->is_number_unsigned() || place->get<std::uint64_t>() > MaximumGameInBattle))
 		throw std::invalid_argument("won game place");
-	const auto fighters = json.find("fighters");
-	if (fighters != json.end() && (!fighters->is_array() || fighters->size() != 2)) throw std::invalid_argument("won game fighters");
+	const auto row = [&](const char* name) -> std::array<int, 2> {
+		const auto found = json.find(name);
+		if (found == json.end()) return {{-1, -1}};
+		if (!found->is_array() || found->size() != 2) throw std::invalid_argument("won game fighters");
+		return {{fighter((*found)[0]), fighter((*found)[1])}};
+	};
+	ReportedPicks picks;
+	picks.fighters = row("fighters");
+	picks.partners = row("partners");
+	if (picks.partners[0] >= 0 && (!picks.HasFighters() || ember::LineupSize() != 2 ||
+		picks.fighters[0] == picks.partners[0] || picks.fighters[1] == picks.partners[1]))
+		throw std::invalid_argument("won game partners");
 	game.table = static_cast<std::uint8_t>(table.get<std::uint64_t>());
 	game.generation = generation.get<std::uint64_t>();
 	game.winner = json.at("winner").get<std::string>();
 	game.loser = json.at("loser").get<std::string>();
 	game.game = place == json.end() ? 0 : static_cast<std::uint32_t>(place->get<std::uint64_t>());
-	if (fighters == json.end()) game.fighters[0] = game.fighters[1] = WonGame::NoFighter;
-	else { game.fighters[0] = fighter((*fighters)[0]); game.fighters[1] = fighter((*fighters)[1]); }
+	game.picks = picks;
 }
 
 // Drops the oldest of `games` (oldest first) until the array, written as the

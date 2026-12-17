@@ -64,6 +64,10 @@ void ListJourney(){
  // No rooms: the empty state, not a bare list; its action is Create room.
  h.view.publicRooms.error.clear();h.view.publicRooms.rooms.clear();++h.view.publicRooms.listed;h.Frame(0,2);
  Check(j.row("pr-none")&&!j.row("pr-none")->info&&j.row("pr-none")->wide&&j.row("pr-none")->label==loc::T("public.none_all")&&j.row("pr-none")->hint==loc::T("public.create_room")&&!j.row("pr-room:a"),"An empty list has no empty state");
+ h.view.publicRooms.otherBuilds=true;++h.view.publicRooms.listed;h.Frame(0,2);
+ Check(j.row("pr-none")&&j.row("pr-none")->label==loc::T("public.other_builds")&&j.row("pr-none")->hint==loc::T("public.create_room"),
+  "Incompatible rooms are not the same as no rooms");
+ h.view.publicRooms.otherBuilds=false;
  // Nothing listed and the refresh failed: the failure is the card, with its action Try again, and no notice besides.
  h.Wait(7); // the earlier failure's notice has run out
  h.view.publicRooms.error="bridge_unreachable";++h.view.publicRooms.listed;h.Frame(0,2);

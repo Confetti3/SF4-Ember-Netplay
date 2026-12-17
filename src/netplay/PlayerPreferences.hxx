@@ -77,7 +77,8 @@ struct RoomTemplate {
             (isPublic && practice) || tableCount < 1 || tableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(maxPingMs) ||
             !room::ValidTeams(static_cast<int>(teams)) || !tables.Valid()) return false;
         // Its tables' rules are ones tables of its Teams hold (room::RulesAt: no pair play at a table of singles).
-        for (const room::Rules& rules : tables.rules) if (!(room::RulesAt(rules, teams) == rules)) return false;
+        for (const room::Rules& rules : tables.rules)
+            if (!(room::RulesAt(rules, teams) == rules) || (isPublic && room::PrivatePairPlay(rules.pairPlay))) return false;
         for (unsigned char c : name + roomName) if (c < 32 || c == 127) return false;
         return true;
     }
@@ -410,7 +411,8 @@ struct PlayerPreferences {
         if (!fightChat.Valid()) return "fight chat";
         if (!music.Valid()) return "music";
         if (!roomFilter.Valid()) return "room filter";
-        if (!tableRules.Valid() || !publicTableRules.Valid()) return "table rules";
+        if (!tableRules.Valid() || !publicTableRules.Valid() || room::PrivatePairPlay(publicTableRules.pairPlay) ||
+            (roomTeams != room::Teams::Pairs && room::PrivatePairPlay(tableRules.pairPlay))) return "table rules";
         return {};
     }
     bool Valid() const { return InvalidPart().empty(); }

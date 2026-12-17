@@ -180,6 +180,12 @@ static void TestFourFighterMesh() {
 		CHECK(authority.Acknowledge(2, ack("game_prepared"), send));
 		CHECK(authority.Acknowledge(3, ack("game_prepared"), send));
 		CHECK(authority.GetPhase() == Phase::Preparing); // the fourth fighter has not prepared
+		CHECK(authority.Expects(4, "game_prepared", 3));
+		CHECK(!authority.Expects(5, "game_prepared", 3));
+		const auto fourthGrant = grantOf(4);
+		sent.clear();
+		CHECK(authority.Reconnected(4, send));
+		CHECK(sent.size() == 1 && sent.front().first == 4 && sent.front().second == fourthGrant);
 		CHECK(authority.Acknowledge(4, ack("game_prepared"), send));
 		CHECK(authority.GetPhase() == Phase::Connecting);
 		for (session::Connection connection : {2, 3, 4}) CHECK(authority.Acknowledge(connection, ack("game_ready"), send));
@@ -491,7 +497,238 @@ static void TestUnsentRelaysDropped() {
 	CHECK(fixture.transport->outgoing.empty());
 }
 
+// A participant whose control came back is sent again, unchanged and from the
+// authority's own state, the setup step it may have missed while sends to it
+// were dropped: its grant while Preparing, game_connect while Connecting.
+// Nothing once it acknowledged that step, nothing from the start.
+static void TestReconnectRepeatsSetupStep() {
+	std::array<std::uint8_t, 16> room = {};
+	room[0] = 11;
+	const auto identity = [](session::Connection connection) {
+		std::string value(64, '0');
+		value[63] = "0123456789abcdef"[static_cast<std::size_t>(connection) & 15];
+		return value;
+	};
+	const std::vector<session::MatchAuthority::Participant> participants = {
+		{1, {"relay", "p1"}}, {2, {"relay", "p2"}}, {3, {"relay", "s1"}}};
+	const auto rebind = [&](const protocol::ConnectionID& member) {
+		for (const auto& participant : participants) if (participant.member == member) return participant.connection;
+		return session::Connection(0);
+	};
+	std::vector<std::pair<session::Connection, json>> sent;
+	const session::MatchAuthority::Send send = [&](session::Connection connection, const json& message) {
+		sent.emplace_back(connection, message); return true;
+	};
+	const auto ack = [](const char* type, json extra = json::object()) {
+		extra["type"] = type; extra["generation"] = 7; return extra;
+	};
+	using Phase = session::MatchAuthority::Phase;
+	session::MatchAuthority authority(room, identity);
+	CHECK(authority.BeginAtGeneration(participants, 7, send));
+	const auto grants = sent; // one game_prepare per slot, in slot order
+	CHECK(grants.size() == 3 && grants[1].first == 2);
+	sent.clear();
+	// Preparing: P2's own grant again, capability and all.
+	CHECK(authority.Reconnected(2, send));
+	CHECK(sent.size() == 1 && sent[0].first == 2 && sent[0].second == grants[1].second);
+	sent.clear();
+	// Nothing for P1 once it acknowledged its grant, or for a non-participant.
+	CHECK(authority.Acknowledge(1, ack("game_prepared", {{"spectators_optional", true}}), send));
+	sent.clear();
+	CHECK(authority.Reconnected(1, send) && authority.Reconnected(9, send));
+	CHECK(sent.empty());
+	// Grants never cross a checkpoint: a successor has none to repeat. A
+	// restore of the same preparation keeps them, as its digest names them.
+	session::MatchAuthority successor(room, identity);
+	CHECK(successor.RestorePortableCheckpoint(authority.PortableCheckpoint(), rebind));
+	CHECK(successor.Reconnected(2, send) && sent.empty());
+	CHECK(authority.RestorePortableCheckpoint(authority.PortableCheckpoint(), rebind));
+	CHECK(authority.Reconnected(2, send));
+	CHECK(sent.size() == 1 && sent[0].second == grants[1].second);
+	// Connecting: game_connect again, also to the spectator still preparing.
+	CHECK(authority.Acknowledge(2, ack("game_prepared"), send));
+	CHECK(authority.GetPhase() == Phase::Connecting);
+	sent.clear();
+	CHECK(authority.Reconnected(2, send) && authority.Reconnected(3, send));
+	CHECK(sent.size() == 2 && sent[0].first == 2 && sent[1].first == 3);
+	for (const auto& item : sent) CHECK(item.second.at("type") == "game_connect" && item.second.at("generation") == 7);
+	sent.clear();
+	// Nothing once it reported ready, and nothing from the start.
+	CHECK(authority.Acknowledge(2, ack("game_ready"), send));
+	sent.clear();
+	CHECK(authority.Reconnected(2, send) && sent.empty());
+	CHECK(authority.Acknowledge(1, ack("game_ready", {{"slots", json::array({2})}}), send));
+	CHECK(authority.GetPhase() == Phase::Started);
+	sent.clear();
+	CHECK(authority.Reconnected(2, send) && authority.Reconnected(3, send) && sent.empty());
+}
+
+// The server hands each connection whose control came back to the match
+// authorities. The 1.7.1 tournament's cancelled games: P2's control dropped
+// while the fighters were told to connect, P2 never dialled, and the setup
+// timed out. Now P2 is told again once its control is back.
+static void TestReconnectedFighterIsToldAgain() {
+	// The game_prepare and game_connect the server sent since `from`.
+	const auto setupSent = [](const ParticipantRoom& fixture, std::size_t from = 0) {
+		std::vector<std::pair<session::Connection, json>> setup;
+		for (std::size_t i = from; i < fixture.transport->outgoing.size(); ++i) {
+			const auto& item = fixture.transport->outgoing[i];
+			const auto type = item.second.value("type", std::string());
+			if (type == "game_prepare" || type == "game_connect") setup.push_back(item);
+		}
+		return setup;
+	};
+	{
+		// Preparing: the fighter that has not prepared gets its own grant again.
+		ParticipantRoom fixture(SetupStage::P1Prepared);
+		const auto grants = setupSent(fixture);
+		const auto grant = std::find_if(grants.begin(), grants.end(), [](const auto& item) { return item.first == 3; });
+		CHECK(grant != grants.end());
+		const auto from = fixture.transport->outgoing.size();
+		fixture.transport->reconnected = {1, 2, 3};
+		fixture.Step();
+		const auto again = setupSent(fixture, from);
+		CHECK(again.size() == 1 && again[0].first == 3 && again[0].second == grant->second);
+	}
+	{
+		// Connecting: game_connect again, to the fighter that came back only.
+		ParticipantRoom fixture(SetupStage::FightersPrepared);
+		const auto connects = setupSent(fixture);
+		CHECK(std::count_if(connects.begin(), connects.end(), [](const auto& item) {
+			return item.first == 3 && item.second.at("type") == "game_connect";
+		}) == 1);
+		const auto from = fixture.transport->outgoing.size();
+		fixture.transport->reconnected = {3};
+		fixture.Step();
+		const auto again = setupSent(fixture, from);
+		CHECK(again.size() == 1 && again[0].first == 3);
+		CHECK(again[0].second.at("type") == "game_connect" && again[0].second.at("generation") == fixture.generation);
+	}
+	for (const bool opponentLeft : {false, true}) {
+		ParticipantRoom fixture(SetupStage::FightersPrepared);
+		auto& transport = *fixture.transport;
+		auto& server = fixture.server;
+		transport.outgoing.clear();
+		server.SetAuthority(7, 0, true);
+		transport.reconnected = {3};
+		if (opponentLeft) transport.disconnected = {2};
+		fixture.Step();
+		CHECK(transport.outgoing.empty() && server.HasRecoveryCandidate());
+		CHECK(server.ProposeCheckpoint(1, 7, 0, nullptr));
+		const auto proposal = server.PendingProposal();
+		CHECK(proposal && transport.outgoing.empty());
+		CHECK(server.ApplyCommit(1, 7, 1, proposal->checkpoint, proposal->effectsDigest));
+		const auto again = setupSent(fixture);
+		if (opponentLeft) {
+			CHECK(again.empty() && transport.Contains("game_end"));
+		} else {
+			CHECK(again.size() == 1 && again[0].first == 3);
+			CHECK(again[0].second.at("type") == "game_connect" && again[0].second.at("generation") == fixture.generation);
+		}
+	}
+	{
+		// Started: the native sessions own the match; nothing is repeated.
+		ParticipantRoom fixture(SetupStage::Started);
+		fixture.server.SetAuthority(7, 0, true);
+		const auto builds = fixture.server.RecoveryCheckpointBuilds();
+		const auto from = fixture.transport->outgoing.size();
+		fixture.transport->reconnected = {2, 3, 4};
+		fixture.Step();
+		CHECK(setupSent(fixture, from).empty());
+		CHECK(!fixture.server.HasRecoveryCandidate() && fixture.server.RecoveryCheckpointBuilds() == builds);
+	}
+}
+
+// The second fighter is behind every viewer in both bursts. One proposal
+// must suffice for each phase, even with a full room.
+static void TestReplicatedSetupPrefix(int members, bool classified) {
+	ParticipantRoom fixture(SetupStage::Seated);
+	auto& server = fixture.server;
+	auto& transport = *fixture.transport;
+	for (int i = 5; i <= members; ++i) {
+		fixture.Join(i);
+		fixture.Act(i, room::ActionKind::Watch);
+	}
+	fixture.Act(1, room::ActionKind::Watch);
+	fixture.Act(2, room::ActionKind::Ready);
+	fixture.Act(3, room::ActionKind::Ready);
+	const auto generation = server.RoomSnapshot()->tables[0].matchGeneration;
+	CHECK(generation != 0);
+	server.SetAuthority(7, 0, true);
+	transport.outgoing.clear();
+
+	const auto burst = [&](const char* type, json p1) {
+		const auto push = [&](int connection, json payload = json::object()) {
+			payload["type"] = type; payload["generation"] = generation;
+			transport.Push(connection, payload);
+			if (classified) transport.incoming.back().tag = session::ClassifyRoomMessage(payload);
+		};
+		push(2, std::move(p1));
+		push(1);
+		for (int i = 4; i <= members; ++i) push(i);
+		push(3);
+	};
+	auto slots = json::array();
+	for (int slot = 2; slot < members; ++slot) slots.push_back(slot);
+	burst("game_prepared", {{"spectators_optional", true}});
+	burst("game_ready", {{"slots", std::move(slots)}});
+
+	std::uint64_t revision = 0;
+	for (const auto* effect : {"game_connect", "game_start"}) {
+		fixture.Step();
+		CHECK(transport.outgoing.empty());
+		CHECK(server.ProposeCheckpoint(revision + 1, 7, revision, nullptr));
+		const auto proposal = server.PendingProposal();
+		CHECK(proposal && transport.outgoing.empty());
+		CHECK(server.ApplyCommit(revision + 1, 7, revision + 1, proposal->checkpoint, proposal->effectsDigest));
+		++revision;
+		std::set<session::Connection> recipients;
+		for (const auto& sent : transport.outgoing) {
+			CHECK(sent.second.at("type") == effect && sent.second.at("generation") == generation);
+			CHECK(recipients.insert(sent.first).second);
+		}
+		for (int i = 1; i <= members; ++i) CHECK(recipients.count(i));
+		transport.outgoing.clear();
+	}
+	CHECK(transport.incoming.empty());
+}
+
+static void TestSetupReplyBoundaries() {
+	ParticipantRoom fixture(SetupStage::P1Prepared);
+	auto& transport = *fixture.transport;
+	transport.outgoing.clear();
+	fixture.server.SetAuthority(7, 0, true);
+	const auto generation = fixture.generation;
+	// Optional viewers trickling in over several ticks cannot advance the
+	// phase. Their replies must not fence the fighter behind a checkpoint.
+	for (int retry = 0; retry < 2; ++retry) {
+		fixture.Acknowledge(4, "game_prepared");
+		CHECK(!fixture.server.HasRecoveryCandidate() && transport.outgoing.empty());
+	}
+	// A different generation stops the prefix. The live reply stays queued.
+	transport.Push(3, {{"type", "game_prepared"}, {"generation", generation + 1}});
+	json live = {{"type", "game_prepared"}, {"generation", static_cast<std::int64_t>(generation)}};
+	transport.Push(3, live);
+	transport.incoming.back().tag = session::ClassifyRoomMessage(live);
+	fixture.Step();
+	CHECK(!fixture.server.HasRecoveryCandidate() && transport.incoming.size() == 1);
+	fixture.Step();
+	CHECK(fixture.server.ProposeCheckpoint(1, 7, 0, nullptr));
+	const auto proposal = fixture.server.PendingProposal();
+	CHECK(proposal && transport.outgoing.empty());
+	CHECK(fixture.server.ApplyCommit(1, 7, 1, proposal->checkpoint, proposal->effectsDigest));
+	CHECK(transport.Contains("game_connect"));
+	transport.outgoing.clear();
+	fixture.Acknowledge(4, "game_ready");
+	CHECK(!fixture.server.HasRecoveryCandidate() && transport.outgoing.empty());
+}
+
 int main() {
+	TestReconnectRepeatsSetupStep();
+	TestReconnectedFighterIsToldAgain();
+	TestReplicatedSetupPrefix(4, false);
+	TestReplicatedSetupPrefix(room::MaximumMembers, true);
+	TestSetupReplyBoundaries();
 	TestOptionalSpectatorBarrier();
 	TestFourFighterMesh();
 	TestRetiringSpectatorProjection();

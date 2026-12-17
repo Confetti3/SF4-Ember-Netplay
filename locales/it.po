@@ -5999,31 +5999,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "Gioco di squadra"
 
 msgid "rules.teams.detail"
-msgstr "2v2: due giocatori per lato, ognuno usa un lottatore della squadra del suo lato. Nessuno guarda un tavolo a coppie."
+msgstr "Gioca con un compagno. Scegli la modalità per ogni tavolo. Non sono ammessi spettatori."
 
 msgid "rules.teams.unrated"
-msgstr "Una partita 2v2 non è classificata e non dà punti."
+msgstr "Le partite a squadre non sono classificate e non danno punti."
 
 msgid "rules.pair_play"
-msgstr "Modalità 2v2"
+msgstr "Modalità a squadre"
 
 msgid "rules.pair_play.scramble"
-msgstr "Scramble"
+msgstr "Scramble 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "Tag"
+msgstr "Tag 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "Tag 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "A sinistra i due giocatori scelgono un lottatore a testa. A destra un solo giocatore sceglie entrambi i lottatori e li alterna."
+
+msgid "rules.pair_play.training"
+msgstr "Allenamento cooperativo"
+
+msgid "rules.pair_play.training.detail"
+msgstr "Scegliete un lottatore a testa ed esercitatevi insieme nel Cross Assault contro una squadra immobile. La barra Cross si ricarica automaticamente."
 
 msgid "rules.pair_play.detail"
 msgstr "Scramble: tutti e quattro i lottatori sullo schermo insieme. Tag: un lottatore per lato sullo schermo, e ogni giocatore fa entrare il proprio lottatore."
 
 msgid "room.teams.classic"
-msgstr "Una stanza 2v2 è classica."
+msgstr "Si gioca a squadre nelle stanze classiche."
 
 msgid "room.teams.makes_classic"
-msgstr "Scegliere 2v2 rende questa stanza classica."
+msgstr "La scelta del gioco di squadra rende questa stanza classica."
 
 msgid "rules.set_length.none"
 msgstr "Nessuna durata"
@@ -6504,6 +6516,9 @@ msgstr "Aggiornamento..."
 
 msgid "public.loading_card"
 msgstr "Ricerca delle sale..."
+
+msgid "public.other_builds"
+msgstr "Nessuna sala aperta è compatibile. Verifica che la versione di Ember e i file di gioco corrispondano a quelli dell'host."
 
 msgid "public.none_all"
 msgstr "Nessuna sala aperta al momento. Creane una e gli altri potranno trovarla."

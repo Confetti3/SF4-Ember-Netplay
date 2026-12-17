@@ -9,22 +9,23 @@
 use std::{collections::BTreeSet, io, time::Duration};
 
 use iroh::{EndpointAddr, EndpointId};
-use openraft::{BasicNode, ChangeMembers};
+use openraft::BasicNode;
 use serde::{Deserialize, Serialize};
 use tokio::task::JoinHandle;
 
 use crate::{
-    coordination::{AdminEntry, Coordinator, Ownership, ProbeReservation, Proposal},
+    coordination::{
+        AdminEntry, Coordinator, Ownership, ProbeReservation, Proposal, ReadOutcome, Standing,
+    },
     coordination_iroh::IrohRpc,
 };
 
 mod deadline;
 mod departure;
+mod quorum;
 mod transfer;
+pub use crate::probe::{ProbeResult, recommended_delay, summarize_datagram_probe, summarize_probe};
 pub use deadline::{AUTHORITY_READ_CAP, AUTHORITY_READ_FLOOR, ReadDeadline};
-pub use crate::probe::{
-    ProbeResult, recommended_delay, summarize_datagram_probe, summarize_probe,
-};
 pub use transfer::{CheckpointTransfer, IncomingTransfer, hex_digest, parse_digest, sha256};
 
 pub const MAX_CHECKPOINT_BYTES: usize = crate::coordination::MAX_CHECKPOINT;
@@ -62,6 +63,19 @@ pub struct AuthorityState {
     pub read_rtt_ms: u64,
 }
 
+/// One quorum read's coherent result. `state.term` and `state.leader_local`
+/// and `leader` come from the same `Standing`, and `state.revision` is the
+/// revision of `committed`. The periodic refresh acts on `committed` and the
+/// reported state together; departure reads `state` and `leader` together.
+#[derive(Clone)]
+pub struct AuthoritySnapshot {
+    pub state: AuthorityState,
+    /// The Raft leader node id of the `Standing` that produced `state`.
+    pub leader: Option<u64>,
+    /// The committed checkpoint at `state.revision`.
+    pub committed: std::sync::Arc<crate::coordination::Committed>,
+}
+
 #[derive(Clone)]
 pub struct RecoverySession {
     pub room: [u8; 16],
@@ -76,6 +90,9 @@ pub struct RecoverySession {
     pub phase: RecoveryPhase,
     pub authority_digest: [u8; 32],
     serve_task: std::sync::Arc<tokio::sync::Mutex<Option<JoinHandle<()>>>>,
+    /// The last refresh read that answered. Only `refresh_snapshot` reads or
+    /// consumes it; strict probes and departure never touch it.
+    slow_read_grace: std::sync::Arc<quorum::SlowReadGrace>,
 }
 
 impl RecoverySession {
@@ -139,6 +156,7 @@ impl RecoverySession {
             phase: RecoveryPhase::Starting,
             authority_digest: [0; 32],
             serve_task: std::sync::Arc::new(tokio::sync::Mutex::new(Some(serve_task))),
+            slow_read_grace: Default::default(),
         };
         session.wait_for_local_leader().await?;
         Ok(session)
@@ -212,6 +230,7 @@ impl RecoverySession {
             phase: RecoveryPhase::Learner,
             authority_digest: [0; 32],
             serve_task: std::sync::Arc::new(tokio::sync::Mutex::new(Some(serve_task))),
+            slow_read_grace: Default::default(),
         })
     }
 
@@ -278,7 +297,11 @@ impl RecoverySession {
     }
 
     async fn validate_admission_history(&self, admission: &Admission) -> io::Result<()> {
-        let (members, history) = self.coordinator.store().applied_membership_provenance().await;
+        let (members, history) = self
+            .coordinator
+            .store()
+            .applied_membership_provenance()
+            .await;
         if history.contains(&admission.incarnation) && !members.contains(&admission.incarnation) {
             self.rpc.retire(admission.incarnation).await;
             return Err(io::Error::other("retired coordination incarnation"));
@@ -289,7 +312,11 @@ impl RecoverySession {
     pub async fn add_learner(&self, admission: &Admission) -> io::Result<()> {
         let _membership = self.coordinator.membership_operations.lock().await;
         self.validate_admission_history(admission).await?;
-        let (members, history) = self.coordinator.store().applied_membership_provenance().await;
+        let (members, history) = self
+            .coordinator
+            .store()
+            .applied_membership_provenance()
+            .await;
         let retired = history.difference(&members).count();
         if !history.contains(&admission.incarnation)
             && (history.len() >= crate::coordination::MAX_MEMBER_HISTORY
@@ -393,12 +420,7 @@ impl RecoverySession {
             return Ok(());
         }
         let _membership = self.coordinator.membership_operations.lock().await;
-        self.coordinator
-            .raft()
-            .change_membership(ChangeMembers::RemoveNodes(nodes), false)
-            .await
-            .map_err(|_| io::Error::other("coordination learner removal failed"))?;
-        Ok(())
+        self.coordinator.remove_nodes_locked(nodes).await
     }
 
     pub async fn request_self_removal(&self) -> io::Result<()> {
@@ -410,19 +432,27 @@ impl RecoverySession {
         self.rpc.request_self_removal(leader).await
     }
 
+    /// A strict quorum read: never excused by the periodic refresh's
+    /// slow-read grace and never consuming it. Probes and departure must use
+    /// this (or `snapshot`) rather than `refresh_snapshot`.
     pub async fn state(&self) -> AuthorityState {
-        let metrics = self.coordinator.raft().metrics().borrow().clone();
-        // Runs every second: the shared value hashes its checkpoint once.
-        let committed = self.coordinator.store().committed().await;
-        let (revision, digest) = (committed.revision(), committed.digest());
-        let leader_id = metrics.current_leader.unwrap_or_default();
-        let leader = metrics
-            .membership_config
-            .membership()
-            .get_node(&leader_id)
-            .map(|node| node.addr.clone())
-            .unwrap_or_default();
-        let leader_local = metrics.current_leader == Some(self.incarnation);
+        self.snapshot().await.state
+    }
+
+    /// One strict quorum read. The state and the leader come from the same
+    /// `Standing`, and the committed checkpoint has the state's revision.
+    pub async fn snapshot(&self) -> AuthoritySnapshot {
+        self.read_snapshot(None).await
+    }
+
+    /// The periodic refresh's read. Only the actor's single serialized
+    /// refresh worker calls this: one slow read may be excused by
+    /// `slow_read_grace`. Never use it for probes or departure.
+    pub(crate) async fn refresh_snapshot(&self) -> AuthoritySnapshot {
+        self.read_snapshot(Some(&self.slow_read_grace)).await
+    }
+
+    async fn read_snapshot(&self, grace: Option<&quorum::SlowReadGrace>) -> AuthoritySnapshot {
         // `writable` means the committed authority is healthy and this helper
         // has a current quorum proof. Native code still gates proposals and
         // control effects on `leader_local`; followers must be able to report
@@ -439,30 +469,87 @@ impl RecoverySession {
         // did or did not commit. How long the read may take follows the
         // room's measured round trips, since a slow route is not a lost
         // quorum.
-        let read = self.read_deadline().await;
-        let quorum = if leader_local {
-            tokio::time::timeout(read.deadline, self.coordinator.authority_claim())
-                .await
-                .is_ok_and(|result| result.is_ok())
-        } else {
-            tokio::time::timeout(read.deadline, self.coordinator.read_barrier())
-                .await
-                .is_ok_and(|result| result.is_ok())
+        let deadline = self.read_deadline().await;
+        // Take the committed checkpoint before the bounded read: waiting for
+        // the store lock here delays the start of the read, not its deadline.
+        let (before, committed) = self.coherent_standing().await;
+        let started = tokio::time::Instant::now();
+        let read = async {
+            if self.coordinator.current_leader() == Some(self.incarnation) {
+                self.coordinator.authority_claim().await.map(drop)
+            } else {
+                self.coordinator.read_barrier().await
+            }
         };
-        let writable = quorum && metrics.current_leader.is_some();
-        AuthorityState {
-            term: metrics.current_term,
-            revision,
-            incarnation: self.incarnation,
-            leader,
-            writable,
-            leader_local,
-            phase: if writable { "writable" } else { "quorum_lost" }.into(),
-            applied_digest: hex_digest(&digest),
-            voter_count: metrics.membership_config.membership().voter_ids().count(),
-            learner_count: metrics.membership_config.membership().learner_ids().count(),
-            read_deadline_ms: read.deadline_ms(),
-            read_rtt_ms: read.rtt_ms(),
+        let outcome = match tokio::time::timeout(deadline.deadline, read).await {
+            Ok(Ok(())) => ReadOutcome::Answered,
+            Ok(Err(_)) => ReadOutcome::Failed,
+            Err(_) => ReadOutcome::TimedOut,
+        };
+        crate::coordination::cost::quorum_read(started.elapsed(), outcome);
+        // The term, leader and `writable` reported are the room as it stands
+        // when the read ends, the moment the read is judged in (`quorum`).
+        // One slow refresh read after an answer may be excused there, within
+        // the grace's four seconds; the adaptive deadline still bounds every
+        // read. The committed checkpoint is read with that standing so the
+        // revision and digest reported match the judged term and leader.
+        let after = self.coordinator.standing();
+        let (standing, committed) = if after.revision == committed.revision() {
+            (after, committed)
+        } else {
+            // A commit landed during the read: take the checkpoint at the
+            // room's new revision so the reported state and digest agree.
+            self.coherent_standing().await
+        };
+        let writable = match grace {
+            Some(grace) => grace.judge(
+                outcome,
+                before,
+                standing,
+                started,
+                tokio::time::Instant::now(),
+            ),
+            None => quorum::strict(outcome, before, standing),
+        };
+        // Nothing from here on awaits, so the report leaves at that moment.
+        let metrics = self.coordinator.raft().metrics().borrow().clone();
+        let leader = metrics
+            .membership_config
+            .membership()
+            .get_node(&standing.leader.unwrap_or_default())
+            .map(|node| node.addr.clone())
+            .unwrap_or_default();
+        AuthoritySnapshot {
+            state: AuthorityState {
+                term: standing.term,
+                revision: committed.revision(),
+                incarnation: self.incarnation,
+                leader,
+                writable,
+                leader_local: standing.leader == Some(self.incarnation),
+                phase: if writable { "writable" } else { "quorum_lost" }.into(),
+                applied_digest: hex_digest(&committed.digest()),
+                voter_count: metrics.membership_config.membership().voter_ids().count(),
+                learner_count: metrics.membership_config.membership().learner_ids().count(),
+                read_deadline_ms: deadline.deadline_ms(),
+                read_rtt_ms: deadline.rtt_ms(),
+            },
+            leader: standing.leader,
+            committed,
+        }
+    }
+
+    /// A `Standing` and the committed checkpoint at its revision, read until
+    /// they agree: a commit that lands between them moves the revision on.
+    async fn coherent_standing(
+        &self,
+    ) -> (Standing, std::sync::Arc<crate::coordination::Committed>) {
+        loop {
+            let committed = self.coordinator.store().committed().await;
+            let standing = self.coordinator.standing();
+            if standing.revision == committed.revision() {
+                return (standing, committed);
+            }
         }
     }
 
@@ -636,5 +723,4 @@ mod tests {
         assert_eq!(stable_voter_count(4), 3);
         assert_eq!(stable_voter_count(16), 5);
     }
-
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -73,22 +74,28 @@ constexpr std::size_t MaximumWonGames = 32;
 constexpr std::size_t MaximumWonGamesBytes = 6144;
 // The most games before a game in its battle (room::Action::game, WonGame::game).
 constexpr std::uint32_t MaximumGameInBattle = 1000;
+// In a points receipt both rows have the same order: winner/loser on a
+// public host and P1/P2 on a private client. Never infer a missing partner.
+struct ReportedPicks {
+	std::array<int, 2> fighters;
+	std::array<int, 2> partners = {{-1, -1}};
+	ReportedPicks(int first = -1, int second = -1) : fighters{{first, second}} {}
+	bool HasFighters() const { return fighters[0] >= 0 && fighters[1] >= 0; }
+	bool HasPartners() const { return HasFighters() && partners[0] >= 0 && partners[1] >= 0; }
+	bool operator==(const ReportedPicks& other) const { return fighters == other.fighters && partners == other.partners; }
+};
 struct WonGame {
-	// No fighter: WonGame::fighters when the room did not know both.
-	static constexpr int NoFighter = -1;
 	std::uint8_t table = 0;
 	std::uint64_t generation = 0;
 	std::string winner, loser;
 	// The games before this one in its battle: 0 for a battle's first game,
 	// more for each rematch played on in place under the same generation.
 	std::uint32_t game = 0;
-	// The winner's and the loser's fighters (0 to FighterCount - 1), both or
-	// neither: NoFighter twice when either was not shared.
-	int fighters[2] = {NoFighter, NoFighter};
-	bool HasFighters() const { return fighters[0] != NoFighter; }
+	ReportedPicks picks;
+	bool HasFighters() const { return picks.HasFighters(); }
 	bool operator==(const WonGame& other) const {
 		return table == other.table && generation == other.generation && winner == other.winner && loser == other.loser &&
-			game == other.game && fighters[0] == other.fighters[0] && fighters[1] == other.fighters[1];
+			game == other.game && picks == other.picks;
 	}
 };
 

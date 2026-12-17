@@ -134,6 +134,21 @@ void TableOptionsPairPlay() {
  Check(!p.Row("pair-play")&&p.Row("rounds"),"A table of singles offered Pair play");
 }
 
+void PrivateLineups() {
+ Create c;
+ c.Step("teams",MenuInput::Right);
+ c.Step("pair-play",MenuInput::Right);
+ Check(c.Row("pair-play")->value==loc::T("rules.pair_play.duo"),"Tag did not step to a 2v1");
+ c.Step("pair-play",MenuInput::Right);
+ Check(c.Row("pair-play")->value==loc::T("rules.pair_play.training"),"A private table could not choose co-op training");
+ c.Step("visibility",MenuInput::Right);
+ c.Step("pair-play",MenuInput::Right);
+ Check(c.Row("pair-play")->value==loc::T("rules.pair_play.tag"),"Public settings offered a private layout");
+ c.Step("visibility",MenuInput::Left);
+ Check(c.Host().teams==room::Teams::Pairs,"Co-op training did not open a team room");
+ Check(std::get<commands::HostRoom>(c.h.actions.back()).preferences.tableRules.pairPlay==room::PairPlay::CoopTraining,"Private training choice was lost");
+}
+
 void TwoOnTwoMakesClassic() {
  Create c;
  c.Step("room-type",MenuInput::Right,2);
@@ -171,7 +186,7 @@ int main() {
  try {
    TagOnlyAtATableOfPairs();
   if(!pairs)NoRowWithoutPairs();
-  else{ChooseTwoOnTwo();TwoOnTwoMakesClassic();TablesStopAtTheLimit();TableOptionsPairPlay();}
+  else{ChooseTwoOnTwo();PrivateLineups();TwoOnTwoMakesClassic();TablesStopAtTheLimit();TableOptionsPairPlay();}
   std::cout<<"Create teams ("<<(pairs?"pairs":"singles only")<<") passed.\n";
   return 0;
  } catch (const std::exception& e) {

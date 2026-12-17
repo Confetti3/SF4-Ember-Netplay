@@ -331,7 +331,7 @@ namespace sf4e {
 		void RememberInterruptedPreparations();
 		bool IsInterruptedPreparation(std::uint8_t table, std::uint64_t generation) const;
 		// A game_prepared/game_ready its match authority no longer expects.
-		bool IsStaleMatchAck(const session::Message& message) const;
+		bool IsStaleMatchAck(session::Connection connection, const session::MessageTag& tag) const;
 		void DropRecoveryCandidate();
 		bool RestoreRecoveryBaseline();
 		// authority is null when the checkpoint carried none.

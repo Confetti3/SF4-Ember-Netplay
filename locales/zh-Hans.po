@@ -6007,31 +6007,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "组队游戏"
 
 msgid "rules.teams.detail"
-msgstr "2v2：每方两名玩家，各自使用本方组队中的一名角色。双人对战台无法观战。"
+msgstr "与好友组队，每张对战台可单独选择组队模式。无法观战。"
 
 msgid "rules.teams.unrated"
-msgstr "2v2 对战不计排位，也不获得积分。"
+msgstr "组队对战不计排位，也不获得积分。"
 
 msgid "rules.pair_play"
-msgstr "2v2 玩法"
+msgstr "组队模式"
 
 msgid "rules.pair_play.scramble"
-msgstr "乱斗"
+msgstr "乱斗 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "换人"
+msgstr "换人 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "换人 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "左侧两名玩家各选一名角色。右侧玩家独自选择两名角色，并在对战中切换。"
+
+msgid "rules.pair_play.training"
+msgstr "双人训练"
+
+msgid "rules.pair_play.training.detail"
+msgstr "两人各选一名角色，一起对静止的对手练习 Cross Assault。Cross 能量槽会自动回满。"
 
 msgid "rules.pair_play.detail"
 msgstr "乱斗：四名角色同时在画面中。换人：每方一名角色在画面中，各玩家自己换上自己的角色。"
 
 msgid "room.teams.classic"
-msgstr "2v2 房间是经典房间。"
+msgstr "组队游戏使用经典房间。"
 
 msgid "room.teams.makes_classic"
-msgstr "选择 2v2 会把此房间设为经典房间。"
+msgstr "选择组队游戏后，此房间将改为经典房间。"
 
 msgid "rules.set_length.none"
 msgstr "不限局数"
@@ -6512,6 +6524,9 @@ msgstr "正在更新..."
 
 msgid "public.loading_card"
 msgstr "正在查找房间..."
+
+msgid "public.other_builds"
+msgstr "有开放的房间，但均不兼容。请检查你的 Ember 版本和游戏文件是否与房主一致。"
 
 msgid "public.none_all"
 msgstr "目前没有开放的房间。创建一个，其他人就能找到。"

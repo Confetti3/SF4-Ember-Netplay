@@ -256,7 +256,7 @@ void PollSpectatorExit() {
 		runtime->match->ClearSpectatorExit();
 		return;
 	}
-	runtime->match->ArmSpectatorExit();
+	runtime->match->ArmSpectatorExit(Game().caps.spectatorOutroMs);
 	int backlog = 0;
 	const bool drained = Game().battle.SpectatorBacklog(backlog) && backlog == 0;
 	const auto step = runtime->match->SpectatorExitStep(drained);
@@ -279,6 +279,10 @@ void NotifyRuntimeMatchResult(room::MatchResult result, std::uint64_t captureFra
 	const auto member = std::find_if(snapshot.members.begin(), snapshot.members.end(),
 		[&](const room::Member& item) { return item.id == snapshot.localMember; });
 	if (member == snapshot.members.end() || member->table < 0 || member->table >= room::TableCount) return;
+	const auto& table = snapshot.tables[static_cast<std::size_t>(member->table)];
+	const auto layout = room::LayoutOf(table);
+	const int side = layout.Side(static_cast<int>(runtime->match->LocalSlot()));
+	if (side < 0) return;
 	const auto generation = runtime->match->Generation();
 	// The player fought is remembered for Find a player's Recent opponents (a public room only).
 	internal::NoteOpponent(snapshot, member->table, member->seat);
@@ -287,23 +291,28 @@ void NotifyRuntimeMatchResult(room::MatchResult result, std::uint64_t captureFra
 	capture.roomEpoch = snapshot.roomEpoch;
 	capture.generation = generation;
 	capture.table = static_cast<std::uint8_t>(member->table);
-	// The side this fighter plays (a partner's is its lead's): what its record counts as a win or a loss.
-	capture.slot = static_cast<unsigned>(room::SideOfSeat(static_cast<int>(runtime->match->LocalSlot())));
+	// The side this fighter plays (a partner's is its lead's): what its record
+	// counts as a win or a loss. A Co-opTraining seat is on side 0, and its
+	// result is not recorded as a personal win or loss below.
+	capture.slot = static_cast<unsigned>(side);
 	capture.result = result;
 	capture.captureFrame = captureFrame;
 	capture.confirmedFrame = confirmedFrame;
 	capture.game = game;
 	capture.continued = continued;
-	if (runtime->resultOutbox.Capture(capture))
+	capture.scored = layout.Scored();
+	if (runtime->resultOutbox.Capture(capture)) {
+		internal::NotePrivateGame(capture, snapshot, GetTickCount64());
 		spdlog::info("Match result: captured table={} generation={} game={} continued={} slot={} outcome={}",
 			capture.table, generation, game, continued, capture.slot, static_cast<int>(result));
+	}
 	if (!continued) return;
 	// The rematch both chose has started: their Rematch is spent, and the
 	// prompt waits for this game's WIN. The room never sends a game of a
 	// running match a terminal receipt, so the profile counts it here.
 	runtime->readyIntent.Clear();
 	runtime->promptOverBattle = false;
-	if (runtime->EditPreferences().record.Record(capture.roomId, capture.table, generation, capture.slot, result, game))
+	if (capture.scored && runtime->EditPreferences().record.Record(capture.roomId, capture.table, generation, capture.slot, result, game))
 		Game().preferences.Queue(runtime->preferences);
 }
 

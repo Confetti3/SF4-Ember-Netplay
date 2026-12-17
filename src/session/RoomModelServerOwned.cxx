@@ -24,6 +24,7 @@ bool ValidAccount(const std::string& account) {
 bool RoomAuthority::SetServerOwned() {
 	if (snapshot_.closed || snapshot_.practice || !snapshot_.members.empty() || snapshot_.host != 0 || nextMemberId_ != 1) return false;
 	snapshot_.serverOwned = true;
+	if (!PairPlayKindValid(snapshot_)) { snapshot_.serverOwned = false; return false; }
 	return true;
 }
 
@@ -91,8 +92,7 @@ void RoomAuthority::RecordWonGame(std::uint8_t tableId, const Table& table, Matc
 	WonGame won{tableId, table.matchGeneration, (p1Won ? p1 : p2)->second, (p1Won ? p2 : p1)->second, game};
 	const Member* winner = Find(p1Won ? table.p1 : table.p2);
 	const Member* loser = Find(p1Won ? table.p2 : table.p1);
-	const auto shared = [](const Member* member) { return member && ember::ValidFighter(member->fighter); };
-	if (shared(winner) && shared(loser)) { won.fighters[0] = winner->fighter; won.fighters[1] = loser->fighter; }
+	won.picks = PointsPicks(winner, loser);
 	wonGames_.push_back(std::move(won));
 	if (wonGames_.size() > MaximumWonGames) wonGames_.pop_front();
 	TrimWonGames(wonGames_);

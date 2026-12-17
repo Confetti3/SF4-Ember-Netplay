@@ -393,6 +393,58 @@ void DelayPolicyInRoom() {
  Check(row("delay-policy")==rows.end(),"A Shared room's host was shown the delay row");
  SetMenuEntriesProbe({});
 }
+// A table's rows follow its TableLayout: Co-op names the Dummy instead of a
+// dangling "vs", and a DuoVsSolo partner in seat 2 is checked against the solo
+// even when seat 0 is empty.
+void TableLayoutInRoom() {
+ using namespace sf4e;
+ Harness h; h.Frame();
+ std::vector<MenuEntry> rows;
+ SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
+ const auto row=[&](const char* id){return std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& r){return r.id==id;});};
+ {
+  JoinedRoom(h,41); h.view.session.control=netplay::Health::Healthy;
+  room::Member me,mate; me.id=1; me.name="Player 1"; me.table=0; me.seat=0; me.status=room::MemberStatus::Seated;
+  mate.id=2; mate.name="Player 2"; mate.table=0; mate.seat=1; mate.status=room::MemberStatus::Seated;
+  h.view.room.members={me,mate}; h.view.room.teams=room::Teams::Pairs; h.view.room.host=0;
+  for(auto& table:h.view.room.tables){table.teams=room::Teams::Pairs;table.rules.pairPlay=room::PairPlay::CoopTraining;}
+  auto& t=h.view.room.tables[0];
+  t.phase=room::TablePhase::Waiting;
+  t.p1=1; t.p2=2;
+  h.Frame(); h.Screen("room");
+  const std::string names=loc::Tf("room.pair_side","Player 1","Player 2");
+  const std::string expected=loc::Tf("room.table_detail",names,loc::T("training.dummy"),loc::T("room.phase.waiting"),
+   t.queue.size(),t.spectators.size()+t.watchingNext.size(),loc::T("room.status.seated"));
+  Check(row("table-0")!=rows.end()&&row("table-0")->detail.rfind(expected+"\n",0)==0,
+   "A co-op table card did not name the dummy side");
+  h.Screen("room-table");
+  Check(row("input-delay")!=rows.end()&&row("input-delay")->detail.find(loc::Tf("room.input_delay.match",""))==std::string::npos,
+   "A co-op table showed a match delay against the dummy");
+  Check(row("check-connection")!=rows.end()&&!row("check-connection")->enabled&&row("check-connection")->detail==loc::T("room.check_connection.two_players"),
+   "A co-op connection check did not say both seats need a player");
+ }
+ {
+  Harness d; d.Frame();
+  std::vector<MenuEntry> duoRows;
+  SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){duoRows=shown;});
+  const auto duoRow=[&](const char* id){return std::find_if(duoRows.begin(),duoRows.end(),[&](const MenuEntry& r){return r.id==id;});};
+  JoinedRoom(d,42); d.view.session.control=netplay::Health::Healthy;
+  room::Member me,solo; me.id=1; me.name="Player 1"; me.table=0; me.seat=2; me.status=room::MemberStatus::Seated;
+  solo.id=2; solo.name="Player 2"; solo.table=0; solo.seat=1; solo.status=room::MemberStatus::Seated;
+  d.view.room.members={me,solo}; d.view.room.teams=room::Teams::Pairs; d.view.room.host=0;
+  for(auto& table:d.view.room.tables){table.teams=room::Teams::Pairs;table.rules.pairPlay=room::PairPlay::DuoVsSolo;}
+  auto& t=d.view.room.tables[0];
+  t.phase=room::TablePhase::Waiting;
+  t.p1=0; t.p2=2; t.partners.member[0]=1;
+  d.view.selectedDelay=2; d.view.recommendedDelay=4; d.view.canProbe=true;
+  d.Frame(); d.Screen("room-table");
+  Check(duoRow("input-delay")!=duoRows.end()&&duoRow("input-delay")->detail.find(loc::Tf("room.input_delay.match",""))!=std::string::npos,
+   "A DuoVsSolo partner in seat 2 lost the match delay with seat 0 empty");
+  Check(duoRow("check-connection")!=duoRows.end()&&duoRow("check-connection")->detail!=loc::T("room.check_connection.two_players")&&
+   duoRow("check-connection")->enabled,"A DuoVsSolo partner in seat 2 could not check the connection with seat 0 empty");
+ }
+ SetMenuEntriesProbe({});
+}
 // A private Classic room's tables: chosen on Create (four to begin with, kept
 // with the defaults, carried by Create room), offered for no Arcade or public
 // room, and changed in the room by its host, never past an occupied table.

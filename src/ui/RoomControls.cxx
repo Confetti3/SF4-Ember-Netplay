@@ -169,12 +169,12 @@ std::vector<MenuChoice> SeatChoices(const ShellView& v, const room::Table& t) {
     const auto& s = v.room;
     if (s.tournament.Active() || !room::FindMember(s, s.localMember) || room::PlaceOf(s, s.localMember).kind != room::Place::Kind::None) return {};
     static const char* const seatIds[] = {"sit-p1", "sit-p2", "sit-p3", "sit-p4"};
-    // The order the pad and the keys walk them: P1, P2; at a table of pairs each side's lead then its partner, the left
-    // side first (seats 0, 2, 1, 3).
-    static const int pairOrder[] = {0, 2, 1, 3};
+    // The layout's walk order: P1, P2 for singles; each side's lead then its
+    // partner (0, 2, 1, 3); DuoVsSolo's left pair then its right solo (0, 2, 1).
+    const auto layout = room::LayoutOf(t);
     std::vector<const char*> ids;
-    for (int k = 0; k < room::SeatCount(t); ++k) {
-        const int seat = room::SeatCount(t) == 4 ? pairOrder[k] : k;
+    for (int k = 0; k < layout.Seats(); ++k) {
+        const int seat = layout.Walk(k);
         if (room::SeatOpenNow(t, seat)) ids.push_back(seatIds[seat]);
     }
     if (ids.empty()) ids.push_back("queue");
@@ -193,8 +193,11 @@ std::vector<MenuChoice> SeatChoices(const ShellView& v, const room::Table& t) {
     return offers;
 }
 std::string TableRulesText(const ShellView& v, const room::Table& t) {
-    return t.rules.format == room::SetFormat::Unlimited ? loc::Tf("room.table_rules_line", t.rules.roundCount, room::MatchRoundTime(v.room, t)) :
+    const std::string text = t.rules.format == room::SetFormat::Unlimited ? loc::Tf("room.table_rules_line", t.rules.roundCount, room::MatchRoundTime(v.room, t)) :
         SetSummaryText(t.rules);
+    if (t.teams == room::Teams::Pairs && room::PrivatePairPlay(t.rules.pairPlay))
+        return std::string(PairPlayName(t.rules.pairPlay)) + (text.empty() ? "" : " \xC2\xB7 ") + text;
+    return text;
 }
 std::string RoomRulesText(const ShellView& v, const room::Table& t) {
     std::string text;
@@ -333,7 +336,7 @@ std::vector<MenuChoice> OwnPlaceChoices(const ShellView& v, const room::Table& t
     return choices;
 }
 std::string ReadyWithText(const ShellView& v, const room::Table& t, int seat) {
-    const auto* opponent = seat >= 0 && seat < room::SeatCount(t) ? room::FindMember(v.room, room::Seat(t, seat ^ 1).member) : nullptr;
+    const auto* opponent = seat >= 0 && seat < room::SeatCount(t) ? room::SeatOpponent(v.room, t.id, room::Seat(t, seat).member) : nullptr;
     const bool against = opponent && ember::ValidFighter(opponent->fighter);
     // The opponent's whole pick: a team by both names.
     const std::string opponentName = against ? LineupName(SharedLook(*opponent).lineup) : std::string();
@@ -343,6 +346,29 @@ std::string ReadyWithText(const ShellView& v, const room::Table& t, int seat) {
     const auto ultra = UltraMove(v.selectedPick.fighter, v.selectedPick.ultra);
     return against ? loc::Tf("room.ready.with_against", v.fighterName, ultra, opponentName) :
         loc::Tf("room.ready.with", v.fighterName, ultra);
+}
+std::string TableStatusText(const ShellView& v, const room::Table& t, bool finishedGame) {
+    const auto layout = room::LayoutOf(t);
+    const auto state = [&](int seat) {
+        const auto id = room::Seat(t, seat).member;
+        if (!id) return std::string(loc::T("room.waiting_opponent"));
+        const auto* member = room::FindMember(v.room, id);
+        const bool local = id == v.room.localMember;
+        if (member) NoteUserText(member->name);
+        return (local ? std::string(loc::T("room.you")) : !member ? std::string(loc::T("room.player")) : member->name) +
+            (room::Seat(t, seat).ready && !finishedGame ? loc::T("room.ready_suffix") :
+             local && v.readyPress != netplay::ReadyPress::None ? loc::T("room.readying_suffix") : loc::T("room.not_ready_suffix"));
+    };
+    std::string status;
+    int previousSide = -1;
+    for (int row = 0; row < layout.Seats(); ++row) {
+        const int seat = layout.Walk(row);
+        if (seat < 0) continue;
+        if (!status.empty()) status += layout.Side(seat) == previousSide ? " & " : " | ";
+        status += state(seat);
+        previousSide = layout.Side(seat);
+    }
+    return status;
 }
 std::string OpponentChangedText(int fighter) {
     return loc::Tf("room.opponent_changed_fighter", ember::FighterNameOr(fighter, "?"));
@@ -423,8 +449,11 @@ TableBanner DescribeTableBanner(const ShellView& v, const room::Table& t) {
     // OpponentFighterWatch keeps the fighter only while the local player sits
     // at this matchup unready, so the seat is the other one at their table.
     if (v.opponentChangedFighter >= 0 && place.kind == room::Place::Kind::Seat && place.table == static_cast<int>(t.id)) {
-        banner.text = OpponentChangedText(v.opponentChangedFighter);
-        banner.seat = 1 - place.seat;
+        const int opponent = room::LayoutOf(t).Opponent(place.seat);
+        if (opponent >= 0) {
+            banner.text = OpponentChangedText(v.opponentChangedFighter);
+            banner.seat = opponent;
+        }
     }
     return banner;
 }

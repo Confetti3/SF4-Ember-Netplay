@@ -1,4 +1,5 @@
 #include "IrohMatchSession.hxx"
+#include "RoomQueries.hxx"
 #include "../common/RoomLimits.hxx"
 #include <algorithm>
 #include <set>
@@ -39,9 +40,25 @@ bool IrohMatchSession::Fail(const char* error) {
 	// Logged here because the runtime reports a generic, translated reason
 	// and Abort() clears this one; without the line a field log cannot tell
 	// a helper, route, IPC or peer failure apart (ledger N-005).
-	if (phase_ != Phase::Failed)
+	if (phase_ != Phase::Failed) {
 		spdlog::warn("Match session failed: {} generation={} phase={}", error, generation_, static_cast<int>(phase_));
+		// What this side was waiting on, and each link's last state: a setup
+		// that ran out names the side whose link never came up, and why this
+		// one waited (a parked game_connect, an unsent game_ready, a paused room).
+		spdlog::warn("Match session failed: slot={} ready_sent={} pending_connect={} pending_start={} deadline_suspended={} queued_acks={}",
+			slot_, readySent_, pendingConnect_, pendingStart_, deadlineSuspended_, pendingAcks_.size());
+		LogLinks("Match session failed");
+	}
 	error_ = lastFailure_ = error; phase_ = Phase::Failed; return false;
+}
+void IrohMatchSession::LogLinks(const char* stage) const {
+	if (!room_) return;
+	for (const auto& link : links_) {
+		const auto& game = GameOf(*room_, link.peer);
+		spdlog::warn("{}: link peer={} slot={} dial={} state={} generation={} route={} sent={} received={} error='{}'",
+			stage, link.peer.substr(0, 8), link.slot, link.dial, static_cast<int>(game.state), game.generation,
+			RouteLabel(ClassifyRoute(game.route)), game.sentPackets, game.receivedPackets, game.error);
+	}
 }
 bool IrohMatchSession::Acknowledge(const char* type, json extra) {
 	if (!type || generation_ == 0) return Fail("match_control_send_failed");
@@ -83,7 +100,7 @@ bool IrohMatchSession::StartConnecting() {
     if (phase_ != Phase::Prepared || !ControlReadyForSetup()) return false;
     for (const auto& link : links_) if (link.dial) {
         if (!room_->PrepareGame(link.peer, generation_, link.capability, client_._ggpoPort,
-            GgpoMaximumPacket, true)) return Fail("match_connection_failed");
+            GgpoMaximumPacket, true, RoleOf(link))) return Fail("match_connection_failed");
         mappingsPrepared_ = true;
     }
     phase_ = Phase::Connecting;
@@ -226,9 +243,15 @@ bool IrohMatchSession::AcceptGrant(const json& message) {
 	if (getsockname(reservedPort_, reinterpret_cast<sockaddr*>(&address), &size) != 0) return Fail("local_port_unavailable");
 	client_._ggpoPort = ntohs(address.sin_port);
 	generation_ = generation; slot_ = slot; fighters_ = *fighters; roster_ = std::move(roster);
-	// The fighter across: P1 and P2 face each other, and at a table of pairs each partner faces the other (slots 2 and 3).
-	const auto opponent = std::find_if(links_.begin(), links_.end(), [&](const Link& link) { return !match_topology::SpectatorSlot(slot, fighters_) && link.slot == (slot ^ 1u); });
-	opponentPeer_ = opponent == links_.end() ? std::string() : opponent->peer;
+	// Remember the opponent from the frozen projection. Two links to the same
+	// team in a drill must never feed an opponent's Auto delay history.
+	const auto* table = room::LocalTable(client_.GetRoomSnapshot());
+	const auto layout = table ? room::LayoutOf(*table) : room::LayoutOf(room::Teams::Singles, room::PairPlay::Scramble);
+	const int across = layout.Opponent(static_cast<int>(slot));
+	opponentPeer_.clear();
+	if (across >= 0 && !LocalSpectating()) {
+		for (const auto& link : links_) if (link.slot == static_cast<std::size_t>(across)) opponentPeer_ = link.peer;
+	}
 	pendingGrantTerm_ = room_ ? room_->Coordination().term : 0;
 	readySent_ = mappingsPrepared_ = endSent_ = false;
 	roomEndReceived_ = false;
@@ -243,7 +266,8 @@ bool IrohMatchSession::AcceptGrant(const json& message) {
 	deadlineRemaining_ = 30000;
 	phase_ = Phase::Preparing; deadline_ = Now() + deadlineRemaining_;
 	for (const auto& link : links_) if (!link.dial) {
-		if (!room_->PrepareGame(link.peer, generation_, link.capability, client_._ggpoPort, GgpoMaximumPacket, false)) return Fail("match_listener_failed");
+		if (!room_->PrepareGame(link.peer, generation_, link.capability, client_._ggpoPort, GgpoMaximumPacket, false,
+			RoleOf(link))) return Fail("match_listener_failed");
 		mappingsPrepared_ = true;
 	}
 	return true;
@@ -461,12 +485,7 @@ bool IrohMatchSession::Tick(bool ggpoOwnsSocket) {
 			roomEndReceived_ = true;
 			// Name every link's last known state and the helper's load, so a
 			// field log shows which close never arrived (F-008).
-			for (const auto& link : links_) {
-				const auto& game = GameOf(*room_, link.peer);
-				spdlog::warn("Match teardown: link peer={} slot={} state={} generation={} route={} sent={} received={}",
-					link.peer.substr(0, 8), link.slot, static_cast<int>(game.state), game.generation,
-					RouteLabel(ClassifyRoute(game.route)), game.sentPackets, game.receivedPackets);
-			}
+			LogLinks("Match teardown");
 			if (room_) {
 				const auto& load = room_->HelperLoad();
 				spdlog::warn("Match teardown: helper load samples={} actor_lag_max_us={} actor_body_max_us={} event_queue_free_min={} last_event={} last_event_age_ms={}",
@@ -551,6 +570,12 @@ bool IrohMatchSession::ReportReady(ULONGLONG now, bool spectatorsReady) {
 	if (!Acknowledge("game_ready", std::move(extra))) return false;
 	readySent_ = true;
 	return true;
+}
+
+// All four fighters in a pair match can wait for a direct path. A link
+// involving a spectator must start immediately, from either endpoint.
+IrohRoom::GameRole IrohMatchSession::RoleOf(const Link& link) const {
+	return SpectatorSlot(link.slot) || SpectatorSlot(slot_) ? IrohRoom::GameRole::Spectator : IrohRoom::GameRole::Fighter;
 }
 
 bool IrohMatchSession::DropSpectatorLink(std::vector<Link>::iterator& link) {

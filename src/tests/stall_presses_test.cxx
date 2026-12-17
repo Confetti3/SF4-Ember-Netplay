@@ -86,6 +86,27 @@ int main() {
         CHECK(same(sent, Word{0, 0}));
         CHECK(latch.Accepted({0, 0}, sent) == 0);
     }
+    // A tap inside the stall and another button pressed on the frame that ends
+    // it would land together as a chord: the sample goes out as read.
+    {
+        StallPresses latch;
+        latch.Refused({LP, LP});
+        latch.Refused({0, 0});
+        const Word next{LK, LK};
+        const Word sent = latch.Send(next);
+        CHECK(same(sent, next));
+        CHECK(latch.Accepted(next, sent) == 0);
+    }
+    // A button held since before the stall is no new press: the tap still rides.
+    {
+        StallPresses latch;
+        latch.Accepted({MK, MK}, {MK, MK});
+        latch.Refused({MK | LP, MK | LP});
+        latch.Refused({MK, MK});
+        const Word sent = latch.Send({MK, MK});
+        CHECK(same(sent, Word{MK | LP, MK | LP}));
+        CHECK(latch.Accepted({MK, MK}, sent) == 1);
+    }
     // Directions are never latched: they could finish a motion never made.
     {
         StallPresses latch;
@@ -104,6 +125,32 @@ int main() {
         latch.Refused({LP, LP});
         latch.Reset();
         CHECK(same(latch.Send({0, 0}), Word{0, 0}));
+    }
+    // A custom button mask: only the buttons it names are carried. The
+    // single-word overloads use the mapped pad word alone (SFxT's naming:
+    // HP is 0x200, and 0x400 is not one of its attack buttons).
+    {
+        using HpOnly = sf4e::StallPressesFor<0x200>;
+        static_assert(HpOnly::AttackBits == 0x200, "the custom mask");
+        HpOnly latch;
+        latch.Refused(0x200);
+        latch.Refused(0x400); // outside the mask: not a second carried press
+        CHECK(latch.Send(0) == 0x200);
+        CHECK(latch.Accepted(0, 0x200) == 1);
+        CHECK(latch.Send(0) == 0);
+        latch.Refused(0x400); // masked out: nothing to carry
+        CHECK(latch.Send(4) == 4);
+        CHECK(latch.Accepted(4, 4) == 0);
+    }
+    // The shared SF4 alias keeps its dual {mapped, raw} word; the single-word
+    // overloads send and compare only the mapped word.
+    {
+        StallPresses latch;
+        latch.Refused(LP);
+        latch.Refused(0);
+        CHECK(latch.Send(0) == LP);
+        CHECK(latch.Accepted(0, LP) == 1);
+        CHECK(latch.Send(0) == 0);
     }
     std::cout << "Stall presses passed\n";
     return 0;

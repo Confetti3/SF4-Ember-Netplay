@@ -234,24 +234,22 @@ impl Actor {
                     retired.insert(incarnation);
                 }
             }
-            let state = recovery.state().await;
-            let committed = recovery.coordinator.store().committed().await;
+            let snapshot = recovery.refresh_snapshot().await;
             let joint = recovery
                 .coordinator
                 .store()
                 .applied_joint_goal()
                 .await
                 .is_some();
-            let leader = recovery.coordinator.current_leader();
             Completion::CoordinationRefresh(
                 key,
                 CoordinationRefresh {
-                    state,
-                    leader,
+                    state: snapshot.state,
+                    leader: snapshot.leader,
                     applied_members,
                     applied_history,
                     retired,
-                    committed,
+                    committed: snapshot.committed,
                     joint,
                 },
             )

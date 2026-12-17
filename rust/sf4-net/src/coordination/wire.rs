@@ -76,7 +76,9 @@ pub(super) fn read_header<T: DeserializeOwned>(bytes: &[u8]) -> io::Result<(T, B
 
 /// A checkpoint compressed for the wire.
 pub(super) fn compress_checkpoint(text: &str) -> io::Result<Arc<[u8]>> {
-    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::fast());
+    // One compression on the proposal task, up to fifteen relay transfers.
+    // Search past nearby copies of the same table and recipient projections.
+    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
     encoder.write_all(text.as_bytes())?;
     let compressed = encoder.finish()?;
     if compressed.len() > MAX_SNAPSHOT {

@@ -96,6 +96,7 @@ inline std::optional<ClassSpan> ClassesOf(const Room& room) {
 struct RoomList {
 	std::vector<Room> rooms;
 	std::uint64_t listedAt = 0;
+	bool otherBuilds = false;
 };
 
 // What creating or joining a room returns: the room, the room host's
@@ -121,6 +122,8 @@ struct Status {
 	// The bridge's clock for the last list that carried one, in the same seconds
 	// as Room::createdAt; 0 before one arrives or from a bridge that sends none.
 	std::uint64_t listedAt = 0;
+	// No compatible rooms, but another build of this game has at least one.
+	bool otherBuilds = false;
 	// The identity (Command::request) of the create or ticket request in flight,
 	// 0 when none. Only one is: a newer request supersedes it, and its answer is
 	// never published.

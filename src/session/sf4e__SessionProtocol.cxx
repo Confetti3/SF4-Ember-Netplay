@@ -40,11 +40,18 @@ namespace sf4e {
 			for (std::size_t slot = 0; slot < match.Fighters(); ++slot)
 				if (!ember::ValidSeatPick(selection::FromNative(match.CharaOf(slot)), match.PayloadOf(slot), lobby.editionSelect, lobby.gameRule))
 					return MatchProblem::Fighter;
-			// Each side's pair (lead, slot side; partner, slot side + 2) is one the game fields.
-			if (match.Fighters() == 4)
-				for (std::size_t side = 0; side < 2; ++side)
-					if (!room::PairAllowed(selection::FromNative(match.CharaOf(side)), selection::FromNative(match.CharaOf(side + 2))))
-						return MatchProblem::Fighter;
+			// Scramble's wire value also means singles when there are no partners.
+			const bool singles = match.Fighters() == 2 && lobby.pairPlay == room::PairPlay::Scramble;
+			const auto teams = singles ? room::Teams::Singles : room::Teams::Pairs;
+			const auto layout = room::LayoutOf(teams, lobby.pairPlay);
+			if ((!singles && !catalog.validPair) || match.Fighters() != static_cast<std::size_t>(layout.Seats()))
+				return MatchProblem::Settings;
+			for (int seat = 0; seat < layout.Seats(); ++seat) {
+				const int mate = layout.Teammate(seat);
+				if (mate <= seat) continue;
+				const auto pick = [&](int slot) { return selection::FromNative(match.CharaOf(static_cast<std::size_t>(slot))); };
+				if (!room::PairAllowed(pick(seat), pick(mate))) return MatchProblem::Fighter;
+			}
 			for (std::size_t slot = 0; slot < match.Fighters(); ++slot)
 				if (match.DelayOf(slot) > InputDelayWireCeiling) return MatchProblem::Delay;
 			return MatchProblem::None;

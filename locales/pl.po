@@ -5999,31 +5999,43 @@ msgid "rules.teams.singles"
 msgstr "1v1"
 
 msgid "rules.teams.pairs"
-msgstr "2v2"
+msgstr "Gra drużynowa"
 
 msgid "rules.teams.detail"
-msgstr "2v2: dwóch graczy na stronę, każdy gra jedną postacią drużyny swojej strony. Nikt nie ogląda stołu par."
+msgstr "Graj w parze. Wybierz tryb drużynowy przy każdym stole. Obserwowanie jest wyłączone."
 
 msgid "rules.teams.unrated"
-msgstr "Gra 2v2 nie jest rankingowa i nie daje punktów."
+msgstr "Mecze drużynowe nie wpływają na ranking i nie dają punktów."
 
 msgid "rules.pair_play"
-msgstr "Tryb 2v2"
+msgstr "Tryb drużynowy"
 
 msgid "rules.pair_play.scramble"
-msgstr "Scramble"
+msgstr "Scramble 2v2"
 
 msgid "rules.pair_play.tag"
-msgstr "Tag"
+msgstr "Tag 2v2"
+
+msgid "rules.pair_play.duo"
+msgstr "Tag 2v1"
+
+msgid "rules.pair_play.duo.detail"
+msgstr "Dwaj gracze po lewej wybierają po jednej postaci. Gracz po prawej wybiera obie postacie i przełącza się między nimi."
+
+msgid "rules.pair_play.training"
+msgstr "Wspólny trening"
+
+msgid "rules.pair_play.training.detail"
+msgstr "Wybierzcie po jednej postaci i wspólnie ćwiczcie Cross Assault przeciwko nieruchomej drużynie. Pasek Cross Gauge uzupełnia się automatycznie."
 
 msgid "rules.pair_play.detail"
 msgstr "Scramble: wszystkie cztery postacie naraz na ekranie. Tag: jedna postać na stronę na ekranie, a każdy gracz sam wprowadza swoją postać."
 
 msgid "room.teams.classic"
-msgstr "Pokój 2v2 jest klasyczny."
+msgstr "Gra drużynowa odbywa się w pokojach klasycznych."
 
 msgid "room.teams.makes_classic"
-msgstr "Wybranie 2v2 zmienia ten pokój na klasyczny."
+msgstr "Wybór gry drużynowej zmienia ten pokój na klasyczny."
 
 msgid "rules.set_length.none"
 msgstr "Bez długości"
@@ -6504,6 +6516,9 @@ msgstr "Odświeżanie..."
 
 msgid "public.loading_card"
 msgstr "Szukanie pokojów..."
+
+msgid "public.other_builds"
+msgstr "Żaden z otwartych pokojów nie jest zgodny. Sprawdź, czy masz tę samą wersję Ember i te same pliki gry co gospodarz."
 
 msgid "public.none_all"
 msgstr "Teraz nie ma otwartych pokojów. Utwórz własny, a inni go znajdą."

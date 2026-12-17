@@ -320,17 +320,7 @@ std::pair<std::string,Tone> ApplicationShell::UpdateStatus(const ShellView& v,co
   // A seated fighter's finished game is background bookkeeping: its stale
   // ready flags and pending result are not the next match's readiness.
   const bool finishedGame=seatedLocal&&table.phase==room::TablePhase::Playing&&v.session.match==MatchState::PostMatch;
-  const auto state=[&](room::MemberId id,int side){
-   if(!id)return std::string(loc::T("room.waiting_opponent"));
-   const auto member=std::find_if(v.room.members.begin(),v.room.members.end(),[&](const room::Member& m){return m.id==id;});
-   const bool local=id==v.room.localMember;
-   if(member!=v.room.members.end())NoteUserText(member->name);
-   return (local?std::string(loc::T("room.you")):member==v.room.members.end()?std::string(loc::T("room.player")):member->name)+
-    (room::Seat(table,side).ready&&!finishedGame?loc::T("room.ready_suffix"):local&&v.readyPress!=netplay::ReadyPress::None?loc::T("room.readying_suffix"):loc::T("room.not_ready_suffix"));
-  };
-  status=state(table.p1,0)+" | "+state(table.p2,1);
-  // A table of pairs: each side's partner after its lead.
-  if(room::SeatCount(table)==4)status=state(table.p1,0)+" & "+state(table.partners.member[0],2)+" | "+state(table.p2,1)+" & "+state(table.partners.member[1],3);
+  status=room_controls::TableStatusText(v,table,finishedGame);
   // Table phases carry their own tone: an unresolved result is a problem
   // the player must act on, a pending result or preparation is a wait.
   if(table.phase==room::TablePhase::Paused){status=loc::T("room.result_unresolved_status");statusTone=Tone::Error;}
@@ -384,7 +374,7 @@ std::pair<std::string,Tone> ApplicationShell::UpdateStatus(const ShellView& v,co
   (tablePhase==room::TablePhase::Ready || tablePhase==room::TablePhase::Playing || tablePhase==room::TablePhase::Paused);
  // A seated fighter's table never swaps its seat line for checkpoint chatter;
  // the runtime carries a Ready press through those gaps on its own.
- const bool seatedTableStatus=screen=="room-table" && (selectedTable.p1==v.room.localMember||selectedTable.p2==v.room.localMember);
+ const bool seatedTableStatus=screen=="room-table" && room::SeatedAt(selectedTable,v.room.localMember);
  if(roomScreen && (v.session.room==RoomState::Closing ||
     (v.session.control==Health::Healthy && v.session.recovery==Recovery::None &&
      ((!RoomActionsAvailable(v)&&!RoomCheckpointPending(v))||(roomUpdateVisible_&&!seatedTableStatus)) && !committedMatchStatus &&
@@ -558,7 +548,10 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
   else if(a.id=="wired-only")preferences_.roomWiredOnly=a.delta>0;
   else if(a.id=="max-ping")preferences_.roomMaxPingMs=room::StepMaxPing(preferences_.roomMaxPingMs,a.delta,false);
   else if(a.id=="privacy")preferences_.roomFriendsHidden=a.delta>0;
-  else AdjustRule(screen=="create"&&preferences_.roomPublic?preferences_.publicTableRules:preferences_.tableRules,a);
+  else {
+   const bool publicRules=screen=="create"&&preferences_.roomPublic;
+   AdjustRule(publicRules?preferences_.publicTableRules:preferences_.tableRules,a,!publicRules);
+  }
   if(!preferences_.Valid()){preferences_=prior;error_=loc::T("error.invalid_value");}
   else{preferencesDirty_=true;saveAt_=clock_.Now()+.45;error_.clear();}
  }

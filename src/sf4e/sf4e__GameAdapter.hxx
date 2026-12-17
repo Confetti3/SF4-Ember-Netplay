@@ -86,6 +86,9 @@ struct Capabilities {
     // watch and its observer join, and the entry of any game this PC would
     // only watch (queued or watching), which it sits out.
     bool spectators = false;
+    // Time the game may still stream its result scenes after the room has
+    // committed the winner, before the spectator's ordinary close allowance.
+    std::uint32_t spectatorOutroMs = 0;
     bool padSetup = false;       // the pad wizard (a pad's Setup request)
     // The player chooses the gameplay device (Change controller, Use keyboard,
     // the saved device restored at start). Off, the game's battle plays the
@@ -369,6 +372,9 @@ public:
     // account owns it (docs/design/STEAM_PROOF.md); empty when Steam gave none.
     // Never logged: it names the account and its addresses.
     virtual std::vector<std::uint8_t> SteamSessionTicket() = 0;
+    // Optional, local continuity hint for a public room request, scoped to
+    // this service. Not a Steam ID, an ownership ticket or a profile link.
+    virtual std::string SteamRoomKey(const std::string&) { return {}; }
     // A sound that reaches a player who is away from the game window.
     virtual void AnnounceAway(bool sound, int volumePercent, const char* what) = 0;
     virtual sf4e::selection::InstalledContentPtr InstalledContent() = 0;

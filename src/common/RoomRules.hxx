@@ -33,15 +33,57 @@ inline bool ValidRoomType(long long type) { return type >= 0 && type <= static_c
 // game that plays them (GameCatalog::validPair) and only in a Classic room,
 // private or public (PairsOffered). The number is the wire's ("teams", only for Pairs).
 enum class Teams : std::uint8_t { Singles = 0, Pairs };
-// How a table of pairs' two players a side share their team (Rules::pairPlay):
-// Scramble, all four fighters on screen at once; Tag, one fighter a side on
-// screen and each player tagging their own in. A table of singles plays
-// Scramble, the absence of one (RulesAt). The number is the wire's
-// ("pair_play", only for Tag).
-enum class PairPlay : std::uint8_t { Scramble = 0, Tag };
+// How players share a team (Rules::pairPlay). On the wire, omitted is
+// Scramble (also the only value for singles). In private Classic rooms a
+// pair can also face a solo opponent or practise together against a dummy.
+enum class PairPlay : std::uint8_t { Scramble = 0, Tag, DuoVsSolo, CoopTraining };
 // Every choice of each, in the order the settings step through them.
 constexpr Teams AllTeams[] = {Teams::Singles, Teams::Pairs};
-constexpr PairPlay PairPlays[] = {PairPlay::Scramble, PairPlay::Tag};
+constexpr PairPlay PairPlays[] = {PairPlay::Scramble, PairPlay::Tag, PairPlay::DuoVsSolo, PairPlay::CoopTraining};
+constexpr bool PrivatePairPlay(PairPlay play) {
+    return play == PairPlay::DuoVsSolo || play == PairPlay::CoopTraining;
+}
+// A table's seat facts in one place (C++14 constexpr): the active seat count,
+// which side each seat plays, its teammate and the seat across, and the order
+// a board walks its rows. Opponent is -1 for a solo seat and for Co-opTraining.
+struct TableLayout {
+    int seats;
+    bool sameSide;
+    bool scored;
+    int side[4];
+    int teammate[4];
+    int opponent[4];
+    int walk[4];
+    constexpr int Seats() const { return seats; }
+    constexpr int Side(int seat) const { return seat >= 0 && seat < seats ? side[seat] : -1; }
+    constexpr int Teammate(int seat) const { return seat >= 0 && seat < seats ? teammate[seat] : -1; }
+    constexpr int Opponent(int seat) const { return seat >= 0 && seat < seats ? opponent[seat] : -1; }
+    constexpr bool SameSide() const { return sameSide; }
+    constexpr bool Scored() const { return scored; }
+    constexpr int Walk(int row) const { return row >= 0 && row < seats ? walk[row] : -1; }
+    // One player a side (Singles), or the team rows of Pairs (Tag, Scramble,
+    // DuoVsSolo, Co-op Training).
+    constexpr bool IsSingles() const { return seats == 2 && !sameSide; }
+    constexpr bool IsTeam() const { return !IsSingles(); }
+    // A seat with no teammate: a Singles player or a DuoVsSolo solo.
+    constexpr bool SoloSeat(int seat) const { return seat >= 0 && seat < seats && teammate[seat] < 0; }
+    constexpr bool HasSoloSeat() const {
+        for (int seat = 0; seat < seats; ++seat) if (SoloSeat(seat)) return true;
+        return false;
+    }
+};
+constexpr TableLayout LayoutOf(Teams teams, PairPlay play) {
+    if (teams != Teams::Pairs)
+        return TableLayout{2, false, true, {0, 1, -1, -1}, {-1, -1, -1, -1}, {1, 0, -1, -1}, {0, 1, -1, -1}};
+    if (play == PairPlay::CoopTraining)
+        return TableLayout{2, true, false, {0, 0, -1, -1}, {1, 0, -1, -1}, {-1, -1, -1, -1}, {0, 1, -1, -1}};
+    if (play == PairPlay::DuoVsSolo)
+        return TableLayout{3, false, true, {0, 1, 0, -1}, {2, -1, 0, -1}, {1, 0, 1, -1}, {0, 2, 1, -1}};
+    return TableLayout{4, false, true, {0, 1, 0, 1}, {2, 3, 0, 1}, {1, 0, 3, 2}, {0, 2, 1, 3}};
+}
+constexpr int PlayersAt(Teams teams, PairPlay play) {
+    return LayoutOf(teams, play).Seats();
+}
 // Whether `number` (the wire's and saved documents' number) names one of
 // `choices`: the one range check every reader makes before it casts it.
 // (C++14: the room model's targets build with it.)

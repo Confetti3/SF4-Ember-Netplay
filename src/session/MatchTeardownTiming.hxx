@@ -44,11 +44,14 @@ public:
 	// reach neither battle close nor its terminal acknowledgement on its own.
 	// The caller owns that condition; this owns the deadline.  Arming is
 	// idempotent, so repeated ticks cannot extend the original wait.
-	void ArmSpectatorExit(std::uint64_t now) {
+	void ArmSpectatorExit(std::uint64_t now, std::uint32_t outroMs = 0) {
 		if (spectatorExitArmed_) return;
 		spectatorExitArmed_ = true;
+		// A result can be committed well before P1 finishes streaming the
+		// game's outro. A closed, drained stream still retires immediately.
+		const auto budget = SpectatorExitTimeoutMs + outroMs;
 		const auto max = (std::numeric_limits<std::uint64_t>::max)();
-		spectatorExitDeadline_ = now > (max - SpectatorExitTimeoutMs) ? max : now + SpectatorExitTimeoutMs;
+		spectatorExitDeadline_ = now > (max - budget) ? max : now + budget;
 	}
 
 	void ClearSpectatorExit() { spectatorExitArmed_ = false; spectatorExitDeadline_ = 0; }

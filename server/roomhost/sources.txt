@@ -39,6 +39,7 @@ src/session/sf4e__SessionProtocol.cxx
 src/session/IrohRoom.cxx
 src/session/IrohRoomAdapters.cxx
 src/session/IrohRoomCheckpoint.cxx
+src/session/IrohRoomEffects.cxx
 src/session/IrohRoomPeers.cxx
 src/session/IrohRoomPublic.cxx
 src/session/IdentityEvents.cxx

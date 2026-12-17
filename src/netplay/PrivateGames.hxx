@@ -17,7 +17,8 @@
 //   Attempts in all; any other answer ends it. Reports wait for a service to send them to, and one older than
 //   KeptMs is dropped: the bridge stops waiting for the other player's after 15 minutes.
 #include "MatchResultOutbox.hxx"
-#include "../session/TableSeats.hxx"
+#include "../common/SkillBadgeJson.hxx"
+#include "../session/RoomQueries.hxx"
 
 #include <nlohmann/json.hpp>
 
@@ -38,8 +39,7 @@ struct PrivateGame {
 	unsigned number = 0;
 	unsigned seat = 0;
 	unsigned winner = 0;
-	// Player 1's and player 2's fighters, or -1 each when the room did not know both.
-	int fighters[2] = {-1, -1};
+	ReportedPicks picks;
 
 	// The report as the helper's private_game op carries it.
 	nlohmann::json ToJson() const {
@@ -48,7 +48,7 @@ struct PrivateGame {
 		for (const auto byte : room) { id += Hex[byte >> 4]; id += Hex[byte & 15]; }
 		nlohmann::json json = {{"game", game}, {"room", id}, {"epoch", epoch}, {"table", table}, {"generation", generation},
 			{"number", number}, {"seat", seat}, {"winner", winner}};
-		if (fighters[0] >= 0 && fighters[1] >= 0) json["fighters"] = {fighters[0], fighters[1]};
+		WritePicks(json, picks);
 		return json;
 	}
 };
@@ -62,7 +62,7 @@ inline std::optional<PrivateGame> PrivateGameOf(const MatchResultCapture& captur
 	for (const auto& candidate : snapshot.tables)
 		if (candidate.id == capture.table) table = &candidate;
 	if (snapshot.serverOwned || snapshot.practice || !won || capture.slot > 1 || !HasRandomRoomId(capture.roomId) ||
-		!capture.generation || (table && !room::GameCounted(*table)))
+		!capture.generation || !table || !room::GameCounted(*table))
 		return std::nullopt;
 	PrivateGame report;
 	report.game = game;
@@ -73,15 +73,7 @@ inline std::optional<PrivateGame> PrivateGameOf(const MatchResultCapture& captur
 	report.number = capture.game;
 	report.seat = capture.slot;
 	report.winner = capture.result == room::MatchResult::P1Win ? 0u : 1u;
-	const auto fighterOf = [&](room::MemberId id) {
-		for (const auto& member : snapshot.members)
-			if (member.id == id) return member.fighter;
-		return -1;
-	};
-	if (table) {
-		const int p1 = fighterOf(table->p1), p2 = fighterOf(table->p2);
-		if (p1 >= 0 && p2 >= 0) { report.fighters[0] = p1; report.fighters[1] = p2; }
-	}
+	report.picks = room::PointsPicks(room::FindMember(snapshot, table->p1), room::FindMember(snapshot, table->p2));
 	return report;
 }
 
@@ -92,32 +84,49 @@ public:
 	// The most reports kept unsent: far more games than end in KeptMs.
 	static constexpr std::size_t Kept = 32;
 
+	// Freeze both teams before the room rotates seats. A continued game
+	// has no terminal event; otherwise release the report only on confirmation.
+	void Capture(const MatchResultCapture& capture, const room::Snapshot& snapshot, const std::string& game, std::uint64_t nowMs) {
+		pending_ = PrivateGameOf(capture, snapshot, game);
+		if (capture.continued) Confirm(capture, nowMs);
+	}
+	void Confirm(const MatchResultCapture& capture, std::uint64_t nowMs) {
+		if (!pending_ || pending_->room != capture.roomId || pending_->epoch != capture.roomEpoch ||
+			pending_->table != capture.table || pending_->generation != capture.generation || pending_->number != capture.game) return;
+		Add(std::move(*pending_), nowMs);
+		pending_.reset();
+	}
+
 	// A game to report, from `nowMs`.
 	void Add(PrivateGame game, std::uint64_t nowMs) {
 		waiting_.push_back({std::move(game), nowMs, nowMs, 0});
 		if (waiting_.size() > Kept) waiting_.pop_front();
 	}
 
-	bool Empty() const { return waiting_.empty(); }
+	bool Empty() const { return !sending_ && waiting_.empty(); }
 
 	// The report to send now, if one is due and none is in flight: it is in flight under the returned flight until
 	// Finish. Reports past KeptMs are dropped first.
 	std::optional<std::pair<std::uint64_t, PrivateGame>> TakeDue(std::uint64_t nowMs) {
 		while (!waiting_.empty() && nowMs - waiting_.front().addedMs > KeptMs) waiting_.pop_front();
-		if (flight_ || waiting_.empty() || waiting_.front().dueMs > nowMs) return std::nullopt;
-		flight_ = ++flights_;
-		++waiting_.front().attempts;
-		return std::make_pair(flight_, waiting_.front().game);
+		if (sending_ || waiting_.empty() || waiting_.front().dueMs > nowMs) return std::nullopt;
+		// Expiry and overflow may discard queued games while the helper answers.
+		// Keep its report separate so the reply can never consume a newer game.
+		sending_ = std::move(waiting_.front());
+		waiting_.pop_front();
+		++sending_->attempts;
+		return std::make_pair(++flight_, sending_->game);
 	}
 
 	// The answer to `flight`: `unreachable` when the bridge could not be reached, which is tried again while attempts
 	// are left; any other answer ends the report.
 	void Finish(std::uint64_t flight, bool unreachable, std::uint64_t nowMs) {
-		if (!flight || flight != flight_ || waiting_.empty()) return;
-		flight_ = 0;
-		auto& front = waiting_.front();
-		if (unreachable && front.attempts < Attempts) { front.dueMs = nowMs + RetryMs; return; }
-		waiting_.pop_front();
+		if (!sending_ || flight != flight_) return;
+		if (unreachable && sending_->attempts < Attempts && waiting_.size() < Kept && nowMs - sending_->addedMs <= KeptMs) {
+			sending_->dueMs = nowMs + RetryMs;
+			waiting_.push_front(std::move(*sending_));
+		}
+		sending_.reset();
 	}
 
 private:
@@ -126,8 +135,10 @@ private:
 		std::uint64_t addedMs = 0, dueMs = 0;
 		int attempts = 0;
 	};
+	std::optional<PrivateGame> pending_;
 	std::deque<Waiting> waiting_;
-	std::uint64_t flight_ = 0, flights_ = 0;
+	std::optional<Waiting> sending_;
+	std::uint64_t flight_ = 0;
 };
 
 } } }

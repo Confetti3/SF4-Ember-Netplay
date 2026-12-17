@@ -1,14 +1,14 @@
 use super::*;
-use crate::bridge::Bridge;
-use std::{net::Ipv4Addr, sync::atomic::Ordering};
+use crate::{bridge::Bridge, invite::Route, wire::MatchKey};
+use direct_path::{DIRECT_PATH_WAIT, PathStart};
+use std::{collections::BTreeSet, net::Ipv4Addr, sync::atomic::Ordering};
 use tokio::{net::UdpSocket, sync::watch};
 
 async fn local_endpoint() -> Endpoint {
-    Endpoint::builder(presets::Minimal)
+    primary_builder(Endpoint::builder(presets::Minimal))
         .clear_ip_transports()
         .bind_addr((Ipv4Addr::LOCALHOST, 0))
         .unwrap()
-        .alpns(vec![CONTROL_ALPN.to_vec(), GAME_ALPN.to_vec()])
         .portmapper_config(PortmapperConfig::Disabled)
         .bind()
         .await
@@ -51,6 +51,15 @@ async fn game_pair(
     b: &Endpoint,
     generation: u64,
 ) -> (GameConnection, GameConnection) {
+    game_pair_at(a, b, address(b), generation).await
+}
+
+async fn game_pair_at(
+    a: &Endpoint,
+    b: &Endpoint,
+    target: EndpointAddr,
+    generation: u64,
+) -> (GameConnection, GameConnection) {
     let key = MatchKey {
         room: [13; 16],
         generation,
@@ -65,7 +74,7 @@ async fn game_pair(
         peer: a.id(),
         ..a_auth.clone()
     };
-    let (client, server) = tokio::join!(connect_game(a, address(b), a_auth), async {
+    let (client, server) = tokio::join!(connect_game(a, target, a_auth), async {
         let connection = b.accept().await.unwrap().await.unwrap();
         accept_game(connection, b_auth).await
     });
@@ -416,6 +425,205 @@ async fn bridged_pair(game_a: GameConnection, game_b: GameConnection) -> Bridged
     }
 }
 
+/// The game's datagrams must not wait behind older ones the path could not
+/// send yet. A burst queued while the connection cannot transmit (this
+/// single-threaded test does not yield between sends) stands in for a path
+/// that is slower than GGPO: only the newest datagrams that fit
+/// `DATAGRAM_SEND_BUFFER` are sent, never the backlog, and the last one
+/// arrives. With quinn's 1 MiB default all 1000 were delivered late.
+#[tokio::test]
+async fn game_datagrams_queued_faster_than_sent_keep_only_the_newest() {
+    timeout(Duration::from_secs(20), async {
+        let a = local_endpoint().await;
+        let b = local_endpoint().await;
+        let (game_a, game_b) = game_pair(&a, &b, 1).await;
+        let largest = game_a.connection.max_datagram_size().unwrap();
+        assert!(largest <= DATAGRAM_SEND_BUFFER, "{largest} would not fit");
+        assert_eq!(
+            game_a.connection.datagram_send_buffer_space(),
+            DATAGRAM_SEND_BUFFER
+        );
+        assert_eq!(
+            game_b.connection.datagram_send_buffer_space(),
+            DATAGRAM_SEND_BUFFER
+        );
+        const SIZE: usize = 100;
+        const SENT: u32 = 1000;
+        for sequence in 0..SENT {
+            let mut packet = vec![0u8; SIZE];
+            packet[..4].copy_from_slice(&sequence.to_le_bytes());
+            game_a.connection.send_datagram(packet.into()).unwrap();
+        }
+        let mut received = Vec::new();
+        while let Ok(Ok(packet)) = timeout(
+            Duration::from_millis(500),
+            game_b.connection.read_datagram(),
+        )
+        .await
+        {
+            received.push(u32::from_le_bytes(packet[..4].try_into().unwrap()));
+        }
+        assert!(
+            received.len() <= DATAGRAM_SEND_BUFFER / SIZE,
+            "{} of {SENT} queued datagrams were delivered",
+            received.len()
+        );
+        assert_eq!(received.last(), Some(&(SENT - 1)));
+    })
+    .await
+    .unwrap();
+}
+
+/// A fighter link of an endpoint with an IP transport waits for a direct
+/// path, and a direct loopback pair ends that wait at once. A spectator link
+/// never waits. A closed connection has no path to wait for.
+#[tokio::test]
+async fn a_direct_game_connection_starts_without_waiting() {
+    timeout(Duration::from_secs(20), async {
+        let a = local_endpoint().await;
+        let b = local_endpoint().await;
+        assert_eq!(
+            PathWait::for_link(LinkRole::Fighter, &a),
+            PathWait::ForDirect
+        );
+        assert_eq!(PathWait::for_link(LinkRole::Spectator, &a), PathWait::Skip);
+        let started = Instant::now();
+        let (game_a, game_b) = game_pair(&a, &b, 1).await;
+        let (settled_a, settled_b) = tokio::join!(
+            settle(game_a, PathWait::ForDirect),
+            settle(game_b, PathWait::ForDirect)
+        );
+        let settled_a = settled_a.unwrap();
+        let settled_b = settled_b.unwrap();
+        assert!(started.elapsed() < Duration::from_secs(1));
+        for start in [settled_a.start, settled_b.start] {
+            assert!(
+                matches!(start, PathStart::Waited { first: Route::Direct { .. }, waited }
+                    if waited < Duration::from_secs(1)),
+                "{start:?}"
+            );
+        }
+        settled_a.game.close();
+        let started = Instant::now();
+        let connection = &settled_a.game.connection;
+        assert!(!direct_path::wait_for_direct(connection, DIRECT_PATH_WAIT).await);
+        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(
+            settle(settled_a.game, PathWait::ForDirect).await.is_err(),
+            "a closed connection settled as a game"
+        );
+        settled_b.game.close();
+        a.close().await;
+        b.close().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Two endpoints with no IP transport can only meet on the relay, so the
+/// helper's links between them never wait (`PathWait::for_link`). A link made
+/// to wait waits out `DIRECT_PATH_WAIT` and starts there; one that skips the
+/// wait starts there at once.
+#[tokio::test]
+async fn a_relayed_game_connection_waits_only_until_the_bound() {
+    use iroh::{test_utils::run_relay_server, tls::CaTlsConfig};
+    timeout(Duration::from_secs(30), async {
+        let (relay_map, relay_url, _relay) = run_relay_server().await.unwrap();
+        let bind = || async {
+            primary_builder(Endpoint::builder(presets::Minimal))
+                .relay_mode(RelayMode::Custom(relay_map.clone()))
+                .ca_tls_config(CaTlsConfig::insecure_skip_verify())
+                .clear_ip_transports()
+                .bind()
+                .await
+                .unwrap()
+        };
+        let (a, b) = (bind().await, bind().await);
+        assert_eq!(PathWait::for_link(LinkRole::Fighter, &a), PathWait::Skip);
+        b.online().await;
+        let target = EndpointAddr::new(b.id()).with_relay_url(relay_url);
+        let (game_a, game_b) = game_pair_at(&a, &b, target.clone(), 1).await;
+        let started = Instant::now();
+        let (waited, (skipped, skipped_after)) =
+            tokio::join!(settle(game_a, PathWait::ForDirect), async {
+                (settle(game_b, PathWait::Skip).await, started.elapsed())
+            });
+        let waited = waited.unwrap();
+        let skipped = skipped.unwrap();
+        assert!(
+            skipped_after < Duration::from_millis(500),
+            "{skipped_after:?}"
+        );
+        let start = skipped.start;
+        assert!(
+            matches!(start, PathStart::AtOnce(Route::Relay(_))),
+            "{start:?}"
+        );
+        let start = waited.start;
+        assert!(
+            matches!(start, PathStart::Waited { first: Route::Relay(_), waited }
+                if waited >= DIRECT_PATH_WAIT && waited < DIRECT_PATH_WAIT * 2),
+            "{start:?}"
+        );
+        let now = Route::selected(&waited.game.connection);
+        assert!(matches!(now, Route::Relay(_)), "{now:?}");
+
+        // A connection that closes while it waits for a direct path is an
+        // error at once, not a game that starts after the full wait.
+        let (closing, _other) = game_pair_at(&a, &b, target, 2).await;
+        let connection = closing.connection.clone();
+        let started = Instant::now();
+        let settling = tokio::spawn(async move { settle(closing, PathWait::ForDirect).await });
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        connection.close(0u32.into(), b"closed while settling");
+        let result = timeout(Duration::from_secs(2), settling)
+            .await
+            .expect("closed settle did not return")
+            .unwrap();
+        assert!(result.is_err(), "a connection closed during settle started");
+        assert!(
+            started.elapsed() < DIRECT_PATH_WAIT,
+            "{:?}",
+            started.elapsed()
+        );
+    })
+    .await
+    .unwrap();
+}
+
+/// The path observer applies the game timers to existing direct paths and
+/// exits with the connection even while no helper log is open.
+#[tokio::test]
+async fn path_observer_sets_timers_without_logging_and_ends_with_the_connection() {
+    timeout(Duration::from_secs(20), async {
+        let a = local_endpoint().await;
+        let b = local_endpoint().await;
+        let (game_a, game_b) = game_pair(&a, &b, 1).await;
+        let watched = game_a.connection.weak_handle();
+        let mut set = BTreeSet::new();
+        assert!(
+            game_paths::set_new_paths(&watched, &mut set) >= 1,
+            "the open direct path got no game timers"
+        );
+        assert_eq!(
+            game_paths::set_new_paths(&watched, &mut set),
+            0,
+            "a path's timers were set twice"
+        );
+        let task = game_paths::observe_game_paths(&game_a.connection, b.id(), 1);
+        game_a.close();
+        timeout(Duration::from_secs(5), task)
+            .await
+            .expect("path observer outlived its closed connection")
+            .unwrap();
+        game_b.close();
+        a.close().await;
+        b.close().await;
+    })
+    .await
+    .unwrap();
+}
+
 #[tokio::test]
 async fn raw_udp_survives_control_close_and_filters_stale_remote_and_local_packets() {
     timeout(Duration::from_secs(20), async {
@@ -536,7 +744,9 @@ async fn closed_ggpo_socket_with_peer_traffic_keeps_the_runtime_responsive() {
             self.0.store(true, Ordering::Relaxed);
         }
     }
-    let finished = Finished(std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)));
+    let finished = Finished(std::sync::Arc::new(std::sync::atomic::AtomicBool::new(
+        false,
+    )));
     let watchdog = finished.0.clone();
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(30));
@@ -660,7 +870,10 @@ async fn live_relays_answer_probes_and_carry_a_relay_only_connection() {
             report.captive_portal
         );
         assert_eq!(report.preferred_relay.as_ref(), Some(&relay), "{relay}");
-        assert!(report.global_v4.is_some(), "{relay}: no QUIC address discovery");
+        assert!(
+            report.global_v4.is_some(),
+            "{relay}: no QUIC address discovery"
+        );
         // A relay behind a proxy or a container network that rewrites the
         // packets' source would report that network's address to every
         // player instead of their own.
@@ -720,8 +933,10 @@ async fn active_relays_answer_any_id_with_every_relay() {
     assert_eq!(item.endpoint_id(), id);
     let relays: std::collections::BTreeSet<_> =
         item.endpoint_info().relay_urls().cloned().collect();
-    let active: std::collections::BTreeSet<_> =
-        crate::invite::relay_map().urls::<Vec<_>>().into_iter().collect();
+    let active: std::collections::BTreeSet<_> = crate::invite::relay_map()
+        .urls::<Vec<_>>()
+        .into_iter()
+        .collect();
     assert_eq!(relays, active);
     assert_eq!(item.endpoint_info().ip_addrs().count(), 0);
     assert!(items.next().await.is_none());
@@ -743,24 +958,42 @@ async fn live_a_dialer_without_n0_lookup_finds_a_peer_by_id() {
             .alpns(vec![ALPN.to_vec()])
     };
     let bare = filtered().bind().await.unwrap();
-    let a = filtered().address_lookup(ActiveRelays).bind().await.unwrap();
+    let a = filtered()
+        .address_lookup(ActiveRelays)
+        .bind()
+        .await
+        .unwrap();
     let b = filtered().bind().await.unwrap();
     timeout(Duration::from_secs(20), async {
         tokio::join!(bare.online(), a.online(), b.online());
     })
     .await
     .expect("online");
-    let failed = timeout(Duration::from_secs(10), bare.connect(EndpointAddr::new(b.id()), ALPN)).await;
-    assert!(matches!(failed, Ok(Err(_))), "without ActiveRelays: {failed:?}");
+    let failed = timeout(
+        Duration::from_secs(10),
+        bare.connect(EndpointAddr::new(b.id()), ALPN),
+    )
+    .await;
+    assert!(
+        matches!(failed, Ok(Err(_))),
+        "without ActiveRelays: {failed:?}"
+    );
     let accept = tokio::spawn({
         let b = b.clone();
         async move { b.accept().await.unwrap().await.map(|c| c.remote_id()) }
     });
-    let connection = timeout(Duration::from_secs(20), a.connect(EndpointAddr::new(b.id()), ALPN))
-        .await
-        .expect("dial timed out")
-        .expect("dial by id with ActiveRelays");
+    let connection = timeout(
+        Duration::from_secs(20),
+        a.connect(EndpointAddr::new(b.id()), ALPN),
+    )
+    .await
+    .expect("dial timed out")
+    .expect("dial by id with ActiveRelays");
     assert_eq!(connection.remote_id(), b.id());
-    let accepted = timeout(Duration::from_secs(5), accept).await.unwrap().unwrap().unwrap();
+    let accepted = timeout(Duration::from_secs(5), accept)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
     assert_eq!(accepted, a.id());
 }

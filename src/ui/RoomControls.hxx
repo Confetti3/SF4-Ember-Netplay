@@ -150,6 +150,9 @@ std::vector<MenuChoice> OwnPlaceChoices(const ShellView& v, const room::Table& t
 // name, and the opponent's fighter once they picked one, so the Ultra is
 // chosen with the matchup in view: "Ready with Ryu, Metsu Hadoken, against Ken."
 std::string ReadyWithText(const ShellView& v, const room::Table& t, int seat);
+// The table's status line: each seat in LayoutOf(table).Walk order, a side's
+// seats joined with " & " and different sides with " | ", ready state included.
+std::string TableStatusText(const ShellView& v, const room::Table& t, bool finishedGame);
 // Why a fighter cannot change fighter or appearance now, or empty when they can.
 // The board's X, the table options row and the fighter screen all read it.
 std::string SelectionBlocker(const ShellView& v);

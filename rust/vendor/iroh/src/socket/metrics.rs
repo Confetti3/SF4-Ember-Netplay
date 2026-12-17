@@ -16,6 +16,9 @@ pub struct Metrics {
     pub send_ipv6: Counter,
     /// Number of bytes sent over the relay transport.
     pub send_relay: Counter,
+    /// Ember patch: number of relay datagrams dropped because the queue to
+    /// the relay actor, or the actor's queue to one relay, was full.
+    pub send_relay_dropped: Counter,
 
     /// Number of data bytes received over the relay transport.
     pub recv_data_relay: Counter,
@@ -67,6 +70,10 @@ pub struct Metrics {
     /// This can be incremented multiple times for a single connection. Note that only the
     /// client-side of a connection will increment this counter.
     pub holepunch_attempts: Counter,
+    /// Ember patch: path opens blocked by the peer's maximum path ID.
+    pub path_open_no_ids: Counter,
+    /// Ember patch: path opens blocked by exhausted remote connection IDs.
+    pub path_open_no_cids: Counter,
     /// The number of network paths to peers that are direct.
     ///
     /// This can be incremented multiple times for a single connection.

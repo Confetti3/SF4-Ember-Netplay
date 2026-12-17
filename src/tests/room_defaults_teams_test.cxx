@@ -76,8 +76,15 @@ int main() {
 		read.tableRules.pairPlay == room::PairPlay::Scramble && read.roomTemplates.size() == 1 &&
 		read.roomTemplates[0].teams == room::Teams::Singles && read.roomTemplates[0].tables.rules[0].pairPlay == room::PairPlay::Scramble);
 
+	for (const auto mode : {room::PairPlay::DuoVsSolo, room::PairPlay::CoopTraining}) {
+		auto custom = document;
+		custom["roomDefaults"]["pairPlay"] = static_cast<int>(mode);
+		CHECK(netplay::ReadRoomPreferences(custom, read) && read.tableRules.pairPlay == mode);
+		custom["roomDefaults"]["publicRules"]["pairPlay"] = static_cast<int>(mode);
+		CHECK(!netplay::ReadRoomPreferences(custom, read));
+	}
 	for (const char* key : {"teams", "pairPlay"})
-		for (const Json& invalid : {Json(2), Json(-1), Json("1"), Json(true)}) {
+		for (const Json& invalid : {Json(std::string(key) == "teams" ? 2 : 4), Json(-1), Json("1"), Json(true)}) {
 			auto bad = document;
 			bad["roomDefaults"][key] = invalid;
 			CHECK(!netplay::ReadRoomPreferences(bad, read));

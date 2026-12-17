@@ -724,9 +724,9 @@ void DrainRoomEvents() {
 					const auto* capture = runtime->resultOutbox.Captured();
 					const bool countedResult = event.result == room::MatchResult::P1Win ||
 						event.result == room::MatchResult::P2Win;
-					const bool profileMatch = countedResult && capture &&
+					const bool profileMatch = countedResult && capture && capture->scored &&
 						resultTerminal == netplay::MatchResultOutbox::TerminalResult::Confirmed;
-					if (profileMatch) NotePrivateGame(*capture, RuntimeSession::netplay->client.GetRoomSnapshot(), GetTickCount64());
+					if (profileMatch) runtime->privateGames.Confirm(*capture, GetTickCount64());
 					// Profile persistence is completed by the poll below, which
 					// waits for the writer to report the revision on disk.
 					if (profileMatch) runtime->teardown.terminalOutcomeConsumed = false;
@@ -762,27 +762,26 @@ void PersistTerminalOutcome() {
 	// stops the write from landing releases the receipt instead, since it
 	// gates the whole table's next match (MatchResultOutbox::PersistProfile).
 	const auto* capturedResult = runtime->resultOutbox.Captured();
-	if (runtime->teardown.terminalAckPending && !runtime->teardown.terminalOutcomeConsumed && runtime->room && capturedResult &&
+	if (!(runtime->teardown.terminalAckPending && !runtime->teardown.terminalOutcomeConsumed && runtime->room && capturedResult &&
 		runtime->teardown.terminalAckGeneration == capturedResult->generation &&
 		runtime->teardown.terminalAckTable == capturedResult->table && capturedResult->slot < 2 &&
-		(capturedResult->result == room::MatchResult::P1Win || capturedResult->result == room::MatchResult::P2Win)) {
-		netplay::ProfileStore store;
-		store.queue = [] { return Game().preferences.Queue(runtime->preferences); };
-		store.saved = [](std::uint64_t revision) { return Game().preferences.Saved(revision); };
-		store.failed = [] { return !Game().preferences.Error().empty(); };
-		using Persistence = netplay::MatchResultOutbox::ProfilePersistence;
-		switch (runtime->resultOutbox.PersistProfile(runtime->EditPreferences().record, store, GetTickCount64())) {
-		case Persistence::Waiting: return;
-		case Persistence::Saved: spdlog::info("Match result: profile record saved"); break;
-		case Persistence::NotRequired: break;
-		case Persistence::Released:
-			spdlog::warn("Match result: profile record not saved, releasing the match: {}",
-				Game().preferences.Error().empty() ? std::string("write refused or timed out") : Game().preferences.Error());
-			runtime->error = loc::T("runtime.match_record_not_saved");
-			break;
-		}
-		runtime->teardown.terminalOutcomeConsumed = true;
+		(capturedResult->result == room::MatchResult::P1Win || capturedResult->result == room::MatchResult::P2Win))) return;
+	netplay::ProfileStore store;
+	store.queue = [] { return Game().preferences.Queue(runtime->preferences); };
+	store.saved = [](std::uint64_t revision) { return Game().preferences.Saved(revision); };
+	store.failed = [] { return !Game().preferences.Error().empty(); };
+	using Persistence = netplay::MatchResultOutbox::ProfilePersistence;
+	switch (runtime->resultOutbox.PersistProfile(runtime->EditPreferences().record, store, GetTickCount64())) {
+	case Persistence::Waiting: return;
+	case Persistence::Saved: spdlog::info("Match result: profile record saved"); break;
+	case Persistence::NotRequired: break;
+	case Persistence::Released:
+		spdlog::warn("Match result: profile record not saved, releasing the match: {}",
+			Game().preferences.Error().empty() ? std::string("write refused or timed out") : Game().preferences.Error());
+		runtime->error = loc::T("runtime.match_record_not_saved");
+		break;
 	}
+	runtime->teardown.terminalOutcomeConsumed = true;
 }
 
 void DrainActionReplies() {

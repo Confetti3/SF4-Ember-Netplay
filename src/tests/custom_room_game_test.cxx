@@ -103,21 +103,13 @@ int wmain(int argc, wchar_t** argv) {
 	const auto live = [&](std::size_t i) { return !(stallActive && i == stalled) && i < admitted; };
 	std::vector<platform::HelperProcess> processes(Count);
 	std::vector<platform::HelperClient> helpers(Count);
-	std::vector<std::shared_ptr<session::IrohRoom>> rooms(Count);
+	std::vector<std::shared_ptr<session::IrohRoom>> rooms;
+	rooms.reserve(Count);
 	std::vector<test::IrohServerPeer> recoveryPeers(Count);
 	std::vector<std::unique_ptr<SessionClient>> clients(Count);
 	std::vector<std::unique_ptr<session::IrohMatchSession>> matches(Count);
 	std::vector<GGPOSession*> ggpo(Count, nullptr);
 	std::vector<std::string> names(Count);
-	for (std::size_t i = 0; i < Count; ++i) {
-		names[i] = "Member " + std::to_string(i + 1);
-		CHECK(processes[i].Start(argv[1], GetCurrentProcessId(), relay));
-		CHECK(helpers[i].Start(processes[i].Bootstrap()));
-		rooms[i] = std::make_shared<session::IrohRoom>(helpers[i]);
-		SessionClient::Callbacks callbacks = {};
-		callbacks.OnError = [](SessionClient::ErrorType, SessionClient*, const SessionClient::Callbacks&) { CHECK(false); };
-		clients[i].reset(new SessionClient(callbacks, "authorized-match-test", 0, names[i]));
-	}
 	std::function<void()> serviceJoins;
 	std::function<void()> failureDump;
 	std::string phase="helper startup";
@@ -129,7 +121,7 @@ int wmain(int argc, wchar_t** argv) {
 		do { if (!sliced) for (auto& room : rooms) room->Poll(); if(serviceJoins) serviceJoins(); if (progress()) return; Sleep(2); } while (GetTickCount64() < deadline);
 		std::cerr << "Large room timeout during " << phase << '\n';
 		if (failureDump) failureDump();
-		for (std::size_t i = 0; i < Count; ++i) {
+		for (std::size_t i = 0; i < rooms.size(); ++i) {
 			const auto& authority=rooms[i]->Coordination();
 			const auto& view=clients[i]->GetRoomSnapshot();
 			const auto local=std::find_if(view.members.begin(),view.members.end(),[&](const room::Member& member) {
@@ -179,10 +171,6 @@ int wmain(int argc, wchar_t** argv) {
 		}
 		CHECK(false);
 	};
-	wait([&]() { return std::all_of(helpers.begin(), helpers.end(), [](const platform::HelperClient& helper) { return helper.State() == platform::HelperState::Connected; }); });
-	CHECK(rooms[0]->Host("authorized-match-test"));
-	wait([&]() { return rooms[0]->GetState() == session::IrohRoom::State::Ready; });
-	for (std::size_t i = 0; i < Count; ++i) recoveryPeers[i].room = rooms[i];
 	std::vector<test::IrohServerPeer*> joiningPeers;
 	std::vector<SessionClient*> joiningClients;
 	serviceJoins=[&]() {
@@ -198,12 +186,25 @@ int wmain(int argc, wchar_t** argv) {
 		CHECK(clients[i]->Connect(rooms[i]->Client(), false) == 0);
 		matches[i].reset(new session::IrohMatchSession(*clients[i], rooms[i]));
 	};
-	for (std::size_t i = 0; i < admitted; ++i) {
-		phase="admission " + std::to_string(i+1);
-		if (i) {
-			CHECK(rooms[i]->Join(rooms[0]->Invitation(), "authorized-match-test"));
-			wait([&]() { return rooms[i]->GetState() == session::IrohRoom::State::Ready; });
-		}
+	// Start each helper at admission. Launching all the guests before the
+	// invitation exists makes their relay registrations race the host's
+	// coordination endpoint on one machine. Keep the full roster for play.
+	for (std::size_t i = 0; i < Count; ++i) {
+		phase = "helper startup " + std::to_string(i+1);
+		CHECK(processes[i].Start(argv[1], GetCurrentProcessId(), relay));
+		CHECK(helpers[i].Start(processes[i].Bootstrap()));
+		rooms.push_back(std::make_shared<session::IrohRoom>(helpers[i]));
+		recoveryPeers[i].room = rooms[i];
+		names[i] = "Member " + std::to_string(i + 1);
+		SessionClient::Callbacks callbacks = {};
+		callbacks.OnError = [](SessionClient::ErrorType, SessionClient*, const SessionClient::Callbacks&) { CHECK(false); };
+		clients[i].reset(new SessionClient(callbacks, "authorized-match-test", 0, names[i]));
+		wait([&]() { return helpers[i].State() == platform::HelperState::Connected; });
+		if (i == joiner) break; // its helper is up, but it joins during game one
+		phase = "admission " + std::to_string(i+1);
+		if (i == 0) CHECK(rooms[i]->Host("authorized-match-test"));
+		else CHECK(rooms[i]->Join(rooms[0]->Invitation(), "authorized-match-test"));
+		wait([&]() { return rooms[i]->GetState() == session::IrohRoom::State::Ready; });
 		attach(i);
 		joiningPeers.push_back(&recoveryPeers[i]); joiningClients.push_back(clients[i].get());
 		wait([&]() {return std::all_of(joiningClients.begin(),joiningClients.end(),[&](const SessionClient* client) {
@@ -406,6 +407,54 @@ int wmain(int argc, wchar_t** argv) {
 		});
 	};
 	for (std::size_t i = 0; i < admitted; ++i) queueMember(i);
+	// A Ready changes its own table revision. Send one seat per table in
+	// parallel, then let the other seat use the committed revision. Waiting
+	// for the entire room after each individual press spent the first game's
+	// start deadline setting up unrelated tables before GGPO could run.
+	const auto readySeat = [&](std::size_t seat) {
+		struct Press { std::uint64_t id = 0; bool accepted = false; };
+		std::vector<Press> presses(tableCount);
+		const auto previousRevision = server.RoomSnapshot()->revision;
+		wait([&]() {
+			pump();
+			for (std::size_t table = 0; table < tableCount; ++table) {
+				auto& press = presses[table];
+				if (press.accepted) continue;
+				const auto index = table * perTable + seat;
+				auto& client = *clients[index];
+				if (!press.id) {
+					const auto& view = client.GetRoomSnapshot();
+					const auto& selected = view.tables[table];
+					CHECK(client.IsLocalPlayer() && view.localMember == (seat ? selected.p2 : selected.p1));
+					room::Action ready;
+					ready.kind = room::ActionKind::Ready;
+					ready.inputDelay = 2;
+					ready.roomEpoch = view.roomEpoch;
+					ready.revision = view.revision;
+					ready.table = static_cast<std::uint8_t>(table);
+					ready.tableRevision = selected.revision;
+					std::uint64_t id = 0;
+					const auto sent = client.SendRoomAction(ready, &id);
+					if (sent == session::SendResult::NotConnected || sent == session::SendResult::QueueFull) continue;
+					CHECK(sent == session::SendResult::Queued && id);
+					press.id = id;
+					std::cout << "Ready index=" << index << " table=" << table << " action=" << id << " tick=" << elapsed() << '\n';
+				}
+				SessionClient::ActionReply reply;
+				while (client.TakeActionReply(reply)) if (reply.actionId == press.id) {
+					std::cout << "Ready reply index=" << index << " action=" << reply.actionId
+						<< " accepted=" << reply.accepted << " reason=" << static_cast<int>(reply.reason)
+						<< " tick=" << elapsed() << '\n';
+					CHECK(reply.accepted);
+					press.accepted = true;
+				}
+			}
+			return std::all_of(presses.begin(), presses.end(), [](const Press& p) { return p.accepted; }) &&
+				server.RoomSnapshot()->revision > previousRevision && allViewsCurrent();
+		});
+		for (std::size_t table = 0; table < tableCount; ++table)
+			CHECK(clients[table * perTable + seat]->GetRoomSnapshot().tables[table].revision >= 1);
+	};
 	using Phase = session::IrohMatchSession::Phase;
 	auto initialTables = server.RoomSnapshot()->tables;
 	for (std::uint64_t cycle = 1; cycle <= rematchCycles; ++cycle) {
@@ -429,49 +478,8 @@ int wmain(int argc, wchar_t** argv) {
 			for (std::size_t i = 0; i < Count; ++i) if (!skip(i) && !predicate(*matches[i])) return false;
 			return true;
 		};
-		for (std::size_t readyIndex = 0; readyIndex < admitted; ++readyIndex) if (clients[readyIndex]->IsLocalPlayer()) {
-			auto& client = clients[readyIndex];
-			const auto previousRevision = server.RoomSnapshot()->revision;
-			std::uint64_t readyActionId = 0;
-			std::uint8_t readyTable = 0;
-			bool readySent = false;
-			bool readyAccepted = false;
-			wait([&]() {
-				pump();
-				if (!readySent) {
-					const auto& view = client->GetRoomSnapshot();
-					const auto member = std::find_if(view.members.begin(), view.members.end(), [&](const room::Member& item) {
-						return item.id == view.localMember;
-					});
-					CHECK(member != view.members.end() && member->table >= 0 && member->seat >= 0);
-					room::Action ready;
-					ready.kind = room::ActionKind::Ready;
-					ready.inputDelay = 2;
-					ready.roomEpoch = view.roomEpoch;
-					ready.revision = view.revision;
-					ready.table = static_cast<std::uint8_t>(member->table);
-					ready.tableRevision = view.tables[ready.table].revision;
-					const auto sent = client->SendRoomAction(ready, &readyActionId);
-					std::cout << "Ready index=" << readyIndex << " table=" << static_cast<unsigned>(ready.table)
-						<< " send=" << static_cast<int>(sent) << " action=" << readyActionId
-						<< " tick=" << elapsed() << '\n';
-					CHECK(sent == session::SendResult::Queued || sent == session::SendResult::NotConnected ||
-						sent == session::SendResult::QueueFull);
-					readySent = sent == session::SendResult::Queued;
-					readyTable = ready.table;
-				}
-				SessionClient::ActionReply reply;
-				while (client->TakeActionReply(reply)) if (reply.actionId == readyActionId) {
-					std::cout << "Ready reply index=" << readyIndex << " action=" << reply.actionId
-						<< " accepted=" << reply.accepted << " reason=" << static_cast<int>(reply.reason)
-						<< " tick=" << elapsed() << '\n';
-					CHECK(reply.accepted);
-					readyAccepted = reply.accepted;
-				}
-				return readySent && readyAccepted && server.RoomSnapshot()->revision > previousRevision && allViewsCurrent();
-			});
-			CHECK(client->GetRoomSnapshot().tables[readyTable].revision >= 1);
-		}
+		readySeat(0);
+		readySeat(1);
         // Preparation and connection each have their own native deadline.
         // A sixteen-client fixture must observe both phases rather than
         // spend one 45-second allowance across both replicated fan-outs.
@@ -844,6 +852,7 @@ int wmain(int argc, wchar_t** argv) {
 		if (diag::G().FormatSummary(diagnostics, sizeof(diagnostics), "room-perf")) std::cout << diagnostics << '\n';
 		if (!jsonPath.empty()) { std::ofstream file(jsonPath); file << report.dump(1); CHECK(file.good()); }
 	}
+	phase = "helper shutdown";
 	for (auto& match : matches) match.reset();
 	for (auto& client : clients) client->Disconnect();
 	server.Close();

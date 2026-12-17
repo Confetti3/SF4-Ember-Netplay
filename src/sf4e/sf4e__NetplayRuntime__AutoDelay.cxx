@@ -12,9 +12,13 @@ std::string CurrentProbePeer(std::uint64_t& revision, int* tableIndex) {
     if (!runtime || !runtime->attached || !RuntimeSession::netplay || !RuntimeSession::server) return {};
     const auto& snapshot=RuntimeSession::netplay->client.GetRoomSnapshot();
     const auto local=std::find_if(snapshot.members.begin(),snapshot.members.end(),[&](const room::Member& member){return member.id==snapshot.localMember;});
-    if (local==snapshot.members.end() || local->table<0 || local->table>=room::TableCount || local->seat<0 || local->seat>1) return {};
+    if (local==snapshot.members.end() || local->table<0 || local->table>=room::TableCount || local->seat<0) return {};
     const auto& table=snapshot.tables[local->table];
-    const auto opponent=room::Seat(table, local->seat ^ 1).member;
+    const auto layout=room::LayoutOf(table);
+    if(local->seat>=layout.Seats()) return {};
+    const int opponentSeat=layout.Opponent(local->seat);
+    if(opponentSeat<0) return {};
+    const auto opponent=room::Seat(table, opponentSeat).member;
     auto peer=RuntimeSession::server->PeerIdentity(opponent);
     if (peer.empty()) return {};
     revision=table.revision;
@@ -58,7 +62,8 @@ static bool AutoCheckClear(const std::string& peer, int tableIndex) {
     if(game && game->state!=session::IrohRoom::GameState::Closed) return false;
     const auto* committed=RuntimeSession::server->RoomSnapshot();
     if(!committed || tableIndex<0 || tableIndex>=static_cast<int>(room::TableCount)) return true;
-    return room::ProbePairCommitted(RuntimeSession::netplay->client.GetRoomSnapshot().tables[tableIndex],committed->tables[tableIndex]);
+    const auto& seen=RuntimeSession::netplay->client.GetRoomSnapshot();
+    return room::ProbePairCommitted(seen.tables[tableIndex],committed->tables[tableIndex],seen.localMember);
 }
 
 // Asks for Auto's check. It takes the controller's check of a press of Check
@@ -93,16 +98,20 @@ static std::string ReadyDelayReason(const std::string& opponent) {
 }
 
 // Once per game, as its session starts, for a fighter: the delay the game
-// plays at, what each seat readied with, and why this one did, so a triage
+// plays at, what this seat readied with and why, so a triage
 // reads the round trip and the choice from the log instead of from the
 // rollbacks.
 void LogMatchDelay(std::size_t localSlot) {
-    if(!runtime || !runtime->match || !RuntimeSession::netplay || localSlot>1) return;
-    const auto& seats=RuntimeSession::netplay->client._matchData.inputDelay;
-    const bool own=RuntimeSession::netplay->client.GetRoomSnapshot().delayPolicy==room::DelayPolicy::Own;
-    const int mine=seats[localSlot], theirs=seats[1-localSlot];
-    spdlog::info("Match delay: game {} plays at {} frames ({} delays; this seat readied {}, the other {}); {}",
-        runtime->match->Generation(),own ? mine : room::MatchDelay(mine,theirs),own ? "own" : "shared",mine,theirs,
+    if(!runtime || !runtime->match || !RuntimeSession::netplay) return;
+    const auto& snapshot=RuntimeSession::netplay->client.GetRoomSnapshot();
+    const auto* table=room::LocalTable(snapshot);
+    if(!table) return;
+    const auto& match=RuntimeSession::netplay->client._matchData;
+    if(localSlot>=match.Fighters() || localSlot>=static_cast<std::size_t>(room::SeatCount(*table))) return;
+    const bool own=snapshot.delayPolicy==room::DelayPolicy::Own;
+    const auto ready=room::Seat(*table,static_cast<int>(localSlot)).inputDelay;
+    spdlog::info("Match delay: game {} plays at {} frames ({} delays; seat {} readied {}); {}",
+        runtime->match->Generation(),match.DelayOf(localSlot),own ? "own" : "shared",localSlot,ready,
         ReadyDelayReason(runtime->match->OpponentPeer()));
 }
 

@@ -62,6 +62,13 @@ static void TestDegradedCaptureAndLostReplyRetry() {
     EXPECT(outbox.Captured() && outbox.Captured()->ProfileKey() == netplay::ProfileResultKeyV2(roomId, 0, generation));
 
     netplay::ProfileRecord profile;
+    // Reconfiguring the table for a scored game cannot award a practice win.
+    netplay::MatchResultOutbox practice;
+    capture.scored = false;
+    EXPECT(practice.Capture(capture));
+    capture.scored = true;
+    EXPECT(practice.PrepareProfileConsumption(profile) == netplay::MatchResultOutbox::ProfileConsumption::NoPersistenceRequired);
+    EXPECT(profile.wins == 0 && profile.losses == 0 && profile.recent.empty());
     netplay::MatchResultRoomView view;
 	view.roomId = roomId;
     view.roomEpoch = authority.SnapshotView().roomEpoch;

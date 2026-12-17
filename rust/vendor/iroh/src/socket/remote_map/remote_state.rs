@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeSet, VecDeque},
+    collections::BTreeSet,
     net::SocketAddr,
     pin::Pin,
     sync::Arc,
@@ -49,6 +49,16 @@ mod remote_info;
 /// If there have been no changes to the NAT address candidates, holepunching will not be
 /// attempted more frequently than at this interval.
 const HOLEPUNCH_ATTEMPTS_INTERVAL: Duration = Duration::from_secs(5);
+
+/// Ember patch: the shortest time between two holepunching rounds, even when
+/// the NAT address candidates changed.
+///
+/// Each round sends REACH_OUT frames and probes to every candidate, and
+/// cancels the round before it. Candidates that change many times a second
+/// would otherwise start that many rounds. Short enough that a candidate
+/// arriving just after a round is still probed well inside the 2.5 s the
+/// helper waits for a direct path before a game starts.
+const HOLEPUNCH_MIN_GAP: Duration = Duration::from_millis(300);
 
 /// The latency at or under which we don't try to upgrade to a better path.
 const GOOD_ENOUGH_LATENCY: Duration = Duration::from_millis(10);
@@ -154,12 +164,8 @@ struct State {
     selected_path: Option<transports::FourTuple>,
     /// Time at which we should schedule the next holepunch attempt.
     scheduled_holepunch: Option<Instant>,
-    /// When to next attempt opening paths in [`Self::pending_open_paths`].
-    scheduled_open_path: Option<Instant>,
-    /// Paths which we still need to open.
-    ///
-    /// They failed to open because we did not have enough CIDs issued by the remote.
-    pending_open_paths: VecDeque<transports::FourTuple>,
+    /// Ember patch: paths waiting for connection IDs or path credit.
+    open_path_retries: OpenPathRetries,
 
     // Internal state - address lookup
     //
@@ -197,8 +203,7 @@ impl RemoteStateActor {
                 last_holepunch: None,
                 selected_path: Default::default(),
                 scheduled_holepunch: None,
-                scheduled_open_path: None,
-                pending_open_paths: VecDeque::new(),
+                open_path_retries: OpenPathRetries::default(),
                 address_lookup_stream: None,
                 path_selector,
             },
@@ -253,7 +258,7 @@ impl RemoteStateActor {
         n0_future::pin!(check_connections);
 
         loop {
-            let scheduled_path_open = match self.state.scheduled_open_path {
+            let scheduled_path_open = match self.state.open_path_retries.at {
                 Some(when) => MaybeFuture::Some(time::sleep_until(when)),
                 None => MaybeFuture::None,
             };
@@ -303,9 +308,7 @@ impl RemoteStateActor {
                 }
                 _ = &mut scheduled_path_open => {
                     trace!("triggering scheduled path_open");
-                    self.state.scheduled_open_path = None;
-                    let mut addrs = std::mem::take(&mut self.state.pending_open_paths);
-                    while let Some(addr) = addrs.pop_front() {
+                    for addr in self.state.open_path_retries.take_batch() {
                         self.open_path_on_all_conns(&addr);
                     }
                 }
@@ -512,6 +515,8 @@ impl RemoteStateActor {
     /// - If there are no changes in local or remote candidate addresses since the
     ///   last attempt **and** there was a recent attempt, a trigger_holepunching call
     ///   will be scheduled instead.
+    /// - Ember patch: if there are changes, the round still waits for
+    ///   [`HOLEPUNCH_MIN_GAP`] after the last one, scheduled the same way.
     fn trigger_holepunching(&mut self) {
         if self.connections.is_empty() {
             trace!("not holepunching: no connections");
@@ -529,42 +534,33 @@ impl RemoteStateActor {
             trace!("not holepunching: no client connection");
             return;
         };
-        let remote_candidates = match conn.get_remote_nat_traversal_addresses() {
-            Ok(addrs) => BTreeSet::from_iter(addrs),
-            Err(err) => {
-                warn!("failed to get nat candidate addresses: {err:#}");
-                return;
-            }
-        };
+        // Ember patch: canonical, like the addresses stored in `last_holepunch`.
+        let remote_candidates: BTreeSet<SocketAddr> =
+            match conn.get_remote_nat_traversal_addresses() {
+                Ok(addrs) => addrs.iter().map(canonical).collect(),
+                Err(err) => {
+                    warn!("failed to get nat candidate addresses: {err:#}");
+                    return;
+                }
+            };
         let local_candidates = self.state.local_candidates();
-        let new_candidates = self
-            .state
-            .last_holepunch
-            .as_ref()
-            .map(|last_hp| {
-                // Addrs are allowed to disappear, but if there are new ones we need to
-                // holepunch again.
-                trace!(
-                    ?last_hp,
-                    ?local_candidates,
-                    ?remote_candidates,
-                    "candidates to holepunch?"
-                );
-                !remote_candidates.is_subset(&last_hp.remote_candidates)
-                    || !local_candidates.is_subset(&last_hp.local_candidates)
-            })
-            .unwrap_or(true);
-        if !new_candidates && let Some(ref last_hp) = self.state.last_holepunch {
-            let next_hp = last_hp.when + HOLEPUNCH_ATTEMPTS_INTERVAL;
+        if let Some(ref last_hp) = self.state.last_holepunch {
+            trace!(
+                ?last_hp,
+                ?local_candidates,
+                ?remote_candidates,
+                "candidates to holepunch?"
+            );
+            let next_hp = last_hp.next_round(&local_candidates, &remote_candidates);
             let now = Instant::now();
             if next_hp > now {
-                trace!(scheduled_in = ?(next_hp - now), "not holepunching: no new addresses");
+                trace!(scheduled_in = ?(next_hp - now), "not holepunching yet");
                 self.state.scheduled_holepunch = Some(next_hp);
                 return;
             }
         }
 
-        self.state.do_holepunching(conn);
+        self.state.do_holepunching(conn, remote_candidates);
     }
 
     #[instrument(skip(self))]
@@ -920,22 +916,31 @@ impl State {
     }
 
     /// Unconditionally perform holepunching.
+    ///
+    /// Ember patch: `remote_candidates` is every address the remote advertised
+    /// (canonical), and that is what `last_holepunch` keeps. Upstream kept the
+    /// addresses the round probed, which leave out the candidates of the
+    /// family the socket cannot reach (IPv6 ones on an IPv4 socket): those then
+    /// looked new to every trigger and started a round each time, bypassing
+    /// [`HOLEPUNCH_ATTEMPTS_INTERVAL`]. The attempt counter also counts only
+    /// rounds that started: the 100 ms retry below sends nothing.
     #[instrument(skip_all)]
-    fn do_holepunching(&mut self, conn: noq::Connection) {
-        self.metrics.holepunch_attempts.inc();
+    fn do_holepunching(
+        &mut self,
+        conn: noq::Connection,
+        remote_candidates: BTreeSet<SocketAddr>,
+    ) {
         let local_candidates = self.local_candidates();
         match conn.initiate_nat_traversal_round() {
-            Ok(remote_candidates) => {
-                let remote_candidates = remote_candidates
-                    .iter()
-                    .map(|addr| SocketAddr::new(addr.ip().to_canonical(), addr.port()))
-                    .collect();
+            Ok(probed) => {
+                self.metrics.holepunch_attempts.inc();
+                let probed: BTreeSet<SocketAddr> = probed.iter().map(canonical).collect();
                 event!(
                     target: "iroh::_events::qnt::init",
                     Level::DEBUG,
                     remote = %self.endpoint_id.fmt_short(),
                     ?local_candidates,
-                    ?remote_candidates,
+                    remote_candidates = ?probed,
                 );
                 self.last_holepunch = Some(HolepunchAttempt {
                     when: Instant::now(),
@@ -1054,16 +1059,17 @@ impl State {
             }
             None => {
                 let ret = now_or_never(fut);
-                match ret {
-                    Some(Err(PathError::RemoteCidsExhausted))
-                    | Some(Err(PathError::MaxPathIdReached)) => {
-                        self.scheduled_open_path =
-                            Some(Instant::now() + Duration::from_millis(333));
-                        self.pending_open_paths.push_back(open_addr.clone());
-                        trace!(?open_addr, ?ret, "scheduling open_path");
+                let blocked = match ret {
+                    Some(Err(PathError::RemoteCidsExhausted)) => &self.metrics.path_open_no_cids,
+                    Some(Err(PathError::MaxPathIdReached)) => &self.metrics.path_open_no_ids,
+                    _ => {
+                        warn!(?ret, "Opening path failed");
+                        return;
                     }
-                    _ => warn!(?ret, "Opening path failed"),
-                }
+                };
+                blocked.inc();
+                self.open_path_retries.schedule(open_addr, Instant::now());
+                trace!(?open_addr, ?ret, "scheduling open_path");
             }
         }
     }
@@ -1186,6 +1192,30 @@ pub(crate) enum RemoteStateMessage {
     NetworkChange { is_major: bool },
 }
 
+/// Ember patch: one batch per remote. A retry tries the address on every
+/// connection, including connections added since the previous round.
+#[derive(Default)]
+struct OpenPathRetries {
+    at: Option<Instant>,
+    addrs: Vec<transports::FourTuple>,
+}
+
+impl OpenPathRetries {
+    /// Clear the timer before any failed open can schedule the next round.
+    fn take_batch(&mut self) -> Vec<transports::FourTuple> {
+        std::mem::take(self).addrs
+    }
+
+    fn schedule(&mut self, addr: &transports::FourTuple, now: Instant) {
+        // Each blocked connection can ask for the same retry (iroh#4551).
+        // Preserve the first deadline even as more paths join this batch.
+        if !self.addrs.contains(addr) {
+            self.at.get_or_insert_with(|| now + Duration::from_millis(333));
+            self.addrs.push(addr.clone());
+        }
+    }
+}
+
 /// Information about a holepunch attempt.
 ///
 /// Addresses are always stored in canonical form.
@@ -1205,6 +1235,32 @@ struct HolepunchAttempt {
     ///
     /// Like [`Self::local_candidates`] we may not have used them.
     remote_candidates: BTreeSet<SocketAddr>,
+}
+
+impl HolepunchAttempt {
+    /// Ember patch: when the round after this one may start.
+    ///
+    /// Addresses are allowed to disappear, but new ones on either side call
+    /// for a new round: after [`HOLEPUNCH_MIN_GAP`], where upstream started
+    /// it at once. Otherwise after [`HOLEPUNCH_ATTEMPTS_INTERVAL`].
+    fn next_round(
+        &self,
+        local_candidates: &BTreeSet<SocketAddr>,
+        remote_candidates: &BTreeSet<SocketAddr>,
+    ) -> Instant {
+        let new_candidates = !remote_candidates.is_subset(&self.remote_candidates)
+            || !local_candidates.is_subset(&self.local_candidates);
+        if new_candidates {
+            self.when + HOLEPUNCH_MIN_GAP
+        } else {
+            self.when + HOLEPUNCH_ATTEMPTS_INTERVAL
+        }
+    }
+}
+
+/// `addr` in canonical form: an IPv4-mapped IPv6 address as IPv4.
+fn canonical(addr: &SocketAddr) -> SocketAddr {
+    SocketAddr::new(addr.ip().to_canonical(), addr.port())
 }
 
 /// Newtype to track Connections.
@@ -1526,5 +1582,109 @@ async fn maybe_next<S: Stream + Unpin>(maybe_stream: Option<&mut S>) -> Option<O
     match maybe_stream {
         None => None,
         Some(s) => Some(s.next().await),
+    }
+}
+
+/// Ember patch: path retries and holepunch scheduling.
+#[cfg(test)]
+mod ember_patch_tests {
+    use super::*;
+
+    #[test]
+    fn ember_patch_blocked_connections_retry_each_path_once_per_round() {
+        let addr = transports::FourTuple::from_remote(transports::Addr::Ip(
+            "192.0.2.1:1000".parse().unwrap(),
+        ));
+        for connections in [1, 2] {
+            let mut retries = OpenPathRetries::default();
+            let mut now = Instant::now();
+            retries.schedule(&addr, now);
+            for _ in 0..8 {
+                now = retries.at.unwrap();
+                for path in retries.take_batch() {
+                    // All connections to this peer are still out of path IDs.
+                    for _ in 0..connections {
+                        retries.schedule(&path, now);
+                    }
+                }
+            }
+            assert_eq!(retries.addrs.len(), 1, "{connections} connections");
+        }
+    }
+
+    #[test]
+    fn ember_patch_pending_paths_keep_the_first_deadline_and_distinct_interfaces() {
+        let remote = "192.0.2.1:1000".parse().unwrap();
+        let path = |local| transports::FourTuple::Ip {
+            remote,
+            local: Some(local),
+        };
+        let a = path("192.0.2.2".parse().unwrap());
+        let b = path("192.0.2.3".parse().unwrap());
+        let mut retries = OpenPathRetries::default();
+        let now = Instant::now();
+        retries.schedule(&a, now);
+        let first = retries.at;
+        retries.schedule(&b, now + Duration::from_millis(100));
+        retries.schedule(&a, now + Duration::from_millis(200));
+        assert_eq!(retries.at, first);
+        assert_eq!(retries.addrs, [a, b]);
+    }
+
+    fn addrs(list: &[&str]) -> BTreeSet<SocketAddr> {
+        list.iter().map(|addr| addr.parse().unwrap()).collect()
+    }
+
+    fn attempt(when: Instant) -> HolepunchAttempt {
+        HolepunchAttempt {
+            when,
+            local_candidates: addrs(&["192.0.2.1:1000"]),
+            // Every address the remote advertised, the IPv6 one included
+            // although an IPv4 socket does not probe it.
+            remote_candidates: addrs(&["198.51.100.2:2000", "[2001:db8::2]:2000"]),
+        }
+    }
+
+    #[test]
+    fn ember_patch_unchanged_candidates_wait_the_full_interval() {
+        let when = Instant::now();
+        let last = attempt(when);
+        let local = addrs(&["192.0.2.1:1000"]);
+        let advertised = addrs(&["198.51.100.2:2000", "[2001:db8::2]:2000"]);
+        assert_eq!(
+            last.next_round(&local, &advertised),
+            when + HOLEPUNCH_ATTEMPTS_INTERVAL
+        );
+        // Candidates may disappear without a new round.
+        assert_eq!(
+            last.next_round(&local, &addrs(&["198.51.100.2:2000"])),
+            when + HOLEPUNCH_ATTEMPTS_INTERVAL
+        );
+    }
+
+    #[test]
+    fn ember_patch_new_candidates_still_wait_the_minimum_gap() {
+        let when = Instant::now();
+        let last = attempt(when);
+        let local = addrs(&["192.0.2.1:1000"]);
+        let more_remote = addrs(&["198.51.100.2:2000", "198.51.100.3:2000"]);
+        assert_eq!(
+            last.next_round(&local, &more_remote),
+            when + HOLEPUNCH_MIN_GAP
+        );
+        let more_local = addrs(&["192.0.2.1:1000", "192.0.2.9:1000"]);
+        assert_eq!(
+            last.next_round(&more_local, &addrs(&["198.51.100.2:2000"])),
+            when + HOLEPUNCH_MIN_GAP
+        );
+    }
+
+    #[test]
+    fn ember_patch_ipv4_mapped_candidates_compare_as_ipv4() {
+        let mapped: SocketAddr = "[::ffff:198.51.100.2]:2000".parse().unwrap();
+        assert_eq!(
+            canonical(&mapped),
+            "198.51.100.2:2000".parse::<SocketAddr>().unwrap()
+        );
     }
 }

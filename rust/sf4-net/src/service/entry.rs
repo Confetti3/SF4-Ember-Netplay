@@ -189,7 +189,14 @@ pub async fn run_on_port<S: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
     let result = actor.run(receiver, failure).await;
     actor.clear_room();
     actor.tasks.shutdown().await;
-    endpoint.close().await;
+    // Process shutdown, not a room Leave. No session remains to serve.
+    // QUIC's final close notifications are best effort: the peer may have
+    // exited too. Leave time for the stopped frame before HelperProcess's
+    // two-second grace expires instead of waiting on a relay's full PTO.
+    const CLOSE_DRAIN: Duration = Duration::from_millis(1500);
+    if timeout(CLOSE_DRAIN, endpoint.close()).await.is_err() {
+        crate::helper_log!("shutdown: endpoint close notifications still draining");
+    }
     if result.is_ok() {
         let _ = actor.events.flush();
         let _ = actor.emit(Event::Stopped);
