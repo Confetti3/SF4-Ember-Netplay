@@ -39,6 +39,13 @@ play at any table, or watch.
 
 ## Play and rematch
 
+Private 1v1 games earn fighter points (FP) and account points (BP) when
+both players are signed in with distinct Discord-linked Ember IDs and both
+games report the same winner and fighters. Public and private games share
+the first eight games per pair in a sitting. Three hours apart resets it.
+Practice, draws and watching earn nothing. Private wins never change your
+rating or class.
+
 With no seat or queue place yet, a table's open seats are its buttons:
 **Play as P1** or **Play as P2** while that seat is open and nobody is queued
 ahead. Click one, or move to the card (it lights the seat nearest the side

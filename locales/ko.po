@@ -2064,6 +2064,12 @@ msgstr "테두리 없음"
 msgid "player.borderless_detail"
 msgstr "게임이 테두리 없는 창으로 화면을 채우고, 화면 고유 해상도의 16:9로 그려집니다. 더 넓거나 높은 화면에서는 검은 띠가 표시됩니다. 켜져 있는 동안에는 Alt+Enter와 게임 자체의 해상도 및 전체 화면 옵션이 작동하지 않으며, 거기서 고른 설정은 끌 때를 위해 보관됩니다. 이 PC에만 적용됩니다. 변경 사항은 다음에 게임을 시작할 때 적용됩니다."
 
+msgid "player.actual_size"
+msgstr "실제 크기"
+
+msgid "player.actual_size_detail"
+msgstr "전체 화면에서 게임 화면을 화면 전체로 늘리지 않고 해상도 그대로의 크기로 가운데에 표시하며 주변은 검게 둡니다. 화면을 더 작게 하려면 게임 옵션에서 더 낮은 해상도를 고르세요. 테두리 없음에서는 이 설정이 적용되지 않습니다. 이 PC에만 적용됩니다. 변경 사항은 다음에 게임을 시작할 때 적용됩니다."
+
 msgid "size.small"
 msgstr "작게"
 
@@ -3577,7 +3583,7 @@ msgid "runtime.match_connection_lost"
 msgstr "대전 연결이 끊겼습니다."
 
 msgid "runtime.opponent_disconnected"
-msgstr "상대의 연결이 끊겼습니다. 대전이 종료되었습니다."
+msgstr "상대의 연결이 끊겼습니다. 이 대전은 무효입니다."
 
 msgid "runtime.leaving_spectator"
 msgstr "관전을 종료하는 중입니다."
@@ -3592,7 +3598,7 @@ msgid "runtime.returning_room"
 msgstr "방으로 돌아가는 중입니다."
 
 msgid "runtime.table_game_cancelled"
-msgstr "이 테이블의 대전이 취소되었습니다. 방으로 돌아가 다시 준비하세요."
+msgstr "대전이 취소되었습니다. 이 대전은 무효이며, 두 선수가 다시 준비하면 다시 진행됩니다."
 
 msgid "runtime.match_start_timeout"
 msgstr "1분 안에 대전이 시작되지 않아 두 플레이어 모두 취소되었습니다. 방에서 다시 준비하세요."
@@ -3809,6 +3815,9 @@ msgstr " 관전이 종료됩니다."
 
 msgid "room.leave.host"
 msgstr " 다른 참가자가 방장이 됩니다."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\n대기열: {3} / 관전: {4}\n나: {5}"
@@ -5663,6 +5672,9 @@ msgstr "경기 방에 있음"
 msgid "tournament.state.waiting_opponent"
 msgstr "상대를 기다리는 중"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "대회 서비스를 기다리는 중"
 
@@ -5671,6 +5683,9 @@ msgstr "경기 완료"
 
 msgid "tournament.state.failed"
 msgstr "중지됨"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "플레이 그만하기"
@@ -5705,6 +5720,12 @@ msgstr "이 경기의 방을 열거나 참가합니다. 각 대전의 결과는 
 msgid "tournament.organizer_detail"
 msgstr "이 경기의 결과는 주최자가 입력합니다. Ember로 플레이하지 않습니다."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "대회가 이 경기를 준비 중이거나 경기의 대전이 진행 중입니다. 준비되면 여기에 플레이가 표시됩니다."
+
 msgid "tournament.finished_detail"
 msgstr "이 경기는 끝났습니다."
 
@@ -5733,7 +5754,7 @@ msgid "tournament.done_notice"
 msgstr "대회 경기가 끝났습니다."
 
 msgid "tournament.connection_lost_notice"
-msgstr "상대와의 연결이 끊겼습니다. 대회가 새 경기를 준비하기를 기다리는 중입니다."
+msgstr "상대와의 연결이 끊겼습니다. 대회가 경기를 다시 준비하면 대회 경기에 표시됩니다. 아무것도 오지 않으면 대회 사이트를 확인하세요."
 
 msgid "tournament.stopped_notice"
 msgstr "대회 경기가 중지되었습니다. {0}"
@@ -5763,7 +5784,10 @@ msgid "tournament.link_opened"
 msgstr "대회 사이트가 경기를 열었습니다. 준비되는 대로 Ember가 경기 방에 들어갑니다."
 
 msgid "tournament.assigned_notice"
-msgstr "대회 경기가 준비되었습니다. Ember ID를 연 다음 대회 경기를 여세요."
+msgstr "대회 경기가 준비되었습니다."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "대회 경기 링크가 도착했습니다. 지금 방에서 나간 다음 대회 경기에서 플레이하세요."
@@ -6000,7 +6024,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "대전 경로에서 확인: 직접, {0} ms, 변동 {1} ms."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "대전 경로에서 확인: 중계, {0} ms, 변동 {1} ms."
+msgstr "중계를 거쳐 확인: {0} ms, 변동 {1} ms. 대전이 직접 연결되면 더 빨라집니다."
 
 msgid "room.latency.tip.measuring"
 msgstr "핑 측정 중..."
@@ -7961,11 +7985,23 @@ msgstr "선택한 다음 트레이닝에서 녹화를 시작하고 멈출 버튼
 msgid "button_layout.training_play_detail"
 msgstr "선택한 다음 트레이닝에서 고른 슬롯을 재생하고 멈출 버튼을 누르세요. F8과 같은 역할입니다. 트레이닝에서는 그 버튼이 재생만 하고, 대전에서는 공격을 그대로 유지합니다."
 
+msgid "button_layout.training_reset"
+msgstr "트레이닝 리셋"
+
+msgid "button_layout.training_save"
+msgstr "트레이닝 저장"
+
+msgid "button_layout.training_reset_detail"
+msgstr "선택한 다음 트레이닝에서 두 파이터를 저장한 위치로 되돌릴 버튼을 누르세요. View를 짧게 누르는 것과 같은 역할입니다. 트레이닝에서는 그 버튼이 리셋만 하고, 대전에서는 공격을 그대로 유지합니다."
+
+msgid "button_layout.training_save_detail"
+msgstr "선택한 다음 트레이닝에서 위치를 저장할 버튼을 누르세요. View를 길게 누르는 것과 같은 역할입니다. 트레이닝에서는 그 버튼이 저장만 하고, 대전에서는 공격을 그대로 유지합니다."
+
 msgid "button_layout.training_clear"
 msgstr "트레이닝 버튼 지우기"
 
 msgid "button_layout.training_clear_detail"
-msgstr "트레이닝 녹화 버튼과 재생 버튼을 끕니다."
+msgstr "트레이닝 녹화, 재생, 리셋, 저장 버튼을 끕니다."
 
 msgid "button_layout.training_cleared"
 msgstr "트레이닝 버튼이 꺼졌습니다."
@@ -9464,27 +9500,6 @@ msgstr "대전 중에 메시지 입력란을 여는 키입니다. Enter를 게�
 
 msgid "key.enter"
 msgstr "Enter"
-
-msgid "settings.quick_lines"
-msgstr "빠른 채팅"
-
-msgid "settings.quick_lines_detail"
-msgstr "대전 중에 뒤로를 누른 채 방향을 누르거나 F1~F4를 누르면 방에 빠른 채팅을 보냅니다. 뒤로를 누르는 동안 캐릭터는 가만히 서 있습니다."
-
-msgid "settings.quick_slot_up"
-msgstr "뒤로 + 위 (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "뒤로 + 오른쪽 (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "뒤로 + 아래 (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "뒤로 + 왼쪽 (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "이 키로 보내는 문구입니다. 왼쪽과 오른쪽으로 다른 문구를 고릅니다."
 
 msgid "fightchat.prompt"
 msgstr "{0} 키를 눌러 채팅"

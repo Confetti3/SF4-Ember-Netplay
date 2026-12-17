@@ -21,6 +21,9 @@ public:
     virtual void PollBattle() = 0;
     // The game's own update for this tick.
     virtual void UpdateGame() = 0;
+    // How long the runtime's tick took, in milliseconds, for the game's own
+    // pacing telemetry. A game without pacing need not override it.
+    virtual void NoteRoomWork(double ms) { (void)ms; }
 protected:
     ~GameTick() = default;
 };

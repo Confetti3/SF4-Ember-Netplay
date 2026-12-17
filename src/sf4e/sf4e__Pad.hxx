@@ -12,10 +12,9 @@ namespace sf4e {
 		// call, in which Ember kept input from the game, and so from GGPO's local
 		// input: cleared because the window was behind (focus), else all kept
 		// while Ember's menu captured the pads (menu), else some buttons still
-		// held from that capture kept after it (kept), else buttons a gesture held
-		// back (gesture: the fight's chat chord). Each update counts once
+		// held from that capture kept after it (kept). Each update counts once
 		// (input::GatePad). Game thread; for the netplay log window.
-		struct WithheldUpdates { unsigned focus = 0, menu = 0, kept = 0, gesture = 0; };
+		struct WithheldUpdates { unsigned focus = 0, menu = 0, kept = 0; };
 		WithheldUpdates TakeWithheldUpdates();
 
 		// What a side reads in one update when something other than its own pad

@@ -308,13 +308,31 @@ int main() {
         // lays out in the game's pixels, and the mouse lands on what is drawn under it.
         RECT client{}; GetClientRect(window, &client);
         const float renderW = 1920, renderH = 1080;
-        ImGui_ImplWin32_SetRenderSize(renderW, renderH);
+        ImGui_ImplWin32_SetRenderSize({ImVec2(renderW, renderH)});
         ImGui_ImplWin32_WndProcHandler(window, WM_MOUSEMOVE, 0, MAKELPARAM(100, 50));
         frame();
         check(io.DisplaySize.x == renderW && io.DisplaySize.y == renderH, "the render size did not become the display size");
         const float wantX = 100 * renderW / client.right, wantY = 50 * renderH / client.bottom;
         check(std::fabs(io.MousePos.x - wantX) < 1 && std::fabs(io.MousePos.y - wantY) < 1, "the mouse was not scaled to the render size");
-        ImGui_ImplWin32_SetRenderSize(0, 0);
+        // Fullscreen on a wider monitor: the picture is centred with black beside it, so the
+        // mouse at the picture's left edge is at x 0 and in the middle of the client area is
+        // in the middle of the picture. Expected values come from the same whole client pixels.
+        const float margin = 0.125f;
+        ImGui_ImplWin32_SetRenderSize({ImVec2(renderW, renderH), ImVec2(margin, 0)});
+        const float offset = client.right * margin, pictureW = client.right - 2 * offset;
+        const auto mapped = [&](int x, int y) { return ImVec2((x - offset) * renderW / pictureW, y * renderH / client.bottom); };
+        const int edge = static_cast<int>(offset + 0.5f), midX = client.right / 2, midY = client.bottom / 2;
+        ImGui_ImplWin32_WndProcHandler(window, WM_MOUSEMOVE, 0, MAKELPARAM(edge, midY));
+        frame();
+        check(io.DisplaySize.x == renderW && io.DisplaySize.y == renderH, "a centred picture did not keep its render size");
+        ImVec2 want = mapped(edge, midY);
+        check(std::fabs(io.MousePos.x - want.x) < 1 && std::fabs(io.MousePos.x) < renderW / pictureW && std::fabs(io.MousePos.y - want.y) < 1,
+            "the picture's left edge did not map to x 0");
+        ImGui_ImplWin32_WndProcHandler(window, WM_MOUSEMOVE, 0, MAKELPARAM(midX, midY));
+        frame();
+        want = mapped(midX, midY);
+        check(std::fabs(io.MousePos.x - want.x) < 1 && std::fabs(io.MousePos.y - want.y) < 1, "the middle of the screen did not map to the middle of the picture");
+        ImGui_ImplWin32_SetRenderSize({});
         ImGui_ImplWin32_WndProcHandler(window, WM_MOUSEMOVE, 0, MAKELPARAM(100, 50));
         frame();
         check(io.DisplaySize.x == client.right && io.DisplaySize.y == client.bottom, "without a render size the display is not the client area");

@@ -187,10 +187,9 @@ ol > li::marker { color: var(--ember); font-weight: 600; }
 
 /* Words, marks and pictures that are one game's: assets/game.js marks the
    page's game on html before the first paint, and SF4's is the default. */
-.mark-sfv { display: none !important; }
-html:not([data-game="sfv"]) [data-game-text="sfv"] { display: none !important; }
-html[data-game="sfv"] [data-game-text="usf4"], html[data-game="sfv"] .mark-usf4 { display: none !important; }
-html[data-game="sfv"] .mark-sfv { display: block !important; }
+html[data-game="usf4"] [data-game-text]:not([data-game-text~="usf4"]),
+html[data-game="sfxt"] [data-game-text]:not([data-game-text~="sfxt"]),
+html[data-game="sfv"] [data-game-text]:not([data-game-text~="sfv"]) { display: none !important; }
 
 main {
   flex: 1;
@@ -222,9 +221,13 @@ body.narrow h1 { margin-bottom: 20px; }
 .crumbs a { text-decoration: none; }
 .crumbs > * + *::before { content: "/"; margin-right: 8px; color: var(--meta); }
 
-/* SF4 or SFV: one segmented switch, the shown game filled with the accent. */
+/* In-page boards and links to another game's archive or account share a switch. */
 .game-switch { display: inline-flex; gap: 2px; padding: 3px; background: var(--well); border: 1px solid var(--button-border); border-radius: 7px; }
-.game-switch button {
+.game-switch :is(button, a) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-decoration: none;
   min-height: 34px;
   min-width: 4.75rem;
   padding: 4px 14px;
@@ -234,8 +237,8 @@ body.narrow h1 { margin-bottom: 20px; }
   font-weight: 600;
   letter-spacing: 0.06em;
 }
-.game-switch button:hover { color: var(--ivory); background: var(--button-hover); }
-.game-switch button[aria-pressed="true"] { color: var(--ink); background: var(--ember); cursor: default; }
+.game-switch :is(button, a):hover { color: var(--ivory); background: var(--button-hover); }
+.game-switch :is([aria-pressed="true"], [aria-current="page"]) { color: var(--ink); background: var(--ember); cursor: default; }
 
 .button {
   display: inline-flex;
@@ -273,6 +276,22 @@ body.narrow h1 { margin-bottom: 20px; }
 }
 .panel > :last-child { margin-bottom: 0; }
 .panel h2 { margin-bottom: 10px; font-size: 1.125rem; color: var(--ember); }
+/* Who is online (parts/online.html, online.js): one quiet line under the page
+   head, not a panel. The page's own game leads (the data-game-text rules pick
+   its count); the other games and the all-games total follow, set apart. */
+.online { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 0 0 18px; }
+.online-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.online-here { display: inline-flex; align-items: baseline; gap: 7px; margin: 0; color: var(--muted); font-size: 0.9375rem; }
+.online-dot { flex: none; align-self: center; width: 7px; height: 7px; border-radius: 50%; background: var(--ember); }
+.online-count { color: var(--strong); font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.online-games { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; padding-left: 18px; border-left: 1px solid var(--border); color: var(--meta); font-size: 0.875rem; }
+.online-game { display: inline-flex; align-items: baseline; gap: 5px; }
+.online-game dd { margin: 0; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.online-checking, .online-off,
+.online:is([aria-busy="true"], .is-unavailable) :is(.online-count, .online-words) { display: none; }
+.online[aria-busy="true"] .online-checking, .online.is-unavailable .online-off { display: inline; }
+.online:is([aria-busy="true"], .is-unavailable) .online-dot { background: var(--meta); }
+@media (max-width: 560px) { .online-games { padding-left: 0; border-left: 0; } }
 /* The orange side rule the game puts beside the thing to act on. */
 .rule { border-left: 3px solid var(--ember); }
 .panel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 0 16px; align-items: start; }
@@ -295,6 +314,10 @@ body.narrow h1 { margin-bottom: 20px; }
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 .face.none { background-image: none; }
+.face.monogram { display: inline-grid; place-items: center; background: var(--well); color: var(--ember-light); font: 600 14px/1 Inter, sans-serif; }
+.face.monogram:is(.tiny, .small) { font-size: 10px; }
+.face.monogram.board { font-size: 18px; }
+.face.monogram:is(.hero, .large) { font-size: 28px; }
 .face.small { width: 32px; height: 32px; border-radius: 3px; }
 .face.large { width: 96px; height: 96px; border-radius: 6px; }
 .face.tiny { width: 28px; height: 28px; border-radius: 3px; }
@@ -433,8 +456,34 @@ body.narrow h1 { margin-bottom: 20px; }
   .brand { grid-area: brand; justify-self: start; }
   .site-get { grid-area: get; }
   .site-nav { grid-area: nav; margin-right: 0; }
+  /* Keep all three SFxT destinations visible. The guide also lives in the footer. */
+  .site-nav .nav-guide { display: none; }
   .site-account, .site-account:visited { grid-area: account; max-width: 7.5rem; font-size: 0.9rem; }
 }
+/* Let the download use more of the top row than a name needs below it.
+   At 320px the account portrait would crowd Replays out of the second row. */
+@media (max-width: 389px) {
+  html[data-game="sfxt"] .site-bar {
+    grid-template-columns: minmax(0, 1fr) 1.5rem 4.5rem;
+    grid-template-areas: "brand get get" "nav nav account";
+    column-gap: 6px;
+  }
+  html[data-game="sfxt"] .site-get { justify-self: end; }
+  html[data-game="sfxt"] .site-nav { margin-left: -5px; }
+  html[data-game="sfxt"] .site-nav a { padding: 0 5px; font-size: 0.85rem; }
+  html[data-game="sfxt"] .site-account { max-width: 100%; font-size: 0.85rem; }
+  html[data-game="sfxt"] .site-account > :not(.site-account-name) { display: none; }
+}
+
+html[data-game="sfxt"] {
+  --ember: #ff6969;
+  --ember-light: #ffa29c;
+  --accent-wash: rgba(255, 105, 105, 0.08);
+  --accent-wash-strong: rgba(255, 105, 105, 0.15);
+  --button-border: #804347;
+  --button-hover: #402429;
+}
+html[data-game="sfxt"] body::before { background-image: none; }
 
 /* Street Fighter V's view (?game=sfv, assets/game.js): SFV Ember's own look,
    its Band theme (SFV Ember's src/ember/SfvProduct.cxx). Charcoal grounds at
@@ -474,7 +523,7 @@ html[data-game="sfv"] {
 }
 html[data-game="sfv"] body::before { background-image: linear-gradient(180deg, #1e1d1a 0, #100f0d 100%); background-position: 0 0; background-size: auto; }
 html[data-game="sfv"] .site-header { background: rgba(16, 15, 13, 0.96); }
-html[data-game="sfv"] :is(.panel, .button, .game-switch, .game-switch button, .room-filter, .room-refresh, .room-card, .room-action,
+html[data-game="sfv"] :is(.panel, .button, .game-switch, .game-switch button, .game-switch a, .room-filter, .room-refresh, .room-card, .room-action,
   .room-chip, .room-count, .room-bar, .room-bar-fill, .rank-row, .rank-chart, .rank-chart-tip, .rank-chip,
   .rank-chip-count, .rank-class, .rank-search input, .rank-field select, .rank-flag, .rank-name mark,
   .room-skeleton span, .rank-skeleton span) {
@@ -483,4 +532,4 @@ html[data-game="sfv"] :is(.panel, .button, .game-switch, .game-switch button, .r
 html[data-game="sfv"] h1 { text-transform: uppercase; letter-spacing: 0.06em; }
 html[data-game="sfv"] :is(.panel h2, .room-group-title) { text-transform: uppercase; letter-spacing: 0.05em; font-size: 1rem; }
 html[data-game="sfv"] .room-card:focus-within { box-shadow: inset 3px 0 0 var(--ember); }
-html[data-game="sfv"] .game-switch button { text-transform: uppercase; }
+html[data-game="sfv"] .game-switch :is(button, a) { text-transform: uppercase; }

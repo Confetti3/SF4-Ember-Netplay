@@ -1,4 +1,4 @@
-// needs: site marks account answers session blocks card
+// needs: game site marks account answers session blocks card
 // /players: another player's card (docs/design/SITE_PLAYER_CARDS.md), by
 // #card=<token> from a board or a shared link, or #name=<name>, which finds
 // whom the game's own search finds. It asks POST /account/card.json, which
@@ -9,6 +9,7 @@
 // heading. Names are the players' own words, so they only ever go in as text.
 (function () {
   'use strict';
+  var game = window.EmberGame;
   var site = window.EmberSite;
   var marks = window.EmberMarks;
   var account = window.EmberAccount;
@@ -17,13 +18,13 @@
   var blocks = window.EmberBlocks;
   var cards = window.EmberCard;
   var el = site.el;
-  var CARD = '/account/card.json';
+  var CARD = game.account('/card.json');
   // The shortest name a search takes (ember_protocol::cards::MIN_SEARCH_NAME).
   var MIN_NAME = 2;
   var PAGE_TITLE = document.title;
   var WORDS = {
     connect: 'Connect Discord to open player cards',
-    failed: ['Player cards are not available right now', 'Try again in a minute, or open the card in Ember from a room or your friends.']
+    failed: ['Player cards are not available right now', 'Try again in a minute, or open the card in ' + game.current().app + ' from a room or your friends.']
   };
   var UNREAD = ['Player cards are not available right now', 'The answer could not be read. Try again in a minute.'];
 
@@ -110,15 +111,17 @@
   }
 
   function load() {
+    var mine = ++asked;
+    if (!game.cardAvailable()) return missing('No player cards for this game. Choose a game above.');
     var ask = wanted();
     status.textContent = '';
     if (!ask) return missing('This address names no player.');
     if (ask.broken) return missing('This is not a card link.');
     if (ask.name && Array.from(ask.name).length < MIN_NAME) return missing('A name to find needs at least ' + MIN_NAME + ' characters.');
-    var mine = ++asked;
     showState('loading');
     var found = account.ask(CARD, {
       method: 'POST', cache: 'no-store', credentials: 'same-origin',
+      referrerPolicy: 'same-origin',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask)
     });
     // The flag index first, so the card is drawn once, with its flags.

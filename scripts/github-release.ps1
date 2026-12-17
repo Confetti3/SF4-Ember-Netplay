@@ -1,30 +1,23 @@
 #Requires -Version 7
-# Publish an already-tagged, locally verified Ember release. Never rebuild in CI.
-# The checkout must be the Stable channel's, on the release branch, and the release goes to the Stable repository:
-# neither is a parameter. Invoke-StablePublish (NightlyOperations.ps1) holds the steps.
-param([Parameter(Mandatory=$true)][string]$Tag, [string]$OutDir = 'dist',
-      [string]$NotesFile = '', [string]$PreviousVersion = '')
+# Invoked by the versioned deploy.ps1. No build, import or packaging dependency.
+param([Parameter(Mandatory)][string]$Directory,
+      [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{64}$')][string]$ManifestHash,
+      [ValidateSet('rooms','symbols','source','release','verify')][string]$From, [switch]$Check)
 $ErrorActionPreference = 'Stop'
-# Native exits are checked explicitly by the shared operations.
 $PSNativeCommandUseErrorActionPreference = $false
 . (Join-Path $PSScriptRoot 'BuildEnvironment.ps1')
+. (Join-Path $PSScriptRoot 'BuildProvenance.ps1')
 . (Join-Path $PSScriptRoot 'NightlyOperations.ps1')
-. (Join-Path $PSScriptRoot 'Packaging.ps1')
 $source = Split-Path $PSScriptRoot -Parent
-# The packaging functions return what they made; their console output stays out of the result.
-$operations = @{
-    Target = { param($SourceRoot) Get-EmberBuildTarget $SourceRoot }
-    Package = { param($OutDirectory, $Label) New-EmberPackage -OutDir $OutDirectory -VersionLabel $Label }
-    Upgrade = {
-        param($From, $To, $BaseZip, $TargetZip, $OutDirectory)
-        (New-EmberUpgradePackage -FromVersion $From -ToVersion $To -BaseZip $BaseZip -TargetZip $TargetZip -OutDir $OutDirectory).zipPath
-    }
-    Installer = {
-        param($PackageDir, $Label, $OutDirectory)
-        (New-EmberInstaller -PackageDir $PackageDir -VersionLabel $Label -OutDir $OutDirectory).installerPath
-    }
-}
-Push-Location $source
+# Serialize deploys without creating or touching a file on -Check.
+$stream = [IO.File]::Open((Join-Path $Directory 'release.json'), 'Open', 'Read', 'None')
 try {
-    Invoke-StablePublish $source $Tag $OutDir $NotesFile $PreviousVersion $operations | Out-Null
-} finally { Pop-Location }
+    $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream))
+    if ($hash -ine $ManifestHash) { throw 'Release manifest changed after preparation.' }
+    $stream.Position = 0
+    $reader = [IO.StreamReader]::new($stream)
+    try {
+        $plan = $reader.ReadToEnd() | ConvertFrom-Json
+        Invoke-EmberDeployment $plan $source $Directory $ManifestHash -From $From -Check:$Check
+    } finally { $reader.Dispose() }
+} finally { $stream.Dispose() }

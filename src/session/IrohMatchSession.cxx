@@ -39,9 +39,25 @@ bool IrohMatchSession::Fail(const char* error) {
 	// Logged here because the runtime reports a generic, translated reason
 	// and Abort() clears this one; without the line a field log cannot tell
 	// a helper, route, IPC or peer failure apart (ledger N-005).
-	if (phase_ != Phase::Failed)
+	if (phase_ != Phase::Failed) {
 		spdlog::warn("Match session failed: {} generation={} phase={}", error, generation_, static_cast<int>(phase_));
+		// What this side was waiting on, and each link's last state: a setup
+		// that ran out names the side whose link never came up, and why this
+		// one waited (a parked game_connect, an unsent game_ready, a paused room).
+		spdlog::warn("Match session failed: slot={} ready_sent={} pending_connect={} pending_start={} deadline_suspended={} queued_acks={}",
+			slot_, readySent_, pendingConnect_, pendingStart_, deadlineSuspended_, pendingAcks_.size());
+		LogLinks("Match session failed");
+	}
 	error_ = lastFailure_ = error; phase_ = Phase::Failed; return false;
+}
+void IrohMatchSession::LogLinks(const char* stage) const {
+	if (!room_) return;
+	for (const auto& link : links_) {
+		const auto& game = GameOf(*room_, link.peer);
+		spdlog::warn("{}: link peer={} slot={} dial={} state={} generation={} route={} sent={} received={} error='{}'",
+			stage, link.peer.substr(0, 8), link.slot, link.dial, static_cast<int>(game.state), game.generation,
+			RouteLabel(ClassifyRoute(game.route)), game.sentPackets, game.receivedPackets, game.error);
+	}
 }
 bool IrohMatchSession::Acknowledge(const char* type, json extra) {
 	if (!type || generation_ == 0) return Fail("match_control_send_failed");
@@ -83,7 +99,7 @@ bool IrohMatchSession::StartConnecting() {
     if (phase_ != Phase::Prepared || !ControlReadyForSetup()) return false;
     for (const auto& link : links_) if (link.dial) {
         if (!room_->PrepareGame(link.peer, generation_, link.capability, client_._ggpoPort,
-            GgpoMaximumPacket, true)) return Fail("match_connection_failed");
+            GgpoMaximumPacket, true, RoleOf(link))) return Fail("match_connection_failed");
         mappingsPrepared_ = true;
     }
     phase_ = Phase::Connecting;
@@ -236,7 +252,8 @@ bool IrohMatchSession::AcceptGrant(const json& message) {
 	deadlineRemaining_ = 30000;
 	phase_ = Phase::Preparing; deadline_ = Now() + deadlineRemaining_;
 	for (const auto& link : links_) if (!link.dial) {
-		if (!room_->PrepareGame(link.peer, generation_, link.capability, client_._ggpoPort, GgpoMaximumPacket, false)) return Fail("match_listener_failed");
+		if (!room_->PrepareGame(link.peer, generation_, link.capability, client_._ggpoPort, GgpoMaximumPacket, false,
+			RoleOf(link))) return Fail("match_listener_failed");
 		mappingsPrepared_ = true;
 	}
 	return true;
@@ -454,12 +471,7 @@ bool IrohMatchSession::Tick(bool ggpoOwnsSocket) {
 			roomEndReceived_ = true;
 			// Name every link's last known state and the helper's load, so a
 			// field log shows which close never arrived (F-008).
-			for (const auto& link : links_) {
-				const auto& game = GameOf(*room_, link.peer);
-				spdlog::warn("Match teardown: link peer={} slot={} state={} generation={} route={} sent={} received={}",
-					link.peer.substr(0, 8), link.slot, static_cast<int>(game.state), game.generation,
-					RouteLabel(ClassifyRoute(game.route)), game.sentPackets, game.receivedPackets);
-			}
+			LogLinks("Match teardown");
 			if (room_) {
 				const auto& load = room_->HelperLoad();
 				spdlog::warn("Match teardown: helper load samples={} actor_lag_max_us={} actor_body_max_us={} event_queue_free_min={} last_event={} last_event_age_ms={}",
@@ -544,6 +556,12 @@ bool IrohMatchSession::ReportReady(ULONGLONG now, bool spectatorsReady) {
 	if (!Acknowledge("game_ready", std::move(extra))) return false;
 	readySent_ = true;
 	return true;
+}
+
+// P1 links every other slot and every other slot links only P1, so a link is
+// a spectator's when either of its ends is a spectator slot (2 and up).
+IrohRoom::GameRole IrohMatchSession::RoleOf(const Link& link) const {
+	return link.slot >= 2 || slot_ >= 2 ? IrohRoom::GameRole::Spectator : IrohRoom::GameRole::Fighter;
 }
 
 bool IrohMatchSession::DropSpectatorLink(std::vector<Link>::iterator& link) {

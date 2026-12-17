@@ -30,6 +30,23 @@ pub async fn link_discord_at(
         .unwrap();
 }
 
+/// Moves Discord account `user_id` to `ember_id`, as a later sign-in from
+/// that Ember ID does: one Ember ID per account and one account per Ember ID.
+pub async fn move_discord(state: &AppState, user_id: &str, ember_id: &str) {
+    let (user_id, ember_id) = (user_id.to_owned(), ember_id.to_owned());
+    state
+        .db
+        .write(move |tx| {
+            tx.execute(
+                "UPDATE discord_accounts SET ember_id = ?2 WHERE user_id = ?1",
+                rusqlite::params![user_id, ember_id],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+}
+
 /// Writes a permanent ban a moderator opened on `ember_id` alone at second 1
 /// (tests/moderation.rs covers opening one).
 pub async fn ban(state: &AppState, ember_id: &str) {

@@ -36,6 +36,13 @@ void Redaction() {
     CHECK_OR_THROW(RedactLine("[::ffff:192.168.1.45]")=="[[ip]]");
     CHECK_OR_THROW(RedactLine("(7K3M-OX1R-T9PZ), 7K3M0XIRT9PZ!")=="([invite]), [invite]!");
     CHECK_OR_THROW(RedactLine("7K3M--OX1R-T9PZ")=="[invite]");
+    // Twelve letters without U parse as a code; the log's own words and labels stay.
+    CHECK_OR_THROW(RedactLine("withheld=0/0/0/0 stallPresses=0")=="withheld=0/0/0/0 stallPresses=0");
+    CHECK_OR_THROW(RedactLine("GGPO: synchronized with peer")=="GGPO: synchronized with peer");
+    CHECK_OR_THROW(RedactLine("code 7k3m0xirt9pz, SYNCHRONIZED")=="code [invite], [invite]");
+    CHECK_OR_THROW(RedactLine("code=7K3M-OX1R-T9PZ")=="code=[invite]");
+    CHECK_OR_THROW(RedactLine("join/abcdefghjkmn #abcdefghjkmn code=abcdefghjkmn")=="join/[invite] #[invite] code=[invite]");
+    CHECK_OR_THROW(RedactLine("abcdefGhjkmn")=="[invite]");
     CHECK_OR_THROW(RedactLine("x7K3M0XIRT9PZy")=="x7K3M0XIRT9PZy");
     CHECK_OR_THROW(RedactLine("7K3M-OX1R-T9P")=="7K3M-OX1R-T9P");
     CHECK_OR_THROW(RedactLine("ip:fe80::")=="ip:[ip]");
@@ -193,15 +200,17 @@ void Collection() {
     const auto write=[&](const char* name,const std::string& bytes){std::ofstream file(path/name,std::ios::binary);file.write(bytes.data(),bytes.size());};
     write("sf4e.log","old\n"+std::string(LogLimit,'x')+"\nBearer private\nGame ready\n");
     write("sf4e-crash.log","kind=unhandled_exception code=0xC0000005 address=0x401234 module=Sidecar.dll\n");
+    write("sf4-net.log","[1] game 1 peer abc: ready at once on direct ipv4 lan\n");
     write("small.dmp","MDMPpayload"); CrashContext context; context.smallDump=path/"small.dmp"; context.started=(std::filesystem::file_time_type::min)();
     auto report=Collect(path,Fixture().meta,context,{});
     CHECK_OR_THROW(report.meta.gameLog=="this_session");
-    CHECK_OR_THROW(report.logs.size()==3&&report.logs[2].name=="launcher.log"&&report.logs[2].text=="report: kind=crash game_log=this_session\n");
+    CHECK_OR_THROW(report.logs.size()==4&&report.logs[2].name=="sf4-net.log"&&
+        report.logs[3].name=="launcher.log"&&report.logs[3].text=="report: kind=crash game_log=this_session\n");
     CHECK_OR_THROW(report.logs[0].text.find("private")==std::string::npos);
     CHECK_OR_THROW(report.logs[0].text.find("Game ready")!=std::string::npos&&report.logs[0].text.size()<=LogLimit);
     CHECK_OR_THROW(report.meta.exceptionCode==0xC0000005u&&report.meta.crashAddress==0x401234&&report.minidump=="MDMPpayload");
-    // Written before this run began: neither the crash record nor the game's
-    // log is attached, and the report says the log was left out.
+    // Written before this run began: neither the crash record, the game's log
+    // nor the helper's is attached, and the report says the game's was left out.
     context.started=(std::filesystem::file_time_type::max)(); report=Collect(path,Fixture().meta,context,{});
     CHECK_OR_THROW(!report.meta.exceptionCode&&report.meta.gameLog=="earlier_session");
     // The report says so in its header, on the first line of launcher.log.
@@ -210,7 +219,8 @@ void Collection() {
         report.logs[0].text=="report: kind=crash game_log=earlier_session\n");
     // A typed report is about no run: the log on disk goes, with no verdict.
     auto problem=Fixture().meta; problem.kind="problem"; report=Collect(path,problem,context,{});
-    CHECK_OR_THROW(report.logs.size()==2&&report.logs[0].name=="sf4e.log"&&report.meta.gameLog.empty());
+    CHECK_OR_THROW(report.logs.size()==3&&report.logs[0].name=="sf4e.log"&&report.logs[2].name=="sf4-net.log"&&
+        report.meta.gameLog.empty());
     for (const auto& log:report.logs) CHECK_OR_THROW(log.text.find("report: ")!=0);
     CHECK_OR_THROW(!MetaJson(report.meta,"").contains("game_log"));
     // No log at all.

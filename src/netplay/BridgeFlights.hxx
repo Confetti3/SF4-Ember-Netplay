@@ -5,8 +5,8 @@
 // writes only what it does with the answer:
 //
 // - the answer finds its request by the helper's request id (one map lookup);
-// - a request the helper never answers is ended after GiveUpMs, as
-//   "unavailable";
+// - a request the helper never answers is ended after its give-up (GiveUpMs,
+//   or a shorter one its sender needs, as a watcher's ask), as "unavailable";
 // - a request that could not be handed to the helper is ended at once, as
 //   "helper_unavailable";
 // - a refusal that names no reason reads as "unavailable".
@@ -33,14 +33,15 @@ public:
 	static constexpr const char* HelperUnavailable = "helper_unavailable";
 
 	// A request handed to the helper as `id` at `nowMs`, whose answer `handler`
-	// takes. `id` 0 means it could not be handed over: `handler` is told so now,
-	// as a refusal, before this returns. Returns `id`.
-	std::uint64_t Begin(std::uint64_t id, Handler handler, std::uint64_t nowMs) {
+	// takes, ended as "unavailable" once it has waited `giveUpMs`. `id` 0 means
+	// it could not be handed over: `handler` is told so now, as a refusal,
+	// before this returns. Returns `id`.
+	std::uint64_t Begin(std::uint64_t id, Handler handler, std::uint64_t nowMs, std::uint64_t giveUpMs = GiveUpMs) {
 		if (!id) {
 			handler(Refused(HelperUnavailable));
 			return 0;
 		}
-		flights_[id] = Flight{std::move(handler), nowMs};
+		flights_[id] = Flight{std::move(handler), nowMs + giveUpMs};
 		return id;
 	}
 
@@ -55,11 +56,11 @@ public:
 		return true;
 	}
 
-	// Ends every request that has waited GiveUpMs. A handler may send another.
+	// Ends every request that has waited out its give-up. A handler may send another.
 	void Expire(std::uint64_t nowMs) {
 		std::vector<Handler> lost;
 		for (auto flight = flights_.begin(); flight != flights_.end();) {
-			if (nowMs - flight->second.sentMs >= GiveUpMs) {
+			if (nowMs >= flight->second.giveUpAtMs) {
 				lost.push_back(std::move(flight->second.handler));
 				flight = flights_.erase(flight);
 			} else {
@@ -81,7 +82,7 @@ public:
 private:
 	struct Flight {
 		Handler handler;
-		std::uint64_t sentMs = 0;
+		std::uint64_t giveUpAtMs = 0;
 	};
 
 	static session::TournamentAnswer Refused(const char* reason) {

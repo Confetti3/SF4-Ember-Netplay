@@ -359,6 +359,8 @@ pub(crate) struct Socket {
     /// Local addresses
     local_addrs_watch: LocalAddrsWatch,
     home_relay_watch: HomeRelayWatcher,
+    /// Ember patch: the state of every relay with an active relay actor.
+    relay_statuses: n0_watcher::Direct<Vec<RelayStatus>>,
     /// Currently bound IP addresses of all sockets
     #[cfg(not(wasm_browser))]
     ip_bind_addrs: Vec<SocketAddr>,
@@ -502,6 +504,11 @@ impl Socket {
 
     pub(crate) fn home_relay_status(&self) -> impl Watcher<Value = Vec<RelayStatus>> + use<> {
         self.home_relay_watch.clone()
+    }
+
+    /// Ember patch: see [`crate::Endpoint::relay_statuses`].
+    pub(crate) fn relay_statuses(&self) -> impl Watcher<Value = Vec<RelayStatus>> + use<> {
+        self.relay_statuses.clone()
     }
 
     /// Stores a new set of direct addresses.
@@ -922,8 +929,10 @@ impl EndpointInner {
 
         let ipv6_reported = Arc::new(AtomicBool::new(false));
 
+        let my_relay = HomeRelayWatch::default();
+        let relay_statuses = my_relay.watch_all();
         let relay_actor_config = RelayActorConfig {
-            my_relay: HomeRelayWatch::default(),
+            my_relay,
             secret_key: secret_key.clone(),
             #[cfg(not(wasm_browser))]
             dns_resolver: dns_resolver.clone(),
@@ -1003,6 +1012,7 @@ impl EndpointInner {
             metrics: metrics.clone(),
             local_addrs_watch: transports.local_addrs_watch(),
             home_relay_watch,
+            relay_statuses,
             #[cfg(not(wasm_browser))]
             ip_bind_addrs: transports.ip_bind_addrs(),
             tls_config: tls_config.clone(),

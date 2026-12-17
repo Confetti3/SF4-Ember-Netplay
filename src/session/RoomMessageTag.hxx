@@ -39,6 +39,12 @@ inline MessageTag ClassifyRoomMessage(const nlohmann::json& decoded) {
 	if (tag.committed) ReadCommitToken(decoded, tag);
 	tag.terminalReplay = decoded.contains("_terminal_replay");
 	tag.verification = IsVerificationType(tag.type);
+	if (tag.type == "game_prepared" || tag.type == "game_ready") {
+		const auto generation = decoded.find("generation");
+		if (generation != decoded.end() && (generation->is_number_unsigned() ||
+			(generation->is_number_integer() && generation->get<std::int64_t>() > 0)))
+			tag.setupGeneration = generation->get<std::uint64_t>();
+	}
 	// Only the string "room_action" reads as MT_ROOM_ACTION.
 	if (tag.type == "room_action") {
 		try {
@@ -60,8 +66,9 @@ inline MessageTag ClassifyRoomMessage(const std::string& payload) {
 }
 
 // The message's tag, classifying it now when its transport did not.
-inline MessageTag TagOf(const Message& message) {
-	return message.tag.classified ? message.tag : ClassifyRoomMessage(message.payload);
+inline const MessageTag& TagOf(Message& message) {
+	if (!message.tag.classified) message.tag = ClassifyRoomMessage(message.payload);
+	return message.tag;
 }
 
 } }

@@ -80,6 +80,7 @@ pub fn reviewing_site(name: &str) -> config::Tenant {
             disputes: None,
             results_url: None,
             rooms: None,
+            seating: Default::default(),
         }],
     }
 }
@@ -113,6 +114,7 @@ pub async fn bridge_with_discord_sites(secrets: Secrets, others: Vec<config::Ten
                     disputes: None,
                     results_url: None,
                     rooms: None,
+                    seating: Default::default(),
                 }],
             });
             config.tenants.extend(others);

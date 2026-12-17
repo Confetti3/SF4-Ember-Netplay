@@ -258,7 +258,7 @@ bool ApplicationShell::DrawButtonLayout(const ShellView& view, const Submit& sub
     } else if (editable && action.kind == MenuAction::Chosen && ExtraOfRow(action.id)) {
         ChangeExtraCopy(pad, *ExtraOfRow(action.id), action.text, view, submit);
     } else if (editable && action.kind == MenuAction::Activate && action.id == "training-clear") {
-        auto bound = pad.bound; bound[TrainingRecordButton] = bound[TrainingPlayButton] = -1;
+        auto bound = pad.bound; for (unsigned action = 0; action < BoundActionCount; ++action) if (TrainingClears(action)) bound[action] = -1;
         if (ChangeLayout(pad, pad.table, view, submit, fmt::format("layout for id {}: Training buttons cleared", pad.id), bound)) {
             nav.Focus("training-record", rows); notice_ = loc::T("button_layout.training_cleared"); noticeTone_ = Tone::Neutral; noticeUntil_ = clock_.Now() + 4;
         }

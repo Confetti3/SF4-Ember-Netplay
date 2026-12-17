@@ -64,6 +64,7 @@ struct StartRequest {
 	std::wstring module;          // the product's gameModule in the package
 	std::string moduleAnsi;       // the same path in the ANSI code page, no substitution
 	sf4e::crash::DumpChannel* dumps; // the crash dump channel, open or not
+	std::wstring logsDirectory;   // the launcher logs folder, where the helper writes sf4-net.log
 };
 
 // Why a start failed: the Win32 error of the start itself, which picks one of

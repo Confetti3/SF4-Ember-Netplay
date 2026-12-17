@@ -244,6 +244,19 @@ static void TestTerminalReceiptReplay() {
 		CHECK(replayedEvents(2) == 1);
 		CHECK(nativeEnds(2) == 1);
 	}
+	// Without replicated checkpoints a matching retry still has to send
+	// the native end and the room event explicitly.
+	protocol::RoomActionMessage report;
+	report.action.kind = room::ActionKind::RecordResult;
+	report.action.roomEpoch = server.RoomSnapshot()->roomEpoch;
+	report.action.table = 0;
+	report.action.matchGeneration = generation;
+	report.action.result = room::MatchResult::P2Win;
+	report.action.actionId = 8;
+	transport->outgoing.clear();
+	transport->Push(2, json(report));
+	CHECK(server.Step() == 0);
+	CHECK(replayedEvents(2) == 1 && nativeEnds(2) == 1);
 }
 
 static void TestTerminalAcknowledgmentBatch() {
@@ -341,7 +354,8 @@ static void TestTerminalAcknowledgmentBatch() {
 	// pay for a separate full-state Raft commit. Consume the ordered result
 	// prefix together and leave the following ordinary action at the queue head.
 	const auto terminalSnapshot = *server.RoomSnapshot();
-	for (std::size_t index = 0; index < 2; ++index) {
+	constexpr std::size_t reports = 8;
+	for (std::size_t index = 0; index < reports; ++index) {
 		room::Action report;
 		report.kind = room::ActionKind::RecordResult;
 		report.roomEpoch = terminalSnapshot.roomEpoch;
@@ -351,7 +365,7 @@ static void TestTerminalAcknowledgmentBatch() {
 		report.result = room::MatchResult::P1Win;
 		protocol::RoomActionMessage message;
 		message.action = report;
-		transport->Push(index + 1, json(message));
+		transport->Push(index % 2 + 1, json(message));
 	}
 	room::Action reportBoundary;
 	reportBoundary.kind = room::ActionKind::SetCapacity;
@@ -365,9 +379,20 @@ static void TestTerminalAcknowledgmentBatch() {
 	CHECK(server.Step() == 0);
 	CHECK(transport->incoming.size() == 1);
 	const auto reportProposal = commitCandidate();
-	CHECK(std::count_if(reportProposal->effects.begin(), reportProposal->effects.end(), [](const auto& effect) {
-		return effect.type == "room_result";
-	}) == 2);
+	// Both fighters retried a result already in the checkpoint. Replaying
+	// the table to all 16 members per retry can evict the original game_end.
+	CHECK(reportProposal->effects.size() == reports);
+	CHECK(transport->outgoing.size() == reports);
+	for (std::size_t i = 0; i < reports; ++i) {
+		CHECK(reportProposal->effects[i].publicPayload.is_null());
+		const auto& sent = transport->outgoing[i];
+		CHECK(sent.first == i % 2 + 1 && sent.second.at("type") == "room_result");
+		const auto reply = sent.second.get<protocol::RoomResultMessage>();
+		CHECK(reply.actionId == 8000 + i && reply.result.accepted && reply.result.terminalReplay);
+		for (int seat = 0; seat < 2; ++seat)
+			CHECK(reply.result.snapshot.tables[0].score[seat] == terminalSnapshot.tables[0].score[seat]);
+	}
+	CHECK(server.RoomSnapshot()->revision == terminalSnapshot.revision);
 	transport->outgoing.clear();
 	CHECK(server.Step() == 0);
 	CHECK(transport->incoming.empty());

@@ -501,7 +501,12 @@ static void ObserveCoordination() {
             if (runtime->controller.GetSnapshot().room==netplay::RoomState::Opening &&
                 runtime->room->GetState()==session::IrohRoom::State::Ready && !runtime->attached) AttachRoom();
             bool recovered=true;
-            if (RuntimeSession::server) { diag::ScopedTimer timer(diag::OP_ROOM_RECOVERY_TICK); recovered=runtime->recovery.Tick(*RuntimeSession::server,*runtime->room); }
+            if (RuntimeSession::server) {
+                diag::ScopedTimer timer(diag::OP_ROOM_RECOVERY_TICK);
+                // A running fight (or a watched one) imports one room commit a frame.
+                const auto pace=Game().battle.Live() ? session::ImportPace::OnePerTick : session::ImportPace::AllStaged;
+                recovered=runtime->recovery.Tick(*RuntimeSession::server,*runtime->room,pace);
+            }
             if (!recovered)
                 runtime->error=loc::T("runtime.recovery_state_failed");
             const auto& recoveryError=runtime->recovery.Error();
@@ -536,6 +541,21 @@ static void ObserveCoordination() {
 static void EndClosedRoom(const char* text, commands::CloseCause cause) {
 	if (!EndWatchedRoom(netplay::tournament::WatchRoomEnd::Closed)) runtime->error=loc::T(text);
 	LeaveRoomNow(cause);
+}
+
+// What the player is told of a host or join that failed.
+static std::string OpeningFailure(bool hosting) {
+	// The host's refusal (name taken, room full) says what to fix; the generic text does not.
+	const auto rejection = RuntimeSession::netplay ? RuntimeSession::netplay->client.JoinRejection() : std::nullopt;
+	// A build the room refuses is out of date when this PC's own check found an update.
+	const auto update = runtime->services.Snapshot().update;
+	const bool updateAvailable = update.ok && update.updateAvailable && !update.goesBack;
+	// Without a rejection, the helper's stage says where it failed; hosting has its own wording.
+	// A public room's join is worded for it: the host locking the room or turning the player away, and a failure no stage explains.
+	return rejection ?
+		std::string(loc::T(runtime->room->ServerOwned() ? SessionClient::PublicJoinRejectionKey(*rejection, updateAvailable) : SessionClient::JoinRejectionKey(*rejection, updateAvailable))) :
+		runtime->room->ServerOwned() ? ui::DescribePublicOpeningFailure(runtime->room->Stage(), runtime->room->Network().relay, updateAvailable) :
+		ui::DescribeOpeningFailure(hosting, runtime->room->Stage(), runtime->room->Network().relay, updateAvailable);
 }
 
 static void SettleRoomState(bool helperReady) {
@@ -573,19 +593,8 @@ static void SettleRoomState(bool helperReady) {
 		if (runtime->room->GetState() == session::IrohRoom::State::Ready && !runtime->attached) AttachRoom();
 		if (Joined()) Apply(netplay::EventKind::RoomJoined);
 		else if (runtime->room->GetState() == session::IrohRoom::State::Failed || runtime->room->GetState() == session::IrohRoom::State::Idle)
-		{
-			// The host's refusal (name taken, room full) says what to fix; the generic text does not.
-			const auto rejection = RuntimeSession::netplay ? RuntimeSession::netplay->client.JoinRejection() : std::nullopt;
-			// A build the room refuses is out of date when this PC's own check found an update.
-			const auto update = runtime->services.Snapshot().update;
-			const bool updateAvailable = update.ok && update.updateAvailable && !update.goesBack;
-			// Without a rejection, the helper's stage says where it failed; hosting has its own wording.
-			// A public room's join is worded for it: the host locking the room or turning the player away, and a failure no stage explains.
-			Apply(netplay::EventKind::RoomFailed, rejection ?
-				std::string(loc::T(runtime->room->ServerOwned() ? SessionClient::PublicJoinRejectionKey(*rejection, updateAvailable) : SessionClient::JoinRejectionKey(*rejection, updateAvailable))) :
-				runtime->room->ServerOwned() ? ui::DescribePublicOpeningFailure(runtime->room->Stage(), runtime->room->Network().relay, updateAvailable) :
-				ui::DescribeOpeningFailure(state.isHost, runtime->room->Stage(), runtime->room->Network().relay, updateAvailable));
-		}
+			// A watcher's join the match's room did not admit yet is the watch's to try again, unsaid.
+			Apply(netplay::EventKind::RoomFailed, RetryWatchedJoin() ? std::string() : OpeningFailure(state.isHost));
 	} else if (state.room == netplay::RoomState::Joined && runtime->room &&
 		(runtime->room->GetState() == session::IrohRoom::State::Failed || runtime->room->GetState() == session::IrohRoom::State::Idle ||
 		 runtime->room->GetState() == session::IrohRoom::State::Degraded)) {

@@ -4,7 +4,7 @@ include("${CMAKE_SOURCE_DIR}/cmake/sf4e_version.cmake")
 
 project (
     sf4e
-    VERSION 1.7.1
+    VERSION 1.7.4
     DESCRIPTION "SF4 Ember Netplay: private rollback rooms and an in-game overlay for Ultra Street Fighter IV."
     HOMEPAGE_URL "https://github.com/Confetti3/SF4-Ember-Netplay"
 )
@@ -305,6 +305,8 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__MenuBackdrop.cxx"
     "src/sf4e/sf4e__Borderless.hxx"
     "src/sf4e/sf4e__Borderless.cxx"
+    "src/sf4e/sf4e__FullscreenFit.hxx"
+    "src/sf4e/sf4e__FullscreenFit.cxx"
     "src/sf4e/sf4e__StartupLog.hxx"
     "src/sf4e/sf4e__StartupLog.cxx"
     "src/sf4e/sf4e__AwayAlert.hxx"
@@ -360,10 +362,15 @@ target_compile_features(sf4e_session_server PUBLIC cxx_std_17)
 target_compile_definitions(sf4e_session_server PRIVATE NOMINMAX)
 target_link_libraries(sf4e_session_server PUBLIC
     nlohmann_json::nlohmann_json spdlog::spdlog sf4e_selection sf4e_room_model sf4e_common "bcrypt")
+# Compile the decoders once, with no dependency on the game or the network runtime.
+add_library(sf4e_answers STATIC ${SF4E_ROOMHOST_answers})
+target_link_libraries(sf4e_answers PUBLIC sf4e_watch_play nlohmann_json::nlohmann_json)
+add_library(sf4e_player_answers STATIC "src/session/LevelsAnswers.cxx" "src/session/ArchiveAnswers.cxx")
+target_link_libraries(sf4e_player_answers PUBLIC sf4e_answers)
 # The Iroh room over the session server, shared by Session and the room host.
 # It talks to the helper and still has no game dependency.
 add_library(sf4e_iroh_room STATIC ${SF4E_ROOMHOST_iroh_room})
-target_link_libraries(sf4e_iroh_room PUBLIC sf4e_session_server sf4e_helper_platform)
+target_link_libraries(sf4e_iroh_room PUBLIC sf4e_session_server sf4e_helper_platform sf4e_answers)
 add_library(Session STATIC
     "src/session/sf4e__SessionClient.hxx"
     "src/session/sf4e__SessionClient.cxx"
@@ -374,16 +381,12 @@ add_library(Session STATIC
     "src/session/IrohMatchSession.cxx"
     "src/session/IrohRoom.hxx"
     "src/session/SessionTransport.hxx"
-    # The game's own answer decoders beside TournamentAnswers.cxx (in sf4e_iroh_room): the room host reads none of these.
-    "src/session/AnswerReading.hxx"
-    "src/session/LevelsAnswers.cxx"
-    "src/session/ArchiveAnswers.cxx"
 )
 target_compile_features(Session PUBLIC cxx_std_17)
 target_link_libraries(
     Session
     PRIVATE sf4e_common sf4e_helper_platform sf4e_room_model
-    PUBLIC sf4e_iroh_room nlohmann_json::nlohmann_json spdlog::spdlog  "ws2_32" sf4e_tournament_play sf4e_watch_play
+    PUBLIC sf4e_iroh_room sf4e_player_answers nlohmann_json::nlohmann_json spdlog::spdlog "ws2_32" sf4e_tournament_play sf4e_watch_play
 )
 
 # The public room host: the room authority with no game. It links the session

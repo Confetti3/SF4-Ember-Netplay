@@ -122,7 +122,8 @@ HANDLE CreateSF4Process(
 	LPCSTR* rlpDlls,
 	sf4e::crash::DumpChannel& dumps,
 	DWORD& startError,
-	ember::launch::StartWatch& watch
+	ember::launch::StartWatch& watch,
+	const std::wstring& logsDirectory
 ) {
 	wchar_t szErrorString[1024] = { 0 };
 	DWORD dwError;
@@ -174,7 +175,7 @@ HANDLE CreateSF4Process(
     wchar_t discordPath[32768] = {};
     if (sf4e::install::ResolveInstallFile(ember::Product().discordExe,discordPath,32768) &&
         discord.Start(discordPath,pi.dwProcessId)) p.discord=discord.Bootstrap();
-	if (helper.Start(helperPath, pi.dwProcessId)) {
+	if (helper.Start(helperPath, pi.dwProcessId, false, logsDirectory)) {
 		p.helper = helper.Bootstrap();
 	}
 	else {
@@ -306,7 +307,7 @@ HANDLE StartGame(const StartRequest& request, StartFailure& failure, StartWatch&
     const auto helperPath = std::filesystem::path(request.installRoot)/sf4e::platform::helper_pipe::Executable;
     std::wstring directory = request.gameDirectory, executable = request.executable;
     const char* dlls[] = {request.moduleAnsi.c_str()};
-    HANDLE game = CreateSF4Process(payload,run->helper,run->discord,helperPath.wstring(),directory.data(),executable.data(),1,dlls,*request.dumps,failure.error,watch);
+    HANDLE game = CreateSF4Process(payload,run->helper,run->discord,helperPath.wstring(),directory.data(),executable.data(),1,dlls,*request.dumps,failure.error,watch,request.logsDirectory);
     // Without the mailbox the game's menu shows its other pictures.
     if (game && !run->movieFrames.Start(GetProcessId(game), request.gameDirectory, [](const std::string& line) { spdlog::info("{}", line); }))
         spdlog::warn("Movie frames: no mailbox for the game (Win32 {}); its menu shows its other pictures", GetLastError());

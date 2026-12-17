@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{Accounts, PublicDoor};
 
-fn friends_on() -> bool {
+fn default_on() -> bool {
     true
 }
 
@@ -27,8 +27,12 @@ pub struct Rooms {
     /// whose `game` is not `usf4`, its players keep their friends on another
     /// bridge, and a card here shows the friend code its player saved for
     /// that one (`cards::codes_shown`).
-    #[serde(default = "friends_on")]
+    #[serde(default = "default_on")]
     pub friends: bool,
+    /// Two signed-in players can earn FP and BP from matching private game
+    /// reports. Operators can disable reports without turning off public rooms.
+    #[serde(default = "default_on")]
+    pub private_room_points: bool,
     /// Discord user IDs of Ember's developers: their badge is the developer
     /// mark in place of a class, and they are not on the ranking board. Their
     /// games are rated as anyone's, so their opponents' ratings stay fair.

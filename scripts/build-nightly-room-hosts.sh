@@ -11,7 +11,12 @@ mkdir -p "$build_root"
 trap 'rm -rf -- "$build_root"' EXIT
 tar -xzf "$2" -C "$build_root"
 cd "$build_root"
-bash server/roomhost/build-linux.sh . ./sf4e-room-host
+if [[ -f ${4:-} ]]; then
+    cp "$4" ./sf4e-room-host
+else
+    bash server/roomhost/build-linux.sh . ./sf4e-room-host
+fi
+(cd server/ember && cargo build --release --locked -p ember-bridge)
 (cd rust/sf4-net && cargo build --profile server --locked)
 dependencies=$(ldd ./sf4e-room-host)
 printf '%s\n' "$dependencies"
@@ -23,4 +28,4 @@ while IFS= read -r library; do
 done < <(printf '%s\n' "$dependencies" | awk 'NF { print $1 }')
 test -x ./sf4e-room-host
 test -x "$CARGO_TARGET_DIR/server/sf4-net"
-cp ./sf4e-room-host "$CARGO_TARGET_DIR/server/sf4-net" "$3/"
+cp ./sf4e-room-host "$CARGO_TARGET_DIR/server/sf4-net" "$CARGO_TARGET_DIR/release/ember-bridge" "$3/"

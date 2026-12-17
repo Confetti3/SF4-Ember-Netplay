@@ -325,6 +325,8 @@ struct Sf4Tick final : ember::GameTick {
         fSystem::PollSpectators();
     }
 
+    void NoteRoomWork(double ms) override { fSystem::NoteRoomWork(ms); }
+
     void UpdateGame() override {
         namespace diag = sf4e::diag;
         // Rift pacing: accounts for the last frame's shift and asks the frame

@@ -276,7 +276,7 @@ static void TestLevels() {
 		CHECK(session::DecodeCards(ignored));
 	const auto enemy = session::DecodeCards({{"cards", json::array({json{{"account", cardAccount}, {"relation", "enemy"}}})}});
 	CHECK(enemy && (*enemy)[0] && (*enemy)[0]->relation == Relation::None);
-	for (const char* op : {"points_me", "cards_lookup"})
+	for (const char* op : {"points_me", "private_game", "cards_lookup"})
 		CHECK(session::ReadTournamentAnswer({{"op", op}, {"request_id", 7u}, {"ok", true}, {"data", json::object()}}).has_value());
 }
 

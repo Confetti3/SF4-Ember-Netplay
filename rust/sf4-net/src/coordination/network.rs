@@ -17,6 +17,17 @@ pub enum Method {
 }
 
 impl Method {
+    /// Every method, in wire-byte order.
+    pub const ALL: [Self; 7] = [
+        Self::Append,
+        Self::Vote,
+        Self::Snapshot,
+        Self::Authority,
+        Self::Propose,
+        Self::Elect,
+        Self::Remove,
+    ];
+
     /// The method a wire byte names, if any.
     pub fn from_byte(byte: u8) -> Option<Self> {
         Some(match byte {
@@ -66,13 +77,27 @@ pub struct Network {
     pub(super) transport: Arc<dyn RpcTransport>,
     /// Shared by every follower's `Peer`.
     pub(super) appends: Arc<AppendBodies>,
+    // Highest committed log index delivered to each incarnation. Used
+    // only to drain a departure, never for membership or quorum decisions.
+    pub(super) delivered: watch::Sender<BTreeMap<u64, u64>>,
 }
 impl Network {
     pub fn new(transport: Arc<dyn RpcTransport>) -> Self {
         Self {
             transport,
             appends: Arc::default(),
+            delivered: watch::Sender::new(BTreeMap::new()),
         }
+    }
+
+    fn delivered_through(&self, peer: u64, index: u64) {
+        self.delivered.send_if_modified(|progress| {
+            if progress.get(&peer).is_some_and(|old| *old >= index) {
+                return false;
+            }
+            progress.insert(peer, index);
+            true
+        });
     }
 }
 
@@ -200,7 +225,21 @@ impl RaftNetwork<RoomTypes> for Peer {
     ) -> Result<AppendEntriesResponse<u64>, RPCError<u64, BasicNode, RaftError<u64>>> {
         // Every follower sent this request is sent the same bytes.
         let body = self.network.appends.body(&request).ok_or_else(rpc_failed)?;
-        self.send(Method::Append, body.as_ref().clone()).await
+        let response = self.send(Method::Append, body.as_ref().clone()).await?;
+        // A matched log alone need not be committed on this learner. Count
+        // only the prefix both present and covered by this append's commit.
+        if matches!(response, AppendEntriesResponse::Success)
+            && let Some(commit) = request.leader_commit
+            && let Some(last) = request
+                .entries
+                .last()
+                .map(|e| e.log_id)
+                .or(request.prev_log_id)
+        {
+            self.network
+                .delivered_through(self.id, commit.index.min(last.index));
+        }
+        Ok(response)
     }
     async fn vote(
         &mut self,
@@ -217,7 +256,17 @@ impl RaftNetwork<RoomTypes> for Peer {
         InstallSnapshotResponse<u64>,
         RPCError<u64, BasicNode, RaftError<u64, InstallSnapshotError>>,
     > {
+        let last = request.meta.last_log_id;
+        let vote = request.vote;
+        let done = request.done;
         let body = encode_install_snapshot(request).map_err(|_| rpc_failed())?;
-        self.send(Method::Snapshot, body).await
+        let response: InstallSnapshotResponse<u64> = self.send(Method::Snapshot, body).await?;
+        if done
+            && response.vote <= vote
+            && let Some(last) = last
+        {
+            self.network.delivered_through(self.id, last.index);
+        }
+        Ok(response)
     }
 }

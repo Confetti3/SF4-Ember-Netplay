@@ -37,7 +37,7 @@ UINT LayoutMessage() {
 // view takes the backbuffer's ratio under Aspect AUTO, 0x780480), so it is
 // given a 16:9 one and the rest of the monitor is bars.
 void Plan(Dimps::Platform::D3D* device) {
-	const HMONITOR monitor = device->lpD3D ? device->lpD3D->GetAdapterMonitor(device->adapterOrdinal) : nullptr;
+	const HMONITOR monitor = Dimps::Platform::D3D::AdapterMonitor(device);
 	MONITORINFO info = {sizeof(info)};
 	if (!monitor || !GetMonitorInfoW(monitor, &info)) { Fail("no monitor for the game's adapter", GetLastError()); return; }
 	state.area = gameconfig::Fit16By9(info.rcMonitor.right - info.rcMonitor.left, info.rcMonitor.bottom - info.rcMonitor.top);

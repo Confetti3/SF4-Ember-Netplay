@@ -31,7 +31,7 @@ use rusqlite::{OptionalExtension, Transaction, params};
 use serde_json::json;
 
 use self::{
-    room::{ClaimRow, bind, claim_answer, claims, room},
+    room::{ClaimRow, bind, claim_answer, claims, hold, room},
     watch::Named,
 };
 use crate::{
@@ -41,6 +41,7 @@ use crate::{
     delivery::status,
     error::{ApiFailure, Result},
     http::{Body, PROOF_BODY, json as respond},
+    linking::seat,
     routes::{
         expiry,
         ledger::{Match, Participant, bump, load, match_event, participants},
@@ -162,20 +163,26 @@ fn rebind(
     Ok(named)
 }
 
-/// The room as a fighter is told it, with the binding derived afresh: every
-/// answer goes through `rebind`, so none signs a stale set of watchers.
-/// `held` is the binding digest a claim named (`Claim::held_binding`): a
-/// claim naming the current binding is answered `Unchanged`.
+/// The room as the fighter `ember_id` is told it, with the binding derived
+/// afresh: every answer goes through `rebind`, so none signs a stale set of
+/// watchers. `held` is the binding digest a claim named
+/// (`Claim::held_binding`): a claim naming the current binding is answered
+/// `Unchanged`. The binding the answer leaves the fighter holding is noted
+/// (`room::hold`), for the watchers waiting on it.
 fn room_answer(
     tx: &Transaction<'_>,
     ctx: &Ctx,
     fighter: &mut PlayedMatch,
+    ember_id: &EmberId,
     claimed: &[ClaimRow],
     held: Option<&str>,
 ) -> Result<ClaimAnswer> {
     rebind(tx, ctx, fighter, claimed)?;
     let current = room(tx, &fighter.found.id)?;
-    claim_answer(ctx, fighter, claimed, current, held)
+    let revision = current.binding_revision;
+    let answer = claim_answer(ctx, fighter, claimed, current, held)?;
+    hold(tx, &fighter.found.id, ember_id, &answer, revision)?;
+    Ok(answer)
 }
 
 /// `POST /v1/matches/{id}/claims`: a `match.claim` proof.
@@ -210,6 +217,21 @@ fn claim(
 ) -> Result<Result<ClaimAnswer>> {
     let fighter = fighter(tx, match_id, ember_id)?;
     finished(&fighter.found)?;
+    // A signed claim is the fighter's consent: a seat a platform took by
+    // claim links them on its connection now (`linking::seat`).
+    let seated = fighter
+        .roster
+        .iter()
+        .find(|p| p.ember_id == *ember_id)
+        .ok_or_else(ApiFailure::not_found)?;
+    seat::confirm(
+        tx,
+        ctx,
+        &fighter.found.tenant_id,
+        &fighter.found.connection_id,
+        &seated.participant_id,
+        ember_id,
+    )?;
     let other = claims(tx, match_id)?
         .into_iter()
         .find(|claim| claim.ember_id != *ember_id);
@@ -271,7 +293,7 @@ fn seat(
     let claimed = claims(tx, match_id)?;
     let current = room(tx, match_id)?;
     if current.room_id.is_some() {
-        return room_answer(tx, ctx, &mut fighter, &claimed, held);
+        return room_answer(tx, ctx, &mut fighter, ember_id, &claimed, held);
     }
     let live = current.lease_expires_at.is_some_and(|at| at > ctx.now);
     let mine = current.lease_holder.as_deref() == Some(ember_id.as_str());
@@ -360,7 +382,7 @@ fn publish(
             "UPDATE match_rooms SET invitation_sealed = ?1 WHERE match_id = ?2",
             params![sealed, match_id],
         )?;
-        return room_answer(tx, ctx, &mut fighter, &claimed, None);
+        return room_answer(tx, ctx, &mut fighter, ember_id, &claimed, None);
     }
     match (&command.lease_id, &command.replaces, &current.room_id) {
         (Some(lease_id), None, None) => {
@@ -395,7 +417,7 @@ fn publish(
          WHERE match_id = ?5",
         params![command.room_id, sealed, ember_id.as_str(), ctx.now, match_id],
     )?;
-    room_answer(tx, ctx, &mut fighter, &claimed, None)
+    room_answer(tx, ctx, &mut fighter, ember_id, &claimed, None)
 }
 
 /// A replaced room starts a new assignment generation with the same roster

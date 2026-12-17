@@ -28,6 +28,7 @@ pub mod boards;
 pub mod explain;
 mod glicko;
 pub mod levels;
+pub mod private_games;
 pub mod ranking;
 
 use ember_protocol::{
@@ -150,20 +151,28 @@ impl Fighters {
     }
 }
 
+/// Participants in newly recorded public games, before any account or rating eligibility checks.
+pub(crate) type Players = Vec<(crate::online::Game, EmberId)>;
+
+pub(crate) enum RoomGames {
+    Recorded(Players),
+    RolledBack(crate::error::ApiFailure),
+}
+
 /// Counts `room_id`'s reported games that are not counted yet, in the room's
 /// game (`rooms.game`), never another's. A host reports its recent games on
 /// every poll; each counts the first time only, in this order: the pair's
-/// sitting and record, the points (within the sitting's full games: each
-/// account's, and each fighter's when the game named them), then the ratings
-/// (both accounts taking part in the room's game). The points read the two
-/// classes in the room's game as they stand before the game moves a rating,
-/// and none of the ratings' rules.
-pub fn record_games(
+/// sitting and record, the points (each account's, and each fighter's when
+/// the game named them, within the pair's sitting shared with private games),
+/// then the ratings (both accounts taking part in the room's game). The
+/// points read the two classes in the room's game as they stand before the
+/// game moves a rating, and none of the ratings' rules.
+fn record_games(
     tx: &Transaction<'_>,
     room_id: &str,
     games: Option<&serde_json::Value>,
     now: u64,
-) -> Result<()> {
+) -> Result<Players> {
     let Some(rated_game) = tx
         .query_row(
             "SELECT game FROM rooms WHERE room_id = ?1",
@@ -173,8 +182,9 @@ pub fn record_games(
         .optional()?
         .and_then(|game| RoomGame::parse(&game))
     else {
-        return Ok(());
+        return Ok(Vec::new());
     };
+    let mut players = Vec::new();
     let games = games
         .and_then(serde_json::Value::as_array)
         .into_iter()
@@ -193,6 +203,12 @@ pub fn record_games(
         if !first {
             continue;
         }
+        if game.winner != game.loser
+            && let Some(product) = crate::online::Game::named(rated_game.as_str())
+        {
+            players.push((product, game.winner.clone()));
+            players.push((product, game.loser.clone()));
+        }
         let (Some(winner), Some(loser)) = (account(tx, &game.winner)?, account(tx, &game.loser)?)
         else {
             continue;
@@ -201,20 +217,10 @@ pub fn record_games(
             continue;
         }
         let full = played(tx, rated_game.as_str(), &winner, &loser, now)? <= FULL_REPEATS;
+        count_points(tx, rated_game, &winner, &loser, game.fighters, now)?;
         if full {
-            // One answer for the account's points and the fighter's, so the
-            // two never disagree about a game.
-            let won = levels::Played::Won {
-                bonus: levels::class_bonus(tx, rated_game.as_str(), &winner, &loser)?,
-            };
-            levels::count_account(tx, &winner, won, now)?;
-            levels::count_account(tx, &loser, levels::Played::Lost, now)?;
             levels::count_streak(tx, &winner, true)?;
             levels::count_streak(tx, &loser, false)?;
-            if let Some(fighters) = game.fighters {
-                levels::count(tx, &winner, fighters.winner, won, now)?;
-                levels::count(tx, &loser, fighters.loser, levels::Played::Lost, now)?;
-            }
         }
         if game.moves_ratings()
             && takes_part(tx, rated_game.as_str(), &winner)?
@@ -224,7 +230,44 @@ pub fn record_games(
             rate(tx, rated_game.as_str(), &winner, &loser, sitting, now)?;
         }
     }
-    Ok(())
+    Ok(players)
+}
+
+/// One shared points sitting, independent of public rating weights and
+/// streaks, in `game` for the class bonus. Returns false if this game is
+/// past the cap.
+fn count_points(
+    tx: &Transaction<'_>,
+    game: RoomGame,
+    winner: &str,
+    loser: &str,
+    fighters: Option<Fighters>,
+    now: u64,
+) -> Result<bool> {
+    tx.execute(
+        "DELETE FROM points_pairs WHERE played_at < ?1",
+        [now.saturating_sub(SITTING_SECS)],
+    )?;
+    let games: u32 = tx.query_row(
+        "INSERT INTO points_pairs (first, second, games, played_at) VALUES (?1, ?2, 1, ?3)
+         ON CONFLICT (first, second) DO UPDATE SET games = games + 1, played_at = ?3
+         RETURNING games",
+        params![winner.min(loser), winner.max(loser), now],
+        |row| row.get(0),
+    )?;
+    if games > FULL_REPEATS {
+        return Ok(false);
+    }
+    let won = levels::Played::Won {
+        bonus: levels::class_bonus(tx, game.as_str(), winner, loser)?,
+    };
+    levels::count_account(tx, winner, won, now)?;
+    levels::count_account(tx, loser, levels::Played::Lost, now)?;
+    if let Some(fighters) = fighters.filter(|fighters| fighters.within(game)) {
+        levels::count(tx, winner, fighters.winner, won, now)?;
+        levels::count(tx, loser, fighters.loser, levels::Played::Lost, now)?;
+    }
+    Ok(true)
 }
 
 /// `record_games` in a savepoint of its own inside the poll's transaction for
@@ -239,16 +282,16 @@ pub fn record_room_games(
     room_id: &str,
     games: Option<&serde_json::Value>,
     now: u64,
-) -> Result<Option<crate::error::ApiFailure>> {
+) -> Result<RoomGames> {
     tx.execute_batch("SAVEPOINT room_games")?;
     match record_games(tx, room_id, games, now) {
-        Ok(()) => {
+        Ok(players) => {
             tx.execute_batch("RELEASE room_games")?;
-            Ok(None)
+            Ok(RoomGames::Recorded(players))
         }
         Err(failure) => {
             tx.execute_batch("ROLLBACK TO room_games; RELEASE room_games")?;
-            Ok(Some(failure))
+            Ok(RoomGames::RolledBack(failure))
         }
     }
 }

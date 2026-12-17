@@ -16,32 +16,31 @@ using nlohmann::json;
 class IrohRoom::ServerAdapter final : public ServerTransport {
 	std::shared_ptr<IrohRoom> room;
 	std::uint64_t epoch;
-	// Takes the server's bound messages, at most `maximum`. With `batchable`
-	// (PollRecoveryPrefix) it stops at the end of the head's batch: the head
-	// alone unless it is batchable, then the batchable messages behind it.
+	// Only the committed, rebound leader's server takes what the room queued.
+	bool Leading() const {
+		const auto& coordination = room->room_.coordination;
+		return coordination.writable && coordination.leaderLocal && coordination.rebound;
+	}
+	// Recovery takes only the contiguous batch beginning at the queue head.
 	bool Drain(std::vector<Message>& messages, std::vector<Connection>& closed,
-		std::size_t maximum, const BatchPredicate* batchable) {
+		std::size_t maximum, BatchPredicate sameBatch) {
 		room->Poll();
 		if (room->epoch_ != epoch || room->room_.state == State::Failed || room->room_.state == State::Idle || room->room_.state == State::Closing) return false;
-		if (!room->room_.coordination.writable || !room->room_.coordination.leaderLocal || !room->room_.coordination.rebound) return true;
+		if (!Leading()) return true;
 		closed.swap(room->room_.closed);
 		const auto queued = room->room_.serverMessages.size();
-		bool prefixBatchable = false;
 		for (std::size_t examined = 0; examined < queued && messages.size() < maximum && !room->room_.serverMessages.empty(); ++examined) {
 			if (!room->PeerIncarnation(room->room_.serverMessages.front().connection)) {
 				// Preserve the batch boundary once an authenticated prefix has begun;
 				// the deferred binding remains ahead of every later intent.
-				if (batchable && !messages.empty()) break;
+				if (sameBatch && !messages.empty()) break;
 				auto deferred = std::move(room->room_.serverMessages.front()); room->room_.serverMessages.pop_front();
 				room->room_.serverMessages.push_back(std::move(deferred)); continue;
 			}
-			if (batchable) {
-				if (!messages.empty() && (!prefixBatchable || !(*batchable)(room->room_.serverMessages.front()))) break;
-				if (messages.empty()) prefixBatchable = (*batchable)(room->room_.serverMessages.front());
-			}
+			if (sameBatch && !messages.empty() &&
+				!sameBatch(TagOf(messages.front()), TagOf(room->room_.serverMessages.front()))) break;
 			room->room_.serverBytes -= room->room_.serverMessages.front().payload.size();
 			messages.push_back(std::move(room->room_.serverMessages.front())); room->room_.serverMessages.pop_front();
-			if (batchable && !prefixBatchable) break;
 		}
 		return true;
 	}
@@ -54,8 +53,8 @@ public:
 		return Drain(messages, closed, maximum, nullptr);
 	}
 	bool PollRecoveryPrefix(std::vector<Message>& messages, std::vector<Connection>& closed,
-		std::size_t maximum, const BatchPredicate& batchable) override {
-		return Drain(messages, closed, maximum, &batchable);
+		std::size_t maximum, BatchPredicate sameBatch) override {
+		return Drain(messages, closed, maximum, sameBatch);
 	}
 	bool Send(Connection connection, const std::string& payload) override {
 		if (room->epoch_ != epoch || room->room_.state != State::Ready) return false;
@@ -72,6 +71,9 @@ public:
 			room->room_.serverLocalNextId == (std::numeric_limits<std::int64_t>::max)()) return false;
 		// Classified once here, for the queue and the local client.
 		return room->QueueEffect({1, room->room_.serverLocalNextId++, payload, "", ClassifyRoomMessage(payload)});
+	}
+	void TakeReconnected(std::vector<Connection>& reconnected) override {
+		if (room->epoch_ == epoch && Leading()) reconnected.swap(room->room_.reconnected);
 	}
 	void Close() override {
 		if (room->epoch_==epoch) room->room_.serverOpen=false;
@@ -127,7 +129,7 @@ public:
                     committed=head.body->contains("_commit");
                 }
             } else {
-                const auto tag=TagOf(head);
+                const auto& tag=TagOf(head);
                 type=tag.type; committed=tag.committed;
             }
             if(type=="join_rej" || (type=="hello_resp" && committed))

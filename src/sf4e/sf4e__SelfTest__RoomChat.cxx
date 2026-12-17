@@ -159,7 +159,7 @@ std::string ControlOf(const char* line, const netplay::FightChatKeyRow& key) {
 	return control;
 }
 
-bool BoxOpen() { return overlay::FightChat().Box().Open(); }
+bool BoxOpen() { return overlay::FightChat().Open(); }
 
 // The room's chat holds `text`, said by this side (`own`) or by another member.
 bool Said(const room::Snapshot& room, bool own, const char* text) {

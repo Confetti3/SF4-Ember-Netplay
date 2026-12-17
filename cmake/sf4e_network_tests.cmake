@@ -8,7 +8,7 @@ if(NOT BUILD_TESTING OR NOT SF4E_BUILD_IROH_HELPER)
 endif()
 # Explicitly invoked comparison tool; network workloads are not CTest
 # unit tests, and the benchmark executable is not installed in packages.
-add_executable(RecoveryBenchmark "src/tests/recovery_benchmark.cxx")
+add_executable(RecoveryBenchmark EXCLUDE_FROM_ALL "src/tests/recovery_benchmark.cxx")
 target_compile_features(RecoveryBenchmark PRIVATE cxx_std_17)
 target_link_libraries(RecoveryBenchmark PRIVATE sf4e_product sf4e_helper_platform ggpo::GGPO
     nlohmann_json::nlohmann_json ws2_32 psapi advapi32 winmm)
@@ -46,7 +46,7 @@ add_dependencies(PublicRoomHostTest IrohHelper sf4e-room-host)
 # The soak harness for public rooms on a remote host (server/roomhost/soak).
 # Not a test: it needs room hosts running elsewhere, so it is not
 # registered with add_test.
-add_executable(PublicRoomSoakTest "src/tests/public_room_soak_test.cxx" "src/tests/soak/soak_common.cxx"
+add_executable(PublicRoomSoakTest EXCLUDE_FROM_ALL "src/tests/public_room_soak_test.cxx" "src/tests/soak/soak_common.cxx"
     "src/tests/soak/soak_member.cxx" "src/tests/soak/soak_room.cxx" "src/tests/soak/soak_metrics.cxx"
     "src/tests/soak/soak_verdict.cxx" "src/tests/soak/soak_summary.cxx")
 target_link_libraries(PublicRoomSoakTest PRIVATE sf4e_product sf4e_catalog Session sf4e Dimps sf4e_room_model "d3d9" psapi)
@@ -68,6 +68,12 @@ add_custom_target(EmberRoomsTool
     BYPRODUCTS "${SF4E_EMBER_ROOMS_TOOL}"
     VERBATIM COMMENT "Build the room supervisor")
 option(SF4E_NETWORK_TESTS "Run tests requiring public Iroh relay/address lookup" OFF)
+if(NOT SF4E_NETWORK_TESTS)
+    # Only the network matrix runs these fixtures, and it builds the ones it selects itself
+    # (scripts/test-current-network.ps1), so the default build skips them.
+    set_target_properties(IrohRoomIntegrationTest IrohRecoveryIntegrationTest IrohGameIntegrationTest
+        IrohAuthorizedMatchTest CustomRoomGameTest PublicRoomHostTest PROPERTIES EXCLUDE_FROM_ALL TRUE)
+endif()
 if(SF4E_NETWORK_TESTS)
     add_dependencies(PublicRoomHostTest RoomTicketTool)
     add_test(NAME PublicRoomHost COMMAND PublicRoomHostTest "${SF4E_HELPER_EXECUTABLE}"

@@ -1,4 +1,4 @@
-// needs: site marks
+// needs: site game marks
 // What the site's own JSON answers mean, and the header's account link. Every
 // page that runs scripts loads this (scripts/site/shell.py).
 //
@@ -17,14 +17,22 @@
 // sessionStorage so the tab's other pages show them without asking; any
 // answer that says the browser is signed out, or has no Ember ID, and signing
 // out forget them.
+// The kept player is scoped to the page's game (data-game, usf4 when the
+// attribute is missing), so an SF4 main never draws on SFxT; the link
+// redraws on every game switch.
 (function () {
   'use strict';
   var el = window.EmberSite.el;
   var marks = window.EmberMarks;
-  var KEPT = 'ember-account';
+  // The kept player is scoped to this page's game; usf4 keeps its old key.
+  function cacheKey() {
+    var game = window.EmberGame.key();
+    return game === 'usf4' ? 'ember-account' : 'ember-account-' + game;
+  }
   var KINDS = { 401: 'signed_out', 403: 'no_account', 404: 'off', 429: 'limited' };
 
   function ask(path, init) {
+    var requested = cacheKey();
     return fetch(path, init)
       .then(function (response) {
         if (!response.ok) return { kind: KINDS[response.status] || 'failed' };
@@ -33,7 +41,7 @@
       })
       .catch(function () { return { kind: 'failed' }; })
       .then(function (answer) {
-        if (answer.kind === 'signed_out' || answer.kind === 'no_account') forget();
+        if (answer.kind === 'signed_out' || answer.kind === 'no_account') clear(requested);
         return answer;
       });
   }
@@ -42,7 +50,7 @@
   // card had none, or null when no signed-in answer is kept.
   function remembered() {
     var kept = null;
-    try { kept = JSON.parse(sessionStorage.getItem(KEPT) || 'null'); } catch (error) { kept = null; }
+    try { kept = JSON.parse(sessionStorage.getItem(cacheKey()) || 'null'); } catch (error) { kept = null; }
     if (!kept || typeof kept !== 'object') return null;
     return {
       name: typeof kept.name === 'string' && kept.name ? kept.name : null,
@@ -53,6 +61,13 @@
   function drawLink() {
     var link = document.querySelector('.site-account');
     if (!link) return;
+    if (!window.EmberGame.current().account) {
+      while (link.firstChild) link.removeChild(link.firstChild);
+      link.hidden = true;
+      link.removeAttribute('aria-label');
+      return;
+    }
+    link.hidden = false;
     var who = remembered();
     while (link.firstChild) link.removeChild(link.firstChild);
     if (who && who.main !== null) link.appendChild(marks.face(who.main, 'tiny'));
@@ -63,14 +78,16 @@
 
   // A signed-in answer's player, for the header: { name, main }.
   function remember(player) {
-    try { sessionStorage.setItem(KEPT, JSON.stringify({ name: player.name, main: player.main })); } catch (error) { /* storage off: the link stays plain */ }
+    try { sessionStorage.setItem(cacheKey(), JSON.stringify({ name: player.name, main: player.main })); } catch (error) { /* storage off: the link stays plain */ }
     drawLink();
   }
-  function forget() {
-    try { sessionStorage.removeItem(KEPT); } catch (error) { /* storage off: nothing was kept */ }
-    drawLink();
+  function clear(key) {
+    try { sessionStorage.removeItem(key); } catch (error) { /* storage off: nothing was kept */ }
+    if (key === cacheKey()) drawLink();
   }
+  function forget() { clear(cacheKey()); }
 
+  window.addEventListener('ember-game', drawLink);
   drawLink();
   window.EmberAccount = { ask: ask, remember: remember, forget: forget };
 }());

@@ -47,11 +47,14 @@ pub(super) struct ClaimRow {
     pub build_id: String,
     /// Whether the fighter's latest claim said its helper reads watchers.
     pub watch: bool,
+    /// The `binding_revision` of the binding the fighter was last answered
+    /// with (`hold`).
+    pub held_revision: u64,
 }
 
 pub(super) fn claims(tx: &Transaction<'_>, match_id: &str) -> Result<Vec<ClaimRow>> {
     tx.prepare(
-        "SELECT ember_id, endpoint_id, build_id, watch FROM match_claims WHERE match_id = ?1",
+        "SELECT ember_id, endpoint_id, build_id, watch, held_revision FROM match_claims WHERE match_id = ?1",
     )?
     .query_map([match_id], |row| {
         Ok((
@@ -59,18 +62,43 @@ pub(super) fn claims(tx: &Transaction<'_>, match_id: &str) -> Result<Vec<ClaimRo
             row.get::<_, String>(1)?,
             row.get::<_, String>(2)?,
             row.get::<_, bool>(3)?,
+            row.get::<_, u64>(4)?,
         ))
     })?
     .map(|row| {
-        let (ember_id, endpoint_id, build_id, watch) = row?;
+        let (ember_id, endpoint_id, build_id, watch, held_revision) = row?;
         Ok(ClaimRow {
             ember_id: EmberId::parse(&ember_id).map_err(|_| ApiFailure::unavailable())?,
             endpoint_id,
             build_id,
             watch,
+            held_revision,
         })
     })
     .collect()
+}
+
+/// Notes that the fighter `ember_id` holds the binding at `revision` once
+/// `answer` carries it, or says the one it holds is unchanged.
+pub(super) fn hold(
+    tx: &Transaction<'_>,
+    match_id: &str,
+    ember_id: &EmberId,
+    answer: &ClaimAnswer,
+    revision: u64,
+) -> Result<()> {
+    let holds = match answer {
+        ClaimAnswer::Room { binding, .. } => binding.is_some(),
+        ClaimAnswer::Unchanged { .. } => true,
+        ClaimAnswer::Host { .. } | ClaimAnswer::Wait { .. } => false,
+    };
+    if holds {
+        tx.execute(
+            "UPDATE match_claims SET held_revision = ?1 WHERE match_id = ?2 AND ember_id = ?3",
+            rusqlite::params![revision, match_id, ember_id.as_str()],
+        )?;
+    }
+    Ok(())
 }
 
 #[derive(Default)]
@@ -149,8 +177,9 @@ pub(super) fn endpoints(fighter: &PlayedMatch, claimed: &[ClaimRow]) -> Option<[
 /// the room is published and both have claimed, and the `watchers`. A change
 /// of the fighters' endpoints moves both `binding_revision` and
 /// `fighters_revision` (prepares are checked against the latter); a change of
-/// watchers alone moves only `binding_revision`. Returns whether the
-/// fighters' endpoints changed.
+/// watchers alone moves only `binding_revision`. Each watcher this binding
+/// names that the last did not (`match_watchers.named_revision`) is noted as
+/// named at the new revision. Returns whether the fighters' endpoints changed.
 pub(super) fn bind(
     tx: &Transaction<'_>,
     match_id: &str,
@@ -179,6 +208,19 @@ pub(super) fn bind(
             match_id
         ],
     )?;
+    for watcher in watchers
+        .iter()
+        .filter(|watcher| !current.bound_watchers.contains(watcher))
+    {
+        tx.execute(
+            "UPDATE match_watchers SET named_revision = ?1 WHERE match_id = ?2 AND ember_id = ?3",
+            rusqlite::params![
+                current.binding_revision + 1,
+                match_id,
+                watcher.ember_id.as_str()
+            ],
+        )?;
+    }
     Ok(fighters_moved)
 }
 

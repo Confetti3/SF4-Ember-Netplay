@@ -2064,6 +2064,12 @@ msgstr "Randloos"
 msgid "player.borderless_detail"
 msgstr "Het spel vult het scherm in een venster zonder rand, getekend op de eigen resolutie van het scherm in 16:9, met zwarte balken op een breder of hoger scherm. Zolang dit aan staat, doen Alt+Enter en de eigen resolutie- en volledig-schermopties van het spel niets; het spel bewaart je keuze daar voor wanneer dit uit staat. Het geldt alleen voor deze pc. Wijzigingen gelden vanaf de volgende keer dat het spel start."
 
+msgid "player.actual_size"
+msgstr "Ware grootte"
+
+msgid "player.actual_size_detail"
+msgstr "Op volledig scherm houdt het beeld van het spel de grootte van zijn resolutie, gecentreerd met zwart eromheen, in plaats van over het hele scherm uitgerekt te worden. Kies een lagere resolutie in de opties van het spel voor een kleiner beeld. Randloos negeert dit. Het geldt alleen voor deze pc. Wijzigingen gelden vanaf de volgende keer dat het spel start."
+
 msgid "size.small"
 msgstr "Klein"
 
@@ -3577,7 +3583,7 @@ msgid "runtime.match_connection_lost"
 msgstr "De matchverbinding is verbroken."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Tegenstander is offline gegaan. De match is voorbij."
+msgstr "Tegenstander is offline gegaan. Deze partij telt niet."
 
 msgid "runtime.leaving_spectator"
 msgstr "Toeschouwersbeeld verlaten."
@@ -3592,7 +3598,7 @@ msgid "runtime.returning_room"
 msgstr "Terug naar de kamer."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Partij geannuleerd. Ga terug naar de kamer en meld je weer klaar."
+msgstr "Partij geannuleerd. Hij telt niet: hij wordt opnieuw gespeeld zodra beide vechters zich weer klaar melden."
 
 msgid "runtime.match_start_timeout"
 msgstr "De partij is niet binnen een minuut begonnen en is voor beide spelers geannuleerd. Meld je in de kamer weer klaar."
@@ -3809,6 +3815,9 @@ msgstr " Je toeschouwersweergave stopt."
 
 msgid "room.leave.host"
 msgstr " Een ander lid wordt host."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nWachtrij: {3} / Kijken: {4}\nJij: {5}"
@@ -5655,6 +5664,9 @@ msgstr "In de kamer van de wedstrijd"
 msgid "tournament.state.waiting_opponent"
 msgstr "Wachten op je tegenstander"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Wachten op de toernooidienst"
 
@@ -5663,6 +5675,9 @@ msgstr "Wedstrijd voltooid"
 
 msgid "tournament.state.failed"
 msgstr "Gestopt"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Stoppen met spelen"
@@ -5697,6 +5712,12 @@ msgstr "Opent of betreedt de kamer van deze wedstrijd. De uitslag van elk gevech
 msgid "tournament.organizer_detail"
 msgstr "De organisator voert de uitslagen van deze wedstrijd in. Hij wordt niet via Ember gespeeld."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "Het toernooi zet deze wedstrijd klaar, of een van zijn partijen is bezig. Spelen verschijnt hier zodra hij voor je klaarstaat."
+
 msgid "tournament.finished_detail"
 msgstr "Deze wedstrijd is voorbij."
 
@@ -5725,7 +5746,7 @@ msgid "tournament.done_notice"
 msgstr "Toernooiwedstrijd voltooid."
 
 msgid "tournament.connection_lost_notice"
-msgstr "De verbinding met je tegenstander is verbroken. Wachten tot het toernooi een nieuwe wedstrijd klaarzet."
+msgstr "De verbinding met je tegenstander is verbroken. Als het toernooi de wedstrijd opnieuw klaarzet, verschijnt hij onder Toernooiwedstrijden. Komt er niets, kijk dan op de toernooisite."
 
 msgid "tournament.stopped_notice"
 msgstr "Toernooiwedstrijd gestopt. {0}"
@@ -5755,7 +5776,10 @@ msgid "tournament.link_opened"
 msgstr "De toernooisite heeft je wedstrijd geopend. Ember gaat naar de kamer zodra het kan."
 
 msgid "tournament.assigned_notice"
-msgstr "Er staat een toernooiwedstrijd voor je klaar. Open Ember ID en dan Toernooiwedstrijden."
+msgstr "Je toernooiwedstrijd staat klaar."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Er kwam een toernooiwedstrijdlink binnen. Verlaat je kamer en speel hem via Toernooiwedstrijden."
@@ -5992,7 +6016,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Gecontroleerd op het pad van de match: direct, {0} ms, {1} ms variatie."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Gecontroleerd op het pad van de match: via relais, {0} ms, {1} ms variatie."
+msgstr "Gecontroleerd via een relais: {0} ms, {1} ms variatie. Als de partij direct verbindt, is hij sneller."
 
 msgid "room.latency.tip.measuring"
 msgstr "Ping meten..."
@@ -7953,11 +7977,23 @@ msgstr "Selecteer en druk dan op de knop die in Training een opname start en sto
 msgid "button_layout.training_play_detail"
 msgstr "Selecteer en druk dan op de knop die in Training de gekozen slot afspeelt en stopt, zoals F8. In Training speelt die knop alleen af; in gevechten houdt hij zijn aanval."
 
+msgid "button_layout.training_reset"
+msgstr "Resetten (Training)"
+
+msgid "button_layout.training_save"
+msgstr "Opslaan (Training)"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Selecteer en druk dan op de knop die in Training beide vechters terugzet op de opgeslagen positie, zoals een tik op View. In Training reset die knop alleen; in gevechten houdt hij zijn aanval."
+
+msgid "button_layout.training_save_detail"
+msgstr "Selecteer en druk dan op de knop die in Training de positie opslaat, zoals View vasthouden. In Training slaat die knop alleen op; in gevechten houdt hij zijn aanval."
+
 msgid "button_layout.training_clear"
 msgstr "Trainingsknoppen wissen"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Zet de knoppen voor opnemen en afspelen in Training uit."
+msgstr "Zet de knoppen voor opnemen, afspelen, resetten en opslaan in Training uit."
 
 msgid "button_layout.training_cleared"
 msgstr "De trainingsknoppen staan uit."
@@ -9456,27 +9492,6 @@ msgstr "De toets die in een potje het berichtvak opent. Kies een andere als Ente
 
 msgid "key.enter"
 msgstr "Enter"
-
-msgid "settings.quick_lines"
-msgstr "Snelle berichten"
-
-msgid "settings.quick_lines_detail"
-msgstr "Houd in een potje Terug ingedrukt en druk op een richting, of druk op F1 tot F4, om een snel bericht naar de kamer te sturen. Je vechter blijft stilstaan zolang Terug ingedrukt is."
-
-msgid "settings.quick_slot_up"
-msgstr "Terug + Omhoog (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Terug + Rechts (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Terug + Omlaag (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Terug + Links (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "Het bericht dat dit verstuurt. Links en Rechts kiezen een ander."
 
 msgid "fightchat.prompt"
 msgstr "Druk op {0} om te chatten"

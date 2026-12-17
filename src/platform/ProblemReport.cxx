@@ -256,6 +256,17 @@ bool ValueStartsAt(const std::string& text, std::size_t pos) {
 bool LabelBeforeValue(const std::string& text, std::size_t end) {
     return end<text.size()&&text[end]=='='&&ValueStartsAt(text,end+1);
 }
+// A run the invitation parser reads as a code that is still a word of the log:
+// any twelve letters without U parse as one. A field label ("stallPresses=0")
+// is one, and so is a run of lower case letters alone ("synchronized") that no
+// '/', '#' or '=' leads: Ember writes codes upper case, ReadCode's canonical
+// form, and a code lower-cased in a pasted link or a field follows one of those.
+bool LogWord(const std::string& text, std::size_t begin, std::size_t end) {
+    if (LabelBeforeValue(text,end)) return true;
+    if (begin&&std::string_view("/#=").find(text[begin-1])!=std::string_view::npos) return false;
+    for (std::size_t i=begin;i<end;++i) if (!std::islower(static_cast<unsigned char>(text[i]))) return false;
+    return true;
+}
 }
 std::size_t CharacterCount(std::string_view text) {
     std::size_t count=0; for (unsigned char c:text) if ((c&0xC0)!=0x80) ++count; return count;
@@ -346,10 +357,9 @@ std::string RedactLine(std::string_view line, const Account& account) {
     // dash placement. Never consume a substring of a longer word or identifier.
     static const std::regex codeToken(R"([A-Za-z0-9_-]+)");
     for(auto it=std::sregex_iterator(text.begin(),text.end(),codeToken);it!=std::sregex_iterator();++it) {
-        if(!join_link::ParseCode(it->str()).empty()) {
-            const auto begin=static_cast<std::size_t>(it->position());
-            spans.push_back({begin,begin+static_cast<std::size_t>(it->length()),"[invite]"});
-        }
+        const auto begin=static_cast<std::size_t>(it->position());
+        const auto end=begin+static_cast<std::size_t>(it->length());
+        if(!join_link::ParseCode(it->str()).empty()&&!LogWord(text,begin,end)) spans.push_back({begin,end,"[invite]"});
     }
     // Start at hex groups rather than swallowing a label such as "ip:".
     // Compressed addresses and full eight-group addresses are distinct from
@@ -453,19 +463,23 @@ const char* ReportChannel(updates::UpdateChannel channel) {
 Report Collect(const std::filesystem::path& directory, Metadata meta, const CrashContext& crash, const std::function<bool()>& cancelled,
     const Account& account, const std::function<void(const std::filesystem::path&)>& afterRead) {
     Report report; report.meta=std::move(meta);
-    // A crash report carries the crash record only when this crash wrote it:
-    // an older one would name another crash, and the tracker would group it there.
-    bool attachCrashRecord=true;
     // A report about one run carries only what that run wrote: the launcher
-    // began the run at crash.started, so a log last written before it belongs
-    // to an earlier run and would be read as this one's.
+    // began the run at crash.started, so a log of the run (the game's, its
+    // crash record, the network helper's) last written before it belongs to
+    // an earlier run and would be read as this one's. A crash record of
+    // another crash would also make the tracker group the report there. The
+    // launcher's own log spans runs.
     const bool aboutRun=report.meta.kind=="crash"||report.meta.kind=="start_failure";
+    const auto logs=ReportLogs();
+    const auto fromEarlierRun=[&](const std::string& name) {
+        if (!aboutRun||name==logs[1]) return false;
+        std::error_code ec; const auto written=std::filesystem::last_write_time(directory/name,ec);
+        return ec||written<crash.started;
+    };
     if (aboutRun) {
         report.meta.exitCode=crash.exitCode; report.meta.exceptionCode=crash.exceptionCode; report.meta.crashAddress=crash.address;
-        std::error_code ec;
-        attachCrashRecord=std::filesystem::last_write_time(directory/ember::Product().crashLog,ec)>=crash.started&&!ec;
-        if (attachCrashRecord) {
-            std::ifstream file(directory/ember::Product().crashLog,std::ios::binary); std::array<char,2048> bytes{};
+        if (!fromEarlierRun(logs[2])) {
+            std::ifstream file(directory/logs[2],std::ios::binary); std::array<char,2048> bytes{};
             file.read(bytes.data(),static_cast<std::streamsize>(bytes.size()));
             const std::string header(bytes.data(),static_cast<std::size_t>(file.gcount()));
             const auto fact=[&](const char* key)->std::optional<std::uint64_t> {
@@ -476,21 +490,17 @@ Report Collect(const std::filesystem::path& directory, Metadata meta, const Cras
             if (!report.meta.crashAddress) report.meta.crashAddress=fact(" address=0x");
         }
     }
-    const auto logs=ReportLogs();
     for (const std::string& name:logs) {
         if (cancelled&&cancelled()) throw std::runtime_error("cancelled");
         // The product's game log, launcher log and crash record (ReportLogs).
-        const bool gameLog=name==logs[0],launcherLog=name==logs[1],crashRecord=name==logs[2];
-        if (!attachCrashRecord&&crashRecord) continue;
+        const bool gameLog=name==logs[0],launcherLog=name==logs[1];
         std::error_code ec; if (!std::filesystem::is_regular_file(directory/name,ec)||ec) {
             if (aboutRun&&gameLog) report.meta.gameLog="absent";
             continue;
         }
-        if (aboutRun&&gameLog) {
-            const auto written=std::filesystem::last_write_time(directory/name,ec);
-            if (ec||written<crash.started) { report.meta.gameLog="earlier_session"; continue; }
-            report.meta.gameLog="this_session";
-        }
+        const bool earlier=fromEarlierRun(name);
+        if (aboutRun&&gameLog) report.meta.gameLog=earlier?"earlier_session":"this_session";
+        if (earlier) continue;
         // launcher.log leaves room for the report header (ReportHeader).
         const auto tail=ReadTail(directory/name,launcherLog?LogLimit-HeaderLimit:LogLimit);
         if (afterRead) afterRead(directory/name);

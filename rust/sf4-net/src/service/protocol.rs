@@ -158,6 +158,9 @@ pub enum Command {
         local_port: u16,
         max_packet: usize,
         dial: bool,
+        /// Only a fighter's link holds its game for a direct path
+        /// (`transport::PathWait`).
+        role: transport::LinkRole,
     },
     EndMatch {
         epoch: u64,

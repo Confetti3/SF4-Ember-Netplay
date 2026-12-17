@@ -32,15 +32,15 @@ from shell import ROOT, Host
 
 LIVE = "https://embernetplay.link"
 LIVE_ARCHIVE = "https://archive.embernetplay.link"
-LISTS = {"/rooms.json", "/rooms-sfv.json", "/rankings.json", "/rankings-sfv.json"}
+LISTS = {"/rooms.json", "/rooms-sfv.json", "/rooms-sfxt.json", "/rankings.json", "/rankings-sfv.json", "/rankings-sfxt.json"}
 SAMPLE_ARCHIVE = Path(__file__).with_name("preview-archive.json")
 SITE_NGINX = ROOT / "server/ember-short/deploy/nginx/ember-short-locations.conf"
 ARCHIVE_NGINX = ROOT / "server/ember/archive-site/deploy/nginx/archive-locations.conf.in"
 MAIN = Host(site="", assets="/assets", replays="/replays/")
 ARCHIVE = Host(site="", assets="assets", replays="./", favicon=False, bundle="archive")
-PAGES = {"/": "index.html", "/rooms": "rooms.html", "/rankings": "rankings.html", "/points": "points.html", "/me": "me.html",
-         "/players": "players.html"}
-OPENS = re.compile(r"/([jmrv](/.*)?|start/?)$")
+PAGES = {"/": "index.html", "/sfxt": "sfxt.html", "/sfv": "sfv.html", "/rooms": "rooms.html", "/rankings": "rankings.html", "/points": "points.html",
+         "/me": "me.html", "/players": "players.html"}
+OPENS = re.compile(r"/([jmrvx](/.*)?|start/?)$")
 FILE = re.compile(r"/(assets|docs/files)/[\w./-]+$|/docs/search\.json$|/favicon\.ico$")
 
 
@@ -52,7 +52,7 @@ def site_rules():
     """The main site's page policy, and the paths its nginx file serves as guides and frame data pages
     (each the file of its own name with ".html"): the location that tries `$uri.html`."""
     conf = SITE_NGINX.read_text(encoding="utf-8")
-    location = re.search(r'location ~ "([^"]+)" \{([^}]*try_files \$uri\.html[^}]*)\}', conf)
+    location = re.search(r'location ~ "([^"]*frame-data[^"]*)" \{([^}]*try_files \$uri\.html[^}]*)\}', conf)
     return policy(location.group(2)), re.compile(location.group(1))
 
 
@@ -74,14 +74,14 @@ class Preview(BaseHTTPRequestHandler):
     site_policy: str
     archive_policy: str
     built: re.Pattern
-    accounts: preview_accounts.Accounts
+    accounts: tuple[preview_accounts.Accounts, ...]
 
     def do_GET(self):
         path, _, query = self.path.partition("?")
-        made_up = self.accounts.get(path, query)
-        if made_up:
-            return self.made(made_up)
-        if path in LISTS:
+        for accounts in self.accounts:
+            if made_up := accounts.get(path, query):
+                return self.made(made_up)
+        if path in LISTS or path == "/s/online":
             return self.passed_on(LIVE + path)
         if path == "/replays/v1/archive":
             if self.live_archive:
@@ -107,9 +107,10 @@ class Preview(BaseHTTPRequestHandler):
     def do_POST(self):
         path = self.path.partition("?")[0]
         length = int(self.headers.get("Content-Length") or 0)
-        made_up = self.accounts.post(path, self.rfile.read(min(length, 1024)), self.headers)
-        if made_up:
-            return self.made(made_up)
+        body = self.rfile.read(min(length, 1024))
+        for accounts in self.accounts:
+            if made_up := accounts.post(path, body, self.headers):
+                return self.made(made_up)
         self.send(405, b"", "text/plain")
 
     def made(self, answer):
@@ -162,7 +163,7 @@ def main():
     folder = make.wiki_frame_data(out) if args.wiki_frame_data else args.frame_data
     make.build(ROOT, out, folder, MAIN, ARCHIVE)
     Preview.site, Preview.archive, Preview.live_archive = out / "site", out / "archive-site", args.live_archive
-    Preview.accounts = preview_accounts.Accounts(args.account)
+    Preview.accounts = tuple(preview_accounts.Accounts(args.account, game=game) for game in ('usf4', 'sfxt', 'sfv'))
     (Preview.site_policy, Preview.built), Preview.archive_policy = site_rules(), archive_policy()
     print(f"http://localhost:{args.port}/  (the replay archive at /replays/, the session {args.account})", flush=True)
     ThreadingHTTPServer(("127.0.0.1", args.port), Preview).serve_forever()

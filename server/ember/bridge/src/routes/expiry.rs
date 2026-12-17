@@ -19,6 +19,17 @@ use crate::{
 
 /// Matches expired in one pass; the rest wait for the next.
 const EXPIRE_BATCH: i64 = 50;
+/// The open matches past their deadline, read off migration 073's index of
+/// open matches alone (the sweep runs every 10 s holding the database). Its
+/// state list is the index's own: a different one makes SQLite refuse the
+/// statement, which `the_sweep_reads_only_open_matches` catches.
+const STALE: &str = "SELECT m.id FROM matches m INDEXED BY matches_expiring
+     WHERE m.expires_at IS NOT NULL AND m.expires_at <= ?1
+       AND m.state NOT IN ('completed', 'cancelled', 'failed', 'expired', 'needs_review')
+       AND ((NOT EXISTS (SELECT 1 FROM attempts a WHERE a.match_id = m.id AND a.state IN ('permitted', 'review'))
+             AND NOT EXISTS (SELECT 1 FROM match_rooms r WHERE r.match_id = m.id AND r.lease_expires_at > ?1))
+         OR m.ends_by <= ?1)
+     ORDER BY m.expires_at, m.id LIMIT ?2";
 /// An expired match stays in its players' assignments this long, so the game
 /// can show it as expired instead of it vanishing.
 pub const EXPIRED_LISTED_SECS: u64 = 24 * 60 * 60;
@@ -59,15 +70,7 @@ pub fn extend(tx: &Transaction<'_>, now: u64, match_id: &str) -> Result<()> {
 /// hold them past it.
 pub fn expire_stale(tx: &Transaction<'_>, ctx: &Ctx) -> Result<()> {
     let ids = tx
-        .prepare(
-            "SELECT m.id FROM matches m
-             WHERE m.expires_at IS NOT NULL AND m.expires_at <= ?1
-               AND m.state NOT IN ('completed', 'cancelled', 'failed', 'expired', 'needs_review')
-               AND ((NOT EXISTS (SELECT 1 FROM attempts a WHERE a.match_id = m.id AND a.state IN ('permitted', 'review'))
-                     AND NOT EXISTS (SELECT 1 FROM match_rooms r WHERE r.match_id = m.id AND r.lease_expires_at > ?1))
-                 OR m.ends_by <= ?1)
-             ORDER BY m.expires_at, m.id LIMIT ?2",
-        )?
+        .prepare(STALE)?
         .query_map(params![ctx.now, EXPIRE_BATCH], |row| {
             row.get::<_, String>(0)
         })?
@@ -122,4 +125,26 @@ fn expire_and_release(tx: &Transaction<'_>, ctx: &Ctx, found: &Match) -> Result<
         found,
         &participants(tx, &found.id, found.generation)?,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Db;
+
+    /// The sweep reads the open matches' index alone, never every match that
+    /// ever expired.
+    #[tokio::test]
+    async fn the_sweep_reads_only_open_matches() {
+        let db = Db::open(std::path::Path::new(":memory:")).unwrap();
+        let plan = db
+            .read(|tx| Ok(crate::db::query_plan(tx, STALE)?))
+            .await
+            .unwrap();
+        assert!(
+            plan[0].starts_with("SEARCH m USING INDEX matches_expiring (expires_at"),
+            "{plan:?}"
+        );
+        assert!(!plan.iter().any(|step| step.starts_with("SCAN")), "{plan:?}");
+    }
 }

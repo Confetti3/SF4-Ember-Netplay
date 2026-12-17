@@ -11,6 +11,7 @@
 #include "../common/NetworkRoute.hxx"
 #include "RoomFailure.hxx"
 #include "ClientEffectQueue.hxx"
+#include "EvictedEffects.hxx"
 #include "../common/RoomLimits.hxx"
 #include "Admission.hxx"
 #include "../netplay/IdentityView.hxx"
@@ -38,6 +39,10 @@ public:
 	// their own generation, but no new match coordination is admitted.
 	enum class State { Idle, Hosting, Joining, Ready, Degraded, Closing, Failed };
 	enum class GameState { Preparing, Waiting, Ready, Closing, Closed };
+	// A game link's part in its match. A spectator's link holds no seat, so
+	// the helper starts it at once instead of waiting for a direct path: P1
+	// starts the game without a spectator whose link is late.
+	enum class GameRole { Fighter, Spectator };
 	// Bound on waiting for a departure to be confirmed before the room is
 	// released locally. Generous for a normal confirm, short enough not to
 	// read as a hang behind the "Leaving room..." status.
@@ -206,6 +211,17 @@ public:
     std::size_t CommittedCheckpointsBehindHead() const {
         return replica_.committedCheckpoints.empty() ? 0 : replica_.committedCheckpoints.size() - 1;
     }
+    // Received commits staged or decoding at most; a commit marker that comes
+    // when this many are held is parked, and while it is parked the helper's
+    // next transfer is ignored until the helper times it out (15 s).
+    static constexpr std::size_t MaximumStagedCommits = 4;
+    bool StagingFull() const {
+        return replica_.committedCheckpoints.size() + replica_.decoding.size() >= MaximumStagedCommits;
+    }
+    // Whether a staged commit carries this PC something other than room state
+    // that the next commit replaces (a reply, an event, a match grant or end),
+    // which is not to wait behind the commits before it.
+    bool StagedCommitsUrgent() const;
     virtual bool ReadyForMatch() const;
     bool ProposalInFlight() const { return !sender_.bytes.empty(); }
     // A received commit is being decoded on the worker thread, or is staged
@@ -218,7 +234,7 @@ public:
 	// These methods do not infer permission from a transport connection.
 	virtual bool PrepareGame(const std::string& peer, std::uint64_t generation,
 		const std::array<std::uint8_t, 32>& capability, std::uint16_t localPort,
-		std::size_t maxPacket, bool dial);
+		std::size_t maxPacket, bool dial, GameRole role);
 	// Remove one authorized gameplay edge without ending the generation's other
 	// links. This is used when the room authority retires a spectator.
 	virtual bool EndPeer(const std::string& peer, std::uint64_t generation);
@@ -335,8 +351,9 @@ private:
     bool HandleHelperError(const nlohmann::json& event);
     void PumpCheckpoint();
     // What the client queue does with the message at its head: deliver it,
-    // park it there, or drop it. Missing: a committed effect the applied
-    // journal no longer holds; HeadGate drops it or fails the room.
+    // park it there, or drop it. Missing: a committed effect neither the
+    // applied journal nor the owed effects hold; HeadGate drops it or fails
+    // the room.
     enum class EffectVerdict { Deliver, Park, Drop, Missing };
     // Parses a message once, attaches the parsed payload as its body when it
     // delivers, and caches a parked effect's checked token on the message.
@@ -346,7 +363,8 @@ private:
     EffectVerdict CommitGate(const EffectEnvelope& token) const;
     // CommitGate for the token of the message at the head, with what only the
     // message says: who sent it, and whether a Missing effect is replaceable
-    // state (Drop) or would be lost without a word (the room fails by name).
+    // state or a late copy (Drop), or one this PC never had the envelope of
+    // and would lose without a word (the room fails by name, EvictedEffects).
     EffectVerdict HeadGate(const Message& message, const EffectEnvelope& token);
     // Recipient and duplicate checks, then rewrites the payload without its
     // token and attaches `payload` as the body.
@@ -457,6 +475,9 @@ private:
 		std::deque<Message> serverMessages;
 		ClientEffectQueue clientEffects;
 		std::vector<Connection> closed;
+		// Peers whose control connected again for the same session, once each,
+		// for the server's TakeReconnected.
+		std::vector<Connection> reconnected;
 		// The server queue's payload bytes; the client queue keeps its own.
 		std::size_t serverBytes = 0;
 		CoordinationSnapshot coordination;
@@ -491,7 +512,9 @@ private:
 		nlohmann::json pendingCommittedMarker;
 		std::vector<EffectEnvelope> appliedEffects;
 		std::set<std::pair<std::uint64_t, std::uint64_t>> deliveredEffects;
-		std::map<room::MemberId, room::ConnectionRef> effectRecipients;
+		// What the applied journal let go: owed, late or lost (EvictedEffects.hxx).
+		EvictedEffects evictedEffects;
+		EffectRecipients effectRecipients;
 		std::uint64_t effectsRevision = 0;
 		std::uint64_t receivedRevision = 0;
 		std::deque<EffectEnvelope> pendingPublicEffects;

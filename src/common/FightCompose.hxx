@@ -55,6 +55,15 @@ public:
         if (message == WindowKeyUp || message == WindowKeyDown) opener_ = -1;
         return false;
     }
+    // A window message as the overlay's window function hands it over: the
+    // opening's whoever holds the window's keys (TakeOpening), and the message
+    // key only while nothing of Ember's holds them (`free`: the focus, and no
+    // menu, training controls or open box). True when it was the box's, which
+    // the game's window and Ember's menu then never see.
+    bool TakeMessage(unsigned message, unsigned long long key, long long lParam, bool free) {
+        if (TakeOpening(message, lParam)) return true;
+        return free && TakeKey(message, key, lParam);
+    }
 private:
     // The key's scan code with its extended bit, which a key's down, character and up messages share.
     static int ScanOf(long long lParam) { return static_cast<int>((lParam >> 16) & 0x1FF); }

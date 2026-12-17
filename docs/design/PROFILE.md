@@ -961,7 +961,7 @@ card, and the game's bridge shows it on that card.
 | capability | `card_friend_code` (`levels::CARD_FRIEND_CODE_FEATURE`), listed beside `profiles` only where public rooms are on, friends are not offered (`rooms.friends = false`) and `rooms.game` is not `usf4`: `cards::codes_shown`, the one place it is decided. SF4's bridges never list it |
 | save | `CardSave.friend_code`: optional, `XXXX-XXXX` as a bridge writes it (`is_friend_code`); sent only to a bridge that lists the capability (the helper drops it for any other), and refused as `invalid_request` by one that does not. The whole card is replaced, so a save without it clears it |
 | look-up | `PlayerCard.friend_code`, only on a card a look-up answers (any selector, the player's own card too), only while `codes_shown`; never on a search hit, the most played opponent or a friends state. A reader drops a code that is not well formed |
-| stored | `player_cards.friend_code` (migration 073, `073_card_friend_codes.sql`), NULL unless saved; a friends sync never writes it |
+| stored | `player_cards.friend_code` (migration 077, `077_card_friend_codes.sql`), NULL unless saved; a friends sync never writes it |
 | add | the viewing game sends `request` by `code` to the account bridge, which refuses or hides it as it does any typed code (a block either way, friends turned off: `friends::store::ask`) |
 
 Privacy: the game publishes its code only while its friends are on and it

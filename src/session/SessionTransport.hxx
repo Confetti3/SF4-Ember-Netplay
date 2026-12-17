@@ -37,6 +37,7 @@ struct MessageTag {
 	bool committed = false;      // a top-level "_commit" token
 	bool terminalReplay = false; // a top-level "_terminal_replay" marker
 	bool verification = false;   // battle_hash or battle_snapshot
+	std::uint64_t setupGeneration = 0; // game_prepared or game_ready; zero cannot join a setup batch
 	// The payload reads as a room_action message: its action's kind (the
 	// room::ActionKind value) and protocol version.
 	bool roomAction = false;
@@ -70,7 +71,7 @@ struct Message {
 // network progress. Implementations bound their queues and report saturation.
 class ServerTransport {
 public:
-	using BatchPredicate = std::function<bool(const Message&)>;
+	using BatchPredicate = bool (*)(const MessageTag& head, const MessageTag& next);
 	virtual ~ServerTransport() = default;
 	virtual bool Listen(std::uint16_t port) = 0;
 	virtual bool Attach(Connection connection) = 0;
@@ -78,13 +79,16 @@ public:
 		std::vector<Connection>& closed, std::size_t maximum) = 0;
 	// Recovery normally consumes one intent per private candidate. Transports
 	// which can preserve their queue head may additionally return one ordered
-	// prefix of a narrowly validated idempotent message kind. The default keeps
-	// ordinary transports on the one-intent behavior.
+	// prefix: stop before the first message incompatible with the head.
 	virtual bool PollRecoveryPrefix(std::vector<Message>& messages,
-		std::vector<Connection>& closed, std::size_t, const BatchPredicate&) {
+		std::vector<Connection>& closed, std::size_t, BatchPredicate) {
 		return Poll(messages, closed, 1);
 	}
 	virtual bool Send(Connection connection, const std::string& payload) = 0;
+	// Connections whose control link came back for the same session since the
+	// last call. Sends to them while it was down were dropped. A transport
+	// whose connections never come back has none.
+	virtual void TakeReconnected(std::vector<Connection>&) {}
 	virtual void Close() = 0;
 };
 

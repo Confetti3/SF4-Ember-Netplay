@@ -7,7 +7,7 @@ use serde_json::{Value as Json, json};
 
 use super::{
     Bridge, Player,
-    play::{BUILD, Table, act, bridge_key, claim_as, create_match, endpoint},
+    play::{BUILD, Table, act, bridge_key, claim_as, claim_with, create_match, endpoint},
 };
 
 /// Two fighters of one bridge, wherever the bridge is kept.
@@ -152,9 +152,64 @@ pub async fn leave(f: &impl Table, id: &str, who: &Player) -> (StatusCode, Json)
     .await
 }
 
-/// A watcher placed in the room: its ask answers `room`.
+/// Both fighters claim again, each exactly as it last did (endpoint, build,
+/// Ready, watch), so each holds the current binding and nothing else changes.
+/// A named watcher is sent to the room only once they do.
+pub async fn fighters_hold(f: &impl Table, id: &str) {
+    seated_hold(f, id, [f.a(), f.b()]).await;
+}
+
+/// `fighters_hold` for the two players seated now, when a slot was given to
+/// someone other than the table's own `a` and `b`.
+pub async fn seated_hold(f: &impl Table, id: &str, fighters: [&Player; 2]) {
+    for fighter in fighters {
+        let (match_id, ember_id) = (id.to_owned(), fighter.id().as_str().to_owned());
+        let (endpoint_id, build_id, ready, watch): (String, String, bool, bool) = f
+            .bridge()
+            .state()
+            .db
+            .read(move |tx| {
+                Ok(tx.query_row(
+                    "SELECT endpoint_id, build_id, ready, watch FROM match_claims WHERE match_id = ?1 AND ember_id = ?2",
+                    [&match_id, &ember_id],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                )?)
+            })
+            .await
+            .unwrap();
+        let mut command = json!({ "endpoint_id": endpoint_id, "build_id": build_id });
+        if ready {
+            command["ready"] = json!(true);
+        }
+        if watch {
+            command["watch"] = json!(true);
+        }
+        let (status, answer) = claim_with(f, fighter, id, command).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+    }
+}
+
+/// A watcher placed in the room: its ask answers `room`, once the fighters
+/// hold the binding that names it.
 pub async fn admitted(f: &impl Table, id: &str, who: &Player) -> Json {
-    let (status, answer) = ask(f, id, who).await;
+    placed(f, id, who, &endpoint(who), BUILD, [f.a(), f.b()]).await
+}
+
+/// `admitted` for a watcher asking from `endpoint` on `build`, with
+/// `fighters` the two players seated now.
+pub async fn placed(
+    f: &impl Table,
+    id: &str,
+    who: &Player,
+    endpoint: &str,
+    build: &str,
+    fighters: [&Player; 2],
+) -> Json {
+    let (mut status, mut answer) = ask_from(f, id, who, endpoint, build).await;
+    if answer["state"] == "waiting" && answer["reason"] == "not_bound" {
+        seated_hold(f, id, fighters).await;
+        (status, answer) = ask_from(f, id, who, endpoint, build).await;
+    }
     assert_eq!(
         (status, answer["state"].as_str()),
         (StatusCode::OK, Some("room")),

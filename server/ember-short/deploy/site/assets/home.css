@@ -1,6 +1,11 @@
 /* The home page: what Ember is beside a picture of a match, who is playing
    now, what it adds in four pictures, the fighters, and how to start. */
 body.home::before { height: 44rem; }
+.home-games { display: flex; gap: 20px; margin-bottom: 20px; }
+.home-games a { padding: 4px 0; color: var(--muted); font-weight: 600; text-decoration: none; }
+.home-games a:hover { color: var(--ivory); }
+.home-games a[aria-current] { color: var(--ember); border-bottom: 2px solid currentColor; }
+.home .panel-grid { margin-bottom: 48px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
 
 .hero {
   display: grid;
@@ -9,10 +14,11 @@ body.home::before { height: 44rem; }
   gap: 32px 56px;
   padding: 64px 0 56px;
 }
-.hero h1 { font-size: clamp(2.25rem, 4.6vw, 3.5rem); letter-spacing: -0.025em; line-height: 1.05; }
+.home .hero h1 { font-size: clamp(2.25rem, 4.6vw, 3.5rem); letter-spacing: -0.025em; line-height: 1.05; text-transform: none; text-wrap: balance; }
 .hero .lead { max-width: 30rem; margin: 20px 0 28px; color: var(--ivory); font-size: 1.1875rem; }
 .hero .note { max-width: 30rem; margin: 16px 0 0; }
 .hero-shot { margin: 0; }
+.hero-shot a { display: block; cursor: zoom-in; }
 /* Screenshots are the game's own 16:9 frame, on a hairline so their dark
    edges do not melt into the page. */
 .hero-shot img, .tour-row img {
@@ -63,7 +69,9 @@ body.home::before { height: 44rem; }
 .start-more p { margin: 0; color: var(--muted); font-size: 0.9375rem; }
 
 @media (max-width: 860px) {
-  .hero { grid-template-columns: minmax(0, 1fr); padding: 36px 0 40px; }
+  .hero { grid-template-columns: minmax(0, 1fr); row-gap: 0; padding: 28px 0 40px; }
+  .hero-text { display: contents; }
+  .hero-shot { grid-row: 3; margin-top: 20px; }
   .hero .actions .button { flex: 1 1 auto; }
   .live { margin-bottom: 48px; }
   .tour { margin-bottom: 48px; }

@@ -174,8 +174,8 @@ json WithGame(json request) {
 	return request;
 }
 
-std::uint64_t SendFlight(const json& request, bool helperReady, netplay::BridgeFlights::Handler handler) {
-	return runtime->flights.Begin(helperReady ? SendBridgeRequest(request) : 0, std::move(handler), GetTickCount64());
+std::uint64_t SendFlight(const json& request, bool helperReady, netplay::BridgeFlights::Handler handler, std::uint64_t giveUpMs) {
+	return runtime->flights.Begin(helperReady ? SendBridgeRequest(request) : 0, std::move(handler), GetTickCount64(), giveUpMs);
 }
 
 void DispatchPublicRooms(const Command& command, bool helperReady) {

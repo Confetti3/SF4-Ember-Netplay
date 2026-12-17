@@ -1,0 +1,49 @@
+<!--
+file: sfxt.html
+path: /sfxt
+game: sfxt
+nav: sfxt
+title: SFxT Ember Netplay
+description: Play Street Fighter X Tekken with rollback netplay on PC. Find a room, team up for Tag or Scramble, and watch public replays.
+styles: home
+scripts: game home online
+body: home
+-->
+<section class="hero">
+<div class="hero-text">
+{{home_games}}
+<h1>Rollback netplay for Street Fighter X Tekken</h1>
+<p class="lead">Pick your duo and play a set, or bring a partner for four-player Tag and Scramble. Join a public room or invite friends with a link.</p>
+<div class="actions">
+<a class="button primary large" id="get" href="{{sfxt_repo}}/releases" rel="noopener">Download SFxT Ember</a>
+<a class="button large" href="{{sfxt_replays}}">Browse replays</a>
+</div>
+<p class="note">For Windows and the community Complete PC Fix v1.2, not the Steam copy. The game is not included. <a href="#install">How to install</a></p>
+</div>
+<figure class="hero-shot"><a href="/assets/sfxt-battle.webp" aria-label="View the full SFxT match screenshot"><img src="/assets/sfxt-battle.webp" width="1280" height="720" alt="Ken counters Guile. Ember shows both player names above the health bars and ping, rollback and delay below."></a></figure>
+</section>
+
+{{online}}
+{{live_rooms}}
+
+<div class="panel-grid">
+<section class="panel">
+<h2>Play or watch</h2>
+<p>In 1v1, control both fighters on your team. Spectate a match or practise in Training while you wait. For 2v2, choose Tag to switch with a teammate or Scramble to put all four players on screen.</p>
+<p class="tour-links"><a href="/rooms?game=sfxt">Find a room</a><a href="/rankings?game=sfxt">See the 1v1 rankings</a></p>
+</section>
+<section class="panel">
+<h2>Replay a turning point</h2>
+<p>Download a match from the <a href="{{sfxt_replays}}">SFxT replay archive</a> and choose <strong>Replays → Import</strong> in SFxT Ember. Step through a sequence, loop it or take over one side of a 1v1 to try a different response.</p>
+<p>Make a playlist and render it as one MP4 or a separate video for each game.</p>
+</section>
+</div>
+
+<section class="start" id="install">
+<h2>Install SFxT Ember</h2>
+<ol class="steps">
+<li><a href="{{sfxt_repo}}/releases">Download the latest beta’s Windows ZIP</a> and unpack it into its own folder <strong>outside</strong> the game folder.</li>
+<li>Run <strong>sfxt-ember-launcher.exe</strong>. Select the Complete PC Fix v1.2 folder that contains <strong>SFTK.exe</strong>.</li>
+<li>At the main menu, press <strong>F10</strong> or <strong>Start</strong>. Choose <strong>Online play</strong> to join a room or make one.</li>
+</ol>
+</section>

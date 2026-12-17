@@ -31,7 +31,7 @@ pub(super) use rewatch::{Named, named};
 
 use self::{
     access::{Admission, WatchPolicy},
-    rewatch::{fighter_claims, live_after, on_fighters_build},
+    rewatch::{fighter_claims, held_by_both, live_after, on_fighters_build},
 };
 use super::{
     finished, playing, rebind,
@@ -48,6 +48,10 @@ use crate::{
 
 /// A watcher asks again this often to stay a watcher.
 const RETRY_SECS: u64 = 10;
+/// How soon a watcher named in the binding asks again while the fighters do
+/// not hold that binding yet: each claims every 10 s. 20 asks a minute stay
+/// under `RATE`.
+const BOUND_RETRY_SECS: u64 = 3;
 /// Watch calls one Ember ID may make per window.
 const RATE: Rate = Rate {
     scope: Cow::Borrowed("match-watch"),
@@ -139,6 +143,15 @@ fn watch(
         Named::NotBound { .. } => waiting(WaitReason::NotBound),
         Named::Set { watchers, .. } if watchers.iter().all(|w| w.ember_id != *ember_id) => {
             waiting(WaitReason::Full)
+        }
+        // Named, but sent to the room only once the fighters can let it in.
+        Named::Set { .. }
+            if !held_by_both(tx, match_id, &fighter_claims(&game, &claimed), ember_id)? =>
+        {
+            WatchAnswer::Waiting {
+                retry_after: BOUND_RETRY_SECS,
+                reason: WaitReason::NotBound,
+            }
         }
         Named::Set { .. } => {
             let (room_id, invitation) = invitation(ctx, &room(tx, match_id)?)?;

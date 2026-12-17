@@ -1,6 +1,6 @@
 //! What the shared library's own migrations carry forward on a database from
 //! before them: the games every row of an older database belongs to (057 to
-//! 059, USF4's), and the friend code a card gains (073). The older ones are in
+//! 059, USF4's), and the friend code a card gains (077). The older ones are in
 //! `migrations_tests`, the records in `migrations_ledger_tests`.
 use rusqlite::Connection;
 
@@ -210,7 +210,7 @@ fn cards_from_before_friend_codes_show_none() {
     let mut connection = Connection::open_in_memory().unwrap();
     let before = MIGRATIONS
         .iter()
-        .position(|migration| migration.version == 73)
+        .position(|migration| migration.version == 77)
         .unwrap();
     migrate(&mut connection, &MIGRATIONS[..before]).unwrap();
     connection
@@ -220,7 +220,7 @@ fn cards_from_before_friend_codes_show_none() {
         )
         .unwrap();
     migrate(&mut connection, MIGRATIONS).unwrap();
-    // A bridge from before 073, put back, writes a card as it always did.
+    // A bridge from before 077, put back, writes a card as it always did.
     connection
         .execute_batch(
             "INSERT INTO player_cards (discord_user_id, name, since, updated_at)

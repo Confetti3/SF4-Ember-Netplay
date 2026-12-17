@@ -1,7 +1,8 @@
-//! The ledger of what ran: the records of a bridge from before file names, the two
-//! files 055 has meant and the two 067 has, the library's 057 to 059 adopted only
-//! when the schema shows them, the library's own files that ran as 067 and 068
-//! and are 072 and 073 now, and a database holding another game's rows.
+//! The ledger of what ran: the records of a bridge from before file names, the
+//! files 055 and 067 have meant, the library's 057 to 059 adopted only when
+//! the schema shows them, the library's own files that ran as 067 and 068 or
+//! 072 and 073 and are 076 and 077 now, and a database holding another game's
+//! rows.
 use rusqlite::Connection;
 
 use super::tests::has_table;
@@ -337,9 +338,12 @@ fn a_new_database_runs_the_librarys_files_then_the_1_6_files() {
     assert_eq!(
         &versions[55..],
         &[
-            56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73
+            56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76,
+            77
         ]
     );
+    assert!(has_table(&connection, "private_game_reports"));
+    assert!(has_table(&connection, "points_pairs"));
     assert!(has_table(&connection, "fighter_levels"));
     assert!(has_table(&connection, "social_accounts"));
     assert!(has_table(&connection, "account_points"));
@@ -432,14 +436,14 @@ fn an_older_database_with_no_game_columns_is_not_refused_for_them() {
     assert_every_file_recorded(&connection);
 }
 
-/// This bridge's files up to 066, then each of `old` as a bridge that had it
-/// listed it: (the number it had, its name, the number its file has now),
+/// This bridge's files up to `last`, then each of `old` as a bridge that had
+/// it listed it: (the number it had, its name, the number its file has now),
 /// with the SQL of that file.
-fn line_with(old: &[(i64, &'static str, i64)]) -> Vec<Migration> {
+fn line_through(last: i64, old: &[(i64, &'static str, i64)]) -> Vec<Migration> {
     let mut line: Vec<Migration> = MIGRATIONS
         .iter()
         .copied()
-        .take_while(|migration| migration.version <= 66)
+        .take_while(|migration| migration.version <= last)
         .collect();
     line.extend(old.iter().map(|&(version, name, now)| Migration {
         version,
@@ -449,11 +453,19 @@ fn line_with(old: &[(i64, &'static str, i64)]) -> Vec<Migration> {
     line
 }
 
+/// This bridge's files up to 066: the line SFV Ember's bridge and Nightly's
+/// were before SF4 Ember's own 067 to 071 came onto it.
+fn line_with(old: &[(i64, &'static str, i64)]) -> Vec<Migration> {
+    line_through(66, old)
+}
+
 /// The databases of `RENUMBERED`: Nightly's, which ran the quick-join
 /// columns as 067, and SFV Ember's, which ran the library's files as 067 and
-/// 068, or only the first of them.
-const ROSTERS: (i64, &str, i64) = (67, "067_fighter_rosters.sql", 72);
-const FRIEND_CODES: (i64, &str, i64) = (68, "068_card_friend_codes.sql", 73);
+/// 068 (then 072 and 073), or only the first of them.
+const ROSTERS: (i64, &str, i64) = (67, "067_fighter_rosters.sql", 76);
+const FRIEND_CODES: (i64, &str, i64) = (68, "068_card_friend_codes.sql", 77);
+const ROSTERS_AT_72: (i64, &str, i64) = (72, "072_fighter_rosters.sql", 76);
+const FRIEND_CODES_AT_73: (i64, &str, i64) = (73, "073_card_friend_codes.sql", 77);
 const QUICK_JOIN: (i64, &str, i64) = (67, "067_room_quick_join.sql", 68);
 const RENUMBERED_DATABASES: [&[(i64, &str, i64)]; 3] =
     [&[QUICK_JOIN], &[ROSTERS], &[ROSTERS, FRIEND_CODES]];
@@ -468,8 +480,8 @@ fn column_count(connection: &Connection, table: &str, column: &str) -> i64 {
         .unwrap()
 }
 
-/// A fighter index above USF4's 0 to 43 is stored once 072 has widened the
-/// check, and a card keeps a friend code once 073 has added its column.
+/// A fighter index above USF4's 0 to 43 is stored once 076 has widened the
+/// check, and a card keeps a friend code once 077 has added its column.
 fn assert_library_files_ran(connection: &Connection) {
     connection
         .execute_batch(
@@ -483,7 +495,7 @@ fn assert_library_files_ran(connection: &Connection) {
 
 /// A database that recorded a renumbered file under its old number has the
 /// record moved to the number the file has now, and every other file from 067
-/// runs (the archive's rounds, the quick-join columns, 067 to 071, the
+/// runs (the archive's rounds, the quick-join columns, 067 to 075, the
 /// library's two): the moved files are not run twice.
 #[test]
 fn a_renumbered_record_moves_to_its_new_number_and_the_files_below_it_run() {
@@ -568,34 +580,140 @@ fn a_renumbered_name_with_other_contents_is_refused_and_nothing_moves() {
     }
 }
 
-/// SF4 Ember's own database, at its 071: the library's two files run after
-/// it, as 072 and 073, and nothing of its own is run again.
+/// SF4 Ember's own database, at its 075 (release 1.7.4): the library's two
+/// files run after it, as 076 and 077, and none of its own is run again.
 #[test]
-fn an_sf4_database_at_071_runs_the_librarys_files_as_072_and_073() {
+fn an_sf4_database_at_075_runs_the_librarys_files_as_076_and_077() {
     let mut connection = Connection::open_in_memory().unwrap();
-    migrate(&mut connection, &MIGRATIONS[..71]).unwrap();
-    assert_eq!(records(&connection).last().map(|r| r.0), Some(71));
+    let to_075: Vec<Migration> = MIGRATIONS
+        .iter()
+        .copied()
+        .take_while(|migration| migration.version <= 75)
+        .collect();
+    migrate(&mut connection, &to_075).unwrap();
+    assert_eq!(records(&connection).last().map(|r| r.0), Some(75));
     connection
         .execute("UPDATE schema_migrations SET applied_at = 1000", [])
         .unwrap();
     migrate(&mut connection, MIGRATIONS).unwrap();
     assert_every_file_recorded(&connection);
-    assert_eq!(applied_at(&connection, 71), 1000);
-    assert_ne!(applied_at(&connection, 72), 1000);
-    assert_ne!(applied_at(&connection, 73), 1000);
+    for version in 67..=75 {
+        assert_eq!(applied_at(&connection, version), 1000, "{version}");
+    }
+    assert_ne!(applied_at(&connection, 76), 1000);
+    assert_ne!(applied_at(&connection, 77), 1000);
     assert_library_files_ran(&connection);
 }
 
+/// SFV Ember's own database at its 073 (0.2.0): the library's two files
+/// move to 076 and 077 with their records, release's 072 to 075 run, and
+/// nothing already applied is run again.
+#[test]
+fn an_sfv_database_at_073_moves_its_library_files_to_076_and_077_and_runs_072_to_075() {
+    let mut connection = Connection::open_in_memory().unwrap();
+    let at_073 = line_through(71, &[ROSTERS_AT_72, FRIEND_CODES_AT_73]);
+    migrate(&mut connection, &at_073).unwrap();
+    assert_eq!(records(&connection).last().map(|r| r.0), Some(73));
+    connection
+        .execute("UPDATE schema_migrations SET applied_at = 1000", [])
+        .unwrap();
+    migrate(&mut connection, MIGRATIONS).unwrap();
+    assert_every_file_recorded(&connection);
+    for version in 60..=73 {
+        assert_eq!(
+            applied_at(&connection, version) == 1000,
+            version <= 71,
+            "{version}"
+        );
+    }
+    for version in 74..=75 {
+        assert_ne!(applied_at(&connection, version), 1000, "{version}");
+    }
+    assert_eq!(applied_at(&connection, 76), 1000);
+    assert_eq!(applied_at(&connection, 77), 1000);
+    // Release's files ran: the claim columns, the new indexes' tables and the
+    // private games' tables are here.
+    assert_eq!(column_count(&connection, "match_claims", "held_revision"), 1);
+    assert_eq!(column_count(&connection, "match_watchers", "named_revision"), 1);
+    assert!(has_table(&connection, "private_game_reports"));
+    assert!(has_table(&connection, "points_pairs"));
+    assert_library_files_ran(&connection);
+    // The settled database opens again as it is.
+    migrate(&mut connection, MIGRATIONS).unwrap();
+    assert_every_file_recorded(&connection);
+}
+
 /// A settle moves a record only to a file the list it is given has, as
-/// `check_records` reads it: with 073 not listed, 068 is left as recorded.
+/// `check_records` reads it: with 077 not listed, 068 stays as recorded and
+/// 067's file still moves to 076.
 #[test]
 fn a_record_is_not_moved_to_a_file_the_list_lacks() {
     let mut connection = Connection::open_in_memory().unwrap();
     migrate(&mut connection, &line_with(&[ROSTERS, FRIEND_CODES])).unwrap();
-    let listed = &MIGRATIONS[..72];
+    let listed: Vec<Migration> = MIGRATIONS
+        .iter()
+        .copied()
+        .filter(|migration| migration.version != 77)
+        .collect();
     let transaction = connection.transaction().unwrap();
-    settle_renumbered(&transaction, listed).unwrap();
+    settle_renumbered(&transaction, &listed).unwrap();
     transaction.commit().unwrap();
     let versions: Vec<i64> = records(&connection).iter().map(|r| r.0).collect();
-    assert_eq!(&versions[versions.len() - 2..], [68, 72]);
+    assert_eq!(&versions[versions.len() - 2..], [68, 76]);
+}
+
+#[test]
+fn links_keep_their_rows_and_take_claims_after_074() {
+    let mut connection = Connection::open_in_memory().unwrap();
+    let to_073: Vec<Migration> = MIGRATIONS
+        .iter()
+        .copied()
+        .filter(|m| m.version <= 73)
+        .collect();
+    migrate(&mut connection, &to_073).unwrap();
+    // The rows stand alone: nothing they reference is the migration's.
+    connection
+        .pragma_update(None, "foreign_keys", "OFF")
+        .unwrap();
+    let insert = |id: &str, via: &str, revoked: Option<i64>| {
+        format!(
+            "INSERT INTO links (id, account_id, connection_id, ember_id, approved_via, claim_id, consented_at, approved_at, revoked_at)
+             VALUES ('{id}', 'ext_{id}', 'conn', 'emb_{id}', '{via}', 'evidence', 1, 2, {})",
+            revoked.map_or("NULL".to_owned(), |at| at.to_string())
+        )
+    };
+    connection
+        .execute_batch(&insert("a", "discord", None))
+        .unwrap();
+    connection
+        .execute_batch(&insert("b", "site", Some(3)))
+        .unwrap();
+    assert!(
+        connection
+            .execute_batch(&insert("c", "claim", None))
+            .is_err()
+    );
+
+    migrate(&mut connection, MIGRATIONS).unwrap();
+    let kept: Vec<(String, String, Option<i64>)> = connection
+        .prepare("SELECT id, approved_via, revoked_at FROM links ORDER BY id")
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    assert_eq!(
+        kept,
+        vec![
+            ("a".to_owned(), "discord".to_owned(), None),
+            ("b".to_owned(), "site".to_owned(), Some(3)),
+        ]
+    );
+    connection
+        .execute_batch(&insert("c", "claim", None))
+        .unwrap();
+    // The partial unique indexes came back with the table.
+    let mut again = insert("d", "claim", None);
+    again = again.replace("'ext_d'", "'ext_c'");
+    assert!(connection.execute_batch(&again).is_err());
 }

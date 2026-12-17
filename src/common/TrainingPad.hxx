@@ -1,8 +1,11 @@
 #pragma once
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <mutex>
+#include <string>
 #include <vector>
+#include "ButtonLayoutTypes.hxx"
 #include "MenuButtons.hxx"
 #include "PadKind.hxx"
 #include "TrainingCallInput.hxx"
@@ -51,6 +54,13 @@
 // whether or not it opens anything (TrainingPadEvents::owned), so the game
 // never takes it for its pause, under the call too.
 namespace sf4e { namespace input {
+// One bound action's physical button for one device, 0 for none, and the name
+// the pad gives it, empty for none.
+struct BoundPadButton { std::uint32_t mask = 0; std::string name; };
+// The buttons of the Training actions (gamepads::BoundGroup::Training) for one
+// device, by gamepads::BoundAction: record, play, reset, save and the
+// controls' own button. The menu actions' entries stay empty.
+using TrainingButtons = std::array<BoundPadButton, gamepads::BoundActionCount>;
 // Called: the room calls the player back and the controls stay shut. GoNow:
 // also, the banner offers go now on this pad.
 enum class TrainingCall { None, Called, GoNow };
@@ -123,10 +133,14 @@ private:
 // thread: a position reset or save, or Record or Play (the chord on standby,
 // or the player's own buttons); each with the Training battle (its generation) and
 // the pad owner (epoch) it was pressed under. A save keeps where the fighters
-// stood as its Back went down.
+// stood as its Back, or the player's own Save button, went down. The source
+// tells the pad's View apart from the player's own buttons: the Training
+// setting that leaves View to the fight turns off only View's reset and save.
 struct TrainingPadEvent {
     enum class Kind : std::uint8_t { Reset, Save, Record, Play };
+    enum class Source : std::uint8_t { View, Bound };
     Kind kind = Kind::Reset;
+    Source source = Source::View;
     std::uint64_t generation = 0;
     std::uint32_t epoch = 0;
     float place[2] = {0, 0};
@@ -275,25 +289,46 @@ private:
     bool held_ = false;
 };
 
-// The player's own Record and Play buttons (gamepads::TrainingRecordButton and
-// TrainingPlayButton, from the button layout page), on the game thread beside
-// the gesture: each fresh press is Record or Play, as F7 and F8 are. They act
-// only with the controls shut, no call, no Back held and the fight holding the
-// pad (live); a button held through any of those counts once pressed again.
+// The event each Training action's own button posts, as F7, F8 and View's
+// tap and hold do. The controls' button is not here: the gesture reads it.
+struct TrainingPress { gamepads::BoundAction action; TrainingPadEvent::Kind kind; };
+constexpr std::array<TrainingPress, 4> TrainingPresses = {{
+    {gamepads::TrainingRecordButton, TrainingPadEvent::Kind::Record}, {gamepads::TrainingPlayButton, TrainingPadEvent::Kind::Play},
+    {gamepads::TrainingResetButton, TrainingPadEvent::Kind::Reset}, {gamepads::TrainingSaveButton, TrainingPadEvent::Kind::Save}}};
+// The player's own Training buttons (TrainingPresses, bound on the button
+// layout page), on the game thread beside the gesture: each fresh press is its
+// event. They act only with the controls shut, no call, no Back held and the
+// fight holding the pad (live); a button held through any of those counts once
+// pressed again.
 class TrainingButtonPresses {
 public:
-    struct Pressed { bool record = false, play = false; };
-    Pressed Update(std::uint32_t physical, const TrainingButtons& buttons, bool open, TrainingCall call, bool live) {
-        const bool record = buttons.record && (physical & buttons.record), play = buttons.play && (physical & buttons.play);
+    // The events pressed this sample, in TrainingPresses order.
+    std::vector<TrainingPadEvent::Kind> Update(std::uint32_t physical, const TrainingButtons& buttons, bool open, TrainingCall call, bool live) {
         const bool ready = live && !open && call == TrainingCall::None && !(physical & PhysicalBack);
-        Pressed pressed;
-        pressed.record = ready && record && !record_; pressed.play = ready && play && !play_;
-        record_ = record; play_ = play;
+        std::vector<TrainingPadEvent::Kind> pressed;
+        for (std::size_t i = 0; i < TrainingPresses.size(); ++i) {
+            const auto mask = buttons[TrainingPresses[i].action].mask;
+            const bool down = mask && (physical & mask);
+            if (ready && down && !held_[i]) pressed.push_back(TrainingPresses[i].kind);
+            held_[i] = down;
+        }
         return pressed;
     }
     // The pad changed, lost focus or left Training: a button still held counts only once pressed again.
-    void Reset() { record_ = play_ = true; }
+    void Reset() { held_.fill(true); }
 private:
-    bool record_ = false, play_ = false;
+    std::array<bool, TrainingPresses.size()> held_{};
 };
+// Every Training action but the controls' has a row in TrainingPresses, so a
+// button bound to one, which Training's fight table drops, always does something.
+constexpr bool TrainingPressesComplete() {
+    for (unsigned action = 0; action < gamepads::BoundActionCount; ++action) {
+        if (!gamepads::InGroup(action, gamepads::BoundGroup::Training) || action == gamepads::TrainingControlsButton) continue;
+        bool listed = false;
+        for (std::size_t i = 0; i < TrainingPresses.size(); ++i) listed = listed || TrainingPresses[i].action == action;
+        if (!listed) return false;
+    }
+    return true;
+}
+static_assert(TrainingPressesComplete(), "a Training action has no event in TrainingPresses");
 } }

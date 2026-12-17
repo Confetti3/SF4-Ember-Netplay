@@ -377,19 +377,22 @@ fn settles_early(current: &Match, reports: &[(String, GameReport)]) -> Result<bo
         && !current.policy()?.reviews_disputes)
 }
 
+/// The permitted games whose reports are late, read off migration 073's
+/// index of permitted games alone (the few open now) rather than every game
+/// ever played: the maintenance pass runs it every 10 s holding the database.
+const LATE: &str = "SELECT match_id, id, first_report_at, CASE WHEN first_report_at IS NULL THEN 'no_reports' ELSE 'report_missing' END
+       FROM attempts INDEXED BY attempts_permitted
+      WHERE state = 'permitted'
+        AND ((first_report_at IS NOT NULL AND first_report_at <= ?1)
+          OR (first_report_at IS NULL AND start_by <= ?2))";
+
 /// Holds attempts whose second report never came, and permitted games that
 /// nobody reported at all. Runs with the bridge's other maintenance.
 pub fn expire(tx: &Transaction<'_>, ctx: &Ctx) -> Result<()> {
     // Lone reports are taken from the shortest wait; those still short of
     // `PARTNER_SECS` are few and are dropped below unless they settle early.
     let due = tx
-        .prepare(
-            "SELECT match_id, id, first_report_at, CASE WHEN first_report_at IS NULL THEN 'no_reports' ELSE 'report_missing' END
-               FROM attempts
-              WHERE state = 'permitted'
-                AND ((first_report_at IS NOT NULL AND first_report_at <= ?1)
-                  OR (first_report_at IS NULL AND start_by <= ?2))",
-        )?
+        .prepare(LATE)?
         .query_map(
             params![
                 ctx.now.saturating_sub(RESTART_PARTNER_SECS),
@@ -435,4 +438,22 @@ pub fn expire(tx: &Transaction<'_>, ctx: &Ctx) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Db;
+
+    /// Late reports are read off the permitted games' own index, never by a
+    /// walk of every game ever played.
+    #[tokio::test]
+    async fn late_reports_read_only_permitted_games() {
+        let db = Db::open(std::path::Path::new(":memory:")).unwrap();
+        let plan = db
+            .read(|tx| Ok(crate::db::query_plan(tx, LATE)?))
+            .await
+            .unwrap();
+        assert_eq!(plan, ["SCAN attempts USING INDEX attempts_permitted"], "{plan:?}");
+    }
 }

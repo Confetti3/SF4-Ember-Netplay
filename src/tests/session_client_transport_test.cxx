@@ -96,12 +96,15 @@ static void TestJoinRequestCarriesLatency() {
 	CHECK(none.Step() == 0 && !noneTransport->sent.back().at("admission").contains("latency"));
 }
 
+static void TestTerminalAckLifecycle();
+
 struct Observer { int ready = 0, synced = 0, error = 0; };
 int main() {
 	TestFailedRoomCanLeaveAfterNativeTeardown();
 	TestJoinRejectionBelongsToOneConnection();
 	TestPublicJoinRejectionWording();
 	TestJoinRequestCarriesLatency();
+	TestTerminalAckLifecycle();
 	Observer observer;
 	SessionClient::Callbacks callbacks = {};
 	callbacks.data = &observer;
@@ -109,7 +112,8 @@ int main() {
 	callbacks.OnBattleSynced = [](SessionClient*, const SessionClient::Callbacks& c) { ++static_cast<Observer*>(c.data)->synced; };
 	callbacks.OnError = [](SessionClient::ErrorType, SessionClient*, const SessionClient::Callbacks& c) { ++static_cast<Observer*>(c.data)->error; };
 	std::string name = "Player";
-	SessionClient client(callbacks, "build", 30000, name);
+	std::uint64_t joinMs = 0;
+	SessionClient client(callbacks, "build", 30000, name, [&] { return joinMs; });
 	CHECK(client.Step() == 0);
 	CHECK(client.Lobby_Ready() == session::SendResult::NotConnected);
 	for (int invalid : {-1, 22, 23, 30, 255, INT32_MAX})
@@ -130,7 +134,13 @@ int main() {
 			// sends. A transient queue failure must leave the request pending.
 			CHECK(transport->sent.size() == 1);
 			transport->writable = true;
-			CHECK(client.Step() == 0);
+			joinMs += 100;
+			CHECK(client.Step() == 0 && transport->sent.size() == 2);
+			joinMs += 499;
+			for (int poll = 0; poll < 80; ++poll) CHECK(client.Step() == 0);
+			CHECK(transport->sent.size() == 2);
+			++joinMs;
+			CHECK(client.Step() == 0 && transport->sent.size() == 3);
 		}
 		CHECK(transport->sent.back()["type"] == "join_req");
 		CHECK(transport->sent.back()["username"] == "Player");
@@ -152,6 +162,7 @@ int main() {
 		const auto admittedJoinRequests = std::count_if(transport->sent.begin(), transport->sent.end(), [](const json& message) {
 			return message.value("type", std::string()) == "join_req";
 		});
+		joinMs += 3000;
 		for (int tick = 0; tick < 20; ++tick) CHECK(client.Step() == 0);
 		CHECK(std::count_if(transport->sent.begin(), transport->sent.end(), [](const json& message) {
 			return message.value("type", std::string()) == "join_req";
@@ -714,6 +725,36 @@ int main() {
 		CHECK(roomTransport->sent.size() == sentBeforeScoped);
 		CHECK(roomClient.TakeActionReply(actionReply) && actionReply.actionId == scopedId && !actionReply.accepted);
 	}
+	roomClient.Disconnect();
+	std::cout << "Client transport/readiness/lifecycle tests passed\n";
+}
+
+static void TestTerminalAckLifecycle() {
+	std::uint64_t nowMs = 10000;
+	std::string name = "Player";
+	SessionClient roomClient({}, "build", 30000, name, [&] { return nowMs; });
+	roomClient.RequireCustomRooms();
+	SessionClient::ActionReply actionReply;
+	protocol::RoomSnapshotMessage roomMessage;
+	auto& roomSnapshot = roomMessage.snapshot;
+	roomSnapshot.roomEpoch = 1;
+	roomSnapshot.name = "Room";
+	roomSnapshot.revision = 1;
+	roomSnapshot.capacity = 2;
+	roomSnapshot.host = roomSnapshot.localMember = 1;
+	roomSnapshot.members = {room::Member{1, name, {"room", "player"}, true, room::MemberStatus::Seated, 0, 0, 1}};
+	roomSnapshot.members.front().incarnation = 11;
+	for (std::size_t table = 0; table < room::TableCount; ++table) roomSnapshot.tables[table].id = static_cast<std::uint8_t>(table);
+	roomSnapshot.tables[0].p1 = 1;
+	const auto connect = [&]() {
+		auto* transport = new MockClient();
+		CHECK(roomClient.Connect(std::unique_ptr<session::ClientTransport>(transport), false) == 0);
+		transport->state = session::ConnectionState::Connected;
+		transport->Push(json(roomMessage));
+		CHECK(roomClient.Step() == 0 && roomClient.RoomSnapshotReceivedMs() == nowMs);
+		return transport;
+	};
+	auto* roomTransport = connect();
 	// MatchEnded is an outcome notification, not an automatic receipt release.
 	// The explicit acknowledgement remains in the client queue until the
 	// authenticated action reply arrives, which lets the native owner fence it
@@ -736,21 +777,44 @@ int main() {
 	roomTransport->Push(json(terminalReply));
 	CHECK(roomClient.Step() == 0);
 	CHECK(roomClient.TakeActionReply(actionReply) && actionReply.actionId == terminalActionId && actionReply.accepted);
-	// A delayed accepted reply can arrive after more than 72 client ticks. The
-	// terminal retry keeps one stable action identity, so latency cannot evict
-	// the only authenticated proof that retires the exact receipt.
+	// An unsent action retries promptly, but a fast poll loop on a congested
+	// relay must not fill the authority's journal with duplicate receipts.
+	const auto beforeAck = roomTransport->sent.size();
+	roomTransport->writable = false;
 	CHECK(roomClient.AcknowledgeTerminal(0, 8) == session::SendResult::Queued);
 	CHECK(roomClient.Step() == 0);
+	roomTransport->writable = true;
+	nowMs += 99;
+	CHECK(roomClient.Step() == 0 && roomTransport->sent.size() == beforeAck);
+	++nowMs;
+	CHECK(roomClient.Step() == 0 && roomTransport->sent.size() == beforeAck + 1);
 	const auto delayedAckId = roomTransport->sent.back()["action"]["action_id"].get<std::uint64_t>();
-	for (int tick = 0; tick < 80; ++tick) CHECK(roomClient.Step() == 0);
-	CHECK(roomTransport->sent.back()["action"]["action_id"].get<std::uint64_t>() == delayedAckId);
+	for (const auto waitMs : {500, 1000, 2000, 2000}) {
+		const auto beforeRetry = roomTransport->sent.size();
+		nowMs += waitMs - 1;
+		for (int tick = 0; tick < 80; ++tick) CHECK(roomClient.Step() == 0);
+		CHECK(roomTransport->sent.size() == beforeRetry);
+		++nowMs;
+		if (waitMs == 1000) {
+			roomTransport->writable = false;
+			CHECK(roomClient.Step() == 0);
+			roomTransport->writable = true;
+			nowMs += 99;
+			CHECK(roomClient.Step() == 0 && roomTransport->sent.size() == beforeRetry);
+			++nowMs;
+		}
+		CHECK(roomClient.Step() == 0 && roomTransport->sent.size() == beforeRetry + 1);
+		CHECK(roomTransport->sent.back()["action"]["action_id"].get<std::uint64_t>() == delayedAckId);
+	}
 	protocol::RoomResultMessage delayedAckReply; delayedAckReply.actionId = delayedAckId;
 	delayedAckReply.result.accepted = true; delayedAckReply.result.snapshot = roomClient.GetRoomSnapshot();
+	const auto beforeReply = roomTransport->sent.size();
+	nowMs += 2000;
 	roomTransport->Push(json(delayedAckReply)); CHECK(roomClient.Step() == 0);
+	CHECK(roomClient.RoomSnapshotReceivedMs() == nowMs);
+	nowMs += 3000;
+	CHECK(roomClient.Step() == 0 && roomTransport->sent.size() == beforeReply);
 	CHECK(roomClient.TakeActionReply(actionReply) && actionReply.actionId == delayedAckId && actionReply.accepted);
-	const auto afterDelayedReply = roomTransport->sent.size();
-	for (int tick = 0; tick < 16; ++tick) CHECK(roomClient.Step() == 0);
-	CHECK(roomTransport->sent.size() == afterDelayedReply);
 
 	// If the action reply is lost entirely, a newer authenticated projection can
 	// confirm completion only after this client observed the obligation pending.
@@ -763,7 +827,6 @@ int main() {
 	roomSnapshot.terminalPending[0] = true;
 	roomSnapshot.localTerminalGenerations[0] = 7;
 	++roomSnapshot.revision;
-	roomMessage.snapshot = roomSnapshot;
 	roomTransport->Push(json(roomMessage)); CHECK(roomClient.Step() == 0);
 	CHECK(roomClient.AcknowledgeTerminal(0, 9) == session::SendResult::Queued);
 	CHECK(roomClient.Step() == 0);
@@ -772,27 +835,55 @@ int main() {
 	roomSnapshot.terminalPending[0] = false;
 	roomSnapshot.localTerminalGenerations[0] = 0;
 	++roomSnapshot.revision;
-	roomMessage.snapshot = roomSnapshot;
 	roomTransport->Push(json(roomMessage)); CHECK(roomClient.Step() == 0);
 	const auto beforeRequiredRetry = roomTransport->sent.size();
-	for (int tick = 0; tick < 8; ++tick) CHECK(roomClient.Step() == 0);
-	CHECK(roomTransport->sent.size() > beforeRequiredRetry);
+	nowMs += 500;
+	CHECK(roomClient.Step() == 0 && roomTransport->sent.size() == beforeRequiredRetry + 1);
 	CHECK(roomTransport->sent.back()["action"]["action_id"].get<std::uint64_t>() == lostReplyAction);
 	roomSnapshot.localTerminalPending = true;
 	roomSnapshot.terminalPending[0] = true;
 	roomSnapshot.localTerminalGenerations[0] = 9;
 	++roomSnapshot.revision;
-	roomMessage.snapshot = roomSnapshot;
 	roomTransport->Push(json(roomMessage)); CHECK(roomClient.Step() == 0);
 	roomSnapshot.localTerminalPending = false;
 	roomSnapshot.terminalPending[0] = false;
 	roomSnapshot.localTerminalGenerations[0] = 0;
 	++roomSnapshot.revision;
-	roomMessage.snapshot = roomSnapshot;
+	const auto beforeConfirmation = roomTransport->sent.size();
+	nowMs += 1000;
 	roomTransport->Push(json(roomMessage)); CHECK(roomClient.Step() == 0);
-	const auto afterSnapshotConfirmation = roomTransport->sent.size();
-	for (int tick = 0; tick < 16; ++tick) CHECK(roomClient.Step() == 0);
-	CHECK(roomTransport->sent.size() == afterSnapshotConfirmation);
+	nowMs += 3000;
+	CHECK(roomClient.Step() == 0 && roomTransport->sent.size() == beforeConfirmation);
+
+	// A refusal isn't queue pressure. Keep the same schedule, dropping only
+	// after three WrongGeneration replies, not any three refusals.
+	CHECK(roomClient.AcknowledgeTerminal(0, 10) == session::SendResult::Queued);
+	CHECK(roomClient.Step() == 0);
+	protocol::RoomResultMessage refused;
+	refused.actionId = roomTransport->sent.back()["action"]["action_id"].get<std::uint64_t>();
+	refused.result.snapshot = roomSnapshot;
+	refused.result.accepted = false;
+	const auto reject = [&](room::RejectReason reason, unsigned waitMs, bool expectRetry) {
+		refused.result.reason = reason;
+		const auto count = roomTransport->sent.size();
+		roomTransport->Push(json(refused));
+		CHECK(roomClient.Step() == 0);
+		nowMs += waitMs - 1;
+		CHECK(roomClient.Step() == 0 && roomTransport->sent.size() == count);
+		++nowMs;
+		CHECK(roomClient.Step() == 0);
+		CHECK(roomTransport->sent.size() == count + (expectRetry ? 1 : 0));
+		if (expectRetry) CHECK(roomTransport->sent.back()["action"]["action_id"] == refused.actionId);
+	};
+	reject(room::RejectReason::Unauthorized, 500, true);
+	reject(room::RejectReason::WrongGeneration, 1000, true);
+	reject(room::RejectReason::WrongGeneration, 2000, true);
+	reject(room::RejectReason::WrongGeneration, 2000, false);
+	CHECK(roomClient.AcknowledgeTerminal(0, 11) == session::SendResult::Queued);
+	CHECK(roomClient.Step() == 0);
 	roomClient.Disconnect();
-	std::cout << "Client transport/readiness/lifecycle tests passed\n";
+	CHECK(roomClient.RoomSnapshotReceivedMs() == 0);
+	nowMs += 3000;
+	roomTransport = connect();
+	CHECK(roomClient.Step() == 0 && roomTransport->sent.size() == 1 && roomTransport->sent.front()["type"] == "hello");
 }

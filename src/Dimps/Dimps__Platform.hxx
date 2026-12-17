@@ -136,6 +136,9 @@ namespace Dimps {
 				int (D3D::* LimitFrame)(float frameDelta);
 				// Fills the present parameters for device creation and Reset.
 				void (D3D::* BuildPresentParameters)();
+				// Builds the present parameters, creates the device and takes its
+				// render target and depth stencil into GetDefaultTargets. 0 when made.
+				DWORD (D3D::* CreateDevice)();
 			} __privateMethods;
 
 			typedef struct __publicMethods {
@@ -176,12 +179,22 @@ namespace Dimps {
 			static int* GetLimiterSkips(D3D* d) {
 				return (int*)((unsigned int)d + 0x204);
 			}
+			// The render target and depth stencil the game draws to by default,
+			// taken after CreateDevice and each Reset (0x771BD0), released before
+			// Reset; the game never asks the device for its backbuffer.
+			static IDirect3DSurface9** GetDefaultTargets(D3D* d) {
+				return (IDirect3DSurface9**)((unsigned int)d + 0x184);
+			}
 			static D3DPRESENT_PARAMETERS* GetPresentParameters(D3D* d) {
 				return (D3DPRESENT_PARAMETERS*)((unsigned int)d + 0x1c);
 			}
 			// The display settings BuildPresentParameters (0x7719D0) builds from.
 			static DisplayBlock* GetDisplay(D3D* d) {
 				return (DisplayBlock*)((unsigned int)d + 0x24c);
+			}
+			// The monitor of the adapter the game draws on; null without one.
+			static HMONITOR AdapterMonitor(D3D* d) {
+				return d->lpD3D ? d->lpD3D->GetAdapterMonitor(d->adapterOrdinal) : nullptr;
 			}
 		};
 

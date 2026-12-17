@@ -460,6 +460,7 @@ async fn departure_rejoin_a_match_and_leaving_the_room() {
             local_port: 41_001,
             max_packet: 1200,
             dial: false,
+            role: crate::transport::LinkRole::Fighter,
         })
         .await;
     let rows = nodes[0]

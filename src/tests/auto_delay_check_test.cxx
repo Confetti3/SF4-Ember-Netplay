@@ -272,8 +272,11 @@ static void Games() {
     unmeasured.Seat("a", 10, 1, 0);
     CHECK(!unmeasured.Played(true, Game("a", polls - 1, 150, 150)) && !unmeasured.Measured("a") && unmeasured.Delay("a") == 2);
     CHECK(unmeasured.Played(true, Game("a", polls, 150, 150)) && unmeasured.Measured("a") && unmeasured.Delay("a") == 2);
-    CHECK(unmeasured.Played(true, Game("a", polls, 90, 90)) && unmeasured.Delay("a") == 2 && unmeasured.Played(true, Game("a", polls, 80, 80)) &&
+    // A game's ping reads a frame above the link, so the first band ends at 97 ms of it.
+    CHECK(unmeasured.Played(true, Game("a", polls, 98, 98)) && unmeasured.Delay("a") == 2 && unmeasured.Played(true, Game("a", polls, 97, 97)) &&
         unmeasured.Delay("a") == 1);
+    // A link the check rates one frame reads 82 ms in game, 100 at the tail: still one frame.
+    CHECK(unmeasured.Played(true, Game("a", polls, 82, 100)) && unmeasured.Delay("a") == 1);
     // The next opponent starts over: a game against the last one means nothing for them.
     unmeasured.Seat("b", 20, 2, 60000);
     CHECK(!unmeasured.Measured("b") && !unmeasured.Played(true, Game("a", polls, 300, 300)) && unmeasured.Delay("b") == 2);
@@ -314,11 +317,12 @@ static void Bands() {
     // 150 ms: SF4's second band, the other game's third.
     CHECK(sf4Check.Recommended("a") == 2 && sf4Check.Delay("a") == 2 && sf4Check.Delay("a", sf4e::AutoDelayStyle::Smooth) == 3);
     CHECK(otherCheck.Recommended("a") == 3 && otherCheck.Delay("a") == 3 && otherCheck.Delay("a", sf4e::AutoDelayStyle::Smooth) == 4);
-    // A game played at 90 ms: SF4's second band, the other game's first.
-    CHECK(sf4Check.Played(true, Game("a", polls, 90, 90)) && otherCheck.Played(true, Game("a", polls, 90, 90)));
+    // A game played at 115 ms is 98 ms once the poll's frame is given back:
+    // SF4's second band, the other game's first.
+    CHECK(sf4Check.Played(true, Game("a", polls, 115, 115)) && otherCheck.Played(true, Game("a", polls, 115, 115)));
     CHECK(sf4Check.Recommended("a") == 2 && otherCheck.Recommended("a") == 1);
-    CHECK(otherCheck.Basis("a").source == AutoDelayBasis::Source::Game && otherCheck.Basis("a").rtt.medianMs == 90 &&
-        otherCheck.Basis("a").rtt.p95Ms == 90);
+    CHECK(otherCheck.Basis("a").source == AutoDelayBasis::Source::Game && otherCheck.Basis("a").rtt.medianMs == 115 &&
+        otherCheck.Basis("a").rtt.p95Ms == 115);
 }
 
 int main() {

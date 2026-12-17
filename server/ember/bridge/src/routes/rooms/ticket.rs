@@ -144,7 +144,7 @@ pub async fn ticket(
             version: play::VERSION,
             bridge_id: state.config.bridge_id.clone(),
             room_id,
-            ember_id: player.ember_id,
+            ember_id: player.ember_id.clone(),
             endpoint_id,
             issued_at: now,
             expires_at: now + TICKET_SECS,
@@ -160,5 +160,6 @@ pub async fn ticket(
         ticket: signed,
     };
     admission.check().map_err(|_| ApiFailure::unavailable())?;
+    state.playing(&player.ember_id, crate::online::Game::Usf4);
     Ok(json(StatusCode::CREATED, &admission))
 }

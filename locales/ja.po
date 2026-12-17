@@ -2064,6 +2064,12 @@ msgstr "ボーダーレス"
 msgid "player.borderless_detail"
 msgstr "ゲームが枠のないウィンドウで画面を埋め、画面本来の解像度の16:9で描画されます。横長や縦長の画面では黒帯が表示されます。オンの間は、Alt+Enterとゲーム本体の解像度・フルスクリーン設定は効きません。そこでの選択はオフにしたときのために保存されます。このPCだけに影響します。変更は次回ゲーム起動時に反映されます。"
 
+msgid "player.actual_size"
+msgstr "実寸表示"
+
+msgid "player.actual_size_detail"
+msgstr "フルスクリーンで、ゲームの画面を画面全体に引き伸ばさず、解像度どおりの大きさで中央に表示し、周りを黒にします。画面を小さくしたい場合は、ゲームのオプションで低い解像度を選んでください。ボーダーレスではこの設定は使われません。このPCだけに影響します。変更は次にゲームを起動したときに適用されます。"
+
 msgid "size.small"
 msgstr "小"
 
@@ -3577,7 +3583,7 @@ msgid "runtime.match_connection_lost"
 msgstr "対戦の接続が切れました。"
 
 msgid "runtime.opponent_disconnected"
-msgstr "対戦相手の接続が切れました。対戦は終了です。"
+msgstr "対戦相手の接続が切れました。この対戦はカウントされません。"
 
 msgid "runtime.leaving_spectator"
 msgstr "観戦を終了しています。"
@@ -3592,7 +3598,7 @@ msgid "runtime.returning_room"
 msgstr "ルームに戻っています。"
 
 msgid "runtime.table_game_cancelled"
-msgstr "この対戦席のゲームはキャンセルされました。ルームに戻って再度準備完了にしてください。"
+msgstr "対戦がキャンセルされました。この対戦はカウントされません。両者が再度準備完了にすると、やり直しになります。"
 
 msgid "runtime.match_start_timeout"
 msgstr "1分以内にゲームが始まらなかったため、両プレイヤーのゲームをキャンセルしました。ルームで再度準備完了にしてください。"
@@ -3809,6 +3815,9 @@ msgstr " 観戦は終了します。"
 
 msgid "room.leave.host"
 msgstr " 別のメンバーがホストになります。"
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\n順番待ち：{3} / 観戦：{4}\nあなた：{5}"
@@ -5655,6 +5664,9 @@ msgstr "試合のルームにいます"
 msgid "tournament.state.waiting_opponent"
 msgstr "対戦相手を待っています"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "大会サービスを待っています"
 
@@ -5663,6 +5675,9 @@ msgstr "試合終了"
 
 msgid "tournament.state.failed"
 msgstr "停止しました"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "プレイをやめる"
@@ -5697,6 +5712,12 @@ msgstr "この試合のルームを開くか、参加します。各対戦の結
 msgid "tournament.organizer_detail"
 msgstr "この試合の結果は主催者が入力します。Emberではプレイしません。"
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "大会がこの試合を準備中か、試合の対戦が進行中です。準備ができると、ここに「プレイ」が表示されます。"
+
 msgid "tournament.finished_detail"
 msgstr "この試合は終了しました。"
 
@@ -5725,7 +5746,7 @@ msgid "tournament.done_notice"
 msgstr "大会の試合が終了しました。"
 
 msgid "tournament.connection_lost_notice"
-msgstr "対戦相手との接続が切れました。大会が新しい試合を用意するのを待っています。"
+msgstr "対戦相手との接続が切れました。大会が試合を再び用意すると、「大会の試合」に表示されます。何も来ない場合は、大会サイトを確認してください。"
 
 msgid "tournament.stopped_notice"
 msgstr "大会の試合が停止しました。{0}"
@@ -5755,7 +5776,10 @@ msgid "tournament.link_opened"
 msgstr "大会サイトがあなたの試合を開きました。準備ができ次第、Emberがそのルームに参加します。"
 
 msgid "tournament.assigned_notice"
-msgstr "大会の試合の準備ができました。「Ember ID」、「大会の試合」の順に開いてください。"
+msgstr "大会の試合の準備ができました。"
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "大会の試合リンクが届きました。今のルームから退出し、大会の試合からプレイしてください。"
@@ -5992,7 +6016,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "対戦の経路で確認: 直接、{0} ms、変動{1} ms。"
 
 msgid "room.latency.tip.checked_relay"
-msgstr "対戦の経路で確認: 中継、{0} ms、変動{1} ms。"
+msgstr "中継経由で確認: {0} ms、変動{1} ms。対戦が直接接続されれば、より速くなります。"
 
 msgid "room.latency.tip.measuring"
 msgstr "Pingを測定中..."
@@ -7953,11 +7977,23 @@ msgstr "選択してから、トレーニングで録画を開始・停止する
 msgid "button_layout.training_play_detail"
 msgstr "選択してから、トレーニングで選んだスロットを再生・停止するボタンを押してください。F8と同じ働きです。トレーニングではそのボタンは再生だけを行い、対戦では攻撃のままです。"
 
+msgid "button_layout.training_reset"
+msgstr "トレーニングリセット"
+
+msgid "button_layout.training_save"
+msgstr "トレーニング保存"
+
+msgid "button_layout.training_reset_detail"
+msgstr "選択してから、トレーニングで両方のファイターを保存した位置に戻すボタンを押してください。Viewを短く押すのと同じ働きです。トレーニングではそのボタンはリセットだけを行い、対戦では攻撃のままです。"
+
+msgid "button_layout.training_save_detail"
+msgstr "選択してから、トレーニングで位置を保存するボタンを押してください。Viewを長押しするのと同じ働きです。トレーニングではそのボタンは保存だけを行い、対戦では攻撃のままです。"
+
 msgid "button_layout.training_clear"
 msgstr "トレーニングのボタンを消す"
 
 msgid "button_layout.training_clear_detail"
-msgstr "トレーニングの録画ボタンと再生ボタンをオフにします。"
+msgstr "トレーニングの録画、再生、リセット、保存ボタンをオフにします。"
 
 msgid "button_layout.training_cleared"
 msgstr "トレーニングのボタンをオフにしました。"
@@ -9456,27 +9492,6 @@ msgstr "対戦中にメッセージ入力欄を開くキーです。Enterをゲ�
 
 msgid "key.enter"
 msgstr "Enter"
-
-msgid "settings.quick_lines"
-msgstr "クイックチャット"
-
-msgid "settings.quick_lines_detail"
-msgstr "対戦中に戻るを押しながら方向キーを押すか、F1〜F4を押すと、ルームにクイックチャットを送信します。戻るを押している間、キャラクターは動きません。"
-
-msgid "settings.quick_slot_up"
-msgstr "戻る + 上 (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "戻る + 右 (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "戻る + 下 (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "戻る + 左 (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "送信される内容です。左右で別のものを選べます。"
 
 msgid "fightchat.prompt"
 msgstr "{0}でチャット"

@@ -1,7 +1,7 @@
 #Requires -Version 7
 # Takes a build that scripts/build-current.ps1 made on the Linux build PC (the clang-cl cross build,
 # docs/release/LAPTOP_BUILD.md) into this checkout's designated build directory, so packaging and publication
-# (package-team.ps1, github-release.ps1, publish-nightly.ps1) run here unchanged and nothing compiles here.
+# (package-team.ps1, release-team-build.ps1, publish-nightly.ps1) use these binaries without rebuilding.
 #
 #   pwsh scripts/import-build.ps1 -BuildHost laptop -RemoteSource /mnt/games/sf4-publish/sf4-current [-ReplaceBuildTree]
 #

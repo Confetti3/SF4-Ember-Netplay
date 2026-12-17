@@ -2064,6 +2064,12 @@ msgstr "无边框"
 msgid "player.borderless_detail"
 msgstr "游戏以无边框窗口填满屏幕，按屏幕原生分辨率以 16:9 绘制，在更宽或更高的屏幕上显示黑边。开启时，Alt+Enter 以及游戏自带的分辨率和全屏选项都不起作用；你在那里的选择会保留到关闭时使用。只影响这台电脑。更改将在下次启动游戏时生效。"
 
+msgid "player.actual_size"
+msgstr "实际大小"
+
+msgid "player.actual_size_detail"
+msgstr "全屏时，游戏画面按其分辨率的实际大小居中显示，周围为黑色，而不是拉伸到整个屏幕。想要更小的画面，请在游戏选项中选择更低的分辨率。无边框 不使用此设置。只影响这台电脑。更改在下次启动游戏时生效。"
+
 msgid "size.small"
 msgstr "小"
 
@@ -3577,7 +3583,7 @@ msgid "runtime.match_connection_lost"
 msgstr "对战连接已断开。"
 
 msgid "runtime.opponent_disconnected"
-msgstr "对手已断开连接，对战结束。"
+msgstr "对手已断开连接，本局不计。"
 
 msgid "runtime.leaving_spectator"
 msgstr "正在退出观战画面。"
@@ -3592,7 +3598,7 @@ msgid "runtime.returning_room"
 msgstr "正在返回房间。"
 
 msgid "runtime.table_game_cancelled"
-msgstr "此对战席的对战已取消。请返回房间重新准备。"
+msgstr "对战已取消，本局不计。双方重新准备后将重赛。"
 
 msgid "runtime.match_start_timeout"
 msgstr "对战未能在一分钟内开始，已为双方取消。请在房间中重新准备。"
@@ -3809,6 +3815,9 @@ msgstr " 您的观战画面将结束。"
 
 msgid "room.leave.host"
 msgstr " 另一名成员将成为房主。"
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\n队列：{3}／观战：{4}\n您：{5}"
@@ -5663,6 +5672,9 @@ msgstr "在对局房间中"
 msgid "tournament.state.waiting_opponent"
 msgstr "正在等待对手"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "正在等待赛事服务"
 
@@ -5671,6 +5683,9 @@ msgstr "对局已完成"
 
 msgid "tournament.state.failed"
 msgstr "已停止"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "停止进行"
@@ -5705,6 +5720,12 @@ msgstr "打开或加入此对局的房间。每局结果会自动发送给赛事
 msgid "tournament.organizer_detail"
 msgstr "此对局的结果由主办方录入，不通过 Ember 进行。"
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "赛事正在安排此对局，或其中一局正在进行。准备好后，这里会显示“开始”。"
+
 msgid "tournament.finished_detail"
 msgstr "此对局已结束。"
 
@@ -5733,7 +5754,7 @@ msgid "tournament.done_notice"
 msgstr "赛事对局已完成。"
 
 msgid "tournament.connection_lost_notice"
-msgstr "与对手的连接已断开。正在等待赛事安排新的对局。"
+msgstr "与对手的连接已断开。如果赛事重新安排此对局，它会显示在“赛事对局”中。如果没有出现，请查看赛事网站。"
 
 msgid "tournament.stopped_notice"
 msgstr "赛事对局已停止。{0}"
@@ -5763,7 +5784,10 @@ msgid "tournament.link_opened"
 msgstr "赛事网站打开了你的对局。Ember 会尽快进入对局房间。"
 
 msgid "tournament.assigned_notice"
-msgstr "有一场赛事对局已为你准备好。请打开“Ember ID”，再打开“赛事对局”。"
+msgstr "你的赛事对局已准备好。"
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "收到一个赛事对局链接。请先离开当前房间，再从赛事对局中进行。"
@@ -6000,7 +6024,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "在对局路径上检查：直连，{0} ms，波动 {1} ms。"
 
 msgid "room.latency.tip.checked_relay"
-msgstr "在对局路径上检查：中继，{0} ms，波动 {1} ms。"
+msgstr "经中继检查：{0} ms，波动 {1} ms。如果对战直连，速度会更快。"
 
 msgid "room.latency.tip.measuring"
 msgstr "正在测量网络延迟..."
@@ -7961,11 +7985,23 @@ msgstr "选择后，按下在训练中开始和停止录制的按钮，作用与
 msgid "button_layout.training_play_detail"
 msgstr "选择后，按下在训练中播放和停止所选槽位的按钮，作用与 F8 相同。在训练中该按钮只负责播放；在对战中它保留原来的攻击。"
 
+msgid "button_layout.training_reset"
+msgstr "训练重置"
+
+msgid "button_layout.training_save"
+msgstr "训练保存"
+
+msgid "button_layout.training_reset_detail"
+msgstr "选择后，按下在训练中让双方角色回到已保存位置的按钮，作用与轻按 View 相同。在训练中该按钮只负责重置；在对战中它保留原来的攻击。"
+
+msgid "button_layout.training_save_detail"
+msgstr "选择后，按下在训练中保存位置的按钮，作用与按住 View 相同。在训练中该按钮只负责保存；在对战中它保留原来的攻击。"
+
 msgid "button_layout.training_clear"
 msgstr "清除训练按钮"
 
 msgid "button_layout.training_clear_detail"
-msgstr "关闭训练录制按钮和播放按钮。"
+msgstr "关闭训练录制、播放、重置和保存按钮。"
 
 msgid "button_layout.training_cleared"
 msgstr "训练按钮已关闭。"
@@ -9464,27 +9500,6 @@ msgstr "对战中打开消息输入框的按键。如果 Enter 是你的游戏�
 
 msgid "key.enter"
 msgstr "Enter"
-
-msgid "settings.quick_lines"
-msgstr "快捷语"
-
-msgid "settings.quick_lines_detail"
-msgstr "对战中按住返回并按一个方向，或按 F1 到 F4，即可向房间发送快捷语。按住返回时你的角色会站着不动。"
-
-msgid "settings.quick_slot_up"
-msgstr "返回 + 上 (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "返回 + 右 (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "返回 + 下 (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "返回 + 左 (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "此按键发送的内容。按左或右可更换。"
 
 msgid "fightchat.prompt"
 msgstr "按 {0} 聊天"

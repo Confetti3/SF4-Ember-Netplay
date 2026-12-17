@@ -17,12 +17,12 @@
 //! record above 059 is refused, not adopted. A record of 055 to 059 is taken
 //! only when the schema shows its migration ran (`schema_shows`).
 //!
-//! Four numbers have meant other files than they mean now: 055, 067, and the
-//! shared library's own 067 and 068. A record of the file that was
-//! renumbered moves to its new number (`settle_unnamed_055`,
-//! `settle_renumbered`), so the file that kept the number still runs. The
-//! move is one way: a bridge rolled back to before it refuses the settled
-//! database, so a rollback is the database backup taken before the deploy.
+//! Five numbers have meant other files than they mean now: 055, 067, 068, 072
+//! and 073. A record of the file that was renumbered moves to its new number
+//! (`settle_unnamed_055`, `settle_renumbered`), so the file that kept the
+//! number still runs. The move is one way: a bridge rolled back to before it
+//! refuses the settled database, so a rollback is the database backup taken
+//! before the deploy.
 //!
 //! On this line every read of a table that carries `game` is scoped by game,
 //! so a database may hold rows of every game in `rooms::GAMES` (SFV Ember's
@@ -158,12 +158,17 @@ pub(super) const MIGRATIONS: &[Migration] = migrations![
     "069_moderation.sql",
     "070_moderation_people.sql",
     "071_steam_accounts.sql",
+    "072_claim_held_revision.sql",
+    "073_hot_query_indexes.sql",
+    "074_claimed_seats.sql",
+    "075_private_game_reports.sql",
     // The shared library's own, after SF4 Ember's: every game's fighters
     // (SFV's 45th), and the friend code a card shows where friends are kept
-    // on another bridge. They ran as 067 and 068 on SFV Ember's bridge, until
-    // SF4 Ember took those numbers (`RENUMBERED`).
-    "072_fighter_rosters.sql",
-    "073_card_friend_codes.sql",
+    // on another bridge. They ran as 067 and 068 on SFV Ember's bridge, then
+    // as 072 and 073 on this line, until SF4 Ember took those numbers for
+    // 072 to 075 (`RENUMBERED`).
+    "076_fighter_rosters.sql",
+    "077_card_friend_codes.sql",
 ];
 
 /// Checks what the database recorded against `migrations`, then applies each
@@ -257,14 +262,17 @@ fn settle_unnamed_055(tx: &Transaction<'_>) -> Result<(), OpenError> {
 ///   `067_archive_rounds.sql`, from the site's branch. The quick-join columns
 ///   are 068 now, the same file byte for byte, so a database that recorded
 ///   them as 67 (staging's, a developer's) runs the archive's rounds as 67.
-/// * The shared library's two files were 067 and 068 on SFV Ember's bridge
-///   until SF4 Ember's own 067 to 071 came onto this line. They are 072 and
-///   073 now, the same files byte for byte, so 067 to 071 run on SFV's
-///   database as on one that never had them. 073 is listed before the
-///   quick-join file, whose 068 it frees.
-const RENUMBERED: [(i64, &str, i64); 3] = [
-    (68, "068_card_friend_codes.sql", 73),
-    (67, "067_fighter_rosters.sql", 72),
+/// * The shared library's two files were 067 and 068 on SFV Ember's bridge,
+///   then 072 and 073 on this line after SF4 Ember's own 067 to 071 came
+///   onto it. They are 076 and 077 now, the same files byte for byte, so the
+///   files that took their numbers (067 to 075) run on SFV's database as on
+///   one that never had them. 077 is listed before the quick-join file, whose
+///   068 it frees.
+const RENUMBERED: [(i64, &str, i64); 5] = [
+    (73, "073_card_friend_codes.sql", 77),
+    (72, "072_fighter_rosters.sql", 76),
+    (68, "068_card_friend_codes.sql", 77),
+    (67, "067_fighter_rosters.sql", 76),
     (67, "067_room_quick_join.sql", 68),
 ];
 

@@ -9,7 +9,7 @@
 use std::{collections::BTreeSet, io, time::Duration};
 
 use iroh::{EndpointAddr, EndpointId};
-use openraft::{BasicNode, ChangeMembers};
+use openraft::BasicNode;
 use serde::{Deserialize, Serialize};
 use tokio::task::JoinHandle;
 
@@ -20,6 +20,7 @@ use crate::{
 
 mod deadline;
 mod departure;
+mod quorum;
 mod transfer;
 pub use deadline::{AUTHORITY_READ_CAP, AUTHORITY_READ_FLOOR, ReadDeadline};
 pub use crate::probe::{
@@ -76,6 +77,8 @@ pub struct RecoverySession {
     pub phase: RecoveryPhase,
     pub authority_digest: [u8; 32],
     serve_task: std::sync::Arc<tokio::sync::Mutex<Option<JoinHandle<()>>>>,
+    /// The last quorum read that answered, shared by every clone's `state`.
+    slow_read_grace: std::sync::Arc<quorum::SlowReadGrace>,
 }
 
 impl RecoverySession {
@@ -139,6 +142,7 @@ impl RecoverySession {
             phase: RecoveryPhase::Starting,
             authority_digest: [0; 32],
             serve_task: std::sync::Arc::new(tokio::sync::Mutex::new(Some(serve_task))),
+            slow_read_grace: Default::default(),
         };
         session.wait_for_local_leader().await?;
         Ok(session)
@@ -212,6 +216,7 @@ impl RecoverySession {
             phase: RecoveryPhase::Learner,
             authority_digest: [0; 32],
             serve_task: std::sync::Arc::new(tokio::sync::Mutex::new(Some(serve_task))),
+            slow_read_grace: Default::default(),
         })
     }
 
@@ -393,12 +398,7 @@ impl RecoverySession {
             return Ok(());
         }
         let _membership = self.coordinator.membership_operations.lock().await;
-        self.coordinator
-            .raft()
-            .change_membership(ChangeMembers::RemoveNodes(nodes), false)
-            .await
-            .map_err(|_| io::Error::other("coordination learner removal failed"))?;
-        Ok(())
+        self.coordinator.remove_nodes_locked(nodes).await
     }
 
     pub async fn request_self_removal(&self) -> io::Result<()> {
@@ -411,18 +411,6 @@ impl RecoverySession {
     }
 
     pub async fn state(&self) -> AuthorityState {
-        let metrics = self.coordinator.raft().metrics().borrow().clone();
-        // Runs every second: the shared value hashes its checkpoint once.
-        let committed = self.coordinator.store().committed().await;
-        let (revision, digest) = (committed.revision(), committed.digest());
-        let leader_id = metrics.current_leader.unwrap_or_default();
-        let leader = metrics
-            .membership_config
-            .membership()
-            .get_node(&leader_id)
-            .map(|node| node.addr.clone())
-            .unwrap_or_default();
-        let leader_local = metrics.current_leader == Some(self.incarnation);
         // `writable` means the committed authority is healthy and this helper
         // has a current quorum proof. Native code still gates proposals and
         // control effects on `leader_local`; followers must be able to report
@@ -439,30 +427,50 @@ impl RecoverySession {
         // did or did not commit. How long the read may take follows the
         // room's measured round trips, since a slow route is not a lost
         // quorum.
-        let read = self.read_deadline().await;
-        let quorum = if leader_local {
-            tokio::time::timeout(read.deadline, self.coordinator.authority_claim())
-                .await
-                .is_ok_and(|result| result.is_ok())
-        } else {
-            tokio::time::timeout(read.deadline, self.coordinator.read_barrier())
-                .await
-                .is_ok_and(|result| result.is_ok())
+        let deadline = self.read_deadline().await;
+        // Runs every second: the shared value hashes its checkpoint once. It
+        // is taken before the read because it waits for the store lock, which
+        // applying an entry holds; after the read it would delay the report
+        // past the moment the read was judged. The revision is reported with
+        // its digest, so both come from here: the judged revision or an
+        // earlier one.
+        let committed = self.coordinator.store().committed().await;
+        let read = async {
+            if self.coordinator.current_leader() == Some(self.incarnation) {
+                self.coordinator.authority_claim().await.map(drop)
+            } else {
+                self.coordinator.read_barrier().await
+            }
         };
-        let writable = quorum && metrics.current_leader.is_some();
+        // The term, leader and `writable` reported are the room as it stands
+        // when the read ends, the moment the read is judged in (`quorum`).
+        // One slow read after an answer may be excused there, within the
+        // grace's four seconds; the adaptive deadline still bounds every read.
+        // Nothing from here on awaits, so the report leaves at that moment.
+        let (writable, standing) = self
+            .slow_read_grace
+            .read(deadline.deadline, || self.coordinator.standing(), read)
+            .await;
+        let metrics = self.coordinator.raft().metrics().borrow().clone();
+        let leader = metrics
+            .membership_config
+            .membership()
+            .get_node(&standing.leader.unwrap_or_default())
+            .map(|node| node.addr.clone())
+            .unwrap_or_default();
         AuthorityState {
-            term: metrics.current_term,
-            revision,
+            term: standing.term,
+            revision: committed.revision(),
             incarnation: self.incarnation,
             leader,
             writable,
-            leader_local,
+            leader_local: standing.leader == Some(self.incarnation),
             phase: if writable { "writable" } else { "quorum_lost" }.into(),
-            applied_digest: hex_digest(&digest),
+            applied_digest: hex_digest(&committed.digest()),
             voter_count: metrics.membership_config.membership().voter_ids().count(),
             learner_count: metrics.membership_config.membership().learner_ids().count(),
-            read_deadline_ms: read.deadline_ms(),
-            read_rtt_ms: read.rtt_ms(),
+            read_deadline_ms: deadline.deadline_ms(),
+            read_rtt_ms: deadline.rtt_ms(),
         }
     }
 

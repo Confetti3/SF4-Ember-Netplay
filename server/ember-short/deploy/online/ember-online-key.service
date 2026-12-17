@@ -1,0 +1,16 @@
+[Unit]
+Description=Prepare the Ember online count key for this boot
+After=systemd-tmpfiles-setup.service
+ConditionPathExists=!/run/ember-online/count.key
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+UMask=0077
+# noclobber (set -C) creates the key exclusively; Ubuntu's uutils dd has no oflag=excl.
+ExecStart=/bin/sh -c 'set -C; head -c 32 /dev/urandom > /run/ember-online/count.key'
+ProtectSystem=strict
+ReadWritePaths=/run/ember-online
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

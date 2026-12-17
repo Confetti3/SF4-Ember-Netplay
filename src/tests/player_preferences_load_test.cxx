@@ -39,7 +39,6 @@ static void EveryPreferenceCompared() {
         {"area", [](PlayerPreferences& p) { p.area = decltype(p.area)::Hidden(); }},
         {"fightChat scope", [](PlayerPreferences& p) { p.fightChat.scope = FightChatPreferences::Scope::Everyone; }},
         {"fightChat key", [](PlayerPreferences& p) { p.fightChat.key = FightChatPreferences::Key::Y; }},
-        {"fightChat quickLines", [](PlayerPreferences& p) { p.fightChat.quickLines = !p.fightChat.quickLines; }},
         {"cardDevice", [](PlayerPreferences& p) { p.cardDevice = 1; }},
         {"cardShowLink", [](PlayerPreferences& p) { p.cardShowLink = !p.cardShowLink; }},
         {"cardLooking", [](PlayerPreferences& p) { p.cardLooking = 1; }},
@@ -77,13 +76,6 @@ static void EveryPreferenceCompared() {
         PlayerPreferences changed = base;
         changed.gameThemes[part] = "theme";
         CHECK_MSG(differs(changed), "%s", GameThemeKeys[part]);
-    }
-    // Each quick slot: the slot takes the next slot's line, which is another.
-    const auto slots = std::size(base.fightChat.slots);
-    for (std::size_t slot = 0; slot < slots; ++slot) {
-        PlayerPreferences changed = base;
-        changed.fightChat.slots[slot] = base.fightChat.slots[(slot + 1) % slots];
-        CHECK_MSG(changed.fightChat.slots[slot] != base.fightChat.slots[slot] && differs(changed), "fightChat slot %d", static_cast<int>(slot));
     }
     PlayerPreferences unedited = base;
     unedited.record.wins = 3;

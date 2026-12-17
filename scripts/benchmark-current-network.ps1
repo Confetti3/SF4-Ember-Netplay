@@ -15,6 +15,10 @@ $helper = Join-Path $build 'sf4-net.exe'
 $harness = Join-Path $build 'RecoveryBenchmark.exe'
 $ggpo = Join-Path $build 'GGPO.dll'
 $check = Join-Path $build 'IrohAuthorizedMatchTest.exe'
+$targets = @('RecoveryBenchmark')
+if ($ConnectionCheck) { $targets += 'IrohAuthorizedMatchTest' }
+& cmake --build $build --target @targets
+if ($LASTEXITCODE) { throw 'Could not build network benchmark fixtures.' }
 $paths = @($helper,$harness,$ggpo)
 if ($ConnectionCheck) { $paths += $check }
 $hashes = @($paths | ForEach-Object {

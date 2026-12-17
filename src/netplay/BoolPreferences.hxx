@@ -25,6 +25,7 @@ inline constexpr BoolPreference BoolPreferences[] = {
     {"matchFrameMeter", &PlayerPreferences::matchFrameMeter}, {"backgroundPlay", &PlayerPreferences::backgroundPlay},
     {"lowerInputLag", &PlayerPreferences::lowerInputLag}, {"lowerKeyboardLag", &PlayerPreferences::lowerKeyboardLag},
     {"fasterDisplay", &PlayerPreferences::fasterDisplay}, {"borderless", &PlayerPreferences::borderless},
+    {"fullscreenActualSize", &PlayerPreferences::fullscreenActualSize},
     {"controllerLayer", &PlayerPreferences::controllerLayer},
     {"recordWatched", &PlayerPreferences::recordWatched}, {"shareReplays", &PlayerPreferences::shareReplays}, {"discordPresence", &PlayerPreferences::discordPresence},
     {"exportNames", &PlayerPreferences::exportNames}, {"exportLine", &PlayerPreferences::exportLine}, {"exportSet", &PlayerPreferences::exportSet},

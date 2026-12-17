@@ -349,7 +349,7 @@ async fn a_disabled_connection_sends_nothing_until_enabled_again() {
     let issued = credentials().await;
     ember_bridge::deliver_results(&disabled).await;
     assert!(
-        ember_bridge::register_blumint(&disabled, CONNECTION)
+        ember_bridge::register_blumint(&disabled, CONNECTION, &ember_bridge::BluMintCallbacks::all())
             .await
             .is_err()
     );
@@ -358,7 +358,7 @@ async fn a_disabled_connection_sends_nothing_until_enabled_again() {
     let stale = keyed_state(true);
     ember_bridge::deliver_results(&stale).await;
     assert!(
-        ember_bridge::register_blumint(&stale, CONNECTION)
+        ember_bridge::register_blumint(&stale, CONNECTION, &ember_bridge::BluMintCallbacks::all())
             .await
             .is_err()
     );

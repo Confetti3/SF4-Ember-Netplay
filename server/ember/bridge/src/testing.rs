@@ -78,6 +78,7 @@ pub fn connection(id: &str, display_name: &str) -> config::Connection {
         disputes: None,
         results_url: None,
         rooms: None,
+        seating: Default::default(),
     }
 }
 

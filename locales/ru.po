@@ -2064,6 +2064,12 @@ msgstr "Без рамки"
 msgid "player.borderless_detail"
 msgstr "Игра заполняет экран в окне без рамки и рисуется в собственном разрешении экрана в формате 16:9, с чёрными полосами на более широком или высоком экране. Пока это включено, Alt+Enter и собственные настройки разрешения и полноэкранного режима в игре ничего не делают; игра сохраняет ваш выбор там на случай, когда это будет выключено. Влияет только на этот ПК. Изменения вступят в силу при следующем запуске игры."
 
+msgid "player.actual_size"
+msgstr "Реальный размер"
+
+msgid "player.actual_size_detail"
+msgstr "В полноэкранном режиме картинка игры сохраняет размер своего разрешения, по центру с чёрным вокруг, а не растягивается на весь экран. Чтобы картинка была меньше, выберите более низкое разрешение в настройках игры. Без рамки это не учитывает. Влияет только на этот ПК. Изменения применятся при следующем запуске игры."
+
 msgid "size.small"
 msgstr "Малый"
 
@@ -3577,7 +3583,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Связь в матче потеряна."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Соперник отключился. Матч окончен."
+msgstr "Соперник отключился. Этот бой не засчитывается."
 
 msgid "runtime.leaving_spectator"
 msgstr "Выход из режима зрителя."
@@ -3592,7 +3598,7 @@ msgid "runtime.returning_room"
 msgstr "Возвращение в лобби."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Бой в этой ячейке отменён. Вернитесь в лобби, чтобы снова нажать «Готов»."
+msgstr "Бой отменён. Он не засчитывается: его переиграют, когда оба бойца снова нажмут «Готов»."
 
 msgid "runtime.match_start_timeout"
 msgstr "Бой не начался в течение минуты и отменён для обоих игроков. Снова нажмите «Готов» в лобби."
@@ -3809,6 +3815,9 @@ msgstr " Просмотр завершится."
 
 msgid "room.leave.host"
 msgstr " Другой участник станет ведущим."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} против {1}\n{2}\nОчередь: {3} / Зрители: {4}\nВы: {5}"
@@ -5655,6 +5664,9 @@ msgstr "В лобби матча"
 msgid "tournament.state.waiting_opponent"
 msgstr "Ожидание соперника"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Ожидание турнирного сервиса"
 
@@ -5663,6 +5675,9 @@ msgstr "Матч завершён"
 
 msgid "tournament.state.failed"
 msgstr "Остановлено"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Прекратить игру"
@@ -5697,6 +5712,12 @@ msgstr "Открывает лобби этого матча или входит 
 msgid "tournament.organizer_detail"
 msgstr "Результаты этого матча вносит организатор. Он не играется через Ember."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "Турнир готовит этот матч, или идёт один из его боёв. «Играть» появится здесь, когда матч будет готов для вас."
+
 msgid "tournament.finished_detail"
 msgstr "Этот матч окончен."
 
@@ -5725,7 +5746,7 @@ msgid "tournament.done_notice"
 msgstr "Турнирный матч завершён."
 
 msgid "tournament.connection_lost_notice"
-msgstr "Связь с соперником потеряна. Ожидание, пока турнир назначит новый матч."
+msgstr "Связь с соперником потеряна. Если турнир назначит матч снова, он появится в разделе «Турнирные матчи». Если ничего не появится, проверьте сайт турнира."
 
 msgid "tournament.stopped_notice"
 msgstr "Турнирный матч остановлен. {0}"
@@ -5755,7 +5776,10 @@ msgid "tournament.link_opened"
 msgstr "Сайт турнира открыл ваш матч. Ember войдёт в его лобби, как только сможет."
 
 msgid "tournament.assigned_notice"
-msgstr "Для вас готов турнирный матч. Откройте «Учётная запись Ember», затем «Турнирные матчи»."
+msgstr "Ваш турнирный матч готов."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Пришла ссылка на турнирный матч. Выйдите из своего лобби и сыграйте его в разделе «Турнирные матчи»."
@@ -5992,7 +6016,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Проверено на пути матча: напрямую, {0} ms, разброс {1} ms."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Проверено на пути матча: через ретранслятор, {0} ms, разброс {1} ms."
+msgstr "Проверено через ретранслятор: {0} ms, разброс {1} ms. Если игра подключится напрямую, будет быстрее."
 
 msgid "room.latency.tip.measuring"
 msgstr "Измерение пинга..."
@@ -7953,11 +7977,23 @@ msgstr "Выберите, затем нажмите кнопку, которая
 msgid "button_layout.training_play_detail"
 msgstr "Выберите, затем нажмите кнопку, которая в тренировке запускает и останавливает выбранный слот, как F8. В тренировке эта кнопка только запускает; в боях она сохраняет свою атаку."
 
+msgid "button_layout.training_reset"
+msgstr "Сброс в тренировке"
+
+msgid "button_layout.training_save"
+msgstr "Сохранение в тренировке"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Выберите, затем нажмите кнопку, которая в тренировке возвращает обоих бойцов на сохранённую позицию, как короткое нажатие View. В тренировке эта кнопка только сбрасывает; в боях она сохраняет свою атаку."
+
+msgid "button_layout.training_save_detail"
+msgstr "Выберите, затем нажмите кнопку, которая в тренировке сохраняет позицию, как удержание View. В тренировке эта кнопка только сохраняет; в боях она сохраняет свою атаку."
+
 msgid "button_layout.training_clear"
 msgstr "Сбросить кнопки тренировки"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Отключает кнопки записи и пуска в тренировке."
+msgstr "Отключает кнопки записи, пуска, сброса и сохранения в тренировке."
 
 msgid "button_layout.training_cleared"
 msgstr "Кнопки тренировки отключены."
@@ -9456,27 +9492,6 @@ msgstr "Клавиша, которая в матче открывает поле
 
 msgid "key.enter"
 msgstr "Enter"
-
-msgid "settings.quick_lines"
-msgstr "Быстрые фразы"
-
-msgid "settings.quick_lines_detail"
-msgstr "В матче удерживайте «Назад» и нажмите направление или нажмите F1–F4, чтобы отправить в лобби быструю фразу. Пока «Назад» удерживается, ваш боец стоит на месте."
-
-msgid "settings.quick_slot_up"
-msgstr "Назад + Вверх (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Назад + Вправо (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Назад + Вниз (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Назад + Влево (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "Фраза, которую отправляет эта комбинация. Влево и Вправо выбирают другую."
 
 msgid "fightchat.prompt"
 msgstr "Нажмите {0}, чтобы написать"

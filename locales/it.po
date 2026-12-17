@@ -2064,6 +2064,12 @@ msgstr "Senza bordi"
 msgid "player.borderless_detail"
 msgstr "Il gioco riempie lo schermo in una finestra senza cornice, disegnato alla risoluzione dello schermo in 16:9, con bande nere su schermi più larghi o più alti. Finché è attivo, Alt+Invio e le opzioni di risoluzione e schermo intero del gioco non fanno nulla; il gioco conserva la tua scelta per quando sarà disattivato. Riguarda solo questo PC. Le modifiche si applicano al prossimo avvio del gioco."
 
+msgid "player.actual_size"
+msgstr "Dimensione reale"
+
+msgid "player.actual_size_detail"
+msgstr "A schermo intero l'immagine del gioco mantiene la dimensione della sua risoluzione, centrata con il nero intorno, invece di essere allungata su tutto lo schermo. Scegli una risoluzione più bassa nelle opzioni del gioco per un'immagine più piccola. Senza bordi lo ignora. Riguarda solo questo PC. Le modifiche valgono dal prossimo avvio del gioco."
+
 msgid "size.small"
 msgstr "Piccola"
 
@@ -3577,7 +3583,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Connessione alla partita persa."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Avversario scollegato. Partita terminata."
+msgstr "Avversario scollegato. Questa partita non conta."
 
 msgid "runtime.leaving_spectator"
 msgstr "Uscita vista spettatore."
@@ -3592,7 +3598,7 @@ msgid "runtime.returning_room"
 msgstr "Ritorno alla sala."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Partita al tavolo annullata. Torna alla sala per selezionare Pronto."
+msgstr "Partita annullata. Non conta: si rigioca quando entrambi i lottatori selezionano di nuovo Pronto."
 
 msgid "runtime.match_start_timeout"
 msgstr "La partita non è iniziata entro un minuto ed è stata annullata per entrambi i giocatori. Seleziona di nuovo Pronto nella sala."
@@ -3809,6 +3815,9 @@ msgstr " La tua visuale da spettatore termina."
 
 msgid "room.leave.host"
 msgstr " Un altro membro diventa host."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nCoda: {3} / Spettatori: {4}\nTu: {5}"
@@ -5655,6 +5664,9 @@ msgstr "Nella sala della partita"
 msgid "tournament.state.waiting_opponent"
 msgstr "In attesa del tuo avversario"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "In attesa del servizio tornei"
 
@@ -5663,6 +5675,9 @@ msgstr "Partita conclusa"
 
 msgid "tournament.state.failed"
 msgstr "Interrotta"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Smetti di giocare"
@@ -5697,6 +5712,12 @@ msgstr "Apre la sala di questa partita o vi entra. Il risultato di ogni incontro
 msgid "tournament.organizer_detail"
 msgstr "L'organizzatore inserisce i risultati di questa partita. Non si gioca tramite Ember."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "Il torneo sta preparando questa partita, oppure uno dei suoi incontri è in corso. Gioca compare qui quando è pronta per te."
+
 msgid "tournament.finished_detail"
 msgstr "Questa partita è finita."
 
@@ -5725,7 +5746,7 @@ msgid "tournament.done_notice"
 msgstr "Partita del torneo conclusa."
 
 msgid "tournament.connection_lost_notice"
-msgstr "La connessione con l'avversario è stata persa. In attesa che il torneo prepari una nuova partita."
+msgstr "La connessione con l'avversario è stata persa. Se il torneo prepara di nuovo la partita, compare in Partite del torneo. Se non arriva nulla, controlla il sito del torneo."
 
 msgid "tournament.stopped_notice"
 msgstr "Partita del torneo interrotta. {0}"
@@ -5755,7 +5776,10 @@ msgid "tournament.link_opened"
 msgstr "Il sito del torneo ha aperto la tua partita. Ember entra nella sua sala appena può."
 
 msgid "tournament.assigned_notice"
-msgstr "Una partita del torneo è pronta per te. Apri Ember ID, poi Partite del torneo."
+msgstr "La tua partita del torneo è pronta."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "È arrivato un link di una partita del torneo. Esci dalla tua sala, poi giocala da Partite del torneo."
@@ -5992,7 +6016,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Verificato sul percorso della partita: diretta, {0} ms, {1} ms di variazione."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Verificato sul percorso della partita: tramite relay, {0} ms, {1} ms di variazione."
+msgstr "Verificato tramite un relay: {0} ms, {1} ms di variazione. Se la partita si collega direttamente, sarà più veloce."
 
 msgid "room.latency.tip.measuring"
 msgstr "Misurazione del ping..."
@@ -7953,11 +7977,23 @@ msgstr "Seleziona, poi premi il pulsante che avvia e ferma una registrazione in 
 msgid "button_layout.training_play_detail"
 msgstr "Seleziona, poi premi il pulsante che riproduce e ferma lo slot scelto in Allenamento, come F8. In Allenamento quel pulsante riproduce soltanto; negli incontri mantiene il suo attacco."
 
+msgid "button_layout.training_reset"
+msgstr "Ripristina (Allenamento)"
+
+msgid "button_layout.training_save"
+msgstr "Salva (Allenamento)"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Seleziona, poi premi il pulsante che riporta entrambi i lottatori alla posizione salvata in Allenamento, come un tocco di View. In Allenamento quel pulsante ripristina soltanto; negli incontri mantiene il suo attacco."
+
+msgid "button_layout.training_save_detail"
+msgstr "Seleziona, poi premi il pulsante che salva la posizione in Allenamento, come tenere premuto View. In Allenamento quel pulsante salva soltanto; negli incontri mantiene il suo attacco."
+
 msgid "button_layout.training_clear"
 msgstr "Cancella i pulsanti di Allenamento"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Disattiva i pulsanti di registrazione e riproduzione di Allenamento."
+msgstr "Disattiva i pulsanti di registrazione, riproduzione, ripristino e salvataggio di Allenamento."
 
 msgid "button_layout.training_cleared"
 msgstr "I pulsanti di Allenamento sono disattivati."
@@ -9456,27 +9492,6 @@ msgstr "Il tasto che apre la casella del messaggio in un match. Scegline un altr
 
 msgid "key.enter"
 msgstr "Invio"
-
-msgid "settings.quick_lines"
-msgstr "Frasi rapide"
-
-msgid "settings.quick_lines_detail"
-msgstr "In un match, tieni premuto Back e premi una direzione, oppure premi da F1 a F4, per inviare una frase rapida alla sala. Il tuo combattente resta fermo mentre tieni premuto Back."
-
-msgid "settings.quick_slot_up"
-msgstr "Back + Su (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Back + Destra (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Back + Giù (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Back + Sinistra (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "La frase inviata da questo comando. Sinistra e Destra ne scelgono un'altra."
 
 msgid "fightchat.prompt"
 msgstr "Premi {0} per scrivere"

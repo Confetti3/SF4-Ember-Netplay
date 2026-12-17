@@ -1,5 +1,8 @@
 # Shell entry points must run from Windows checkouts, archives and containers.
 *.sh text eol=lf
+# The operator's handoff scripts have identical bytes on both release machines.
+scripts/release/*.ps1 text eol=lf
+scripts/test-release-handoff.ps1 text eol=lf
 *.desktop text eol=lf
 # Everything Linux reads from the deploy and container directories must stay LF
 # in every checkout: setup.sh matches unit lines with a trailing "$".

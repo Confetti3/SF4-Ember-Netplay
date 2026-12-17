@@ -78,6 +78,7 @@ void DispatchLevels(const Command& command, bool helperReady) {
 	if (command.bridgeId.empty()) return;
 	auto& requests = runtime->levels;
 	requests.Scope(command.bridgeId, CurrentId());
+	runtime->privateGames.Scope(requests.Bridge(), requests.EmberId());
 	if (!requests.MayRead()) return;
 	// A read the menu asks for answers the reads that were due.
 	requests.TakeDue(GetTickCount64());
@@ -90,6 +91,7 @@ void TickLevels(bool helperReady, std::uint64_t nowMs) {
 	auto& requests = runtime->levels;
 	// Another Ember ID's levels are not shown.
 	if (!requests.Bridge().empty() && requests.EmberId() != CurrentId()) requests.Scope({}, {});
+	runtime->privateGames.Scope(requests.Bridge(), requests.EmberId());
 	if (RuntimeSession::netplay) {
 		const auto& snapshot = RuntimeSession::netplay->client.GetRoomSnapshot();
 		requests.NoteSets(snapshot.roomEpoch, SetsFought(snapshot), nowMs);
@@ -97,8 +99,20 @@ void TickLevels(bool helperReady, std::uint64_t nowMs) {
 	if (!helperReady) return;
 	// The service is the one the menu last read from: the interface sends the
 	// first read, which names it, so nothing is asked before then.
-	const auto bridge = requests.Bridge();
-	if (bridge.empty() || !requests.MayRead() || !requests.TakeDue(nowMs)) return;
+	const auto& bridge = requests.Bridge();
+	if (bridge.empty()) return;
+	if (auto due = runtime->privateGames.TakeDue(nowMs)) {
+		const json report = {{"op", "private_game"}, {"bridge_id", bridge}, {"report", due->second.ToJson()}};
+		SendFlight(report, helperReady, [flight = due->first](const session::TournamentAnswer& answer) {
+			const auto failure = answer.ok ? std::string() : netplay::BridgeFlights::Reason(answer);
+			const bool retry = failure == "bridge_unreachable" || failure == "service_unavailable" ||
+				failure == netplay::BridgeFlights::Unavailable || failure == netplay::BridgeFlights::HelperUnavailable;
+			runtime->privateGames.Finish(flight, retry, GetTickCount64());
+			if (!answer.ok) spdlog::info("Private game: report failed ({})", failure);
+			else if (answer.data.is_object()) spdlog::info("Private game: {}", answer.data.value("outcome", std::string()));
+		});
+	}
+	if (!requests.MayRead() || !requests.TakeDue(nowMs)) return;
 	Command command;
 	command.op = Command::Op::LevelsMe;
 	command.bridgeId = bridge;

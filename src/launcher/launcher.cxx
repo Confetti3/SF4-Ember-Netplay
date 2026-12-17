@@ -652,7 +652,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         if (steamAbove) spdlog::warn("Steam runs as administrator and the launcher does not; the game may not reach Steam");
         ember::launch::StartFailure startFailure;
         ember::launch::StartWatch startWatch;
-        HANDLE game = ember::launch::StartGame({installRoot, location.directory, location.executable, sidecar, sidecarAnsi, &dumps}, startFailure, startWatch);
+        HANDLE game = ember::launch::StartGame({installRoot, location.directory, location.executable, sidecar, sidecarAnsi, &dumps, g_logsDir}, startFailure, startWatch);
         if (!game) {
             ember::launch::GameEnded(false);
             dumps.Close();

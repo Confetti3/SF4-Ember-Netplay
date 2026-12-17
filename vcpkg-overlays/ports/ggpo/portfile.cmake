@@ -23,6 +23,7 @@ vcpkg_from_github(
         "bound-input-decoding.patch"
         "ignored-inputs.patch"
         "send-errors.patch"
+        "spectator-outage-window.patch"
 )
 
 # clang (the laptop's cross build) rejects the extra class qualification of this

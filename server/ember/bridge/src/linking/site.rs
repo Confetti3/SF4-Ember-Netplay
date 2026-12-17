@@ -514,7 +514,8 @@ pub fn find_and_link(
 }
 
 /// The player (or the platform account's holder) removed `link_id`. If a
-/// sign-in approved it, the consent of every account the Ember ID has
+/// sign-in or a claim (`linking::seat`) approved it, the consent of every
+/// account the Ember ID has
 /// connected (Discord's and each site's) is withdrawn on that connection, so
 /// no other account links the player there again either. Each stays
 /// withdrawn until that account's row is replaced by a new sign-in; the
@@ -531,7 +532,7 @@ pub fn withdraw(tx: &Transaction<'_>, link_id: &str) -> Result<()> {
     let Some((approved_via, connection_id, ember_id)) = link else {
         return Ok(());
     };
-    if !matches!(approved_via.as_str(), "discord" | "site") {
+    if !matches!(approved_via.as_str(), "discord" | "site" | "claim") {
         return Ok(());
     }
     tx.execute(

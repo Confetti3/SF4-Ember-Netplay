@@ -2064,6 +2064,12 @@ msgstr "Randlos"
 msgid "player.borderless_detail"
 msgstr "Das Spiel füllt den Bildschirm in einem Fenster ohne Rahmen, gerendert in der eigenen Auflösung des Bildschirms im Format 16:9, mit schwarzen Balken auf breiteren oder höheren Bildschirmen. Solange es an ist, bewirken Alt+Enter und die spieleigenen Optionen für Auflösung und Vollbild nichts; das Spiel behält deine Wahl dort für die Zeit, in der es aus ist. Betrifft nur diesen PC. Änderungen gelten ab dem nächsten Spielstart."
 
+msgid "player.actual_size"
+msgstr "Originalgröße"
+
+msgid "player.actual_size_detail"
+msgstr "Im Vollbild behält das Bild des Spiels die Größe seiner Auflösung, mittig mit Schwarz drumherum, statt über den ganzen Bildschirm gestreckt zu werden. Wähle in den Optionen des Spiels eine niedrigere Auflösung für ein kleineres Bild. Randlos ignoriert das. Es betrifft nur diesen PC. Änderungen gelten ab dem nächsten Spielstart."
+
 msgid "size.small"
 msgstr "Klein"
 
@@ -3577,7 +3583,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Kampfverbindung verloren."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Gegner getrennt. Kampf beendet."
+msgstr "Gegner getrennt. Dieser Kampf zählt nicht."
 
 msgid "runtime.leaving_spectator"
 msgstr "Zuschauen beendet."
@@ -3592,7 +3598,7 @@ msgid "runtime.returning_room"
 msgstr "Zurück zum Raum."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Das Spiel an diesem Tisch wurde abgebrochen. Zurück zum Raum und erneut Bereit drücken."
+msgstr "Kampf abgebrochen. Er zählt nicht: Er wird wiederholt, sobald beide Kämpfer erneut Bereit drücken."
 
 msgid "runtime.match_start_timeout"
 msgstr "Das Spiel ist nicht innerhalb einer Minute gestartet und wurde für beide Spieler abgebrochen. Im Raum erneut Bereit drücken."
@@ -3809,6 +3815,9 @@ msgstr " Ihre Zuschaueransicht endet."
 
 msgid "room.leave.host"
 msgstr " Ein anderes Mitglied wird Host."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nWarteschlange: {3} / Zuschauer: {4}\nSie: {5}"
@@ -5655,6 +5664,9 @@ msgstr "Im Raum des Spiels"
 msgid "tournament.state.waiting_opponent"
 msgstr "Warten auf Ihren Gegner"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Warten auf den Turnierdienst"
 
@@ -5663,6 +5675,9 @@ msgstr "Spiel beendet"
 
 msgid "tournament.state.failed"
 msgstr "Angehalten"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Nicht mehr spielen"
@@ -5697,6 +5712,12 @@ msgstr "Öffnet den Raum dieses Spiels oder tritt ihm bei. Das Ergebnis jedes Ka
 msgid "tournament.organizer_detail"
 msgstr "Die Ergebnisse dieses Spiels trägt der Veranstalter ein. Es wird nicht über Ember gespielt."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "Das Turnier setzt dieses Spiel gerade an, oder einer seiner Kämpfe läuft. Spielen erscheint hier, sobald es für Sie bereit ist."
+
 msgid "tournament.finished_detail"
 msgstr "Dieses Spiel ist vorbei."
 
@@ -5725,7 +5746,7 @@ msgid "tournament.done_notice"
 msgstr "Turnierspiel beendet."
 
 msgid "tournament.connection_lost_notice"
-msgstr "Die Verbindung zu Ihrem Gegner wurde unterbrochen. Es wird gewartet, bis das Turnier ein neues Spiel ansetzt."
+msgstr "Die Verbindung zu Ihrem Gegner wurde unterbrochen. Setzt das Turnier das Spiel erneut an, erscheint es unter Turnierspiele. Kommt nichts, sehen Sie auf der Turnierseite nach."
 
 msgid "tournament.stopped_notice"
 msgstr "Turnierspiel angehalten. {0}"
@@ -5755,7 +5776,10 @@ msgid "tournament.link_opened"
 msgstr "Die Turnierseite hat Ihr Spiel geöffnet. Ember betritt seinen Raum, sobald es geht."
 
 msgid "tournament.assigned_notice"
-msgstr "Ein Turnierspiel ist für Sie bereit. Öffnen Sie Ember ID, dann Turnierspiele."
+msgstr "Ihr Turnierspiel ist bereit."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Ein Turnier-Spiel-Link ist angekommen. Verlassen Sie Ihren Raum und spielen Sie es unter Turnierspiele."
@@ -5992,7 +6016,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Auf dem Weg des Spiels geprüft: direkt, {0} ms, {1} ms Schwankung."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Auf dem Weg des Spiels geprüft: über Relay, {0} ms, {1} ms Schwankung."
+msgstr "Über ein Relay geprüft: {0} ms, {1} ms Schwankung. Verbindet sich das Spiel direkt, ist es schneller."
 
 msgid "room.latency.tip.measuring"
 msgstr "Ping wird gemessen..."
@@ -7953,11 +7977,23 @@ msgstr "Auswählen, dann die Taste drücken, die im Training eine Aufnahme start
 msgid "button_layout.training_play_detail"
 msgstr "Auswählen, dann die Taste drücken, die im Training den gewählten Slot abspielt und stoppt, wie F8. Im Training spielt diese Taste nur ab; in Kämpfen behält sie ihren Angriff."
 
+msgid "button_layout.training_reset"
+msgstr "Training: Zurücksetzen"
+
+msgid "button_layout.training_save"
+msgstr "Training: Speichern"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Auswählen, dann die Taste drücken, die im Training beide Kämpfer an die gespeicherte Position zurücksetzt, wie ein Tippen auf View. Im Training setzt diese Taste nur zurück; in Kämpfen behält sie ihren Angriff."
+
+msgid "button_layout.training_save_detail"
+msgstr "Auswählen, dann die Taste drücken, die im Training die Position speichert, wie das Halten von View. Im Training speichert diese Taste nur; in Kämpfen behält sie ihren Angriff."
+
 msgid "button_layout.training_clear"
 msgstr "Trainingstasten löschen"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Schaltet die Tasten für Aufnahme und Wiedergabe im Training aus."
+msgstr "Schaltet die Tasten für Aufnahme, Wiedergabe, Zurücksetzen und Speichern im Training aus."
 
 msgid "button_layout.training_cleared"
 msgstr "Die Trainingstasten sind aus."
@@ -9456,27 +9492,6 @@ msgstr "Die Taste, die im Match das Nachrichtenfeld öffnet. Wähle eine andere,
 
 msgid "key.enter"
 msgstr "Enter"
-
-msgid "settings.quick_lines"
-msgstr "Schnellnachrichten"
-
-msgid "settings.quick_lines_detail"
-msgstr "Halte im Match Back gedrückt und drücke eine Richtung, oder drücke F1 bis F4, um eine Schnellnachricht an den Raum zu senden. Dein Kämpfer bleibt stehen, solange Back gehalten wird."
-
-msgid "settings.quick_slot_up"
-msgstr "Back + Oben (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Back + Rechts (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Back + Unten (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Back + Links (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "Die Nachricht, die dies sendet. Links und Rechts wählen eine andere."
 
 msgid "fightchat.prompt"
 msgstr "{0} drücken, um zu schreiben"

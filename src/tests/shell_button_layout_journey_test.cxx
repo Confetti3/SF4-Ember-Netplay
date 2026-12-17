@@ -321,8 +321,15 @@ void TrainingButtonRows() {
         "The Training controls button did not turn Off");
     h.Choose("training-controls-auto"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
     Check(LastLayout(h).bound[TrainingControlsButton] == BoundAuto && has("training-controls-off") && !has("training-controls-auto"), "The Training controls button did not return to automatic");
+    // Reset and Save join the Training group: Play's LS is refused, free buttons bind.
+    press("training-reset", "LS");
+    Check(LastLayout(h).bound[TrainingResetButton] == -1 && tone == Tone::Error, "Reset took the Play button");
+    press("training-reset", "LB"); press("training-save", "Y");
+    Check(LastLayout(h).bound[TrainingResetButton] == 4 && LastLayout(h).bound[TrainingSaveButton] == 3 && row("training-reset").value != loc::T("common.off"),
+        "Reset and Save did not bind their buttons");
     h.Choose("training-clear"); h.Press(MenuInput::Right); h.Press(MenuInput::Select);
     Check(training(LastLayout(h).bound) == std::make_pair(-1, -1) && row("training-record").value == loc::T("common.off") && !has("training-clear"), "Clear did not turn both Off");
+    Check(LastLayout(h).bound[TrainingResetButton] == -1 && LastLayout(h).bound[TrainingSaveButton] == -1, "Clear left Reset or Save on");
     Check(LastLayout(h).bound[TrainingControlsButton] == BoundAuto, "Clear changed the Training controls button");
     SetMenuEntriesProbe({}); SetMenuStatusProbe({});
 }

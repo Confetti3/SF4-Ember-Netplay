@@ -14,6 +14,7 @@ namespace {
 using sf4e::platform::videolink::kSlots;
 using sf4e::platform::videolink::Shared;
 using sf4e::platform::videolink::Slot;
+using sf4e::platform::videolink::Deadlines;
 
 HANDLE s_mapping = nullptr, s_wake = nullptr, s_process = nullptr;
 Shared* s_shared = nullptr;
@@ -21,11 +22,8 @@ LONG s_dropped = 0;
 std::wstring s_partial;
 // When the game first asked the encoder to stop (Stop or Fail); 0 before.
 ULONGLONG s_stoppedAt = 0;
-// The encoder's process may take this long to close its file before it is ended.
-constexpr ULONGLONG kClosePatienceMs = 30000;
-// A fast export's game waits this long for the encoder to open or to free a
-// slot before the export fails; the encoder itself gives a picture 10 seconds.
-constexpr ULONGLONG kSendPatienceMs = 10000;
+// The per-export policy for this link, saved on a successful launch.
+Deadlines s_deadlines = {};
 // The encoder's process was ended at that deadline: the export failed,
 // whatever the process exits with.
 bool s_ended = false;
@@ -68,7 +66,7 @@ void CopyRows(BYTE* to, const void* from, int pitch, unsigned width, unsigned ro
 
 namespace sf4e { namespace platform { namespace videolink {
 
-bool Start(const std::wstring& file, unsigned width, unsigned height, const std::wstring& encoder, bool fast) {
+bool Start(const std::wstring& file, unsigned width, unsigned height, const std::wstring& encoder, bool fast, const Deadlines& deadlines) {
 	if (s_shared || file.size() >= 1024) return false;
 	std::vector<std::wstring> leftovers;
 	leftovers.swap(s_leftovers);
@@ -101,8 +99,9 @@ bool Start(const std::wstring& file, unsigned width, unsigned height, const std:
 	s_process = process.hProcess;
 	// Fast: the encoder opens before the game goes on, at most 15 seconds, so
 	// the first picture and its sound start together (sf4e__ExportSound.hxx).
-	for (int waited = 0; fast && s_shared->opened == 0 && waited < 1500; waited++)
+	for (unsigned waited = 0; fast && s_shared->opened == 0 && waited < deadlines.openPollCount; waited++)
 		if (WaitForSingleObject(s_process, 10) != WAIT_TIMEOUT) break;
+	s_deadlines = deadlines;
 	return true;
 }
 
@@ -114,13 +113,13 @@ void Send(const void* luma, int lumaPitch, const void* chroma, int chromaPitch) 
 	if (!s_shared) return;
 	// Fast: the game waits for the encoder to open and for a free slot, while
 	// its process lives and the export has not been stopped, for at most
-	// kSendPatienceMs: an encoder that stalls fails the export, not the game.
+	// the send patience: an encoder that stalls fails the export, not the game.
 	const ULONGLONG waitStarted = GetTickCount64();
 	for (unsigned turn = 0; s_shared->fast && !s_shared->stop && s_shared->opened >= 0 &&
 		(s_shared->opened != 1 || s_shared->sent - s_shared->taken >= static_cast<LONG>(kSlots)); turn++) {
 		if (WaitForSingleObject(s_process, 0) != WAIT_TIMEOUT) break;
-		if (GetTickCount64() - waitStarted > kSendPatienceMs) {
-			spdlog::warn("Video: the encoder did not take a picture in {} seconds; the export failed", kSendPatienceMs / 1000);
+		if (s_deadlines.SendExpired(GetTickCount64() - waitStarted)) {
+			spdlog::warn("Video: the encoder did not take a picture in {} seconds; the export failed", s_deadlines.sendMs / 1000);
 			Fail();
 			break;
 		}
@@ -162,7 +161,7 @@ Result Poll() {
 	if (!s_shared) return Result::Failed;
 	const DWORD waited = WaitForSingleObject(s_process, 0);
 	if (waited == WAIT_TIMEOUT) {
-		if (!s_stoppedAt || GetTickCount64() - s_stoppedAt <= kClosePatienceMs) return Result::Pending;
+		if (!s_stoppedAt || !s_deadlines.CloseExpired(GetTickCount64() - s_stoppedAt)) return Result::Pending;
 		// Asked again on each Poll until it has ended, without waiting for it
 		// here: what it leaves is a file no player opens, removed once it is gone.
 		if (!TerminateProcess(s_process, 1) && !s_ended) spdlog::warn("Video: the encoder's process did not finish and could not be ended ({})", GetLastError());

@@ -100,7 +100,7 @@ int main() {
     // A fight's message box is the pads' third owner. Offered and opened by
     // Enter it holds them, and it lets go with the window's focus and with
     // the overlay, not offered again until a frame says so.
-    auto& box = sf4e::overlay::FightChat().Box();
+    auto& box = sf4e::overlay::FightChat();
     box.Offer(VK_RETURN); CHECK(!Overlay::CapturesMenuInput());
     CHECK(box.TakeKey(WM_KEYDOWN, VK_RETURN, 0) && Overlay::CapturesMenuInput());
     Overlay::OverlayWindowFunc(nullptr, WM_ACTIVATEAPP, FALSE, 0);

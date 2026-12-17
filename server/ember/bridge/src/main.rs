@@ -1,7 +1,8 @@
 //! `ember-bridge init <dir>`, `serve <config>`,
 //! `credential <config> provider <connection> <label>` or
 //! `credential <config> organizer <tenant> <label>`, `credentials <config>`
-//! `revoke <config> <credential-id>`, `blumint-register <config> <connection>`
+//! `revoke <config> <credential-id>`,
+//! `blumint-register <config> <connection> [lookup|close|create ...]`
 //! and `apply-tenants <config> <out>`.
 use std::{
     io::{Read, Write},
@@ -27,6 +28,7 @@ fn main() -> ExitCode {
         .as_slice()
     {
         ["init", dir] => init(PathBuf::from(dir)),
+        ["rehearse", backup, copy] => rehearse(Path::new(backup), Path::new(copy)),
         ["apply-tenants", path, out] => apply_tenants(Path::new(path), Path::new(out)),
         ["serve", path] => runtime.block_on(serve(PathBuf::from(path))),
         ["credential", path, "provider", connection, label] => runtime.block_on(credential(
@@ -43,13 +45,20 @@ fn main() -> ExitCode {
         )),
         ["credentials", path] => runtime.block_on(credentials(PathBuf::from(path))),
         ["revoke", path, id] => runtime.block_on(revoke(PathBuf::from(path), id)),
-        ["blumint-register", path, connection] => runtime.block_on(async {
+        ["blumint-register", path, connection, names @ ..] => runtime.block_on(async {
+            // ember-bridge blumint-register <bridge.json> <connection> [lookup|close|create ...]
+            let callbacks = ember_bridge::BluMintCallbacks::parse(names)?;
             let state = open(Path::new(path))?;
             ember_bridge::sync_config(&state)
                 .await
                 .map_err(|error| error.message.to_string())?;
-            ember_bridge::register_blumint(&state, connection).await?;
-            println!("BluMint now calls this bridge for {connection}.");
+            let kept = ember_bridge::register_blumint(&state, connection, &callbacks).await?;
+            println!("BluMint now calls this bridge for {connection}: {callbacks}.");
+            for id in kept {
+                println!(
+                    "Earlier callback credential {id} stays valid for the callbacks not registered here; revoke it once BluMint calls them elsewhere."
+                );
+            }
             Ok(())
         }),
         ["invite", path, rest @ ..] if rest.len() <= 2 => runtime.block_on(async {
@@ -121,18 +130,30 @@ fn main() -> ExitCode {
 
 const USAGE: &str = "usage:
   ember-bridge init <directory>
+  ember-bridge rehearse <backup.sqlite3> <new-copy.sqlite3>
   ember-bridge apply-tenants <bridge.json> <out> < tenants.json
   ember-bridge serve <bridge.json>
   ember-bridge credential <bridge.json> provider <connection-id> <label>
   ember-bridge credential <bridge.json> organizer <tenant-id> <label>
   ember-bridge credentials <bridge.json>
   ember-bridge revoke <bridge.json> <credential-id>
-  ember-bridge blumint-register <bridge.json> <connection-id>
+  ember-bridge blumint-register <bridge.json> <connection-id> [lookup|close|create ...]
   ember-bridge invite <bridge.json> [count] [note]
   ember-bridge organizers <bridge.json>
   ember-bridge organizer-add <bridge.json> <ember-id> [note]
   ember-bridge organizer-remove <bridge.json> <ember-id>
   ember-bridge result-secret";
+
+// Exercise the deployed binary's migration engine, never a second SQL interpreter
+// or the live database. Only accept a new output in the operator's scratch directory.
+fn rehearse(backup: &Path, copy: &Path) -> Result<(), String> {
+    let mut source = std::fs::File::open(backup).map_err(|e| e.to_string())?;
+    let mut target = std::fs::File::create_new(copy).map_err(|e| e.to_string())?;
+    std::io::copy(&mut source, &mut target).map_err(|e| e.to_string())?;
+    drop(target);
+    Db::open(copy).map_err(|e| e.to_string())?;
+    Ok(())
+}
 
 fn fail(message: &str) -> ExitCode {
     eprintln!("ember-bridge: {message}");
@@ -239,7 +260,18 @@ fn open(path: &Path) -> Result<AppState, String> {
 }
 
 async fn serve(path: PathBuf) -> Result<(), String> {
-    let state = open(&path)?;
+    let mut state = open(&path)?;
+    if let Some(directory) = std::env::var_os("EMBER_ONLINE_DIR") {
+        let directory = PathBuf::from(directory);
+        if !directory.is_absolute() || !directory.is_dir() {
+            return Err("EMBER_ONLINE_DIR must name an existing absolute directory".into());
+        }
+        let key: [u8; 32] = std::env::var_os("CREDENTIALS_DIRECTORY")
+            .and_then(|dir| std::fs::read(PathBuf::from(dir).join("ember-online.key")).ok())
+            .and_then(|bytes| bytes.try_into().ok())
+            .ok_or("online counts require a 32-byte ember-online.key credential")?;
+        state = state.with_online_directory(directory, &key);
+    }
     sync_tenants(&state).await?;
     let listener = tokio::net::TcpListener::bind(&state.config.listen)
         .await

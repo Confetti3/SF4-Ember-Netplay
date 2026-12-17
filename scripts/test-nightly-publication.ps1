@@ -77,12 +77,21 @@ try {
         Pass 'absence comes only from GraphQL JSON; 404 text, auth, network and other errors stay errors'
     } finally { Remove-Item Function:gh; Remove-Item Function:Set-Native }
 
+    & (Join-Path $PSScriptRoot 'test-release-handoff.ps1') $fixture
     # From here on a real external command must never run, whatever replaces what.
     function gh { throw 'A Nightly test reached the real gh.' }
     function git { throw 'A Nightly test reached the real git.' }
     function ssh { throw 'A Nightly test reached the real ssh.' }
     function scp { throw 'A Nightly test reached the real scp.' }
-    function wsl { throw 'A Nightly test reached the real wsl.' }
+    function Read-Host { 'yes' }
+    function Assert-EmberHandoff { [pscustomobject]@{refs=@()} }
+    function Install-EmberServices { Add-Step 'Activate' }
+    function Assert-EmberServices { Add-Step 'Health' }
+    function Invoke-FixtureDeployment($record, $fixtureRecordPath) {
+        Save-NightlyState $fixtureRecordPath $record
+        Invoke-EmberDeployment $record $source $dist ('b' * 64) | Out-Null
+        Remove-Item -LiteralPath $fixtureRecordPath
+    }
 
     function Reset-Fake {
         $script:commands = [Collections.Generic.List[object]]::new()
@@ -110,7 +119,7 @@ try {
         $script:gameRunning = $false
         $script:receipt = [pscustomobject]@{sourceFingerprint=$snapshot.fingerprint;baseRevision=$snapshot.revision;symbols=$symbolReceipt}
         $script:installedSymbols = @{}
-        $script:buildPc = $false
+        $script:expectedStager = "#!/usr/bin/env bash`n# inert checkout staging fixture`n"
         if (Test-Path -LiteralPath $dist) { Remove-Item -LiteralPath $dist -Recurse }
         New-Item -ItemType Directory -Path $dist | Out-Null
     }
@@ -146,10 +155,6 @@ try {
             }
             if ($Arguments -contains 'log') { return @('Add a fixture feature', 'Fix a fixture bug') }
             if ($Arguments -contains 'rev-list') { return '2' }
-            if ($Arguments -contains 'archive') {
-                Set-Content -LiteralPath $Arguments[[Array]::IndexOf($Arguments, '-o') + 1] -Value 'inert archive fixture'
-                return
-            }
             throw "Unexpected git operation: $text"
         }
         if ($Command -eq 'ssh' -and $Arguments[-1] -eq 'true') {
@@ -177,8 +182,6 @@ try {
             if ($operation -eq 'prepare') { return $folder }
             return
         }
-        # The -BuildHost build's copy, checkout and build on the build PC, which only Invoke-NightlyBuildPcBuild makes.
-        if ($Command -in @('ssh', 'scp') -and $script:buildPc) { return }
         if ($Command -in @('ssh', 'scp')) {
             if ($Command -eq 'ssh') {
                 Check ($Arguments[-1] -match '^bash -s -- (ember-rooms(?:-box)?) ([0-9a-f]{64}) [0-9a-f]{64} [0-9a-f]{64} ([0-9a-f]{32}) (prepare|commit|cleanup)$') 'Unexpected host staging command'
@@ -186,7 +189,7 @@ try {
                 # The staging script prints the folder it made, as install-symbols.sh does, and scp must use that path.
                 $folder = "/home/katie/$root/.incoming-$build-$token"
                 $key = "$($Arguments[-2]):$folder/"
-                $record = Get-Content $statePath -Raw | ConvertFrom-Json
+                $record = Get-Content -LiteralPath $fixtureRecordPath -Raw | ConvertFrom-Json
                 $destination = $record.destinations | Where-Object hostName -CEQ $Arguments[-2]
                 Check ($destination.uploadToken -ceq $token) 'Upload token was not persisted before remote mutation'
                 Check ($InputText -ceq $script:expectedStager) 'SSH did not receive the pinned staging script'
@@ -370,7 +373,8 @@ try {
     function Resume-Pending {
         $current = Get-NightlySourceSnapshot $source
         $record = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
-        Complete-NightlyPublication $record $statePath $cleanupPath $current | Out-Null
+        Assert-NightlyPendingSource $record $current
+        Invoke-FixtureDeployment $record $statePath
     }
     function Add-OldReleases([int]$Count = 15, [string]$Month = '09') {
         1..$Count | ForEach-Object {
@@ -414,9 +418,16 @@ try {
         Target = { param($Root) [pscustomobject]@{channel='nightly';branch='nightly';githubRepo=$repository;emberService=$script:nightlyService;buildDirectory='build';installDirectory='build/stage'} }
         GameRunning = { $script:gameRunning }
         Now = { [DateTime]::new(2026, 10, 8, 12, 0, 0, [DateTimeKind]::Utc) }
-        ToolPaths = { param($Root, $VisualStudio) Add-Step 'ToolPaths'; [pscustomobject]@{VisualStudioPath='C:\fixture\VS'} }
+        Output = { param($Root,$Label) $Root }
         Build = {
-            param($VisualStudio, $DiscordSdk, $EmberService)
+            param($Revision, $EmberService, $Directory, $SkipHosts)
+            Check ($Revision -ceq $snapshot.revision) 'Laptop build used a different commit'
+            if (!$SkipHosts) {
+                Add-Step 'LinuxBuild'
+                $hostDirectory = Join-Path $Directory 'services'
+                New-Item -ItemType Directory -Path $hostDirectory -Force | Out-Null
+                foreach ($name in @('sf4e-room-host', 'sf4-net')) { Set-Content -LiteralPath (Join-Path $hostDirectory $name) -Value "inert $name fixture" }
+            }
             Add-Step 'Build'
             $script:builtService = $EmberService
             New-Item -ItemType Directory -Path (Join-Path $source 'build/stage') -Force | Out-Null
@@ -434,23 +445,18 @@ try {
             [pscustomobject]@{zipPath="$folder.zip";folderPath=$folder;gitRev=$script:head}
         }
         Installer = {
-            param($PackageDir, $Label, $OutDir, $VisualStudio)
+            param($PackageDir, $Label, $OutDir)
             Add-Step 'Installer'
-            Check ($VisualStudio -ceq 'C:\fixture\VS') 'Installer did not reuse the resolved Visual Studio'
             $installer = Join-Path $OutDir "sf4-ember-netplay-$Label-setup.exe"
             Set-Content -LiteralPath $installer -Value 'inert installer fixture'
             Set-Content -LiteralPath "$installer.sha256" -Value 'inert installer hash fixture'
             $installer
         }
-        LinuxBuild = {
-            param($Revision, $ArchivePath, $HostDirectory)
-            Add-Step 'LinuxBuild'
-            Check ($Revision -ceq $snapshot.revision -and (Test-Path -LiteralPath $ArchivePath)) 'Linux build lacks the committed source archive'
-            foreach ($name in @('sf4e-room-host', 'sf4-net')) { Set-Content -LiteralPath (Join-Path $HostDirectory $name) -Value "inert $name fixture" }
-        }
     }
     function Invoke-Publish([hashtable]$Switches = @{}) {
-        Invoke-NightlyPublish $source $dist $operations @Switches | Out-Null
+        if (Test-Path -LiteralPath $statePath) { Resume-Pending; return }
+        $record = New-NightlyRelease $source $dist $operations @Switches
+        if ($record) { Invoke-FixtureDeployment $record $statePath }
     }
     try {
         Reset-Fake
@@ -552,10 +558,10 @@ try {
         Reject { Publish-NightlyRelease $pending } '*requires verified staging*'
         $saved = $pending.stagingScript
         $pending.stagingScript = $null
-        Reject { Complete-NightlyPublication $pending $statePath $cleanupPath $snapshot } '*prepared staging script*'
+        Reject { Assert-EmberPlan $pending } '*prepared staging script*'
         $pending.stagingScript = $saved
         $pending.destinations = @()
-        Reject { Complete-NightlyPublication $pending $statePath $cleanupPath $snapshot } '*mandatory VPS*'
+        Reject { Assert-EmberPlan $pending } '*mandatory VPS*'
         Check ($script:commands.Count -eq 0) 'Unstaged/missing-destination work reached external commands'
         $pending.binaries = @() # Explicit -SkipRoomHosts preparation still works.
         $pending.stagingScript = $null
@@ -601,7 +607,7 @@ try {
             foreach ($action in @('create', 'edit')) {
                 Check (@($script:commands | Where-Object { $_.command -eq 'gh' -and $_.argv[1] -eq $action }).Count -le 1) "An unconfirmed $action was repeated"
             }
-            Check ((Get-Content $statePath -Raw | ConvertFrom-Json).phase -ceq 'staged') 'Unconfirmed publication advanced its phase'
+            Check ((Get-Content (Join-Path $dist 'deployment.json') -Raw | ConvertFrom-Json).next -ceq 'release') 'Unconfirmed publication advanced its phase'
         }
         Pass 'a release step that the read-back does not show stops the run instead of repeating it'
 
@@ -618,17 +624,14 @@ try {
         $pending = New-Pending
         $script:failOn = 'delete-tag'
         Reject { Resume-Pending } '*tag cleanup failure*'
-        Check ((Get-Content $statePath -Raw | ConvertFrom-Json).phase -eq 'published') 'Post-publication retention failure lost completion phase'
+        Check ((Get-Content (Join-Path $dist 'deployment.json') -Raw | ConvertFrom-Json).next -eq 'verify') 'Retention retry lost its checkpoint'
         $before = $script:commands.Count
-        # Published work only needs retention; source can now have advanced cleanly.
-        $script:head = 'f' * 40
-        $script:fingerprint = 'A' * 64
         Resume-Pending
         $later = @($script:commands | Select-Object -Skip $before)
         Check (@($later | Where-Object command -in @('ssh','scp')).Count -eq 0) 'Published retry repeated host staging'
         Check (@($later | Where-Object { $_.command -eq 'gh' -and $_.argv[1] -in @('create','upload','edit') }).Count -eq 0) 'Published retry mutated its release'
         Check (!(Test-Path $statePath) -and !(Test-Path $cleanupPath)) 'Retention retry did not finish'
-        Pass 'publication followed by retention failure resumes maintenance even after clean source advances'
+        Pass 'retention failure resumes without publishing or staging twice'
 
         foreach ($failure in @('after-delete-release', 'delete-tag', 'after-delete-tag')) {
             Reset-Fake
@@ -760,7 +763,7 @@ try {
         Invoke-Publish
         $order = @('git * fetch origin nightly', 'git * merge --ff-only origin/nightly', 'gh api graphql *defaultBranchRef*',
             'gh release list *', 'gh api repos/*/git/matching-refs/tags/v1.2.0-nightly20261008 *', 'git * fetch origin release',
-            'git * log *', 'op Build', 'op Package', 'op Installer', 'git * archive *', 'op LinuxBuild', 'ssh * server1 true',
+            'git * log *', 'op LinuxBuild', 'op Build', 'op Package', 'op Installer', 'ssh * server1 true',
             'ssh *vps* cleanup', 'ssh *vps* prepare', 'scp *', 'ssh *vps* commit', 'ssh *server1* commit',
             'ssh *vps bash -s -- nightly 1.2.0-nightly20261008 prepare', 'scp *symbols*', 'ssh *vps bash -s -- nightly 1.2.0-nightly20261008 commit',
             'gh release create v1.2.0-nightly20261008 *', 'gh release upload *', 'gh release edit *')
@@ -946,12 +949,12 @@ try {
 
         Reset-Fake
         $pending = New-Pending
-        Invoke-Publish @{WhatIf=$true; Force=$true}
+        Invoke-EmberDeployment $pending $source $dist ('b' * 64) -Check
         Check ((Test-Path $statePath) -and !(Test-Ran 'ssh *') -and !(Test-Ran 'gh *')) 'Dry run changed pending work'
         Invoke-Publish @{Force=$true}
-        Check (!(Test-Ran 'git * fetch *') -and !(Test-Ran 'op *')) 'Pending resume fetched or rebuilt'
+        Check (!(Test-Ran 'git * fetch *') -and !(Test-Ran 'op *Build') -and !(Test-Ran 'op Package') -and !(Test-Ran 'op Installer')) 'Pending resume fetched or rebuilt'
         Check (!(Test-Path $statePath) -and !$script:remoteReleases[$pending.tag].draft) 'Pending resume did not finish the recorded release'
-        Check ($script:fingerprintCalls -eq 2) 'Pending resume fingerprinted the source more than once per run'
+        Check ($script:fingerprintCalls -eq 1) 'Pending resume did not check the source exactly once'
         Pass 'pending work resumes from its record without fetch or rebuild, and a dry run leaves it untouched'
 
         Reset-Fake
@@ -959,8 +962,7 @@ try {
         $script:remoteReleases['v1.2.0-nightly20261007'] = [pscustomobject]@{id=99;tag_name='v1.2.0-nightly20261007';draft=$false;prerelease=$true;
             createdAt='2026-10-07T12:00:00Z';body="Notes`nSource: $($snapshot.revision)`n";assets=@()}
         Invoke-Publish
-        Check (!(Test-Ran 'op *') -and !$script:remoteReleases.ContainsKey('v1.2.0-nightly20260902')) 'Unchanged source rebuilt or skipped retention'
-        Check ($script:remoteReleases.Count -eq 14) 'Unchanged source retention kept the wrong set'
+        Check (!(Test-Ran 'op *') -and $script:remoteReleases.Count -eq 16) 'Preparation rebuilt unchanged source or ran retention without consent'
         Reset-Fake
         $script:gameRunning = $true
         Invoke-Publish
@@ -974,39 +976,28 @@ try {
             Check (!(Test-Ran 'git *') -and !(Test-Ran 'op *') -and !(Test-Ran 'gh *')) 'A Nightly channel without an Ember service reached git, gh or a build step'
         }
         Pass 'a Nightly channel that names no Ember service is refused before git, gh or a build step'
-        # -BuildHost: the host, -RemoteSource and the revision are checked before any remote call, and the build PC's
-        # checkout builds exactly the revision, whether its branch was behind or ahead.
         Reset-Fake
-        $script:buildPc = $true
-        $revision = $snapshot.revision
-        $buildOnPc = { param($BuildHost, $RemoteSource, $Revision) Invoke-NightlyBuildPcBuild $fixture $BuildHost $RemoteSource $Revision $script:nightlyService }
+        $buildOnPc = { param($BuildHost,$RemoteSource,$Revision) Invoke-EmberBuildHost $source $BuildHost $RemoteSource $Revision $dist }
         foreach ($bad in @('relative/sf4-nightly', '/sf4-nightly', '/', '/mnt/games/../sf4-nightly', '/mnt/games/sf4 nightly', "/mnt/games/sf4-nightly';reboot;'")) {
-            Reject { & $buildOnPc 'laptop' $bad $revision } '*-RemoteSource must be an absolute Linux path inside a folder*'
+            Reject { & $buildOnPc 'laptop' $bad $snapshot.revision } '*-RemoteSource must be an absolute Linux path inside a folder*'
         }
-        Reject { & $buildOnPc 'laptop;reboot' '/mnt/games/sf4-publish/sf4-nightly' $revision } '*Invalid -BuildHost*'
+        Reject { & $buildOnPc 'laptop;reboot' '/mnt/games/sf4-publish/sf4-nightly' $snapshot.revision } '*Invalid -BuildHost*'
         Reject { & $buildOnPc 'laptop' '/mnt/games/sf4-publish/sf4-nightly' 'nightly' } '*full commit hash*'
-        Check ($script:commands.Count -eq 0) 'A refused -BuildHost build reached ssh or scp'
-        & $buildOnPc 'laptop' '/mnt/games/sf4-publish/sf4-nightly/' $revision | Out-Null
-        $copy, $sync, $build = $script:commands
-        Check ($copy.command -ceq 'scp' -and $copy.argv[-1] -ceq 'laptop:/mnt/games/sf4-publish/build-target.json') 'build-target.json did not go beside the checkout'
-        Check ($sync.command -ceq 'ssh' -and $sync.argv[-1] -clike "*git -C '/mnt/games/sf4-publish/sf4-nightly' status --porcelain --untracked-files=all*" -and
-            $sync.argv[-1] -clike "*&& git -C '/mnt/games/sf4-publish/sf4-nightly' checkout -q -B nightly $revision") 'The checkout was not checked clean and set to the revision'
-        Check ($sync.argv[-1] -notmatch 'merge') 'The checkout still fast-forwards a branch'
-        Check ($build.argv[-1] -clike "SF4_PUBLISH_CHECKOUT='sf4-nightly' * -EmberService '$($script:nightlyService)' && *" -and
-            $build.argv[-1] -clike "*'/mnt/games/sf4-publish/logs/nightly-$revision.log'") 'The build did not get its quoted checkout, service and log'
-        Check ((ConvertTo-NightlyShellWord "it's") -ceq "'it'\''s'") 'A quote was not escaped for the build PC''s shell'
-        Pass '-BuildHost refuses a bad host, path or revision before any ssh, and the build PC builds exactly the revision'
+        Check ($script:commands.Count -eq 0) 'A refused laptop build reached ssh or scp'
+        Pass 'bad host, checkout and commit refused before any transfer'
         # ---- Stable: the same release machine, bound to the Stable repository by its channel.
         $stableNotes = Join-Path $fixture 'RELEASE_NOTES_stable.md'
         Write-Fixture $stableNotes "Stable fixture notes`n"
         $script:stableNotesPath = $stableNotes
         $stableOperations = @{
             Target = { param($Root) $script:stableTarget }
+            Build = $operations.Build
             Package = {
                 param($OutDir, $Label)
                 Add-Step 'Package'
                 $folder = Join-Path $OutDir "sf4-ember-netplay-$Label"
                 New-Item -ItemType Directory -Path $folder | Out-Null
+                Copy-Item -LiteralPath (Join-Path $source 'build/stage/Sidecar.dll') -Destination $folder
                 Set-Content -LiteralPath "$folder.zip" -Value "inert zip $Label"
                 Set-Content -LiteralPath "$folder.zip.sha256" -Value "inert zip hash $Label"
                 [pscustomobject]@{zipPath="$folder.zip";folderPath=$folder;gitRev=$script:head;sourceFingerprint=$snapshot.fingerprint}
@@ -1043,7 +1034,14 @@ try {
             $script:latestTag = 'v1.1.0'
         }
         function Invoke-Stable([string]$Tag = 'v1.2.0', [string]$Previous = '1.1.0') {
-            Invoke-StablePublish $source $Tag $dist $stableNotes $Previous $stableOperations | Out-Null
+            $path = Join-Path $dist "release-pending-$Tag.json"
+            if (Test-Path -LiteralPath $path) {
+                $record = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+                Assert-NightlyPendingSource $record (Get-NightlySourceSnapshot $source)
+            } else {
+                $record = New-StableRelease $source $Tag $dist $stableNotes $Previous $stableOperations
+            }
+            Invoke-FixtureDeployment $record $path
         }
         $stablePending = Join-Path $dist 'release-pending-v1.2.0.json'
 
@@ -1085,7 +1083,7 @@ try {
         Check ($release.name -ceq 'SF4 Ember Netplay v1.2.0' -and $release.body -ceq 'Stable fixture notes') 'Stable title or notes changed'
         Check (!(Test-Path $stablePending)) 'A finished Stable release left its pending record'
         Check ($script:lastNotesFile -and !(Test-Path -LiteralPath $script:lastNotesFile)) 'The private notes copy was left behind'
-        Check (!(Test-Ran '*ember-rooms*') -and !(Test-Ran 'gh api --method*') -and !(Test-Ran 'gh release delete*') -and !(Test-Ran 'gh release list*')) 'Stable publication staged hosts or ran retention'
+        Check ((Test-Ran '*ember-rooms*') -and (Test-Ran 'op Activate') -and !(Test-Ran 'gh api --method*') -and !(Test-Ran 'gh release delete*') -and !(Test-Ran 'gh release list*')) 'Stable skipped hosts or ran retention'
         Check (($script:installedSymbols['stable-1.2.0'] -join ',') -ceq 'GGPO.pdb,Sidecar.pdb' -and (Test-Path -LiteralPath (Get-EmberSymbolArchivePath $dist '1.2.0'))) 'Stable did not archive and install its symbols'
         Check (@($release.assets | Where-Object name -like '*symbols*').Count -eq 0) 'The Stable symbol archive became a release asset'
         Check ((@($script:receiptServices) -join ',') -ceq '') "Stable's receipt check expected the Ember service as '$(@($script:receiptServices) -join ',')', not production"
@@ -1102,7 +1100,7 @@ try {
         Initialize-Stable
         $script:receipt.symbols = $null
         Reject { Invoke-Stable } '*no Sidecar symbols*'
-        Check (!(Test-Ran 'op *') -and !(Test-Ran 'gh release create*')) 'A Stable build without symbols reached packaging'
+        Check (!(Test-Ran 'op Package') -and !(Test-Ran 'gh release create*')) 'A Stable build without symbols reached packaging'
         Pass 'a Stable symbol upload that fails once is finished by the next run without repackaging, and a build without symbols is refused before packaging'
 
         Initialize-Stable 'v1.2.0-rc1'
@@ -1124,8 +1122,8 @@ try {
         Check (!(Test-Ran 'op *') -and !(Test-Ran 'gh release create*') -and !(Test-Ran 'gh release upload*') -and !(Test-Ran 'gh release edit*')) 'An existing release was modified'
         Initialize-Stable
         $script:remoteTags.Remove('v1.2.0')
-        Reject { Invoke-Stable } '*is not on Confetti3/SF4-Ember-Netplay*'
-        Check (!(Test-Ran 'op *')) 'An unpushed tag reached packaging'
+        $localPlan = New-StableRelease $source 'v1.2.0' $dist $stableNotes '1.1.0' $stableOperations
+        Check ($localPlan.phase -eq 'prepared' -and !(Test-Ran 'git * push *') -and !(Test-Ran 'gh release create *')) 'Preparing a local tag published source'
         Initialize-Stable
         $script:tagCommit = 'f' * 40
         Reject { Invoke-Stable } '*must point at the current source commit*'
@@ -1134,7 +1132,7 @@ try {
         $script:dirty = @(' M tracked.cxx')
         Reject { Invoke-Stable } '*Stable publication requires committed source*'
         Check (!(Test-Ran 'op *') -and !(Test-Ran 'gh *')) 'A bad tag, version or tree reached packaging or gh'
-        Pass 'Stable refuses an existing release (draft or public), an unpushed tag, a moved tag, a version mismatch and dirty source'
+        Pass 'Stable accepts local preparation but refuses existing releases, moved tags, version mismatches and dirty source'
 
         Initialize-Stable
         $script:remoteReleases['v1.1.0'].assets[0].digest = 'sha256:' + ('f' * 64)
@@ -1177,7 +1175,7 @@ try {
         $script:failOn = 'after-upload'
         Reject { Invoke-Stable } '*injected failure*'
         $script:head = 'f' * 40
-        Reject { Invoke-Stable } '*does not match this tag, repository and source commit*'
+        Reject { Invoke-Stable } '*Source commit changed*'
         Check ($script:remoteReleases['v1.2.0'].draft) 'A pending record for another commit reached publication'
         Pass 'an interrupted Stable release resumes from its record without repackaging; wrong digests, changed files and another commit stop it as a draft'
 
@@ -1203,7 +1201,7 @@ try {
         $workspace = Join-Path $fixture 'workspace'
         $nightlyScripts = Join-Path $workspace 'sf4-nightly/scripts'
         New-Item -ItemType Directory -Path $nightlyScripts -Force | Out-Null
-        foreach ($name in @('github-release.ps1', 'BuildEnvironment.ps1', 'NightlyOperations.ps1', 'SymbolPublication.ps1', 'Packaging.ps1', 'PackageGuide.ps1', 'PackageFiles.ps1', 'BuildProvenance.ps1')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $nightlyScripts }
+        foreach ($name in @('release-team-build.ps1', 'BuildEnvironment.ps1', 'NightlyOperations.ps1', 'SymbolPublication.ps1', 'Packaging.ps1', 'PackageGuide.ps1', 'PackageFiles.ps1', 'BuildProvenance.ps1','release')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $nightlyScripts -Recurse }
         @{sourceDirectory='sf4-current';buildDirectory='build/current';installDirectory='build/current/stage';
           channels=@{nightly=@{sourceDirectory='sf4-nightly';buildDirectory='build/current';installDirectory='build/current/stage';branch='nightly';githubRepo=$repository;emberService='https://bridge-staging.embernetplay.link'}}} |
             ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $workspace 'build-target.json')
@@ -1227,12 +1225,12 @@ try {
             & (Get-Command gh -CommandType Application | Select-Object -First 1).Source --version 2>&1 | Out-Null
             Check ((Test-Path -LiteralPath $marker) -and @(Get-Content -LiteralPath $marker).Count -eq 2) 'The stub git and gh are not first on PATH, so the refusal test proves nothing'
             Remove-Item -LiteralPath $marker
-            $output = & (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $nightlyScripts 'github-release.ps1') -Tag v9.9.9 2>&1
+            $output = & (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $nightlyScripts 'release-team-build.ps1') -Tag v9.9.9 2>&1
             $exitCode = $LASTEXITCODE
         } finally { $env:PATH = $savedPath }
-        Check ($exitCode -ne 0 -and "$output" -like '*requires the stable channel*') "github-release.ps1 from the Nightly checkout did not refuse on the channel: $output"
-        Check (!(Test-Path -LiteralPath $marker)) 'github-release.ps1 from the Nightly checkout reached git or gh'
-        Pass 'github-release.ps1 started from the Nightly checkout refuses on the channel before any git or gh call'
+        Check ($exitCode -ne 0 -and "$output" -like '*requires the stable channel*') "release-team-build.ps1 from the Nightly checkout did not refuse on the channel: $output"
+        Check (!(Test-Path -LiteralPath $marker)) 'release-team-build.ps1 from the Nightly checkout reached git or gh'
+        Pass 'release-team-build.ps1 started from the Nightly checkout refuses on the channel before any git or gh call'
         Write-Output "$passed/$passed Nightly publication test groups passed; no external commands executed"
     } finally {
         # The resolved recursive target must be the exact isolated fixture we created.

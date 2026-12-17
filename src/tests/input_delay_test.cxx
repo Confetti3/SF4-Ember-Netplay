@@ -73,6 +73,10 @@ int main() {
         CHECK(InputDelayBand(other, edge.rttMs) == edge.delay);
     CHECK(RecommendedInputDelay(sf4, RoundTrip{150, 150}) == 2 && RecommendedInputDelay(other, RoundTrip{150, 150}) == 3);
     CHECK(RecommendedInputDelay(other, RoundTrip{120, 166}) == 2 && RecommendedInputDelay(other, RoundTrip{120, 167}) == 3);
+    // A game's ping gives back the frame GGPO's polling adds before it is banded.
+    static_assert(RecommendedInputDelayForGamePing(Sf4InputDelayBands, RoundTrip{97, 97}) == 1 && RecommendedInputDelayForGamePing(Sf4InputDelayBands, RoundTrip{98, 98}) == 2 &&
+        RecommendedInputDelayForGamePing(Sf4InputDelayBands, RoundTrip{0, 0}) == RecommendedInputDelayMinimum &&
+        RecommendedInputDelayForGamePing(Sf4InputDelayBands, RoundTrip{97, 238}) == 3, "game ping bands");
     // The delay row: Auto, then 0 to MaximumInputDelay, stopping at either end.
     CHECK(MinimumInputDelay == 0);
     CHECK(StepInputDelay(false, 2, -1) == 1 && StepInputDelay(false, 2, 1) == 3);

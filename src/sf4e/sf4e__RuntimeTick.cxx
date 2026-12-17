@@ -14,7 +14,9 @@ void Tick(GameTick& game) {
     auto& server = RuntimeSession::server;
     {
         diag::ScopedTimer runtimeTimer(diag::OP_RUNTIME_TICK);
+        const double startMs = diag::NowMs();
         NetplayFacade::TickRuntime();
+        game.NoteRoomWork(diag::NowMs() - startMs);
     }
 
     if (netplay) {

@@ -38,10 +38,6 @@ public:
 		incoming.erase(incoming.begin(), incoming.begin() + count);
 		return true;
 	}
-	bool PollRecoveryPrefix(std::vector<session::Message>& messages, std::vector<session::Connection>& closed,
-		std::size_t maximum, const BatchPredicate&) override {
-		return Poll(messages, closed, (std::min<std::size_t>)(maximum, 1));
-	}
 	bool Send(session::Connection, const std::string& payload) override { ++sentMessages; sentBytes += payload.size(); return true; }
 	void Close() override {}
 	void Push(session::Connection connection, const json& payload) { incoming.push_back({connection, 2, payload.dump(), ""}); }

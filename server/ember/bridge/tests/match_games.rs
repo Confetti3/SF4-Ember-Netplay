@@ -129,13 +129,15 @@ async fn assignments_are_one_games_chosen_before_the_limit() {
         )
         .await;
     assert!(found["rules"].get("edition_policy").is_none(), "{found}");
-    // An unknown game is refused as the other routes refuse one.
+    // A game outside Ember's table (another line's, such as SFxT's) is not
+    // this bridge's: it has no assignments here, and the empty list is
+    // answered. The other routes refuse it as an unknown game.
     let (status, body) = f
         .bridge
         .get(f.players[0].token(), "/v1/assignments?game=sf6")
         .await;
-    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
-    assert_eq!(body["error"]["message"], "game is not a known game.");
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["assignments"], json!([]));
 }
 
 #[tokio::test]

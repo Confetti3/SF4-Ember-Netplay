@@ -12,6 +12,7 @@
 #include "sf4e__Pad.hxx"
 #include "sf4e__MenuBackdrop.hxx"
 #include "../common/MenuBackdropRules.hxx"
+#include "sf4e__FullscreenFit.hxx"
 #include "sf4e__UltraMusic.hxx"
 #include "sf4e.hxx"
 #include "sf4e__ShellHost.hxx"
@@ -46,7 +47,6 @@
 #include "../platform/UiPreferencesStore.hxx"
 #include "sf4e__FightChat.hxx"
 #include "../common/InputOwners.hxx"
-#include "../common/QuickChatPad.hxx"
 #include <imgui.h>
 #include <imgui_impl_dx9.h>
 #include <imgui_impl_win32.h>
@@ -130,8 +130,8 @@ static rVsMode::ConfirmedCharaConditions trainingDummy = {0,0,0,0,0,0,0,0,14};
 // The window's keys and mouse are Ember's while one of the game input's three owners holds it (InputOwners.hxx):
 // the menu, shown with the focus (the pads: MenuPads, focus or not), the training controls, or a fight's
 // message box, which goes with the focus and the overlay.
-static bool CapturesInput() { return sf4e::input::CapturesInput(capture.load(), s_trainingControls, sf4e::overlay::FightChat().Box()); }
-bool Overlay::CapturesMenuInput() { return sf4e::input::CapturesInput(s_menuPads.Holds(), s_trainingControls, sf4e::overlay::FightChat().Box()); }
+static bool CapturesInput() { return sf4e::input::CapturesInput(capture.load(), s_trainingControls, sf4e::overlay::FightChat()); }
+bool Overlay::CapturesMenuInput() { return sf4e::input::CapturesInput(s_menuPads.Holds(), s_trainingControls, sf4e::overlay::FightChat()); }
 bool Overlay::HasInputFocus() { return focused.load(); }
 sf4e::ui::MenuPads& Overlay::MenuPads() { return s_menuPads; }
 sf4e::ui::OverlayLifecycle& Overlay::Lifecycle() { return s_lifecycle; }
@@ -229,21 +229,22 @@ void Overlay::InitializeOverlay(HWND hWnd, IDirect3DDevice9* lpDevice) {
 	// client area can differ (a window the screen clips, a borderless tool, a
 	// 16:10 desktop). Laying out in the window's size put the match HUD's names below the
 	// PLAYER labels, so lay out in the backbuffer's. Each Reset initializes the overlay again.
+	// Fullscreen with the picture placed on the screen (sf4e__FullscreenFit.hxx) lays out in that picture.
+	sf4e::ui::RenderArea area = sf4e::fullscreenfit::Current();
 	IDirect3DSurface9* backBuffer = nullptr; D3DSURFACE_DESC backBufferDesc{};
-	s_pictureScale = 1.f;
-	if (SUCCEEDED(lpDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer)) && backBuffer) {
-		if (SUCCEEDED(backBuffer->GetDesc(&backBufferDesc))) {
-			ImGui_ImplWin32_SetRenderSize(static_cast<float>(backBufferDesc.Width), static_cast<float>(backBufferDesc.Height));
-			s_pictureScale = backBufferDesc.Height / 1080.f;
-		}
+	if (area.size.x <= 0 && SUCCEEDED(lpDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer)) && backBuffer) {
+		if (SUCCEEDED(backBuffer->GetDesc(&backBufferDesc)))
+			area.size = ImVec2(static_cast<float>(backBufferDesc.Width), static_cast<float>(backBufferDesc.Height));
 		backBuffer->Release();
 	}
+	ImGui_ImplWin32_SetRenderSize(area);
+	s_pictureScale = area.size.y > 0 ? area.size.y / 1080.f : 1.f;
 	// Before the first build, so that build's atlas size is in the log too.
 	sf4e::ui::SetAtlasBuildLog([](const char* line) { spdlog::info("{}", line); });
 	sf4e::ui::SetLargestFreeRange([] { return static_cast<std::size_t>(sf4e::crash::LargestFreeRange()); });
 	sf4e::ui::ApplyTheme(OverlayScale());
 	RECT client{}; GetClientRect(hWnd, &client);
-	spdlog::info("Overlay: game draws at {}x{}, window client area {}x{}", backBufferDesc.Width, backBufferDesc.Height, client.right - client.left, client.bottom - client.top);
+	spdlog::info("Overlay: game draws at {}x{}, window client area {}x{}", area.size.x, area.size.y, client.right - client.left, client.bottom - client.top);
 	ImGui_ImplDX9_Init(lpDevice);
 	wchar_t gamePath[MAX_PATH] = {}, modulePath[MAX_PATH] = {};
 	HMODULE module = nullptr;
@@ -420,8 +421,6 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     const auto frame = sf4e::NetplayFacade::GetPresentationSnapshotShared();
     const auto& snapshot = *frame->runtime;
     const auto& status = frame->netplay;
-    // Quick lines asked for since the last frame: sent below while Ember is hidden, dropped while it is shown.
-    const unsigned quickLines = sf4e::overlay::FightChat().TakeQuickLines();
     // Whether the pick may change this frame, and the edition rule it plays by:
     // read once for the follow below and the save at the end of the frame.
     const bool pickEditable = snapshot.canEditSelection, pickEditionSelect = EditionSelectNow(snapshot);
@@ -525,7 +524,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // Where fight chat finds the fight this frame (FightChatBox.hxx), keeping off the strip's panel the layers draw below.
     sf4e::ui::FightChatSeat chatSeat;
     chatSeat.fighting = frame->ggpoSessionActive; chatSeat.fighter = frame->localFighter; chatSeat.focused = focused;
-    chatSeat.open = sf4e::overlay::FightChat().Box().Open();
+    chatSeat.open = sf4e::overlay::FightChat().Open();
     chatSeat.clear = sf4e::ui::PassiveOverlayShown(menuShown(), s_trainingControls.Open(), sf4e::battlePause.Paused());
     const auto matchStrip = chatSeat.fighting ? sf4e::overlay::MatchStripOf(status, snapshot.preferences) : sf4e::ui::MatchStripView();
     if (chatSeat.fighting && snapshot.preferences.showMatchHud) chatSeat.strip = sf4e::ui::MatchStripGeometry(matchStrip).panel;
@@ -539,7 +538,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         if (const char* close = s_shellHost.Draw(snapshot, status, controllerNavigation, s_shellGame, developer, chatSeat))
             presentation.Close(close);
     }
-    else s_shellHost.Background(snapshot, s_shellGame, quickLines, chatSeat);
+    else s_shellHost.Background(snapshot, s_shellGame, chatSeat);
     if (!presentation.Visible() && assigning) {
         sf4e::NetplayFacade::SubmitRuntimeCommand(sf4e::commands::Input{snapshot.session.generation, sf4e::input::Action::Cancel});
     }
@@ -764,7 +763,7 @@ void Overlay::FreeOverlay() {
     // After any frame still drawing has ended, so nothing it publishes
     // outlives the teardown.
     sf4e::ui::OverlayLifecycle::Change change(s_lifecycle);
-    capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(0);
+    capture = false; pointerCapture = false; sf4e::overlay::FightChat().Offer(0);
     s_menuPads.Reset();
     trainingAvailable = false; replayKeyState = sf4e::replaytransport::KeyState{}; watchingStream = false;
     fMainMenu::bOverrideItemObserverState = -1;
@@ -806,7 +805,7 @@ LRESULT WINAPI Overlay::OverlayWindowFunc(HWND window, UINT message, WPARAM w, L
             const auto training = sf4e::training::ReadView();
             // Standby is dropped and a recording kept (TrainingCommands.hxx keeps a place for it).
             sf4e::training::Submit({sf4e::training::Action::Interrupt, training.generation});
-            capture = false; pointerCapture = false; sf4e::overlay::FightChat().Box().Offer(0);
+            capture = false; pointerCapture = false; sf4e::overlay::FightChat().Offer(0);
             activationClick.Reset();
             sf4e::ui::SetOverlayCursorOwnership(false);
             s_inputBridge.RequestClear();
@@ -826,7 +825,7 @@ LRESULT WINAPI Overlay::OverlayWindowFunc(HWND window, UINT message, WPARAM w, L
     // menu or the game sees it, for the call that stands now. Taken, it is
     // the call's alone; otherwise it goes on as any key does.
     if (s_goNowKey.Take(message, w, l, sf4e::input::TrainingGoNow(), focused && !CapturesInput() && !sf4e::battlePause.Paused())) return 1;
-    if (sf4e::overlay::FightChat().TakeKey(message, w, l, focused && !CapturesInput())) return 1;
+    if (sf4e::overlay::FightChat().TakeMessage(message, w, l, focused && !CapturesInput())) return 1;
     const auto handled = sf4e::ui::HandleOverlayMessage(window, message, w, l, CapturesInput(), s_f10, pointerCapture);
     return sf4e::overlay::KeepsKeyFromGame(message, w, l, {replayKeyState.load(), watchingStream, trainingAvailable}) ? 1 : handled;
 }

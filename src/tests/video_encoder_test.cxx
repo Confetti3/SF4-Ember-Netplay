@@ -30,6 +30,9 @@
 
 namespace {
 namespace link = sf4e::platform::videolink;
+static_assert(!link::Deadlines{}.SendExpired(10000) && link::Deadlines{}.SendExpired(10001));
+static_assert(!link::Deadlines{}.CloseExpired(30000) && link::Deadlines{}.CloseExpired(30001));
+constexpr link::Deadlines hangTest{10, 150, 300};
 
 // The longest a Poll took, for the game thread that calls it each frame.
 ULONGLONG s_longestPoll = 0;
@@ -267,11 +270,11 @@ int wmain(int argc, wchar_t** argv) {
 			CHECK(read(file) == previous);
 		}
 	}
-	// An encoder that does not close the file is ended 30 seconds after Stop
+	// An encoder that does not close the file is ended 300 milliseconds after Stop
 	// without Poll waiting for it; its temporary file is removed once it has
 	// gone, and the earlier video kept.
 	SetEnvironmentVariableW(L"SF4E_TEST_ENCODER_HANGS", L"1");
-	CHECK(link::Start(file.wstring(), width, height, self));
+	CHECK(link::Start(file.wstring(), width, height, self, false, hangTest));
 	SetEnvironmentVariableW(L"SF4E_TEST_ENCODER_HANGS", nullptr);
 	int held = 0;
 	for (const ULONGLONG asked = GetTickCount64(); !held && GetTickCount64() - asked < 10000; Sleep(50)) { held = 0; Temporaries(file, &held); }
@@ -279,18 +282,19 @@ int wmain(int argc, wchar_t** argv) {
 	const ULONGLONG stopped = GetTickCount64();
 	s_longestPoll = 0;
 	CHECK(!Finish());
-	CHECK(GetTickCount64() - stopped >= 30000);
+	CHECK(GetTickCount64() - stopped >= hangTest.closeMs);
 	CHECK(s_longestPoll < 500);
 	CHECK(Temporaries(file) == leftBefore);
 	CHECK(read(file) == previous);
 	// A fast export whose encoder never opens and never dies: Send gives up
 	// within its patience and fails the export instead of holding the game.
 	SetEnvironmentVariableW(L"SF4E_TEST_ENCODER_HANGS", L"1");
-	CHECK(link::Start(file.wstring(), width, height, self, true));
+	CHECK(link::Start(file.wstring(), width, height, self, true, hangTest));
 	SetEnvironmentVariableW(L"SF4E_TEST_ENCODER_HANGS", nullptr);
 	const ULONGLONG sendStarted = GetTickCount64();
 	link::Send(luma.data(), pitch, chroma.data(), pitch);
-	CHECK(GetTickCount64() - sendStarted < 20000);
+	const auto elapsed = GetTickCount64() - sendStarted;
+	CHECK(elapsed >= hangTest.sendMs && elapsed < 2000);
 	CHECK(!Finish());
 	CHECK(Temporaries(file) == leftBefore);
 	CHECK(read(file) == previous);

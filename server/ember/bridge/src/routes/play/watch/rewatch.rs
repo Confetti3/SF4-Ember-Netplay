@@ -86,6 +86,24 @@ pub fn attested(fighters: &[&ClaimRow]) -> bool {
     fighters.len() == 2 && fighters.iter().all(|claim| claim.watch)
 }
 
+/// Whether both fighters hold a binding that names `watcher`: each was last
+/// answered with one at or past the revision that first named it. The room
+/// learns its watchers only from the binding its leader fighter holds, and
+/// either fighter may lead, so until then the room would turn it away.
+pub fn held_by_both(
+    tx: &Transaction<'_>,
+    match_id: &str,
+    fighters: &[&ClaimRow],
+    watcher: &EmberId,
+) -> Result<bool> {
+    let named: u64 = tx.query_row(
+        "SELECT named_revision FROM match_watchers WHERE match_id = ?1 AND ember_id = ?2",
+        params![match_id, watcher.as_str()],
+        |row| row.get(0),
+    )?;
+    Ok(fighters.len() == 2 && fighters.iter().all(|claim| claim.held_revision >= named))
+}
+
 /// Whether `build_id` is the build the fighters claimed with. A watcher's own
 /// is self-declared and vouches for nothing: it only has to equal theirs.
 pub fn on_fighters_build(fighters: &[&ClaimRow], build_id: &str) -> bool {

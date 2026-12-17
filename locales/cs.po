@@ -2064,6 +2064,12 @@ msgstr "Bez okraje"
 msgid "player.borderless_detail"
 msgstr "Hra vyplní obrazovku v okně bez rámečku, vykreslená v nativním rozlišení obrazovky v poměru 16:9, s černými pruhy na širší nebo vyšší obrazovce. Když je zapnuto, Alt+Enter ani vlastní volby rozlišení a celé obrazovky ve hře nic nedělají; hra si tam vaši volbu ponechá na dobu, kdy bude vypnuto. Týká se jen tohoto PC. Změny se projeví při dalším spuštění hry."
 
+msgid "player.actual_size"
+msgstr "Skutečná velikost"
+
+msgid "player.actual_size_detail"
+msgstr "Na celou obrazovku si obraz hry zachová velikost svého rozlišení, uprostřed s černou kolem, místo aby se roztáhl přes celou obrazovku. Pro menší obraz zvolte v možnostech hry nižší rozlišení. Bez okraje to ignoruje. Týká se jen tohoto počítače. Změny platí od příštího spuštění hry."
+
 msgid "size.small"
 msgstr "Malé"
 
@@ -3577,7 +3583,7 @@ msgid "runtime.match_connection_lost"
 msgstr "Spojení pro zápas se ztratilo."
 
 msgid "runtime.opponent_disconnected"
-msgstr "Soupeř se odpojil. Zápas skončil."
+msgstr "Soupeř se odpojil. Tento zápas se nepočítá."
 
 msgid "runtime.leaving_spectator"
 msgstr "Ukončuje se sledování."
@@ -3592,7 +3598,7 @@ msgid "runtime.returning_room"
 msgstr "Návrat do místnosti."
 
 msgid "runtime.table_game_cancelled"
-msgstr "Zápas u tohoto stolu byl zrušen. Vraťte se do místnosti a znovu potvrďte Připraven."
+msgstr "Zápas zrušen. Nepočítá se: odehraje se znovu, až oba bojovníci znovu potvrdí Připraven."
 
 msgid "runtime.match_start_timeout"
 msgstr "Zápas se do minuty nespustil, a proto byl zrušen pro oba hráče. V místnosti znovu potvrďte Připraven."
@@ -3809,6 +3815,9 @@ msgstr " Váš pohled diváka skončí."
 
 msgid "room.leave.host"
 msgstr " Hostitelem se stane jiný člen."
+
+msgid "room.leave.tournament"
+msgstr " This stops your tournament match, and your opponent is left waiting. Play it again from Tournament matches."
 
 msgid "room.table_detail"
 msgstr "{0} vs {1}\n{2}\nFronta: {3} / Sleduje: {4}\nVy: {5}"
@@ -5655,6 +5664,9 @@ msgstr "V místnosti zápasu"
 msgid "tournament.state.waiting_opponent"
 msgstr "Čekání na soupeře"
 
+msgid "tournament.waiting_opponent_status"
+msgstr "Waiting for your opponent to open this match. If they don't come, tell your organizer."
+
 msgid "tournament.state.waiting_permit"
 msgstr "Čekání na turnajovou službu"
 
@@ -5663,6 +5675,9 @@ msgstr "Zápas dokončen"
 
 msgid "tournament.state.failed"
 msgstr "Zastaveno"
+
+msgid "tournament.state.connection_lost"
+msgstr "Connection lost"
 
 msgid "tournament.stop"
 msgstr "Přestat hrát"
@@ -5697,6 +5712,12 @@ msgstr "Otevře místnost tohoto zápasu nebo se do ní připojí. Výsledek ka�
 msgid "tournament.organizer_detail"
 msgstr "Výsledky tohoto zápasu zadává organizátor. Nehraje se přes Ember."
 
+msgid "tournament.review_detail"
+msgstr "The organizer is checking a result. Nothing to do here for now."
+
+msgid "tournament.busy_detail"
+msgstr "Turnaj tento zápas připravuje, nebo právě probíhá jeden z jeho soubojů. Hrát se tu objeví, až bude pro vás připraven."
+
 msgid "tournament.finished_detail"
 msgstr "Tento zápas skončil."
 
@@ -5725,7 +5746,7 @@ msgid "tournament.done_notice"
 msgstr "Turnajový zápas dokončen."
 
 msgid "tournament.connection_lost_notice"
-msgstr "Spojení se soupeřem se ztratilo. Čeká se, až turnaj připraví nový zápas."
+msgstr "Spojení se soupeřem se ztratilo. Pokud turnaj zápas připraví znovu, objeví se v části Turnajové zápasy. Pokud nic nepřijde, podívejte se na stránku turnaje."
 
 msgid "tournament.stopped_notice"
 msgstr "Turnajový zápas zastaven. {0}"
@@ -5755,7 +5776,10 @@ msgid "tournament.link_opened"
 msgstr "Stránka turnaje otevřela váš zápas. Ember se připojí do jeho místnosti, jakmile to půjde."
 
 msgid "tournament.assigned_notice"
-msgstr "Máte připravený turnajový zápas. Otevřete Ember ID a pak Turnajové zápasy."
+msgstr "Váš turnajový zápas je připraven."
+
+msgid "tournament.assigned_in_room"
+msgstr "Your tournament match is ready. Leave this room to play it."
 
 msgid "tournament.link_waiting"
 msgstr "Přišel odkaz na turnajový zápas. Opusťte svou místnost a hrajte ho z části Turnajové zápasy."
@@ -5992,7 +6016,7 @@ msgid "room.latency.tip.checked_direct"
 msgstr "Zkontrolováno na trase zápasu: přímé, {0} ms, kolísání {1} ms."
 
 msgid "room.latency.tip.checked_relay"
-msgstr "Zkontrolováno na trase zápasu: přes server, {0} ms, kolísání {1} ms."
+msgstr "Zkontrolováno přes zprostředkující server: {0} ms, kolísání {1} ms. Pokud se hra spojí přímo, bude rychlejší."
 
 msgid "room.latency.tip.measuring"
 msgstr "Měření pingu..."
@@ -7953,11 +7977,23 @@ msgstr "Vyberte a pak stiskněte tlačítko, které v tréninku spouští a zast
 msgid "button_layout.training_play_detail"
 msgstr "Vyberte a pak stiskněte tlačítko, které v tréninku přehrává a zastavuje zvolený slot, jako F8. V tréninku to tlačítko jen přehrává; v zápasech si ponechá svůj útok."
 
+msgid "button_layout.training_reset"
+msgstr "Reset v tréninku"
+
+msgid "button_layout.training_save"
+msgstr "Uložení v tréninku"
+
+msgid "button_layout.training_reset_detail"
+msgstr "Vyberte a pak stiskněte tlačítko, které v tréninku vrátí oba bojovníky na uloženou pozici, jako klepnutí na View. V tréninku to tlačítko jen resetuje; v zápasech si ponechá svůj útok."
+
+msgid "button_layout.training_save_detail"
+msgstr "Vyberte a pak stiskněte tlačítko, které v tréninku uloží pozici, jako podržení View. V tréninku to tlačítko jen ukládá; v zápasech si ponechá svůj útok."
+
 msgid "button_layout.training_clear"
 msgstr "Smazat tlačítka tréninku"
 
 msgid "button_layout.training_clear_detail"
-msgstr "Vypne tlačítka nahrávání a přehrávání v tréninku."
+msgstr "Vypne tlačítka nahrávání, přehrávání, resetu a uložení v tréninku."
 
 msgid "button_layout.training_cleared"
 msgstr "Tlačítka tréninku jsou vypnutá."
@@ -9456,27 +9492,6 @@ msgstr "Klávesa, která v zápase otevře pole pro zprávu. Zvolte jinou, pokud
 
 msgid "key.enter"
 msgstr "Enter"
-
-msgid "settings.quick_lines"
-msgstr "Rychlé hlášky"
-
-msgid "settings.quick_lines_detail"
-msgstr "V zápase podržte Zpět a stiskněte směr, nebo stiskněte F1 až F4, a pošlete místnosti rychlou hlášku. Dokud držíte Zpět, vaše postava stojí na místě."
-
-msgid "settings.quick_slot_up"
-msgstr "Zpět + Nahoru (F1)"
-
-msgid "settings.quick_slot_right"
-msgstr "Zpět + Doprava (F2)"
-
-msgid "settings.quick_slot_down"
-msgstr "Zpět + Dolů (F3)"
-
-msgid "settings.quick_slot_left"
-msgstr "Zpět + Doleva (F4)"
-
-msgid "settings.quick_slot_detail"
-msgstr "Hláška, kterou toto odešle. Vlevo a Vpravo vyberou jinou."
 
 msgid "fightchat.prompt"
 msgstr "Stiskněte {0} a pište"

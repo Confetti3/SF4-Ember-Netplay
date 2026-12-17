@@ -1,7 +1,7 @@
 # Fighter points
 
 A points total, a 3- to 5-digit number, for each fighter a player has used in
-rated public room games, in the spirit of USF4's own PP and BP numbers. It is a
+counted public and private games, in the spirit of USF4's own PP and BP numbers. It is a
 grind value to show off, not skill: it only goes up, has no cap, and nothing in
 a rating is moved by it (ranked play is untouched). All it reads of the rating
 is the two players' classes, to decide a win's bonus point (Rules), so that
@@ -23,9 +23,9 @@ Where points show and how the card is laid out is `PLAYER_CARD.md`.
 
 ## Rules
 
-- A game counts when a public room host reports it won (the games that move a
-  rating today, `RoomAuthority::RecordWonGame`), both fighters' Discord
-  accounts are known and differ, and the host reported both fighters.
+- A public game counts when the room host reports a win (`RoomAuthority::RecordWonGame`).
+  A private game needs both players' matching reports (Private rooms).
+  Both need distinct linked accounts. Unknown fighters earn BP only.
 - The winner's fighter gains a game and a win, the loser's fighter a game.
   Every counted game is 1 point for each player, winner and loser alike.
 - **The class bonus.** The winner earns 1 more point only when the loser's
@@ -60,6 +60,25 @@ Where points show and how the card is laid out is `PLAYER_CARD.md`.
 - No history is backfilled: no stored game names its fighters, so every
   account starts with no points on every fighter when the bridge and the 1.6.0
   room host are both live.
+
+### Private rooms
+
+Both signed-in fighters report a win through `POST /v1/points/private-games`
+on their levels service. The bridge advertises `points_private_games` with
+rooms enabled unless `rooms.private_room_points` is false. An older bridge
+or one without the capability receives no report.
+
+Reports must agree on the room identity, epoch, table, generation, game
+number, winning seat and fighter picks. They must come from opposite seats
+and distinct Ember IDs and Discord accounts. The first waits 15 minutes.
+The second closes the game, even on disagreement; closed reports are kept
+for two days. No host-only reports, draws, practice games or spectators.
+Rematches in place use distinct game numbers within the same generation.
+
+Migration 075 seeds `points_pairs` from current USF4 sittings. Both room
+types share the eight-game points cap and class bonus. Private games do
+not enter `rated_pairs`, rating, pair records or public win streaks.
+These are points, not a trusted competitive result.
 
 ### Points and tiers
 
@@ -312,7 +331,7 @@ rating:
 3. The pair's sitting (`rated_pairs`, as before: a row older than three hours
    is deleted, then `games` adds 1) and its record (`pair_records`): the
    winner's side of `first_wins`/`second_wins` adds 1; `played_at` is now.
-4. With a sitting count of at most `FULL_REPEATS`: whether the win earns the
+4. With a shared `points_pairs` count of at most `FULL_REPEATS`: whether the win earns the
    class bonus (`levels::class_bonus`, read once for the game), then upsert
    both accounts' rows of `account_points`, and, when the game has
    `fighters`, both rows of `fighter_levels` (`skill/levels.rs`). A win
@@ -604,6 +623,6 @@ without changing anything that slice stored.
 | Are the tier thresholds right? | Shipped 0, 200, 700, 1,500 and 2,500; lowered on 2026-11-28 to 0, 50, 200, 500 and 1,000 (account 0, 100, 400, 1,200, 3,000) because nearly every player was still Ash. Read real `games` and `wins` again and retune. | None: only the bridge knows them, stored data is games, wins and the wins without a bonus. |
 | Should a player who does not take part in ranking count as without a class for the bonus? | No: the stored class is read as it is. Counting them as without a class would give a strong player the bonus on every win just for stepping out of ranking. A new account has no class for its first games either way. | One condition in `levels::class_bonus`; points already counted stay. |
 | Points in the match HUD? | No for 1.6.0: the HUD has no room, and the class is the skill mark there. | A HUD layout change and a settings row. |
-| Points in private rooms? | No: no authority vouches for anything there. | Would need a private host attestation, a new trust path. |
+| Points in private rooms? | Yes, when both players agree; no rating. | Disable with `rooms.private_room_points: false`. |
 | Points on embernetplay.link? | Yes, since the site's player cards: a board for the account's points and one for each fighter's, and each player's card (`SITE_PLAYER_CARDS.md`). | None: the routes read what is stored. |
 | Count games of a tournament's bound room? | The same games as the rating, whatever `RecordWonGame` counts. | None. |

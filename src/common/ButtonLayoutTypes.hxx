@@ -35,10 +35,13 @@ inline ButtonLayout FightFunctions(ButtonLayout layout) {
     return layout;
 }
 // Ember's own actions a player binds to a layout button by pressing it on the
-// button layout page: confirm and go back in Ember's menus; record, play and
-// the controls' own button in Training. The actions of one group never share
-// a button. Start, View and the directions are never bound.
-enum BoundAction : unsigned { MenuConfirmButton, MenuBackButton, TrainingRecordButton, TrainingPlayButton, TrainingControlsButton, BoundActionCount };
+// button layout page: confirm and go back in Ember's menus; record, play,
+// reset and save the position, and the controls' own button in Training. The
+// actions of one group never share a button. Start, View and the directions
+// are never bound. Saved layouts name each action (BoundActionInfo::json), so
+// the order here is only the page's.
+enum BoundAction : unsigned { MenuConfirmButton, MenuBackButton, TrainingRecordButton, TrainingPlayButton,
+    TrainingResetButton, TrainingSaveButton, TrainingControlsButton, BoundActionCount };
 enum class BoundGroup : unsigned { Menu, Training, Count };
 // Automatic, a binding only Training's controls button holds by default
 // (BoundActionInfo::unset): it is R3 (the right stick click, as the controls
@@ -51,11 +54,13 @@ constexpr int BoundAuto = -2, AutoControlsButton = 9;
 struct BoundActionInfo { const char* json; BoundGroup group; int unset; };
 constexpr std::array<BoundActionInfo, BoundActionCount> BoundActions = {{
     {"menuConfirm", BoundGroup::Menu, -1}, {"menuBack", BoundGroup::Menu, -1}, {"trainingRecord", BoundGroup::Training, -1},
-    {"trainingPlay", BoundGroup::Training, -1}, {"trainingControls", BoundGroup::Training, BoundAuto}}};
+    {"trainingPlay", BoundGroup::Training, -1}, {"trainingReset", BoundGroup::Training, -1}, {"trainingSave", BoundGroup::Training, -1},
+    {"trainingControls", BoundGroup::Training, BoundAuto}}};
 // For each action, the layout button bound to it as an index into LayoutGlyphs;
 // -1 for none (for a menu action: A and B, input::ResolveMenuButtons).
 using BoundButtons = std::array<int, BoundActionCount>;
-constexpr BoundButtons DefaultBoundButtons = {-1, -1, -1, -1, BoundAuto};
+constexpr bool InGroup(unsigned action, BoundGroup group) { return BoundActions[action].group == group; }
+constexpr BoundButtons DefaultBoundButtons = {-1, -1, -1, -1, -1, -1, BoundAuto};
 inline bool BoundIndexInRange(std::int64_t index) { return index >= -1 && index < static_cast<std::int64_t>(LayoutGlyphs.size()); }
 // Whether a binding is a layout button, off, or automatic for an action that defaults to it.
 inline bool BoundValueAllowed(unsigned action, std::int64_t value) {
@@ -64,10 +69,10 @@ inline bool BoundValueAllowed(unsigned action, std::int64_t value) {
 // Whether one group's bindings are in range and share no button.
 inline bool ValidBoundGroup(const BoundButtons& bound, BoundGroup group) {
     for (unsigned action = 0; action < BoundActionCount; ++action) {
-        if (BoundActions[action].group != group) continue;
+        if (!InGroup(action, group)) continue;
         if (!BoundValueAllowed(action, bound[action])) return false;
         for (unsigned other = action + 1; other < BoundActionCount; ++other)
-            if (BoundActions[other].group == group && bound[action] >= 0 && bound[action] == bound[other]) return false;
+            if (InGroup(other, group) && bound[action] >= 0 && bound[action] == bound[other]) return false;
     }
     return true;
 }
@@ -81,25 +86,28 @@ inline std::uint32_t LayoutButtonMask(int index, const ListedButtons& has = AllL
     return index >= 0 && index < static_cast<int>(LayoutBits.size()) && has[index] ? std::uint32_t(1) << LayoutBits[index] : 0;
 }
 // The bindings with automatic resolved against the layout's fight table: R3
-// for the controls while R3 attacks nothing and Record and Play are not on
-// it, else off. Everything else is as stored.
+// for the controls while R3 attacks nothing and no other Training action is
+// on it, else off. Everything else is as stored.
 inline BoundButtons ResolveBound(BoundButtons bound, const ButtonLayout& table) {
     if (bound[TrainingControlsButton] == BoundAuto) {
-        const bool free = table[AutoControlsButton] == 0 && bound[TrainingRecordButton] != AutoControlsButton && bound[TrainingPlayButton] != AutoControlsButton;
+        bool free = table[AutoControlsButton] == 0;
+        for (unsigned action = 0; action < BoundActionCount; ++action)
+            if (InGroup(action, BoundGroup::Training) && bound[action] == AutoControlsButton) free = false;
         bound[TrainingControlsButton] = free ? AutoControlsButton : -1;
     }
     return bound;
 }
-// The fight table offline Training plays with: Training's own buttons (record,
-// play and the controls', automatic resolved) do nothing in the fight there,
-// so a press records, plays or opens the controls and never attacks too, and
-// the game never takes it. Everywhere else they keep what the layout gives
-// them. Automatic never takes an attack away; a player who chose the controls
-// button on an attack gets what they chose.
+// The fight table offline Training plays with: Training's own buttons (each
+// Training action, automatic resolved) do nothing in the fight there, so a
+// press records, plays, resets, saves or opens the controls and never attacks
+// too, and the game never takes it. Everywhere else they keep what the layout
+// gives them. Automatic never takes an attack away; a player who chose a
+// Training button on an attack gets what they chose.
 inline ButtonLayout TrainingTable(ButtonLayout table, const BoundButtons& stored) {
     const auto bound = ResolveBound(stored, table);
-    for (const BoundAction action : {TrainingRecordButton, TrainingPlayButton, TrainingControlsButton})
-        if (bound[action] >= 0 && bound[action] < static_cast<int>(table.size())) table[bound[action]] = 0;
+    for (unsigned action = 0; action < BoundActionCount; ++action)
+        if (InGroup(action, BoundGroup::Training) && bound[action] >= 0 && bound[action] < static_cast<int>(table.size()))
+            table[bound[action]] = 0;
     return table;
 }
 struct StoredLayout {

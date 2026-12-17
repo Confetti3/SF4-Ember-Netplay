@@ -74,10 +74,8 @@ public:
         const sf4e::ui::ApplicationShell::DrawSelection& developer, const sf4e::ui::FightChatSeat& seat);
     // Hidden, the shell still takes identity answers, ends a cancelled Discord
     // sign-in on its service, keeps the room chat, follows the room, saves a
-    // room's open settings, sends the quick lines asked for since the last
-    // frame (`quickLines`, FightChatInput::TakeQuickLines) and draws fight
-    // chat over the fight at `seat`.
-    void Background(const ShellGame::RuntimeSnapshot& snapshot, ShellGame& game, unsigned quickLines, const sf4e::ui::FightChatSeat& seat);
+    // room's open settings and draws fight chat over the fight at `seat`.
+    void Background(const ShellGame::RuntimeSnapshot& snapshot, ShellGame& game, const sf4e::ui::FightChatSeat& seat);
     // The events the game opens Ember's menu for by itself, once each
     // (ui::MenuSummons): calls open(name) for each new one. `menuAvailable`:
     // the menu could open now. Away from the main menu an event waits until

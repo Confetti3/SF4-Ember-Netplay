@@ -273,8 +273,8 @@ own and only the copy writable (the copy has SFV's bridge ID, pool secret and
 pending deliveries), and goes on only when the copy answers as SFV's bridge
 with exactly the migration records the new binary writes on an empty
 database; a refused pre-flight changes nothing. A new bridge may renumber
-migration records as it opens the database (the s016 line settles the
-library's 067/068 to 072/073), which an older bridge refuses, so
+migration records as it opens the database (the s017 line settles the
+library's 067/068 and 072/073 to 076/077), which an older bridge refuses, so
 `rollback-upgrade <stamp>` puts back the binary that ran with that backup,
 and SFV's writes since are lost. The phase prints the command.
 

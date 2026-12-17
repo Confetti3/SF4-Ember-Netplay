@@ -3,6 +3,7 @@
 //! authenticated IPC, default Iroh relays, and raw UDP bridge end to end.
 use sf4_net::{
     service::{Command, Event},
+    transport::LinkRole,
     wire::{self, ControlFrame},
 };
 use std::{
@@ -205,10 +206,10 @@ async fn exercise_helpers(relay_only: bool) {
             let b = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
             let capability: [u8; 32] = rand::random();
             host.send(Command::PrepareGame { epoch: 1, peer: guest_id, room, generation, capability,
-                local_port: a.local_addr().unwrap().port(), max_packet: 1024, dial: false }).await.unwrap();
+                local_port: a.local_addr().unwrap().port(), max_packet: 1024, dial: false, role: LinkRole::Fighter }).await.unwrap();
             host.next("game_waiting").await.unwrap();
             guest.send(Command::PrepareGame { epoch: 7, peer: host_id, room, generation, capability,
-                local_port: b.local_addr().unwrap().port(), max_packet: 1024, dial: true }).await.unwrap();
+                local_port: b.local_addr().unwrap().port(), max_packet: 1024, dial: true, role: LinkRole::Fighter }).await.unwrap();
             guest.next("game_waiting").await.unwrap();
             let (a_port, a_route) = match host.next("game_ready").await.unwrap() { Event::GameReady { virtual_port, route, .. } => (virtual_port, route), _ => unreachable!() };
             let (b_port, b_route) = match guest.next("game_ready").await.unwrap() { Event::GameReady { virtual_port, route, .. } => (virtual_port, route), _ => unreachable!() };

@@ -6,6 +6,7 @@
 #include "../common/TrainingPad.hxx"
 #include "../training/TrainingSession.hxx"
 #include "test_support.hxx"
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 
@@ -50,31 +51,46 @@ int main() {
         const auto seen = chord.Press(mode);
         CHECK(seen.open && !seen.record && chord.controls.Open() && !seen.reset && !seen.save);
     }
+    using Kind = input::TrainingPadEvent::Kind;
+    const auto Fired = [](const std::vector<Kind>& pressed, Kind kind) { return std::find(pressed.begin(), pressed.end(), kind) != pressed.end(); };
     // The player's own Record and Play buttons (the stick clicks): a fresh
     // press, alone, with the controls shut and the fight holding the pad.
     {
-        const input::TrainingButtons buttons{input::xinput::LS, input::xinput::RS};
+        input::TrainingButtons buttons;
+        buttons[gamepads::TrainingRecordButton].mask = input::xinput::LS; buttons[gamepads::TrainingPlayButton].mask = input::xinput::RS;
         input::TrainingButtonPresses presses;
         const auto press = [&](std::uint32_t physical, bool open = false, input::TrainingCall call = input::TrainingCall::None, bool live = true) {
             return presses.Update(physical, buttons, open, call, live);
         };
-        CHECK(press(input::xinput::LS).record && !press(0).record);
+        CHECK(Fired(press(input::xinput::LS), Kind::Record) && !Fired(press(0), Kind::Record));
         // Held, it does not repeat; let go and pressed again, it does.
-        CHECK(press(input::xinput::RS).play && !press(input::xinput::RS).play && !press(0).play);
-        CHECK(press(input::xinput::LS | input::xinput::RS).record && !press(0).play);
+        CHECK(Fired(press(input::xinput::RS), Kind::Play) && !Fired(press(input::xinput::RS), Kind::Play) && !Fired(press(0), Kind::Play));
+        CHECK(Fired(press(input::xinput::LS | input::xinput::RS), Kind::Record) && !Fired(press(0), Kind::Play));
         // Neither with Back held, nor while the controls are open, a room calls, or the pad is not the fight's.
-        CHECK(!press(input::PhysicalBack | input::xinput::LS).record && !press(0).record);
-        CHECK(!press(input::xinput::LS, true).record && !press(0).record);
-        CHECK(!press(input::xinput::LS, false, input::TrainingCall::Called).record && !press(0).record);
-        CHECK(!press(input::xinput::LS, false, input::TrainingCall::None, false).record && !press(0).record);
+        CHECK(!Fired(press(input::PhysicalBack | input::xinput::LS), Kind::Record) && !Fired(press(0), Kind::Record));
+        CHECK(!Fired(press(input::xinput::LS, true), Kind::Record) && !Fired(press(0), Kind::Record));
+        CHECK(!Fired(press(input::xinput::LS, false, input::TrainingCall::Called), Kind::Record) && !Fired(press(0), Kind::Record));
+        CHECK(!Fired(press(input::xinput::LS, false, input::TrainingCall::None, false), Kind::Record) && !Fired(press(0), Kind::Record));
         // A button held through any of that fires on its next press, not when it ends.
-        CHECK(!press(input::xinput::LS, true).record && !press(input::xinput::LS).record && !press(0).record && press(input::xinput::LS).record);
+        CHECK(!Fired(press(input::xinput::LS, true), Kind::Record) && !Fired(press(input::xinput::LS), Kind::Record) && !Fired(press(0), Kind::Record) && Fired(press(input::xinput::LS), Kind::Record));
         // Reset drops a press under way: held across it, nothing fires until it is pressed again.
         presses.Reset();
-        CHECK(!press(input::xinput::LS).record && !press(0).record && press(input::xinput::LS).record && !press(0).record);
+        CHECK(!Fired(press(input::xinput::LS), Kind::Record) && !Fired(press(0), Kind::Record) && Fired(press(input::xinput::LS), Kind::Record) && !Fired(press(0), Kind::Record));
         // No binding, no presses: the stick click does nothing in Training.
         input::TrainingButtonPresses bare;
-        CHECK(!bare.Update(input::xinput::LS, {}, false, input::TrainingCall::None, true).record);
+        CHECK(bare.Update(input::xinput::LS, {}, false, input::TrainingCall::None, true).empty());
+    }
+    // The player's own Reset and Save buttons act as Record and Play do: a
+    // fresh press, alone, with the controls shut and the fight holding the pad.
+    {
+        input::TrainingButtons buttons;
+        buttons[gamepads::TrainingResetButton].mask = input::xinput::LS; buttons[gamepads::TrainingSaveButton].mask = input::xinput::RS;
+        input::TrainingButtonPresses presses;
+        const auto press = [&](std::uint32_t physical, bool open = false) { return presses.Update(physical, buttons, open, input::TrainingCall::None, true); };
+        CHECK(press(input::xinput::LS) == std::vector<Kind>{Kind::Reset} && !Fired(press(input::xinput::LS), Kind::Reset) && !Fired(press(0), Kind::Reset));
+        CHECK(Fired(press(input::xinput::RS), Kind::Save) && !Fired(press(input::xinput::RS), Kind::Save) && !Fired(press(0), Kind::Save));
+        CHECK(!Fired(press(input::PhysicalBack | input::xinput::RS), Kind::Save) && !Fired(press(0), Kind::Save));
+        CHECK(!Fired(press(input::xinput::LS, true), Kind::Reset) && !Fired(press(input::xinput::LS), Kind::Reset) && !Fired(press(0), Kind::Reset) && Fired(press(input::xinput::LS), Kind::Reset));
     }
     // Record and Play are posted as the position events are, under the owner
     // the press went down with, so they reach the controls' queue in order.

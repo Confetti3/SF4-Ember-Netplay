@@ -30,30 +30,17 @@ using sf4e::wire::FixedPoint;
 using sf4e::SessionServer;
 
 namespace {
-bool IsRecoveryBatchableMessage(const session::Message& message) {
-	// Diagnostic prefixes have no room mutation. Commit a bounded ordered
-	// batch rather than one quorum round-trip per verification frame.
-	if (session::IsRoomVerificationMessage(message)) return true;
-	// Classified where a room transport queued it; other transports' messages
-	// are parsed here.
-	if (message.tag.classified) {
-		const auto kind = static_cast<room::ActionKind>(message.tag.actionKind);
-		return message.tag.roomAction && message.tag.protocolVersion == room::ProtocolVersion &&
-			(kind == room::ActionKind::RecordResult || kind == room::ActionKind::AcknowledgeTerminal);
-	}
-	try {
-		const auto payload = json::parse(message.payload);
-		SessionProtocol::MessageType type;
-		payload.at("type").get_to(type);
-		if (type != SessionProtocol::MT_ROOM_ACTION) return false;
-		SessionProtocol::RoomActionMessage action;
-		payload.get_to(action);
-		return action.action.protocolVersion == room::ProtocolVersion &&
-			(action.action.kind == room::ActionKind::RecordResult ||
-				action.action.kind == room::ActionKind::AcknowledgeTerminal);
-	} catch (const std::exception&) {
-		return false;
-	}
+bool TerminalOrVerification(const session::MessageTag& tag) {
+	const auto action = static_cast<room::ActionKind>(tag.actionKind);
+	return tag.verification || (tag.roomAction && tag.protocolVersion == room::ProtocolVersion &&
+		(action == room::ActionKind::RecordResult || action == room::ActionKind::AcknowledgeTerminal));
+}
+
+// Setup replies share one proposal, never across games or across the commit
+// authorizing the next phase. Other actions retain their own FIFO boundary.
+bool SameRecoveryBatch(const session::MessageTag& head, const session::MessageTag& next) {
+	if (head.setupGeneration) return head.setupGeneration == next.setupGeneration && head.type == next.type;
+	return TerminalOrVerification(head) && TerminalOrVerification(next);
 }
 }
 
@@ -133,15 +120,10 @@ int SessionServer::Listen(uint16_t port) {
 }
 
 bool SessionServer::IsStaleMatchAck(const session::Message& message) const {
-	if (message.payload.find("\"game_") == std::string::npos) return false;
-	if (message.tag.classified && message.tag.type != "game_prepared" && message.tag.type != "game_ready") return false;
-	try {
-		const auto payload = json::parse(message.payload);
-		const auto type = payload.value("type", std::string());
-		if (type != "game_prepared" && type != "game_ready") return false;
-		const auto* authority = RoomMatchAuthority(RoomTableForGeneration(payload.value("generation", std::uint64_t(0))));
-		return !authority || !authority->Expects(message.connection, payload);
-	} catch (const std::exception&) { return false; }
+	const auto& tag = message.tag;
+	if (tag.type != "game_prepared" && tag.type != "game_ready") return false;
+	const auto* authority = RoomMatchAuthority(RoomTableForGeneration(tag.setupGeneration));
+	return !authority || !authority->Expects(message.connection, tag.type, tag.setupGeneration);
 }
 
 int SessionServer::Step()
@@ -158,12 +140,15 @@ int SessionServer::Step()
 	std::vector<session::Message> messages;
 	std::vector<session::Connection> closed;
 	const bool polled = !_transportFailed && _transport && (_recovery.Enabled()
-		? _transport->PollRecoveryPrefix(messages, closed, room::MaximumMembers,
-			[](const session::Message& message) { return IsRecoveryBatchableMessage(message); })
+		? _transport->PollRecoveryPrefix(messages, closed, room::MaximumMembers, SameRecoveryBatch)
 		: _transport->Poll(messages, closed, static_cast<std::size_t>(SESSION_SERVER_MAX_MESSAGES_PER_POLL)));
 	if (!polled) {
 		return -1;
 	}
+	// No proposal is pending here (Step returned above), so a re-send below
+	// can be journaled.
+	std::vector<session::Connection> reconnected;
+	_transport->TakeReconnected(reconnected);
 	// Verification (battle_hash / battle_snapshot) never mutates room state.
 	// Forward it to the other table participants straight away, before any
 	// recovery candidate exists: journaling it used to turn every 30 frames of
@@ -172,7 +157,7 @@ int SessionServer::Step()
 	// misses a frame, as it did when journaling skipped it. Verification is
 	// the two fighters' exchange, so only theirs is relayed.
 	for (auto it = messages.begin(); it != messages.end();) {
-		if (!session::IsRoomVerificationMessage(*it)) { ++it; continue; }
+		if (!session::TagOf(*it).verification) { ++it; continue; }
 		const auto conn = it->connection;
 		const auto table = RoomTableFor(conn);
 		const bool live = cidMap.find(conn) != cidMap.end() && RoomMatchAuthority(table) &&
@@ -190,6 +175,12 @@ int SessionServer::Step()
 	if (_recovery.Enabled())
 		messages.erase(std::remove_if(messages.begin(), messages.end(),
 			[&](const session::Message& message) { return IsStaleMatchAck(message); }), messages.end());
+	// A member whose control came back may have missed its match setup step.
+	// Re-sending one journals it, which opens the recovery candidate; a
+	// reconnect with nothing to re-send builds no checkpoint.
+	for (const auto connection : reconnected)
+		for (auto& authority : _roomMatchAuthorities)
+			if (authority && !authority->Reconnected(connection, MatchSender())) _transportFailed = true;
 	if (_recovery.Enabled()) {
 		// Polling only transfers the bounded inbox; it does not mutate native
 		// session state. Capture the baseline before processing actual work,

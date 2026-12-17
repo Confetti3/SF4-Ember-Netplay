@@ -56,7 +56,7 @@ void ShellHost::FillBackground(sf4e::ui::ShellView& view, const ShellGame::Runti
     view.hostPublicRoom = snapshot.hostPublicRoom;
 }
 
-void ShellHost::Background(const ShellGame::RuntimeSnapshot& snapshot, ShellGame& game, unsigned quickLines, const sf4e::ui::FightChatSeat& seat) {
+void ShellHost::Background(const ShellGame::RuntimeSnapshot& snapshot, ShellGame& game, const sf4e::ui::FightChatSeat& seat) {
     sf4e::ui::ShellView view;
     FillBackground(view, snapshot);
     const sf4e::ui::ApplicationShell::Submit submit = [&game](sf4e::ui::ShellAction action) {
@@ -64,7 +64,6 @@ void ShellHost::Background(const ShellGame::RuntimeSnapshot& snapshot, ShellGame
         return request && Submit(std::move(*request), game);
     };
     shell_.Background(view, view.room, submit);
-    shell_.SendQuickLines(quickLines, view, submit);
     sf4e::overlay::DrawFightChat(shell_, view, seat, submit);
     roomCarry_.Return(view);
 }

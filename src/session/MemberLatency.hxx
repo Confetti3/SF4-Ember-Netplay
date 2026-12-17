@@ -58,21 +58,31 @@ inline const MemberLatency* CurrentLatency(const MemberLatencyTable& table, cons
 // The last value the helper measured to a member, for the incarnation it was
 // measured for. The helper measures nothing while this PC or that member is
 // in a game, watching one included, and nothing while the board is closed, so
-// the room's Max ping weighs the last value measured before then.
+// the room's Max ping weighs the last value measured before then, and a
+// member's row keeps its route (LatencyMark.hxx's DecidePing).
 struct KnownPing {
 	std::uint64_t incarnation = 0;
 	std::uint16_t ms = 0;
+	// Whether it was measured through a relay rather than directly.
+	bool relay = false;
 };
 using KnownPings = std::map<room::MemberId, KnownPing>;
 
-// This PC's ping to `member` as a seat request carries it: the helper's
-// value now, or else the last one it measured to that incarnation of them.
-inline std::optional<std::uint16_t> PingFigureOf(const MemberLatencyTable& table, const KnownPings& known, const room::Member& member) {
+// The last figure measured to `member`: the helper's value now, or else the
+// last one it measured to that incarnation of them.
+inline std::optional<KnownPing> LastPingOf(const MemberLatencyTable& table, const KnownPings& known, const room::Member& member) {
 	const auto* latency = CurrentLatency(table, member);
 	// Read() takes a value only from 1 to 999 ms, the figure's own range.
-	if (latency && latency->state == MemberLatency::State::Value) return static_cast<std::uint16_t>(latency->rttMs);
+	if (latency && latency->state == MemberLatency::State::Value)
+		return KnownPing{latency->incarnation, static_cast<std::uint16_t>(latency->rttMs), latency->relay};
 	const auto found = known.find(member.id);
-	if (found != known.end() && found->second.incarnation == member.incarnation) return found->second.ms;
+	if (found != known.end() && found->second.incarnation == member.incarnation) return found->second;
+	return std::nullopt;
+}
+
+// This PC's ping to `member` as a seat request carries it (LastPingOf).
+inline std::optional<std::uint16_t> PingFigureOf(const MemberLatencyTable& table, const KnownPings& known, const room::Member& member) {
+	if (const auto last = LastPingOf(table, known, member)) return last->ms;
 	return std::nullopt;
 }
 
@@ -183,7 +193,7 @@ public:
 			for (const auto& row : table) {
 				const auto kept = known_.find(row.first);
 				if (row.second.state == MemberLatency::State::Value)
-					known[row.first] = {row.second.incarnation, static_cast<std::uint16_t>(row.second.rttMs)};
+					known[row.first] = {row.second.incarnation, static_cast<std::uint16_t>(row.second.rttMs), row.second.relay};
 				else if (kept != known_.end() && kept->second.incarnation == row.second.incarnation)
 					known.insert(*kept);
 			}
