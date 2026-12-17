@@ -231,7 +231,7 @@ impl Actor {
         // no game it comes every few seconds rather than every second,
         // and covers every second since the last one sent.
         let due = !self.games.is_empty()
-            || (self.room.is_some() && ticks % IDLE_LOAD_REPORT_SECS == 0);
+            || (self.room.is_some() && ticks.is_multiple_of(IDLE_LOAD_REPORT_SECS));
         if due && self.events.has_headroom() {
             self.emit(load.report(self.epoch, self.events.capacity()))?;
         } else if self.room.is_none() && self.games.is_empty() {

@@ -135,15 +135,18 @@ pub(super) const COMPRESSED_CHECKPOINTS: usize = APPEND_BODIES;
 /// that entry takes the same bytes. A log entry and its clones share the
 /// text, so the text is found by its pointer; holding it here keeps that
 /// pointer from naming any other text while it is kept.
+/// Checkpoint texts and their zlib bytes, oldest first.
+pub(super) type KeptCheckpoints = VecDeque<(Arc<str>, Arc<[u8]>)>;
+
 #[derive(Default)]
 pub(super) struct CompressedCheckpoints {
-    pub(super) kept: std::sync::Mutex<VecDeque<(Arc<str>, Arc<[u8]>)>>,
+    pub(super) kept: std::sync::Mutex<KeptCheckpoints>,
     #[cfg(test)]
     pub(super) compressions: std::sync::atomic::AtomicU64,
 }
 
 impl CompressedCheckpoints {
-    pub(super) fn kept(&self) -> std::sync::MutexGuard<'_, VecDeque<(Arc<str>, Arc<[u8]>)>> {
+    pub(super) fn kept(&self) -> std::sync::MutexGuard<'_, KeptCheckpoints> {
         self.kept
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -152,7 +155,7 @@ impl CompressedCheckpoints {
     /// The compressed bytes of `text`, compressed now, outside the lock,
     /// when they are not kept already.
     pub(super) fn compress(&self, text: &Arc<str>) -> io::Result<Arc<[u8]>> {
-        let find = |kept: &VecDeque<(Arc<str>, Arc<[u8]>)>| {
+        let find = |kept: &KeptCheckpoints| {
             kept.iter()
                 .find(|(source, _)| Arc::ptr_eq(source, text))
                 .map(|(_, compressed)| compressed.clone())
@@ -231,9 +234,10 @@ pub(super) fn decode_append(bytes: &[u8]) -> io::Result<AppendEntriesRequest<Roo
 /// inflating runs here, so a body that fails one is refused before any
 /// checkpoint is inflated. The declared text lengths together stay within
 /// `MAX_SNAPSHOT`, the bound wire 1 put on the whole inflated request.
-pub(super) fn read_append(
-    bytes: &[u8],
-) -> io::Result<(AppendEntriesRequest<RoomTypes>, Vec<(u64, &[u8])>)> {
+/// An append request and its checkpoints' declared text lengths and zlib bytes.
+pub(super) type ReadAppend<'a> = (AppendEntriesRequest<RoomTypes>, Vec<(u64, &'a [u8])>);
+
+pub(super) fn read_append(bytes: &[u8]) -> io::Result<ReadAppend<'_>> {
     let (request, mut reader) = read_header::<AppendEntriesRequest<RoomTypes>>(bytes)?;
     let mut declared = 0u64;
     let mut checkpoints = Vec::new();

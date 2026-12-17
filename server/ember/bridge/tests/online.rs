@@ -251,9 +251,14 @@ async fn shared_accounts_count_only_the_game_in_a_live_friends_sync() {
 
 #[tokio::test]
 async fn sfv_bridge_counts_activity_in_the_named_game() {
+    // A bridge serves one game through its rooms configuration.
+    let (_host, url) = common::supervisor::fake_supervisor().await;
     let bridge = Bridge::start_with(
-        |config| config.rooms.as_mut().unwrap().game = ember_protocol::game::Game::Sfv,
-        Default::default(),
+        |config| {
+            common::supervisor::enable(config, url);
+            config.rooms.as_mut().unwrap().game = ember_protocol::game::Game::Sfv;
+        },
+        common::supervisor::secrets(),
     )
     .await;
     let mut p1 = bridge.player(1);

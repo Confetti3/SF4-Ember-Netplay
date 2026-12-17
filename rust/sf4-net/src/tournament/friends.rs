@@ -75,14 +75,13 @@ fn strip_presence_v2(sync: &mut FriendsSync) {
 /// bridge (a trailing space is a name to one and not to the other), and the
 /// offer is the only part of a presence that carries it.
 fn drop_unreadable_offer(sync: &mut FriendsSync) {
-    if let PresenceReport::Room { room } = &mut sync.presence {
-        if room
+    if let PresenceReport::Room { room } = &mut sync.presence
+        && room
             .offer
             .as_ref()
             .is_some_and(|offer| offer.check().is_err())
-        {
-            room.offer = None;
-        }
+    {
+        room.offer = None;
     }
 }
 
