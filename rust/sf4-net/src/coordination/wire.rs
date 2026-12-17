@@ -129,15 +129,15 @@ pub(super) fn inflate_checkpoint(compressed: &[u8], length: u64) -> io::Result<A
 /// appends it keeps.
 pub(super) const COMPRESSED_CHECKPOINTS: usize = APPEND_BODIES;
 
+/// Checkpoint texts and their zlib bytes, oldest first.
+pub(super) type KeptCheckpoints = VecDeque<(Arc<str>, Arc<[u8]>)>;
+
 /// The checkpoints this node compressed for the wire, each kept beside the
 /// text it was compressed from. The leader compresses its proposal once, on
 /// the proposing task (`Coordinator::propose`), and every append that carries
 /// that entry takes the same bytes. A log entry and its clones share the
 /// text, so the text is found by its pointer; holding it here keeps that
 /// pointer from naming any other text while it is kept.
-/// Checkpoint texts and their zlib bytes, oldest first.
-pub(super) type KeptCheckpoints = VecDeque<(Arc<str>, Arc<[u8]>)>;
-
 #[derive(Default)]
 pub(super) struct CompressedCheckpoints {
     pub(super) kept: std::sync::Mutex<KeptCheckpoints>,
@@ -229,14 +229,14 @@ pub(super) fn decode_append(bytes: &[u8]) -> io::Result<AppendEntriesRequest<Roo
     inflate_append(request, checkpoints)
 }
 
+/// An append request and its checkpoints' declared text lengths and zlib bytes.
+pub(super) type ReadAppend<'a> = (AppendEntriesRequest<RoomTypes>, Vec<(u64, &'a [u8])>);
+
 /// The header of an `encode_append` body and each normal entry's declared
 /// text length and zlib bytes, in entry order. Every check that needs no
 /// inflating runs here, so a body that fails one is refused before any
 /// checkpoint is inflated. The declared text lengths together stay within
 /// `MAX_SNAPSHOT`, the bound wire 1 put on the whole inflated request.
-/// An append request and its checkpoints' declared text lengths and zlib bytes.
-pub(super) type ReadAppend<'a> = (AppendEntriesRequest<RoomTypes>, Vec<(u64, &'a [u8])>);
-
 pub(super) fn read_append(bytes: &[u8]) -> io::Result<ReadAppend<'_>> {
     let (request, mut reader) = read_header::<AppendEntriesRequest<RoomTypes>>(bytes)?;
     let mut declared = 0u64;
