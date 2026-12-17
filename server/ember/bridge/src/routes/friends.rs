@@ -74,6 +74,10 @@ pub async fn sync(
         .db
         .write(move |tx| store::sync(tx, &account, &listing, main, leaving, now))
         .await?;
+    if !leaving {
+        // Shared friends may be on another game's bridge.
+        state.playing(&caller.ember_id, game);
+    }
     state.friends.report(
         &caller.account,
         presence,

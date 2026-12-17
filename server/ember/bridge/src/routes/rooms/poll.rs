@@ -19,8 +19,12 @@ use super::{
 };
 use crate::{AppState, Keys, config::Config, error::Result, skill};
 
-/// The supervisor's `rev` of each room the bridge has applied, by room id.
-type Revs = HashMap<String, u64>;
+/// A committed poll and the supervisor revisions it applied successfully.
+#[derive(Clone, Default)]
+struct Revs {
+    at: u64,
+    rooms: HashMap<String, u64>,
+}
 
 /// What a poll keeps for the next one, under `Shared::poll`.
 #[derive(Default)]
@@ -108,11 +112,20 @@ async fn poll_once(state: &AppState, supervisor: &Supervisor<'_>, applied: &mut 
     let before = applied.clone();
     // A failed write changes nothing; the next poll tries again. What a
     // committed one applied is remembered, and only then.
-    if let Ok(revs) = state
+    if let Ok((revs, players)) = state
         .db
         .write(move |tx| apply(tx, &keys, &config, &reported, &published, &before, now))
         .await
     {
+        // The host repeats its history without timestamps. A new result since the last successful
+        // poll proves play no earlier than that poll. Never stamp a backlog with the recovery time.
+        if let Some(online) = &state.online
+            && applied.at <= now
+        {
+            for (game, id) in players {
+                online.active.observe(&id, game, applied.at);
+            }
+        }
         *applied = revs;
     }
     true
@@ -157,13 +170,14 @@ fn apply(
     published: &BTreeSet<String>,
     seen: &Revs,
     now: u64,
-) -> Result<Revs> {
+) -> Result<(Revs, skill::Players)> {
     let mut alive = BTreeSet::new();
-    let mut applied = Revs::new();
+    let mut applied = HashMap::new();
+    let mut players = Vec::new();
     for room in rooms {
         alive.insert(room.room_id.as_str());
         if let Some(rev) = room.rev
-            && seen.get(&room.room_id) == Some(&rev)
+            && seen.rooms.get(&room.room_id) == Some(&rev)
         {
             applied.insert(room.room_id.clone(), rev);
             continue;
@@ -188,18 +202,22 @@ fn apply(
             }
             None => None,
         };
-        if let (Some(rev), true) = (room.rev, matched) {
-            applied.insert(room.room_id.clone(), rev);
-        }
-        // A room whose games fail is logged and left behind, never the poll.
-        if let Some(failure) =
-            skill::record_room_games(tx, &room.room_id, room.games.as_ref(), now)?
-        {
-            eprintln!(
+        // The first poll of a room only establishes a baseline. Never count a seat or an old
+        // result. Failed games leave no baseline, so their retry cannot look like fresh play.
+        match skill::record_room_games(tx, &room.room_id, room.games.as_ref(), now)? {
+            skill::RoomGames::Recorded(fighters) => {
+                if let (Some(rev), true) = (room.rev, matched) {
+                    if seen.rooms.contains_key(&room.room_id) {
+                        players.extend(fighters);
+                    }
+                    applied.insert(room.room_id.clone(), rev);
+                }
+            }
+            skill::RoomGames::RolledBack(failure) => eprintln!(
                 "ember-bridge: the games of room {} were not counted, and the poll went on: {}",
                 room.room_id,
                 failure.cause.as_deref().unwrap_or(&failure.message)
-            );
+            ),
         }
         // Bans last for the room's life and are never evicted: the supervisor
         // reports at most `MAX_ROOM_BANS` per room, and the table keeps all.
@@ -267,7 +285,13 @@ fn apply(
         [cutoff],
     )?;
     tx.execute("DELETE FROM rooms WHERE closed_at <= ?1", [cutoff])?;
-    Ok(applied)
+    Ok((
+        Revs {
+            at: now,
+            rooms: applied,
+        },
+        players,
+    ))
 }
 
 /// The room as one report leaves it: what the room's record would hold after

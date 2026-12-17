@@ -151,6 +151,14 @@ impl Fighters {
     }
 }
 
+/// Participants in newly recorded public games, before any account or rating eligibility checks.
+pub(crate) type Players = Vec<(RoomGame, EmberId)>;
+
+pub(crate) enum RoomGames {
+    Recorded(Players),
+    RolledBack(crate::error::ApiFailure),
+}
+
 /// Counts `room_id`'s reported games that are not counted yet, in the room's
 /// game (`rooms.game`), never another's. A host reports its recent games on
 /// every poll; each counts the first time only, in this order: the pair's
@@ -159,12 +167,13 @@ impl Fighters {
 /// (both accounts taking part in the room's game). The points read the two
 /// classes in the room's game as they stand before the game moves a rating,
 /// and none of the ratings' rules.
-pub fn record_games(
+fn record_games(
     tx: &Transaction<'_>,
     room_id: &str,
     games: Option<&serde_json::Value>,
     now: u64,
-) -> Result<()> {
+) -> Result<Players> {
+    let mut players = Vec::new();
     let Some(rated_game) = tx
         .query_row(
             "SELECT game FROM rooms WHERE room_id = ?1",
@@ -174,7 +183,7 @@ pub fn record_games(
         .optional()?
         .and_then(|game| RoomGame::parse(&game))
     else {
-        return Ok(());
+        return Ok(players);
     };
     let games = games
         .and_then(serde_json::Value::as_array)
@@ -193,6 +202,10 @@ pub fn record_games(
         )? == 1;
         if !first {
             continue;
+        }
+        if game.winner != game.loser {
+            players.push((rated_game, game.winner.clone()));
+            players.push((rated_game, game.loser.clone()));
         }
         let (Some(winner), Some(loser)) = (account(tx, &game.winner)?, account(tx, &game.loser)?)
         else {
@@ -216,7 +229,7 @@ pub fn record_games(
             rate(tx, rated_game.as_str(), &winner, &loser, sitting, now)?;
         }
     }
-    Ok(())
+    Ok(players)
 }
 
 /// `record_games` in a savepoint of its own inside the poll's transaction for
@@ -231,16 +244,16 @@ pub fn record_room_games(
     room_id: &str,
     games: Option<&serde_json::Value>,
     now: u64,
-) -> Result<Option<crate::error::ApiFailure>> {
+) -> Result<RoomGames> {
     tx.execute_batch("SAVEPOINT room_games")?;
     match record_games(tx, room_id, games, now) {
-        Ok(()) => {
+        Ok(players) => {
             tx.execute_batch("RELEASE room_games")?;
-            Ok(None)
+            Ok(RoomGames::Recorded(players))
         }
         Err(failure) => {
             tx.execute_batch("ROLLBACK TO room_games; RELEASE room_games")?;
-            Ok(Some(failure))
+            Ok(RoomGames::RolledBack(failure))
         }
     }
 }

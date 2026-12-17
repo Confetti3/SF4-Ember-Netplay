@@ -239,7 +239,18 @@ fn open(path: &Path) -> Result<AppState, String> {
 }
 
 async fn serve(path: PathBuf) -> Result<(), String> {
-    let state = open(&path)?;
+    let mut state = open(&path)?;
+    if let Some(directory) = std::env::var_os("EMBER_ONLINE_DIR") {
+        let directory = PathBuf::from(directory);
+        if !directory.is_absolute() || !directory.is_dir() {
+            return Err("EMBER_ONLINE_DIR must name an existing absolute directory".into());
+        }
+        let key: [u8; 32] = std::env::var_os("CREDENTIALS_DIRECTORY")
+            .and_then(|dir| std::fs::read(PathBuf::from(dir).join("ember-online.key")).ok())
+            .and_then(|bytes| bytes.try_into().ok())
+            .ok_or("online counts require a 32-byte ember-online.key credential")?;
+        state = state.with_online_directory(directory, &key);
+    }
     sync_tenants(&state).await?;
     let listener = tokio::net::TcpListener::bind(&state.config.listen)
         .await

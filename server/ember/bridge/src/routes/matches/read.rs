@@ -159,6 +159,7 @@ pub async fn assignments(
 ) -> Result<Response> {
     let player = auth::player(&state, &headers).await?;
     let game = query.game(&state)?;
+    let id = player.ember_id.clone();
     let config = state.config.clone();
     let listed_since = state.now().saturating_sub(EXPIRED_LISTED_SECS);
     let body = state
@@ -177,7 +178,7 @@ pub async fn assignments(
                      ORDER BY (m.state IN ('completed', 'cancelled', 'failed', 'expired')), m.updated_at DESC
                      LIMIT {ASSIGNMENTS_LISTED}"
                 ))?
-                .query_map(params![player.ember_id.as_str(), listed_since, game.as_str()], |row| {
+                .query_map(params![id.as_str(), listed_since, game.as_str()], |row| {
                     Ok((
                         row.get::<_, String>(0)?,
                         row.get::<_, String>(1)?,
@@ -225,5 +226,9 @@ pub async fn assignments(
             Ok(json!({ "assignments": assignments, "event_cursor": events::head(tx)?.to_string() }))
         })
         .await?;
+    // Read-only sessions can list assignments but are not game heartbeats.
+    if player.scopes.iter().any(|s| s == crate::routes::play::SCOPE) {
+        state.playing(&player.ember_id, game);
+    }
     Ok(ok(&body))
 }

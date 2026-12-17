@@ -25,6 +25,7 @@ pub mod integrations;
 mod linking;
 mod mock;
 mod moderation;
+mod online;
 mod rate;
 mod routes;
 mod s3;
@@ -67,6 +68,8 @@ pub struct AppState {
     points_boards: Arc<routes::boards::Cache>,
     /// Friends' presence and invites, kept in memory only (`friends`).
     friends: Arc<friends::presence::Live>,
+    /// Authenticated game activity, independent of Discord and room admission.
+    online: Option<Arc<online::Publisher>>,
     /// When maintenance last refreshed the archive's classes.
     archive_classes: Arc<archive::classes::Refreshed>,
     /// The supporter role's holders, kept in memory only (`supporters`).
@@ -99,6 +102,7 @@ impl AppState {
             ranking_board: Arc::new(routes::ranking::PublicCache::default()),
             points_boards: Arc::new(routes::boards::Cache::default()),
             friends: Arc::new(friends::presence::Live::default()),
+            online: None,
             archive_classes: Arc::new(archive::classes::Refreshed::default()),
             supporters: Arc::new(supporters::Supporters::default()),
             moderators: Arc::new(moderation::roles::Recent::default()),
@@ -119,6 +123,19 @@ impl AppState {
 
     pub fn now(&self) -> u64 {
         self.clock.now()
+    }
+
+    /// Enable the local website's count feed only for an explicitly
+    /// configured server. Offline tools and other bridge users publish nothing.
+    pub fn with_online_directory(mut self, directory: std::path::PathBuf, key: &[u8; 32]) -> Self {
+        self.online = Some(Arc::new(online::Publisher::new(directory, key, self.now())));
+        self
+    }
+
+    fn playing(&self, id: &ember_protocol::EmberId, game: ember_protocol::game::Game) {
+        if let Some(online) = &self.online {
+            online.active.observe(id, game, self.now());
+        }
     }
 }
 
