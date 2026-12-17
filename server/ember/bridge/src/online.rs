@@ -5,35 +5,46 @@ pub(crate) use publisher::Publisher;
 
 use std::{collections::HashMap, sync::Mutex};
 
-use ember_protocol::EmberId;
+use ember_protocol::{EmberId, game::Game};
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 
 use crate::util::hex;
 
-// The count covers every product whose activity can reach the bridge, not
-// only the protocol's games: an assignments request can name SFxT, which has
-// no `ember_protocol::game::Game` variant here.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) enum Game {
-    Usf4,
-    Sfv,
+/// Every product whose activity can reach the bridge: Ember's own are the
+/// protocol's `Game`, and SFxT is the one other product an assignments or
+/// friends-sync game name can be.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum ActivityGame {
+    Ember(Game),
     Sfxt,
 }
 
-impl Game {
-    pub(crate) fn named(game: &str) -> Option<Self> {
-        [Self::Usf4, Self::Sfv, Self::Sfxt]
-            .into_iter()
-            .find(|value| value.as_str() == game)
+impl ActivityGame {
+    /// The one product name outside Ember's protocol games.
+    const SFXT: &'static str = "sfxt";
+
+    /// The product a game name is. Ember's names are the protocol's parser's,
+    /// and `sfxt` is the one extra name.
+    pub(crate) fn parse(name: &str) -> Option<Self> {
+        Game::parse(name)
+            .map(Self::Ember)
+            .or_else(|| (name == Self::SFXT).then_some(Self::Sfxt))
     }
 
-    fn as_str(self) -> &'static str {
+    /// The name an activity snapshot writes: the protocol's name for an
+    /// Ember game, and the one extra.
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
-            Self::Usf4 => ember_protocol::friends::DEFAULT_GAME,
-            Self::Sfv => "sfv",
-            Self::Sfxt => "sfxt",
+            Self::Ember(game) => game.as_str(),
+            Self::Sfxt => Self::SFXT,
         }
+    }
+}
+
+impl From<Game> for ActivityGame {
+    fn from(game: Game) -> Self {
+        Self::Ember(game)
     }
 }
 
@@ -43,7 +54,7 @@ const MAX_PAIRS: usize = 20_000;
 
 #[derive(Default)]
 struct Window {
-    seen: HashMap<(Game, [u8; 16]), u64>,
+    seen: HashMap<(ActivityGame, [u8; 16]), u64>,
     // If an observation was lost, the count is incomplete until that
     // observation would have expired, even if other entries expire first.
     incomplete_until: u64,
@@ -67,7 +78,7 @@ impl Active {
         }
     }
 
-    pub(crate) fn observe(&self, id: &EmberId, game: Game, now: u64) {
+    pub(crate) fn observe(&self, id: &EmberId, game: ActivityGame, now: u64) {
         let mut tag = self.tag.clone();
         tag.update(id.as_str().as_bytes());
         let hash = tag.finalize().into_bytes();
@@ -117,7 +128,7 @@ mod tests {
     fn a_new_publisher_warms_up_and_only_matches_the_same_key() {
         let snapshot = |key| {
             let active = Active::new(&[key; 32], 100);
-            active.observe(&id(), Game::Usf4, 201);
+            active.observe(&id(), Game::Usf4.into(), 201);
             assert!(active.snapshot(234).is_none());
             active.snapshot(235).unwrap()
         };
@@ -128,10 +139,10 @@ mod tests {
     #[test]
     fn duplicate_and_late_updates_do_not_skew_expiry() {
         let active = Active::new(&[1; 32], 0);
-        active.observe(&id(), Game::Usf4, 100);
-        active.observe(&id(), Game::Usf4, 160);
-        active.observe(&id(), Game::Usf4, 120);
-        active.observe(&id(), Game::Sfv, 100);
+        active.observe(&id(), Game::Usf4.into(), 100);
+        active.observe(&id(), Game::Usf4.into(), 160);
+        active.observe(&id(), Game::Usf4.into(), 120);
+        active.observe(&id(), Game::Sfv.into(), 100);
         let text = active.snapshot(234).unwrap();
         assert_eq!(text.lines().count(), 3);
         assert!(!text.contains(id().as_str()));
@@ -144,13 +155,10 @@ mod tests {
     #[test]
     fn overflow_withholds_totals_until_the_missed_pair_would_expire() {
         let active = Active::new(&[1; 32], 0);
-        active
-            .window
-            .lock()
-            .unwrap()
-            .seen
-            .extend((0..MAX_PAIRS as u128).map(|n| ((Game::Sfv, n.to_le_bytes()), 100)));
-        active.observe(&id(), Game::Usf4, 130);
+        active.window.lock().unwrap().seen.extend(
+            (0..MAX_PAIRS as u128).map(|n| ((ActivityGame::from(Game::Sfv), n.to_le_bytes()), 100)),
+        );
+        active.observe(&id(), Game::Usf4.into(), 130);
         assert!(active.snapshot(235).is_none());
         assert_eq!(active.snapshot(265).unwrap(), "ember-online-v1 265\n");
     }

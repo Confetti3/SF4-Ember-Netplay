@@ -152,7 +152,7 @@ impl Fighters {
 }
 
 /// Participants in newly recorded public games, before any account or rating eligibility checks.
-pub(crate) type Players = Vec<(crate::online::Game, EmberId)>;
+pub(crate) type Players = Vec<(crate::online::ActivityGame, EmberId)>;
 
 pub(crate) enum RoomGames {
     Recorded(Players),
@@ -184,7 +184,7 @@ fn record_games(
     else {
         return Ok(Vec::new());
     };
-    let mut players = Vec::new();
+    let mut players: Players = Vec::new();
     let games = games
         .and_then(serde_json::Value::as_array)
         .into_iter()
@@ -203,11 +203,9 @@ fn record_games(
         if !first {
             continue;
         }
-        if game.winner != game.loser
-            && let Some(product) = crate::online::Game::named(rated_game.as_str())
-        {
-            players.push((product, game.winner.clone()));
-            players.push((product, game.loser.clone()));
+        if game.winner != game.loser {
+            players.push((rated_game.into(), game.winner.clone()));
+            players.push((rated_game.into(), game.loser.clone()));
         }
         let (Some(winner), Some(loser)) = (account(tx, &game.winner)?, account(tx, &game.loser)?)
         else {

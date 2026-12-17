@@ -495,3 +495,29 @@ async fn joins_are_limited_to_ten_in_ten_minutes() {
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{answer}");
     assert!(!answer.to_string().contains(&invitation('x')), "{answer}");
 }
+
+/// A game outside Ember's protocol is still a valid presence label in a
+/// friends sync, with no Ember roster to check its main against; an Ember
+/// game's main is still checked against its own roster.
+#[tokio::test]
+async fn a_friends_sync_accepts_another_games_label_but_checks_ember_games_mains() {
+    let world = World::start().await;
+    let a = world.join(1, A, "Player 1").await;
+    let sync = |game: &str, main: u8| {
+        json!({ "build_id": BUILD, "game": game,
+            "listing": { "name": a.name, "country": "GB" },
+            "main": main, "presence": { "activity": "menus" } })
+    };
+    let (status, answer) = world
+        .post(&a, ember_protocol::friends::SYNC_PATH, sync("sfxt", 50))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let (status, answer) = world
+        .post(&a, ember_protocol::friends::SYNC_PATH, sync("sfv", 44))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let (status, answer) = world
+        .post(&a, ember_protocol::friends::SYNC_PATH, sync("sfv", 45))
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+}

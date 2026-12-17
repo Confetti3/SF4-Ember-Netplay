@@ -14,7 +14,7 @@ use crate::{
     AppState,
     error::Result,
     friends::{self, Classes, store},
-    game::{check_main, named},
+    game::lenient,
     http::{Body, GENERAL_BODY, ok},
     routes::account::{Bucket, Gate, Linked},
 };
@@ -57,17 +57,18 @@ pub async fn sync(
     let caller = Linked::admit(&state, &headers, Gate::Friends, &SYNCS).await?;
     let sync: FriendsSync = body.parse()?;
     sync.check()?;
-    // The game the caller's Ember named, else the one the bridge's players
-    // play (`game::of_bridge`), and its main is one of that game's fighters.
-    let game = named(&state, sync.game.as_deref())?;
-    check_main(game, sync.main)?;
     let FriendsSync {
         build_id,
         listing,
         main,
         presence,
-        game: _,
+        game: game_name,
     } = sync;
+    // The game the caller's Ember named, else the one the bridge's players
+    // play (`game::of_bridge`). An Ember game's main is checked against its
+    // roster; a name outside Ember's games is kept as a presence label only.
+    let game = lenient(&state, game_name.as_deref());
+    game.check_main(main)?;
     let leaving = matches!(presence, PresenceReport::Offline {});
     let (account, now) = (caller.account.clone(), caller.now);
     state
@@ -75,14 +76,14 @@ pub async fn sync(
         .write(move |tx| store::sync(tx, &account, &listing, main, leaving, now))
         .await?;
     // Shared friends may be on another game's bridge.
-    if !leaving && let Some(product) = crate::online::Game::named(game.as_str()) {
+    if !leaving && let Some(product) = game.activity() {
         state.playing(&caller.ember_id, product);
     }
     state.friends.report(
         &caller.account,
         presence,
         build_id,
-        game.as_str().to_owned(),
+        game.label().to_owned(),
         now,
     );
     answer(&state, caller, None).await

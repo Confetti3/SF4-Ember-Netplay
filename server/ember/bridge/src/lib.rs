@@ -133,7 +133,7 @@ impl AppState {
         self
     }
 
-    fn playing(&self, id: &ember_protocol::EmberId, game: online::Game) {
+    fn playing(&self, id: &ember_protocol::EmberId, game: online::ActivityGame) {
         if let Some(online) = &self.online {
             online.active.observe(id, game, self.now());
         }

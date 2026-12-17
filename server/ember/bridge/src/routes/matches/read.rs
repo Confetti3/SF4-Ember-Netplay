@@ -17,6 +17,7 @@ use crate::{
     AppState, auth,
     error::{ApiFailure, Result},
     events::{self, Viewer},
+    game::GameQuery,
     http::ok,
     routes::{
         expiry::EXPIRED_LISTED_SECS,
@@ -143,38 +144,6 @@ pub async fn link(State(state): State<AppState>, Path(id): Path<String>) -> Resu
 /// The most matches a player's assignments list.
 const ASSIGNMENTS_LISTED: usize = 50;
 
-/// `GET /v1/assignments`'s query.
-#[derive(serde::Deserialize)]
-pub struct AssignmentQuery {
-    game: Option<String>,
-}
-
-/// What an assignments request is for. A name outside Ember's table (SFxT's,
-/// or a newer game's: another bridge line's) is a valid request with no
-/// assignments here. It is still named to the online activity count, which
-/// knows a game independently of the protocol.
-#[derive(Clone, Copy)]
-enum AssignmentScope {
-    ThisGame(Game),
-    OtherGame,
-}
-
-impl AssignmentScope {
-    fn of(state: &AppState, named: Option<&str>) -> Self {
-        match named {
-            None => Self::ThisGame(crate::game::of_bridge(state)),
-            Some(text) => Game::parse(text).map_or(Self::OtherGame, Self::ThisGame),
-        }
-    }
-
-    fn game(self) -> Option<Game> {
-        match self {
-            Self::ThisGame(game) => Some(game),
-            Self::OtherGame => None,
-        }
-    }
-}
-
 /// `GET /v1/assignments`: the caller's own matches only, with what a player
 /// needs to pick one: the set length and score, the round, the opponent's
 /// fingerprint and whether the game is played through Ember. Each row has the
@@ -186,22 +155,19 @@ impl AssignmentScope {
 /// empty list. An expired match stays listed, as `expired`, for a day.
 pub async fn assignments(
     State(state): State<AppState>,
-    Query(query): Query<AssignmentQuery>,
+    Query(query): Query<GameQuery>,
     headers: HeaderMap,
 ) -> Result<Response> {
     let player = auth::player(&state, &headers).await?;
-    let scope = AssignmentScope::of(&state, query.game.as_deref());
-    let online_name = query
-        .game
-        .clone()
-        .unwrap_or_else(|| crate::game::of_bridge(&state).as_str().to_owned());
+    let game = query.lenient(&state);
+    let ember = game.ember();
     let id = player.ember_id.clone();
     let config = state.config.clone();
     let listed_since = state.now().saturating_sub(EXPIRED_LISTED_SECS);
     let body = state
         .db
         .read(move |tx| {
-            let Some(game) = scope.game() else {
+            let Some(game) = ember else {
                 return Ok(json!({
                     "assignments": [],
                     "event_cursor": events::head(tx)?.to_string()
@@ -273,7 +239,7 @@ pub async fn assignments(
         .scopes
         .iter()
         .any(|s| s == crate::routes::play::SCOPE)
-        && let Some(product) = crate::online::Game::named(&online_name)
+        && let Some(product) = game.activity()
     {
         state.playing(&player.ember_id, product);
     }
