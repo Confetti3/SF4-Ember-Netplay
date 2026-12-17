@@ -1,4 +1,4 @@
-// needs: site marks account filters
+// needs: site marks account filters game
 // The rankings page: the board Ember shows under Online play, Rankings
 // (/rankings.json, nginx's proxy of the bridge's GET /v1/ranking/board/public),
 // with search, class, country and region filters, grouping and order kept in
@@ -14,32 +14,10 @@
   // While the tab is shown the board is asked for again this often; nginx and
   // the bridge each keep it 15 s, so a change shows within about a minute.
   var REFRESH_MS = 30000;
-  // The games the page lists, one board at a time (the bridge's `game`, as
-  // Ember's own Rankings is its game's): Ultra Street Fighter IV's from
-  // /rankings.json and Street Fighter V's from /rankings-sfv.json, chosen by
-  // the Game buttons and kept in the address as ?game=sfv. Every game is rated
-  // in the same ten bands; each names them as its own ranks, band 1 to 10:
-  // USF4's classes (marks.js) and SFV's league tiers (SFV Ember's
-  // SfvProduct.cxx), each with its chart's short label, the colour each
-  // band's pill and column take (the tier-* rules in site.css: USF4's colour
-  // families, SFV's own league colours), what the game calls a rank and the
-  // Ember that plays it.
-  var GAMES = {
-    usf4: {
-      key: 'usf4', board: '/rankings.json', app: 'Ember', rank: 'class', ranks: 'Classes',
-      classes: marks.CLASSES, short: marks.SHORT, tiers: marks.TIERS
-    },
-    sfv: {
-      key: 'sfv', board: '/rankings-sfv.json', app: 'SFV Ember', rank: 'league', ranks: 'Leagues',
-      classes: ['Rookie', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Grand Master', 'Ultimate Grand Master', 'Warlord'],
-      short: ['R', 'B', 'S', 'G', 'P', 'D', 'M', 'GM', 'UGM', 'W'],
-      tiers: ['rookie', 'bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'grand', 'ultimate', 'warlord']
-    }
-  };
-  var game = /(?:^|[?&])game=sfv(?:&|$)/.test(location.search) ? GAMES.sfv : GAMES.usf4;
-  // The shown game's rank names and colours.
-  var CLASSES = game.classes, SHORT = game.short, TIERS = game.tiers;
-  var BANDS = CLASSES.length;
+  // Every game uses ten bands; the board and the pills share their names and colours.
+  var game = window.EmberGame.current();
+  var scale = marks.ranks();
+  var BANDS = scale.names.length;
   var NO_COUNTRY = filters.NO_COUNTRY;
 
   var games = document.getElementById('games');
@@ -85,12 +63,6 @@
     if (minutes < 60) return minutes + ' min ago';
     var hours = Math.floor(minutes / 60);
     return hours < 48 ? hours + ' h ago' : Math.floor(hours / 24) + ' days ago';
-  }
-
-  function pill(band) {
-    var node = el('span', 'rank-class tier-' + TIERS[band - 1], CLASSES[band - 1]);
-    node.title = (game.rank === 'league' ? 'League ' : 'Class ') + CLASSES[band - 1];
-    return node;
   }
 
   // The view in the URL fragment, which browsers never send: q, class (bands
@@ -142,7 +114,7 @@
     var item = el('li', 'rank-row');
     item.appendChild(flag(player.country));
     item.appendChild(filter.name('span', 'rank-name', player));
-    item.appendChild(pill(player.band));
+    item.appendChild(marks.classPill(player.band, true));
     return item;
   }
 
@@ -207,9 +179,9 @@
     var bars = counts.map(function (count, index) {
       var middle = CHART_LEFT + slot * (index + 0.5);
       var top = y(count), left = middle - barWidth / 2, bottom = y(0), r = Math.min(4, barWidth / 2, bottom - top);
-      svg('text', { 'class': 'rank-chart-label', x: middle, y: CHART_HEIGHT - 6, 'text-anchor': 'middle' }, root).textContent = SHORT[index];
+      svg('text', { 'class': 'rank-chart-label', x: middle, y: CHART_HEIGHT - 6, 'text-anchor': 'middle' }, root).textContent = scale.short[index];
       return svg('path', {
-        'class': 'rank-chart-bar tier-' + TIERS[index] + (chosen && !view.classes[index + 1] ? ' dim' : ''),
+        'class': 'rank-chart-bar tier-' + scale.tiers[index] + (chosen && !view.classes[index + 1] ? ' dim' : ''),
         d: count ? 'M' + left + ' ' + bottom + 'V' + (top + r) + 'Q' + left + ' ' + top + ' ' + (left + r) + ' ' + top +
           'H' + (left + barWidth - r) + 'Q' + (left + barWidth) + ' ' + top + ' ' + (left + barWidth) + ' ' + (top + r) + 'V' + bottom + 'Z' : 'M0 0'
       }, root);
@@ -224,7 +196,7 @@
         bars[index].classList.add('hover');
         chartTip.textContent = '';
         chartTip.appendChild(el('strong', '', plural(count, 'player', 'players')));
-        chartTip.appendChild(el('span', '', CLASSES[index] + ', ' + Math.round(100 * count / total) + '%'));
+        chartTip.appendChild(el('span', '', scale.names[index] + ', ' + Math.round(100 * count / total) + '%'));
         chartTip.hidden = false;
         var left = CHART_LEFT + slot * (index + 0.5) - chartTip.offsetWidth / 2;
         chartTip.style.left = chartPlot.offsetLeft + Math.max(0, Math.min(width - chartTip.offsetWidth, left)) + 'px';
@@ -236,8 +208,8 @@
       });
       hit.addEventListener('click', function () { toggleClass(index + 1); });
     });
-    chartPlot.setAttribute('aria-label', 'Players by ' + game.rank + ': ' + counts.map(function (count, index) {
-      return CLASSES[index] + ' ' + count;
+    chartPlot.setAttribute('aria-label', 'Players by ' + scale.rank + ': ' + counts.map(function (count, index) {
+      return scale.names[index] + ' ' + count;
     }).join(', ') + '.');
   }
 
@@ -275,18 +247,18 @@
     var active = document.activeElement;
     var focused = active && classesBox.contains(active) ? active.getAttribute('data-band') : null;
     while (classesBox.firstChild) classesBox.removeChild(classesBox.firstChild);
-    var all = el('button', 'rank-chip all', 'All ' + game.ranks.toLowerCase());
+    var all = el('button', 'rank-chip all', 'All ' + scale.ranks.toLowerCase());
     all.type = 'button';
     all.setAttribute('data-band', '');
     all.setAttribute('aria-pressed', selectedBands().length ? 'false' : 'true');
     classesBox.appendChild(all);
     for (var b = BANDS; b >= 1; b--) {
-      var chip = el('button', 'rank-chip tier-' + TIERS[b - 1] + (counts[b - 1] ? '' : ' empty'));
+      var chip = el('button', 'rank-chip tier-' + scale.tiers[b - 1] + (counts[b - 1] ? '' : ' empty'));
       chip.type = 'button';
       chip.setAttribute('data-band', String(b));
       chip.setAttribute('aria-pressed', view.classes[b] ? 'true' : 'false');
-      chip.setAttribute('aria-label', CLASSES[b - 1] + ', ' + plural(counts[b - 1], 'player', 'players'));
-      chip.appendChild(el('span', 'rank-chip-name', CLASSES[b - 1]));
+      chip.setAttribute('aria-label', scale.names[b - 1] + ', ' + plural(counts[b - 1], 'player', 'players'));
+      chip.appendChild(el('span', 'rank-chip-name', scale.names[b - 1]));
       chip.appendChild(el('span', 'rank-chip-count', String(counts[b - 1])));
       classesBox.appendChild(chip);
     }
@@ -333,8 +305,8 @@
   function groupHead(group) {
     var head = el('h2', 'rank-group-head');
     if (view.group === 'class') {
-      head.appendChild(pill(Number(group.key)));
-      head.appendChild(el('span', 'rank-group-title', CLASSES[Number(group.key) - 1]));
+      head.appendChild(marks.classPill(Number(group.key), true));
+      head.appendChild(el('span', 'rank-group-title', scale.names[Number(group.key) - 1]));
     } else {
       var code = group.key === NO_COUNTRY ? '' : group.key;
       head.appendChild(flag(code));
@@ -350,7 +322,7 @@
     if (jump.hidden) return;
     jump.appendChild(el('span', 'rank-jump-label', 'Jump to'));
     groups.forEach(function (group) {
-      var label = view.group === 'class' ? CLASSES[Number(group.key) - 1] : group.key === NO_COUNTRY ? 'No flag' : group.key;
+      var label = view.group === 'class' ? scale.names[Number(group.key) - 1] : group.key === NO_COUNTRY ? 'No flag' : group.key;
       var button = el('button', 'rank-jump-link', label);
       button.type = 'button';
       if (view.group === 'country') button.title = countryName(group.key === NO_COUNTRY ? '' : group.key);
@@ -403,7 +375,7 @@
       return;
     }
     if (data.phase === 'hidden') {
-      board.appendChild(message(game.ranks + ' are not shown yet.', 'Public room games still count. The board opens here and in ' + game.app + ' once ' + game.ranks.toLowerCase() + ' are shown.'));
+      board.appendChild(message(scale.ranks + ' are not shown yet.', 'Public room games still count. The board opens here and in ' + game.app + ' once ' + scale.ranks.toLowerCase() + ' are shown.'));
       return;
     }
     if (!players) {
@@ -412,7 +384,7 @@
     }
     if (players.length === 0) {
       summary.textContent = summaryText(players, 0);
-      board.appendChild(message('Nobody is on the board yet.', 'Players appear once their ' + game.rank + ' settles after a few public room games, and they have opened Rankings in ' + game.app + '.'));
+      board.appendChild(message('Nobody is on the board yet.', 'Players appear once their ' + scale.rank + ' settles after a few public room games, and they have opened Rankings in ' + game.app + '.'));
       return;
     }
 
@@ -474,7 +446,7 @@
     var shown = (data.players || []).filter(function (player) { return passes(player); });
     groupsOf(shown).forEach(function (group) {
       ordered(group.players).forEach(function (player) {
-        lines.push(player.name + (player.country ? ' (' + player.country + ')' : '') + ': ' + CLASSES[player.band - 1]);
+        lines.push(player.name + (player.country ? ' (' + player.country + ')' : '') + ': ' + scale.names[player.band - 1]);
       });
     });
     return lines.join('\n');
@@ -567,7 +539,7 @@
   orderSelect.addEventListener('change', function () { view.order = orderSelect.value; update(); });
   clearButton.addEventListener('click', clearFilters);
   shareButton.addEventListener('click', function () {
-    copy(location.origin + '/rankings' + gameQuery() + hashOf(), 'Link to this view copied.', 'Copy failed. Copy the address from the address bar.');
+    copy(location.origin + '/rankings' + window.EmberGame.query() + hashOf(), 'Link to this view copied.', 'Copy failed. Copy the address from the address bar.');
   });
   copyListButton.addEventListener('click', function () {
     var text = listText();
@@ -607,29 +579,25 @@
     if (loaded && data.players) render();
   });
 
-  // The shown game in the address: nothing for USF4's, as before games.
-  function gameQuery() { return game.key === 'usf4' ? '' : '?game=' + game.key; }
   // The shown game's look, words and links, and the switch's mark (game.js).
   function gameButtons() {
-    if (window.EmberGame) window.EmberGame.set(game.key);
-    groupSelect.options[0].textContent = 'By ' + game.rank;
-    classesBox.setAttribute('aria-label', 'Show ' + game.ranks.toLowerCase());
-    jump.setAttribute('aria-label', 'Jump to a ' + game.rank);
+    groupSelect.options[0].textContent = 'By ' + scale.rank;
+    classesBox.setAttribute('aria-label', 'Show ' + scale.ranks.toLowerCase());
+    jump.setAttribute('aria-label', 'Jump to a ' + scale.rank);
   }
   // Another game: its board from the start, under the same filters (the
   // bands are the same in every game).
   games.addEventListener('click', function (event) {
     var button = event.target.closest ? event.target.closest('button') : null;
     if (!button || !games.contains(button)) return;
-    var chosen = GAMES[button.getAttribute('data-game')];
-    if (!chosen || chosen === game) return;
-    game = chosen;
-    CLASSES = game.classes;
-    SHORT = game.short;
-    TIERS = game.tiers;
+    var chosen = button.getAttribute('data-game');
+    if (!Object.hasOwn(window.EmberGame.games, chosen) || chosen === game.key) return;
+    window.EmberGame.set(chosen);
+    game = window.EmberGame.current();
+    scale = marks.ranks();
     data = { players: null, listedAt: 0, loadedAt: 0, phase: 'loading', failed: false, key: '' };
-    try { history.replaceState(null, '', location.pathname + gameQuery() + hashOf()); } catch (error) { /* file: pages */ }
     gameButtons();
+    try { history.replaceState(null, '', location.pathname + window.EmberGame.query() + hashOf()); } catch (error) { /* file: pages */ }
     render();
     load(false);
   });

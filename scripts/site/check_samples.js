@@ -12,6 +12,8 @@ const [assets, samplesPath] = process.argv.slice(2);
 const samples = JSON.parse(fs.readFileSync(samplesPath, 'utf8'));
 // The readers need no page: site.js's helpers are only called when drawing.
 const context = { console, Intl, URLSearchParams, location: { origin: 'http://localhost' } };
+let game;
+context.EmberGame = { key: () => game, current: () => ({account: game !== 'sfv'}) };
 context.window = context;
 vm.createContext(context);
 for (const name of ['site', 'marks', 'answers']) {
@@ -27,7 +29,8 @@ function check(what, model) {
 }
 
 for (const [state, sample] of Object.entries(samples)) {
-  const me = check(`${state}: /account/me.json`, answers.session(sample.me));
+  game = sample.game;
+  const me = game !== 'sfv' && check(`${state}: /account/me.json`, answers.session(sample.me));
   if (me && me.state === 'signed_in') {
     check(`${state}: the rating details of /account/me.json`, me.details);
     if (me.details && (me.details.rating === null) !== (sample.me.rating === undefined)) refused.push(`${state}: the rating read as ${me.details.rating}`);

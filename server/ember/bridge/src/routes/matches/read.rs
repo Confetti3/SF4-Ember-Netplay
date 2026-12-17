@@ -1,7 +1,7 @@
 //! Reading matches: who may see one, its snapshot, and a player's
 //! assignments.
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::HeaderMap,
     response::Response,
 };
@@ -134,14 +134,30 @@ pub async fn link(State(state): State<AppState>, Path(id): Path<String>) -> Resu
     Ok(ok(&json!({ "over": over })))
 }
 
+#[derive(serde::Deserialize)]
+pub struct AssignmentQuery {
+    game: Option<String>,
+}
+
 /// `GET /v1/assignments`: the caller's own matches only, with what a player
 /// needs to pick one: the set length and score, the round, the opponent's
 /// fingerprint and whether the game is played through Ember. Each row has the
 /// match's `created_at` and `expires_at` (unix seconds; `expires_at` is null
 /// for a lobby or bracket set). An expired match stays listed, as `expired`,
 /// for a day.
-pub async fn assignments(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
+pub async fn assignments(
+    State(state): State<AppState>,
+    Query(query): Query<AssignmentQuery>,
+    headers: HeaderMap,
+) -> Result<Response> {
     let player = auth::player(&state, &headers).await?;
+    // Other games can use this account service. Preserve the existing list
+    // response even when a newer client names a game we do not count yet.
+    let name = query
+        .game
+        .as_deref()
+        .unwrap_or(ember_protocol::friends::DEFAULT_GAME);
+    let id = player.ember_id.clone();
     let config = state.config.clone();
     let listed_since = state.now().saturating_sub(EXPIRED_LISTED_SECS);
     let body = state
@@ -160,7 +176,7 @@ pub async fn assignments(State(state): State<AppState>, headers: HeaderMap) -> R
                      ORDER BY (m.state IN ('completed', 'cancelled', 'failed', 'expired')), m.updated_at DESC
                      LIMIT 50"
                 ))?
-                .query_map(params![player.ember_id.as_str(), listed_since], |row| {
+                .query_map(params![id.as_str(), listed_since], |row| {
                     Ok((
                         row.get::<_, String>(0)?,
                         row.get::<_, String>(1)?,
@@ -206,5 +222,11 @@ pub async fn assignments(State(state): State<AppState>, headers: HeaderMap) -> R
             Ok(json!({ "assignments": assignments, "event_cursor": events::head(tx)?.to_string() }))
         })
         .await?;
+    // Read-only sessions can list assignments but are not game heartbeats.
+    if player.scopes.iter().any(|s| s == crate::routes::play::SCOPE)
+        && let Some(game) = crate::online::Game::named(name)
+    {
+        state.playing(&player.ember_id, game);
+    }
     Ok(ok(&body))
 }

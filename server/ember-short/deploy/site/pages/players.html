@@ -5,14 +5,16 @@ title: Player card
 nav: rankings
 styles: card
 scripts: answers session blocks card players
+head-scripts: game
 body: players-page
 index: no
 -->
 <div class="page-head">
 <div>
-<nav class="crumbs" aria-label="You are here"><a href="{{site}}/rankings">Rankings</a><a href="{{site}}/points">Points</a><span id="crumb">Player card</span></nav>
+<nav class="crumbs" aria-label="You are here"><a href="{{site}}/rankings" data-sfxt-href="/rankings?game=sfxt">Rankings</a><a href="{{site}}/points" data-sfxt-href="/points?game=sfxt">Points</a><span id="crumb">Player card</span></nav>
 <h1>Player card</h1>
 </div>
+{{card_games}}
 </div>
 
 <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -38,6 +40,6 @@ index: no
 <section class="panel rule" id="not-found" aria-labelledby="not-found-title" hidden>
 <h2 id="not-found-title">No card to show</h2>
 <p class="note" id="not-found-note"></p>
-<p class="note">Open a player from the <a href="{{site}}/points">points boards</a>, or ask them for their card link.</p>
+<p class="note">Open a player from this game’s <a href="{{site}}/points" data-sfxt-href="/points?game=sfxt">points boards</a>, or ask them for their card link.</p>
 </section>
 <noscript><div class="panel"><p>This page needs JavaScript to show a player's card. In Ember, open the player from a room or your friends.</p></div></noscript>

@@ -1,0 +1,48 @@
+<!--
+file: sfv.html
+path: /sfv
+game: sfv
+nav: sfv
+title: SFV Ember Netplay
+description: Play Street Fighter V on Steam with Ember rollback netplay. Find public rooms, invite a friend and practise a different response in a replay.
+styles: home
+scripts: game home online
+body: home
+-->
+<section class="hero">
+<div class="hero-text">
+{{home_games}}
+<h1>Rollback netplay for Street Fighter V</h1>
+<p class="lead">Find a public room with Quick join or send a private invite. Pick your V-Skill and V-Trigger, play a set, then take over a replay to try a different read.</p>
+<div class="actions">
+<a class="button primary large" id="get" href="{{sfv_repo}}/releases/latest" rel="noopener">Download SFV Ember</a>
+<a class="button large" href="{{rooms_url}}">Browse rooms</a>
+</div>
+<p class="note">Requires Street Fighter V on Steam. Ember uses its own rooms, separate from Capcom’s online modes. <a href="#install">How to install</a></p>
+</div>
+<figure class="hero-shot"><a href="/assets/sfv-battle.webp" aria-label="View the full SFV match screenshot"><img src="/assets/sfv-battle.webp" width="960" height="540" alt="Chun-Li catches Ryu in the air. Ember shows both player names, ping, rollback, delay and one spectator."></a></figure>
+</section>
+
+{{online}}
+{{live_rooms}}
+
+<div class="panel-grid">
+<section class="panel">
+<h2>Play a set</h2>
+<p>Use Quick join to find nearby players close to your league. Set a ping limit when you host, spectate while you wait or ask for a rematch after a game.</p>
+<p class="tour-links"><a href="{{rooms_url}}">Find a room</a><a href="/rankings?game=sfv">SFV rankings</a></p>
+</section>
+<section class="panel">
+<h2>Try a different punish</h2>
+<p>Open a replay in SFV Ember. Press <strong>F6</strong> or <strong>L3</strong> to take over player one, or <strong>F7</strong> or <strong>R3</strong> for player two. Play from that moment and see what would have worked.</p>
+</section>
+</div>
+
+<section class="start" id="install">
+<h2>Install SFV Ember</h2>
+<ol class="steps">
+<li><a href="{{sfv_repo}}/releases/latest">Download the Windows ZIP</a> and extract it into its own folder outside the game folder.</li>
+<li>Keep Steam running and open <strong>Launcher.exe</strong> from the extracted folder.</li>
+<li>Press <strong>F10</strong> or <strong>Start</strong> to open Ember. Everyone in the room, including spectators, needs the same release.</li>
+</ol>
+</section>

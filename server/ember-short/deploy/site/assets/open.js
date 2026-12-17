@@ -1,7 +1,8 @@
-// needs: site
-// Opens an Ember link: a room invitation (/j#CODE), a tournament match
-// (/m#BRIDGE/MATCH), a public room of a service (/r#BRIDGE/ROOM), or, at
-// /start, tells a player new to Ember how to get it
+// needs: site game
+// Opens an Ember link: a room invitation (/j#CODE for SF4 Ember, /v#CODE for
+// SFV Ember, /x#CODE for SFxT Ember), a tournament match (/m#BRIDGE/MATCH), a
+// public room of a service (/r#BRIDGE/ROOM), or, at /start, tells a player new
+// to Ember how to get it
 // and connect Discord for tournament sites. A site that names its service
 // (/start#BRIDGE) gets a button that opens Ember's Connect Discord screen for
 // it, and one that also gives its own name (/start#BRIDGE/NAME) is named to
@@ -12,10 +13,12 @@
 // a match is over (/link/BRIDGE/MATCH, which nginx hands to that bridge), and
 // a match that is over shows that instead of opening Ember, so a link left
 // from an earlier match sends nobody back to it. The answer also names the
-// match's game: an SFV match opens SFV Ember (ember-sfv:), never by itself.
-// A match page offers nothing to open until that answer comes or its wait
-// ends. When the answer does not come, or names no game (a bridge from
-// before games), the page works as it did before, for SF4 Ember.
+// match's game: an SFV match opens SFV Ember (ember-sfv:) and an SFxT match
+// opens SFxT Ember (ember-sfxt:), never by itself. A public room's or match's
+// game comes from the bridge that serves it: SF4 Ember's two bridges are
+// known here, and SFV Ember's and SFxT Ember's own bridges name themselves
+// in /rooms-sfv.json and /rooms-sfxt.json. A bridge this page cannot identify
+// is not guessed to be SF4's: the page offers nothing to open instead.
 // It offers the ember: link on the player's click, and opens it by itself only
 // for a match (/m) in a browser where Ember has opened from a match page that
 // named the same required version: a browser without Ember's handler would
@@ -43,7 +46,7 @@
   var OVER_TITLE = 'This match is over';
   var OVER_LEAD = 'This match has ended, so its link no longer opens it. If you have another match to play, ' +
     'open the newest match link from your tournament site.';
-  var STABLE_DOWNLOAD = 'https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest';
+  var games = window.EmberGame;
   // Nightly builds are pre-releases, so the repository has no latest release.
   var NIGHTLY_DOWNLOAD = 'https://github.com/Confetti3/SF4-Ember-Netplay-Nightly/releases';
   var VERSION_NOTE = 'Public rooms and tournaments need Ember 1.1.0 or newer.';
@@ -59,9 +62,30 @@
   // version a match page asked for, or 1 from any other page.
   var OPENED_KEY = 'ember.opened';
   var PHONE_FALLBACK_TITLE = 'Open it on your PC';
-  var PHONE_FALLBACK_LEAD = 'Copy the link and send it to yourself, then open it on the PC you play on, or paste it into Ember there:';
   var AUTO_AFTER = 'Ember opened from this browser before, so this page opens it for you. If nothing happens, choose Open in Ember. ' +
     'If Ember says your version differs from your opponent\'s, choose Update.';
+
+  // One entry per game. Everything this page says, offers and opens is chosen
+  // by the game its link belongs to, never by a query argument or a default.
+  // `app` is the name in a sentence ("Ember joins the room"), `name` the full
+  // product name; `offersDownload` is an Ember installer this page knows how
+  // to describe; `auto` is SF4 Ember's remembered browser handler.
+  var setup = {
+    usf4: { auto: true, offersDownload: true, platform: 'Windows or Linux',
+      requires: 'Ultra Street Fighter IV on Steam, on Windows or through Proton on Linux or Steam Deck',
+      install: 'Unzip it anywhere and start Launcher.exe once.',
+      matchLookup: function (found) { return '/link/' + found.bridge + '/' + found.match; } },
+    sfv: { auto: false, offersDownload: false, platform: 'Windows', install: 'Start the SFV Ember launcher once.',
+      matchLookup: function (found) { return '/link-sfv/' + found.match; } },
+    sfxt: { auto: false, offersDownload: true, platform: 'Windows',
+      requires: 'Street Fighter X Tekken with Complete PC Fix v1.2 on Windows',
+      install: 'Unzip it into its own folder and start sfxt-ember-launcher.exe once.',
+      matchLookup: function (found) { return '/link-sfxt/' + found.match; } }
+  };
+  // The rooms lists other than SF4 Ember's own: each names its bridge
+  // (`bridge_id`) and its game. A bridge listed there is never guessed to be
+  // SF4's when its game's page asks for a link.
+  var CATALOGUES = Object.values(games.games).filter(function (product) { return product.key !== 'usf4'; });
 
   // The canonical 12-symbol room code, or null. Same rules as the game:
   // dashes and spaces ignored, any case, O read as 0 and I or L as 1.
@@ -81,129 +105,103 @@
     return code.length === 12 ? code.slice(0, 4) + '-' + code.slice(4, 8) + '-' + code.slice(8) : null;
   }
 
-  // A room link: the code from the fragment, or from a path someone typed.
-  // /j is an SF4 Ember room's link and /v an SFV Ember room's: the same code,
-  // opened in the Ember that made it.
+  // A room invitation: the same code on three pages, one per Ember game.
+  // /j is SF4 Ember's, /v SFV Ember's and /x SFxT Ember's.
   function room(path, fragment) {
-    var page = /^\/v(\/|$)/.test(path) ? '/v' : /^\/j(\/|$)/.test(path) ? '/j' : null;
-    if (!page) return null;
+    var page = '/' + path.split('/')[1];
+    var product = games.invitation(page);
+    if (!product) return null;
     var typed = path.slice(page.length).replace(/^\//, '');
     var code = parseCode(fragment) || parseCode(typed);
     if (!code) return null;
     // A code typed into the path moves into the fragment, out of later requests.
     if (typed && history.replaceState) history.replaceState(null, '', page + '#' + code);
-    if (page === '/v') return {
-      title: 'Join an SFV Ember room',
-      lead: 'Someone invited you to an SFV Ember room.',
-      game: 'sfv',
-      code: code,
-      ember: 'ember-sfv://join/' + code,
-      link: 'https://embernetplay.link/v#' + code,
-      after: 'SFV Ember joins the room. Your browser may ask first whether to open SFV Ember.',
-      steps: ['Start SFV Ember.', 'Choose <strong>Online play</strong>, then <strong>Join room</strong>.',
-        'Choose <strong>Paste invitation</strong>, then <strong>Join room</strong>.'],
-      lasts: 'The link works while the room is open. If it stops working, ask the host for a new one.'
-    };
-    return {
-      title: 'Join an Ember room',
-      lead: 'Someone invited you to an SF4 Ember Netplay room.',
-      code: code,
-      ember: 'ember://join/' + code,
-      link: 'https://embernetplay.link/j#' + code,
-      after: 'Ember joins the room. Your browser may ask first whether to open Ember.',
-      steps: ['Start SF4 Ember Netplay.', 'Choose <strong>Online play</strong>, then <strong>Join room</strong>.',
-        'Choose <strong>Paste invitation</strong>, then <strong>Join room</strong>.'],
-      lasts: 'The link works while the room is open. If it stops working, ask the host for a new one.'
-    };
+    return shape({ kind: 'invite', code: code }, product.key);
   }
 
-  // A tournament match: the bridge and match the site's link names.
+  // A tournament match: the bridge and match the site's link names. Its game
+  // is the bridge's, found by resolveBridge().
   function match(path, fragment) {
     var parts = fragment.replace(/\/$/, '').split('/');
     if (path.replace(/\/$/, '') !== '/m' || parts.length !== 2 || !ID.test(parts[0]) || !ID.test(parts[1]) ||
       parts[0].slice(0, 4) !== 'brg_' || parts[1].slice(0, 4) !== 'emt_') return null;
-    var staging = parts[0] === STAGING_BRIDGE;
-    return {
-      bridge: parts[0],
-      match: parts[1],
-      // SF4's until the bridge names the match's game (lookUp).
-      game: 'usf4',
-      need: staging ? 'nightly' : STABLE_VERSION,
-      needText: staging ? 'Both players need the same Ember Nightly. If Ember says yours differs from your opponent\'s, update it.' :
-        'Both players need the same Ember version. If Ember says yours differs from your opponent\'s, update it. Ember shows its version in the corner of Home.',
-      update: staging ? 'Get the newest Nightly' : 'Get the newest Ember',
-      updateHow: staging ? 'In Ember Nightly: Help & about, then Check for updates.' :
-        'Or update inside Ember: Help & about, then Check for updates, then Exit and open updater, then Download and install. Then come back and choose Open in Ember.',
-      title: 'Play your tournament match',
-      lead: 'Your tournament match is ready to play in SF4 Ember Netplay.',
-      code: null,
-      ember: 'ember://tournament/open?bridge=' + parts[0] + '&match=' + parts[1],
-      link: 'https://embernetplay.link/m#' + parts[0] + '/' + parts[1],
-      after: 'Ember opens the match on its Tournament matches screen; press Play there. Your browser may ask first whether to open Ember.',
-      steps: ['Start SF4 Ember Netplay.',
-        'Choose <strong>Online play</strong>, then <strong>Ember ID</strong>, then <strong>Tournament matches</strong>.',
-        'Choose <strong>Paste match link</strong>, then <strong>Play</strong>.'],
-      lasts: 'Only the two players in this match can play it, so it is safe to share this link with them.'
-    };
+    return { kind: 'match', bridge: parts[0], match: parts[1] };
   }
 
-  // The same match once its bridge says it is SFV's: SFV Ember's own link
-  // and words. SF4 Ember's version, update and download help does not
-  // apply, and nothing here opens it by itself, since this browser's
-  // remembered open is for SF4 Ember's ember: link. Only the match changes;
-  // draw shows it.
-  function asSfv(found) {
-    found.game = 'sfv';
-    found.need = null;
-    found.needText = null;
-    found.lead = 'Your tournament match is ready to play in SFV Ember.';
-    found.phone = 'SFV Ember runs on the Windows PC you play Street Fighter V on, so open this link on that PC.';
-    found.ember = 'ember-sfv://tournament/open?bridge=' + found.bridge + '&match=' + found.match;
-    found.after = 'SFV Ember opens the match on its Tournament matches screen; press Play there. Your browser may ask first whether to open SFV Ember.';
-    found.steps = ['Start SFV Ember.',
-      'Choose <strong>Online play</strong>, then <strong>Ember ID</strong>, then <strong>Tournament matches</strong>.',
-      'Choose <strong>Paste match link</strong>, then <strong>Play</strong>.'];
-  }
-
-  // A public room: the service and room a bot or site's link names.
+  // A public room: the service and room a bot or site's link names. Its game
+  // is the bridge's, found by resolveBridge().
   function publicRoom(path, fragment) {
     var parts = fragment.replace(/\/$/, '').split('/');
     if (path.replace(/\/$/, '') !== '/r' || parts.length !== 2 || !ID.test(parts[0]) || parts[0].slice(0, 4) !== 'brg_' ||
       !ROOM.test(parts[1])) return null;
-    return {
-      bridge: parts[0],
-      room: parts[1].toLowerCase(),
-      // SF4's until the bridge lists the room as SFV's (roomLookUp).
-      game: 'usf4',
-      title: 'Join a public room',
-      lead: 'Someone invited you to a public room in SF4 Ember Netplay.',
-      code: null,
-      ember: 'ember://room/open?bridge=' + parts[0] + '&room=' + parts[1],
-      link: 'https://embernetplay.link/r#' + parts[0] + '/' + parts[1],
-      after: 'Ember opens Public rooms and asks to join this room. Your browser may ask first whether to open Ember.',
-      steps: ['Start SF4 Ember Netplay.', 'Choose <strong>Online play</strong>, then <strong>Public rooms</strong>.',
-        'Choose <strong>Paste room link</strong>.'],
-      lasts: 'You need an Ember ID, and the room must still be open. Anyone with an Ember ID can join a public room, so it is safe to share this link.'
-    };
+    return { kind: 'room', bridge: parts[0], room: parts[1].toLowerCase() };
   }
 
-  // The same public room once the bridge lists it among SFV's rooms: SFV
-  // Ember's link and words.
-  function asSfvRoom(found) {
-    found.game = 'sfv';
-    found.lead = 'Someone invited you to a public room in SFV Ember.';
-    found.ember = 'ember-sfv://room/open?bridge=' + found.bridge + '&room=' + found.room;
-    found.after = 'SFV Ember opens Public rooms and asks to join this room. Your browser may ask first whether to open SFV Ember.';
-    found.steps = ['Start SFV Ember.', 'Choose <strong>Online play</strong>, then <strong>Public rooms</strong>.',
-      'Choose <strong>Paste room link</strong>.'];
+  // What the page says and opens for a link of `game`: its own Ember link
+  // scheme, its own words and steps, its own download. Called again when a
+  // bridge's answer names another game, so only the product's fields remain.
+  function shape(found, game) {
+    var p = games.games[game];
+    found.game = p.key;
+    found.need = null;
+    found.needText = null;
+    found.update = null;
+    found.updateHow = null;
+    if (found.kind === 'invite') {
+      found.title = 'Join an ' + p.app + ' room';
+      found.lead = 'Someone invited you to an ' + p.name + ' room.';
+      found.ember = p.scheme + '://join/' + found.code;
+      found.link = 'https://embernetplay.link' + p.invitePage + '#' + found.code;
+      found.after = p.app + ' joins the room. Your browser may ask first whether to open ' + p.app + '.';
+      found.steps = ['Start ' + p.name + '.', 'Choose <strong>Online play</strong>, then <strong>Join room</strong>.',
+        'Choose <strong>Paste invitation</strong>, then <strong>Join room</strong>.'];
+      found.lasts = 'The link works while the room is open. If it stops working, ask the host for a new one.';
+    } else if (found.kind === 'room') {
+      found.title = 'Join a public room';
+      found.lead = 'Someone invited you to a public room in ' + p.name + '.';
+      found.code = null;
+      found.ember = p.scheme + '://room/open?bridge=' + found.bridge + '&room=' + found.room;
+      found.link = 'https://embernetplay.link/r#' + found.bridge + '/' + found.room;
+      found.after = p.app + ' opens Public rooms and asks to join this room. Your browser may ask first whether to open ' + p.app + '.';
+      found.steps = ['Start ' + p.name + '.', 'Choose <strong>Online play</strong>, then <strong>Public rooms</strong>.',
+        'Choose <strong>Paste room link</strong>.'];
+      found.lasts = 'You need an Ember ID, and the room must still be open. Anyone with an Ember ID can join a public room, so it is safe to share this link.';
+    } else if (found.kind === 'match') {
+      found.title = 'Play your tournament match';
+      found.lead = 'Your tournament match is ready to play in ' + p.name + '.';
+      found.code = null;
+      found.ember = p.scheme + '://tournament/open?bridge=' + found.bridge + '&match=' + found.match;
+      found.link = 'https://embernetplay.link/m#' + found.bridge + '/' + found.match;
+      found.after = p.app + ' opens the match on its Tournament matches screen; press Play there. Your browser may ask first whether to open ' + p.app + '.';
+      found.steps = ['Start ' + p.name + '.',
+        'Choose <strong>Online play</strong>, then <strong>Ember ID</strong>, then <strong>Tournament matches</strong>.',
+        'Choose <strong>Paste match link</strong>, then <strong>Play</strong>.'];
+      found.lasts = 'Only the two players in this match can play it, so it is safe to share this link with them.';
+      // Ember's own version help is SF4 Ember's: staging is Nightly, the
+      // stable bridge wants the newest stable, and no other game is asked.
+      if (p.key === 'usf4') {
+        var staging = found.bridge === STAGING_BRIDGE;
+        found.need = staging ? 'nightly' : STABLE_VERSION;
+        found.needText = staging ? 'Both players need the same Ember Nightly. If Ember says yours differs from your opponent\'s, update it.' :
+          'Both players need the same Ember version. If Ember says yours differs from your opponent\'s, update it. Ember shows its version in the corner of Home.';
+        found.update = staging ? 'Get the newest Nightly' : 'Get the newest Ember';
+        found.updateHow = staging ? 'In Ember Nightly: Help & about, then Check for updates.' :
+          'Or update inside Ember: Help & about, then Check for updates, then Exit and open updater, then Download and install. Then come back and choose Open in Ember.';
+      }
+    }
+    return found;
   }
 
   function copy(text, done) {
     site.copy(document.getElementById('status'), text, done, 'Select the address in the address bar and copy it.', true);
   }
+  function appOf(found) {
+    return games.games[found.game].app;
+  }
 
   // Where a tournament site sends a player it could not find.
   var GETTING_STARTED = {
+    kind: 'start', game: 'usf4',
     title: 'Play tournaments with Ember',
     lead: 'SF4 Ember Netplay plays Ultra Street Fighter IV tournament matches online. Get it, then connect the Discord account you signed up for the tournament with.'
   };
@@ -227,6 +225,8 @@
     if (parts.length === 2 && history.replaceState) history.replaceState(null, '', '/start#' + bridge);
     var finder = site || 'The tournament you signed up for';
     return {
+      kind: 'connect',
+      game: 'usf4',
       bridge: bridge,
       title: 'Connect Discord to Ember',
       lead: finder + ' finds you by your Discord account. Connect it to Ember in a few steps.',
@@ -245,6 +245,38 @@
     };
   }
 
+  // Puts a product's words, download and install steps on the page's own
+  // elements. Called for every link, so a link changed in an open tab never
+  // keeps another game's words.
+  function paint(p) {
+    var byId = function (id) { return document.getElementById(id); };
+    var info = setup[p.key];
+    var open = 'Open in ' + p.app;
+    byId('open').textContent = open;
+    byId('phone').hidden = !PHONE;
+    byId('phone').textContent = 'Open this link on the ' + info.platform + ' PC where you play ' + p.name + '.';
+    byId('get').hidden = !info.offersDownload || PHONE;
+    if (info.offersDownload) {
+      byId('get-title').textContent = "Don't have " + p.app + ' yet?';
+      byId('requires').textContent = 'You need ' + info.requires + '.';
+      byId('download').href = p.download;
+      byId('download').textContent = 'Download ' + p.name;
+      byId('install-step').textContent = info.install;
+      byId('come-back').hidden = false;
+      byId('come-back').textContent = 'Come back to this page and choose ' + open + '.';
+    }
+    byId('not-opened-lead').textContent = "Didn't " + p.app + ' open? It may not be set up on this PC yet.';
+    byId('not-opened-how').textContent = info.install + ' Then choose ' + open + ' again.';
+    byId('not-opened-download').textContent = 'Download ' + p.name;
+    byId('not-opened-download').href = p.download;
+    byId('not-opened-download').hidden = !info.offersDownload;
+    byId('fallback-title').textContent = 'If ' + p.app + ' does not open';
+    byId('fallback-lead').textContent = (p.key === 'usf4' ? 'On Linux or Steam Deck, use a copy of the link. ' : '') +
+      'If your browser blocks the game, copy the link and paste it into ' + p.app + ' instead:';
+    byId('version').textContent = VERSION_NOTE;
+    byId('version').hidden = true;
+  }
+
   // Every element a variant may change, put back as the HTML has it, so a
   // link changed in an open tab draws from a clean page.
   var current = null;
@@ -254,21 +286,9 @@
       'update-how'].forEach(function (id) {
       byId(id).hidden = true;
     });
-    byId('phone').hidden = !PHONE;
-    byId('phone').textContent = PHONE_NOTE;
-    byId('not-opened-download').hidden = false;
     byId('open').classList.add('primary');
     byId('update').classList.remove('primary');
-    byId('not-opened-download').textContent = NOT_OPENED_DOWNLOAD;
-    byId('get').hidden = false;
-    byId('come-back').hidden = false;
-    byId('get-title').textContent = "Don't have Ember yet?";
     byId('tournaments-title').textContent = TOURNAMENTS_TITLE;
-    byId('fallback-title').textContent = FALLBACK_TITLE;
-    byId('fallback-lead').textContent = FALLBACK_LEAD;
-    byId('version').textContent = VERSION_NOTE;
-    byId('download').href = STABLE_DOWNLOAD;
-    byId('not-opened-download').href = STABLE_DOWNLOAD;
     clearTimeout(openTimer);
     clearTimeout(recordTimer);
     recording = false;
@@ -288,39 +308,39 @@
       path.indexOf('/m') === 0 ? match(path, fragment) :
       path.indexOf('/r') === 0 ? publicRoom(path, fragment) : room(path, fragment);
     if (!found) {
+      if (games.key() !== 'usf4') games.set('usf4');
       document.getElementById('missing').hidden = false;
       return;
     }
     current = found;
-    document.title = found.title;
-    document.getElementById('title').textContent = found.title;
-    // A match's bridge names its game, which decides which Ember Open starts:
-    // until it answers, or the wait ends, the page offers nothing to open.
-    if (found.match && askable(found)) lookUp(found, path, '/link/' + found.bridge + '/' + found.match);
-    else if (found.room && window.fetch && found.bridge === PRODUCTION_BRIDGE) roomLookUp(found, path);
-    else if ((found.match || found.room) && window.fetch && found.bridge !== STAGING_BRIDGE) sfvBridgeLookUp(found, path);
-    else draw(found, path)();
+    // Invitations and /start name their game in the path, or are SF4 Ember's.
+    // A room or match gets its game from its bridge before anything is
+    // offered; until then, or when the bridge cannot be identified, the page
+    // offers nothing to open rather than guessing another game.
+    if (found.kind === 'room' || found.kind === 'match') resolveBridge(found);
+    else draw(found)();
   }
 
   // Shows what found offers, and returns what to do once it shows: open a
   // match by itself, or nothing.
-  function draw(found, path) {
-    var sfv = found.game === 'sfv';
+  function draw(found) {
+    var product = games.games[found.game];
+    var sf4 = product.key === 'usf4';
+    paint(product);
+    games.set(product.key);
+    document.title = found.title;
+    document.getElementById('title').textContent = found.title;
     document.getElementById('lead').textContent = found.lead;
-    if (found.phone) document.getElementById('phone').textContent = found.phone;
     document.getElementById('page').hidden = false;
-    // Public rooms, matches and Connect Discord open only in Ember 1.1.0 or
-    // newer, and those of the staging bridge only in Nightly. None of that,
-    // nor SF4 Ember's download, is SFV Ember's.
-    document.getElementById('version').hidden = path.indexOf('/j') === 0 || path.indexOf('/v') === 0 || sfv;
-    document.getElementById('not-opened-download').hidden = sfv;
+    // SF4 Ember's version note belongs to SF4 Ember's rooms, matches and
+    // Connect Discord only; its download buttons are SF4 Ember's too. SFV
+    // Ember keeps its own page without them; SFxT Ember has its own download.
+    document.getElementById('version').hidden = !sf4 || found.kind === 'invite';
     if (found.bridge === STAGING_BRIDGE) {
       document.getElementById('version').textContent = NIGHTLY_NOTE;
       document.getElementById('download').href = NIGHTLY_DOWNLOAD;
       document.getElementById('not-opened-download').href = NIGHTLY_DOWNLOAD;
     }
-    // A phone can neither open Ember nor install it.
-    if (PHONE || sfv) document.getElementById('get').hidden = true;
     if (!found.ember) {
       document.getElementById('get-title').textContent = 'Get Ember';
       document.getElementById('come-back').hidden = true;
@@ -343,15 +363,16 @@
     document.getElementById('fallback').hidden = false;
     if (PHONE) {
       document.getElementById('fallback-title').textContent = PHONE_FALLBACK_TITLE;
-      document.getElementById('fallback-lead').textContent = (found.needText ? found.needText + ' ' : '') + PHONE_FALLBACK_LEAD;
+      document.getElementById('fallback-lead').textContent = (found.needText ? found.needText + ' ' : '') +
+        'Send the link to yourself, then open it on your PC or paste it into ' + product.app + ' there:';
       return function () {};
     }
     document.getElementById('link').hidden = false;
     if (found.need) showNeed(found);
     // A match opens by itself once per link while this page is open, and only
-    // where Ember opened before from a match page asking for the same version.
-    // An SFV match never does: it needs no version (asSfv).
-    if (path !== '/m' || !found.need || found.link === autoOpened || rememberedOpen() !== found.need) return function () {};
+    // where SF4 Ember opened before from a match page asking for the same
+    // version. No other product's link uses SF4 Ember's handler memory.
+    if (found.kind !== 'match' || !setup[product.key].auto || !found.need || found.link === autoOpened || rememberedOpen() !== found.need) return function () {};
     return function () {
       if (current !== found) return;
       autoOpened = found.link;
@@ -360,71 +381,82 @@
     };
   }
 
-  // Only SF4 Ember's two bridges are asked here (SFV Ember's through
-  // sfvBridgeLookUp): nginx on this site reaches no other.
-  function askable(found) {
-    return !!window.fetch && (found.bridge === PRODUCTION_BRIDGE || found.bridge === STAGING_BRIDGE);
+  // A room or match whose bridge is not one of the site's three bridges: no
+  // game is assumed, so nothing is offered to open. The next link drawn
+  // replaces this page.
+  function drawUnknown() {
+    if (games.key() !== 'usf4') games.set('usf4');
+    current = null;
+    document.title = 'We could not check this link';
+    document.getElementById('title').textContent = 'We could not check this link';
+    document.getElementById('lead').textContent = 'We could not tell which Ember game this link is for. It may be a link for ' +
+      'another game, or its room list is not available right now. Check the link, or try again in a moment.';
+    document.getElementById('page').hidden = false;
+    ['phone', 'link', 'fallback', 'get', 'tournaments'].forEach(function (id) { document.getElementById(id).hidden = true; });
   }
 
-  // Asks the match's bridge whether the match is over and which game it is,
-  // then draws the page once, for that game. No answer within OVER_WAIT_MS,
-  // any failure, or an answer naming no game (a bridge from before games)
-  // draws it for SF4 Ember, as before games. An answer after the wait still
-  // shows: a match that is over, or one that is SFV's, drawn again for SFV
-  // Ember.
-  // A public room's game: the production bridge's SFV list (/rooms-sfv.json,
-  // the site's own cached proxy) names it, or it is SF4's. The page draws
-  // once, for that game; no answer within OVER_WAIT_MS draws it as SF4's.
-  function roomLookUp(found, path) {
-    var drawn = false;
-    function settle(sfv) {
-      if (drawn || current !== found) return;
-      drawn = true;
+  // Which game is the bridge `bridge`: done(game) once, with sfv or sfxt when
+  // one of the other games' room lists names that bridge, else null. The
+  // lists are the site's own cached proxies, on this server.
+  function catalogueGame(bridge, done) {
+    var left = CATALOGUES.length;
+    var settled = false;
+    var timer = setTimeout(function () { finish(null); }, OVER_WAIT_MS);
+    function finish(game) {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
-      if (sfv) asSfvRoom(found);
-      draw(found, path)();
+      done(game);
     }
-    var timer = setTimeout(function () { settle(false); }, OVER_WAIT_MS);
-    fetch('/rooms-sfv.json', { cache: 'no-store', credentials: 'omit' })
-      .then(function (response) { return response.ok ? response.json() : null; })
-      .then(function (body) {
-        var rooms = body && Array.isArray(body.rooms) ? body.rooms : [];
-        settle(rooms.some(function (room) { return room && typeof room.room_id === 'string' && room.room_id.toLowerCase() === found.room; }));
-      }, function () { settle(false); });
+    CATALOGUES.forEach(function (entry) {
+      fetch(entry.list, { cache: 'no-store', credentials: 'omit' })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (body) {
+          if (body && body.bridge_id === bridge) finish(entry.key);
+          else if (--left === 0) finish(null);
+        }, function () { if (--left === 0) finish(null); });
+    });
   }
 
-  // A room or match on another bridge than SF4 Ember's two: SFV Ember's own
-  // bridge (docs/design/SFV_BRIDGE.md) has every room and match on it SFV's.
-  // Its ID is not built into this page; /rooms-sfv.json, the site's cached
-  // proxy of that bridge's listing, names it (bridge_id). A match on it then
-  // asks /link-sfv/MATCH whether it is over. Any other bridge, no answer within
-  // OVER_WAIT_MS, or any failure draws the page as before, for SF4 Ember.
-  function sfvBridgeLookUp(found, path) {
-    var drawn = false;
-    function settle(sfv) {
-      if (drawn || current !== found) return;
-      drawn = true;
-      clearTimeout(timer);
-      if (!sfv) draw(found, path)();
-      else if (found.room) { asSfvRoom(found); draw(found, path)(); }
-      else { asSfv(found); lookUp(found, path, '/link-sfv/' + found.match); }
-    }
-    var timer = setTimeout(function () { settle(false); }, OVER_WAIT_MS);
-    fetch('/rooms-sfv.json', { cache: 'no-store', credentials: 'omit' })
-      .then(function (response) { return response.ok ? response.json() : null; })
-      .then(function (body) {
-        settle(!!body && typeof body.bridge_id === 'string' && body.bridge_id === found.bridge);
-      }, function () { settle(false); });
+  // A match asks its bridge's own link route once the bridge names its game;
+  // a public room is drawn at once for that game.
+  function openResolved(found) {
+    if (found.kind === 'match') lookUp(found, setup[found.game].matchLookup(found));
+    else draw(found)();
   }
 
-  function lookUp(found, path, url) {
+  // A room or match's game is its bridge's. SF4 Ember's two bridges are known
+  // here; every other bridge must name itself in one of the site's room
+  // lists. An unknown bridge (or a failed lookup) is never assumed to be
+  // SF4's: the page offers nothing to open.
+  function resolveBridge(found) {
+    if (found.bridge === PRODUCTION_BRIDGE || found.bridge === STAGING_BRIDGE) {
+      shape(found, 'usf4');
+      openResolved(found);
+      return;
+    }
+    if (!window.fetch) { drawUnknown(); return; }
+    catalogueGame(found.bridge, function (game) {
+      if (current !== found) return;
+      if (!game) { drawUnknown(); return; }
+      shape(found, game);
+      openResolved(found);
+    });
+  }
+
+  // Asks the match's bridge whether the match is over and which game it is.
+  // The game is already known from the bridge's identity; an answer that names
+  // another game re-shapes the page for it, and an answer after the wait that
+  // says the match is over still shows. No answer within OVER_WAIT_MS draws
+  // the page for the game its bridge already named.
+  function lookUp(found, url) {
     var drawn = false;
     function settle(body) {
       if (drawn || current !== found) return;
       drawn = true;
       clearTimeout(timer);
-      if (body && body.game === 'sfv') asSfv(found);
-      var proceed = draw(found, path);
+      if (body && Object.hasOwn(setup, body.game) && body.game !== found.game) shape(found, body.game);
+      var proceed = draw(found);
       if (body && body.over === true) showOver();
       else proceed();
     }
@@ -437,13 +469,11 @@
           settle(body);
         } else if (body && body.over === true) {
           showOver();
-        } else if (body && body.game === 'sfv' && found.game !== 'sfv') {
+        } else if (body && Object.hasOwn(setup, body.game) && body.game !== found.game) {
           reset();
           current = found;
-          document.title = found.title;
-          document.getElementById('title').textContent = found.title;
-          asSfv(found);
-          draw(found, path);
+          shape(found, body.game);
+          draw(found);
         }
       }, function () { settle(null); });
   }
@@ -464,7 +494,7 @@
     var byId = function (id) { return document.getElementById(id); };
     byId('need').textContent = found.needText;
     byId('update').textContent = found.update;
-    byId('update').href = found.need === 'nightly' ? NIGHTLY_DOWNLOAD : STABLE_DOWNLOAD;
+    byId('update').href = found.need === 'nightly' ? NIGHTLY_DOWNLOAD : games.games.usf4.download;
     byId('update-how').textContent = found.updateHow;
     byId('not-opened-download').textContent = found.update;
     if (found.need !== 'nightly') byId('version').textContent = 'The newest Ember is ' + STABLE_VERSION + '.';
@@ -479,8 +509,9 @@
   var leftPage = false;
   var recording = false;
   function opened() {
-    // SFV Ember's link says nothing of SF4 Ember's handler.
-    var flagged = !current || current.game !== 'sfv';
+    // Only SF4 Ember's link remembers its ember: handler; SFV Ember's and
+    // SFxT Ember's say nothing of it.
+    var flagged = current && setup[current.game] && setup[current.game].auto;
     leftPage = false;
     recording = flagged;
     clearTimeout(openTimer);
@@ -529,12 +560,8 @@
     return /Android|iPhone|iPad|iPod|Mobile/i.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
   }
 
-  var FALLBACK_LEAD, FALLBACK_TITLE, TOURNAMENTS_TITLE, NOT_OPENED_DOWNLOAD, PHONE, PHONE_NOTE;
+  var TOURNAMENTS_TITLE, PHONE;
   function start() {
-    PHONE_NOTE = document.getElementById('phone').textContent;
-    FALLBACK_LEAD = document.getElementById('fallback-lead').textContent;
-    NOT_OPENED_DOWNLOAD = document.getElementById('not-opened-download').textContent;
-    FALLBACK_TITLE = document.getElementById('fallback-title').textContent;
     TOURNAMENTS_TITLE = document.getElementById('tournaments-title').textContent;
     PHONE = onPhone();
     document.getElementById('open').addEventListener('click', function () {
@@ -545,10 +572,10 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) lostFocus(); });
     // Bound once; each copies whatever link the page shows now.
     document.getElementById('copy-link').addEventListener('click', function () {
-      if (current && current.link) copy(current.link, 'Link copied. Paste it into Ember.');
+      if (current && current.link) copy(current.link, 'Link copied. Paste it into ' + appOf(current) + '.');
     });
     document.getElementById('copy-code').addEventListener('click', function () {
-      if (current && current.code) copy(current.code, 'Code copied. Paste it into Ember.');
+      if (current && current.code) copy(current.code, 'Code copied. Paste it into ' + appOf(current) + '.');
     });
     // Someone may paste another link into this tab: only the fragment changes,
     // so the browser does not load the page again.

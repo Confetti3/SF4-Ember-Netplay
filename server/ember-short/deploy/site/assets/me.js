@@ -12,6 +12,7 @@
   var sessions = window.EmberSession;
   var cards = window.EmberCard;
   var rating = window.EmberRating;
+  var app = window.EmberGame.current().app;
   var LEADS = {
     out: 'Your points, your place on every board and the numbers behind your class, in one place.',
     card: 'The card other players open from a room, a board or your link. The parts marked with a lock are shown only to you.',
@@ -19,7 +20,7 @@
   };
   var WORDS = {
     connect: 'Connect Discord to open your card',
-    failed: ['Your card is not available right now', 'Try again in a minute, or look in Ember under Profile.']
+    failed: ['Your card is not available right now', 'Try again in a minute, or look in ' + app + ' under Profile.']
   };
 
   var lead = document.getElementById('lead');
@@ -92,13 +93,20 @@
     showState(model.state);
   }
 
+  if (!window.EmberGame.cardAvailable()) {
+    WORDS.failed = ['No player cards for this game', 'Choose a game above to open your card.'];
+    showState('failed');
+    lead.textContent = '';
+    return;
+  }
+
   checkAgain.addEventListener('click', function () {
     checkAgain.disabled = true;
     status.textContent = '';
     sessions.again().then(function (model) {
       checkAgain.disabled = false;
       show(model);
-      if (model.state === 'no_account') status.textContent = 'Ember has still not seen this Discord account.';
+      if (model.state === 'no_account') status.textContent = app + ' has still not seen this Discord account.';
     });
   });
   document.getElementById('use-another').addEventListener('click', sessions.useAnother);
@@ -111,7 +119,7 @@
         return;
       }
       status.textContent = 'Signed out.';
-      try { history.replaceState(null, '', location.pathname); } catch (error) { /* file: pages */ }
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (error) { /* file: pages */ }
       showState('signed_out');
     });
   });

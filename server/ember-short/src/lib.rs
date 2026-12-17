@@ -14,11 +14,13 @@
 //!   the same token. The service sets the expiry from its own clock.
 //! - `GET /s/v1/{locator}` returns the sealed record, or 404.
 //! - `GET /s/health` returns `ok`.
+//! - `GET /s/online` returns aggregate counts of recent Ember IDs, or 503.
 //!
 //! The locator is 16 bytes in unpadded base64url (22 characters).
 use std::{
     collections::{HashMap, VecDeque},
     net::{IpAddr, SocketAddr},
+    path::PathBuf,
     sync::{Arc, Mutex, MutexGuard},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -34,6 +36,8 @@ use axum::{
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
+
+mod online;
 
 pub const WIRE_VERSION: u8 = 1;
 pub const LOCATOR_BYTES: usize = 16;
@@ -153,6 +157,7 @@ impl Inner {
 #[derive(Clone)]
 pub struct AppState {
     inner: Arc<Mutex<Inner>>,
+    population: Arc<online::Cache>,
     limits: Limits,
     clock: Clock,
     /// Keys the address hash so the store never holds a client address.
@@ -163,6 +168,7 @@ impl AppState {
     pub fn new(limits: Limits, clock: Clock) -> Self {
         Self {
             inner: Arc::default(),
+            population: Arc::default(),
             limits,
             clock,
             address_key: rand::random(),
@@ -217,19 +223,27 @@ pub async fn serve_until(
     listener: tokio::net::TcpListener,
     state: AppState,
     shutdown: impl std::future::Future<Output = ()> + Send + 'static,
+    online_directory: Option<PathBuf>,
 ) -> std::io::Result<()> {
-    axum::serve(
+    let server = axum::serve(
         listener,
-        router(state).into_make_service_with_connect_info::<SocketAddr>(),
+        router(state.clone()).into_make_service_with_connect_info::<SocketAddr>(),
     )
-    .with_graceful_shutdown(shutdown)
-    .await
+    .with_graceful_shutdown(shutdown);
+    let Some(root) = online_directory else {
+        return server.await;
+    };
+    tokio::select! {
+        result = async { server.await } => result,
+        never = online::refresh(&state, &root) => match never {},
+    }
 }
 
 pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/s/v1/{locator}", get(fetch).put(store))
         .route("/s/health", get(health))
+        .route("/s/online", get(online::counts))
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
         .with_state(state)
 }

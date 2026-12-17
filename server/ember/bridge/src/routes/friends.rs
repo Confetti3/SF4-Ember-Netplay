@@ -70,6 +70,9 @@ pub async fn sync(
         .db
         .write(move |tx| store::sync(tx, &account, &listing, main, leaving, now))
         .await?;
+    if !leaving && let Some(product) = crate::online::Game::named(&game) {
+        state.playing(&caller.ember_id, product);
+    }
     state
         .friends
         .report(&caller.account, presence, build_id, game, now);
