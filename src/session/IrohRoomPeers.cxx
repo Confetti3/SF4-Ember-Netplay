@@ -226,7 +226,7 @@ bool IrohRoom::HandleControlTraffic(const json& event, const std::string& type, 
 		spdlog::info("Room: the leader's control closed (term {})", room_.coordination.term);
 		room_.coordination.writable = false; room_.coordination.rebound = false;
 		room_.state = State::Degraded;
-		room_.probe = {};
+		room_.probe.Clear();
 		// Make the freeze observable for one owner tick even if a queued
 		// authority watch and rebound follow immediately. This prevents the
 		// UI or SessionServer from issuing a mutation in the same poll that

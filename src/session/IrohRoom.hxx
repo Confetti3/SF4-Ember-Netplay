@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SessionTransport.hxx"
+#include "IrohRoomProbe.hxx"
 #include "../platform/HelperClient.hxx"
 #include "CheckpointTransfer.hxx"
 #include "SessionRecovery.hxx"
@@ -87,18 +88,7 @@ public:
         // proposal->checkpoint's journal plus proposal->effects, compacted.
         const std::vector<EffectEnvelope>* journal=nullptr;
     };
-    struct ProbeSnapshot {
-        std::uint64_t request=0, pairRevision=0, p95RttUs=0, p50RttUs=0, p99RttUs=0, jitterUs=0, deadlineMs=0;
-        bool benchmark=false;
-        std::string peer, route, status;
-        unsigned samples=0, lost=0, sent=0, expected=0, packetBytes=0;
-        // The check measured the path: enough replies, and the helper's
-        // recommendation (SF4's bands, InputDelay.hxx) says it measured. A
-        // game recommends from Rtt() with its own bands.
-        bool measured=false;
-        sf4e::RoundTrip Rtt() const { return {sf4e::RoundTripMs(p50RttUs), sf4e::RoundTripMs(p95RttUs)}; }
-        unsigned failureReason=0;
-    };
+    using ProbeSnapshot = ::sf4e::session::ProbeSnapshot;
     struct RecoverySnapshot {
         bool checkpointActive=false, checkpointComplete=false;
         std::uint64_t checkpointTransfer=0, checkpointTerm=0, checkpointRevision=0;
@@ -193,7 +183,7 @@ public:
 	// request text, which may hold a passphrase; this wipes its own copy.
 	bool SendTournament(const std::string& request, std::uint64_t* requestId);
     virtual const CoordinationSnapshot& Coordination() const { return room_.coordination; }
-    const ProbeSnapshot& Probe() const { return room_.probe; }
+    const ProbeSnapshot& Probe() const { return room_.probe.Snapshot(); }
     RecoverySnapshot RecoveryState() const;
     // bytes is the encoded proposal (SessionProposal::encoded). Deliberately not
     // an overload on json: json converts to std::string implicitly and throws.
@@ -481,7 +471,7 @@ private:
 		// The server queue's payload bytes; the client queue keeps its own.
 		std::size_t serverBytes = 0;
 		CoordinationSnapshot coordination;
-		ProbeSnapshot probe;
+		RoomProbe probe;
 		RoomLoadWindow loadWindow;
 	};
 	EpochState room_;

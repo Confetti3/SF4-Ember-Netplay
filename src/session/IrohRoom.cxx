@@ -17,15 +17,6 @@
 namespace sf4e { namespace session {
 using nlohmann::json;
 
-// The figure the room card shows for the opponent and Auto readies with:
-// logged once as each check ends, so a field log tells a check made on the
-// relay from a direct one.
-static void LogFinishedProbe(const IrohRoom::ProbeSnapshot& probe) {
-	spdlog::info("Connection check: request={} status={} route={} p50={} ms p95={} ms jitter={} ms samples={} lost={} measured={}",
-		probe.request, probe.status, probe.route, probe.p50RttUs / 1000, probe.p95RttUs / 1000, probe.jitterUs / 1000,
-		probe.samples, probe.lost, probe.measured);
-}
-
 bool SameQueuedRoomRetry(const Message& queued, const Message& incoming) {
 	if (queued.connection != incoming.connection || queued.payload != incoming.payload) return false;
 	if (incoming.tag.classified) {
@@ -394,13 +385,6 @@ bool IrohRoom::SendTournament(const std::string& request, std::uint64_t* request
 	return sent;
 }
 
-bool IrohRoom::RequestProbe(const std::string& peer, std::uint64_t request, std::uint64_t pairRevision, bool benchmark) {
-    if (!room_.coordination.writable || !IsEndpointIdentity(peer) || peer==localIdentity_ || !request) return false;
-    if (!helper_.Send(DumpJson(json{{"type","probe_request"},{"epoch",epoch_},{"room",room_.id},
-        {"peer",peer},{"request",request},{"pair_revision",pairRevision},{"benchmark",benchmark}}))) return false;
-    room_.probe={}; room_.probe.peer=peer; room_.probe.request=request; room_.probe.pairRevision=pairRevision; room_.probe.status="checking"; room_.probe.benchmark=benchmark; room_.probe.deadlineMs=GetTickCount64()+(benchmark?50000:25000);
-    return true;
-}
 void IrohRoom::WatchLatency(bool wanted) {
     const auto watch=[&](std::uint64_t view, bool on) {
         return helper_.Send(DumpJson(json{{"type","latency_watch"},{"epoch",epoch_},{"room",room_.id},{"view",view},{"on",on}}));
@@ -413,169 +397,6 @@ void IrohRoom::WatchLatency(bool wanted) {
     const auto view=latency_.Due(epoch_, room_.id, now);
     if (view && watch(view, true)) latency_.Sent(view, epoch_, room_.id, now);
 }
-bool IrohRoom::ConsumeCoordinationEvent(const json& event, const std::string& type,
-    std::optional<std::string_view> body) {
-    if (type!="coordination_state" && type!="control_rebound" && type!="checkpoint_begin" &&
-        type!="checkpoint_chunk" && type!="checkpoint_end" && type!="checkpoint_ack" &&
-        type!="checkpoint_committed" && type!="checkpoint_committed_local" && type!="probe_result") return false;
-    const auto room=event.at("room").get<std::array<std::uint8_t,16>>();
-    if (room_.id==std::array<std::uint8_t,16>{}) room_.id=room;
-    if (room!=room_.id) return true;
-    const auto acknowledgeCheckpoint=[&](std::size_t offset) {
-        const auto& transfer=replica_.checkpointReceiver.Identity();
-        replica_.pendingCheckpointAck=json{{"type","checkpoint_ack"},{"epoch",epoch_},{"room",room_.id},
-            {"transfer",transfer.transfer},{"offset",offset}};
-        if (helper_.Send(DumpJson(replica_.pendingCheckpointAck))) replica_.pendingCheckpointAck=nullptr;
-    };
-    if (type=="coordination_state") {
-        const auto term=event.at("term").get<std::uint64_t>();
-        const auto revision=event.at("revision").get<std::uint64_t>();
-        if (term<room_.coordination.term || (term==room_.coordination.term && revision<room_.coordination.revision)) return true;
-        if (term!=room_.coordination.term || event.at("writable").get<bool>()!=room_.coordination.writable ||
-            event.at("leader_local").get<bool>()!=room_.coordination.leaderLocal)
-            spdlog::info("Room: coordination term {} revision {} writable {} leader_local {} voters {}", term, revision,
-                event.at("writable").get<bool>(), event.at("leader_local").get<bool>(), event.value("voter_count",std::size_t(0)));
-        if (term!=room_.coordination.term) {
-            if(!sender_.bytes.empty()) sender_.status="term_changed";
-            sender_.bytes.clear(); room_.coordination.rebound=false;
-            room_.probe={};
-            if(room_.coordination.term) {room_.invitation.clear(); room_.discordInvitation.clear();}
-        }
-        room_.coordination.term=term; room_.coordination.revision=revision;
-        room_.coordination.incarnation=event.at("incarnation"); room_.coordination.leader=event.at("leader");
-        room_.coordination.writable=event.at("writable"); room_.coordination.leaderLocal=event.at("leader_local");
-        room_.coordination.voterCount=event.value("voter_count",std::size_t(0));
-        room_.coordination.learnerCount=event.value("learner_count",std::size_t(0));
-        const auto readDeadline=event.value("read_deadline_ms",std::uint32_t(0)), readRtt=event.value("read_rtt_ms",std::uint32_t(0));
-        if (readDeadline!=room_.coordination.readDeadlineMs)
-            spdlog::info("Room: coordination read deadline {} ms from a worst route rtt of {} ms", readDeadline, readRtt);
-        room_.coordination.readDeadlineMs=readDeadline; room_.coordination.readRttMs=readRtt;
-        if (room_.coordination.writable && !IsEndpointIdentity(room_.coordination.leader)) {
-            room_.coordination.writable=false; room_.error="invalid_coordination_leader";
-        }
-        if (!room_.coordination.writable && room_.state==State::Ready) { room_.state=State::Degraded; room_.probe={}; }
-        if (room_.coordination.writable && room_.coordination.rebound) { room_.hosting=room_.coordination.leaderLocal; room_.state=State::Ready; room_.error.clear(); }
-        return true;
-    }
-    if (type=="control_rebound") {
-        if (event.at("leader")!=room_.coordination.leader) return true;
-        const auto incarnations=event.at("member_incarnations").get<std::map<std::string,std::uint64_t>>();
-        // A server-owned room's host is a coordination node but not a member.
-        if(incarnations.size()>room::MaxMembers+(ServerOwned()?1:0)) return true;
-        for(const auto& member:incarnations)
-            if(!IsEndpointIdentity(member.first) || !member.second) return true;
-        for(const auto& member:event.at("members"))
-            if(!incarnations.count(member.get<std::string>())) return true;
-        room_.memberIncarnations=incarnations;
-        if (!ApplyControlRebound(incarnations, event.at("members").get<std::set<std::string>>())) return true;
-        room_.hosting=room_.coordination.leaderLocal; room_.coordination.rebound=true;
-        if (room_.coordination.writable) { room_.state=State::Ready; room_.error.clear(); }
-        return true;
-    }
-    if (type=="checkpoint_ack") {
-        if (event.at("transfer")!=sender_.identity.transfer || sender_.bytes.empty()) return true;
-        const auto offset=event.at("offset").get<std::size_t>();
-        if (offset>=sender_.acknowledged && offset<=sender_.sent) sender_.acknowledged=offset;
-        return true;
-    }
-    if (type=="checkpoint_begin") {
-        // A newly elected leader initially retains the last committed state
-        // from an older term. The helper's local commit marker authenticates
-        // that snapshot; a remote term claim never authorizes its import.
-        if (replica_.checkpointReceiver.Active()) {
-            bool exact=false;
-            try {
-                exact=replica_.checkpointReceiver.Identity().Matches(event) &&
-                    event.at("length")==replica_.checkpointReceiver.Identity().length &&
-                    event.at("digest")==replica_.checkpointReceiver.Identity().digest;
-            } catch(const json::exception&) {}
-            if(!exact) return true;
-            // Any unsent ACK belongs to the sender's previous credit window.
-            // A retry Begin resets that window even though the immutable
-            // transfer identity is unchanged.
-            replica_.pendingCheckpointAck=nullptr;
-            // A completed body may be waiting behind the bounded committed
-            // staging queue or its final ACK may have been delayed. Keep it
-            // pinned and make the sender's retry idempotent.
-            // The sender's retry starts with a fresh four-chunk credit window.
-            // Do not acknowledge the retained full length at Begin: it is not
-            // an in-flight boundary in that retry. Exact replayed chunks below
-            // prove their own retained byte ranges and advance credit normally.
-            if(replica_.checkpointReceiver.Complete()) return true;
-            ++replica_.checkpointRestarts;
-        }
-        if (!replica_.checkpointReceiver.Begin(event,GetTickCount64())) {
-            ++replica_.checkpointTransferErrors;
-            room_.error="invalid_checkpoint_begin";
-        }
-        return true;
-    }
-    if (type=="checkpoint_chunk" || type=="checkpoint_end") {
-        if(replica_.checkpointReceiver.Complete()) {
-            const auto acknowledged=replica_.checkpointReceiver.CompleteReplayAcknowledgment(event,type,body);
-            if(acknowledged) acknowledgeCheckpoint(*acknowledged);
-            else ++replica_.checkpointTransferErrors;
-            return true;
-        }
-        const bool accepted=type=="checkpoint_chunk" ? replica_.checkpointReceiver.Chunk(event,body) : replica_.checkpointReceiver.End(event);
-        if (!accepted) {
-            ++replica_.checkpointTransferErrors;
-            replica_.checkpointReceiver.Reset(); room_.error="invalid_checkpoint_transfer"; return true;
-        }
-        // An acknowledgment is tiny and bounded. Temporary backpressure must
-        // never enter Command(), whose failure is terminal for normal control.
-        acknowledgeCheckpoint(replica_.checkpointReceiver.Offset());
-        return true;
-    }
-    if (type=="checkpoint_committed_local") {
-        // The helper committed this room's own proposal and did not send it
-        // back. The copy proposed here becomes the received body, and the
-        // answer is the full length; without that exact copy (a term change,
-        // a checkpoint-scope error or the proposal timeout cleared it) the
-        // answer 0 asks for the full transfer instead.
-        const auto transfer=event.at("transfer").get<std::uint64_t>();
-        const bool own=!sender_.bytes.empty() && !replica_.checkpointReceiver.Active() &&
-            sender_.identity.Matches(event) && event.at("length")==sender_.identity.length &&
-            event.at("digest")==sender_.identity.digest &&
-            replica_.checkpointReceiver.Adopt(sender_.identity,sender_.bytes,GetTickCount64());
-        replica_.pendingCheckpointAck=json{{"type","checkpoint_ack"},{"epoch",epoch_},{"room",room_.id},
-            {"transfer",transfer},{"offset",own ? sender_.identity.length : std::size_t(0)}};
-        if (helper_.Send(DumpJson(replica_.pendingCheckpointAck))) replica_.pendingCheckpointAck=nullptr;
-        if (!own) return true;
-        // From here it is a received transfer whose committed marker arrived.
-        return ConsumeCoordinationEvent(event,"checkpoint_committed");
-    }
-    if (type=="checkpoint_committed") {
-        if (!replica_.checkpointReceiver.Complete() || !replica_.checkpointReceiver.Identity().Matches(event) ||
-            event.at("digest")!=replica_.checkpointReceiver.Identity().digest) return true;
-        if(replica_.checkpointReceiver.Identity().revision<=replica_.receivedRevision) {replica_.checkpointReceiver.Reset(); return true;}
-        if (StagingFull()) {
-            if (replica_.pendingCommittedMarker.is_null()) replica_.pendingCommittedMarker=event;
-            return true;
-        }
-        SubmitCommittedCheckpoint(replica_.checkpointReceiver.Identity());
-        return true;
-    }
-    if (type=="probe_result") {
-        if(room_.probe.status=="timed_out") return true;
-        if (event.at("request")!=room_.probe.request || event.at("peer")!=room_.probe.peer ||
-            event.at("pair_revision")!=room_.probe.pairRevision) return true;
-        room_.probe.status=event.at("status"); room_.probe.route=event.at("route");
-        room_.probe.samples=event.at("sample_count"); room_.probe.lost=event.at("loss_count"); room_.probe.p95RttUs=event.at("p95_rtt_us");
-        if(event.contains("metrics")) { const auto& metrics=event.at("metrics");
-            room_.probe.p50RttUs=metrics.value("p50_rtt_us",0ULL); room_.probe.p99RttUs=metrics.value("p99_rtt_us",0ULL);
-            room_.probe.jitterUs=metrics.value("jitter_us",0ULL);
-            room_.probe.sent=metrics.value("sent",0U); room_.probe.expected=metrics.value("expected",0U); room_.probe.packetBytes=metrics.value("packet_bytes",0U); }
-        const unsigned expected=room_.probe.benchmark?600:100;
-        const int recommendation=event.at("recommended_delay");
-        room_.probe.measured=event.contains("metrics") && (room_.probe.status=="complete" || room_.probe.status=="ready") && room_.probe.samples>=expected*4/5 &&
-            room_.probe.samples<=expected && room_.probe.samples+room_.probe.lost==expected && recommendation>=RecommendedInputDelayMinimum && recommendation<=InputDelayWireCeiling;
-        LogFinishedProbe(room_.probe);
-        return true;
-    }
-    return true;
-}
-
 IrohRoom::EffectVerdict IrohRoom::CommitGate(const EffectEnvelope& token) const {
     // An effect in the activated journal, or owed here since it left it
     // (EvictedEffects), is committed whatever its term. That is how a
@@ -790,8 +611,7 @@ bool IrohRoom::HandleHelperError(const json& event) {
 		failedPeer.empty() ? std::string("-") : PeerTag(failedPeer), event.value("reason", std::string("-")));
 	switch (verdict.scope) {
 	case HelperErrorScope::Probe:
-		room_.probe.failureReason=event.value("probe_failure",0U);
-		room_.probe.status="unavailable"; room_.probe.measured=false; return true;
+		room_.probe.Failed(event.value("probe_failure",0U)); return true;
 	case HelperErrorScope::Gameplay:
 		room_.error="Gameplay connection failed; room control remains available.";
 		return true;
@@ -838,7 +658,7 @@ void IrohRoom::Poll() {
     // Stage whatever finished decoding since the last poll, before anything
     // below looks at the staging queue. Never waits.
     CompleteCommittedCheckpoints();
-    if(room_.probe.status=="checking" && GetTickCount64()>=room_.probe.deadlineMs) { room_.probe.status="timed_out";room_.probe.measured=false; LogFinishedProbe(room_.probe); }
+    room_.probe.Expire(GetTickCount64());
     PruneRetiredPeers();
     ExpireDepartedPeers();
 	if (helper_.State() == platform::HelperState::Failed || helper_.State() == platform::HelperState::Stopped) {

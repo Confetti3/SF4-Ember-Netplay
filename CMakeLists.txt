@@ -380,6 +380,7 @@ add_library(Session STATIC
     "src/session/sf4e__SessionServer.hxx"
     "src/session/IrohMatchSession.cxx"
     "src/session/IrohRoom.hxx"
+    "src/session/IrohRoomProbe.hxx"
     "src/session/SessionTransport.hxx"
 )
 target_compile_features(Session PUBLIC cxx_std_17)
