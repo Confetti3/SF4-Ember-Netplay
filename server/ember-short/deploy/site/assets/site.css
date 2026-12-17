@@ -276,25 +276,22 @@ body.narrow h1 { margin-bottom: 20px; }
 }
 .panel > :last-child { margin-bottom: 0; }
 .panel h2 { margin-bottom: 10px; font-size: 1.125rem; color: var(--ember); }
-/* Cross-game and per-game Ember online totals (parts/online.html, online.js),
-   quiet and separate from public room occupancy. */
-.online-strip {
-  margin: 0 0 18px;
-  padding: 10px 14px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-.online-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; }
-.online-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
-.online-label { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
-.online-total { color: var(--strong); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.online-strip.is-unavailable .online-total { color: var(--muted); font-weight: 400; }
-.online-games { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; }
-.online-game { display: inline-flex; align-items: baseline; gap: 5px; font-size: 0.9rem; }
-.online-game dt { color: var(--muted); font-weight: 600; }
-.online-game dd { margin: 0; color: var(--strong); font-weight: 600; font-variant-numeric: tabular-nums; }
-.online-note { margin: 4px 0 0; color: var(--meta); font-size: 0.8125rem; line-height: 1.4; }
+/* Who is online (parts/online.html, online.js): one quiet line under the page
+   head, not a panel. The page's own game leads (the data-game-text rules pick
+   its count); the other games and the all-games total follow, set apart. */
+.online { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 0 0 18px; }
+.online-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.online-here { display: inline-flex; align-items: baseline; gap: 7px; margin: 0; color: var(--muted); font-size: 0.9375rem; }
+.online-dot { flex: none; align-self: center; width: 7px; height: 7px; border-radius: 50%; background: var(--ember); }
+.online-count { color: var(--strong); font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.online-games { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; padding-left: 18px; border-left: 1px solid var(--border); color: var(--meta); font-size: 0.875rem; }
+.online-game { display: inline-flex; align-items: baseline; gap: 5px; }
+.online-game dd { margin: 0; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.online-checking, .online-off,
+.online:is([aria-busy="true"], .is-unavailable) :is(.online-count, .online-words) { display: none; }
+.online[aria-busy="true"] .online-checking, .online.is-unavailable .online-off { display: inline; }
+.online:is([aria-busy="true"], .is-unavailable) .online-dot { background: var(--meta); }
+@media (max-width: 560px) { .online-games { padding-left: 0; border-left: 0; } }
 /* The orange side rule the game puts beside the thing to act on. */
 .rule { border-left: 3px solid var(--ember); }
 .panel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 0 16px; align-items: start; }
@@ -526,7 +523,7 @@ html[data-game="sfv"] {
 }
 html[data-game="sfv"] body::before { background-image: linear-gradient(180deg, #1e1d1a 0, #100f0d 100%); background-position: 0 0; background-size: auto; }
 html[data-game="sfv"] .site-header { background: rgba(16, 15, 13, 0.96); }
-html[data-game="sfv"] :is(.panel, .online-strip, .button, .game-switch, .game-switch button, .game-switch a, .room-filter, .room-refresh, .room-card, .room-action,
+html[data-game="sfv"] :is(.panel, .button, .game-switch, .game-switch button, .game-switch a, .room-filter, .room-refresh, .room-card, .room-action,
   .room-chip, .room-count, .room-bar, .room-bar-fill, .rank-row, .rank-chart, .rank-chart-tip, .rank-chip,
   .rank-chip-count, .rank-class, .rank-search input, .rank-field select, .rank-flag, .rank-name mark,
   .room-skeleton span, .rank-skeleton span) {

@@ -14,9 +14,17 @@
   if (!box) return;
   var totalNode = document.getElementById('online-total');
   var gamesNode = document.getElementById('online-games');
+  // Each game's count shows twice: leading the line when it is the page's game
+  // (the CSS picks it from <html data-game>), and in the list of the others.
   var gameNodes = {};
-  GAMES.forEach(function (key) { gameNodes[key] = document.getElementById('online-' + key); });
-  if (!totalNode || !gamesNode || GAMES.some(function (key) { return !gameNodes[key]; })) return;
+  GAMES.forEach(function (key) {
+    gameNodes[key] = [document.getElementById('online-' + key), document.getElementById('online-here-' + key)];
+  });
+  if (!totalNode || !gamesNode || GAMES.some(function (key) { return !gameNodes[key][0] || !gameNodes[key][1]; })) return;
+
+  function fill(key, text) {
+    gameNodes[key].forEach(function (node) { node.textContent = text; });
+  }
 
   function own(obj, key) {
     return Object.prototype.hasOwnProperty.call(obj, key);
@@ -45,10 +53,10 @@
     box.setAttribute('aria-busy', 'false');
     box.classList.add('is-unavailable');
     gamesNode.hidden = true;
-    GAMES.forEach(function (g) { gameNodes[g].textContent = ''; });
     if (shownKey !== 'unavailable') {
       shownKey = 'unavailable';
-      totalNode.textContent = 'Unavailable';
+      totalNode.textContent = '';
+      GAMES.forEach(function (g) { fill(g, ''); });
     }
   }
 
@@ -60,7 +68,7 @@
     if (shownKey !== key) {
       shownKey = key;
       totalNode.textContent = String(counts.total);
-      GAMES.forEach(function (g) { gameNodes[g].textContent = String(counts[g]); });
+      GAMES.forEach(function (g) { fill(g, String(counts[g])); });
     }
   }
 

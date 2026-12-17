@@ -78,7 +78,6 @@ function boot({ hidden = false, responses = [], noFetch = false, noAbort = false
       const attrs = match[2] + ' ' + match[4];
       elements[match[3]] = makeElement(match[3], /\bhidden\b/.test(attrs));
     }
-    elements['online-total'].textContent = 'Checking...';
   }
   const calls = [];
   const docListeners = {};
@@ -136,11 +135,14 @@ function okJson(body) {
 
 async function main() {
   // 1. Template contract: required IDs, honest copy, no inline styles/scripts.
-  for (const id of ['online', 'online-label', 'online-total', 'online-games', 'online-usf4', 'online-sfxt', 'online-sfv', 'online-note']) {
+  for (const id of ['online', 'online-label', 'online-total', 'online-games', 'online-usf4', 'online-sfxt', 'online-sfv', 'online-here-usf4', 'online-here-sfxt', 'online-here-sfv', 'online-note']) {
     assert.ok(partHtml.includes(`id="${id}"`), 'parts/online.html lacks id=' + id);
   }
   assert.ok(partHtml.includes('>Ember IDs online<'), 'missing Ember IDs online label');
-  assert.ok(partHtml.includes('Active Ember IDs; each ID counts once in the total.'), 'missing active Ember IDs note');
+  assert.ok(/class="online-checking"/.test(partHtml) && /class="online-off"/.test(partHtml), 'missing the checking and unavailable words');
+  for (const key of ['usf4', 'sfxt', 'sfv']) {
+    assert.ok(partHtml.includes(`id="online-here-${key}" data-game-text="${key}"`), 'the leading count must follow the page game: ' + key);
+  }
   assert.ok(!/supported builds|reporting/i.test(partHtml), 'wording must omit build-version qualifiers');
   assert.ok(/not website visitors/.test(partHtml), 'missing visitor clarification in title');
   assert.ok(!/\sstyle=|<script|\son\w+=/i.test(partHtml), 'parts/online.html must respect site CSP');
@@ -157,6 +159,9 @@ async function main() {
   assert.strictEqual(env.elements['online-usf4'].textContent, '4');
   assert.strictEqual(env.elements['online-sfxt'].textContent, '4');
   assert.strictEqual(env.elements['online-sfv'].textContent, '2');
+  for (const [key, value] of [['usf4', '4'], ['sfxt', '4'], ['sfv', '2']]) {
+    assert.strictEqual(env.elements['online-here-' + key].textContent, value, 'leading copy of ' + key);
+  }
   assert.strictEqual(env.elements['online-games'].hidden, false);
   assert.strictEqual(env.elements.online.getAttribute('aria-busy'), 'false');
   assert.strictEqual(env.elements.online.classList.contains('is-unavailable'), false);
@@ -211,7 +216,7 @@ async function main() {
   ]) {
     env = boot({ responses: [failure] });
     await settle();
-    assert.strictEqual(env.elements['online-total'].textContent, 'Unavailable');
+    assert.strictEqual(env.elements['online-total'].textContent, '');
     assert.strictEqual(env.elements['online-games'].hidden, true);
     assert.strictEqual(env.elements.online.classList.contains('is-unavailable'), true);
     assert.strictEqual(env.elements.online.getAttribute('aria-busy'), 'false');
@@ -232,7 +237,7 @@ async function main() {
   assert.strictEqual(env.elements['online-total'].textContent, '9');
   env.clock.advance(env.api.REFRESH_MS);
   await settle();
-  assert.strictEqual(env.elements['online-total'].textContent, 'Unavailable');
+  assert.strictEqual(env.elements['online-total'].textContent, '');
   assert.strictEqual(env.elements['online-games'].hidden, true);
   assert.strictEqual(env.elements['online-usf4'].textContent, '');
   env.clock.advance(env.api.REFRESH_MS);
@@ -310,7 +315,7 @@ async function main() {
   }), okJson({ total: 2, usf4: 1, sfxt: 0, sfv: 1 })] });
   env.clock.advance(8000);
   await settle();
-  assert.strictEqual(env.elements['online-total'].textContent, 'Unavailable');
+  assert.strictEqual(env.elements['online-total'].textContent, '');
   env.clock.advance(env.api.REFRESH_MS);
   await settle();
   assert.strictEqual(env.elements['online-total'].textContent, '2');
@@ -325,11 +330,11 @@ async function main() {
   // 8. Missing fetch API or missing container degrade cleanly without throwing.
   env = boot({ noFetch: true });
   await settle();
-  assert.strictEqual(env.elements['online-total'].textContent, 'Unavailable');
+  assert.strictEqual(env.elements['online-total'].textContent, '');
   assert.strictEqual(env.elements['online-games'].hidden, true);
 
   env = boot({ noAbort: true });
-  assert.strictEqual(env.elements['online-total'].textContent, 'Unavailable');
+  assert.strictEqual(env.elements['online-total'].textContent, '');
   assert.strictEqual(env.calls.length, 0);
 
   env = boot({ missingRoot: true, responses: [okJson({ total: 1, usf4: 1, sfxt: 0, sfv: 0 })] });

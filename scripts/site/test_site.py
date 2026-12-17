@@ -225,7 +225,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert "assets/online.js" in files, "MANIFEST lacks assets/online.js"
     for file in ("index.html", "sfxt.html", "sfv.html", "rooms.html"):
         assert 'assets/online.js"' in pages[file], f"{file}: lacks online.js"
-        for name in ("online", "online-label", "online-total", "online-games", "online-usf4", "online-sfxt", "online-sfv", "online-note"):
+        for name in ("online", "online-label", "online-total", "online-games", "online-usf4", "online-sfxt", "online-sfv", "online-here-usf4", "online-here-sfxt", "online-here-sfv", "online-note"):
             assert f'id="{name}"' in pages[file], (file, name)
     online = site_routes.block("/s/online")
     assert "limit_except GET " in online and "limit_req zone=ember_online " in online
