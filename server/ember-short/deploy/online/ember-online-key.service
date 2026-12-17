@@ -7,7 +7,8 @@ ConditionPathExists=!/run/ember-online/count.key
 Type=oneshot
 RemainAfterExit=yes
 UMask=0077
-ExecStart=/usr/bin/dd if=/dev/urandom of=/run/ember-online/count.key bs=32 count=1 iflag=fullblock oflag=excl status=none
+# noclobber (set -C) creates the key exclusively; Ubuntu's uutils dd has no oflag=excl.
+ExecStart=/bin/sh -c 'set -C; head -c 32 /dev/urandom > /run/ember-online/count.key'
 ProtectSystem=strict
 ReadWritePaths=/run/ember-online
 ProtectHome=yes
