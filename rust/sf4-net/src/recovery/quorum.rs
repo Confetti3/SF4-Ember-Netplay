@@ -27,9 +27,11 @@
 //! offers the native side; every Raft write still runs its own linearizable
 //! read (`Coordinator::propose`) and commits through Raft. An excused
 //! `writable` stands on a quorum confirmed at most `SLOW_READ_PROOF_MAX`
-//! (8 s) before it is reported, and OpenRaft voters refuse a vote for
-//! `election_timeout_max` (12 s) after their leader last reached them, so
-//! no other leader can have been elected meanwhile. The grace follows the
+//! (10 s) before it is reported, and OpenRaft voters refuse a vote for its
+//! leader lease, `election_timeout_max` (12 s), after their leader last
+//! reached them, so no other leader can have been elected meanwhile. The
+//! proof is dated from the start of the read that answered, the earliest the
+//! leader's confirming round can have reached the voters. The grace follows the
 //! read's deadline (`ReadDeadline`) because a read after an answer may run
 //! its whole deadline: on the 2 s floor it is the 4 s it always was, and a
 //! slow route's longer deadline earns a longer grace, never past the cap.
@@ -40,13 +42,14 @@ use tokio::time::Instant;
 use crate::coordination::{ReadOutcome, Standing};
 
 /// The oldest quorum proof an excused slow read may stand on: inside OpenRaft's
-/// `election_timeout_min` (10 s), the earliest a voter that stopped hearing
-/// from the leader may stand for election, with 2 s to spare.
-pub(super) const SLOW_READ_PROOF_MAX: Duration = Duration::from_secs(8);
+/// leader lease (`leader_lease` = `election_timeout_max`, 12 s, during which a
+/// voter the leader reached refuses any vote), with 2 s to spare.
+pub(super) const SLOW_READ_PROOF_MAX: Duration = Duration::from_secs(10);
 
 /// How long after the start of a read that answered one slow read under
 /// `deadline` may end and still be excused: the answered read and the slow
-/// one can each take a deadline, so two of them, at most `SLOW_READ_PROOF_MAX`.
+/// one can each take about a deadline (the deadline moves only with the
+/// measured round trip), so two of them, at most `SLOW_READ_PROOF_MAX`.
 pub(super) fn slow_read_grace(deadline: Duration) -> Duration {
     deadline.saturating_mul(2).min(SLOW_READ_PROOF_MAX)
 }
@@ -332,7 +335,8 @@ mod tests {
     fn the_grace_is_two_deadlines_and_never_past_the_cap() {
         assert_eq!(slow_read_grace(AUTHORITY_READ_FLOOR), Duration::from_secs(4));
         assert_eq!(slow_read_grace(Duration::from_secs(3)), Duration::from_secs(6));
-        assert_eq!(slow_read_grace(Duration::from_secs(4)), SLOW_READ_PROOF_MAX);
+        assert_eq!(slow_read_grace(Duration::from_secs(4)), Duration::from_secs(8));
+        assert_eq!(slow_read_grace(Duration::from_secs(5)), SLOW_READ_PROOF_MAX);
         assert_eq!(slow_read_grace(AUTHORITY_READ_CAP), SLOW_READ_PROOF_MAX);
     }
 
@@ -351,6 +355,31 @@ mod tests {
         tokio::time::advance(Duration::from_secs(1)).await;
         let hung = std::future::pending::<io::Result<()>>();
         assert_eq!(grace.read(deadline, || room.standing(), hung).await, (true, ROOM));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn at_the_capped_deadline_a_quick_answer_still_earns_the_grace() {
+        // An 8 s deadline (a route of 1.2 s or more). An answer that took 1 s,
+        // a second's pause, then a read that runs all 8 s: it ends 10 s after
+        // the answered read began, on the cap.
+        let (grace, room) = (SlowReadGrace::default(), Room::new());
+        let read = async {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            Ok(())
+        };
+        assert!(grace.read(AUTHORITY_READ_CAP, || room.standing(), read).await.0);
+        tokio::time::advance(Duration::from_secs(1)).await;
+        let hung = std::future::pending::<io::Result<()>>();
+        assert_eq!(grace.read(AUTHORITY_READ_CAP, || room.standing(), hung).await, (true, ROOM));
+        // A slower answer leaves a proof the slow read would outlive: not excused.
+        let read = async {
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            Ok(())
+        };
+        assert!(grace.read(AUTHORITY_READ_CAP, || room.standing(), read).await.0);
+        tokio::time::advance(Duration::from_secs(1)).await;
+        let hung = std::future::pending::<io::Result<()>>();
+        assert_eq!(grace.read(AUTHORITY_READ_CAP, || room.standing(), hung).await, (false, ROOM));
     }
 
     #[test]
