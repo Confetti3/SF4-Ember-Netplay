@@ -66,16 +66,30 @@ constexpr double PostMatchSeconds = 10;
 constexpr double StartGraceSeconds = 15;
 using room_controls::ExitFromPlace;
 
-// The single presses that answer without the focus: B Back to room, Y
-// Character select, Options New opponent (none: Branding::postMatchConfirmOnly).
-bool DirectAnswers() { return !ember::Product().branding.postMatchConfirmOnly; }
+// What Branding::postMatchConfirmOnly means for this prompt, chosen once from
+// the product: without direct answers only a button's confirm answers, so no
+// single press does, the buttons draw the select glyph, the results do not
+// start the question over, and they put no focus on Rematch.
+struct PostMatchControls {
+    bool directAnswers;         // B Back to room, Y Character select and Options New opponent answer without the focus
+    bool shortcutGlyphs;        // a button draws the glyph of the press that answers it
+    bool resetAnswersOnResults; // over the room's results, a Back that skipped the WIN is taken back
+    bool preferAgainOnResults;  // the results screen puts the focus on Rematch
+};
+const PostMatchControls& PostMatchControlsOf() {
+    static const PostMatchControls controls = [] {
+        const bool direct = !ember::Product().branding.postMatchConfirmOnly;
+        return PostMatchControls{direct, direct, direct, direct};
+    }();
+    return controls;
+}
 // The prompt's action as it answers: without direct answers, Back and those
 // shortcuts are no action at all, so only a button's confirm answers. The
 // presses that answer nothing (View's Add friend, the Ultra's step) stay.
 MenuAction ConfirmOnly(const MenuAction& raw) {
     const bool direct = raw.kind == MenuAction::Back ||
         (raw.kind == MenuAction::Shortcut && (raw.delta == MenuInput::Fighter || raw.delta == MenuInput::Options));
-    return direct && !DirectAnswers() ? MenuAction{} : raw;
+    return direct && !PostMatchControlsOf().directAnswers ? MenuAction{} : raw;
 }
 // The other fighters of a game `local` fought, as the prompt keeps them; none
 // when `local` did not fight it or one of its seats is empty.
@@ -113,7 +127,7 @@ bool KeeperKnown(const room::Table& t, std::uint64_t generation) {
 // answer is its button's confirm.
 const char* ButtonGlyph(const std::string& id) {
     if (id == post_match_friend::RowId) return MenuShortcutGlyph(MenuInput::Chat);
-    if (!DirectAnswers()) return MenuSelectGlyph();
+    if (!PostMatchControlsOf().shortcutGlyphs) return MenuSelectGlyph();
     if (id == "fighter") return MenuShortcutGlyph(MenuInput::Fighter);
     if (id == "new-opponent") return MenuShortcutGlyph(MenuInput::Options);
     return id == "back" ? MenuBackGlyph() : MenuSelectGlyph();
@@ -272,7 +286,7 @@ void ApplicationShell::UpdatePostMatch(const ShellView& v, const room::Snapshot&
         // reaches its main menu a frame or more before the match is PostMatch.
         if (onResultsRule && !p.onResults && (!Fighting(v.session.match) || v.atMainMenu) && !p.starting) {
             p.onResults = true;
-            if (DirectAnswers()) {
+            if (PostMatchControlsOf().resetAnswersOnResults) {
                 if (p.left && p.after == AfterPostMatch::None) { p.left = false; p.answered = true; }
                 if (!p.left) {
                     for (auto& o : p.others) o.chose = o.declined = false;
@@ -290,7 +304,7 @@ void ApplicationShell::UpdatePostMatch(const ShellView& v, const room::Snapshot&
             if (nav.Screen() != "post-match") {
                 nav.Push("post-match");
                 nav.Prefer("again");
-            } else if (DirectAnswers()) nav.Prefer("again");
+            } else if (PostMatchControlsOf().preferAgainOnResults) nav.Prefer("again");
         }
         // The set's end as the room first shows it: the pair still together there
         // stayed (PostMatchPrompt::pairStayed); apart, the set's rotation moved them.
@@ -568,7 +582,7 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
     const auto p = *postMatch_;
     const int seconds = static_cast<int>(std::ceil((std::max)(0.0, p.until - now)));
     // The hints name the presses that answer (ConfirmOnly lets none of the direct ones through without direct answers).
-    const bool direct = DirectAnswers();
+    const bool direct = PostMatchControlsOf().directAnswers;
     std::vector<std::pair<unsigned, std::string>> shortcuts;
     if (direct && !model.committed) shortcuts.push_back({MenuInput::Fighter, loc::T("postmatch.character_select")});
     if (direct && model.newOpponentOpen) shortcuts.push_back({MenuInput::Options, loc::T("room.new_opponent")});

@@ -19,10 +19,11 @@ use crate::{
 };
 
 /// Whether this bridge advertises, and takes, a public room key: its public
-/// rooms are on, its configured game is SFxT, and the door takes a Steam
-/// account. Another game, a door without Steam, or no door at all does not.
+/// rooms are on, its configured game takes one (`GameInfo::steam_room_key`),
+/// and the door takes a Steam account. Another game, a door without Steam, or
+/// no door at all does not.
 pub fn offered(state: &AppState) -> bool {
-    crate::game::of_bridge(state) == Game::Sfxt && crate::steam::offered(state)
+    crate::game::of_bridge(state).info().steam_room_key && crate::steam::offered(state)
 }
 
 /// The account check for a single public admission. A local key satisfies
@@ -45,7 +46,7 @@ impl Access {
                 digest: None,
             });
         };
-        if game != Some(Game::Sfxt) || !offered(state) {
+        if !game.is_some_and(|game| game.info().steam_room_key) || !offered(state) {
             return Err(ember_protocol::Error::InvalidField("steam_room_key").into());
         }
         let digest = hex(&state

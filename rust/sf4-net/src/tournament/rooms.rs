@@ -150,17 +150,23 @@ pub(super) fn game_path(path: &str, game: Game) -> String {
 
 /// The listing's path and query: the build, `detail=1` for what the room
 /// hosts reported, and the game when it is not SF4 Ember's, so an SF4
-/// listing asks what it always did. An older bridge ignores the parameters it
-/// does not know.
+/// listing asks what it always did. A game that lists other builds also asks
+/// whether they have rooms. An older bridge ignores the parameters it does
+/// not know.
 fn list_path(build: &str, game: Game) -> Result<String, Failure> {
     let build = build_query(build)?;
-    Ok(if game.is_default() {
-        format!("/v1/rooms?build_id={build}&detail=1")
-    } else if game == Game::Sfxt {
-        format!("/v1/rooms?build_id={build}&detail=1&game=sfxt&mismatch=1")
+    if game.is_default() {
+        return Ok(format!("/v1/rooms?build_id={build}&detail=1"));
+    }
+    let mismatch = if game.info().lists_other_builds {
+        "&mismatch=1"
     } else {
-        format!("/v1/rooms?build_id={build}&detail=1&game={}", game.as_str())
-    })
+        ""
+    };
+    Ok(format!(
+        "/v1/rooms?build_id={build}&detail=1&game={}{mismatch}",
+        game.as_str()
+    ))
 }
 
 fn check_room_id(room_id: &str) -> Result<(), Failure> {

@@ -426,6 +426,22 @@ fn the_listing_asks_for_details() {
     );
 }
 
+#[test]
+fn a_listing_names_its_game_and_only_sfxt_asks_for_other_builds() {
+    assert_eq!(
+        list_path("build-1", Game::Usf4).unwrap(),
+        "/v1/rooms?build_id=build-1&detail=1"
+    );
+    assert_eq!(
+        list_path("build-1", Game::Sfv).unwrap(),
+        "/v1/rooms?build_id=build-1&detail=1&game=sfv"
+    );
+    assert_eq!(
+        list_path("build-1", Game::Sfxt).unwrap(),
+        "/v1/rooms?build_id=build-1&detail=1&game=sfxt&mismatch=1"
+    );
+}
+
 /// An SFV Ember build ID, which holds slashes.
 const SFV_BUILD: &str = "sfv-ember/13173604/0.2/8dafe602f7615d90";
 

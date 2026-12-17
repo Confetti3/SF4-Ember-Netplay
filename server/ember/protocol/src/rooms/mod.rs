@@ -414,9 +414,10 @@ impl<'de> Deserialize<'de> for SteamRoomKey {
 }
 
 /// Whether a Steam room key may go on a request for `game`: only an explicit
-/// SFxT request, never another game or one that leaves the game to the bridge.
+/// game that takes one (SFxT), never another game or one that leaves the game
+/// to the bridge.
 fn check_steam_room_key(key: Option<&SteamRoomKey>, game: Option<Game>) -> Result<()> {
-    if key.is_some() && game != Some(Game::Sfxt) {
+    if key.is_some() && !game.is_some_and(|game| game.info().steam_room_key) {
         return Err(Error::InvalidField("steam_room_key"));
     }
     Ok(())
@@ -452,8 +453,9 @@ pub struct CreateRoom {
     pub game: Option<Game>,
     /// The creator's local Steam account continuity key for an SFxT room
     /// (`SteamRoomKey`), sent only to a bridge that lists
-    /// `STEAM_ROOM_FEATURE`. Accepted only with `game` explicitly `Sfxt`;
-    /// absent when the game has none or the bridge is older.
+    /// `STEAM_ROOM_FEATURE`. Accepted only with an explicit game that takes
+    /// one (`GameInfo::steam_room_key`); absent when the game has none or the
+    /// bridge is older.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steam_room_key: Option<SteamRoomKey>,
 }

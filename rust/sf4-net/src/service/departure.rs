@@ -43,6 +43,96 @@ pub(super) enum CloseAction {
     Grace,
 }
 
+/// What a Leave answers requests from while it settles: the helper's status
+/// when the Leave began and its event queue. The settling future owns the
+/// actor borrow, so these cannot be read from the actor until it is dropped.
+struct LeaveStatus {
+    events: mpsc::Sender<Event>,
+    endpoint: Endpoint,
+    epoch: u64,
+    peers: usize,
+    games: usize,
+}
+
+/// What a request answered during a Leave asks the command loop to do.
+enum LeaveExit {
+    /// Stop the helper: the IPC asked for shutdown.
+    Shutdown,
+    /// Stop waiting for the departure proof and abandon the room.
+    Abandon,
+}
+
+impl LeaveStatus {
+    fn of(actor: &Actor) -> Self {
+        Self {
+            events: actor.events.sender(),
+            endpoint: actor.endpoint.clone(),
+            epoch: actor.epoch,
+            peers: actor.controls.len(),
+            games: actor.games.len(),
+        }
+    }
+
+    /// Answer one request while the Leave settles: `None` keeps settling,
+    /// otherwise the command loop stops the Leave and returns.
+    fn answer(&self, leave_epoch: u64, request: Request) -> Option<LeaveExit> {
+        match request.command {
+            Command::Status => {
+                let _ = self.events.try_send(status(
+                    request.id,
+                    &self.endpoint,
+                    self.epoch,
+                    self.peers,
+                    self.games,
+                ));
+                None
+            }
+            Command::Shutdown => Some(LeaveExit::Shutdown),
+            Command::Leave { epoch, abandon: true } => {
+                if epoch != leave_epoch || epoch == 0 {
+                    let _ = self
+                        .events
+                        .try_send(error_event(request.id, self.epoch, "stale_epoch"));
+                    return None;
+                }
+                Some(LeaveExit::Abandon)
+            }
+            Command::Leave { epoch, abandon: false } => {
+                let code = if epoch == leave_epoch && epoch != 0 {
+                    // The original leave future still owns the membership
+                    // handoff. A duplicate must not manufacture RoomClosed
+                    // before the old quorum has committed our exclusion and a
+                    // successor has proved its authority.
+                    "leave_in_progress"
+                } else {
+                    "stale_epoch"
+                };
+                let _ = self
+                    .events
+                    .try_send(error_event(request.id, self.epoch, code));
+                None
+            }
+            // A refused room opening names the epoch it asked for: the native
+            // client filters events by its own epoch.
+            Command::Host { epoch, .. }
+            | Command::HostPublic { epoch, .. }
+            | Command::Join { epoch, .. }
+            | Command::JoinPublic { epoch, .. } => {
+                let _ = self
+                    .events
+                    .try_send(error_event(request.id, epoch, "leave_in_progress"));
+                None
+            }
+            _ => {
+                let _ = self
+                    .events
+                    .try_send(error_event(request.id, self.epoch, "leave_in_progress"));
+                None
+            }
+        }
+    }
+}
+
 impl Actor {
     /// Whether this helper holds an open control from `incarnation`'s
     /// admitted primary endpoint.
@@ -99,44 +189,68 @@ impl Actor {
         let Some(recovery) = self.recovery.clone() else {
             return Ok(CloseAction::Clear);
         };
+        self.settle_departure(&recovery).await
+    }
+
+    /// Confirm a departing follower's voter removal (or its promotion while
+    /// leaving), choose and hand off a leader's vote, then choose the local
+    /// teardown.
+    async fn settle_departure(
+        &mut self,
+        recovery: &RecoverySession,
+    ) -> Result<CloseAction, &'static str> {
         let led_at_start = recovery.coordinator.current_leader() == Some(recovery.incarnation);
-        let mut role = self.leave_role(&recovery).await;
+        let mut role = self.leave_role(recovery).await;
         let mut handed_by = None;
         if !role.state.leader_local {
-            match self.leave_follower(&recovery, &role).await? {
-                Confirmation::Confirmed => {
-                    return Ok(if led_at_start && !self.is_public_host() {
-                        CloseAction::Grace
-                    } else {
-                        CloseAction::Clear
-                    });
-                }
+            match self.leave_follower(recovery, &role).await? {
+                Confirmation::Confirmed => return Ok(self.retirement(led_at_start)),
                 Confirmation::Unconfirmed => return Err("leave_successor_unconfirmed"),
                 Confirmation::Promoted => {
                     // At most one transition per command. If leadership moved
                     // on again, leave the new proof to the native retry.
                     handed_by = role.leader;
-                    role = self.leave_role(&recovery).await;
+                    role = self.leave_role(recovery).await;
                     if !role.state.leader_local {
                         return Err("leave_membership_unconfirmed");
                     }
                 }
             }
         }
-        if let Some((successor, learner)) = self.handoff_target(&recovery, &role, handed_by).await?
-        {
-            self.handoff_leader_vote(&recovery, successor, learner)
-                .await?;
-            if confirm_voter_departure(&recovery, &role.state).await != Confirmation::Confirmed {
-                return Err("leave_successor_unconfirmed");
-            }
-            let _ = self.republish_coordination_state().await;
+        self.hand_off_leadership(recovery, &role, handed_by).await?;
+        Ok(self.retirement(true))
+    }
+
+    /// Choose the successor for a departing leader's vote, hand the vote on,
+    /// and confirm the successor's authority before the helper retires.
+    async fn hand_off_leadership(
+        &mut self,
+        recovery: &RecoverySession,
+        role: &LeaveRole,
+        handed_by: Option<u64>,
+    ) -> Result<(), &'static str> {
+        let Some((successor, learner)) = self.handoff_target(recovery, role, handed_by).await?
+        else {
+            return Ok(());
+        };
+        self.handoff_leader_vote(recovery, successor, learner)
+            .await?;
+        if confirm_voter_departure(recovery, &role.state).await != Confirmation::Confirmed {
+            return Err("leave_successor_unconfirmed");
         }
-        // Public hosts do not owe another member an authority proof.
-        if !self.is_public_host() {
-            Ok(CloseAction::Grace)
+        let _ = self.republish_coordination_state().await;
+        Ok(())
+    }
+
+    /// The local teardown after a settled departure: a helper that led (or was
+    /// promoted while leaving) keeps its coordination route for the grace
+    /// window, unless it is a public host, which owes no member an authority
+    /// proof; every other helper closes at once.
+    fn retirement(&self, led: bool) -> CloseAction {
+        if led && !self.is_public_host() {
+            CloseAction::Grace
         } else {
-            Ok(CloseAction::Clear)
+            CloseAction::Clear
         }
     }
 
@@ -395,11 +509,7 @@ impl Actor {
         commands: &mut mpsc::Receiver<Request>,
         failed_ipc: &mut watch::Receiver<bool>,
     ) -> io::Result<bool> {
-        let events = self.events.sender();
-        let endpoint = self.endpoint.clone();
-        let status_epoch = self.epoch;
-        let status_peers = self.controls.len();
-        let status_games = self.games.len();
+        let status = LeaveStatus::of(self);
         // A departing member measures nothing more.
         if self.matches(epoch) {
             self.latency_clear();
@@ -418,76 +528,28 @@ impl Actor {
                 }
                 changed = failed_ipc.changed() => {
                     drop(leave);
-                    return match changed {
-                        Ok(()) => Err(failed("IPC disconnected")),
-                        Err(_) => Err(failed("IPC failure watcher closed")),
-                    };
+                    return Err(match changed {
+                        Ok(()) => failed("IPC disconnected"),
+                        Err(_) => failed("IPC failure watcher closed"),
+                    });
                 }
                 request = commands.recv() => {
                     let Some(request) = request else {
                         drop(leave);
                         return Err(failed("IPC disconnected"));
                     };
-                    match request.command {
-                        Command::Status => {
-                            let _ = events.try_send(status(
-                                request.id,
-                                &endpoint,
-                                status_epoch,
-                                status_peers,
-                                status_games,
-                            ));
-                        }
-                        Command::Shutdown => {
+                    match status.answer(epoch, request) {
+                        None => {}
+                        Some(LeaveExit::Shutdown) => {
                             drop(leave);
                             return Ok(false);
                         }
-                        Command::Leave { epoch: requested_epoch, abandon: true } => {
-                            if requested_epoch != epoch || requested_epoch == 0 {
-                                let _ = events.try_send(error_event(
-                                    request.id,
-                                    status_epoch,
-                                    "stale_epoch",
-                                ));
-                                continue;
-                            }
+                        Some(LeaveExit::Abandon) => {
                             drop(leave);
                             self.announce_abandoned_departure().await;
                             self.abandon_room();
                             self.emit(Event::RoomClosed { epoch })?;
                             return Ok(true);
-                        }
-                        Command::Leave { epoch: requested_epoch, abandon: false } => {
-                            let event = if requested_epoch == epoch && requested_epoch != 0 {
-                                // The original leave future still owns the
-                                // membership handoff.  A duplicate must not
-                                // manufacture RoomClosed before the old
-                                // quorum has committed our exclusion and a
-                                // successor has proved its authority.
-                                error_event(request.id, status_epoch, "leave_in_progress")
-                            } else {
-                                error_event(request.id, status_epoch, "stale_epoch")
-                            };
-                            let _ = events.try_send(event);
-                        }
-                        // A refused room opening names the epoch it asked for:
-                        // the native client filters events by its own epoch.
-                        Command::Host { epoch: requested, .. }
-                        | Command::HostPublic { epoch: requested, .. }
-                        | Command::Join { epoch: requested, .. }
-                        | Command::JoinPublic { epoch: requested, .. } => {
-                            let _ = events.try_send(error_event(
-                                request.id,
-                                requested,
-                                "leave_in_progress",
-                            ));
-                        }
-                        _ => {
-                            let _ = events.try_send(error_event(
-                                request.id,
-                                status_epoch,
-                                "leave_in_progress",
-                            ));
                         }
                     }
                 }

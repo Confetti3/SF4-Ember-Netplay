@@ -90,7 +90,7 @@ pub fn check_fighters(
     }
     if let Some(pair) = partners {
         let leads = fighters.ok_or(Error::InvalidField("partners"))?;
-        if game != Game::Sfxt || outside(pair) || leads[0] == pair[0] || leads[1] == pair[1] {
+        if !game.info().tag_partners || outside(pair) || leads[0] == pair[0] || leads[1] == pair[1] {
             return Err(Error::InvalidField("partners"));
         }
     }

@@ -71,7 +71,7 @@ pub async fn capabilities(State(state): State<AppState>) -> Response {
     }
     if crate::routes::rooms::private_games_counted(&state) {
         features.push(ember_protocol::levels::PRIVATE_GAMES_FEATURE.into());
-        if crate::game::of_bridge(&state) == ember_protocol::game::Game::Sfxt {
+        if crate::game::of_bridge(&state).info().tag_partners {
             features.push(ember_protocol::levels::PARTNER_POINTS_FEATURE.into());
         }
     }

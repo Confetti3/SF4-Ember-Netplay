@@ -1,6 +1,7 @@
 //! The games Ember's bridges and room hosts know: one enum names them and
-//! `Game::info` says what each has, its roster, its Steam app and the edition
-//! its sets are played in. A message that names a game is parsed into a
+//! `Game::info` says what each has: its roster, its Steam app, the edition its
+//! sets are played in and the optional rules it takes. A message that names a
+//! game is parsed into a
 //! `Game`, so a game Ember does not know fails at the wire and no consumer
 //! has a fallback for one. The keys are also in `server/ember-rooms/src/
 //! config.rs` (`GAMES`, a separate crate whose test keeps them equal).
@@ -45,17 +46,33 @@ pub struct GameInfo {
     /// so their sets are asked none: their `edition_policy` may be left out,
     /// and is not read when given.
     pub edition_policy: Option<&'static str>,
+    /// Whether the game is played in tag teams: a private room report may
+    /// name both sides' partners (`PrivateGameReport::partners`), and each
+    /// partner must differ from its side's lead.
+    pub tag_partners: bool,
+    /// Whether a room request may carry the local Steam room key for public
+    /// room account continuity (`STEAM_ROOM_FEATURE`).
+    pub steam_room_key: bool,
+    /// Whether a room listing asks the bridge to report when the game has
+    /// open rooms only on another build (`RoomList::other_builds`).
+    pub lists_other_builds: bool,
 }
 
 const USF4: GameInfo = GameInfo {
     roster: 44,
     steam_app: 45760,
     edition_policy: Some("ultra_only"),
+    tag_partners: false,
+    steam_room_key: false,
+    lists_other_builds: false,
 };
 const SFV: GameInfo = GameInfo {
     roster: 45,
     steam_app: 310_950,
     edition_policy: None,
+    tag_partners: false,
+    steam_room_key: false,
+    lists_other_builds: false,
 };
 /// The PC Complete Fix 1.2 roster: 38 base fighters, 12 DLC and the 5 console
 /// guests. Only the count is here: a fighter's index is the game's own, which
@@ -64,6 +81,9 @@ const SFXT: GameInfo = GameInfo {
     roster: 55,
     steam_app: 209_120,
     edition_policy: None,
+    tag_partners: true,
+    steam_room_key: true,
+    lists_other_builds: true,
 };
 
 impl Game {
@@ -134,5 +154,19 @@ mod tests {
         assert_eq!(Game::Usf4.info().edition_policy, Some("ultra_only"));
         assert_eq!(Game::Sfv.info().edition_policy, None);
         assert_eq!(Game::Sfxt.info().edition_policy, None);
+    }
+
+    #[test]
+    fn only_sfxt_has_tag_partners_a_room_key_and_other_builds() {
+        for game in [Game::Usf4, Game::Sfv] {
+            let info = game.info();
+            assert!(!info.tag_partners, "{game:?}");
+            assert!(!info.steam_room_key, "{game:?}");
+            assert!(!info.lists_other_builds, "{game:?}");
+        }
+        let sfxt = Game::Sfxt.info();
+        assert!(sfxt.tag_partners);
+        assert!(sfxt.steam_room_key);
+        assert!(sfxt.lists_other_builds);
     }
 }
