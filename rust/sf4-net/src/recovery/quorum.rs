@@ -11,7 +11,8 @@
 //! a stored entry, holds it past the limit, and the next read answers.
 //!
 //! So a read that ran out of time is excused once, and only right after a
-//! read that answered: it ends within `SLOW_READ_GRACE` of the start of the
+//! read that answered: it ends within the grace (`slow_read_grace`: two of
+//! the read's deadlines, at most `SLOW_READ_PROOF_MAX`) of the start of the
 //! read that answered, and the room as it stands when it ends has a leader,
 //! the term and the leader that answer proved, and the committed revision it
 //! proved or a later one. A read that came back with an error is never
@@ -25,19 +26,30 @@
 //! What the read protects is unchanged. `writable` gates what this helper
 //! offers the native side; every Raft write still runs its own linearizable
 //! read (`Coordinator::propose`) and commits through Raft. An excused
-//! `writable` stands on a quorum confirmed at most `SLOW_READ_GRACE` (4 s)
-//! before it is reported, and OpenRaft voters refuse a vote for
+//! `writable` stands on a quorum confirmed at most `SLOW_READ_PROOF_MAX`
+//! (8 s) before it is reported, and OpenRaft voters refuse a vote for
 //! `election_timeout_max` (12 s) after their leader last reached them, so
-//! no other leader can have been elected meanwhile.
+//! no other leader can have been elected meanwhile. The grace follows the
+//! read's deadline (`ReadDeadline`) because a read after an answer may run
+//! its whole deadline: on the 2 s floor it is the 4 s it always was, and a
+//! slow route's longer deadline earns a longer grace, never past the cap.
 use std::{future::Future, io, sync::Mutex, time::Duration};
 
 use tokio::time::Instant;
 
 use crate::coordination::{ReadOutcome, Standing};
 
-/// How long after the start of a read that answered one slow read may end
-/// and still be excused.
-pub(super) const SLOW_READ_GRACE: Duration = Duration::from_secs(4);
+/// The oldest quorum proof an excused slow read may stand on: inside OpenRaft's
+/// `election_timeout_min` (10 s), the earliest a voter that stopped hearing
+/// from the leader may stand for election, with 2 s to spare.
+pub(super) const SLOW_READ_PROOF_MAX: Duration = Duration::from_secs(8);
+
+/// How long after the start of a read that answered one slow read under
+/// `deadline` may end and still be excused: the answered read and the slow
+/// one can each take a deadline, so two of them, at most `SLOW_READ_PROOF_MAX`.
+pub(super) fn slow_read_grace(deadline: Duration) -> Duration {
+    deadline.saturating_mul(2).min(SLOW_READ_PROOF_MAX)
+}
 
 /// The start of the last read that answered and the room it proved, until a
 /// slow read uses it up. Shared by every clone of a session.
@@ -65,12 +77,12 @@ impl SlowReadGrace {
         };
         crate::coordination::cost::quorum_read(started.elapsed(), outcome);
         let after = standing();
-        let quorum = self.judge(outcome, before, after, started, Instant::now());
+        let quorum = self.judge(outcome, before, after, started, Instant::now(), deadline);
         (quorum, after)
     }
 
-    /// Whether a read that started at `started` in `before` and ended
-    /// `outcome` at `now` in `after` leaves a quorum proof.
+    /// Whether a read under `deadline` that started at `started` in `before`
+    /// and ended `outcome` at `now` in `after` leaves a quorum proof.
     fn judge(
         &self,
         outcome: ReadOutcome,
@@ -78,6 +90,7 @@ impl SlowReadGrace {
         after: Standing,
         started: Instant,
         now: Instant,
+        deadline: Duration,
     ) -> bool {
         let mut proof = self.proof.lock().unwrap_or_else(|e| e.into_inner());
         match outcome {
@@ -93,7 +106,7 @@ impl SlowReadGrace {
                 false
             }
             ReadOutcome::TimedOut => proof.take().is_some_and(|(answered, proven)| {
-                now.saturating_duration_since(answered) <= SLOW_READ_GRACE
+                now.saturating_duration_since(answered) <= slow_read_grace(deadline)
                     && proves(proven, after)
             }),
         }
@@ -112,7 +125,7 @@ fn proves(proven: Standing, after: Standing) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::super::AUTHORITY_READ_FLOOR;
+    use super::super::{AUTHORITY_READ_CAP, AUTHORITY_READ_FLOOR};
 
     const ROOM: Standing = Standing {
         term: 3,
@@ -140,7 +153,7 @@ mod tests {
     /// A grace that has just seen a read that started at `at` answer.
     fn answered_at(at: Instant) -> SlowReadGrace {
         let grace = SlowReadGrace::default();
-        assert!(grace.judge(ReadOutcome::Answered, ROOM, ROOM, at, at));
+        assert!(grace.judge(ReadOutcome::Answered, ROOM, ROOM, at, at, AUTHORITY_READ_FLOOR));
         grace
     }
 
@@ -149,7 +162,7 @@ mod tests {
         let start = Instant::now();
         let grace = answered_at(start);
         let slow = start + Duration::from_secs(3);
-        assert!(grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, slow));
+        assert!(grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, slow, AUTHORITY_READ_FLOOR));
     }
 
     #[test]
@@ -157,13 +170,13 @@ mod tests {
         let start = Instant::now();
         let grace = answered_at(start);
         let slow = start + Duration::from_secs(3);
-        assert!(grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, slow));
-        assert!(!grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, slow));
+        assert!(grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, slow, AUTHORITY_READ_FLOOR));
+        assert!(!grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, slow, AUTHORITY_READ_FLOOR));
         // An answer earns the next slow read its grace again.
         let again = slow + Duration::from_secs(1);
-        assert!(grace.judge(ReadOutcome::Answered, ROOM, ROOM, again, again));
+        assert!(grace.judge(ReadOutcome::Answered, ROOM, ROOM, again, again, AUTHORITY_READ_FLOOR));
         let later = again + Duration::from_secs(2);
-        assert!(grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, again, later));
+        assert!(grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, again, later, AUTHORITY_READ_FLOOR));
     }
 
     #[test]
@@ -171,20 +184,20 @@ mod tests {
         let start = Instant::now();
         let grace = answered_at(start);
         let soon = start + Duration::from_secs(1);
-        assert!(!grace.judge(ReadOutcome::Failed, ROOM, ROOM, start, soon));
+        assert!(!grace.judge(ReadOutcome::Failed, ROOM, ROOM, start, soon, AUTHORITY_READ_FLOOR));
         // Nor is a slow read after it: the failure ended the last proof.
         let later = start + Duration::from_secs(2);
-        assert!(!grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, later));
+        assert!(!grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, later, AUTHORITY_READ_FLOOR));
     }
 
     #[test]
     fn a_slow_read_without_a_recent_answer_loses_the_quorum() {
         let start = Instant::now();
         let none = SlowReadGrace::default();
-        assert!(!none.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, start));
+        assert!(!none.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, start, AUTHORITY_READ_FLOOR));
         let grace = answered_at(start);
-        let late = start + SLOW_READ_GRACE + Duration::from_millis(1);
-        assert!(!grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, late));
+        let late = start + slow_read_grace(AUTHORITY_READ_FLOOR) + Duration::from_millis(1);
+        assert!(!grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, late, AUTHORITY_READ_FLOOR));
     }
 
     #[test]
@@ -193,7 +206,10 @@ mod tests {
         let slow = start + Duration::from_secs(3);
         for after in MOVED {
             let grace = answered_at(start);
-            assert!(!grace.judge(ReadOutcome::TimedOut, ROOM, after, start, slow), "{after:?}");
+            assert!(
+                !grace.judge(ReadOutcome::TimedOut, ROOM, after, start, slow, AUTHORITY_READ_FLOOR),
+                "{after:?}"
+            );
         }
         // Commits applied since the answer came from the same leader.
         let grace = answered_at(start);
@@ -201,7 +217,7 @@ mod tests {
             revision: 60,
             ..ROOM
         };
-        assert!(grace.judge(ReadOutcome::TimedOut, ROOM, later, start, slow));
+        assert!(grace.judge(ReadOutcome::TimedOut, ROOM, later, start, slow, AUTHORITY_READ_FLOOR));
     }
 
     #[test]
@@ -210,10 +226,16 @@ mod tests {
         let slow = start + Duration::from_secs(3);
         for after in MOVED {
             let grace = SlowReadGrace::default();
-            assert!(!grace.judge(ReadOutcome::Answered, ROOM, after, start, start), "{after:?}");
+            assert!(
+                !grace.judge(ReadOutcome::Answered, ROOM, after, start, start, AUTHORITY_READ_FLOOR),
+                "{after:?}"
+            );
             // Nor does it leave a proof of the room it began in: a slow read
             // ending back there is not excused.
-            assert!(!grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, slow), "{after:?}");
+            assert!(
+                !grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, slow, AUTHORITY_READ_FLOOR),
+                "{after:?}"
+            );
         }
     }
 
@@ -304,5 +326,44 @@ mod tests {
         assert!(answer(&grace, &room, Duration::ZERO).await);
         tokio::time::advance(Duration::from_secs(1)).await;
         assert!(hang(&grace, &room, None).await.0);
+    }
+
+    #[test]
+    fn the_grace_is_two_deadlines_and_never_past_the_cap() {
+        assert_eq!(slow_read_grace(AUTHORITY_READ_FLOOR), Duration::from_secs(4));
+        assert_eq!(slow_read_grace(Duration::from_secs(3)), Duration::from_secs(6));
+        assert_eq!(slow_read_grace(Duration::from_secs(4)), SLOW_READ_PROOF_MAX);
+        assert_eq!(slow_read_grace(AUTHORITY_READ_CAP), SLOW_READ_PROOF_MAX);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_slow_route_s_deadline_earns_its_slow_read_the_grace() {
+        // A 480 ms route: a 3.5 s deadline. An answer that took 1.5 s, a
+        // second's pause, then a read that runs its whole deadline: it ends
+        // 6 s after the answered read began, inside two deadlines (7 s).
+        let deadline = Duration::from_millis(3500);
+        let (grace, room) = (SlowReadGrace::default(), Room::new());
+        let read = async {
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            Ok(())
+        };
+        assert!(grace.read(deadline, || room.standing(), read).await.0);
+        tokio::time::advance(Duration::from_secs(1)).await;
+        let hung = std::future::pending::<io::Result<()>>();
+        assert_eq!(grace.read(deadline, || room.standing(), hung).await, (true, ROOM));
+    }
+
+    #[test]
+    fn no_slow_read_stands_on_a_proof_older_than_the_cap() {
+        let start = Instant::now();
+        let grace = SlowReadGrace::default();
+        let answered = grace.judge(ReadOutcome::Answered, ROOM, ROOM, start, start, AUTHORITY_READ_CAP);
+        assert!(answered);
+        let late = start + SLOW_READ_PROOF_MAX + Duration::from_millis(1);
+        assert!(!grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, late, AUTHORITY_READ_CAP));
+        let answered = grace.judge(ReadOutcome::Answered, ROOM, ROOM, start, start, AUTHORITY_READ_CAP);
+        assert!(answered);
+        let inside = start + SLOW_READ_PROOF_MAX;
+        assert!(grace.judge(ReadOutcome::TimedOut, ROOM, ROOM, start, inside, AUTHORITY_READ_CAP));
     }
 }

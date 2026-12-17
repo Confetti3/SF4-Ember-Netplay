@@ -444,8 +444,9 @@ impl RecoverySession {
         };
         // The term, leader and `writable` reported are the room as it stands
         // when the read ends, the moment the read is judged in (`quorum`).
-        // One slow read after an answer may be excused there, within the
-        // grace's four seconds; the adaptive deadline still bounds every read.
+        // One slow read after an answer may be excused there, within a grace
+        // of two deadlines (`quorum::slow_read_grace`); the adaptive deadline
+        // still bounds every read.
         // Nothing from here on awaits, so the report leaves at that moment.
         let (writable, standing) = self
             .slow_read_grace

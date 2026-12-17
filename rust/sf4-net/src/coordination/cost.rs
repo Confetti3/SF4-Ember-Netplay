@@ -2,7 +2,7 @@
 //! log once a minute: entries its state machine applied, the request bytes it
 //! sent and received for each coordination method (appends, heartbeats among
 //! them, snapshots, authority reads), and the quorum reads, with those that
-//! failed, those that ran past `recovery::AUTHORITY_READ_TIMEOUT` (one of
+//! failed, those that ran past their deadline (`recovery::ReadDeadline`; one of
 //! which right after an answer is excused, `recovery::quorum`) and the
 //! slowest. A minute in
 //! which none of it happened writes nothing; a live room's heartbeats and
