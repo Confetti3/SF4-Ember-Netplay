@@ -2,7 +2,7 @@
 //!
 //! Serves the short invitation store on a loopback address for nginx to
 //! proxy. It writes no request log.
-use std::{net::SocketAddr, process::ExitCode, time::Duration};
+use std::{net::SocketAddr, path::PathBuf, process::ExitCode, time::Duration};
 
 use ember_short::{AppState, Limits, SWEEP_INTERVAL_SECS, serve_until, system_clock};
 
@@ -29,6 +29,11 @@ fn main() -> ExitCode {
     if !address.ip().is_loopback() {
         return fail("--listen must be a loopback address");
     }
+    let directory = match online_directory(std::env::var_os("EMBER_ONLINE_DIR").map(PathBuf::from))
+    {
+        Ok(directory) => directory,
+        Err(error) => return fail(error),
+    };
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
@@ -37,7 +42,7 @@ fn main() -> ExitCode {
         Ok(runtime) => runtime,
         Err(error) => return fail(&error.to_string()),
     };
-    match runtime.block_on(serve(address)) {
+    match runtime.block_on(serve(address, directory)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => fail(&error),
     }
@@ -48,7 +53,17 @@ fn fail(message: &str) -> ExitCode {
     ExitCode::FAILURE
 }
 
-async fn serve(address: SocketAddr) -> Result<(), String> {
+fn online_directory(root: Option<PathBuf>) -> Result<Option<PathBuf>, &'static str> {
+    if root
+        .as_ref()
+        .is_some_and(|p| !p.is_absolute() || !p.is_dir())
+    {
+        return Err("EMBER_ONLINE_DIR must be an existing absolute directory");
+    }
+    Ok(root)
+}
+
+async fn serve(address: SocketAddr, directory: Option<PathBuf>) -> Result<(), String> {
     let state = AppState::new(Limits::default(), system_clock());
     let listener = tokio::net::TcpListener::bind(address)
         .await
@@ -62,7 +77,7 @@ async fn serve(address: SocketAddr) -> Result<(), String> {
         }
     });
     eprintln!("ember-short: listening on {address}");
-    serve_until(listener, state, shutdown())
+    serve_until(listener, state, shutdown(), directory)
         .await
         .map_err(|error| error.to_string())
 }
@@ -87,4 +102,13 @@ async fn shutdown() {
     {
         let _ = tokio::signal::ctrl_c().await;
     }
+}
+
+#[test]
+fn count_directory_is_optional_but_must_be_valid_when_configured() {
+    assert_eq!(online_directory(None), Ok(None));
+    assert!(online_directory(Some(PathBuf::from("."))).is_err());
+    assert!(online_directory(Some(std::env::current_exe().unwrap())).is_err());
+    let dir = std::env::current_dir().unwrap();
+    assert_eq!(online_directory(Some(dir.clone())), Ok(Some(dir)));
 }

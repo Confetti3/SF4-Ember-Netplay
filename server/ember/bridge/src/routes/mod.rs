@@ -402,6 +402,9 @@ pub async fn maintenance_once(state: &AppState) {
         })
         .await;
     state.friends.prune(now);
+    if let Some(online) = &state.online {
+        online.publish(state.now()).await;
+    }
     // Its own transaction: the rest of the pass never waits on it or fails
     // with it. Only when due: it reads the whole board under the write lock.
     let board = crate::skill::board_version();

@@ -221,7 +221,17 @@ with tempfile.TemporaryDirectory() as folder:
         for at, name in enumerate(loaded):
             lacking = [need for need in needs[name] if need not in loaded[:at]]
             assert not lacking, f"{file}: {name}.js runs before {lacking}"
-    assert "<script" not in pages["404.html"] and "account.js" not in pages["archive"]
+    assert "<script" not in pages["404.html"] and "account.js" not in pages["archive"] and "online.js" not in pages["archive"]
+    assert "assets/online.js" in files, "MANIFEST lacks assets/online.js"
+    for file in ("index.html", "sfxt.html", "sfv.html", "rooms.html"):
+        assert 'assets/online.js"' in pages[file], f"{file}: lacks online.js"
+        for name in ("online", "online-label", "online-total", "online-games", "online-usf4", "online-sfxt", "online-sfv", "online-note"):
+            assert f'id="{name}"' in pages[file], (file, name)
+    online = site_routes.block("/s/online")
+    assert "limit_except GET " in online and "limit_req zone=ember_online " in online
+    assert "proxy_pass_request_headers off;" in online and "proxy_pass_request_body off;" in online
+    assert 'set $args "";' in online and 'proxy_pass http://127.0.0.1:47810/s/online;' in online
+    assert "proxy_cache_valid 200 5s;" in online and 'proxy_cache_key "ember-online-v1";' in online
     assert 'data-nav="me" aria-current="page"' in pages["me.html"], "the account link is not current on /me"
     for path in ('me', 'players', 'points'):
         page = pages[path + '.html']
@@ -246,6 +256,7 @@ for name in ("points", "points-sfxt", "points-sfv"):
     assert "limit_except GET " in board and "X-Real-IP" in board and 'proxy_set_header Cookie ""' in board, name
     assert "$ember_board_query" in board, name
 zone = (preview.SITE_NGINX.parent / "ember-short-zone.conf").read_text(encoding="utf-8")
+assert "zone=ember_online:" in zone
 assert "keys_zone=ember_points_cache" in zone and "zone=ember_account" in zone
 assert "map $arg_fighter $ember_points_query" in zone and "map $arg_fighter $ember_points_sfxt_query" in zone
 assert "map $uri $ember_product" in zone and "map $ember_product $ember_host" in zone
@@ -287,6 +298,8 @@ with tempfile.TemporaryDirectory() as folder:
     run = subprocess.run([node, str(Path(__file__).with_name("check_samples.js")), str(shell.SOURCE / "assets"), str(written)],
                          capture_output=True, text=True)
     assert run.returncode == 0, run.stderr or run.stdout
+    online_run = subprocess.run([node, str(Path(__file__).with_name("test_online.js"))], capture_output=True, text=True)
+    assert online_run.returncode == 0, online_run.stderr or online_run.stdout
 assert all("players" in samples[state]["cards"]['{"name": "Mirror Match"}'] for state in preview_accounts.SIGNED_IN)
 assert samples["not_taking_part"]["me"]["places"]["fighters"] == [], "a player who stopped taking part is still on a board"
 assert any(len(board["players"]) > 50 for board in samples["signed_in"]["boards"].values()), "no board shows Show 50 more"

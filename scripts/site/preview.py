@@ -81,7 +81,7 @@ class Preview(BaseHTTPRequestHandler):
         for accounts in self.accounts:
             if made_up := accounts.get(path, query):
                 return self.made(made_up)
-        if path in LISTS:
+        if path in LISTS or path == "/s/online":
             return self.passed_on(LIVE + path)
         if path == "/replays/v1/archive":
             if self.live_archive:

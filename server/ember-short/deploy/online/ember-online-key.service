@@ -1,0 +1,15 @@
+[Unit]
+Description=Prepare the Ember online count key for this boot
+After=systemd-tmpfiles-setup.service
+ConditionPathExists=!/run/ember-online/count.key
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+UMask=0077
+ExecStart=/usr/bin/dd if=/dev/urandom of=/run/ember-online/count.key bs=32 count=1 iflag=fullblock oflag=excl status=none
+ProtectSystem=strict
+ReadWritePaths=/run/ember-online
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

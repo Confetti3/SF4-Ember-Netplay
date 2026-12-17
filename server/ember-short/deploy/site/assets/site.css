@@ -276,6 +276,25 @@ body.narrow h1 { margin-bottom: 20px; }
 }
 .panel > :last-child { margin-bottom: 0; }
 .panel h2 { margin-bottom: 10px; font-size: 1.125rem; color: var(--ember); }
+/* Cross-game and per-game Ember online totals (parts/online.html, online.js),
+   quiet and separate from public room occupancy. */
+.online-strip {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.online-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; }
+.online-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.online-label { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.online-total { color: var(--strong); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.online-strip.is-unavailable .online-total { color: var(--muted); font-weight: 400; }
+.online-games { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; }
+.online-game { display: inline-flex; align-items: baseline; gap: 5px; font-size: 0.9rem; }
+.online-game dt { color: var(--muted); font-weight: 600; }
+.online-game dd { margin: 0; color: var(--strong); font-weight: 600; font-variant-numeric: tabular-nums; }
+.online-note { margin: 4px 0 0; color: var(--meta); font-size: 0.8125rem; line-height: 1.4; }
 /* The orange side rule the game puts beside the thing to act on. */
 .rule { border-left: 3px solid var(--ember); }
 .panel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 0 16px; align-items: start; }
@@ -507,7 +526,7 @@ html[data-game="sfv"] {
 }
 html[data-game="sfv"] body::before { background-image: linear-gradient(180deg, #1e1d1a 0, #100f0d 100%); background-position: 0 0; background-size: auto; }
 html[data-game="sfv"] .site-header { background: rgba(16, 15, 13, 0.96); }
-html[data-game="sfv"] :is(.panel, .button, .game-switch, .game-switch button, .game-switch a, .room-filter, .room-refresh, .room-card, .room-action,
+html[data-game="sfv"] :is(.panel, .online-strip, .button, .game-switch, .game-switch button, .game-switch a, .room-filter, .room-refresh, .room-card, .room-action,
   .room-chip, .room-count, .room-bar, .room-bar-fill, .rank-row, .rank-chart, .rank-chart-tip, .rank-chip,
   .rank-chip-count, .rank-class, .rank-search input, .rank-field select, .rank-flag, .rank-name mark,
   .room-skeleton span, .rank-skeleton span) {

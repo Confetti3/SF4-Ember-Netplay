@@ -139,6 +139,14 @@ impl TryFrom<[u8; 2]> for Fighters {
     }
 }
 
+/// Participants in newly recorded public games, before any account or rating eligibility checks.
+pub(crate) type Players = Vec<(crate::online::Game, EmberId)>;
+
+pub(crate) enum RoomGames {
+    Recorded(Players),
+    RolledBack(crate::error::ApiFailure),
+}
+
 /// Counts `room_id`'s reported games that are not counted yet. A host reports
 /// its recent games on every poll; each counts the first time only, in this
 /// order: the pair's sitting and record, the points (within the sitting's
@@ -146,12 +154,13 @@ impl TryFrom<[u8; 2]> for Fighters {
 /// then the ratings (both accounts taking part). The points read the two
 /// classes as they stand before the game moves a rating, and none of the
 /// ratings' rules.
-pub fn record_games(
+fn record_games(
     tx: &Transaction<'_>,
     room_id: &str,
     games: Option<&serde_json::Value>,
     now: u64,
-) -> Result<()> {
+) -> Result<Players> {
+    let mut players = Vec::new();
     let games = games
         .and_then(serde_json::Value::as_array)
         .into_iter()
@@ -164,6 +173,10 @@ pub fn record_games(
         )? == 1;
         if !first {
             continue;
+        }
+        if game.winner != game.loser {
+            players.push((crate::online::Game::Usf4, game.winner.clone()));
+            players.push((crate::online::Game::Usf4, game.loser.clone()));
         }
         let (Some(winner), Some(loser)) = (account(tx, &game.winner)?, account(tx, &game.loser)?)
         else {
@@ -183,7 +196,7 @@ pub fn record_games(
             rate(tx, &winner, &loser, sitting, now)?;
         }
     }
-    Ok(())
+    Ok(players)
 }
 
 /// One shared points sitting, independent of public rating weights and
@@ -195,7 +208,10 @@ fn count_points(
     fighters: Option<Fighters>,
     now: u64,
 ) -> Result<bool> {
-    tx.execute("DELETE FROM points_pairs WHERE played_at < ?1", [now.saturating_sub(SITTING_SECS)])?;
+    tx.execute(
+        "DELETE FROM points_pairs WHERE played_at < ?1",
+        [now.saturating_sub(SITTING_SECS)],
+    )?;
     let games: u32 = tx.query_row(
         "INSERT INTO points_pairs (first, second, games, played_at) VALUES (?1, ?2, 1, ?3)
          ON CONFLICT (first, second) DO UPDATE SET games = games + 1, played_at = ?3
@@ -230,16 +246,16 @@ pub fn record_room_games(
     room_id: &str,
     games: Option<&serde_json::Value>,
     now: u64,
-) -> Result<Option<crate::error::ApiFailure>> {
+) -> Result<RoomGames> {
     tx.execute_batch("SAVEPOINT room_games")?;
     match record_games(tx, room_id, games, now) {
-        Ok(()) => {
+        Ok(players) => {
             tx.execute_batch("RELEASE room_games")?;
-            Ok(None)
+            Ok(RoomGames::Recorded(players))
         }
         Err(failure) => {
             tx.execute_batch("ROLLBACK TO room_games; RELEASE room_games")?;
-            Ok(Some(failure))
+            Ok(RoomGames::RolledBack(failure))
         }
     }
 }
