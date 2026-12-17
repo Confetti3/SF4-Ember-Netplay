@@ -56,7 +56,9 @@
         "serial": "SN-0001",
         "trainingControls": 0,
         "trainingPlay": 5,
-        "trainingRecord": 4
+        "trainingRecord": 4,
+        "trainingReset": 6,
+        "trainingSave": 7
       }
     ],
     "buttonPrompts": 2,
@@ -82,15 +84,9 @@
     "fasterDisplay": false,
     "fightChat": {
       "key": "enter",
-      "quickLines": true,
-      "scope": "table",
-      "slots": [
-        "gg",
-        "one_more",
-        "sorry",
-        "lag"
-      ]
+      "scope": "table"
     },
+    "fullscreenActualSize": false,
     "gameThemeBattleHud": "",
     "inputDelay": 3,
     "interfaceScale": 1.25,

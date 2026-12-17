@@ -591,7 +591,7 @@ netplay::PlayerPreferences FilledPreferences() {
 	layout.identity = {"03000000de280000ff11000000000000", "SN-0001", "\\\\?\\hid#vid_28de&pid_11ff", "Pad 1"};
 	layout.buttons = {0x10, 0x20, 0x400, 0x40, 0x80, 0x800, 0x430, 0x8C0, 0, 0};
 	layout.edited = 1767225600;
-	layout.bound = {0, 1, 4, 5};
+	layout.bound = {0, 1, 4, 5, 6, 7, 0};
 	layout.extras = {-1, 10, 11, 2, -1, -1, -1};
 	value.buttonLayouts = {layout};
 	value.recordWatched = false;

@@ -46,15 +46,9 @@
     "fasterDisplay": true,
     "fightChat": {
       "key": "enter",
-      "quickLines": true,
-      "scope": "table",
-      "slots": [
-        "gg",
-        "one_more",
-        "sorry",
-        "lag"
-      ]
+      "scope": "table"
     },
+    "fullscreenActualSize": false,
     "gameThemeBattleHud": "",
     "inputDelay": 2,
     "interfaceScale": 1.0,
