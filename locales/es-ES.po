@@ -630,9 +630,6 @@ msgstr "Relé"
 msgid "network.relay_chip"
 msgstr "Relé: {0}"
 
-msgid "network.relay_detail"
-msgstr "El servidor de retransmisión que ayuda a tu juego a encontrar a otros jugadores. El tráfico de la partida pasa por él solo si no es posible una conexión directa."
-
 msgid "network.relay_connected"
 msgstr "{0} · conectado"
 

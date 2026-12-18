@@ -630,9 +630,6 @@ msgstr "中継サーバー"
 msgid "network.relay_chip"
 msgstr "中継サーバー: {0}"
 
-msgid "network.relay_detail"
-msgstr "ゲームが他のプレイヤーを見つけるのを助ける中継サーバーです。対戦の通信は、直接接続できない場合にのみここを経由します。"
-
 msgid "network.relay_connected"
 msgstr "{0} · 接続済み"
 

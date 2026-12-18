@@ -630,9 +630,6 @@ msgstr "중계 서버"
 msgid "network.relay_chip"
 msgstr "중계 서버: {0}"
 
-msgid "network.relay_detail"
-msgstr "게임이 다른 플레이어를 찾는 것을 돕는 중계 서버입니다. 직접 연결이 불가능할 때만 대전 데이터가 이 서버를 거칩니다."
-
 msgid "network.relay_connected"
 msgstr "{0} · 연결됨"
 

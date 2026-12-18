@@ -630,9 +630,6 @@ msgstr "Relais"
 msgid "network.relay_chip"
 msgstr "Relais: {0}"
 
-msgid "network.relay_detail"
-msgstr "De relaisserver die je spel helpt andere spelers te vinden. Matchverkeer loopt er alleen via als een directe verbinding niet mogelijk is."
-
 msgid "network.relay_connected"
 msgstr "{0} · verbonden"
 

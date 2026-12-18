@@ -630,9 +630,6 @@ msgstr "Serwer"
 msgid "network.relay_chip"
 msgstr "Serwer: {0}"
 
-msgid "network.relay_detail"
-msgstr "Serwer pośredniczący, który pomaga grze znaleźć innych graczy. Ruch walki przechodzi przez niego tylko wtedy, gdy połączenie bezpośrednie jest niemożliwe."
-
 msgid "network.relay_connected"
 msgstr "{0} · połączono"
 

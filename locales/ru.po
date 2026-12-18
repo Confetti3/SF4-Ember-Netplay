@@ -630,9 +630,6 @@ msgstr "Ретранслятор"
 msgid "network.relay_chip"
 msgstr "Ретранслятор: {0}"
 
-msgid "network.relay_detail"
-msgstr "Сервер-ретранслятор, который помогает игре находить других игроков. Трафик матча идёт через него только тогда, когда прямое соединение невозможно."
-
 msgid "network.relay_connected"
 msgstr "{0} · подключено"
 

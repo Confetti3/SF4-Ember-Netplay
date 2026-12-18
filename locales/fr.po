@@ -630,9 +630,6 @@ msgstr "Relais"
 msgid "network.relay_chip"
 msgstr "Relais : {0}"
 
-msgid "network.relay_detail"
-msgstr "Le serveur relais qui aide votre jeu à trouver les autres joueurs. Le trafic des combats ne passe par lui que si une connexion directe est impossible."
-
 msgid "network.relay_connected"
 msgstr "{0} · connecté"
 
