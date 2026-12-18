@@ -52,8 +52,8 @@ RoomFollow Following(const Snapshot& room) {
 constexpr FollowGate Free{true, false};
 // The table following moves to now, or -1; it never asks anything else of a
 // follower that has not stopped watching.
-template <class Follow> int Move(Follow&& follow, const Snapshot& room, std::uint64_t nowMs, FollowGate gate = Free) {
-	const auto step = follow.Next(room, nowMs, gate);
+template <class Follow> int Move(Follow&& follow, const Snapshot& room, std::uint64_t nowMs, FollowGate gate = Free, int lock = -1) {
+	const auto step = follow.Next(room, nowMs, gate, lock);
 	EXPECT(!step || step.kind == ActionKind::Watch);
 	return step.table;
 }
@@ -272,6 +272,55 @@ void StreamFollowerLeavesAnIdleTable() {
 	Seat(full.tables[2], 3, 4); Play(full.tables[2]);
 	follow.Start(full, FollowPolicy::StreamHost);
 	EXPECT(Move(follow, full, 0) == 2);
+}
+
+// A stream PC locked to table 3 shows it while anyone sits there, though table
+// 1 plays and the pair there plays no game; unlocked, it follows the room.
+// A lock to a table the room does not play is no lock.
+void LockedStreamKeepsItsTable() {
+	auto room = Room();
+	Seat(room.tables[0], 1, 2); Play(room.tables[0]);
+	room.tables[2].p1 = 3; room.tables[2].phase = TablePhase::Idle;
+	RoomFollow follow;
+	follow.Start(room, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, room, 0, Free, 2) == 2);
+	Watch(room, 2);
+	follow.Start(room, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, room, 0, Free, 2) == -1);
+	Seat(room.tables[2], 3, 4);
+	EXPECT(Move(follow, room, 1000, Free, 2) == -1);
+	EXPECT(Move(follow, room, 1000 + 2 * StreamIdleMs, Free, 2) == -1);
+	EXPECT(Move(follow, room, 1000 + 2 * StreamIdleMs) == 0);
+	follow.Start(room, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, room, 0, Free, 2) == -1 && Move(follow, room, 0, Free, 6) == 0);
+}
+
+// With nobody at the locked table it goes to another table's game before it
+// starts, never to one under way, and stays for that game; a pair sitting
+// down at the locked table takes it back at once, while that game still shows.
+void LockedStreamFallsBackBeforeAGame() {
+	auto room = Room();
+	Seat(room.tables[1], 1, 2); Play(room.tables[1]);
+	Watch(room, 2);
+	RoomFollow follow;
+	follow.Start(room, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, room, 0, Free, 2) == -1);
+	Seat(room.tables[3], 5, 6);
+	EXPECT(Move(follow, room, 0, Free, 2) == 3);
+	follow.Watched(3, 0);
+	Watch(room, 3); Play(room.tables[3]);
+	EXPECT(Move(follow, room, 1000, Free, 2) == -1);
+	End(room.tables[3]);
+	EXPECT(Move(follow, room, 2000, Free, 2) == -1);
+	Play(room.tables[3]);
+	Seat(room.tables[2], 3, 4);
+	EXPECT(Move(follow, room, 3000, {true, true}, 2) == 2);
+	// Its pair gone and no other game about to start, it goes back to wait there.
+	auto alone = Room();
+	Seat(alone.tables[3], 5, 6); Watch(alone, 3);
+	follow.Start(alone, FollowPolicy::StreamHost);
+	alone.tables[3].p1 = alone.tables[3].p2 = 0; alone.tables[3].phase = TablePhase::Idle;
+	EXPECT(Move(follow, alone, 0, Free, 2) == 2);
 }
 
 // One move at a time: none is decided while one is on its way. A move the
@@ -504,6 +553,8 @@ int main() {
 	StreamFollowerHoldsTheSet();
 	StreamFollowerLetsAnEmptySetGo();
 	StreamFollowerLeavesAnIdleTable();
+	LockedStreamKeepsItsTable();
+	LockedStreamFallsBackBeforeAGame();
 	OneMoveInFlight();
 	EndsWithAPlace();
 	LockInEndsFollowing();

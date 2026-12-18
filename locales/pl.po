@@ -4312,6 +4312,21 @@ msgstr "Śledzenie pokoju · Stół {0}"
 msgid "room.follow.locked_in"
 msgstr "Najpierw cofnij potwierdzenie: śledzenie przenosi Cię między stołami."
 
+msgid "room.stream_lock"
+msgstr "Przypnij transmisję do stołu {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "Transmisja pokazuje ten stół. Gdy nikt tu nie siedzi, pokazuje od początku grę innego stołu i wraca, gdy tylko usiądzie tu para."
+
+msgid "room.stream_unlock"
+msgstr "Odepnij transmisję od stołu {0}"
+
+msgid "room.stream_unlock.detail"
+msgstr "Po odpięciu transmisja znów śledzi gry w pokoju."
+
+msgid "room.stream_lock.showing"
+msgstr "Przypięto do stołu {0} · Stół {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "Potwierdzenie cofnięte: przestałeś oglądać."
 

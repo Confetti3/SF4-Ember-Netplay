@@ -4312,6 +4312,21 @@ msgstr "Volgt de kamer · Tafel {0}"
 msgid "room.follow.locked_in"
 msgstr "Hef eerst de vastlegging op: volgen brengt je van tafel naar tafel."
 
+msgid "room.stream_lock"
+msgstr "Stream vastzetten op tafel {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "De stream toont deze tafel. Zit hier niemand, dan toont hij het spel van een andere tafel vanaf het begin en komt terug zodra hier een paar gaat zitten."
+
+msgid "room.stream_unlock"
+msgstr "Stream losmaken van tafel {0}"
+
+msgid "room.stream_unlock.detail"
+msgstr "Losgemaakt volgt de stream weer de spellen in de kamer."
+
+msgid "room.stream_lock.showing"
+msgstr "Vast op tafel {0} · Tafel {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "Vastlegging opgeheven: je bent gestopt met kijken."
 

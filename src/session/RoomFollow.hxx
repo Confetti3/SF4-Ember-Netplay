@@ -83,6 +83,27 @@ inline int NextStreamedTable(const Snapshot& room, int watched, const std::array
 	return game >= 0 ? game : TakesFollower(room, 0, watched) ? 0 : watched;
 }
 
+// The table a stream PC locked to table `lock` shows next while watching
+// `watched`, or `watched` to stay. The locked table while anyone sits there or
+// a game is on there; with nobody there, the table watched while its pair
+// stays (not idle) or a game is on, else the lowest other table whose pair
+// sits before its game (never one mid-game), else the locked table. A pair
+// sitting down at the locked table takes it back at once, before their game.
+inline int NextLockedTable(const Snapshot& room, int watched, int lock, const std::array<bool, TableCount>& idle) {
+	const auto seated = [&](int i) { return room.tables[i].p1 && room.tables[i].p2; };
+	const auto busy = [&](int i) { return GameUnderWay(room.tables[i]) || room.tables[i].resultPending; };
+	const Table& locked = room.tables[lock];
+	const int home = lock == watched || TakesFollower(room, lock, watched) ? lock : watched;
+	if (seated(lock) || busy(lock) || (watched == lock && (locked.p1 || locked.p2))) return home;
+	if (watched >= 0 && watched != lock && seated(watched) && (busy(watched) || !idle[watched])) return watched;
+	for (int i = 0; i < static_cast<int>(TablesInPlay(room)); ++i) {
+		const Table& table = room.tables[i];
+		const bool beforeGame = table.phase == TablePhase::Waiting || table.phase == TablePhase::Ready;
+		if (i != lock && seated(i) && !idle[i] && beforeGame && TakesFollower(room, i, watched)) return i;
+	}
+	return home;
+}
+
 // What the member's watching asks of the room now: a Watch of `table` (a
 // move), an Unwatch of it (Stop watching, until the room shows it), or nothing
 // (table -1).
@@ -137,12 +158,14 @@ public:
 
 	// What to send now. The intent ends, back to Free, once the member sits
 	// down, queues or leaves the room, or in a tournament's room, which seats
-	// and places everyone itself.
-	FollowStep Next(const Snapshot& room, std::uint64_t nowMs, FollowGate gate) {
+	// and places everyone itself. `lock`: the table a stream PC is locked to
+	// (NextLockedTable), -1 for none or one the room does not play.
+	FollowStep Next(const Snapshot& room, std::uint64_t nowMs, FollowGate gate, int lock = -1) {
 		if (want_ == Want::Free) return {};
 		if (room.roomEpoch != epoch_ || room.localMember != member_ || room.closed || room.tournament.Active() ||
 			!FindMember(room, member_) || PlaceOf(room, member_).kind != Place::Kind::None) { *this = RoomFollow(); return {}; }
-		return want_ == Want::Nothing ? Unwatching(room, nowMs, gate) : Following(room, nowMs, gate);
+		if (lock >= static_cast<int>(TablesInPlay(room)) || (lock >= 0 && room.tables[lock].phase == TablePhase::Closed)) lock = -1;
+		return want_ == Want::Nothing ? Unwatching(room, nowMs, gate) : Following(room, nowMs, gate, lock);
 	}
 
 private:
@@ -160,7 +183,7 @@ private:
 	// Following ends once the member stops watching or locks in: a lock-in
 	// that lands after following started (the press went out on an older
 	// snapshot) ends it, so following never holds a start.
-	FollowStep Following(const Snapshot& room, std::uint64_t nowMs, FollowGate gate) {
+	FollowStep Following(const Snapshot& room, std::uint64_t nowMs, FollowGate gate, int lock) {
 		// Before any wait for a move on its way, which would leave Release
 		// lock-in hidden behind following until the move showed.
 		if (FindMember(room, member_)->spectatorLocked) { *this = RoomFollow(); return {}; }
@@ -173,8 +196,11 @@ private:
 			move_ = {};
 		}
 		if (policy_ == FollowPolicy::StreamHost) {
-			const int next = NextStreamedTable(room, watched, IdleTables(room, nowMs));
-			if (next == watched || !gate.roomTakesActions || (watched >= 0 && gate.showingWatchedGame)) return {};
+			const auto idle = IdleTables(room, nowMs);
+			const int next = lock >= 0 ? NextLockedTable(room, watched, lock, idle) : NextStreamedTable(room, watched, idle);
+			// The way back to the locked table does not wait for the game shown
+			// to end: it is there before the pair's game.
+			if (next == watched || !gate.roomTakesActions || (watched >= 0 && gate.showingWatchedGame && next != lock)) return {};
 			return {ActionKind::Watch, next};
 		}
 		if (watched < 0) { *this = RoomFollow(); return {}; }

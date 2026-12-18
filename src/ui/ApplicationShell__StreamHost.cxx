@@ -1,6 +1,8 @@
 // Launcher --host-public-room, for a PC that streams a public room all day
 // with nobody at it.
 #include "ApplicationShell.hxx"
+#include "MenuRows.hxx"
+#include "../common/Localization.hxx"
 #include <algorithm>
 
 namespace sf4e { namespace ui {
@@ -28,8 +30,22 @@ void ApplicationShell::UpdateHostedPublicRoom(const ShellView& v,double now) {
 // (RoomFollow::Start). Nobody is at the PC to start following, but Stop
 // watching or a lock-in still end it there, as for anyone.
 void ApplicationShell::FollowAsStreamHost(const ShellView& v) {
+ if(v.hostPublicRoom&&v.streamTableSequence!=streamTableSeen_){streamTableSeen_=v.streamTableSequence;LockStream(v,v.streamTableAsked);}
  if(!v.hostPublicRoom||v.room.roomEpoch==streamFollowEpoch_||!room::FindMember(v.room,v.room.localMember)||v.room.tournament.Active())return;
  streamFollowEpoch_=v.room.roomEpoch;
  if(room::PlaceOf(v.room,v.room.localMember).kind==room::Place::Kind::None)follow_.Start(v.room,room::FollowPolicy::StreamHost);
+}
+// The stream can be locked to one table (room::NextLockedTable), from the
+// board, a table's options or the control panel (Launcher --stream-table).
+// Unlocked, it follows the room again. Locking starts following if it was
+// stopped here.
+MenuEntry ApplicationShell::StreamLockRow(int table) const {
+ if(preferences_.streamTable)return Row("stream-unlock",loc::Tf("room.stream_unlock",preferences_.streamTable),loc::T("room.stream_unlock.detail"));
+ return Row("stream-lock-"+std::to_string(table),loc::Tf("room.stream_lock",table+1),loc::T("room.stream_lock.detail"));
+}
+void ApplicationShell::LockStream(const ShellView& v,int table) {
+ if(table<0||table>static_cast<int>(room::TableCount)||table==preferences_.streamTable)return;
+ preferences_.streamTable=table;preferencesDirty_=true;saveAt_=clock_.Now()+.45;
+ if(table&&!follow_.On()&&FollowRow(v).enabled)follow_.Start(v.room,room::FollowPolicy::StreamHost);
 }
 } }

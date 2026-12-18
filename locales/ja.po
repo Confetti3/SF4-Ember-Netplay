@@ -4312,6 +4312,21 @@ msgstr "ルームの対戦を追っています · 対戦席{0}"
 msgid "room.follow.locked_in"
 msgstr "先に観戦確定を解除してください。追う間は対戦席を移ります。"
 
+msgid "room.stream_lock"
+msgstr "配信を対戦席{0}に固定"
+
+msgid "room.stream_lock.detail"
+msgstr "配信はこの対戦席を映します。ここに誰も座っていない間は、別の対戦席の試合を開始から映し、ここに2人が座るとすぐに戻ります。"
+
+msgid "room.stream_unlock"
+msgstr "対戦席{0}への配信の固定を解除"
+
+msgid "room.stream_unlock.detail"
+msgstr "解除すると、配信は再びルームの対戦を追います。"
+
+msgid "room.stream_lock.showing"
+msgstr "対戦席{0}に固定中 · 対戦席{1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "観戦確定を解除しました：観戦をやめました。"
 
