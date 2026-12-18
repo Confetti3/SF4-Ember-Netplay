@@ -8902,6 +8902,15 @@ msgstr "Picture size"
 msgid "settings.picture_size_detail"
 msgstr "How big the watched game's picture is. With a mouse you can also drag its grip."
 
+msgid "settings.training_width"
+msgstr "Training controls width"
+
+msgid "settings.training_width_detail"
+msgstr "How wide the F6 Training controls open. Auto fits all their tabs on a large screen and keeps a small screen as it was."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "settings.tab.interface"
 msgstr "Interface"
 

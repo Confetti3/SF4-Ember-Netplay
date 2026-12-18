@@ -9295,6 +9295,15 @@ msgstr "Tamaño de la imagen"
 msgid "settings.picture_size_detail"
 msgstr "Lo grande que es la imagen de la partida que ves. Con un ratón también puedes arrastrar su asa."
 
+msgid "settings.training_width"
+msgstr "Ancho de los controles de entrenamiento"
+
+msgid "settings.training_width_detail"
+msgstr "Qué anchura tienen los controles de entrenamiento (F6) al abrirse. Auto muestra todas las pestañas en una pantalla grande y deja una pantalla pequeña como estaba."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "settings.tab.interface"
 msgstr "Interfaz"
 

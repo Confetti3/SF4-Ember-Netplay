@@ -9295,6 +9295,15 @@ msgstr "화면 크기"
 msgid "settings.picture_size_detail"
 msgstr "관전 중인 경기 화면의 크기입니다. 마우스로 손잡이를 끌어 바꿀 수도 있습니다."
 
+msgid "settings.training_width"
+msgstr "트레이닝 컨트롤 너비"
+
+msgid "settings.training_width_detail"
+msgstr "F6 트레이닝 컨트롤이 열리는 너비입니다. 자동은 큰 화면에서 모든 탭을 보여 주고 작은 화면은 그대로 둡니다."
+
+msgid "settings.training_width.auto"
+msgstr "자동"
+
 msgid "settings.tab.interface"
 msgstr "인터페이스"
 

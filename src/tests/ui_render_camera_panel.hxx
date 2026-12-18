@@ -123,7 +123,7 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     SetMenuCardProbe({});SetMenuCardTextProbe({});
     // The window holds the pads and the keys as Ember's menu does, over a battle too, away from the menu's places.
     {
-        const auto shown=CameraPanelFrame(OfferedViews(false,false,false),false,true,shell);
+        const auto shown=CameraPanelFrame(OfferedViews(false,false,false),false,true,shell,netplay::TrainingWidthAuto);
         MenuPads pads;
         for(unsigned i=0;i<=OverlayPresentation::AwayFrames;++i)pads.Place(sf4e::input::MenuContext::Unavailable,false);
         pads.Publish(MenuShown(shell.Visible(),shown),pads.Take(),shown.MusicSettings());

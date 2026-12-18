@@ -78,6 +78,7 @@ inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences
     });
     setting([&] { preferences.mainFighter = ClampedInt(saved, "mainFighter", 0, 0, selection::FighterCount - 1); });
     setting([&] { preferences.interfaceScale = InterfaceScaleOrDefault(saved.value("interfaceScale", 1.f)); });
+    setting([&] { preferences.trainingWidth = TrainingWidthOrAuto(ClampedInt(saved, "trainingWidth", TrainingWidthAuto, TrainingWidthAuto, MaxTrainingWidth)); });
     return allRead;
 }
 
@@ -89,7 +90,7 @@ inline nlohmann::json PlayerPreferencesJson(const PlayerPreferences& preferences
         {"editionSelect", preferences.lobby.editionSelect ? 1 : 0}, {"roundCount", preferences.lobby.roundCount},
         {"roundTimeIntegral", preferences.lobby.roundTime},
         {"matchHudSize",preferences.matchHudSize},{"matchHudAnchor",preferences.matchHudAnchor},{"pictureSpot",preferences.pictureSpot},{"pictureMode",preferences.pictureMode},{"wornTitle",preferences.wornTitle},{"wornIcon",preferences.wornIcon},{"roomColumn",preferences.roomColumn},{"roomSplit",preferences.roomSplit},{"matchHudLayout",preferences.matchHudLayout},{"matchHudNameOffset",preferences.matchHudNameOffset},{"readySoundVolume",preferences.readySoundVolume},{"shareReplaysSince",preferences.shareReplaysSince},
-        {"interfaceScale", preferences.interfaceScale}, {"roomDefaults", RoomPreferences(preferences)}};
+        {"interfaceScale", preferences.interfaceScale}, {"trainingWidth", preferences.trainingWidth}, {"roomDefaults", RoomPreferences(preferences)}};
     WriteBoolPreferences(preferences, values);
     WriteButtonPrompts(preferences, values);
     WriteCountryPreference(preferences, values);

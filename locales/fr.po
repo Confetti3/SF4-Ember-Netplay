@@ -9295,6 +9295,15 @@ msgstr "Taille de l'image"
 msgid "settings.picture_size_detail"
 msgstr "La taille de l'image de la partie regardée. À la souris, vous pouvez aussi tirer sa poignée."
 
+msgid "settings.training_width"
+msgstr "Largeur des commandes d'entraînement"
+
+msgid "settings.training_width_detail"
+msgstr "Largeur des commandes d'entraînement (F6) à l'ouverture. Auto affiche tous les onglets sur un grand écran et laisse un petit écran comme avant."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "settings.tab.interface"
 msgstr "Interface"
 

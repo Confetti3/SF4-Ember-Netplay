@@ -9295,6 +9295,15 @@ msgstr "Размер картинки"
 msgid "settings.picture_size_detail"
 msgstr "Насколько велика картинка просматриваемой игры. Мышью можно тянуть за её уголок."
 
+msgid "settings.training_width"
+msgstr "Ширина управления тренировкой"
+
+msgid "settings.training_width_detail"
+msgstr "Насколько широко открывается управление тренировкой (F6). «Авто» показывает все вкладки на большом экране и оставляет маленький экран как был."
+
+msgid "settings.training_width.auto"
+msgstr "Авто"
+
 msgid "settings.tab.interface"
 msgstr "Интерфейс"
 

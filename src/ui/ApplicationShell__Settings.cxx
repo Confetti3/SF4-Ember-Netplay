@@ -294,9 +294,14 @@ public:
         std::string title;
         return s.RoomSetupRows(v, "defaults", v.session.room == netplay::RoomState::Opening, Reason(v), title);
     }
+    // How wide the F6 Training controls open (DrawTrainingFlyout).
+    static MenuEntry TrainingWidthRow(Shell& s, const ShellView& v) {
+        return Value("training-width", loc::T("settings.training_width"), TrainingWidthText(s.preferences_.trainingWidth), loc::T("settings.training_width_detail"), v.canEditPreferences);
+    }
     static Entries Training(Shell& s, const ShellView& v) {
         return {OnOffValue(s.preferences_, "training-auto-ready", loc::T("settings.training_auto_ready"),
-            loc::Tf("settings.training_auto_ready_detail", room::TrainingCall::ReadyWindowMs / 1000), v.canEditPreferences)};
+            loc::Tf("settings.training_auto_ready_detail", room::TrainingCall::ReadyWindowMs / 1000), v.canEditPreferences),
+            TrainingWidthRow(s, v)};
     }
     // The watched game's picture, and where it sits and how big (the panel's map also drags it there).
     static Entries Watched(Shell& s, const ShellView& v) {
@@ -817,6 +822,7 @@ bool ApplicationShell::AdjustSetting(netplay::PlayerPreferences& p, const MenuAc
     else if (id == "picture-size") p.pictureSpot = p.pictureSpot % 4 + 4 * clamp(p.pictureSpot / 4 + a.delta, 0, 2);
     else if (id == "watched-picture") p.pictureMode = clamp(p.pictureMode + a.delta, PictureSmall, PictureOff);
     else if (id == "ready-volume") p.readySoundVolume = clamp(p.readySoundVolume + 10 * a.delta, 10, 100);
+    else if (id == "training-width") p.trainingWidth = TrainingWidthStepped(p.trainingWidth, a.delta);
     // Stepped on the 0.05 grid, so a value reached by stepping down is exactly the one the range and the save check.
     else if (id == "scale") p.interfaceScale = (std::max)(MinInterfaceScale, (std::min)(MaxInterfaceScale, std::round((p.interfaceScale + InterfaceScaleStep * a.delta) / InterfaceScaleStep) * InterfaceScaleStep));
     else return false;
