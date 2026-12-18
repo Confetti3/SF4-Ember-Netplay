@@ -23,6 +23,26 @@ void TestSteps() {
 	for (Phase phase : {Phase::Off, Phase::Playing, Phase::RoundOver}) CHECK(Applies(Step::CycleOther, phase));
 }
 
+void TestPhases() {
+	// The round under a takeover ends out of the fight and is held there; nothing happens without one.
+	// The flows are the game's (BattleFlow): -1 none, 1 READY, 2 FIGHT, 3 FINISH, 4 ROUND_RESULT, 10 BTL_START, 12 MATCH_START, 14 ROUND_START, 15 ROUND_OVER.
+	CHECK(PhaseBefore(Phase::Playing, true, 2) == Phase::Playing);
+	for (const int flow : {2, 3, 4, 15}) {
+		CHECK(PhaseBefore(Phase::Playing, false, flow) == Phase::RoundOver);
+		CHECK(PhaseBefore(Phase::RoundOver, false, flow) == Phase::RoundOver);
+	}
+	CHECK(PhaseBefore(Phase::RoundOver, true, 2) == Phase::RoundOver);
+	CHECK(PhaseBefore(Phase::Off, false, 3) == Phase::Off && PhaseBefore(Phase::Off, true, 2) == Phase::Off);
+	// The game's Restart (System::restart) sets a round up under the takeover, playing or held:
+	// no flow, then the battle's, match's and round's start and the round's call. The takeover
+	// ends, so the restarted replay is not held at its start.
+	for (const int flow : {-1, 10, 12, 14, 1}) {
+		CHECK(RoundSetUp(flow));
+		CHECK(PhaseBefore(Phase::Playing, false, flow) == Phase::Off);
+		CHECK(PhaseBefore(Phase::RoundOver, false, flow) == Phase::Off);
+	}
+}
+
 void TestOthers() {
 	// The other fighter's modes go round.
 	Other other = Other::FollowReplay;
@@ -92,6 +112,7 @@ void TestOtherWord() {
 
 int main() {
 	TestSteps();
+	TestPhases();
 	TestOthers();
 	TestRecording();
 	TestOtherWord();
