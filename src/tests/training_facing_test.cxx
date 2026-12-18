@@ -169,6 +169,7 @@ int main() {
         Require(placed.Prepare(Frame{})[1].raw == R, "A playback after a Place that swapped the fighters played for the old facing");
         // The camera goes between the placed fighters, as far as it follows them.
         { const float left[2] = {-4, -2.5f}, corner[2] = {5.5f, 7.5f}; Require(CameraFor(left) == -3.25f && CameraFor(corner) == CameraRange, "The camera was not put between the placed fighters"); }
+        Require(AlreadyAt(3.5f, 3.5f) && !AlreadyAt(3.5f, 3.6f), "A fighter standing at its place was not left alone");
         std::puts("Training facing checks passed.");
         return 0;
     } catch (const std::exception& e) { std::fprintf(stderr, "%s\n", e.what()); return 1; }
