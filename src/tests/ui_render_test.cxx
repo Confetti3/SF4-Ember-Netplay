@@ -1134,6 +1134,10 @@ int main(int argc, char** argv) {
              if(WindowDrawn("Watched game")){auto* pip=FindWindow("Watched game");
               Require(pip->Pos.x>=-1&&pip->Pos.y>=-1&&pip->Pos.x+pip->Size.x<=size.w+1&&pip->Pos.y+pip->Size.y<=size.h+1,"The watched game's picture left the screen");
               Require(!(pip->Flags&ImGuiWindowFlags_NoMouseInputs)&&(pip->Flags&ImGuiWindowFlags_NoNav)==ImGuiWindowFlags_NoNav,"The watched game's picture lets the pointer through to the rows it hides, or takes navigation");}
+             // The room's other screens keep the corner picture; the Main Menu and Settings stay clear of it.
+             page("room-chat");Require(WindowDrawn("Watched game"),"The watched game's picture is missing on a room screen");
+             page("home");Require(!WindowDrawn("Watched game"),"The watched game's picture covers the Main Menu");
+             page("settings");Require(!WindowDrawn("Watched game"),"The watched game's picture covers Settings");
              view.watchedPicture={};page("room-table");
              view.watchedGame={};view.session.match=match;view.room.tables[0].phase=phase;view.room.tables[0].matchGeneration=generation;}
             // The start held for this locked-in spectator: the card and the
