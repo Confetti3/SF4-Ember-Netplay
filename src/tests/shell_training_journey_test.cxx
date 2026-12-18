@@ -26,7 +26,7 @@ void TrainingSettingsAndHome() {
   {"player",{"name","controllers","capture","keyboard","game-reads-pads","controls","game-buttons","button-prompts","lower-input-lag","lower-keyboard-lag",
     "borderless","actual-size","faster-display","background-play"}},{"tab-interface/screen",{"language","scale","tv","borderless","actual-size","faster-display","background-play","menu-artwork"}},{"tab-interface/game-themes",{"game-theme-main-menu","game-theme-title","game-theme-chara-select","game-theme-stage-select","game-theme-versus","game-theme-pause-menu","game-theme-network","game-theme-edition-marks","game-theme-buttons","game-theme-menu-sounds","game-theme-battle-hud"}},
   {"tab-interface/match-hud",{"hud","hud-layout","hud-name-offset","hud-size","hud-position","hud-spacing","match-frame-meter","class-emblems"}},
-  {"tab-interface/room-layout",{"arrange-column","arrange-split","arrange-preset","arrange-members","arrange-chat","arrange-tables","arrange-pictures","chat-filter","fight-chat","fight-chat-key",
+  {"tab-interface/room-layout",{"arrange-column","arrange-split","arrange-preset","arrange-members","arrange-chat","arrange-tables","arrange-pictures","chat-filter","chat-results","fight-chat","fight-chat-key",
     "arrange-reset"}},
   {"tab-interface/watched",{"watched-picture","picture-corner","picture-size"}},
   {"tab-audio/sounds",{"ready-sound","ready-volume","ready-test"}}};
