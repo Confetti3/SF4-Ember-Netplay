@@ -455,7 +455,7 @@ public:
     // export), and whether matches watched are saved too.
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
         if (!Tabbed(f.screen)) return;
-        const std::string& focus = menu.navigation.Focus();
+        const std::string& focus = menu.navigation.Row();
         menu.customDetail = f.screen == "replay-export" || focus.compare(0, 7, "replay:") == 0 || focus.compare(0, 4, "set:") == 0;
         if (f.screen != "replay-export") menu.paneWidth = 380;
         DressReplayTabs(f, menu);

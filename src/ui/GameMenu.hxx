@@ -479,7 +479,7 @@ private:
     void DrawEditModal(const std::vector<MenuEntry>& entries,bool acceptEditText,MenuAction& action);
     // Says what changed on this frame (MenuNarrator), with speech on. button
     // is an open dialog's highlighted button; primary is what Select does.
-    void Narrate(const char* title,const std::vector<MenuEntry>& entries,const MenuEntry* focus,const std::string& button,const char* primary,bool adjustable,double now,bool describe);
+    void Narrate(const char* title,const std::vector<MenuEntry>& entries,const MenuEntry* focus,bool tabFocus,const std::string& button,const char* primary,bool adjustable,double now,bool describe);
     // Closes the notice with the result of the button, or Back, that did it.
     void DismissNotice(NoticeResult result) { notice_.clear(); noticeSelected_=0; noticeResult_=result; }
     // Where an open popout sits (Values), set on the frame it opens; whether

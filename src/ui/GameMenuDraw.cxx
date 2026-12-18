@@ -463,7 +463,7 @@ void GameMenu::DrawCards(Frame& f, v2::Box content) {
     }
     const v2::Box focusCard = DrawCardList(f, list, split);
     if (split && f.home) DrawHomePane(f, pane);
-    else if (split && FocusedIn(f.entries, navigation.Focus())) DrawDetailPane(f, pane);
+    else if (split && FocusedIn(f.entries, navigation.Row())) DrawDetailPane(f, pane);
     f.valuePanel = DrawValuePanel(f, focusCard, list);
     if (listCard.draw) DrawListCard(list.min, list.max, focusCard.min, focusCard.max, s);
 }
@@ -610,7 +610,7 @@ void GameMenu::DrawHomePane(Frame& f, v2::Box pane) {
 
 void GameMenu::DrawDetailPane(Frame& f, v2::Box pane) {
     const float s = Scale();
-    const MenuEntry& e = *FocusedIn(f.entries, navigation.Focus());
+    const MenuEntry& e = *FocusedIn(f.entries, navigation.Row());
     ImGui::SetCursorScreenPos(pane.min);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, paneLeft ? ImVec4(0, 0, 0, 0) : ImGui::ColorConvertU32ToFloat4(v2::PanelGround()));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16 * s, 16 * s));
