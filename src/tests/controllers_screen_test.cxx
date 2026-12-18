@@ -90,8 +90,19 @@ static void LayoutEntryStates() {
     // A profile holding the pad's layout names it, on the Player row and the Controllers row alike.
     netplay::PlayerPreferences saved; saved.layoutProfiles[2] = CurrentLayout(pad);
     const auto profile = loc::Tf("button_layout.profile", "3");
-    CHECK(PlayerControllerRows(saved, pad.name, input::PadXInput, pad.brand, {pad}, false, false, false, false, Layer::Active)[5].value == profile);
+    CHECK(ButtonSettingRows(saved, pad.name, input::PadXInput, pad.brand, {pad}, false, false, Layer::Active)[0].value == profile);
     CHECK(ControllerRow(pad, saved.layoutProfiles, true, true).detail.find(loc::Tf("controllers.detail_layout", profile)) != std::string::npos);
+    // In offline Training the game reads the layout less its Training buttons
+    // (TrainingTable), and the pad still plays, and names, the profile it holds.
+    {
+        auto training = pad; LayoutProfile layout; layout.bound[TrainingResetButton] = 0;
+        training.stored = layout; training.table = TrainingTable(layout.buttons, layout.bound);
+        CHECK(training.table != layout.buttons);
+        netplay::PlayerPreferences held; held.layoutProfiles[4] = layout;
+        const auto fifth = loc::Tf("button_layout.profile", "5");
+        CHECK(ButtonSettingRows(held, training.name, input::PadXInput, training.brand, {training}, false, false, Layer::Active)[0].value == fifth);
+        CHECK(ControllerRow(training, held.layoutProfiles, true, true).detail.find(loc::Tf("controllers.detail_layout", fifth)) != std::string::npos);
+    }
     pad.state = RowState::GameRead; row = player(input::PadDirectInput, Layer::Active);
     CHECK(row.enabled && row.value.empty() && row.detail == loc::Tf("player.button_layout_setup", pad.name));
     row = player(input::PadKeyboard, Layer::Active); CHECK(!row.enabled && row.quiet && row.detail == loc::T("player.button_layout_keyboard"));

@@ -98,14 +98,22 @@ struct PadFrame {
     std::optional<LayoutProfile> stored;
     ListedExtras hasExtras{};
 };
-// The layout a pad plays with now: its stored one, or the defaults, on the table the game reads.
+// The pad's layout: its stored one, else the table the game reads now with
+// no Ember bindings. `table` is only what the game reads now, which in
+// offline Training is the stored layout less its Training buttons
+// (TrainingTable), so it never names the layout.
 template <class PadOrFrame> LayoutProfile CurrentLayout(const PadOrFrame& pad) {
-    auto layout = pad.stored.value_or(LayoutProfile{});
+    if (pad.stored) return *pad.stored;
+    LayoutProfile layout;
     layout.buttons = pad.table;
     return layout;
 }
-// The pad's bound buttons, automatic resolved against what its slot holds (ResolveBound).
-template <class PadOrFrame> BoundButtons ResolvedBound(const PadOrFrame& pad) { return ResolveBound(CurrentLayout(pad).bound, WithGameFunctions(pad.table, pad.game)); }
+// The pad's bound buttons, automatic resolved against what its slot holds: the
+// table the game reads now with the game's own functions on the buttons it
+// leaves empty (WithGameFunctions, ResolveBound).
+template <class PadOrFrame> BoundButtons ResolvedBound(const PadOrFrame& pad) {
+    return ResolveBound(CurrentLayout(pad).bound, WithGameFunctions(pad.table, pad.game));
+}
 struct NativeController {
     int index;
     std::string instanceName, productName, path;
