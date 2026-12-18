@@ -421,24 +421,44 @@ std::array<MatchStripBox,2> ExportCaptionPlates(const ExportCaptionView& view,Im
     for(int side=0;side<2;++side){const auto& p=placed.plates[side];if(!p.name.empty())boxes[side]={p.x0,p.y0,p.x1,p.y1,true};}
     return boxes;
 }
-ExportCaptionParts ExportCaptionMarks(const ExportCaptionView& view,ImVec2 screenPos,ImVec2 screenSize){
-    const auto frame=GameHudFrameOf(screenPos,screenSize);
+namespace {
+// Everything the caption's line and mark need to be drawn, from one place: the boxes the test
+// reads and the sizes and origins the drawing reads, so neither keeps layout numbers of its own.
+struct CaptionPlacement{
+    MatchStripBox line,mark;std::string text;
+    float lineSize=0,lineTextX=0,lineTextY=0;
+    float markSize=0,logoSize=0,logoX=0,logoY=0,nameX=0,nameY=0;
+    float radius=0,shadow=0;
+    std::string name;
+};
+CaptionPlacement PlaceCaptionParts(const ExportCaptionView& view,const Screen& screen){
+    const auto frame=GameHudFrameOf(screen.pos,screen.size);
     const float gs=frame.scale;
-    ExportCaptionParts parts;
+    CaptionPlacement out;out.radius=4*gs;out.shadow=gs;
     if(!view.line.empty()){
         // Over the timer, in the band above the K.O. sign (which starts 43 units down).
-        const float size=16*gs,pad=10*gs;
-        parts.text=FitText(view.line,520*gs,size);
-        const float width=TextWidth(size,parts.text)+2*pad,x=frame.x0+640*frame.sx-width*.5f,y=frame.y0+10*frame.sy;
-        parts.line={x,y,x+width,y+24*gs,true};
+        const float size=16*gs,pad=10*gs,height=24*gs;
+        out.text=FitText(view.line,520*gs,size);
+        const float width=TextWidth(size,out.text)+2*pad,x=frame.x0+640*frame.sx-width*.5f,y=frame.y0+10*frame.sy;
+        out.line={x,y,x+width,y+height,true};
+        out.lineSize=size;out.lineTextX=x+pad;out.lineTextY=y+(height-size)*.5f;
     }
     if(view.mark){
-        // Bottom right, below the gauges (which end at y 672).
-        const float width=7*gs+20*gs+6*gs+TextWidth(14*gs,"Ember Netplay")+7*gs,height=26*gs;
+        // Bottom right, below the gauges (which end at y 672): Ember's mark beside its name.
+        const float size=14*gs,pad=7*gs,logo=20*gs,gap=6*gs,height=26*gs;
+        out.name="Ember Netplay";
+        const float width=pad+logo+gap+TextWidth(size,out.name)+pad;
         const float x=frame.x0+1280*frame.sx-width-8*gs,y=frame.y0+720*frame.sy-height-6*gs;
-        parts.mark={x,y,x+width,y+height,true};
+        out.mark={x,y,x+width,y+height,true};
+        out.markSize=size;out.logoSize=logo;out.logoX=x+pad;out.logoY=y+(height-logo)*.5f;
+        out.nameX=x+pad+logo+gap;out.nameY=y+(height-size)*.5f;
     }
-    return parts;
+    return out;
+}
+}
+ExportCaptionParts ExportCaptionMarks(const ExportCaptionView& view,ImVec2 screenPos,ImVec2 screenSize){
+    const auto placed=PlaceCaptionParts(view,{screenPos,screenSize});
+    return {placed.line,placed.mark,placed.text};
 }
 void DrawExportCaption(const ExportCaptionView& view) {
     const auto screen=MainScreen();
@@ -450,30 +470,24 @@ void DrawExportCaption(const ExportCaptionView& view) {
     ImGui::PopStyleVar(2);
     if(!begun){ImGui::End();return;}
     auto* draw=ImGui::GetWindowDrawList();
-    // The game's HUD on the window, as PlaceSplit measures it.
-    const float gs=GameHudFrameOf(screen.pos,screen.size).scale;
     const auto placed=PlaceCaptionPlates(view,screen);
-    const auto parts=ExportCaptionMarks(view,screen.pos,screen.size);
+    const auto parts=PlaceCaptionParts(view,screen);
     for(const auto& plate:placed.plates)if(!plate.name.empty())DrawPlate(draw,plate,false);
     auto* font=DiagnosticFont();
-    const auto boxed=[&](const std::string& text,float size,float x,float y,float padX,float height,ImU32 color){
-        draw->AddRectFilled(ImVec2(x,y),ImVec2(x+TextWidth(size,text)+2*padX,y+height),IM_COL32(20,19,18,235),4*gs);
-        draw->AddText(font,size,ImVec2(x+padX+gs,y+(height-size)*.5f+gs),IM_COL32(0,0,0,190),text.c_str());
-        draw->AddText(font,size,ImVec2(x+padX,y+(height-size)*.5f),color,text.c_str());
+    const auto box=[&](const MatchStripBox& b){draw->AddRectFilled(ImVec2(b.x0,b.y0),ImVec2(b.x1,b.y1),IM_COL32(20,19,18,235),parts.radius);};
+    const auto text=[&](float size,float x,float y,ImU32 color,const std::string& t){
+        draw->AddText(font,size,ImVec2(x+parts.shadow,y+parts.shadow),IM_COL32(0,0,0,190),t.c_str());
+        draw->AddText(font,size,ImVec2(x,y),color,t.c_str());
     };
     if(parts.line.valid){
         NoteUserText(view.line);
-        boxed(parts.text,16*gs,parts.line.x0,parts.line.y0,10*gs,parts.line.y1-parts.line.y0,palette::Ivory);
+        box(parts.line);
+        text(parts.lineSize,parts.lineTextX,parts.lineTextY,palette::Ivory,parts.text);
     }
     if(parts.mark.valid){
-        // Ember's mark beside its name in plain text, on the same dark ground as the line.
-        const float size=14*gs,pad=7*gs,logo=20*gs,gap=6*gs;const std::string name="Ember Netplay";
-        const float x=parts.mark.x0,y=parts.mark.y0,width=parts.mark.x1-x,height=parts.mark.y1-y;
-        draw->AddRectFilled(ImVec2(x,y),ImVec2(x+width,y+height),IM_COL32(20,19,18,235),4*gs);
-        v2::BrandMark(draw,ImVec2(x+pad,y+(height-logo)*.5f),logo);
-        const ImVec2 at(x+pad+logo+gap,y+(height-size)*.5f);
-        draw->AddText(font,size,ImVec2(at.x+gs,at.y+gs),IM_COL32(0,0,0,190),name.c_str());
-        draw->AddText(font,size,at,palette::Ivory,name.c_str());
+        box(parts.mark);
+        v2::BrandMark(draw,ImVec2(parts.logoX,parts.logoY),parts.logoSize);
+        text(parts.markSize,parts.nameX,parts.nameY,palette::Ivory,parts.name);
     }
     ImGui::End();
 }

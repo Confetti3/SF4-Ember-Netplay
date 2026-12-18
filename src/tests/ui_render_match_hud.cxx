@@ -140,7 +140,9 @@ void CheckMatchHudTopCenter(){
 // Each name plate covers the game's own PLAYER 1 label, as measured in the game (Default name
 // height, Aspect AUTO, test PC 2026-11-30): at 16:9, on 21:9 and on the taller 16:10 and 4:3
 // windows, where the game stretches its HUD and the plates once sat beside the label, on the
-// life bar or on the fighter's name.
+// life bar or on the fighter's name. Only the PLAYER 1 label was measured at the stretched sizes;
+// the PLAYER 2 plate there (mirrored, x1 = 1134 units) is checked by the arithmetic in
+// CheckMatchHudFrame and CheckMatchHudBadges, not against the game.
 void CheckMatchHudOnGameLabels(){
     using namespace sf4e::ui;
     struct Measured{float w,h,x0,x1,y0,y1;};
@@ -175,7 +177,7 @@ void CheckMatchHudBadges(){
     const float windows[][2]={{1280,720},{1920,1080},{3440,1440}};
     for(const auto& window:windows){
         const ImVec2 size(window[0],window[1]);
-        const auto game=GameHudOn(window[0],window[1]);const float gs=game.sx,gx0=game.x0;
+        const auto game=GameHudOn(window[0],window[1]);
         for(const char* name:{"P1","A name long enough to be cut short"}){
             MatchStripView plain;plain.names[0]=plain.names[1]=name;plain.layout=1;
             MatchStripView marked=plain;marked.badges[0]=marked.badges[1]=sf4e::SkillBadge::Placing();
@@ -186,8 +188,8 @@ void CheckMatchHudBadges(){
                 Require(!shortName||b.names[side].x1-b.names[side].x0>=a.names[side].x1-a.names[side].x0,"Match HUD name plate shrank for a class mark");
                 Require(b.names[side].y0==a.names[side].y0&&b.names[side].y1==a.names[side].y1,"Match HUD class mark moved a name plate's row");
             }
-            Require(std::abs(b.names[0].x0-(gx0+146*gs))<=1&&std::abs(b.names[1].x1-(gx0+1134*gs))<=1,"Match HUD class mark moved a plate off its PLAYER label");
-            Require(b.names[0].x1<=gx0+420*gs+1&&b.names[1].x0>=gx0+860*gs-1,"Match HUD class mark pushed a plate to the streak text or the timer");
+            Require(std::abs(b.names[0].x0-(game.x0+146*game.sx))<=1&&std::abs(b.names[1].x1-(game.x0+1134*game.sx))<=1,"Match HUD class mark moved a plate off its PLAYER label");
+            Require(b.names[0].x1<=game.x0+420*game.sx+1&&b.names[1].x0>=game.x0+860*game.sx-1,"Match HUD class mark pushed a plate to the streak text or the timer");
             plain.layout=marked.layout=0;
             const auto c=MatchStripGeometry(plain,ImVec2(0,0),size),d=MatchStripGeometry(marked,ImVec2(0,0),size);
             Require(c.panel.x0==d.panel.x0&&c.panel.x1==d.panel.x1&&c.panel.y0==d.panel.y0,"Match HUD class marks moved the Ember strip");
