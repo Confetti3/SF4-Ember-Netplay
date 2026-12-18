@@ -210,19 +210,19 @@ void DrawReplayStrip(const ReplayHudView& view) {
 
 void DrawReplayLanes(const ReplayHudView& view) {
     const auto* vp = ImGui::GetMainViewport();
-    // The game's 16:9 picture in its 720p units, as the match HUD measures it.
-    const float gs = (std::min)(vp->Size.y / 720.f, vp->Size.x / 1280.f);
-    const float gx0 = vp->Pos.x + (vp->Size.x - 1280 * gs) * .5f, gy0 = vp->Pos.y + (vp->Size.y - 720 * gs) * .5f;
+    // The game's HUD on the window, as the match HUD measures it.
+    const auto game = GameHudFrameOf(vp->Pos, vp->Size);
+    const float gx0 = game.x0, gy0 = game.y0;
     // Sized with the picture, but kept readable in a small window.
-    const float ls = (std::max)(gs, .75f);
+    const float ls = (std::max)(game.scale, .75f);
     // The Playback board's lanes: a card per run, the direction, the buttons
     // in the accent (brighter on the frame they went down) and the run's frames.
     const auto& c = v2::Colors();
-    const float row = 30 * ls, gap = 4 * ls, font = 14 * ls, small = 12 * ls, width = 136 * ls, top = gy0 + 180 * gs;
+    const float row = 30 * ls, gap = 4 * ls, font = 14 * ls, small = 12 * ls, width = 136 * ls, top = gy0 + 180 * game.sy;
     for (int side = 0; side < 2; side++) {
         const int rows = (std::min)(view.rowCount[side], 8);
         if (rows <= 0) continue;
-        const float x0 = side ? gx0 + 1280 * gs - 24 * gs - width : gx0 + 24 * gs;
+        const float x0 = side ? gx0 + 1256 * game.sx - width : gx0 + 24 * game.sx;
         ImGui::SetNextWindowPos(ImVec2(x0, top), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(width, rows * (row + gap)), ImGuiCond_Always);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));

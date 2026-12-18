@@ -240,6 +240,17 @@ void DrawExportCaption(const ExportCaptionView& view);
 // places them: the split match HUD's plates (MatchStripGeometry) for the same names and
 // classes. A name left empty has no plate (valid false).
 std::array<MatchStripBox,2> ExportCaptionPlates(const ExportCaptionView& view,ImVec2 screenPos,ImVec2 screenSize);
+// The caption's line over the timer and Ember's mark at the bottom right, on a screen at
+// screenPos of screenSize, as DrawExportCaption places them; `text` is the line as drawn,
+// cut to fit. A part the caption does not show is not valid.
+struct ExportCaptionParts{MatchStripBox line,mark;std::string text;};
+ExportCaptionParts ExportCaptionMarks(const ExportCaptionView& view,ImVec2 screenPos,ImVec2 screenSize);
+// The game's HUD on a screen at screenPos of screenSize: a corner and the size of its 720p
+// units across (sx) and down (sy). The game stretches its 1280x720 HUD to the screen, on any
+// shape (its PLAYER labels measured on 2560x1080, 1280x800, 1024x768 and 640x480 versus
+// frames, Aspect AUTO). `scale` is the smaller of the two, for text and marks, which do not stretch.
+struct GameHudFrame{float x0,y0,sx,sy,scale;};
+GameHudFrame GameHudFrameOf(ImVec2 screenPos,ImVec2 screenSize);
 void DrawControllerWarning(const std::string& message);
 struct DiagnosticStripView {
     bool hasRemote = false, networkAvailable = false;
