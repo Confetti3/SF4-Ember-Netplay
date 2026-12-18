@@ -5803,7 +5803,13 @@ msgid "postmatch.rematch"
 msgstr "Revancha"
 
 msgid "postmatch.next_game"
-msgstr "Siguiente partida"
+msgstr "Siguiente partida (partida {0}, primero en {1})"
+
+msgid "postmatch.new_set"
+msgstr "Revancha: nuevo set (primero en {0})"
+
+msgid "postmatch.next_match"
+msgstr "Siguiente combate"
 
 msgid "postmatch.again.detail"
 msgstr "Mismos luchadores y reglas. La siguiente partida empieza en cuanto los dos la elijan, sin volver a la sala."

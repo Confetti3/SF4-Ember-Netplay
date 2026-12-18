@@ -1565,18 +1565,18 @@ void PostMatchJourneys() {
  h.view.matchResult=false;h.Frame();
  // Inside a set: Next game, and Back keeps the seat.
  t.rules.format=room::SetFormat::Ft2;t.matchGeneration=7;t.phase=room::TablePhase::Playing;h.view.room.tables[0].queue={3};
- win();Check(row("again").label==loc::T("postmatch.next_game")&&row("again").enabled,"A set's game did not offer Next game despite the queue");
+ win();Check(row("again").label==loc::Tf("postmatch.next_game",1,2)&&row("again").enabled,"A set's game did not offer Next game despite the queue");
  const auto midSet=h.actions.size();h.Press(MenuInput::Back);gameOver();h.Frame();
  Check(h.shell.Navigation().Screen()!="post-match"&&h.actions.size()==midSet,"Back inside a set left the seat");
  // The game that wins the set, its result known before the room ends the set:
  // Rematch, not Next game, so nobody takes the set for going on. Nobody queued.
  t.matchGeneration=20;t.phase=room::TablePhase::Playing;t.score[0]=1;t.queue.clear();h.view.matchResult=false;h.Frame();
  h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,{20,h.view.gamesInPlace},room::MatchResult::P1Win};h.view.matchResult=true;h.Frame();
- Check(row("again").label==loc::T("postmatch.rematch"),"The game that won the set offered Next game before the room ended the set");
+ Check(row("again").label==loc::Tf("postmatch.new_set",2),"The game that won the set offered Next game before the room ended the set");
  h.Press(MenuInput::Back);gameOver();h.Frame();t.score[0]=0;t.queue={3};
  // The set over, someone queued: no rematch.
  t.matchGeneration=8;t.phase=room::TablePhase::Playing;t.lastSet.generation=8;t.lastSet.p1=1;t.lastSet.p2=2;h.view.matchResult=false;h.Frame();win();
- Check(row("again").label==loc::T("postmatch.rematch")&&!row("again").enabled&&row("again").detail==loc::T("postmatch.queue_waiting"),
+ Check(row("again").label==loc::Tf("postmatch.new_set",2)&&!row("again").enabled&&row("again").detail==loc::T("postmatch.queue_waiting"),
   "Rematch was offered while someone waits in the queue");
  // A WIN cut short: the game is over before anyone answered and the opponent
  // has left. The set's winner, whom the rotation keeps, keeps the seat for the

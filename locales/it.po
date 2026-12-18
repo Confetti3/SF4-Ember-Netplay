@@ -5803,7 +5803,13 @@ msgid "postmatch.rematch"
 msgstr "Rivincita"
 
 msgid "postmatch.next_game"
-msgstr "Prossima partita"
+msgstr "Prossima partita (partita {0}, primo a {1})"
+
+msgid "postmatch.new_set"
+msgstr "Rivincita: nuovo set (primo a {0})"
+
+msgid "postmatch.next_match"
+msgstr "Prossimo incontro"
 
 msgid "postmatch.again.detail"
 msgstr "Stessi lottatori e regole. La prossima partita inizia appena la scegliete entrambi, senza tornare alla stanza."

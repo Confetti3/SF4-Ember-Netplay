@@ -228,6 +228,19 @@ void ApplicationShell::ClosePostMatch(const ShellView& v, AfterPostMatch after, 
     if (open && netplay::Fighting(v.session.match)) *open = false;
 }
 
+// The again button names what it starts: the next game of a running set, a new
+// set for the pair that stays, the next match when the room moves the pair on,
+// and plain Rematch only after a single game.
+static std::string AgainLabel(const room::Snapshot& room, const room::Table& t, const room::GameRef& game, room::MatchResult result,
+    const room::SetStanding& standing, bool midSet, room::RematchLeadsTo leads) {
+    const int goal = static_cast<int>(t.rules.format);
+    if (midSet) return loc::Tf("postmatch.next_game", static_cast<int>(standing.score[0] + standing.score[1]) + 1, goal);
+    if (t.rules.format == room::SetFormat::Unlimited) return loc::T("postmatch.rematch");
+    const auto pair = room::GameSeats(t, game), after = room::SeatsAfterSet(room, t, game, result);
+    const bool stays = (after.first == pair.first && after.second == pair.second) || (after.first == pair.second && after.second == pair.first);
+    return leads == room::RematchLeadsTo::BackToRoom && !stays ? std::string(loc::T("postmatch.next_match")) : loc::Tf("postmatch.new_set", goal);
+}
+
 PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     PostMatchModel model;
     if (!postMatch_ || postMatch_->table < 0 || postMatch_->table >= static_cast<int>(v.room.tables.size())) return model;
@@ -347,7 +360,7 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
         rows.push_back(Row("rematch", loc::T("room.rematch"), answer.rematchDetail, answer.rematchOpen && !chosen));
         rows.push_back(Row("new-opponent", loc::T("room.new_opponent"), answer.newOpponentDetail, newOpponentOpen));
     } else if (!rotates)
-        rows.push_back(Row("again", loc::T(midSet ? "postmatch.next_game" : "postmatch.rematch"),
+        rows.push_back(Row("again", AgainLabel(v.room, t, p.game, p.result, standing, midSet, leads),
             again ? std::string(loc::T(leads == room::RematchLeadsTo::NextSetInPlace ? "postmatch.again.in_place" : "postmatch.again.detail")) : refusal ? std::string(loc::T(refusal)) : loc::Tf("postmatch.opponent_left", name),
             again && !chosen));
     // After a rotation nothing is left to choose, so each button first says

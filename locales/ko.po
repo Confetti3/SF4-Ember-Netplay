@@ -5803,7 +5803,13 @@ msgid "postmatch.rematch"
 msgstr "재대전"
 
 msgid "postmatch.next_game"
-msgstr "다음 게임"
+msgstr "다음 게임 ({0}번째 게임, {1}선승)"
+
+msgid "postmatch.new_set"
+msgstr "재대전: 새 세트 ({0}선승)"
+
+msgid "postmatch.next_match"
+msgstr "다음 대전"
 
 msgid "postmatch.again.detail"
 msgstr "같은 캐릭터와 규칙. 두 사람 모두 고르면 방으로 돌아가지 않고 바로 다음 게임이 시작됩니다."

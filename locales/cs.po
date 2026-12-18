@@ -5803,7 +5803,13 @@ msgid "postmatch.rematch"
 msgstr "Odveta"
 
 msgid "postmatch.next_game"
-msgstr "Další hra"
+msgstr "Další hra (hra {0}, do {1} výher)"
+
+msgid "postmatch.new_set"
+msgstr "Odveta: nová série (do {0} výher)"
+
+msgid "postmatch.next_match"
+msgstr "Další zápas"
 
 msgid "postmatch.again.detail"
 msgstr "Stejní bojovníci a pravidla. Další hra začne, jakmile ji zvolíte oba, bez návratu do místnosti."

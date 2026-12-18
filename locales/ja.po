@@ -5803,7 +5803,13 @@ msgid "postmatch.rematch"
 msgstr "再戦"
 
 msgid "postmatch.next_game"
-msgstr "次の試合"
+msgstr "次の試合（{0}試合目、{1}本先取）"
+
+msgid "postmatch.new_set"
+msgstr "再戦：新しいセット（{0}本先取）"
+
+msgid "postmatch.next_match"
+msgstr "次の対戦"
 
 msgid "postmatch.again.detail"
 msgstr "同じキャラとルールのまま。二人とも選ぶとすぐに次の試合が始まり、ルームには戻りません。"

@@ -5411,7 +5411,13 @@ msgid "postmatch.rematch"
 msgstr "Rematch"
 
 msgid "postmatch.next_game"
-msgstr "Next game"
+msgstr "Next game (game {0}, first to {1})"
+
+msgid "postmatch.new_set"
+msgstr "Rematch: new set (first to {0})"
+
+msgid "postmatch.next_match"
+msgstr "Next match"
 
 msgid "postmatch.again.detail"
 msgstr "Same fighters and rules. The next game starts as soon as both of you choose it, without going back to the room."
