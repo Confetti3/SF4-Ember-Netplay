@@ -30,7 +30,15 @@ bool sf4e::battle::PlaceFighters(Dimps::Game::Battle::System* system, const floa
 	using System = Dimps::Game::Battle::System;
 	const auto actors = ReadActors(system);
 	if (!actors[0] || !actors[1]) return false;
-	for (unsigned side = 0; side < 2; ++side) Actor::PlaceAt(actors[side], x[side]);
+	// A fighter already at its x stays as it is (motion, boxes, camera): the
+	// pad's Save places both where they stand and must not change the state it saves.
+	bool moved = false;
+	for (unsigned side = 0; side < 2; ++side) {
+		if (training::AlreadyAt((actors[side]->*Actor::publicMethods.GetCurrentRootPosition)()[0], x[side])) continue;
+		Actor::PlaceAt(actors[side], x[side]);
+		moved = true;
+	}
+	if (!moved) return true;
 	System::SetCameraX(system, training::CameraFor(x));
 	for (unsigned side = 0; side < 2; ++side) Actor::staticMethods.UpdateScreenRelativeEdges(actors[side]);
 	return true;

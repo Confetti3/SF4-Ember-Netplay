@@ -14,4 +14,8 @@ inline float CameraFor(const float (&x)[2]) {
     const float middle = (x[0] + x[1]) / 2;
     return middle < -CameraRange ? -CameraRange : middle > CameraRange ? CameraRange : middle;
 }
+// Whether a fighter whose root is at `now` is already where a placement asks
+// for it. Such a fighter is left alone, so a pad Save (it places both where
+// they stand) does not zero a jump, a dash or a juggle in progress.
+inline bool AlreadyAt(float now, float x) { return now == x; }
 } }
