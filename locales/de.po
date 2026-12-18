@@ -2346,15 +2346,6 @@ msgstr "Oberflächengröße"
 msgid "settings.interface_size_detail"
 msgstr "Über 1.00x lässt es sich auf einem Fernseher leichter lesen. Unter 1.00x passt mehr auf einen Monitor, mit kleinerem Text."
 
-msgid "settings.training_width"
-msgstr "Breite der Trainingssteuerung"
-
-msgid "settings.training_width_detail"
-msgstr "Wie breit sich die Trainingssteuerung (F6) öffnet. Auto zeigt auf großen Bildschirmen alle Tabs und lässt kleine Bildschirme wie bisher."
-
-msgid "settings.training_width.auto"
-msgstr "Auto"
-
 msgid "discord.show_activity"
 msgstr "Aktivität zeigen"
 
@@ -9135,6 +9126,15 @@ msgstr "Größe des Bildes"
 
 msgid "settings.picture_size_detail"
 msgstr "Wie groß das Bild des beobachteten Spiels ist. Mit der Maus können Sie auch an seinem Griff ziehen."
+
+msgid "settings.training_width"
+msgstr "Breite der Trainingssteuerung"
+
+msgid "settings.training_width_detail"
+msgstr "Wie breit sich die Trainingssteuerung (F6) öffnet. Auto zeigt auf großen Bildschirmen alle Tabs und lässt kleine Bildschirme wie bisher."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
 
 msgid "settings.tab.player"
 msgstr "Spieler"

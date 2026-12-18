@@ -2352,15 +2352,6 @@ msgstr "Interface size"
 msgid "settings.interface_size_detail"
 msgstr "Above 1.00x is easier to read on a TV. Below 1.00x fits more on a monitor, with smaller text."
 
-msgid "settings.training_width"
-msgstr "Training controls width"
-
-msgid "settings.training_width_detail"
-msgstr "How wide the F6 Training controls open. Auto fits all their tabs on a large screen and keeps a small screen as it was."
-
-msgid "settings.training_width.auto"
-msgstr "Auto"
-
 msgid "discord.show_activity"
 msgstr "Show activity"
 
@@ -8747,6 +8738,15 @@ msgstr "Picture size"
 
 msgid "settings.picture_size_detail"
 msgstr "How big the watched game's picture is. With a mouse you can also drag its grip."
+
+msgid "settings.training_width"
+msgstr "Training controls width"
+
+msgid "settings.training_width_detail"
+msgstr "How wide the F6 Training controls open. Auto fits all their tabs on a large screen and keeps a small screen as it was."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
 
 msgid "settings.tab.player"
 msgstr "Player"
