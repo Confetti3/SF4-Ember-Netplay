@@ -93,7 +93,7 @@ struct ShellView {
     // on the same rule (SaveRoomSettings). Every row, grip and picture for those
     // fields asks this; button layouts ask CanEditLayout, at the main menu only.
     bool CanEditRoomSettings() const {
-        return canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match);
+        return canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match, watchedGame.Active());
     }
     int selectedDelay=2, recommendedDelay=-1, opponentDelay=-1;
     bool autoDelayMeasured=false;
