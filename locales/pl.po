@@ -4035,7 +4035,7 @@ msgid "room.save_template.detail"
 msgstr "Zachowuje ustawienia tego pokoju oraz zasady i nazwę każdego stołu na tym komputerze dla Utwórz pokój > Szablon. Ta sama nazwa go nadpisuje."
 
 msgid "room.save_template.create_detail"
-msgstr "Zapisuje te ustawienia i zasady stołów na tym komputerze dla Szablonu powyżej, bez otwierania pokoju. Ta sama nazwa nadpisuje szablon."
+msgstr "Zachowuje ustawienia pokoju i zasady stołów, bez rodzaju pokoju, na tym komputerze dla Utwórz pokój > Szablon, bez otwierania pokoju. Ta sama nazwa go nadpisuje."
 
 msgid "room.leave_current_table"
 msgstr "Najpierw opuść swój obecny stół."

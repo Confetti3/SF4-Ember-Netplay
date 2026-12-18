@@ -4035,7 +4035,7 @@ msgid "room.save_template.detail"
 msgstr "Bewaart de instellingen van deze kamer, en de regels en naam van elke tafel, op deze pc voor Kamer maken > Sjabloon. Dezelfde naam overschrijft het."
 
 msgid "room.save_template.create_detail"
-msgstr "Bewaart deze instellingen en de tafelregels op deze pc voor Sjabloon hierboven, zonder een kamer te openen. Dezelfde naam overschrijft het."
+msgstr "Bewaart de kamerinstellingen en de tafelregels, zonder het kamertype, op deze pc voor Kamer maken > Sjabloon, zonder een kamer te openen. Dezelfde naam overschrijft het."
 
 msgid "room.leave_current_table"
 msgstr "Verlaat eerst je huidige tafel."

@@ -4035,7 +4035,7 @@ msgid "room.save_template.detail"
 msgstr "将此房间的设置以及每张桌子的规则和名称保存在这台电脑上，供“创建房间 > 模板”使用。同名会覆盖。"
 
 msgid "room.save_template.create_detail"
-msgstr "不开房间，直接把这些设置和牌桌规则保存在此电脑上，供上方的模板使用。同名会覆盖。"
+msgstr "不含房间类型，把房间设置和牌桌规则保存在这台电脑上，供“创建房间 > 模板”使用，无需开房间。同名会覆盖。"
 
 msgid "room.leave_current_table"
 msgstr "请先离开当前对战席。"
