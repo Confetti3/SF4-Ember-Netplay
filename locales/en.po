@@ -5473,6 +5473,9 @@ msgstr "Ready"
 msgid "postmatch.state.left"
 msgstr "Left the seat"
 
+msgid "postmatch.state.queued"
+msgstr "Queued"
+
 msgid "postmatch.ultra.detail"
 msgstr "Left and Right change your Ultra for the next game. With a new Ultra, the next game loads first."
 

@@ -9,7 +9,8 @@
 // the room's rotation hands the seats over, so the prompt asks nothing: it
 // names who plays next, with no buttons, and B and X answer nothing. With no
 // set length Rematch is still a row, greyed out, as Back to room keeps the seat.
-// The notice shows whether the room's record of the set or the WIN comes first.
+// The notice shows whether the room's record of the set or the WIN comes first,
+// and only while the queue really takes a seat.
 void PostMatchQueueJourney() {
  using namespace sf4e;
  Harness h;JoinedRoom(h,12);h.view.session.generation.room=1;h.view.session.control=netplay::Health::Healthy;
@@ -33,7 +34,7 @@ void PostMatchQueueJourney() {
  t.rules.format=room::SetFormat::Ft2;t.rules.rotation=room::RotationMode::WinnerStays;t.score[0]=1;
  win(8,room::MatchResult::P1Win);
  Check(h.shell.Navigation().Screen()=="post-match"&&rows.empty()&&std::find(said.begin(),said.end(),loc::Tf("postmatch.queue_next","Queued"))!=said.end()&&
-  words["pm-you"]==loc::T("postmatch.king.stays")&&words["pm-opponent"]==loc::T("postmatch.state.left"),
+  words["pm-you"]==loc::T("postmatch.king.stays")&&words["pm-opponent"]==loc::T("postmatch.state.queued"),
   "A finished set with someone queued did not show the notice without buttons");
  {const auto pressed=h.actions.size();h.Press(MenuInput::Back);h.Press(MenuInput::Fighter);
   Check(h.shell.Navigation().Screen()=="post-match"&&rows.empty()&&h.actions.size()==pressed,"B or X answered the queue's notice");}
@@ -46,7 +47,7 @@ void PostMatchQueueJourney() {
  t.lastSet.generation=9;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=1;t.p1=3;t.queue.clear();
  win(9,room::MatchResult::P2Win);
  Check(h.shell.Navigation().Screen()=="post-match"&&rows.empty()&&std::find(said.begin(),said.end(),loc::Tf("postmatch.queue_next","Queued"))!=said.end()&&
-  words["pm-you"]==loc::T("postmatch.state.left")&&words["pm-opponent"]==loc::T("postmatch.king.stays"),
+  words["pm-you"]==loc::T("postmatch.state.queued")&&words["pm-opponent"]==loc::T("postmatch.king.stays"),
   "A set the room had already rotated did not show the queue's notice");
  gameOver();h.Wait(11);
  t.p1=1;t.lastSet={};t.queue={3};
@@ -58,5 +59,30 @@ void PostMatchQueueJourney() {
  t.rules.format=room::SetFormat::Unlimited;win(12,room::MatchResult::P1Win);
  Check(again()!=rows.end()&&!again()->enabled&&again()->detail==loc::T("postmatch.queue_waiting"),"A game with no set length and a queue showed the notice");
  h.Press(MenuInput::Back);gameOver();
+ // Both rotate with one queued: the winner sits again against them, but the
+ // rotation does not keep the winner (KeepsSeatAfterGame), so a winner who
+ // gave no answer leaves the seat once the game is over, as without a queue.
+ t.rules.format=room::SetFormat::Ft2;t.rules.rotation=room::RotationMode::BothRotate;t.score[0]=1;
+ win(13,room::MatchResult::P1Win);
+ Check(rows.empty()&&std::find(said.begin(),said.end(),loc::Tf("postmatch.queue_next","Queued"))!=said.end()&&
+  words["pm-you"]==loc::T("postmatch.king.stays"),"Both rotate with one queued did not show the notice");
+ {h.Wait(11);const auto before=h.actions.size();gameOver();h.Frame();
+  Check(h.actions.size()==before+1&&RoomActionIs(h.actions.back(),room::ActionKind::Unqueue),"A winner who gave no answer kept a seat the rotation does not keep");}
+ // The opponent leaves over the WIN: the room seats the queued member and
+ // the game is no longer live, so the prompt says the opponent left.
+ t.rules.rotation=room::RotationMode::WinnerStays;t.score[0]=1;t.queue={3};
+ win(14,room::MatchResult::P1Win);
+ t.p2=3;t.queue.clear();t.phase=room::TablePhase::Idle;h.Frame();
+ Check(!rows.empty()&&std::find(said.begin(),said.end(),loc::Tf("postmatch.opponent_left","Peer"))!=said.end(),
+  "An opponent who left over the WIN still showed the queue's notice");
+ h.Press(MenuInput::Back);gameOver();t.p2=2;
+ // A room for wired players whose rotation passed over a queued Wi-Fi member
+ // and seated the pair again: nobody takes a seat, so Rematch is offered.
+ h.view.room.wiredOnly=true;for(auto& m:h.view.room.members)if(m.id==3)m.link=NetworkLink::Wireless;
+ t.score[0]=0;t.queue={3};t.lastSet.generation=15;t.lastSet.game=0;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=0;
+ win(15,room::MatchResult::P1Win);
+ Check(again()!=rows.end()&&again()->label==loc::T("postmatch.rematch")&&again()->enabled,"A queue that seats nobody refused Rematch");
+ h.Press(MenuInput::Back);gameOver();
+ h.view.room.wiredOnly=false;t.lastSet={};t.queue={3};
  SetMenuSpeechProbe({});SetMenuEntriesProbe({});SetMenuCardTextProbe({});
 }

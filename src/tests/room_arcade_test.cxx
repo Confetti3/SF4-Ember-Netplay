@@ -405,11 +405,21 @@ static void TestRematchLeadsFollowsTheSet() {
 	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::NextSetInPlace && leads(MatchResult::P2Win) == RematchLeadsTo::BackToRoom);
 	table.rules.rotation = RotationMode::WinnerStays;
 	table.queue.push_back(9);
-	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::QueueWaits && leads(MatchResult::Draw) == RematchLeadsTo::NextGame);
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::QueueTakesSeats && leads(MatchResult::Draw) == RematchLeadsTo::NextGame);
 	table.queue.clear();
 	// Once the room has taken the set, the battle no longer goes on into the next one.
 	table.lastSet.generation = 7; table.lastSet.p1 = 1; table.lastSet.p2 = 2;
 	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::BackToRoom);
+	// A member the rotation passed over (Wi-Fi in a room for wired players)
+	// still in the queue takes no seat: the pair sits again, nobody waits.
+	snapshot.wiredOnly = true;
+	Member wifi; wifi.id = 9; wifi.link = sf4e::NetworkLink::Wireless; snapshot.members.push_back(wifi);
+	table.queue.push_back(9);
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::BackToRoom);
+	// One who may sit, queued after the rotation, waits: no Rematch past them.
+	snapshot.wiredOnly = false;
+	CHECK(leads(MatchResult::P1Win) == RematchLeadsTo::QueueWaits);
+	snapshot.members.pop_back(); table.queue.clear();
 	table.lastSet = SetRecord();
 	snapshot.tournament.matchId = "m1";
 	CHECK(snapshot.tournament.Active() && leads(MatchResult::P1Win) == RematchLeadsTo::BackToRoom);

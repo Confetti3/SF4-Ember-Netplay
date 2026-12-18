@@ -165,14 +165,6 @@ void ApplicationShell::UpdatePostMatch(const ShellView& v, const room::Snapshot&
         // The set's end as the room first shows it: the pair still together there
         // stayed (PostMatchPrompt::pairStayed); apart, the set's rotation moved them.
         if (!p.setSeen && t.lastSet.EndedBy(p.game)) { p.setSeen = true; p.pairStayed = mine >= 0 && theirs >= 0; }
-        // Who the queue seats as the set ends: whoever holds a seat after its rotation (room::SeatsAfterSet)
-        // and did not fight this game. Read while the pair is seated, or from the room's record of the set.
-        if ((mine >= 0 && theirs >= 0) || t.lastSet.EndedBy(p.game)) {
-            const auto after = room::SeatsAfterSet(snapshot, t, p.game, p.result);
-            const auto pair = room::GameSeats(t, p.game);
-            const auto joins = [&](room::MemberId m) { return m && m != pair.first && m != pair.second; };
-            p.handover = p.starting ? 0 : joins(after.first) ? after.first : joins(after.second) ? after.second : 0;
-        }
         // The pair's question answered Rematch by both: the room asks no more,
         // and the player's Rematch is their Ready for the next set.
         if (p.pairRematch && !t.deciding && mine >= 0 && theirs >= 0) {
@@ -211,7 +203,7 @@ void ApplicationShell::UpdatePostMatch(const ShellView& v, const room::Snapshot&
         else if (!p.starting && ready && theirs >= 0) { if (now >= p.until + StartGraceSeconds) ClosePostMatch(v, AfterPostMatch::None, open); }
         // A WIN cut short ends the game before the timer: no answer by then is no answer.
         else if (!p.starting && (now >= p.until || ready || (!Fighting(v.session.match) && v.atMainMenu)))
-            ClosePostMatch(v, ready || p.answered || p.handover || room::KeepsSeatAfterGame(snapshot, t, p.game, p.result, snapshot.localMember) ? AfterPostMatch::None : AfterPostMatch::LeaveSeat, open);
+            ClosePostMatch(v, ready || p.answered || room::KeepsSeatAfterGame(snapshot, t, p.game, p.result, snapshot.localMember) ? AfterPostMatch::None : AfterPostMatch::LeaveSeat, open);
     }
     // What the prompt left to do waits for the game's end, in the room.
     if (!open || postMatch_ || afterPostMatch_ == AfterPostMatch::None || Fighting(v.session.match) || !v.atMainMenu) return;
@@ -284,25 +276,25 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     model.local = local; model.opponent = opponent; model.addFriend = addFriend;
     // The set's score counts the game just played, whether the room has it yet or not.
     model.eyebrow = t.rules.format == room::SetFormat::Unlimited ? std::string() : SetLengthText(t.rules.format) + " \xC2\xB7 " + SetScoreText(standing.score);
-    // The queue takes the seats (PostMatchPrompt::handover): a notice that asks
-    // nothing, only Add friend. The title says who plays next, each chip what
-    // the set's rotation does.
-    if (p.handover && !p.left) {
+    // The queue takes the seats (RematchLeadsTo::QueueTakesSeats): a notice
+    // that asks nothing, only Add friend. The title says who plays next, each
+    // chip whether the set's rotation keeps that fighter seated.
+    if (leads == room::RematchLeadsTo::QueueTakesSeats && !p.starting && !p.left) {
         model.ask = PostMatchAsk::Notice;
-        const auto* next = room::FindMember(v.room, p.handover);
+        const auto after = room::SeatsAfterSet(v.room, t, p.game, p.result);
+        const auto seated = [&](room::MemberId m) { return m && (m == after.first || m == after.second); };
+        const auto nextId = after.first != v.room.localMember && after.first != p.opponent ? after.first : after.second;
+        const auto* next = room::FindMember(v.room, nextId);
         if (next) NoteUserText(next->name);
         model.title = loc::Tf("postmatch.queue_next", next ? next->name : std::string(loc::T("room.player")));
-        const auto after = room::SeatsAfterSet(v.room, t, p.game, p.result);
-        const auto chip = [&](room::MemberId m) {
-            return std::string(loc::T(m && (m == after.first || m == after.second) ? "postmatch.king.stays" : "postmatch.state.left"));
-        };
+        const auto chip = [&](room::MemberId m) { return std::string(loc::T(seated(m) ? "postmatch.king.stays" : "postmatch.state.queued")); };
         model.mineWord = chip(v.room.localMember); model.theirWord = chip(p.opponent);
         if (auto row = post_match_friend::RowOf(addFriend, name)) model.rows.push_back(std::move(*row));
         model.buttons = MenuGridCells(model.rows);
         return model;
     }
     // Rematch needs both fighters still seated, and after a set nobody waiting for the seat.
-    const char* refusal = p.starting ? nullptr : mine < 0 ? "postmatch.not_seated" : theirs < 0 ? nullptr : leads == room::RematchLeadsTo::QueueWaits ? "postmatch.queue_waiting" : nullptr;
+    const char* refusal = p.starting ? nullptr : mine < 0 ? "postmatch.not_seated" : theirs < 0 ? nullptr : leads == room::RematchLeadsTo::QueueWaits || leads == room::RematchLeadsTo::QueueTakesSeats ? "postmatch.queue_waiting" : nullptr;
     const bool again = p.starting || (mine >= 0 && theirs >= 0 && !refusal);
     const char* leftAs = p.after == AfterPostMatch::FighterSelect ? "postmatch.character_select" : "postmatch.back";
     std::string title = p.left ? std::string(loc::T(leftAs)) : askedNew ? std::string(loc::T("room.new_opponent_chosen")) :
@@ -424,7 +416,7 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
     if (!model.open || !postMatch_) { menu_.navigation.Return(); return; }
     const auto p = *postMatch_;
     const int seconds = static_cast<int>(std::ceil((std::max)(0.0, p.until - now)));
-    // A notice asks nothing (the queue's handover): no countdown, no X, B does nothing.
+    // A notice asks nothing (the queue takes the seats): no countdown, no X, B does nothing.
     const bool asks = model.ask == PostMatchAsk::Answer;
     std::vector<std::pair<unsigned, std::string>> shortcuts;
     if (!model.committed && asks) shortcuts.push_back({MenuInput::Fighter, loc::T("postmatch.character_select")});

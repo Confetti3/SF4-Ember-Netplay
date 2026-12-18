@@ -51,11 +51,6 @@ struct PostMatchPrompt {
     // on). A pair that stayed and was parted later was parted by a New
     // opponent, not by the set's rotation, so no rotation words apply.
     bool setSeen = false, pairStayed = false;
-    // Who the queue seats after the set this game ended (room::SeatsAfterSet),
-    // as last seen with the pair seated or in the room's record of the set; 0
-    // for nobody. The room's rotation hands the seats over, so the prompt has
-    // nothing to ask.
-    room::MemberId handover = 0;
     // Add friend (or Accept request) was pressed here and went out: its box says Request sent (or Friends) from then on,
     // unless the friends' refusals moved on from `friendRefusals`, the count when it was pressed (the button comes back).
     bool friendAsked = false;
@@ -81,7 +76,7 @@ struct PostMatchBarView {
 };
 
 // What the prompt asks: an answer to the game (its buttons, the ring, X and B),
-// or nothing, as the queue's handover after a set (only Add friend).
+// or nothing, as when the queue takes the seats after a set (only Add friend).
 enum class PostMatchAsk { Answer, Notice };
 
 // What the prompt shows this frame (ApplicationShell::BuildPostMatch): its

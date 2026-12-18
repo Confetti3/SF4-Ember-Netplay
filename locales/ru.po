@@ -5870,6 +5870,9 @@ msgstr "Готов"
 msgid "postmatch.state.left"
 msgstr "Не за столом"
 
+msgid "postmatch.state.queued"
+msgstr "В очереди"
+
 msgid "postmatch.ultra.detail"
 msgstr "Влево и вправо меняют Ультра для следующей игры. С новым Ультра следующая игра сначала загрузится."
 

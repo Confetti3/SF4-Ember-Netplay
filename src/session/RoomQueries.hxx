@@ -589,18 +589,25 @@ inline bool NextSetSeatsThePair(const Snapshot& room, const Table& table, const 
 // (or has no length), in place over the WIN or by both Readies. NextSetInPlace:
 // the game ends the set, and while the room has not taken it yet the next set
 // would seat the same two as they sat (NextSetSeatsThePair), so the battle
-// goes on to it. QueueWaits: someone queued takes a seat first.
-// BackToRoom: the next set starts from the room (an Arcade or King room, a
-// tournament's table, a rotation that moves the pair).
-enum class RematchLeadsTo { NextGame, NextSetInPlace, BackToRoom, QueueWaits };
+// goes on to it. QueueTakesSeats: the set's rotation seats someone who did not
+// fight this game (SeatsAfterSet), whatever the pair answers. QueueWaits:
+// someone who may sit (MemberMaySit) waits in the queue, at a table with no set
+// length or one that queued after the set's rotation. BackToRoom: the next set
+// starts from the room (an Arcade or King room, a tournament's table, a
+// rotation that moves the pair).
+enum class RematchLeadsTo { NextGame, NextSetInPlace, BackToRoom, QueueWaits, QueueTakesSeats };
 inline RematchLeadsTo RematchLeads(const Snapshot& room, const Table& table, const GameRef& ref, MatchResult result) {
-	const bool waiting = !table.queue.empty();
 	if (!StandingAfter(room, table, ref, result).over)
-		return waiting && table.rules.format == SetFormat::Unlimited ? RematchLeadsTo::QueueWaits : RematchLeadsTo::NextGame;
+		return !table.queue.empty() && table.rules.format == SetFormat::Unlimited ? RematchLeadsTo::QueueWaits : RematchLeadsTo::NextGame;
 	const bool live = table.matchGeneration == ref.generation && !table.lastSet.EndedBy(ref) &&
 		(table.phase == TablePhase::Playing || table.phase == TablePhase::Paused);
 	if (live && NextSetSeatsThePair(room, table, ref, result)) return RematchLeadsTo::NextSetInPlace;
-	return waiting ? RematchLeadsTo::QueueWaits : RematchLeadsTo::BackToRoom;
+	const auto pair = GameSeats(table, ref);
+	const auto joins = [&](MemberId m) { return m && m != pair.first && m != pair.second; };
+	const auto after = SeatsAfterSet(room, table, ref, result);
+	if (joins(after.first) || joins(after.second)) return RematchLeadsTo::QueueTakesSeats;
+	const bool waits = std::any_of(table.queue.begin(), table.queue.end(), [&](MemberId m) { return MemberMaySit(room, m); });
+	return waits ? RematchLeadsTo::QueueWaits : RematchLeadsTo::BackToRoom;
 }
 // Whether Rematch there keeps the battle going (RematchLeads).
 inline bool RematchGoesOnInPlace(RematchLeadsTo leads) {

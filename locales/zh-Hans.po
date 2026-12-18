@@ -5870,6 +5870,9 @@ msgstr "准备"
 msgid "postmatch.state.left"
 msgstr "已离席"
 
+msgid "postmatch.state.queued"
+msgstr "排队中"
+
 msgid "postmatch.ultra.detail"
 msgstr "左右键切换下一局的终极组合。换了新的终极组合，下一局会先加载。"
 
