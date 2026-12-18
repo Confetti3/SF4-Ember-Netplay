@@ -78,9 +78,6 @@ msgstr "게임이 오류로 종료되었습니다. 런처 로그(%APPDATA%\\sf4e
 msgid "launcher.steam_runs_as_admin"
 msgstr "Steam이 관리자 권한으로 실행 중이어서 게임이 Steam에 연결하지 못했습니다. Steam을 종료하고 일반 방식으로 다시 실행한 뒤 다시 시도하세요. Ember를 관리자 권한으로 실행해도 되지만, 그러면 업데이트가 설치되지 않습니다."
 
-msgid "launcher.steam_runs_normally"
-msgstr "Ember는 관리자 권한으로 실행 중이지만 Steam은 아니어서 게임이 Steam에 연결하지 못했습니다. Ember를 관리자 권한 없이 다시 실행한 뒤 다시 시도하세요."
-
 msgid "launcher.start_blocked"
 msgstr "Windows 또는 백신 프로그램이 게임 시작을 막았습니다. 백신에서 Ember 폴더와 게임 폴더를 허용한 뒤 다시 시도하세요. 오류 번호는 런처 로그(%APPDATA%\\sf4e\\logs\\launcher.log)에 있습니다."
 

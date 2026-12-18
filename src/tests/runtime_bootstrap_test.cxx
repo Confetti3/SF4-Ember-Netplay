@@ -2,7 +2,7 @@
 #include "../sf4e/sf4e__NetplayFacade.hxx"
 #include "../Dimps/Dimps.hxx"
 #include "../common/Localization.hxx"
-#include "../common/HelperFailure.hxx"
+#include "../common/StartRefusal.hxx"
 #include <cstdlib>
 #include <iostream>
 #include <type_traits>

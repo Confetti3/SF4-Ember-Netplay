@@ -78,9 +78,6 @@ msgstr "O jogo foi encerrado com erro. Consulte o log do inicializador em %APPDA
 msgid "launcher.steam_runs_as_admin"
 msgstr "O jogo não conseguiu acessar o Steam porque o Steam está sendo executado como administrador. Feche o Steam, abra-o normalmente e tente novamente. Iniciar o Ember como administrador também funciona, mas assim as atualizações não são instaladas."
 
-msgid "launcher.steam_runs_normally"
-msgstr "O Ember está rodando como administrador, mas o Steam não, então o jogo não conseguiu acessar o Steam. Inicie o Ember de novo sem direitos de administrador e tente novamente."
-
 msgid "launcher.start_blocked"
 msgstr "O Windows ou o seu antivírus impediu o jogo de iniciar. Permita a pasta do Ember e a pasta do jogo no antivírus e tente novamente. O número do erro está no log do launcher em %APPDATA%\\sf4e\\logs\\launcher.log."
 

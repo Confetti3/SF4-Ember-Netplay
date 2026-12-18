@@ -6,7 +6,7 @@
 #include "sf4e__Music.hxx"
 #include "../netplay/PublishCadence.hxx"
 #include "../netplay/LatencyBoard.hxx"
-#include "../common/HelperFailure.hxx"
+#include "../common/StartRefusal.hxx"
 #include "sf4e__CustomContent.hxx"
 
 namespace sf4e { namespace NetplayFacade {

@@ -18,14 +18,22 @@ inline Elevation ProcessElevation(HANDLE process = GetCurrentProcess()) {
     if (!read) return Elevation::Unknown;
     return elevation.TokenIsElevated ? Elevation::Elevated : Elevation::Normal;
 }
-// Steam and the game reach each other only at the same elevation, in either
-// direction: SteamAbove is a normal launcher under an administrator Steam,
-// SteamBelow an administrator launcher over a normal Steam.
+// SteamAbove is a normal launcher under an administrator Steam: the game
+// cannot reach it. SteamBelow, an administrator launcher over a normal Steam,
+// is only logged: it is not yet confirmed that the game fails there.
 enum class SteamGap { None, SteamAbove, SteamBelow };
 inline SteamGap ClassifySteamGap(Elevation launcher, Elevation steam) {
     if (launcher == Elevation::Normal && steam == Elevation::Elevated) return SteamGap::SteamAbove;
     if (launcher == Elevation::Elevated && steam == Elevation::Normal) return SteamGap::SteamBelow;
     return SteamGap::None;
+}
+inline const char* SteamGapLogLine(SteamGap gap) {
+    switch (gap) {
+    case SteamGap::SteamAbove: return "Steam runs as administrator and the launcher does not";
+    case SteamGap::SteamBelow: return "The launcher runs as administrator and Steam does not";
+    case SteamGap::None: break;
+    }
+    return "";
 }
 // The running Steam client's elevation, found the way steam_api finds the
 // client: the process id Steam writes under HKCU. A game and a Steam at

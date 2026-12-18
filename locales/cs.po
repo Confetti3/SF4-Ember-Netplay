@@ -78,9 +78,6 @@ msgstr "Hra skončila s chybou. Zkontrolujte protokol spouštěče v %APPDATA%\\
 msgid "launcher.steam_runs_as_admin"
 msgstr "Hra se nemohla spojit se Steamem, protože Steam běží jako správce. Zavřete Steam, spusťte ho normálně a zkuste to znovu. Spuštění Emberu jako správce také funguje, ale aktualizace se tak neinstalují."
 
-msgid "launcher.steam_runs_normally"
-msgstr "Ember běží jako správce, ale Steam ne, takže se hra nemohla připojit ke Steamu. Spusťte Ember znovu bez oprávnění správce a zkuste to znovu."
-
 msgid "launcher.start_blocked"
 msgstr "Windows nebo váš antivirus zabránil spuštění hry. Povolte v antiviru složku Emberu i složku hry a zkuste to znovu. Číslo chyby najdete v logu launcheru %APPDATA%\\sf4e\\logs\\launcher.log."
 
