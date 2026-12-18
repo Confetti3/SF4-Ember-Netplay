@@ -170,28 +170,108 @@ void LowestPlayableTableWins() {
 void StreamFollowerWaitsAtTableOne() {
 	auto room = Room();
 	RoomFollow follow;
-	follow.Start(room, true);
+	follow.Start(room, FollowPolicy::StreamHost);
 	EXPECT(Move(follow, room, 0) == 0);
 	Seat(room.tables[2], 1, 2); Play(room.tables[2]);
-	follow.Start(room, true);
+	follow.Start(room, FollowPolicy::StreamHost);
 	EXPECT(Move(follow, room, 0) == 2);
 	// Its pair leaves after the game, so nothing holds it at table 3.
 	Watch(room, 2); End(room.tables[2]); room.tables[2].p1 = room.tables[2].p2 = 0; room.tables[2].phase = TablePhase::Idle;
 	Seat(room.tables[0], 3, 4); Play(room.tables[0]);
 	Seat(room.tables[1], 5, 6); Play(room.tables[1]);
-	follow.Start(room, true);
+	follow.Start(room, FollowPolicy::StreamHost);
 	EXPECT(Move(follow, room, 0) == 0);
 	// Nobody plays: back to table 1, where it then waits.
 	for (auto& table : room.tables) { table.p1 = table.p2 = 0; table.phase = TablePhase::Idle; }
-	follow.Start(room, true);
+	follow.Start(room, FollowPolicy::StreamHost);
 	EXPECT(Move(follow, room, 0) == 0);
 	Watch(room, 0);
-	follow.Start(room, true);
+	follow.Start(room, FollowPolicy::StreamHost);
 	EXPECT(Move(follow, room, 0) == -1 && follow.On());
 	// Any other follower watching nothing stops following, as before.
 	auto room2 = Room();
 	auto plain = Following(room2);
 	EXPECT(Move(plain, room2, 0) == -1 && !plain.On());
+}
+
+// A stream PC shows a set to its end, not one game of it: a game that ends
+// with the set still open keeps it at its table, though table 1 plays and
+// however long the next game takes. Once the set ends, table 1 comes first
+// while a pair sits there, game or not.
+void StreamFollowerHoldsTheSet() {
+	auto room = Room();
+	Seat(room.tables[2], 3, 4); room.tables[2].rules.format = SetFormat::Ft2; Play(room.tables[2]);
+	RoomFollow follow;
+	follow.Start(room, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, room, 0) == 2);
+	follow.Watched(2, 0);
+	Watch(room, 2);
+	End(room.tables[2]); room.tables[2].score[0] = 1;
+	Seat(room.tables[0], 1, 2); Play(room.tables[0]);
+	EXPECT(Move(follow, room, 1000) == -1);
+	EXPECT(Move(follow, room, 1000 + FollowNextGameMs + FollowRematchGraceMs) == -1);
+	// While the last game still shows here, nothing moves; then table 1.
+	Play(room.tables[2]); End(room.tables[2]); room.tables[2].score[0] = 0;
+	room.tables[2].lastSet.generation = room.tables[2].matchGeneration;
+	EXPECT(Move(follow, room, 60000, {true, true}) == -1);
+	EXPECT(Move(follow, room, 60000) == 0);
+	// At table 3 between sets, a pair sitting down at table 1 takes it at once.
+	auto between = Room();
+	Seat(between.tables[2], 3, 4); Watch(between, 2);
+	follow.Start(between, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, between, 0) == -1);
+	Seat(between.tables[0], 1, 2);
+	EXPECT(Move(follow, between, 0) == 0);
+}
+
+// A stream PC lets a set go once its pair is gone, and a set with no length
+// holds it only for its games.
+void StreamFollowerLetsAnEmptySetGo() {
+	auto room = Room();
+	Seat(room.tables[1], 5, 6); Play(room.tables[1]);
+	Seat(room.tables[2], 3, 4); room.tables[2].rules.format = SetFormat::Ft3; room.tables[2].score[1] = 2;
+	Watch(room, 2);
+	RoomFollow follow;
+	follow.Start(room, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, room, 0) == -1);
+	room.tables[2].p2 = 0; room.tables[2].phase = TablePhase::Idle;
+	EXPECT(Move(follow, room, 0) == 1);
+	auto open = Room();
+	Seat(open.tables[2], 3, 4); open.tables[2].score[0] = 3; open.tables[2].score[1] = 2;
+	Watch(open, 2);
+	Seat(open.tables[0], 1, 2);
+	follow.Start(open, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, open, 0) == 0);
+}
+
+// A stream PC does not stay for a pair, or a set's score, that plays no game:
+// after StreamIdleMs with no game under way it goes to the game being played.
+// A table 1 that takes no more spectators does not keep it from the others.
+void StreamFollowerLeavesAnIdleTable() {
+	auto room = Room();
+	Seat(room.tables[0], 1, 2);
+	Seat(room.tables[1], 3, 4); Play(room.tables[1]);
+	Watch(room, 0);
+	RoomFollow follow;
+	follow.Start(room, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, room, 0) == -1);
+	EXPECT(Move(follow, room, StreamIdleMs - 1) == -1);
+	EXPECT(Move(follow, room, StreamIdleMs) == 1);
+	// A set left at 1-0, its pair still seated.
+	auto set = Room();
+	Seat(set.tables[2], 5, 6); set.tables[2].rules.format = SetFormat::Ft2; set.tables[2].score[0] = 1;
+	Seat(set.tables[3], 7, 8); Play(set.tables[3]);
+	Watch(set, 2);
+	follow.Start(set, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, set, 1000) == -1);
+	EXPECT(Move(follow, set, 1000 + StreamIdleMs) == 3);
+	// Table 1 full of spectators, a game at table 3.
+	auto full = Room();
+	Seat(full.tables[0], 1, 2);
+	for (MemberId id = 100; full.tables[0].spectators.size() < MaxSpectators; ++id) full.tables[0].spectators.push_back(id);
+	Seat(full.tables[2], 3, 4); Play(full.tables[2]);
+	follow.Start(full, FollowPolicy::StreamHost);
+	EXPECT(Move(follow, full, 0) == 2);
 }
 
 // One move at a time: none is decided while one is on its way. A move the
@@ -421,6 +501,9 @@ int main() {
 	ArrivalWaitsForItsGame();
 	LowestPlayableTableWins();
 	StreamFollowerWaitsAtTableOne();
+	StreamFollowerHoldsTheSet();
+	StreamFollowerLetsAnEmptySetGo();
+	StreamFollowerLeavesAnIdleTable();
 	OneMoveInFlight();
 	EndsWithAPlace();
 	LockInEndsFollowing();
