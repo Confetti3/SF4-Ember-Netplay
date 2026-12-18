@@ -30,7 +30,7 @@ struct Offsets {
     bool Identity() const { return yaw == 0 && pitch == 0 && zoom == 1 && panX == 0 && panY == 0 && roll == 0 && fov == 0; }
 };
 constexpr float MaxPitch = 1.45f, MinZoom = 0.2f, MaxZoom = 4.f, MaxFov = 1.6f, MinFov = 0.15f, MaxPan = 6.f;
-inline float Clamp(float v, float lo, float hi) { return std::min(std::max(v, lo), hi); }
+inline float Clamp(float v, float lo, float hi) { return (std::min)((std::max)(v, lo), hi); }
 // The offsets kept to what looks sensible; NaN becomes the neutral value.
 inline Offsets Limit(Offsets o) {
     const auto finite = [](float v, float neutral) { return std::isfinite(v) ? v : neutral; };

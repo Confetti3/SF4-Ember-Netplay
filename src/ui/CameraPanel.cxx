@@ -365,7 +365,7 @@ void DrawBar(const camera::Settings& s, const ReplayBar& bar, int total, float u
     // The wheel over the bar scrubs a frame at a time (Shift: ten), up going back.
     if (ImGui::IsItemHovered() && ImGui::GetIO().MouseWheel != 0) StepBack(bar, static_cast<int>(std::lround(ImGui::GetIO().MouseWheel)) * (ImGui::GetIO().KeyShift ? 10 : 1));
     draw->AddRectFilled(p0, ImVec2(p0.x + w, p0.y + h), c.button);
-    // Before the floor the replay was not played under these controls: no jump goes back there.
+    // Before the floor (the frame the video editor opened at) no snapshot was taken: no jump goes back there.
     if (phone.Floor() > 0) draw->AddRectFilled(p0, ImVec2(xOf(phone.Floor()), p0.y + h), v2::color::Alpha(c.border, 0.6f));
     draw->AddRect(p0, ImVec2(p0.x + w, p0.y + h), c.border);
     for (int f = 0; f < total; f += 60) {
@@ -562,6 +562,9 @@ void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views
     if (!s_fileSet) { camera::Phone().SetFile(views); s_fileSet = true; }
     s_reserve = 0;
     if (s_focused && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F12, false) && !frame.offered.empty()) s_open = !s_open;
+    // The video editor is drawn: the one fact the playback and this panel both read (Music settings takes the frame from it).
+    const bool editor = replay.on && !frame.settings && frame.shown == PanelView::Editor;
+    camera::Phone().SetEditing(editor);
     if (frame.settings) { if (DrawMusicSettings(music)) ShutSettings(); return; }
     if (!frame.shown) return;
     // What the panel's window takes of the screen's width, at the menu's unit as FitUnit asks.
@@ -569,7 +572,7 @@ void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views
     if (*frame.shown == PanelView::Music) { DrawMusicWindow(music, FitUnit(side)); return; }
     const auto settings = camera::Phone().Get();
     Keys(settings, replay);
-    if (!replay.on || !Editing()) { DrawWindow(settings, replay, FitUnit(side), 0, music); return; }
+    if (!editor) { DrawWindow(settings, replay, FitUnit(side), 0, music); return; }
     // The editor: the panel over the timeline, both at the unit the wider of the two fits the screen at. The row
     // and the timeline's height are measured here, before either window begins.
     const TimelineRow row = RowOf(settings, replay);

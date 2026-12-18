@@ -113,6 +113,17 @@ public:
     // `play`: the replay goes on playing there (a loop); otherwise it waits at the frame.
     void AskSeek(int frame, bool play = false) { seekFrame_ = (std::max)(frame, 0); seekPlay_ = play; seekAsked_ = true; }
     bool TakeSeek(int& frame, bool& play) { if (!seekAsked_.exchange(false)) return false; frame = seekFrame_; play = seekPlay_; return true; }
+    // A loop plays the span from the picked key to the next over and over: asks the jump back to its start once `frame` is outside it.
+    // The loop is a video editor feature (the jump back needs the editor's snapshots), so with the editor shut it asks nothing.
+    bool AskLoop(int frame) {
+        const Settings now = Get(); const int n = static_cast<int>(now.keys.size());
+        if (!Editing() || !now.loop || now.selected < 0 || n < 2) return false;
+        const int a = now.keys[now.selected < n - 1 ? now.selected : now.selected - 1].frame, b = now.keys[now.selected < n - 1 ? now.selected + 1 : now.selected].frame;
+        // The jump back cannot go before the floor: a span wholly before it asks nothing, one that holds it loops from the floor.
+        const int start = (std::max)(a, Floor());
+        if (b <= start || (frame >= start && frame < b)) return false;
+        AskSeek(start, true); return true;
+    }
     bool TakeSeek(int& frame) { bool play; return TakeSeek(frame, play); }
     void SetGoal(int round, int frame, bool play = false) { std::lock_guard<std::mutex> hold(goalLock_); goalRound_ = round; goalFrame_ = frame; goalPlay_ = play; goal_ = true; }
     bool GoalPlay() const { std::lock_guard<std::mutex> hold(goalLock_); return goalPlay_; }
@@ -120,9 +131,12 @@ public:
     bool Goal(int& round, int& frame) const { std::lock_guard<std::mutex> hold(goalLock_); round = goalRound_; frame = goalFrame_; return goal_; }
     void SetSeek(Seek state) { seek_ = static_cast<int>(state); }
     Seek GetSeek() const { return static_cast<Seek>(seek_.load()); }
-    // The earliest frame a jump back can reach: the first snapshot of the round (the controls take the playback over at the fight, not at frame 0).
+    // The earliest frame a jump back can reach: the first snapshot of the round (taken where the video editor opened, not at the fight's start).
     void SetFloor(int frame) { floor_ = frame; }
     int Floor() const { return floor_; }
+    // The video editor is open over a replay Ember plays (the panel's editor view, shown): the playback snapshots only then.
+    void SetEditing(bool editing) { editing_ = editing; }
+    bool Editing() const { return editing_; }
     // The frames of the replay's round now playing (0 outside a replay).
     void SetTotal(int frames) { total_ = frames; }
     int Total() const { return total_; }
@@ -148,7 +162,7 @@ private:
         }
         settings_.gliding = false;
     }
-    std::atomic<bool> offered_{false}, inUse_{false};
+    std::atomic<bool> offered_{false}, inUse_{false}, editing_{false};
     std::atomic<bool> renderAsked_{false}, cancelAsked_{false};
     std::atomic<int> render_{0};
     std::atomic<int> frame_{-1}, total_{0}, seek_{0}, seekFrame_{0}, floor_{0};

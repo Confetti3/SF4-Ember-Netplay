@@ -146,7 +146,18 @@ int main() {
             tl.AskSeek(10, true); bool play = false;
             Require(tl.TakeSeek(frame, play) && frame == 10 && play, "A seek must carry whether the replay plays on");
             tl.Order({{"loop", true}}, error);
+            // The loop belongs to the video editor: past the span's end it jumps back to the span's start only while the editor is open.
+            tl.Order({{"selectKey", 0}}, error); const int span = tl.Get().keys[0].frame, end = tl.Get().keys[1].frame; int to = -1;
+            tl.SetEditing(false); tl.TakeSeek(to);
+            Require(!tl.AskLoop(end + 1) && !tl.TakeSeek(to), "A loop must ask no jump with the video editor shut");
+            tl.SetEditing(true);
+            Require(!tl.AskLoop(span) && tl.AskLoop(end) && tl.TakeSeek(to, play) && to == span && play, "A loop must jump back to its start past its end with the editor open");
             Require(tl.Get().loop, "The loop must turn on");
+            // The first snapshot of the round is the floor: a loop wholly before it asks nothing, one that holds it loops from the floor.
+            tl.SetFloor(end); Require(!tl.AskLoop(end + 5) && !tl.TakeSeek(to), "A loop before the first snapshot must ask no jump");
+            const int mid = span + (end - span) / 2; tl.SetFloor(mid);
+            Require(!tl.AskLoop(mid) && tl.AskLoop(end) && tl.TakeSeek(to, play) && to == mid && play, "A loop over the floor must jump back to the floor");
+            tl.SetFloor(0);
             tl.ClearGoal();
             Require(!tl.Goal(round, frame) && tl.GetSeek() == Seek::None, "A cleared goal must be gone");
             // A jump back, asked at frame 1140 for 1080: while its snapshot waits (Back) the battle is still the one it
