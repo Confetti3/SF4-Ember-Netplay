@@ -30,6 +30,6 @@ void ApplicationShell::UpdateHostedPublicRoom(const ShellView& v,double now) {
 void ApplicationShell::FollowAsStreamHost(const ShellView& v) {
  if(!v.hostPublicRoom||v.room.roomEpoch==streamFollowEpoch_||!room::FindMember(v.room,v.room.localMember)||v.room.tournament.Active())return;
  streamFollowEpoch_=v.room.roomEpoch;
- if(room::PlaceOf(v.room,v.room.localMember).kind==room::Place::Kind::None)follow_.Start(v.room,true);
+ if(room::PlaceOf(v.room,v.room.localMember).kind==room::Place::Kind::None)follow_.Start(v.room,room::FollowPolicy::StreamHost);
 }
 } }
