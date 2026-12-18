@@ -7137,6 +7137,9 @@ msgstr "O jogo travou. Envie para a equipe do SF4 Ember Netplay os arquivos de %
 msgid "launcher.game_crashed_sending"
 msgstr "O jogo travou. Enviar relatórios de problemas está ligado, então o relatório está sendo enviado, com o dump pequeno se a falha gerou um. Os arquivos também estão em %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "O jogo travou ao carregar a física do cabelo e da roupa de um lutador. Os arquivos desse traje não combinam entre si, o que costuma vir de um mod de trajes. Remova ou reinstale seus mods de trajes, ou verifique os arquivos do jogo no Steam."
+
 msgid "launcher.start_failed_sending"
 msgstr "Falha ao iniciar ou injetar no jogo. Enviar relatórios de problemas está ligado, então o relatório está sendo enviado. O log do inicializador fica em %APPDATA%\\sf4e\\logs."
 

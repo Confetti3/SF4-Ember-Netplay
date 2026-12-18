@@ -7137,6 +7137,9 @@ msgstr "Le jeu a planté. Envoyez à l'équipe SF4 Ember Netplay les fichiers de
 msgid "launcher.game_crashed_sending"
 msgstr "Le jeu a planté. Envoyer les rapports de problèmes est activé : son rapport est en cours d'envoi, avec le petit vidage si le plantage en a écrit un. Les fichiers se trouvent aussi dans %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "Le jeu a planté en chargeant la physique des cheveux et des vêtements d'un combattant. Les fichiers de ce costume ne correspondent pas entre eux, ce qui vient en général d'un mod de costume. Retirez ou réinstallez vos mods de costumes, ou vérifiez les fichiers du jeu dans Steam."
+
 msgid "launcher.start_failed_sending"
 msgstr "Échec du lancement ou de l'injection. Envoyer les rapports de problèmes est activé : le rapport est en cours d'envoi. Le journal du lanceur se trouve dans %APPDATA%\\sf4e\\logs."
 

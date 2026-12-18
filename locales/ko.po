@@ -7137,6 +7137,9 @@ msgstr "게임이 충돌했습니다. %APPDATA%\\sf4e\\logs 폴더의 파일(sf4
 msgid "launcher.game_crashed_sending"
 msgstr "게임이 충돌했습니다. 문제 보고서 보내기가 켜져 있어 보고서를 보내는 중입니다(작은 덤프가 있으면 포함). 파일은 %APPDATA%\\sf4e\\logs 폴더에도 있습니다."
 
+msgid "launcher.costume_files_crashed"
+msgstr "파이터의 머리카락과 옷 물리를 불러오는 중에 게임이 충돌했습니다. 그 의상의 파일끼리 맞지 않으며, 보통 의상 모드 때문입니다. 의상 모드를 제거하거나 다시 설치하거나, Steam에서 게임 파일을 확인하세요."
+
 msgid "launcher.start_failed_sending"
 msgstr "게임 실행 또는 인젝션에 실패했습니다. 문제 보고서 보내기가 켜져 있어 보고서를 보내는 중입니다. 런처 로그는 %APPDATA%\\sf4e\\logs 폴더에 있습니다."
 

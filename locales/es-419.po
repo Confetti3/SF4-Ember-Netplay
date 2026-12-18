@@ -7137,6 +7137,9 @@ msgstr "El juego falló. Envía al equipo de SF4 Ember Netplay los archivos de %
 msgid "launcher.game_crashed_sending"
 msgstr "El juego falló. Enviar reportes de problemas está activado, así que se está enviando su reporte, con el volcado pequeño si el fallo lo generó. Los archivos también están en %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "El juego falló al cargar la física del pelo y la ropa de un luchador. Los archivos de ese traje no coinciden entre sí, algo que suele venir de un mod de trajes. Quita o reinstala tus mods de trajes, o verifica los archivos del juego en Steam."
+
 msgid "launcher.start_failed_sending"
 msgstr "No se pudo iniciar o inyectar el juego. Enviar reportes de problemas está activado, así que se está enviando su reporte. El registro del iniciador está en %APPDATA%\\sf4e\\logs."
 

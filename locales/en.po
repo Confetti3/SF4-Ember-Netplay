@@ -6746,6 +6746,9 @@ msgstr "The game crashed. Please send the files in %APPDATA%\\sf4e\\logs (sf4e.l
 msgid "launcher.game_crashed_sending"
 msgstr "The game crashed. Send problem reports is on, so its report is being sent, with the small dump if the crash wrote one. The files are also in %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "The game crashed while loading a fighter's hair and cloth physics. That costume's files do not match each other, which usually comes from a costume mod. Remove or reinstall your costume mods, or verify the game files in Steam."
+
 msgid "launcher.start_failed_sending"
 msgstr "Game startup or injection failed. Send problem reports is on, so its report is being sent. The launcher log is in %APPDATA%\\sf4e\\logs."
 

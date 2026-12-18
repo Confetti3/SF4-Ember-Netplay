@@ -7137,6 +7137,9 @@ msgstr "Hra spadla. Pošlete prosím týmu SF4 Ember Netplay soubory ze složky 
 msgid "launcher.game_crashed_sending"
 msgstr "Hra spadla. Odesílání hlášení problémů je zapnuté, proto se odesílá hlášení s malým výpisem, pokud ho pád zapsal. Soubory jsou také ve složce %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "Hra spadla při načítání fyziky vlasů a oblečení bojovníka. Soubory tohoto kostýmu k sobě nepasují, což obvykle způsobí mód kostýmu. Odeberte nebo znovu nainstalujte módy kostýmů, nebo ověřte soubory hry ve Steamu."
+
 msgid "launcher.start_failed_sending"
 msgstr "Spuštění hry nebo injekce selhala. Odesílání hlášení problémů je zapnuté, proto se odesílá hlášení. Protokol spouštěče je v %APPDATA%\\sf4e\\logs."
 

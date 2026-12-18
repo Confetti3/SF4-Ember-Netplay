@@ -7137,6 +7137,9 @@ msgstr "ゲームがクラッシュしました。%APPDATA%\\sf4e\\logs 内の�
 msgid "launcher.game_crashed_sending"
 msgstr "ゲームがクラッシュしました。「問題レポートを送信」がオンなので、レポートを送信しています（小さなダンプがある場合は含めます）。ファイルは %APPDATA%\\sf4e\\logs にもあります。"
 
+msgid "launcher.costume_files_crashed"
+msgstr "ファイターの髪と服の物理を読み込む途中でゲームがクラッシュしました。その衣装のファイル同士が合っていません。多くの場合、衣装MODが原因です。衣装MODを外すか入れ直すか、Steamでゲームファイルを検証してください。"
+
 msgid "launcher.start_failed_sending"
 msgstr "ゲームの起動または組み込みに失敗しました。「問題レポートを送信」がオンなので、レポートを送信しています。ランチャーのログは %APPDATA%\\sf4e\\logs にあります。"
 
