@@ -3824,6 +3824,8 @@ msgstr "Per scrivere serve una tastiera. Invio manda il messaggio; Su e Giù sco
 
 msgid "chat.hint"
 msgstr "Scrivi un messaggio"
+msgid "chat.say.detail"
+msgstr "Scrivi alla sala senza lasciare questa schermata. Accetta lo invia; Indietro tiene ciò che hai scritto."
 
 msgid "chat.send"
 msgstr "Invia"

@@ -3824,6 +3824,8 @@ msgstr "Psaní vyžaduje klávesnici. Enter odešle zprávu; šipky nahoru a dol
 
 msgid "chat.hint"
 msgstr "Napište zprávu"
+msgid "chat.say.detail"
+msgstr "Napište místnosti, aniž byste opustili tuto obrazovku. Přijmout zprávu odešle, Zpět ponechá, co jste napsali."
 
 msgid "chat.send"
 msgstr "Odeslat"

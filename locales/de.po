@@ -3824,6 +3824,8 @@ msgstr "Zum Tippen wird eine Tastatur benötigt. Enter sendet; Pfeil hoch und ru
 
 msgid "chat.hint"
 msgstr "Nachricht schreiben"
+msgid "chat.say.detail"
+msgstr "An den Raum schreiben, ohne diesen Bildschirm zu verlassen. Annehmen sendet, Zurück behält das Geschriebene."
 
 msgid "chat.send"
 msgstr "Senden"

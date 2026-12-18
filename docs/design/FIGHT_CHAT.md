@@ -73,11 +73,22 @@ Settings row and the validity check all read. The message key is another
 says Off leaves no key. The scope and key the preferences hold are rows of their tables;
 only `Valid` takes an unchecked value.
 
+## Room chat outside a fight
+
+Between games the room's draft has two more editors, both the menu's text editor
+(`GameMenu`, the on-screen keyboard on a pad) over the outbox's draft
+(`ApplicationShell__ChatEditor.cxx`): the board's message row (`room-say`) and the
+message box the Chat shortcut (View, C) opens over any screen other than the board and
+Chat (`quick-chat`, a shell row there only while the box is open). Each keystroke is the
+draft (`ChatOutbox::Follow`), so Back keeps it and it counts as typing; Accept sends it as
+the Chat screen's Enter does.
+
 ## Not done here
 
-- Typing on a pad. The message box needs a keyboard, which every PC has beside the pad;
-  the on-screen keyboard is the menu's (`GameMenu`), which a fight keeps away. A pad has
-  the room board's chat between games.
+- Typing on a pad over a fight. The message box needs a keyboard, which every
+  PC has beside the pad; the on-screen keyboard is the menu's (`GameMenu`), which a fight
+  keeps away. A pad has the room board's message row and the box over a menu between
+  games.
 - A typed message inside the room's one-a-second rule is refused by the room, as on the
   Chat screen: the draft stays, and Enter sends it again.
 - A Chat row on the post-match prompt: that prompt is a ten-second rematch decision, and
