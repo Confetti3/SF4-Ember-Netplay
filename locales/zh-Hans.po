@@ -627,9 +627,6 @@ msgstr "中继"
 msgid "network.relay_chip"
 msgstr "中继：{0}"
 
-msgid "network.relay_detail"
-msgstr "帮助游戏找到其他玩家的中继服务器。只有无法直连时，对战流量才会经过它。"
-
 msgid "network.relay_connected"
 msgstr "{0} · 已连接"
 

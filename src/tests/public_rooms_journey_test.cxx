@@ -12,7 +12,7 @@ namespace {
 void ListJourney(){
  Journey j;auto& h=j.h;
  h.Screen("online");Check(j.row("public-rooms")&&j.row("public-rooms")->enabled,"Online play does not offer Public rooms");
- Check(j.row("relay")&&j.row("relay")->info&&j.row("network")&&j.row("network")->info,"The route rows lost their information role");
+ Check(!j.row("relay")&&j.row("network")&&j.row("network")->info,"The route is not one information row");
  h.Choose("public-rooms");h.Frame(0,2);
  // Home already asks for the trusted services in the background; Public rooms
  // waits for that answer rather than asking again.

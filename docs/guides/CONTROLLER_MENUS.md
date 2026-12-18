@@ -16,7 +16,7 @@ Select a text row before typing or pasting with a physical keyboard. Enter accep
 
 Choose Online Play, then Create Room or Join Room. Create retains populated defaults. Join prioritizes Paste Invitation and Join. While connected, Online Play returns to your room.
 
-![Online play with Relay and Network status](../images/guides/controller_menus/online.webp)
+![Online play with its Network status](../images/guides/controller_menus/online.webp)
 
 The room overview follows SF6's Custom Room composition: four stacked battle slots on the left, members above chat on the right, and the room's actions (Members, Chat, Table options, Room settings, Copy invitation, Leave room) sharing the right column beneath them, with the focused entry's explanation on a line below. The board opens on Ready up (Rematch after a set) while you have a seat, on the table you queue at, on the action bar while you watch, otherwise on the first table or cabinet with a free seat. LB and RB (Page Up and Page Down, LP and HP on a stick) step between the tables, the action bar, Members and Chat, round at the ends, each time back on the row you last focused there. The D-pad moves to the row drawn nearest that way; Left and Right on the action bar go along it, from the end of one of its lines to the start of the next, and stop at its ends. Narrow layouts show the tables, Members and Chat one at a time under tabs, which LB and RB step instead, each tab also back on the row you last focused there.
 

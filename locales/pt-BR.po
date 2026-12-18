@@ -627,9 +627,6 @@ msgstr "Retransmissão"
 msgid "network.relay_chip"
 msgstr "Retransmissão: {0}"
 
-msgid "network.relay_detail"
-msgstr "O servidor de retransmissão que ajuda seu jogo a encontrar outros jogadores. O tráfego da partida passa por ele só quando uma conexão direta não é possível."
-
 msgid "network.relay_connected"
 msgstr "{0} · conectado"
 

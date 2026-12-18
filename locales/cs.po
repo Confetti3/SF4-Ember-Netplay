@@ -627,9 +627,6 @@ msgstr "Server"
 msgid "network.relay_chip"
 msgstr "Server: {0}"
 
-msgid "network.relay_detail"
-msgstr "Zprostředkující server, který hře pomáhá najít ostatní hráče. Data zápasu přes něj jdou jen tehdy, když přímé spojení není možné."
-
 msgid "network.relay_connected"
 msgstr "{0} · připojeno"
 

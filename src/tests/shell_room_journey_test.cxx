@@ -371,20 +371,19 @@ static void RoomBoardJourneys() {
  Check(h.shell.Navigation().Screen()=="assignment"&&Is<commands::Input>(h.actions.back(),[](const commands::Input& i){return i.inputAction==input::Action::Cancel;}),"Assignment Back did not only cancel capture");
  h.view.inputCapture=input::Capture::Idle;h.Frame();Check(h.shell.Navigation().Screen()=="player","Assignment lost return destination");
  h.Screen("home");h.Choose("online");Check(h.shell.Navigation().Screen()=="online","Online route");
- // The Online screen tells the player, for information only, which relay this PC uses
- // and how its network treats a direct connection. The rows take focus but Select does nothing.
+ // The Online screen tells the player, for information only, how its network treats a
+ // direct connection, in one row (the relay is its pane's other fact and the header chip).
+ // The row takes focus but Select does nothing.
  {
   std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r){rows=r;});
   const auto row=[&](const char* id){return std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});};
   h.Frame();
-  Check(row("relay")!=rows.end()&&row("network")!=rows.end()&&row("relay")->info&&row("network")->info,"Online lacks the relay and network rows");
-  Check(row("relay")->value==loc::T("connection.checking")&&row("network")->value==loc::T("connection.checking"),"Unreported network is not shown as checking");
+  Check(row("relay")==rows.end()&&row("network")!=rows.end()&&row("network")->info,"Online lacks its one network row");
+  Check(row("network")->value==loc::T("connection.checking"),"Unreported network is not shown as checking");
   h.view.netReport.reported=true;h.view.netReport.relay="euc1";h.view.netReport.relayConnected=true;h.view.netReport.nat=NatClass::Strict;h.Frame();
-  Check(row("relay")->value==loc::Tf("network.relay_connected",loc::T("network.relay_euc1"))&&row("network")->value==loc::T("network.nat_strict")&&
-   row("network")->detail==loc::T("network.nat_detail_strict"),"Online shows the wrong relay or network class");
+  Check(row("network")->value==loc::T("network.nat_strict")&&row("network")->detail==loc::T("network.nat_detail_strict"),"Online shows the wrong network class");
   h.view.netReport.relayConnected=false;h.view.netReport.nat=NatClass::NoUdp;h.view.netReport.captivePortal=true;h.Frame();
-  Check(row("relay")->value==loc::Tf("network.relay_connecting",loc::T("network.relay_euc1"))&&row("network")->value==loc::T("network.nat_no_udp")&&
-   row("network")->detail.find(loc::T("network.captive_portal"))!=std::string::npos,"A disconnected relay or captive portal is not shown");
+  Check(row("network")->value==loc::T("network.nat_no_udp")&&row("network")->detail.find(loc::T("network.captive_portal"))!=std::string::npos,"A captive portal is not shown");
   h.view.controllerReady=h.view.canOpenRoom=false;h.Frame();
   Check(!row("create")->enabled&&row("create")->quiet&&row("create")->detail==loc::T("room.controller_required")&&row("public-rooms")->detail==loc::T("room.controller_required"),"Online rows without a controller do not ask for one");
   h.view.controllerReady=true;h.view.network=netplay::NetworkAvailability::Starting;h.Frame();

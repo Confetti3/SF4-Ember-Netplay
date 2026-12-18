@@ -628,9 +628,6 @@ msgstr "Relay"
 msgid "network.relay_chip"
 msgstr "Relay: {0}"
 
-msgid "network.relay_detail"
-msgstr "The relay server that helps your game find other players. Match traffic goes through it only when a direct connection is not possible."
-
 msgid "network.relay_connected"
 msgstr "{0} · connected"
 
