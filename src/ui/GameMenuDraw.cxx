@@ -797,9 +797,13 @@ void GameMenu::DrawHintBar(Frame& f, v2::Box bar) {
     } else if (listEnabled) {
         MenuEntry shown;
         if (focused) { shown = *focused; shown.enabled = feedback_.Enabled(*focused); }
-        if (const char* primary = MenuPrimaryHint(focused ? &shown : nullptr)) hint(MenuSelectGlyph(), primary, MenuInput::Select);
+        // The bar names what Select and Left/Right do now: on the tab strip, nothing of a row's (Focus).
+        const char* primary = MenuPrimaryHint(focused ? &shown : nullptr);
+        const std::string adjust = MenuAdjustHint(shown);
+        if (MenuProbesActive()) { ReportMenuCardText("hint-select", primary ? primary : ""); ReportMenuCardText("hint-adjust", adjust); }
+        if (primary) hint(MenuSelectGlyph(), primary, MenuInput::Select);
         if (!backInert) hint(MenuBackGlyph(), backHint.empty() ? loc::T("common.back") : backHint, MenuInput::Back);
-        if (const std::string adjust = MenuAdjustHint(shown); !adjust.empty()) hint(KeyboardPrompts() ? "keys-horizontal" : "horizontal", adjust, MenuInput::Right);
+        if (!adjust.empty()) hint(KeyboardPrompts() ? "keys-horizontal" : "horizontal", adjust, MenuInput::Right);
     }
     if (!dialog) {
         for (const auto& h : shortcutHints) hint(h.glyph, h.label, h.press);
