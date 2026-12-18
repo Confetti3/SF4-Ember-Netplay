@@ -5847,6 +5847,9 @@ msgstr "Připraven"
 msgid "postmatch.state.left"
 msgstr "Místo uvolněno"
 
+msgid "postmatch.state.queued"
+msgstr "Ve frontě"
+
 msgid "postmatch.ultra.detail"
 msgstr "Šipky vlevo a vpravo mění vaši Ultru pro další hru. S novou Ultrou se další hra nejprve načte."
 

@@ -5847,6 +5847,9 @@ msgstr "Pronto"
 msgid "postmatch.state.left"
 msgstr "Ha lasciato il posto"
 
+msgid "postmatch.state.queued"
+msgstr "In coda"
+
 msgid "postmatch.ultra.detail"
 msgstr "Sinistra e Destra cambiano la tua Ultra per la prossima partita. Con una nuova Ultra, la prossima partita si carica prima."
 

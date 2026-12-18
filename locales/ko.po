@@ -5847,6 +5847,9 @@ msgstr "준비"
 msgid "postmatch.state.left"
 msgstr "자리 비움"
 
+msgid "postmatch.state.queued"
+msgstr "대기열에 있음"
+
 msgid "postmatch.ultra.detail"
 msgstr "좌우로 다음 게임의 울트라 콤보를 바꿉니다. 새 울트라 콤보로 바꾸면 다음 게임을 먼저 불러옵니다."
 

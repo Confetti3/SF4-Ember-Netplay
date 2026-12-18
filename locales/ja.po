@@ -5847,6 +5847,9 @@ msgstr "準備完了"
 msgid "postmatch.state.left"
 msgstr "席を離れた"
 
+msgid "postmatch.state.queued"
+msgstr "順番待ち"
+
 msgid "postmatch.ultra.detail"
 msgstr "左右で次の試合のウルトラコンボを変更します。新しいウルトラコンボにすると、次の試合は読み込んでから始まります。"
 

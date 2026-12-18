@@ -5847,6 +5847,9 @@ msgstr "Gotowe"
 msgid "postmatch.state.left"
 msgstr "Poza miejscem"
 
+msgid "postmatch.state.queued"
+msgstr "W kolejce"
+
 msgid "postmatch.ultra.detail"
 msgstr "Lewo i Prawo zmieniają twoją Ultrę na następną grę. Z nową Ultrą następna gra najpierw się wczyta."
 

@@ -5847,6 +5847,9 @@ msgstr "Listo"
 msgid "postmatch.state.left"
 msgstr "Dejó el asiento"
 
+msgid "postmatch.state.queued"
+msgstr "En cola"
+
 msgid "postmatch.ultra.detail"
 msgstr "Izquierda y Derecha cambian tu Ultra para la siguiente partida. Con un Ultra nuevo, la siguiente partida carga primero."
 

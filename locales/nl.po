@@ -5815,7 +5815,7 @@ msgid "postmatch.queue_waiting"
 msgstr "Geen rematch zolang er iemand in de wachtrij staat."
 
 msgid "postmatch.queue_next"
-msgstr "{0} speelt hierna. De room wisselt de plaatsen."
+msgstr "{0} speelt hierna. De kamer wisselt de plaatsen."
 
 msgid "postmatch.not_seated"
 msgstr "Je zit niet meer aan deze tafel."
@@ -5846,6 +5846,9 @@ msgstr "Klaar"
 
 msgid "postmatch.state.left"
 msgstr "Plek verlaten"
+
+msgid "postmatch.state.queued"
+msgstr "In wachtrij"
 
 msgid "postmatch.ultra.detail"
 msgstr "Links en Rechts wisselen je Ultra voor het volgende potje. Met een nieuwe Ultra laadt het volgende potje eerst."

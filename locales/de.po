@@ -5847,6 +5847,9 @@ msgstr "Bereit"
 msgid "postmatch.state.left"
 msgstr "Platz verlassen"
 
+msgid "postmatch.state.queued"
+msgstr "Wartend"
+
 msgid "postmatch.ultra.detail"
 msgstr "Links und Rechts wechseln Ihr Ultra für das nächste Spiel. Mit einem neuen Ultra lädt das nächste Spiel zuerst."
 

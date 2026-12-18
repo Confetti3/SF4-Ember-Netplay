@@ -5847,6 +5847,9 @@ msgstr "Prêt"
 msgid "postmatch.state.left"
 msgstr "A quitté sa place"
 
+msgid "postmatch.state.queued"
+msgstr "Dans la file"
+
 msgid "postmatch.ultra.detail"
 msgstr "Gauche et Droite changent votre Ultra pour la partie suivante. Avec un nouvel Ultra, la partie suivante se charge d'abord."
 
