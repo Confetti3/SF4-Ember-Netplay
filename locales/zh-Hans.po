@@ -78,6 +78,9 @@ msgstr "游戏异常退出。请查看启动器日志（%APPDATA%\\sf4e\\logs\\l
 msgid "launcher.steam_runs_as_admin"
 msgstr "Steam 正以管理员身份运行，因此游戏无法连接到 Steam。请关闭 Steam，以普通方式重新启动后重试。以管理员身份启动 Ember 也可以，但这样不会安装更新。"
 
+msgid "launcher.start_blocked"
+msgstr "Windows 或你的杀毒软件阻止了游戏启动。请在杀毒软件中允许 Ember 文件夹和游戏文件夹，然后重试。错误编号在启动器日志 %APPDATA%\\sf4e\\logs\\launcher.log 中。"
+
 msgid "launcher.game_crashed"
 msgstr "游戏崩溃了。如愿协助修复，请选择下方的“发送此报告”。也可以自己发送 %APPDATA%\\sf4e\\logs 中的文件。"
 

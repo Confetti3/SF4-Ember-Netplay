@@ -78,6 +78,9 @@ msgstr "El juego terminó con un error. Revisa el registro del iniciador en %APP
 msgid "launcher.steam_runs_as_admin"
 msgstr "El juego no pudo conectarse a Steam porque Steam se está ejecutando como administrador. Cierra Steam, ábrelo normalmente y vuelve a intentarlo. Iniciar Ember como administrador también funciona, pero así no se instalan las actualizaciones."
 
+msgid "launcher.start_blocked"
+msgstr "Windows o tu antivirus impidió que el juego se iniciara. Permite la carpeta de Ember y la carpeta del juego en tu antivirus y vuelve a intentarlo. El número de error está en el registro del launcher en %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "El juego falló. Para ayudar a corregirlo, elige Enviar este reporte abajo. O envía tú mismo los archivos de %APPDATA%\\sf4e\\logs."
 

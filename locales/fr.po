@@ -78,6 +78,9 @@ msgstr "Le jeu s'est fermé avec une erreur. Consultez le journal du lanceur (%A
 msgid "launcher.steam_runs_as_admin"
 msgstr "Le jeu n'a pas pu joindre Steam, car Steam s'exécute en tant qu'administrateur. Fermez Steam, relancez-le normalement, puis réessayez. Lancer Ember en tant qu'administrateur fonctionne aussi, mais les mises à jour ne s'installent pas ainsi."
 
+msgid "launcher.start_blocked"
+msgstr "Windows ou votre antivirus a empêché le jeu de démarrer. Autorisez le dossier d'Ember et celui du jeu dans votre antivirus, puis réessayez. Le numéro d'erreur figure dans le journal du lanceur, %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "Le jeu a planté. Pour aider à corriger le problème, choisissez Envoyer ce rapport ci-dessous. Ou envoyez vous-même les fichiers de %APPDATA%\\sf4e\\logs."
 
