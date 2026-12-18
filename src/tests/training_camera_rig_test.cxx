@@ -153,6 +153,11 @@ int main() {
             tl.SetEditing(true);
             Require(!tl.AskLoop(span) && tl.AskLoop(end) && tl.TakeSeek(to, play) && to == span && play, "A loop must jump back to its start past its end with the editor open");
             Require(tl.Get().loop, "The loop must turn on");
+            // The first snapshot of the round is the floor: a loop wholly before it asks nothing, one that holds it loops from the floor.
+            tl.SetFloor(end); Require(!tl.AskLoop(end + 5) && !tl.TakeSeek(to), "A loop before the first snapshot must ask no jump");
+            const int mid = span + (end - span) / 2; tl.SetFloor(mid);
+            Require(!tl.AskLoop(mid) && tl.AskLoop(end) && tl.TakeSeek(to, play) && to == mid && play, "A loop over the floor must jump back to the floor");
+            tl.SetFloor(0);
             tl.ClearGoal();
             Require(!tl.Goal(round, frame) && tl.GetSeek() == Seek::None, "A cleared goal must be gone");
             // A jump back, asked at frame 1140 for 1080: while its snapshot waits (Back) the battle is still the one it
