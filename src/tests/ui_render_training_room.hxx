@@ -140,7 +140,7 @@ void ShootTrainingRoom(sf4e::training::View& training,sf4e::ui::OverlayLayersVie
             if(pad){SetMenuGlyphs(input::PadXInput,input::xinput::A,input::xinput::B);NoteMenuDevice(MenuInput::Down);NoteMenuDevice(0);}
             else SetMenuGlyphs(input::PadKeyboard,0,0);
             Require(MenuPromptDevice()==(pad?input::PadXInput:input::PadKeyboard),"The HUD's prompts did not follow the device");
-            layers.challenger.goNowGlyph=GoNowGlyph(MenuPromptDevice());
+            layers.challenger.goNowGlyph=GoNowGlyph(MenuPromptDevice(),false);
             for(const int shown:training::MeterShownChoices)for(const bool flat:{false,true})for(const bool recovery:{false,true}){
                 training::MeterOptions options;options.style=flat?training::MeterStyle::Flat:training::MeterStyle::Angled;options.recovery=recovery;options.shown=shown;SetTrainingMeterOptions(options);
                 const bool shot=shown==60&&!recovery;

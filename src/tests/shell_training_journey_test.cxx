@@ -235,9 +235,10 @@ void TrainingInRoom() {
  // for an Xbox pad, Enter for the keyboard and for a DirectInput pad, whose
  // buttons have no prompt art. The pad's press itself is the training pad
  // gesture's (ControllerNavigationTest: TrainingPadChord).
- Check(std::string(ui::GoNowGlyph(input::PadXInput))=="View","An Xbox pad was not offered View");
- Check(std::string(ui::GoNowGlyph(input::PadDirectInput))=="Enter","A DirectInput pad was offered a pad button");
- Check(std::string(ui::GoNowGlyph(input::PadKeyboard))=="Enter","A keyboard player was offered a pad button");
+ Check(std::string(ui::GoNowGlyph(input::PadXInput,false))=="View","An Xbox pad was not offered View");
+ Check(std::string(ui::GoNowGlyph(input::PadXInput,true))=="Enter","An Xbox pad whose Back is the fight's was offered View");
+ Check(std::string(ui::GoNowGlyph(input::PadDirectInput,false))=="Enter","A DirectInput pad was offered a pad button");
+ Check(std::string(ui::GoNowGlyph(input::PadKeyboard,false))=="Enter","A keyboard player was offered a pad button");
 }
 // A Practice room is chosen on the private Create screen only: off whenever
 // Create opens, never saved with the defaults, carried by Create room, and
@@ -735,19 +736,19 @@ void TrainingJourneys() {
   Check(told("training.command_rejected",true),"A refused reset read as done");
   v.checkpoint=hadCheckpoint;
  }
- // With View on the pad turned off, View's save and reset do nothing, and
- // the Reset and Save buttons the player bound still act.
+ // With View on the pad turned off, the game thread reads Back as the
+ // fight's (TrainingPadBackOn, TrainingButtons::backFights), so View posts no
+ // save or reset; the Reset and Save buttons the player bound still act.
  {
   reach("pad-back");press(MenuInput::Left);commands.clear();
+  Check(!TrainingPadBackOn(),"View on the pad off did not reach the game thread");
   input::TrainingPadEvent save,reset;save.kind=input::TrainingPadEvent::Kind::Save;reset.kind=input::TrainingPadEvent::Kind::Reset;
   save.generation=reset.generation=v.generation;input::TrainingControls shut;
-  ImGui::NewFrame();ApplyTrainingPadEvent(v,submit,shut,save,false);ApplyTrainingPadEvent(v,submit,shut,reset,false);ImGui::Render();
-  Check(commands.empty(),"View saved or reset with View on the pad off");
-  save.source=reset.source=input::TrainingPadEvent::Source::Bound;
   ImGui::NewFrame();ApplyTrainingPadEvent(v,submit,shut,save,false);ApplyTrainingPadEvent(v,submit,shut,reset,false);ImGui::Render();
   Check(commands.size()==3&&commands[1].action==training::Action::Save&&commands[2].action==training::Action::Restore,
    "A bound Save or Reset button did nothing with View on the pad off");
   reach("pad-back");press(MenuInput::Right);
+  Check(TrainingPadBackOn(),"View on the pad back on did not reach the game thread");
  }
  // The pad's chord on standby is Record, for its own battle.
  {
