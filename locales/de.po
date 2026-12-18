@@ -78,9 +78,6 @@ msgstr "Spiel mit Fehler beendet. Launcher-Log prüfen (%APPDATA%\\sf4e\\logs\\l
 msgid "launcher.steam_runs_as_admin"
 msgstr "Das Spiel konnte Steam nicht erreichen, weil Steam als Administrator läuft. Beenden Sie Steam, starten Sie es normal neu und versuchen Sie es erneut. Ember als Administrator zu starten geht auch, dann werden aber keine Updates installiert."
 
-msgid "launcher.steam_runs_normally"
-msgstr "Ember läuft als Administrator, Steam aber nicht, deshalb konnte das Spiel Steam nicht erreichen. Starten Sie Ember erneut ohne Administratorrechte und versuchen Sie es noch einmal."
-
 msgid "launcher.start_blocked"
 msgstr "Windows oder Ihr Virenschutz hat den Start des Spiels verhindert. Erlauben Sie den Ember-Ordner und den Spielordner im Virenschutz und versuchen Sie es erneut. Die Fehlernummer steht im Launcher-Log unter %APPDATA%\\sf4e\\logs\\launcher.log."
 

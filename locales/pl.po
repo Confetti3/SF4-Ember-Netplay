@@ -78,9 +78,6 @@ msgstr "Gra zakończyła się błędem. Sprawdź dziennik launchera w %APPDATA%\
 msgid "launcher.steam_runs_as_admin"
 msgstr "Gra nie mogła połączyć się ze Steamem, ponieważ Steam działa jako administrator. Zamknij Steam, uruchom go normalnie i spróbuj ponownie. Uruchomienie Embera jako administrator też działa, ale wtedy aktualizacje się nie instalują."
 
-msgid "launcher.steam_runs_normally"
-msgstr "Ember działa jako administrator, a Steam nie, więc gra nie mogła połączyć się ze Steamem. Uruchom Embera ponownie bez uprawnień administratora i spróbuj jeszcze raz."
-
 msgid "launcher.start_blocked"
 msgstr "Windows lub twój antywirus zablokował uruchomienie gry. Zezwól w antywirusie na folder Embera i folder gry, a potem spróbuj ponownie. Numer błędu jest w logu launchera: %APPDATA%\\sf4e\\logs\\launcher.log."
 

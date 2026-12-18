@@ -78,9 +78,6 @@ msgstr "ゲームがエラーで終了しました。ランチャーのログ（
 msgid "launcher.steam_runs_as_admin"
 msgstr "Steamが管理者として実行されているため、ゲームがSteamに接続できませんでした。Steamを終了して通常どおり起動し直してから再試行してください。Emberを管理者として起動しても動作しますが、その場合アップデートはインストールされません。"
 
-msgid "launcher.steam_runs_normally"
-msgstr "Emberは管理者として実行されていますが、Steamは管理者ではないため、ゲームがSteamに接続できませんでした。Emberを管理者権限なしで起動し直してから再試行してください。"
-
 msgid "launcher.start_blocked"
 msgstr "Windowsまたはウイルス対策ソフトがゲームの起動を止めました。ウイルス対策ソフトでEmberのフォルダーとゲームのフォルダーを許可してから再試行してください。エラー番号はランチャーのログ（%APPDATA%\\sf4e\\logs\\launcher.log）にあります。"
 
