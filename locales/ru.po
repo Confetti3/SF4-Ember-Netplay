@@ -5812,13 +5812,25 @@ msgid "postmatch.rematch"
 msgstr "Реванш"
 
 msgid "postmatch.next_game"
-msgstr "Следующая игра"
+msgstr "Следующая игра (игра {0}, до {1} побед)"
+
+msgid "postmatch.new_set"
+msgstr "Реванш: новый сет (до {0} побед)"
+
+msgid "postmatch.next_match"
+msgstr "Следующий матч"
 
 msgid "postmatch.again.detail"
 msgstr "Те же бойцы и правила. Следующая игра начнётся, как только вы оба её выберете, без возврата в комнату."
 
+msgid "postmatch.again.in_place"
+msgstr "Те же бойцы, правила и стороны. Следующий сет начнётся со счёта 0-0, как только вы оба его выберете, без возврата в комнату."
+
 msgid "postmatch.queue_waiting"
 msgstr "Реванша нет, пока кто-то ждёт в очереди."
+
+msgid "postmatch.queue_next"
+msgstr "Следующим играет {0}. Комната меняет места."
 
 msgid "postmatch.not_seated"
 msgstr "Вы больше не сидите за этим столом."
@@ -5849,6 +5861,9 @@ msgstr "Готов"
 
 msgid "postmatch.state.left"
 msgstr "Не за столом"
+
+msgid "postmatch.state.queued"
+msgstr "В очереди"
 
 msgid "postmatch.ultra.detail"
 msgstr "Влево и вправо меняют Ультра для следующей игры. С новым Ультра следующая игра сначала загрузится."

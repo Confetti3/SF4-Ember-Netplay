@@ -5812,13 +5812,25 @@ msgid "postmatch.rematch"
 msgstr "Revancha"
 
 msgid "postmatch.next_game"
-msgstr "Siguiente partida"
+msgstr "Siguiente partida (partida {0}, primero en {1})"
+
+msgid "postmatch.new_set"
+msgstr "Revancha: nuevo set (primero en {0})"
+
+msgid "postmatch.next_match"
+msgstr "Siguiente combate"
 
 msgid "postmatch.again.detail"
 msgstr "Mismos luchadores y reglas. La siguiente partida empieza en cuanto los dos la elijan, sin volver a la sala."
 
+msgid "postmatch.again.in_place"
+msgstr "Mismos luchadores, reglas y lados. El siguiente set empieza 0-0 en cuanto ambos lo elijan, sin volver a la sala."
+
 msgid "postmatch.queue_waiting"
 msgstr "No hay revancha mientras alguien espera en la cola."
+
+msgid "postmatch.queue_next"
+msgstr "{0} juega a continuación. La sala rota los asientos."
 
 msgid "postmatch.not_seated"
 msgstr "Ya no estás sentado en esta mesa."
@@ -5849,6 +5861,9 @@ msgstr "Listo"
 
 msgid "postmatch.state.left"
 msgstr "Dejó el asiento"
+
+msgid "postmatch.state.queued"
+msgstr "En cola"
 
 msgid "postmatch.ultra.detail"
 msgstr "Izquierda y Derecha cambian tu Ultra para la siguiente partida. Con un Ultra nuevo, la siguiente partida carga primero."

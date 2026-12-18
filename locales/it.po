@@ -5812,13 +5812,25 @@ msgid "postmatch.rematch"
 msgstr "Rivincita"
 
 msgid "postmatch.next_game"
-msgstr "Prossima partita"
+msgstr "Prossima partita (partita {0}, primo a {1})"
+
+msgid "postmatch.new_set"
+msgstr "Rivincita: nuovo set (primo a {0})"
+
+msgid "postmatch.next_match"
+msgstr "Prossimo incontro"
 
 msgid "postmatch.again.detail"
 msgstr "Stessi lottatori e regole. La prossima partita inizia appena la scegliete entrambi, senza tornare alla stanza."
 
+msgid "postmatch.again.in_place"
+msgstr "Stessi lottatori, regole e lati. Il set successivo parte da 0-0 appena lo scegliete entrambi, senza tornare nella stanza."
+
 msgid "postmatch.queue_waiting"
 msgstr "Niente rivincita finché qualcuno aspetta in coda."
+
+msgid "postmatch.queue_next"
+msgstr "Ora tocca a {0}. La stanza ruota i posti."
 
 msgid "postmatch.not_seated"
 msgstr "Non sei più seduto a questo tavolo."
@@ -5849,6 +5861,9 @@ msgstr "Pronto"
 
 msgid "postmatch.state.left"
 msgstr "Ha lasciato il posto"
+
+msgid "postmatch.state.queued"
+msgstr "In coda"
 
 msgid "postmatch.ultra.detail"
 msgstr "Sinistra e Destra cambiano la tua Ultra per la prossima partita. Con una nuova Ultra, la prossima partita si carica prima."

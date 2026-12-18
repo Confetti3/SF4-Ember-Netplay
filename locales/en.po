@@ -5415,13 +5415,25 @@ msgid "postmatch.rematch"
 msgstr "Rematch"
 
 msgid "postmatch.next_game"
-msgstr "Next game"
+msgstr "Next game (game {0}, first to {1})"
+
+msgid "postmatch.new_set"
+msgstr "Rematch: new set (first to {0})"
+
+msgid "postmatch.next_match"
+msgstr "Next match"
 
 msgid "postmatch.again.detail"
 msgstr "Same fighters and rules. The next game starts as soon as both of you choose it, without going back to the room."
 
+msgid "postmatch.again.in_place"
+msgstr "Same fighters, rules and sides. The next set starts at 0-0 as soon as both of you choose it, without going back to the room."
+
 msgid "postmatch.queue_waiting"
 msgstr "No rematch while someone waits in the queue."
+
+msgid "postmatch.queue_next"
+msgstr "{0} plays next. The room rotates the seats."
 
 msgid "postmatch.not_seated"
 msgstr "You are no longer seated at this table."
@@ -5452,6 +5464,9 @@ msgstr "Ready"
 
 msgid "postmatch.state.left"
 msgstr "Left the seat"
+
+msgid "postmatch.state.queued"
+msgstr "Queued"
 
 msgid "postmatch.ultra.detail"
 msgstr "Left and Right change your Ultra for the next game. With a new Ultra, the next game loads first."

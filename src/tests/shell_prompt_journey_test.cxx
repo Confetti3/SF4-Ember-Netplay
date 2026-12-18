@@ -23,7 +23,7 @@ void DecidingPromptOnStick() {
  // The set is over and the pair decides.
  t.lastSet.generation=5;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=0;t.deciding=true;t.rematch[0]=t.rematch[1]=false;
  a.view.matchResult=false;a.Frame();
- a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,t.matchGeneration,room::MatchResult::Abort};a.view.matchResult=true;a.Frame();
+ a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,{t.matchGeneration,a.view.gamesInPlace},room::MatchResult::Abort};a.view.matchResult=true;a.Frame();
  std::vector<std::string> ids;for(const auto& e:rows)ids.push_back(e.id);
  Check(a.shell.Navigation().Screen()=="post-match"&&ids==std::vector<std::string>{"rematch","new-opponent","fighter","back"},
   "A deciding Arcade prompt's buttons were not Rematch, New opponent, Character select and Back to room");
@@ -109,7 +109,7 @@ static void PostMatchUltra() {
  a.Screen("room");
  std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r){rows=r;});
  const auto row=[&](const char* id){return std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});};
- a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,t.matchGeneration,room::MatchResult::P1Win};a.view.matchResult=true;a.Frame();
+ a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,{t.matchGeneration,a.view.gamesInPlace},room::MatchResult::P1Win};a.view.matchResult=true;a.Frame();
  Check(a.shell.Navigation().Screen()=="post-match"&&a.shell.Navigation().Focus()=="again"&&row("ultra")!=rows.end()&&row("ultra")->enabled&&
   row("ultra")->adjustable&&row("ultra")->value==ui::UltraName(0,0)&&rows.back().id=="ultra","The post-match prompt offers no Ultra under the answer, or Rematch lost the focus");
  a.FocusOn("ultra");const auto sent=a.actions.size();a.Press(MenuInput::Right);
@@ -141,7 +141,7 @@ static void PostMatchRematchAfterNewOpponent() {
  std::map<std::string,std::string> words;SetMenuCardTextProbe([&](const std::string& id,const std::string& text){words[id]=text;});
  const auto row=[&](const char* id){return std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});};
  t.lastSet.generation=5;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=0;t.deciding=true;
- a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,t.matchGeneration,room::MatchResult::Abort};a.view.matchResult=true;a.Frame();
+ a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,{t.matchGeneration,a.view.gamesInPlace},room::MatchResult::Abort};a.view.matchResult=true;a.Frame();
  Check(a.shell.Navigation().Screen()=="post-match"&&row("rematch")!=rows.end()&&row("rematch")->enabled&&row("new-opponent")!=rows.end()&&row("new-opponent")->enabled,
   "A deciding prompt did not open with Rematch and New opponent");
  const auto sent=a.actions.size();a.shell.Navigation().Focus("new-opponent",rows);a.Press(MenuInput::Select);
@@ -200,8 +200,46 @@ static void PromptsKeepThePad() {
  ImGui::GetIO().AddKeyEvent(ImGuiKey_Space,false);h.Frame();
  SetMenuGlyphs(input::PadKeyboard,0,0);
 }
+// A Classic set's last game with nobody waiting: Rematch starts the next set
+// in the same battle and says so; that set's first WIN is a game inside it,
+// not the end the room recorded for the last one (SetRecord::game).
+static void SetGoesOnInPlacePrompt() {
+ using namespace sf4e;
+ Harness h;
+ JoinedRoom(h,16);h.view.session.generation.room=1;h.view.session.control=netplay::Health::Healthy;
+ h.view.room.host=1;h.view.room.revision=3;
+ room::Member local;local.id=1;local.name="Local";local.table=0;local.seat=0;h.view.room.members.push_back(local);
+ room::Member peer;peer.id=2;peer.name="Peer";peer.table=0;peer.seat=1;h.view.room.members.push_back(peer);
+ auto& t=h.view.room.tables[0];t.p1=1;t.p2=2;t.revision=7;t.matchGeneration=20;t.phase=room::TablePhase::Playing;
+ t.rules.format=room::SetFormat::Ft2;t.rules.instantRematch=true;t.score[0]=1;
+ h.Screen("room");
+ std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r){rows=r;});
+ const auto again=[&]{for(const auto& e:rows)if(e.id=="again")return e;return MenuEntry{};};
+ const auto win=[&](room::MatchResult result){
+  h.view.matchResult=false;h.Frame();
+  h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,{20,h.view.gamesInPlace},result};h.view.matchResult=true;h.Frame();};
+ win(room::MatchResult::P1Win);
+ Check(h.shell.Navigation().Screen()=="post-match"&&again().label==loc::Tf("postmatch.new_set",2)&&again().enabled&&
+  again().detail==loc::T("postmatch.again.in_place"),"A set point with nobody waiting did not offer the next set in place");
+ // Both chose it: the room records the set as the battle's first game and the next set plays on in it.
+ h.Choose("again");h.view.rematchChoices=3;h.Frame();
+ t.lastSet.generation=20;t.lastSet.game=0;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=0;t.lastSet.score[0]=2;t.score[0]=0;
+ h.view.rematchChoices=0;h.view.matchResult=false;h.view.gamesInPlace=1;h.Frame();
+ Check(h.shell.Navigation().Screen()!="post-match","The next set going on in place did not end the prompt");
+ win(room::MatchResult::P1Win);
+ Check(h.shell.Navigation().Screen()=="post-match"&&again().label==loc::Tf("postmatch.next_game",2,2),
+  "The next set's first game in the same battle read as the last set's end");
+ // A room whose cabinets move the pair on: the button says Next match, not a new set.
+ h.Choose("back");h.view.matchResult=false;h.view.session.match=netplay::MatchState::PostMatch;h.view.atMainMenu=true;h.Frame();
+ h.view.room.type=room::RoomType::Arcade;t.matchGeneration=21;t.lastSet={};t.score[0]=1;t.p1=1;t.p2=2;
+ h.view.foughtGame={0,{21,h.view.gamesInPlace},room::MatchResult::P1Win};
+ h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.matchResult=true;h.Frame();
+ Check(h.shell.Navigation().Screen()=="post-match"&&again().label==loc::T("postmatch.next_match"),"A set the cabinets move on did not say Next match");
+ SetMenuEntriesProbe({});
+}
 // Each journey has its own harness, one ImGui context at a time.
 void ButtonPromptJourneys() {
+ SetGoesOnInPlacePrompt();
  ButtonPromptsRow();
  DecidingPromptOnStick();
  PostMatchUltra();

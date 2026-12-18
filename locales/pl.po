@@ -5812,13 +5812,25 @@ msgid "postmatch.rematch"
 msgstr "Rewanż"
 
 msgid "postmatch.next_game"
-msgstr "Następna gra"
+msgstr "Następna gra (gra {0}, do {1} wygranych)"
+
+msgid "postmatch.new_set"
+msgstr "Rewanż: nowy set (do {0} wygranych)"
+
+msgid "postmatch.next_match"
+msgstr "Następny mecz"
 
 msgid "postmatch.again.detail"
 msgstr "Te same postacie i zasady. Następna gra zaczyna się, gdy obaj ją wybierzecie, bez powrotu do pokoju."
 
+msgid "postmatch.again.in_place"
+msgstr "Ci sami zawodnicy, zasady i strony. Następny set zaczyna się od 0-0, gdy tylko oboje go wybierzecie, bez powrotu do pokoju."
+
 msgid "postmatch.queue_waiting"
 msgstr "Nie ma rewanżu, gdy ktoś czeka w kolejce."
+
+msgid "postmatch.queue_next"
+msgstr "Teraz gra {0}. Pokój zmienia miejsca."
 
 msgid "postmatch.not_seated"
 msgstr "Nie siedzisz już przy tym stole."
@@ -5849,6 +5861,9 @@ msgstr "Gotowe"
 
 msgid "postmatch.state.left"
 msgstr "Poza miejscem"
+
+msgid "postmatch.state.queued"
+msgstr "W kolejce"
 
 msgid "postmatch.ultra.detail"
 msgstr "Lewo i Prawo zmieniają twoją Ultrę na następną grę. Z nową Ultrą następna gra najpierw się wczyta."

@@ -721,7 +721,7 @@ static void SettleRoomState(bool helperReady) {
 static void CallOutOpponentReady() {
 	if (!runtime->attached || !UserApp::netplay) { runtime->readyChime = {}; runtime->opponentFighterWatch = {}; return; }
 	const auto& room = UserApp::netplay->client.GetRoomSnapshot();
-	if (runtime->readyChime.Update(room, GetTickCount64())) {
+	if (runtime->readyChime.Update(room, GetTickCount64(), runtime->readyIntent.Active())) {
 		if (runtime->preferences.readySound) PlayChallengerCall(runtime->preferences.readySoundVolume);
 		AwayAlert::Announce(runtime->preferences.readySound, runtime->preferences.readySoundVolume, "the opponent readied");
 	}

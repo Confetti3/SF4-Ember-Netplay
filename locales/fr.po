@@ -5812,13 +5812,25 @@ msgid "postmatch.rematch"
 msgstr "Revanche"
 
 msgid "postmatch.next_game"
-msgstr "Partie suivante"
+msgstr "Partie suivante (partie {0}, premier à {1})"
+
+msgid "postmatch.new_set"
+msgstr "Revanche : nouveau set (premier à {0})"
+
+msgid "postmatch.next_match"
+msgstr "Match suivant"
 
 msgid "postmatch.again.detail"
 msgstr "Mêmes combattants, mêmes règles. La partie suivante démarre dès que vous la choisissez tous les deux, sans repasser par le salon."
 
+msgid "postmatch.again.in_place"
+msgstr "Mêmes combattants, mêmes règles, mêmes côtés. Le set suivant démarre à 0-0 dès que vous le choisissez tous les deux, sans repasser par le salon."
+
 msgid "postmatch.queue_waiting"
 msgstr "Pas de revanche tant que quelqu'un attend dans la file."
+
+msgid "postmatch.queue_next"
+msgstr "{0} joue ensuite. Le salon fait tourner les places."
 
 msgid "postmatch.not_seated"
 msgstr "Vous n'êtes plus assis à cette table."
@@ -5849,6 +5861,9 @@ msgstr "Prêt"
 
 msgid "postmatch.state.left"
 msgstr "A quitté sa place"
+
+msgid "postmatch.state.queued"
+msgstr "Dans la file"
 
 msgid "postmatch.ultra.detail"
 msgstr "Gauche et Droite changent votre Ultra pour la partie suivante. Avec un nouvel Ultra, la partie suivante se charge d'abord."

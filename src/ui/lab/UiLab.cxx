@@ -348,7 +348,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         auto& t = view.room.tables[0];
         t.phase = room::TablePhase::Playing; t.matchGeneration = 1; t.rules.format = room::SetFormat::Ft2; t.score[0] = t.score[1] = 0;
         // P1 won it: the prompt counts the game the room has not been told of yet.
-        view.foughtGame = {0, 1, room::MatchResult::P1Win};
+        view.foughtGame = {0, {1, 0}, room::MatchResult::P1Win};
         t.ready[0] = postMatch == "you"; t.ready[1] = postMatch == "they";
         view.session.match = netplay::MatchState::Playing; view.atMainMenu = false;
     }

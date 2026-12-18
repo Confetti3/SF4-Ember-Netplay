@@ -5812,13 +5812,25 @@ msgid "postmatch.rematch"
 msgstr "再戦"
 
 msgid "postmatch.next_game"
-msgstr "次の試合"
+msgstr "次の試合（{0}試合目、{1}本先取）"
+
+msgid "postmatch.new_set"
+msgstr "再戦：新しいセット（{0}本先取）"
+
+msgid "postmatch.next_match"
+msgstr "次の対戦"
 
 msgid "postmatch.again.detail"
 msgstr "同じキャラとルールのまま。二人とも選ぶとすぐに次の試合が始まり、ルームには戻りません。"
 
+msgid "postmatch.again.in_place"
+msgstr "同じキャラ、ルール、サイドのまま。二人とも選ぶとすぐに次のセットが0-0で始まり、ルームには戻りません。"
+
 msgid "postmatch.queue_waiting"
 msgstr "順番待ちの人がいる間は再戦できません。"
+
+msgid "postmatch.queue_next"
+msgstr "次は{0}の番です。ルームが席を交代させます。"
 
 msgid "postmatch.not_seated"
 msgstr "このテーブルの席にもう座っていません。"
@@ -5849,6 +5861,9 @@ msgstr "準備完了"
 
 msgid "postmatch.state.left"
 msgstr "席を離れた"
+
+msgid "postmatch.state.queued"
+msgstr "順番待ち"
 
 msgid "postmatch.ultra.detail"
 msgstr "左右で次の試合のウルトラコンボを変更します。新しいウルトラコンボにすると、次の試合は読み込んでから始まります。"

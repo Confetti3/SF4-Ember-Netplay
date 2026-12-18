@@ -1073,7 +1073,7 @@ void ArcadeJourneys() {
   const auto row=[&](const char* id){return std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});};
   t.lastSet.generation=5;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=0;t.score[0]=t.score[1]=0;
   t.p2=0;k.view.room.members[1].table=-1;k.view.room.members[1].seat=-1;
-  k.view.session.match=netplay::MatchState::Playing;k.view.atMainMenu=false;k.view.foughtGame={0,t.matchGeneration,room::MatchResult::Abort};k.view.matchResult=true;k.Frame();
+  k.view.session.match=netplay::MatchState::Playing;k.view.atMainMenu=false;k.view.foughtGame={0,{t.matchGeneration,k.view.gamesInPlace},room::MatchResult::Abort};k.view.matchResult=true;k.Frame();
   Check(k.shell.Navigation().Screen()=="post-match"&&row("again")==rows.end()&&row("back")!=rows.end(),"King of the hill offered a Rematch after a set");
   // The buttons are the rows: Character select and Back to room, each its own action.
   Check(rows.size()==2&&rows[0].id=="fighter"&&rows[1].id=="back","King of the hill's buttons were not Character select and Back to room");
@@ -1129,7 +1129,7 @@ void ArcadeJourneys() {
   const auto setOver=[&](std::uint64_t game){
    t.matchGeneration=game;t.phase=room::TablePhase::Playing;t.lastSet.generation=game;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=0;
    t.deciding=true;t.rematch[0]=t.rematch[1]=false;a.view.matchResult=false;a.Frame();
-   a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,t.matchGeneration,room::MatchResult::Abort};a.view.matchResult=true;a.Frame();
+   a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,{t.matchGeneration,a.view.gamesInPlace},room::MatchResult::Abort};a.view.matchResult=true;a.Frame();
   };
   const auto gameOver=[&]{a.view.matchResult=false;a.view.session.match=netplay::MatchState::PostMatch;a.view.atMainMenu=true;
    t.phase=room::TablePhase::Waiting;a.open=true;a.Frame(0,5);};
@@ -1199,7 +1199,7 @@ void ArcadeJourneys() {
   std::map<std::string,std::string> words;SetMenuCardTextProbe([&](const std::string& id,const std::string& text){words[id]=text;});
   const auto has=[&](const char* id){return std::any_of(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});};
   a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;
-  a.view.foughtGame={0,5,room::MatchResult::P2Win};a.view.matchResult=true;a.Frame();
+  a.view.foughtGame={0,{5,a.view.gamesInPlace},room::MatchResult::P2Win};a.view.matchResult=true;a.Frame();
   const std::string mode=type==room::RoomType::Arcade?"Arcade":"King of the hill";
   Check(a.shell.Navigation().Screen()=="post-match"&&has("fighter")&&has("back")&&!has("again"),
    ("The loser of an "+mode+" set moved to another table got no prompt").c_str());
@@ -1228,7 +1228,7 @@ void ArcadeJourneys() {
    // The clip is whole pixels, the button not: a pixel's slack.
    inView[id]=min.x>=lo.x-1&&min.y>=lo.y-1&&max.x<=hi.x+1&&max.y<=hi.y+1;top[id]=min.y;content[id]=min.y-ImGui::GetWindowPos().y+ImGui::GetScrollY();});
   t.lastSet.generation=5;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=0;t.deciding=true;
-  a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,t.matchGeneration,room::MatchResult::Abort};a.view.matchResult=true;a.Frame();
+  a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,{t.matchGeneration,a.view.gamesInPlace},room::MatchResult::Abort};a.view.matchResult=true;a.Frame();
   const char* const buttons[]={"rematch","new-opponent","fighter","back"};
   Check(a.shell.Navigation().Screen()=="post-match"&&rows.size()==4,"The Arcade decision prompt did not open with its four buttons");
   a.Frame(0,2);
@@ -1299,7 +1299,7 @@ void ArcadeJourneys() {
     return outer->Size.y;
    };
    t.lastSet.generation=5;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=0;t.lastSet.score[0]=2;t.lastSet.score[1]=1;t.deciding=true;
-   a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,t.matchGeneration,room::MatchResult::P1Win};a.view.matchResult=true;
+   a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,{t.matchGeneration,a.view.gamesInPlace},room::MatchResult::P1Win};a.view.matchResult=true;
    inView.clear();a.Frame();
    Check(rows.size()==5&&rows.back().id=="ultra"&&rows.back().enabled,("The Arcade decision prompt did not open with its four buttons and the Ultra row at "+at).c_str());
    const float first=fits("on its first frame");
@@ -1333,7 +1333,7 @@ void ArcadeJourneys() {
   const auto row=[&](const char* id){return std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});};
   // Player 2 won the set; the pair stays to decide.
   t.lastSet.generation=5;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=1;t.lastSet.score[1]=2;t.deciding=true;
-  a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,t.matchGeneration,room::MatchResult::P2Win};a.view.matchResult=true;a.Frame();
+  a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,{t.matchGeneration,a.view.gamesInPlace},room::MatchResult::P2Win};a.view.matchResult=true;a.Frame();
   Check(a.shell.Navigation().Screen()=="post-match"&&row("new-opponent")!=rows.end(),"The deciding prompt did not open with New opponent");
   // The loser's New opponent swaps them with Player 3, who asked at table 2:
   // Player 3 now plays the winner here, and this PC plays Player 4 there.
@@ -1370,7 +1370,7 @@ void ArcadeJourneys() {
   const std::string mode=type==room::RoomType::Arcade?"Arcade":"King of the hill";
   const auto offered=[&]{return a.shell.Navigation().Screen()=="post-match"&&row("again")!=rows.end()&&row("again")->enabled&&
    row("rematch")==rows.end()&&row("new-opponent")==rows.end();};
-  a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,t.matchGeneration,room::MatchResult::Abort};a.view.matchResult=true;a.Frame();
+  a.view.session.match=netplay::MatchState::Playing;a.view.atMainMenu=false;a.view.foughtGame={0,{t.matchGeneration,a.view.gamesInPlace},room::MatchResult::Abort};a.view.matchResult=true;a.Frame();
   Check(offered(),("A lone pair in "+mode+" was not offered the ordinary Rematch before the room had the result").c_str());
   t.lastSet.generation=5;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=1;t.score[0]=t.score[1]=0;a.Frame();
   Check(offered(),("A lone pair in "+mode+" was not offered the ordinary Rematch").c_str());
@@ -1414,7 +1414,7 @@ void PostMatchLiveAnswerJourney() {
  auto& t=h.view.room.tables[0];t.p1=1;t.p2=2;t.revision=7;t.matchGeneration=5;t.phase=room::TablePhase::Playing;
  h.Screen("room");
  std::map<std::string,std::string> words;SetMenuCardTextProbe([&](const std::string& id,const std::string& text){words[id]=text;});
- h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,t.matchGeneration,room::MatchResult::Abort};h.view.matchResult=true;h.Frame();
+ h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,{t.matchGeneration,h.view.gamesInPlace},room::MatchResult::Abort};h.view.matchResult=true;h.Frame();
  Check(h.shell.Navigation().Screen()=="post-match"&&words["pm-opponent"]==loc::T("postmatch.state.choosing"),"The opponent was not shown choosing at first");
  const auto say=[&](room::PostMatchWord word,std::uint64_t generation,std::uint32_t game){
   auto& m=h.view.room.members[1];m.postMatch=word;m.postMatchGeneration=generation;m.postMatchGame=game;h.Frame();};
@@ -1451,7 +1451,7 @@ void PostMatchLiveAnswerJourney() {
  Check(h.said.empty(),"The shell sent the answer itself");
  // The opponent's answer comes from one function, whichever way the room shows it.
  {
-  room::Table at;room::Member their;sf4e::ui::PostMatchPrompt prompt;prompt.generation=5;prompt.game=1;
+  room::Table at;room::Member their;sf4e::ui::PostMatchPrompt prompt;prompt.game={5,1};
   const auto answer=[&]{return sf4e::ui::TheirAnswer(at,1,false,&their,prompt);};
   Check(answer()==room::PostMatchWord::None,"An opponent who answered nothing was shown as having");
   their.postMatch=room::PostMatchWord::FighterSelect;their.postMatchGeneration=5;their.postMatchGame=1;
@@ -1488,7 +1488,7 @@ void PostMatchJourneys() {
   const auto it=std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});
   if(it==rows.end())throw std::runtime_error(std::string("Post-match row missing: ")+id+" on "+h.shell.Navigation().Screen()+" after "+std::to_string(h.actions.size())+" actions");return *it;};
  std::map<std::string,std::string> words;SetMenuCardTextProbe([&](const std::string& id,const std::string& text){words[id]=text;});
- const auto win=[&]{h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,t.matchGeneration,room::MatchResult::Abort};h.view.matchResult=true;h.Frame();};
+ const auto win=[&]{h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,{t.matchGeneration,h.view.gamesInPlace},room::MatchResult::Abort};h.view.matchResult=true;h.Frame();};
  const auto gameOver=[&]{h.view.matchResult=false;h.view.session.match=netplay::MatchState::PostMatch;h.view.atMainMenu=true;
   t.phase=room::TablePhase::Waiting;h.open=true;h.Frame();};
  win();
@@ -1558,23 +1558,23 @@ void PostMatchJourneys() {
   "Back to room over the WIN did not keep the choice shown");
  gameOver();h.Frame();
  Check(h.shell.Navigation().Screen()!="post-match"&&h.actions.size()==backed,"Back to room gave up the seat once the game was over");
- h.view.foughtGame={0,t.matchGeneration,room::MatchResult::Abort};h.view.matchResult=true;h.Frame();
+ h.view.foughtGame={0,{t.matchGeneration,h.view.gamesInPlace},room::MatchResult::Abort};h.view.matchResult=true;h.Frame();
  Check(h.shell.Navigation().Screen()!="post-match","A result after the game was over opened the prompt over the room");
  h.view.matchResult=false;h.Frame();
  // Inside a set: Next game, and Back keeps the seat.
  t.rules.format=room::SetFormat::Ft2;t.matchGeneration=7;t.phase=room::TablePhase::Playing;h.view.room.tables[0].queue={3};
- win();Check(row("again").label==loc::T("postmatch.next_game")&&row("again").enabled,"A set's game did not offer Next game despite the queue");
+ win();Check(row("again").label==loc::Tf("postmatch.next_game",1,2)&&row("again").enabled,"A set's game did not offer Next game despite the queue");
  const auto midSet=h.actions.size();h.Press(MenuInput::Back);gameOver();h.Frame();
  Check(h.shell.Navigation().Screen()!="post-match"&&h.actions.size()==midSet,"Back inside a set left the seat");
  // The game that wins the set, its result known before the room ends the set:
- // Rematch, not Next game, so nobody takes the set for going on.
- t.matchGeneration=20;t.phase=room::TablePhase::Playing;t.score[0]=1;h.view.matchResult=false;h.Frame();
- h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,20,room::MatchResult::P1Win};h.view.matchResult=true;h.Frame();
- Check(row("again").label==loc::T("postmatch.rematch"),"The game that won the set offered Next game before the room ended the set");
- h.Press(MenuInput::Back);gameOver();h.Frame();t.score[0]=0;
+ // Rematch, not Next game, so nobody takes the set for going on. Nobody queued.
+ t.matchGeneration=20;t.phase=room::TablePhase::Playing;t.score[0]=1;t.queue.clear();h.view.matchResult=false;h.Frame();
+ h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,{20,h.view.gamesInPlace},room::MatchResult::P1Win};h.view.matchResult=true;h.Frame();
+ Check(row("again").label==loc::Tf("postmatch.new_set",2),"The game that won the set offered Next game before the room ended the set");
+ h.Press(MenuInput::Back);gameOver();h.Frame();t.score[0]=0;t.queue={3};
  // The set over, someone queued: no rematch.
  t.matchGeneration=8;t.phase=room::TablePhase::Playing;t.lastSet.generation=8;t.lastSet.p1=1;t.lastSet.p2=2;h.view.matchResult=false;h.Frame();win();
- Check(row("again").label==loc::T("postmatch.rematch")&&!row("again").enabled&&row("again").detail==loc::T("postmatch.queue_waiting"),
+ Check(row("again").label==loc::Tf("postmatch.new_set",2)&&!row("again").enabled&&row("again").detail==loc::T("postmatch.queue_waiting"),
   "Rematch was offered while someone waits in the queue");
  // A WIN cut short: the game is over before anyone answered and the opponent
  // has left. The set's winner, whom the rotation keeps, keeps the seat for the
@@ -1613,7 +1613,7 @@ void PostMatchJourneys() {
  // A direction still held from the fight when the WIN opens the prompt must
  // not keep the confirm pressed beside it from choosing Rematch.
  t.matchGeneration=10;t.phase=room::TablePhase::Playing;h.view.matchResult=false;h.Frame();
- h.view.foughtGame={0,t.matchGeneration,room::MatchResult::Abort};h.view.matchResult=true;h.Frame(MenuInput::Down);
+ h.view.foughtGame={0,{t.matchGeneration,h.view.gamesInPlace},room::MatchResult::Abort};h.view.matchResult=true;h.Frame(MenuInput::Down);
  Check(h.shell.Navigation().Screen()=="post-match"&&h.shell.Navigation().Focus()=="again","The WIN with a direction held opened no prompt on Rematch");
  const auto held=h.actions.size();h.Frame(MenuInput::Down|MenuInput::Select);
  Check(h.actions.size()==held+1&&ReadyIs(h.actions.back(),true),"Rematch pressed beside a held direction was swallowed");

@@ -1,5 +1,6 @@
 // First-to-N sets and seat rotation at a room table.
 #include "room_authority_support.hxx"
+#include "../common/RematchInput.hxx"
 
 #include <vector>
 
@@ -21,7 +22,11 @@ static std::uint64_t Play(RoomAuthority& authority, MatchResult result) {
 	for (const auto member : {seated.p1, seated.p2}) EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Ready)).accepted);
 	EXPECT(authority.BeginMatch(0, seated.p1, seated.p2).accepted);
 	const auto generation = authority.SnapshotView().tables[0].matchGeneration;
+	// The rotation is the one SeatsAfterSet predicts for the post-match prompt.
+	const auto predicted = SeatsAfterSet(authority.SnapshotView(), authority.SnapshotView().tables[0], GameRef{generation, 0}, result);
 	EXPECT(authority.EndMatch(0, generation, result).accepted);
+	const auto& after = authority.SnapshotView().tables[0];
+	EXPECT(predicted == std::make_pair(MemberId(0), MemberId(0)) || predicted == std::make_pair(after.p1, after.p2));
 	for (const auto member : authority.TerminalMembers(0, generation)) {
 		Action acknowledgment = TableAction(authority, member, 0, ActionKind::AcknowledgeTerminal);
 		acknowledgment.matchGeneration = generation;
@@ -247,6 +252,8 @@ static void TestSetHistoryOnTheWire() {
 	}
 	const nlohmann::json wire = authority.SnapshotView();
 	EXPECT(wire.at("protocol_version").get<int>() == static_cast<int>(ProtocolVersion));
+	// A set the battle's first game ended names no game, so the wire is as it was.
+	EXPECT(!wire.at("tables").at(0).at("last_set").contains("game"));
 	Snapshot read = wire.get<Snapshot>();
 	EXPECT(read.tables[0].lastSet.Winner() == a && read.tables[0].streak == 1);
 	auto departed = wire;
@@ -298,6 +305,94 @@ static void TestGamesPlayedInPlace() {
 	CHECK(!authority.TerminalMembers(0, generation).empty());
 }
 
+// A set's last game that goes on in place starts the next set in the same
+// battle: the room records the set and keeps the pair seated and the match
+// live. Whoever queued during it sits at that set's end; a continuation whose
+// next set would swap the sides ends the match as ever.
+static void TestSetGoesOnInPlace() {
+	RoomAuthority authority("Sets", 8, 1);
+	const MemberId host = Join(authority, 0, true);
+	const MemberId a = Join(authority, 1), b = Join(authority, 2), c = Join(authority, 3);
+	QueueAll(authority, {a, b});
+	SetRules(authority, host, SetFormat::Ft1, RotationMode::BothRotate);
+	for (const auto member : {a, b}) CHECK(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Ready)).accepted);
+	CHECK(authority.BeginMatch(0, a, b).accepted);
+	const auto generation = authority.SnapshotView().tables[0].matchGeneration;
+	const auto report = [&](MemberId member, unsigned game, bool continued, MatchResult result) {
+		Action action = TableAction(authority, member, 0, ActionKind::RecordResult);
+		action.matchGeneration = generation; action.game = game; action.continued = continued; action.result = result;
+		return authority.Apply(member, action);
+	};
+	CHECK(report(a, 0, true, MatchResult::P1Win).accepted);
+	CHECK(report(b, 0, true, MatchResult::P1Win).accepted);
+	{
+		const auto& t = authority.SnapshotView().tables[0];
+		CHECK(t.phase == TablePhase::Playing && t.matchGeneration == generation && t.p1 == a && t.p2 == b && t.queue.empty());
+		CHECK(t.score[0] == 0 && t.score[1] == 0);
+		CHECK(t.lastSet.EndedBy({generation, 0}) && t.lastSet.Winner() == a && t.lastSet.score[0] == 1);
+		CHECK(t.streakHolder == a && t.streak == 1);
+		CHECK(authority.TerminalMembers(0, generation).empty());
+	}
+	// c queues while the next set already plays: it goes on, c waits for its end.
+	CHECK(authority.Apply(c, TableAction(authority, c, 0, ActionKind::Queue)).accepted);
+	CHECK(report(b, 1, true, MatchResult::P1Win).accepted);
+	CHECK(report(a, 1, true, MatchResult::P1Win).accepted);
+	{
+		const auto& t = authority.SnapshotView().tables[0];
+		CHECK(t.phase == TablePhase::Playing && t.p1 == a && t.p2 == b && t.queue == std::vector<MemberId>{c});
+		CHECK(t.lastSet.EndedBy({generation, 1}) && t.streak == 2);
+		// The set's game is on the wire and in the checkpoint.
+		const nlohmann::json wire = authority.SnapshotView();
+		CHECK(wire.at("tables").at(0).at("last_set").at("game").get<int>() == 1);
+		RoomAuthority restored("Restored");
+		CHECK(restored.RestoreCheckpoint(authority.Checkpoint()) && restored.SnapshotView().tables[0].lastSet.EndedBy({generation, 1}));
+	}
+	// P2 wins the third set: both rotating would seat P2 first, so the match ends
+	// with this game and the table rotates, c first.
+	CHECK(report(a, 2, true, MatchResult::P2Win).accepted);
+	CHECK(report(b, 2, true, MatchResult::P2Win).accepted);
+	const auto& t = authority.SnapshotView().tables[0];
+	CHECK(t.phase == TablePhase::Waiting && t.lastSet.EndedBy({generation, 2}) && t.lastSet.Winner() == b);
+	CHECK(t.p1 == c && t.p2 == b && t.queue == std::vector<MemberId>{a});
+	CHECK(!authority.TerminalMembers(0, generation).empty());
+}
+
+// One battle can play several sets in place, so the set the room recorded is
+// the one game `game` of the battle ended, not every game of its generation.
+static void TestStandingKeysTheSetByGame() {
+	Snapshot snapshot;
+	auto& table = snapshot.tables[0];
+	table.rules.format = SetFormat::Ft2;
+	table.matchGeneration = 7; table.phase = TablePhase::Playing;
+	table.p1 = 1; table.p2 = 2;
+	table.lastSet.generation = 7; table.lastSet.game = 2; table.lastSet.p1 = 1; table.lastSet.p2 = 2;
+	table.lastSet.score[0] = 2; table.lastSet.score[1] = 1;
+	auto standing = StandingAfter(snapshot, table, GameRef{7, 2}, MatchResult::P1Win);
+	EXPECT(standing.over && standing.score[0] == 2 && standing.score[1] == 1);
+	// The next set's first game, in the same battle: 1-0, not the old set's end.
+	standing = StandingAfter(snapshot, table, GameRef{7, 3}, MatchResult::P1Win);
+	EXPECT(!standing.over && standing.score[0] == 1 && standing.score[1] == 0);
+	EXPECT(KeepsSeatAfterGame(snapshot, table, GameRef{7, 3}, MatchResult::P1Win, 2));
+	EXPECT(table.lastSet.EndedBy({7, 2}) && !table.lastSet.EndedBy({7, 3}) && table.lastSet.Ended() != (GameRef{7, 3}));
+}
+
+// The offer is read again every frame over the WIN (ReadRuntimeMatchInput asks
+// RematchInPlaceOffered): a member who queues before both Rematch bits ended it takes
+// the set point's offer back, that fighter's bits stop, and the WIN runs out
+// as ever.
+static void TestQueueOverTheWinTakesTheOfferBack() {
+	using namespace sf4e::rematch;
+	Snapshot snapshot;
+	auto& table = snapshot.tables[0];
+	table.rules.format = SetFormat::Ft2;
+	table.p1 = 1; table.p2 = 2; table.score[0] = 1; table.matchGeneration = 7; table.phase = TablePhase::Playing;
+	const GameRef game{7, 0};
+	const auto due = [&] { return RematchGoesOnInPlace(RematchLeads(snapshot, table, game, MatchResult::P1Win)); };
+	EXPECT(due() && Decide(LocalBits(due(), true, 0), ChoiceBit) == Win::End);
+	table.queue.push_back(3);
+	EXPECT(!due() && LocalBits(due(), true, 0) == 0 && Decide(LocalBits(due(), true, 0), ChoiceBit) == Win::Run);
+}
+
 int main() {
 	std::setvbuf(stdout, nullptr, _IONBF, 0);
 	try {
@@ -308,6 +403,9 @@ int main() {
 		TestRotatedFighterKeepsItsReceipt();
 		TestSetHistoryOnTheWire();
 		TestGamesPlayedInPlace();
+		TestSetGoesOnInPlace();
+		TestStandingKeysTheSetByGame();
+		TestQueueOverTheWinTakesTheOfferBack();
 	} catch (const std::exception& error) {
 		std::printf("room sets threw: %s\n", error.what());
 		return 1;

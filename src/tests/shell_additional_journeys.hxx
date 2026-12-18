@@ -3,6 +3,7 @@ void RoomJourneys();
 void TimingJourneys();
 void FollowJourneys();
 void PostMatchJourneys();
+void PostMatchQueueJourney();
 void PostMatchLiveAnswerJourney();
 void ArcadeJourneys();
 void ButtonPromptJourneys();
