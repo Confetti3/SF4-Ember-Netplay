@@ -143,7 +143,7 @@ void ApplicationShell::UpdateRoomTransitions(const ShellView& v,double now) {
   nav.Cancel();
   // A public room's player goes back to the list they joined it from (the
   // panel still holds the room until its own update this frame).
-  if(nav.Screen().compare(0,4,"room")==0 || nav.Screen()=="selection"){
+  if(RoomScreen()){
    if(publicRooms_.OpeningKind()&&roomWasJoined_)ShowPublicRooms();else nav.Home();
   }
   roomWasJoined_=false;
@@ -612,6 +612,12 @@ v2::Box ApplicationShell::ShellArea() const {
  const auto* vp=ImGui::GetMainViewport();const ImVec2 safe=preferences_.tvMode?ImVec2(vp->Size.x*.05f,vp->Size.y*.05f):ImVec2(0,0);
  return {ImVec2(vp->Pos.x+safe.x,vp->Pos.y+safe.y),ImVec2(vp->Pos.x+vp->Size.x-safe.x,vp->Pos.y+vp->Size.y-safe.y)};
 }
+// A screen of the room: its own, or the fighter selector opened from one (Home's selector is not).
+bool ApplicationShell::RoomScreen() const {
+ const auto& nav=menu_.navigation;
+ return nav.Screen().compare(0,4,"room")==0||(nav.Screen()=="selection"&&nav.Parent().compare(0,4,"room")==0);
+}
+
 void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,const DrawSelection& selection,const DrawSelection& developer) {
  using namespace netplay; auto& nav=menu_.navigation;
  boardDrawn_=false;selectionDrawn_=false;
@@ -787,10 +793,12 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   const ImVec2 size=postMatch.panel.size;
   ImGui::SetNextWindowPos(ImVec2(vp->Pos.x+(vp->Size.x-size.x)/2,vp->Pos.y+(vp->Size.y-size.y)/2));ImGui::SetNextWindowSize(size);
  }
- if(v.SeeThrough())ImGui::SetNextWindowBgAlpha(WatchedMatchWindowAlpha);
+ // Only a room's screens show the watched game through the menu; every other screen is opaque, whatever the picture mode.
+ const bool seeThrough=RoomScreen()&&v.SeeThrough();
+ if(seeThrough)ImGui::SetNextWindowBgAlpha(WatchedMatchWindowAlpha);
  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(!postMatchScreen?v2::SideMargin(area.W(),Scale()):20*Scale(),16*Scale()));ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0);
  ImGui::Begin("SF4 Ember Netplay###EmberShell",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoNavInputs);
- menu_.backInert=false;menu_.ownsBack=false;menu_.backdrop=!v.SeeThrough()&&!postMatchScreen;
+ menu_.backInert=false;menu_.ownsBack=false;menu_.backdrop=!seeThrough&&!postMatchScreen;
  const bool menuRead=DrawScreen(v,open,submit,selection,developer,now,healthyRoom,postMatch);
  ImGui::End();ImGui::PopStyleVar(2);
  // After the frame's presses, so a Stop watching or a seat taken this frame
@@ -809,7 +817,8 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  menu_.eyebrow.clear();menu_.headerChips.clear();menu_.headerLinks.clear();menu_.tabs.clear();menu_.tab=-1;menu_.statusLeads.clear();menu_.customDetail=false;menu_.typesText=false;menu_.pageWords.clear();
  if(DrawButtonLayout(v,submit)||DrawPadSetup(v,submit))return false;
  // The room board shows a Big picture in its tables' place instead (this frame's word, boardPicture_).
- if(v.watchedPicture&&!boardPicture_&&DrawWatchedPicture(v.watchedPicture,preferences_.pictureSpot,v.CanEditRoomSettings())){preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
+ // Only the room's screens carry it (RoomScreen): over the Main Menu or Settings it would hide the rows.
+ if(v.watchedPicture&&RoomScreen()&&!boardPicture_&&DrawWatchedPicture(v.watchedPicture,preferences_.pictureSpot,v.CanEditRoomSettings())){preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
  pictureOnBoard_=boardPicture_;boardPicture_=false;
  // Room shortcuts work from every screen of a joined room, including the
  // embedded fighter selector, which forwards what it does not handle.
@@ -834,6 +843,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  // A fresh install opens on the welcome, once (ApplicationShell__FirstRun.cxx).
  if(!preferences_.welcomed&&!welcomeOffered_&&v.canEditPreferences&&v.session.room==RoomState::Idle&&nav.Screen()=="home"){welcomeOffered_=true;welcomeStep_=0;nav.Push("welcome");}
  const std::string screen=nav.Screen();std::string title=loc::T("shell.home_title");
+ const bool roomScreen=RoomScreen();
  // A table's options seat the player as the board does, so the ping a seat
  // carries stays measured there too (ROOM_PING_RULE.md).
  if(screen=="room-table")boardDrawn_=true;
@@ -859,7 +869,6 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  }
  const auto feedback=UpdateStatus(v,screen,opening,healthyRoom,title);
  const std::string& status=feedback.first;const Tone statusTone=feedback.second;
- const bool roomScreen=screen.compare(0,4,"room")==0;
  // Select on a value opens all its values in a panel; one with no list of values has only its arrows.
  OfferValues(rows);
  // Kick or Make host from a member's popout asks its question on the member's page.

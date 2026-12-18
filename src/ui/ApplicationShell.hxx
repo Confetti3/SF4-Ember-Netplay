@@ -352,6 +352,7 @@ private:
     // frame after it the same way (the toasts). postMatch: the prompt's frame,
     // built by Draw to size its window, for the post-match screen.
     bool DrawScreen(const ShellView& view,bool* open,const Submit& submit,const DrawSelection& selection,const DrawSelection& developer,double now,bool healthyRoom,const PostMatchFrame& postMatch);
+    bool RoomScreen() const;
     void PublishPlayerCard(const ShellView& view);
     void HandleActivate(const MenuAction& action,const ShellView& view,const std::string& screen,bool idle,const Submit& submit);
     void HandleAdjust(const MenuAction& action,const ShellView& view,const std::string& screen,const Submit& submit);
