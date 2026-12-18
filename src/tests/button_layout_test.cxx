@@ -43,9 +43,9 @@ static void Model() {
     // in the layout; unset, or set to nothing, it is Training's.
     {
         SystemFights system{};
-        CHECK(!BackFights(true, system) && BackFights(false, system));
-        system[ViewButton] = 0x430u; CHECK(BackFights(true, system));
-        system[ViewButton] = 0u; CHECK(!BackFights(true, system) && BackFights(false, system));
+        CHECK(!ViewFights(system) && !BackFights(true, ViewFights(system)) && BackFights(false, ViewFights(system)));
+        system[ViewButton] = 0x430u; CHECK(ViewFights(system) && BackFights(true, ViewFights(system)));
+        system[ViewButton] = 0u; CHECK(!ViewFights(system) && !BackFights(true, ViewFights(system)) && BackFights(false, ViewFights(system)));
     }
     // An attack on View alone is not missing.
     SystemFights onView{}; onView[ViewButton] = 0x10; CHECK(MissingAttacks(layout, listed, onView).empty());

@@ -128,10 +128,12 @@ using SystemFights = std::array<std::optional<std::uint32_t>, SystemButtonCount>
 inline bool ValidSystemFights(const SystemFights& system) {
     return std::all_of(system.begin(), system.end(), [](const std::optional<std::uint32_t>& mask) { return !mask || !(*mask & ~FightMask); });
 }
-// input::TrainingButtons::backFights: Training's "View on the pad" (padBack)
-// is off, or the layout gives View an attack. View set to do nothing in
-// fights is no attack, so it still resets and saves.
-inline bool BackFights(bool padBack, const SystemFights& system) { return !padBack || system[ViewButton].value_or(0) != 0; }
+// Whether the layout gives View an attack (input::TrainingButtons::viewFights).
+// View set to do nothing in fights is no attack, so it still resets and saves.
+inline bool ViewFights(const SystemFights& system) { return system[ViewButton].value_or(0) != 0; }
+// Back is the fight's, never Training's reset, save or go now: Training's
+// "View on the pad" (padBack) is off, or the layout gives View an attack.
+inline bool BackFights(bool padBack, bool viewFights) { return !padBack || viewFights; }
 // Whether Start carries an attack in fights, as Ember's layout sets it. A
 // Start the game's own button screen gave an attack keeps the game's ways:
 // it pauses, and opens Ember over a match, as before.

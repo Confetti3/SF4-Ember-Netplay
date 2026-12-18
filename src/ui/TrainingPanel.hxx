@@ -82,8 +82,9 @@ std::string TrainingKeyName(int fromF1);
 // DirectInput pad is in use), and the two as the chord that, on standby,
 // starts a recording (TrainingPadInput).
 gamepads::PositionNames TrainingPadNames();
-// Training's "View on the pad": off leaves Back to the fight. Read by the game
-// thread for TrainingButtons::backFights, so it is kept apart from the lab.
+// Training's "View on the pad": off leaves Back to the fight (gamepads::BackFights).
+// Read by the game thread, so it is kept apart from the lab, and right from
+// SetTrainingDirectory on, which reads the lab's file at once.
 bool TrainingPadBackOn();
 // The gameplay pad's own Training buttons as the runtime resolves them
 // (masks and names; none for one that is off or does not work). The overlay

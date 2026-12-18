@@ -107,15 +107,14 @@ int main() {
         input::TrainingButtons buttons;
         buttons[gamepads::TrainingResetButton].mask = input::xinput::LS; buttons[gamepads::TrainingSaveButton].mask = input::xinput::RS;
         input::TrainingButtonPresses presses;
-        const auto press = [&](std::uint32_t physical, bool open = false) { return presses.Update(physical, buttons, open, input::TrainingCall::None, true); };
+        const auto press = [&](std::uint32_t physical, bool open = false, bool backFights = false) { return presses.Update(physical, buttons, open, input::TrainingCall::None, true, backFights); };
         CHECK(press(input::xinput::LS) == std::vector<Kind>{Kind::Reset} && !Fired(press(input::xinput::LS), Kind::Reset) && !Fired(press(0), Kind::Reset));
         CHECK(Fired(press(input::xinput::RS), Kind::Save) && !Fired(press(input::xinput::RS), Kind::Save) && !Fired(press(0), Kind::Save));
         CHECK(!Fired(press(input::PhysicalBack | input::xinput::RS), Kind::Save) && !Fired(press(0), Kind::Save));
         // Back held blocks them only while it is the gesture's: one that is the
         // fight's is held with the attack on it, and a press under it counts.
-        buttons.backFights = true;
-        CHECK(Fired(press(input::PhysicalBack | input::xinput::LS), Kind::Reset) && Fired(press(input::PhysicalBack | input::xinput::RS), Kind::Save) && !Fired(press(0), Kind::Save));
-        buttons.backFights = false;
+        CHECK(Fired(press(input::PhysicalBack | input::xinput::LS, false, true), Kind::Reset) && Fired(press(input::PhysicalBack | input::xinput::RS, false, true), Kind::Save) &&
+            !Fired(press(0, false, true), Kind::Save));
         CHECK(!Fired(press(input::xinput::LS, true), Kind::Reset) && !Fired(press(input::xinput::LS), Kind::Reset) && !Fired(press(0), Kind::Reset) && Fired(press(input::xinput::LS), Kind::Reset));
     }
     // Record and Play are posted as the position events are, under the owner
