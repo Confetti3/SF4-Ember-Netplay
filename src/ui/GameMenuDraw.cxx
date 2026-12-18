@@ -111,6 +111,7 @@ void DrawCardContent(ImDrawList* d, const MenuEntry& e, v2::Box c, const MenuRow
     const float labelHeight = DrawRowLabel(d, e, at.labelLines, ImVec2(label.min.x, labelY), labelRoom, labelSize, labelFont, text);
     if (second) {
         NoteDetailText(e.detail, e.detailText);
+        if (MenuProbesActive()) ReportMenuCardText(e.id + "/detail", FirstLine(e.detail));
         // A card's detail may shorten: the detail pane and speech give it whole.
         d->AddText(ImGui::GetFont(), detailSize, ImVec2(label.min.x, labelY + labelHeight + 4 * s), v2::Colors().muted, Fit(FirstLine(e.detail), labelRoom, detailSize, ImGui::GetFont(), false).c_str());
     }
@@ -473,15 +474,16 @@ v2::Box GameMenu::DrawCardList(Frame& f, v2::Box list, bool split) {
     const float s = Scale();
     const auto& entries = f.entries;
     const bool home = f.home, changed = lastScreen_ != navigation.Screen(), pointerMoved = PointerMoved();
-    // Home's rows share the list's height, from two lines (64 px) down to
-    // one (52), so all of them show without a scroll where they can.
+    // Home's rows share the list's height, 64 px down to 52, so all of them
+    // show without a scroll where they can.
     float homeRow = 64 * s;
     if (home) {
         const float rows = static_cast<float>(std::count_if(entries.begin(), entries.end(), [&](const MenuEntry& e) { return !(split && navigation.IsAside(e.id)); }));
         if (rows > 0) homeRow = (std::max)(52 * s, (std::min)(64 * s, (list.H() - 8 * s * (rows - 1)) / rows));
     }
     // A flyout keeps to one line a card past its first page, so more of its settings show at once.
-    const bool twoLines = !oneLine && (home ? homeRow >= 60 * s : listWidth > 0 || (!split && (!f.flyout || navigation.Screen() == navigation.Root())));
+    // Home's cards are their labels alone; speech still reads each row's detail.
+    const bool twoLines = !oneLine && !home && (listWidth > 0 || (!split && (!f.flyout || navigation.Screen() == navigation.Root())));
     const bool grid = f.columns > 1 && f.card;
     const std::size_t cells = grid ? MenuGridCells(entries) : 0;
     const float gap = 8 * s;
