@@ -665,8 +665,10 @@ New keys for button layouts (see 11). Short fight names (LP, 3P, LP+LK) and prin
 | `button_layout.no_button` | No button |
 | `button_layout.edit_button` | Change one button |
 | `button_layout.edit_button_detail` | Select, then press a button to choose exactly which attacks it does. Use it for any mix of attacks, or to turn a button off. |
-| `button_layout.preset` | Preset |
-| `button_layout.preset_detail` | Select to use a ready-made layout. Default is the game's own layout. |
+| `button_layout.layout` | Layout |
+| `button_layout.layout_detail` | Select to pick a ready-made layout or one of your profiles, or to save this layout in a profile slot. |
+| `button_layout.save_profile` | Save as profile |
+| `button_layout.list_title` | LAYOUT |
 | `button_layout.custom` | Custom |
 | `button_layout.game_layout` | Game's layout |
 | `button_layout.preset.default` | Default |
@@ -676,13 +678,19 @@ New keys for button layouts (see 11). Short fight names (LP, 3P, LP+LK) and prin
 | `button_layout.preset.focus_throw` | Focus and throw |
 | `button_layout.preset.focus_throw_detail` | Like Default, but the left shoulder button does Focus attack and the left trigger throws. On an 8-button stick, that is the fourth column. All three punches and all three kicks move to the stick clicks. |
 | `button_layout.preset_applied` | Layout set to {0}. |
+| `button_layout.profile` | Profile {0} |
+| `button_layout.in_use` | In use |
+| `button_layout.saved_as` | Saved as {0}. |
+| `button_layout.save_profile_saved` | Already saved as {0}. Change a button to save a different layout. |
+| `button_layout.refused_game` | A game is running. Finish or leave it to change your layout. |
+| `button_layout.refused_menu` | Open this from the main menu to change your layout. |
 | `button_layout.remove` | Use the game's layout |
 | `button_layout.remove_detail` | Ember stops changing this controller's buttons, and the layout from Game's button settings applies again. |
 | `button_layout.removed` | The game's layout applies to this controller again. |
 | `button_layout.press_for` | Press the button for {0} |
 | `button_layout.press_to_change` | Press the button to change |
 | `button_layout.waiting` | Press a button... |
-| `button_layout.press_cancel` | Move the stick or press Start to cancel. |
+| `button_layout.press_cancel` | Move the stick or press Esc to cancel. |
 | `button_layout.assigned` | {0} is on {1} now. |
 | `button_layout.swapped` | {0} is on {1} now. {2} does {3} instead. |
 | `button_layout.swapped_nothing` | {0} is on {1} now. {2} does nothing now. |
@@ -867,7 +875,13 @@ Bits 0 to 7 (directions), 8 (View, 0x2000) and 9 (Start, 0x1000) are fixed and n
 
 `default` is the game's table exactly; it suits Xbox-style pads and 8-button sticks (top row X, Y, RB, LB; bottom row A, B, RT, LT). `triggers` is for six-button pads that want 3P and 3K on the triggers. `focus-throw` puts Focus and throw on the fourth column of an 8-button stick and keeps 3P and 3K on the stick clicks. Reset to default is picking `default` (11.6.2); there is no separate reset row.
 
-`PresetOf(layout)` returns the preset whose ten masks all equal the layout's, else Custom (`button_layout.custom`). The **layout name** shown in values is that, or `button_layout.game_layout` when the pad has no Ember layout.
+`PresetOf(layout)` returns the preset whose ten masks all equal the layout's, else Custom (`button_layout.custom`).
+
+**Layout in use** (`LayoutInUse`, `src/ui/ButtonLayoutProfiles.hxx`) is the one answer wherever a layout is called in use: the profile slot that holds exactly what the pad plays (its fight table, bound buttons and extra copies; its stored layout or the game's), else the preset of its stored layout, else none. The **layout name** shown in values (Button layout's `layout` row, the Controllers row's detail, Player's Button layout value) is that profile's or preset's name, else Custom, or `button_layout.game_layout` when the pad has no Ember layout. Every catalog key of the list is in `locales/*.po` under `button_layout.`.
+
+**Why a row is locked.** While the layout cannot be edited, each Button layout row's detail says why, the first that holds (`LayoutLock`): `button_layout.refused_game` while a game is running, `button_layout.refused_menu` away from the main menu, `player.button_layout_game_reads` while the game reads the controllers, `player.button_layout_failed` when Ember's controller support did not start, and `settings.leave_room_to_edit` while a room keeps the settings.
+
+**Profiles.** `PlayerPreferences::layoutProfiles` holds eight slots, Profile 1 to Profile 8, each empty or a `LayoutProfile` (the value a pad's `StoredLayout` holds without its identity). JSON key `layoutProfiles`, an array of `{"slot":0-7,"buttons":[10],"extraButtons":[...],"viewFight":mask,"startFight":mask}` plus the bound button keys (`viewFight` and `startFight` only when set, 0 for nothing in fights); an entry with no slot in range, a slot taken already, or no usable table is skipped. A layout is in one slot at most: saving refuses the layout in use while a slot holds it (`button_layout.save_profile_saved`).
 
 **Storage.** `netplay::PlayerPreferences` gains `buttonLayouts`: a list of `{identity, buttons[10], edited}`. `identity` uses the same fields as the saved gameplay controller (3.2); `buttons` are the ten masks in table order; `edited` is the Unix time of the last change. JSON key `buttonLayouts`, an array of objects `{"guid","serial","path","name","buttons":[10 integers],"edited"}`. Add it to `SamePreferences` and to `PlayerPreferences::Valid` (at most 32 entries; every mask a subset of 0xCF0). On load an entry with a wrong length or a mask outside 0xCF0 is dropped and logged; the rest load. Saving a 33rd identity drops the entry with the oldest `edited` (logged). Pure logic lives in a new `src/common/ButtonLayout.hxx`: the table above, presets, `FightName`, `PresetOf`, `Assign` (11.7), `SetMask`, `MissingAttacks` (11.9), `FindLayout`, `UpsertLayout` and `SlotWritePlan` (11.4).
 
@@ -946,9 +960,16 @@ A pure button list would force a stick player to find "the circle named HP" in a
 | 10 | `fn-throw` | as above | `button_layout.throw` | as above | as above | capture, mask 0x50 |
 | 11 | `fn-focus` | as above | `button_layout.focus` | as above | as above | capture, mask 0xA0 |
 | 12 | `fn-red-focus` | as above | `button_layout.red_focus` | as above | as above | capture, mask 0xB0 (LP+MP+MK) |
+| 12b | `view-fight` | `InfoRow` with `value`, enabled while editable | `button_layout.view_fight` ({0} = View's name, Select on most pads) | `button_layout.view_game`, or the attack it carries | `button_layout.view_fight_detail` | nothing; an attack row's capture gives View its attack (11.7) |
+| 12c | `view-game` | `ConfirmRow`, shown while View carries an attack | `button_layout.view_give_back` | none | `button_layout.view_give_back_detail` | View goes back to the game (`button_layout.view_given_back`), focus `view-fight` |
+| 12d | `start-fight` | as 12b, for Start | `button_layout.view_fight` ({0} = Start's name) | as 12b | `button_layout.start_fight_detail` ({0} Start's name, {1} View's) | nothing; an attack row's capture gives Start its attack |
+| 12e | `start-game` | as 12c, for Start | `button_layout.view_give_back` | none | `button_layout.view_give_back_detail` | Start goes back to the game, focus `start-fight` |
 | 13 | `edit-button` | `Row` | `button_layout.edit_button` | none | `button_layout.edit_button_detail` | opens capture for a button to edit (11.7), then `button-layout-button` |
-| 14 | `preset` | `Row` with `value` and `choices`, `chosen` = current preset id (none when Custom or no layout) | `button_layout.preset` | layout name (11.3) | `button_layout.preset_detail` | opens the choices modal: `default`, `triggers`, `focus-throw`, each with its label and `_detail` key; picking one applies it at once (choices beat confirmation, as everywhere in the shell) and shows status `button_layout.preset_applied` ({0} = label) |
-| 15 | `remove` | `ConfirmRow`, shown only when the pad has an Ember layout | `button_layout.remove` | none | `button_layout.remove_detail` | confirmation; yes removes the layout (11.4), focus moves to `preset`, status `button_layout.removed` |
+| 14 | `layout` | `Row` with `value` | `button_layout.layout` | layout name (above) | the combined presses of the layout, or what it puts on buttons the pad lacks; then `button_layout.layout_detail` | pushes `button-layout-list` focused on the layout in use |
+| 14b | `save-profile` | `Row` with `value`, disabled while a slot holds the layout in use | `button_layout.save_profile` | the first free slot, the slot holding it, or `button_layout.choose_slot` | `button_layout.save_profile_detail` / `_saved` / `_full` | saves in the first free slot (`button_layout.saved_as`); with every slot used, opens the list on Profile 1 |
+| 15 | `remove` | `ConfirmRow`, shown only when the pad has an Ember layout | `button_layout.remove` | none | `button_layout.remove_detail` | confirmation; yes removes the layout (11.4), focus moves to `layout`, status `button_layout.removed` |
+
+**`button-layout-list`** (its own screen, open only while the layout can be edited; when the gate shuts it returns to Button layout and closes any question it asked). Rows `layout-<preset id>` under `button_layout.ready_made`, then `profile-1` to `profile-8` under `button_layout.profiles` ({0} used of {1}). Each value starts with its state, `button_layout.in_use` or `button_layout.missing_count`, then the combined presses. A on a preset or a saved slot uses it (`button_layout.preset_applied`, or `button_layout.applied_missing` naming the buttons the pad lacks) and returns; A on an empty slot saves the layout in use there. On a saved slot X asks to overwrite it with the layout in use (offered only while no slot holds that) and Y asks to delete it; Keep it is the first button. An answer given after the gate shut changes nothing. The pane lists each action and its button under the row's layout, Menu confirm and Menu back included, resolved from the layout's bindings as the runtime resolves them (`LayerMenuButtons`: back bound to the bottom button moves confirm to the right one).
 
 **Value of the `fn-` rows:** the names of the listed buttons whose mask equals the row's mask exactly, joined with ", ", in table order; `button_layout.no_button` when none. A button carrying a different mix (LP+MP) appears in no row; the detail pane shows it. Button names by the target pad's resolved prompt brand (`ResolvePrompts(setting, PadXInput, pad.brand)`, 2.4); printed names, not localised:
 
@@ -973,7 +994,8 @@ Stick names come from the bindings SDL makes for a pad with an Ember setup (`Pad
 |---|---|---|---|
 | `test` | nothing | back (11.9) | nothing |
 | `fn-*`, `edit-button` | capture | back | nothing |
-| `preset` | choices modal | back | nothing |
+| `layout` | Layout list | back | nothing |
+| `save-profile` | save, or the list when full | back | nothing |
 | `remove` | confirmation | back | nothing |
 
 When the target is not the gameplay controller, the target pad also drives this screen and `button-layout-button`: the shell passes its d-pad (or left stick past 50%) as Up/Down/Left/Right and its A and B as Select and Back through `menu_.additionalInput`, as wizard summary mode does. The gameplay controller and the keyboard navigate as on any screen. The mouse clicks rows as usual.
@@ -1007,13 +1029,13 @@ Any capture open when the state leaves Editable is cancelled silently (11.7).
 
 Opened by A or Enter (or a click) on an `fn-` row (**assign** capture) or on `edit-button` (**pick** capture).
 
-- **Shell:** `menu_.listEnabled = false`, `menu_.ownsBack = true`, `additionalInput = 0`. The legend follows the wizard's capture convention (5.2): no Select or Back pair; extras `{"Start", common.cancel}` drawn in the target's resolved brand, and `{"Esc", common.cancel}`. Header Back acts as cancel.
+- **Shell:** `menu_.listEnabled = false`, `menu_.ownsBack = true`, `additionalInput = 0`. The legend follows the wizard's capture convention (5.2): no Select or Back pair; extras `{"dpad", common.cancel}` drawn in the target's resolved brand, and `{"Esc", common.cancel}`. Start does not cancel. Header Back acts as cancel.
 - **Rows** (`ButtonLayoutRows` with `LayoutRowMarks`): the capture's row (the `fn-` row for assign, `edit-button` for pick) shows the value `button_layout.waiting` in `palette::Ember` (`valueHighlighted`). Every other row is disabled and `quiet`, so it draws dimmed. The shell has no shared pulse helper, so the value does not pulse.
 - **Card** (`GameMenu::listCard`): a card over the list, on the panel the flyout's confirmation uses (`BeginDialogCard`). It is centred on the list, or centred in the larger band above or below the capture's row when it would cover that row. Top to bottom: `button_layout.press_for` ({0} = row label) for assign, or `button_layout.press_to_change` for pick, at 1.4x the body font as in 5.2; the target's name in Muted; a 4 px `palette::Ember` bar that empties over the 10 s timeout (`LayoutCapture::Left`); `button_layout.press_cancel`.
 - **Pane** (replaces 11.6.3 while open): picture and name, then the layout map (11.6.3 item 2) so the player sees where things are now. The card carries the prompt and the cancel line.
 - **Arming:** capture ignores the target until none of its listed buttons, directions, View or Start is held (so the A that opened it does nothing). Opened with Enter or a click while nothing is held, it is armed at once.
-- **Taking the press:** the first listed button of the target to go down after arming (trigger past 50%) is the button P, taken on press. Other pads and the keyboard never bind. After a press the screen ignores the target's menu input until all its buttons are released (`NeutralGate`), so a press of A or B never also selects or goes back.
-- **Cancel:** Start or any direction on the target (d-pad or left stick past 50%), Esc, header Back, or 10 s with no press. Nothing changes and no message is shown. Also cancelled silently when the screen leaves the Editable state.
+- **Taking the press:** the first listed button of the target to go down after arming (trigger past 50%) is the button P, taken on press. An assign capture also takes View and Start (`CaptureTargets`): the button then carries the row's attack in fights, stored as `viewFight` or `startFight` in the layout entry and written to entry 8 or 9 of the game's fight table; it shows `button_layout.assigned`, and nothing swaps. In a fight a Start that carries an attack from Ember's layout (`StartFights`, read from `startFight` as `BackFights` reads `viewFight`; an attack set in the game's own button screen keeps the game's Start) never pauses: the game's menu table keeps Start as 0x1000, so Ember clears that bit from the side's held, rising, falling and repeat caches after each pad update, and offline sets it on the rising cache when that side holds View and then presses Start (`StartFightPlan`, `StartFightCaches`, `SystemChord`). The chord pauses only where the pad gate gives the game Start: not behind another window, not under Ember's menu (an export's included), and not in Training, whose chord opens its controls. Nothing changes where the pad drives no fighter: with a live GGPO session, while the game's pause menu is open, which keeps Start, and in a replay, which keeps Start and Select. A side the game holds no device for reads every pad: it never pauses, and it loses Start whenever an assigned side does. Over a room's match such a Start does not open Ember (`StartPress`, `StartFightsMatch`); F10 does, and Start still closes Ember's menu shown there. Other pads and the keyboard never bind: a pad the game reads through DirectInput (unmapped, opt-out, SDL failed) gets no View or Start remap, and its player uses the game's own key config. After a press the screen ignores the target's menu input until all its buttons are released (`NeutralGate`), so a press of A or B never also selects or goes back.
+- **Cancel:** any direction on the target (d-pad or left stick past 50%), Esc, header Back, or 10 s with no press. Start is never a cancel; only an assign capture takes it as a press. Nothing changes and no message is shown. Also cancelled silently when the screen leaves the Editable state.
 - **Assign result** (`Assign(layout, P, mask)`): let `old` be P's mask. If `old == mask`, nothing changes. Otherwise every other listed button whose mask equals `mask` exactly gets `old` (a swap), and P gets `mask`. Buttons whose mask merely contains a function of `mask` are untouched (assigning LP to Y leaves 3P on LB as it is). Nothing is ever lost: the attack P had moves to the button the new one came from. The change is applied and saved (11.4). Status, `Tone::Success`, 4 s:
   - no other button had it: `button_layout.assigned` ({0} = row label, {1} = P's name);
   - a swap, `old` non-zero: `button_layout.swapped` ({0} row label, {1} P's name, {2} the other button's name, {3} `FightName(old)`); with several other buttons, {2} is the first in table order;
@@ -1039,7 +1061,7 @@ Pane: P's 64 px glyph (`DrawPromptGlyph`, target brand and names), P's printed n
 
 ### 11.9 Leaving with an attack on no button
 
-`MissingAttacks(layout, listed buttons)` returns the six single attacks, in order LP, MP, HP, LK, MK, HK, for which no listed button has exactly that one function. Such a layout is allowed and saved like any other.
+`MissingAttacks(layout, listed buttons, system)` returns the six single attacks, in order LP, MP, HP, LK, MK, HK, for which no listed button has exactly that one function and View does not carry it. Such a layout is allowed and saved like any other.
 
 `button-layout` sets `menu_.ownsBack = true`. On Back (pad B, Esc, header Back): if the layout was changed since the screen was pushed (any assign, editor change or preset; `remove` resets the flag) and `MissingAttacks` is not empty, show `ShowNotice(text = button_layout.missing_text with {0} = the long names joined with ", ", heading = button_layout.missing_heading, alternative = button_layout.leave, onAlternative = return to the parent screen, okLabel = button_layout.keep_editing)`. OK (Keep editing) is selected first and closes the notice, staying on the screen. Otherwise Back returns as usual. Returning from `button-layout-button` never shows the notice; leaving `button-layout` does.
 
@@ -1089,7 +1111,7 @@ At `spdlog::info` unless marked, prefix `Input:`, conventions of section 7. `{la
 | Pad moved slot | `Input: '{name}' id {id} moved from slot {old} to slot {new}; layout written to slot {new}{, during a match}` |
 | Assign | `Input: layout for id {id}: {button} = {short} ({row id})` and, on a swap, `Input: layout for id {id}: {button} = {short} (swap)` |
 | Editor change | `Input: layout for id {id}: {button} = {short} (by hand)` |
-| Preset | `Input: layout for id {id} set to preset {preset id}` |
+| Preset or profile | `Input: layout for id {id} set to preset {preset id}` / `set to profile {1-8}` |
 | Removed | `Input: layout for id {id} removed` |
 | Capture | `Input: layout capture for id {id} {assign {row id} / pick} {took {button} / cancelled ({start/direction/escape/back/timeout/state})}` |
 | Target lost mid-edit | `Input: layout editor: '{name}' id {id} disconnected; editing paused` |
@@ -1128,7 +1150,7 @@ An XInput pad skips steps 2 and 3 (`MenuButtonsFor` passes no tables), so it con
 
 When a binding lands on the other's default button (the player bound back to A, say), the other takes this one's default, so the two never share one. Glyphs: on an XInput pad the physical button's glyph id (A, B, X, ..., View, Start), drawn in the pad's brand; on a DirectInput stick the function's fight notation (LK, MK), as the 2.1 table's generic circle. Every consumer reads this one answer: `ControllerButtons` (Select and Back from the physical bits; X, Y and View stay room shortcuts unless one of them confirms or goes back, and then its hint is dropped from the legend), the overlay's per-frame `SetMenuGlyphs`, the Button layout screen's target pad, and the shell after the wizard closes.
 
-**Binding.** The Button layout screen (11.6) lists `menu-confirm` (`button_layout.menu_confirm`) and `menu-back` (`button_layout.menu_back`) after the attack rows. Their value is the pad's name for the resolved button; Select starts the same capture as an attack row (11.7, card `button_layout.press_for`) and the press binds that button for this controller. Only the ten layout buttons can be bound, so Start, View and the directions keep their jobs. The button the other row uses now is refused with `button_layout.menu_taken` in the error tone and nothing is sent; a success shows `button_layout.assigned`. The binding is stored in the pad's layout entry as `menuConfirm` and `menuBack` (indexes into the 11.3 table, -1 for A and B), sent with `Kind::Layout`, kept by presets and edits, and cleared with the entry by `remove`. A first binding on a pad without a layout creates its entry from the starting point (11.3). On load an out-of-range or equal pair falls back to -1 for both; the layout still loads. Only served pads have layouts, so a game-read DirectInput stick always follows the game.
+**Binding.** The Button layout screen (11.6) lists `menu-confirm` (`button_layout.menu_confirm`) and `menu-back` (`button_layout.menu_back`) after the attack rows. Their value is the pad's name for the resolved button; Select starts the same capture as an attack row (11.7, card `button_layout.press_for`) and the press binds that button for this controller. Only the ten layout buttons can be bound to these actions, so Start, View and the directions keep their jobs; View can take an attack only (11.6.2, `view-fight`). The button the other row uses now is refused with `button_layout.menu_taken` in the error tone and nothing is sent; a success shows `button_layout.assigned`. The binding is stored in the pad's layout entry as `menuConfirm` and `menuBack` (indexes into the 11.3 table, -1 for A and B), sent with `Kind::Layout`, kept by presets and edits, and cleared with the entry by `remove`. A first binding on a pad without a layout creates its entry from the starting point (11.3). On load an out-of-range or equal pair falls back to -1 for both; the layout still loads. Only served pads have layouts, so a game-read DirectInput stick always follows the game.
 
 **The wizard's summary is separate.** In summary mode (5.8) the runtime's snapshot carries `SetupMenuDraft`: the newly recorded Up, Down, LK and MK. The summary's Select and Back come from those inputs, and its legend names them with their 5.6 names; it never asks the resolver. After Save, ordinary menus use the resolved buttons of the installed pad.
 

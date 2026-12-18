@@ -7,6 +7,7 @@
 #include <vector>
 #include "ButtonLayoutTypes.hxx"
 #include "MenuButtons.hxx"
+#include "SystemChord.hxx"
 #include "PadKind.hxx"
 #include "TrainingCallInput.hxx"
 
@@ -53,14 +54,27 @@
 // A Start that goes down while the gesture's Back is held is the gesture's
 // whether or not it opens anything (TrainingPadEvents::owned), so the game
 // never takes it for its pause, under the call too.
+//
+// While Back is the fight's (gamepads::BackFights: Training's "View on the
+// pad" is off, or the layout gives Back an attack) its tap and hold
+// neither reset nor save, and it is not go now: the player's own reset and
+// save buttons do those, and Enter goes now. Back held, then Start, is still
+// the chord, whose Start is the gesture's, as ever.
 namespace sf4e { namespace input {
 // One bound action's physical button for one device, 0 for none, and the name
 // the pad gives it, empty for none.
 struct BoundPadButton { std::uint32_t mask = 0; std::string name; };
 // The buttons of the Training actions (gamepads::BoundGroup::Training) for one
 // device, by gamepads::BoundAction: record, play, reset, save and the
-// controls' own button. The menu actions' entries stay empty.
-using TrainingButtons = std::array<BoundPadButton, gamepads::BoundActionCount>;
+// controls' own button. The menu actions' entries stay empty. viewFights:
+// the layout gives View an attack (gamepads::ViewFights); with Training's
+// "View on the pad" it says whether Back is the fight's (gamepads::BackFights).
+struct TrainingButtons {
+    std::array<BoundPadButton, gamepads::BoundActionCount> bound;
+    bool viewFights = false;
+    BoundPadButton& operator[](std::size_t action) { return bound[action]; }
+    const BoundPadButton& operator[](std::size_t action) const { return bound[action]; }
+};
 // Called: the room calls the player back and the controls stay shut. GoNow:
 // also, the banner offers go now on this pad.
 enum class TrainingCall { None, Called, GoNow };
@@ -85,20 +99,19 @@ public:
     // physical: the pad's physical buttons now; open: the controls are open;
     // call: whether a room is calling the player back; paused: the game's
     // pause menu is up; controls: the physical button that opens and closes
-    // the controls on its own, 0 for none.
+    // the controls on its own, 0 for none; backFights: Back is the fight's.
     TrainingPadEvents Update(std::uint32_t physical, bool open, double now, TrainingCall call = TrainingCall::None, bool paused = false,
-        std::uint32_t controls = 0) {
+        std::uint32_t controls = 0, bool backFights = false) {
         TrainingPadEvents events;
         const bool back = (physical & PhysicalBack) != 0, start = (physical & PhysicalStart) != 0;
         if (back && !back_) {
-            downAt_ = now; openAtPress_ = open; mine_ = !start; events.pressed = true;
-            if (call == TrainingCall::GoNow && !open && !start) { events.goNow = true; used_ = true; armed_ = false; }
-            else { used_ = open || start || paused; armed_ = !start; events.down = !used_; }
+            downAt_ = now; openAtPress_ = open; events.pressed = true;
+            if (call == TrainingCall::GoNow && !open && !start && !backFights) { events.goNow = true; used_ = true; armed_ = false; }
+            else { used_ = open || start || paused || backFights; armed_ = !start; events.down = !used_; }
         }
-        if (!back) mine_ = false;
-        // Start going down under the gesture's own Back is the gesture's,
-        // until it is let go, whatever the chord does.
-        if (start && !start_ && back && mine_) startOwned_ = true;
+        // Start going down under the gesture's own Back, held first, is the
+        // gesture's until it is let go, whatever the chord does (SystemChord).
+        if (chord_.Update(physical)) startOwned_ = true;
         if (back && start && !start_ && armed_) {
             // Under the call the chord opens nothing, and its Back still
             // neither resets nor saves.
@@ -120,12 +133,12 @@ public:
     }
     // The pad changed, lost focus or left Training: a press under way is
     // dropped, and a button still held counts only once it is pressed again.
-    void Reset() { *this = TrainingPadGesture{}; back_ = start_ = used_ = quick_ = true; }
+    void Reset() { *this = TrainingPadGesture{}; back_ = start_ = used_ = quick_ = true; chord_.Reset(); }
 private:
     bool back_ = false, start_ = false, armed_ = false, used_ = false, openAtPress_ = false, quick_ = false;
-    // mine_: the Back held now went down before Start, so it is the
-    // gesture's; startOwned_: the Start held now went down under it.
-    bool mine_ = false, startOwned_ = false;
+    // startOwned_: the Start held now went down under the gesture's Back.
+    SystemChord chord_;
+    bool startOwned_ = false;
     double downAt_ = 0;
 };
 
@@ -133,14 +146,10 @@ private:
 // thread: a position reset or save, or Record or Play (the chord on standby,
 // or the player's own buttons); each with the Training battle (its generation) and
 // the pad owner (epoch) it was pressed under. A save keeps where the fighters
-// stood as its Back, or the player's own Save button, went down. The source
-// tells the pad's View apart from the player's own buttons: the Training
-// setting that leaves View to the fight turns off only View's reset and save.
+// stood as its Back, or the player's own Save button, went down.
 struct TrainingPadEvent {
     enum class Kind : std::uint8_t { Reset, Save, Record, Play };
-    enum class Source : std::uint8_t { View, Bound };
     Kind kind = Kind::Reset;
-    Source source = Source::View;
     std::uint64_t generation = 0;
     std::uint32_t epoch = 0;
     float place[2] = {0, 0};
@@ -266,12 +275,13 @@ public:
     // standby: the dummy is on standby for a recording, as the game thread
     // last published it (training::ChordStartsRecording); paused: the game's
     // pause menu is up (TrainingPadGesture); controlsButton: the physical
-    // button that opens the controls on its own (TrainingPadGesture::Update).
+    // button that opens the controls on its own, backFights: Back is the
+    // fight's (TrainingPadGesture::Update).
     Result Update(std::uint32_t physical, TrainingControls& controls, double now, TrainingCall call, const PadOwner& current, const float (&place)[2],
-        bool standby = false, bool paused = false, std::uint32_t controlsButton = 0) {
+        bool standby = false, bool paused = false, std::uint32_t controlsButton = 0, bool backFights = false) {
         if (held_ && current != owner_) gesture_.Reset();
         Result result;
-        result.events = gesture_.Update(physical, controls.Open(), now, call, paused, controlsButton);
+        result.events = gesture_.Update(physical, controls.Open(), now, call, paused, controlsButton, backFights);
         if (result.events.pressed) { owner_ = current; place_[0] = place[0]; place_[1] = place[1]; }
         held_ = (physical & PhysicalBack) != 0;
         if (result.events.open && standby) { result.events.open = false; result.events.record = true; }
@@ -297,14 +307,16 @@ constexpr std::array<TrainingPress, 4> TrainingPresses = {{
     {gamepads::TrainingResetButton, TrainingPadEvent::Kind::Reset}, {gamepads::TrainingSaveButton, TrainingPadEvent::Kind::Save}}};
 // The player's own Training buttons (TrainingPresses, bound on the button
 // layout page), on the game thread beside the gesture: each fresh press is its
-// event. They act only with the controls shut, no call, no Back held and the
-// fight holding the pad (live); a button held through any of those counts once
-// pressed again.
+// event. They act only with the controls shut, no call, no gesture's Back held
+// (a Back that is the fight's is just held) and the fight holding the pad
+// (live); a button held through any of those counts once pressed again.
 class TrainingButtonPresses {
 public:
-    // The events pressed this sample, in TrainingPresses order.
-    std::vector<TrainingPadEvent::Kind> Update(std::uint32_t physical, const TrainingButtons& buttons, bool open, TrainingCall call, bool live) {
-        const bool ready = live && !open && call == TrainingCall::None && !(physical & PhysicalBack);
+    // The events pressed this sample, in TrainingPresses order; backFights:
+    // Back is the fight's (gamepads::BackFights).
+    std::vector<TrainingPadEvent::Kind> Update(std::uint32_t physical, const TrainingButtons& buttons, bool open, TrainingCall call, bool live,
+        bool backFights = false) {
+        const bool ready = live && !open && call == TrainingCall::None && (backFights || !(physical & PhysicalBack));
         std::vector<TrainingPadEvent::Kind> pressed;
         for (std::size_t i = 0; i < TrainingPresses.size(); ++i) {
             const auto mask = buttons[TrainingPresses[i].action].mask;

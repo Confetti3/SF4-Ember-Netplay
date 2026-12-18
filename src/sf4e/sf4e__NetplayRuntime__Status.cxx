@@ -715,6 +715,7 @@ PostPublishState Publish() {
     }
     snapshot.padHeld = gamepads::PadHeld(runtime->pads, device.type, held | physical);
     snapshot.trainingButtons = TrainingButtonsFor(snapshot.inputDevice.type, snapshot.inputDevice.index);
+    snapshot.startFights = StartFightSlots();
 	snapshot.canReplaceRoom = CanBeginReplacement();
 	snapshot.displayName = runtime->displayName;
 	snapshot.preferences = runtime->preferences;

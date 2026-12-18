@@ -1,0 +1,11 @@
+# SF4 Ember Netplay v1.7.5
+
+## Button layout: profiles, and Select and Start in fights
+
+- Button layout has a Layout row that opens a list of ready-made layouts and eight profile slots. Save as profile keeps the layout you play with now in the first free slot; pick a profile in the list to use it on the pad you are editing, also while you are in a room's lobby. On a saved profile, X overwrites it with your current layout and Y deletes it.
+- Select (View on an Xbox pad) can carry an attack in fights. Open Controllers, pick your pad, Button layout, select an attack row such as 3P, then press Select. The Select in fights row shows what it does, and Give Select back returns it to the game.
+- While Select carries an attack, it no longer resets or saves the position in Training, and it no longer goes now when a room calls you back: use Enter for go now. Your Training reset and Training save buttons still work. Back with Start still opens the Training controls.
+- With View on the pad turned off in Training, View now also stops going now on a room's call, and the banner shows Enter.
+- Start can carry an attack in fights the same way: select an attack row, then press Start. It no longer pauses a fight then: in an offline fight, hold Select and press Start to pause. Over a room's match it no longer opens Ember; F10 does. Give Start back returns it to the game. While Start carries an attack, that pad has no way into SF4's Training pause (dummy settings, character select), since Select with Start opens Ember's Training controls there; give Start back for it. A Start you gave an attack in the game's own button screen pauses and opens Ember as before.
+- Select and Start take an attack on pads Ember serves: recognised pads and sticks set up with Ember's wizard. A pad the game reads through DirectInput (one Ember has no mapping for, every pad with Let the game read controllers on, or when Ember's controller layer failed to start) gets no Select or Start change; use the game's own key config there.
+- Start no longer cancels a button capture on the Button layout page. Move the stick, press Esc or wait to cancel.

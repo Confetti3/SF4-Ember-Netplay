@@ -136,7 +136,7 @@ void CaptureMenuInput() {
     for (auto& pad : runtime->pads) {
         if (pad.state == gamepads::RowState::Absent) {
             const auto match = std::find_if(runtime->preferences.buttonLayouts.begin(), runtime->preferences.buttonLayouts.end(), [&](const gamepads::StoredLayout& layout) { return gamepads::Same(layout.identity, pad.identity); });
-            if (match != runtime->preferences.buttonLayouts.end()) { pad.layout = match->buttons; pad.table = match->buttons; pad.bound = match->bound; pad.extras = match->extras; }
+            if (match != runtime->preferences.buttonLayouts.end()) { pad.stored = *match; pad.table = match->buttons; }
         }
         pad.buttonNames = ui::LayoutButtonNames(pad, runtime->preferences.buttonPrompts);
         if (pad.name.empty() && pad.state == gamepads::RowState::Steam) pad.name = loc::T("controllers.steam_name");
@@ -190,15 +190,22 @@ input::MenuButtons MenuButtonsFor(int deviceType, int deviceIndex) {
     // screen moves LK and MK in its menu table along with the fight layout.
     const auto* pad = LayerPad(deviceType, deviceIndex);
     if (!pad) return input::ResolveMenuButtons(input::PadXInput, nullptr, nullptr);
-    using namespace gamepads;
-    return input::ResolveMenuButtons(input::PadXInput, nullptr, nullptr, input::MenuConfirmFunction, input::MenuBackFunction,
-        LayoutButtonMask(pad->bound[MenuConfirmButton], pad->has), LayoutButtonMask(pad->bound[MenuBackButton], pad->has));
+    return gamepads::LayerMenuButtons(gamepads::CurrentLayout(*pad).bound, pad->has);
+}
+
+std::array<bool, 4> StartFightSlots() {
+    std::array<bool, 4> slots{};
+    for (int slot = 0; slot < 4; ++slot)
+        if (const auto* pad = LayerPad(input::PadXInput, slot)) slots[slot] = gamepads::StartFights(gamepads::CurrentLayout(*pad).system);
+    return slots;
 }
 
 input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
     const auto* pad = LayerPad(deviceType, deviceIndex);
     input::TrainingButtons buttons;
     using namespace gamepads;
+    const auto layout = pad ? CurrentLayout(*pad) : LayoutProfile{};
+    buttons.viewFights = ViewFights(layout.system);
     // An Xbox pad the layer does not serve keeps the controls on R3, as before the button could be bound.
     if (!pad) {
         if (deviceType == input::PadXInput) buttons[TrainingControlsButton] = {input::xinput::RS, "R3"};
@@ -312,9 +319,9 @@ void HandleControllerRequest(const gamepads::ControllerRequest& request) {
         if (!CanEditButtonLayoutNow() || runtime->padLayer != gamepads::Layer::Active ||
             (pad.state != gamepads::RowState::Recognised && pad.state != gamepads::RowState::Steam)) return;
         if (request.kind == Kind::Layout) {
-            if (!gamepads::ValidLayout(request.buttons) || !gamepads::ValidBoundButtons(request.bound) || !gamepads::ValidExtraCopies(request.extras)) return;
-            const auto dropped = gamepads::UpsertLayout(runtime->EditPreferences().buttonLayouts,
-                {pad.identity, request.buttons, static_cast<std::int64_t>(std::time(nullptr)), request.bound, request.extras});
+            const auto& layout = request.layout;
+            if (!gamepads::ValidProfile(layout)) return;
+            const auto dropped = gamepads::UpsertLayout(runtime->EditPreferences().buttonLayouts, {layout, pad.identity, static_cast<std::int64_t>(std::time(nullptr))});
             if (dropped) spdlog::info("Input: layout for id {} dropped, oldest of 33", gamepads::IdentityHash(*dropped));
         } else gamepads::RemoveLayout(runtime->EditPreferences().buttonLayouts, pad.identity);
         Gamepads::SetLayouts(runtime->preferences.buttonLayouts);

@@ -1,3 +1,4 @@
+#include <atomic>
 #include <optional>
 #include "TrainingPanel.hxx"
 #include "TrainingRemote.hxx"
@@ -72,6 +73,9 @@ struct Lab {
     // The save or reset sent last, told only once the game says it was done.
     std::uint64_t position=0,positionGeneration=0; bool positionSave=false;
 } lab;
+// lab.padBack for the game thread (TrainingPadBackOn), set only through SetPadBack.
+std::atomic<bool> padBackOn{true};
+void SetPadBack(bool on) { lab.padBack=on; padBackOn=on; }
 // One sequence for every tracked command, so the panel's and the position
 // keys' acknowledgements are never confused.
 std::uint64_t nextRequest=1;
@@ -137,7 +141,7 @@ void LoadPractice() {
     // An older file lists six keys in a row; these two were its second and its last.
     const auto keys=practice.value("keys",nlohmann::json::object());
     lab.keys=ReadPositionKeys(keys);
-    lab.padBack=!keys.is_object()||keys.value("pad_back",true);
+    SetPadBack(!keys.is_object()||keys.value("pad_back",true));
     lab.meter=ReadMeterOptions(practice.value("meter",nlohmann::json::object()));
     // Combo check: fighters it does not know are dropped, in the roster's order.
     const auto check=practice.value("combo_check",nlohmann::json());
@@ -336,12 +340,15 @@ std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& sc
         }
         return rows;
     }
+    // With an attack on View in the layout the setting changes nothing: the layout's row decides.
+    const bool layoutView=TrainingPadButtons().viewFights;
     return {
         Row("save-pos",loc::T("training.position.save"),loc::T("training.position.save.detail"),view.ready),
         Row("reset-pos",loc::T("training.position.reset"),loc::T("training.position.reset.detail"),view.ready&&view.checkpoint),
         Value("key-0",loc::T("training.key.reset"),KeyName(ResetKey),loc::T("training.key.detail")),
         Value("key-1",loc::T("training.key.save"),KeyName(SaveKey),loc::T("training.key.detail")),
-        Toggle("pad-back",loc::T("training.key.pad_back"),lab.padBack,loc::T("training.key.pad_back.detail"))};
+        Toggle("pad-back",loc::T("training.key.pad_back"),lab.padBack,
+            layoutView?loc::Tf("training.key.pad_back.layout",loc::Tf("button_layout.view_fight",TrainingPadNames().view)):std::string(loc::T("training.key.pad_back.detail")),!layoutView)};
 }
 void HandleTools(const MenuAction& a,const training::View& view,const TrainingSubmit& submit) {
     if(a.kind==MenuAction::Adjust) {
@@ -381,7 +388,7 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
             do at=(at+count+step)%count; while(choices[at]>=0&&choices[at]==lab.keys[1-which]);
             lab.keys[which]=choices[at]; SavePractice();
         }
-        else if(a.id=="pad-back") { lab.padBack=a.delta>0; SavePractice(); }
+        else if(a.id=="pad-back") { SetPadBack(a.delta>0); SavePractice(); }
         else if(a.id.compare(0,6,"dummy-")==0) {
             const std::string which=a.id.substr(6);
             const auto& now=view.dummy;
@@ -420,22 +427,20 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
 }
 }
 void SetUltraMusicAvailable(bool available) { lab.ultraMusicAvailable=available; }
-void SetTrainingDirectory(std::wstring directory) { if(lab.directory.empty()) lab.directory=std::move(directory); }
+// Read at once, so the game thread's View on the pad (TrainingPadBackOn) is the file's before any pad update needs it.
+void SetTrainingDirectory(std::wstring directory) { if(!lab.directory.empty()) return; lab.directory=std::move(directory); LoadPractice(); }
 void ApplyTrainingPadEvent(const training::View& view,const TrainingSubmit& submit,input::TrainingControls& controls,const input::TrainingPadEvent& pad,bool called) {
     if(!view.available||pad.generation!=view.generation) return;
     using Kind=input::TrainingPadEvent::Kind;
     LoadPractice();
-    // View on the pad (padBack) governs View alone; a button the player bound always acts.
-    const bool position=lab.padBack||pad.source==input::TrainingPadEvent::Source::Bound;
     switch(pad.kind) {
     case Kind::Save: {
-        if(!position) break;
         Command place; place.action=Action::Place; place.generation=pad.generation; place.place[0]=pad.place[0]; place.place[1]=pad.place[1];
         if(submit) submit(place);
         SavePosition(view,submit);
         break;
     }
-    case Kind::Reset: if(position) ResetPosition(view,submit); break;
+    case Kind::Reset: ResetPosition(view,submit); break;
     // Decided as each is applied, as the keys are: a press from before the controls opened or a call came does nothing.
     case Kind::Record: if(TrainingPressesAct(controls,called)) TrainingRecordPress(view,submit,{pad.epoch,true}); break;
     case Kind::Play: if(TrainingPressesAct(controls,called)) TrainingPlayPress(view,submit); break;
@@ -465,6 +470,7 @@ std::string TrainingKeyName(int fromF1) { return "F"+std::to_string(fromF1+1); }
 gamepads::PositionNames TrainingPadNames() {
     return gamepads::ButtonPositionNames(MenuPromptDevice()==input::PadDirectInput?input::PadDirectInput:input::PadXInput,MenuPromptBrand());
 }
+bool TrainingPadBackOn() { return padBackOn; }
 namespace { input::TrainingButtons padButtons; }
 void SetTrainingPadButtons(const input::TrainingButtons& buttons) { padButtons=buttons; }
 const input::TrainingButtons& TrainingPadButtons() { return padButtons; }

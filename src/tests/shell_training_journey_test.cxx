@@ -252,9 +252,10 @@ void TrainingInRoom() {
  // for an Xbox pad, Enter for the keyboard and for a DirectInput pad, whose
  // buttons have no prompt art. The pad's press itself is the training pad
  // gesture's (ControllerNavigationTest: TrainingPadChord).
- Check(std::string(ui::GoNowGlyph(input::PadXInput))=="View","An Xbox pad was not offered View");
- Check(std::string(ui::GoNowGlyph(input::PadDirectInput))=="Enter","A DirectInput pad was offered a pad button");
- Check(std::string(ui::GoNowGlyph(input::PadKeyboard))=="Enter","A keyboard player was offered a pad button");
+ Check(std::string(ui::GoNowGlyph(input::PadXInput,false))=="View","An Xbox pad was not offered View");
+ Check(std::string(ui::GoNowGlyph(input::PadXInput,true))=="Enter","An Xbox pad whose Back is the fight's was offered View");
+ Check(std::string(ui::GoNowGlyph(input::PadDirectInput,false))=="Enter","A DirectInput pad was offered a pad button");
+ Check(std::string(ui::GoNowGlyph(input::PadKeyboard,false))=="Enter","A keyboard player was offered a pad button");
 }
 // A Practice room is chosen on the private Create screen only: off whenever
 // Create opens, never saved with the defaults, carried by Create room, and
@@ -455,8 +456,10 @@ void TrainingJourneys() {
  const auto folder=std::filesystem::temp_directory_path()/("sf4e-shell-training-"+
   std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
  std::filesystem::create_directories(folder);
- {std::ofstream file(folder/"training.json");file<<R"({"reply":{"when":4,"moves":"not a move"},"keys":{"reset_position":10}})";}
+ {std::ofstream file(folder/"training.json");file<<R"({"reply":{"when":4,"moves":"not a move"},"keys":{"reset_position":10,"pad_back":false}})";}
+ // The game thread's View on the pad is the file's as soon as the folder is known, before anything else reads the lab.
  SetTrainingDirectory(folder.wstring());
+ Check(!TrainingPadBackOn(),"View on the pad read its default before the lab was loaded");
  std::filesystem::create_directory(folder/"recordings");
  for(const char* name:{"First","Second"}){std::ofstream file(folder/"recordings"/(std::string(name)+".json"));
   file<<training::ExportRecording(std::vector<training::Input>(name[0]=='F'?3:7));}
@@ -704,6 +707,16 @@ void TrainingJourneys() {
  // A position is told saved or reset only once the game has done it: a
  // refusal or a failed save after the queue took it never reads as success.
  press(MenuInput::Back);choose("tools");
+ // View on the pad turns nothing while the layout gives View an attack, and says where that is set.
+ {
+  std::vector<MenuEntry> toolRows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){toolRows=shown;});
+  const auto padBack=[&]{for(const auto& row:toolRows)if(row.id=="pad-back")return row;return MenuEntry{};};
+  frame();Check(padBack().enabled&&padBack().detail==loc::T("training.key.pad_back.detail"),"View on the pad was not offered");
+  input::TrainingButtons attacked;attacked.viewFights=true;SetTrainingPadButtons(attacked);frame();
+  Check(!padBack().enabled&&padBack().detail.find(loc::Tf("button_layout.view_fight",TrainingPadNames().view))!=std::string::npos,
+   "View on the pad stayed on while the layout gives View an attack");
+  SetTrainingPadButtons({});SetMenuEntriesProbe({});
+ }
  const auto told=[&](const char* key,bool wantFailed){bool f=false;const auto text=TrainingNotice(f);return text==loc::T(key)&&f==wantFailed;};
  commands.clear();choose("save-pos");
  Check(commands.size()==1&&commands.back().action==training::Action::Save&&commands.back().requestId!=0,"Save position was not sent as a tracked command");
@@ -752,19 +765,20 @@ void TrainingJourneys() {
   Check(told("training.command_rejected",true),"A refused reset read as done");
   v.checkpoint=hadCheckpoint;
  }
- // With View on the pad turned off, View's save and reset do nothing, and
- // the Reset and Save buttons the player bound still act.
+ // With View on the pad turned off, the game thread reads Back as the
+ // fight's (TrainingPadBackOn, gamepads::BackFights), so View posts no
+ // save or reset; the Reset and Save buttons the player bound still act.
  {
-  reach("pad-back");press(MenuInput::Left);commands.clear();
+  reach("pad-back");press(MenuInput::Right);Check(TrainingPadBackOn(),"View on the pad on did not reach the game thread");
+  press(MenuInput::Left);commands.clear();
+  Check(!TrainingPadBackOn(),"View on the pad off did not reach the game thread");
   input::TrainingPadEvent save,reset;save.kind=input::TrainingPadEvent::Kind::Save;reset.kind=input::TrainingPadEvent::Kind::Reset;
   save.generation=reset.generation=v.generation;input::TrainingControls shut;
-  ImGui::NewFrame();ApplyTrainingPadEvent(v,submit,shut,save,false);ApplyTrainingPadEvent(v,submit,shut,reset,false);ImGui::Render();
-  Check(commands.empty(),"View saved or reset with View on the pad off");
-  save.source=reset.source=input::TrainingPadEvent::Source::Bound;
   ImGui::NewFrame();ApplyTrainingPadEvent(v,submit,shut,save,false);ApplyTrainingPadEvent(v,submit,shut,reset,false);ImGui::Render();
   Check(commands.size()==3&&commands[1].action==training::Action::Save&&commands[2].action==training::Action::Restore,
    "A bound Save or Reset button did nothing with View on the pad off");
   reach("pad-back");press(MenuInput::Right);
+  Check(TrainingPadBackOn(),"View on the pad back on did not reach the game thread");
  }
  // The pad's chord on standby is Record, for its own battle.
  {

@@ -46,8 +46,8 @@ inline std::vector<std::string> InterfaceSizeTexts() {
     return texts;
 }
 // Only what a room leaves open changed (PlayerPreferences::CopyRoomSettings):
-// the button layouts, the room board's layout, the chat filter, the chat's result lines, fight chat and
-// the watched game's picture.
+// the button layouts and layout profiles, the room board's layout, the chat filter, the chat's
+// result lines, fight chat and the watched game's picture.
 inline bool OnlyRoomSettingsChanged(const netplay::PlayerPreferences& a, const netplay::PlayerPreferences& b) {
     auto compared = a;
     compared.CopyRoomSettings(b);

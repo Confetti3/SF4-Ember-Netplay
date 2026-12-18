@@ -199,7 +199,7 @@ public:
             for (auto& row : build(s, v)) rows.push_back(std::move(row));
         return rows;
     }
-    static Entries ControllerList(Shell&, const ShellView& v) { return ControllerRows(v.padLayer, v.pads, v.canChangeController, v.canEditPreferences); }
+    static Entries ControllerList(Shell& s, const ShellView& v) { return ControllerRows(v.padLayer, v.pads, s.preferences_.layoutProfiles, v.canChangeController, v.canEditPreferences); }
     // The flag beside the player's name; Select opens the country picker.
     static MenuEntry CountryRow(Shell& s, const ShellView& v) {
         auto row = Row("country", loc::T("settings.country"), v.canEditPreferences ? loc::T("settings.country_detail") : Reason(v), v.canEditPreferences);
