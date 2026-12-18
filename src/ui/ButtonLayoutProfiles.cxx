@@ -24,7 +24,7 @@ LayoutListItem LayoutListItemOf(const std::string& id) {
 }
 LayoutListItem LayoutInUse(const PadView& pad, const LayoutProfiles& profiles) {
     if (const auto slot = ProfileHolding(profiles, CurrentLayout(pad))) return {nullptr, slot};
-    return {pad.stored ? PresetOf(pad.stored->buttons) : nullptr, {}};
+    return {pad.stored ? PresetOf(CurrentLayout(pad).buttons) : nullptr, {}};
 }
 std::string LayoutInUseName(const PadView& pad, const LayoutProfiles& profiles) {
     const auto inUse = LayoutInUse(pad, profiles);
@@ -57,8 +57,9 @@ MenuEntry LayoutRow(const PadView& pad, const LayoutProfiles& profiles, bool edi
     auto row = Row("layout", loc::T("button_layout.layout"), unavailable, editable);
     row.value = LayoutInUseName(pad, profiles);
     if (editable) {
-        const auto missing = MissingOnPad(pad, CurrentLayout(pad));
-        row.detail = (missing.empty() ? LayoutSummary(pad, pad.table) : loc::Tf("button_layout.not_on_pad", JoinedParts(missing))) + "\n\n" + loc::T("button_layout.layout_detail");
+        const auto layout = CurrentLayout(pad);
+        const auto missing = MissingOnPad(pad, layout);
+        row.detail = (missing.empty() ? LayoutSummary(pad, layout.buttons) : loc::Tf("button_layout.not_on_pad", JoinedParts(missing))) + "\n\n" + loc::T("button_layout.layout_detail");
     }
     row.quiet = !row.enabled;
     return row;
@@ -69,7 +70,7 @@ MenuEntry SaveProfileRow(const PadView& pad, const LayoutProfiles& profiles, boo
     auto row = Row("save-profile", loc::T("button_layout.save_profile"), unavailable, editable && !held);
     row.value = held ? ProfileName(*held) : free ? ProfileName(*free) : std::string(loc::T("button_layout.choose_slot"));
     if (editable) row.detail = held ? loc::Tf("button_layout.save_profile_saved", ProfileName(*held)) :
-        free ? loc::Tf("button_layout.save_profile_detail", ProfileName(*free), LayoutSummary(pad, pad.table)) : std::string(loc::T("button_layout.save_profile_full"));
+        free ? loc::Tf("button_layout.save_profile_detail", ProfileName(*free), LayoutSummary(pad, CurrentLayout(pad).buttons)) : std::string(loc::T("button_layout.save_profile_full"));
     row.quiet = !row.enabled;
     return row;
 }

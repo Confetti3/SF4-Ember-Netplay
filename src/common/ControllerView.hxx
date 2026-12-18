@@ -95,9 +95,13 @@ struct PadFrame {
     std::optional<LayoutProfile> stored;
     ListedExtras hasExtras{};
 };
-// The layout a pad plays with now: its stored one, or the defaults, on the table the game reads.
+// The pad's layout: its stored one, else the table the game reads now with
+// no Ember bindings. `table` is only what the game reads now, which in
+// offline Training is the stored layout less its Training buttons
+// (TrainingTable), so it never names the layout.
 template <class PadOrFrame> LayoutProfile CurrentLayout(const PadOrFrame& pad) {
-    auto layout = pad.stored.value_or(LayoutProfile{});
+    if (pad.stored) return *pad.stored;
+    LayoutProfile layout;
     layout.buttons = pad.table;
     return layout;
 }
