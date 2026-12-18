@@ -52,7 +52,10 @@ Invitation only and the member count.
   Page Up and Page Down; on an arcade stick (DirectInput), LP and HP. From
   the last tab the next is the first, and from the first the previous is the
   last. With the mouse, click a tab, or the marks at the ends of the tab
-  strip, which show the same buttons. The hint bar names them too.
+  strip, which show the same buttons. The hint bar names them too. The
+  directions also reach the tabs: Up on the top row moves onto the strip,
+  Left and Right step the tabs there, and Down or Select goes back to the
+  rows.
 
 The hint bar at the bottom says what your buttons do now: on the focused row,
 or in an open panel, reader or question. It names only buttons your

@@ -158,7 +158,8 @@ void PlayerPage::Update(const ShellView& v, const std::string& screen, MenuNavig
     // The card this frame draws, built once for everything that reads it.
     if (nav.Screen() == CardScreen) BuildCardFrame(v, shown, LinksOf(v, friends, shown));
     // The first settled card opens with the focus on the Primary when it can be pressed, else on its first fighter.
-    if (screen == CardScreen && card_.built && shown.page != Page::Reading && shown.page != Page::Several && focused_ != v.profile.opened) {
+    // From the tab strip it lands as the pad comes down.
+    if (screen == CardScreen && card_.built && shown.page != Page::Reading && shown.page != Page::Several && focused_ != v.profile.opened && !nav.TabsFocused()) {
         focused_ = v.profile.opened;
         nav.Prefer(FocusOnOpen(primary_, card_.view));
     }

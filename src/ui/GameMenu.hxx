@@ -314,6 +314,8 @@ public:
         std::optional<InPlace> inPlace;
     } bodyChoices;
     int tab=-1;
+    // The screen shows a current tab on a strip over its rows.
+    bool HasCurrentTab() const { return tab>=0&&tab<static_cast<int>(tabs.size()); }
     bool listEnabled=true, ownsBack=false, customDetail=false;
     unsigned additionalInput=0;
     // A toast holds focus (the shell's toasts): the list gets no input, and

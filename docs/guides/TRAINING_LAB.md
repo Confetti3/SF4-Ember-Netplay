@@ -319,7 +319,9 @@ the Fight Request question, at the game's main menu with no room joined.
 
 The training controls' pages are tabs: Dummy,
 Position, Dummy reply, Dummy recording, Frame data and HUD. LB and RB step
-them, Page Up and Page Down on the keyboard, or click a tab. Select on a
+them, Page Up and Page Down on the keyboard, or click a tab; Up on a
+page's top row moves onto the tabs, where Left and Right step them and Down
+goes back. Select on a
 dummy, reply, meter or HUD setting opens a panel with all its values at once:
 Block all, for example, is Select, Right, Select. Left and Right still step a
 value one at a time. On an Xbox pad, R3 (press the right stick) opens and

@@ -259,6 +259,13 @@ void BoardJourney() {
  // Back on Rankings, nothing is read again; Options on the board reads the board.
  j.h.Press(MenuInput::Options);
  Check(Sent(j, Op::RankingBoard).size() == 2, "Options did not read the board again");
+ // A board that arrives while the pad is on the tab strip leaves it there, and lands on the class as the pad comes down.
+ for (int i = 0; i < 12 && !nav.TabsFocused(); ++i) j.h.Press(MenuInput::Up);
+ Check(nav.TabsFocused(), "Up did not reach the board's tabs");
+ ++status.board.finished; j.h.Frame(0, 2);
+ Check(nav.TabsFocused(), "A board that arrived took the pad off the tabs");
+ j.h.Press(MenuInput::Down); j.h.Frame(0, 2);
+ Check(!nav.TabsFocused() && nav.Focus().rfind("rkb-", 0) == 0, "Down from the tabs did not come back to the board");
  j.h.Press(MenuInput::Back);
  j.h.Press(MenuInput::Back);
  Check(nav.Screen() == "rankings" && Sent(j, Op::RankingStanding).size() == 1, "Coming back from the board read the standing again");

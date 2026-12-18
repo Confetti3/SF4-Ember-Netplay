@@ -325,6 +325,15 @@ void V2AuditJourneys() {
   for(int i=0;i<6;++i){h.Press(MenuInput::NextTab);seen.push_back(h.shell.Navigation().Screen());}
   Check(seen.back()=="tab-player"&&std::set<std::string>(seen.begin(),seen.end()).size()==6,"RB does not reach every Settings tab and wrap to the first");
   h.Press(MenuInput::PrevTab);Check(h.shell.Navigation().Screen()==seen[5],"LB on the first tab did not wrap to the last");
+  // The directions reach the strip in every Settings tab: Up from the top row, then Right steps a tab and stays on the strip, Down comes back to the rows.
+  for(const auto& tab:seen){
+   h.Screen(tab.c_str());for(int i=0;i<12&&!h.shell.Navigation().TabsFocused();++i)h.Press(MenuInput::Up);
+   Check(h.shell.Navigation().TabsFocused(),("Up from the top row of "+tab+" did not reach the tabs").c_str());
+   h.Press(MenuInput::Right);
+   Check(h.shell.Navigation().Screen()!=tab&&h.shell.Navigation().TabsFocused(),"Right on the tab strip did not step to the next tab and stay on the strip");
+   h.Press(MenuInput::Down);
+   Check(!h.shell.Navigation().TabsFocused()&&!h.shell.Navigation().Focus().empty(),"Down from the tab strip did not come back to the rows");
+  }
   h.Press(MenuInput::Back);Check(h.shell.Navigation().Screen()=="home","A tab stepped to stacked on the one it left");
   h.Screen("awards");h.Press(MenuInput::PrevTab);Check(h.shell.Navigation().Screen()=="friends","LB on Awards did not step to Friends");
   h.Press(ControllerButtons(0x400,input::PadDirectInput,input::MenuButtons{}.heavyPunch,{}));Check(h.shell.Navigation().Screen()=="awards","A stick's HP did not step the tab");
