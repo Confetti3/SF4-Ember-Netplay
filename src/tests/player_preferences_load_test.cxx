@@ -88,7 +88,32 @@ static void EveryPreferenceCompared() {
     CHECK(SamePreferences(unedited, base) && SamePreferences(base, unedited));
 }
 
+// Every room field survives Create -> template -> Create, so a new room rule cannot be saved but not applied.
+static void RoomTemplateRoundTrip() {
+    using namespace sf4e::netplay;
+    for (const bool isPublic : {false, true}) {
+        PlayerPreferences p;
+        p.roomName = "Casuals"; p.roomCapacity = 9; p.roomPublic = isPublic; p.roomDelayPolicy = sf4e::room::DelayPolicy::Shared;
+        p.roomTableCount = 3; p.roomWiredOnly = true; p.roomMaxPingMs = 80; p.roomFriendsHidden = true;
+        (isPublic ? p.publicTableRules : p.tableRules).format = sf4e::room::SetFormat::Ft5;
+        const auto saved = RoomTemplate::FromCreate(p, true, TableSetup::Same(isPublic ? p.publicTableRules : p.tableRules), "T");
+        CHECK_MSG(saved.Valid() && saved.practice == !isPublic && saved.friendsHidden, "%s", "Create's rows did not make a valid template");
+        PlayerPreferences q;
+        q.roomFriendsHidden = false;
+        saved.ApplyTo(q);
+        CHECK_MSG(q.roomName == p.roomName && q.roomCapacity == p.roomCapacity && q.roomPublic == isPublic && q.roomDelayPolicy == p.roomDelayPolicy &&
+            q.roomTableCount == 3 && q.roomWiredOnly && q.roomMaxPingMs == 80 && (isPublic ? q.publicTableRules : q.tableRules) == (isPublic ? p.publicTableRules : p.tableRules), "%s", "A room field did not survive the template");
+        CHECK_MSG(q.roomFriendsHidden == !isPublic, "%s", "Hidden was not kept for a private template only");
+    }
+    PlayerPreferences keeps;
+    keeps.roomFriendsHidden = true;
+    RoomTemplate pub;
+    pub.isPublic = true;
+    pub.ApplyTo(keeps);
+    CHECK_MSG(keeps.roomFriendsHidden, "%s", "A public template reset the player's Hidden default");
+}
 int main() {
+RoomTemplateRoundTrip();
     EveryPreferenceCompared();
     // A profile of readable settings loads without complaint.
     {

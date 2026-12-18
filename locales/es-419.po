@@ -4029,6 +4029,9 @@ msgstr "Guardar como plantilla"
 msgid "room.save_template.detail"
 msgstr "Guarda la configuración de esta sala, y las reglas y el nombre de cada mesa, en esta PC para Crear sala > Plantilla. El mismo nombre la reemplaza."
 
+msgid "room.save_template.create_detail"
+msgstr "Guarda la configuración de la sala y las reglas de las mesas, sin el tipo de sala, en esta PC para Crear sala > Plantilla, sin abrir una sala. El mismo nombre la reemplaza."
+
 msgid "room.leave_current_table"
 msgstr "Sal primero de tu mesa actual."
 

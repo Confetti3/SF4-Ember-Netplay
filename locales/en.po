@@ -3876,6 +3876,9 @@ msgstr "Save as template"
 msgid "room.save_template.detail"
 msgstr "Keeps this room's settings, and each table's rules and name, on this PC for Create room > Template. The same name saves over it."
 
+msgid "room.save_template.create_detail"
+msgstr "Keeps the room settings and table rules, not the room type, on this PC for Create room > Template, without opening a room. The same name saves over it."
+
 msgid "room.leave_current_table"
 msgstr "Leave your current table first."
 msgid "room.choose_action"

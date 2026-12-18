@@ -4029,6 +4029,9 @@ msgstr "템플릿으로 저장"
 msgid "room.save_template.detail"
 msgstr "이 방의 설정과 각 테이블의 규칙·이름을 방 만들기 > 템플릿용으로 이 PC에 저장합니다. 같은 이름이면 덮어씁니다."
 
+msgid "room.save_template.create_detail"
+msgstr "방 설정과 테이블 규칙을(방 종류는 제외), 방을 열지 않고 방 만들기 > 템플릿용으로 이 PC에 저장합니다. 같은 이름이면 덮어씁니다."
+
 msgid "room.leave_current_table"
 msgstr "먼저 현재 테이블에서 나가세요."
 
