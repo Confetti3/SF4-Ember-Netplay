@@ -141,6 +141,8 @@ public:
     // draws the dummy's pick in it.
     bool SelectingDummy() const { return selectionForDummy_ && menu_.navigation.Screen() == "selection" && menu_.navigation.Parent() == "training"; }
     MenuNavigation& Navigation() { return menu_.navigation; }
+    // The screen's own pane is drawn in place of the generic one (read by the journey tests).
+    bool CustomDetail() const { return menu_.customDetail; }
     // A text field is being edited, on the menu or the problem report's own panel.
     bool TextEntryOpen() const { return menu_.navigation.Editing() || (menu_.navigation.Screen() == "report" && reportPanel_.Navigation().Editing()); }
     // A notice told into Notifications as a toast, with a kind and up to two

@@ -204,7 +204,7 @@ public:
         menu.tabs.clear();
         for (const auto& page : RankingsPanel::Pages) menu.tabs.emplace_back(page.screen, MenuScreenName(page.screen));
         menu.tab = static_cast<int>(&shown - RankingsPanel::Pages);
-        menu.customDetail = !shown.drawsBoard && RankingsDrawsDetail(f.view, menu.navigation.Focus());
+        menu.customDetail = !shown.drawsBoard && RankingsDrawsDetail(f.view, menu.navigation.Row());
         if (f.shell.rankings_.Refreshable()) menu.shortcutHints = ShortcutHints({{MenuInput::Options, loc::T("legend.refresh")}});
         if (RankingsPanel::ListFocused(f.screen, menu.navigation.Focus())) {
             menu.ownsBack = true;
@@ -500,7 +500,7 @@ public:
     // On the list: the tabs, the pane, the filter as header chips, and the hint bar's shortcuts.
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
         if (f.screen != ArchiveTab::Screen) return;
-        menu.customDetail = ArchiveTab::IsRow(menu.navigation.Focus());
+        menu.customDetail = ArchiveTab::IsRow(menu.navigation.Row());
         menu.paneWidth = 380;
         DressReplayTabs(f, menu);
         for (const auto& chip : f.shell.archive_.Chips()) menu.headerChips.push_back({chip, v2::Colors().muted});
