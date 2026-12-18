@@ -5826,7 +5826,13 @@ msgid "postmatch.rematch"
 msgstr "再战"
 
 msgid "postmatch.next_game"
-msgstr "下一局"
+msgstr "下一局（第 {0} 局，先赢 {1} 局）"
+
+msgid "postmatch.new_set"
+msgstr "再战：新的一盘（先赢 {0} 局）"
+
+msgid "postmatch.next_match"
+msgstr "下一场对战"
 
 msgid "postmatch.again.detail"
 msgstr "角色和规则不变。双方都选择后立即开始下一局，不回到房间。"

@@ -5826,7 +5826,13 @@ msgid "postmatch.rematch"
 msgstr "Реванш"
 
 msgid "postmatch.next_game"
-msgstr "Следующая игра"
+msgstr "Следующая игра (игра {0}, до {1} побед)"
+
+msgid "postmatch.new_set"
+msgstr "Реванш: новый сет (до {0} побед)"
+
+msgid "postmatch.next_match"
+msgstr "Следующий матч"
 
 msgid "postmatch.again.detail"
 msgstr "Те же бойцы и правила. Следующая игра начнётся, как только вы оба её выберете, без возврата в комнату."

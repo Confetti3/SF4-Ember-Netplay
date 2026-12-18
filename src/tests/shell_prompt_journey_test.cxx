@@ -219,7 +219,7 @@ static void SetGoesOnInPlacePrompt() {
   h.view.matchResult=false;h.Frame();
   h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.foughtGame={0,{20,h.view.gamesInPlace},result};h.view.matchResult=true;h.Frame();};
  win(room::MatchResult::P1Win);
- Check(h.shell.Navigation().Screen()=="post-match"&&again().label==loc::T("postmatch.rematch")&&again().enabled&&
+ Check(h.shell.Navigation().Screen()=="post-match"&&again().label==loc::Tf("postmatch.new_set",2)&&again().enabled&&
   again().detail==loc::T("postmatch.again.in_place"),"A set point with nobody waiting did not offer the next set in place");
  // Both chose it: the room records the set as the battle's first game and the next set plays on in it.
  h.Choose("again");h.view.rematchChoices=3;h.Frame();
@@ -227,8 +227,14 @@ static void SetGoesOnInPlacePrompt() {
  h.view.rematchChoices=0;h.view.matchResult=false;h.view.gamesInPlace=1;h.Frame();
  Check(h.shell.Navigation().Screen()!="post-match","The next set going on in place did not end the prompt");
  win(room::MatchResult::P1Win);
- Check(h.shell.Navigation().Screen()=="post-match"&&again().label==loc::T("postmatch.next_game"),
+ Check(h.shell.Navigation().Screen()=="post-match"&&again().label==loc::Tf("postmatch.next_game",2,2),
   "The next set's first game in the same battle read as the last set's end");
+ // A room whose cabinets move the pair on: the button says Next match, not a new set.
+ h.Choose("back");h.view.matchResult=false;h.view.session.match=netplay::MatchState::PostMatch;h.view.atMainMenu=true;h.Frame();
+ h.view.room.type=room::RoomType::Arcade;t.matchGeneration=21;t.lastSet={};t.score[0]=1;t.p1=1;t.p2=2;
+ h.view.foughtGame={0,{21,h.view.gamesInPlace},room::MatchResult::P1Win};
+ h.view.session.match=netplay::MatchState::Playing;h.view.atMainMenu=false;h.view.matchResult=true;h.Frame();
+ Check(h.shell.Navigation().Screen()=="post-match"&&again().label==loc::T("postmatch.next_match"),"A set the cabinets move on did not say Next match");
  SetMenuEntriesProbe({});
 }
 // Each journey has its own harness, one ImGui context at a time.

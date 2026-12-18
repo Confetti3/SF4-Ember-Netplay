@@ -5826,7 +5826,13 @@ msgid "postmatch.rematch"
 msgstr "Rewanż"
 
 msgid "postmatch.next_game"
-msgstr "Następna gra"
+msgstr "Następna gra (gra {0}, do {1} wygranych)"
+
+msgid "postmatch.new_set"
+msgstr "Rewanż: nowy set (do {0} wygranych)"
+
+msgid "postmatch.next_match"
+msgstr "Następny mecz"
 
 msgid "postmatch.again.detail"
 msgstr "Te same postacie i zasady. Następna gra zaczyna się, gdy obaj ją wybierzecie, bez powrotu do pokoju."

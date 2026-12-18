@@ -5826,7 +5826,13 @@ msgid "postmatch.rematch"
 msgstr "Rematch"
 
 msgid "postmatch.next_game"
-msgstr "Volgend potje"
+msgstr "Volgend potje (potje {0}, eerst tot {1})"
+
+msgid "postmatch.new_set"
+msgstr "Rematch: nieuwe set (eerst tot {0})"
+
+msgid "postmatch.next_match"
+msgstr "Volgende match"
 
 msgid "postmatch.again.detail"
 msgstr "Dezelfde vechters en regels. Het volgende potje start zodra jullie het allebei kiezen, zonder terug naar de room."

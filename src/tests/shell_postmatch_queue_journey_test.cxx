@@ -53,7 +53,7 @@ void PostMatchQueueJourney() {
  t.p1=1;t.lastSet={};t.queue={3};
  // Inside the set the queue waits: Next game.
  t.score[0]=0;win(10,room::MatchResult::P1Win);
- Check(again()!=rows.end()&&again()->label==loc::T("postmatch.next_game")&&again()->enabled,"A set's game showed the queue's notice");
+ Check(again()!=rows.end()&&again()->label==loc::Tf("postmatch.next_game",2,2)&&again()->enabled,"A set's game showed the queue's notice");
  h.Press(MenuInput::Back);gameOver();
  // No set length: Rematch greyed out, saying why.
  t.rules.format=room::SetFormat::Unlimited;win(12,room::MatchResult::P1Win);
@@ -81,7 +81,7 @@ void PostMatchQueueJourney() {
  h.view.room.wiredOnly=true;for(auto& m:h.view.room.members)if(m.id==3)m.link=NetworkLink::Wireless;
  t.score[0]=0;t.queue={3};t.lastSet.generation=15;t.lastSet.game=0;t.lastSet.p1=1;t.lastSet.p2=2;t.lastSet.winnerSeat=0;
  win(15,room::MatchResult::P1Win);
- Check(again()!=rows.end()&&again()->label==loc::T("postmatch.rematch")&&again()->enabled,"A queue that seats nobody refused Rematch");
+ Check(again()!=rows.end()&&again()->label==loc::Tf("postmatch.new_set",2)&&again()->enabled,"A queue that seats nobody refused Rematch");
  h.Press(MenuInput::Back);gameOver();
  h.view.room.wiredOnly=false;t.lastSet={};t.queue={3};
  SetMenuSpeechProbe({});SetMenuEntriesProbe({});SetMenuCardTextProbe({});
