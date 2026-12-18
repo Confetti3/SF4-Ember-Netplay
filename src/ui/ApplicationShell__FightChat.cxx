@@ -34,7 +34,7 @@ FightChatTold ApplicationShell::DrawFightChat(const ShellView& v, const FightCha
     box.noteTone = sending ? Tone::Pending : Tone::Neutral;
     const FightChatBoxKeys keys = DrawFightChatBox(box, outbox_, now, seat.strip);
     // Enter is the Chat screen's Send, and closes the box whatever came of it: a message that could not go is still the draft.
-    if (keys.send && outbox_.Queue(now)) FlushChat(v, submit);
+    if (keys.send) SendChatDraft(v, submit);
     told.close = keys.send || keys.close;
     return told;
 }

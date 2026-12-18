@@ -3821,6 +3821,8 @@ msgstr "Escribir requiere un teclado. Enter envía; las flechas arriba y abajo d
 
 msgid "chat.hint"
 msgstr "Escribe un mensaje"
+msgid "chat.say.detail"
+msgstr "Escribe a la sala sin salir de esta pantalla. Aceptar lo envía; Atrás conserva lo que has escrito."
 
 msgid "chat.send"
 msgstr "Enviar"
@@ -9423,9 +9425,6 @@ msgstr "Amigos pueden entrar"
 
 msgid "room.v2.listed"
 msgstr "En Salas públicas"
-
-msgid "room.v2.type_message"
-msgstr "Escribe un mensaje"
 
 msgid "room.v2.more"
 msgstr "Más…"

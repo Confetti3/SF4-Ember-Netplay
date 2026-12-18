@@ -3821,6 +3821,8 @@ msgstr "输入需要键盘。按 Enter 发送；上下方向键滚动聊天。"
 
 msgid "chat.hint"
 msgstr "输入消息"
+msgid "chat.say.detail"
+msgstr "无需离开此界面即可在房间发言。接受即发送；返回会保留已写内容。"
 
 msgid "chat.send"
 msgstr "发送"
@@ -9423,9 +9425,6 @@ msgstr "好友可加入"
 
 msgid "room.v2.listed"
 msgstr "已列入公开房间"
-
-msgid "room.v2.type_message"
-msgstr "输入消息"
 
 msgid "room.v2.more"
 msgstr "更多…"

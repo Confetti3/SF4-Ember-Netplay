@@ -327,6 +327,13 @@ Watching and In the room, each with a ping such as Direct 46 ms or Relay
   screen size.
 - **Chat:** typing goes straight into the message box. With a pad, select the
   empty box for the on-screen keyboard; accepting it sends the message.
+- **Chat without the Chat screen:** the board's Chat panel has a message row
+  under the conversation. Select it (A, Enter or a click) to write; Accept
+  sends the message and the board stays where it was, Back keeps what you
+  wrote for later. Its heading opens Chat. On any other Ember screen in a room,
+  View (or C) opens the same message box over that screen. Between Training
+  and the room, the message key opens fight chat's box over Training as it
+  does over a fight.
 - **Layout:** drag the grip on the line between the tables and the right
   column to change the column's width, and the grip between members and chat
   to share the column. With a pad or the keyboard, use Settings > Interface >

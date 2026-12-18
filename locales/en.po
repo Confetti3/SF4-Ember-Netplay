@@ -3725,6 +3725,8 @@ msgid "chat.detail"
 msgstr "Typing needs a keyboard. Press Enter to send; Up and Down scroll the chat."
 msgid "chat.hint"
 msgstr "Write a message"
+msgid "chat.say.detail"
+msgstr "Write to the room without leaving this screen. Accept sends it; Back keeps what you wrote."
 msgid "chat.send"
 msgstr "Send"
 msgid "chat.sending"
@@ -9030,9 +9032,6 @@ msgstr "Friends can join"
 
 msgid "room.v2.listed"
 msgstr "Listed in Public rooms"
-
-msgid "room.v2.type_message"
-msgstr "Type a message"
 
 msgid "room.v2.more"
 msgstr "More…"

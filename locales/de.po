@@ -3821,6 +3821,8 @@ msgstr "Zum Tippen wird eine Tastatur benötigt. Enter sendet; Pfeil hoch und ru
 
 msgid "chat.hint"
 msgstr "Nachricht schreiben"
+msgid "chat.say.detail"
+msgstr "An den Raum schreiben, ohne diesen Bildschirm zu verlassen. Annehmen sendet, Zurück behält das Geschriebene."
 
 msgid "chat.send"
 msgstr "Senden"
@@ -9423,9 +9425,6 @@ msgstr "Offen für Freunde"
 
 msgid "room.v2.listed"
 msgstr "In Öffentliche Räume gelistet"
-
-msgid "room.v2.type_message"
-msgstr "Nachricht schreiben"
 
 msgid "room.v2.more"
 msgstr "Mehr…"

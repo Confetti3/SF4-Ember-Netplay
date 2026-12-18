@@ -3821,6 +3821,8 @@ msgstr "Для ввода нужна клавиатура. Enter отправл�
 
 msgid "chat.hint"
 msgstr "Напишите сообщение"
+msgid "chat.say.detail"
+msgstr "Пишите в лобби, не покидая этот экран. «Принять» отправляет, «Назад» сохраняет написанное."
 
 msgid "chat.send"
 msgstr "Отправить"
@@ -9423,9 +9425,6 @@ msgstr "Друзья могут войти"
 
 msgid "room.v2.listed"
 msgstr "В списке открытых комнат"
-
-msgid "room.v2.type_message"
-msgstr "Напишите сообщение"
 
 msgid "room.v2.more"
 msgstr "Ещё…"

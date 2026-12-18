@@ -3821,6 +3821,8 @@ msgstr "Il faut un clavier pour écrire. Entrée envoie ; haut et bas font défi
 
 msgid "chat.hint"
 msgstr "Écrire un message"
+msgid "chat.say.detail"
+msgstr "Écrivez au salon sans quitter cet écran. Valider l'envoie ; Retour garde ce que vous avez écrit."
 
 msgid "chat.send"
 msgstr "Envoyer"
@@ -9423,9 +9425,6 @@ msgstr "Ouvert aux amis"
 
 msgid "room.v2.listed"
 msgstr "Listé dans Salons publics"
-
-msgid "room.v2.type_message"
-msgstr "Écrire un message"
 
 msgid "room.v2.more"
 msgstr "Plus…"

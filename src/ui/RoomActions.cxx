@@ -37,7 +37,8 @@ std::string AreaStart(const ShellView& v,const std::vector<MenuEntry>& rows,Boar
   if(Has(rows,own))return own;
  }
  if(area==BoardArea::Bar&&Has(rows,"ready"))return "ready";
- if(area==BoardArea::Chat&&Has(rows,"room-chat"))return "room-chat";
+ // The Chat panel opens on its message row, where the player writes.
+ if(area==BoardArea::Chat)for(const char* id:{"room-say","room-chat"})if(Has(rows,id))return id;
  return first;
 }
 }
@@ -75,9 +76,10 @@ void ApplicationShell::SettleRoomBoard(const ShellView& v,std::vector<MenuEntry>
  std::vector<MenuEntry*> bar;
  for(auto& e:rows)if(BoardAreaOf(e.id)==BoardArea::Bar)bar.push_back(&e);
  for(std::size_t i=0;i<bar.size();++i){bar[i]->left=bar[i?i-1:i]->id;bar[i]->right=bar[i+1<bar.size()?i+1:i]->id;}
- // The message box sits under the chat's log, which has nothing to focus:
- // Up from it is its own panel's Hide, not a table card across the board.
- if(Has(rows,"room-hide-chat"))for(auto& e:rows)if(e.id=="room-chat")e.up="room-hide-chat";
+ // The message row sits under the chat's log, which has nothing to focus: Up
+ // from it is its own panel's heading, and Down from that the row again, not a
+ // table card across the board or a member beside it.
+ if(Has(rows,"room-say"))for(auto& e:rows){if(e.id=="room-say")e.up="room-chat";else if(e.id=="room-chat")e.down="room-say";}
  NoteRoomArea(nav.Focus());
  // A room joined opens its board on what the player most likely does next:
  // Ready (Rematch after a set) in a seat, the table they queue at, the bar
@@ -108,13 +110,15 @@ void ApplicationShell::SettleRoomBoard(const ShellView& v,std::vector<MenuEntry>
  nav.Focus(start,rows);nav.Rearm();
 }
 
-// X, Y and View open the fighter, table options and chat; the same button
-// again returns to the board.
+// X, Y and View open the fighter, table options and chat (on a screen other
+// than the board, a message box over it); the same button again returns to the board.
 void ApplicationShell::RoomShortcut(const MenuAction& a,const ShellView& v) {
  auto& nav=menu_.navigation;
  // Only X, Y and View are the room's: Delete means something only on your own
  // card, and LB and RB step the board's areas or tabs (DrawRoomBoard).
  if(a.delta!=MenuInput::Fighter&&a.delta!=MenuInput::Options&&a.delta!=MenuInput::Chat)return;
+ // View away from the board and Chat writes to the room over the screen, which stays open.
+ if(a.delta==MenuInput::Chat&&OpenQuickChat(v))return;
  const char* target=a.delta==MenuInput::Fighter?"selection":a.delta==MenuInput::Options?"room-table":"room-chat";
  if(nav.Screen()==target){nav.Home();nav.Push("room");return;}
  if(a.delta==MenuInput::Fighter){
@@ -155,8 +159,6 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
  if(a.kind==MenuAction::TextAccepted){
   if(a.id=="rename")std::snprintf(roomName_,sizeof(roomName_),"%s",a.text.c_str());
   else if(a.id=="save-template"){if(!a.text.empty())SaveRoomTemplate(v.room,a.text);}
-  // A message written on the keyboard goes as one typed in the box would.
-  else if(a.id=="compose"){outbox_.Edit(a.text.c_str(),clock_.Now());RoomAction({MenuAction::Activate,"compose"},v,submit);}
   else if(a.id=="table-name"&&a.text!=v.room.tables[selectedTable_].name){
    Action request;request.table=static_cast<std::uint8_t>(selectedTable_);request.kind=ActionKind::NameTable;request.text=a.text;
    if(!SendRoom(std::move(request),v,submit)&&error_.empty())error_=loc::T("room.action_rejected");
@@ -418,7 +420,7 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
  else if(a.id=="compose"){
   // The draft stays in the box until the room's chat has it (ObserveChat); the same text is not sent twice while it is on its way.
   // A room that cannot take it yet holds it, and FlushChat sends it then; one held is the only one accepted.
-  if(outbox_.Queue(clock_.Now()))FlushChat(v,submit);
+  SendChatDraft(v,submit);
   return;
  }
  else if(a.id=="ready"){ToggleReady(v,submit);return;}
