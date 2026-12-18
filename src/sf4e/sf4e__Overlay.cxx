@@ -691,12 +691,14 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         sf4e::menu_backdrop::Frame(surface, snapshot.preferences.menuArtwork, shell.Navigation().Screen(), s_selectionArt.get());
     }
     // Where fight chat finds the fight this frame (FightChatBox.hxx), keeping off the strip's panel the layers draw below.
+    // Training from a room counts as a fight this PC plays, until it is called back (FIGHT_CHAT.md).
+    const bool roomTraining = sf4e::ui::RoomTrainingChat(training.available, training.leavingIn, snapshot.session.room == sf4e::netplay::RoomState::Joined);
     sf4e::ui::FightChatSeat chatSeat;
-    chatSeat.fighting = frame->ggpoSessionActive; chatSeat.fighter = frame->localFighter; chatSeat.focused = focused;
+    chatSeat.fighting = frame->ggpoSessionActive || roomTraining; chatSeat.fighter = frame->localFighter || roomTraining; chatSeat.focused = focused;
     chatSeat.open = sf4e::overlay::FightChat().Open();
     chatSeat.clear = sf4e::ui::PassiveOverlayShown(menuShown(), s_trainingControls.Open(), sf4e::battlePause.Paused());
-    const auto matchStrip = chatSeat.fighting ? sf4e::overlay::MatchStripOf(status, snapshot.preferences) : sf4e::ui::MatchStripView();
-    if (chatSeat.fighting && snapshot.preferences.showMatchHud) chatSeat.strip = sf4e::ui::MatchStripGeometry(matchStrip).panel;
+    const auto matchStrip = frame->ggpoSessionActive ? sf4e::overlay::MatchStripOf(status, snapshot.preferences) : sf4e::ui::MatchStripView();
+    if (frame->ggpoSessionActive && snapshot.preferences.showMatchHud) chatSeat.strip = sf4e::ui::MatchStripGeometry(matchStrip).panel;
     if (presentation.Visible()) DrawApplicationHome(snapshot, status, chatSeat);
     else ConcealApplicationHome(snapshot, chatSeat);
     if (!presentation.Visible() && assigning) {

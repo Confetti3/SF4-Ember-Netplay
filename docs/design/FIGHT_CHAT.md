@@ -73,6 +73,15 @@ Settings row and the validity check all read. The message key is another
 says Off leaves no key. The scope and key the preferences hold are rows of their tables;
 only `Valid` takes an unchecked value.
 
+## Training from a room
+
+Native Training entered from a room has fight chat as a fight this PC plays
+(`ui::RoomTrainingChat`, read where the overlay finds the seat): the feed, the message
+key opening the box, and the fighter held while it is open, with the same Chat in matches
+and Message key settings. It stops when the room calls the player back (the battle's
+leave countdown), since Enter is Go now's then. The training controls (F6) and the
+game's pause are over it as Ember's menu is over a fight: no feed, no box.
+
 ## Room chat outside a fight
 
 Between games the room's draft has two more editors, both the menu's text editor
@@ -85,7 +94,7 @@ the Chat screen's Enter does.
 
 ## Not done here
 
-- Typing on a pad over a fight. The message box needs a keyboard, which every
+- Typing on a pad over a fight or Training. The message box needs a keyboard, which every
   PC has beside the pad; the on-screen keyboard is the menu's (`GameMenu`), which a fight
   keeps away. A pad has the room board's message row and the box over a menu between
   games.
