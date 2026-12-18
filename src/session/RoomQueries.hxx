@@ -515,23 +515,34 @@ inline bool KeepsSeatAfterGame(const Snapshot& room, const Table& table, const G
 }
 // Whether `member` may take a seat when their turn in a queue comes: their
 // link may sit in this room (LinkMaySit); one the snapshot does not know may.
-// RoomAuthority::MaySit asks this; FillVacancy passes over the rest.
+// RoomAuthority::MaySit asks this; SeatFromQueue passes over the rest.
 inline bool MemberMaySit(const Snapshot& room, MemberId id) {
 	const Member* member = FindMember(room, id);
 	return !member || LinkMaySit(room, member->link);
 }
-// The fighters a set's rotation moves to the back of the queue, winner first
-// (RotationKeeps): none, one or both.
-inline std::vector<MemberId> SetLeavers(RotationMode rotation, MemberId winner, MemberId loser) {
-	std::vector<MemberId> leaving;
-	if (!RotationKeeps(rotation, true)) leaving.push_back(winner);
-	if (!RotationKeeps(rotation, false)) leaving.push_back(loser);
-	return leaving;
+// A set's rotation, first step (RoomAuthority::RotateAfterSet): the fighters it
+// does not keep (RotationKeeps) leave their seats for the back of the queue,
+// winner first, each once.
+inline void QueueSetLeavers(Table& table, MemberId winner, MemberId loser) {
+	for (const auto member : {winner, loser}) {
+		if (RotationKeeps(table.rules.rotation, member == winner)) continue;
+		if (table.p1 == member) table.p1 = 0;
+		if (table.p2 == member) table.p2 = 0;
+		if (std::find(table.queue.begin(), table.queue.end(), member) == table.queue.end()) table.queue.push_back(member);
+	}
 }
-// The first member of `queue` from `from` on whose turn may take a seat
-// (MemberMaySit), or queue.end(): FillVacancy passes over the ones before it.
-inline std::vector<MemberId>::const_iterator NextSeatable(const Snapshot& room, const std::vector<MemberId>& queue, std::vector<MemberId>::const_iterator from) {
-	return std::find_if(from, queue.end(), [&](MemberId m) { return MemberMaySit(room, m); });
+// The next step, for each open seat (RoomAuthority::FillVacancy): the queue's
+// first member who may sit (MemberMaySit) takes `seat`. Returns the members
+// passed over before them, who leave the queue.
+inline std::vector<MemberId> SeatFromQueue(const Snapshot& room, Table& table, int seat) {
+	if (seat < 0 || seat > 1 || (seat == 0 ? table.p1 : table.p2) != 0) return {};
+	const auto seatable = std::find_if(table.queue.begin(), table.queue.end(), [&](MemberId m) { return MemberMaySit(room, m); });
+	std::vector<MemberId> passed(table.queue.begin(), seatable);
+	table.queue.erase(table.queue.begin(), seatable);
+	if (table.queue.empty()) return passed;
+	(seat == 0 ? table.p1 : table.p2) = table.queue.front();
+	table.queue.erase(table.queue.begin());
+	return passed;
 }
 // Whether `table` is the one a tournament's binding makes its match's: the
 // bridge decides what follows its sets, and the same two stay seated by slot.
@@ -545,30 +556,20 @@ inline bool SetRotatesSeats(const Snapshot& room, const Table& table, const Game
 	return !RulesOf(room).cabinets && table.rules.format != SetFormat::Unlimited && StandingAfter(room, table, ref, result).over;
 }
 // The two seats of `table` once the set game `ref` ended has rotated: the
-// table's own once the room has recorded the set; before that, as
-// RoomAuthority::RotateAfterSet rotates them. The fighters it does not keep
-// join the queue's back, winner first, and each freed seat, P1's first, takes
-// the next in line who may sit (FillVacancy). A tournament's table rotates
-// nobody. Both 0 when the game ends no set whose rotation moves seats
-// (SetRotatesSeats).
+// table's own once the room has recorded the set; before that, as the room
+// rotates them (QueueSetLeavers, then SeatFromQueue for P1 and P2). A
+// tournament's table rotates nobody. Both 0 when the game ends no set whose
+// rotation moves seats (SetRotatesSeats).
 inline std::pair<MemberId, MemberId> SeatsAfterSet(const Snapshot& room, const Table& table, const GameRef& ref, MatchResult result) {
 	if (!SetRotatesSeats(room, table, ref, result)) return {0, 0};
 	if (table.lastSet.EndedBy(ref) || IsBoundTable(room, table)) return {table.p1, table.p2};
 	// A set not yet recorded ends with this game's result (StandingAfter), so a seat won it.
-	const int winnerSeat = result == MatchResult::P1Win ? 0 : 1;
-	MemberId seats[2] = {table.p1, table.p2};
-	std::vector<MemberId> line = table.queue;
-	for (const auto member : SetLeavers(table.rules.rotation, seats[winnerSeat], seats[1 - winnerSeat])) {
-		if (std::find(line.begin(), line.end(), member) == line.end()) line.push_back(member);
-		(seats[0] == member ? seats[0] : seats[1]) = 0;
-	}
-	std::vector<MemberId>::const_iterator next = line.begin();
-	for (auto& seat : seats) {
-		if (seat) continue;
-		next = NextSeatable(room, line, next);
-		if (next != line.end()) seat = *next++;
-	}
-	return {seats[0], seats[1]};
+	Table rotated = table;
+	const bool p1Won = result == MatchResult::P1Win;
+	QueueSetLeavers(rotated, p1Won ? table.p1 : table.p2, p1Won ? table.p2 : table.p1);
+	SeatFromQueue(room, rotated, 0);
+	SeatFromQueue(room, rotated, 1);
+	return {rotated.p1, rotated.p2};
 }
 
 // Whether the set game `ref` ends leaves the next one to the same two, seated as

@@ -377,7 +377,7 @@ static void TestStandingKeysTheSetByGame() {
 }
 
 // The offer is read again every frame over the WIN (ReadRuntimeMatchInput asks
-// rematch::Due): a member who queues before both Rematch bits ended it takes
+// RematchInPlaceOffered): a member who queues before both Rematch bits ended it takes
 // the set point's offer back, that fighter's bits stop, and the WIN runs out
 // as ever.
 static void TestQueueOverTheWinTakesTheOfferBack() {
@@ -387,13 +387,10 @@ static void TestQueueOverTheWinTakesTheOfferBack() {
 	table.rules.format = SetFormat::Ft2;
 	table.p1 = 1; table.p2 = 2; table.score[0] = 1; table.matchGeneration = 7; table.phase = TablePhase::Playing;
 	const GameRef game{7, 0};
-	const auto due = [&] { return Due(true, true, false, false, RematchGoesOnInPlace(RematchLeads(snapshot, table, game, MatchResult::P1Win))); };
+	const auto due = [&] { return RematchGoesOnInPlace(RematchLeads(snapshot, table, game, MatchResult::P1Win)); };
 	EXPECT(due() && Decide(LocalBits(due(), true, 0), ChoiceBit) == Win::End);
 	table.queue.push_back(3);
 	EXPECT(!due() && LocalBits(due(), true, 0) == 0 && Decide(LocalBits(due(), true, 0), ChoiceBit) == Win::Run);
-	// Every other reason not to ride in the inputs holds as before.
-	EXPECT(Due(true, true, false, false, true) && !Due(false, true, false, false, true) && !Due(true, false, false, false, true));
-	EXPECT(!Due(true, true, true, false, true) && !Due(true, true, false, true, true));
 }
 
 int main() {
