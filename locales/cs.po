@@ -10208,6 +10208,9 @@ msgstr "Her: {0}"
 msgid "archive.met"
 msgstr "vs {0}"
 
+msgid "archive.opponent"
+msgstr "Soupeř ({0})"
+
 msgid "archive.session_label"
 msgstr "{0}, her: {1}"
 

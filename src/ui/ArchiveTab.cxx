@@ -31,8 +31,6 @@ const char* const kRoundKeys[] = {"archive.round.top8", "archive.round.pools", "
 static_assert(std::size(kRoundKeys) == netplay::archive::RoundCount, "every round the listing filters by has its words");
 const std::string kDot = " \xC2\xB7 ";
 
-// A side's name, or its fighter when nobody named it (its player did not share the game).
-std::string SideName(const Game& game, int side) { return game.names[side].empty() ? FighterName(game.fighters[side]) : game.names[side]; }
 SkillBadge BadgeOf(int band) {
     return band >= 1 && band <= SkillBadge::Classes ? SkillBadge::OfClass(static_cast<std::uint8_t>(band), true) : SkillBadge();
 }
@@ -89,8 +87,9 @@ std::string EntryLabel(const Entry& entry, int lead) {
     const Game& first = entry.First();
     const auto score = archivesets::Score(entry);
     if (entry.kind == Entry::Kind::Session) return loc::Tf("archive.session_label", entry.player, entry.games.size());
-    if (score) return SideName(first, lead) + " " + std::to_string((*score)[lead]) + "-" + std::to_string((*score)[1 - lead]) + " " + SideName(first, 1 - lead);
-    return loc::Tf("replays.fighters", SideName(first, lead), SideName(first, 1 - lead));
+    const std::string leader = ArchiveSideName(first.names, first.fighters, lead), other = ArchiveSideName(first.names, first.fighters, 1 - lead);
+    if (score) return leader + " " + std::to_string((*score)[lead]) + "-" + std::to_string((*score)[1 - lead]) + " " + other;
+    return loc::Tf("replays.fighters", leader, other);
 }
 // A game's fighter, or -1 for one this build has no card of.
 int KnownFighter(int fighter) { return ember::ValidFighter(fighter) ? fighter : -1; }
@@ -397,7 +396,7 @@ std::vector<MenuEntry> ArchiveTab::SetRows(const ShellView& v, bool idle, std::s
                 {"archive-playlist", loc::T("replays.playlist_add"), loc::T("replays.playlist_add_archive_detail"), true}};
             row.chosen = open ? "archive-watch" : "archive-playlist";
         }
-        row.value = loc::Tf("replays.fighters", SideName(game, 0), SideName(game, 1));
+        row.value = loc::Tf("replays.fighters", ArchiveSideName(game.names, game.fighters, 0), ArchiveSideName(game.names, game.fighters, 1));
         row.userText = true;
         row.detailText = DetailText::Name;
         NoteUserText(game.names[0]);
@@ -485,7 +484,7 @@ std::vector<QueuedGame> ArchiveTab::Games(const Entry& entry, const ShellView& v
         const SkillBadge classes[2] = {BadgeOf(game->classes[0]), BadgeOf(game->classes[1])};
         queued.caption = replay::WatchCaption(names, classes, v.preferences.classEmblems);
         queued.date = LocalTime(game->savedAt);
-        queued.label = queued.date + "  " + loc::Tf("replays.fighters", SideName(*game, 0), SideName(*game, 1));
+        queued.label = queued.date + "  " + loc::Tf("replays.fighters", ArchiveSideName(game->names, game->fighters, 0), ArchiveSideName(game->names, game->fighters, 1));
         for (int side = 0; side < 2; ++side) {
             queued.names[side] = names[side];
             queued.fighters[side] = game->fighters[side];
@@ -609,7 +608,7 @@ bool ArchiveTab::DrawCard(const ShellView&, const MenuEntry& e, ImVec2 min, ImVe
         const std::string mid = score ? std::to_string((*score)[left]) + "-" + std::to_string((*score)[1 - left]) : std::string(loc::T("archive.vs"));
         const NameMarks marksA = MarksOf(first, left), marksB = MarksOf(first, 1 - left);
         const float room = (right - x - ImGui::CalcTextSize(mid.c_str()).x - 24 * s) * .5f;
-        const std::string a = FitLabel(SideName(first, left), room - NameMarksWidth(marksA, size)), b = FitLabel(SideName(first, 1 - left), room - NameMarksWidth(marksB, size));
+        const std::string a = FitLabel(ArchiveSideName(first.names, first.fighters, left), room - NameMarksWidth(marksA, size)), b = FitLabel(ArchiveSideName(first.names, first.fighters, 1 - left), room - NameMarksWidth(marksB, size));
         float at = x + DrawNameMarks(d, x, top, size, marksA).width;
         d->AddText(ImVec2(at, top), c.text, a.c_str());
         at += ImGui::CalcTextSize(a.c_str()).x + 12 * s;

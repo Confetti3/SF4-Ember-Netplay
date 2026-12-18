@@ -30,7 +30,7 @@ player_card::SetRow RowOf(const archivesets::Entry& entry, const std::string& na
     const int side = archivesets::SideOf(last, name), other = 1 - side;
     row.mine = ember::ValidFighter(last.fighters[side]) ? last.fighters[side] : -1;
     row.theirs = ember::ValidFighter(last.fighters[other]) ? last.fighters[other] : -1;
-    row.opponent = last.names[other].empty() ? FighterName(last.fighters[other]) : last.names[other];
+    row.opponent = ArchiveSideName(last.names, last.fighters, other);
     row.country = CountryCode::Parsed(last.countries[other]);
     row.badge = BadgeOf(last.classes[other]);
     std::string result;

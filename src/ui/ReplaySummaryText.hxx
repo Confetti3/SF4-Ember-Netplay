@@ -9,6 +9,7 @@
 #include "../platform/Utf8.hxx"
 #include "SelectionLabels.hxx"
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cwctype>
 #include <iterator>
@@ -32,6 +33,13 @@ inline std::string ReplayLabel(const std::string& date,const std::string names[2
 // A fighter's name, or that it is not one Ember knows.
 inline std::string FighterName(int id) {
  return ember::ValidFighter(id)?std::string(ember::Catalog().fighterName(id)):std::string(loc::T("common.unavailable"));
+}
+// An archived game's side as its rows name it. The archive names a player only when they shared the game, so a side
+// nobody named, opposite a named one, is "Opponent" with its fighter; a game that names neither side shows its fighters.
+inline std::string ArchiveSideName(const std::array<std::string,2>& names,const std::array<int,2>& fighters,int side) {
+ if(!names[side].empty())return names[side];
+ const std::string fighter=FighterName(fighters[side]);
+ return names[1-side].empty()?fighter:loc::Tf("archive.opponent",fighter);
 }
 // A replay's row on the Replays list, whose portraits show the fighters: the
 // date and the players' names, or a fighter's name where no player name was noted.

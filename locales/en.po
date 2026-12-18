@@ -9819,6 +9819,9 @@ msgstr "{0} games"
 msgid "archive.met"
 msgstr "vs {0}"
 
+msgid "archive.opponent"
+msgstr "Opponent ({0})"
+
 msgid "archive.session_label"
 msgstr "{0}: {1} games"
 

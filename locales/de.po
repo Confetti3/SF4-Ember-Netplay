@@ -10208,6 +10208,9 @@ msgstr "{0} Spiele"
 msgid "archive.met"
 msgstr "gegen {0}"
 
+msgid "archive.opponent"
+msgstr "Gegner ({0})"
+
 msgid "archive.session_label"
 msgstr "{0}: {1} Spiele"
 

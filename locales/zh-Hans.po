@@ -10216,6 +10216,9 @@ msgstr "{0} 局"
 msgid "archive.met"
 msgstr "vs {0}"
 
+msgid "archive.opponent"
+msgstr "对手 ({0})"
+
 msgid "archive.session_label"
 msgstr "{0}：{1} 局"
 

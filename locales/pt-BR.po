@@ -10203,6 +10203,9 @@ msgstr "{0} partidas"
 msgid "archive.met"
 msgstr "vs {0}"
 
+msgid "archive.opponent"
+msgstr "Oponente ({0})"
+
 msgid "archive.session_label"
 msgstr "{0}: {1} partidas"
 

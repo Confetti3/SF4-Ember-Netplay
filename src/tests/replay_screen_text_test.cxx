@@ -3,6 +3,7 @@
 // when it can still be cancelled, and what its end is called.
 #include "../common/FighterCatalog.hxx"
 #include "../ui/ReplaySummaryText.hxx"
+#include <array>
 #include <cstdio>
 #include <string>
 
@@ -55,6 +56,21 @@ int main() {
 		const int known[2] = {0, 0};
 		const std::string fighter = selection::FindFighter(0)->name;
 		Check(ReplayRowLabel("d", none, known) == "d  " + loc::Tf("replays.fighters", fighter, fighter), "An unnamed replay did not fall back to its fighters");
+	}
+
+	// An archived game names a player only when they shared it: the other side is "Opponent" with its fighter, and a
+	// game that names neither side shows its fighters.
+	{
+		const std::string first = selection::FindFighter(0)->name, second = selection::FindFighter(1)->name;
+		const std::array<int, 2> fighters{{0, 1}};
+		const std::array<std::string, 2> shared{{"Ann", ""}}, theirs{{"", "Bob"}}, both{{"Ann", "Bob"}}, neither;
+		Check(std::string(loc::T("archive.opponent")) == "Opponent ({0})", "The English words are not Opponent with the fighter");
+		Check(ArchiveSideName(shared, fighters, 0) == "Ann" && ArchiveSideName(shared, fighters, 1) == loc::Tf("archive.opponent", second),
+			"An unshared side opposite a named one is not Opponent with its fighter");
+		Check(ArchiveSideName(theirs, fighters, 0) == loc::Tf("archive.opponent", first) && ArchiveSideName(theirs, fighters, 1) == "Bob",
+			"An unshared first side is not Opponent with its fighter");
+		Check(ArchiveSideName(both, fighters, 0) == "Ann" && ArchiveSideName(both, fighters, 1) == "Bob", "Two shared names are not shown as they are");
+		Check(ArchiveSideName(neither, fighters, 0) == first && ArchiveSideName(neither, fighters, 1) == second, "A game that names no one does not show its fighters");
 	}
 
 	// Show lists by what Ember knows of a replay; Search by a player's or
