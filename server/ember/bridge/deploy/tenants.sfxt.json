@@ -6,6 +6,13 @@
     "client_id": "1546980049692135514"
   },
   "integration_secrets": "integrations.json",
+  "archive": {
+    "endpoint": "http://127.0.0.1:9400",
+    "bucket": "replays-sfxt",
+    "access_key": "emberarchive",
+    "public_base": "https://sfxt-bridge.embernetplay.link/archive/replays-sfxt",
+    "product": "sfxt"
+  },
   "website": {
     "origin": "https://embernetplay.link"
   },
