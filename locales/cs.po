@@ -4032,6 +4032,9 @@ msgstr "Uložit jako šablonu"
 msgid "room.save_template.detail"
 msgstr "Uloží nastavení této místnosti a pravidla a název každého stolu na tomto PC pro Vytvořit místnost > Šablona. Stejný název ji přepíše."
 
+msgid "room.save_template.create_detail"
+msgstr "Uloží tato nastavení a pravidla stolů v tomto PC pro Šablonu výše, bez otevření místnosti. Stejný název ji přepíše."
+
 msgid "room.leave_current_table"
 msgstr "Nejprve opusťte svůj stůl."
 

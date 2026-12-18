@@ -518,6 +518,7 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
  else if(a.id=="channel"){if(!v.services.pending)channelPick_.Step(v.services.channel,a.delta);}
  else if(a.id=="country-search")countryPicker_.Search(a.text);
  else if(CreateAdjust(a)){}
+ else if(a.id=="save-template"&&screen=="create"){if(!a.text.empty())SaveCreateTemplate(a.text);}
  else{
   auto prior=preferences_;
   if(a.id=="name")preferences_.displayName=a.text;else if(a.id=="room-name")preferences_.roomName=a.text;

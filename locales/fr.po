@@ -4032,6 +4032,9 @@ msgstr "Enregistrer comme modèle"
 msgid "room.save_template.detail"
 msgstr "Garde les réglages de ce salon, ainsi que les règles et le nom de chaque table, sur ce PC pour Créer un salon > Modèle. Le même nom le remplace."
 
+msgid "room.save_template.create_detail"
+msgstr "Garde ces réglages et les règles des tables sur ce PC pour Modèle ci-dessus, sans ouvrir de salon. Le même nom l'écrase."
+
 msgid "room.leave_current_table"
 msgstr "Quittez d'abord votre table actuelle."
 
