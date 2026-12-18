@@ -52,7 +52,9 @@ Invitation only and the member count.
   Page Up and Page Down; on an arcade stick (DirectInput), LP and HP. From
   the last tab the next is the first, and from the first the previous is the
   last. With the mouse, click a tab, or the marks at the ends of the tab
-  strip, which show the same buttons. The hint bar names them too.
+  strip, which show the same buttons. The hint bar names them too. A fresh
+  Up from a screen's top row reaches the strip, where Left and Right step
+  the tabs and Down or Select go back to the rows.
 
 The hint bar at the bottom says what your buttons do now: on the focused row,
 or in an open panel, reader or question. It names only buttons your
@@ -84,7 +86,8 @@ right, and the focused row's description sits under them.
 - B, Escape or a right click closes the panel. The hint bar calls this
   Close panel.
 - Unlike a list, the column of panels and an open panel's rows stop at
-  their ends: Up on the first stays there.
+  the foot: Down on the last stays there. Up on the first goes to the tab
+  strip, as on every screen with tabs.
 - On a narrow screen, the panels and an open panel each take the whole
   width in turn.
 

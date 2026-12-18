@@ -147,6 +147,16 @@ dropped before Draw returns. A tab or a Settings panel opens through
 focused on the panel's head, and the panel goes over it, so Back from a panel
 opened on another's rail lands on its own head.
 
+A screen with tabs offers its strip as a stop above the first row
+(`MenuNavigation::OfferTabs`, `TabsFocused`): `Move` takes a fresh Up from the
+top row to the strip before it considers `wrap` or the edge stop, so lists,
+Settings' column of panels and an open panel's rows all reach it. On the strip
+Left and Right step the tab, and Down or Select return to the rows. While the
+strip has the focus `Focus()` returns none, so no row acts or speaks as
+focused, and `Remembered()` still names the row that will have it again, for
+drawing it and for what a tab step keeps. A board that draws its own
+`v2::Tabs` (the narrow room board) calls `OfferTabs(false)` and is unaffected.
+
 ## Rules for a new screen
 
 1. Compose the screen from the kit. If a part is missing, add it to the kit
