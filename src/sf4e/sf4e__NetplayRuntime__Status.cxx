@@ -203,8 +203,6 @@ static void FillRoomView(RuntimeSnapshot& snapshot) {
                 snapshot.lobbySettings.roundCount = table->rules.roundCount;
                 snapshot.lobbySettings.roundTime = table->rules.roundTime;
                 snapshot.autoDelayMeasured=runtime->preferences.autoInputDelay && AutoDelayMeasured();
-                const int otherSeat=localMember->seat ? 0 : 1;
-                snapshot.opponentDelay=table->ready[otherSeat] ? table->inputDelay[otherSeat] : -1;
                 if (runtime->room && UserApp::server) {
                     const auto opponent=localMember->seat ? table->p1 : table->p2;
                     const auto peer=UserApp::server->PeerIdentity(opponent);

@@ -1942,7 +1942,7 @@ msgid "settings.auto_delay_style"
 msgstr "Auto-stijl"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Hoe Auto de verbindingstest gebruikt. Gebalanceerd: 1 tot 3 frames. Direct: één frame minder, 0 tot 2, meer rollback. Vloeiend: één frame meer, 1 tot 4, minder rollback."
+msgstr "Hoe Auto de verbindingstest gebruikt. Gebalanceerd: {0} tot {1} frames. Direct: één frame minder, {2} tot {3}, meer rollback. Vloeiend: één frame meer, {4} tot {5}, minder rollback."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Gebalanceerd"
@@ -2017,7 +2017,7 @@ msgid "player.lower_input_lag"
 msgstr "Minder invoervertraging (experimenteel)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Experimenteel. Haalt een frame vertraging weg dat het spel aan elke invoer toevoegt. In een kamer geldt het alleen als beide spelers het aanzetten, en dan ook voor wie kijkt. Offline gevechten en Training volgen alleen deze instelling."
+msgstr "Experimenteel. Haalt een frame vertraging weg dat het spel aan elke invoer toevoegt. In een kamer geldt het alleen als beide spelers het aanzetten, en dan ook voor wie kijkt. Offline gevechten en Training volgen alleen deze instelling. Een wedstrijd in een kamer met dit aan speelt met minstens {0} frames invoervertraging."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Toetsenbord sneller (experimenteel)"
@@ -4145,7 +4145,7 @@ msgid "room.ready_up"
 msgstr "Klaar melden"
 
 msgid "room.selected_delay.detail"
-msgstr "Stel in van {0} tot {1} frames, of ga onder 0 voor Auto. 0 voegt geen vertraging toe en vraagt een stabiele, lage ping."
+msgstr "Stel in van {0} tot {1} frames, of ga onder {0} voor Auto. Hoe minder vertraging je kiest, hoe meer rollback je tegenstander krijgt."
 
 msgid "room.selected_delay.locked"
 msgstr "De gekozen vertraging staat vast voor deze match."

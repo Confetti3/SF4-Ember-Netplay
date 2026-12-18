@@ -1942,7 +1942,7 @@ msgid "settings.auto_delay_style"
 msgstr "Auto 风格"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Auto 如何使用连接检测。均衡：1 到 3 帧。灵敏：少一帧，0 到 2，回滚更多。流畅：多一帧，1 到 4，回滚更少。"
+msgstr "Auto 如何使用连接检测。均衡：{0} 到 {1} 帧。灵敏：少一帧，{2} 到 {3}，回滚更多。流畅：多一帧，{4} 到 {5}，回滚更少。"
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "均衡"
@@ -2017,7 +2017,7 @@ msgid "player.lower_input_lag"
 msgstr "降低输入延迟（实验性）"
 
 msgid "player.lower_input_lag_detail"
-msgstr "实验性功能。去掉游戏给每个输入添加的 1 帧延迟。在房间中，只有双方玩家都开启时才生效，届时观战者也会一起生效。离线对战和训练只按此设置。"
+msgstr "实验性功能。去掉游戏给每个输入添加的 1 帧延迟。在房间中，只有双方玩家都开启时才生效，届时观战者也会一起生效。离线对战和训练只按此设置。开启后，房间对战的输入延迟至少为 {0} 帧。"
 
 msgid "player.lower_keyboard_lag"
 msgstr "降低键盘延迟（实验性）"
@@ -4145,7 +4145,7 @@ msgid "room.ready_up"
 msgstr "准备"
 
 msgid "room.selected_delay.detail"
-msgstr "可在 {0} 至 {1} 帧间调整，低于 0 为自动。0 不增加延迟，需要稳定且较低的网络延迟。"
+msgstr "可在 {0} 至 {1} 帧间调整，低于 {0} 为自动。你选的延迟越小，对手的回滚就越多。"
 
 msgid "room.selected_delay.locked"
 msgstr "本场对战的所选延迟已锁定。"

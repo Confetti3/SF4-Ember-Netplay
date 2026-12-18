@@ -95,7 +95,7 @@ struct ShellView {
     bool CanEditRoomSettings() const {
         return canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match);
     }
-    int selectedDelay=2, recommendedDelay=-1, opponentDelay=-1;
+    int selectedDelay=2, recommendedDelay=-1;
     bool autoDelayMeasured=false;
     bool delayLocked=false, canProbe=false, canApplyDelay=false;
     std::string probeStatus;

@@ -935,8 +935,9 @@ static void TestReadyDelaysShareTheHigherValue() {
 	EXPECT(MatchDelay(authority.SnapshotView().tables[0]) == 4);
 }
 
-// 0 frames is a delay a fighter can choose: Ready at 0 is recorded as 0, the
-// match plays at 0 when both chose it, and a checkpoint keeps it.
+// A Ready at 0 (a build that offered 0 frames, or a checkpoint from one) is
+// recorded as 0 and a checkpoint keeps it, but the game is granted the
+// room's floor (GrantedDelay).
 static void TestReadyDelayZero() {
 	RoomAuthority authority("Delay", 4, 1);
 	Join(authority, 0, true);
@@ -950,6 +951,7 @@ static void TestReadyDelayZero() {
 	}
 	const auto& table = authority.SnapshotView().tables[0];
 	EXPECT(table.inputDelay[0] == 0 && table.inputDelay[1] == 0 && MatchDelay(table) == 0);
+	EXPECT(SeatMatchDelay(authority.SnapshotView(), table, 0) == sf4e::MinimumInputDelay && SeatMatchDelay(authority.SnapshotView(), table, 1) == sf4e::MinimumInputDelay);
 	EXPECT(FindMember(authority.SnapshotView(), p1)->frozenDelay == 0);
 	RoomAuthority restored("Delay", 4, 1);
 	EXPECT(restored.RestoreCheckpoint(nlohmann::json::parse(authority.Checkpoint().dump())));

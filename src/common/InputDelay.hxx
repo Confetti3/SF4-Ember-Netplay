@@ -12,9 +12,15 @@ constexpr int InputDelayWireCeiling = 10;
 // records Ready and the connection check all share it.
 constexpr int MaximumInputDelay = 5;
 static_assert(MaximumInputDelay <= InputDelayWireCeiling, "a choice always fits the wire");
-// The smallest. 0 adds no delay: the connection check never recommends it,
-// and Auto readies with it only in its Responsive style.
-constexpr int MinimumInputDelay = 0;
+// The smallest, and the least a room game plays at. A fighter's delay is how
+// late their inputs may reach the other PC, so at 0 every input is late and
+// the opponent rolls back for it, more than the player who chose 0 (measured
+// at 20 to 200 ms, in the pull request that set this).
+constexpr int MinimumInputDelay = 1;
+// Lower input lag takes away the game's own frame of delay, which also hid
+// one frame of every rewind; a room game with it on plays one frame more
+// (room::GrantedDelay).
+constexpr int MatchDelayFloor(bool lowerInputLag) { return MinimumInputDelay + (lowerInputLag ? 1 : 0); }
 // Where a new profile's chosen delay starts, and what a saved delay that is
 // not a whole number from 0 to InputDelayWireCeiling loads as
 // (InputDelayPreference.hxx).
@@ -30,8 +36,8 @@ static_assert(AutoInputDelayMaximum <= MaximumInputDelay, "Auto stays within the
 static_assert(AutoInputDelayMinimum >= RecommendedInputDelayMinimum, "Balanced Auto never readies at 0 frames");
 // How Auto turns the recommendation into a delay, the player's choice:
 // Balanced takes it within AutoInputDelayMinimum to AutoInputDelayMaximum;
-// Responsive one frame less, from 0 to 2, so a close opponent plays at 0 and
-// rolls back more; Smooth one frame more, from 1 to 4, for fewer rollbacks.
+// Responsive one frame less, from 1 to 2; Smooth one frame more, from 1 to
+// 4, for fewer rollbacks.
 enum class AutoDelayStyle : int { Balanced = 0, Responsive, Smooth };
 constexpr int AutoDelayStyles = 3;
 struct AutoDelayRange { int minimum, maximum, shift; };

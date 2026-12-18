@@ -630,11 +630,17 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     const int selectedDelay=(std::max)(MinimumInputDelay,(std::min)(MaximumInputDelay,v.selectedDelay));
     const bool recommended=v.recommendedDelay>=0&&v.recommendedDelay<=MaximumInputDelay;
     const auto check=DescribeConnectionCheck(v);
-    const bool opponentReady=v.opponentDelay>=0&&v.opponentDelay<=InputDelayWireCeiling;
+    const int other=1-place.seat;
+    const bool opponentReady=t.ready[other];
     std::string delayDetail=loc::Tf("room.input_delay.recommended",check.value);
-    // An Own room plays each fighter at their own delay, so there is no match value to show.
-    if(t.p1&&t.p2)delayDetail+="\n"+(s.delayPolicy==room::DelayPolicy::Own?loc::Tf("room.input_delay.own",FramesText(selectedDelay)):loc::Tf("room.input_delay.match",opponentReady?
-     FramesText(room::MatchDelay(selectedDelay,v.opponentDelay)):loc::Tf(selectedDelay==1?"room.match_delay.at_least_one":"room.match_delay.at_least",selectedDelay)));
+    // The delay the room will grant: once both are ready, the room's own
+    // SeatMatchDelay; before, from this row's delay and what the opponent
+    // readied with, if they have. An Own room plays each fighter at their own
+    // delay, so there is no match value to show.
+    const int grantedDelay=t.ready[place.seat]&&opponentReady?room::SeatMatchDelay(s,t,place.seat):
+     room::GrantedDelay(s.delayPolicy,selectedDelay,opponentReady?t.inputDelay[other]:0,opponentReady&&t.lowerLag[other]&&v.preferences.lowerInputLag);
+    if(t.p1&&t.p2)delayDetail+="\n"+(s.delayPolicy==room::DelayPolicy::Own?loc::Tf("room.input_delay.own",FramesText(grantedDelay)):loc::Tf("room.input_delay.match",opponentReady?
+     FramesText(grantedDelay):loc::Tf(grantedDelay==1?"room.match_delay.at_least_one":"room.match_delay.at_least",grantedDelay)));
     if(!delayEditable)delayDetail+="\n"+(v.delayLocked?std::string(loc::T("room.selected_delay.locked")):reason);
     else{
      delayDetail+="\n"+(autoDelay?AutoDelayDetail(v.preferences.autoDelayStyle):loc::Tf("room.selected_delay.detail",MinimumInputDelay,MaximumInputDelay));

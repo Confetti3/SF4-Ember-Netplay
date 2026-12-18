@@ -259,7 +259,7 @@ int main() {
     preferences.displayName = std::string(32, 'x'); EXPECT(!preferences.Valid());
     preferences.displayName = "Name\n"; EXPECT(!preferences.Valid());
     preferences.displayName = "Player";
-    preferences.inputDelay = 0; EXPECT(preferences.Valid());
+    preferences.inputDelay = 0; EXPECT(!preferences.Valid());
     preferences.inputDelay = 1; EXPECT(preferences.Valid());
     preferences.inputDelay = -1; EXPECT(!preferences.Valid());
     preferences.inputDelay = 11; EXPECT(!preferences.Valid());

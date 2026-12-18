@@ -1942,7 +1942,7 @@ msgid "settings.auto_delay_style"
 msgstr "Estilo do Auto"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Como o Auto usa o teste de conexão. Equilibrado: de 1 a 3 frames. Responsivo: um frame a menos, de 0 a 2, mais rollback. Suave: um frame a mais, de 1 a 4, menos rollback."
+msgstr "Como o Auto usa o teste de conexão. Equilibrado: de {0} a {1} frames. Responsivo: um frame a menos, de {2} a {3}, mais rollback. Suave: um frame a mais, de {4} a {5}, menos rollback."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Equilibrado"
@@ -2017,7 +2017,7 @@ msgid "player.lower_input_lag"
 msgstr "Menos atraso de entrada (experimental)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Experimental. Remove um quadro de atraso que o jogo adiciona a cada comando. Em uma sala, só vale quando os dois jogadores ativam, e então também para quem assiste. Batalhas offline e o Treino seguem só esta opção."
+msgstr "Experimental. Remove um quadro de atraso que o jogo adiciona a cada comando. Em uma sala, só vale quando os dois jogadores ativam, e então também para quem assiste. Batalhas offline e o Treino seguem só esta opção. Uma partida em sala com isso ativado usa pelo menos {0} quadros de atraso de comando."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Menos atraso no teclado (experimental)"
@@ -4145,7 +4145,7 @@ msgid "room.ready_up"
 msgstr "Marcar Pronto"
 
 msgid "room.selected_delay.detail"
-msgstr "Ajuste de {0} a {1} quadros, ou desça abaixo de 0 para Auto. 0 não adiciona atraso e exige um ping baixo e estável."
+msgstr "Ajuste de {0} a {1} quadros, ou desça abaixo de {0} para Auto. Quanto menos atraso você escolher, mais rollback seu oponente terá."
 
 msgid "room.selected_delay.locked"
 msgstr "O atraso selecionado está bloqueado nesta partida."

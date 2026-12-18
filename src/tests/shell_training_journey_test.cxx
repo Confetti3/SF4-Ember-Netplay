@@ -335,7 +335,7 @@ void DelayPolicyInRoom() {
  JoinedRoom(h,9);h.view.session.control=netplay::Health::Healthy;
  me.table=0;me.seat=0;me.status=room::MemberStatus::Seated;other.table=0;other.seat=1;other.status=room::MemberStatus::Seated;
  h.view.room.members={me,other};h.view.room.tables[0].p1=1;h.view.room.tables[0].p2=2;h.view.room.tables[0].phase=room::TablePhase::Waiting;
- h.view.room.host=0;h.view.opponentDelay=4;h.Frame();
+ h.view.room.host=0;h.view.room.tables[0].ready[1]=true;h.view.room.tables[0].inputDelay[1]=4;h.Frame();
  std::vector<MenuEntry> rows;
  SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
  h.Screen("room-table");

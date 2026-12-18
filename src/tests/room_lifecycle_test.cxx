@@ -372,6 +372,41 @@ static void TestHudScoreCountsInPlaceGames() {
 	EXPECT(sf4e::HudScore(true, true, watched, true, live, shown) && shown[0] == 2 && shown[1] == 2);
 }
 
+// A room game plays at least one frame, and two when both fighters readied
+// with Lower input lag, whatever delay they readied with: a checkpoint from a
+// build that offered 0 frames can hold a 0. The floor is in what each seat is
+// granted (GrantedDelay); the table keeps the delays as readied.
+static void TestRoomGamesPlayAtTheDelayFloor() {
+	struct Case { bool lowerA, lowerB; int floor; };
+	for (const auto policy : {DelayPolicy::Shared, DelayPolicy::Own})
+		for (const Case c : {Case{false, false, 1}, Case{true, false, 1}, Case{true, true, 2}}) {
+			RoomAuthority authority("Floor", 8, 7, Rules(), Charter{RoomType::Classic, false, policy});
+			Join(authority, 0, true);
+			const auto a = Join(authority, 1), b = Join(authority, 2);
+			for (const auto member : {a, b}) EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Queue)).accepted);
+			const auto ready = [&](MemberId member, std::uint8_t delay, bool lowerLag) {
+				auto action = TableAction(authority, member, 0, ActionKind::Ready);
+				action.inputDelay = delay;
+				action.lowerLag = lowerLag;
+				EXPECT(authority.Apply(member, action).accepted);
+			};
+			ready(a, 0, c.lowerA); ready(b, 0, c.lowerB);
+			const auto& room = authority.SnapshotView();
+			const auto& table = room.tables[0];
+			EXPECT(table.inputDelay[0] == 0 && table.inputDelay[1] == 0);
+			EXPECT(SeatMatchDelay(room, table, 0) == c.floor && SeatMatchDelay(room, table, 1) == c.floor);
+			// Above the floor a delay is kept: the higher one in a Shared
+			// room, each its own in an Own one.
+			auto unready = TableAction(authority, b, 0, ActionKind::Unready);
+			EXPECT(authority.Apply(b, unready).accepted);
+			ready(b, 3, c.lowerB);
+			EXPECT(SeatMatchDelay(room, table, 0) == (policy == DelayPolicy::Own ? c.floor : 3) && SeatMatchDelay(room, table, 1) == 3);
+		}
+	// The rule itself, as the room panel asks it before a game.
+	EXPECT(GrantedDelay(DelayPolicy::Shared, 1, 1, true) == 2 && GrantedDelay(DelayPolicy::Shared, 1, 4, true) == 4 &&
+		GrantedDelay(DelayPolicy::Own, 1, 4, false) == 1 && GrantedDelay(DelayPolicy::Own, 3, 1, true) == 3);
+}
+
 // A spectator's HUD keeps the delay its game was granted with, taken as the
 // stream starts. The room ends that game and its fighters ready the next at
 // other delays while the stream still plays: the table's delays change, the
@@ -534,6 +569,7 @@ int main() {
 	TestHudScoreFollowsTheWatchedGame();
 	TestHudScoreCountsInPlaceGames();
 	TestMatchSidesCarryBothClasses();
+	TestRoomGamesPlayAtTheDelayFloor();
 	TestHudDelayFollowsTheWatchedGame();
 	TestQueuePlaceCountsFromNext();
 

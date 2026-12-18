@@ -103,12 +103,13 @@ void TestProjectionBothWays() {
 	CHECK(own.Table().ready[0] && own.Table().ready[1]);
 	CheckProjected(own, 1, 4);
 
-	// The lower seat is the second one, too.
+	// The lower seat is the second one, too. A Ready at 0 (from a build
+	// that offered it) is projected at the room's floor (room::GrantedDelay).
 	Room reversed(room::DelayPolicy::Own);
 	reversed.Seat();
 	reversed.Act(1, room::ActionKind::Ready, 3);
 	reversed.Act(2, room::ActionKind::Ready, 0);
-	CheckProjected(reversed, 3, 0);
+	CheckProjected(reversed, 3, MinimumInputDelay);
 }
 
 // A public (server-owned) room takes the policy the same way.
