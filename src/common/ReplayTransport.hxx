@@ -30,9 +30,8 @@ namespace sf4e { namespace replaytransport {
 constexpr int kRecorderPlaying = 1;
 // The recorder's round streams (ReplayRecorder.hxx: kStreams).
 constexpr int kRounds = 7;
-// Battle flows (Dimps::Game::Battle::System::BattleFlow) the transport
-// reads; sf4e__ReplayPlayback.cxx checks they agree.
-constexpr int kFlowReady = 1, kFlowFight = 2, kFlowRoundStart = 14;
+// Battle flows the transport reads (ReplayTakeover.hxx).
+using takeover::kFlowReady; using takeover::kFlowFight; using takeover::kFlowRoundStart;
 // The simulation flags' pause menu or hold bit, and the freeze bit the
 // cadence drives (System::SystemSimulationFlags).
 constexpr unsigned kPauseOrHold = 0x1, kReplayFreeze = 0x8;
