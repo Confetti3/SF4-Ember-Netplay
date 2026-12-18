@@ -671,8 +671,8 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
                 auto withSave=padButtons;withSave[gamepads::TrainingSaveButton]={input::xinput::LB,"LB"};SetTrainingPadButtons(withSave);draw();
                 names(line({back,loc::T("training.pad_hint"),"F7",record,"F8",play,"LB",save}),least,"The pad's strip lost its Save button");
             }
-            // With an attack on Back it neither resets nor saves, so the strip does not offer it.
-            padButtons.viewFights=true;SetTrainingPadButtons(padButtons);draw();
+            // While Back is the fight's it neither resets nor saves, so the strip does not offer it.
+            padButtons.backFights=true;SetTrainingPadButtons(padButtons);draw();
             names(line({"F7",record,"F8",play}),controls.size()+3,"The strip offered Back's reset while Back attacks");
         }
         SetTrainingPadButtons({});

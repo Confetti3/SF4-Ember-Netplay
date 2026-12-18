@@ -8,6 +8,7 @@
 #include "sf4e__SelfTest.hxx"
 #include <ctime>
 #include "../ui/ButtonLayoutScreen.hxx"
+#include "../ui/TrainingPanel.hxx"
 
 namespace sf4e { namespace NetplayFacade {
 namespace internal {
@@ -197,6 +198,7 @@ input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
     const auto* pad = LayerPad(deviceType, deviceIndex);
     input::TrainingButtons buttons;
     using namespace gamepads;
+    buttons.backFights = !ui::TrainingPadBackOn() || (pad && pad->system[ViewButton].value_or(0) != 0);
     // An Xbox pad the layer does not serve keeps the controls on R3, as before the button could be bound.
     if (!pad) {
         if (deviceType == input::PadXInput) buttons[TrainingControlsButton] = {input::xinput::RS, "R3"};
@@ -209,7 +211,6 @@ input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
         button.mask = LayoutButtonMask(bound[action], pad->has);
         if (button.mask) button.name = pad->buttonNames[bound[action]];
     }
-    buttons.viewFights = pad->system[ViewButton].value_or(0) != 0;
     return buttons;
 }
 

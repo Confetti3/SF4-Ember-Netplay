@@ -190,7 +190,7 @@ void fSystem::UpdateInputs() {
         // The player's controls button (R3 unless bound) is the quick way to the
         // controls on an Xbox pad only: other pads have none (TrainingButtonsFor, TrainingPad.hxx).
         const auto result=trainingPad.Update(physical,sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask,
-            snapshot.trainingButtons.viewFights);
+            snapshot.trainingButtons.backFights);
         const auto& events=result.events;
         ownedByGesture=events.owned;
         // View's go now is accepted, as the chord is, only under the focus
@@ -201,17 +201,16 @@ void fSystem::UpdateInputs() {
         // The player's own Training buttons, beside the gesture, take the owner and place they go down under.
         const auto pressed=trainingButtons.Update(physical,snapshot.trainingButtons,sf4e::Overlay::TrainingControls().Open(),call,free);
         using Kind=sf4e::input::TrainingPadEvent::Kind;
-        using Source=sf4e::input::TrainingPadEvent::Source;
-        const auto post=[](Kind kind,Source source,const sf4e::input::PadOwner& by,const float (&at)[2]) {
+        const auto post=[](Kind kind,const sf4e::input::PadOwner& by,const float (&at)[2]) {
             sf4e::input::TrainingPadEvent event;
-            event.kind=kind;event.source=source;event.generation=by.generation;event.epoch=by.epoch;
+            event.kind=kind;event.generation=by.generation;event.epoch=by.epoch;
             event.place[0]=at[0];event.place[1]=at[1];
             sf4e::Overlay::PostTrainingPad(event);
         };
-        if(events.reset) post(Kind::Reset,Source::View,result.owner,result.place);
-        if(events.save) post(Kind::Save,Source::View,result.owner,result.place);
-        if(events.record) post(Kind::Record,Source::View,result.owner,result.place);
-        for(const auto kind:pressed) post(kind,Source::Bound,owner,place.x);
+        if(events.reset) post(Kind::Reset,result.owner,result.place);
+        if(events.save) post(Kind::Save,result.owner,result.place);
+        if(events.record) post(Kind::Record,result.owner,result.place);
+        for(const auto kind:pressed) post(kind,owner,place.x);
     }
     ownerType=device.type;ownerIndex=device.index;
     // A fight this PC fights in: the only updates the withheld counts are kept for.
