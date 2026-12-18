@@ -690,9 +690,20 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         surface.replaying = snapshot.replays.playback.playback || exporting;
         sf4e::menu_backdrop::Frame(surface, snapshot.preferences.menuArtwork, shell.Navigation().Screen(), s_selectionArt.get());
     }
+    // Called back from Training (TRAINING_IN_ROOMS.md): the call is the
+    // room's call owner's, published as the snapshot's trainingCall, and
+    // this battle is called only while that call stands for it. The controls
+    // close for the call and cannot open again under it. Go now is not read
+    // here: its Enter and View are taken where they arrive and carried out by
+    // the call's owner (common/TrainingCallInput.hxx); the banner only shows
+    // its prompt while it can be pressed.
+    const auto& call = snapshot.trainingCall;
+    const bool called = training.available && training.leavingIn > 0 && call.Live() && call.generation == training.generation && training.leavingCall == call.serial;
+    const bool inRoom = snapshot.session.room == sf4e::netplay::RoomState::Joined;
+    // Training from a room counts as a fight this PC plays, until it is called back (FIGHT_CHAT.md):
+    // Enter is Go now's then.
+    const bool roomTraining = training.available && inRoom && !called;
     // Where fight chat finds the fight this frame (FightChatBox.hxx), keeping off the strip's panel the layers draw below.
-    // Training from a room counts as a fight this PC plays, until it is called back (FIGHT_CHAT.md).
-    const bool roomTraining = sf4e::ui::RoomTrainingChat(training.available, training.leavingIn, snapshot.session.room == sf4e::netplay::RoomState::Joined);
     sf4e::ui::FightChatSeat chatSeat;
     chatSeat.fighting = frame->ggpoSessionActive || roomTraining; chatSeat.fighter = frame->localFighter || roomTraining; chatSeat.focused = focused;
     chatSeat.open = sf4e::overlay::FightChat().Open();
@@ -744,15 +755,6 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // Taken every frame, in the order the pad asked, so a press from before
     // the lab was shown never acts later.
     const auto padEvents = s_trainingControls.Take();
-    // Called back from Training (TRAINING_IN_ROOMS.md): the call is the
-    // room's call owner's, published as the snapshot's trainingCall, and
-    // this battle is called only while that call stands for it. The controls
-    // close for the call and cannot open again under it. Go now is not read
-    // here: its Enter and View are taken where they arrive and carried out by
-    // the call's owner (common/TrainingCallInput.hxx); the banner only shows
-    // its prompt while it can be pressed.
-    const auto& call = snapshot.trainingCall;
-    const bool called = training.available && training.leavingIn > 0 && call.Live() && call.generation == training.generation && training.leavingCall == call.serial;
     // Behind another window only the Xbox pad's View can go now (sf4e__Pad.cxx),
     // so the banner offers that one there; Enter needs the focus.
     const bool padBehind = !focused && snapshot.inputDevice.connected && snapshot.inputDevice.type == sf4e::input::PadXInput;
@@ -761,7 +763,6 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // Waiting in Training from a room: where the player stands there, and on
     // the call who sat down. The room is the snapshot's; the unread count is
     // the room screen's own.
-    const bool inRoom = snapshot.session.room == sf4e::netplay::RoomState::Joined;
     const auto trainingRoom = training.available && inRoom ? sf4e::ui::DescribeTrainingRoom(snapshot.Room(), shell.UnreadChat()) : sf4e::ui::TrainingRoomStatus{};
     const sf4e::ui::PanelMusic music{{snapshot.music, snapshot.preferences.music}, [](const sf4e::music::Request& r) { return sf4e::NetplayFacade::SubmitRuntimeCommand(sf4e::commands::Music{r}); }};
     s_f10 = presentation.Available() ? sf4e::ui::F10Owner::Menu : trainingRoom.InRoom() ? sf4e::ui::F10Owner::RoomTraining : sf4e::ui::F10Owner::Game;
