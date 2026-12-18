@@ -127,7 +127,9 @@ static void TestSpeechCrashRecovery() {
 
 static void TestExitCodeNames() {
 	CHECK(std::string(ExitCodeName(0)) == "clean exit");
-	CHECK(std::string(ExitCodeName(1)).find("GGPO assertion") != std::string::npos);
+	// Code 1 is any error exit, so the log may not name a GGPO assertion as its cause.
+	CHECK(std::string(ExitCodeName(1)).find("exit(1)") == 0);
+	CHECK(std::string(ExitCodeName(1)).find("how a GGPO assertion") == std::string::npos);
 	CHECK(std::string(ExitCodeName(3)) == "abort()");
 	CHECK(std::string(ExitCodeName(0xC0000005u)) == "access violation");
 	CHECK(std::string(ExitCodeName(0xC0000006u)).find("in-page error") == 0);
