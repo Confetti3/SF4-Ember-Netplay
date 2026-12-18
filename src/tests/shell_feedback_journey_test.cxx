@@ -398,4 +398,17 @@ void V2AuditJourneys() {
   Check(std::none_of(h.actions.begin()+static_cast<std::ptrdiff_t>(before),h.actions.end(),[](const ShellAction& a){return Is<commands::SavePreferences>(a,[](const commands::SavePreferences& s){return !s.preferences.autoInputDelay;});}),
    "Select stepped Auto input delay");
  }
+ // Home's cards are their labels alone (players asked for less text there);
+ // other lists still draw a row's detail under its label.
+ {
+  Harness h;h.Frame();
+  // A card probe turns the probe reports on; the card text probe hears the lines.
+  std::set<std::string> lines;SetMenuCardProbe([](const char*,ImVec2,ImVec2){});SetMenuCardTextProbe([&](const std::string& id,const std::string&){lines.insert(id);});
+  h.shell.Navigation().Home();h.Frame(0,2);
+  Check(h.shell.Navigation().Screen()=="home"&&std::none_of(lines.begin(),lines.end(),[](const std::string& id){return id.size()>7&&id.compare(id.size()-7,7,"/detail")==0;}),
+   "A Home card drew its detail under its label");
+  lines.clear();h.Screen("online");h.Frame(0,2);
+  Check(lines.count("create/detail")==1,"Online play's cards lost their detail line");
+  SetMenuCardProbe({});SetMenuCardTextProbe({});
+ }
 }
