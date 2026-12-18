@@ -474,9 +474,6 @@ void ChatEditorJourney(){
  h.Press(MenuInput::Chat);h.Frame();
  Check(!nav.Editing()&&nav.Screen()=="home","View opened a message box with no room");
  SetMenuEntriesProbe({});
- // Training from a room has fight chat, until the room calls the player back.
- Check(ui::RoomTrainingChat(true,0,true)&&!ui::RoomTrainingChat(true,30,true)&&!ui::RoomTrainingChat(true,0,false)&&!ui::RoomTrainingChat(false,0,true),
-  "Fight chat over Training followed the wrong room or call");
 }
 void ChatJourneys(){
  using namespace sf4e;

@@ -27,10 +27,6 @@ struct FightChatSeat {
     // Where the match strip's panel is drawn (not valid when there is none), which fight chat keeps off.
     MatchStripBox strip;
 };
-// Native Training entered from a room (`available` in a `joined` room) has fight chat as a fight this
-// PC plays has: the feed, and the message key opening the box, with the fighter held while it is open.
-// Not once the room calls the player back (`leavingIn` frames left): Enter is Go now's then.
-inline bool RoomTrainingChat(bool available, int leavingIn, bool joined) { return available && joined && leavingIn <= 0; }
 // What fight chat tells the message box's owner each frame: the virtual key that opens the box now
 // (0: none does), and whether the open one closes.
 struct FightChatTold {
