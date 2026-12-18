@@ -48,10 +48,12 @@ enum class Action { Select, AdvanceRecording, Record, AdvancePlayback, Play, Sto
 // the menu's choice index and -1 leaves that setting as it is. action: stand,
 // crouch, jump, cpu, human (Player 2's pad), then the menu's own record and
 // playback. guard: no block, after first hit, all, random.
-// quickStand: normal, quick, delayed, random. counterHit: off, on, random.
+// quickStand: QuickStandOption. counterHit: off, on, random.
 // stun: normal, constant, none.
 // super, revenge: the gauge settings as the menu stores them, 0 normal, 5
 // max at round start, 7 infinite, 8 refill.
+// The game's recovery option (Manager::OPT_QUICK_STAND).
+enum class QuickStandOption { Normal = 0, Quick = 1, Delayed = 2, Random = 3 };
 struct DummyState { int action = -1, guard = -1, quickStand = -1, counterHit = -1, stun = -1, super = -1, revenge = -1; };
 // Updates from the one Ember's input for the dummy is read in to the one the
 // dummy acts on it, whether Lower input lag (InputLagEdit.hxx) is on or not.
@@ -498,7 +500,8 @@ struct View {
     // The dummy's current settings, read from the game every frame; all -1
     // until the adapter has read them.
     DummyState dummy;
-    // The fighters' boxes after the last simulated frame; offline Training only.
+    // The fighters' boxes the next picture is drawn with (PictureBoxes,
+    // filled in by ReadView); offline Training only.
     BoxView boxes;
     // The Data panel's readings, while it is shown (ShowData).
     DataView data;
@@ -784,9 +787,14 @@ private:
         view_.mode = Mode::Playback; view_.active = slot; view_.activeLength = static_cast<int>(playing_.size()); view_.cursor = 0;
     }
     // Back to rest. A recording replaces the selected slot with what it
-    // recorded, in one change; standby records nothing.
+    // recorded from its first input, in one change: the frames before it are
+    // the player reaching the pad after starting it. One with no input stays
+    // whole, an idle slot. Standby records nothing.
     void Stop() {
-        if (view_.mode == Mode::Recording && !scratch_.empty()) { bank_.Replace(view_.selected, std::move(scratch_)); Publish(); }
+        if (view_.mode == Mode::Recording && !scratch_.empty()) {
+            scratch_.erase(scratch_.begin(), scratch_.begin() + (std::max)(0, ReplyStart(scratch_)));
+            bank_.Replace(view_.selected, std::move(scratch_)); Publish();
+        }
         scratch_.clear(); playing_.clear();
         view_.mode = Mode::Idle; view_.cursor = 0; view_.active = -1; view_.activeLength = 0; waited_ = waitedPast_ = 0; hit_ = false; lastRaw_ = 0;
         if (view_.replying) { view_.playbackSide = resumeSide_; view_.replying = false; schedule_ = {}; }

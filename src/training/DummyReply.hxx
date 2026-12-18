@@ -2,6 +2,7 @@
 #include "TrainingSession.hxx"
 #include <algorithm>
 #include <cstdint>
+#include <random>
 #include <string>
 #include <utility>
 #include <vector>
@@ -152,6 +153,33 @@ private:
         reply_ = std::move(reply); pending_ = true;
         return true;
     }
+};
+// The dummy's Quick stand while its reply plays. The game rises quickly for
+// its own dummy by the recovery option (read at SSFIV.exe 0x598a00 only for a
+// dummy the game controls), but a reply plays the dummy from the pad, from
+// the hit for a charge, where a quick stand is Down tapped as it lands. So
+// the reply taps it when the option asks: Down let go on the dummy's first
+// frame on the ground (Bound), pressed from the next. Delayed is left out.
+class QuickStand {
+public:
+    // Each observed frame, the dummy as the update left it and the game's
+    // option. Random draws from random only on the frame the dummy lands.
+    void Observe(const FighterSample& dummy, QuickStandOption option, std::minstd_rand& random) {
+        if (!dummy.valid || dummy.status != ActorStatus::Bound) step_ = Step::None;
+        else if (step_ == Step::None)
+            step_ = option == QuickStandOption::Quick || (option == QuickStandOption::Random && random() % 2) ? Step::Release : Step::Skip;
+        else if (step_ == Step::Release) step_ = Step::Press;
+    }
+    // The reply's input for the next update, with the tap.
+    Input Apply(Input input) const {
+        constexpr unsigned Down = 2;
+        if (step_ == Step::Release) { input.mapped &= ~Down; input.raw &= ~Down; }
+        if (step_ == Step::Press) { input.mapped |= Down; input.raw |= Down; }
+        return input;
+    }
+private:
+    enum class Step { None, Skip, Release, Press };
+    Step step_ = Step::None;
 };
 // The frames stopped being consecutive (a gap or a reset): what the stun
 // watch saw goes, and with it a reply that waits or is timed on it.
