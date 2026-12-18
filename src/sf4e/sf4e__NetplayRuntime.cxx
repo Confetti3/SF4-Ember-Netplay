@@ -8,6 +8,7 @@
 #include "sf4e__GameThemes.hxx"
 #include "sf4e__Music.hxx"
 #include "sf4e__OverlayPrefs.hxx"
+#include "sf4e__StartupLog.hxx"
 #include "../platform/Utf8.hxx"
 #include "../platform/ReplayFiles.hxx"
 #include "../platform/ReplayPath.hxx"
@@ -269,15 +270,26 @@ void StartHelper() {
 	if (runtime->displayName.empty()) runtime->displayName = "Player";
 	auto& preferences = runtime->EditPreferences();
 	preferences.displayName = runtime->displayName;
+    // The one read of the saved settings at start: the controller layer takes
+    // its layouts and setups from these preferences (Gamepads::Start).
     nlohmann::json saved; std::string settingsError;
     netplay::SettingsStore store(netplay::SettingsStore::DefaultDirectory());
-    if (store.LoadLauncher(saved, settingsError)) {
+    const bool settingsRead = OverlayPrefs::LoadPlayerSettings(saved, settingsError);
+    if (settingsRead) {
         if(saved.contains("onlineRecord")&&!netplay::ReadProfileRecord(saved["onlineRecord"],preferences.record))
             runtime->error=loc::T("runtime.record_invalid");
         // The delay and Auto load from settings here, never from the
         // launcher's config copy of the delay (InputDelayPreference.hxx).
         netplay::ReadInputDelayPreference(saved,preferences);
-        if (!netplay::LoadPlayerPreferences(saved, preferences)) runtime->error = loc::T("runtime.interface_preferences_failed");
+        const auto rejected = [](unsigned index, gamepads::LayoutLoadError error) {
+            StartupLog::Log(spdlog::level::warn, error.reason == gamepads::LayoutLoadError::Reason::Mask
+                ? fmt::format("Input: button layout {} rejected: mask 0x{:X} outside 0xCF0", index, error.mask)
+                : fmt::format("Input: button layout {} rejected: {}", index, error.reason == gamepads::LayoutLoadError::Reason::Length ? "wrong length" : "mask is not an integer"));
+        };
+        if (!netplay::LoadPlayerPreferences(saved, preferences, rejected)) runtime->error = loc::T("runtime.interface_preferences_failed");
+    } else {
+        StartupLog::Log(spdlog::level::warn, "Settings not read at start, preferences are not saved this session: " + settingsError);
+        runtime->error = loc::T("runtime.settings_unreadable");
     }
     {
         // Sharing covers games saved since it came on: on with no cutoff (the
@@ -285,7 +297,7 @@ void StartHelper() {
         // since the preferences writer starts later, so no older game is sent.
         const auto loaded = preferences.shareReplaysSince;
         preferences.shareReplaysSince = netplay::ShareReplaysSince(preferences.shareReplays, loaded, static_cast<std::uint64_t>(_time64(nullptr)));
-        if (preferences.shareReplaysSince != loaded && !store.SaveLauncher({{"shareReplaysSince", preferences.shareReplaysSince}}, settingsError))
+        if (settingsRead && preferences.shareReplaysSince != loaded && !store.SaveLauncher({{"shareReplaysSince", preferences.shareReplaysSince}}, settingsError))
             spdlog::warn("Replays: when sharing came on could not be saved: {}", settingsError);
     }
     {
@@ -308,7 +320,7 @@ void StartHelper() {
         runtime->speechCrashedOff = recovery.turnedOff;
     }
     // ponytail: no input delay saved means Ember never saved here, a fresh install: welcome the player once.
-    if (!saved.contains("inputDelay")) preferences.welcomed = false;
+    if (settingsRead && !saved.contains("inputDelay")) preferences.welcomed = false;
     Music::Start(preferences.music);
     GameThemes::TurnOff(preferences.gameThemes);
     GameThemes::Use(preferences.gameThemes);
@@ -371,18 +383,7 @@ void StartHelper() {
 	preferences.lobby.roundCount = GetConfig().roundCount;
 	preferences.lobby.roundTime = GetConfig().roundTimeIntegral;
 	if (!preferences.lobby.Valid()) preferences.lobby = {};
-	{
-		nlohmann::json saved;
-		std::string error;
-		netplay::SettingsStore settings(netplay::SettingsStore::DefaultDirectory());
-		if (!settings.LoadLauncher(saved, error)) {
-			// The store's detail is an English diagnostic: it goes to the log, and the player reads the catalog's sentence.
-			spdlog::warn("Settings could not be loaded: {}", error);
-			runtime->error = loc::T("runtime.settings_unreadable");
-		}
-		else if (!netplay::ReadRoomPreferences(saved, preferences))
-			runtime->error = loc::T("runtime.room_defaults_invalid");
-	}
+	if (settingsRead && !netplay::ReadRoomPreferences(saved, preferences)) runtime->error = loc::T("runtime.room_defaults_invalid");
 	if (pendingBootstrap.helperPid) {
 		runtime->helper.reset(new platform::HelperClient());
 		if (runtime->helper->Start(pendingBootstrap)) {

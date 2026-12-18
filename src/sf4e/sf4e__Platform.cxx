@@ -453,7 +453,9 @@ int fMain::Initialize(void* a, void* b, void* c) {
 	// reference ends when Initialize returns; the game's own reference, released
 	// in Main::Destroy (0x77E6C0), keeps the apartment for the session.
 	const MultithreadedApartment apartment;
-	sf4e::Gamepads::Start();
+	// The layouts and setups StartHelper read, not a second read of the settings.
+	const auto started = sf4e::NetplayFacade::GetRuntimeSnapshotShared();
+	sf4e::Gamepads::Start(started->preferences.buttonLayouts, started->preferences.controllerMappings);
     if (sf4e::hSyncEvent != NULL) {
         SetEvent(sf4e::hSyncEvent);
         CloseHandle(sf4e::hSyncEvent);

@@ -25,6 +25,19 @@ struct LayoutPlacement { Identity identity; ButtonLayout buttons; std::uint32_t 
 struct LayoutOwner { Identity identity; ButtonLayout buttons, gameCopy; std::uint32_t instance = 0; };
 using LayoutOwners = std::array<std::optional<LayoutOwner>, 4>;
 using LayoutPlacements = std::array<std::optional<LayoutPlacement>, 4>;
+// The game's own table for a slot: the copy kept while a layout owns the slot, else the slot as it stands; empty when unread.
+inline ButtonLayout GameTable(const LayoutOwners& owners, const PadBindingRecords& records, unsigned slot) {
+    ButtonLayout game{};
+    if (slot < owners.size() && owners[slot]) game = owners[slot]->gameCopy;
+    else ReadSlot(records, slot, game);
+    return game;
+}
+// The table a stored layout puts in a slot over the game's own. In offline Training the Training actions' buttons
+// leave the fight (TrainingTable).
+inline ButtonLayout SlotTable(const StoredLayout& layout, const ButtonLayout& game, bool training) {
+    const auto table = WithGameFunctions(layout.buttons, game);
+    return training ? TrainingTable(table, layout.bound) : table;
+}
 enum class LayoutSource { Layout, GameCopy };
 struct SlotWrite { unsigned slot; LayoutSource source; bool copyFirst; };
 inline std::vector<SlotWrite> SlotWritePlan(const LayoutOwners& owners, const LayoutPlacements& placements,
@@ -47,9 +60,7 @@ inline bool ApplySlotWrites(LayoutOwners& owners, const LayoutPlacements& placem
         auto& owner = owners[write.slot];
         if (write.source == LayoutSource::GameCopy) { WriteSlot(records, write.slot, owner->gameCopy); owner.reset(); }
         else {
-            ButtonLayout copy;
-            if (owner) copy = owner->gameCopy;
-            else ReadSlot(records, write.slot, copy);
+            const auto copy = GameTable(owners, records, write.slot);
             const auto& next = *placements[write.slot];
             WriteSlot(records, write.slot, next.buttons);
             owner = LayoutOwner{next.identity, next.buttons, copy, next.instance};

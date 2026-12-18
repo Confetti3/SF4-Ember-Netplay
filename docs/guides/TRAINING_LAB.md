@@ -325,8 +325,10 @@ goes back. Select on a
 dummy, reply, meter or HUD setting opens a panel with all its values at once:
 Block all, for example, is Select, Right, Select. Left and Right still step a
 value one at a time. On an Xbox pad, R3 (press the right stick) opens and
-closes the controls on its own; F6 and Back + Start still work. See [V2
-menus](V2_MENUS.md#training).
+closes the controls on its own; F6 and Back + Start still work. R3 is left
+alone when it already does something in the fight: an attack, or a function set
+on the game's own button screen. The button layout page can change the button
+or turn it off. See [V2 menus](V2_MENUS.md#training).
 
 ## Phone remote
 

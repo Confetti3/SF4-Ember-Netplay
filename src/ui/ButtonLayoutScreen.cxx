@@ -220,7 +220,7 @@ std::uint32_t BoundButtonNow(const PadView& pad, BoundAction action) {
     switch (action) {
     case MenuConfirmButton: return pad.menuButtons.confirm;
     case MenuBackButton: return pad.menuButtons.back;
-    default: return LayoutButtonMask(ResolveBound(pad.bound, pad.table)[action], pad.has);
+    default: return LayoutButtonMask(ResolvedBound(pad)[action], pad.has);
     }
 }
 std::string BoundButtonValue(const PadView& pad, BoundAction action) {
@@ -228,7 +228,7 @@ std::string BoundButtonValue(const PadView& pad, BoundAction action) {
     case MenuConfirmButton: return MenuButtonName(pad, pad.menuButtons.confirm, pad.menuButtons.confirmGlyph);
     case MenuBackButton: return MenuButtonName(pad, pad.menuButtons.back, pad.menuButtons.backGlyph);
     default: {
-        const auto resolved = ResolveBound(pad.bound, pad.table)[action];
+        const auto resolved = ResolvedBound(pad)[action];
         if (pad.bound[action] == BoundAuto)
             return resolved < 0 ? loc::Tf("button_layout.auto_off", pad.buttonNames[AutoControlsButton]) : loc::Tf("button_layout.auto_on", pad.buttonNames[resolved]);
         return resolved < 0 ? std::string(loc::T("common.off")) : pad.buttonNames[resolved];
