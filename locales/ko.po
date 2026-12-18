@@ -4309,6 +4309,21 @@ msgstr "방을 따라가는 중 · 테이블 {0}"
 msgid "room.follow.locked_in"
 msgstr "먼저 관전 확정 해제를 하세요. 따라가는 동안 테이블을 옮깁니다."
 
+msgid "room.stream_lock"
+msgstr "방송을 테이블 {0}에 고정"
+
+msgid "room.stream_lock.detail"
+msgstr "방송이 이 테이블을 보여줍니다. 여기에 아무도 앉아 있지 않으면 다른 테이블의 경기를 처음부터 보여주고, 여기에 두 명이 앉으면 바로 돌아옵니다."
+
+msgid "room.stream_unlock"
+msgstr "테이블 {0} 방송 고정 해제"
+
+msgid "room.stream_unlock.detail"
+msgstr "해제하면 방송이 다시 방의 경기를 따라갑니다."
+
+msgid "room.stream_lock.showing"
+msgstr "테이블 {0}에 고정됨 · 테이블 {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "관전 확정 해제됨: 관전을 그만두었습니다."
 

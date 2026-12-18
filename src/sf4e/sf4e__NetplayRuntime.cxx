@@ -314,6 +314,7 @@ void StartHelper() {
     GameThemes::Use(preferences.gameThemes);
     runtime->offlineRequested = EnvFlag("SF4E_START_OFFLINE");
     runtime->hostPublicRoom = EnvFlag("SF4E_HOST_PUBLIC_ROOM");
+    if (runtime->hostPublicRoom && !runtime->streamTables.Open()) spdlog::warn("Stream host: the control panel cannot reach this game");
     {
         // Read once and cleared, so the helper never inherits the code.
         char link[64] = {};
@@ -484,6 +485,19 @@ static void TakeJoinLink() {
 	runtime->pendingJoinFree = session.room == netplay::RoomState::Idle && session.match == netplay::MatchState::None;
 	runtime->pendingJoinArrived = std::chrono::steady_clock::now();
 	spdlog::info("Room: a room link arrived from the browser");
+}
+
+// A stream PC's table: an ask its control panel handed over goes to the
+// shell, and the saved choice is logged whenever it changes, which the panel
+// shows.
+static void TakeStreamTable() {
+	if (!runtime->hostPublicRoom) return;
+	platform::StreamTableSlot slot;
+	if (runtime->streamTables.Take(slot) && slot.table <= room::TableCount) { runtime->streamTableAsked = slot.table; ++runtime->streamTableSequence; }
+	static int logged = -1;
+	if (runtime->preferences.streamTable == logged) return;
+	logged = runtime->preferences.streamTable;
+	spdlog::info("Stream host: table {}", logged);
 }
 
 namespace {
@@ -970,6 +984,7 @@ void TickRuntime() {
 	SayTyping();
 	SayPostMatch();
 	TakeJoinLink();
+	TakeStreamTable();
 	TickMemberLatency();
 	PublishAndTickDiscordInvite();
 	TickSocial(helperReady, GetTickCount64());

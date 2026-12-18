@@ -4309,6 +4309,21 @@ msgstr "Seguindo a sala · Mesa {0}"
 msgid "room.follow.locked_in"
 msgstr "Primeiro cancele a confirmação: seguir a sala move você entre mesas."
 
+msgid "room.stream_lock"
+msgstr "Fixar a transmissão na mesa {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "A transmissão mostra esta mesa. Sem ninguém sentado aqui, mostra desde o início a partida de outra mesa e volta assim que uma dupla se senta aqui."
+
+msgid "room.stream_unlock"
+msgstr "Soltar a transmissão da mesa {0}"
+
+msgid "room.stream_unlock.detail"
+msgstr "Solta, a transmissão volta a seguir as partidas da sala."
+
+msgid "room.stream_lock.showing"
+msgstr "Fixada na mesa {0} · Mesa {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "Confirmação cancelada: você parou de assistir."
 

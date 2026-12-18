@@ -278,6 +278,8 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
  if(a.id=="end-practice")selectedTable_=OptionsTable(v,selectedTable_);
  if(a.id=="stop-watching"){LeaveWatchedGame(v,submit);return;}
  if(a.id=="follow-room"){ToggleFollow(v,submit);return;}
+ if(const auto table=RowKey<int>(a.id,"stream-lock-")){LockStream(v,*table+1);return;}
+ if(a.id=="stream-unlock"){LockStream(v,0);return;}
  if(a.id==OwnPlace::Leave){
   const auto exit=ExitFromPlace(v);if(exit.table<0)return;
   selectedTable_=exit.table;
@@ -464,7 +466,7 @@ void ApplicationShell::NoteWatching(const room::Action& sent,const room::Snapsho
 void ApplicationShell::UpdateFollow(const ShellView& v,double now,const Submit& submit) {
  const auto nowMs=static_cast<std::uint64_t>(now*1000);
  FollowAsStreamHost(v);
- const auto step=follow_.Next(v.room,nowMs,{RoomActionsAvailable(v),v.watchedGame.Active()});
+ const auto step=follow_.Next(v.room,nowMs,{RoomActionsAvailable(v),v.watchedGame.Active()},v.hostPublicRoom?preferences_.streamTable-1:-1);
  if(!step)return;
  room::Action action;action.kind=step.kind;action.table=static_cast<std::uint8_t>(step.table);
  if(!SendRoom(room::Action(action),v,submit))NoteWatching(action,v.room);

@@ -72,5 +72,11 @@ Expect 'low memory in the last run''s log' 0
 Reset-Run; Log 5 $memory.Replace('largest_free=96MB', 'largest_free=128MB'); Empty-Room; Update-Rules
 Expect 'memory above the limit' 0
 
+# What the stream shows, as Ember logs its saved choice.
+Reset-Run; Log 5 'Stream host: table 3'
+if ($state.streamTable -ne 3) { throw "the locked table not read: $($state.streamTable)" }
+Log 4 'Stream host: table 0'
+if ($state.streamTable -ne 0) { throw "following the room not read: $($state.streamTable)" }
+
 Remove-Item -LiteralPath $work -Recurse -Force
 Write-Output 'Stream host tests passed.'

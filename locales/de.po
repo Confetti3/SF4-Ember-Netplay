@@ -4309,6 +4309,21 @@ msgstr "Folgt dem Raum · Tisch {0}"
 msgid "room.follow.locked_in"
 msgstr "Zuerst Festlegung aufheben: Beim Folgen wechseln Sie die Tische."
 
+msgid "room.stream_lock"
+msgstr "Stream auf Tisch {0} festlegen"
+
+msgid "room.stream_lock.detail"
+msgstr "Der Stream zeigt diesen Tisch. Sitzt hier niemand, zeigt er das Spiel eines anderen Tisches von Anfang an und kommt zurück, sobald sich hier ein Paar setzt."
+
+msgid "room.stream_unlock"
+msgstr "Stream von Tisch {0} lösen"
+
+msgid "room.stream_unlock.detail"
+msgstr "Gelöst folgt der Stream wieder den Spielen im Raum."
+
+msgid "room.stream_lock.showing"
+msgstr "Auf Tisch {0} festgelegt · Tisch {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "Festlegung aufgehoben: Sie schauen nicht mehr zu."
 

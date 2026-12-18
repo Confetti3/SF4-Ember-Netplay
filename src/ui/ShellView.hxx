@@ -81,6 +81,10 @@ struct ShellView {
     bool canReplaceRoom = false;
     // Launcher --host-public-room: keep a public room open (UpdateHostedPublicRoom).
     bool hostPublicRoom = false;
+    // Its control panel's newest table ask (Launcher --stream-table, 0 to
+    // follow the room); the sequence tells a new ask apart.
+    int streamTableAsked = 0;
+    std::uint64_t streamTableSequence = 0;
     // canChangeUltra: canEditSelection, or over the WIN until the post-match
     // prompt is answered (RuntimeGates::canChangeUltra).
     bool canEditSelection = false, canChangeUltra = false;

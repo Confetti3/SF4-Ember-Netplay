@@ -4309,6 +4309,21 @@ msgstr "Stai seguendo la sala · Tavolo {0}"
 msgid "room.follow.locked_in"
 msgstr "Prima sblocca: seguendo la sala passi da un tavolo all'altro."
 
+msgid "room.stream_lock"
+msgstr "Blocca lo stream sul tavolo {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "Lo stream mostra questo tavolo. Se qui non siede nessuno, mostra dall'inizio la partita di un altro tavolo e torna appena una coppia si siede qui."
+
+msgid "room.stream_unlock"
+msgstr "Sblocca lo stream dal tavolo {0}"
+
+msgid "room.stream_unlock.detail"
+msgstr "Sbloccato, lo stream segue di nuovo le partite della sala."
+
+msgid "room.stream_lock.showing"
+msgstr "Bloccato sul tavolo {0} · Tavolo {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "Blocco rimosso: hai smesso di guardare."
 

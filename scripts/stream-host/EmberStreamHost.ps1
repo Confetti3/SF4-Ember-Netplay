@@ -66,12 +66,12 @@ $state = @{
     largestFree = $null; late = New-Object System.Collections.Generic.List[object]
     day = (Get-Date).Date; watched = 0; cancelled = 0; lastRestart = 'none'
     screen = ''; screenAt = $null; titleTaps = 0; atMenu = $false
-    stalledAt = $null; stallRestarts = New-Object System.Collections.Generic.List[datetime]
+    stalledAt = $null; stallRestarts = New-Object System.Collections.Generic.List[datetime]; streamTable = $null
 }
 
 # ---- window ----
 $form = New-Object Windows.Forms.Form
-$form.Text = 'Ember Stream Host'; $form.Size = New-Object Drawing.Size(470, 552); $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false
+$form.Text = 'Ember Stream Host'; $form.Size = New-Object Drawing.Size(470, 586); $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false
 $font = New-Object Drawing.Font('Segoe UI', 10)
 $form.Font = $font
 $y = 10
@@ -120,6 +120,18 @@ function Show-Folder { $folderLabel.Text = "Ember: $($settings.emberFolder)" }
 Show-Folder
 $y += 38
 
+# What the stream shows: the room's games, or one table it is locked to. Ember
+# keeps the choice and logs it; a choice here goes to the running game.
+$tableText = New-Object Windows.Forms.Label
+$tableText.Location = New-Object Drawing.Point(12, ($y + 3)); $tableText.Size = New-Object Drawing.Size(220, 22); $tableText.Text = 'Stream shows'
+$form.Controls.Add($tableText)
+$tableBox = New-Object Windows.Forms.ComboBox
+$tableBox.Location = New-Object Drawing.Point(240, $y); $tableBox.Size = New-Object Drawing.Size(200, 24); $tableBox.DropDownStyle = 'DropDownList'
+[void]$tableBox.Items.Add('the room''s games'); foreach ($n in 1..8) { [void]$tableBox.Items.Add("table $n (locked)") }
+$tableBox.SelectedIndex = 0; $tableBox.Enabled = $false
+$form.Controls.Add($tableBox)
+$y += 34
+
 $buttons = @{}
 $x = 12
 foreach ($name in 'Restart now', 'Stop', 'Start', 'Send logs') {
@@ -129,7 +141,7 @@ foreach ($name in 'Restart now', 'Stop', 'Start', 'Send logs') {
 }
 $y += 40
 $history = New-Object Windows.Forms.ListBox
-$history.Location = New-Object Drawing.Point(12, $y); $history.Size = New-Object Drawing.Size(430, (502 - $y))
+$history.Location = New-Object Drawing.Point(12, $y); $history.Size = New-Object Drawing.Size(430, (536 - $y))
 $form.Controls.Add($history)
 
 function Say([string]$text) {
@@ -174,6 +186,21 @@ function Start-Ember([switch]$Ask) {
     $state.startedAt = Get-Date; $state.offset = 0L; $state.members = 0; $state.room = 'none'; $state.match = 'none'
     $state.emptySince = $null; $state.largestFree = $null; $state.screen = ''; $state.titleTaps = 0; $state.atMenu = $false; $state.stalledAt = $null
     Say 'Ember started'
+}
+
+# Hands the stream's table (0: the room's games) to the running game, which
+# saves it and logs it back (Read-Line).
+function Send-StreamTable([int]$table) {
+    $launcher = Join-Path $settings.emberFolder 'Launcher.exe'
+    $handed = $false
+    if (Test-Path $launcher) {
+        $run = Start-Process -FilePath $launcher -ArgumentList "--stream-table $table" -WorkingDirectory $settings.emberFolder -PassThru
+        # Read once so Windows PowerShell keeps the exit code.
+        [void]$run.Handle
+        $handed = $run.WaitForExit(10000) -and $run.ExitCode -eq 0
+    }
+    if ($handed) { $state.streamTable = $table }
+    Say $(if (-not $handed) { 'the game did not take the stream''s table' } elseif ($table) { "stream locked to table $table" } else { 'stream follows the room''s games' })
 }
 
 # Close the game as the window's close button would; force it after 30 s.
@@ -236,6 +263,8 @@ function Read-Line([string]$line) {
     elseif ($thisRun -and $line -match 'Process \[load_stall_60s\]') { $state.stalledAt = $at }
     elseif ($thisRun -and $line -match 'Battle load: (first frame after|closed without a first frame|mode=)') { $state.stalledAt = $null }
     elseif ($line -match 'Room: load over \d+ s members=(\d+)') { $state.members = [int]$Matches[1] }
+    # What the stream shows, saved in Ember: 0 the room's games, else the table it is locked to.
+    elseif ($line -match 'Stream host: table (\d)$') { $state.streamTable = [int]$Matches[1] }
     # The lines that say the room and match state, each from its one producer.
     elseif ($line -match 'Main menu: native menu \S+ \(room (\S+), match (\S+)\)$|Overlay: Ember menu \S+ \(.*\), room (\S+), match (\S+)$') {
         $state.room = if ($Matches[1]) { $Matches[1] } else { $Matches[3] }
@@ -343,6 +372,8 @@ function Update-Labels {
     $memoryLabel.Text = if ($state.largestFree) { 'Memory left: {0} MB  (restart below {1} MB)' -f $state.largestFree, $settings.memoryMB } else { 'Memory left: not logged yet' }
     $lateLabel.Text = "Frames late (last hour): $late"
     $restartLabel.Text = "Last restart: $($state.lastRestart)"
+    $tableBox.Enabled = [bool]$state.game
+    if ($null -ne $state.streamTable -and -not $tableBox.DroppedDown) { $tableBox.SelectedIndex = $state.streamTable }
 }
 
 # ---- logs to send ----
@@ -388,6 +419,7 @@ $buttons['Restart now'].add_Click({ $state.wanted = $true; Restart-Game 'by hand
 $buttons['Stop'].add_Click({ $state.wanted = $false; $state.nextStartAt = $null; Say 'stopping the game'; Stop-Game })
 $buttons['Start'].add_Click({ $state.wanted = $true; $state.quickExits = 0; if (Find-Game) { Say 'the game is already running' } else { Start-Ember -Ask } })
 $folderButton.add_Click({ [void](Select-Launcher) })
+$tableBox.add_SelectionChangeCommitted({ Guard { Send-StreamTable $tableBox.SelectedIndex } })
 $buttons['Send logs'].add_Click({ try { Send-Logs } catch { Say "packing the logs failed: $($_.Exception.Message)" } })
 
 # The log is read when Windows says it changed. Windows can hold that news

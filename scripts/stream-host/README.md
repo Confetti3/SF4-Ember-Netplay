@@ -9,6 +9,13 @@ and the game fresh without anyone at the PC.
 - Ember watches the room's games by itself: table 1 whenever a pair sits
   there, else any other game, else it waits at table 1. A set it shows, it
   shows to the end before it looks again.
+- **Stream shows** in the panel, or **Lock the stream to table N** on the room
+  board and in a table's options, locks the stream to one table. It then shows
+  that table while anyone sits there. With nobody there it may show another
+  table's game, only one that has not started, and goes back as soon as a pair
+  sits at the locked table, before their game. Ember keeps the choice; the
+  panel sends it with `Launcher.exe --stream-table N` (0 follows the room's
+  games again).
 - Restarts the game when the room is empty (only this PC in it, no game on)
   for 10 minutes and the game has run longer than the hours set, or, if ticked,
   its memory is below the MB set. The game is a 32-bit program and runs short

@@ -235,6 +235,9 @@ namespace sf4e {
 			int localSlot = -1;
 			bool offlineRequested = false;
 			bool hostPublicRoom = false;
+			// Its control panel's newest table ask (ShellView::streamTableAsked).
+			int streamTableAsked = 0;
+			std::uint64_t streamTableSequence = 0;
 			std::string displayName;
 			std::string invitation;
 			// The room's short link once the helper has one; see IrohRoom.
