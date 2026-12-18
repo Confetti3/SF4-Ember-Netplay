@@ -5814,6 +5814,9 @@ msgstr "Stejní bojovníci, pravidla i strany. Další set začne za stavu 0-0, 
 msgid "postmatch.queue_waiting"
 msgstr "Žádná odveta, dokud někdo čeká ve frontě."
 
+msgid "postmatch.queue_next"
+msgstr "Další hraje {0}. Místnost vystřídá místa."
+
 msgid "postmatch.not_seated"
 msgstr "U tohoto stolu už nesedíš."
 

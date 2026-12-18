@@ -5814,6 +5814,9 @@ msgstr "同じキャラ、ルール、サイドのまま。二人とも選ぶと
 msgid "postmatch.queue_waiting"
 msgstr "順番待ちの人がいる間は再戦できません。"
 
+msgid "postmatch.queue_next"
+msgstr "次は{0}の番です。ルームが席を交代させます。"
+
 msgid "postmatch.not_seated"
 msgstr "このテーブルの席にもう座っていません。"
 

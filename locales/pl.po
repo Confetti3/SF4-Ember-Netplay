@@ -5814,6 +5814,9 @@ msgstr "Ci sami zawodnicy, zasady i strony. Następny set zaczyna się od 0-0, g
 msgid "postmatch.queue_waiting"
 msgstr "Nie ma rewanżu, gdy ktoś czeka w kolejce."
 
+msgid "postmatch.queue_next"
+msgstr "Teraz gra {0}. Pokój zmienia miejsca."
+
 msgid "postmatch.not_seated"
 msgstr "Nie siedzisz już przy tym stole."
 

@@ -5814,6 +5814,9 @@ msgstr "角色、规则和左右位置不变。双方都选择后，下一盘立
 msgid "postmatch.queue_waiting"
 msgstr "有人在队列中等待时不能再战。"
 
+msgid "postmatch.queue_next"
+msgstr "下一位是{0}。房间将轮换座位。"
+
 msgid "postmatch.not_seated"
 msgstr "你已不在这张桌子的席位上。"
 

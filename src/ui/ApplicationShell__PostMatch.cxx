@@ -87,8 +87,9 @@ PostMatchBody LayOutPostMatch(const std::vector<MenuEntry>& entries, std::size_t
     y += body.words + 24 * s;
     for (std::size_t i = 0; i < buttons; ++i)
         body.needs.push_back((ButtonGlyph(entries[i].id) ? glyph + 10 * s : 0) + ImGui::GetFont()->CalcTextSizeA(font, FLT_MAX, 0, entries[i].label.c_str()).x + 24 * s);
-    body.lines = v2::BarLines(width, body.needs, gap);
-    body.barHeight = body.lines * (rowHeight + gap) - gap;
+    // A notice with no buttons has no bar.
+    body.lines = buttons ? v2::BarLines(width, body.needs, gap) : 0;
+    body.barHeight = body.lines ? body.lines * (rowHeight + gap) - gap : 0;
     // The focus frame reaches 4 px past a button: room for it under the last
     // line. Whole pixels, so the body's window, which takes whole pixels, holds it all.
     body.height = std::ceil(y + body.barHeight + 6 * s);
@@ -164,6 +165,14 @@ void ApplicationShell::UpdatePostMatch(const ShellView& v, const room::Snapshot&
         // The set's end as the room first shows it: the pair still together there
         // stayed (PostMatchPrompt::pairStayed); apart, the set's rotation moved them.
         if (!p.setSeen && t.lastSet.EndedBy(p.game)) { p.setSeen = true; p.pairStayed = mine >= 0 && theirs >= 0; }
+        // Who the queue seats as the set ends: whoever holds a seat after its rotation (room::SeatsAfterSet)
+        // and did not fight this game. Read while the pair is seated, or from the room's record of the set.
+        if ((mine >= 0 && theirs >= 0) || t.lastSet.EndedBy(p.game)) {
+            const auto after = room::SeatsAfterSet(snapshot, t, p.game, p.result);
+            const auto pair = room::GameSeats(t, p.game);
+            const auto joins = [&](room::MemberId m) { return m && m != pair.first && m != pair.second; };
+            p.handover = p.starting ? 0 : joins(after.first) ? after.first : joins(after.second) ? after.second : 0;
+        }
         // The pair's question answered Rematch by both: the room asks no more,
         // and the player's Rematch is their Ready for the next set.
         if (p.pairRematch && !t.deciding && mine >= 0 && theirs >= 0) {
@@ -202,7 +211,7 @@ void ApplicationShell::UpdatePostMatch(const ShellView& v, const room::Snapshot&
         else if (!p.starting && ready && theirs >= 0) { if (now >= p.until + StartGraceSeconds) ClosePostMatch(v, AfterPostMatch::None, open); }
         // A WIN cut short ends the game before the timer: no answer by then is no answer.
         else if (!p.starting && (now >= p.until || ready || (!Fighting(v.session.match) && v.atMainMenu)))
-            ClosePostMatch(v, ready || p.answered || room::KeepsSeatAfterGame(snapshot, t, p.game, p.result, snapshot.localMember) ? AfterPostMatch::None : AfterPostMatch::LeaveSeat, open);
+            ClosePostMatch(v, ready || p.answered || p.handover || room::KeepsSeatAfterGame(snapshot, t, p.game, p.result, snapshot.localMember) ? AfterPostMatch::None : AfterPostMatch::LeaveSeat, open);
     }
     // What the prompt left to do waits for the game's end, in the room.
     if (!open || postMatch_ || afterPostMatch_ == AfterPostMatch::None || Fighting(v.session.match) || !v.atMainMenu) return;
@@ -269,6 +278,29 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
     const bool askedNew = deciding && t.wantsNew[mine], theyAskedNew = deciding && t.wantsNew[theirs];
     const auto* local = room::FindMember(v.room, v.room.localMember);
     const std::string name = opponent ? opponent->name : loc::T("room.player");
+    const auto addFriend = post_match_friend::StateOf(post_match_friend::InputsOf(v, opponent, p.friendAsked && v.friends.refusals == p.friendRefusals));
+    model.open = true;
+    model.mine = mine; model.theirs = theirs;
+    model.local = local; model.opponent = opponent; model.addFriend = addFriend;
+    // The set's score counts the game just played, whether the room has it yet or not.
+    model.eyebrow = t.rules.format == room::SetFormat::Unlimited ? std::string() : SetLengthText(t.rules.format) + " \xC2\xB7 " + SetScoreText(standing.score);
+    // The queue takes the seats (PostMatchPrompt::handover): a notice that asks
+    // nothing, only Add friend. The title says who plays next, each chip what
+    // the set's rotation does.
+    if (p.handover && !p.left) {
+        model.ask = PostMatchAsk::Notice;
+        const auto* next = room::FindMember(v.room, p.handover);
+        if (next) NoteUserText(next->name);
+        model.title = loc::Tf("postmatch.queue_next", next ? next->name : std::string(loc::T("room.player")));
+        const auto after = room::SeatsAfterSet(v.room, t, p.game, p.result);
+        const auto chip = [&](room::MemberId m) {
+            return std::string(loc::T(m && (m == after.first || m == after.second) ? "postmatch.king.stays" : "postmatch.state.left"));
+        };
+        model.mineWord = chip(v.room.localMember); model.theirWord = chip(p.opponent);
+        if (auto row = post_match_friend::RowOf(addFriend, name)) model.rows.push_back(std::move(*row));
+        model.buttons = MenuGridCells(model.rows);
+        return model;
+    }
     // Rematch needs both fighters still seated, and after a set nobody waiting for the seat.
     const char* refusal = p.starting ? nullptr : mine < 0 ? "postmatch.not_seated" : theirs < 0 ? nullptr : leads == room::RematchLeadsTo::QueueWaits ? "postmatch.queue_waiting" : nullptr;
     const bool again = p.starting || (mine >= 0 && theirs >= 0 && !refusal);
@@ -339,7 +371,6 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
         rotation + loc::T(keeps ? "selection.winner_keeps_fighter" : "postmatch.character_select.detail"), !p.left && !committed));
     rows.push_back(Row("back", loc::T("postmatch.back"), rotation + loc::T(room::KeepsSeatAfterGame(v.room, t, p.game, p.result, v.room.localMember) ? "postmatch.back.keep_seat" : "room.leave_seat.keep"), !p.left && !committed));
     // Add friend, at the opponent's right edge: a row of its own only while it can be pressed (PostMatchFriend.hxx).
-    const auto addFriend = post_match_friend::StateOf(post_match_friend::InputsOf(v, opponent, p.friendAsked && v.friends.refusals == p.friendRefusals));
     if (auto row = post_match_friend::RowOf(addFriend, name)) rows.push_back(std::move(*row));
     // The Ultra is the one row after the buttons, so Left and Right step it
     // (a footer row, MenuGridCells) and the bar's own walk stays as it was.
@@ -351,14 +382,9 @@ PostMatchModel ApplicationShell::BuildPostMatch(const ShellView& v) const {
         rows.push_back(Value("ultra", loc::T("selection.ultra_combo"), v.ultraName, loc::T(ultraOpen ? "postmatch.ultra.detail" : "postmatch.ultra.set"), ultraOpen));
         rows.back().wide = true;
     }
-    model.open = true;
-    model.mine = mine; model.theirs = theirs;
     model.chosen = chosen; model.committed = committed; model.theyChose = theyChose; model.again = again;
     model.ultraOpen = ultraOpen; model.newOpponentOpen = newOpponentOpen;
-    model.local = local; model.opponent = opponent; model.addFriend = addFriend;
     model.title = std::move(title); model.mineWord = std::move(mineWord); model.theirWord = std::move(theirWord);
-    // The set's score counts the game just played, whether the room has it yet or not.
-    model.eyebrow = t.rules.format == room::SetFormat::Unlimited ? std::string() : SetLengthText(t.rules.format) + " \xC2\xB7 " + SetScoreText(standing.score);
     model.rows = std::move(rows);
     model.buttons = MenuGridCells(model.rows);
     return model;
@@ -398,8 +424,10 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
     if (!model.open || !postMatch_) { menu_.navigation.Return(); return; }
     const auto p = *postMatch_;
     const int seconds = static_cast<int>(std::ceil((std::max)(0.0, p.until - now)));
+    // A notice asks nothing (the queue's handover): no countdown, no X, B does nothing.
+    const bool asks = model.ask == PostMatchAsk::Answer;
     std::vector<std::pair<unsigned, std::string>> shortcuts;
-    if (!model.committed) shortcuts.push_back({MenuInput::Fighter, loc::T("postmatch.character_select")});
+    if (!model.committed && asks) shortcuts.push_back({MenuInput::Fighter, loc::T("postmatch.character_select")});
     if (model.newOpponentOpen) shortcuts.push_back({MenuInput::Options, loc::T("room.new_opponent")});
     if (model.addFriend.Live()) shortcuts.push_back({MenuInput::Chat, loc::T(post_match_friend::LabelOf(model.addFriend.kind))});
     menu_.shortcutHints = ShortcutHints(shortcuts);
@@ -424,8 +452,8 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
         // seconds, red for the last three.
         const float ring = 64 * s;
         const ImVec2 centre(at.x + width - ring * .5f, at.y + playerHeight + 4 * s);
-        d->AddCircle(centre, 26 * s, c.button, 48, 5 * s);
-        if (!p.starting && !p.left && seconds > 0) {
+        if (asks) d->AddCircle(centre, 26 * s, c.button, 48, 5 * s);
+        if (asks && !p.starting && !p.left && seconds > 0) {
             const float left = static_cast<float>((std::min)(1.0, (std::max)(0.0, (p.until - now) / PostMatchSeconds)));
             d->PathArcTo(centre, 26 * s, -1.5707963f, -1.5707963f + 6.2831853f * left, 48);
             d->PathStroke(seconds <= 3 ? c.danger : c.accent, 0, 5 * s);
@@ -461,7 +489,7 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
         // the players' rows: on one line where every label fits beside its glyph, else
         // on as few as let them (v2::BarLines), as the room's action bar does.
         const float glyph = 26 * s, font = 17 * s, gap = 12 * s, barHeight = body.barHeight;
-        const auto places = v2::BarPlaces({ImVec2(at.x, y), ImVec2(at.x + width, y + barHeight)}, body.needs, gap, body.lines, rowHeight);
+        const auto places = body.lines ? v2::BarPlaces({ImVec2(at.x, y), ImVec2(at.x + width, y + barHeight)}, body.needs, gap, body.lines, rowHeight) : std::vector<v2::Box>();
         // On a screen too short for the whole panel (its height is capped by
         // the screen's, in Draw) a wrapped bar can reach below it, so the focused button scrolls
         // into view when the focus moves, the button moves in the panel's content
@@ -503,7 +531,7 @@ void ApplicationShell::DrawPostMatch(const ShellView& v, const PostMatchFrame& f
     AnswerDialog(submit);
     // Over the WIN the choice stays shown until the game is over (UpdatePostMatch).
     const auto leave = [&](AfterPostMatch after) {
-        if (p.left || model.committed) return;
+        if (p.left || model.committed || !asks) return;
         if (!netplay::Fighting(v.session.match)) { ClosePostMatch(v, after, open); return; }
         // Back or Character select takes back a pair's Rematch: the room's
         // answer may still end its question, but it readies nobody here.

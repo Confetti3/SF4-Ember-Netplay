@@ -5814,6 +5814,9 @@ msgstr "Mesmos lutadores, regras e lados. O próximo set começa em 0-0 assim qu
 msgid "postmatch.queue_waiting"
 msgstr "Sem revanche enquanto alguém espera na fila."
 
+msgid "postmatch.queue_next"
+msgstr "{0} joga a seguir. A sala troca os lugares."
+
 msgid "postmatch.not_seated"
 msgstr "Você não está mais sentado nesta mesa."
 

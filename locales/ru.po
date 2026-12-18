@@ -5814,6 +5814,9 @@ msgstr "Те же бойцы, правила и стороны. Следующи
 msgid "postmatch.queue_waiting"
 msgstr "Реванша нет, пока кто-то ждёт в очереди."
 
+msgid "postmatch.queue_next"
+msgstr "Следующим играет {0}. Комната меняет места."
+
 msgid "postmatch.not_seated"
 msgstr "Вы больше не сидите за этим столом."
 
