@@ -97,6 +97,19 @@ void StandingJourney() {
  Check(j.row("rankings") && j.row("rankings")->value == "B+", "Online play does not show the class");
 }
 
+// LB and RB step Rankings' three pages, wrapping.
+void TabJourney() {
+ Journey j; Open(j);
+ AnswerStanding(j, Ranked(6, true));
+ const char* order[] = {"rankings", "rankings-board", "rankings-points"};
+ for (int i = 1; i <= 3; ++i) {
+  j.h.Press(MenuInput::NextTab);
+  Check(j.h.shell.Navigation().Screen() == order[i % 3], "RB did not step to the next Rankings page");
+ }
+ j.h.Press(MenuInput::PrevTab);
+ Check(j.h.shell.Navigation().Screen() == order[2], "LB did not step to the previous Rankings page");
+}
+
 void ChoiceJourney() {
  Journey j; Open(j);
  AnswerStanding(j, Ranked(3, false, true));
@@ -370,7 +383,7 @@ void ProfileReadJourney() {
 int main() {
  try {
   ProfileReadJourney();
-  StandingJourney(); ChoiceJourney(); DeveloperJourney(); LeaveDuringChoiceJourney(); FreshnessJourney(); HiddenDuringChoiceJourney(); NoAccountJourney(); UnavailableJourney(); BoardJourney(); PointsJourney();
+  StandingJourney(); TabJourney(); ChoiceJourney(); DeveloperJourney(); LeaveDuringChoiceJourney(); FreshnessJourney(); HiddenDuringChoiceJourney(); NoAccountJourney(); UnavailableJourney(); BoardJourney(); PointsJourney();
   std::cout << "Rankings journeys passed.\n";
   return 0;
  } catch (const std::exception& e) { std::cerr << e.what() << "\n"; return 1; }
