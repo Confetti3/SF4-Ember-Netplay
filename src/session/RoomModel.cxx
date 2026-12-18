@@ -348,17 +348,12 @@ void RoomAuthority::FillVacancy(Table& table, int seat) {
 	// refuses them now. They leave the queue as an Unqueue between games does,
 	// and whoever is next sits. So an open seat still means an empty queue
 	// (SeatOpenNow), and rotation goes on in the order everyone else queued.
-	const auto seatable = NextSeatable(snapshot_, table.queue, table.queue.begin());
-	const std::vector<MemberId> passed(table.queue.cbegin(), seatable);
-	table.queue.erase(table.queue.cbegin(), seatable);
-	for (const auto member : passed) {
+	for (const auto member : SeatFromQueue(snapshot_, table, seat)) {
 		table.spectators.erase(std::remove(table.spectators.begin(), table.spectators.end(), member), table.spectators.end());
 		NormalizeMemberStatus(member);
 	}
-	if (table.queue.empty()) return;
-	const MemberId member = table.queue.front();
-	table.queue.erase(table.queue.begin());
-	if (seat == 0) table.p1 = member; else table.p2 = member;
+	const MemberId member = seat == 0 ? table.p1 : table.p2;
+	if (!member) return;
 	for (auto& other : snapshot_.tables) {
 		other.spectators.erase(std::remove(other.spectators.begin(), other.spectators.end(), member), other.spectators.end());
 		other.watchingNext.erase(std::remove(other.watchingNext.begin(), other.watchingNext.end(), member), other.watchingNext.end());
@@ -415,8 +410,6 @@ void RoomAuthority::RecordSet(Table& table, int winnerSeat, std::uint32_t game) 
 	table.score[0] = table.score[1] = 0;
 }
 
-// What SeatsAfterSet predicts: the moved fighters join the queue, and SeatQueued
-// fills the seats once the match is over.
 void RoomAuthority::RotateAfterSet(Table& table) {
 	const MemberId winner = table.lastSet.Winner();
 	const MemberId loser = table.lastSet.Loser();
@@ -427,11 +420,7 @@ void RoomAuthority::RotateAfterSet(Table& table) {
 	// The rotated fighters join the back of the queue, so an empty queue seats
 	// them again for a new set. Only members who queued themselves are ahead of
 	// them: nobody else is ever put in the queue.
-	for (const auto member : SetLeavers(table.rules.rotation, winner, loser)) {
-		if (table.p1 == member) table.p1 = 0;
-		if (table.p2 == member) table.p2 = 0;
-		if (std::find(table.queue.begin(), table.queue.end(), member) == table.queue.end()) table.queue.push_back(member);
-	}
+	QueueSetLeavers(table, winner, loser);
 }
 
 void RoomAuthority::KeepStreak(Table& table) {
