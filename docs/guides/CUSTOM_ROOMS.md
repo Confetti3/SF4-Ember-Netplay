@@ -75,9 +75,11 @@ after each game Auto follows the ping that game reported, up or down, by the
 same bands as below, when the game gave at least ten seconds of it; spectators
 and the queue are never checked or held. **Check
 connection** runs the same five-second measurement by hand. Left and Right
-choose a delay of your own instead, from zero to five, with Auto one step below
-zero. Zero adds no delay and needs a steady, low ping; Auto and the
-recommendation never choose it. A chosen delay is saved, Select applies a valid recommendation to it,
+choose a delay of your own instead, from one to five, with Auto one step below
+one. A game in a room plays at least one frame, and at least two when both
+fighters have Lower input lag on: below that, every input arrives late and the
+opponent rolls back for it, more than the fighter who chose less. A 0 saved by
+an earlier build loads as one. A chosen delay is saved, Select applies a valid recommendation to it,
 and you can Ready without a usable probe. Ready locks your own delay for that
 game; Unready unlocks it. A route change or a new
 recommendation never changes delay during a fight. The table's rules follow on

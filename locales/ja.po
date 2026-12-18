@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Autoのスタイル"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Autoが接続チェックをどう使うか。バランス：1〜3フレーム。レスポンス重視：1フレーム少なく0〜2、ロールバック多め。なめらか：1フレーム多く1〜4、ロールバック少なめ。"
+msgstr "Autoが接続チェックをどう使うか。バランス：{0}〜{1}フレーム。レスポンス重視：1フレーム少なく{2}〜{3}、ロールバック多め。なめらか：1フレーム多く{4}〜{5}、ロールバック少なめ。"
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "バランス"
@@ -2014,7 +2014,7 @@ msgid "player.lower_input_lag"
 msgstr "入力遅延を減らす（実験的）"
 
 msgid "player.lower_input_lag_detail"
-msgstr "実験的な機能です。ゲームがすべての入力に加える1フレームの遅延をなくします。ルームでは両方のプレイヤーがオンにした場合のみ適用され、そのときは観戦者にも適用されます。オフラインの対戦とトレーニングはこの設定だけに従います。"
+msgstr "実験的な機能です。ゲームがすべての入力に加える1フレームの遅延をなくします。ルームでは両方のプレイヤーがオンにした場合のみ適用され、そのときは観戦者にも適用されます。オフラインの対戦とトレーニングはこの設定だけに従います。ルームでこれがオンの対戦は、入力遅延が最低{0}フレームになります。"
 
 msgid "player.lower_keyboard_lag"
 msgstr "キーボードの遅延を減らす（実験的）"
@@ -4228,7 +4228,7 @@ msgid "room.ready_up"
 msgstr "準備完了にする"
 
 msgid "room.selected_delay.detail"
-msgstr "{0}～{1}Fの範囲で調整します。0より下は自動です。0は遅延を加えず、低く安定したPingが必要です。"
+msgstr "{0}～{1}Fの範囲で調整します。{0}より下は自動です。遅延を小さくするほど、相手側のロールバックが増えます。"
 
 msgid "room.selected_delay.locked"
 msgstr "この対戦中、選択した遅延は固定されます。"

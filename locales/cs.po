@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Styl Auto"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Jak Auto používá test připojení. Vyvážený: 1 až 3 snímky. Svižný: o snímek méně, 0 až 2, víc rollbacku. Plynulý: o snímek víc, 1 až 4, méně rollbacku."
+msgstr "Jak Auto používá test připojení. Vyvážený: {0} až {1} snímky. Svižný: o snímek méně, {2} až {3}, víc rollbacku. Plynulý: o snímek víc, {4} až {5}, méně rollbacku."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Vyvážený"
@@ -2014,7 +2014,7 @@ msgid "player.lower_input_lag"
 msgstr "Menší zpoždění vstupu (experimentální)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Experimentální. Odstraní jeden snímek zpoždění, který hra přidává ke každému vstupu. V místnosti platí jen tehdy, když ho zapnou oba hráči, a pak i pro diváky. Offline souboje a Trénink se řídí jen tímto nastavením."
+msgstr "Experimentální. Odstraní jeden snímek zpoždění, který hra přidává ke každému vstupu. V místnosti platí jen tehdy, když ho zapnou oba hráči, a pak i pro diváky. Offline souboje a Trénink se řídí jen tímto nastavením. Hra v místnosti s ním zapnutým má alespoň {0} snímky zpoždění vstupu."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Rychlejší klávesnice (experimentální)"
@@ -4228,7 +4228,7 @@ msgid "room.ready_up"
 msgstr "Připraven"
 
 msgid "room.selected_delay.detail"
-msgstr "Nastavte {0} až {1} snímků, pod 0 je Auto. 0 nepřidává zpoždění a vyžaduje stabilní nízký ping."
+msgstr "Nastavte {0} až {1} snímků, pod {0} je Auto. Čím menší zpoždění zvolíte, tím víc rollbacku má soupeř."
 
 msgid "room.selected_delay.locked"
 msgstr "Zvolené zpoždění je pro tento zápas uzamčeno."

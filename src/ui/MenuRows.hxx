@@ -21,6 +21,12 @@ inline const char* AutoDelayStyleName(int style) {
     static const char* const names[AutoDelayStyles] = {"settings.auto_delay_style.balanced", "settings.auto_delay_style.responsive", "settings.auto_delay_style.smooth"};
     return loc::T(names[(std::max)(0, (std::min)(AutoDelayStyles - 1, style))]);
 }
+// What each Auto style does, with the ranges AutoInputDelayRange holds.
+inline std::string AutoDelayStyleDetail() {
+    const auto b = AutoInputDelayRange(AutoDelayStyle::Balanced), r = AutoInputDelayRange(AutoDelayStyle::Responsive),
+        s = AutoInputDelayRange(AutoDelayStyle::Smooth);
+    return loc::Tf("settings.auto_delay_style.detail", b.minimum, b.maximum, r.minimum, r.maximum, s.minimum, s.maximum);
+}
 inline std::string AutoDelayDetail(int style) {
     const auto range = AutoInputDelayRange(static_cast<AutoDelayStyle>((std::max)(0, (std::min)(AutoDelayStyles - 1, style))));
     return loc::Tf("room.input_delay.auto.detail", range.minimum, range.maximum);

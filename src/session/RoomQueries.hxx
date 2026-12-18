@@ -272,10 +272,19 @@ inline std::uint16_t MatchRoundTime(const Snapshot& room, const Table& table) {
 	return room.practice ? PracticeRoundTime : table.rules.roundTime;
 }
 
+// The input delay a fighter who readied at `own` plays at against one who
+// readied at `other`: the higher of the two in a Shared room, their own in an
+// Own one, and never below MatchDelayFloor. The floor is applied to the game,
+// not to Ready: whether a game plays with Lower input lag depends on both
+// seats, and a checkpoint from a build that offered 0 frames can hold a 0.
+inline int GrantedDelay(DelayPolicy policy, int own, int other, bool lowerLag) {
+	return (std::max)(policy == DelayPolicy::Own ? own : MatchDelay(own, other), MatchDelayFloor(lowerLag));
+}
 // The input delay `seat` of `table` plays its game at, from the delays captured
-// at Ready: the higher of the two in a Shared room, its own in an Own one.
+// at Ready.
 inline std::uint8_t SeatMatchDelay(const Snapshot& room, const Table& table, int seat) {
-	return room.delayPolicy == DelayPolicy::Own ? table.inputDelay[seat == 0 ? 0 : 1] : MatchDelay(table);
+	const int mine = seat == 0 ? 0 : 1;
+	return static_cast<std::uint8_t>(GrantedDelay(room.delayPolicy, table.inputDelay[mine], table.inputDelay[1 - mine], MatchLowerLag(table)));
 }
 // The delay a spectator's HUD shows for the game it watches, from the seat
 // delays that game's grant carries (SeatMatchDelay): the Shared one, or Own

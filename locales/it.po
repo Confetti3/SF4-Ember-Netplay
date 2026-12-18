@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Stile Auto"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Come Auto usa il test di connessione. Bilanciato: da 1 a 3 frame. Reattivo: un frame in meno, da 0 a 2, più rollback. Fluido: un frame in più, da 1 a 4, meno rollback."
+msgstr "Come Auto usa il test di connessione. Bilanciato: da {0} a {1} frame. Reattivo: un frame in meno, da {2} a {3}, più rollback. Fluido: un frame in più, da {4} a {5}, meno rollback."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Bilanciato"
@@ -2014,7 +2014,7 @@ msgid "player.lower_input_lag"
 msgstr "Riduci il ritardo di input (sperimentale)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Sperimentale. Rimuove un frame di ritardo che il gioco aggiunge a ogni input. In una stanza vale solo se entrambi i giocatori lo attivano, e allora anche per chi guarda. Le battaglie offline e l'Allenamento seguono solo questa opzione."
+msgstr "Sperimentale. Rimuove un frame di ritardo che il gioco aggiunge a ogni input. In una stanza vale solo se entrambi i giocatori lo attivano, e allora anche per chi guarda. Le battaglie offline e l'Allenamento seguono solo questa opzione. Una partita in stanza con questa opzione usa almeno {0} frame di ritardo di input."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Riduci il ritardo tastiera (sperimentale)"
@@ -4228,7 +4228,7 @@ msgid "room.ready_up"
 msgstr "Mettiti pronto"
 
 msgid "room.selected_delay.detail"
-msgstr "Regola da {0} a {1} frame, o scendi sotto 0 per Auto. 0 non aggiunge ritardo e richiede un ping basso e stabile."
+msgstr "Regola da {0} a {1} frame, o scendi sotto {0} per Auto. Meno ritardo scegli, più rollback ha il tuo avversario."
 
 msgid "room.selected_delay.locked"
 msgstr "Il ritardo scelto è bloccato per questa partita."

@@ -10,7 +10,7 @@ The arcade version runs fullscreen at a fixed 60 frames a second. The Steam vers
   ![Player and controller settings](../images/guides/user_netplay/player-controller.webp)
 
 - **Lower input lag** and **Less keyboard lag**, under Settings > Controls > Advanced, are experimental and start off. Their in-game descriptions say what each removes.
-- **Input delay** in a room adds the most delay online. Auto picks it from the ping; a lower manual value means more rollback.
+- **Input delay** in a room adds the most delay online. Auto picks it from the ping; a lower manual value means more rollback, mostly for your opponent. A room game plays at least one frame, two with Lower input lag on.
 
 ## Game and PC settings
 

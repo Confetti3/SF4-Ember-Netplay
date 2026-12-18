@@ -281,7 +281,7 @@ fn percentile(sorted: &[u64], percent: usize) -> u64 {
 
 // RTT bands from players' experience: one frame through 80 ms, then one
 // more frame per 70 ms, capped at five (InputDelay.hxx: MaximumInputDelay).
-// Never 0: that is only a player's own choice (InputDelay.hxx:
+// Never 0: no room game plays below MinimumInputDelay (InputDelay.hxx;
 // RecommendedInputDelayMinimum).
 const DELAY_FIRST_BAND_MS: u64 = 80;
 const DELAY_BAND_STEP_MS: u64 = 70;
