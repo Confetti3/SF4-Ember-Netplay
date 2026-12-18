@@ -302,6 +302,36 @@ void TemplateJourney(){
  const auto* join=Last<commands::JoinRoom>(h.actions);
  Check(join&&join->createdRules&&*join->createdRules==saved.tables,"The room's join did not carry the template's tables");
 }
+// Create keeps its rows as a template without opening a room: the same name
+// saves over it, and the new template is offered on the next visit.
+void SaveTemplateFromCreateJourney(){
+ Journey j;auto& h=j.h;
+ h.view.preferences.roomName="Casuals";h.view.preferences.roomCapacity=12;h.view.preferences.publicTableRules.format=room::SetFormat::Ft5;
+ j.OpenList();j.List({});h.Frame(0,2);
+ h.Choose("pr-none");
+ Check(j.row("save-template")&&!j.row("template"),"Create offered no way to save before any template exists");
+ const auto save=[&](const char* name){
+  h.Choose("save-template");
+  Check(h.shell.Navigation().Editing(),"Save as template did not open its editor");
+  h.shell.Navigation().Draft(name);
+  auto* editor=ImGui::FindWindowByName("###EditText");Check(editor!=nullptr,"The template editor was not drawn");
+  if(auto* input=ImGui::GetInputTextState(editor->GetID("##Draft")))input->ReloadUserBufAndMoveToEnd();
+  h.Frame();h.Press(MenuInput::Select);
+  h.Frame(0,40);
+  const auto* saved=Last<commands::SavePreferences>(h.actions);
+  Check(saved!=nullptr,"Saving a template did not save the preferences");
+  if(saved)h.view.preferences=saved->preferences;
+  h.Frame(0,2);
+ };
+ save("Friday casuals");
+ const auto& templates=h.view.preferences.roomTemplates;
+ Check(templates.size()==1&&templates[0].name=="Friday casuals"&&templates[0].roomName=="Casuals"&&templates[0].capacity==12&&templates[0].isPublic&&
+  templates[0].tables==netplay::TableSetup::Same(templates[0].tables.rules[0])&&templates[0].tables.rules[0].format==room::SetFormat::Ft5,"The template did not keep Create's rows");
+ Check(j.joins()==0&&!Last<commands::HostRoom>(h.actions),"Saving a template opened a room");
+ Check(j.row("template")&&j.row("template")->value==std::string(loc::T("room.template.none")),"The saved template was not offered on Create");
+ save("Friday casuals");
+ Check(h.view.preferences.roomTemplates.size()==1,"The same name did not save over the template");
+}
 void OwnDelayJourney(){
  Journey j;auto& h=j.h;j.OpenList();
  j.List({MakeRoom("a","Friday Night",3,8)});
@@ -697,5 +727,5 @@ void RankedNoticeJourney(){
  h.Choose("pr-create");
  Check(!j.row("ranked-note"),"Create kept the line once a Discord account was linked");
 }
-int main(){try{ListJourney();RankedNoticeJourney();JoinJourney();CreateJourney();TemplateJourney();OwnDelayJourney();CreateWithRulesJourney();RestoredCreateJourney();AbandonedRequestJourney();AbandonedCreateJourney();RoomJourney();RoomLostJourney();RunPublicRoomsFilterJourneys();AutoRefreshJourney();CreateOpeningJourney();CurrentRoomJourney();QuickPickJourney();HostedRoomJourney();HostedLastRoomJourney();RunPublicRoomsSetupJourneys();RunPublicRoomsModerationJourneys();std::cout<<"Public rooms journeys passed.\n";return 0;}
+int main(){try{ListJourney();RankedNoticeJourney();JoinJourney();CreateJourney();TemplateJourney();SaveTemplateFromCreateJourney();OwnDelayJourney();CreateWithRulesJourney();RestoredCreateJourney();AbandonedRequestJourney();AbandonedCreateJourney();RoomJourney();RoomLostJourney();RunPublicRoomsFilterJourneys();AutoRefreshJourney();CreateOpeningJourney();CurrentRoomJourney();QuickPickJourney();HostedRoomJourney();HostedLastRoomJourney();RunPublicRoomsSetupJourneys();RunPublicRoomsModerationJourneys();std::cout<<"Public rooms journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

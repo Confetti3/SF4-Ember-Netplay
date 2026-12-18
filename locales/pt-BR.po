@@ -4029,6 +4029,9 @@ msgstr "Salvar como modelo"
 msgid "room.save_template.detail"
 msgstr "Guarda as configurações desta sala, e as regras e o nome de cada mesa, neste PC para Criar sala > Modelo. O mesmo nome o substitui."
 
+msgid "room.save_template.create_detail"
+msgstr "Guarda estas configurações e as regras das mesas neste PC para Modelo, acima, sem abrir uma sala. O mesmo nome o substitui."
+
 msgid "room.leave_current_table"
 msgstr "Saia da mesa atual primeiro."
 

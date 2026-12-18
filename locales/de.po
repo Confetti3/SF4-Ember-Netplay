@@ -4029,6 +4029,9 @@ msgstr "Als Vorlage speichern"
 msgid "room.save_template.detail"
 msgstr "Speichert die Einstellungen dieses Raums sowie Regeln und Namen jedes Tisches auf diesem PC für Raum erstellen > Vorlage. Derselbe Name überschreibt sie."
 
+msgid "room.save_template.create_detail"
+msgstr "Speichert diese Einstellungen und die Tischregeln auf diesem PC für Vorlage oben, ohne einen Raum zu öffnen. Derselbe Name überschreibt sie."
+
 msgid "room.leave_current_table"
 msgstr "Erst aktuellen Tisch verlassen."
 

@@ -4029,6 +4029,9 @@ msgstr "Salva come modello"
 msgid "room.save_template.detail"
 msgstr "Conserva le impostazioni di questa stanza, e le regole e il nome di ogni tavolo, su questo PC per Crea stanza > Modello. Lo stesso nome lo sovrascrive."
 
+msgid "room.save_template.create_detail"
+msgstr "Salva queste impostazioni e le regole dei tavoli su questo PC per Modello, sopra, senza aprire una stanza. Lo stesso nome lo sovrascrive."
+
 msgid "room.leave_current_table"
 msgstr "Esci prima dal tavolo attuale."
 

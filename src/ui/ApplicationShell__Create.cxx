@@ -32,6 +32,11 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
   rows.back().userText=chosen;
   if(chosen){rows.push_back(ConfirmRow("delete-template",loc::T("room.template.delete"),loc::Tf("room.template.delete.detail",templates[createTemplate_].name),can));rows.back().detailText=DetailText::Name;}
  }
+ // The rows as they stand now, kept without opening a room (Room settings has the same row for the room it is in).
+ if(screen=="create"){
+  rows.push_back(TextRow("save-template",loc::T("room.save_template"),"",32,can));
+  rows.back().detail=std::string(loc::T("room.save_template.create_detail"))+"\n"+loc::T("menu.edit_detail");
+ }
  if(screen=="defaults")rows.push_back(preferences_.autoInputDelay?Value("delay",loc::T("settings.input_delay"),loc::T("settings.input_delay.auto"),
   AutoDelayDetail(preferences_.autoDelayStyle)+"\n"+reason,can):
   Value("delay",loc::T("settings.input_delay"),std::to_string(preferences_.inputDelay),loc::Tf("room.selected_delay.detail",MinimumInputDelay,MaximumInputDelay)+"\n"+reason,can));
@@ -149,6 +154,20 @@ void ApplicationShell::SaveRoomTemplate(const room::Snapshot& room,const std::st
  saved.name=CutUtf8(name,32);saved.roomName=room.name;saved.capacity=room.capacity;saved.isPublic=room.serverOwned;saved.practice=room.practice;saved.delayPolicy=room.delayPolicy;saved.wiredOnly=room.wiredOnly;saved.maxPingMs=room.maxPingMs;saved.friendsHidden=room.friendsHidden;
  saved.tableCount=room.type!=room::RoomType::Classic?static_cast<int>(room::ClassicTableCount):static_cast<int>(room::TablesInPlay(room));
  for(const auto& table:room.tables)if(table.id<room::TableCount){saved.tables.rules[table.id]=table.rules;saved.tables.names[table.id]=table.name;}
+ StoreRoomTemplate(std::move(saved));
+}
+// Create's rows as they are now. A template picked on Create keeps its table names
+// and the rules of any table the rows did not change (CreateTables).
+void ApplicationShell::SaveCreateTemplate(const std::string& name) {
+ const auto& p=preferences_;
+ netplay::RoomTemplate saved;
+ saved.name=CutUtf8(name,32);saved.roomName=p.roomName;saved.capacity=p.roomCapacity;saved.isPublic=p.roomPublic;saved.practice=!p.roomPublic&&createPractice_;saved.delayPolicy=p.roomDelayPolicy;
+ saved.wiredOnly=p.roomWiredOnly;saved.maxPingMs=p.roomMaxPingMs;saved.friendsHidden=!p.roomPublic&&p.roomFriendsHidden;
+ saved.tableCount=p.roomTableCount;
+ saved.tables=CreateTables(p.roomPublic?p.publicTableRules:p.tableRules);
+ StoreRoomTemplate(std::move(saved));
+}
+void ApplicationShell::StoreRoomTemplate(netplay::RoomTemplate saved) {
  if(!saved.Valid()){error_=loc::T("error.invalid_value");return;}
  auto& templates=preferences_.roomTemplates;
  // The same name is saved over; a new one needs a free place.

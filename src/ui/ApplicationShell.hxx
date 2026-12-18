@@ -449,6 +449,9 @@ private:
     netplay::TableSetup CreateTables(const room::Rules& rules) const;
     // Room settings › Save as template: the room as it is now, under `name`.
     void SaveRoomTemplate(const room::Snapshot& room,const std::string& name);
+    // Create's own rows, kept as a template without opening a room.
+    void SaveCreateTemplate(const std::string& name);
+    void StoreRoomTemplate(netplay::RoomTemplate saved);
     // Training select: both picks and the stage, then Start Training (ApplicationShell__Training.cxx).
     std::vector<MenuEntry> TrainingSelectRows(const ShellView& view,std::string& title) const;
     void TrainingSelectActivate(const MenuAction& action,const ShellView& view,const Submit& submit);

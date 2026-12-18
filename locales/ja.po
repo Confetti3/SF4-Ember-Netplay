@@ -4029,6 +4029,9 @@ msgstr "テンプレートとして保存"
 msgid "room.save_template.detail"
 msgstr "このルームの設定と各テーブルのルール・名前を、ルーム作成 > テンプレート用にこのPCに保存します。同じ名前なら上書きします。"
 
+msgid "room.save_template.create_detail"
+msgstr "ルームを開かずに、この設定とテーブルのルールをこのPCに保存します。上のテンプレートから使えます。同じ名前なら上書きされます。"
+
 msgid "room.leave_current_table"
 msgstr "先に現在の対戦席から離れてください。"
 
