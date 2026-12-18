@@ -787,11 +787,13 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   const ImVec2 size=postMatch.panel.size;
   ImGui::SetNextWindowPos(ImVec2(vp->Pos.x+(vp->Size.x-size.x)/2,vp->Pos.y+(vp->Size.y-size.y)/2));ImGui::SetNextWindowSize(size);
  }
- if(v.SeeThrough())ImGui::SetNextWindowBgAlpha(WatchedMatchWindowAlpha);
+ // Only a room's screens show the watched game through the menu; every other screen is opaque, whatever the picture mode.
+ const bool roomScreen=nav.Screen().compare(0,4,"room")==0;const bool seeThrough=roomScreen&&v.SeeThrough();
+ if(seeThrough)ImGui::SetNextWindowBgAlpha(WatchedMatchWindowAlpha);
  ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(!postMatchScreen?v2::SideMargin(area.W(),Scale()):20*Scale(),16*Scale()));ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0);
  ImGui::Begin("SF4 Ember Netplay###EmberShell",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoNavInputs);
- menu_.backInert=false;menu_.ownsBack=false;menu_.backdrop=!v.SeeThrough()&&!postMatchScreen;
- const bool menuRead=DrawScreen(v,open,submit,selection,developer,now,healthyRoom,postMatch);
+ menu_.backInert=false;menu_.ownsBack=false;menu_.backdrop=!seeThrough&&!postMatchScreen;
+ const bool menuRead=DrawScreen(v,open,submit,selection,developer,now,healthyRoom,postMatch,roomScreen);
  ImGui::End();ImGui::PopStyleVar(2);
  // After the frame's presses, so a Stop watching or a seat taken this frame
  // comes before any move following would make.
@@ -801,7 +803,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  AnswerToast(v,now,submit);
  DrawToasts(now,nav.Screen()=="notifications",menuRead);
 }
-bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& submit,const DrawSelection& selection,const DrawSelection& developer,double now,bool healthyRoom,const PostMatchFrame& postMatch) {
+bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& submit,const DrawSelection& selection,const DrawSelection& developer,double now,bool healthyRoom,const PostMatchFrame& postMatch,bool roomScreen) {
  using namespace netplay; auto& nav=menu_.navigation;
  // Each screen sets its header (eyebrow, chips), tabs, bell, detail pane and
  // typing below, every frame; the screens drawn first (Button layout, Pad
@@ -810,7 +812,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  if(DrawButtonLayout(v,submit)||DrawPadSetup(v,submit))return false;
  // The room board shows a Big picture in its tables' place instead (this frame's word, boardPicture_).
  // Only the room's screens carry it: over the Main Menu or Settings it would hide the rows.
- if(v.watchedPicture&&nav.Screen().compare(0,4,"room")==0&&!boardPicture_&&DrawWatchedPicture(v.watchedPicture,preferences_.pictureSpot,v.CanEditRoomSettings())){preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
+ if(v.watchedPicture&&roomScreen&&!boardPicture_&&DrawWatchedPicture(v.watchedPicture,preferences_.pictureSpot,v.CanEditRoomSettings())){preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
  pictureOnBoard_=boardPicture_;boardPicture_=false;
  // Room shortcuts work from every screen of a joined room, including the
  // embedded fighter selector, which forwards what it does not handle.
@@ -860,7 +862,6 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  }
  const auto feedback=UpdateStatus(v,screen,opening,healthyRoom,title);
  const std::string& status=feedback.first;const Tone statusTone=feedback.second;
- const bool roomScreen=screen.compare(0,4,"room")==0;
  // Select on a value opens all its values in a panel; one with no list of values has only its arrows.
  OfferValues(rows);
  // Kick or Make host from a member's popout asks its question on the member's page.
