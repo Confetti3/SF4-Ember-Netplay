@@ -4303,6 +4303,21 @@ msgstr "Suivi du salon · Table {0}"
 msgid "room.follow.locked_in"
 msgstr "Déverrouillez d'abord : suivre le salon vous fait changer de table."
 
+msgid "room.stream_lock"
+msgstr "Verrouiller le stream sur la table {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "Le stream montre cette table. Si personne n'y est assis, il montre la partie d'une autre table dès son début, et revient dès qu'une paire s'assoit ici."
+
+msgid "room.stream_unlock"
+msgstr "Déverrouiller le stream de la table {0}"
+
+msgid "room.stream_unlock.detail"
+msgstr "Déverrouillé, le stream suit de nouveau les parties du salon."
+
+msgid "room.stream_lock.showing"
+msgstr "Verrouillé sur la table {0} · Table {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "Verrouillage levé : vous avez arrêté de regarder."
 

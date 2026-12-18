@@ -4303,6 +4303,21 @@ msgstr "正在跟随房间 · 对战席 {0}"
 msgid "room.follow.locked_in"
 msgstr "请先取消锁定：跟随时会在对战席之间移动。"
 
+msgid "room.stream_lock"
+msgstr "将直播锁定在对战席 {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "直播显示这个对战席。这里无人入座时，会从开局显示另一个对战席的对局，一旦有两人在这里入座就立刻回来。"
+
+msgid "room.stream_unlock"
+msgstr "解除直播对对战席 {0} 的锁定"
+
+msgid "room.stream_unlock.detail"
+msgstr "解除后，直播重新跟随房间的对局。"
+
+msgid "room.stream_lock.showing"
+msgstr "锁定在对战席 {0} · 对战席 {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "已取消锁定：你停止了观战。"
 

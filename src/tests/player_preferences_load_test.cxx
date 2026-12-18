@@ -58,6 +58,7 @@ static void EveryPreferenceCompared() {
         {"publicRoomType", [](PlayerPreferences& p) { p.publicRoomType = decltype(p.publicRoomType)::King; }},
         {"publicArcadeTables", [](PlayerPreferences& p) { p.publicArcadeTables = 1; }},
         {"publicRoomTemplate", [](PlayerPreferences& p) { p.publicRoomTemplate = "Stream"; }},
+        {"streamTable", [](PlayerPreferences& p) { p.streamTable = 3; }},
     };
     const PlayerPreferences base;
     CHECK(SamePreferences(base, base));

@@ -4303,6 +4303,21 @@ msgstr "Siguiendo la sala · Mesa {0}"
 msgid "room.follow.locked_in"
 msgstr "Primero quita la fijación: al seguir la sala cambias de mesa."
 
+msgid "room.stream_lock"
+msgstr "Fijar la transmisión a la mesa {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "La transmisión muestra esta mesa. Si no hay nadie sentado aquí, muestra desde el inicio la partida de otra mesa y vuelve en cuanto se sienta una pareja aquí."
+
+msgid "room.stream_unlock"
+msgstr "Soltar la transmisión de la mesa {0}"
+
+msgid "room.stream_unlock.detail"
+msgstr "Sin fijar, la transmisión vuelve a seguir las partidas de la sala."
+
+msgid "room.stream_lock.showing"
+msgstr "Fijada a la mesa {0} · Mesa {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "Fijación quitada: has dejado de ver."
 

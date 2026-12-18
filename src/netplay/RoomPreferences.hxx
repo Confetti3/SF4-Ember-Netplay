@@ -42,6 +42,7 @@ inline nlohmann::json RoomPreferences(const PlayerPreferences& value) {
     if (value.publicRoomType != room::RoomType::Classic) json["publicType"] = static_cast<int>(value.publicRoomType);
     if (value.publicArcadeTables != static_cast<int>(room::TableCount)) json["publicTables"] = value.publicArcadeTables;
     if (!value.publicRoomTemplate.empty()) json["publicTemplate"] = value.publicRoomTemplate;
+    if (value.streamTable) json["streamTable"] = value.streamTable;
     if (!value.roomTemplates.empty()) {
         auto& templates = json["templates"] = nlohmann::json::array();
         for (const auto& saved : value.roomTemplates) {
@@ -165,6 +166,10 @@ inline bool ReadRoomPreferences(const nlohmann::json& document, PlayerPreference
         if (publicTables < 1 || publicTables > static_cast<std::int64_t>(room::TableCount)) return false;
         candidate.publicArcadeTables = static_cast<int>(publicTables);
         candidate.publicRoomTemplate = defaults.value("publicTemplate", std::string());
+        if (defaults.contains("streamTable") && !defaults["streamTable"].is_number_integer()) return false;
+        const auto streamTable = defaults.value("streamTable", static_cast<std::int64_t>(0));
+        if (streamTable < 0 || streamTable > static_cast<std::int64_t>(room::TableCount)) return false;
+        candidate.streamTable = static_cast<int>(streamTable);
         if (!ReadTableRules(defaults, candidate.tableRules)) return false;
         if (defaults.contains("publicRules") &&
             (!defaults["publicRules"].is_object() || !ReadTableRules(defaults["publicRules"], candidate.publicTableRules))) return false;

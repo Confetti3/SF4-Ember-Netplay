@@ -4303,6 +4303,21 @@ msgstr "Слежение за лобби · Ячейка {0}"
 msgid "room.follow.locked_in"
 msgstr "Сначала снимите закрепление: при слежении вы переходите между ячейками."
 
+msgid "room.stream_lock"
+msgstr "Закрепить трансляцию за ячейкой {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "Трансляция показывает эту ячейку. Пока здесь никто не сидит, она показывает игру другой ячейки с начала и возвращается, как только здесь садится пара."
+
+msgid "room.stream_unlock"
+msgstr "Открепить трансляцию от ячейки {0}"
+
+msgid "room.stream_unlock.detail"
+msgstr "После открепления трансляция снова следит за играми лобби."
+
+msgid "room.stream_lock.showing"
+msgstr "Закреплено за ячейкой {0} · Ячейка {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "Закрепление снято: вы перестали смотреть."
 

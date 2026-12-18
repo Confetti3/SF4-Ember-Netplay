@@ -4303,6 +4303,21 @@ msgstr "Sledujete dění v místnosti · Stůl {0}"
 msgid "room.follow.locked_in"
 msgstr "Nejdřív zrušte zamčení: sledování dění vás přesouvá mezi stoly."
 
+msgid "room.stream_lock"
+msgstr "Zamknout stream na stole {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "Stream ukazuje tento stůl. Když tu nikdo nesedí, ukáže hru jiného stolu od začátku a vrátí se, jakmile si sem sedne dvojice."
+
+msgid "room.stream_unlock"
+msgstr "Odemknout stream od stolu {0}"
+
+msgid "room.stream_unlock.detail"
+msgstr "Po odemčení stream znovu sleduje hry v místnosti."
+
+msgid "room.stream_lock.showing"
+msgstr "Zamčeno na stole {0} · Stůl {1}"
+
 msgid "room.lock_in_ended.stopped"
 msgstr "Zamčení zrušeno: přestali jste sledovat."
 
