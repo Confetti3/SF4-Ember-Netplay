@@ -5837,6 +5837,9 @@ msgstr "Stessi lottatori, regole e lati. Il set successivo parte da 0-0 appena l
 msgid "postmatch.queue_waiting"
 msgstr "Niente rivincita finché qualcuno aspetta in coda."
 
+msgid "postmatch.queue_next"
+msgstr "Ora tocca a {0}. La stanza ruota i posti."
+
 msgid "postmatch.not_seated"
 msgstr "Non sei più seduto a questo tavolo."
 

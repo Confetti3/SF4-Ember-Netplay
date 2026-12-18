@@ -5837,6 +5837,9 @@ msgstr "Gleiche Kämpfer, Regeln und Seiten. Der nächste Satz beginnt bei 0-0, 
 msgid "postmatch.queue_waiting"
 msgstr "Keine Revanche, solange jemand in der Warteschlange wartet."
 
+msgid "postmatch.queue_next"
+msgstr "Als Nächstes spielt {0}. Der Raum tauscht die Plätze."
+
 msgid "postmatch.not_seated"
 msgstr "Du sitzt nicht mehr an diesem Tisch."
 

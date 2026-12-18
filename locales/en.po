@@ -5440,6 +5440,9 @@ msgstr "Same fighters, rules and sides. The next set starts at 0-0 as soon as bo
 msgid "postmatch.queue_waiting"
 msgstr "No rematch while someone waits in the queue."
 
+msgid "postmatch.queue_next"
+msgstr "{0} plays next. The room rotates the seats."
+
 msgid "postmatch.not_seated"
 msgstr "You are no longer seated at this table."
 

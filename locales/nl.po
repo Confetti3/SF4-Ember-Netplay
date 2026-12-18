@@ -5837,6 +5837,9 @@ msgstr "Dezelfde vechters, regels en kanten. De volgende set begint op 0-0 zodra
 msgid "postmatch.queue_waiting"
 msgstr "Geen rematch zolang er iemand in de wachtrij staat."
 
+msgid "postmatch.queue_next"
+msgstr "{0} speelt hierna. De room wisselt de plaatsen."
+
 msgid "postmatch.not_seated"
 msgstr "Je zit niet meer aan deze tafel."
 

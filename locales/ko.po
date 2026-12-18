@@ -5837,6 +5837,9 @@ msgstr "같은 캐릭터, 규칙, 사이드 그대로. 둘 다 선택하면 바�
 msgid "postmatch.queue_waiting"
 msgstr "대기열에 누군가 있으면 재대전할 수 없습니다."
 
+msgid "postmatch.queue_next"
+msgstr "다음 차례는 {0}입니다. 방이 자리를 교대합니다."
+
 msgid "postmatch.not_seated"
 msgstr "이 테이블에 더 이상 앉아 있지 않습니다."
 
