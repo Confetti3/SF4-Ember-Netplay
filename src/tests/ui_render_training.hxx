@@ -143,11 +143,11 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
     {
         Require(TrainingMeterOptions().style==training::MeterStyle::Angled&&!TrainingMeterOptions().recovery&&TrainingMeterOptions().shown==60,"Meter options are not Angled, Off and 60 frames at first");
         TrainingNavigation().Home();TrainingNavigation().Push("frame-data");draw();
-        // Up to the first row (Up from it goes round to the last).
+        // Up to the first row (Up from it goes onto the tab strip, a stop above the rows; Down comes back).
         for(int i=0;i<20&&TrainingNavigation().Focus()!="p1";++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
         const auto focus=[&](const char* id){
             for(int i=0;i<20&&TrainingNavigation().Focus()!=id;++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
-            Require(TrainingNavigation().Focus()==id,"Frame data row unreachable");};
+            Require(TrainingNavigation().Focus()==id,(std::string("Frame data row unreachable: ")+id+", focus on "+TrainingNavigation().Focus()+(TrainingNavigation().TabsFocused()?" (tab strip)":"")+" of "+TrainingNavigation().Screen()).c_str());};
         focus("color-key");draw("training-color-key");
         focus("meter-style");draw(nullptr,MenuInput::Right,1);draw(nullptr,0,1);
         Require(TrainingMeterOptions().style==training::MeterStyle::Flat&&!TrainingMeterOptions().recovery,"Meter style row did not pick Flat");
@@ -166,6 +166,7 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
     // size makes the HUD smaller, and on a part turns it off.
     TrainingNavigation().Home();TrainingNavigation().Push("hud");draw();
     for(int i=0;i<6&&TrainingNavigation().Focus()!="hud-size";++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
+    if(TrainingNavigation().TabsFocused()){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
     Require(TrainingMeterOptions().size==1,"The HUD is not standard size at first");
     draw(nullptr,MenuInput::Left,1);draw(nullptr,0,1);
     Require(TrainingMeterOptions().size==0,"HUD page did not make the HUD smaller");
@@ -188,8 +189,9 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
         for(const char* screen:{"recording","frame-data","hud","dummy","reply"}) {
             const std::string page=screen;
             TrainingNavigation().Home();TrainingNavigation().Push(screen);draw();
-            // Up to the first row: from it Up goes round to the last.
+            // Up to the first row: from it Up goes onto the tab strip, and Down comes back.
             for(std::size_t i=0;i<rows.size()&&TrainingNavigation().Focus()!=rows.front().id;++i)press(MenuInput::Up);
+            if(TrainingNavigation().TabsFocused())press(MenuInput::Down);
             Require(TrainingNavigation().Focus()==rows.front().id,("Up did not reach the first row of "+page).c_str());
             const auto order=rows;
             for(std::size_t i=1;i<order.size();++i){

@@ -749,9 +749,10 @@ void ApplicationShell::SettingsScreens::DrawBoard(Shell& shell, const ShellView&
     const std::string& screen = nav.Screen(), tab = SettingsTabOf(screen), focus = nav.Focus();
     const bool open = tab != screen, narrow = v2::Narrow(ImGui::GetWindowWidth(), s), changed = focus != shell.settingsFocus_;
     shell.settingsFocus_ = focus;
-    // The panel shown is the open one, else the focused head's; none while
-    // another row (Retry saving) has the focus.
-    const BuiltPanel* shown = Built(shell, open ? screen : focus);
+    // The panel shown is the open one, else the focused head's (from the tab
+    // strip, the head Down goes back to, so stepping tabs there shows each
+    // tab's first panel); none while another row (Retry saving) has the focus.
+    const BuiltPanel* shown = Built(shell, open ? screen : nav.TabsFocused() ? nav.StripRow() : focus);
 
     v2::Box body{ImGui::GetCursorScreenPos(), ImVec2(ImGui::GetCursorScreenPos().x + width, ImGui::GetCursorScreenPos().y + height)};
     v2::CutTop(body, 0, 8 * s);

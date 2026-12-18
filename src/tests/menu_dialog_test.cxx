@@ -279,6 +279,41 @@ void DialogRepeat(){
  Check(typed.size()==1&&typed!="q"&&typed!="w","Holding Right on the on-screen keyboard stepped once");
  press(MenuInput::Back);Check(!menu.navigation.Editing(),"Back did not close the editor");
 }
+// The tab strip as a stop above the rows (MenuNavigation::Update's `tabs`).
+void TabStripFocus(){
+ std::vector<MenuEntry> rows={Row("a","A",""),Row("b","B",""),Value("c","Volume","3","")};
+ MenuNavigation nav("tab-one");double time=0;bool tabs=true;
+ const auto frame=[&](unsigned held){time+=.016;return nav.Update({held,time},rows,1,false,false,tabs);};
+ const auto press=[&](unsigned held){const auto a=frame(held);frame(0);return a;};
+ frame(0);frame(0);nav.Focus("c",rows);
+ for(int i=0;i<60;++i)frame(MenuInput::Up);frame(0);
+ Check(nav.Focus()=="a"&&!nav.TabsFocused(),"A held Up walked off the top of the list onto the tabs");
+ press(MenuInput::Up);
+ Check(nav.TabsFocused()&&nav.Focus().empty(),"Up at the top did not reach the tabs, or a row kept the focus beside them");
+ Check(TabDelta(press(MenuInput::Right))==1&&TabDelta(press(MenuInput::Left))==-1,"Left and Right on the tabs are not tab steps");
+ nav.Replace("tab-two");frame(0);
+ Check(nav.TabsFocused(),"A tab replacing the screen left the strip");
+ nav.Replace("tab-one");frame(0);
+ Check(press(MenuInput::Select).kind==MenuAction::None&&!nav.TabsFocused()&&nav.Focus()=="a","Select on the tabs did not come back to the row");
+ press(MenuInput::Up);press(MenuInput::Down);
+ Check(!nav.TabsFocused()&&nav.Focus()=="a","Down from the tabs did not come back to the row");
+ // A row focused some other way leaves the strip: another row, the same row again (a click on it), a row preferred.
+ press(MenuInput::Up);nav.Focus("b",rows);
+ Check(!nav.TabsFocused()&&nav.Focus()=="b","A row focused by a click left the tabs focused");
+ nav.Focus("a",rows);press(MenuInput::Up);nav.Focus("a",rows);
+ Check(!nav.TabsFocused()&&nav.Focus()=="a","A click on the row the strip was reached from left the tabs focused");
+ press(MenuInput::Up);nav.Prefer("b");frame(0);
+ Check(!nav.TabsFocused(),"A preferred row left the tabs focused");
+ // A screen opened from here starts on its rows, also when it was left on its strip before.
+ nav.Push("page");frame(0);press(MenuInput::Up);
+ Check(nav.TabsFocused(),"Up did not reach the tabs of a pushed screen");
+ nav.Return();nav.Push("page");frame(0);
+ Check(!nav.TabsFocused(),"A screen opened again started on the strip it was left on");
+ nav.Return();frame(0);
+ // A screen without tabs keeps its own rule: Up from the top row goes round to the last.
+ tabs=false;nav.Focus("a",rows);press(MenuInput::Up);
+ Check(!nav.TabsFocused()&&nav.Focus()=="c","Up reached tabs a screen does not have");
+}
 // Left and Right on the on-screen keyboard wrap around a row's ends.
 void KeyboardWraps(){
  HeadlessImGui imgui;GameMenu menu;SetMenuGlyphs(3,0x40000,0x20000);

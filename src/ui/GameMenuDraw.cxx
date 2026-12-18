@@ -357,7 +357,7 @@ void GameMenu::DrawHeader(Frame& f, v2::Box& content, bool narrow) {
         for (const auto& t : tabs) labels.push_back(t.second);
         const ImVec2 strip = ImGui::GetCursorScreenPos();
         const float stripWidth = ImGui::GetContentRegionAvail().x;
-        const int hit = v2::Tabs(labels, tab);
+        const int hit = v2::Tabs(labels, tab, navigation.TabsFocused());
         // The strip as the probes find it, its step marks at its ends.
         ReportMenuCard("tabs", strip, ImVec2(strip.x + stripWidth, ImGui::GetCursorScreenPos().y));
         if (hit >= 0 && hit != tab && !f.modalAtStart) f.action = {MenuAction::Shortcut, tabs[hit].first};
@@ -811,6 +811,8 @@ void GameMenu::DrawHintBar(Frame& f, v2::Box bar) {
         if (!tabs.empty()) {
             const char* previous = MenuShortcutGlyph(MenuInput::PrevTab);
             const char* next = MenuShortcutGlyph(MenuInput::NextTab);
+            // On the tab strip Left and Right step them too, under the same name.
+            if (listEnabled && navigation.TabsFocused()) hint(KeyboardPrompts() ? "keys-horizontal" : "horizontal", previous || next ? "" : loc::T("menu.pages"), MenuInput::Right);
             if (previous) hint(previous, next ? "" : loc::T("menu.pages"), MenuInput::PrevTab);
             if (next) hint(next, loc::T("menu.pages"), MenuInput::NextTab);
         }

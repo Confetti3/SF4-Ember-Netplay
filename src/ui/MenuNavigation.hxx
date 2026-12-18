@@ -272,7 +272,7 @@ public:
     const std::string& Parent() const { return stack_.size()>1 ? stack_[stack_.size()-2] : stack_.front(); }
     void Push(const std::string& screen) {
         if (screen.empty() || screen == Screen()) return;
-        Cancel(); stack_.push_back(screen); states_[screen]; Rearm();
+        Cancel(); stack_.push_back(screen); states_[screen].tabs = false; Rearm();
     }
     // `screen` takes the place of the top `depth` screens, the root never
     // among them: whatever is open on the screen shown (a reader, a choice)
@@ -281,8 +281,10 @@ public:
     // tab shown is depth 1 (at the root it is pushed); 0 is Push.
     void Replace(const std::string& screen, std::size_t depth = 1) {
         Cancel();
+        // A tab stepped from the strip keeps the directions on the strip.
+        const bool tabs = TabsFocused();
         stack_.resize(stack_.size() - (std::min)(depth, stack_.size() - 1));
-        if (!screen.empty() && screen != Screen()) { stack_.push_back(screen); states_[screen]; }
+        if (!screen.empty() && screen != Screen()) { stack_.push_back(screen); states_[screen].tabs = tabs; }
         Rearm();
     }
     void Home() { Cancel(); stack_.resize(1); Rearm(); }
@@ -332,7 +334,18 @@ public:
         const auto state=states_.find(Screen());
         return state!=states_.end()&&std::find(state->second.aside.begin(),state->second.aside.end(),id)!=state->second.aside.end();
     }
-    const std::string& Focus() const { return states_.at(Screen()).id; }
+    // The focused row: none while the directions are on the tab strip, which
+    // keeps the row it left for the way back.
+    const std::string& Focus() const { const auto& s = states_.at(Screen()); return s.tabs ? NoId() : s.id; }
+    // The screen's tab strip (GameMenu::tabs) is a stop above its rows, so the
+    // directions reach it as LB and RB do: a fresh Up on the top row moves
+    // onto it where a list would go round to its last row (Move), Left and
+    // Right there step the tabs (the Shortcut LB and RB send), Down or Select
+    // come back to the row. A tab stepped from the strip keeps the directions
+    // there (Replace); a row focused or a screen opened some other way does not.
+    bool TabsFocused() const { return states_.at(Screen()).tabs; }
+    // The row Down gives the focus back to from the strip.
+    const std::string& StripRow() const { return states_.at(Screen()).id; }
     // The one open modal, if any; it belongs to the entry named by modalId_.
     // Confirming, Choosing, Editing and Reading each name exactly one mode.
     enum class Modal { None, Confirm, Choice, Edit, Read };
@@ -403,13 +416,13 @@ public:
     }
     // The entry to focus on this screen once its entries exist, for a screen
     // just pushed whose rows are built on its first frame.
-    void Prefer(const std::string& id) { if (states_[Screen()].id != id) light_ = {}; states_[Screen()].id = id; }
+    void Prefer(const std::string& id) { auto& s = states_[Screen()]; if (s.id != id) light_ = {}; s.id = id; s.tabs = false; }
     // A focus moved here other than by a direction (the pointer, a screen's own
     // rule) starts with nothing lit on a row of places: its first Select lights.
     void Focus(const std::string& id,const std::vector<MenuEntry>& entries) {
         if (mode_ != Modal::None && id != modalId_) return;
         auto it=std::find_if(entries.begin(),entries.end(),[&](const MenuEntry& e){return e.id==id;});
-        if(it!=entries.end()) { auto& s=states_[Screen()]; if(s.id!=id) light_={}; s.id=id; s.index=it-entries.begin(); }
+        if(it!=entries.end()) { auto& s=states_[Screen()]; if(s.id!=id) light_={}; s.id=id; s.index=it-entries.begin(); s.tabs=false; }
     }
     // The segment lit on row `id`, a row of places (SegmentKind::Places), or
     // empty while none is: until a direction arrives on the row, its first
@@ -484,7 +497,9 @@ public:
         if(it==entries.end()||!it->enabled||draft_.size()>it->textLimit) return {};
         MenuAction a{MenuAction::TextAccepted,modalId_,draft_}; Cancel(); return a;
     }
-    MenuAction Update(MenuInput in,const std::vector<MenuEntry>& entries,int columns=1,bool deferBack=false,bool deferText=false) {
+    // `tabs`: the screen shows a current tab on a strip over its rows (GameMenu::tabs).
+    MenuAction Update(MenuInput in,const std::vector<MenuEntry>& entries,int columns=1,bool deferBack=false,bool deferText=false,bool tabs=false) {
+        if(!tabs) states_[Screen()].tabs=false;
         Reconcile(entries);
         if (pressed_.kind != MenuAction::None) {
             // The pane's press stands only while its row still offers the choice.
@@ -535,13 +550,19 @@ public:
             if(pressed&MenuInput::Select) return Confirm(confirmSelected_,entries);
             return {};
         }
+        // On the tab strip: Left and Right step the tabs, Down or Select come back to the row.
+        if(states_[Screen()].tabs) {
+            if((pressed&MenuInput::Select)||(stepped&MenuInput::Down)) { states_[Screen()].tabs=false; return {}; }
+            const unsigned tab=pressed&MenuInput::Left?MenuInput::PrevTab:pressed&MenuInput::Right?MenuInput::NextTab:0;
+            return tab ? MenuAction{MenuAction::Shortcut,{},{},static_cast<int>(tab)} : MenuAction{};
+        }
         // A row of places takes Select for the place it lights (TakeLit).
         if(pressed&MenuInput::Select) return entries.empty()?MenuAction{}:IsPlaces(entries[states_[Screen()].index])?TakeLit(entries[states_[Screen()].index]):Choose(entries);
         if(!stepped||entries.empty()) return {};
         // A direction that lands on a row of places lights the place nearest the
         // side it came from: the last coming leftwards, else the first.
         const std::string from=states_[Screen()].id;
-        const auto moved=Move(stepped,pressed,entries,columns);
+        const auto moved=Move(stepped,pressed,entries,columns,tabs);
         const auto& s=states_[Screen()];
         if(s.id!=from) {
             const auto& e=entries[s.index];
@@ -597,8 +618,10 @@ private:
     // What a direction does from the focused row: its explicit neighbour, the
     // aside's own moves, a value row's Adjust, a row of places' light, else a
     // move by where the rows were drawn or by their order.
-    MenuAction Move(unsigned direction, unsigned pressed, const std::vector<MenuEntry>& entries, int columns) {
+    MenuAction Move(unsigned direction, unsigned pressed, const std::vector<MenuEntry>& entries, int columns, bool tabs) {
         auto& s=states_[Screen()]; const auto& e=entries[s.index];
+        // A fresh Up with no row above goes onto the tab strip, when the screen has one.
+        const bool strip=tabs&&(pressed&direction&MenuInput::Up)!=0;
         int delta=(direction&MenuInput::Left)?-1:(direction&MenuInput::Right)?1:0;
         const auto& neighbor=delta<0?e.left:delta>0?e.right:direction&MenuInput::Up?e.up:e.down;
         if(!neighbor.empty()){Focus(neighbor,entries);return {};}
@@ -634,6 +657,7 @@ private:
             const int dy=direction&MenuInput::Up?-1:direction&MenuInput::Down?1:0;
             auto to=Nearest(*at,delta,dy,entries);
             if(to==entries.size()&&s.edge==MenuEdge::Flow) to=NextPlaced(s.index,delta+dy,entries);
+            if(to==entries.size()&&strip) { s.tabs=true; return {}; }
             if(to==entries.size()&&s.edge==MenuEdge::Flow&&wrap&&dy) to=EndPlaced(dy>0,entries);
             if(to<entries.size()) { s.index=to; s.id=entries[to].id; }
             return {};
@@ -646,10 +670,15 @@ private:
             const int way=direction&MenuInput::Up?-1:1;
             int to=index+way;
             while(to>=0&&to<count&&IsAside(entries[to].id)) to+=way;
+            if(to<0&&strip) { s.tabs=true; return {}; }
             if(to<0||to>=count) { if(!wrap) return {}; to=ListEnd(entries,way>0); }
             index=to;
         }
-        else if(direction&MenuInput::Up) { if(index>=columns)index-=columns; else if(columns==1&&wrap)index=ListEnd(entries,false); }
+        else if(direction&MenuInput::Up) {
+            if(index>=columns)index-=columns;
+            else if(strip) { s.tabs=true; return {}; }
+            else if(columns==1&&wrap)index=ListEnd(entries,false);
+        }
         else if(direction&MenuInput::Down) {
             if(index/columns<(cells-1)/columns)index=(std::min)(cells-1,index+columns);
             else if(cells<count)index=cells;
@@ -773,7 +802,7 @@ private:
             std::equal(choiceIds_.begin(), choiceIds_.end(), e.choices.begin(),
                 [](const std::string& id, const MenuChoice& c) { return id == c.id; });
     }
-    struct State { std::string id; std::vector<std::string> aside; std::size_t index=0; float scroll=0; MenuEdge edge=MenuEdge::Stay; };
+    struct State { std::string id; std::vector<std::string> aside; std::size_t index=0; float scroll=0; MenuEdge edge=MenuEdge::Stay; bool tabs=false; };
     std::vector<std::string> stack_;
     std::map<std::string,State> states_;
     // The open modal and the entry it belongs to. choiceIds_ holds the option
