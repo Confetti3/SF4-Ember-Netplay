@@ -18,8 +18,9 @@
 #include <tuple>
 
 namespace sf4e { namespace ui {
-// What a replay's file says of its match, as text: the one place it is
-// worded, for the Replays list and the Inputs and stats screen alike.
+// What a replay says of its match, as text: the one place it is worded, for
+// the Replays list and the Inputs and stats screen alike, and (ArchiveSideName)
+// for the public archive's rows on the Archive tab and a card's sets.
 inline std::string ReplayPlayerName(const std::string names[2],int side){return names[side].empty()?(side?"P2":"P1"):names[side];}
 // A fighter by name, or that the replay's fighter is not one the game's catalog has.
 inline std::string ReplayFighterName(int fighter){return ember::FighterNameOr(fighter,loc::T("common.unavailable"));}

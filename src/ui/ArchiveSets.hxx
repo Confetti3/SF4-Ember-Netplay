@@ -4,7 +4,8 @@
 // tournament set by its set ID, and the other (online) games into a set of the
 // same two named players, or a session of one named player's games, while each
 // game follows the last within half an hour. No ImGui, no text: what a row
-// says of an entry is ArchiveTab's, so this is tested without a frame
+// says of an entry is ArchiveTab's (a side's name, ReplaySummaryText's
+// ArchiveSideName, is shared with a card's sets), so this is tested without a frame
 // (archive_sets_test.cxx).
 #include "../netplay/Archive.hxx"
 #include <algorithm>

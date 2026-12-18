@@ -504,8 +504,10 @@ function renderSet(set) {
 // score, and its download.
 function gameRow(game, i) {
   const won = winnerOf(game);
-  const who = (at) => el('span', { className: 'player' + (won === at ? ' won' : ''),
-    textContent: sideName(game, at) ? sideName(game, at) + ' (' + fighterName(game.fighters[at]) + ')' : fighterName(game.fighters[at]) });
+  const who = (at) => {
+    const name = sideName(game, at), fighter = fighterName(game.fighters[at]);
+    return el('span', { className: 'player' + (won === at ? ' won' : ''), textContent: name ? name + ' (' + fighter + ')' : fighter });
+  };
   return el('li', { className: 'game' },
     el('span', { className: 'n', textContent: 'Game ' + (i + 1) }),
     el('div', { className: 'pair' }, face(game.fighters[0]), face(game.fighters[1], 'b'),

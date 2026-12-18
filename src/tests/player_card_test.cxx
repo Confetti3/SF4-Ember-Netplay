@@ -4,6 +4,7 @@
 #include "../ui/CardSets.hxx"
 #include "../ui/CountryFlag.hxx"
 #include "../ui/PlayerCard.hxx"
+#include "../ui/ReplaySummaryText.hxx"
 #include "../common/Localization.hxx"
 #include "../netplay/AccountFacts.hxx"
 #include "../netplay/PlayerPreferencesJson.hxx"
@@ -562,6 +563,11 @@ void Sets() {
     const auto tournament = ui::archivesets::Group(event);
     row = ui::card_sets::RowOf(tournament[0], "Player 1", now);
     Check(row.line.compare(0, 7, "1 \xE2\x80\x93 2") == 0 && row.line.find("Sample Cup") != std::string::npos && row.mine == 0 && row.opponent == "Player 2", "a tournament set is not scored from this player's side");
+    // An opponent who did not share the game is not named by the archive: the row says Opponent with their fighter.
+    ar::Listing unshared;
+    unshared.games = {GameOf(now - 3600, "Player 1", "", 0, 5)};
+    row = ui::card_sets::RowOf(ui::archivesets::Group(unshared)[0], "Player 1", now);
+    Check(row.theirs == 5 && row.opponent == loc::Tf("archive.opponent", ui::FighterName(5)), "an unshared opponent is not Opponent with their fighter");
 
     // The card's part: reading until the listing of this name is heard, then rows, none, unreachable, or no archive.
     ar::Status status;
