@@ -9222,9 +9222,6 @@ msgstr "Otevřeno přátelům"
 msgid "room.v2.listed"
 msgstr "Uvedeno ve Veřejných místnostech"
 
-msgid "room.v2.type_message"
-msgstr "Napište zprávu"
-
 msgid "room.v2.more"
 msgstr "Další…"
 

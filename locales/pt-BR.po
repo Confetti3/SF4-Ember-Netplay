@@ -9222,9 +9222,6 @@ msgstr "Amigos podem entrar"
 msgid "room.v2.listed"
 msgstr "Listada em Salas públicas"
 
-msgid "room.v2.type_message"
-msgstr "Digite uma mensagem"
-
 msgid "room.v2.more"
 msgstr "Mais…"
 

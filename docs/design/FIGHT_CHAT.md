@@ -76,7 +76,7 @@ only `Valid` takes an unchecked value.
 ## Training from a room
 
 Native Training entered from a room has fight chat as a fight this PC plays
-(`ui::RoomTrainingChat`, read where the overlay finds the seat): the feed, the message
+(the overlay's chat seat, beside the call it reads for Go now): the feed, the message
 key opening the box, and the fighter held while it is open, with the same Chat in matches
 and Message key settings. It stops when the room calls the player back (the battle's
 leave countdown), since Enter is Go now's then. The training controls (F6) and the
@@ -84,13 +84,15 @@ game's pause are over it as Ember's menu is over a fight: no feed, no box.
 
 ## Room chat outside a fight
 
-Between games the room's draft has two more editors, both the menu's text editor
-(`GameMenu`, the on-screen keyboard on a pad) over the outbox's draft
-(`ApplicationShell__ChatEditor.cxx`): the board's message row (`room-say`) and the
-message box the Chat shortcut (View, C) opens over any screen other than the board and
-Chat (`quick-chat`, a shell row there only while the box is open). Each keystroke is the
-draft (`ChatOutbox::Follow`), so Back keeps it and it counts as typing; Accept sends it as
-the Chat screen's Enter does.
+Between games the menu's text editor (`GameMenu`, the on-screen keyboard on a pad)
+writes the outbox's draft from three rows (`ApplicationShell__ChatEditor.cxx`): the Chat
+screen's empty `compose` row, the board's message row (`room-say`) and the message box
+the Chat shortcut (View, C) opens over any screen other than the board and Chat
+(`quick-chat`, a shell row there only while the box is open). Each keystroke is the
+draft (`ChatOutbox::Follow`, which takes only the editor's own changes), so Back keeps it
+and it counts as typing; Accept sends it through `SendChatDraft`, as every box's Enter
+does. The rows are shut while the draft is on its way, so the room's echo empties it and
+it is not sent twice.
 
 ## Not done here
 

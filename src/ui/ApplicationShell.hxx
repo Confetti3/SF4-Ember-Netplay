@@ -631,6 +631,9 @@ private:
     void UpdateChat(const ShellView& view,const Submit& submit);
     // Sends the message the outbox holds once the room can take it, every frame that has the room, drawn or hidden.
     void FlushChat(const ShellView& view,const Submit& submit);
+    // Enter in any message box (the Chat screen's Send, the menu's editor, the box over a fight): the
+    // draft is held for the room, unless it is empty or already on its way, and goes once the room can take it.
+    void SendChatDraft(const ShellView& view,const Submit& submit);
     void NoteChatGate(ChatGate gate,double now);
     void DrawChatLog(const ShellView& view,bool compact);
     void DrawChatScreen(const ShellView& view,const std::vector<MenuEntry>& rows,MenuNavigation& navigation,MenuAction& action,float height,
@@ -645,9 +648,9 @@ private:
     void QuickChatRows(const ShellView& view,std::vector<MenuEntry>& rows);
     // After the menu's frame: the menu's editor over the draft (the board's message row, the box) and its Accept.
     void FollowChatEditor(MenuAction& action,const ShellView& view,const Submit& submit,const std::vector<MenuEntry>& rows);
-    enum class QuickChat { Closed, Opening, Open };
-    QuickChat quickChat_ = QuickChat::Closed;
-    std::string quickChatScreen_, quickChatFrom_;
+    // The open box: the screen it is over, the row it was opened from, and whether its editor has opened yet.
+    struct QuickChatBox { std::string screen, from; bool opened = false; };
+    std::optional<QuickChatBox> quickChat_;
     ChatTranscript transcript_;
     // The draft and what of it is on its way, for as long as the member is in the same open room.
     ChatOutbox outbox_;

@@ -9222,9 +9222,6 @@ msgstr "Aperta agli amici"
 msgid "room.v2.listed"
 msgstr "In Stanze pubbliche"
 
-msgid "room.v2.type_message"
-msgstr "Scrivi un messaggio"
-
 msgid "room.v2.more"
 msgstr "Altro…"
 

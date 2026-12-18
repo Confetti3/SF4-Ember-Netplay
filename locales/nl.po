@@ -9222,9 +9222,6 @@ msgstr "Open voor vrienden"
 msgid "room.v2.listed"
 msgstr "Staat in Openbare kamers"
 
-msgid "room.v2.type_message"
-msgstr "Typ een bericht"
-
 msgid "room.v2.more"
 msgstr "Meer…"
 

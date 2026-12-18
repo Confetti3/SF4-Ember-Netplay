@@ -136,7 +136,7 @@ void ApplicationShell::DrawRoomChatPanel(const RoomBoardFrame& f,v2::Box box,boo
   const bool hovered=f.Press(*say,message),focused=say->id==f.focus;
   f.Ground(d,message,focused?c.header:hovered?c.hover:c.frame,c.border);
   const bool draft=!say->value.empty();
-  const std::string text=v2::Fit(draft?say->value:std::string(loc::T("room.v2.type_message")),message.W()-24*s,16*s,nullptr,false);
+  const std::string text=v2::Fit(draft?say->value:say->label,message.W()-24*s,16*s,nullptr,false);
   d->AddText(ImGui::GetFont(),16*s,ImVec2(message.min.x+12*s,message.min.y+14*s),draft?c.text:c.muted,text.c_str());
   if(draft)NoteUserText(say->value,UserTextRole::Draft);
   if(focused)v2::Focus(d,message.min,message.max);

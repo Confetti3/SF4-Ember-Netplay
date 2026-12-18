@@ -40,7 +40,8 @@ public:
     ChatDraftField Field(const char* id, float width, bool takeKeyboard, bool writable, double now);
     // The menu's text editor holds the draft this frame (the board's message row, the message box a
     // shortcut opens over a menu): it is the draft as it is typed, so Back keeps what was written, and
-    // it counts as typing as a writable field does.
+    // it counts as typing as a writable field does. Only a change of the editor's is taken, as Field
+    // takes only its own edit.
     void Follow(const std::string& text, double now);
     // The player is writing a message, which the room is told: a writable field or editor was drawn
     // this frame, over a draft edited in the last 4 seconds and not on its way.
@@ -81,6 +82,8 @@ private:
     int writableFrame_ = -1;
     // The text a message field last held. ImGui ignores the buffer it is given while a field has the keyboard.
     std::string fieldText_;
+    // The menu editor's text as Follow last took it.
+    std::string followedText_;
     std::optional<Pending> pending_;
     std::optional<Queued> queued_;
 };
