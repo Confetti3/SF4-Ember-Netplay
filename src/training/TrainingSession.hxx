@@ -48,10 +48,12 @@ enum class Action { Select, AdvanceRecording, Record, AdvancePlayback, Play, Sto
 // the menu's choice index and -1 leaves that setting as it is. action: stand,
 // crouch, jump, cpu, human (Player 2's pad), then the menu's own record and
 // playback. guard: no block, after first hit, all, random.
-// quickStand: normal, quick, delayed, random. counterHit: off, on, random.
+// quickStand: QuickStandOption. counterHit: off, on, random.
 // stun: normal, constant, none.
 // super, revenge: the gauge settings as the menu stores them, 0 normal, 5
 // max at round start, 7 infinite, 8 refill.
+// The game's recovery option (Manager::OPT_QUICK_STAND).
+enum class QuickStandOption { Normal = 0, Quick = 1, Delayed = 2, Random = 3 };
 struct DummyState { int action = -1, guard = -1, quickStand = -1, counterHit = -1, stun = -1, super = -1, revenge = -1; };
 // Updates from the one Ember's input for the dummy is read in to the one the
 // dummy acts on it, whether Lower input lag (InputLagEdit.hxx) is on or not.

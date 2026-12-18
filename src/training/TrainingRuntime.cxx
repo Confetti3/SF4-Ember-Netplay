@@ -158,6 +158,7 @@ std::atomic<bool> matchPractice{false};
 DummyPlan dummyPlan;
 DummyWatch dummyWatch;
 ReplyDecision replies;
+QuickStand quickStand;
 ReplyTrace replyTrace;
 std::minstd_rand dummyRandom{std::random_device{}()};
 DummyControl dummyControl;
@@ -527,6 +528,7 @@ void BeforeUpdate(Native* system, bool networkOwned) {
         // pad given back to Player 1. Two players on one keyboard are both assigned.
         if (!menu && !sf4e::input::SideAssigned(1)) physical[1] = Input{};
         output = session.Prepare(physical);
+        if (session.Replying()) output[1] = quickStand.Apply(output[1]);
         commitInput = true;
         if (session.Holding()) KeepDummyCharged(system);
         if (oilFull) FillOil(system);
@@ -866,6 +868,7 @@ void AfterUpdate(Native* system) {
             // Typed or recorded, the reply is played for the way the dummy
             // faces on each frame (Session::Prepare), from the next update.
             const ReplyStep step = replies.Observe(dummyPlan, seen, session, dummyRandom());
+            quickStand.Observe(fighters[1], QuickStandOption(options ? options[Manager::OPT_QUICK_STAND] : 0), dummyRandom);
             if (step.none) spdlog::info("Training: no reply, no recording that is on can be one");
             if (ReplyTraceOn()) {
                 const std::string line = ReplyFrameTrace(Native::GetNumFramesSimulated_FixedPoint(system)->integral, fighters[1], seen, step,

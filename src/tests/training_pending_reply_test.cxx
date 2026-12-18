@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <functional>
 #include <initializer_list>
+#include <random>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -148,6 +149,29 @@ int main() {
             Require(a == b && b != c && c != d, "The choices did not follow one another as replies started");
             bench.plan.choices[0].weight = 0;
             Require(!ValidDummyPlan(bench.plan), "A choice without a weight was accepted");
+        }
+        // Quick stand while a reply plays the dummy from the pad: Down let go
+        // on its first frame on the ground and pressed from the next, also
+        // under a held down charge; only for Quick, or Random when it rolls so,
+        // and Random draws once, as the dummy lands.
+        {
+            FighterSample hit, bound; hit.valid = bound.valid = true; hit.status = ActorStatus::Damage; bound.status = ActorStatus::Bound;
+            const Input charge{2, 2, 0, 0};
+            // minstd_rand's first draw is odd from seed 1, even from seed 2.
+            const auto taps = [&](QuickStandOption option, std::minstd_rand& random) {
+                QuickStand quick; std::vector<unsigned> downs;
+                for (const auto& dummy : {hit, bound, bound, bound, hit}) { quick.Observe(dummy, option, random); downs.push_back(quick.Apply(charge).raw & quick.Apply(charge).mapped & 2); }
+                return downs;
+            };
+            std::minstd_rand odd{1}, even{2};
+            const auto drawnOnce = [](unsigned seed) { std::minstd_rand random{seed}; random.discard(1); return random; };
+            Require(taps(QuickStandOption::Quick, even) == std::vector<unsigned>({2, 0, 2, 2, 2}), "Quick stand did not tap Down as the dummy landed");
+            Require(taps(QuickStandOption::Normal, odd) == std::vector<unsigned>({2, 2, 2, 2, 2}) && taps(QuickStandOption::Delayed, odd) == taps(QuickStandOption::Normal, odd),
+                "Normal or Delayed tapped Down");
+            Require(odd == std::minstd_rand{1} && even == std::minstd_rand{2}, "Quick stand drew a roll it does not use");
+            Require(taps(QuickStandOption::Random, odd) == taps(QuickStandOption::Quick, even) && taps(QuickStandOption::Random, even) == taps(QuickStandOption::Normal, even),
+                "Random did not follow its roll");
+            Require(odd == drawnOnce(1) && even == drawnOnce(2), "Random did not draw once as the dummy landed");
         }
         std::puts("Training pending reply checks passed.");
         return 0;
