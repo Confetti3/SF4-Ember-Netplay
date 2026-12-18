@@ -157,6 +157,18 @@ static void TestExitCodeNames() {
 	CHECK(std::string(ExitCodeName(255)).find("fatal runtime error") != std::string::npos);
 }
 
+static void TestCostumePhysicsFault() {
+	// The two faults the hair and cloth loader left in reports (EMBER-102, EMBER-132).
+	CHECK(IsCostumePhysicsFault(0xC0000005u, 0x6722CAu));
+	CHECK(IsCostumePhysicsFault(0xC0000005u, 0x6722E1u));
+	// Only inside collectChain, and only an access violation.
+	CHECK(IsCostumePhysicsFault(0xC0000005u, 0x6721F0u));
+	CHECK(!IsCostumePhysicsFault(0xC0000005u, 0x6721EFu));
+	CHECK(!IsCostumePhysicsFault(0xC0000005u, 0x672330u));
+	CHECK(!IsCostumePhysicsFault(0xC0000374u, 0x6722CAu));
+	CHECK(!IsCostumePhysicsFault(0xC0000005u, 0));
+}
+
 static void TestStartFailureClassification() {
 	// Ended before Sidecar signalled: a start failure, whatever the time.
 	CHECK(ClassifyStartFailure(255, true, false, 0) == StartPhase::BeforeSignal);
@@ -605,6 +617,7 @@ int main() {
 	TestRingKeepsTheLastLinesInOrder();
 	TestRingCutsLongLines();
 	TestExitCodeNames();
+	TestCostumePhysicsFault();
 	TestSpeechEngineModules();
 	TestSpeechCrashMarker();
 	TestSpeechCrashRecovery();

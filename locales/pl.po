@@ -7155,6 +7155,9 @@ msgstr "Gra uległa awarii. Wyślij zespołowi SF4 Ember Netplay pliki z %APPDAT
 msgid "launcher.game_crashed_sending"
 msgstr "Gra uległa awarii. Opcja Wysyłaj zgłoszenia problemów jest włączona, więc wysyłane jest zgłoszenie z małym zrzutem, jeśli awaria go zapisała. Pliki są też w %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "Gra uległa awarii podczas wczytywania fizyki włosów i ubrania postaci. Pliki tego kostiumu do siebie nie pasują, co zwykle wynika z moda kostiumu. Usuń lub zainstaluj ponownie mody kostiumów albo zweryfikuj pliki gry w Steamie."
+
 msgid "launcher.start_failed_sending"
 msgstr "Start gry lub wstrzyknięcie modułu nie powiodło się. Opcja Wysyłaj zgłoszenia problemów jest włączona, więc zgłoszenie jest wysyłane. Dziennik jest w %APPDATA%\\sf4e\\logs."
 

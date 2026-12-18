@@ -90,6 +90,14 @@ inline bool IsCrashExit(uint32_t code) {
 	return (code & 0xF0000000u) == 0xC0000000u || code == 0xE06D7363u || code == 3 || code == 255;
 }
 
+// The game's hair and cloth loader, Secondary::Old::Structure::collectChain
+// (0x6721F0, up to the Structure constructor at 0x672330), reads a chain it
+// never filled when a costume's .bsr names a bone the model lacks, so an
+// access violation there is that costume's files (EMBER-102, EMBER-132).
+inline bool IsCostumePhysicsFault(uint32_t exceptionCode, uint64_t address) {
+	return exceptionCode == 0xC0000005u && address >= 0x6721F0u && address < 0x672330u;
+}
+
 // How far the game's start-up had got when the process ended, as the launcher
 // saw it: Sidecar signals the launcher once it is running in the game.
 enum class StartPhase { None, BeforeSignal, AfterSignal };
