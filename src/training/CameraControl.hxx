@@ -119,8 +119,10 @@ public:
         const Settings now = Get(); const int n = static_cast<int>(now.keys.size());
         if (!Editing() || !now.loop || now.selected < 0 || n < 2) return false;
         const int a = now.keys[now.selected < n - 1 ? now.selected : now.selected - 1].frame, b = now.keys[now.selected < n - 1 ? now.selected + 1 : now.selected].frame;
-        if (b <= a || (frame < b && frame >= a)) return false;
-        AskSeek(a, true); return true;
+        // The jump back cannot go before the floor: a span wholly before it asks nothing, one that holds it loops from the floor.
+        const int start = (std::max)(a, Floor());
+        if (b <= start || (frame >= start && frame < b)) return false;
+        AskSeek(start, true); return true;
     }
     bool TakeSeek(int& frame) { bool play; return TakeSeek(frame, play); }
     void SetGoal(int round, int frame, bool play = false) { std::lock_guard<std::mutex> hold(goalLock_); goalRound_ = round; goalFrame_ = frame; goalPlay_ = play; goal_ = true; }
