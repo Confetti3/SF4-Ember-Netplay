@@ -78,6 +78,12 @@ msgstr "The game exited with an error. Inspect the launcher log at %APPDATA%\\sf
 msgid "launcher.steam_runs_as_admin"
 msgstr "The game could not reach Steam because Steam is running as administrator. Close Steam, start it again normally, then retry. Starting Ember as administrator also works, but updates will not install that way."
 
+msgid "launcher.steam_runs_normally"
+msgstr "Ember runs as administrator but Steam does not, so the game could not reach Steam. Start Ember again without administrator rights, then retry."
+
+msgid "launcher.start_blocked"
+msgstr "Windows or your antivirus stopped the game from starting. Allow the Ember folder and the game folder in your antivirus, then retry. The error number is in the launcher log at %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "The game crashed. To help fix it, choose Send this report below. Or send the files in %APPDATA%\\sf4e\\logs yourself."
 
