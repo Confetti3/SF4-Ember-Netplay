@@ -159,8 +159,6 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
  if(a.kind==MenuAction::TextAccepted){
   if(a.id=="rename")std::snprintf(roomName_,sizeof(roomName_),"%s",a.text.c_str());
   else if(a.id=="save-template"){if(!a.text.empty())SaveRoomTemplate(v.room,a.text);}
-  // A message written on the keyboard goes as one typed in the box would.
-  else if(a.id=="compose"){outbox_.Edit(a.text.c_str(),clock_.Now());RoomAction({MenuAction::Activate,"compose"},v,submit);}
   else if(a.id=="table-name"&&a.text!=v.room.tables[selectedTable_].name){
    Action request;request.table=static_cast<std::uint8_t>(selectedTable_);request.kind=ActionKind::NameTable;request.text=a.text;
    if(!SendRoom(std::move(request),v,submit)&&error_.empty())error_=loc::T("room.action_rejected");
@@ -422,7 +420,7 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
  else if(a.id=="compose"){
   // The draft stays in the box until the room's chat has it (ObserveChat); the same text is not sent twice while it is on its way.
   // A room that cannot take it yet holds it, and FlushChat sends it then; one held is the only one accepted.
-  if(outbox_.Queue(clock_.Now()))FlushChat(v,submit);
+  SendChatDraft(v,submit);
   return;
  }
  else if(a.id=="ready"){ToggleReady(v,submit);return;}

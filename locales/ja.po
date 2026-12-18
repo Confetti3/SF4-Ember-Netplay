@@ -9267,9 +9267,6 @@ msgstr "フレンドも参加可"
 msgid "room.v2.listed"
 msgstr "公開ルームに掲載"
 
-msgid "room.v2.type_message"
-msgstr "メッセージを入力"
-
 msgid "room.v2.more"
 msgstr "その他…"
 

@@ -9267,9 +9267,6 @@ msgstr "Ouvert aux amis"
 msgid "room.v2.listed"
 msgstr "Listé dans Salons publics"
 
-msgid "room.v2.type_message"
-msgstr "Écrire un message"
-
 msgid "room.v2.more"
 msgstr "Plus…"
 

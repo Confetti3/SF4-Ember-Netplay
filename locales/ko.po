@@ -9267,9 +9267,6 @@ msgstr "친구 참가 가능"
 msgid "room.v2.listed"
 msgstr "공개 방에 표시됨"
 
-msgid "room.v2.type_message"
-msgstr "메시지 입력"
-
 msgid "room.v2.more"
 msgstr "더 보기…"
 

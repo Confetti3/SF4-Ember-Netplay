@@ -9267,9 +9267,6 @@ msgstr "Друзья могут войти"
 msgid "room.v2.listed"
 msgstr "В списке открытых комнат"
 
-msgid "room.v2.type_message"
-msgstr "Напишите сообщение"
-
 msgid "room.v2.more"
 msgstr "Ещё…"
 

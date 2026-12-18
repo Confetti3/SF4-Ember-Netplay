@@ -439,8 +439,13 @@ void ChatEditorJourney(){
  h.Screen("room");h.Frame(0,2);h.Choose("room-say");key(ImGuiKey_End);io.AddInputCharactersUTF8("!");h.Frame(0,2);
  key(ImGuiKey_Enter);
  Check(!nav.Editing()&&nav.Screen()=="room"&&h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"hi all!"),"Accept on the board's message row did not send it from the board");
+ // While it is on its way the row is shut, so the room's echo empties the draft and no editor writes it back to send again.
+ h.Choose("room-say");
+ Check(!nav.Editing()&&!row("room-say")->enabled,"The board's message row opened on a message still on its way");
  h.view.room.chat.push_back({1,1,"hi all!"});h.Frame(0,2);
- Check(row("room-say")->value.empty(),"The board's message row kept a message the room had");
+ Check(row("room-say")->value.empty()&&row("room-say")->enabled,"The board's message row kept a message the room had");
+ h.Choose("room-say");key(ImGuiKey_Enter);h.Frame(0,2);
+ Check(h.actions.size()==sent+1&&row("room-say")->value.empty(),"The message the room had was sent a second time from the board");
  // View on the board still opens Chat, the whole conversation.
  h.Press(MenuInput::Chat);
  Check(nav.Screen()=="room-chat"&&!nav.Editing(),"View on the board did not open Chat");
@@ -455,7 +460,20 @@ void ChatEditorJourney(){
  Check(!nav.Editing()&&nav.Screen()=="room-members"&&nav.Focus()==focus&&h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"brb"),
   "Accept in the message box over a screen did not send it there, or lost the focus it was opened over");
  h.Frame();Check(!row("quick-chat"),"The message box's row stayed once it closed");
+ // View again before the room has it opens no editor on it.
+ h.Press(MenuInput::Chat);h.Frame(0,2);
+ Check(!nav.Editing()&&nav.Focus()==focus&&!row("quick-chat"),"The message box opened on a message still on its way");
  h.view.room.chat.push_back({2,1,"brb"});h.Frame(0,2);
+ Check(h.actions.size()==sent+1,"The message box sent a message twice");
+ // Chat's own keyboard writes the draft as it types: it counts as typing, Back keeps it, and Select sends it.
+ h.Screen("room-chat");h.Frame(0,3);h.Choose("compose");
+ io.AddInputCharactersUTF8("soon");h.Frame(0,2);
+ Check(nav.EditingId()=="compose"&&row("compose")->value=="soon"&&h.shell.ChatTyping(),"Chat's keyboard did not write the draft as it typed, or closed");
+ h.Press(MenuInput::Back);h.Frame();
+ Check(!nav.Editing()&&h.actions.size()==sent+1&&row("compose")->value=="soon","Back on Chat's keyboard sent the message or lost it");
+ h.Choose("compose");
+ Check(h.actions.size()==sent+2&&ChatSaid(h.actions.back(),"soon"),"Select on Chat's kept draft did not send it");
+ h.view.room.chat.push_back({3,1,"soon"});h.Frame(0,2);
  // Over Home too; Back closes it with the draft kept, and the next box opens on it.
  h.Screen("home");h.Frame(0,2);
  const std::string home=nav.Focus();

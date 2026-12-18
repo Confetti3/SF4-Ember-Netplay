@@ -33,8 +33,12 @@ ChatDraftField ChatOutbox::Field(const char* id, float width, bool takeKeyboard,
     return field;
 }
 
+// Only what the editor changed: a draft cleared from outside (the room has the message) is not
+// written back from the editor's copy.
 void ChatOutbox::Follow(const std::string& text, double now) {
     writableFrame_ = ImGui::GetFrameCount();
+    if (text == followedText_) return;
+    followedText_ = text;
     if (text != draft_) Edit(text.c_str(), now);
 }
 
