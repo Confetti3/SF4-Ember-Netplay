@@ -52,7 +52,10 @@ Invitation only and the member count.
   Page Up and Page Down; on an arcade stick (DirectInput), LP and HP. From
   the last tab the next is the first, and from the first the previous is the
   last. With the mouse, click a tab, or the marks at the ends of the tab
-  strip, which show the same buttons. The hint bar names them too.
+  strip, which show the same buttons. The hint bar names them too. The
+  directions also reach the tabs: Up on the top row moves onto the strip,
+  Left and Right step the tabs there, and Down or Select goes back to the
+  rows.
 
 The hint bar at the bottom says what your buttons do now: on the focused row,
 or in an open panel, reader or question. It names only buttons your
@@ -74,19 +77,34 @@ Visibility.
 
 ## Settings and its panels
 
-Settings has six tabs: Player, Matches, Interface, Accessibility, Online and
-About. Each tab is a column of panels on the left, such as Speech, Text and
-language and On-screen help. The panel you are on shows its rows on the
-right, and the focused row's description sits under them.
+Settings has seven tabs: Account, Controls, Gameplay, Interface, Audio,
+Accessibility and System. Each tab is a column of panels on the left, such as Speech and
+On-screen help. The panel you are on shows its rows on the right, and the
+focused row's description sits under them. Each setting is in one panel only;
+where another tab needs it, a row there names it and Select goes to it (On-screen
+help links to Interface size and TV mode).
 
-- Move to a panel and press A (Enter, or click) to open it. Its rows take
-  the focus.
-- B, Escape or a right click closes the panel. The hint bar calls this
-  Close panel.
-- Unlike a list, the column of panels and an open panel's rows stop at
-  their ends: Up on the first stays there.
-- On a narrow screen, the panels and an open panel each take the whole
-  width in turn.
+Settings opens on Account.
+
+| Tab | Panels |
+|---|---|
+| Account | Profile, Country and area, Privacy, Connections, Friends |
+| Controls | Controller, Buttons, Advanced |
+| Gameplay | Gameplay defaults, Training |
+| Interface | Screen and text, Match HUD, Room layout, Watched game, In-game themes |
+| Audio | Sounds, Music |
+| Accessibility | Speech, On-screen help |
+| System | Updates, Support, Help & about |
+
+- Move along the panels: the one you are on shows its rows beside it. Press
+  Right or A (Enter, or click) to step into them.
+- Left on a row that Left does not change, B, Escape or a right click steps
+  back to the panels. The hint bar calls this Close panel.
+- Unlike a list, the column of panels and an open panel's rows do not go
+  round: Down on the last stays there, and Up on the first moves onto the
+  tab strip.
+- On a narrow screen, the panels and the one you stepped into each take the
+  whole width in turn.
 
 Changes save by themselves. The hint bar shows Saved on the right.
 
@@ -194,7 +212,7 @@ When you watch a game with its picture on, the board shows the picture
 large, over one row of table cards, instead of in a corner. Widen the tables
 with the column grip to make it bigger. On a narrow screen it stays in the
 corner window. There, drag the picture to another corner, or drag its grip to
-resize it; Settings, Matches has Picture corner and Picture size for the pad
+resize it; Settings, Interface, Watched game has Picture corner and Picture size for the pad
 and keys.
 
 ## Toasts and Notifications
@@ -244,8 +262,7 @@ opens under the field.
 
 ## TV mode and text size
 
-In Settings, Accessibility, Text and language (TV mode is also under
-Interface, Look):
+In Settings, Interface, Screen and text (Accessibility, Help links to both):
 
 - **Interface size** sizes all of Ember, from 0.70x to 1.50x in steps of 0.05;
   below 1.00x fits more on a large monitor. Left and Right change it.

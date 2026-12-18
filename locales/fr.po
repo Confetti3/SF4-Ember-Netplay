@@ -522,9 +522,6 @@ msgstr "Perso principal"
 msgid "screen.about"
 msgstr "Aide et infos"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Invitation au salon"
 
@@ -629,9 +626,6 @@ msgstr "Relais"
 
 msgid "network.relay_chip"
 msgstr "Relais : {0}"
-
-msgid "network.relay_detail"
-msgstr "Le serveur relais qui aide votre jeu à trouver les autres joueurs. Le trafic des combats ne passe par lui que si une connexion directe est impossible."
 
 msgid "network.relay_connected"
 msgstr "{0} · connecté"
@@ -877,7 +871,7 @@ msgid "replays.share"
 msgstr "Partager mes replays"
 
 msgid "replays.share_detail"
-msgstr "Envoie les parties que vous jouez à partir de maintenant vers l'archive publique de replays de votre bridge, avec votre nom et votre pays ; un adversaire n'est nommé que s'il partage aussi. Les parties de tournois organisés sont toujours partagées, avec le nom des deux joueurs. Les parties archivées où les deux joueurs sont nommés peuvent aussi être diffusées sur la chaîne YouTube d'Ember. Elles ne sont partagées que lorsque vous êtes connecté avec Discord (Paramètres > En ligne > Discord)."
+msgstr "Envoie les parties que vous jouez à partir de maintenant vers l'archive publique de replays de votre bridge, avec votre nom et votre pays ; un adversaire n'est nommé que s'il partage aussi. Les parties de tournois organisés sont toujours partagées, avec le nom des deux joueurs. Les parties archivées où les deux joueurs sont nommés peuvent aussi être diffusées sur la chaîne YouTube d'Ember. Elles ne sont partagées que lorsque vous êtes connecté avec Discord (Paramètres > Compte > Connexions)."
 
 msgid "replays.link"
 msgstr "Lire le replay du lien"
@@ -2533,7 +2527,7 @@ msgid "room.table_closed"
 msgstr "Table fermée"
 
 msgid "controller.disconnected"
-msgstr "Manette déconnectée. Reconnectez-la ou choisissez-en une autre dans Paramètres > Joueur et manette."
+msgstr "Manette déconnectée. Reconnectez-la ou choisissez-en une autre dans Paramètres > Commandes."
 
 msgid "controller.none"
 msgstr "Choisissez un appareil de jeu"
@@ -4048,7 +4042,7 @@ msgid "room.waiting_other_seat"
 msgstr "Attente d'un adversaire sur l'autre place. Vous pouvez changer de personnage."
 
 msgid "room.controller_required"
-msgstr "Attribuez ou reconnectez votre manette dans Paramètres > Joueur et manette."
+msgstr "Attribuez ou reconnectez votre manette dans Paramètres > Commandes."
 
 msgid "room.ready.cancel_detail"
 msgstr "Vous êtes PRÊT. Annulez Prêt, puis choisissez Changer de personnage."
@@ -6516,9 +6510,6 @@ msgstr "Début {0} tr."
 msgid "training.start_unknown"
 msgstr "Début --"
 
-msgid "settings.training_replays"
-msgstr "Entraînement et replays"
-
 msgid "speech.setting"
 msgstr "Voix"
 
@@ -7137,9 +7128,6 @@ msgstr "Le jeu a planté. Envoyer les rapports de problèmes est activé : son r
 msgid "launcher.start_failed_sending"
 msgstr "Échec du lancement ou de l'injection. Envoyer les rapports de problèmes est activé : le rapport est en cours d'envoi. Le journal du lanceur se trouve dans %APPDATA%\\sf4e\\logs."
 
-msgid "reports.settings_title"
-msgstr "Rapports de problèmes"
-
 msgid "reports.sent_list"
 msgstr "Rapports envoyés"
 
@@ -7159,7 +7147,7 @@ msgid "reports.send_always"
 msgstr "Toujours envoyer"
 
 msgid "reports.send_always_detail"
-msgstr "Envoie ce rapport et, désormais, le rapport de chaque plantage suivant sans demander, avec le petit vidage si le plantage en a écrit un. Le vidage contient de la mémoire brute des threads du jeu et peut contenir des informations privées qui, contrairement aux journaux, ne sont pas retirées. {0} au plus partent sans demander en 24 heures, et chaque rapport envoyé compte. Désactivez-le dans Paramètres, Rapports de problèmes."
+msgstr "Envoie ce rapport et, désormais, le rapport de chaque plantage suivant sans demander, avec le petit vidage si le plantage en a écrit un. Le vidage contient de la mémoire brute des threads du jeu et peut contenir des informations privées qui, contrairement aux journaux, ne sont pas retirées. {0} au plus partent sans demander en 24 heures, et chaque rapport envoyé compte. Désactivez-le dans Paramètres, Compte > Confidentialité."
 
 msgid "reports.dump_included"
 msgstr "Vidage : inclus."
@@ -7255,7 +7243,7 @@ msgid "controller.connected"
 msgstr "{0} est connecté."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} est connecté. Vous jouez au clavier ; pour changer, utilisez Changer de manette dans Paramètres > Joueur et manette."
+msgstr "{0} est connecté. Vous jouez au clavier ; pour changer, utilisez Changer de manette dans Paramètres > Commandes."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} est connecté. Ouvrez Ember pour configurer ses boutons."
@@ -7306,7 +7294,7 @@ msgid "controllers.game_reads"
 msgstr "Le jeu lit les manettes"
 
 msgid "controllers.game_reads_detail"
-msgstr "Laisser le jeu lire les manettes est activé, donc Ember ne configure ni ne teste les manettes. Désactivez-le dans Joueur et manette et redémarrez le jeu."
+msgstr "Laisser le jeu lire les manettes est activé, donc Ember ne configure ni ne teste les manettes. Désactivez-le dans Commandes et redémarrez le jeu."
 
 msgid "controllers.none"
 msgstr "Aucune manette connectée"
@@ -9127,32 +9115,17 @@ msgstr "Taille de l'image"
 msgid "settings.picture_size_detail"
 msgstr "La taille de l'image de la partie regardée. À la souris, vous pouvez aussi tirer sa poignée."
 
-msgid "settings.tab.player"
-msgstr "Joueur"
-
-msgid "settings.tab.matches"
-msgstr "Matchs"
-
 msgid "settings.tab.interface"
 msgstr "Interface"
+
+msgid "settings.tab.audio"
+msgstr "Audio"
 
 msgid "settings.tab.accessibility"
 msgstr "Accessibilité"
 
-msgid "settings.tab.online"
-msgstr "En ligne"
-
-msgid "settings.tab.about"
-msgstr "À propos"
-
-msgid "settings.group.look"
-msgstr "Apparence"
-
 msgid "settings.group.sounds"
 msgstr "Sons"
-
-msgid "settings.group.text"
-msgstr "Texte et langue"
 
 msgid "settings.group.help"
 msgstr "Aide à l'écran"
@@ -9168,6 +9141,45 @@ msgstr "Ouvrir le panneau"
 
 msgid "settings.panel.close_action"
 msgstr "Fermer le panneau"
+
+msgid "settings.tab.controls"
+msgstr "Commandes"
+
+msgid "settings.tab.gameplay"
+msgstr "Jeu"
+
+msgid "settings.tab.system"
+msgstr "Système"
+
+msgid "settings.tab.account"
+msgstr "Compte"
+
+msgid "settings.group.controller"
+msgstr "Manette"
+
+msgid "settings.group.buttons"
+msgstr "Boutons"
+
+msgid "settings.group.advanced"
+msgstr "Avancé"
+
+msgid "settings.group.screen"
+msgstr "Écran et texte"
+
+msgid "settings.group.watched"
+msgstr "Partie regardée"
+
+msgid "settings.group.privacy"
+msgstr "Confidentialité"
+
+msgid "settings.group.connections"
+msgstr "Connexions"
+
+msgid "settings.group.support"
+msgstr "Assistance"
+
+msgid "settings.link_detail"
+msgstr "Ce réglage se trouve dans {0} · {1}. Sélectionner y mène."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -10574,7 +10586,7 @@ msgid "public.failure.sanctioned"
 msgstr "Un cas d'un modérateur vous maintient hors des salons publics. Ouvrez Salons publics pour voir pourquoi."
 
 msgid "public.failure.discord_required"
-msgstr "Salons publics exigent un compte Discord connecté. Connecter Discord dans Paramètres > En ligne > Discord d'abord."
+msgstr "Salons publics exigent un compte Discord connecté. Connecter Discord dans Paramètres > Compte > Connexions d'abord."
 
 msgid "public.failure.discord_too_new"
 msgstr "Votre compte Discord est trop récent pour les salons publics. Réessayez dans quelques jours."
@@ -10583,7 +10595,7 @@ msgid "public.failure.steam_required"
 msgstr "Les salons publics exigent votre compte Steam. Lancez le jeu via Steam."
 
 msgid "public.failure.account_required"
-msgstr "Les salons publics exigent votre compte Steam ou un compte Discord connecté. Lancez le jeu via Steam, ou connectez Discord dans Paramètres > En ligne > Discord."
+msgstr "Les salons publics exigent votre compte Steam ou un compte Discord connecté. Lancez le jeu via Steam, ou connectez Discord dans Paramètres > Compte > Connexions."
 
 msgid "public.failure.name_refused"
 msgstr "Ce nom de salon n'est pas autorisé. Choisissez-en un autre."

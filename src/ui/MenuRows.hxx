@@ -8,10 +8,14 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <algorithm>
 #include <string>
 #include <vector>
 namespace sf4e { namespace ui {
+// The describe-button reminder's words, by netplay::SpeechPreferences::Remind (Auto, Always, Never).
+constexpr const char* RemindWords[] = {"speech.remind_auto", "common.on", "common.off"};
+static_assert(std::size(RemindWords) == netplay::SpeechPreferences::Never + 1, "A describe-button reminder has no words");
 // Auto's style by name, and the delay row's line for Auto in that style.
 inline const char* AutoDelayStyleName(int style) {
     static const char* const names[AutoDelayStyles] = {"settings.auto_delay_style.balanced", "settings.auto_delay_style.responsive", "settings.auto_delay_style.smooth"};
@@ -71,6 +75,9 @@ inline const MenuChoice* PrimaryChoice(const MenuEntry& row) {
 inline MenuEntry Value(std::string id,std::string label,std::string value,std::string detail,bool enabled=true) {
     auto e=Row(std::move(id),std::move(label),std::move(detail),enabled); e.value=std::move(value); e.adjustable=true; return e;
 }
+inline MenuEntry Toggle(std::string id,std::string label,bool on,std::string detail,bool enabled=true) {
+    auto e=Value(std::move(id),std::move(label),loc::T(on?"common.on":"common.off"),std::move(detail),enabled); e.toggle=on?MenuSwitch::On:MenuSwitch::Off; return e;
+}
 // The saved on/off preferences (netplay::BoolPreferences) as menu rows: each
 // row's id and the preference it turns. Right turns a row On and Left Off.
 // "game-reads-pads" is On while the game reads the pads itself, which is with
@@ -105,7 +112,7 @@ inline const OnOffRow* FindOnOffRow(const char* id) {
 // An on/off row; `id` is one of OnOffRows.
 inline MenuEntry OnOffValue(const netplay::PlayerPreferences& p,const char* id,std::string label,std::string detail,bool enabled=true) {
     const OnOffRow& row=*FindOnOffRow(id);
-    return Value(id,std::move(label),loc::T(p.*row.member!=row.inverted?"common.on":"common.off"),std::move(detail),enabled);
+    return Toggle(id,std::move(label),p.*row.member!=row.inverted,std::move(detail),enabled);
 }
 // Left or Right on an on/off row; false for any other row.
 inline bool AdjustOnOff(netplay::PlayerPreferences& p,const std::string& id,int delta) {
@@ -172,7 +179,7 @@ inline std::string SetSummaryText(const room::Rules& rules) {
 // A Practice room's games always take the longest round time
 // (room::MatchRoundTime), so its rules have no round time row.
 inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool enabled,const char* reason,bool practice) {
-    rows.push_back(Value("edition",loc::T("rules.edition_select"),rules.editionSelect?loc::T("common.on"):loc::T("common.off"),reason,enabled));
+    rows.push_back(Toggle("edition",loc::T("rules.edition_select"),rules.editionSelect,reason,enabled));
     rows.push_back(Value("rounds",loc::T("rules.rounds"),std::to_string(rules.roundCount),reason,enabled));
     if(!practice) rows.push_back(Value("time",loc::T("rules.round_time"),std::to_string(rules.roundTime),reason,enabled));
     rows.push_back(Value("set-length",loc::T("rules.set_length"),SetLengthText(rules.format),enabled?loc::T("rules.set_length.detail"):reason,enabled));
@@ -180,18 +187,18 @@ inline void RuleRows(std::vector<MenuEntry>& rows,const room::Rules& rules,bool 
     const bool rotates=rules.format!=room::SetFormat::Unlimited;
     rows.push_back(Value("rotation",loc::T("rules.rotation"),RotationText(rules.rotation),
         !rotates?loc::T("rules.rotation.needs_set"):enabled?RotationDetail(rules.rotation):reason,enabled&&rotates));
-    rows.push_back(Value("instant-rematch",loc::T("rules.instant_rematch"),loc::T(rules.instantRematch?"common.on":"common.off"),
+    rows.push_back(Toggle("instant-rematch",loc::T("rules.instant_rematch"),rules.instantRematch,
         enabled?loc::T("rules.instant_rematch.detail"):reason,enabled));
 }
 // An Arcade or King of the hill room's option: the set's winner keeps their
 // fighter (room::Rules::winnerKeepsFighter).
 inline MenuEntry WinnerKeepsFighterRow(bool on,bool enabled,const char* reason) {
-    return Value("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),loc::T(on?"common.on":"common.off"),
+    return Toggle("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),on,
         enabled?loc::T("rules.winner_keeps_fighter.detail"):reason,enabled);
 }
 // Create's choice of a Practice room, fixed for the room's life (room::Snapshot::practice).
 inline MenuEntry PracticeRoomRow(bool on,bool enabled) {
-    return Value("practice-room",loc::T("room.practice"),loc::T(on?"common.on":"common.off"),
+    return Toggle("practice-room",loc::T("room.practice"),on,
         loc::Tf("room.practice.detail",room::PracticeRoundTime),enabled);
 }
 // A room type's words, the text keys of each room::RoomType: its name (Classic,
@@ -221,7 +228,7 @@ inline MenuEntry DelayPolicyRow(room::DelayPolicy policy,bool enabled) {
 // choice, kept with the room defaults (id "wired-only"), and the host's in
 // Room settings (id "room-wired-only").
 inline MenuEntry WiredOnlyRow(const char* id,bool on,const std::string& detail,bool enabled) {
-    return Value(id,loc::T("room.wired_only"),loc::T(on?"common.on":"common.off"),detail,enabled);
+    return Toggle(id,loc::T("room.wired_only"),on,detail,enabled);
 }
 // The room's Max ping (room::Snapshot::maxPingMs), Off or one of
 // room::MaxPingChoices, beside Wired players only: Create's choice, kept with

@@ -434,7 +434,11 @@ void SpatialJourney() {
   Check(Moved(j, ui::CardEditRow, MenuInput::Down) == ui::FighterSelectRow && Moved(j, ui::FighterSelectRow, MenuInput::Up) == ui::CardEditRow, "Up and Down do not go between Edit card and Fighter select");
   Check(Moved(j, ui::CardEditRow, MenuInput::Right) == ryu && Moved(j, ryu, MenuInput::Left) == ui::CardEditRow, "Left and Right do not go between Edit card and the strip");
   Check(Moved(j, ryu, MenuInput::Right) == ken && Moved(j, ken, MenuInput::Right) == third && Moved(j, third, MenuInput::Left) == ken, "Left and Right do not step along the strip");
-  Check(Moved(j, ken, MenuInput::Down) == ken && Moved(j, ken, MenuInput::Up) == ken, "Up or Down steps along the strip as a list");
+  Check(Moved(j, ken, MenuInput::Down) == ken, "Down steps along the strip as a list");
+  // Nothing is above the strip but the screen's tabs, which Up moves onto; Down comes back to the tile.
+  Check(Moved(j, ken, MenuInput::Up).empty() && j.h.shell.Navigation().TabsFocused(), "Up from the card's strip steps along it as a list, or does not reach the tabs");
+  j.h.Press(MenuInput::Down);
+  Check(j.h.shell.Navigation().Focus() == ken, "Down from the tabs did not come back to the tile");
   // Fighters: the played tiles on a line, the rest in lines under them.
   j.h.Screen("fighters"); j.h.Frame(0, 2);
   const auto fighter = [&](std::size_t i) { return j.rows.at(i).id; };
@@ -507,8 +511,12 @@ void PlayerJourney() {
  // Reading: the Primary is there and cannot be pressed.
  const auto* reading = j.row(ui::player_page::PrimaryRow);
  Check(reading && !reading->enabled && reading->label == loc::T("profile.reading_button"), "A profile being read does not have a disabled Reading Primary");
- // The card arrives: Add friend, and the page opens on it.
+ // The card arrives: Add friend, and the page opens on it. A pad on the tabs meanwhile stays there and lands on it coming down.
+ for (int i = 0; i < 6 && !j.h.shell.Navigation().TabsFocused(); ++i) j.h.Press(MenuInput::Up);
+ Check(j.h.shell.Navigation().TabsFocused(), "Up did not reach a profile's tabs while it is read");
  Card(j, "c1.player2", Relation::None);
+ Check(j.h.shell.Navigation().TabsFocused(), "The card that arrived took the pad off the tabs");
+ j.h.Press(MenuInput::Down); j.h.Frame(0, 2);
  const auto* add = j.row(ui::player_page::PrimaryRow);
  Check(add && add->enabled && add->label == loc::T("friends.add_member"), "A stranger's card does not have Add friend as its Primary");
  Check(j.h.shell.Navigation().Focus() == ui::player_page::PrimaryRow, "The page did not open with the focus on the Primary");

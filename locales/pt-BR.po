@@ -522,9 +522,6 @@ msgstr "Escolher personagem principal"
 msgid "screen.about"
 msgstr "Ajuda e informações"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Convite da sala"
 
@@ -629,9 +626,6 @@ msgstr "Retransmissão"
 
 msgid "network.relay_chip"
 msgstr "Retransmissão: {0}"
-
-msgid "network.relay_detail"
-msgstr "O servidor de retransmissão que ajuda seu jogo a encontrar outros jogadores. O tráfego da partida passa por ele só quando uma conexão direta não é possível."
 
 msgid "network.relay_connected"
 msgstr "{0} · conectado"
@@ -877,7 +871,7 @@ msgid "replays.share"
 msgstr "Compartilhar meus replays"
 
 msgid "replays.share_detail"
-msgstr "Envia as partidas que você jogar a partir de agora para o arquivo público de replays do seu bridge, com o seu nome e o seu país; o oponente só é nomeado se também compartilhar. As partidas de torneios organizados são sempre compartilhadas, com o nome dos dois jogadores. Partidas arquivadas com o nome dos dois jogadores também podem ser exibidas no canal do Ember no YouTube. Só são compartilhadas enquanto você estiver conectado com o Discord (Configurações > Online > Discord)."
+msgstr "Envia as partidas que você jogar a partir de agora para o arquivo público de replays do seu bridge, com o seu nome e o seu país; o oponente só é nomeado se também compartilhar. As partidas de torneios organizados são sempre compartilhadas, com o nome dos dois jogadores. Partidas arquivadas com o nome dos dois jogadores também podem ser exibidas no canal do Ember no YouTube. Só são compartilhadas enquanto você estiver conectado com o Discord (Configurações > Conta > Conexões)."
 
 msgid "replays.link"
 msgstr "Reproduzir o replay do link"
@@ -2533,7 +2527,7 @@ msgid "room.table_closed"
 msgstr "Mesa fechada"
 
 msgid "controller.disconnected"
-msgstr "Controle desconectado. Reconecte-o ou escolha outro em Configurações > Jogador e controle."
+msgstr "Controle desconectado. Reconecte-o ou escolha outro em Configurações > Controles."
 
 msgid "controller.none"
 msgstr "Escolha um dispositivo de jogo"
@@ -4048,7 +4042,7 @@ msgid "room.waiting_other_seat"
 msgstr "Aguardando um oponente ocupar o outro lugar. Você pode trocar de lutador enquanto espera."
 
 msgid "room.controller_required"
-msgstr "Atribua ou reconecte seu controle em Configurações > Jogador e controle."
+msgstr "Atribua ou reconecte seu controle em Configurações > Controles."
 
 msgid "room.ready.cancel_detail"
 msgstr "Você está PRONTO. Selecione para cancelar e depois escolha Trocar lutador."
@@ -6516,9 +6510,6 @@ msgstr "Início {0} q"
 msgid "training.start_unknown"
 msgstr "Início --"
 
-msgid "settings.training_replays"
-msgstr "Treino e replays"
-
 msgid "speech.setting"
 msgstr "Voz"
 
@@ -7137,9 +7128,6 @@ msgstr "O jogo travou. Enviar relatórios de problemas está ligado, então o re
 msgid "launcher.start_failed_sending"
 msgstr "Falha ao iniciar ou injetar no jogo. Enviar relatórios de problemas está ligado, então o relatório está sendo enviado. O log do inicializador fica em %APPDATA%\\sf4e\\logs."
 
-msgid "reports.settings_title"
-msgstr "Relatórios de problemas"
-
 msgid "reports.sent_list"
 msgstr "Relatórios enviados"
 
@@ -7159,7 +7147,7 @@ msgid "reports.send_always"
 msgstr "Sempre enviar"
 
 msgid "reports.send_always_detail"
-msgstr "Envia este relatório e, a partir de agora, o relatório de cada falha seguinte sem perguntar, com o dump pequeno se a falha gerou um. O dump contém memória bruta das threads do jogo e pode conter dados privados que, ao contrário dos logs, não são removidos. No máximo {0} saem sem perguntar em 24 horas, e todo relatório enviado conta. Desligue em Configurações, Relatórios de problemas."
+msgstr "Envia este relatório e, a partir de agora, o relatório de cada falha seguinte sem perguntar, com o dump pequeno se a falha gerou um. O dump contém memória bruta das threads do jogo e pode conter dados privados que, ao contrário dos logs, não são removidos. No máximo {0} saem sem perguntar em 24 horas, e todo relatório enviado conta. Desligue em Configurações, Conta > Privacidade."
 
 msgid "reports.dump_included"
 msgstr "Dump da falha: incluído."
@@ -7255,7 +7243,7 @@ msgid "controller.connected"
 msgstr "{0} conectado."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} conectado. Você joga com o teclado; para trocar, use Alterar controle em Configurações > Jogador e controle."
+msgstr "{0} conectado. Você joga com o teclado; para trocar, use Alterar controle em Configurações > Controles."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} conectado. Abra o Ember para configurar seus botões."
@@ -7306,7 +7294,7 @@ msgid "controllers.game_reads"
 msgstr "O jogo lê os controles"
 
 msgid "controllers.game_reads_detail"
-msgstr "Deixar o jogo ler os controles está ligado, então o Ember não configura nem testa controles. Desligue em Jogador e controle e reinicie o jogo."
+msgstr "Deixar o jogo ler os controles está ligado, então o Ember não configura nem testa controles. Desligue em Controles e reinicie o jogo."
 
 msgid "controllers.none"
 msgstr "Nenhum controle conectado"
@@ -9127,32 +9115,17 @@ msgstr "Tamanho da imagem"
 msgid "settings.picture_size_detail"
 msgstr "O tamanho da imagem da partida assistida. Com um mouse você também pode arrastar a alça."
 
-msgid "settings.tab.player"
-msgstr "Jogador"
-
-msgid "settings.tab.matches"
-msgstr "Partidas"
-
 msgid "settings.tab.interface"
 msgstr "Interface"
+
+msgid "settings.tab.audio"
+msgstr "Áudio"
 
 msgid "settings.tab.accessibility"
 msgstr "Acessibilidade"
 
-msgid "settings.tab.online"
-msgstr "Online"
-
-msgid "settings.tab.about"
-msgstr "Sobre"
-
-msgid "settings.group.look"
-msgstr "Aparência"
-
 msgid "settings.group.sounds"
 msgstr "Sons"
-
-msgid "settings.group.text"
-msgstr "Texto e idioma"
 
 msgid "settings.group.help"
 msgstr "Ajuda na tela"
@@ -9168,6 +9141,45 @@ msgstr "Abrir painel"
 
 msgid "settings.panel.close_action"
 msgstr "Fechar painel"
+
+msgid "settings.tab.controls"
+msgstr "Controles"
+
+msgid "settings.tab.gameplay"
+msgstr "Jogabilidade"
+
+msgid "settings.tab.system"
+msgstr "Sistema"
+
+msgid "settings.tab.account"
+msgstr "Conta"
+
+msgid "settings.group.controller"
+msgstr "Controle"
+
+msgid "settings.group.buttons"
+msgstr "Botões"
+
+msgid "settings.group.advanced"
+msgstr "Avançado"
+
+msgid "settings.group.screen"
+msgstr "Tela e texto"
+
+msgid "settings.group.watched"
+msgstr "Partida assistida"
+
+msgid "settings.group.privacy"
+msgstr "Privacidade"
+
+msgid "settings.group.connections"
+msgstr "Conexões"
+
+msgid "settings.group.support"
+msgstr "Suporte"
+
+msgid "settings.link_detail"
+msgstr "Esta configuração fica em {0} · {1}. Selecionar leva até lá."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -10574,7 +10586,7 @@ msgid "public.failure.sanctioned"
 msgstr "Um caso de um moderador o mantém fora das salas públicas. Abra Salas públicas para ver por quê."
 
 msgid "public.failure.discord_required"
-msgstr "Salas públicas exigem uma conta do Discord conectada. Conectar Discord em Configurações > Online > Discord primeiro."
+msgstr "Salas públicas exigem uma conta do Discord conectada. Conectar Discord em Configurações > Conta > Conexões primeiro."
 
 msgid "public.failure.discord_too_new"
 msgstr "A sua conta do Discord é muito nova para salas públicas. Tente novamente em alguns dias."
@@ -10583,7 +10595,7 @@ msgid "public.failure.steam_required"
 msgstr "Salas públicas exigem a sua conta Steam. Inicie o jogo pela Steam."
 
 msgid "public.failure.account_required"
-msgstr "Salas públicas exigem a sua conta Steam ou uma conta do Discord conectada. Inicie o jogo pela Steam ou conecte o Discord em Configurações > Online > Discord."
+msgstr "Salas públicas exigem a sua conta Steam ou uma conta do Discord conectada. Inicie o jogo pela Steam ou conecte o Discord em Configurações > Conta > Conexões."
 
 msgid "public.failure.name_refused"
 msgstr "Esse nome de sala não é permitido. Escolha outro."

@@ -201,10 +201,10 @@ void PresentationJourneys(){
  io.AddMouseButtonEvent(0,false);h.Frame(0,40);
  Check(!h.actions.empty()&&Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return !s.preferences.backgroundPlay;}),"Visible value arrows did not adjust on click");
  Check(status=="Saving...","Queued settings falsely reported Saved before acknowledgement");
- h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();Check(status=="Saved","Acknowledged settings did not report Saved");h.Press(MenuInput::Down);
- Check(h.shell.Navigation().Focus()=="lower-input-lag","Controller did not move to the row following the mouse-selected row");
+ h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();Check(status=="Saved","Acknowledged settings did not report Saved");h.Press(MenuInput::Up);
+ Check(h.shell.Navigation().Focus()=="faster-display","Controller did not move to the row before the mouse-selected row");
  // Gameplay defaults step through 0 frames: Left from a chosen 1 saves 0, and Left from 0 goes to Auto, keeping 0.
- h.view.preferences.inputDelay=1;h.view.preferences.autoInputDelay=false;h.Screen("tab-matches/defaults");h.FocusOn("delay");const auto delaySaves=h.actions.size();
+ h.view.preferences.inputDelay=1;h.view.preferences.autoInputDelay=false;h.Screen("tab-gameplay/defaults");h.FocusOn("delay");const auto delaySaves=h.actions.size();
  h.Press(MenuInput::Left);h.Frame(0,40);
  Check(h.actions.size()>delaySaves&&Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return !s.preferences.autoInputDelay&&s.preferences.inputDelay==0;}),
   "Gameplay defaults did not offer 0 frames of input delay");

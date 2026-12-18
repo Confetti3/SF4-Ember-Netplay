@@ -118,6 +118,10 @@ private:
 // "Ready in N s" for a player called out of Training: ShellView::trainingReadySeconds, in words.
 std::string TrainingReadyText(int seconds);
 
+// Settings' Music panel, Audio's, which shows the music player's pages
+// (MusicPanel.hxx) and which Y on Home opens.
+inline constexpr const char* SettingsMusicScreen = "tab-audio/music";
+
 // One frame of the room board (RoomPanelBoard.hxx).
 struct RoomBoardFrame;
 struct ScreenFrame;
@@ -141,6 +145,8 @@ public:
     // draws the dummy's pick in it.
     bool SelectingDummy() const { return selectionForDummy_ && menu_.navigation.Screen() == "selection" && menu_.navigation.Parent() == "training"; }
     MenuNavigation& Navigation() { return menu_.navigation; }
+    // The screen's own pane is drawn in place of the generic one (read by the journey tests).
+    bool CustomDetail() const { return menu_.customDetail; }
     // A text field is being edited, on the menu or the problem report's own panel.
     bool TextEntryOpen() const { return menu_.navigation.Editing() || (menu_.navigation.Screen() == "report" && reportPanel_.Navigation().Editing()); }
     // A notice told into Notifications as a toast, with a kind and up to two
@@ -317,7 +323,7 @@ private:
     void UpdatePublicBridge(const ShellView& view,const std::string& screen);
     void CopyShortInvitation(const ShellView& view,const Submit& submit);
     std::vector<MenuEntry> BuildRows(const ShellView& view,const std::string& screen,bool idle,bool opening,const DrawSelection& selection,const DrawSelection& developer,std::string& title);
-    // Settings and the pages it opens (ApplicationShell__Settings.cxx): six tabs
+    // Settings and the pages it opens (ApplicationShell__Settings.cxx): seven tabs
     // of panels, each panel a heading and one row builder (SettingsPanel). A
     // tab's panels are built once a frame (settingsPanels_), and the rail, the
     // summaries, the open panel's rows and its picture all read that.
@@ -328,11 +334,11 @@ private:
     std::string settingsFocus_;
     static const ScreenPanel& SettingsOwner();
     // Whether a screen is a Settings tab or one of its panels, and the tab it
-    // belongs to ("tab-matches" for its panel "tab-matches/defaults").
+    // belongs to ("tab-gameplay" for its panel "tab-gameplay/defaults").
     static bool SettingsTab(const std::string& screen);
     static std::string SettingsTabOf(const std::string& screen);
     // A tab's page takes the place of the tab shown and of whatever is open on
-    // it. A Settings panel ("tab-matches/defaults") stands on its tab's page,
+    // it. A Settings panel ("tab-gameplay/defaults") stands on its tab's page,
     // focused on the panel's head, so Back from the panel lands there: the one
     // way a tab or a panel opens (Home's Settings, a tab, a rail head, Select
     // on a head).

@@ -523,9 +523,6 @@ msgstr "Choose your main"
 msgid "screen.about"
 msgstr "Help & about"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Room invitation"
 
@@ -630,9 +627,6 @@ msgstr "Relay"
 
 msgid "network.relay_chip"
 msgstr "Relay: {0}"
-
-msgid "network.relay_detail"
-msgstr "The relay server that helps your game find other players. Match traffic goes through it only when a direct connection is not possible."
 
 msgid "network.relay_connected"
 msgstr "{0} · connected"
@@ -878,7 +872,7 @@ msgid "replays.share"
 msgstr "Share my replays"
 
 msgid "replays.share_detail"
-msgstr "Sends the games you play from now on to your bridge's public replay archive, with your name and country; an opponent is named only if they share too. Organized tournament games are always shared, with both players' names. Archived games with both players named may also be shown on Ember's YouTube channel. Only shared while you are signed in with Discord (Settings > Online > Discord)."
+msgstr "Sends the games you play from now on to your bridge's public replay archive, with your name and country; an opponent is named only if they share too. Organized tournament games are always shared, with both players' names. Archived games with both players named may also be shown on Ember's YouTube channel. Only shared while you are signed in with Discord (Settings > Account > Connections)."
 
 msgid "replays.link"
 msgstr "Play the replay from the link"
@@ -2539,7 +2533,7 @@ msgid "room.table_closed"
 msgstr "Table closed"
 
 msgid "controller.disconnected"
-msgstr "Controller disconnected. Reconnect it, or choose another in Settings > Player & controller."
+msgstr "Controller disconnected. Reconnect it, or choose another in Settings > Controls."
 
 msgid "controller.none"
 msgstr "Choose a gameplay device"
@@ -3889,7 +3883,7 @@ msgstr "The current match is preparing or in progress. Wait for it to finish."
 msgid "room.waiting_other_seat"
 msgstr "Waiting for an opponent to take the other seat. You can change your fighter while waiting."
 msgid "room.controller_required"
-msgstr "Assign or reconnect your controller in Settings > Player & controller."
+msgstr "Assign or reconnect your controller in Settings > Controls."
 msgid "room.ready.cancel_detail"
 msgstr "You are READY. Select to cancel Ready, then choose Change fighter."
 msgid "room.ready.locking"
@@ -6124,9 +6118,6 @@ msgstr "Start {0} f"
 msgid "training.start_unknown"
 msgstr "Start --"
 
-msgid "settings.training_replays"
-msgstr "Training and replays"
-
 msgid "speech.setting"
 msgstr "Speech"
 
@@ -6746,9 +6737,6 @@ msgstr "The game crashed. Send problem reports is on, so its report is being sen
 msgid "launcher.start_failed_sending"
 msgstr "Game startup or injection failed. Send problem reports is on, so its report is being sent. The launcher log is in %APPDATA%\\sf4e\\logs."
 
-msgid "reports.settings_title"
-msgstr "Problem reports"
-
 msgid "reports.sent_list"
 msgstr "Sent reports"
 
@@ -6768,7 +6756,7 @@ msgid "reports.send_always"
 msgstr "Always send"
 
 msgid "reports.send_always_detail"
-msgstr "Send this report now and each later crash's report without asking, with the small dump when the crash wrote one. The dump holds raw memory from the game's threads and can contain private details that log redaction does not remove. At most {0} go without asking in 24 hours, and every report sent counts toward that. Turn this off in Settings > Problem reports."
+msgstr "Send this report now and each later crash's report without asking, with the small dump when the crash wrote one. The dump holds raw memory from the game's threads and can contain private details that log redaction does not remove. At most {0} go without asking in 24 hours, and every report sent counts toward that. Turn this off in Settings > Account > Privacy."
 
 msgid "reports.dump_included"
 msgstr "Crash dump: included."
@@ -6865,7 +6853,7 @@ msgid "controller.connected"
 msgstr "{0} connected."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} connected. You play with the keyboard; to switch, use Change controller in Settings > Player & controller."
+msgstr "{0} connected. You play with the keyboard; to switch, use Change controller in Settings > Controls."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} connected. Open Ember to set up its buttons."
@@ -6918,7 +6906,7 @@ msgid "controllers.game_reads"
 msgstr "The game reads controllers"
 
 msgid "controllers.game_reads_detail"
-msgstr "Let the game read controllers is on, so Ember does not set up or test controllers. Turn it off in Player & controller and restart the game."
+msgstr "Let the game read controllers is on, so Ember does not set up or test controllers. Turn it off in Settings > Controls and restart the game."
 
 msgid "controllers.none"
 msgstr "No controllers connected"
@@ -8739,32 +8727,17 @@ msgstr "Picture size"
 msgid "settings.picture_size_detail"
 msgstr "How big the watched game's picture is. With a mouse you can also drag its grip."
 
-msgid "settings.tab.player"
-msgstr "Player"
-
-msgid "settings.tab.matches"
-msgstr "Matches"
-
 msgid "settings.tab.interface"
 msgstr "Interface"
+
+msgid "settings.tab.audio"
+msgstr "Audio"
 
 msgid "settings.tab.accessibility"
 msgstr "Accessibility"
 
-msgid "settings.tab.online"
-msgstr "Online"
-
-msgid "settings.tab.about"
-msgstr "About"
-
-msgid "settings.group.look"
-msgstr "Look"
-
 msgid "settings.group.sounds"
 msgstr "Sounds"
-
-msgid "settings.group.text"
-msgstr "Text and language"
 
 msgid "settings.group.help"
 msgstr "On-screen help"
@@ -8780,6 +8753,45 @@ msgstr "Open panel"
 
 msgid "settings.panel.close_action"
 msgstr "Close panel"
+
+msgid "settings.tab.controls"
+msgstr "Controls"
+
+msgid "settings.tab.gameplay"
+msgstr "Gameplay"
+
+msgid "settings.tab.system"
+msgstr "System"
+
+msgid "settings.tab.account"
+msgstr "Account"
+
+msgid "settings.group.controller"
+msgstr "Controller"
+
+msgid "settings.group.buttons"
+msgstr "Buttons"
+
+msgid "settings.group.advanced"
+msgstr "Advanced"
+
+msgid "settings.group.screen"
+msgstr "Screen and text"
+
+msgid "settings.group.watched"
+msgstr "Watched game"
+
+msgid "settings.group.privacy"
+msgstr "Privacy"
+
+msgid "settings.group.connections"
+msgstr "Connections"
+
+msgid "settings.group.support"
+msgstr "Support"
+
+msgid "settings.link_detail"
+msgstr "This setting is on {0} · {1}. Select goes there."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -10187,7 +10199,7 @@ msgid "public.failure.sanctioned"
 msgstr "A moderator's case keeps you out of public rooms. Open Public rooms to see why."
 
 msgid "public.failure.discord_required"
-msgstr "Public rooms need a Discord account connected. Connect Discord in Settings > Online > Discord first."
+msgstr "Public rooms need a Discord account connected. Connect Discord in Settings > Account > Connections first."
 
 msgid "public.failure.discord_too_new"
 msgstr "Your Discord account is too new for public rooms. Try again in a few days."
@@ -10196,7 +10208,7 @@ msgid "public.failure.steam_required"
 msgstr "Public rooms need your Steam account. Start the game through Steam."
 
 msgid "public.failure.account_required"
-msgstr "Public rooms need your Steam account or a connected Discord account. Start the game through Steam, or connect Discord in Settings > Online > Discord."
+msgstr "Public rooms need your Steam account or a connected Discord account. Start the game through Steam, or connect Discord in Settings > Account > Connections."
 
 msgid "public.failure.name_refused"
 msgstr "That room name is not allowed. Choose another one."

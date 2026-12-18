@@ -1,6 +1,7 @@
 #include "shell_journey_support.hxx"
 #include "shell_additional_journeys.hxx"
 #include "../session/TrainingCall.hxx"
+#include "../ui/MusicPanel.hxx"
 #include "../training/PracticeSettings.hxx"
 #include "../training/RecordingFile.hxx"
 #include "../netplay/RoomPreferences.hxx"
@@ -18,31 +19,47 @@ void TrainingSettingsAndHome() {
  Harness h;h.Frame();
  std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
  h.Choose("settings");
- Check(h.shell.Navigation().Screen()=="tab-player","Settings did not open on its Player tab");
- // The Interface tab's panels, each with its rows in order. Sounds ends with the way to Music settings.
- const std::pair<const char*,std::vector<std::string>> interfacePanels[]={{"tab-interface/look",{"tv","menu-artwork"}},{"tab-interface/game-themes",{"game-theme-main-menu","game-theme-title","game-theme-chara-select","game-theme-stage-select","game-theme-versus","game-theme-pause-menu","game-theme-network","game-theme-edition-marks","game-theme-buttons","game-theme-menu-sounds","game-theme-battle-hud"}},
-  {"tab-interface/match-hud",{"hud","hud-layout","hud-name-offset","hud-size","hud-position","hud-spacing"}},
+ Check(h.shell.Navigation().Screen()=="tab-account","Settings did not open on its Account tab");
+ // The Controls and Interface tabs' panels, Audio's Sounds and the Player page, each with its rows in order.
+ const std::pair<const char*,std::vector<std::string>> interfacePanels[]={{"tab-controls/controller",{"controllers","capture","keyboard","game-reads-pads"}},
+  {"tab-controls/buttons",{"controls","game-buttons","button-prompts"}},{"tab-controls/advanced",{"lower-input-lag","lower-keyboard-lag"}},
+  {"player",{"name","controllers","capture","keyboard","game-reads-pads","controls","game-buttons","button-prompts","lower-input-lag","lower-keyboard-lag",
+    "borderless","actual-size","faster-display","background-play"}},{"tab-interface/screen",{"language","scale","tv","borderless","actual-size","faster-display","background-play","menu-artwork"}},{"tab-interface/game-themes",{"game-theme-main-menu","game-theme-title","game-theme-chara-select","game-theme-stage-select","game-theme-versus","game-theme-pause-menu","game-theme-network","game-theme-edition-marks","game-theme-buttons","game-theme-menu-sounds","game-theme-battle-hud"}},
+  {"tab-interface/match-hud",{"hud","hud-layout","hud-name-offset","hud-size","hud-position","hud-spacing","match-frame-meter","class-emblems"}},
   {"tab-interface/room-layout",{"arrange-column","arrange-split","arrange-preset","arrange-members","arrange-chat","arrange-tables","arrange-pictures","chat-filter","fight-chat","fight-chat-key",
-   "arrange-picture","arrange-reset"}},
-  {"tab-interface/sounds",{"ready-sound","ready-volume","ready-test","music-settings"}}};
+    "arrange-reset"}},
+  {"tab-interface/watched",{"watched-picture","picture-corner","picture-size"}},
+  {"tab-audio/sounds",{"ready-sound","ready-volume","ready-test"}}};
  for(const auto& [screen,ids]:interfacePanels){
   h.Screen(screen);
   Check(rows.size()==ids.size()&&std::equal(ids.begin(),ids.end(),rows.begin(),[](const std::string& id,const MenuEntry& row){return row.id==id;}),
-   "An Interface panel's rows changed");
+   "A Settings panel's rows changed");
  }
- // Sounds ends with Music settings, which asks the overlay to open them (the F12 panel's Music settings).
- h.Screen("tab-interface/sounds");
- h.actions.clear();h.Choose("music-settings");
- Check(!h.actions.empty()&&std::holds_alternative<ui::OpenMusicSettings>(h.actions.back()),"Music settings did not ask the overlay to open them");
- // Y on Home opens them too, for the pad (F12 is a key a Steam Deck has not got).
+ // Audio's Music panel is the music player's own rows (the F12 panel's Music settings), and a press there
+ // goes to the game side as the panel's does.
+ h.Screen("tab-audio/music");
+ {const auto has=[&](const char* id){return std::any_of(rows.begin(),rows.end(),[&](const MenuEntry& row){return row.id==id;});};
+  Check(has("now")&&has("volume")&&has("music-library")&&has("music-mix")&&has("music-menu")&&has("music-match")&&has("music-folder"),"Audio's Music panel lost a row of the music settings");}
+ h.actions.clear();h.Choose("music-rescan");
+ Check(!h.actions.empty()&&std::holds_alternative<commands::Music>(h.actions.back()),"A press on a music row was not sent to the game side");
+ h.Choose("music-mix");
+ Check(h.shell.Navigation().Screen()==ui::MusicMixScreen,"My mix did not open from Settings");
+ h.Press(MenuInput::Back);
+ // Y on Home opens that panel, for the pad (F12 is a key a Steam Deck has not got).
  h.shell.Navigation().Home();h.Frame();
- h.actions.clear();h.Press(MenuInput::Options);
- Check(!h.actions.empty()&&std::holds_alternative<ui::OpenMusicSettings>(h.actions.back()),"Y on Home did not ask the overlay to open the music settings");
+ h.Press(MenuInput::Options);
+ h.Frame();
+ Check(h.shell.Navigation().Screen()==ui::SettingsMusicScreen&&std::any_of(rows.begin(),rows.end(),[](const MenuEntry& row){return row.id=="music-library";}),
+  "Y on Home did not open Settings' Music panel with the player's rows");
+ h.shell.Navigation().Home();h.Frame();
  // The menus theme is off without themes. Right picks the first and saves it,
  // and its panel lists the game's own and the themes side by side.
  h.Screen("tab-interface/game-themes");
  Check(!rows.front().enabled&&!rows.back().enabled,"A part's theme was offered without any themes");
  h.view.gameThemes[netplay::GameThemeMainMenu]={"Neon","Blue"};h.Frame();
+ // Every part's value makes room for the widest theme of any part, so the arrows stand in one line.
+ Check(rows.front().widthWith&&rows.front().widthWith==rows.back().widthWith&&
+  std::find(rows.back().widthWith->begin(),rows.back().widthWith->end(),"Neon")!=rows.back().widthWith->end(),"The theme rows do not share one value width");
  Check(!rows.back().enabled,"The battle HUD theme was offered with themes that have only a main menu");
  Check(rows.front().choices.size()==3&&rows.front().choices[1].label=="Neon"&&rows.front().chosen=="#0","The menus theme's panel did not list the game's own and the themes");
  h.FocusOn("game-theme-main-menu");h.Press(MenuInput::Right);h.Frame(0,45);
@@ -63,13 +80,12 @@ void TrainingSettingsAndHome() {
  h.FocusOn("chat-filter");h.Press(MenuInput::Left);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.chatFilter;}),"Turning the chat filter off did not save it");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
- h.Screen("tab-matches/training-replays");
- Check(rows.size()==7&&rows[0].id=="match-frame-meter"&&rows[1].id=="training-auto-ready"&&rows[2].id=="replay-save-watched"&&rows[3].id=="replay-share"&&rows[4].id=="watched-picture"&&
-  rows[5].id=="picture-corner"&&rows[6].id=="picture-size","Training and replays settings order wrong");
- Check(rows[1].detail==loc::Tf("settings.training_auto_ready_detail",room::TrainingCall::ReadyWindowMs/1000),"Auto-ready detail lost runtime deadline");
- h.FocusOn("match-frame-meter");h.Press(MenuInput::Right);h.Frame(0,45);
+ h.Screen("tab-gameplay/training");
+ Check(rows.size()==1&&rows[0].id=="training-auto-ready","Gameplay's Training panel rows changed");
+ Check(rows[0].detail==loc::Tf("settings.training_auto_ready_detail",room::TrainingCall::ReadyWindowMs/1000),"Auto-ready detail lost runtime deadline");
+ h.Screen("tab-interface/match-hud");h.FocusOn("match-frame-meter");h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.matchFrameMeter;}),"Match frame meter did not save from new screen");
- h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.FocusOn("training-auto-ready");h.Press(MenuInput::Right);h.Frame(0,45);
+ h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Screen("tab-gameplay/training");h.Frame();h.FocusOn("training-auto-ready");h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.trainingAutoReady;}),"Training auto-ready did not save from new screen");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
  // Speech starts off, and its other rows wait for it. (Turning it on here
@@ -77,13 +93,13 @@ void TrainingSettingsAndHome() {
  h.Screen("tab-access/speech");
  Check(rows.size()==11&&rows[0].id=="speech"&&rows[0].enabled&&rows[0].adjustable&&!rows[1].enabled&&!rows[5].enabled,"Accessibility rows wrong while speech is off");
  // Country opens its picker on the saved choice; a country saves and goes back to Settings.
- h.Screen("tab-player/country");h.Choose("country");
+ h.Screen("tab-account/country");h.Choose("country");
  Check(h.shell.Navigation().Screen()=="country"&&h.shell.Navigation().Focus()=="country-auto","The country picker did not open on Automatic");
  // The board shows one letter's countries: typing J shows Japan's.
  ImGui::GetIO().AddInputCharactersUTF8("J");h.Frame();h.Frame();
  h.shell.Navigation().Focus("country-JP",rows);h.Press(MenuInput::Select);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.country==CountryPreference::Of(CountryCode::Parsed("JP"));}),"A picked country did not save");
- Check(h.shell.Navigation().Screen()=="tab-player/country","Choosing a country did not go back to Settings");
+ Check(h.shell.Navigation().Screen()=="tab-account/country","Choosing a country did not go back to Settings");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
  h.Screen("home");
  Check(std::any_of(rows.begin(),rows.end(),[](const MenuEntry& row){return row.id=="training";}),"Home lost its Training row");
@@ -108,10 +124,11 @@ void TrainingSettingsAndHome() {
  for(const bool publicRoom:{false,true,false}){
   JoinedRoom(h,9);h.view.room.serverOwned=publicRoom;h.view.canEditPreferences=false;
   std::vector<MenuEntry> shown;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& entries){shown=entries;});
-  h.Frame();h.Screen("tab-matches/training-replays");
-  Check(!shown.empty()&&shown[0].id=="match-frame-meter"&&!shown[0].enabled,"Frame meter row changed in a room");
-  Check(shown[0].value==loc::T("common.on")&&h.view.preferences.matchFrameMeter,"A public room lost the saved frame meter choice");
-  Check(shown[0].detail==loc::T(publicRoom?"settings.match_frame_meter_private":"settings.match_frame_meter_detail"),"Frame meter detail ignores the room kind");
+  h.Frame();h.Screen("tab-interface/match-hud");
+  const auto meter=std::find_if(shown.begin(),shown.end(),[](const MenuEntry& e){return e.id=="match-frame-meter";});
+  Check(meter!=shown.end()&&!meter->enabled,"Frame meter row changed in a room");
+  Check(meter->value==loc::T("common.on")&&h.view.preferences.matchFrameMeter,"A public room lost the saved frame meter choice");
+  Check(meter->detail==loc::T(publicRoom?"settings.match_frame_meter_private":"settings.match_frame_meter_detail"),"Frame meter detail ignores the room kind");
   Check(saves()==savedBefore,"Entering a room saved preferences");
  }
  SetMenuEntriesProbe({});
@@ -282,7 +299,7 @@ void PracticeRoomCreate() {
  h.Screen("online");h.Choose("create");h.FocusOn("visibility");h.Press(MenuInput::Right);
  Check(row("practice-room")==rows.end()&&row("room-type")!=rows.end()&&row("time")!=rows.end(),"Public Create offered Practice room, or no room type");
  h.Press(MenuInput::Left);
- h.Screen("tab-matches/defaults");
+ h.Screen("tab-gameplay/defaults");
  Check(row("practice-room")==rows.end()&&row("room-type")==rows.end()&&row("time")!=rows.end(),"Gameplay defaults offered Practice room or a room type");
  SetMenuEntriesProbe({});
 }
@@ -322,7 +339,7 @@ void DelayPolicyCreate() {
  Check(row("delay-policy")->value==loc::T("room.delay_policy.own"),"The delay policy did not turn back");
  h.Choose("host");
  Check(Is<commands::HostRoom>(h.actions.back(),[](const commands::HostRoom& r){return r.charter.delayPolicy==room::DelayPolicy::Own;}),"Create room did not ask for each player's own delay again");
- h.Screen("tab-matches/defaults");
+ h.Screen("tab-gameplay/defaults");
  Check(row("delay-policy")!=rows.end(),"Gameplay defaults did not offer the delay policy");
  SetMenuEntriesProbe({});
 }

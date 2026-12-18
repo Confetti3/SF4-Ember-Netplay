@@ -522,9 +522,6 @@ msgstr "Kies je hoofdpersonage"
 msgid "screen.about"
 msgstr "Hulp en info"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Kameruitnodiging"
 
@@ -629,9 +626,6 @@ msgstr "Relais"
 
 msgid "network.relay_chip"
 msgstr "Relais: {0}"
-
-msgid "network.relay_detail"
-msgstr "De relaisserver die je spel helpt andere spelers te vinden. Matchverkeer loopt er alleen via als een directe verbinding niet mogelijk is."
 
 msgid "network.relay_connected"
 msgstr "{0} · verbonden"
@@ -877,7 +871,7 @@ msgid "replays.share"
 msgstr "Mijn replays delen"
 
 msgid "replays.share_detail"
-msgstr "Stuurt de wedstrijden die je vanaf nu speelt naar het openbare replay-archief van je bridge, met je naam en je land; een tegenstander wordt alleen genoemd als die ook deelt. Georganiseerde toernooiwedstrijden worden altijd gedeeld, met de namen van beide spelers. Gearchiveerde wedstrijden waarin beide spelers genoemd worden, kunnen ook op Embers YouTube-kanaal verschijnen. Wordt alleen gedeeld zolang je met Discord bent aangemeld (Instellingen > Online > Discord)."
+msgstr "Stuurt de wedstrijden die je vanaf nu speelt naar het openbare replay-archief van je bridge, met je naam en je land; een tegenstander wordt alleen genoemd als die ook deelt. Georganiseerde toernooiwedstrijden worden altijd gedeeld, met de namen van beide spelers. Gearchiveerde wedstrijden waarin beide spelers genoemd worden, kunnen ook op Embers YouTube-kanaal verschijnen. Wordt alleen gedeeld zolang je met Discord bent aangemeld (Instellingen > Account > Koppelingen)."
 
 msgid "replays.link"
 msgstr "Replay uit de link afspelen"
@@ -2533,7 +2527,7 @@ msgid "room.table_closed"
 msgstr "Tafel gesloten"
 
 msgid "controller.disconnected"
-msgstr "Controller losgekoppeld. Verbind hem opnieuw of kies een andere in Instellingen > Speler en controller."
+msgstr "Controller losgekoppeld. Verbind hem opnieuw of kies een andere in Instellingen > Besturing."
 
 msgid "controller.none"
 msgstr "Kies een spelcontroller"
@@ -4048,7 +4042,7 @@ msgid "room.waiting_other_seat"
 msgstr "Wachten tot een tegenstander de andere plek inneemt. Je kunt intussen je personage wijzigen."
 
 msgid "room.controller_required"
-msgstr "Wijs je controller toe of sluit hem opnieuw aan via Instellingen > Speler en controller."
+msgstr "Wijs je controller toe of sluit hem opnieuw aan via Instellingen > Besturing."
 
 msgid "room.ready.cancel_detail"
 msgstr "Je bent KLAAR. Selecteer om Klaar te annuleren en kies daarna Personage wijzigen."
@@ -6516,9 +6510,6 @@ msgstr "Start {0} f"
 msgid "training.start_unknown"
 msgstr "Start --"
 
-msgid "settings.training_replays"
-msgstr "Training en replays"
-
 msgid "speech.setting"
 msgstr "Spraak"
 
@@ -7137,9 +7128,6 @@ msgstr "Het spel is gecrasht. Probleemrapporten versturen staat aan, dus het rap
 msgid "launcher.start_failed_sending"
 msgstr "Starten of injectie mislukt. Probleemrapporten versturen staat aan, dus het rapport wordt verstuurd. Het launcherlogboek staat in %APPDATA%\\sf4e\\logs."
 
-msgid "reports.settings_title"
-msgstr "Probleemrapporten"
-
 msgid "reports.sent_list"
 msgstr "Verzonden rapporten"
 
@@ -7159,7 +7147,7 @@ msgid "reports.send_always"
 msgstr "Altijd versturen"
 
 msgid "reports.send_always_detail"
-msgstr "Verstuurt dit rapport en vanaf nu het rapport van elke volgende crash zonder te vragen, met de kleine dump als de crash die heeft geschreven. De dump bevat ruw geheugen van de threads van het spel en kan privégegevens bevatten die, anders dan in de logs, niet worden verwijderd. Hoogstens {0} gaan er in 24 uur zonder vragen weg, en elk verstuurd rapport telt mee. Zet het uit in Instellingen, Probleemrapporten."
+msgstr "Verstuurt dit rapport en vanaf nu het rapport van elke volgende crash zonder te vragen, met de kleine dump als de crash die heeft geschreven. De dump bevat ruw geheugen van de threads van het spel en kan privégegevens bevatten die, anders dan in de logs, niet worden verwijderd. Hoogstens {0} gaan er in 24 uur zonder vragen weg, en elk verstuurd rapport telt mee. Zet het uit in Instellingen, Account > Privacy."
 
 msgid "reports.dump_included"
 msgstr "Crashdump: inbegrepen."
@@ -7255,7 +7243,7 @@ msgid "controller.connected"
 msgstr "{0} is verbonden."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} is verbonden. Je speelt met het toetsenbord; gebruik Controller wijzigen in Instellingen > Speler en controller om te wisselen."
+msgstr "{0} is verbonden. Je speelt met het toetsenbord; gebruik Controller wijzigen in Instellingen > Besturing om te wisselen."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} is verbonden. Open Ember om de knoppen in te stellen."
@@ -7306,7 +7294,7 @@ msgid "controllers.game_reads"
 msgstr "Het spel leest controllers"
 
 msgid "controllers.game_reads_detail"
-msgstr "Laat het spel controllers lezen staat aan, dus Ember stelt controllers niet in en test ze niet. Zet het uit in Speler en controller en start het spel opnieuw."
+msgstr "Laat het spel controllers lezen staat aan, dus Ember stelt controllers niet in en test ze niet. Zet het uit in Besturing en start het spel opnieuw."
 
 msgid "controllers.none"
 msgstr "Geen controllers verbonden"
@@ -9127,32 +9115,17 @@ msgstr "Grootte van het beeld"
 msgid "settings.picture_size_detail"
 msgstr "Hoe groot het beeld van de bekeken wedstrijd is. Met een muis kun je ook aan de greep slepen."
 
-msgid "settings.tab.player"
-msgstr "Speler"
-
-msgid "settings.tab.matches"
-msgstr "Wedstrijden"
-
 msgid "settings.tab.interface"
 msgstr "Interface"
+
+msgid "settings.tab.audio"
+msgstr "Audio"
 
 msgid "settings.tab.accessibility"
 msgstr "Toegankelijkheid"
 
-msgid "settings.tab.online"
-msgstr "Online"
-
-msgid "settings.tab.about"
-msgstr "Over"
-
-msgid "settings.group.look"
-msgstr "Uiterlijk"
-
 msgid "settings.group.sounds"
 msgstr "Geluiden"
-
-msgid "settings.group.text"
-msgstr "Tekst en taal"
 
 msgid "settings.group.help"
 msgstr "Hulp op het scherm"
@@ -9168,6 +9141,45 @@ msgstr "Paneel openen"
 
 msgid "settings.panel.close_action"
 msgstr "Paneel sluiten"
+
+msgid "settings.tab.controls"
+msgstr "Besturing"
+
+msgid "settings.tab.gameplay"
+msgstr "Gameplay"
+
+msgid "settings.tab.system"
+msgstr "Systeem"
+
+msgid "settings.tab.account"
+msgstr "Account"
+
+msgid "settings.group.controller"
+msgstr "Controller"
+
+msgid "settings.group.buttons"
+msgstr "Knoppen"
+
+msgid "settings.group.advanced"
+msgstr "Geavanceerd"
+
+msgid "settings.group.screen"
+msgstr "Scherm en tekst"
+
+msgid "settings.group.watched"
+msgstr "Bekeken partij"
+
+msgid "settings.group.privacy"
+msgstr "Privacy"
+
+msgid "settings.group.connections"
+msgstr "Koppelingen"
+
+msgid "settings.group.support"
+msgstr "Ondersteuning"
+
+msgid "settings.link_detail"
+msgstr "Deze instelling staat bij {0} · {1}. Selecteren gaat erheen."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -10574,7 +10586,7 @@ msgid "public.failure.sanctioned"
 msgstr "Een zaak van een moderator houdt je buiten openbare kamers. Open Openbare kamers om te zien waarom."
 
 msgid "public.failure.discord_required"
-msgstr "Openbare kamers vereisen een gekoppeld Discord-account. Discord koppelen in Instellingen > Online > Discord eerst."
+msgstr "Openbare kamers vereisen een gekoppeld Discord-account. Discord koppelen in Instellingen > Account > Koppelingen eerst."
 
 msgid "public.failure.discord_too_new"
 msgstr "Je Discord-account is te nieuw voor openbare kamers. Probeer het over een paar dagen opnieuw."
@@ -10583,7 +10595,7 @@ msgid "public.failure.steam_required"
 msgstr "Openbare kamers vereisen je Steam-account. Start het spel via Steam."
 
 msgid "public.failure.account_required"
-msgstr "Openbare kamers vereisen je Steam-account of een gekoppeld Discord-account. Start het spel via Steam, of koppel Discord in Instellingen > Online > Discord."
+msgstr "Openbare kamers vereisen je Steam-account of een gekoppeld Discord-account. Start het spel via Steam, of koppel Discord in Instellingen > Account > Koppelingen."
 
 msgid "public.failure.name_refused"
 msgstr "Die kamernaam is niet toegestaan. Kies een andere."

@@ -326,7 +326,7 @@ Watching and In the room, each with a ping such as Direct 46 ms or Relay
   Pictures (each player's fighter in their costume, or the game's
   portraits), Picture and Restore defaults. These, each panel's Hide and
   Show, and the watched game's picture (Picture here or in More…, and its
-  corner and size under Settings > Matches) are saved while you are in the
+  corner and size under Settings > Interface > Watched game) are saved while you are in the
   room and not fighting, watching a game included; the rest of Settings is
   locked until you leave.
 - **Watching:** with the watched game's picture on, the board shows it large

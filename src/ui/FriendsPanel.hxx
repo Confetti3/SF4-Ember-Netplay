@@ -189,8 +189,8 @@ public:
     static constexpr const char* VisitScreen = "friends-visit";
     // The panel as a source of Notifications: what it publishes there is keyed by its rows' ids.
     static constexpr const char* Source = "friends";
-    // Settings, Online, Friends: the panel of Appear offline, the friend code and Turn off friends (Turn on friends, once off).
-    static constexpr const char* SettingsScreen = "tab-online/friends";
+    // Settings, Account, Friends: the panel of Appear offline, the friend code and Turn off friends (Turn on friends, once off).
+    static constexpr const char* SettingsScreen = "tab-account/friends";
     // The Friends screen is offered to this player: friends exist for their account and service, whether listed yet or not
     // (Notifications' Friends row shows exactly then).
     bool Offered(const ShellView& view) const;
@@ -259,7 +259,7 @@ public:
     bool DrawFind(const ShellView& view, const MenuEntry& row, ImVec2 min, ImVec2 max) const;
     // The header's chips and the hint bar's shortcuts, and the popout asked for opened on its row.
     void Dress(const ShellView& view, const std::string& screen, const std::vector<MenuEntry>& rows, GameMenu& menu);
-    // Settings, Online, Friends: Appear offline, the friend code (Select asks for a new one) and Turn off friends,
+    // Settings, Account, Friends: Appear offline, the friend code (Select asks for a new one) and Turn off friends,
     // each disabled with the state's words while the friends cannot be used.
     std::vector<MenuEntry> SettingsRows(const ShellView& view);
     // A room member's Add friend (and Accept request, `accepts`: the bridge accepts a mutual request) and Block, by
@@ -306,6 +306,8 @@ private:
     void Accept(const ShellView& view, const std::string& request, const std::string& row, const Submit& submit);
     void TakeInvite(const ShellView& view, const std::string& invite, const Submit& submit);
     void Dismiss(const ShellView& view, const std::string& invite, const Submit& submit);
+    // A row whose change is in flight reads "..." and is no switch while it waits (a switch would show the old state).
+    void MarkIfPending(MenuEntry& row) const;
 
     // The text typed on Find a player: a name, or a friend code.
     std::string bridge_, typed_, said_, focus_;

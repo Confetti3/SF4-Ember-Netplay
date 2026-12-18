@@ -9,6 +9,7 @@
 #include "../common/FighterCatalog.hxx"
 #include "../common/TrainingEntry.hxx"
 #include "../common/GameDisplayConfig.hxx"
+#include "../common/MusicPlan.hxx"
 #include "../discord/Presence.hxx"
 #include "../netplay/InputAssignment.hxx"
 #include "../netplay/TableSetup.hxx"
@@ -153,6 +154,8 @@ struct ShellView {
     std::uint64_t padHintUntil = 0;
     gamepads::Layer padLayer = gamepads::Layer::Active;
     bool padLayerPending = false, runningControllerLayer = true;
+    // What the music player reports (MusicPanel.hxx), for Settings' Music panel.
+    music::Status music;
     // The themes in <game>\ember\themes with each part (netplay::GameThemePart), by name.
     std::array<std::vector<std::string>, netplay::GameThemePartCount> gameThemes;
     // What Ember knows about some of those themes (netplay::GameThemeNote), by name.

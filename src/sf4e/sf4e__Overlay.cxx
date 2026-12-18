@@ -438,6 +438,7 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
     view.padLayerPending = snapshot.padLayerPending; view.runningControllerLayer = snapshot.runningControllerLayer;
     view.gameThemes = snapshot.gameThemes;
     view.gameThemeNotes = snapshot.gameThemeNotes;
+    view.music = snapshot.music;
     view.pads = snapshot.pads; view.captureCandidate = snapshot.captureCandidate;
     view.inputCapture = snapshot.inputCapture;
     view.controllerReady = snapshot.controllerReady;
@@ -504,7 +505,6 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
 			sf4e::selection::ToNative(pick, lobbyConditions);
 			return true;
 		}
-		if (std::holds_alternative<sf4e::ui::OpenMusicSettings>(action)) { sf4e::ui::ShowMusicSettings("Music settings"); return true; }
 		// Training select's Start: the main menu enters Training with these
 		// once it is idle (GameEvents::TrainingMode). Not from a room or match.
 		if (std::holds_alternative<sf4e::ui::StartTraining>(action)) {

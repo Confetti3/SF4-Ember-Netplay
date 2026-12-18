@@ -1,6 +1,7 @@
 #include "GameMenu.hxx"
 #include "V2.hxx"
 #include "ControllerNavigation.hxx"
+#include "MenuRows.hxx"
 #include "RowId.hxx"
 #include "../common/Localization.hxx"
 #include "Theme.hxx"
@@ -297,6 +298,7 @@ void GameMenu::ReadFrame(Frame& f) {
     {const auto open=std::find_if(entries.begin(),entries.end(),[&](const MenuEntry& e){return e.id==navigation.DialogId();});
      // As the value panel last drew it (its column's width), else as the popup does.
      navigation.choiceColumns=navigation.Choosing()&&open!=entries.end()?(open->popout?1:valuesAcross_?valuesAcross_:MenuChoiceLayout(open->choices).across):1;}
+    navigation.SetStrip(HasCurrentTab());
     f.action=toast?MenuAction{}:navigation.Update(menuInput,entries,f.columns,true,true);
     f.acceptEditText=f.action.kind==MenuAction::SubmitText;
     if(f.acceptEditText)f.action={};
@@ -318,11 +320,15 @@ void GameMenu::ReadFrame(Frame& f) {
     const auto focusedEntry=std::find_if(entries.begin(),entries.end(),[&](const MenuEntry& e){return e.id==navigation.Focus();});
     MenuEntry presentationEntry;
     if(focusedEntry!=entries.end()) { presentationEntry=*focusedEntry; presentationEntry.enabled=feedback_.Enabled(*focusedEntry); }
-    const bool adjustable=!dialog&&focusedEntry!=entries.end()&&MenuSteps(presentationEntry)&&presentationEntry.enabled;
-    const char* primary=!listEnabled?nullptr:dialog?(dialogSelect.empty()?nullptr:dialogSelect.c_str()):MenuPrimaryHint(focusedEntry==entries.end()?nullptr:&presentationEntry);
+    // The focused tab strip is read as its current tab, with nothing to select.
+    const bool tabFocus=navigation.TabsFocused()&&HasCurrentTab();
+    if(tabFocus) { presentationEntry=InfoRow(tabs[tab].first,tabs[tab].second,{},{}); }
+    const MenuEntry* spokenFocus=tabFocus||focusedEntry!=entries.end()?&presentationEntry:nullptr;
+    const bool adjustable=!dialog&&spokenFocus&&MenuSteps(presentationEntry)&&presentationEntry.enabled;
+    const char* primary=!listEnabled?nullptr:dialog?(dialogSelect.empty()?nullptr:dialogSelect.c_str()):MenuPrimaryHint(spokenFocus);
     // The on-screen keyboard's key the pad is on is its highlighted button.
     const std::string key=SpokenKey(entries);
-    Narrate(f.title,entries,focusedEntry==entries.end()?nullptr:&presentationEntry,!key.empty()?key:dialog?dialogSelect:std::string(),primary,adjustable,now,describe);
+    Narrate(f.title,entries,spokenFocus,tabFocus,!key.empty()?key:dialog?dialogSelect:std::string(),primary,adjustable,now,describe);
 }
 MenuAction GameMenu::Finish(Frame& f) {
     const auto& entries=f.entries;
@@ -372,10 +378,16 @@ void GameMenu::DrawListCard(ImVec2 listMin,ImVec2 listMax,ImVec2 rowMin,ImVec2 r
 // The narrator follows every frame, so turning speech on says the new value
 // instead of the whole screen. describe is a press of the accessibility button
 // (RT, F2); F1 also stops speech while a menu shows.
-void GameMenu::Narrate(const char* title,const std::vector<MenuEntry>& entries,const MenuEntry* focus,const std::string& button,const char* primary,bool adjustable,double now,bool describe) {
+void GameMenu::Narrate(const char* title,const std::vector<MenuEntry>& entries,const MenuEntry* focus,bool tabFocus,const std::string& button,const char* primary,bool adjustable,double now,bool describe) {
     SpokenFrame frame{title,focus};
     frame.entries=&entries;
     frame.page=&pageWords;
+    // A chip joins its parts with a middle dot ("Save watched · On"), which a voice reads as a pause.
+    for(const auto& chip:headerChips){
+        std::string words=chip.text;
+        for(std::size_t dot;(dot=words.find(" \xC2\xB7 "))!=std::string::npos;)words.replace(dot,4,", ");
+        frame.chips.push_back(std::move(words));
+    }
     frame.notice=!notice_.empty()&&!noticeAsked_;
     for(const auto& noticeButton:noticeButtons_)frame.buttons.push_back(noticeButton.label);
     frame.accessKey=AccessibilityKeyName();
@@ -390,6 +402,8 @@ void GameMenu::Narrate(const char* title,const std::vector<MenuEntry>& entries,c
             ++frame.count;
         }
     }
+    // On the tab strip the place is the tab's among the tabs.
+    if(tabFocus){frame.index=static_cast<std::size_t>(tab);frame.count=tabs.size();}
     frame.button=button;
     if(!button.empty()) {
         const auto& owner=navigation.Editing()?navigation.EditingId():navigation.DialogId();
