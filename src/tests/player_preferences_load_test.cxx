@@ -96,21 +96,20 @@ static void RoomTemplateRoundTrip() {
         p.roomTableCount = 3; p.roomWiredOnly = true; p.roomMaxPingMs = 80; p.roomFriendsHidden = true;
         (isPublic ? p.publicTableRules : p.tableRules).format = sf4e::room::SetFormat::Ft5;
         const auto saved = RoomTemplate::FromCreate(p, true, TableSetup::Same(isPublic ? p.publicTableRules : p.tableRules), "T");
-        Check(saved.Valid() && saved.practice == !isPublic && saved.friendsHidden, "Create's rows did not make a valid template");
+        CHECK_MSG(saved.Valid() && saved.practice == !isPublic && saved.friendsHidden, "%s", "Create's rows did not make a valid template");
         PlayerPreferences q;
         q.roomFriendsHidden = false;
         saved.ApplyTo(q);
-        Check(q.roomName == p.roomName && q.roomCapacity == p.roomCapacity && q.roomPublic == isPublic && q.roomDelayPolicy == p.roomDelayPolicy &&
-            q.roomTableCount == 3 && q.roomWiredOnly && q.roomMaxPingMs == 80 && (isPublic ? q.publicTableRules : q.tableRules) == (isPublic ? p.publicTableRules : p.tableRules),
-            "A room field did not survive the template");
-        Check(q.roomFriendsHidden == !isPublic, "Hidden was not kept for a private template only");
+        CHECK_MSG(q.roomName == p.roomName && q.roomCapacity == p.roomCapacity && q.roomPublic == isPublic && q.roomDelayPolicy == p.roomDelayPolicy &&
+            q.roomTableCount == 3 && q.roomWiredOnly && q.roomMaxPingMs == 80 && (isPublic ? q.publicTableRules : q.tableRules) == (isPublic ? p.publicTableRules : p.tableRules), "%s", "A room field did not survive the template");
+        CHECK_MSG(q.roomFriendsHidden == !isPublic, "%s", "Hidden was not kept for a private template only");
     }
     PlayerPreferences keeps;
     keeps.roomFriendsHidden = true;
     RoomTemplate pub;
     pub.isPublic = true;
     pub.ApplyTo(keeps);
-    Check(keeps.roomFriendsHidden, "A public template reset the player's Hidden default");
+    CHECK_MSG(keeps.roomFriendsHidden, "%s", "A public template reset the player's Hidden default");
 }
 int main() {
 RoomTemplateRoundTrip();
