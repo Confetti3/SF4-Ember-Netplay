@@ -922,8 +922,8 @@ void TestUnreadyWithdrawsAParkedReady() {
 		CHECK(r.transport->sent[i].value("type", json()) != json(protocol::MT_ROOM_ACTION));
 	std::cout << "TestUnreadyWithdrawsAParkedReady passed\n";
 }
-// A watcher away from the main menu, in a joined room and fighting no game
-// here, saves the settings the room leaves open the way the shell sends them
+// A watcher away from the main menu, its watched game streaming (its own match
+// Playing), saves the settings the room leaves open the way the shell sends them
 // (ShellView::CanEditRoomSettings, netplay::RoomSettingsOpen): the runtime takes
 // what was sent, all of it, publishes it, which is what the shell's
 // UpdatePreferenceSave waits to see, and the writer saves it. A button layout
@@ -940,12 +940,12 @@ void TestWatcherSavesRoomSettings() {
 	prefs::UseDirectoryForTest(directory.wstring());
 	prefs::StartPersistence();
 	{
-		RuntimeRoom r;
-		auto& runtime = *r.runtime;
-		r.Projection(1);
+		WatchedGame game(false);
+		StreamWatchedGame(game);
+		auto& runtime = *game.r.runtime;
 		internal::SetAtMainMenuForTest(false);
 		const auto session = runtime.controller.GetSnapshot();
-		CHECK(session.room == netplay::RoomState::Joined && !netplay::Fighting(session.match));
+		CHECK(session.room == netplay::RoomState::Joined && netplay::Fighting(session.match) && internal::WatchedGameNow().Active());
 		CHECK(!internal::CurrentGates().canEditPreferences);
 		auto sent = runtime.preferences;
 		sent.roomColumn = sent.roomColumn == netplay::MaxRoomColumn ? netplay::MinRoomColumn : netplay::MaxRoomColumn;
@@ -958,10 +958,6 @@ void TestWatcherSavesRoomSettings() {
 		CHECK_MSG(runtime.error.empty(), "%s", runtime.error.c_str());
 		CHECK(runtime.preferences.roomColumn == sent.roomColumn && runtime.preferences.roomShowChat == sent.roomShowChat);
 		CHECK(runtime.preferences.buttonLayouts == sent.buttonLayouts);
-		internal::Publish();
-		const auto published = facade::GetRuntimeSnapshotShared();
-		CHECK(published->preferences.roomColumn == sent.roomColumn && published->preferences.roomShowChat == sent.roomShowChat);
-		CHECK(published->preferences.buttonLayouts == sent.buttonLayouts);
 		const auto deadline = GetTickCount64() + 5000;
 		while (prefs::PersistencePending() && GetTickCount64() < deadline) Sleep(10);
 		CHECK(!prefs::PersistencePending() && prefs::PersistenceError().empty());
@@ -980,12 +976,21 @@ void TestWatcherSavesRoomSettings() {
 		};
 		edit();
 		CHECK(runtime.preferences.buttonLayouts == sent.buttonLayouts);
+		// Checked as published once the stream is left and its battle closed:
+		// Publish under a live stream needs the game itself, and a test has none.
+		SubmitStopWatching(game); internal::DrainCommands(true); facade::NotifyRuntimeMatchEnded(); game.Tick();
+		CHECK(!netplay::Fighting(runtime.controller.GetSnapshot().match));
+		internal::Publish();
+		const auto published = facade::GetRuntimeSnapshotShared();
+		CHECK(published->preferences.roomColumn == sent.roomColumn && published->preferences.roomShowChat == sent.roomShowChat);
+		CHECK(published->preferences.buttonLayouts == sent.buttonLayouts);
 		internal::SetAtMainMenuForTest(true);
 		edit();
 		const auto taken = std::find_if(runtime.preferences.buttonLayouts.begin(), runtime.preferences.buttonLayouts.end(),
 			[&](const gamepads::StoredLayout& layout) { return layout.identity == pad; });
 		CHECK(taken != runtime.preferences.buttonLayouts.end() && taken->buttons == edited);
 		internal::SetAtMainMenuForTest(std::nullopt);
+		facade::ClearMatchNotice();
 	}
 	prefs::StopPersistence();
 	prefs::UseDirectoryForTest({});
