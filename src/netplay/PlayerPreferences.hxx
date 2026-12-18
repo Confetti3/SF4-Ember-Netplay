@@ -393,8 +393,7 @@ struct PlayerPreferences {
             const auto& layout = buttonLayouts[i];
             const auto bad = gamepads::ForeignButton(layout.buttons);
             if (bad != layout.buttons.size()) return "button layout " + std::to_string(i) + ": button " + std::to_string(bad) + " holds mask 0x" + HexOf(layout.buttons[bad]);
-            if (!gamepads::ValidBoundButtons(layout.bound)) return "button layout " + std::to_string(i) + ": bound buttons";
-            if (!gamepads::ValidExtraCopies(layout.extras)) return "button layout " + std::to_string(i) + ": extra copies";
+            if (!gamepads::ValidProfile(layout)) return "button layout " + std::to_string(i) + ": bound buttons, extra copies or View and Start";
         }
         if (!gamepads::ValidProfiles(layoutProfiles)) return "layout profiles";
         if (!gamepads::Valid(buttonPrompts)) return "button prompts";

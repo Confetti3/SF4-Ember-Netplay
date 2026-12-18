@@ -301,6 +301,9 @@ static void ButtonPromptRoundTrips(const Path& root) {
             Json(1.5),Json("Xbox"),Json(false),Json(nullptr),Json::array({1})})
         CHECK(netplay::ReadButtonPrompts({{"buttonPrompts",bad}})==gamepads::ButtonPrompts::Automatic);
     netplay::PlayerPreferences invalid; invalid.buttonPrompts=static_cast<gamepads::ButtonPrompts>(4); CHECK(!invalid.Valid());
+    // A pad's stored View or Start holding a bit outside the fight functions is as invalid as a profile's.
+    netplay::PlayerPreferences badSystem; badSystem.buttonLayouts.emplace_back(); CHECK(badSystem.Valid());
+    badSystem.buttonLayouts[0].system[gamepads::StartButton]=0x1000u; CHECK(!badSystem.Valid());
 }
 
 // The country is kept in the netplay section as "auto", "hidden" or a code;
