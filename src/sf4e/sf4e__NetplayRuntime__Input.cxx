@@ -219,7 +219,7 @@ namespace {
 // (ShellView::CanEditRoomSettings), read from the gates and the controller now.
 bool CanEditRoomSettingsNow() {
     const auto session = runtime->controller.GetSnapshot();
-    return CurrentGates().canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match);
+    return CurrentGates().canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match, WatchedGameNow().Active());
 }
 }
 

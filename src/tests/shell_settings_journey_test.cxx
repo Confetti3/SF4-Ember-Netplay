@@ -105,6 +105,25 @@ void RoomSettingsFollowOneRule() {
  Check(drawn.Value("arrange-column") != stepped && RoomSaves(h, third) == 1, "The picture's grip did not drag and save the column after the fight");
 }
 
+// A watcher's match is Playing as a fighter's is, but the game is only watched
+// (ShellView::watchedGame), so the room's settings stay open: the board's Hide
+// folds Members and is saved.
+void WatcherHidesRoomPanels() {
+ using namespace sf4e;
+ Harness h; h.Frame();
+ InRoom(h, 22);
+ h.view.atMainMenu = false; h.view.session.match = netplay::MatchState::Playing; h.view.watchedGame = {0, 7};
+ Check(h.view.CanEditRoomSettings(), "Watching a game closed the room's settings");
+ Drawn drawn;
+ h.Screen("room"); h.Frame();
+ Check(drawn.Open("room-hide-members"), "The board's Hide was closed while watching a game");
+ const auto first = h.actions.size();
+ h.shell.Navigation().Prefer("room-hide-members"); h.Frame(); h.Press(MenuInput::Select); h.Wait(1); h.Frame();
+ Check(drawn.Row("room-show-members") && !drawn.Row("room-hide-members"), "The board's Hide did not hide Members while watching a game");
+ const auto* saved = Last<commands::RoomSettings>(h.actions);
+ Check(RoomSaves(h, first) == 1 && saved && !saved->preferences.roomShowMembers, "Hide while watching a game was not saved");
+}
+
 // The retry row a failed save adds to every screen is the shell's own
 // (MenuEntry::footer): drawn on screen and reached with the pad on a list
 // (the Ember ID, rankings and replays), on a body of its own that knows
@@ -461,6 +480,7 @@ void SettingsJourneys() {
  TypedLetterReturnsToPointedCountry();
  PointerFocusKeepsScroll();
  RoomSettingsFollowOneRule();
+ WatcherHidesRoomPanels();
  RetrySaveOnPanelScreens();
  PanelFromRailFocusesHead();
  SaveWhileHidden();
