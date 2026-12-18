@@ -6,8 +6,6 @@
 #include "sf4e__OverlayPrefs.hxx"
 #include "../common/XInputMapping.hxx"
 #include "../common/GamepadRumble.hxx"
-#include "../netplay/SettingsStore.hxx"
-#include "../netplay/ControllerMappings.hxx"
 #include <windows.h>
 #include <Xinput.h>
 #include <SDL3/SDL.h>
@@ -465,11 +463,11 @@ void Install() {
         {"DINPUT8.dll", "DirectInput8Create", reinterpret_cast<void*>(&DirectInputFilter::Create), DirectInputFilter::originalCreate}});
 }
 
-void Start() {
+void Start(std::vector<StoredLayout> layouts, const std::map<std::string, std::string>& mappings) {
     std::unique_lock lock(mutex);
     if (started) return;
     started = true;
-    GamepadLayouts::Load();
+    GamepadLayouts::Set(std::move(layouts));
     if (!requested) { GamepadLayouts::Started({}, false); startupNote = "Input: controller layer off (game imports could not be patched)"; return; }
     OverlayPrefs::Data prefs;
     OverlayPrefs::Load(prefs);
@@ -490,16 +488,13 @@ void Start() {
         SDL_Quit();
         return;
     }
-    nlohmann::json values; std::string error;
-    netplay::SettingsStore store(netplay::SettingsStore::DefaultDirectory());
-    if (store.LoadLauncher(values, error))
-        for (const auto& [guid, mapping] : netplay::ReadControllerMappings(values)) {
-            const bool sdlMaps = !MappingForGuid(guid).empty();
-            if (SDL_AddGamepadMapping(mapping.c_str()) >= 0) {
-                savedEmberMappingGuids.insert(guid);
-                if (sdlMaps) sdlMappedGuids.insert(guid);
-            } else spdlog::warn("Input: saved setup for guid {} rejected (SDL: {})", guid, SDL_GetError());
-        }
+    for (const auto& [guid, mapping] : mappings) {
+        const bool sdlMaps = !MappingForGuid(guid).empty();
+        if (SDL_AddGamepadMapping(mapping.c_str()) >= 0) {
+            savedEmberMappingGuids.insert(guid);
+            if (sdlMaps) sdlMappedGuids.insert(guid);
+        } else spdlog::warn("Input: saved setup for guid {} rejected (SDL: {})", guid, SDL_GetError());
+    }
     UpdateLocked(true);
     active = true;
     GamepadLayouts::Started(inventory, true);

@@ -8,6 +8,7 @@
 #include "../netplay/PlayerPreferencesLoad.hxx"
 
 #include <algorithm>
+#include <atomic>
 #include <fstream>
 #include <climits>
 #include <mutex>
@@ -34,6 +35,7 @@ namespace OverlayPrefs {
 		Data cached;
 		bool haveCached = false;
 		std::string startupError;
+		std::atomic<bool> preferencesHeld{false};
 		constexpr netplay::BoolPreferenceMember<Data> boolPreferences[] = {{"controllerLayer", &Data::controllerLayer}, {"randomFighter", &Data::lobbyRandom}};
 
 		// Reads that keep the fallback for a missing key or a value of another
@@ -361,8 +363,16 @@ namespace OverlayPrefs {
 	bool PlayerPreferencesSaved(std::uint64_t revision) {
 		return writer && revision && writer->SavedLauncherRevision() >= revision;
 	}
+	bool LoadPlayerSettings(nlohmann::json& saved, std::string& error) {
+		std::wstring directory;
+		{ std::lock_guard<std::mutex> lock(cacheMutex); directory = directoryOverride; }
+		netplay::SettingsStore store(directory.empty() ? netplay::SettingsStore::DefaultDirectory() : directory);
+		if (store.LoadLauncher(saved, error)) return true;
+		preferencesHeld = true;
+		return false;
+	}
 	std::uint64_t QueuePlayerPreferences(const netplay::PlayerPreferences& preferences) {
-		if (!writer || !preferences.Valid()) return 0;
+		if (!writer || preferencesHeld || !preferences.Valid()) return 0;
         return writer->QueueLauncher(netplay::PlayerPreferencesJson(preferences));
 	}
 
