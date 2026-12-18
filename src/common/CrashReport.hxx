@@ -64,7 +64,7 @@ private:
 inline const char* ExitCodeName(uint32_t code) {
 	switch (code) {
 	case 0: return "clean exit";
-	case 1: return "exit(1), which is how a GGPO assertion ends the process";
+	case 1: return "exit(1): the process ended itself with an error; a GGPO assertion ends this way, and so do other errors";
 	case 3: return "abort()";
 	case 255: return "_exit(255), how the game's C runtime ends after a fatal runtime error";
 	case 0xC0000005u: return "access violation";
