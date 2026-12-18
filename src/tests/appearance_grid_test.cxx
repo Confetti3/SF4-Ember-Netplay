@@ -4,6 +4,7 @@
 // narrowest card, to scroll.
 #include "../ui/AppearanceGrid.hxx"
 #include "test_support.hxx"
+#include <cmath>
 #include <iostream>
 
 int main() {
@@ -93,6 +94,18 @@ int main() {
         // Two Ultras (an earlier edition) are as wide as they go too.
         const auto two = FitGallery(2, 1840, 880, gap, UltraCard.aspect, oneCommand, UltraCard.narrowest, UltraCard.widest);
         CHECK(two.Lines(2) == 1 && two.width == UltraCard.widest);
+    }
+
+    // A motion's arc follows the stick: it starts and ends where the stick does
+    // (0 forward, pi / 2 down, pi back on a screen with y down).
+    {
+        const float pi = 3.14159265f, near = .01f;
+        const auto qcf = ArcOfMotion("236"), qcb = ArcOfMotion("214"), hcb = ArcOfMotion("63214"), full = ArcOfMotion("360");
+        CHECK(std::fabs(qcf.begin - pi / 2) < near && std::fabs(qcf.end) < near);
+        CHECK(std::fabs(qcb.begin - pi / 2) < near && std::fabs(qcb.end - pi) < near);
+        // A half circle back runs forward, down, back: it passes the bottom.
+        CHECK(std::fabs(hcb.begin) < near && std::fabs(hcb.end - pi) < near);
+        CHECK(std::fabs(full.begin - pi / 2) < near && full.end < full.begin - pi);
     }
 
     // The colour a costume shows and opens on: the one worn where it has it.

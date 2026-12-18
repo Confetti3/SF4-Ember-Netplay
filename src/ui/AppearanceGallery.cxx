@@ -97,16 +97,14 @@ void DrawSymbols(ImDrawList* d, ImVec2 origin, float unit, const std::string& sy
         } else {
             // A quarter circle (236, 214), a half circle (63214) or a full one
             // (360), on a faint ring so the circle reads at a glance. The arc
-            // turns the way the stick is pressed: a quarter circle forward
-            // starts down and ends forward. The arrowhead sits on the arc's
+            // turns the way the stick is pressed (ArcOfMotion): a quarter
+            // circle forward starts down and ends forward. The arrowhead sits on the arc's
             // end along its tangent, and an Ember dot marks where it starts.
-            const float pi = 3.14159265f;
             d->AddCircleFilled(center, unit * .48f, IM_COL32(47, 58, 59, 255));
             const bool forward = token == "236", back = token == "214", half = token == "63214";
             const float radius = 11 * k;
             if (forward || back || half) d->AddCircle(center, radius, IM_COL32(240, 232, 214, 56), 32, 1.4f * k);
-            const float begin = forward ? pi : back ? 0.f : half ? -pi / 2 : pi / 2;
-            const float end = forward || back ? pi / 2 : half ? pi / 2 : pi / 2 - 1.8f * pi;
+            const auto [begin, end] = ArcOfMotion(token);
             const float turn = end > begin ? 1.f : -1.f, head = 5 * k;
             // The line stops where the arrowhead begins.
             const float stop = end - turn * head / radius;
