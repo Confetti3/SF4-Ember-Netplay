@@ -1138,13 +1138,18 @@ int main(int argc, char** argv) {
              page("room-chat");Require(WindowDrawn("Watched game"),"The watched game's picture is missing on a room screen");
              page("home");Require(!WindowDrawn("Watched game"),"The watched game's picture covers the Main Menu");
              page("settings");Require(!WindowDrawn("Watched game"),"The watched game's picture covers Settings");
+             const auto selectorFrom=[&](const char* screen){page(screen);shell.Navigation().Push("selection");draw();};
+             // The fighter selector opened from the room is the room's: it keeps the picture. Home's does not.
+             selectorFrom("room");Require(WindowDrawn("Watched game"),"The watched game's picture is missing on the room's fighter selector");
+             selectorFrom("home");Require(!WindowDrawn("Watched game"),"The watched game's picture covers Home's fighter selector");
              // With no picture (Off, or the capture failed) only room screens show the match through the menu.
              view.watchedPicture={};
-             const auto shellAlpha=[&]{const auto* w=FindWindow("EmberShell");return w->DrawList->VtxBuffer.Size?static_cast<int>(w->DrawList->VtxBuffer[0].col>>24):-1;};
+             const auto shellAlpha=[&]{const auto* w=FindWindow("EmberShell");Require(w&&w->DrawList->VtxBuffer.Size>0,"The shell drew no window background");return static_cast<int>(w->DrawList->VtxBuffer[0].col>>24);};
              const int seeThroughMax=static_cast<int>(ui::WatchedMatchWindowAlpha*255)+1;
              page("room");Require(shellAlpha()<=seeThroughMax,"The room's menu does not show the watched game through it");
              page("home");Require(shellAlpha()>seeThroughMax,"The Main Menu is see-through over the watched game");
              page("settings");Require(shellAlpha()>seeThroughMax,"Settings is see-through over the watched game");
+             selectorFrom("room");Require(shellAlpha()<=seeThroughMax,"The room's fighter selector does not show the watched game through it");
              page("room-table");
              view.watchedGame={};view.session.match=match;view.room.tables[0].phase=phase;view.room.tables[0].matchGeneration=generation;}
             // The start held for this locked-in spectator: the card and the
