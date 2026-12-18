@@ -44,9 +44,9 @@ static void Model() {
     // in the layout; unset, or set to nothing, it is Training's.
     {
         SystemFights system{};
-        CHECK(!BackFights(true, system) && BackFights(false, system));
-        system[ViewButton] = 0x430u; CHECK(BackFights(true, system));
-        system[ViewButton] = 0u; CHECK(!BackFights(true, system) && BackFights(false, system));
+        CHECK(!ViewFights(system) && !BackFights(true, ViewFights(system)) && BackFights(false, ViewFights(system)));
+        system[ViewButton] = 0x430u; CHECK(ViewFights(system) && BackFights(true, ViewFights(system)));
+        system[ViewButton] = 0u; CHECK(!ViewFights(system) && !BackFights(true, ViewFights(system)) && BackFights(false, ViewFights(system)));
     }
     // An attack on View alone is not missing.
     SystemFights onView{}; onView[ViewButton] = 0x10; CHECK(MissingAttacks(layout, listed, onView).empty());
@@ -444,7 +444,7 @@ static void SystemSlots() {
     // Start: entry 9, the same way, beside View and apart from it.
     const auto start = [&] { return records.FightTable(0)[SystemButtons[StartButton].bit]; };
     records.FightTable(0)[9] = 0x1000; owners = {}; placements = {};
-    placements[0] = LayoutPlacement{Pad(1), {DefaultLayout}}; apply();
+    placements[0] = LayoutPlacement{PadOf(1), {DefaultLayout}}; apply();
     CHECK(start() == 0x1000 && owners[0]->gameCopy.system[StartButton] == 0x1000u);
     placements[0]->table.system[StartButton] = 0x800; CHECK(apply().size() == 1 && start() == 0x800 && view() == 0x1000);
     GameTableSwap swap; CHECK(swap.Open(GameTableUse::ButtonScreen, owners, records) && start() == 0x1000);

@@ -55,8 +55,8 @@
 // whether or not it opens anything (TrainingPadEvents::owned), so the game
 // never takes it for its pause, under the call too.
 //
-// While Back is the fight's (TrainingButtons::backFights: Training's "View on
-// the pad" is off, or the layout gives Back an attack) its tap and hold
+// While Back is the fight's (gamepads::BackFights: Training's "View on the
+// pad" is off, or the layout gives Back an attack) its tap and hold
 // neither reset nor save, and it is not go now: the player's own reset and
 // save buttons do those, and Enter goes now. Back held, then Start, is still
 // the chord, whose Start is the gesture's, as ever.
@@ -66,12 +66,12 @@ namespace sf4e { namespace input {
 struct BoundPadButton { std::uint32_t mask = 0; std::string name; };
 // The buttons of the Training actions (gamepads::BoundGroup::Training) for one
 // device, by gamepads::BoundAction: record, play, reset, save and the
-// controls' own button. The menu actions' entries stay empty. backFights:
-// Back is the fight's, never Training's reset, save or go now (Training's
-// "View on the pad" is off, or the layout gives View an attack).
+// controls' own button. The menu actions' entries stay empty. viewFights:
+// the layout gives View an attack (gamepads::ViewFights); with Training's
+// "View on the pad" it says whether Back is the fight's (gamepads::BackFights).
 struct TrainingButtons {
     std::array<BoundPadButton, gamepads::BoundActionCount> bound;
-    bool backFights = false;
+    bool viewFights = false;
     BoundPadButton& operator[](std::size_t action) { return bound[action]; }
     const BoundPadButton& operator[](std::size_t action) const { return bound[action]; }
 };
@@ -312,9 +312,11 @@ constexpr std::array<TrainingPress, 4> TrainingPresses = {{
 // (live); a button held through any of those counts once pressed again.
 class TrainingButtonPresses {
 public:
-    // The events pressed this sample, in TrainingPresses order.
-    std::vector<TrainingPadEvent::Kind> Update(std::uint32_t physical, const TrainingButtons& buttons, bool open, TrainingCall call, bool live) {
-        const bool ready = live && !open && call == TrainingCall::None && (buttons.backFights || !(physical & PhysicalBack));
+    // The events pressed this sample, in TrainingPresses order; backFights:
+    // Back is the fight's (gamepads::BackFights).
+    std::vector<TrainingPadEvent::Kind> Update(std::uint32_t physical, const TrainingButtons& buttons, bool open, TrainingCall call, bool live,
+        bool backFights = false) {
+        const bool ready = live && !open && call == TrainingCall::None && (backFights || !(physical & PhysicalBack));
         std::vector<TrainingPadEvent::Kind> pressed;
         for (std::size_t i = 0; i < TrainingPresses.size(); ++i) {
             const auto mask = buttons[TrainingPresses[i].action].mask;

@@ -73,8 +73,9 @@ struct Lab {
     // The save or reset sent last, told only once the game says it was done.
     std::uint64_t position=0,positionGeneration=0; bool positionSave=false;
 } lab;
-// lab.padBack for the game thread (TrainingPadBackOn).
+// lab.padBack for the game thread (TrainingPadBackOn), set only through SetPadBack.
 std::atomic<bool> padBackOn{true};
+void SetPadBack(bool on) { lab.padBack=on; padBackOn=on; }
 // One sequence for every tracked command, so the panel's and the position
 // keys' acknowledgements are never confused.
 std::uint64_t nextRequest=1;
@@ -140,7 +141,7 @@ void LoadPractice() {
     // An older file lists six keys in a row; these two were its second and its last.
     const auto keys=practice.value("keys",nlohmann::json::object());
     lab.keys=ReadPositionKeys(keys);
-    lab.padBack=!keys.is_object()||keys.value("pad_back",true); padBackOn=lab.padBack;
+    SetPadBack(!keys.is_object()||keys.value("pad_back",true));
     lab.meter=ReadMeterOptions(practice.value("meter",nlohmann::json::object()));
     // Combo check: fighters it does not know are dropped, in the roster's order.
     const auto check=practice.value("combo_check",nlohmann::json());
@@ -344,7 +345,7 @@ std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& sc
         return rows;
     }
     // With an attack on View in the layout the setting changes nothing: the layout's row decides.
-    const bool layoutView=lab.padBack&&TrainingPadButtons().backFights;
+    const bool layoutView=TrainingPadButtons().viewFights;
     return {
         Row("save-pos",loc::T("training.position.save"),loc::T("training.position.save.detail"),view.ready),
         Row("reset-pos",loc::T("training.position.reset"),loc::T("training.position.reset.detail"),view.ready&&view.checkpoint),
@@ -391,7 +392,7 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
             do at=(at+count+step)%count; while(choices[at]>=0&&choices[at]==lab.keys[1-which]);
             lab.keys[which]=choices[at]; SavePractice();
         }
-        else if(a.id=="pad-back") { lab.padBack=padBackOn=a.delta>0; SavePractice(); }
+        else if(a.id=="pad-back") { SetPadBack(a.delta>0); SavePractice(); }
         else if(a.id.compare(0,6,"dummy-")==0) {
             const std::string which=a.id.substr(6);
             const auto& now=view.dummy;
@@ -430,7 +431,8 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
 }
 }
 void SetUltraMusicAvailable(bool available) { lab.ultraMusicAvailable=available; }
-void SetTrainingDirectory(std::wstring directory) { if(lab.directory.empty()) lab.directory=std::move(directory); }
+// Read at once, so the game thread's View on the pad (TrainingPadBackOn) is the file's before any pad update needs it.
+void SetTrainingDirectory(std::wstring directory) { if(!lab.directory.empty()) return; lab.directory=std::move(directory); LoadPractice(); }
 void ApplyTrainingPadEvent(const training::View& view,const TrainingSubmit& submit,input::TrainingControls& controls,const input::TrainingPadEvent& pad,bool called) {
     if(!view.available||pad.generation!=view.generation) return;
     using Kind=input::TrainingPadEvent::Kind;

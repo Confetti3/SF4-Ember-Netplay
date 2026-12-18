@@ -77,7 +77,7 @@ std::vector<Group> Groups(const training::View& view, bool shortcuts, const std:
     if (backToRoom && !pad) hint(Piece::Key, "F10", loc::T("training.back_to_room"));
     // The pad's Back resets and saves on every pad, so it is shortened to
     // stay; while it is the fight's, it does neither.
-    if (pad && !padButtons.backFights) hint(Piece::Button, back, loc::T("training.pad_hint"), true);
+    if (pad && !gamepads::BackFights(TrainingPadBackOn(), padButtons.viewFights)) hint(Piece::Button, back, loc::T("training.pad_hint"), true);
     // The button the player bound to a Training action, on a pad; whether it drew one.
     const auto padHint = [&](gamepads::BoundAction action, const char* label) {
         const auto& button = padButtons[action];

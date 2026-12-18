@@ -53,7 +53,7 @@ ChallengerCall DescribeChallenger(const room::Snapshot& room, const input::CallI
 // the position otherwise, which the pad's gesture then takes for go now alone
 // (common/TrainingPad.hxx). A DirectInput pad's buttons have no prompt art,
 // so it is offered Enter, and so is a pad whose Back is the fight's
-// (TrainingButtons::backFights), which never goes now. promptDevice: the
+// (gamepads::BackFights), which never goes now. promptDevice: the
 // device the training HUD's prompts show (GameMenu.hxx: MenuPromptDevice),
 // so the two always agree.
 inline const char* GoNowGlyph(int promptDevice, bool backFights) { return promptDevice == input::PadXInput && !backFights ? "View" : "Enter"; }

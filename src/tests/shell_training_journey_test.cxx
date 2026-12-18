@@ -456,8 +456,10 @@ void TrainingJourneys() {
  const auto folder=std::filesystem::temp_directory_path()/("sf4e-shell-training-"+
   std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
  std::filesystem::create_directories(folder);
- {std::ofstream file(folder/"training.json");file<<R"({"reply":{"when":4,"moves":"not a move"},"keys":{"reset_position":10}})";}
+ {std::ofstream file(folder/"training.json");file<<R"({"reply":{"when":4,"moves":"not a move"},"keys":{"reset_position":10,"pad_back":false}})";}
+ // The game thread's View on the pad is the file's as soon as the folder is known, before anything else reads the lab.
  SetTrainingDirectory(folder.wstring());
+ Check(!TrainingPadBackOn(),"View on the pad read its default before the lab was loaded");
  std::filesystem::create_directory(folder/"recordings");
  for(const char* name:{"First","Second"}){std::ofstream file(folder/"recordings"/(std::string(name)+".json"));
   file<<training::ExportRecording(std::vector<training::Input>(name[0]=='F'?3:7));}
@@ -710,7 +712,7 @@ void TrainingJourneys() {
   std::vector<MenuEntry> toolRows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){toolRows=shown;});
   const auto padBack=[&]{for(const auto& row:toolRows)if(row.id=="pad-back")return row;return MenuEntry{};};
   frame();Check(padBack().enabled&&padBack().detail==loc::T("training.key.pad_back.detail"),"View on the pad was not offered");
-  input::TrainingButtons attacked;attacked.backFights=true;SetTrainingPadButtons(attacked);frame();
+  input::TrainingButtons attacked;attacked.viewFights=true;SetTrainingPadButtons(attacked);frame();
   Check(!padBack().enabled&&padBack().detail.find(loc::Tf("button_layout.view_fight",TrainingPadNames().view))!=std::string::npos,
    "View on the pad stayed on while the layout gives View an attack");
   SetTrainingPadButtons({});SetMenuEntriesProbe({});
@@ -764,10 +766,11 @@ void TrainingJourneys() {
   v.checkpoint=hadCheckpoint;
  }
  // With View on the pad turned off, the game thread reads Back as the
- // fight's (TrainingPadBackOn, TrainingButtons::backFights), so View posts no
+ // fight's (TrainingPadBackOn, gamepads::BackFights), so View posts no
  // save or reset; the Reset and Save buttons the player bound still act.
  {
-  reach("pad-back");press(MenuInput::Left);commands.clear();
+  reach("pad-back");press(MenuInput::Right);Check(TrainingPadBackOn(),"View on the pad on did not reach the game thread");
+  press(MenuInput::Left);commands.clear();
   Check(!TrainingPadBackOn(),"View on the pad off did not reach the game thread");
   input::TrainingPadEvent save,reset;save.kind=input::TrainingPadEvent::Kind::Save;reset.kind=input::TrainingPadEvent::Kind::Reset;
   save.generation=reset.generation=v.generation;input::TrainingControls shut;

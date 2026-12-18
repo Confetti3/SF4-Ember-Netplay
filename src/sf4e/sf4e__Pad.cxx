@@ -14,6 +14,7 @@
 #include "sf4e__StartFight.hxx"
 #include "sf4e__UserApp.hxx"
 #include "../training/TrainingRuntime.hxx"
+#include "../ui/TrainingPanel.hxx"
 #include "sf4e__NetplayFacade.hxx"
 #include "../common/TrainingPad.hxx"
 #include "../common/TrainingCallInput.hxx"
@@ -191,8 +192,10 @@ void fSystem::UpdateInputs() {
         sf4e::input::PadOwner owner;owner.generation=place.generation;owner.epoch=focus.epoch;
         // The player's controls button (R3 unless bound) is the quick way to the
         // controls on an Xbox pad only: other pads have none (TrainingButtonsFor, TrainingPad.hxx).
+        // Back is the fight's with Training's View on the pad off or an attack on View in the layout.
+        const bool backFights=sf4e::gamepads::BackFights(sf4e::ui::TrainingPadBackOn(),snapshot.trainingButtons.viewFights);
         const auto result=trainingPad.Update(physical,sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask,
-            snapshot.trainingButtons.backFights);
+            backFights);
         const auto& events=result.events;
         ownedByGesture=events.owned;
         // View's go now is accepted, as the chord is, only under the focus
@@ -201,7 +204,7 @@ void fSystem::UpdateInputs() {
             sf4e::Overlay::TrainingControls().PressGoNow(result.owner.epoch,offeredCall,goNowGate,sf4e::input::GoNowGate::Source::Pad,free)?"taken":"not taken",
             focused?"":" behind another window");
         // The player's own Training buttons, beside the gesture, take the owner and place they go down under.
-        const auto pressed=trainingButtons.Update(physical,snapshot.trainingButtons,sf4e::Overlay::TrainingControls().Open(),call,free);
+        const auto pressed=trainingButtons.Update(physical,snapshot.trainingButtons,sf4e::Overlay::TrainingControls().Open(),call,free,backFights);
         using Kind=sf4e::input::TrainingPadEvent::Kind;
         const auto post=[](Kind kind,const sf4e::input::PadOwner& by,const float (&at)[2]) {
             sf4e::input::TrainingPadEvent event;
