@@ -7134,6 +7134,9 @@ msgstr "El juego se ha bloqueado. Envía al equipo de SF4 Ember Netplay los arch
 msgid "launcher.game_crashed_sending"
 msgstr "El juego se ha bloqueado. Enviar informes de problemas está activado, así que se está enviando su informe, con el volcado pequeño si el fallo lo generó. Los archivos también están en %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "El juego se ha bloqueado al cargar la física del pelo y la ropa de un luchador. Los archivos de ese traje no coinciden entre sí, algo que suele venir de un mod de trajes. Quita o reinstala tus mods de trajes, o verifica los archivos del juego en Steam."
+
 msgid "launcher.start_failed_sending"
 msgstr "Falló el inicio o la inyección. Enviar informes de problemas está activado, así que se está enviando su informe. El registro del lanzador está en %APPDATA%\\sf4e\\logs."
 

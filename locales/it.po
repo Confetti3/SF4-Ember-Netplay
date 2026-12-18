@@ -7134,6 +7134,9 @@ msgstr "Il gioco si è bloccato. Invia al team di SF4 Ember Netplay i file in %A
 msgid "launcher.game_crashed_sending"
 msgstr "Il gioco si è bloccato. Invia segnalazioni di problemi è attivo, quindi è in invio la sua segnalazione, con il dump piccolo se il crash ne ha scritto uno. I file sono anche in %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "Il gioco si è bloccato caricando la fisica di capelli e vestiti di un lottatore. I file di quel costume non corrispondono tra loro, di solito per una mod dei costumi. Rimuovi o reinstalla le mod dei costumi, oppure verifica i file del gioco in Steam."
+
 msgid "launcher.start_failed_sending"
 msgstr "Avvio o iniezione del gioco non riusciti. Invia segnalazioni di problemi è attivo, quindi è in invio la sua segnalazione. Il log del launcher è in %APPDATA%\\sf4e\\logs."
 

@@ -7134,6 +7134,9 @@ msgstr "游戏崩溃了。请将 %APPDATA%\\sf4e\\logs 中的文件（sf4e.log�
 msgid "launcher.game_crashed_sending"
 msgstr "游戏崩溃了。“发送问题报告”已打开，因此正在发送报告，有小型转储时一并发送。文件也位于 %APPDATA%\\sf4e\\logs。"
 
+msgid "launcher.costume_files_crashed"
+msgstr "游戏在加载角色的头发和衣服物理时崩溃了。该服装的文件彼此不匹配，通常是服装模组造成的。请移除或重新安装服装模组，或在 Steam 中验证游戏文件。"
+
 msgid "launcher.start_failed_sending"
 msgstr "游戏启动或注入失败。“发送问题报告”已打开，因此正在发送报告。启动器日志位于 %APPDATA%\\sf4e\\logs。"
 

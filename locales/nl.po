@@ -7134,6 +7134,9 @@ msgstr "Het spel is gecrasht. Stuur de bestanden uit %APPDATA%\\sf4e\\logs (sf4e
 msgid "launcher.game_crashed_sending"
 msgstr "Het spel is gecrasht. Probleemrapporten versturen staat aan, dus het rapport wordt verstuurd, met de kleine dump als de crash die heeft geschreven. De bestanden staan ook in %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "Het spel is gecrasht tijdens het laden van de haar- en kledingfysica van een vechter. De bestanden van dat kostuum passen niet bij elkaar, meestal door een kostuummod. Verwijder of herinstalleer je kostuummods, of controleer de spelbestanden in Steam."
+
 msgid "launcher.start_failed_sending"
 msgstr "Starten of injectie mislukt. Probleemrapporten versturen staat aan, dus het rapport wordt verstuurd. Het launcherlogboek staat in %APPDATA%\\sf4e\\logs."
 
