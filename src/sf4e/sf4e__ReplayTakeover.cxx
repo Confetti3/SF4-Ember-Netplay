@@ -150,13 +150,21 @@ std::uint32_t sf4e::replaytakeover::BeforeUpdate(rSystem* system) {
 	if (!recorder || (s_takeover.phase == Phase::Off && recorder->mode != sf4e::replay::RecorderPlaying)) return 0;
 	std::uint32_t refused = 0;
 	for (const Step step : asked) if (takeover::Applies(step, s_takeover.phase) && !Act(system, *recorder, step)) ++refused;
-	if (s_takeover.phase != Phase::Playing) return refused;
-	// The knockout or the time running out ends the takeover's round; the cadence holds the battle there.
-	if (!(system->*rSystem::publicMethods.IsFight)()) {
-		Enter(Phase::RoundOver);
+	const Phase was = s_takeover.phase;
+	const Phase next = takeover::PhaseBefore(was, (system->*rSystem::publicMethods.IsFight)(), static_cast<int>(*rSystem::staticVars.CurrentBattleFlow));
+	if (next != was) {
+		if (next == Phase::Off) {
+			// The game restarted the replay (System::restart): its round's call plays the recording again.
+			// The cadence lets go of the hold at the round's end when the phase drops.
+			Finish(true);
+			spdlog::info("Takeover: the replay started a round over; the takeover is over");
+			return refused;
+		}
+		// The knockout or the time running out ends the takeover's round; the cadence holds the battle there.
+		Enter(next);
 		spdlog::info("Takeover: the round is over at frame {}", sf4e::replaytakeover::Cursor(*recorder, Simulated(system)));
-		return refused;
 	}
+	if (s_takeover.phase != Phase::Playing) return refused;
 	MapForPhase();
 	const int side = s_takeover.plan.side;
 	const std::uint32_t frame = sf4e::replaytakeover::Cursor(*recorder, Simulated(system));

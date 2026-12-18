@@ -31,8 +31,9 @@ namespace transport = sf4e::replaytransport;
 using transport::Command;
 using transport::Device;
 
-static_assert(transport::kFlowReady == rSystem::BF__READY && transport::kFlowFight == rSystem::BF__FIGHT &&
-	transport::kFlowRoundStart == rSystem::BF__ROUND_START, "ReplayTransport.hxx flows differ from the native ones");
+static_assert(sf4e::takeover::kFlowReady == rSystem::BF__READY && sf4e::takeover::kFlowFight == rSystem::BF__FIGHT &&
+	sf4e::takeover::kFlowBattleStart == rSystem::BF__BTL_START && sf4e::takeover::kFlowMatchStart == rSystem::BF__MATCH_START &&
+	sf4e::takeover::kFlowRoundStart == rSystem::BF__ROUND_START, "ReplayTakeover.hxx flows differ from the native ones");
 static_assert(transport::kPauseOrHold == rSystem::SSF_PAUSE_OR_HOLD && transport::kReplayFreeze == rSystem::SSF_REPLAY_FREEZE,
 	"ReplayTransport.hxx simulation flags differ from the native ones");
 static_assert(transport::kRecorderPlaying == sf4e::replay::RecorderPlaying && transport::kRounds == sf4e::replay::kStreams &&
@@ -149,11 +150,15 @@ void Cadence::Run() {
 	const sf4e::replay::Recorder* recorder = sf4e::replayplayback::OfflineRecorder();
 	context.recorderMode = recorder ? recorder->mode : sf4e::replay::RecorderStopped;
 	context.takeover = sf4e::replaytakeover::GetPhase();
+	// A takeover that ended (Back to the replay, the game's Restart) leaves the hold at its round's end behind.
+	// After the game's Restart the recorder plays nothing until the round's call, so this comes before the playback check.
+	if (context.takeover == sf4e::takeover::Phase::Off && s_takeoverSeen != sf4e::takeover::Phase::Off) *rSystem::GetSimulationFlags(system) &= ~static_cast<DWORD>(transport::kReplayFreeze);
 	if (!context.netplay && context.recorderMode == transport::kRecorderPlaying)
 		context.training = (system->*rSystem::publicMethods.GetGameMode)() == Dimps::Game::Battle::GAMEMODE_TRAINING;
 	if (!transport::Playback(context)) {
 		// Netplay, Versus, Training: the game's function and nothing else.
 		if (s_view.playback) Leave();
+		s_takeoverSeen = context.takeover;
 		camera::Phone().SetTotal(0);
 		if (camera::Phone().GetSeek() != camera::Seek::None) camera::Phone().ClearGoal();
 		NoteRoute(-1, "the game's (no replay playing)");
