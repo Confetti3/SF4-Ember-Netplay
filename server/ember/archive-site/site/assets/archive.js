@@ -33,6 +33,9 @@ const regionName = (() => {
 const game = document.documentElement.dataset.game ?? 'usf4';
 const roster = game === 'sfxt' ? SFXT_FIGHTERS : FIGHTERS;
 const fighterName = (id) => (id == null ? 'Unknown fighter' : roster[id] || 'Unknown fighter');
+// A side's name. The archive names a player only when they shared the game, so a side nobody named, opposite a named
+// one, is the Opponent; a game that names neither side has no name for either.
+const sideName = (game, at) => game.names[at] || (game.names[1 - at] ? 'Opponent' : '');
 const day = (t) => new Date(t * 1000).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const clock = (t) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 const time = (t) => new Date(t * 1000).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -103,14 +106,14 @@ function pill(band) {
 // Drawn as side A or B (B mirrored, on the right) as `as` says, else as played.
 // `won` marks the side that won what the row shows.
 function side(game, at, as = at, won = false) {
-  const name = game.names[at];
+  const name = sideName(game, at);
   const classes = game.classes || [];
   return el('div', { className: 'side ' + (as ? 'b' : 'a') + (won ? ' won' : '') },
     face(game.fighters[at]),
     el('div', { className: 'who' },
       el('div', { className: 'name-line' },
-        // A side nobody named (its player did not share the game) shows its fighter.
-        el('span', { className: 'name' + (name ? '' : ' unknown'), textContent: name || fighterName(game.fighters[at]) }),
+        // A side its player did not share reads Opponent, or its fighter when neither side is named.
+        el('span', { className: 'name' + (game.names[at] ? '' : ' unknown'), textContent: name || fighterName(game.fighters[at]) }),
         flag(game.countries[at]),
         pill(classes[at]),
         won ? el('span', { className: 'win', textContent: 'Win' }) : null),
@@ -418,7 +421,7 @@ function matchRow(set, dated) {
     : set_ && set_.pack ? downloadLink(set_.pack, 'Download set')
       : el('span', { className: 'ghost', textContent: 'Games ›' });
   const open = el('button', { type: 'button', className: 'open' });
-  open.setAttribute('aria-label', 'Open ' + (first.names[0] || 'Unknown player') + ' versus ' + (first.names[1] || 'Unknown player') + ', ' + plural(set.games.length, 'game', 'games'));
+  open.setAttribute('aria-label', 'Open ' + (sideName(first, 0) || 'Unknown player') + ' versus ' + (sideName(first, 1) || 'Unknown player') + ', ' + plural(set.games.length, 'game', 'games'));
   open.addEventListener('click', () => openSet(set.key));
   return el('li', { className: 'match' },
     open,
@@ -502,7 +505,7 @@ function renderSet(set) {
 function gameRow(game, i) {
   const won = winnerOf(game);
   const who = (at) => el('span', { className: 'player' + (won === at ? ' won' : ''),
-    textContent: game.names[at] ? game.names[at] + ' (' + fighterName(game.fighters[at]) + ')' : fighterName(game.fighters[at]) });
+    textContent: sideName(game, at) ? sideName(game, at) + ' (' + fighterName(game.fighters[at]) + ')' : fighterName(game.fighters[at]) });
   return el('li', { className: 'game' },
     el('span', { className: 'n', textContent: 'Game ' + (i + 1) }),
     el('div', { className: 'pair' }, face(game.fighters[0]), face(game.fighters[1], 'b'),
