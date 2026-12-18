@@ -81,6 +81,7 @@ constexpr int PictureSmall = 0, PictureBig = 1, PictureOff = 2;
 constexpr int MinRoomColumn = 28, MaxRoomColumn = 60, DefaultRoomColumn = 36, RoomColumnStep = 4;
 constexpr int MinRoomSplit = 26, MaxRoomSplit = 74, DefaultRoomSplit = 56, RoomSplitStep = 6;
 
+struct PlayerPreferences;
 // A room saved to open again (Create › Template, Room settings › Save as
 // template): the room's own settings and each table's rules and name.
 struct RoomTemplate {
@@ -98,6 +99,9 @@ struct RoomTemplate {
     // Whether the room, a private one, is hidden from its members' friends (room::Snapshot::friendsHidden).
     bool friendsHidden = false;
     TableSetup tables;
+    // Create's rows as a template, and a template back onto them; one pair so a new room rule is added in both.
+    static RoomTemplate FromCreate(const PlayerPreferences& p, bool practice, TableSetup tables, std::string name);
+    void ApplyTo(PlayerPreferences& p) const;
     bool Valid() const {
         if (name.empty() || name.size() > 32 || roomName.empty() || roomName.size() > 64 || capacity < 2 || capacity > static_cast<int>(room::MaxMembers) ||
             (isPublic && practice) || tableCount < 1 || tableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(maxPingMs) || !tables.Valid()) return false;
@@ -418,6 +422,22 @@ struct PlayerPreferences {
     }
     bool Valid() const { return InvalidPart().empty(); }
 };
+
+inline RoomTemplate RoomTemplate::FromCreate(const PlayerPreferences& p, bool practice, TableSetup tables, std::string name) {
+    RoomTemplate t;
+    t.name = std::move(name); t.roomName = p.roomName; t.capacity = p.roomCapacity; t.isPublic = p.roomPublic;
+    t.practice = !p.roomPublic && practice; t.delayPolicy = p.roomDelayPolicy; t.tableCount = p.roomTableCount;
+    t.wiredOnly = p.roomWiredOnly; t.maxPingMs = p.roomMaxPingMs; t.friendsHidden = p.roomFriendsHidden;
+    t.tables = std::move(tables);
+    return t;
+}
+// Practice is Create's own row, not a saved preference. A public room has no Hidden choice, so the player's own stays.
+inline void RoomTemplate::ApplyTo(PlayerPreferences& p) const {
+    p.roomName = roomName; p.roomCapacity = capacity; p.roomPublic = isPublic; p.roomDelayPolicy = delayPolicy;
+    p.roomTableCount = tableCount; p.roomWiredOnly = wiredOnly; p.roomMaxPingMs = maxPingMs;
+    if (!isPublic) p.roomFriendsHidden = friendsHidden;
+    (isPublic ? p.publicTableRules : p.tableRules) = tables.rules[0];
+}
 
 // Share my replays' cutoff once `sharing` is taken over a cutoff of `since`
 // (0 while it was off): off clears it; on keeps the one it has, or starts one

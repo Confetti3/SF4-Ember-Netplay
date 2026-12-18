@@ -307,6 +307,8 @@ void TemplateJourney(){
 void SaveTemplateFromCreateJourney(){
  Journey j;auto& h=j.h;
  h.view.preferences.roomName="Casuals";h.view.preferences.roomCapacity=12;h.view.preferences.publicTableRules.format=room::SetFormat::Ft5;
+ // A player whose private rooms are Hidden; the template saved on Public keeps that choice.
+ h.view.preferences.roomFriendsHidden=true;
  j.OpenList();j.List({});h.Frame(0,2);
  h.Choose("pr-none");
  Check(j.row("save-template")&&!j.row("template"),"Create offered no way to save before any template exists");
@@ -329,8 +331,20 @@ void SaveTemplateFromCreateJourney(){
   templates[0].tables==netplay::TableSetup::Same(templates[0].tables.rules[0])&&templates[0].tables.rules[0].format==room::SetFormat::Ft5,"The template did not keep Create's rows");
  Check(j.joins()==0&&!Last<commands::HostRoom>(h.actions),"Saving a template opened a room");
  Check(j.row("template")&&j.row("template")->value==std::string(loc::T("room.template.none")),"The saved template was not offered on Create");
+ Check(templates[0].friendsHidden,"A template saved on Public lost the Hidden choice");
+ // The same name, with a changed row, saves over the template instead of being refused.
+ h.FocusOn("capacity");h.Press(MenuInput::Left);
+ const int capacity=std::stoi(j.row("capacity")->value);
+ Check(capacity!=12,"The capacity row did not change");
  save("Friday casuals");
- Check(h.view.preferences.roomTemplates.size()==1,"The same name did not save over the template");
+ Check(h.view.preferences.roomTemplates.size()==1&&h.view.preferences.roomTemplates[0].capacity==capacity,"The same name did not save over the template");
+ // The row shows the template just saved. Picking it again leaves the player's Hidden default as it was.
+ Check(j.row("template")&&j.row("template")->value=="Friday casuals","The template saved was not the one shown");
+ h.FocusOn("template");h.Press(MenuInput::Right);h.Press(MenuInput::Right);
+ Check(j.row("template")->value=="Friday casuals","The template could not be picked again");
+ h.Frame(0,40);
+ const auto* picked=Last<commands::SavePreferences>(h.actions);
+ Check(picked&&picked->preferences.roomFriendsHidden&&picked->preferences.roomCapacity==capacity,"Picking a public template reset the Hidden default");
 }
 void OwnDelayJourney(){
  Journey j;auto& h=j.h;j.OpenList();

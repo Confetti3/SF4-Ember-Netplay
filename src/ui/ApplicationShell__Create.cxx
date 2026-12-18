@@ -111,6 +111,7 @@ bool ApplicationShell::CreateAdjust(const MenuAction& a) {
   ApplyRoomTemplate((createTemplate_+1+(a.delta>0?1:count))%(count+1)-1);
   return true;
  }
+ if(a.id=="save-template"){if(!a.text.empty())SaveCreateTemplate(a.text);return true;}
  if(a.id=="room-type"){createType_=static_cast<room::RoomType>((std::max)(0,(std::min)(static_cast<int>(room::RoomType::King),static_cast<int>(createType_)+a.delta)));return true;}
  if(a.id=="tables"&&createType_!=room::RoomType::Classic){createArcadeTables_=(std::max)(1,(std::min)(static_cast<int>(room::TableCount),createArcadeTables_+a.delta));return true;}
  if(a.id!="practice-room")return false;
@@ -123,8 +124,7 @@ void ApplicationShell::ApplyRoomTemplate(int index) {
  // A copy: preferences_ is replaced below.
  const auto saved=preferences_.roomTemplates[index];
  auto next=preferences_;
- next.roomName=saved.roomName;next.roomCapacity=saved.capacity;next.roomPublic=saved.isPublic;next.roomDelayPolicy=saved.delayPolicy;next.roomTableCount=saved.tableCount;next.roomWiredOnly=saved.wiredOnly;next.roomMaxPingMs=saved.maxPingMs;next.roomFriendsHidden=saved.friendsHidden;
- (saved.isPublic?next.publicTableRules:next.tableRules)=saved.tables.rules[0];
+ saved.ApplyTo(next);
  if(!next.Valid()){error_=loc::T("error.invalid_value");return;}
  preferences_=std::move(next);preferencesDirty_=true;saveAt_=clock_.Now()+.45;error_.clear();
  createTemplate_=index;createTables_=saved.tables;createPractice_=saved.practice;
@@ -160,12 +160,13 @@ void ApplicationShell::SaveRoomTemplate(const room::Snapshot& room,const std::st
 // and the rules of any table the rows did not change (CreateTables).
 void ApplicationShell::SaveCreateTemplate(const std::string& name) {
  const auto& p=preferences_;
- netplay::RoomTemplate saved;
- saved.name=CutUtf8(name,32);saved.roomName=p.roomName;saved.capacity=p.roomCapacity;saved.isPublic=p.roomPublic;saved.practice=!p.roomPublic&&createPractice_;saved.delayPolicy=p.roomDelayPolicy;
- saved.wiredOnly=p.roomWiredOnly;saved.maxPingMs=p.roomMaxPingMs;saved.friendsHidden=!p.roomPublic&&p.roomFriendsHidden;
- saved.tableCount=p.roomTableCount;
- saved.tables=CreateTables(p.roomPublic?p.publicTableRules:p.tableRules);
+ auto saved=netplay::RoomTemplate::FromCreate(p,createPractice_,CreateTables(p.roomPublic?p.publicTableRules:p.tableRules),CutUtf8(name,32));
+ const auto key=saved.name;
  StoreRoomTemplate(std::move(saved));
+ // The row now shows the template just saved, tables included (not the one that was picked before).
+ const auto& templates=preferences_.roomTemplates;
+ const auto at=std::find_if(templates.begin(),templates.end(),[&](const netplay::RoomTemplate& t){return t.name==key;});
+ if(at!=templates.end()){createTemplate_=static_cast<int>(at-templates.begin());createTables_=at->tables;}
 }
 void ApplicationShell::StoreRoomTemplate(netplay::RoomTemplate saved) {
  if(!saved.Valid()){error_=loc::T("error.invalid_value");return;}
