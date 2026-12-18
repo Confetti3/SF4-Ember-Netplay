@@ -1,7 +1,5 @@
 #include "sf4e__GamepadLayouts.hxx"
-#include "../common/ButtonLayoutJson.hxx"
 #include "../Dimps/Dimps__Pad.hxx"
-#include "../netplay/SettingsStore.hxx"
 #include "sf4e__NetplayFacade.hxx"
 #include "sf4e__StartupLog.hxx"
 #include <spdlog/spdlog.h>
@@ -22,16 +20,6 @@ std::vector<Identity> Connected(const Inventory& inventory) {
     for (const auto& pad : inventory.pads) identities.push_back(pad.identity);
     return identities;
 }
-}
-void Load() {
-    nlohmann::json values; std::string error;
-    netplay::SettingsStore store(netplay::SettingsStore::DefaultDirectory());
-    if (store.LoadLauncher(values, error)) layouts = ReadLayouts(values, [](unsigned index, LayoutLoadError error) {
-        if (error.reason == LayoutLoadError::Reason::Mask)
-            Log(spdlog::level::warn, fmt::format("Input: button layout {} rejected: mask 0x{:X} outside 0xCF0", index, error.mask));
-        else Log(spdlog::level::warn, fmt::format("Input: button layout {} rejected: {}", index,
-            error.reason == LayoutLoadError::Reason::Length ? "wrong length" : "mask is not an integer"));
-    });
 }
 void Started(const Inventory& inventory, bool active) {
     if (!active) { Log(spdlog::level::info, fmt::format("Input: {} button layouts kept, not applied (the game reads controllers)", layouts.size())); return; }
