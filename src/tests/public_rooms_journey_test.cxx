@@ -330,7 +330,7 @@ void SaveTemplateFromCreateJourney(){
  Check(templates.size()==1&&templates[0].name=="Friday casuals"&&templates[0].roomName=="Casuals"&&templates[0].capacity==12&&templates[0].isPublic&&
   templates[0].tables==netplay::TableSetup::Same(templates[0].tables.rules[0])&&templates[0].tables.rules[0].format==room::SetFormat::Ft5,"The template did not keep Create's rows");
  Check(j.joins()==0&&!Last<commands::HostRoom>(h.actions),"Saving a template opened a room");
- Check(j.row("template")&&j.row("template")->value==std::string(loc::T("room.template.none")),"The saved template was not offered on Create");
+ Check(j.row("template")&&j.row("template")->value=="Friday casuals","The saved template was not offered on Create");
  Check(templates[0].friendsHidden,"A template saved on Public lost the Hidden choice");
  // The same name, with a changed row, saves over the template instead of being refused.
  h.FocusOn("capacity");h.Press(MenuInput::Left);
