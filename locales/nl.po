@@ -3821,6 +3821,8 @@ msgstr "Typen vereist een toetsenbord. Enter verstuurt; omhoog en omlaag scrolle
 
 msgid "chat.hint"
 msgstr "Schrijf een bericht"
+msgid "chat.say.detail"
+msgstr "Schrijf naar de kamer zonder dit scherm te verlaten. Accepteren verstuurt het; Terug bewaart wat je schreef."
 
 msgid "chat.send"
 msgstr "Versturen"

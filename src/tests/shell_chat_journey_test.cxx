@@ -350,12 +350,83 @@ void FightChatBoxJourney(){
  Check(!box.Open()&&h.actions.size()==sent,"A draft written in one room was sent into the next");
  h.view.session.room=netplay::RoomState::Idle;refused("Enter opened a message box with no room to write to");
 }
+// Room chat without the Chat screen: the board's message row and the message box View opens over
+// another screen are the menu's editor over the room's draft. Accept sends and the screen stays; Back
+// keeps what was written; the editor counts as typing; and the box gives the focus back where it was.
+void ChatEditorJourney(){
+ using namespace sf4e;
+ Harness h;h.Frame();
+ auto& io=ImGui::GetIO();
+ const auto key=[&](ImGuiKey k){h.Frame();io.AddKeyEvent(k,true);h.Frame();io.AddKeyEvent(k,false);h.Frame();};
+ SetMenuGlyphs(input::PadKeyboard,0,0);
+ JoinChatRoom(h,30);
+ std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r){rows=r;});
+ const auto row=[&](const char* id)->const MenuEntry*{
+  const auto it=std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});
+  return it==rows.end()?nullptr:&*it;
+ };
+ auto& nav=h.shell.Navigation();
+ h.Screen("room");h.Frame(0,3);
+ Check(row("room-say")&&row("room-say")->text&&row("room-say")->value.empty()&&row("room-chat"),"The board's Chat panel had no message row beside its heading");
+ // Select opens the menu's keyboard over the board; what is typed is the draft and counts as typing.
+ h.Choose("room-say");
+ Check(nav.Editing()&&nav.EditingId()=="room-say"&&nav.Screen()=="room","Select on the board's message row did not open the keyboard over the board");
+ io.AddInputCharactersUTF8("hi all");h.Frame(0,2);
+ Check(row("room-say")->value=="hi all"&&h.shell.ChatTyping(),"Writing on the board's message row was not the draft, or did not count as typing");
+ // Back closes the keyboard, sends nothing and keeps what was written, on the board and in Chat alike.
+ auto sent=h.actions.size();
+ h.Press(MenuInput::Back);h.Frame();
+ Check(!nav.Editing()&&nav.Screen()=="room"&&h.actions.size()==sent&&row("room-say")->value=="hi all","Back on the board's message row sent it or lost the draft");
+ h.Screen("room-chat");h.Frame(0,3);
+ Check(row("compose")&&row("compose")->value=="hi all","The board's draft was not the Chat screen's");
+ // Accept sends it once and the board stays; the row empties when the room has the message.
+ // The editor opens on the kept draft; End puts the caret after it, whatever the editor selected.
+ h.Screen("room");h.Frame(0,2);h.Choose("room-say");key(ImGuiKey_End);io.AddInputCharactersUTF8("!");h.Frame(0,2);
+ key(ImGuiKey_Enter);
+ Check(!nav.Editing()&&nav.Screen()=="room"&&h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"hi all!"),"Accept on the board's message row did not send it from the board");
+ h.view.room.chat.push_back({1,1,"hi all!"});h.Frame(0,2);
+ Check(row("room-say")->value.empty(),"The board's message row kept a message the room had");
+ // View on the board still opens Chat, the whole conversation.
+ h.Press(MenuInput::Chat);
+ Check(nav.Screen()=="room-chat"&&!nav.Editing(),"View on the board did not open Chat");
+ // Away from the board, View opens a message box over the screen, which stays, and Accept sends it.
+ h.Screen("room-members");h.Frame(0,2);
+ const std::string focus=nav.Focus();
+ h.Press(MenuInput::Chat);h.Frame();
+ Check(nav.Screen()=="room-members"&&nav.Editing()&&nav.EditingId()=="quick-chat","View on Members did not open the message box over it");
+ io.AddInputCharactersUTF8("brb");h.Frame(0,2);
+ Check(h.shell.ChatTyping(),"Writing in the message box over a screen did not count as typing");
+ sent=h.actions.size();key(ImGuiKey_Enter);
+ Check(!nav.Editing()&&nav.Screen()=="room-members"&&nav.Focus()==focus&&h.actions.size()==sent+1&&ChatSaid(h.actions.back(),"brb"),
+  "Accept in the message box over a screen did not send it there, or lost the focus it was opened over");
+ h.Frame();Check(!row("quick-chat"),"The message box's row stayed once it closed");
+ h.view.room.chat.push_back({2,1,"brb"});h.Frame(0,2);
+ // Over Home too; Back closes it with the draft kept, and the next box opens on it.
+ h.Screen("home");h.Frame(0,2);
+ const std::string home=nav.Focus();
+ h.Press(MenuInput::Chat);h.Frame();
+ io.AddInputCharactersUTF8("later");h.Frame(0,2);
+ sent=h.actions.size();h.Press(MenuInput::Back);h.Frame();
+ Check(!nav.Editing()&&nav.Screen()=="home"&&nav.Focus()==home&&h.actions.size()==sent,"Back in the message box over Home sent it, left the screen or lost the focus");
+ h.Press(MenuInput::Chat);h.Frame();
+ Check(nav.EditingId()=="quick-chat"&&nav.Draft()=="later","The message box did not open again on the draft Back kept");
+ h.Press(MenuInput::Back);h.Frame();
+ // Another screen while it is open closes it.
+ h.Press(MenuInput::Chat);h.Frame();h.Screen("room-members");h.Frame(0,2);
+ Check(!nav.Editing()&&!row("quick-chat"),"The message box followed the player to another screen");
+ // Without a room View opens nothing.
+ h.view.session.room=netplay::RoomState::Idle;h.Screen("home");h.Frame(0,2);
+ h.Press(MenuInput::Chat);h.Frame();
+ Check(!nav.Editing()&&nav.Screen()=="home","View opened a message box with no room");
+ SetMenuEntriesProbe({});
+}
 void ChatJourneys(){
  using namespace sf4e;
  TranscriptLogic();
  FilterLogic();
  FightChatFeedLogic();
  FightChatBoxJourney();
+ ChatEditorJourney();
  Harness h;h.Frame();
  auto& io=ImGui::GetIO();
  const auto key=[&](ImGuiKey k){h.Frame();io.AddKeyEvent(k,true);h.Frame();io.AddKeyEvent(k,false);h.Frame();};

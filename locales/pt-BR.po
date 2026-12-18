@@ -3821,6 +3821,8 @@ msgstr "Para digitar, é preciso um teclado. Enter envia; as setas para cima e p
 
 msgid "chat.hint"
 msgstr "Escreva uma mensagem"
+msgid "chat.say.detail"
+msgstr "Escreva para a sala sem sair desta tela. Aceitar envia; Voltar guarda o que você escreveu."
 
 msgid "chat.send"
 msgstr "Enviar"

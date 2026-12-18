@@ -638,6 +638,16 @@ private:
     // The Chat screen's message box, and the room left in the message at the right of the note line
     // under it (`noteHeight` tall). A tournament match's watcher has neither.
     void DrawChatBox(float x,float width,bool typable,float noteHeight);
+    // The message box the Chat shortcut opens over a screen other than the board and Chat
+    // (ApplicationShell__ChatEditor.cxx): false where it opens none, and the shortcut keeps its old way.
+    bool OpenQuickChat(const ShellView& view);
+    // The box's row on the screen it was opened over, and the editor opened on it.
+    void QuickChatRows(const ShellView& view,std::vector<MenuEntry>& rows);
+    // After the menu's frame: the menu's editor over the draft (the board's message row, the box) and its Accept.
+    void FollowChatEditor(MenuAction& action,const ShellView& view,const Submit& submit,const std::vector<MenuEntry>& rows);
+    enum class QuickChat { Closed, Opening, Open };
+    QuickChat quickChat_ = QuickChat::Closed;
+    std::string quickChatScreen_, quickChatFrom_;
     ChatTranscript transcript_;
     // The draft and what of it is on its way, for as long as the member is in the same open room.
     ChatOutbox outbox_;

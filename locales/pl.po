@@ -3821,6 +3821,8 @@ msgstr "Pisanie wymaga klawiatury. Enter wysyła; strzałki w górę i w dół p
 
 msgid "chat.hint"
 msgstr "Napisz wiadomość"
+msgid "chat.say.detail"
+msgstr "Pisz do pokoju bez opuszczania tego ekranu. Zatwierdź wysyła; Powrót zachowuje to, co napisano."
 
 msgid "chat.send"
 msgstr "Wyślij"

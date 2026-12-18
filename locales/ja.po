@@ -3821,6 +3821,8 @@ msgstr "入力にはキーボードが必要です。Enterで送信、上下キ�
 
 msgid "chat.hint"
 msgstr "メッセージを入力"
+msgid "chat.say.detail"
+msgstr "この画面のままルームに書き込めます。承認で送信、戻るで書いた内容を残します。"
 
 msgid "chat.send"
 msgstr "送信"

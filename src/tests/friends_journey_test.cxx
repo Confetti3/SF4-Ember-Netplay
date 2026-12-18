@@ -358,9 +358,9 @@ void RoomJourney() {
  j.h.Press(MenuInput::Leave);
  Check(j.choosing(), "Delete in a room did not ask to remove the friend");
  j.h.Press(MenuInput::Back);
- // The room's View still opens its chat from the tab.
- j.h.Press(MenuInput::Chat);
- Check(j.screen() == "room-chat", "View on the Friends tab in a room did not open the chat");
+ // The room's View still writes to its chat from the tab, in a box over it.
+ j.h.Press(MenuInput::Chat);j.h.Frame();
+ Check(j.screen() != "room-chat" && j.h.shell.Navigation().EditingId() == "quick-chat", "View on the Friends tab in a room did not open the message box");
 }
 
 // More on a request: Decline asks again; Decline and block blocks.

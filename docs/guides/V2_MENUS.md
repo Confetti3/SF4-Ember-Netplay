@@ -169,9 +169,10 @@ board.
 - Members are grouped: Playing, At a table, Watching and In the room. Each
   shows their flag, name, state and ping, such as Direct 46 ms or Relay
   59 ms.
-- Chat's Type a message box is at the bottom of the chat. The shortcuts are
+- Chat's Type a message row is at the bottom of the chat and sends from the
+  board; the Chat heading opens the whole conversation. The shortcuts are
   X or F for your fighter, Y or T for Table options, View or C
-  for Chat, Delete to leave your seat (see [Controller
+  for Chat (on other screens, a message box over them), Delete to leave your seat (see [Controller
   menus](CONTROLLER_MENUS.md#play-online)).
 
 ### Layout grips

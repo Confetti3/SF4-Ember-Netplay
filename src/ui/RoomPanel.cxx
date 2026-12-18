@@ -242,12 +242,15 @@ void MembersPanelRows(std::vector<MenuEntry>& rows,const room::Snapshot& s,bool 
  rows.push_back(shown?Row("room-hide-members",loc::T("room.v2.hide_members"),loc::T("room.v2.hide_detail"),open):
   Row("room-show-members",std::string(loc::T("room.members"))+" \xC2\xB7 "+loc::T("room.v2.show"),loc::T("room.v2.show_detail"),open));
 }
-// The Chat panel: its message box, which opens Chat, and the panel's Hide;
+// The Chat panel: its heading, which opens Chat, the message row under the
+// log (`draft`, none for a member who only reads) and the panel's Hide;
 // folded, its heading's Show alone.
-void ChatPanelRows(std::vector<MenuEntry>& rows,unsigned unread,bool shown,bool open){
+void ChatPanelRows(std::vector<MenuEntry>& rows,unsigned unread,bool shown,bool open,const char* draft){
  if(!shown){rows.push_back(Row("room-show-chat",std::string(loc::T("room.chat"))+" \xC2\xB7 "+loc::T("room.v2.show"),loc::T("room.v2.show_detail"),open));return;}
  rows.push_back(Row("room-chat",loc::T("room.chat"),(unread?loc::Tf("room.chat.unread",unread)+" ":std::string())+loc::T("room.chat.detail")));
  if(unread)rows.back().value=std::to_string(unread);
+ // Select opens the menu's keyboard (the on-screen one for a pad) over the board; its Accept sends.
+ if(draft){rows.push_back(TextRow("room-say",loc::T("chat.hint"),draft,room::MaximumChatBytes));rows.back().detail=loc::T("chat.say.detail");}
  rows.push_back(Row("room-hide-chat",loc::T("room.v2.hide_chat"),loc::T("room.v2.hide_detail"),open));
 }
 // Who sets the rules a table's read-only rows show: its host, an Arcade room
@@ -448,7 +451,7 @@ void ApplicationShell::RoomBoardRows(std::vector<MenuEntry>& rows,const RoomScre
  if(s.roomEpoch){
   if(room::RulesOf(s).cabinets)CabinetRows(rows,v,c.mutableRoom,tableAsk_.Leaving());else TableCardRows(rows,v,nav,tableAsk_);
   MembersPanelRows(rows,s,preferences_.roomShowMembers,v.CanEditRoomSettings());
-  ChatPanelRows(rows,transcript_.Unread(muted_),preferences_.roomShowChat,v.CanEditRoomSettings());
+  ChatPanelRows(rows,transcript_.Unread(muted_),preferences_.roomShowChat,v.CanEditRoomSettings(),ChatTypable(v)?outbox_.Draft():nullptr);
  }else rows.push_back(Row("room-status",loc::T("room.connection_status"),loc::T(v.session.room==netplay::RoomState::Opening?"room.opening":"room.waiting_state"),false));
  if(pictureOnBoard_)rows.push_back(Row("room-hide-picture",loc::T("room.v2.hide_picture"),loc::T("room.v2.hide_detail"),v.CanEditRoomSettings()));
  // The action bar: Ready and the Ultra when seated, the table options (Y),

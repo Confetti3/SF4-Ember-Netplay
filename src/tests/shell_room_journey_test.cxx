@@ -48,7 +48,7 @@ void BoardAreasAreWhereDrawn() {
  Check(BoardAreaOf("room-status")==BoardArea::Bar&&BoardAreaOf("ready")==BoardArea::Bar&&BoardAreaOf("invite")==BoardArea::Bar&&
   BoardAreaOf("leave")==BoardArea::Bar,"The room's status or a bar button is not on the bar");
  Check(BoardAreaOf("member-7")==BoardArea::Members&&BoardAreaOf("room-members")==BoardArea::Members&&BoardAreaOf("room-show-members")==BoardArea::Members&&
-  BoardAreaOf("room-chat")==BoardArea::Chat&&BoardAreaOf("room-hide-chat")==BoardArea::Chat,"A panel's row is not in its panel's area");
+  BoardAreaOf("room-chat")==BoardArea::Chat&&BoardAreaOf("room-say")==BoardArea::Chat&&BoardAreaOf("room-hide-chat")==BoardArea::Chat,"A panel's row is not in its panel's area");
  Check(BoardTabOf(BoardArea::Bar,true)==0&&BoardTabOf(BoardArea::Members,true)==1&&BoardTabOf(BoardArea::Chat,true)==2&&
   BoardTabOf(BoardArea::Chat,false)==3&&BoardTabCount(true)==3&&BoardTabCount(false)==4,"The narrow tabs do not fold the bar under the floor's");
 }
@@ -68,9 +68,9 @@ void NarrowBoardTabsStep() {
  h.Press(MenuInput::NextTab);const std::string first=focus();Check(first.compare(0,7,"member-")==0,"RB on the narrow board did not show Members");
  h.Press(MenuInput::Down);const std::string member=focus();
  Check(member.compare(0,7,"member-")==0&&member!=first,"Down in the narrow Members tab did not reach the next member");
- h.Press(MenuInput::NextTab);Check(focus()=="room-chat","RB from Members did not show Chat");
+ h.Press(MenuInput::NextTab);Check(focus()=="room-say","RB from Members did not show Chat at its message row");
  h.Press(MenuInput::NextTab);Check(focus().compare(0,6,"table-")==0,"RB from Chat did not wrap to the board");
- h.Press(MenuInput::PrevTab);Check(focus()=="room-chat"&&h.shell.Navigation().Screen()=="room","LB from the board did not wrap to Chat");
+ h.Press(MenuInput::PrevTab);Check(focus()=="room-say"&&h.shell.Navigation().Screen()=="room","LB from the board did not wrap to Chat");
  h.Press(MenuInput::PrevTab);Check(focus()==member,"LB to the narrow Members tab did not return to the member last focused there");
  ImGui::GetIO().DisplaySize=ImVec2(1280,960);
 }
@@ -92,15 +92,15 @@ void BoardOpensOnReadyAndStepsAreas() {
  const auto focus=[&]{return h.shell.Navigation().Focus();};
  Check(h.shell.Navigation().Screen()=="room"&&focus()=="ready","A seated player's board did not open on Ready");
  h.Press(MenuInput::NextTab);Check(focus()=="member-1","RB from the bar did not go to the first member");
- h.Press(MenuInput::NextTab);Check(focus()=="room-chat","RB from Members did not go to the message box");
- // Up from the message box is its panel's Hide, not a table card across the board.
- h.Press(MenuInput::Up);Check(focus()=="room-hide-chat","Up from the message box left the Chat panel");
- h.Press(MenuInput::Down);Check(focus()=="room-chat","Down from Chat's Hide did not return to the message box");
+ h.Press(MenuInput::NextTab);Check(focus()=="room-say","RB from Members did not go to the message row");
+ // Up from the message row is its panel's heading, not a table card across the board, and Down goes back.
+ h.Press(MenuInput::Up);Check(focus()=="room-chat","Up from the message row left the Chat panel");
+ h.Press(MenuInput::Down);Check(focus()=="room-say","Down from Chat's heading did not return to the message row");
  h.Press(MenuInput::NextTab);Check(focus()=="table-1","RB from Chat did not go round to the player's own table");
  h.Press(MenuInput::NextTab);Check(focus()=="ready","RB from the floor did not return to the bar's Ready");
  h.Press(MenuInput::Right);const std::string kept=focus();Check(kept!="ready","Right on the bar did not move along it");
  h.Press(MenuInput::PrevTab);Check(focus()=="table-1","LB from the bar did not go to the floor");
- h.Press(MenuInput::PrevTab);Check(focus()=="room-chat","LB from the floor did not go round to Chat");
+ h.Press(MenuInput::PrevTab);Check(focus()=="room-say","LB from the floor did not go round to Chat");
  h.Press(MenuInput::NextTab);h.Press(MenuInput::NextTab);Check(focus()==kept,"The bar did not keep the row last focused there");
  // Along the bar to its end, where Right stays and does not leave for the column.
  for(int i=0;i<12&&focus()!="leave";++i)h.Press(MenuInput::Right);

@@ -33,6 +33,11 @@ ChatDraftField ChatOutbox::Field(const char* id, float width, bool takeKeyboard,
     return field;
 }
 
+void ChatOutbox::Follow(const std::string& text, double now) {
+    writableFrame_ = ImGui::GetFrameCount();
+    if (text != draft_) Edit(text.c_str(), now);
+}
+
 bool ChatOutbox::Typing(double now) const {
     return writableFrame_ == ImGui::GetFrameCount() && HasDraft() && !pending_ && !queued_ && now - editedAt_ < 4;
 }
