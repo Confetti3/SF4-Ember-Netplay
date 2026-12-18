@@ -90,7 +90,7 @@ void SavePractice() {
         {"vary_stance",lab.plan.varyStance},{"order",static_cast<int>(lab.plan.order)},{"slots",SlotsJson()}}},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack}}},
         {"meter",MeterOptionsJson(lab.meter)},
         {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
-            {"start",static_cast<int>(lab.check.start)},{"fast",lab.check.fast}}}};
+            {"fast",lab.check.fast}}}};
     if(!netplay::json_file::Publish(lab.directory,PracticeFile,practice,error)) Notice(loc::T("training.save_failed"),true);
 }
 // The plan into the game, its typed reply made into input for either facing.
@@ -151,8 +151,6 @@ void LoadPractice() {
         lab.check.standing=check.value("standing",nlohmann::json(true))!=false;
         lab.check.crouching=check.value("crouching",nlohmann::json(true))!=false;
         if(!lab.check.standing&&!lab.check.crouching) lab.check.standing=lab.check.crouching=true;
-        const auto start=check.value("start",nlohmann::json(0));
-        if(start.is_number_integer()&&start>=0&&start<=2) lab.check.start=static_cast<training::combo_check::Start>(start.get<int>());
         lab.check.fast=check.value("fast",nlohmann::json(false))==true;
     }
 }
@@ -255,8 +253,7 @@ std::string PickedMoves(const Pickable& pick,std::size_t row) {
     const auto holds=ChargeHolds(moves);
     return holds.empty()?moves:combo::Canonical(holds[LitAt(row,1,holds.size())]);
 }
-// Combo check's start and stance, in the order Left and Right step through them.
-const char* const StartNames[]={"training.combo_check.start_from.recorded","training.combo_check.start_from.middle","training.combo_check.start_from.corner"};
+// Combo check's stance, in the order Left and Right step through them.
 const char* const StanceNames[]={"training.combo_check.stance.standing","training.combo_check.stance.crouching","training.combo_check.stance.both"};
 // A value row's values in the order Left and Right step through them, in
 // the words the row shows (OfferSteps), so Select opens them all at once. The
@@ -279,7 +276,6 @@ void OfferTrainingValues(std::vector<MenuEntry>& rows) {
         else if(e.id=="frames-shown") for(const int n:MeterShownChoices) labels.push_back(std::to_string(n));
         else if(e.id=="hud-size"||e.id=="bar-height") for(const char* size:sizes) labels.push_back(loc::T(size));
         else if(e.id=="meter-position") for(const int at:MeterPositions) labels.push_back(std::to_string(at)+"%");
-        else if(e.id=="check-start-from") for(const char* name:StartNames) labels.push_back(loc::T(name));
         else if(e.id=="check-stance") for(const char* name:StanceNames) labels.push_back(loc::T(name));
         else if(e.id=="check-speed") labels={loc::T("training.combo_check.speed.normal"),loc::T("training.combo_check.speed.fast")};
         else if(e.id=="hud-inputs") for(const auto& choice:InputDisplayChoices) labels.push_back(loc::T(choice.label));
@@ -592,7 +588,6 @@ std::vector<MenuEntry> ComboCheckRows(const training::View& v,const std::string&
   c.recording?loc::T("training.combo_check.recording"):c.frames?loc::Tf("training.combo_check.hits",c.hits):loc::T("training.combo_check.none"),
   loc::T("training.combo_check.record.detail"),idle));
  rows.back().adjustable=false;
- rows.push_back(Value("check-start-from",loc::T("training.combo_check.start_from"),loc::T(StartNames[static_cast<int>(checkSettings.start)]),loc::T("training.combo_check.start_from.detail"),!c.running));
  rows.push_back(Value("check-fighters",loc::T("training.combo_check.fighters"),loc::Tf("training.combo_check.fighters.count",checkSettings.fighters.size(),selection::FighterCount),loc::T("training.combo_check.fighters.detail"),!c.running));
  rows.back().opens=true;rows.back().adjustable=false;
  rows.push_back(Value("check-stance",loc::T("training.combo_check.stance"),loc::T(StanceNames[Stance()]),loc::T("training.combo_check.stance.detail"),!c.running));
@@ -614,8 +609,7 @@ std::vector<MenuEntry> ComboCheckRows(const training::View& v,const std::string&
 bool HandleComboCheck(const MenuAction& a){
  const int step=a.delta>0?1:-1;
  if(a.kind==MenuAction::Adjust){
-  if(a.id=="check-start-from")checkSettings.start=static_cast<training::combo_check::Start>((static_cast<int>(checkSettings.start)+3+step)%3);
-  else if(a.id=="check-stance"){const int s=(Stance()+3+step)%3;checkSettings.standing=s!=1;checkSettings.crouching=s!=0;}
+  if(a.id=="check-stance"){const int s=(Stance()+3+step)%3;checkSettings.standing=s!=1;checkSettings.crouching=s!=0;}
   else if(a.id=="check-speed")checkSettings.fast=a.delta>0;
   else if(const auto f=RowKey<int>(a.id,"check-f-"))CheckFighter(*f,a.delta>0);
   else return false;
