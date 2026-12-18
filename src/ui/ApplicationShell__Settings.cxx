@@ -296,7 +296,7 @@ public:
     }
     // How wide the F6 Training controls open (DrawTrainingFlyout).
     static MenuEntry TrainingWidthRow(Shell& s, const ShellView& v) {
-        return Value("training-width", loc::T("settings.training_width"), TrainingWidthText(s.preferences_.trainingWidth), std::string(loc::T("settings.training_width_detail")) + "\n" + Reason(v), v.canEditPreferences);
+        return Value("training-width", loc::T("settings.training_width"), TrainingWidthText(s.preferences_.trainingWidth), loc::T("settings.training_width_detail"), v.canEditPreferences);
     }
     static Entries Training(Shell& s, const ShellView& v) {
         return {OnOffValue(s.preferences_, "training-auto-ready", loc::T("settings.training_auto_ready"),
