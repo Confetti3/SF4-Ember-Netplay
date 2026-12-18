@@ -1,8 +1,8 @@
 # Ember Stream Host: keeps a PC that streams an Ember public room all day
 # running. It starts Ember with --host-public-room (Ember opens the room and
 # opens it again whenever it closes), restarts the game when the room is empty
-# and the game has run long or is low on memory, shows what the log says,
-# and packs the logs and crash dumps to send.
+# and the game has run long or is low on memory, or when a fight's load
+# hangs, shows what the log says, and packs the logs and crash dumps to send.
 #
 # Ember writes this file, EmberStreamHost.cmd and the README to
 # %APPDATA%\sf4e\stream-host when Launcher.exe --write-stream-host runs; start
@@ -66,6 +66,7 @@ $state = @{
     largestFree = $null; late = New-Object System.Collections.Generic.List[object]
     day = (Get-Date).Date; watched = 0; cancelled = 0; lastRestart = 'none'
     screen = ''; screenAt = $null; titleTaps = 0; atMenu = $false
+    stalledAt = $null; stallRestarts = New-Object System.Collections.Generic.List[datetime]
 }
 
 # ---- window ----
@@ -171,7 +172,7 @@ function Start-Ember([switch]$Ask) {
     }
     Start-Process -FilePath $launcher -ArgumentList '--host-public-room' -WorkingDirectory $settings.emberFolder
     $state.startedAt = Get-Date; $state.offset = 0L; $state.members = 0; $state.room = 'none'; $state.match = 'none'
-    $state.emptySince = $null; $state.largestFree = $null; $state.screen = ''; $state.titleTaps = 0; $state.atMenu = $false
+    $state.emptySince = $null; $state.largestFree = $null; $state.screen = ''; $state.titleTaps = 0; $state.atMenu = $false; $state.stalledAt = $null
     Say 'Ember started'
 }
 
@@ -217,13 +218,23 @@ function Read-Line([string]$line) {
     if ($now.Date -ne $state.day) { $state.day = $now.Date; $state.watched = 0; $state.cancelled = 0 }
     # Only today's lines count towards Today (the first read also sees older ones).
     $today = $line.StartsWith('[' + $now.ToString('yyyy-MM-dd'))
+    $at = $null
+    if ($line -match '^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)') { $at = [datetime]::ParseExact($Matches[1], 'yyyy-MM-dd HH:mm:ss', $null) }
+    # The first read can see the last run's log, before the game starts a new one.
+    $thisRun = $at -and $state.startedAt -and $at -ge $state.startedAt
     # With --host-public-room Ember logs each screen change, even with no room.
     if ($line -match 'Room: native screen (\S+) \(was .*, room (\S+), match (\S+)$') {
         $state.screen = $Matches[1]; $state.room = $Matches[2]; $state.match = $Matches[3]
-        $state.screenAt = [datetime]::ParseExact($line.Substring(1, 19), 'yyyy-MM-dd HH:mm:ss', $null)
-        # The first read can see the last run's log, before the game starts a new one.
-        if ($state.screen -eq 'MainMenu' -and $state.startedAt -and $state.screenAt -ge $state.startedAt) { $state.atMenu = $true }
+        $state.screenAt = $at
+        if ($state.screen -eq 'MainMenu' -and $thisRun) { $state.atMenu = $true }
     }
+    # Ember's load watch still sees no first frame of a fight 60 s into its
+    # load (it warns at 20 s, and says so if the frame comes). On the stream
+    # PCs seen, the game then stays on the loading screen, out of memory, and
+    # sits out every later game of the room. The load is over when its first
+    # frame comes, its battle closes, or a new load starts (mode=).
+    elseif ($thisRun -and $line -match 'Process \[load_stall_60s\]') { $state.stalledAt = $at }
+    elseif ($thisRun -and $line -match 'Battle load: (first frame after|closed without a first frame|mode=)') { $state.stalledAt = $null }
     elseif ($line -match 'Room: load over \d+ s members=(\d+)') { $state.members = [int]$Matches[1] }
     # The lines that say the room and match state, each from its one producer.
     elseif ($line -match 'Main menu: native menu \S+ \(room (\S+), match (\S+)\)$|Overlay: Ember menu \S+ \(.*\), room (\S+), match (\S+)$') {
@@ -236,17 +247,20 @@ function Read-Line([string]$line) {
         if (-not $today) { return }
         if ([int]$Matches[1] -le 2) { $state.watched++ } else { $state.cancelled++ }
     }
-    elseif ($line -match 'largest_free=(\d+)MB') { $state.largestFree = [int]$Matches[1] }
     elseif ($today -and $line -match 'Frame rate: .* (\d+) of \d+ frames late') {
-        $at = [datetime]::ParseExact($line.Substring(1, 19), 'yyyy-MM-dd HH:mm:ss', $null)
         $state.late.Add(@($at, [int]$Matches[1]))
     }
+    # Every Process line says it, the load stall's among them.
+    if ($thisRun -and $line -match 'largest_free=(\d+)MB') { $state.largestFree = [int]$Matches[1] }
 }
 
 # The room is empty when this PC is alone in it (it counts itself) or there
 # is no room, and no game is on.
 function Test-Empty { ($state.room -ne 'joined' -or $state.members -le 1) -and $state.match -in 'none', 'post-match' }
 
+# These restarts wait for an empty room: a restarted game opens a new public
+# room (ApplicationShell::UpdateHostedPublicRoom), so the players of the old
+# one would lose the stream.
 function Update-Rules {
     if (-not $state.wanted -or -not $state.startedAt) { return }
     if (-not (Test-Empty)) { $state.emptySince = $null; return }
@@ -255,6 +269,29 @@ function Update-Rules {
     $up = (Get-Date) - $state.startedAt
     if ($up.TotalHours -ge $settings.restartHours) { Restart-Game ('empty, {0} h up' -f [int]$up.TotalHours) }
     elseif ($settings.memoryRestart -and $state.largestFree -and $state.largestFree -lt $settings.memoryMB) { Restart-Game ("empty, memory $($state.largestFree) MB") }
+}
+
+# A load still without a first frame a minute after Ember's 60 s report packs
+# the logs and restarts the game, though the room is not empty. That assumes
+# such a load does not come back: on the stream PC seen (26 MB largest free)
+# it never did, while the game sat out the room's games. A restart opens a new
+# public room, and the room service limits the rooms one network has open
+# (room_limit_network, met after three quick restarts in a test), so three
+# within 15 minutes and it only says so: a fault that every start meets would
+# otherwise restart the game over and over.
+function Test-LoadStall {
+    if (-not $state.stalledAt -or -not $state.wanted) { return }
+    if (((Get-Date) - $state.stalledAt).TotalSeconds -lt 60) { return }
+    $state.stalledAt = $null
+    $since = (Get-Date).AddMinutes(-15)
+    $state.stallRestarts.RemoveAll({ param($at) $at -lt $since }) | Out-Null
+    if ($state.stallRestarts.Count -ge 3) { Say 'a fight''s load hung; not restarting (3 times in 15 min already)'; return }
+    $state.stallRestarts.Add((Get-Date))
+    try {
+        $zip = Save-LogZip 'stuck'
+        Get-ChildItem (Split-Path $zip -Parent) -File -Filter 'ember-stuck-*.zip' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 5 | Remove-Item -ErrorAction SilentlyContinue
+    } catch { Say "packing the logs failed: $($_.Exception.Message)" }
+    Restart-Game 'a fight''s load hung'
 }
 
 # A game that ended without being asked to starts again after 30 s; three in
@@ -333,11 +370,17 @@ function New-LogZip([string]$zip) {
     (Get-Item $zip).Length
 }
 
-# Packs the zip on the desktop and shows it in Explorer.
-function Send-Logs {
-    $zip = Join-Path ([Environment]::GetFolderPath('Desktop')) ('ember-logs-{0}-{1:yyyyMMdd-HHmm}.zip' -f $env:COMPUTERNAME, (Get-Date))
+# Packs ember-<kind>-<PC>-<time>.zip on the desktop and returns its path.
+function Save-LogZip([string]$kind) {
+    $zip = Join-Path ([Environment]::GetFolderPath('Desktop')) ('ember-{0}-{1}-{2:yyyyMMdd-HHmmss}.zip' -f $kind, $env:COMPUTERNAME, (Get-Date))
     $size = New-LogZip $zip
     Say ('logs packed: {0} ({1:N1} MB)' -f (Split-Path $zip -Leaf), ($size / 1MB))
+    $zip
+}
+
+# Packs the zip on the desktop and shows it in Explorer.
+function Send-Logs {
+    $zip = Save-LogZip 'logs'
     Start-Process explorer.exe -ArgumentList "/select,`"$zip`""
 }
 
@@ -359,7 +402,9 @@ $watcher.SynchronizingObject = $form
 function Guard([scriptblock]$work) {
     try { & $work } catch { Say ("error: {0} (line {1})" -f $_.Exception.Message, $_.InvocationInfo.ScriptLineNumber) }
 }
-$onChange = { Guard { Read-Log; Update-Rules } }
+# A hung load is handled first, so its logs are packed before low memory
+# restarts the game.
+$onChange = { Guard { Read-Log; Test-LoadStall; Update-Rules } }
 $watcher.add_Changed($onChange); $watcher.add_Created($onChange)
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 2000
@@ -369,7 +414,7 @@ $timer.add_Tick({ Guard {
     # Until the main menu the log is read every tick: the title shows for ~10 s.
     if ($state.game -and -not $state.atMenu) { Read-Log }
     Pass-Title
-    if ((++$script:ticks % 15) -eq 0) { Read-Log; Update-Rules }
+    if ((++$script:ticks % 15) -eq 0) { Read-Log; Test-LoadStall; Update-Rules }
     Update-Labels
 } })
 
