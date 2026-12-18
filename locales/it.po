@@ -78,6 +78,12 @@ msgstr "Il gioco si è chiuso con un errore. Controlla il log del launcher in %A
 msgid "launcher.steam_runs_as_admin"
 msgstr "Il gioco non è riuscito a raggiungere Steam perché Steam è in esecuzione come amministratore. Chiudi Steam, riavvialo normalmente e riprova. Avviare Ember come amministratore funziona, ma così gli aggiornamenti non vengono installati."
 
+msgid "launcher.steam_runs_normally"
+msgstr "Ember è in esecuzione come amministratore ma Steam no, quindi il gioco non ha potuto raggiungere Steam. Riavvia Ember senza diritti di amministratore e riprova."
+
+msgid "launcher.start_blocked"
+msgstr "Windows o il tuo antivirus ha impedito l'avvio del gioco. Consenti nell'antivirus la cartella di Ember e quella del gioco, poi riprova. Il numero dell'errore è nel log del launcher in %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "Il gioco si è bloccato. Per aiutarci a risolvere, scegli Invia questa segnalazione qui sotto. Oppure invia tu i file in %APPDATA%\\sf4e\\logs."
 

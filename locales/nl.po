@@ -78,6 +78,12 @@ msgstr "Spel afgesloten met een fout. Bekijk het launcherlogboek in %APPDATA%\\s
 msgid "launcher.steam_runs_as_admin"
 msgstr "Het spel kon Steam niet bereiken omdat Steam als administrator draait. Sluit Steam, start het normaal opnieuw en probeer het nogmaals. Ember als administrator starten werkt ook, maar dan worden updates niet geïnstalleerd."
 
+msgid "launcher.steam_runs_normally"
+msgstr "Ember draait als beheerder, maar Steam niet, dus het spel kon Steam niet bereiken. Start Ember opnieuw zonder beheerdersrechten en probeer het opnieuw."
+
+msgid "launcher.start_blocked"
+msgstr "Windows of je antivirus heeft het starten van het spel tegengehouden. Sta de Ember-map en de spelmap toe in je antivirus en probeer het opnieuw. Het foutnummer staat in het launcherlog op %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "Het spel is gecrasht. Kies hieronder Dit rapport versturen om te helpen het op te lossen. Of stuur de bestanden uit %APPDATA%\\sf4e\\logs zelf."
 

@@ -18,10 +18,20 @@ inline Elevation ProcessElevation(HANDLE process = GetCurrentProcess()) {
     if (!read) return Elevation::Unknown;
     return elevation.TokenIsElevated ? Elevation::Elevated : Elevation::Normal;
 }
+// Steam and the game reach each other only at the same elevation, in either
+// direction: SteamAbove is a normal launcher under an administrator Steam,
+// SteamBelow an administrator launcher over a normal Steam.
+enum class SteamGap { None, SteamAbove, SteamBelow };
+inline SteamGap ClassifySteamGap(Elevation launcher, Elevation steam) {
+    if (launcher == Elevation::Normal && steam == Elevation::Elevated) return SteamGap::SteamAbove;
+    if (launcher == Elevation::Elevated && steam == Elevation::Normal) return SteamGap::SteamBelow;
+    return SteamGap::None;
+}
 // The running Steam client's elevation, found the way steam_api finds the
-// client: the process id Steam writes under HKCU. A game started by a normal
-// process cannot reach a Steam that runs as administrator, and its
-// SteamAPI_Init fails. Unknown when Steam is not running or cannot be read.
+// client: the process id Steam writes under HKCU. A game and a Steam at
+// different elevations cannot reach each other (SteamAPI_Init fails); the
+// administrator game over a normal Steam direction is not yet confirmed in a
+// real run. Unknown when Steam is not running or cannot be read.
 inline Elevation SteamElevation() {
     DWORD pid = 0, size = sizeof(pid);
     if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam\\ActiveProcess", L"pid",
