@@ -279,17 +279,18 @@ void DialogRepeat(){
  Check(typed.size()==1&&typed!="q"&&typed!="w","Holding Right on the on-screen keyboard stepped once");
  press(MenuInput::Back);Check(!menu.navigation.Editing(),"Back did not close the editor");
 }
-// The tab strip as a stop above the rows (MenuNavigation::Update's `tabs`).
+// The tab strip as a stop above the rows (MenuNavigation::SetStrip).
 void TabStripFocus(){
  std::vector<MenuEntry> rows={Row("a","A",""),Row("b","B",""),Value("c","Volume","3","")};
  MenuNavigation nav("tab-one");double time=0;bool tabs=true;
- const auto frame=[&](unsigned held){time+=.016;return nav.Update({held,time},rows,1,false,false,tabs);};
+ const auto frame=[&](unsigned held){time+=.016;nav.SetStrip(tabs);return nav.Update({held,time},rows,1,false,false);};
  const auto press=[&](unsigned held){const auto a=frame(held);frame(0);return a;};
  frame(0);frame(0);nav.Focus("c",rows);
  for(int i=0;i<60;++i)frame(MenuInput::Up);frame(0);
  Check(nav.Focus()=="a"&&!nav.TabsFocused(),"A held Up walked off the top of the list onto the tabs");
  press(MenuInput::Up);
  Check(nav.TabsFocused()&&nav.Focus().empty(),"Up at the top did not reach the tabs, or a row kept the focus beside them");
+ Check(nav.Row()=="a","The strip lost the row a screen shows beside its list");
  Check(TabDelta(press(MenuInput::Right))==1&&TabDelta(press(MenuInput::Left))==-1,"Left and Right on the tabs are not tab steps");
  nav.Replace("tab-two");frame(0);
  Check(nav.TabsFocused(),"A tab replacing the screen left the strip");
@@ -303,7 +304,9 @@ void TabStripFocus(){
  nav.Focus("a",rows);press(MenuInput::Up);nav.Focus("a",rows);
  Check(!nav.TabsFocused()&&nav.Focus()=="a","A click on the row the strip was reached from left the tabs focused");
  press(MenuInput::Up);nav.Prefer("b");frame(0);
- Check(!nav.TabsFocused(),"A preferred row left the tabs focused");
+ Check(nav.TabsFocused()&&nav.Row()=="b","A landing row took the pad off the tabs, or was not remembered for the way back");
+ press(MenuInput::Down);
+ Check(!nav.TabsFocused()&&nav.Focus()=="b","Down from the tabs did not come back to the preferred row");
  // A screen opened from here starts on its rows, also when it was left on its strip before.
  nav.Push("page");frame(0);press(MenuInput::Up);
  Check(nav.TabsFocused(),"Up did not reach the tabs of a pushed screen");
