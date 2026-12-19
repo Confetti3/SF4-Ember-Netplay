@@ -229,7 +229,7 @@ own music.
   `GlobalSystemMediaTransportControlsSessionManager`), the same session
   Windows shows for any app that plays (a music app, a browser). No account,
   no login.
-- What shows: the F12 section's line is the session's title, with the
+- What shows: the panel's music section's line is the session's title, with the
   artist, album, the app's name as plain text and whether it plays on its
   last line under the pointer; its Previous, Play or Pause and Next work that
   session, each only while the session enables it, and the volume row goes.
@@ -238,7 +238,7 @@ own music.
   meanwhile (`AddSystemMediaControls`, src/ui/SystemMediaRows.cxx). Every
   screen reads the same `MusicControls` (src/ui/MusicPanel.hxx), whatever
   the source: the rows, the section's line and what each button sends, so
-  the F12 section, Music settings and the phone send what the game says the
+  the panel's music section, Music settings and the phone send what the game says the
   button is (`music::PauseAsk`).
 - Who does what: `platform::system_media` (src/platform/SystemMedia.cxx) reads
   and presses the session on a thread of its own, started at the first read,
@@ -279,7 +279,7 @@ own music.
   PNG (the PIN may be in the address, for an image).
 
 Not checked in the game in this form yet: a real session (a music app on this
-PC) with the F12 section, Music settings, the F6 Music tab and the phone, and
+PC) with the panel's music section, Music settings, the F6 Music tab and the phone, and
 the game's music held paused at the menu and in a battle.
 
 ## Release notes
@@ -299,7 +299,7 @@ the game's music held paused at the menu and in a battle.
   change the battle's music at once. Online and watched matches keep the
   battle's track and play your choice in the next battle.
 - System media: choose "Another app" under Music from in Music settings
-  (or on the phone) and the F12 section and Music settings show what a
+  (or on the phone) and the panel's music section and Music settings show what a
   music app or browser on this PC plays, with its Previous, Play or Pause
   and Next. The game's music pauses meanwhile. Not on Wine or Proton (the
   Steam Deck).
