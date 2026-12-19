@@ -9,3 +9,11 @@
 - Start can carry an attack in fights the same way: select an attack row, then press Start. It no longer pauses a fight then: in an offline fight, hold Select and press Start to pause. Over a room's match it no longer opens Ember; F10 does. Give Start back returns it to the game. While Start carries an attack, that pad has no way into SF4's Training pause (dummy settings, character select), since Select with Start opens Ember's Training controls there; give Start back for it. A Start you gave an attack in the game's own button screen pauses and opens Ember as before.
 - Select and Start take an attack on pads Ember serves: recognised pads and sticks set up with Ember's wizard. A pad the game reads through DirectInput (one Ember has no mapping for, every pad with Let the game read controllers on, or when Ember's controller layer failed to start) gets no Select or Start change; use the game's own key config there.
 - Start no longer cancels a button capture on the Button layout page. Move the stick, press Esc or wait to cancel.
+
+## Changes you may notice
+
+- The Video, Camera and Music panel now opens with Home, since Steam takes F12 for screenshots. A profile from an earlier build keeps F12; a new one starts on Home. Settings > Help > Video, Camera and Music key picks Home, End, Pause or F12.
+- In a replay under Ember's controls, the game's Select no longer sets half speed. It opens a Player 1 / Player 2 picker to take over the replay from that frame; Select or B shuts it. L3, R3, F6 and F7 still take a side at once.
+- In Training, Back pressed while Left or Right is held now resets to that side's corner instead of to the saved position, and does not save. Hold Down too to put your own back to the wall. Back on its own resets and saves as before.
+- Input delay can now be set from 0 up to 60 frames. Auto and the connection check still stay within 1 to 5.
+- Battle setup has a new Opponent's delay row under Input delay: the least delay you ask your opponent to play at. It starts on Safe, the old fixed floor of one frame (two with Lower input lag on both sides), and can be set from 0 to 60. Two fighters who both choose 0 can now play at 0. Rooms on this build and older builds do not mix: everyone in a room needs this build.
