@@ -57,7 +57,7 @@ unsigned MenuWalk::Fail(const std::string& detail, const Say& say) {
 void MenuWalk::Next(const MenuNavigation& nav, const Say& say) {
     // Steps on the way to the start are not said: the run reports from where it began.
     if (step_ >= start_) say(true, Steps[step_].name, nav.Screen() + (nav.Focus().empty() ? "" : ", " + nav.Focus()));
-    seeking_ = true; closing_ = false; frames_ = presses_ = 0; before_.clear(); direction_ = MenuInput::Down;
+    seeking_ = true; closing_ = false; frames_ = presses_ = 0; before_.clear(); trail_.clear(); direction_ = MenuInput::Down;
     // Before the start only the steps later ones need run.
     do ++step_; while (step_ < start_ && !Steps[step_].path);
     done_ = step_ == std::size(Steps);
@@ -75,7 +75,7 @@ unsigned MenuWalk::Frame(const MenuNavigation& nav, const Say& say) {
     if (seeking_ && s.kind == Kind::Open && s.screen && nav.Screen() == s.screen) seeking_ = false;
     if (seeking_ && s.focus) {
         if (Matches(nav.Focus(), s.focus)) { seeking_ = false; frames_ = 0; from_ = nav.Screen(); return Press(B::Select); }
-        if (++presses_ > 150) return Fail(std::string("no row ") + s.focus + " on " + nav.Screen(), say);
+        if (++presses_ > 150) return Fail(std::string("no row ") + s.focus + " on " + nav.Screen() + " via" + trail_, say);
         // Down walks the column, then Up from where it stopped; then the next tab, or on a
         // room's board the columns to the right and to the left (Right on a setting would
         // change it), and then the next tab: a narrow board shows Members and Chat behind RB.
@@ -89,6 +89,7 @@ unsigned MenuWalk::Frame(const MenuNavigation& nav, const Say& say) {
         // column down and up again before the next ran out of presses before Members.
         else if (direction_ != B::Up && direction_ != B::Right && direction_ != B::Left) direction_ = B::Down;
         before_ = at;
+        trail_ += " " + std::to_string(direction_) + ">" + nav.Focus();
         return Press(direction_);
     }
     seeking_ = false;
