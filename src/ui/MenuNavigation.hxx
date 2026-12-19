@@ -3,6 +3,7 @@
 #include "PressGate.hxx"
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <string>
 #include <utility>
@@ -231,7 +232,7 @@ public:
     static constexpr double RepeatDelay=.35, RepeatInterval=.085;
     // The direction bits (MenuInput::Up, Down, Left, Right) to step on this frame.
     unsigned Step(unsigned held, double time) {
-        const unsigned direction=(held&3) ? (held&3) : (held&12);
+        const unsigned direction=Dominant(held);
         bool step=direction && direction!=direction_;
         if(step) next_=time+RepeatDelay;
         else if(direction && time>=next_) { step=true; next_=time+RepeatInterval; }
@@ -239,7 +240,12 @@ public:
         return step?direction:0;
     }
     void Reset() { direction_=0; next_=0; }
+    // Counts the directions held now as stepped and never repeats them: they
+    // step again only once let go or changed. For a reader whose directions
+    // changed meaning under a held one, or that opens on one held.
+    void Hold(unsigned held) { direction_=Dominant(held); next_=std::numeric_limits<double>::infinity(); }
 private:
+    static unsigned Dominant(unsigned held) { return (held&3) ? (held&3) : (held&12); }
     unsigned direction_=0;
     double next_=0;
 };
