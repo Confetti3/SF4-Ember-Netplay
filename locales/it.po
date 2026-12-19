@@ -2739,6 +2739,15 @@ msgstr "Al rialzo"
 msgid "training.reply.any"
 msgstr "Ogni volta che si riprende"
 
+msgid "training.reply.block_count"
+msgstr "Dopo più parate"
+
+msgid "training.reply.blocks"
+msgstr "Parate prima della risposta"
+
+msgid "training.reply.blocks.detail"
+msgstr "Quanti colpi di fila il manichino para prima di rispondere. Risponde appena può agire, anche se l'attacco continua. Un colpo che va a segno, o il manichino libero tra due parate, fa ripartire il conteggio."
+
 msgid "training.reply.no_recordings_on"
 msgstr "Nessuna registrazione attiva può fare da risposta"
 

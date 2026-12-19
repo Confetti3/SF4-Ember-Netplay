@@ -2739,6 +2739,15 @@ msgstr "起き上がり"
 msgid "training.reply.any"
 msgstr "復帰するたび"
 
+msgid "training.reply.block_count"
+msgstr "指定回数ガード後"
+
+msgid "training.reply.blocks"
+msgstr "反撃までのガード数"
+
+msgid "training.reply.blocks.detail"
+msgstr "ダミーが反撃するまでに連続でガードする攻撃の数です。攻撃が続いていても、動けるようになった時点で反撃します。ヒットした攻撃や、ガードの間にダミーが動ける状態になると、数え直します。"
+
 msgid "training.reply.no_recordings_on"
 msgstr "反撃に使えるオンの記録がありません"
 

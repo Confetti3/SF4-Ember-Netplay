@@ -188,7 +188,7 @@ int main() {
             }
             for (Action a : {Action::Place, Action::ExportSlot, Action::DummyPlan, Action::DummyState, Action::Loop})
                 Require(checked.Apply({a, current}), "A command for this battle was refused before the fight");
-            Command plan{Action::DummyPlan, current}; plan.plan.when = 5;
+            Command plan{Action::DummyPlan, current}; plan.plan.when = ReplyTriggers;
             Require(!checked.Apply(plan), "An invalid reply plan was accepted");
             Command load{Action::Load, current}; load.frames = {Input{1, 1}};
             checked.SetReady(true); load.side = 2;

@@ -614,8 +614,11 @@ void TrainingJourneys() {
  Check(saved()["combo_check"]["fast"]==true&&!saved()["combo_check"]["fighters"].empty(),
   "Combo check's speed was not saved");
  press(MenuInput::Left);press(MenuInput::Back);choose("reply");
- // Even unreadable loaded text must allow Off to reach the runtime.
+ // Even unreadable loaded text must allow Off to reach the runtime. Right
+ // from Whenever it recovers is Block count first, which that text refuses.
  reach("reply");press(MenuInput::Right);
+ Check(commands.empty()&&saved()["reply"]["when"]==training::BlockCountReply,"Block count did not follow Whenever it recovers");
+ press(MenuInput::Right);
  Check(commands.size()==1&&runtimePlan.when==0&&!training::DummyReplies(runtimePlan,1,0)&&
   saved()["reply"]["when"]==0&&saved()["reply"]["slots"][0]["moves"]=="not a move","Invalid loaded text prevented Reply Off");
  const auto edit=[&](const char* text){choose("reply-slot-0");choose("slot-moves");
@@ -643,6 +646,14 @@ void TrainingJourneys() {
  // that would fail the next time replies are enabled.
  const auto off=saved();commands.clear();edit("> ,");
  Check(commands.empty()&&saved()==off&&runtimePlan.when==0,"Reply Off allowed an invalid edit to be saved");
+ // Block count, Left of Off: its row counts the blocks, kept in training.json and sent in the plan.
+ reach("reply");press(MenuInput::Left);
+ Check(runtimePlan.when==training::BlockCountReply&&runtimePlan.blocks==2&&saved()["reply"]["when"]==training::BlockCountReply,
+  "Block count did not reach the runtime");
+ reach("reply-blocks");press(MenuInput::Right);
+ Check(runtimePlan.blocks==3&&saved()["reply"]["blocks"]==3,"The number of blocks was not sent or saved");
+ reach("reply");press(MenuInput::Right);
+ Check(runtimePlan.when==0,"Right from Block count did not turn the reply off");
  // The slots: Select opens one's move list, a pick fills it and turns it
  // on, the order and weights are kept, Left and Right turn a slot off.
  {

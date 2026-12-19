@@ -86,7 +86,7 @@ nlohmann::json SlotsJson() {
 void SavePractice() {
     if(lab.directory.empty()) return;
     std::string error;
-    const nlohmann::json practice{{"reply",{{"when",lab.plan.when},{"chance",lab.plan.chance},{"timing",lab.plan.timing},
+    const nlohmann::json practice{{"reply",{{"when",lab.plan.when},{"blocks",lab.plan.blocks},{"chance",lab.plan.chance},{"timing",lab.plan.timing},
         {"vary_stance",lab.plan.varyStance},{"order",static_cast<int>(lab.plan.order)},{"slots",SlotsJson()}}},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack}}},
         {"meter",MeterOptionsJson(lab.meter)},
         {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
@@ -116,7 +116,7 @@ void LoadPractice() {
     const auto number=[&](const char* name,int low,int high,int fallback) { const auto at=reply.find(name); return at!=reply.end()&&at->is_number_integer()&&*at>=low&&*at<=high?at->get<int>():fallback; };
     // An older file's "slot" is left unread: a recorded reply plays the slots that are on.
     if(reply.is_object()) {
-        lab.plan.when=number("when",0,4,0); lab.plan.chance=number("chance",25,100,100);
+        lab.plan.when=number("when",0,training::ReplyTriggers-1,0); lab.plan.blocks=number("blocks",1,training::MaxReplyBlocks,2); lab.plan.chance=number("chance",25,100,100);
         lab.plan.timing=number("timing",-MaxReplyTiming,MaxReplyTiming,0); lab.plan.varyStance=reply.value("vary_stance",nlohmann::json(false))==true;
         lab.plan.order=static_cast<training::Order>(number("order",0,1,0));
         const auto slots=reply.find("slots");
@@ -207,7 +207,7 @@ int StepDummy(int kind,int value,int delta) {
 }
 // A hotkey's key as the hint and its row show it.
 std::string KeyName(int which) { return lab.keys[which]<0?loc::T("common.off"):TrainingKeyName(lab.keys[which]); }
-constexpr const char* ReplyNames[]={"common.off","training.reply.hit","training.reply.block","training.reply.rise","training.reply.any"};
+constexpr const char* ReplyNames[]={"common.off","training.reply.hit","training.reply.block","training.reply.rise","training.reply.any","training.reply.block_count"};
 // The reply's slot rows, each as "On, ]HP[ x3" so the screen reader says all of it.
 std::string SlotValue(const training::ReplySlotSetting& slot) {
     if(slot.moves.empty()) return loc::T("training.slot.empty");
@@ -271,6 +271,7 @@ void OfferTrainingValues(std::vector<MenuEntry>& rows) {
             for(const int value:DummyChoices(kind)) labels.push_back(DummyLabel(kind,value));
         }
         else if(e.id=="reply") for(const char* name:ReplyNames) labels.push_back(loc::T(name));
+        else if(e.id=="reply-blocks") for(int n=1;n<=training::MaxReplyBlocks;++n) labels.push_back(std::to_string(n));
         else if(e.id=="reply-order") labels={loc::T("training.order.random"),loc::T("training.order.in_order")};
         else if(e.id=="slot-weight") for(int w=1;w<=training::MaxReplyWeight;++w) labels.push_back(std::to_string(w));
         else if(e.id=="reply-chance") for(int chance=25;chance<=100;chance+=25) labels.push_back(std::to_string(chance)+"%");
@@ -303,6 +304,7 @@ std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& sc
     if(screen=="reply") {
         std::vector<MenuEntry> rows{
             Value("reply",loc::T("training.reply"),loc::T(ReplyNames[lab.plan.when]),loc::T("training.reply.detail")),
+            Value("reply-blocks",loc::T("training.reply.blocks"),std::to_string(lab.plan.blocks),loc::T("training.reply.blocks.detail"),lab.plan.when==training::BlockCountReply),
             Value("reply-order",loc::T("training.reply.order"),loc::T(lab.plan.order==training::Order::InOrder?"training.order.in_order":"training.order.random"),loc::T("training.reply.order.detail"))};
         for(int i=0;i<SlotCount;++i) {
             const auto& slot=lab.slots[i];
@@ -358,7 +360,8 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
                 slot.on=a.delta>0; SavePractice(); SendPlan(view,submit); return;
             }
             if(a.id=="reply-order") lab.plan.order=a.delta>0?training::Order::InOrder:training::Order::Random;
-            else if(a.id=="reply") lab.plan.when=((lab.plan.when+a.delta)%5+5)%5;
+            else if(a.id=="reply") lab.plan.when=((lab.plan.when+a.delta)%training::ReplyTriggers+training::ReplyTriggers)%training::ReplyTriggers;
+            else if(a.id=="reply-blocks") lab.plan.blocks=(std::max)(1,(std::min)(training::MaxReplyBlocks,lab.plan.blocks+a.delta));
             else if(a.id=="reply-chance") lab.plan.chance=(std::max)(25,(std::min)(100,lab.plan.chance+25*a.delta));
             else if(a.id=="reply-timing") lab.plan.timing=(std::max)(-MaxReplyTiming,(std::min)(MaxReplyTiming,lab.plan.timing+a.delta));
             else if(a.id=="reply-stance") lab.plan.varyStance=a.delta>0;

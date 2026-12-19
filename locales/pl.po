@@ -2739,6 +2739,15 @@ msgstr "Przy wstawaniu"
 msgid "training.reply.any"
 msgstr "Zawsze po odzyskaniu kontroli"
 
+msgid "training.reply.block_count"
+msgstr "Po kilku blokach"
+
+msgid "training.reply.blocks"
+msgstr "Bloki przed odpowiedzią"
+
+msgid "training.reply.blocks.detail"
+msgstr "Ile ciosów z rzędu manekin blokuje, zanim odpowie. Odpowiada, gdy tylko może działać, nawet jeśli atak trwa dalej. Cios, który trafi, albo wolny manekin między dwoma blokami zaczyna liczenie od nowa."
+
 msgid "training.reply.no_recordings_on"
 msgstr "Żadne włączone nagranie nie nadaje się na odpowiedź"
 

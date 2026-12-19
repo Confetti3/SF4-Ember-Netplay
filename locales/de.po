@@ -2739,6 +2739,15 @@ msgstr "Beim Aufstehen"
 msgid "training.reply.any"
 msgstr "Immer wenn er sich erholt"
 
+msgid "training.reply.block_count"
+msgstr "Nach mehreren Blocks"
+
+msgid "training.reply.blocks"
+msgstr "Blocks vor der Antwort"
+
+msgid "training.reply.blocks.detail"
+msgstr "Wie viele Treffer in Folge der Dummy blockt, bevor er antwortet. Er antwortet, sobald er handeln kann, auch wenn der Angriff weitergeht. Ein Treffer, der durchkommt, oder ein freier Dummy zwischen zwei Blocks beginnt die Zählung neu."
+
 msgid "training.reply.no_recordings_on"
 msgstr "Keine eingeschaltete Aufnahme taugt als Antwort"
 

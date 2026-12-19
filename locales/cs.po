@@ -2739,6 +2739,15 @@ msgstr "Při vstávání"
 msgid "training.reply.any"
 msgstr "Vždy po zotavení"
 
+msgid "training.reply.block_count"
+msgstr "Po několika blocích"
+
+msgid "training.reply.blocks"
+msgstr "Bloky před odpovědí"
+
+msgid "training.reply.blocks.detail"
+msgstr "Kolik úderů za sebou figurína zablokuje, než odpoví. Odpoví, jakmile může jednat, i když útok pokračuje. Úder, který zasáhne, nebo volná figurína mezi dvěma bloky začne počítání znovu."
+
 msgid "training.reply.no_recordings_on"
 msgstr "Žádná zapnutá nahrávka se nehodí jako odpověď"
 
