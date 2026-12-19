@@ -28,6 +28,6 @@ private:
     bool seeking_ = true, closing_ = false, done_ = false, failed_ = false;
     int frames_ = 0, presses_ = 0, hold_ = 0, rest_ = 0;
     unsigned holding_ = 0, direction_ = MenuInput::Down;
-    std::string from_, before_;
+    std::string from_, before_, trail_;
 };
 } }
