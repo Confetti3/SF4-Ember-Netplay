@@ -7,6 +7,7 @@
 
 #include "../Dimps/Dimps__Game__Battle.hxx"
 #include "../Dimps/Dimps__GameEvents.hxx"
+#include "../training/FighterPlacement.hxx"
 #include "../training/MoveInputs.hxx"
 #include "../training/TrainingRuntime.hxx"
 #include "sf4e__GameEvents.hxx"
@@ -97,7 +98,7 @@ bool SubmitCorner(int wall, int cornered) {
 // The fighters a second after a corner reset: the cornered one at the wall,
 // the other in front of it at the saved gap.
 void SayCorner(const training::View& view, const char* what, int wall, int cornered) {
-	const float at = wall * training::combo_check::StageWall, gap = std::fabs(view.x[1] - view.x[0]);
+	const float at = wall * training::StageWall, gap = std::fabs(view.x[1] - view.x[0]);
 	const bool walled = std::fabs(view.x[cornered] - at) < .1f, inFront = wall > 0 ? view.x[1 - cornered] < view.x[cornered] : view.x[1 - cornered] > view.x[cornered];
 	const bool right = walled && inFront && std::fabs(gap - s_lab.savedGap) < .1f;
 	Say(right, what, "Player 1 at " + std::to_string(view.x[0]) + ", Player 2 at " + std::to_string(view.x[1]) + ", saved " +

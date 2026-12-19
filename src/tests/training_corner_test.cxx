@@ -119,7 +119,7 @@ int main() {
     // front at the gap, whichever order they stood in; at most the stage wide.
     {
         using training::CornerPlace;
-        const float wall = training::combo_check::StageWall;
+        const float wall = training::StageWall;
         float x[2];
         CornerPlace(1, 1, 2, x); CHECK(Near(x[1], wall) && Near(x[0], wall - 2));
         CornerPlace(1, 0, -2, x); CHECK(Near(x[0], wall) && Near(x[1], wall - 2));
@@ -132,7 +132,7 @@ int main() {
     {
         float p1[3] = {1, 0, 0}, p2[3] = {3.5f, 0, 0}, x[2] = {9, 9};
         CHECK(training::CornerFor({p1, p2}, -1, 1, x));
-        CHECK(Near(x[1], -training::combo_check::StageWall) && Near(x[0], x[1] + 2.5f));
+        CHECK(Near(x[1], -training::StageWall) && Near(x[0], x[1] + 2.5f));
         float none[2] = {9, 9};
         CHECK(!training::CornerFor({p1, nullptr}, 1, 1, none) && none[0] == 9 && none[1] == 9);
     }
