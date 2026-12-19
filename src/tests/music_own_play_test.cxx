@@ -1,4 +1,5 @@
 #include "../common/Mp3.hxx"
+#include "../common/MusicRequest.hxx"
 #include "../common/OwnPlay.hxx"
 #include <algorithm>
 #include <cstdlib>
@@ -204,29 +205,30 @@ void Pauses() {
     CHECK(tell.Tick(Players{Where::Menu, {12, 13}}, false).resume == Handles({12}) && tell.Tick(battle, false).resume.empty());
     // Another app's music (System media) holds them through a Resume and a battle's end, and
     // they go on once it ends, as after a Pause.
-    CHECK(tell.Hold(true, media::Service::Ready));
+    tell.Hold(true);
     tell.Pause(false);
     CHECK(!tell.Paused() && tell.Holding() && tell.Tick(battle, false).pause == Handles({21}));
     tell.Forget(Where::Battle);
     CHECK(tell.Tick(menu, false).pause == Handles({11, 12}) && tell.Tick(menu, true).pause.empty());
-    CHECK(tell.Hold(false, media::Service::Ready));
+    tell.Hold(false);
     CHECK(!tell.Holding() && tell.Tick(menu, false).resume == Handles({11, 12}) && tell.Tick(battle, false).resume.empty());
 }
-// System media chosen before its service is known, or where it is not there, is refused.
-void HoldFollowsService() {
+// System media chosen before its service is known, or where it is not there, is refused; the game is always taken.
+void SourceFollowsService() {
     media::Media service;
-    PauseTell tell;
-    CHECK(!tell.Hold(true, service.Read()->service) && !tell.Held() && !tell.Holding());
+    CHECK(ChosenSource(music::Source::Game, music::Source::System, service.Read()->service) == music::Source::Game);
     service.Unavailable(media::Why::NoMediaControls);
-    CHECK(!tell.Hold(true, service.Read()->service) && !tell.Holding());
-    CHECK(tell.Hold(true, media::Service::Ready) && tell.Held() && tell.Holding());
+    CHECK(ChosenSource(music::Source::Game, music::Source::System, service.Read()->service) == music::Source::Game);
+    CHECK(ChosenSource(music::Source::Game, music::Source::System, media::Service::Ready) == music::Source::System);
+    CHECK(ChosenSource(music::Source::System, music::Source::Game, service.Read()->service) == music::Source::Game);
+    CHECK(ChosenSource(music::Source::System, music::Source::System, media::Service::Ready) == music::Source::System);
 }
 }
 
 int main() {
     Mp3();
     Pauses();
-    HoldFollowsService();
+    SourceFollowsService();
     StaleFailure();
     Own();
     return TEST_EXIT_CODE();

@@ -22,6 +22,12 @@ struct Volume { int level = 0; };
 struct PickFolder {};
 // Where the music comes from (Source, MusicChoices.hxx).
 struct ChooseSource { Source source = Source::Game; };
+// The source after asking for `asked`: System media only once this PC shows
+// another app's music (Ready, which is final), else it stays `current`; the
+// game always.
+inline Source ChosenSource(Source current, Source asked, media::Service service) {
+    return asked == Source::System && service != media::Service::Ready ? current : asked;
+}
 using Request = std::variant<Change, ToggleMix, Button, PlayNext, Volume, PickFolder, ChooseSource>;
 
 // The track a request names, if it names one.
