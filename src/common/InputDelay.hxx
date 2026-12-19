@@ -1,13 +1,16 @@
 #pragma once
 
 namespace sf4e {
-// The largest input delay a fighter can choose, in frames, and the largest
-// any snapshot, checkpoint, action or match record may hold. Earlier builds
-// let a fighter choose up to 10, which fits, so stored data from them still
-// loads and a committed match plays at the delay it recorded. Preferences, the
-// room authority when it records Ready and the match record all share it.
+// Two upper limits are kept apart.
+//
+// Wire: the largest delay any snapshot, checkpoint, action or match record may
+// hold. Earlier builds stored up to 10, which fits, so their data still loads
+// and a committed match plays at the delay it recorded.
+constexpr int InputDelayWireCeiling = 60;
+// Choice: the largest input delay a fighter can choose now, in frames.
+// Preferences and the room authority when it records Ready share it.
 constexpr int MaximumInputDelay = 60;
-constexpr int InputDelayWireCeiling = MaximumInputDelay;
+static_assert(MaximumInputDelay <= InputDelayWireCeiling, "a choice always fits the wire");
 // The smallest a fighter can choose, for their own side and for the least
 // their opponent plays at.
 constexpr int MinimumInputDelay = 0;

@@ -6,12 +6,12 @@
 int main() {
     using namespace sf4e;
     // The limits: a fighter chooses up to 60 frames, everything stored holds
-    // the same, the connection check recommends up to 5 and Auto readies at
-    // most 3.
+    // up to 60 (the wire ceiling is its own limit, and a choice always fits
+    // it), the connection check recommends up to 5 and Auto readies at most 3.
     static_assert(InputDelayWireCeiling == 60 && MaximumInputDelay == 60 && RecommendedInputDelayMaximum == 5 &&
         AutoInputDelayMaximum == 3, "the limits");
     static_assert(MinimumInputDelay <= AutoInputDelayMinimum && AutoInputDelayMaximum <= RecommendedInputDelayMaximum &&
-        RecommendedInputDelayMaximum <= MaximumInputDelay, "nested ranges");
+        RecommendedInputDelayMaximum <= MaximumInputDelay && MaximumInputDelay <= InputDelayWireCeiling, "nested ranges");
     // Auto holds the recommendation between its bounds (1 to 3) and never readies at 0.
     CHECK(AutoInputDelay(0) == 1 && AutoInputDelay(1) == 1 && AutoInputDelay(2) == 2 && AutoInputDelay(3) == 3);
     CHECK(AutoInputDelay(4) == 3 && AutoInputDelay(5) == 3 && AutoInputDelay(MaximumInputDelay) == AutoInputDelayMaximum);
