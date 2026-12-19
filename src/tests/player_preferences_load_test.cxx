@@ -99,6 +99,8 @@ int main() {
     {
         PlayerPreferences value;
         CHECK(LoadPlayerPreferences(Json::object(), value) && value.panelKey == 0 && std::string(sf4e::netplay::PanelKeyName(value.panelKey)) == "Home");
+        PlayerPreferences earlier;
+        CHECK(LoadPlayerPreferences({{"matchHudSize", 1}}, earlier) && std::string(sf4e::netplay::PanelKeyName(earlier.panelKey)) == "Home");
         CHECK(LoadPlayerPreferences({{"panelKey", 3}}, value) && value.panelKey == 3);
         for (const Json bad : {Json(-1), Json(sf4e::netplay::PanelKeyCount), Json(99), Json("End"), Json(1.5)}) {
             PlayerPreferences other;
