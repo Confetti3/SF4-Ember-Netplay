@@ -2337,6 +2337,12 @@ msgstr "Hint voor menusnelkoppeling"
 msgid "settings.shortcut_hint_detail"
 msgstr "Toont een paar seconden F10 of Start als het menu van Ember sluit, zodat je weet hoe je het weer opent."
 
+msgid "settings.panel_key"
+msgstr "Toets voor Video, Camera en Muziek"
+
+msgid "settings.panel_key_detail"
+msgstr "De toets die het paneel Video, Camera en Muziek opent en sluit. Standaard Home, omdat Steam F12 voor schermafbeeldingen gebruikt."
+
 msgid "settings.interface_size"
 msgstr "Interfacegrootte"
 

@@ -25,6 +25,7 @@ std::vector<std::string> ValueLabels(const std::string& id) {
     if (id == "privacy" || id == "room-privacy") return Words({"room.privacy.friends", "room.privacy.hidden"});
     if (id == "watched-picture") return Words({"size.small", "size.large", "room.v2.picture_none"});
     if (id == "hud-size" || id == "picture-size") return Words({"size.small", "size.standard", "size.large"});
+    if (id == "panel-key") for (int i = 0; i < netplay::PanelKeyCount; ++i) labels.push_back(netplay::PanelKeyName(i));
     if (id == "hud-layout") for (int i = 0; i <= 1; ++i) labels.push_back(MatchStripLayoutName(i));
     if (id == "hud-position") for (int i = 0; i <= netplay::MaxMatchHudAnchor; ++i) labels.push_back(MatchStripAnchorName(i));
     // Picture corners step top right, top left, bottom right, bottom left (PlayerPreferences::pictureSpot).

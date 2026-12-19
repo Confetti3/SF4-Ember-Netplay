@@ -5,7 +5,7 @@
 
 namespace sf4e { namespace music {
 
-// What the music player (Settings, the F12 panel, the phone) asks of the game
+// What the music player (Settings, the panel, the phone) asks of the game
 // (commands::Music): a choice set, a track added to My mix or taken out, one of
 // its buttons, a track of the library to play next, a level of the game's
 // music volume (MusicVolume.hxx), or the folder picker opened. The folder

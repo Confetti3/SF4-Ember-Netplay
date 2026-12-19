@@ -812,7 +812,7 @@ int main(int argc, char** argv) {
                     else if(mode!=0&&mode!=4) {
                         if(mode!=7)overlayLayers=OverlayRenderLayers(mode,matchStrip);
                         (void)DrawOverlayLayers(overlayLayers,training);
-                        // As the overlay: the views the panel offers here and the shell it lends the screen from; F12 is the panel's.
+                        // As the overlay: the views the panel offers here and the shell it lends the screen from; its key is the panel's.
                         if(cameraCover)DrawShellCover();DrawCameraPanel(CameraPanelFrame(OfferedViews(cameraAvailable,cameraBar.on,false),cameraAvailable,true,cameraShell,netplay::TrainingWidthAuto),{},cameraBar,cameraMusic);
                         if(mode==9)DrawMatchKeysNotice({"training.match.checkpoint_disabled","training.match.end_hint"});
                         if(mode==10)DrawMatchKeysNotice({"runtime.watching_hint"});

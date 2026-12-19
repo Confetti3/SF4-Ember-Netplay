@@ -644,7 +644,8 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // A replay the game plays, not for a video: its keys are Ember's, and training's own keys stay off.
     const auto& playback = snapshot.replays.playback;
     const bool replayKeys = playback.playback && !playback.exporting;
-    // The F12 panel's view, decided once before anything reads the input; every owner below reads it.
+    sf4e::ui::SetPanelKey(snapshot.preferences.panelKey);
+    // The panel's view, decided once before anything reads the input; every owner below reads it.
     const auto panel = sf4e::ui::CameraPanelFrame(sf4e::ui::OfferedViews(training.available, replayKeys, frame->ggpoSessionActive && frame->localFighter), training.available, focused, presentation, snapshot.preferences.trainingWidth);
     const auto menuShown = [&] { return sf4e::ui::MenuShown(presentation.Visible(), panel); };  // as shown at each use
     controllerNavigation.Update(snapshot.menuController, sf4e::input::ControllerMenuAvailable(snapshot.menuContext),

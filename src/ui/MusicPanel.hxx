@@ -10,7 +10,7 @@
 #include "MenuNavigation.hxx"
 
 // The music player (docs/design/MUSIC_PLAYER.md). Its controls are a
-// section of the F12 panel everywhere (CameraPanel.hxx): what plays, the
+// section of the panel everywhere (CameraPanel.hxx): what plays, the
 // buttons, the volume and Music settings. Music settings opens the Music tab
 // of the Training lab's F6 panel in Training (TrainingPanel.hxx), or the
 // same pages in a window of their own elsewhere: the controls again for the
@@ -50,7 +50,7 @@ std::vector<MenuEntry> MusicRowsOf(const MusicView& view, const std::string& scr
 // Select on the Library or My mix, which pushes its page on `nav`. False for
 // an action that is not the music player's.
 bool MusicAct(const MusicView& view, const MusicSend& send, const MenuAction& action, MenuNavigation& nav);
-// The F12 panel's music section, in the panel's window: the track on one line, Previous, Pause or Resume and Next, the volume and
+// The panel's music section, in the panel's window: the track on one line, Previous, Pause or Resume and Next, the volume and
 // Music settings, with the description of the control under the pointer on
 // its last line. The pointer and the keyboard drive it; it never takes the
 // pad, which plays the game. True when Music settings was pressed.

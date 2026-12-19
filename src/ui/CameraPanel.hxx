@@ -9,12 +9,12 @@
 #include "PanelViews.hxx"
 #include "ReplaysView.hxx"
 
-// The F12 panel: over Training and over a replay a small floating window, the
+// The Video, Camera and Music panel: over Training and over a replay a small floating window, the
 // camera with its hotkeys while it is open, which drives the same
 // camera::Phone() the phone's Camera tab does (training/CameraControl.hxx);
 // over a replay also the video editor; and in the same window the music
 // section (MusicPanel.hxx: DrawMusicSection), all it shows at the menus and
-// in rooms. Which views it offers is PanelViews.hxx's rule. F12 opens and
+// in rooms. Which views it offers is PanelViews.hxx's rule. Its key (Home by default, Settings changes it) opens and
 // closes it, with Ember's menu shown or not: it takes the pointer and the
 // keyboard, never the pad.
 namespace sf4e { namespace ui {
@@ -36,6 +36,8 @@ struct PanelFrame {
     int labWidth = netplay::TrainingWidthAuto;
     bool MusicSettings() const { return settings; }
 };
+// The key that opens and closes the panel (PlayerPreferences::panelKey, Home by default); set before CameraPanelFrame.
+void SetPanelKey(int key);
 PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell, int labWidth);
 // Ember's menu (`shellVisible`) or Music settings' own window is shown: either one holds the pads and the keys
 // (the overlay's capture and MenuPads), and the Training controls and the replay keys stay off.
