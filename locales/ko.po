@@ -6875,6 +6875,54 @@ msgstr "라운드 종료"
 msgid "replays.controls.unavailable"
 msgstr "조작은 대전 중에만 가능"
 
+msgid "camera.bar.start"
+msgstr "처음으로"
+
+msgid "camera.bar.previous"
+msgstr "이전 마크"
+
+msgid "camera.bar.back"
+msgstr "1프레임 뒤로"
+
+msgid "camera.bar.forward"
+msgstr "1프레임 앞으로"
+
+msgid "camera.bar.next"
+msgstr "다음 마크"
+
+msgid "camera.bar.end"
+msgstr "끝으로"
+
+msgid "camera.bar.hide"
+msgstr "숨기기"
+
+msgid "camera.bar.show"
+msgstr "비디오 편집기 표시"
+
+msgid "camera.pad.add_key"
+msgstr "키 추가"
+
+msgid "camera.pad.delete_key"
+msgstr "키 삭제"
+
+msgid "camera.pad.undo_delete"
+msgstr "삭제 취소"
+
+msgid "camera.pad.panel"
+msgstr "패널"
+
+msgid "camera.pad.timeline"
+msgstr "타임라인"
+
+msgid "camera.pad.move"
+msgstr "이동"
+
+msgid "camera.pad.press"
+msgstr "누르기"
+
+msgid "camera.pad.free_camera"
+msgstr "자유 카메라"
+
 msgid "room.training"
 msgstr "트레이닝에서 대기"
 

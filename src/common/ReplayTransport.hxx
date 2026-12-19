@@ -445,6 +445,10 @@ struct View {
 	bool meter = false;      // the frame meter is shown (the request, or F5)
 	bool lanes = false;      // the input lanes are asked for (F9, LT)
 	Device device = Device::Keyboard;  // where the last command came from
+	// The player's XInput pad's physical buttons as the last tick read them (0
+	// without one): the video editor's replay bar reads the pad from these
+	// (ui/ReplayBarInput.hxx), while the pad here stands down (PadModeOf).
+	std::uint32_t padHeld = 0;
 	// The takeover as the last battle update left it.
 	takeover::Phase takeover = takeover::Phase::Off;
 	takeover::Plan plan;

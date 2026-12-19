@@ -6875,6 +6875,54 @@ msgstr "Ronde voorbij"
 msgid "replays.controls.unavailable"
 msgstr "Bediening werkt tijdens het gevecht"
 
+msgid "camera.bar.start"
+msgstr "Naar het begin"
+
+msgid "camera.bar.previous"
+msgstr "Vorige markering"
+
+msgid "camera.bar.back"
+msgstr "Frame terug"
+
+msgid "camera.bar.forward"
+msgstr "Frame vooruit"
+
+msgid "camera.bar.next"
+msgstr "Volgende markering"
+
+msgid "camera.bar.end"
+msgstr "Naar het einde"
+
+msgid "camera.bar.hide"
+msgstr "Verbergen"
+
+msgid "camera.bar.show"
+msgstr "Video-editor tonen"
+
+msgid "camera.pad.add_key"
+msgstr "Sleutel toevoegen"
+
+msgid "camera.pad.delete_key"
+msgstr "Sleutel verwijderen"
+
+msgid "camera.pad.undo_delete"
+msgstr "Verwijderen ongedaan maken"
+
+msgid "camera.pad.panel"
+msgstr "Paneel"
+
+msgid "camera.pad.timeline"
+msgstr "Tijdlijn"
+
+msgid "camera.pad.move"
+msgstr "Verplaatsen"
+
+msgid "camera.pad.press"
+msgstr "Indrukken"
+
+msgid "camera.pad.free_camera"
+msgstr "Vrije camera"
+
 msgid "room.training"
 msgstr "Wachten in Training"
 

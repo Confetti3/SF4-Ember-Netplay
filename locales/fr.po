@@ -6875,6 +6875,54 @@ msgstr "Fin du round"
 msgid "replays.controls.unavailable"
 msgstr "Les commandes marchent pendant le combat"
 
+msgid "camera.bar.start"
+msgstr "Aller au début"
+
+msgid "camera.bar.previous"
+msgstr "Repère précédent"
+
+msgid "camera.bar.back"
+msgstr "Image précédente"
+
+msgid "camera.bar.forward"
+msgstr "Image suivante"
+
+msgid "camera.bar.next"
+msgstr "Repère suivant"
+
+msgid "camera.bar.end"
+msgstr "Aller à la fin"
+
+msgid "camera.bar.hide"
+msgstr "Masquer"
+
+msgid "camera.bar.show"
+msgstr "Afficher l'éditeur vidéo"
+
+msgid "camera.pad.add_key"
+msgstr "Ajouter une clé"
+
+msgid "camera.pad.delete_key"
+msgstr "Supprimer la clé"
+
+msgid "camera.pad.undo_delete"
+msgstr "Annuler la suppression"
+
+msgid "camera.pad.panel"
+msgstr "Panneau"
+
+msgid "camera.pad.timeline"
+msgstr "Chronologie"
+
+msgid "camera.pad.move"
+msgstr "Déplacer"
+
+msgid "camera.pad.press"
+msgstr "Appuyer"
+
+msgid "camera.pad.free_camera"
+msgstr "Caméra libre"
+
 msgid "room.training"
 msgstr "Attendre en entraînement"
 

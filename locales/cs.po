@@ -6875,6 +6875,54 @@ msgstr "Konec kola"
 msgid "replays.controls.unavailable"
 msgstr "Ovládání funguje během boje"
 
+msgid "camera.bar.start"
+msgstr "Na začátek"
+
+msgid "camera.bar.previous"
+msgstr "Předchozí značka"
+
+msgid "camera.bar.back"
+msgstr "Snímek zpět"
+
+msgid "camera.bar.forward"
+msgstr "Snímek vpřed"
+
+msgid "camera.bar.next"
+msgstr "Další značka"
+
+msgid "camera.bar.end"
+msgstr "Na konec"
+
+msgid "camera.bar.hide"
+msgstr "Skrýt"
+
+msgid "camera.bar.show"
+msgstr "Zobrazit editor videa"
+
+msgid "camera.pad.add_key"
+msgstr "Přidat klíč"
+
+msgid "camera.pad.delete_key"
+msgstr "Smazat klíč"
+
+msgid "camera.pad.undo_delete"
+msgstr "Vrátit smazání"
+
+msgid "camera.pad.panel"
+msgstr "Panel"
+
+msgid "camera.pad.timeline"
+msgstr "Časová osa"
+
+msgid "camera.pad.move"
+msgstr "Pohyb"
+
+msgid "camera.pad.press"
+msgstr "Stisknout"
+
+msgid "camera.pad.free_camera"
+msgstr "Volná kamera"
+
 msgid "room.training"
 msgstr "Čekat v tréninku"
 

@@ -6478,6 +6478,54 @@ msgstr "Round over"
 msgid "replays.controls.unavailable"
 msgstr "Controls work during the fight"
 
+msgid "camera.bar.start"
+msgstr "Go to the start"
+
+msgid "camera.bar.previous"
+msgstr "Previous mark"
+
+msgid "camera.bar.back"
+msgstr "Frame back"
+
+msgid "camera.bar.forward"
+msgstr "Frame forward"
+
+msgid "camera.bar.next"
+msgstr "Next mark"
+
+msgid "camera.bar.end"
+msgstr "Go to the end"
+
+msgid "camera.bar.hide"
+msgstr "Hide"
+
+msgid "camera.bar.show"
+msgstr "Show the video editor"
+
+msgid "camera.pad.add_key"
+msgstr "Add key"
+
+msgid "camera.pad.delete_key"
+msgstr "Delete key"
+
+msgid "camera.pad.undo_delete"
+msgstr "Undo delete"
+
+msgid "camera.pad.panel"
+msgstr "Panel"
+
+msgid "camera.pad.timeline"
+msgstr "Timeline"
+
+msgid "camera.pad.move"
+msgstr "Move"
+
+msgid "camera.pad.press"
+msgstr "Press"
+
+msgid "camera.pad.free_camera"
+msgstr "Free camera"
+
 msgid "room.training"
 msgstr "Wait in Training"
 

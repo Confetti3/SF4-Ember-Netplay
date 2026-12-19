@@ -430,6 +430,7 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 	unsigned held = 0, physical = 0;
 	const bool pad = listening && connected && deviceType == input::PadXInput &&
 		Dimps::Pad::ReadController(deviceType, deviceIndex, held, &physical);
+	s_view.padHeld = pad ? physical : 0;
 	if (!pad) s_padActive = false;
 	else if (!s_padActive) {
 		// Buttons already down when the playback starts are not presses.
