@@ -63,8 +63,6 @@ struct ReplyStep { ReplyDrop stopped = ReplyDrop::None, dropped = ReplyDrop::Non
 // so the hold goes in from the hit; its move waits for the knockdown
 // (ReplyFirstMoveDue), and it is let go if the hit ends standing.
 // One choice without a hold would be made on the hit and played as it ends.
-// Recordings the same, when every one that can be a reply holds first
-// (recordingsHold, RecordingsHold).
 inline bool RepliesTo(const DummyPlan& plan, const DummySeen& seen, bool recordingsHold = false) {
     const bool hold = plan.choices.empty() ? recordingsHold :
         std::all_of(plan.choices.begin(), plan.choices.end(), [](const ReplyChoice& choice) { return choice.hold >= 0; });
@@ -118,7 +116,9 @@ public:
                 session.Epoch() != reply_.epoch ? ReplyDrop::PlayChanged : ReplyDrop::None;
             if (step.dropped != ReplyDrop::None) Reset();
         }
-        if (!pending_ && repliesTo && seen.stretch != decided_) {
+        // Only from the stun or its free frame: a plan changed while the dummy
+        // stands free long after a stun (a block count lowered) makes no reply for it.
+        if (!pending_ && repliesTo && seen.stretch != decided_ && (seen.held || !seen.free)) {
             decided_ = seen.stretch;
             if (roll % 100 < static_cast<unsigned>(plan.chance)) { step.made = Make(plan, seen.stretch, session); step.none = !step.made; }
             else step.declined = true;
