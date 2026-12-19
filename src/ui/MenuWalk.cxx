@@ -57,7 +57,7 @@ unsigned MenuWalk::Fail(const std::string& detail, const Say& say) {
 void MenuWalk::Next(const MenuNavigation& nav, const Say& say) {
     // Steps on the way to the start are not said: the run reports from where it began.
     if (step_ >= start_) say(true, Steps[step_].name, nav.Screen() + (nav.Focus().empty() ? "" : ", " + nav.Focus()));
-    seeking_ = true; closing_ = false; frames_ = presses_ = 0; before_.clear(); trail_.clear(); direction_ = MenuInput::Down;
+    seeking_ = true; closing_ = false; frames_ = presses_ = 0; before_.clear(); trail_.clear(); skip_.clear(); direction_ = MenuInput::Down;
     // Before the start only the steps later ones need run.
     do ++step_; while (step_ < start_ && !Steps[step_].path);
     done_ = step_ == std::size(Steps);
@@ -74,7 +74,7 @@ unsigned MenuWalk::Frame(const MenuNavigation& nav, const Say& say) {
     // Already there (a room joined while its row was being found): nothing to press.
     if (seeking_ && s.kind == Kind::Open && s.screen && nav.Screen() == s.screen) seeking_ = false;
     if (seeking_ && s.focus) {
-        if (Matches(nav.Focus(), s.focus)) { seeking_ = false; frames_ = 0; from_ = nav.Screen(); return Press(B::Select); }
+        if (Matches(nav.Focus(), s.focus) && nav.Focus() != skip_) { seeking_ = false; frames_ = 0; from_ = nav.Screen(); return Press(B::Select); }
         if (++presses_ > 150) return Fail(std::string("no row ") + s.focus + " on " + nav.Screen() + " via" + trail_, say);
         // Down walks the column, then Up from where it stopped; then the next tab. A room's
         // board is not a column: Up and Down leave an area for its neighbour (the bar's Up is
@@ -107,6 +107,8 @@ unsigned MenuWalk::Frame(const MenuNavigation& nav, const Say& say) {
     case Kind::Popup:
         if (closing_) { if (!nav.Asking()) Next(nav, say); return nav.Asking() ? Press(B::Back) : 0; }
         if (nav.Choosing()) { say(true, std::string(s.name) + " open", nav.DialogId()); closing_ = true; return Press(B::Back); }
+        // Your own member row only informs: a row family ("member-") goes on to the next one.
+        if (frames_ > Second && s.focus[std::strlen(s.focus) - 1] == '-') { skip_ = nav.Focus(); seeking_ = true; frames_ = presses_ = 0; before_.clear(); trail_.clear(); return 0; }
         return late ? Fail("no choice opened on " + nav.Focus(), say) : 0;
     case Kind::Confirm:
         if (nav.Confirming()) return Press(nav.ConfirmSelected() ? B::Select : B::Right);
