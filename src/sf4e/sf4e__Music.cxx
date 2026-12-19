@@ -110,9 +110,11 @@ music::TrackId failedTrack;
 music::TrackId menuTrack;
 music::MenuReload menuReload;
 // The player's own Pause, and the players it was told to; a press to write
-// in the log with what the next tick tells. It also holds the source: held,
-// another app's music (System media) plays and the buttons go to it.
+// in the log with what the next tick tells.
 music::PauseTell pauses;
+// Where the music comes from. With System media another app's music plays,
+// the buttons go to it and `pauses` holds the game's players paused.
+music::Source source = music::Source::Game;
 bool notePause = false;
 // Where the runtime's tick found the game: at the main menu, and in a battle
 // no rollback peer shares (`offline`), where its track can change while it runs.
@@ -335,7 +337,7 @@ void Press(music::Button button) {
     bool toSession = false;
     {
         std::lock_guard<std::mutex> hold(lock);
-        toSession = order && pauses.Held();
+        toSession = order && source == music::Source::System;
     }
     // Outside the lock: the service takes it on its own thread.
     if (toSession) { platform::system_media::Ask(*order); return; }
@@ -368,8 +370,11 @@ void ChooseSource(const music::ChooseSource& choice) {
     // Another app's music is the source while the game's music and Ember's voice hold paused
     // through the same pause as Pause; they go on as the game is the source again, unless the
     // player's own Pause holds.
-    const bool system = choice.source == music::Source::System;
-    if (system == pauses.Held() || !pauses.Hold(system, service)) return;
+    const auto chosen = music::ChosenSource(source, choice.source, service);
+    if (chosen == source) return;
+    source = chosen;
+    const bool system = source == music::Source::System;
+    pauses.Hold(system);
     spdlog::info("Music: the music comes from {}", system ? "another app" : "the game");
     PauseChanged();
 }
@@ -726,7 +731,7 @@ music::Status Read() {
     status.queued = thisBattle.chosen ? before.queued : music::TrackId();
     status.live = thisBattle.chosen && offline && live.Works();
     status.volume = volumeLevel;
-    status.source = pauses.Held() ? music::Source::System : music::Source::Game;
+    status.source = source;
     return status;
 }
 
