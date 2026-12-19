@@ -2,7 +2,7 @@
 // (f95cef2), but for the eight tables room protocol 4 gives every room, the
 // age a finished game's receipt carries until it is acknowledged (steps "result
 // b" to "acknowledge a"), and the protocol version (5: a set can end in a later
-// game of its battle). A scripted private room runs from creation to a host transfer; after each step
+// game of its battle, and a Ready carries the opponent's least delay). A scripted private room runs from creation to a host transfer; after each step
 // the SHA-256 of the room snapshot's JSON and of the authority's Checkpoint()
 // JSON are compared with the values the protocol 5 sources produced for this
 // same script. `--print` writes the table in the form kGolden below. The

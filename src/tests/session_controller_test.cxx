@@ -262,7 +262,7 @@ int main() {
     preferences.inputDelay = 0; EXPECT(!preferences.Valid());
     preferences.inputDelay = 1; EXPECT(preferences.Valid());
     preferences.inputDelay = -1; EXPECT(!preferences.Valid());
-    preferences.inputDelay = 11; EXPECT(!preferences.Valid());
+    preferences.inputDelay = 11; EXPECT(preferences.Valid());
     preferences.inputDelay = sf4e::MaximumInputDelay + 1; EXPECT(!preferences.Valid());
     preferences.inputDelay = sf4e::MaximumInputDelay;
     preferences.lobby.roundCount = 99; preferences.lobby.roundTime = 9999; EXPECT(preferences.Valid());

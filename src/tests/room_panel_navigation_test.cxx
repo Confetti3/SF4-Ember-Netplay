@@ -341,17 +341,19 @@ int main() try {
     // does to the opponent. A 0 a room still holds shows as one frame.
     view.selectedDelay = 1; frame();
     Check(row("input-delay").value == "1 frame" && row("input-delay").detail.find(loc::Tf("room.selected_delay.detail", MinimumInputDelay, MaximumInputDelay)) != std::string::npos &&
-        row("input-delay").detail.find("from 1 to 5 frames") != std::string::npos && row("input-delay").detail.find("opponent rolls back") != std::string::npos,
+        row("input-delay").detail.find("from 1 to 60 frames") != std::string::npos && row("input-delay").detail.find("opponent rolls back") != std::string::npos,
         "Input delay did not show its range from one frame and what less delay does");
     view.selectedDelay = 0; frame();
     Check(row("input-delay").value == "1 frame", "A held 0 did not show as one frame");
-    // The choice stops at MaximumInputDelay; a larger delay a room still holds shows as that.
+    // The choice runs past the connection check's five frames and stops at
+    // MaximumInputDelay.
+    view.selectedDelay = 5; frame(); press(MenuInput::Right);
+    Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == 6; }),
+        "Right at five frames did not choose six");
     view.selectedDelay = MaximumInputDelay; frame(); press(MenuInput::Right);
     Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == MaximumInputDelay; }),
         "Right at the largest delay did not stay there");
-    view.selectedDelay = InputDelayWireCeiling; frame();
-    Check(row("input-delay").value == "5 frames",
-        "A held delay above the choice limit was not shown at the limit");
+    Check(row("input-delay").value == "60 frames", "The largest delay did not show as 60 frames");
     view.selectedDelay = 1; frame();
     // Auto sits before one frame. With it on, the row shows its bounds and,
     // once the opponent is measured, the delay it resolves to; Select no longer
