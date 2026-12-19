@@ -59,6 +59,9 @@ struct Settings {
     std::vector<Key> keys;
     int selected = -1;          // the key the timeline has picked (an index), or -1
     bool loop = false;          // a replay plays the span from the picked key to the next over and over
+    // The key the last delete took out, which "undoKey" puts back; gone with any other change to the list of keys.
+    bool undoable = false;
+    Key deleted;
     bool Active() const { return free || dolly || !live.Identity(); }
 };
 class Control {
@@ -245,9 +248,9 @@ inline nlohmann::json Control::ViewsJson(const Settings& s) {
 inline nlohmann::json Control::Json(const Settings& s) {
     nlohmann::json keys = nlohmann::json::array();
     for (const auto& k : s.keys) keys.push_back({{"frame", k.frame}, {"ease", static_cast<int>(k.ease)}, {"at", OffsetsJson(k.at)}});
-    return {{"gliding", s.gliding}, {"glideMs", s.glideMs}, {"views", ViewsJson(s)}, {"live", OffsetsJson(s.live)}, {"free", s.free}, {"dolly", s.dolly}, {"keys", keys}, {"selected", s.selected}, {"loop", s.loop}};
+    return {{"gliding", s.gliding}, {"glideMs", s.glideMs}, {"views", ViewsJson(s)}, {"live", OffsetsJson(s.live)}, {"free", s.free}, {"dolly", s.dolly}, {"keys", keys}, {"selected", s.selected}, {"loop", s.loop}, {"undoable", s.undoable}};
 }
-// {"saveView":slot,"viewName"} | {"deleteView":slot} | {"goView":slot} | {"tour":true,"loop"} | {"effect":"push|pull|orbit|crash|vertigo|dutch"} | {"glideMs":n} | {"glide":[{"at","ms","hold","ease"}],"loop":bool} | {"stopGlide":true} | {"reset":true} | {"live":{...}} | {"free":bool} | {"dolly":bool} | {"keys":[{"frame","ease","at"}]} | {"addKey":{...}}
+// {"saveView":slot,"viewName"} | {"deleteView":slot} | {"goView":slot} | {"tour":true,"loop"} | {"effect":"push|pull|orbit|crash|vertigo|dutch"} | {"glideMs":n} | {"glide":[{"at","ms","hold","ease"}],"loop":bool} | {"stopGlide":true} | {"reset":true} | {"live":{...}} | {"free":bool} | {"dolly":bool} | {"keys":[{"frame","ease","at"}]} | {"addKey":{...}} | {"delKey":i} | {"undoKey":true}
 inline nlohmann::json Control::Order(const nlohmann::json& body, std::string& error, Clock::time_point now) {
     error.clear();
     if (!body.is_object()) { error = "no order"; return nullptr; }
@@ -270,7 +273,7 @@ inline nlohmann::json Control::Order(const nlohmann::json& body, std::string& er
     set("free", settings_.free); set("dolly", settings_.dolly);
     if (const auto* keys = JsonMember(body, "keys")) {
         if (!keys->is_array() || keys->size() > MaxKeys) { error = "bad keys"; return nullptr; }
-        settings_.keys.clear(); settings_.selected = -1;
+        settings_.keys.clear(); settings_.selected = -1; settings_.undoable = false;
         for (const auto& j : *keys) settings_.keys.push_back(key(j));
         Tidy(settings_.keys);
     }
@@ -281,6 +284,7 @@ inline nlohmann::json Control::Order(const nlohmann::json& body, std::string& er
         settings_.keys.push_back(added);
         Tidy(settings_.keys);
         SelectFrame(added.frame);
+        settings_.undoable = false;
     }
     // The timeline's edits of the keys, by index into the sorted list.
     const auto index = [&](const std::optional<int>& v, int& out) {
@@ -289,7 +293,17 @@ inline nlohmann::json Control::Order(const nlohmann::json& body, std::string& er
     };
     int at = 0;
     if (const auto* pick = JsonMember(body, "selectKey")) { if (pick->is_null()) settings_.selected = -1; else if (index(JsonField<int>(body, "selectKey"), at)) settings_.selected = at; }
-    if (error.empty() && JsonMember(body, "delKey") && index(JsonField<int>(body, "delKey"), at)) { settings_.keys.erase(settings_.keys.begin() + at); settings_.selected = -1; }
+    if (error.empty() && JsonMember(body, "delKey") && index(JsonField<int>(body, "delKey"), at)) {
+        settings_.deleted = settings_.keys[at]; settings_.undoable = true;
+        settings_.keys.erase(settings_.keys.begin() + at); settings_.selected = -1;
+    }
+    // The key the last delete took out comes back where it was, picked.
+    if (error.empty() && flag("undoKey")) {
+        if (!settings_.undoable || settings_.keys.size() >= MaxKeys) { error = "no deleted key to bring back"; return nullptr; }
+        settings_.keys.push_back(settings_.deleted); settings_.undoable = false;
+        Tidy(settings_.keys);
+        SelectFrame(settings_.deleted.frame);
+    }
     if (error.empty() && JsonMember(body, "updateKey") && index(JsonField<int>(body, "updateKey"), at)) settings_.keys[at].at = Limit(settings_.live);
     const auto* easeKey = JsonMember(body, "easeKey");
     if (error.empty() && easeKey && easeKey->is_object() && index(JsonField<int>(*easeKey, "key"), at)) settings_.keys[at].ease = EaseOf(JsonField<int>(*easeKey, "ease").value_or(1));
@@ -345,7 +359,7 @@ inline nlohmann::json Control::Order(const nlohmann::json& body, std::string& er
         else StartGlide(std::move(legs), false, now);
     }
     if (!error.empty()) return nullptr;
-    if (flag("clearKeys")) { settings_.keys.clear(); settings_.selected = -1; }
+    if (flag("clearKeys")) { settings_.keys.clear(); settings_.selected = -1; settings_.undoable = false; }
     if (flag("cancelRender")) cancelAsked_ = true;
     if (flag("render")) {
         if (settings_.keys.size() < 2) { error = "a shot needs two keys"; return nullptr; }
