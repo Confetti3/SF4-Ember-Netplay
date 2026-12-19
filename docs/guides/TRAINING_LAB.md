@@ -213,7 +213,7 @@ The dummy rows (dummy action, guard, counter hit, quick stand, super and revenge
 4. With more than one slot on, **Reply order** says how the dummy picks: at random, each slot as often as its **Weight** says, or in order, one after the other. With no slot on, the dummy replies with the recordings that are on.
 5. Close the controls and knock the dummy down, or hit it, as the reply needs.
 
-The first time the dummy sees a given knockdown or stun, it measures it and replies as it ends, often a little late. Every time after that, the reply comes out on the first free frame, as a reversal. **Reply timing** moves it up to five frames earlier or later. While a reply plays the dummy from Player 2's input, a charge from the hit that knocks it down for one, the dummy taps Down as it lands when **Quick stand** is Quick (or Random says so), so it still gets up quickly; Delayed is not done then.
+The first time the dummy sees a given knockdown or stun, it measures it and replies as it ends, often a little late. Every time after that, the reply comes out on the first free frame, as a reversal. **Reply timing** moves it up to five frames earlier or later. While a reply plays the dummy from Player 2's input, a charge from the hit that knocks it down for one, the dummy taps Down as it falls to the ground when **Quick stand** is Quick (or Random says so), so it still gets up quickly; Delayed is not done then.
 
 #### Ready-made replies
 
