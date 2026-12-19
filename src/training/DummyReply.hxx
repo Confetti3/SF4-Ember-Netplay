@@ -109,7 +109,9 @@ public:
                 session.Epoch() != reply_.epoch ? ReplyDrop::PlayChanged : ReplyDrop::None;
             if (step.dropped != ReplyDrop::None) Reset();
         }
-        if (!pending_ && repliesTo && seen.stretch != decided_) {
+        // Only from the stun or its free frame: a plan changed while the dummy
+        // stands free long after a stun (a block count lowered) makes no reply for it.
+        if (!pending_ && repliesTo && seen.stretch != decided_ && (seen.held || !seen.free)) {
             decided_ = seen.stretch;
             if (roll % 100 < static_cast<unsigned>(plan.chance)) { step.made = Make(plan, seen.stretch, session); step.none = !step.made; }
             else step.declined = true;

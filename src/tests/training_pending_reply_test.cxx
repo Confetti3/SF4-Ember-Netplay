@@ -121,6 +121,18 @@ int main() {
             Require(run(4, false) == 0, "A reply to four blocks began after three");
             Require(run(3, true) == 0, "A free frame between blocks did not begin the count again");
             Require(run(2, false) == 3, "A reply to two blocks did not begin in the first stun after them long enough to answer");
+            // The count lowered while the dummy stands free after two blocks:
+            // no reply for those, and the next block that makes two is replied to.
+            Bench lowered({Jab}); lowered.plan.when = BlockCountReply; lowered.plan.blocks = 3;
+            DummySeen two = Held(1, 5); two.blocks = 2;
+            lowered.Step(two);
+            for (int free = 0; free < 5; ++free) { DummySeen out = Free(1, free); out.blocks = 2; Require(!lowered.Step(out).made, "Two blocks were replied to with three asked"); }
+            lowered.plan.blocks = 2;
+            DummySeen later = Free(1, 5); later.blocks = 2;
+            const auto stale = lowered.Step(later);
+            Require(!stale.made && !stale.started && !lowered.session.Replying(), "A reply was made for blocks long over when the count was lowered");
+            DummySeen next = Held(2, 5); next.blocks = 2;
+            Require(lowered.Step(next).made, "The next two blocks were not replied to");
         }
         {
             // A timing that waits past the free frame: the reply made in the
