@@ -1,15 +1,11 @@
 #pragma once
 #include "ApplicationShell.hxx"
+#include "MenuRows.hxx"
 #include "../common/InputDelay.hxx"
 #include "../common/Localization.hxx"
 #include "NetworkFeedback.hxx"
 
 namespace sf4e { namespace ui {
-// One frame has a string of its own, since the catalogs have no plural forms.
-inline std::string FramesText(int frames) {
-    return loc::Tf(frames == 1 ? "connection.frame" : "connection.frames", frames);
-}
-
 inline bool RoomActionsAvailable(const ShellView& view) {
     return view.session.room == netplay::RoomState::Joined &&
         view.session.control == netplay::Health::Healthy &&

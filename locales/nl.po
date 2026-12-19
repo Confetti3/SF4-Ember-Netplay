@@ -2017,7 +2017,7 @@ msgid "player.lower_input_lag"
 msgstr "Minder invoervertraging (experimenteel)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Experimenteel. Haalt een frame vertraging weg dat het spel aan elke invoer toevoegt. In een kamer geldt het alleen als beide spelers het aanzetten, en dan ook voor wie kijkt. Offline gevechten en Training volgen alleen deze instelling. Een wedstrijd in een kamer met dit aan speelt met minstens {0} frames invoervertraging."
+msgstr "Experimenteel. Haalt een frame vertraging weg dat het spel aan elke invoer toevoegt. In een kamer geldt het alleen als beide spelers het aanzetten, en dan ook voor wie kijkt. Offline gevechten en Training volgen alleen deze instelling."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Toetsenbord sneller (experimenteel)"
@@ -4149,6 +4149,18 @@ msgstr "Stel in van {0} tot {1} frames, of ga onder {0} voor Auto. Hoe minder ve
 
 msgid "room.selected_delay.locked"
 msgstr "De gekozen vertraging staat vast voor deze match."
+
+msgid "room.opponent_delay"
+msgstr "Vertraging van tegenstander"
+
+msgid "room.opponent_delay.safe"
+msgstr "Veilig, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "De minste invoervertraging waarmee je tegenstander speelt. Hoe minder vertraging die heeft, hoe meer rollback jij krijgt. Veilig vraagt {0}, of {1} als jullie allebei Minder invoervertraging aan hebben."
+
+msgid "room.opponent_delay.range"
+msgstr "Stel in van {0} tot {1} frames, of ga onder {0} voor Veilig. Selecteren zet het terug op Veilig."
 
 msgid "room.match_delay.at_least"
 msgstr "Minstens {0} frames"

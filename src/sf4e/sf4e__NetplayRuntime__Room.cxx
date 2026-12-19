@@ -515,6 +515,7 @@ static DispatchOutcome Handle(commands::Ready& command, bool, Attempt attempt) {
 	auto& sender = UserApp::netplay->client;
 	sender.SetSelectedDelay(ReadyDelay());
 	sender.SetSelectedLowerLag(runtime->preferences.lowerInputLag);
+	sender.SetSelectedOpponentDelay(runtime->preferences.opponentDelay);
 	bool sent = sender.PreBattle_SetChara(NativePick(command.pick)) == session::SendResult::Queued;
 	if (!sender._lobbyData.members.empty() && sender._lobbyData.members[0].connId == sender._cid) {
 		sent = sender.PreBattle_SetEnv(sf4e::localRand()) == session::SendResult::Queued && sent;
@@ -605,6 +606,13 @@ static DispatchOutcome Handle(commands::ApplyDelay& command, bool, Attempt) {
 	if (!decision.accepted) return Refused(decision);
 	if (CurrentGates().delayLocked) return DispatchOutcome::Dispatched;
 	int selected = command.selectedDelay;
+	// The opponent's least delay: Safe or a number, saved as chosen.
+	if (command.opponent) {
+		if (selected < SafeOpponentDelayChoice || selected > MaximumInputDelay) return DispatchOutcome::Dispatched;
+		UserApp::netplay->client.SetSelectedOpponentDelay(runtime->EditPreferences().opponentDelay = selected);
+		if (!OverlayPrefs::SavePlayerPreferences(runtime->preferences)) runtime->error = loc::T("runtime.delay_save_failed");
+		return DispatchOutcome::Dispatched;
+	}
 	if (selected == -1) {
 		std::uint64_t revision = 0; const auto peer = CurrentProbePeer(revision);
 		const auto& probe = runtime->room->Probe();

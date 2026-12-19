@@ -211,6 +211,12 @@ void PresentationJourneys(){
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Press(MenuInput::Left);h.Frame(0,40);
  Check(Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return s.preferences.autoInputDelay&&s.preferences.inputDelay==0;}),"Left from 0 frames did not choose Auto");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
+ // The opponent's delay row: Right from Safe saves 0 frames, and Select goes back to Safe.
+ h.FocusOn("opponent-delay");h.Press(MenuInput::Right);h.Frame(0,40);
+ Check(Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return s.preferences.opponentDelay==0;}),"Right from Safe did not save 0 frames for the opponent");
+ h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Press(MenuInput::Select);h.Frame(0,40);
+ Check(Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return s.preferences.opponentDelay==sf4e::SafeOpponentDelayChoice;}),"Select did not save Safe for the opponent");
+ h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
  h.Screen("profile");h.Choose("main-character");h.Press(MenuInput::Right);h.Press(MenuInput::Select);h.Frame(0,40);
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame(0,3);Check(status.find("Profile portrait saved:")==0,"Profile success notice missing");
  h.Frame(0,200);Check(status=="Saved","Success notice did not expire");SetMenuStatusProbe({});

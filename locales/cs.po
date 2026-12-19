@@ -2017,7 +2017,7 @@ msgid "player.lower_input_lag"
 msgstr "Menší zpoždění vstupu (experimentální)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Experimentální. Odstraní jeden snímek zpoždění, který hra přidává ke každému vstupu. V místnosti platí jen tehdy, když ho zapnou oba hráči, a pak i pro diváky. Offline souboje a Trénink se řídí jen tímto nastavením. Hra v místnosti s ním zapnutým má alespoň {0} snímky zpoždění vstupu."
+msgstr "Experimentální. Odstraní jeden snímek zpoždění, který hra přidává ke každému vstupu. V místnosti platí jen tehdy, když ho zapnou oba hráči, a pak i pro diváky. Offline souboje a Trénink se řídí jen tímto nastavením."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Rychlejší klávesnice (experimentální)"
@@ -4149,6 +4149,18 @@ msgstr "Nastavte {0} až {1} snímků, pod {0} je Auto. Čím menší zpožděn�
 
 msgid "room.selected_delay.locked"
 msgstr "Zvolené zpoždění je pro tento zápas uzamčeno."
+
+msgid "room.opponent_delay"
+msgstr "Zpoždění soupeře"
+
+msgid "room.opponent_delay.safe"
+msgstr "Bezpečné, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Nejmenší zpoždění vstupu, se kterým hraje soupeř. Čím menší zpoždění má, tím víc rollbacku máte vy. Bezpečné žádá {0}, nebo {1}, když máte oba zapnuté Menší zpoždění vstupu."
+
+msgid "room.opponent_delay.range"
+msgstr "Nastavte {0} až {1} snímků, pod {0} je Bezpečné. Výběr vrátí Bezpečné."
 
 msgid "room.match_delay.at_least"
 msgstr "Min. zpoždění: {0} sn."

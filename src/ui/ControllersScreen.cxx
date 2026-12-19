@@ -2,7 +2,6 @@
 #include "ButtonPromptSetting.hxx"
 #include "ButtonLayoutScreen.hxx"
 #include "GameMenu.hxx"
-#include "../common/InputDelay.hxx"
 #include "../netplay/InputAssignment.hxx"
 
 namespace sf4e { namespace ui {
@@ -121,7 +120,7 @@ std::vector<MenuEntry> PlayerControllerRows(const netplay::PlayerPreferences& p,
         Value("button-prompts", loc::T("player.button_prompts"), ButtonPromptValue(p.buttonPrompts), promptDetail, canEdit),
         std::move(layout), Row("game-buttons", loc::T("player.game_buttons"), loc::T("player.game_buttons_detail"), idle),
         OnOffValue(p, "background-play", loc::T("player.background_play"), loc::T("player.background_play_detail"), canEdit),
-        OnOffValue(p, "lower-input-lag", loc::T("player.lower_input_lag"), loc::Tf("player.lower_input_lag_detail", MatchDelayFloor(true)), canEdit),
+        OnOffValue(p, "lower-input-lag", loc::T("player.lower_input_lag"), loc::T("player.lower_input_lag_detail"), canEdit),
         OnOffValue(p, "lower-keyboard-lag", loc::T("player.lower_keyboard_lag"), loc::T("player.lower_keyboard_lag_detail"), canEdit),
         OnOffValue(p, "faster-display", loc::T("player.faster_display"), loc::T("player.faster_display_detail"), canEdit),
         OnOffValue(p, "borderless", loc::T("player.borderless"), loc::T("player.borderless_detail"), canEdit),

@@ -2017,7 +2017,7 @@ msgid "player.lower_input_lag"
 msgstr "Menos retardo de entrada (experimental)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Experimental. Quita un cuadro de retardo que el juego agrega a cada comando. En una sala solo se aplica cuando ambos jugadores lo activan, y entonces también para quienes miran. Las batallas sin conexión y el Entrenamiento siguen solo esta opción. Una partida de sala con esto activado usa al menos {0} cuadros de retardo de entrada."
+msgstr "Experimental. Quita un cuadro de retardo que el juego agrega a cada comando. En una sala solo se aplica cuando ambos jugadores lo activan, y entonces también para quienes miran. Las batallas sin conexión y el Entrenamiento siguen solo esta opción."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Menos retardo de teclado (experimental)"
@@ -4149,6 +4149,18 @@ msgstr "Ajusta de {0} a {1} fotogramas, o baja de {0} para Auto. Cuanto menos re
 
 msgid "room.selected_delay.locked"
 msgstr "El retardo seleccionado está bloqueado para esta partida."
+
+msgid "room.opponent_delay"
+msgstr "Retardo del rival"
+
+msgid "room.opponent_delay.safe"
+msgstr "Seguro, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "El menor retardo de entrada con el que juega tu rival. Cuanto menos retardo tenga, más rollback tendrás tú. Seguro pide {0}, o {1} si ambos tienen activado Menos retardo de entrada."
+
+msgid "room.opponent_delay.range"
+msgstr "Ajusta de {0} a {1} fotogramas, o baja de {0} para Seguro. Seleccionar vuelve a Seguro."
 
 msgid "room.match_delay.at_least"
 msgstr "Al menos {0} cuadros"

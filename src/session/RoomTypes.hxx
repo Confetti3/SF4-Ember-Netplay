@@ -40,8 +40,10 @@ using ActionId = std::uint64_t;
 // 3: a room can be bound to a tournament match; its table 0 then seats only
 // the bound fighters and waits for the bridge's permit before each game.
 // 4: a room has eight tables (TableCount).
-// 5: a fighter's input delay runs to MaximumInputDelay (60 frames); an older
-// authority refuses a Ready above 10 and an older client a table holding one.
+// 5: a fighter's input delay runs to MaximumInputDelay (60 frames), and each
+// fighter's Ready says the least delay the opponent plays at; an older
+// authority refuses a Ready above 10 and ignores the opponent's delay, and an
+// older client refuses a table holding either.
 constexpr std::uint32_t ProtocolVersion = 5;
 constexpr std::size_t MaximumMembers = MaxMembers;
 constexpr std::size_t MaximumRoomNameBytes = 64;
@@ -438,6 +440,10 @@ struct Table {
 	std::uint8_t inputDelay[2] = { 2, 2 };
 	// Each fighter's Lower input lag at Ready; off until they ready with it.
 	bool lowerLag[2] = { false, false };
+	// The least delay each fighter asked the other to play at, at Ready
+	// (room::GrantedDelay): 0 to MaximumInputDelay, or SafeOpponentDelayChoice,
+	// which it is until they ready with a number.
+	std::int8_t opponentDelay[2] = { SafeOpponentDelayChoice, SafeOpponentDelayChoice };
 	std::uint32_t score[2] = { 0, 0 };
 	// First-to-N tables: the last finished set, and how many sets in a row
 	// streakHolder has won here. The streak ends when its holder loses a set
@@ -650,6 +656,9 @@ struct Action {
 	std::uint8_t inputDelay = 2;
 	// Ready: the fighter has Lower input lag on. Written only when set.
 	bool lowerLag = false;
+	// Ready: the least delay the fighter asks the opponent to play at, or
+	// SafeOpponentDelayChoice. Written only when a number.
+	std::int8_t opponentDelay = SafeOpponentDelayChoice;
 	std::string text;
 	// Chat: the quick line sent, whose English words must be the text. Written only when set.
 	QuickLine quick = QuickLine::None;

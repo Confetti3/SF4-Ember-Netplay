@@ -38,6 +38,13 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
  // Auto's style, under the delay row while Auto is chosen.
  if(screen=="defaults"&&preferences_.autoInputDelay)
   rows.push_back(Value("auto-style",loc::T("settings.auto_delay_style"),AutoDelayStyleName(preferences_.autoDelayStyle),AutoDelayStyleDetail(),can));
+ // The least delay to ask of an opponent, as in a room's Battle setup.
+ // Select goes back to Safe once a number is chosen.
+ if(screen=="defaults"){
+  rows.push_back(Value("opponent-delay",loc::T("room.opponent_delay"),
+   OpponentDelayValue(preferences_.opponentDelay,preferences_.lowerInputLag),OpponentDelayDetail()+"\n"+reason,can));
+  rows.back().opens=can&&preferences_.opponentDelay!=SafeOpponentDelayChoice;
+ }
  if(screen=="create")rows.push_back(Value("visibility",loc::T("public.visibility"),loc::T(publicRoom?"public.visibility.public":"public.visibility.private"),loc::T("public.visibility_detail"),can));
  // A private room's friends can join it, or are shown only that it is private; the choice goes with Visibility.
  if(screen=="create"&&!publicRoom)rows.push_back(PrivacyRow("privacy",preferences_.roomFriendsHidden,loc::T("room.privacy.detail"),can));

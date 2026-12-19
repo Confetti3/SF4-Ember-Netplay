@@ -2017,7 +2017,7 @@ msgid "player.lower_input_lag"
 msgstr "Weniger Eingabeverzögerung (experimentell)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Experimentell. Entfernt einen Frame Verzögerung, den das Spiel jeder Eingabe hinzufügt. In einem Raum gilt es nur, wenn beide Spieler es einschalten, und dann auch für Zuschauer. Offline-Kämpfe und das Training folgen nur dieser Einstellung. Ein Raumspiel damit läuft mit mindestens {0} Frames Eingabeverzögerung."
+msgstr "Experimentell. Entfernt einen Frame Verzögerung, den das Spiel jeder Eingabe hinzufügt. In einem Raum gilt es nur, wenn beide Spieler es einschalten, und dann auch für Zuschauer. Offline-Kämpfe und das Training folgen nur dieser Einstellung."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Weniger Tastaturlatenz (experimentell)"
@@ -4149,6 +4149,18 @@ msgstr "{0} bis {1} Frames wählen, unter {0} liegt Auto. Je weniger Verzögerun
 
 msgid "room.selected_delay.locked"
 msgstr "Die gewählte Verzögerung ist für diesen Kampf gesperrt."
+
+msgid "room.opponent_delay"
+msgstr "Verzögerung des Gegners"
+
+msgid "room.opponent_delay.safe"
+msgstr "Sicher, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Die geringste Eingabeverzögerung, mit der dein Gegner spielt. Je weniger Verzögerung er hat, desto mehr Rollback hast du. Sicher verlangt {0}, oder {1}, wenn ihr beide Weniger Eingabeverzögerung eingeschaltet habt."
+
+msgid "room.opponent_delay.range"
+msgstr "{0} bis {1} Frames wählen, unter {0} liegt Sicher. Auswählen setzt auf Sicher zurück."
 
 msgid "room.match_delay.at_least"
 msgstr "Mindestens {0} Frames"

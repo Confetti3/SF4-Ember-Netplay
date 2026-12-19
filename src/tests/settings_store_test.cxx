@@ -111,8 +111,23 @@ static void InputDelayMigrations(const Path& root) {
         PlayerPreferences styled; styled.autoDelayStyle = 2; sf4e::netplay::ReadInputDelayPreference({{"autoDelayStyle", style}}, styled);
         CHECK(styled.autoDelayStyle == 0);
     }
+    // The opponent's least delay is Safe unless a delay is saved: a profile
+    // from before it, and anything this build cannot hold, load as Safe.
+    CHECK(PlayerPreferences().opponentDelay == sf4e::SafeOpponentDelayChoice);
+    for (const int asked : {0, 1, 7, sf4e::MaximumInputDelay}) {
+        PlayerPreferences chosen; sf4e::netplay::ReadInputDelayPreference({{"opponentDelay", asked}}, chosen);
+        CHECK(chosen.opponentDelay == asked);
+    }
+    for (const Json asked : {Json(-1), Json(-2), Json(sf4e::MaximumInputDelay + 1), Json(1.5), Json("3"), Json(nullptr), Json(18446744073709551615ull)}) {
+        PlayerPreferences odd; odd.opponentDelay = 5; sf4e::netplay::ReadInputDelayPreference({{"opponentDelay", asked}}, odd);
+        CHECK(odd.opponentDelay == sf4e::SafeOpponentDelayChoice);
+    }
+    {
+        PlayerPreferences none; none.opponentDelay = 5; sf4e::netplay::ReadInputDelayPreference({{"inputDelay", 2}}, none);
+        CHECK(none.opponentDelay == sf4e::SafeOpponentDelayChoice);
+    }
     // Saving and loading keeps each choice as it was: the game writes both
-    // keys. A 0 from a build that offered it comes back as one frame.
+    // keys, 0 frames included.
     for (const bool on : {true, false}) for (int number : {0, 1, 3}) {
         const auto again = LoadDelay(root, L"delay-round-" + std::to_wstring(on) + L"-" + std::to_wstring(number),
             {{"inputDelay", number}, {"autoInputDelay", on}});
@@ -627,7 +642,7 @@ int main() {
     CHECK(discordDefaults.discordPresence && discordDefaults.discordInvites);
     CHECK(!discordDefaults.sendProblemReports && !result.value("sendProblemReportsWithDump",false));
     CHECK(discordDefaults.inputDelay == 2);
-    discordDefaults.inputDelay = 0; CHECK(!discordDefaults.Valid());
+    discordDefaults.inputDelay = 0; CHECK(discordDefaults.Valid());
     discordDefaults.inputDelay = 1; CHECK(discordDefaults.Valid());
     discordDefaults.inputDelay = sf4e::MaximumInputDelay; CHECK(discordDefaults.Valid());
     discordDefaults.inputDelay = sf4e::MaximumInputDelay + 1; CHECK(!discordDefaults.Valid());
