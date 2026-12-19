@@ -63,9 +63,18 @@ struct ReplyStep { ReplyDrop stopped = ReplyDrop::None, dropped = ReplyDrop::Non
 // so the hold goes in from the hit; its move waits for the knockdown
 // (ReplyFirstMoveDue), and it is let go if the hit ends standing.
 // One choice without a hold would be made on the hit and played as it ends.
-inline bool RepliesTo(const DummyPlan& plan, const DummySeen& seen) {
-    const bool hold = !plan.choices.empty() && std::all_of(plan.choices.begin(), plan.choices.end(), [](const ReplyChoice& choice) { return choice.hold >= 0; });
+// Recordings the same, when every one that can be a reply holds first
+// (recordingsHold, RecordingsHold).
+inline bool RepliesTo(const DummyPlan& plan, const DummySeen& seen, bool recordingsHold = false) {
+    const bool hold = plan.choices.empty() ? recordingsHold :
+        std::all_of(plan.choices.begin(), plan.choices.end(), [](const ReplyChoice& choice) { return choice.hold >= 0; });
     return StunTriggers(plan.when, seen) || (plan.when == 3 && seen.held == 1 && hold);
+}
+// Whether every recording that can be a reply begins with a hold (RecordingHold).
+inline bool RecordingsHold(const RecordingBank& bank) {
+    const SlotSet slots = bank.Replyable();
+    for (int slot = 0; slot < SlotCount; ++slot) if (InSet(slots, slot) && RecordingHold(bank.Slot(slot)) < 0) return false;
+    return slots != 0;
 }
 // One frame of the reply trace (the log, SF4E_TRAINING_TRACE): what the game
 // says of the dummy (status raw and as classified, action, posture, combo
@@ -95,7 +104,7 @@ public:
     // to be one the plan replies to.
     ReplyStep Observe(const DummyPlan& plan, const DummySeen& seen, Session& session, unsigned roll) {
         ReplyStep step;
-        const bool repliesTo = RepliesTo(plan, seen);
+        const bool repliesTo = RepliesTo(plan, seen, plan.choices.empty() && plan.when == 3 && seen.held == 1 && RecordingsHold(session.Bank()));
         // Hit again, or the stretch turned out to be none the plan replies
         // to: a reply already begun is dropped, and a new stretch decides anew.
         if (session.Replying()) {
@@ -149,6 +158,8 @@ private:
             if (reply.slot < 0) return false;
             reply.frames = session.Bank().Slot(reply.slot);
             reply.schedule = RecordingSchedule(reply.frames, plan.timing); reply.schedule.when = plan.when;
+            // Its own copy's leading hold repeats until the first move is due.
+            if (reply.schedule.hold >= 0) reply.frames[reply.schedule.hold].wait = WaitReply;
         }
         reply_ = std::move(reply); pending_ = true;
         return true;

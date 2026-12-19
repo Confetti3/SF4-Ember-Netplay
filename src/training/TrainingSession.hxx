@@ -146,7 +146,8 @@ struct DummyPlan {
     int when = 0, chance = 100, timing = 0; bool varyStance = false;
     std::vector<ReplyChoice> choices; Order order = Order::Random;
 };
-constexpr int MaxReplyTiming = 5;
+// Reply timing: up to five frames early, or a delayed reply up to a second late.
+constexpr int MinReplyTiming = -5, MaxReplyTiming = 60;
 constexpr int MaxReplyWeight = 9;
 inline bool ValidChoice(const ReplyChoice& c) {
     const int frames = static_cast<int>(c.moves.size());
@@ -157,7 +158,7 @@ inline bool ValidChoice(const ReplyChoice& c) {
 inline bool ValidDummyPlan(const DummyPlan& plan) {
     bool choices = plan.choices.size() <= static_cast<std::size_t>(SlotCount);
     for (const auto& choice : plan.choices) choices = choices && ValidChoice(choice);
-    return plan.when >= 0 && plan.when <= 4 && plan.chance >= 0 && plan.chance <= 100 && plan.timing >= -MaxReplyTiming && plan.timing <= MaxReplyTiming && choices;
+    return plan.when >= 0 && plan.when <= 4 && plan.chance >= 0 && plan.chance <= 100 && plan.timing >= MinReplyTiming && plan.timing <= MaxReplyTiming && choices;
 }
 // When a reply's first move lands, in frames of the reply as Session plays
 // it: start, its first played frame (ReplyStart); hold, the frame its
@@ -167,10 +168,29 @@ inline bool ValidDummyPlan(const DummyPlan& plan) {
 // numbers it (4 any), which its first move waits for (ReplyFirstMoveDue). It
 // goes with the frames it was made for (Session::Reply), whatever the plan becomes after.
 struct ReplySchedule { int start = -1, hold = -1, anchor = -1, timing = 0, when = 4; };
+// A recording that begins holding down or back alone for at least
+// RecordedHoldFrames, as a charge is recorded ("[4]60f > 6LP"), then presses
+// an attack button: the last frame of that hold, which a reply repeats from
+// the stun until its first move is due, as a typed charge's leading hold.
+// -1 for any other, whose leading input plays as it was recorded: a motion's
+// few frames, or a walk forward.
+constexpr int RecordedHoldFrames = 30;
+inline int RecordingHold(const std::vector<Input>& frames) {
+    constexpr unsigned Down = 2;
+    const int start = ReplyStart(frames), size = static_cast<int>(frames.size());
+    if (start < 0) return -1;
+    const unsigned held = frames[start].raw;
+    if ((held & AttackButtons) || !(held & (Down | LeftBit))) return -1;
+    int end = start;
+    while (end + 1 < size && frames[end + 1].raw == held) ++end;
+    const bool press = std::any_of(frames.begin() + end + 1, frames.end(), [](const Input& frame) { return (frame.raw & AttackButtons) != 0; });
+    return end + 1 - start >= RecordedHoldFrames && press ? end : -1;
+}
 // Typed moves carry theirs from synthesis (DummyPlan). A recording's comes
-// from its frames: it lands from its first attack button, and has no hold.
+// from its frames: it lands from its first attack button, and holds as
+// RecordingHold finds; the reply marks that frame to repeat (ReplyDecision).
 inline ReplySchedule RecordingSchedule(const std::vector<Input>& frames, int timing) {
-    ReplySchedule schedule; schedule.start = ReplyStart(frames); schedule.timing = timing;
+    ReplySchedule schedule; schedule.start = ReplyStart(frames); schedule.timing = timing; schedule.hold = RecordingHold(frames);
     const auto press = std::find_if(frames.begin(), frames.end(), [](const Input& frame) { return (frame.raw & AttackButtons) != 0; });
     schedule.anchor = press == frames.end() ? schedule.start : static_cast<int>(press - frames.begin());
     return schedule;

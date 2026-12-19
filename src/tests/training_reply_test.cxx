@@ -181,8 +181,13 @@ int main() {
                 "A reply to getting up was due in a hit, or not in a knockdown");
             Require(ReplyFirstMoveDue(any, hit) && ReplyFirstMoveDue(any, standing), "A reply to any stun was not due in a hit");
         }
+        // Timing 0 is a reversal; a delayed reply waits up to a second past the free frame.
+        plan.timing = 30;
+        Require(ValidDummyPlan(plan) && MaxReplyTiming == 60 && MinReplyTiming == -5, "A delayed reply was refused");
         plan.timing = MaxReplyTiming + 1;
         Require(!ValidDummyPlan(plan), "A reply timing beyond its range was accepted");
+        plan.timing = MinReplyTiming - 1;
+        Require(!ValidDummyPlan(plan), "A reply timing before its range was accepted");
         plan.timing = 0;
         // A recorded reply names no slot: it may play any slot that is on and
         // presses something (RecordingBank::Replyable), which the bank decides.
