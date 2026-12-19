@@ -606,13 +606,6 @@ static DispatchOutcome Handle(commands::ApplyDelay& command, bool, Attempt) {
 	if (!decision.accepted) return Refused(decision);
 	if (CurrentGates().delayLocked) return DispatchOutcome::Dispatched;
 	int selected = command.selectedDelay;
-	// The opponent's least delay: Safe or a number, saved as chosen.
-	if (command.opponent) {
-		if (selected < SafeOpponentDelayChoice || selected > MaximumInputDelay) return DispatchOutcome::Dispatched;
-		UserApp::netplay->client.SetSelectedOpponentDelay(runtime->EditPreferences().opponentDelay = selected);
-		if (!OverlayPrefs::SavePlayerPreferences(runtime->preferences)) runtime->error = loc::T("runtime.delay_save_failed");
-		return DispatchOutcome::Dispatched;
-	}
 	if (selected == -1) {
 		std::uint64_t revision = 0; const auto peer = CurrentProbePeer(revision);
 		const auto& probe = runtime->room->Probe();
@@ -629,6 +622,15 @@ static DispatchOutcome Handle(commands::ApplyDelay& command, bool, Attempt) {
 	runtime->EditPreferences().autoInputDelay = automatic;
 	if (automatic) runtime->autoDelayCheck.Want(GetTickCount64());
 	UserApp::netplay->client.SetSelectedDelay(ReadyDelay());
+	if (!OverlayPrefs::SavePlayerPreferences(runtime->preferences)) runtime->error = loc::T("runtime.delay_save_failed");
+	return DispatchOutcome::Dispatched;
+}
+// The opponent's least delay, Safe or a number, saved as chosen; Ready locks it.
+static DispatchOutcome Handle(commands::ChooseOpponentDelay& command, bool, Attempt) {
+	if (!Current(command.generation)) return DispatchOutcome::Dropped;
+	if (const auto decision = Decide(netplay::CommandKind::ApplyDelay, command.generation); !decision.accepted) return Refused(decision);
+	if (CurrentGates().delayLocked || command.asked < SafeOpponentDelayChoice || command.asked > MaximumInputDelay) return DispatchOutcome::Dispatched;
+	UserApp::netplay->client.SetSelectedOpponentDelay(runtime->EditPreferences().opponentDelay = command.asked);
 	if (!OverlayPrefs::SavePlayerPreferences(runtime->preferences)) runtime->error = loc::T("runtime.delay_save_failed");
 	return DispatchOutcome::Dispatched;
 }
