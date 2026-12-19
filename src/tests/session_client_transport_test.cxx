@@ -502,7 +502,7 @@ int main() {
 	// A fourth rejection is surfaced as a Ready reply so the press can fail now.
 	{
 		// A delay above the choice limit is normalized when it is chosen.
-		roomClient.SetSelectedDelay(9);
+		roomClient.SetSelectedDelay(MaximumInputDelay + 9);
 		CHECK(roomClient.Lobby_Ready() == session::SendResult::Queued);
 		auto readyPayload = roomTransport->sent.back();
 		CHECK(readyPayload.at("action").at("kind").get<int>() == static_cast<int>(room::ActionKind::Ready));

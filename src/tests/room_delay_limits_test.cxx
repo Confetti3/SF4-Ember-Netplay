@@ -2,9 +2,9 @@
 
 #include <functional>
 
-// The input delay limits. A fighter can now choose up to MaximumInputDelay,
-// but snapshots, checkpoints and actions from earlier builds hold up to
-// InputDelayWireCeiling and must still load.
+// The input delay limits. A fighter can choose up to MaximumInputDelay (60
+// frames), and snapshots, checkpoints and actions hold the same range, which
+// takes in what earlier builds stored (up to 10).
 
 using sf4e::InputDelayWireCeiling;
 using sf4e::MaximumInputDelay;
@@ -32,12 +32,12 @@ static void ReadyBoth(RoomAuthority& authority, MemberId& p1, MemberId& p2, int 
 	}
 }
 
-static void TestReadyAboveTheChoiceLimitIsRecordedAtTheLimit() {
-	for (const int asked : {MaximumInputDelay, MaximumInputDelay + 1, 8, InputDelayWireCeiling}) {
+static void TestReadyIsRecordedAsChosenUpToTheLimit() {
+	for (const int asked : {0, 5, 6, 10, 11, 30, MaximumInputDelay}) {
 		RoomAuthority authority("Limit", 4, 1);
 		MemberId p1 = 0, p2 = 0;
 		ReadyBoth(authority, p1, p2, asked);
-		const int expected = (std::min)(asked, MaximumInputDelay);
+		const int expected = asked;
 		const auto& table = authority.SnapshotView().tables[0];
 		EXPECT(table.inputDelay[0] == expected && table.inputDelay[1] == expected && MatchDelay(table) == expected);
 		for (const auto member : {p1, p2}) {
@@ -45,7 +45,7 @@ static void TestReadyAboveTheChoiceLimitIsRecordedAtTheLimit() {
 			EXPECT(item && item->selectedDelay == expected && item->frozenDelay == expected && item->delayLocked);
 		}
 	}
-	// Past the wire ceiling an action is still refused, and changes nothing.
+	// Past the limit an action is refused, and changes nothing.
 	RoomAuthority authority("Limit", 4, 1);
 	Join(authority, 0, true);
 	const MemberId p1 = Join(authority, 1);
@@ -58,11 +58,11 @@ static void TestReadyAboveTheChoiceLimitIsRecordedAtTheLimit() {
 	EXPECT(!authority.SnapshotView().tables[0].ready[0] && !authority.SnapshotView().tables[0].ready[1]);
 }
 
-static void TestStoredDelaysAboveTheChoiceLimitStillLoad() {
+static void TestStoredDelaysLoad() {
 	RoomAuthority authority("Stored", 4, 1);
 	MemberId p1 = 0, p2 = 0;
 	ReadyBoth(authority, p1, p2, 2);
-	// What an earlier build wrote for a fighter who chose 8 and one who chose 10.
+	// What a fighter who chose 8 and one who chose the most wrote.
 	const auto older = [](json& state) {
 		Walk(state, [](json& object) {
 			if (object.contains("selected_delay")) object["selected_delay"] = 8;
@@ -90,7 +90,7 @@ static void TestStoredDelaysAboveTheChoiceLimitStillLoad() {
 
 	// An action carries the wire range too.
 	Action action = TableAction(authority, p1, 0, ActionKind::Ready);
-	for (const int delay : {0, MaximumInputDelay, 8, InputDelayWireCeiling}) {
+	for (const int delay : {0, 5, 8, 11, InputDelayWireCeiling}) {
 		json wire = action;
 		wire["input_delay"] = delay;
 		EXPECT(wire.get<Action>().inputDelay == delay);
@@ -131,8 +131,8 @@ static void TestMalformedDelaysStayRejected() {
 }
 
 int main() {
-	TestReadyAboveTheChoiceLimitIsRecordedAtTheLimit();
-	TestStoredDelaysAboveTheChoiceLimitStillLoad();
+	TestReadyIsRecordedAsChosenUpToTheLimit();
+	TestStoredDelaysLoad();
 	TestMalformedDelaysStayRejected();
 	if (TEST_FAILURES()) return 1;
 	std::puts("RoomDelayLimits test passed");

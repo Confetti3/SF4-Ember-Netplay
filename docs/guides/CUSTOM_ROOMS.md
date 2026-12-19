@@ -75,7 +75,7 @@ after each game Auto follows the ping that game reported, up or down, by the
 same bands as below, when the game gave at least ten seconds of it; spectators
 and the queue are never checked or held. **Check
 connection** runs the same five-second measurement by hand. Left and Right
-choose a delay of your own instead, from one to five, with Auto one step below
+choose a delay of your own instead, from one to sixty, with Auto one step below
 one. A game in a room plays at least one frame, and at least two when both
 fighters have Lower input lag on: below that, every input arrives late and the
 opponent rolls back for it, more than the fighter who chose less. A 0 saved by

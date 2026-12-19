@@ -1,17 +1,13 @@
 #pragma once
 
 namespace sf4e {
-// Three limits are kept apart.
-//
-// Wire: the largest delay any snapshot, checkpoint or match record may hold.
-// Earlier builds let a fighter choose up to 10, so stored data from them
-// still loads, and a committed match plays at the delay it recorded.
-constexpr int InputDelayWireCeiling = 10;
-// Choice: the largest input delay a fighter can choose now, in frames.
-// Anything higher is unplayable. Preferences, the room authority when it
-// records Ready and the connection check all share it.
-constexpr int MaximumInputDelay = 5;
-static_assert(MaximumInputDelay <= InputDelayWireCeiling, "a choice always fits the wire");
+// The largest input delay a fighter can choose, in frames, and the largest
+// any snapshot, checkpoint, action or match record may hold. Earlier builds
+// let a fighter choose up to 10, which fits, so stored data from them still
+// loads and a committed match plays at the delay it recorded. Preferences, the
+// room authority when it records Ready and the match record all share it.
+constexpr int MaximumInputDelay = 60;
+constexpr int InputDelayWireCeiling = MaximumInputDelay;
 // The smallest, and the least a room game plays at. A fighter's delay is how
 // late their inputs may reach the other PC, so at 0 every input is late and
 // the opponent rolls back for it, more than the player who chose 0 (measured
@@ -25,14 +21,17 @@ constexpr int MatchDelayFloor(bool lowerInputLag) { return MinimumInputDelay + (
 // not a whole number from 0 to InputDelayWireCeiling loads as
 // (InputDelayPreference.hxx).
 constexpr int DefaultInputDelay = 2;
-// The connection check recommends from this to MaximumInputDelay
-// (recovery.rs: recommended_delay); a 0 from it is no recommendation.
+// The connection check recommends from RecommendedInputDelayMinimum to
+// RecommendedInputDelayMaximum (recovery.rs: recommended_delay); a 0 from it
+// is no recommendation. A delay above the maximum is the player's choice.
 constexpr int RecommendedInputDelayMinimum = 1;
+constexpr int RecommendedInputDelayMaximum = 5;
+static_assert(RecommendedInputDelayMaximum <= MaximumInputDelay, "a recommendation is a delay a fighter can choose");
 
 // Auto takes the connection check's recommendation, held between these.
 constexpr int AutoInputDelayMinimum = 1;
 constexpr int AutoInputDelayMaximum = 3;
-static_assert(AutoInputDelayMaximum <= MaximumInputDelay, "Auto stays within the choice");
+static_assert(AutoInputDelayMaximum <= RecommendedInputDelayMaximum, "Auto stays within the recommendation");
 static_assert(AutoInputDelayMinimum >= RecommendedInputDelayMinimum, "Balanced Auto never readies at 0 frames");
 // How Auto turns the recommendation into a delay, the player's choice:
 // Balanced takes it within AutoInputDelayMinimum to AutoInputDelayMaximum;
@@ -46,7 +45,7 @@ constexpr AutoDelayRange AutoInputDelayRange(AutoDelayStyle style) {
         style == AutoDelayStyle::Smooth ? AutoDelayRange{AutoInputDelayMinimum, 4, 1} :
         AutoDelayRange{AutoInputDelayMinimum, AutoInputDelayMaximum, 0};
 }
-static_assert(AutoInputDelayRange(AutoDelayStyle::Smooth).maximum <= MaximumInputDelay, "Auto stays within the choice");
+static_assert(AutoInputDelayRange(AutoDelayStyle::Smooth).maximum <= RecommendedInputDelayMaximum, "Auto stays within the recommendation");
 // The delay Auto readies with. Without a recommendation (-1) it is the
 // default, where a chosen delay starts, in every style.
 constexpr int ClampAutoDelay(int delay, AutoDelayRange range) {
@@ -58,7 +57,7 @@ constexpr int AutoInputDelay(int recommended, AutoDelayStyle style = AutoDelaySt
 }
 
 // The delay a round trip of `rttMs` asks for: one frame through 80 ms, then
-// one more frame per 70 ms, up to MaximumInputDelay. This is the connection
+// one more frame per 70 ms, up to RecommendedInputDelayMaximum. This is the connection
 // check's band function in whole milliseconds (recovery.rs: delay_band). The
 // game runs apart from the helper that owns that function, so the edges are
 // kept in both places and pinned by the same table in each one's tests.
@@ -69,7 +68,7 @@ constexpr int InputDelayFramesFor(int rttMs) {
         RecommendedInputDelayMinimum + (rttMs - InputDelayFirstBandMs + InputDelayBandStepMs - 1) / InputDelayBandStepMs;
 }
 constexpr int InputDelayBand(int rttMs) {
-    return InputDelayFramesFor(rttMs) > MaximumInputDelay ? MaximumInputDelay : InputDelayFramesFor(rttMs);
+    return InputDelayFramesFor(rttMs) > RecommendedInputDelayMaximum ? RecommendedInputDelayMaximum : InputDelayFramesFor(rttMs);
 }
 // The recommendation for a median and a 95th percentile round trip: the
 // median's band, raised to one below the tail's when the tail is more than

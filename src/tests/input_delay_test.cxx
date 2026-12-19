@@ -5,10 +5,13 @@
 #include "test_support.hxx"
 int main() {
     using namespace sf4e;
-    // The three limits: a choice fits the wire, and Auto fits the choice.
-    static_assert(InputDelayWireCeiling == 10 && MaximumInputDelay == 5 && AutoInputDelayMaximum == 3, "the limits");
-    static_assert(MinimumInputDelay <= AutoInputDelayMinimum && AutoInputDelayMaximum <= MaximumInputDelay &&
-        MaximumInputDelay <= InputDelayWireCeiling, "nested ranges");
+    // The limits: a fighter chooses up to 60 frames, everything stored holds
+    // the same, the connection check recommends up to 5 and Auto readies at
+    // most 3.
+    static_assert(InputDelayWireCeiling == 60 && MaximumInputDelay == 60 && RecommendedInputDelayMaximum == 5 &&
+        AutoInputDelayMaximum == 3, "the limits");
+    static_assert(MinimumInputDelay <= AutoInputDelayMinimum && AutoInputDelayMaximum <= RecommendedInputDelayMaximum &&
+        RecommendedInputDelayMaximum <= MaximumInputDelay, "nested ranges");
     // Auto holds the recommendation between its bounds (1 to 3) and never readies at 0.
     CHECK(AutoInputDelay(0) == 1 && AutoInputDelay(1) == 1 && AutoInputDelay(2) == 2 && AutoInputDelay(3) == 3);
     CHECK(AutoInputDelay(4) == 3 && AutoInputDelay(5) == 3 && AutoInputDelay(MaximumInputDelay) == AutoInputDelayMaximum);
@@ -45,9 +48,11 @@ int main() {
     for (const Edge edge : {Edge{150, 1}, Edge{151, 2}, Edge{221, 3}})
         CHECK(RecommendedInputDelay(80, edge.rttMs) == edge.delay);
     CHECK(RecommendedInputDelay(151, 151) == 3 && RecommendedInputDelay(80, 80) == RecommendedInputDelayMinimum);
-    // A recommendation never passes the choice limit, however bad the line.
-    CHECK(RecommendedInputDelay(1000, 1000) == MaximumInputDelay && RecommendedInputDelay(1000000, 1000000) == MaximumInputDelay);
-    CHECK(RecommendedInputDelay(80, 1000000) == MaximumInputDelay - 1);
+    // A recommendation never passes five frames, however bad the line: more
+    // is the fighter's own choice.
+    CHECK(RecommendedInputDelay(1000, 1000) == RecommendedInputDelayMaximum &&
+        RecommendedInputDelay(1000000, 1000000) == RecommendedInputDelayMaximum);
+    CHECK(RecommendedInputDelay(80, 1000000) == RecommendedInputDelayMaximum - 1);
     static_assert(InputDelayBand(80) == 1 && InputDelayBand(81) == 2 && RecommendedInputDelay(80, 221) == 3, "constant expressions");
     // A game's ping gives back the frame GGPO's polling adds before it is banded.
     static_assert(RecommendedInputDelayForGamePing(97, 97) == 1 && RecommendedInputDelayForGamePing(98, 98) == 2 &&
