@@ -1,9 +1,11 @@
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 #include "../common/ReplayInputLane.hxx"
 #include "../common/ReplayTakeover.hxx"
+#include "../common/ReplayTransport.hxx"
 
 namespace sf4e { namespace ui {
 // The passive HUD over a replay the game plays: the control strip at the
@@ -38,6 +40,9 @@ struct ReplayHudView {
     // replay plays, and shows its own controls while the player has a fighter.
     takeover::Phase takeover = takeover::Phase::Off;
     takeover::Plan plan;
+    // The side picker Select opened, and the side it has chosen (ReplayTransport.hxx: Picker).
+    bool picker = false;
+    int pickerSide = 0;
 };
 struct ReplaysView;
 // Fills the view from the published controls each frame, timing the strip
@@ -52,10 +57,19 @@ private:
     double takenAt_ = -1, refusedAt_ = -1;
 };
 // One of the strip's buttons: its pad and keyboard keys, what it does, whether
-// that is on (lit), and whether its words are dimmed (Speed and Take outside the fight).
+// that is on (lit), whether its words are dimmed (Speed and Take outside the
+// fight), and the command a click on it sends, as its keys do.
 struct StripControl {
     std::string keys, label;
     bool lit = false, dimmed = false;
+    replaytransport::Command command = replaytransport::Command::TogglePause;
+};
+// What the mouse did on the replay's controls this frame: the command of the
+// strip button or picker side clicked, and whether the pointer is over one, so
+// the overlay keeps the click from the game.
+struct ReplayHudInput {
+    std::optional<replaytransport::Command> clicked;
+    bool pointer = false;
 };
 // The unit the replay's controls are sized in, the strip and the F12 panel alike: the game's picture's (its
 // height over 900 lines, from 1 to 1.5), like the training HUD, not the menu's scale, so they take the same share
@@ -68,7 +82,10 @@ float ReplayHudScale();
 std::vector<StripControl> StripControls(const ReplayHudView& view);
 // The strip: a button per control, its keys over what it does, then the
 // place in the round, at the bottom centre.
-void DrawReplayStrip(const ReplayHudView& view);
+// Over it, while it is open, the side picker: Player 1 and Player 2, the
+// chosen one lit, each with its keys, and the picker's own keys below. A
+// click on a strip button or a side sends its command.
+ReplayHudInput DrawReplayStrip(const ReplayHudView& view);
 // Two narrow columns below the life bars, player 1 at the left edge of the
 // game's picture and player 2 at the right.
 void DrawReplayLanes(const ReplayHudView& view);

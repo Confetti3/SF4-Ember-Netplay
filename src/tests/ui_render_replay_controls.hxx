@@ -76,14 +76,37 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     replay.takeover=takeover::Phase::RoundOver;replay.plan.side=1;replay.plan.other=takeover::Other::FollowReplay;replay.pad=true;
     draw("replay-strip-takeover-round-over-pad");checkStrip("Replay strip missing at a takeover's round end");
     replay.takeover=takeover::Phase::Off;replay.plan={};replay.pad=false;
+    // Select's side picker: over the strip and on screen, Player 2 chosen, taking no input of its own.
+    replay.picker=true;replay.pickerSide=1;replay.paused=true;
+    for(const bool pad:{false,true}){
+        replay.pad=pad;draw(pad?"replay-picker-pad":"replay-picker");checkStrip("Replay strip missing under the side picker");
+        Require(WindowDrawn("Replay picker"),"Select's side picker was not drawn");
+        const auto* picker=FindWindow("Replay picker");const auto* strip=FindWindow("Replay strip");const auto* vp=ImGui::GetMainViewport();
+        Require(picker->Pos.y+picker->Size.y<=strip->Pos.y+.5f,"The side picker overlaps the strip");
+        Require(picker->Pos.x>=vp->Pos.x&&picker->Pos.x+picker->Size.x<=vp->Pos.x+vp->Size.x&&picker->Pos.y>=vp->Pos.y,"The side picker left the screen");
+    }
+    // Faded out, the strip goes and the picker stays; a takeover has no picker.
+    replay.stripAlpha=0;draw();
+    Require(WindowDrawn("Replay picker")&&!WindowDrawn("Replay strip"),"The side picker went with the strip");
+    replay.stripAlpha=1;replay.takeover=takeover::Phase::Playing;draw();
+    Require(!WindowDrawn("Replay picker"),"A takeover drew the side picker");
+    replay.takeover=takeover::Phase::Off;replay.picker=false;replay.pickerSide=0;replay.paused=false;replay.pad=false;
     // The takeover's Retry, Back and Other take the transport's place, Retry lit only once the round is over.
     {
         ReplayHudView view;view.armed=true;view.inputsKnown=true;
         const auto played=StripControls(view);
         Require(played.size()==7&&played[0].label==loc::T("replays.controls.pause")&&played[5].label==loc::T("replays.takeover.take"),
             "The strip did not offer the transport and Take while the replay plays");
+        // A click sends what the keys do: Take is Select, lit while its picker is open.
+        Require(played[0].command==replaytransport::Command::TogglePause&&played[5].command==replaytransport::Command::Select&&!played[5].lit,
+            "The strip's buttons did not carry their commands");
+        view.picker=true;
+        Require(StripControls(view)[5].lit,"Take was not lit while the side picker was open");
+        view.picker=false;
         view.takeover=takeover::Phase::Playing;view.plan.other=takeover::Other::Block;
         const auto taken=StripControls(view);
+        Require(taken[0].command==replaytransport::Command::TakeoverPrimary&&taken[1].command==replaytransport::Command::TakeoverSecondary,
+            "A takeover's Retry and Back did not carry their commands");
         Require(taken.size()==3&&taken[0].label==loc::T("replays.takeover.retry")&&!taken[0].lit&&taken[1].label==loc::T("replays.takeover.back")&&
             taken[2].label==loc::T("replays.takeover.other_block")&&taken[2].lit,"A takeover did not put Retry, Back and Other in the transport's place");
         view.takeover=takeover::Phase::RoundOver;

@@ -30,6 +30,7 @@ void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool k
     view.meter = replays.meterShown;
     view.armed = playback.armed; view.paused = playback.paused; view.divisor = playback.divisor;
     view.takeover = playback.takeover; view.plan = playback.plan;
+    view.picker = playback.picker; view.pickerSide = playback.pickerSide;
     view.round = playback.round; view.cursor = playback.cursor;
     view.pad = playback.device == replaytransport::Device::Pad;
     view.inputsKnown = replays.lanes != nullptr;
@@ -54,6 +55,14 @@ ImU32 Faded(ImU32 color, float alpha) {
     return (color & ~IM_COL32_A_MASK) | (static_cast<ImU32>(a) << IM_COL32_A_SHIFT);
 }
 float TextWidth(float size, const std::string& text) { return ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, text.c_str()).x; }
+// A button of the passive strip or picker under the pointer: the pointer is the
+// overlay's there, and a left click on it is a press. The windows take no input
+// themselves, so they never take the keyboard or the pad from the game.
+bool Pressed(ImVec2 from, ImVec2 to, ReplayHudInput& input) {
+    if (!ImGui::IsMouseHoveringRect(from, to, false)) return false;
+    input.pointer = true;
+    return ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+}
 // An arrow for the held direction, screen-relative as the replay records it;
 // a dot when no direction is held.
 void DrawDirection(ImDrawList* d, ImVec2 c, float r, unsigned held, ImU32 color, ImU32 idle) {
@@ -79,27 +88,30 @@ const char* OtherWord(takeover::Other other) {
     return "replays.takeover.other_follow";
 }
 // A pad button's name for the keys line, then the separator before the keyboard's.
-std::string PadKeys(std::initializer_list<const char*> ids) {
+std::string PadNames(std::initializer_list<const char*> ids) {
     std::string keys;
     for (const char* id : ids) {
         const auto glyph = BrandGlyph(id, MenuPromptBrand(), MenuPromptNames());
         keys += std::string(keys.empty() ? "" : " ") + (*glyph.name ? glyph.name : id);
     }
-    return keys + " \xC2\xB7 ";
+    return keys;
 }
+std::string PadKeys(std::initializer_list<const char*> ids) { return PadNames(ids) + " \xC2\xB7 "; }
 // The strip's controls while the replay plays: the transport's, then the takeover's.
 std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
+    using replaytransport::Command;
     const auto onOff = [](bool on) { return std::string(" ") + loc::T(on ? "common.on" : "common.off"); };
     std::vector<StripControl> controls{
-        {PadKeys({"RB"}) + "F1", loc::T(view.paused ? "replays.controls.play" : "replays.controls.pause"), !view.paused, false},
-        {PadKeys({"RT"}) + "F2", loc::T("replays.controls.step"), false, false},
+        {PadKeys({"RB"}) + "F1", loc::T(view.paused ? "replays.controls.play" : "replays.controls.pause"), !view.paused, false, Command::TogglePause},
+        {PadKeys({"RT"}) + "F2", loc::T("replays.controls.step"), false, false, Command::Step},
         // The chosen speed, dimmed where the game's own pace runs (the knockout, the round's end).
-        {PadKeys({"LB"}) + "F3 F4", loc::T("replays.controls.speed") + std::string(" ") + SpeedWord(view.divisor), view.divisor != 1, !view.armed}};
-    if (view.inputsKnown) controls.push_back({PadKeys({"LT"}) + "F9", loc::T("replays.controls.inputs") + onOff(view.lanes), view.lanes, false});
+        {PadKeys({"LB"}) + "F3 F4", loc::T("replays.controls.speed") + std::string(" ") + SpeedWord(view.divisor), view.divisor != 1, !view.armed, Command::CycleSpeed}};
+    if (view.inputsKnown) controls.push_back({PadKeys({"LT"}) + "F9", loc::T("replays.controls.inputs") + onOff(view.lanes), view.lanes, false, Command::Inputs});
     // The pad has no meter button.
-    controls.push_back({"F5", loc::T("replays.controls.meter") + onOff(view.meter), view.meter, false});
-    controls.push_back({PadKeys({"LS", "RS"}) + "F6 F7", loc::T("replays.takeover.take"), false, !view.armed});
-    controls.push_back({std::string(loc::T("pad_setup.step.up")) + " \xC2\xB7 F8", loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false});
+    controls.push_back({"F5", loc::T("replays.controls.meter") + onOff(view.meter), view.meter, false, Command::Meter});
+    // Select opens the side picker (lit while it is open); F6 and F7 take a side at once.
+    controls.push_back({PadKeys({"View"}) + "F6 F7", loc::T("replays.takeover.take"), view.picker, !view.armed, Command::Select});
+    controls.push_back({std::string(loc::T("pad_setup.step.up")) + " \xC2\xB7 F8", loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false, Command::TakeoverOther});
     return controls;
 }
 // The strip's controls while the player has a fighter: every pad button but
@@ -107,15 +119,17 @@ std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
 std::vector<StripControl> TakeoverControls(const ReplayHudView& view) {
     const auto back = BrandGlyph("View", MenuPromptBrand(), MenuPromptNames());
     const std::string backName = *back.name ? back.name : "View";
+    using replaytransport::Command;
     return {
-        {backName + " \xC2\xB7 F6", loc::T("replays.takeover.retry"), view.takeover == takeover::Phase::RoundOver, false},
-        {loc::Tf("replays.takeover.hold", backName) + " \xC2\xB7 F7", loc::T("replays.takeover.back"), false, false},
-        {"F8", loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false}};
+        {backName + " \xC2\xB7 F6", loc::T("replays.takeover.retry"), view.takeover == takeover::Phase::RoundOver, false, Command::TakeoverPrimary},
+        {loc::Tf("replays.takeover.hold", backName) + " \xC2\xB7 F7", loc::T("replays.takeover.back"), false, false, Command::TakeoverSecondary},
+        {"F8", loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false, Command::TakeoverOther}};
 }
 // The strip (the Playback board): a button per control, its pad and
 // keyboard keys over what it does, lit while that is on, then the place in
-// the round; centred, its top at `top`. The keys are the legend, so it has no hint bar.
-void DrawStrip(const ReplayHudView& view, float alpha, const std::string& place, float top) {
+// the round; centred, its top at `top`. The keys are the legend, so it has no
+// hint bar. A strip fading out takes no clicks.
+void DrawStrip(const ReplayHudView& view, float alpha, const std::string& place, float top, ReplayHudInput& input) {
     const auto* vp = ImGui::GetMainViewport();
     const auto& c = v2::Colors();
     const std::vector<StripControl> controls = StripControls(view);
@@ -149,8 +163,10 @@ void DrawStrip(const ReplayHudView& view, float alpha, const std::string& place,
         const float top = p.y + 8 * s, bottom = p.y + height - 8 * s;
         for (const auto& control : controls) {
             const float w = (std::max)(92 * s, (std::max)(TextWidth(11 * s, control.keys), TextWidth(16 * s, control.label)) + 20 * s);
-            d->AddRectFilled(ImVec2(x, top), ImVec2(x + w, bottom), Faded(control.lit ? c.header : c.button, alpha), 4 * s);
-            d->AddRect(ImVec2(x, top), ImVec2(x + w, bottom), Faded(control.lit ? c.accent : c.border, alpha), 4 * s, 0, (control.lit ? 2 : 1) * s);
+            const bool hovered = alpha >= .5f && ImGui::IsMouseHoveringRect(ImVec2(x, top), ImVec2(x + w, bottom), false);
+            if (alpha >= .5f && Pressed(ImVec2(x, top), ImVec2(x + w, bottom), input)) input.clicked = control.command;
+            d->AddRectFilled(ImVec2(x, top), ImVec2(x + w, bottom), Faded(control.lit ? c.header : hovered ? c.hover : c.button, alpha), 4 * s);
+            d->AddRect(ImVec2(x, top), ImVec2(x + w, bottom), Faded(control.lit || hovered ? c.accent : c.border, alpha), 4 * s, 0, (control.lit ? 2 : 1) * s);
             const float mid = x + w * .5f, cy = (top + bottom) * .5f;
             d->AddText(ImGui::GetFont(), 11 * s, ImVec2(mid - TextWidth(11 * s, control.keys) * .5f, cy - 13 * s), Faded(c.muted, alpha), control.keys.c_str());
             d->AddText(ImGui::GetFont(), 16 * s, ImVec2(mid - TextWidth(16 * s, control.label) * .5f, cy - 1 * s), Faded(control.dimmed ? c.muted : c.text, alpha), control.label.c_str());
@@ -162,6 +178,60 @@ void DrawStrip(const ReplayHudView& view, float alpha, const std::string& place,
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(4);
 }
+// The side picker (ReplayTransport.hxx: Picker), centred with its bottom at
+// `bottom`: a card per side, the chosen one lit, its name over its keys, and
+// the picker's keys below them. A click on a card takes that side, as F6 and F7 do.
+void DrawPicker(const ReplayHudView& view, float bottom, ReplayHudInput& input) {
+    using replaytransport::Command;
+    const auto* vp = ImGui::GetMainViewport();
+    const auto& c = v2::Colors();
+    const std::string sep = " \xC2\xB7 ";
+    const std::string title = loc::T("replays.takeover.take");
+    const std::string sides[2] = {loc::T("replays.side.one"), loc::T("replays.side.two")};
+    const std::string keys[2] = {std::string(loc::T("pad_setup.step.left")) + sep + PadNames({"LS"}) + sep + "F6",
+                                 std::string(loc::T("pad_setup.step.right")) + sep + PadNames({"RS"}) + sep + "F7"};
+    const std::string footer = PadNames({"A"}) + " " + title + "    " + PadNames({"B"}) + " " + PadNames({"View"}) + " " + loc::T("common.close") +
+        "    " + loc::T("pad_setup.step.up") + sep + "F8 " + loc::T(OtherWord(view.plan.other));
+    float s = ReplayHudScale();
+    const auto measure = [&](float k) {
+        float card = 180 * k;
+        for (int side = 0; side < 2; ++side) card = (std::max)(card, (std::max)(TextWidth(18 * k, sides[side]), TextWidth(11 * k, keys[side])) + 28 * k);
+        return (std::max)(2 * card + 12 * k, TextWidth(11 * k, footer)) + 28 * k;
+    };
+    const float room = vp->Size.x - 32 * s;
+    if (measure(s) > room) s *= room / measure(s);
+    const float width = measure(s), pad = 14 * s, cardHeight = 64 * s;
+    const float height = pad + 16 * s + 8 * s + cardHeight + 8 * s + 11 * s + pad;
+    const float card = (width - 2 * pad - 12 * s) * .5f;
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * .5f, (std::max)(vp->Pos.y, bottom - height)), ImGuiCond_Always, ImVec2(.5f, 0));
+    ImGui::SetNextWindowSize(ImVec2(width, height), ImGuiCond_Always);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1, 1));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, 0);
+    if (ImGui::Begin("###Replay picker", nullptr, Passive)) {
+        auto* d = ImGui::GetWindowDrawList();
+        const ImVec2 p = ImGui::GetWindowPos();
+        d->AddRectFilled(p, ImVec2(p.x + width, p.y + height), v2::color::Alpha(c.ink, .95f), 4 * s);
+        d->AddRect(p, ImVec2(p.x + width, p.y + height), v2::color::Alpha(c.accent, .6f), 4 * s, 0, s);
+        d->AddText(ImGui::GetFont(), 16 * s, ImVec2(p.x + (width - TextWidth(16 * s, title)) * .5f, p.y + pad), c.text, title.c_str());
+        const float top = p.y + pad + 24 * s;
+        for (int side = 0; side < 2; ++side) {
+            const ImVec2 from(p.x + pad + side * (card + 12 * s), top), to(from.x + card, top + cardHeight);
+            const bool chosen = view.pickerSide == side, hovered = ImGui::IsMouseHoveringRect(from, to, false);
+            if (Pressed(from, to, input)) input.clicked = side ? Command::TakeoverSecondary : Command::TakeoverPrimary;
+            d->AddRectFilled(from, to, chosen ? c.header : hovered ? c.hover : c.button, 4 * s);
+            d->AddRect(from, to, chosen || hovered ? c.accent : c.border, 4 * s, 0, (chosen ? 2 : 1) * s);
+            const float mid = from.x + card * .5f;
+            d->AddText(ImGui::GetFont(), 18 * s, ImVec2(mid - TextWidth(18 * s, sides[side]) * .5f, top + 12 * s), c.text, sides[side].c_str());
+            d->AddText(ImGui::GetFont(), 11 * s, ImVec2(mid - TextWidth(11 * s, keys[side]) * .5f, top + 40 * s), c.muted, keys[side].c_str());
+        }
+        d->AddText(ImGui::GetFont(), 11 * s, ImVec2(p.x + (width - TextWidth(11 * s, footer)) * .5f, top + cardHeight + 8 * s), c.muted, footer.c_str());
+    }
+    ImGui::End();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(3);
+}
 }
 
 float ReplayHudScale() { return (std::max)(1.f, (std::min)(1.5f, ImGui::GetMainViewport()->Size.y / 900.f)); }
@@ -170,7 +240,8 @@ std::vector<StripControl> StripControls(const ReplayHudView& view) {
     return view.takeover == takeover::Phase::Off ? PlaybackControls(view) : TakeoverControls(view);
 }
 
-void DrawReplayStrip(const ReplayHudView& view) {
+ReplayHudInput DrawReplayStrip(const ReplayHudView& view) {
+    ReplayHudInput input;
     const auto* vp = ImGui::GetMainViewport();
     const float s = ReplayHudScale(), height = StripHeight * s, bottom = vp->Pos.y + vp->Size.y;
     // At the bottom centre, as the board has it, unless the frame meter
@@ -195,7 +266,9 @@ void DrawReplayStrip(const ReplayHudView& view) {
         ImGui::End();
         ImGui::PopStyleVar(2);
     }
-    if (view.stripAlpha <= 0) return;
+    // Over the strip's place, whether the strip shows or not.
+    if (view.picker && view.takeover == takeover::Phase::Off) DrawPicker(view, stripTop - 8 * s, input);
+    if (view.stripAlpha <= 0) return input;
     const float alpha = (std::min)(1.f, view.stripAlpha);
     char clock[16]; replaytransport::FormatClock(view.cursor, clock);
     // Paused, the frame takes the clock's place: a step moves it by one. A
@@ -205,7 +278,8 @@ void DrawReplayStrip(const ReplayHudView& view) {
         (view.takeover == takeover::Phase::RoundOver ? std::string(loc::T("replays.takeover.round_over")) :
          view.paused ? loc::Tf("replays.controls.frame", view.cursor) : std::string(clock));
     if (view.takeover != takeover::Phase::Off) place = loc::Tf("replays.takeover.yours", view.plan.side + 1) + sep + place;
-    DrawStrip(view, alpha, place, stripTop);
+    DrawStrip(view, alpha, place, stripTop, input);
+    return input;
 }
 
 void DrawReplayLanes(const ReplayHudView& view) {

@@ -842,6 +842,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         sf4e::ui::PassiveOverlayShown(layers.shellVisible, layers.trainingControlsOpen, layers.nativePaused), GetTickCount64() / 1000.0));
     const auto hud = sf4e::ui::DrawOverlayLayers(layers, training);
     if (hud.open && !called) s_trainingControls.Open(focus);
+    if (hud.replay) sf4e::replayplayback::Submit(*hud.replay, sf4e::replaytransport::Device::Keyboard, playback.session);
     // Shown survives alt-tab and so do the pads; the cursor and keys are taken only with the focus.
     const bool shown = menuShown() || s_trainingControls.Open();
     const bool passive = sf4e::ui::PassiveOverlayShown(menuShown(), s_trainingControls.Open(), nativePaused);

@@ -4,18 +4,18 @@
 #include <cstring>
 
 namespace sf4e { namespace ui {
-TrainingHudInput DrawOverlayLayers(const OverlayLayersView& view, const training::View& training) {
+OverlayLayersInput DrawOverlayLayers(const OverlayLayersView& view, const training::View& training) {
     ChallengerBanner(training, view.challenger);
     bool passive = PassiveOverlayShown(view.shellVisible, view.trainingControlsOpen, view.nativePaused);
     ComboCheckPrompt(training, passive && !view.challenger.called);
-    TrainingHudInput hud;
+    OverlayLayersInput hud;
     // Behind the HUD, and under the training controls too, so turning them on there shows them;
     // never over the game's pause menu, which the controls may be opened over.
     if (training.available && view.trainingHud && !view.nativePaused) DrawTrainingBoxes(training);
     if (passive && view.focused && training.available && view.trainingHud) {
         DrawTrainingRoomStatus(view.trainingRoom);
         // The Data panel goes where the HUD leaves room.
-        hud = DrawTrainingHud(training, view.challenger.called, view.trainingRoom.InRoom());
+        static_cast<TrainingHudInput&>(hud) = DrawTrainingHud(training, view.challenger.called, view.trainingRoom.InRoom());
         DrawTrainingData(training, hud.area);
         if (hud.open) passive = false;
     }
@@ -42,7 +42,8 @@ TrainingHudInput DrawOverlayLayers(const OverlayLayersView& view, const training
     // the video; the strip and lanes are never drawn over an export.
     if (!view.matchActive && (passive || view.exporting) && view.replay.meter && training.watching) DrawMatchMeter(training);
     if (passive && view.replay.shown) {
-        DrawReplayStrip(view.replay);
+        const ReplayHudInput clicked = DrawReplayStrip(view.replay);
+        hud.replay = clicked.clicked; hud.pointer = hud.pointer || clicked.pointer;
         if (view.replay.lanes) DrawReplayLanes(view.replay);
     }
     if (view.matchActive) {
