@@ -132,14 +132,13 @@ RoomTemplateRoundTrip();
         CHECK(LoadPlayerPreferences({{"readySound", false}, {"matchHudSize", 2}, {"readySoundVolume", 50}, {"mainFighter", 5}, {"interfaceScale", 1.5}}, value));
         CHECK(!value.readySound && value.matchHudSize == 2 && value.readySoundVolume == 50 && value.mainFighter == 5 && value.interfaceScale == 1.5f);
     }
-    // The panel key: Home when nothing is saved (a new profile), F12 for a profile saved before the setting (other
-    // settings, no panelKey), the saved key when it is one of the list, Home again for a value outside it or of the
-    // wrong type, and it survives a save and a load.
+    // The panel key: Home when nothing is saved (a profile from before the setting), the saved key when it is one of the
+    // list, Home again for a value outside it or of the wrong type, and it survives a save and a load.
     {
         PlayerPreferences value;
         CHECK(LoadPlayerPreferences(Json::object(), value) && value.panelKey == 0 && std::string(sf4e::netplay::PanelKeyName(value.panelKey)) == "Home");
         PlayerPreferences earlier;
-        CHECK(LoadPlayerPreferences({{"matchHudSize", 1}}, earlier) && std::string(sf4e::netplay::PanelKeyName(earlier.panelKey)) == "F12");
+        CHECK(LoadPlayerPreferences({{"matchHudSize", 1}}, earlier) && std::string(sf4e::netplay::PanelKeyName(earlier.panelKey)) == "Home");
         CHECK(LoadPlayerPreferences({{"panelKey", 3}}, value) && value.panelKey == 3);
         for (const Json bad : {Json(-1), Json(sf4e::netplay::PanelKeyCount), Json(99), Json("End"), Json(1.5)}) {
             PlayerPreferences other;
