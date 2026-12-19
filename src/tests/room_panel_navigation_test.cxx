@@ -366,7 +366,7 @@ int main() try {
     // once the opponent is measured, the delay it resolves to; Select no longer
     // takes the recommendation, and Right returns to 0 frames.
     press(MenuInput::Left);
-    Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == AutoInputDelayChoice && !apply.opponent; }),
+    Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == AutoInputDelayChoice; }),
         "Left from 0 frames did not choose Auto");
     view.preferences.autoInputDelay = true; view.selectedDelay = 2; frame();
     Check(row("input-delay").value == "Auto", "Auto showed a delay before measuring the opponent");
@@ -381,9 +381,9 @@ int main() try {
     view.preferences.autoInputDelay = false; view.autoDelayMeasured = false; view.selectedDelay = 2; frame();
     // The opponent's delay row: Safe asks one frame, two with Lower input lag
     // on; Left and Right choose 0 to 60 frames or Safe before 0; Select goes
-    // back to Safe. Its commands carry the opponent's side.
+    // back to Safe. Its commands are ChooseOpponentDelay, never ApplyDelay.
     const auto asked = [&](int delay) {
-        return test::Is<commands::ApplyDelay>(actions.back(), [delay](const commands::ApplyDelay& apply) { return apply.opponent && apply.selectedDelay == delay; });
+        return test::Is<commands::ChooseOpponentDelay>(actions.back(), [delay](const commands::ChooseOpponentDelay& choose) { return choose.asked == delay; });
     };
     view.preferences.lowerInputLag = false; frame();
     Check(row("opponent-delay").enabled && row("opponent-delay").adjustable && row("opponent-delay").value == "Safe, 1 frame" &&
