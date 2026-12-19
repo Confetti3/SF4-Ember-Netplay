@@ -18,6 +18,12 @@
 // docs/reports/2026-09-08_reverse-USF4-menu-input-report.md):
 // - Back tapped, let go within half a second, resets the position;
 // - Back held half a second saves it;
+// - Back pressed with Left or Right held resets to that side's corner, as
+//   SF6's Select with a direction does: the saved position moved to the wall
+//   with the dummy's back to it, or the player's with Down held too
+//   (training::CornerPlace). The direction counts only as Back goes down,
+//   and that Back then neither resets nor saves when it is let go. Left
+//   and Right together are no direction: Back is a tap or a hold as ever;
 // - Start pressed while Back is held opens the training controls, or closes
 //   them if they were open when Back went down. Back then neither resets nor
 //   saves when it is let go; a Start later than half a second comes after
@@ -91,7 +97,12 @@ struct TrainingPadEvents {
     bool pressed = false;
     // The chord on standby: Record, as F7 is there (TrainingPadInput); it opens nothing.
     bool record = false;
-    bool Any() const { return down || reset || save || open || close || goNow || record; }
+    // Back went down with a direction held: the corner's wall, 1 the right
+    // and -1 the left, 0 for none; backToWall: Down was held too, so the
+    // player, not the dummy, has its back to it.
+    int wall = 0;
+    bool backToWall = false;
+    bool Any() const { return down || reset || save || open || close || goNow || record || wall; }
 };
 class TrainingPadGesture {
 public:
@@ -107,7 +118,12 @@ public:
         if (back && !back_) {
             downAt_ = now; openAtPress_ = open; events.pressed = true;
             if (call == TrainingCall::GoNow && !open && !start && !backFights) { events.goNow = true; used_ = true; armed_ = false; }
-            else { used_ = open || start || paused || backFights; armed_ = !start; events.down = !used_; }
+            else {
+                used_ = open || start || paused || backFights; armed_ = !start; events.down = !used_;
+                // A direction as Back goes down is the corner's, and the press's whole use.
+                const bool left = (physical & PhysicalLeft) != 0, right = (physical & PhysicalRight) != 0;
+                if (events.down && left != right) { events.wall = right ? 1 : -1; events.backToWall = (physical & PhysicalDown) != 0; used_ = true; }
+            }
         }
         // Start going down under the gesture's own Back, held first, is the
         // gesture's until it is let go, whatever the chord does (SystemChord).
@@ -148,11 +164,14 @@ private:
 // the pad owner (epoch) it was pressed under. A save keeps where the fighters
 // stood as its Back, or the player's own Save button, went down.
 struct TrainingPadEvent {
-    enum class Kind : std::uint8_t { Reset, Save, Record, Play };
+    enum class Kind : std::uint8_t { Reset, Save, Record, Play, Corner };
     Kind kind = Kind::Reset;
     std::uint64_t generation = 0;
     std::uint32_t epoch = 0;
     float place[2] = {0, 0};
+    // Corner: TrainingPadEvents::wall and backToWall.
+    int wall = 0;
+    bool backToWall = false;
 };
 // The training controls' one controller, shared by the game thread, the
 // drawing thread and the window procedure. It holds, under one lock:

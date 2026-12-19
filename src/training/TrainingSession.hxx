@@ -41,9 +41,11 @@ enum class Mode { Idle, Standby, Recording, Playback };
 // which slots play (RecordingBank.hxx). ComboRecord, ComboStart, ComboStop
 // and ComboPlay are Combo check's (ComboCheck.hxx): record Player 1's combo,
 // check it against other dummies (check) or stop that, and play frames once
-// on Player 1, leaving the slots alone (the check's own runs).
+// on Player 1, leaving the slots alone (the check's own runs). Corner: Reset
+// moved to a wall, or the fighters as they stand moved there when nothing is
+// saved (FighterPlacement.hxx: CornerPlace).
 enum class Action { Select, AdvanceRecording, Record, AdvancePlayback, Play, Stop, Clear, Loop, Save, Restore, ClearHistory, Load, ExportSlot, DummyState, Place, Mirror, DummyPlan,
-    Interrupt, SlotOn, PlayOrder, ComboRecord, ComboStart, ComboStop, ComboPlay, LeaveToRoom };
+    Interrupt, SlotOn, PlayOrder, ComboRecord, ComboStart, ComboStop, ComboPlay, LeaveToRoom, Corner };
 // The dummy's behaviour as the game's Training menu sets it; each value is
 // the menu's choice index and -1 leaves that setting as it is. action: stand,
 // crouch, jump, cpu, human (Player 2's pad), then the menu's own record and
@@ -398,6 +400,9 @@ struct Command {
     DummyState dummy;
     // Place: where to put Player 1 and Player 2 (x), moved by battle::PlaceFighters (sf4e__BattleFighters.hxx).
     float place[2] = {0, 0};
+    // Corner: the wall, 1 the right and -1 the left, and the side (0 or 1)
+    // that has its back to it.
+    int wall = 0, cornered = 1;
     // DummyPlan: the whole plan, replacing the one before.
     DummyPlan plan;
     // ComboStart: the fighters and how they are checked.
@@ -704,6 +709,10 @@ public:
         case Action::Save: return true;
         case Action::Restore:
             if (!view_.checkpoint) return false;
+            Rewind(); return true;
+        // A reset as Restore is, with or without a saved position to go to.
+        case Action::Corner:
+            if ((command.wall != 1 && command.wall != -1) || (command.cornered != 0 && command.cornered != 1)) return false;
             Rewind(); return true;
         default: return false;
         }

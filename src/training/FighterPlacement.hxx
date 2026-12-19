@@ -1,5 +1,8 @@
 #pragma once
+#include "ComboCheck.hxx"
+#include <algorithm>
 #include <array>
+#include <cmath>
 
 // The fighters' roots and where a placement puts the camera, kept pure so the
 // facing test can check them (the placement itself: battle::PlaceFighters).
@@ -28,5 +31,21 @@ inline Placement PlanPlacement(const float (&now)[2], const float (&x)[2]) {
     Placement plan{{now[0] != x[0], now[1] != x[1]}, false};
     plan.camera = plan.move[0] || plan.move[1];
     return plan;
+}
+// A Corner: both fighters at the wall (1 the right, -1 the left), the
+// cornered side with its back to it and the other in front at the gap they
+// stood apart, as Combo check's corner start puts them
+// (combo_check::StartAt). The gap is at most the stage's width.
+inline void CornerPlace(int wall, int cornered, float gap, float (&x)[2]) {
+    const float at = wall > 0 ? combo_check::StageWall : -combo_check::StageWall;
+    gap = (std::min)(std::fabs(gap), 2 * combo_check::StageWall);
+    x[cornered] = at; x[1 - cornered] = wall > 0 ? at - gap : at + gap;
+}
+// The runtime's Corner, after it has put the saved position back: where
+// both go for the gap they stand apart now, or false when either is not there.
+inline bool CornerFor(const FighterRoots& roots, int wall, int cornered, float (&x)[2]) {
+    if (!roots[0] || !roots[1]) return false;
+    CornerPlace(wall, cornered, roots[1][0] - roots[0][0], x);
+    return true;
 }
 } }

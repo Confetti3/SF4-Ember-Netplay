@@ -161,17 +161,18 @@ void LoadPractice() {
 // A queued save or reset can still be refused by the game, or fail there, so
 // its notice waits for the result. The latest attempt owns the notice, so an
 // older request's result arriving later is not shown over it.
-void SendPosition(const training::View& view,const TrainingSubmit& submit,Action action) {
+void SendPosition(const training::View& view,const TrainingSubmit& submit,Command command) {
     lab.position=0;
-    Command command; command.action=action; command.generation=view.generation; command.requestId=nextRequest++;
+    command.generation=view.generation; command.requestId=nextRequest++;
     // Whether a reset has a saved position to go to is the session's to say
     // when it reaches it (Session::Apply), after any save queued before it.
     if(!submit||!submit(command)) { Notice(loc::T("training.command_rejected"),true); return; }
-    lab.position=command.requestId; lab.positionGeneration=view.generation; lab.positionSave=action==Action::Save;
+    lab.position=command.requestId; lab.positionGeneration=view.generation; lab.positionSave=command.action==Action::Save;
     lab.notice.clear();
 }
-void SavePosition(const training::View& view,const TrainingSubmit& submit) { SendPosition(view,submit,Action::Save); }
-void ResetPosition(const training::View& view,const TrainingSubmit& submit) { SendPosition(view,submit,Action::Restore); }
+Command PositionCommand(Action action) { Command command; command.action=action; return command; }
+void SavePosition(const training::View& view,const TrainingSubmit& submit) { SendPosition(view,submit,PositionCommand(Action::Save)); }
+void ResetPosition(const training::View& view,const TrainingSubmit& submit) { SendPosition(view,submit,PositionCommand(Action::Restore)); }
 void TakePositionResult(const training::View& view) {
     bool accepted=false;
     if(lab.position&&view.generation!=lab.positionGeneration) lab.position=0;
@@ -444,6 +445,13 @@ void ApplyTrainingPadEvent(const training::View& view,const TrainingSubmit& subm
         break;
     }
     case Kind::Reset: ResetPosition(view,submit); break;
+    // Told as a reset is: the player (Player 1) or the dummy with its back to the wall.
+    case Kind::Corner: {
+        if(!position) break;
+        Command corner=PositionCommand(Action::Corner); corner.wall=pad.wall; corner.cornered=pad.backToWall?0:1;
+        SendPosition(view,submit,corner);
+        break;
+    }
     // Decided as each is applied, as the keys are: a press from before the controls opened or a call came does nothing.
     case Kind::Record: if(TrainingPressesAct(controls,called)) TrainingRecordPress(view,submit,{pad.epoch,true}); break;
     case Kind::Play: if(TrainingPressesAct(controls,called)) TrainingPlayPress(view,submit); break;

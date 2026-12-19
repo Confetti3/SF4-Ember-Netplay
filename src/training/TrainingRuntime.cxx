@@ -396,6 +396,16 @@ static bool Dispatch(Native* system, const Command& command) {
         spdlog::info("Training: position {}", restored ? "reset to the saved one" : "not reset");
         return restored;
     }
+    // The saved position, if there is one, then both at the wall with its gap.
+    case Action::Corner: {
+        if (session.GetView().checkpoint && !RestoreCheckpoint(system)) return false;
+        float x[2];
+        const bool placed = CornerFor(battle::ReadRoots(system), command.wall, command.cornered, x) && battle::PlaceFighters(system, x);
+        if (placed) session.SetPositions(x[0], x[1]);
+        playbackSeen = ReadFighters(system, false);
+        spdlog::info("Training: position {} the {} corner, Player {} against the wall", placed ? "reset to" : "not reset to", command.wall > 0 ? "right" : "left", command.cornered + 1);
+        return placed;
+    }
     case Action::ClearHistory: meter.Reset(); return true;
     case Action::LeaveToRoom: return leaving.LeaveNow();
     case Action::DummyState: WriteDummyState(command.dummy); return true;
