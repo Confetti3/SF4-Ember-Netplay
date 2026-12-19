@@ -57,7 +57,7 @@ unsigned MenuWalk::Fail(const std::string& detail, const Say& say) {
 void MenuWalk::Next(const MenuNavigation& nav, const Say& say) {
     // Steps on the way to the start are not said: the run reports from where it began.
     if (step_ >= start_) say(true, Steps[step_].name, nav.Screen() + (nav.Focus().empty() ? "" : ", " + nav.Focus()));
-    seeking_ = true; closing_ = false; frames_ = presses_ = 0; before_.clear(); trail_.clear(); skip_.clear(); direction_ = MenuInput::Down;
+    seeking_ = true; closing_ = false; frames_ = presses_ = 0; before_.clear(); trail_.clear(); skip_.clear(); stuck_ = 0; direction_ = MenuInput::Down;
     // Before the start only the steps later ones need run.
     do ++step_; while (step_ < start_ && !Steps[step_].path);
     done_ = step_ == std::size(Steps);
@@ -84,8 +84,9 @@ unsigned MenuWalk::Frame(const MenuNavigation& nav, const Say& say) {
         const std::string at = nav.Screen() + "/" + nav.Focus();
         const bool board = nav.Screen().compare(0, 4, "room") == 0;
         if (board) {
-            if (before_.empty() || (direction_ == B::NextTab && at != before_)) direction_ = B::Right;
-            else if (at == before_) direction_ = direction_ == B::Right ? B::Down : direction_ == B::Down ? B::NextTab : B::Right;
+            // Stuck: the other of Right and Down (the bar runs sideways, the rest down), then RB.
+            if (at != before_) { stuck_ = 0; if (before_.empty() || direction_ == B::NextTab) direction_ = B::Right; }
+            else direction_ = ++stuck_ == 1 ? (direction_ == B::Right ? B::Down : B::Right) : B::NextTab;
         } else {
             if (at == before_) direction_ = direction_ == B::Down ? B::Up : direction_ == B::Up ? B::NextTab : B::Down;
             else if (direction_ != B::Up) direction_ = B::Down;
@@ -108,7 +109,7 @@ unsigned MenuWalk::Frame(const MenuNavigation& nav, const Say& say) {
         if (closing_) { if (!nav.Asking()) Next(nav, say); return nav.Asking() ? Press(B::Back) : 0; }
         if (nav.Choosing()) { say(true, std::string(s.name) + " open", nav.DialogId()); closing_ = true; return Press(B::Back); }
         // Your own member row only informs: a row family ("member-") goes on to the next one.
-        if (frames_ > Second && s.focus[std::strlen(s.focus) - 1] == '-') { skip_ = nav.Focus(); seeking_ = true; frames_ = presses_ = 0; before_.clear(); trail_.clear(); return 0; }
+        if (frames_ > Second && s.focus[std::strlen(s.focus) - 1] == '-') { skip_ = nav.Focus(); seeking_ = true; frames_ = presses_ = 0; before_.clear(); trail_.clear(); stuck_ = 0; return 0; }
         return late ? Fail("no choice opened on " + nav.Focus(), say) : 0;
     case Kind::Confirm:
         if (nav.Confirming()) return Press(nav.ConfirmSelected() ? B::Select : B::Right);
