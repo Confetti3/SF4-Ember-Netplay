@@ -146,7 +146,8 @@ struct DummyPlan {
     int when = 0, chance = 100, timing = 0; bool varyStance = false;
     std::vector<ReplyChoice> choices; Order order = Order::Random;
 };
-constexpr int MaxReplyTiming = 5;
+// Reply timing: up to five frames early, or a delayed reply up to a second late.
+constexpr int MinReplyTiming = -5, MaxReplyTiming = 60;
 constexpr int MaxReplyWeight = 9;
 inline bool ValidChoice(const ReplyChoice& c) {
     const int frames = static_cast<int>(c.moves.size());
@@ -157,7 +158,7 @@ inline bool ValidChoice(const ReplyChoice& c) {
 inline bool ValidDummyPlan(const DummyPlan& plan) {
     bool choices = plan.choices.size() <= static_cast<std::size_t>(SlotCount);
     for (const auto& choice : plan.choices) choices = choices && ValidChoice(choice);
-    return plan.when >= 0 && plan.when <= 4 && plan.chance >= 0 && plan.chance <= 100 && plan.timing >= -MaxReplyTiming && plan.timing <= MaxReplyTiming && choices;
+    return plan.when >= 0 && plan.when <= 4 && plan.chance >= 0 && plan.chance <= 100 && plan.timing >= MinReplyTiming && plan.timing <= MaxReplyTiming && choices;
 }
 // When a reply's first move lands, in frames of the reply as Session plays
 // it: start, its first played frame (ReplyStart); hold, the frame its

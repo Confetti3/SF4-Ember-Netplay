@@ -99,7 +99,7 @@ int main() {
             bench.plan.timing = MaxReplyTiming;
             for (int i = 0; i < 5; ++i) Require(!bench.Step(Held(1, -1)).started, "A reply to a stun not timed began in it");
             int began = -1;
-            for (int free = 0; free < 10 && began < 0; ++free) if (bench.Step(Free(1, free)).started) began = free;
+            for (int free = 0; free <= MaxReplyTiming && began < 0; ++free) if (bench.Step(Free(1, free)).started) began = free;
             Require(began == MaxReplyTiming - 1 - DummyInputLag && bench.session.Replying(), "A reply timed after the free frame did not begin");
         }
         {
