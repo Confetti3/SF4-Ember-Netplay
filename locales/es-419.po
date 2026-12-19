@@ -2736,6 +2736,15 @@ msgstr "Al levantarse"
 msgid "training.reply.any"
 msgstr "Siempre que se recupere"
 
+msgid "training.reply.block_count"
+msgstr "Tras varios bloqueos"
+
+msgid "training.reply.blocks"
+msgstr "Bloqueos antes de responder"
+
+msgid "training.reply.blocks.detail"
+msgstr "Cuántos golpes seguidos bloquea el muñeco antes de responder. Responde en cuanto puede actuar, aunque el ataque siga. Un golpe que entra, o el muñeco libre entre dos bloqueos, reinicia la cuenta."
+
 msgid "training.reply.no_recordings_on"
 msgstr "No hay grabaciones activadas que sirvan como respuesta"
 

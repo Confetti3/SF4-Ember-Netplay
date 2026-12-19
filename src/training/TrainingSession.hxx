@@ -135,7 +135,9 @@ inline bool ValidDummyState(const DummyState& s) {
 // -1 for none. weight: its share of a random draw among the choices.
 struct ReplyChoice { std::vector<Input> moves; int offset = 0, anchor = -1, hold = -1, weight = 1; };
 // What the dummy does by itself once it is free again. when: 0 nothing, 1
-// after being hit, 2 after blocking, 3 on getting up, 4 any of them.
+// after being hit, 2 after blocking, 3 on getting up, 4 any of them, 5
+// (BlockCountReply) after `blocks` hits blocked in a row, as soon as it can
+// act, though the attack goes on.
 // choices: the typed replies, one of which each stretch plays, drawn by
 // weight or taken in order; with none it replies with a recording that is
 // on, picked in the recording slots' order (DummyReply.hxx). chance: percent
@@ -143,9 +145,11 @@ struct ReplyChoice { std::vector<Input> moves; int offset = 0, anchor = -1, hold
 // lands after the dummy's first free frame. varyStance: it stands or
 // crouches at random each time.
 struct DummyPlan {
-    int when = 0, chance = 100, timing = 0; bool varyStance = false;
+    int when = 0, chance = 100, timing = 0, blocks = 2; bool varyStance = false;
     std::vector<ReplyChoice> choices; Order order = Order::Random;
 };
+constexpr int BlockCountReply = 5, ReplyTriggers = 6;
+constexpr int MaxReplyBlocks = 10;
 // Reply timing: up to five frames early, or a delayed reply up to a second late.
 constexpr int MinReplyTiming = -5, MaxReplyTiming = 60;
 constexpr int MaxReplyWeight = 9;
@@ -158,16 +162,17 @@ inline bool ValidChoice(const ReplyChoice& c) {
 inline bool ValidDummyPlan(const DummyPlan& plan) {
     bool choices = plan.choices.size() <= static_cast<std::size_t>(SlotCount);
     for (const auto& choice : plan.choices) choices = choices && ValidChoice(choice);
-    return plan.when >= 0 && plan.when <= 4 && plan.chance >= 0 && plan.chance <= 100 && plan.timing >= MinReplyTiming && plan.timing <= MaxReplyTiming && choices;
+    return plan.when >= 0 && plan.when < ReplyTriggers && plan.blocks >= 1 && plan.blocks <= MaxReplyBlocks && plan.chance >= 0 && plan.chance <= 100 && plan.timing >= MinReplyTiming && plan.timing <= MaxReplyTiming && choices;
 }
 // When a reply's first move lands, in frames of the reply as Session plays
 // it: start, its first played frame (ReplyStart); hold, the frame its
 // leading hold repeats on, -1 for none ("[1] > 3HP"); anchor, the frame its
 // first move's input takes effect on; timing, frames after the dummy's free
 // frame that frame is acted on; when, the stun it replies to as DummyPlan::when
-// numbers it (4 any), which its first move waits for (ReplyFirstMoveDue). It
-// goes with the frames it was made for (Session::Reply), whatever the plan becomes after.
-struct ReplySchedule { int start = -1, hold = -1, anchor = -1, timing = 0, when = 4; };
+// numbers it (4 any), which its first move waits for (ReplyFirstMoveDue), and
+// blocks, the plan's for a reply to a block count. It goes with the frames it
+// was made for (Session::Reply), whatever the plan becomes after.
+struct ReplySchedule { int start = -1, hold = -1, anchor = -1, timing = 0, when = 4, blocks = 1; };
 // A recording that begins holding down or back alone for at least
 // RecordedHoldFrames, as a charge is recorded ("[4]60f > 6LP"), then presses
 // an attack button: the last frame of that hold, which a reply repeats from
@@ -214,8 +219,10 @@ inline int ReplyLead(const ReplySchedule& schedule) {
 // that free frame (0 on it), -1 while held or before any stun; out: what it
 // came out of while free counts. stretch: counts the hits, blocks and
 // reactions, so a change says the wait began again; a knockdown is one with
-// the hit that began it.
-struct DummySeen { int freed = 0, held = 0, until = -1, free = -1, out = 0; unsigned stretch = 0; };
+// the hit that began it. blocks: the blocks in a row the dummy is in, or came
+// out of while free, this one counted; a hit, or a free frame between two
+// blocks, begins the count again.
+struct DummySeen { int freed = 0, held = 0, until = -1, free = -1, out = 0, blocks = 0; unsigned stretch = 0; };
 // What the dummy's status holds it in, numbered as DummyPlan::when: 1 hit
 // or dizzy, 2 blockstun, 3 knocked down or getting up, 0 free. Not the
 // frame meter's grouping: the game sets GuardStand and GuardCrouch only to
@@ -251,13 +258,16 @@ public:
                 dummy.comboDamage > last_.comboDamage) {
                 // A knockdown goes on from the hit that began it, lying down
                 // into getting up: one stretch, each part timed on its own.
-                if (!from_ || held != 3 || dummy.comboDamage > last_.comboDamage) ++stretch_;
+                if (!from_ || held != 3 || dummy.comboDamage > last_.comboDamage) {
+                    ++stretch_;
+                    blocks_ = held != 2 ? 0 : from_ == 2 ? blocks_ + 1 : 1;
+                }
                 // Getting up takes the same time whatever knocked the dummy down.
                 elapsed_ = 0; key_ = Key(dummy.status, dummy.action, held == 3 ? -1 : attacker);
             } else ++elapsed_;
             from_ = held; last_ = dummy;
             const auto known = learned_.find(key_);
-            seen.held = held; seen.stretch = stretch_;
+            seen.held = held; seen.stretch = stretch_; seen.blocks = blocks_;
             seen.until = scripted >= 0 || known == learned_.end() ? scripted : (std::max)(0, known->second - elapsed_);
             free_ = -1;
         } else if (from_ && hold < 0) ++elapsed_;
@@ -265,24 +275,28 @@ public:
             if (learned_.size() >= 4096) learned_.clear();
             learned_[key_] = elapsed_ + 1; seen.freed = out_ = from_; from_ = 0; free_ = 0;
         } else if (free_ >= 0) ++free_;
-        if (!seen.held && free_ >= 0) { seen.free = free_; seen.out = out_; }
+        if (!seen.held && free_ >= 0) { seen.free = free_; seen.out = out_; seen.blocks = blocks_; }
         return seen;
     }
     // The frames stopped being consecutive; what was learned stays.
-    void Reset() { from_ = 0; free_ = -1; }
+    void Reset() { from_ = 0; free_ = -1; blocks_ = 0; }
 private:
     using Key = std::tuple<unsigned, int, int>;
     std::map<Key, int> learned_;
     Key key_;
     FighterSample last_;
-    int from_ = 0, elapsed_ = 0, free_ = -1, out_ = 0;
+    int from_ = 0, elapsed_ = 0, free_ = -1, out_ = 0, blocks_ = 0;
     unsigned stretch_ = 0;
 };
 // Whether a stun of this kind (0 for none) is one a reply to `when` (DummyPlan::when) answers: any, or that kind itself.
 inline bool Answers(int when, int cause) { return cause && (when == 4 || when == cause); }
 // Whether the stun the dummy is in, or came out of while free, is one a reply
-// to `when` answers.
-inline bool StunTriggers(int when, const DummySeen& seen) { return Answers(when, seen.held ? seen.held : seen.out); }
+// to `when` answers; a reply to a block count answers a block that makes at
+// least `blocks` in a row.
+inline bool StunTriggers(int when, int blocks, const DummySeen& seen) {
+    const int cause = seen.held ? seen.held : seen.out;
+    return when == BlockCountReply ? cause == 2 && seen.blocks >= blocks : Answers(when, cause);
+}
 // cause: DummySeen::held, else out while the dummy is free. roll: any random number; it decides the chance.
 inline bool DummyReplies(const DummyPlan& plan, int cause, unsigned roll) {
     return Answers(plan.when, cause) && roll % 100 < static_cast<unsigned>(plan.chance);
@@ -301,7 +315,7 @@ inline bool ReplyDue(const DummySeen& seen, int lead, int timing) {
 // in the stun it replies to: a charge held from a hit that may become a
 // knockdown is not let go while the dummy is only being hit.
 inline bool ReplyFirstMoveDue(const ReplySchedule& schedule, const DummySeen& seen) {
-    return StunTriggers(schedule.when, seen) && ReplyDue(seen, ReplyLead(schedule) + DummyInputLag, schedule.timing);
+    return StunTriggers(schedule.when, schedule.blocks, seen) && ReplyDue(seen, ReplyLead(schedule) + DummyInputLag, schedule.timing);
 }
 // Whether a reply should begin after this frame's observation: one holding
 // first begins with the stun, any other when its first move is due.

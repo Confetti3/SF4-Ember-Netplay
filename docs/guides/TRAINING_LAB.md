@@ -206,7 +206,7 @@ The dummy rows (dummy action, guard, counter hit, quick stand, super and revenge
 #### Set one up
 
 1. Press F6 and open **Dummy reply**.
-2. On **Dummy reply**, choose when it replies: **After a dropped combo**, **After blocking**, **On Wake-Up** or **Whenever it recovers**.
+2. On **Dummy reply**, choose when it replies: **After a dropped combo**, **After blocking**, **On Wake-Up**, **Whenever it recovers** or **After a number of blocks**. For the last, **Blocks before reply** sets how many hits in a row it blocks first, 1 to 10. It replies as soon as it can act after that many, even when the attack goes on, so a string with a gap after its third hit can be tested on its own. A hit that lands, or the dummy free between two blocks, starts the count again.
 
    ![Dummy reply](../images/guides/training_lab/reply.webp)
 

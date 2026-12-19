@@ -2736,6 +2736,15 @@ msgstr "Bij het opstaan"
 msgid "training.reply.any"
 msgstr "Telkens als hij herstelt"
 
+msgid "training.reply.block_count"
+msgstr "Na een aantal blokken"
+
+msgid "training.reply.blocks"
+msgstr "Blokken voor het antwoord"
+
+msgid "training.reply.blocks.detail"
+msgstr "Hoeveel treffers op rij de dummy blokt voordat hij antwoordt. Hij antwoordt zodra hij kan handelen, ook als de aanval doorgaat. Een treffer die raakt, of de dummy vrij tussen twee blokken, begint de telling opnieuw."
+
 msgid "training.reply.no_recordings_on"
 msgstr "Geen opname die aan staat kan als antwoord dienen"
 

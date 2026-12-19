@@ -2742,6 +2742,15 @@ msgstr "On Wake-Up"
 msgid "training.reply.any"
 msgstr "Whenever it recovers"
 
+msgid "training.reply.block_count"
+msgstr "After a number of blocks"
+
+msgid "training.reply.blocks"
+msgstr "Blocks before reply"
+
+msgid "training.reply.blocks.detail"
+msgstr "How many hits in a row the dummy blocks before it replies. It replies as soon as it can act, even when the attack goes on. A hit that lands, or the dummy free between two blocks, starts the count again."
+
 msgid "training.reply.no_recordings_on"
 msgstr "No recordings are on that can be used as a reply"
 

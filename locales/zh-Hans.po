@@ -2736,6 +2736,15 @@ msgstr "起身时"
 msgid "training.reply.any"
 msgstr "每次恢复时"
 
+msgid "training.reply.block_count"
+msgstr "防御指定次数后"
+
+msgid "training.reply.blocks"
+msgstr "反击前的防御次数"
+
+msgid "training.reply.blocks.detail"
+msgstr "木桩反击前连续防御的攻击次数。即使攻击仍在继续，只要能行动就会立即反击。攻击命中，或两次防御之间木桩恢复自由，都会重新计数。"
+
 msgid "training.reply.no_recordings_on"
 msgstr "没有可用作反击的已开启录制"
 

@@ -17,7 +17,7 @@ inline bool SamePlan(const DummyPlan& a, const DummyPlan& b) {
         return x.offset == y.offset && x.anchor == y.anchor && x.hold == y.hold && x.weight == y.weight &&
             x.moves.size() == y.moves.size() && std::equal(x.moves.begin(), x.moves.end(), y.moves.begin(), SameInput);
     };
-    return a.when == b.when && a.chance == b.chance && a.timing == b.timing && a.order == b.order &&
+    return a.when == b.when && a.blocks == b.blocks && a.chance == b.chance && a.timing == b.timing && a.order == b.order &&
         a.choices.size() == b.choices.size() && std::equal(a.choices.begin(), a.choices.end(), b.choices.begin(), same);
 }
 // The reply made for one stretch of stun, from the frame the stretch is first
@@ -63,12 +63,10 @@ struct ReplyStep { ReplyDrop stopped = ReplyDrop::None, dropped = ReplyDrop::Non
 // so the hold goes in from the hit; its move waits for the knockdown
 // (ReplyFirstMoveDue), and it is let go if the hit ends standing.
 // One choice without a hold would be made on the hit and played as it ends.
-// Recordings the same, when every one that can be a reply holds first
-// (recordingsHold, RecordingsHold).
 inline bool RepliesTo(const DummyPlan& plan, const DummySeen& seen, bool recordingsHold = false) {
     const bool hold = plan.choices.empty() ? recordingsHold :
         std::all_of(plan.choices.begin(), plan.choices.end(), [](const ReplyChoice& choice) { return choice.hold >= 0; });
-    return StunTriggers(plan.when, seen) || (plan.when == 3 && seen.held == 1 && hold);
+    return StunTriggers(plan.when, plan.blocks, seen) || (plan.when == 3 && seen.held == 1 && hold);
 }
 // Whether every recording that can be a reply begins with a hold (RecordingHold).
 inline bool RecordingsHold(const RecordingBank& bank) {
@@ -88,7 +86,7 @@ inline std::string ReplyFrameTrace(int frame, const FighterSample& dummy, const 
     std::string line = "frame " + std::to_string(frame) + " dummy status " + std::to_string(dummy.status) + " (" + PhaseName(ClassifyStatus(dummy.status)) +
         ") action " + std::to_string(dummy.action) + " posture " + std::to_string(dummy.posture) + " combo damage " + std::to_string(dummy.comboDamage) +
         " | stretch " + std::to_string(seen.stretch) + " held " + std::to_string(seen.held) + " until " + std::to_string(seen.until) +
-        " free " + std::to_string(seen.free) + " out " + std::to_string(seen.out) + " | pending " + (pending ? "yes" : "no") + ", replying " + (replying ? "yes" : "no");
+        " free " + std::to_string(seen.free) + " out " + std::to_string(seen.out) + " blocks " + std::to_string(seen.blocks) + " | pending " + (pending ? "yes" : "no") + ", replying " + (replying ? "yes" : "no");
     if (step.made) line += ", reply decided";
     if (step.declined) line += ", chance said no reply";
     if (step.none) line += ", no recording to reply with";
@@ -118,7 +116,9 @@ public:
                 session.Epoch() != reply_.epoch ? ReplyDrop::PlayChanged : ReplyDrop::None;
             if (step.dropped != ReplyDrop::None) Reset();
         }
-        if (!pending_ && repliesTo && seen.stretch != decided_) {
+        // Only from the stun or its free frame: a plan changed while the dummy
+        // stands free long after a stun (a block count lowered) makes no reply for it.
+        if (!pending_ && repliesTo && seen.stretch != decided_ && (seen.held || !seen.free)) {
             decided_ = seen.stretch;
             if (roll % 100 < static_cast<unsigned>(plan.chance)) { step.made = Make(plan, seen.stretch, session); step.none = !step.made; }
             else step.declined = true;
@@ -152,12 +152,12 @@ private:
             for (std::size_t i = 0; i < plan.choices.size(); ++i) weights[i] = plan.choices[i].weight;
             reply.choice = choices_.Peek((1u << plan.choices.size()) - 1u, plan.order, weights);
             const ReplyChoice& choice = plan.choices[reply.choice];
-            reply.slot = ReplySlot; reply.frames = choice.moves; reply.schedule = ChoiceSchedule(choice, plan.timing); reply.schedule.when = plan.when;
+            reply.slot = ReplySlot; reply.frames = choice.moves; reply.schedule = ChoiceSchedule(choice, plan.timing); reply.schedule.when = plan.when; reply.schedule.blocks = plan.blocks;
         } else {
             reply.slot = session.PeekReply();
             if (reply.slot < 0) return false;
             reply.frames = session.Bank().Slot(reply.slot);
-            reply.schedule = RecordingSchedule(reply.frames, plan.timing); reply.schedule.when = plan.when;
+            reply.schedule = RecordingSchedule(reply.frames, plan.timing); reply.schedule.when = plan.when; reply.schedule.blocks = plan.blocks;
             // Its own copy's leading hold repeats until the first move is due.
             if (reply.schedule.hold >= 0) reply.frames[reply.schedule.hold].wait = WaitReply;
         }
