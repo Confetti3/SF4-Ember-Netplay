@@ -77,7 +77,11 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
   if(!opening)rows.back().hint=loc::T(publicRoom?"public.create":"online.create");
   // Down from the foot of the Rules panel is the button, even where the Room
   // panel beside it reaches lower (a Practice room's has no round time).
-  if(rows.size()>=2)rows[rows.size()-2].down=rows.back().id;}
+  if(rows.size()>=2)rows[rows.size()-2].down=rows.back().id;
+  // Down from the foot of the Room panel is the top of the Rules panel (the
+  // board's Flow), also when a footer row such as Retry saving lies below both.
+  const auto foot=std::find_if(rows.begin(),rows.end(),[](const MenuEntry& e){return e.id=="delay-policy";});
+  if(foot!=rows.end()&&foot+1!=rows.end())foot->down=(foot+1)->id;}
  return rows;
 }
 // Opening Create, and the rows on it that start a room.
