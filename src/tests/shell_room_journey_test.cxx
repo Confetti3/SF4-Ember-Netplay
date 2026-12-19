@@ -963,13 +963,13 @@ static void RoomBoardJourneys() {
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.matchHudAnchor==0;}),"HUD position did not return to Bottom center");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.FocusOn("hud-spacing");h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.matchHudRaised;}),"HUD spacing did not save");
- // A new profile is on Auto. Right from Auto starts at 0 frames, and Left from 0 returns to Auto, keeping the number.
+ // A new profile is on Auto. Right from Auto starts at one frame, and Left from one returns to Auto, keeping the number.
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("tab-gameplay/defaults");h.FocusOn("delay");
  Check(h.view.preferences.autoInputDelay,"A new profile did not start on Auto");
  h.Press(MenuInput::Right);h.Frame(0,45);
- Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.autoInputDelay&&s.preferences.inputDelay==0;}),"Leaving Auto did not start at 0 frames");
+ Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.autoInputDelay&&s.preferences.inputDelay==MinimumInputDelay;}),"Leaving Auto did not start at one frame");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Press(MenuInput::Left);h.Frame(0,45);
- Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.autoInputDelay&&s.preferences.inputDelay==0;}),"Auto delay did not save");
+ Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.autoInputDelay&&s.preferences.inputDelay==MinimumInputDelay;}),"Auto delay did not save");
  h.Screen("tab-interface/screen");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.FocusOn("scale");h.Press(MenuInput::Right);
  h.view.settingsError="Disk unavailable";h.Frame(0,45);

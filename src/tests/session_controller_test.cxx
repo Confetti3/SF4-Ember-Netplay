@@ -259,15 +259,15 @@ int main() {
     preferences.displayName = std::string(32, 'x'); EXPECT(!preferences.Valid());
     preferences.displayName = "Name\n"; EXPECT(!preferences.Valid());
     preferences.displayName = "Player";
-    preferences.inputDelay = 0; EXPECT(preferences.Valid());
+    preferences.inputDelay = 0; EXPECT(!preferences.Valid());
     preferences.inputDelay = 1; EXPECT(preferences.Valid());
     preferences.inputDelay = -1; EXPECT(!preferences.Valid());
-    preferences.inputDelay = 11; EXPECT(preferences.Valid());
+    preferences.inputDelay = 11; EXPECT(!preferences.Valid());
     preferences.inputDelay = sf4e::MaximumInputDelay + 1; EXPECT(!preferences.Valid());
     preferences.inputDelay = sf4e::MaximumInputDelay;
     // The opponent's least delay: Safe or 0 to MaximumInputDelay.
-    for (const int asked : {sf4e::SafeOpponentDelayChoice, 0, 2, sf4e::MaximumInputDelay}) { preferences.opponentDelay = asked; EXPECT(preferences.Valid()); }
-    for (const int asked : {-2, sf4e::MaximumInputDelay + 1}) { preferences.opponentDelay = asked; EXPECT(!preferences.Valid()); }
+    for (const int asked : {sf4e::SafeOpponentDelayChoice, 1, 2, sf4e::MaximumInputDelay}) { preferences.opponentDelay = asked; EXPECT(preferences.Valid()); }
+    for (const int asked : {-2, 0, sf4e::MaximumInputDelay + 1}) { preferences.opponentDelay = asked; EXPECT(!preferences.Valid()); }
     preferences.opponentDelay = sf4e::SafeOpponentDelayChoice;
     preferences.lobby.roundCount = 99; preferences.lobby.roundTime = 9999; EXPECT(preferences.Valid());
     preferences.lobby.roundTime = 0; EXPECT(!preferences.Valid());

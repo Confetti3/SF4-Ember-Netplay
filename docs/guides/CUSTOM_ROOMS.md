@@ -75,18 +75,22 @@ after each game Auto follows the ping that game reported, up or down, by the
 same bands as below, when the game gave at least ten seconds of it; spectators
 and the queue are never checked or held. **Check
 connection** runs the same five-second measurement by hand. Left and Right
-choose a delay of your own instead, from zero to sixty, with Auto one step below
-zero. A chosen delay is saved, Select applies a valid recommendation to it,
+choose a delay of your own instead, from one to five (two to five with Lower
+input lag on), with Auto one step below the lowest. There is no zero: a game
+that plays below one frame, or one with Lower input lag on and below two,
+makes every opponent stutter, so a delay of 0 saved by an earlier build loads
+as the lowest, and turning Lower input lag on raises a delay of one to two.
+A chosen delay is saved, Select applies a valid recommendation to it,
 and you can Ready without a usable probe.
 
 **Opponent's delay**, under it, is the least delay your opponent plays at.
 Your opponent's delay is how late their inputs may reach you, so the less they
 play with, the more you roll back. It starts on **Safe**: one frame, or two
-when both fighters have Lower input lag on. Left and Right choose zero to
-sixty frames instead, with Safe one step below zero, and Select goes back to
-Safe. Your opponent plays at the higher of their own delay and what you asked,
-and you at the higher of yours and what they asked, so two fighters who both
-ask zero can play at zero. Ready locks both rows. Ready locks your own delay for that
+when both fighters have Lower input lag on. Left and Right choose the lowest
+delay to five frames instead, with Safe one step below it, and Select goes back
+to Safe. Your opponent plays at the higher of their own delay and what you
+asked, and you at the higher of yours and what they asked, never below Safe's
+frame. Ready locks both rows. Ready locks your own delay for that
 game; Unready unlocks it. A route change or a new
 recommendation never changes delay during a fight. The table's rules follow on
 the same page: the host changes Rounds, Round time and Edition Select in place

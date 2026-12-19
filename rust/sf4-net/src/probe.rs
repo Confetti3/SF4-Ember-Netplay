@@ -280,9 +280,9 @@ fn percentile(sorted: &[u64], percent: usize) -> u64 {
 }
 
 // RTT bands from players' experience: one frame through 80 ms, then one
-// more frame per 70 ms, capped at five (InputDelay.hxx:
-// RecommendedInputDelayMaximum). Never 0 (RecommendedInputDelayMinimum): less
-// than one frame, or more than five, is only ever a fighter's own choice.
+// more frame per 70 ms, capped at five (InputDelay.hxx: MaximumInputDelay).
+// Never 0: that is only a player's own choice (InputDelay.hxx:
+// RecommendedInputDelayMinimum).
 const DELAY_FIRST_BAND_MS: u64 = 80;
 const DELAY_BAND_STEP_MS: u64 = 70;
 const DELAY_BAND_MAX: u64 = 5;

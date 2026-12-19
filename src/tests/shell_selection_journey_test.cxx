@@ -203,20 +203,25 @@ void PresentationJourneys(){
  Check(status=="Saving...","Queued settings falsely reported Saved before acknowledgement");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();Check(status=="Saved","Acknowledged settings did not report Saved");h.Press(MenuInput::Up);
  Check(h.shell.Navigation().Focus()=="faster-display","Controller did not move to the row before the mouse-selected row");
- // Gameplay defaults step through 0 frames: Left from a chosen 1 saves 0, and Left from 0 goes to Auto, keeping 0.
+ // Gameplay defaults stop at one frame: Left from a chosen 1 goes to Auto, keeping 1.
  h.view.preferences.inputDelay=1;h.view.preferences.autoInputDelay=false;h.Screen("tab-gameplay/defaults");h.FocusOn("delay");const auto delaySaves=h.actions.size();
  h.Press(MenuInput::Left);h.Frame(0,40);
- Check(h.actions.size()>delaySaves&&Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return !s.preferences.autoInputDelay&&s.preferences.inputDelay==0;}),
-  "Gameplay defaults did not offer 0 frames of input delay");
- h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Press(MenuInput::Left);h.Frame(0,40);
- Check(Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return s.preferences.autoInputDelay&&s.preferences.inputDelay==0;}),"Left from 0 frames did not choose Auto");
+ Check(h.actions.size()>delaySaves&&Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return s.preferences.autoInputDelay&&s.preferences.inputDelay==1;}),
+  "Left from one frame did not choose Auto");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
- // The opponent's delay row: Right from Safe saves 0 frames, and Select goes back to Safe.
+ // The opponent's delay row: Right from Safe saves the floor, and Select goes back to Safe.
  h.FocusOn("opponent-delay");h.Press(MenuInput::Right);h.Frame(0,40);
- Check(Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return s.preferences.opponentDelay==0;}),"Right from Safe did not save 0 frames for the opponent");
+ Check(Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return s.preferences.opponentDelay==sf4e::MinimumInputDelay;}),"Right from Safe did not save the floor for the opponent");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Press(MenuInput::Select);h.Frame(0,40);
  Check(Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return s.preferences.opponentDelay==sf4e::SafeOpponentDelayChoice;}),"Select did not save Safe for the opponent");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
+ // Turning Lower input lag on raises a held delay of one frame to two, for the
+ // own row and a chosen opponent's row.
+ h.view.preferences.inputDelay=1;h.view.preferences.opponentDelay=1;h.view.preferences.lowerInputLag=false;h.Screen("tab-controls/advanced");h.FocusOn("lower-input-lag");
+ h.Press(MenuInput::Right);h.Frame(0,40);
+ Check(Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return s.preferences.lowerInputLag&&s.preferences.inputDelay==2&&s.preferences.opponentDelay==2;}),
+  "Lower input lag on did not raise a delay of one frame to two");
+ h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.view.preferences.lowerInputLag=false;h.Frame();
  h.Screen("profile");h.Choose("main-character");h.Press(MenuInput::Right);h.Press(MenuInput::Select);h.Frame(0,40);
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame(0,3);Check(status.find("Profile portrait saved:")==0,"Profile success notice missing");
  h.Frame(0,200);Check(status=="Saved","Success notice did not expire");SetMenuStatusProbe({});

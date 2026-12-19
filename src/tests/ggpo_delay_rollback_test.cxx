@@ -116,8 +116,7 @@ int main(int argc, char** argv) {
     const int delays[2]{arg(1, 0), arg(2, 5)};
     const int latency = arg(3, 25), jitter = arg(4, 10), drop = arg(5, 17), frames = arg(6, 180), hold = arg(7, 8);
     corruptRestore = arg(8, 0) != 0;
-    // Up to the most a fighter can choose (InputDelay.hxx: MaximumInputDelay).
-    CHECK(delays[0] >= 0 && delays[0] <= 60 && delays[1] >= 0 && delays[1] <= 60);
+    CHECK(delays[0] >= 0 && delays[0] <= 10 && delays[1] >= 0 && delays[1] <= 10);
     CHECK(latency >= 0 && jitter >= 0 && drop >= 0 && frames > 0 && hold > 0);
     WSADATA winsock{}; CHECK(WSAStartup(MAKEWORD(2, 2), &winsock) == 0); timeBeginPeriod(1);
     bool passed = false;

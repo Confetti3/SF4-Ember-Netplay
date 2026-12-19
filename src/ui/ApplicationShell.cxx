@@ -1,5 +1,6 @@
 #include "ApplicationShell.hxx"
 #include <imgui_internal.h>
+#include "../netplay/InputDelayPreference.hxx"
 #include "ButtonPromptSetting.hxx"
 #include "ControllersScreen.hxx"
 #include "Theme.hxx"
@@ -527,12 +528,12 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
   else if(a.id=="tables")preferences_.roomTableCount=(std::max)(1,(std::min)(static_cast<int>(room::TableCount),preferences_.roomTableCount+a.delta));
   else if(a.id=="delay"){
    // Auto sits before the smallest delay. Choosing it keeps the number; leaving it starts at the smallest.
-   const int next=StepInputDelay(preferences_.autoInputDelay,preferences_.inputDelay,a.delta);
+   const int next=StepInputDelay(preferences_.autoInputDelay,preferences_.inputDelay,a.delta,preferences_.lowerInputLag);
    preferences_.autoInputDelay=next==AutoInputDelayChoice;if(!preferences_.autoInputDelay)preferences_.inputDelay=next;
   }
-  else if(a.id=="opponent-delay")preferences_.opponentDelay=StepOpponentDelay(preferences_.opponentDelay,a.delta);
+  else if(a.id=="opponent-delay")preferences_.opponentDelay=StepOpponentDelay(preferences_.opponentDelay,a.delta,preferences_.lowerInputLag);
   else if(a.id=="auto-style")preferences_.autoDelayStyle=(std::max)(0,(std::min)(AutoDelayStyles-1,preferences_.autoDelayStyle+a.delta));
-  else if(AdjustSetting(preferences_,a)||AdjustGameTheme(preferences_,v,a)||AdjustOnOff(preferences_,a.id,a.delta)||AdjustSpeech(a)){}
+  else if(AdjustSetting(preferences_,a)||AdjustGameTheme(preferences_,v,a)||AdjustOnOff(preferences_,a.id,a.delta)||AdjustSpeech(a)){netplay::RaiseDelaysToFloor(preferences_,preferences_.lowerInputLag);}
   else if(a.id=="button-prompts")Step(preferences_.buttonPrompts,{0,1,2,3},a.delta);
   else if(a.id=="visibility"){preferences_.roomPublic=a.delta>0;if(preferences_.roomPublic)ApplyPublicDefaultName();} // UpdatePublicBridge asks the Ember ID for what Public needs
   else if(a.id=="delay-policy")preferences_.roomDelayPolicy=a.delta>0?room::DelayPolicy::Own:room::DelayPolicy::Shared;

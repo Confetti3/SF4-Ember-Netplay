@@ -41,12 +41,10 @@ using ActionId = std::uint64_t;
 // 3: a room can be bound to a tournament match; its table 0 then seats only
 // the bound fighters and waits for the bridge's permit before each game.
 // 4: a room has eight tables (TableCount).
-// 5: a set's last game can go on in place to the next set (SetRecord::game);
-// a fighter's input delay runs to MaximumInputDelay (60 frames), and each
-// fighter's Ready says the least delay the opponent plays at; an older
-// authority refuses a Ready above 10 and ignores the opponent's delay, and an
-// older client refuses a table holding either. Both changes were unreleased
-// and share one number.
+// 5: a set's last game can go on in place to the next set (SetRecord::game),
+// and each fighter's Ready says the least delay the opponent plays at; an
+// older authority ignores that delay, and an older client refuses a table
+// holding either. Both changes were unreleased and share one number.
 constexpr std::uint32_t ProtocolVersion = 5;
 constexpr std::size_t MaximumMembers = MaxMembers;
 constexpr std::size_t MaximumRoomNameBytes = 64;
@@ -327,7 +325,7 @@ struct Member {
     CardToken card;
     // The selected delay belongs to this fighter until Ready captures it.
     // Values are deliberately bounded by Action deserialization
-    // (0..InputDelayWireCeiling).
+    // (0..InputDelayWireCeiling); the authority records at most MaximumInputDelay.
     std::uint8_t selectedDelay = 2;
     std::uint8_t frozenDelay = 2;
     bool delayLocked = false;

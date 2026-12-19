@@ -39,7 +39,7 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
  }
  if(screen=="defaults")rows.push_back(preferences_.autoInputDelay?Value("delay",loc::T("settings.input_delay"),loc::T("settings.input_delay.auto"),
   AutoDelayDetail(preferences_.autoDelayStyle)+"\n"+reason,can):
-  Value("delay",loc::T("settings.input_delay"),std::to_string(preferences_.inputDelay),loc::Tf("room.selected_delay.detail",MinimumInputDelay,MaximumInputDelay)+"\n"+reason,can));
+  Value("delay",loc::T("settings.input_delay"),std::to_string(preferences_.inputDelay),loc::Tf("room.selected_delay.detail",SafeInputDelay(preferences_.lowerInputLag),MaximumInputDelay)+"\n"+reason,can));
  // Auto's style, under the delay row while Auto is chosen.
  if(screen=="defaults"&&preferences_.autoInputDelay)
   rows.push_back(Value("auto-style",loc::T("settings.auto_delay_style"),AutoDelayStyleName(preferences_.autoDelayStyle),AutoDelayStyleDetail(),can));
@@ -47,7 +47,7 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
  // Select goes back to Safe once a number is chosen.
  if(screen=="defaults"){
   rows.push_back(Value("opponent-delay",loc::T("room.opponent_delay"),
-   OpponentDelayValue(preferences_.opponentDelay,preferences_.lowerInputLag),OpponentDelayDetail()+"\n"+reason,can));
+   OpponentDelayValue(preferences_.opponentDelay,preferences_.lowerInputLag),OpponentDelayDetail(preferences_.lowerInputLag)+"\n"+reason,can));
   rows.back().opens=can&&preferences_.opponentDelay!=SafeOpponentDelayChoice;
  }
  if(screen=="create")rows.push_back(Value("visibility",loc::T("public.visibility"),loc::T(publicRoom?"public.visibility.public":"public.visibility.private"),loc::T("public.visibility_detail"),can));

@@ -383,10 +383,6 @@ sf4e_test_locks(GgpoDelayRollbackZeroOne loopback_udp_ports)
 add_test(NAME GgpoDelayRollbackFiveZero COMMAND GgpoDelayRollbackTest 5 0 40 30 17 300 1)
 set_tests_properties(GgpoDelayRollbackFiveZero PROPERTIES TIMEOUT 50)
 sf4e_test_locks(GgpoDelayRollbackFiveZero loopback_udp_ports)
-# The most a fighter can choose against none: each side plays at its own delay.
-add_test(NAME GgpoDelayRollbackSixtyZero COMMAND GgpoDelayRollbackTest 60 0 40 30 17 300 1)
-set_tests_properties(GgpoDelayRollbackSixtyZero PROPERTIES TIMEOUT 50)
-sf4e_test_locks(GgpoDelayRollbackSixtyZero loopback_udp_ports)
 # The control restores a wrong digest and exits 0 only when every frame was confirmed, a restore
 # ran and the digests then disagreed with the oracle.
 add_test(NAME GgpoDelayRollbackCorruptRestore COMMAND GgpoDelayRollbackTest 0 0 25 0 0 180 8 1)
@@ -448,9 +444,9 @@ add_test(NAME StreamHostWatchdog COMMAND ${SF4E_WINDOWS_POWERSHELL} -NoProfile -
 # The tests registered above with add_test, which carry no labels from a helper.
 sf4e_test_labels(LABELS unit TESTS Localization Countries AbortNotice PresentationSnapshot
     GgpoSpectatorCapacity GgpoSpectatorHandleControl GgpoSpectatorBacklog GgpoDelayRollbackZeroZero
-    GgpoDelayRollbackZeroOne GgpoDelayRollbackFiveZero GgpoDelayRollbackSixtyZero GgpoDelayRollbackCorruptRestore SessionRecoveryGate)
+    GgpoDelayRollbackZeroOne GgpoDelayRollbackFiveZero GgpoDelayRollbackCorruptRestore SessionRecoveryGate)
 sf4e_test_labels(LABELS ggpo TESTS GgpoSpectatorCapacity GgpoSpectatorHandleControl GgpoSpectatorBacklog
-    GgpoDelayRollbackZeroZero GgpoDelayRollbackZeroOne GgpoDelayRollbackFiveZero GgpoDelayRollbackSixtyZero GgpoDelayRollbackCorruptRestore)
+    GgpoDelayRollbackZeroZero GgpoDelayRollbackZeroOne GgpoDelayRollbackFiveZero GgpoDelayRollbackCorruptRestore)
 sf4e_test_labels(LABELS room TESTS SessionRecoveryGate)
 sf4e_test_labels(LABELS ui TESTS UiRender ${SF4E_UI_RENDER_LOCALE_TESTS} UiRenderAtlas UiRenderGallery SelectionArt)
 foreach(test UiRender ${SF4E_UI_RENDER_LOCALE_TESTS} UiRenderAtlas UiRenderGallery)
