@@ -189,7 +189,9 @@ void fSystem::UpdateInputs() {
         sf4e::input::PadOwner owner;owner.generation=place.generation;owner.epoch=focus.epoch;
         // The player's controls button (R3 unless bound) is the quick way to the
         // controls on an Xbox pad only: other pads have none (TrainingButtonsFor, TrainingPad.hxx).
-        const auto result=trainingPad.Update(physical,sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask);
+        // The corner chord reads the directions the fight does (the mapped word's
+        // first four bits, the stick's too), on top of the pad's own.
+        const auto result=trainingPad.Update(physical|(mapped&0xFu),sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask);
         const auto& events=result.events;
         ownedByGesture=events.owned;
         // View's go now is accepted, as the chord is, only under the focus
@@ -201,14 +203,16 @@ void fSystem::UpdateInputs() {
         const auto pressed=trainingButtons.Update(physical,snapshot.trainingButtons,sf4e::Overlay::TrainingControls().Open(),call,free);
         using Kind=sf4e::input::TrainingPadEvent::Kind;
         using Source=sf4e::input::TrainingPadEvent::Source;
-        const auto post=[](Kind kind,Source source,const sf4e::input::PadOwner& by,const float (&at)[2]) {
+        const auto post=[&events](Kind kind,Source source,const sf4e::input::PadOwner& by,const float (&at)[2]) {
             sf4e::input::TrainingPadEvent event;
             event.kind=kind;event.source=source;event.generation=by.generation;event.epoch=by.epoch;
             event.place[0]=at[0];event.place[1]=at[1];
+            if(kind==Kind::Corner){event.wall=events.wall;event.backToWall=events.backToWall;}
             sf4e::Overlay::PostTrainingPad(event);
         };
         if(events.reset) post(Kind::Reset,Source::View,result.owner,result.place);
         if(events.save) post(Kind::Save,Source::View,result.owner,result.place);
+        if(events.wall) post(Kind::Corner,Source::View,result.owner,result.place);
         if(events.record) post(Kind::Record,Source::View,result.owner,result.place);
         for(const auto kind:pressed) post(kind,Source::Bound,owner,place.x);
     }

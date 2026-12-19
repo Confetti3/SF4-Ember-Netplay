@@ -1,6 +1,9 @@
 #pragma once
+#include "ComboCheck.hxx"
 #include "TrainingSession.hxx"
+#include <algorithm>
 #include <array>
+#include <cmath>
 
 // Where the runtime moves the fighters in the game for a Place, apart from
 // the practice model so only the runtime and its test write native memory.
@@ -16,5 +19,22 @@ inline bool MoveFighters(Session& session, const FighterRoots& roots, const floa
     roots[0][0] = x[0]; roots[1][0] = x[1];
     session.SetPositions(x[0], x[1]);
     return true;
+}
+// A Corner: both fighters at the wall (1 the right, -1 the left), the
+// cornered side with its back to it and the other in front at the gap they
+// stood apart, as Combo check's corner start puts them
+// (combo_check::StartAt). The gap is at most the stage's width.
+inline void CornerPlace(int wall, int cornered, float gap, float (&x)[2]) {
+    const float at = wall > 0 ? combo_check::StageWall : -combo_check::StageWall;
+    gap = (std::min)(std::fabs(gap), 2 * combo_check::StageWall);
+    x[cornered] = at; x[1 - cornered] = wall > 0 ? at - gap : at + gap;
+}
+// The runtime's Corner, after it has put the saved position back: both moved
+// to the wall at the gap they stand apart now, or neither.
+inline bool PlaceInCorner(Session& session, const FighterRoots& roots, int wall, int cornered) {
+    if (!roots[0] || !roots[1]) return false;
+    float x[2];
+    CornerPlace(wall, cornered, roots[1][0] - roots[0][0], x);
+    return MoveFighters(session, roots, x);
 }
 } }

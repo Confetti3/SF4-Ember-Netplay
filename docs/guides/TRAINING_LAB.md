@@ -28,6 +28,7 @@ Use the game's main menu to enter **Training** and select both fighters and a st
 | F2 | Reset position: back to the saved state |
 | F11 | Save position |
 | Back (pad) | Tap to reset the position, hold half a second to save it |
+| Back with Left or Right (pad) | Reset to that side's corner, the dummy against the wall; with Down too, you against the wall |
 | Enter, or View on an Xbox pad | While a room calls you back ("Your match is ready"): go now instead of waiting out the banner |
 
 F2 and F11 are the **Reset position** and **Save position** rows of the Position screen and work with the controls closed or open, except while a text field is being typed in. The two **key** rows at the end of that screen move each to F1 to F4, F9 or F11, or turn it off; one key does one thing. The HUD's chips name both keys and, for a few seconds, what the last one did.
@@ -193,6 +194,8 @@ Open the training controls (F6) and select **Position** for the position rows an
 ![Position: Save position, Reset position and their keys](../images/guides/training_lab/position.webp)
 
 **Save position** keeps both fighters' place, health, meters and dummy state for this battle. **Reset position** restores the saved state. On a pad, a tap of Back (View on an Xbox pad, Select on a DirectInput pad) resets and a hold of half a second saves; Back held while Start is pressed opens or closes the controls instead and does neither, except on standby, where it starts the recording.
+
+Back pressed with Left or Right held resets to the corner on that side, as Select with a direction does in SF6: the saved position goes back and both fighters move to that wall at the distance it had, the dummy with its back to the wall. Hold Down as well (Down-Left or Down-Right) to put your own fighter against the wall instead. With nothing saved, the fighters move to the wall as they stand. Hold the direction before Back: a direction pressed after it is the fight's, and Back is a tap or a hold as ever. Left and Right held together are no direction. The corner resets follow View on the pad like the tap and the hold, and do nothing while the controls or the pause menu are open.
 
 The dummy rows (dummy action, guard, counter hit, quick stand, super and revenge gauge) show the game's own Training menu settings and change them at once. The action row offers Stand, Crouch, Jump and CPU; Human, Record and Playback set in the pause menu are shown by name. Save position leaves standby, a recording, a playback or a reply running. Reset position leaves standby and a recording running, starts a playback again from its first frame, in step with the restored positions and with its waits cued by the restored fight, and ends a reply, whose timing belonged to the stun the reset undid.
 
