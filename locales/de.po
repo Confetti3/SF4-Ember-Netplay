@@ -6950,6 +6950,54 @@ msgstr "Runde vorbei"
 msgid "replays.controls.unavailable"
 msgstr "Steuerung wirkt nur im Kampf"
 
+msgid "camera.bar.start"
+msgstr "Zum Anfang"
+
+msgid "camera.bar.previous"
+msgstr "Vorherige Marke"
+
+msgid "camera.bar.back"
+msgstr "Bild zurück"
+
+msgid "camera.bar.forward"
+msgstr "Bild vor"
+
+msgid "camera.bar.next"
+msgstr "Nächste Marke"
+
+msgid "camera.bar.end"
+msgstr "Zum Ende"
+
+msgid "camera.bar.hide"
+msgstr "Ausblenden"
+
+msgid "camera.bar.show"
+msgstr "Videoeditor einblenden"
+
+msgid "camera.pad.add_key"
+msgstr "Keyframe hinzufügen"
+
+msgid "camera.pad.delete_key"
+msgstr "Keyframe löschen"
+
+msgid "camera.pad.undo_delete"
+msgstr "Löschen rückgängig"
+
+msgid "camera.pad.panel"
+msgstr "Panel"
+
+msgid "camera.pad.timeline"
+msgstr "Zeitleiste"
+
+msgid "camera.pad.move"
+msgstr "Bewegen"
+
+msgid "camera.pad.press"
+msgstr "Drücken"
+
+msgid "camera.pad.free_camera"
+msgstr "Freie Kamera"
+
 msgid "room.training"
 msgstr "Im Training warten"
 

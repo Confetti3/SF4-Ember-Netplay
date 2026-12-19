@@ -6950,6 +6950,54 @@ msgstr "Раунд окончен"
 msgid "replays.controls.unavailable"
 msgstr "Управление работает во время боя"
 
+msgid "camera.bar.start"
+msgstr "В начало"
+
+msgid "camera.bar.previous"
+msgstr "Предыдущая метка"
+
+msgid "camera.bar.back"
+msgstr "Кадр назад"
+
+msgid "camera.bar.forward"
+msgstr "Кадр вперёд"
+
+msgid "camera.bar.next"
+msgstr "Следующая метка"
+
+msgid "camera.bar.end"
+msgstr "В конец"
+
+msgid "camera.bar.hide"
+msgstr "Скрыть"
+
+msgid "camera.bar.show"
+msgstr "Показать видеоредактор"
+
+msgid "camera.pad.add_key"
+msgstr "Добавить ключ"
+
+msgid "camera.pad.delete_key"
+msgstr "Удалить ключ"
+
+msgid "camera.pad.undo_delete"
+msgstr "Отменить удаление"
+
+msgid "camera.pad.panel"
+msgstr "Панель"
+
+msgid "camera.pad.timeline"
+msgstr "Шкала времени"
+
+msgid "camera.pad.move"
+msgstr "Перемещение"
+
+msgid "camera.pad.press"
+msgstr "Нажать"
+
+msgid "camera.pad.free_camera"
+msgstr "Свободная камера"
+
 msgid "room.training"
 msgstr "Ждать в тренировке"
 

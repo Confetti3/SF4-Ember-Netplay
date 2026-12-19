@@ -6950,6 +6950,54 @@ msgstr "ラウンド終了"
 msgid "replays.controls.unavailable"
 msgstr "操作はファイト中のみ有効"
 
+msgid "camera.bar.start"
+msgstr "最初へ"
+
+msgid "camera.bar.previous"
+msgstr "前のマーク"
+
+msgid "camera.bar.back"
+msgstr "1フレーム戻る"
+
+msgid "camera.bar.forward"
+msgstr "1フレーム進む"
+
+msgid "camera.bar.next"
+msgstr "次のマーク"
+
+msgid "camera.bar.end"
+msgstr "最後へ"
+
+msgid "camera.bar.hide"
+msgstr "隠す"
+
+msgid "camera.bar.show"
+msgstr "ビデオエディターを表示"
+
+msgid "camera.pad.add_key"
+msgstr "キーを追加"
+
+msgid "camera.pad.delete_key"
+msgstr "キーを削除"
+
+msgid "camera.pad.undo_delete"
+msgstr "削除を取り消す"
+
+msgid "camera.pad.panel"
+msgstr "パネル"
+
+msgid "camera.pad.timeline"
+msgstr "タイムライン"
+
+msgid "camera.pad.move"
+msgstr "移動"
+
+msgid "camera.pad.press"
+msgstr "決定"
+
+msgid "camera.pad.free_camera"
+msgstr "フリーカメラ"
+
 msgid "room.training"
 msgstr "トレーニングで待つ"
 

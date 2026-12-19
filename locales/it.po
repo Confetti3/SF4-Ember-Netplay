@@ -6950,6 +6950,54 @@ msgstr "Fine del round"
 msgid "replays.controls.unavailable"
 msgstr "I comandi funzionano durante l'incontro"
 
+msgid "camera.bar.start"
+msgstr "Vai all'inizio"
+
+msgid "camera.bar.previous"
+msgstr "Segno precedente"
+
+msgid "camera.bar.back"
+msgstr "Fotogramma indietro"
+
+msgid "camera.bar.forward"
+msgstr "Fotogramma avanti"
+
+msgid "camera.bar.next"
+msgstr "Segno successivo"
+
+msgid "camera.bar.end"
+msgstr "Vai alla fine"
+
+msgid "camera.bar.hide"
+msgstr "Nascondi"
+
+msgid "camera.bar.show"
+msgstr "Mostra l'editor video"
+
+msgid "camera.pad.add_key"
+msgstr "Aggiungi chiave"
+
+msgid "camera.pad.delete_key"
+msgstr "Elimina chiave"
+
+msgid "camera.pad.undo_delete"
+msgstr "Annulla eliminazione"
+
+msgid "camera.pad.panel"
+msgstr "Pannello"
+
+msgid "camera.pad.timeline"
+msgstr "Timeline"
+
+msgid "camera.pad.move"
+msgstr "Sposta"
+
+msgid "camera.pad.press"
+msgstr "Premi"
+
+msgid "camera.pad.free_camera"
+msgstr "Telecamera libera"
+
 msgid "room.training"
 msgstr "Attendi in allenamento"
 

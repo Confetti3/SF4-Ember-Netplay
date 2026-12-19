@@ -430,6 +430,7 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 	unsigned held = 0, physical = 0;
 	const bool pad = listening && connected && deviceType == input::PadXInput &&
 		Dimps::Pad::ReadController(deviceType, deviceIndex, held, &physical);
+	s_view.padHeld = pad ? physical : 0;
 	if (!pad) s_padActive = false;
 	else if (!s_padActive) {
 		// Buttons already down when the playback starts are not presses.
@@ -440,7 +441,8 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 		// Under the game's pause menu the pad asks for nothing, so no press
 		// made there waits to act once the menu closes. While the player has a
 		// fighter its buttons are the fighter's, all but Back; the side picker has its own (ReplayPad).
-		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase(), s_view.picker);
+		// With the video editor open the editor's replay bar reads the pad instead.
+		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase(), s_view.picker, camera::Phone().Editing());
 		const int count = s_pad.Sample(physical, GetTickCount64() / 1000.0, mode, commands);
 		for (int i = 0; i < count; i++) Submit(commands[i], Device::Pad, s_view.session);
 	}

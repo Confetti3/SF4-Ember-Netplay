@@ -330,8 +330,9 @@ inline Observation ObserveUpdate(AdvanceGate& gate, int round, std::uint32_t cur
 //   Takeover: the player has a fighter, whose buttons they all are but Back:
 //     a tap retries and a hold goes back to the replay, timed as Training's
 //     Back resets and saves (TrainingPadGesture).
-//   Blocked: the game's pause menu is open, whose input the buttons are; the
-//     pad asks for nothing.
+//   Blocked: the game's pause menu is open, whose input the buttons are, or
+//     the video editor is (ui/CameraPanel.hxx), which reads the pad itself
+//     for its own replay bar; the pad asks for nothing.
 // A change of mode starts the pad over: what is held then counts as already
 // pressed, so neither a press made in one mode nor a held RT or Back acts in
 // the next; each needs a fresh press.
@@ -341,10 +342,12 @@ constexpr unsigned kRepeatDelay = 18, kRepeatEvery = 6; // 300 ms, then 10 a sec
 constexpr int kMostPadCommands = 7;
 enum class PadMode : std::uint8_t { Blocked, Transport, Takeover, Picker };
 // The mode the pad is in: the pause menu blocks it, then a takeover owns it,
+// then the video editor (`editor`) blocks it (its replay bar reads the pad),
 // then the side picker while it is open.
-inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase, bool picker) {
+inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase, bool picker, bool editor = false) {
 	if (pauseMenu) return PadMode::Blocked;
 	if (phase != takeover::Phase::Off) return PadMode::Takeover;
+	if (editor) return PadMode::Blocked;
 	return picker ? PadMode::Picker : PadMode::Transport;
 }
 class ReplayPad {
@@ -442,6 +445,10 @@ struct View {
 	bool meter = false;      // the frame meter is shown (the request, or F5)
 	bool lanes = false;      // the input lanes are asked for (F9, LT)
 	Device device = Device::Keyboard;  // where the last command came from
+	// The player's XInput pad's physical buttons as the last tick read them (0
+	// without one): the video editor's replay bar reads the pad from these
+	// (ui/ReplayBarInput.hxx), while the pad here stands down (PadModeOf).
+	std::uint32_t padHeld = 0;
 	// The takeover as the last battle update left it.
 	takeover::Phase takeover = takeover::Phase::Off;
 	takeover::Plan plan;
