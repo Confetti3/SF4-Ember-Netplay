@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <vector>
 
-// The F12 panel's views (CameraPanel.hxx) and the rules that offer them.
+// The panel's views (CameraPanel.hxx) and the rules that offer them.
 namespace sf4e { namespace ui {
 // Music is the panel's music section: inside the camera's window where that
 // is offered, and alone where it is not.

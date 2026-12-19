@@ -2340,6 +2340,12 @@ msgstr "Подсказка клавиши меню"
 msgid "settings.shortcut_hint_detail"
 msgstr "Когда меню Ember закрывается, на несколько секунд показывает F10 или Start, чтобы было понятно, как открыть его снова."
 
+msgid "settings.panel_key"
+msgstr "Клавиша видео, камеры и музыки"
+
+msgid "settings.panel_key_detail"
+msgstr "Клавиша, которая открывает и закрывает панель видео, камеры и музыки. По умолчанию Home, потому что Steam использует F12 для скриншотов."
+
 msgid "settings.interface_size"
 msgstr "Размер интерфейса"
 

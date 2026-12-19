@@ -2340,6 +2340,12 @@ msgstr "Hinweis zum Menükürzel"
 msgid "settings.shortcut_hint_detail"
 msgstr "Zeigt einige Sekunden lang F10 oder Start, wenn sich Embers Menü schließt, damit Sie wissen, wie Sie es wieder öffnen."
 
+msgid "settings.panel_key"
+msgstr "Taste für Video, Kamera und Musik"
+
+msgid "settings.panel_key_detail"
+msgstr "Die Taste, die das Fenster für Video, Kamera und Musik öffnet und schließt. Standard ist Pos1, weil Steam F12 für Screenshots nutzt."
+
 msgid "settings.interface_size"
 msgstr "Oberflächengröße"
 

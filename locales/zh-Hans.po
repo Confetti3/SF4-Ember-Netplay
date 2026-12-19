@@ -2340,6 +2340,12 @@ msgstr "菜单快捷键提示"
 msgid "settings.shortcut_hint_detail"
 msgstr "关闭 Ember 菜单时显示 F10 或 Start 几秒钟，提示如何再次打开。"
 
+msgid "settings.panel_key"
+msgstr "视频、镜头和音乐按键"
+
+msgid "settings.panel_key_detail"
+msgstr "打开和关闭视频、镜头和音乐面板的按键。默认是 Home，因为 Steam 使用 F12 截图。"
+
 msgid "settings.interface_size"
 msgstr "界面大小"
 

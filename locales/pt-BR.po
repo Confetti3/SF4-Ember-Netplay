@@ -2340,6 +2340,12 @@ msgstr "Dica do atalho do menu"
 msgid "settings.shortcut_hint_detail"
 msgstr "Mostra F10 ou Start por alguns segundos quando o menu do Ember fecha, para você saber como abri-lo de novo."
 
+msgid "settings.panel_key"
+msgstr "Tecla de vídeo, câmera e música"
+
+msgid "settings.panel_key_detail"
+msgstr "A tecla que abre e fecha o painel de vídeo, câmera e música. O padrão é Home, porque o Steam usa F12 para capturas de tela."
+
 msgid "settings.interface_size"
 msgstr "Tamanho da interface"
 

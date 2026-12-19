@@ -2340,6 +2340,12 @@ msgstr "Nápověda zkratky menu"
 msgid "settings.shortcut_hint_detail"
 msgstr "Po zavření menu Ember na pár sekund ukáže F10 nebo Start, abyste věděli, jak ho znovu otevřít."
 
+msgid "settings.panel_key"
+msgstr "Klávesa pro video, kameru a hudbu"
+
+msgid "settings.panel_key_detail"
+msgstr "Klávesa, která otevírá a zavírá panel videa, kamery a hudby. Výchozí je Home, protože Steam používá F12 pro snímky obrazovky."
+
 msgid "settings.interface_size"
 msgstr "Velikost rozhraní"
 

@@ -46,6 +46,7 @@ inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences
         const int hudSize = saved.value("matchHudSize", 1);
         preferences.matchHudSize = hudSize >= 0 && hudSize <= 2 ? hudSize : 1;
     });
+    setting([&] { preferences.panelKey = ClampedInt(saved, "panelKey", DefaultPanelKey, 0, PanelKeyCount - 1); });
     setting([&] { preferences.matchHudAnchor = ClampedInt(saved, "matchHudAnchor", 0, 0, MaxMatchHudAnchor); });
     setting([&] { preferences.pictureSpot = ClampedInt(saved, "pictureSpot", 0, 0, 11); });
     // Before pictureMode there was the bool watchedPicture, off by default: everyone starts on Small now.
@@ -85,7 +86,7 @@ inline nlohmann::json PlayerPreferencesJson(const PlayerPreferences& preferences
     nlohmann::json values={{"displayName", preferences.displayName}, {"mainFighter",preferences.mainFighter}, {"inputDelay", preferences.inputDelay}, {"autoInputDelay", preferences.autoInputDelay}, {"autoDelayStyle", preferences.autoDelayStyle},
         {"editionSelect", preferences.lobby.editionSelect ? 1 : 0}, {"roundCount", preferences.lobby.roundCount},
         {"roundTimeIntegral", preferences.lobby.roundTime},
-        {"matchHudSize",preferences.matchHudSize},{"matchHudAnchor",preferences.matchHudAnchor},{"pictureSpot",preferences.pictureSpot},{"pictureMode",preferences.pictureMode},{"wornTitle",preferences.wornTitle},{"wornIcon",preferences.wornIcon},{"roomColumn",preferences.roomColumn},{"roomSplit",preferences.roomSplit},{"matchHudLayout",preferences.matchHudLayout},{"matchHudNameOffset",preferences.matchHudNameOffset},{"readySoundVolume",preferences.readySoundVolume},{"shareReplaysSince",preferences.shareReplaysSince},
+        {"matchHudSize",preferences.matchHudSize},{"panelKey",preferences.panelKey},{"matchHudAnchor",preferences.matchHudAnchor},{"pictureSpot",preferences.pictureSpot},{"pictureMode",preferences.pictureMode},{"wornTitle",preferences.wornTitle},{"wornIcon",preferences.wornIcon},{"roomColumn",preferences.roomColumn},{"roomSplit",preferences.roomSplit},{"matchHudLayout",preferences.matchHudLayout},{"matchHudNameOffset",preferences.matchHudNameOffset},{"readySoundVolume",preferences.readySoundVolume},{"shareReplaysSince",preferences.shareReplaysSince},
         {"interfaceScale", preferences.interfaceScale}, {"roomDefaults", RoomPreferences(preferences)}};
     WriteBoolPreferences(preferences, values);
     WriteButtonPrompts(preferences, values);

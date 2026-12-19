@@ -332,12 +332,14 @@ public:
         Entries rows = {OnOffValue(p, "ready-sound", loc::T("settings.ready_sound"), loc::T("settings.ready_sound_detail"), v.canEditPreferences),
             Value("ready-volume", loc::T("settings.ready_sound_volume"), std::to_string(p.readySoundVolume) + "%", loc::T("settings.ready_sound_volume_detail"), v.canEditPreferences && p.readySound),
             Row("ready-test", loc::T("settings.ready_sound_test"), loc::T("settings.ready_sound_test_detail"), v.canEditPreferences && p.readySound)};
-        // Where Endless lobby music was: the music player's settings (MusicPanel.hxx), which the F12 panel opens too.
+        // Where Endless lobby music was: the music player's settings (MusicPanel.hxx), which the Video, Camera and Music panel opens too.
         rows.push_back(Row("music-settings", loc::T("music.settings"), loc::T("music.settings.detail")));
         return rows;
     }
     static Entries Help(Shell& s, const ShellView& v) {
-        return {OnOffValue(s.preferences_, "shortcut-hint", loc::T("settings.shortcut_hint"), loc::T("settings.shortcut_hint_detail"), v.canEditPreferences)};
+        const int key = netplay::ValidPanelKey(s.preferences_.panelKey) ? s.preferences_.panelKey : netplay::DefaultPanelKey;
+        return {OnOffValue(s.preferences_, "shortcut-hint", loc::T("settings.shortcut_hint"), loc::T("settings.shortcut_hint_detail"), v.canEditPreferences),
+            Value("panel-key", loc::T("settings.panel_key"), netplay::PanelKeyName(key), loc::T("settings.panel_key_detail"), v.canEditPreferences)};
     }
     static Entries Rankings(Shell& s, const ShellView& v) {
         return {OnOffValue(s.preferences_, "class-emblems", loc::T("settings.class_emblems"), loc::T("settings.class_emblems_detail"), v.canEditPreferences)};
@@ -703,6 +705,7 @@ bool ApplicationShell::AdjustSetting(netplay::PlayerPreferences& p, const MenuAc
     if (AdjustFightChat(id, a.delta, p.fightChat)) return true;
     if (id == "hud-layout") p.matchHudLayout = clamp(p.matchHudLayout + a.delta, 0, 1);
     else if (id == "hud-name-offset") p.matchHudNameOffset = clamp(p.matchHudNameOffset + 2 * a.delta, -MaxMatchHudNameOffset, MaxMatchHudNameOffset);
+    else if (id == "panel-key") p.panelKey = netplay::StepPanelKey(p.panelKey, a.delta);
     else if (id == "hud-size") p.matchHudSize = clamp(p.matchHudSize + a.delta, 0, 2);
     else if (id == "hud-position") p.matchHudAnchor = clamp(p.matchHudAnchor + a.delta, 0, MaxMatchHudAnchor);
     else if (id == "hud-spacing") p.matchHudRaised = a.delta > 0;

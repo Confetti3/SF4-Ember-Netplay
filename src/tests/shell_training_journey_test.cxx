@@ -30,11 +30,11 @@ void TrainingSettingsAndHome() {
   Check(rows.size()==ids.size()&&std::equal(ids.begin(),ids.end(),rows.begin(),[](const std::string& id,const MenuEntry& row){return row.id==id;}),
    "An Interface panel's rows changed");
  }
- // Sounds ends with Music settings, which asks the overlay to open them (the F12 panel's Music settings).
+ // Sounds ends with Music settings, which asks the overlay to open them (the panel's Music settings).
  h.Screen("tab-interface/sounds");
  h.actions.clear();h.Choose("music-settings");
  Check(!h.actions.empty()&&std::holds_alternative<ui::OpenMusicSettings>(h.actions.back()),"Music settings did not ask the overlay to open them");
- // Y on Home opens them too, for the pad (F12 is a key a Steam Deck has not got).
+ // Y on Home opens them too, for the pad (Home is a key a Steam Deck has not got).
  h.shell.Navigation().Home();h.Frame();
  h.actions.clear();h.Press(MenuInput::Options);
  Check(!h.actions.empty()&&std::holds_alternative<ui::OpenMusicSettings>(h.actions.back()),"Y on Home did not ask the overlay to open the music settings");

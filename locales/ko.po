@@ -2340,6 +2340,12 @@ msgstr "메뉴 단축키 안내"
 msgid "settings.shortcut_hint_detail"
 msgstr "Ember 메뉴가 닫힐 때 F10 또는 Start를 몇 초간 보여 주어 다시 여는 방법을 알려 줍니다."
 
+msgid "settings.panel_key"
+msgstr "비디오, 카메라, 음악 키"
+
+msgid "settings.panel_key_detail"
+msgstr "비디오, 카메라, 음악 패널을 열고 닫는 키입니다. Steam이 F12를 스크린샷에 사용하므로 기본값은 Home입니다."
+
 msgid "settings.interface_size"
 msgstr "화면 크기"
 

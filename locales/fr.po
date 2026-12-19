@@ -2340,6 +2340,12 @@ msgstr "Rappel du raccourci du menu"
 msgid "settings.shortcut_hint_detail"
 msgstr "Affiche F10 ou Start quelques secondes à la fermeture du menu d'Ember, pour savoir comment le rouvrir."
 
+msgid "settings.panel_key"
+msgstr "Touche Vidéo, Caméra et Musique"
+
+msgid "settings.panel_key_detail"
+msgstr "La touche qui ouvre et ferme le panneau Vidéo, Caméra et Musique. Début par défaut, car Steam utilise F12 pour les captures d'écran."
+
 msgid "settings.interface_size"
 msgstr "Taille interface"
 

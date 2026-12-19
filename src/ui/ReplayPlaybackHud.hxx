@@ -57,7 +57,7 @@ struct StripControl {
     std::string keys, label;
     bool lit = false, dimmed = false;
 };
-// The unit the replay's controls are sized in, the strip and the F12 panel alike: the game's picture's (its
+// The unit the replay's controls are sized in, the strip and the panel alike: the game's picture's (its
 // height over 900 lines, from 1 to 1.5), like the training HUD, not the menu's scale, so they take the same share
 // of the picture in a window of any size.
 float ReplayHudScale();
