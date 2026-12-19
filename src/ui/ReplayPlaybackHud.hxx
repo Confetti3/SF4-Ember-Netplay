@@ -38,6 +38,9 @@ struct ReplayHudView {
     // replay plays, and shows its own controls while the player has a fighter.
     takeover::Phase takeover = takeover::Phase::Off;
     takeover::Plan plan;
+    // The side picker Select opened, and the side it has chosen (ReplayTransport.hxx: Picker).
+    bool picker = false;
+    int pickerSide = 0;
 };
 struct ReplaysView;
 // Fills the view from the published controls each frame, timing the strip
@@ -68,6 +71,8 @@ float ReplayHudScale();
 std::vector<StripControl> StripControls(const ReplayHudView& view);
 // The strip: a button per control, its keys over what it does, then the
 // place in the round, at the bottom centre.
+// Over it, while it is open, the side picker: Player 1 and Player 2, the
+// chosen one lit, each with its keys, and the picker's own keys below.
 void DrawReplayStrip(const ReplayHudView& view);
 // Two narrow columns below the life bars, player 1 at the left edge of the
 // game's picture and player 2 at the right.

@@ -1,6 +1,6 @@
 // The replay controls' rules (common/ReplayTransport.hxx): the cadence at
-// each speed, pause and step, the game's own Select folded into the speed,
-// the round reset, when the controls may act, the meter fed only on frames
+// each speed, pause and step, the game's own Select opening the side picker
+// (and folded into the speed where Ember's controls resume), the round reset, when the controls may act, the meter fed only on frames
 // that moved on, and the pad and keyboard mappings.
 
 #include "../common/ReplayTransport.hxx"
@@ -448,12 +448,15 @@ void TestTakeoverPad() {
 // The pad's mode: the pause menu blocks it, then a takeover in any phase owns it.
 void TestPadMode() {
 	using sf4e::takeover::Phase;
-	CHECK(PadModeOf(false, Phase::Off) == PadMode::Transport);
-	for (const Phase phase : {Phase::Playing, Phase::RoundOver}) {
-		CHECK(PadModeOf(false, phase) == PadMode::Takeover);
-		CHECK(PadModeOf(true, phase) == PadMode::Blocked);
+	CHECK(PadModeOf(false, Phase::Off, false) == PadMode::Transport);
+	CHECK(PadModeOf(false, Phase::Off, true) == PadMode::Picker);
+	for (const bool picker : {false, true}) {
+		for (const Phase phase : {Phase::Playing, Phase::RoundOver}) {
+			CHECK(PadModeOf(false, phase, picker) == PadMode::Takeover);
+			CHECK(PadModeOf(true, phase, picker) == PadMode::Blocked);
+		}
+		CHECK(PadModeOf(true, Phase::Off, picker) == PadMode::Blocked);
 	}
-	CHECK(PadModeOf(true, Phase::Off) == PadMode::Blocked);
 }
 
 // One mode acts at a time, and a change of mode starts the pad over: what is
@@ -485,6 +488,105 @@ void TestPadModeChange() {
 	// A press made on the sample the mode changes is the new mode's: L3 as the takeover ends acts in the replay.
 	CHECK(pad.Sample(0, 8.0, PadMode::Takeover, out) == 0);
 	CHECK(pad.Sample(xinput::LS, 8.1, PadMode::Transport, out) == 1 && out[0] == Command::TakeoverPrimary);
+}
+
+// Select is the game's half speed flag changing under Ember's controls: it
+// opens the picker and leaves the speed alone. Where the controls resume, a
+// changed flag is the game's half speed and becomes Ember's, as before.
+void TestSelectPressed() {
+	Transport t;
+	CHECK(!t.SelectPressed(false, false));
+	CHECK(t.SelectPressed(true, false) && t.Divisor() == 1);
+	// The flag written back is Ember's speed, so the press is seen once.
+	CHECK(!t.SlowFlag() && !t.SelectPressed(false, false));
+	// At 1/2 Ember writes the flag set; Select clears it: a press, and the speed stays.
+	t.Apply(Command::Slower);
+	CHECK(t.SlowFlag() && !t.SelectPressed(true, false));
+	CHECK(t.SelectPressed(false, false) && t.Divisor() == 2);
+	// Resumed after the game's cadence: the half speed set there is taken as a speed.
+	Transport resumed;
+	CHECK(!resumed.SelectPressed(true, true) && resumed.Divisor() == 2 && resumed.SlowFlag());
+}
+
+void TestPicker() {
+	using sf4e::takeover::Step;
+	Transport t;
+	Picker picker;
+	Step step = Step::Retry;
+	// Shut, its moves do nothing.
+	CHECK(!picker.Apply(Command::PickerRight, t, step) && !picker.Apply(Command::PickerConfirm, t, step) && !picker.Shown() && picker.Side() == 0);
+	// Select opens it on Player 1 and pauses the replay where it is.
+	CHECK(!picker.Apply(Command::Select, t, step) && picker.Shown() && picker.Side() == 0 && t.Paused());
+	CHECK(Releases(t, 10) == 0);
+	CHECK(!picker.Apply(Command::PickerRight, t, step) && picker.Side() == 1);
+	CHECK(!picker.Apply(Command::PickerLeft, t, step) && picker.Side() == 0);
+	CHECK(!picker.Apply(Command::PickerRight, t, step));
+	// Confirm takes the side chosen and shuts it; the replay plays to the takeover.
+	CHECK(picker.Apply(Command::PickerConfirm, t, step) && step == Step::TakePlayer2 && !picker.Shown() && !t.Paused());
+	// The side chosen stays chosen; Select again shuts it, and the replay plays on.
+	CHECK(!picker.Apply(Command::Select, t, step) && picker.Shown() && picker.Side() == 1 && t.Paused());
+	CHECK(!picker.Apply(Command::Select, t, step) && !picker.Shown() && !t.Paused());
+	// Close shuts it too; a replay paused before it opened stays paused.
+	t.Apply(Command::TogglePause);
+	CHECK(!picker.Apply(Command::Select, t, step) && picker.Shown() && t.Paused());
+	CHECK(!picker.Apply(Command::PickerClose, t, step) && !picker.Shown() && t.Paused());
+	t.Apply(Command::TogglePause);
+	// Shut from outside (a side taken by its own key, the controls leaving) plays on as well.
+	picker.Apply(Command::Select, t, step);
+	picker.Shut(t);
+	CHECK(!picker.Shown() && !t.Paused());
+	picker.Shut(t);
+	CHECK(!t.Paused());
+	picker.Reset();
+	CHECK(!picker.Shown() && picker.Side() == 0);
+}
+
+// The picker's commands act under Ember's controls only, and Select during a takeover retries it.
+void TestPickerCommands() {
+	using sf4e::takeover::Phase;
+	using sf4e::takeover::Step;
+	const Command picker[] = {Command::Select, Command::PickerLeft, Command::PickerRight, Command::PickerConfirm, Command::PickerClose};
+	const Context replay = Replay();
+	for (Command command : picker) {
+		CHECK(KindOf(command) == Kind::Picker);
+		CHECK(Meaning(command, Phase::Off) == command);
+		CHECK(FateOf(command, Route::Transport, replay) == Fate::Take);
+		CHECK(FateOf(command, Route::Original, replay) == Fate::Refuse);
+		CHECK(FateOf(command, Route::Takeover, replay) == Fate::Drop);
+		Context busy = replay; busy.pauseMenu = true;
+		CHECK(FateOf(command, Route::Original, busy) == Fate::Drop);
+	}
+	for (Phase phase : {Phase::Playing, Phase::RoundOver}) {
+		const Command select = Meaning(Command::Select, phase);
+		CHECK(select == Command::TakeoverPrimary && FateOf(select, Route::Takeover, replay) == Fate::Take && StepOf(select, phase) == Step::Retry);
+		CHECK(Meaning(Command::PickerConfirm, phase) == Command::PickerConfirm);
+	}
+}
+
+// The pad while the picker is open: Left and Right choose, A takes, B shuts,
+// L3 and R3 take at once, Up changes the other fighter; Back is the game's.
+void TestPickerPad() {
+	ReplayPad pad;
+	Command out[kMostPadCommands];
+	const auto sample = [&](std::uint32_t physical) { return pad.Sample(physical, 0, PadMode::Picker, out); };
+	CHECK(sample(0) == 0);
+	CHECK(sample(sf4e::input::PhysicalRight) == 1 && out[0] == Command::PickerRight);
+	CHECK(sample(sf4e::input::PhysicalRight) == 0);
+	CHECK(sample(sf4e::input::PhysicalLeft) == 1 && out[0] == Command::PickerLeft);
+	CHECK(sample(xinput::A) == 1 && out[0] == Command::PickerConfirm);
+	CHECK(sample(xinput::B) == 1 && out[0] == Command::PickerClose);
+	CHECK(sample(xinput::LS) == 1 && out[0] == Command::TakeoverPrimary);
+	CHECK(sample(xinput::RS) == 1 && out[0] == Command::TakeoverSecondary);
+	CHECK(sample(sf4e::input::PhysicalUp) == 1 && out[0] == Command::TakeoverOther);
+	// The transport's buttons, Back and Start ask for nothing here.
+	CHECK(sample(0) == 0 && sample(xinput::RB | xinput::RT | xinput::LB | xinput::LT | xinput::View | xinput::Start) == 0);
+	// Every control at once fits.
+	CHECK(sample(0) == 0);
+	CHECK(sample(sf4e::input::PhysicalLeft | sf4e::input::PhysicalRight | sf4e::input::PhysicalUp | xinput::A | xinput::B | xinput::LS | xinput::RS) == kMostPadCommands);
+	// A press held as the picker opens is no press in it: A held from the replay does not take a side.
+	pad.Reset();
+	CHECK(pad.Sample(xinput::A, 0, PadMode::Transport, out) == 0 && sample(xinput::A) == 0);
+	CHECK(sample(0) == 0 && sample(xinput::A) == 1);
 }
 
 void TestKeys() {
@@ -534,6 +636,10 @@ int main() {
 	TestTakeoverPad();
 	TestPadMode();
 	TestPadModeChange();
+	TestSelectPressed();
+	TestPicker();
+	TestPickerCommands();
+	TestPickerPad();
 	TestKeys();
 	TestStrip();
 	return 0;

@@ -27,7 +27,7 @@ The guard does not require that Ember started the replay. Replays picked from th
 
 `replaytransport::Transport` holds playing or paused, a speed divisor (1, 2 or 4) and a bounded count of frames to step. Step while playing pauses without playing a frame. A speed change releases on the next call.
 
-The game's Select still toggles its half speed in `0x484170`, which flips the slow-motion flag before the cadence runs. While Ember drives the cadence it writes the flag back as "slower than 1x" every call and remembers what it wrote. A flag found different from that is a Select press: set means 1/2, cleared means 1x. Select keeps its meaning and the game's legend agrees with Ember's speed.
+The game's Select toggles its half speed in `0x484170` (BATTLE CHECK SLOW), which flips the slow-motion flag before the cadence runs, from any pad or keyboard through the game's menu tables. While Ember drives the cadence it writes the flag back as "slower than 1x" every call and remembers what it wrote. A flag found different from that is a Select press (`Transport::SelectPressed`), which opens replay takeover's side picker (`REPLAY_TAKEOVER.md`) and leaves the speed alone; the speed is LB, F3 and F4. On the first call after the game's own cadence ran (the round's introduction, the pause menu), a changed flag is the half speed the player set with Select there, and it becomes Ember's speed as before (`FoldNative`).
 
 Each round starts playing at 1x: the transport resets, and the flag is cleared, while the battle flow is ROUND_START or READY and whenever the recorder's round changes. The battle start and close reset it too. "Play again" starts a battle without a known close, so the battle start also clears the flag when a replay is playing back.
 
@@ -69,6 +69,6 @@ Tests: `ReplayTransportTest`, `ReplayInputLaneTest`, `ReplayRecorderTest`, and t
 Section 2.6 of the plan, its open questions in section 7, and these:
 
 - `ReadController` reads the pad cleanly in the middle of a battle.
-- The game's "BATTLE CHECK SLOW" task still runs while Ember holds the freeze bit, so Select folding works while paused.
+- The game's "BATTLE CHECK SLOW" task still runs while Ember holds the freeze bit, so Select works while paused. It also shows or hides the game's key legend on each press, which no longer follows the speed.
 - F5 feeds the meter on a "Watch now" replay.
 - The lanes' `cursor - 1` lines up with what the fighters do.
