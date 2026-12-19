@@ -92,6 +92,37 @@ int main() {
             Require(bench.Stretch(2) == 2 && bench.session.GetView().active == ReplySlot, "The typed plan did not reply after the change");
         }
         {
+            // A reply to three blocks in a row, the stun the game reports fed
+            // through DummyWatch: it begins in the third block's stun, as its
+            // button meets the free frame, though the attack goes on, and not
+            // in the first two. A free frame between blocks counts anew.
+            const auto block = [](float frame, int action = 501) {
+                FighterSample dummy; dummy.valid = true; dummy.status = ActorStatus::DamageGuard; dummy.action = action; dummy.actionFrame = frame; return dummy;
+            };
+            FighterSample idle; idle.valid = true; idle.status = ActorStatus::Stand; idle.action = 0;
+            const auto run = [&](int blocks, bool gap) {
+                Bench bench({Jab}); bench.plan.when = BlockCountReply; bench.plan.blocks = blocks;
+                DummyWatch watch;
+                // One block seen to its end first, so its blockstun is timed.
+                for (int frame = 0; frame < 10; ++frame) bench.Step(watch.Observe(block(static_cast<float>(frame)), 100));
+                bench.Step(watch.Observe(idle, 100));
+                int began = 0;
+                for (int hit = 1; hit <= 3 && !began; ++hit) {
+                    if (gap && hit == 3) bench.Step(watch.Observe(idle, 100));
+                    // The first two are cut short by the next block; the third runs out.
+                    for (int frame = 0; frame < (hit < 3 ? 4 : 10) && !began; ++frame) {
+                        const auto seen = watch.Observe(block(static_cast<float>(frame)), 100);
+                        if (bench.Step(seen).started) began = seen.held == 2 && seen.until >= 0 ? hit : -hit;
+                    }
+                }
+                return began;
+            };
+            Require(run(3, false) == 3, "A reply to three blocks did not begin in the third block's stun");
+            Require(run(4, false) == 0, "A reply to four blocks began after three");
+            Require(run(3, true) == 0, "A free frame between blocks did not begin the count again");
+            Require(run(2, false) == 3, "A reply to two blocks did not begin in the first stun after them long enough to answer");
+        }
+        {
             // A timing that waits past the free frame: the reply made in the
             // stun still begins, on the free frame plus timing less its lead
             // and the input lag, here two frames after it.

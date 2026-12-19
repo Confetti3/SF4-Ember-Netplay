@@ -2742,6 +2742,15 @@ msgstr "기상 시"
 msgid "training.reply.any"
 msgstr "회복할 때마다"
 
+msgid "training.reply.block_count"
+msgstr "지정 횟수 가드 후"
+
+msgid "training.reply.blocks"
+msgstr "반격 전 가드 횟수"
+
+msgid "training.reply.blocks.detail"
+msgstr "더미가 반격하기 전에 연속으로 가드하는 공격의 수입니다. 공격이 계속되더라도 움직일 수 있게 되면 바로 반격합니다. 공격이 맞거나, 두 가드 사이에 더미가 자유로워지면 다시 셉니다."
+
 msgid "training.reply.no_recordings_on"
 msgstr "반격으로 쓸 수 있는 켜진 녹화가 없습니다"
 

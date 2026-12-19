@@ -2742,6 +2742,15 @@ msgstr "Ao levantar"
 msgid "training.reply.any"
 msgstr "Sempre que se recuperar"
 
+msgid "training.reply.block_count"
+msgstr "Após várias defesas"
+
+msgid "training.reply.blocks"
+msgstr "Defesas antes da resposta"
+
+msgid "training.reply.blocks.detail"
+msgstr "Quantos golpes seguidos o boneco defende antes de responder. Ele responde assim que pode agir, mesmo que o ataque continue. Um golpe que acerta, ou o boneco livre entre duas defesas, recomeça a contagem."
+
 msgid "training.reply.no_recordings_on"
 msgstr "Nenhuma gravação ligada serve como resposta"
 

@@ -2742,6 +2742,15 @@ msgstr "При подъёме"
 msgid "training.reply.any"
 msgstr "Всегда после восстановления"
 
+msgid "training.reply.block_count"
+msgstr "После нескольких блоков"
+
+msgid "training.reply.blocks"
+msgstr "Блоков до ответа"
+
+msgid "training.reply.blocks.detail"
+msgstr "Сколько ударов подряд манекен блокирует, прежде чем ответить. Он отвечает, как только может действовать, даже если атака продолжается. Удар, который попал, или свободный манекен между двумя блоками начинает счёт заново."
+
 msgid "training.reply.no_recordings_on"
 msgstr "Нет включённых записей, подходящих для ответа"
 

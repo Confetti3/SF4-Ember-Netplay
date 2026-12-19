@@ -104,11 +104,16 @@ inline const std::vector<Option>& Options() {
         for (int slot = 0; slot < SlotCount; ++slot)
             game(("slot" + std::to_string(slot)).c_str(), "training.slot", slot + 1, OffOn(), [slot](const View& v) { return static_cast<int>(v.on[slot]); },
                 [slot](int value, const View& v) { Command c; c.action = Action::SlotOn; c.generation = v.generation; c.slot = slot; c.on = value != 0; return c; });
-        // The reply: when it plays, how likely, how early or late, and a different stance.
+        // The reply: when it plays (after how many blocks for a block count), how likely, how early or late, and a different stance.
         const auto reply = [&](const char* id, const char* label, std::vector<Choice> choices, auto field) {
             all.push_back(Lab(id, label, Tab::Reply, "training.reply", std::move(choices), Member(&Settings::plan, field)));
         };
-        reply("replyWhen", "training.reply", {{0, "common.off", {}}, {1, "training.reply.hit", {}}, {2, "training.reply.block", {}}, {3, "training.reply.rise", {}}, {4, "training.reply.any", {}}}, &DummyPlan::when);
+        reply("replyWhen", "training.reply", {{0, "common.off", {}}, {1, "training.reply.hit", {}}, {2, "training.reply.block", {}}, {3, "training.reply.rise", {}}, {4, "training.reply.any", {}}, {BlockCountReply, "training.reply.block_count", {}}}, &DummyPlan::when);
+        {
+            std::vector<Choice> blocks;
+            for (int n = 1; n <= MaxReplyBlocks; ++n) blocks.push_back({n, nullptr, std::to_string(n)});
+            reply("replyBlocks", "training.reply.blocks", std::move(blocks), &DummyPlan::blocks);
+        }
         reply("replyChance", "training.reply.chance", Numbers({25, 50, 75, 100}, "%"), &DummyPlan::chance);
         std::vector<Choice> timing;
         for (int t = -MaxReplyTiming; t <= MaxReplyTiming; ++t) timing.push_back({t, nullptr, (t > 0 ? "+" : "") + std::to_string(t) + " f"});

@@ -2742,6 +2742,15 @@ msgstr "Au relevé"
 msgid "training.reply.any"
 msgstr "Dès qu'il récupère"
 
+msgid "training.reply.block_count"
+msgstr "Après plusieurs gardes"
+
+msgid "training.reply.blocks"
+msgstr "Gardes avant la riposte"
+
+msgid "training.reply.blocks.detail"
+msgstr "Le nombre de coups d'affilée que le mannequin garde avant de riposter. Il riposte dès qu'il peut agir, même si l'attaque continue. Un coup qui touche, ou le mannequin libre entre deux gardes, remet le compte à zéro."
+
 msgid "training.reply.no_recordings_on"
 msgstr "Aucun enregistrement activé ne peut servir de riposte"
 
