@@ -12,8 +12,8 @@
 
 ## Changes you may notice
 
-- The Video, Camera and Music panel now opens with Home, since Steam takes F12 for screenshots. A profile from an earlier build keeps F12; a new one starts on Home. Settings > Accessibility > Help > Video, Camera and Music key picks Home, End, Pause or F12.
+- The Video, Camera and Music panel key moved from F12 to Home for everyone, because Steam takes F12 for screenshots. Settings > Accessibility > Help > Video, Camera and Music key picks Home, End, Pause or F12.
 - In a replay under Ember's controls, the game's Select no longer sets half speed. It opens a Player 1 / Player 2 picker to take over the replay from that frame; Select or B shuts it. L3, R3, F6 and F7 still take a side at once.
 - In Training, Back pressed while Left or Right is held now resets to that side's corner instead of to the saved position, and does not save. Hold Down too to put your own back to the wall. Back on its own resets and saves as before.
-- Input delay can now be set from 0 up to 60 frames. Auto and the connection check still stay within 1 to 5.
-- Battle setup has a new Opponent's delay row under Input delay: the least delay you ask your opponent to play at. It starts on Safe, the old fixed floor of one frame (two with Lower input lag on both sides), and can be set from 0 to 60. Two fighters who both choose 0 can now play at 0. Rooms on this build and older builds do not mix: everyone in a room needs this build.
+- Input delay is chosen from 1 to 5 frames (2 to 5 with Lower input lag on). 0 is no longer offered, because with under one frame of combined delay your opponent's game stutters.
+- Battle setup has a new Opponent's delay row under Input delay: the least delay you ask your opponent to play at. It starts on Safe, one frame (two with Lower input lag on), and can be set from 1 to 5 (2 to 5 with Lower input lag on). Rooms on this build and older builds do not mix: everyone in a room needs this build.
