@@ -6,10 +6,17 @@ While the game's Battle Log plays a replay, the player can take one fighter and 
 
 | | Keyboard | Pad (XInput) |
 |---|---|---|
-| Take Player 1 / Player 2 | F6 / F7 | L3 / R3 |
+| Open or shut the side picker | the game's Select | Back (the game's Select) |
+| Choose a side in the picker / take it | | Left, Right / A |
+| Shut the picker | the game's Select | B, or Back |
+| Take Player 1 / Player 2 (in the picker or not) | F6 / F7 | L3 / R3 |
 | What the other fighter does (replay, stands, blocks, blocks low) | F8 | Up |
 | Retry (taking over) | F6 | Back, tapped |
 | Back to the replay (taking over) | F7 | Back, held half a second |
+
+### The side picker
+
+As in SF6, Select while the replay plays opens a small picker over the strip: Player 1 and Player 2, the chosen side lit. The replay pauses on the frame it opened at, and the side taken is taken from that frame. Select again, or B, shuts it and the replay plays on as it did (paused if it was). It shuts too when the pause menu opens or the fight ends. The side last chosen stays chosen for the replay. Select is the game's own (`0x484170` flips the battle's half speed flag), so any pad or keyboard key the game maps to Select opens it; it no longer halves the speed in the fight (`REPLAY_PLAYBACK_CONTROLS.md`). While the player has a fighter, Select is Retry: the takeover goes back to the moment it began. On an XInput pad that is the tap of Back above; the game reads its own Select through the fight tables then, so a keyboard retries with F6.
 
 Taking over works in the fight under Ember's controls, paused or not, and starts at 1x. While the player has a fighter, every pad button except Back belongs to the fighter, so the transport's pad controls stand down. Their keys are dropped too, with no "works during the fight" chip. The player's own controller is the one the game reads as Player 1's, for either side taken: outside a match Ember keeps the selected device there (`input::AssignToSide`), the same device whose Back the pad controls read. The strip at the bottom shows the takeover's controls, and its place line names the fighter taken. Once the round is over it stays up with Retry lit. The input lanes and the frame meter's inputs are the replay file's, so the lanes hide and the meter gets no inputs while the player has a fighter. A take that cannot begin (the fight just ended, no recording, a battle that would not save) is refused like a control outside the fight.
 
@@ -38,11 +45,11 @@ The commands are the replay controls' own (`replaytransport::Command`). The keys
 ## Files
 
 - `common/ReplayTakeover.hxx`: the model. It covers phases, plans, steps, `Recording` and `OtherWord`.
-- `common/ReplayTransport.hxx`: the commands and their kinds, `StepOf`, the `Takeover` route, `FateOf`, `ReplayPad` and its `PadMode`, and the F6 to F8 keys.
+- `common/ReplayTransport.hxx`: the commands and their kinds, `StepOf`, `Meaning` (Select in a takeover is Retry), the `Takeover` route, `FateOf`, `Transport::SelectPressed`, the side `Picker`, `ReplayPad` and its `PadMode`, and the F6 to F8 keys.
 - `common/ReplayInputs.hxx`: `ReadStream` and `PadWord`, the record format both ways.
 - `sf4e/sf4e__ReplayTakeover.cxx`: the save, the recorder, the round's end and the words the battle reads.
 - `sf4e/sf4e__Pad.cxx`: `ReadButtons` reads each side's first override (GGPO playback, then Training's, then the takeover's), else its native pad.
-- `ui/ReplayPlaybackHud.cxx`: the strip's takeover controls.
+- `ui/ReplayPlaybackHud.cxx`: the strip's takeover controls, and the side picker.
 
 Tests: `ReplayTakeoverTest`, `ReplayTransportTest`, and the in-game `-Test takeover` (`sf4e__SelfTest__Takeover.cxx`, listed in its header). The in-game test plays the fighter taken itself from the replay's file through `selftest::MatchInput`, and checks these against frame-by-frame positions:
 

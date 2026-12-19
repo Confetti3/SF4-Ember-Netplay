@@ -48,6 +48,9 @@ transport::Transport s_transport;
 transport::View s_view;
 transport::AdvanceGate s_meterGate;
 transport::ReplayPad s_pad;
+transport::Picker s_picker;
+// The route the last cadence call took: Select is read only on a call that follows one of Ember's (SelectPressed).
+transport::Route s_lastRoute = transport::Route::Original;
 bool s_padActive = false, s_deviceKnown = false;
 // F5 turns the replay's own meter choice the other way.
 bool s_meterFlipped = false;
@@ -97,6 +100,8 @@ void FreeSnaps(bool engineAlive) {
 }
 void Leave() {
 	s_view.playback = s_view.armed = s_view.exporting = false;
+	s_picker.Shut(s_transport); s_view.picker = false;
+	s_lastRoute = transport::Route::Original;
 }
 
 // A playback starts or ends: a new session, and nothing the last one left
@@ -112,6 +117,7 @@ void BeginSession() {
 	s_transport.Reset();
 	s_meterGate.Reset();
 	s_pad.Reset(); s_padActive = false; s_deviceKnown = false;
+	s_picker.Reset();
 	sf4e::replaytakeover::End(false);
 	s_meterFlipped = false; s_round = -1; s_takeoverSeen = sf4e::takeover::Phase::Off; s_reachedFight = false; s_loggedRoutes = 0;
 	Leave();
@@ -185,20 +191,40 @@ void Cadence::Run() {
 
 	// Only the commands of this session; one made under another is not its.
 	const auto pending = s_queue.Take(s_view.session);
-	if (route == transport::Route::Transport) s_transport.FoldNative(*slow != 0);
-	for (const auto& queued : pending) {
-		const transport::Fate fate = transport::FateOf(queued.command, route, context);
-		if (fate == transport::Fate::Drop) continue;
-		if (fate == transport::Fate::Refuse) { ++s_view.refused; continue; }
-		switch (transport::KindOf(queued.command)) {
-		case transport::Kind::Takeover: sf4e::replaytakeover::Ask(transport::StepOf(queued.command, context.takeover)); break;
-		case transport::Kind::Transport: s_transport.Apply(queued.command); break;
-		case transport::Kind::Layer:
-			if (queued.command == Command::Meter) s_meterFlipped = !s_meterFlipped; else s_lanesOn = !s_lanesOn;
+	const auto act = [&](Command command) {
+		command = transport::Meaning(command, context.takeover);
+		const transport::Fate fate = transport::FateOf(command, route, context);
+		if (fate == transport::Fate::Drop) return false;
+		if (fate == transport::Fate::Refuse) { ++s_view.refused; return false; }
+		switch (transport::KindOf(command)) {
+		case transport::Kind::Takeover: {
+			const sf4e::takeover::Step step = transport::StepOf(command, context.takeover);
+			// A side taken by its own key shuts the picker.
+			if (step == sf4e::takeover::Step::TakePlayer1 || step == sf4e::takeover::Step::TakePlayer2) s_picker.Shut(s_transport);
+			sf4e::replaytakeover::Ask(step);
 			break;
 		}
-		++s_view.taken; s_view.device = queued.device;
-	}
+		case transport::Kind::Picker: {
+			sf4e::takeover::Step step;
+			if (s_picker.Apply(command, s_transport, step)) sf4e::replaytakeover::Ask(step);
+			break;
+		}
+		case transport::Kind::Transport: s_transport.Apply(command); break;
+		case transport::Kind::Layer:
+			if (command == Command::Meter) s_meterFlipped = !s_meterFlipped; else s_lanesOn = !s_lanesOn;
+			break;
+		}
+		++s_view.taken;
+		return true;
+	};
+	// The game's Select, pressed before this call, comes first. It is read under Ember's controls only, and not on the
+	// call they resume on, where a changed flag is a half speed set under the game's cadence.
+	const bool resumed = s_lastRoute != transport::Route::Transport;
+	s_lastRoute = route;
+	if (route == transport::Route::Transport && s_transport.SelectPressed(*slow != 0, resumed)) act(Command::Select);
+	for (const auto& queued : pending) if (act(queued.command)) s_view.device = queued.device;
+	// Away from Ember's controls (the pause menu, the round's end, a takeover, an export) the picker shuts.
+	if (route != transport::Route::Transport) s_picker.Shut(s_transport);
 	// The timeline's jump (training/CameraControl.hxx: Seek): a frame ahead is played to at speed (Forward); a frame
 	// behind waits for its snapshot to load in BeforeUpdate (Back), then is played to. SeekMore (below) does the playing.
 	camera::Control& phone = camera::Phone();
@@ -260,6 +286,8 @@ void Cadence::Run() {
 	s_view.lanes = s_lanesOn;
 	s_view.takeover = context.takeover;
 	s_view.plan = sf4e::replaytakeover::GetPlan();
+	s_view.picker = s_picker.Shown();
+	s_view.pickerSide = s_picker.Side();
 }
 
 }
@@ -411,9 +439,9 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 		Command commands[transport::kMostPadCommands];
 		// Under the game's pause menu the pad asks for nothing, so no press
 		// made there waits to act once the menu closes. While the player has a
-		// fighter its buttons are the fighter's, all but Back (ReplayPad). With the
-		// video editor open the editor's replay bar reads the pad instead.
-		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase(), camera::Phone().Editing());
+		// fighter its buttons are the fighter's, all but Back; the side picker has its own (ReplayPad).
+		// With the video editor open the editor's replay bar reads the pad instead.
+		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase(), s_view.picker, camera::Phone().Editing());
 		const int count = s_pad.Sample(physical, GetTickCount64() / 1000.0, mode, commands);
 		for (int i = 0; i < count; i++) Submit(commands[i], Device::Pad, s_view.session);
 	}

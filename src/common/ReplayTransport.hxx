@@ -36,18 +36,27 @@ using takeover::kFlowReady; using takeover::kFlowFight; using takeover::kFlowRou
 // cadence drives (System::SystemSimulationFlags).
 constexpr unsigned kPauseOrHold = 0x1, kReplayFreeze = 0x8;
 
-// What the player can ask for.
-enum class Command : std::uint8_t { TogglePause, Step, Slower, Faster, CycleSpeed, Meter, Inputs, TakeoverPrimary, TakeoverSecondary, TakeoverOther };
+// What the player can ask for. Select is the game's Select (Transport::
+// SelectPressed); the Picker commands move in the side picker it opens.
+enum class Command : std::uint8_t { TogglePause, Step, Slower, Faster, CycleSpeed, Meter, Inputs, TakeoverPrimary, TakeoverSecondary, TakeoverOther,
+	Select, PickerLeft, PickerRight, PickerConfirm, PickerClose };
 // What a command acts on: the transport, only in the fight; a layer shown or
-// hidden (the meter, the input lanes) at any point of the playback; or replay
-// takeover (sf4e__ReplayTakeover), in the fight and while the player has a fighter.
-enum class Kind { Transport, Layer, Takeover };
+// hidden (the meter, the input lanes) at any point of the playback; replay
+// takeover (sf4e__ReplayTakeover), in the fight and while the player has a
+// fighter; or the side picker (Picker), in the fight.
+enum class Kind { Transport, Layer, Takeover, Picker };
 inline Kind KindOf(Command command) {
 	switch (command) {
 	case Command::Meter: case Command::Inputs: return Kind::Layer;
 	case Command::TakeoverPrimary: case Command::TakeoverSecondary: case Command::TakeoverOther: return Kind::Takeover;
+	case Command::Select: case Command::PickerLeft: case Command::PickerRight: case Command::PickerConfirm: case Command::PickerClose: return Kind::Picker;
 	default: return Kind::Transport;
 	}
+}
+// Select while the player has a fighter is Retry, as Back tapped is: the
+// takeover goes back to where it began. In the replay it opens the picker.
+inline Command Meaning(Command command, takeover::Phase phase) {
+	return command == Command::Select && phase != takeover::Phase::Off ? Command::TakeoverPrimary : command;
 }
 // What a takeover command does in each phase: Primary takes Player 1, or
 // retries a takeover; Secondary takes Player 2, or goes back to the replay;
@@ -111,7 +120,7 @@ inline Fate FateOf(Command command, Route route, const Context& context) {
 	switch (KindOf(command)) {
 	case Kind::Layer: return Fate::Take;
 	case Kind::Takeover: return route == Route::Transport || route == Route::Takeover ? Fate::Take : Fate::Refuse;
-	case Kind::Transport: break;
+	case Kind::Transport: case Kind::Picker: break;
 	}
 	return route == Route::Transport ? Fate::Take : route == Route::Takeover ? Fate::Drop : Fate::Refuse;
 }
@@ -161,15 +170,24 @@ public:
 		return !release;
 	}
 
-	// The game's half speed flag as this call found it. The game flips it on
-	// a Select press before the cadence runs, so a change from what Ember
-	// last wrote is that press: to 1, from 1x, asks for 1/2; to 0, from a
-	// slower speed, asks for 1x. Select keeps its meaning, and its legend
-	// never disagrees with Ember's speed.
+	// The game's half speed flag as this call found it, taken as a speed: to
+	// 1, from 1x, asks for 1/2; to 0, from a slower speed, asks for 1x.
 	void FoldNative(bool slow) {
 		if (slow == written_) return;
 		if (slow && divisor_ == 1) SetDivisor(2);
 		else if (!slow && divisor_ != 1) SetDivisor(1);
+	}
+	// The game's half speed flag at a call under Ember's controls. The game
+	// flips it on a Select press before the cadence runs (BATTLE CHECK SLOW,
+	// 0x484170, from any pad or keyboard through its menu tables), so a flag
+	// changed from what Ember last wrote is that press, which opens the side
+	// picker rather than changing the speed. On the first call after the
+	// game's own cadence ran (`resumed`), a changed flag is the half speed the
+	// player set with Select there, and it becomes Ember's (FoldNative).
+	bool SelectPressed(bool slow, bool resumed) {
+		if (slow == written_) return false;
+		if (resumed) { FoldNative(slow); return false; }
+		return true;
 	}
 	// The flag to write back this call: set at any slower speed.
 	bool SlowFlag() { written_ = divisor_ != 1; return written_; }
@@ -198,6 +216,47 @@ public:
 private:
 	bool seen_ = false;
 	std::uint16_t last_ = 0;
+};
+
+// The side picker Select opens under Ember's controls, as SF6 offers its
+// takeover: the replay pauses on the frame it opened at, Left and Right choose
+// Player 1 or Player 2, Confirm takes that side over from there, and Select
+// again or Close shuts it, the replay playing on as before. A side taken by
+// its own key (F6, F7, L3, R3) shuts it too (Shut), as does leaving Ember's
+// controls. The side last chosen stays chosen for the playback.
+class Picker {
+public:
+	bool Shown() const { return shown_; }
+	int Side() const { return side_; }
+	// A picker command (Kind::Picker). True when it takes a side, the takeover step it asks for in `step`.
+	bool Apply(Command command, Transport& transport, takeover::Step& step) {
+		switch (command) {
+		case Command::Select: if (shown_) Shut(transport); else Show(transport); break;
+		case Command::PickerLeft: case Command::PickerRight: if (shown_) side_ = command == Command::PickerRight ? 1 : 0; break;
+		case Command::PickerConfirm:
+			if (!shown_) break;
+			Shut(transport);
+			step = side_ ? takeover::Step::TakePlayer2 : takeover::Step::TakePlayer1;
+			return true;
+		case Command::PickerClose: Shut(transport); break;
+		default: break;
+		}
+		return false;
+	}
+	// The picker shuts; the replay plays again unless it was paused when the picker opened.
+	void Shut(Transport& transport) {
+		if (!shown_) return;
+		shown_ = false;
+		if (!wasPaused_ && transport.Paused()) transport.Apply(Command::TogglePause);
+	}
+	void Reset() { shown_ = wasPaused_ = false; side_ = 0; }
+private:
+	void Show(Transport& transport) {
+		shown_ = true; wasPaused_ = transport.Paused();
+		if (!wasPaused_) transport.Apply(Command::TogglePause);
+	}
+	bool shown_ = false, wasPaused_ = false;
+	int side_ = 0;
 };
 
 // Commands from any thread for the cadence, each with the playback session
@@ -262,7 +321,12 @@ inline Observation ObserveUpdate(AdvanceGate& gate, int round, std::uint32_t cur
 //     kRepeatDelay ticks and every kRepeatEvery after), LB the next speed, LT
 //     the input lanes; L3 takes Player 1 over, R3 Player 2, and Up changes what
 //     the other fighter would do (directions do nothing in a replay). Start and
-//     Back stay the game's.
+//     Back stay the game's: Back is its Select, which opens the side picker
+//     (Transport::SelectPressed).
+//   Picker: the side picker is open. Left and Right choose a side, A takes
+//     it, B shuts the picker; L3 and R3 take a side at once and Up changes
+//     what the other fighter does. Back is still the game's Select, which
+//     shuts it.
 //   Takeover: the player has a fighter, whose buttons they all are but Back:
 //     a tap retries and a hold goes back to the replay, timed as Training's
 //     Back resets and saves (TrainingPadGesture).
@@ -273,16 +337,18 @@ inline Observation ObserveUpdate(AdvanceGate& gate, int round, std::uint32_t cur
 // pressed, so neither a press made in one mode nor a held RT or Back acts in
 // the next; each needs a fresh press.
 constexpr unsigned kRepeatDelay = 18, kRepeatEvery = 6; // 300 ms, then 10 a second
-// The most commands one sample asks for: every Transport control at once.
-// Takeover asks for one at most.
+// The most commands one sample asks for: every Transport or Picker control at
+// once. Takeover asks for one at most.
 constexpr int kMostPadCommands = 7;
-enum class PadMode : std::uint8_t { Blocked, Transport, Takeover };
+enum class PadMode : std::uint8_t { Blocked, Transport, Takeover, Picker };
 // The mode the pad is in: the pause menu blocks it, then a takeover owns it,
-// then the video editor (`editor`) blocks it.
-inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase, bool editor = false) {
+// then the video editor (`editor`) blocks it (its replay bar reads the pad),
+// then the side picker while it is open.
+inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase, bool picker, bool editor = false) {
 	if (pauseMenu) return PadMode::Blocked;
 	if (phase != takeover::Phase::Off) return PadMode::Takeover;
-	return editor ? PadMode::Blocked : PadMode::Transport;
+	if (editor) return PadMode::Blocked;
+	return picker ? PadMode::Picker : PadMode::Transport;
 }
 class ReplayPad {
 public:
@@ -295,6 +361,7 @@ public:
 		switch (mode) {
 		case PadMode::Transport: return Controls(physical, down, out);
 		case PadMode::Takeover: return Gesture(physical, now, out);
+		case PadMode::Picker: return Pick(down, out);
 		case PadMode::Blocked: break;
 		}
 		return 0;
@@ -316,6 +383,18 @@ private:
 		if (down & xinput::LS) out[count++] = Command::TakeoverPrimary;
 		if (down & xinput::RS) out[count++] = Command::TakeoverSecondary;
 		if (down & input::PhysicalUp) out[count++] = Command::TakeoverOther;
+		return count;
+	}
+	int Pick(std::uint32_t down, Command* out) {
+		namespace xinput = input::xinput;
+		int count = 0;
+		if (down & input::PhysicalLeft) out[count++] = Command::PickerLeft;
+		if (down & input::PhysicalRight) out[count++] = Command::PickerRight;
+		if (down & input::PhysicalUp) out[count++] = Command::TakeoverOther;
+		if (down & xinput::A) out[count++] = Command::PickerConfirm;
+		if (down & xinput::B) out[count++] = Command::PickerClose;
+		if (down & xinput::LS) out[count++] = Command::TakeoverPrimary;
+		if (down & xinput::RS) out[count++] = Command::TakeoverSecondary;
 		return count;
 	}
 	int Gesture(std::uint32_t physical, double now, Command* out) {
@@ -369,6 +448,9 @@ struct View {
 	// The takeover as the last battle update left it.
 	takeover::Phase takeover = takeover::Phase::Off;
 	takeover::Plan plan;
+	// The side picker is open (Picker), and the side it has chosen.
+	bool picker = false;
+	int pickerSide = 0;
 	// The battle plays the replay file's inputs (the lanes and the meter's
 	// inputs are the file's): not while a takeover plays something else.
 	bool FileInputs() const { return takeover == takeover::Phase::Off; }
