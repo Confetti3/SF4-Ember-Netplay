@@ -2014,7 +2014,7 @@ msgid "player.lower_input_lag"
 msgstr "Menos atraso de entrada (experimental)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Experimental. Remove um quadro de atraso que o jogo adiciona a cada comando. Em uma sala, só vale quando os dois jogadores ativam, e então também para quem assiste. Batalhas offline e o Treino seguem só esta opção. Uma partida em sala com isso ativado usa pelo menos {0} quadros de atraso de comando."
+msgstr "Experimental. Remove um quadro de atraso que o jogo adiciona a cada comando. Em uma sala, só vale quando os dois jogadores ativam, e então também para quem assiste. Batalhas offline e o Treino seguem só esta opção."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Menos atraso no teclado (experimental)"
@@ -4232,6 +4232,18 @@ msgstr "Ajuste de {0} a {1} quadros, ou desça abaixo de {0} para Auto. Quanto m
 
 msgid "room.selected_delay.locked"
 msgstr "O atraso selecionado está bloqueado nesta partida."
+
+msgid "room.opponent_delay"
+msgstr "Atraso do oponente"
+
+msgid "room.opponent_delay.safe"
+msgstr "Seguro, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "O menor atraso de entrada com que seu oponente joga. Quanto menos atraso ele tiver, mais rollback você terá. Seguro pede {0}, ou {1} quando os dois estão com Menos atraso de entrada ligado."
+
+msgid "room.opponent_delay.range"
+msgstr "Ajuste de {0} a {1} quadros, ou desça abaixo de {0} para Seguro. Selecionar volta para Seguro."
 
 msgid "room.match_delay.at_least"
 msgstr "Pelo menos {0} quadros"

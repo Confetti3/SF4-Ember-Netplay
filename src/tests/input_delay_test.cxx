@@ -35,8 +35,11 @@ int main() {
                 AutoInputDelay(recommended, style) <= AutoInputDelayRange(style).maximum && AutoInputDelay(recommended, style) <= MaximumInputDelay);
     }
     CHECK(AutoInputDelay(2, S::Balanced) == AutoInputDelay(2));
-    // A room game plays at least one frame, two with Lower input lag.
-    static_assert(MatchDelayFloor(false) == 1 && MatchDelayFloor(true) == 2, "the floor");
+    // Safe asks the opponent for one frame, two with Lower input lag; a
+    // number is asked as chosen, 0 included.
+    static_assert(SafeInputDelay(false) == 1 && SafeInputDelay(true) == 2, "Safe");
+    CHECK(OpponentDelayFloor(SafeOpponentDelayChoice, false) == 1 && OpponentDelayFloor(SafeOpponentDelayChoice, true) == 2 &&
+        OpponentDelayFloor(0, true) == 0 && OpponentDelayFloor(MaximumInputDelay, false) == MaximumInputDelay);
     // The round trip bands are the connection check's (recovery.rs, tests
     // probe_delay_uses_player_bands and probe_delay_tolerates_one_worse_tail_band
     // pin these edges in microseconds): change them together.
@@ -58,14 +61,14 @@ int main() {
     static_assert(RecommendedInputDelayForGamePing(97, 97) == 1 && RecommendedInputDelayForGamePing(98, 98) == 2 &&
         RecommendedInputDelayForGamePing(0, 0) == RecommendedInputDelayMinimum &&
         RecommendedInputDelayForGamePing(97, 238) == 3, "game ping bands");
-    // The delay row: Auto, then 1 to MaximumInputDelay, stopping at either end.
-    CHECK(MinimumInputDelay == 1);
-    CHECK(StepInputDelay(false, 2, -1) == 1 && StepInputDelay(false, 2, 1) == 3);
-    CHECK(StepInputDelay(false, 1, -1) == AutoInputDelayChoice && StepInputDelay(true, 3, -1) == AutoInputDelayChoice);
-    CHECK(StepInputDelay(true, 3, 1) == 1);
+    // The delay row: Auto, then 0 to MaximumInputDelay, stopping at either end.
+    CHECK(MinimumInputDelay == 0);
+    CHECK(StepInputDelay(false, 2, -1) == 1 && StepInputDelay(false, 2, 1) == 3 && StepInputDelay(false, 1, -1) == 0);
+    CHECK(StepInputDelay(false, 0, -1) == AutoInputDelayChoice && StepInputDelay(true, 3, -1) == AutoInputDelayChoice);
+    CHECK(StepInputDelay(true, 3, 1) == 0);
     CHECK(StepInputDelay(false, MaximumInputDelay, 1) == MaximumInputDelay);
     // Every step lands on Auto or a delay in range, and walking Right from
-    // Auto visits Auto, 1, 2, ... MaximumInputDelay in order.
+    // Auto visits Auto, 0, 1, ... MaximumInputDelay in order.
     for (int delay = MinimumInputDelay; delay <= MaximumInputDelay; ++delay)
         for (int delta : {-1, 1}) for (bool automatic : {false, true}) {
             const int next = StepInputDelay(automatic, delay, delta);
@@ -79,6 +82,18 @@ int main() {
     }
     // The Auto choice is never a delay the room or a saved profile could hold.
     CHECK(AutoInputDelayChoice < MinimumInputDelay);
-    static_assert(AutoInputDelay(-1) == 2 && StepInputDelay(true, 0, 1) == 1, "constant expressions");
+    static_assert(AutoInputDelay(-1) == 2 && StepInputDelay(true, 0, 1) == 0, "constant expressions");
+    // The opponent's delay row: Safe, then 0 to MaximumInputDelay, stopping
+    // at either end, and walking Right from Safe visits every delay in order.
+    CHECK(StepOpponentDelay(SafeOpponentDelayChoice, 1) == 0 && StepOpponentDelay(SafeOpponentDelayChoice, -1) == SafeOpponentDelayChoice);
+    CHECK(StepOpponentDelay(0, -1) == SafeOpponentDelayChoice && StepOpponentDelay(3, -1) == 2 && StepOpponentDelay(3, 1) == 4);
+    CHECK(StepOpponentDelay(MaximumInputDelay, 1) == MaximumInputDelay);
+    int opponentWalk = StepOpponentDelay(SafeOpponentDelayChoice, 1);
+    for (int expected = MinimumInputDelay; expected <= MaximumInputDelay; ++expected) {
+        CHECK(opponentWalk == expected);
+        opponentWalk = StepOpponentDelay(opponentWalk, 1);
+    }
+    // Safe is neither Auto nor a delay.
+    static_assert(SafeOpponentDelayChoice < MinimumInputDelay && SafeOpponentDelayChoice != AutoInputDelayChoice, "Safe stands apart");
     std::cout << "Auto delay bounds and delay row steps passed\n";
 }

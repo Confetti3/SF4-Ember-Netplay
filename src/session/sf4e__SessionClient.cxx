@@ -364,6 +364,7 @@ session::SendResult SessionClient::Lobby_Ready()
 {
 	auto ready = TableAction(room::ActionKind::Ready, _selectedRoomTable, _selectedDelay);
 	ready.lowerLag = _selectedLowerLag;
+	ready.opponentDelay = _selectedOpponentDelay;
 	return SendRoomAction(ready);
 }
 

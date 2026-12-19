@@ -8,15 +8,20 @@ namespace sf4e {
 // room authority when it records Ready and the match record all share it.
 constexpr int MaximumInputDelay = 60;
 constexpr int InputDelayWireCeiling = MaximumInputDelay;
-// The smallest, and the least a room game plays at. A fighter's delay is how
-// late their inputs may reach the other PC, so at 0 every input is late and
-// the opponent rolls back for it, more than the player who chose 0 (measured
-// at 20 to 200 ms, in the pull request that set this).
-constexpr int MinimumInputDelay = 1;
-// Lower input lag takes away the game's own frame of delay, which also hid
-// one frame of every rewind; a room game with it on plays one frame more
-// (room::GrantedDelay).
-constexpr int MatchDelayFloor(bool lowerInputLag) { return MinimumInputDelay + (lowerInputLag ? 1 : 0); }
+// The smallest a fighter can choose, for their own side and for the least
+// their opponent plays at.
+constexpr int MinimumInputDelay = 0;
+// The least delay a fighter asks of the opponent unless they choose a number
+// (Safe). A fighter's delay is how late their inputs may reach the other PC,
+// so at 0 every input is late and the opponent rolls back for it, more than
+// the player who chose 0 (measured at 20 to 200 ms, in the pull request that
+// set this). Lower input lag takes away the game's own frame of delay, which
+// also hid one frame of every rewind, so a game with it on asks one frame
+// more (room::GrantedDelay).
+constexpr int SafeInputDelay(bool lowerInputLag) { return 1 + (lowerInputLag ? 1 : 0); }
+// Where an opponent's least delay is a number, this stands for Safe: in
+// preferences, Ready and the table (room::Table::opponentDelay).
+constexpr int SafeOpponentDelayChoice = -1;
 // Where a new profile's chosen delay starts, and what a saved delay that is
 // not a whole number from 0 to InputDelayWireCeiling loads as
 // (InputDelayPreference.hxx).
@@ -35,13 +40,13 @@ static_assert(AutoInputDelayMaximum <= RecommendedInputDelayMaximum, "Auto stays
 static_assert(AutoInputDelayMinimum >= RecommendedInputDelayMinimum, "Balanced Auto never readies at 0 frames");
 // How Auto turns the recommendation into a delay, the player's choice:
 // Balanced takes it within AutoInputDelayMinimum to AutoInputDelayMaximum;
-// Responsive one frame less, from 1 to 2; Smooth one frame more, from 1 to
-// 4, for fewer rollbacks.
+// Responsive one frame less, from 1 to 2, never 0; Smooth one frame more,
+// from 1 to 4, for fewer rollbacks.
 enum class AutoDelayStyle : int { Balanced = 0, Responsive, Smooth };
 constexpr int AutoDelayStyles = 3;
 struct AutoDelayRange { int minimum, maximum, shift; };
 constexpr AutoDelayRange AutoInputDelayRange(AutoDelayStyle style) {
-    return style == AutoDelayStyle::Responsive ? AutoDelayRange{MinimumInputDelay, 2, -1} :
+    return style == AutoDelayStyle::Responsive ? AutoDelayRange{AutoInputDelayMinimum, 2, -1} :
         style == AutoDelayStyle::Smooth ? AutoDelayRange{AutoInputDelayMinimum, 4, 1} :
         AutoDelayRange{AutoInputDelayMinimum, AutoInputDelayMaximum, 0};
 }
@@ -95,5 +100,17 @@ constexpr int StepInputDelay(bool automatic, int delay, int delta) {
     return automatic ? (delta > 0 ? MinimumInputDelay : AutoInputDelayChoice) :
         delay + delta < MinimumInputDelay ? AutoInputDelayChoice :
         delay + delta > MaximumInputDelay ? MaximumInputDelay : delay + delta;
+}
+// One step along the opponent's delay row: Safe, then MinimumInputDelay to
+// MaximumInputDelay.
+constexpr int StepOpponentDelay(int delay, int delta) {
+    return delay == SafeOpponentDelayChoice ? (delta > 0 ? MinimumInputDelay : SafeOpponentDelayChoice) :
+        delay + delta < MinimumInputDelay ? SafeOpponentDelayChoice :
+        delay + delta > MaximumInputDelay ? MaximumInputDelay : delay + delta;
+}
+// The least delay an opponent plays at, from what this fighter asked: a
+// number as chosen, Safe as SafeInputDelay.
+constexpr int OpponentDelayFloor(int asked, bool lowerInputLag) {
+    return asked == SafeOpponentDelayChoice ? SafeInputDelay(lowerInputLag) : asked;
 }
 }

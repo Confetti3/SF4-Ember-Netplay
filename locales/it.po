@@ -2014,7 +2014,7 @@ msgid "player.lower_input_lag"
 msgstr "Riduci il ritardo di input (sperimentale)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Sperimentale. Rimuove un frame di ritardo che il gioco aggiunge a ogni input. In una stanza vale solo se entrambi i giocatori lo attivano, e allora anche per chi guarda. Le battaglie offline e l'Allenamento seguono solo questa opzione. Una partita in stanza con questa opzione usa almeno {0} frame di ritardo di input."
+msgstr "Sperimentale. Rimuove un frame di ritardo che il gioco aggiunge a ogni input. In una stanza vale solo se entrambi i giocatori lo attivano, e allora anche per chi guarda. Le battaglie offline e l'Allenamento seguono solo questa opzione."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Riduci il ritardo tastiera (sperimentale)"
@@ -4232,6 +4232,18 @@ msgstr "Regola da {0} a {1} frame, o scendi sotto {0} per Auto. Meno ritardo sce
 
 msgid "room.selected_delay.locked"
 msgstr "Il ritardo scelto è bloccato per questa partita."
+
+msgid "room.opponent_delay"
+msgstr "Ritardo dell'avversario"
+
+msgid "room.opponent_delay.safe"
+msgstr "Sicuro, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Il ritardo di input minimo con cui gioca il tuo avversario. Meno ritardo ha, più rollback hai tu. Sicuro chiede {0}, o {1} quando entrambi avete attivato Riduci il ritardo di input."
+
+msgid "room.opponent_delay.range"
+msgstr "Regola da {0} a {1} frame, o scendi sotto {0} per Sicuro. Seleziona torna a Sicuro."
 
 msgid "room.match_delay.at_least"
 msgstr "Almeno {0} frame"

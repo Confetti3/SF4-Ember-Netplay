@@ -12,8 +12,7 @@ namespace sf4e { namespace netplay {
 // on. The game always writes both (OverlayPrefs::QueuePlayerPreferences).
 //
 // - "inputDelay" is a whole number from MinimumInputDelay to
-//   MaximumInputDelay. A 0 chosen in a build that offered it loads as
-//   MinimumInputDelay. Anything else
+//   MaximumInputDelay. Anything else
 //   (missing, another type, a fraction, out of range) is DefaultInputDelay,
 //   never 0: the type and range are checked before the value is converted
 //   to int.
@@ -30,7 +29,7 @@ inline int ReadSavedInputDelay(const nlohmann::json& saved) {
     const auto delay = saved.find("inputDelay");
     const std::int64_t number = delay != saved.end() && delay->is_number_integer() ? delay->get<std::int64_t>() : -1;
     return number < 0 || number > MaximumInputDelay ? DefaultInputDelay :
-        number < MinimumInputDelay ? MinimumInputDelay : static_cast<int>(number);
+        static_cast<int>(number);
 }
 
 inline void ReadInputDelayPreference(const nlohmann::json& saved, PlayerPreferences& value) {
@@ -42,6 +41,10 @@ inline void ReadInputDelayPreference(const nlohmann::json& saved, PlayerPreferen
     const auto style = saved.find("autoDelayStyle");
     const std::int64_t number = style != saved.end() && style->is_number_integer() ? style->get<std::int64_t>() : -1;
     value.autoDelayStyle = number >= 0 && number < AutoDelayStyles ? static_cast<int>(number) : 0;
+    // The opponent's least delay is Safe unless a number this build can hold is saved.
+    const auto opponent = saved.find("opponentDelay");
+    const std::int64_t asked = opponent != saved.end() && opponent->is_number_integer() ? opponent->get<std::int64_t>() : -1;
+    value.opponentDelay = asked >= MinimumInputDelay && asked <= MaximumInputDelay ? static_cast<int>(asked) : SafeOpponentDelayChoice;
 }
 
 } }

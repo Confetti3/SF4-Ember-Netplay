@@ -2014,7 +2014,7 @@ msgid "player.lower_input_lag"
 msgstr "Mniejsze opóźnienie wejścia (eksperymentalne)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Eksperymentalne. Usuwa jedną klatkę opóźnienia, którą gra dodaje do każdego wejścia. W pokoju działa tylko wtedy, gdy obaj gracze je włączą, i wtedy również dla widzów. Walki offline i Trening kierują się tylko tym ustawieniem. Mecz w pokoju z tą opcją ma co najmniej {0} klatki opóźnienia wejścia."
+msgstr "Eksperymentalne. Usuwa jedną klatkę opóźnienia, którą gra dodaje do każdego wejścia. W pokoju działa tylko wtedy, gdy obaj gracze je włączą, i wtedy również dla widzów. Walki offline i Trening kierują się tylko tym ustawieniem."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Szybsza klawiatura (eksperymentalne)"
@@ -4232,6 +4232,18 @@ msgstr "Ustaw od {0} do {1} klatek, poniżej {0} jest Auto. Im mniejsze opóźni
 
 msgid "room.selected_delay.locked"
 msgstr "Wybrane opóźnienie jest zablokowane na tę walkę."
+
+msgid "room.opponent_delay"
+msgstr "Opóźnienie przeciwnika"
+
+msgid "room.opponent_delay.safe"
+msgstr "Bezpieczne, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Najmniejsze opóźnienie wejścia, z jakim gra przeciwnik. Im mniejsze ma opóźnienie, tym więcej rollbacku masz ty. Bezpieczne wymaga {0}, albo {1}, gdy oboje macie włączone Mniejsze opóźnienie wejścia."
+
+msgid "room.opponent_delay.range"
+msgstr "Ustaw od {0} do {1} klatek, poniżej {0} jest Bezpieczne. Wybór przywraca Bezpieczne."
 
 msgid "room.match_delay.at_least"
 msgstr "Co najmniej {0} kl."

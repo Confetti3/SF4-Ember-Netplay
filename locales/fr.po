@@ -2014,7 +2014,7 @@ msgid "player.lower_input_lag"
 msgstr "Réduire le délai d'entrée (expérimental)"
 
 msgid "player.lower_input_lag_detail"
-msgstr "Expérimental. Supprime une trame de délai que le jeu ajoute à chaque entrée. Dans un salon, cela ne s'applique que si les deux joueurs l'activent, et alors aussi pour les spectateurs. Les combats hors ligne et l'Entraînement suivent ce seul réglage. Une partie de salon avec ce réglage se joue avec au moins {0} trames de délai d'entrée."
+msgstr "Expérimental. Supprime une trame de délai que le jeu ajoute à chaque entrée. Dans un salon, cela ne s'applique que si les deux joueurs l'activent, et alors aussi pour les spectateurs. Les combats hors ligne et l'Entraînement suivent ce seul réglage."
 
 msgid "player.lower_keyboard_lag"
 msgstr "Réduire le délai du clavier (expérimental)"
@@ -4232,6 +4232,18 @@ msgstr "Réglez de {0} à {1} trames, ou Auto en dessous de {0}. Moins vous choi
 
 msgid "room.selected_delay.locked"
 msgstr "Le délai choisi est verrouillé pour ce combat."
+
+msgid "room.opponent_delay"
+msgstr "Délai de l'adversaire"
+
+msgid "room.opponent_delay.safe"
+msgstr "Sûr, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Le plus petit délai d'entrée avec lequel joue votre adversaire. Moins il a de délai, plus vous subissez de rollback. Sûr demande {0}, ou {1} quand vous avez tous les deux activé Réduire le délai d'entrée."
+
+msgid "room.opponent_delay.range"
+msgstr "Réglez de {0} à {1} trames, ou Sûr en dessous de {0}. Sélectionner revient à Sûr."
 
 msgid "room.match_delay.at_least"
 msgstr "Au moins {0} trames"
