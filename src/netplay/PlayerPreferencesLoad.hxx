@@ -46,7 +46,10 @@ inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences
         const int hudSize = saved.value("matchHudSize", 1);
         preferences.matchHudSize = hudSize >= 0 && hudSize <= 2 ? hudSize : 1;
     });
-    setting([&] { preferences.panelKey = ClampedInt(saved, "panelKey", DefaultPanelKey, 0, PanelKeyCount - 1); });
+    setting([&] {
+        const bool earlier = saved.is_object() && !saved.empty() && !saved.contains("panelKey");
+        preferences.panelKey = ClampedInt(saved, "panelKey", earlier ? EarlierPanelKey : DefaultPanelKey, 0, PanelKeyCount - 1);
+    });
     setting([&] { preferences.matchHudAnchor = ClampedInt(saved, "matchHudAnchor", 0, 0, MaxMatchHudAnchor); });
     setting([&] { preferences.pictureSpot = ClampedInt(saved, "pictureSpot", 0, 0, 11); });
     // Before pictureMode there was the bool watchedPicture, off by default: everyone starts on Small now.
