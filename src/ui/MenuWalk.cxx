@@ -76,18 +76,20 @@ unsigned MenuWalk::Frame(const MenuNavigation& nav, const Say& say) {
     if (seeking_ && s.focus) {
         if (Matches(nav.Focus(), s.focus)) { seeking_ = false; frames_ = 0; from_ = nav.Screen(); return Press(B::Select); }
         if (++presses_ > 150) return Fail(std::string("no row ") + s.focus + " on " + nav.Screen() + " via" + trail_, say);
-        // Down walks the column, then Up from where it stopped; then the next tab, or on a
-        // room's board the columns to the right and to the left (Right on a setting would
-        // change it), and then the next tab: a narrow board shows Members and Chat behind RB.
+        // Down walks the column, then Up from where it stopped; then the next tab. A room's
+        // board is not a column: Up and Down leave an area for its neighbour (the bar's Up is
+        // the last table) and a card's Right does not reach Members, which RB steps to, as
+        // a pad does. So on a board Right walks an area (the action bar to Leave room), then
+        // Down, then RB goes on to the next area (Floor, Bar, Members, Chat, round).
         const std::string at = nav.Screen() + "/" + nav.Focus();
         const bool board = nav.Screen().compare(0, 4, "room") == 0;
-        // On a board, Left after Right: Members and Chat sit right of the tables and
-        // their action bar (Leave room), so a walk that starts in Members goes back left.
-        if (at == before_) direction_ = direction_ == B::Down ? B::Up : direction_ == B::Up ? (board ? B::Right : B::NextTab) :
-            direction_ == B::Right ? (board ? B::Left : B::NextTab) : direction_ == B::Left ? B::NextTab : B::Down;
-        // Right that moved keeps going: a board's cards are a grid, and walking each
-        // column down and up again before the next ran out of presses before Members.
-        else if (direction_ != B::Up && direction_ != B::Right && direction_ != B::Left) direction_ = B::Down;
+        if (board) {
+            if (before_.empty() || (direction_ == B::NextTab && at != before_)) direction_ = B::Right;
+            else if (at == before_) direction_ = direction_ == B::Right ? B::Down : direction_ == B::Down ? B::NextTab : B::Right;
+        } else {
+            if (at == before_) direction_ = direction_ == B::Down ? B::Up : direction_ == B::Up ? B::NextTab : B::Down;
+            else if (direction_ != B::Up) direction_ = B::Down;
+        }
         before_ = at;
         trail_ += " " + std::to_string(direction_) + ">" + nav.Focus();
         return Press(direction_);
