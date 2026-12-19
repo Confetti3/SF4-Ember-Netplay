@@ -8,7 +8,7 @@ int main() {
   ButtonPromptJourneys(); ControllerJourneys(); ButtonLayoutJourneys(); RoomJourneys(); TimingJourneys(); FollowJourneys(); PostMatchJourneys(); PostMatchQueueJourney(); PostMatchLiveAnswerJourney(); ArcadeJourneys(); ReplayJourneys(); ArchiveJourneys(); TrainingSettingsAndHome(); TrainingFromRoom(); PracticeRoomCreate(); DelayPolicyCreate(); DelayPolicyInRoom(); TableCountCreate(); WiredOnlyJourney(); MaxPingJourney(); MaxPingWatchingJourney(); PrivacyJourney(); TrainingInRoom();
   KeyboardJourneys(); RightClickBack(); HomeCardRight(); MemberPopout(); RoomPartsHide(); ChatJourneys(); NoticeOverDialogs(); LanguageSaveFailure(); UpdateLaunchJourneys(); NewsAndNotifications();
   SessionReports(); RecoveryWindow(); ProblemReportJourneys(); SelectorPages(); SelectorFromProfile();
-  DeveloperSelectors(); SelectorRandomTile(); TrainingJourneys(); PresentationJourneys(); AppearanceGalleries(); SelectorSpeech(); V2AuditJourneys(); SettingsJourneys();
+  DeveloperSelectors(); SelectorRandomTile(); TrainingJourneys(); PresentationJourneys(); AppearanceGalleries(); SelectorSpeech(); V2AuditJourneys(); SettingsJourneys(); MenuWalkPlaysTheRoom();
   std::cout << "Shell journeys through the renderer passed.\n";
   return 0;
  } catch (const std::exception& e) {
