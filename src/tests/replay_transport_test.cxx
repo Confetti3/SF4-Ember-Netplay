@@ -445,12 +445,15 @@ void TestTakeoverPad() {
 	}
 }
 
-// The pad's mode: the pause menu blocks it, then a takeover in any phase owns it.
+// The pad's mode: the pause menu blocks it, then a takeover in any phase owns
+// it, then the video editor blocks it (its replay bar reads the pad).
 void TestPadMode() {
 	using sf4e::takeover::Phase;
 	CHECK(PadModeOf(false, Phase::Off) == PadMode::Transport);
+	CHECK(PadModeOf(false, Phase::Off, true) == PadMode::Blocked);
 	for (const Phase phase : {Phase::Playing, Phase::RoundOver}) {
 		CHECK(PadModeOf(false, phase) == PadMode::Takeover);
+		CHECK(PadModeOf(false, phase, true) == PadMode::Takeover);
 		CHECK(PadModeOf(true, phase) == PadMode::Blocked);
 	}
 	CHECK(PadModeOf(true, Phase::Off) == PadMode::Blocked);

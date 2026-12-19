@@ -266,8 +266,9 @@ inline Observation ObserveUpdate(AdvanceGate& gate, int round, std::uint32_t cur
 //   Takeover: the player has a fighter, whose buttons they all are but Back:
 //     a tap retries and a hold goes back to the replay, timed as Training's
 //     Back resets and saves (TrainingPadGesture).
-//   Blocked: the game's pause menu is open, whose input the buttons are; the
-//     pad asks for nothing.
+//   Blocked: the game's pause menu is open, whose input the buttons are, or
+//     the video editor is (ui/CameraPanel.hxx), which reads the pad itself
+//     for its own replay bar; the pad asks for nothing.
 // A change of mode starts the pad over: what is held then counts as already
 // pressed, so neither a press made in one mode nor a held RT or Back acts in
 // the next; each needs a fresh press.
@@ -276,10 +277,12 @@ constexpr unsigned kRepeatDelay = 18, kRepeatEvery = 6; // 300 ms, then 10 a sec
 // Takeover asks for one at most.
 constexpr int kMostPadCommands = 7;
 enum class PadMode : std::uint8_t { Blocked, Transport, Takeover };
-// The mode the pad is in: the pause menu blocks it, then a takeover owns it.
-inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase) {
+// The mode the pad is in: the pause menu blocks it, then a takeover owns it,
+// then the video editor (`editor`) blocks it.
+inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase, bool editor = false) {
 	if (pauseMenu) return PadMode::Blocked;
-	return phase != takeover::Phase::Off ? PadMode::Takeover : PadMode::Transport;
+	if (phase != takeover::Phase::Off) return PadMode::Takeover;
+	return editor ? PadMode::Blocked : PadMode::Transport;
 }
 class ReplayPad {
 public:
