@@ -13,6 +13,12 @@
 //             tables; back in the replay its pad system is as it was before.
 //   Stand, Block, Low   P2 taken and still, P1 the dummy, one Retry apart:
 //             blocking walks P1 away, and a low block is another stance.
+//   Select    the game's Select (its half speed flag flipped, as 0x484170
+//             does) opens the side picker and pauses the replay there; Select
+//             again shuts it and the replay plays on at its speed. Opened
+//             again, Right and Confirm take P2 from the frame it opened at
+//             (SelectTaken, P2 walking), and Select during the takeover goes
+//             back to where it began (SelectRetried, the same walk): equal.
 //   RoundEnd  near the round's end P1 is taken again and played as recorded,
 //             so the round ends under the takeover: the battle has to hold
 //             there, Retry has to bring the fight back, and Back to the
@@ -53,7 +59,8 @@ using replaytransport::Command;
 using takeover::Phase;
 
 enum class Stage { Listing, Watch, Watching, Done };
-enum class Pass { Waiting, Followed, Taken, Retried, Recorded, Stand, Block, Low, Replay, RoundEnd, Held, Again, Back, Over };
+enum class Pass { Waiting, Followed, Taken, Retried, Recorded, Stand, Block, Low, Select, Picking, Shut, PickAgain, SelectTaken, SelectRetried,
+	Replay, RoundEnd, Held, Again, Back, Over };
 // What the fighter taken does: nothing, what was recorded, or a walk right then left.
 enum class Own { Nothing, Recording, Walk };
 constexpr int kTakeAt = 120, kPass = 90, kHeld = 2 * kSecond;
@@ -110,6 +117,9 @@ struct Run : Steps<Stage> {
 	std::map<Pass, Frames> frames;
 	Frame held;
 	int heldSame = 0;
+	// The replay's frame the picker opened at, and how many ticks it stood there.
+	std::uint32_t pickedAt = 0;
+	int pickerStill = 0;
 	PadState padWatching, padTaken, padBack;
 } s_run;
 
@@ -125,6 +135,15 @@ bool Read(Frame& frame) {
 }
 
 void Send(Command command) { replayplayback::Submit(command, replaytransport::Device::Keyboard, replayplayback::GetView().session); }
+
+// The game's Select in the fight: BATTLE CHECK SLOW (0x484170) flips the battle's half speed flag before the cadence
+// runs, from whichever pad or keyboard pressed it; the cadence reads the flip as the press (Transport::SelectPressed).
+void PressSelect() {
+	rSystem* system = rSystem::staticMethods.GetSingleton ? rSystem::staticMethods.GetSingleton() : nullptr;
+	if (!system) return;
+	int* slow = rSystem::GetSlowMotion(system);
+	*slow = !*slow;
+}
 
 // The round the recorder plays, from the replay's file (ReplayInputs.hxx): the
 // fighter taken plays it from there, not from the recorder's own stream that
@@ -226,8 +245,72 @@ void Passes(const replaytransport::View& view) {
 		if (!keep(Pass::Low, Phase::Playing)) break;
 		Report();
 		s.roundEnd = view.roundFrames[view.round];
-		Next(Pass::Replay, Own::Nothing, {Command::TakeoverOther, Command::TakeoverSecondary});
+		// Other back to following the replay, and back to the replay, where Select is tried.
+		Next(Pass::Select, Own::Nothing, {Command::TakeoverOther, Command::TakeoverSecondary});
 		break;
+	case Pass::Select:
+		// Back in the replay, playing under Ember's controls: Select.
+		if (view.takeover != Phase::Off || !view.armed || view.paused || s.passTicks < kSecond / 2) {
+			if (s.passTicks > 10 * kSecond) { Say(false, "Select opens the side picker", "the replay never played again"); Leave("no replay for Select"); }
+			break;
+		}
+		PressSelect();
+		Next(Pass::Picking, Own::Nothing, {});
+		break;
+	case Pass::Picking:
+		// Open and paused: the replay stands still on its frame for a second.
+		if (!view.picker) {
+			if (s.passTicks > 2 * kSecond) { Say(false, "Select opens the side picker", "not open after 2 s"); Leave("no picker"); }
+			break;
+		}
+		if (s.pickerStill == 0) s.pickedAt = view.cursor;
+		s.pickerStill += view.paused && view.cursor == s.pickedAt;
+		if (s.passTicks < kSecond + 2 * kSecond / 10) break;
+		Say(s.pickerStill >= kSecond && view.divisor == 1, "Select opens the side picker and pauses the replay",
+			"still for " + std::to_string(s.pickerStill) + " ticks at frame " + std::to_string(s.pickedAt) + ", speed 1/" + std::to_string(view.divisor));
+		PressSelect();
+		Next(Pass::Shut, Own::Nothing, {});
+		break;
+	case Pass::Shut:
+		// Select again shuts it, and the replay plays on at 1x.
+		if (view.picker || view.paused || view.cursor <= s.pickedAt + 10) {
+			if (s.passTicks > 3 * kSecond) { Say(false, "Select again shuts the picker and plays on", "picker " + std::to_string(view.picker) + ", paused " + std::to_string(view.paused)); Leave("picker stuck"); }
+			break;
+		}
+		Say(view.divisor == 1, "Select again shuts the picker and plays on", "at frame " + std::to_string(view.cursor) + ", speed 1/" + std::to_string(view.divisor));
+		PressSelect();
+		s.pickerStill = 0;
+		Next(Pass::PickAgain, Own::Nothing, {});
+		break;
+	case Pass::PickAgain:
+		if (!view.picker || !view.paused) {
+			if (s.passTicks > 2 * kSecond) { Say(false, "the picker takes a side", "it did not open again"); Leave("no picker"); }
+			break;
+		}
+		// Player 2 from the frame the picker stands at.
+		s.base = view.cursor;
+		Next(Pass::SelectTaken, Own::Walk, {Command::PickerRight, Command::PickerConfirm});
+		break;
+	case Pass::SelectTaken:
+		if (s.passTicks == kSecond && !(view.takeover == Phase::Playing && view.plan.side == 1 && !view.picker)) {
+			Say(false, "the picker takes Player 2 from the frame it opened at", "phase " + std::to_string(static_cast<int>(view.takeover)) + ", side " + std::to_string(view.plan.side + 1));
+			Leave("no pick"); break;
+		}
+		if (keep(Pass::SelectTaken, Phase::Playing)) Next(Pass::SelectRetried, Own::Walk, {Command::Select});
+		break;
+	case Pass::SelectRetried: {
+		if (!keep(Pass::SelectRetried, Phase::Playing)) break;
+		const Frames& taken = s.frames[Pass::SelectTaken];
+		const std::uint32_t first = taken.empty() ? 0 : taken.begin()->first;
+		Say(view.plan.side == 1 && !taken.empty() && first <= s.base + 3, "the picker takes Player 2 from the frame it opened at",
+			"opened at " + std::to_string(s.base) + ", the takeover's first frame " + std::to_string(first));
+		int common = 0;
+		const int retried = Differing(s.frames[Pass::SelectTaken], s.frames[Pass::SelectRetried], common);
+		Say(retried == 0 && common > kPass * 2 / 3, "Select during a takeover goes back to where it began",
+			std::to_string(retried) + " of " + std::to_string(common) + " frames differ");
+		Next(Pass::Replay, Own::Nothing, {Command::TakeoverSecondary});
+		break;
+	}
 	case Pass::Replay:
 		// The replay plays on to near the round's end, where the last takeover begins.
 		if (view.round != s.round) { Say(false, "a takeover's round ends", "the round was over more than 10 s before its recording"); Leave("no fight left"); break; }
