@@ -7,12 +7,14 @@ While the game's Battle Log plays a replay, the player can take one fighter and 
 | | Keyboard | Pad (XInput) |
 |---|---|---|
 | Open or shut the side picker | the game's Select | Back (the game's Select) |
-| Choose a side in the picker / take it | | Left, Right / A |
+| Choose a side in the picker / take it | (click a side) | Left, Right / A |
 | Shut the picker | the game's Select | B, or Back |
 | Take Player 1 / Player 2 (in the picker or not) | F6 / F7 | L3 / R3 |
 | What the other fighter does (replay, stands, blocks, blocks low) | F8 | Up |
 | Retry (taking over) | F6 | Back, tapped |
 | Back to the replay (taking over) | F7 | Back, held half a second |
+
+With the mouse, each button of the strip at the bottom does what its keys do while the strip is shown, and a side of the picker takes that side.
 
 ### The side picker
 
@@ -48,7 +50,7 @@ The commands are the replay controls' own (`replaytransport::Command`). The keys
 - `common/ReplayInputs.hxx`: `ReadStream` and `PadWord`, the record format both ways.
 - `sf4e/sf4e__ReplayTakeover.cxx`: the save, the recorder, the round's end and the words the battle reads.
 - `sf4e/sf4e__Pad.cxx`: `ReadButtons` reads each side's first override (GGPO playback, then Training's, then the takeover's), else its native pad.
-- `ui/ReplayPlaybackHud.cxx`: the strip's takeover controls, and the side picker.
+- `ui/ReplayPlaybackHud.cxx`: the strip's takeover controls, the side picker, and their clicks.
 
 Tests: `ReplayTakeoverTest`, `ReplayTransportTest`, and the in-game `-Test takeover` (`sf4e__SelfTest__Takeover.cxx`, listed in its header). The in-game test plays the fighter taken itself from the replay's file through `selftest::MatchInput`, and checks these against frame-by-frame positions:
 

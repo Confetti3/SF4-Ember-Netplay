@@ -97,13 +97,16 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         const auto played=StripControls(view);
         Require(played.size()==7&&played[0].label==loc::T("replays.controls.pause")&&played[5].label==loc::T("replays.takeover.take"),
             "The strip did not offer the transport and Take while the replay plays");
-        // Take is Select, lit while its picker is open.
-        Require(!played[5].lit,"Take was lit with no side picker open");
+        // A click sends what the keys do: Take is Select, lit while its picker is open.
+        Require(played[0].command==replaytransport::Command::TogglePause&&played[5].command==replaytransport::Command::Select&&!played[5].lit,
+            "The strip's buttons did not carry their commands");
         view.picker=true;
         Require(StripControls(view)[5].lit,"Take was not lit while the side picker was open");
         view.picker=false;
         view.takeover=takeover::Phase::Playing;view.plan.other=takeover::Other::Block;
         const auto taken=StripControls(view);
+        Require(taken[0].command==replaytransport::Command::TakeoverPrimary&&taken[1].command==replaytransport::Command::TakeoverSecondary,
+            "A takeover's Retry and Back did not carry their commands");
         Require(taken.size()==3&&taken[0].label==loc::T("replays.takeover.retry")&&!taken[0].lit&&taken[1].label==loc::T("replays.takeover.back")&&
             taken[2].label==loc::T("replays.takeover.other_block")&&taken[2].lit,"A takeover did not put Retry, Back and Other in the transport's place");
         view.takeover=takeover::Phase::RoundOver;
