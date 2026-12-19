@@ -103,6 +103,53 @@ int main() {
             Require(began == MaxReplyTiming - 1 - DummyInputLag && bench.session.Replying(), "A reply timed after the free frame did not begin");
         }
         {
+            // A recording that begins holding back, as a charge is recorded
+            // ("[4]40f > 6LP"), replies on getting up as a typed charge does:
+            // the hold from the hit that knocks the dummy down, kept charged
+            // while it holds, and its button on the frame a jab's would be,
+            // a reversal; the recorded hold's 40 frames are not played after
+            // the knockdown. Timing moves both the same.
+            std::vector<Input> charge(40, Input{LeftBit, LeftBit, 0, 0});
+            charge.push_back({RightBit | 0x40, RightBit | 0x40, 0, 0}); charge.push_back({});
+            const auto recorded = RecordingSchedule(charge, 0);
+            Require(recorded.hold == 39 && recorded.anchor == 40 && ReplyLead(recorded) == 0, "A recording's leading hold was not found");
+            std::vector<Input> walk(charge), motion(charge);
+            for (int i = 0; i < 40; ++i) walk[i].raw = RightBit;
+            motion.erase(motion.begin(), motion.begin() + 37);
+            Require(RecordingHold(walk) == -1 && RecordingHold(motion) == -1 && RecordingHold(Dragon) == -1 && RecordingHold(Jab) == -1,
+                "A walk forward, a motion's few frames or a press was taken for a hold");
+            // Five frames of the hit, a timed knockdown of 30 (until 1 on its
+            // last frame, as DummyWatch counts), then 60 free.
+            // The frame Player 2's first attack button is given in, and whether
+            // the reply held, played back, from the first frame after the hit.
+            const auto wake = [](const std::vector<Input>& slot, int timing, bool& heldFromHit, bool& charged) {
+                Bench bench({slot});
+                bench.plan.when = 3; bench.plan.timing = timing;
+                heldFromHit = charged = false;
+                for (int frame = 0; frame < 95; ++frame) {
+                    DummySeen seen; seen.stretch = 1;
+                    if (frame < 5) seen.held = 1;
+                    else if (frame < 35) { seen.held = 3; seen.until = 35 - frame; }
+                    else { seen.free = frame - 35; seen.out = 3; seen.freed = frame == 35 ? 3 : 0; }
+                    const Frame given = bench.session.Prepare(Frame{});
+                    if (given[1].raw & AttackButtons) return frame;
+                    if (frame == 1) heldFromHit = given[1].raw == RightBit;
+                    if (frame == 20) charged = bench.session.Holding();
+                    bench.session.Observe(false, false, -1, bench.session.Replying() && ReplyFirstMoveDue(bench.session.Schedule(), seen));
+                    bench.session.Commit(given);
+                    bench.Step(seen);
+                }
+                return -1;
+            };
+            bool held = false, charged = false, jabHeld = false, jabCharged = false;
+            const int jab = wake(Jab, 0, jabHeld, jabCharged);
+            Require(jab + DummyInputLag == 35, "A jab recording did not reply as a reversal");
+            Require(wake(charge, 0, held, charged) == jab && held && charged, "A recorded charge did not hold from the hit and reply as a reversal");
+            for (const int timing : {-5, 10, 30})
+                Require(wake(charge, timing, held, charged) == jab + timing && wake(Jab, timing, jabHeld, jabCharged) == jab + timing,
+                    "A recorded reply did not move by its timing");
+        }
+        {
             // A reset and an interruption before it begins drop it.
             for (const Action action : {Action::Restore, Action::Interrupt, Action::Play, Action::Stop, Action::AdvanceRecording}) {
                 Bench bench({Dragon});
