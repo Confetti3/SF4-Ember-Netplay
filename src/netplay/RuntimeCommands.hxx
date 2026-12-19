@@ -237,8 +237,9 @@ struct Ready {
 struct RoomAction { netplay::Generation generation; room::Action roomAction; };
 struct CheckConnection { netplay::Generation generation; bool benchmark = false; };
 // The input delay to play at, Auto (AutoInputDelayChoice), or -1 for the
-// connection check's recommendation.
-struct ApplyDelay { netplay::Generation generation; int selectedDelay = -1; };
+// connection check's recommendation. With `opponent`, the least delay to ask
+// of the opponent instead: a delay or Safe (SafeOpponentDelayChoice).
+struct ApplyDelay { netplay::Generation generation; int selectedDelay = -1; bool opponent = false; };
 
 } // namespace commands
 

@@ -561,7 +561,7 @@ bool IrohRoom::ConsumeCoordinationEvent(const json& event, const std::string& ty
         const unsigned expected=room_.probe.benchmark?600:100;
         const int recommendation=event.at("recommended_delay");
         room_.probe.recommended=(room_.probe.status=="complete" || room_.probe.status=="ready") && room_.probe.samples>=expected*4/5 &&
-            room_.probe.samples<=expected && room_.probe.samples+room_.probe.lost==expected && recommendation>=RecommendedInputDelayMinimum && recommendation<=InputDelayWireCeiling ? (std::min)(recommendation,MaximumInputDelay) : -1;
+            room_.probe.samples<=expected && room_.probe.samples+room_.probe.lost==expected && recommendation>=RecommendedInputDelayMinimum && recommendation<=InputDelayWireCeiling ? (std::min)(recommendation,RecommendedInputDelayMaximum) : -1;
         LogFinishedProbe(room_.probe);
         return true;
     }

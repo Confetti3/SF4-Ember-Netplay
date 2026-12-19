@@ -320,6 +320,11 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
    const int selected=a.kind==MenuAction::Adjust?StepInputDelay(v.preferences.autoInputDelay,v.selectedDelay,a.delta):-1;
    sendDelay(commands::ApplyDelay{v.session.generation,selected},false);return;
   }
+  if(a.id=="opponent-delay"){
+   // Left and Right choose the opponent's least delay, or Safe before 0; Select goes back to Safe.
+   const int asked=a.kind==MenuAction::Adjust?StepOpponentDelay(v.preferences.opponentDelay,a.delta):SafeOpponentDelayChoice;
+   sendDelay(commands::ApplyDelay{v.session.generation,asked,true},false);return;
+  }
   if(a.id=="ultra"||a.id=="room-ultra"||a.id=="appearance"){
    // Select shows the Ultra or costume cards (a costume goes on to its
    // colors), and picking one comes back here: from the table options' rows,

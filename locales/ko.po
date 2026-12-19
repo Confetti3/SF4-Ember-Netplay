@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Auto 스타일"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Auto가 연결 확인을 사용하는 방식. 균형: 1~3프레임. 반응 우선: 1프레임 적게 0~2, 롤백 많음. 부드럽게: 1프레임 많게 1~4, 롤백 적음."
+msgstr "Auto가 연결 확인을 사용하는 방식. 균형: {0}~{1}프레임. 반응 우선: 1프레임 적게 {2}~{3}, 롤백 많음. 부드럽게: 1프레임 많게 {4}~{5}, 롤백 적음."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "균형"
@@ -4228,10 +4228,22 @@ msgid "room.ready_up"
 msgstr "준비"
 
 msgid "room.selected_delay.detail"
-msgstr "{0}~{1}프레임으로 조정하세요. 0 아래는 자동입니다. 0은 지연을 더하지 않으며 낮고 안정적인 핑이 필요합니다."
+msgstr "{0}~{1}프레임으로 조정하세요. {0} 아래는 자동입니다. 지연을 작게 고를수록 상대의 롤백이 늘어납니다."
 
 msgid "room.selected_delay.locked"
 msgstr "이번 대전의 지연 시간이 고정되었습니다."
+
+msgid "room.opponent_delay"
+msgstr "상대 지연"
+
+msgid "room.opponent_delay.safe"
+msgstr "안전, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "상대가 플레이하는 최소 입력 지연입니다. 상대의 지연이 작을수록 당신의 롤백이 늘어납니다. 안전은 {0}, 두 사람 모두 입력 지연 줄이기를 켜면 {1}을 요구합니다."
+
+msgid "room.opponent_delay.range"
+msgstr "{0}~{1}프레임으로 조정하세요. {0} 아래는 안전입니다. 선택하면 안전으로 돌아갑니다."
 
 msgid "room.match_delay.at_least"
 msgstr "최소 {0}프레임"

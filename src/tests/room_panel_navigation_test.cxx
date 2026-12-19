@@ -306,10 +306,35 @@ int main() try {
     Check(row("input-delay").detail.find("Recommended: 4 frames") != std::string::npos &&
         row("input-delay").detail.find("Match: At least 2 frames") != std::string::npos,
         "Input delay did not name the recommendation, or waited on the opponent's choice wrongly");
-    view.opponentDelay = 5; frame();
+    // The match line reads the table: what the opponent readied with.
+    auto& seats = view.room.tables[0];
+    seats.ready[1] = true; seats.inputDelay[1] = 5; frame();
     Check(row("input-delay").detail.find("Match: 5 frames") != std::string::npos,
         "Input delay did not show the higher of both choices as the match delay");
-    view.opponentDelay = -1; frame();
+    // The opponent readied with Lower input lag at one frame and asked Safe
+    // of this player: two frames when both have it on (room::GrantedDelay).
+    view.selectedDelay = 1; seats.inputDelay[1] = 1; seats.lowerLag[1] = true; view.preferences.lowerInputLag = true; frame();
+    Check(row("input-delay").detail.find("Match: 2 frames") != std::string::npos,
+        "Input delay did not show what Safe asks in a Lower input lag game");
+    seats.lowerLag[1] = false; frame();
+    Check(row("input-delay").detail.find("Match: 1 frame") != std::string::npos,
+        "Input delay showed Safe's Lower input lag value with the opponent's off");
+    // What the opponent asked of this player, as a number: 0 lets both play
+    // at 0, more raises this player's delay.
+    view.selectedDelay = 0; seats.inputDelay[1] = 0; seats.opponentDelay[1] = 0; frame();
+    Check(row("input-delay").detail.find("Match: 0 frames") != std::string::npos,
+        "Input delay did not play 0 frames when the opponent asked for 0");
+    seats.opponentDelay[1] = 10; frame();
+    Check(row("input-delay").detail.find("Match: 10 frames") != std::string::npos,
+        "Input delay did not rise to what the opponent asked");
+    seats.opponentDelay[1] = SafeOpponentDelayChoice;
+    // Both ready: the line is the room's grant (SeatMatchDelay), from the
+    // Lower input lag this player readied with, not the setting now.
+    seats.ready[0] = true; seats.inputDelay[0] = 1; seats.lowerLag[0] = true; seats.lowerLag[1] = true; view.preferences.lowerInputLag = false; frame();
+    Check(row("input-delay").detail.find("Match: 2 frames") != std::string::npos,
+        "Input delay did not show the room's grant once both were ready");
+    seats.ready[0] = false; seats.lowerLag[0] = false; seats.lowerLag[1] = false; seats.inputDelay[0] = 2; view.selectedDelay = 2;
+    seats.ready[1] = false; seats.inputDelay[1] = 2; frame();
     Check(row("check-connection").enabled && row("input-delay").opens && row("input-delay").hint == "Apply recommendation",
         "Delay actions were not available");
     focus("check-connection"); press(MenuInput::Select);
@@ -321,31 +346,27 @@ int main() try {
     press(MenuInput::Right);
     Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == 3; }),
         "Manual delay did not submit the bounded value");
-    // 0 frames can be chosen: Left from 1 chooses 0, the row shows it and
-    // says what it needs, and Right from 0 steps back to 1.
-    view.selectedDelay = 1; frame(); press(MenuInput::Left);
-    Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == 0; }),
-        "Left from one frame did not choose 0 frames");
+    // 0 frames is the least: the row says the range and what less delay
+    // does to the opponent.
     view.selectedDelay = 0; frame();
     Check(row("input-delay").value == "0 frames" && row("input-delay").detail.find(loc::Tf("room.selected_delay.detail", MinimumInputDelay, MaximumInputDelay)) != std::string::npos &&
-        row("input-delay").detail.find("from 0 to 5 frames") != std::string::npos,
-        "Input delay did not show 0 frames and what it needs");
-    press(MenuInput::Right);
-    Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == 1; }),
-        "Right from 0 frames did not choose one frame");
-    // The choice stops at MaximumInputDelay; a larger delay a room still holds shows as that.
+        row("input-delay").detail.find("from 0 to 60 frames") != std::string::npos && row("input-delay").detail.find("opponent rolls back") != std::string::npos,
+        "Input delay did not show its range from 0 frames and what less delay does");
+    // The choice runs past the connection check's five frames and stops at
+    // MaximumInputDelay.
+    view.selectedDelay = 5; frame(); press(MenuInput::Right);
+    Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == 6; }),
+        "Right at five frames did not choose six");
     view.selectedDelay = MaximumInputDelay; frame(); press(MenuInput::Right);
     Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == MaximumInputDelay; }),
         "Right at the largest delay did not stay there");
-    view.selectedDelay = InputDelayWireCeiling; frame();
-    Check(row("input-delay").value == "5 frames",
-        "A held delay above the choice limit was not shown at the limit");
+    Check(row("input-delay").value == "60 frames", "The largest delay did not show as 60 frames");
     view.selectedDelay = 0; frame();
     // Auto sits before 0 frames. With it on, the row shows its bounds and,
     // once the opponent is measured, the delay it resolves to; Select no longer
     // takes the recommendation, and Right returns to 0 frames.
     press(MenuInput::Left);
-    Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == AutoInputDelayChoice; }),
+    Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == AutoInputDelayChoice && !apply.opponent; }),
         "Left from 0 frames did not choose Auto");
     view.preferences.autoInputDelay = true; view.selectedDelay = 2; frame();
     Check(row("input-delay").value == "Auto", "Auto showed a delay before measuring the opponent");
@@ -358,6 +379,33 @@ int main() try {
     Check(test::Is<commands::ApplyDelay>(actions.back(), [](const commands::ApplyDelay& apply) { return apply.selectedDelay == 0; }),
         "Right from Auto did not choose 0 frames");
     view.preferences.autoInputDelay = false; view.autoDelayMeasured = false; view.selectedDelay = 2; frame();
+    // The opponent's delay row: Safe asks one frame, two with Lower input lag
+    // on; Left and Right choose 0 to 60 frames or Safe before 0; Select goes
+    // back to Safe. Its commands carry the opponent's side.
+    const auto asked = [&](int delay) {
+        return test::Is<commands::ApplyDelay>(actions.back(), [delay](const commands::ApplyDelay& apply) { return apply.opponent && apply.selectedDelay == delay; });
+    };
+    view.preferences.lowerInputLag = false; frame();
+    Check(row("opponent-delay").enabled && row("opponent-delay").adjustable && row("opponent-delay").value == "Safe, 1 frame" &&
+        row("opponent-delay").detail.find(loc::Tf("room.opponent_delay.range", 0, MaximumInputDelay)) != std::string::npos,
+        "The opponent's delay row did not start on Safe with its range");
+    view.preferences.lowerInputLag = true; frame();
+    Check(row("opponent-delay").value == "Safe, 2 frames", "Safe did not ask two frames with Lower input lag on");
+    focus("opponent-delay"); press(MenuInput::Right);
+    Check(asked(0), "Right from Safe did not ask 0 frames");
+    press(MenuInput::Left);
+    Check(asked(SafeOpponentDelayChoice), "Left from Safe did not stay on Safe");
+    view.preferences.opponentDelay = 0; frame(); press(MenuInput::Left);
+    Check(asked(SafeOpponentDelayChoice), "Left from 0 frames did not go back to Safe");
+    view.preferences.opponentDelay = 7; frame();
+    Check(row("opponent-delay").value == "7 frames", "A chosen opponent's delay did not show as chosen");
+    press(MenuInput::Right);
+    Check(asked(8), "Right did not ask one frame more");
+    press(MenuInput::Select);
+    Check(asked(SafeOpponentDelayChoice), "Select did not go back to Safe");
+    view.preferences.opponentDelay = MaximumInputDelay; frame(); press(MenuInput::Right);
+    Check(asked(MaximumInputDelay), "Right at the largest opponent's delay did not stay there");
+    view.preferences.opponentDelay = SafeOpponentDelayChoice; view.preferences.lowerInputLag = false; frame();
     // Fighter, Ultra and Appearance sit under Ready. Left and Right step the
     // Ultra and the color without leaving the page; Select opens their cards
     // in fighter select.
@@ -387,7 +435,7 @@ int main() try {
     const int rules = at("edition") >= 0 ? at("edition") : at("rules");
     Check(rows[1].id == "selection" && rows[2].id == "ultra" && rows[3].id == "appearance" &&
         rows[4].id == "fighter-options" && rows[5].id == "stage" && rules == 6 &&
-        at("input-delay") > rules && at("check-connection") == at("input-delay") + 1 && at("unqueue") > at("check-connection"),
+        at("input-delay") > rules && at("opponent-delay") == at("input-delay") + 1 && at("check-connection") == at("opponent-delay") + 1 && at("unqueue") > at("check-connection"),
         "The table page is not ordered pick, match, connection, leave");
     // Personal action, win quote and the other options are reachable from a seat
     // and shown on the row; the stage only for P1, who sends it.

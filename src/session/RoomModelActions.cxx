@@ -367,9 +367,9 @@ Result RoomAuthority::ApplyReadiness(MemberId member, const Action& action, Tabl
 	// An Arcade pair readies again only once both chose Rematch.
 	if (table->deciding) return Reject(RejectReason::WrongPhase);
 	const int seat = table->p1 == member ? 0 : 1;
-	if (action.inputDelay > InputDelayWireCeiling) return Reject(RejectReason::Unauthorized);
-	// What an earlier build could choose above the limit plays at the limit.
-	const auto delay = static_cast<std::uint8_t>((std::min)(static_cast<int>(action.inputDelay), MaximumInputDelay));
+	if (action.inputDelay > MaximumInputDelay || action.opponentDelay < SafeOpponentDelayChoice ||
+		action.opponentDelay > MaximumInputDelay) return Reject(RejectReason::Unauthorized);
+	const auto delay = action.inputDelay;
 	// Once Ready has captured a value, a second Ready cannot replace it.
 	// Unready is the explicit unlock operation.
 	if (action.kind == ActionKind::Ready && table->ready[seat]) return Reject(RejectReason::WrongPhase);
@@ -393,6 +393,7 @@ Result RoomAuthority::ApplyReadiness(MemberId member, const Action& action, Tabl
 		item->delayLocked = true;
 		table->inputDelay[seat] = delay;
 		table->lowerLag[seat] = action.lowerLag;
+		table->opponentDelay[seat] = action.opponentDelay;
 	} else {
 		ReleaseReady(*table, seat, *item);
 	}

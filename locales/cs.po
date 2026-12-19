@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Styl Auto"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Jak Auto používá test připojení. Vyvážený: 1 až 3 snímky. Svižný: o snímek méně, 0 až 2, víc rollbacku. Plynulý: o snímek víc, 1 až 4, méně rollbacku."
+msgstr "Jak Auto používá test připojení. Vyvážený: {0} až {1} snímky. Svižný: o snímek méně, {2} až {3}, víc rollbacku. Plynulý: o snímek víc, {4} až {5}, méně rollbacku."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Vyvážený"
@@ -4228,10 +4228,22 @@ msgid "room.ready_up"
 msgstr "Připraven"
 
 msgid "room.selected_delay.detail"
-msgstr "Nastavte {0} až {1} snímků, pod 0 je Auto. 0 nepřidává zpoždění a vyžaduje stabilní nízký ping."
+msgstr "Nastavte {0} až {1} snímků, pod {0} je Auto. Čím menší zpoždění zvolíte, tím víc rollbacku má soupeř."
 
 msgid "room.selected_delay.locked"
 msgstr "Zvolené zpoždění je pro tento zápas uzamčeno."
+
+msgid "room.opponent_delay"
+msgstr "Zpoždění soupeře"
+
+msgid "room.opponent_delay.safe"
+msgstr "Bezpečné, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Nejmenší zpoždění vstupu, se kterým hraje soupeř. Čím menší zpoždění má, tím víc rollbacku máte vy. Bezpečné žádá {0}, nebo {1}, když máte oba zapnuté Menší zpoždění vstupu."
+
+msgid "room.opponent_delay.range"
+msgstr "Nastavte {0} až {1} snímků, pod {0} je Bezpečné. Výběr vrátí Bezpečné."
 
 msgid "room.match_delay.at_least"
 msgstr "Min. zpoždění: {0} sn."

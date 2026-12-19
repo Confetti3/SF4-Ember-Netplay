@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Auto-stijl"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Hoe Auto de verbindingstest gebruikt. Gebalanceerd: 1 tot 3 frames. Direct: één frame minder, 0 tot 2, meer rollback. Vloeiend: één frame meer, 1 tot 4, minder rollback."
+msgstr "Hoe Auto de verbindingstest gebruikt. Gebalanceerd: {0} tot {1} frames. Direct: één frame minder, {2} tot {3}, meer rollback. Vloeiend: één frame meer, {4} tot {5}, minder rollback."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Gebalanceerd"
@@ -4228,10 +4228,22 @@ msgid "room.ready_up"
 msgstr "Klaar melden"
 
 msgid "room.selected_delay.detail"
-msgstr "Stel in van {0} tot {1} frames, of ga onder 0 voor Auto. 0 voegt geen vertraging toe en vraagt een stabiele, lage ping."
+msgstr "Stel in van {0} tot {1} frames, of ga onder {0} voor Auto. Hoe minder vertraging je kiest, hoe meer rollback je tegenstander krijgt."
 
 msgid "room.selected_delay.locked"
 msgstr "De gekozen vertraging staat vast voor deze match."
+
+msgid "room.opponent_delay"
+msgstr "Vertraging van tegenstander"
+
+msgid "room.opponent_delay.safe"
+msgstr "Veilig, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "De minste invoervertraging waarmee je tegenstander speelt. Hoe minder vertraging die heeft, hoe meer rollback jij krijgt. Veilig vraagt {0}, of {1} als jullie allebei Minder invoervertraging aan hebben."
+
+msgid "room.opponent_delay.range"
+msgstr "Stel in van {0} tot {1} frames, of ga onder {0} voor Veilig. Selecteren zet het terug op Veilig."
 
 msgid "room.match_delay.at_least"
 msgstr "Minstens {0} frames"

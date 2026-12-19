@@ -272,19 +272,31 @@ inline std::uint16_t MatchRoundTime(const Snapshot& room, const Table& table) {
 	return room.practice ? PracticeRoundTime : table.rules.roundTime;
 }
 
+// The input delay a fighter who readied at `own` plays at against one who
+// readied at `other` and asked them for at least `otherAsked`
+// (Table::opponentDelay): the higher of the two delays in a Shared room, their
+// own in an Own one, and never below what the opponent asked. Safe is applied
+// to the game, not to Ready: it depends on whether the game plays with Lower
+// input lag, which takes both seats.
+inline int GrantedDelay(DelayPolicy policy, int own, int other, int otherAsked, bool lowerLag) {
+	return (std::max)(policy == DelayPolicy::Own ? own : MatchDelay(own, other), OpponentDelayFloor(otherAsked, lowerLag));
+}
 // The input delay `seat` of `table` plays its game at, from the delays captured
-// at Ready: the higher of the two in a Shared room, its own in an Own one.
+// at Ready.
 inline std::uint8_t SeatMatchDelay(const Snapshot& room, const Table& table, int seat) {
-	return room.delayPolicy == DelayPolicy::Own ? table.inputDelay[seat == 0 ? 0 : 1] : MatchDelay(table);
+	const int mine = seat == 0 ? 0 : 1;
+	return static_cast<std::uint8_t>(GrantedDelay(room.delayPolicy, table.inputDelay[mine], table.inputDelay[1 - mine],
+		table.opponentDelay[1 - mine], MatchLowerLag(table)));
 }
 // The delay a spectator's HUD shows for the game it watches, from the seat
-// delays that game's grant carries (SeatMatchDelay): the Shared one, or Own
-// when each fighter plays at their own. Taken as the stream starts and kept
-// for all of it, since the table's delays belong to the next game as soon as
-// its fighters ready again.
+// delays that game's grant carries (SeatMatchDelay): the one both play at, or
+// each fighter's own when they differ, in an Own room or after an opponent
+// asked one fighter for more. Taken as the stream starts and kept for all of
+// it, since the table's delays belong to the next game as soon as its
+// fighters ready again.
 struct GameDelay { int frames = -1; bool own = false; };
 inline GameDelay WatchedGameDelay(DelayPolicy policy, std::uint8_t first, std::uint8_t second) {
-	return {MatchDelay(first, second), policy == DelayPolicy::Own};
+	return {MatchDelay(first, second), policy == DelayPolicy::Own || first != second};
 }
 
 inline const Member* FindMember(const Snapshot& snapshot, MemberId id) {

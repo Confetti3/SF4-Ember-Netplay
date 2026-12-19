@@ -226,6 +226,7 @@ void AttachRoom() {
 	UserApp::netplay->client.SetProfileObserver(runtime->join==JoinKind::Observer);
     runtime->selectedDelay=runtime->preferences.inputDelay;
     UserApp::netplay->client.SetSelectedDelay(ReadyDelay());
+    UserApp::netplay->client.SetSelectedOpponentDelay(runtime->preferences.opponentDelay);
     runtime->inputInitialized=true;
 	runtime->match.reset(new session::IrohMatchSession(UserApp::netplay->client, runtime->room));
 	runtime->attached = true;

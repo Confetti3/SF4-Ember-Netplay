@@ -505,6 +505,8 @@ void ApplicationShell::HandleActivate(const MenuAction& a,const ShellView& v,con
   Send(std::move(r),submit);
  }
  else if(screen.compare(0,4,"room")==0)RoomAction(a,v,submit);
+ // Gameplay defaults' opponent's delay row, as in a room: Select goes back to Safe.
+ else if(a.id=="opponent-delay"&&v.canEditPreferences){preferences_.opponentDelay=SafeOpponentDelayChoice;preferencesDirty_=true;saveAt_=clock_.Now()+.45;error_.clear();}
 }
 void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const std::string& screen,const Submit& submit) {
  using namespace netplay;
@@ -528,6 +530,7 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
    const int next=StepInputDelay(preferences_.autoInputDelay,preferences_.inputDelay,a.delta);
    preferences_.autoInputDelay=next==AutoInputDelayChoice;if(!preferences_.autoInputDelay)preferences_.inputDelay=next;
   }
+  else if(a.id=="opponent-delay")preferences_.opponentDelay=StepOpponentDelay(preferences_.opponentDelay,a.delta);
   else if(a.id=="auto-style")preferences_.autoDelayStyle=(std::max)(0,(std::min)(AutoDelayStyles-1,preferences_.autoDelayStyle+a.delta));
   else if(AdjustSetting(preferences_,a)||AdjustGameTheme(preferences_,v,a)||AdjustOnOff(preferences_,a.id,a.delta)||AdjustSpeech(a)){}
   else if(a.id=="button-prompts")Step(preferences_.buttonPrompts,{0,1,2,3},a.delta);
