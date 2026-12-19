@@ -157,18 +157,24 @@ private:
 // The dummy's Quick stand while its reply plays. The game rises quickly for
 // its own dummy by the recovery option (read at SSFIV.exe 0x598a00 only for a
 // dummy the game controls), but a reply plays the dummy from the pad, from
-// the hit for a charge, where a quick stand is Down tapped as it lands. So
-// the reply taps it when the option asks: Down let go on the dummy's first
-// frame on the ground (Bound), pressed from the next. Delayed is left out.
+// the hit for a charge. A dummy played from the pad is checked once, on its
+// first frame on the ground (Bound), for a new press of Down (the stick moved
+// into 1, 2 or 3) or of a button among its last six frames of input
+// (0x5492a0, 0x597cc0): a tap after it lands comes too late, and Down held
+// all along is no new press. So while the dummy falls to the ground
+// (DamageBlow) the reply's input moves into Down and out again every other
+// frame, which leaves a new press in any six frames before it lands, under a
+// held charge too (the runtime keeps it full while the reply holds). Only for
+// Quick, or Random when its roll, drawn once as the fall begins, says so.
+// Delayed is left out.
 class QuickStand {
 public:
-    // Each observed frame, the dummy as the update left it and the game's
-    // option. Random draws from random only on the frame the dummy lands.
+    // Each observed frame, the dummy as the update left it and the game's option.
     void Observe(const FighterSample& dummy, QuickStandOption option, std::minstd_rand& random) {
-        if (!dummy.valid || dummy.status != ActorStatus::Bound) step_ = Step::None;
+        if (!dummy.valid || dummy.status != ActorStatus::DamageBlow) step_ = Step::None;
         else if (step_ == Step::None)
             step_ = option == QuickStandOption::Quick || (option == QuickStandOption::Random && random() % 2) ? Step::Release : Step::Skip;
-        else if (step_ == Step::Release) step_ = Step::Press;
+        else if (step_ != Step::Skip) step_ = step_ == Step::Release ? Step::Press : Step::Release;
     }
     // The reply's input for the next update, with the tap.
     Input Apply(Input input) const {
