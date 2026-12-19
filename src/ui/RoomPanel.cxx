@@ -638,7 +638,8 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     // has measured this opponent, or once Ready has locked one.
     const bool autoDelay=v.preferences.autoInputDelay;
     const bool delayEditable=mutableRoom&&!active&&!v.delayLocked;
-    const int selectedDelay=(std::max)(MinimumInputDelay,(std::min)(MaximumInputDelay,v.selectedDelay));
+    const int delayFloor=SafeInputDelay(v.preferences.lowerInputLag);
+    const int selectedDelay=FloorInputDelay(v.selectedDelay,v.preferences.lowerInputLag);
     const bool recommended=v.recommendedDelay>=0&&v.recommendedDelay<=MaximumInputDelay;
     const auto check=DescribeConnectionCheck(v);
     const int other=1-place.seat;
@@ -654,7 +655,7 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     if(t.p1&&t.p2)delayDetail+="\n"+loc::Tf(s.delayPolicy==room::DelayPolicy::Own?"room.input_delay.own":"room.input_delay.match",grantedText);
     if(!delayEditable)delayDetail+="\n"+(v.delayLocked?std::string(loc::T("room.selected_delay.locked")):reason);
     else{
-     delayDetail+="\n"+(autoDelay?AutoDelayDetail(v.preferences.autoDelayStyle):loc::Tf("room.selected_delay.detail",MinimumInputDelay,MaximumInputDelay));
+     delayDetail+="\n"+(autoDelay?AutoDelayDetail(v.preferences.autoDelayStyle):loc::Tf("room.selected_delay.detail",delayFloor,MaximumInputDelay));
      if(!recommended&&!autoDelay)delayDetail+="\n"+std::string(loc::T("room.apply_recommendation.check_first"));
     }
     const std::string delayFrames=FramesText(selectedDelay);
@@ -666,7 +667,7 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     // The least delay this fighter asks the opponent to play at: Safe, then
     // 0 to MaximumInputDelay. Select goes back to Safe.
     rows.push_back(Value("opponent-delay",loc::T("room.opponent_delay"),OpponentDelayValue(v.preferences.opponentDelay,v.preferences.lowerInputLag),
-     delayEditable?OpponentDelayDetail():v.delayLocked?std::string(loc::T("room.selected_delay.locked")):reason,delayEditable));
+     delayEditable?OpponentDelayDetail(v.preferences.lowerInputLag):v.delayLocked?std::string(loc::T("room.selected_delay.locked")):reason,delayEditable));
     rows.back().opens=delayEditable&&v.preferences.opponentDelay!=SafeOpponentDelayChoice;
     rows.push_back(Row("check-connection",check.action,check.checking?check.detail:
      !mutableRoom?reason:!t.p1||!t.p2?loc::T("room.check_connection.two_players"):

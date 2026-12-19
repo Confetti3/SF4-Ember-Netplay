@@ -275,11 +275,12 @@ inline std::uint16_t MatchRoundTime(const Snapshot& room, const Table& table) {
 // The input delay a fighter who readied at `own` plays at against one who
 // readied at `other` and asked them for at least `otherAsked`
 // (Table::opponentDelay): the higher of the two delays in a Shared room, their
-// own in an Own one, and never below what the opponent asked. Safe is applied
+// own in an Own one, and never below what the opponent asked or the floor
+// (SafeInputDelay), so a client that readies at 0 still plays at the floor. Safe is applied
 // to the game, not to Ready: it depends on whether the game plays with Lower
 // input lag, which takes both seats.
 inline int GrantedDelay(DelayPolicy policy, int own, int other, int otherAsked, bool lowerLag) {
-	return (std::max)(policy == DelayPolicy::Own ? own : MatchDelay(own, other), OpponentDelayFloor(otherAsked, lowerLag));
+	return (std::max)({policy == DelayPolicy::Own ? own : MatchDelay(own, other), OpponentDelayFloor(otherAsked, lowerLag), SafeInputDelay(lowerLag)});
 }
 // The input delay `seat` of `table` plays its game at, from the delays captured
 // at Ready.

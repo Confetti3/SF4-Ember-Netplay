@@ -379,8 +379,8 @@ static void TestHudScoreCountsInPlaceGames() {
 
 // Each fighter's Ready asks the least delay the other plays at. Safe, which a
 // Ready asks unless it carries a number, is one frame, and two when both
-// fighters readied with Lower input lag; a number is asked as chosen, 0
-// included. What each seat is granted is the higher of that and its own
+// fighters readied with Lower input lag; a number is asked as chosen, but
+// never below that (0 is not played). What each seat is granted is the higher of that and its own
 // delay (the higher of both in a Shared room); the table keeps the delays as
 // readied, and Unready puts the ask back to Safe.
 static void TestRoomGamesPlayAtWhatTheOpponentAsked() {
@@ -411,17 +411,17 @@ static void TestRoomGamesPlayAtWhatTheOpponentAsked() {
 			unready(b);
 			ready(b, 3, c.lowerB, SafeOpponentDelayChoice);
 			EXPECT(SeatMatchDelay(room, table, 0) == (policy == DelayPolicy::Own ? c.safe : 3) && SeatMatchDelay(room, table, 1) == 3);
-			// Both ask 0 of each other: both play at 0, Lower input lag or not.
+			// Both ask 0 of each other (a modified client): both still play at the floor.
 			unready(a); unready(b);
 			EXPECT(table.opponentDelay[0] == SafeOpponentDelayChoice && table.opponentDelay[1] == SafeOpponentDelayChoice);
 			ready(a, 0, c.lowerA, 0); ready(b, 0, c.lowerB, 0);
 			EXPECT(table.opponentDelay[0] == 0 && table.opponentDelay[1] == 0);
-			EXPECT(SeatMatchDelay(room, table, 0) == 0 && SeatMatchDelay(room, table, 1) == 0);
+			EXPECT(SeatMatchDelay(room, table, 0) == c.safe && SeatMatchDelay(room, table, 1) == c.safe);
 			// One asks the most of the other: only the other plays at it.
 			unready(a);
 			ready(a, 0, c.lowerA, MaximumInputDelay);
 			EXPECT(SeatMatchDelay(room, table, 1) == MaximumInputDelay &&
-				SeatMatchDelay(room, table, 0) == 0);
+				SeatMatchDelay(room, table, 0) == c.safe);
 		}
 	// An ask past the limit, or below Safe, is refused.
 	RoomAuthority authority("Asked", 8, 7);
@@ -439,7 +439,8 @@ static void TestRoomGamesPlayAtWhatTheOpponentAsked() {
 		GrantedDelay(DelayPolicy::Shared, 1, 4, SafeOpponentDelayChoice, true) == 4 &&
 		GrantedDelay(DelayPolicy::Own, 1, 4, SafeOpponentDelayChoice, false) == 1 &&
 		GrantedDelay(DelayPolicy::Own, 3, 1, SafeOpponentDelayChoice, true) == 3 &&
-		GrantedDelay(DelayPolicy::Own, 0, 4, 0, true) == 0 && GrantedDelay(DelayPolicy::Shared, 0, 0, 9, false) == 9);
+		GrantedDelay(DelayPolicy::Own, 0, 4, 0, true) == 2 && GrantedDelay(DelayPolicy::Shared, 0, 0, 4, false) == 4 &&
+		GrantedDelay(DelayPolicy::Own, 0, 0, SafeOpponentDelayChoice, false) == 1);
 }
 
 // A spectator's HUD keeps the delay its game was granted with, taken as the
@@ -481,7 +482,7 @@ static void TestHudDelayFollowsTheWatchedGame() {
 	}
 	// A Shared game whose seats differ, after an opponent asked one fighter
 	// for more, shows each fighter's own delay too.
-	EXPECT(WatchedGameDelay(DelayPolicy::Shared, 2, 20).own && WatchedGameDelay(DelayPolicy::Shared, 2, 20).frames == 20 &&
+	EXPECT(WatchedGameDelay(DelayPolicy::Shared, 2, 5).own && WatchedGameDelay(DelayPolicy::Shared, 2, 5).frames == 5 &&
 		!WatchedGameDelay(DelayPolicy::Shared, 4, 4).own);
 }
 

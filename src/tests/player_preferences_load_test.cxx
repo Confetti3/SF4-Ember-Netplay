@@ -20,7 +20,7 @@ static void EveryPreferenceCompared() {
         {"inputDelay", [](PlayerPreferences& p) { p.inputDelay += 1; }},
         {"autoInputDelay", [](PlayerPreferences& p) { p.autoInputDelay = false; }},
         {"autoDelayStyle", [](PlayerPreferences& p) { p.autoDelayStyle = 1; }},
-        {"opponentDelay", [](PlayerPreferences& p) { p.opponentDelay = 12; }},
+        {"opponentDelay", [](PlayerPreferences& p) { p.opponentDelay = 4; }},
         {"buttonPrompts", [](PlayerPreferences& p) { p.buttonPrompts = decltype(p.buttonPrompts)::Nintendo; }},
         {"controllerMappings", [](PlayerPreferences& p) { p.controllerMappings["guid"] = "mapping"; }},
         {"buttonLayouts", [](PlayerPreferences& p) { sf4e::gamepads::StoredLayout layout; layout.identity.guid = "guid"; p.buttonLayouts.push_back(layout); }},
@@ -120,7 +120,7 @@ RoomTemplateRoundTrip();
     EveryPreferenceCompared();
     // The opponent's least delay is saved and read back as chosen (the game
     // reads the delays apart, NetplayRuntime: ReadInputDelayPreference).
-    for (const int asked : {sf4e::SafeOpponentDelayChoice, 0, 12, sf4e::MaximumInputDelay}) {
+    for (const int asked : {sf4e::SafeOpponentDelayChoice, 1, 3, sf4e::MaximumInputDelay}) {
         PlayerPreferences saved; saved.opponentDelay = asked;
         PlayerPreferences again; again.opponentDelay = 3;
         sf4e::netplay::ReadInputDelayPreference(sf4e::netplay::PlayerPreferencesJson(saved), again);

@@ -515,7 +515,8 @@ static DispatchOutcome Handle(commands::Ready& command, bool, Attempt attempt) {
 	auto& sender = UserApp::netplay->client;
 	sender.SetSelectedDelay(ReadyDelay());
 	sender.SetSelectedLowerLag(runtime->preferences.lowerInputLag);
-	sender.SetSelectedOpponentDelay(runtime->preferences.opponentDelay);
+	sender.SetSelectedOpponentDelay(runtime->preferences.opponentDelay == SafeOpponentDelayChoice ? SafeOpponentDelayChoice :
+		FloorInputDelay(runtime->preferences.opponentDelay, runtime->preferences.lowerInputLag));
 	bool sent = sender.PreBattle_SetChara(NativePick(command.pick)) == session::SendResult::Queued;
 	if (!sender._lobbyData.members.empty() && sender._lobbyData.members[0].connId == sender._cid) {
 		sent = sender.PreBattle_SetEnv(sf4e::localRand()) == session::SendResult::Queued && sent;
@@ -614,7 +615,7 @@ static DispatchOutcome Handle(commands::ApplyDelay& command, bool, Attempt) {
 	}
 	const bool automatic = selected == AutoInputDelayChoice;
 	if (!automatic) {
-		if (selected < MinimumInputDelay || selected > MaximumInputDelay) return DispatchOutcome::Dispatched;
+		if (selected < SafeInputDelay(runtime->preferences.lowerInputLag) || selected > MaximumInputDelay) return DispatchOutcome::Dispatched;
 		runtime->selectedDelay = selected;
 		runtime->EditPreferences().inputDelay = selected;
 	}
@@ -629,7 +630,7 @@ static DispatchOutcome Handle(commands::ApplyDelay& command, bool, Attempt) {
 static DispatchOutcome Handle(commands::ChooseOpponentDelay& command, bool, Attempt) {
 	if (!Current(command.generation)) return DispatchOutcome::Dropped;
 	if (const auto decision = Decide(netplay::CommandKind::ApplyDelay, command.generation); !decision.accepted) return Refused(decision);
-	if (CurrentGates().delayLocked || command.asked < SafeOpponentDelayChoice || command.asked > MaximumInputDelay) return DispatchOutcome::Dispatched;
+	if (CurrentGates().delayLocked || command.asked < SafeOpponentDelayChoice || (command.asked != SafeOpponentDelayChoice && command.asked < SafeInputDelay(runtime->preferences.lowerInputLag)) || command.asked > MaximumInputDelay) return DispatchOutcome::Dispatched;
 	UserApp::netplay->client.SetSelectedOpponentDelay(runtime->EditPreferences().opponentDelay = command.asked);
 	if (!OverlayPrefs::SavePlayerPreferences(runtime->preferences)) runtime->error = loc::T("runtime.delay_save_failed");
 	return DispatchOutcome::Dispatched;
@@ -684,10 +685,13 @@ bool AutoDelayMeasured() {
     return runtime->autoDelayCheck.Measured(CurrentProbePeer(revision));
 }
 
+// Never below the floor, which follows Lower input lag: it may have come on
+// since the delay was chosen, or Auto's range may sit under it.
 int ReadyDelay() {
-    if(!runtime->preferences.autoInputDelay) return runtime->selectedDelay;
+    const bool lower=runtime->preferences.lowerInputLag;
+    if(!runtime->preferences.autoInputDelay) return FloorInputDelay(runtime->selectedDelay,lower);
     std::uint64_t revision=0;
-    return runtime->autoDelayCheck.Delay(CurrentProbePeer(revision),static_cast<AutoDelayStyle>(runtime->preferences.autoDelayStyle));
+    return FloorInputDelay(runtime->autoDelayCheck.Delay(CurrentProbePeer(revision),static_cast<AutoDelayStyle>(runtime->preferences.autoDelayStyle)),lower);
 }
 
 // A Ready sent mid-check would start the match's own link beside the

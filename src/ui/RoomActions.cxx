@@ -317,12 +317,12 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
   if(a.id=="check-connection"){sendDelay(commands::CheckConnection{v.session.generation},true);return;}
   if(a.id=="input-delay"){
    // Select takes the recommendation; Left and Right choose a delay, or Auto before the smallest.
-   const int selected=a.kind==MenuAction::Adjust?StepInputDelay(v.preferences.autoInputDelay,v.selectedDelay,a.delta):-1;
+   const int selected=a.kind==MenuAction::Adjust?StepInputDelay(v.preferences.autoInputDelay,v.selectedDelay,a.delta,v.preferences.lowerInputLag):-1;
    sendDelay(commands::ApplyDelay{v.session.generation,selected},false);return;
   }
   if(a.id=="opponent-delay"){
-   // Left and Right choose the opponent's least delay, or Safe before 0; Select goes back to Safe.
-   const int asked=a.kind==MenuAction::Adjust?StepOpponentDelay(v.preferences.opponentDelay,a.delta):SafeOpponentDelayChoice;
+   // Left and Right choose the opponent's least delay, or Safe before the floor; Select goes back to Safe.
+   const int asked=a.kind==MenuAction::Adjust?StepOpponentDelay(v.preferences.opponentDelay,a.delta,v.preferences.lowerInputLag):SafeOpponentDelayChoice;
    sendDelay(commands::ChooseOpponentDelay{v.session.generation,asked},false);return;
   }
   if(a.id=="ultra"||a.id=="room-ultra"||a.id=="appearance"){

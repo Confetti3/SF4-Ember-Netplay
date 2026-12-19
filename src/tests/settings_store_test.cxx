@@ -569,12 +569,12 @@ int main() {
     CHECK(discordDefaults.discordPresence && discordDefaults.discordInvites);
     CHECK(!discordDefaults.sendProblemReports && !result.value("sendProblemReportsWithDump",false));
     CHECK(discordDefaults.inputDelay == 2);
-    discordDefaults.inputDelay = 0; CHECK(discordDefaults.Valid());
+    discordDefaults.inputDelay = 0; CHECK(!discordDefaults.Valid());
     discordDefaults.inputDelay = 1; CHECK(discordDefaults.Valid());
     discordDefaults.inputDelay = sf4e::MaximumInputDelay; CHECK(discordDefaults.Valid());
     discordDefaults.inputDelay = sf4e::MaximumInputDelay + 1; CHECK(!discordDefaults.Valid());
     discordDefaults.inputDelay = -1; CHECK(!discordDefaults.Valid());
-    discordDefaults.inputDelay = 11; CHECK(discordDefaults.Valid());
+    discordDefaults.inputDelay = 11; CHECK(!discordDefaults.Valid());
     CHECK(store.SaveLauncher({{"inputDelay", 0}}, error));
     CHECK(store.LoadLauncher(result, error) && result["inputDelay"] == 0);
     // Auto is on until a number is chosen and absent from a profile saved

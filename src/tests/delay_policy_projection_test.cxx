@@ -114,27 +114,27 @@ void TestProjectionBothWays() {
 }
 
 // Each fighter's Ready asks the least delay the other plays at, and each seat
-// is projected at its own: 0 frames when both ask 0, a seat raised to what the
-// opponent asked, in either policy.
+// is projected at its own: the floor when both ask 0 (0 is never played), a
+// seat raised to what the opponent asked, in either policy.
 void TestOpponentDelayPerSide() {
 	Room zero(room::DelayPolicy::Own);
 	zero.Seat();
 	zero.Act(1, room::ActionKind::Ready, 0, 0);
 	zero.Act(2, room::ActionKind::Ready, 0, 0);
 	CHECK(zero.Table().opponentDelay[0] == 0 && zero.Table().opponentDelay[1] == 0);
-	CheckProjected(zero, 0, 0);
+	CheckProjected(zero, SafeInputDelay(false), SafeInputDelay(false));
 
 	Room shared(room::DelayPolicy::Shared);
 	shared.Seat();
-	shared.Act(1, room::ActionKind::Ready, 2, 20);
+	shared.Act(1, room::ActionKind::Ready, 2, 4);
 	shared.Act(2, room::ActionKind::Ready, 0);
-	CHECK(shared.Table().opponentDelay[0] == 20 && shared.Table().opponentDelay[1] == SafeOpponentDelayChoice);
-	CheckProjected(shared, 2, 20);
+	CHECK(shared.Table().opponentDelay[0] == 4 && shared.Table().opponentDelay[1] == SafeOpponentDelayChoice);
+	CheckProjected(shared, 2, 4);
 
 	Room own(room::DelayPolicy::Own);
 	own.Seat();
 	own.Act(1, room::ActionKind::Ready, MaximumInputDelay);
-	own.Act(2, room::ActionKind::Ready, 0, 7);
+	own.Act(2, room::ActionKind::Ready, 0, 3);
 	CheckProjected(own, MaximumInputDelay, SafeInputDelay(false));
 }
 

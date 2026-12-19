@@ -25,7 +25,6 @@
 #include "VersionLine.hxx"
 #include "WatchedPicture.hxx"
 #include "../common/FighterCatalog.hxx"
-#include "../common/InputDelay.hxx"
 #include "../common/LocalTime.hxx"
 #include "../common/Localization.hxx"
 #include "../common/MatchFrameMeter.hxx"
@@ -182,7 +181,7 @@ public:
     }
     static Entries AdvancedPanel(Shell& s, const ShellView& v) {
         const auto& p = s.preferences_;
-        return {OnOffValue(p, "lower-input-lag", loc::T("player.lower_input_lag"), loc::Tf("player.lower_input_lag_detail", MatchDelayFloor(true)), v.canEditPreferences),
+        return {OnOffValue(p, "lower-input-lag", loc::T("player.lower_input_lag"), loc::T("player.lower_input_lag_detail"), v.canEditPreferences),
             OnOffValue(p, "lower-keyboard-lag", loc::T("player.lower_keyboard_lag"), loc::T("player.lower_keyboard_lag_detail"), v.canEditPreferences)};
     }
     // The game window's own switches, on Screen and text.

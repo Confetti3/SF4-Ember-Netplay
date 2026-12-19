@@ -41,9 +41,9 @@ inline std::string OpponentDelayValue(int asked, bool lowerInputLag) {
     const auto frames = FramesText(OpponentDelayFloor(asked, lowerInputLag));
     return asked == SafeOpponentDelayChoice ? loc::Tf("room.opponent_delay.safe", frames) : frames;
 }
-inline std::string OpponentDelayDetail() {
+inline std::string OpponentDelayDetail(bool lowerInputLag) {
     return loc::Tf("room.opponent_delay.detail", FramesText(SafeInputDelay(false)), FramesText(SafeInputDelay(true))) + "\n" +
-        loc::Tf("room.opponent_delay.range", MinimumInputDelay, MaximumInputDelay);
+        loc::Tf("room.opponent_delay.range", SafeInputDelay(lowerInputLag), MaximumInputDelay);
 }
 // The record as the profile shows it, "12 W / 8 L · 60% wins": the share of
 // games won, to the nearest percent, once there is a game.
