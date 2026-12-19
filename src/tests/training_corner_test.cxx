@@ -2,10 +2,11 @@
 // with Left or Right held resets to that side's corner, with the dummy's back
 // to the wall, or the player's with Down held too (TrainingPad.hxx:
 // TrainingPadGesture), and where the runtime then puts the fighters
-// (FighterPlacement.hxx: CornerPlace, PlaceInCorner; TrainingSession.hxx:
+// (FighterPlacement.hxx: CornerPlace, CornerFor; TrainingSession.hxx:
 // Action::Corner).
 #include "../common/TrainingPad.hxx"
 #include "../training/FighterPlacement.hxx"
+#include "../training/TrainingSession.hxx"
 #include "test_support.hxx"
 #include <cmath>
 #include <cstdint>
@@ -95,6 +96,11 @@ int main() {
         const auto goNow = Run({PhysicalBack | PhysicalRight, 0}, false, input::TrainingCall::GoNow);
         CHECK(goNow.corners == 0 && goNow.seen.goNow);
     }
+    // Back left to the fight (View on the pad off, or an attack on View) is no corner either.
+    {
+        input::TrainingPadGesture gesture;
+        CHECK(gesture.Update(PhysicalBack | PhysicalRight, false, .05, input::TrainingCall::None, false, 0, true).wall == 0);
+    }
     // The chord still opens the controls after a corner, as it does after a save.
     {
         const auto chord = Run({PhysicalBack | PhysicalRight, PhysicalBack | PhysicalStart, 0});
@@ -113,7 +119,7 @@ int main() {
     // front at the gap, whichever order they stood in; at most the stage wide.
     {
         using training::CornerPlace;
-        const float wall = training::combo_check::StageWall;
+        const float wall = training::StageWall;
         float x[2];
         CornerPlace(1, 1, 2, x); CHECK(Near(x[1], wall) && Near(x[0], wall - 2));
         CornerPlace(1, 0, -2, x); CHECK(Near(x[0], wall) && Near(x[1], wall - 2));
@@ -121,15 +127,14 @@ int main() {
         CornerPlace(-1, 0, 3, x); CHECK(Near(x[0], -wall) && Near(x[1], -wall + 3));
         CornerPlace(1, 1, 40, x); CHECK(Near(x[1], wall) && Near(x[0], -wall));
     }
-    // The runtime's move: both to the wall at the gap they stand apart, the
-    // session told at once, or neither when a fighter is not there.
+    // The runtime's move: both to the wall at the gap they stand apart, or
+    // neither when a fighter is not there.
     {
-        training::Session session; session.Enter(); session.SetReady(true);
-        float p1[3] = {1, 0, 0}, p2[3] = {3.5f, 0, 0};
-        CHECK(training::PlaceInCorner(session, {p1, p2}, -1, 1));
-        CHECK(Near(p2[0], -training::combo_check::StageWall) && Near(p1[0], p2[0] + 2.5f));
-        CHECK(Near(session.GetView().x[0], p1[0]) && Near(session.GetView().x[1], p2[0]) && !session.FacingRight(0));
-        CHECK(!training::PlaceInCorner(session, {p1, nullptr}, 1, 1) && Near(p1[0], -training::combo_check::StageWall + 2.5f));
+        float p1[3] = {1, 0, 0}, p2[3] = {3.5f, 0, 0}, x[2] = {9, 9};
+        CHECK(training::CornerFor({p1, p2}, -1, 1, x));
+        CHECK(Near(x[1], -training::StageWall) && Near(x[0], x[1] + 2.5f));
+        float none[2] = {9, 9};
+        CHECK(!training::CornerFor({p1, nullptr}, 1, 1, none) && none[0] == 9 && none[1] == 9);
     }
     // The session takes a corner whether or not a position is saved, for the
     // battle it is in, with a wall and a side that exist; not before the fight runs.

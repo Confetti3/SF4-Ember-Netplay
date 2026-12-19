@@ -1,5 +1,4 @@
 #pragma once
-#include "ComboCheck.hxx"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -32,13 +31,16 @@ inline Placement PlanPlacement(const float (&now)[2], const float (&x)[2]) {
     plan.camera = plan.move[0] || plan.move[1];
     return plan;
 }
+// Where the stage's walls stop a fighter: the scroll limit (5, at 0xaa720c)
+// plus the screen's half width (2.5, at 0xaa7210), each side of x 0, as
+// clampToStageWalls (0x5436e0) holds them.
+constexpr float StageWall = 7.5f;
 // A Corner: both fighters at the wall (1 the right, -1 the left), the
 // cornered side with its back to it and the other in front at the gap they
-// stood apart, as Combo check's corner start puts them
-// (combo_check::StartAt). The gap is at most the stage's width.
+// stood apart. The gap is at most the stage's width.
 inline void CornerPlace(int wall, int cornered, float gap, float (&x)[2]) {
-    const float at = wall > 0 ? combo_check::StageWall : -combo_check::StageWall;
-    gap = (std::min)(std::fabs(gap), 2 * combo_check::StageWall);
+    const float at = wall > 0 ? StageWall : -StageWall;
+    gap = (std::min)(std::fabs(gap), 2 * StageWall);
     x[cornered] = at; x[1 - cornered] = wall > 0 ? at - gap : at + gap;
 }
 // The runtime's Corner, after it has put the saved position back: where
