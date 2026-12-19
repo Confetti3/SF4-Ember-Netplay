@@ -4,8 +4,6 @@
 #include <optional>
 #include <vector>
 
-#include "SystemMediaModel.hxx"
-
 // The game's music players a pause is told to, by where they are: the main
 // menu's two, a battle's cue players, the player of a fighter's theme
 // (MoveTheme.hxx) and the player a battle's track changes on (LiveTrack.hxx). Plain code: the game side (sf4e__Music.cxx) tells it what
@@ -52,16 +50,10 @@ public:
     struct Calls { std::vector<std::uint32_t> pause, resume; };
     void Pause(bool paused) { paused_ = paused; }
     bool Paused() const { return paused_; }
-    // Another app's music plays instead (System media, the source): every
-    // player is paused as for Pause until it ends, whatever Pause, Resume and a
-    // battle's end say. Taken only while that app's music is shown (Ready,
-    // which is final); false when refused.
-    bool Hold(bool held, media::Service service) {
-        if (held && service != media::Service::Ready) return false;
-        held_ = held;
-        return true;
-    }
-    bool Held() const { return held_; }
+    // Something else's music plays instead (System media as the source): every
+    // player is paused as for Pause until the hold ends, whatever Pause, Resume
+    // and a battle's end say.
+    void Hold(bool held) { held_ = held; }
     bool Holding() const { return paused_ || held_; }
     // What to tell the players here this tick; nullopt where none are known.
     // `deferred`: Ember's voice holds them, or the menus load their music
