@@ -1072,8 +1072,8 @@ int main(int argc, char** argv) {
                 Require(shell.Navigation().Focus()==control,"Delay control is unreachable at this viewport/DPI");
                 draw((std::string("table-delay-focus-")+control).c_str());
             }
-            // Auto on the focused delay row: the delay it resolves to and its bounds.
-            draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);
+            // Auto on the focused delay row: the delay it resolves to and its bounds. Up passes Opponent's delay first.
+            for(int i=0;i<2&&shell.Navigation().Focus()!="input-delay";++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
             Require(shell.Navigation().Focus()=="input-delay","Delay control is unreachable at this viewport/DPI");
             // Auto before its check, Auto once the opponent is measured, then one step Right: 0 frames.
             view.preferences.autoInputDelay=true;view.autoDelayMeasured=false;view.selectedDelay=2;draw("table-delay-auto-unmeasured");
