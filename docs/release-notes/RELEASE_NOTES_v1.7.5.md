@@ -12,7 +12,7 @@
 
 ## Changes you may notice
 
-- The Video, Camera and Music panel now opens with Home, since Steam takes F12 for screenshots. A profile from an earlier build keeps F12; a new one starts on Home. Settings > Help > Video, Camera and Music key picks Home, End, Pause or F12.
+- The Video, Camera and Music panel now opens with Home, since Steam takes F12 for screenshots. A profile from an earlier build keeps F12; a new one starts on Home. Settings > Accessibility > Help > Video, Camera and Music key picks Home, End, Pause or F12.
 - In a replay under Ember's controls, the game's Select no longer sets half speed. It opens a Player 1 / Player 2 picker to take over the replay from that frame; Select or B shuts it. L3, R3, F6 and F7 still take a side at once.
 - In Training, Back pressed while Left or Right is held now resets to that side's corner instead of to the saved position, and does not save. Hold Down too to put your own back to the wall. Back on its own resets and saves as before.
 - Input delay can now be set from 0 up to 60 frames. Auto and the connection check still stay within 1 to 5.
