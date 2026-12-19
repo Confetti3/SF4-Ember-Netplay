@@ -35,7 +35,7 @@ void TrainingSettingsAndHome() {
   Check(rows.size()==ids.size()&&std::equal(ids.begin(),ids.end(),rows.begin(),[](const std::string& id,const MenuEntry& row){return row.id==id;}),
    "A Settings panel's rows changed");
  }
- // Audio's Music panel is the music player's own rows (the F12 panel's Music settings), and a press there
+ // Audio's Music panel is the music player's own rows (the panel's Music settings), and a press there
  // goes to the game side as the panel's does.
  h.Screen("tab-audio/music");
  {const auto has=[&](const char* id){return std::any_of(rows.begin(),rows.end(),[&](const MenuEntry& row){return row.id==id;});};
@@ -45,7 +45,7 @@ void TrainingSettingsAndHome() {
  h.Choose("music-mix");
  Check(h.shell.Navigation().Screen()==ui::MusicMixScreen,"My mix did not open from Settings");
  h.Press(MenuInput::Back);
- // Y on Home opens that panel, for the pad (F12 is a key a Steam Deck has not got).
+ // Y on Home opens that panel, for the pad (Home is a key a Steam Deck has not got).
  h.shell.Navigation().Home();h.Frame();
  h.Press(MenuInput::Options);
  h.Frame();

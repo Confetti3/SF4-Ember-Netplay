@@ -2337,6 +2337,12 @@ msgstr "Podpowiedź skrótu menu"
 msgid "settings.shortcut_hint_detail"
 msgstr "Po zamknięciu menu Ember przez kilka sekund pokazuje F10 lub Start, żeby było wiadomo, jak je ponownie otworzyć."
 
+msgid "settings.panel_key"
+msgstr "Klawisz wideo, kamery i muzyki"
+
+msgid "settings.panel_key_detail"
+msgstr "Klawisz otwierający i zamykający panel wideo, kamery i muzyki. Domyślnie Home, ponieważ Steam używa F12 do zrzutów ekranu."
+
 msgid "settings.interface_size"
 msgstr "Rozmiar interfejsu"
 

@@ -2337,6 +2337,12 @@ msgstr "メニューのショートカット表示"
 msgid "settings.shortcut_hint_detail"
 msgstr "Emberのメニューを閉じたとき、F10またはStartを数秒間表示し、再び開く方法を示します。"
 
+msgid "settings.panel_key"
+msgstr "ビデオ・カメラ・ミュージックのキー"
+
+msgid "settings.panel_key_detail"
+msgstr "ビデオ、カメラ、ミュージックのパネルを開閉するキーです。SteamがF12をスクリーンショットに使うため、初期設定はHomeです。"
+
 msgid "settings.interface_size"
 msgstr "画面サイズ"
 

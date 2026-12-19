@@ -926,6 +926,13 @@ static void RoomBoardJourneys() {
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.shareSteamProfile;}),"Hiding the Steam profile did not save");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.shareSteamProfile;}),"Showing the Steam profile did not save");
+ // The key of the Video, Camera and Music panel: Home until the player steps it, saved with the other preferences, wrapping at the ends.
+ h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
+ Check(h.view.preferences.panelKey==0,"The panel key was not Home by default");
+ h.Screen("tab-access/help");h.FocusOn("panel-key");h.Press(MenuInput::Right);h.Frame(0,45);
+ Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.panelKey==1;}),"The panel key did not save");
+ h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Press(MenuInput::Left);h.Frame(0,45);h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Press(MenuInput::Left);h.Frame(0,45);
+ Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.panelKey==netplay::PanelKeyCount-1;}),"The panel key did not wrap from Home to the last key");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.Screen("tab-interface/match-hud");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();h.FocusOn("hud-size");h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.matchHudSize==1;}),"HUD size did not save"); // Small by default; Right steps to Standard.

@@ -90,11 +90,11 @@ read their answers.
   music folder is set only by the folder picker's answer, and Open folder
   opens Explorer on it only when it is a folder.
 - The music controls (`MusicControlRows`: what plays, Previous, Pause,
-  Next, Music volume) are a section of the F12 panel (`CameraPanel`,
+  Next, Music volume) are a section of the panel (`CameraPanel`,
   `DrawMusicSection`) everywhere but an online match the player fights in:
   inside the camera's window in Training and replays, and alone in the
   panel's place at the menus and in rooms. The section is the pointer's and
-  the keyboard's and never takes the pad, which plays the game; F12 opens
+  the keyboard's and never takes the pad, which plays the game; Home opens (the key is a Settings choice)
   and closes the panel with Ember's menu shown or not. What plays is one
   line, and the description of the control under the pointer stands on the
   section's last line. Its Music settings button opens the music settings.
@@ -111,7 +111,7 @@ read their answers.
   when that window closes. Ember's menu has the same pages on Settings >
   Audio > Music (`SettingsMusicScreen`, built by `MusicRowsOf` on the
   menu's own navigation), which Y on Home opens (outside a room, for the
-  pad: a Steam Deck has no F12).
+  pad: a Steam Deck has no Home).
   The two pages of tracks (`MusicTrackRows`) are the Library,
   every track this PC has, and My mix, its tracks in order with its files
   the folder lost; Select on a track plays it next (at once away from a
@@ -218,7 +218,7 @@ on.
 
 ## Release notes
 
-- Music controls in the F12 panel: what plays, Previous, Pause, Next and
+- Music controls in the panel: what plays, Previous, Pause, Next and
   Music volume (the game's own Options setting), beside the camera in
   Training and replays and on their own at the menus and in rooms, anywhere
   but an online match you play. Their Music settings button opens the

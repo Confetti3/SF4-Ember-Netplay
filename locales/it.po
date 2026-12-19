@@ -2337,6 +2337,12 @@ msgstr "Suggerimento scorciatoia menu"
 msgid "settings.shortcut_hint_detail"
 msgstr "Mostra F10 o Start per qualche secondo quando il menu di Ember si chiude, così sai come riaprirlo."
 
+msgid "settings.panel_key"
+msgstr "Tasto di Video, Camera e Musica"
+
+msgid "settings.panel_key_detail"
+msgstr "Il tasto che apre e chiude il pannello Video, Camera e Musica. Per impostazione predefinita è Home, perché Steam usa F12 per gli screenshot."
+
 msgid "settings.interface_size"
 msgstr "Dim. interfaccia"
 

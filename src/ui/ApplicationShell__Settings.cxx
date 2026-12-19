@@ -395,14 +395,14 @@ public:
             Value("ready-volume", loc::T("settings.ready_sound_volume"), std::to_string(p.readySoundVolume) + "%", loc::T("settings.ready_sound_volume_detail"), v.canEditPreferences && p.readySound),
             Row("ready-test", loc::T("settings.ready_sound_test"), loc::T("settings.ready_sound_test_detail"), v.canEditPreferences && p.readySound)};
     }
-    // The music player's own pages (MusicPanel.hxx), which the F12 panel's Music settings shows too. The
+    // The music player's own pages (MusicPanel.hxx), which the panel's Music settings shows too. The
     // game side holds the choices and answers each request. Audio's Music panel is the player's first page.
     static MusicView MusicOf(const ShellView& v) { return {v.music, v.preferences.music}; }
     static std::string MusicPageOf(const std::string& screen) { return screen == SettingsMusicScreen ? MusicScreen : screen; }
     static Entries Music(Shell&, const ShellView& v) { return MusicRowsOf(MusicOf(v), MusicScreen); }
     static Entries MusicLibrary(Shell&, const ShellView& v) { return MusicRowsOf(MusicOf(v), MusicLibraryScreen); }
     static Entries MusicMix(Shell&, const ShellView& v) { return MusicRowsOf(MusicOf(v), MusicMixScreen); }
-    // A press on the music rows, sent to the game side as the F12 panel sends it.
+    // A press on the music rows, sent to the game side as the panel sends it.
     static bool MusicPress(const ScreenFrame& f, const MenuAction& a, const Submit& submit) {
         if (!IsMusicScreen(MusicPageOf(f.screen))) return false;
         return MusicAct(MusicOf(f.view), [&](const music::Request& request) { return submit(ShellAction{commands::Music{request}}); }, a, f.shell.menu_.navigation);
@@ -413,7 +413,9 @@ public:
     struct Link { const char* id; MenuEntry (*target)(Shell&, const ShellView&); };
     static constexpr Link Links[] = {{"goto-scale", &ScaleRow}, {"goto-tv", &Tv}};
     static Entries Help(Shell& s, const ShellView& v) {
-        Entries rows = {OnOffValue(s.preferences_, "shortcut-hint", loc::T("settings.shortcut_hint"), loc::T("settings.shortcut_hint_detail"), v.canEditPreferences)};
+        const int key = netplay::ValidPanelKey(s.preferences_.panelKey) ? s.preferences_.panelKey : netplay::DefaultPanelKey;
+        Entries rows = {OnOffValue(s.preferences_, "shortcut-hint", loc::T("settings.shortcut_hint"), loc::T("settings.shortcut_hint_detail"), v.canEditPreferences),
+            Value("panel-key", loc::T("settings.panel_key"), netplay::PanelKeyName(key), loc::T("settings.panel_key_detail"), v.canEditPreferences)};
         const std::string where = loc::Tf("settings.link_detail", loc::T("settings.tab.interface"), loc::T("settings.group.screen"));
         for (const Link& link : Links) {
             const MenuEntry there = link.target(s, v);
@@ -800,6 +802,7 @@ bool ApplicationShell::AdjustSetting(netplay::PlayerPreferences& p, const MenuAc
     if (AdjustFightChat(id, a.delta, p.fightChat)) return true;
     if (id == "hud-layout") p.matchHudLayout = clamp(p.matchHudLayout + a.delta, 0, 1);
     else if (id == "hud-name-offset") p.matchHudNameOffset = clamp(p.matchHudNameOffset + 2 * a.delta, -MaxMatchHudNameOffset, MaxMatchHudNameOffset);
+    else if (id == "panel-key") p.panelKey = netplay::StepPanelKey(p.panelKey, a.delta);
     else if (id == "hud-size") p.matchHudSize = clamp(p.matchHudSize + a.delta, 0, 2);
     else if (id == "hud-position") p.matchHudAnchor = clamp(p.matchHudAnchor + a.delta, 0, MaxMatchHudAnchor);
     else if (id == "hud-spacing") p.matchHudRaised = a.delta > 0;

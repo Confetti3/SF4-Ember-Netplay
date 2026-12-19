@@ -909,7 +909,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
    menu_.exitName=opening?MenuScreenLabel(OpeningScreen(v)):loc::T("screen.game");
    menu_.backHint=loc::Tf("menu.return_to",menu_.exitName);
   }else menu_.backInert=true;
-  // Y opens the music controls, for the pad: F12 is a key a Steam Deck has not got. In a room Y is the room's.
+  // Y opens the music controls, for the pad: Home is a key a Steam Deck has not got. In a room Y is the room's.
   if(!inRoom)menu_.shortcutHints=ShortcutHints({{MenuInput::Options,loc::T("home.music")}});
  }
  // The screen's panel dresses the menu last, over the defaults above.
