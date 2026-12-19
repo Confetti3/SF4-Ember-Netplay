@@ -60,6 +60,7 @@ Tests: `ReplayTakeoverTest`, `ReplayTransportTest`, and the in-game `-Test takeo
 - the dummy blocks away and its low block is another stance
 - while a fighter is taken the game maps through its fight tables, and afterwards and at the round's end the pad system is as the replay had it (the test reads the mapping; it cannot press a button the player set, so a Focus attack button itself is checked by hand)
 - the battle holds at the round's end, and Retry and Back work from there
+- Select (the game's flag flipped as `0x484170` does) opens the picker and pauses the replay, Select again shuts it and plays on at 1x, the picker takes Player 2 from the frame it opened at, and Select during that takeover is an exact Retry
 
 ## Open points
 
