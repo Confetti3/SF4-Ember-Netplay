@@ -72,29 +72,36 @@ void TestPanelFocus() {
 	CHECK(Is(bar.Read(Left, 3.2, Focus::Timeline), {Action::StepBack}));
 }
 
-// A frame back or on: once at the press, again after RepeatDelay, then every RepeatEvery, a few at most per read;
-// letting go stops it.
+// A frame back or on repeats by the menus' rule (DirectionRepeat): once at the press, again after its RepeatDelay,
+// then every RepeatInterval, one step a read at most; letting go stops it.
 void TestRepeat() {
+	using sf4e::ui::DirectionRepeat;
+	constexpr double delay = DirectionRepeat::RepeatDelay, every = DirectionRepeat::RepeatInterval;
 	BarPad bar;
 	CHECK(Is(bar.Read(Left, 10, Focus::Timeline), {Action::StepBack}));
-	CHECK(Is(bar.Read(Left, 10.2, Focus::Timeline), {}));
-	CHECK(Is(bar.Read(Left, 10.31, Focus::Timeline), {Action::StepBack}));
-	CHECK(Is(bar.Read(Left, 10.35, Focus::Timeline), {}));
-	CHECK(Is(bar.Read(Left, 10.42, Focus::Timeline), {Action::StepBack}));
-	// A long frame asks for MostRepeats, not for every repeat it covered.
-	CHECK(bar.Read(Left, 12, Focus::Timeline).size() == static_cast<std::size_t>(MostRepeats));
-	CHECK(Is(bar.Read(Left, 12.05, Focus::Timeline), {}));
+	CHECK(Is(bar.Read(Left, 10 + delay - .05, Focus::Timeline), {}));
+	CHECK(Is(bar.Read(Left, 10 + delay + .001, Focus::Timeline), {Action::StepBack}));
+	CHECK(Is(bar.Read(Left, 10 + delay + every / 2, Focus::Timeline), {}));
+	CHECK(Is(bar.Read(Left, 10 + delay + every + .002, Focus::Timeline), {Action::StepBack}));
+	// A long frame asks for one step, not for every repeat it covered.
+	CHECK(Is(bar.Read(Left, 12, Focus::Timeline), {Action::StepBack}));
+	CHECK(Is(bar.Read(Left, 12 + every / 2, Focus::Timeline), {}));
 	CHECK(Is(bar.Read(0, 12.5, Focus::Timeline), {}));
 	CHECK(Is(bar.Read(0, 13, Focus::Timeline), {}));
 	CHECK(Is(bar.Read(Right, 14, Focus::Timeline), {Action::StepForward}));
-	CHECK(Is(bar.Read(Right, 14.31, Focus::Timeline), {Action::StepForward}));
-	// The rows' Down repeats too.
+	CHECK(Is(bar.Read(Right, 14 + delay + .001, Focus::Timeline), {Action::StepForward}));
+	// The rows' Down repeats too, at the same pace.
 	CHECK(Is(bar.Read(Down, 20, Focus::Panel), {Action::RowDown}));
-	CHECK(Is(bar.Read(Down, 20.31, Focus::Panel), {Action::RowDown}));
+	CHECK(Is(bar.Read(Down, 20 + delay + .001, Focus::Panel), {Action::RowDown}));
+	// A diagonal moves along the rows, never changing the lit slider by accident.
+	CHECK(Is(bar.Read(0, 21, Focus::Panel), {}));
+	CHECK(Is(bar.Read(Up | Left, 22, Focus::Panel), {Action::RowUp}));
 	// A button held as the pad starts over acts only when pressed again.
 	bar.Reset(Right);
 	CHECK(Is(bar.Read(Right, 15, Focus::Timeline), {}));
 	CHECK(Is(bar.Read(Right, 16, Focus::Timeline), {}));
+	CHECK(Is(bar.Read(0, 16.1, Focus::Timeline), {}));
+	CHECK(Is(bar.Read(Right, 16.2, Focus::Timeline), {Action::StepForward}));
 }
 
 // The marks: the floor, each key at or after it, the round's last frame; the one under the playhead does not count.
