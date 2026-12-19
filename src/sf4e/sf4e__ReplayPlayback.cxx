@@ -406,8 +406,9 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 		Command commands[transport::kMostPadCommands];
 		// Under the game's pause menu the pad asks for nothing, so no press
 		// made there waits to act once the menu closes. While the player has a
-		// fighter its buttons are the fighter's, all but Back (ReplayPad).
-		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase());
+		// fighter its buttons are the fighter's, all but Back (ReplayPad). With the
+		// video editor open the editor's replay bar reads the pad instead.
+		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase(), camera::Phone().Editing());
 		const int count = s_pad.Sample(physical, GetTickCount64() / 1000.0, mode, commands);
 		for (int i = 0; i < count; i++) Submit(commands[i], Device::Pad, s_view.session);
 	}
