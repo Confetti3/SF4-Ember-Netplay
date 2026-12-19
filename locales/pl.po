@@ -6828,6 +6828,54 @@ msgstr "Koniec rundy"
 msgid "replays.controls.unavailable"
 msgstr "Sterowanie działa w trakcie walki"
 
+msgid "camera.bar.start"
+msgstr "Na początek"
+
+msgid "camera.bar.previous"
+msgstr "Poprzedni znacznik"
+
+msgid "camera.bar.back"
+msgstr "Klatka wstecz"
+
+msgid "camera.bar.forward"
+msgstr "Klatka naprzód"
+
+msgid "camera.bar.next"
+msgstr "Następny znacznik"
+
+msgid "camera.bar.end"
+msgstr "Na koniec"
+
+msgid "camera.bar.hide"
+msgstr "Ukryj"
+
+msgid "camera.bar.show"
+msgstr "Pokaż edytor wideo"
+
+msgid "camera.pad.add_key"
+msgstr "Dodaj klucz"
+
+msgid "camera.pad.delete_key"
+msgstr "Usuń klucz"
+
+msgid "camera.pad.undo_delete"
+msgstr "Cofnij usunięcie"
+
+msgid "camera.pad.panel"
+msgstr "Panel"
+
+msgid "camera.pad.timeline"
+msgstr "Oś czasu"
+
+msgid "camera.pad.move"
+msgstr "Ruch"
+
+msgid "camera.pad.press"
+msgstr "Naciśnij"
+
+msgid "camera.pad.free_camera"
+msgstr "Wolna kamera"
+
 msgid "room.training"
 msgstr "Czekaj w treningu"
 

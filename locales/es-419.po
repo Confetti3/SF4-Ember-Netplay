@@ -6828,6 +6828,54 @@ msgstr "Fin de la ronda"
 msgid "replays.controls.unavailable"
 msgstr "Los controles funcionan durante la pelea"
 
+msgid "camera.bar.start"
+msgstr "Ir al inicio"
+
+msgid "camera.bar.previous"
+msgstr "Marca anterior"
+
+msgid "camera.bar.back"
+msgstr "Fotograma atrás"
+
+msgid "camera.bar.forward"
+msgstr "Fotograma adelante"
+
+msgid "camera.bar.next"
+msgstr "Marca siguiente"
+
+msgid "camera.bar.end"
+msgstr "Ir al final"
+
+msgid "camera.bar.hide"
+msgstr "Ocultar"
+
+msgid "camera.bar.show"
+msgstr "Mostrar el editor de video"
+
+msgid "camera.pad.add_key"
+msgstr "Agregar clave"
+
+msgid "camera.pad.delete_key"
+msgstr "Eliminar clave"
+
+msgid "camera.pad.undo_delete"
+msgstr "Deshacer eliminación"
+
+msgid "camera.pad.panel"
+msgstr "Panel"
+
+msgid "camera.pad.timeline"
+msgstr "Línea de tiempo"
+
+msgid "camera.pad.move"
+msgstr "Mover"
+
+msgid "camera.pad.press"
+msgstr "Presionar"
+
+msgid "camera.pad.free_camera"
+msgstr "Cámara libre"
+
 msgid "room.training"
 msgstr "Esperar en entrenamiento"
 

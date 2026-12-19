@@ -6828,6 +6828,54 @@ msgstr "回合结束"
 msgid "replays.controls.unavailable"
 msgstr "仅在对战中可用"
 
+msgid "camera.bar.start"
+msgstr "回到开头"
+
+msgid "camera.bar.previous"
+msgstr "上一个标记"
+
+msgid "camera.bar.back"
+msgstr "后退一帧"
+
+msgid "camera.bar.forward"
+msgstr "前进一帧"
+
+msgid "camera.bar.next"
+msgstr "下一个标记"
+
+msgid "camera.bar.end"
+msgstr "跳到结尾"
+
+msgid "camera.bar.hide"
+msgstr "隐藏"
+
+msgid "camera.bar.show"
+msgstr "显示视频编辑器"
+
+msgid "camera.pad.add_key"
+msgstr "添加关键帧"
+
+msgid "camera.pad.delete_key"
+msgstr "删除关键帧"
+
+msgid "camera.pad.undo_delete"
+msgstr "撤销删除"
+
+msgid "camera.pad.panel"
+msgstr "面板"
+
+msgid "camera.pad.timeline"
+msgstr "时间轴"
+
+msgid "camera.pad.move"
+msgstr "移动"
+
+msgid "camera.pad.press"
+msgstr "按下"
+
+msgid "camera.pad.free_camera"
+msgstr "自由镜头"
+
 msgid "room.training"
 msgstr "在训练中等待"
 

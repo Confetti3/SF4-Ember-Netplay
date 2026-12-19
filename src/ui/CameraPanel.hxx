@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <optional>
@@ -15,12 +16,19 @@
 // section (MusicPanel.hxx: DrawMusicSection), all it shows at the menus and
 // in rooms. Which views it offers is PanelViews.hxx's rule. F12 opens and
 // closes it, with Ember's menu shown or not: it takes the pointer and the
-// keyboard, never the pad.
+// keyboard; the pad only in the video editor (CameraTimeline.cxx), where the replay controls' own pad stands down.
 namespace sf4e { namespace ui {
 class OverlayPresentation;
 // During a replay the timeline is drawn under the picture: `replay` is the playback's controls (on: the replay is
-// playing under Ember's controls, not exporting), `send` carries a pause or step to them.
-struct ReplayBar { bool on = false; bool paused = false; int divisor = 1; bool lanes = false, lanesKnown = false, meter = false; std::function<void(replaytransport::Command)> send; };
+// playing under Ember's controls, not exporting), `send` carries a pause or step to them. The video editor reads the
+// pad from `padHeld` (replaytransport::View::padHeld) and draws the rounds from `round` and `roundFrames`.
+struct ReplayBar {
+    bool on = false; bool paused = false; int divisor = 1; bool lanes = false, lanesKnown = false, meter = false;
+    std::function<void(replaytransport::Command)> send;
+    std::uint32_t padHeld = 0;
+    int round = 0;
+    int roundFrames[replaytransport::kRounds] = {};
+};
 // The panel this frame, decided once before anything reads the input: the views offered and the one shown, none
 // while it is shut or the game window does not have the keyboard. The view shown going shuts it (the editor gives
 // way to the camera). `training`: the Training lab runs, so Music settings is its F6 panel's Music tab.
