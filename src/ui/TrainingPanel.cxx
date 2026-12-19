@@ -121,7 +121,7 @@ void LoadPractice() {
     // An older file's "slot" is left unread: a recorded reply plays the slots that are on.
     if(reply.is_object()) {
         lab.plan.when=number("when",0,training::ReplyTriggers-1,0); lab.plan.blocks=number("blocks",1,training::MaxReplyBlocks,2); lab.plan.chance=number("chance",25,100,100);
-        lab.plan.timing=number("timing",-MaxReplyTiming,MaxReplyTiming,0); lab.plan.varyStance=reply.value("vary_stance",nlohmann::json(false))==true;
+        lab.plan.timing=number("timing",MinReplyTiming,MaxReplyTiming,0); lab.plan.varyStance=reply.value("vary_stance",nlohmann::json(false))==true;
         lab.plan.order=static_cast<training::Order>(number("order",0,1,0));
         const auto slots=reply.find("slots");
         if(slots!=reply.end()&&slots->is_array()) {
@@ -277,7 +277,7 @@ void OfferTrainingValues(std::vector<MenuEntry>& rows) {
         else if(e.id=="reply-order") labels={loc::T("training.order.random"),loc::T("training.order.in_order")};
         else if(e.id=="slot-weight") for(int w=1;w<=training::MaxReplyWeight;++w) labels.push_back(std::to_string(w));
         else if(e.id=="reply-chance") for(int chance=25;chance<=100;chance+=25) labels.push_back(std::to_string(chance)+"%");
-        else if(e.id=="reply-timing") for(int t=-MaxReplyTiming;t<=MaxReplyTiming;++t) labels.push_back((t>0?"+":"")+std::to_string(t)+" f");
+        else if(e.id=="reply-timing") for(int t=MinReplyTiming;t<=MaxReplyTiming;++t) labels.push_back((t>0?"+":"")+std::to_string(t)+" f");
         else if(e.id=="meter-style") labels={loc::T("training.meter.style.angled"),loc::T("training.meter.style.flat"),loc::T("training.meter.style.classic")};
         else if(e.id=="frames-shown") for(const int n:MeterShownChoices) labels.push_back(std::to_string(n));
         else if(e.id=="hud-size"||e.id=="bar-height") for(const char* size:sizes) labels.push_back(loc::T(size));
@@ -366,7 +366,7 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
             else if(a.id=="reply") lab.plan.when=((lab.plan.when+a.delta)%training::ReplyTriggers+training::ReplyTriggers)%training::ReplyTriggers;
             else if(a.id=="reply-blocks") lab.plan.blocks=(std::max)(1,(std::min)(training::MaxReplyBlocks,lab.plan.blocks+a.delta));
             else if(a.id=="reply-chance") lab.plan.chance=(std::max)(25,(std::min)(100,lab.plan.chance+25*a.delta));
-            else if(a.id=="reply-timing") lab.plan.timing=(std::max)(-MaxReplyTiming,(std::min)(MaxReplyTiming,lab.plan.timing+a.delta));
+            else if(a.id=="reply-timing") lab.plan.timing=(std::max)(MinReplyTiming,(std::min)(MaxReplyTiming,lab.plan.timing+a.delta));
             else if(a.id=="reply-stance") lab.plan.varyStance=a.delta>0;
             else return;
             SavePractice();
@@ -447,7 +447,6 @@ void ApplyTrainingPadEvent(const training::View& view,const TrainingSubmit& subm
     case Kind::Reset: ResetPosition(view,submit); break;
     // Told as a reset is: the player (Player 1) or the dummy with its back to the wall.
     case Kind::Corner: {
-        if(!position) break;
         Command corner=PositionCommand(Action::Corner); corner.wall=pad.wall; corner.cornered=pad.backToWall?0:1;
         SendPosition(view,submit,corner);
         break;

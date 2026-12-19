@@ -28,8 +28,8 @@ Use the game's main menu to enter **Training** and select both fighters and a st
 | F2 | Reset position: back to the saved state |
 | F11 | Save position |
 | Back (pad) | Tap to reset the position, hold half a second to save it, unless Back is left to the fight (below) |
-| Training reset, Training save (pad) | The buttons you bound on the Button layout page reset and save the position |
 | Back with Left or Right (pad) | Reset to that side's corner, the dummy against the wall; with Down too, you against the wall |
+| Training reset, Training save (pad) | The buttons you bound on the Button layout page reset and save the position |
 | Enter, or View on an Xbox pad | While a room calls you back ("Your match is ready"): go now instead of waiting out the banner. View only while it resets the position |
 
 F2 and F11 are the **Reset position** and **Save position** rows of the Position screen and work with the controls closed or open, except while a text field is being typed in. The two **key** rows at the end of that screen move each to F1 to F4, F9 or F11, or turn it off; one key does one thing. The HUD's chips name both keys and, for a few seconds, what the last one did.
@@ -217,7 +217,7 @@ The dummy rows (dummy action, guard, counter hit, quick stand, super and revenge
 4. With more than one slot on, **Reply order** says how the dummy picks: at random, each slot as often as its **Weight** says, or in order, one after the other. With no slot on, the dummy replies with the recordings that are on.
 5. Close the controls and knock the dummy down, or hit it, as the reply needs.
 
-The first time the dummy sees a given knockdown or stun, it measures it and replies as it ends, often a little late. Every time after that, the reply comes out on the first free frame, as a reversal. **Reply timing** moves it up to five frames earlier or later. While a reply plays the dummy from Player 2's input, a charge from the hit that knocks it down for one, the dummy taps Down as it falls to the ground when **Quick stand** is Quick (or Random says so), so it still gets up quickly; Delayed is not done then.
+The first time the dummy sees a given knockdown or stun, it measures it and replies as it ends, often a little late. Every time after that, the reply comes out on the first free frame, as a reversal. **Reply timing** moves it up to five frames earlier, or up to 60 frames later for a delayed reply (0 is the reversal). While a reply plays the dummy from Player 2's input, a charge from the hit that knocks it down for one, the dummy taps Down as it falls to the ground when **Quick stand** is Quick (or Random says so), so it still gets up quickly; Delayed is not done then.
 
 #### Ready-made replies
 
@@ -307,7 +307,7 @@ Directions take a few frames each and a button two; between moves the input wait
 
 #### How the reply is timed
 
-The reply is timed to the stun. The game does not say how long a stun lasts, so each one is measured the first time it is seen, from the last hit or change of reaction to the free frame, per attacking move and reaction. The first time, the reply starts as the stun ends; from then on its motion goes in while the dummy is still held and its first attack button lands on the first free frame. A charge move first in the reply holds its charge from the stun's first frame, so it comes out charged the first time too, its release and button a few frames after the free frame. `[1]7HP` charges down and back together and keeps back through the release, for a move that follows on a back charge. **Reply timing** moves that frame by up to five either way; a later frame is waited for past the free frame, the first time too. A counter hit's longer stun replaces the plain hit's until the plain hit is seen again. Hit again before it is free, the dummy drops the reply it had begun.
+The reply is timed to the stun. The game does not say how long a stun lasts, so each one is measured the first time it is seen, from the last hit or change of reaction to the free frame, per attacking move and reaction. The first time, the reply starts as the stun ends; from then on its motion goes in while the dummy is still held and its first attack button lands on the first free frame. A charge move first in the reply holds its charge from the stun's first frame, so it comes out charged the first time too, its release and button a few frames after the free frame. `[1]7HP` charges down and back together and keeps back through the release, for a move that follows on a back charge. **Reply timing** moves that frame up to five earlier or 60 later; a later frame is waited for past the free frame, the first time too. A counter hit's longer stun replaces the plain hit's until the plain hit is seen again. Hit again before it is free, the dummy drops the reply it had begun.
 
 A reply that starts with a held direction (`[1] > 3HP`) begins with the stun instead: the dummy holds the direction from the stun's first frame and lets go in time for the move after it, its motion included (`[1] > 623P`), to press its button on the first free frame plus the reply timing and the move's own `@N`, as a reversal when the stun was seen before; the first time, it lets go as the stun ends. It waits out any stun, a dizzy too. A hold later in the line (`5LP > [4] > 6P`) waits as a link does, until the dummy is free again or 90 frames at most.
 

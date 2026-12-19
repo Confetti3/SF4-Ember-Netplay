@@ -116,7 +116,7 @@ inline const std::vector<Option>& Options() {
         }
         reply("replyChance", "training.reply.chance", Numbers({25, 50, 75, 100}, "%"), &DummyPlan::chance);
         std::vector<Choice> timing;
-        for (int t = -MaxReplyTiming; t <= MaxReplyTiming; ++t) timing.push_back({t, nullptr, (t > 0 ? "+" : "") + std::to_string(t) + " f"});
+        for (int t = MinReplyTiming; t <= MaxReplyTiming; ++t) timing.push_back({t, nullptr, (t > 0 ? "+" : "") + std::to_string(t) + " f"});
         reply("replyTiming", "training.reply.timing", std::move(timing), &DummyPlan::timing);
         reply("replyStance", "training.reply.vary_stance", OffOn(), &DummyPlan::varyStance);
         // The frame meter, then the Data panel and the hitboxes, as the HUD pages group them.

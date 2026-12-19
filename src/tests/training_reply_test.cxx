@@ -202,8 +202,13 @@ int main() {
                 "A reply to getting up was due in a hit, or not in a knockdown");
             Require(ReplyFirstMoveDue(any, hit) && ReplyFirstMoveDue(any, standing), "A reply to any stun was not due in a hit");
         }
+        // Timing 0 is a reversal; a delayed reply waits up to a second past the free frame.
+        plan.timing = 30;
+        Require(ValidDummyPlan(plan) && MaxReplyTiming == 60 && MinReplyTiming == -5, "A delayed reply was refused");
         plan.timing = MaxReplyTiming + 1;
         Require(!ValidDummyPlan(plan), "A reply timing beyond its range was accepted");
+        plan.timing = MinReplyTiming - 1;
+        Require(!ValidDummyPlan(plan), "A reply timing before its range was accepted");
         plan.timing = 0;
         plan.when = BlockCountReply;
         for (const int blocks : {0, 1, MaxReplyBlocks, MaxReplyBlocks + 1}) { plan.blocks = blocks; Require(ValidDummyPlan(plan) == (blocks >= 1 && blocks <= MaxReplyBlocks), "A block count out of range was accepted, or one in it refused"); }

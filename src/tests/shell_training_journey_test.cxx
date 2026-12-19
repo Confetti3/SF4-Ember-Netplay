@@ -710,6 +710,10 @@ void TrainingJourneys() {
   reach("reply-order");press(MenuInput::Right);
   Check(saved()["reply"]["order"]==1&&runtimePlan.choices.size()==2&&runtimePlan.order==training::Order::InOrder,"In order was not saved and sent");
   press(MenuInput::Left);Check(saved()["reply"]["order"]==0&&runtimePlan.order==training::Order::Random,"Random was not saved and sent");
+  // Reply timing steps on past five frames, a delayed reply, saved and sent like the rest.
+  {reach("reply-timing");const int before=saved()["reply"]["timing"];for(int i=0;i<6;++i)press(MenuInput::Right);
+   Check(before+6>5&&saved()["reply"]["timing"]==before+6&&runtimePlan.timing==before+6,"A delayed reply timing was not saved and sent");
+   for(int i=0;i<6;++i)press(MenuInput::Left);}
   choose("reply-slot-1");reach("slot-weight");press(MenuInput::Right);
   Check(saved()["reply"]["slots"][1]["weight"]==2,"A slot's weight was not saved");
   press(MenuInput::Back);reach("reply-slot-1");press(MenuInput::Left);
