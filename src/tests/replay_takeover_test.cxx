@@ -5,6 +5,7 @@
 
 #include "../common/PictureThumb.hxx"
 #include "../common/ReplayTakeover.hxx"
+#include "../common/TaskHold.hxx"
 
 #include <cstdint>
 #include <vector>
@@ -231,6 +232,52 @@ void TestPictureThumb() {
 	CHECK(sf4e::picture::Difference(sf4e::picture::Thumb(), a) < 0);
 }
 
+// The game's pause state as 0x5DBAA0 runs it after the cadence (TaskHold.hxx): the update core's tasks suspended or
+// running, and its record of what it last did. A save keeps the tasks; HeldTasks keeps the record with them.
+struct PauseState {
+	bool suspended = false;
+	unsigned long record = 0;
+	void Update(unsigned flags) {
+		const unsigned long hold = (flags & sf4e::NativeTaskHoldFlags) != 0 ? 1 : 0;
+		if (hold != record) { suspended = hold != 0; record = hold; }
+	}
+};
+void TestHeldTasks() {
+	constexpr unsigned freeze = 0x8;
+	PauseState game;
+	// Paused (the replay's freeze), a take saves the battle with its tasks held.
+	game.Update(freeze);
+	CHECK(game.suspended && game.record == 1);
+	const bool savedSuspended = game.suspended;
+	sf4e::HeldTasks held;
+	held.Save(game.record);
+	// The opening clears the freeze and the tasks run; the count-in holds them, and play runs them again.
+	game.Update(0); CHECK(!game.suspended);
+	game.Update(freeze); game.Update(0);
+	CHECK(!game.suspended && game.record == 0);
+	// Retry while playing loads the tasks as saved, held, and with them the record: the opening runs them.
+	game.suspended = savedSuspended;
+	held.Load(game.record);
+	game.Update(0);
+	CHECK(!game.suspended && game.record == 0);
+	// Without the record the opening and the count-in leave them held (12-20: the Retry's count-in showed the frame
+	// played last), and only play after it runs them.
+	PauseState unrecorded;
+	unrecorded.suspended = savedSuspended;
+	unrecorded.Update(0); CHECK(unrecorded.suspended);
+	unrecorded.Update(freeze); CHECK(unrecorded.suspended);
+	unrecorded.Update(0); CHECK(!unrecorded.suspended);
+	// A save made while playing, loaded while paused: its tasks run, and the record says so.
+	PauseState paused;
+	paused.Update(freeze);
+	sf4e::HeldTasks playing;
+	playing.Save(0);
+	paused.suspended = false;
+	playing.Load(paused.record);
+	paused.Update(freeze);
+	CHECK(paused.suspended && paused.record == 1);
+}
+
 int main() {
 	TestSteps();
 	TestPhases();
@@ -241,5 +288,6 @@ int main() {
 	TestCountIn();
 	TestOpening();
 	TestPictureThumb();
+	TestHeldTasks();
 	return 0;
 }
