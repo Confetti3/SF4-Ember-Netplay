@@ -12,6 +12,7 @@
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <memory>
 namespace {
@@ -49,10 +50,13 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
             brand.brand==gamepads::Brand::Nintendo?"replay-prompts-nintendo":"replay-prompts-stick");
         checkStrip("Branded replay strip missing");
         // A glyph for each of the bar's seven buttons, RS (Hide), and Select and Y on the hint line.
-        Require(stripImages()==10,"The pad's strip did not draw a glyph for each bar button, Hide, Select and Y");
+        const int images=stripImages();
+        if(images!=10)std::fprintf(stderr,"replay strip prompt images: %d for brand %d\n",images,static_cast<int>(brand.brand));
+        Require(images==10,"The pad's strip did not draw a glyph for each bar button, Hide, Select and Y");
     }
     SetMenuPromptBrand(savedBrand);
     replay.pad=false;draw("replay-strip-keyboard");checkStrip("Replay strip missing at 1x");
+    if(stripImages()!=0)std::fprintf(stderr,"replay strip prompt images with the keys: %d\n",stripImages());
     Require(stripImages()==0,"The keyboard's strip drew pad glyphs");
     // The hint line names the player's own panel key.
     replay.panelKey=3;draw("replay-strip-panel-key");checkStrip("Replay strip missing with another panel key");replay.panelKey=netplay::DefaultPanelKey;
