@@ -2820,6 +2820,36 @@ msgstr "対戦中に使えるボタンとキー、位置のリセットと保存
 msgid "training.menu.disp.count"
 msgstr "{0}/{1}"
 
+msgid "training.menu.disp.live"
+msgstr "ライブビュー"
+
+msgid "training.menu.disp.live.value"
+msgstr "{0}を押し続ける"
+
+msgid "training.menu.disp.live.detail"
+msgstr "{0}を押し続けるとこのメニューが隠れ、戦いが見えます。離すと戻ります。"
+
+msgid "training.menu.preview"
+msgstr "プレビュー"
+
+msgid "training.menu.preview.meter"
+msgstr "描画されるフレームメーターです。"
+
+msgid "training.menu.preview.boxes"
+msgstr "戦闘に表示されるボックスです。"
+
+msgid "training.menu.preview.inputs"
+msgstr "入力の表示のしかたです。"
+
+msgid "training.menu.preview.data"
+msgstr "各項目を含むデータパネルです。"
+
+msgid "training.menu.preview.hud"
+msgstr "このサイズでのHUDの数字です。"
+
+msgid "training.menu.preview.live"
+msgstr "{0}を押し続ける：ライブビュー"
+
 msgid "training.menu.disp.meter"
 msgstr "フレームメーター"
 

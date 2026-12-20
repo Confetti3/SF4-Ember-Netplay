@@ -2820,6 +2820,36 @@ msgstr "Les boutons et touches actifs pendant le combat, et les touches qui rét
 msgid "training.menu.disp.count"
 msgstr "{0} sur {1}"
 
+msgid "training.menu.disp.live"
+msgstr "Vue en direct"
+
+msgid "training.menu.disp.live.value"
+msgstr "Maintenir {0}"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Maintenez {0} pour masquer ce menu et voir le combat. Relâchez pour revenir."
+
+msgid "training.menu.preview"
+msgstr "Aperçu"
+
+msgid "training.menu.preview.meter"
+msgstr "Le compteur de frames tel qu'il sera dessiné."
+
+msgid "training.menu.preview.boxes"
+msgstr "Les boîtes que le combat affichera."
+
+msgid "training.menu.preview.inputs"
+msgstr "Comment les touches seront affichées."
+
+msgid "training.menu.preview.data"
+msgstr "Le panneau Données avec ses éléments."
+
+msgid "training.menu.preview.hud"
+msgstr "Les chiffres du HUD à cette taille."
+
+msgid "training.menu.preview.live"
+msgstr "Maintenir {0} : vue en direct"
+
 msgid "training.menu.disp.meter"
 msgstr "Compteur de frames"
 

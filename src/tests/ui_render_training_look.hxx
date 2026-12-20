@@ -7,6 +7,7 @@
 #include "ui_render_support.hxx"
 #include "../common/Localization.hxx"
 #include "../ui/TrainingMenuDraw.hxx"
+#include "../ui/TrainingPreview.hxx"
 #include "../ui/TrainingPanel.hxx"
 #include "../ui/TrainingRows.hxx"
 #include "../ui/TrainingLab.hxx"
@@ -73,6 +74,20 @@ void ShootTrainingLook(sf4e::training::View& training,sf4e::training::Command& c
     int shortcutRows=0;
     for(const auto& card:cards)if(card.first.rfind("sc.",0)==0){++shortcutRows;Require(card.second.first.x>=panel.first.x-1&&card.second.second.x<=panel.second.x+1,"A Shortcut Settings row left its panel");}
     Require(shortcutRows>=8,"Shortcut Settings lost its rows");
+    // Screen Display: its rows in a column, the preview tile beside them (not on a narrow
+    // screen), a sample for the focused row, and the Live view row last and focusable.
+    open("display");
+    for(const char* id:{"disp.meter","disp.position","disp.hitboxes","disp.inputs","disp.data","disp.size","disp.live"}){
+        nav.Focus(id,rows);draw((std::string("training-look-preview-")+id).c_str());
+        if(narrow){Require(!cards.count("preview-tile"),"A narrow screen drew the preview tile");continue;}
+        const auto& shownPanel=cards.at("training-panel");
+        Require(cards.count("preview-tile")&&within(cards.at("preview-tile"),shownPanel),"The preview tile is not inside the panel");
+        Require(cards.count(id)&&cards.at(id).second.x<=cards.at("preview-tile").first.x,(std::string("A Screen Display row runs under the preview tile: ")+id).c_str());
+    }
+    Require(row("disp.live")&&row("disp.live")->enabled&&!row("disp.live")->value.empty()&&row("disp.live")->detail.find("{0}")==std::string::npos,"The Live view row has no value or a bare placeholder");
+    Require(training_look::SampleFor("disp.meter")==training_look::Sample::Meter&&training_look::SampleFor("disp.hitboxes")==training_look::Sample::Boxes&&
+        training_look::SampleFor("disp.inputs")==training_look::Sample::Inputs&&training_look::SampleFor("disp.data")==training_look::Sample::Data&&
+        training_look::SampleFor("disp.size")==training_look::Sample::Hud&&training_look::SampleFor("disp.live")==training_look::Sample::None,"A row has the wrong preview sample");
     // The mouse: the strip's right end steps to the next tab, a tab's name opens it, a
     // value's right arrow steps it, and a click outside the panel closes the menu.
     open("dummy");

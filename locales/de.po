@@ -2820,6 +2820,36 @@ msgstr "Die Tasten, die im Kampf wirken, und die Tasten, die die Position zurüc
 msgid "training.menu.disp.count"
 msgstr "{0} von {1}"
 
+msgid "training.menu.disp.live"
+msgstr "Live-Ansicht"
+
+msgid "training.menu.disp.live.value"
+msgstr "{0} halten"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Halte {0}, um dieses Menü auszublenden und den Kampf zu sehen. Beim Loslassen kommt es zurück."
+
+msgid "training.menu.preview"
+msgstr "Vorschau"
+
+msgid "training.menu.preview.meter"
+msgstr "Die Frame-Anzeige so, wie sie gezeichnet wird."
+
+msgid "training.menu.preview.boxes"
+msgstr "Die Boxen, die der Kampf zeigt."
+
+msgid "training.menu.preview.inputs"
+msgstr "So werden die Eingaben angezeigt."
+
+msgid "training.menu.preview.data"
+msgstr "Das Datenfenster mit seinen Teilen."
+
+msgid "training.menu.preview.hud"
+msgstr "Die Zahlen der HUD in dieser Größe."
+
+msgid "training.menu.preview.live"
+msgstr "{0} halten: Live-Ansicht"
+
 msgid "training.menu.disp.meter"
 msgstr "Frame-Anzeige"
 

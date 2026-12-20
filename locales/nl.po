@@ -2820,6 +2820,36 @@ msgstr "De knoppen en toetsen die tijdens het gevecht werken, en de toetsen die 
 msgid "training.menu.disp.count"
 msgstr "{0} van {1}"
 
+msgid "training.menu.disp.live"
+msgstr "Live-weergave"
+
+msgid "training.menu.disp.live.value"
+msgstr "Houd {0} ingedrukt"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Houd {0} ingedrukt om dit menu te verbergen en het gevecht te zien. Laat los om terug te keren."
+
+msgid "training.menu.preview"
+msgstr "Voorbeeld"
+
+msgid "training.menu.preview.meter"
+msgstr "De framemeter zoals hij getekend wordt."
+
+msgid "training.menu.preview.boxes"
+msgstr "De boxen die het gevecht toont."
+
+msgid "training.menu.preview.inputs"
+msgstr "Hoe de invoer wordt getoond."
+
+msgid "training.menu.preview.data"
+msgstr "Het datapaneel met zijn onderdelen."
+
+msgid "training.menu.preview.hud"
+msgstr "De getallen van de HUD op deze grootte."
+
+msgid "training.menu.preview.live"
+msgstr "Houd {0} ingedrukt: live-weergave"
+
 msgid "training.menu.disp.meter"
 msgstr "Framemeter"
 

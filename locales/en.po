@@ -2826,6 +2826,36 @@ msgstr "The buttons and keys that work over the fight, and the keys that reset a
 msgid "training.menu.disp.count"
 msgstr "{0} of {1}"
 
+msgid "training.menu.disp.live"
+msgstr "Live view"
+
+msgid "training.menu.disp.live.value"
+msgstr "Hold {0}"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Hold {0} to hide this menu and look at the fight. Let go to come back."
+
+msgid "training.menu.preview"
+msgstr "Preview"
+
+msgid "training.menu.preview.meter"
+msgstr "The frame meter as it will draw."
+
+msgid "training.menu.preview.boxes"
+msgstr "The boxes the fight will show."
+
+msgid "training.menu.preview.inputs"
+msgstr "How the inputs will be shown."
+
+msgid "training.menu.preview.data"
+msgstr "The Data panel with its parts."
+
+msgid "training.menu.preview.hud"
+msgstr "The HUD's numbers at this size."
+
+msgid "training.menu.preview.live"
+msgstr "Hold {0}: Live view"
+
 msgid "training.menu.disp.meter"
 msgstr "Frame meter"
 

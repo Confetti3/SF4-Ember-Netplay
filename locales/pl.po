@@ -2820,6 +2820,36 @@ msgstr "Przyciski i klawisze działające w walce oraz klawisze przywracające i
 msgid "training.menu.disp.count"
 msgstr "{0} z {1}"
 
+msgid "training.menu.disp.live"
+msgstr "Podgląd na żywo"
+
+msgid "training.menu.disp.live.value"
+msgstr "Przytrzymaj {0}"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Przytrzymaj {0}, aby ukryć to menu i zobaczyć walkę. Po puszczeniu menu wróci."
+
+msgid "training.menu.preview"
+msgstr "Podgląd"
+
+msgid "training.menu.preview.meter"
+msgstr "Miernik klatek tak, jak zostanie narysowany."
+
+msgid "training.menu.preview.boxes"
+msgstr "Boxy, które pokaże walka."
+
+msgid "training.menu.preview.inputs"
+msgstr "Jak będą pokazywane wejścia."
+
+msgid "training.menu.preview.data"
+msgstr "Panel danych z jego częściami."
+
+msgid "training.menu.preview.hud"
+msgstr "Liczby na HUD w tym rozmiarze."
+
+msgid "training.menu.preview.live"
+msgstr "Przytrzymaj {0}: podgląd na żywo"
+
 msgid "training.menu.disp.meter"
 msgstr "Miernik klatek"
 

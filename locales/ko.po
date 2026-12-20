@@ -2820,6 +2820,36 @@ msgstr "대전 중에 쓰는 버튼과 키, 위치 초기화와 저장 키."
 msgid "training.menu.disp.count"
 msgstr "{0}/{1}"
 
+msgid "training.menu.disp.live"
+msgstr "라이브 보기"
+
+msgid "training.menu.disp.live.value"
+msgstr "{0} 누르기"
+
+msgid "training.menu.disp.live.detail"
+msgstr "{0}을(를) 누르고 있으면 이 메뉴가 숨겨지고 대전이 보입니다. 놓으면 돌아옵니다."
+
+msgid "training.menu.preview"
+msgstr "미리보기"
+
+msgid "training.menu.preview.meter"
+msgstr "그려질 프레임 미터입니다."
+
+msgid "training.menu.preview.boxes"
+msgstr "대전에 표시될 박스입니다."
+
+msgid "training.menu.preview.inputs"
+msgstr "입력이 표시되는 방식입니다."
+
+msgid "training.menu.preview.data"
+msgstr "각 항목이 있는 데이터 패널입니다."
+
+msgid "training.menu.preview.hud"
+msgstr "이 크기의 HUD 숫자입니다."
+
+msgid "training.menu.preview.live"
+msgstr "{0} 누르기: 라이브 보기"
+
 msgid "training.menu.disp.meter"
 msgstr "프레임 미터"
 
