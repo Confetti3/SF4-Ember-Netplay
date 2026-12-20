@@ -44,7 +44,9 @@
 // (StartHoldShown, StartHoldFill). With the menu open there is no hold: the
 // release closes it. A Back pressed under such a Start does nothing here and
 // the Start then opens nothing either; it stays the gesture's until let go.
-// Under the call and under the pause Start is the game's, as ever. A Back that goes down while the game is
+// Under the call and under the pause Start is the game's, as ever, except
+// that a tap still closes the menu when it is open over the pause (Ember holds
+// every button then, so the game never had that Start). A Back that goes down while the game is
 // paused is its menu's, and neither resets nor saves however it ends. With
 // the controls open, Back alone does nothing here: inside them the menu's
 // own Back button goes back.
@@ -187,7 +189,7 @@ public:
 private:
     // Start pressed with Back up: a tap or a hold (see the top of this file).
     void StartAlone(TrainingPadEvents& events, bool back, bool start, bool open, double now, TrainingCall call, bool paused) {
-        if (start && !start_ && !back && call == TrainingCall::None && !paused && (startTaps_ || open)) {
+        if (start && !start_ && !back && call == TrainingCall::None && (!paused || open) && (startTaps_ || open)) {
             alone_ = true; aloneOpen_ = open; aloneSpent_ = false; aloneAt_ = now; events.pressed = true;
         }
         if (!alone_) return;

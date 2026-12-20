@@ -110,6 +110,11 @@ int main() {
         CHECK(!Owned(e));
         e = pad.Step(0, .1, false, TrainingCall::None, true);
         CHECK(!e.open && !e.startTap);
+        // The menu open over the game's pause: a tap still closes it, and the
+        // game never gets that Start (Ember holds every button while it is open).
+        pad.Step(PhysicalStart, .01, true, TrainingCall::None, true);
+        e = pad.Step(0, .1, true, TrainingCall::None, true);
+        CHECK(e.close && e.startTap && !e.open && Owned(e));
         for (const TrainingCall call : {TrainingCall::Called, TrainingCall::GoNow}) {
             e = pad.Step(PhysicalStart, .01, false, call);
             CHECK(!Owned(e));
