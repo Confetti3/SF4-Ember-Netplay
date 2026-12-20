@@ -386,6 +386,7 @@ void StressAtlas(Renderer& renderer, int iterations, unsigned seed) {
 #include "ui_render_room_points.hxx"
 #include "ui_render_random_card.hxx"
 #include "ui_render_training.hxx"
+#include "ui_render_training_look.hxx"
 #include "ui_render_overlay.hxx"
 #include "ui_render_training_room.hxx"
 #include "ui_render_replays.hxx"
@@ -831,8 +832,11 @@ int main(int argc, char** argv) {
                     }
                     if(mode==1){
                         auto* flyout=FindWindow("###TrainingControls");
-                        Require(flyout->Size.x<=size.w*.8f+1&&flyout->Size.y<=size.h*.8f+1,"Training flyout covers too much game");
-                        Require(std::abs(flyout->Pos.x*2+flyout->Size.x-size.w)<=2&&std::abs(flyout->Pos.y*2+flyout->Size.y-size.h)<=2,"Training flyout is not centred");
+                        // The row table's pages take the whole screen (the SF6-style look); Music,
+                        // the phone remote and the readers keep the centred window.
+                        const bool whole=flyout->Pos.x<=1&&flyout->Pos.y<=1&&flyout->Size.x>=size.w-1&&flyout->Size.y>=size.h-1;
+                        Require(whole||(flyout->Size.x<=size.w*.8f+1&&flyout->Size.y<=size.h*.8f+1),"Training flyout covers too much game");
+                        Require(whole||(std::abs(flyout->Pos.x*2+flyout->Size.x-size.w)<=2&&std::abs(flyout->Pos.y*2+flyout->Size.y-size.h)<=2),"Training flyout is not centred");
                         // Laid out to the window's edges, its hint bar over the bottom padding.
                         Require(flyout->ScrollMax.y<flyout->WindowPadding.y+1,"Training footer displaced by overflowing content");
                         for(auto* window:GImGui->Windows){
@@ -1335,6 +1339,7 @@ int main(int argc, char** argv) {
             }
             CheckHomeRendering(shell,view,mode,size,draw);
             ShootTraining(training,fighters,trainingCommand,acceptTraining,mode,size,draw,io,[&](float dpi){ApplyTheme(dpi);renderer.Invalidate();});
+            ShootTrainingLook(training,trainingCommand,mode,size,draw);
             CheckOverlayVisibility(training,overlayLayers,overlayTooltip,mode,draw);
             ShootReplayControls(training,overlayLayers,mode,size.h,draw);
             ShootCameraPanel(cameraAvailable,cameraCover,cameraBar,cameraMusic,cameraShell,overlayLayers,mode,draw);

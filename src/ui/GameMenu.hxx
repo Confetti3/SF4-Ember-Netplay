@@ -316,6 +316,14 @@ public:
     int tab=-1;
     // The screen shows a current tab on a strip over its rows.
     bool HasCurrentTab() const { return tab>=0&&tab<static_cast<int>(tabs.size()); }
+    // The body lays out the whole window (the Training menu, TrainingMenuDraw.cxx):
+    // the menu draws no header, tab strip or hint bar of its own, the body draws
+    // its own strip, description and hints, and the strip is no stop above the
+    // rows. LB and RB still step `tabs`; the value panel opens where bodyChoices says.
+    bool fullWindow=false;
+    // A hint a full-window body drew was pressed: its button counts on the next
+    // frame, as a press on the hint bar's does.
+    void PressHint(unsigned press){hintPress_|=press;}
     bool listEnabled=true, ownsBack=false, customDetail=false;
     unsigned additionalInput=0;
     // A toast holds focus (the shell's toasts): the list gets no input, and
@@ -423,6 +431,8 @@ private:
     // A screen's own body in place of the cards, the footer of the shell's
     // own rows (MenuEntry::footer) under it, and its value panel.
     void DrawBody(Frame& f, v2::Box content);
+    // With fullWindow: the body over the whole window, then its value panel.
+    void DrawFullWindow(Frame& f);
     // The cards and, beside them, the focused card's detail or Home's player
     // card and news; then the value panel and the list card over them.
     void DrawCards(Frame& f, v2::Box content);

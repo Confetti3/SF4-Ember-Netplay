@@ -82,6 +82,8 @@ struct TrainingRow {
     // What the value reads while get is -1 (a setting not yet read, or one
     // this row names but never picks).
     std::function<std::string(const RowContext&)> unknown;
+    // The buttons and keys a Shortcut Settings row names ("View + Down", "F7, LB + RB"), drawn beside it.
+    std::function<std::string(const RowContext&)> keys;
 };
 // Every row the table holds, in the order each page shows them.
 const std::vector<TrainingRow>& Rows();
@@ -107,6 +109,8 @@ void RestoreDefaults(const std::string& page, const RowContext& context);
 // Marks the entries whose value is not what Restore default puts back
 // (MenuEntry::valueHighlighted), so the menu draws them in the value colour.
 void MarkChanged(const std::string& page, const RowContext& context, std::vector<MenuEntry>& entries);
+// The keys a row names (TrainingRow::keys), or nothing.
+std::string Keys(const std::string& id, const RowContext& context);
 // X on the pad: a toggle flips, and a row with an On/Off part (a slot) turns it
 // the other way. False when the row has neither or cannot change now.
 bool Flip(const std::string& id, const RowContext& context);

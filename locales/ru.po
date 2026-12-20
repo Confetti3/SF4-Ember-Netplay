@@ -2985,6 +2985,18 @@ msgstr "Все настройки этой страницы возвращают
 msgid "training.menu.restored"
 msgstr "Настройки сброшены"
 
+msgid "training.menu.rev.shared"
+msgstr "Общее для всех трёх"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Удерживать: меню игры"
+
+msgid "training.menu.hint.flip"
+msgstr "Вкл. / Выкл."
+
+msgid "training.menu.live"
+msgstr "Удерживать: живой вид"
+
 msgid "training.position.saved"
 msgstr "Позиция сохранена."
 

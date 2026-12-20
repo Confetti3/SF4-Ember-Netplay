@@ -298,7 +298,7 @@ void GameMenu::ReadFrame(Frame& f) {
     {const auto open=std::find_if(entries.begin(),entries.end(),[&](const MenuEntry& e){return e.id==navigation.DialogId();});
      // As the value panel last drew it (its column's width), else as the popup does.
      navigation.choiceColumns=navigation.Choosing()&&open!=entries.end()?(open->popout?1:valuesAcross_?valuesAcross_:MenuChoiceLayout(open->choices).across):1;}
-    navigation.SetStrip(HasCurrentTab());
+    navigation.SetStrip(HasCurrentTab()&&!fullWindow);
     f.action=toast?MenuAction{}:navigation.Update(menuInput,entries,f.columns,true,true);
     f.acceptEditText=f.action.kind==MenuAction::SubmitText;
     if(f.acceptEditText)f.action={};

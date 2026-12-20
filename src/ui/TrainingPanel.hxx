@@ -31,7 +31,13 @@ bool BeginLabWindow(const std::string& title, int width, float tabs = 0);
 void EndLabWindow();
 // Shared by the live overlay and render tests; owns its geometry and input
 // focus. `width` is the player's Training controls width (PlayerPreferences).
+// The pages of the row table draw in the SF6-style look over the whole screen
+// (TrainingMenuDraw.hxx); Music, the phone remote and the readers keep the
+// centred window, `width` wide (TrainingFlyoutWidth).
 void DrawTrainingFlyout(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {}, int width = netplay::TrainingWidthAuto, const PanelMusic& music = {});
+// Live view: LT (Tab on the keyboard) held on Screen Display hides the
+// controls this frame, so the fight and the training HUD show as they are.
+bool TrainingLiveView();
 // The Training controls' width on a screen `screen` wide at interface scale
 // `scale`, for `width` (PlayerPreferences::trainingWidth). Auto keeps the 820
 // they always had on a screen under 1600 units wide (a Steam Deck's is 1280),

@@ -820,7 +820,8 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     sf4e::ui::OverlayLayersView layers;
     layers.shellVisible = presentation.Visible(); layers.shellAvailable = presentation.Available(); layers.exporting = exporting;
     const bool trainingOpen = s_trainingControls.Open();
-    layers.trainingControlsOpen = trainingOpen; layers.nativePaused = nativePaused;
+    // Live view hides the controls while it is held, so the passive HUD draws as with them shut.
+    layers.trainingControlsOpen = trainingOpen && !sf4e::ui::TrainingLiveView(); layers.nativePaused = nativePaused;
     layers.focused = focused; layers.trainingHud = trainingHud;
     layers.matchActive = frame->ggpoSessionActive; layers.matchWaitsForMenu = snapshot.matchWaitsForMenu;
     layers.showMatchHud = snapshot.preferences.showMatchHud;

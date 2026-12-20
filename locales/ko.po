@@ -2985,6 +2985,18 @@ msgstr "이 페이지의 모든 설정이 처음 상태로 돌아갑니다. 슬�
 msgid "training.menu.restored"
 msgstr "기본값으로 복원했습니다"
 
+msgid "training.menu.rev.shared"
+msgstr "세 가지 공통"
+
+msgid "training.menu.hint.game_menu"
+msgstr "길게: 게임 메뉴"
+
+msgid "training.menu.hint.flip"
+msgstr "켜기 / 끄기"
+
+msgid "training.menu.live"
+msgstr "길게: 라이브 보기"
+
 msgid "training.position.saved"
 msgstr "위치를 저장했습니다."
 

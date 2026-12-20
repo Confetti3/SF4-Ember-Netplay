@@ -2985,6 +2985,18 @@ msgstr "Jede Einstellung dieser Seite wird wieder wie am Anfang. Plätze, Aufnah
 msgid "training.menu.restored"
 msgstr "Standardwerte wiederhergestellt"
 
+msgid "training.menu.rev.shared"
+msgstr "Für alle drei gleich"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Halten: Spielmenü"
+
+msgid "training.menu.hint.flip"
+msgstr "An / Aus"
+
+msgid "training.menu.live"
+msgstr "Halten: Live-Ansicht"
+
 msgid "training.position.saved"
 msgstr "Position gespeichert."
 

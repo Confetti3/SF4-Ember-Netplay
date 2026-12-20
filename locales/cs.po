@@ -2985,6 +2985,18 @@ msgstr "Každé nastavení na této stránce se vrátí do původního stavu. Sl
 msgid "training.menu.restored"
 msgstr "Výchozí obnoveno"
 
+msgid "training.menu.rev.shared"
+msgstr "Společné pro všechny tři"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Podržet: nabídka hry"
+
+msgid "training.menu.hint.flip"
+msgstr "Zap. / Vyp."
+
+msgid "training.menu.live"
+msgstr "Podržet: živý pohled"
+
 msgid "training.position.saved"
 msgstr "Pozice uložena."
 

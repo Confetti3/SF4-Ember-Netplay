@@ -2985,6 +2985,18 @@ msgstr "Ogni impostazione di questa pagina torna com'era all'inizio. Slot, regis
 msgid "training.menu.restored"
 msgstr "Predefiniti ripristinati"
 
+msgid "training.menu.rev.shared"
+msgstr "Comune a tutti e tre"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Tieni premuto: menu del gioco"
+
+msgid "training.menu.hint.flip"
+msgstr "Sì / No"
+
+msgid "training.menu.live"
+msgstr "Tieni premuto: vista dal vivo"
+
 msgid "training.position.saved"
 msgstr "Posizione salvata."
 

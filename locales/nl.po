@@ -2985,6 +2985,18 @@ msgstr "Elke instelling op deze pagina gaat terug naar hoe die eerst was. Slots,
 msgid "training.menu.restored"
 msgstr "Standaardwaarden hersteld"
 
+msgid "training.menu.rev.shared"
+msgstr "Gelijk voor alle drie"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Ingedrukt: spelmenu"
+
+msgid "training.menu.hint.flip"
+msgstr "Aan / Uit"
+
+msgid "training.menu.live"
+msgstr "Ingedrukt: live weergave"
+
 msgid "training.position.saved"
 msgstr "Positie opgeslagen."
 
