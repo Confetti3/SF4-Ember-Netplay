@@ -13,6 +13,9 @@
 //             tables; back in the replay its pad system is as it was before.
 //   Stand, Block, Low   P2 taken and still, P1 the dummy, one Retry apart:
 //             blocking walks P1 away, and a low block is another stance.
+//   Followed2 one Retry on, P2 played as recorded and P1 following, then
+//             back to the replay from that frame (Recorded2): equal, so the
+//             fighter not taken plays its recording whichever side is taken.
 //   Select    the game's Select (its half speed flag flipped, as 0x484170
 //             does) opens the side picker and pauses the replay there; Select
 //             again shuts it and the replay plays on at its speed. Opened
@@ -59,7 +62,7 @@ using replaytransport::Command;
 using takeover::Phase;
 
 enum class Stage { Listing, Watch, Watching, Done };
-enum class Pass { Waiting, Followed, Taken, Retried, Recorded, Stand, Block, Low, Select, Picking, Shut, PickAgain, SelectTaken, SelectRetried,
+enum class Pass { Waiting, Followed, Taken, Retried, Recorded, Stand, Block, Low, Followed2, Recorded2, Select, Picking, Shut, PickAgain, SelectTaken, SelectRetried,
 	Replay, RoundEnd, Held, Again, Back, Over };
 // What the fighter taken does: nothing, what was recorded, or a walk right then left.
 enum class Own { Nothing, Recording, Walk };
@@ -180,6 +183,9 @@ void Report() {
 	const int followed = Differing(f[Pass::Followed], f[Pass::Recorded], common);
 	Say(followed == 0 && common > kPass * 2 / 3, "the fighter taken and the other follow the recording",
 		std::to_string(followed) + " of " + std::to_string(common) + " frames differ");
+	const int followed2 = Differing(f[Pass::Followed2], f[Pass::Recorded2], common);
+	Say(followed2 == 0 && common > kPass * 2 / 3, "with Player 2 taken, Player 1 follows the recording",
+		std::to_string(followed2) + " of " + std::to_string(common) + " frames differ");
 	const int live = Differing(f[Pass::Taken], f[Pass::Recorded], common);
 	Say(live > 10, "the player's input reaches the fighter taken", std::to_string(live) + " of " + std::to_string(common) + " frames differ from the recording");
 	const int retried = Differing(f[Pass::Taken], f[Pass::Retried], common);
@@ -242,11 +248,18 @@ void Passes(const replaytransport::View& view) {
 		if (keep(Pass::Block, Phase::Playing)) Next(Pass::Low, Own::Nothing, {Command::TakeoverOther, Command::TakeoverPrimary});
 		break;
 	case Pass::Low:
-		if (!keep(Pass::Low, Phase::Playing)) break;
+		// Other back to following the replay, and Retry: P2 plays its recording, P1 follows.
+		if (keep(Pass::Low, Phase::Playing)) Next(Pass::Followed2, Own::Recording, {Command::TakeoverOther, Command::TakeoverPrimary});
+		break;
+	case Pass::Followed2:
+		if (keep(Pass::Followed2, Phase::Playing)) Next(Pass::Recorded2, Own::Nothing, {Command::TakeoverSecondary});
+		break;
+	case Pass::Recorded2:
+		// Back in the replay from the same frame; then Select is tried.
+		if (!keep(Pass::Recorded2, Phase::Off)) break;
 		Report();
 		s.roundEnd = view.roundFrames[view.round];
-		// Other back to following the replay, and back to the replay, where Select is tried.
-		Next(Pass::Select, Own::Nothing, {Command::TakeoverOther, Command::TakeoverSecondary});
+		Next(Pass::Select, Own::Nothing, {});
 		break;
 	case Pass::Select:
 		// Back in the replay, playing under Ember's controls: Select.
