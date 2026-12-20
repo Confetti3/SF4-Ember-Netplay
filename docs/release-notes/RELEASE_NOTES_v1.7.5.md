@@ -21,3 +21,16 @@
 - In Training, Back pressed while Left or Right is held now resets to that side's corner instead of to the saved position, and does not save. Hold Down too to put your own back to the wall. Back on its own resets and saves as before.
 - Input delay is chosen from 1 to 5 frames (2 to 5 with Lower input lag on). 0 is no longer offered, because with under one frame of combined delay your opponent's game stutters.
 - Battle setup has a new Opponent's delay row under Input delay: the least delay you ask your opponent to play at. It starts on Safe, one frame (two with Lower input lag on), and can be set from 1 to 5 (2 to 5 with Lower input lag on). Rooms on this build and older builds do not mix: everyone in a room needs this build.
+
+## Training: a new menu
+
+- Tap Start in Training to open the Training menu, and tap it again to close it. Hold Start for half a second to get the game's own pause menu instead; a bar on the screen fills while you hold. F6 still opens the menu on the keyboard.
+- The menu now has six tabs: Basic Settings, Dummy Settings, Recording Settings, Reversal Settings, Screen Display and Combo Check. LB and RB (Q and E on the keyboard) step through them, and the menu opens on the tab you used last. The old Home list is gone. Position, Music, Phone remote, the dummy's gauges, Ultra music and Hakan's oil moved to Basic Settings; Frame data, HUD, Hitboxes, Data panel and Input history moved to Screen Display; Dummy reply became Reversal Settings and Dummy recording became Recording Settings.
+- Shortcut Settings, a row on Basic Settings, lists every shortcut with an On or Off switch and its button and key: the menu tap, the game menu hold, the position reset and save, the corners, record, play and Hide HUD. A shortcut that is Off does nothing. The menu tap cannot be turned Off while the pad has no other button for the menu.
+- The dummy can now answer in three ways at once: on wake-up, on block and on hit. Each has its own On or Off, reply, timing, chance and vary stance; the slots and their order are shared. An older Training file carries its single reply over to the matching ones.
+- Recording can start on your first input instead of after standby, and a countdown of 1, 3 or 5 seconds can run first.
+- X (F on the keyboard) turns a switch On or Off on any row. View on a pad (Delete on the keyboard) asks, with Cancel selected first, whether to put the page's settings back to their defaults; recordings, slots and the saved position are kept.
+- The function button (View on an Xbox pad) now resets or saves the position when you let go, not while it is held. In a replay taken over, its "back to the replay" press fires on release too.
+- Not in this build yet: the preview tile on Screen Display, holding LT to look at the fight without the menu, and the new full-screen look of the menu. The menu is drawn in the older window for now.
+
+What was tested: the local suite for the pad gesture, the menu rows, the saved settings, the journeys, the rendering and the language catalogs. Helper network tests were not part of this change. Nothing here has been played yet: Start's tap and hold against the game's own pause, holding the function button on a real pad, the three reversals against a real dummy, and the recording countdown against real frames are still to be seen in a match.
