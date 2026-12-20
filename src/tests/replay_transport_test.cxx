@@ -474,10 +474,12 @@ void TestJump() {
 // A frame back, played as the game runs it: the flags a battle update starts
 // with decide whether it simulates a frame; the cadence, during the update,
 // writes the freeze bit for the next one (clear while a jump plays); a jump
-// back loads its snapshot and plays to its goal, and lands after the update
-// that reaches it. Each press has to stand one frame further back, paused, and
-// stay there: without LandedFlags the update after the landing played on and
-// every press jumped to the same frame.
+// back loads its snapshot before an update, which plays the snapshot's frame,
+// so it plays at least one, and lands after the update that reaches its goal.
+// Each press has to stand one frame further back, paused, and stay there:
+// without LandedFlags the update after the landing played on and every press
+// jumped to the same frame; without SnapshotFor and Reachable a press onto the
+// snapshot's own frame stood one past it, on the frame it began from.
 struct FrameBackBattle {
 	Transport transport;
 	unsigned flags = 0;
@@ -491,14 +493,16 @@ struct FrameBackBattle {
 	bool StepBack(int snapshot) {
 		JumpFrom from;
 		from.at = {0, frame}; from.paused = transport.Paused();
-		from.roundFrames[0] = 1000; from.earliest[0] = snapshot;
+		from.roundFrames[0] = 1000; from.earliest[0] = Reachable(snapshot);
 		JumpGoal goal;
 		if (!Jump(Command::StepBack, from, goal)) return false;
+		// The playback loads the latest snapshot the goal is reached from; the round has only this one.
+		if (snapshot > SnapshotFor(goal.to.frame)) return false;
 		if (!goal.play && !transport.Paused()) transport.Apply(Command::TogglePause);
 		// The update the press is taken in runs as its flags say and clears the bit for the next; then the snapshot loads.
 		Update(true);
 		frame = snapshot; flags = 0;
-		while (frame < goal.to.frame) Update(true);
+		do Update(true); while (frame < goal.to.frame);
 		flags = LandedFlags(flags, goal.play);
 		for (int tick = 0; tick < 10; ++tick) Update(false);
 		return true;
@@ -513,10 +517,11 @@ void TestFrameBackLands() {
 		CHECK(battle.StepBack(120));
 		CHECK(battle.frame == expect && battle.transport.Paused());
 	}
-	// The round's first snapshot is as far back as it goes.
-	battle.frame = 121;
-	CHECK(battle.StepBack(120) && battle.frame == 120);
-	CHECK(!battle.StepBack(120) && battle.frame == 120);
+	// One frame after the round's first snapshot is as far back as it goes, and a press there stays.
+	battle.frame = 122;
+	CHECK(battle.StepBack(120) && battle.frame == 121);
+	CHECK(!battle.StepBack(120) && battle.frame == 121);
+	CHECK(SnapshotFor(121) == 120 && Reachable(120) == 121 && Reachable(-1) == -1);
 	// A jump that plays on leaves the flags as the cadence wrote them.
 	CHECK(LandedFlags(0, true) == 0 && LandedFlags(kPauseOrHold, true) == kPauseOrHold);
 	CHECK(LandedFlags(0, false) == kReplayFreeze && LandedFlags(kPauseOrHold, false) == (kPauseOrHold | kReplayFreeze));
