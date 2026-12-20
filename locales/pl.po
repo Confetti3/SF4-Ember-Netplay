@@ -2970,6 +2970,15 @@ msgstr "Najpierw nagraj combo."
 msgid "training.countdown"
 msgstr "Nagrywanie się zaczyna"
 
+msgid "training.menu.restore"
+msgstr "Przywróć domyślne"
+
+msgid "training.menu.restore.detail"
+msgstr "Każde ustawienie na tej stronie wraca do początkowego. Sloty, nagrania i zapisana pozycja zostają."
+
+msgid "training.menu.restored"
+msgstr "Przywrócono domyślne"
+
 msgid "training.position.saved"
 msgstr "Pozycja zapisana."
 

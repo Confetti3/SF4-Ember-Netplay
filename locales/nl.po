@@ -2970,6 +2970,15 @@ msgstr "Neem eerst een combo op."
 msgid "training.countdown"
 msgstr "Opname begint"
 
+msgid "training.menu.restore"
+msgstr "Standaardwaarden herstellen"
+
+msgid "training.menu.restore.detail"
+msgstr "Elke instelling op deze pagina gaat terug naar hoe die eerst was. Slots, opnames en de opgeslagen positie blijven."
+
+msgid "training.menu.restored"
+msgstr "Standaardwaarden hersteld"
+
 msgid "training.position.saved"
 msgstr "Positie opgeslagen."
 

@@ -2970,6 +2970,15 @@ msgstr "Grave um combo primeiro."
 msgid "training.countdown"
 msgstr "A gravação começa"
 
+msgid "training.menu.restore"
+msgstr "Restaurar padrões"
+
+msgid "training.menu.restore.detail"
+msgstr "Todas as configurações desta página voltam ao início. Slots, gravações e a posição salva ficam."
+
+msgid "training.menu.restored"
+msgstr "Padrões restaurados"
+
 msgid "training.position.saved"
 msgstr "Posição salva."
 

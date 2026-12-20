@@ -35,6 +35,8 @@ enum class RowKind {
     Reader, // Select opens its words in the reader (a player's input history)
 };
 struct TrainingRow {
+    // For a value row with an On/Off part (a slot): whether it is on, so X turns it the other way.
+    std::function<bool(const RowContext&)> on;
     const char* id = "";
     // The page the row is on (the Training menu's screen id).
     const char* page = "";
@@ -98,6 +100,13 @@ bool Apply(const MenuAction& action, const RowContext& context);
 const std::vector<const char*>& Tabs();
 // Whether a page is one of the tabs.
 bool IsTab(const std::string& page);
+// Restore default (TrainingPageDefaults.cxx): whether a page has settings to
+// put back, and putting them back.
+bool HasDefaults(const std::string& page);
+void RestoreDefaults(const std::string& page, const RowContext& context);
+// X on the pad: a toggle flips, and a row with an On/Off part (a slot) turns it
+// the other way. False when the row has neither or cannot change now.
+bool Flip(const std::string& id, const RowContext& context);
 // The carousels' modes, kept for the session: Recording's (0 Record, 1 Playback) and Reversal's (0 Wake-up, 1 On block, 2 On hit).
 int& RecordingMode();
 int& ReversalMode();

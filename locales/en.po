@@ -2976,6 +2976,15 @@ msgstr "Record a combo first."
 msgid "training.countdown"
 msgstr "Recording starts"
 
+msgid "training.menu.restore"
+msgstr "Restore defaults"
+
+msgid "training.menu.restore.detail"
+msgstr "Every setting on this page goes back to how it was at first. Slots, recordings and the saved position stay."
+
+msgid "training.menu.restored"
+msgstr "Defaults restored"
+
 msgid "training.position.saved"
 msgstr "Position saved."
 

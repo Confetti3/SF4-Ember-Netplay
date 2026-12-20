@@ -113,6 +113,7 @@ std::vector<TrainingRow> ReversalRows() {
         row.id = Intern("slots." + std::to_string(n)); row.page = "reply-slots"; row.kind = RowKind::Value; row.label = "training.reply.slot"; row.detail = "training.reply.slot.detail";
         row.name = [n](const RowContext&) { return loc::Tf("training.reply.slot", n + 1); };
         row.text = [n](const RowContext&) { return SlotText(training_lab::State().slots[n]); };
+        row.on = [n](const RowContext&) { return training_lab::State().slots[n].on; };
         row.adjust = [n](const RowContext& c, int delta) {
             auto& slot = training_lab::State().slots[n];
             if (slot.moves.empty()) return;

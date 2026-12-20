@@ -2970,6 +2970,15 @@ msgstr "Nejprve nahraj kombo."
 msgid "training.countdown"
 msgstr "Nahrávání začne"
 
+msgid "training.menu.restore"
+msgstr "Obnovit výchozí"
+
+msgid "training.menu.restore.detail"
+msgstr "Každé nastavení na této stránce se vrátí do původního stavu. Sloty, nahrávky a uložená pozice zůstanou."
+
+msgid "training.menu.restored"
+msgstr "Výchozí obnoveno"
+
 msgid "training.position.saved"
 msgstr "Pozice uložena."
 

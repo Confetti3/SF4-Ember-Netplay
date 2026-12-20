@@ -2970,6 +2970,15 @@ msgstr "먼저 콤보를 녹화하세요."
 msgid "training.countdown"
 msgstr "녹화 시작까지"
 
+msgid "training.menu.restore"
+msgstr "기본값으로 복원"
+
+msgid "training.menu.restore.detail"
+msgstr "이 페이지의 모든 설정이 처음 상태로 돌아갑니다. 슬롯, 녹화, 저장한 위치는 그대로입니다."
+
+msgid "training.menu.restored"
+msgstr "기본값으로 복원했습니다"
+
 msgid "training.position.saved"
 msgstr "위치를 저장했습니다."
 

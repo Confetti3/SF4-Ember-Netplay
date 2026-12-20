@@ -52,6 +52,8 @@ void SetTab(const std::string& tab){if(lab.tab!=tab){lab.tab=tab;Save();}}
 GameMenu trainingMenu; bool showRecordings=false, offerOverwrite=false, showMusic=false, openMusic=false;
 // The lab window's padding at its sides, in interface units.
 constexpr float FlyoutPadding=16;
+// The row Restore default asks its question on.
+constexpr const char* RestoreId="restore.defaults";
 }
 MenuNavigation& TrainingNavigation() { return trainingMenu.navigation; }
 void AskTrainingMusic() { showMusic=openMusic=true; }
@@ -102,7 +104,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  Load();
  auto& nav=trainingMenu.navigation;
  static std::uint64_t generation=0,pending=0;
- static bool returnAfter=false,fresh=true;
+ static bool returnAfter=false,fresh=true,askRestore=false;
  static std::string error;
  static int lastFrame=-2;
  if(lastFrame!=ImGui::GetFrameCount()-1){pending=0;returnAfter=false;fresh=true;nav.Cancel();}
@@ -146,6 +148,17 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   if(screen=="recording")TakeExport(v);
   rows=training_rows::Entries(screen,context);
  }
+ // Restore default asks first, on a row of its own that is there only while it asks
+ // (restore 1: to open, 2: open); the focus then goes back to the row it was asked from.
+ static int restore=0;
+ static std::string restoreFrom,restorePage;
+ if(askRestore){askRestore=false;if(training_rows::HasDefaults(screen)&&!nav.Confirming()){restore=1;restoreFrom=nav.Focus();restorePage=screen;}}
+ if(restore&&restorePage!=screen)restore=0;
+ if(restore==2&&!nav.Confirming()){restore=0;nav.Focus(restoreFrom,rows);}
+ if(restore){
+  rows.push_back(ConfirmRow(RestoreId,loc::T("training.menu.restore"),loc::T("training.menu.restore.detail")));
+  if(restore==1){nav.Focus(RestoreId,rows);nav.Choose(rows);restore=2;}
+ }
  // F7 on a recorded slot lands on the slot that records with its overwrite question open,
  // answered Cancel until the player chooses otherwise.
  if(offerOverwrite){
@@ -168,6 +181,9 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  for(int i=0;i<static_cast<int>(trainingMenu.tabs.size());++i)if(trainingMenu.tabs[i].first==screen)trainingMenu.tab=i;
  if(trainingMenu.tab<0)trainingMenu.tabs.clear();
  trainingMenu.listCard=TrainingRemoteCard(screen=="remote");
+ // Restore default is View on a pad and Delete on the keyboard.
+ trainingMenu.shortcutHints.clear();
+ if(training_rows::HasDefaults(screen))trainingMenu.shortcutHints=ShortcutHints({{KeyboardPrompts()?MenuInput::Leave:MenuInput::Chat,loc::T("training.menu.restore")}});
  const auto a=trainingMenu.Draw(loc::T("training.title"),rows,status.c_str(),[&](const std::string& id){
   if(id=="history.p1"||id=="history.p2"){
    for(const auto& run:v.history[id=="history.p1"?0:1])ImGui::TextWrapped("%u f  %s",run.frames,Buttons(run.buttons).c_str());
@@ -180,6 +196,22 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  // A tab names its page; the pages are the lab's, one level under it, so
  // one replaces another, whatever is open on it (a reader).
  if(a.kind==MenuAction::Shortcut&&!a.id.empty()){if(a.id=="recording")ListRecordings();nav.Replace(a.id);return;}
+ // Q and E step the tabs as LB and RB do.
+ const int qe=ImGui::IsKeyPressed(ImGuiKey_Q,false)?-1:ImGui::IsKeyPressed(ImGuiKey_E,false)?1:0;
+ if(qe&&a.kind==MenuAction::None&&IsTab(screen)&&!nav.Confirming()&&!nav.Choosing()&&!nav.Editing()){
+  const auto& tabs=training_rows::Tabs();const int count=static_cast<int>(tabs.size());
+  int at=0;while(at<count&&screen!=tabs[at])++at;
+  const std::string to=tabs[((at+qe)%count+count)%count];
+  if(to=="recording")ListRecordings();
+  nav.Replace(to);return;
+ }
+ if(a.kind==MenuAction::Activate&&a.id==RestoreId){training_rows::RestoreDefaults(screen,context);Notice(loc::T("training.menu.restored"));return;}
+ if(a.kind==MenuAction::Shortcut&&training_rows::HasPage(screen)){
+  // X flips the row's toggle or On/Off; View and Delete ask to restore the page's defaults.
+  if(a.delta==MenuInput::Fighter)training_rows::Flip(nav.Focus(),context);
+  else if((a.delta==MenuInput::Chat||a.delta==MenuInput::Leave)&&training_rows::HasDefaults(screen))askRestore=true;
+  return;
+ }
  if(screen=="remote"&&TrainingRemoteOffered()){HandleTrainingRemote(a,error);return;}
  if(IsMusicScreen(screen)){MusicAct(music.view,music.send,a,nav);return;}
  if(screen=="recording"&&HandleRecordingLibrary(a,v,submit))return;
