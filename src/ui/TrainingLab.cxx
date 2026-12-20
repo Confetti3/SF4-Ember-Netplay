@@ -231,10 +231,8 @@ std::string TrainingPadChord() { const auto names=TrainingPadNames(); return std
 void DrawTrainingBoxes(const training::View& view) {
     Load();
     if(!lab.meter.hitboxes||!view.boxes.valid) return;
-    // Green where a fighter can be hit, yellow where it can be thrown, red
-    // where an attack hits and blue where it throws; the skeleton in white.
-    static const ImU32 line[]={IM_COL32(60,220,90,230),IM_COL32(240,220,60,230),IM_COL32(255,60,60,230),IM_COL32(70,140,255,230)};
-    static const ImU32 fill[]={IM_COL32(60,220,90,90),IM_COL32(240,220,60,70),IM_COL32(255,60,60,110),IM_COL32(70,140,255,110)};
+    // Each kind in its colour (palette::hitbox), the skeleton in white.
+    const auto& line=palette::hitbox::Line; const auto& fill=palette::hitbox::Fill;
     const auto* vp=ImGui::GetMainViewport();
     auto* draw=ImGui::GetBackgroundDrawList();
     const auto project=[&](float x,float y,ImVec2& at){
@@ -255,9 +253,9 @@ void DrawTrainingBoxes(const training::View& view) {
     if(lab.meter.skeleton) for(const auto& bone:view.boxes.bones) {
         ImVec2 from,to;
         if(!project(bone.x[0],bone.y[0],from)||!project(bone.x[1],bone.y[1],to)) continue;
-        draw->AddLine(from,to,IM_COL32(255,255,255,220),2);
-        draw->AddCircleFilled(from,3,IM_COL32(255,255,255,220));
-        draw->AddCircleFilled(to,3,IM_COL32(255,255,255,220));
+        draw->AddLine(from,to,palette::hitbox::Skeleton,2);
+        draw->AddCircleFilled(from,3,palette::hitbox::Skeleton);
+        draw->AddCircleFilled(to,3,palette::hitbox::Skeleton);
     }
 }
 bool TrainingHotkeyBound(int fromF1) { return fromF1>=0&&(lab.keys[ResetKey]==fromF1||lab.keys[SaveKey]==fromF1); }

@@ -23,6 +23,19 @@ const Palette& Colors();
 namespace color {
 // `color` at `alpha` (0 to 1).
 constexpr ImU32 Alpha(ImU32 color, float alpha) { return (color & ~IM_COL32_A_MASK) | (static_cast<ImU32>(alpha * 255) << IM_COL32_A_SHIFT); }
+// `color` with its own alpha times `alpha` (0 to 1).
+constexpr ImU32 Fade(ImU32 color, float alpha) {
+    return (color & ~IM_COL32_A_MASK) | (static_cast<ImU32>(static_cast<float>((color >> IM_COL32_A_SHIFT) & 0xFF) * alpha + .5f) << IM_COL32_A_SHIFT);
+}
+// `a` toward `b` by `t` (0 to 1), each channel and the alpha.
+inline ImU32 Mix(ImU32 a, ImU32 b, float t) {
+    ImU32 mixed = 0;
+    for (const int shift : {IM_COL32_R_SHIFT, IM_COL32_G_SHIFT, IM_COL32_B_SHIFT, IM_COL32_A_SHIFT}) {
+        const float x = static_cast<float>((a >> shift) & 0xFF), y = static_cast<float>((b >> shift) & 0xFF);
+        mixed |= static_cast<ImU32>(x + (y - x) * t + .5f) << shift;
+    }
+    return mixed;
+}
 }
 
 // Layout, in physical pixels for an interface of `scale`. The side margin is
