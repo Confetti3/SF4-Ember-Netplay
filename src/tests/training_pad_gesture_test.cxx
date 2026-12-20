@@ -193,6 +193,50 @@ int main() {
         controls.SetStartHeld(.3); controls.LoseFocus();
         CHECK(controls.StartHeld() < 0);
     }
+    // Shortcut Settings: with the hold Off a long Start is still a tap; with the tap Off
+    // a Start alone is the game's and not owned, but still closes an open menu.
+    {
+        Pad pad;
+        pad.gesture.SetStartRules(true, false);
+        pad.Step(PhysicalStart, .01);
+        bool hold = false, filled = false;
+        for (int i = 0; i < 20; ++i) { const auto e = pad.Step(PhysicalStart, .05); hold = hold || e.startHold; filled = filled || e.startHeld >= 0; }
+        const auto let = pad.Step(0, .01);
+        CHECK(!hold && !filled && let.startTap && let.open);
+    }
+    {
+        Pad pad;
+        pad.gesture.SetStartRules(false, true);
+        const auto down = pad.Step(PhysicalStart, .01);
+        CHECK(!Owned(down));
+        const auto let = pad.Step(0, .1);
+        CHECK(!let.startTap && !let.open && !Owned(let));
+        // Open already, a tap still closes it.
+        pad.Step(PhysicalStart, .01, true);
+        const auto close = pad.Step(0, .1, true);
+        CHECK(close.startTap && close.close);
+        // The rules survive a Reset.
+        pad.gesture.Reset();
+        pad.Step(0, .01); pad.Step(PhysicalStart, .01);
+        CHECK(!pad.Step(0, .1).open);
+    }
+    // Every other shortcut Off drops only its own event.
+    {
+        input::TrainingPadEvents events; events.reset = events.save = events.record = true; events.wall = 1;
+        input::ShortcutFlags flags; flags.padReset = false;
+        auto e = events; input::ApplyShortcutFlags(e, flags);
+        CHECK(!e.reset && e.save && e.record && e.wall == 1);
+        flags = {}; flags.padSave = false; e = events; input::ApplyShortcutFlags(e, flags);
+        CHECK(e.reset && !e.save);
+        flags = {}; flags.cornerYou = false; e = events; input::ApplyShortcutFlags(e, flags);
+        CHECK(e.wall == 1);
+        e.backToWall = true; events.backToWall = true; e = events; input::ApplyShortcutFlags(e, flags);
+        CHECK(e.wall == 0 && !e.backToWall);
+        flags = {}; flags.cornerDummy = false; e = events; input::ApplyShortcutFlags(e, flags);
+        CHECK(e.wall == 1 && e.backToWall);
+        flags = {}; flags.record = false; e = events; input::ApplyShortcutFlags(e, flags);
+        CHECK(!e.record && e.reset);
+    }
     std::puts("Training pad gesture: Start tap and hold passed");
     return 0;
 }

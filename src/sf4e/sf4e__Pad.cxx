@@ -198,8 +198,12 @@ void fSystem::UpdateInputs() {
         const bool backFights=sf4e::gamepads::BackFights(sf4e::ui::TrainingPadBackOn(),snapshot.trainingButtons.viewFights);
         // The corner chord reads the directions the fight does (the mapped word's
         // first four bits, the stick's too), on top of the pad's own.
-        const auto result=trainingPad.Update(physical|(mapped&0xFu),sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask,
+        // Shortcut Settings: Start's tap and hold are the gesture's rules; the other shortcuts drop their event below.
+        const auto shortcuts=sf4e::ui::TrainingShortcuts();
+        trainingPad.SetStartRules(shortcuts.menuTap,shortcuts.gameMenu);
+        auto result=trainingPad.Update(physical|(mapped&0xFu),sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask,
             backFights);
+        sf4e::input::ApplyShortcutFlags(result.events,shortcuts);
         const auto& events=result.events;
         ownedByGesture=events.owned;
         // Start alone held towards the game's pause: the HUD fills its bar meanwhile.

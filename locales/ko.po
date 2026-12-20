@@ -2919,6 +2919,12 @@ msgstr "구석"
 msgid "training.menu.sc.corner.detail"
 msgstr "기능 버튼을 누른 채 좌우: 더미가 그 구석으로. 아래를 더하면 내가 갑니다."
 
+msgid "training.menu.sc.corner_you"
+msgstr "내 코너"
+
+msgid "training.menu.sc.menu.why"
+msgstr "패드에 메뉴용 다른 버튼이 없는 동안에는 켜 두세요."
+
 msgid "training.menu.sc.record.detail"
 msgstr "선택한 슬롯에 녹화하거나 녹화를 멈춥니다."
 

@@ -49,6 +49,15 @@ TrainingRow KeyRow(const char* id, const char* label, int which) {
     row.set = [which](const RowContext&, int index) { training_lab::State().keys[which] = KeyChoices[index]; training_lab::Save(); };
     return row;
 }
+// Start's tap is the menu's only pad way in without a controls button of the layout's own.
+bool MenuStaysReachable() { return TrainingPadButtons()[gamepads::TrainingControlsButton].mask != 0; }
+// One shortcut's On/Off switch; its description says what it does and names the pad and keyboard keys.
+TrainingRow Flag(const char* id, const char* label, const char* detail, bool input::ShortcutFlags::* flag, std::function<std::string(const RowContext&)> keys) {
+    auto row = Switch(id, "shortcuts", label, detail, [flag](const RowContext&) { return training_lab::State().flags.*flag; },
+        [flag](const RowContext&, bool on) { auto flags = training_lab::State().flags; flags.*flag = on; training_lab::SetShortcutFlags(flags); training_lab::Save(); });
+    row.describe = [detail, keys](const RowContext& c) { return std::string(loc::T(detail)) + "  " + keys(c); };
+    return row;
+}
 }
 std::vector<TrainingRow> CheckRows() {
     std::vector<TrainingRow> rows;
@@ -127,8 +136,22 @@ std::vector<TrainingRow> ShortcutRows() {
     std::vector<TrainingRow> rows;
     const auto names = [](const RowContext&) { return TrainingPadNames(); };
     rows.push_back(Info("sc.func", "shortcuts", "training.menu.sc.func", "training.menu.sc.func.detail", [names](const RowContext& c) { return std::string(names(c).view); }));
-    rows.push_back(Info("sc.menu", "shortcuts", "training.menu.sc.menu", "training.menu.sc.menu.detail", [names](const RowContext& c) { return std::string(names(c).start) + ", F6"; }));
-    rows.push_back(Info("sc.game-menu", "shortcuts", "training.menu.sc.game_menu", "training.menu.sc.game_menu.detail", [names](const RowContext& c) { return std::string(names(c).start); }));
+    auto menu = Flag("sc.menu", "training.menu.sc.menu", "training.menu.sc.menu.detail", &input::ShortcutFlags::menuTap,
+        [names](const RowContext& c) { return std::string(names(c).start) + ", F6"; });
+    // Off needs another way in: a controls button on the pad.
+    const auto menuSet = menu.set;
+    menu.set = [menuSet](const RowContext& c, int index) {
+        if (index == 0 && !MenuStaysReachable()) return;
+        menuSet(c, index);
+    };
+    menu.why = [](const RowContext&) { return training_lab::State().flags.menuTap && !MenuStaysReachable() ? "training.menu.sc.menu.why" : nullptr; };
+    const auto menuWords = menu.describe;
+    menu.describe = [menuWords](const RowContext& c) {
+        return training_lab::State().flags.menuTap && !MenuStaysReachable() ? std::string(loc::T("training.menu.sc.menu.why")) : menuWords(c);
+    };
+    rows.push_back(menu);
+    rows.push_back(Flag("sc.game-menu", "training.menu.sc.game_menu", "training.menu.sc.game_menu.detail", &input::ShortcutFlags::gameMenu,
+        [names](const RowContext& c) { return std::string(names(c).start); }));
     rows.push_back(KeyRow("sc.reset", "training.key.reset", training_lab::ResetKey));
     rows.push_back(KeyRow("sc.save", "training.key.save", training_lab::SaveKey));
     // With an attack on View in the layout the setting changes nothing: the layout's row decides.
@@ -140,10 +163,16 @@ std::vector<TrainingRow> ShortcutRows() {
                                                : std::string(loc::T("training.key.pad_back.detail"));
     };
     rows.push_back(pad);
-    rows.push_back(Info("sc.corner", "shortcuts", "training.menu.sc.corner", "training.menu.sc.corner.detail", [names](const RowContext& c) { return std::string(names(c).view); }));
-    rows.push_back(Info("sc.record", "shortcuts", "training.record", "training.menu.sc.record.detail", [](const RowContext&) { return TrainingKeyName(TrainingRecordKey) + ", " + TrainingPadChord(); }));
-    rows.push_back(Info("sc.play", "shortcuts", "training.play", "training.menu.sc.play.detail", [](const RowContext&) { return TrainingKeyName(TrainingPlayKey); }));
-    rows.push_back(Info("sc.hud", "shortcuts", "training.menu.sc.hud", "training.menu.sc.hud.detail", [](const RowContext&) { return std::string("F5"); }));
+    rows.push_back(Flag("sc.corner-dummy", "training.menu.sc.corner", "training.menu.sc.corner.detail", &input::ShortcutFlags::cornerDummy,
+        [names](const RowContext& c) { return std::string(names(c).view); }));
+    rows.push_back(Flag("sc.corner-you", "training.menu.sc.corner_you", "training.menu.sc.corner.detail", &input::ShortcutFlags::cornerYou,
+        [names](const RowContext& c) { return std::string(names(c).view) + " + Down"; }));
+    rows.push_back(Flag("sc.record", "training.record", "training.menu.sc.record.detail", &input::ShortcutFlags::record,
+        [](const RowContext&) { return TrainingKeyName(TrainingRecordKey) + ", " + TrainingPadChord(); }));
+    rows.push_back(Flag("sc.play", "training.play", "training.menu.sc.play.detail", &input::ShortcutFlags::play,
+        [](const RowContext&) { return TrainingKeyName(TrainingPlayKey); }));
+    rows.push_back(Flag("sc.hud", "training.menu.sc.hud", "training.menu.sc.hud.detail", &input::ShortcutFlags::hud,
+        [](const RowContext&) { return std::string("F5"); }));
     auto room = Info("sc.room", "shortcuts", "training.back_to_room", "training.back_to_room.detail", [](const RowContext&) { return std::string("F10"); });
     room.listed = [](const RowContext& c) { return c.room && c.room->InRoom(); };
     room.describe = [](const RowContext& c) { return c.room ? loc::Tf("training.back_to_room.detail", c.room->room) : std::string(); };

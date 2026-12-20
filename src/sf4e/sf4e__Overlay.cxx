@@ -783,7 +783,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         // Record from rest on a recorded slot: the session asked about overwriting it, so the recordings open under the owner that press went down with.
         if (sf4e::input::TrainingControls::Token asked; sf4e::ui::TakeOverwriteAsk(training, asked) && !called) sf4e::ui::OpenTrainingRecordings(s_trainingControls, asked);
         if (ImGui::IsKeyPressed(ImGuiKey_F6, false) && !called) s_trainingControls.Toggle(focus); else if (sf4e::ui::TakeTrainingMusicOpen() && !called) s_trainingControls.Open(focus);
-        if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) trainingHud = !trainingHud;
+        if (ImGui::IsKeyPressed(ImGuiKey_F5, false) && sf4e::ui::TrainingShortcuts().hud) trainingHud = !trainingHud;
         auto practice = [&](sf4e::training::Action action) {
             sf4e::training::Submit({action, training.generation});
         };
@@ -792,9 +792,9 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         if (sf4e::ui::TrainingPressesAct(s_trainingControls, called) && !ImGui::GetIO().WantTextInput) {
             // F7: standby, then record, then stop. From rest on a recorded
             // slot the session asks about overwriting it first (TakeOverwriteAsk).
-            if (ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1 + sf4e::ui::TrainingRecordKey), false))
+            if (sf4e::ui::TrainingShortcuts().record && ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1 + sf4e::ui::TrainingRecordKey), false))
                 sf4e::ui::TrainingRecordPress(training, sf4e::training::Submit, focus);
-            if (ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1 + sf4e::ui::TrainingPlayKey), false))
+            if (sf4e::ui::TrainingShortcuts().play && ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1 + sf4e::ui::TrainingPlayKey), false))
                 sf4e::ui::TrainingPlayPress(training, sf4e::training::Submit);
             // Escape leaves standby, keeps a recording, and stops a playback.
             if (training.mode != sf4e::training::Mode::Idle && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) practice(sf4e::training::Action::Interrupt);

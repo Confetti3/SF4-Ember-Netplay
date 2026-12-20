@@ -165,6 +165,30 @@ int main() {
     CHECK(!back.enabled && back.detail.find(loc::Tf("button_layout.view_fight", TrainingPadNames().view)) != std::string::npos);
     CHECK(Apply(Adjust("sc.pad", -1), context) && TrainingPadBackOn());
     SetTrainingPadButtons({});
+    // Shortcut Settings: each flag is its row's On/Off and reaches the game thread's copy.
+    {
+        const char* const ids[] = {"sc.game-menu", "sc.corner-dummy", "sc.corner-you", "sc.record", "sc.play", "sc.hud"};
+        bool input::ShortcutFlags::* const flags[] = {&input::ShortcutFlags::gameMenu, &input::ShortcutFlags::cornerDummy, &input::ShortcutFlags::cornerYou,
+            &input::ShortcutFlags::record, &input::ShortcutFlags::play, &input::ShortcutFlags::hud};
+        SetShortcutFlags({});
+        for (int i = 0; i < 6; ++i) {
+            CHECK(Apply(Adjust(ids[i], -1), context) && !(lab.flags.*flags[i]) && !(TrainingShortcuts().*flags[i]));
+            // Exactly that one is off.
+            int off = 0; for (const auto flag : flags) off += TrainingShortcuts().*flag ? 0 : 1;
+            CHECK(off == 1 && TrainingShortcuts().menuTap && TrainingShortcuts().padReset);
+            CHECK(Apply(Adjust(ids[i], 1), context) && lab.flags.*flags[i]);
+        }
+        // The menu's tap cannot go Off while the pad has no controls button of its own.
+        CHECK(Apply(Adjust("sc.menu", -1), context) && lab.flags.menuTap);
+        CHECK(Entry(Entries("shortcuts", context), "sc.menu")->detail == loc::T("training.menu.sc.menu.why"));
+        input::TrainingButtons quick; quick[gamepads::TrainingControlsButton].mask = 8; SetTrainingPadButtons(quick);
+        CHECK(Apply(Adjust("sc.menu", -1), context) && !lab.flags.menuTap && !TrainingShortcuts().menuTap);
+        CHECK(Apply(Adjust("sc.menu", 1), context) && lab.flags.menuTap);
+        SetTrainingPadButtons({});
+        // The old single switch is both pad shortcuts.
+        CHECK(Apply(Adjust("sc.pad", -1), context) && !lab.flags.padReset && !lab.flags.padSave);
+        CHECK(Apply(Adjust("sc.pad", 1), context) && lab.flags.padReset && lab.flags.padSave);
+    }
 
     // Recording: the carousel first, then the eight slots; each mode lists its own rows.
     view.lengths = {}; view.lengths[0] = 90; view.on[0] = true; view.selected = 0; view.mode = training::Mode::Idle;

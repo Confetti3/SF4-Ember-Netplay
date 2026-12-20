@@ -336,5 +336,24 @@ int main() {
                 CHECK(read.onFirstInput == first && read.countdown == seconds && ValidRecordingStart(read));
             }
     }
+    // Shortcut Settings: everything On unless a boolean says Off; the old pad_back
+    // false is both pad shortcuts Off; a round trip keeps each flag.
+    {
+        for (const json& bad : {json(), json(5), json::parse(R"({"menu_tap":"no","hud":0,"record":null})")}) {
+            const sf4e::input::ShortcutFlags flags = ReadShortcutFlags(bad, json());
+            CHECK(flags == sf4e::input::ShortcutFlags{});
+        }
+        const sf4e::input::ShortcutFlags old = ReadShortcutFlags(json(), json::parse(R"({"pad_back":false})"));
+        CHECK(!old.padReset && !old.padSave && old.menuTap && old.gameMenu);
+        const sf4e::input::ShortcutFlags own = ReadShortcutFlags(json(), json::parse(R"({"pad_back":false,"pad_reset":true,"pad_save":false})"));
+        CHECK(own.padReset && !own.padSave);
+        for (int bits = 0; bits < 512; ++bits) {
+            sf4e::input::ShortcutFlags flags = sf4e::input::ShortcutFlags::FromBits(static_cast<std::uint32_t>(bits));
+            CHECK(flags.Bits() == static_cast<std::uint32_t>(bits));
+            const sf4e::input::ShortcutFlags read = ReadShortcutFlags(ShortcutFlagsJson(flags),
+                json{{"pad_reset", flags.padReset}, {"pad_save", flags.padSave}});
+            CHECK(read == flags);
+        }
+    }
     return 0;
 }

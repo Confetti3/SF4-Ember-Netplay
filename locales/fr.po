@@ -2919,6 +2919,12 @@ msgstr "Coin"
 msgid "training.menu.sc.corner.detail"
 msgstr "Maintenez le bouton de fonction et appuyez sur Gauche ou Droite : le mannequin va dans ce coin. Avec Bas, c'est vous."
 
+msgid "training.menu.sc.corner_you"
+msgstr "Votre coin"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Laissez activé tant que la manette n'a pas d'autre bouton pour le menu."
+
 msgid "training.menu.sc.record.detail"
 msgstr "Enregistre dans l'emplacement choisi, ou arrête l'enregistrement."
 

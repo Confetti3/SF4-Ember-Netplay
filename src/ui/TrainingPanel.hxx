@@ -102,6 +102,8 @@ gamepads::PositionNames TrainingPadNames();
 // Read by the game thread, so it is kept apart from the lab, and right from
 // SetTrainingDirectory on, which reads the lab's file at once.
 bool TrainingPadBackOn();
+// Shortcut Settings' On/Off flags, readable from the game thread.
+input::ShortcutFlags TrainingShortcuts();
 // The gameplay pad's own Training buttons as the runtime resolves them
 // (masks and names; none for one that is off or does not work). The overlay
 // sets them each frame for the strip of hints.

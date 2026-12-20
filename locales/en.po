@@ -2925,6 +2925,12 @@ msgstr "Corner"
 msgid "training.menu.sc.corner.detail"
 msgstr "Hold the function button and press Left or Right: the dummy goes to that corner. Add Down to go there yourself."
 
+msgid "training.menu.sc.corner_you"
+msgstr "Your corner"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Keep this on while the pad has no other button for the menu."
+
 msgid "training.menu.sc.record.detail"
 msgstr "Records into the selected slot, or stops recording."
 
