@@ -4,6 +4,7 @@
 #include <KnownFolders.h>
 #include <ShlObj.h>
 #include <dxgi.h>
+#include <intrin.h>
 
 #include <detours/detours.h>
 #include <fmt/format.h>
@@ -28,6 +29,8 @@ std::mutex s_lock;
 Status s_status;
 bool s_chosen = false;
 bool s_retried = false;
+bool s_dxvkTried = false;
+CallerLog s_callers;
 
 fs::path KnownFolder(REFKNOWNFOLDERID id) {
     PWSTR path = nullptr;
@@ -36,11 +39,12 @@ fs::path KnownFolder(REFKNOWNFOLDERID id) {
     CoTaskMemFree(path);
     return out;
 }
-HMODULE Sidecar() {
+HMODULE ModuleAt(const void* address) {
     HMODULE module = nullptr;
-    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)&Install, &module);
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)address, &module);
     return module;
 }
+HMODULE Sidecar() { return ModuleAt((const void*)&Install); }
 fs::path ModuleFile(HMODULE module) {
     wchar_t path[MAX_PATH] = {};
     const DWORD n = GetModuleFileNameW(module, path, MAX_PATH);
@@ -48,16 +52,45 @@ fs::path ModuleFile(HMODULE module) {
 }
 std::string Utf8(const fs::path& path) { return WideToUtf8(path.wstring()); }
 
+bool InWindows(const fs::path& file) {
+    wchar_t system[MAX_PATH] = {}, wow[MAX_PATH] = {};
+    GetSystemDirectoryW(system, MAX_PATH);
+    GetSystemWow64DirectoryW(wow, MAX_PATH);
+    return WindowsFolder(file.parent_path().wstring(), system, wow);
+}
+
 // The game imports d3d9.dll by name, so one beside SSFIV.exe (another
 // patch's DXVK, a wrapper) is loaded in place of the system's. Ember then
 // leaves that one in charge instead of loading a second Direct3D 9.
 bool ForeignD3d9(HMODULE d3d9, fs::path& where) {
     where = ModuleFile(d3d9);
-    wchar_t system[MAX_PATH] = {}, wow[MAX_PATH] = {};
-    GetSystemDirectoryW(system, MAX_PATH);
-    GetSystemWow64DirectoryW(wow, MAX_PATH);
-    const auto folder = where.parent_path().wstring();
-    return !where.empty() && _wcsicmp(folder.c_str(), system) != 0 && (!*wow || _wcsicmp(folder.c_str(), wow) != 0);
+    return !where.empty() && !InWindows(where);
+}
+
+std::string Where(const void* address) {
+    const HMODULE module = ModuleAt(address);
+    return module ? fmt::format("{}+{:#x}", Utf8(ModuleFile(module).filename()), (uintptr_t)address - (uintptr_t)module) : fmt::format("{}", address);
+}
+// Who a Direct3DCreate9 call is for: the return addresses on its stack, each
+// with its module's kind. The x86 walk follows the frame pointer chain, so
+// CallerOf and Create keep theirs (without, the walk stopped at the first
+// frame); code that omits them elsewhere ends the walk early. The call's own
+// return address leads, Sidecar's frames are left out.
+#pragma optimize("y", off)
+struct Caller { std::vector<const void*> frames; std::vector<Frame> kinds; };
+__declspec(noinline) Caller CallerOf(const void* from) {
+    void* walked[24] = {};
+    const USHORT n = RtlCaptureStackBackTrace(0, 24, walked, nullptr);
+    Caller caller;
+    caller.frames.push_back(from);
+    const HMODULE sidecar = Sidecar();
+    for (USHORT i = 0; i < n; ++i) if (walked[i] != from && ModuleAt(walked[i]) != sidecar) caller.frames.push_back(walked[i]);
+    const HMODULE game = GetModuleHandleW(nullptr);
+    for (const void* frame : caller.frames) {
+        const HMODULE module = ModuleAt(frame);
+        caller.kinds.push_back(!module ? Frame::Other : module == game ? Frame::Game : InWindows(ModuleFile(module)) ? Frame::Windows : Frame::Other);
+    }
+    return caller;
 }
 
 // The adapters DXGI lists, without Microsoft's software one, each name once.
@@ -157,7 +190,25 @@ void SetUnset(const std::string& name, const std::string& value) {
 }
 
 IDirect3D9* WINAPI Create(UINT sdkVersion) {
+    const void* from = _ReturnAddress();
     std::lock_guard<std::mutex> hold(s_lock);
+    if (s_chosen) {
+        // Only the game's Direct3D goes to DXVK; Windows' own callers (the
+        // opening movie's DirectShow graph) get the system's. DxvkConfig.hxx.
+        const auto caller = CallerOf(from);
+        const auto decides = DecidingFrame(caller.kinds);
+        const bool system = ToSystem(caller.kinds, s_dxvkTried);
+        const auto key = (decides < caller.frames.size() ? ModuleFile(ModuleAt(caller.frames[decides])).wstring() : std::wstring()) + (system ? L"|system" : L"|dxvk");
+        if (s_callers.First(key)) {
+            std::string stack;
+            for (const void* frame : caller.frames) stack += (stack.empty() ? "" : " < ") + Where(frame);
+            StartupLog::Log(spdlog::level::info, fmt::format("Display: Direct3DCreate9 for {} gets {} (stack {})",
+                decides < caller.frames.size() ? Where(caller.frames[decides]) : std::string("an unknown caller"),
+                system ? "the system's Direct3D 9" : "DXVK", stack));
+        }
+        if (system) return s_systemCreate(sdkVersion);
+        s_dxvkTried = true;
+    }
     Attempt attempt;
     attempt.chosen = s_chosen;
     if (!attempt.chosen) { s_status.outcome = Outcome::Off; return s_systemCreate(sdkVersion); }
@@ -202,6 +253,7 @@ IDirect3D9* WINAPI Create(UINT sdkVersion) {
         : fmt::format("Display: {}", Describe(s_status.outcome)));
     return s_systemCreate(sdkVersion);
 }
+#pragma optimize("", on)
 }
 
 void Install() {
