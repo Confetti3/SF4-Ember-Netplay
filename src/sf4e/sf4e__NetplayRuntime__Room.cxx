@@ -9,8 +9,6 @@
 #include "sf4e__Steam.hxx"
 #include "sf4e__CustomContent.hxx"
 #include "../session/IdentityEvents.hxx"
-#include "../platform/ReplayFiles.hxx"
-#include "../platform/Utf8.hxx"
 #include <cwchar>
 
 namespace sf4e { namespace NetplayFacade {
@@ -764,33 +762,6 @@ void TickAutoDelay(bool helperReady) {
         !CurrentGates().canProbe || !AutoCheckClear(peer,tableIndex)) return;
     const auto request=runtime->nextProbeRequest;
     if(RequestAutoCheck(peer,revision)) check.Asked(request);
-}
-
-// Sets the rules chosen on Create on the new room's tables, one at a time,
-// whether or not Ember is on screen (netplay::CreatedRules).
-void TickCreatedRules(bool helperReady) {
-    auto& rules=runtime->createdRules;
-    if(!rules.Active()) return;
-    const auto now=GetTickCount64();
-    if(!runtime->attached || !UserApp::netplay) {
-        // Not in the room (yet): only the wait for it is timed.
-        room::Action unused; rules.Next(room::Snapshot(),false,now,unused);
-        if(!rules.Active()) spdlog::info("Room: created room rules ended reason={}",rules.Ended());
-        return;
-    }
-    auto& client=UserApp::netplay->client;
-    const auto state=runtime->controller.GetSnapshot();
-    const bool canSend=helperReady && state.room==netplay::RoomState::Joined && state.control==netplay::Health::Healthy &&
-        state.recovery==netplay::Recovery::None && (!state.coordinated || state.authorityWritable) && !client.GetRoomSnapshot().closed;
-    room::Action action;
-    if(rules.Next(client.GetRoomSnapshot(),canSend,now,action)) {
-        std::uint64_t actionId=0;
-        if(client.SendRoomAction(action,&actionId)==session::SendResult::Queued) {
-            rules.Sent(action,now);
-            spdlog::info("Room: created room rules sent table={} revision={} action={}",action.table,action.tableRevision,actionId);
-        }
-    }
-    if(!rules.Active()) spdlog::info("Room: created room rules ended reason={}",rules.Ended());
 }
 
 void DrainCommands(bool helperReady) {
