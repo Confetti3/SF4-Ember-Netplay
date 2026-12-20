@@ -68,9 +68,11 @@ repeats by default, so it first turns Loop off, then:
 - Save position, a forward dash, Reset position: Player 1 has to stand where
   the position was saved, and the dash has to have moved the fighter, or the
   reset proves nothing;
-- the corner resets the pad's Back with Right, and with Left and Down, send:
-  Player 2 and then Player 1 has to stand at the right and then the left
-  wall, the other in front of it at the gap the saved position had.
+- the four corner resets the pad's Back sends with Right, with Left and
+  Down, with Right and Down and with Left, each from the saved position near
+  the right wall: the cornered fighter has to stand at that wall (7.5 either
+  side) a second later, the other in front of it at the gap the saved
+  position had.
 
 The battle saves no replay and the lab keeps its slots in memory only, so
 the test writes nothing to the saves. The copy is made all the same, since
