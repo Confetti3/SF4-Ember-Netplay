@@ -3,6 +3,7 @@
 // reads for the fighter the player did not take. The commands, their steps and
 // the pad's gestures are the replay controls' (ReplayTransportTest).
 
+#include "../common/PictureThumb.hxx"
 #include "../common/ReplayTakeover.hxx"
 
 #include <cstdint>
@@ -213,6 +214,23 @@ void TestOpening() {
 	CHECK(!opening.Settle() && !opening.TakeStop());
 }
 
+// The self-test's picture copy (PictureThumb.hxx): grey from BGRA rows, and the mean difference a pixel.
+void TestPictureThumb() {
+	// Two rows of two pixels, the second row padded: white, black / grey, red.
+	const std::uint8_t pixels[] = {255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+		128, 128, 128, 0, 0, 0, 255, 0, 0, 0, 0, 0};
+	const sf4e::picture::Thumb a = sf4e::picture::FromBgra(pixels, 12, 2, 2);
+	CHECK(a.width == 2 && a.height == 2 && a.luma.size() == 4);
+	CHECK(a.luma[0] == 255 && a.luma[1] == 0 && a.luma[2] == 128 && a.luma[3] == 76);
+	CHECK(sf4e::picture::Difference(a, a) == 0.f);
+	sf4e::picture::Thumb b = a;
+	b.luma[1] = 40;
+	CHECK(sf4e::picture::Difference(a, b) == 10.f);
+	sf4e::picture::Thumb small; small.width = 1; small.height = 1; small.luma = {0};
+	CHECK(sf4e::picture::Difference(a, small) < 0);
+	CHECK(sf4e::picture::Difference(sf4e::picture::Thumb(), a) < 0);
+}
+
 int main() {
 	TestSteps();
 	TestPhases();
@@ -222,5 +240,6 @@ int main() {
 	TestCountInChoices();
 	TestCountIn();
 	TestOpening();
+	TestPictureThumb();
 	return 0;
 }

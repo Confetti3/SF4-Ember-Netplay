@@ -71,7 +71,8 @@ Tests: `ReplayTakeoverTest`, `ReplayTransportTest`, and the in-game `-Test takeo
 - Retry is exact
 - the dummy blocks away and its low block is another stance
 - while a fighter is taken the game maps through its fight tables, and afterwards and at the round's end the pad system is as the replay had it (the test reads the mapping; it cannot press a button the player set, so a Focus attack button itself is checked by hand)
-- the battle holds at the round's end, and Retry and Back work from there
+- the battle holds at the round's end, and Retry and Back work from there; that takeover starts from a paused replay stepped three frames back, with a 1 s count-in
+- what is on the screen during a Retry's count-in, not only the battle's state: the test keeps a small grey copy of each picture the game presents, before Ember's menu and HUD (`selftest::Picture`), and a Retry's count-in has to look like the take's and not like the frame played last, after play and from the held round's end. `SF4E_SELFTEST_PICTURES=<folder>` saves the pictures compared there (`.pgm`), and `SF4E_SELFTEST_RENDER_THREAD=1` runs the game on its rendering thread (Faster display off) for the same checks
 - Select (the game's flag flipped as `0x484170` does) opens the picker and pauses the replay, Select again shuts it and plays on at 1x, the picker takes Player 2 from the frame it opened at, and Select during that takeover is an exact Retry
 
 ## Open points
