@@ -72,6 +72,7 @@ std::vector<TrainingRow> RecordingRows() {
     auto carousel = Pick("rec.carousel", "recording", "training.menu.rec.carousel", "training.menu.rec.carousel.detail",
         [](const RowContext&) { return std::vector<Option>{{0, loc::T("training.record")}, {1, loc::T("training.menu.rec.playback")}}; },
         [](const RowContext&) { return RecordingMode(); }, [](const RowContext&, int mode) { RecordingMode() = mode; });
+    carousel.carousel = true;
     rows.push_back(carousel);
     for (int slot = 0; slot < training::SlotCount; ++slot) {
         auto row = Slot(slot);
@@ -79,8 +80,8 @@ std::vector<TrainingRow> RecordingRows() {
     }
     auto start = Pick("rec.start", "recording", "training.menu.rec.start", "training.menu.rec.start.detail",
         [](const RowContext&) { return std::vector<Option>{{0, loc::T("training.menu.rec.start.standby")}, {1, loc::T("training.menu.rec.start.first_input")}}; },
-        [](const RowContext&) { return training_lab::State().recording.onFirstInput ? 1 : 0; },
-        [](const RowContext& c, int value) { training_lab::State().recording.onFirstInput = value == 1; training_lab::Save(); training_lab::SendRecordingStart(c.view, c.submit); });
+        [](const RowContext& c) { return LabOf(c).recording.onFirstInput ? 1 : 0; },
+        [](const RowContext& c, int value) { LabOf(c).recording.onFirstInput = value == 1; training_lab::Save(); training_lab::SendRecordingStart(c.view, c.submit); });
     start.listed = [](const RowContext&) { return ShownIn(true); };
     start.phone = "recStart";
     rows.push_back(start);
@@ -90,8 +91,8 @@ std::vector<TrainingRow> RecordingRows() {
             for (const int seconds : training::CountdownChoices) options.push_back({seconds, seconds ? std::to_string(seconds) + " s" : std::string(loc::T("common.off"))});
             return options;
         },
-        [](const RowContext&) { return training_lab::State().recording.countdown; },
-        [](const RowContext& c, int value) { training_lab::State().recording.countdown = value; training_lab::Save(); training_lab::SendRecordingStart(c.view, c.submit); });
+        [](const RowContext& c) { return LabOf(c).recording.countdown; },
+        [](const RowContext& c, int value) { LabOf(c).recording.countdown = value; training_lab::Save(); training_lab::SendRecordingStart(c.view, c.submit); });
     countdown.listed = start.listed;
     countdown.phone = "recCountdown";
     rows.push_back(countdown);
@@ -122,7 +123,7 @@ std::vector<TrainingRow> RecordingRows() {
     // The library: Save as and Load take their actions in TrainingLab.cxx (HandleRecordingLibrary).
     TrainingRow save;
     save.id = "rec.save"; save.page = "recording"; save.kind = RowKind::Text; save.label = "training.save_recording"; save.detail = "training.save_recording.detail";
-    save.why = [](const RowContext& c) { return c.view.lengths[c.view.selected] > 0 && !training_lab::State().directory.empty() ? nullptr : "training.menu.why.slot_empty"; };
+    save.why = [](const RowContext& c) { return c.view.lengths[c.view.selected] > 0 && !LabOf(c).directory.empty() ? nullptr : "training.menu.why.slot_empty"; };
     save.text = [](const RowContext&) { return std::string(); };
     save.listed = mode.listed;
     rows.push_back(save);

@@ -63,10 +63,10 @@ std::vector<TrainingRow> BasicRows() {
     revenge.phone = "revenge";
     rows.push_back(revenge);
     rows.push_back(Switch("basic.oil", "basic", "training.data.oil_full", "training.data.oil_full.detail",
-        [](const RowContext&) { return training_lab::State().meter.oilFull; }, [](const RowContext&, bool on) { training_lab::State().meter.oilFull = on; training_lab::Save(); }));
+        [](const RowContext& c) { return LabOf(c).meter.oilFull; }, [](const RowContext& c, bool on) { LabOf(c).meter.oilFull = on; training_lab::Save(); }));
     TrainingRow music = Switch("basic.ultra-music", "basic", "training.data.ultra_music", "training.data.ultra_music.detail",
-        [](const RowContext&) { return training_lab::State().meter.ultraMusic; }, [](const RowContext&, bool on) { training_lab::State().meter.ultraMusic = on; training_lab::Save(); });
-    music.why = [](const RowContext&) { return training_lab::State().ultraMusicAvailable ? nullptr : "training.menu.why.music_hook"; };
+        [](const RowContext& c) { return LabOf(c).meter.ultraMusic; }, [](const RowContext& c, bool on) { LabOf(c).meter.ultraMusic = on; training_lab::Save(); });
+    music.why = [](const RowContext& c) { return LabOf(c).ultraMusicAvailable ? nullptr : "training.menu.why.music_hook"; };
     rows.push_back(music);
     rows.push_back(Open("basic.music", "basic", "music.title", "music.settings.detail", MusicScreen, [](const RowContext&) { return std::string(); }));
     rows.push_back(Open("basic.shortcuts", "basic", "training.menu.basic.shortcuts", "training.menu.basic.shortcuts.detail", "shortcuts", [](const RowContext&) { return std::string(); }));
@@ -126,9 +126,9 @@ std::vector<TrainingRow> DummyRows() {
             for (int n = 1; n <= training::MaxReplyBlocks; ++n) options.push_back({n, std::to_string(n)});
             return options;
         },
-        [](const RowContext&) { return training_lab::State().plans.blocks; },
-        [](const RowContext& c, int value) { training_lab::State().plans.blocks = value; CommitPlans(c); });
-    count.why = [](const RowContext&) { return training_lab::State().plans[training::Reversal::OnBlock].on ? nullptr : "training.menu.why.needs_block"; };
+        [](const RowContext& c) { return LabOf(c).plans.blocks; },
+        [](const RowContext& c, int value) { LabOf(c).plans.blocks = value; CommitPlans(c); });
+    count.why = [](const RowContext& c) { return LabOf(c).plans[training::Reversal::OnBlock].on ? nullptr : "training.menu.why.needs_block"; };
     count.phone = "replyBlocks";
     rows.push_back(count);
     auto quick = GameSetting("dummy.quick", "dummy", "training.dummy.quick", "quickStand", &DummyState::quickStand, "training.dummy.detail");

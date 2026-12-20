@@ -11,6 +11,8 @@
 
 // What the pages' row tables (TrainingPage*.cxx) are made of.
 namespace sf4e { namespace ui { namespace training_rows {
+// The lab a row reads and writes: the context's, else the overlay's own.
+inline training_lab::Lab& LabOf(const RowContext& c) { return c.lab ? *c.lab : training_lab::State(); }
 using Option = std::pair<int, std::string>;
 using Options = std::function<std::vector<Option>(const RowContext&)>;
 using Read = std::function<int(const RowContext&)>;

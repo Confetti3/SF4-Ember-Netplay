@@ -9,7 +9,9 @@
 // id, page, kind, words), how its value is read and set, when it is greyed and
 // why. The menu (TrainingPanel.cxx) builds its entries and
 // takes their actions from here instead of matching ids in a chain.
-namespace sf4e { namespace ui { namespace training_rows {
+namespace sf4e { namespace ui {
+namespace training_lab { struct Lab; }
+namespace training_rows {
 
 // What a row reads and sends through: this frame's view and the session's queue.
 // send: the menu's own way to send a command (it keeps the request to wait
@@ -22,6 +24,9 @@ struct RowContext {
     const TrainingSend* send = nullptr;
     // Where a member waits in their room's Training, or nullptr.
     const TrainingRoomStatus* room = nullptr;
+    // The lab the rows read and write (LabOf), or nullptr for the overlay's
+    // own (training_lab::State). Restore default's marks read a defaulted copy.
+    training_lab::Lab* lab = nullptr;
 };
 // Sends a command of the row's, as the menu does; false when it was refused.
 bool Send(const RowContext& context, training::Command command, bool closeAfter = false);
@@ -75,6 +80,9 @@ struct TrainingRow {
     // A row that is not on its page at all just now (a mode of a carousel,
     // a button the screen has none of).
     std::function<bool(const RowContext&)> listed;
+    // A carousel: picks which of its page's rows show, and is no setting, so
+    // Restore default neither changes nor marks it.
+    bool carousel = false;
     // The phone remote's option for the same setting, or nullptr.
     const char* phone = nullptr;
     // What a Text row does with the line accepted.
