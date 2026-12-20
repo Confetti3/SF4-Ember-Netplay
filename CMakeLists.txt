@@ -451,6 +451,7 @@ add_library(Sidecar SHARED src/sidecar/sidecar.cxx)
 target_link_libraries(Sidecar PRIVATE ${LIB_DETOURS} Dimps sf4e)
 sf4e_configure_windows_version(Sidecar "SF4 Ember Netplay Sidecar" "Sidecar.dll" "VFT_DLL")
 sf4e_embed_manifest(Sidecar "Sidecar.dll.manifest")
+include("${CMAKE_SOURCE_DIR}/cmake/sf4e_dxvk.cmake")
 
 target_compile_definitions(Launcher PRIVATE -D_UNICODE -DUNICODE)
 set_target_properties(Launcher PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

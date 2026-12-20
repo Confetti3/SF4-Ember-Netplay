@@ -1,5 +1,6 @@
 param([switch]$SkipTests, [switch]$SelfTest, [switch]$CompilerCache, [switch]$Symbols, [string]$VisualStudioPath = '', [string]$VcpkgRoot = '',
       [string]$DiscordSdkArchive = $env:SF4E_DISCORD_SDK_ARCHIVE,
+      [string]$DxvkDll = $env:SF4E_DXVK_DLL,
       [string]$EmberService = '')
 $ErrorActionPreference = 'Stop'
 # Ember's own service (Linked accounts, public rooms, points, friends) is the channel's: build-target.json's
@@ -36,6 +37,9 @@ if (!$DiscordSdkArchive) { throw 'Set -DiscordSdkArchive or SF4E_DISCORD_SDK_ARC
 # a build directory once configured for Nightly never keeps it. The receipt
 # records which the helper was built with.
 $stagingBridge = if ($target.channel -eq 'nightly') { 'ON' } else { 'OFF' }
+# The pinned DXVK Sidecar carries for the Vulkan setting (cmake/dxvk-pin.json, scripts/dxvk/build-dxvk.sh).
+# Without it the build carries none and the setting falls back to Direct3D 9; '' clears an earlier configure's.
+if ($DxvkDll) { $DxvkDll = (Resolve-Path -LiteralPath $DxvkDll).Path }
 # The in-game self-tests (docs/development/IN_GAME_SELFTEST.md) are built only
 # for -SelfTest, and every other configure says OFF for the same reason. Their
 # receipt says selfTest, and Assert-BuildReceipt refuses it for a package.
@@ -87,7 +91,7 @@ if ($cross) {
     $platformOptions = @('-G', 'Ninja', "-DCMAKE_MAKE_PROGRAM=$vs/Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja/ninja.exe",
         "-DCMAKE_TOOLCHAIN_FILE=$($tools.VcpkgRoot)/scripts/buildsystems/vcpkg.cmake")
 }
-& $cmake -S $repo -B $build @platformOptions '-U*_DIR' '-UZLIB_*' '-ULIB_DETOURS' '-USF4E_JSON_INCLUDE' '-UFIND_PACKAGE_MESSAGE_DETAILS_*' -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSF4E_DEVELOPER_UI=OFF -DVCPKG_TARGET_TRIPLET=x86-windows-wchar-filenames "-DVCPKG_INSTALLED_DIR=$dependencies" -DVCPKG_MANIFEST_INSTALL=OFF -DSF4E_BUILD_IROH_HELPER=ON -DSF4E_NETWORK_TESTS=OFF "-DSF4E_STAGING_BRIDGE=$stagingBridge" "-DSF4E_SELFTEST=$selfTestOption" "-DSF4E_EMBER_SERVICE=$EmberService" -DSF4E_BUILD_DISCORD=ON "-DSF4E_DISCORD_SDK_ARCHIVE=$DiscordSdkArchive" "-DCMAKE_INSTALL_PREFIX=$stage" @compilerCacheOptions
+& $cmake -S $repo -B $build @platformOptions '-U*_DIR' '-UZLIB_*' '-ULIB_DETOURS' '-USF4E_JSON_INCLUDE' '-UFIND_PACKAGE_MESSAGE_DETAILS_*' -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSF4E_DEVELOPER_UI=OFF -DVCPKG_TARGET_TRIPLET=x86-windows-wchar-filenames "-DVCPKG_INSTALLED_DIR=$dependencies" -DVCPKG_MANIFEST_INSTALL=OFF -DSF4E_BUILD_IROH_HELPER=ON -DSF4E_NETWORK_TESTS=OFF "-DSF4E_STAGING_BRIDGE=$stagingBridge" "-DSF4E_SELFTEST=$selfTestOption" "-DSF4E_EMBER_SERVICE=$EmberService" -DSF4E_BUILD_DISCORD=ON "-DSF4E_DISCORD_SDK_ARCHIVE=$DiscordSdkArchive" "-DSF4E_DXVK_DLL=$DxvkDll" "-DCMAKE_INSTALL_PREFIX=$stage" @compilerCacheOptions
 if ($LASTEXITCODE) { throw 'Configure failed' }
 Assert-CMakeSource $repo $build
 # SF4E_EMBER_SERVICE (cmake/sf4e_helper.cmake) points Linked accounts and public-room tickets at another bridge. Every

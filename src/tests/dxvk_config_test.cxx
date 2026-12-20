@@ -1,7 +1,7 @@
 // Vulkan (DXVK): the saved settings (netplay::DxvkPreferences and its JSON),
 // the dxvk.conf and environment Sidecar makes from them, what a start does
-// when DXVK cannot draw, and that docs/design/DXVK_SETTINGS.md lists the keys
-// the code saves.
+// when DXVK cannot draw, that docs/design/DXVK_SETTINGS.md lists the keys the
+// code saves, and how the DXVK build is carried (cmake/dxvk-pin.json).
 #include "../common/DxvkConfig.hxx"
 #include "../netplay/DxvkPreferenceJson.hxx"
 #include "test_support.hxx"
@@ -144,6 +144,21 @@ static void DxvkSettingsDoc(const std::string& root) {
     }
 }
 
+// The DXVK build is pinned, and carried inside Sidecar.dll rather than as a
+// package file: the oldest Stable updater (1.4.1) refuses a file it does not
+// know, so the package inventory must not list it.
+static void PinAndInventory(const std::string& root) {
+    const auto pin = Json::parse(Read(root + "/cmake/dxvk-pin.json"));
+    CHECK(std::regex_match(pin.at("tag").get<std::string>(), std::regex(R"(v\d+\.\d+\.\d+)")));
+    CHECK(std::regex_match(pin.at("commit").get<std::string>(), std::regex("[0-9a-f]{40}")));
+    CHECK(std::regex_match(pin.at("sha256").get<std::string>(), std::regex("[0-9a-f]{64}")));
+    CHECK(pin.at("licence").get<std::string>() == "zlib");
+    const auto inventory = Read(root + "/src/common/PackageInventory.inc");
+    CHECK(inventory.find("dxvk") == std::string::npos && inventory.find("DXVK") == std::string::npos);
+    CHECK(Read(root + "/scripts/collect-notices.py").find("third_party' / 'dxvk' / 'LICENSE") != std::string::npos);
+    CHECK(Read(root + "/src/third_party/dxvk/LICENSE").find("zlib/libpng") != std::string::npos);
+}
+
 int main() {
     PreferencesRoundTrip();
     ValuesClamped();
@@ -151,6 +166,7 @@ int main() {
     EnvironmentFromSettings();
     FallbackDecision();
     DxvkSettingsDoc(SF4E_SOURCE_ROOT);
-        std::puts("DXVK settings, conf, fallback, and doc checks passed.");
+    PinAndInventory(SF4E_SOURCE_ROOT);
+    std::puts("DXVK settings, conf, fallback, doc and pin checks passed.");
     return 0;
 }
