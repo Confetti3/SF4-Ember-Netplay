@@ -428,7 +428,7 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
                     x += w + 18 * u;
                 }
                 pointer.value = {mid - gap - 24 * u, band.min.y, mid + gap + 24 * u, band.max.y};
-                const Hit hit = Press(e.id, band, live);
+                const Hit hit = Press(e.id, {ImVec2(band.min.x, (std::max)(band.min.y, panel.min.y)), ImVec2(band.max.x, (std::min)(band.max.y, panel.max.y))}, live);
                 if (hit.pressed) {
                     const float mx = ImGui::GetMousePos().x;
                     nav.Point(e.id, rows);

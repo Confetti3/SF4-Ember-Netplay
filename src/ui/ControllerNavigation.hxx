@@ -76,7 +76,8 @@ inline const char* MenuShortcutGlyph(unsigned press, int deviceType, const input
 // MenuShortcuts' (ShortcutButtons), which leave out a stick's 3P button. Two
 // tab buttons pressed together step no tab. Start (the game's Start function on DirectInput) opens Ember.
 // RT, the fourth button of the bottom row on an Xbox-layout stick too, is the
-// accessibility button (Describe), and LT beside it is Peek (the Training menu's Live view).
+// accessibility button (Describe). LT on an XInput pad is Peek (the Training
+// menu's Live view); on DirectInput that bit is a numbered button, often a punch.
 inline std::uint32_t ControllerButtons(std::uint32_t held,int deviceType=-1,std::uint32_t physical=0,const input::MenuButtons& menu={}) {
     std::uint32_t result = 0;
     if (held & 0x1) result |= ControllerSample::Up;
@@ -92,7 +93,7 @@ inline std::uint32_t ControllerButtons(std::uint32_t held,int deviceType=-1,std:
     if ((result & tabs) == tabs) result &= ~tabs;
     if (deviceType == input::PadXInput ? (physical & input::xinput::Start) != 0 : (held & 0x1000) != 0) result |= ControllerSample::Menu;
     if (shortcuts & input::xinput::RT) result |= ControllerSample::Describe;
-    if (shortcuts & input::xinput::LT) result |= ControllerSample::Peek;
+    if (deviceType == input::PadXInput && (shortcuts & input::xinput::LT)) result |= ControllerSample::Peek;
     return result;
 }
 
