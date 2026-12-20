@@ -549,12 +549,6 @@ msgstr "Chat"
 msgid "screen.room_settings"
 msgstr "Paramètres du salon"
 
-msgid "screen.dummy_recording"
-msgstr "Enreg. mannequin"
-
-msgid "screen.input_history"
-msgstr "Historique"
-
 msgid "room.wait.leaving"
 msgstr "Sortie du salon. Attente de la fermeture de la connexion..."
 
@@ -2748,9 +2742,6 @@ msgstr "Aucune prise enregistrée."
 msgid "training.dummy_recording"
 msgstr "Enreg. mannequin"
 
-msgid "training.dummy_recording.detail"
-msgstr "Enregistrez les commandes de P1 sur P2, puis rejouez-les. Aucun réglage du jeu n'est nécessaire : Ember confie le mannequin aux commandes de P2 pendant l'enregistrement ou la lecture."
-
 msgid "training.input_history"
 msgstr "Historique"
 
@@ -2787,6 +2778,198 @@ msgstr "Disponible une fois le combat commencé."
 msgid "training.menu.why.no_position"
 msgstr "Enregistrez d'abord une position."
 
+msgid "training.menu.tab.basic"
+msgstr "Réglages de base"
+
+msgid "training.menu.tab.dummy"
+msgstr "Réglages du mannequin"
+
+msgid "training.menu.tab.recording"
+msgstr "Réglages d'enregistrement"
+
+msgid "training.menu.tab.reversal"
+msgstr "Réglages des reversals"
+
+msgid "training.menu.tab.display"
+msgstr "Affichage"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Coincer le mannequin"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Gauche et Droite choisissent le mur. Valider place le mannequin dans ce coin, vous devant lui, et revient au combat."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Vous coincer"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Gauche et Droite choisissent le mur. Valider vous place dans ce coin, le mannequin devant vous, et revient au combat."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Mur gauche"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Mur droit"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Réglages des raccourcis"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "Les boutons et touches actifs pendant le combat, et les touches qui rétablissent et enregistrent la position."
+
+msgid "training.menu.disp.count"
+msgstr "{0} sur {1}"
+
+msgid "training.menu.disp.meter"
+msgstr "Compteur de frames"
+
+msgid "training.menu.dummy.controls"
+msgstr "Contrôle"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Qui fait bouger le mannequin : lui-même, le CPU ou un second joueur sur la manette du Joueur 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Mannequin"
+
+msgid "training.menu.dummy.action"
+msgstr "Action"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Ce que fait le mannequin quand Contrôle est sur Mannequin."
+
+msgid "training.menu.rec.carousel"
+msgstr "Mode"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Gauche et Droite passent de l'enregistrement à la lecture."
+
+msgid "training.menu.rec.playback"
+msgstr "Lecture"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Enregistre ici"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0} frames enregistrées. Gauche et Droite l'activent ou non pour Lire et les reversals."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "Rien n'est encore enregistré dans cet emplacement."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Valider en fait l'emplacement qui enregistre."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Valider lit cet emplacement."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Après l'attente enregistre dès votre appui suivant ; À la première entrée démarre au premier bouton ou direction après l'attente."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Secondes décomptées à l'écran avant le début de l'enregistrement."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Lit l'emplacement une fois, ou en boucle jusqu'à l'arrêt."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Gauche et Droite affichent Au relevé, En garde ou Touché. Les trois peuvent être actifs en même temps."
+
+msgid "training.menu.rev.on.detail"
+msgstr "Le mannequin répond par un coup quand cela arrive."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Ce avec quoi le mannequin répond : tout emplacement actif, un seul, ou les enregistrements actifs."
+
+msgid "training.menu.rev.slots"
+msgstr "Emplacements de réponse"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Huit emplacements de coups saisis que les reversals peuvent utiliser."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} sur {1} actifs"
+
+msgid "training.menu.rev.order.detail"
+msgstr "L'ordre des emplacements saisis. Les enregistrements suivent l'Ordre de lecture."
+
+msgid "training.menu.sc.func"
+msgstr "Bouton de fonction"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Appuyez pour rétablir la position ; maintenez puis relâchez pour l'enregistrer."
+
+msgid "training.menu.sc.menu"
+msgstr "Ouvrir le menu d'entraînement"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Appuyez sur Start, ou F6, pour ouvrir et fermer ce menu."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Menu du jeu"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Maintenez Start une demi-seconde pour ouvrir le menu pause du jeu."
+
+msgid "training.menu.sc.corner"
+msgstr "Coin"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Maintenez le bouton de fonction et appuyez sur Gauche ou Droite : le mannequin va dans ce coin. Avec Bas, c'est vous."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Enregistre dans l'emplacement choisi, ou arrête l'enregistrement."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Lit l'enregistrement choisi, ou l'arrête."
+
+msgid "training.menu.sc.hud"
+msgstr "Masquer le HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Masque et affiche le HUD d'entraînement."
+
+msgid "training.menu.why.not_reported"
+msgstr "Le jeu ne l'a pas encore indiqué."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Contrôle n'est pas sur Mannequin."
+
+msgid "training.menu.why.needs_block"
+msgstr "Il faut un reversal En garde."
+
+msgid "training.menu.why.music_hook"
+msgstr "Le crochet musical est désactivé."
+
+msgid "training.menu.why.slot_empty"
+msgstr "L'emplacement choisi est vide."
+
+msgid "training.menu.why.no_files"
+msgstr "Aucun enregistrement sauvegardé."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Activez d'abord le reversal {0}."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Tous les emplacements sont déjà vides."
+
+msgid "training.menu.why.meter_off"
+msgstr "Le compteur est désactivé."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Il faut le compteur Classique."
+
+msgid "training.menu.why.check_running"
+msgstr "Pas pendant une vérification."
+
+msgid "training.menu.why.record_combo"
+msgstr "Enregistrez d'abord un combo."
+
+msgid "training.countdown"
+msgstr "L'enregistrement commence"
+
 msgid "training.position.saved"
 msgstr "Position enregistrée."
 
@@ -2798,9 +2981,6 @@ msgstr "Gauche et Droite le changent ; appliqué au jeu aussitôt."
 
 msgid "training.reply"
 msgstr "Riposte du mannequin"
-
-msgid "training.reply.detail"
-msgstr "Ce que le mannequin fait de lui-même dès qu'il est libre, pour punir un combo raté ou une fin dangereuse : il joue l'un des emplacements de riposte activés, ou les enregistrements activés tant qu'aucun emplacement ne l'est."
 
 msgid "training.reply.hit"
 msgstr "Après un combo raté"
@@ -2852,9 +3032,6 @@ msgstr "Frames après la première frame libre du mannequin où tombe le bouton 
 
 msgid "training.reply.order"
 msgstr "Ordre des ripostes"
-
-msgid "training.reply.order.detail"
-msgstr "Comment le mannequin choisit parmi les emplacements activés : au hasard, chacun selon son poids, ou dans l'ordre, l'un après l'autre."
 
 msgid "training.menu.rev.mode.wake"
 msgstr "Relevé"
@@ -3033,9 +3210,6 @@ msgstr "Recharge"
 msgid "training.close_controls"
 msgstr "Fermer les commandes"
 
-msgid "training.close_controls.detail"
-msgstr "Fermez Ember, puis le menu pause de SF4 s'il est ouvert pour reprendre."
-
 msgid "training.back_to_room"
 msgstr "Retour au salon"
 
@@ -3045,17 +3219,8 @@ msgstr "Quittez l'entraînement et retournez dans {0}. Votre place dans le salon
 msgid "training.slot"
 msgstr "Empl. {0}"
 
-msgid "training.slot_selected"
-msgstr "Empl. {0} / SÉLECTIONNÉ"
-
-msgid "training.slot.detail"
-msgstr "{0} frames enregistrées. Sélectionner active ou désactive l'emplacement : Rejouer et la riposte du mannequin utilisent les emplacements activés. Les emplacements restent pour ce combattant mannequin jusqu'à la fermeture du jeu."
-
 msgid "training.slot.empty"
 msgstr "Vide"
-
-msgid "training.slot.empty_detail"
-msgstr "Rien d'enregistré. Sélectionner choisit cet emplacement pour Enregistrer."
 
 msgid "training.record"
 msgstr "Enregistrer"
@@ -3063,17 +3228,11 @@ msgstr "Enregistrer"
 msgid "training.record.overwrite"
 msgstr "Écraser cet emplacement occupé et reprendre l'entraînement."
 
-msgid "training.record.choose"
-msgstr "Gauche et Droite choisissent l'emplacement où enregistrer ; les lignes en dessous l'utilisent aussi."
-
 msgid "training.record.standby_detail"
 msgstr "En attente : P1 contrôle le mannequin et l'entraînement reprend. {0} ou {1} lance l'enregistrement, et la même chose l'arrête."
 
 msgid "training.play"
 msgstr "Rejouer"
-
-msgid "training.play.on_detail"
-msgstr "Rejoue un emplacement activé, choisi dans l'ordre de lecture, et reprend l'entraînement. Les enregistrements suivent le côté où regarde le mannequin. Gauche et Droite choisissent s'il se répète ; chaque répétition choisit à nouveau."
 
 msgid "training.order"
 msgstr "Ordre de lecture"
@@ -3089,9 +3248,6 @@ msgstr "Comment Rejouer et la riposte du mannequin choisissent parmi les emplace
 
 msgid "training.play.once"
 msgstr "Une fois"
-
-msgid "training.no_recordings_on"
-msgstr "Aucun enregistrement activé"
 
 msgid "training.stop"
 msgstr "Arrêter"
@@ -3329,12 +3485,6 @@ msgstr "Taille du HUD"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Règle la taille du texte et des barres du HUD d'entraînement. Taille interface l'agrandit aussi."
-
-msgid "training.meter.settings"
-msgstr "Réglages du compteur"
-
-msgid "training.meter.settings.detail"
-msgstr "Où se trouve le compteur, jusqu'où il garde l'historique et ce qu'il fait après une pause."
 
 msgid "training.meter.classic"
 msgstr "Compteur classique"
@@ -6674,14 +6824,8 @@ msgstr "Musique Ultra"
 msgid "training.data.ultra_music.detail"
 msgstr "La musique passe à sa piste Ultra tant que les deux Ultras sont prêts. Désactivé garde la musique du stage. Entraînement et matchs des salons d'entraînement."
 
-msgid "training.color_key"
-msgstr "Légende des couleurs"
-
 msgid "training.dummy"
 msgstr "Mannequin"
-
-msgid "training.position"
-msgstr "Position"
 
 msgid "training.start_frames"
 msgstr "Début {0} tr."
@@ -10685,9 +10829,6 @@ msgstr "Bornes {0} et {1}"
 
 msgid "training.combo_check"
 msgstr "Vérif. de combo"
-
-msgid "training.combo_check.detail"
-msgstr "Joue ton combo contre d'autres personnages en mannequin, debout et accroupi, et montre combien de coups ont touché sur chacun."
 
 msgid "training.combo_check.record"
 msgstr "Ton combo"

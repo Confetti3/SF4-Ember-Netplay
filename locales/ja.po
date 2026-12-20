@@ -549,12 +549,6 @@ msgstr "チャット"
 msgid "screen.room_settings"
 msgstr "ルーム設定"
 
-msgid "screen.dummy_recording"
-msgstr "ダミーレコーディング"
-
-msgid "screen.input_history"
-msgstr "入力履歴"
-
 msgid "room.wait.leaving"
 msgstr "ルームから退出中。接続の終了を待っています..."
 
@@ -2748,9 +2742,6 @@ msgstr "保存した録画はありません。"
 msgid "training.dummy_recording"
 msgstr "ダミーレコーディング"
 
-msgid "training.dummy_recording.detail"
-msgstr "P1の操作をP2として記録し、再生します。ゲーム側の設定は不要です。記録中と再生中はEmberがダミーをP2の入力に切り替えます。"
-
 msgid "training.input_history"
 msgstr "入力履歴"
 
@@ -2787,6 +2778,198 @@ msgstr "対戦が始まると使えます。"
 msgid "training.menu.why.no_position"
 msgstr "先に位置を保存してください。"
 
+msgid "training.menu.tab.basic"
+msgstr "基本設定"
+
+msgid "training.menu.tab.dummy"
+msgstr "ダミー設定"
+
+msgid "training.menu.tab.recording"
+msgstr "録画設定"
+
+msgid "training.menu.tab.reversal"
+msgstr "リバーサル設定"
+
+msgid "training.menu.tab.display"
+msgstr "画面表示"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "ダミーを画面端へ"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "左右で壁を選びます。決定でダミーをその端に、あなたをその前に置き、対戦に戻ります。"
+
+msgid "training.menu.basic.corner_you"
+msgstr "自分を画面端へ"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "左右で壁を選びます。決定であなたをその端に、ダミーをその前に置き、対戦に戻ります。"
+
+msgid "training.menu.basic.wall.left"
+msgstr "左の壁"
+
+msgid "training.menu.basic.wall.right"
+msgstr "右の壁"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "ショートカット設定"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "対戦中に使えるボタンとキー、位置のリセットと保存のキー。"
+
+msgid "training.menu.disp.count"
+msgstr "{0}/{1}"
+
+msgid "training.menu.disp.meter"
+msgstr "フレームメーター"
+
+msgid "training.menu.dummy.controls"
+msgstr "操作"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "ダミーを動かすのは誰か：ダミー自身、CPU、または2P側のパッドの2人目のプレイヤー。"
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "ダミー"
+
+msgid "training.menu.dummy.action"
+msgstr "動作"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "操作がダミーのときにダミーがする動作。"
+
+msgid "training.menu.rec.carousel"
+msgstr "モード"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "左右で録画と再生を切り替えます。"
+
+msgid "training.menu.rec.playback"
+msgstr "再生"
+
+msgid "training.menu.rec.slot.target"
+msgstr "ここに録画"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0}フレーム録画済み。左右で再生とリバーサルに使うかを切り替えます。"
+
+msgid "training.menu.rec.slot.empty"
+msgstr "このスロットにはまだ何も録画されていません。"
+
+msgid "training.menu.rec.slot.choose"
+msgstr "決定でこのスロットを録画先にします。"
+
+msgid "training.menu.rec.slot.play"
+msgstr "決定でこのスロットを再生します。"
+
+msgid "training.menu.rec.start.detail"
+msgstr "待機後は次の押下から録画し、最初の入力では待機後の最初のボタンか方向から始めます。"
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "録画が始まる前に画面でカウントダウンする秒数。"
+
+msgid "training.menu.rec.mode.detail"
+msgstr "スロットを1回、または止めるまで繰り返し再生します。"
+
+msgid "training.menu.rev.carousel"
+msgstr "リバーサル"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "左右で起き上がり、ガード時、被弾時を切り替えます。3つ同時にオンにできます。"
+
+msgid "training.menu.rev.on.detail"
+msgstr "この状況でダミーが技で反撃します。"
+
+msgid "training.menu.rev.with.detail"
+msgstr "ダミーの反撃内容：オンのスロットのどれか、1つのスロット、またはオンの録画。"
+
+msgid "training.menu.rev.slots"
+msgstr "反撃スロット"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "リバーサルが使える、入力した技のスロット8つ。"
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0}/{1} オン"
+
+msgid "training.menu.rev.order.detail"
+msgstr "入力したスロットの順番。録画は再生順に従います。"
+
+msgid "training.menu.sc.func"
+msgstr "ファンクションボタン"
+
+msgid "training.menu.sc.func.detail"
+msgstr "押すと位置をリセット、長押しして離すと保存します。"
+
+msgid "training.menu.sc.menu"
+msgstr "トレーニングメニューを開く"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Startを押すかF6でこのメニューを開閉します。"
+
+msgid "training.menu.sc.game_menu"
+msgstr "ゲームメニュー"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Startを0.5秒長押しするとゲーム本来のポーズメニューを開きます。"
+
+msgid "training.menu.sc.corner"
+msgstr "画面端"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "ファンクションボタンを押しながら左右：ダミーがその端へ。下も押すと自分が端へ。"
+
+msgid "training.menu.sc.record.detail"
+msgstr "選んだスロットに録画、または録画を止めます。"
+
+msgid "training.menu.sc.play.detail"
+msgstr "選んだ録画を再生、または止めます。"
+
+msgid "training.menu.sc.hud"
+msgstr "HUDを隠す"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "トレーニングHUDを隠したり表示したりします。"
+
+msgid "training.menu.why.not_reported"
+msgstr "ゲームからまだ届いていません。"
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "操作がダミーではありません。"
+
+msgid "training.menu.why.needs_block"
+msgstr "ガード時のリバーサルが必要です。"
+
+msgid "training.menu.why.music_hook"
+msgstr "音楽フックがオフです。"
+
+msgid "training.menu.why.slot_empty"
+msgstr "選んだスロットは空です。"
+
+msgid "training.menu.why.no_files"
+msgstr "保存した録画がありません。"
+
+msgid "training.menu.why.reversal_off"
+msgstr "先に{0}のリバーサルをオンにしてください。"
+
+msgid "training.menu.why.slots_empty"
+msgstr "すべてのスロットはすでに空です。"
+
+msgid "training.menu.why.meter_off"
+msgstr "メーターがオフです。"
+
+msgid "training.menu.why.needs_classic"
+msgstr "クラシックメーターが必要です。"
+
+msgid "training.menu.why.check_running"
+msgstr "チェック中は変更できません。"
+
+msgid "training.menu.why.record_combo"
+msgstr "先にコンボを録画してください。"
+
+msgid "training.countdown"
+msgstr "録画開始まで"
+
 msgid "training.position.saved"
 msgstr "位置を保存しました。"
 
@@ -2798,9 +2981,6 @@ msgstr "左右で変更します。すぐにゲームに反映されます。"
 
 msgid "training.reply"
 msgstr "ダミーの反撃"
-
-msgid "training.reply.detail"
-msgstr "ダミーが再び自由になったときに自分で行う行動。落としたコンボや不利な締めに反撃します: オンの反撃スロットのどれかを出し、スロットが一つもオンでない間はオンの録画を再生します。"
 
 msgid "training.reply.hit"
 msgstr "コンボを落とした後"
@@ -2852,9 +3032,6 @@ msgstr "ダミーが動ける最初のフレームから、反撃のボタンが
 
 msgid "training.reply.order"
 msgstr "反撃の順番"
-
-msgid "training.reply.order.detail"
-msgstr "オンのスロットからダミーがどう選ぶか: ランダム(各スロットの重みに応じて)、または順番(一つずつ順に)。"
 
 msgid "training.menu.rev.mode.wake"
 msgstr "起き上がり"
@@ -3033,9 +3210,6 @@ msgstr "自動回復"
 msgid "training.close_controls"
 msgstr "トレーニング操作を閉じる"
 
-msgid "training.close_controls.detail"
-msgstr "Emberを閉じ、SF4のポーズメニューが開いていたら閉じて再開してください。"
-
 msgid "training.back_to_room"
 msgstr "ルームに戻る"
 
@@ -3045,17 +3219,8 @@ msgstr "トレーニングを終了して {0} に戻ります。ルームでの�
 msgid "training.slot"
 msgstr "スロット{0}"
 
-msgid "training.slot_selected"
-msgstr "スロット{0} / 選択中"
-
-msgid "training.slot.detail"
-msgstr "{0}フレーム記録済み。選択でスロットのオンとオフを切り替えます。再生とダミーの反撃はオンのスロットを使います。スロットはゲームを閉じるまでこのダミーのキャラクターに残ります。"
-
 msgid "training.slot.empty"
 msgstr "空"
-
-msgid "training.slot.empty_detail"
-msgstr "記録がありません。選択でこのスロットをレコーディング先にします。"
 
 msgid "training.record"
 msgstr "レコーディング"
@@ -3063,17 +3228,11 @@ msgstr "レコーディング"
 msgid "training.record.overwrite"
 msgstr "使用中のスロットを上書きして練習に戻ります。"
 
-msgid "training.record.choose"
-msgstr "左右で記録先のスロットを選びます。下の項目もこのスロットを使います。"
-
 msgid "training.record.standby_detail"
 msgstr "スタンバイ: P1でダミーを操作したまま練習に戻ります。{0}または{1}で記録を始め、もう一度同じ操作で止めます。"
 
 msgid "training.play"
 msgstr "再生"
-
-msgid "training.play.on_detail"
-msgstr "オンのスロットを再生順に選んで再生し、練習に戻ります。記録はダミーの向きに合わせて再生されます。左右で繰り返すかを選びます。繰り返すたびに選び直します。"
 
 msgid "training.order"
 msgstr "再生順"
@@ -3089,9 +3248,6 @@ msgstr "再生とダミーの反撃がオンのスロットから選ぶ方法で
 
 msgid "training.play.once"
 msgstr "1回"
-
-msgid "training.no_recordings_on"
-msgstr "オンの記録がありません"
 
 msgid "training.stop"
 msgstr "停止"
@@ -3329,12 +3485,6 @@ msgstr "HUDのサイズ"
 
 msgid "training.meter.hud_size.detail"
 msgstr "トレーニングHUDの文字とバーの大きさを変えます。画面サイズでも大きくなります。"
-
-msgid "training.meter.settings"
-msgstr "メーター設定"
-
-msgid "training.meter.settings.detail"
-msgstr "メーターの位置、履歴の長さ、停止後の動作。"
 
 msgid "training.meter.classic"
 msgstr "クラシックメーター"
@@ -6674,14 +6824,8 @@ msgstr "ウルトラ時の曲"
 msgid "training.data.ultra_music.detail"
 msgstr "両者のウルトラコンボが使えるとき、曲がウルトラ用に変わります。オフにするとステージの曲のままです。トレーニングと練習ルームの対戦。"
 
-msgid "training.color_key"
-msgstr "色の凡例"
-
 msgid "training.dummy"
 msgstr "ダミー"
-
-msgid "training.position"
-msgstr "位置"
 
 msgid "training.start_frames"
 msgstr "発生{0}F"
@@ -10685,9 +10829,6 @@ msgstr "筐体 {0} と {1}"
 
 msgid "training.combo_check"
 msgstr "コンボチェック"
-
-msgid "training.combo_check.detail"
-msgstr "あなたのコンボを他のキャラクターをダミーにして立ち・しゃがみで再生し、それぞれに何ヒットしたかを表示します。"
 
 msgid "training.combo_check.record"
 msgstr "あなたのコンボ"

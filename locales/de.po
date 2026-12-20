@@ -549,12 +549,6 @@ msgstr "Chat"
 msgid "screen.room_settings"
 msgstr "Raumeinstellungen"
 
-msgid "screen.dummy_recording"
-msgstr "Dummy-Aufnahme"
-
-msgid "screen.input_history"
-msgstr "Input-Verlauf"
-
 msgid "room.wait.leaving"
 msgstr "Raum wird verlassen. Verbindung wird geschlossen..."
 
@@ -2748,9 +2742,6 @@ msgstr "Keine gespeicherten Aufnahmen."
 msgid "training.dummy_recording"
 msgstr "Dummy-Aufnahme"
 
-msgid "training.dummy_recording.detail"
-msgstr "P1-Steuerung für P2 aufnehmen und abspielen. Keine Spieleinstellung nötig: Ember gibt den Dummy während Aufnahme und Wiedergabe an die P2-Eingabe."
-
 msgid "training.input_history"
 msgstr "Input-Verlauf"
 
@@ -2787,6 +2778,198 @@ msgstr "Verfügbar, sobald der Kampf läuft."
 msgid "training.menu.why.no_position"
 msgstr "Zuerst eine Position speichern."
 
+msgid "training.menu.tab.basic"
+msgstr "Grundeinstellungen"
+
+msgid "training.menu.tab.dummy"
+msgstr "Dummy-Einstellungen"
+
+msgid "training.menu.tab.recording"
+msgstr "Aufnahme-Einstellungen"
+
+msgid "training.menu.tab.reversal"
+msgstr "Reversal-Einstellungen"
+
+msgid "training.menu.tab.display"
+msgstr "Bildschirmanzeige"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Dummy in die Ecke"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Links und Rechts wählen die Wand. Auswählen stellt den Dummy in diese Ecke, dich davor, und kehrt zum Kampf zurück."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Selbst in die Ecke"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Links und Rechts wählen die Wand. Auswählen stellt dich in diese Ecke, den Dummy davor, und kehrt zum Kampf zurück."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Linke Wand"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Rechte Wand"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Kurzbefehle"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "Die Tasten, die im Kampf wirken, und die Tasten, die die Position zurücksetzen und speichern."
+
+msgid "training.menu.disp.count"
+msgstr "{0} von {1}"
+
+msgid "training.menu.disp.meter"
+msgstr "Frame-Anzeige"
+
+msgid "training.menu.dummy.controls"
+msgstr "Steuerung"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Wer den Dummy bewegt: der Dummy selbst, die CPU oder ein zweiter Spieler am Pad von Spieler 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Dummy"
+
+msgid "training.menu.dummy.action"
+msgstr "Aktion"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Was der Dummy tut, solange Steuerung auf Dummy steht."
+
+msgid "training.menu.rec.carousel"
+msgstr "Modus"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Links und Rechts wechseln zwischen Aufnehmen und Abspielen."
+
+msgid "training.menu.rec.playback"
+msgstr "Wiedergabe"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Nimmt hier auf"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0} Frames aufgenommen. Links und Rechts schalten es für Abspielen und die Reversals ein oder aus."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "In diesem Platz ist noch nichts aufgenommen."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Auswählen macht diesen Platz zum Aufnahmeplatz."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Auswählen spielt diesen Platz ab."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Nach Bereitschaft nimmt ab dem nächsten Drücken auf; Bei erster Eingabe beginnt mit der ersten Taste oder Richtung danach."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Sekunden, die vor der Aufnahme auf dem Bildschirm heruntergezählt werden."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Spielt den Platz einmal oder immer wieder, bis er gestoppt wird."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Links und Rechts zeigen Beim Aufstehen, Nach Block oder Nach Treffer. Alle drei können zugleich an sein."
+
+msgid "training.menu.rev.on.detail"
+msgstr "Der Dummy antwortet mit einer Aktion, wenn das passiert."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Womit der Dummy antwortet: jeder eingeschaltete Platz, ein Platz oder die eingeschalteten Aufnahmen."
+
+msgid "training.menu.rev.slots"
+msgstr "Antwortplätze"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Acht Plätze mit eingegebenen Aktionen, die die Reversals nutzen können."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} von {1} an"
+
+msgid "training.menu.rev.order.detail"
+msgstr "Die Reihenfolge der eingegebenen Plätze. Aufnahmen folgen der Wiedergabe-Reihenfolge."
+
+msgid "training.menu.sc.func"
+msgstr "Funktionstaste"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Tippen setzt die Position zurück; halten und loslassen speichert sie."
+
+msgid "training.menu.sc.menu"
+msgstr "Trainingsmenü öffnen"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Start tippen oder F6 drücken öffnet und schließt dieses Menü."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Spielmenü"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Start eine halbe Sekunde halten öffnet das Pausenmenü des Spiels."
+
+msgid "training.menu.sc.corner"
+msgstr "Ecke"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Funktionstaste halten und Links oder Rechts drücken: Der Dummy geht in diese Ecke. Mit Unten gehst du selbst."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Nimmt in den gewählten Platz auf oder beendet die Aufnahme."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Spielt die gewählte Aufnahme ab oder stoppt sie."
+
+msgid "training.menu.sc.hud"
+msgstr "HUD ausblenden"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Blendet das Trainings-HUD aus und ein."
+
+msgid "training.menu.why.not_reported"
+msgstr "Das Spiel hat es noch nicht gemeldet."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Steuerung steht nicht auf Dummy."
+
+msgid "training.menu.why.needs_block"
+msgstr "Braucht einen Reversal nach Block."
+
+msgid "training.menu.why.music_hook"
+msgstr "Der Musik-Hook ist aus."
+
+msgid "training.menu.why.slot_empty"
+msgstr "Der gewählte Platz ist leer."
+
+msgid "training.menu.why.no_files"
+msgstr "Keine gespeicherten Aufnahmen."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Zuerst den Reversal {0} einschalten."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Alle Plätze sind schon leer."
+
+msgid "training.menu.why.meter_off"
+msgstr "Die Anzeige ist aus."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Braucht die klassische Anzeige."
+
+msgid "training.menu.why.check_running"
+msgstr "Nicht während eine Prüfung läuft."
+
+msgid "training.menu.why.record_combo"
+msgstr "Zuerst eine Kombo aufnehmen."
+
+msgid "training.countdown"
+msgstr "Aufnahme beginnt"
+
 msgid "training.position.saved"
 msgstr "Position gespeichert."
 
@@ -2798,9 +2981,6 @@ msgstr "Links und Rechts ändern es; es wird sofort im Spiel gesetzt."
 
 msgid "training.reply"
 msgstr "Dummy-Antwort"
-
-msgid "training.reply.detail"
-msgstr "Was der Dummy von selbst tut, sobald er wieder frei ist, um eine abgebrochene Combo oder einen unsicheren Abschluss zu bestrafen: Er spielt einen der eingeschalteten Antwort-Slots, oder die eingeschalteten Aufnahmen, solange kein Slot an ist."
 
 msgid "training.reply.hit"
 msgstr "Nach abgebrochener Combo"
@@ -2852,9 +3032,6 @@ msgstr "Frames nach dem ersten freien Frame des Dummys, auf die die Taste der An
 
 msgid "training.reply.order"
 msgstr "Antwort-Reihenfolge"
-
-msgid "training.reply.order.detail"
-msgstr "Wie der Dummy unter den eingeschalteten Slots wählt: zufällig, jeden Slot nach seinem Gewicht, oder der Reihe nach, einen nach dem anderen."
 
 msgid "training.menu.rev.mode.wake"
 msgstr "Aufstehen"
@@ -3033,9 +3210,6 @@ msgstr "Auffüllen"
 msgid "training.close_controls"
 msgstr "Trainingssteuerung schließen"
 
-msgid "training.close_controls.detail"
-msgstr "Schließen Sie Ember und gegebenenfalls das SF4-Pausenmenü, um fortzufahren."
-
 msgid "training.back_to_room"
 msgstr "Zurück in den Raum"
 
@@ -3045,17 +3219,8 @@ msgstr "Verlassen Sie das Training und kehren Sie zu {0} zurück. Ihr Platz im R
 msgid "training.slot"
 msgstr "Slot {0}"
 
-msgid "training.slot_selected"
-msgstr "Slot {0} / GEWÄHLT"
-
-msgid "training.slot.detail"
-msgstr "{0} Frames aufgenommen. Auswählen schaltet den Slot ein oder aus: Abspielen und die Dummy-Antwort nutzen die eingeschalteten Slots. Die Slots bleiben bei diesem Dummy-Kämpfer, bis das Spiel beendet wird."
-
 msgid "training.slot.empty"
 msgstr "Leer"
-
-msgid "training.slot.empty_detail"
-msgstr "Nichts aufgenommen. Auswählen wählt diesen Slot für Aufnehmen."
 
 msgid "training.record"
 msgstr "Aufnehmen"
@@ -3063,17 +3228,11 @@ msgstr "Aufnehmen"
 msgid "training.record.overwrite"
 msgstr "Belegten Slot überschreiben und zum Training zurückkehren."
 
-msgid "training.record.choose"
-msgstr "Links und Rechts wählen den Slot für die Aufnahme; die Zeilen darunter nutzen ihn auch."
-
 msgid "training.record.standby_detail"
 msgstr "Bereitschaft: P1 steuert den Dummy, und das Training geht weiter. {0} oder {1} startet die Aufnahme, dasselbe erneut beendet sie."
 
 msgid "training.play"
 msgstr "Abspielen"
-
-msgid "training.play.on_detail"
-msgstr "Einen eingeschalteten Slot in der Abspielreihenfolge abspielen und zum Training zurückkehren. Aufnahmen folgen der Seite, in die der Dummy blickt. Links und Rechts wählen, ob sie wiederholt wird; jede Wiederholung wählt neu."
 
 msgid "training.order"
 msgstr "Abspielreihenfolge"
@@ -3089,9 +3248,6 @@ msgstr "Wie Abspielen und die Dummy-Antwort unter den eingeschalteten Slots wäh
 
 msgid "training.play.once"
 msgstr "Einmal"
-
-msgid "training.no_recordings_on"
-msgstr "Keine Aufnahme ist eingeschaltet"
 
 msgid "training.stop"
 msgstr "Stopp"
@@ -3329,12 +3485,6 @@ msgstr "HUD-Größe"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Legt die Größe von Text und Balken des Trainings-HUD fest. Auch die Oberflächengröße vergrößert es."
-
-msgid "training.meter.settings"
-msgstr "Anzeige-Einstellungen"
-
-msgid "training.meter.settings.detail"
-msgstr "Wo die Anzeige sitzt, wie weit sie zurückreicht und was sie nach einer Pause tut."
 
 msgid "training.meter.classic"
 msgstr "Klassische Anzeige"
@@ -6674,14 +6824,8 @@ msgstr "Ultra-Musik"
 msgid "training.data.ultra_music.detail"
 msgstr "Die Musik wechselt zum Ultra-Stück, solange beide Ultras bereit sind. Aus behält die Musik der Stage. Training und Matches in Übungsräumen."
 
-msgid "training.color_key"
-msgstr "Farblegende"
-
 msgid "training.dummy"
 msgstr "Trainingsgegner"
-
-msgid "training.position"
-msgstr "Position"
 
 msgid "training.start_frames"
 msgstr "Start {0} F"
@@ -10685,9 +10829,6 @@ msgstr "Automaten {0} und {1}"
 
 msgid "training.combo_check"
 msgstr "Combo-Check"
-
-msgid "training.combo_check.detail"
-msgstr "Spielt deine Combo gegen andere Kämpfer als Dummy, stehend und geduckt, und zeigt, wie viele ihrer Treffer jeweils landeten."
 
 msgid "training.combo_check.record"
 msgstr "Deine Combo"

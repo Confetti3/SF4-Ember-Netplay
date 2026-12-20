@@ -549,12 +549,6 @@ msgstr "Chat"
 msgid "screen.room_settings"
 msgstr "Impostazioni sala"
 
-msgid "screen.dummy_recording"
-msgstr "Registra manichino"
-
-msgid "screen.input_history"
-msgstr "Sequenza comandi"
-
 msgid "room.wait.leaving"
 msgstr "Uscita dalla sala. Attesa chiusura connessione..."
 
@@ -2748,9 +2742,6 @@ msgstr "Nessuna registrazione salvata."
 msgid "training.dummy_recording"
 msgstr "Registra manichino"
 
-msgid "training.dummy_recording.detail"
-msgstr "Registra i comandi di G1 su G2 e poi riproducili. Nessuna impostazione del gioco è necessaria: Ember affida il manichino ai comandi di G2 durante la registrazione o la riproduzione."
-
 msgid "training.input_history"
 msgstr "Sequenza comandi"
 
@@ -2787,6 +2778,198 @@ msgstr "Disponibile quando il combattimento è iniziato."
 msgid "training.menu.why.no_position"
 msgstr "Salva prima una posizione."
 
+msgid "training.menu.tab.basic"
+msgstr "Impostazioni base"
+
+msgid "training.menu.tab.dummy"
+msgstr "Impostazioni manichino"
+
+msgid "training.menu.tab.recording"
+msgstr "Impostazioni registrazione"
+
+msgid "training.menu.tab.reversal"
+msgstr "Impostazioni reversal"
+
+msgid "training.menu.tab.display"
+msgstr "Schermo"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Manichino all'angolo"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Sinistra e Destra scelgono il muro. Seleziona mette il manichino in quell'angolo, te davanti, e torna al combattimento."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Te all'angolo"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Sinistra e Destra scelgono il muro. Seleziona mette te in quell'angolo, il manichino davanti, e torna al combattimento."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Muro sinistro"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Muro destro"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Impostazioni scorciatoie"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "I tasti attivi durante il combattimento e quelli che ripristinano e salvano la posizione."
+
+msgid "training.menu.disp.count"
+msgstr "{0} di {1}"
+
+msgid "training.menu.disp.meter"
+msgstr "Misuratore di frame"
+
+msgid "training.menu.dummy.controls"
+msgstr "Controllo"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Chi muove il manichino: lui stesso, la CPU o un secondo giocatore con il controller del Giocatore 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Manichino"
+
+msgid "training.menu.dummy.action"
+msgstr "Azione"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Cosa fa il manichino quando Controllo è su Manichino."
+
+msgid "training.menu.rec.carousel"
+msgstr "Modalità"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Sinistra e Destra passano dalla registrazione alla riproduzione."
+
+msgid "training.menu.rec.playback"
+msgstr "Riproduzione"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Registra qui"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0} frame registrati. Sinistra e Destra lo attivano o disattivano per Riproduci e i reversal."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "In questo slot non è ancora registrato nulla."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Seleziona lo rende lo slot che registra."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Seleziona riproduce questo slot."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Dopo l'attesa registra dalla pressione seguente; Al primo input parte dal primo tasto o direzione dopo l'attesa."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Secondi contati sullo schermo prima che inizi la registrazione."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Riproduce lo slot una volta, o di continuo finché non viene fermato."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Sinistra e Destra mostrano Al risveglio, In parata o Colpito. Tutti e tre possono essere attivi insieme."
+
+msgid "training.menu.rev.on.detail"
+msgstr "Il manichino risponde con una mossa quando succede."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Con cosa risponde il manichino: qualsiasi slot attivo, uno solo o le registrazioni attive."
+
+msgid "training.menu.rev.slots"
+msgstr "Slot di risposta"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Otto slot di mosse scritte che i reversal possono usare."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} di {1} attivi"
+
+msgid "training.menu.rev.order.detail"
+msgstr "L'ordine degli slot scritti. Le registrazioni seguono l'Ordine di riproduzione."
+
+msgid "training.menu.sc.func"
+msgstr "Tasto funzione"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Premi per ripristinare la posizione; tieni premuto e rilascia per salvarla."
+
+msgid "training.menu.sc.menu"
+msgstr "Apri menu allenamento"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Premi Start, o F6, per aprire e chiudere questo menu."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Menu del gioco"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Tieni premuto Start mezzo secondo per aprire il menu di pausa del gioco."
+
+msgid "training.menu.sc.corner"
+msgstr "Angolo"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Tieni il tasto funzione e premi Sinistra o Destra: il manichino va in quell'angolo. Con Giù ci vai tu."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Registra nello slot scelto, o ferma la registrazione."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Riproduce la registrazione scelta, o la ferma."
+
+msgid "training.menu.sc.hud"
+msgstr "Nascondi HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Nasconde e mostra l'HUD di allenamento."
+
+msgid "training.menu.why.not_reported"
+msgstr "Il gioco non l'ha ancora comunicato."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Controllo non è su Manichino."
+
+msgid "training.menu.why.needs_block"
+msgstr "Serve un reversal In parata."
+
+msgid "training.menu.why.music_hook"
+msgstr "L'aggancio della musica è spento."
+
+msgid "training.menu.why.slot_empty"
+msgstr "Lo slot scelto è vuoto."
+
+msgid "training.menu.why.no_files"
+msgstr "Nessuna registrazione salvata."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Attiva prima il reversal {0}."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Tutti gli slot sono già vuoti."
+
+msgid "training.menu.why.meter_off"
+msgstr "Il misuratore è spento."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Serve il misuratore Classico."
+
+msgid "training.menu.why.check_running"
+msgstr "Non durante una verifica."
+
+msgid "training.menu.why.record_combo"
+msgstr "Registra prima una combo."
+
+msgid "training.countdown"
+msgstr "La registrazione inizia"
+
 msgid "training.position.saved"
 msgstr "Posizione salvata."
 
@@ -2798,9 +2981,6 @@ msgstr "Sinistra e Destra lo cambiano; vale subito nel gioco."
 
 msgid "training.reply"
 msgstr "Risposta del manichino"
-
-msgid "training.reply.detail"
-msgstr "Cosa fa il manichino da solo appena torna libero, per punire una combo sbagliata o un finale non sicuro: esegue uno degli slot di risposta attivi, o le registrazioni attive finché nessuno slot lo è."
 
 msgid "training.reply.hit"
 msgstr "Dopo una combo sbagliata"
@@ -2852,9 +3032,6 @@ msgstr "Frame dopo il primo frame libero del manichino in cui cade il tasto dell
 
 msgid "training.reply.order"
 msgstr "Ordine delle risposte"
-
-msgid "training.reply.order.detail"
-msgstr "Come il manichino sceglie tra gli slot attivi: a caso, ogni slot secondo il suo peso, oppure in ordine, uno dopo l'altro."
 
 msgid "training.menu.rev.mode.wake"
 msgstr "Al rialzo"
@@ -3033,9 +3210,6 @@ msgstr "Ricarica"
 msgid "training.close_controls"
 msgstr "Chiudi comandi allenamento"
 
-msgid "training.close_controls.detail"
-msgstr "Chiudi Ember, poi chiudi il menu di pausa di SF4 per riprendere, se aperto."
-
 msgid "training.back_to_room"
 msgstr "Torna alla stanza"
 
@@ -3045,17 +3219,8 @@ msgstr "Esci dall'allenamento e torna in {0}. Il tuo posto nella sala resta rise
 msgid "training.slot"
 msgstr "Slot {0}"
 
-msgid "training.slot_selected"
-msgstr "Slot {0} / SELEZIONATO"
-
-msgid "training.slot.detail"
-msgstr "{0} frame registrati. Seleziona attiva o disattiva lo slot: Riproduci e la risposta del manichino usano gli slot attivi. Gli slot restano per questo lottatore manichino finché il gioco non si chiude."
-
 msgid "training.slot.empty"
 msgstr "Vuoto"
-
-msgid "training.slot.empty_detail"
-msgstr "Niente registrato. Seleziona sceglie questo slot per Registra."
 
 msgid "training.record"
 msgstr "Registra"
@@ -3063,17 +3228,11 @@ msgstr "Registra"
 msgid "training.record.overwrite"
 msgstr "Sovrascrivi questo slot occupato e torna all'allenamento."
 
-msgid "training.record.choose"
-msgstr "Sinistra e Destra scelgono lo slot in cui registrare; anche le righe sotto lo usano."
-
 msgid "training.record.standby_detail"
 msgstr "In attesa: P1 controlla il manichino e l'allenamento riprende. {0} o {1} avvia la registrazione, e lo stesso di nuovo la ferma."
 
 msgid "training.play"
 msgstr "Riproduci"
-
-msgid "training.play.on_detail"
-msgstr "Riproduce uno slot attivo, scelto nell'ordine di riproduzione, e torna all'allenamento. Le registrazioni seguono il lato verso cui guarda il manichino. Sinistra e Destra scelgono se si ripete; ogni ripetizione sceglie di nuovo."
 
 msgid "training.order"
 msgstr "Ordine di riproduzione"
@@ -3089,9 +3248,6 @@ msgstr "Come Riproduci e la risposta del manichino scelgono tra gli slot attivi.
 
 msgid "training.play.once"
 msgstr "Una volta"
-
-msgid "training.no_recordings_on"
-msgstr "Nessuna registrazione attiva"
 
 msgid "training.stop"
 msgstr "Ferma"
@@ -3329,12 +3485,6 @@ msgstr "Dim. HUD"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Imposta la dimensione del testo e delle barre dell'HUD di allenamento. Anche Dim. interfaccia lo ingrandisce."
-
-msgid "training.meter.settings"
-msgstr "Impostazioni del misuratore"
-
-msgid "training.meter.settings.detail"
-msgstr "Dove si trova il misuratore, quanto conserva e cosa fa dopo una pausa."
 
 msgid "training.meter.classic"
 msgstr "Misuratore classico"
@@ -6674,14 +6824,8 @@ msgstr "Musica Ultra"
 msgid "training.data.ultra_music.detail"
 msgstr "La musica passa alla traccia Ultra mentre entrambe le Ultra sono pronte. Disattivato mantiene la musica dello stage. Allenamento e incontri nelle sale di pratica."
 
-msgid "training.color_key"
-msgstr "Legenda colori"
-
 msgid "training.dummy"
 msgstr "Manichino"
-
-msgid "training.position"
-msgstr "Posizione"
 
 msgid "training.start_frames"
 msgstr "Avvio {0} f"
@@ -10685,9 +10829,6 @@ msgstr "Cabinati {0} e {1}"
 
 msgid "training.combo_check"
 msgstr "Verifica combo"
-
-msgid "training.combo_check.detail"
-msgstr "Esegue la tua combo contro altri lottatori come manichino, in piedi e accovacciati, e mostra quanti colpi sono andati a segno su ciascuno."
 
 msgid "training.combo_check.record"
 msgstr "La tua combo"

@@ -550,12 +550,6 @@ msgstr "Chat"
 msgid "screen.room_settings"
 msgstr "Room settings"
 
-msgid "screen.dummy_recording"
-msgstr "Dummy recording"
-
-msgid "screen.input_history"
-msgstr "Input history"
-
 msgid "room.wait.leaving"
 msgstr "Leaving room. Waiting for the connection to close..."
 
@@ -2754,9 +2748,6 @@ msgstr "None saved."
 msgid "training.dummy_recording"
 msgstr "Dummy recording"
 
-msgid "training.dummy_recording.detail"
-msgstr "Record P1 controls onto P2, then play them back. No game setting is needed: Ember hands the dummy to P2's input while it records or plays."
-
 msgid "training.input_history"
 msgstr "Input history"
 
@@ -2793,6 +2784,198 @@ msgstr "Available once the fight has started."
 msgid "training.menu.why.no_position"
 msgstr "Save a position first."
 
+msgid "training.menu.tab.basic"
+msgstr "Basic Settings"
+
+msgid "training.menu.tab.dummy"
+msgstr "Dummy Settings"
+
+msgid "training.menu.tab.recording"
+msgstr "Recording Settings"
+
+msgid "training.menu.tab.reversal"
+msgstr "Reversal Settings"
+
+msgid "training.menu.tab.display"
+msgstr "Screen Display"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Corner the dummy"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Left and Right choose the wall. Select puts the dummy in that corner, you in front of it, and returns to the fight."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Corner yourself"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Left and Right choose the wall. Select puts you in that corner, the dummy in front of you, and returns to the fight."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Left wall"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Right wall"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Shortcut Settings"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "The buttons and keys that work over the fight, and the keys that reset and save the position."
+
+msgid "training.menu.disp.count"
+msgstr "{0} of {1}"
+
+msgid "training.menu.disp.meter"
+msgstr "Frame meter"
+
+msgid "training.menu.dummy.controls"
+msgstr "Controls"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Who moves the dummy: the dummy itself, the CPU, or a second player on Player 2's pad."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Dummy"
+
+msgid "training.menu.dummy.action"
+msgstr "Action"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "What the dummy does while Controls is Dummy."
+
+msgid "training.menu.rec.carousel"
+msgstr "Mode"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Left and Right switch between recording and playing back."
+
+msgid "training.menu.rec.playback"
+msgstr "Playback"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Records here"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0} frames recorded. Left and Right turn it on or off for Play and the reversals."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "Nothing is recorded in this slot yet."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Select makes this the slot that records."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Select plays this slot."
+
+msgid "training.menu.rec.start.detail"
+msgstr "After standby records from your next press; On first input starts at the first button or direction after standby."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Seconds counted down on screen before the recording starts."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Plays the slot once, or over and over until stopped."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Left and Right show Wake-up, On block or On hit. All three can be on at once."
+
+msgid "training.menu.rev.on.detail"
+msgstr "The dummy replies with a move when this happens."
+
+msgid "training.menu.rev.with.detail"
+msgstr "What the dummy replies with: any slot that is on, one slot, or the recordings that are on."
+
+msgid "training.menu.rev.slots"
+msgstr "Reply slots"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Eight slots of typed moves the reversals can use."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} of {1} on"
+
+msgid "training.menu.rev.order.detail"
+msgstr "The order typed slots play in. Recordings follow Playback order."
+
+msgid "training.menu.sc.func"
+msgstr "Function button"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Tap to reset the position; hold, then let go, to save it."
+
+msgid "training.menu.sc.menu"
+msgstr "Open Training menu"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Tap Start, or press F6, to open and close this menu."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Game menu"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Hold Start for half a second to open the game's own pause menu."
+
+msgid "training.menu.sc.corner"
+msgstr "Corner"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Hold the function button and press Left or Right: the dummy goes to that corner. Add Down to go there yourself."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Records into the selected slot, or stops recording."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Plays the selected recording, or stops it."
+
+msgid "training.menu.sc.hud"
+msgstr "Hide HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Hides and shows the Training HUD."
+
+msgid "training.menu.why.not_reported"
+msgstr "The game has not reported it yet."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Controls is not Dummy."
+
+msgid "training.menu.why.needs_block"
+msgstr "Needs an On block reversal."
+
+msgid "training.menu.why.music_hook"
+msgstr "The music hook is off."
+
+msgid "training.menu.why.slot_empty"
+msgstr "The selected slot is empty."
+
+msgid "training.menu.why.no_files"
+msgstr "No saved recordings."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Turn on the {0} reversal first."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Every slot is already empty."
+
+msgid "training.menu.why.meter_off"
+msgstr "The meter is off."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Needs the Classic meter."
+
+msgid "training.menu.why.check_running"
+msgstr "Not while a check is running."
+
+msgid "training.menu.why.record_combo"
+msgstr "Record a combo first."
+
+msgid "training.countdown"
+msgstr "Recording starts"
+
 msgid "training.position.saved"
 msgstr "Position saved."
 
@@ -2804,9 +2987,6 @@ msgstr "Left and Right change it; it is set in the game at once."
 
 msgid "training.reply"
 msgstr "Dummy reply"
-
-msgid "training.reply.detail"
-msgstr "What the dummy does by itself once it is free again, to punish a dropped combo or an unsafe ender: it plays one of the reply slots that are on, or the recordings that are on while no slot is."
 
 msgid "training.reply.hit"
 msgstr "After a dropped combo"
@@ -2858,9 +3038,6 @@ msgstr "Frames after the dummy's first free frame that the reply's button lands.
 
 msgid "training.reply.order"
 msgstr "Reply order"
-
-msgid "training.reply.order.detail"
-msgstr "How the dummy picks among the slots that are on: at random, each slot by its weight, or in order, one after the other."
 
 msgid "training.menu.rev.mode.wake"
 msgstr "Wake-up"
@@ -3039,9 +3216,6 @@ msgstr "Refill"
 msgid "training.close_controls"
 msgstr "Close training controls"
 
-msgid "training.close_controls.detail"
-msgstr "Close Ember, then close SF4's pause menu to resume if it is open."
-
 msgid "training.back_to_room"
 msgstr "Back to room"
 
@@ -3051,17 +3225,8 @@ msgstr "Leave Training and return to {0}. Your place in the room is kept."
 msgid "training.slot"
 msgstr "Slot {0}"
 
-msgid "training.slot_selected"
-msgstr "Slot {0} / SELECTED"
-
-msgid "training.slot.detail"
-msgstr "{0} recorded frames. Select turns the slot on or off: Play and the dummy reply use the slots that are on. Slots stay with this dummy fighter until the game closes."
-
 msgid "training.slot.empty"
 msgstr "Empty"
-
-msgid "training.slot.empty_detail"
-msgstr "Nothing recorded. Select chooses this slot for Record."
 
 msgid "training.record"
 msgstr "Record"
@@ -3069,17 +3234,11 @@ msgstr "Record"
 msgid "training.record.overwrite"
 msgstr "Overwrite this occupied slot and return to practice."
 
-msgid "training.record.choose"
-msgstr "Left and Right choose the slot to record into, which the rows below act on too."
-
 msgid "training.record.standby_detail"
 msgstr "Standby: P1 controls the dummy and practice resumes. {0} or {1} starts recording, and the same again stops it."
 
 msgid "training.play"
 msgstr "Play"
-
-msgid "training.play.on_detail"
-msgstr "Play a slot that is on, picked in the playback order, and return to practice. Recordings follow the side the dummy faces. Left and Right choose whether it repeats; each repeat picks again."
 
 msgid "training.order"
 msgstr "Playback order"
@@ -3095,9 +3254,6 @@ msgstr "How Play and the dummy reply pick among the slots that are on."
 
 msgid "training.play.once"
 msgstr "Once"
-
-msgid "training.no_recordings_on"
-msgstr "No recordings are on"
 
 msgid "training.stop"
 msgstr "Stop"
@@ -3335,12 +3491,6 @@ msgstr "HUD size"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Sets the size of the training HUD's text and bars. Interface size makes it larger too."
-
-msgid "training.meter.settings"
-msgstr "Meter settings"
-
-msgid "training.meter.settings.detail"
-msgstr "Where the meter sits, how far back it keeps, and what it does after a pause."
 
 msgid "training.meter.classic"
 msgstr "Classic meter"
@@ -6273,14 +6423,8 @@ msgstr "Ultra music"
 msgid "training.data.ultra_music.detail"
 msgstr "The music changes to its Ultra track while both Ultras are ready. Off keeps the stage's own music. Training and Practice room matches."
 
-msgid "training.color_key"
-msgstr "Color key"
-
 msgid "training.dummy"
 msgstr "Dummy"
-
-msgid "training.position"
-msgstr "Position"
 
 msgid "training.start_frames"
 msgstr "Start {0} f"
@@ -10289,9 +10433,6 @@ msgstr "Cabinets {0} and {1}"
 
 msgid "training.combo_check"
 msgstr "Combo check"
-
-msgid "training.combo_check.detail"
-msgstr "Plays your combo against other fighters as the dummy, standing and crouching, and shows how many of its hits landed on each."
 
 msgid "training.combo_check.record"
 msgstr "Your combo"

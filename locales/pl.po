@@ -549,12 +549,6 @@ msgstr "Czat"
 msgid "screen.room_settings"
 msgstr "Ustawienia pokoju"
 
-msgid "screen.dummy_recording"
-msgstr "Nagrywanie P2"
-
-msgid "screen.input_history"
-msgstr "Historia wejść"
-
 msgid "room.wait.leaving"
 msgstr "Opuszczanie pokoju. Czekanie na zamknięcie połączenia..."
 
@@ -2748,9 +2742,6 @@ msgstr "Brak zapisanych nagrań."
 msgid "training.dummy_recording"
 msgstr "Nagrywanie P2"
 
-msgid "training.dummy_recording.detail"
-msgstr "Nagraj sterowanie P1 dla P2, a potem je odtwórz. Nie trzeba nic ustawiać w grze: podczas nagrywania i odtwarzania Ember oddaje przeciwnika wejściu P2."
-
 msgid "training.input_history"
 msgstr "Historia wejść"
 
@@ -2787,6 +2778,198 @@ msgstr "Dostępne po rozpoczęciu walki."
 msgid "training.menu.why.no_position"
 msgstr "Najpierw zapisz pozycję."
 
+msgid "training.menu.tab.basic"
+msgstr "Ustawienia podstawowe"
+
+msgid "training.menu.tab.dummy"
+msgstr "Ustawienia manekina"
+
+msgid "training.menu.tab.recording"
+msgstr "Ustawienia nagrywania"
+
+msgid "training.menu.tab.reversal"
+msgstr "Ustawienia reversali"
+
+msgid "training.menu.tab.display"
+msgstr "Wyświetlanie"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Manekin w rogu"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Lewo i Prawo wybierają ścianę. Wybór stawia manekina w tym rogu, ciebie przed nim, i wraca do walki."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Ty w rogu"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Lewo i Prawo wybierają ścianę. Wybór stawia ciebie w tym rogu, manekina przed tobą, i wraca do walki."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Lewa ściana"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Prawa ściana"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Ustawienia skrótów"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "Przyciski i klawisze działające w walce oraz klawisze przywracające i zapisujące pozycję."
+
+msgid "training.menu.disp.count"
+msgstr "{0} z {1}"
+
+msgid "training.menu.disp.meter"
+msgstr "Miernik klatek"
+
+msgid "training.menu.dummy.controls"
+msgstr "Sterowanie"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Kto steruje manekinem: on sam, CPU albo drugi gracz na padzie Gracza 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Manekin"
+
+msgid "training.menu.dummy.action"
+msgstr "Akcja"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Co robi manekin, gdy Sterowanie to Manekin."
+
+msgid "training.menu.rec.carousel"
+msgstr "Tryb"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Lewo i Prawo przełączają między nagrywaniem a odtwarzaniem."
+
+msgid "training.menu.rec.playback"
+msgstr "Odtwarzanie"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Nagrywa tutaj"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "Nagrano {0} klatek. Lewo i Prawo włączają lub wyłączają go dla Odtwórz i reversali."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "W tym slocie nic jeszcze nie nagrano."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Wybór ustawia ten slot do nagrywania."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Wybór odtwarza ten slot."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Po gotowości nagrywa od następnego naciśnięcia; Przy pierwszym wejściu zaczyna od pierwszego przycisku lub kierunku po gotowości."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Sekundy odliczane na ekranie przed startem nagrania."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Odtwarza slot raz albo w kółko, aż do zatrzymania."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Lewo i Prawo pokazują Przy wstawaniu, Po bloku lub Po trafieniu. Wszystkie trzy mogą być włączone naraz."
+
+msgid "training.menu.rev.on.detail"
+msgstr "Manekin odpowiada ruchem, gdy to się stanie."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Czym odpowiada manekin: dowolnym włączonym slotem, jednym slotem lub włączonymi nagraniami."
+
+msgid "training.menu.rev.slots"
+msgstr "Sloty odpowiedzi"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Osiem slotów wpisanych ruchów, których mogą używać reversale."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} z {1} wł."
+
+msgid "training.menu.rev.order.detail"
+msgstr "Kolejność wpisanych slotów. Nagrania używają Kolejności odtwarzania."
+
+msgid "training.menu.sc.func"
+msgstr "Przycisk funkcji"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Stuknij, by przywrócić pozycję; przytrzymaj i puść, by ją zapisać."
+
+msgid "training.menu.sc.menu"
+msgstr "Otwórz menu treningu"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Stuknij Start lub naciśnij F6, by otworzyć i zamknąć to menu."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Menu gry"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Przytrzymaj Start pół sekundy, by otworzyć menu pauzy gry."
+
+msgid "training.menu.sc.corner"
+msgstr "Róg"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Przytrzymaj przycisk funkcji i naciśnij Lewo lub Prawo: manekin idzie do tego rogu. Z Dołem idziesz ty."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Nagrywa do wybranego slotu lub kończy nagrywanie."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Odtwarza wybrane nagranie lub je zatrzymuje."
+
+msgid "training.menu.sc.hud"
+msgstr "Ukryj HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Ukrywa i pokazuje HUD treningu."
+
+msgid "training.menu.why.not_reported"
+msgstr "Gra jeszcze tego nie podała."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Sterowanie to nie Manekin."
+
+msgid "training.menu.why.needs_block"
+msgstr "Wymaga reversala po bloku."
+
+msgid "training.menu.why.music_hook"
+msgstr "Hak muzyki jest wyłączony."
+
+msgid "training.menu.why.slot_empty"
+msgstr "Wybrany slot jest pusty."
+
+msgid "training.menu.why.no_files"
+msgstr "Brak zapisanych nagrań."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Najpierw włącz reversal {0}."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Wszystkie sloty są już puste."
+
+msgid "training.menu.why.meter_off"
+msgstr "Miernik jest wyłączony."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Wymaga miernika Klasyczny."
+
+msgid "training.menu.why.check_running"
+msgstr "Nie w trakcie sprawdzania."
+
+msgid "training.menu.why.record_combo"
+msgstr "Najpierw nagraj combo."
+
+msgid "training.countdown"
+msgstr "Nagrywanie się zaczyna"
+
 msgid "training.position.saved"
 msgstr "Pozycja zapisana."
 
@@ -2798,9 +2981,6 @@ msgstr "Lewo i Prawo zmieniają; działa w grze od razu."
 
 msgid "training.reply"
 msgstr "Odpowiedź manekina"
-
-msgid "training.reply.detail"
-msgstr "Co manekin robi sam, gdy tylko znów jest wolny, by ukarać przerwane combo lub niebezpieczne zakończenie: wykonuje jeden z włączonych slotów odpowiedzi, albo włączone nagrania, dopóki żaden slot nie jest włączony."
 
 msgid "training.reply.hit"
 msgstr "Po przerwanym combo"
@@ -2852,9 +3032,6 @@ msgstr "Liczba klatek po pierwszej wolnej klatce manekina, w której trafia przy
 
 msgid "training.reply.order"
 msgstr "Kolejność odpowiedzi"
-
-msgid "training.reply.order.detail"
-msgstr "Jak manekin wybiera spośród włączonych slotów: losowo, każdy slot według jego wagi, albo po kolei, jeden po drugim."
 
 msgid "training.menu.rev.mode.wake"
 msgstr "Wstawanie"
@@ -3033,9 +3210,6 @@ msgstr "Uzupełnianie"
 msgid "training.close_controls"
 msgstr "Zamknij panel treningu"
 
-msgid "training.close_controls.detail"
-msgstr "Zamknij Ember, a potem zamknij menu pauzy SF4, jeśli jest otwarte, aby wznowić grę."
-
 msgid "training.back_to_room"
 msgstr "Powrót do pokoju"
 
@@ -3045,17 +3219,8 @@ msgstr "Opuść trening i wróć do {0}. Twoje miejsce w pokoju zostaje zachowan
 msgid "training.slot"
 msgstr "Slot {0}"
 
-msgid "training.slot_selected"
-msgstr "Slot {0} / WYBRANY"
-
-msgid "training.slot.detail"
-msgstr "Nagrane klatki: {0}. Wybór włącza lub wyłącza slot: Odtwórz i odpowiedź manekina używają włączonych slotów. Sloty zostają przy tej postaci manekina do zamknięcia gry."
-
 msgid "training.slot.empty"
 msgstr "Pusty"
-
-msgid "training.slot.empty_detail"
-msgstr "Nic nie nagrano. Wybór ustawia ten slot dla Nagraj."
 
 msgid "training.record"
 msgstr "Nagraj"
@@ -3063,17 +3228,11 @@ msgstr "Nagraj"
 msgid "training.record.overwrite"
 msgstr "Nadpisz zajęty slot i wróć do treningu."
 
-msgid "training.record.choose"
-msgstr "Lewo i prawo wybierają slot do nagrania; wiersze poniżej też go używają."
-
 msgid "training.record.standby_detail"
 msgstr "Gotowość: P1 steruje manekinem i trening trwa dalej. {0} lub {1} zaczyna nagrywanie, a to samo ponownie je kończy."
 
 msgid "training.play"
 msgstr "Odtwórz"
-
-msgid "training.play.on_detail"
-msgstr "Odtwarza włączony slot wybrany w kolejności odtwarzania i wraca do treningu. Nagrania podążają za stroną, w którą patrzy manekin. Lewo i prawo wybierają, czy się powtarza; każde powtórzenie wybiera od nowa."
 
 msgid "training.order"
 msgstr "Kolejność odtwarzania"
@@ -3089,9 +3248,6 @@ msgstr "Jak Odtwórz i odpowiedź manekina wybierają spośród włączonych slo
 
 msgid "training.play.once"
 msgstr "Raz"
-
-msgid "training.no_recordings_on"
-msgstr "Żadne nagranie nie jest włączone"
 
 msgid "training.stop"
 msgstr "Stop"
@@ -3329,12 +3485,6 @@ msgstr "Rozmiar HUD"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Ustawia rozmiar tekstu i pasków HUD treningu. Rozmiar interfejsu też go powiększa."
-
-msgid "training.meter.settings"
-msgstr "Ustawienia wskaźnika"
-
-msgid "training.meter.settings.detail"
-msgstr "Gdzie jest wskaźnik, jak daleko wstecz pamięta i co robi po przerwie."
 
 msgid "training.meter.classic"
 msgstr "Klasyczny wskaźnik"
@@ -6674,14 +6824,8 @@ msgstr "Muzyka Ultra"
 msgid "training.data.ultra_music.detail"
 msgstr "Muzyka zmienia się na utwór Ultra, gdy oba Ultra są gotowe. Wyłączone zostawia muzykę etapu. Trening i mecze w pokojach treningowych."
 
-msgid "training.color_key"
-msgstr "Legenda kolorów"
-
 msgid "training.dummy"
 msgstr "Manekin"
-
-msgid "training.position"
-msgstr "Pozycja"
 
 msgid "training.start_frames"
 msgstr "Start {0} kl."
@@ -10685,9 +10829,6 @@ msgstr "Automaty {0} i {1}"
 
 msgid "training.combo_check"
 msgstr "Test combosa"
-
-msgid "training.combo_check.detail"
-msgstr "Odtwarza twoje combo na innych postaciach jako manekinie, stojących i kucających, i pokazuje, ile ciosów weszło na każdej."
 
 msgid "training.combo_check.record"
 msgstr "Twoje combo"

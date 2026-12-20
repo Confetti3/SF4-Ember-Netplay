@@ -135,7 +135,7 @@ void TakeExport(const training::View& v) {
 }
 // Save as, choose, load: the slot goes to a file by name, a file into the selected slot.
 bool HandleRecordingLibrary(const MenuAction& a,const training::View& v,const TrainingSubmit& submit) {
-    if(a.kind==MenuAction::TextAccepted&&a.id=="save-recording") {
+    if(a.kind==MenuAction::TextAccepted&&a.id=="rec.save") {
         const auto name=combo::Clean(a.text);
         if(name.empty()||name.find_first_of("\\/:*?\"<>|")!=std::string::npos) { Notice(loc::Tf("training.invalid",name),true); return true; }
         Command command; command.action=Action::ExportSlot; command.generation=v.generation;
@@ -143,7 +143,7 @@ bool HandleRecordingLibrary(const MenuAction& a,const training::View& v,const Tr
         else Notice(loc::T("training.command_rejected"),true);
         return true;
     }
-    if(a.id!="load-recording") return false;
+    if(a.id!="rec.load") return false;
     if(a.kind==MenuAction::Adjust&&!recordings.empty()) { recordingChoice=(recordingChoice+recordings.size()+(a.delta>0?1:recordings.size()-1))%recordings.size(); return true; }
     if(a.kind!=MenuAction::Activate||recordings.empty()) return true;
     const auto name=recordings[(std::min)(recordingChoice,recordings.size()-1)];

@@ -150,6 +150,8 @@ void ComboCheckPrompt(const training::View& view, bool shown);
 // Top of the room line as a fraction of the viewport height: under the game's
 // timer, round markers and name logos, which end about a quarter of the way down.
 constexpr float TrainingRoomStatusTop = .26f;
+// The recording's countdown (View::countdown) across the middle of the screen. Passive.
+void DrawTrainingCountdown(const training::View& view);
 // Where a member waiting in Training stands in their room, on one muted line.
 // Passive: takes no input.
 void DrawTrainingRoomStatus(const TrainingRoomStatus& status);
