@@ -141,6 +141,14 @@ static void CallerRouting() {
     CHECK(!dxvk::ToSystem({F::Other, F::Game}, true) && dxvk::ToSystem({F::Other, F::Windows, F::Game}, false));
     // A walk that reaches neither: DXVK for the first call (the game's, at boot), the system's after.
     CHECK(!dxvk::ToSystem({F::Other}, false) && dxvk::ToSystem({F::Other}, true) && dxvk::ToSystem({}, true));
+    // One start at a time: a call that arrives while DXVK starts gets the
+    // system's; after a start that worked the game's later calls still go to
+    // DXVK; after a failed one they get the system's.
+    using R = dxvk::Route; using S = dxvk::Start;
+    CHECK(dxvk::RouteCall({F::Game}, true, S::None) == R::Dxvk && dxvk::RouteCall({F::Game}, true, S::Starting) == R::System);
+    CHECK(dxvk::RouteCall({F::Game}, true, S::Ok) == R::Dxvk && dxvk::RouteCall({F::Game}, true, S::Failed) == R::System);
+    CHECK(dxvk::RouteCall({F::Other}, true, S::None) == R::Dxvk && dxvk::RouteCall({F::Other}, true, S::Ok) == R::System);
+    CHECK(dxvk::RouteCall({F::Windows}, true, S::None) == R::System && dxvk::RouteCall({F::Game}, false, S::None) == R::Off);
     dxvk::CallerLog log;
     CHECK(log.First(L"C:\\Windows\\SysWOW64\\quartz.dll"));
     CHECK(!log.First(L"C:\\WINDOWS\\SysWOW64\\QUARTZ.dll"));
