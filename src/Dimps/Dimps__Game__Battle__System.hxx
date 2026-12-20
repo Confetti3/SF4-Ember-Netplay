@@ -248,8 +248,8 @@ namespace Dimps {
                     return (DWORD*)((unsigned int)s + 0x1454);
                 }
                 // Whether the pause state (0x5DBAA0) holds the update core's
-                // tasks: CheckAny(0xd) as it last acted on it (BattlePause.hxx:
-                // HeldTasks). Not in the System memento.
+                // tasks: CheckAny(0xd) as it last acted on it (TaskHold.hxx).
+                // Not in the System memento; SaveState keeps it (d.tasksHeld).
                 static DWORD* GetTasksHeld(System* s) {
                     return (DWORD*)((unsigned int)s + 0x145c);
                 }
