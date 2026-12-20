@@ -195,10 +195,11 @@ constexpr const char* ReversalKeys[ReversalCount] = {"wake", "block", "hit"};
 // built from the slots, BuildReplyPlans). A file from before them has only
 // the one plan's fields, which are migrated (MigratePlan); a newer one has
 // an object per reversal, each field read on its own, its default when it
-// is missing or wrong. order is shared.
+// is missing or wrong. order is shared. A missing count is one block, or two
+// for an old block count, as before.
 inline ReplyPlans ReadReplyPlans(const nlohmann::json& reply) {
     DummyPlan old;
-    old.when = JsonInt(reply, "when", 0, ReplyTriggers - 1, 0); old.blocks = JsonInt(reply, "blocks", 1, MaxReplyBlocks, 2);
+    old.when = JsonInt(reply, "when", 0, ReplyTriggers - 1, 0); old.blocks = JsonInt(reply, "blocks", 1, MaxReplyBlocks, old.when == BlockCountReply ? 2 : 1);
     old.chance = JsonInt(reply, "chance", 25, 100, 100); old.timing = JsonInt(reply, "timing", MinReplyTiming, MaxReplyTiming, 0);
     old.varyStance = reply.is_object() && reply.value("vary_stance", nlohmann::json(false)) == true;
     old.order = static_cast<Order>(JsonInt(reply, "order", 0, 1, 0));
