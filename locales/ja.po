@@ -2034,6 +2034,195 @@ msgstr "ボーダーレス"
 msgid "player.borderless_detail"
 msgstr "ゲームが枠のないウィンドウで画面を埋め、画面本来の解像度の16:9で描画されます。横長や縦長の画面では黒帯が表示されます。オンの間は、Alt+Enterとゲーム本体の解像度・フルスクリーン設定は効きません。そこでの選択はオフにしたときのために保存されます。このPCだけに影響します。変更は次回ゲーム起動時に反映されます。"
 
+msgid "player.vulkan"
+msgstr "Vulkan（実験的）"
+
+msgid "player.vulkan_detail"
+msgstr "DXVK はゲームを描く別の方法です。ゲームの Direct3D 9 のグラフィックを Vulkan に変換します。PC によってはより滑らかに動き、Linux や Steam Deck での動作と同じになり、パフォーマンス HUD も使えます。オンライン対戦には影響しません。Vulkan を起動できないときは、いつもどおりに描画します。次にゲームを起動したときに反映されます。"
+
+msgid "settings.group.vulkan"
+msgstr "Vulkan"
+
+msgid "settings.group.vulkan_options"
+msgstr "Vulkan の設定"
+
+msgid "vulkan.auto"
+msgstr "自動"
+
+msgid "vulkan.game"
+msgstr "ゲーム"
+
+msgid "vulkan.strict"
+msgstr "厳密"
+
+msgid "vulkan.found"
+msgstr "検出"
+
+msgid "vulkan.fps"
+msgstr "{0} fps"
+
+msgid "vulkan.hz"
+msgstr "{0} Hz"
+
+msgid "vulkan.ms"
+msgstr "{0} ms"
+
+msgid "vulkan.times"
+msgstr "{0}x"
+
+msgid "vulkan.needs_on"
+msgstr "使うには Vulkan（実験的）をオンにしてください。"
+
+msgid "vulkan.needs_sleep"
+msgstr "Latency sleep がオンのときだけ使われます。"
+
+msgid "vulkan.in_use"
+msgstr "現在使用中：{0}。"
+
+msgid "vulkan.not_in_use"
+msgstr "今回の起動では未使用：{0}。"
+
+msgid "vulkan.hud"
+msgstr "パフォーマンス HUD"
+
+msgid "vulkan.hud_detail"
+msgstr "パフォーマンス HUD（隅に出る小さな表示）：FPS はフレームレートを、全部は DXVK が測るすべての値を表示します。ゲームの滑らかさを確かめたいとき以外はオフのままにしてください。"
+
+msgid "vulkan.hud_fps"
+msgstr "FPS"
+
+msgid "vulkan.hud_full"
+msgstr "全部"
+
+msgid "vulkan.shader_cache"
+msgstr "シェーダーキャッシュ"
+
+msgid "vulkan.shader_cache_detail"
+msgstr "シェーダーキャッシュ（DXVK が準備したグラフィックをディスクに保存）により、次に遊ぶときにエフェクトで再びカクつきません。ディスクの空きが少ないとき以外はオンのままにしてください。"
+
+msgid "vulkan.user_conf"
+msgstr "dxvk.conf の追加行"
+
+msgid "vulkan.user_conf_detail"
+msgstr "dxvk.conf の追加行（DXVK 自身の設定ファイル）：{0} に書いた設定は Ember の設定の後に追加され、ここの項目より優先されます。ガイドで必要な設定を指示されたとき以外はファイルを空のままにしてください。次にゲームを起動したときに反映されます。"
+
+msgid "vulkan.game_conf_ignored"
+msgstr "{0}（別の MOD の dxvk.conf）は、ここで Vulkan がオンの間は使われません。残したい場合は、その行を上のファイルにコピーしてください。"
+
+msgid "vulkan.vsync"
+msgstr "VSync"
+
+msgid "vulkan.vsync_detail"
+msgstr "VSync（画面が描き終わるのを待ってから次の画像を出すので、ティアリングの線が出ない）はオフのままです。入力遅延が増え、Ember が両プレイヤーのフレームをそろえられなくなるためです。ティアリングの線をなくすには Tear-free をオンにしてください。"
+
+msgid "vulkan.tear_free"
+msgstr "Tear-free"
+
+msgid "vulkan.tear_free_detail"
+msgstr "Tear-free（ティアリング、つまり 2 つのフレームの境目に出る横線を消す）を、入力遅延を増やさずに行います。グラフィックドライバーが対応している場合のみです。ティアリングの線が見えるならオンにしてください。オフではティアリングが出ることがあります。"
+
+msgid "vulkan.frames_queued"
+msgstr "Max frame latency"
+
+msgid "vulkan.frames_queued_detail"
+msgstr "Max frame latency（グラフィックカードが前もって準備できるフレーム数）。1 が最も入力遅延が少なくなります。遅い PC で映像がカクつくときだけ上げてください。"
+
+msgid "vulkan.frame_cap"
+msgstr "最大フレームレート"
+
+msgid "vulkan.frame_cap_detail"
+msgstr "最大フレームレート（DXVK によるフレーム数の上限）。ゲームは常に毎秒 60 フレームで動くので、対戦中は何も変わりません。オフのままにしてください。120 未満の上限は Ember のタイミングを乱すため選べません。"
+
+msgid "vulkan.refresh"
+msgstr "リフレッシュレートを固定"
+
+msgid "vulkan.refresh_detail"
+msgstr "リフレッシュレートを固定（画面が 1 秒間に描き直す回数）、フルスクリーン時に使います。ゲームは変わらず毎秒 60 フレームで動きます。高速な画面がフルスクリーンで違うレートになるとき以外はオフのままにしてください。"
+
+msgid "vulkan.fullscreen"
+msgstr "排他フルスクリーン（FSE）"
+
+msgid "vulkan.fullscreen_detail"
+msgstr "FSE、排他フルスクリーン（ゲームが画面全体を独占する）。G-Sync、FreeSync、HDR に必要な画面があります。それらを使うときだけオンにしてください。Alt+Tab が効かなくなることがあります。"
+
+msgid "vulkan.latency_sleep"
+msgstr "Latency sleep"
+
+msgid "vulkan.latency_sleep_detail"
+msgstr "Latency sleep（入力遅延を減らすため、各フレームを少し遅らせて始める）。この DXVK のバージョンでは、ゲームが自分でフレームのペースを決めるため、SF4 では効果がありません。自動のままにしてください。"
+
+msgid "vulkan.latency_tolerance"
+msgstr "Latency tolerance"
+
+msgid "vulkan.latency_tolerance_detail"
+msgstr "Latency tolerance（Latency sleep が各フレームをどれだけ厳密に合わせるか。高いほど均一になるが入力遅延が増える）。Latency sleep がオンのときだけ意味があります。1 ms のままにしてください。"
+
+msgid "vulkan.gpu"
+msgstr "GPU"
+
+msgid "vulkan.gpu_detail"
+msgstr "GPU（ゲームを描くグラフィックチップ）。PC に複数あるときに使います。ゲームが性能の低いほうで動いているとき以外は自動のままにしてください。"
+
+msgid "vulkan.hide_igpu"
+msgstr "内蔵 GPU を隠す"
+
+msgid "vulkan.hide_igpu_detail"
+msgstr "内蔵 GPU（一部の CPU に組み込まれた性能の低いグラフィックチップ。ノート PC に多い）：隠すと、ゲームが本来のグラフィックカードを使います。ノート PC でゲームが遅いときはオンにしてください。"
+
+msgid "vulkan.descriptor_buffer"
+msgstr "Descriptor buffer"
+
+msgid "vulkan.descriptor_buffer_detail"
+msgstr "Descriptor buffer（DXVK がグラフィックのデータをドライバーに渡す新しい方法）。Vulkan オンで表示が崩れたりゲームが落ちたりするとき以外は自動のままにしてください。"
+
+msgid "vulkan.auto_safe"
+msgstr "自動 (安全)"
+
+msgid "vulkan.descriptor_heap"
+msgstr "Descriptor heap"
+
+msgid "vulkan.descriptor_heap_detail"
+msgstr "Descriptor heap (DXVK がグラフィックデータをドライバーに渡す新しい方式)。自動ではオフのままです。RTX 50 や AMD のカードではゲームが固まることがあるためです。お使いのカード向けのガイドでオンにするよう書かれていない限り、自動のままにしてください。"
+
+msgid "vulkan.gpl"
+msgstr "Graphics Pipeline Library"
+
+msgid "vulkan.gpl_detail"
+msgstr "Graphics Pipeline Library、GPL（グラフィックを小分けに準備する）により、初めて見る技やエフェクトでカクつきません。自動のままにしてください。"
+
+msgid "vulkan.anisotropy"
+msgstr "異方性フィルタリング"
+
+msgid "vulkan.anisotropy_detail"
+msgstr "異方性フィルタリング（斜めから見た床や壁をくっきり保つ）。「ゲーム」はゲーム自身の設定を使います。ステージがぼやけて見えるときは上げてください。一部のエフェクトが柔らかく見えることがあります。"
+
+msgid "vulkan.float_emulation"
+msgstr "浮動小数点エミュレーション"
+
+msgid "vulkan.float_emulation_detail"
+msgstr "浮動小数点エミュレーション（Direct3D 9 のグラフィックの計算方法をまねて、色やエフェクトを正しく表示する）。Vulkan オンで何かがおかしく見えるとき以外は自動のままにしてください。"
+
+msgid "vulkan.reason_missing"
+msgstr "DXVK ライブラリを読み込めませんでした"
+
+msgid "vulkan.reason_no_vulkan"
+msgstr "この PC には Vulkan ドライバーがありません"
+
+msgid "vulkan.reason_no_gpu"
+msgstr "DXVK が使える GPU を見つけられませんでした"
+
+msgid "vulkan.reason_device"
+msgstr "DXVK が GPU を準備できませんでした"
+
+msgid "vulkan.reason_foreign"
+msgstr "ゲームフォルダーに独自の d3d9.dll があり、ゲームはそちらを使います"
+
+msgid "vulkan.fallback_notice"
+msgstr "Vulkan を起動できなかったため、今回は Direct3D 9 で描画します：{0}。Vulkan は 設定、システム でオフにできます。"
+
+msgid "vulkan.foreign_notice"
+msgstr "Vulkan はオンですが、ゲームフォルダーに独自の d3d9.dll（別の MOD または DXVK）があり、ゲームはそちらを使います。Ember の Vulkan を使うには、それをゲームフォルダーから削除してください。"
+
 msgid "player.actual_size"
 msgstr "実寸表示"
 

@@ -2034,6 +2034,195 @@ msgstr "Sans bordure"
 msgid "player.borderless_detail"
 msgstr "Le jeu remplit l'écran dans une fenêtre sans cadre, rendu à la résolution propre de l'écran en 16:9, avec des bandes noires sur un écran plus large ou plus haut. Tant que c'est activé, Alt+Entrée et les options de résolution et de plein écran du jeu ne font rien ; le jeu garde votre choix pour quand ce sera désactivé. Cela ne concerne que ce PC. Les changements s'appliquent au prochain lancement du jeu."
 
+msgid "player.vulkan"
+msgstr "Vulkan (expérimental)"
+
+msgid "player.vulkan_detail"
+msgstr "DXVK est une autre façon d'afficher le jeu : il transforme les graphismes Direct3D 9 du jeu en Vulkan. Il peut être plus fluide sur certains PC, correspond au jeu sous Linux et sur Steam Deck, et ajoute un HUD de performances. Les matchs en ligne ne sont pas touchés. Si Vulkan ne démarre pas, le jeu s'affiche comme d'habitude. S'applique au prochain lancement du jeu."
+
+msgid "settings.group.vulkan"
+msgstr "Vulkan"
+
+msgid "settings.group.vulkan_options"
+msgstr "Options Vulkan"
+
+msgid "vulkan.auto"
+msgstr "Automatique"
+
+msgid "vulkan.game"
+msgstr "Jeu"
+
+msgid "vulkan.strict"
+msgstr "Strict"
+
+msgid "vulkan.found"
+msgstr "Trouvé"
+
+msgid "vulkan.fps"
+msgstr "{0} fps"
+
+msgid "vulkan.hz"
+msgstr "{0} Hz"
+
+msgid "vulkan.ms"
+msgstr "{0} ms"
+
+msgid "vulkan.times"
+msgstr "{0}x"
+
+msgid "vulkan.needs_on"
+msgstr "Activez Vulkan (expérimental) pour utiliser ceci."
+
+msgid "vulkan.needs_sleep"
+msgstr "Utilisé seulement avec Latency sleep sur Oui."
+
+msgid "vulkan.in_use"
+msgstr "Utilisé maintenant : {0}."
+
+msgid "vulkan.not_in_use"
+msgstr "Pas utilisé à ce lancement : {0}."
+
+msgid "vulkan.hud"
+msgstr "HUD de performances"
+
+msgid "vulkan.hud_detail"
+msgstr "HUD de performances (un petit panneau dans un coin) : FPS affiche la fréquence d'images, Complet affiche tout ce que DXVK mesure. Laissez désactivé sauf si vous voulez vérifier la fluidité du jeu."
+
+msgid "vulkan.hud_fps"
+msgstr "FPS"
+
+msgid "vulkan.hud_full"
+msgstr "Complet"
+
+msgid "vulkan.shader_cache"
+msgstr "Cache de shaders"
+
+msgid "vulkan.shader_cache_detail"
+msgstr "Cache de shaders (DXVK garde sur le disque les graphismes qu'il prépare), pour que les effets ne saccadent plus la prochaine fois que vous jouez. Laissez activé sauf si vous manquez d'espace disque."
+
+msgid "vulkan.user_conf"
+msgstr "Lignes dxvk.conf en plus"
+
+msgid "vulkan.user_conf_detail"
+msgstr "Lignes dxvk.conf en plus (le fichier de réglages propre à DXVK) : toute option écrite dans {0} est ajoutée après celles d'Ember et l'emporte sur les réglages ici. Laissez le fichier vide sauf si un guide vous indique une option nécessaire. S'applique au prochain lancement du jeu."
+
+msgid "vulkan.game_conf_ignored"
+msgstr "{0} (un dxvk.conf d'un autre mod) n'est pas utilisé tant que Vulkan est activé ici. Copiez ses lignes dans le fichier ci-dessus pour les garder."
+
+msgid "vulkan.vsync"
+msgstr "VSync"
+
+msgid "vulkan.vsync_detail"
+msgstr "La VSync (attend que votre écran ait fini de dessiner avant de montrer l'image suivante, donc pas de lignes de tearing) reste désactivée : elle ajoute du délai d'entrée et empêche Ember de garder les images des deux joueurs en phase. Pour ne plus voir de lignes de tearing, activez Tear-free."
+
+msgid "vulkan.tear_free"
+msgstr "Tear-free"
+
+msgid "vulkan.tear_free_detail"
+msgstr "Tear-free (supprime le tearing : la ligne qui coupe l'image là où deux images se rejoignent) sans ajouter de délai d'entrée, si votre pilote graphique le permet. Activez-le si vous voyez des lignes de tearing ; avec Non, le tearing reste permis."
+
+msgid "vulkan.frames_queued"
+msgstr "Max frame latency"
+
+msgid "vulkan.frames_queued_detail"
+msgstr "Max frame latency (combien d'images votre carte graphique peut préparer à l'avance). 1 donne le moins de délai d'entrée. N'augmentez que si l'image saccade sur un PC lent."
+
+msgid "vulkan.frame_cap"
+msgstr "Images par seconde max"
+
+msgid "vulkan.frame_cap_detail"
+msgstr "Images par seconde max (une limite d'images de DXVK). Le jeu tourne toujours à 60 images par seconde, donc cela ne change rien en match. Laissez désactivé ; les limites sous 120 ne sont pas proposées car elles gêneraient le timing d'Ember."
+
+msgid "vulkan.refresh"
+msgstr "Forcer la fréquence d'écran"
+
+msgid "vulkan.refresh_detail"
+msgstr "Forcer la fréquence d'écran (combien de fois par seconde l'écran se redessine) en plein écran. Le jeu tourne toujours à 60 images par seconde. Laissez désactivé sauf si votre écran rapide tourne à la mauvaise fréquence en plein écran."
+
+msgid "vulkan.fullscreen"
+msgstr "Plein écran exclusif (FSE)"
+
+msgid "vulkan.fullscreen_detail"
+msgstr "FSE, plein écran exclusif (le jeu prend tout l'écran pour lui), dont certains écrans ont besoin pour G-Sync, FreeSync ou le HDR. Activez-le seulement si vous les utilisez : Alt+Tab peut ne plus marcher."
+
+msgid "vulkan.latency_sleep"
+msgstr "Latency sleep"
+
+msgid "vulkan.latency_sleep_detail"
+msgstr "Latency sleep (commence chaque image un peu plus tard pour réduire le délai d'entrée). Avec cette version de DXVK, il ne fait rien dans SF4, car le jeu cadence lui-même ses images. Laissez sur Automatique."
+
+msgid "vulkan.latency_tolerance"
+msgstr "Latency tolerance"
+
+msgid "vulkan.latency_tolerance_detail"
+msgstr "Latency tolerance (la précision avec laquelle Latency sleep cale chaque image ; plus haut est plus régulier mais ajoute du délai d'entrée). Ne compte qu'avec Latency sleep activé ; laissez sur 1 ms."
+
+msgid "vulkan.gpu"
+msgstr "GPU"
+
+msgid "vulkan.gpu_detail"
+msgstr "GPU (la puce graphique qui dessine le jeu), quand votre PC en a plusieurs. Laissez sur Automatique sauf si le jeu tourne sur la plus faible."
+
+msgid "vulkan.hide_igpu"
+msgstr "Masquer le GPU intégré"
+
+msgid "vulkan.hide_igpu_detail"
+msgstr "GPU intégré (la puce graphique plus faible intégrée à certains processeurs, courante sur les portables) : le masquer fait utiliser au jeu votre vraie carte graphique. Activez-le si le jeu est lent sur un portable."
+
+msgid "vulkan.descriptor_buffer"
+msgstr "Descriptor buffer"
+
+msgid "vulkan.descriptor_buffer_detail"
+msgstr "Descriptor buffer (une façon plus récente pour DXVK de passer les données graphiques au pilote). Laissez sur Automatique sauf si le jeu affiche des graphismes cassés ou plante avec Vulkan activé."
+
+msgid "vulkan.auto_safe"
+msgstr "Automatique (sûr)"
+
+msgid "vulkan.descriptor_heap"
+msgstr "Descriptor heap"
+
+msgid "vulkan.descriptor_heap_detail"
+msgstr "Descriptor heap (une façon plus récente pour DXVK de passer les données graphiques au pilote). Automatique le laisse désactivé, car sur les cartes RTX 50 et AMD il peut figer le jeu. Laisse sur Automatique sauf si un guide pour ta carte dit de l'activer."
+
+msgid "vulkan.gpl"
+msgstr "Graphics Pipeline Library"
+
+msgid "vulkan.gpl_detail"
+msgstr "Graphics Pipeline Library, GPL (prépare les graphismes par petits morceaux), pour qu'un coup ou un effet vu pour la première fois ne saccade pas. Laissez sur Automatique."
+
+msgid "vulkan.anisotropy"
+msgstr "Filtrage anisotrope"
+
+msgid "vulkan.anisotropy_detail"
+msgstr "Filtrage anisotrope (garde nets les sols et murs vus en biais). Jeu garde le réglage du jeu. Augmentez-le si le décor paraît flou ; certains effets peuvent paraître plus doux."
+
+msgid "vulkan.float_emulation"
+msgstr "Émulation des flottants"
+
+msgid "vulkan.float_emulation_detail"
+msgstr "Émulation des flottants (reproduit la façon dont les graphismes Direct3D 9 faisaient leurs calculs, pour des couleurs et effets corrects). Laissez sur Automatique sauf si quelque chose s'affiche mal avec Vulkan activé."
+
+msgid "vulkan.reason_missing"
+msgstr "la bibliothèque DXVK n'a pas pu être chargée"
+
+msgid "vulkan.reason_no_vulkan"
+msgstr "ce PC n'a pas de pilote Vulkan"
+
+msgid "vulkan.reason_no_gpu"
+msgstr "DXVK n'a trouvé aucun GPU utilisable"
+
+msgid "vulkan.reason_device"
+msgstr "DXVK n'a pas pu configurer le GPU"
+
+msgid "vulkan.reason_foreign"
+msgstr "le dossier du jeu contient sa propre d3d9.dll, que le jeu utilise à la place"
+
+msgid "vulkan.fallback_notice"
+msgstr "Vulkan n'a pas pu démarrer, le jeu s'affiche donc avec Direct3D 9 cette fois : {0}. Vous pouvez désactiver Vulkan dans Paramètres, Système."
+
+msgid "vulkan.foreign_notice"
+msgstr "Vulkan est activé, mais le dossier du jeu contient sa propre d3d9.dll (un autre mod ou DXVK), et le jeu utilise celle-là. Retirez-la du dossier du jeu pour utiliser le Vulkan d'Ember."
+
 msgid "player.actual_size"
 msgstr "Taille réelle"
 

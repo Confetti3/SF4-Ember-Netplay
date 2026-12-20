@@ -5,6 +5,7 @@
 #include "CardPreferenceJson.hxx"
 #include "ControllerMappings.hxx"
 #include "CountryPreferenceJson.hxx"
+#include "DxvkPreferenceJson.hxx"
 #include "MatchHudPreference.hxx"
 #include "MusicChoicesJson.hxx"
 #include "ProfileRecordJson.hxx"
@@ -69,6 +70,7 @@ inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences
         preferences.shareReplaysSince = since != saved.end() && since->is_number_unsigned() ? since->get<std::uint64_t>() : 0;
     });
     setting([&] { preferences.speech = ReadSpeechPreferences(saved); });
+    setting([&] { preferences.dxvk = ReadDxvkPreferences(saved); });
     setting([&] { preferences.fightChat = ReadFightChatPreferences(saved); });
     setting([&] { ReadCardPreferences(saved, preferences); });
     setting([&] { preferences.roomFilter = ReadRoomFilter(saved); });
@@ -98,6 +100,7 @@ inline nlohmann::json PlayerPreferencesJson(const PlayerPreferences& preferences
     WriteCountryPreference(preferences, values);
     WriteAreaPreference(preferences, values);
     WriteSpeechPreferences(preferences, values);
+    WriteDxvkPreferences(preferences, values);
     WriteFightChatPreferences(preferences, values);
     WriteCardPreferences(preferences, values);
     WriteRoomFilter(preferences, values);

@@ -14,6 +14,7 @@
 #include "sf4e__MenuBackdrop.hxx"
 #include "../common/MenuBackdropRules.hxx"
 #include "sf4e__FullscreenFit.hxx"
+#include "sf4e__Dxvk.hxx"
 #include "sf4e__UltraMusic.hxx"
 #include "sf4e.hxx"
 #include "../Dimps/Dimps__Selection.hxx"
@@ -418,6 +419,7 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
 	view.automaticCountry = snapshot.automaticCountry;
 	view.automaticArea = snapshot.automaticArea;
 	view.speechCrashedOff = snapshot.speechCrashedOff;
+	view.dxvk = sf4e::dxvk::CurrentStatus();
 	view.unixNow = static_cast<std::uint64_t>(std::time(nullptr));
 	// Both read their file once; the card's own outcome decides whether to ask.
 	static const bool showGameSettingsCard = !sf4e::platform::GameSettingsCardHidden();

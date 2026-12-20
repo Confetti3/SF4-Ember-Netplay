@@ -2034,6 +2034,195 @@ msgstr "无边框"
 msgid "player.borderless_detail"
 msgstr "游戏以无边框窗口填满屏幕，按屏幕原生分辨率以 16:9 绘制，在更宽或更高的屏幕上显示黑边。开启时，Alt+Enter 以及游戏自带的分辨率和全屏选项都不起作用；你在那里的选择会保留到关闭时使用。只影响这台电脑。更改将在下次启动游戏时生效。"
 
+msgid "player.vulkan"
+msgstr "Vulkan（实验性）"
+
+msgid "player.vulkan_detail"
+msgstr "DXVK 是另一种绘制游戏的方式：它把游戏的 Direct3D 9 图形转换为 Vulkan。在部分电脑上可能更流畅，与游戏在 Linux 和 Steam Deck 上的运行方式一致，还会加入性能 HUD。不影响在线对战。如果 Vulkan 无法启动，游戏会照常绘制。下次启动游戏时生效。"
+
+msgid "settings.group.vulkan"
+msgstr "Vulkan"
+
+msgid "settings.group.vulkan_options"
+msgstr "Vulkan 选项"
+
+msgid "vulkan.auto"
+msgstr "自动"
+
+msgid "vulkan.game"
+msgstr "游戏"
+
+msgid "vulkan.strict"
+msgstr "严格"
+
+msgid "vulkan.found"
+msgstr "已找到"
+
+msgid "vulkan.fps"
+msgstr "{0} fps"
+
+msgid "vulkan.hz"
+msgstr "{0} Hz"
+
+msgid "vulkan.ms"
+msgstr "{0} ms"
+
+msgid "vulkan.times"
+msgstr "{0}x"
+
+msgid "vulkan.needs_on"
+msgstr "开启 Vulkan（实验性）后才能使用。"
+
+msgid "vulkan.needs_sleep"
+msgstr "仅在 Latency sleep 为开时使用。"
+
+msgid "vulkan.in_use"
+msgstr "当前使用：{0}。"
+
+msgid "vulkan.not_in_use"
+msgstr "本次启动未使用：{0}。"
+
+msgid "vulkan.hud"
+msgstr "性能 HUD"
+
+msgid "vulkan.hud_detail"
+msgstr "性能 HUD（角落里的小浮层）：FPS 显示帧率，完整显示 DXVK 测量的全部数据。除非想查看游戏运行是否流畅，否则保持关闭。"
+
+msgid "vulkan.hud_fps"
+msgstr "FPS"
+
+msgid "vulkan.hud_full"
+msgstr "完整"
+
+msgid "vulkan.shader_cache"
+msgstr "着色器缓存"
+
+msgid "vulkan.shader_cache_detail"
+msgstr "着色器缓存（DXVK 把准备好的图形保存到磁盘），下次游玩时特效不会再卡顿。除非磁盘空间不足，否则保持开启。"
+
+msgid "vulkan.user_conf"
+msgstr "额外的 dxvk.conf 行"
+
+msgid "vulkan.user_conf_detail"
+msgstr "额外的 dxvk.conf 行（DXVK 自己的设置文件）：写在 {0} 中的任何选项都会加在 Ember 的选项之后，并优先于这里的各项。除非指南告诉你需要某个选项，否则让该文件保持为空。下次启动游戏时生效。"
+
+msgid "vulkan.game_conf_ignored"
+msgstr "{0}（其他 MOD 的 dxvk.conf）在这里开启 Vulkan 时不会被使用。若要保留，请把其中的行复制到上面的文件中。"
+
+msgid "vulkan.vsync"
+msgstr "VSync"
+
+msgid "vulkan.vsync_detail"
+msgstr "VSync（等屏幕画完再显示下一幅画面，因此没有撕裂线）保持关闭：它会增加输入延迟，并让 Ember 无法使双方的帧保持同步。想去掉撕裂线，请开启 Tear-free。"
+
+msgid "vulkan.tear_free"
+msgstr "Tear-free"
+
+msgid "vulkan.tear_free_detail"
+msgstr "Tear-free（消除画面撕裂：两帧交接处横穿画面的线），在显卡驱动允许时不会增加输入延迟。看到撕裂线时请开启；关闭时允许撕裂。"
+
+msgid "vulkan.frames_queued"
+msgstr "Max frame latency"
+
+msgid "vulkan.frames_queued_detail"
+msgstr "Max frame latency（显卡可提前准备的帧数）。1 的输入延迟最小。仅当慢速电脑上画面卡顿时才调高。"
+
+msgid "vulkan.frame_cap"
+msgstr "最大帧率"
+
+msgid "vulkan.frame_cap_detail"
+msgstr "最大帧率（DXVK 的帧数上限）。游戏始终以每秒 60 帧运行，所以对战中不会有任何变化。保持关闭；低于 120 的上限会打乱 Ember 的时序，因此不提供。"
+
+msgid "vulkan.refresh"
+msgstr "强制刷新率"
+
+msgid "vulkan.refresh_detail"
+msgstr "强制刷新率（屏幕每秒重绘的次数），用于全屏。游戏仍以每秒 60 帧运行。除非你的高刷屏幕在全屏下以错误的刷新率运行，否则保持关闭。"
+
+msgid "vulkan.fullscreen"
+msgstr "独占全屏（FSE）"
+
+msgid "vulkan.fullscreen_detail"
+msgstr "FSE，独占全屏（游戏独占整个屏幕），部分屏幕需要它才能使用 G-Sync、FreeSync 或 HDR。仅在使用这些功能时开启：Alt+Tab 可能会失效。"
+
+msgid "vulkan.latency_sleep"
+msgstr "Latency sleep"
+
+msgid "vulkan.latency_sleep_detail"
+msgstr "Latency sleep（让每帧稍晚开始以减少输入延迟）。在此 DXVK 版本中它在 SF4 里不起作用，因为游戏会自己控制帧节奏。保持自动。"
+
+msgid "vulkan.latency_tolerance"
+msgstr "Latency tolerance"
+
+msgid "vulkan.latency_tolerance_detail"
+msgstr "Latency tolerance（Latency sleep 对每帧计时的严格程度；越高越平稳，但会增加输入延迟）。仅在 Latency sleep 开启时有意义；保持 1 ms。"
+
+msgid "vulkan.gpu"
+msgstr "GPU"
+
+msgid "vulkan.gpu_detail"
+msgstr "GPU（绘制游戏的显卡芯片），用于电脑有多个时。除非游戏运行在较弱的那个上，否则保持自动。"
+
+msgid "vulkan.hide_igpu"
+msgstr "隐藏集成 GPU"
+
+msgid "vulkan.hide_igpu_detail"
+msgstr "集成 GPU（部分处理器内置的较弱显卡芯片，笔记本电脑上常见）：隐藏它可让游戏使用你真正的显卡。如果游戏在笔记本电脑上运行缓慢，请开启。"
+
+msgid "vulkan.descriptor_buffer"
+msgstr "Descriptor buffer"
+
+msgid "vulkan.descriptor_buffer_detail"
+msgstr "Descriptor buffer（DXVK 向驱动传递图形数据的较新方式）。除非开启 Vulkan 后游戏画面出错或崩溃，否则保持自动。"
+
+msgid "vulkan.auto_safe"
+msgstr "自动（安全）"
+
+msgid "vulkan.descriptor_heap"
+msgstr "Descriptor heap"
+
+msgid "vulkan.descriptor_heap_detail"
+msgstr "Descriptor heap（DXVK 把图形数据交给驱动的一种较新方式）。自动会让它保持关闭，因为在 RTX 50 和 AMD 显卡上它可能让游戏卡死。除非你显卡的指南让你打开它，否则请保持自动。"
+
+msgid "vulkan.gpl"
+msgstr "Graphics Pipeline Library"
+
+msgid "vulkan.gpl_detail"
+msgstr "Graphics Pipeline Library，GPL（把图形分成小块准备），这样首次看到的招式或特效不会卡顿。保持自动。"
+
+msgid "vulkan.anisotropy"
+msgstr "各向异性过滤"
+
+msgid "vulkan.anisotropy_detail"
+msgstr "各向异性过滤（让斜看的地面和墙壁保持清晰）。选择“游戏”时沿用游戏自身的设置。如果场景看起来模糊就调高；部分特效可能显得更柔和。"
+
+msgid "vulkan.float_emulation"
+msgstr "浮点模拟"
+
+msgid "vulkan.float_emulation_detail"
+msgstr "浮点模拟（模仿 Direct3D 9 图形的计算方式，让颜色和特效显示正确）。除非开启 Vulkan 后有东西显示不对，否则保持自动。"
+
+msgid "vulkan.reason_missing"
+msgstr "无法加载 DXVK 库"
+
+msgid "vulkan.reason_no_vulkan"
+msgstr "这台电脑没有 Vulkan 驱动"
+
+msgid "vulkan.reason_no_gpu"
+msgstr "DXVK 没有找到可用的 GPU"
+
+msgid "vulkan.reason_device"
+msgstr "DXVK 无法设置 GPU"
+
+msgid "vulkan.reason_foreign"
+msgstr "游戏文件夹里有自己的 d3d9.dll，游戏会改用它"
+
+msgid "vulkan.fallback_notice"
+msgstr "Vulkan 无法启动，因此本次游戏使用 Direct3D 9 绘制：{0}。你可以在 设置、系统 中关闭 Vulkan。"
+
+msgid "vulkan.foreign_notice"
+msgstr "Vulkan 已开启，但游戏文件夹里有自己的 d3d9.dll（其他 MOD 或 DXVK），游戏会使用它。要使用 Ember 的 Vulkan，请把它从游戏文件夹中删除。"
+
 msgid "player.actual_size"
 msgstr "实际大小"
 
