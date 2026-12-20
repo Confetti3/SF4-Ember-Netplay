@@ -9,7 +9,7 @@
 //             has to stand still on the frame taken over until the circle is
 //             full, the walk held all the while, then play on. Retry counts
 //             in again from the same frame, a second Retry during it starts it
-//             over, and Back to the replay plays on with no count-in. The
+//             over, and Back to the replay during a count-in plays on at once. The
 //             passes below run with the count-in Off.
 //   Followed  P1 taken and played as recorded, P2 following: the recording.
 //   Taken     Retry, P1 walking right then left: it has to differ.
@@ -134,7 +134,9 @@ struct Run : Steps<Stage> {
 	// after the second Retry, and whether that Retry was sent.
 	std::uint32_t countInAt = 0;
 	int countInTicks = 0, countInStill = 0, countInMost = 0;
-	bool countInSeen = false, retriedAgain = false;
+	bool countInSeen = false, retriedAgain = false, backSent = false;
+	// The first tick of a count-in that did not stand still, for the report.
+	std::string countInMoved;
 } s_run;
 
 bool Read(Frame& frame) {
@@ -220,22 +222,29 @@ void Leave(const char* why) {
 // counts, and the fighter taken has to move once it is over.
 bool CountedIn(const replaytransport::View& view, const Frame& now, const char* what) {
 	Run& s = s_run;
+	// The frames played after it, for comparing a take's count-in with a Retry's.
+	if (s.countInSeen && view.countInLeft == 0 && view.cursor > s.countInAt) s.frames[s.pass][view.cursor] = now;
 	if (!s.countInSeen) {
 		if (view.takeover != Phase::Playing || view.countInLeft <= 0) {
 			if (s.passTicks > 3 * kSecond) { Say(false, what, "no count-in after 3 s"); Leave("no count-in"); }
 			return false;
 		}
-		s.countInSeen = true; s.held = now; s.countInAt = view.cursor; s.countInTicks = s.countInStill = 0;
+		s.countInSeen = true; s.held = now; s.countInAt = view.cursor; s.countInTicks = s.countInStill = 0; s.countInMoved.clear();
 	}
 	if (view.countInLeft > 0) {
 		++s.countInTicks;
-		s.countInStill += now == s.held && view.cursor == s.countInAt;
+		const bool still = now == s.held && view.cursor == s.countInAt;
+		s.countInStill += still;
+		if (!still && s.countInMoved.empty())
+			s.countInMoved = "; tick " + std::to_string(s.countInTicks) + " frame " + std::to_string(view.cursor) + " left " + std::to_string(view.countInLeft) +
+				" P1 " + std::to_string(s.held.x[0]) + "->" + std::to_string(now.x[0]) + " act " + std::to_string(s.held.action[0]) + "->" + std::to_string(now.action[0]) +
+				" P2 " + std::to_string(s.held.x[1]) + "->" + std::to_string(now.x[1]) + " act " + std::to_string(s.held.action[1]) + "->" + std::to_string(now.action[1]);
 		return false;
 	}
 	if (view.cursor < s.countInAt + 20) return false;
 	Say(s.countInTicks >= kSecond * 9 / 10 && s.countInStill == s.countInTicks && view.countInTotal == kSecond, what,
 		std::to_string(s.countInStill) + " of " + std::to_string(s.countInTicks) + " ticks still at frame " + std::to_string(s.countInAt) +
-		", " + std::to_string(view.countInTotal) + " frames counted");
+		", " + std::to_string(view.countInTotal) + " frames counted" + s.countInMoved);
 	Say(now.x[0] != s.held.x[0], "play starts after the count-in, the input held reaching the fighter",
 		"P1 at " + std::to_string(s.held.x[0]) + " then " + std::to_string(now.x[0]));
 	s.countInSeen = false;
@@ -278,18 +287,30 @@ void Passes(const replaytransport::View& view) {
 		}
 		else if (s.retriedAgain && view.countInLeft > s.countInMost) s.countInMost = view.countInLeft;
 		if (!CountedIn(view, now, "Retry counts in again on the frame taken over")) break;
+		{
+			int common = 0;
+			const int differing = Differing(s.frames[Pass::CountIn], s.frames[Pass::CountInRetry], common);
+			Say(differing == 0 && common >= 15, "play after a Retry's count-in is the take's again, frame for frame",
+				std::to_string(differing) + " of " + std::to_string(common) + " frames differ");
+		}
 		Say(s.countInAt == s.base && s.countInMost > kSecond * 3 / 4, "Retry during the count-in starts it over",
 			"held at " + std::to_string(s.countInAt) + " (taken at " + std::to_string(s.base) + "), " + std::to_string(s.countInMost) + " frames left after it");
-		Next(Pass::CountInBack, Own::Nothing, {Command::TakeoverSecondary});
+		// Retry once more, and Back to the replay halfway through its count-in.
+		Next(Pass::CountInBack, Own::Nothing, {Command::TakeoverPrimary});
 		break;
 	case Pass::CountInBack:
-		// Back to the replay plays on at once, with no count-in.
-		if (view.countInLeft > 0) { Say(false, "Back to the replay has no count-in", std::to_string(view.countInLeft) + " frames left"); Leave("count-in on Back"); break; }
+		if (!s.backSent) {
+			if (view.takeover == Phase::Playing && view.countInLeft > 0 && view.countInLeft <= kSecond / 2) { s.backSent = true; s.passTicks = 0; Send(Command::TakeoverSecondary); }
+			else if (s.passTicks > 3 * kSecond) { Say(false, "Back to the replay during the count-in", "no count-in after Retry"); Leave("no count-in"); }
+			break;
+		}
+		// Back to the replay plays on at once, with no count-in, from the frame taken over.
+		if (view.takeover == Phase::Off && view.countInLeft > 0) { Say(false, "Back to the replay has no count-in", std::to_string(view.countInLeft) + " frames left"); Leave("count-in on Back"); break; }
 		if (view.takeover != Phase::Off || view.cursor < s.base + kSecond / 2) {
 			if (s.passTicks > 5 * kSecond) { Say(false, "Back to the replay has no count-in", "the replay did not play on"); Leave("no replay"); }
 			break;
 		}
-		Say(s.passTicks < kSecond + kSecond / 4, "Back to the replay has no count-in", "playing at frame " + std::to_string(view.cursor) + " after " + std::to_string(s.passTicks) + " ticks");
+		Say(s.passTicks < kSecond, "Back to the replay during the count-in plays on at once", "playing at frame " + std::to_string(view.cursor) + " after " + std::to_string(s.passTicks) + " ticks");
 		replaytakeover::OverrideCountIn(0);
 		s.base = view.cursor;
 		Next(Pass::Followed, Own::Recording, {Command::TakeoverPrimary});

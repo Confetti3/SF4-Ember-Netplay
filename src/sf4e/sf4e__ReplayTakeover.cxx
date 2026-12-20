@@ -144,8 +144,14 @@ bool Act(rSystem* system, sf4e::replay::Recorder& recorder, Step step) {
 	switch (step) {
 	case Step::TakePlayer1: return Begin(system, recorder, 0);
 	case Step::TakePlayer2: return Begin(system, recorder, 1);
-	case Step::Retry: if (Load(system)) Stop(recorder); return true;
-	case Step::BackToReplay: if (Load(system)) Finish(true); return true;
+	// During a count-in no frame has been simulated since the save: the battle stands on it already, and a load under the
+	// freeze bit is not exact (the in-game test saw the fighters land a few hundredths apart). Retry then only counts in
+	// again, and Back to the replay gives the recorder back as the save holds it, playing at the same cursor.
+	case Step::Retry: if (s_takeover.countIn.Active() || Load(system)) Stop(recorder); return true;
+	case Step::BackToReplay:
+		if (s_takeover.countIn.Active()) { recorder.mode = sf4e::replay::RecorderPlaying; Finish(true); }
+		else if (Load(system)) Finish(true);
+		return true;
 	case Step::CycleOther: s_takeover.plan.other = takeover::NextOther(s_takeover.plan.other); return true;
 	}
 	return true;
