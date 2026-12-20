@@ -171,6 +171,7 @@ std::uint32_t sf4e::replaytakeover::BeforeUpdate(rSystem* system) {
 	takeover::FrameFeed feed;
 	feed.recorded[0] = s_takeover.recording.At(0, frame);
 	feed.recorded[1] = s_takeover.recording.At(1, frame);
+	feed.recordingOver = frame >= s_takeover.recording.Frames();
 	feed.otherOnRight = OtherOnRight(system, side);
 	s_takeover.frame = frame;
 	s_takeover.otherWord = takeover::OtherWord(s_takeover.plan, feed);

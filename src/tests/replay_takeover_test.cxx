@@ -94,6 +94,14 @@ void TestOtherWord() {
 	CHECK(OtherWord(plan, feed) == replayinputs::PadWord(0x202));
 	plan.side = 1;
 	CHECK(OtherWord(plan, feed) == replayinputs::PadWord(0x101));
+	// Past the recording's end it has nothing to play: it blocks away from the player rather than stand still.
+	feed.recorded[0] = feed.recorded[1] = 0; feed.recordingOver = true;
+	CHECK(OtherWord(plan, feed) == replayinputs::Left);
+	feed.otherOnRight = true;
+	CHECK(OtherWord(plan, feed) == replayinputs::Right);
+	feed.recordingOver = false; feed.otherOnRight = false;
+	CHECK(OtherWord(plan, feed) == 0);
+	feed.recorded[0] = 0x101; feed.recorded[1] = 0x202;
 	// The dummy: still, or holding away from the player's fighter, low or not.
 	plan.side = 0; plan.other = Other::Stand;
 	CHECK(OtherWord(plan, feed) == 0);

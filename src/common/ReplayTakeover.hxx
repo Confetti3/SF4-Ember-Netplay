@@ -88,19 +88,25 @@ private:
 };
 
 // What one battle frame of a takeover knows besides the plan: both sides'
-// recorded bits for the frame, and whether the other fighter stands to the
-// right of the player's.
+// recorded bits for the frame, whether the recording has run out (the round
+// goes on past the frames the replay recorded of it), and whether the other
+// fighter stands to the right of the player's.
 struct FrameFeed {
 	std::uint16_t recorded[2] = {0, 0};
+	bool recordingOver = false;
 	bool otherOnRight = false;
 };
 // The pad word the battle reads for the fighter the player did not take. A
 // dummy blocks by holding away from the player's fighter: Right while it
 // stands to the right. Directions are the screen's, as the pad word's are.
+// A fighter that follows the replay has nothing left to play once the
+// recording runs out, which a takeover that keeps the round going longer
+// than the replay did soon reaches: it blocks from then on rather than stand
+// still.
 inline unsigned OtherWord(const Plan& plan, const FrameFeed& feed) {
 	const unsigned away = feed.otherOnRight ? replayinputs::Right : replayinputs::Left;
 	switch (plan.other) {
-	case Other::FollowReplay: return replayinputs::PadWord(feed.recorded[plan.side == 0 ? 1 : 0]);
+	case Other::FollowReplay: return feed.recordingOver ? away : replayinputs::PadWord(feed.recorded[plan.side == 0 ? 1 : 0]);
 	case Other::Stand: return 0;
 	case Other::Block: return away;
 	case Other::LowBlock: return away | replayinputs::Down;
