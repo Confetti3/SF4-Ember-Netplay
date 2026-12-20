@@ -115,7 +115,7 @@ inline const std::vector<Option>& Options() {
             all.push_back(Lab(std::move(id), label, Tab::Reply, section, std::move(choices), std::move(access)));
         };
         const auto own = [](int reversal, ReversalSetting setting) {
-            return [reversal, setting](Settings& s, const int* set) { return ReversalValue(s.plans.by[reversal], setting, set); };
+            return [reversal, setting](Settings& s, const int* set) { if (set) ReversalSet(s.plans.by[reversal], setting, *set); return ReversalGet(s.plans.by[reversal], setting); };
         };
         const char* const replySection = "training.reply";
         {

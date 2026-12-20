@@ -66,21 +66,30 @@ struct ReplyPlans {
     ReversalPlan& operator[](Reversal reversal) { return by[static_cast<int>(reversal)]; }
     const ReversalPlan& operator[](Reversal reversal) const { return by[static_cast<int>(reversal)]; }
 };
-// One reversal's setting as a number, read, or set first when given one: the
-// one accessor the Training menu's rows (TrainingPageReversal.cxx) and the
-// phone remote's options (RemoteOptions.hxx) both use, so a setting is
-// written once. On and Stance are 0 or 1, Source a slot or AnySlotSource or
-// RecordingsSource, Timing frames, Chance percent.
+// One reversal's setting as a number: the one accessor pair the Training
+// menu's rows (TrainingPageReversal.cxx) and the phone remote's options
+// (RemoteOptions.hxx) both use, so a setting is written once. On and Stance
+// are 0 or 1, Source a slot or AnySlotSource or RecordingsSource, Timing
+// frames, Chance percent.
 enum class ReversalSetting { On, Source, Timing, Chance, Stance };
-inline int ReversalValue(ReversalPlan& plan, ReversalSetting setting, const int* set = nullptr) {
+inline int ReversalGet(const ReversalPlan& plan, ReversalSetting setting) {
     switch (setting) {
-    case ReversalSetting::On: if (set) plan.on = *set != 0; return plan.on ? 1 : 0;
-    case ReversalSetting::Source: if (set) plan.source = *set; return plan.source;
-    case ReversalSetting::Timing: if (set) plan.timing = *set; return plan.timing;
-    case ReversalSetting::Chance: if (set) plan.chance = *set; return plan.chance;
-    case ReversalSetting::Stance: if (set) plan.varyStance = *set != 0; return plan.varyStance ? 1 : 0;
+    case ReversalSetting::On: return plan.on ? 1 : 0;
+    case ReversalSetting::Source: return plan.source;
+    case ReversalSetting::Timing: return plan.timing;
+    case ReversalSetting::Chance: return plan.chance;
+    case ReversalSetting::Stance: return plan.varyStance ? 1 : 0;
     }
     return 0;
+}
+inline void ReversalSet(ReversalPlan& plan, ReversalSetting setting, int value) {
+    switch (setting) {
+    case ReversalSetting::On: plan.on = value != 0; break;
+    case ReversalSetting::Source: plan.source = value; break;
+    case ReversalSetting::Timing: plan.timing = value; break;
+    case ReversalSetting::Chance: plan.chance = value; break;
+    case ReversalSetting::Stance: plan.varyStance = value != 0; break;
+    }
 }
 // The stun a reversal answers, as StunTriggers takes it: its own, and for On
 // block with a count over one that many blocks in a row (BlockCountReply).

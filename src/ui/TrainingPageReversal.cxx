@@ -14,8 +14,8 @@ const char* const Suffix[ReversalCount] = {"Wake", "Block", "Hit"};
 using training::ReversalSetting;
 training::ReversalPlan& By(const RowContext& c, int trigger) { return LabOf(c).plans.by[trigger]; }
 // One setting of a reversal, read and set through the accessor the phone's options use too.
-int Value(const RowContext& c, int trigger, ReversalSetting setting) { return training::ReversalValue(By(c, trigger), setting); }
-void SetValue(const RowContext& c, int trigger, ReversalSetting setting, int value) { training::ReversalValue(By(c, trigger), setting, &value); CommitPlans(c); }
+int Value(const RowContext& c, int trigger, ReversalSetting setting) { return training::ReversalGet(By(c, trigger), setting); }
+void SetValue(const RowContext& c, int trigger, ReversalSetting setting, int value) { training::ReversalSet(By(c, trigger), setting, value); CommitPlans(c); }
 Read Reading(int trigger, ReversalSetting setting) { return [trigger, setting](const RowContext& c) { return Value(c, trigger, setting); }; }
 Write Writing(int trigger, ReversalSetting setting) { return [trigger, setting](const RowContext& c, int value) { SetValue(c, trigger, setting, value); }; }
 bool On(const RowContext& c, int trigger) { return Value(c, trigger, ReversalSetting::On) != 0; }
