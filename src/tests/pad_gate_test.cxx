@@ -144,7 +144,31 @@ static void WithheldRunsLog() {
     Check(runs.Update(free,true).empty(),"A run carried into the next fight");
 }
 
+// Training's Start (TrainingPad.hxx) in the game's caches: a Start the
+// gesture owns is kept from every cache by the bit the caches hold it as
+// (0x1000, whose rising edge opens the native pause), not by the pad's
+// physical bit; held to the game's pause, it reaches the pad's side as a press.
+static void TrainingStartInCaches() {
+ using namespace sf4e::input;
+ unsigned char caches[0x100];std::memset(caches,0,sizeof(caches));
+ const unsigned start=NativeCacheStart|0x10;
+ for(unsigned side=0;side<2;++side)for(unsigned cache=0;cache<5;++cache)std::memcpy(caches+0x18+side*0x50+cache*4,&start,4);
+ MenuInputCapture capture;
+ const auto gate=GatePad(capture.Update(PadHolder::None,start),GestureWithheld(PhysicalStart),false,false);
+ WithholdNativeInputs(caches,gate.withheld);
+ for(unsigned side=0;side<2;++side)for(unsigned cache=0;cache<5;++cache) {
+  unsigned value;std::memcpy(&value,caches+0x18+side*0x50+cache*4,4);
+  Check(value==0x10,"The game kept a Start the Training gesture owned, or lost another button with it");
+ }
+ Check(!GestureWithheld(0)&&!GestureWithheld(PhysicalBack),"A gesture that owns no Start kept one from the game");
+ std::memset(caches,0,sizeof(caches));
+ PressNativeStart(caches,1);
+ unsigned rising[2],held;std::memcpy(&rising[0],caches+0x1c,4);std::memcpy(&rising[1],caches+0x1c+0x50,4);std::memcpy(&held,caches+0x18+0x50,4);
+ Check(rising[1]==NativeCacheStart&&!rising[0]&&!held,"Start held to the game's pause did not reach its side as a fresh press, and only that");
+}
+
 int main() {
+    TrainingStartInCaches();
     CaptureAndGate();
     WithheldRunsLog();
     std::puts("pad_gate_test: ok");
