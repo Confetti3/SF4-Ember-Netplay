@@ -102,6 +102,11 @@ gamepads::PositionNames TrainingPadNames();
 // Read by the game thread, so it is kept apart from the lab, and right from
 // SetTrainingDirectory on, which reads the lab's file at once.
 bool TrainingPadBackOn();
+// The Replay tab's Takeover countdown, in seconds (0 Off, 1, 3 or 5; 1 at
+// first), saved in training.json; read by the game thread as a takeover or
+// its Retry counts in (sf4e__ReplayTakeover.hxx). Set from the overlay thread.
+int TakeoverCountdown();
+void SetTakeoverCountdown(int seconds);
 // The gameplay pad's own Training buttons as the runtime resolves them
 // (masks and names; none for one that is off or does not work). The overlay
 // sets them each frame for the strip of hints.

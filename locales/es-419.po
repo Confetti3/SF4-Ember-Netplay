@@ -6902,6 +6902,12 @@ msgstr "Bloquea"
 msgid "replays.options.low"
 msgstr "Bloqueo bajo"
 
+msgid "replays.options.countdown"
+msgstr "Cuenta regresiva al tomar el control"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
 msgid "replays.options.bar"
 msgstr "Barra de la repetición"
 

@@ -6902,6 +6902,12 @@ msgstr "Garde"
 msgid "replays.options.low"
 msgstr "Garde basse"
 
+msgid "replays.options.countdown"
+msgstr "Compte à rebours de prise de main"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
 msgid "replays.options.bar"
 msgstr "Barre du replay"
 

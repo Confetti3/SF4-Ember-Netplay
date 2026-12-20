@@ -47,6 +47,8 @@ struct ReplayHudView {
     // replay plays, and shows its own controls while the player has a fighter.
     takeover::Phase takeover = takeover::Phase::Off;
     takeover::Plan plan;
+    // The takeover's count-in (ReplayTakeover.hxx: CountIn): its frames left and in all; none once play starts.
+    int countInLeft = 0, countInTotal = 0;
     // The side picker Select opened, and the side it has chosen (ReplayTransport.hxx: Picker).
     bool picker = false;
     int pickerSide = 0;
@@ -123,4 +125,7 @@ ReplayHudInput DrawReplayStrip(const ReplayHudView& view);
 // Two narrow columns below the life bars, player 1 at the left edge of the
 // game's picture and player 2 at the right.
 void DrawReplayLanes(const ReplayHudView& view);
+// The takeover's count-in over the fight while it runs: an ink disc whose ivory
+// ring the accent fills clockwise, with the seconds left in it.
+void DrawTakeoverCountIn(const ReplayHudView& view);
 } }

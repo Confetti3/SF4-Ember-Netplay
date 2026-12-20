@@ -46,6 +46,14 @@ std::uint32_t Cursor(const sf4e::replay::Recorder& recorder, int simulated);
 // The record the battle update under way plays during a takeover: what the
 // fighter taken would have done there is the recording's at it.
 std::uint32_t Frame();
+// The count-in (ReplayTakeover.hxx: CountIn): whether it holds the battle on
+// the update under way, and its frames left and in all, for the circle.
+bool CountingIn();
+int CountInLeft();
+int CountInTotal();
+// The self-test's count-in length in seconds, in place of the player's
+// Takeover countdown; -1 gives it back.
+void OverrideCountIn(int seconds);
 // The battle starts or closes: any takeover ends and its save is given back,
 // freed while the engine is alive and only its records once it is gone.
 void End(bool engineAlive);

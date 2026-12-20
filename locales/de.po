@@ -6902,6 +6902,12 @@ msgstr "Blockt"
 msgid "replays.options.low"
 msgstr "Blockt tief"
 
+msgid "replays.options.countdown"
+msgstr "Countdown bei Übernahme"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
 msgid "replays.options.bar"
 msgstr "Replay-Leiste"
 

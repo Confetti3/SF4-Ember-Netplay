@@ -306,9 +306,10 @@ void Cadence::Run() {
 		(this->*rSystem::publicMethods.ReplayCadence)();
 		break;
 	case transport::Route::Takeover:
-		// Always 1x; held once the takeover's round is over, until Retry or Back to the replay.
+		// Always 1x; held during the count-in (replaytakeover::CountingIn) and once the takeover's round is over, until
+		// Retry or Back to the replay.
 		*slow = 0; s_transport.Wrote(false);
-		if (context.takeover == sf4e::takeover::Phase::RoundOver) *flags |= transport::kReplayFreeze;
+		if (context.takeover == sf4e::takeover::Phase::RoundOver || sf4e::replaytakeover::CountingIn()) *flags |= transport::kReplayFreeze;
 		else *flags &= ~static_cast<DWORD>(transport::kReplayFreeze);
 		break;
 	case transport::Route::Transport:
@@ -328,6 +329,7 @@ void Cadence::Run() {
 	s_view.barHidden = s_barHidden;
 	s_view.takeover = context.takeover;
 	s_view.plan = sf4e::replaytakeover::GetPlan();
+	s_view.countInLeft = sf4e::replaytakeover::CountInLeft(); s_view.countInTotal = sf4e::replaytakeover::CountInTotal();
 	s_view.picker = s_picker.Shown();
 	s_view.pickerSide = s_picker.Side();
 }

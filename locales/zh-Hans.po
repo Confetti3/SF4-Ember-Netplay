@@ -6902,6 +6902,12 @@ msgstr "防御"
 msgid "replays.options.low"
 msgstr "下段防御"
 
+msgid "replays.options.countdown"
+msgstr "接管倒计时"
+
+msgid "replays.options.seconds"
+msgstr "{0} 秒"
+
 msgid "replays.options.bar"
 msgstr "回放栏"
 

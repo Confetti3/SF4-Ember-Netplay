@@ -6902,6 +6902,12 @@ msgstr "Blokuje"
 msgid "replays.options.low"
 msgstr "Blok dole"
 
+msgid "replays.options.countdown"
+msgstr "Odpočet před převzetím"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
 msgid "replays.options.bar"
 msgstr "Lišta záznamu"
 

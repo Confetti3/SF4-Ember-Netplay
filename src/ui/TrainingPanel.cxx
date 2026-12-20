@@ -76,6 +76,9 @@ struct Lab {
 // lab.padBack for the game thread (TrainingPadBackOn), set only through SetPadBack.
 std::atomic<bool> padBackOn{true};
 void SetPadBack(bool on) { lab.padBack=on; padBackOn=on; }
+// The Replay tab's Takeover countdown in seconds (ReplayTakeover.hxx: CountIn), kept here with the rest of
+// training.json; the game thread reads it as a takeover starts (TakeoverCountdown).
+std::atomic<int> countdown{takeover::kCountInDefault};
 // One sequence for every tracked command, so the panel's and the position
 // keys' acknowledgements are never confused.
 std::uint64_t nextRequest=1;
@@ -94,7 +97,7 @@ void SavePractice() {
         {"vary_stance",lab.plan.varyStance},{"order",static_cast<int>(lab.plan.order)},{"slots",SlotsJson()}}},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack}}},
         {"meter",MeterOptionsJson(lab.meter)},
         {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
-            {"fast",lab.check.fast}}}};
+            {"fast",lab.check.fast}}},{"replay",{{"takeover_countdown",countdown.load()}}}};
     if(!netplay::json_file::Publish(lab.directory,PracticeFile,practice,error)) Notice(loc::T("training.save_failed"),true);
 }
 // The plan into the game, its typed reply made into input for either facing.
@@ -143,6 +146,7 @@ void LoadPractice() {
     lab.keys=ReadPositionKeys(keys);
     SetPadBack(!keys.is_object()||keys.value("pad_back",true));
     lab.meter=ReadMeterOptions(practice.value("meter",nlohmann::json::object()));
+    countdown=ReadTakeoverCountdown(practice);
     // Combo check: fighters it does not know are dropped, in the roster's order.
     const auto check=practice.value("combo_check",nlohmann::json());
     if(check.is_object()) {
@@ -481,6 +485,13 @@ gamepads::PositionNames TrainingPadNames() {
     return gamepads::ButtonPositionNames(MenuPromptDevice()==input::PadDirectInput?input::PadDirectInput:input::PadXInput,MenuPromptBrand());
 }
 bool TrainingPadBackOn() { return padBackOn; }
+int TakeoverCountdown() { return countdown; }
+void SetTakeoverCountdown(int seconds) {
+    LoadPractice();
+    if(!takeover::ValidCountIn(seconds)||seconds==countdown) return;
+    countdown=seconds;
+    SavePractice();
+}
 namespace { input::TrainingButtons padButtons; }
 void SetTrainingPadButtons(const input::TrainingButtons& buttons) { padButtons=buttons; }
 const input::TrainingButtons& TrainingPadButtons() { return padButtons; }

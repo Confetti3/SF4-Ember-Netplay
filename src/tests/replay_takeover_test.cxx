@@ -116,6 +116,69 @@ void TestOtherWord() {
 	CHECK(OtherWord(plan, feed) == (replayinputs::Right | replayinputs::Down));
 }
 
+void TestCountInChoices() {
+	// Off, 1, 3 or 5 seconds, 1 at first; anything else saved reads as the default.
+	CHECK(kCountInDefault == 1);
+	for (const int seconds : {0, 1, 3, 5}) CHECK(ValidCountIn(seconds) && CountInOrDefault(seconds) == seconds);
+	for (const int seconds : {-1, 2, 4, 6, 60}) CHECK(!ValidCountIn(seconds) && CountInOrDefault(seconds) == kCountInDefault);
+	// Right (and A) goes on round the list, Left back.
+	CHECK(StepCountIn(0, 1) == 1 && StepCountIn(1, 1) == 3 && StepCountIn(3, 0) == 5 && StepCountIn(5, 1) == 0);
+	CHECK(StepCountIn(0, -1) == 5 && StepCountIn(3, -1) == 1 && StepCountIn(7, 1) == 3);
+}
+
+// Holds updates until its frames are counted; returns how many it held.
+int HeldUpdates(CountIn& countIn, int most = 1000) {
+	int held = 0;
+	while (held < most && countIn.Tick(false)) ++held;
+	return held;
+}
+
+void TestCountIn() {
+	for (const int seconds : {1, 3, 5}) {
+		// A take starts it, either side, and it holds the battle for its seconds, then lets play start.
+		for (const Step take : {Step::TakePlayer1, Step::TakePlayer2}) {
+			CountIn countIn;
+			countIn.After(take, seconds);
+			CHECK(countIn.Active() && countIn.Total() == seconds * kCountInFrames && SecondsLeft(countIn.Left()) == seconds);
+			CHECK(CountInFilled(countIn.Left(), countIn.Total()) == 0.f);
+			CHECK(HeldUpdates(countIn) == seconds * kCountInFrames);
+			CHECK(!countIn.Active() && !countIn.Tick(false) && CountInFilled(countIn.Left(), countIn.Total()) == 1.f);
+		}
+	}
+	// Off holds nothing.
+	CountIn off;
+	off.After(Step::TakePlayer1, 0);
+	CHECK(!off.Active() && !off.Tick(false));
+	off.After(Step::Retry, 0);
+	CHECK(HeldUpdates(off) == 0);
+	// Every Retry starts it again, and one during the count-in starts it over.
+	CountIn countIn;
+	countIn.After(Step::TakePlayer1, 3);
+	for (int i = 0; i < 100; ++i) countIn.Tick(false);
+	CHECK(countIn.Left() == 180 - 100 && SecondsLeft(countIn.Left()) == 2);
+	countIn.After(Step::Retry, 3);
+	CHECK(countIn.Left() == 180 && HeldUpdates(countIn) == 180);
+	countIn.After(Step::Retry, 1);
+	CHECK(countIn.Left() == 60);
+	// The pause menu or the panel holds the battle without counting.
+	for (int i = 0; i < 500; ++i) CHECK(countIn.Tick(true));
+	CHECK(countIn.Left() == 60);
+	// Back to the replay ends it: no count-in there.
+	countIn.After(Step::BackToReplay, 3);
+	CHECK(!countIn.Active() && !countIn.Tick(false));
+	// What the other fighter does is no new start.
+	countIn.After(Step::CycleOther, 3);
+	CHECK(!countIn.Active());
+	countIn.After(Step::TakePlayer2, 5);
+	countIn.After(Step::CycleOther, 5);
+	CHECK(countIn.Left() == 300);
+	countIn.Cancel();
+	CHECK(!countIn.Active() && countIn.Total() == 0);
+	// A seconds value that is no choice counts nothing.
+	countIn.Start(2);
+	CHECK(!countIn.Active());
+}
+
 }
 
 int main() {
@@ -124,5 +187,7 @@ int main() {
 	TestOthers();
 	TestRecording();
 	TestOtherWord();
+	TestCountInChoices();
+	TestCountIn();
 	return 0;
 }

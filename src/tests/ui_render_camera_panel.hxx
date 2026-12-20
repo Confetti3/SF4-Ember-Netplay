@@ -85,6 +85,17 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
         Require((sent==std::vector<C>{C::Inputs,C::Meter}),"The pad did not switch the input lanes and the frame meter");
         sent.clear();button(ImGuiKey_GamepadDpadDown);button(ImGuiKey_GamepadDpadLeft);
         Require((sent==std::vector<C>(3,C::TakeoverOther)),"Left on the other fighter's row did not go back one of its four");
+        // The Takeover countdown: 1 s at first, Right and A on through 3 and 5 s round to Off, Left back. It is the
+        // player's saved choice, so it sends the playback nothing.
+        Require(TakeoverCountdown()==takeover::kCountInDefault&&takeover::kCountInDefault==1,"The Takeover countdown did not start at 1 s");
+        sent.clear();button(ImGuiKey_DownArrow);button(ImGuiKey_RightArrow);
+        Require(sent.empty()&&TakeoverCountdown()==3,"Right on the Takeover countdown did not go from 1 s to 3 s, or sent a command");
+        draw("camera-panel-replay-countdown",0,2);
+        button(ImGuiKey_GamepadFaceDown);Require(TakeoverCountdown()==5,"A on the Takeover countdown did not go on to 5 s");
+        button(ImGuiKey_GamepadDpadRight);Require(TakeoverCountdown()==0,"Right from 5 s did not go round to Off");
+        button(ImGuiKey_LeftArrow);Require(TakeoverCountdown()==5,"Left from Off did not go back to 5 s");
+        button(ImGuiKey_LeftArrow);button(ImGuiKey_LeftArrow);
+        Require(TakeoverCountdown()==1&&sent.empty(),"Left did not come back to 1 s");
         sent.clear();button(ImGuiKey_DownArrow);button(ImGuiKey_RightArrow);
         Require((sent==std::vector<C>{C::HideBar}),"The arrow keys did not hide the replay bar from its row");
         // Down from the last row goes round to the first.

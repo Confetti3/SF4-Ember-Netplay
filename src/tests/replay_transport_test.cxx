@@ -691,8 +691,12 @@ void TestReplayOptions() {
 	sf4e::takeover::Other other = sf4e::takeover::Other::Stand;
 	for (Command command : back) { CHECK(command == Command::TakeoverOther); other = sf4e::takeover::NextOther(other); }
 	CHECK(other == sf4e::takeover::Other::FollowReplay);
-	// Every row asks for something, and the layers' are taken at any point of the playback.
-	for (int row = 0; row < kReplayOptions; ++row) CHECK(!OptionCommands(static_cast<ReplayOption>(row), 1).empty());
+	// Every row but the Takeover countdown asks for something, and the layers' are taken at any point of the playback.
+	// The countdown is the player's saved choice, which the tab keeps itself.
+	for (int row = 0; row < kReplayOptions; ++row) {
+		const ReplayOption option = static_cast<ReplayOption>(row);
+		for (int step : {-1, 0, 1}) CHECK(OptionCommands(option, step).empty() == (option == ReplayOption::Countdown));
+	}
 	CHECK(KindOf(Command::HideBar) == Kind::Layer && KindOf(Command::Inputs) == Kind::Layer && KindOf(Command::Meter) == Kind::Layer);
 }
 
