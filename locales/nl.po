@@ -3120,6 +3120,18 @@ msgstr "Stand-by: P1 bestuurt de dummy. {0} of {1} start de opname."
 msgid "training.standby"
 msgstr "Stand-by"
 
+msgid "training.menu.rec.start"
+msgstr "Opname starten"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Na stand-by"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Bij eerste invoer"
+
+msgid "training.menu.rec.countdown"
+msgstr "Aftellen"
+
 msgid "training.recording_suspended"
 msgstr "Opname gepauzeerd zolang de besturing open is"
 

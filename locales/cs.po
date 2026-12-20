@@ -3120,6 +3120,18 @@ msgstr "Pohotovost: P1 ovládá figurínu. {0} nebo {1} spustí nahrávání."
 msgid "training.standby"
 msgstr "Pohotovost"
 
+msgid "training.menu.rec.start"
+msgstr "Začátek nahrávání"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Po pohotovosti"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Při prvním vstupu"
+
+msgid "training.menu.rec.countdown"
+msgstr "Odpočet"
+
 msgid "training.recording_suspended"
 msgstr "Nahrávání je pozastaveno, dokud je otevřené ovládání"
 

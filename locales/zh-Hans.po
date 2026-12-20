@@ -3120,6 +3120,18 @@ msgstr "待机：P1 正在操控木桩。按 {0} 或 {1} 开始录制。"
 msgid "training.standby"
 msgstr "待机"
 
+msgid "training.menu.rec.start"
+msgstr "开始录制"
+
+msgid "training.menu.rec.start.standby"
+msgstr "待机后"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "首次输入时"
+
+msgid "training.menu.rec.countdown"
+msgstr "倒计时"
+
 msgid "training.recording_suspended"
 msgstr "打开操作界面时暂停录制"
 

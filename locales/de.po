@@ -3120,6 +3120,18 @@ msgstr "Bereitschaft: P1 steuert den Dummy. {0} oder {1} startet die Aufnahme."
 msgid "training.standby"
 msgstr "Bereitschaft"
 
+msgid "training.menu.rec.start"
+msgstr "Aufnahme starten"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Nach Bereitschaft"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Bei erster Eingabe"
+
+msgid "training.menu.rec.countdown"
+msgstr "Countdown"
+
 msgid "training.recording_suspended"
 msgstr "Aufnahme pausiert, solange die Steuerung geöffnet ist"
 

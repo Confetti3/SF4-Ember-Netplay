@@ -3120,6 +3120,18 @@ msgstr "In attesa: P1 controlla il manichino. {0} o {1} avvia la registrazione."
 msgid "training.standby"
 msgstr "In attesa"
 
+msgid "training.menu.rec.start"
+msgstr "Avvio registrazione"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Dopo l'attesa"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Al primo input"
+
+msgid "training.menu.rec.countdown"
+msgstr "Conto alla rovescia"
+
 msgid "training.recording_suspended"
 msgstr "Registrazione sospesa con comandi aperti"
 

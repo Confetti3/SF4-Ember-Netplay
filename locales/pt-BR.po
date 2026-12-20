@@ -3120,6 +3120,18 @@ msgstr "Em espera: P1 controla o boneco. {0} ou {1} começa a gravar."
 msgid "training.standby"
 msgstr "Em espera"
 
+msgid "training.menu.rec.start"
+msgstr "Iniciar gravação"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Após a espera"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Na primeira entrada"
+
+msgid "training.menu.rec.countdown"
+msgstr "Contagem regressiva"
+
 msgid "training.recording_suspended"
 msgstr "Gravação suspensa enquanto os controles estão abertos"
 

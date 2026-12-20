@@ -3120,6 +3120,18 @@ msgstr "Ожидание: P1 управляет манекеном. {0} или {
 msgid "training.standby"
 msgstr "Ожидание"
 
+msgid "training.menu.rec.start"
+msgstr "Начало записи"
+
+msgid "training.menu.rec.start.standby"
+msgstr "После ожидания"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "С первого ввода"
+
+msgid "training.menu.rec.countdown"
+msgstr "Обратный отсчёт"
+
 msgid "training.recording_suspended"
 msgstr "Запись приостановлена, пока открыто меню"
 

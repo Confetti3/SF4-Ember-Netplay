@@ -3120,6 +3120,18 @@ msgstr "En attente : P1 contrôle le mannequin. {0} ou {1} lance l'enregistremen
 msgid "training.standby"
 msgstr "En attente"
 
+msgid "training.menu.rec.start"
+msgstr "Début d'enregistrement"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Après l'attente"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "À la première entrée"
+
+msgid "training.menu.rec.countdown"
+msgstr "Compte à rebours"
+
 msgid "training.recording_suspended"
 msgstr "Enregistrement suspendu si commandes ouvertes"
 

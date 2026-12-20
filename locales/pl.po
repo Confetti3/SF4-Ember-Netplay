@@ -3120,6 +3120,18 @@ msgstr "Gotowość: P1 steruje manekinem. {0} lub {1} zaczyna nagrywanie."
 msgid "training.standby"
 msgstr "Gotowość"
 
+msgid "training.menu.rec.start"
+msgstr "Start nagrywania"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Po gotowości"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Przy pierwszym wciśnięciu"
+
+msgid "training.menu.rec.countdown"
+msgstr "Odliczanie"
+
 msgid "training.recording_suspended"
 msgstr "Nagrywanie wstrzymane, gdy panel jest otwarty"
 

@@ -3120,6 +3120,18 @@ msgstr "スタンバイ: P1でダミーを操作中。{0}または{1}で記録�
 msgid "training.standby"
 msgstr "スタンバイ"
 
+msgid "training.menu.rec.start"
+msgstr "レコーディング開始"
+
+msgid "training.menu.rec.start.standby"
+msgstr "スタンバイ後"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "最初の入力で"
+
+msgid "training.menu.rec.countdown"
+msgstr "カウントダウン"
+
 msgid "training.recording_suspended"
 msgstr "操作画面を開いている間、記録は一時停止します"
 

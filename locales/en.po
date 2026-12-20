@@ -3126,6 +3126,18 @@ msgstr "Standby: P1 controls the dummy. {0} or {1} starts recording."
 msgid "training.standby"
 msgstr "Standby"
 
+msgid "training.menu.rec.start"
+msgstr "Start recording"
+
+msgid "training.menu.rec.start.standby"
+msgstr "After standby"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "On first input"
+
+msgid "training.menu.rec.countdown"
+msgstr "Countdown"
+
 msgid "training.recording_suspended"
 msgstr "Recording suspended while controls are open"
 
