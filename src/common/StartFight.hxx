@@ -19,7 +19,7 @@ inline bool StartFightsMatch(MenuContext context, bool startFights, bool menuSho
 // 0x50) read the menu table, where Start stays 0x1000 whatever the fight
 // table gives it, and the native pause opens on a rising 0x1000. +0x28 reads
 // the fight table and is never touched here.
-constexpr std::uint32_t NativePause = 0x1000;
+constexpr std::uint32_t NativePause = NativeCacheStart;
 // What a fight's pad update does with Start on a side whose Start carries an
 // attack: clear[side] takes 0x1000 from that side's menu caches, so the
 // attack never pauses, and pauseSide (-1 for none) gets the chord's pause.

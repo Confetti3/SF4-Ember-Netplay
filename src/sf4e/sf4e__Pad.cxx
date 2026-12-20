@@ -173,6 +173,7 @@ void fSystem::UpdateInputs() {
     static sf4e::input::TrainingButtonPresses trainingButtons;
     static bool trainingPadOwned=false;
     std::uint32_t ownedByGesture=0;
+    bool startToGame=false;
     const bool training=(focused||callOffered)&&connected&&snapshot.menuContext==sf4e::input::MenuContext::OfflineTraining&&
         snapshot.inputCapture==sf4e::input::Capture::Idle&&ownerType==device.type&&ownerIndex==device.index;
     if(!training) {
@@ -206,6 +207,9 @@ void fSystem::UpdateInputs() {
         sf4e::input::ApplyShortcutFlags(result.events,shortcuts);
         const auto& events=result.events;
         ownedByGesture=events.owned;
+        startToGame=events.startHold;
+        if(events.startTap) spdlog::info("Training: Start tapped, the menu {}",events.open?"opens":events.close?"closes":"stays as it was");
+        if(events.startHold) spdlog::info("Training: Start held, the game's pause menu gets it");
         // Start alone held towards the game's pause: the HUD fills its bar meanwhile.
         sf4e::Overlay::TrainingControls().SetStartHeld(events.startHeld);
         // View's go now is accepted, as the chord is, only under the focus
@@ -243,9 +247,17 @@ void fSystem::UpdateInputs() {
     // goes to the game, to a fight's GGPO input and to the dummy in Training
     // at once (MenuInputCapture, GatePad).
     const auto gate=sf4e::input::GatePad(capture.Update(sf4e::input::PadHolderOf(captured,hidden),held),
-        (ownedByGesture&sf4e::input::PhysicalStart)?sf4e::input::NativeStart:0u,clearedBehind,fighting);
+        sf4e::input::GestureWithheld(ownedByGesture),clearedBehind,fighting);
     inputBlocked=gate.blocked;
     sf4e::input::WithholdNativeInputs(this,gate.withheld);
+    // Start held to the game's pause: the press it kept from the game reaches the pad's side now (Player 1's if none holds it).
+    if(startToGame&&!gate.blocked) {
+        unsigned side=0;
+        for(int other=1;other>=0;--other)
+            if((this->*rSystem::publicMethods.GetDeviceTypeForPlayer)(other)==device.type&&(this->*rSystem::publicMethods.GetDeviceIndexForPlayer)(other)==device.index)
+                side=static_cast<unsigned>(other);
+        sf4e::input::PressNativeStart(this,side);
+    }
     sf4e::StartFight::AfterGate(*this,gate,snapshot);
     // Counted for the netplay log window (Netplay [...] withheld=): these
     // updates give GGPO's local input less than the pad held, with no other trace.
