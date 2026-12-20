@@ -451,6 +451,16 @@ inline std::vector<Command> OptionCommands(ReplayOption option, int step) {
 	return {};
 }
 
+// A jump back loads a snapshot before a battle update, and that update plays
+// the snapshot's frame, so the battle stands one frame after the snapshot: a
+// goal is reached from the latest snapshot before it (SnapshotFor), and the
+// first frame a round's snapshots reach is one after its earliest
+// (Reachable). A goal on a snapshot's own frame loaded that snapshot and
+// stood one frame past it (the dev PC's log of 12-20: "jumping back to frame
+// 150 ... from the snapshot at 150", then "the jump reached frame 151").
+inline int SnapshotFor(int goal) { return goal - 1; }
+inline int Reachable(int earliestSnapshot) { return earliestSnapshot < 0 ? -1 : earliestSnapshot + 1; }
+
 // Where a jump along the replay goes (Jump): a round's frame, as the battle
 // counts it (its frames simulated), and whether the replay plays on there or
 // waits.
@@ -458,8 +468,8 @@ struct Place { int round = 0, frame = 0; };
 struct JumpGoal { Place to; bool play = false; };
 // What the playback knows for a jump: where the battle stands, whether the
 // replay is paused, the recorded frames of each round (0 past the last), and
-// the first frame a jump back reaches in each round (its earliest snapshot,
-// -1 where it has none; a jump ahead needs none).
+// the first frame a jump back reaches in each round (Reachable from its
+// earliest snapshot, -1 where it has none; a jump ahead needs none).
 struct JumpFrom {
 	Place at;
 	bool paused = false;
