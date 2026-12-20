@@ -107,6 +107,38 @@ public:
 private:
 	int left_ = 0, total_ = 0;
 };
+// How a take or a Retry opens. The battle stands on the save of the moment
+// taken (a Retry loads it), but the game draws a battle only as an update
+// simulates it, and a load under the freeze bit is neither drawn nor exact.
+// So the update after a take or a Retry plays the frame with the recorder
+// still playing, as the replay did (Settle): the battle is drawn there, the
+// same for the take and every Retry. The recorder stops before the next
+// update (TakeStop), where the count-in holds that frame and then the player
+// plays. Back to the replay and the takeover's end drop an opening under way.
+class Opening {
+public:
+	void After(Step step) {
+		if (step == Step::TakePlayer1 || step == Step::TakePlayer2 || step == Step::Retry) settle_ = true;
+		else if (step == Step::BackToReplay) Cancel();
+	}
+	void Cancel() { settle_ = stopDue_ = false; }
+	// Before an update in the Playing phase: whether it is the one that settles.
+	bool Settle() {
+		if (!settle_) return false;
+		settle_ = false; stopDue_ = true;
+		return true;
+	}
+	// Before the next update, first: whether the recorder stops now.
+	bool TakeStop() {
+		const bool due = stopDue_;
+		stopDue_ = false;
+		return due;
+	}
+	// The update under way settles: the battle reads the recorder's words, not the player's.
+	bool Settling() const { return stopDue_; }
+private:
+	bool settle_ = false, stopDue_ = false;
+};
 // The whole seconds the circle shows: 3, 2, 1 for a count of three.
 inline int SecondsLeft(int framesLeft) { return (framesLeft + kCountInFrames - 1) / kCountInFrames; }
 // How full the circle is, 0 as it starts and 1 as play starts.
