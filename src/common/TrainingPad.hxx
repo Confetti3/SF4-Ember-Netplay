@@ -123,8 +123,7 @@ struct TrainingPadEvents {
 // A shortcut that is Off does nothing: the View press's reset, save, corner and
 // record (the chord and the player's own button) are dropped from the events.
 inline void ApplyShortcutFlags(TrainingPadEvents& events, const ShortcutFlags& flags) {
-    if (!flags.padReset) events.reset = false;
-    if (!flags.padSave) events.save = false;
+    if (!flags.padBack) events.reset = events.save = false;
     if (events.wall && !(events.backToWall ? flags.cornerYou : flags.cornerDummy)) { events.wall = 0; events.backToWall = false; }
     if (!flags.record) events.record = false;
 }

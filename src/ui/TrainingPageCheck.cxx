@@ -157,7 +157,8 @@ std::vector<TrainingRow> ShortcutRows() {
     rows.push_back(KeyRow("sc.save", "training.key.save", training_lab::SaveKey));
     // With an attack on View in the layout the setting changes nothing: the layout's row decides.
     TrainingRow pad = Switch("sc.pad", "shortcuts", "training.key.pad_back", "training.key.pad_back.detail",
-        [](const RowContext&) { return training_lab::State().padBack; }, [](const RowContext&, bool on) { training_lab::SetPadBack(on); training_lab::Save(); });
+        [](const RowContext&) { return training_lab::State().flags.padBack; },
+        [](const RowContext&, bool on) { auto flags = training_lab::State().flags; flags.padBack = on; training_lab::SetShortcutFlags(flags); training_lab::Save(); });
     pad.why = [](const RowContext&) { return TrainingPadButtons().viewFights ? "training.key.pad_back.layout" : nullptr; };
     pad.describe = [](const RowContext&) {
         return TrainingPadButtons().viewFights ? loc::Tf("training.key.pad_back.layout", loc::Tf("button_layout.view_fight", TrainingPadNames().view))
