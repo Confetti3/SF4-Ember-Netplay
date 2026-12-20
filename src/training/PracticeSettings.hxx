@@ -262,18 +262,18 @@ inline nlohmann::json ReplyPlansJson(const ReplyPlans& plans) {
 inline ReplySlots ReadReplySlots(const nlohmann::json& reply) {
     ReplySlots slots;
     if (!reply.is_object()) return slots;
-    const auto list = reply.find("slots");
-    if (list != reply.end() && list->is_array()) {
+    const auto* list = JsonMember(reply, "slots");
+    if (list && list->is_array()) {
         for (std::size_t i = 0; i < list->size() && i < slots.size(); ++i) {
             const auto& one = (*list)[i];
             if (!one.is_object()) continue;
-            if (one.contains("moves") && one["moves"].is_string()) slots[i].moves = one["moves"].get<std::string>();
-            slots[i].on = one.value("on", nlohmann::json(false)) == true && !slots[i].moves.empty();
+            slots[i].moves = JsonField<std::string>(one, "moves").value_or("");
+            slots[i].on = JsonField<bool>(one, "on").value_or(false) && !slots[i].moves.empty();
             // A weight out of range is held to it; a number too big for an int is not read.
             if (const auto weight = JsonField<int>(one, "weight")) slots[i].weight = (std::max)(1, (std::min)(MaxReplyWeight, *weight));
         }
-    } else if (reply.contains("moves") && reply["moves"].is_string() && !reply["moves"].get<std::string>().empty()) {
-        slots[0] = {MigrateReplyMoves(reply["moves"].get<std::string>()), true, 1};
+    } else if (const auto moves = JsonField<std::string>(reply, "moves"); moves && !moves->empty()) {
+        slots[0] = {MigrateReplyMoves(*moves), true, 1};
     }
     return slots;
 }
