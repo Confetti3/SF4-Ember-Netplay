@@ -399,6 +399,9 @@ private:
     bool ActivateSpeech(const MenuAction& action);
     void UpdateSpeech();
     void TellSpeechCrash(const ShellView& v);
+    // A start where the player's Vulkan could not draw (ShellView::dxvk) is said once (ApplicationShell__Vulkan.cxx).
+    void TellVulkanFallback(const ShellView& v);
+    bool vulkanFallbackTold_=false;
     UpdatePrompt updatePrompt_;
     netplay::Generation updateGeneration_;
     // The failed skips the service had counted when the view was last drawn.

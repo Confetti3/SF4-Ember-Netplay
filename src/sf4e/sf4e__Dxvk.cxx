@@ -1,0 +1,240 @@
+#include "sf4e__Dxvk.hxx"
+
+#include <windows.h>
+#include <KnownFolders.h>
+#include <ShlObj.h>
+#include <dxgi.h>
+
+#include <detours/detours.h>
+#include <fmt/format.h>
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <mutex>
+
+#include "sf4e__StartupLog.hxx"
+#include "../common/EnvFlag.hxx"
+#include "../platform/Utf8.hxx"
+
+namespace sf4e { namespace dxvk {
+namespace {
+namespace fs = std::filesystem;
+using platform::WideToUtf8;
+
+IDirect3D9* (WINAPI* s_systemCreate)(UINT) = nullptr;
+std::mutex s_lock;
+Status s_status;
+bool s_chosen = false;
+bool s_retried = false;
+
+fs::path KnownFolder(REFKNOWNFOLDERID id) {
+    PWSTR path = nullptr;
+    fs::path out;
+    if (SHGetKnownFolderPath(id, 0, nullptr, &path) == S_OK) out = path;
+    CoTaskMemFree(path);
+    return out;
+}
+HMODULE Sidecar() {
+    HMODULE module = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)&Install, &module);
+    return module;
+}
+fs::path ModuleFile(HMODULE module) {
+    wchar_t path[MAX_PATH] = {};
+    const DWORD n = GetModuleFileNameW(module, path, MAX_PATH);
+    return n && n < MAX_PATH ? fs::path(path) : fs::path();
+}
+std::string Utf8(const fs::path& path) { return WideToUtf8(path.wstring()); }
+
+// The game imports d3d9.dll by name, so one beside SSFIV.exe (another
+// patch's DXVK, a wrapper) is loaded in place of the system's. Ember then
+// leaves that one in charge instead of loading a second Direct3D 9.
+bool ForeignD3d9(HMODULE d3d9, fs::path& where) {
+    where = ModuleFile(d3d9);
+    wchar_t system[MAX_PATH] = {}, wow[MAX_PATH] = {};
+    GetSystemDirectoryW(system, MAX_PATH);
+    GetSystemWow64DirectoryW(wow, MAX_PATH);
+    const auto folder = where.parent_path().wstring();
+    return !where.empty() && _wcsicmp(folder.c_str(), system) != 0 && (!*wow || _wcsicmp(folder.c_str(), wow) != 0);
+}
+
+// The adapters DXGI lists, without Microsoft's software one, each name once.
+// DXVK matches dxvk.deviceFilter against the Vulkan device name, which is the
+// same name on NVIDIA, AMD and Intel drivers.
+std::vector<std::string> Gpus() {
+    std::vector<std::string> names;
+    const HMODULE dxgi = LoadLibraryW(L"dxgi.dll");
+    const auto create = dxgi ? (HRESULT(WINAPI*)(REFIID, void**))GetProcAddress(dxgi, "CreateDXGIFactory1") : nullptr;
+    IDXGIFactory1* factory = nullptr;
+    if (create && SUCCEEDED(create(__uuidof(IDXGIFactory1), (void**)&factory))) {
+        IDXGIAdapter1* adapter = nullptr;
+        for (UINT i = 0; factory->EnumAdapters1(i, &adapter) == S_OK; ++i) {
+            DXGI_ADAPTER_DESC1 desc = {};
+            if (SUCCEEDED(adapter->GetDesc1(&desc)) && desc.VendorId != 0x1414 && !(desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)) {
+                const auto name = WideToUtf8(desc.Description);
+                if (!name.empty() && std::find(names.begin(), names.end(), name) == names.end()) names.push_back(name);
+            }
+            adapter->Release();
+        }
+        factory->Release();
+    }
+    return names;
+}
+
+std::string ReadAll(const fs::path& path, bool& found) {
+    std::ifstream in(path, std::ios::binary);
+    found = static_cast<bool>(in);
+    std::string text;
+    if (found) text.assign(std::istreambuf_iterator<char>(in), {});
+    return text;
+}
+// The player's own lines, up to 64 KB.
+std::string ReadSmall(const fs::path& path, bool& found) {
+    auto text = ReadAll(path, found);
+    if (text.size() > 64 * 1024) text.resize(64 * 1024);
+    return text;
+}
+bool WriteWhole(const fs::path& path, const void* bytes, size_t size) {
+    std::error_code ec;
+    fs::create_directories(path.parent_path(), ec);
+    const auto temporary = fs::path(path).concat(L".tmp");
+    {
+        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
+        if (!out.write(static_cast<const char*>(bytes), size)) return false;
+    }
+    return MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+}
+
+// The DXVK library: SF4E_DXVK_LIBRARY (lab runs), else the build Sidecar
+// carries, written once to %LOCALAPPDATA%\sf4e\dxvk\<release>-<hash> and kept
+// there while its bytes match. Empty when there is none.
+fs::path Library() {
+    wchar_t lab[MAX_PATH] = {};
+    const DWORD n = GetEnvironmentVariableW(L"SF4E_DXVK_LIBRARY", lab, MAX_PATH);
+    if (n && n < MAX_PATH) return fs::path(lab);
+#ifdef SF4E_DXVK_SHA256
+    const HMODULE sidecar = Sidecar();
+    const HRSRC found = sidecar ? FindResourceW(sidecar, L"SF4E_DXVK", MAKEINTRESOURCEW(10) /* RT_RCDATA, wide */) : nullptr;
+    const HGLOBAL loaded = found ? LoadResource(sidecar, found) : nullptr;
+    const void* bytes = loaded ? LockResource(loaded) : nullptr;
+    const DWORD size = found ? SizeofResource(sidecar, found) : 0;
+    if (!bytes || !size) return {};
+    const auto local = KnownFolder(FOLDERID_LocalAppData);
+    if (local.empty()) return {};
+    const auto path = local / L"sf4e" / L"dxvk" / (std::string(SF4E_DXVK_VERSION) + "-" + std::string(SF4E_DXVK_SHA256).substr(0, 12)) / L"dxvk_d3d9.dll";
+    bool exists = false;
+    const auto present = ReadAll(path, exists);
+    if (exists && present.size() == size && std::equal(present.begin(), present.end(), static_cast<const char*>(bytes))) return path;
+    if (!WriteWhole(path, bytes, size)) {
+        StartupLog::Log(spdlog::level::warn, fmt::format("Display: DXVK could not be written to {} (Win32 {})", Utf8(path), GetLastError()));
+        return {};
+    }
+    return path;
+#else
+    return {};
+#endif
+}
+
+// The files beside Ember's settings: the dxvk.conf Ember writes, the player's
+// own lines, DXVK's log and its shader cache.
+struct Files { fs::path conf, user, logs, cache; };
+Files FilesNow() {
+    const auto roaming = KnownFolder(FOLDERID_RoamingAppData) / L"sf4e";
+    const auto local = KnownFolder(FOLDERID_LocalAppData) / L"sf4e";
+    return {roaming / L"dxvk" / L"dxvk.conf", roaming / L"dxvk.user.conf", roaming / L"logs", local / L"dxvk" / L"cache"};
+}
+
+void SetUnset(const std::string& name, const std::string& value) {
+    const auto wide = platform::Utf8ToWide(name.c_str());
+    if (GetEnvironmentVariableW(wide.c_str(), nullptr, 0)) {
+        StartupLog::Log(spdlog::level::info, fmt::format("Display: {} is already set, so Ember leaves it", name));
+        return;
+    }
+    SetEnvironmentVariableW(wide.c_str(), platform::Utf8ToWide(value.c_str()).c_str());
+    StartupLog::Log(spdlog::level::info, fmt::format("Display: {}={}", name, value));
+}
+
+IDirect3D9* WINAPI Create(UINT sdkVersion) {
+    std::lock_guard<std::mutex> hold(s_lock);
+    Attempt attempt;
+    attempt.chosen = s_chosen;
+    if (!attempt.chosen) { s_status.outcome = Outcome::Off; return s_systemCreate(sdkVersion); }
+    fs::path foreign;
+    attempt.foreignD3d9 = ForeignD3d9(GetModuleHandleW(L"d3d9.dll"), foreign);
+    s_status.gpus = Gpus();
+    const auto game = ModuleFile(nullptr).parent_path() / L"dxvk.conf";
+    std::error_code ec;
+    if (fs::is_regular_file(game, ec)) s_status.gameFolderConf = Utf8(game);
+    if (attempt.foreignD3d9) {
+        s_status.outcome = Decide(attempt);
+        StartupLog::Log(spdlog::level::warn, fmt::format("Display: {} ({})", Describe(s_status.outcome), Utf8(foreign)));
+        return s_systemCreate(sdkVersion);
+    }
+    const auto files = FilesNow();
+    const auto user = ReadSmall(files.user, s_status.userConfFound);
+    s_status.userConf = Utf8(files.user);
+    const auto conf = ConfText(s_status.started, s_status.gpus, user);
+    if (!WriteWhole(files.conf, conf.data(), conf.size()))
+        StartupLog::Log(spdlog::level::warn, fmt::format("Display: {} could not be written; DXVK uses its defaults", Utf8(files.conf)));
+    for (const auto& [name, value] : Environment(s_status.started, {Utf8(files.conf), Utf8(files.logs), Utf8(files.cache)})) SetUnset(name, value);
+    if (!s_status.gameFolderConf.empty())
+        StartupLog::Log(spdlog::level::info, fmt::format("Display: {} is not read while Ember's Vulkan is on; Ember's own dxvk.conf ({}) is, "
+            "with the lines of {} last", s_status.gameFolderConf, Utf8(files.conf), Utf8(files.user)));
+    const auto library = Library();
+    const HMODULE module = library.empty() ? nullptr : LoadLibraryW(library.c_str());
+    const DWORD loadError = GetLastError();
+    attempt.libraryLoaded = module != nullptr;
+    const auto create = module ? (IDirect3D9 * (WINAPI*)(UINT))GetProcAddress(module, "Direct3DCreate9") : nullptr;
+    attempt.entryFound = create != nullptr;
+    IDirect3D9* d3d = create ? create(sdkVersion) : nullptr;
+    attempt.created = d3d != nullptr;
+    attempt.adapters = d3d ? d3d->GetAdapterCount() : 0;
+    s_status.outcome = Decide(attempt);
+    if (s_status.outcome == Outcome::InUse) {
+        StartupLog::Log(spdlog::level::info, fmt::format("Display: {} {} ({}), {} adapter(s)", Describe(s_status.outcome), s_status.version, Utf8(library), attempt.adapters));
+        return d3d;
+    }
+    if (d3d) d3d->Release();
+    StartupLog::Log(spdlog::level::warn, s_status.outcome == Outcome::Missing && !library.empty() && !module
+        ? fmt::format("Display: {} ({}, Win32 {})", Describe(s_status.outcome), Utf8(library), loadError)
+        : fmt::format("Display: {}", Describe(s_status.outcome)));
+    return s_systemCreate(sdkVersion);
+}
+}
+
+void Install() {
+    // The game imports d3d9.dll, so it is mapped before Sidecar's DllMain runs.
+    const HMODULE d3d9 = GetModuleHandleW(L"d3d9.dll");
+    s_systemCreate = d3d9 ? (IDirect3D9 * (WINAPI*)(UINT))GetProcAddress(d3d9, "Direct3DCreate9") : nullptr;
+    if (s_systemCreate) DetourAttach((PVOID*)&s_systemCreate, &Create);
+}
+
+void Choose(const netplay::DxvkPreferences& preferences) {
+    std::lock_guard<std::mutex> hold(s_lock);
+    s_status.started = preferences;
+    s_status.started.Normalize();
+    s_chosen = preferences.enabled || EnvFlag("SF4E_VULKAN");
+#ifdef SF4E_DXVK_VERSION
+    s_status.version = SF4E_DXVK_VERSION;
+#endif
+}
+
+IDirect3D9* SystemAfterFailedDevice(IDirect3D9* current, long result) {
+    std::lock_guard<std::mutex> hold(s_lock);
+    if (s_retried || !RetryOnSystem(s_status.outcome, result) || !s_systemCreate) return nullptr;
+    s_retried = true;
+    IDirect3D9* system = s_systemCreate(D3D_SDK_VERSION);
+    if (!system) return nullptr;
+    if (current) current->Release();
+    s_status.outcome = Outcome::DeviceFailed;
+    StartupLog::Log(spdlog::level::warn, fmt::format("Display: {} (CreateDevice {:#010x})", Describe(Outcome::DeviceFailed), static_cast<unsigned long>(result)));
+    return system;
+}
+
+Status CurrentStatus() {
+    std::lock_guard<std::mutex> hold(s_lock);
+    return s_status;
+}
+} }

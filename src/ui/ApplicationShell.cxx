@@ -15,6 +15,7 @@
 #include "SignInSites.hxx"
 #include "RoomControls.hxx"
 #include "V2.hxx"
+#include "VulkanRows.hxx"
 #include "CountryFlag.hxx"
 #include "WatchedPicture.hxx"
 #include "VersionLine.hxx"
@@ -533,7 +534,7 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
   }
   else if(a.id=="opponent-delay")preferences_.opponentDelay=StepOpponentDelay(preferences_.opponentDelay,a.delta,preferences_.lowerInputLag);
   else if(a.id=="auto-style")preferences_.autoDelayStyle=(std::max)(0,(std::min)(AutoDelayStyles-1,preferences_.autoDelayStyle+a.delta));
-  else if(AdjustSetting(preferences_,a)||AdjustGameTheme(preferences_,v,a)||AdjustOnOff(preferences_,a.id,a.delta)||AdjustSpeech(a)){netplay::RaiseDelaysToFloor(preferences_,preferences_.lowerInputLag);}
+  else if(AdjustSetting(preferences_,a)||AdjustGameTheme(preferences_,v,a)||AdjustOnOff(preferences_,a.id,a.delta)||AdjustSpeech(a)||AdjustVulkan(preferences_,v.dxvk,a.id,a.delta)){netplay::RaiseDelaysToFloor(preferences_,preferences_.lowerInputLag);}
   else if(a.id=="button-prompts")Step(preferences_.buttonPrompts,{0,1,2,3},a.delta);
   else if(a.id=="visibility"){preferences_.roomPublic=a.delta>0;if(preferences_.roomPublic)ApplyPublicDefaultName();} // UpdatePublicBridge asks the Ember ID for what Public needs
   else if(a.id=="delay-policy")preferences_.roomDelayPolicy=a.delta>0?room::DelayPolicy::Own:room::DelayPolicy::Shared;
@@ -923,7 +924,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  // While a controller is being captured it cannot drive the menu, so the
  // legend shows the keyboard and names the cancel.
  if(v.inputCapture!=input::Capture::Idle){SetMenuGlyphs(input::PadKeyboard,0,0);menu_.backHint=loc::T("common.cancel");}
- TellSpeechCrash(v);
+ TellSpeechCrash(v);TellVulkanFallback(v);
  UpdateSpeech();
  // The newest action toast holds focus from when it came over a free menu
  // (DrawToasts): Select takes its first action, Back its last (Later), and

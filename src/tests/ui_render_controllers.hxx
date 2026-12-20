@@ -1,5 +1,7 @@
 #pragma once
 #include "../common/ControllerView.hxx"
+// The Vulkan panels ride with the controllers' Settings shots, so ui_render_test.cxx does not grow.
+#include "ui_render_vulkan.hxx"
 namespace {
 template<class Draw, class Page>
 void ShootControllers(sf4e::ui::ApplicationShell& shell, sf4e::ui::ShellView& view, const Draw& draw, const Page& page) {
@@ -55,5 +57,6 @@ void ShootControllers(sf4e::ui::ApplicationShell& shell, sf4e::ui::ShellView& vi
     view.inputCapture = input::Capture::ReleaseSelected; view.captureCandidate = 1; draw("controllers-capture-selected");
     view = saved; page("home");
     SetMenuGlyphs(input::PadXInput, input::xinput::A, input::xinput::B);
+    ShootVulkan(shell, view, draw, page);
 }
 }

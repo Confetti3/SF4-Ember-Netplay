@@ -2028,6 +2028,195 @@ msgstr "Bez okraje"
 msgid "player.borderless_detail"
 msgstr "Hra vyplní obrazovku v okně bez rámečku, vykreslená v nativním rozlišení obrazovky v poměru 16:9, s černými pruhy na širší nebo vyšší obrazovce. Když je zapnuto, Alt+Enter ani vlastní volby rozlišení a celé obrazovky ve hře nic nedělají; hra si tam vaši volbu ponechá na dobu, kdy bude vypnuto. Týká se jen tohoto PC. Změny se projeví při dalším spuštění hry."
 
+msgid "player.vulkan"
+msgstr "Vulkan (experimentální)"
+
+msgid "player.vulkan_detail"
+msgstr "DXVK je jiný způsob vykreslování hry: převádí grafiku hry z Direct3D 9 na Vulkan. Na některých počítačích může běžet plynuleji, odpovídá tomu, jak hra běží na Linuxu a Steam Decku, a přidává HUD výkonu. Online zápasy to neovlivní. Pokud se Vulkan nespustí, hra se vykreslí jako obvykle. Projeví se při příštím spuštění hry."
+
+msgid "settings.group.vulkan"
+msgstr "Vulkan"
+
+msgid "settings.group.vulkan_options"
+msgstr "Možnosti Vulkan"
+
+msgid "vulkan.auto"
+msgstr "Automaticky"
+
+msgid "vulkan.game"
+msgstr "Hra"
+
+msgid "vulkan.strict"
+msgstr "Přísně"
+
+msgid "vulkan.found"
+msgstr "Nalezeno"
+
+msgid "vulkan.fps"
+msgstr "{0} fps"
+
+msgid "vulkan.hz"
+msgstr "{0} Hz"
+
+msgid "vulkan.ms"
+msgstr "{0} ms"
+
+msgid "vulkan.times"
+msgstr "{0}x"
+
+msgid "vulkan.needs_on"
+msgstr "Pro použití zapněte Vulkan (experimentální)."
+
+msgid "vulkan.needs_sleep"
+msgstr "Používá se jen s Latency sleep na ZAP."
+
+msgid "vulkan.in_use"
+msgstr "Nyní používáno: {0}."
+
+msgid "vulkan.not_in_use"
+msgstr "Při tomto spuštění nepoužito: {0}."
+
+msgid "vulkan.hud"
+msgstr "HUD výkonu"
+
+msgid "vulkan.hud_detail"
+msgstr "HUD výkonu (malý panel v rohu): FPS ukazuje snímkovou frekvenci, Vše ukazuje všechno, co DXVK měří. Nechte vypnuté, pokud nechcete ověřit, jak plynule hra běží."
+
+msgid "vulkan.hud_fps"
+msgstr "FPS"
+
+msgid "vulkan.hud_full"
+msgstr "Vše"
+
+msgid "vulkan.shader_cache"
+msgstr "Mezipaměť shaderů"
+
+msgid "vulkan.shader_cache_detail"
+msgstr "Mezipaměť shaderů (DXVK ukládá připravenou grafiku na disk), aby se efekty při příštím hraní znovu nezasekávaly. Nechte zapnuté, pokud vám nedochází místo na disku."
+
+msgid "vulkan.user_conf"
+msgstr "Další řádky dxvk.conf"
+
+msgid "vulkan.user_conf_detail"
+msgstr "Další řádky dxvk.conf (vlastní soubor nastavení DXVK): každá volba zapsaná v {0} se přidá za volby Emberu a má přednost před těmito řádky. Nechte soubor prázdný, pokud vám návod neuvádí volbu, kterou potřebujete. Projeví se při příštím spuštění hry."
+
+msgid "vulkan.game_conf_ignored"
+msgstr "{0} (dxvk.conf z jiného modu) se nepoužívá, dokud je zde Vulkan zapnutý. Zkopírujte jeho řádky do souboru výše, abyste si je ponechali."
+
+msgid "vulkan.vsync"
+msgstr "VSync"
+
+msgid "vulkan.vsync_detail"
+msgstr "VSync (čeká, až obrazovka dokreslí, než ukáže další obraz, takže bez čar tearingu) zůstává vypnutý: přidává zpoždění vstupu a brání Emberu držet snímky obou hráčů v souladu. Pokud nechcete čáry tearingu, zapněte Tear-free."
+
+msgid "vulkan.tear_free"
+msgstr "Tear-free"
+
+msgid "vulkan.tear_free_detail"
+msgstr "Tear-free (odstraní tearing: čáru přes obraz tam, kde se potkají dva snímky) bez přidaného zpoždění vstupu, pokud to grafický ovladač dovolí. Zapněte, pokud vidíte čáry tearingu; při VYP je tearing povolen."
+
+msgid "vulkan.frames_queued"
+msgstr "Max frame latency"
+
+msgid "vulkan.frames_queued_detail"
+msgstr "Max frame latency (kolik snímků smí grafická karta připravit dopředu). Hodnota 1 dává nejmenší zpoždění vstupu. Zvyšte jen tehdy, když se obraz na pomalém počítači zasekává."
+
+msgid "vulkan.frame_cap"
+msgstr "Max. snímková frekvence"
+
+msgid "vulkan.frame_cap_detail"
+msgstr "Max. snímková frekvence (limit snímků od DXVK). Hra vždy běží rychlostí 60 snímků za sekundu, takže v zápase to nic nemění. Nechte vypnuté; limity pod 120 nejsou nabízeny, protože by narušily časování Emberu."
+
+msgid "vulkan.refresh"
+msgstr "Vynutit obnovovací frekvenci"
+
+msgid "vulkan.refresh_detail"
+msgstr "Vynutit obnovovací frekvenci (kolikrát za sekundu obrazovka překreslí obraz) na celou obrazovku. Hra stále běží rychlostí 60 snímků za sekundu. Nechte vypnuté, pokud vaše rychlá obrazovka na celé obrazovce neběží se špatnou frekvencí."
+
+msgid "vulkan.fullscreen"
+msgstr "Exkluzivní celá obrazovka (FSE)"
+
+msgid "vulkan.fullscreen_detail"
+msgstr "FSE, exkluzivní celá obrazovka (hra převezme celou obrazovku pro sebe), kterou některé obrazovky potřebují pro G-Sync, FreeSync nebo HDR. Zapněte jen tehdy, když je používáte: Alt+Tab může přestat fungovat."
+
+msgid "vulkan.latency_sleep"
+msgstr "Latency sleep"
+
+msgid "vulkan.latency_sleep_detail"
+msgstr "Latency sleep (začíná každý snímek o něco později, aby snížil zpoždění vstupu). S touto verzí DXVK v SF4 nic nedělá, protože hra si tempo snímků řídí sama. Nechte na Automaticky."
+
+msgid "vulkan.latency_tolerance"
+msgstr "Latency tolerance"
+
+msgid "vulkan.latency_tolerance_detail"
+msgstr "Latency tolerance (jak přesně Latency sleep časuje každý snímek; vyšší je plynulejší, ale přidává zpoždění vstupu). Má význam jen se zapnutým Latency sleep; nechte na 1 ms."
+
+msgid "vulkan.gpu"
+msgstr "GPU"
+
+msgid "vulkan.gpu_detail"
+msgstr "GPU (grafický čip, který hru vykresluje), pokud má počítač víc než jeden. Nechte na Automaticky, pokud hra neběží na tom slabším."
+
+msgid "vulkan.hide_igpu"
+msgstr "Skrýt integrovanou GPU"
+
+msgid "vulkan.hide_igpu_detail"
+msgstr "Integrovaná GPU (slabší grafický čip vestavěný v některých procesorech, běžný v noteboocích): její skrytí přiměje hru použít vaši skutečnou grafickou kartu. Zapněte, pokud hra na notebooku běží pomalu."
+
+msgid "vulkan.descriptor_buffer"
+msgstr "Descriptor buffer"
+
+msgid "vulkan.descriptor_buffer_detail"
+msgstr "Descriptor buffer (novější způsob, jak DXVK předává grafická data ovladači). Nechte na Automaticky, pokud hra se zapnutým Vulkanem neukazuje rozbitou grafiku nebo nepadá."
+
+msgid "vulkan.auto_safe"
+msgstr "Automaticky (bezpečné)"
+
+msgid "vulkan.descriptor_heap"
+msgstr "Descriptor heap"
+
+msgid "vulkan.descriptor_heap_detail"
+msgstr "Descriptor heap (novější způsob, jak DXVK předává grafická data ovladači). Automaticky ho nechává vypnutý, protože na kartách RTX 50 a AMD může hru zamrazit. Nechte Automaticky, pokud návod pro vaši kartu neříká, že ho máte zapnout."
+
+msgid "vulkan.gpl"
+msgstr "Graphics Pipeline Library"
+
+msgid "vulkan.gpl_detail"
+msgstr "Graphics Pipeline Library, GPL (připravuje grafiku po malých částech), aby se úder nebo efekt viděný poprvé nezasekl. Nechte na Automaticky."
+
+msgid "vulkan.anisotropy"
+msgstr "Anizotropní filtrování"
+
+msgid "vulkan.anisotropy_detail"
+msgstr "Anizotropní filtrování (udržuje ostré podlahy a stěny viděné pod úhlem). Volba Hra ponechá vlastní nastavení hry. Zvyšte, pokud aréna vypadá rozmazaně; některé efekty mohou vypadat měkčeji."
+
+msgid "vulkan.float_emulation"
+msgstr "Emulace plovoucí čárky"
+
+msgid "vulkan.float_emulation_detail"
+msgstr "Emulace plovoucí čárky (napodobuje, jak grafika Direct3D 9 počítala, aby barvy a efekty vypadaly správně). Nechte na Automaticky, pokud se zapnutým Vulkanem něco nevypadá špatně."
+
+msgid "vulkan.reason_missing"
+msgstr "knihovnu DXVK se nepodařilo načíst"
+
+msgid "vulkan.reason_no_vulkan"
+msgstr "tento počítač nemá ovladač Vulkan"
+
+msgid "vulkan.reason_no_gpu"
+msgstr "DXVK nenašlo žádnou použitelnou GPU"
+
+msgid "vulkan.reason_device"
+msgstr "DXVK nemohlo připravit GPU"
+
+msgid "vulkan.reason_foreign"
+msgstr "složka hry má vlastní d3d9.dll, kterou hra používá místo toho"
+
+msgid "vulkan.fallback_notice"
+msgstr "Vulkan se nepodařilo spustit, takže hra se tentokrát vykresluje přes Direct3D 9: {0}. Vulkan můžete vypnout v Nastavení, Systém."
+
+msgid "vulkan.foreign_notice"
+msgstr "Vulkan je zapnutý, ale složka hry má vlastní d3d9.dll (jiný mod nebo DXVK) a hra používá tu. Odstraňte ji ze složky hry, abyste mohli používat Vulkan od Emberu."
+
 msgid "player.actual_size"
 msgstr "Skutečná velikost"
 

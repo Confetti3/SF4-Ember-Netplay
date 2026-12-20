@@ -40,6 +40,8 @@ static void EveryPreferenceCompared() {
         {"interfaceScale", [](PlayerPreferences& p) { p.interfaceScale = MaxInterfaceScale; }},
         {"trainingWidth", [](PlayerPreferences& p) { p.trainingWidth = 60; }},
         {"speech", [](PlayerPreferences& p) { p.speech.enabled = !p.speech.enabled; }},
+        {"dxvk enabled", [](PlayerPreferences& p) { p.dxvk.enabled = !p.dxvk.enabled; }},
+        {"dxvk option", [](PlayerPreferences& p) { p.dxvk.maxFrameLatency = 1; }},
         {"country", [](PlayerPreferences& p) { p.country = decltype(p.country)::Hidden(); }},
         {"area", [](PlayerPreferences& p) { p.area = decltype(p.area)::Hidden(); }},
         {"fightChat scope", [](PlayerPreferences& p) { p.fightChat.scope = FightChatPreferences::Scope::Everyone; }},
