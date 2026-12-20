@@ -253,6 +253,18 @@ int main() {
     dummy = Entries("dummy", context);
     CHECK(Entry(dummy, "dummy.action")->valueHighlighted && !Entry(dummy, "dummy.quick")->valueHighlighted && view.dummy.action == 1);
     lab.meter = {};
+    // Restore default on Shortcut Settings turns every shortcut On again; each
+    // one turned Off is marked until then, and none after.
+    {
+        const char* const flagIds[] = {"sc.menu", "sc.game-menu", "sc.pad", "sc.corner-dummy", "sc.corner-you", "sc.record", "sc.play", "sc.hud"};
+        training_lab::SetShortcutFlags(input::ShortcutFlags::FromBits(0));
+        auto marked = Entries("shortcuts", context);
+        for (const char* id : flagIds) CHECK_MSG(Entry(marked, id)->valueHighlighted, "%s", id);
+        RestoreDefaults("shortcuts", context);
+        CHECK(lab.flags == input::ShortcutFlags{} && TrainingShortcuts() == input::ShortcutFlags{} && TrainingPadBackOn());
+        marked = Entries("shortcuts", context);
+        for (const char* id : flagIds) CHECK_MSG(!Entry(marked, id)->valueHighlighted && Entry(marked, id)->toggle == MenuSwitch::On, "%s", id);
+    }
 
     // An id the table does not have is left to its page's own handler.
     CHECK(!Apply(Adjust("reply-order", 1), context) && !Apply(Activate("record"), context));

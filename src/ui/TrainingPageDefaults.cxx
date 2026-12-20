@@ -29,7 +29,7 @@ bool DefaultLab(const std::string& page, training_lab::Lab& lab) {
     else if (page == "reply") lab.plans = {};
     else if (page == "display") lab.meter = {};
     else if (page == "check") lab.check = training_lab::Lab{}.check;
-    else if (page == "shortcuts") { lab.keys = training_lab::Lab{}.keys; lab.padBack = true; }
+    else if (page == "shortcuts") { lab.keys = training_lab::Lab{}.keys; lab.flags = training_lab::Lab{}.flags; lab.padBack = true; }
     else return false;
     return true;
 }
@@ -46,7 +46,7 @@ void RestoreDefaults(const std::string& page, const RowContext& c) {
     if (!DefaultLab(page, restored)) return;
     lab = std::move(restored);
     if (page == "dummy" || page == "reply") { CommitPlans(c); return; }
-    if (page == "shortcuts") training_lab::SetPadBack(true);
+    if (page == "shortcuts") training_lab::SetShortcutFlags(lab.flags);
     training_lab::Save();
 }
 void MarkChanged(const std::string& page, const RowContext& c, std::vector<MenuEntry>& entries) {
