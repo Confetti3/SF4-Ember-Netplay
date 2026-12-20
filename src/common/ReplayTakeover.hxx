@@ -139,6 +139,26 @@ public:
 private:
 	bool settle_ = false, stopDue_ = false;
 };
+// What the replay was doing when a take was made, for Back to the replay to
+// put back: paused or playing, and the speed (the transport's divisor). A take
+// from a paused replay goes back to it paused, at the frame taken. Only Back
+// restores it: the game's own Restart plays the round again from the start.
+class Resume {
+public:
+	struct State { bool paused = false; int divisor = 1; };
+	void Remember(State state) { saved_ = state; back_ = false; }
+	void BackToReplay() { back_ = true; }
+	// The takeover is over: whether Back ended it, and then the state to put back.
+	bool Restore(State& out) {
+		const bool back = back_;
+		back_ = false;
+		out = saved_;
+		return back;
+	}
+private:
+	State saved_;
+	bool back_ = false;
+};
 // The whole seconds the circle shows: 3, 2, 1 for a count of three.
 inline int SecondsLeft(int framesLeft) { return (framesLeft + kCountInFrames - 1) / kCountInFrames; }
 // How full the circle is, 0 as it starts and 1 as play starts.

@@ -180,7 +180,9 @@ struct Run : Steps<Stage> {
 	bool roamPaused = false;
 	// The round's end passes' count-in ticks (WatchCountIn), and whether Retry there was seen to bring the fight back.
 	int pictureTicks = 0;
-	bool againSeen = false, pauseSent = false, resumeSent = false;
+	bool againSeen = false, pauseSent = false, resumeSent = false, stillSeen = false, stillMoved = false;
+	int stillTicks = 0;
+	std::uint32_t stillFrame = 0;
 	int roundBacks = 0;
 } s_run;
 
@@ -469,15 +471,20 @@ void Passes(const replaytransport::View& view) {
 		else Next(Pass::CountInBack, Own::Nothing, {Command::TakeoverPrimary});
 		break;
 	case Pass::RoamBack:
-		// Back in the replay, paused where it was taken; then LT back to the round's start, where the takeover passes
+		// Back in the replay, paused where it was taken (checked below); then LT back to the round's start, where the takeover passes
 		// begin as they did without these passes.
 		if (view.takeover != Phase::Off || s.passTicks < kSecond / 2) {
 			if (s.passTicks > 5 * kSecond) { Say(false, "Back to the replay after a long Retry", "phase " + std::to_string(static_cast<int>(view.takeover))); Leave("no replay"); }
 			break;
 		}
-		// Paused again if Back left the replay playing, so LT lands and waits as the pass below checks.
-		if (!view.paused) { if (!s.pauseSent) { s.pauseSent = true; Send(Command::TogglePause); } break; }
-		s.pauseSent = false;
+		// The take was made paused: Back returns it paused at the take's frame, and it stays still.
+		if (!s.stillSeen) { s.stillSeen = true; s.stillTicks = 0; s.stillFrame = view.cursor; s.stillMoved = false; }
+		if (view.cursor != s.stillFrame || !view.paused) s.stillMoved = true;
+		if (++s.stillTicks < kSecond) break;
+		Say(!s.stillMoved && s.stillFrame == s.base, "Back to the replay from a paused take returns it paused at the take's frame, standing still",
+			"frame " + std::to_string(s.stillFrame) + " (taken at " + std::to_string(s.base) + "), now " + std::to_string(view.cursor) + (view.paused ? " paused" : " playing") +
+			(s.stillMoved ? ", it moved" : ", it stood still"));
+		s.stillSeen = false;
 		replaytakeover::OverrideCountIn(0);
 		Next(Pass::ToStart, Own::Nothing, {Command::ToStart});
 		break;
