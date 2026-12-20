@@ -46,6 +46,20 @@ bool sf4e::battle::PlaceFighters(Dimps::Game::Battle::System* system, const floa
 	return true;
 }
 
+sf4e::battle::Camera sf4e::battle::ReadCamera(Dimps::Game::Battle::System* system) {
+	using Native = Dimps::Game::Battle::System;
+	using Unit = Dimps::Game::Battle::Camera::Unit;
+	Camera result;
+	const auto actors = ReadActors(system);
+	Unit* unit = system ? (Unit*)(system->*Native::publicMethods.GetUnitByIndex)(Native::U_CAMERA) : nullptr;
+	if (!unit || !actors[0] || !actors[1]) return result;
+	std::memcpy(result.targets, (const unsigned char*)system + 0x10, sizeof(result.targets));
+	for (unsigned side = 0; side < 2; ++side) std::memcpy(result.follow[side], Actor::GetFollowPoint(actors[side]), sizeof(result.follow[side]));
+	std::memcpy(result.view, Unit::GetViewMatrix(unit), sizeof(result.view));
+	result.valid = true;
+	return result;
+}
+
 // The boxes and the camera as the game holds them now. Game thread, in a fight.
 sf4e::training::BoxView sf4e::battle::ReadBoxes(Dimps::Game::Battle::System* system) {
 	using namespace training;

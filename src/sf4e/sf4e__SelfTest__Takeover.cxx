@@ -41,6 +41,14 @@
 //   Pictures  each Retry's count-in has to show the take's picture on the
 //             screen (selftest::Picture), not the frame played last: after
 //             play (CountInRetry) and from the held round's end (Again).
+//   Roam      a Retry after six seconds of play in which P1 walks into P2 and
+//             jumps back across the stage, so the camera moves well away:
+//             the count-in has to show the take's view, its camera (targets,
+//             follow points, view) as the take's count-in held it from the
+//             first tick and mid-way, and the take's picture at its first
+//             ticks and mid-way. Once after a take from a paused replay
+//             stepped back frame by frame (after StepBack, the dev PC flow of
+//             12-20), and once after the take of CountIn.
 #include "sf4e__SelfTest.hxx"
 
 #include <algorithm>
@@ -78,16 +86,18 @@ using replaytransport::Command;
 using takeover::Phase;
 
 enum class Stage { Listing, Watch, Watching, Done };
-enum class Pass { Waiting, Forward, Pausing, StepBack, ToStart, CountIn, CountInRetry, CountInBack, Followed, Taken, Retried, Recorded, Stand, Block, Low, Followed2, Recorded2, Select, Picking, Shut, PickAgain, SelectTaken, SelectRetried,
+enum class Pass { Waiting, Forward, Pausing, StepBack, RoamTake, RoamBack, ToStart, CountIn, CountInRetry, Roam, RoamRetry, CountInBack, Followed, Taken, Retried, Recorded, Stand, Block, Low, Followed2, Recorded2, Select, Picking, Shut, PickAgain, SelectTaken, SelectRetried,
 	Replay, RoundEnd, Held, Again, Back, Over };
-// What the fighter taken does: nothing, what was recorded, or a walk right then left.
-enum class Own { Nothing, Recording, Walk };
+// What the fighter taken does: nothing, what was recorded, a walk right then left, or a walk right then jumps back.
+enum class Own { Nothing, Recording, Walk, Roam };
 constexpr int kTakeAt = 120, kPass = 90, kHeld = 2 * kSecond;
 // The frame back pass: frames played before it pauses, presses, and ticks a press has to land in.
 constexpr int kForward = 3 * kSecond, kStepsBack = 12, kStepTicks = kSecond / 4;
 // How long before the round's recorded end the last takeover begins, and how long it may take to end.
 constexpr std::uint32_t kBeforeEnd = 600;
 constexpr int kRoundEndTicks = 30 * kSecond;
+// The Roam passes' play after the count-in, and the frames of it that walk right before the jumps back.
+constexpr int kRoam = 6 * kSecond, kRoamRight = 2 * kSecond;
 
 struct Frame {
 	float x[2] = {0, 0};
@@ -161,13 +171,20 @@ struct Run : Steps<Stage> {
 	// frame played before the Retry; and each of the first ticks of a count-in, for the report.
 	picture::Thumb countInPicture, takePicture, playedPicture;
 	std::string pictureTrail;
+	// What a count-in showed (CountedIn): the camera on its first tick and kPictureTick ticks in, the picture
+	// kEarlyTick ticks in and kPictureTick ticks in, and each first tick's camera x for the report. The take's for
+	// the Roam passes, the frame played last before their Retry, and whether the take was from a paused replay.
+	struct Shown { battle::Camera first, mid; picture::Thumb early, middle; std::string trail; };
+	Shown shown, takeShown;
+	battle::Camera playedCamera;
+	bool roamPaused = false;
 	// The round's end passes' count-in ticks (WatchCountIn), and whether Retry there was seen to bring the fight back.
 	int pictureTicks = 0;
 	bool againSeen = false, pauseSent = false, resumeSent = false;
 	int roundBacks = 0;
 } s_run;
 
-constexpr int kPictureTick = 20, kTrailTicks = 12;
+constexpr int kPictureTick = 20, kTrailTicks = 12, kEarlyTick = 3;
 picture::Thumb Latest(unsigned* serial = nullptr) {
 	picture::Thumb thumb; unsigned number = 0;
 	LatestPicture(thumb, number);
@@ -175,6 +192,19 @@ picture::Thumb Latest(unsigned* serial = nullptr) {
 	return thumb;
 }
 std::string Hundredths(float value) { return value < 0 ? std::string("none") : fmt::format("{:.2f}", value); }
+battle::Camera Camera() { return battle::ReadCamera(rSystem::staticMethods.GetSingleton ? rSystem::staticMethods.GetSingleton() : nullptr); }
+// The largest difference between two cameras' values, or -1 when either was not read.
+float CameraDifference(const battle::Camera& a, const battle::Camera& b) {
+	if (!a.valid || !b.valid) return -1.f;
+	float most = 0;
+	const auto add = [&](const float* x, const float* y, int count) { for (int i = 0; i < count; ++i) most = (std::max)(most, std::fabs(x[i] - y[i])); };
+	add(a.targets, b.targets, 16); add(a.follow[0], b.follow[0], 4); add(a.follow[1], b.follow[1], 4); add(a.view, b.view, 16);
+	return most;
+}
+std::string CameraText(const battle::Camera& c) {
+	if (!c.valid) return "none";
+	return fmt::format("target {:.3f}/{:.3f} follow {:.3f}/{:.3f} view x {:.3f}", c.targets[0], c.targets[8], c.follow[0][0], c.follow[1][0], c.view[12]);
+}
 
 bool Read(Frame& frame) {
 	using Actor = Dimps::Game::Battle::Chara::Actor;
@@ -285,6 +315,39 @@ void SayRetryPicture(const char* what, const char* name) {
 		" from the frame played last (those two " + Hundredths(walked) + " apart); ticks:" + s.pictureTrail);
 }
 
+// A Retry after a long play: its count-in shows the take's camera and picture from its first ticks, not the view the
+// play left, which the game would scroll back from only once play starts.
+void SayRoamRetry(const char* name) {
+	const Run& s = s_run;
+	const Run::Shown& take = s.takeShown;
+	const Run::Shown& retry = s.shown;
+	const std::string label = s.roamPaused ? " (taken from a paused replay)" : " (taken while playing)";
+	SavePicture(take.early, (std::string(name) + "-take").c_str());
+	SavePicture(s.playedPicture, (std::string(name) + "-played").c_str());
+	SavePicture(retry.early, (std::string(name) + "-retry").c_str());
+	SavePicture(retry.middle, (std::string(name) + "-retry-mid").c_str());
+	const float moved = CameraDifference(s.playedCamera, take.first);
+	Say(moved >= 0.5f, "the play before a long Retry moves the camera" + label,
+		"played " + CameraText(s.playedCamera) + "; take " + CameraText(take.first));
+	Say(s.held == s.takeHeld, "a long Retry shows the frame taken over" + label,
+		"P1 " + std::to_string(s.held.x[0]) + " (take " + std::to_string(s.takeHeld.x[0]) + "), P2 " + std::to_string(s.held.x[1]) +
+		" (take " + std::to_string(s.takeHeld.x[1]) + ")");
+	const float first = CameraDifference(retry.first, take.first), mid = CameraDifference(retry.mid, take.mid);
+	Say(first >= 0 && first < 1e-3f && mid >= 0 && mid < 1e-3f, "a long Retry's count-in holds the take's camera" + label,
+		"first tick differs " + fmt::format("{:.4f}", first) + ", tick " + std::to_string(kPictureTick) + " " + fmt::format("{:.4f}", mid) +
+		"; retry " + CameraText(retry.first) + ", take " + CameraText(take.first) + "; view x by tick, retry:" + retry.trail + " take:" + take.trail);
+	const auto shows = [&](const picture::Thumb& shown, const picture::Thumb& taken, std::string& text) {
+		const float fromTake = picture::Difference(shown, taken), fromPlayed = picture::Difference(shown, s.playedPicture);
+		text += Hundredths(fromTake) + " from the take's, " + Hundredths(fromPlayed) + " from the frame played last; ";
+		return fromTake >= 0 && fromTake * 3 <= fromPlayed;
+	};
+	std::string text;
+	const float walked = picture::Difference(s.playedPicture, take.early);
+	const bool early = shows(retry.early, take.early, text), middle = shows(retry.middle, take.middle, text);
+	Say(walked >= 0.3f && early && middle, "a long Retry's count-in shows the take's picture at its first ticks and mid-way" + label,
+		"tick " + std::to_string(kEarlyTick) + " and " + std::to_string(kPictureTick) + ": " + text + "played and take " + Hundredths(walked) + " apart; ticks:" + s.pictureTrail);
+}
+
 // One tick of a count-in pass: until it has been seen and run out, false. The fight has to stand on one frame while it
 // counts, and the fighter taken has to move once it is over.
 bool CountedIn(const replaytransport::View& view, const Frame& now, const char* what, int playFor = 20) {
@@ -297,12 +360,16 @@ bool CountedIn(const replaytransport::View& view, const Frame& now, const char* 
 			return false;
 		}
 		s.countInSeen = true; s.held = now; s.countInAt = view.cursor; s.countInTicks = s.countInStill = 0; s.countInMoved.clear();
-		s.countInPicture = {}; s.pictureTrail.clear();
+		s.countInPicture = {}; s.pictureTrail.clear(); s.shown = {};
 	}
 	if (view.countInLeft > 0) {
 		++s.countInTicks;
 		Trail(s.countInTicks);
-		if (s.countInTicks == kPictureTick) s.countInPicture = Latest();
+		const battle::Camera camera = Camera();
+		if (s.countInTicks <= kTrailTicks) s.shown.trail += fmt::format(" {}:{:.3f}", s.countInTicks, camera.valid ? camera.view[12] : 0.f);
+		if (s.countInTicks == 1) s.shown.first = camera;
+		if (s.countInTicks == kEarlyTick) s.shown.early = Latest();
+		if (s.countInTicks == kPictureTick) { s.countInPicture = Latest(); s.shown.middle = s.countInPicture; s.shown.mid = camera; }
 		const bool still = now == s.held && view.cursor == s.countInAt;
 		s.countInStill += still;
 		if (!still && s.countInMoved.empty())
@@ -376,10 +443,41 @@ void Passes(const replaytransport::View& view) {
 			std::to_string(s.stepsLanded) + " of " + std::to_string(kStepsBack) + " presses from frame " + std::to_string(s.stepFrom) + s.stepMissed + s.stepCursors);
 		Say(s.stepsCompared >= kStepsBack / 2 && s.stepsSame == s.stepsCompared, "a frame back shows the positions the replay had there",
 			std::to_string(s.stepsSame) + " of " + std::to_string(s.stepsCompared) + " frames match the forward pass");
-		// LT back to the round's start, where the takeover passes begin as they did without this pass.
-		Next(Pass::ToStart, Own::Nothing, {Command::ToStart});
+		// P1 taken here, paused, with a count-in, as the dev PC's player did; then the long play and its Retry (Roam).
+		s.base = view.cursor;
+		s.roamPaused = true;
+		replaytakeover::OverrideCountIn(1);
+		Next(Pass::RoamTake, Own::Roam, {Command::TakeoverPrimary});
 		break;
 	}
+	case Pass::RoamTake:
+		if (!CountedIn(view, now, "a take from a paused replay counts in on the frame taken over", kRoam)) break;
+		s.takeShown = s.shown; s.takeHeld = s.held;
+		s.playedPicture = Latest(); s.playedCamera = Camera();
+		Next(Pass::RoamRetry, Own::Walk, {Command::TakeoverPrimary});
+		break;
+	case Pass::Roam:
+		if (!CountedIn(view, now, "Retry counts in before a long play", kRoam)) break;
+		s.playedPicture = Latest(); s.playedCamera = Camera();
+		Next(Pass::RoamRetry, Own::Walk, {Command::TakeoverPrimary});
+		break;
+	case Pass::RoamRetry:
+		if (!CountedIn(view, now, "a long Retry counts in on the frame taken over")) break;
+		SayRoamRetry(s.roamPaused ? "roam-paused" : "roam");
+		if (s.roamPaused) { s.roamPaused = false; Next(Pass::RoamBack, Own::Nothing, {Command::TakeoverSecondary}); }
+		// Retry once more, and Back to the replay halfway through its count-in.
+		else Next(Pass::CountInBack, Own::Nothing, {Command::TakeoverPrimary});
+		break;
+	case Pass::RoamBack:
+		// Back in the replay, paused where it was taken; then LT back to the round's start, where the takeover passes
+		// begin as they did without these passes.
+		if (view.takeover != Phase::Off || s.passTicks < kSecond / 2) {
+			if (s.passTicks > 5 * kSecond) { Say(false, "Back to the replay after a long Retry", "phase " + std::to_string(static_cast<int>(view.takeover))); Leave("no replay"); }
+			break;
+		}
+		replaytakeover::OverrideCountIn(0);
+		Next(Pass::ToStart, Own::Nothing, {Command::ToStart});
+		break;
 	case Pass::ToStart: {
 		if (s.passTicks < kSecond / 2) break;
 		const std::uint32_t first = s.frames[Pass::Forward].empty() ? 0 : s.frames[Pass::Forward].begin()->first;
@@ -396,6 +494,7 @@ void Passes(const replaytransport::View& view) {
 		s.base = s.countInAt;
 		s.takeHeld = s.held;
 		s.takePicture = s.countInPicture;
+		s.takeShown = s.shown;
 		s.playedPicture = Latest();
 		spdlog::info("Takeover test: the take's count-in on the screen:{}", s.pictureTrail);
 		Next(Pass::CountInRetry, Own::Walk, {Command::TakeoverPrimary});
@@ -422,8 +521,8 @@ void Passes(const replaytransport::View& view) {
 		SayRetryPicture("the screen shows the frame taken over during a Retry's count-in", "played");
 		Say(s.countInAt == s.base && s.countInMost > kSecond * 3 / 4, "Retry during the count-in starts it over",
 			"held at " + std::to_string(s.countInAt) + " (taken at " + std::to_string(s.base) + "), " + std::to_string(s.countInMost) + " frames left after it");
-		// Retry once more, and Back to the replay halfway through its count-in.
-		Next(Pass::CountInBack, Own::Nothing, {Command::TakeoverPrimary});
+		// Retry, a long play, and Retry again (Roam).
+		Next(Pass::Roam, Own::Roam, {Command::TakeoverPrimary});
 		break;
 	case Pass::CountInBack:
 		if (!s.backSent) {
@@ -601,6 +700,12 @@ void TakeoverMatchInput(int side, unsigned& mapped, unsigned& raw) {
 	case Own::Nothing: mapped = raw = 0; break;
 	case Own::Recording: mapped = raw = replayinputs::PadWord(s.recording.At(side, frame)); break;
 	case Own::Walk: mapped = raw = frame - s.base < kPass / 2 ? replayinputs::Right : replayinputs::Left; break;
+	// Into the other fighter, then jumps back, one each half second, toward the other side of the stage.
+	case Own::Roam: {
+		const std::uint32_t at = frame - s.base;
+		mapped = raw = at < static_cast<std::uint32_t>(kRoamRight) ? replayinputs::Right : (at / 30 % 2 ? replayinputs::Up | replayinputs::Left : replayinputs::Left);
+		break;
+	}
 	}
 }
 
@@ -649,7 +754,7 @@ void TickTakeover(bool atMainMenu) {
 	case Stage::Watching: {
 		const replaytransport::View view = replayplayback::GetView();
 		if (status.step == Step::Playing && view.playback && run.pass != Pass::Over) Passes(view);
-		if (status.step == Step::Playing && run.pass != Pass::Over && ++run.ticks == 180 * kSecond) {
+		if (status.step == Step::Playing && run.pass != Pass::Over && ++run.ticks == 240 * kSecond) {
 			Say(false, "takeover", "the passes never finished (" + std::to_string(static_cast<int>(run.pass)) + ")");
 			Leave("out of time");
 		}
