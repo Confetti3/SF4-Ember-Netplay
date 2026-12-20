@@ -3039,21 +3039,6 @@ msgstr "Lewo i Prawo zmieniają; działa w grze od razu."
 msgid "training.reply"
 msgstr "Odpowiedź manekina"
 
-msgid "training.reply.hit"
-msgstr "Po przerwanym combo"
-
-msgid "training.reply.block"
-msgstr "Po bloku"
-
-msgid "training.reply.rise"
-msgstr "Przy wstawaniu"
-
-msgid "training.reply.any"
-msgstr "Zawsze po odzyskaniu kontroli"
-
-msgid "training.reply.block_count"
-msgstr "Po kilku blokach"
-
 msgid "training.reply.blocks"
 msgstr "Bloki przed odpowiedzią"
 

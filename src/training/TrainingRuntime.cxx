@@ -376,7 +376,6 @@ static bool Dispatch(Native* system, const Command& command) {
     case Action::Place:
         if (!battle::PlaceFighters(system, command.place)) return false;
         session.SetPositions(command.place[0], command.place[1]); return true;
-    case Action::DummyPlan: replyPlans = MigratePlan(command.plan); return true;
     case Action::DummyPlans: replyPlans = command.plans; return true;
     case Action::ExportSlot:
         exportedSlot = session.GetView().selected; exported = session.Slot(exportedSlot); ++exportId; return true;

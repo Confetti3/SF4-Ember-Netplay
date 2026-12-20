@@ -3039,21 +3039,6 @@ msgstr "Esquerda e Direita mudam; vale no jogo na hora."
 msgid "training.reply"
 msgstr "Resposta do boneco"
 
-msgid "training.reply.hit"
-msgstr "Após um combo perdido"
-
-msgid "training.reply.block"
-msgstr "Após defender"
-
-msgid "training.reply.rise"
-msgstr "Ao levantar"
-
-msgid "training.reply.any"
-msgstr "Sempre que se recuperar"
-
-msgid "training.reply.block_count"
-msgstr "Após várias defesas"
-
 msgid "training.reply.blocks"
 msgstr "Defesas antes da resposta"
 

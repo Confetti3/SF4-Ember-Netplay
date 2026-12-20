@@ -3039,21 +3039,6 @@ msgstr "좌우로 바꿉니다. 바로 게임에 적용됩니다."
 msgid "training.reply"
 msgstr "더미 반격"
 
-msgid "training.reply.hit"
-msgstr "콤보를 놓친 뒤"
-
-msgid "training.reply.block"
-msgstr "가드 후"
-
-msgid "training.reply.rise"
-msgstr "기상 시"
-
-msgid "training.reply.any"
-msgstr "회복할 때마다"
-
-msgid "training.reply.block_count"
-msgstr "지정 횟수 가드 후"
-
 msgid "training.reply.blocks"
 msgstr "반격 전 가드 횟수"
 

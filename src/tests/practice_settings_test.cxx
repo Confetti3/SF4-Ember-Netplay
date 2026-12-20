@@ -264,7 +264,7 @@ int main() {
         };
         const auto reread = [](const ReplyPlans& plans) { return ReadReplyPlans(json::parse(ReplyPlansJson(plans).dump())); };
         // An old file's single plan migrates, and goes through a write and a
-        // read unchanged, the old fields written as an old build reads them.
+        // read unchanged; the old single plan's fields are no longer written.
         for (int when = 0; when < ReplyTriggers; ++when) {
             const json old{{"when", when}, {"blocks", 3}, {"chance", 75}, {"timing", -4}, {"vary_stance", true}, {"order", 1}};
             DummyPlan plan; plan.when = when; plan.blocks = 3; plan.chance = 75; plan.timing = -4; plan.varyStance = true; plan.order = Order::InOrder;
@@ -272,8 +272,8 @@ int main() {
             CHECK(same(plans, MigratePlan(plan)));
             CHECK(same(reread(plans), plans));
             const json written = ReplyPlansJson(plans);
-            CHECK(written["when"] == when && written["chance"] == 75 && written["timing"] == -4 && written["vary_stance"] == true && written["order"] == 1);
-            CHECK(written["blocks"] == (when == BlockCountReply ? 3 : when == 2 || when == 4 ? 1 : 3));
+            CHECK(written["order"] == 1);
+            for (const char* legacy : {"when", "blocks", "chance", "timing", "vary_stance"}) CHECK(!written.contains(legacy));
             CHECK(written["wake"].is_object() && written["block"].is_object() && written["hit"].is_object());
         }
         // A newer file: each reversal read on its own, the old fields ignored.
@@ -300,7 +300,7 @@ int main() {
         CHECK(slots[0].moves == "5LP" && slots[0].on && slots[0].weight == 3);
         CHECK(!slots[1].on && slots[2].moves.empty() && slots[3].moves == "2MK" && !slots[3].on && slots[3].weight == MaxReplyWeight);
         CHECK(!slots[4].on && slots[4].weight == 1);
-        CHECK(LegacyWhen(ReadReplyPlans(slotsOnly)) == 0);
+        for (int i = 0; i < ReversalCount; ++i) CHECK(!ReversalOn(ReadReplyPlans(slotsOnly), i));
         CHECK(ReplySlotsJson(slots).size() == static_cast<std::size_t>(SlotCount) && ReadReplySlots(json{{"slots", ReplySlotsJson(slots)}})[3].moves == "2MK");
         CHECK(ReadReplySlots(json{{"moves", "focus"}})[0].on && ReadReplySlots(json{{"moves", "focus"}})[0].moves == MigrateReplyMoves("focus"));
         CHECK(ReadReplySlots(json(5))[0].moves.empty());

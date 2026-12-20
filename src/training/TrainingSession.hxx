@@ -43,11 +43,10 @@ enum class Mode { Idle, Standby, Recording, Playback };
 // check it against other dummies (check) or stop that, and play frames once
 // on Player 1, leaving the slots alone (the check's own runs). Corner: Reset
 // moved to a wall, or the fighters as they stand moved there when nothing is
-// saved (FighterPlacement.hxx: CornerPlace). DummyPlan: one old plan, taken
-// as the three reversals it migrates to (ReplyPlans.hxx); DummyPlans: the
-// three. RecordingStart: how a recording starts (RecordingStart.hxx). New
+// saved (FighterPlacement.hxx: CornerPlace). DummyPlans: the three
+// reversals (ReplyPlans.hxx). RecordingStart: how a recording starts (RecordingStart.hxx). New
 // actions go at the end, so the numbers stay.
-enum class Action { Select, AdvanceRecording, Record, AdvancePlayback, Play, Stop, Clear, Loop, Save, Restore, ClearHistory, Load, ExportSlot, DummyState, Place, Mirror, DummyPlan,
+enum class Action { Select, AdvanceRecording, Record, AdvancePlayback, Play, Stop, Clear, Loop, Save, Restore, ClearHistory, Load, ExportSlot, DummyState, Place, Mirror,
     Interrupt, SlotOn, PlayOrder, ComboRecord, ComboStart, ComboStop, ComboPlay, LeaveToRoom, Corner, DummyPlans, RecordingStart };
 // The dummy's behaviour as the game's Training menu sets it; each value is
 // the menu's choice index and -1 leaves that setting as it is. action: stand,
@@ -370,8 +369,6 @@ struct Command {
     // Corner: the wall, 1 the right and -1 the left, and the side (0 or 1)
     // that has its back to it.
     int wall = 0, cornered = 1;
-    // DummyPlan: the whole plan, replacing the three reversals before.
-    DummyPlan plan;
     // DummyPlans: the three reversals, replacing those before.
     ReplyPlans plans;
     // RecordingStart: how a recording starts from now on.
@@ -614,7 +611,7 @@ public:
     // The fighter on the left faces right.
     bool FacingRight(int side) const { return (side == 0) == firstOnLeft_; }
     // Every command passes here first, and only here is its battle checked.
-    // Place, DummyPlan, DummyPlans and ExportSlot change nothing in the
+    // Place, DummyPlans and ExportSlot change nothing in the
     // session; accepted, the runtime carries them out.
     bool Apply(const Command& command) {
         if (!view_.available || command.generation != view_.generation) return false;
@@ -623,7 +620,6 @@ public:
         // Recorded and started only while nothing plays and the fight runs.
         case Action::ComboRecord: case Action::ComboStart: return view_.ready && view_.mode == Mode::Idle;
         case Action::ComboStop: Stop(); return true;
-        case Action::DummyPlan: return ValidDummyPlan(command.plan);
         case Action::DummyPlans: return ValidReplyPlans(command.plans);
         case Action::RecordingStart:
             if (!ValidRecordingStart(command.start)) return false;

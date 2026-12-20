@@ -3045,21 +3045,6 @@ msgstr "Left and Right change it; it is set in the game at once."
 msgid "training.reply"
 msgstr "Dummy reply"
 
-msgid "training.reply.hit"
-msgstr "After a dropped combo"
-
-msgid "training.reply.block"
-msgstr "After blocking"
-
-msgid "training.reply.rise"
-msgstr "On Wake-Up"
-
-msgid "training.reply.any"
-msgstr "Whenever it recovers"
-
-msgid "training.reply.block_count"
-msgstr "After a number of blocks"
-
 msgid "training.reply.blocks"
 msgstr "Blocks before reply"
 

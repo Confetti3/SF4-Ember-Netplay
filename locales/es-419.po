@@ -3039,21 +3039,6 @@ msgstr "Izquierda y Derecha lo cambian; se aplica al juego al instante."
 msgid "training.reply"
 msgstr "Respuesta del muñeco"
 
-msgid "training.reply.hit"
-msgstr "Tras un combo fallado"
-
-msgid "training.reply.block"
-msgstr "Tras bloquear"
-
-msgid "training.reply.rise"
-msgstr "Al levantarse"
-
-msgid "training.reply.any"
-msgstr "Siempre que se recupere"
-
-msgid "training.reply.block_count"
-msgstr "Tras varios bloqueos"
-
 msgid "training.reply.blocks"
 msgstr "Bloqueos antes de responder"
 

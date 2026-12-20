@@ -175,10 +175,6 @@ public:
         }
         return step;
     }
-    // One plan, as an old caller has it: the reversals it migrates to.
-    ReplyStep Observe(const DummyPlan& plan, const DummySeen& seen, Session& session, unsigned roll) {
-        return Observe(MigratePlan(plan), seen, session, roll);
-    }
     // A reset, a gap in the frames or the battle closing: the reply waiting goes.
     void Reset() { pending_ = false; reply_ = PendingReply{}; }
     // The random draw among the choices, seeded with the session's (Session::Seed).

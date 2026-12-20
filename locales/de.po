@@ -3039,21 +3039,6 @@ msgstr "Links und Rechts ändern es; es wird sofort im Spiel gesetzt."
 msgid "training.reply"
 msgstr "Dummy-Antwort"
 
-msgid "training.reply.hit"
-msgstr "Nach abgebrochener Combo"
-
-msgid "training.reply.block"
-msgstr "Nach dem Blocken"
-
-msgid "training.reply.rise"
-msgstr "Beim Aufstehen"
-
-msgid "training.reply.any"
-msgstr "Immer wenn er sich erholt"
-
-msgid "training.reply.block_count"
-msgstr "Nach mehreren Blocks"
-
 msgid "training.reply.blocks"
 msgstr "Blocks vor der Antwort"
 
