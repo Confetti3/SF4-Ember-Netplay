@@ -80,7 +80,7 @@ std::vector<TrainingRow> RecordingRows() {
     auto start = Pick("rec.start", "recording", "training.menu.rec.start", "training.menu.rec.start.detail",
         [](const RowContext&) { return std::vector<Option>{{0, loc::T("training.menu.rec.start.standby")}, {1, loc::T("training.menu.rec.start.first_input")}}; },
         [](const RowContext&) { return training_lab::State().recording.onFirstInput ? 1 : 0; },
-        [](const RowContext& c, int value) { training_lab::State().recording.onFirstInput = value == 1; training_lab::Save(); SendTrainingRecordingStart(c.view, c.submit); });
+        [](const RowContext& c, int value) { training_lab::State().recording.onFirstInput = value == 1; training_lab::Save(); training_lab::SendRecordingStart(c.view, c.submit); });
     start.listed = [](const RowContext&) { return ShownIn(true); };
     start.phone = "recStart";
     rows.push_back(start);
@@ -91,7 +91,7 @@ std::vector<TrainingRow> RecordingRows() {
             return options;
         },
         [](const RowContext&) { return training_lab::State().recording.countdown; },
-        [](const RowContext& c, int value) { training_lab::State().recording.countdown = value; training_lab::Save(); SendTrainingRecordingStart(c.view, c.submit); });
+        [](const RowContext& c, int value) { training_lab::State().recording.countdown = value; training_lab::Save(); training_lab::SendRecordingStart(c.view, c.submit); });
     countdown.listed = start.listed;
     countdown.phone = "recCountdown";
     rows.push_back(countdown);

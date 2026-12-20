@@ -31,8 +31,8 @@ struct Lab {
     // lit, for each of its rows (Pickables), the chip lit: [0] the strength, [1]
     // the way the charge row under a charge move holds it; the first until stepped.
     training::ReplySlots slots; int slotAt=0; std::vector<std::array<int,2>> lit;
-    // How a recording starts (RecordingStart.hxx), and what the session last took of it.
-    training::RecordingStart recording,recordingSent;
+    // How a recording starts (RecordingStart.hxx).
+    training::RecordingStart recording;
     // How the frame meter is drawn (the Frame data page's two options).
     training::MeterOptions meter;
     std::array<int,2> keys{{1,10}};
@@ -59,6 +59,8 @@ void Load();
 void Save();
 // The three reversals into the game, their typed replies made into input for either facing.
 bool SendPlan(const training::View& view, const TrainingSubmit& submit);
+// How a recording starts, into the game; false, and said, when it was refused.
+bool SendRecordingStart(const training::View& view, const TrainingSubmit& submit);
 // What the last command did, for the HUD and the menu's description line.
 void Notice(std::string text, bool failed = false);
 // One sequence for every tracked command, so the panel's and the position
