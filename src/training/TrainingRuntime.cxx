@@ -2,7 +2,6 @@
 #include <optional>
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 #include <cstring>
 #include "TrainingCapture.hxx"
 #include "FighterPlacement.hxx"
@@ -10,7 +9,7 @@
 #include "FighterData.hxx"
 #include "GameFiles.hxx"
 #include "ConfirmedSamples.hxx"
-#include "DummyReply.hxx"
+#include "TrainingReplyStep.hxx"
 #include "TrainingCommands.hxx"
 #include <atomic>
 #include "../common/FighterCatalog.hxx"
@@ -24,7 +23,6 @@
 #include "../sf4e/sf4e__GameEvents.hxx"
 #include "../sf4e/sf4e__Game__Battle__System.hxx"
 #include "../sf4e/sf4e__InputDevices.hxx"
-#include "../sf4e/sf4e__InputLag.hxx"
 #include "../sf4e/sf4e__Overlay.hxx"
 #include "../sf4e/sf4e__Pad.hxx"
 #include <mutex>
@@ -101,12 +99,6 @@ std::atomic<bool> hitBoxesShown{false};
 std::atomic<bool> dataShown{false};
 // Hakan's oil kept at its most (the Data page's Oil always full).
 std::atomic<bool> oilFull{false};
-// The reply trace, one log line per frame a reply waits or the dummy is held (ReplyFrameTrace):
-// off unless SF4E_TRAINING_TRACE=1 is in the game's environment, read once.
-bool ReplyTraceOn() {
-    static const bool on = [] { const char* env = std::getenv("SF4E_TRAINING_TRACE"); return env && env[0] == '1'; }();
-    return on;
-}
 // Training and the match meter both feed the one meter, so each applies the player's choice before it observes.
 void ApplyMeterSettings() {
     meter.SetHistory(static_cast<std::size_t>(meterHistory.load())); meter.SetContinuous(meterContinuous);
@@ -839,37 +831,14 @@ void AfterUpdate(Native* system) {
         FollowPositions(system);
         ApplyMeterSettings();
         meter.Observe(Native::GetNumFramesSimulated_FixedPoint(system)->integral, fighters);
-        // The dummy is free again: it may reply, and it may change its stance.
-        // Its stun is timed, so the reply's motion can go in before the free
-        // frame and its button land on it; a stun not seen before is replied
-        // to as it ends.
         {
             int* options = DummyOptions();
-            // Typed or recorded, the reply is played for the way the dummy
-            // faces on each frame (Session::Prepare), from the next update.
-            const ReplyStep step = replies.Observe(dummyPlan, seen, session, dummyRandom());
-            quickStand.Observe(fighters[1], QuickStandOption(options ? options[Manager::OPT_QUICK_STAND] : 0), dummyRandom);
-            if (step.none) spdlog::info("Training: no reply, no recording that is on can be one");
-            if (ReplyTraceOn()) {
-                const std::string line = ReplyFrameTrace(Native::GetNumFramesSimulated_FixedPoint(system)->integral, fighters[1], seen, step,
-                    replies.Pending() != nullptr, session.Replying());
-                if (!line.empty()) spdlog::info("Training: reply trace {}", line);
-            }
-            if (seen.freed && dummyPlan.varyStance && options) {
+            const ReplyFrame frame{seen, fighters[1], Native::GetNumFramesSimulated_FixedPoint(system)->integral,
+                QuickStandOption(options ? options[Manager::OPT_QUICK_STAND] : 0), playing.reply && commitInput && (output[1].raw & AttackButtons)};
+            if (StepReply(frame, dummyPlan, {replies, quickStand, replyTrace}, session, dummyRandom) && options) {
                 const int action = options[Manager::OPT_ACTION];
                 if (action == 0 || action == 1) dummyControl.Set(options[Manager::OPT_ACTION], dummyRandom() & 1);
             }
-            // Where the reply's button met the dummy, once per reply, to check timing 0 in the game:
-            // a reversal's move starts on the free frame, the update its button is acted on
-            // (ReplyTiming::Acted), so both differences are timing.
-            ReplyTiming timing;
-            const bool pressed = playing.reply && commitInput && (output[1].raw & AttackButtons);
-            if (replyTrace.Observe(session.Replies(), session.Replying(), pressed, seen, fighters[1].valid && fighters[1].status == ActorStatus::Skill,
-                    session.Schedule().timing, timing))
-                spdlog::info("Training: reply trace, frames after the reply was decided: button sent {}, dummy free {}, in its move {}; "
-                    "Lower input lag {}, timing {}; move {} after free, {} after the button was acted on",
-                    SeenAt(timing.sent), SeenAt(timing.freed), SeenAt(timing.move), sf4e::InputLag::BattleInputLowered() ? "on" : "off", timing.timing,
-                    FramesBetween(timing.freed, timing.move), FramesBetween(timing.Acted(), timing.move));
         }
         if (!capture) capture = new TrainingCapture();
         capture->Record(Native::GetNumFramesSimulated_FixedPoint(system)->integral, fighters, meter.View());
