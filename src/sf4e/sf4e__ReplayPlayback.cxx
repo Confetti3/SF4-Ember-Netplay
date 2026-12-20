@@ -61,6 +61,7 @@ bool s_meterFlipped = false;
 // whether the fight was reached in this battle (the strip then shows itself once).
 int s_round = -1;
 sf4e::takeover::Phase s_takeoverSeen = sf4e::takeover::Phase::Off;
+sf4e::takeover::Resume s_resume;
 bool s_reachedFight = false;
 // The ways the detour went this battle, each logged the first time (in-game check 7).
 unsigned s_loggedRoutes = 0;
@@ -128,7 +129,7 @@ void BeginSession() {
 	s_pad.Reset(); s_padActive = false; s_deviceKnown = false;
 	s_picker.Reset();
 	sf4e::replaytakeover::End(false);
-	s_meterFlipped = false; s_commandAt = -1; s_round = -1; s_takeoverSeen = sf4e::takeover::Phase::Off; s_reachedFight = false; s_loggedRoutes = 0;
+	s_meterFlipped = false; s_commandAt = -1; s_round = -1; s_takeoverSeen = sf4e::takeover::Phase::Off; s_reachedFight = false; s_resume = {}; s_loggedRoutes = 0;
 	Leave();
 }
 
@@ -226,9 +227,19 @@ void Cadence::Run() {
 	// each takeover, its Retry and the replay it goes back to.
 	if (transport::RoundBoundary(static_cast<int>(*rSystem::staticVars.CurrentBattleFlow)) || recorder->round != s_round || context.takeover != s_takeoverSeen) {
 		if (recorder->round != s_round) s_snaps.DropOtherRounds(recorder->round, FreeSnap);
+		// A take remembers whether the replay was paused and its speed; Back to the replay puts them back.
+		if (s_takeoverSeen == sf4e::takeover::Phase::Off && context.takeover != sf4e::takeover::Phase::Off) {
+			s_resume.Remember({s_transport.Paused(), s_transport.Divisor()});
+		}
+		const bool takeoverEnded = s_takeoverSeen != sf4e::takeover::Phase::Off && context.takeover == sf4e::takeover::Phase::Off;
 		s_round = recorder->round; s_takeoverSeen = context.takeover;
 		s_transport.Reset();
 		*slow = 0; s_transport.Wrote(false);
+		sf4e::takeover::Resume::State before;
+		if (takeoverEnded && s_resume.Restore(before)) {
+			if (before.paused) s_transport.Apply(Command::TogglePause);
+			for (int d = 1; d < before.divisor; d *= 2) s_transport.Apply(Command::Slower);
+		}
 	}
 
 	// Only the commands of this session; one made under another is not its.
@@ -241,6 +252,7 @@ void Cadence::Run() {
 		switch (transport::KindOf(command)) {
 		case transport::Kind::Takeover: {
 			const sf4e::takeover::Step step = transport::StepOf(command, context.takeover);
+			if (step == sf4e::takeover::Step::BackToReplay) s_resume.BackToReplay();
 			// A side taken by its own key shuts the picker.
 			if (step == sf4e::takeover::Step::TakePlayer1 || step == sf4e::takeover::Step::TakePlayer2) s_picker.Shut(s_transport);
 			sf4e::replaytakeover::Ask(step);

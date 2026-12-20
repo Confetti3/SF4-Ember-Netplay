@@ -278,6 +278,28 @@ void TestHeldTasks() {
 	CHECK(paused.suspended && paused.record == 1);
 }
 
+// Back to the replay puts back what the replay was doing at the take: paused or playing, and its speed. Only Back does.
+void TestResume() {
+	Resume resume;
+	Resume::State state;
+	resume.Remember({true, 2});
+	resume.BackToReplay();
+	CHECK(resume.Restore(state) && state.paused && state.divisor == 2);
+	// A takeover ended any other way (the game's Restart) plays as recorded: nothing to put back.
+	resume.Remember({true, 1});
+	CHECK(!resume.Restore(state));
+	// A take made while playing goes back to playing at 1x.
+	resume.Remember({false, 1});
+	resume.BackToReplay();
+	CHECK(resume.Restore(state) && !state.paused && state.divisor == 1);
+	// Back once is spent: the next take's end is not a Back unless it asks.
+	CHECK(!resume.Restore(state));
+	// A new take forgets a Back left over from before it.
+	resume.BackToReplay();
+	resume.Remember({true, 1});
+	CHECK(!resume.Restore(state));
+}
+
 int main() {
 	TestSteps();
 	TestPhases();
@@ -289,5 +311,6 @@ int main() {
 	TestOpening();
 	TestPictureThumb();
 	TestHeldTasks();
+	TestResume();
 	return 0;
 }
