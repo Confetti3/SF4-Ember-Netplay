@@ -344,14 +344,13 @@ int main() {
             CHECK(flags == sf4e::input::ShortcutFlags{});
         }
         const sf4e::input::ShortcutFlags old = ReadShortcutFlags(json(), json::parse(R"({"pad_back":false})"));
-        CHECK(!old.padReset && !old.padSave && old.menuTap && old.gameMenu);
-        const sf4e::input::ShortcutFlags own = ReadShortcutFlags(json(), json::parse(R"({"pad_back":false,"pad_reset":true,"pad_save":false})"));
-        CHECK(own.padReset && !own.padSave);
-        for (int bits = 0; bits < 512; ++bits) {
+        CHECK(!old.padBack && old.menuTap && old.gameMenu);
+        // The new place wins over the old one.
+        CHECK(ReadShortcutFlags(json::parse(R"({"pad_back":true})"), json::parse(R"({"pad_back":false})")).padBack);
+        for (int bits = 0; bits < 256; ++bits) {
             sf4e::input::ShortcutFlags flags = sf4e::input::ShortcutFlags::FromBits(static_cast<std::uint32_t>(bits));
             CHECK(flags.Bits() == static_cast<std::uint32_t>(bits));
-            const sf4e::input::ShortcutFlags read = ReadShortcutFlags(ShortcutFlagsJson(flags),
-                json{{"pad_reset", flags.padReset}, {"pad_save", flags.padSave}});
+            const sf4e::input::ShortcutFlags read = ReadShortcutFlags(ShortcutFlagsJson(flags), json());
             CHECK(read == flags);
         }
     }

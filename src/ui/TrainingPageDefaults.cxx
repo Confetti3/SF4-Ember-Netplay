@@ -29,7 +29,7 @@ bool DefaultLab(const std::string& page, training_lab::Lab& lab) {
     else if (page == "reply") lab.plans = {};
     else if (page == "display") lab.meter = {};
     else if (page == "check") lab.check = training_lab::Lab{}.check;
-    else if (page == "shortcuts") { lab.keys = training_lab::Lab{}.keys; lab.flags = training_lab::Lab{}.flags; lab.padBack = true; }
+    else if (page == "shortcuts") { lab.keys = training_lab::Lab{}.keys; lab.flags = training_lab::Lab{}.flags; }
     else return false;
     return true;
 }

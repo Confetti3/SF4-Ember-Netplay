@@ -157,7 +157,7 @@ int main() {
     CHECK(Apply(Adjust("sc.reset", -1), context) && lab.keys[0] == 10);
     CHECK(Entry(Entries("shortcuts", context), "sc.reset")->value == "F11");
     // View on the pad: Right is On, Left is Off; greyed while the layout gives View an attack.
-    CHECK(Apply(Adjust("sc.pad", -1), context) && !TrainingPadBackOn() && !lab.padBack);
+    CHECK(Apply(Adjust("sc.pad", -1), context) && !TrainingPadBackOn() && !lab.flags.padBack);
     CHECK(Apply(Adjust("sc.pad", 1), context) && TrainingPadBackOn());
     CHECK(Entry(Entries("shortcuts", context), "sc.pad")->toggle == MenuSwitch::On);
     input::TrainingButtons attacked; attacked.viewFights = true; SetTrainingPadButtons(attacked);
@@ -175,7 +175,7 @@ int main() {
             CHECK(Apply(Adjust(ids[i], -1), context) && !(lab.flags.*flags[i]) && !(TrainingShortcuts().*flags[i]));
             // Exactly that one is off.
             int off = 0; for (const auto flag : flags) off += TrainingShortcuts().*flag ? 0 : 1;
-            CHECK(off == 1 && TrainingShortcuts().menuTap && TrainingShortcuts().padReset);
+            CHECK(off == 1 && TrainingShortcuts().menuTap && TrainingShortcuts().padBack);
             CHECK(Apply(Adjust(ids[i], 1), context) && lab.flags.*flags[i]);
         }
         // The menu's tap cannot go Off while the pad has no controls button of its own.
@@ -185,9 +185,9 @@ int main() {
         CHECK(Apply(Adjust("sc.menu", -1), context) && !lab.flags.menuTap && !TrainingShortcuts().menuTap);
         CHECK(Apply(Adjust("sc.menu", 1), context) && lab.flags.menuTap);
         SetTrainingPadButtons({});
-        // The old single switch is both pad shortcuts.
-        CHECK(Apply(Adjust("sc.pad", -1), context) && !lab.flags.padReset && !lab.flags.padSave);
-        CHECK(Apply(Adjust("sc.pad", 1), context) && lab.flags.padReset && lab.flags.padSave);
+        // The pad's Back is one flag, read by the game thread from the same bits.
+        CHECK(Apply(Adjust("sc.pad", -1), context) && !lab.flags.padBack && !TrainingShortcuts().padBack && !TrainingPadBackOn());
+        CHECK(Apply(Adjust("sc.pad", 1), context) && lab.flags.padBack && TrainingPadBackOn());
     }
 
     // Recording: the carousel first, then the eight slots; each mode lists its own rows.

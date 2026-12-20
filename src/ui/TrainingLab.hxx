@@ -13,7 +13,7 @@
 
 // The Training lab's own state behind the menu (TrainingLab.cxx): what
 // training.json keeps, the notices of the last command, the position keys and
-// the recording library. On the overlay thread only, except TrainingPadBackOn.
+// the recording library. On the overlay thread only, except TrainingShortcuts.
 #include "../common/TrainingShortcutFlags.hxx"
 namespace sf4e { namespace ui { namespace training_lab {
 // What the lab keeps between battles. It owns no game state, so it works on
@@ -44,10 +44,9 @@ struct Lab {
     }();
     // The tab the controls open on: the one last used (training_rows::Tabs), kept in training.json.
     std::string tab="basic";
-    // The pad's Back: a tap resets, a hold saves (TrainingPad.hxx). Off leaves
+    // Shortcut Settings' On/Off flags (training.json "shortcuts"). padBack: the
+    // pad's Back, a tap resets and a hold saves (TrainingPad.hxx); Off leaves
     // Back to the game, for a plink on a button that also sends Back.
-    bool padBack=true;
-    // Shortcut Settings' On/Off flags (training.json "shortcuts"); padBack is padReset or padSave.
     input::ShortcutFlags flags;
     // Whether the game's music hook is on (ultra_music::Available); off greys Ultra music.
     bool ultraMusicAvailable=true;
@@ -65,7 +64,6 @@ void Notice(std::string text, bool failed = false);
 // One sequence for every tracked command, so the panel's and the position
 // keys' acknowledgements are never confused.
 std::uint64_t NextRequest();
-void SetPadBack(bool on);
 // One flag's new value, kept, and published to the game thread (TrainingShortcuts).
 void SetShortcutFlags(const input::ShortcutFlags& flags);
 enum { ResetKey, SaveKey };

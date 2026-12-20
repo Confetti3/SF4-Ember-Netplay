@@ -33,9 +33,9 @@ inline std::array<int, 2> ReadPositionKeys(const nlohmann::json& keys) {
     if (result[0] >= 0 && result[0] == result[1]) result[1] = result[0] == 10 ? 1 : 10;
     return result;
 }
-// The Shortcut Settings On/Off flags (training.json "shortcuts", and keys.pad_reset
-// and keys.pad_save). A name that is missing or is not a boolean stays On; an older
-// file's keys.pad_back false turns both pad shortcuts Off.
+// The Shortcut Settings On/Off flags (training.json "shortcuts"). A name that
+// is missing or is not a boolean stays On; an older file keeps the pad's Back
+// as keys.pad_back, read when shortcuts has none.
 inline input::ShortcutFlags ReadShortcutFlags(const nlohmann::json& shortcuts, const nlohmann::json& keys) {
     input::ShortcutFlags flags;
     const auto flag = [](const nlohmann::json& object, const char* name, bool& value) {
@@ -43,19 +43,14 @@ inline input::ShortcutFlags ReadShortcutFlags(const nlohmann::json& shortcuts, c
         const auto found = object.find(name);
         if (found != object.end() && found->is_boolean()) value = found->get<bool>();
     };
-    if (keys.is_object()) {
-        const auto back = keys.find("pad_back");
-        if (back != keys.end() && back->is_boolean() && !back->get<bool>()) flags.padReset = flags.padSave = false;
-        flag(keys, "pad_reset", flags.padReset);
-        flag(keys, "pad_save", flags.padSave);
-    }
+    flag(keys, "pad_back", flags.padBack); flag(shortcuts, "pad_back", flags.padBack);
     flag(shortcuts, "menu_tap", flags.menuTap); flag(shortcuts, "game_menu", flags.gameMenu);
     flag(shortcuts, "corner_dummy", flags.cornerDummy); flag(shortcuts, "corner_you", flags.cornerYou);
     flag(shortcuts, "record", flags.record); flag(shortcuts, "play", flags.play); flag(shortcuts, "hud", flags.hud);
     return flags;
 }
 inline nlohmann::json ShortcutFlagsJson(const input::ShortcutFlags& flags) {
-    return {{"menu_tap", flags.menuTap}, {"game_menu", flags.gameMenu}, {"corner_dummy", flags.cornerDummy}, {"corner_you", flags.cornerYou},
+    return {{"menu_tap", flags.menuTap}, {"game_menu", flags.gameMenu}, {"pad_back", flags.padBack}, {"corner_dummy", flags.cornerDummy}, {"corner_you", flags.cornerYou},
             {"record", flags.record}, {"play", flags.play}, {"hud", flags.hud}};
 }
 // A part of the HUD: its name in training.json, which is its row on the HUD

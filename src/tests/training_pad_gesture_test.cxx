@@ -223,11 +223,9 @@ int main() {
     // Every other shortcut Off drops only its own event.
     {
         input::TrainingPadEvents events; events.reset = events.save = events.record = true; events.wall = 1;
-        input::ShortcutFlags flags; flags.padReset = false;
+        input::ShortcutFlags flags; flags.padBack = false;
         auto e = events; input::ApplyShortcutFlags(e, flags);
-        CHECK(!e.reset && e.save && e.record && e.wall == 1);
-        flags = {}; flags.padSave = false; e = events; input::ApplyShortcutFlags(e, flags);
-        CHECK(e.reset && !e.save);
+        CHECK(!e.reset && !e.save && e.record && e.wall == 1);
         flags = {}; flags.cornerYou = false; e = events; input::ApplyShortcutFlags(e, flags);
         CHECK(e.wall == 1);
         e.backToWall = true; events.backToWall = true; e = events; input::ApplyShortcutFlags(e, flags);

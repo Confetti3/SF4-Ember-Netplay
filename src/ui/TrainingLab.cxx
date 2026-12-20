@@ -24,25 +24,22 @@ namespace training_lab {
 using namespace training;
 namespace {
 Lab lab;
-// lab.padBack for the game thread (TrainingPadBackOn), set only through SetPadBack.
-std::atomic<bool> padBackOn{true};
+// lab.flags for the game thread (TrainingShortcuts, TrainingPadBackOn), set only through SetShortcutFlags.
 std::atomic<std::uint32_t> flagBits{input::ShortcutFlags{}.Bits()};
 std::uint64_t nextRequest=1;
 constexpr const wchar_t* PracticeFile=L"training.json";
 }
 Lab& State() { return lab; }
 void SetShortcutFlags(const input::ShortcutFlags& flags) {
-    lab.flags=flags; lab.padBack=flags.padReset||flags.padSave; padBackOn=lab.padBack; flagBits=flags.Bits();
+    lab.flags=flags; flagBits=flags.Bits();
 }
-// The older single switch: both pad shortcuts together.
-void SetPadBack(bool on) { auto flags=lab.flags; flags.padReset=flags.padSave=on; SetShortcutFlags(flags); }
 std::uint64_t NextRequest() { return nextRequest++; }
 void Notice(std::string text,bool failed) { lab.notice=std::move(text); lab.failed=failed; lab.noticeAt=lab.clock.Update(ImGui::GetTime()); }
 void Save() {
     if(lab.directory.empty()) return;
     std::string error;
     nlohmann::json reply=ReplyPlansJson(lab.plans); reply["slots"]=ReplySlotsJson(lab.slots);
-    const nlohmann::json practice{{"reply",std::move(reply)},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack},{"pad_reset",lab.flags.padReset},{"pad_save",lab.flags.padSave}}},
+    const nlohmann::json practice{{"reply",std::move(reply)},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]}}},
         {"shortcuts",ShortcutFlagsJson(lab.flags)},
         {"meter",MeterOptionsJson(lab.meter)},{"recording",RecordingStartJson(lab.recording)},
         {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
@@ -227,7 +224,7 @@ std::string TrainingKeyName(int fromF1) { return "F"+std::to_string(fromF1+1); }
 gamepads::PositionNames TrainingPadNames() {
     return gamepads::ButtonPositionNames(MenuPromptDevice()==input::PadDirectInput?input::PadDirectInput:input::PadXInput,MenuPromptBrand());
 }
-bool TrainingPadBackOn() { return padBackOn; }
+bool TrainingPadBackOn() { return TrainingShortcuts().padBack; }
 input::ShortcutFlags TrainingShortcuts() { return input::ShortcutFlags::FromBits(flagBits); }
 namespace { input::TrainingButtons padButtons; }
 void SetTrainingPadButtons(const input::TrainingButtons& buttons) { padButtons=buttons; }
