@@ -3,6 +3,8 @@
 // waiting, Vary stance by cause, and an old single plan deciding as it did
 // before the reversals (a copy of the old decision is the reference).
 #include "../training/DummyReply.hxx"
+#include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <functional>
 #include <initializer_list>
@@ -27,7 +29,7 @@ DummySeen Free(int out, unsigned stretch, int free) {
 }
 ReplyPlans On(std::initializer_list<int> reversals) {
     ReplyPlans plans;
-    for (const int i : reversals) plans.by[i].plan.when = ReversalWhen[i];
+    for (const int i : reversals) plans.by[i].on = true;
     return plans;
 }
 struct Bench {
@@ -40,7 +42,21 @@ struct Bench {
     }
     ReplyStep Step(const ReplyPlans& plans, const DummySeen& seen, unsigned roll = 0) { return replies.Observe(plans, seen, session, roll); }
 };
-// The decision as it was before the three reversals, with its own RepliesTo.
+// The decision as it was before the three reversals, with its own RepliesTo
+// and its own reply waiting, made with the old single plan.
+inline bool SamePlan(const DummyPlan& a, const DummyPlan& b) {
+    const auto same = [](const ReplyChoice& x, const ReplyChoice& y) {
+        return x.offset == y.offset && x.anchor == y.anchor && x.hold == y.hold && x.weight == y.weight &&
+            x.moves.size() == y.moves.size() && std::equal(x.moves.begin(), x.moves.end(), y.moves.begin(), SameInput);
+    };
+    return a.when == b.when && a.blocks == b.blocks && a.chance == b.chance && a.timing == b.timing && a.order == b.order &&
+        a.choices.size() == b.choices.size() && std::equal(a.choices.begin(), a.choices.end(), b.choices.begin(), same);
+}
+struct OldPending {
+    unsigned stretch = 0; int slot = -1;
+    std::vector<Input> frames; ReplySchedule schedule; DummyPlan plan;
+    std::uint64_t revision = 0, epoch = 0;
+};
 class OldDecision {
 public:
     ReplyStep Observe(const DummyPlan& plan, const DummySeen& seen, Session& session, unsigned roll) {
@@ -58,7 +74,7 @@ public:
             step.dropped = seen.stretch != reply_.stretch ? ReplyDrop::NewStretch : !repliesTo ? ReplyDrop::NotRepliedTo :
                 !SamePlan(plan, reply_.plan) ? ReplyDrop::PlanChanged : session.Bank().Revision() != reply_.revision ? ReplyDrop::SlotsChanged :
                 session.Epoch() != reply_.epoch ? ReplyDrop::PlayChanged : ReplyDrop::None;
-            if (step.dropped != ReplyDrop::None) { pending_ = false; reply_ = PendingReply{}; }
+            if (step.dropped != ReplyDrop::None) { pending_ = false; reply_ = OldPending{}; }
         }
         if (!pending_ && repliesTo && seen.stretch != decided_ && (seen.held || !seen.free)) {
             decided_ = seen.stretch;
@@ -74,9 +90,9 @@ public:
 private:
     unsigned decided_ = 0;
     bool pending_ = false;
-    PendingReply reply_;
+    OldPending reply_;
     bool Make(const DummyPlan& plan, unsigned stretch, Session& session) {
-        PendingReply reply;
+        OldPending reply;
         reply.stretch = stretch; reply.plan = plan; reply.revision = session.Bank().Revision(); reply.epoch = session.Epoch();
         reply.slot = session.PeekReply();
         if (reply.slot < 0) return false;
@@ -145,12 +161,23 @@ int main() {
             Require(bench.Step(plans, Held(2, 1, -1)).dropped == ReplyDrop::PlanChanged, "Editing On block kept its reply");
             Bench off; ReplyPlans two = On({Block, Hit});
             off.Step(two, Held(2, 1, -1));
-            two[Reversal::OnBlock].when = 0;
+            two[Reversal::OnBlock].on = false;
             Require(off.Step(two, Held(2, 1, -1)).dropped == ReplyDrop::NotRepliedTo, "Turning On block off kept its reply");
+            // On block's count is On block's own: changed, it drops On block's
+            // reply, and leaves a Wake-up reply waiting alone.
+            Bench counted; ReplyPlans three = On({Block});
+            Require(counted.Step(three, Held(2, 1, -1)).made, "On block made no reply");
+            three.blocks = 2; three[Reversal::OnBlock].on = true;
+            DummySeen second = Held(2, 1, -1, 2);
+            Require(counted.Step(three, second).dropped == ReplyDrop::PlanChanged, "A new block count kept On block's reply");
+            Bench rising; ReplyPlans wake = On({Wake});
+            Require(rising.Step(wake, Held(3, 1, 30)).made, "Wake-up made no reply");
+            wake.blocks = 4;
+            Require(rising.Step(wake, Held(3, 1, 29)).dropped == ReplyDrop::None && rising.replies.Pending(), "On block's count dropped a Wake-up reply");
         }
         {
             // (f) On block after three blocks replies only on the third.
-            Bench bench; ReplyPlans plans = On({Block}); plans[Reversal::OnBlock].blocks = 3;
+            Bench bench; ReplyPlans plans = On({Block}); plans.blocks = 3;
             Require(!bench.Step(plans, Held(2, 1, 5, 1)).made && !bench.Step(plans, Held(2, 2, 5, 2)).made, "On block replied before the third block");
             Require(bench.Step(plans, Held(2, 3, 5, 3)).made, "On block did not reply on the third block");
         }
@@ -162,7 +189,7 @@ int main() {
             Require(ValidReplyPlans(plans), "The charge plan was not valid");
             const ReplyStep alone = bench.Step(plans, Held(1, 1, -1));
             Require(alone.made && alone.trigger == Wake && alone.started, "Wake-up did not hold its charge from the hit");
-            Bench both; plans.by[Hit].plan.when = 1;
+            Bench both; plans.by[Hit].on = true;
             const ReplyStep hit = both.Step(plans, Held(1, 1, -1));
             Require(hit.made && hit.trigger == Hit && !hit.started, "Wake-up held its charge from a hit On hit answers");
         }

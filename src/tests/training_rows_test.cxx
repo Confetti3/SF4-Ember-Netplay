@@ -111,9 +111,9 @@ int main() {
     auto& lab = training_lab::State();
     lab.plans = {};
     CHECK(!Entry(Entries("dummy", context), "dummy.block-count")->enabled);
-    lab.plans.by[1].plan.when = training::ReversalWhen[1]; sent.clear();
+    lab.plans[training::Reversal::OnBlock].on = true; sent.clear();
     CHECK(Entry(Entries("dummy", context), "dummy.block-count")->enabled);
-    CHECK(Apply(Adjust("dummy.block-count", 1), context) && lab.plans.by[1].plan.blocks == 2);
+    CHECK(Apply(Adjust("dummy.block-count", 1), context) && lab.plans.blocks == 2);
     CHECK(!sent.empty() && sent.back().action == training::Action::DummyPlans);
     // A refused command says so.
     accept = false; sent.clear();
@@ -224,13 +224,19 @@ int main() {
     auto replyEntries = Entries("reply", context);
     CHECK(!Entry(replyEntries, "rev.wake.timing")->enabled && Entry(replyEntries, "rev.wake.timing")->detail == loc::Tf("training.menu.why.reversal_off", loc::T("training.menu.rev.mode.wake")));
     sent.clear();
-    CHECK(Apply(Adjust("rev.wake.on", 1), context) && training::ReversalOn(lab.plans, 0));
+    CHECK(Apply(Adjust("rev.wake.on", 1), context) && lab.plans[training::Reversal::WakeUp].on);
     CHECK(!sent.empty() && sent.back().action == training::Action::DummyPlans);
     CHECK(Entry(Entries("reply", context), "rev.wake.timing")->enabled);
     // The carousel's modes say which reversal is on.
     CHECK(Entry(Entries("reply", context), "rev.carousel")->value == std::string(loc::T("training.menu.rev.mode.wake")) + ": " + loc::T("common.on"));
     CHECK(Apply(Adjust("rev.carousel", 1), context) && ReversalMode() == 1 && Ids(Entries("reply", context))[1] == "rev.block.on");
     ReversalMode() = 0;
+    // Restore default on Reversal Settings turns the reversals off and keeps
+    // On block's count, which is the Dummy tab's.
+    lab.plans.blocks = 3; lab.plans.order = training::Order::InOrder;
+    RestoreDefaults("reply", context);
+    CHECK(!lab.plans[training::Reversal::WakeUp].on && lab.plans.order == training::Order::Random && lab.plans.blocks == 3);
+    lab.plans = {};
     // Empty all slots asks first, and is greyed with nothing to empty.
     CHECK(Entry(Entries("reply", context), "rev.clear-all")->confirm && !Entry(Entries("reply", context), "rev.clear-all")->enabled);
 

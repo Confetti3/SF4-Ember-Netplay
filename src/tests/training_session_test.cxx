@@ -188,16 +188,16 @@ int main() {
             }
             for (Action a : {Action::Place, Action::ExportSlot, Action::DummyPlans, Action::DummyState, Action::Loop})
                 Require(checked.Apply({a, current}), "A command for this battle was refused before the fight");
-            // The three reversals: valid ones taken before the fight, one
-            // answering another reversal's stun or out of range refused.
-            Command plans{Action::DummyPlans, current}; plans.plans = MigratePlan(DummyPlan{});
-            plans.plans.by[0].plan.when = 3; plans.plans.by[1].plan.when = 2; plans.plans.by[1].plan.blocks = 3;
+            // The three reversals: valid ones taken before the fight, values
+            // out of range refused.
+            Command plans{Action::DummyPlans, current};
+            plans.plans.by[0].on = true; plans.plans.by[1].on = true; plans.plans.blocks = 3;
             Require(checked.Apply(plans), "Three valid reversals were refused");
-            plans.plans.by[2].plan.when = 2;
-            Require(!checked.Apply(plans), "On hit answering a block was accepted");
-            plans.plans.by[2].plan.when = 1; plans.plans.by[2].plan.chance = 101;
+            plans.plans.blocks = MaxReplyBlocks + 1;
+            Require(!checked.Apply(plans), "A block count past the most was accepted");
+            plans.plans.blocks = 3; plans.plans.by[2].chance = 101;
             Require(!checked.Apply(plans), "A reversal's chance over 100 was accepted");
-            plans.plans.by[2].plan.chance = 100; plans.plans.by[2].source = RecordingsSource + 1;
+            plans.plans.by[2].chance = 100; plans.plans.by[2].source = RecordingsSource + 1;
             Require(!checked.Apply(plans), "A reversal's source past the recordings was accepted");
             plans.plans.by[2].source = RecordingsSource; plans.generation = current + 1;
             Require(!checked.Apply(plans), "Reversals for another battle were accepted");

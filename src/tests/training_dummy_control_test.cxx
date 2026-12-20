@@ -23,7 +23,7 @@ DummyPlan Plan(const std::vector<std::string>& steps) {
     const auto compiled = Compile(steps);
     ReplyChoice reply; reply.moves = compiled.frames; reply.offset = compiled.offset; reply.anchor = compiled.anchor; reply.hold = compiled.hold;
     DummyPlan plan; plan.when = 4; plan.choices = {reply};
-    Require(ValidDummyPlan(plan), "A typed reply made no plan");
+    Require(ValidReplyPlans(MigratePlan(plan)), "A typed reply made no plan");
     return plan;
 }
 // Frames a typed reply plays before its first move takes effect.

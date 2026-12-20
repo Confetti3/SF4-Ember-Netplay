@@ -43,11 +43,11 @@ int main() {
             for (const char* id : {"replyWhen", "replyChance", "replyTiming", "replyStance"}) Require(!FindOption(id), "An old single-plan reply option is still offered");
             Require(FindOption("replyBlocks")->choices.size() == MaxReplyBlocks && FindOption("replyChanceWake")->choices.size() == 4 &&
                 FindOption("replyTimingBlock")->choices.size() == MaxReplyTiming - MinReplyTiming + 1 && FindOption("replyStanceHit")->Switch(), "A reply option lost its choices");
-            Require(WriteLab(reply, "replyChanceHit", 25) && reply.plans.by[2].plan.chance == 25 && reply.plans.by[0].plan.chance == 100 && reply.plans.by[1].plan.chance == 100,
+            Require(WriteLab(reply, "replyChanceHit", 25) && reply.plans.by[2].chance == 25 && reply.plans.by[0].chance == 100 && reply.plans.by[1].chance == 100,
                 "A reversal's own chance wrote another");
-            Require(WriteLab(reply, "replyWakeOn", 1) && reply.plans[Reversal::WakeUp].when == 3 && !ReversalOn(reply.plans, 1) && ValidReplyPlans(reply.plans), "Wake-up did not come on");
+            Require(WriteLab(reply, "replyWakeOn", 1) && reply.plans[Reversal::WakeUp].on && !reply.plans[Reversal::OnBlock].on && ValidReplyPlans(reply.plans), "Wake-up did not come on");
             Require(WriteLab(reply, "replyWithBlock", RecordingsSource) && reply.plans.by[1].source == RecordingsSource, "On block's source was not set");
-            Require(WriteLab(reply, "replyBlocks", 4) && reply.plans[Reversal::OnBlock].blocks == 4, "The old block count did not set On block's");
+            Require(WriteLab(reply, "replyBlocks", 4) && reply.plans.blocks == 4, "The block count did not set On block's");
             Require(!WriteLab(reply, "replyWithBlock", RecordingsSource + 1) && !WriteLab(reply, "replyChanceWake", 30) && !WriteLab(reply, "replyTimingHit", MaxReplyTiming + 1),
                 "A value outside the choices was taken");
         }

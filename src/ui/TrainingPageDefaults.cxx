@@ -24,9 +24,10 @@ void SendGameDefaults(const RowContext& c, bool dummy) {
 // The lab as Restore default leaves `page`; false for a page whose settings
 // are the game's alone (Basic) or that has none.
 bool DefaultLab(const std::string& page, training_lab::Lab& lab) {
-    if (page == "dummy") lab.plans[training::Reversal::OnBlock].blocks = 1;
+    if (page == "dummy") lab.plans.blocks = 1;
     else if (page == "recording") lab.recording = {};
-    else if (page == "reply") lab.plans = {};
+    // On block's count is the Dummy tab's, so it stays.
+    else if (page == "reply") { lab.plans.by = {}; lab.plans.order = training::ReplyPlans{}.order; }
     else if (page == "display") lab.meter = {};
     else if (page == "check") lab.check = training_lab::Lab{}.check;
     else if (page == "shortcuts") { lab.keys = training_lab::Lab{}.keys; lab.flags = training_lab::Lab{}.flags; }

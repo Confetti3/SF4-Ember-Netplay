@@ -12,7 +12,7 @@ const char* const ModeKeys[ReversalCount] = {"training.menu.rev.mode.wake", "tra
 const char* const OnKeys[ReversalCount] = {"training.menu.rev.wake.on", "training.menu.rev.block.on", "training.menu.rev.hit.on"};
 const char* const Suffix[ReversalCount] = {"Wake", "Block", "Hit"};
 training::ReversalPlan& By(int trigger) { return training_lab::State().plans.by[trigger]; }
-bool On(int trigger) { return training::ReversalOn(training_lab::State().plans, trigger); }
+bool On(int trigger) { return By(trigger).on; }
 std::string Mode(int trigger) { return loc::T(ModeKeys[trigger]); }
 // The reply's slots as "On, ]HP[ x3" so a screen reader says all of it.
 std::string SlotText(const training::ReplySlotSetting& slot) {
@@ -56,7 +56,7 @@ std::vector<TrainingRow> ReversalRows() {
         const std::string phone = Suffix[t];
         auto on = OfTrigger(Switch(Intern(id + "on"), "reply", OnKeys[t], "training.menu.rev.on.detail",
             [t](const RowContext&) { return On(t); },
-            [t](const RowContext& c, bool value) { By(t).plan.when = value ? training::ReversalWhen[t] : 0; CommitPlans(c); }), t, false);
+            [t](const RowContext& c, bool value) { By(t).on = value; CommitPlans(c); }), t, false);
         on.phone = Intern("reply" + phone + "On");
         rows.push_back(on);
         auto with = OfTrigger(Pick(Intern(id + "with"), "reply", "training.menu.rev.with", "training.menu.rev.with.detail", Replies,
@@ -76,16 +76,16 @@ std::vector<TrainingRow> ReversalRows() {
                 for (int n = training::MinReplyTiming; n <= training::MaxReplyTiming; ++n) options.push_back({n, (n > 0 ? "+" : "") + std::to_string(n) + " f"});
                 return options;
             },
-            [t](const RowContext&) { return By(t).plan.timing; }, [t](const RowContext& c, int value) { By(t).plan.timing = value; CommitPlans(c); }), t, true);
+            [t](const RowContext&) { return By(t).timing; }, [t](const RowContext& c, int value) { By(t).timing = value; CommitPlans(c); }), t, true);
         timing.phone = Intern("replyTiming" + phone);
         rows.push_back(timing);
         auto chance = OfTrigger(Pick(Intern(id + "chance"), "reply", "training.reply.chance", "training.reply.chance.detail",
             [](const RowContext&) { return Numbered({25, 50, 75, 100}, "%"); },
-            [t](const RowContext&) { return By(t).plan.chance; }, [t](const RowContext& c, int value) { By(t).plan.chance = value; CommitPlans(c); }), t, true);
+            [t](const RowContext&) { return By(t).chance; }, [t](const RowContext& c, int value) { By(t).chance = value; CommitPlans(c); }), t, true);
         chance.phone = Intern("replyChance" + phone);
         rows.push_back(chance);
         auto stance = OfTrigger(Switch(Intern(id + "stance"), "reply", "training.reply.vary_stance", "training.reply.vary_stance.detail",
-            [t](const RowContext&) { return By(t).plan.varyStance; }, [t](const RowContext& c, bool value) { By(t).plan.varyStance = value; CommitPlans(c); }), t, true);
+            [t](const RowContext&) { return By(t).varyStance; }, [t](const RowContext& c, bool value) { By(t).varyStance = value; CommitPlans(c); }), t, true);
         stance.phone = Intern("replyStance" + phone);
         rows.push_back(stance);
     }
@@ -95,8 +95,8 @@ std::vector<TrainingRow> ReversalRows() {
     }));
     rows.push_back(Pick("rev.order", "reply", "training.reply.order", "training.menu.rev.order.detail",
         [](const RowContext&) { return std::vector<Option>{{0, loc::T("training.order.random")}, {1, loc::T("training.order.in_order")}}; },
-        [](const RowContext&) { return training_lab::State().plans.by[0].plan.order == training::Order::InOrder ? 1 : 0; },
-        [](const RowContext& c, int value) { training::SetReplyValue(training_lab::State().plans, &training::DummyPlan::order, value ? training::Order::InOrder : training::Order::Random); CommitPlans(c); }));
+        [](const RowContext&) { return training_lab::State().plans.order == training::Order::InOrder ? 1 : 0; },
+        [](const RowContext& c, int value) { training_lab::State().plans.order = value ? training::Order::InOrder : training::Order::Random; CommitPlans(c); }));
     auto clear = Do("rev.clear-all", "reply", "training.reply.clear_all", "training.reply.clear_all.detail", [](const RowContext& c) {
         for (auto& slot : training_lab::State().slots) slot = {};
         CommitPlans(c);

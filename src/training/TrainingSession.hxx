@@ -264,10 +264,6 @@ inline bool StunTriggers(int when, int blocks, const DummySeen& seen) {
     const int cause = seen.held ? seen.held : seen.out;
     return when == BlockCountReply ? cause == 2 && seen.blocks >= blocks : Answers(when, cause);
 }
-// cause: DummySeen::held, else out while the dummy is free. roll: any random number; it decides the chance.
-inline bool DummyReplies(const DummyPlan& plan, int cause, unsigned roll) {
-    return Answers(plan.when, cause) && roll % 100 < static_cast<unsigned>(plan.chance);
-}
 // Whether a move played from the next update should start after this
 // frame's observation: its first attack button, acted on lead frames in (its
 // lead plus DummyInputLag), then meets the free frame plus timing. The free
