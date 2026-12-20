@@ -114,12 +114,8 @@ inline const std::vector<Option>& Options() {
         const auto reply = [&](std::string id, const char* label, const char* section, std::vector<Choice> choices, std::function<int(Settings&, const int*)> access) {
             all.push_back(Lab(std::move(id), label, Tab::Reply, section, std::move(choices), std::move(access)));
         };
-        const auto own = [](int reversal, auto field) {
-            return [reversal, field](Settings& s, const int* set) {
-                auto& value = s.plans.by[reversal].*field;
-                if (set) value = static_cast<std::decay_t<decltype(value)>>(*set);
-                return static_cast<int>(value);
-            };
+        const auto own = [](int reversal, ReversalSetting setting) {
+            return [reversal, setting](Settings& s, const int* set) { return ReversalValue(s.plans.by[reversal], setting, set); };
         };
         const char* const replySection = "training.reply";
         {
@@ -139,11 +135,11 @@ inline const std::vector<Option>& Options() {
         with.push_back({RecordingsSource, "training.menu.rev.with.recordings", {}});
         for (int i = 0; i < ReversalCount; ++i) {
             const std::string suffix = named[i].suffix;
-            reply("reply" + suffix + "On", named[i].on, named[i].section, OffOn(), own(i, &ReversalPlan::on));
-            reply("replyWith" + suffix, "training.menu.rev.with", named[i].section, with, own(i, &ReversalPlan::source));
-            reply("replyTiming" + suffix, "training.reply.timing", named[i].section, timing, own(i, &ReversalPlan::timing));
-            reply("replyChance" + suffix, "training.reply.chance", named[i].section, chance, own(i, &ReversalPlan::chance));
-            reply("replyStance" + suffix, "training.reply.vary_stance", named[i].section, OffOn(), own(i, &ReversalPlan::varyStance));
+            reply("reply" + suffix + "On", named[i].on, named[i].section, OffOn(), own(i, ReversalSetting::On));
+            reply("replyWith" + suffix, "training.menu.rev.with", named[i].section, with, own(i, ReversalSetting::Source));
+            reply("replyTiming" + suffix, "training.reply.timing", named[i].section, timing, own(i, ReversalSetting::Timing));
+            reply("replyChance" + suffix, "training.reply.chance", named[i].section, chance, own(i, ReversalSetting::Chance));
+            reply("replyStance" + suffix, "training.reply.vary_stance", named[i].section, OffOn(), own(i, ReversalSetting::Stance));
         }
         // The frame meter, then the Data panel and the hitboxes, as the HUD pages group them.
         const char* const frames = "training.frame_data";
