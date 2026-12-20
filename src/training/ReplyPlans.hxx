@@ -84,12 +84,13 @@ inline bool ValidReplyPlans(const ReplyPlans& plans) {
 inline int TriggerWhen(const DummyPlan& plan) { return plan.when == 2 && plan.blocks > 1 ? BlockCountReply : plan.when; }
 // The three reversals an old single plan stands for: its trigger on with its
 // values, the other two off with the same values, so turning one on later
-// keeps the numbers. "Any of them" turns all three on; "after blocking" is On
+// keeps the numbers; only On block keeps the count. "Any of them" turns all three on; "after blocking" is On
 // block after one block, "after a number of blocks" On block after that many.
 inline ReplyPlans MigratePlan(const DummyPlan& old, int source = AnySlotSource) {
     ReplyPlans plans;
-    for (auto& reversal : plans.by) { reversal.plan = old; reversal.plan.when = 0; reversal.source = source; }
+    for (auto& reversal : plans.by) { reversal.plan = old; reversal.plan.when = 0; reversal.plan.blocks = 1; reversal.source = source; }
     DummyPlan& block = plans[Reversal::OnBlock];
+    block.blocks = old.blocks;
     switch (old.when) {
     case 1: plans[Reversal::OnHit].when = 1; break;
     case 2: block.when = 2; block.blocks = 1; break;
