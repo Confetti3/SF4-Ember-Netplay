@@ -287,8 +287,9 @@ int main() {
             wrong[Reversal::WakeUp].timing == 0 && !wrong[Reversal::WakeUp].varyStance);
         CHECK(wrong[Reversal::OnBlock].when == 2 && wrong[Reversal::OnBlock].blocks == 1 && wrong[Reversal::OnBlock].chance == 100 && wrong[Reversal::OnBlock].timing == 0);
         CHECK(wrong[Reversal::OnHit].when == 0 && ValidReplyPlans(wrong));
-        CHECK(ReadReplyPlans(json::parse(R"({"when":18446744073709551615,"blocks":-1,"chance":101})"))[Reversal::OnBlock].blocks == 2);
-        for (const json& bad : {json(), json(5), json("reply"), json::array()}) CHECK(same(ReadReplyPlans(bad), MigratePlan(DummyPlan{})));
+        CHECK(ReadReplyPlans(json::parse(R"({"when":18446744073709551615,"blocks":-1,"chance":101})"))[Reversal::OnBlock].blocks == 1);
+        CHECK(ReadReplyPlans(json::parse(R"({"when":5})"))[Reversal::OnBlock].blocks == 2);
+        for (const json& bad : {json(), json(5), json("reply"), json::array(), json::object()}) CHECK(same(ReadReplyPlans(bad), ReplyPlans{}));
         // A file with only the slots keeps them, the reversals off.
         const json slotsOnly = json::parse(R"({"slots":[{"moves":"5LP","on":true,"weight":3},{"moves":"","on":true},"bad",{"moves":"2MK","weight":99},{"moves":"5HP","on":"yes","weight":-4}]})");
         const ReplySlots slots = ReadReplySlots(slotsOnly);
