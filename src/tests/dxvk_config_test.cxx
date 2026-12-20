@@ -121,6 +121,32 @@ static void FallbackDecision() {
     CHECK(!dxvk::FellBack(O::Off) && !dxvk::FellBack(O::InUse));
 }
 
+// Only the game's Direct3DCreate9 goes to DXVK: a caller inside Windows' own
+// folders (the opening movie's DirectShow graph) gets the system's, and each
+// caller is logged once.
+static void CallerRouting() {
+    const std::wstring system = L"C:\\Windows\\system32", wow = L"C:\\Windows\\SysWOW64";
+    CHECK(dxvk::WindowsFolder(L"C:\\WINDOWS\\SysWOW64", system, wow));
+    CHECK(dxvk::WindowsFolder(L"c:/windows/syswow64/", system, wow));
+    CHECK(dxvk::WindowsFolder(L"C:\\Windows\\System32", system, L""));
+    CHECK(!dxvk::WindowsFolder(L"D:\\Steam\\steamapps\\common\\Super Street Fighter IV - Arcade Edition", system, wow));
+    CHECK(!dxvk::WindowsFolder(L"C:\\Windows\\SysWOW64\\wbem", system, wow));
+    CHECK(!dxvk::WindowsFolder(L"", system, wow) && !dxvk::WindowsFolder(L"C:\\Windows", L"", L""));
+    // Steam's overlay hooks Direct3DCreate9 as well: the frame that decides is
+    // the first in the game or in Windows, past any hook.
+    using F = dxvk::Frame;
+    CHECK(dxvk::DecidingFrame({F::Other, F::Game, F::Windows}) == 1);
+    CHECK(dxvk::DecidingFrame({F::Other, F::Other, F::Windows, F::Windows, F::Game}) == 2);
+    CHECK(dxvk::DecidingFrame({F::Game}) == 0 && dxvk::DecidingFrame({F::Other}) == 1 && dxvk::DecidingFrame({}) == 0);
+    CHECK(!dxvk::ToSystem({F::Other, F::Game}, true) && dxvk::ToSystem({F::Other, F::Windows, F::Game}, false));
+    // A walk that reaches neither: DXVK for the first call (the game's, at boot), the system's after.
+    CHECK(!dxvk::ToSystem({F::Other}, false) && dxvk::ToSystem({F::Other}, true) && dxvk::ToSystem({}, true));
+    dxvk::CallerLog log;
+    CHECK(log.First(L"C:\\Windows\\SysWOW64\\quartz.dll"));
+    CHECK(!log.First(L"C:\\WINDOWS\\SysWOW64\\QUARTZ.dll"));
+    CHECK(log.First(L"D:\\Games\\SSFIV.exe") && !log.First(L"D:\\Games\\SSFIV.exe"));
+}
+
 // docs/design/DXVK_SETTINGS.md's key table lists exactly the keys the code
 // saves, each with the default the code saves.
 static void DxvkSettingsDoc(const std::string& root) {
@@ -165,6 +191,7 @@ int main() {
     ConfFromSettings();
     EnvironmentFromSettings();
     FallbackDecision();
+    CallerRouting();
     DxvkSettingsDoc(SF4E_SOURCE_ROOT);
     PinAndInventory(SF4E_SOURCE_ROOT);
     std::puts("DXVK settings, conf, fallback, doc and pin checks passed.");

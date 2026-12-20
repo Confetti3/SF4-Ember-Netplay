@@ -63,6 +63,16 @@ and `dxvk.latencyTolerance`, which players' `dxvk.conf` files use.
 
 The game calls `Direct3DCreate9` once, from its import of `d3d9.dll`.
 `sf4e::dxvk::Install` (`src/sf4e/sf4e__Dxvk.cxx`) detours that export.
+Windows calls it too: the opening movie's DirectShow graph opens a Direct3D 9
+of its own each time the movie plays (about every 15 s in the attract loop).
+Steam's overlay hooks the export as well, so every call arrives from
+`gameoverlayrenderer.dll`. The caller is the first frame on the call's stack
+in `SSFIV.exe` or in a module in `System32` or `SysWOW64`, passing over hooks
+(the overlay, Sidecar). Windows' callers get the system's Direct3D 9, so
+Vulkan starts once, for the game. A stack that reaches neither (the x86 walk
+ends early in code without frame pointers) gets DXVK only for the first call,
+which is the game's at boot. The first call of each caller is logged with its
+stack.
 `fMain::ApplyStartupParams`, which runs before it, hands over the player's
 setting; when it is off the system's function is called. When it is on, the
 replacement writes Ember's `dxvk.conf`, sets DXVK's environment, loads DXVK

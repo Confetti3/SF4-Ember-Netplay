@@ -4,6 +4,9 @@
 // environment DXVK reads, and what happened at the game's Direct3DCreate9
 // call. sf4e__Dxvk.cxx carries it out. docs/design/DXVK_SETTINGS.md.
 #include "../netplay/DxvkPreferences.hxx"
+#include <algorithm>
+#include <cstddef>
+#include <cwctype>
 #include <string>
 #include <utility>
 #include <vector>
@@ -112,6 +115,48 @@ inline const char* Describe(Outcome o) {
     }
     return "";
 }
+
+// Who a Direct3DCreate9 call is for. The game calls once
+// (Renderer::initDirect3D, 0x772040). The opening movie's DirectShow graph,
+// inside Windows' own modules, calls again each time the movie plays (about
+// every 15 s in the attract loop); sent to DXVK, each of those started Vulkan
+// again and held a frame over a second. Steam's overlay hooks the export too,
+// so every call arrives from gameoverlayrenderer.dll: the caller is the first
+// frame on the stack in the game or in Windows (System32, SysWOW64), passing
+// over hooks (the overlay, Sidecar). Windows gets the system's Direct3D 9 and
+// the game DXVK. A stack that reaches neither (the walk ends early in code
+// without frame pointers) gets DXVK only if DXVK was not tried yet: the game's
+// call comes first, at boot.
+enum class Frame { Game, Windows, Other };
+// The index of the frame that decides, or stack.size() when none does.
+inline std::size_t DecidingFrame(const std::vector<Frame>& stack) {
+    for (std::size_t i = 0; i < stack.size(); ++i) if (stack[i] != Frame::Other) return i;
+    return stack.size();
+}
+inline bool ToSystem(const std::vector<Frame>& stack, bool dxvkTried) {
+    const auto i = DecidingFrame(stack);
+    return i < stack.size() ? stack[i] == Frame::Windows : dxvkTried;
+}
+inline std::wstring FolderKey(std::wstring folder) {
+    while (!folder.empty() && (folder.back() == L'\\' || folder.back() == L'/')) folder.pop_back();
+    std::transform(folder.begin(), folder.end(), folder.begin(), [](wchar_t c) { return c == L'/' ? L'\\' : static_cast<wchar_t>(std::towlower(c)); });
+    return folder;
+}
+inline bool WindowsFolder(const std::wstring& folder, const std::wstring& system, const std::wstring& wow) {
+    const auto key = FolderKey(folder);
+    return !key.empty() && ((!system.empty() && key == FolderKey(system)) || (!wow.empty() && key == FolderKey(wow)));
+}
+// Each caller's routing is logged the first time it calls (by the module
+// of the frame that decides).
+struct CallerLog {
+    std::vector<std::wstring> seen;
+    bool First(const std::wstring& module) {
+        const auto key = FolderKey(module);
+        if (std::find(seen.begin(), seen.end(), key) != seen.end()) return false;
+        seen.push_back(key);
+        return true;
+    }
+};
 
 // What the menu shows of this start (ShellView::dxvk): how it went, the
 // settings it started with (a row that differs waits for a restart), the
