@@ -2,6 +2,7 @@
 #include "../ui/ApplicationShell.hxx"
 #include "../ui/Theme.hxx"
 #include "../ui/TrainingPanel.hxx"
+#include "../ui/TrainingRows.hxx"
 #include "../ui/OverlayPresentation.hxx"
 #include "../ui/OverlayLayers.hxx"
 #include "../ui/FighterSelector.hxx"
@@ -51,7 +52,8 @@ bool WindowDrawn(const char* name) {
 namespace {
 // What lies behind a training shot's panel: the game as it is, or under the dimming a
 // confirmation modal draws (ModalWindowDimBg is the palette's ink, 72% opaque; see MenuDialogs.cxx).
-enum class Background { Plain, ModalDim };
+// FullWindow is the SF6-style Training look, which dims the whole fight on purpose by any amount up to the ink.
+enum class Background { Plain, ModalDim, FullWindow };
 constexpr unsigned GameBackground = 0x2d2f31, ModalInk = 0x141312;
 constexpr float ModalDimAlpha = static_cast<int>(.72f * 255) / 255.f;
 inline unsigned ExpectedBackground(bool dimmed, float ratio) {
@@ -73,7 +75,22 @@ inline bool GameBackgroundHolds(unsigned first, unsigned second, bool dimmed, fl
             if (std::abs(static_cast<int>((pixel >> shift) & 0xff) - static_cast<int>((want >> shift) & 0xff)) > tolerance) return false;
     return true;
 }
+// The corner is the game background pulled toward the ink by one amount in every channel (0 to 1), within a rounding step.
+inline bool GameDimmedHolds(unsigned first, unsigned second) {
+    const auto channel = [](unsigned pixel, int shift) { return static_cast<int>((pixel >> shift) & 0xff); };
+    if (std::abs(channel(first, 16) - channel(second, 16)) > 2 || std::abs(channel(first, 8) - channel(second, 8)) > 2 || std::abs(channel(first, 0) - channel(second, 0)) > 2) return false;
+    const int game = channel(GameBackground, 16), ink = channel(ModalInk, 16);
+    const float amount = static_cast<float>(game - channel(first, 16)) / static_cast<float>(game - ink);
+    if (amount < -.05f || amount > 1.05f) return false;
+    for (int shift = 0; shift <= 16; shift += 8) {
+        const float g = static_cast<float>(channel(GameBackground, shift)), i = static_cast<float>(channel(ModalInk, shift));
+        if (std::fabs(g + (i - g) * amount - static_cast<float>(channel(first, shift))) > 2.5f) return false;
+    }
+    return true;
+}
 inline void CheckBackgroundExpectation() {
+    Require(GameDimmedHolds(GameBackground, GameBackground) && GameDimmedHolds(ModalInk, ModalInk) && GameDimmedHolds(ExpectedBackground(true, .5f), ExpectedBackground(true, .5f)), "Full-window dim was refused");
+    Require(!GameDimmedHolds(0x000000, 0x000000) && !GameDimmedHolds(0x2d2f31 + 0x000a00, 0x2d2f31 + 0x000a00) && !GameDimmedHolds(ModalInk, GameBackground) && !GameDimmedHolds(0xffffff, 0xffffff), "Something other than the dim passed outside the full-window look");
     const unsigned dim = ExpectedBackground(true, 1.f);
     Require(GameBackgroundHolds(GameBackground, GameBackground, false, 0) && !GameBackgroundHolds(dim, dim, false, 0), "Plain background check is not exact");
     Require(GameBackgroundHolds(dim, dim, true, 1.f) && GameBackgroundHolds(ExpectedBackground(true, .3f), ExpectedBackground(true, .3f), true, .3f), "Intended modal dim was refused");
@@ -156,7 +173,7 @@ struct Renderer {
             const auto at=[&](int x,int y){return *reinterpret_cast<const unsigned*>(static_cast<const char*>(pixels.pBits)+y*pixels.Pitch+x*4)&0xffffff;};
             // A modal dim is drawn at DimBgRatio of its full alpha, which is still rising a few frames in.
             const float ratio=background==Background::ModalDim?GImGui->DimBgRatio:0.f;
-            if(!GameBackgroundHolds(at(5,5),at(width-6,height-6),background==Background::ModalDim,ratio)){
+            if(!(background==Background::FullWindow?GameDimmedHolds(at(5,5),at(width-6,height-6)):GameBackgroundHolds(at(5,5),at(width-6,height-6),background==Background::ModalDim,ratio))){
                 char hex[32];std::snprintf(hex,sizeof(hex),"%06x/%06x",at(5,5),at(width-6,height-6));
                 throw std::runtime_error("Training rendering altered the game outside its panel: "+name+" corners="+hex);}
         }
@@ -858,7 +875,7 @@ int main(int argc, char** argv) {
                             ((std::string(shot)=="table-delay-checking" || std::string(shot)=="table-delay-retry" ||
                               std::string(shot)=="table-recover-updating" || std::string(shot)=="table-recover-leaving") &&
                              ((size.w==1280&&size.dpi==1) || (size.w==1920&&size.dpi==1.5f) || size.w==640))))
-                        renderer.Capture(output+shot+"-"+localePass.name+"-"+std::to_string(size.w)+"-"+std::to_string(static_cast<int>(size.dpi*100))+".bmp",size.w,size.h,mode==1||mode==2,mode==1&&TrainingNavigation().Confirming()?Background::ModalDim:Background::Plain);
+                        renderer.Capture(output+shot+"-"+localePass.name+"-"+std::to_string(size.w)+"-"+std::to_string(static_cast<int>(size.dpi*100))+".bmp",size.w,size.h,mode==1||mode==2,mode==1&&TrainingNavigation().Confirming()?Background::ModalDim:(mode==1||mode==2)&&training_rows::HasPage(TrainingNavigation().Screen())&&!TrainingNavigation().Reading()?Background::FullWindow:Background::Plain);
                 }
             };
             // A Settings panel's screen ("tab-gameplay/defaults") is shot without its slash.
