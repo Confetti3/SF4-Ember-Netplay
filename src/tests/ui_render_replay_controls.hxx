@@ -97,6 +97,36 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     replay.meter=false;training.watching=false;
     replay.takeover=takeover::Phase::Playing;replay.plan.side=0;replay.plan.other=takeover::Other::Block;
     draw("replay-strip-takeover");checkStrip("Replay strip missing during a takeover");
+    // The takeover's prompts follow the device last used: with the pad one glyph for Retry and one for Back and no key
+    // text; with the keyboard F6 and F7 and no glyph. Clicks and the panel are neither (Device::Pointer).
+    {
+        const auto windowImages=[&](const char* name){
+            const auto* window=FindWindow(name);
+            int images=0;
+            if(window)for(const auto& cmd:window->DrawList->CmdBuffer)images+=cmd.ElemCount&&cmd.GetTexID()!=ImGui::GetIO().Fonts->TexID;
+            return images;
+        };
+        const auto noKeys=[&](const ui::ReplayHudView& view,bool keys){
+            int named=0,glyphs=0;
+            for(const auto& control:ui::StripControls(view)){
+                named+=control.keys.find("F6")!=std::string::npos||control.keys.find("F7")!=std::string::npos;
+                glyphs+=control.glyph!=nullptr;
+            }
+            return keys?named==2&&glyphs==0:named==0&&glyphs==2;
+        };
+        replay.pad=true;
+        Require(noKeys(replay,false),"A takeover with the pad named F6 or F7, or lacked a glyph for Retry and Back");
+        for(const auto brand:{gamepads::PromptBrand{gamepads::Brand::Xbox},gamepads::PromptBrand{gamepads::Brand::PlayStation,gamepads::PlayStationArt::PS5},
+                              gamepads::PromptBrand{gamepads::Brand::Nintendo},gamepads::PromptBrand{gamepads::Brand::Stick}}) {
+            SetMenuPromptBrand(brand);draw(nullptr);
+            for(int frame=0;frame<200&&windowImages("Replay strip")!=2;++frame){std::this_thread::sleep_for(std::chrono::milliseconds(5));draw(nullptr);}
+            Require(windowImages("Replay strip")==2,"The takeover's strip with the pad did not draw one glyph each for Retry and Back");
+        }
+        SetMenuPromptBrand(savedBrand);
+        replay.pad=false;draw(nullptr);
+        Require(noKeys(replay,true),"A takeover with the keyboard did not name F6 and F7");
+        Require(windowImages("Replay strip")==0,"A takeover with the keyboard drew pad glyphs");
+    }
     // The count-in: a circle over the fight, above the strip and inside the screen, its ring filling as the seconds
     // run (3 left of 3, 2 left, the last); gone once play starts, and never outside a takeover.
     {
@@ -127,6 +157,17 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     for(const bool pad:{false,true}){
         replay.pad=pad;draw(pad?"replay-picker-pad":"replay-picker");checkStrip("Replay strip missing under the side picker");
         Require(WindowDrawn("Replay picker"),"Select's side picker was not drawn");
+        {
+            // LS and RS over the cards, A and B in the footer with the pad; F6 and F7 and no glyph with the keyboard.
+            const auto pickerImages=[&]{
+                const auto* window=FindWindow("Replay picker");
+                int images=0;
+                if(window)for(const auto& cmd:window->DrawList->CmdBuffer)images+=cmd.ElemCount&&cmd.GetTexID()!=ImGui::GetIO().Fonts->TexID;
+                return images;
+            };
+            for(int frame=0;frame<200&&pad&&pickerImages()!=4;++frame){std::this_thread::sleep_for(std::chrono::milliseconds(5));draw(nullptr);}
+            Require(pickerImages()==(pad?4:0),"The side picker's prompts did not follow the device");
+        }
         const auto* picker=FindWindow("Replay picker");const auto* strip=FindWindow("Replay strip");const auto* vp=ImGui::GetMainViewport();
         Require(picker->Pos.y+picker->Size.y<=strip->Pos.y+.5f,"The side picker overlaps the strip");
         Require(picker->Pos.x>=vp->Pos.x&&picker->Pos.x+picker->Size.x<=vp->Pos.x+vp->Size.x&&picker->Pos.y>=vp->Pos.y,"The side picker left the screen");
