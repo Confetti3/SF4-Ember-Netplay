@@ -321,5 +321,20 @@ int main() {
         ReplyPlans off; ReplyPlans none;
         CHECK(BuildReplyPlans(typed, off, none, error) && none.by[0].plan.choices.empty());
     }
+    // How a recording starts: after standby with no countdown unless saved,
+    // a countdown only of a choice, and a round trip keeps both.
+    {
+        for (const json& bad : {json(), json(5), json::parse(R"({"start":2,"countdown":2})"), json::parse(R"({"start":true,"countdown":"3"})"),
+                 json::parse(R"({"start":18446744073709551615,"countdown":-1})")}) {
+            const RecordingStart start = ReadRecordingStart(bad);
+            CHECK(!start.onFirstInput && start.countdown == 0);
+        }
+        for (const bool first : {false, true})
+            for (const int seconds : CountdownChoices) {
+                RecordingStart start; start.onFirstInput = first; start.countdown = seconds;
+                const RecordingStart read = ReadRecordingStart(json::parse(RecordingStartJson(start).dump()));
+                CHECK(read.onFirstInput == first && read.countdown == seconds && ValidRecordingStart(read));
+            }
+    }
     return 0;
 }
