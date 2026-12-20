@@ -6815,9 +6815,6 @@ msgstr "재생"
 msgid "replays.controls.pause"
 msgstr "일시정지"
 
-msgid "replays.controls.step"
-msgstr "프레임 진행"
-
 msgid "replays.controls.speed"
 msgstr "속도"
 
@@ -6841,6 +6838,12 @@ msgstr "라운드 {0}"
 
 msgid "replays.controls.frame"
 msgstr "{0}프레임"
+
+msgid "replays.controls.previous_round"
+msgstr "이전 라운드"
+
+msgid "replays.controls.next_round"
+msgstr "다음 라운드"
 
 msgid "replays.takeover.take"
 msgstr "조작 넘겨받기"
@@ -6907,18 +6910,6 @@ msgstr "키 삭제"
 
 msgid "camera.pad.undo_delete"
 msgstr "삭제 취소"
-
-msgid "camera.pad.panel"
-msgstr "패널"
-
-msgid "camera.pad.timeline"
-msgstr "타임라인"
-
-msgid "camera.pad.move"
-msgstr "이동"
-
-msgid "camera.pad.press"
-msgstr "누르기"
 
 msgid "camera.pad.free_camera"
 msgstr "자유 카메라"

@@ -6815,9 +6815,6 @@ msgstr "Riproduci"
 msgid "replays.controls.pause"
 msgstr "Pausa"
 
-msgid "replays.controls.step"
-msgstr "Avanza"
-
 msgid "replays.controls.speed"
 msgstr "Velocità"
 
@@ -6841,6 +6838,12 @@ msgstr "Round {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Round precedente"
+
+msgid "replays.controls.next_round"
+msgstr "Round successivo"
 
 msgid "replays.takeover.take"
 msgstr "Prendi il controllo"
@@ -6907,18 +6910,6 @@ msgstr "Elimina chiave"
 
 msgid "camera.pad.undo_delete"
 msgstr "Annulla eliminazione"
-
-msgid "camera.pad.panel"
-msgstr "Pannello"
-
-msgid "camera.pad.timeline"
-msgstr "Timeline"
-
-msgid "camera.pad.move"
-msgstr "Sposta"
-
-msgid "camera.pad.press"
-msgstr "Premi"
 
 msgid "camera.pad.free_camera"
 msgstr "Telecamera libera"

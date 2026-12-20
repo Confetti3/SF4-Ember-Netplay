@@ -1,11 +1,10 @@
 #include "CameraPanelParts.hxx"
 #include "GameMenu.hxx"
-#include "MenuGlyphs.hxx"
+#include "ReplayBarDraw.hxx"
 #include "MenuProbes.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
 #include "../common/Localization.hxx"
-#include "../common/PadKind.hxx"
 #include <imgui.h>
 #include <algorithm>
 #include <cfloat>
@@ -18,84 +17,42 @@
 
 // The video editor's timeline under a replay: the replay bar at the left of its first row (ReplayBarInput.hxx), the
 // place in the round, the shot's buttons at the right; the rounds; the round's bar with the shot keys and the
-// playhead; the prompts. And the editor's pad and keys (EditorInput).
+// playhead; the keys' prompts. And the editor's keys (EditorInput). The editor takes the mouse and the keyboard; the
+// pad plays the replay's own controls, which stand down while the editor is open (ReplayTransport.hxx: PadModeOf).
 namespace sf4e { namespace ui { namespace camerapanel {
 namespace {
-using replaybar::Action;
-// What the pad moves, the editor hidden (RS, H) and since when, and the pad's reader.
-replaybar::Focus s_focus = replaybar::Focus::Timeline;
+// What a button or key of the editor asks for: the bar's seven, in the order it draws them, then the rest.
+enum class Action { Start, PrevMark, StepBack, PlayPause, StepForward, NextMark, End, ToggleBar, AddKey, DeleteKey, FreeCamera };
+// H hid the editor, and since when.
 bool s_hidden = false;
 double s_hiddenAt = 0;
-replaybar::BarPad s_pad;
-// The prompts are the pad's after a pad press, the keyboard's after one of the editor's keys.
-bool s_padPrompts = false;
-bool PadPrompts() { return s_padPrompts; }
 
-// One of the bar's seven: what it does, its keyboard key's name (the pad's glyph is in replaybar::Transport) and
-// its name for the tooltip.
-struct BarControl { Action action; const char* key; const char* name; };
-const BarControl BarControls[] = {{Action::Start, "Home", "camera.bar.start"}, {Action::PrevMark, "[", "camera.bar.previous"},
-    {Action::StepBack, ",", "camera.bar.back"}, {Action::PlayPause, "Space", "replays.controls.play"}, {Action::StepForward, "F2", "camera.bar.forward"},
-    {Action::NextMark, "]", "camera.bar.next"}, {Action::End, "End", "camera.bar.end"}};
-// The bar's buttons, in design pixels: each an icon beside its prompt.
+// One of the bar's seven: what it does, its icon, its key's name and its name for the tooltip.
+struct BarControl { Action action; replaybar::Icon icon; const char* key; const char* name; };
+const BarControl BarControls[] = {{Action::Start, replaybar::Icon::Start, "Home", "camera.bar.start"},
+    {Action::PrevMark, replaybar::Icon::Previous, "[", "camera.bar.previous"}, {Action::StepBack, replaybar::Icon::Back, ",", "camera.bar.back"},
+    {Action::PlayPause, replaybar::Icon::PlayPause, "Space", "replays.controls.play"}, {Action::StepForward, replaybar::Icon::Forward, "F2", "camera.bar.forward"},
+    {Action::NextMark, replaybar::Icon::Next, "]", "camera.bar.next"}, {Action::End, replaybar::Icon::End, "End", "camera.bar.end"}};
+// The bar's buttons, in design pixels: each an icon beside its key.
 constexpr float BarButtonWidth = 60, BarButtonHeight = 34, PromptSize = 22;
 // The rounds over the bar, the bar, how far the playhead's line reaches past it, and the prompts' line.
 constexpr float RoundsHeight = 12, BarHeight = 44, PlayheadReach = 4, LegendHeight = 22;
 
-const char* BarName(Action action, bool paused) {
-    if (action == Action::PlayPause) return loc::T(paused ? "replays.controls.play" : "replays.controls.pause");
-    for (const auto& c : BarControls) if (c.action == action) return loc::T(c.name);
-    return "";
-}
-const char* BarKey(Action action) {
-    for (const auto& c : BarControls) if (c.action == action) return c.key;
-    return "";
-}
-// A key's name on a small cap, `size` high, its left at `at`; its width.
-float DrawKeyCap(ImDrawList* d, const char* key, ImVec2 at, float size, ImU32 color) {
-    const float font = size * .55f, w = (std::max)(size, ImGui::GetFont()->CalcTextSizeA(font, FLT_MAX, 0, key).x + size * .5f);
-    d->AddRect(at, ImVec2(at.x + w, at.y + size), color, size * .2f, 0, (std::max)(1.f, size / 16));
-    const ImVec2 text = ImGui::GetFont()->CalcTextSizeA(font, FLT_MAX, 0, key);
-    d->AddText(ImGui::GetFont(), font, ImVec2(at.x + (w - text.x) * .5f, at.y + (size - text.y) * .5f), color, key);
-    return w;
-}
-// The prompt for a control: the pad's own glyph (MenuGlyphs.hxx), or the keyboard's key; its width.
-float DrawPrompt(ImDrawList* d, const char* glyph, const char* key, ImVec2 at, float size, ImU32 color) {
-    if (PadPrompts() && glyph) { DrawPromptGlyph(d, glyph, at, size, MenuArt(), size / 32); return size; }
-    return DrawKeyCap(d, key, at, size, color);
-}
-// The bar's icons, drawn in a square `r` from its centre: bars and triangles, as a player's transport draws them.
-void Triangle(ImDrawList* d, ImVec2 c, float r, bool right, ImU32 color) {
-    const float x = right ? r : -r;
-    d->AddTriangleFilled(ImVec2(c.x - x * .5f, c.y - r * .6f), ImVec2(c.x + x * .5f, c.y), ImVec2(c.x - x * .5f, c.y + r * .6f), color);
-}
-void Stroke(ImDrawList* d, ImVec2 c, float dx, float r, ImU32 color) { d->AddRectFilled(ImVec2(c.x + dx - r * .1f, c.y - r * .6f), ImVec2(c.x + dx + r * .1f, c.y + r * .6f), color); }
-void DrawIcon(ImDrawList* d, Action action, ImVec2 c, float r, bool paused, ImU32 color) {
-    switch (action) {
-    case Action::Start: Stroke(d, c, -r * .75f, r, color); Triangle(d, ImVec2(c.x - r * .15f, c.y), r, false, color); Triangle(d, ImVec2(c.x + r * .45f, c.y), r, false, color); break;
-    case Action::PrevMark: Triangle(d, ImVec2(c.x - r * .3f, c.y), r, false, color); Triangle(d, ImVec2(c.x + r * .3f, c.y), r, false, color); break;
-    case Action::StepBack: Triangle(d, ImVec2(c.x - r * .1f, c.y), r, false, color); Stroke(d, c, r * .5f, r, color); break;
-    case Action::PlayPause:
-        if (paused) Triangle(d, ImVec2(c.x + r * .1f, c.y), r * 1.2f, true, color);
-        else { Stroke(d, c, -r * .3f, r * 1.2f, color); Stroke(d, c, r * .3f, r * 1.2f, color); }
-        break;
-    case Action::StepForward: Stroke(d, c, -r * .5f, r, color); Triangle(d, ImVec2(c.x + r * .1f, c.y), r, true, color); break;
-    case Action::NextMark: Triangle(d, ImVec2(c.x - r * .3f, c.y), r, true, color); Triangle(d, ImVec2(c.x + r * .3f, c.y), r, true, color); break;
-    case Action::End: Triangle(d, ImVec2(c.x - r * .45f, c.y), r, true, color); Triangle(d, ImVec2(c.x + r * .15f, c.y), r, true, color); Stroke(d, c, r * .75f, r, color); break;
-    default: break;
-    }
+const char* BarName(const BarControl& control, bool paused) {
+    if (control.action == Action::PlayPause) return loc::T(paused ? "replays.controls.play" : "replays.controls.pause");
+    return loc::T(control.name);
 }
 // What the bar's buttons take across, `gap` apart.
-float BarWidth(float unit, float gap) { const float n = static_cast<float>(std::size(replaybar::Transport)); return n * BarButtonWidth * unit + (n - 1) * gap; }
+float BarWidth(float unit, float gap) { const float n = static_cast<float>(std::size(BarControls)); return n * BarButtonWidth * unit + (n - 1) * gap; }
 
-// The pad's light lands on a key (or leaves one) as a jump lands on a mark, so Y deletes what the playhead is on.
+// A jump that lands on a key picks it (or leaves one), so Delete deletes what the playhead is on.
 void Pick(int key) { Order({{"selectKey", key >= 0 ? nlohmann::json(key) : nlohmann::json()}}); }
 std::vector<int> KeyFrames(const camera::Settings& s) {
     std::vector<int> frames;
     for (const auto& k : s.keys) frames.push_back(k.frame);
     return frames;
 }
-// Does what the bar, a key or a pad button asks for.
+// Does what the bar or a key asks for.
 void Act(Action action, const camera::Settings& s, const ReplayBar& bar) {
     camera::Control& phone = camera::Phone();
     int round = 0, goal = 0;
@@ -116,22 +73,15 @@ void Act(Action action, const camera::Settings& s, const ReplayBar& bar) {
     case Action::AddKey: Order({{"addKey", {{"at", camera::OffsetsJson(s.live)}, {"ease", 1}}}}); break;
     case Action::DeleteKey: RemoveKey(s); break;
     case Action::FreeCamera: Order({{"free", !s.free}}); break;
-    case Action::Panel: s_focus = replaybar::Focus::Panel; break;
-    case Action::Timeline: s_focus = replaybar::Focus::Timeline; break;
-    case Action::RowUp: PadRows().Move(-1); break;
-    case Action::RowDown: PadRows().Move(1); break;
-    case Action::RowLeft: --PadRowInput().adjust; break;
-    case Action::RowRight: ++PadRowInput().adjust; break;
-    case Action::RowPress: PadRowInput().press = true; break;
     }
 }
 
-// The bar's seven buttons, an icon and its prompt each; the pointer presses them too.
+// The bar's seven buttons, an icon and its key each; the pointer presses them.
 void DrawBarButtons(const camera::Settings& s, const ReplayBar& bar, float unit) {
     const auto& c = v2::Colors();
     auto* d = ImGui::GetWindowDrawList();
-    for (std::size_t i = 0; i < std::size(replaybar::Transport); ++i) {
-        const auto& b = replaybar::Transport[i];
+    for (std::size_t i = 0; i < std::size(BarControls); ++i) {
+        const auto& b = BarControls[i];
         if (i) ImGui::SameLine();
         ImGui::PushID(static_cast<int>(i));
         const bool pressed = ImGui::InvisibleButton("##bar", ImVec2(BarButtonWidth * unit, BarButtonHeight * unit));
@@ -139,33 +89,18 @@ void DrawBarButtons(const camera::Settings& s, const ReplayBar& bar, float unit)
         const ImVec2 a = ImGui::GetItemRectMin(), z = ImGui::GetItemRectMax();
         const bool lit = b.action == Action::PlayPause && !bar.paused;
         d->AddRectFilled(a, z, ImGui::IsItemActive() ? c.accent : ImGui::IsItemHovered() ? c.hover : lit ? c.header : c.button, 3 * unit);
-        DrawIcon(d, b.action, ImVec2(a.x + 18 * unit, (a.y + z.y) * .5f), 8 * unit, bar.paused, c.text);
-        DrawPrompt(d, b.glyph, BarKey(b.action), ImVec2(a.x + 32 * unit, (a.y + z.y - PromptSize * unit) * .5f), PromptSize * unit, c.muted);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", BarName(b.action, bar.paused));
+        replaybar::DrawIcon(d, b.icon, ImVec2(a.x + 18 * unit, (a.y + z.y) * .5f), 8 * unit, bar.paused, c.text);
+        replaybar::DrawKeyCap(d, b.key, ImVec2(a.x + 32 * unit, (a.y + z.y - PromptSize * unit) * .5f), PromptSize * unit, c.muted);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", BarName(b, bar.paused));
         if (pressed) Act(b.action, s, bar);
     }
 }
 // The rounds of the replay as a strip of their lengths, the one playing in the accent, each named.
 void DrawRounds(const ReplayBar& bar, float unit) {
-    const auto& c = v2::Colors();
-    auto* d = ImGui::GetWindowDrawList();
     const ImVec2 p0 = ImGui::GetCursorScreenPos();
-    const float w = ImGui::GetContentRegionAvail().x, h = RoundsHeight * unit, gap = 4 * unit;
+    const float w = ImGui::GetContentRegionAvail().x, h = RoundsHeight * unit;
     ImGui::Dummy(ImVec2(w, h));
-    int count = 0, sum = 0;
-    for (int f : bar.roundFrames) { if (f <= 0) break; ++count; sum += f; }
-    if (count == 0 || sum <= 0) return;
-    const float room = w - gap * static_cast<float>(count - 1);
-    float x = p0.x;
-    for (int r = 0; r < count; ++r) {
-        const float rw = room * static_cast<float>(bar.roundFrames[r]) / static_cast<float>(sum);
-        const bool now = r == bar.round;
-        d->AddRectFilled(ImVec2(x, p0.y + h * .35f), ImVec2(x + rw, p0.y + h), now ? c.accent : v2::color::Alpha(c.border, .8f), 2 * unit);
-        const std::string name = loc::Tf("replays.controls.round", r + 1);
-        const float font = h * .9f, text = ImGui::GetFont()->CalcTextSizeA(font, FLT_MAX, 0, name.c_str()).x;
-        if (text + 4 * unit < rw) d->AddText(ImGui::GetFont(), font, ImVec2(x + 3 * unit, p0.y - h * .25f), now ? c.text : c.muted, name.c_str());
-        x += rw + gap;
-    }
+    replaybar::DrawRounds(ImGui::GetWindowDrawList(), p0, w, h, bar.roundFrames, replaytransport::kRounds, bar.round, -1, unit);
 }
 // The bar: a click or drag on empty bar jumps there (once, on release); a diamond is picked and dragged to move it.
 void DrawBar(const camera::Settings& s, const ReplayBar& bar, int total, float unit) {
@@ -222,24 +157,16 @@ void DrawBar(const camera::Settings& s, const ReplayBar& bar, int total, float u
     if (phone.Goal(goalRound, goalFrame)) draw->AddLine(ImVec2(xOf(goalFrame), p0.y), ImVec2(xOf(goalFrame), p0.y + h), c.accent, 2);
     draw->AddLine(ImVec2(xOf(frame), p0.y - PlayheadReach * unit), ImVec2(xOf(frame), p0.y + h + PlayheadReach * unit), c.text, 2);
 }
-// The prompts under the bar for what the pad (or the keys) does besides the bar: on the timeline add, delete (or
-// bring back) a key, the panel, hide; on the panel's rows move, press, back to the timeline.
+// The prompts under the bar for what the keys do besides the bar: add, delete (or bring back) a key, the free
+// camera, hide.
 void DrawLegend(const camera::Settings& s, float unit) {
-    struct Prompt { Action action; const char* key; const char* label; };
+    struct Prompt { const char* key; const char* label; };
     const bool picked = s.selected >= 0 && s.selected < static_cast<int>(s.keys.size());
-    const char* removal = picked ? "camera.pad.delete_key" : s.undoable ? "camera.pad.undo_delete" : nullptr;
-    std::vector<Prompt> prompts;
-    if (s_focus == replaybar::Focus::Timeline) {
-        prompts.push_back({Action::AddKey, "K", "camera.pad.add_key"});
-        if (removal) prompts.push_back({Action::DeleteKey, picked ? "Del" : "Ctrl+Z", removal});
-        if (PadPrompts()) prompts.push_back({Action::Panel, "", "camera.pad.panel"});
-    } else {
-        prompts.push_back({Action::RowDown, "", "camera.pad.move"});
-        prompts.push_back({Action::RowPress, "", "camera.pad.press"});
-        prompts.push_back({Action::Timeline, "", "camera.pad.timeline"});
-    }
-    prompts.push_back({Action::FreeCamera, "Ins", "camera.pad.free_camera"});
-    prompts.push_back({Action::ToggleBar, "H", "camera.bar.hide"});
+    std::vector<Prompt> prompts{{"K", "camera.pad.add_key"}};
+    if (picked) prompts.push_back({"Del", "camera.pad.delete_key"});
+    else if (s.undoable) prompts.push_back({"Ctrl+Z", "camera.pad.undo_delete"});
+    prompts.push_back({"Ins", "camera.pad.free_camera"});
+    prompts.push_back({"H", "camera.bar.hide"});
     const auto& c = v2::Colors();
     auto* d = ImGui::GetWindowDrawList();
     const ImVec2 p0 = ImGui::GetCursorScreenPos();
@@ -247,9 +174,7 @@ void DrawLegend(const camera::Settings& s, float unit) {
     ImGui::Dummy(ImVec2(room, h));
     float x = p0.x;
     for (const auto& p : prompts) {
-        const char* glyph = replaybar::GlyphOf(p.action, s_focus);
-        if (!PadPrompts() && !*p.key) continue;
-        x += DrawPrompt(d, glyph, p.key, ImVec2(x, p0.y + (h - size) * .5f), size, c.muted) + 4 * unit;
+        x += replaybar::DrawKeyCap(d, p.key, ImVec2(x, p0.y + (h - size) * .5f), size, c.muted) + 4 * unit;
         const char* label = loc::T(p.label);
         d->AddText(ImGui::GetFont(), font, ImVec2(x, p0.y + (h - font) * .5f), c.muted, label);
         x += ImGui::GetFont()->CalcTextSizeA(font, FLT_MAX, 0, label).x + 16 * unit;
@@ -263,36 +188,25 @@ std::string PlaceAt(int round, int frame, int total) {
 std::string PlaceGoing(int goal) { char text[48]; std::snprintf(text, sizeof text, "   Playing to frame %d", goal); return text; }
 }  // namespace
 
-replaybar::Focus PadFocus() { return s_focus; }
 bool EditorHidden() { return s_hidden; }
-void EditorOpened(const ReplayBar& bar) {
-    s_focus = replaybar::Focus::Timeline; s_hidden = false;
-    s_pad.Reset(bar.padHeld); PadRows().Reset();
-    if (MenuPromptDevice() != input::PadKeyboard) s_padPrompts = true;
-}
+void EditorOpened() { s_hidden = false; }
 
-void EditorInput(const camera::Settings& s, const ReplayBar& bar, bool pad) {
-    std::vector<Action> asked;
-    if (pad) {
-        asked = s_pad.Read(bar.padHeld, ImGui::GetTime(), s_hidden ? replaybar::Focus::Timeline : s_focus);
-        if (bar.padHeld) s_padPrompts = true;
-    } else s_pad.Reset(bar.padHeld);
+void EditorInput(const camera::Settings& s, const ReplayBar& bar, bool keys) {
     const auto& io = ImGui::GetIO();
-    if (pad && !io.WantTextInput) {
-        const std::size_t padAsked = asked.size();
-        struct KeyAction { ImGuiKey key; Action action; };
-        static const KeyAction KeyActions[] = {{ImGuiKey_Home, Action::Start}, {ImGuiKey_LeftBracket, Action::PrevMark}, {ImGuiKey_Space, Action::PlayPause},
-            {ImGuiKey_RightBracket, Action::NextMark}, {ImGuiKey_End, Action::End}, {ImGuiKey_H, Action::ToggleBar}, {ImGuiKey_K, Action::AddKey}, {ImGuiKey_Delete, Action::DeleteKey}};
-        for (const auto& k : KeyActions) if (ImGui::IsKeyPressed(k.key, false) && !io.KeyCtrl) asked.push_back(k.action);
-        // Held, the comma and Left step back again after 300 ms, ten times a second, and Right steps on (F2 is the
-        // replay controls' own step); the wheel over the timeline scrubs too.
-        for (ImGuiKey back : {ImGuiKey_Comma, ImGuiKey_LeftArrow})
-            for (int steps = ImGui::GetKeyPressedAmount(back, .3f, .1f); steps > 0; --steps) asked.push_back(Action::StepBack);
-        for (int steps = ImGui::GetKeyPressedAmount(ImGuiKey_RightArrow, .3f, .1f); steps > 0; --steps) asked.push_back(Action::StepForward);
-        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false) && s.undoable) Order({{"undoKey", true}});
-        if (asked.size() > padAsked || (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false))) s_padPrompts = false;
-    }
-    // The editor hidden, only the bar's own controls and RS (or H) act.
+    if (!keys || io.WantTextInput) return;
+    std::vector<Action> asked;
+    struct KeyAction { ImGuiKey key; Action action; };
+    static const KeyAction KeyActions[] = {{ImGuiKey_Home, Action::Start}, {ImGuiKey_LeftBracket, Action::PrevMark}, {ImGuiKey_Space, Action::PlayPause},
+        {ImGuiKey_RightBracket, Action::NextMark}, {ImGuiKey_End, Action::End}, {ImGuiKey_H, Action::ToggleBar}, {ImGuiKey_K, Action::AddKey}, {ImGuiKey_Delete, Action::DeleteKey}};
+    // Home or End is the panel's when the player made it the panel's key (Settings > Accessibility > Help).
+    for (const auto& k : KeyActions) if (k.key != PanelImGuiKey() && ImGui::IsKeyPressed(k.key, false) && !io.KeyCtrl) asked.push_back(k.action);
+    // Held, the comma and Left step back again after 300 ms, ten times a second, and Right steps on (F2 is the
+    // replay controls' own step); the wheel over the timeline scrubs too.
+    for (ImGuiKey back : {ImGuiKey_Comma, ImGuiKey_LeftArrow})
+        for (int steps = ImGui::GetKeyPressedAmount(back, .3f, .1f); steps > 0; --steps) asked.push_back(Action::StepBack);
+    for (int steps = ImGui::GetKeyPressedAmount(ImGuiKey_RightArrow, .3f, .1f); steps > 0; --steps) asked.push_back(Action::StepForward);
+    if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false) && s.undoable) Order({{"undoKey", true}});
+    // The editor hidden, only the bar's own controls and H act.
     for (const Action action : asked) {
         if (s_hidden && action != Action::ToggleBar && action > Action::End) continue;
         Act(action, s, bar);
@@ -364,7 +278,7 @@ void DrawHiddenHint(float unit) {
     if (ImGui::Begin("##cameraeditorhidden", nullptr, passive)) {
         auto* d = ImGui::GetWindowDrawList();
         const ImVec2 p = ImGui::GetWindowPos();
-        const float x = p.x + 8 * unit + DrawPrompt(d, "RS", "H", ImVec2(p.x + 8 * unit, p.y + 4 * unit + (h - size) * .5f), size, v2::Colors().text) + 4 * unit;
+        const float x = p.x + 8 * unit + replaybar::DrawKeyCap(d, "H", ImVec2(p.x + 8 * unit, p.y + 4 * unit + (h - size) * .5f), size, v2::Colors().text) + 4 * unit;
         d->AddText(ImGui::GetFont(), font, ImVec2(x, p.y + 4 * unit + (h - font) * .5f), v2::Colors().text, label);
     }
     ImGui::End();

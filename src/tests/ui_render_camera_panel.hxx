@@ -77,37 +77,38 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     Require(CameraEditorShown()&&WindowDrawn("##cameratimeline"),"The Video editor button did not bring the timeline");
     // The playback snapshots (the game shows its save icon at each) only while this is set: it is the editor drawn.
     Require(training::camera::Phone().Editing(),"The video editor is shown but the playback is not told");
-    // The pad drives the editor (the replay controls' own pad stands down, PadModeOf): X plays or pauses, A adds a key at
-    // the playhead, Y deletes the picked key and, with none picked, brings it back, RS hides the editor and shows it
-    // again; Up gives the pad to the panel's rows, where Down moves the light, A presses the lit row and B goes back.
+    // The editor takes the keyboard (the pad stays the replay controls', which stand down while it is open,
+    // PadModeOf): Space plays or pauses, K adds a key at the playhead, Delete deletes the picked key and, with none
+    // picked, brings it back, H hides the editor and shows it again.
     {
         std::vector<replaytransport::Command> sent;
         bar.send=[&](replaytransport::Command c){sent.push_back(c);};
         auto& phone=training::camera::Phone();std::string error;
         phone.Order({{"keys",nlohmann::json::array()}},error);phone.SetFrame(120);
-        const auto padPress=[&](std::uint32_t button){bar.padHeld=button;draw(nullptr,0,1);bar.padHeld=0;draw(nullptr,0,1);};
-        padPress(input::xinput::X);
-        Require(sent.size()==1&&sent[0]==replaytransport::Command::TogglePause,"X on the pad did not play or pause the replay");
-        padPress(input::xinput::A);
-        Require(phone.Get().keys.size()==1&&phone.Get().keys[0].frame==120&&phone.Get().selected==0,"A on the pad did not add a key at the playhead");
-        padPress(input::xinput::Y);
-        Require(phone.Get().keys.empty()&&phone.Get().undoable,"Y on the pad did not delete the picked key");
-        padPress(input::xinput::Y);
-        Require(phone.Get().keys.size()==1&&phone.Get().selected==0&&!phone.Get().undoable,"Y with no key picked did not bring the deleted key back");
-        padPress(input::xinput::RS);
-        Require(CameraEditorShown()&&phone.Editing()&&!WindowDrawn("##cameratimeline")&&!WindowDrawn("##camerapanel"),"RS did not hide the editor, or hiding it closed the editor");
-        padPress(input::xinput::RS);
-        Require(WindowDrawn("##cameratimeline")&&WindowDrawn("##camerapanel"),"RS did not bring the editor back");
-        const float tall=FindWindow("##camerapanel")->Size.y;
-        // The panel's second row is its shrink button: A shrinks the panel to its first row, and A again opens it.
-        padPress(input::PhysicalUp);padPress(input::PhysicalDown);padPress(input::xinput::A);draw(nullptr,0,2);
-        Require(FindWindow("##camerapanel")->Size.y<tall,"A on the panel's lit shrink button did not shrink the panel");
-        padPress(input::xinput::A);draw(nullptr,0,2);
-        Require(FindWindow("##camerapanel")->Size.y>=tall-1,"A on the lit shrink button again did not open the panel");
-        // Back on the timeline, A adds a key again (on the panel it pressed the row).
-        padPress(input::xinput::B);phone.SetFrame(240);padPress(input::xinput::A);
-        Require(phone.Get().keys.size()==2,"B did not give the pad back to the timeline");
-        Require(sent.size()==1,"A pad press in the editor also reached the replay controls");
+        const auto key=[&](ImGuiKey k){io.AddKeyEvent(k,true);draw(nullptr,0,1);io.AddKeyEvent(k,false);draw(nullptr,0,1);};
+        key(ImGuiKey_Space);
+        Require(sent.size()==1&&sent[0]==replaytransport::Command::TogglePause,"Space in the editor did not play or pause the replay");
+        key(ImGuiKey_K);
+        Require(phone.Get().keys.size()==1&&phone.Get().keys[0].frame==120&&phone.Get().selected==0,"K did not add a key at the playhead");
+        key(ImGuiKey_Delete);
+        Require(phone.Get().keys.empty()&&phone.Get().undoable,"Delete did not delete the picked key");
+        key(ImGuiKey_Delete);
+        Require(phone.Get().keys.size()==1&&phone.Get().selected==0&&!phone.Get().undoable,"Delete with no key picked did not bring the deleted key back");
+        key(ImGuiKey_H);
+        Require(CameraEditorShown()&&phone.Editing()&&!WindowDrawn("##cameratimeline")&&!WindowDrawn("##camerapanel"),"H did not hide the editor, or hiding it closed the editor");
+        key(ImGuiKey_H);
+        Require(WindowDrawn("##cameratimeline")&&WindowDrawn("##camerapanel"),"H did not bring the editor back");
+        // Home is the panel's key by default, so in the editor it closes the panel and asks no jump to the start;
+        // End, not the panel's, still goes to the end.
+        {
+            int seek=0;while(phone.TakeSeek(seek)){}
+            key(ImGuiKey_Home);
+            Require(!CameraPanelOpen()&&!phone.TakeSeek(seek),"Home in the video editor jumped to the start instead of leaving it to the panel");
+            key(ImGuiKey_Home);draw(nullptr,0,2);
+            Require(CameraEditorShown(),"Home did not bring the video editor back");
+            key(ImGuiKey_End);
+            Require(CameraPanelOpen()&&phone.TakeSeek(seek),"End in the video editor did not go to the end");
+        }
         phone.Order({{"keys",nlohmann::json::array()}},error);phone.SetFrame(-1);
         bar.send=nullptr;
     }

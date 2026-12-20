@@ -6815,9 +6815,6 @@ msgstr "Přehrát"
 msgid "replays.controls.pause"
 msgstr "Pozastavit"
 
-msgid "replays.controls.step"
-msgstr "Krok"
-
 msgid "replays.controls.speed"
 msgstr "Rychlost"
 
@@ -6841,6 +6838,12 @@ msgstr "Kolo {0}"
 
 msgid "replays.controls.frame"
 msgstr "Snímek {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Předchozí kolo"
+
+msgid "replays.controls.next_round"
+msgstr "Další kolo"
 
 msgid "replays.takeover.take"
 msgstr "Převzít"
@@ -6907,18 +6910,6 @@ msgstr "Smazat klíč"
 
 msgid "camera.pad.undo_delete"
 msgstr "Vrátit smazání"
-
-msgid "camera.pad.panel"
-msgstr "Panel"
-
-msgid "camera.pad.timeline"
-msgstr "Časová osa"
-
-msgid "camera.pad.move"
-msgstr "Pohyb"
-
-msgid "camera.pad.press"
-msgstr "Stisknout"
 
 msgid "camera.pad.free_camera"
 msgstr "Volná kamera"

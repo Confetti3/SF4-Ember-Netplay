@@ -9,7 +9,7 @@ While the game's Battle Log plays a replay, the player can take one fighter and 
 | Open or shut the side picker | the game's Select | Back (the game's Select) |
 | Choose a side in the picker / take it | (click a side) | Left, Right / A |
 | Shut the picker | the game's Select | B, or Back |
-| Take Player 1 / Player 2 (in the picker or not) | F6 / F7 | L3 / R3 |
+| Take Player 1 / Player 2 | F6 / F7 (in the picker or not) | L3 / R3 (in the picker; RS hides the replay bar outside it) |
 | What the other fighter does (replay, stands, blocks, blocks low) | F8 | Up |
 | Retry (taking over) | F6 | Back, tapped |
 | Back to the replay (taking over) | F7 | Back, held half a second |
