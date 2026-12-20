@@ -18,6 +18,10 @@ struct VulkanRowsInput {
     // What a row says when canEdit is false (a room holds the settings).
     std::string locked;
 };
+// Whether this build has a DXVK to switch to: the one Sidecar carries (its
+// version is set) or, in a lab run, the library that is drawing. A build without
+// either shows no Vulkan panels.
+inline bool CarriesDxvk(const dxvk::Status& status) { return !status.version.empty() || status.outcome == dxvk::Outcome::InUse; }
 std::vector<MenuEntry> VulkanRows(const VulkanRowsInput& in);
 std::vector<MenuEntry> VulkanPacingRows(const VulkanRowsInput& in);
 std::vector<MenuEntry> VulkanGpuRows(const VulkanRowsInput& in);

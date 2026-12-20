@@ -59,6 +59,15 @@ lines into `dxvk.user.conf` to keep them. If the game folder holds its own
 `d3d9.dll` (another DXVK or a wrapper), the game loads that one; Ember then
 leaves it in charge and does not load its own DXVK.
 
+## Builds without DXVK
+
+A build configured without `SF4E_DXVK_DLL` (for example Katie's Stable runner)
+carries no DXVK. Its Settings > System shows neither the Vulkan nor the Vulkan
+options panel (`CarriesDxvk` in `src/ui/VulkanRows.hxx`: no version, and no
+DXVK drawing from a lab library), and `build-provenance.json` has `dxvk: null`
+where a build with it has `dxvk: {tag, sha256}`. The field is informational:
+packaging does not refuse a build either way.
+
 ## On, off and falling back
 
 `enabled` turns Vulkan on for the next start. `SF4E_VULKAN=1` in the
