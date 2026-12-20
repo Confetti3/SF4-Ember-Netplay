@@ -108,12 +108,13 @@ std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
 // The strip's controls while the player has a fighter: every pad button but
 // Back is the fighter's (ReplayTransport.hxx: ReplayPad in PadMode::Takeover).
 std::vector<StripControl> TakeoverControls(const ReplayHudView& view) {
-    const auto back = BrandGlyph("View", MenuPromptBrand(), MenuPromptNames());
-    const std::string backName = *back.name ? back.name : "View";
     using replaytransport::Command;
+    // With the pad, Select's glyph (tap: Retry; hold: back to the replay); with the keyboard, its keys.
+    std::string hold = loc::Tf("replays.takeover.hold", "");
+    while (!hold.empty() && hold.back() == ' ') hold.pop_back();
     return {
-        {backName + " \xC2\xB7 F6", loc::T("replays.takeover.retry"), view.takeover == takeover::Phase::RoundOver, false, Command::TakeoverPrimary, view.pad ? "View" : nullptr},
-        {loc::Tf("replays.takeover.hold", backName) + " \xC2\xB7 F7", loc::T("replays.takeover.back"), false, false, Command::TakeoverSecondary, view.pad ? "View" : nullptr},
+        {view.pad ? std::string() : std::string("F6"), loc::T("replays.takeover.retry"), view.takeover == takeover::Phase::RoundOver, false, Command::TakeoverPrimary, view.pad ? "View" : nullptr},
+        {view.pad ? hold : std::string("F7"), loc::T("replays.takeover.back"), false, false, Command::TakeoverSecondary, view.pad ? "View" : nullptr},
         // A click; the Replay tab has it too.
         {{}, loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false, Command::TakeoverOther}};
 }
@@ -269,6 +270,20 @@ void DrawUnavailable(float stripTop, float height, float stripWidth, float s) {
     ImGui::End();
     ImGui::PopStyleVar(2);
 }
+// One piece of a prompt line: a pad glyph (its id) or text.
+struct PickerPart { const char* glyph; std::string text; };
+float PartsWidth(float font, const std::vector<PickerPart>& line) {
+    float width = 0;
+    for (const auto& part : line) width += part.glyph ? font * 1.4f + 4 : TextWidth(font, part.text);
+    return width;
+}
+void DrawParts(ImDrawList* d, const std::vector<PickerPart>& line, ImVec2 at, float font, ImU32 color) {
+    const float glyph = font * 1.4f;
+    for (const auto& part : line) {
+        if (part.glyph) { DrawPromptGlyph(d, part.glyph, ImVec2(at.x, at.y - (glyph - font) * .5f), glyph, MenuArt(), glyph / 32, 0, MenuPromptBrand(), 1); at.x += glyph + 4; }
+        else { d->AddText(ImGui::GetFont(), font, at, color, part.text.c_str()); at.x += TextWidth(font, part.text); }
+    }
+}
 // The side picker (ReplayTransport.hxx: Picker), centred with its bottom at
 // `bottom`: a card per side, the chosen one lit, its name over its keys, and
 // the picker's keys below them. A click on a card takes that side, as F6 and F7 do.
@@ -276,17 +291,17 @@ void DrawPicker(const ReplayHudView& view, float bottom, ReplayHudInput& input) 
     using replaytransport::Command;
     const auto* vp = ImGui::GetMainViewport();
     const auto& c = v2::Colors();
-    const std::string sep = " \xC2\xB7 ";
     const std::string title = loc::T("replays.takeover.take");
     const std::string sides[2] = {loc::T("replays.side.one"), loc::T("replays.side.two")};
-    const std::string keys[2] = {std::string(loc::T("pad_setup.step.left")) + sep + PadButtonNames({"LS"}) + sep + "F6",
-                                 std::string(loc::T("pad_setup.step.right")) + sep + PadButtonNames({"RS"}) + sep + "F7"};
-    const std::string footer = PadButtonNames({"A"}) + " " + title + "    " + PadButtonNames({"B"}) + " " + PadButtonNames({"View"}) + " " + loc::T("common.close");
+    // The pad's glyphs, or the keyboard's keys: LS and RS (or F6 and F7) over each card, A and B in the footer.
+    const std::vector<PickerPart> keys[2] = {view.pad ? std::vector<PickerPart>{{"LS", {}}} : std::vector<PickerPart>{{nullptr, "F6"}},
+                                             view.pad ? std::vector<PickerPart>{{"RS", {}}} : std::vector<PickerPart>{{nullptr, "F7"}}};
+    const std::vector<PickerPart> footer = view.pad ? std::vector<PickerPart>{{"A", {}}, {nullptr, title}, {nullptr, "   "}, {"B", {}}, {nullptr, loc::T("common.close")}} : std::vector<PickerPart>{};
     float s = ReplayHudScale();
     const auto measure = [&](float k) {
         float card = 180 * k;
-        for (int side = 0; side < 2; ++side) card = (std::max)(card, (std::max)(TextWidth(18 * k, sides[side]), TextWidth(11 * k, keys[side])) + 28 * k);
-        return (std::max)(2 * card + 12 * k, TextWidth(11 * k, footer)) + 28 * k;
+        for (int side = 0; side < 2; ++side) card = (std::max)(card, (std::max)(TextWidth(18 * k, sides[side]), PartsWidth(11 * k, keys[side])) + 28 * k);
+        return (std::max)(2 * card + 12 * k, PartsWidth(11 * k, footer)) + 28 * k;
     };
     const float room = vp->Size.x - 32 * s;
     if (measure(s) > room) s *= room / measure(s);
@@ -314,9 +329,9 @@ void DrawPicker(const ReplayHudView& view, float bottom, ReplayHudInput& input) 
             d->AddRect(from, to, chosen || hovered ? c.accent : c.border, 4 * s, 0, (chosen ? 2 : 1) * s);
             const float mid = from.x + card * .5f;
             d->AddText(ImGui::GetFont(), 18 * s, ImVec2(mid - TextWidth(18 * s, sides[side]) * .5f, top + 12 * s), c.text, sides[side].c_str());
-            d->AddText(ImGui::GetFont(), 11 * s, ImVec2(mid - TextWidth(11 * s, keys[side]) * .5f, top + 40 * s), c.muted, keys[side].c_str());
+            DrawParts(d, keys[side], ImVec2(mid - PartsWidth(11 * s, keys[side]) * .5f, top + 38 * s), 11 * s, c.muted);
         }
-        d->AddText(ImGui::GetFont(), 11 * s, ImVec2(p.x + (width - TextWidth(11 * s, footer)) * .5f, top + cardHeight + 8 * s), c.muted, footer.c_str());
+        DrawParts(d, footer, ImVec2(p.x + (width - PartsWidth(11 * s, footer)) * .5f, top + cardHeight + 8 * s), 11 * s, c.muted);
     }
     ImGui::End();
     ImGui::PopStyleColor();
