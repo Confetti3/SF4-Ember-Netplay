@@ -102,6 +102,8 @@ gamepads::PositionNames TrainingPadNames();
 // Read by the game thread, so it is kept apart from the lab, and right from
 // SetTrainingDirectory on, which reads the lab's file at once.
 bool TrainingPadBackOn();
+// Shortcut Settings' On/Off flags, readable from the game thread.
+input::ShortcutFlags TrainingShortcuts();
 // The Replay tab's Takeover countdown, in seconds (0 Off, 1, 3 or 5; 1 at
 // first), saved in training.json; read by the game thread as a takeover or
 // its Retry counts in (sf4e__ReplayTakeover.hxx). Set from the overlay thread.

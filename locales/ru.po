@@ -2919,6 +2919,12 @@ msgstr "Угол"
 msgid "training.menu.sc.corner.detail"
 msgstr "Удерживайте функциональную кнопку и нажмите Влево или Вправо: манекен уходит в этот угол. С Вниз туда идёте вы."
 
+msgid "training.menu.sc.corner_you"
+msgstr "Ваш угол"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Оставьте включённым, пока на геймпаде нет другой кнопки для меню."
+
 msgid "training.menu.sc.record.detail"
 msgstr "Записывает в выбранный слот или останавливает запись."
 

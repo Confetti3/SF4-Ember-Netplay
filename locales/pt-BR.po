@@ -2919,6 +2919,12 @@ msgstr "Canto"
 msgid "training.menu.sc.corner.detail"
 msgstr "Segure o botão de função e aperte Esquerda ou Direita: o boneco vai para esse canto. Com Baixo, vai você."
 
+msgid "training.menu.sc.corner_you"
+msgstr "Seu canto"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Deixe ativado enquanto o controle não tiver outro botão para o menu."
+
 msgid "training.menu.sc.record.detail"
 msgstr "Grava no slot selecionado, ou para a gravação."
 

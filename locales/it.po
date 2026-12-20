@@ -2919,6 +2919,12 @@ msgstr "Angolo"
 msgid "training.menu.sc.corner.detail"
 msgstr "Tieni il tasto funzione e premi Sinistra o Destra: il manichino va in quell'angolo. Con Giù ci vai tu."
 
+msgid "training.menu.sc.corner_you"
+msgstr "Il tuo angolo"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Lascialo attivo finché il pad non ha un altro tasto per il menu."
+
 msgid "training.menu.sc.record.detail"
 msgstr "Registra nello slot scelto, o ferma la registrazione."
 

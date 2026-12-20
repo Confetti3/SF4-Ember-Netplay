@@ -8,6 +8,7 @@
 #include "ButtonLayoutTypes.hxx"
 #include "MenuButtons.hxx"
 #include "SystemChord.hxx"
+#include "TrainingShortcutFlags.hxx"
 #include "PadKind.hxx"
 #include "TrainingCallInput.hxx"
 
@@ -119,6 +120,14 @@ struct TrainingPadEvents {
     float startFill = 0;
     bool Any() const { return down || reset || save || open || close || goNow || record || wall; }
 };
+// A shortcut that is Off does nothing: the View press's reset, save, corner and
+// record (the chord and the player's own button) are dropped from the events.
+inline void ApplyShortcutFlags(TrainingPadEvents& events, const ShortcutFlags& flags) {
+    if (!flags.padReset) events.reset = false;
+    if (!flags.padSave) events.save = false;
+    if (events.wall && !(events.backToWall ? flags.cornerYou : flags.cornerDummy)) { events.wall = 0; events.backToWall = false; }
+    if (!flags.record) events.record = false;
+}
 // The HUD shows a Start that may still be a tap once it has been down this long,
 // and fills its bar from then to TrainingPadGesture::HoldSeconds.
 constexpr double StartHoldShowSeconds = .12;
@@ -170,22 +179,25 @@ public:
         back_ = back; start_ = start; quick_ = quick;
         return events;
     }
+    // Shortcut Settings: with taps off a Start alone is the game's (the menu is
+    // still closed by it); with the hold off a Start is a tap however long it is held.
+    void SetStartRules(bool taps, bool holds) { startTaps_ = taps; startHolds_ = holds; }
     // The pad changed, lost focus or left Training: a press under way is
     // dropped, and a button still held counts only once it is pressed again.
-    void Reset() { *this = TrainingPadGesture{}; back_ = start_ = used_ = quick_ = true; chord_.Reset(); }
+    void Reset() { const bool taps = startTaps_, holds = startHolds_; *this = TrainingPadGesture{}; back_ = start_ = used_ = quick_ = true; chord_.Reset(); startTaps_ = taps; startHolds_ = holds; }
 private:
     // Start pressed with Back up: a tap or a hold (see the top of this file).
     void StartAlone(TrainingPadEvents& events, bool back, bool start, bool open, double now, TrainingCall call, bool paused) {
-        if (start && !start_ && !back && call == TrainingCall::None && !paused) {
+        if (start && !start_ && !back && call == TrainingCall::None && !paused && (startTaps_ || open)) {
             alone_ = true; aloneOpen_ = open; aloneSpent_ = false; aloneAt_ = now; events.pressed = true;
         }
         if (!alone_) return;
         if (back) aloneSpent_ = true;
         if (start) {
             const double held = now - aloneAt_;
-            if (!aloneOpen_ && !aloneSpent_ && held >= HoldSeconds) { events.startHold = true; alone_ = false; return; }
+            if (startHolds_ && !aloneOpen_ && !aloneSpent_ && held >= HoldSeconds) { events.startHold = true; alone_ = false; return; }
             events.owned |= PhysicalStart;
-            if (!aloneOpen_ && !aloneSpent_) { events.startHeld = held; events.startFill = StartHoldFill(held); }
+            if (startHolds_ && !aloneOpen_ && !aloneSpent_) { events.startHeld = held; events.startFill = StartHoldFill(held); }
             return;
         }
         // Let go: a tap, unless Back came under it.
@@ -195,7 +207,7 @@ private:
     }
     // alone_: a Start pressed alone is under way; aloneOpen_: the menu was open
     // as it went down; aloneSpent_: Back came under it, so it opens nothing.
-    bool alone_ = false, aloneOpen_ = false, aloneSpent_ = false;
+    bool alone_ = false, aloneOpen_ = false, aloneSpent_ = false, startTaps_ = true, startHolds_ = true;
     double aloneAt_ = 0;
     bool back_ = false, start_ = false, armed_ = false, used_ = false, openAtPress_ = false, quick_ = false;
     // startOwned_: the Start held now went down under the gesture's Back.
@@ -363,6 +375,8 @@ public:
     }
     // The pad changed, lost focus or left Training (TrainingPadGesture::Reset).
     void Reset() { gesture_.Reset(); held_ = false; }
+    // Shortcut Settings' Start rules (TrainingPadGesture::SetStartRules).
+    void SetStartRules(bool taps, bool holds) { gesture_.SetStartRules(taps, holds); }
 private:
     TrainingPadGesture gesture_;
     PadOwner owner_;

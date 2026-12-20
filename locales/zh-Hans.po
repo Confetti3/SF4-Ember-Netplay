@@ -2919,6 +2919,12 @@ msgstr "角落"
 msgid "training.menu.sc.corner.detail"
 msgstr "按住功能键再按左或右：木桩到该角落。再加下则是你过去。"
 
+msgid "training.menu.sc.corner_you"
+msgstr "你的角落"
+
+msgid "training.menu.sc.menu.why"
+msgstr "手柄没有其他菜单按钮时，请保持开启。"
+
 msgid "training.menu.sc.record.detail"
 msgstr "录制到所选栏位，或停止录制。"
 

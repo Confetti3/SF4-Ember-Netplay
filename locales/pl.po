@@ -2919,6 +2919,12 @@ msgstr "Róg"
 msgid "training.menu.sc.corner.detail"
 msgstr "Przytrzymaj przycisk funkcji i naciśnij Lewo lub Prawo: manekin idzie do tego rogu. Z Dołem idziesz ty."
 
+msgid "training.menu.sc.corner_you"
+msgstr "Twój róg"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Zostaw włączone, dopóki pad nie ma innego przycisku do menu."
+
 msgid "training.menu.sc.record.detail"
 msgstr "Nagrywa do wybranego slotu lub kończy nagrywanie."
 

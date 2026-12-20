@@ -2919,6 +2919,12 @@ msgstr "Esquina"
 msgid "training.menu.sc.corner.detail"
 msgstr "Mantén el botón de función y pulsa Izquierda o Derecha: el muñeco va a esa esquina. Con Abajo, vas tú."
 
+msgid "training.menu.sc.corner_you"
+msgstr "Tu esquina"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Déjalo activado mientras el control no tenga otro botón para el menú."
+
 msgid "training.menu.sc.record.detail"
 msgstr "Graba en el espacio elegido, o detiene la grabación."
 

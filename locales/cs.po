@@ -2919,6 +2919,12 @@ msgstr "Roh"
 msgid "training.menu.sc.corner.detail"
 msgstr "Podrž funkční tlačítko a stiskni Vlevo nebo Vpravo: figurína jde do toho rohu. S Dolů jdeš ty."
 
+msgid "training.menu.sc.corner_you"
+msgstr "Váš roh"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Nechte zapnuté, dokud pad nemá jiné tlačítko pro nabídku."
+
 msgid "training.menu.sc.record.detail"
 msgstr "Nahrává do vybraného slotu, nebo nahrávání zastaví."
 

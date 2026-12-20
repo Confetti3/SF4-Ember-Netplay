@@ -2919,6 +2919,12 @@ msgstr "Ecke"
 msgid "training.menu.sc.corner.detail"
 msgstr "Funktionstaste halten und Links oder Rechts drücken: Der Dummy geht in diese Ecke. Mit Unten gehst du selbst."
 
+msgid "training.menu.sc.corner_you"
+msgstr "Deine Ecke"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Lass das an, solange das Pad keine andere Taste für das Menü hat."
+
 msgid "training.menu.sc.record.detail"
 msgstr "Nimmt in den gewählten Platz auf oder beendet die Aufnahme."
 

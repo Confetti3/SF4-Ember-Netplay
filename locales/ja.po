@@ -2919,6 +2919,12 @@ msgstr "画面端"
 msgid "training.menu.sc.corner.detail"
 msgstr "ファンクションボタンを押しながら左右：ダミーがその端へ。下も押すと自分が端へ。"
 
+msgid "training.menu.sc.corner_you"
+msgstr "自分のコーナー"
+
+msgid "training.menu.sc.menu.why"
+msgstr "パッドにメニュー用の別のボタンがない間は、オンのままにしてください。"
+
 msgid "training.menu.sc.record.detail"
 msgstr "選んだスロットに録画、または録画を止めます。"
 

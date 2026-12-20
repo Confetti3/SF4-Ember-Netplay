@@ -14,6 +14,7 @@
 // The Training lab's own state behind the menu (TrainingLab.cxx): what
 // training.json keeps, the notices of the last command, the position keys and
 // the recording library. On the overlay thread only, except TrainingPadBackOn.
+#include "../common/TrainingShortcutFlags.hxx"
 namespace sf4e { namespace ui { namespace training_lab {
 // What the lab keeps between battles. It owns no game state, so it works on
 // the overlay thread alone.
@@ -46,6 +47,8 @@ struct Lab {
     // The pad's Back: a tap resets, a hold saves (TrainingPad.hxx). Off leaves
     // Back to the game, for a plink on a button that also sends Back.
     bool padBack=true;
+    // Shortcut Settings' On/Off flags (training.json "shortcuts"); padBack is padReset or padSave.
+    input::ShortcutFlags flags;
     // Whether the game's music hook is on (ultra_music::Available); off greys Ultra music.
     bool ultraMusicAvailable=true;
     // The save or reset sent last, told only once the game says it was done.
@@ -63,6 +66,8 @@ void Notice(std::string text, bool failed = false);
 // keys' acknowledgements are never confused.
 std::uint64_t NextRequest();
 void SetPadBack(bool on);
+// One flag's new value, kept, and published to the game thread (TrainingShortcuts).
+void SetShortcutFlags(const input::ShortcutFlags& flags);
 enum { ResetKey, SaveKey };
 void SavePosition(const training::View& view, const TrainingSubmit& submit);
 void ResetPosition(const training::View& view, const TrainingSubmit& submit);

@@ -26,18 +26,24 @@ namespace {
 Lab lab;
 // lab.padBack for the game thread (TrainingPadBackOn), set only through SetPadBack.
 std::atomic<bool> padBackOn{true};
+std::atomic<std::uint32_t> flagBits{input::ShortcutFlags{}.Bits()};
 std::uint64_t nextRequest=1;
 constexpr const wchar_t* PracticeFile=L"training.json";
 }
 Lab& State() { return lab; }
-void SetPadBack(bool on) { lab.padBack=on; padBackOn=on; }
+void SetShortcutFlags(const input::ShortcutFlags& flags) {
+    lab.flags=flags; lab.padBack=flags.padReset||flags.padSave; padBackOn=lab.padBack; flagBits=flags.Bits();
+}
+// The older single switch: both pad shortcuts together.
+void SetPadBack(bool on) { auto flags=lab.flags; flags.padReset=flags.padSave=on; SetShortcutFlags(flags); }
 std::uint64_t NextRequest() { return nextRequest++; }
 void Notice(std::string text,bool failed) { lab.notice=std::move(text); lab.failed=failed; lab.noticeAt=lab.clock.Update(ImGui::GetTime()); }
 void Save() {
     if(lab.directory.empty()) return;
     std::string error;
     nlohmann::json reply=ReplyPlansJson(lab.plans); reply["slots"]=ReplySlotsJson(lab.slots);
-    const nlohmann::json practice{{"reply",std::move(reply)},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack}}},
+    const nlohmann::json practice{{"reply",std::move(reply)},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack},{"pad_reset",lab.flags.padReset},{"pad_save",lab.flags.padSave}}},
+        {"shortcuts",ShortcutFlagsJson(lab.flags)},
         {"meter",MeterOptionsJson(lab.meter)},{"recording",RecordingStartJson(lab.recording)},
         {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
             {"fast",lab.check.fast}}},{"panel",{{"tab",lab.tab}}}};
@@ -68,7 +74,7 @@ void Load() {
     // An older file lists six keys in a row; these two were its second and its last.
     const auto keys=practice.value("keys",nlohmann::json::object());
     lab.keys=ReadPositionKeys(keys);
-    SetPadBack(!keys.is_object()||keys.value("pad_back",true));
+    SetShortcutFlags(ReadShortcutFlags(practice.value("shortcuts",nlohmann::json::object()),keys));
     lab.meter=ReadMeterOptions(practice.value("meter",nlohmann::json::object()));
     lab.recording=ReadRecordingStart(practice.value("recording",nlohmann::json::object()));
     // A tab it does not know (an older file has none) leaves Basic Settings.
@@ -222,6 +228,7 @@ gamepads::PositionNames TrainingPadNames() {
     return gamepads::ButtonPositionNames(MenuPromptDevice()==input::PadDirectInput?input::PadDirectInput:input::PadXInput,MenuPromptBrand());
 }
 bool TrainingPadBackOn() { return padBackOn; }
+input::ShortcutFlags TrainingShortcuts() { return input::ShortcutFlags::FromBits(flagBits); }
 namespace { input::TrainingButtons padButtons; }
 void SetTrainingPadButtons(const input::TrainingButtons& buttons) { padButtons=buttons; }
 const input::TrainingButtons& TrainingPadButtons() { return padButtons; }

@@ -2919,6 +2919,12 @@ msgstr "Hoek"
 msgid "training.menu.sc.corner.detail"
 msgstr "Houd de functieknop vast en druk Links of Rechts: de dummy gaat naar die hoek. Met Omlaag ga je zelf."
 
+msgid "training.menu.sc.corner_you"
+msgstr "Jouw hoek"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Laat dit aan zolang de controller geen andere knop voor het menu heeft."
+
 msgid "training.menu.sc.record.detail"
 msgstr "Neemt op in het gekozen vak, of stopt de opname."
 
