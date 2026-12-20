@@ -446,9 +446,10 @@ void TrainingJourneys() {
  bool queueOpen=true;
  const auto submit=[&](training::Command c){
   if(!queueOpen)return false;
-  // The three reversals, read as the old single plan the menu's rows stand for.
+  // The three reversals, and the first that is on as the plan the runtime plays (Wake-up's, off, when none is).
   if(c.action==training::Action::DummyPlans){
-   Check(training::ValidReplyPlans(c.plans),"Reply command failed the runtime validator");runtimePlan=training::LegacyPlan(c.plans);lastPlans=c.plans;
+   Check(training::ValidReplyPlans(c.plans),"Reply command failed the runtime validator");lastPlans=c.plans;runtimePlan=c.plans.by[0].plan;
+   for(int i=training::ReversalCount-1;i>=0;--i)if(training::ReversalOn(c.plans,i))runtimePlan=c.plans.by[i].plan;
   }
   commands.push_back(c);return true;
  };
@@ -721,7 +722,7 @@ void TrainingJourneys() {
  const char* const onIds[]={"rev.wake.on","rev.block.on","rev.hit.on"};
  for(int t=0;t<3;++t){reversalTo(t);reach(onIds[t]);press(MenuInput::Left);}
  Check(commands.size()==1&&runtimePlan.when==0&&!training::DummyReplies(runtimePlan,1,0)&&
-  saved()["reply"]["when"]==0&&saved()["reply"]["slots"][0]["moves"]=="not a move","Invalid loaded text prevented Reply Off");
+  !saved()["reply"]["wake"]["on"]&&!saved()["reply"]["block"]["on"]&&!saved()["reply"]["hit"]["on"]&&saved()["reply"]["slots"][0]["moves"]=="not a move","Invalid loaded text prevented Reply Off");
  const auto edit=[&](const char* text){reach("rev.slots");press(MenuInput::Select);choose("slots.0");choose("slot.moves");
   Check(TrainingNavigation().Editing(),"Reply editor did not open");TrainingNavigation().Draft(text);
   // InputText keeps a separate buffer while active. Reload the model draft
@@ -743,7 +744,7 @@ void TrainingJourneys() {
  Check(TrainingNavigation().Draft()=="623HP","Rejected reply replaced the editor's accepted text");press(MenuInput::Back);press(MenuInput::Back);press(MenuInput::Back);
  reach("rev.hit.on");press(MenuInput::Left);
  Check(commands.size()==1&&runtimePlan.when==0&&runtimePlan.choices.empty()&&
-  !training::DummyReplies(runtimePlan,1,0)&&saved()["reply"]["when"]==0&&saved()["reply"]["slots"][0]["moves"]=="623HP",
+  !training::DummyReplies(runtimePlan,1,0)&&!saved()["reply"]["wake"]["on"]&&!saved()["reply"]["block"]["on"]&&!saved()["reply"]["hit"]["on"]&&saved()["reply"]["slots"][0]["moves"]=="623HP",
   "Reply Off disagreed with the saved settings or runtime after a rejected edit");
  // The editor still validates notation while Off; it cannot persist text
  // that would fail the next time replies are enabled.

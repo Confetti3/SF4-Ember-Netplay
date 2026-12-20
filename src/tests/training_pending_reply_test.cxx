@@ -35,7 +35,7 @@ struct Bench {
         session.Enter(std::move(bank)); session.SetReady(true); session.SetCheckpoint(true);
         plan.when = 4;
     }
-    ReplyStep Step(const DummySeen& seen) { return replies.Observe(plan, seen, session, 0); }
+    ReplyStep Step(const DummySeen& seen) { return replies.Observe(MigratePlan(plan), seen, session, 0); }
     bool Send(Action action, std::function<void(Command&)> fill = {}) {
         Command command; command.action = action; command.generation = session.GetView().generation;
         if (fill) fill(command);
@@ -221,7 +221,7 @@ int main() {
             const auto choice = [](const std::vector<Input>& moves, int weight) { ReplyChoice c; c.moves = moves; c.anchor = 0; c.weight = weight; return c; };
             // Whether the dragon was pinned for the stretch, which then starts, or is dropped.
             const auto played = [&](Bench& bench, unsigned stretch, bool start) {
-                bench.replies.Observe(bench.plan, Held(stretch, 19), bench.session, 0);
+                bench.replies.Observe(MigratePlan(bench.plan), Held(stretch, 19), bench.session, 0);
                 const auto* pending = bench.replies.Pending();
                 const bool second = pending && pending->frames.size() == Dragon.size();
                 if (start) { Require(bench.Stretch(stretch) != 1000, "A choice did not start"); bench.session.StopReply(); }

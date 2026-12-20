@@ -3039,21 +3039,6 @@ msgstr "Влево и Вправо меняют; сразу действует �
 msgid "training.reply"
 msgstr "Ответ манекена"
 
-msgid "training.reply.hit"
-msgstr "После сорванного комбо"
-
-msgid "training.reply.block"
-msgstr "После блока"
-
-msgid "training.reply.rise"
-msgstr "При подъёме"
-
-msgid "training.reply.any"
-msgstr "Всегда после восстановления"
-
-msgid "training.reply.block_count"
-msgstr "После нескольких блоков"
-
 msgid "training.reply.blocks"
 msgstr "Блоков до ответа"
 

@@ -198,7 +198,7 @@ int main() {
                 Bench now; Bench before; OldDecision old;
                 for (std::size_t frame = 0; frame < script.size(); ++frame) {
                     const unsigned roll = static_cast<unsigned>(frame * 37 + when * 11);
-                    const ReplyStep a = now.replies.Observe(plan, script[frame], now.session, roll), b = old.Observe(plan, script[frame], before.session, roll);
+                    const ReplyStep a = now.replies.Observe(MigratePlan(plan), script[frame], now.session, roll), b = old.Observe(plan, script[frame], before.session, roll);
                     if (!SameStep(a, b)) {
                         std::fprintf(stderr, "when %d frame %zu\n", when, frame);
                         Require(false, "An old plan decided differently through the reversals");

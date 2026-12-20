@@ -250,13 +250,11 @@ inline ReplyPlans ReadReplyPlans(const nlohmann::json& reply) {
     }
     return plans;
 }
-// The reply object for training.json, slots aside: one object per reversal,
-// and the old single plan's fields (LegacyPlan) so a build from before the
-// reversals still loads a plan.
+// The reply object for training.json, slots aside: the order the three
+// share and one object per reversal. The old single plan's fields are not
+// written: a build from before the reversals reads the reply as Off.
 inline nlohmann::json ReplyPlansJson(const ReplyPlans& plans) {
-    const DummyPlan legacy = LegacyPlan(plans);
-    nlohmann::json reply{{"when", legacy.when}, {"blocks", legacy.blocks}, {"chance", legacy.chance}, {"timing", legacy.timing},
-        {"vary_stance", legacy.varyStance}, {"order", static_cast<int>(plans.by[0].plan.order)}};
+    nlohmann::json reply{{"order", static_cast<int>(plans.by[0].plan.order)}};
     for (int i = 0; i < ReversalCount; ++i) {
         const ReversalPlan& reversal = plans.by[i];
         nlohmann::json one{{"on", ReversalOn(plans, i)}, {"with", reversal.source}, {"chance", reversal.plan.chance}, {"timing", reversal.plan.timing},

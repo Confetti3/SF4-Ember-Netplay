@@ -3039,21 +3039,6 @@ msgstr "Gauche et Droite le changent ; appliqué au jeu aussitôt."
 msgid "training.reply"
 msgstr "Riposte du mannequin"
 
-msgid "training.reply.hit"
-msgstr "Après un combo raté"
-
-msgid "training.reply.block"
-msgstr "Après une garde"
-
-msgid "training.reply.rise"
-msgstr "Au relevé"
-
-msgid "training.reply.any"
-msgstr "Dès qu'il récupère"
-
-msgid "training.reply.block_count"
-msgstr "Après plusieurs gardes"
-
 msgid "training.reply.blocks"
 msgstr "Gardes avant la riposte"
 

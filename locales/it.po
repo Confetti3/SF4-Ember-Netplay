@@ -3039,21 +3039,6 @@ msgstr "Sinistra e Destra lo cambiano; vale subito nel gioco."
 msgid "training.reply"
 msgstr "Risposta del manichino"
 
-msgid "training.reply.hit"
-msgstr "Dopo una combo sbagliata"
-
-msgid "training.reply.block"
-msgstr "Dopo una parata"
-
-msgid "training.reply.rise"
-msgstr "Al rialzo"
-
-msgid "training.reply.any"
-msgstr "Ogni volta che si riprende"
-
-msgid "training.reply.block_count"
-msgstr "Dopo più parate"
-
 msgid "training.reply.blocks"
 msgstr "Parate prima della risposta"
 

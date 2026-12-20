@@ -82,7 +82,7 @@ inline bool ValidReplyPlans(const ReplyPlans& plans) {
 // The stun a reversal's plan answers, as StunTriggers takes it: On block with
 // a count over one waits for that many blocks in a row.
 inline int TriggerWhen(const DummyPlan& plan) { return plan.when == 2 && plan.blocks > 1 ? BlockCountReply : plan.when; }
-// The three reversals an old single plan stands for: its trigger on with its
+// The three reversals an old training.json's single plan stands for: its trigger on with its
 // values, the other two off with the same values, so turning one on later
 // keeps the numbers; only On block keeps the count. "Any of them" turns all three on; "after blocking" is On
 // block after one block, "after a number of blocks" On block after that many.
@@ -103,44 +103,9 @@ inline ReplyPlans MigratePlan(const DummyPlan& old, int source = AnySlotSource) 
     }
     return plans;
 }
-// The old single trigger the three stand for, numbered as DummyPlan::when:
-// 0 all off, 4 all three on with the same values, BlockCountReply On block
-// alone after more than one block, else the first that is on in the order
-// they are asked. What the phone remote's old Reply option and the legacy
-// fields of training.json show.
-inline int LegacyWhen(const ReplyPlans& plans) {
-    const DummyPlan& wake = plans[Reversal::WakeUp], & block = plans[Reversal::OnBlock], & hit = plans[Reversal::OnHit];
-    const auto same = [](const DummyPlan& a, const DummyPlan& b) {
-        return a.chance == b.chance && a.timing == b.timing && a.varyStance == b.varyStance;
-    };
-    if (wake.when && block.when && hit.when && block.blocks == 1 && same(wake, block) && same(wake, hit)) return 4;
-    if (!wake.when && block.when && !hit.when && block.blocks > 1) return BlockCountReply;
-    for (int i = 0; i < ReversalCount; ++i) if (ReversalOn(plans, i)) return ReversalWhen[i];
-    return 0;
-}
-// That old single plan: LegacyWhen, with the values of the first reversal
-// that is on (Wake-up when none is) and On block's count.
-inline DummyPlan LegacyPlan(const ReplyPlans& plans) {
-    int first = 0;
-    while (first < ReversalCount && !ReversalOn(plans, first)) ++first;
-    DummyPlan plan = plans.by[first < ReversalCount ? first : 0].plan;
-    plan.when = LegacyWhen(plans); plan.blocks = plans[Reversal::OnBlock].blocks;
-    return plan;
-}
-// A value set for all three reversals at once (the old menu's rows, the
-// phone's options without a reversal in their name).
+// A value the three reversals share (the order of the choices), set for all three.
 template <class Value, class Field>
 void SetReplyValue(ReplyPlans& plans, Field DummyPlan::* field, Value value) {
     for (auto& reversal : plans.by) reversal.plan.*field = static_cast<Field>(value);
-}
-// The old single trigger chosen again (the phone's Reply option, the old
-// menu's row): the plans it migrates to over the current values, keeping
-// what each reversal replies with. A block count asks for two blocks at least.
-inline ReplyPlans WithLegacyWhen(const ReplyPlans& plans, int when) {
-    DummyPlan old = LegacyPlan(plans); old.when = when;
-    if (when == BlockCountReply && old.blocks < 2) old.blocks = 2;
-    ReplyPlans result = MigratePlan(old);
-    for (int i = 0; i < ReversalCount; ++i) result.by[i].source = plans.by[i].source;
-    return result;
 }
 } }

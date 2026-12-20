@@ -3039,21 +3039,6 @@ msgstr "Vlevo a Vpravo mění; ve hře platí hned."
 msgid "training.reply"
 msgstr "Odpověď figuríny"
 
-msgid "training.reply.hit"
-msgstr "Po přerušeném kombu"
-
-msgid "training.reply.block"
-msgstr "Po bloku"
-
-msgid "training.reply.rise"
-msgstr "Při vstávání"
-
-msgid "training.reply.any"
-msgstr "Vždy po zotavení"
-
-msgid "training.reply.block_count"
-msgstr "Po několika blocích"
-
 msgid "training.reply.blocks"
 msgstr "Bloky před odpovědí"
 

@@ -3039,21 +3039,6 @@ msgstr "Links en Rechts veranderen het; het geldt meteen in de game."
 msgid "training.reply"
 msgstr "Dummy-antwoord"
 
-msgid "training.reply.hit"
-msgstr "Na een gedropte combo"
-
-msgid "training.reply.block"
-msgstr "Na het blokken"
-
-msgid "training.reply.rise"
-msgstr "Bij het opstaan"
-
-msgid "training.reply.any"
-msgstr "Telkens als hij herstelt"
-
-msgid "training.reply.block_count"
-msgstr "Na een aantal blokken"
-
 msgid "training.reply.blocks"
 msgstr "Blokken voor het antwoord"
 

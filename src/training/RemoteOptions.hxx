@@ -110,17 +110,9 @@ inline const std::vector<Option>& Options() {
             {{0, "training.menu.rec.start.standby", {}}, {1, "training.menu.rec.start.first_input", {}}}, Member(&Settings::recording, &RecordingStart::onFirstInput)));
         all.push_back(Lab("recCountdown", "training.menu.rec.countdown", Tab::Dummy, slotsSection,
             {{0, "common.off", {}}, {1, nullptr, "1 s"}, {3, nullptr, "3 s"}, {5, nullptr, "5 s"}}, Member(&Settings::recording, &RecordingStart::countdown)));
-        // The reply. Its old options first, over the three reversals: the one
-        // trigger they stand for (LegacyWhen; choosing one migrates to it), On
-        // block's count, and values that write all three. Then each reversal's own.
+        // The reply: On block's count, then each reversal's own options.
         const auto reply = [&](std::string id, const char* label, const char* section, std::vector<Choice> choices, std::function<int(Settings&, const int*)> access) {
             all.push_back(Lab(std::move(id), label, Tab::Reply, section, std::move(choices), std::move(access)));
-        };
-        const auto shared = [](auto field) {
-            return [field](Settings& s, const int* set) {
-                if (set) SetReplyValue(s.plans, field, *set);
-                return static_cast<int>(LegacyPlan(s.plans).*field);
-            };
         };
         const auto own = [](int reversal, auto field) {
             return [reversal, field](Settings& s, const int* set) {
@@ -130,8 +122,6 @@ inline const std::vector<Option>& Options() {
             };
         };
         const char* const replySection = "training.reply";
-        reply("replyWhen", "training.reply", replySection, {{0, "common.off", {}}, {1, "training.reply.hit", {}}, {2, "training.reply.block", {}}, {3, "training.reply.rise", {}}, {4, "training.reply.any", {}}, {BlockCountReply, "training.reply.block_count", {}}},
-            [](Settings& s, const int* set) { if (set) s.plans = WithLegacyWhen(s.plans, *set); return LegacyWhen(s.plans); });
         {
             std::vector<Choice> blocks;
             for (int n = 1; n <= MaxReplyBlocks; ++n) blocks.push_back({n, nullptr, std::to_string(n)});
@@ -140,9 +130,6 @@ inline const std::vector<Option>& Options() {
         const std::vector<Choice> chance = Numbers({25, 50, 75, 100}, "%");
         std::vector<Choice> timing;
         for (int t = MinReplyTiming; t <= MaxReplyTiming; ++t) timing.push_back({t, nullptr, (t > 0 ? "+" : "") + std::to_string(t) + " f"});
-        reply("replyChance", "training.reply.chance", replySection, chance, shared(&DummyPlan::chance));
-        reply("replyTiming", "training.reply.timing", replySection, timing, shared(&DummyPlan::timing));
-        reply("replyStance", "training.reply.vary_stance", replySection, OffOn(), shared(&DummyPlan::varyStance));
         // Each reversal, a section of its own: on or off, what it replies with, and its values.
         struct Named { const char* suffix; const char* section; const char* on; };
         static const Named named[ReversalCount] = {{"Wake", "training.menu.rev.mode.wake", "training.menu.rev.wake.on"},

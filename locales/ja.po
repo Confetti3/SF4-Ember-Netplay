@@ -3039,21 +3039,6 @@ msgstr "左右で変更します。すぐにゲームに反映されます。"
 msgid "training.reply"
 msgstr "ダミーの反撃"
 
-msgid "training.reply.hit"
-msgstr "コンボを落とした後"
-
-msgid "training.reply.block"
-msgstr "ガード後"
-
-msgid "training.reply.rise"
-msgstr "起き上がり"
-
-msgid "training.reply.any"
-msgstr "復帰するたび"
-
-msgid "training.reply.block_count"
-msgstr "指定回数ガード後"
-
 msgid "training.reply.blocks"
 msgstr "反撃までのガード数"
 
