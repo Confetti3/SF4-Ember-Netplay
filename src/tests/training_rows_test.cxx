@@ -231,6 +231,21 @@ int main() {
     CHECK(Entry(Entries("reply", context), "rev.carousel")->value == std::string(loc::T("training.menu.rev.mode.wake")) + ": " + loc::T("common.on"));
     CHECK(Apply(Adjust("rev.carousel", 1), context) && ReversalMode() == 1 && Ids(Entries("reply", context))[1] == "rev.block.on");
     ReversalMode() = 0;
+    // A reversal's rows and the phone's options are one setting: each value
+    // the phone writes is the row's choice at the same place.
+    for (const auto& row : Rows()) {
+        if (std::strcmp(row.page, "reply") || !row.phone || !row.get) continue;
+        const auto* option = training::remote::FindOption(row.phone);
+        CHECK_MSG(option && option->lab, "%s", row.id);
+        if (!option || !option->lab) continue;
+        for (std::size_t k = 0; k < option->choices.size(); ++k) {
+            training::remote::Settings phone{lab.meter, lab.plans, lab.check, lab.recording};
+            CHECK(training::remote::WriteLab(phone, row.phone, option->choices[k].value));
+            lab.plans = phone.plans;
+            CHECK_MSG(row.get(context) == static_cast<int>(k), "%s %d", row.id, static_cast<int>(k));
+        }
+    }
+    lab.plans = {};
     // Restore default on Reversal Settings turns the reversals off and keeps
     // On block's count, which is the Dummy tab's.
     lab.plans.blocks = 3; lab.plans.order = training::Order::InOrder;

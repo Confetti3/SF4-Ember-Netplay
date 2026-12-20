@@ -11,8 +11,14 @@ using training::ReversalCount;
 const char* const ModeKeys[ReversalCount] = {"training.menu.rev.mode.wake", "training.menu.rev.mode.block", "training.menu.rev.mode.hit"};
 const char* const OnKeys[ReversalCount] = {"training.menu.rev.wake.on", "training.menu.rev.block.on", "training.menu.rev.hit.on"};
 const char* const Suffix[ReversalCount] = {"Wake", "Block", "Hit"};
+using training::ReversalSetting;
 training::ReversalPlan& By(int trigger) { return training_lab::State().plans.by[trigger]; }
-bool On(int trigger) { return By(trigger).on; }
+// One setting of a reversal, read and set through the accessor the phone's options use too.
+int Value(int trigger, ReversalSetting setting) { return training::ReversalValue(By(trigger), setting); }
+void SetValue(const RowContext& c, int trigger, ReversalSetting setting, int value) { training::ReversalValue(By(trigger), setting, &value); CommitPlans(c); }
+Read Reading(int trigger, ReversalSetting setting) { return [trigger, setting](const RowContext&) { return Value(trigger, setting); }; }
+Write Writing(int trigger, ReversalSetting setting) { return [trigger, setting](const RowContext& c, int value) { SetValue(c, trigger, setting, value); }; }
+bool On(int trigger) { return Value(trigger, ReversalSetting::On) != 0; }
 std::string Mode(int trigger) { return loc::T(ModeKeys[trigger]); }
 // The reply's slots as "On, ]HP[ x3" so a screen reader says all of it.
 std::string SlotText(const training::ReplySlotSetting& slot) {
@@ -56,11 +62,11 @@ std::vector<TrainingRow> ReversalRows() {
         const std::string phone = Suffix[t];
         auto on = OfTrigger(Switch(Intern(id + "on"), "reply", OnKeys[t], "training.menu.rev.on.detail",
             [t](const RowContext&) { return On(t); },
-            [t](const RowContext& c, bool value) { By(t).on = value; CommitPlans(c); }), t, false);
+            [t](const RowContext& c, bool value) { SetValue(c, t, ReversalSetting::On, value); }), t, false);
         on.phone = Intern("reply" + phone + "On");
         rows.push_back(on);
         auto with = OfTrigger(Pick(Intern(id + "with"), "reply", "training.menu.rev.with", "training.menu.rev.with.detail", Replies,
-            [t](const RowContext&) { return By(t).source; }, [t](const RowContext& c, int value) { By(t).source = value; CommitPlans(c); }), t, true);
+            Reading(t, ReversalSetting::Source), Writing(t, ReversalSetting::Source)), t, true);
         with.phone = Intern("replyWith" + phone);
         // Nothing to play: no typed slot on and no recording on.
         const auto base = with.describe;
@@ -76,16 +82,17 @@ std::vector<TrainingRow> ReversalRows() {
                 for (int n = training::MinReplyTiming; n <= training::MaxReplyTiming; ++n) options.push_back({n, (n > 0 ? "+" : "") + std::to_string(n) + " f"});
                 return options;
             },
-            [t](const RowContext&) { return By(t).timing; }, [t](const RowContext& c, int value) { By(t).timing = value; CommitPlans(c); }), t, true);
+            Reading(t, ReversalSetting::Timing), Writing(t, ReversalSetting::Timing)), t, true);
         timing.phone = Intern("replyTiming" + phone);
         rows.push_back(timing);
         auto chance = OfTrigger(Pick(Intern(id + "chance"), "reply", "training.reply.chance", "training.reply.chance.detail",
             [](const RowContext&) { return Numbered({25, 50, 75, 100}, "%"); },
-            [t](const RowContext&) { return By(t).chance; }, [t](const RowContext& c, int value) { By(t).chance = value; CommitPlans(c); }), t, true);
+            Reading(t, ReversalSetting::Chance), Writing(t, ReversalSetting::Chance)), t, true);
         chance.phone = Intern("replyChance" + phone);
         rows.push_back(chance);
         auto stance = OfTrigger(Switch(Intern(id + "stance"), "reply", "training.reply.vary_stance", "training.reply.vary_stance.detail",
-            [t](const RowContext&) { return By(t).varyStance; }, [t](const RowContext& c, bool value) { By(t).varyStance = value; CommitPlans(c); }), t, true);
+            [t](const RowContext&) { return Value(t, ReversalSetting::Stance) != 0; },
+            [t](const RowContext& c, bool value) { SetValue(c, t, ReversalSetting::Stance, value); }), t, true);
         stance.phone = Intern("replyStance" + phone);
         rows.push_back(stance);
     }
