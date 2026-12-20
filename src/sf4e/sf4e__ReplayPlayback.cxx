@@ -61,8 +61,11 @@ sf4e::takeover::Phase s_takeoverSeen = sf4e::takeover::Phase::Off;
 bool s_reachedFight = false;
 // The ways the detour went this battle, each logged the first time (in-game check 7).
 unsigned s_loggedRoutes = 0;
-// Kept for the game's run: the lanes stay as the player last left them.
-bool s_lanesOn = false;
+// Kept for the game's run: the lanes and the bar stay as the player last left them.
+bool s_lanesOn = false, s_barHidden = false;
+// When the last command was taken, in seconds (-1: none this playback): snapshots are taken while the controls are in use.
+double s_commandAt = -1;
+double Now() { return GetTickCount64() / 1000.0; }
 // The lanes: the file asked for, the request's revision, the lanes.
 std::string s_laneFile;
 std::uint64_t s_laneRevision = 0;
@@ -72,12 +75,13 @@ std::shared_ptr<const sf4e::replaylane::Lanes> s_lanes;
 namespace camera = sf4e::training::camera;
 using fSystem = sf4e::Game::Battle::System;
 
-// Snapshots of the replay while the video editor is open, one as it opens and then one each s_snaps.Every() frames, so a
-// jump back loads the nearest one before the frame and plays on from it. The memento guard's ownership table holds
+// Snapshots of the replay, one each s_snaps.Every() frames while they are wanted (ReplayTransport.hxx: SnapshotWanted:
+// the video editor open, each round's start, the controls in use), so a jump back loads the nearest one before the
+// frame and plays on from it. The memento guard's ownership table holds
 // about 2000 payloads and a state takes 86 to 90 (the 24th snapshot ran it out, 52 seconds into a fight), so the ring is
 // judged by the claims it holds, not by a count (ReplaySnapshotRing.hxx); when it is full every other one of a round is
-// freed and the spacing doubles, which covers the round more coarsely instead of failing. A jump never leaves its round,
-// so a new round frees the earlier rounds' snapshots. The recorder's cursor is part of a state (SaveState::Save takes the
+// freed and the spacing doubles, which covers the round more coarsely instead of failing. A new round frees the other rounds'
+// snapshots but each one's earliest, where the replay's start and the previous round go. The recorder's cursor is part of a state (SaveState::Save takes the
 // recorder), so loading one puts the playback back with the fighters. A state never outlives its battle: CloseBattle
 // frees them all. A snapshot is optional to the match (Stake::Optional): when its save or release fails it is lost alone,
 // no netplay abort follows, and the replay plays on.
@@ -119,7 +123,7 @@ void BeginSession() {
 	s_pad.Reset(); s_padActive = false; s_deviceKnown = false;
 	s_picker.Reset();
 	sf4e::replaytakeover::End(false);
-	s_meterFlipped = false; s_round = -1; s_takeoverSeen = sf4e::takeover::Phase::Off; s_reachedFight = false; s_loggedRoutes = 0;
+	s_meterFlipped = false; s_commandAt = -1; s_round = -1; s_takeoverSeen = sf4e::takeover::Phase::Off; s_reachedFight = false; s_loggedRoutes = 0;
 	Leave();
 }
 
@@ -144,6 +148,39 @@ void NoteRoute(int route, const char* what) {
 int s_seekTicks = 0;
 constexpr int kSeekGiveUp = 1200;
 
+
+// A jump to a place: one ahead is played to at speed (Forward); one behind waits for the nearest snapshot at or before
+// it to load in BeforeUpdate (Back), then is played to. SeekMore (below) does the playing.
+void SeekTo(const sf4e::replay::Recorder& recorder, int now, transport::Place to, bool play) {
+	camera::Control& phone = camera::Phone();
+	if (to.round > recorder.round || (to.round == recorder.round && to.frame >= now)) {
+		phone.SetGoal(to.round, to.frame, play); phone.SetSeek(camera::Seek::Forward); s_seekTicks = 0;
+	}
+	else if (const Snap* best = s_snaps.Best(to.round, to.frame)) {
+		phone.SetGoal(to.round, to.frame, play); phone.SetSeek(camera::Seek::Back); s_seekTicks = 0;
+		spdlog::info("Camera: jumping back to frame {} of round {} from the snapshot at {}", to.frame, to.round + 1, best->frame);
+	}
+	else spdlog::info("Camera: no snapshot reaches back to frame {} of round {}", to.frame, to.round + 1);
+}
+
+// The bar's jumps (ReplayTransport.hxx: Jump), from where the battle stands or where a jump is already going, so quick
+// presses add up. A frame back pauses first, as a step does.
+void JumpBy(Command command, const sf4e::replay::Recorder& recorder, int now) {
+	camera::Control& phone = camera::Phone();
+	transport::JumpFrom from;
+	int goalRound = 0, goalFrame = 0;
+	from.at = phone.Goal(goalRound, goalFrame) ? transport::Place{goalRound, goalFrame} : transport::Place{recorder.round, now};
+	from.paused = s_transport.Paused();
+	for (int r = 0; r < transport::kRounds; ++r) {
+		from.roundFrames[r] = recorder.streams[r].frames;
+		const Snap* first = s_snaps.Earliest(r);
+		from.earliest[r] = first ? first->frame : -1;
+	}
+	transport::JumpGoal goal;
+	if (!transport::Jump(command, from, goal)) return;
+	if (!goal.play && !s_transport.Paused()) s_transport.Apply(Command::TogglePause);
+	SeekTo(recorder, now, goal.to, goal.play);
+}
 
 struct Cadence : rSystem {
 	void Run();
@@ -209,12 +246,21 @@ void Cadence::Run() {
 			if (s_picker.Apply(command, s_transport, step)) sf4e::replaytakeover::Ask(step);
 			break;
 		}
-		case transport::Kind::Transport: s_transport.Apply(command); break;
+		case transport::Kind::Transport:
+			switch (command) {
+			case Command::StepBack: case Command::ToStart: case Command::ToEnd: case Command::PreviousRound: case Command::NextRound:
+				if (recorder) JumpBy(command, *recorder, rSystem::GetNumFramesSimulated_FixedPoint(system)->integral);
+				break;
+			default: s_transport.Apply(command); break;
+			}
+			break;
 		case transport::Kind::Layer:
-			if (command == Command::Meter) s_meterFlipped = !s_meterFlipped; else s_lanesOn = !s_lanesOn;
+			if (command == Command::Meter) s_meterFlipped = !s_meterFlipped;
+			else if (command == Command::HideBar) s_barHidden = !s_barHidden;
+			else s_lanesOn = !s_lanesOn;
 			break;
 		}
-		++s_view.taken;
+		++s_view.taken; s_commandAt = Now();
 		return true;
 	};
 	// The game's Select, pressed before this call, comes first. It is read under Ember's controls only, and not on the
@@ -241,12 +287,7 @@ void Cadence::Run() {
 		want = (std::max)(0, (std::min)(want, phone.Total() - 1));
 		// Before the first snapshot there is nowhere to go back to: the nearest place is the first one.
 		if (want < phone.Frame() && phone.Floor() > want) want = phone.Floor();
-		if (want >= phone.Frame()) { phone.SetGoal(recorder->round, want, play); phone.SetSeek(camera::Seek::Forward); s_seekTicks = 0; }
-		else if (const Snap* best = s_snaps.Best(recorder->round, want)) {
-			phone.SetGoal(recorder->round, want, play); phone.SetSeek(camera::Seek::Back); s_seekTicks = 0;
-			spdlog::info("Camera: jumping back to frame {} from the snapshot at {}", want, best->frame);
-		}
-		else spdlog::info("Camera: no snapshot reaches back to frame {}", want);
+		SeekTo(*recorder, phone.Frame(), {recorder->round, want}, play);
 	}
 	if (phone.GetSeek() != camera::Seek::None && ++s_seekTicks > kSeekGiveUp) { spdlog::warn("Camera: the jump did not reach its frame"); phone.ClearGoal(); }
 	// Reaching the fight shows the strip once, so the controls are seen.
@@ -284,6 +325,7 @@ void Cadence::Run() {
 	s_view.divisor = s_transport.Divisor();
 	s_view.meter = sf4e::replaystore::MeterWanted() != s_meterFlipped;
 	s_view.lanes = s_lanesOn;
+	s_view.barHidden = s_barHidden;
 	s_view.takeover = context.takeover;
 	s_view.plan = sf4e::replaytakeover::GetPlan();
 	s_view.picker = s_picker.Shown();
@@ -369,12 +411,17 @@ void sf4e::replayplayback::BeforeUpdate(Dimps::Game::Battle::System* system) {
 		phone.SetSeek(camera::Seek::Forward);
 		return;
 	}
-	// Only under Ember's controls and while the video editor is open (the game shows an icon at each save); an export plays untouched.
-	if (!s_view.armed || s_snapsBroken || phone.GetSeek() != camera::Seek::None || !phone.Editing()) return;
+	// Only under Ember's controls, and only while they are wanted: the game shows an icon at each save. An export plays
+	// untouched; a jump back's snapshot is loading.
+	if (!s_view.armed || s_snapsBroken || phone.GetSeek() == camera::Seek::Back) return;
 	const int frame = rSystem::GetNumFramesSimulated_FixedPoint(system)->integral;
 	if (frame < 0) return;
 	s_snaps.DropUnusable(FreeSnap);
 	if (!s_snaps.Due(recorder->round, frame)) return;
+	const bool going = phone.GetSeek() == camera::Seek::Forward && phone.Goal(goalRound, goalFrame) && goalRound == recorder->round;
+	if (!transport::SnapshotWanted(phone.Editing(), !s_snaps.Best(recorder->round, frame), s_transport.Paused(), s_transport.Divisor(),
+			s_commandAt < 0 ? -1 : Now() - s_commandAt, going ? goalFrame - frame : -1, s_snaps.Every()))
+		return;
 	if (s_snaps.NeedsThinning()) s_snaps.Thin(FreeSnap);
 	auto snap = std::make_unique<Snap>();
 	snap->round = recorder->round; snap->frame = frame;
@@ -430,7 +477,8 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 	unsigned held = 0, physical = 0;
 	const bool pad = listening && connected && deviceType == input::PadXInput &&
 		Dimps::Pad::ReadController(deviceType, deviceIndex, held, &physical);
-	s_view.padHeld = pad ? physical : 0;
+	// The left stick's Left and Right step too: the game's mapped word has them where the D-pad's are (PadKind.hxx).
+	physical |= held & (input::PhysicalLeft | input::PhysicalRight);
 	if (!pad) s_padActive = false;
 	else if (!s_padActive) {
 		// Buttons already down when the playback starts are not presses.
@@ -441,9 +489,9 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 		// Under the game's pause menu the pad asks for nothing, so no press
 		// made there waits to act once the menu closes. While the player has a
 		// fighter its buttons are the fighter's, all but Back; the side picker has its own (ReplayPad).
-		// With the video editor open the editor's replay bar reads the pad instead.
+		// With the video editor open the pad asks for nothing: the editor takes the mouse and the keyboard.
 		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase(), s_view.picker, camera::Phone().Editing());
-		const int count = s_pad.Sample(physical, GetTickCount64() / 1000.0, mode, commands);
+		const int count = s_pad.Sample(physical, Now(), mode, commands);
 		for (int i = 0; i < count; i++) Submit(commands[i], Device::Pad, s_view.session);
 	}
 

@@ -17,16 +17,15 @@
 // section (MusicPanel.hxx: DrawMusicSection), all it shows at the menus and
 // in rooms. Which views it offers is PanelViews.hxx's rule. Its key (Home by default, Settings changes it) opens and
 // closes it, with Ember's menu shown or not: it takes the pointer and the
-// keyboard; the pad only in the video editor (CameraTimeline.cxx), where the replay controls' own pad stands down.
+// keyboard, never the pad: the replay controls' own pad stands down while the video editor is open.
 namespace sf4e { namespace ui {
 class OverlayPresentation;
 // During a replay the timeline is drawn under the picture: `replay` is the playback's controls (on: the replay is
-// playing under Ember's controls, not exporting), `send` carries a pause or step to them. The video editor reads the
-// pad from `padHeld` (replaytransport::View::padHeld) and draws the rounds from `round` and `roundFrames`.
+// playing under Ember's controls, not exporting), `send` carries a pause or step to them. The video editor draws the
+// rounds from `round` and `roundFrames`.
 struct ReplayBar {
     bool on = false; bool paused = false; int divisor = 1; bool lanes = false, lanesKnown = false, meter = false;
     std::function<void(replaytransport::Command)> send;
-    std::uint32_t padHeld = 0;
     int round = 0;
     int roundFrames[replaytransport::kRounds] = {};
 };

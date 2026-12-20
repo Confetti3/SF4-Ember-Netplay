@@ -78,11 +78,14 @@ public:
 	void DropUnusable(Release release) {
 		Drop([](const Snap& snap) { return !snap.Usable(); }, release);
 	}
-	// A new round: the earlier rounds' snapshots can never be loaded, and the spacing starts over.
+	// Another round plays: of every other round only its earliest snapshot is kept, where the replay's start and
+	// LB's previous round go (ReplayTransport.hxx: Jump), and the spacing starts over.
 	template <class Release>
 	void DropOtherRounds(int round, Release release) {
 		const std::size_t before = snaps_.size();
-		Drop([round](const Snap& snap) { return snap.round != round; }, release);
+		std::vector<const Snap*> firsts;
+		for (const auto& snap : snaps_) if (snap->round != round && Earliest(snap->round) == snap.get()) firsts.push_back(snap.get());
+		Drop([&](const Snap& snap) { return snap.round != round && std::find(firsts.begin(), firsts.end(), &snap) == firsts.end(); }, release);
 		if (snaps_.size() != before) every_ = kFirstEvery;
 	}
 	template <class Release>

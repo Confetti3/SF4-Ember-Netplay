@@ -101,14 +101,16 @@ static void TestThinningRules() {
 	CHECK(many.NeedsThinning());
 }
 
-// A new round frees the old rounds' snapshots and starts the spacing over; thinning keeps each round's first.
+// A new round frees the old rounds' snapshots but each one's earliest and starts the spacing over; thinning keeps each round's first.
 static void TestRounds() {
 	Fixture fixture;
 	for (int frame = 0; frame < 120 * 20; frame += 120) CHECK(fixture.Play(0, frame, 90));
 	CHECK(fixture.ring.Every() > rs::kFirstEvery);
 	const size_t before = fixture.released;
 	fixture.ring.DropOtherRounds(1, fixture.Releaser());
-	CHECK(fixture.ring.Empty() && fixture.table.Size() == 0 && fixture.released > before && fixture.ring.Every() == rs::kFirstEvery);
+	// Round 1 keeps only its earliest, where the replay's start and the previous round go.
+	CHECK(fixture.ring.Size() == 1 && fixture.ring.Earliest(0) && fixture.ring.Earliest(0)->frame == 0 && fixture.released > before &&
+		fixture.ring.Every() == rs::kFirstEvery);
 	for (int frame = 30; frame < 30 + 120 * 100; frame += 120) CHECK(fixture.Play(1, frame, 90));
 	CHECK(fixture.ring.Earliest(1) && fixture.ring.Earliest(1)->frame == 30);
 	// The same round again frees nothing.

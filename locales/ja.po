@@ -6890,9 +6890,6 @@ msgstr "再生"
 msgid "replays.controls.pause"
 msgstr "一時停止"
 
-msgid "replays.controls.step"
-msgstr "コマ送り"
-
 msgid "replays.controls.speed"
 msgstr "速度"
 
@@ -6916,6 +6913,12 @@ msgstr "ラウンド{0}"
 
 msgid "replays.controls.frame"
 msgstr "{0}フレーム"
+
+msgid "replays.controls.previous_round"
+msgstr "前のラウンド"
+
+msgid "replays.controls.next_round"
+msgstr "次のラウンド"
 
 msgid "replays.takeover.take"
 msgstr "操作を引き継ぐ"
@@ -6982,18 +6985,6 @@ msgstr "キーを削除"
 
 msgid "camera.pad.undo_delete"
 msgstr "削除を取り消す"
-
-msgid "camera.pad.panel"
-msgstr "パネル"
-
-msgid "camera.pad.timeline"
-msgstr "タイムライン"
-
-msgid "camera.pad.move"
-msgstr "移動"
-
-msgid "camera.pad.press"
-msgstr "決定"
 
 msgid "camera.pad.free_camera"
 msgstr "フリーカメラ"

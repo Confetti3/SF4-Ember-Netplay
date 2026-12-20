@@ -6890,9 +6890,6 @@ msgstr "Odtwórz"
 msgid "replays.controls.pause"
 msgstr "Pauza"
 
-msgid "replays.controls.step"
-msgstr "Krok"
-
 msgid "replays.controls.speed"
 msgstr "Prędkość"
 
@@ -6916,6 +6913,12 @@ msgstr "Runda {0}"
 
 msgid "replays.controls.frame"
 msgstr "Klatka {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Poprzednia runda"
+
+msgid "replays.controls.next_round"
+msgstr "Następna runda"
 
 msgid "replays.takeover.take"
 msgstr "Przejmij"
@@ -6982,18 +6985,6 @@ msgstr "Usuń klucz"
 
 msgid "camera.pad.undo_delete"
 msgstr "Cofnij usunięcie"
-
-msgid "camera.pad.panel"
-msgstr "Panel"
-
-msgid "camera.pad.timeline"
-msgstr "Oś czasu"
-
-msgid "camera.pad.move"
-msgstr "Ruch"
-
-msgid "camera.pad.press"
-msgstr "Naciśnij"
 
 msgid "camera.pad.free_camera"
 msgstr "Wolna kamera"

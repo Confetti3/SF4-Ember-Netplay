@@ -13,7 +13,9 @@
 ## Changes you may notice
 
 - The Video, Camera and Music panel key moved from F12 to Home for everyone, because Steam takes F12 for screenshots. Settings > Accessibility > Help > Video, Camera and Music key picks Home, End, Pause or F12.
-- In a replay under Ember's controls, the game's Select no longer sets half speed. It opens a Player 1 / Player 2 picker to take over the replay from that frame; Select or B shuts it. L3, R3, F6 and F7 still take a side at once.
+- In a replay under Ember's controls, the game's Select no longer sets half speed. It opens a Player 1 / Player 2 picker to take over the replay from that frame; Select or B shuts it. In the picker L3 and R3 take a side at once; F6 and F7 still do anywhere.
+- The pad's replay controls are laid out as in Street Fighter 6: X pauses or plays, Left and Right (D-pad or left stick) go a frame back or on, LT and RT go to the start and the end, LB and RB to the previous and next round, RS hides the bar. Speed moved from LB to Y and the input lanes from LT to B. On the keyboard Shift+F2 goes a frame back; the other new buttons take a click on the bar. Locally tested only.
+- The video editor takes the mouse and the keyboard only again; the pad no longer drives its bar or its panel.
 - In a replay taken over, the fighter following the replay blocks once the round goes on past the end of what the replay recorded, instead of standing still.
 - In Training, Back pressed while Left or Right is held now resets to that side's corner instead of to the saved position, and does not save. Hold Down too to put your own back to the wall. Back on its own resets and saves as before.
 - Input delay is chosen from 1 to 5 frames (2 to 5 with Lower input lag on). 0 is no longer offered, because with under one frame of combined delay your opponent's game stutters.

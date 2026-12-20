@@ -1,6 +1,5 @@
 #pragma once
 #include "CameraPanel.hxx"
-#include "PanelPadFocus.hxx"
 #include "ReplayBarInput.hxx"
 #include "../training/CameraControl.hxx"
 #include <imgui.h>
@@ -10,7 +9,7 @@
 #include <vector>
 
 // The F12 panel's own parts, shared by its two files: CameraPanel.cxx (the side panel and the frame) and
-// CameraTimeline.cxx (the video editor's replay bar, its timeline and the editor's pad and keys). Nothing else
+// CameraTimeline.cxx (the video editor's replay bar, its timeline and the editor's keys). Nothing else
 // includes this.
 namespace sf4e { namespace ui { namespace camerapanel {
 namespace camera = sf4e::training::camera;
@@ -32,7 +31,7 @@ const char* Widest(std::initializer_list<const char*> labels);
 Button Toggle(bool on, const char* onLabel, const char* offLabel, std::function<void()> press);
 float ButtonWidth(const char* label);
 float ButtonWidth(const Button& button);
-// Draws the button `width` wide and presses it, by the pointer or, lit on the pad's rows, by A.
+// Draws the button `width` wide and presses it by the pointer.
 void Draw(const Button& button, float width);
 float RunWidth(const std::vector<Button>& run, float gap);
 void DrawRun(const std::vector<Button>& run);
@@ -46,22 +45,14 @@ void Jump(const ReplayBar& bar, int frame);
 void StepBack(const ReplayBar& bar, int frames);
 // Deletes the picked shot key, or with none picked brings the last deleted back (replaybar::DeleteOrUndo).
 void RemoveKey(const camera::Settings& s);
-// The panel's rows under the pad: the light, and what the pad did to the lit row this frame.
 // The key that opens and closes the panel, as the preferences name it (PanelKeyName order); the video
 // editor leaves it to the panel.
 ImGuiKey PanelImGuiKey();
-PanelPadFocus& PadRows();
-struct RowInput { bool press = false; int adjust = 0; };
-RowInput& PadRowInput();
-// Takes the next row on the pad's list: true when it is lit. Call before drawing it (a header opens by it).
-bool NextRow();
-// Draws the light round the item just drawn, and scrolls it into view as the light reaches it.
-void Light(bool lit);
 // The timeline shrunk to its first row.
 extern bool barMin;
 
 // The timeline under a replay (CameraTimeline.cxx): its first row (the replay bar, the place, the shot's buttons),
-// the round's bar with the shot keys, the rounds over it and the prompts under it.
+// the round's bar with the shot keys, the rounds over it and the keys' prompts under it.
 struct TimelineRow {
     std::vector<Button> shot;
     std::string place;
@@ -74,13 +65,12 @@ float RowNeed(const TimelineRow& row, float unit);
 // The timeline's height at `unit`, measured outside the panel's windows.
 float TimelineHeight(float unit);
 void DrawTimeline(const camera::Settings& s, const ReplayBar& bar, const TimelineRow& row, float unit, float height);
-// The editor's own pad and keys this frame: the bar's controls, the shot keys', and the panel's rows'.
-// `pad`: the editor reads the pad now (the game window has the focus).
-void EditorInput(const camera::Settings& s, const ReplayBar& bar, bool pad);
-// The editor starts over as it opens: the timeline has the pad, nothing is hidden, held buttons are not presses.
-void EditorOpened(const ReplayBar& bar);
-// What the pad moves now, and whether RS (or H) hid the editor.
-replaybar::Focus PadFocus();
+// The editor's own keys this frame: the bar's controls and the shot keys'. `keys`: the editor reads the keyboard
+// now (the game window has the focus).
+void EditorInput(const camera::Settings& s, const ReplayBar& bar, bool keys);
+// The editor starts over as it opens: nothing is hidden.
+void EditorOpened();
+// Whether H hid the editor.
 bool EditorHidden();
 // While hidden: a line at the bottom saying how to bring it back, for a few seconds.
 void DrawHiddenHint(float unit);

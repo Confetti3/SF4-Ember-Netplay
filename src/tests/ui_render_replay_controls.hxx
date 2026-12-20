@@ -11,6 +11,7 @@
 #include "../ui/ReplaysView.hxx"
 #include <imgui.h>
 #include <algorithm>
+#include <cstring>
 #include <memory>
 namespace {
 template<class Draw>
@@ -21,7 +22,8 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     training.available=false;training.watching=false;training.leavingIn=0;
     layers={};layers.trainingHud=false;layers.showMatchHud=false;
     auto& replay=layers.replay;
-    replay.shown=true;replay.armed=true;replay.round=1;replay.cursor=2477;replay.inputsKnown=true;replay.stripAlpha=1;
+    replay.shown=true;replay.armed=true;replay.round=1;replay.cursor=1477;replay.inputsKnown=true;replay.stripAlpha=1;
+    replay.roundFrames[0]=2698;replay.roundFrames[1]=1778;replay.roundFrames[2]=2104;
     // The strip stays inside the screen.
     const auto checkStrip=[&](const char* what){
         Require(WindowDrawn("Replay strip"),what);
@@ -93,17 +95,30 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     replay.takeover=takeover::Phase::Off;replay.picker=false;replay.pickerSide=0;replay.paused=false;replay.pad=false;
     // The takeover's Retry, Back and Other take the transport's place, Retry lit only once the round is over.
     {
+        using replaytransport::Command;
         ReplayHudView view;view.armed=true;view.inputsKnown=true;
+        // The bar as SF6 lays it out, a click sending what its button does; the keyboard has F1, F2 and Shift+F2.
+        const auto bar=BarControls(view);
+        const Command order[]={Command::ToStart,Command::PreviousRound,Command::StepBack,Command::TogglePause,Command::Step,Command::NextRound,Command::ToEnd};
+        Require(bar.size()==7,"The replay bar did not have its seven buttons");
+        for(std::size_t i=0;i<bar.size();++i)Require(bar[i].command==order[i]&&!bar[i].label.empty(),"The replay bar's buttons were out of order or unnamed");
+        Require(bar[3].label==loc::T("replays.controls.pause")&&!std::strcmp(bar[3].glyph,"X")&&bar[3].key=="F1"&&bar[2].key=="Shift+F2"&&bar[4].key=="F2"&&
+            bar[1].label==loc::T("replays.controls.previous_round")&&!std::strcmp(bar[0].glyph,"LT")&&!std::strcmp(bar[6].glyph,"RT"),
+            "The replay bar did not name its buttons and keys");
         const auto played=StripControls(view);
-        Require(played.size()==7&&played[0].label==loc::T("replays.controls.pause")&&played[5].label==loc::T("replays.takeover.take"),
-            "The strip did not offer the transport and Take while the replay plays");
+        Require(played.size()==5&&played[0].command==Command::CycleSpeed&&played[1].command==Command::Inputs&&played[3].label==loc::T("replays.takeover.take"),
+            "The strip did not offer the speed, the layers and Take while the replay plays");
         // A click sends what the keys do: Take is Select, lit while its picker is open.
-        Require(played[0].command==replaytransport::Command::TogglePause&&played[5].command==replaytransport::Command::Select&&!played[5].lit,
-            "The strip's buttons did not carry their commands");
+        Require(played[3].command==Command::Select&&!played[3].lit,"The strip's buttons did not carry their commands");
         view.picker=true;
-        Require(StripControls(view)[5].lit,"Take was not lit while the side picker was open");
+        Require(StripControls(view)[3].lit,"Take was not lit while the side picker was open");
         view.picker=false;
+        // RS hides the bar: offered after a pad press, never in a takeover.
+        view.pad=true;
+        Require(StripControls(view).back().command==Command::HideBar,"The pad's strip did not offer RS to hide the bar");
+        view.pad=false;
         view.takeover=takeover::Phase::Playing;view.plan.other=takeover::Other::Block;
+        Require(BarControls(view).empty(),"A takeover drew the replay bar");
         const auto taken=StripControls(view);
         Require(taken[0].command==replaytransport::Command::TakeoverPrimary&&taken[1].command==replaytransport::Command::TakeoverSecondary,
             "A takeover's Retry and Back did not carry their commands");
@@ -126,6 +141,13 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         Require(!fed.lanes&&fed.stripAlpha==0,"The lanes showed the file's inputs while a takeover played");
         fill(takeover::Phase::RoundOver);
         Require(!fed.lanes&&fed.stripAlpha==1,"The strip did not stay up at a takeover's round end");
+        // RS hid the bar: paused it stays hidden; a takeover's controls show whatever it says.
+        playback.barHidden=true;playback.paused=true;
+        fill(takeover::Phase::Off);
+        Require(fed.stripAlpha==0,"The bar showed after RS hid it");
+        fill(takeover::Phase::RoundOver);
+        Require(fed.stripAlpha==1,"A hidden bar hid a takeover's controls");
+        playback.barHidden=false;playback.paused=false;
     }
     // The lanes: a few rows with presses and held buttons, both sides.
     replay.meter=false;training.watching=false;replay.lanes=true;

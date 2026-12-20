@@ -6890,9 +6890,6 @@ msgstr "Пуск"
 msgid "replays.controls.pause"
 msgstr "Пауза"
 
-msgid "replays.controls.step"
-msgstr "Шаг"
-
 msgid "replays.controls.speed"
 msgstr "Скорость"
 
@@ -6916,6 +6913,12 @@ msgstr "Раунд {0}"
 
 msgid "replays.controls.frame"
 msgstr "Кадр {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Предыдущий раунд"
+
+msgid "replays.controls.next_round"
+msgstr "Следующий раунд"
 
 msgid "replays.takeover.take"
 msgstr "Взять управление"
@@ -6982,18 +6985,6 @@ msgstr "Удалить ключ"
 
 msgid "camera.pad.undo_delete"
 msgstr "Отменить удаление"
-
-msgid "camera.pad.panel"
-msgstr "Панель"
-
-msgid "camera.pad.timeline"
-msgstr "Шкала времени"
-
-msgid "camera.pad.move"
-msgstr "Перемещение"
-
-msgid "camera.pad.press"
-msgstr "Нажать"
 
 msgid "camera.pad.free_camera"
 msgstr "Свободная камера"

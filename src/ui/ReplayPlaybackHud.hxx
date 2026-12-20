@@ -6,6 +6,7 @@
 #include "../common/ReplayInputLane.hxx"
 #include "../common/ReplayTakeover.hxx"
 #include "../common/ReplayTransport.hxx"
+#include "ReplayBarDraw.hxx"
 
 namespace sf4e { namespace ui {
 // The passive HUD over a replay the game plays: the control strip at the
@@ -19,14 +20,16 @@ struct ReplayHudView {
     // shows the chosen speed dimmed.
     bool armed = false, paused = false;
     int divisor = 1;
-    // The recorder's round (from 0) and cursor.
+    // The recorder's round (from 0) and cursor, and each round's recorded frames (0 past the last), for the bar's
+    // rounds and playhead.
     int round = 0;
     std::uint32_t cursor = 0;
+    int roundFrames[replaytransport::kRounds] = {};
     // The legend's glyphs: the pad's when its last control came from one.
     bool pad = false;
     // The replay's inputs are known, so the legend offers the lanes.
     bool inputsKnown = false;
-    // The strip's opacity (ReplayTransport.hxx: StripAlpha); 0 hides it.
+    // The strip's opacity (ReplayTransport.hxx: StripAlpha); 0 hides it, as RS does while the replay plays.
     float stripAlpha = 0;
     // A control was pressed outside the fight: "Controls work during the fight".
     bool unavailable = false;
@@ -56,7 +59,15 @@ private:
     std::uint32_t takenSeen_ = 0, refusedSeen_ = 0;
     double takenAt_ = -1, refusedAt_ = -1;
 };
-// One of the strip's buttons: its pad and keyboard keys, what it does, whether
+// One of the bar's seven buttons while the replay plays (ReplayTransport.hxx: kBarButtons): its icon, the pad's
+// glyph, its keyboard key (empty: the mouse and the pad only), its name and the command a click sends.
+struct BarControl {
+    replaybar::Icon icon;
+    const char* glyph;
+    std::string key, label;
+    replaytransport::Command command;
+};
+// One of the strip's other buttons: its pad and keyboard keys, what it does, whether
 // that is on (lit), whether its words are dimmed (Speed and Take outside the
 // fight), and the command a click on it sends, as its keys do.
 struct StripControl {
@@ -75,13 +86,19 @@ struct ReplayHudInput {
 // height over 900 lines, from 1 to 1.5), like the training HUD, not the menu's scale, so they take the same share
 // of the picture in a window of any size.
 float ReplayHudScale();
-// The strip's buttons: the transport's while the replay plays (Pause or Play,
-// Step, Speed, Inputs when they are known, Meter, Take, Other), and while the
-// player has a fighter the takeover's Retry, lit once the round is over, Back
-// and Other.
+// The bar's seven while the replay plays, laid out as SF6 lays out its replay
+// controls: the start (LT), the previous round (LB), a frame back (Left),
+// play or pause (X), a frame on (Right), the next round (RB), the end (RT).
+std::vector<BarControl> BarControls(const ReplayHudView& view);
+// The strip's other buttons: while the replay plays Speed (Y), Inputs (B)
+// when they are known, Meter, Take (Back) and Other (Up), and Hide (RS) after a
+// pad press; while the player has a fighter the takeover's Retry, lit once the
+// round is over, Back and Other.
 std::vector<StripControl> StripControls(const ReplayHudView& view);
-// The strip: a button per control, its keys over what it does, then the
-// place in the round, at the bottom centre.
+// The strip at the bottom centre. While the replay plays: the rounds with the
+// playhead over a row of the bar's seven, the other buttons and the place in
+// the round. While the player has a fighter: the takeover's buttons and the
+// place.
 // Over it, while it is open, the side picker: Player 1 and Player 2, the
 // chosen one lit, each with its keys, and the picker's own keys below. A
 // click on a strip button or a side sends its command.

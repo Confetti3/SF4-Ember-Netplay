@@ -134,7 +134,7 @@ public:
     bool Goal(int& round, int& frame) const { std::lock_guard<std::mutex> hold(goalLock_); round = goalRound_; frame = goalFrame_; return goal_; }
     void SetSeek(Seek state) { seek_ = static_cast<int>(state); }
     Seek GetSeek() const { return static_cast<Seek>(seek_.load()); }
-    // The earliest frame a jump back can reach: the first snapshot of the round (taken where the video editor opened, not at the fight's start).
+    // The earliest frame a jump back can reach: the first snapshot of the round (ReplayTransport.hxx: SnapshotWanted takes one at its start).
     void SetFloor(int frame) { floor_ = frame; }
     int Floor() const { return floor_; }
     // The video editor is open over a replay Ember plays (the panel's editor view, shown): the playback snapshots only then.

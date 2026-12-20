@@ -6489,9 +6489,6 @@ msgstr "Play"
 msgid "replays.controls.pause"
 msgstr "Pause"
 
-msgid "replays.controls.step"
-msgstr "Step"
-
 msgid "replays.controls.speed"
 msgstr "Speed"
 
@@ -6515,6 +6512,12 @@ msgstr "Round {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Previous round"
+
+msgid "replays.controls.next_round"
+msgstr "Next round"
 
 msgid "replays.takeover.take"
 msgstr "Take over"
@@ -6581,18 +6584,6 @@ msgstr "Delete key"
 
 msgid "camera.pad.undo_delete"
 msgstr "Undo delete"
-
-msgid "camera.pad.panel"
-msgstr "Panel"
-
-msgid "camera.pad.timeline"
-msgstr "Timeline"
-
-msgid "camera.pad.move"
-msgstr "Move"
-
-msgid "camera.pad.press"
-msgstr "Press"
 
 msgid "camera.pad.free_camera"
 msgstr "Free camera"
