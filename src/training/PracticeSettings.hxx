@@ -4,11 +4,13 @@
 #include "../common/TrainingShortcutFlags.hxx"
 #include "RecordingStart.hxx"
 #include "ReplyPlans.hxx"
+#include "../common/JsonField.hxx"
 #include "../common/ReplayTakeover.hxx"
 #include <algorithm>
 #include <array>
 #include <cstdint>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -34,16 +36,16 @@ inline std::array<int, 2> ReadPositionKeys(const nlohmann::json& keys) {
     if (result[0] >= 0 && result[0] == result[1]) result[1] = result[0] == 10 ? 1 : 10;
     return result;
 }
+// A value inside [low, high], or nothing: the range-or-fallback rule over a JsonField.
+inline std::optional<int> InRange(std::optional<int> value, int low, int high) {
+    return value && *value >= low && *value <= high ? value : std::nullopt;
+}
 // The Shortcut Settings On/Off flags (training.json "shortcuts"). A name that
 // is missing or is not a boolean stays On; an older file keeps the pad's Back
 // as keys.pad_back, read when shortcuts has none.
 inline input::ShortcutFlags ReadShortcutFlags(const nlohmann::json& shortcuts, const nlohmann::json& keys) {
     input::ShortcutFlags flags;
-    const auto flag = [](const nlohmann::json& object, const char* name, bool& value) {
-        if (!object.is_object()) return;
-        const auto found = object.find(name);
-        if (found != object.end() && found->is_boolean()) value = found->get<bool>();
-    };
+    const auto flag = [](const nlohmann::json& object, const char* name, bool& value) { value = JsonField<bool>(object, name).value_or(value); };
     flag(keys, "pad_back", flags.padBack); flag(shortcuts, "pad_back", flags.padBack);
     flag(shortcuts, "menu_tap", flags.menuTap); flag(shortcuts, "game_menu", flags.gameMenu);
     flag(shortcuts, "corner_dummy", flags.cornerDummy); flag(shortcuts, "corner_you", flags.cornerYou);
@@ -57,10 +59,9 @@ inline nlohmann::json ShortcutFlagsJson(const input::ShortcutFlags& flags) {
 // The Replay tab's Takeover countdown from training.json's "replay" object, in
 // seconds: a file from before it, or a length not offered, counts in for the default.
 inline int ReadTakeoverCountdown(const nlohmann::json& practice) {
-    const auto replay = practice.is_object() ? practice.value("replay", nlohmann::json()) : nlohmann::json();
-    const auto seconds = replay.is_object() ? replay.value("takeover_countdown", nlohmann::json()) : nlohmann::json();
-    return seconds.is_number_integer() && !(seconds.is_number_unsigned() && seconds.get<std::uint64_t>() > 60) && seconds.get<std::int64_t>() >= 0
-        ? takeover::CountInOrDefault(static_cast<int>(seconds.get<std::int64_t>())) : takeover::kCountInDefault;
+    const auto* replay = JsonMember(practice, "replay");
+    const auto seconds = replay ? InRange(JsonField<int>(*replay, "takeover_countdown"), 0, 60) : std::nullopt;
+    return seconds ? takeover::CountInOrDefault(*seconds) : takeover::kCountInDefault;
 }
 // A part of the HUD: its name in training.json, which is its row on the HUD
 // page too, and that row's label.
@@ -207,18 +208,9 @@ inline bool BuildSlotChoices(const ReplySlots& slots, std::vector<ReplyChoice>& 
     return true;
 }
 // An integer in training.json, or the fallback when it is missing, not an
-// integer or out of range. Compared as values: json compares a huge unsigned
-// number as if it were signed.
-inline int JsonInt(const nlohmann::json& object, const char* name, int low, int high, int fallback) {
-    if (!object.is_object()) return fallback;
-    const auto at = object.find(name);
-    if (at == object.end() || !at->is_number_integer()) return fallback;
-    if (at->is_number_unsigned()) {
-        const auto value = at->get<std::uint64_t>();
-        return high >= 0 && value <= static_cast<std::uint64_t>(high) && static_cast<int>(value) >= low ? static_cast<int>(value) : fallback;
-    }
-    const auto value = at->get<std::int64_t>();
-    return value >= low && value <= high ? static_cast<int>(value) : fallback;
+// integer or out of range.
+inline int RangedInt(const nlohmann::json& object, const char* name, int low, int high, int fallback) {
+    return InRange(JsonField<int>(object, name), low, high).value_or(fallback);
 }
 // The three reversals' names in training.json's reply object, in Reversal order.
 constexpr const char* ReversalKeys[ReversalCount] = {"wake", "block", "hit"};
@@ -230,22 +222,23 @@ constexpr const char* ReversalKeys[ReversalCount] = {"wake", "block", "hit"};
 // missing count is one block, or two for an old block count, as before.
 inline ReplyPlans ReadReplyPlans(const nlohmann::json& reply) {
     DummyPlan old;
-    old.when = JsonInt(reply, "when", 0, ReplyTriggers - 1, 0); old.blocks = JsonInt(reply, "blocks", 1, MaxReplyBlocks, old.when == BlockCountReply ? 2 : 1);
-    old.chance = JsonInt(reply, "chance", 25, 100, 100); old.timing = JsonInt(reply, "timing", MinReplyTiming, MaxReplyTiming, 0);
-    old.varyStance = reply.is_object() && reply.value("vary_stance", nlohmann::json(false)) == true;
-    old.order = static_cast<Order>(JsonInt(reply, "order", 0, 1, 0));
-    const bool split = reply.is_object() && std::any_of(std::begin(ReversalKeys), std::end(ReversalKeys), [&](const char* key) { return reply.contains(key); });
+    old.when = RangedInt(reply, "when", 0, ReplyTriggers - 1, 0); old.blocks = RangedInt(reply, "blocks", 1, MaxReplyBlocks, old.when == BlockCountReply ? 2 : 1);
+    old.chance = RangedInt(reply, "chance", 25, 100, 100); old.timing = RangedInt(reply, "timing", MinReplyTiming, MaxReplyTiming, 0);
+    old.varyStance = JsonField<bool>(reply, "vary_stance").value_or(false);
+    old.order = static_cast<Order>(RangedInt(reply, "order", 0, 1, 0));
+    const bool split = std::any_of(std::begin(ReversalKeys), std::end(ReversalKeys), [&](const char* key) { return JsonMember(reply, key) != nullptr; });
     if (!split) return MigratePlan(old);
     ReplyPlans plans; plans.order = old.order;
     for (int i = 0; i < ReversalCount; ++i) {
-        const auto one = reply.value(ReversalKeys[i], nlohmann::json::object());
+        const auto* member = JsonMember(reply, ReversalKeys[i]);
         ReversalPlan& reversal = plans.by[i];
-        if (!one.is_object()) continue;
-        reversal.on = one.value("on", nlohmann::json(false)) == true;
-        reversal.source = JsonInt(one, "with", AnySlotSource, RecordingsSource, AnySlotSource);
-        reversal.chance = JsonInt(one, "chance", 25, 100, 100); reversal.timing = JsonInt(one, "timing", MinReplyTiming, MaxReplyTiming, 0);
-        reversal.varyStance = one.value("vary_stance", nlohmann::json(false)) == true;
-        if (i == static_cast<int>(Reversal::OnBlock)) plans.blocks = JsonInt(one, "blocks", 1, MaxReplyBlocks, 1);
+        if (!member || !member->is_object()) continue;
+        const nlohmann::json& one = *member;
+        reversal.on = JsonField<bool>(one, "on").value_or(false);
+        reversal.source = RangedInt(one, "with", AnySlotSource, RecordingsSource, AnySlotSource);
+        reversal.chance = RangedInt(one, "chance", 25, 100, 100); reversal.timing = RangedInt(one, "timing", MinReplyTiming, MaxReplyTiming, 0);
+        reversal.varyStance = JsonField<bool>(one, "vary_stance").value_or(false);
+        if (i == static_cast<int>(Reversal::OnBlock)) plans.blocks = RangedInt(one, "blocks", 1, MaxReplyBlocks, 1);
     }
     return plans;
 }
@@ -276,11 +269,8 @@ inline ReplySlots ReadReplySlots(const nlohmann::json& reply) {
             if (!one.is_object()) continue;
             if (one.contains("moves") && one["moves"].is_string()) slots[i].moves = one["moves"].get<std::string>();
             slots[i].on = one.value("on", nlohmann::json(false)) == true && !slots[i].moves.empty();
-            // A weight out of range is held to it.
-            const auto weight = one.find("weight");
-            if (weight != one.end() && weight->is_number_integer())
-                slots[i].weight = weight->is_number_unsigned() ? (std::max)(1, static_cast<int>((std::min)(weight->get<std::uint64_t>(), std::uint64_t(MaxReplyWeight)))) :
-                    static_cast<int>((std::max)(std::int64_t(1), (std::min)(weight->get<std::int64_t>(), std::int64_t(MaxReplyWeight))));
+            // A weight out of range is held to it; a number too big for an int is not read.
+            if (const auto weight = JsonField<int>(one, "weight")) slots[i].weight = (std::max)(1, (std::min)(MaxReplyWeight, *weight));
         }
     } else if (reply.contains("moves") && reply["moves"].is_string() && !reply["moves"].get<std::string>().empty()) {
         slots[0] = {MigrateReplyMoves(reply["moves"].get<std::string>()), true, 1};
@@ -317,8 +307,8 @@ inline bool BuildReplyPlans(const ReplySlots& slots, const ReplyPlans& settings,
 // anything else is the default.
 inline RecordingStart ReadRecordingStart(const nlohmann::json& recording) {
     RecordingStart start;
-    start.onFirstInput = JsonInt(recording, "start", 0, 1, 0) == 1;
-    const int countdown = JsonInt(recording, "countdown", 0, CountdownChoices[3], 0);
+    start.onFirstInput = RangedInt(recording, "start", 0, 1, 0) == 1;
+    const int countdown = RangedInt(recording, "countdown", 0, CountdownChoices[3], 0);
     for (const int seconds : CountdownChoices) if (countdown == seconds) start.countdown = seconds;
     return start;
 }

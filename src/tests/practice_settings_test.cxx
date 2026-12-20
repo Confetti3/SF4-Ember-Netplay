@@ -304,6 +304,11 @@ int main() {
         CHECK(ReplySlotsJson(slots).size() == static_cast<std::size_t>(SlotCount) && ReadReplySlots(json{{"slots", ReplySlotsJson(slots)}})[3].moves == "2MK");
         CHECK(ReadReplySlots(json{{"moves", "focus"}})[0].on && ReadReplySlots(json{{"moves", "focus"}})[0].moves == MigrateReplyMoves("focus"));
         CHECK(ReadReplySlots(json(5))[0].moves.empty());
+        // A weight of another type, a float or a number too big for an int is not read (the default 1); a negative one is held to 1.
+        const ReplySlots oddWeights = ReadReplySlots(json::parse(R"({"slots":[{"moves":"5LP","weight":"3"},{"moves":"5LP","weight":2.5},{"moves":"5LP","weight":true},
+            {"moves":"5LP","weight":-9223372036854775808},{"moves":"5LP","weight":7}]})"));
+        for (int i = 0; i < 4; ++i) CHECK(oddWeights[i].weight == 1);
+        CHECK(oddWeights[4].weight == 7);
         // Each reversal's choices from the slots: any slot takes those on,
         // one slot that one alone, recordings none, off none.
         ReplySlots typed; typed[0] = {"5LP", true, 2}; typed[1] = {"2MK", false, 1}; typed[2] = {"", false, 1};
@@ -324,7 +329,8 @@ int main() {
     // How a recording starts: after standby with no countdown unless saved,
     // a countdown only of a choice, and a round trip keeps both.
     {
-        for (const json& bad : {json(), json(5), json::parse(R"({"start":2,"countdown":2})"), json::parse(R"({"start":true,"countdown":"3"})"),
+        for (const json& bad : {json(), json(5), json::parse(R"({"start":1.0,"countdown":3.5})"), json::parse(R"({"start":null,"countdown":[3]})"),
+                 json::parse(R"({"start":2,"countdown":2})"), json::parse(R"({"start":true,"countdown":"3"})"),
                  json::parse(R"({"start":18446744073709551615,"countdown":-1})")}) {
             const RecordingStart start = ReadRecordingStart(bad);
             CHECK(!start.onFirstInput && start.countdown == 0);
@@ -336,6 +342,17 @@ int main() {
                 CHECK(read.onFirstInput == first && read.countdown == seconds && ValidRecordingStart(read));
             }
     }
+    // The Takeover countdown: a whole number of the offered seconds, else the default.
+    {
+        const auto read = [](const char* text) { return ReadTakeoverCountdown(json::parse(text)); };
+        CHECK(read(R"({"replay":{"takeover_countdown":0}})") == 0 && read(R"({"replay":{"takeover_countdown":5}})") == 5);
+        const int fallback = sf4e::takeover::kCountInDefault;
+        for (const char* bad : {R"({"replay":{"takeover_countdown":2}})", R"({"replay":{"takeover_countdown":61}})", R"({"replay":{"takeover_countdown":-1}})",
+                 R"({"replay":{"takeover_countdown":3.0}})", R"({"replay":{"takeover_countdown":"3"}})", R"({"replay":{"takeover_countdown":true}})",
+                 R"({"replay":{"takeover_countdown":18446744073709551615}})", R"({"replay":{"takeover_countdown":-9223372036854775808}})",
+                 R"({"replay":5})", R"({"replay":{}})", R"({})", "5", "[]"})
+            CHECK(read(bad) == fallback);
+    }
     // Shortcut Settings: everything On unless a boolean says Off; the old pad_back
     // false is both pad shortcuts Off; a round trip keeps each flag.
     {
@@ -343,6 +360,9 @@ int main() {
             const sf4e::input::ShortcutFlags flags = ReadShortcutFlags(bad, json());
             CHECK(flags == sf4e::input::ShortcutFlags{});
         }
+        // Wrong-typed members, and a shortcuts that is not an object, leave every flag On.
+        for (const json& bad : {json::parse(R"({"pad_back":1,"game_menu":"false","corner_dummy":[],"corner_you":{},"play":2.5})"), json::array({false})})
+            CHECK(ReadShortcutFlags(bad, json::parse(R"({"pad_back":"no"})")) == sf4e::input::ShortcutFlags{});
         const sf4e::input::ShortcutFlags old = ReadShortcutFlags(json(), json::parse(R"({"pad_back":false})"));
         CHECK(!old.padBack && old.menuTap && old.gameMenu);
         // The new place wins over the old one.
