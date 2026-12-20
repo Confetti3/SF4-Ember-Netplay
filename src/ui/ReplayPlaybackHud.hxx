@@ -80,6 +80,8 @@ struct StripControl {
     std::string keys, label;
     bool lit = false, dimmed = false;
     replaytransport::Command command = replaytransport::Command::TogglePause;
+    // With the pad: its button's glyph id (MenuGlyphs.hxx: BrandGlyph), drawn as the pad's art over what it does.
+    const char* glyph = nullptr;
 };
 // One item of the hint line under the bar while the replay plays: its key, what it does, and what a click does: the
 // command it sends, or with none it opens the panel's Replay tab.
@@ -87,6 +89,8 @@ struct StripHint {
     std::string keys, label;
     bool lit = false, dimmed = false;
     std::optional<replaytransport::Command> command;
+    // With the pad: its button's glyph id, drawn as the pad's art in place of the keys.
+    const char* glyph = nullptr;
 };
 // What the mouse did on the replay's controls this frame: the command of the
 // strip button or picker side clicked, whether the hint for the Replay options

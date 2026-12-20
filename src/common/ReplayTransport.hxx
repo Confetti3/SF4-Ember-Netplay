@@ -71,8 +71,12 @@ inline takeover::Step StepOf(Command command, takeover::Phase phase) {
 	if (phase == takeover::Phase::Off) return primary ? Step::TakePlayer1 : Step::TakePlayer2;
 	return primary ? Step::Retry : Step::BackToReplay;
 }
-// Where a command came from, for the glyphs the strip shows.
-enum class Device : std::uint8_t { Keyboard, Pad };
+// Where a command came from, for the glyphs the strip shows: the keys, the pad,
+// or a click on the strip or the panel (Pointer), which says nothing of the
+// player's device: the strip keeps the glyphs it showed (the panel's Replay tab
+// is driven by the pad as often as by the mouse).
+enum class Device : std::uint8_t { Keyboard, Pad, Pointer };
+inline Device ShownDevice(Device shown, Device from) { return from == Device::Pointer ? shown : from; }
 
 // What the cadence call sees. Read only what is needed: nothing but
 // `netplay` and `recorderMode` is read outside a replay's playback.

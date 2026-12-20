@@ -52,6 +52,8 @@ transport::Picker s_picker;
 // The route the last cadence call took: Select is read only on a call that follows one of Ember's (SelectPressed).
 transport::Route s_lastRoute = transport::Route::Original;
 bool s_padActive = false, s_deviceKnown = false;
+// The pad's buttons the last tick, for its fresh presses.
+std::uint32_t s_padHeld = 0;
 // F5 turns the replay's own meter choice the other way.
 bool s_meterFlipped = false;
 // The round and the takeover phase the transport was last reset for, and
@@ -268,7 +270,7 @@ void Cadence::Run() {
 	const bool resumed = s_lastRoute != transport::Route::Transport;
 	s_lastRoute = route;
 	if (route == transport::Route::Transport && s_transport.SelectPressed(*slow != 0, resumed)) act(Command::Select);
-	for (const auto& queued : pending) if (act(queued.command)) s_view.device = queued.device;
+	for (const auto& queued : pending) if (act(queued.command)) s_view.device = transport::ShownDevice(s_view.device, queued.device);
 	// Away from Ember's controls (the pause menu, the round's end, a takeover, an export) the picker shuts.
 	if (route != transport::Route::Transport) s_picker.Shut(s_transport);
 	// The timeline's jump (training/CameraControl.hxx: Seek): a frame ahead is played to at speed (Forward); a frame
@@ -492,7 +494,7 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 	if (!pad) s_padActive = false;
 	else if (!s_padActive) {
 		// Buttons already down when the playback starts are not presses.
-		s_padActive = true; s_pad.Reset(physical);
+		s_padActive = true; s_pad.Reset(physical); s_padHeld = physical;
 	}
 	else {
 		Command commands[transport::kMostPadCommands];
@@ -505,6 +507,10 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 			camera::Phone().Editing() || camera::Phone().PadTaken());
 		const int count = s_pad.Sample(physical, Now(), mode, commands);
 		for (int i = 0; i < count; i++) Submit(commands[i], Device::Pad, s_view.session);
+		// Any fresh press, a control or not (the Replay tab and a takeover's fighter take the pad too): the strip shows
+		// the pad's glyphs.
+		if (physical & ~s_padHeld) s_view.device = Device::Pad;
+		s_padHeld = physical;
 	}
 
 	// The lanes are the replay detail of the file a Watch request plays,

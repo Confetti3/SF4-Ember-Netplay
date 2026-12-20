@@ -522,6 +522,12 @@ void TestFrameBackLands() {
 	CHECK(LandedFlags(0, false) == kReplayFreeze && LandedFlags(kPauseOrHold, false) == (kPauseOrHold | kReplayFreeze));
 }
 
+// The strip shows the glyphs of the device last used: a click on the strip or the panel (Pointer) says nothing of it.
+void TestShownDevice() {
+	CHECK(ShownDevice(Device::Keyboard, Device::Pad) == Device::Pad && ShownDevice(Device::Pad, Device::Keyboard) == Device::Keyboard);
+	CHECK(ShownDevice(Device::Pad, Device::Pointer) == Device::Pad && ShownDevice(Device::Keyboard, Device::Pointer) == Device::Keyboard);
+}
+
 // Snapshots show the game's save icon: taken with the video editor open, at each round's start, while the controls
 // are in use and on a jump's last stretch, and not while the replay only plays.
 void TestSnapshotWanted() {
@@ -784,6 +790,7 @@ int main() {
 	TestPad();
 	TestJump();
 	TestFrameBackLands();
+	TestShownDevice();
 	TestSnapshotWanted();
 	TestTakeoverPad();
 	TestPadMode();
