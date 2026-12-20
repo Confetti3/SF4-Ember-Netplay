@@ -2847,6 +2847,33 @@ msgstr "Antwort-Reihenfolge"
 msgid "training.reply.order.detail"
 msgstr "Wie der Dummy unter den eingeschalteten Slots wählt: zufällig, jeden Slot nach seinem Gewicht, oder der Reihe nach, einen nach dem anderen."
 
+msgid "training.menu.rev.mode.wake"
+msgstr "Aufstehen"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Bei Block"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Bei Treffer"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Konter beim Aufstehen"
+
+msgid "training.menu.rev.block.on"
+msgstr "Konter bei Block"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Konter bei Treffer"
+
+msgid "training.menu.rev.with"
+msgstr "Antworten mit"
+
+msgid "training.menu.rev.with.any"
+msgstr "Beliebiger Slot"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Aufnahmen"
+
 msgid "training.reply.slot"
 msgstr "Antwort-Slot {0}"
 

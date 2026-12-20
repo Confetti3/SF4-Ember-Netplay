@@ -2847,6 +2847,33 @@ msgstr "反击顺序"
 msgid "training.reply.order.detail"
 msgstr "木桩如何在已开启的槽位中选择：随机（按各槽位的权重），或按顺序（一个接一个）。"
 
+msgid "training.menu.rev.mode.wake"
+msgstr "起身"
+
+msgid "training.menu.rev.mode.block"
+msgstr "防御时"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "被击中时"
+
+msgid "training.menu.rev.wake.on"
+msgstr "起身反击"
+
+msgid "training.menu.rev.block.on"
+msgstr "防御反击"
+
+msgid "training.menu.rev.hit.on"
+msgstr "被击反击"
+
+msgid "training.menu.rev.with"
+msgstr "反击内容"
+
+msgid "training.menu.rev.with.any"
+msgstr "任意槽位"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "录制"
+
 msgid "training.reply.slot"
 msgstr "反击槽位 {0}"
 

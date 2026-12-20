@@ -2847,6 +2847,33 @@ msgstr "Ordem da resposta"
 msgid "training.reply.order.detail"
 msgstr "Como o boneco escolhe entre os espaços ativos: ao acaso, cada espaço pelo seu peso, ou em ordem, um após o outro."
 
+msgid "training.menu.rev.mode.wake"
+msgstr "Ao levantar"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Na defesa"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Ao ser atingido"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Resposta ao levantar"
+
+msgid "training.menu.rev.block.on"
+msgstr "Resposta na defesa"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Resposta ao ser atingido"
+
+msgid "training.menu.rev.with"
+msgstr "Responder com"
+
+msgid "training.menu.rev.with.any"
+msgstr "Qualquer espaço"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Gravações"
+
 msgid "training.reply.slot"
 msgstr "Espaço de resposta {0}"
 

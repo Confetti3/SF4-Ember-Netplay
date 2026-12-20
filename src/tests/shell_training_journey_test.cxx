@@ -445,8 +445,9 @@ void TrainingJourneys() {
  bool queueOpen=true;
  const auto submit=[&](training::Command c){
   if(!queueOpen)return false;
-  if(c.action==training::Action::DummyPlan){
-   Check(training::ValidDummyPlan(c.plan),"Reply command failed the runtime validator");runtimePlan=c.plan;
+  // The three reversals, read as the old single plan the menu's rows stand for.
+  if(c.action==training::Action::DummyPlans){
+   Check(training::ValidReplyPlans(c.plans),"Reply command failed the runtime validator");runtimePlan=training::LegacyPlan(c.plans);
   }
   commands.push_back(c);return true;
  };
@@ -723,7 +724,7 @@ void TrainingJourneys() {
   Check(TrainingNavigation().Screen()=="reply","A pick did not return to the slots");
   Check(saved()["reply"]["slots"][1]["moves"]=="44"&&saved()["reply"]["slots"][1]["on"]==true,"A picked move was not saved");
   Check(runtimePlan.choices.size()==2,"A picked move did not reach the plan");
-  Check(!commands.empty()&&commands.back().action==training::Action::DummyPlan,"A picked move was not sent");
+  Check(!commands.empty()&&commands.back().action==training::Action::DummyPlans,"A picked move was not sent");
   reach("reply-order");press(MenuInput::Right);
   Check(saved()["reply"]["order"]==1&&runtimePlan.choices.size()==2&&runtimePlan.order==training::Order::InOrder,"In order was not saved and sent");
   press(MenuInput::Left);Check(saved()["reply"]["order"]==0&&runtimePlan.order==training::Order::Random,"Random was not saved and sent");

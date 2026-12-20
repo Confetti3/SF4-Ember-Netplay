@@ -2853,6 +2853,33 @@ msgstr "Reply order"
 msgid "training.reply.order.detail"
 msgstr "How the dummy picks among the slots that are on: at random, each slot by its weight, or in order, one after the other."
 
+msgid "training.menu.rev.mode.wake"
+msgstr "Wake-up"
+
+msgid "training.menu.rev.mode.block"
+msgstr "On block"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "On hit"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Wake-up reversal"
+
+msgid "training.menu.rev.block.on"
+msgstr "On block reversal"
+
+msgid "training.menu.rev.hit.on"
+msgstr "On hit reversal"
+
+msgid "training.menu.rev.with"
+msgstr "Reply with"
+
+msgid "training.menu.rev.with.any"
+msgstr "Any slot"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Recordings"
+
 msgid "training.reply.slot"
 msgstr "Reply slot {0}"
 

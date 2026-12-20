@@ -2847,6 +2847,33 @@ msgstr "Antwoordvolgorde"
 msgid "training.reply.order.detail"
 msgstr "Hoe de dummy kiest uit de ingeschakelde slots: willekeurig, elk slot naar zijn gewicht, of op volgorde, een voor een."
 
+msgid "training.menu.rev.mode.wake"
+msgstr "Opstaan"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Bij blok"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Bij treffer"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Antwoord bij opstaan"
+
+msgid "training.menu.rev.block.on"
+msgstr "Antwoord bij blok"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Antwoord bij treffer"
+
+msgid "training.menu.rev.with"
+msgstr "Antwoorden met"
+
+msgid "training.menu.rev.with.any"
+msgstr "Elk slot"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Opnames"
+
 msgid "training.reply.slot"
 msgstr "Antwoordslot {0}"
 

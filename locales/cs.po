@@ -2847,6 +2847,33 @@ msgstr "Pořadí odpovědí"
 msgid "training.reply.order.detail"
 msgstr "Jak figurína vybírá ze zapnutých pozic: náhodně, každou pozici podle její váhy, nebo postupně, jednu po druhé."
 
+msgid "training.menu.rev.mode.wake"
+msgstr "Vstávání"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Po bloku"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Po zásahu"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Odpověď při vstávání"
+
+msgid "training.menu.rev.block.on"
+msgstr "Odpověď po bloku"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Odpověď po zásahu"
+
+msgid "training.menu.rev.with"
+msgstr "Čím odpovídá"
+
+msgid "training.menu.rev.with.any"
+msgstr "Libovolná pozice"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Nahrávky"
+
 msgid "training.reply.slot"
 msgstr "Pozice odpovědi {0}"
 

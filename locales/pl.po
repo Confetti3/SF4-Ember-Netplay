@@ -2847,6 +2847,33 @@ msgstr "Kolejność odpowiedzi"
 msgid "training.reply.order.detail"
 msgstr "Jak manekin wybiera spośród włączonych slotów: losowo, każdy slot według jego wagi, albo po kolei, jeden po drugim."
 
+msgid "training.menu.rev.mode.wake"
+msgstr "Wstawanie"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Po bloku"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Po trafieniu"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Odpowiedź przy wstawaniu"
+
+msgid "training.menu.rev.block.on"
+msgstr "Odpowiedź po bloku"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Odpowiedź po trafieniu"
+
+msgid "training.menu.rev.with"
+msgstr "Czym odpowiada"
+
+msgid "training.menu.rev.with.any"
+msgstr "Dowolny slot"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Nagrania"
+
 msgid "training.reply.slot"
 msgstr "Slot odpowiedzi {0}"
 

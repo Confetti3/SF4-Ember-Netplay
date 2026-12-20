@@ -2847,6 +2847,33 @@ msgstr "Ordre des ripostes"
 msgid "training.reply.order.detail"
 msgstr "Comment le mannequin choisit parmi les emplacements activés : au hasard, chacun selon son poids, ou dans l'ordre, l'un après l'autre."
 
+msgid "training.menu.rev.mode.wake"
+msgstr "Relevé"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Sur garde"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Sur coup"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Riposte au relevé"
+
+msgid "training.menu.rev.block.on"
+msgstr "Riposte sur garde"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Riposte sur coup"
+
+msgid "training.menu.rev.with"
+msgstr "Riposter avec"
+
+msgid "training.menu.rev.with.any"
+msgstr "Tout emplacement"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Enregistrements"
+
 msgid "training.reply.slot"
 msgstr "Riposte {0}"
 

@@ -127,6 +127,12 @@ inline DummyPlan LegacyPlan(const ReplyPlans& plans) {
     plan.when = LegacyWhen(plans); plan.blocks = plans[Reversal::OnBlock].blocks;
     return plan;
 }
+// A value set for all three reversals at once (the old menu's rows, the
+// phone's options without a reversal in their name).
+template <class Value, class Field>
+void SetReplyValue(ReplyPlans& plans, Field DummyPlan::* field, Value value) {
+    for (auto& reversal : plans.by) reversal.plan.*field = static_cast<Field>(value);
+}
 // The old single trigger chosen again (the phone's Reply option, the old
 // menu's row): the plans it migrates to over the current values, keeping
 // what each reversal replies with. A block count asks for two blocks at least.

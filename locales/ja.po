@@ -2847,6 +2847,33 @@ msgstr "反撃の順番"
 msgid "training.reply.order.detail"
 msgstr "オンのスロットからダミーがどう選ぶか: ランダム(各スロットの重みに応じて)、または順番(一つずつ順に)。"
 
+msgid "training.menu.rev.mode.wake"
+msgstr "起き上がり"
+
+msgid "training.menu.rev.mode.block"
+msgstr "ガード時"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "被弾時"
+
+msgid "training.menu.rev.wake.on"
+msgstr "起き上がりリバーサル"
+
+msgid "training.menu.rev.block.on"
+msgstr "ガード時リバーサル"
+
+msgid "training.menu.rev.hit.on"
+msgstr "被弾時リバーサル"
+
+msgid "training.menu.rev.with"
+msgstr "反撃の内容"
+
+msgid "training.menu.rev.with.any"
+msgstr "任意のスロット"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "レコーディング"
+
 msgid "training.reply.slot"
 msgstr "反撃スロット{0}"
 

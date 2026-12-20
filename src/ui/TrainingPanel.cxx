@@ -52,7 +52,7 @@ struct Lab {
     std::string notice; double noticeAt=0; UiClock clock;
     // What the dummy does by itself, and the keys that reset and save the
     // position as offsets from F1 (-1 unbound): the player's, kept in training.json.
-    training::DummyPlan plan;
+    training::ReplyPlans plans;
     // The reply's slots; slotAt is the one the move list is open for, and
     // lit, for each of its rows (Pickables), the chip lit: [0] the strength, [1]
     // the way the charge row under a charge move holds it; the first until stepped.
@@ -86,27 +86,22 @@ std::uint64_t nextRequest=1;
 enum { ResetKey, SaveKey };
 constexpr const wchar_t* PracticeFile=L"training.json";
 void Notice(std::string text,bool failed=false) { lab.notice=std::move(text); lab.failed=failed; lab.noticeAt=lab.clock.Update(ImGui::GetTime()); }
-nlohmann::json SlotsJson() {
-    nlohmann::json list=nlohmann::json::array();
-    for(const auto& slot:lab.slots) list.push_back({{"moves",slot.moves},{"on",slot.on},{"weight",slot.weight}});
-    return list;
-}
 void SavePractice() {
     if(lab.directory.empty()) return;
     std::string error;
-    const nlohmann::json practice{{"reply",{{"when",lab.plan.when},{"blocks",lab.plan.blocks},{"chance",lab.plan.chance},{"timing",lab.plan.timing},
-        {"vary_stance",lab.plan.varyStance},{"order",static_cast<int>(lab.plan.order)},{"slots",SlotsJson()}}},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack}}},
+    nlohmann::json reply=ReplyPlansJson(lab.plans); reply["slots"]=ReplySlotsJson(lab.slots);
+    const nlohmann::json practice{{"reply",std::move(reply)},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack}}},
         {"meter",MeterOptionsJson(lab.meter)},
         {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
             {"fast",lab.check.fast}}},{"replay",{{"takeover_countdown",countdown.load()}}}};
     if(!netplay::json_file::Publish(lab.directory,PracticeFile,practice,error)) Notice(loc::T("training.save_failed"),true);
 }
-// The plan into the game, its typed reply made into input for either facing.
+// The three reversals into the game, their typed replies made into input for either facing.
 bool SendPlan(const training::View& view,const TrainingSubmit& submit) {
-    Command command; command.action=Action::DummyPlan; command.generation=view.generation; command.plan=lab.plan;
+    Command command; command.action=Action::DummyPlans; command.generation=view.generation;
     std::string error;
     // Off needs no moves, even when the saved text cannot be read.
-    if(!BuildSlotPlan(lab.plan.when==0?training::ReplySlots{}:lab.slots,lab.plan,command.plan,error)) { Notice(loc::Tf("training.invalid",error),true); return false; }
+    if(!BuildReplyPlans(lab.slots,lab.plans,command.plans,error)) { Notice(loc::Tf("training.invalid",error),true); return false; }
     const bool sent=submit&&submit(command);
     if(!sent) Notice(loc::T("training.command_rejected"),true);
     return sent;
@@ -120,28 +115,9 @@ void LoadPractice() {
     std::string bytes,error; bool missing=false;
     nlohmann::json practice;
     if(!netplay::json_file::ReadBytes(lab.directory/PracticeFile,bytes,missing,error)||missing||!netplay::json_file::Parse(bytes,practice,error)||!practice.is_object()) return;
-    const auto reply=practice.value("reply",nlohmann::json::object());
-    const auto number=[&](const char* name,int low,int high,int fallback) { const auto at=reply.find(name); return at!=reply.end()&&at->is_number_integer()&&*at>=low&&*at<=high?at->get<int>():fallback; };
     // An older file's "slot" is left unread: a recorded reply plays the slots that are on.
-    if(reply.is_object()) {
-        lab.plan.when=number("when",0,training::ReplyTriggers-1,0); lab.plan.blocks=number("blocks",1,training::MaxReplyBlocks,2); lab.plan.chance=number("chance",25,100,100);
-        lab.plan.timing=number("timing",MinReplyTiming,MaxReplyTiming,0); lab.plan.varyStance=reply.value("vary_stance",nlohmann::json(false))==true;
-        lab.plan.order=static_cast<training::Order>(number("order",0,1,0));
-        const auto slots=reply.find("slots");
-        if(slots!=reply.end()&&slots->is_array()) {
-            for(std::size_t i=0;i<slots->size()&&i<lab.slots.size();++i) {
-                const auto& one=(*slots)[i];
-                if(!one.is_object()) continue;
-                if(one.contains("moves")&&one["moves"].is_string()) lab.slots[i].moves=one["moves"].get<std::string>();
-                lab.slots[i].on=one.value("on",false)&&!lab.slots[i].moves.empty();
-                const auto weight=one.find("weight");
-                if(weight!=one.end()&&weight->is_number_integer()) lab.slots[i].weight=(std::max)(1,(std::min)(training::MaxReplyWeight,weight->get<int>()));
-            }
-        }
-        // An older file's one reply is the first slot.
-        else if(reply.contains("moves")&&reply["moves"].is_string()&&!reply["moves"].get<std::string>().empty())
-            lab.slots[0]={MigrateReplyMoves(reply["moves"].get<std::string>()),true,1};
-    }
+    const auto reply=practice.value("reply",nlohmann::json::object());
+    lab.plans=ReadReplyPlans(reply); lab.slots=ReadReplySlots(reply);
     // An older file lists six keys in a row; these two were its second and its last.
     const auto keys=practice.value("keys",nlohmann::json::object());
     lab.keys=ReadPositionKeys(keys);
@@ -307,18 +283,21 @@ std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& sc
         Value("dummy-super",loc::T("training.dummy.super"),DummyLabel(4,dummy.super),loc::T("training.dummy.detail")),
         Value("dummy-revenge",loc::T("training.dummy.revenge"),DummyLabel(4,dummy.revenge),loc::T("training.dummy.detail"))};
     if(screen=="reply") {
+        // The old rows over the three reversals: the trigger they stand for
+        // (LegacyWhen), its values, and On block's count.
+        const training::DummyPlan legacy=LegacyPlan(lab.plans),& block=lab.plans[training::Reversal::OnBlock];
         std::vector<MenuEntry> rows{
-            Value("reply",loc::T("training.reply"),loc::T(ReplyNames[lab.plan.when]),loc::T("training.reply.detail")),
-            Value("reply-blocks",loc::T("training.reply.blocks"),std::to_string(lab.plan.blocks),loc::T("training.reply.blocks.detail"),lab.plan.when==training::BlockCountReply),
-            Value("reply-order",loc::T("training.reply.order"),loc::T(lab.plan.order==training::Order::InOrder?"training.order.in_order":"training.order.random"),loc::T("training.reply.order.detail"))};
+            Value("reply",loc::T("training.reply"),loc::T(ReplyNames[LegacyWhen(lab.plans)]),loc::T("training.reply.detail")),
+            Value("reply-blocks",loc::T("training.reply.blocks"),std::to_string(block.blocks),loc::T("training.reply.blocks.detail"),block.when!=0),
+            Value("reply-order",loc::T("training.reply.order"),loc::T(legacy.order==training::Order::InOrder?"training.order.in_order":"training.order.random"),loc::T("training.reply.order.detail"))};
         for(int i=0;i<SlotCount;++i) {
             const auto& slot=lab.slots[i];
             auto row=Value("reply-slot-"+std::to_string(i),loc::Tf("training.reply.slot",i+1),SlotValue(slot),loc::T("training.reply.slot.detail"));
             row.adjustable=!slot.moves.empty(); row.opens=true; rows.push_back(row);
         }
-        rows.push_back(Value("reply-timing",loc::T("training.reply.timing"),(lab.plan.timing>0?"+":"")+std::to_string(lab.plan.timing)+" f",loc::T("training.reply.timing.detail"),lab.plan.when!=0));
-        rows.push_back(Value("reply-chance",loc::T("training.reply.chance"),std::to_string(lab.plan.chance)+"%",loc::T("training.reply.chance.detail"),lab.plan.when!=0));
-        rows.push_back(Toggle("reply-stance",loc::T("training.reply.vary_stance"),lab.plan.varyStance,loc::T("training.reply.vary_stance.detail")));
+        rows.push_back(Value("reply-timing",loc::T("training.reply.timing"),(legacy.timing>0?"+":"")+std::to_string(legacy.timing)+" f",loc::T("training.reply.timing.detail"),legacy.when!=0));
+        rows.push_back(Value("reply-chance",loc::T("training.reply.chance"),std::to_string(legacy.chance)+"%",loc::T("training.reply.chance.detail"),legacy.when!=0));
+        rows.push_back(Toggle("reply-stance",loc::T("training.reply.vary_stance"),legacy.varyStance,loc::T("training.reply.vary_stance.detail")));
         rows.push_back(ConfirmRow("reply-clear",loc::T("training.reply.clear_all"),loc::T("training.reply.clear_all.detail"),std::any_of(lab.slots.begin(),lab.slots.end(),[](const auto& slot){return !slot.moves.empty();})));
         return rows;
     }
@@ -367,12 +346,15 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
                 if(slot.moves.empty()) return;
                 slot.on=a.delta>0; SavePractice(); SendPlan(view,submit); return;
             }
-            if(a.id=="reply-order") lab.plan.order=a.delta>0?training::Order::InOrder:training::Order::Random;
-            else if(a.id=="reply") lab.plan.when=((lab.plan.when+a.delta)%training::ReplyTriggers+training::ReplyTriggers)%training::ReplyTriggers;
-            else if(a.id=="reply-blocks") lab.plan.blocks=(std::max)(1,(std::min)(training::MaxReplyBlocks,lab.plan.blocks+a.delta));
-            else if(a.id=="reply-chance") lab.plan.chance=(std::max)(25,(std::min)(100,lab.plan.chance+25*a.delta));
-            else if(a.id=="reply-timing") lab.plan.timing=(std::max)(MinReplyTiming,(std::min)(MaxReplyTiming,lab.plan.timing+a.delta));
-            else if(a.id=="reply-stance") lab.plan.varyStance=a.delta>0;
+            // The trigger chosen again is the old one's meaning; the values go to all three.
+            const training::DummyPlan legacy=LegacyPlan(lab.plans);
+            auto& block=lab.plans[training::Reversal::OnBlock];
+            if(a.id=="reply-order") SetReplyValue(lab.plans,&training::DummyPlan::order,a.delta>0?training::Order::InOrder:training::Order::Random);
+            else if(a.id=="reply") lab.plans=WithLegacyWhen(lab.plans,((legacy.when+a.delta)%training::ReplyTriggers+training::ReplyTriggers)%training::ReplyTriggers);
+            else if(a.id=="reply-blocks") block.blocks=(std::max)(1,(std::min)(training::MaxReplyBlocks,block.blocks+a.delta));
+            else if(a.id=="reply-chance") SetReplyValue(lab.plans,&training::DummyPlan::chance,(std::max)(25,(std::min)(100,legacy.chance+25*a.delta)));
+            else if(a.id=="reply-timing") SetReplyValue(lab.plans,&training::DummyPlan::timing,(std::max)(MinReplyTiming,(std::min)(MaxReplyTiming,legacy.timing+a.delta)));
+            else if(a.id=="reply-stance") SetReplyValue(lab.plans,&training::DummyPlan::varyStance,a.delta>0);
             else return;
             SavePractice();
             SendPlan(view,submit);
@@ -475,7 +457,7 @@ void TrainingHotkeys(const training::View& view,const TrainingSubmit& submit,boo
     // As F10 opens Ember's screen everywhere else, and in a room that screen is the room.
     if(backToRoom&&ImGui::IsKeyPressed(ImGuiKey_F10,false)) TrainingBackToRoomPress(view,submit);
 }
-TrainingLabParts TrainingLab() { LoadPractice(); return {lab.meter,lab.plan,lab.check,lab.slots,lab.directory}; }
+TrainingLabParts TrainingLab() { LoadPractice(); return {lab.meter,lab.plans,lab.check,lab.slots,lab.directory}; }
 void SaveTrainingLab() { SavePractice(); }
 bool SendTrainingPlan(const training::View& view,const TrainingSubmit& submit) { return SendPlan(view,submit); }
 training::MeterOptions TrainingMeterOptions() { LoadPractice(); return lab.meter; }
@@ -883,7 +865,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  Tone statusTone=pending?Tone::Pending:!error.empty()?Tone::Error:!v.ready?Tone::Pending:Tone::Neutral;
  if((screen=="tools"||screen=="dummy"||screen=="reply"||screen=="reply-slot"||screen=="recording")&&!lab.notice.empty()){status=lab.notice;statusTone=lab.failed?Tone::Error:Tone::Success;}
  // A recorded reply with no slot that can be one would do nothing; the page says so.
- else if(screen=="reply"&&lab.plan.when!=0&&std::none_of(lab.slots.begin(),lab.slots.end(),[](const auto& slot){return slot.on;})&&!v.replyable){status=loc::T("training.reply.no_recordings_on");statusTone=Tone::Pending;}
+ else if(screen=="reply"&&LegacyWhen(lab.plans)!=0&&std::none_of(lab.slots.begin(),lab.slots.end(),[](const auto& slot){return slot.on;})&&!v.replyable){status=loc::T("training.reply.no_recordings_on");statusTone=Tone::Pending;}
  // Every value in a panel, and the lab's pages as tabs that LB and RB step through.
  trainingMenu.tab=-1;
  OfferTrainingValues(rows);
