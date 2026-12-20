@@ -180,6 +180,8 @@ sf4e_add_unit_test(NAME RemoteMusic SOURCES "src/tests/remote_music_test.cxx" ST
 # It takes 2 s alone. Its saves are flushed writes, which take up to ten
 # times as long while other tests and builds use the disk.
 sf4e_add_unit_test(NAME SettingsStore SOURCES "src/tests/settings_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
+# Input delay from every saved settings version, loaded as the launcher and the game load it.
+sf4e_add_unit_test(NAME InputDelaySettings SOURCES "src/tests/input_delay_settings_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 sf4e_add_unit_test(NAME MusicChoicesStore SOURCES "src/tests/music_choices_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 # Each interface preference loads on its own: a wrong-typed value costs only its own setting.
 # Vulkan (DXVK): the saved settings, the dxvk.conf made from them, the fallback, DXVK_SETTINGS.md and the pin.
