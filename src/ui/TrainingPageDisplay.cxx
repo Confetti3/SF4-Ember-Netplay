@@ -98,6 +98,11 @@ std::vector<TrainingRow> DisplayRows() {
     rows.push_back(Open("disp.parts", "display", "training.hud", "training.hud.detail", "parts", [](const RowContext&) { return Count(training::HudParts, "hud_bars"); }));
     rows.push_back(ReaderLink("disp.history-read", "training.input_history", "training.input_history.detail", "input-history"));
     rows.push_back(ReaderLink("disp.lastmove", "training.frame_data", "training.frame_data.detail", "last-move"));
+    // Always last: the way to look at the fight without the menu (the overlay hides the menu while it is held).
+    auto live = Info("disp.live", "display", "training.menu.disp.live", "training.menu.disp.live.detail",
+        [](const RowContext&) { return loc::Tf("training.menu.disp.live.value", KeyboardPrompts() ? "Tab" : "LT"); });
+    live.describe = [](const RowContext&) { return loc::Tf("training.menu.disp.live.detail", KeyboardPrompts() ? "Tab" : "LT"); };
+    rows.push_back(live);
     // The Classic meter page: a bar height, then its six parts.
     {
         static_assert(sizeof(training::ClassicBarHeights) / sizeof(*training::ClassicBarHeights) == training::HudSizes, "Each bar height needs a size name");

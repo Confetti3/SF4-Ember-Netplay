@@ -119,7 +119,7 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
         if(screen=="dummy")Require(trainingRows.size()==6&&choicesOf("dummy.counter")==3,"Dummy page lost one of its rows or Counter hit a value");
         if(screen=="reply")Require(trainingRows.size()==9&&choicesOf("rev.order")==2&&
             choicesOf("rev.wake.timing")==static_cast<std::size_t>(training::MaxReplyTiming-training::MinReplyTiming+1),"Reversal page lost a row or a value");
-        if(screen=="display")Require(trainingRows.size()==15&&trainingRows[0].id=="disp.meter"&&choicesOf("disp.inputs")==static_cast<std::size_t>(training::InputDisplays),
+        if(screen=="display")Require(trainingRows.size()==16&&trainingRows[0].id=="disp.meter"&&trainingRows.back().id=="disp.live"&&choicesOf("disp.inputs")==static_cast<std::size_t>(training::InputDisplays),
             "Screen Display lost a row, or Inputs a value");
         if(screen=="hitboxes")Require(trainingRows.size()==std::size(training::HitboxParts),"Hitboxes page lost one of its parts");
         if(screen=="data")Require(trainingRows.size()==2+std::size(training::DataParts)&&trainingRows[0].id=="data.fighters","Data panel page lost its fighters or a part");

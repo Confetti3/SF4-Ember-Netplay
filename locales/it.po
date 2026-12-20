@@ -2820,6 +2820,36 @@ msgstr "I tasti attivi durante il combattimento e quelli che ripristinano e salv
 msgid "training.menu.disp.count"
 msgstr "{0} di {1}"
 
+msgid "training.menu.disp.live"
+msgstr "Vista dal vivo"
+
+msgid "training.menu.disp.live.value"
+msgstr "Tieni premuto {0}"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Tieni premuto {0} per nascondere questo menu e guardare il combattimento. Rilascia per tornare."
+
+msgid "training.menu.preview"
+msgstr "Anteprima"
+
+msgid "training.menu.preview.meter"
+msgstr "Il misuratore di frame come verrà disegnato."
+
+msgid "training.menu.preview.boxes"
+msgstr "Le box che il combattimento mostrerà."
+
+msgid "training.menu.preview.inputs"
+msgstr "Come verranno mostrati i comandi."
+
+msgid "training.menu.preview.data"
+msgstr "Il pannello Dati con le sue parti."
+
+msgid "training.menu.preview.hud"
+msgstr "I numeri dell'HUD a questa dimensione."
+
+msgid "training.menu.preview.live"
+msgstr "Tieni premuto {0}: vista dal vivo"
+
 msgid "training.menu.disp.meter"
 msgstr "Misuratore di frame"
 

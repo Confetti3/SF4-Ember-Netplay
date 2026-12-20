@@ -2820,6 +2820,36 @@ msgstr "对战中可用的按键，以及重置和保存位置的按键。"
 msgid "training.menu.disp.count"
 msgstr "{0}/{1}"
 
+msgid "training.menu.disp.live"
+msgstr "实时查看"
+
+msgid "training.menu.disp.live.value"
+msgstr "按住{0}"
+
+msgid "training.menu.disp.live.detail"
+msgstr "按住{0}可隐藏此菜单并查看战斗，松开后返回。"
+
+msgid "training.menu.preview"
+msgstr "预览"
+
+msgid "training.menu.preview.meter"
+msgstr "帧数表绘制出来的样子。"
+
+msgid "training.menu.preview.boxes"
+msgstr "战斗中会显示的判定框。"
+
+msgid "training.menu.preview.inputs"
+msgstr "输入的显示方式。"
+
+msgid "training.menu.preview.data"
+msgstr "包含各部分的数据面板。"
+
+msgid "training.menu.preview.hud"
+msgstr "此大小下的HUD数字。"
+
+msgid "training.menu.preview.live"
+msgstr "按住{0}：实时查看"
+
 msgid "training.menu.disp.meter"
 msgstr "帧数表"
 

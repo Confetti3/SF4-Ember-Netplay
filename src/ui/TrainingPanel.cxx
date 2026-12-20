@@ -234,8 +234,9 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  page.status=status;page.tone=statusTone;
  page.keys=[&](const std::string& id){return training_rows::Keys(id,context);};
  page.liveOffered=screen=="display";
+ if(page.liveOffered){page.meter=&lab.meter;page.liveKey=KeyboardPrompts()?"Tab":"LT";}
  liveView=trainingMenu.fullWindow&&page.liveOffered&&!nav.Asking()&&!nav.Editing()&&
-  ((trainingMenu.Held()&MenuInput::Peek)!=0||ImGui::IsKeyDown(ImGuiKey_Tab));
+  ((trainingMenu.Held()&MenuInput::Peek)!=0||ImGui::IsKeyDown(ImGuiKey_Tab)||ImGui::IsMouseDown(ImGuiMouseButton_Right));
  liveFrame=ImGui::GetFrameCount();
  page.liveView=liveView;
  const GameMenu::Body look=trainingMenu.fullWindow?training_look::Body(trainingMenu,page):GameMenu::Body{};

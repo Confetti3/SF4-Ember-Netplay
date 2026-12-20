@@ -1,6 +1,7 @@
 #pragma once
 #include "GameMenu.hxx"
 #include "V2.hxx"
+#include "../training/FrameMeter.hxx"
 #include <functional>
 #include <string>
 #include <utility>
@@ -51,6 +52,10 @@ struct Page {
     // Hold LT (Tab on the keyboard) for Live view: offered on Screen Display;
     // while held the whole menu hides so the fight and its HUD show.
     bool liveOffered = false, liveView = false;
+    // Screen Display's options: set, they sit beside the rows in the preview tile (not on a narrow window).
+    const training::MeterOptions* meter = nullptr;
+    // The button that holds Live view ("LT" or "Tab").
+    std::string liveKey;
 };
 // The body that draws a page of the menu `menu` (whose hints it presses and
 // whose value panel it places). A click outside the panel, the strip and the

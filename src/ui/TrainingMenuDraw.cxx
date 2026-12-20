@@ -1,5 +1,6 @@
 #include "TrainingMenuDraw.hxx"
 #include "TrainingPanel.hxx"
+#include "TrainingPreview.hxx"
 #include "MenuGlyphs.hxx"
 #include "MenuPresentation.hxx"
 #include "MenuProbes.hxx"
@@ -386,7 +387,10 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
         }
         if (Inside(panel, ImGui::GetMousePos()) && ImGui::GetIO().MouseWheel != 0 && live) scroll -= ImGui::GetIO().MouseWheel * 96 * u;
         scroll = (std::max)(0.f, (std::min)(scroll, most));
-        const float inset = l.narrow ? 12 * u : 40 * u, bar = most > 0 ? 24 * u : 0;
+        // Screen Display keeps its rows in a column of 780 and the preview tile on the right.
+        const bool tile = page.meter && !l.narrow;
+        const float inset = l.narrow ? 12 * u : tile ? 20 * u : 40 * u, bar = most > 0 ? 24 * u : 0;
+        const float rowsRight = tile ? panel.min.x + 800 * u : panel.max.x - inset - bar;
         d->PushClipRect(panel.min, panel.max, true);
         for (const auto& item : items) {
             const MenuEntry& e = *item.e;
@@ -397,7 +401,7 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
                 d->AddRectFilledMultiColor(ImVec2(mid, dy), ImVec2(mid + w * .5f, dy + u), IM_COL32(90, 78, 66, 255), Fade(IM_COL32(90, 78, 66, 255), 0), Fade(IM_COL32(90, 78, 66, 255), 0), IM_COL32(90, 78, 66, 255));
                 if (item.caption) Words(d, ImVec2(panel.min.x, dy + 10 * u), panel.W(), loc::T("training.menu.rev.shared"), (std::max)(12 * u, 12.f), CaptionColor, HeadingFont(), .5f);
             }
-            v2::Box row{ImVec2(panel.min.x + inset, top), ImVec2(panel.max.x - inset - bar, top + item.h * u)};
+            v2::Box row{ImVec2(panel.min.x + inset, top), ImVec2(rowsRight, top + item.h * u)};
             if (item.shape == Shape::Slot) {
                 const float w = (std::min)(860 * u, row.W());
                 row = {ImVec2(mid - w * .5f, top), ImVec2(mid + w * .5f, top + item.h * u)};
@@ -495,10 +499,16 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
         d->PopClipRect();
         // The scroll bar, its thumb in the accent.
         if (most > 0) {
-            const float x = panel.max.x - inset - 6 * u, top = panel.min.y + 24 * u, h = panel.H() - 48 * u;
+            const float x = tile ? panel.min.x + 806 * u : panel.max.x - inset - 6 * u, top = panel.min.y + 24 * u, h = panel.H() - 48 * u;
             d->AddRectFilled(ImVec2(x, top), ImVec2(x + 4 * u, top + h), TrackColor, 2 * u);
             const float thumb = (std::max)(24 * u, h * view / (end * u)), at = top + (h - thumb) * scroll / most;
             d->AddRectFilled(ImVec2(x, at), ImVec2(x + 4 * u, at + thumb), accent, 2 * u);
+        }
+
+        if (tile) {
+            d->PushClipRect(panel.min, panel.max, true);
+            DrawPreviewTile(d, {ImVec2(panel.min.x + 836 * u, panel.min.y + 22 * u), ImVec2(panel.min.x + 1176 * u, panel.max.y - 14 * u)}, u, nav.Focus(), *page.meter, page.liveKey);
+            d->PopClipRect();
         }
 
         // The focused row's description, then what the buttons do.
