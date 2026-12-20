@@ -102,7 +102,7 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         const Command order[]={Command::ToStart,Command::PreviousRound,Command::StepBack,Command::TogglePause,Command::Step,Command::NextRound,Command::ToEnd};
         Require(bar.size()==7,"The replay bar did not have its seven buttons");
         for(std::size_t i=0;i<bar.size();++i)Require(bar[i].command==order[i]&&!bar[i].label.empty(),"The replay bar's buttons were out of order or unnamed");
-        Require(bar[3].label==loc::T("replays.controls.pause")&&!std::strcmp(bar[3].glyph,"X")&&bar[3].key=="F1"&&bar[2].key=="Shift+F2"&&bar[4].key=="F2"&&
+        Require(bar[3].label==loc::T("replays.controls.pause")&&!std::strcmp(bar[3].glyph,"A")&&bar[3].key=="F1"&&bar[2].key=="Shift+F2"&&bar[4].key=="F2"&&
             bar[1].label==loc::T("replays.controls.previous_round")&&!std::strcmp(bar[0].glyph,"LT")&&!std::strcmp(bar[6].glyph,"RT"),
             "The replay bar did not name its buttons and keys");
         const auto played=StripControls(view);

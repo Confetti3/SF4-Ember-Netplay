@@ -331,7 +331,7 @@ inline float StripAlpha(bool paused, int divisor, double since) {
 // The pad while a replay plays, from its physical XInput buttons sampled once
 // a game tick, in one mode at a time:
 //   Transport: the replay bar, laid out as SF6 lays out its replay controls:
-//     X pause or play; Left and Right (the D-pad or the left stick) a frame
+//     A pause or play; Left and Right (the D-pad or the left stick) a frame
 //     back or on, held again at the menus' pace (DirectionRepeat); LT the
 //     replay's start, LB the previous round, RB the next round, RT the end;
 //     RS hides the bar or shows it again. Y the next speed, B the input lanes,
@@ -367,7 +367,7 @@ inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase, bool picker, boo
 // draws them; the glyph names it for the strip (ui/MenuGlyphs.hxx: BrandGlyph).
 struct PadBinding { std::uint32_t button; Command command; const char* glyph; };
 constexpr PadBinding kBarButtons[] = {{input::xinput::LT, Command::ToStart, "LT"}, {input::xinput::LB, Command::PreviousRound, "LB"},
-	{input::PhysicalLeft, Command::StepBack, "left"}, {input::xinput::X, Command::TogglePause, "X"}, {input::PhysicalRight, Command::Step, "right"},
+	{input::PhysicalLeft, Command::StepBack, "left"}, {input::xinput::A, Command::TogglePause, "A"}, {input::PhysicalRight, Command::Step, "right"},
 	{input::xinput::RB, Command::NextRound, "RB"}, {input::xinput::RT, Command::ToEnd, "RT"}};
 // The rest of the Transport mode's buttons.
 constexpr PadBinding kOtherButtons[] = {{input::xinput::RS, Command::HideBar, "RS"}, {input::xinput::Y, Command::CycleSpeed, "Y"},

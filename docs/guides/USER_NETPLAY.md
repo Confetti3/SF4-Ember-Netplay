@@ -90,7 +90,7 @@ Every Ember match is recorded, and the game keeps the last 30 in Replay Channel 
 
 | Pad | Keyboard | What it does |
 | --- | --- | --- |
-| X | F1 | Pause or play |
+| A | F1 | Pause or play |
 | Left / Right (D-pad or left stick) | Shift+F2 / F2 | A frame back or on; held, again and again at the pace menus repeat a held direction. A frame back pauses the replay |
 | LT | (click) | Go to the start |
 | LB | (click) | Go to the previous round, or the start of this one when you are well into it |
