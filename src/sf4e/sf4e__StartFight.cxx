@@ -18,20 +18,23 @@ bool Fights(const NetplayFacade::RuntimeSnapshot& snapshot, int type, int index)
 bool HoldsStart(const NetplayFacade::RuntimeSnapshot& snapshot, int type, int index) {
     return input::StartFightsMatch(snapshot.menuContext, Fights(snapshot, type, index), Overlay::CapturesMenuInput());
 }
-void AfterGate(rSystem& system, const input::PadGate& gate, const NetplayFacade::RuntimeSnapshot& snapshot) {
+void AfterGate(rSystem& system, const input::PadGate& gate, const NetplayFacade::RuntimeSnapshot& snapshot, bool trainingHold) {
     if (!battlePause.InBattle()) return;
     static input::SystemChord chords[2];
     bool fights[2]{}, assigned[2]{}, chord[2]{};
+    int holdSide = trainingHold ? 0 : -1;
+    bool holdFound = false;
     for (int side = 0; side < 2; ++side) {
         assigned[side] = input::SideAssigned(side);
         const int type = (system.*rSystem::publicMethods.GetDeviceTypeForPlayer)(side), index = (system.*rSystem::publicMethods.GetDeviceIndexForPlayer)(side);
         fights[side] = Fights(snapshot, type, index);
+        if (trainingHold && !holdFound && type == snapshot.inputDevice.type && index == snapshot.inputDevice.index) { holdSide = side; holdFound = true; }
         unsigned held = 0, physical = 0;
         if (!fights[side] || !Dimps::Pad::ReadController(type, index, held, &physical)) physical = 0;
         chord[side] = chords[side].Update(physical);
     }
     const bool drives = Game::Battle::System::simGate.LocalControllerOwnsBattle(Game::Battle::System::ggpo != nullptr) &&
         !battlePause.Paused() && !replayplayback::GetView().playback;
-    input::StartFightCaches(&system, input::StartFightPlan(fights, assigned, chord, gate, snapshot.menuContext, drives));
+    input::StartFightCaches(&system, input::StartFightPlan(fights, assigned, chord, gate, snapshot.menuContext, drives, holdSide));
 }
 } }

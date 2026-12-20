@@ -13,6 +13,8 @@ bool HoldsStart(const NetplayFacade::RuntimeSnapshot& snapshot, int type, int in
 // After the gate (input::GatePad), in a fight: each side's Start that fights
 // is taken from its menu caches, and its Select then Start pauses where the
 // gate gives the game Start (input::StartFightPlan). Owns both sides' chords.
-void AfterGate(Dimps::Pad::System& system, const input::PadGate& gate, const NetplayFacade::RuntimeSnapshot& snapshot);
+// trainingHold: Training's Start held to the game's pause this update; the
+// press reaches the side holding the snapshot's pad (Player 1's if none does).
+void AfterGate(Dimps::Pad::System& system, const input::PadGate& gate, const NetplayFacade::RuntimeSnapshot& snapshot, bool trainingHold);
 }
 }
