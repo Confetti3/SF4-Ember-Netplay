@@ -46,6 +46,8 @@ The menu has six tabs across the top: **Basic Settings**, **Dummy Settings**, **
 | Screen Display | The frame meter and its settings, Hitboxes, Data panel, Input display, HUD size and parts, and the readers for input history and each fighter's last move |
 | Combo Check | Record a combo, pick the fighters and stance, start and stop a check, and the results |
 
+On Screen Display the rows are a column on the left and a **Preview** tile sits on the right. It shows a sample of the focused row drawn with the real colours and your real settings: the meter at its position and style, with each colour named beside it, the hitbox colours, the input display, the Data panel with the parts you turned on, or the HUD's numbers at the chosen size. A narrow window leaves the tile out. The last row, **Live view**, and the tile's note say how to look at the fight without the menu: hold LT on a pad (Tab or the right mouse button on the keyboard and mouse) and the menu hides, the HUD stays; let go and it returns.
+
 The Settings > Gameplay > Training width choice no longer sizes the Training menu; it still sizes the Music window and the readers.
 
 ### Shortcut Settings
@@ -64,7 +66,7 @@ The passive HUD is a translucent panel with a row for each player: the frame adv
 
 ## Read the frame meter
 
-**Frame data** in the training controls (F6) gives each fighter's last move: **Startup** (the frame it first hits on), **Active** and **Recovery** in frames, hitstop left out, so the move's total is startup - 1 + active + recovery. They are counted as the game's frame data counts them: Startup includes the first active frame, and a move that completes has its Recovery count the frame it is free on, so one that ends with no recovery frames left reads 1. After them comes what the move met and what it was worth: **Hit** or **Block** with the frame advantage, or **Whiff** when it touched nothing, which has no advantage to give. A cancel into another attack counts as a new move. A focus cancel is read as one: a move, a focus started before it recovered, then a forward or back dash out of the focus. Frame data then gives that move's Startup and Active, its Recovery as **Cancelled**, a line such as **Focus cancel, forward dash**, and the advantage after the dash; the HUD gives the same startup, `Rec cancelled` and the same line under the bars. The game's own move data says which actions are a focus and which a dash out of one (docs/design/FOCUS_CANCEL_MARKER.md). What the thrower still has to play once the thrown fighter is let go counts as its recovery. A multi-hit move's gaps between hits count as active. **Meaty** appears after a knockdown: the number of the attack's active frames that had already passed when the other fighter could first be hit. Each is a frame of advantage gained, so an attack that is +2 on block with Meaty 3 is +5. A signed number means the attack missed that frame: +N left the other fighter N frames to act, -N went active N frames before it and was over by then. The same screen holds the colour key, the meter's style, the frames it shows, and the HUD's recovery option.
+**Frame data** in the training controls (F6) gives each fighter's last move: **Startup** (the frame it first hits on), **Active** and **Recovery** in frames, hitstop left out, so the move's total is startup - 1 + active + recovery. They are counted as the game's frame data counts them: Startup includes the first active frame, and a move that completes has its Recovery count the frame it is free on, so one that ends with no recovery frames left reads 1. After them comes what the move met and what it was worth: **Hit** or **Block** with the frame advantage, or **Whiff** when it touched nothing, which has no advantage to give. A cancel into another attack counts as a new move. A focus cancel is read as one: a move, a focus started before it recovered, then a forward or back dash out of the focus. Frame data then gives that move's Startup and Active, its Recovery as **Cancelled**, a line such as **Focus cancel, forward dash**, and the advantage after the dash; the HUD gives the same startup, `Rec cancelled` and the same line under the bars. The game's own move data says which actions are a focus and which a dash out of one (docs/design/FOCUS_CANCEL_MARKER.md). What the thrower still has to play once the thrown fighter is let go counts as its recovery. A multi-hit move's gaps between hits count as active. **Meaty** appears after a knockdown: the number of the attack's active frames that had already passed when the other fighter could first be hit. Each is a frame of advantage gained, so an attack that is +2 on block with Meaty 3 is +5. A signed number means the attack missed that frame: +N left the other fighter N frames to act, -N went active N frames before it and was over by then. Screen Display holds the meter's style, the frames it shows, and the HUD's recovery option.
 
 ![Frame data after the jab: Startup 3, Active 3, Recovery 21, Hit +3](../images/guides/training_lab/frame-data.webp)
 
@@ -74,11 +76,11 @@ Each bar shows one fighter, the upper one Player 1's, one cell a simulated frame
 
 **Flat** is Stable's bars: rectangular cells, a cell's colour the fighter's state group (the second table), so an attack is one colour from start to end and its numbers are in Frame data. A bright line marks the cell where the native action ID changed, so a cancel or a follow-up starts a stretch of its own.
 
-The colour key lists the colours of the style chosen. A projectile still in flight when the bars are held keeps its exchange: when the other fighter guards, blocks it or is hit, the bars show that exchange whole, from the throw. The frame advantage beside the bars stays until the next reading replaces it, dimmed while that one is measured. The Frame data page gives each move's own result and, while the next exchange has no reading yet, the last one apart as **Last advantage**. Reset position, Clear input history and the battle's end clear both. The line below them gives the meter's state and says what a pending reading is waiting for. The controls hold Dummy recording, Input history, Frame data, HUD, Dummy, Dummy reply, Position, and Close training controls. Position save/reset and their configurable keys are available in offline Training.
+The preview tile on Screen Display lists the colours of the style chosen, with their names. A projectile still in flight when the bars are held keeps its exchange: when the other fighter guards, blocks it or is hit, the bars show that exchange whole, from the throw. The frame advantage beside the bars stays until the next reading replaces it, dimmed while that one is measured. The Frame data page gives each move's own result and, while the next exchange has no reading yet, the last one apart as **Last advantage**. Reset position, Clear input history and the battle's end clear both. The line below them gives the meter's state and says what a pending reading is waiting for. The menu's six tabs hold all of this; Position save and reset and their configurable keys are on Basic Settings and in Shortcut Settings, in offline Training.
 
 Angled:
 
-| Color | What the fighter is doing | Colour key (F6) |
+| Color | What the fighter is doing | Preview tile (F6, Screen Display) |
 | --- | --- | --- |
 | Dim gray | Standing/crouching neutral, idle, jumps | (none) |
 | Green | An attack's startup, up to its first active frame | Startup |
@@ -93,7 +95,7 @@ Angled:
 
 Flat:
 
-| Color | Native state group | Colour key (F6) |
+| Color | Native state group | Preview tile (F6, Screen Display) |
 | --- | --- | --- |
 | Dim gray | Standing/crouching neutral, idle | (none) |
 | Light blue | Movement: walks, dashes, jumps, turns, crouching and standing up | Move |
