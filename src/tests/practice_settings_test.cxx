@@ -304,6 +304,13 @@ int main() {
         CHECK(ReplySlotsJson(slots).size() == static_cast<std::size_t>(SlotCount) && ReadReplySlots(json{{"slots", ReplySlotsJson(slots)}})[3].moves == "2MK");
         CHECK(ReadReplySlots(json{{"moves", "focus"}})[0].on && ReadReplySlots(json{{"moves", "focus"}})[0].moves == MigrateReplyMoves("focus"));
         CHECK(ReadReplySlots(json(5))[0].moves.empty());
+        // A field of another type reads as missing and never throws: moves not a string, on not a bool, slots not a list, the old moves not a string.
+        const ReplySlots oddFields = ReadReplySlots(json::parse(R"({"slots":[{"moves":5,"on":true},{"moves":"5LP","on":1},{"moves":["5LP"],"on":"true"},{"moves":null,"on":null}]})"));
+        for (int i = 0; i < 4; ++i) CHECK(oddFields[i].moves.empty() == (i != 1) && !oddFields[i].on);
+        for (const json& bad : {json::parse(R"({"slots":5,"moves":"focus"})"), json::parse(R"({"slots":"x"})"), json::parse(R"({"slots":null})")})
+            CHECK(ReadReplySlots(bad)[1].moves.empty() && !ReadReplySlots(bad)[1].on);
+        CHECK(ReadReplySlots(json::parse(R"({"slots":5,"moves":"focus"})"))[0].moves.empty() == false);
+        CHECK(ReadReplySlots(json::parse(R"({"moves":5})"))[0].moves.empty() && ReadReplySlots(json::parse(R"({"moves":["focus"]})"))[0].moves.empty());
         // A weight of another type, a float or a number too big for an int is not read (the default 1); a negative one is held to 1.
         const ReplySlots oddWeights = ReadReplySlots(json::parse(R"({"slots":[{"moves":"5LP","weight":"3"},{"moves":"5LP","weight":2.5},{"moves":"5LP","weight":true},
             {"moves":"5LP","weight":-9223372036854775808},{"moves":"5LP","weight":7}]})"));
