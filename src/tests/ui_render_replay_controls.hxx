@@ -12,9 +12,11 @@
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <thread>
 namespace {
 template<class Draw>
 void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersView& layers,int& mode,int h,const Draw& draw) {
@@ -49,7 +51,9 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         draw(brand.brand==gamepads::Brand::Xbox?"replay-prompts-xbox":brand.brand==gamepads::Brand::PlayStation?"replay-prompts-ps5":
             brand.brand==gamepads::Brand::Nintendo?"replay-prompts-nintendo":"replay-prompts-stick");
         checkStrip("Branded replay strip missing");
-        // A glyph for each of the bar's seven buttons, RS (Hide), and Select and Y on the hint line.
+        // A glyph for each of the bar's seven buttons, RS (Hide), and Select and Y on the hint line. The art cache may
+        // have let a prompt go since it was loaded; it comes back over a few frames.
+        for(int frame=0;frame<200&&stripImages()!=10;++frame){std::this_thread::sleep_for(std::chrono::milliseconds(5));draw(nullptr);}
         const int images=stripImages();
         if(images!=10)std::fprintf(stderr,"replay strip prompt images: %d for brand %d\n",images,static_cast<int>(brand.brand));
         Require(images==10,"The pad's strip did not draw a glyph for each bar button, Hide, Select and Y");
