@@ -208,6 +208,11 @@ namespace sf4e {
 
 						Dimps::Game::Battle::GameManager gameManager = { 0 };
 						sf4e::replay::Snapshot replayRecorder = {};
+						// Whether the pause state held the update core's tasks
+						// (System::GetTasksHeld). The tasks' memento keeps them
+						// suspended or running, the System memento not this
+						// record of it, so it travels with them (TaskHold.hxx).
+						DWORD tasksHeld = 0;
 					};
 					GlobalData d;
 
