@@ -1,4 +1,5 @@
 #include "TrainingLab.hxx"
+#include "TrainingRows.hxx"
 #include "TrainingRemote.hxx"
 #include "MenuGlyphs.hxx"
 #include "../training/ComboStore.hxx"
@@ -39,7 +40,7 @@ void Save() {
     const nlohmann::json practice{{"reply",std::move(reply)},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack}}},
         {"meter",MeterOptionsJson(lab.meter)},{"recording",RecordingStartJson(lab.recording)},
         {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
-            {"fast",lab.check.fast}}}};
+            {"fast",lab.check.fast}}},{"panel",{{"tab",lab.tab}}}};
     if(!netplay::json_file::Publish(lab.directory,PracticeFile,practice,error)) Notice(loc::T("training.save_failed"),true);
 }
 // The three reversals into the game, their typed replies made into input for either facing.
@@ -70,6 +71,9 @@ void Load() {
     SetPadBack(!keys.is_object()||keys.value("pad_back",true));
     lab.meter=ReadMeterOptions(practice.value("meter",nlohmann::json::object()));
     lab.recording=ReadRecordingStart(practice.value("recording",nlohmann::json::object()));
+    // A tab it does not know (an older file has none) leaves Basic Settings.
+    const auto panel=practice.value("panel",nlohmann::json::object());
+    if(panel.is_object()&&panel.contains("tab")&&panel["tab"].is_string()&&training_rows::IsTab(panel["tab"].get<std::string>())) lab.tab=panel["tab"].get<std::string>();
     // Combo check: fighters it does not know are dropped, in the roster's order.
     const auto check=practice.value("combo_check",nlohmann::json());
     if(check.is_object()) {

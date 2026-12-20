@@ -41,6 +41,8 @@ struct Lab {
         settings.fighters.assign(std::begin(selection::RosterDisplayOrder),std::end(selection::RosterDisplayOrder));
         return settings;
     }();
+    // The tab the controls open on: the one last used (training_rows::Tabs), kept in training.json.
+    std::string tab="basic";
     // The pad's Back: a tap resets, a hold saves (TrainingPad.hxx). Off leaves
     // Back to the game, for a plink on a button that also sends Back.
     bool padBack=true;
