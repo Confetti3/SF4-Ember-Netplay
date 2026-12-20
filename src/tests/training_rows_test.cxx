@@ -241,6 +241,19 @@ int main() {
     CHECK(!Entry(Entries("display", context), "disp.frames")->enabled);
     CHECK(Apply(Adjust("disp.meter", 1), context) && lab.meter.bars);
 
+    // A value Restore default would change is marked for the value colour;
+    // one at its default is not, and the lab is left as it was.
+    lab.meter = {};
+    auto display = Entries("display", context);
+    CHECK(!Entry(display, "disp.frames")->valueHighlighted && !Entry(display, "disp.meter")->valueHighlighted);
+    CHECK(Apply(Adjust("disp.frames", 1), context) && lab.meter.shown == 90);
+    display = Entries("display", context);
+    CHECK(Entry(display, "disp.frames")->valueHighlighted && !Entry(display, "disp.meter")->valueHighlighted && lab.meter.shown == 90);
+    view.dummy.action = 1; view.dummy.quickStand = 0;
+    dummy = Entries("dummy", context);
+    CHECK(Entry(dummy, "dummy.action")->valueHighlighted && !Entry(dummy, "dummy.quick")->valueHighlighted && view.dummy.action == 1);
+    lab.meter = {};
+
     // An id the table does not have is left to its page's own handler.
     CHECK(!Apply(Adjust("reply-order", 1), context) && !Apply(Activate("record"), context));
     ImGui::EndFrame();

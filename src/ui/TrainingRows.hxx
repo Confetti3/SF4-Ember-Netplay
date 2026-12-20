@@ -104,6 +104,9 @@ bool IsTab(const std::string& page);
 // put back, and putting them back.
 bool HasDefaults(const std::string& page);
 void RestoreDefaults(const std::string& page, const RowContext& context);
+// Marks the entries whose value is not what Restore default puts back
+// (MenuEntry::valueHighlighted), so the menu draws them in the value colour.
+void MarkChanged(const std::string& page, const RowContext& context, std::vector<MenuEntry>& entries);
 // X on the pad: a toggle flips, and a row with an On/Off part (a slot) turns it
 // the other way. False when the row has neither or cannot change now.
 bool Flip(const std::string& id, const RowContext& context);

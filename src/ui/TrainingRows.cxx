@@ -76,6 +76,7 @@ std::vector<MenuEntry> Entries(const std::string& page, const RowContext& contex
     std::vector<MenuEntry> entries;
     for (const auto& row : Rows()) if (page == row.page && (!row.listed || row.listed(context))) entries.push_back(Entry(row, context));
     if (page == "reply-slot") for (auto& pick : PickEntries(context.view)) entries.push_back(std::move(pick));
+    MarkChanged(page, context, entries);
     return entries;
 }
 bool Flip(const std::string& id, const RowContext& context) {
