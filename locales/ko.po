@@ -549,12 +549,6 @@ msgstr "채팅"
 msgid "screen.room_settings"
 msgstr "방 설정"
 
-msgid "screen.dummy_recording"
-msgstr "더미 녹화"
-
-msgid "screen.input_history"
-msgstr "입력 기록"
-
 msgid "room.wait.leaving"
 msgstr "방을 나가는 중입니다. 연결이 닫히기를 기다립니다..."
 
@@ -2748,9 +2742,6 @@ msgstr "저장한 녹화가 없습니다."
 msgid "training.dummy_recording"
 msgstr "더미 녹화"
 
-msgid "training.dummy_recording.detail"
-msgstr "P1의 조작을 P2에 녹화하고 재생합니다. 게임 설정은 필요 없습니다. 녹화나 재생 중에는 Ember가 더미를 P2 입력으로 바꿉니다."
-
 msgid "training.input_history"
 msgstr "입력 기록"
 
@@ -2787,6 +2778,198 @@ msgstr "대전이 시작되면 사용할 수 있습니다."
 msgid "training.menu.why.no_position"
 msgstr "먼저 위치를 저장하세요."
 
+msgid "training.menu.tab.basic"
+msgstr "기본 설정"
+
+msgid "training.menu.tab.dummy"
+msgstr "더미 설정"
+
+msgid "training.menu.tab.recording"
+msgstr "녹화 설정"
+
+msgid "training.menu.tab.reversal"
+msgstr "리버설 설정"
+
+msgid "training.menu.tab.display"
+msgstr "화면 표시"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "더미를 구석으로"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "좌우로 벽을 고릅니다. 선택하면 더미를 그 구석에, 당신을 그 앞에 두고 대전으로 돌아갑니다."
+
+msgid "training.menu.basic.corner_you"
+msgstr "나를 구석으로"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "좌우로 벽을 고릅니다. 선택하면 당신을 그 구석에, 더미를 그 앞에 두고 대전으로 돌아갑니다."
+
+msgid "training.menu.basic.wall.left"
+msgstr "왼쪽 벽"
+
+msgid "training.menu.basic.wall.right"
+msgstr "오른쪽 벽"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "단축키 설정"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "대전 중에 쓰는 버튼과 키, 위치 초기화와 저장 키."
+
+msgid "training.menu.disp.count"
+msgstr "{0}/{1}"
+
+msgid "training.menu.disp.meter"
+msgstr "프레임 미터"
+
+msgid "training.menu.dummy.controls"
+msgstr "조작"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "더미를 누가 움직이는지: 더미 자신, CPU, 또는 2P 패드의 두 번째 플레이어."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "더미"
+
+msgid "training.menu.dummy.action"
+msgstr "동작"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "조작이 더미일 때 더미가 하는 동작."
+
+msgid "training.menu.rec.carousel"
+msgstr "모드"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "좌우로 녹화와 재생을 전환합니다."
+
+msgid "training.menu.rec.playback"
+msgstr "재생"
+
+msgid "training.menu.rec.slot.target"
+msgstr "여기에 녹화"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0}프레임 녹화됨. 좌우로 재생과 리버설에 쓸지 켜고 끕니다."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "이 슬롯에는 아직 녹화된 것이 없습니다."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "선택하면 이 슬롯이 녹화 대상이 됩니다."
+
+msgid "training.menu.rec.slot.play"
+msgstr "선택하면 이 슬롯을 재생합니다."
+
+msgid "training.menu.rec.start.detail"
+msgstr "대기 후는 다음 입력부터 녹화하고, 첫 입력은 대기 후 첫 버튼이나 방향에서 시작합니다."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "녹화가 시작되기 전 화면에 카운트다운하는 초."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "슬롯을 한 번, 또는 멈출 때까지 반복 재생합니다."
+
+msgid "training.menu.rev.carousel"
+msgstr "리버설"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "좌우로 기상, 가드 시, 피격 시를 봅니다. 셋 모두 동시에 켤 수 있습니다."
+
+msgid "training.menu.rev.on.detail"
+msgstr "이 상황에서 더미가 기술로 반격합니다."
+
+msgid "training.menu.rev.with.detail"
+msgstr "더미가 반격하는 것: 켜진 슬롯 중 하나, 한 슬롯, 또는 켜진 녹화."
+
+msgid "training.menu.rev.slots"
+msgstr "반격 슬롯"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "리버설이 쓸 수 있는 입력한 기술 슬롯 8개."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0}/{1} 켜짐"
+
+msgid "training.menu.rev.order.detail"
+msgstr "입력한 슬롯의 순서. 녹화는 재생 순서를 따릅니다."
+
+msgid "training.menu.sc.func"
+msgstr "기능 버튼"
+
+msgid "training.menu.sc.func.detail"
+msgstr "누르면 위치 초기화, 길게 눌렀다 떼면 저장합니다."
+
+msgid "training.menu.sc.menu"
+msgstr "트레이닝 메뉴 열기"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Start를 누르거나 F6으로 이 메뉴를 열고 닫습니다."
+
+msgid "training.menu.sc.game_menu"
+msgstr "게임 메뉴"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Start를 0.5초 길게 누르면 게임 자체의 일시정지 메뉴가 열립니다."
+
+msgid "training.menu.sc.corner"
+msgstr "구석"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "기능 버튼을 누른 채 좌우: 더미가 그 구석으로. 아래를 더하면 내가 갑니다."
+
+msgid "training.menu.sc.record.detail"
+msgstr "선택한 슬롯에 녹화하거나 녹화를 멈춥니다."
+
+msgid "training.menu.sc.play.detail"
+msgstr "선택한 녹화를 재생하거나 멈춥니다."
+
+msgid "training.menu.sc.hud"
+msgstr "HUD 숨기기"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "트레이닝 HUD를 숨기고 보여줍니다."
+
+msgid "training.menu.why.not_reported"
+msgstr "게임이 아직 알려주지 않았습니다."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "조작이 더미가 아닙니다."
+
+msgid "training.menu.why.needs_block"
+msgstr "가드 시 리버설이 필요합니다."
+
+msgid "training.menu.why.music_hook"
+msgstr "음악 후크가 꺼져 있습니다."
+
+msgid "training.menu.why.slot_empty"
+msgstr "선택한 슬롯이 비어 있습니다."
+
+msgid "training.menu.why.no_files"
+msgstr "저장된 녹화가 없습니다."
+
+msgid "training.menu.why.reversal_off"
+msgstr "먼저 {0} 리버설을 켜세요."
+
+msgid "training.menu.why.slots_empty"
+msgstr "모든 슬롯이 이미 비어 있습니다."
+
+msgid "training.menu.why.meter_off"
+msgstr "미터가 꺼져 있습니다."
+
+msgid "training.menu.why.needs_classic"
+msgstr "클래식 미터가 필요합니다."
+
+msgid "training.menu.why.check_running"
+msgstr "체크 중에는 안 됩니다."
+
+msgid "training.menu.why.record_combo"
+msgstr "먼저 콤보를 녹화하세요."
+
+msgid "training.countdown"
+msgstr "녹화 시작까지"
+
 msgid "training.position.saved"
 msgstr "위치를 저장했습니다."
 
@@ -2798,9 +2981,6 @@ msgstr "좌우로 바꿉니다. 바로 게임에 적용됩니다."
 
 msgid "training.reply"
 msgstr "더미 반격"
-
-msgid "training.reply.detail"
-msgstr "더미가 다시 자유로워졌을 때 스스로 하는 행동으로, 놓친 콤보나 불안전한 마무리를 응징합니다: 켜진 반격 슬롯 중 하나를 사용하고, 켜진 슬롯이 없는 동안에는 켜진 녹화를 재생합니다."
 
 msgid "training.reply.hit"
 msgstr "콤보를 놓친 뒤"
@@ -2852,9 +3032,6 @@ msgstr "더미가 움직일 수 있는 첫 프레임 뒤 반격 버튼이 들어
 
 msgid "training.reply.order"
 msgstr "반격 순서"
-
-msgid "training.reply.order.detail"
-msgstr "켜진 슬롯 중 더미가 고르는 방식: 무작위(각 슬롯의 가중치에 따라) 또는 순서대로(하나씩 차례로)."
 
 msgid "training.menu.rev.mode.wake"
 msgstr "기상"
@@ -3033,9 +3210,6 @@ msgstr "자동 회복"
 msgid "training.close_controls"
 msgstr "트레이닝 조작 닫기"
 
-msgid "training.close_controls.detail"
-msgstr "Ember를 닫고, SF4 일시정지 메뉴가 열려 있다면 닫아 재개하세요."
-
 msgid "training.back_to_room"
 msgstr "방으로 돌아가기"
 
@@ -3045,17 +3219,8 @@ msgstr "트레이닝을 종료하고 {0}(으)로 돌아갑니다. 방에서의 �
 msgid "training.slot"
 msgstr "슬롯 {0}"
 
-msgid "training.slot_selected"
-msgstr "슬롯 {0} / 선택됨"
-
-msgid "training.slot.detail"
-msgstr "{0}프레임 녹화됨. 선택하면 슬롯을 켜거나 끕니다. 재생과 더미 반격은 켜진 슬롯을 씁니다. 슬롯은 게임을 닫을 때까지 이 더미 캐릭터에 남습니다."
-
 msgid "training.slot.empty"
 msgstr "비어 있음"
-
-msgid "training.slot.empty_detail"
-msgstr "녹화가 없습니다. 선택하면 이 슬롯을 녹화할 슬롯으로 고릅니다."
 
 msgid "training.record"
 msgstr "녹화"
@@ -3063,17 +3228,11 @@ msgstr "녹화"
 msgid "training.record.overwrite"
 msgstr "이 슬롯의 녹화를 덮어쓰고 연습으로 돌아갑니다."
 
-msgid "training.record.choose"
-msgstr "좌우로 녹화할 슬롯을 고릅니다. 아래 항목도 이 슬롯을 씁니다."
-
 msgid "training.record.standby_detail"
 msgstr "대기: P1이 더미를 조작하며 연습으로 돌아갑니다. {0} 또는 {1}로 녹화를 시작하고, 같은 조작을 다시 하면 멈춥니다."
 
 msgid "training.play"
 msgstr "재생"
-
-msgid "training.play.on_detail"
-msgstr "켜진 슬롯을 재생 순서대로 골라 재생하고 연습으로 돌아갑니다. 녹화는 더미가 보는 방향을 따릅니다. 좌우로 반복 여부를 고르며, 반복할 때마다 다시 고릅니다."
 
 msgid "training.order"
 msgstr "재생 순서"
@@ -3089,9 +3248,6 @@ msgstr "재생과 더미 반격이 켜진 슬롯 중에서 고르는 방식입�
 
 msgid "training.play.once"
 msgstr "한 번"
-
-msgid "training.no_recordings_on"
-msgstr "켜진 녹화가 없습니다"
 
 msgid "training.stop"
 msgstr "중지"
@@ -3329,12 +3485,6 @@ msgstr "HUD 크기"
 
 msgid "training.meter.hud_size.detail"
 msgstr "트레이닝 HUD의 글자와 바 크기를 바꿉니다. 화면 크기로도 커집니다."
-
-msgid "training.meter.settings"
-msgstr "미터 설정"
-
-msgid "training.meter.settings.detail"
-msgstr "미터 위치, 보관 기록 길이, 멈춘 뒤의 동작."
 
 msgid "training.meter.classic"
 msgstr "클래식 미터"
@@ -6674,14 +6824,8 @@ msgstr "울트라 음악"
 msgid "training.data.ultra_music.detail"
 msgstr "양쪽 울트라가 준비되면 음악이 울트라 곡으로 바뀝니다. 끄면 스테이지 음악이 유지됩니다. 트레이닝과 연습 방 대전."
 
-msgid "training.color_key"
-msgstr "색상 설명"
-
 msgid "training.dummy"
 msgstr "더미"
-
-msgid "training.position"
-msgstr "위치"
 
 msgid "training.start_frames"
 msgstr "발생 {0} f"
@@ -10691,9 +10835,6 @@ msgstr "기체 {0}, {1}"
 
 msgid "training.combo_check"
 msgstr "콤보 체크"
-
-msgid "training.combo_check.detail"
-msgstr "내 콤보를 다른 캐릭터를 더미로 두고 서기와 앉기로 재생해, 각 캐릭터에 몇 히트가 들어갔는지 보여줍니다."
 
 msgid "training.combo_check.record"
 msgstr "내 콤보"

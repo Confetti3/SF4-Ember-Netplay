@@ -549,12 +549,6 @@ msgstr "Chat"
 msgid "screen.room_settings"
 msgstr "Kamerinstellingen"
 
-msgid "screen.dummy_recording"
-msgstr "Dummyopname"
-
-msgid "screen.input_history"
-msgstr "Invoergeschiedenis"
-
 msgid "room.wait.leaving"
 msgstr "Je verlaat de kamer. Wachten tot de verbinding is gesloten..."
 
@@ -2748,9 +2742,6 @@ msgstr "Geen opgeslagen opnames."
 msgid "training.dummy_recording"
 msgstr "Dummyopname"
 
-msgid "training.dummy_recording.detail"
-msgstr "Neem P1-besturing op voor P2 en speel die af. Geen spelinstelling nodig: Ember geeft de dummy tijdens opnemen of afspelen aan de P2-invoer."
-
 msgid "training.input_history"
 msgstr "Invoergeschiedenis"
 
@@ -2787,6 +2778,198 @@ msgstr "Beschikbaar zodra het gevecht begonnen is."
 msgid "training.menu.why.no_position"
 msgstr "Sla eerst een positie op."
 
+msgid "training.menu.tab.basic"
+msgstr "Basisinstellingen"
+
+msgid "training.menu.tab.dummy"
+msgstr "Dummy-instellingen"
+
+msgid "training.menu.tab.recording"
+msgstr "Opname-instellingen"
+
+msgid "training.menu.tab.reversal"
+msgstr "Reversal-instellingen"
+
+msgid "training.menu.tab.display"
+msgstr "Schermweergave"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Dummy in de hoek"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Links en Rechts kiezen de muur. Selecteren zet de dummy in die hoek, jou ervoor, en gaat terug naar het gevecht."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Jezelf in de hoek"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Links en Rechts kiezen de muur. Selecteren zet jou in die hoek, de dummy ervoor, en gaat terug naar het gevecht."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Linkermuur"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Rechtermuur"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Sneltoetsen"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "De knoppen en toetsen die tijdens het gevecht werken, en de toetsen die de positie herstellen en opslaan."
+
+msgid "training.menu.disp.count"
+msgstr "{0} van {1}"
+
+msgid "training.menu.disp.meter"
+msgstr "Framemeter"
+
+msgid "training.menu.dummy.controls"
+msgstr "Besturing"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Wie de dummy bestuurt: de dummy zelf, de CPU of een tweede speler op de controller van Speler 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Dummy"
+
+msgid "training.menu.dummy.action"
+msgstr "Actie"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Wat de dummy doet zolang Besturing op Dummy staat."
+
+msgid "training.menu.rec.carousel"
+msgstr "Modus"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Links en Rechts wisselen tussen opnemen en afspelen."
+
+msgid "training.menu.rec.playback"
+msgstr "Afspelen"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Neemt hier op"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0} frames opgenomen. Links en Rechts zetten het aan of uit voor Afspelen en de reversals."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "In dit vak is nog niets opgenomen."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Selecteren maakt dit het vak dat opneemt."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Selecteren speelt dit vak af."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Na stand-by neemt op vanaf je volgende druk; Bij eerste invoer begint bij de eerste knop of richting daarna."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Seconden die op het scherm worden afgeteld voordat de opname begint."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Speelt het vak één keer, of steeds opnieuw tot het stopt."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Links en Rechts tonen Bij opstaan, Na blok of Na treffer. Alle drie kunnen tegelijk aan staan."
+
+msgid "training.menu.rev.on.detail"
+msgstr "De dummy antwoordt met een move als dit gebeurt."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Waarmee de dummy antwoordt: elk vak dat aan staat, één vak, of de opnames die aan staan."
+
+msgid "training.menu.rev.slots"
+msgstr "Antwoordvakken"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Acht vakken met getypte moves die de reversals kunnen gebruiken."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} van {1} aan"
+
+msgid "training.menu.rev.order.detail"
+msgstr "De volgorde van de getypte vakken. Opnames volgen de Afspeelvolgorde."
+
+msgid "training.menu.sc.func"
+msgstr "Functieknop"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Tik om de positie te herstellen; houd vast en laat los om haar op te slaan."
+
+msgid "training.menu.sc.menu"
+msgstr "Trainingsmenu openen"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Tik op Start, of druk op F6, om dit menu te openen en te sluiten."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Spelmenu"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Houd Start een halve seconde vast om het pauzemenu van het spel te openen."
+
+msgid "training.menu.sc.corner"
+msgstr "Hoek"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Houd de functieknop vast en druk Links of Rechts: de dummy gaat naar die hoek. Met Omlaag ga je zelf."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Neemt op in het gekozen vak, of stopt de opname."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Speelt de gekozen opname af, of stopt hem."
+
+msgid "training.menu.sc.hud"
+msgstr "HUD verbergen"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Verbergt en toont de trainings-HUD."
+
+msgid "training.menu.why.not_reported"
+msgstr "Het spel heeft het nog niet gemeld."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Besturing staat niet op Dummy."
+
+msgid "training.menu.why.needs_block"
+msgstr "Vereist een reversal na blok."
+
+msgid "training.menu.why.music_hook"
+msgstr "De muziekhook staat uit."
+
+msgid "training.menu.why.slot_empty"
+msgstr "Het gekozen vak is leeg."
+
+msgid "training.menu.why.no_files"
+msgstr "Geen opgeslagen opnames."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Zet eerst de reversal {0} aan."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Alle vakken zijn al leeg."
+
+msgid "training.menu.why.meter_off"
+msgstr "De meter staat uit."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Vereist de klassieke meter."
+
+msgid "training.menu.why.check_running"
+msgstr "Niet terwijl een controle loopt."
+
+msgid "training.menu.why.record_combo"
+msgstr "Neem eerst een combo op."
+
+msgid "training.countdown"
+msgstr "Opname begint"
+
 msgid "training.position.saved"
 msgstr "Positie opgeslagen."
 
@@ -2798,9 +2981,6 @@ msgstr "Links en Rechts veranderen het; het geldt meteen in de game."
 
 msgid "training.reply"
 msgstr "Dummy-antwoord"
-
-msgid "training.reply.detail"
-msgstr "Wat de dummy uit zichzelf doet zodra hij weer vrij is, om een gemiste combo of een onveilige afsluiter af te straffen: hij speelt een van de ingeschakelde antwoordslots, of de ingeschakelde opnames zolang geen slot aan staat."
 
 msgid "training.reply.hit"
 msgstr "Na een gedropte combo"
@@ -2852,9 +3032,6 @@ msgstr "Frames na het eerste vrije frame van de dummy waarop de knop van het ant
 
 msgid "training.reply.order"
 msgstr "Antwoordvolgorde"
-
-msgid "training.reply.order.detail"
-msgstr "Hoe de dummy kiest uit de ingeschakelde slots: willekeurig, elk slot naar zijn gewicht, of op volgorde, een voor een."
 
 msgid "training.menu.rev.mode.wake"
 msgstr "Opstaan"
@@ -3033,9 +3210,6 @@ msgstr "Bijvullen"
 msgid "training.close_controls"
 msgstr "Trainingsbesturing sluiten"
 
-msgid "training.close_controls.detail"
-msgstr "Sluit Ember en daarna eventueel het SF4-pauzemenu om verder te spelen."
-
 msgid "training.back_to_room"
 msgstr "Terug naar de room"
 
@@ -3045,17 +3219,8 @@ msgstr "Verlaat Training en ga terug naar {0}. Je plaats in de kamer blijft beho
 msgid "training.slot"
 msgstr "Slot {0}"
 
-msgid "training.slot_selected"
-msgstr "Slot {0} / GEKOZEN"
-
-msgid "training.slot.detail"
-msgstr "{0} opgenomen frames. Kiezen zet het slot aan of uit: Afspelen en het dummy-antwoord gebruiken de slots die aan staan. De slots blijven bij deze dummyvechter tot het spel sluit."
-
 msgid "training.slot.empty"
 msgstr "Leeg"
-
-msgid "training.slot.empty_detail"
-msgstr "Niets opgenomen. Kiezen kiest dit slot voor Opnemen."
 
 msgid "training.record"
 msgstr "Opnemen"
@@ -3063,17 +3228,11 @@ msgstr "Opnemen"
 msgid "training.record.overwrite"
 msgstr "Overschrijf dit bezette slot en ga terug naar training."
 
-msgid "training.record.choose"
-msgstr "Links en rechts kiezen het slot om in op te nemen; de regels eronder gebruiken het ook."
-
 msgid "training.record.standby_detail"
 msgstr "Stand-by: P1 bestuurt de dummy en de training gaat verder. {0} of {1} start de opname, en hetzelfde nog eens stopt hem."
 
 msgid "training.play"
 msgstr "Afspelen"
-
-msgid "training.play.on_detail"
-msgstr "Speel een slot dat aan staat, gekozen in de afspeelvolgorde, en ga terug naar training. Opnames volgen de kant waar de dummy naar kijkt. Links en rechts kiezen of het herhaalt; elke herhaling kiest opnieuw."
 
 msgid "training.order"
 msgstr "Afspeelvolgorde"
@@ -3089,9 +3248,6 @@ msgstr "Hoe Afspelen en het dummy-antwoord kiezen uit de slots die aan staan."
 
 msgid "training.play.once"
 msgstr "Eén keer"
-
-msgid "training.no_recordings_on"
-msgstr "Geen opname staat aan"
 
 msgid "training.stop"
 msgstr "Stoppen"
@@ -3329,12 +3485,6 @@ msgstr "HUD-grootte"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Stelt de grootte van de tekst en balken van de trainings-HUD in. Interfacegrootte maakt hem ook groter."
-
-msgid "training.meter.settings"
-msgstr "Meterinstellingen"
-
-msgid "training.meter.settings.detail"
-msgstr "Waar de meter staat, hoe ver hij terug bewaart en wat hij doet na een pauze."
 
 msgid "training.meter.classic"
 msgstr "Klassieke meter"
@@ -6674,14 +6824,8 @@ msgstr "Ultra-muziek"
 msgid "training.data.ultra_music.detail"
 msgstr "De muziek wisselt naar het Ultra-nummer zolang beide Ultra's klaar zijn. Uit houdt de muziek van de stage. Training en wedstrijden in oefenkamers."
 
-msgid "training.color_key"
-msgstr "Kleurenlegenda"
-
 msgid "training.dummy"
 msgstr "Trainingspop"
-
-msgid "training.position"
-msgstr "Positie"
 
 msgid "training.start_frames"
 msgstr "Start {0} f"
@@ -10691,9 +10835,6 @@ msgstr "Kasten {0} en {1}"
 
 msgid "training.combo_check"
 msgstr "Combocheck"
-
-msgid "training.combo_check.detail"
-msgstr "Speelt je combo tegen andere vechters als dummy, staand en gehurkt, en toont hoeveel van de hits op elk raakten."
 
 msgid "training.combo_check.record"
 msgstr "Je combo"

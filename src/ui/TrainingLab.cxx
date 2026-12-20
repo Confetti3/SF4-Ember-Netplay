@@ -30,9 +30,6 @@ constexpr const wchar_t* PracticeFile=L"training.json";
 }
 Lab& State() { return lab; }
 void SetPadBack(bool on) { lab.padBack=on; padBackOn=on; }
-// The Replay tab's Takeover countdown in seconds (ReplayTakeover.hxx: CountIn), kept here with the rest of
-// training.json; the game thread reads it as a takeover starts (TakeoverCountdown).
-std::atomic<int> countdown{takeover::kCountInDefault};
 std::uint64_t NextRequest() { return nextRequest++; }
 void Notice(std::string text,bool failed) { lab.notice=std::move(text); lab.failed=failed; lab.noticeAt=lab.clock.Update(ImGui::GetTime()); }
 void Save() {
@@ -42,7 +39,7 @@ void Save() {
     const nlohmann::json practice{{"reply",std::move(reply)},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack}}},
         {"meter",MeterOptionsJson(lab.meter)},{"recording",RecordingStartJson(lab.recording)},
         {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
-            {"fast",lab.check.fast}}},{"replay",{{"takeover_countdown",countdown.load()}}}};
+            {"fast",lab.check.fast}}}};
     if(!netplay::json_file::Publish(lab.directory,PracticeFile,practice,error)) Notice(loc::T("training.save_failed"),true);
 }
 // The three reversals into the game, their typed replies made into input for either facing.
@@ -72,7 +69,6 @@ void Load() {
     lab.keys=ReadPositionKeys(keys);
     SetPadBack(!keys.is_object()||keys.value("pad_back",true));
     lab.meter=ReadMeterOptions(practice.value("meter",nlohmann::json::object()));
-    countdown=ReadTakeoverCountdown(practice);
     lab.recording=ReadRecordingStart(practice.value("recording",nlohmann::json::object()));
     // Combo check: fighters it does not know are dropped, in the roster's order.
     const auto check=practice.value("combo_check",nlohmann::json());
@@ -139,7 +135,7 @@ void TakeExport(const training::View& v) {
 }
 // Save as, choose, load: the slot goes to a file by name, a file into the selected slot.
 bool HandleRecordingLibrary(const MenuAction& a,const training::View& v,const TrainingSubmit& submit) {
-    if(a.kind==MenuAction::TextAccepted&&a.id=="save-recording") {
+    if(a.kind==MenuAction::TextAccepted&&a.id=="rec.save") {
         const auto name=combo::Clean(a.text);
         if(name.empty()||name.find_first_of("\\/:*?\"<>|")!=std::string::npos) { Notice(loc::Tf("training.invalid",name),true); return true; }
         Command command; command.action=Action::ExportSlot; command.generation=v.generation;
@@ -147,7 +143,7 @@ bool HandleRecordingLibrary(const MenuAction& a,const training::View& v,const Tr
         else Notice(loc::T("training.command_rejected"),true);
         return true;
     }
-    if(a.id!="load-recording") return false;
+    if(a.id!="rec.load") return false;
     if(a.kind==MenuAction::Adjust&&!recordings.empty()) { recordingChoice=(recordingChoice+recordings.size()+(a.delta>0?1:recordings.size()-1))%recordings.size(); return true; }
     if(a.kind!=MenuAction::Activate||recordings.empty()) return true;
     const auto name=recordings[(std::min)(recordingChoice,recordings.size()-1)];
@@ -222,13 +218,6 @@ gamepads::PositionNames TrainingPadNames() {
     return gamepads::ButtonPositionNames(MenuPromptDevice()==input::PadDirectInput?input::PadDirectInput:input::PadXInput,MenuPromptBrand());
 }
 bool TrainingPadBackOn() { return padBackOn; }
-int TakeoverCountdown() { return countdown; }
-void SetTakeoverCountdown(int seconds) {
-    LoadPractice();
-    if(!takeover::ValidCountIn(seconds)||seconds==countdown) return;
-    countdown=seconds;
-    SavePractice();
-}
 namespace { input::TrainingButtons padButtons; }
 void SetTrainingPadButtons(const input::TrainingButtons& buttons) { padButtons=buttons; }
 const input::TrainingButtons& TrainingPadButtons() { return padButtons; }

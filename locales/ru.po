@@ -549,12 +549,6 @@ msgstr "Чат"
 msgid "screen.room_settings"
 msgstr "Настройки лобби"
 
-msgid "screen.dummy_recording"
-msgstr "Запись манекена"
-
-msgid "screen.input_history"
-msgstr "История нажатий"
-
 msgid "room.wait.leaving"
 msgstr "Выход из лобби. Ожидание закрытия соединения..."
 
@@ -2748,9 +2742,6 @@ msgstr "Сохранённых записей нет."
 msgid "training.dummy_recording"
 msgstr "Запись манекена"
 
-msgid "training.dummy_recording.detail"
-msgstr "Запишите управление P1 для P2 и воспроизведите его. Настраивать игру не нужно: на время записи и воспроизведения Ember отдаёт манекен вводу P2."
-
 msgid "training.input_history"
 msgstr "История нажатий"
 
@@ -2787,6 +2778,198 @@ msgstr "Доступно после начала боя."
 msgid "training.menu.why.no_position"
 msgstr "Сначала сохраните позицию."
 
+msgid "training.menu.tab.basic"
+msgstr "Основные настройки"
+
+msgid "training.menu.tab.dummy"
+msgstr "Настройки манекена"
+
+msgid "training.menu.tab.recording"
+msgstr "Настройки записи"
+
+msgid "training.menu.tab.reversal"
+msgstr "Настройки реверсалов"
+
+msgid "training.menu.tab.display"
+msgstr "Отображение"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Манекен в углу"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Влево и Вправо выбирают стену. Выбор ставит манекен в этот угол, вас перед ним, и возвращает в бой."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Вы в углу"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Влево и Вправо выбирают стену. Выбор ставит вас в этот угол, манекен перед вами, и возвращает в бой."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Левая стена"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Правая стена"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Настройки быстрых клавиш"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "Кнопки и клавиши, работающие в бою, и клавиши сброса и сохранения позиции."
+
+msgid "training.menu.disp.count"
+msgstr "{0} из {1}"
+
+msgid "training.menu.disp.meter"
+msgstr "Счётчик кадров"
+
+msgid "training.menu.dummy.controls"
+msgstr "Управление"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Кто управляет манекеном: он сам, CPU или второй игрок на геймпаде игрока 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Манекен"
+
+msgid "training.menu.dummy.action"
+msgstr "Действие"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Что делает манекен, пока Управление стоит на Манекен."
+
+msgid "training.menu.rec.carousel"
+msgstr "Режим"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Влево и Вправо переключают запись и воспроизведение."
+
+msgid "training.menu.rec.playback"
+msgstr "Воспроизведение"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Запись сюда"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "Записано кадров: {0}. Влево и Вправо включают или выключают его для Воспроизведения и реверсалов."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "В этом слоте пока ничего не записано."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Выбор делает этот слот слотом записи."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Выбор воспроизводит этот слот."
+
+msgid "training.menu.rec.start.detail"
+msgstr "После ожидания записывает со следующего нажатия; С первого ввода начинает с первой кнопки или направления после ожидания."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Секунды обратного отсчёта на экране перед началом записи."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Воспроизводит слот один раз или по кругу до остановки."
+
+msgid "training.menu.rev.carousel"
+msgstr "Реверсал"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Влево и Вправо показывают При вставании, После блока или После попадания. Все три могут быть включены сразу."
+
+msgid "training.menu.rev.on.detail"
+msgstr "Манекен отвечает приёмом, когда это происходит."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Чем отвечает манекен: любым включённым слотом, одним слотом или включёнными записями."
+
+msgid "training.menu.rev.slots"
+msgstr "Слоты ответа"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Восемь слотов набранных приёмов, которые могут использовать реверсалы."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} из {1} вкл."
+
+msgid "training.menu.rev.order.detail"
+msgstr "Порядок набранных слотов. Записи идут в Порядке воспроизведения."
+
+msgid "training.menu.sc.func"
+msgstr "Функциональная кнопка"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Нажмите, чтобы сбросить позицию; удерживайте и отпустите, чтобы сохранить."
+
+msgid "training.menu.sc.menu"
+msgstr "Открыть меню тренировки"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Нажмите Start или F6, чтобы открыть и закрыть это меню."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Меню игры"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Удерживайте Start полсекунды, чтобы открыть меню паузы игры."
+
+msgid "training.menu.sc.corner"
+msgstr "Угол"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Удерживайте функциональную кнопку и нажмите Влево или Вправо: манекен уходит в этот угол. С Вниз туда идёте вы."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Записывает в выбранный слот или останавливает запись."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Воспроизводит выбранную запись или останавливает её."
+
+msgid "training.menu.sc.hud"
+msgstr "Скрыть HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Скрывает и показывает HUD тренировки."
+
+msgid "training.menu.why.not_reported"
+msgstr "Игра ещё не сообщила это."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Управление не на Манекен."
+
+msgid "training.menu.why.needs_block"
+msgstr "Нужен реверсал после блока."
+
+msgid "training.menu.why.music_hook"
+msgstr "Перехват музыки выключен."
+
+msgid "training.menu.why.slot_empty"
+msgstr "Выбранный слот пуст."
+
+msgid "training.menu.why.no_files"
+msgstr "Нет сохранённых записей."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Сначала включите реверсал {0}."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Все слоты уже пусты."
+
+msgid "training.menu.why.meter_off"
+msgstr "Счётчик выключен."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Нужен классический счётчик."
+
+msgid "training.menu.why.check_running"
+msgstr "Не во время проверки."
+
+msgid "training.menu.why.record_combo"
+msgstr "Сначала запишите комбо."
+
+msgid "training.countdown"
+msgstr "Запись начнётся"
+
 msgid "training.position.saved"
 msgstr "Позиция сохранена."
 
@@ -2798,9 +2981,6 @@ msgstr "Влево и Вправо меняют; сразу действует �
 
 msgid "training.reply"
 msgstr "Ответ манекена"
-
-msgid "training.reply.detail"
-msgstr "Что манекен делает сам, как только снова свободен, чтобы наказать сорванное комбо или небезопасное завершение: выполняет один из включённых слотов ответа, или включённые записи, пока ни один слот не включён."
 
 msgid "training.reply.hit"
 msgstr "После сорванного комбо"
@@ -2852,9 +3032,6 @@ msgstr "Число кадров после первого свободного �
 
 msgid "training.reply.order"
 msgstr "Порядок ответов"
-
-msgid "training.reply.order.detail"
-msgstr "Как манекен выбирает среди включённых слотов: случайно, каждый слот по его весу, или по порядку, один за другим."
 
 msgid "training.menu.rev.mode.wake"
 msgstr "Подъём"
@@ -3033,9 +3210,6 @@ msgstr "Пополнение"
 msgid "training.close_controls"
 msgstr "Закрыть меню тренировки"
 
-msgid "training.close_controls.detail"
-msgstr "Закройте Ember, затем меню паузы SF4, если оно открыто."
-
 msgid "training.back_to_room"
 msgstr "Назад в комнату"
 
@@ -3045,17 +3219,8 @@ msgstr "Выйдите из тренировки и вернитесь в {0}. �
 msgid "training.slot"
 msgstr "Слот {0}"
 
-msgid "training.slot_selected"
-msgstr "Слот {0} / ВЫБРАН"
-
-msgid "training.slot.detail"
-msgstr "Записано кадров: {0}. «Выбрать» включает или выключает слот: «Пуск» и ответ манекена берут включённые слоты. Слоты остаются за этим бойцом-манекеном, пока игра не закрыта."
-
 msgid "training.slot.empty"
 msgstr "Пусто"
-
-msgid "training.slot.empty_detail"
-msgstr "Ничего не записано. «Выбрать» назначает этот слот для «Запись»."
 
 msgid "training.record"
 msgstr "Запись"
@@ -3063,17 +3228,11 @@ msgstr "Запись"
 msgid "training.record.overwrite"
 msgstr "Перезаписать занятый слот и вернуться к тренировке."
 
-msgid "training.record.choose"
-msgstr "Влево и вправо выбирают слот для записи; строки ниже тоже используют его."
-
 msgid "training.record.standby_detail"
 msgstr "Ожидание: P1 управляет манекеном, тренировка продолжается. {0} или {1} начинает запись, повторное нажатие останавливает её."
 
 msgid "training.play"
 msgstr "Пуск"
-
-msgid "training.play.on_detail"
-msgstr "Воспроизводит включённый слот по порядку воспроизведения и возвращает к тренировке. Записи следуют стороне, куда смотрит манекен. Влево и вправо выбирают повтор; каждый повтор выбирает заново."
 
 msgid "training.order"
 msgstr "Порядок воспроизведения"
@@ -3089,9 +3248,6 @@ msgstr "Как «Пуск» и ответ манекена выбирают ср
 
 msgid "training.play.once"
 msgstr "Один раз"
-
-msgid "training.no_recordings_on"
-msgstr "Нет включённых записей"
 
 msgid "training.stop"
 msgstr "Стоп"
@@ -3329,12 +3485,6 @@ msgstr "Размер HUD"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Задаёт размер текста и полос HUD тренировки. Размер интерфейса тоже его увеличивает."
-
-msgid "training.meter.settings"
-msgstr "Настройки счётчика"
-
-msgid "training.meter.settings.detail"
-msgstr "Где находится счётчик, сколько он хранит и что делает после паузы."
 
 msgid "training.meter.classic"
 msgstr "Классический счётчик"
@@ -6674,14 +6824,8 @@ msgstr "Музыка Ultra"
 msgid "training.data.ultra_music.detail"
 msgstr "Музыка переключается на трек Ultra, пока оба Ultra готовы. Выкл. оставляет музыку арены. Тренировка и матчи в тренировочных лобби."
 
-msgid "training.color_key"
-msgstr "Обозначения цветов"
-
 msgid "training.dummy"
 msgstr "Манекен"
-
-msgid "training.position"
-msgstr "Позиция"
 
 msgid "training.start_frames"
 msgstr "Начало: {0} к."
@@ -10691,9 +10835,6 @@ msgstr "Автоматы {0} и {1}"
 
 msgid "training.combo_check"
 msgstr "Проверка комбо"
-
-msgid "training.combo_check.detail"
-msgstr "Проигрывает ваше комбо против других бойцов в роли манекена, стоя и сидя, и показывает, сколько ударов попало по каждому."
 
 msgid "training.combo_check.record"
 msgstr "Ваше комбо"

@@ -66,6 +66,25 @@ void ChallengerBanner(const training::View& view, const ChallengerCall& call) {
         draw->AddText(font, small, ImVec2(x + glyph + small * .35f, lineY + (glyph - small) / 2), palette::Ivory, goNow);
     }
 }
+// The seconds left before a recording starts (View::countdown, in simulated
+// frames), large across the middle of the screen with the words under it.
+void DrawTrainingCountdown(const training::View& view) {
+    if (view.countdown <= 0) return;
+    const auto* vp = ImGui::GetMainViewport();
+    auto* draw = ImGui::GetForegroundDrawList();
+    auto* font = ImGui::GetFont();
+    const std::string number = std::to_string((view.countdown + 59) / 60);
+    const char* words = loc::T("training.countdown");
+    const float tall = vp->Size.y * .16f, small = vp->Size.y * .035f;
+    const float wordsWidth = font->CalcTextSizeA(small, FLT_MAX, 0, words).x, shrink = wordsWidth > vp->Size.x * .9f ? vp->Size.x * .9f / wordsWidth : 1.f;
+    const ImVec2 extent = font->CalcTextSizeA(tall, FLT_MAX, 0, number.c_str());
+    const ImVec2 at(vp->Pos.x + (vp->Size.x - extent.x) / 2, vp->Pos.y + vp->Size.y * .3f);
+    for (const ImVec2 offset : {ImVec2(-3, 0), ImVec2(3, 0), ImVec2(0, -3), ImVec2(0, 3)})
+        draw->AddText(font, tall, ImVec2(at.x + offset.x, at.y + offset.y), IM_COL32(10, 10, 10, 255), number.c_str());
+    draw->AddText(font, tall, at, IM_COL32(255, 214, 72, 255), number.c_str());
+    const float line = small * shrink, lineWidth = wordsWidth * shrink;
+    draw->AddText(font, line, ImVec2(vp->Pos.x + (vp->Size.x - lineWidth) / 2, at.y + extent.y + small * .4f), palette::Ivory, words);
+}
 void DrawTrainingRoomStatus(const TrainingRoomStatus& status) {
     if (status.Empty()) return;
     const auto* vp = ImGui::GetMainViewport();

@@ -794,6 +794,7 @@ float TrainingMeterBottom() { return TrainingMeterOptions().position / 100.f; }
 float TrainingMeterWidth(float hudScale) { return (std::min)(620 * hudScale, ImGui::GetMainViewport()->Size.x * .75f); }
 TrainingHudInput DrawTrainingHud(const training::View& view, bool called, bool backToRoom) {
     if (!view.available) return {};
+    DrawTrainingCountdown(view);
     const auto* vp = ImGui::GetMainViewport();
     const float hudScale = TrainingHudScale();
     const float width = TrainingMeterWidth(hudScale);

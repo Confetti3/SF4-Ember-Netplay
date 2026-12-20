@@ -549,12 +549,6 @@ msgstr "Chat"
 msgid "screen.room_settings"
 msgstr "Ajustes de la sala"
 
-msgid "screen.dummy_recording"
-msgstr "Grabación del muñeco"
-
-msgid "screen.input_history"
-msgstr "Historial de entradas"
-
 msgid "room.wait.leaving"
 msgstr "Saliendo de la sala. Esperando a que se cierre la conexión..."
 
@@ -2748,9 +2742,6 @@ msgstr "No hay grabaciones guardadas."
 msgid "training.dummy_recording"
 msgstr "Grabación del muñeco"
 
-msgid "training.dummy_recording.detail"
-msgstr "Graba los controles de P1 en P2 y luego reprodúcelos. No hace falta ningún ajuste del juego: Ember pasa el muñeco a la entrada de P2 mientras graba o reproduce."
-
 msgid "training.input_history"
 msgstr "Historial de entradas"
 
@@ -2787,6 +2778,198 @@ msgstr "Disponible cuando empiece el combate."
 msgid "training.menu.why.no_position"
 msgstr "Guarda primero una posición."
 
+msgid "training.menu.tab.basic"
+msgstr "Ajustes básicos"
+
+msgid "training.menu.tab.dummy"
+msgstr "Ajustes del muñeco"
+
+msgid "training.menu.tab.recording"
+msgstr "Ajustes de grabación"
+
+msgid "training.menu.tab.reversal"
+msgstr "Ajustes de reversal"
+
+msgid "training.menu.tab.display"
+msgstr "Pantalla"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Arrinconar al muñeco"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Izquierda y Derecha eligen la pared. Seleccionar pone al muñeco en esa esquina, a ti delante, y vuelve a la pelea."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Arrinconarte"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Izquierda y Derecha eligen la pared. Seleccionar te pone en esa esquina, al muñeco delante, y vuelve a la pelea."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Pared izquierda"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Pared derecha"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Ajustes de atajos"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "Los botones y teclas que funcionan durante la pelea, y las teclas que restablecen y guardan la posición."
+
+msgid "training.menu.disp.count"
+msgstr "{0} de {1}"
+
+msgid "training.menu.disp.meter"
+msgstr "Medidor de frames"
+
+msgid "training.menu.dummy.controls"
+msgstr "Control"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Quién mueve al muñeco: él mismo, la CPU o un segundo jugador con el mando del Jugador 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Muñeco"
+
+msgid "training.menu.dummy.action"
+msgstr "Acción"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Qué hace el muñeco mientras Control está en Muñeco."
+
+msgid "training.menu.rec.carousel"
+msgstr "Modo"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Izquierda y Derecha cambian entre grabar y reproducir."
+
+msgid "training.menu.rec.playback"
+msgstr "Reproducción"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Graba aquí"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0} frames grabados. Izquierda y Derecha lo activan o desactivan para Reproducir y los reversals."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "Todavía no hay nada grabado en este espacio."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Seleccionar hace que este sea el espacio que graba."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Seleccionar reproduce este espacio."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Tras la espera graba desde tu siguiente pulsación; Con la primera entrada empieza en el primer botón o dirección tras la espera."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Segundos que se cuentan en pantalla antes de que empiece la grabación."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Reproduce el espacio una vez, o una y otra vez hasta detenerlo."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Izquierda y Derecha muestran Al levantarse, Al bloquear o Al recibir golpe. Los tres pueden estar activos a la vez."
+
+msgid "training.menu.rev.on.detail"
+msgstr "El muñeco responde con un movimiento cuando esto ocurre."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Con qué responde el muñeco: cualquier espacio activo, uno solo, o las grabaciones activas."
+
+msgid "training.menu.rev.slots"
+msgstr "Espacios de respuesta"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Ocho espacios de movimientos escritos que los reversals pueden usar."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} de {1} activos"
+
+msgid "training.menu.rev.order.detail"
+msgstr "El orden en que suenan los espacios escritos. Las grabaciones siguen el Orden de reproducción."
+
+msgid "training.menu.sc.func"
+msgstr "Botón de función"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Toca para restablecer la posición; mantén y suelta para guardarla."
+
+msgid "training.menu.sc.menu"
+msgstr "Abrir menú de entrenamiento"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Toca Start, o pulsa F6, para abrir y cerrar este menú."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Menú del juego"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Mantén Start medio segundo para abrir el menú de pausa del propio juego."
+
+msgid "training.menu.sc.corner"
+msgstr "Esquina"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Mantén el botón de función y pulsa Izquierda o Derecha: el muñeco va a esa esquina. Con Abajo, vas tú."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Graba en el espacio elegido, o detiene la grabación."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Reproduce la grabación elegida, o la detiene."
+
+msgid "training.menu.sc.hud"
+msgstr "Ocultar HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Oculta y muestra el HUD de entrenamiento."
+
+msgid "training.menu.why.not_reported"
+msgstr "El juego todavía no lo informó."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Control no está en Muñeco."
+
+msgid "training.menu.why.needs_block"
+msgstr "Necesita un reversal Al bloquear."
+
+msgid "training.menu.why.music_hook"
+msgstr "El enganche de música está apagado."
+
+msgid "training.menu.why.slot_empty"
+msgstr "El espacio elegido está vacío."
+
+msgid "training.menu.why.no_files"
+msgstr "No hay grabaciones guardadas."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Activa primero el reversal {0}."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Todos los espacios ya están vacíos."
+
+msgid "training.menu.why.meter_off"
+msgstr "El medidor está apagado."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Necesita el medidor Clásico."
+
+msgid "training.menu.why.check_running"
+msgstr "No mientras una comprobación está en curso."
+
+msgid "training.menu.why.record_combo"
+msgstr "Graba un combo primero."
+
+msgid "training.countdown"
+msgstr "La grabación empieza"
+
 msgid "training.position.saved"
 msgstr "Posición guardada."
 
@@ -2798,9 +2981,6 @@ msgstr "Izquierda y Derecha lo cambian; se aplica al juego al instante."
 
 msgid "training.reply"
 msgstr "Respuesta del muñeco"
-
-msgid "training.reply.detail"
-msgstr "Lo que el muñeco hace por sí mismo en cuanto vuelve a estar libre, para castigar un combo fallido o un remate inseguro: ejecuta uno de los espacios de respuesta activos, o las grabaciones activas mientras ningún espacio lo esté."
 
 msgid "training.reply.hit"
 msgstr "Tras un combo fallado"
@@ -2852,9 +3032,6 @@ msgstr "Frames tras el primer frame libre del muñeco en los que cae el botón d
 
 msgid "training.reply.order"
 msgstr "Orden de respuesta"
-
-msgid "training.reply.order.detail"
-msgstr "Cómo elige el muñeco entre los espacios activos: al azar, cada espacio según su peso, o en orden, uno tras otro."
 
 msgid "training.menu.rev.mode.wake"
 msgstr "Al levantarse"
@@ -3033,9 +3210,6 @@ msgstr "Recarga"
 msgid "training.close_controls"
 msgstr "Cerrar controles de entrenamiento"
 
-msgid "training.close_controls.detail"
-msgstr "Cierra Ember y luego el menú de pausa de SF4 para continuar, si está abierto."
-
 msgid "training.back_to_room"
 msgstr "Volver a la sala"
 
@@ -3045,17 +3219,8 @@ msgstr "Sal del entrenamiento y vuelve a {0}. Tu asiento en la sala se mantiene.
 msgid "training.slot"
 msgstr "Espacio {0}"
 
-msgid "training.slot_selected"
-msgstr "Espacio {0} / SELECCIONADO"
-
-msgid "training.slot.detail"
-msgstr "{0} frames grabados. Seleccionar activa o desactiva el espacio: Reproducir y la respuesta del muñeco usan los espacios activados. Los espacios se conservan para este luchador del muñeco hasta que se cierra el juego."
-
 msgid "training.slot.empty"
 msgstr "Vacío"
-
-msgid "training.slot.empty_detail"
-msgstr "Nada grabado. Seleccionar elige este espacio para Grabar."
 
 msgid "training.record"
 msgstr "Grabar"
@@ -3063,17 +3228,11 @@ msgstr "Grabar"
 msgid "training.record.overwrite"
 msgstr "Sobrescribe este espacio ocupado y vuelve a la práctica."
 
-msgid "training.record.choose"
-msgstr "Izquierda y Derecha eligen el espacio donde grabar; las filas de abajo también lo usan."
-
 msgid "training.record.standby_detail"
 msgstr "En espera: P1 controla al muñeco y vuelves a la práctica. {0} o {1} empieza a grabar, y lo mismo otra vez lo detiene."
 
 msgid "training.play"
 msgstr "Reproducir"
-
-msgid "training.play.on_detail"
-msgstr "Reproduce un espacio activado, elegido según el orden de reproducción, y vuelve a la práctica. Las grabaciones siguen el lado al que mira el muñeco. Izquierda y Derecha eligen si se repite; cada repetición elige de nuevo."
 
 msgid "training.order"
 msgstr "Orden de reproducción"
@@ -3089,9 +3248,6 @@ msgstr "Cómo Reproducir y la respuesta del muñeco eligen entre los espacios ac
 
 msgid "training.play.once"
 msgstr "Una vez"
-
-msgid "training.no_recordings_on"
-msgstr "No hay grabaciones activadas"
 
 msgid "training.stop"
 msgstr "Detener"
@@ -3329,12 +3485,6 @@ msgstr "Tamaño del HUD"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Ajusta el tamaño del texto y las barras del HUD de entrenamiento. El tamaño de la interfaz también lo agranda."
-
-msgid "training.meter.settings"
-msgstr "Ajustes del medidor"
-
-msgid "training.meter.settings.detail"
-msgstr "Dónde está el medidor, cuánto guarda hacia atrás y qué hace después de una pausa."
 
 msgid "training.meter.classic"
 msgstr "Medidor clásico"
@@ -6674,14 +6824,8 @@ msgstr "Música Ultra"
 msgid "training.data.ultra_music.detail"
 msgstr "La música cambia a su pista Ultra mientras ambos Ultras están listos. Desactivado mantiene la música del escenario. Entrenamiento y partidas en salas de práctica."
 
-msgid "training.color_key"
-msgstr "Clave de colores"
-
 msgid "training.dummy"
 msgstr "Muñeco"
-
-msgid "training.position"
-msgstr "Posición"
 
 msgid "training.start_frames"
 msgstr "Inicio {0} f"
@@ -10691,9 +10835,6 @@ msgstr "Máquinas {0} y {1}"
 
 msgid "training.combo_check"
 msgstr "Comprobar combo"
-
-msgid "training.combo_check.detail"
-msgstr "Ejecuta tu combo contra otros peleadores como muñeco, de pie y agachado, y muestra cuántos golpes conectaron en cada uno."
 
 msgid "training.combo_check.record"
 msgstr "Tu combo"

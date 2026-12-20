@@ -549,12 +549,6 @@ msgstr "Chat"
 msgid "screen.room_settings"
 msgstr "Nastavení místnosti"
 
-msgid "screen.dummy_recording"
-msgstr "Nahrávání soupeře"
-
-msgid "screen.input_history"
-msgstr "Historie vstupů"
-
 msgid "room.wait.leaving"
 msgstr "Opouštění místnosti. Čeká se na ukončení spojení..."
 
@@ -2748,9 +2742,6 @@ msgstr "Žádné uložené nahrávky."
 msgid "training.dummy_recording"
 msgstr "Nahrávání soupeře"
 
-msgid "training.dummy_recording.detail"
-msgstr "Nahrajte ovládání 1H pro 2H a pak ho přehrajte. Ve hře nic nastavovat nemusíte: Ember předá soupeře vstupu 2H, dokud nahrává nebo přehrává."
-
 msgid "training.input_history"
 msgstr "Historie vstupů"
 
@@ -2787,6 +2778,198 @@ msgstr "K dispozici po začátku zápasu."
 msgid "training.menu.why.no_position"
 msgstr "Nejprve uložte pozici."
 
+msgid "training.menu.tab.basic"
+msgstr "Základní nastavení"
+
+msgid "training.menu.tab.dummy"
+msgstr "Nastavení figuríny"
+
+msgid "training.menu.tab.recording"
+msgstr "Nastavení nahrávání"
+
+msgid "training.menu.tab.reversal"
+msgstr "Nastavení reversalů"
+
+msgid "training.menu.tab.display"
+msgstr "Zobrazení"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Figurína v rohu"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Vlevo a Vpravo volí stěnu. Výběr postaví figurínu do toho rohu, tebe před ni, a vrátí se do boje."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Ty v rohu"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Vlevo a Vpravo volí stěnu. Výběr postaví tebe do toho rohu, figurínu před tebe, a vrátí se do boje."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Levá stěna"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Pravá stěna"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Nastavení zkratek"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "Tlačítka a klávesy, které fungují během boje, a klávesy pro obnovení a uložení pozice."
+
+msgid "training.menu.disp.count"
+msgstr "{0} z {1}"
+
+msgid "training.menu.disp.meter"
+msgstr "Měřič snímků"
+
+msgid "training.menu.dummy.controls"
+msgstr "Ovládání"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Kdo ovládá figurínu: ona sama, CPU, nebo druhý hráč na ovladači hráče 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Figurína"
+
+msgid "training.menu.dummy.action"
+msgstr "Akce"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Co figurína dělá, když je Ovládání nastaveno na Figurína."
+
+msgid "training.menu.rec.carousel"
+msgstr "Režim"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Vlevo a Vpravo přepínají mezi nahráváním a přehráváním."
+
+msgid "training.menu.rec.playback"
+msgstr "Přehrávání"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Nahrává sem"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "Nahráno {0} snímků. Vlevo a Vpravo ho zapínají či vypínají pro Přehrát a reversaly."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "V tomto slotu zatím nic není nahráno."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Výběr z něj udělá slot, do kterého se nahrává."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Výběr přehraje tento slot."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Po pohotovosti nahrává od dalšího stisku; Při prvním vstupu začne prvním tlačítkem nebo směrem po pohotovosti."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Sekundy odpočítávané na obrazovce před začátkem nahrávání."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Přehraje slot jednou, nebo dokola do zastavení."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Vlevo a Vpravo ukazují Při vstávání, Po bloku nebo Po zásahu. Všechny tři mohou být zapnuté naráz."
+
+msgid "training.menu.rev.on.detail"
+msgstr "Figurína odpoví pohybem, když se to stane."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Čím figurína odpoví: kterýmkoli zapnutým slotem, jedním slotem, nebo zapnutými nahrávkami."
+
+msgid "training.menu.rev.slots"
+msgstr "Sloty odpovědí"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Osm slotů zapsaných pohybů, které mohou reversaly použít."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} z {1} zap."
+
+msgid "training.menu.rev.order.detail"
+msgstr "Pořadí zapsaných slotů. Nahrávky se řídí Pořadím přehrávání."
+
+msgid "training.menu.sc.func"
+msgstr "Funkční tlačítko"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Ťukni pro obnovení pozice; podrž a pusť pro uložení."
+
+msgid "training.menu.sc.menu"
+msgstr "Otevřít menu tréninku"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Ťukni na Start nebo stiskni F6 pro otevření a zavření menu."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Menu hry"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Podrž Start půl sekundy pro otevření pauzy hry."
+
+msgid "training.menu.sc.corner"
+msgstr "Roh"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Podrž funkční tlačítko a stiskni Vlevo nebo Vpravo: figurína jde do toho rohu. S Dolů jdeš ty."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Nahrává do vybraného slotu, nebo nahrávání zastaví."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Přehraje vybranou nahrávku, nebo ji zastaví."
+
+msgid "training.menu.sc.hud"
+msgstr "Skrýt HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Skryje a zobrazí HUD tréninku."
+
+msgid "training.menu.why.not_reported"
+msgstr "Hra to ještě nenahlásila."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Ovládání není Figurína."
+
+msgid "training.menu.why.needs_block"
+msgstr "Vyžaduje reversal po bloku."
+
+msgid "training.menu.why.music_hook"
+msgstr "Hák hudby je vypnutý."
+
+msgid "training.menu.why.slot_empty"
+msgstr "Vybraný slot je prázdný."
+
+msgid "training.menu.why.no_files"
+msgstr "Žádné uložené nahrávky."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Nejprve zapni reversal {0}."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Všechny sloty jsou už prázdné."
+
+msgid "training.menu.why.meter_off"
+msgstr "Měřič je vypnutý."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Vyžaduje klasický měřič."
+
+msgid "training.menu.why.check_running"
+msgstr "Ne během kontroly."
+
+msgid "training.menu.why.record_combo"
+msgstr "Nejprve nahraj kombo."
+
+msgid "training.countdown"
+msgstr "Nahrávání začne"
+
 msgid "training.position.saved"
 msgstr "Pozice uložena."
 
@@ -2798,9 +2981,6 @@ msgstr "Vlevo a Vpravo mění; ve hře platí hned."
 
 msgid "training.reply"
 msgstr "Odpověď figuríny"
-
-msgid "training.reply.detail"
-msgstr "Co figurína dělá sama od sebe, jakmile je zase volná, aby potrestala pokažené kombo nebo nebezpečné zakončení: zahraje jednu ze zapnutých pozic odpovědi, nebo zapnuté nahrávky, dokud není zapnutá žádná pozice."
 
 msgid "training.reply.hit"
 msgstr "Po přerušeném kombu"
@@ -2852,9 +3032,6 @@ msgstr "Počet snímků po prvním volném snímku figuríny, na který padne tl
 
 msgid "training.reply.order"
 msgstr "Pořadí odpovědí"
-
-msgid "training.reply.order.detail"
-msgstr "Jak figurína vybírá ze zapnutých pozic: náhodně, každou pozici podle její váhy, nebo postupně, jednu po druhé."
 
 msgid "training.menu.rev.mode.wake"
 msgstr "Vstávání"
@@ -3033,9 +3210,6 @@ msgstr "Doplňování"
 msgid "training.close_controls"
 msgstr "Zavřít ovládání tréninku"
 
-msgid "training.close_controls.detail"
-msgstr "Zavřete Ember a pak případně i nabídku pauzy SF4, aby hra pokračovala."
-
 msgid "training.back_to_room"
 msgstr "Zpět do místnosti"
 
@@ -3045,17 +3219,8 @@ msgstr "Opusťte trénink a vraťte se do {0}. Vaše místo v místnosti zůstan
 msgid "training.slot"
 msgstr "Pozice {0}"
 
-msgid "training.slot_selected"
-msgstr "Pozice {0} / VYBRÁNA"
-
-msgid "training.slot.detail"
-msgstr "Nahráno snímků: {0}. Vybrat pozici zapne nebo vypne: Přehrát a odpověď figuríny používají zapnuté pozice. Pozice zůstanou u této figuríny, dokud se hra nezavře."
-
 msgid "training.slot.empty"
 msgstr "Prázdná"
-
-msgid "training.slot.empty_detail"
-msgstr "Nic nenahráno. Vybrat zvolí tuto pozici pro Nahrát."
 
 msgid "training.record"
 msgstr "Nahrát"
@@ -3063,17 +3228,11 @@ msgstr "Nahrát"
 msgid "training.record.overwrite"
 msgstr "Přepsat obsazenou pozici a vrátit se k tréninku."
 
-msgid "training.record.choose"
-msgstr "Vlevo a vpravo volí pozici pro nahrávání; řádky níže ji používají také."
-
 msgid "training.record.standby_detail"
 msgstr "Pohotovost: P1 ovládá figurínu a trénink pokračuje. {0} nebo {1} spustí nahrávání, totéž znovu ho zastaví."
 
 msgid "training.play"
 msgstr "Přehrát"
-
-msgid "training.play.on_detail"
-msgstr "Přehraje zapnutou pozici podle pořadí přehrávání a vrátí se k tréninku. Nahrávky sledují stranu, kam figurína hledí. Vlevo a vpravo volí, zda se opakuje; každé opakování vybírá znovu."
 
 msgid "training.order"
 msgstr "Pořadí přehrávání"
@@ -3089,9 +3248,6 @@ msgstr "Jak Přehrát a odpověď figuríny vybírají mezi zapnutými pozicemi.
 
 msgid "training.play.once"
 msgstr "Jednou"
-
-msgid "training.no_recordings_on"
-msgstr "Žádná nahrávka není zapnutá"
 
 msgid "training.stop"
 msgstr "Zastavit"
@@ -3329,12 +3485,6 @@ msgstr "Velikost HUD"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Nastaví velikost textu a pruhů tréninkového HUD. Zvětší ho i Velikost rozhraní."
-
-msgid "training.meter.settings"
-msgstr "Nastavení měřiče"
-
-msgid "training.meter.settings.detail"
-msgstr "Kde měřič je, jak daleko zpět uchovává a co dělá po pauze."
 
 msgid "training.meter.classic"
 msgstr "Klasický měřič"
@@ -6674,14 +6824,8 @@ msgstr "Hudba Ultra"
 msgid "training.data.ultra_music.detail"
 msgstr "Hudba se přepne na skladbu Ultra, když jsou obě Ultra připravená. Vypnuto ponechá hudbu stage. Trénink a zápasy v tréninkových místnostech."
 
-msgid "training.color_key"
-msgstr "Význam barev"
-
 msgid "training.dummy"
 msgstr "Tréninkový soupeř"
-
-msgid "training.position"
-msgstr "Pozice"
 
 msgid "training.start_frames"
 msgstr "Náběh {0} sn."
@@ -10691,9 +10835,6 @@ msgstr "Automaty {0} a {1}"
 
 msgid "training.combo_check"
 msgstr "Kontrola komba"
-
-msgid "training.combo_check.detail"
-msgstr "Přehraje tvé kombo proti dalším bojovníkům jako figuríně, ve stoje i v podřepu, a ukáže, kolik zásahů na každém dopadlo."
 
 msgid "training.combo_check.record"
 msgstr "Tvé kombo"
