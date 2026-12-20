@@ -9,20 +9,20 @@ namespace {
 using training::Action;
 using training::Command;
 using training::Mode;
-training::combo_check::Settings& Settings() { return training_lab::State().check; }
+training::combo_check::Settings& Settings(const RowContext& c) { return LabOf(c).check; }
 bool Idle(const RowContext& c) { return c.view.ready && c.view.mode == Mode::Idle && !c.view.check.running; }
 const char* NotRunning(const RowContext& c) { return c.view.check.running ? "training.menu.why.check_running" : nullptr; }
-bool Checked(int fighter) { const auto& list = Settings().fighters; return std::find(list.begin(), list.end(), fighter) != list.end(); }
+bool Checked(const RowContext& c, int fighter) { const auto& list = Settings(c).fighters; return std::find(list.begin(), list.end(), fighter) != list.end(); }
 // The fighters on, in the roster's order, so the runs go as the select screen reads.
-void CheckFighter(int fighter, bool on) {
-    auto& list = Settings().fighters;
+void CheckFighter(const RowContext& c, int fighter, bool on) {
+    auto& list = Settings(c).fighters;
     list.erase(std::remove(list.begin(), list.end(), fighter), list.end());
     if (!on) return;
     std::vector<int> ordered;
-    for (const int id : selection::RosterDisplayOrder) if (id == fighter || Checked(id)) ordered.push_back(id);
+    for (const int id : selection::RosterDisplayOrder) if (id == fighter || Checked(c, id)) ordered.push_back(id);
     list = std::move(ordered);
 }
-int Stance() { return Settings().standing && Settings().crouching ? 2 : Settings().crouching ? 1 : 0; }
+int Stance(const RowContext& c) { return Settings(c).standing && Settings(c).crouching ? 2 : Settings(c).crouching ? 1 : 0; }
 // The key a position hotkey can be: off, or F1 to F4, F9 and F11.
 constexpr int KeyChoices[] = {-1, 0, 1, 2, 3, 8, 10};
 constexpr int KeyCount = static_cast<int>(std::size(KeyChoices));
@@ -35,26 +35,26 @@ TrainingRow KeyRow(const char* id, const char* label, int which) {
         for (const int key : KeyChoices) words.push_back(key < 0 ? std::string(loc::T("common.off")) : TrainingKeyName(key));
         return words;
     };
-    row.get = [which](const RowContext&) {
-        const auto& keys = training_lab::State().keys;
+    row.get = [which](const RowContext& c) {
+        const auto& keys = LabOf(c).keys;
         for (int i = 0; i < KeyCount; ++i) if (KeyChoices[i] == keys[which]) return i;
         return 0;
     };
-    row.step = [which](const RowContext&, int index, int delta) {
-        const int other = training_lab::State().keys[1 - which], way = delta > 0 ? 1 : -1;
+    row.step = [which](const RowContext& c, int index, int delta) {
+        const int other = LabOf(c).keys[1 - which], way = delta > 0 ? 1 : -1;
         int at = ((index + delta) % KeyCount + KeyCount) % KeyCount;
         while (KeyChoices[at] >= 0 && KeyChoices[at] == other) at = (at + KeyCount + way) % KeyCount;
         return at;
     };
-    row.set = [which](const RowContext&, int index) { training_lab::State().keys[which] = KeyChoices[index]; training_lab::Save(); };
+    row.set = [which](const RowContext& c, int index) { LabOf(c).keys[which] = KeyChoices[index]; training_lab::Save(); };
     return row;
 }
 // Start's tap is the menu's only pad way in without a controls button of the layout's own.
 bool MenuStaysReachable() { return TrainingPadButtons()[gamepads::TrainingControlsButton].mask != 0; }
 // One shortcut's On/Off switch; its description says what it does and names the pad and keyboard keys.
 TrainingRow Flag(const char* id, const char* label, const char* detail, bool input::ShortcutFlags::* flag, std::function<std::string(const RowContext&)> keys) {
-    auto row = Switch(id, "shortcuts", label, detail, [flag](const RowContext&) { return training_lab::State().flags.*flag; },
-        [flag](const RowContext&, bool on) { auto flags = training_lab::State().flags; flags.*flag = on; training_lab::SetShortcutFlags(flags); training_lab::Save(); });
+    auto row = Switch(id, "shortcuts", label, detail, [flag](const RowContext& c) { return LabOf(c).flags.*flag; },
+        [flag](const RowContext& c, bool on) { auto flags = LabOf(c).flags; flags.*flag = on; training_lab::SetShortcutFlags(flags); training_lab::Save(); });
     row.describe = [detail, keys](const RowContext& c) { return std::string(loc::T(detail)) + "  " + keys(c); };
     row.keys = keys;
     return row;
@@ -72,27 +72,27 @@ std::vector<TrainingRow> CheckRows() {
     combo.act = [](const RowContext& c) { Command command; command.action = Action::ComboRecord; Send(c, command, true); };
     rows.push_back(combo);
     auto fighters = Open("check.fighters", "check", "training.combo_check.fighters", "training.combo_check.fighters.detail", "check-fighters",
-        [](const RowContext&) { return loc::Tf("training.combo_check.fighters.count", Settings().fighters.size(), selection::FighterCount); });
+        [](const RowContext& c) { return loc::Tf("training.combo_check.fighters.count", Settings(c).fighters.size(), selection::FighterCount); });
     fighters.why = NotRunning;
     rows.push_back(fighters);
     auto stance = Pick("check.stance", "check", "training.combo_check.stance", "training.combo_check.stance.detail",
         [](const RowContext&) {
             return std::vector<Option>{{0, loc::T("training.combo_check.stance.standing")}, {1, loc::T("training.combo_check.stance.crouching")}, {2, loc::T("training.combo_check.stance.both")}};
         },
-        [](const RowContext&) { return Stance(); },
-        [](const RowContext&, int value) { Settings().standing = value != 1; Settings().crouching = value != 0; training_lab::Save(); });
+        [](const RowContext& c) { return Stance(c); },
+        [](const RowContext& c, int value) { Settings(c).standing = value != 1; Settings(c).crouching = value != 0; training_lab::Save(); });
     stance.why = NotRunning; stance.phone = "checkStanding";
     rows.push_back(stance);
     auto speed = Pick("check.speed", "check", "training.combo_check.speed", "training.combo_check.speed.detail",
         [](const RowContext&) { return std::vector<Option>{{0, loc::T("training.combo_check.speed.normal")}, {1, loc::T("training.combo_check.speed.fast")}}; },
-        [](const RowContext&) { return Settings().fast ? 1 : 0; }, [](const RowContext&, int value) { Settings().fast = value != 0; training_lab::Save(); });
+        [](const RowContext& c) { return Settings(c).fast ? 1 : 0; }, [](const RowContext& c, int value) { Settings(c).fast = value != 0; training_lab::Save(); });
     speed.why = NotRunning; speed.phone = "checkSpeed";
     rows.push_back(speed);
     auto start = Do("check.start", "check", "training.combo_check.start", "training.combo_check.start.detail", [](const RowContext& c) {
-        Command command; command.action = Action::ComboStart; command.check = Settings(); Send(c, command, true);
+        Command command; command.action = Action::ComboStart; command.check = Settings(c); Send(c, command, true);
     });
     start.listed = [](const RowContext& c) { return !c.view.check.running; };
-    start.why = [](const RowContext& c) { return Idle(c) && c.view.check.frames > 0 && !Settings().fighters.empty() ? nullptr : "training.menu.why.record_combo"; };
+    start.why = [](const RowContext& c) { return Idle(c) && c.view.check.frames > 0 && !Settings(c).fighters.empty() ? nullptr : "training.menu.why.record_combo"; };
     rows.push_back(start);
     auto stop = Do("check.stop", "check", "training.combo_check.stop", "training.combo_check.stop.detail", [](const RowContext& c) { Command command; command.action = Action::ComboStop; Send(c, command); });
     stop.listed = [](const RowContext& c) { return c.view.check.running; };
@@ -117,18 +117,18 @@ std::vector<TrainingRow> CheckRows() {
         rows.push_back(run);
     }
     // The fighters page: every fighter at once, then one each in the roster's order.
-    rows.push_back(Do("check.all", "check-fighters", "training.combo_check.all", "training.combo_check.all.detail", [](const RowContext&) {
-        const bool all = Settings().fighters.size() == static_cast<std::size_t>(selection::FighterCount);
-        Settings().fighters.clear();
-        if (!all) for (const int id : selection::RosterDisplayOrder) Settings().fighters.push_back(id);
+    rows.push_back(Do("check.all", "check-fighters", "training.combo_check.all", "training.combo_check.all.detail", [](const RowContext& c) {
+        const bool all = Settings(c).fighters.size() == static_cast<std::size_t>(selection::FighterCount);
+        Settings(c).fighters.clear();
+        if (!all) for (const int id : selection::RosterDisplayOrder) Settings(c).fighters.push_back(id);
         training_lab::Save();
     }));
     for (const int fighter : selection::RosterDisplayOrder) {
         auto row = Switch(Intern("check.f-" + std::to_string(fighter)), "check-fighters", "training.combo_check.fighters", "training.combo_check.fighters.detail",
-            [fighter](const RowContext&) { return Checked(fighter); }, [fighter](const RowContext&, bool on) { CheckFighter(fighter, on); training_lab::Save(); });
+            [fighter](const RowContext& c) { return Checked(c, fighter); }, [fighter](const RowContext& c, bool on) { CheckFighter(c, fighter, on); training_lab::Save(); });
         row.name = [fighter](const RowContext&) { return training_lab::FighterName(fighter); };
         // Select flips it, as the old grid did.
-        row.act = [fighter](const RowContext&) { CheckFighter(fighter, !Checked(fighter)); training_lab::Save(); };
+        row.act = [fighter](const RowContext& c) { CheckFighter(c, fighter, !Checked(c, fighter)); training_lab::Save(); };
         rows.push_back(row);
     }
     return rows;
@@ -145,10 +145,10 @@ std::vector<TrainingRow> ShortcutRows() {
         if (index == 0 && !MenuStaysReachable()) return;
         menuSet(c, index);
     };
-    menu.why = [](const RowContext&) { return training_lab::State().flags.menuTap && !MenuStaysReachable() ? "training.menu.sc.menu.why" : nullptr; };
+    menu.why = [](const RowContext& c) { return LabOf(c).flags.menuTap && !MenuStaysReachable() ? "training.menu.sc.menu.why" : nullptr; };
     const auto menuWords = menu.describe;
     menu.describe = [menuWords](const RowContext& c) {
-        return training_lab::State().flags.menuTap && !MenuStaysReachable() ? std::string(loc::T("training.menu.sc.menu.why")) : menuWords(c);
+        return LabOf(c).flags.menuTap && !MenuStaysReachable() ? std::string(loc::T("training.menu.sc.menu.why")) : menuWords(c);
     };
     rows.push_back(menu);
     rows.push_back(Flag("sc.game-menu", "training.menu.sc.game_menu", "training.menu.sc.game_menu.detail", &input::ShortcutFlags::gameMenu,
@@ -157,8 +157,8 @@ std::vector<TrainingRow> ShortcutRows() {
     rows.push_back(KeyRow("sc.save", "training.key.save", training_lab::SaveKey));
     // With an attack on View in the layout the setting changes nothing: the layout's row decides.
     TrainingRow pad = Switch("sc.pad", "shortcuts", "training.key.pad_back", "training.key.pad_back.detail",
-        [](const RowContext&) { return training_lab::State().flags.padBack; },
-        [](const RowContext&, bool on) { auto flags = training_lab::State().flags; flags.padBack = on; training_lab::SetShortcutFlags(flags); training_lab::Save(); });
+        [](const RowContext& c) { return LabOf(c).flags.padBack; },
+        [](const RowContext& c, bool on) { auto flags = LabOf(c).flags; flags.padBack = on; training_lab::SetShortcutFlags(flags); training_lab::Save(); });
     pad.why = [](const RowContext&) { return TrainingPadButtons().viewFights ? "training.key.pad_back.layout" : nullptr; };
     pad.describe = [](const RowContext&) {
         return TrainingPadButtons().viewFights ? loc::Tf("training.key.pad_back.layout", loc::Tf("button_layout.view_fight", TrainingPadNames().view))

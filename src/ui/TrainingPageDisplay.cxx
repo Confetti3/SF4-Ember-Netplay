@@ -10,10 +10,10 @@ namespace {
 using training::HudPart;
 using training::MeterOptions;
 using training::MeterStyle;
-MeterOptions& Meter() { return training_lab::State().meter; }
+MeterOptions& Meter(const RowContext& c) { return LabOf(c).meter; }
 void Changed() { training_lab::Save(); }
-bool MeterOff() { return !Meter().bars; }
-const char* NeedsMeter(const RowContext&) { return MeterOff() ? "training.menu.why.meter_off" : nullptr; }
+bool MeterOff(const RowContext& c) { return !Meter(c).bars; }
+const char* NeedsMeter(const RowContext& c) { return MeterOff(c) ? "training.menu.why.meter_off" : nullptr; }
 std::vector<Option> Sizes(const RowContext&) {
     return {{0, loc::T("size.small")}, {1, loc::T("size.standard")}, {2, loc::T("size.large")}};
 }
@@ -21,23 +21,23 @@ std::vector<Option> OffOn(const RowContext&) { return {{0, loc::T("common.off")}
 // A value kept in an int field of the meter's options.
 template <class T>
 TrainingRow Field(const char* id, const char* page, const char* label, const char* detail, Options options, T MeterOptions::* field, const char* phone) {
-    auto row = Pick(id, page, label, detail, std::move(options), [field](const RowContext&) { return static_cast<int>(Meter().*field); },
-        [field](const RowContext&, int value) { Meter().*field = static_cast<T>(value); Changed(); });
+    auto row = Pick(id, page, label, detail, std::move(options), [field](const RowContext& c) { return static_cast<int>(Meter(c).*field); },
+        [field](const RowContext& c, int value) { Meter(c).*field = static_cast<T>(value); Changed(); });
     row.phone = phone;
     return row;
 }
 TrainingRow Part(const char* page, const char* idStem, const HudPart& part, const char* detail) {
     std::string id = std::string(idStem) + part.key;
     std::replace(id.begin(), id.end(), '_', '-');
-    auto row = Switch(Intern(id), page, part.label, detail, [part](const RowContext&) { return Meter().*part.shown; },
-        [part](const RowContext&, bool on) { Meter().*part.shown = on; Changed(); });
+    auto row = Switch(Intern(id), page, part.label, detail, [part](const RowContext& c) { return Meter(c).*part.shown; },
+        [part](const RowContext& c, bool on) { Meter(c).*part.shown = on; Changed(); });
     row.phone = part.key;
     return row;
 }
 template <std::size_t N>
-std::string Count(const HudPart (&parts)[N], const char* skip = nullptr) {
+std::string Count(const RowContext& c, const HudPart (&parts)[N], const char* skip = nullptr) {
     int shown = 0, all = 0;
-    for (const auto& part : parts) if (!skip || std::string(part.key) != skip) { ++all; shown += Meter().*part.shown ? 1 : 0; }
+    for (const auto& part : parts) if (!skip || std::string(part.key) != skip) { ++all; shown += Meter(c).*part.shown ? 1 : 0; }
     return loc::Tf("training.menu.disp.count", shown, all);
 }
 TrainingRow ReaderLink(const char* id, const char* label, const char* detail, const char* opens) {
@@ -51,10 +51,10 @@ std::vector<TrainingRow> DisplayRows() {
         [](const RowContext&) {
             return std::vector<Option>{{0, loc::T("common.off")}, {1, loc::T("training.meter.style.angled")}, {2, loc::T("training.meter.style.flat")}, {3, loc::T("training.meter.style.classic")}};
         },
-        [](const RowContext&) { return MeterOff() ? 0 : static_cast<int>(Meter().style) + 1; },
-        [](const RowContext&, int value) {
-            Meter().bars = value != 0;
-            if (value) Meter().style = static_cast<MeterStyle>(value - 1);
+        [](const RowContext& c) { return MeterOff(c) ? 0 : static_cast<int>(Meter(c).style) + 1; },
+        [](const RowContext& c, int value) {
+            Meter(c).bars = value != 0;
+            if (value) Meter(c).style = static_cast<MeterStyle>(value - 1);
             Changed();
         });
     meter.phone = "style";
@@ -79,8 +79,8 @@ std::vector<TrainingRow> DisplayRows() {
     auto recovery = needs(Part("display", "disp.", HudPart{"recovery", "training.meter.hud_recovery", &MeterOptions::recovery}, "training.meter.hud_recovery.detail"));
     recovery.phone = "recovery";
     rows.push_back(recovery);
-    auto classic = Open("disp.classic", "display", "training.meter.classic", "training.meter.classic.detail", "classic", [](const RowContext&) { return Count(training::ClassicParts); });
-    classic.why = [](const RowContext&) { return Meter().style == MeterStyle::Classic ? nullptr : "training.menu.why.needs_classic"; };
+    auto classic = Open("disp.classic", "display", "training.meter.classic", "training.meter.classic.detail", "classic", [](const RowContext& c) { return Count(c, training::ClassicParts); });
+    classic.why = [](const RowContext& c) { return Meter(c).style == MeterStyle::Classic ? nullptr : "training.menu.why.needs_classic"; };
     rows.push_back(classic);
     auto hitboxes = Field("disp.hitboxes", "display", "training.hitboxes", "training.hitboxes.detail", OffOn, &MeterOptions::hitboxes, "hitboxes");
     hitboxes.opens = "hitboxes";
@@ -95,7 +95,7 @@ std::vector<TrainingRow> DisplayRows() {
     data.opens = "data";
     rows.push_back(data);
     rows.push_back(Field("disp.size", "display", "training.meter.hud_size", "training.meter.hud_size.detail", Sizes, &MeterOptions::size, "size"));
-    rows.push_back(Open("disp.parts", "display", "training.hud", "training.hud.detail", "parts", [](const RowContext&) { return Count(training::HudParts, "hud_bars"); }));
+    rows.push_back(Open("disp.parts", "display", "training.hud", "training.hud.detail", "parts", [](const RowContext& c) { return Count(c, training::HudParts, "hud_bars"); }));
     rows.push_back(ReaderLink("disp.history-read", "training.input_history", "training.input_history.detail", "input-history"));
     rows.push_back(ReaderLink("disp.lastmove", "training.frame_data", "training.frame_data.detail", "last-move"));
     // Always last: the way to look at the fight without the menu (the overlay hides the menu while it is held).
@@ -113,7 +113,7 @@ std::vector<TrainingRow> DisplayRows() {
                 for (int i = 0; i < training::HudSizes; ++i) options.push_back({training::ClassicBarHeights[i], loc::T(names[i])});
                 return options;
             },
-            [](const RowContext&) { return Meter().barHeight; }, [](const RowContext&, int value) { Meter().barHeight = value; Changed(); });
+            [](const RowContext& c) { return Meter(c).barHeight; }, [](const RowContext& c, int value) { Meter(c).barHeight = value; Changed(); });
         height.phone = "barHeight";
         rows.push_back(height);
         for (const auto& part : training::ClassicParts) rows.push_back(Part("classic", "classic.", part, "training.meter.hud_part.detail"));

@@ -270,6 +270,15 @@ int main() {
     CHECK(Apply(Adjust("disp.frames", 1), context) && lab.meter.shown == 90);
     display = Entries("display", context);
     CHECK(Entry(display, "disp.frames")->valueHighlighted && !Entry(display, "disp.meter")->valueHighlighted && lab.meter.shown == 90);
+    // Rows read the lab their context names: another lab's values show and
+    // are marked against its own defaults, and the overlay's lab is not read.
+    {
+        training_lab::Lab other; other.meter.shown = 120; other.meter.bars = false;
+        const RowContext elsewhere{view, submit, nullptr, nullptr, &other};
+        const auto shown = Entries("display", elsewhere);
+        CHECK(Entry(shown, "disp.frames")->value == "120" && Entry(shown, "disp.frames")->valueHighlighted && Entry(shown, "disp.meter")->valueHighlighted);
+        CHECK(lab.meter.shown == 90 && lab.meter.bars && other.meter.shown == 120);
+    }
     view.dummy.action = 1; view.dummy.quickStand = 0;
     dummy = Entries("dummy", context);
     CHECK(Entry(dummy, "dummy.action")->valueHighlighted && !Entry(dummy, "dummy.quick")->valueHighlighted && view.dummy.action == 1);
