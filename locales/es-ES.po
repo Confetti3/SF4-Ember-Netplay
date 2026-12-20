@@ -2715,6 +2715,9 @@ msgstr "Restablecer"
 msgid "training.hint.save"
 msgstr "Guardar"
 
+msgid "training.hint.hold_game_menu"
+msgstr "Mantén para el menú del juego"
+
 msgid "training.save_recording"
 msgstr "Guardar grabación como"
 

@@ -2715,6 +2715,9 @@ msgstr "Restaurar"
 msgid "training.hint.save"
 msgstr "Salvar"
 
+msgid "training.hint.hold_game_menu"
+msgstr "Segure para o menu do jogo"
+
 msgid "training.save_recording"
 msgstr "Salvar gravação como"
 

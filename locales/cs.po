@@ -2715,6 +2715,9 @@ msgstr "Obnovit"
 msgid "training.hint.save"
 msgstr "Uložit"
 
+msgid "training.hint.hold_game_menu"
+msgstr "Podržte pro herní menu"
+
 msgid "training.save_recording"
 msgstr "Uložit nahrávku jako"
 

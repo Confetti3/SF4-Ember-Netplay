@@ -2715,6 +2715,9 @@ msgstr "Zurücksetzen"
 msgid "training.hint.save"
 msgstr "Speichern"
 
+msgid "training.hint.hold_game_menu"
+msgstr "Halten für das Spielmenü"
+
 msgid "training.save_recording"
 msgstr "Aufnahme speichern als"
 

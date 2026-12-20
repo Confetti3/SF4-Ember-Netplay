@@ -2715,6 +2715,9 @@ msgstr "복원"
 msgid "training.hint.save"
 msgstr "저장"
 
+msgid "training.hint.hold_game_menu"
+msgstr "길게 눌러 게임 메뉴"
+
 msgid "training.save_recording"
 msgstr "녹화 이름 지정 저장"
 

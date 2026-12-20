@@ -205,6 +205,9 @@ TrainingHudInput DrawTrainingShortcuts(const training::View& view, bool called, 
 // Empty when the strip was not drawn.
 struct TrainingStripShown { float textPixels = 0, width = 0, room = 0; std::vector<std::string> pieces; };
 const TrainingStripShown& LastTrainingStrip();
+// The "Hold for game menu" bar for a Start held held seconds that may still
+// be a tap (TrainingControls::StartHeld); false when too short to show.
+bool DrawTrainingHoldIndicator(double held);
 // The frame meter's window, alone over a rollback match or a replay the
 // runtime is watching, or with the training HUD.
 constexpr const char* FrameMeterWindow = "Training frame meter";

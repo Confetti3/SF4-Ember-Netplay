@@ -5,6 +5,7 @@
 #include "MenuDialogs.hxx"
 #include "MenuProbes.hxx"
 #include "../common/Localization.hxx"
+#include "../common/TrainingPad.hxx"
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -200,5 +201,26 @@ TrainingHudInput DrawTrainingShortcuts(const training::View& view, bool called, 
     ImGui::End();
     ImGui::PopStyleVar(2);
     return input;
+}
+// A Start that may still be a tap, held towards the game's pause: from 0.12 s
+// a bar at the bottom centre fills to the half second the hold takes, under
+// the words "Hold for game menu", so the fill is never told by colour alone.
+bool DrawTrainingHoldIndicator(double held) {
+    if (!input::StartHoldShown(held)) return false;
+    const auto* vp = ImGui::GetMainViewport();
+    const float u = (std::min)(vp->Size.x / 1280.f, vp->Size.y / 800.f) * InterfaceScale();
+    const float w = 280 * u, h = (std::max)(6.f, 14 * u), size = (std::max)(12.f, 17 * u);
+    const ImVec2 at(vp->Pos.x + (vp->Size.x - w) / 2, vp->Pos.y + vp->Size.y * 664 / 800);
+    auto* draw = ImGui::GetForegroundDrawList();
+    const char* label = loc::T("training.hint.hold_game_menu");
+    const ImVec2 text = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, label);
+    const float pad = 6 * u;
+    draw->AddRectFilled(ImVec2(at.x - pad, at.y - text.y - 2 * pad), ImVec2(at.x + w + pad, at.y + h + pad), IM_COL32(20, 19, 18, 214), 3 * u);
+    draw->AddText(ImGui::GetFont(), size, ImVec2(at.x + (w - text.x) / 2, at.y - text.y - pad), IM_COL32(243, 235, 221, 255), label);
+    draw->AddRectFilled(at, ImVec2(at.x + w, at.y + h), IM_COL32(58, 51, 44, 255), h / 2);
+    const float fill = input::StartHoldFill(held);
+    if (fill > 0) draw->AddRectFilled(at, ImVec2(at.x + w * fill, at.y + h), palette::Ember, h / 2);
+    ReportMenuCard("training-hold", at, ImVec2(at.x + w * fill, at.y + h));
+    return true;
 }
 } }
