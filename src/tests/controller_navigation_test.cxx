@@ -472,7 +472,7 @@ void TrainingPadChord(){
  // A DirectInput pad's Back is also the menu's Back: the controls may close
  // before Start comes, and the chord must not open them again.
  step(back,true);e=step(both,false);Check(e.close&&!e.open,"The chord reopened controls its own Back had closed");step(0);
- // Start first is the game's pause: Back under it does nothing here.
+ // Start first is the Training menu's tap (training_pad_gesture_test): Back under it does nothing here, and spends it.
  step(start);e=step(both);Check(!e.Any(),"Back pressed under Start acted");
  Check(!step(both,false,1).Any()&&!step(start).Any()&&!step(0).Any(),"Start then Back reset, saved or opened");
  // Back under the game's pause menu is the menu's, also when the pause ends
@@ -510,13 +510,14 @@ void TrainingPadChord(){
  // window): Back stays the position's.
  e=called(back,TrainingCall::Called);Check(e.down&&!e.goNow,"Back went now where go now is not offered");
  Check(called(0,TrainingCall::Called).reset,"Back under the call without go now did not reset");
- // Start first is still the game's pause: Back under it is not go now.
+ // Start first under the call is the game's pause: Back under it is not go now.
  called(start,TrainingCall::GoNow);e=called(both,TrainingCall::GoNow);Check(!e.Any(),"Back pressed under Start went now");
  called(0,TrainingCall::GoNow);
  // A chord's Start is the gesture's, down, held and let go, whether or not
  // it opens anything: under the call too, and after go now's Back, so the
- // game never takes it for its pause. The game's own pause (Start first)
- // and a Back already held when the gesture began are left to the game.
+ // game never takes it for its pause. A Start first is the Training menu's
+ // tap until it is let go, also once Back comes under it (which spends it);
+ // a Back already held when the gesture began leaves Start to the game.
  const auto owned=[](const TrainingPadEvents& events){return (events.owned&PhysicalStart)!=0;};
  for(const TrainingCall call:{TrainingCall::None,TrainingCall::Called,TrainingCall::GoNow}){
   Check(!owned(called(back,call)),"Back alone took Start from the game");
@@ -527,8 +528,9 @@ void TrainingPadChord(){
   called(back,call);called(both,call);Check(owned(called(start,call)),"The chord's Start went to the game when Back was let go first");
   Check(owned(called(0,call))&&!owned(called(0,call)),"The chord's Start was not let go with it");
  }
- called(start,TrainingCall::None);Check(!owned(called(both,TrainingCall::None))&&!owned(called(start,TrainingCall::None)),"The game's pause Start was taken");
- called(0,TrainingCall::None);
+ called(start,TrainingCall::None);Check(owned(called(both,TrainingCall::None))&&owned(called(start,TrainingCall::None)),"A Start first went to the game before it was let go");
+ Check(!called(0,TrainingCall::None).open,"A Start first with Back under it opened the menu");
+ Check(!owned(called(start,TrainingCall::Called))&&!owned(called(0,TrainingCall::Called)),"A Start first under the call was taken from the game's pause");
  called(back,TrainingCall::None);pad.Reset();Check(!owned(called(both,TrainingCall::None)),"A Back held through a reset took Start");
  called(0,TrainingCall::None);
 }
