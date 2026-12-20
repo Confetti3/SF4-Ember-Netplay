@@ -29,6 +29,7 @@ sf4e_add_unit_test(NAME TrainingReplyPlans SOURCES "src/tests/training_reply_pla
 sf4e_add_unit_test(NAME TrainingReversals SOURCES "src/tests/training_reversals_test.cxx" STD 14 LABELS training unit)
 sf4e_add_unit_test(NAME TrainingStage SOURCES "src/tests/training_stage_test.cxx" LABELS training)
 sf4e_add_unit_test(NAME TrainingPadStandby SOURCES "src/tests/training_pad_standby_test.cxx" STD 17 LABELS training)
+sf4e_add_unit_test(NAME TrainingPadGesture SOURCES "src/tests/training_pad_gesture_test.cxx" STD 17 LABELS training unit)
 sf4e_add_unit_test(NAME StartFight SOURCES "src/tests/start_fight_test.cxx" STD 17 LABELS unit)
 sf4e_add_unit_test(NAME TrainingCorner SOURCES "src/tests/training_corner_test.cxx" STD 17 LABELS training)
 sf4e_add_unit_test(NAME FighterCatalog SOURCES "src/tests/fighter_catalog_test.cxx" LIBS sf4e_selection TIMEOUT 15)

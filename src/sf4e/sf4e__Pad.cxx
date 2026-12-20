@@ -157,7 +157,8 @@ void fSystem::UpdateInputs() {
     const bool startAllowed=connected&&sf4e::input::ControllerOpensMenu(snapshot.menuContext)&&!sf4e::StartFight::HoldsStart(snapshot,device.type,device.index)&&
         snapshot.inputCapture==sf4e::input::Capture::Idle&&ownerType==device.type&&ownerIndex==device.index;
     if(startPress.Update(startAllowed,physical))sf4e::Overlay::RequestMainControls();
-    // Offline Training: the pad's Back and Start (TrainingPad.hxx). Each press
+    // Offline Training: the pad's Back and Start (TrainingPad.hxx): Start
+    // alone taps the Training menu open or shut, and held is the game's pause. Each press
     // keeps the battle and pad owner it went down under, and the position
     // events it makes are posted in order for the drawing thread with them.
     // The chord opens or closes the controls in their controller at once, and
@@ -176,6 +177,7 @@ void fSystem::UpdateInputs() {
         snapshot.inputCapture==sf4e::input::Capture::Idle&&ownerType==device.type&&ownerIndex==device.index;
     if(!training) {
         trainingPad.Reset(); trainingButtons.Reset();
+        sf4e::Overlay::TrainingControls().SetStartHeld(-1);
         if(trainingPadOwned) sf4e::Overlay::DropTrainingPad();
         trainingPadOwned=false;
     }
@@ -200,6 +202,8 @@ void fSystem::UpdateInputs() {
             backFights);
         const auto& events=result.events;
         ownedByGesture=events.owned;
+        // Start alone held towards the game's pause: the HUD fills its bar meanwhile.
+        sf4e::Overlay::TrainingControls().SetStartHeld(events.startHeld);
         // View's go now is accepted, as the chord is, only under the focus
         // period its press was sampled in, and only for the call offered then.
         if(events.goNow) spdlog::info("Training: go now on the pad was {}{}",
