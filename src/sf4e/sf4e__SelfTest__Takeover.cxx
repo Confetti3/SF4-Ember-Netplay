@@ -475,6 +475,9 @@ void Passes(const replaytransport::View& view) {
 			if (s.passTicks > 5 * kSecond) { Say(false, "Back to the replay after a long Retry", "phase " + std::to_string(static_cast<int>(view.takeover))); Leave("no replay"); }
 			break;
 		}
+		// Paused again if Back left the replay playing, so LT lands and waits as the pass below checks.
+		if (!view.paused) { if (!s.pauseSent) { s.pauseSent = true; Send(Command::TogglePause); } break; }
+		s.pauseSent = false;
 		replaytakeover::OverrideCountIn(0);
 		Next(Pass::ToStart, Own::Nothing, {Command::ToStart});
 		break;
