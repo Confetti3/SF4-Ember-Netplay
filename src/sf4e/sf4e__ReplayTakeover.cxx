@@ -195,8 +195,10 @@ std::uint32_t sf4e::replaytakeover::BeforeUpdate(rSystem* system) {
 		// holds it. The freeze bit a Retry's load or the round's end left is cleared for it.
 		MapForPhase();
 		s_takeover.holding = false;
+		const DWORD before = *flags;
 		*flags &= ~static_cast<DWORD>(sf4e::replaytransport::kReplayFreeze);
 		s_takeover.frame = sf4e::replaytakeover::Cursor(*recorder, Simulated(system));
+		spdlog::info("Takeover: opening at frame {} (flags {:#x}, tasks held {:#x})", s_takeover.frame, before, *reinterpret_cast<DWORD*>(reinterpret_cast<char*>(system) + 0x145c));
 		return refused;
 	}
 	MapForPhase();
