@@ -27,7 +27,9 @@ void DrawTrainingPanel(const training::View& view, const TrainingSubmit& submit,
 // high at most, never over 80% of the screen, the theme's panel with its
 // accent as the border, its type shrunk to fit; it holds the keyboard and the
 // mouse. Draw in it while BeginLabWindow returns true; EndLabWindow always follows.
-bool BeginLabWindow(const std::string& title, int width, float tabs = 0);
+// `fresh`: the full-screen look drew in this window last frame, so ImGui's
+// measure of the content is the look's; this frame takes the window's size.
+bool BeginLabWindow(const std::string& title, int width, float tabs = 0, bool fresh = false);
 void EndLabWindow();
 // Shared by the live overlay and render tests; owns its geometry and input
 // focus. `width` is the player's Training controls width (PlayerPreferences).

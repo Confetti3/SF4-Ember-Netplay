@@ -101,7 +101,7 @@ bool OpenTrainingRecordings(input::TrainingControls& controls, const input::Trai
  showRecordings=true;
  return true;
 }
-bool BeginLabWindow(const std::string& title,int width,float tabs) {
+bool BeginLabWindow(const std::string& title,int width,float tabs,bool fresh) {
     const auto* vp=ImGui::GetMainViewport();
     const ImVec2 size(TrainingFlyoutWidth(width,vp->Size.x,Scale(),tabs),(std::min)(600*Scale(),vp->Size.y*.8f));
     // Compact typography independently of global DPI when the viewport cannot
@@ -109,6 +109,7 @@ bool BeginLabWindow(const std::string& title,int width,float tabs) {
     const float unit=(std::min)(Scale(),(std::min)(size.x/500.f,size.y/500.f));
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x+vp->Size.x*.5f,vp->Pos.y+vp->Size.y*.5f),ImGuiCond_Always,ImVec2(.5f,.5f));
     ImGui::SetNextWindowSize(size,ImGuiCond_Always);
+    if(fresh)ImGui::SetNextWindowContentSize(ImVec2(size.x-2*FlyoutPadding*unit,size.y-24*unit));
     ImGui::PushStyleColor(ImGuiCol_WindowBg,ImGui::ColorConvertU32ToFloat4(v2::color::Alpha(v2::Colors().panel,.97f)));
     ImGui::PushStyleColor(ImGuiCol_Border,ImGui::ColorConvertU32ToFloat4(v2::color::Alpha(v2::Colors().accent,.8f)));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,4*unit);
@@ -135,7 +136,9 @@ void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,
     for(const auto& tab:TrainingTabs())labels.push_back(tab.second);
     const float tabs=v2::TabsWidth(labels)+2*(FlyoutPadding+v2::FlyoutSide+1)*Scale();
     const std::string title=std::string(loc::T("training.controls"))+"###TrainingControls";
-    if(LookShown()?BeginLookWindow(title):BeginLabWindow(title,width,tabs)) DrawTrainingPanel(view,submit,room,music);
+    static bool lookLast=false;
+    const bool look=LookShown(),fresh=lookLast&&!look;lookLast=look;
+    if(look?BeginLookWindow(title):BeginLabWindow(title,width,tabs,fresh)) DrawTrainingPanel(view,submit,room,music);
     EndLabWindow();
 }
 void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
