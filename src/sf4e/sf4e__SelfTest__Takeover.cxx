@@ -151,7 +151,7 @@ struct Run : Steps<Stage> {
 	std::uint32_t stepFrom = 0;
 	bool stepDone = false;
 	int stepsSent = 0, stepsLanded = 0, stepsSame = 0, stepsCompared = 0;
-	std::string stepMissed;
+	std::string stepMissed, stepCursors;
 } s_run;
 
 bool Read(Frame& frame) {
@@ -312,12 +312,13 @@ void Passes(const replaytransport::View& view) {
 		const auto forward = s.frames[Pass::Forward].find(view.cursor);
 		const bool compared = forward != s.frames[Pass::Forward].end(), same = compared && forward->second == now;
 		s.stepsLanded += landed; s.stepsCompared += compared; s.stepsSame += same;
+		s.stepCursors += (s.stepCursors.empty() ? "; frames " : " ") + std::to_string(view.cursor);
 		if ((!landed || (compared && !same)) && s.stepMissed.empty())
 			s.stepMissed = "; press " + std::to_string(s.stepsSent) + " wanted " + std::to_string(want) + ", at " + std::to_string(view.cursor) +
 				(view.paused ? " paused" : " playing") + ", P1 " + std::to_string(now.x[0]) + (compared ? " (forward " + std::to_string(forward->second.x[0]) + ")" : "");
 		if (s.stepsSent < kStepsBack) { Send(Command::StepBack); ++s.stepsSent; s.passTicks = 0; break; }
 		Say(s.stepsLanded == kStepsBack, "a frame back steps one frame each press and stays paused there",
-			std::to_string(s.stepsLanded) + " of " + std::to_string(kStepsBack) + " presses from frame " + std::to_string(s.stepFrom) + s.stepMissed);
+			std::to_string(s.stepsLanded) + " of " + std::to_string(kStepsBack) + " presses from frame " + std::to_string(s.stepFrom) + s.stepMissed + s.stepCursors);
 		Say(s.stepsCompared >= kStepsBack / 2 && s.stepsSame == s.stepsCompared, "a frame back shows the positions the replay had there",
 			std::to_string(s.stepsSame) + " of " + std::to_string(s.stepsCompared) + " frames match the forward pass");
 		// Play on; the takeover passes follow.

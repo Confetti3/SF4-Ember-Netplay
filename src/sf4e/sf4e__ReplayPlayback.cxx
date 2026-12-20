@@ -158,7 +158,7 @@ void SeekTo(const sf4e::replay::Recorder& recorder, int now, transport::Place to
 	}
 	else if (const Snap* best = s_snaps.Best(to.round, to.frame)) {
 		phone.SetGoal(to.round, to.frame, play); phone.SetSeek(camera::Seek::Back); s_seekTicks = 0;
-		spdlog::info("Camera: jumping back to frame {} of round {} from the snapshot at {}", to.frame, to.round + 1, best->frame);
+		spdlog::info("Camera: jumping back to frame {} of round {} from the snapshot at {} (from frame {})", to.frame, to.round + 1, best->frame, now);
 	}
 	else spdlog::info("Camera: no snapshot reaches back to frame {} of round {}", to.frame, to.round + 1);
 }
@@ -249,7 +249,7 @@ void Cadence::Run() {
 		case transport::Kind::Transport:
 			switch (command) {
 			case Command::StepBack: case Command::ToStart: case Command::ToEnd: case Command::PreviousRound: case Command::NextRound:
-				if (recorder) JumpBy(command, *recorder, rSystem::GetNumFramesSimulated_FixedPoint(system)->integral);
+				if (recorder) JumpBy(command, *recorder, static_cast<int>(recorder->cursor));
 				break;
 			default: s_transport.Apply(command); break;
 			}
@@ -281,13 +281,17 @@ void Cadence::Run() {
 	if (route == transport::Route::Transport && !context.exporting && recorder && phone.GetSeek() == camera::Seek::None && !s_transport.Paused()) {
 		phone.AskLoop(phone.Frame());
 	}
-	{ const Snap* first = recorder ? s_snaps.Earliest(recorder->round) : nullptr; phone.SetFloor(first ? first->frame : 0); }
+	// The video editor counts the battle's frames simulated (phone.Frame()); the jumps count the replay's own frames, its
+	// recorder's cursor, which is what a snapshot puts back and what the clock shows. The two drift apart by a frame
+	// where the game holds one but not the other (a pause), so the editor's frame is turned into the replay's here.
+	const int toReplay = recorder ? static_cast<int>(recorder->cursor) - rSystem::GetNumFramesSimulated_FixedPoint(system)->integral : 0;
+	{ const Snap* first = recorder ? s_snaps.Earliest(recorder->round) : nullptr; phone.SetFloor(first ? first->frame - toReplay : 0); }
 	int want = 0; bool play = false;
 	if (route == transport::Route::Transport && !context.exporting && recorder && phone.TakeSeek(want, play)) {
-		want = (std::max)(0, (std::min)(want, phone.Total() - 1));
 		// Before the first snapshot there is nowhere to go back to: the nearest place is the first one.
 		if (want < phone.Frame() && phone.Floor() > want) want = phone.Floor();
-		SeekTo(*recorder, phone.Frame(), {recorder->round, want}, play);
+		want = (std::max)(0, (std::min)(want + toReplay, phone.Total() - 1));
+		SeekTo(*recorder, static_cast<int>(recorder->cursor), {recorder->round, want}, play);
 	}
 	if (phone.GetSeek() != camera::Seek::None && ++s_seekTicks > kSeekGiveUp) { spdlog::warn("Camera: the jump did not reach its frame"); phone.ClearGoal(); }
 	// Reaching the fight shows the strip once, so the controls are seen.
@@ -418,8 +422,8 @@ void sf4e::replayplayback::BeforeUpdate(Dimps::Game::Battle::System* system) {
 	// Only under Ember's controls, and only while they are wanted: the game shows an icon at each save. An export plays
 	// untouched; a jump back's snapshot is loading.
 	if (!s_view.armed || s_snapsBroken || phone.GetSeek() == camera::Seek::Back) return;
-	const int frame = rSystem::GetNumFramesSimulated_FixedPoint(system)->integral;
-	if (frame < 0) return;
+	// A snapshot is placed by the replay's frame it puts back (the recorder's cursor), as the jumps count.
+	const int frame = static_cast<int>(recorder->cursor);
 	s_snaps.DropUnusable(FreeSnap);
 	if (!s_snaps.Due(recorder->round, frame)) return;
 	const bool going = phone.GetSeek() == camera::Seek::Forward && phone.Goal(goalRound, goalFrame) && goalRound == recorder->round;
@@ -445,7 +449,7 @@ bool sf4e::replayplayback::SeekMore(Dimps::Game::Battle::System* system, int don
 	int round = 0, frame = 0;
 	const sf4e::replay::Recorder* recorder = sf4e::replayplayback::OfflineRecorder();
 	if (!phone.Goal(round, frame) || !recorder || recorder->mode != transport::kRecorderPlaying) return false;
-	const int at = rSystem::GetNumFramesSimulated_FixedPoint(system)->integral;
+	const int at = static_cast<int>(recorder->cursor);
 	// A jump back's snapshot loads in the next update (BeforeUpdate); the battle here is still the one it leaves.
 	if (camera::JumpLanded(seek, recorder->round, at, round, frame)) {
 		// Landed: the replay waits here, from the next update on (LandedFlags).
