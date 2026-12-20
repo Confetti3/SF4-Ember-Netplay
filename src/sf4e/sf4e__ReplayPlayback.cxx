@@ -390,7 +390,9 @@ void sf4e::replayplayback::BeforeUpdate(Dimps::Game::Battle::System* system) {
 	// The takeover first: it may stop the recorder, and the snapshots below are the replay's own.
 	s_view.refused += sf4e::replaytakeover::BeforeUpdate(system);
 	const sf4e::replay::Recorder* recorder = sf4e::replayplayback::OfflineRecorder();
-	if (!recorder || recorder->mode != transport::kRecorderPlaying || !s_view.playback || s_view.exporting) return;
+	// The recorder plays on for the update that settles a take or a Retry; that is no longer the replay's to snapshot.
+	if (!recorder || recorder->mode != transport::kRecorderPlaying || !s_view.playback || s_view.exporting ||
+		sf4e::replaytakeover::GetPhase() != sf4e::takeover::Phase::Off) return;
 	camera::Control& phone = camera::Phone();
 	int goalRound = 0, goalFrame = 0;
 	if (phone.GetSeek() == camera::Seek::Back && phone.Goal(goalRound, goalFrame)) {
@@ -446,10 +448,12 @@ bool sf4e::replayplayback::SeekMore(Dimps::Game::Battle::System* system, int don
 	const int at = rSystem::GetNumFramesSimulated_FixedPoint(system)->integral;
 	// A jump back's snapshot loads in the next update (BeforeUpdate); the battle here is still the one it leaves.
 	if (camera::JumpLanded(seek, recorder->round, at, round, frame)) {
-		// Landed: the replay waits here.
+		// Landed: the replay waits here, from the next update on (LandedFlags).
 		const bool play = phone.GoalPlay();
 		phone.ClearGoal();
 		if (!play && !s_transport.Paused()) s_transport.Apply(Command::TogglePause);
+		DWORD* const flags = rSystem::GetSimulationFlags(system);
+		*flags = transport::LandedFlags(*flags, play);
 		spdlog::info("Camera: the jump reached frame {}", at);
 		return false;
 	}

@@ -501,6 +501,13 @@ inline bool Jump(Command command, const JumpFrom& from, JumpGoal& goal) {
 	default: return false;
 	}
 }
+// The simulation flags as a jump lands, before the next battle update. The
+// cadence's freeze bit acts from the update after the call that writes it,
+// and the jump's updates ran with it clear, so a jump that waits at its goal
+// sets it itself: otherwise the next update plays one frame more, and a frame
+// back ends on the frame it began from (the in-game log of 12-20 showed each
+// press jumping to the same frame). One that plays on leaves it.
+inline unsigned LandedFlags(unsigned flags, bool play) { return play ? flags : flags | kReplayFreeze; }
 // Whether the playback takes a snapshot of the replay this update (one is due
 // by its spacing): the jumps back need them, and the game shows its save icon at
 // each one, so not always. While the video editor is open; once at the start of
