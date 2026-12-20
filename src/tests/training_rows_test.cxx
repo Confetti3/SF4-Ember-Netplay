@@ -170,7 +170,7 @@ int main() {
         const char* const ids[] = {"sc.game-menu", "sc.corner-dummy", "sc.corner-you", "sc.record", "sc.play", "sc.hud"};
         bool input::ShortcutFlags::* const flags[] = {&input::ShortcutFlags::gameMenu, &input::ShortcutFlags::cornerDummy, &input::ShortcutFlags::cornerYou,
             &input::ShortcutFlags::record, &input::ShortcutFlags::play, &input::ShortcutFlags::hud};
-        SetShortcutFlags({});
+        training_lab::SetShortcutFlags({});
         for (int i = 0; i < 6; ++i) {
             CHECK(Apply(Adjust(ids[i], -1), context) && !(lab.flags.*flags[i]) && !(TrainingShortcuts().*flags[i]));
             // Exactly that one is off.
