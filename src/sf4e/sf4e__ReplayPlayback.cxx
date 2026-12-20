@@ -16,6 +16,7 @@
 #include "../platform/ReplayFiles.hxx"
 #include "../common/BattlePause.hxx"
 #include "../common/ReplaySnapshotRing.hxx"
+#include "../common/TaskHold.hxx"
 #include "sf4e__Game__Battle__System.hxx"
 #include "sf4e__MementoGuards.hxx"
 #include "sf4e__ReplayCapture.hxx"
@@ -89,6 +90,8 @@ using fSystem = sf4e::Game::Battle::System;
 // no netplay abort follows, and the replay plays on.
 struct Snap : sf4e::replaysnaps::Entry {
 	fSystem::SaveState state;
+	// Whether the game held its tasks as it was taken, put back with it (TaskHold.hxx: HeldTasks).
+	sf4e::HeldTasks held;
 	Snap() { state.stake = sf4e::memento::Stake::Optional; }
 	std::size_t Claims() const { return state.guardClaims; }
 	// A state whose claim was taken away is refused by Load before it changes anything.
@@ -418,6 +421,7 @@ void sf4e::replayplayback::BeforeUpdate(Dimps::Game::Battle::System* system) {
 			return;
 		}
 		// Loaded: the update plays on from the snapshot to the goal.
+		snap->held.Load(*rSystem::GetTasksHeld(system));
 		phone.SetSeek(camera::Seek::Forward);
 		return;
 	}
@@ -440,6 +444,7 @@ void sf4e::replayplayback::BeforeUpdate(Dimps::Game::Battle::System* system) {
 		s_snapsBroken = true; return;
 	}
 	fSystem::SaveState::ForgetFinishedSounds(&snap->state);
+	snap->held.Save(*rSystem::GetTasksHeld(system));
 	if (s_snaps.Empty()) spdlog::info("Camera: the replay is snapshotted from frame {} of {}", frame, recorder->streams[recorder->round].frames);
 	s_snaps.Add(std::move(snap));
 }

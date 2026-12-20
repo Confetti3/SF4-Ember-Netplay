@@ -1,6 +1,7 @@
 #include "sf4e__Game__Battle__System__Internal.hxx"
 #include "../common/BattlePause.hxx"
 #include "../common/RematchInput.hxx"
+#include "../common/TaskHold.hxx"
 #include "../Dimps/Dimps.hxx"
 #include "../Dimps/Dimps__GameEvents.hxx"
 #include "../platform/ReplayFiles.hxx"
@@ -17,6 +18,7 @@
 #include "../training/CameraHook.hxx"
 
 static_assert(sf4e::NativePauseOrHoldFlag == rSystem::SSF_PAUSE_OR_HOLD, "BattlePause.hxx flag differs from the native one");
+static_assert(sf4e::NativeTaskHoldFlags == (rSystem::SSF_PAUSE_OR_HOLD | rSystem::SSF_NATIVE_ONLINE_WAIT | rSystem::SSF_REPLAY_FREEZE), "TaskHold.hxx: the flags the pause state holds tasks for");
 
 // Emits the complete diagnostics summary through the normal log. Called at
 // match end / abort, before battle state is torn down.

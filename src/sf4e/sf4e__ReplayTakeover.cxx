@@ -8,6 +8,7 @@
 #include "../Dimps/Dimps__Game__Battle.hxx"
 #include "../Dimps/Dimps__Game__Battle__System.hxx"
 #include "../Dimps/Dimps__Pad.hxx"
+#include "../common/TaskHold.hxx"
 #include "../common/PadBindingRecords.hxx"
 #include "../common/ReplayRecorder.hxx"
 #include "../common/ReplayTransport.hxx"
@@ -35,6 +36,8 @@ struct Takeover {
 	Phase phase = Phase::Off;
 	takeover::Plan plan;
 	fSystem::SaveState save;
+	// Whether the game held its tasks as the save was made, put back with it (TaskHold.hxx: HeldTasks).
+	sf4e::HeldTasks held;
 	std::uint32_t cursor = 0;
 	int simulated = 0;
 	takeover::Recording recording;
@@ -109,9 +112,10 @@ void Finish(bool engineAlive) {
 	Enter(Phase::Off);
 }
 
-// A save that does not load leaves the battle, as a replay's jump back does.
+// A save that does not load leaves the battle, as a replay's jump back does. One that loads puts back whether the game
+// held its tasks with it, so a take from a paused replay is drawn on after a Retry made while playing.
 bool Load(rSystem* system) {
-	if (fSystem::SaveState::Load(&s_takeover.save)) return true;
+	if (fSystem::SaveState::Load(&s_takeover.save)) { s_takeover.held.Load(*rSystem::GetTasksHeld(system)); return true; }
 	spdlog::error("Takeover: the save did not load; leaving the battle");
 	*rSystem::GetReadyState(system) = rSystem::RS_ISLEAVING;
 	Finish(true);
@@ -128,6 +132,7 @@ bool Begin(rSystem* system, sf4e::replay::Recorder& recorder, int side) {
 	if (!ReadRound(recorder, recording)) { spdlog::warn("Takeover: round {} has no recording to follow", recorder.round + 1); return false; }
 	if (!fSystem::SaveState::Save(&s_takeover.save)) { spdlog::warn("Takeover: the battle could not be saved"); return false; }
 	fSystem::SaveState::ForgetFinishedSounds(&s_takeover.save);
+	s_takeover.held.Save(*rSystem::GetTasksHeld(system));
 	s_takeover.plan.side = side;
 	s_takeover.cursor = recorder.cursor;
 	s_takeover.simulated = Simulated(system);
@@ -198,7 +203,7 @@ std::uint32_t sf4e::replaytakeover::BeforeUpdate(rSystem* system) {
 		const DWORD before = *flags;
 		*flags &= ~static_cast<DWORD>(sf4e::replaytransport::kReplayFreeze);
 		s_takeover.frame = sf4e::replaytakeover::Cursor(*recorder, Simulated(system));
-		spdlog::info("Takeover: opening at frame {} (flags {:#x}, tasks held {:#x})", s_takeover.frame, before, *reinterpret_cast<DWORD*>(reinterpret_cast<char*>(system) + 0x145c));
+		spdlog::info("Takeover: opening at frame {} (flags {:#x}, tasks held {:#x})", s_takeover.frame, before, *rSystem::GetTasksHeld(system));
 		return refused;
 	}
 	MapForPhase();
