@@ -1,6 +1,7 @@
 #pragma once
 #include "FrameMeter.hxx"
 #include "MoveInputs.hxx"
+#include "ReplyPlans.hxx"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -172,6 +173,114 @@ inline bool BuildSlotPlan(const ReplySlots& slots, const DummyPlan& settings, Du
         plan.choices.push_back(std::move(choice));
     }
     result = std::move(plan);
+    return true;
+}
+// An integer in training.json, or the fallback when it is missing, not an
+// integer or out of range. Compared as values: json compares a huge unsigned
+// number as if it were signed.
+inline int JsonInt(const nlohmann::json& object, const char* name, int low, int high, int fallback) {
+    if (!object.is_object()) return fallback;
+    const auto at = object.find(name);
+    if (at == object.end() || !at->is_number_integer()) return fallback;
+    if (at->is_number_unsigned()) {
+        const auto value = at->get<std::uint64_t>();
+        return high >= 0 && value <= static_cast<std::uint64_t>(high) && static_cast<int>(value) >= low ? static_cast<int>(value) : fallback;
+    }
+    const auto value = at->get<std::int64_t>();
+    return value >= low && value <= high ? static_cast<int>(value) : fallback;
+}
+// The three reversals' names in training.json's reply object, in Reversal order.
+constexpr const char* ReversalKeys[ReversalCount] = {"wake", "block", "hit"};
+// The reply's three reversals from training.json (no choices: those are
+// built from the slots, BuildReplyPlans). A file from before them has only
+// the one plan's fields, which are migrated (MigratePlan); a newer one has
+// an object per reversal, each field read on its own, its default when it
+// is missing or wrong. order is shared.
+inline ReplyPlans ReadReplyPlans(const nlohmann::json& reply) {
+    DummyPlan old;
+    old.when = JsonInt(reply, "when", 0, ReplyTriggers - 1, 0); old.blocks = JsonInt(reply, "blocks", 1, MaxReplyBlocks, 2);
+    old.chance = JsonInt(reply, "chance", 25, 100, 100); old.timing = JsonInt(reply, "timing", MinReplyTiming, MaxReplyTiming, 0);
+    old.varyStance = reply.is_object() && reply.value("vary_stance", nlohmann::json(false)) == true;
+    old.order = static_cast<Order>(JsonInt(reply, "order", 0, 1, 0));
+    const bool split = reply.is_object() && std::any_of(std::begin(ReversalKeys), std::end(ReversalKeys), [&](const char* key) { return reply.contains(key); });
+    if (!split) return MigratePlan(old);
+    ReplyPlans plans;
+    for (int i = 0; i < ReversalCount; ++i) {
+        const auto one = reply.value(ReversalKeys[i], nlohmann::json::object());
+        ReversalPlan& reversal = plans.by[i];
+        reversal.plan.order = old.order;
+        if (!one.is_object()) continue;
+        reversal.plan.when = one.value("on", nlohmann::json(false)) == true ? ReversalWhen[i] : 0;
+        reversal.source = JsonInt(one, "with", AnySlotSource, RecordingsSource, AnySlotSource);
+        reversal.plan.chance = JsonInt(one, "chance", 25, 100, 100); reversal.plan.timing = JsonInt(one, "timing", MinReplyTiming, MaxReplyTiming, 0);
+        reversal.plan.varyStance = one.value("vary_stance", nlohmann::json(false)) == true;
+        if (i == static_cast<int>(Reversal::OnBlock)) reversal.plan.blocks = JsonInt(one, "blocks", 1, MaxReplyBlocks, 1);
+    }
+    return plans;
+}
+// The reply object for training.json, slots aside: one object per reversal,
+// and the old single plan's fields (LegacyPlan) so a build from before the
+// reversals still loads a plan.
+inline nlohmann::json ReplyPlansJson(const ReplyPlans& plans) {
+    const DummyPlan legacy = LegacyPlan(plans);
+    nlohmann::json reply{{"when", legacy.when}, {"blocks", legacy.blocks}, {"chance", legacy.chance}, {"timing", legacy.timing},
+        {"vary_stance", legacy.varyStance}, {"order", static_cast<int>(plans.by[0].plan.order)}};
+    for (int i = 0; i < ReversalCount; ++i) {
+        const ReversalPlan& reversal = plans.by[i];
+        nlohmann::json one{{"on", ReversalOn(plans, i)}, {"with", reversal.source}, {"chance", reversal.plan.chance}, {"timing", reversal.plan.timing},
+            {"vary_stance", reversal.plan.varyStance}};
+        if (i == static_cast<int>(Reversal::OnBlock)) one["blocks"] = reversal.plan.blocks;
+        reply[ReversalKeys[i]] = std::move(one);
+    }
+    return reply;
+}
+// The reply slots from training.json's reply object; a slot that is
+// missing or unreadable stays empty, one without moves stays off. An older
+// file's one reply ("moves") is the first slot.
+inline ReplySlots ReadReplySlots(const nlohmann::json& reply) {
+    ReplySlots slots;
+    if (!reply.is_object()) return slots;
+    const auto list = reply.find("slots");
+    if (list != reply.end() && list->is_array()) {
+        for (std::size_t i = 0; i < list->size() && i < slots.size(); ++i) {
+            const auto& one = (*list)[i];
+            if (!one.is_object()) continue;
+            if (one.contains("moves") && one["moves"].is_string()) slots[i].moves = one["moves"].get<std::string>();
+            slots[i].on = one.value("on", nlohmann::json(false)) == true && !slots[i].moves.empty();
+            // A weight out of range is held to it.
+            const auto weight = one.find("weight");
+            if (weight != one.end() && weight->is_number_integer())
+                slots[i].weight = weight->is_number_unsigned() ? (std::max)(1, static_cast<int>((std::min)(weight->get<std::uint64_t>(), std::uint64_t(MaxReplyWeight)))) :
+                    static_cast<int>((std::max)(std::int64_t(1), (std::min)(weight->get<std::int64_t>(), std::int64_t(MaxReplyWeight))));
+        }
+    } else if (reply.contains("moves") && reply["moves"].is_string() && !reply["moves"].get<std::string>().empty()) {
+        slots[0] = {MigrateReplyMoves(reply["moves"].get<std::string>()), true, 1};
+    }
+    return slots;
+}
+inline nlohmann::json ReplySlotsJson(const ReplySlots& slots) {
+    nlohmann::json list = nlohmann::json::array();
+    for (const auto& slot : slots) list.push_back({{"moves", slot.moves}, {"on", slot.on}, {"weight", slot.weight}});
+    return list;
+}
+// Each reversal's choices from the typed slots: any slot, the slots that are
+// on (weights kept); one slot, that slot alone if it has moves; recordings,
+// none. A reversal that is off gets none, so a slot that cannot be read
+// never stops it being off. False with the first slot's error, leaving the
+// output alone.
+inline bool BuildReplyPlans(const ReplySlots& slots, const ReplyPlans& settings, ReplyPlans& result, std::string& error) {
+    ReplyPlans plans = settings;
+    for (auto& reversal : plans.by) {
+        reversal.plan.choices.clear();
+        if (!reversal.plan.when || reversal.source == RecordingsSource) continue;
+        ReplySlots used = slots;
+        if (reversal.source != AnySlotSource) {
+            used = ReplySlots{};
+            used[reversal.source] = slots[reversal.source]; used[reversal.source].on = true; used[reversal.source].weight = 1;
+        }
+        if (!BuildSlotPlan(used, reversal.plan, reversal.plan, error)) return false;
+    }
+    result = std::move(plans);
     return true;
 }
 } }

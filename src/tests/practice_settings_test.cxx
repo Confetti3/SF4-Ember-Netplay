@@ -251,5 +251,70 @@ int main() {
         MeterOptions options; options.size = size;
         CHECK(ReadMeterOptions(json::parse(MeterOptionsJson(options).dump())).size == size);
     }
+    // The three reversals in training.json's reply object.
+    {
+        const auto same = [](const ReplyPlans& a, const ReplyPlans& b) {
+            for (int i = 0; i < ReversalCount; ++i)
+                if (!SamePlan(a.by[i].plan, b.by[i].plan) || a.by[i].plan.varyStance != b.by[i].plan.varyStance || a.by[i].source != b.by[i].source) return false;
+            return true;
+        };
+        const auto reread = [](const ReplyPlans& plans) { return ReadReplyPlans(json::parse(ReplyPlansJson(plans).dump())); };
+        // An old file's single plan migrates, and goes through a write and a
+        // read unchanged, the old fields written as an old build reads them.
+        for (int when = 0; when < ReplyTriggers; ++when) {
+            const json old{{"when", when}, {"blocks", 3}, {"chance", 75}, {"timing", -4}, {"vary_stance", true}, {"order", 1}};
+            DummyPlan plan; plan.when = when; plan.blocks = 3; plan.chance = 75; plan.timing = -4; plan.varyStance = true; plan.order = Order::InOrder;
+            const ReplyPlans plans = ReadReplyPlans(old);
+            CHECK(same(plans, MigratePlan(plan)));
+            CHECK(same(reread(plans), plans));
+            const json written = ReplyPlansJson(plans);
+            CHECK(written["when"] == when && written["chance"] == 75 && written["timing"] == -4 && written["vary_stance"] == true && written["order"] == 1);
+            CHECK(written["blocks"] == (when == BlockCountReply ? 3 : when == 2 || when == 4 ? 1 : 3));
+            CHECK(written["wake"].is_object() && written["block"].is_object() && written["hit"].is_object());
+        }
+        // A newer file: each reversal read on its own, the old fields ignored.
+        const ReplyPlans split = ReadReplyPlans(json::parse(R"({"when":1,"chance":25,"order":1,
+            "wake":{"on":true,"with":3,"chance":50,"timing":-5,"vary_stance":true},"block":{"on":true,"blocks":4},"hit":{"on":false,"chance":75}})"));
+        CHECK(split[Reversal::WakeUp].when == 3 && split.by[0].source == 3 && split[Reversal::WakeUp].chance == 50 && split[Reversal::WakeUp].timing == -5 && split[Reversal::WakeUp].varyStance);
+        CHECK(split[Reversal::OnBlock].when == 2 && split[Reversal::OnBlock].blocks == 4 && split[Reversal::OnBlock].chance == 100 && split.by[1].source == AnySlotSource);
+        CHECK(split[Reversal::OnHit].when == 0 && split[Reversal::OnHit].chance == 75);
+        for (const auto& reversal : split.by) CHECK(reversal.plan.order == Order::InOrder);
+        CHECK(same(reread(split), split) && ValidReplyPlans(split));
+        // Wrong types, out of range, strings for numbers and huge numbers fall to defaults.
+        const ReplyPlans wrong = ReadReplyPlans(json::parse(R"({"wake":{"on":1,"with":9,"chance":"50","timing":61,"vary_stance":"yes"},
+            "block":{"on":true,"blocks":18446744073709551615,"chance":-9223372036854775808,"timing":1.5},"hit":"on"})"));
+        CHECK(wrong[Reversal::WakeUp].when == 0 && wrong.by[0].source == AnySlotSource && wrong[Reversal::WakeUp].chance == 100 &&
+            wrong[Reversal::WakeUp].timing == 0 && !wrong[Reversal::WakeUp].varyStance);
+        CHECK(wrong[Reversal::OnBlock].when == 2 && wrong[Reversal::OnBlock].blocks == 1 && wrong[Reversal::OnBlock].chance == 100 && wrong[Reversal::OnBlock].timing == 0);
+        CHECK(wrong[Reversal::OnHit].when == 0 && ValidReplyPlans(wrong));
+        CHECK(ReadReplyPlans(json::parse(R"({"when":18446744073709551615,"blocks":-1,"chance":101})"))[Reversal::OnBlock].blocks == 2);
+        for (const json& bad : {json(), json(5), json("reply"), json::array()}) CHECK(same(ReadReplyPlans(bad), MigratePlan(DummyPlan{})));
+        // A file with only the slots keeps them, the reversals off.
+        const json slotsOnly = json::parse(R"({"slots":[{"moves":"5LP","on":true,"weight":3},{"moves":"","on":true},"bad",{"moves":"2MK","weight":99},{"moves":"5HP","on":"yes","weight":-4}]})");
+        const ReplySlots slots = ReadReplySlots(slotsOnly);
+        CHECK(slots[0].moves == "5LP" && slots[0].on && slots[0].weight == 3);
+        CHECK(!slots[1].on && slots[2].moves.empty() && slots[3].moves == "2MK" && !slots[3].on && slots[3].weight == MaxReplyWeight);
+        CHECK(!slots[4].on && slots[4].weight == 1);
+        CHECK(LegacyWhen(ReadReplyPlans(slotsOnly)) == 0);
+        CHECK(ReplySlotsJson(slots).size() == static_cast<std::size_t>(SlotCount) && ReadReplySlots(json{{"slots", ReplySlotsJson(slots)}})[3].moves == "2MK");
+        CHECK(ReadReplySlots(json{{"moves", "focus"}})[0].on && ReadReplySlots(json{{"moves", "focus"}})[0].moves == MigrateReplyMoves("focus"));
+        CHECK(ReadReplySlots(json(5))[0].moves.empty());
+        // Each reversal's choices from the slots: any slot takes those on,
+        // one slot that one alone, recordings none, off none.
+        ReplySlots typed; typed[0] = {"5LP", true, 2}; typed[1] = {"2MK", false, 1}; typed[2] = {"", false, 1};
+        ReplyPlans settings; for (int i = 0; i < ReversalCount; ++i) settings.by[i].plan.when = ReversalWhen[i];
+        settings.by[1].source = 1; settings.by[2].source = RecordingsSource;
+        ReplyPlans built; std::string error;
+        CHECK(BuildReplyPlans(typed, settings, built, error) && ValidReplyPlans(built));
+        CHECK(built.by[0].plan.choices.size() == 1 && built.by[0].plan.choices[0].weight == 2);
+        CHECK(built.by[1].plan.choices.size() == 1 && built.by[1].plan.choices[0].weight == 1 && built.by[2].plan.choices.empty());
+        settings.by[1].source = 2;
+        CHECK(BuildReplyPlans(typed, settings, built, error) && built.by[1].plan.choices.empty());
+        // Text that cannot be read stops a reversal that uses it, not one that is off.
+        typed[0].moves = "2MK > nonsense";
+        CHECK(!BuildReplyPlans(typed, settings, built, error) && !error.empty() && built.by[1].plan.choices.empty());
+        ReplyPlans off; ReplyPlans none;
+        CHECK(BuildReplyPlans(typed, off, none, error) && none.by[0].plan.choices.empty());
+    }
     return 0;
 }
