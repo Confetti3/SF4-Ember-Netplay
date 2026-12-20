@@ -71,6 +71,8 @@ bool BeginLookWindow(const std::string& title){
  const auto* vp=ImGui::GetMainViewport();
  ImGui::SetNextWindowPos(vp->Pos,ImGuiCond_Always);
  ImGui::SetNextWindowSize(vp->Size,ImGuiCond_Always);
+ // The look clips and scrolls its own rows: the window itself never scrolls.
+ ImGui::SetNextWindowContentSize(vp->Size);
  ImGui::PushStyleColor(ImGuiCol_WindowBg,ImVec4(0,0,0,0));
  ImGui::PushStyleColor(ImGuiCol_Border,ImVec4(0,0,0,0));
  ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0);

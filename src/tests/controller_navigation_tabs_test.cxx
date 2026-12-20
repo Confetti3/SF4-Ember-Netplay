@@ -59,4 +59,5 @@ void TrainingLookParts(){
  Check(l.narrow&&l.u>=.75f&&l.panel.min.x>=0&&l.panel.max.x<=640&&l.panel.max.y<=720&&TabSpots(l,6,3).size()==1,"640 wide did not drop the neighbours or left the screen");
  using namespace sf4e;
  Check(ControllerButtons(0,input::PadXInput,input::xinput::LT)==MenuInput::Peek&&ControllerButtons(0,input::PadXInput,input::xinput::RT)==MenuInput::Describe,"LT is not Peek");
+ Check(ControllerButtons(0,input::PadDirectInput,input::xinput::LT)!=MenuInput::Peek,"A stick's numbered button on LT's bit was taken for Peek");
 }
