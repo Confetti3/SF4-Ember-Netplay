@@ -6902,12 +6902,6 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Entradas"
-
-msgid "replays.controls.meter"
-msgstr "Medidor"
-
 msgid "replays.controls.round"
 msgstr "Ronda {0}"
 
@@ -6952,6 +6946,51 @@ msgstr "Fin de la ronda"
 
 msgid "replays.controls.unavailable"
 msgstr "Los controles funcionan durante la pelea"
+
+msgid "replays.hint.take"
+msgstr "Tomar el control J1 / J2"
+
+msgid "replays.hint.options"
+msgstr "Opciones de la repetición"
+
+msgid "replays.options.tab"
+msgstr "Repetición"
+
+msgid "replays.options.lanes"
+msgstr "Carriles de entradas"
+
+msgid "replays.options.meter"
+msgstr "Medidor de frames"
+
+msgid "replays.options.other"
+msgstr "Otro luchador al tomar el control"
+
+msgid "replays.options.follow"
+msgstr "Sigue la repetición"
+
+msgid "replays.options.stand"
+msgstr "De pie"
+
+msgid "replays.options.block"
+msgstr "Bloquea"
+
+msgid "replays.options.low"
+msgstr "Bloqueo bajo"
+
+msgid "replays.options.bar"
+msgstr "Barra de la repetición"
+
+msgid "replays.options.shown"
+msgstr "Visible"
+
+msgid "replays.options.hidden"
+msgstr "Oculta"
+
+msgid "replays.options.keys"
+msgstr "{0} cambia, {1} ajusta, {2} cierra. El mouse y las flechas también sirven."
+
+msgid "replays.options.takeover"
+msgstr "Al tomar el control, el control y las teclas juegan con tu luchador: usa aquí el mouse."
 
 msgid "camera.bar.start"
 msgstr "Ir al inicio"

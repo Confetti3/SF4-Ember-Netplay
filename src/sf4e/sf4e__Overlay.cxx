@@ -834,6 +834,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // are: ImGui's restarts with a device reset.
     static sf4e::ui::ReplayHudFeed replayHud;
     replayHud.Fill(layers.replay, snapshot.replays, replayKeys, GetTickCount64() / 1000.0);
+    layers.replay.panelKey = snapshot.preferences.panelKey;
     layers.match = matchStrip;
     // "F10 or Start" for its first seconds each time it applies again, on the
     // process clock for the same reason as watchingHint below.
@@ -844,6 +845,8 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     const auto hud = sf4e::ui::DrawOverlayLayers(layers, training);
     if (hud.open && !called) s_trainingControls.Open(focus);
     if (hud.replay) sf4e::replayplayback::Submit(*hud.replay, sf4e::replaytransport::Device::Keyboard, playback.session);
+    // The hint's Replay options: the panel opens on its Replay tab, as its key does over a replay.
+    if (hud.replayOptions) sf4e::ui::OpenReplayOptions();
     // Shown survives alt-tab and so do the pads; the cursor and keys are taken only with the focus.
     const bool shown = menuShown() || s_trainingControls.Open();
     const bool passive = sf4e::ui::PassiveOverlayShown(menuShown(), s_trainingControls.Open(), nativePaused);

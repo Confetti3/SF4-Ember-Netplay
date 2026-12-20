@@ -6902,12 +6902,6 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Vstupy"
-
-msgid "replays.controls.meter"
-msgstr "Měřič"
-
 msgid "replays.controls.round"
 msgstr "Kolo {0}"
 
@@ -6952,6 +6946,51 @@ msgstr "Konec kola"
 
 msgid "replays.controls.unavailable"
 msgstr "Ovládání funguje během boje"
+
+msgid "replays.hint.take"
+msgstr "Převzít H1 / H2"
+
+msgid "replays.hint.options"
+msgstr "Možnosti záznamu"
+
+msgid "replays.options.tab"
+msgstr "Záznam"
+
+msgid "replays.options.lanes"
+msgstr "Stopy vstupů"
+
+msgid "replays.options.meter"
+msgstr "Měřič snímků"
+
+msgid "replays.options.other"
+msgstr "Druhý bojovník při převzetí"
+
+msgid "replays.options.follow"
+msgstr "Podle záznamu"
+
+msgid "replays.options.stand"
+msgstr "Stojí"
+
+msgid "replays.options.block"
+msgstr "Blokuje"
+
+msgid "replays.options.low"
+msgstr "Blok dole"
+
+msgid "replays.options.bar"
+msgstr "Lišta záznamu"
+
+msgid "replays.options.shown"
+msgstr "Zobrazena"
+
+msgid "replays.options.hidden"
+msgstr "Skryta"
+
+msgid "replays.options.keys"
+msgstr "{0} mění, {1} upravuje, {2} zavírá. Myš a šipky fungují také."
+
+msgid "replays.options.takeover"
+msgstr "Při převzetí ovládají ovladač a klávesy tvého bojovníka: tady použij myš."
 
 msgid "camera.bar.start"
 msgstr "Na začátek"

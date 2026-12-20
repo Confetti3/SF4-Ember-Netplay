@@ -6902,12 +6902,6 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "입력"
-
-msgid "replays.controls.meter"
-msgstr "미터"
-
 msgid "replays.controls.round"
 msgstr "라운드 {0}"
 
@@ -6952,6 +6946,51 @@ msgstr "라운드 종료"
 
 msgid "replays.controls.unavailable"
 msgstr "조작은 대전 중에만 가능"
+
+msgid "replays.hint.take"
+msgstr "P1 / P2 조작"
+
+msgid "replays.hint.options"
+msgstr "리플레이 설정"
+
+msgid "replays.options.tab"
+msgstr "리플레이"
+
+msgid "replays.options.lanes"
+msgstr "입력 표시"
+
+msgid "replays.options.meter"
+msgstr "프레임 미터"
+
+msgid "replays.options.other"
+msgstr "조작 중 상대"
+
+msgid "replays.options.follow"
+msgstr "리플레이대로"
+
+msgid "replays.options.stand"
+msgstr "서기"
+
+msgid "replays.options.block"
+msgstr "가드"
+
+msgid "replays.options.low"
+msgstr "앉아 가드"
+
+msgid "replays.options.bar"
+msgstr "리플레이 바"
+
+msgid "replays.options.shown"
+msgstr "표시"
+
+msgid "replays.options.hidden"
+msgstr "숨김"
+
+msgid "replays.options.keys"
+msgstr "{0} 변경, {1} 조절, {2} 닫기. 마우스와 화살표 키도 됩니다."
+
+msgid "replays.options.takeover"
+msgstr "조작 중에는 패드와 키가 내 캐릭터를 움직입니다. 여기서는 마우스를 쓰세요."
 
 msgid "camera.bar.start"
 msgstr "처음으로"

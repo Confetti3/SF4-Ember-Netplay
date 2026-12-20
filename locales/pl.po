@@ -6902,12 +6902,6 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Wejścia"
-
-msgid "replays.controls.meter"
-msgstr "Miernik"
-
 msgid "replays.controls.round"
 msgstr "Runda {0}"
 
@@ -6952,6 +6946,51 @@ msgstr "Koniec rundy"
 
 msgid "replays.controls.unavailable"
 msgstr "Sterowanie działa w trakcie walki"
+
+msgid "replays.hint.take"
+msgstr "Przejmij G1 / G2"
+
+msgid "replays.hint.options"
+msgstr "Opcje powtórki"
+
+msgid "replays.options.tab"
+msgstr "Powtórka"
+
+msgid "replays.options.lanes"
+msgstr "Ścieżki wejść"
+
+msgid "replays.options.meter"
+msgstr "Licznik klatek"
+
+msgid "replays.options.other"
+msgstr "Drugi zawodnik przy przejęciu"
+
+msgid "replays.options.follow"
+msgstr "Jak w powtórce"
+
+msgid "replays.options.stand"
+msgstr "Stoi"
+
+msgid "replays.options.block"
+msgstr "Blokuje"
+
+msgid "replays.options.low"
+msgstr "Blok nisko"
+
+msgid "replays.options.bar"
+msgstr "Pasek powtórki"
+
+msgid "replays.options.shown"
+msgstr "Widoczny"
+
+msgid "replays.options.hidden"
+msgstr "Ukryty"
+
+msgid "replays.options.keys"
+msgstr "{0} zmienia, {1} reguluje, {2} zamyka. Mysz i strzałki też działają."
+
+msgid "replays.options.takeover"
+msgstr "Podczas przejęcia pad i klawisze sterują twoim zawodnikiem: tu użyj myszy."
 
 msgid "camera.bar.start"
 msgstr "Na początek"

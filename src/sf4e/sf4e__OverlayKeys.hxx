@@ -12,7 +12,7 @@ struct KeyOwners {
 };
 bool KeepsKeyFromGame(UINT message, WPARAM w, LPARAM l, const KeyOwners& owners);
 // The replay's keys pressed this frame, as commands for the playback session
-// named (ReplayTransport.hxx: PlaybackKey): F1 to F5 and F9 the transport's
-// and the layers', F6 to F8 takeover's.
+// named (ReplayTransport.hxx: PlaybackKey): F1 and F2 the transport's, F6
+// and F7 takeover's.
 void SendReplayKeys(std::uint32_t session);
 } }

@@ -31,9 +31,11 @@ struct OverlayLayersView {
     ChallengerCall challenger;
 };
 // What the layers' controls took from the mouse this frame: the training HUD's,
-// and the command of a replay control clicked (ReplayHudInput).
+// the command of a replay control clicked, and whether its hint for the Replay
+// options was (ReplayHudInput).
 struct OverlayLayersInput : TrainingHudInput {
     std::optional<replaytransport::Command> replay;
+    bool replayOptions = false;
 };
 OverlayLayersInput DrawOverlayLayers(const OverlayLayersView& view, const training::View& training);
 

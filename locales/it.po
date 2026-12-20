@@ -6902,12 +6902,6 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Input"
-
-msgid "replays.controls.meter"
-msgstr "Misuratore"
-
 msgid "replays.controls.round"
 msgstr "Round {0}"
 
@@ -6952,6 +6946,51 @@ msgstr "Fine del round"
 
 msgid "replays.controls.unavailable"
 msgstr "I comandi funzionano durante l'incontro"
+
+msgid "replays.hint.take"
+msgstr "Prendi il controllo G1 / G2"
+
+msgid "replays.hint.options"
+msgstr "Opzioni replay"
+
+msgid "replays.options.tab"
+msgstr "Replay"
+
+msgid "replays.options.lanes"
+msgstr "Corsie degli input"
+
+msgid "replays.options.meter"
+msgstr "Misuratore di frame"
+
+msgid "replays.options.other"
+msgstr "Altro lottatore nella presa di controllo"
+
+msgid "replays.options.follow"
+msgstr "Segue il replay"
+
+msgid "replays.options.stand"
+msgstr "In piedi"
+
+msgid "replays.options.block"
+msgstr "Para"
+
+msgid "replays.options.low"
+msgstr "Parata bassa"
+
+msgid "replays.options.bar"
+msgstr "Barra del replay"
+
+msgid "replays.options.shown"
+msgstr "Visibile"
+
+msgid "replays.options.hidden"
+msgstr "Nascosta"
+
+msgid "replays.options.keys"
+msgstr "{0} cambia, {1} regola, {2} chiude. Anche mouse e frecce funzionano."
+
+msgid "replays.options.takeover"
+msgstr "Durante la presa di controllo pad e tasti muovono il tuo lottatore: qui usa il mouse."
 
 msgid "camera.bar.start"
 msgstr "Vai all'inizio"

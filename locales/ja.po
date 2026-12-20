@@ -6902,12 +6902,6 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "入力"
-
-msgid "replays.controls.meter"
-msgstr "メーター"
-
 msgid "replays.controls.round"
 msgstr "ラウンド{0}"
 
@@ -6952,6 +6946,51 @@ msgstr "ラウンド終了"
 
 msgid "replays.controls.unavailable"
 msgstr "操作はファイト中のみ有効"
+
+msgid "replays.hint.take"
+msgstr "P1 / P2 を操作"
+
+msgid "replays.hint.options"
+msgstr "リプレイ設定"
+
+msgid "replays.options.tab"
+msgstr "リプレイ"
+
+msgid "replays.options.lanes"
+msgstr "入力表示"
+
+msgid "replays.options.meter"
+msgstr "フレームメーター"
+
+msgid "replays.options.other"
+msgstr "操作中の相手"
+
+msgid "replays.options.follow"
+msgstr "リプレイ通り"
+
+msgid "replays.options.stand"
+msgstr "立ち"
+
+msgid "replays.options.block"
+msgstr "ガード"
+
+msgid "replays.options.low"
+msgstr "しゃがみガード"
+
+msgid "replays.options.bar"
+msgstr "リプレイバー"
+
+msgid "replays.options.shown"
+msgstr "表示"
+
+msgid "replays.options.hidden"
+msgstr "非表示"
+
+msgid "replays.options.keys"
+msgstr "{0} 変更、{1} 調整、{2} 閉じる。マウスと矢印キーも使えます。"
+
+msgid "replays.options.takeover"
+msgstr "操作中はパッドとキーで自分のキャラを動かします。ここではマウスを使ってください。"
 
 msgid "camera.bar.start"
 msgstr "最初へ"

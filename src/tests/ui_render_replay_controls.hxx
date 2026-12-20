@@ -42,6 +42,8 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     }
     SetMenuPromptBrand(savedBrand);
     replay.pad=false;draw("replay-strip-keyboard");checkStrip("Replay strip missing at 1x");
+    // The hint line names the player's own panel key.
+    replay.panelKey=3;draw("replay-strip-panel-key");checkStrip("Replay strip missing with another panel key");replay.panelKey=netplay::DefaultPanelKey;
     replay.paused=true;draw("replay-strip-paused");checkStrip("Replay strip missing while paused");
     replay.paused=false;replay.divisor=2;replay.pad=true;draw("replay-strip-half-pad");checkStrip("Replay strip missing at 1/2");
     replay.divisor=4;draw("replay-strip-quarter-pad");checkStrip("Replay strip missing at 1/4");
@@ -105,20 +107,25 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         Require(bar[3].label==loc::T("replays.controls.pause")&&!std::strcmp(bar[3].glyph,"A")&&bar[3].key=="F1"&&bar[2].key=="Shift+F2"&&bar[4].key=="F2"&&
             bar[1].label==loc::T("replays.controls.previous_round")&&!std::strcmp(bar[0].glyph,"LT")&&!std::strcmp(bar[6].glyph,"RT"),
             "The replay bar did not name its buttons and keys");
-        const auto played=StripControls(view);
-        Require(played.size()==5&&played[0].command==Command::CycleSpeed&&played[1].command==Command::Inputs&&played[3].label==loc::T("replays.takeover.take"),
-            "The strip did not offer the speed, the layers and Take while the replay plays");
-        // A click sends what the keys do: Take is Select, lit while its picker is open.
-        Require(played[3].command==Command::Select&&!played[3].lit,"The strip's buttons did not carry their commands");
-        view.picker=true;
-        Require(StripControls(view)[3].lit,"Take was not lit while the side picker was open");
-        view.picker=false;
-        // RS hides the bar: offered after a pad press, never in a takeover.
+        // Beside the bar only Hide, after a pad press (RS); the lanes, the meter and the other fighter are the Replay tab's.
+        Require(StripControls(view).empty(),"The keyboard's strip offered buttons beside the bar");
         view.pad=true;
-        Require(StripControls(view).back().command==Command::HideBar,"The pad's strip did not offer RS to hide the bar");
+        Require(StripControls(view).size()==1&&StripControls(view)[0].command==Command::HideBar,"The pad's strip did not offer RS to hide the bar, and only that");
+        view.pad=false;
+        // The hint line: Take over (F6 F7, Select on the pad), the Replay options under the panel's key, and the speed.
+        auto hints=StripHints(view);
+        Require(hints.size()==3&&hints[0].label==loc::T("replays.hint.take")&&hints[0].keys=="F6 F7"&&hints[0].command==Command::Select&&!hints[0].lit&&
+            hints[1].label==loc::T("replays.hint.options")&&hints[1].keys=="Home"&&!hints[1].command&&hints[2].command==Command::CycleSpeed&&!hints[2].lit,
+            "The hint line did not offer Take over, the Replay options and the speed");
+        view.panelKey=3;view.picker=true;view.divisor=2;
+        hints=StripHints(view);
+        Require(hints[1].keys=="F12"&&hints[0].lit&&hints[2].lit,"The hint line did not name the player's panel key, or light Take and a slower speed");
+        view.panelKey=netplay::DefaultPanelKey;view.picker=false;view.divisor=1;
+        view.pad=true;
+        Require(StripHints(view)[0].keys!="F6 F7"&&!StripHints(view)[2].keys.empty(),"The pad's hint line did not name Select and Y");
         view.pad=false;
         view.takeover=takeover::Phase::Playing;view.plan.other=takeover::Other::Block;
-        Require(BarControls(view).empty(),"A takeover drew the replay bar");
+        Require(BarControls(view).empty()&&StripHints(view).empty(),"A takeover drew the replay bar or its hint line");
         const auto taken=StripControls(view);
         Require(taken[0].command==replaytransport::Command::TakeoverPrimary&&taken[1].command==replaytransport::Command::TakeoverSecondary,
             "A takeover's Retry and Back did not carry their commands");

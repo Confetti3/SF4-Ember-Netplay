@@ -1,6 +1,6 @@
 #pragma once
 // The camera panel (Home by default): shut until its key, open over the Training HUD, the key closes it, and Training off shuts it.
-// Over a replay its Video editor button brings the timeline, under the panel. All of it stays on screen at every
+// Over a replay its key opens it on the Replay tab, which the pad drives; its Video editor tab brings the timeline, under the panel. All of it stays on screen at every
 // size, and every button's label fits its button (the panel reports each to the harness's overflow list).
 // The music section: inside the camera's panel over Training, alone at the menus, driven by the pointer. Its Music
 // settings opens their own window at the menus (the pad drives it, Back closes it, the shell comes back when they
@@ -65,18 +65,67 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
         Require(!CameraPanelOpen(),"Home did not close the panel after the fallback");
     }
     // Over a replay, with nothing else over the picture (the overlay test mode, whose shots may cover the picture's
-    // corners as the timeline does): the Video editor button is found by hovering down the panel's left half, then clicked.
+    // corners as the timeline does), the panel's key opens it on its Replay tab, the first of its tabs. The tab takes
+    // the pad (the replay controls' own stands down): Up and Down choose a row, Left and Right adjust it, A changes it
+    // and B closes the panel; the arrow keys do the same. Each change is the command the strip and the keys sent.
     press();bar.on=true;mode=7;layers={};layers.trainingHud=false;layers.showMatchHud=false;draw(nullptr,0,2);
-    panel=FindWindow("##camerapanel");
-    const ImGuiID editor=panel->GetID("Video editor");
-    bool found=false;
-    for(float y=panel->Pos.y;y<panel->Pos.y+panel->Size.y&&!found;y+=6){
-        io.AddMousePosEvent(panel->Pos.x+panel->Size.x/4,y);draw(nullptr,0,1);
-        found=ImGui::GetHoveredID()==editor;
+    {
+        using C=replaytransport::Command;
+        std::vector<C> sent;
+        bar.send=[&](C c){sent.push_back(c);};
+        bar.lanesKnown=true;
+        press();press();draw("camera-panel-replay",0,2);
+        Require(CameraPanelOpen()&&WindowDrawn("##camerapanel")&&training::camera::Phone().PadTaken(),
+                "The panel's key over a replay did not open its Replay tab, or the tab left the pad to the replay controls");
+        panel=FindWindow("##camerapanel");
+        Require(panel->Pos.x>=vp->Pos.x&&panel->Pos.x+panel->Size.x<=vp->Pos.x+vp->Size.x&&panel->Pos.y+panel->Size.y<=vp->Pos.y+vp->Size.y+1,
+                "The Replay tab left the screen");
+        const auto savedFlags=io.BackendFlags;io.BackendFlags|=ImGuiBackendFlags_HasGamepad;
+        const auto button=[&](ImGuiKey k){io.AddKeyEvent(k,true);draw(nullptr,0,1);io.AddKeyEvent(k,false);draw(nullptr,0,1);};
+        button(ImGuiKey_GamepadDpadLeft);button(ImGuiKey_GamepadDpadRight);button(ImGuiKey_GamepadFaceDown);
+        Require((sent==std::vector<C>{C::Slower,C::Faster,C::CycleSpeed}),"Left, Right and A on the Speed row did not change the speed");
+        sent.clear();button(ImGuiKey_GamepadDpadDown);button(ImGuiKey_GamepadFaceDown);button(ImGuiKey_GamepadDpadDown);button(ImGuiKey_GamepadDpadRight);
+        Require((sent==std::vector<C>{C::Inputs,C::Meter}),"The pad did not switch the input lanes and the frame meter");
+        sent.clear();button(ImGuiKey_GamepadDpadDown);button(ImGuiKey_GamepadDpadLeft);
+        Require((sent==std::vector<C>(3,C::TakeoverOther)),"Left on the other fighter's row did not go back one of its four");
+        sent.clear();button(ImGuiKey_DownArrow);button(ImGuiKey_RightArrow);
+        Require((sent==std::vector<C>{C::HideBar}),"The arrow keys did not hide the replay bar from its row");
+        // Down from the last row goes round to the first.
+        sent.clear();button(ImGuiKey_DownArrow);button(ImGuiKey_LeftArrow);
+        Require((sent==std::vector<C>{C::Slower}),"Down from the last row did not go round to the speed");
+        // A replay with no inputs read has no lanes to switch.
+        bar.lanesKnown=false;sent.clear();button(ImGuiKey_GamepadDpadDown);button(ImGuiKey_GamepadFaceDown);
+        Require(sent.empty(),"The input lanes switched with no inputs read");
+        bar.lanesKnown=true;
+        // In a takeover the fighter has the pad and the keys: the tab takes the mouse only, and says so.
+        bar.takeover=takeover::Phase::Playing;bar.other=takeover::Other::Block;sent.clear();
+        button(ImGuiKey_GamepadDpadRight);button(ImGuiKey_RightArrow);button(ImGuiKey_GamepadFaceDown);
+        Require(sent.empty()&&!training::camera::Phone().PadTaken(),"The Replay tab took the pad or the keys from a takeover's fighter");
+        draw("camera-panel-replay-takeover",0,2);
+        bar.takeover=takeover::Phase::Off;bar.other=takeover::Other::FollowReplay;
+        button(ImGuiKey_GamepadFaceRight);
+        Require(!CameraPanelOpen()&&!WindowDrawn("##camerapanel")&&!training::camera::Phone().PadTaken(),"B did not close the Replay tab, or it kept the pad");
+        io.BackendFlags=savedFlags;
+        bar.send=nullptr;
+        // The strip's hint opens it on the same tab.
+        OpenReplayOptions();draw(nullptr,0,2);
+        Require(CameraPanelOpen()&&training::camera::Phone().PadTaken(),"The strip's Replay options did not open the Replay tab");
     }
-    Require(found,"The camera panel has no Video editor button over a replay");
-    io.AddMouseButtonEvent(0,true);draw(nullptr,0,1);io.AddMouseButtonEvent(0,false);draw(nullptr,0,1);
-    io.AddMousePosEvent(-FLT_MAX,-FLT_MAX);draw("camera-panel-editor",0,2);
+    // The Video editor tab is found by hovering down the panel in columns, then clicked.
+    const auto openEditor=[&]{
+        auto* window=FindWindow("##camerapanel");
+        const ImGuiID editor=window->GetID("Video editor");
+        bool found=false;
+        for(int column=1;column<8&&!found;++column)
+            for(float y=window->Pos.y;y<window->Pos.y+window->Size.y&&!found;y+=6){
+                io.AddMousePosEvent(window->Pos.x+window->Size.x*column/8,y);draw(nullptr,0,1);
+                found=ImGui::GetHoveredID()==editor;
+            }
+        Require(found,"The camera panel has no Video editor tab over a replay");
+        io.AddMouseButtonEvent(0,true);draw(nullptr,0,1);io.AddMouseButtonEvent(0,false);draw(nullptr,0,1);
+        io.AddMousePosEvent(-FLT_MAX,-FLT_MAX);
+    };
+    openEditor();draw("camera-panel-editor",0,2);
     Require(CameraEditorShown()&&WindowDrawn("##cameratimeline"),"The Video editor button did not bring the timeline");
     // The playback snapshots (the game shows its save icon at each) only while this is set: it is the editor drawn.
     Require(training::camera::Phone().Editing(),"The video editor is shown but the playback is not told");
@@ -107,8 +156,11 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
             int seek=0;while(phone.TakeSeek(seek)){}
             key(ImGuiKey_Home);
             Require(!CameraPanelOpen()&&!phone.TakeSeek(seek),"Home in the video editor jumped to the start instead of leaving it to the panel");
+            // Over a replay the key opens the panel on its Replay tab; the editor is a click away.
             key(ImGuiKey_Home);draw(nullptr,0,2);
-            Require(CameraEditorShown(),"Home did not bring the video editor back");
+            Require(CameraPanelOpen()&&!CameraEditorShown()&&phone.PadTaken(),"Home over a replay did not open the panel on its Replay tab");
+            openEditor();draw(nullptr,0,2);
+            Require(CameraEditorShown(),"The Video editor tab did not bring the video editor back");
             key(ImGuiKey_End);
             Require(CameraPanelOpen()&&phone.TakeSeek(seek),"End in the video editor did not go to the end");
         }
