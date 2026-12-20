@@ -24,6 +24,10 @@ const std::vector<const char*>& Tabs() {
     static const std::vector<const char*> tabs{"basic", "dummy", "recording", "reply", "display", "check"};
     return tabs;
 }
+bool IsTab(const std::string& page) {
+    for (const char* tab : Tabs()) if (page == tab) return true;
+    return false;
+}
 int& RecordingMode() { static int mode = 0; return mode; }
 int& ReversalMode() { static int mode = 0; return mode; }
 bool Send(const RowContext& context, training::Command command, bool closeAfter) {

@@ -96,6 +96,8 @@ MenuEntry Entry(const TrainingRow& row, const RowContext& context);
 bool Apply(const MenuAction& action, const RowContext& context);
 // The six tabs in the order the strip shows them, as page ids (Basic's is also the root's first page).
 const std::vector<const char*>& Tabs();
+// Whether a page is one of the tabs.
+bool IsTab(const std::string& page);
 // The carousels' modes, kept for the session: Recording's (0 Record, 1 Playback) and Reversal's (0 Wake-up, 1 On block, 2 On hit).
 int& RecordingMode();
 int& ReversalMode();

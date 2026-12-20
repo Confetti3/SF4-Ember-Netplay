@@ -458,7 +458,7 @@ void TrainingJourneys() {
  const auto folder=std::filesystem::temp_directory_path()/("sf4e-shell-training-"+
   std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
  std::filesystem::create_directories(folder);
- {std::ofstream file(folder/"training.json");file<<R"({"reply":{"when":4,"moves":"not a move"},"keys":{"reset_position":10,"pad_back":false}})";}
+ {std::ofstream file(folder/"training.json");file<<R"({"reply":{"when":4,"moves":"not a move"},"keys":{"reset_position":10,"pad_back":false},"panel":{"tab":"display"}})";}
  // The game thread's View on the pad is the file's as soon as the folder is known, before anything else reads the lab.
  SetTrainingDirectory(folder.wstring());
  Check(!TrainingPadBackOn(),"View on the pad read its default before the lab was loaded");
@@ -492,7 +492,12 @@ void TrainingJourneys() {
  auto tabTo=[&](const char* tab){frame();for(int i=0;i<7&&TrainingNavigation().Screen()!=tab;++i)press(PgDn);
   Check(TrainingNavigation().Screen()==tab,(std::string("Tab unreachable by PgDn: ")+tab).c_str());};
  frame();
- Check(TrainingNavigation().Screen()=="basic"&&TrainingNavigation().Focus()=="basic.save-pos","The controls did not open on Basic Settings");
+ // The controls open on the tab training.json kept, and each tab changed to is kept there.
+ const auto savedTab=[&]{std::ifstream file(folder/"training.json");nlohmann::json practice;file>>practice;return practice["panel"].value("tab",std::string());};
+ Check(TrainingNavigation().Screen()=="display","The controls did not open on the tab training.json kept");
+ press(PgDn);Check(TrainingNavigation().Screen()=="check"&&savedTab()=="check","The tab changed to was not kept in training.json");
+ press(PgDn);
+ Check(TrainingNavigation().Screen()=="basic"&&TrainingNavigation().Focus()=="basic.save-pos"&&savedTab()=="basic","The controls did not reach Basic Settings");
  // The six tabs, in the strip's order, wrap both ways.
  {
   const char* order[]={"basic","dummy","recording","reply","display","check"};

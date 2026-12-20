@@ -39,15 +39,16 @@ std::string Buttons(unsigned bits) {
 // The lab (training.json, positions, the library) is TrainingLab.cxx.
 using namespace training_lab;
 auto& lab=training_lab::State();
-// The pages that are tabs, in the strip's order, and the tab the player last used.
-std::string lastTab="basic";
-bool IsTab(const std::string& screen){for(const char* tab:training_rows::Tabs())if(screen==tab)return true;return false;}
+using training_rows::IsTab;
+// The tabs in the strip's order; the one last used is the lab's (kept in training.json).
 std::vector<std::pair<std::string,std::string>> TrainingTabs() {
  return {{"basic",loc::T("training.menu.tab.basic")},{"dummy",loc::T("training.menu.tab.dummy")},{"recording",loc::T("training.menu.tab.recording")},
   {"reply",loc::T("training.menu.tab.reversal")},{"display",loc::T("training.menu.tab.display")},{"check",loc::T("training.combo_check")}};
 }
 // offerOverwrite: F7 on a recorded slot opened the recordings to ask about overwriting.
 // showMusic: Music settings asked for the Music tab; openMusic: the overlay is still to open the controls for it.
+// The tab last used, saved only when it changes.
+void SetTab(const std::string& tab){if(lab.tab!=tab){lab.tab=tab;Save();}}
 GameMenu trainingMenu; bool showRecordings=false, offerOverwrite=false, showMusic=false, openMusic=false;
 // The lab window's padding at its sides, in interface units.
 constexpr float FlyoutPadding=16;
@@ -98,6 +99,7 @@ void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,
 }
 void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
  using namespace training;if(!v.available)return;
+ Load();
  auto& nav=trainingMenu.navigation;
  static std::uint64_t generation=0,pending=0;
  static bool returnAfter=false,fresh=true;
@@ -106,12 +108,12 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  if(lastFrame!=ImGui::GetFrameCount()-1){pending=0;returnAfter=false;fresh=true;nav.Cancel();}
  lastFrame=ImGui::GetFrameCount();
  if(generation!=v.generation){generation=v.generation;nav.Home();nav.Cancel();pending=0;error.clear();fresh=true;}
- if(showRecordings){showRecordings=false;nav.Home();nav.Push("recording");lastTab="recording";training_rows::RecordingMode()=0;offerOverwrite=true;ListRecordings();fresh=false;}
- if(showMusic){showMusic=false;nav.Home();nav.Push("basic");nav.Push(MusicScreen);lastTab="basic";fresh=false;}
+ if(showRecordings){showRecordings=false;nav.Home();nav.Push("recording");SetTab("recording");training_rows::RecordingMode()=0;offerOverwrite=true;ListRecordings();fresh=false;}
+ if(showMusic){showMusic=false;nav.Home();nav.Push("basic");nav.Push(MusicScreen);SetTab("basic");fresh=false;}
  // The root has no page of its own: the controls open on the tab last used, and Back from a tab leaves them.
  if(nav.Screen()==nav.Root()){
   if(!fresh){ForwardMenuAction({MenuAction::Close});return;}
-  nav.Push(lastTab);
+  nav.Push(lab.tab);
  }
  fresh=false;
  TakePositionResult(v);
@@ -124,7 +126,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  // Its root is the training lab; Back from a tab closes the controls and returns to the game.
  trainingMenu.rootName=loc::T("training.lab");trainingMenu.exitName=loc::T("screen.game");
  const auto screen=nav.Screen();std::vector<MenuEntry> rows;
- if(IsTab(screen))lastTab=screen;
+ if(IsTab(screen))SetTab(screen);
  trainingMenu.backHint=IsTab(screen)?loc::T("training.close_controls"):"";
  // The menu's own way to send what a row asks: the request to wait for, and whether the controls close once it is done.
  const training_rows::TrainingSend send=[&](training::Command command,bool closeAfter){
