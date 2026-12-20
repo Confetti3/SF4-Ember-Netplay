@@ -27,6 +27,7 @@
 #include "../training/TrainingRuntime.hxx"
 #include "sf4e__Borderless.hxx"
 #include "sf4e__FullscreenFit.hxx"
+#include "sf4e__SelfTest.hxx"
 #include "sf4e__StartupLog.hxx"
 #include "../platform/ModulePin.hxx"
 #include "sf4e__RenderStream.hxx"
@@ -357,13 +358,14 @@ void fD3D::RunScene_Render(rPlatform::CommandBuffer* sceneCommandList) {
     // the picture is taken, and then the rest of Ember, so its menu and HUD
     // never reach the video (sf4e__Overlay.hxx: DrawOverlay).
     IDirect3DDevice9* const device = lpD3DDevice;
-    Overlay::DrawOverlay([device] { sf4e::replaycapture::Frame(device); });
+    Overlay::DrawOverlay([device] { sf4e::replaycapture::Frame(device); sf4e::selftest::Picture(device); });
     sf4e::fullscreenfit::Show(this);
 }
 
 void fD3D::Destroy() {
     sf4e::training::remote::Stop();  // its threads must be over before the process ends
     sf4e::replaycapture::Release();
+    sf4e::selftest::ReleasePictures();
     Overlay::FreeOverlay();
     sf4e::fullscreenfit::BeforeRelease();
     (this->*rD3D::privateMethods.Destroy)();
@@ -375,6 +377,7 @@ DWORD fD3D::Reset() {
     // the game's own reset, and after Ember's overlay is back.
     sf4e::crash::NoteMatchBoundary("device_reset_begin");
     sf4e::replaycapture::Release();
+    sf4e::selftest::ReleasePictures();
     Overlay::FreeOverlay();
     sf4e::fullscreenfit::BeforeRelease();
     DWORD out = (this->*rD3D::privateMethods.Reset)();
@@ -555,7 +558,13 @@ int fMain::ApplyStartupParams(void* params) {
     const auto snapshot = sf4e::NetplayFacade::GetRuntimeSnapshotShared();
     sf4e::borderless::Choose(snapshot->preferences.borderless);
     sf4e::fullscreenfit::Choose(snapshot->preferences.fullscreenActualSize);
-    const int result = s_display.renderingThread.ApplyThenStart(snapshot->preferences.fasterDisplay,
+    bool fasterDisplay = snapshot->preferences.fasterDisplay;
+#ifdef SF4E_SELFTEST
+    // A self-test run with SF4E_SELFTEST_RENDER_THREAD=1 draws on the game's rendering thread, as a player with
+    // Faster display off and RenderingThread=ON in config.ini does.
+    if (sf4e::selftest::Environment(L"SF4E_SELFTEST_RENDER_THREAD") == L"1") { fasterDisplay = false; *rMain::StartupRenderingThread(params) = 1; }
+#endif
+    const int result = s_display.renderingThread.ApplyThenStart(fasterDisplay,
         *rMain::StartupRenderingThread(params),
         [&] { return (this->*rMain::privateMethods.ApplyStartupParams)(params); });
     // On its rendering thread the game replays a scene a pass after the step that recorded it.
